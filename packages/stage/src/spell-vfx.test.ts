@@ -1,9 +1,25 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import * as THREE from "three"
-import { createCrystalLance, createGroundGlow, createShardBurst, createSlashArc, groundFlare, groundSpread, paletteOf } from "./spell-vfx"
+import {
+  createAuraVeil,
+  createCrystalLance,
+  createGroundGlow,
+  createGroundMark,
+  createParticleCloud,
+  createShardBurst,
+  createShockSprite,
+  createSlashArc,
+  createSpellRibbon,
+  createSpellWarmup,
+  groundFlare,
+  groundSpread,
+  paletteOf,
+  sharedVfxDepthUniforms,
+} from "./spell-vfx"
 import { createRand } from "./kit/rng"
 import { embers } from "./life"
+import { createVfxTextureAtlas } from "./vfx-textures"
 
 const seed = { x: 0, y: 0, z: 0, birth: 0, vx: 0, vy: 1, vz: 0, life: 1, size: 1 }
 
@@ -63,4 +79,83 @@ test("embers attaches to root, follows focus, and disposes cleanly", () => {
   update(1.25)
   update.dispose()
   assert.equal(root.children.length, 0)
+})
+
+test("createVfxTextureAtlas bakes 4 non-trivial NoColorSpace DataTextures and disposes cleanly", () => {
+  const atlas = createVfxTextureAtlas(true)
+  try {
+    for (const [name, tex] of [
+      ["noise", atlas.noise],
+      ["flowmap", atlas.flowmap],
+      ["smokePuff", atlas.smokePuff],
+      ["starGlint", atlas.starGlint],
+    ] as const) {
+      assert.equal(tex.colorSpace, THREE.NoColorSpace, `${name} must use NoColorSpace`)
+      const data = tex.image.data as Uint8Array
+      assert.ok(data.length > 0)
+      let min = 255
+      let max = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] < min) min = data[i]
+        if (data[i] > max) max = data[i]
+      }
+      assert.ok(max - min > 80, `${name} R channel should have meaningful contrast (min=${min}, max=${max})`)
+    }
+    assert.equal(atlas.noise.wrapS, THREE.RepeatWrapping)
+    assert.equal(atlas.flowmap.wrapS, THREE.RepeatWrapping)
+    assert.equal(atlas.smokePuff.wrapS, THREE.ClampToEdgeWrapping)
+    assert.equal(atlas.starGlint.wrapS, THREE.ClampToEdgeWrapping)
+  } finally {
+    atlas.dispose()
+  }
+})
+
+test("spell VFX shaders guard pow() for HDR NaN safety and wire shared depth uniforms on soft-depth meshes", () => {
+  const warmup = createSpellWarmup()
+  try {
+    const pal = paletteOf("arcane")
+    const ribbon = createSpellRibbon(pal)
+    const cloud = createParticleCloud([{ x: 0, y: 0, z: 0, birth: 0, vx: 0, vy: 1, vz: 0, life: 1, size0: 0.2, size1: 0.4, kind: 4 }], pal)
+    const shock = createShockSprite(pal, 0)
+    const groundRing = createShockSprite(pal, 3)
+    const veil = createAuraVeil(pal, 1.8)
+    const mark = createGroundMark(pal)
+    const depth = sharedVfxDepthUniforms()
+
+    try {
+      for (const softMesh of [ribbon.mesh, cloud.mesh, shock.mesh, veil.mesh]) {
+        assert.equal(softMesh.userData.vfxSoftDepth, true)
+        const mat = softMesh.material as THREE.ShaderMaterial
+        assert.equal(mat.uniforms.tVfxDepth, depth.tVfxDepth)
+        assert.equal(mat.uniforms.uVfxHasDepth, depth.uVfxHasDepth)
+      }
+      assert.equal(groundRing.mesh.userData.vfxSoftDepth, undefined)
+      assert.equal(mark.mesh.userData.vfxSoftDepth, undefined)
+
+      // Every custom spell shader must avoid pow(x - y, 2.0) / unguarded pow() patterns that can emit NaN under HalfFloatType bloom.
+      const shaders: string[] = []
+      warmup.group.traverse((obj) => {
+        const mat = (obj as THREE.Mesh).material as THREE.ShaderMaterial | undefined
+        if (mat?.isShaderMaterial) {
+          shaders.push(mat.vertexShader, mat.fragmentShader)
+        }
+      })
+      assert.ok(shaders.length >= 16)
+      for (const src of shaders) {
+        assert.doesNotMatch(src, /pow\([^,]+,\s*2\.0\s*\)/, "use x * x instead of pow(x, 2.0) to avoid negative-base NaN")
+        for (const m of src.matchAll(/pow\(([^,]+),/g)) {
+          assert.match(m[1], /max\(/, `pow() base must be guarded with max(..., eps): ${m[0]}`)
+        }
+      }
+    } finally {
+      ribbon.dispose()
+      cloud.dispose()
+      shock.dispose()
+      groundRing.dispose()
+      veil.dispose()
+      mark.dispose()
+    }
+  } finally {
+    warmup.dispose()
+  }
 })

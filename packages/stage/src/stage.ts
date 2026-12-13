@@ -514,6 +514,7 @@ export class Stage {
         }
         for (const l of this.effectListeners) l(e)
       },
+      impact: (pulse) => this.pipeline?.impact.trigger(pulse),
       camera: this.camera,
     })
     this.world.add(this.effects.group)
@@ -563,6 +564,7 @@ export class Stage {
       this.loops.set(spec.id, loop)
     }
     this.pipeline = new Pipeline(renderer, this.scene, this.camera)
+    this.pipeline.attachVfx(this.effects.group, () => this.effects.hasActive())
     this.pipeline.paint.warmth = set.atmosphere.grade === "warm" ? 1 : 0
     this.shared.warmth.value = this.pipeline.paint.warmth
     const mask = () =>
@@ -1801,6 +1803,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.crowd.setMode(f.crowd)
     this.crowd.setRadius(f.cardRadius ?? t.cardRadius)
     this.effects.setTier(this.tier)
+    p.vfxSoftDepth = this.tier !== "mobile"
+    p.impact.reducedMotion = !this.motion || this.tier === "mobile"
     this.syncShadowLights(Math.min(t.shadow, this.shadowCap))
     this.shadowCache.setMode(f.shadowCache === false ? "off" : "dynamic")
     this.resize()
@@ -1944,6 +1948,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.effectTimers.tick(held)
       this.effects.update(held)
     }
+    this.pipeline.impact.reducedMotion = !this.motion || this.tier === "mobile"
+    this.pipeline.impact.update(this.motion ? held : 0, this.camera)
     this.standees.update(held, this.camera)
     this.models.update(held, this.motion, this.camera)
     this.crowd.updateLOD(this.camera, this.flags.shadowCache !== false && PEOPLE_STILL)
@@ -2274,6 +2280,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.effectTimers.clear()
     this.reeling.clear()
     this.effects.clear()
+    this.pipeline.impact.reset()
   }
   // What the stage's effects do as they play, for a host to sound them. The stage itself makes no sound.
   listen(listener: (e: EffectEvent) => void) {

@@ -971,7 +971,7 @@ export function fire(ctx: MaterialContext, name: string, color = "#ff7a26", inte
    float n = mfbm(vec2(vFUv.x * 2.6 + vFSeed, y * 1.7 - t * 1.9));
    float m2 = mfbm(vec2(vFUv.x * 5.0 - vFSeed, y * 3.2 - t * 3.1));
    float sway = (n - .5) * .5 * y + sin(t * 2.3 + y * 3.0) * .05 * y;
-   float hw = mix(.46, .04, pow(y, .75)) * (.8 + .5 * n);
+   float hw = mix(.46, .04, pow(max(y, 0.0001), .75)) * (.8 + .5 * n);
    float body = 1.0 - smoothstep(hw * .45, hw, abs(vFUv.x - .5 - sway));
    float top = 1.0 - smoothstep(.35, 1.0, y + (m2 - .5) * .55);
    float root = smoothstep(0.0, .08, y);
@@ -1032,7 +1032,7 @@ function fireForm(ctx: MaterialContext, name: string, color: string, intensity: 
      float yy = y / hgt;
      float n = mfbm(vec2(x * 3.0 + fi * 1.7 + vFSeed, y * 2.2 - t * 2.2));
      float sway = (n - .5) * .3 * yy + sin(t * 2.7 + fi * 1.9 + yy * 4.0) * .04 * yy;
-     float w = (.2 - abs(fi - 1.5) * .03) * pow(max(1.0 - yy, 0.0), .6) * (.75 + .5 * n);
+     float w = (.2 - abs(fi - 1.5) * .03) * pow(max(1.0 - yy, 0.0001), .6) * (.75 + .5 * n);
      float d = abs(x - off - sway);
      float s = (1.0 - smoothstep(w * .3, w, d)) * smoothstep(1.0, .72, yy + (n - .5) * .3);
      a = max(a, s);
@@ -1065,9 +1065,10 @@ export function orb(ctx: MaterialContext, name: string, color = "#0f1a28", glow 
       `#include <emissivemap_fragment>
  { vec3 d = normalize(vOrbN); float t = uTime * .22;
    float sw = mfbm(vec2(atan(d.z, d.x) * 1.4 + t + d.y * 1.6, d.y * 2.2 - t * .6));
-   float facing = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-   float rim = pow(1.0 - facing, 3.0);
-   totalEmissiveRadiance += uGlow * (smoothstep(.35, .8, sw) * pow(facing, 1.5) * 1.1 + rim * .45); }`
+   float facing = clamp(dot(normal, normalize(vViewPosition + vec3(1e-5))), 0.0, 1.0);
+   float rimBase = 1.0 - facing;
+   float rim = rimBase * rimBase * rimBase;
+   totalEmissiveRadiance += uGlow * (smoothstep(.35, .8, sw) * pow(max(facing, 0.0001), 1.5) * 1.1 + rim * .45); }`
     )
   })
 }

@@ -8,11 +8,20 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js"
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { CharacterMask } from "./character-mask"
 import { FocusPass } from "./focus"
+import { ImpactPass } from "./impact-pass"
 import { PaintPass } from "./paint-pass"
+import { sharedVfxDepthUniforms } from "../spell-vfx"
 
 export type AAMode = "off" | "msaa" | "fxaa"
+export const VFX_DEPTH_LAYER = 30
 
 const QUAD_VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }"
+const VFX_DEPTH_COPY_FS = `uniform sampler2D tDepth; uniform float near, far; varying vec2 vUv;
+void main(){
+ float z = texture2D(tDepth, vUv).x;
+ float lin = 2.0 * near * far / max(0.0001, far + near - (z * 2.0 - 1.0) * (far - near));
+ gl_FragColor = vec4(min(lin, 65000.0), 0.0, 0.0, 1.0);
+}`
 
 // Contact shading: GTAO at a fraction of the frame, reading the scene's own depth (normals come from the depth, so there
 // is no second geometry pass). GTAOPass's stock Poisson denoise re-derives a normal from full-resolution depth for every
@@ -163,6 +172,8 @@ class FusedBloomPass extends UnrealBloomPass {
 export class Pipeline {
   composer: EffectComposer
   msaaTarget: THREE.WebGLRenderTarget
+  vfxDepthTarget: THREE.WebGLRenderTarget
+  vfxDepthQuad: FullScreenQuad
   copyQuad: FullScreenQuad
   scenePass: RenderPass
   bloom: FusedBloomPass
@@ -171,21 +182,36 @@ export class Pipeline {
   paint: PaintPass
   mask: CharacterMask
   focus: FocusPass
+  impact: ImpactPass
   output = new OutputPass()
   // GTAO wants a depth texture before the first frame hands it the scene's.
   stubDepth = new THREE.DepthTexture(1, 1)
   aa: AAMode = "off"
   aoStrength = 0.55
+  vfxSoftDepth = true
+  private vfxGroup: THREE.Object3D | null = null
+  private vfxActive: () => boolean = () => false
+  private readonly vfxHidden: THREE.Object3D[] = []
   private sceneRender: RenderPass["render"]
   private lastSize: [number, number, number] | null = null
 
   constructor(
     public renderer: THREE.WebGLRenderer,
-    scene: THREE.Scene,
+    public scene: THREE.Scene,
     public camera: THREE.PerspectiveCamera
   ) {
     this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) }))
     this.msaaTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2, depthTexture: new THREE.DepthTexture(1, 1) })
+    this.vfxDepthTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false })
+    this.vfxDepthQuad = new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        uniforms: { tDepth: { value: null }, near: { value: 0.3 }, far: { value: 1000 } },
+        vertexShader: QUAD_VS,
+        fragmentShader: VFX_DEPTH_COPY_FS,
+        depthTest: false,
+        depthWrite: false,
+      })
+    )
     this.copyQuad = new FullScreenQuad(
       new THREE.ShaderMaterial({
         uniforms: { tSrc: { value: null } },
@@ -201,10 +227,65 @@ export class Pipeline {
     this.scenePass = new RenderPass(scene, camera)
     this.sceneRender = this.scenePass.render.bind(this.scenePass)
     this.scenePass.render = (r, wb, rb, ...rest) => {
+      const hidden = this.vfxHidden
+      hidden.length = 0
+      if (this.vfxSoftDepth && this.vfxGroup && this.vfxActive()) {
+        this.vfxGroup.traverse((obj) => {
+          if (obj.visible && obj.userData.vfxSoftDepth) {
+            obj.visible = false
+            hidden.push(obj)
+          }
+        })
+      }
+      const renderSoftVfx = (target: THREE.WebGLRenderTarget) => {
+        if (hidden.length === 0) {
+          if (this.vfxDepthTarget.width > 1 || this.vfxDepthTarget.height > 1) this.vfxDepthTarget.setSize(1, 1)
+          sharedVfxDepthUniforms().uVfxHasDepth.value = 0
+          return
+        }
+        const opaqueDepth = target.depthTexture
+        if (opaqueDepth) {
+          if (this.vfxDepthTarget.width !== target.width || this.vfxDepthTarget.height !== target.height) {
+            this.vfxDepthTarget.setSize(target.width, target.height)
+          }
+          const du = (this.vfxDepthQuad.material as THREE.ShaderMaterial).uniforms
+          du.tDepth.value = opaqueDepth
+          du.near.value = this.camera.near
+          du.far.value = this.camera.far
+          // Binding vfxDepthTarget resolves msaaTarget and avoids any WebGL depth feedback loop.
+          r.setRenderTarget(this.vfxDepthTarget)
+          this.vfxDepthQuad.render(r)
+          const vfxU = sharedVfxDepthUniforms()
+          vfxU.tVfxDepth.value = this.vfxDepthTarget.texture
+          vfxU.uVfxRes.value.set(target.width, target.height)
+          vfxU.uVfxNear.value = this.camera.near
+          vfxU.uVfxFar.value = this.camera.far
+          vfxU.uVfxHasDepth.value = 1
+        }
+        for (let i = 0; i < hidden.length; i++) {
+          hidden[i].visible = true
+          hidden[i].layers.enable(VFX_DEPTH_LAYER)
+        }
+        const prevAutoClear = r.autoClear
+        const prevMask = this.camera.layers.mask
+        const prevBg = this.scene.background
+        r.autoClear = false
+        this.scene.background = null
+        this.camera.layers.set(VFX_DEPTH_LAYER)
+        r.setRenderTarget(target)
+        r.render(this.scene, this.camera)
+        this.camera.layers.mask = prevMask
+        this.scene.background = prevBg
+        r.autoClear = prevAutoClear
+        sharedVfxDepthUniforms().uVfxHasDepth.value = 0
+        hidden.length = 0
+      }
+
       let depth: THREE.Texture | null
       if (this.aa === "msaa") {
         if (this.msaaTarget.width !== rb.width || this.msaaTarget.height !== rb.height) this.msaaTarget.setSize(rb.width, rb.height)
         this.sceneRender(r, wb, this.msaaTarget, ...rest)
+        renderSoftVfx(this.msaaTarget)
         if (this.focus.willRun()) {
           // FocusPass reads msaaTarget's resolved texture directly and writes to writeBuffer, avoiding a full-res copy pass.
           this.focus.colorSource = this.msaaTarget.texture
@@ -229,6 +310,7 @@ export class Pipeline {
         this.bloom.colorSource = null
         this.paint.colorSource = null
         this.sceneRender(r, wb, rb, ...rest)
+        renderSoftVfx(rb)
         depth = rb.depthTexture
       }
       this.mask.depth = depth
@@ -258,9 +340,15 @@ export class Pipeline {
     this.fxaa = new FXAAPass()
     this.fxaa.enabled = false
     this.composer.addPass(this.fxaa)
+    this.impact = new ImpactPass()
+    this.composer.addPass(this.impact)
     this.paint.ao = this.gtao.gtaoRenderTarget.texture
     this.paint.attachMask(this.mask, camera)
     this.setAO(false)
+  }
+  attachVfx(group: THREE.Object3D, isActive: () => boolean) {
+    this.vfxGroup = group
+    this.vfxActive = isActive
   }
   setAA(mode: AAMode) {
     this.aa = mode
@@ -297,6 +385,9 @@ export class Pipeline {
   dispose() {
     this.composer.dispose()
     this.msaaTarget.dispose()
+    this.vfxDepthTarget.dispose()
+    this.vfxDepthQuad.material.dispose()
+    this.vfxDepthQuad.dispose()
     this.copyQuad.material.dispose()
     this.copyQuad.dispose()
     this.bloom.dispose()
@@ -305,6 +396,7 @@ export class Pipeline {
     this.paint.dispose()
     this.mask.dispose()
     this.focus.dispose()
+    this.impact.dispose()
     // The composer frees only its own targets and copy pass, and the GTAO pass does not own the depth it is given.
     this.output.dispose()
     this.stubDepth.dispose()

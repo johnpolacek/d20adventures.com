@@ -181,7 +181,7 @@ function figureMaterial(src: Mat, shared: SharedUniforms, ownLight: boolean, gra
       .replace("#include <common>", "#include <common>\nuniform vec3 uRim;")
       .replace(
         "#include <opaque_fragment>",
-        "outgoingLight += uRim * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * (0.3 + 0.7 * saturate(normal.y * 0.5 + 0.5));\n#include <opaque_fragment>"
+        "float _rimF = 1.0 - saturate(dot(normal, normalize(vViewPosition + vec3(1e-5))));\noutgoingLight += uRim * (_rimF * _rimF * _rimF) * (0.3 + 0.7 * saturate(normal.y * 0.5 + 0.5));\n#include <opaque_fragment>"
       )
   }
   const lit = rim ? "-rim" : ""

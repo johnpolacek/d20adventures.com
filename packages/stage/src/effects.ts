@@ -24,6 +24,7 @@ import {
   type WarmupPack,
 } from "./spell-vfx"
 import type { Surface } from "./surface"
+import type { OpticalImpactPulse } from "./render/impact-pass"
 
 // What a story's actions look like on stage, built at runtime from a small fixed library: missiles and blasts for
 // attacks and spells, and objects shown in a hand or passed between two people. Each one plays once and is gone. One
@@ -111,6 +112,8 @@ export interface EffectHost {
   // A cast member struck: a flash of colour on their card and a shake.
   hit(id: string, color: string, strength: number): void
   event?(e: EffectEvent): void
+  // Optional optical post-pass pulse (shockwave refraction, heat haze, aura lensing).
+  impact?(pulse: OpticalImpactPulse): void
   // Where the camera is, for objects held toward it.
   camera: THREE.Camera
 }
@@ -179,6 +182,9 @@ export class Effects {
   }
   setViewportHeight(height: number) {
     if (height > 0) this.viewportH = height
+  }
+  hasActive(): boolean {
+    return this.live.length > 0
   }
   // Called after the first pipeline render: hides the zero-area warmup meshes so idle draw calls stay zero while
   // keeping all compiled spell shader programs referenced and hot in Three's cache.
@@ -1024,6 +1030,16 @@ export class Effects {
     disposers.push(() => cloud.dispose())
 
     if (at.id) this.host.hit(at.id, color, 1)
+    this.host.impact?.({
+      worldPos: center,
+      duration: 0.78,
+      shockwave: 0.55 * scale,
+      heatHaze: 0.85,
+      flash: 0.35,
+      chroma: 0.004,
+      colorA: pal.primary,
+      colorB: pal.core,
+    })
     return this.add(
       D,
       objects,
@@ -1205,6 +1221,15 @@ export class Effects {
     }
 
     if (at.id) this.host.hit(at.id, color, 1)
+    this.host.impact?.({
+      worldPos: center,
+      duration: 0.62,
+      shockwave: 0.68 * scale,
+      flash: 0.28,
+      chroma: 0.005,
+      colorA: pal.primary,
+      colorB: pal.core,
+    })
     return this.add(
       D,
       objects,
@@ -1332,6 +1357,14 @@ export class Effects {
     const baseSeed = Math.random() * 100
 
     if (at.id) this.host.hit(at.id, color, 0.45)
+    this.host.impact?.({
+      worldPos: at.at,
+      duration: 1.1,
+      bubble: 0.42,
+      bubbleRadius: 0.24,
+      colorA: pal.primary,
+      colorB: pal.core,
+    })
     return this.add(
       D,
       objects,
@@ -1568,6 +1601,15 @@ export class Effects {
     disposers.push(() => wispCloud.dispose())
 
     if (at.id) this.host.hit(at.id, element ? color : COLORS.blood, scale)
+    this.host.impact?.({
+      worldPos: center,
+      duration: 0.42,
+      shockwave: 0.42 * scale,
+      flash: 0.22,
+      chroma: 0.0035,
+      colorA: ringColor,
+      colorB: "#fff2d6",
+    })
     return this.add(
       D,
       objects,

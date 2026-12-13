@@ -15,11 +15,15 @@
  *   Copyright (c) 2026 The Lost Storm contributors (MIT License)
  *   Techniques: sweeping tapered blade slash arc (effect-shapes.ts), FBM-wobbled organic ground glow & flare rings
  *   (ground-light.ts), soft glowing radial fire/debris particles (particles.ts, fire-look.ts, death-bursts.ts).
+ * - threejs-game-skills (https://github.com/majidmanzarpour/threejs-game-skills)
+ *   Copyright (c) 2026 Majid Manzarpour (MIT License)
+ *   Techniques: startup-baked 4-channel VFX noise/flowmap/smoke/star atlas, NaN-safe HDR shader guards,
+ *   and depth-softened particles & scene-intersection contact rims (`DEPTH_FADE_GLSL`).
  * - Hash without Sine (https://www.shadertoy.com/view/4djSRW)
  *   Copyright (c) 2014 David Hoskins (MIT License).
  *
  * Constraints:
- * - Zero FloatType render targets or extra FBO passes (WebGL2 + Safari/WebKit Metal safe).
+ * - Zero FloatType color render targets (WebGL2 + Safari/WebKit Metal safe).
  * - All shader timers are driven exclusively by the `dt` accumulated in `Effects.update(dt)` (hit-stop safe).
  * - Shared shader source strings + warmup meshes ensure zero shader recompiles on spell casts.
  */
@@ -28,6 +32,60 @@ import * as THREE from "three"
 import { RestingGroup } from "./three-kit"
 import type { Element } from "./effects"
 import type { TierName } from "./quality"
+import { disposeSharedVfxAtlas, sharedVfxAtlas } from "./vfx-textures"
+
+export interface VfxDepthUniforms {
+  tVfxDepth: THREE.IUniform<THREE.Texture>
+  uVfxRes: THREE.IUniform<THREE.Vector2>
+  uVfxNear: THREE.IUniform<number>
+  uVfxFar: THREE.IUniform<number>
+  uVfxHasDepth: THREE.IUniform<number>
+}
+
+let stubDepthTex: THREE.DataTexture | null = null
+function getStubDepthTex(): THREE.DataTexture {
+  if (stubDepthTex) return stubDepthTex
+  const tex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat)
+  tex.colorSpace = THREE.NoColorSpace
+  tex.needsUpdate = true
+  stubDepthTex = tex
+  return tex
+}
+
+let sharedDepthUniforms: VfxDepthUniforms | null = null
+export function sharedVfxDepthUniforms(): VfxDepthUniforms {
+  if (sharedDepthUniforms) return sharedDepthUniforms
+  sharedDepthUniforms = {
+    tVfxDepth: { value: getStubDepthTex() },
+    uVfxRes: { value: new THREE.Vector2(1280, 720) },
+    uVfxNear: { value: 0.3 },
+    uVfxFar: { value: 1000 },
+    uVfxHasDepth: { value: 0 },
+  }
+  return sharedDepthUniforms
+}
+
+const DEPTH_FADE_GLSL = /* glsl */ `
+uniform sampler2D tVfxDepth;
+uniform vec2 uVfxRes;
+uniform float uVfxNear;
+uniform float uVfxFar;
+uniform float uVfxHasDepth;
+
+float vfxLinearFragZ(float z) {
+  float ndc = z * 2.0 - 1.0;
+  return (2.0 * uVfxNear * uVfxFar) /
+         max(0.0001, uVfxFar + uVfxNear - ndc * (uVfxFar - uVfxNear));
+}
+
+float vfxSceneDepthDiff() {
+  if (uVfxHasDepth < 0.5) return 99.0;
+  vec2 suv = clamp(gl_FragCoord.xy / max(uVfxRes, vec2(1.0)), vec2(0.001), vec2(0.999));
+  float sceneZ = texture2D(tVfxDepth, suv).r;
+  float fragZ = vfxLinearFragZ(gl_FragCoord.z);
+  return max(0.0, sceneZ - fragZ);
+}
+`
 
 export interface ElementPalette {
   core: THREE.Color
@@ -539,7 +597,7 @@ void main() {
   vec3 across = stripSide(p, tangent);
 
   if (layer < 0.5) {
-    float w = mix(uGeom.y, uGeom.z, pow(tt, 0.78));
+    float w = mix(uGeom.y, uGeom.z, pow(max(tt, 0.0001), 0.78));
     float waver = sin(tt * len * 1.8 - uSpan.z * 10.0) * uGeom.w * sin(PI * tt);
     p += across * (position.y * w + waver);
   } else {
@@ -564,7 +622,9 @@ void main() {
 
 const RIBBON_FRAG =
   COMMON_GLSL +
+  DEPTH_FADE_GLSL +
   /* glsl */ `
+uniform sampler2D uNoiseTex;
 uniform vec3 uCore;
 uniform vec3 uCol1;
 uniform vec3 uCol2;
@@ -583,37 +643,45 @@ void main() {
   float t = uSpan.z;
   float flow = uSpan.w;
   float ends = smoothstep(0.0, 0.06, vLocalT) * (1.0 - smoothstep(0.88, 1.0, vLocalT));
+  float depthDiff = vfxSceneDepthDiff();
+  float depthSoft = smoothstep(0.0, 0.24, depthDiff);
+  float contactFlare = exp(-depthDiff * 8.5) * step(0.5, uVfxHasDepth);
 
   if (vLayer > 0.5) {
     float prof = exp(-u * u * 6.5);
-    float knot = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(v * 2.4 - t * flow * 2.4 + vLayer * 3.1), 2.0);
-    vec3 col = mix(uCol1, uCore, prof * 0.7) * prof * knot * ends * uLook.x * 1.45;
+    float k0 = 0.5 + 0.5 * sin(v * 2.4 - t * flow * 2.4 + vLayer * 3.1);
+    float knot = 0.35 + 0.65 * k0 * k0;
+    vec3 col = mix(uCol1, uCore, prof * 0.7) * prof * knot * ends * depthSoft * uLook.x * 1.45;
     gl_FragColor = vec4(col, 0.0);
     return;
   }
 
-  // Dual intertwined scrolling noise streams (blendi/small-magic beam.js)
-  float wind = (vNoise(vec2(v * 0.55 - t * flow * 0.35, 3.1 + uLook.w)) - 0.5) * 2.4 * uLook.z;
-  float s1 = vNoise(vec2(u * 3.2 + wind, v * 0.75 - t * flow));
-  float s2 = vNoise(vec2(u * 7.2 - wind, v * 1.7 - t * flow * 1.65));
+  // Dual intertwined scrolling painterly noise streams (atlas R/G + curl turbulence)
+  vec2 nUv1 = vec2(u * 0.45 + 0.5 + uLook.w * 0.13, v * 0.22 - t * flow * 0.18);
+  vec2 nUv2 = vec2(u * 0.85 + 0.5 - uLook.w * 0.17, v * 0.48 - t * flow * 0.31);
+  vec4 tex1 = texture2D(uNoiseTex, nUv1);
+  vec4 tex2 = texture2D(uNoiseTex, nUv2 + vec2((tex1.r - 0.5) * 0.22 * uLook.z, 0.0));
+  float s1 = mix(tex1.r, tex1.g, 0.55);
+  float s2 = mix(tex2.g, tex2.b, 0.45);
   float r2 = u * u;
-  float core = pow(max(1.0 - r2, 0.0), 1.55);
+  float core = pow(max(1.0 - r2, 0.0001), 1.55);
   float hotCore = exp(-r2 * 14.0);
   float body = core * (0.28 + 1.15 * s1 * s1 + 0.55 * s2 * s2 * core);
 
   vec3 streamCol = mix(uCol2, uCol1, smoothstep(0.22, 0.78, s1));
   if (uLook.y > 0.55) {
     // Shadow/void beam: dark light-absorbing heart with blazing violet sheath
-    float rim = exp(-pow(abs(u) - 0.42, 2.0) * 18.0) * (0.65 + 0.6 * s2);
-    float darkA = core * ends * uLook.y * clamp(uLook.x, 0.0, 1.0) * 0.85;
-    vec3 emit = (streamCol * rim * 1.7 + uCore * pow(rim, 2.2) * 0.9) * ends * uLook.x;
+    float du = abs(u) - 0.42;
+    float rim = exp(-du * du * 18.0) * (0.65 + 0.6 * s2);
+    float darkA = core * ends * depthSoft * uLook.y * clamp(uLook.x, 0.0, 1.0) * 0.85;
+    vec3 emit = (streamCol * rim * 1.7 + uCore * (pow(max(rim, 0.0001), 2.2) * 0.9 + contactFlare * core * 0.8)) * ends * depthSoft * uLook.x;
     gl_FragColor = vec4(uDark * darkA + emit, darkA);
     return;
   }
 
-  vec3 col = streamCol * body * 1.15 + uCore * (hotCore * (0.75 + 0.6 * s2)) * 1.35;
-  col *= ends * uLook.x;
-  float occ = uLook.y * core * ends * clamp(uLook.x, 0.0, 1.0) * 0.45;
+  vec3 col = streamCol * body * 1.15 + uCore * (hotCore * (0.75 + 0.6 * s2) + contactFlare * core * 0.85) * 1.35;
+  col *= ends * depthSoft * uLook.x;
+  float occ = uLook.y * core * ends * depthSoft * clamp(uLook.x, 0.0, 1.0) * 0.45;
   gl_FragColor = vec4(col, occ);
 }
 `
@@ -642,7 +710,10 @@ export function createSpellRibbon(
   palette: ElementPalette,
   { helix = false, seed = 0 }: { helix?: boolean; seed?: number } = {}
 ): SpellRibbonHandle {
+  const atlas = sharedVfxAtlas()
   const uniforms = {
+    ...sharedVfxDepthUniforms(),
+    uNoiseTex: { value: atlas.noise },
     uA: { value: new THREE.Vector3() },
     uB: { value: new THREE.Vector3(0, 1, 0) },
     uGeom: { value: new THREE.Vector4(0, 0.05, 0.24, 0.03) },
@@ -661,10 +732,11 @@ export function createSpellRibbon(
     side: THREE.DoubleSide,
     ...PREMUL_BLENDING,
   })
-  mat.customProgramCacheKey = () => "d20-spell-ribbon"
+  mat.customProgramCacheKey = () => "d20-spell-ribbon-v2"
   const mesh = new THREE.Mesh(ribbonGeometry(helix), mat)
   mesh.frustumCulled = false
   mesh.renderOrder = 9
+  mesh.userData.vfxSoftDepth = true
   return {
     mesh,
     set(o) {
@@ -827,7 +899,11 @@ void main() {
 
 const PARTICLE_FRAG =
   COMMON_GLSL +
+  DEPTH_FADE_GLSL +
   /* glsl */ `
+uniform sampler2D uSmokeTex;
+uniform sampler2D uFlowTex;
+uniform sampler2D uStarTex;
 uniform vec3 uColCore;
 uniform vec3 uColMid;
 uniform vec3 uColDark;
@@ -845,11 +921,12 @@ void main() {
   if (gain <= 0.002) discard;
 
   if (kind < 0.5) {
-    // 0: Flame tongue (blendi/small-magic fx.js)
+    // 0: Flame tongue (blendi/small-magic fx.js) with depth-softened floor/character blend
     float n = vNoise(vUv * 2.2 + seed * 31.0 + vec2(0.0, -u * 2.4)) * 0.62
             + vNoise(vUv * 4.8 - seed * 13.0 + vec2(0.0, -u * 3.8)) * 0.38;
     float d = 1.0 - length(vUv * vec2(1.0 + 0.55 * max(vUv.y, 0.0), 1.0)) - (n - 0.32) * (0.55 + 0.8 * u) - u * 0.48;
-    float a = smoothstep(0.0, 0.14, d) * smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.65, 1.0, u)) * gain;
+    float soft = smoothstep(0.0, 0.35, vfxSceneDepthDiff());
+    float a = smoothstep(0.0, 0.14, d) * smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.65, 1.0, u)) * gain * soft;
     if (a < 0.004) discard;
     float hot = clamp(d * 1.2 * (1.0 - 0.5 * u), 0.0, 1.0);
     vec3 col = uTone.y > 0.5 ? fireRamp(hot) : mix(uColMid, uColCore, smoothstep(0.15, 0.85, hot)) * (1.0 + 0.9 * hot);
@@ -880,16 +957,15 @@ void main() {
   if (r >= 1.0) discard;
 
   if (kind < 2.5) {
-    // 2: 4-point star mote / crystal glint (blendi/small-magic fx.js)
-    float core = pow(max(1.0 - r, 0.0), 3.0);
-    float crossArm = max(
-      max(1.0 - abs(vUv.x) * 7.0 - abs(vUv.y), 0.0),
-      max(1.0 - abs(vUv.y) * 7.0 - abs(vUv.x), 0.0)
-    );
-    float star = core + 0.78 * crossArm * crossArm;
+    // 2: 4-point concave diamond/star mote from shared procedural glint atlas
+    vec2 suv = vUv * 0.5 + 0.5;
+    float glint = texture2D(uStarTex, suv).r;
+    float mr = max(1.0 - r, 0.0);
+    float core = mr * mr * mr;
+    float star = max(glint, core * 0.85);
     float twinkle = 0.65 + 0.35 * sin(u * 18.0 + seed * 47.0);
     float fade = sin(PI * u);
-    vec3 col = mix(uColMid, uColCore, clamp(core * 1.6, 0.0, 1.0));
+    vec3 col = mix(uColMid, uColCore, clamp(core * 1.6 + glint * 0.45, 0.0, 1.0));
     gl_FragColor = vec4(col * star * twinkle * fade * gain * uTone.x, 0.0);
     return;
   }
@@ -898,29 +974,36 @@ void main() {
     // 3: Soft glowing wisp / orb
     float core = exp(-r * r * 14.0);
     float halo = exp(-r * r * 3.5) * (1.0 - r * r);
-    float fade = smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.55, 1.0, u));
+    float soft = smoothstep(0.0, 0.28, vfxSceneDepthDiff());
+    float fade = smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.55, 1.0, u)) * soft;
     vec3 col = (uColCore * core * 1.4 + uColMid * halo * 0.9) * fade * gain * uTone.x;
     gl_FragColor = vec4(col, 0.0);
     return;
   }
 
   if (kind < 4.5) {
-    // 4: Noise-eroded volumetric puff (smoke, frost fog, shadow mist, spores)
-    float n1 = vNoise(vUv * 2.1 + seed * 19.0 + vec2(0.0, -u * 0.85));
-    float n2 = vNoise(vUv * 4.8 + seed * 7.0 + vec2(u * 0.35, -u * 1.4));
-    float n3 = vNoise(vUv * 9.5 - seed * 11.0 + vec2(-u * 0.4, -u * 1.9));
-    float n = n1 * 0.52 + n2 * 0.32 + n3 * 0.16;
-    float edge = 1.0 - smoothstep(0.18 - 0.15 * u, 0.96, r + (n - 0.48) * (0.85 + 0.45 * u));
-    float fade = smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.45, 1.0, u));
+    // 4: Depth-softened painterly volumetric puff with 2-phase curl flowmap advection
+    vec2 pUv = vUv * 0.5 + 0.5;
+    vec2 flow = (texture2D(uFlowTex, pUv * 0.9 + vec2(seed * 3.7, -u * 0.35)).rg * 2.0 - 1.0) * 0.075;
+    float ph0 = fract(u * 1.15 + seed);
+    float ph1 = fract(ph0 + 0.5);
+    float blend = abs(2.0 * ph0 - 1.0);
+    vec4 s0 = texture2D(uSmokeTex, clamp(pUv - flow * ph0, 0.005, 0.995));
+    vec4 s1 = texture2D(uSmokeTex, clamp(pUv - flow * ph1, 0.005, 0.995));
+    vec4 puff = mix(s0, s1, blend);
+    float n = puff.g * 0.62 + puff.b * 0.38;
+    float edge = smoothstep(0.18 + u * 0.42, 0.88, puff.a + (n - 0.5) * 0.25);
+    float soft = smoothstep(0.0, 0.55, vfxSceneDepthDiff());
+    float fade = smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.45, 1.0, u)) * soft;
     float a = edge * fade * uTone.z * gain;
     if (a < 0.004) discard;
-    float topLit = 0.48 + 0.52 * smoothstep(-0.65, 0.75, vUv.y + (n1 - 0.5) * 0.8);
-    // For shadow/smoke, keep dark wispy pockets driven by fbm noise instead of concentric rings
+    float topLit = 0.42 + 0.58 * puff.r;
+    // For shadow/smoke, keep dark wispy pockets driven by painterly fbm instead of concentric rings
     vec3 baseCol = uTone.w > 0.5
       ? mix(uColDark, uColMid, smoothstep(0.32, 0.82, n) * (0.45 + 0.35 * (1.0 - edge)))
       : mix(uColDark, uColMid, topLit * (0.35 + 0.45 * n));
     vec3 col = baseCol * topLit;
-    float rim = smoothstep(0.1, 0.45, edge) * (1.0 - smoothstep(0.45, 0.85, edge)) * n2 * (1.0 - u * 0.45);
+    float rim = smoothstep(0.1, 0.45, edge) * (1.0 - smoothstep(0.45, 0.85, edge)) * puff.b * (1.0 - u * 0.45);
     col += uColMid * rim * 0.32 * uTone.x;
     gl_FragColor = vec4(col * a, a);
     return;
@@ -929,23 +1012,25 @@ void main() {
   if (kind < 5.5) {
     // 5: Tumbling botanical leaf / petal (blendi/small-magic fx.js)
     float flip = 0.26 + 0.74 * abs(sin(u * 8.5 + seed * 23.0));
-    float tapered = pow(max(1.0 - vUv.y * vUv.y, 0.0), 0.72);
+    float tapered = pow(max(1.0 - vUv.y * vUv.y, 0.0001), 0.72);
     float lx = abs(vUv.x) / flip / max(tapered * 0.58, 1e-3);
     float leaf = 1.0 - smoothstep(0.76, 0.96, lx);
     float a = leaf * smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.75, 1.0, u)) * gain;
     if (a < 0.01) discard;
-    float vein = exp(-pow(abs(vUv.x) / max(flip * 0.06, 0.01), 2.0)) * 0.45;
+    float vx = abs(vUv.x) / max(flip * 0.06, 0.01);
+    float vein = exp(-vx * vx) * 0.45;
     float shade = 0.35 + 0.65 * flip * (vUv.y * 0.45 + 0.55);
     vec3 col = mix(uColDark, uColMid, shade) + uColCore * (vein * 0.55 + (1.0 - lx) * 0.12);
     gl_FragColor = vec4(col * a, a);
     return;
   }
 
-  // 6: Soft radial glow dot (The Lost Storm particles.ts, MIT)
+  // 6: Soft radial glow dot (The Lost Storm particles.ts, MIT) with depth fade
   float falloff = 1.0 - smoothstep(0.0, 1.0, r);
   float fadeIn = smoothstep(0.0, 0.12, u);
   float fadeOut = min(1.0, (1.0 - u) * 2.2);
-  float a = falloff * fadeIn * fadeOut * gain;
+  float soft = smoothstep(0.0, 0.28, vfxSceneDepthDiff());
+  float a = falloff * fadeIn * fadeOut * gain * soft;
   if (a < 0.004) discard;
   vec3 col = seed < 0.5 ? mix(uColDark, uColMid, seed * 2.0) : mix(uColMid, uColCore, (seed - 0.5) * 2.0);
   gl_FragColor = vec4(col * a * uTone.x, 0.0);
@@ -1015,7 +1100,12 @@ export function createParticleCloud(
   geo.setAttribute("aMisc", new THREE.InstancedBufferAttribute(aMisc, 4))
   geo.instanceCount = n
 
+  const atlas = sharedVfxAtlas()
   const uniforms = {
+    ...sharedVfxDepthUniforms(),
+    uSmokeTex: { value: atlas.smokePuff },
+    uFlowTex: { value: atlas.flowmap },
+    uStarTex: { value: atlas.starGlint },
     uTime: { value: 0 },
     uAnchor: { value: new THREE.Vector3() },
     uPhysics: { value: new THREE.Vector4(gravity, drag, curl, 900) },
@@ -1032,10 +1122,11 @@ export function createParticleCloud(
     side: THREE.DoubleSide,
     ...PREMUL_BLENDING,
   })
-  mat.customProgramCacheKey = () => "d20-spell-particles"
+  mat.customProgramCacheKey = () => "d20-spell-particles-v2"
   const mesh = new THREE.Mesh(geo, mat)
   mesh.frustumCulled = false
   mesh.renderOrder = renderOrder
+  mesh.userData.vfxSoftDepth = true
   return {
     mesh,
     update(time, opts) {
@@ -1160,7 +1251,9 @@ void sgRunes(float r, float cw, float rot, float n, float rc, float hh, float se
   float at = (cell + 0.5) / n;
   float on = sgSat((p - at) * n * 2.0 + 0.5);
   float flash = 1.0 + 1.4 * exp(-max(p - at, 0.0) * n * 1.2) * on;
-  float pulse = 0.78 + 0.42 * pow(0.5 + 0.5 * sin(time * 2.6 - cell * 0.9), 4.0);
+  float ps = 0.5 + 0.5 * sin(time * 2.6 - cell * 0.9);
+  float ps2 = ps * ps;
+  float pulse = 0.78 + 0.42 * ps2 * ps2;
   if (glitch > 0.5) pulse *= step(0.14, hash11(cell + floor(time * 9.0) * 3.1));
   sgLine(sigilGlyph(id, g) * hh, 0.08 * hh, on * flash * pulse, px, acc);
 }
@@ -1208,7 +1301,8 @@ void main() {
     if (mask <= 0.003) discard;
     float sootA = mask * fade * 0.72;
     float crack = 1.0 - smoothstep(0.015, 0.085, abs(n2 - 0.5) + abs(n1 - 0.5) * 0.35);
-    float ringHot = exp(-pow((r - 0.62 * reveal) / 0.14, 2.0)) * (0.4 + 0.6 * n1);
+    float drHot = (r - 0.62 * reveal) / 0.14;
+    float ringHot = exp(-drHot * drHot) * (0.4 + 0.6 * n1);
     float glow = (crack * 1.35 * (1.0 - r * 0.55) + ringHot * 0.7) * mask * heat * fade;
     vec3 emit = fireRamp(clamp(glow * 0.9, 0.0, 1.0)) * glow * intensity;
     gl_FragColor = vec4(uDark * sootA + emit, sootA);
@@ -1223,8 +1317,9 @@ void main() {
     float reach = reveal * (0.64 + 0.38 * fern + 0.08 * (1.0 - spoke));
     float disc = 1.0 - smoothstep(reach - 0.16, reach, r);
     if (disc <= 0.003) discard;
-    float crack = pow(1.0 - spoke, 7.0) * (1.0 - smoothstep(0.1, reach * 0.95, r));
-    float rim = exp(-pow((r - reach * 0.88) / 0.07, 2.0)) * (0.55 + 0.65 * fern);
+    float crack = pow(max(1.0 - spoke, 0.0001), 7.0) * (1.0 - smoothstep(0.1, reach * 0.95, r));
+    float drRim = (r - reach * 0.88) / 0.07;
+    float rim = exp(-drRim * drRim) * (0.55 + 0.65 * fern);
     float crystal = smoothstep(0.74, 0.92, vNoise(q * 26.0 + seed * 11.0)) * (0.6 + 0.4 * sin(uTime * 11.0 + q.x * 30.0));
     float a = disc * fade * (0.22 + 0.22 * fern);
     vec3 iceDeep = uPrimary * 0.32;
@@ -1238,7 +1333,10 @@ void main() {
   if (style == 5) {
     float ang = atan(q.y, q.x);
     float branch = abs(sin(ang * 7.0 + vNoise(q * 6.0 + seed) * 3.8));
-    float vein = pow(1.0 - branch, 8.0) * (1.0 - smoothstep(0.25, 0.98 * reveal, r));
+    float vb = max(1.0 - branch, 0.0);
+    float vb2 = vb * vb;
+    float vb4 = vb2 * vb2;
+    float vein = vb4 * vb4 * (1.0 - smoothstep(0.25, 0.98 * reveal, r));
     float n = vNoise(q * 5.5 + seed * 4.0);
     float scorch = (1.0 - smoothstep(0.25, 0.78 * reveal, r + (n - 0.5) * 0.25)) * fade * 0.55;
     float pulse = 0.55 + 0.45 * sin(uTime * 28.0 + seed * 9.0);
@@ -1252,9 +1350,14 @@ void main() {
   if (style == 6) {
     float ang = atan(q.y, q.x) + rot;
     float wave = 0.05 * sin(ang * 6.0 + uTime * 2.2) + 0.025 * sin(ang * 12.0 - uTime * 3.1);
-    float ring1 = exp(-pow((r - (0.86 + wave)) / 0.032, 2.0));
-    float ring2 = exp(-pow((r - (0.58 - wave * 0.8)) / 0.024, 2.0));
-    float petal = pow(0.5 + 0.5 * cos(ang * 6.0), 4.0) * exp(-pow((r - 0.72) / 0.09, 2.0));
+    float dr1 = (r - (0.86 + wave)) / 0.032;
+    float dr2 = (r - (0.58 - wave * 0.8)) / 0.024;
+    float drP = (r - 0.72) / 0.09;
+    float pCos = 0.5 + 0.5 * cos(ang * 6.0);
+    float pCos2 = pCos * pCos;
+    float ring1 = exp(-dr1 * dr1);
+    float ring2 = exp(-dr2 * dr2);
+    float petal = (pCos2 * pCos2) * exp(-drP * drP);
     float sw = smoothstep(0.0, 0.25, reveal - fract(ang / 6.283185 + 0.5) * 0.65);
     float glow = (ring1 * 1.1 + ring2 * 0.85 + petal * 0.9) * sw * fade;
     if (glow <= 0.004) discard;
@@ -1391,7 +1494,9 @@ void main() {
 
 const SHOCK_FRAG =
   COMMON_GLSL +
+  DEPTH_FADE_GLSL +
   /* glsl */ `
+uniform sampler2D uNoiseTex;
 uniform float uTime;
 uniform vec4 uState;    // x: mode (0 sphere shell, 1 plasma knot, 2 plasma burst pop, 3 ground ring), y: progress 0..1, z: intensity, w: seed
 uniform vec3 uCore;
@@ -1412,22 +1517,23 @@ void main() {
   if (I <= 0.002) discard;
 
   if (mode == 0) {
-    // Spherical shockwave shell: exact chord through hollow shell [ri, ro] (ultra-elements Shockwaves.js)
+    // Spherical shockwave shell: exact chord through hollow shell [ri, ro] + Voronoi caustic & depth contact rim
     float ro = 1.0;
     float ri = mix(0.68, 0.86, prog);
     float chord = sqrt(max(ro * ro - r2, 0.0)) - sqrt(max(ri * ri - r2, 0.0));
     float prof = chord / max(sqrt(ro * ro - ri * ri), 1e-4);
     float p2 = prof * prof;
     float rim = p2 * p2;
-    float fade = pow(max(1.0 - prog, 0.0), 1.8);
-    // Chromatic dispersion fringe on rim
-    vec3 disp = vec3(
-      exp(-pow((r - 0.91) / 0.075, 2.0)),
-      exp(-pow((r - 0.88) / 0.075, 2.0)),
-      exp(-pow((r - 0.85) / 0.075, 2.0))
-    );
-    vec3 col = (uPrimary * rim * 1.1 + uCore * pow(rim, 2.2) * 0.9 + uSecondary * disp * 0.45) * fade * I;
-    float occ = uOcclude > 0.6 ? (1.0 - smoothstep(0.0, ri, r)) * fade * 0.35 : 0.0;
+    float fade = pow(max(1.0 - prog, 0.0001), 1.8);
+    float depthDiff = vfxSceneDepthDiff();
+    float depthSoft = smoothstep(0.0, 0.32, depthDiff);
+    float contactRim = exp(-depthDiff * 7.5) * step(0.5, uVfxHasDepth) * (0.45 + 0.55 * prof);
+    float caustic = texture2D(uNoiseTex, vQ * 0.65 + vec2(uTime * 0.25 + seed * 0.1, -uTime * 0.18)).a;
+    // Chromatic dispersion fringe on rim (NaN-safe squared distance)
+    vec3 dr = (r - vec3(0.91, 0.88, 0.85)) / 0.075;
+    vec3 disp = exp(-dr * dr);
+    vec3 col = (uPrimary * (rim * (1.0 + 0.35 * caustic) + contactRim * 0.75) + uCore * (pow(max(rim, 0.0001), 2.2) * 0.9 + contactRim * 0.85) + uSecondary * disp * 0.45) * fade * depthSoft * I;
+    float occ = uOcclude > 0.6 ? (1.0 - smoothstep(0.0, ri, r)) * fade * depthSoft * 0.35 : 0.0;
     gl_FragColor = vec4(uDark * occ + col, occ);
     return;
   }
@@ -1440,21 +1546,24 @@ void main() {
     edge *= edge;
     float fil = vNoise(vec2(ang * 8.0 + uTime * 2.2 + seed, r * 3.5)) * 0.6
               + vNoise(vec2(ang * 16.0 - uTime * 3.6 + seed * 2.0, r * 5.0)) * 0.4;
-    fil = pow(fil, 3.0);
+    float caustic = texture2D(uNoiseTex, vec2(ang * 2.0 + uTime * 0.35, r * 0.9 - uTime * 0.4)).a;
+    fil = fil * fil * fil + caustic * 0.18;
     float tend = fil * exp(-r * 4.5) * smoothstep(0.04, 0.16, r);
+    float depthSoft = smoothstep(0.0, 0.22, vfxSceneDepthDiff());
     if (uOcclude > 0.65) {
       // Shadow/void orb: absorbing dark horizon ringed in blazing violet plasma
       float darkCore = (1.0 - smoothstep(0.24, 0.42, r));
-      float rim = exp(-pow((r - 0.38) / 0.1, 2.0));
-      vec3 emit = (uCore * pow(rim, 2.0) * 1.5 + uPrimary * (rim * 1.4 + tend * 2.2)) * edge * flick * I;
-      gl_FragColor = vec4(uDark * darkCore * 0.92 + emit, darkCore * 0.92);
+      float dr = (r - 0.38) / 0.1;
+      float rim = exp(-dr * dr);
+      vec3 emit = (uCore * (rim * rim) * 1.5 + uPrimary * (rim * 1.4 + tend * 2.2)) * edge * flick * depthSoft * I;
+      gl_FragColor = vec4(uDark * darkCore * depthSoft * 0.92 + emit, darkCore * depthSoft * 0.92);
       return;
     }
     float core = exp(-r2 * 46.0) * flick;
     float sheath = exp(-r2 * 12.0);
     vec3 halo = (0.018 / (r2 * vec3(0.85, 1.0, 1.25) + 0.018) - 0.018) * 0.55;
-    vec3 col = (uCore * (core * 2.2 + sheath * 0.35) + uPrimary * (sheath * 0.8 + tend * 2.1 + halo * 0.85) + uSecondary * halo * 0.45) * edge * I;
-    float bodyA = uOcclude * sheath * edge * 0.5;
+    vec3 col = (uCore * (core * 2.2 + sheath * 0.35) + uPrimary * (sheath * 0.8 + tend * 2.1 + halo * 0.85) + uSecondary * halo * 0.45) * edge * depthSoft * I;
+    float bodyA = uOcclude * sheath * edge * depthSoft * 0.5;
     gl_FragColor = vec4(col, bodyA);
     return;
   }
@@ -1481,9 +1590,9 @@ void main() {
   }
 
   // Mode 3: Ground shock ring (sharp leading edge, soft trailing wake)
-  float x = (r - mix(0.2, 0.92, pow(prog, 0.45))) / mix(0.11, 0.17, prog);
+  float x = (r - mix(0.2, 0.92, pow(max(prog, 0.0001), 0.45))) / mix(0.11, 0.17, prog);
   float prof = exp(-x * x * (x > 0.0 ? 6.5 : 1.0));
-  float fade = pow(max(1.0 - prog, 0.0), 1.6);
+  float fade = pow(max(1.0 - prog, 0.0001), 1.6);
   vec3 col = mix(uPrimary, uCore, prof * 0.55) * prof * fade * I;
   gl_FragColor = vec4(col, 0.0);
 }
@@ -1503,7 +1612,10 @@ export function createShockSprite(
   { scale = 1, seed = Math.random() * 50 }: { scale?: number; seed?: number } = {}
 ): ShockSpriteHandle {
   const billboard = mode !== 3
+  const atlas = sharedVfxAtlas()
   const uniforms = {
+    ...sharedVfxDepthUniforms(),
+    uNoiseTex: { value: atlas.noise },
     uBillboard: { value: billboard ? 1 : 0 },
     uTime: { value: 0 },
     uState: { value: new THREE.Vector4(mode, 0, 1, seed) },
@@ -1520,12 +1632,13 @@ export function createShockSprite(
     side: THREE.DoubleSide,
     ...PREMUL_BLENDING,
   })
-  mat.customProgramCacheKey = () => "d20-spell-shock"
+  mat.customProgramCacheKey = () => "d20-spell-shock-v2"
   const mesh = new THREE.Mesh(groundQuadGeometry(), mat)
   if (!billboard) mesh.rotation.x = -Math.PI / 2
   mesh.scale.setScalar(scale)
   mesh.frustumCulled = false
   mesh.renderOrder = billboard ? 11 : 7
+  if (billboard) mesh.userData.vfxSoftDepth = true
   return {
     mesh,
     update(o) {
@@ -1566,7 +1679,10 @@ void main() {
 
 const VEIL_FRAG =
   COMMON_GLSL +
+  DEPTH_FADE_GLSL +
   /* glsl */ `
+uniform sampler2D uNoiseTex;
+uniform sampler2D uFlowTex;
 uniform float uTime;
 uniform float uOpacity;
 uniform float uOcclude;
@@ -1581,28 +1697,41 @@ varying vec3 vWorld;
 void main() {
   if (uOpacity <= 0.002) discard;
   float y = vUv.y;
-  float vertFade = smoothstep(0.0, 0.14, y) * pow(max(1.0 - y, 0.0), 1.35);
-  vec3 V = normalize(cameraPosition - vWorld);
-  float limb = pow(1.0 - abs(dot(normalize(vNormalW), V)), 1.6);
-  // Upward-streaming energy bands + counter-rotating ribbons
-  float s1 = vNoise(vec2(vUv.x * 9.0 + uTime * 0.55, y * 3.0 - uTime * 1.9));
-  float s2 = vNoise(vec2(vUv.x * 18.0 - uTime * 0.9, y * 5.5 - uTime * 3.1));
-  float streak = pow(s1 * 0.65 + s2 * 0.35, 2.2);
-  // Horizontal rune-like pulse ring rising from the feet
-  float ring = exp(-pow(fract(y * 1.4 - uTime * 0.65) - 0.5, 2.0) * 65.0) * 0.55;
+  float vertFade = smoothstep(0.0, 0.14, y) * pow(max(1.0 - y, 0.0001), 1.35);
+  vec3 V = normalize(cameraPosition - vWorld + vec3(1e-5));
+  float limb = pow(max(1.0 - abs(dot(normalize(vNormalW + vec3(1e-5)), V)), 0.0001), 1.6);
+  // 2-phase curl flowmap advection over painterly streaks + Voronoi caustics
+  vec2 uvBase = vec2(vUv.x * 2.5, y * 1.35 - uTime * 0.45);
+  vec2 flow = (texture2D(uFlowTex, uvBase * 0.75).rg * 2.0 - 1.0) * 0.11;
+  float ph0 = fract(uTime * 0.55);
+  float ph1 = fract(ph0 + 0.5);
+  float fBlend = abs(2.0 * ph0 - 1.0);
+  vec4 n0 = texture2D(uNoiseTex, uvBase - flow * ph0);
+  vec4 n1 = texture2D(uNoiseTex, uvBase - flow * ph1);
+  vec4 nMix = mix(n0, n1, fBlend);
+  float s1 = nMix.g;
+  float s2 = nMix.b;
+  float caustic = nMix.a;
+  float streak = pow(max(s1 * 0.55 + s2 * 0.35 + caustic * 0.25, 0.0001), 2.0);
+  // Horizontal rune-like pulse ring rising from the feet (NaN-safe squared distance)
+  float ry = fract(y * 1.4 - uTime * 0.65) - 0.5;
+  float ring = exp(-ry * ry * 65.0) * 0.55;
   float baseRim = (1.0 - smoothstep(0.0, 0.08, y)) * 0.9;
-  float energy = ((0.22 + 0.95 * limb) * (0.35 + 1.35 * streak) + ring + baseRim) * vertFade * uOpacity;
+  float depthDiff = vfxSceneDepthDiff();
+  float depthSoft = smoothstep(0.0, 0.14, depthDiff);
+  float contactRim = exp(-depthDiff * 9.0) * step(0.5, uVfxHasDepth) * 1.15;
+  float energy = ((0.22 + 0.95 * limb) * (0.35 + 1.35 * streak) + ring + baseRim + contactRim) * vertFade * depthSoft * uOpacity;
 
   if (uOcclude > 0.65) {
-    float darkA = (0.25 + 0.45 * limb) * (0.5 + 0.5 * s1) * vertFade * uOpacity * 0.72;
-    vec3 emit = mix(uSecondary, uCore, clamp(limb * 0.7 + ring, 0.0, 1.0)) * energy * 0.95;
+    float darkA = (0.25 + 0.45 * limb) * (0.5 + 0.5 * s1) * vertFade * depthSoft * uOpacity * 0.72;
+    vec3 emit = mix(uSecondary, uCore, clamp(limb * 0.7 + ring + contactRim * 0.6, 0.0, 1.0)) * energy * 0.95;
     gl_FragColor = vec4(uDark * darkA + emit, darkA);
     return;
   }
 
   vec3 col = mix(uSecondary, uPrimary, smoothstep(0.2, 0.8, s1));
-  col = mix(col, uCore, clamp(limb * 0.5 + ring * 0.8 + baseRim * 0.5, 0.0, 1.0));
-  gl_FragColor = vec4(col * energy * 1.05, uOcclude * vertFade * uOpacity * 0.25);
+  col = mix(col, uCore, clamp(limb * 0.5 + ring * 0.8 + baseRim * 0.5 + contactRim * 0.75 + caustic * 0.2, 0.0, 1.0));
+  gl_FragColor = vec4(col * energy * 1.05, uOcclude * vertFade * depthSoft * uOpacity * 0.25);
 }
 `
 
@@ -1613,7 +1742,11 @@ export interface AuraVeilHandle {
 }
 
 export function createAuraVeil(palette: ElementPalette, height: number): AuraVeilHandle {
+  const atlas = sharedVfxAtlas()
   const uniforms = {
+    ...sharedVfxDepthUniforms(),
+    uNoiseTex: { value: atlas.noise },
+    uFlowTex: { value: atlas.flowmap },
     uTime: { value: 0 },
     uOpacity: { value: 1 },
     uOcclude: { value: palette.occlude },
@@ -1629,11 +1762,12 @@ export function createAuraVeil(palette: ElementPalette, height: number): AuraVei
     side: THREE.DoubleSide,
     ...PREMUL_BLENDING,
   })
-  mat.customProgramCacheKey = () => "d20-spell-veil"
+  mat.customProgramCacheKey = () => "d20-spell-veil-v2"
   const mesh = new THREE.Mesh(veilGeometry(), mat)
   mesh.scale.set(1, height, 1)
   mesh.frustumCulled = false
   mesh.renderOrder = 8
+  mesh.userData.vfxSoftDepth = true
   return {
     mesh,
     update(time, opacity) {
@@ -1726,11 +1860,11 @@ varying float vFade;
 
 void main() {
   if (vFade <= 0.01) discard;
-  vec3 N = normalize(vNormalW);
-  vec3 V = normalize(cameraPosition - vWorld);
+  vec3 N = normalize(vNormalW + vec3(1e-5));
+  vec3 V = normalize(cameraPosition - vWorld + vec3(1e-5));
   float ndv = abs(dot(N, V));
-  float rim = pow(1.0 - ndv, 2.2);
-  float spec = pow(max(dot(reflect(-V, N), normalize(vec3(0.4, 0.85, 0.35))), 0.0), 18.0);
+  float rim = pow(max(1.0 - ndv, 0.0001), 2.2);
+  float spec = pow(max(dot(reflect(-V, N), normalize(vec3(0.4, 0.85, 0.35))), 0.0001), 18.0);
   vec3 col = mix(uDark, uPrimary, 0.45 + 0.55 * ndv) + uCore * (rim * 1.15 + spec * 1.6);
   float a = clamp(vFade * (uOcclude > 0.4 ? 0.92 : 0.78), 0.0, 1.0);
   gl_FragColor = vec4(col * a, a);
@@ -2156,6 +2290,10 @@ export function createSpellWarmup(): WarmupPack {
         sharedShardBase = null
         sharedSlashGeo?.dispose()
         sharedSlashGeo = null
+        disposeSharedVfxAtlas()
+        stubDepthTex?.dispose()
+        stubDepthTex = null
+        sharedDepthUniforms = null
       }
     },
   }

@@ -5,8 +5,11 @@ import { stereoPan } from "./effects"
 import { disposePropObject } from "./hand-props"
 import { createShared } from "./materials/atmosphere"
 import { FocusPass } from "./render/focus"
+import { ImpactPass } from "./render/impact-pass"
 import { PlanarMirror } from "./render/mirror"
 import { PaintPass } from "./render/paint-pass"
+import { Pipeline, VFX_DEPTH_LAYER } from "./render/pipeline"
+import { sharedVfxDepthUniforms } from "./spell-vfx"
 import { shadowNormalBias } from "./stage"
 
 test("shadowNormalBias scales proportionally to shadow texel size and clamps to safe bounds", () => {
@@ -249,4 +252,138 @@ test("PlanarMirror skips reflection when water is outside camera frustum and thr
   assert.equal(renderCalls, 3)
 
   mirror.dispose()
+})
+
+test("ImpactPass stays dormant at rest, projects world anchors, suppresses offscreen/reducedMotion, and decays to disabled", () => {
+  const cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 100)
+  cam.position.set(0, 2, 8)
+  cam.lookAt(0, 1, 0)
+  cam.updateMatrixWorld(true)
+  cam.updateProjectionMatrix()
+
+  const pass = new ImpactPass(16 / 9)
+  assert.equal(pass.enabled, false)
+  assert.equal(pass.isActive(), false)
+
+  // Trigger in front of camera
+  pass.trigger({ worldPos: new THREE.Vector3(0, 1, 0), duration: 0.5, shockwave: 0.7, heatHaze: 0.6, flash: 0.3 })
+  pass.update(0.1, cam)
+  assert.equal(pass.enabled, true)
+  assert.ok(pass.material.uniforms.uShockwaveStrength.value > 0)
+  assert.ok(pass.material.uniforms.uHeatHaze.value > 0)
+  const uv = pass.material.uniforms.uTargetUV.value as THREE.Vector2
+  assert.ok(Math.abs(uv.x - 0.5) < 0.05 && Math.abs(uv.y - 0.5) < 0.05, `expected near center UV, got ${uv.x},${uv.y}`)
+
+  // Behind camera -> suppresses distortion & disables pass
+  pass.trigger({ worldPos: new THREE.Vector3(0, 1, 20), duration: 0.5, shockwave: 0.7 })
+  pass.update(0.1, cam)
+  assert.equal(pass.enabled, false)
+  assert.equal(pass.material.uniforms.uShockwaveStrength.value, 0)
+
+  // Reduced motion -> clears and disables immediately
+  pass.trigger({ worldPos: new THREE.Vector3(0, 1, 0), duration: 0.5, shockwave: 0.7 })
+  pass.reducedMotion = true
+  pass.update(0.05, cam)
+  assert.equal(pass.enabled, false)
+  assert.equal(pass.isActive(), false)
+
+  // Full decay returns to disabled with zero uniforms
+  pass.reducedMotion = false
+  pass.trigger({ worldPos: new THREE.Vector3(0, 1, 0), duration: 0.4, shockwave: 0.7 })
+  pass.update(0.2, cam)
+  assert.equal(pass.enabled, true)
+  pass.update(0.25, cam)
+  assert.equal(pass.enabled, false)
+  assert.equal(pass.material.uniforms.uShockwaveStrength.value, 0)
+
+  pass.dispose()
+})
+
+test("Pipeline defers soft-depth VFX without feedback loops and shrinks vfxDepthTarget when idle", () => {
+  const scene = new THREE.Scene()
+  scene.background = new THREE.Color("#101420")
+  const cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 100)
+  const vfxGroup = new THREE.Group()
+  const softMesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial())
+  softMesh.userData.vfxSoftDepth = true
+  const light = new THREE.PointLight("#ff8040", 3)
+  vfxGroup.add(softMesh, light)
+  scene.add(vfxGroup)
+
+  const events: { kind: string; softVisible?: boolean; lightVisible?: boolean; hasDepth?: number; layerMask?: number; bgNull?: boolean; target?: unknown }[] = []
+  let activeTarget: unknown = null
+  const fakeRenderer = {
+    autoClear: true,
+    toneMapping: THREE.AgXToneMapping,
+    toneMappingExposure: 1,
+    getPixelRatio: () => 1,
+    getSize: (v: THREE.Vector2) => v.set(640, 360),
+    getRenderTarget: () => activeTarget,
+    setRenderTarget(t: unknown) {
+      activeTarget = t
+    },
+    clear() {},
+    render() {
+      events.push({
+        kind: "render",
+        softVisible: softMesh.visible,
+        lightVisible: light.visible,
+        hasDepth: sharedVfxDepthUniforms().uVfxHasDepth.value,
+        layerMask: cam.layers.mask,
+        bgNull: scene.background === null,
+        target: activeTarget,
+      })
+    },
+  } as unknown as THREE.WebGLRenderer
+
+  const pipeline = new Pipeline(fakeRenderer, scene, cam)
+  let depthCopies = 0
+  pipeline.vfxDepthQuad.render = () => {
+    depthCopies++
+    // Depth copy must target vfxDepthTarget, never the scene render target (prevents WebGL feedback loop)
+    assert.equal(activeTarget, pipeline.vfxDepthTarget)
+  }
+
+  let vfxPlaying = false
+  pipeline.attachVfx(vfxGroup, () => vfxPlaying)
+
+  const rb = new THREE.WebGLRenderTarget(640, 360, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(640, 360) })
+  const wb = new THREE.WebGLRenderTarget(640, 360, { type: THREE.HalfFloatType })
+
+  // Idle: single scene pass, zero depth copies, vfxDepthTarget stays 1x1
+  pipeline.scenePass.render(fakeRenderer, wb, rb, 0.016, false)
+  assert.equal(depthCopies, 0)
+  assert.equal(pipeline.vfxDepthTarget.width, 1)
+  assert.equal(events.length, 1)
+  assert.equal(events[0].softVisible, true)
+  assert.equal(events[0].hasDepth, 0)
+
+  // Active: opaque pass hides softMesh (keeping light on), copies depth to vfxDepthTarget, then draws VFX_DEPTH_LAYER with uVfxHasDepth=1
+  events.length = 0
+  vfxPlaying = true
+  pipeline.scenePass.render(fakeRenderer, wb, rb, 0.016, false)
+  assert.equal(depthCopies, 1)
+  assert.equal(pipeline.vfxDepthTarget.width, 640)
+  assert.equal(events.length, 2)
+  assert.equal(events[0].softVisible, false)
+  assert.equal(events[0].lightVisible, true)
+  assert.equal(events[1].softVisible, true)
+  assert.equal(events[1].hasDepth, 1)
+  assert.equal(events[1].layerMask, (1 << VFX_DEPTH_LAYER) >>> 0)
+  assert.equal(events[1].bgNull, true)
+  assert.equal(events[1].target, rb)
+  // State restored cleanly after pass
+  assert.equal(softMesh.visible, true)
+  assert.notEqual(scene.background, null)
+  assert.equal(cam.layers.mask, 1)
+  assert.equal(sharedVfxDepthUniforms().uVfxHasDepth.value, 0)
+
+  // Returning to idle shrinks vfxDepthTarget back to 1x1
+  vfxPlaying = false
+  pipeline.scenePass.render(fakeRenderer, wb, rb, 0.016, false)
+  assert.equal(pipeline.vfxDepthTarget.width, 1)
+
+  rb.dispose()
+  wb.dispose()
+  pipeline.dispose()
 })
