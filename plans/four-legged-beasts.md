@@ -53,7 +53,7 @@ Its quadruped is a robot of rigid parts on 13 bones, with no skin. What carries 
 
 ## Mesh2Motion trial, 2026-12-13
 
-Watch [Fire_Breath and Roar on the Forest Drake](../lab/stage-art/results/forest-drake.mp4). The left view shows the head and the right shows the whole drake. This is a motion test. The game still uses its eight lizard clips.
+Watch [Fire_Breath and Roar on the Forest Drake](../lab/stage-art/results/forest-drake.mp4). The left view shows the head and the right shows the whole drake. This head study is separate from the eight clips on the quadruped.
 
 - All eleven [dragon clips](https://github.com/Mesh2Motion/mesh2motion-app/tree/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/dragon/animations) decode on a 99-joint skeleton. [Mesh2Motion licenses its art CC0](https://github.com/Mesh2Motion/mesh2motion-app#licenses). Only Fire_Breath (3.125 s) and Roar (4.458 s) were played on the drake.
 - Fire_Breath sweeps across and back. Roar lifts the head and turns further. The lab uses the human retargeter's key reader and maps `spine_3`, `spine_4` and `mouth_upper` to `Neck`, `Neck1` and `Head` on the drake's 33-joint rig. Both moves ease back to rest. Across 76 and 108 samples respectively, all 1,305 vertices below the ankles (Y < -1.15 in the rest mesh) stayed put.
@@ -86,7 +86,13 @@ With the two head clips and the trial's three pilot exports on disk, run `pnpm e
 
 Keep the original quadruped as the Forest Drake. [Open its face in the Asset Library](http://localhost:3000/settings/realm-of-myr/assets?id=forest-drake&compare=1&view=face&lod=0&clip=Idle&at=0) or [see the side view](../lab/stage-art/results/forest-drake-eyes.jpg). The original colour map has dark sockets. Two curved golden eyes with slit pupils now follow the head on both rigs at all three detail levels.
 
-After rebuilding the quadruped, run `pnpm exec tsx lab/stage-art/drake-motion.ts --eyes`. It keeps the eight stock clips and saves the untouched exports in `pilot/original-lod*.glb`. The dragon trial gets the same eyes through `--library`. Both use the same mesh coordinates. A replacement mesh would need a new fit.
+The dragon trial gets the same eyes through `--library`. Both use the same mesh coordinates. A replacement mesh would need a new fit.
+
+### Grounding the quadruped, 2026-12-13
+
+[Watch the four loops together](../lab/stage-art/results/forest-drake-stance.mp4). The stock lizard Idle crossed the front legs and Charge left the lowest paw over 1.8 m in the air. Idle and Stunned now plant all four paws. Run moves diagonal pairs together. Charge drives off the hind legs with a shorter delay between the two paws of each pair. Walk, Rend, Tail and Fall keep their stock keys.
+
+After rebuilding the quadruped, run `pnpm exec tsx lab/stage-art/drake-motion.ts --original`. This saves the untouched exports in `pilot/original-lod*.glb`, fits the eyes, adjusts the paw and shackle weights and bakes the four loops with their original durations. It checks each packed level for crossed paws and floor contact within 1 cm at every key and halfway between keys. The library disc grows to fit long figures.
 
 ## Later
 

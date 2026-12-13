@@ -677,7 +677,8 @@ export default function PipelinePage() {
             </div>
             <p className="pl-note">
               The route for beasts on four legs was planned from <Ext to="anymachine">AnyMachine</Ext>, which <Ext to="anymachinePost">Apekshik Panigrahi shared on X</Ext>: measure the legs off
-              the mesh, and check by machine before anyone looks.
+              the mesh, and check by machine before anyone looks. The Forest Drake’s stock charge left it hanging in the air. We rebuilt four moves around the length of its legs and check
+              where each paw meets the ground, even between frames.
             </p>
           </div>
 

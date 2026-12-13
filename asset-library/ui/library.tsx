@@ -99,6 +99,7 @@ const versionsOf = (c: Character) => c.versions ?? (c.figure ? [c.figure] : [])
 interface Room {
   renderer: THREE.WebGLRenderer
   scene: THREE.Scene
+  floor: THREE.Mesh<THREE.CircleGeometry>
   camera: THREE.PerspectiveCamera
   controls: OrbitControls
   figure: THREE.Object3D | null
@@ -225,6 +226,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     const r: Room = {
       renderer,
       scene,
+      floor,
       camera,
       controls,
       figure: null,
@@ -372,6 +374,9 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
         })
         const box = new THREE.Box3().setFromObject(root)
         const tall = box.max.y - box.min.y
+        // Long creatures can plant their forefeet beyond the default disc.
+        const extent = Math.max(box.max.z, -box.min.z, box.max.x, -box.min.x)
+        r.floor.scale.setScalar(Math.max(1, extent / r.floor.geometry.parameters.radius))
         root.position.y = -box.min.y
         r.scene.add(root)
         r.figure = root
