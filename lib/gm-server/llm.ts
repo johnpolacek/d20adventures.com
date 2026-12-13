@@ -1,7 +1,6 @@
 import { auth } from "@clerk/nextjs/server"
 import type { Billing } from "@d20/gm-core"
-import type { Schema as AISchema } from "ai"
-import { generateObject as baseGenerateObject, generateText as baseGenerateText, streamObject as baseStreamObject } from "ai"
+import { Output, generateText as baseGenerateText, streamText as baseStreamText } from "ai"
 import type { z } from "zod"
 import { sanitizeUserVisibleProse } from "@/lib/utils/narrative-utils"
 import { currentModel } from "../ai/llm"
@@ -72,14 +71,15 @@ export function createServerLlm(billing: Billing = serverBilling) {
         throw new Error("User not authenticated")
       }
 
-      result = (await paid(MODEL, () =>
-        baseGenerateObject({
+      const raw = await paid(MODEL, () =>
+        baseGenerateText({
           prompt,
-          system: composeSystemPrompt(system),
-          schema: schema as unknown as AISchema,
+          instructions: composeSystemPrompt(system),
+          output: Output.object({ schema }),
           model: currentModel,
         })
-      )) as unknown as GenerateObjectReturn<T>
+      )
+      result = { object: raw.output as z.infer<T>, usage: raw.usage }
 
       const totalTokens = result.usage?.totalTokens ?? 0
       await chargeForUsageOrThrow(totalTokens, "usage_generate_object", "generateObject operation")
@@ -140,14 +140,15 @@ export function createServerLlm(billing: Billing = serverBilling) {
 
       // Retry once
       try {
-        result = (await paid(MODEL, () =>
-          baseGenerateObject({
+        const raw = await paid(MODEL, () =>
+          baseGenerateText({
             prompt,
-            system: composeSystemPrompt(system),
-            schema: schema as unknown as AISchema,
+            instructions: composeSystemPrompt(system),
+            output: Output.object({ schema }),
             model: currentModel,
           })
-        )) as unknown as GenerateObjectReturn<T>
+        )
+        result = { object: raw.output as z.infer<T>, usage: raw.usage }
 
         console.log("generateObject (retry) raw result:", result)
 
@@ -219,10 +220,10 @@ export function createServerLlm(billing: Billing = serverBilling) {
     }
 
     await assertBudget()
-    const stream = baseStreamObject({
+    const stream = baseStreamText({
       prompt,
-      system: composeSystemPrompt(system),
-      schema: schema as unknown as AISchema,
+      instructions: composeSystemPrompt(system),
+      output: Output.object({ schema }),
       model: currentModel,
     })
     // A stream's usage is known only once it has ended.
@@ -245,7 +246,7 @@ export function createServerLlm(billing: Billing = serverBilling) {
       result = await paid(MODEL, () =>
         baseGenerateText({
           prompt,
-          system: composeSystemPrompt(system),
+          instructions: composeSystemPrompt(system),
           model: currentModel,
         })
       )
@@ -278,7 +279,7 @@ export function createServerLlm(billing: Billing = serverBilling) {
         result = await paid(MODEL, () =>
           baseGenerateText({
             prompt,
-            system: composeSystemPrompt(system),
+            instructions: composeSystemPrompt(system),
             model: currentModel,
           })
         )

@@ -87,7 +87,7 @@ async function main() {
     "lib/gm-server/llm.ts",
     {
       "@clerk/nextjs/server": { auth: async () => ({ userId: "test-user" }) },
-      ai: { generateObject: provider, generateText: provider, streamObject: provider },
+      ai: { generateText: provider, streamText: provider, Output: { object: (opts: unknown) => opts } },
       "@/lib/utils/narrative-utils": { sanitizeUserVisibleProse },
       "../ai/llm": { currentModel: { modelId: "fixture-model" } },
       "../ai/style": { composeSystemPrompt },
@@ -97,19 +97,19 @@ async function main() {
     delays
   ).createServerLlm()
   const args = { prompt: "test", system: "extra rule", schema: z.object({ text: z.string(), characterId: z.string() }) }
-  responses = [{ object: { text: "**Bold**", characterId: "literal-key" }, usage: { totalTokens: 17 } }]
+  responses = [{ output: { text: "**Bold**", characterId: "literal-key" }, usage: { totalTokens: 17 } }]
   const result = await adapter.generateObject(args)
   assert.equal(result.object.text, sanitizeUserVisibleProse("**Bold**"))
   assert.equal(result.object.characterId, "literal-key")
   assert.equal(charges[0].tokensUsed, 17)
-  assert.equal(requests[0].system, composeSystemPrompt("extra rule"))
+  assert.equal(requests[0].instructions, composeSystemPrompt("extra rule"))
 
   responses = [new Error("rate exceeded"), { text: "Recovered.", usage: { totalTokens: 9 } }]
   assert.equal((await adapter.generateText({ prompt: "retry" })).text, "Recovered.")
   assert.equal(delays.at(-1), 10000)
   assert.equal(charges.length, 2)
 
-  responses = [new Error("temporary failure"), { object: { text: "Recovered.", characterId: "pc" }, usage: { totalTokens: 4 } }]
+  responses = [new Error("temporary failure"), { output: { text: "Recovered.", characterId: "pc" }, usage: { totalTokens: 4 } }]
   await adapter.generateObject(args)
   assert.equal(delays.at(-1), 2000)
   assert.equal(charges.length, 3)
@@ -131,7 +131,7 @@ async function main() {
     chargeResult = { success: false, errorCode: code }
     for (const method of ["generateText", "generateObject"]) {
       const count = requests.length
-      responses = [{ text: "Charged output.", object: { text: "Charged output.", characterId: "pc" }, usage: { totalTokens: 5 } }]
+      responses = [{ text: "Charged output.", output: { text: "Charged output.", characterId: "pc" }, usage: { totalTokens: 5 } }]
       await assert.rejects(adapter[method](args), (error: any) => error.name === "TokenChargeError" && error.code === code)
       assert.equal(requests.length, count + 1, "billing failure must not trigger another model call")
     }
@@ -145,13 +145,13 @@ async function main() {
   chargeResult = { success: true }
   for (const method of ["generateText", "generateObject"]) {
     const before = requests.length
-    responses = [{ text: "Over budget.", object: { text: "Over budget.", characterId: "pc" }, usage: { totalTokens: 5 } }]
+    responses = [{ text: "Over budget.", output: { text: "Over budget.", characterId: "pc" }, usage: { totalTokens: 5 } }]
     await assert.rejects(adapter[method](args), (error: any) => error.name === "BudgetError")
     assert.equal(requests.length, before, "a spent budget refuses before the model is called")
   }
   // A demo sponsor with money left keeps the demo open past the owner's limit.
   ledger.sponsorRemainingUsd = 2
-  responses = [{ text: "Sponsored.", object: { text: "Sponsored.", characterId: "pc" }, usage: { totalTokens: 5 } }]
+  responses = [{ text: "Sponsored.", output: { text: "Sponsored.", characterId: "pc" }, usage: { totalTokens: 5 } }]
   assert.equal((await adapter.generateText(args)).text, "Sponsored.")
 
   // Site decision model adapter: priced at $0.10/M input ($0 output), respects daily budget and charges tokens.

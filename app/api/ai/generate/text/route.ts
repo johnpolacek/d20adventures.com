@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
     const result = await paid(currentModel.modelId, () =>
       generateText({
         model: currentModel,
-        system: composeSystemPrompt(),
+        instructions: composeSystemPrompt(),
         prompt: input,
       })
     )
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   // Stream the text response using the ai SDK
   const result = streamText({
     model: currentModel,
-    system: composeSystemPrompt(),
+    instructions: composeSystemPrompt(),
     prompt: input,
   })
   after(async () => {

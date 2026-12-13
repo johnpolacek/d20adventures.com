@@ -132,9 +132,8 @@
     "content:video": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/content-video.ts"
   },
   "dependencies": {
-    "@ai-sdk/google": "^3.0.43",
-    "@ai-sdk/openai": "^3.0.41",
-    "@ai-sdk/replicate": "^2.0.24",
+    "@ai-sdk/google": "^4.0.139",
+    "@ai-sdk/openai": "^4.0.134",
     "@aws-sdk/client-s3": "^3.1189.0",
     "@aws-sdk/s3-request-presigner": "^3.1189.0",
     "@clerk/backend": "^3.39.0",
@@ -147,7 +146,7 @@
     "@gsap/react": "2.1.2",
     "@heroicons/react": "^2.2.0",
     "@sendgrid/mail": "^8.1.6",
-    "ai": "^6.0.116",
+    "ai": "^7.1.5",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "convex": "^1.51.2",

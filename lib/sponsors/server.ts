@@ -1,4 +1,4 @@
-import { generateObject } from "ai"
+import { Output, generateText } from "ai"
 import Stripe from "stripe"
 import { z } from "zod"
 import { api } from "@/convex/_generated/api"
@@ -35,13 +35,13 @@ Ordinary names, handles, company names, personal sites and friendly messages are
  */
 export async function moderateSponsor(fields: { displayName: string; url?: string; message?: string }) {
   try {
-    const { object } = await generateObject({
+    const { output } = await generateText({
       model: geminiModel,
-      schema: Verdict,
-      system: RULES,
+      output: Output.object({ schema: Verdict }),
+      instructions: RULES,
       prompt: JSON.stringify({ displayName: fields.displayName, url: fields.url ?? null, message: fields.message ?? null }),
     })
-    return object
+    return output
   } catch (error) {
     console.error("sponsors: the moderation check failed, so the sponsorship is held for review:", error)
     return { approved: false, reason: "The automatic check could not run." }
