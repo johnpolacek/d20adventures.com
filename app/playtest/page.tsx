@@ -15,7 +15,7 @@ import { served } from "@/lib/served"
 import { REALM_ART } from "./realm-art"
 
 export const dynamic = "force-dynamic"
-export const metadata = share({ title: "Become a Playtester", description: "Run a tabletop adventure with an AI Game Master. Host it on your computer, and your friends join from the web." })
+export const metadata = share({ title: "Become a Playtester", description: "Run a tabletop adventure with an AI Game Master. Host it on your computer and play by yourself, or with friends who join from the web." })
 
 const repo = REPO
 const soloDemo = "/settings/realm-of-myr/the-midnight-summons"
@@ -47,7 +47,7 @@ export default async function PlaytestPage() {
               </Heading>
             </div>
             <p className="font-serif text-base leading-relaxed text-white/80 sm:text-lg">
-              Run a tabletop adventure with an AI Game Master. Host it on your computer, and your friends join from the web. D20 Adventures is in alpha, so your feedback is appreciated while we are in development. You can also watch the{" "}
+              Run a tabletop adventure with an AI Game Master. Host it on your computer and play by yourself, or with friends who join from the web. D20 Adventures is in alpha, so your feedback is appreciated while we are in development. You can also watch the{" "}
               <a href={gameplayVideos} target="_blank" rel="noopener noreferrer" className="text-white underline decoration-accent-200/40 underline-offset-4 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">
                 latest gameplay videos
               </a>

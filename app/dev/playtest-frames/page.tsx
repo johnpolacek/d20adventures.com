@@ -49,9 +49,9 @@ function Body({ title }: { title?: boolean }) {
           You’re a Playtester
         </Heading>
       )}
-      <p className="mt-3 font-serif text-base leading-relaxed text-white/80">Run a tabletop adventure with an AI Game Master. Host it on your computer, and your friends join from the web.</p>
+      <p className="mt-3 font-serif text-base leading-relaxed text-white/80">Run a tabletop adventure with an AI Game Master. Host it on your computer and play by yourself, or with friends who join from the web.</p>
       <Heading variant="h3" as="h2" className="mt-6">
-        Host a Game
+        Host Your Own Game
       </Heading>
       <div className="mt-3 h-16 rounded border border-white/10 bg-black/40" />
       <div className="mt-6 text-center">

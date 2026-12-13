@@ -44,7 +44,7 @@ const pillars: { icon: ReactNode; title: string; text: string }[] = [
   {
     icon: <Users className="size-6" />,
     title: "Solo or With Friends",
-    text: "Play the solo demo in your browser. Or host a table on your computer with your own AI, and your friends join from the web.",
+    text: "Play the solo demo in your browser. Or host your own game on your computer with your own AI, by yourself or with friends who join from the web.",
   },
 ]
 
@@ -169,7 +169,7 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
             Play the Solo Demo
           </Button>
           <Button variant="ring" render={<Link href="/playtest" />}>
-            Host a Game
+            Host Your Own Game
           </Button>
         </div>
         <div className="mt-7">
