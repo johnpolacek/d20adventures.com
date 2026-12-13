@@ -1,0 +1,177 @@
+---
+title: "Fable 5.2 vs Astra 6.3 for 3D Game Assets"
+date: 2026-12-12
+description: "Putting GPT-6.3 Astra head to head against Claude Fable 5.2 on two 3D game environments and a rigged character for D20 Adventures, with the prompts and live before-and-after comparisons."
+image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth.webp"
+header: /images/updates/fable-5-2-vs-astra-6-3.webp
+---
+
+I’ve been building the 3D worlds in [D20Adventures.com](https://d20adventures.com) with Claude Fable 5.2, and paying $2.30 a character for Hi3D and Hyper3D to generate and rig the figures. Today GPT-6.3 Astra came out, so I put it head to head against what we already had.
+
+I tested it on three real assets from the game: an indoor tavern, a midnight forest, and our main character, Thalbern. You can open all three right now in the [asset library](https://d20adventures.com/settings/realm-of-myr/assets) and press **B** to flip between versions from the exact same camera angle.
+
+For every test I kept the same rule. Don’t tell the model how to build it, and don’t let it peek at the existing version. Give it only the early blockout or character cards, the hard limits (layout, cameras, frame rate), and let it generate its own textures, render screenshots, and critique its own work.
+
+### The Dragonbone Inn
+
+The Fable 5.2 version of the Dragonbone Inn took five dream-loop rounds and stalled short of its 7.5 bar at 6.0 for the wide room, 4.5 for the hearth, and 5.9 for the table ([scorecard on Github](https://github.com/johnpolacek/d20adventures.com/blob/main/asset-library/scorecards/dragonbone-inn-look.md)). The dragon skull still read as tubes and cones, and shared furniture and flame pieces held the room back.
+
+I ran Astra 6.3 on it first, pointing it at the bare early layout from git (`b271b9e4^`) and asking it to make its own version from scratch.
+
+```prompt Dragonbone Inn Prompt (Excerpt)
+Build the Dragonbone Inn as a 3D set for D20 Adventures, a fantasy roleplaying game. Make it the best-looking place in the game, somewhere players want to linger.
+
+How you do it is up to you: the design, models, materials, light and tools. Generate your own images whenever they help, for concept art, textures or anything else.
+
+Where to look:
+- content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-dragonbone-inn.md
+- content/settings/realm-of-myr/art-direction.md
+- packages/stage/AGENTS.md
+- git show b271b9e4^:packages/stage/src/sets/realm-of-myr/dragonbone-inn.json (rough early layout)
+
+What has to hold:
+- The story still plays here: the walls, doors, cast positions and cameras stay put.
+- It runs in the game's own stage at 12 frames a second or better with the cast in.
+- The other sets look the same as before, including the inn's morning version.
+
+The repo has a newer version of this inn. Please don't study it or its scorecard. We want your own take, and will compare the two afterward.
+
+Treat this as an iterative art direction process. Render the scene, inspect screenshots from every gameplay camera, critique your own work, and improve it. Repeat until further iterations produce diminishing returns. Don't settle for technically correct. Be your own harshest art director.
+
+When done, I want to be able to see it in asset library and be able to compare it to the previous version.
+```
+
+What came back was much better on the first run. It built a separate set of custom builders under [packages/stage/src/builders/longhouse](https://github.com/johnpolacek/d20adventures.com/tree/main/packages/stage/src/builders/longhouse) and generated six custom WebP textures with OpenAI image generation for quarried granite, pitted bone, embers, crackling roast skin, woven banners, and the dusk quayside outside the windows.
+
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-room.webp" alt="The Dragonbone Inn wide room shot, Fable 5.2 on the left and Astra 6.3 on the right" width="1600" height="571" />
+
+The biggest jump is the hearth. Instead of stacking cones and cylinders, Astra wrote a `MarchingCubes` sculpt in [drake.ts](https://github.com/johnpolacek/d20adventures.com/blob/main/packages/stage/src/builders/longhouse/drake.ts) for one continuous dragon cranium with real eye sockets and curling horns. It added a roasting spit, holly and dripping candles along the mantel, diamond-leaded windows, and local flame halos in place of a full-screen bloom haze.
+
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth.webp" alt="Close-up of the Dragonbone Inn hearth and dragon skull, Fable 5.2 on the left and Astra 6.3 on the right" width="1600" height="571" />
+
+[Explore the Dragonbone Inn comparison](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex) and press **B** to toggle between Fable 5.2 and Astra 6.3.
+
+### Valkarr Forest Trail
+
+Next I tried an exterior: the Valkarr Forest Trail, the first place players see when they start [The Midnight Summons](https://d20adventures.com). It’s shared across four encounters, so whatever it builds has to hold up from 25 gameplay cameras and stay smooth with animated figures moving through it.
+
+```prompt Valkarr Forest Trail Prompt (Excerpt)
+Build the Valkarr Forest Trail as a new 3D environment for The Midnight Summons in D20 Adventures, a fantasy roleplaying game.
+
+This is the first environment players see when they start the game. Make it extraordinary. I want players to immediately feel like they've stepped into a living, ancient fantasy world. Start with the opening encounter, Broken Silence.
+
+Thalbern is walking alone through an ancient elven forest near midnight. The canopy is dense. Something enormous is moving through the darkness ahead.
+
+You have complete creative freedom to rebuild the environment from scratch. Use whatever combination of techniques produces the highest-quality result within the game's performance requirements. Generate your own images whenever useful, including concept art, texture maps, foliage, atmospheric elements and visual references. You can use local Blender at /Applications/Blender.app.
+
+For an early version with the original layout:
+git show 8b207b95:packages/stage/src/sets/realm-of-myr/valkarr-forest-trail.json
+
+The repo has a newer version of this environment. Please don't study its visual implementation, renders or scorecard.
+
+What has to hold:
+- Preserve the original gameplay layout, landmarks, paths, cover, cast positions, movement, staging and cameras.
+- Thalbern must remain clearly readable in the darkness.
+- Verify your new environment with all four encounters at 12 FPS or better with the cast present.
+- Publish directly into the Asset Library as a separate, interactive 3D version with B-key comparison.
+
+Follow the repository's stage dream loop process. Be your own harshest art director.
+```
+
+In Codex (`gpt-6.3-astra`, `xhigh` effort), Astra ran five dream-loop rounds on its own, spinning up fresh judge, blind-pair, and preservation subagents each round (16 subagent runs in total, about 44.7M tokens). It painted its own target frame, generated custom transparent foliage and distant-grove cutout atlases, grew fluted trunks and twisting buttress roots around the original tree anchors, and added wet trail reflections, drifting spores, and small clusters of glowing amber mushrooms ([asset-library/alternatives/moonveil](https://github.com/johnpolacek/d20adventures.com/tree/main/asset-library/alternatives/moonveil)).
+
+Its blind judge score went from 3 to 6.5 out of 10, and every blind comparison preferred the newer pass. Even with up to 2.26 million triangles and 36 draw calls, it ran at 47.8 to 60.2 FPS on my M3 Mac.
+
+When I opened it and flipped **B**, it was a huge leap over Fable 5.2, though it still needed a human eye on the mood. I sent one short follow-up:
+
+```prompt Moonveil Follow-Up
+the newer version is much better. i think the things i like from the old version is that it feels more like night. the new version is too bright. also i think i liked the blur as things go back in the distance. check the old version for how we did that.
+```
+
+Astra removed the override that had dialed back the Stage camera’s depth of field, pulled the cyan mist and wet-trail glare down, and kept enough moonlight on Thalbern so he stays readable. Moving scenes held 45.2 to 48.5 FPS with the distance blur back on.
+
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-night-revision.webp" alt="First Moonveil pass on the left and the darker midnight pass with depth of field restored on the right" width="1600" height="571" />
+
+Here’s the final side-by-side against the Fable 5.2 forest:
+
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-fable-vs-astra.webp" alt="Valkarr Forest Trail in Broken Silence, Fable 5.2 on the left and Astra 6.3 Moonveil on the right" width="1600" height="571" />
+
+[Explore the Valkarr Forest Trail comparison](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence&look=moonveil) and press **B** to switch between Fable 5.2 and Astra 6.3.
+
+### Thalbern From Scratch
+
+The third test had a real budget attached to it. Welcome to Kordavos still has around 103 characters left to turn into 3D figures, roughly $237 at our current $2.30 rate on Hi3D and Hyper3D ([how that pipeline works](/updates/turn-your-character-art-into-animated-3d-figures-with-hi3d-and-blender)). I wanted to know if Astra 6.3 could model and rig Thalbern locally in Blender 5.3 for $0 and replace those paid services.
+
+```prompt Thalbern From Scratch Prompt (Excerpt)
+Make Thalbern as a 3D character for D20 Adventures, a fantasy roleplaying game. Make him the best-looking figure in the game, one that holds up when the camera comes right up to his face.
+
+Target the visual quality of Baldur's Gate 3 or better, consistent with our world's art direction. Treat this as a AAA character art assignment.
+
+How you do it is up to you. The modeling, sculpting, materials, rig, textures, production pipeline and tools are yours to decide. Generate your own images whenever they help. We pay outside services for our figures' models and rigs today, and want to know if you can replace them. Make both yourself. Blender 5.3 is at /Applications/Blender.app.
+
+Where to look:
+- public/stage/fixtures/the-midnight-summons/thalbern-front.webp and thalbern-back.webp
+- content/settings/realm-of-myr/art-direction.md
+- asset-library/README.md
+
+The repo has other Thalbern figures. Please don't study them, their source assets, their implementation or their scorecards.
+
+What has to hold:
+- He is recognizably the man on those cards, 1.82 m tall.
+- He loads in the asset library and plays Idle, Walk, Shoot and Swing.
+- His hands are empty and his blades sheathed.
+- Three detail levels: lod0.glb, lod1.glb and lod2.glb.
+- He appears as a separate, selectable character in the asset library so I can compare him with the existing Thalbern.
+```
+
+Right after starting it, I added one line: *“feel free to improve the cards if you think you can make better 5E fantasy art.”*
+
+Astra generated eight reference and texture swatch plates ([thalbern-new/art/prompts.md](https://github.com/johnpolacek/d20adventures.com/blob/main/asset-library/characters/thalbern-new/art/prompts.md)), sculpted a 211,408-triangle figure in local Blender, built a 67-bone rig with blinking eyelids, and wired up eight animations across all three detail levels for $0.
+
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-oak-and-iron-face.webp" alt="Close-up of Thalbern Oak and Iron, built from scratch by Astra 6.3 in Blender for zero external cost" width="1400" height="975" />
+
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-oak-and-iron-turnaround.webp" alt="Full-body turnaround of Thalbern Oak and Iron in the Asset Library" width="1600" height="803" />
+
+Honestly, it’s pretty impressive that a coding agent sculpted and rigged that from nothing. Still, when I compared it side by side with our existing Hi3D Thalbern, the Hi3D body and proportions held together better, and the from-scratch mesh still had costume and hair intersections that failed our mesh check.
+
+### The Hybrid Pass
+
+Instead of giving up on the character test, I asked Astra the next obvious question:
+
+```prompt Pivot to Hybrid Polish
+this was a nice effort but i think the current figure we use in the game for thalbern is superior. however would doing an improvement pass on the current version be worth it? what do you think?
+```
+
+Astra’s take was to try a hybrid pipeline: keep paying the $2.30 to Hi3D and Hyper3D for the base model and rig, then let Astra run a local Blender polish pass on the face, eyes, materials, and rigging for $0 more. I told it to try that on Thalbern and wire up a side-by-side comparison.
+
+The first pass (`bf11dd09`) generated a remastered portrait plate and a 2×2 PBR material swatch sheet ([thalbern-hi3d-polish/art/prompts.md](https://github.com/johnpolacek/d20adventures.com/blob/main/asset-library/characters/thalbern-hi3d-polish/art/prompts.md)), sculpted the brow, eye beds, and nose, added blinking eyelids, improved the shoulder skinning, and kept all 20 animation clips intact.
+
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-portrait-before-after.webp" alt="Thalbern portrait comparison, original Hi3D figure on the left and Astra 6.3 Blender polish pass on the right" width="1600" height="1102" />
+
+That first pass was already a big upgrade, and then the real work started. Over the next couple hours I opened him in the Asset Library, took screenshots of what still looked off, and dropped them straight into Codex.
+
+First, the eyes: *“his eyes look weird like they are bulging forward and with too much of a shine reflection on them.”* Astra recessed the eyeballs 5 mm, reshaped the upper eyelids for a hooded gaze, and dialed back the reflections so the room lights stopped washing out his pupils.
+
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-eye-revision.webp" alt="Thalbern eye fix, first polish pass on the left and recessed hooded eyes on the right" width="1600" height="732" />
+
+Next, I watched him draw his bow and asked: *“can you also improve the way he shoots.”* That kicked off three more rounds as I kept stepping through the animation frame by frame:
+
+- Round 1: Rebuilt the `Shoot` clip with individually animated fingers, a focused expression, and cleaner arrow fletching that stopped blocking his face.
+- Round 2 (*“the arm still has an awkward bend to it and the fingers are weird”*): Reworked the elbow, shoulder, and both hands, and repaired overlapping geometry between the middle and ring fingers.
+- Round 3 (*“it is getting better but there is still a weird twisting of the arm”*): Cut the right-arm twist from 96° down to 58°, sculpted a corrective `Elbow.R` morph target so the green sleeve folds cleanly at full draw, and added vertex-color shading in the bend.
+
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-shoot-revision.webp" alt="Thalbern bow draw animation before and after reworking the Shoot clip" width="1600" height="1222" />
+
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-sleeve-revision.webp" alt="Three angles of Thalbern's right elbow and sleeve twist fix during the Shoot clip" width="1400" height="1805" />
+
+That whole Thalbern session burned 136.4M tokens across nine prompts, and it ended with a figure I actually wanted to ship. Polished Thalbern is now assigned to all four adventures, and every character in the Asset Library now gets the same **B**-key version history as environments so you can flip through older builds at the same camera angle and animation frame.
+
+[Explore Thalbern’s version history](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) and press **B** to compare the polished model with the previous Hi3D version.
+
+### What’s Still Open
+
+On 3D environments, Astra 6.3 is a clear jump over Fable 5.2. Giving it creative freedom and letting it render and critique its own frames worked way better than locking it down to our old target paintings. Both the Dragonbone Inn and Moonveil are still sitting as side-by-side comparisons in the library until I playtest them more and decide whether to swap them in as the defaults.
+
+On characters, we aren’t dropping Hi3D yet. Starting from scratch in Blender proved it’s possible, not that it beats a $2.30 mesh yet. The hybrid workflow (Hi3D + Hyper3D for the base, Astra 6.3 + local Blender for the close-up polish) is the real win, and I’ll be testing how well that repeats on the rest of the main cast next.
+
+Try all three comparisons in the [Asset Library](https://d20adventures.com/settings/realm-of-myr/assets), play the demo at [D20Adventures.com](https://d20adventures.com), or dig into the builders and scripts [on Github](https://github.com/johnpolacek/d20adventures.com).
