@@ -2,7 +2,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { Button } from "@d20/ui/button"
 import Image from "@d20/ui/native-image"
-import { Camera, Dices, Github, ScrollText, Users } from "@d20/ui/pen-icons"
+import { Camera, Dices, GitBranch, ScrollText, Users } from "@d20/ui/pen-icons"
 import { Heading } from "@d20/ui/typography/heading"
 import { textShadow } from "@d20/ui/typography/styles"
 import { GameplayVideo } from "@/components/views/gameplay-video"
@@ -220,7 +220,7 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
         </div>
         <div className="mt-7">
           <Button variant="caps" size="sm" render={<a href={REPO} target="_blank" rel="noopener noreferrer" />}>
-            <Github className="size-4" />
+            <GitBranch className="size-4" />
             View on GitHub
           </Button>
         </div>

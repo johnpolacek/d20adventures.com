@@ -1,7 +1,7 @@
 import { share } from "@/lib/share"
 import { Heading } from "@d20/ui/typography/heading"
 import { auth } from "@clerk/nextjs/server"
-import { Github } from "@d20/ui/pen-icons"
+import { GitBranch } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import { Button } from "@d20/ui/button"
 import Image from "@d20/ui/native-image"
@@ -94,7 +94,7 @@ export default async function PlaytestPage() {
 
           <footer className="flex flex-wrap items-center justify-center gap-x-8 gap-y-0 border-t border-accent-200/15 px-6 py-2 font-sans text-sm tracking-wide">
             <a href={repo} target="_blank" rel="noopener noreferrer" className="py-2 flex items-center gap-2 text-white/75 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">
-              <Github className="size-4" />
+              <GitBranch className="size-4" />
               View on GitHub
             </a>
             <a href={installSource} target="_blank" rel="noopener noreferrer" className="py-2 text-white/75 underline decoration-accent-200/40 underline-offset-4 transition-[color,opacity] duration-150 hover:text-accent-200 active:opacity-70">

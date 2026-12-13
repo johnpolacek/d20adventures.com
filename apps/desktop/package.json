@@ -42,7 +42,6 @@
     "@tauri-apps/api": "^2.12.5",
     "jpeg-js": "^0.4.4",
     "kokoro-js": "1.2.1",
-    "lucide-react": "^0.577.0",
     "phonemizer": "1.2.1",
     "pngjs": "^7.0.0",
     "react": "19.3.1",
