@@ -7,7 +7,7 @@ image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-v
 header: /images/updates/fable-5-2-vs-astra-6-3.webp
 ---
 
-I’ve been building the 3D worlds in [D20Adventures.com](https://d20adventures.com) with Claude Fable 5.2, and paying $2.30 a character for [Hi3D](https://hi3d.ai) and [Hyper3D](https://hyper3d.ai) to generate and rig the figures. GPT-6.3 Astra just came out, so I put it head to head against what we already had.
+I’ve been building 3D scenes for [D20Adventures.com](https://d20adventures.com) with Claude Fable 5.2, and then paying $2.30 per character render with rigging for [Hi3D](https://hi3d.ai) and [Hyper3D](https://hyper3d.ai). GPT-6.3 Astra just came out, so I put it to the test to see if it could replace my pipeline.
 
 I tested it on three real assets from the game: an indoor tavern, a midnight forest, and our main character, Thalbern. You can open [the Dragonbone Inn](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex), [the Valkarr Forest Trail](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence&look=moonveil), or [Thalbern](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) right now and press **B** to flip between versions from the exact same camera angle.
 
@@ -163,13 +163,13 @@ Next, I watched him draw his bow and asked: *“can you also improve the way he 
 
 <img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-shoot-revision.webp" alt="Thalbern bow draw animation before and after three rounds of fixes, showing almost no real improvement" width="1600" height="1222" />
 
-That whole Thalbern session burned 136.4M tokens across nine prompts, and it ended with a figure I actually wanted to ship. Polished Thalbern is now assigned to all four adventures, and every character in the Asset Library now gets the same **B**-key version history as environments so you can flip through older builds at the same camera angle and animation frame.
+That whole Thalbern session burned 136.4M tokens across nine prompts, and even though it still needs work, the figure was clearly improved. Polished Thalbern is now assigned to all four adventures, and every character in the Asset Library now gets the same **B**-key version history as environments so you can flip through older builds at the same camera angle and animation frame.
 
 [Explore Thalbern’s version history](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) and press **B** to compare the polished model with the previous Hi3D version.
 
 ### What’s Still Open
 
-On 3D environments, Astra 6.3 is a clear jump over Fable 5.2. Giving it creative freedom and letting it render and critique its own frames worked way better than locking it down to our old target paintings. Both the Dragonbone Inn and the Valkarr Forest Trail are still sitting as side-by-side comparisons in the library until I playtest them more and decide whether to swap them in as the defaults.
+On 3D environments, Astra 6.3 is a clear jump over Fable 5.2. Giving it creative freedom and letting it render and critique its own frames worked way better than locking it down to our old target paintings.
 
 On characters, we aren’t dropping Hi3D yet. Starting from scratch in Blender proved it’s possible, not that it beats a $2.30 mesh yet. The hybrid workflow (Hi3D + Hyper3D for the base, Astra 6.3 + local Blender for the close-up polish) is the real win for faces and materials, even if animation fixes like the bow shot still hit a ceiling. I’ll be testing how well that repeats on the rest of the main cast next.
 
