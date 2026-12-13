@@ -137,8 +137,8 @@
     "@ai-sdk/replicate": "^2.0.24",
     "@aws-sdk/client-s3": "^3.1189.0",
     "@aws-sdk/s3-request-presigner": "^3.1189.0",
-    "@clerk/backend": "^3.31.2",
-    "@clerk/nextjs": "^7.10.5",
+    "@clerk/backend": "^3.39.0",
+    "@clerk/nextjs": "^7.15.0",
     "@clerk/themes": "^2.4.57",
     "@d20/gm-core": "workspace:*",
     "@d20/srd": "workspace:*",
@@ -155,7 +155,7 @@
     "ignore": "^7.0.17",
     "lucide-react": "^0.577.0",
     "marked": "^18.4.1",
-    "next": "16.4.6",
+    "next": "16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-google-recaptcha": "^3.1.0",
@@ -170,7 +170,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@clerk/testing": "^2.3.4",
+    "@clerk/testing": "^2.3.19",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
