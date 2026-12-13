@@ -3,8 +3,10 @@
   "name": "Thalbern (SkinTokens joint weights)",
   "role": "Ranger of the Valkarr Woods",
   "customBuild": "README.md#rebuild",
-  "cast": [],
-  "party": false,
+  "cast": [
+    "thalbern"
+  ],
+  "party": true,
   "height": 1.82,
   "card": {
     "front": "/stage/fixtures/the-midnight-summons/thalbern-front.webp",
@@ -13,5 +15,5 @@
   "who": "Thalbern, a lean, weathered human ranger with short black hair and stubble, in dark studded leather",
   "stow": "He has no bow: it is left out of the picture entirely, and nothing is slung across his back but the quiver. Both blades stay sheathed at his hips.",
   "compareLabel": "SkinTokens",
-  "trialOf": "thalbern-hi3d-polish"
+  "previous": "thalbern-hi3d-polish"
 }

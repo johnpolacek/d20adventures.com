@@ -2,8 +2,10 @@
   "id": "thalbern-skintokens",
   "name": "Thalbern (SkinTokens joint weights)",
   "role": "Ranger of the Valkarr Woods",
-  "cast": [],
-  "party": false,
+  "cast": [
+    "thalbern"
+  ],
+  "party": true,
   "height": 1.82,
   "front": "front.webp",
   "thumb": "thumb.webp",
@@ -16,7 +18,7 @@
   },
   "rig": {
     "bones": 59,
-    "weights": "SkinTokens joint trial"
+    "weights": "SkinTokens seed 17"
   },
   "clips": [
     "Idle",

@@ -15,8 +15,9 @@ test("the game and public history agree on Thalbern, while the workspace also ke
   const versions = local.characters.find((c) => c.id === "thalbern")?.versions ?? []
   const current = published.characters.find((c) => c.id === "thalbern")?.figure
   assert.ok(current)
-  assert.equal(current.id, "thalbern-hi3d-polish")
-  assert.equal(current.previous, "thalbern-hi3d")
+  assert.equal(current.id, "thalbern-skintokens")
+  assert.equal(current.previous, "thalbern-hi3d-polish")
+  assert.equal(versions.find((v) => v.id === current.previous)?.previous, "thalbern-hi3d")
   assert.equal(versions[0]?.id, current.id)
   assert.ok(versions.some((f) => f.id === "thalbern-new" && f.trial))
   assert.ok(versions.some((f) => f.id === current.previous && !f.trial))

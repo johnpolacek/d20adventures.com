@@ -54,6 +54,8 @@
 import { execFileSync } from "node:child_process"
 import { existsSync } from "node:fs"
 import { homedir } from "node:os"
+import { resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises"
 import { type Accessor, type Document, type Node, type Primitive, type Texture } from "@gltf-transform/core"
 import { EXTTextureWebP, KHRMaterialsEmissiveStrength } from "@gltf-transform/extensions"
@@ -70,6 +72,7 @@ import { gltfIO, packMeshopt, readUnpacked } from "./gltf"
 import { bakeJiggle, type JiggleOptions } from "./jiggle"
 import { type Quat, qall, qbetween, qinv, qmix, qmul, qturn, qunit, qup } from "./quat"
 import { type Part, type RetargetOptions, reader, retarget } from "./retarget"
+import { enrollShoulders, fitShoulders, saveOriginal } from "./shoulders"
 import { inheritBrief, type RecolorRule, recolorPixels } from "./variant"
 
 const MODEL = { endpoint: "tripo3d/h3.1/image-to-3d", cost: 0.6 }
@@ -1907,6 +1910,7 @@ async function merge(rigged: string, clips: [string, string][], to: string, borr
 }
 
 interface Brief extends BuildNotes {
+  trialOf?: string
   name: string
   role: string
   cast: string[]
@@ -2532,11 +2536,11 @@ function lighter(doc: Document, most: number, kept: number) {
   for (const prim of prims.filter((p) => !faced(p))) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio, error: 0.02, lockBorder: true })
 }
 
-async function thin(most?: number) {
+export async function thin(most?: number, folder = dir, prepared?: Document) {
   const io = await gltfIO()
   await MeshoptSimplifier.ready
-  const megabytes = async (file: string) => Math.round(((await stat(`${dir}/${file}`)).size / 1048576) * 100) / 100
-  const full = await readUnpacked(io, `${dir}/lod0.glb`)
+  const megabytes = async (file: string) => Math.round(((await stat(`${folder}/${file}`)).size / 1048576) * 100) / 100
+  const full = prepared ?? (await readUnpacked(io, `${folder}/lod0.glb`))
   const source = inspectDetail(full)
   const face = await card(full)
   // A figure with no face painted on still has the generator's textures as PNG, 13 MB of an owlbear's 18: they are
@@ -2565,7 +2569,7 @@ async function thin(most?: number) {
   }
   await packMeshopt(lod0)
   checkDetail(inspectDetail(lod0), source, [])
-  await io.write(`${dir}/lod0.glb`, lod0)
+  await io.write(`${folder}/lod0.glb`, lod0)
   const rows = [{ file: "lod0.glb", triangles: triangles(lod0), megabytes: await megabytes("lod0.glb"), texture: widest(lod0) }]
   for (const [file, count, texture, close] of LODS) {
     const doc = cloneDocument(full)
@@ -2589,7 +2593,7 @@ async function thin(most?: number) {
     }
     await packMeshopt(doc)
     checkDetail(inspectDetail(doc), source, [])
-    await io.write(`${dir}/${file}`, doc)
+    await io.write(`${folder}/${file}`, doc)
     rows.push({ file, triangles: triangles(doc), megabytes: await megabytes(file), texture: widest(doc) })
   }
   if (face) say("face", cut.some((n) => n) ? `a texture of its own, on ${cut.join(" and ")} triangles of lod0 and lod1` : "no texture of its own: too little of the face was found on the model")
@@ -2637,6 +2641,7 @@ async function tripoMeshy(brief: Brief) {
       include_fingers: true,
       animation_action_ids: CLIPS.map(([, action]) => action),
     })
+    await enrollShoulders(dir, brief)
     await writeFile(`${dir}/pilot-rig.json`, `${JSON.stringify(rig, null, 2)}\n`)
     say("rig", `made, $${rigCost.toFixed(2)}`)
   } else say("rig", "kept")
@@ -2839,6 +2844,7 @@ async function rodinHyper(brief: Brief) {
       in_place: true,
       geometry_file_format: "glb",
     })
+    await enrollShoulders(dir, brief)
     await writeFile(`${dir}/pilot-rig.json`, `${JSON.stringify(rig, null, 2)}\n`)
     say("rig", `made, $${HYPER.cost.toFixed(2)}`)
   } else say("rig", brief.variantOf ? `reused from ${brief.variantOf} ($0)` : "kept")
@@ -3059,7 +3065,10 @@ async function main() {
   if (brief.gloss !== undefined && brief.gloss < 1) say("gloss", `${await dull(brief.gloss, painted?.faceMaskPath)} texels keep ${brief.gloss} of it where they are not metal`)
   if (brief.lit) say("lit", `${await lit(brief.lit.hue, brief.lit.strength)} texels of that hue give off their colour ${brief.lit.strength} times over`)
 
-  const lods = await thin(brief.most)
+  const shoulders = await fitShoulders(dir, brief)
+  // Save the identical painted source before thinning replaces lod0 on disk.
+  const original = shoulders && !existsSync(`${dir}-original-shoulders`) ? await readUnpacked(await gltfIO(), `${dir}/lod0.glb`) : null
+  const lods = await thin(brief.most, dir, shoulders)
   say("lods", lods.map((l) => `${l.file} ${l.triangles} triangles, ${l.megabytes} MB`).join(", "))
   // How fast each gait goes, measured on the lightest copy: the stage plays each at its own speed (gait.ts).
   const light = await (await gltfIO()).read(`${dir}/${lods[lods.length - 1].file}`)
@@ -3082,7 +3091,7 @@ async function main() {
     // The figure's own picture, once thumbs.ts has taken one of this model.
     ...(before && existsSync(`${dir}/thumb.webp`) ? { thumb: "thumb.webp" } : {}),
     source: { generator: made.generator, triangles: lods[0].triangles, cost: Math.round(made.cost * 100) / 100, made: before?.source?.made ?? today, built: today },
-    rig: { bones: 0, weights: made.weights },
+    rig: { bones: 0, weights: shoulders ? `${made.weights} + SkinTokens shoulders` : made.weights },
     clips: made.clips,
     // How it moves in the game, set by hand and kept through a rebuild, with its gaits' speeds measured.
     ...(moves ? { motion: moves } : {}),
@@ -3094,11 +3103,14 @@ async function main() {
       : sharp(brief.variantOf && existsSync(`${dir}/face.png`) ? `${dir}/face.png` : sheet)
   await preview.resize({ height: 640 }).webp({ quality: 85 }).toFile(`${dir}/front.webp`)
   await writeFile(`${dir}/figure.json`, `${JSON.stringify({ id, ...figure }, null, 2)}\n`)
+  if (original) await saveOriginal(dir, { id, ...figure }, made.weights, (folder) => thin(brief.most, folder, original))
   say("shelf", `on the shelf: /settings/realm-of-myr/assets?id=${id}&v=${id}`)
   say("review", `pnpm assets:review ${id}`)
 }
 
-main().catch((err) => {
-  console.error(err instanceof Error ? err.message : err)
-  process.exit(1)
-})
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(err instanceof Error ? err.message : err)
+    process.exit(1)
+  })
+}

@@ -1,8 +1,8 @@
-# Thalbern, SkinTokens trial
+# Thalbern, SkinTokens
 
-**Keep Polished in the game.** The knee surface shrinks less with the trial, but the silhouette changes little. The left thigh attachment bends, the raised shoulder pinches and the right sleeve collapses in Shoot. Three of the six takes pulled a long spike out of the left thigh in Sprint. None improved all four joints.
+**The game uses the existing seed 17 version.** It was selected for the shoulders. Polished remains the previous version. The knee surface shrinks less with the trial, but the silhouette changes little. The left thigh attachment bends, the raised shoulder pinches and the right sleeve collapses in Shoot. Three of the six takes pulled a long spike out of the left thigh in Sprint. None improved all four joints.
 
-[Compare in the local Asset Library](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-skintokens&compare=1&lod=0&clip=Sprint&at=0.5). Press B for Polished at the same frame. Inspect Sprint at 0.50 s, Dodge at 0.27 s and 0.73 s, and Shoot at 1.10 s. The trial has no cast or party assignment.
+[Compare in the local Asset Library](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-skintokens&compare=1&lod=0&clip=Sprint&at=0.5). Press B for Polished at the same frame. Inspect Sprint at 0.50 s, Dodge at 0.27 s and 0.73 s, and Shoot at 1.10 s.
 
 [Polished versus trial](results/polished.webp) · [52-bone source versus the same take](results/original.webp) · [All shoulders](results/shoulders.webp) · [All knees](results/knees.webp)
 
@@ -59,4 +59,4 @@ bash src/run.sh sample
 bash src/run.sh plates
 ```
 
-The scripts write fresh measurements under `work/` and keep the reviewed snapshots here. For another character reuse the fixed-pose comparison, byte checks and surface measures. Refit the bone mapping, masks, mesh selection, source accessor layout and export packing. The current code targets this figure's exact geometry and rig.
+The scripts write fresh measurements under `work/` and keep the reviewed snapshots here. For another character reuse the fixed-pose comparison, byte checks and surface measures. Refit the bone mapping, masks, mesh selection, source accessor layout and export packing. The code in this folder targets this figure's exact geometry and rig. [New humanoids](../../pipeline/skintokens/README.md) have a separate automatic shoulder pass.

@@ -35,6 +35,7 @@ const SITES = {
   polyhaven: "https://polyhaven.com",
   quaternius: "https://quaternius.com/packs/universalanimationlibrary.html",
   rodin: "https://fal.ai/models/fal-ai/hyper3d/rodin/v2.5",
+  skinTokens: "https://github.com/VAST-AI-Research/SkinTokens",
   tripo: "https://www.tripo3d.ai",
 } as const
 
@@ -462,6 +463,10 @@ export default function PipelinePage() {
               <p>
                 Then it copies animation clips onto the skeleton from two free libraries, the <Ext to="quaternius">Universal Animation Library</Ext> by Quaternius and <Ext to="mesh2motion">Mesh2Motion</Ext>, both CC0. <Ext to="lostStorm">The Lost Storm</Ext>, a game <Ext to="lostStormPost">Mark Arguinbaev shared on X</Ext>, fits the same clips as they load, and we checked our own fitting against it. Thalbern carries twenty, from an idle and a walk to a bow shot and a sword cut, and his sneak, walk, run
                 and sprint are measured so the stage can pick a gait by speed. Last, headless <Ext to="blender">Blender</Ext> paints the close face onto the head and takes the shine off everything that is not metal.
+              </p>
+              <p>
+                On a new human rig, <Ext to="skinTokens">SkinTokens</Ext> tries three ways of sharing the skin at the shoulders between the bones. We sample every clip and keep a change
+                only if it reduces distortion overall and passes the checks on both sides. The original stays in the local library for comparison.
               </p>
             </Step>
 

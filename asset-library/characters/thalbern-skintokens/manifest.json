@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "thalbern-skintokens",
   "kind": "character",
-  "status": "review-only",
+  "status": "runtime",
   "provenance": {
-    "pipeline": "Hi3D and Hyper3D, local SkinTokens trial on polished Thalbern",
+    "pipeline": "Hi3D and Hyper3D, local SkinTokens seed 17 on polished Thalbern",
     "source": "asset-library/characters/thalbern-hi3d/pilot/rigged-all.glb",
     "referenceImage": "public/stage/fixtures/the-midnight-summons/thalbern-front.webp",
     "plates": [
