@@ -84,7 +84,8 @@ npcs:
       - "Never names his employer."
   - id: "eamon"
     side: "none"
-    behavior: "Intelligent and curious, with a calm demeanor. Often lost in thought or poring over ancient texts. Keeps to the crate facts and reward in the scene's notes."
+    proactive: true
+    behavior: "Intelligent and curious, with a calm demeanor. Often lost in thought or poring over ancient texts. Joins Beric in the backroom to deliver his half of the crate offer, and keeps to the crate facts and reward in the scene's notes."
     limits:
       - "Never changes a reward number, and never says what is in the crate or whom he serves."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726093207477"
@@ -102,7 +103,7 @@ Evening at the Dragonbone Inn. Two locals eye the adventurers: Beric, a scarred 
 
 ## GM Notes
 
-**The meeting.** Once the party agrees to talk — or heads through the backroom doorway (`backroomDoor`) to the backroom table (`backroom`) — Beric and Eamon lead them into the dim backroom with a sturdy table and mismatched chairs. There the two make their offer in these lines, each said once.
+**The meeting.** Once the party agrees to talk — or heads through the backroom doorway (`backroomDoor`) to the backroom table (`backroom`) — Beric and Eamon lead them into the dim backroom with a sturdy table and mismatched chairs. If a hero's beat already describes following Beric and Eamon into the backroom, treat Beric and Eamon as already inside the backroom with them (never narrate either man crossing the common room afterward). There the two make their offer in these lines, each said once.
 
 Beric, low: "We've got a situation. A crate came down the Mordava on a river tug this morning, at first light. It never reached the warehouse it was bound for. The people I work for ain't pleased."
 

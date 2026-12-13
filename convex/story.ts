@@ -31,6 +31,7 @@ export const storyValidator = v.array(
       text: v.string(),
       actor: v.string(),
       target: v.optional(v.string()),
+      alsoTo: v.optional(v.array(v.string())),
       enters: v.optional(v.object({ from: v.string(), pace: v.optional(oneOf(PACES)) })),
       pace: v.optional(oneOf(PACES)),
       effect: v.optional(v.object({ kind: oneOf(EFFECT_KINDS), element: v.optional(oneOf(ELEMENTS)) })),
@@ -39,7 +40,7 @@ export const storyValidator = v.array(
       sound: v.optional(oneOf(SOUNDS)),
       private: v.optional(v.literal(true)),
     }),
-    v.object({ kind: v.literal("line"), by, text: v.string(), speaker: v.string(), to: v.optional(v.string()), delivery: v.optional(v.string()), private: v.optional(v.literal(true)) }),
+    v.object({ kind: v.literal("line"), by, text: v.string(), speaker: v.string(), to: v.optional(v.string()), alsoTo: v.optional(v.array(v.string())), delivery: v.optional(v.string()), private: v.optional(v.literal(true)) }),
     v.object({
       kind: v.literal("roll"),
       by,

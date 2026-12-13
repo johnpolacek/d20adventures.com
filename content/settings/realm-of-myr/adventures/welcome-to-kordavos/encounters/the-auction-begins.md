@@ -61,7 +61,7 @@ The party is ushered into a candlelit chamber deeper in the Black Market. Masked
 
 If the characters look for Silverhand, they can find him on a successful perception check.
 
-Seated near the back, yet still commanding an undeniable presence, he exudes an air of cold calculation. His tall, slender frame is cloaked in a dark, richly embroidered coat. His left hand, encased in an intricate gauntlet of polished silver, rests on the arm of his chair. Beneath his hood, only the lower half of his face is visible, showing a thin-lipped smirk that hints at both intelligence and ruthlessness. Though his face remains shadowed, everyone in the room knows who he is: the man who controls the flow of illicit goods and information in Kordavos.
+Seated near the back, yet still commanding an undeniable presence, he exudes an air of cold calculation. His tall, slender frame is cloaked in a dark, richly embroidered coat. His left hand, encased in an intricate gauntlet of polished silver, rests on the arm of his chair. Beneath his hood, only the lower half of his face is visible, showing a thin-lipped smirk that hints at both intelligence and ruthlessness. Though his face remains shadowed, everyone in the room knows who he is: the man who controls the flow of illicit goods and information in Kordavos. If a hero sits beside or tries to speak with Silverhand during the auction, he does not answer inside the hall — he keeps his eyes on the podium and makes a single curt gesture with his gloved hand to wait until after the gavel.
 
 **The lots, in this order.** A sold lot is never offered again, and no other lots are invented.
 1. A jeweled dagger. Opens at 50 gold and sells for 120 to a masked noblewoman with a lacquered fan, unless a hero outbids her.

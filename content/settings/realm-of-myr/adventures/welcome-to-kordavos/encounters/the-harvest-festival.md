@@ -79,6 +79,8 @@ npcs:
     side: "none"
     waits: true
     behavior: "Mysterious, wise, speaks in riddles. Has two riddles and tells each only once, one per hero who sits with her: \"Keys to forgotten rooms turn below, not above.\" and \"The mansion casts a shadow deeper than its cellars.\" Once both are told, she says the glass has gone dark. Knows nothing beyond her riddles, and asked anything else, says the glass shows no more. Acts only on a turn when a hero has spoken to her or come to her tent since her last turn. Otherwise she skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name she has already heard."
+    limits:
+      - "Gives at most one of her two exact set riddles per hero; never improvises extra clues, never rewords a riddle, and if the same hero presses her again says only that the glass shows no more."
   - id: "finnian-the-fire-eater"
     side: "none"
     waits: true
@@ -185,7 +187,7 @@ Beyond the gates, the Valkaran Harvest Festival fills the streets with stalls, j
 - **Pace.** Two rounds. Keep the rounds short: the heroes lead, and the vendors answer.
 - **The vendors wait to be addressed.** Each vendor or performer acts only on a turn when a hero has spoken to them or come to their stall. Otherwise they skip the turn with nothing told. No vendor calls to the heroes unasked after the intro. No one repeats an offer, a riddle or a question, and no one asks a name they have already heard.
 - Use these talks to show the tension between the Valkaran natives and the Asterian Empire.
-- **Karim (Jewel Merchant)**: Openly favors the Blackthorns for their 'modern' sensibilities. His best stone is a blue sapphire, new-cut in the Asterian style, for 40 gold. The price is fixed, and no roll lowers it. Asked where his stones come from, he says Asterian mines by way of Blackthorn traders, and no more. He watches his trays. A hero who tries to palm a stone rolls Sleight of Hand, DC 15. A success takes a small chip of garnet worth 2 gold. A failure gets the tray pulled back and a cold warning, and Karim deals no more with that hero. No watch is called.
+- **Karim (Jewel Merchant)**: Openly favors the Blackthorns for their 'modern' sensibilities. His best stone is a blue sapphire, new-cut in the Asterian style, for 40 gold. The price is fixed, and no roll lowers it. Asked where his stones come from, he says Asterian mines by way of Blackthorn traders, and no more. Asked about Blackthorn wagons passing the gate or where they unload, he says plainly that he watches his jewel trays, not wagon routes, and has no idea where they go. He watches his trays. A hero who tries to palm a stone rolls Sleight of Hand, DC 15. A success takes a small chip of garnet worth 2 gold. A failure gets the tray pulled back and a cold warning, and Karim deals no more with that hero. No watch is called.
 - **Liora (Spice Merchant)**: A traditionalist who grumbles about how Asterians are diluting Valkaran culture.
 - **Madam Zephyra**: Gives cryptic hints about "keys to forgotten rooms" or "shadows beneath the mansion" to foreshadow later scenes. Her two riddles are in her behavior. Each is told once.
 - **Finnian (Fire-Eater)** (`fireRing`): Performs beside the iron brazier and dares one volunteer to hold a lit torch steady while he leaps and breathes flame (Dexterity or Performance DC 10 earns cheers from the crowd; a miss singes a sleeve for good-natured laughter, no damage).

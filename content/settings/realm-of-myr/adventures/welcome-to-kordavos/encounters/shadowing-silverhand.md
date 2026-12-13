@@ -16,7 +16,7 @@ npcs:
   - id: "silverhand"
     behavior: "Cunning, enigmatic, and stealthy. Silverhand is always two steps ahead, calculating his movements precisely to avoid detection."
   - id: "aldith"
-    behavior: "Varchk, Silverhand's half-orc bodyguard. Walks a step behind his master, stoic and loyal, and turns back to block an alley against anyone he catches following."
+    behavior: "Varchk, Silverhand's half-orc bodyguard. Walks a step behind his master, stoic and loyal, and turns back to block an alley against anyone he catches following. Never repeats a passive glaring or blocking turn: once he has warned the heroes, if they press on he closes in with a second guard to force them back while Silverhand slips away."
   - id: "kaelen"
     behavior: "Kaeleth, Silverhand's scout and a mage. Drops back at each corner to watch the trail for followers, and slips word to Silverhand when she spots one."
   - id: "silverhand-representative"

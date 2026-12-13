@@ -1259,6 +1259,7 @@ async function main() {
   const explicitMaxSteps = opt("--max") ? Math.max(4, Number(opt("--max"))) : undefined
   const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" | "antigravity" | "opencode"
   const modelName = opt("--model")
+  const effort = opt("--effort")
   const useWorktree = argv.includes("--worktree")
   const applyContent = argv.includes("--apply-content")
   const promoteProbes = argv.includes("--promote-probes")
@@ -1422,6 +1423,7 @@ async function main() {
             "--provider",
             provider,
             ...(modelName ? ["--model", modelName] : []),
+            ...(effort ? ["--effort", effort] : []),
             "--out",
             roundDir,
           ],

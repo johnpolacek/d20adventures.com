@@ -189,9 +189,15 @@ export function StageHud({
         )}
 
         <Presence show={views.length > 0} motion="rise" asChild>
-          <nav className={cn("absolute flex items-center justify-between gap-6", compact ? "right-4 bottom-0 left-4 h-11" : "right-10 bottom-0 left-10 h-24")} aria-label="Perspectives">
+          <nav className={cn("absolute flex items-center justify-between", compact ? "right-4 bottom-0 left-4 h-11 gap-3" : views.length > 6 ? "right-10 bottom-0 left-10 h-24 gap-3" : "right-10 bottom-0 left-10 h-24 gap-6")} aria-label="Perspectives">
             {!compact && <div className="hidden flex-1 lg:block" />}
-            <div data-tour="views" className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]">
+            <div
+              data-tour="views"
+              className={cn(
+                "flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]",
+                !compact && views.length > 6 && "pr-7 [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]"
+              )}
+            >
               {views.map((v, i) => (
                 <Button
                   variant="plain"
@@ -200,8 +206,8 @@ export function StageHud({
                   aria-pressed={activeView === v.id}
                   onClick={() => onView(v.id)}
                   className={cn(
-                    "flex shrink-0 items-center gap-2.5 rounded-hud border whitespace-nowrap transition-[color,background-color,border-color,scale] duration-150 ease-snap active:scale-[0.97]",
-                    compact ? "px-2 py-1 text-4xs" : "px-4 py-3 text-3xs",
+                    "flex shrink-0 items-center rounded-hud border whitespace-nowrap transition-[color,background-color,border-color,scale] duration-150 ease-snap active:scale-[0.97]",
+                    compact ? "gap-2 px-2 py-1 text-4xs" : views.length > 6 ? "gap-2 px-2.5 py-2.5 text-3xs" : "gap-2.5 px-4 py-3 text-3xs",
                     activeView === v.id ? "stage-navy border-primary/50 text-[#fbe7c9]" : "border-transparent text-[#bfc5b9] hover:bg-white/5 hover:text-white"
                   )}
                 >

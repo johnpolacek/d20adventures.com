@@ -57,6 +57,7 @@ export type ActionBeat = {
   text: string
   actor: string
   target?: string
+  alsoTo?: string[]
   enters?: StoryEntrance
   effect?: StoryEffect
   object?: StoryObject
@@ -69,7 +70,7 @@ export type ActionBeat = {
   private?: true
 }
 // Spoken words only, with no quote marks.
-export type LineBeat = { kind: "line"; by: StoryBy; text: string; speaker: string; to?: string; delivery?: string; private?: true }
+export type LineBeat = { kind: "line"; by: StoryBy; text: string; speaker: string; to?: string; alsoTo?: string[]; delivery?: string; private?: true }
 export type RollBeat = {
   kind: "roll"
   by: StoryBy
@@ -139,6 +140,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     text: z.string(),
     actor: id,
     target: id.optional(),
+    alsoTo: z.array(id).optional(),
     enters: z.object({ from: id, pace: z.enum(PACES).optional() }).optional(),
     effect: z.object({ kind: z.enum(EFFECT_KINDS), element: z.enum(ELEMENTS).optional() }).optional(),
     object: z.object({ kind: z.enum(OBJECT_KINDS), to: id.optional() }).optional(),
@@ -147,7 +149,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     sound: z.enum(SOUNDS).optional(),
     private: z.literal(true).optional(),
   }),
-  z.object({ kind: z.literal("line"), by, text: z.string(), speaker: id, to: id.optional(), delivery: z.string().max(60).optional(), private: z.literal(true).optional() }),
+  z.object({ kind: z.literal("line"), by, text: z.string(), speaker: id, to: id.optional(), alsoTo: z.array(id).optional(), delivery: z.string().max(60).optional(), private: z.literal(true).optional() }),
   z.object({
     kind: z.literal("roll"),
     by,
@@ -194,6 +196,7 @@ export const storyOutputSchema = z
       text: z.string().describe("narration and action: one or two sentences of prose with no spoken words. line: only the words spoken, with no quote marks"),
       who: z.string().optional().describe("action: the id of the character acting. line: the id of the character speaking"),
       to: z.string().optional().describe("action: the id of the character it is aimed at. line: the id of the character spoken to"),
+      alsoTo: z.array(z.string()).optional().catch(undefined).describe("action and line: ids of any other characters also aimed at or spoken to in this same beat, when addressing two or more people at once"),
       place: z.string().optional().describe("narration: the id of the place it shows"),
       from: z.string().optional().describe("action: the id of the place the actor arrives from, only when they come into the scene"),
       pace: menu(PACES, "action: how the actor moves, when they come in or move about the scene"),

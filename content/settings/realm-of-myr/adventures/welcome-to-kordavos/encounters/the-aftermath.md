@@ -76,7 +76,7 @@ The dust settles over shattered crates and torn sails. Dockworkers creep from hi
 Astrid is impressed and sees the players as useful tools or allies. She will ask what they were doing at the docks. 
 
 **Information to share:**
-- If they mention the missing shipment, she confirms it was a Blackthorn delivery of "cultural artifacts." Where the pieces came from and who bought them is her brother Thaddeus's business, she says, and she says no more of it.
+- If they mention the missing shipment, she confirms it was a Blackthorn delivery of "cultural artifacts." Where the pieces came from and who bought them is her brother Thaddeus's business, she says, and she says no more of it. Asked where to find Thaddeus, she says her brother keeps to Blackthorn Manor preparing for the masquerade ball and does not take unannounced visitors at the docks; she arranges no private meeting with him.
 - If they mention Silverhand, her jaw tightens. "The Raskovs are scavengers, but they usually aren't this bold."
 - She does not know Joran Antonov and has never heard his name.
 - She suspects a third party is trying to drive a wedge between the Blackthorns and their elven allies.

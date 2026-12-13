@@ -103,6 +103,8 @@ A murmur ripples through the crowd, but no one dares to speak. The weight of the
 
 **Objections.** The house names no sources and no buyers. A hero who calls the map stolen, or demands the sale stop, gets dry laughter from the room and the auctioneer's "Sit, or bid." The sale goes on.
 
+**Approaching Silverhand.** Silverhand stays silent throughout the bidding and never deals inside the auction hall. If a hero approaches him, whispers to him, or flashes Lady Astrid's Blackthorn masquerade invitation, he gives only an unreadable look and a minimal gloved sign to hold any talk until after the gavel falls.
+
 **A grab.** The map case is chained to the lectern by a fine silver chain, and only the auctioneer holds the key. Six house guards with crossbows stand along the walls. A hero who seizes the case, by spell or by rushing the stage, holds it but cannot take it. The guards level their crossbows, and the auctioneer says once: "The house keeps its lots until they are paid for." A hero who lets go is escorted back to a seat. One who fights is clubbed senseless by the guards and comes to on the floor at the back of the hall as the gavel falls. Silverhand watches, says nothing, and marks the heroes' faces.
 
 **The close.** Once no one else can top the bid, the auctioneer calls going once and going twice, and stops there with the gavel raised. The gavel falls and he says "Sold" as the next scene opens, so no one says it here. Close the scene at the end of the second round at the latest.

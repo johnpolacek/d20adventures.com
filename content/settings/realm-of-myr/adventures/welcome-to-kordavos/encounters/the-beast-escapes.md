@@ -15,6 +15,8 @@ roundBudget: 3
 npcs:
   - id: "forest-drake"
     behavior: "Confused and enraged. When its Poison Breath is ready and two or more of its foes stand before it, breathes on them. Otherwise rends the nearest. Takes to the warehouse roofs if pressed."
+    limits:
+      - "Uses Poison Breath only when two or more foes stand in its cone; against a single target, uses Rend instead."
   - id: "astrid-blackthorn"
     side: "party"
     behavior: "Fights beside the party and shields the fleeing dockworkers. Prefers to capture the drake alive."

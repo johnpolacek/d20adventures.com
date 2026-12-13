@@ -2002,6 +2002,7 @@ export function StagePlay(props: {
     roll: makeRoll,
     // A scripted hero takes the Hit Point Dice a Short Rest offers them, as many as the engine would spend.
     hitDice: hitDice?.offered && hitDiceKey ? { key: hitDiceKey, spend: () => spendHitDice().then(() => {}) } : undefined,
+    deferLevel: levelStep && latest ? () => dispatch({ type: "DEFER_LEVEL", turnId: latest._id }) : undefined,
   })
   // Played on its own, the card moves on once the verdict has had a moment and the GM has answered.
   useEffect(() => {

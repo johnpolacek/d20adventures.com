@@ -236,15 +236,19 @@ export function createAdventure(ports: GmPorts) {
     const gathering = isFocusGathering(turn.focus, turn.characters as TurnCharacter[])
     const read = (narrativeAction: string) => readTurnReply({ turn, adventure, characterPerformingAction, narrativeAction, originalPlayerInput, target })
     const [story, reading] = await Promise.all([writing, originalPlayerInput?.trim() ? read(originalPlayerInput) : Promise.resolve(writing).then((beats) => read(storyProse(beats)))])
+    const primary = primaryReadingOf(reading)
+    // When the engine refuses the hero's action (e.g. Out Of Reach, Out Of Range, Action Already Used), drop the
+    // parallel writeReply action prose that narrated the refused strike/cast as happening — keep spoken lines and let
+    // the ruling beat tell what happened instead of contradicting it.
+    const visibleStory = primary.kind === "none" && reading.ruling ? story.filter((b) => b.kind !== "action") : story
     const replyBeats: StoryBeat[] = [
       ...(originalPlayerInput ? [{ kind: "reply" as const, by: { step: "reply" as const, character: characterId }, character: characterId, text: originalPlayerInput }] : []),
-      ...story,
+      ...visibleStory,
     ]
     // With `playerDeath: false` (or Story difficulty) a blow the hero draws as they move leaves them Stable instead of dead.
     const rules = resolveDeathRules((await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId))?.playerDeath, adventure.difficulty)
     const lighting = await encounterLighting(adventure.settingId, adventure.planId, turn.encounterId)
-    const primary = primaryReadingOf(reading)
-    const keys = locks ? beatKeys(turn.characters as TurnCharacter[], characterId, target, story, reading) : []
+    const keys = locks ? beatKeys(turn.characters as TurnCharacter[], characterId, target, visibleStory, reading) : []
     const hold = locks ? { locks, keys, release: once(await locks.acquire(keys)) } : undefined
     // The reply's own write: checked against the turn as it now stands, its focus moment, then the reply and what it
     // did beside any roll (`after`).

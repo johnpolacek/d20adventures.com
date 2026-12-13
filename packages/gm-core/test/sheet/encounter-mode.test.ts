@@ -18,6 +18,7 @@ import {
   spotlightActor,
   turnPhase,
   waitingOnHuman,
+  wasAddressed,
   wasCompanionAddressed,
 } from "../../src/sheet/encounter-mode"
 
@@ -263,11 +264,17 @@ test("aiCompanionShouldAct keeps AI companions in the back seat during explorati
   const ownBeat: BeatLike[] = [{ kind: "action", by: { step: "reply", character: "wren" }, target: "wren" }]
   assert.equal(wasCompanionAddressed("wren", ownBeat), false)
 
-  // Addressed by a human hero (spoken line or targeted action) -> acts.
+  // Addressed by a human hero (spoken line or targeted action, including multi-recipient alsoTo) -> acts.
   const humanAsked: BeatLike[] = [{ kind: "line", by: { step: "reply", character: "lyra" }, to: "wren" }]
   assert.equal(aiCompanionShouldAct({ companion: wren, turn: explore, storySince: humanAsked }), true)
   const humanTargeted: BeatLike[] = [{ kind: "action", by: { step: "reply", character: "lyra" }, target: "wren" }]
   assert.equal(aiCompanionShouldAct({ companion: wren, turn: explore, storySince: humanTargeted }), true)
+  const groupAsked: BeatLike[] = [{ kind: "line", by: { step: "reply", character: "lyra" }, to: "garlan", alsoTo: ["wren"] }]
+  assert.equal(aiCompanionShouldAct({ companion: wren, turn: explore, storySince: groupAsked }), true)
+  assert.equal(wasAddressed("wren", groupAsked), true)
+  const groupTargeted: BeatLike[] = [{ kind: "action", by: { step: "reply", character: "lyra" }, target: "garlan", alsoTo: ["wren"] }]
+  assert.equal(aiCompanionShouldAct({ companion: wren, turn: explore, storySince: groupTargeted }), true)
+  assert.equal(wasAddressed("wren", groupTargeted), true)
 
   // Addressed by an NPC -> acts.
   const npcAsked: BeatLike[] = [{ kind: "line", by: { step: "npc", character: "garlan" }, to: "wren" }]

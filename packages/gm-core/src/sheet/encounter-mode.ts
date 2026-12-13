@@ -105,6 +105,7 @@ export type BeatLike = {
   by: { step: string; character?: string }
   to?: string
   target?: string
+  alsoTo?: readonly string[]
   attack?: { target?: string } | unknown
   harm?: readonly { target: string }[]
   conditions?: readonly { target: string }[]
@@ -376,7 +377,12 @@ export function nextModeContinuing(turn: ModeTurn & { story?: readonly BeatLike[
 
 /** True when a player reply or roll beat spoke directly to or targeted `npcId`. */
 export function wasAddressed(npcId: string, story: readonly BeatLike[]): boolean {
-  return story.some((b) => (b.by.step === "reply" || b.by.step === "roll") && ((b.kind === "line" && b.to === npcId) || (b.kind === "action" && b.target === npcId)))
+  return story.some(
+    (b) =>
+      (b.by.step === "reply" || b.by.step === "roll") &&
+      ((b.kind === "line" && (b.to === npcId || Boolean(b.alsoTo?.includes(npcId)))) ||
+        (b.kind === "action" && (b.target === npcId || Boolean(b.alsoTo?.includes(npcId)))))
+  )
 }
 
 /**
@@ -386,8 +392,8 @@ export function wasAddressed(npcId: string, story: readonly BeatLike[]): boolean
 export function wasCompanionAddressed(companionId: string, story: readonly BeatLike[]): boolean {
   return story.some((b) => {
     if (b.by.character === companionId) return false
-    if (b.kind === "line") return b.to === companionId
-    if (b.kind === "action") return b.target === companionId
+    if (b.kind === "line") return b.to === companionId || Boolean(b.alsoTo?.includes(companionId))
+    if (b.kind === "action") return b.target === companionId || Boolean(b.alsoTo?.includes(companionId))
     if (b.kind === "feature") return b.target === companionId || Boolean(b.harm?.some((h) => h.target === companionId))
     if (b.kind === "roll") {
       const attackTarget = typeof b.attack === "object" && b.attack !== null && "target" in b.attack ? (b.attack as { target?: string }).target : undefined

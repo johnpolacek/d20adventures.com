@@ -8,6 +8,12 @@ import { useEffect, useRef, useState } from "react"
 type Play = {
   adventure: string
   party: string[]
+  // Party members played by the game's AI companions instead of the autopilot.
+  ai?: string[]
+  // Explicit GM model override (e.g. "claude-opus-5-5").
+  model?: string
+  // Optional encounter id at which the autopilot stops cleanly (for act-sliced recordings).
+  until?: string
   // What the hero says on their turns, in order, by encounter. An encounter's last line is said again if the GM asks
   // more than it has. An encounter with none says `fallback`.
   lines: Record<string, string[]>
@@ -52,6 +58,20 @@ const PLAYS: Record<string, Play> = {
     maxReplies: 60,
     live: true,
     rolls: [16, 12, 18, 9, 14, 19, 11, 15, 7, 17, 13, 20, 10, 16, 8, 14],
+  },
+  "welcome-to-kordavos": {
+    adventure: "welcome-to-kordavos",
+    party: ["branka-stoneveil", "milos-radan", "thalbern"],
+    ai: ["milos-radan", "thalbern"],
+    model: "claude-opus-5-5",
+    until: "morning-at-the-dragonbone",
+    lines: {},
+    fallback: "",
+    roll: 15,
+    second: 11,
+    maxReplies: 45,
+    live: true,
+    rolls: [16, 12, 18, 9, 15, 14, 17, 11, 13, 19, 8, 16],
   },
 }
 
@@ -120,6 +140,8 @@ type Seat = {
   // Hit Point Dice a Short Rest offers the hero, by the turn and hero they are offered for. Spent once, with no count,
   // so the engine chooses how many and a scripted hero never ends the rest hurt with dice in hand.
   hitDice?: { key: string; spend: () => Promise<void> }
+  // Level-up bar offered on a fresh higher-level adventure (e.g. Level 1 hero entering Level 2 Welcome to Kordavos).
+  deferLevel?: () => void
 }
 
 // Plays the hero's turns on the stage. Called by StagePlay every render, with what is on screen.
@@ -228,6 +250,12 @@ export function useAutopilot(seat: Seat) {
       }
     })()
   }, [free, key, kind])
+  const deferLevel = seat.deferLevel
+  useEffect(() => {
+    if (!autopilot || !deferLevel) return
+    log("level", "deferring level-up bar")
+    deferLevel()
+  }, [deferLevel])
   const hitDiceSpent = useRef(new Set<string>())
   const hitDiceKey = seat.hitDice?.key
   useEffect(() => {
@@ -261,6 +289,14 @@ export function useAutopilot(seat: Seat) {
     if (idleSince.current !== null) spans.current.push([idleSince.current, Date.now()])
     setTimeout(() => void mark("done", { spans: spans.current, problems, at: Date.now() }), END_MS)
   }
+  useEffect(() => {
+    if (!autopilot || !autopilot.until || seat.encounter !== autopilot.until || seat.reading) return
+    const timer = setTimeout(() => {
+      log("end", `reached ${autopilot.until}`)
+      end()
+    }, END_SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [seat.encounter, seat.reading])
   // The end holds for a moment first. Between the last turn landing and its first words being read, nothing is read for
   // a beat, and a run that ended there stopped the video before the closing scene was told.
   useEffect(() => {

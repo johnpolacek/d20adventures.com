@@ -90,7 +90,7 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
     stats.stageDrops++
     drops.push(reason)
   }
-  const line = (speaker: StoryCast, text: string, to?: StoryCast, delivery?: string, hidden?: boolean) => {
+  const line = (speaker: StoryCast, text: string, to?: StoryCast, alsoTo?: string[], delivery?: string, hidden?: boolean) => {
     const words = unquote(sanitizeUserVisibleProse(text))
     if (!words) return
     if (!maySpeak(speaker, by)) {
@@ -100,6 +100,8 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
     }
     const beat: LineBeat = { kind: "line", by, text: words, speaker: speaker.id }
     if (to && to.id !== speaker.id) beat.to = to.id
+    const extras = alsoTo?.filter((cid) => cid !== speaker.id && cid !== beat.to)
+    if (extras?.length) beat.alsoTo = extras
     const how = delivery?.trim().replace(/[.,]+$/, "")
     if (how && how.length <= 40) beat.delivery = how
     if (hidden) beat.private = true
@@ -120,12 +122,21 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
     const to = findCharacter(scene, out.to)
     if (out.who?.trim() && !who) drop(`unknown who "${out.who.trim()}"`)
     if (out.to?.trim() && !to) drop(`unknown to "${out.to.trim()}"`)
+    const alsoTo: string[] = []
+    for (const raw of out.alsoTo ?? []) {
+      const resolved = findCharacter(scene, raw)
+      if (!resolved) {
+        if (raw.trim()) drop(`unknown alsoTo "${raw.trim()}"`)
+        continue
+      }
+      if (resolved.id !== who?.id && resolved.id !== to?.id && !alsoTo.includes(resolved.id)) alsoTo.push(resolved.id)
+    }
     if (out.kind === "line") {
       if (who?.silent) {
         drop(`silent speaker "${who.id}"`)
         continue
       }
-      if (who && !who.down) line(who, text, to, out.delivery, out.private)
+      if (who && !who.down) line(who, text, to, alsoTo, out.delivery, out.private)
       else {
         if (who?.down) drop(`down speaker "${who.id}"`)
         said(`"${unquote(text)}"`)
@@ -138,6 +149,7 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
       const rest = unspoken(text)
       const action: ActionBeat = { kind: "action", by, text: rest, actor: who.id }
       if (to && to.id !== who.id) action.target = to.id
+      if (alsoTo.length) action.alsoTo = alsoTo
       // Where they come in from, when they enter. Where they end up is the engine's: the story does not move anyone.
       const from = findPlace(scene, out.from)?.id
       if (out.from?.trim() && !from) drop(`unknown from "${out.from.trim()}"`)
@@ -150,7 +162,7 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
       if (out.sound) action.sound = out.sound
       if (out.private) action.private = true
       if (rest && /\w/.test(rest)) beats.push(action)
-      for (const words of spoken) line(who, words, to, undefined, out.private)
+      for (const words of spoken) line(who, words, to, alsoTo, undefined, out.private)
       continue
     }
     if (out.kind === "action" && !out.who?.trim()) drop("action missing who")

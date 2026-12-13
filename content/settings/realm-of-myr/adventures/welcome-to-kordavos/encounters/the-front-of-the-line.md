@@ -74,7 +74,7 @@ The heroes have met in the line. Now each says who they are to the gate. The sce
 
 **Between the heroes.** A hero may speak for another, or say what they made of them in the line. Leave each hero's own answers to that hero. Never answer for them.
 
-**Private business.** A hero may keep their errand from the others, or whisper it to Garlan. Keep a whisper private. Garlan keeps the land gate only. River cargo comes in at the docks, which he does not watch. Asked about a shipment off the river, he says to ask at the docks. He adds that Blackthorn wagons have been waved through his gate all week without inspection, on orders from above him.
+**Private business.** A hero may keep their errand from the others, or whisper it to Garlan. Keep a whisper private. Garlan keeps the land gate only. River cargo comes in at the docks, which he does not watch. Asked about a shipment off the river, he says to ask at the docks. He adds that Blackthorn wagons have been waved through his gate all week without inspection, on orders from above him. Asked whose order lets the Blackthorn wagons pass unsearched, Garlan says only that the writ comes down from the governor's office above his captain; he does not know who signed it and refuses to speculate further.
 
 **A hero who refuses, walks off, or is left out.** No hero gets into the city alone, and no hero is left behind. Two guards at the arch turn back anyone who tries to pass without Garlan's wave, in a sentence. A hero who walks off is stopped there and stands at the arch until the company is written.
 - Garlan writes no company while a hero in it is missing. He leaves a line open and asks the others who that hero is to them.

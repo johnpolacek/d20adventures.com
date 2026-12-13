@@ -57,7 +57,7 @@ They may come to:
 2. **Learn of the cowl-wearers**: called the Covenant of the Cowl, if Astrid named them.
 3. **Find Joran**: last seen heading here to meet dangerous people.
 
-The streets feel hostile and secretive. Locals are wary of outsiders. For a bribe or a social check they grumble about the guard, the Raskovs and the noble houses, and say Silverhand is a name best not spoken. No one here tells where the Black Market is or how to get in. That is the next scenes' work. This scene is atmosphere and sets up the pickpockets in the next.
+The streets feel hostile and secretive. Locals are wary of outsiders. For a bribe or a social check they grumble about the guard, the Raskovs and the noble houses, and say Silverhand is a name best not spoken. No one here tells where the Black Market is or how to get in. That is the next scenes' work. Searching around the overturned handcart (`cart`) and the mud in the lane turns up only splintered crates, spilled produce, and ordinary wheel ruts — no hidden tracks or Covenant symbols — while street urchins watch outsiders' purses from the bottleneck. This scene is atmosphere and sets up the pickpockets in the next.
 
 Move on once each hero has acted once, or at the end of the second round.
 

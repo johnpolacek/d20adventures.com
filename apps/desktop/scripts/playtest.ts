@@ -28,7 +28,7 @@ import { checkExpectWorld, type DeadNpcViolation, deadNpcViolationsOf, type Expe
 import { loadRecordSuite, parseSuite } from "./eval-suites"
 import { pinnedJudge } from "./judge-pin"
 import { type Metered, meter, type Stamp, stamp } from "./run-stamp"
-import { judgeRounds, loadPack, roundsOf } from "./scene-judge"
+import { type Judged, judgeRounds, loadPack, readSave, roundsOf } from "./scene-judge"
 import { planCosts, usageGate } from "./usage-gate"
 
 // Plays a whole adventure headless on a scripted path: what the hero says in each encounter and the d20s they roll, from
@@ -109,6 +109,10 @@ const valued = new Set([
   "--hero",
   "--max",
   "--dice",
+  "--until",
+  "--seed-save",
+  "--party",
+  "--ai",
 ])
 const names = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 1] ?? ""))
 const suite = parseSuite(opt("--suite"))
@@ -122,6 +126,10 @@ const diceMode = (opt("--dice") ?? "persona") as PlaytestDiceMode
 const adventureOpt = opt("--adventure")
 const heroOpt = opt("--hero")
 const maxOpt = opt("--max") ? Number(opt("--max")) : undefined
+const untilOpt = opt("--until")
+const seedSaveOpt = opt("--seed-save") ? resolve(opt("--seed-save")!) : undefined
+const partyOpt = opt("--party")?.split(",").map((s) => s.trim()).filter(Boolean)
+const aiOpt = opt("--ai")?.split(",").map((s) => s.trim()).filter(Boolean)
 const runJudge = argv.includes("--judge")
 const plans: Record<string, Plan> = loadRecordSuite<Plan>("playtest-plans.json", suite, opt("--plans"))
 const parallel = argv.includes("--parallel")
@@ -306,15 +314,37 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   const earlier: TurnRecord[] = []
   const worldFaults: string[] = []
   let finalStage = plan
+  let seededFromOrder: number | undefined
   try {
-    const party = plan.party ?? [plan.hero]
-    const ai = new Set(plan.ai ?? [])
+    let party = plan.party ?? [plan.hero]
+    let ai = new Set(plan.ai ?? [])
     const scripted = (id?: string) => !!id && party.includes(id) && !ai.has(id)
     const chain = chainOf(plan)
     const hitDiceTaken = new Set<string>()
     let stage = plan
     let at = 0
-    await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), adventure: plan.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })) })
+    if (seedSaveOpt) {
+      const seeded = readSave(seedSaveOpt)
+      seeded.provider = provider
+      if (modelName) seeded.model = modelName
+      store.state = seeded
+      store.save()
+      const current = store.current()
+      seededFromOrder = current.order ?? seeded.turns.length
+      for (const t of seeded.turns) {
+        if (t._id !== current._id) shown.set(t._id, t.story.length)
+      }
+      if (!partyOpt) {
+        const pcs = current.characters.filter((c) => c.type === "pc")
+        if (pcs.length) {
+          party = pcs.map((c) => c.id)
+          ai = new Set(pcs.filter((c) => (c as { controlledBy?: string }).controlledBy === "ai").map((c) => c.id))
+        }
+      }
+      log(`--- Seeded from ${seedSaveOpt} at turn ${seededFromOrder} (${current.encounterId}); party=[${party.join(",")}] ai=[${[...ai].join(",")}] ---`)
+    } else {
+      await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), adventure: plan.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })) })
+    }
     if (plan.spotlight && store.state) {
       store.state.adventure.spotlight = plan.spotlight
       store.save()
@@ -394,6 +424,9 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
         break
       }
     }
+    if (ended === "step limit" && stage.until && store.state && store.current().encounterId === stage.until) {
+      ended = `reached ${stage.until}`
+    }
     print()
   } finally {
     m.close()
@@ -451,7 +484,8 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     return { kind: "roll", turnId: turn._id, characterId: actor.id, result: next(), ...(two ? { second: next() } : {}) }
   }
 
-  const turns = [...earlier, ...(store.state?.turns ?? [])]
+  const allTurns = [...earlier, ...(store.state?.turns ?? [])]
+  const turns = seededFromOrder !== undefined ? allTurns.filter((t) => (t.order ?? 0) >= seededFromOrder!) : allTurns
   const path: Summary["path"] = []
   for (const t of turns) {
     if (path.at(-1)?.encounter === t.encounterId) path.at(-1)!.rounds++
@@ -472,10 +506,11 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   const deadNpcViolations = deadNpcViolationsOf(turns)
   const deadContinues = calls.filter((c) => c.kind === "continue" && !c.error && c.beats === 0 && !c.offer && c.roundEnded).length
   const finalPack = packs[finalStage.adventure]
-  let judgedRounds: Awaited<ReturnType<typeof judgeRounds>> | undefined
+  let judgedRounds: Judged[] | undefined
   if (runJudge && ended !== "budget cap reached" && store.state && finalPack) {
     const judge = pinnedJudge()
-    judgedRounds = await judgeRounds(finalPack.artifacts, roundsOf(store.state), 3, undefined, judge.provider, judge.model, judge.effort)
+    const roundsToJudge = seededFromOrder !== undefined ? roundsOf(store.state).filter((r) => r.order >= seededFromOrder!) : roundsOf(store.state)
+    judgedRounds = await judgeRounds(finalPack.artifacts, roundsToJudge, 3, undefined, judge.provider, judge.model, judge.effort)
   }
   if (finalPack) {
     const report = buildPlaytestReport({
@@ -524,10 +559,11 @@ function resolveAdhocPlan(adventureId: string): { plan: Plan; packs: Packs } {
   const pack = loadPack(adventureId)
   const packs: Packs = { [adventureId]: pack }
   const info = adventureList(packs)[0]
-  const party = info?.party?.length ? info.party : pack.artifacts.manifest.premadeCharacterIds
+  const defaultParty = info?.party?.length ? info.party : pack.artifacts.manifest.premadeCharacterIds
+  const party = partyOpt?.length ? partyOpt : defaultParty
   const hero = heroOpt ?? party[0]
   if (!hero) throw new Error(`Adventure "${adventureId}" has no premade hero; pass --hero <id>.`)
-  const ai = party.filter((id) => id !== hero)
+  const ai = aiOpt ?? party.filter((id) => id !== hero)
   return {
     packs,
     plan: {
@@ -538,6 +574,7 @@ function resolveAdhocPlan(adventureId: string): { plan: Plan; packs: Packs } {
       lines: {},
       fallback: `${hero} observes the scene and acts carefully.`,
       max: maxOpt ?? 30,
+      ...(untilOpt ? { until: untilOpt } : {}),
     },
   }
 }
@@ -552,7 +589,13 @@ async function single(name: string, out: string) {
     plan = adhoc.plan
     packs = adhoc.packs
   } else {
-    plan = maxOpt ? { ...plans[name], max: maxOpt } : plans[name]
+    plan = {
+      ...plans[name],
+      ...(maxOpt ? { max: maxOpt } : {}),
+      ...(untilOpt ? { until: untilOpt } : {}),
+      ...(partyOpt?.length ? { party: partyOpt } : {}),
+      ...(aiOpt ? { ai: aiOpt } : {}),
+    }
     packs = Object.fromEntries(chainOf(plan).map((p) => [p.adventure, loadPack(p.adventure)])) as Packs
   }
   const summary = await run(name, plan, packs, join(out, name)).catch(
@@ -610,6 +653,10 @@ async function main() {
     ...(adventureOpt ? ["--adventure", adventureOpt] : []),
     ...(heroOpt ? ["--hero", heroOpt] : []),
     ...(maxOpt ? ["--max", String(maxOpt)] : []),
+    ...(untilOpt ? ["--until", untilOpt] : []),
+    ...(seedSaveOpt ? ["--seed-save", seedSaveOpt] : []),
+    ...(partyOpt?.length ? ["--party", partyOpt.join(",")] : []),
+    ...(aiOpt ? ["--ai", aiOpt.join(",")] : []),
     ...(opt("--dice") ? ["--dice", diceMode] : []),
     ...(runJudge ? ["--judge"] : []),
   ]

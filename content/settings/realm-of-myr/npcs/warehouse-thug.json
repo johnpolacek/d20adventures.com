@@ -5,7 +5,7 @@
   "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
   "archetype": "Fighter",
   "race": "Human",
-  "appearance": "Rough dockside mercenaries posing as workers, with short swords hidden beneath their tunics.",
+  "appearance": "Rough dockside mercenaries posing as workers, with heavy iron-bound maces tucked under their coats and heavy crossbows stacked within reach.",
   "behavior": "Follow Alaric's lead. Fight hard while he stands and scatter if he falls or gives up.",
   "statBlock": "tough"
 }
