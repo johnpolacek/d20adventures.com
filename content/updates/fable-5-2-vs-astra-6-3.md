@@ -7,7 +7,7 @@ image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-v
 header: /images/updates/fable-5-2-vs-astra-6-3.webp
 ---
 
-I’ve been building the 3D worlds in [D20Adventures.com](https://d20adventures.com) with Claude Fable 5.2, and paying $2.30 a character for Hi3D and Hyper3D to generate and rig the figures. GPT-6.3 Astra just came out, so I put it head to head against what we already had.
+I’ve been building the 3D worlds in [D20Adventures.com](https://d20adventures.com) with Claude Fable 5.2, and paying $2.30 a character for [Hi3D](https://hi3d.ai) and [Hyper3D](https://hyper3d.ai) to generate and rig the figures. GPT-6.3 Astra just came out, so I put it head to head against what we already had.
 
 I tested it on three real assets from the game: an indoor tavern, a midnight forest, and our main character, Thalbern. You can open [the Dragonbone Inn](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex), [the Valkarr Forest Trail](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence&look=moonveil), or [Thalbern](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) right now and press **B** to flip between versions from the exact same camera angle.
 
@@ -15,7 +15,7 @@ For every test I kept the same rule. Don’t tell the model how to build it, and
 
 ### The Dragonbone Inn
 
-The Fable 5.2 version of the Dragonbone Inn took five dream-loop rounds and stalled short of its 7.5 bar at 6.0 for the wide room, 4.5 for the hearth, and 5.9 for the table ([scorecard on Github](https://github.com/johnpolacek/d20adventures.com/blob/main/asset-library/scorecards/dragonbone-inn-look.md)). The dragon skull still read as tubes and cones, and shared furniture and flame pieces held the room back.
+The Fable 5.2 version of the Dragonbone Inn took five rounds of Anshu Chimala’s [Dream Loop](https://github.com/achimala/dream-loop) ([shared on X](https://x.com/anshuc/status/2097001438736166960), adapted in our [stage-dream-loop skill](https://github.com/johnpolacek/d20adventures.com/blob/main/.agents/skills/stage-dream-loop/SKILL.md)) and stalled short of its 7.5 bar at 6.0 for the wide room, 4.5 for the hearth, and 5.9 for the table ([scorecard on Github](https://github.com/johnpolacek/d20adventures.com/blob/main/asset-library/scorecards/dragonbone-inn-look.md)). The dragon skull still read as tubes and cones, and shared furniture and flame pieces held the room back.
 
 I ran Astra 6.3 on it first, pointing it at the bare early layout from git (`b271b9e4^`) and asking it to make its own version from scratch.
 
@@ -83,7 +83,7 @@ What has to hold:
 Follow the repository's stage dream loop process. Be your own harshest art director.
 ```
 
-In Codex (`gpt-6.3-astra`, `xhigh` effort), Astra ran five dream-loop rounds on its own, spinning up fresh judge, blind-pair, and preservation subagents each round (16 subagent runs in total, about 44.7M tokens). It painted its own target frame, generated custom transparent foliage and distant-grove cutout atlases, grew fluted trunks and twisting buttress roots around the original tree anchors, and added wet trail reflections, drifting spores, and small clusters of glowing amber mushrooms ([forest builder on Github](https://github.com/johnpolacek/d20adventures.com/tree/main/asset-library/alternatives/moonveil)).
+In [Codex](https://github.com/openai/codex) (`gpt-6.3-astra`, `xhigh` effort), Astra ran five dream-loop rounds on its own, spinning up fresh judge, blind-pair, and preservation subagents each round (16 subagent runs in total, about 44.7M tokens). It painted its own target frame, generated custom transparent foliage and distant-grove cutout atlases, grew fluted trunks and twisting buttress roots around the original tree anchors, and added wet trail reflections, drifting spores, and small clusters of glowing amber mushrooms ([forest builder on Github](https://github.com/johnpolacek/d20adventures.com/tree/main/asset-library/alternatives/moonveil)).
 
 Its blind judge score went from 3 to 6.5 out of 10, and every blind comparison preferred the newer pass. Even with up to 2.26 million triangles and 36 draw calls, it ran at 47.8 to 60.2 FPS on my M3 Mac.
 
@@ -105,7 +105,7 @@ Astra removed the override that had dialed back the Stage camera’s depth of fi
 
 ### Thalbern From Scratch
 
-The third test had a real budget attached to it. Welcome to Kordavos still has around 103 characters left to turn into 3D figures, roughly $237 at our current $2.30 rate on Hi3D and Hyper3D ([how that pipeline works](/updates/turn-your-character-art-into-animated-3d-figures-with-hi3d-and-blender)). I wanted to know if Astra 6.3 could model and rig Thalbern locally in Blender 5.3 for $0 and replace those paid services.
+The third test had a real budget attached to it. Welcome to Kordavos still has around 103 characters left to turn into 3D figures, roughly $237 at our current $2.30 rate on [Hi3D v3.0 on fal](https://fal.ai/models/hitem3d/hi3d/v3.0/multi-view-to-3d) (which [Meng To’s post on X](https://x.com/MengTo/status/2123355714693521766) pointed us to) and [Hyper3D rigging](https://fal.ai/models/hyper3d/rigging). You can see [how that pipeline works](/updates/turn-your-character-art-into-animated-3d-figures-with-hi3d-and-blender), or read the full [asset pipeline](/assets). I wanted to know if Astra 6.3 could model and rig Thalbern locally in [Blender 5.3](https://www.blender.org) for $0 and replace those paid services.
 
 ```prompt Thalbern From Scratch Prompt (Excerpt)
 Make Thalbern as a 3D character for D20 Adventures, a fantasy roleplaying game. Make him the best-looking figure in the game, one that holds up when the camera comes right up to his face.
