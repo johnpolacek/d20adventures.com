@@ -1,4 +1,5 @@
 // Local trial. Run pnpm exec tsx lab/stage-art/drake-motion.ts --library for the adventure clips.
+// Use --eyes on the original quadruped to keep its stock clips.
 // With --wings or no flag the output is a separate wing or head study.
 // Mesh2Motion's CC0 dragon GLBs go in asset-library/moves/m2m-dragon (see plans/four-legged-beasts.md).
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises"
@@ -9,6 +10,7 @@ import { gltfIO } from "../../asset-library/pipeline/gltf"
 import { type Quat, qall, qbetween, qinv, qmul, qscale, qunit, qy } from "../../asset-library/pipeline/quat"
 import { mul, posed, skinPoint } from "../../asset-library/pipeline/pose"
 import { reader } from "../../asset-library/pipeline/retarget"
+import { addDrakeEyes } from "./drake-eyes"
 
 const library = "asset-library/moves/m2m-dragon"
 const chain = [
@@ -295,6 +297,35 @@ async function bareRig(io: NodeIO, file: string) {
   return doc
 }
 
+// The original rig keeps all its stock clips. Save the pilot export before
+// adding the eyes so reruns don't add another pair or recompress the body.
+async function fitOriginal() {
+  const dir = "asset-library/characters/forest-drake"
+  const io = await gltfIO()
+  const path = `${dir}/figure.json`
+  const figure: Figure = JSON.parse(await readFile(path, "utf8"))
+  const files = new Map<string, Uint8Array>()
+  for (const level of figure.lods) {
+    const file = `${dir}/${level.file}`
+    const clean = `${dir}/pilot/original-${level.file}`
+    const current = await io.read(file)
+    const fitted = current.getRoot().listMaterials().some((m) => m.getName() === "Drake eyes")
+    if (!fitted) await copyFile(file, clean)
+    const drake = fitted ? await io.read(clean) : current
+    level.triangles = await addDrakeEyes(drake)
+    const bytes = await io.writeBinary(drake)
+    const saved = (await io.readBinary(bytes)).getRoot()
+    if (saved.listAnimations().map((a) => a.getName()).sort().join() !== [...figure.clips].sort().join()) throw new Error(`Clip mismatch in ${file}`)
+    level.megabytes = Math.round(bytes.length / 1048576 * 100) / 100
+    figure.rig.bones = saved.listSkins()[0].listJoints().length
+    files.set(file, bytes)
+  }
+  figure.faceFrame = { lift: 0.035, forward: 0.36, distance: 1.65 }
+  figure.source.built = new Date().toISOString().slice(0, 10)
+  for (const [file, bytes] of files) await writeFile(file, bytes)
+  await writeFile(path, JSON.stringify(figure, null, 2) + "\n")
+}
+
 async function buildLibraryClips() {
   const io = await gltfIO()
   const roar = await io.read(`${library}/roar.glb`)
@@ -305,6 +336,7 @@ async function buildLibraryClips() {
   for (const level of figure.lods) {
     const drake = await bareRig(io, level.file)
     adventure(drake, roar, breath)
+    level.triangles = await addDrakeEyes(drake)
     const bytes = await io.writeBinary(drake)
     const saved = await io.readBinary(bytes)
     const report = inspectDocumentClips(level.file, saved)
@@ -321,6 +353,7 @@ async function buildLibraryClips() {
 }
 
 async function main() {
+  if (process.argv.includes("--eyes")) return fitOriginal()
   if (process.argv.includes("--library")) return buildLibraryClips()
   const io = await gltfIO()
   await mkdir(`${library}/review`, { recursive: true })

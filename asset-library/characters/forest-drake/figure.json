@@ -13,10 +13,10 @@
     "triangles": 9452,
     "cost": 0.4,
     "made": "2026-11-24",
-    "built": "2026-11-24"
+    "built": "2026-12-13"
   },
   "rig": {
-    "bones": 0,
+    "bones": 33,
     "weights": "hyper3d"
   },
   "clips": [
@@ -32,21 +32,26 @@
   "lods": [
     {
       "file": "lod0.glb",
-      "triangles": 9452,
-      "megabytes": 3.95,
+      "triangles": 9788,
+      "megabytes": 3.96,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
-      "triangles": 9452,
-      "megabytes": 0.74,
+      "triangles": 9788,
+      "megabytes": 0.76,
       "texture": 1024
     },
     {
       "file": "lod2.glb",
-      "triangles": 6000,
-      "megabytes": 0.47,
+      "triangles": 6336,
+      "megabytes": 0.49,
       "texture": 512
     }
-  ]
+  ],
+  "faceFrame": {
+    "lift": 0.035,
+    "forward": 0.36,
+    "distance": 1.65
+  }
 }

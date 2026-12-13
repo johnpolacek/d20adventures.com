@@ -82,6 +82,12 @@ Roar and Poison Breath borrow Mesh2Motion's head and neck motion. The other pose
 
 With the two head clips and the trial's three pilot exports on disk, run `pnpm exec tsx lab/stage-art/drake-motion.ts --library`. It keeps the unanimated copies in the trial's `pilot/bare-lod*.glb`, then writes and checks all six clips at each detail level. Repeat after rebuilding the trial with the pilot. No new rig is needed.
 
+### Forest Drake eyes, 2026-12-13
+
+Keep the original quadruped as the Forest Drake. [Open its face in the Asset Library](http://localhost:3000/settings/realm-of-myr/assets?id=forest-drake&compare=1&view=face&lod=0&clip=Idle&at=0) or [see the side view](../lab/stage-art/results/forest-drake-eyes.jpg). The original colour map has dark sockets. Two curved golden eyes with slit pupils now follow the head on both rigs at all three detail levels.
+
+After rebuilding the quadruped, run `pnpm exec tsx lab/stage-art/drake-motion.ts --eyes`. It keeps the eight stock clips and saves the untouched exports in `pilot/original-lod*.glb`. The dragon trial gets the same eyes through `--library`. Both use the same mesh coordinates. A replacement mesh would need a new fit.
+
 ## Later
 
 - Flight to the roofs needs a spread wing.
