@@ -1,0 +1,395 @@
+{
+  "schemaVersion": 1,
+  "id": "thalbern-rodin-polish",
+  "kind": "character",
+  "status": "review-only",
+  "provenance": {
+    "pipeline": "Rodin Gen-2.5 with Hyper3D rig and local sculpt",
+    "source": "asset-library/characters/thalbern-rodin/pilot/rigged-all.glb",
+    "referenceImage": "public/stage/fixtures/the-midnight-summons/thalbern-front.webp",
+    "plates": [
+      "asset-library/characters/thalbern-hi3d-polish/art/portrait.png",
+      "asset-library/characters/thalbern-hi3d-polish/art/surfaces.png"
+    ]
+  },
+  "files": {
+    "sourceModel": "asset-library/characters/thalbern-rodin/pilot/rigged-all.glb",
+    "mainModel": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+    "runtimeModel": "asset-library/characters/thalbern-rodin-polish/lod1.glb",
+    "catalogPng": "asset-library/characters/thalbern-rodin-polish/thumb.webp",
+    "editableModel": "asset-library/characters/thalbern-rodin-polish/Thalbern-Rodin-Polished.blend"
+  },
+  "budget": {
+    "runtimeTriangles": 200000,
+    "runtimeBytes": 10000000,
+    "materials": 4,
+    "textures": 8,
+    "skinnedMeshes": 4,
+    "bones": 90
+  },
+  "rig": {
+    "skeletonId": "thalbern-rodin-polish",
+    "rootBone": "Hips",
+    "actorHeightMeters": 1.82,
+    "upAxis": "Y",
+    "forwardAxis": "+Z",
+    "maxSkinInfluences": 4,
+    "sockets": [
+      {
+        "role": "root",
+        "name": "Hips"
+      },
+      {
+        "role": "hips",
+        "name": "Hips"
+      },
+      {
+        "role": "head",
+        "name": "Head"
+      },
+      {
+        "role": "left-hand",
+        "name": "LeftHand"
+      },
+      {
+        "role": "right-hand",
+        "name": "RightHand"
+      },
+      {
+        "role": "back",
+        "name": "Spine2"
+      },
+      {
+        "role": "left-foot",
+        "name": "LeftFoot"
+      },
+      {
+        "role": "right-foot",
+        "name": "RightFoot"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "Idle",
+      "role": "idle",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "ual1:Idle_Loop",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 2.5,
+      "contactEvents": []
+    },
+    {
+      "id": "Walk",
+      "role": "walk",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "ual1:Walk_Loop",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 1.3667,
+      "contactEvents": []
+    },
+    {
+      "id": "Sneak",
+      "role": "sneak",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "ual1:Crouch_Fwd_Loop",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 2,
+      "contactEvents": []
+    },
+    {
+      "id": "Run",
+      "role": "run",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "ual1:Jog_Fwd_Loop",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 0.9667,
+      "contactEvents": []
+    },
+    {
+      "id": "Sprint",
+      "role": "sprint",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "m2m/sprint",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 0.8,
+      "contactEvents": []
+    },
+    {
+      "id": "Shoot",
+      "role": "shoot",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "m2m/bow-pull@0-1.5 > m2m/bow-release@0-0.6",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 2.1333,
+      "contactEvents": [
+        {
+          "id": "land",
+          "timeSeconds": 1.5
+        }
+      ]
+    },
+    {
+      "id": "Swing",
+      "role": "primary-attack",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "ual1:Sword_Attack@0-0.44 > ual1:Sword_Attack@1.0-1.53~8",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 1.0333,
+      "contactEvents": [
+        {
+          "id": "land",
+          "timeSeconds": 0.4
+        }
+      ]
+    },
+    {
+      "id": "Dodge",
+      "role": "dodge",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "ual1:Roll",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 1.5,
+      "contactEvents": []
+    },
+    {
+      "id": "Sidestep",
+      "role": "sidestep",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "m2m/dodge-left",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 1,
+      "contactEvents": []
+    },
+    {
+      "id": "Hit",
+      "role": "hit",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "ual1:Hit_Chest",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 0.3667,
+      "contactEvents": []
+    },
+    {
+      "id": "Fall",
+      "role": "death",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "ual1:Death01",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 2.4333,
+      "contactEvents": []
+    },
+    {
+      "id": "Sword Idle",
+      "role": "sword idle",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "ual1:Sword_Idle",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 1.6667,
+      "contactEvents": []
+    },
+    {
+      "id": "Block",
+      "role": "block",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "ual2:Sword_Block",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 1.2667,
+      "contactEvents": []
+    },
+    {
+      "id": "Combo",
+      "role": "combo",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "ual2:Sword_Regular_Combo",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 3,
+      "contactEvents": []
+    },
+    {
+      "id": "Strafe",
+      "role": "strafe",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "m2m/strafe-left",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 0.9667,
+      "contactEvents": []
+    },
+    {
+      "id": "Reel",
+      "role": "reel",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "ual2:Idle_Shield_Break",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 1.1,
+      "contactEvents": []
+    },
+    {
+      "id": "Stumble",
+      "role": "stumble",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "m2m/drunk-walk",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 1.6333,
+      "contactEvents": []
+    },
+    {
+      "id": "Stab",
+      "role": "stab",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "m2m/dagger-stab",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 1.4333,
+      "contactEvents": [
+        {
+          "id": "land",
+          "timeSeconds": 0.6
+        }
+      ]
+    },
+    {
+      "id": "Throw",
+      "role": "throw",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "m2m/knife-throw",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 1.1667,
+      "contactEvents": [
+        {
+          "id": "land",
+          "timeSeconds": 0.42
+        }
+      ]
+    },
+    {
+      "id": "Cast",
+      "role": "cast",
+      "file": "asset-library/characters/thalbern-rodin-polish/lod0.glb",
+      "source": "ual1:Spell_Simple_Enter > ual1:Spell_Simple_Shoot > ual1:Spell_Simple_Exit",
+      "loop": false,
+      "rootMotion": "in-place",
+      "durationSeconds": 1.6,
+      "contactEvents": [
+        {
+          "id": "land",
+          "timeSeconds": 0.65
+        }
+      ]
+    }
+  ],
+  "equipment": {
+    "separateFromMainModel": true,
+    "slots": [
+      {
+        "id": "headgear",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "vestment",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "gloves",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "leggings",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "boots",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "main-hand",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "offhand",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      },
+      {
+        "id": "back-ranged",
+        "supported": false,
+        "asset": null,
+        "socket": null
+      }
+    ],
+    "note": "Fixed wardrobe. Hand props attached at runtime by the stage."
+  },
+  "collision": {
+    "navigation": {
+      "shape": "stage-controlled"
+    },
+    "hurtboxes": [
+      {
+        "id": "actor",
+        "shape": "stage-controlled",
+        "socket": "hips",
+        "note": "No embedded collider. The game resolves encounters independently."
+      }
+    ]
+  },
+  "catalog": {
+    "cardImage": "asset-library/characters/thalbern-rodin-polish/thumb.webp",
+    "inspectorRoute": "/settings/realm-of-myr/assets?id=thalbern&v=thalbern-rodin-polish",
+    "cardCanvasCount": 0,
+    "inspectorCanvasCount": 1,
+    "controls": [
+      "action-select",
+      "restart",
+      "play-pause",
+      "drag-rotate",
+      "equipment-toggle"
+    ],
+    "note": "The existing viewer shows and hides hand props by clip. Socket mode previews attachments. The costume is part of the mesh."
+  },
+  "verification": {
+    "focusedTests": true,
+    "build": true,
+    "lint": true,
+    "fullTestsRun": false,
+    "fullTestsPassedOrBaselineDocumented": false,
+    "browserDesktop": true,
+    "browserNarrow": true,
+    "consoleClean": false,
+    "scroll": true,
+    "dragRotation": true,
+    "allActions": true,
+    "equipmentOffArtifactFree": true
+  },
+  "verificationNote": "Asset build, local script checks, 19 focused tests and Asset Library review only. No browser errors. Dev console warned about Clerk development keys and the viewer's deprecated PCFSoftShadowMap. No full site suite."
+}

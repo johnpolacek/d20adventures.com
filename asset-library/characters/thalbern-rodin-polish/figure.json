@@ -1,0 +1,106 @@
+{
+  "id": "thalbern-rodin-polish",
+  "name": "Thalbern (Rodin Polished)",
+  "role": "Ranger of the Valkarr Woods",
+  "cast": [],
+  "party": false,
+  "height": 1.82,
+  "front": "front.webp",
+  "source": {
+    "generator": "Rodin Gen-2.5 on fal, rigged by Hyper3D",
+    "triangles": 50000,
+    "cost": 0.6,
+    "made": "2026-11-15",
+    "built": "2026-12-13"
+  },
+  "rig": {
+    "bones": 59,
+    "weights": "hyper3d"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Shoot",
+    "Swing",
+    "Dodge",
+    "Sidestep",
+    "Hit",
+    "Fall",
+    "Sneak",
+    "Run",
+    "Sprint",
+    "Sword Idle",
+    "Block",
+    "Combo",
+    "Strafe",
+    "Reel",
+    "Stumble",
+    "Stab",
+    "Throw",
+    "Cast"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "sneak": {
+        "clip": "Sneak",
+        "speed": 0.36
+      },
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.92
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 4.88
+      },
+      "sprint": {
+        "clip": "Sprint",
+        "speed": 4.72
+      }
+    },
+    "moves": {
+      "melee": "Swing",
+      "ranged": "Shoot",
+      "dodge": "Sidestep",
+      "reel": "Reel",
+      "stumble": "Stumble",
+      "stab": "Stab",
+      "throw": "Throw",
+      "cast": "Cast"
+    },
+    "lands": {
+      "Swing": 0.4,
+      "Shoot": 1.5,
+      "Stab": 0.6,
+      "Throw": 0.42,
+      "Cast": 0.65
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 175218,
+      "megabytes": 9.07,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 24408,
+      "megabytes": 1.68,
+      "texture": 1536
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6946,
+      "megabytes": 0.93,
+      "texture": 768
+    }
+  ],
+  "thumb": "thumb.webp",
+  "compareLabel": "Rodin Polished",
+  "previous": "thalbern-rodin"
+}
