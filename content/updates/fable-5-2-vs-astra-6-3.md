@@ -3,13 +3,13 @@ title: "Fable 5.2 vs Astra 6.3 for 3D Game Assets"
 date: 2026-12-13
 draft: true
 description: "Putting GPT-6.3 Astra head to head against Claude Fable 5.2 on two 3D game environments and a rigged character for D20 Adventures, with the prompts and live before-and-after comparisons."
-image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth.webp"
+image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth-astra.webp"
 header: /images/updates/fable-5-2-vs-astra-6-3.webp
 ---
 
 I’ve been building the 3D worlds in [D20Adventures.com](https://d20adventures.com) with Claude Fable 5.2, and paying $2.30 a character for Hi3D and Hyper3D to generate and rig the figures. GPT-6.3 Astra just came out, so I put it head to head against what we already had.
 
-I tested it on three real assets from the game: an indoor tavern, a midnight forest, and our main character, Thalbern. You can open all three right now in the [asset library](https://d20adventures.com/settings/realm-of-myr/assets) and press **B** to flip between versions from the exact same camera angle.
+I tested it on three real assets from the game: an indoor tavern, a midnight forest, and our main character, Thalbern. You can open [the Dragonbone Inn](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex), [the Valkarr Forest Trail](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence&look=moonveil), or [Thalbern](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) right now and press **B** to flip between versions from the exact same camera angle.
 
 For every test I kept the same rule. Don’t tell the model how to build it, and don’t let it peek at the existing version. Give it only the early blockout or character cards, the hard limits (layout, cameras, frame rate), and let it generate its own textures, render screenshots, and critique its own work.
 
@@ -44,11 +44,15 @@ When done, I want to be able to see it in asset library and be able to compare i
 
 What came back was much better on the first run. It built a separate set of custom builders under [packages/stage/src/builders/longhouse](https://github.com/johnpolacek/d20adventures.com/tree/main/packages/stage/src/builders/longhouse) and generated six custom WebP textures with OpenAI image generation for quarried granite, pitted bone, embers, crackling roast skin, woven banners, and the dusk quayside outside the windows.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-room.webp" alt="The Dragonbone Inn wide room shot, Fable 5.2 on the left and Astra 6.3 on the right" width="1600" height="571" />
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-room-fable.webp" alt="The Dragonbone Inn wide room built with Fable 5.2" width="1400" height="900" />
+
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-room-astra.webp" alt="The Dragonbone Inn wide room rebuilt with Astra 6.3" width="1400" height="900" />
 
 The biggest jump is the hearth. Instead of stacking cones and cylinders, Astra wrote a `MarchingCubes` sculpt in [drake.ts](https://github.com/johnpolacek/d20adventures.com/blob/main/packages/stage/src/builders/longhouse/drake.ts) for one continuous dragon cranium with real eye sockets and curling horns. It added a roasting spit, holly and dripping candles along the mantel, diamond-leaded windows, and local flame halos in place of a full-screen bloom haze.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth.webp" alt="Close-up of the Dragonbone Inn hearth and dragon skull, Fable 5.2 on the left and Astra 6.3 on the right" width="1600" height="571" />
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth-fable.webp" alt="Close-up of the Dragonbone Inn hearth and dragon skull built with Fable 5.2" width="1400" height="900" />
+
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth-astra.webp" alt="Close-up of the Dragonbone Inn hearth and dragon skull rebuilt with Astra 6.3" width="1400" height="900" />
 
 [Explore the Dragonbone Inn comparison](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex) and press **B** to toggle between Fable 5.2 and Astra 6.3.
 
@@ -83,6 +87,10 @@ In Codex (`gpt-6.3-astra`, `xhigh` effort), Astra ran five dream-loop rounds on 
 
 Its blind judge score went from 3 to 6.5 out of 10, and every blind comparison preferred the newer pass. Even with up to 2.26 million triangles and 36 draw calls, it ran at 47.8 to 60.2 FPS on my M3 Mac.
 
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-fable.webp" alt="Valkarr Forest Trail in Broken Silence built with Fable 5.2" width="1400" height="933" />
+
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-astra-first.webp" alt="First Astra 6.3 Moonveil pass on the Valkarr Forest Trail" width="1400" height="933" />
+
 When I opened it and flipped **B**, it was a huge leap over Fable 5.2, though it still needed a human eye on the mood. I sent one short follow-up:
 
 ```prompt Moonveil Follow-Up
@@ -91,11 +99,7 @@ the newer version is much better. i think the things i like from the old version
 
 Astra removed the override that had dialed back the Stage camera’s depth of field, pulled the cyan mist and wet-trail glare down, and kept enough moonlight on Thalbern so he stays readable. Moving scenes held 45.2 to 48.5 FPS with the distance blur back on.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-night-revision.webp" alt="First Moonveil pass on the left and the darker midnight pass with depth of field restored on the right" width="1600" height="571" />
-
-Here’s the final side-by-side against the Fable 5.2 forest:
-
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-fable-vs-astra.webp" alt="Valkarr Forest Trail in Broken Silence, Fable 5.2 on the left and Astra 6.3 Moonveil on the right" width="1600" height="571" />
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-astra.webp" alt="Final Astra 6.3 Moonveil pass with darker midnight lighting and distance blur restored" width="1400" height="933" />
 
 [Explore the Valkarr Forest Trail comparison](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence&look=moonveil) and press **B** to switch between Fable 5.2 and Astra 6.3.
 
@@ -169,4 +173,4 @@ On 3D environments, Astra 6.3 is a clear jump over Fable 5.2. Giving it creative
 
 On characters, we aren’t dropping Hi3D yet. Starting from scratch in Blender proved it’s possible, not that it beats a $2.30 mesh yet. The hybrid workflow (Hi3D + Hyper3D for the base, Astra 6.3 + local Blender for the close-up polish) is the real win for faces and materials, even if animation fixes like the bow shot still hit a ceiling. I’ll be testing how well that repeats on the rest of the main cast next.
 
-Try all three comparisons in the [Asset Library](https://d20adventures.com/settings/realm-of-myr/assets), play the demo at [D20Adventures.com](https://d20adventures.com), or dig into the builders and scripts [on Github](https://github.com/johnpolacek/d20adventures.com).
+Compare [the Dragonbone Inn](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex), [the Valkarr Forest Trail](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence&look=moonveil), and [Thalbern](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) live in the browser, play the demo at [D20Adventures.com](https://d20adventures.com), or dig into the builders and scripts [on Github](https://github.com/johnpolacek/d20adventures.com).
