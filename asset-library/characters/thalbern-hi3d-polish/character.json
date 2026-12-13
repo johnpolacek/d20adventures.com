@@ -2,8 +2,9 @@
   "id": "thalbern-hi3d-polish",
   "name": "Thalbern (Portrait and material polish)",
   "role": "Ranger of the Valkarr Woods",
-  "body": "thalbern-hi3d",
-  "cast": [],
+  "variantOf": "thalbern-hi3d",
+  "cast": ["thalbern"],
+  "party": true,
   "height": 1.82,
   "card": {
     "front": "/stage/fixtures/the-midnight-summons/thalbern-front.webp",

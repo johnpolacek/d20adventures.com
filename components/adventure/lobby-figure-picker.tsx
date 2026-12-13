@@ -89,7 +89,7 @@ export function HeroFigureCard({
   const hasMultipleFits = closeFits.length > 1
   const showBaseGrid = showAllStock || hasMultipleFits || !current
   const visibleStock = showAllStock ? ranked : suggestedBase
-  const defaultBaseId = (currentBase?.id ?? ranked[0]?.id) ?? "thalbern-hi3d"
+  const defaultBaseId = (currentBase?.id ?? ranked[0]?.id) ?? "thalbern-hi3d-polish"
 
   const send = async (payload: Record<string, unknown>) => {
     setBusy(true)

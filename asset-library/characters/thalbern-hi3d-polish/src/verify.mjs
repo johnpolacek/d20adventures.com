@@ -9,8 +9,9 @@ const read = (p) => JSON.parse(readFileSync(p, "utf8"))
 const io = await gltfIO(),
   base = read("../thalbern-hi3d/figure.json"),
   meta = read("figure.json")
-for (const k of ["height", "clips"]) assert.deepEqual(meta[k], base[k])
+for (const k of ["height", "clips", "cast", "party"]) assert.deepEqual(meta[k], base[k])
 assert.equal(meta.height, 1.82)
+assert.equal(meta.previous, base.id)
 assert.equal(meta.compareLabel, "Polished")
 for (const item of meta.lods) {
   const root = (await io.read(item.file)).getRoot()

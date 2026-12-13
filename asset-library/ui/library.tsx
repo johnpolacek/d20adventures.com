@@ -147,14 +147,20 @@ function FigureRoom({ figure, address, params, comparing }: { comparing: boolean
   const room = useRef<Room | null>(null)
   // It opens at the second level, a seventh the size of the full figure, so a crowd of visitors costs little to serve.
   // The full figure is a click away, and `lod=0` in the address opens it.
-  const [lod, setLod] = useState(Math.max(0, Math.min(params.lod ? Number(params.lod) || 0 : 1, figure.lods.length - 1)))
+  // An older version may have just one level or fewer clips. Keep the
+  // preference so a comparison round trip restores the original view.
+  const [preferredLod, setLod] = useState(params.lod ? Number(params.lod) || 0 : 1)
+  const lod = Math.max(0, Math.min(Math.trunc(preferredLod), figure.lods.length - 1))
   // The clips its shelf lists, and the fight moves every figure rigged by rig.py plays as well. One rigged elsewhere
   // (pipeline/pilot.ts, or an authored creature with its own skeleton) carries its own clips and no others.
   const clips = useMemo(
     () => (["meshy", "hyper3d", "authored"].includes(figure.rig.weights) ? figure.clips : [...new Set([...figure.clips, ...(figure.clips.length ? MOVE_NAMES : [])])]),
     [figure.clips, figure.rig.weights]
   )
-  const [clip, setClip] = useState(params.clip && clips.includes(params.clip) ? params.clip : (clips[0] ?? ""))
+  const [preferredClip, setClip] = useState(params.clip ?? clips[0] ?? "")
+  const clip = clips.includes(preferredClip) ? preferredClip : (clips[0] ?? "")
+  const requested = useRef(clip)
+  requested.current = clip
   const [turning, setTurning] = useState(params.turn === "1")
   // The moment a clip is held at, in seconds, or null while it plays. The address keeps it: `at=1.2`.
   const [held, setHeld] = useState<number | null>(params.at ? Number(params.at) || 0 : null)
@@ -164,6 +170,7 @@ function FigureRoom({ figure, address, params, comparing }: { comparing: boolean
   const clock = useRef<HTMLSpanElement>(null)
   const [fps, setFps] = useState(0)
   const [loading, setLoading] = useState(false)
+  const [unavailable, setUnavailable] = useState(false)
   const [figureRev, setFigureRev] = useState(0)
   // Interactive weapon/prop socket tuner state (off by default so captures and standard views stay unchanged).
   const [socketOpen, setSocketOpen] = useState(false)
@@ -338,11 +345,12 @@ function FigureRoom({ figure, address, params, comparing }: { comparing: boolean
     if (!r || !file) return
     let stale = false
     setLoading(true)
+    setUnavailable(false)
     gltfLoader()
       .then((loader) => loader.loadAsync(served(`${config.files}/${figure.id}/${file}`)))
       .then((gltf) => {
         if (stale) return discard(gltf.scene)
-        const at = r.action?.time ?? holding.current ?? 0
+        const at = holding.current ?? r.action?.time ?? 0
         if (r.gizmo) r.gizmo.detach()
         if (r.socketOwned) {
           disposeSocketObject(r.socketOwned)
@@ -374,11 +382,11 @@ function FigureRoom({ figure, address, params, comparing }: { comparing: boolean
         // A staff in a hand with fingers, stood after the weapons are seated: they want the hand as it was modelled.
         if (!isRigged(root) && fingered(root)) r.carried = carry(root, box.min.y)
         r.action = null
-        const next = r.clips.find((c) => c.name === clip) ?? r.clips[0]
+        const next = r.clips.find((c) => c.name === requested.current) ?? r.clips[0]
         if (next) {
           r.action = r.mixer.clipAction(next).play()
           r.action.setEffectiveTimeScale(isIdleClip(next.name) ? DEFAULT_IDLE_PACE : 1)
-          r.action.time = at
+          r.action.time = Math.min(at, Math.max(0, next.duration - 1e-4))
           r.action.paused = holding.current !== null
           r.armed?.show(next.name)
         }
@@ -408,7 +416,9 @@ function FigureRoom({ figure, address, params, comparing }: { comparing: boolean
         setLoading(false)
       })
       .catch((error) => {
+        if (stale) return
         console.error(error)
+        setUnavailable(true)
         setLoading(false)
       })
     return () => {
@@ -419,13 +429,13 @@ function FigureRoom({ figure, address, params, comparing }: { comparing: boolean
 
   useEffect(() => {
     const r = room.current
-    const next = r?.clips.find((c) => c.name === clip)
+    const next = r?.clips.find((c) => c.name === preferredClip)
     if (!r?.mixer || !next) return
     const action = r.mixer.clipAction(next).reset().play()
     action.setEffectiveTimeScale(isIdleClip(next.name) ? DEFAULT_IDLE_PACE : 1)
     if (r.action && r.action !== action) r.action.crossFadeTo(action, 0.2, false)
     r.action = action
-    r.armed?.show(clip)
+    r.armed?.show(preferredClip)
     // Keep the tuned built-in weapon visible if Socket mode is actively editing it.
     if (r.socketObj && !r.socketOwned) r.socketObj.visible = true
     // A held figure stays held, at the start of the clip it is given.
@@ -433,7 +443,7 @@ function FigureRoom({ figure, address, params, comparing }: { comparing: boolean
       action.paused = true
       setHeld(0)
     }
-  }, [clip])
+  }, [preferredClip])
 
   // The clip held at a moment, or let go. A step past either end comes round to the other.
   const hold = useCallback((to: (time: number, long: number) => number) => {
@@ -663,7 +673,8 @@ function FigureRoom({ figure, address, params, comparing }: { comparing: boolean
   const level = figure.lods[lod]
   return (
     <>
-      <div ref={host} className="up-lib-dark absolute inset-0" />
+      <div ref={host} className="up-lib-dark absolute inset-0" hidden={unavailable} />
+      {unavailable && <div role="alert" className="absolute inset-0 grid place-items-center">This model is unavailable. Select another version.</div>}
       <div className={`absolute top-3 left-3 ${PANEL}${comparing ? " min-[900px]:w-[min(338px,26vw)]" : ""}`}>
         <div className="flex items-center gap-1">
           <span className="w-10 opacity-60">Detail</span>
@@ -861,17 +872,31 @@ function CharacterView({ character, params }: { character: Character; params: Pa
   const [figure, setFigure] = useState(first)
   const [as, setAs] = useState(figure && params.as !== "card" ? "figure" : "card")
   const current = character.figure
-  const trial = current && all.find((f) => f.trial === current.id && f.compareLabel)
-  const comparing = !!trial && as === "figure" && (figure?.id === trial.id || figure?.id === current?.id)
+  // The index may have made a fresh copy of the current figure in
+  // versions. Use IDs throughout, including on a JSON round trip.
+  const alternatives = all
+    .filter((f) => f.id !== current?.id)
+    .sort((a, b) => (b.source.built ?? b.source.made).localeCompare(a.source.built ?? a.source.made))
+  const [other, setOther] = useState(() =>
+    first && first.id !== current?.id
+      ? first
+      : alternatives.find((f) => f.id === current?.previous) ?? alternatives.find((f) => f.trial === current?.id && f.compareLabel) ?? alternatives[0]
+  )
+  const comparing = !!other && as === "figure"
+  const select = (f: Figure) => {
+    if (f.id !== current?.id) setOther(f)
+    setFigure(f)
+    setAs("figure")
+  }
   useEffect(() => {
-    if (!comparing || !trial || !current) return
+    if (!comparing || !other || !current) return
     const swap = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== "b" || e.repeat || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")) return
-      setFigure((f) => (f?.id === trial.id ? current : trial))
+      setFigure((f) => (f?.id === other.id ? current : other))
     }
     window.addEventListener("keydown", swap)
     return () => window.removeEventListener("keydown", swap)
-  }, [comparing, current, trial])
+  }, [comparing, current, other])
   useEffect(() => {
     if (as === "card") history.replaceState(null, "", `${config.home}?id=${character.id}&as=card`)
   }, [as, character, config.home])
@@ -879,11 +904,11 @@ function CharacterView({ character, params }: { character: Character; params: Pa
     <>
       {as === "figure" && figure ? (
         <FigureRoom
-          key={comparing ? current?.id : figure.id}
+          key={character.id}
           comparing={comparing}
           figure={figure}
           address={{ id: character.id, v: figure.id === character.figure?.id ? undefined : figure.id }}
-          params={figure === first || comparing ? params : {}}
+          params={params}
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center gap-10 p-10">
@@ -912,62 +937,59 @@ function CharacterView({ character, params }: { character: Character; params: Pa
           {character.height ? `${character.height} m · ` : ""}
           {scenes(character.scenes).toLowerCase()} · {figure ? "3D figure" : "card only"}
         </div>
-        {comparing && current && trial && (
-          <div className="flex items-center gap-1" role="group" aria-label="Compare versions">
+        {comparing && current && other && (
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Compare versions">
             <span className="mr-1 opacity-70">Compare · B</span>
-            {[current, trial].map((f) => (
-              <Button key={f.id} variant="plain" aria-pressed={figure?.id === f.id} className={pill(figure?.id === f.id)} onClick={() => setFigure(f)}>
-                {f.compareLabel ?? "In game"}
+            {[current, other].map((f) => (
+              <Button key={f.id} variant="plain" aria-pressed={figure?.id === f.id} className={pill(figure?.id === f.id)} onClick={() => select(f)}>
+                {f.compareLabel ?? (f.id === current.id ? "Current" : f.id === current.previous ? "Previous" : f.note ?? maker(f))}
               </Button>
             ))}
           </div>
         )}
-        {[
-          { title: "Current Version", of: all.filter((f) => f === character.figure) },
-          { title: "Earlier Versions", of: all.filter((f) => f !== character.figure && !f.trial) },
-          { title: "Trials", of: all.filter((f) => f !== character.figure && f.trial) },
-        ].map(
-          (part) =>
-            part.of.length > 0 && (
-              <div key={part.title} className="space-y-1 pt-1">
-                <div className="opacity-60">
-                  {part.title}
-                  {part.of.length > 1 ? ` · ${part.of.length}` : ""}
+        {current && (
+          <div role="group" aria-label="Version history" className="space-y-1 pt-1">
+            {alternatives.length > 0 && <div className="font-semibold">Version history · {all.length}</div>}
+            {[
+              { title: "Current", of: [current] },
+              { title: "Earlier versions", of: alternatives.filter((f) => !f.trial) },
+              { title: "Local trials", of: alternatives.filter((f) => f.trial) },
+            ].map(({ title, of }) =>
+              of.length ? (
+                <div key={title} className="space-y-1">
+                  {title !== "Current" && <div className="pt-1 opacity-70">{title} · {of.length}</div>}
+                  {of.map((f) => {
+                    const on = f.id === figure?.id && as === "figure"
+                    const triangles = f.lods[0]?.triangles || f.source.triangles
+                    const label = f.compareLabel ?? f.note ?? maker(f)
+                    return (
+                      <Button key={f.id} variant="plain" aria-pressed={on} onClick={() => select(f)} className="up-lib-version">
+                        <span className="flex flex-wrap items-center justify-between gap-1">
+                          <span className="text-2xs font-semibold">{label}</span>
+                          {f.id === current.id ? <span className="up-pill is-good">{f.plays?.length ? "In game" : "Current"}</span>
+                            : f.id === current.previous ? <span className="up-pill">Previous</span> : null}
+                        </span>
+                        <span className="block text-4xs opacity-75">
+                          {day(f.source.built ?? f.source.made)}{label !== maker(f) || maker(f).startsWith("Hi3D") ? ` · ${credit(f, true)}` : ""}
+                        </span>
+                        {on && (
+                          <>
+                            {f.compareLabel && f.note && <span className="block text-4xs opacity-85">{f.note}</span>}
+                            <span className="block text-4xs opacity-70">
+                              {rigger(f)}{triangles ? ` · ${count(triangles)} triangles` : ""}
+                            </span>
+                            {f.source.built && f.source.built !== f.source.made && <span className="block text-4xs opacity-70">Original model · {day(f.source.made)}</span>}
+                            {!!f.plays?.length && <span className="block text-4xs opacity-70">Plays in {f.plays.map(named).join(", ")}</span>}
+                          </>
+                        )}
+                        <span className="block font-mono text-4xs opacity-55">{f.id}</span>
+                      </Button>
+                    )
+                  })}
                 </div>
-                {part.of.map((f) => {
-                  const on = f === figure && as === "figure"
-                  const triangles = f.lods[0]?.triangles || f.source.triangles
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => {
-                        setFigure(f)
-                        setAs("figure")
-                      }}
-                      className="up-lib-version"
-                    >
-                      <span className="flex flex-wrap items-center gap-1">
-                        <span className="text-2xs font-semibold">{credit(f)}</span>
-                        {!!f.plays?.length && <span className="up-pill is-good">In the Game</span>}
-                      </span>
-                      {f.note && <span className="block text-4xs opacity-85">{named(f.note)}</span>}
-                      <span className="block text-4xs opacity-70">
-                        Made {day(f.source.made)}
-                        {f.source.built && f.source.built !== f.source.made ? ` · Rebuilt ${day(f.source.built)}` : ""}
-                      </span>
-                      <span className="block text-4xs opacity-70">
-                        {rigger(f)}
-                        {triangles ? ` · ${count(triangles)} Triangles` : ""}
-                      </span>
-                      {!!f.plays?.length && <span className="block text-4xs opacity-70">Plays in {f.plays.map(named).join(", ")}</span>}
-                      <span className="block font-mono text-4xs opacity-45">{f.id}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            )
+              ) : null
+            )}
+          </div>
         )}
       </div>
     </>
@@ -1438,7 +1460,7 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
         <span className="up-lib-card-sub">{named(c.figure?.role ?? c.role)}</span>
         {c.figure && (
           <span className="up-lib-card-sub mt-1 font-mono">
-            {credit(c.figure, true)} · {day(c.figure.source.made).split(",")[0]}
+            {credit(c.figure, true)} · {day(c.figure.source.built ?? c.figure.source.made).split(",")[0]}
           </span>
         )}
         {c.figure && <span className="up-lib-card-sub h-[18px] font-mono">{versionsOf(c).length > 1 ? `${versionsOf(c).length} Versions` : ""}</span>}
@@ -1567,7 +1589,7 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
                     onClick={() => setControlsOpen((v) => !v)}
                   >
                     {controlsOpen ? <X className="size-3.5 shrink-0" /> : <Layers className="size-3.5 shrink-0" />}
-                    <span>Controls</span>
+                    <span>Controls{"character" in open && versionsOf(open.character).length > 1 ? ` · ${versionsOf(open.character).length} versions` : ""}</span>
                   </button>
                   <button
                     type="button"

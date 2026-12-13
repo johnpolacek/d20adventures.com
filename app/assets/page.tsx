@@ -609,13 +609,13 @@ export default function PipelinePage() {
           </ol>
 
           <figure className="up-fig pl-shot">
-            <a href={`${LIBRARY}?id=thalbern-hi3d`}>
+            <a href={`${LIBRARY}?id=thalbern`}>
               <img src={`${PICS}/figure-render.webp`} width={1200} height={1200} alt="The finished 3D Thalbern, rendered from the waist up in the asset library’s lit room" loading="lazy" />
             </a>
             <figcaption>
               <span className="up-fig-num">Fig. 7</span>
-              Thalbern as he ships: 198,948 triangles, 20 clips, $2.30.
-              <a className="up-btn is-primary" href={`${LIBRARY}?id=thalbern-hi3d`}>
+              The original Hi3D Thalbern shown here cost $2.30 with rigging. His polished figure has 199,984 triangles and 20 clips.
+              <a className="up-btn is-primary" href={`${LIBRARY}?id=thalbern`}>
                 See Thalbern in 3D in the Asset Library
               </a>
             </figcaption>

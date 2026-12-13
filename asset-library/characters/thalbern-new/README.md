@@ -1,6 +1,6 @@
 # Thalbern, Oak and Iron
 
-[Open in the local library](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern-new&lod=0&clip=Idle). In **Controls**, the detail buttons go from highest to lowest. Drag to turn, scroll to zoom, Q and E to move vertically. Open **Also in 3D** or **Not in a Scene** to select him. The tile starts at middle detail. Choose **211,408** for the close view. The empty cast list keeps this study out of adventures.
+[Open in the local library](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern-new&lod=0&clip=Idle). In **Controls**, the detail buttons go from highest to lowest. Drag to turn, scroll to zoom, Q and E to move vertically. Under Thalbern’s version history, select **Oak and Iron** in **Trials**. The tile starts at middle detail. Choose **211,408** for the close view. The empty cast list keeps this study out of adventures.
 
 ## Art and source
 

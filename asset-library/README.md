@@ -47,15 +47,17 @@ pnpm assets:fetch thalbern-rodin  # bring a pruned character back
 - Fetch a figure before rebuilding it: the pipeline reads its source files from disk.
 - Fetch brings back only missing files. A file on disk that differs from the bucket's is kept and named, since the bucket is only as new as the last archive: a fetch once wrote an old `figure.json` over the one in git. Archive after a rebuild so the bucket keeps up.
 
-- A figure that takes another's body (`body` in its brief: a rig or clips tried on a model already made) is a trial. It stays in the workspace: a sync does not upload it and the published index leaves it out.
+- Set `body` for a trial on an existing model or `trialOf` for an independent study of the same character. Both name a parent figure. The library shows them under Local trials and omits them from public sync.
 
 ### One card a character
 
 The owner, 2026-11-20: "i'm not sure which is the live one when there are multiple, and the labels aren't clear as to how and when they were generated. i would expect that each character would have one library listing". Until then every figure had a card of its own, eight of them Thalbern.
 
-- A character has one card, whatever number of figures were made of them (`library.ts`, `versions`). Figures that share a cast id are one character's, and a trial belongs to the figure whose body it takes.
+- A character has one card, whatever number of figures were made of them (`library.ts`, `versions`). Figures that share a cast id are one character's, and a local trial joins its parent’s card.
 - The card shows the current version: the one an adventure's `figures.json` names, or else the newest that is no trial. It says who made the model, the day, and how many versions there are. In the Game marks a figure a played look stands (`plays`).
-- Opened, the character lists Current Version, Earlier Versions and Trials. Each says who made the model, the day it was made and the day it was last rebuilt, who rigged it, what a trial tried (the words in brackets in its brief's name), where it plays, and its id.
+- Open **Controls** for version history. Select any earlier release or local trial, then press **B** to switch between it and the current version. The camera and paused time stay put. If the selected version lacks the requested detail or clip, the viewer uses an available one and restores the selection on return. Previewing never reassigns a role.
+- Give each release a new folder and figure ID. Keep the old files and include the same cast IDs in both figures. Set `previous` in the new `figure.json` to the ID it replaces for the default B comparison. `compareLabel` is its short button label. Rebuilding under an existing ID replaces that build and creates no history entry.
+- To assign the new model, update the adventures’ `figures.json`, any matching overrides in `looks.ts` and the stock catalogue and retired IDs in `packages/gm-core/src/host/figures.ts` if applicable. A published variant can reuse a base with `variantOf`. Keep `body` and `trialOf` off a release brief.
 - `figure.json` keeps `source.made`, the day the model was generated, through every rebuild, and `source.built`, the day of the last one. `pilot.ts` used to write today as `made` each time, so every rebuilt figure said the day it was last touched. The eleven wrong ones were put right from git, by the day each model's answer was first committed.
 - A rebuild keeps `thumb` when the model is the same: `pilot.ts` used to drop it, and a rebuilt figure's card went back to the grey pose sheet.
 - Addresses: `?id=<character>` opens the current version. `?id=<character>&v=<figure id>` opens that version, and so does `?id=<figure id>` when no character has that id. `views.ts` and `thumbs.ts` send `v`, since `?id=thalbern` is the character and `thalbern` is also his first figure.

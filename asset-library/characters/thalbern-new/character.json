@@ -1,9 +1,10 @@
 {
   "id": "thalbern-new",
-  "name": "Thalbern, Oak and Iron",
+  "name": "Thalbern (Oak and Iron)",
   "role": "Ranger of Myr",
   "height": 1.82,
   "cast": [],
+  "trialOf": "thalbern-hi3d",
   "card": {
     "front": "/asset-library/characters/thalbern-new/front.webp",
     "back": "/asset-library/characters/thalbern-new/back.webp"

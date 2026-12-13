@@ -14,7 +14,7 @@ const data = (name, kind = "f32") => {
 const base = "../thalbern-hi3d/",
   figure = read(base + "figure.json"),
   profile = read("character.json")
-Object.assign(figure, { id: profile.id, name: profile.name, compareLabel: "Polished", cast: [], party: false })
+Object.assign(figure, { id: profile.id, name: profile.name, compareLabel: "Polished", previous: profile.variantOf, cast: profile.cast, party: profile.party })
 figure.source.built = "2026-12-12"
 const offsets = new Map()
 for (const l of [2, 1, 0]) {

@@ -5,7 +5,7 @@ import assert from "node:assert/strict"
 import { readFileSync, mkdirSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 const args = process.argv.slice(2),
-  trial = "thalbern-hi3d-polish",
+  polished = "thalbern-hi3d-polish",
   base = "thalbern-hi3d"
 const hd = args.includes("proof")
 const browser = await chromium.launch({ channel: "chromium", args: ["--enable-unsafe-swiftshader"] })
@@ -18,10 +18,15 @@ const page = await browser.newPage({
       : 1,
 })
 const out = hd ? "proof/" : "work/"
+const initialLod = args.includes("history") ? 1 : 0
 const address =
   (process.env.BASE || "http://localhost:3000") +
-  "/settings/realm-of-myr/assets?id=thalbern&lod=0" +
-  (args.includes("shoot") ? "&clip=Shoot&at=1.4&compare=1" : "&clip=Idle&at=0.6")
+  `/settings/realm-of-myr/assets?id=thalbern&lod=${initialLod}` +
+  (args.includes("shoot")
+    ? "&clip=Shoot&at=1.4&compare=1"
+    : args.includes("history")
+      ? "&clip=Sprint&at=0.6"
+      : "&clip=Idle&at=0.6")
 const ready = (id, l) =>
   page.waitForFunction(([id, l]) => window.__assets?.ready === id + "/lod" + l + ".glb", [id, l], { timeout: 90000 })
 const button = (name) => page.getByRole("button", { name, exact: true })
@@ -30,7 +35,7 @@ page.on("pageerror", (e) => errors.push(e.message))
 page.on("console", (m) => {
   if (m.type() === "error") errors.push([page.url(), m.text().slice(0, 330)])
 })
-let current = args.includes("base") ? base : trial
+let current = args.includes("base") ? base : polished
 async function shot(label, y, d, angle, pitch = 0, t = 0.6) {
   const loc = await page.evaluate(
     ({ y, d, angle, pitch, t }) => {
@@ -87,7 +92,7 @@ async function series() {
     ["rear", 155],
   ])
     await shot(name, 1.632, 0.658, a, 0.008)
-  if (current === trial) {
+  if (current === polished) {
     await shot("close", 1.647, 0.372, 1, 0.001)
     await shot("blink", 1.647, 0.399, 7, 0.01, 1.7)
     await shot("lower", 1.647, 0.411, 15, 0.01, 1.63)
@@ -124,14 +129,14 @@ async function checkSwitch() {
   assert.equal(initial[2], true)
   assert.ok(initial[4] > 1.45)
   await page.screenshot({ path: out + "compare.jpg", quality: 93 })
-  for (const mode of ["In game", "Polished", "b", "b"]) {
-    const next = current === trial ? base : trial
+  for (const mode of ["Previous", "Polished", "b", "b"]) {
+    const next = current === polished ? base : polished
     if (mode === "b") await page.keyboard.press("b")
     else await button(mode).click()
     await ready(next, 0)
     await page.waitForTimeout(260)
     assert.deepEqual(await snapshot(), initial)
-    assert.equal(new URL(page.url()).searchParams.get("v"), next === base ? null : trial)
+    assert.equal(new URL(page.url()).searchParams.get("v"), next === polished ? null : base)
     current = next
   }
   console.log("Switch via buttons and keyboard OK", initial)
@@ -144,11 +149,48 @@ async function checkSwitch() {
   await page.screenshot({ path: out + "full-controls.jpg", quality: 90 })
   await button("Hide controls").click()
 }
+// Compare a single-level trial with a different clip set, then a
+// historical release. Check the desired detail and clip survive both.
+async function checkHistory() {
+  await panels()
+  const entry = (id) => page.locator(".up-lib-version").filter({ has: page.getByText(id, { exact: true }) })
+  const selected = async (id, l, clip) => {
+    await ready(id, l)
+    assert.equal(await entry(id).getAttribute("aria-pressed"), "true")
+    assert.equal(new URL(page.url()).searchParams.get("v"), id === polished ? null : id)
+    const state = await page.evaluate(() => {
+      const r = window.__assets.room
+      return [
+        r.action.getClip().name,
+        r.action.paused,
+        r.action.time,
+        ...r.camera.position.toArray(),
+        ...r.controls.target.toArray(),
+      ]
+    })
+    assert.deepEqual(state.slice(0, 3), [clip, true, 0.6])
+    return state.slice(3).map((v) => +v.toFixed(6))
+  }
+  const camera = await selected(polished, 1, "Sprint")
+  for (const [id, l, clip] of [
+    ["thalbern-rodin-plain", 0, "Idle"],
+    ["thalbern-new", 1, "Idle"],
+    [base, 1, "Sprint"],
+  ]) {
+    await entry(id).click()
+    assert.deepEqual(await selected(id, l, clip), camera)
+    await page.keyboard.press("b")
+    assert.deepEqual(await selected(polished, 1, "Sprint"), camera)
+    await page.keyboard.press("b")
+    assert.deepEqual(await selected(id, l, clip), camera)
+  }
+  console.log("Version history, clip fallback, held camera and B verified")
+}
 async function animate() {
   await panels()
   for (const [l, lod] of meta.lods.entries()) {
     if (l) await button(lod.triangles.toLocaleString("en-US")).click()
-    await ready(trial, l)
+    await ready(polished, l)
     const names = await page.evaluate(() => window.__assets.room.clips.map((c) => c.name))
     assert.deepEqual(names.sort(), meta.clips.slice().sort())
     for (const [clip, t] of Object.entries({
@@ -212,8 +254,8 @@ async function shoot() {
     return state
   }
   const initial = await checkPose()
-  if (hd && !args.includes("reel") && current === trial) {
-    for (const id of [base, trial]) {
+  if (hd && !args.includes("reel") && current === polished) {
+    for (const id of [base, polished]) {
       await page.keyboard.press("b")
       await ready(id, 0)
       await page.waitForTimeout(350)
@@ -301,14 +343,14 @@ async function sleeveComparison() {
     if (pass === "old") {
       let loaded = false
       await page.route(
-        (url) => url.pathname.endsWith("/" + trial + "/lod0.glb"),
+        (url) => url.pathname.endsWith("/" + polished + "/lod0.glb"),
         (route) => {
           loaded = true
           return route.fulfill({ body: previous, contentType: "model/gltf-binary" })
         },
       )
       await page.reload({ waitUntil: "domcontentloaded" })
-      await ready(trial, 0)
+      await ready(polished, 0)
       await page.waitForTimeout(510)
       assert.ok(loaded, "Previous GLB not loaded")
       await panels()
@@ -373,14 +415,15 @@ async function ui() {
 
 try {
   await page.goto(
-    address + (args.includes("controls") ? "&compare=1&view=face" : "") + (current === trial ? "&v=" + trial : ""),
+    address + (args.includes("controls") ? "&compare=1&view=face" : "") + (current === base ? "&v=" + base : ""),
     { waitUntil: "domcontentloaded", timeout: 120000 },
   )
-  await ready(current, 0)
+  await ready(current, initialLod)
   await page.waitForTimeout(510)
   if (args.includes("controls")) await checkSwitch()
   if (args.includes("animate")) await animate()
-  if (args.includes("shoot")) await shoot()
+  if (args.includes("history")) await checkHistory()
+  else if (args.includes("shoot")) await shoot()
   else if (args.includes("eyes")) {
     for (const [name, angle, pitch, time] of [
       ["front", 1, 0, 0.6],

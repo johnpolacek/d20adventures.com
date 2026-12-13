@@ -53,7 +53,7 @@ test("matchStock3DFigure matches species, build/gender, and class", () => {
   assert.equal(matchStock3DFigure({ race: "Elf", gender: "male", archetype: "Fighter" }).id, "elf-fighter")
   assert.equal(matchStock3DFigure({ race: "Human", gender: "female", archetype: "Wizard" }).id, "lyra-hi3d")
   assert.equal(matchStock3DFigure({ race: "Asterian", gender: "female", archetype: "Cleric" }).id, "sister-mira")
-  assert.equal(matchStock3DFigure({ race: "Human", gender: "male", archetype: "Ranger" }).id, "thalbern-hi3d")
+  assert.equal(matchStock3DFigure({ race: "Human", gender: "male", archetype: "Ranger" }).id, "thalbern-hi3d-polish")
   assert.equal(matchStock3DFigure({ race: "Half-Elf", gender: "male", archetype: "Bard" }).id, "elaraen")
 })
 
@@ -116,7 +116,11 @@ test("retired stock figure refs upgrade transparently to their Hi3D replacements
   assert.equal(resolveStock3DId("milos"), "milos-hi3d")
   assert.equal(resolveStock3DId("garlan"), "garlan-hi3d")
   assert.equal(resolveStock3DId("branka"), "branka-hi3d")
-  assert.equal(resolveStock3DId("thalbern-hi3d"), "thalbern-hi3d")
+  const polished = stockFigureRef(STOCK_3D_BY_ID["thalbern-hi3d-polish"])
+  for (const id of ["thalbern", "thalbern-hi3d", "thalbern-hi3d-polish"]) {
+    assert.equal(resolveStock3DId(id), polished.baseId)
+    assert.deepEqual(resolveHeroFigureRef({ ...polished, folder: `/asset-library/characters/${id}`, baseId: id, hash: id }), polished)
+  }
 
   const legacyMilos = { kind: "stock" as const, folder: "/asset-library/characters/milos", baseId: "milos", label: "Human Cleric", height: 1.8, hash: "milos" }
   assert.deepEqual(resolveHeroFigureRef(legacyMilos), stockFigureRef(STOCK_3D_BY_ID["milos-hi3d"]))

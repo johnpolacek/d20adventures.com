@@ -5,8 +5,7 @@
 //   pnpm assets:sync --dry            # list what would upload
 //   pnpm assets:sync thalbern-rodin   # that character's files alone, and the index
 //
-// A figure that takes another's body (its brief's `body`: a rig or a set of clips tried on a model already made, see
-// pilot.ts) is a trial, kept in the workspace. It is not published and the index leaves it out.
+// A trial (its brief names `body` or `trialOf`) stays in the workspace. The public index leaves it out.
 //
 // Public bucket, under asset-library/characters/<id>/: the rigged copies, the thumbnail and figure.json. The site
 // serves them at /asset-library/... (next.config.ts), which is what /settings/<setting>/assets loads.
@@ -21,7 +20,7 @@ import { existsSync } from "node:fs"
 import { readdir, readFile, writeFile } from "node:fs/promises"
 import { extname } from "node:path"
 import { HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
-import { buildLibrary } from "../library"
+import { buildLibrary, trialParent } from "../library"
 
 const ROOT = "asset-library/characters"
 const PROPS_ROOT = "asset-library/props"
@@ -59,10 +58,9 @@ async function main() {
   const all = (await readdir(ROOT)).sort()
   const trials: string[] = []
   for (const id of all) {
-    const brief = existsSync(`${ROOT}/${id}/character.json`) ? (JSON.parse(await readFile(`${ROOT}/${id}/character.json`, "utf8")) as { body?: string }) : null
-    if (brief?.body) trials.push(id)
+    if (await trialParent(`${ROOT}/${id}`)) trials.push(id)
   }
-  for (const id of named) if (!all.includes(id) || trials.includes(id)) throw new Error(`${id} is ${all.includes(id) ? "a trial on another's body, and is not published" : "no character"}`)
+  for (const id of named) if (!all.includes(id) || trials.includes(id)) throw new Error(`${id} is ${all.includes(id) ? "a local trial and is not published" : "no character"}`)
   const library = await buildLibrary(process.cwd(), trials)
   if (!dry) await writeFile("asset-library/library.json", `${JSON.stringify(library)}\n`)
   let files = 0

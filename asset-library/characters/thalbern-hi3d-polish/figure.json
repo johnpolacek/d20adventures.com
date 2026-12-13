@@ -2,8 +2,10 @@
   "id": "thalbern-hi3d-polish",
   "name": "Thalbern (Portrait and material polish)",
   "role": "Ranger of the Valkarr Woods",
-  "cast": [],
-  "party": false,
+  "cast": [
+    "thalbern"
+  ],
+  "party": true,
   "height": 1.82,
   "front": "front.webp",
   "thumb": "thumb.webp",
@@ -101,5 +103,6 @@
       "texture": 768
     }
   ],
-  "compareLabel": "Polished"
+  "compareLabel": "Polished",
+  "previous": "thalbern-hi3d"
 }

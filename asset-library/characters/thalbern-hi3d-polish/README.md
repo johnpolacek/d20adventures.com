@@ -1,10 +1,10 @@
-# Thalbern, portrait and material trial
+# Thalbern, polished game figure
 
-[Open the matched comparison](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hi3d-polish&lod=0&clip=Idle&at=0.6&compare=1&view=face). The link opens at 0.6 seconds in Idle. Select **In game** or **Polished**, or press **B**. The camera, clip, held time and detail level stay put. **K** toggles playback. **Face** and **Full figure** reframe the view. **H** hides the panels.
+[Open the matched comparison](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hi3d-polish&lod=0&clip=Idle&at=0.6&compare=1&view=face). The link opens at 0.6 seconds in Idle. Select **Polished** or **Previous**, or press **B**. The camera, clip, held time and detail level stay put. **K** toggles playback. **Face** and **Full figure** reframe the view. **H** hides the panels.
 
 [Compare Shoot at 1.4 seconds](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hi3d-polish&lod=0&clip=Shoot&at=1.4&compare=1). Use the arrow keys to step through the shot. The prop is added by the viewer, so review hand contact there.
 
-The game still uses `thalbern-hi3d`. This version has an empty cast and a `body` link to that model. Only this trial opts in to the comparison controls. The two generated plates and their prompts are in `art/`. The original cards are unchanged.
+The four adventures and the stock Human Ranger now use `thalbern-hi3d-polish`. The [previous Hi3D figure](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hi3d&compare=1) remains in version history. Choose any older model and press **B** to compare it with Polished. The two generated plates and their prompts are in `art/`. The original cards are unchanged.
 
 ## What changed
 
@@ -37,11 +37,13 @@ bash src/run.sh check
 bash src/run.sh proof
 # Optional 30 fps MP4 with the local FFmpeg executable and libx264
 node ../../../scripts/heavy-lock.mjs shoot-preview -- node src/view.mjs proof shoot reel
+# After fetching the old thalbern-rodin-plain trial locally
+node ../../../scripts/heavy-lock.mjs thalbern-history -- node src/view.mjs history
 # Optional half-speed comparison. Save the previous polished lod0.glb before rebuilding.
 PREVIOUS_GLB=work/previous.glb node ../../../scripts/heavy-lock.mjs sleeve-preview -- node src/view.mjs proof shoot sleeve reel
 ```
 
-The build replaces the local trial GLBs, trial metadata and `Thalbern-polished.blend`. Save hand edits separately. The Blender file contains LOD0, packed textures and 20 actions with Idle selected. To inspect Shoot, mute Idle, then enable Shoot in the NLA tracks for both the armature and the mesh shape keys. Blender imports the shape positions but skips animated vertex colours. Check the fold shadow in the library. The GLB export comes directly from the fitted mesh data to preserve the game's bone transforms. The scripts do not read changes back from Blender.
+The build replaces the local GLBs, figure metadata and `Thalbern-polished.blend`. Save hand edits separately. The Blender file contains LOD0, packed textures and 20 actions with Idle selected. To inspect Shoot, mute Idle, then enable Shoot in the NLA tracks for both the armature and the mesh shape keys. Blender imports the shape positions but skips animated vertex colours. Check the fold shadow in the library. The GLB export comes directly from the fitted mesh data to preserve the game's bone transforms. The scripts do not read changes back from Blender.
 
 The local `work/` directory holds intermediate textures, mesh data and check logs. The original atlas, finish and face patch are extracted losslessly from the source GLB. The proof step captures the real library canvas, records control screenshots and makes comparison sheets in `proof/`. The sheets only crop, resize and label the originals. GLBs, Blender scenes and captures stay local following library practice.
 

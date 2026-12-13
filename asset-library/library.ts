@@ -75,6 +75,13 @@ async function told(root: string, setting: string, staging: string): Promise<{ o
 const HEROES = "heroes"
 const UNUSED = "unused"
 
+// A new sculpt can be a local trial without borrowing another model's body.
+// Keep the local history and the publishing filter in agreement.
+export async function trialParent(folder: string): Promise<string | undefined> {
+  const brief = JSON.parse(await readFile(path.join(folder, "character.json"), "utf8").catch(() => "{}")) as { body?: string; trialOf?: string }
+  return brief.trialOf ?? brief.body
+}
+
 // `leave` names characters left off the shelf: what is published leaves out a figure tried and not kept (sync.ts).
 export async function buildLibrary(root = process.cwd(), leave: string[] = []): Promise<Library> {
   const pub = path.join(root, "public")
@@ -87,10 +94,10 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = []): 
     const text = leave.includes(id) ? null : await readFile(path.join(shelf, id, "figure.json"), "utf8").catch(() => null)
     if (!text) continue
     const figure = JSON.parse(text) as Figure
-    const brief = JSON.parse(await readFile(path.join(shelf, id, "character.json"), "utf8").catch(() => "{}")) as { body?: string }
+    const trial = await trialParent(path.join(shelf, id))
     const said = /^(.*?)\s*\((.*)\)$/.exec(figure.name)
     if (said) Object.assign(figure, { name: said[1], note: said[2] })
-    if (brief.body) figure.trial = brief.body
+    if (trial) figure.trial = trial
     shelved.push(figure)
   }
   // A character's figures are kept together: those that share a cast id, and the trials of each. Branka is `branka`
