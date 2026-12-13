@@ -127,6 +127,7 @@ export const bookcase = defineBuilder(
       books: z.array(matName).min(1).max(12),
       gilt: z.boolean().default(true),
       ladder: num(-30, 30).optional(),
+      spinesOnly: z.boolean().optional(),
       bindings: z.boolean().optional(),
     })
     .strict(),
@@ -149,7 +150,9 @@ export const bookcase = defineBuilder(
     F.box(M.case, 0, top + cornice * 0.35, D / 2 + 0.04, L + 0.1, cornice * 0.7, D + 0.06)
     F.box(M.case, 0, top + cornice * 0.85, D / 2 + 0.08, L + 0.2, cornice * 0.3, D + 0.16)
     if (p.gilt) F.box(M.trim, 0, top + cornice * 0.7, D + 0.075, L + 0.12, 0.025, 0.015)
-    const spineGeo = unitBox()
+    // Distant shelves keep the exact same book faces, variation and shelf
+    // shadows without building five hidden faces for each of thousands of books.
+    const spineGeo = p.spinesOnly ? G("lib-spine", () => new THREE.PlaneGeometry(1, 1).translate(0, 0, 0.5)) : unitBox()
     for (let i = 0; i < nb; i++) {
       const x0 = -L / 2 + i * bw
       // Pilasters between bays, with a gilt capital.
@@ -553,6 +556,7 @@ export const desk = defineBuilder(
   z
     .object({
       bindings: z.boolean().optional(),
+      manuscript: z.boolean().optional(),
       kind: z.enum(["lectern", "writing", "double", "refectory"]).default("writing"),
       length: size(6).default(1.4),
       width: size(2).default(0.7),
@@ -566,7 +570,7 @@ export const desk = defineBuilder(
     const F = new Frame(b, new THREE.Matrix4())
     const { length: l, width: w } = p
     if (p.kind === "refectory") {
-      refectory(F, M, rand, l, w, p.height, p.books, p.candle, p.bindings)
+      refectory(F, M, rand, l, w, p.height, p.books, p.candle, p.bindings, p.manuscript)
       ctx.footprint(0, 0, l / 2, w / 2, 0, p.height)
       return
     }
@@ -648,6 +652,39 @@ function openBook(F: Frame, M: Record<string, THREE.Material>, x: number, y: num
     F.geo(M.paper, g, M4(x + (s * w) / 4, y + 0.012, zz, rot + (s < 0 ? Math.PI : 0), w / 2, d, 0.035, tilt + Math.PI / 2, 0).multiply(M4(-0.5, 0, 0)), { uv: "keep" })
   }
 }
+// A reader's folio. Each gathering curves up from the gutter, then falls
+// toward the fore edge. The short ink strokes follow the same curve.
+function illuminatedBook(F: Frame, M: Record<string, THREE.Material>, x: number, y: number, z: number) {
+  const book = new Frame(F.b, F.at(M4(x, y, z, -0.09)))
+  book.box(M.leather, 0, 0.006, 0, 0.45, 0.012, 0.32)
+  book.box(M.ink, 0, 0.013, 0, 0.014, 0.002, 0.303)
+  const lift = (u: number) => 0.023 + 0.035 * (1 - Math.exp(-40 * u)) - 0.117 * u
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const width = 0.214 - i * 0.003
+      const profile: Vec2[] = [[s * 0.002, 0.012 + i * 0.003], [s * width, 0.012 + i * 0.003]]
+      for (let j = 16; j >= 0; j--) {
+        const u = 0.002 + (width - 0.002) * j / 16
+        profile.push([s * u, lift(u) - (3 - i) * 0.004])
+      }
+      book.shape(M.paper, profile, 0.3, M4(0, 0, -0.15))
+    }
+    const mark = (mat: THREE.Material, u: number, v: number, length: number, width: number) => {
+      const angle = Math.atan2(lift(u + length) - lift(u), length)
+      book.box(mat, s * (u + length / 2), lift(u + length / 2) + 0.0008, v, length, 0.0008, width, 0, 0, s * angle)
+    }
+    for (let i = 0; i < 4; i++) mark(M.trim, 0.026 + i * 0.04, -0.122, 0.04, 0.004)
+    for (let row = 0; row < 16; row++) {
+      const v = row * 0.014 - 0.103
+      for (let j = 0; j < (row % 6 === 5 ? 3 : 5); j++) {
+        const u = 0.031 + 0.031 * j
+        const size = 0.014 + 0.012 * Math.abs(Math.sin(row * 7 + s * j * 5))
+        mark(row % 6 === 0 ? M.leather : M.ink, u, v, size, row % 6 === 0 ? 0.004 : 0.002)
+      }
+    }
+  }
+  book.box(M.leather, -0.005, 0.022, 0.125, 0.009, 0.003, 0.117)
+}
 function candleStick(F: Frame, M: Record<string, THREE.Material>, x: number, y: number, zz: number) {
   F.cyl(M.brass, x, y, zz, 0.05, 0.035, 0.015, 10)
   F.cyl(M.brass, x, y + 0.015, zz, 0.012, 0.012, 0.09, 6)
@@ -698,7 +735,7 @@ function surveySheet(F: Frame, M: Record<string, THREE.Material>, x: number, y: 
 // chamfered (role `top`) over a stepped lip, a frieze rail, turned legs in pairs between square blocks, and stretchers
 // round the feet (role `wood`). On top, sparse: open books and loose papers at some places, a stack of `books`, an
 // inkwell and quill, and candlesticks down the middle.
-function refectory(F: Frame, M: Record<string, THREE.Material>, rand: Rand, l: number, w: number, h: number, books: number, candle: boolean, bindings = false) {
+function refectory(F: Frame, M: Record<string, THREE.Material>, rand: Rand, l: number, w: number, h: number, books: number, candle: boolean, bindings = false, manuscript = false) {
   const t = 0.075
   const c = 0.018
   F.shape(M.top, [
@@ -708,6 +745,12 @@ function refectory(F: Frame, M: Record<string, THREE.Material>, rand: Rand, l: n
     [-l / 2 + c, w / 2 - c],
   ], t - 2 * c, M4(0, h - t + c, 0, 0, 1, 1, 1, -Math.PI / 2), c)
   F.box(M.wood, 0, h - t - 0.012, 0, l - 0.07, 0.024, w - 0.07)
+  if (manuscript) {
+    for (const s of [-1, 1]) {
+      F.box(M.wood, 0, h - 0.046, s * (w / 2 - 0.003), l - 0.045, 0.044, 0.014)
+      F.box(M.trim, 0, h - 0.056, s * (w / 2 + 0.004), l - 0.048, 0.004, 0.004)
+    }
+  }
   // The frieze rail under the top, set in from its edge.
   const inset = 0.1
   const ry = h - t - 0.024 - 0.055
@@ -745,7 +788,8 @@ function refectory(F: Frame, M: Record<string, THREE.Material>, rand: Rand, l: n
       const x = -l / 2 + ((i + 0.5) * l) / places + rand(-0.08, 0.08)
       const zz = s * (w / 2 - 0.24)
       const k = rand()
-      if (k < 0.32) openBook(F, M, x, h, zz, 0.4, 0, s < 0)
+      if (k < 0.32 && manuscript) illuminatedBook(F, M, x, h, zz)
+      else if (k < 0.32) openBook(F, M, x, h, zz, 0.4, 0, s < 0)
       else if (k < 0.5) {
         for (let j = 0; j < 2; j++) {
           const px = x + rand(-0.12, 0.12), pz = zz + rand(-0.05, 0.05), yaw = rand(-0.5, 0.5)
@@ -779,7 +823,10 @@ function refectory(F: Frame, M: Record<string, THREE.Material>, rand: Rand, l: n
       const book = new Frame(F.b, F.at(M4(x, y, z, yaw)))
       book.box(M.paper, 0, bt / 2, 0, width - 0.018, bt - 0.012, depth - 0.018)
       for (const cy of [0.003, bt - 0.003]) book.box(cover, 0, cy, 0, width, 0.006, depth)
-      book.box(cover, -width / 2 + 0.005, bt / 2, 0, 0.01, bt - 0.012, depth)
+      if (manuscript) {
+        for (const fraction of [0.32, 0.54, 0.75]) book.box(M.trim, 0, bt * fraction, 0, width - 0.016, 0.001, depth - 0.016)
+        book.cyl(cover, -width / 2 + 0.009, bt / 2 - depth / 2, 0, bt * 0.47, bt * 0.47, depth, 12, Math.PI / 2)
+      } else book.box(cover, -width / 2 + 0.005, bt / 2, 0, 0.01, bt - 0.012, depth)
       for (const end of [-1, 1]) book.box(M.trim, -width / 2, bt / 2, end * depth * 0.34, 0.005, bt - 0.006, 0.006)
     } else F.box(cover, x, y + bt / 2, z, width, bt, depth, yaw)
     y += bt
@@ -792,7 +839,7 @@ function refectory(F: Frame, M: Record<string, THREE.Material>, rand: Rand, l: n
 
 // A leather wingback armchair facing +z: a deep cushioned seat, a tall buttoned back, wings, rolled arms and turned legs.
 export const armchair = defineBuilder(
-  z.object({ width: size(2).default(0.86), back: size(2).default(1.12), upholstered: z.boolean().optional() }).strict(),
+  z.object({ width: size(2).default(0.86), back: size(2).default(1.12), upholstered: z.boolean().optional(), piping: z.boolean().optional() }).strict(),
   (ctx, p) => {
     const { M } = ctx
     const F = new Frame(ctx.b, new THREE.Matrix4())
@@ -842,6 +889,19 @@ export const armchair = defineBuilder(
       pad(s * (w / 2 - 0.07), 0.48, 0.0, 0.14, 0.22, d - 0.04)
       F.cyl(M.leather, s * (w / 2 - 0.07), armY, armZ, 0.085, 0.085, d - 0.02, 12, Math.PI / 2)
       F.cyl(M.trim, s * (w / 2 - 0.07), p.upholstered ? 0.594 : 0.6, d / 2, cap, cap, 0.012, 12, Math.PI / 2)
+    }
+    if (p.piping) {
+      // Welt around the seat and brass nailheads following the wing profile.
+      for (const s of [-1, 1]) {
+        const x = s * (w / 2 - 0.06)
+        F.cyl(M.trim, x, armY + 0.08, armZ, 0.005, 0.005, d - 0.04, 8, Math.PI / 2)
+        for (let i = 0; i < 10; i++) {
+          F.sphere(M.trim, x, 0.76 + 0.061 * i, -d / 2 + 0.43, 0.012, 0.012, 0.012, 6)
+          F.sphere(M.trim, x + s * 0.052, 0.76 + 0.061 * i, -d / 2 + 0.36, 0.011, 0.011, 0.011, 6)
+        }
+        F.sphere(M.leather, x, 0.37 + p.back * 0.62, -d / 2 + 0.26, 0.072, p.back * 0.302, 0.15, 16)
+      }
+      F.box(M.trim, 0, 0.435, d / 2 - 0.03, w - 0.32, 0.006, 0.006)
     }
     ctx.footprint(0, 0, w / 2, d / 2, 0, 1.0, 0.37 + p.back)
   },

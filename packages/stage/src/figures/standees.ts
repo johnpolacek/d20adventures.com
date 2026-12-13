@@ -232,7 +232,7 @@ interface Standee {
 
 // A radial falloff for contact shadows, drawn once.
 let contactMap: THREE.Texture | null = null
-function contactTexture() {
+export function contactTexture() {
   if (contactMap) return contactMap
   const c = document.createElement("canvas")
   c.width = c.height = 64

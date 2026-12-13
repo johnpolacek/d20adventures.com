@@ -20,7 +20,7 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { onN
   const [status, setStatus] = useState<string | null>("Loading")
   // Where the camera stood when the scene was last taken down. A place built again in another look opens there, so
   // the two can be switched between at one view.
-  const kept = useRef<{ place: string; position: number[]; target: number[]; fov: number } | null>(null)
+  const kept = useRef<{ place: string; room?: number[]; opening: boolean; position: number[]; target: number[]; fov: number } | null>(null)
   const { set, staging, iso, files, figures, painted, lookOn, onNav, onPick } = props
 
   useEffect(() => {
@@ -36,7 +36,12 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { onN
         if (gone) return opened.stop()
         scene.current = opened
         const was = kept.current
-        const stay = !!was && was.place === place
+        // Different sized halls get their own establishing shot. A visitor's
+        // camera can still follow them across B anywhere inside both builds.
+        const rooms = opened.stage.set.rooms
+        const resized = was?.room && rooms.length && was.room.some((v, i) => v !== rooms[0].box[i])
+        const stay = !!was && was.place === place && (!resized ||
+          (!was.opening && rooms.some(({ box }) => was.position.every((v, i) => v > box[i] && v < box[i + 3]))))
         if (was && stay) {
           opened.stage.shot({ position: was.position, target: was.target, fov: was.fov } as Parameters<typeof opened.stage.shot>[0], { instant: true })
           opened.stage.controls?.target.set(was.target[0], was.target[1], was.target[2])
@@ -59,7 +64,10 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { onN
       const st = scene.current?.stage
       if (st) {
         const at = st.controls?.target ?? st.camera.getWorldDirection(st.camera.position.clone()).multiplyScalar(10).add(st.camera.position)
-        kept.current = { place, position: st.camera.position.toArray(), target: at.toArray(), fov: st.camera.fov }
+        const position = st.camera.position.toArray()
+        const first = st.shots[scene.current!.open]
+        const opening = !!first && position.every((v, i) => Math.abs(v - first.position[i]) < 0.001)
+        kept.current = { place, room: st.set.rooms[0]?.box, opening, position, target: at.toArray(), fov: st.camera.fov }
       }
       scene.current?.stop()
       scene.current = null

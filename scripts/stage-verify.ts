@@ -19,8 +19,8 @@
 
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { alternativeFor } from "../asset-library/alternatives"
-import { LOOKS, previewLook } from "../asset-library/looks"
+import { alternativeFor, comparisonPreview } from "../asset-library/alternatives"
+import { LOOKS } from "../asset-library/looks"
 
 const BASE = process.env.STAGE_BASE || "http://localhost:3057"
 const PORT = process.env.STAGE_CDP_PORT || "9478"
@@ -52,7 +52,7 @@ const setStagings = async (setId?: string) => {
 const playedSet = async (staging: string) => {
   const { STAGINGS } = await import("../packages/stage/src/sets")
   const set = ((await STAGINGS[staging]?.()) as { set?: string } | undefined)?.set ?? ""
-  return LOOKS[set]?.play || previewLook(set, alternative) ? set : undefined
+  return LOOKS[set]?.play || (await comparisonPreview(set, alternative)) ? set : undefined
 }
 const chosenStagings = async () =>
   arg("set") || process.argv.includes("--night") ? setStagings(arg("set")) : (arg("stagings") ?? arg("staging") ?? "welcome-to-kordavos/the-gates-of-kordavos").split(",")

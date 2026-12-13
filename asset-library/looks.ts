@@ -12,6 +12,7 @@ export interface Look {
   // Identifies a live build after dressing, including when the look came from a desktop package.
   buildId?: string
   libraryFittings?: boolean
+  grandHall?: boolean
   forestHome?: { canvas: string; woods: string; moss: string; stone: string; relief: string; oak: string; grain: string; foliage: string }
   standingStones?: { foliage: string; granite: string; grain: string }
   valkarr?: { soil: string; soilNormal: string; duff: string; foliage: string; distance: string; granite: string; grain: string }

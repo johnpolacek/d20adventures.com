@@ -258,6 +258,7 @@ const folderFromModel = (model: string) => model.replace(/\/lod[012]\.glb$/, "")
 export async function playedSet(setSpec: unknown, look: Look) {
   const layout = look.valkarr ? (await import("./alternatives/valkarr-forest-trail/layout.json")).default : undefined
   const set = structuredClone(layout ? { ...(setSpec as object), ...layout } : setSpec) as LookSet
+  if (look.grandHall) (await import("./alternatives/grand-library")).buildHall(set)
   applyLook(set, look, lookParams(look))
   look.roomLights?.forEach((lights, i) => {
     const room = set.rooms?.[i]
@@ -349,9 +350,11 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
         ? await (await import("./alternatives/standing-stones")).dress(stage, set, look.standingStones)
         : null
       const removeHome = look.forestHome ? await (await import("./alternatives/forest-home")).dress(stage, look.forestHome) : null
+      const removeHall = look.grandHall ? (await import("./alternatives/grand-library")).dressHall(stage, set) : null
       if (look.buildId) stage.scene.userData.buildId = look.buildId
       return () => {
         if (look.buildId) delete stage.scene.userData.buildId
+        removeHall?.()
         removeHome?.()
         removeStones?.()
         removeForest?.()

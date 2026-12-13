@@ -1,5 +1,5 @@
 // Separate builds load on request. Both sides share the encounter's id, marks, cameras and shots.
-import type { Look } from "./looks"
+import { LOOKS, previewLook, type Look } from "./looks"
 
 interface Alternative {
   dressing?: object
@@ -38,6 +38,15 @@ const forest: Choice = {
 }
 
 export function alternativeFor(set: string): Choice | undefined {
+  if (set === "realm-of-myr/old-grand-library")
+    return {
+      id: "codex-6.1",
+      latest: true,
+      label: "Codex 6.1",
+      currentLabel: "Codex 6",
+      description: "The Old Grand Library at midday",
+      load: () => import("./alternatives/grand-library"),
+    }
   if (set === "realm-of-myr/thalberns-forest-home")
     return {
       id: "astra-6.3",
@@ -59,6 +68,16 @@ export function alternativeFor(set: string): Choice | undefined {
   if (set === "realm-of-myr/valkarr-forest-trail") return forest
   if (set === "realm-of-myr/dragonbone-inn") return dusk
   if (set === "realm-of-myr/dragonbone-inn-morning") return { ...dusk, label: "Astra 6.3 · dusk", latest: false } // another time of day, so morning opens on its own
+}
+
+// A set can have two previews before either one enters play.
+export async function comparisonPreview(set: string, id?: string) {
+  const choice = alternativeFor(set)
+  if (choice && id === choice.id && LOOKS[set]?.play === false) {
+    const { look } = await choice.load()
+    return look.buildId === id && look.play === false ? look : null
+  }
+  return previewLook(set, id)
 }
 
 // The look the library shows for a place: the one its address asks for, or the newest. "current" is the played look.
