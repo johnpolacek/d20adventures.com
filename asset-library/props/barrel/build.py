@@ -447,25 +447,26 @@ def main():
         for f in report["failures"]:
             print(f"  - {f}")
 
-    if not no_bake:
-        hero, export_info = prop_kit.bake_and_export(parts, spec, HERE)
-        report["export"] = export_info
-        print(
-            f"\nExported lod0.glb ({export_info['lod0']['tris']} tris, {export_info['lod0']['bytes'] // 1024} KB) "
-            f"and lod1.glb ({export_info['lod1']['tris']} tris, {export_info['lod1']['bytes'] // 1024} KB)"
-        )
-        if not no_render:
-            preview = prop_kit.render_preview_sheet(hero, HERE)
-            report["preview"] = os.path.basename(preview)
-            print(f"Rendered preview sheet: {preview}")
+    if strict and not report["ok"]:
+        sys.exit(1)
+    if no_bake:
+        return
+
+    hero, export_info = prop_kit.bake_and_export(parts, spec, HERE)
+    report["export"] = export_info
+    print(
+        f"\nExported lod0.glb ({export_info['lod0']['tris']} tris, {export_info['lod0']['bytes'] // 1024} KB) "
+        f"and lod1.glb ({export_info['lod1']['tris']} tris, {export_info['lod1']['bytes'] // 1024} KB)"
+    )
+    if not no_render:
+        preview = prop_kit.render_preview_sheet(hero, HERE)
+        report["preview"] = os.path.basename(preview)
+        print(f"Rendered preview sheet: {preview}")
 
     report_path = os.path.join(HERE, "report.json")
     with open(report_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
     print(f"Wrote {report_path}")
-
-    if strict and not report["ok"]:
-        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -839,8 +839,9 @@ export default function PipelinePage() {
                 Each part names a builder, a function that makes its geometry. When a set needs something the library lacks, we write a new builder, and every later set can use it.
               </p>
               <p>
-                For the Old Grand Library we tried Baku, which runs Blender from JavaScript. We turned the globe’s oak pedestal and shaped the candle stands around the stage’s existing flames.
-                Blender checks that each piece touches its parent, then bakes the wood, brass and wax onto one mesh per prop.
+                We usually build custom props with Python in Blender. For props seen up close, we sometimes use Baku to try shapes and finishes from several angles. In the Old Grand Library
+                we turned the globe’s oak pedestal and shaped the candle stands around the stage’s existing flames. Either way, Blender checks that each piece touches its parent, then
+                bakes the materials onto one mesh per prop.
               </p>
               <p>
                 Borina’s crate began as a strongbox borrowed from the river sets, and at half its size the fittings clipped through each other. It is now a plank crate: upright boards with a

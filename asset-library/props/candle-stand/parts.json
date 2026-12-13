@@ -1,5 +1,6 @@
 {
   "id": "candle-stand",
+  "source": "baku",
   "name": "Valkaran 5-light standard",
   "builder": "candleStand",
   "bounds_m": {

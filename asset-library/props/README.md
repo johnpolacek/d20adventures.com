@@ -1,11 +1,24 @@
 # Hero Props (Headless Blender Pipeline)
 
-Repeatable `parts.json → bmesh → 0 mm gap check → baked 1K PBR .glb` pipeline for hard-surface hero props and weapons built in headless Blender 5.3 with zero generator cost.
+## Choosing the source
+
+Choose the workflow from the shot and the existing files without asking John to pick a tool. Search the Patch toolbox and reuse suitable assets first. Custom Stage props use local Blender with no cloud spend.
+
+- **Default to Python.** For routine props, variants and repeatable geometry, write `build.py` with `prop_kit.py`. For an existing prop, keep its declared source. A rebuild never needs a running editor.
+- **Use Baku for signature props** when a close view or story hotspot warrants trying several silhouettes or finishes. Use the local `ba` CLI for that design work only. If Baku is unavailable, use Python for new work. Keep Baku out of the always-on MCP configuration.
+- **Record the decision.** The default source in `parts.json` is `"python"`. Set `"source": "baku"` only when adopting a saved `baku-source.blend`. Keep its Psychoscript JS and spec in git. A spare scene beside a Python builder has no effect.
+- **Finish both paths in stock Blender.** From the repo root run `pnpm props:build <id> --check`, then `pnpm props:build <id>`. The first preserves the last bake report. The full build runs strict assembly checks, the shared PBR bake, both GLBs, preview and Meshopt packing. Use those GLBs in Stage. Inspect the baked sheet and report, then verify the swap at gameplay scale with the original anchors, sight lines and effects intact.
+
+### Baku design sessions
+
+On the 8 GB Mac, run one session at a time with the dev server, Chrome, Blender Lab and other Blender jobs stopped. Leave other people's processes alone. Use CPU previews and keep the host limits `gpu_slots` and `max_gpu_sessions` at 1. Check `ba describe config.set` for the installed version. Build the wear library first with `pnpm props:wear --no-render` if missing.
+
+Start a fresh named session. Append the shared wear groups with `D.libraries.load`. Match mesh names to the part ids. Use `snapshot.save` before experiments, transactional `script.run` for edits and `snapshot.restore` for visual regressions. Inspect a front, side and three-quarter `render.contact_sheet` after each change. Run `scene.validate` before saving the accepted source. Treat `asset.export` as a preview only. Always run `session.shutdown` for your session, including on errors, and check `ba daemon list` before baking or opening the browser.
 
 ## Rules (read before building a prop)
 
 - **Units & axes**: metres. Origin at base center (`z = 0`) for grounded props, or grip center (`0, 0, 0`) with `"origin_mode": "grip"` for held weapons (`+Z` blade → `+Y` in Three.js). Forward is `-Y` in Blender (exports to `+Z` in Three.js with `export_yup=True`, matching `packages/stage` builders).
-- **Numbers before geometry**: declare every part's dimensions, material preset, and `parent` attachment in `parts.json` before writing `build.py`.
+- **Numbers before geometry**: declare every part's dimensions, material preset, and `parent` attachment in `parts.json` before modeling.
 - **Use the shared wear library**: assign materials from `wear-library.blend` (`D20_Wear_Wood`, `D20_Wear_Iron`, `D20_Wear_Stone`, `D20_Wear_Steel`, `D20_Wear_Leather`) rather than flat colors or one-off shader trees.
 - **Bevel hard edges, not tiny hardware**: bevel flat wood/iron plates (`bevel_current`) *before* adding rivets or torus rings so triangles stay on visible silhouettes and UV atlas density stays high.
 - **Apply Weighted Normals**: flat faces stay optically flat while bevels catch crisp specular edges.
@@ -41,10 +54,11 @@ Registered in `.mcp.json` as `blender` via `pnpm props:mcp:server` (GPL-3.0-or-l
 | `mcp.ts` | Memory-safe Blender Lab MCP runner (`pnpm props:mcp`, `pnpm props:mcp:server`) | yes |
 | `<id>/parts.json` | Dimensions, material overrides, tri budget, parent attachment contract | yes |
 | `<id>/build.py` | Pure `bmesh` builder reading `parts.json` | yes |
+| `<id>/baku-source.blend` | Accepted Baku scene read by stock Blender through `baku_bake.py` | yes |
 | `<id>/report.json` | Measured output from the last build (bounds, tri counts, gaps in mm, GLB sizes) | yes |
 | `wear-library.blend`, `swatches.png`, `<id>/*.glb`, `<id>/preview.png`, `<id>/maps/` | Heavy generated outputs | ignored |
 
-## Old Grand Library pilot
+## Baku example for the Old Grand Library
 
 The globe and candle-stand use Baku 0.6.0 source scenes. The shorter three-taper variant is candle-stand-archive. Run `pnpm props:build globe` (or either stand id) with stock Blender to check, bake and pack the saved scene. No Baku daemon is needed for this step. Keep the original stage flames. The crowns use the same radius, angles and taper heights as the builder.
 

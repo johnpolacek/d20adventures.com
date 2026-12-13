@@ -12,6 +12,7 @@ import { existsSync } from "node:fs"
 import { readFile, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { gltfIO, packGlbFile } from "../pipeline/gltf"
+import { propBuild } from "./source"
 
 const BLENDER = process.env.BLENDER || "/Applications/Blender.app/Contents/MacOS/Blender"
 const PROPS_DIR = resolve("asset-library/props")
@@ -80,14 +81,7 @@ async function main() {
 
   const propId = cmd
   const propDir = resolve(PROPS_DIR, propId)
-  const baku = existsSync(resolve(propDir, "baku-source.blend"))
-  const buildScript = baku ? resolve(PROPS_DIR, "baku_bake.py") : resolve(propDir, "build.py")
-  const partsFile = resolve(propDir, "parts.json")
-
-  if (!existsSync(buildScript) || !existsSync(partsFile)) {
-    console.error(`Prop "${propId}" not found under ${propDir} (expected parts.json and build.py)`)
-    process.exit(1)
-  }
+  const build = propBuild(propDir)
 
   const packOnly = args.includes("--pack-only")
   const checkOnly = args.includes("--check")
@@ -99,11 +93,11 @@ async function main() {
       runBlender(resolve(PROPS_DIR, "wear_library.py"), ["--no-render"])
     }
 
-    const blenderArgs = ["--strict"]
+    const blenderArgs = [...build.args, "--strict"]
     if (checkOnly) blenderArgs.push("--no-bake", "--no-render")
     else if (noRender) blenderArgs.push("--no-render")
 
-    runBlender(buildScript, baku ? [propDir, ...blenderArgs] : blenderArgs)
+    runBlender(build.script, blenderArgs)
   }
 
   if (!checkOnly) {

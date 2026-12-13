@@ -1,5 +1,6 @@
 {
   "id": "globe",
+  "source": "baku",
   "name": "Wayfinder's celestial globe",
   "builder": "globe",
   "bounds_m": {

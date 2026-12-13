@@ -336,28 +336,29 @@ def main():
         for f in report["failures"]:
             print(f"  - {f}")
 
+    if strict and not report["ok"]:
+        sys.exit(1)
+    if no_bake:
+        return
+
     # 2. Bake 1K PBR textures and export lod0.glb + lod1.glb
-    if not no_bake:
-        hero, export_info = prop_kit.bake_and_export(parts, spec, HERE)
-        report["export"] = export_info
-        uv = export_info.get("uv", {})
-        print(
-            f"\nExported lod0.glb ({export_info['lod0']['tris']} tris, {export_info['lod0']['bytes'] // 1024} KB) "
-            f"and lod1.glb ({export_info['lod1']['tris']} tris, {export_info['lod1']['bytes'] // 1024} KB) "
-            f"| UV coverage {uv.get('uv_coverage_pct', 0)}% (overlap {uv.get('uv_overlap_pct', 0)}%)"
-        )
-        if not no_render:
-            preview = prop_kit.render_preview_sheet(hero, HERE)
-            report["preview"] = os.path.basename(preview)
-            print(f"Rendered preview sheet: {preview}")
+    hero, export_info = prop_kit.bake_and_export(parts, spec, HERE)
+    report["export"] = export_info
+    uv = export_info.get("uv", {})
+    print(
+        f"\nExported lod0.glb ({export_info['lod0']['tris']} tris, {export_info['lod0']['bytes'] // 1024} KB) "
+        f"and lod1.glb ({export_info['lod1']['tris']} tris, {export_info['lod1']['bytes'] // 1024} KB) "
+        f"| UV coverage {uv.get('uv_coverage_pct', 0)}% (overlap {uv.get('uv_overlap_pct', 0)}%)"
+    )
+    if not no_render:
+        preview = prop_kit.render_preview_sheet(hero, HERE)
+        report["preview"] = os.path.basename(preview)
+        print(f"Rendered preview sheet: {preview}")
 
     report_path = os.path.join(HERE, "report.json")
     with open(report_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
     print(f"Wrote {report_path}")
-
-    if strict and not report["ok"]:
-        sys.exit(1)
 
 
 if __name__ == "__main__":
