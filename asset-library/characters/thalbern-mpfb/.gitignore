@@ -1,0 +1,5 @@
+work/
+proof/
+*.glb
+*.blend*
+__pycache__/

@@ -20,6 +20,11 @@ test("the game and public history agree on Thalbern, while the workspace also ke
   assert.equal(versions.find((v) => v.id === current.previous)?.previous, "thalbern-hi3d")
   assert.equal(versions[0]?.id, current.id)
   assert.ok(versions.some((f) => f.id === "thalbern-new" && f.trial))
+  const mpfb = versions.find((f) => f.id === "thalbern-mpfb")
+  assert.ok(mpfb && mpfb.trial === current.id)
+  assert.equal(mpfb.previous, current.id)
+  assert.deepEqual(mpfb.clips, current.clips)
+  assert.deepEqual(mpfb.lods.map((l) => l.triangles), current.lods.map((l) => l.triangles))
   assert.ok(versions.some((f) => f.id === current.previous && !f.trial))
   assert.ok(!published.characters.some((c) => c.versions?.some((f) => f.trial)))
   for (const cast of Object.values(castFigures(process.cwd()))) {

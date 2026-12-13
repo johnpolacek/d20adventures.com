@@ -1,0 +1,100 @@
+{
+  "Dodge 0.27 LeftArm": {
+    "base": {
+      "triangles": 9877,
+      "stretch99": 2.74,
+      "shrinkPercent": 27.57,
+      "newPairs": 384
+    },
+    "mpfb": {
+      "triangles": 9877,
+      "stretch99": 2.537,
+      "shrinkPercent": 27.8,
+      "newPairs": 505
+    }
+  },
+  "Fall 2.43 RightArm": {
+    "base": {
+      "triangles": 7998,
+      "stretch99": 2.874,
+      "shrinkPercent": 19.38,
+      "newPairs": 14
+    },
+    "mpfb": {
+      "triangles": 7998,
+      "stretch99": 2.736,
+      "shrinkPercent": 18.17,
+      "newPairs": 1
+    }
+  },
+  "Shoot 0.87 LeftHand": {
+    "base": {
+      "triangles": 3519,
+      "stretch99": 3.298,
+      "shrinkPercent": 21.99,
+      "newPairs": 96
+    },
+    "mpfb": {
+      "triangles": 3519,
+      "stretch99": 3.297,
+      "shrinkPercent": 21.71,
+      "newPairs": 103
+    }
+  },
+  "Shoot 0.93 RightHand": {
+    "base": {
+      "triangles": 3763,
+      "stretch99": 2.728,
+      "shrinkPercent": 29.67,
+      "newPairs": 132
+    },
+    "mpfb": {
+      "triangles": 3763,
+      "stretch99": 2.681,
+      "shrinkPercent": 29.46,
+      "newPairs": 142
+    }
+  },
+  "Shoot 1.40 LeftHand": {
+    "base": {
+      "triangles": 3519,
+      "stretch99": 3.298,
+      "shrinkPercent": 22.04,
+      "newPairs": 96
+    },
+    "mpfb": {
+      "triangles": 3519,
+      "stretch99": 3.297,
+      "shrinkPercent": 21.74,
+      "newPairs": 103
+    }
+  },
+  "Shoot 1.40 RightHand": {
+    "base": {
+      "triangles": 3763,
+      "stretch99": 2.741,
+      "shrinkPercent": 29.31,
+      "newPairs": 432
+    },
+    "mpfb": {
+      "triangles": 3763,
+      "stretch99": 2.682,
+      "shrinkPercent": 28.94,
+      "newPairs": 427
+    }
+  },
+  "Shoot 1.60 RightHand": {
+    "base": {
+      "triangles": 3763,
+      "stretch99": 2.745,
+      "shrinkPercent": 28.19,
+      "newPairs": 310
+    },
+    "mpfb": {
+      "triangles": 3763,
+      "stretch99": 2.741,
+      "shrinkPercent": 27.94,
+      "newPairs": 307
+    }
+  }
+}

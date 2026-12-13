@@ -1,0 +1,108 @@
+{
+  "id": "thalbern-mpfb",
+  "name": "Thalbern (MPFB hand and shoulder weights)",
+  "role": "Ranger of the Valkarr Woods",
+  "cast": [
+    "thalbern"
+  ],
+  "party": true,
+  "height": 1.82,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Hi3D v3.0 on fal, rigged by Hyper3D",
+    "triangles": 198948,
+    "cost": 2.3,
+    "made": "2026-11-19",
+    "built": "2026-12-13"
+  },
+  "rig": {
+    "bones": 59,
+    "weights": "SkinTokens seed 17 with fitted MPFB hands and shoulders"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Shoot",
+    "Swing",
+    "Dodge",
+    "Sidestep",
+    "Hit",
+    "Fall",
+    "Sneak",
+    "Run",
+    "Sprint",
+    "Sword Idle",
+    "Block",
+    "Combo",
+    "Strafe",
+    "Reel",
+    "Stumble",
+    "Stab",
+    "Throw",
+    "Cast"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "moves": {
+      "melee": "Swing",
+      "ranged": "Shoot",
+      "dodge": "Sidestep",
+      "reel": "Reel",
+      "stumble": "Stumble",
+      "stab": "Stab",
+      "throw": "Throw",
+      "cast": "Cast"
+    },
+    "lands": {
+      "Swing": 0.4,
+      "Shoot": 1.5,
+      "Stab": 0.6,
+      "Throw": 0.42,
+      "Cast": 0.65
+    },
+    "gaits": {
+      "sneak": {
+        "clip": "Sneak",
+        "speed": 0.34
+      },
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.91
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 4.35
+      },
+      "sprint": {
+        "clip": "Sprint",
+        "speed": 4.6
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 199984,
+      "megabytes": 8.28,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 20232,
+      "megabytes": 1.5,
+      "texture": 1536
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6373,
+      "megabytes": 0.9,
+      "texture": 768
+    }
+  ],
+  "compareLabel": "MPFB",
+  "previous": "thalbern-skintokens"
+}
