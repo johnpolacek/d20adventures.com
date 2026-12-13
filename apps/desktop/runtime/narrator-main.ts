@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs"
+import { existsSync, mkdirSync } from "node:fs"
 import { availableParallelism, setPriority } from "node:os"
 import { dirname, join } from "node:path"
 import { createInterface } from "node:readline"
@@ -6,6 +6,7 @@ import { AutoTokenizer, env, StyleTextToSpeech2Model } from "@huggingface/transf
 import type { Pronunciations } from "@d20/ui/sound/pronunciations"
 import { KokoroTTS } from "kokoro-js"
 import { phonemize } from "@d20/ui/sound/phonemize"
+import { resolveBundledVoice } from "./narrator-voice"
 
 // The narrator's voice for the desktop app: Kokoro on the processor, kept running while the app is open so the model
 // loads once. Each line in is a request, and each line out answers it, in turn:
@@ -73,12 +74,15 @@ function pcm16(audio: Float32Array): string {
 
 type Voice = NonNullable<Parameters<KokoroTTS["generate_from_ids"]>[1]>["voice"]
 let names: Pronunciations = {}
+const voicesDir = typeof __dirname !== "undefined" ? join(__dirname, "..", "voices") : null
+const hasVoiceFile = (id: string) => (voicesDir ? existsSync(join(voicesDir, `${id}.bin`)) : true)
 
 // A sentence spoken: its sounds made by @d20/ui/sound/phonemize.ts, so a listed name is said as listed, then given to Kokoro.
 async function speak(tts: KokoroTTS, text: string, voice: string) {
-  const sounds = await phonemize(text, voice.startsWith("a") ? "a" : "b", names)
+  const chosen = resolveBundledVoice(voice, hasVoiceFile)
+  const sounds = await phonemize(text, chosen.startsWith("a") ? "a" : "b", names)
   const { input_ids } = tts.tokenizer(sounds, { truncation: true })
-  return tts.generate_from_ids(input_ids, { voice: voice as Voice })
+  return tts.generate_from_ids(input_ids, { voice: chosen as Voice })
 }
 
 const reply = (value: unknown) => process.stdout.write(`${JSON.stringify(value)}\n`)
