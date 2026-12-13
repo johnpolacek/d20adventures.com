@@ -51,10 +51,21 @@ Its quadruped is a robot of rigid parts on 13 bones, with no skin. What carries 
 - Whether the free clip libraries hold a wolf, and whether one retargets onto our skeleton. A written gait needs no library.
 - A beast that walks on four legs and rears on two, as a bear does. Not in this plan.
 
+## Mesh2Motion trial, 2026-12-13
+
+Watch [Fire_Breath and Roar on the Forest Drake](../lab/stage-art/results/forest-drake.mp4). The left view shows the head and the right shows the whole drake. This is a motion test. The game still uses its eight lizard clips.
+
+- All eleven [dragon clips](https://github.com/Mesh2Motion/mesh2motion-app/tree/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/dragon/animations) decode on a 99-joint skeleton. [Mesh2Motion licenses its art CC0](https://github.com/Mesh2Motion/mesh2motion-app#licenses). Only Fire_Breath (3.125 s) and Roar (4.458 s) were played on the drake.
+- Fire_Breath sweeps across and back. Roar lifts the head and turns further. The lab uses the human retargeter's key reader and maps `spine_3`, `spine_4` and `mouth_upper` to `Neck`, `Neck1` and `Head` on the drake's 33-joint rig. Both moves ease back to rest. Across 76 and 108 samples respectively, all 1,305 vertices below the ankles (Y < -1.15 in the rest mesh) stayed put.
+- The drake's `Jaw` pulls both lips. Trying `mouth_lower` bent the entire snout. Cross sections through the muzzle show a closed surface with no gap between the jaws. Leave that track off until the mouth is split, lined and weighted. Fire_Breath supplies motion only. A flame effect would have to follow the muzzle.
+- The drake has no wing joints. Cross sections show space between the folded wings and the ribs, so a separate $0.20 Hyper3D `dragon` rig trial could be worthwhile for a wing lift. A rig alone cannot supply the spread membrane that flight needs. Save that spend until we want wing motion and the owner approves it. Keep the quadruped and its clips intact.
+
+To repeat, put `fire-breath.glb` and `roar.glb` from the linked folder in `asset-library/moves/m2m-dragon/`. Run `pnpm exec tsx lab/stage-art/drake-motion.ts` with the drake's `lod0.glb` on disk. It writes a separate `asset-library/moves/m2m-dragon/review/forest-drake.glb`.
+
 ## Later
 
 - The drake's wings: opened for a roar, beaten for its flight to the roofs. Bones in a `dragon` skeleton, or wings built in code as the staff is.
-- Breath: no stock clip. A head thrust forward with the jaw open, written as a turn.
+- Breath: open the mouth and attach the effect before playing the sweep in a scene.
 - Custom beast clips when stock libraries run out: [`patch-gg/anymove`](https://github.com/patch-gg/anymove) (Apache 2.0) turns a split-screen AI video (front + side) into 24 fps GLB clips for any skeleton (bat-like dragon wings, quadrupeds, rearing/roaring/slamming beasts) at about $3/usable move (~$17 for a 5-move creature). Keep parked until a boss monster truly needs it: training its per-creature DINOv2 joint reader requires a 12–24 GB NVIDIA CUDA GPU (cloud GPU), it builds its own Blender rig rather than dropping onto Hyper3D's, and its own benchmarks drop tail swipes, bird wings and 8-legged walks. Nine pre-made CC0 reference packs (`anymove:ogre`, `centaur`, `trex`, etc.) are downloadable free via `pnpm patch:assets info anymove:ogre`.
 
 ## Done
