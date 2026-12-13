@@ -101,7 +101,7 @@ async function gather(id: string, settingId: string) {
   const stagings: Record<string, unknown> = resolvedStage.stagings
   const scenes = resolvedStage.scenes
   for (const [encounter, scene] of Object.entries(scenes)) if (!stagings[scene.staging]) missing.push(`staging ${id}/${scene.staging} (scene ${encounter})`)
-  const looks = resolvedStage.looks as Record<string, { join?: Array<{ set: string }>; figures?: Record<string, string> }>
+  const looks = resolvedStage.looks as Record<string, { join?: Array<{ set: string }>; figures?: Record<string, string>; buildId?: string }>
   const setIds = new Set([...Object.values(stagings).map((s) => (s as { set?: string }).set), ...Object.values(scenes).map((s) => s.set)].filter((s): s is string => !!s))
   for (const set of [...setIds]) for (const j of looks[set]?.join ?? []) setIds.add(j.set)
   const sets: Record<string, unknown> = {}
@@ -221,15 +221,24 @@ async function gather(id: string, settingId: string) {
     const staging = stagings[scene.staging] as { cast?: { id: string }[] } | undefined
     const setsOf = [scene.set, ...(looksOf(scene.set)?.join ?? []).map((j) => j.set)]
     const named = new Set<string>()
-    strings([staging, setsOf.map((s) => sets[s]), setsOf.map((s) => looks[s])], named)
+    // Live builds always open in 3D. Keep the old paintings in the package for the gallery,
+    // but don't make the first frame wait for files the played set drops.
+    const live = !!looks[scene.set]?.buildId
+    const firstSets = setsOf.map((s) => {
+      if (!live || !sets[s]) return sets[s]
+      const { painted: _, ...built } = sets[s] as Record<string, unknown>
+      return built
+    })
+    strings([staging, firstSets, setsOf.map((s) => looks[s])], named)
     const want = new Set([...named].map((p) => p.slice(1)))
     want.add(`stage/art/${id}/${encounter}.webp`)
-    // As asset-library/play.ts stands them: full detail for three figures or fewer, the middle level for more.
+    // The desktop opens a live build on Balanced. Its lod1 must arrive before the first frame.
+    // Keep the larger model available in the background for the full-detail view.
     // Adventures whose stagings use generic party slots (hero-1..3) swap premade heroes into them at play time.
     const castIds = (staging?.cast ?? []).map((c) => c.id)
     const premades = (scene.party?.length ? (runtime.artifacts.manifest.premadeCharacterIds ?? []) : []).filter((p) => !castIds.includes(p))
     const standing = [...castIds, ...premades].map((c) => looks[scene.set]?.figures?.[c] ?? cast[c]).filter((f): f is string => !!f)
-    const detail = standing.length <= 3 ? "lod0.glb" : "lod1.glb"
+    const detail = !live && standing.length <= 3 ? "lod0.glb" : "lod1.glb"
     for (const f of standing) for (const p of figurePaths(f).filter((p) => p.endsWith("figure.json") || p.endsWith(detail))) want.add(p)
     const sceneProps = new Set<string>()
     collectHeroProps(setsOf.map((s) => sets[s]), sceneProps)

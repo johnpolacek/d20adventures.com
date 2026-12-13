@@ -876,9 +876,9 @@ export default function PipelinePage() {
                 One leaf mass in four throws no shadow, which lets pools of light reach the ground, and a lamp at the lantern lights the bark beside it.
               </p>
               <p>
-                On the Valkarr Forest Trail we tried a second way to grow the wood. We kept the trail and the cover where they stood, curled roots around each trunk and bent painted
-                fronds over the banks. The same gaps in the canopy let moonlight fall on bark, fern and mud. Open{" "}
-                <a href={`${LIBRARY}?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence&look=moonveil`}>Astra 6.3</a> and press B to see both woods from one spot.
+                The Midnight Summons opens in the forest built by Astra 6.3. We kept the trail and cover in place, curled roots around the trunks and laid drifting mist behind
+                the trees. Open the <a href={`${LIBRARY}?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence`}>Valkarr Forest Trail</a> and press B to compare
+                it with Fable 5.2 from the same spot.
               </p>
             </Step>
 
@@ -893,13 +893,17 @@ export default function PipelinePage() {
               ]}
             >
               <p>
-                This is how a blockout becomes a finished place. We capture the build as it stands, with nobody in it. An image model paints that same frame as the finished game should draw
-                it. That painting is the target, and it does not change. The idea is Anshu Chimala’s <Ext to="dreamLoop">Dream Loop</Ext>, <Ext to="dreamLoopPost">shared on X</Ext> and fitted here to sets built from code.
+                This is how a blockout becomes a finished place. We capture the opening shot with the cast in place for scenes already in play. An image model paints the same frame as we want it
+                to look in the game. That painting becomes our target. The idea is Anshu Chimala’s <Ext to="dreamLoop">Dream Loop</Ext>, <Ext to="dreamLoopPost">shared on X</Ext> and fitted here to sets built from code.
               </p>
               <p>
                 Each round we build toward it, and a blind judge scores the new frame against the target on shape, materials, light, detail and close-up. When the score stalls, the rule is to
                 stop tuning and make one large change: rebuild the model, relight the set or replace the textures. It is a high bar. The first sets through the loop stopped near 5 and needed
                 parts rebuilt.
+              </p>
+              <p>
+                We check the other seats at the table, too. At the Dragonbone Inn a tray looked right by the hearth until we saw what it hid from the party. In Valkarr we followed the
+                camera around the owlbear and moved a bank of fog back so it cleared the beast’s face. We time each shot with the cast in place.
               </p>
               <div className="pl-pair">
                 <Pic n={10} src="set-round-0.webp" width={1350} height={900} alt="The fortune teller’s tree as first built: a smooth striped trunk, a plain box for a crate, sparse grass">

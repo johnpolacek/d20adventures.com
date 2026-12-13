@@ -8,12 +8,12 @@
 
 import type { Stage } from "@d20/stage"
 import { onFootprint } from "@d20/stage/spec/walk"
-import { alternativeFor, buildAlternative } from "./alternatives"
+import { alternativeFor } from "./alternatives"
 import { addFigure, castRings, crowdShade } from "./figures"
 import { iso, isoLamps, isoSet } from "./iso"
 import { LOOKS, type Look } from "./looks"
 import { earlierLook } from "./looks-earlier"
-import { applyLook, editLook, joinLook } from "./play"
+import { applyLook, builtPlay, editLook, joinLook } from "./play"
 import { markBuiltProps, standProps } from "./hero-props"
 import { markBuiltTrees, standTrees } from "./trees"
 
@@ -185,7 +185,8 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   const cut = !!q.iso
   // The visitor's camera goes anywhere, in either view.
   isoSet(set)
-  const live = alternative?.dress ? await buildAlternative(set, staging, alternative) : null
+  // Named live builds share the game's rigged cast and camera presets on both sides of B.
+  const live = look?.buildId ? await builtPlay(set, staging ?? {}, look) : null
   if (cut && !live) {
     // The scattered crowd keeps to the ground that is kept: each scatter is cut to it and thinned to match.
     const ground = nums(q.isobox)
@@ -222,7 +223,7 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   const stage = await createStage({
     container,
     set: live?.set ?? set,
-    staging: live?.staging ?? (staging?.set === o.set ? staging : null),
+    staging: staging?.set === o.set ? (live?.staging ?? staging) : null,
     tier: "auto",
     flags: live?.flags ?? flags,
     onProgress: o.onProgress,

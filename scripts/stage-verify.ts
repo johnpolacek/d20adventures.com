@@ -12,11 +12,13 @@
 // read at a glance. Run it with --look=play, as the game shows the set.
 // --stagings=a,b checks several stagings in one run, and --night every staging whose set is graded for moonlight.
 // --light checks the light alone, for a quick pass over many stagings.
-// --look=play --alternative=moonveil checks the live comparison, including the identity of the rendered build.
+// --set=realm-of-myr/valkarr-forest-trail checks all registered stagings of a set. Use --look=play for the game,
+// --alternative=fable for its previous build. --min-fps=12 checks the measured frame rate in each shot.
 // Env: STAGE_BASE (http://localhost:3057), STAGE_CDP_PORT (9478), STAGE_OUT (test-results/stage-verify).
 
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
+import { alternativeFor } from "../asset-library/alternatives"
 import { LOOKS } from "../asset-library/looks"
 
 const BASE = process.env.STAGE_BASE || "http://localhost:3057"
@@ -33,28 +35,32 @@ const DPR = 2
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1]
 const tiers = (arg("tiers") ?? "ultra").split(",")
-const nightStagings = async () => {
+const setStagings = async (setId?: string) => {
   const { SETS, STAGINGS } = await import("../packages/stage/src/sets")
-  const night = new Set<string>()
-  for (const [key, load] of Object.entries(SETS)) if (((await load()) as { atmosphere?: { grade?: string } }).atmosphere?.grade === "neutral") night.add(key)
+  const selected = new Set<string>()
+  if (setId) selected.add(setId)
+  else for (const [key, load] of Object.entries(SETS)) if (((await load()) as { atmosphere?: { grade?: string } }).atmosphere?.grade === "neutral") selected.add(key)
   const out: string[] = []
   for (const [key, load] of Object.entries(STAGINGS)) {
     const set = ((await load()) as { set?: string }).set ?? ""
-    if (night.has(set) && LOOKS[set]?.play) out.push(key)
+    if (selected.has(set) && (setId || LOOKS[set]?.play)) out.push(key)
   }
+  if (!out.length) throw new Error(`No registered stagings for ${setId ?? "night sets"}`)
   return out
 }
 const playedSet = async (staging: string) => {
   const { STAGINGS } = await import("../packages/stage/src/sets")
   const set = ((await STAGINGS[staging]?.()) as { set?: string } | undefined)?.set ?? ""
-  return !!LOOKS[set]?.play
+  return LOOKS[set]?.play ? set : undefined
 }
 const chosenStagings = async () =>
-  process.argv.includes("--night") ? nightStagings() : (arg("stagings") ?? arg("staging") ?? "welcome-to-kordavos/the-gates-of-kordavos").split(",")
+  arg("set") || process.argv.includes("--night") ? setStagings(arg("set")) : (arg("stagings") ?? arg("staging") ?? "welcome-to-kordavos/the-gates-of-kordavos").split(",")
 const onlyShots = arg("shots")?.split(",")
 const look = arg("look")
 const alternative = arg("alternative")
 if (alternative && look !== "play") throw new Error("--alternative requires --look=play")
+const minFps = Number(arg("min-fps") ?? 0)
+if (!Number.isFinite(minFps) || minFps < 0 || (minFps && process.argv.includes("--light"))) throw new Error("Use --min-fps=<number> with frame stats enabled")
 const motion = process.argv.includes("--motion")
 // Light alone: no frame stats or budgets, and only a dark cast member's crop is written. About four times as quick.
 const lightOnly = process.argv.includes("--light")
@@ -163,10 +169,12 @@ async function main() {
       continue
     }
     const readyMs = Date.now() - t0
-    if (alternative) {
-      const rendered = await ev<string | undefined>("window.__stage.scene.userData.alternative")
-      if (rendered !== alternative) {
-        fail(`${name}: requested ${alternative}, got ${rendered ?? "default"}`)
+    const set = look === "play" ? await playedSet(staging) : undefined
+    const expected = set && (!alternative || alternative === alternativeFor(set)?.previousId) ? LOOKS[set].buildId : alternative
+    if (expected) {
+      const rendered = await ev<string | undefined>("window.__stage.scene.userData.buildId")
+      if (rendered !== expected) {
+        fail(`${name}: expected ${expected}, got ${rendered ?? "unmarked stage"}`)
         continue
       }
       pass(`${name}: rendered ${rendered}`)
@@ -180,7 +188,7 @@ async function main() {
     if (heap !== null) console.log(`NOTE: ${name}: JS heap ${heap} MB after load`)
     const cast = await ev<{ id: string; height: number }[]>("window.__stage.cast.map(c => ({ id: c.id, height: c.height }))")
     // Light is judged only as the game plays a set with a look of its own.
-    const lit = look === "play" && (await playedSet(staging))
+    const lit = !!set
     if (!lit) console.log(`NOTE: ${name}: no played look${look === "play" ? "" : " asked for"}, light not judged`)
     if (lightOnly && !lit) continue
     const shots = (await ev<string[]>("Object.keys(window.__stage.shots)")).filter((s) => !onlyShots || onlyShots.includes(s))
@@ -189,12 +197,14 @@ async function main() {
       await delay(motion ? 1600 : lightOnly ? 600 : 900)
       if (!lightOnly) {
         // Frame stats over a second of rendering.
-        const s0 = await ev<{ frame: number }>("window.__stage.stats()")
+        const sample = "({ ...window.__stage.stats(), at: performance.now() })"
+        const s0 = await ev<{ frame: number; at: number }>(sample)
         await delay(1100)
-        const s = await ev<{ fps: number; calls: number; triangles: number; cards: number; people: number; dpr: number; paintHeight: number; frame: number; aa: string }>("window.__stage.stats()")
-        const frames = s.frame - s0.frame
-        const line = `${name}/${shot}: ${s.calls} calls, ${(s.triangles / 1e6).toFixed(2)}M tris, ${s.cards}/${s.people} cards, ~${frames} fps (dpr ${s.dpr}, paint ${s.paintHeight}px, aa ${s.aa})`
+        const s = await ev<{ fps: number; calls: number; triangles: number; cards: number; people: number; dpr: number; paintHeight: number; frame: number; aa: string; at: number }>(sample)
+        const fps = (1000 * (s.frame - s0.frame)) / (s.at - s0.at)
+        const line = `${name}/${shot}: ${s.calls} calls, ${(s.triangles / 1e6).toFixed(2)}M tris, ${s.cards}/${s.people} cards, ${fps.toFixed(1)} fps (dpr ${s.dpr}, paint ${s.paintHeight}px, aa ${s.aa})`
         if (s.calls > BUDGET.calls || s.triangles > BUDGET.triangles) fail(`${line} — over budget (${BUDGET.calls} calls, ${BUDGET.triangles / 1e6}M tris)`)
+        else if (fps < minFps) fail(`${line} — below ${minFps} fps`)
         else pass(line)
         // Pixels come from the Stage's own canvas (a frame rendered on demand, read in the same task), not from the page
         // compositor: exact physical pixels, no HUD, and no dependence on the window being on screen.

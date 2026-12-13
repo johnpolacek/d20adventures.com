@@ -63,8 +63,16 @@ for (const id of ADVENTURES) await cp(resolve(root, `build/adventures/${id}/pack
 const home = JSON.parse(await readFile(resolve(root, `build/adventures/${HOME.adventure}/package.json`), "utf8")) as { needs: Record<string, string[]> }
 const premade = Object.values(PREMADE_FIGURES).flatMap((f) => [f.art.front, f.art.back, f.art.portrait].map((p) => p.slice(1)))
 const kept = [...(home.needs[HOME.encounter] ?? []), ...premade]
-// The runtime counts these as present, so they are never downloaded (runtime/files.ts).
-await writeFile(resolve(app, "src-tauri/resources/adventures/bundled.json"), JSON.stringify(kept))
+// Look-specific textures can be both named by a package and already bundled with the window.
+// Count those files as present too, so a first visit never waits for a second copy (runtime/files.ts).
+const bundled = new Set(kept)
+for (const id of ADVENTURES) {
+  const manifest = JSON.parse(await readFile(resolve(root, `build/adventures/${id}/package.json`), "utf8"))
+  for (const path of Object.keys(manifest.files)) {
+    if (path.startsWith("stage/") && existsSync(resolve(app, "public", path))) bundled.add(path)
+  }
+}
+await writeFile(resolve(app, "src-tauri/resources/adventures/bundled.json"), JSON.stringify([...bundled]))
 for (const path of kept.filter((p) => p.startsWith("stage/"))) {
   const from = resolve(root, "public", path)
   if (!existsSync(from)) continue

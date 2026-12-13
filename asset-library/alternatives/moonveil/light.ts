@@ -1,4 +1,5 @@
 import type { Stage } from "@d20/stage"
+import type { Look } from "../../looks"
 import { NOISE_TEX } from "@d20/stage/materials/noise"
 import { served } from "@d20/stage/served"
 import * as THREE from "three"
@@ -184,11 +185,11 @@ const fragment = /* glsl */ `
   }
 `
 
-export async function palette(stage: Stage, embers: THREE.Vector3[]) {
+export async function palette(stage: Stage, embers: THREE.Vector3[], files: NonNullable<Look["valkarr"]>) {
   const loader = new THREE.TextureLoader()
   const maps: THREE.Texture[] = []
   const map = async (path: string, normal = false) => {
-    const texture = await loader.loadAsync(served("/stage/" + path))
+    const texture = await loader.loadAsync(served(path))
     maps.push(texture)
     texture.colorSpace = normal ? THREE.NoColorSpace : THREE.SRGBColorSpace
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping
@@ -196,13 +197,13 @@ export async function palette(stage: Stage, embers: THREE.Vector3[]) {
     return texture
   }
   const [bark, barkNormal, soil, soilNormal, duff, leaf, far] = await Promise.all([
-    map("textures/bark-oak.jpg"),
-    map("textures/bark-oak-normal.jpg", true),
-    map("moonveil/mud_forest_baseColor.jpg"),
-    map("moonveil/mud_forest_normal.jpg", true),
-    map("moonveil/forest_leaves_02_baseColor.jpg"),
-    map("moonveil/woodland.png"),
-    map("moonveil/distance.png"),
+    map("/stage/textures/bark-oak.jpg"),
+    map("/stage/textures/bark-oak-normal.jpg", true),
+    map(files.soil),
+    map(files.soilNormal, true),
+    map(files.duff),
+    map(files.foliage),
+    map(files.distance),
   ])
   const actors = Array.from({ length: 3 }, () => new THREE.Vector3(500, 500, 1))
   const surface = (type: string, albedo?: THREE.Texture, relief?: THREE.Texture) =>

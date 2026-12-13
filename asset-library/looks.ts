@@ -9,6 +9,9 @@
 import type { TreeSwap } from "./trees"
 
 export interface Look {
+  // Identifies a live build after dressing, including when the look came from a desktop package.
+  buildId?: string
+  valkarr?: { soil: string; soilNormal: string; duff: string; foliage: string; distance: string }
   params: Record<string, string>
   materials?: Record<string, Record<string, unknown>>
   // Cast members shown as figures from the library: a cast id, and the character (asset-library/characters) who stands
@@ -382,93 +385,27 @@ export const LOOKS: Record<string, Look> = {
   },
   "realm-of-myr/valkarr-forest-trail": {
     play: true,
+    buildId: "astra-6.3",
+    // These paths also go into each encounter's download list in the desktop package.
+    valkarr: {
+      soil: "/stage/moonveil/mud_forest_baseColor.jpg",
+      soilNormal: "/stage/moonveil/mud_forest_normal.jpg",
+      duff: "/stage/moonveil/forest_leaves_02_baseColor.jpg",
+      foliage: "/stage/moonveil/woodland.png",
+      distance: "/stage/moonveil/distance.png",
+    },
     params: {
-      paint: "0",
-      isobox: "-14,-18,14,22",
+      isobox: "-12,-15,12,22",
       isowhole: "1",
-      // Bright enough that a fight reads at a glance, as a game's night does, and still dark under the canopy.
-      isolight: "3,0.35",
-      isosky: "7f9cd0",
-      isofill: "0.3",
-      // Enough of the set's haze that the far wood goes into the dark, and not so much that the near one does.
-      isohaze: "0.38",
-      // The canopy's shadow falls with a soft, broken edge, as leaves high overhead throw it.
-      isosoft: "9",
-      // A faint light on each place to hide, so it is found in the dark: the great oak, the fallen log, the mossy boulders.
-      isolamps: "-5.9,2.6,-1.4,3,6,8fa8c8;5.4,1.5,7.5,2.2,5,8fa8c8;-5.5,1.7,12.7,2.2,5,8fa8c8",
-      // A wood seen from above is all canopy. The trees over the trail to the south are left out, one that stood
-      // between that side and the clearing, and one whose leaves hung across the owlbear's face.
-      isoclear: "6.5,22,5;6,4,3;3,13,6;4,22,7;5,31,8;9,-2,2.5",
-      // Less of the frame's darkening at its edges: the near ground in the corners went to black.
-      isovignette: "0.3",
-      // A figure reflects a lit room of its own, which is warm and bright beside a wood at night.
-      figenv: "0.04",
-      // The moon along a figure's edges, so who stands in the canopy's shadow is still seen.
-      figrim: "9db4d8,0.45",
-      rings: "thalbern,wollandora",
-      bloom: "on",
+      isohaze: "1",
+      isofill: "0.68",
+      isovignette: "0.36",
+      paint: "0",
+      bloom: "off",
+      figenv: "0.2",
+      figrim: "a4c3ef,0.46",
     },
-    // Neither of the set's shafts of light: a beam read as a pane of glass.
-    // The grass shorter, so the trail and the feet on it show: knee high, it hid both.
-    edit: {
-      "oak-shaft": null,
-      "clearing-shaft": null,
-      "trail-grass": { height: [0.1, 0.3] },
-      "clearing-grass": { height: [0.12, 0.32] },
-      "verge-grass": { height: [0.16, 0.42] },
-      "dry-grass": { height: [0.12, 0.34] },
-    },
-    // The owlbear's feathers turn every way and caught the rim light all over: it glowed against the wood.
-    rim: { owlbear: 0.35 },
-    // Its model is a pale slate, and stood out of the dark wood like a lit statue. A grey and not a blue: blued, it went navy
-    // close up.
-    tint: { owlbear: "#b0b0b0" },
-    // Under a canopy nothing is lit at the height of the eye. The set's sky is a bright blue down to the ground, which
-    // showed between the trunks as a band of daylight (the owner, 2026-11-15: "it should be almost black as the forest
-    // canopy blocks all the light"). Here the sky goes to black at the horizon, the haze is black, and the far wood
-    // fades into it. Overhead it stays a night sky with a moon. The haze is a blue a shade off black, so a near trunk
-    // stands dark against the wood behind it, and the sky meets it at the horizon in the same blue: no line shows
-    // where the far ground ends.
-    // The moon comes through the leaves weaker and the night sky fills more of what they shade, so the canopy's shadow
-    // on the ground is a darker ground and not a black hole. The frame
-    // is no brighter for it: the lit ground and the leaves lose what the shadows gain. The light the camera carries is the moon's colour, not a
-    // lamp's: it lit a figure warm against the cold wood.
-    atmosphere: {
-      sky: { horizon: "#152742", mid: "#0a1424", gain: 0.3 },
-      fog: { color: "#060c15" },
-      sun: { intensity: 0.7 },
-      hemisphere: { sky: "#64799c", ground: "#0e131b", intensity: 3.6 },
-      fill: { color: "#8ea6cc" },
-    },
-    // An old wood: oaks, pines, a few birches, and the dead among them.
-    trees: {
-      files: "/stage/trees",
-      near: [1, 1],
-      rings: [16, 38],
-      thin: [62, 0.4],
-      taller: 1.45,
-      kinds: { oak: 0.3, pine: 0.26, ash: 0.18, aspen: 0.1, dead: 0.11, sapling: 0.05 },
-      without: ["oak5"],
-      hero: { "great-oak": "oak2" },
-      leaves: { aspen: "ash" },
-      // Leaves seen from below at night are dark against the sky, not pale.
-      tint: { "*": "#4c535d", aspen: "#c9d6a0", bark: "#6f6a64" },
-      // An old deep wood and not poles on a lawn. Each leaf card is cut smaller, the near ones most, and their edges
-      // are smoothed, so the crowns are fine and do not stair-step against the sky.
-      play: [-14, -18, 14, 22],
-      cards: [4, 1, 1],
-      smooth: true,
-      // Trunks of every age, some leaning, each with a faint edge of moonlight on its side and moss and roots at its
-      // foot; dead branches low on them and a broken limb here and there.
-      girth: [0.85, 1.6],
-      lean: 0.13,
-      bark: { rim: ["#9db4d8", 0.08], moss: "#24301f", roots: true, stubs: 2, limbs: 0.3 },
-      // The wood goes on past the set's own into the haze, so between the trunks there is always another trunk.
-      beyond: { count: 300, from: 44, to: 140, height: [11, 21], leaves: 0.4 },
-      // Under the crowns, outside where the game is played: saplings, young spruce, snags.
-      under: { count: 25, from: 12, to: 48, shapes: { sapling1: 0.45, pine4: 0.35, dead2: 0.2 }, height: [3, 7.5] },
-    },
-    open: "arrival",
+    rim: { owlbear: 0.32 },
     shots: {
       // From the trail, low, looking up the great oak against the moon, with the clearing beyond the fallen log.
       arrival: { iso: "9,-17.6,20.2,62", isoat: "0.5,0,7" },

@@ -1314,7 +1314,10 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
   const left = useRef(0)
   const back = useRef(0)
   // The controls panels stay hidden when an asset opens so the 3D takes center stage; a button reveals them.
-  const [controlsOpen, setControlsOpen] = useState(() => params.compare === "1" || (!!params.look && params.look === alternativeFor(params.env ?? "")?.id))
+  const [controlsOpen, setControlsOpen] = useState(() => {
+    const choice = alternativeFor(params.env ?? "")
+    return params.compare === "1" || (!!params.look && (params.look === choice?.id || params.look === choice?.previousId))
+  })
   // Full-screen expansion on desktop hides the site header and library bar too (compact phones are always full-viewport).
   const [expanded, setExpanded] = useState(false)
   const view = (o: NonNullable<typeof open>) => {

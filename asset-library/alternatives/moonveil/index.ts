@@ -7,27 +7,9 @@ import { Surface } from "./mesh"
 import { palette } from "./light"
 import { floor, height } from "./terrain"
 import { grove, distance, elders } from "./trees"
-import { LOOKS, type Look } from "../../looks"
-import layout from "./layout.json"
+import type { Look } from "../../looks"
 
-// Original deer trail and cover from 8b207b95. The encounter supplies the cast, marks and shots.
-export const dressing = layout
-export const look: Look = {
-  shots: LOOKS["realm-of-myr/valkarr-forest-trail"].shots,
-  params: {
-    isobox: "-12,-15,12,22",
-    isowhole: "1",
-    isohaze: "1",
-    isofill: "0.68",
-    isovignette: "0.36",
-    paint: "0",
-    bloom: "off",
-    figenv: "0.2",
-    figrim: "a4c3ef,0.46",
-  },
-  rim: { owlbear: 0.32 },
-}
-export async function dress(stage: Stage) {
+export async function dress(stage: Stage, maps: NonNullable<Look["valkarr"]>) {
   const group = new THREE.Group()
   group.name = "Valkarr Forest Trail (Astra 6.3)"
   const far = new Surface(),
@@ -47,7 +29,7 @@ export async function dress(stage: Stage) {
     [8.95, -3.91],
     [-4.86, -13.8],
   ].map(([x, z]) => new THREE.Vector3(x, height(x, z) + 0.26, z))
-  const loading = palette(stage, embers)
+  const loading = palette(stage, embers, maps)
   // Keep Stage's drifting mist and its near-camera fade over the replacement surfaces.
   const solid = (stage as unknown as { footprints: Footprint[] }).footprints
   for (const mesh of stage.world.children) if (mesh.name.startsWith("static:")) mesh.visible = mesh.name === "static:mist"
@@ -107,13 +89,11 @@ export async function dress(stage: Stage) {
   const lights = motes(stage, embers)
   group.add(lights)
   stage.world.add(group)
-  stage.scene.userData.alternative = "moonveil"
   return () => {
     group.removeFromParent()
     lights.material.dispose()
     for (const mesh of group.children) (mesh as THREE.Mesh).geometry.dispose()
     for (const mat of Object.values(materials)) mat.dispose()
     release()
-    delete stage.scene.userData.alternative
   }
 }

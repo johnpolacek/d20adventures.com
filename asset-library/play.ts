@@ -251,15 +251,23 @@ const motionOf = (character: string) => motionOfFolder(figureFolder(character))
 
 const folderFromModel = (model: string) => model.replace(/\/lod[012]\.glb$/, "")
 
+// Floor plans, sight checks and the renderer must see the same objects. Keep the base spec for
+// Fable and its earlier looks. Astra replaces the wood, retaining the set's marks and cameras.
+export async function playedSet(setSpec: unknown, look: Look) {
+  const layout = look.valkarr ? (await import("./alternatives/moonveil/layout.json")).default : undefined
+  const set = structuredClone(layout ? { ...(setSpec as object), ...layout } : setSpec) as LookSet
+  applyLook(set, look, lookParams(look))
+  await joinLook(set, look)
+  editLook(set, look)
+  return set
+}
+
 export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Look, opts?: { tier?: TierName | "auto" }) {
-  const set = structuredClone(setSpec) as LookSet
+  const set = await playedSet(setSpec, look)
   const staging = structuredClone(stagingSpec) as StagingLike
   delete set.painted
   staging.painted = false
   const q = lookParams(look)
-  applyLook(set, look, q)
-  await joinLook(set, look)
-  editLook(set, look)
   if (look.trees) markBuiltTrees(set)
   const props = markBuiltProps(set)
   const cast = staging.cast ?? []
@@ -303,6 +311,8 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
   // On balanced/mobile tiers, let the quality tier keep bloom disabled (saves 10 HalfFloat targets + blur passes).
   const flags: Partial<Flags> = {
     figures: true,
+    // The desktop game runs Balanced. Keep the trail's distance blur there, leaving Mobile alone.
+    ...(look.valkarr && opts?.tier === "balanced" ? { dof: true } : {}),
     ...(q.paint === "0" ? { brush: 0 } : {}),
     ...(!lowTier && q.bloom ? { bloom: q.bloom === "on" } : {}),
   }
@@ -319,7 +329,11 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
         look.trees ? standTrees(stage, solid, set, look.trees) : null,
         props.length ? standProps(stage, props, { env }) : null,
       ])
+      const removeForest = look.valkarr ? await (await import("./alternatives/moonveil")).dress(stage, look.valkarr) : null
+      if (look.buildId) stage.scene.userData.buildId = look.buildId
       return () => {
+        if (look.buildId) delete stage.scene.userData.buildId
+        removeForest?.()
         lit.dispose()
         wood?.stop()
         heroProps?.stop()

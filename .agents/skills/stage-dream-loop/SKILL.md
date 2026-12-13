@@ -9,7 +9,9 @@ A picture of the finished set is the target. Build toward it, have someone who d
 
 The idea is from [achimala/dream-loop](https://github.com/achimala/dream-loop), fitted to sets built in `packages/stage`. The scoring habits are `workflow-score-to-target`, beside this skill. Read `packages/stage/AGENTS.md` first.
 
-Not for a set with a `painted` section. There the painting is the set: see “Painted sets” in `lab/stage-art/README.md`.
+Use the loop for a built environment, including one with old paintings still in its spec when the game uses `play: true`. For a scene that actually plays as a painting, see “Painted sets” in `lab/stage-art/README.md`.
+
+Before choosing a shot, read [Building the next environment](../../../asset-library/README.md#building-the-next-environment). It carries the Dragonbone Inn and Valkarr Forest Trail reviews, with the checks for moving cameras and shared sets.
 
 ## What outranks the target
 
@@ -22,6 +24,8 @@ Not for a set with a `painted` section. There the painting is the set: see “Pa
 
 ## Setup
 
+Reuse a running dev server when available. Set `STAGE_BASE` to its URL for verification. Start the server below only if none is running.
+
 ```sh
 pnpm exec next dev -p 3057
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --user-data-dir=<scratchpad>/chrome-profile --remote-debugging-port=9478 --force-device-scale-factor=2 --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding
@@ -29,13 +33,13 @@ export STAGE_ART_DESKTOP=~/Desktop/<set>-dream
 S="staging=<adventure>/<encounter>"
 ```
 
-Stop the server and that Chrome when the loop ends.
+Stop only the server and Chrome you started when the loop ends.
 
 For a set the game plays in a look (`play: true` in `asset-library/looks.ts`), judge it as it is played: `capture.ts --page=stage --heroes "--q=staging=<adventure>/<encounter>&look=play"`, with its cast as their figures. Paint the targets from those frames, cast and all, and copy the look's entry into `asset-library/looks-earlier.ts` before the first round, so the library can switch the place between before and after, live.
 
 ## 1. Pick the shots
 
-One to three of the staging's own shots, the ones the set is played from. Every round captures the same shots at the same tier and size.
+Pick one to three of the staging's own shots for scoring. Include the opening and a difficult reverse or close-up. Every round captures the same shots at the same tier and size. List the remaining cameras and encounters as preservation checks. Watch each important move, especially the first frame that reveals a threat.
 
 ## 2. Capture round 0 and paint the target
 
@@ -45,7 +49,7 @@ node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx lab/
 node --import tsx lab/stage-art/repaint.ts drift <set>-r0-<shot> <set>-target-<shot>
 ```
 
-- The plate is the build as it stands, with nobody in it. The target is that frame as the finished game would draw it, not a film still or concept art.
+- For a played look, use the cast and `&look=play` as above. Use the empty plate in the example for a blockout. The target is that frame as the finished game would draw it, not a film still or concept art.
 - `--cli` paints through the active asset painter (default: `gemini-api` with `gemini-nano-banana-3` on `GEMINI_IMAGE_API_KEY`; pass `--painter=codex` or `ASSET_PAINTER=codex` to switch back to Codex CLI). Without `--cli` it calls `gpt-image-2` directly, so ask first.
 - `--detail` names real materials and the light, as `GATE.detail` in `repaint.ts` does. Never ask for flat or simple art. Name what the set has: the barge's wooden shutters came back as canvas when the wording said awnings.
 - Paint one target at a time if two at once are refused with a 429.
@@ -127,6 +131,10 @@ A `no` blocks promoting the round to `best` until the regression is fixed or rev
 - A score rise under half a point without a `BETTER` pairwise verdict is noise, not progress. On the barge the score moved 0.3 between rounds with no clear cause.
 
 Past the bar, if the owner wants more, paint a new target from the current plate and loop again.
+
+## Verify the build
+
+Run the [comparison and play checks](../../../asset-library/README.md#taking-a-comparison-into-play) for the requested destination. Review every gameplay camera with cast, including the weakest shot. Test the game's Balanced tier as well as the art review tier. A comparison stays separate until the owner chooses it. After promotion, rerun the checks with no alternative selected. Include the measured build id and slowest shot in the report.
 
 ## Report
 
