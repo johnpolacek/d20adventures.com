@@ -4,6 +4,7 @@
 //   pnpm exec next dev -p 3057
 //   Chrome with --remote-debugging-port=9478 --force-device-scale-factor=2 (see scripts/stage-verify.ts)
 //   node --import tsx lab/stage-art/capture.ts --name=plain [--q=backdrop=stones-backdrop.webp] [--shots=stones,river] [--camera]
+//   For gameplay reviews, --expect-build=<id> checks the live scene before saving any frames.
 //
 // Writes lab/stage-art/raw/captures/<name>-<shot>.png, and with --camera the shot's camera as <name>-<shot>.json.
 // It first deletes captures older than a week (prune.ts), except those raw/captures/keep.txt names.
@@ -24,8 +25,14 @@ async function main() {
   const name = arg("name") ?? "view"
   const q = arg("q") ?? ""
   const only = arg("shots")?.split(",")
+  const expected = arg("expect-build")
+  if (expected !== undefined && !expected.trim()) throw new Error("--expect-build needs a build id")
   const tab = (await (await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: "PUT" })).json()) as { id: string; webSocketDebuggerUrl: string }
   const ws = new WebSocket(tab.webSocketDebuggerUrl)
+  const closeTab = async () => {
+    ws.close()
+    await fetch(`http://127.0.0.1:${PORT}/json/close/${tab.id}`).catch(() => null)
+  }
   await new Promise((r, j) => {
     ws.onopen = r
     ws.onerror = j
@@ -73,8 +80,6 @@ async function main() {
   // --dpr=1: a lighter page, for measuring rather than judging.
   await send("Emulation.setDeviceMetricsOverride", { width: 1350, height: 900, deviceScaleFactor: Number(arg("dpr") ?? 2), mobile: false })
   await send("Emulation.setFocusEmulationEnabled", { enabled: true })
-  await mkdir(OUT, { recursive: true })
-  await pruneCaptures()
   // --page=stage: /dev/stage, the game's own stage page, where &look=play builds a set as the game plays it (play.ts).
   const page = arg("page") === "stage" ? "stage" : "stage-lab"
   const url = `${BASE}/dev/${page}?motion=${process.argv.includes("--motion") || arg("glide") ? 1 : 0}&tier=${arg("tier") ?? "high"}${q ? `&${q}` : ""}`
@@ -90,6 +95,16 @@ async function main() {
   }
   if (!ready) throw new Error(`never ready: ${url}`)
   await delay(2000)
+  if (expected) {
+    const rendered = await ev<string | undefined>("window.__stage.scene.userData.buildId")
+    if (rendered !== expected) {
+      await closeTab()
+      throw new Error(`Expected ${expected}, got ${rendered ?? "unmarked stage"} at ${url}`)
+    }
+    console.log(`${name}: rendered ${rendered}`)
+  }
+  await mkdir(OUT, { recursive: true })
+  await pruneCaptures()
   // --pano=x,y,z: the set as 360 panoramas from that point, in colour and as depth, for the splat track (pano in lab.ts).
   const pano = arg("pano")?.split(",").map(Number)
   if (pano) {
@@ -176,8 +191,7 @@ async function main() {
     console.log(`${name}-${shot}`)
   }
   if (exceptions.length) console.log(`page exceptions: ${exceptions.slice(0, 3).join(" | ")}`)
-  ws.close()
-  await fetch(`http://127.0.0.1:${PORT}/json/close/${tab.id}`).catch(() => null)
+  await closeTab()
 }
 
 main().catch((err) => {

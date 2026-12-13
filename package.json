@@ -84,6 +84,7 @@
     "packages:creator": "tsx scripts/creator-package.ts",
     "studio:mcp": "tsx scripts/studio-mcp-server.ts",
     "clean:space": "tsx scripts/clean-space.ts",
+    "stage:brief": "tsx scripts/stage-brief.ts",
     "stage:check": "node scripts/heavy-lock.mjs stage:check -- tsx scripts/stage-check.ts",
     "stage:plans": "tsx scripts/stage-plans.ts",
     "stage:plans:check": "tsx scripts/stage-plans.ts --check",

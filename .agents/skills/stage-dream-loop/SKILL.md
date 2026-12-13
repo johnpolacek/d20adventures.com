@@ -1,6 +1,6 @@
 ---
 name: stage-dream-loop
-description: Raise a built stage set's look toward a painted target, round by round. An image model paints one of the set's own shots as the finished game would draw it, the set is built toward that picture, and a fresh judge scores the live frame against it until it reaches the bar or stalls. Use when asked for a "dream loop", to make a set look much better, to "get this set to 8", or to close the gap between a set and a picture of it.
+description: Build, rebuild or art-direct a finished 3D game environment in D20 Adventures. Use even for a place name alone like “Build the Old Standing Stones”. Find its story and cameras, iterate against painted targets in the game renderer and deliver a live Asset Library comparison. Also use for a dream loop, a visual score target or closing the gap between a set and its reference.
 ---
 
 # Stage dream loop
@@ -11,31 +11,41 @@ The idea is from [achimala/dream-loop](https://github.com/achimala/dream-loop), 
 
 Use the loop for a built environment, including one with old paintings still in its spec when the game uses `play: true`. For a scene that actually plays as a painting, see “Painted sets” in `lab/stage-art/README.md`.
 
-Before choosing a shot, read [Building the next environment](../../../asset-library/README.md#building-the-next-environment). It carries the Dragonbone Inn and Valkarr Forest Trail reviews, with the checks for moving cameras and shared sets.
+## Start from a place name
+
+1. Run `pnpm stage:brief "Old Standing Stones"` from the repo root with the requested name. It lists the story files, set, stagings, openings, cast and cameras across adventures, including package-only scenes. Resolve ambiguous titles by setting and adventure. Use the full set id if needed.
+2. Read the listed art direction, adventure, location, encounters and stagings. Read the set brief if listed, such as [Old Standing Stones](references/realm-of-myr/old-standing-stones.md). With no brief, derive the purpose, continuity and reveals from the story. Read [Building the next environment](../../../asset-library/README.md#building-the-next-environment) and the comparison instructions below it.
+3. For a fresh interpretation, study the original layout, current structural data, camera paths and neighboring scenes first. Keep the competing build's art, implementation, renders and scores out of the design and judging rounds. Develop a distinct concept, then register your own first pass for round 0. Aim for the richness of illustrated 5E fantasy art in live 3D. Replace any geometry, materials, lighting or effects that hold it back.
+4. For a place already in play, deliver a separate interactive 3D version in the Asset Library. Preserve the game default until John chooses a version. For an explicit refinement of an existing version, iterate on that version.
+
+Work on `main`. Leave other sessions' edits alone. Report blocked repository access immediately. Follow the repo's Patch and Blender instructions. Ask before any paid service or external generation credits, including for targets. Continue work that needs no credits while waiting.
 
 ## What outranks the target
 
-- The target says how things look, never where they stand. Walls, doors, rails, cover and the cast's spots stay where the set and its stagings put them.
-- After a change to a set or a staging: `pnpm stage:plans`, then `pnpm stage:check`, `pnpm stage:plans:check` and `pnpm stage:director`. A round that fails them is not scored.
-- Each shot stays inside 300 draw calls and 2.5 million triangles (`scripts/stage-verify.ts`). `capture.ts --fps` prints both.
+- Preserve landmarks, routes, collision, cover, cast marks, facing, movement, staging, lenses and cameras. Keep the writing, rules, reveals and discovery conditions intact.
+- Regenerate plans with `pnpm stage:plans` for set, staging or played layout changes. Run `pnpm stage:check`, `pnpm stage:plans:check` and `pnpm stage:director`. These check the game default. Check the alternate layout against the same plan and sight lines separately. A failed round is not scored.
+- Each shot with the cast must hold at least 12 FPS within 300 draw calls and 2.5 million triangles. Use `scripts/stage-verify.ts` for measured results.
 - Frames are judged at device scale 2, whole and as native-pixel crops. A whole frame shown small hides blocky models.
 - Measure what can be measured: drift, frame rate, calls, triangles. The judge scores only the rest.
 - A set's loop changes that set and its own builder. Trees and other shared builders also stand in painted sets, whose paintings were made over them, so a gap in one is reported and not fixed here.
 
 ## Setup
 
-Reuse a running dev server when available. Set `STAGE_BASE` to its URL for verification. Start the server below only if none is running.
+Reuse a running dev server when available. Otherwise start `pnpm exec next dev -p 3057`. Use its actual URL below. Substitute the values from the brief and the registered build. The example assumes the first Stones comparison is ready.
 
 ```sh
-pnpm exec next dev -p 3057
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --user-data-dir=<scratchpad>/chrome-profile --remote-debugging-port=9478 --force-device-scale-factor=2 --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding
-export STAGE_ART_DESKTOP=~/Desktop/<set>-dream
-S="staging=<adventure>/<encounter>"
+SET=realm-of-myr/old-standing-stones
+S="staging=the-midnight-summons/meeting-at-the-stones&look=play"
+BUILD=astra-6.3
+SHOT=stones
+export STAGE_ART_DESKTOP="$HOME/Desktop/${SET##*/}-dream"
+export STAGE_BASE=http://localhost:3000
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --user-data-dir="$(mktemp -d)" --remote-debugging-port=9478 --force-device-scale-factor=2 --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding &
 ```
 
 Stop only the server and Chrome you started when the loop ends.
 
-For a set the game plays in a look (`play: true` in `asset-library/looks.ts`), judge it as it is played: `capture.ts --page=stage --heroes "--q=staging=<adventure>/<encounter>&look=play"`, with its cast as their figures. Paint the targets from those frames, cast and all, and copy the look's entry into `asset-library/looks-earlier.ts` before the first round, so the library can switch the place between before and after, live.
+For a new comparison, use [the same build in both renderers](../../../asset-library/README.md#building-a-live-comparison) from round 0 onward. For a requested edit to the game default, preserve its dated look first and omit `&alternative=…`. Omit `--expect-build` only for legacy looks with no build id.
 
 ## 1. Pick the shots
 
@@ -44,13 +54,18 @@ Pick one to three of the staging's own shots for scoring. Include the opening an
 ## 2. Capture round 0 and paint the target
 
 ```sh
-node --import tsx lab/stage-art/capture.ts --name=<set>-r0 --tier=ultra --camera --fps "--q=$S&cast=off" --shots=<shot>,<shot>
-node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx lab/stage-art/repaint.ts <set>-r0-<shot> target --cli --as=<set>-target-<shot> "--place=<what the shot shows>" "--detail=<its materials and its light>"
-node --import tsx lab/stage-art/repaint.ts drift <set>-r0-<shot> <set>-target-<shot>
+NAME="${SET##*/}-$BUILD"
+node --import tsx lab/stage-art/capture.ts --name="$NAME-r0" --page=stage --tier=high --heroes --fps "--q=$S&alternative=$BUILD" "--expect-build=$BUILD"
 ```
 
-- For a played look, use the cast and `&look=play` as above. Use the empty plate in the example for a blockout. The target is that frame as the finished game would draw it, not a film still or concept art.
-- `--cli` paints through the active asset painter (default: `gemini-api` with `gemini-nano-banana-3` on `GEMINI_IMAGE_API_KEY`; pass `--painter=codex` or `ASSET_PAINTER=codex` to switch back to Codex CLI). Without `--cli` it calls `gpt-image-2` directly, so ask first.
+Choose a painter before running the next step. Even `--cli` defaults to `gemini-api` on `GEMINI_IMAGE_API_KEY`, which can spend credits. `--painter=codex` selects Codex CLI. Without `--cli` or a painter flag it calls `gpt-image-2` directly. Run paid commands only after approval.
+
+```sh
+node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx lab/stage-art/repaint.ts "$NAME-r0-$SHOT" target --cli --as="$NAME-target-$SHOT" "--place=<what the shot shows>" "--detail=<its materials and its light>"
+node --import tsx lab/stage-art/repaint.ts drift "$NAME-r0-$SHOT" "$NAME-target-$SHOT"
+```
+
+- Paint from the actual gameplay frame with the figures present, keeping the staging, scale and lens. Use original concept art, textures and atmospheric assets where helpful.
 - `--detail` names real materials and the light, as `GATE.detail` in `repaint.ts` does. Never ask for flat or simple art. Name what the set has: the barge's wooden shutters came back as canvas when the wording said awnings.
 - Paint one target at a time if two at once are refused with a 429.
 - Drift is how well the painter kept the plate's edges. Chance is 75% within 8 px, and GPT Image 2 scored 98%. Paint again when a target falls well short, or adds, moves or drops anything.
@@ -63,7 +78,7 @@ node --import tsx lab/stage-art/repaint.ts drift <set>-r0-<shot> <set>-target-<s
 
 1. Build toward the target: models, materials, textures, light, dressing. Sets are in `packages/stage/src/sets`, their parts in `builders`, `kit` and `materials`. Look for textures, models and skies on Poly Haven first, as `packages/stage/AGENTS.md` says. For a model worth generating, see “Asset library” in `lab/stage-art/README.md`. Keep each round focused on one or two targeted gaps so regressions are easy to isolate.
 2. Run the checks above.
-3. Capture again as `--name=<set>-r<n>`, with the same flags.
+3. Capture again as `--name="$NAME-r1"` and so on, with the same flags. Inspect every camera and speaker view with the cast. Replay cuts and moves in story order. Look for repetition, flat surfaces, false scale, distracting motion and anything that gives away a reveal. Use `--glide=from,to,ms` with a distinct capture name to inspect a transition.
 4. Cut three crops per shot, the same rectangles from the live frame and the target: the nearest surface, the main prop, a light (covering the shot's critical features). Check the two pictures are the same size first.
 5. Hand them to the judge, plus the pairwise and preservation gates against `best`.
 6. If the round is `WORSE` or fails preservation, revert or fix the regression before moving on. Promote it to `best` only when pairwise is `BETTER` and preservation is `yes` (a `SAME` round does not replace `best`). Then fix the next gap the judge named, failing critical features and the lowest line first.
@@ -72,7 +87,7 @@ node --import tsx lab/stage-art/repaint.ts drift <set>-r0-<shot> <set>-target-<s
 node -e 'const s=require("sharp");const [,src,out,l,t]=process.argv;s(src).extract({left:+l,top:+t,width:900,height:600}).toFile(out)' <picture> <crop>.png <left> <top>
 ```
 
-Live frames are `lab/stage-art/raw/captures/<set>-r<n>-<shot>.png`. Copy each round's frames to the Desktop folder.
+Live frames are `lab/stage-art/raw/captures/<name>-r<n>-<shot>.png`. Copy each round's frames to the Desktop folder.
 
 ## The judge
 
@@ -134,8 +149,10 @@ Past the bar, if the owner wants more, paint a new target from the current plate
 
 ## Verify the build
 
-Run the [comparison and play checks](../../../asset-library/README.md#taking-a-comparison-into-play) for the requested destination. Review every gameplay camera with cast, including the weakest shot. Test the game's Balanced tier as well as the art review tier. A comparison stays separate until the owner chooses it. After promotion, rerun the checks with no alternative selected. Include the measured build id and slowest shot in the report.
+Run the [comparison checks](../../../asset-library/README.md#building-a-live-comparison) for every encounter sharing the set. Follow [Taking a comparison into play](../../../asset-library/README.md#taking-a-comparison-into-play) only on request. Put reusable discoveries in the narrowest pipeline doc or tool. Commit only your work on `main`. Do not push.
 
 ## Report
 
-For each shot: the score by round, such as “5.5 → 7 → 8.5”, pairwise verdicts and any reverted rounds, critical-feature pass/fail results, preservation status, the target beside the first and best frames, what is still short and why, and which numbers were measured and which judged.
+Lead with direct Asset Library links to both builds and representative game renders. Include a labeled contact sheet of all gameplay cameras and each target beside the first and best frames. Keep the detailed review in an attached report if long.
+
+Separate measured build id, tier, slowest shot, FPS with cast, calls, triangles and light from judged scores. Record scores by round, critical features, blind comparisons, preservation and reversions. Summarize the creative decisions, remaining weaknesses, pipeline improvements, checks and commit hash.

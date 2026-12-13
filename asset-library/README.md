@@ -95,12 +95,30 @@ The owner, 2026-11-23: "it would be nice to be able to have the old and new vers
 
 ### Building the next environment
 
-Read the setting's art direction, location and encounter beats. Follow the [stage dream loop](../.agents/skills/stage-dream-loop/SKILL.md) for the rounds, blind reviews and stopping rule. Save the opening, a reverse angle and the closest story detail. For each, write what the player should notice first and what must stay hidden. Track the weakest view with the best one.
+Run `pnpm stage:brief "Old Standing Stones"` with the place name or full set id. It finds the story files, cast and authored cameras without showing the competing art. Follow the [stage dream loop](../.agents/skills/stage-dream-loop/SKILL.md) for the brief, rounds, blind reviews and stopping rule. Save the opening, a reverse angle and the closest story detail. For each, write what the player should notice first and what must stay hidden. Track the weakest view with the best one.
 
 - **Start from the playable space.** Save the original marks, cover, routes, cast, camera paths and the generated floor plan. A fresh build can replace every visible surface. Use the same anchors for the new forms and for collision. Compare the regenerated plan with the original layout. Look for a camera clearance edit that silently removed a solid. Check every encounter sharing the set, including package-only scenes in the adventure’s `stage/scenes.json`.
 - **Give each view a reason to look closer.** At Dragonbone Inn, blue light through the narrow windows separates the hearth from the back of the room. Four full tankards mark the party's table. Coins mark the watchers' quieter one. A tray that improved one shot blocked another. Check the table from both seats. Read the skull's jaw in silhouette, then the fire and carvings at conversation distance. Reduce detail on small fittings before sacrificing that silhouette. Light the watchers enough to read their faces.
 - **Build depth in layers.** At Valkarr, heavy branches frame a path through a dark foreground, pale mist catches between the trunks and the far trees overlap beyond it. Keep wet reflections local to canopy gaps. Use the Stage's `mist` banks for movement and lens focus for distance blur. Test each separately. If a bank crosses the cast or a straight edge appears against the floor, move it behind the action and check the full orbit. Preserve the dark horizon. Tune the figure's fill and rim light before raising exposure across the forest.
 - **Judge in motion.** Walk the approach and play the reveal with the cast present. Check the near and far ends of the move, the midpoint and the instant a subject comes out of cover. Look for fog edges, duplicate shadows, foliage clipping, focus jumps and early reveals. Check the cuts in story order. A better still can make a worse scene.
+
+### Building a live comparison
+
+Start here when rebuilding a place. Leave the existing game default and dated views intact until the owner chooses a build.
+
+1. In `alternatives.ts`, register a lazy import from `alternatives/` for the exact set. Label both sides by model and version. Use a stable id matching the alternative's `Look.buildId`. Keep nicknames out of labels and new URLs.
+2. Route layout through `playedSet` and rendering through `builtPlay` in `play.ts`. The library's `scene.ts` merges an optional `dressing`, but the dev stage takes only the alternative's look. Put geometry needed by both in their shared build path. Scope it to the selected look and dispose it on switches. Keep asset paths serializable and test them as described below before promotion.
+3. Use `/settings/<setting>/assets?env=<set>&view=iso&scene=<adventure>/<staging>&look=<build-id>` in the library. In the game renderer use `/dev/stage?staging=<adventure>/<staging>&look=play&alternative=<build-id>`. Without that last parameter each opens the default. Use the dream loop's `--expect-build` when capturing. Reject screenshots from the wrong build.
+4. Benchmark every registered staging with a fresh output folder. Use the set and build ids from the dream loop setup. Repeat with `--motion` and a different folder, then watch actual director takes and transitions. The verifier jumps to each shot.
+
+```sh
+STAGE_OUT="test-results/${SET##*/}-$BUILD-r0" pnpm stage:verify \
+  --set="$SET" --look=play --alternative="$BUILD" --tiers=balanced,high --min-fps=12
+```
+
+5. Confirm the rendered id, expected cast and figure count. Check card fallbacks, shader errors, calls, triangles, cast light and slowest FPS on each tier. Inspect hidden or skipped cast and native crops. Check package-only scenes through the desktop loader with the candidate look supplied locally. The verifier covers registered stagings only.
+6. Once the independent design is ready, open both links in a browser. Use the existing controls in `ui/library.tsx` and camera handling in `ui/scene.tsx`. In Stage and Isometric, select encounters, cast and camera presets. Move freely, then press B twice with controls hidden. Compare position, target and field of view before and after each switch. Check the Look control, reloading each link, dated views and sibling sets. Verify both builds remain fully interactive.
+7. Extend `asset-library/environments.test.ts` for layout, build selection and isolation. Run `pnpm exec tsx --test asset-library/*.test.ts`, `pnpm --filter @d20/stage test`, `pnpm --filter @d20/stage check`, `pnpm typecheck`, the dream loop's plan, sight and director checks, and `pnpm packages:check`. Verify candidate map paths on disk separately. Package checks follow the played look.
 
 ### Taking a comparison into play
 
@@ -124,7 +142,7 @@ The owner, 2026-11-23: "i wanted to see the iso view of the before and after".
 - The Dragonbone Inn also offers a separate 3D build. Open [the comparison](/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex) or use Controls → Look. Press B for Fable 5.2 (current) or Astra 6.3 (dusk), even with the controls hidden. Morning keeps its own encounter and cameras. The alternate room loads only in the library.
 - [Valkarr Forest Trail, Astra 6.3](/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence) opens on the game's walking shot. [Fable 5.2](/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence&look=fable) keeps the former wood. B changes the build at the same camera position. Both use the encounter's animated cast and shots.
 - For dated entries, only the look switches. What changed in a set, a staging or the engine shows on both sides: on 2026-11-23, the cottage's door and the soft contact shadows.
-- Before a round of work on a played look, copy its entry in `looks.ts` into `looks-earlier.ts`.
+- Before changing a played look in place, copy its entry in `looks.ts` into `looks-earlier.ts`. A separate alternative leaves that entry alone.
 
 ## One command
 

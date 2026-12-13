@@ -791,13 +791,14 @@ export default function PipelinePage() {
               n={1}
               title="A Scene for the Encounter"
               stamps={[
-                ["File", "packages/stage/src/stagings/<adventure>/scenes.json"],
+                ["Find a Place", "pnpm stage:brief \"Old Standing Stones\""],
+                ["File", <>packages/stage/src/stagings/<wbr />{"<adventure>"}/scenes.json</>],
                 ["Holds", "Set, staging, place name, opening line"],
               ]}
             >
               <p>
-                Each encounter in an adventure names a set, a staging and a line that says where it is. Nothing reads the story and builds a place on its own. A person or an agent decides what
-                the place needs, and one set often serves several encounters.
+                One set often serves several encounters. We look up a place by name to find who stands there and which cameras tell each part of the story.
+                The search includes scenes that live only in an adventure package.
               </p>
             </Step>
 
@@ -903,7 +904,8 @@ export default function PipelinePage() {
               </p>
               <p>
                 We check the other seats at the table, too. At the Dragonbone Inn a tray looked right by the hearth until we saw what it hid from the party. In Valkarr we followed the
-                camera around the owlbear and moved a bank of fog back so it cleared the beast’s face. We time each shot with the cast in place.
+                camera around the owlbear and moved a bank of fog back so it cleared the beast’s face. We compare new builds in the Asset Library before choosing one for play.
+                We check which version the game drew before saving pictures and timing each shot with the cast in place.
               </p>
               <div className="pl-pair">
                 <Pic n={10} src="set-round-0.webp" width={1350} height={900} alt="The fortune teller’s tree as first built: a smooth striped trunk, a plain box for a crate, sparse grass">
@@ -953,7 +955,7 @@ export default function PipelinePage() {
                         <code>pnpm stage:verify</code>
                       </td>
                       <td>It builds in a browser, and each shot’s cost and light</td>
-                      <td>300 draw calls, 2.5M triangles, the cast lit to 45 of 255</td>
+                      <td>At least 12 FPS with the cast on Balanced and High, at most 300 draw calls and 2.5M triangles, the cast lit to 45 of 255</td>
                     </tr>
                     <tr>
                       <td>
