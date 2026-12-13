@@ -198,6 +198,7 @@ async function main() {
       emit,
       stopped: () => stopController.signal.aborted,
       live: followed.live,
+      quiet: followed.quiet,
       wakes: (listener) => {
         wakeListeners.add(listener)
         return () => void wakeListeners.delete(listener)

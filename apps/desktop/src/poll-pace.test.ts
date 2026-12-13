@@ -51,3 +51,18 @@ test("PollPace waits out a hidden page until it is shown again", async () => {
     delete g.document
   }
 })
+
+test("PollPace slows on once idle, and stir wakes it only then", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"] })
+  const pace = new PollPace(1000, 4000, { afterMs: 60_000, maxMs: 30_000 })
+  for (let i = 0; i < 10; i++) pace.next(false)
+  assert.equal(pace.next(false), 4000)
+  pace.stir()
+  assert.equal(pace.next(false), 4000)
+  t.mock.timers.tick(60_000)
+  assert.equal(pace.idling, true)
+  assert.equal(pace.next(false), 30_000)
+  pace.stir()
+  assert.equal(pace.idling, false)
+  assert.equal(pace.next(false), 1000)
+})

@@ -361,9 +361,11 @@ export type HostWorkerPhase =
 // How long the worker waits between asks for work, by how long it has been since the last job, while it cannot follow
 // its queue live.
 const idlePause = (idleMs: number) => (idleMs < 30_000 ? 1500 : idleMs < 180_000 ? 4000 : 8000)
-// While it follows its queue live, a queued job wakes it at once, so it asks only this often. Each ask tells guests the
-// host is online, and the website marks that at most every 30s and shows the host offline after 90s without it.
+// While it follows its queue live, a queued job wakes it at once, so it asks only this often.
 const LIVE_PAUSE_MS = 20_000
+// With that queue empty and guests told the host is online by beats (host-watch.ts), it asks only in case a wake was
+// missed, so a game left open costs next to nothing.
+const QUIET_PAUSE_MS = 10 * 60_000
 
 export async function hostLoop(opts: {
   adventureId: string
@@ -391,6 +393,8 @@ export async function hostLoop(opts: {
   wakes?: (listener: () => void) => () => void
   // Whether the queue is followed live just now (host-main.ts). Without it the worker asks every few seconds.
   live?: () => boolean
+  // Whether that queue is empty and the host's beats reach guests without an ask (host-watch.ts).
+  quiet?: () => boolean
   // Optional eval/runtime telemetry passed to each job's GmPorts.
   meter?: GmMeter
 }) {
@@ -704,7 +708,8 @@ export async function hostLoop(opts: {
     await finish(job._id, result).catch((error) => opts.emit({ type: "offline", error: error instanceof Error ? error.message : String(error) }))
     opts.emit("error" in result ? { type: "failed", jobId: job._id, error: result.error } : { type: "done", jobId: job._id })
   }
-  // Followed live, the queue wakes the worker when a job is queued, and it asks otherwise every 20s. Without that it asks
+  // Followed live, the queue wakes the worker when a job is queued, and it asks otherwise every 20s, or every 10 minutes
+  // while the queue is empty. Without that it asks
   // every 1.5s, every 4s once nothing has come for 30s, and every 8s once nothing has come for 3 minutes. Either way the
   // host's own actions wake it at once (host-main.ts), and a reaction offer that runs out is played on when it does.
   let lastWork = Date.now()
@@ -753,7 +758,7 @@ export async function hostLoop(opts: {
       } else if (worker.phase === "idle" && worker.retryFollowAt !== retryFollowAt) {
         worker = transition({ phase: "idle", retryFollowAt })
       }
-      const pause = opts.live?.() ? LIVE_PAUSE_MS : idlePause(Date.now() - lastWork)
+      const pause = opts.quiet?.() ? QUIET_PAUSE_MS : opts.live?.() ? LIVE_PAUSE_MS : idlePause(Date.now() - lastWork)
       await opts.wait(retryFollowAt === null ? pause : Math.min(pause, Math.max(1500, retryFollowAt - Date.now())))
       continue
     }

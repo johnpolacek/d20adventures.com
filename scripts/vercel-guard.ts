@@ -27,6 +27,8 @@ const IMAGE_TRANSFORM_MODULES = new Set(["sharp", "@/asset-library/og-card"])
 const PUBLIC_PATHS_MUST_NOT_MATCH = [
   "/",
   "/about",
+  "/api/desktop/host/store",
+  "/api/desktop/host/j57abc123/jobs",
   "/assets",
   "/hosting",
   "/licenses",
@@ -50,6 +52,8 @@ const AUTH_PATHS_MUST_MATCH = [
   "/admin",
   "/admin/sponsors",
   "/api/adventure/watch/j57abc123",
+  "/api/desktop/devices",
+  "/api/desktop/link/approve",
   "/api/user/active-adventure",
   "/mailing-list",
   "/play/j57abc123",

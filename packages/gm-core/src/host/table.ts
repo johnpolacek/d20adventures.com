@@ -12,8 +12,8 @@ export function tableChatLine(m: { username: string; characterName?: string; con
 /** How many of the latest lines a table shows. */
 export const TABLE_CHAT_LINES = 50
 
-// The host's app is seen at most every 30s (convex/hosting.ts), so this allows two missed beats.
-export const HOST_ONLINE_MS = 90_000
+// The host's app says it is open once a minute (convex/watch.ts hostBeat), so this allows two missed beats.
+export const HOST_ONLINE_MS = 180_000
 
 /** Whether a host heartbeat timestamp `seenAt` is fresh relative to `now`. */
 export const hostSeenOnline = (seenAt: number | null | undefined, now = Date.now()): boolean => Boolean(seenAt && now - seenAt < HOST_ONLINE_MS)

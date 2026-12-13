@@ -433,19 +433,37 @@ export function DesktopGame() {
       poller.stop()
       return
     }
+    // A game left open asks the website once a minute. A click, a key or the GM's worker starting on something, which
+    // is read from this app and costs nothing, brings it back at once.
+    let seen = ""
+    const stir = () => poller.stir()
+    const watchWorker = setInterval(async () => {
+      if (!poller.idling) return
+      const now = JSON.stringify(await hostRunning().catch(() => null))
+      if (now !== seen) poller.stir()
+    }, 3000)
+    window.addEventListener("pointerdown", stir)
+    window.addEventListener("keydown", stir)
     poller.start(hosting, {
       intervalMs: 3000,
       maxIntervalMs: 15000,
+      idle: { afterMs: 10 * 60_000, maxMs: 60_000 },
       busy: hostedPending,
       poll: async (adventureId) => {
         const [res, w] = await Promise.all([host({ kind: "hostState", adventureId }), hostRunning().catch(() => null)])
+        seen = JSON.stringify(w)
         return { state: res.state, error: res.error, worker: w }
       },
       onState: setHosted,
       onWorker: setWorker,
       onError: setError,
     })
-    return () => poller.stop()
+    return () => {
+      poller.stop()
+      clearInterval(watchWorker)
+      window.removeEventListener("pointerdown", stir)
+      window.removeEventListener("keydown", stir)
+    }
   }, [hosting])
   // In parallel exploration only the host's own heroes' actions hold up their box.
   const work = hosting && hosted ? hostedWork(hosted, myHeroIds(hosted.turn, hosted.userId)) : null

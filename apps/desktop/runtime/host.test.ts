@@ -1509,3 +1509,30 @@ test("claiming an AI-held seat mid-game immediately grants control without losin
     cleanup()
   }
 })
+
+test("hostLoop seldom asks for work while the followed queue is quiet, and soon again once it is not", async () => {
+  const { store, adventureId, cleanup } = await hosted()
+  try {
+    const pauses: number[] = []
+    const states = [
+      { live: true, quiet: true },
+      { live: true, quiet: false },
+      { live: false, quiet: false },
+    ]
+    await hostLoop({
+      adventureId,
+      post: async (_path, body) => ((body as { op: string }).op === "claim" ? { job: null } : { ok: true }),
+      store,
+      packs,
+      llm: failLlm,
+      emit: () => {},
+      live: () => states[pauses.length]?.live ?? false,
+      quiet: () => states[pauses.length]?.quiet ?? false,
+      stopped: () => pauses.length >= states.length,
+      wait: async (ms) => void pauses.push(ms),
+    })
+    assert.deepEqual(pauses, [600_000, 20_000, 1500])
+  } finally {
+    cleanup()
+  }
+})

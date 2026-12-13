@@ -3,8 +3,8 @@ import { userCanAccessAdventure } from "../packages/gm-core/src/can-access"
 import { filterVotesForViewer, publicSuggestionsForViewer } from "../packages/gm-core/src/host/conversation-votes"
 import { filterTableForViewer, filterTurnForViewer, viewerScope } from "../packages/gm-core/src/host/private-view"
 import { TABLE_CHAT_LINES, tableChatLine } from "../packages/gm-core/src/host/table"
-import { type QueryCtx, query } from "./_generated/server"
-import { recentJobsOf, recentVotesOf } from "./hosting"
+import { mutation, type QueryCtx, query } from "./_generated/server"
+import { recentJobsOf, recentVotesOf, touchHostPresence } from "./hosting"
 import { serverMutation } from "./serverSecret"
 
 // A player's browser watches its game live: the current turn of a game the site's GM runs (`turn`, or `siteTable` for its stage), or the whole table
@@ -144,7 +144,7 @@ export const chat = query({
 })
 
 // The host's app follows its game's queue: the ids of the jobs running and waiting, oldest first. Its worker asks for
-// the next job each time this changes, where it used to ask every few seconds. Running jobs count too, since a queued
+// the next job each time this changes, and otherwise only beats (`hostBeat`). Running jobs count too, since a queued
 // job can wait on one, and the worker's own claim and finish move them. The ticket must be the host's own.
 export const hostQueue = query({
   args: { watch: v.string() },
@@ -163,5 +163,18 @@ export const hostQueue = query({
     )
     const seats = (found.adventure.players ?? []).map((p) => `${p.characterId}:${p.userId}:${p.controlledBy ?? "human"}`).join("|")
     return { status: "ok" as const, jobs: [...running, ...queued].map((job) => job._id), seats }
+  },
+})
+
+// The host's app says it is still open, once a minute while it follows its queue, so guests see the host online. It
+// comes straight here, since a game left open all day would otherwise ask the website all day.
+export const hostBeat = mutation({
+  args: { watch: v.string() },
+  handler: async (ctx, { watch }) => {
+    const found = await ticketed(ctx, watch)
+    if (found.status !== "ok") return { status: found.status }
+    if (found.adventure.host?.userId !== found.userId) return { status: "denied" as const }
+    await touchHostPresence(ctx, found.adventure._id, Date.now())
+    return { status: "ok" as const }
   },
 })

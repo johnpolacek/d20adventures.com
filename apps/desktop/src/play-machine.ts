@@ -144,12 +144,24 @@ export class HostedPollController<S, W> {
     this.pace?.wake()
   }
 
+  /** Whether nothing has changed for so long that the loop polls at its idle pace. */
+  get idling(): boolean {
+    return this.pace?.idling ?? false
+  }
+
+  /** Polls at once if the loop has gone idle. */
+  stir() {
+    this.pace?.stir()
+  }
+
   /** Starts polling `adventureId` sequentially. Stops any previous poll loop first. */
   start(
     adventureId: string,
     opts: {
       intervalMs?: number
       maxIntervalMs?: number
+      /** Once nothing has changed for `afterMs`, the loop slows on to `maxMs`. */
+      idle?: { afterMs: number; maxMs: number }
       /** Work under way that keeps the base pace, as a GM job the poll waits on. */
       busy?: (state: S) => boolean
       poll: (adventureId: string, signal: AbortSignal) => Promise<HostedPollResult<S, W>>
@@ -163,7 +175,7 @@ export class HostedPollController<S, W> {
     this.abort = controller
     this.activeAdventureId = adventureId
     const intervalMs = opts.intervalMs ?? 1500
-    const pace = new PollPace(intervalMs, opts.maxIntervalMs ?? intervalMs)
+    const pace = new PollPace(intervalMs, opts.maxIntervalMs ?? intervalMs, opts.idle)
     this.pace = pace
     const signal = controller.signal
 

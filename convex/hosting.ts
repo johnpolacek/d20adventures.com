@@ -25,8 +25,9 @@ import { requireServer } from "./serverSecret"
 // Hosted games: the host's desktop app runs the GM, so guests' actions wait here as jobs until it claims them.
 // Every function answers only the Next server, which checks who is asking.
 
-// The host's app is seen at most this often, so polling for work is not a write each time.
-const SEEN_EVERY_MS = 30 * 1000
+// The host's app is marked seen at most this often, so an ask for work is not a write, and a push to every guest, each
+// time. Just under the minute between its beats, so each beat counts.
+const SEEN_EVERY_MS = 50 * 1000
 // A created hero's arrival in the opening scene. See packages/gm-core/src/character/hero-draft.ts.
 const arrivalValidator = v.object({ reason: v.string(), intro: v.string(), tell: v.string() })
 // A generated starting concept (name, background, and optional hook) for Step 1 of hero creation in a hosted lobby.
@@ -38,7 +39,7 @@ const figurePolicyValidator = v.union(v.literal("none"), v.literal("stock"), v.l
 const portraitPolicyValidator = v.union(v.literal("stock"), v.literal("paint"))
 
 // Updates the tiny `hostPresence` row at most once per SEEN_EVERY_MS so heartbeats never dirty the `adventures` doc.
-async function touchHostPresence(ctx: MutationCtx, adventureId: Id<"adventures">, now: number, force = false) {
+export async function touchHostPresence(ctx: MutationCtx, adventureId: Id<"adventures">, now: number, force = false) {
   const row = await ctx.db
     .query("hostPresence")
     .withIndex("by_adventure", (q) => q.eq("adventureId", adventureId))

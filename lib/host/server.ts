@@ -317,7 +317,7 @@ export async function isHostOnline(adventure: { _id: Id<"adventures">; host?: { 
   return hostSeenOnline(seenAt ?? adventure.host.seenAt)
 }
 
-/** An adventure as a poll returns it, without when the host last asked for work, which moves every 30s. */
+/** An adventure as a poll returns it, without when the host last asked for work, which moves every minute. */
 export function withoutSeenAt<A extends { host?: { seenAt?: number } }>(adventure: A): A {
   if (!adventure.host || adventure.host.seenAt === undefined) return adventure
   const { seenAt: _seen, ...host } = adventure.host

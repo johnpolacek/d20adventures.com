@@ -27,7 +27,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ adve
       : []
     const summary = await hostedSummary(adventure, siteOrigin(request), rawTurn)
     const filtered = filterTableForViewer({ adventure: withoutSeenAt(adventure), turn: rawTurn, jobs: rawJobs }, device.userId)
-    // seenAt moves every 30s, so a poll reads the same while nothing happens.
+    // seenAt moves every minute, so a poll reads the same while nothing happens.
     return NextResponse.json({
       adventure: filtered.adventure,
       turn: filtered.turn,
