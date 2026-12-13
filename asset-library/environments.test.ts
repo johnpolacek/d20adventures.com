@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
 import { test } from "node:test"
-import { SETS } from "@d20/stage/sets"
+import { SETS, STAGINGS } from "@d20/stage/sets"
 import { discoverAdventureStage } from "../lib/wiki-adventures/stage-discovery"
 import { asPlayed } from "../scripts/stage-played"
 import { alternativeFor } from "./alternatives"
@@ -74,5 +74,34 @@ test("Astra at the Stones keeps the encounter layout and stays local to the comp
   assert.equal((await builtPlay(base, {}, look, { tier: "balanced" })).flags.dof, true)
   assert.equal(playedLook(id)?.standingStones, undefined)
   assert.equal(alternativeFor(woods)?.id, "fable")
+  assert.deepEqual(base, saved)
+})
+
+test("both endings at Thalbern’s home share the original layout and the optional cottage", async () => {
+  const id = "realm-of-myr/thalberns-forest-home"
+  const choice = alternativeFor(id)
+  assert.ok(choice)
+  const { look } = await choice.load()
+  assert.equal(look.buildId, choice.id)
+  assert.ok(look.forestHome)
+  for (const path of Object.values(look.forestHome)) assert.ok(path.startsWith("/stage/") && existsSync(`public${path}`), path)
+  const base = await SETS[id]()
+  const saved = structuredClone(base)
+  const alternate = await playedSet(base, look)
+  const current = (await asPlayed(base)) as typeof alternate
+  assert.deepEqual(alternate.objects, current.objects)
+  for (const key of ["marks", "camera", "shots", "seed"]) assert.deepEqual(Reflect.get(alternate, key), Reflect.get(current, key))
+  for (const ending of ["back-home", "preparing-for-the-city"]) {
+    const staging = await STAGINGS[`the-midnight-summons/${ending}`]()
+    const play = await builtPlay(base, staging, look, { tier: "balanced" })
+    assert.deepEqual(play.cards, [])
+    assert.deepEqual(
+      play.staging.cast?.map((c) => c.id),
+      ["thalbern"]
+    )
+    assert.ok(play.staging.cast?.[0].figure)
+  }
+  assert.equal(playedLook(id)?.forestHome, undefined)
+  assert.equal(playedLook("realm-of-myr/old-standing-stones")?.forestHome, undefined)
   assert.deepEqual(base, saved)
 })

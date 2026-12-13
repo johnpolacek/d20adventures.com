@@ -333,9 +333,11 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
       const removeStones = look.standingStones
         ? await (await import("./alternatives/standing-stones")).dress(stage, set, look.standingStones)
         : null
+      const removeHome = look.forestHome ? await (await import("./alternatives/forest-home")).dress(stage, look.forestHome) : null
       if (look.buildId) stage.scene.userData.buildId = look.buildId
       return () => {
         if (look.buildId) delete stage.scene.userData.buildId
+        removeHome?.()
         removeStones?.()
         removeForest?.()
         lit.dispose()

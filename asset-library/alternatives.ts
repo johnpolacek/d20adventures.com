@@ -32,6 +32,14 @@ const forest: Choice = {
 }
 
 export function alternativeFor(set: string): Choice | undefined {
+  if (set === "realm-of-myr/thalberns-forest-home")
+    return {
+      id: "astra-6.3",
+      label: "Astra 6.3",
+      currentLabel: "Fable 5.2",
+      description: "Morning at Thalbern’s forest home",
+      load: () => import("./alternatives/forest-home"),
+    }
   if (set === "realm-of-myr/old-standing-stones")
     return {
       id: "astra-6.3",
