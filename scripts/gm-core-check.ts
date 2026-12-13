@@ -54,6 +54,9 @@ function memoryGame() {
   const db = {
     get: async (id: string) => clone(records.get(id) ?? null),
     patch: async (id: string, patch: any) => Object.assign(records.get(id), clone(patch)),
+    delete: async (id: string) => {
+      records.delete(id)
+    },
     insert: async (table: string, value: any) => {
       assert.equal(table, "turns")
       const id = `turn-${value.order}`
@@ -62,6 +65,14 @@ function memoryGame() {
       return id
     },
     query: (table: string) => {
+      if (table === "conversationVotes") {
+        const voteQuery = {
+          withIndex: () => voteQuery,
+          collect: async () => [] as Array<{ _id: string }>,
+          first: async () => null,
+        }
+        return voteQuery
+      }
       assert.equal(table, "turns")
       let adventureId: string, order: number
       const query = {

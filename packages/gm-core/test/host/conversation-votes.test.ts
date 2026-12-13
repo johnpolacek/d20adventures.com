@@ -360,7 +360,7 @@ test("publicSuggestionsForViewer shares public speaker chips while strictly guar
 
   // Public speaker with no hidden knowledge -> Guest B (Milos) sees Branka's chips for voting
   const advPublic = hostedAdventure({
-    knowledge: [{ id: "k-shared", fact: "The harbor bell tolled.", knownBy: ["branka", "milos"] }],
+    knowledge: [{ id: "k-shared", text: "The harbor bell tolled.", knownBy: ["branka", "milos"] }],
   })
   const milosPublic = publicSuggestionsForViewer(advPublic, turn, jobs, viewerScope(advPublic, turn, "guest-b"))
   assert.equal(milosPublic.branka?.length, 2)
@@ -368,7 +368,7 @@ test("publicSuggestionsForViewer shares public speaker chips while strictly guar
 
   // Speaker holds private knowledge hidden from Milos -> Branka's suggestions are NOT leaked to Milos
   const advPrivateFact = hostedAdventure({
-    knowledge: [{ id: "k-secret", fact: "Branka stole the cipher key.", knownBy: ["branka"] }],
+    knowledge: [{ id: "k-secret", text: "Branka stole the cipher key.", knownBy: ["branka"] }],
   })
   const milosSecret = publicSuggestionsForViewer(advPrivateFact, turn, jobs, viewerScope(advPrivateFact, turn, "guest-b"))
   assert.equal(milosSecret.branka, undefined)

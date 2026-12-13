@@ -309,7 +309,18 @@ test("leaveSeatToAi vacates guest seat(s) to AI and preserves previousUserId, wh
   assert.deepEqual(leaveRest.playerIds, ["host"])
 
   // Applying control changes to turn characters preserves HP, position, initiative, and slot state.
-  const turnChars = [
+  const turnChars: Array<{
+    id: string
+    type: string
+    userId?: string
+    controlledBy?: "ai"
+    hitPoints: number
+    position?: { x: number; y: number }
+    initiative: number
+    hasReplied: boolean
+    isComplete: boolean
+    sheet?: { level: number }
+  }> = [
     {
       id: "hero-custom-1",
       type: "pc",
@@ -508,7 +519,7 @@ test("buildMidGameJoinCharacter places newcomers safely beside the party, joins 
     ["thalbern", "goblin", "branka", "lyra"]
   )
   // Current combatant Thalbern is NOT preempted.
-  assert.equal(spotlightActor({ mode: "combat", characters: combatRoster as never[] })?.id, "thalbern")
+  assert.equal(spotlightActor({ mode: "combat", characters: combatRoster })?.id, "thalbern")
 
   // Mid-exploration join: rolls normal initiative, immediately eligible to act in Open Spotlight.
   const existingExploration: TurnCharacter[] = [
@@ -529,9 +540,9 @@ test("buildMidGameJoinCharacter places newcomers safely beside the party, joins 
 
   // When all floor spots are occupied, safeMidGameEntryPosition finds collision-free standing room beside the party.
   const crowded = [
-    { type: "pc", position: { x: 0, y: 0 } },
-    { type: "pc", position: { x: 5, y: 0 } },
-    { type: "pc", position: { x: 0, y: 5 } },
+    { type: "pc" as const, position: { x: 0, y: 0 } },
+    { type: "pc" as const, position: { x: 5, y: 0 } },
+    { type: "pc" as const, position: { x: 0, y: 5 } },
   ]
   const fallbackPos = safeMidGameEntryPosition(crowded, floor)
   assert.ok(fallbackPos)
