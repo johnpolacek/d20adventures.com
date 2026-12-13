@@ -1,12 +1,13 @@
 ---
 title: "Fable 5.2 vs Astra 6.3 for 3D Game Assets"
-date: 2026-12-12
+date: 2026-12-13
+draft: true
 description: "Putting GPT-6.3 Astra head to head against Claude Fable 5.2 on two 3D game environments and a rigged character for D20 Adventures, with the prompts and live before-and-after comparisons."
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth.webp"
 header: /images/updates/fable-5-2-vs-astra-6-3.webp
 ---
 
-I’ve been building the 3D worlds in [D20Adventures.com](https://d20adventures.com) with Claude Fable 5.2, and paying $2.30 a character for Hi3D and Hyper3D to generate and rig the figures. Today GPT-6.3 Astra came out, so I put it head to head against what we already had.
+I’ve been building the 3D worlds in [D20Adventures.com](https://d20adventures.com) with Claude Fable 5.2, and paying $2.30 a character for Hi3D and Hyper3D to generate and rig the figures. GPT-6.3 Astra just came out, so I put it head to head against what we already had.
 
 I tested it on three real assets from the game: an indoor tavern, a midnight forest, and our main character, Thalbern. You can open all three right now in the [asset library](https://d20adventures.com/settings/realm-of-myr/assets) and press **B** to flip between versions from the exact same camera angle.
 
@@ -154,15 +155,9 @@ First, the eyes: *“his eyes look weird like they are bulging forward and with 
 
 <img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-eye-revision.webp" alt="Thalbern eye fix, first polish pass on the left and recessed hooded eyes on the right" width="1600" height="732" />
 
-Next, I watched him draw his bow and asked: *“can you also improve the way he shoots.”* That kicked off three more rounds as I kept stepping through the animation frame by frame:
+Next, I watched him draw his bow and asked: *“can you also improve the way he shoots.”* That’s where the limitations showed up. I went three rounds with screenshots pointing out the awkward arm bend, weird fingers, and twisted sleeve, and there was still almost no real improvement.
 
-- Round 1: Rebuilt the `Shoot` clip with individually animated fingers, a focused expression, and cleaner arrow fletching that stopped blocking his face.
-- Round 2 (*“the arm still has an awkward bend to it and the fingers are weird”*): Reworked the elbow, shoulder, and both hands, and repaired overlapping geometry between the middle and ring fingers.
-- Round 3 (*“it is getting better but there is still a weird twisting of the arm”*): Cut the right-arm twist from 96° down to 58°, sculpted a corrective `Elbow.R` morph target so the green sleeve folds cleanly at full draw, and added vertex-color shading in the bend.
-
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-shoot-revision.webp" alt="Thalbern bow draw animation before and after reworking the Shoot clip" width="1600" height="1222" />
-
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-sleeve-revision.webp" alt="Three angles of Thalbern's right elbow and sleeve twist fix during the Shoot clip" width="1400" height="1805" />
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-shoot-revision.webp" alt="Thalbern bow draw animation before and after three rounds of fixes, showing almost no real improvement" width="1600" height="1222" />
 
 That whole Thalbern session burned 136.4M tokens across nine prompts, and it ended with a figure I actually wanted to ship. Polished Thalbern is now assigned to all four adventures, and every character in the Asset Library now gets the same **B**-key version history as environments so you can flip through older builds at the same camera angle and animation frame.
 
@@ -172,6 +167,6 @@ That whole Thalbern session burned 136.4M tokens across nine prompts, and it end
 
 On 3D environments, Astra 6.3 is a clear jump over Fable 5.2. Giving it creative freedom and letting it render and critique its own frames worked way better than locking it down to our old target paintings. Both the Dragonbone Inn and Moonveil are still sitting as side-by-side comparisons in the library until I playtest them more and decide whether to swap them in as the defaults.
 
-On characters, we aren’t dropping Hi3D yet. Starting from scratch in Blender proved it’s possible, not that it beats a $2.30 mesh yet. The hybrid workflow (Hi3D + Hyper3D for the base, Astra 6.3 + local Blender for the close-up polish) is the real win, and I’ll be testing how well that repeats on the rest of the main cast next.
+On characters, we aren’t dropping Hi3D yet. Starting from scratch in Blender proved it’s possible, not that it beats a $2.30 mesh yet. The hybrid workflow (Hi3D + Hyper3D for the base, Astra 6.3 + local Blender for the close-up polish) is the real win for faces and materials, even if animation fixes like the bow shot still hit a ceiling. I’ll be testing how well that repeats on the rest of the main cast next.
 
 Try all three comparisons in the [Asset Library](https://d20adventures.com/settings/realm-of-myr/assets), play the demo at [D20Adventures.com](https://d20adventures.com), or dig into the builders and scripts [on Github](https://github.com/johnpolacek/d20adventures.com).
