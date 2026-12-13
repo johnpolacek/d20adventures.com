@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process"
-import { readFileSync } from "node:fs"
-import ts from "typescript"
+import { resolve } from "node:path"
+import { isCallExpression, isIdentifier, isNewExpression, type Node, SyntaxKind } from "typescript/unstable/ast"
+import { API } from "typescript/unstable/sync"
 
 // Game logic does not read what a player or the model meant with a pattern on their words (AGENTS.md). Each file of
 // the GM's services and story may hold only the patterns listed here, each with why. A new one fails this check: put
@@ -30,32 +31,42 @@ const files = execSync(`git ls-files --cached --others --exclude-standard '${roo
   .split("\n")
   .filter((file) => file && !file.endsWith(".test.ts"))
 
-const patterns = (file: string): number => {
-  const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true)
-  let count = 0
-  const walk = (node: ts.Node) => {
-    if (node.kind === ts.SyntaxKind.RegularExpressionLiteral) count++
-    else if ((ts.isNewExpression(node) || ts.isCallExpression(node)) && ts.isIdentifier(node.expression) && node.expression.text === "RegExp") count++
-    ts.forEachChild(node, walk)
-  }
-  walk(source)
-  return count
-}
+const api = new API()
+try {
+  const snapshot = api.updateSnapshot({ openProject: resolve("packages/gm-core/tsconfig.json") })
+  const program = snapshot.getProjects()[0]?.program
+  if (!program) throw new Error("regex-check: failed to open packages/gm-core/tsconfig.json")
 
-const faults: string[] = []
-const fewer: string[] = []
-for (const file of files) {
-  const key = file.slice(root.length)
-  const count = patterns(file)
-  const allowed = ALLOWED[key]?.count ?? 0
-  if (count > allowed) faults.push(`${file}: ${count} patterns, ${allowed} allowed`)
-  else if (count < allowed) fewer.push(`${key}: ${count} now, ${allowed} allowed`)
+  const patterns = (file: string): number => {
+    const source = program.getSourceFile(resolve(file))
+    if (!source) throw new Error(`regex-check: ${file} is not in packages/gm-core/tsconfig.json`)
+    let count = 0
+    const walk = (node: Node) => {
+      if (node.kind === SyntaxKind.RegularExpressionLiteral) count++
+      else if ((isNewExpression(node) || isCallExpression(node)) && isIdentifier(node.expression) && node.expression.text === "RegExp") count++
+      node.forEachChild(walk)
+    }
+    walk(source)
+    return count
+  }
+
+  const faults: string[] = []
+  const fewer: string[] = []
+  for (const file of files) {
+    const key = file.slice(root.length)
+    const count = patterns(file)
+    const allowed = ALLOWED[key]?.count ?? 0
+    if (count > allowed) faults.push(`${file}: ${count} patterns, ${allowed} allowed`)
+    else if (count < allowed) fewer.push(`${key}: ${count} now, ${allowed} allowed`)
+  }
+  if (fewer.length) console.log(`regex-check: fewer patterns than allowed. Lower these in scripts/regex-check.ts:\n  ${fewer.join("\n  ")}`)
+  if (faults.length) {
+    console.error(
+      `regex-check: new patterns in GM code.\n  ${faults.join("\n  ")}\nGame logic does not read what a player or the model meant with a pattern. Add a field to the model's schema or the content, and read that. A pattern on text we write goes in scripts/regex-check.ts with its reason.`
+    )
+    process.exit(1)
+  }
+  console.log("regex-check: ok")
+} finally {
+  api.close()
 }
-if (fewer.length) console.log(`regex-check: fewer patterns than allowed. Lower these in scripts/regex-check.ts:\n  ${fewer.join("\n  ")}`)
-if (faults.length) {
-  console.error(
-    `regex-check: new patterns in GM code.\n  ${faults.join("\n  ")}\nGame logic does not read what a player or the model meant with a pattern. Add a field to the model's schema or the content, and read that. A pattern on text we write goes in scripts/regex-check.ts with its reason.`
-  )
-  process.exit(1)
-}
-console.log("regex-check: ok")

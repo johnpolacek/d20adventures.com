@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import vm from "node:vm"
-import ts from "typescript"
+import { transformSync } from "esbuild"
 import { z } from "zod"
 import { composeSystemPrompt } from "../lib/ai/style"
 import { sanitizeUserVisibleProse } from "../lib/utils/narrative-utils"
@@ -9,12 +9,13 @@ import { sanitizeUserVisibleProse } from "../lib/utils/narrative-utils"
 // Execute the actual server adapters with only transport/auth/time stubbed.
 // No Clerk session, model API, or live token ledger is touched by these checks.
 function load(path: string, stubs: Record<string, unknown>, delays: number[], globals: Record<string, unknown> = {}) {
-  const exports: any = {}
+  const mod: { exports: any } = { exports: {} }
   const source = readFileSync(path, "utf8")
   vm.runInNewContext(
-    ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
+    transformSync(source, { loader: "ts", format: "cjs", target: "es2022" }).code,
     {
-      exports,
+      module: mod,
+      exports: mod.exports,
       Error,
       require: (name: string) => {
         assert.ok(Object.hasOwn(stubs, name), `Unexpected dependency: ${name}`)
@@ -29,7 +30,7 @@ function load(path: string, stubs: Record<string, unknown>, delays: number[], gl
     },
     { filename: path, timeout: 1000 }
   )
-  return exports
+  return mod.exports
 }
 
 async function main() {

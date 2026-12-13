@@ -20,7 +20,8 @@ import { buildAdventurePlanViewFromArtifacts } from "@d20/gm-core/wiki-adventure
 import { gmNotesWithRules, premiseNote } from "@d20/gm-core/wiki-adventures/player-safety"
 import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt, firstHitRound, paceNote, roundNote, scenePace, sceneRound } from "@d20/gm-core/wiki-adventures/runtime-context"
 import { build } from "esbuild"
-import ts from "typescript"
+import { isExportDeclaration, isIdentifier, isImportDeclaration, isStringLiteral, type Node } from "typescript/unstable/ast"
+import { API } from "typescript/unstable/sync"
 import { z } from "zod"
 import { commitGearAndPack, commitWikiTurnAdvance, joinAdventure, patchAdventure, submitReply } from "../convex/adventure"
 import { claimJob, queueJob } from "../convex/hosting"
@@ -337,30 +338,38 @@ async function accessAndInstanceIsolation() {
 
 async function packageBoundary() {
   const sourceRoot = resolve("packages/gm-core/src")
-  const visit = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = resolve(dir, entry.name)
-      if (entry.isDirectory()) {
-        visit(path)
-        continue
-      }
-      if (!path.endsWith(".ts")) continue
-      const source = readFileSync(path, "utf8")
-      const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
-      function check(node: ts.Node) {
-        if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
-          const specifier = node.moduleSpecifier.text
-          // The SRD rules data is allowed: it is plain data with no host code, and the rules engine reads it (plans/srd-rules.md).
-          const rulesData = specifier === "@d20/srd" || specifier.startsWith("@d20/srd/")
-          assert.ok(specifier === "zod" || rulesData || (specifier.startsWith(".") && resolve(dir, specifier).startsWith(`${sourceRoot}/`)), `${path}: forbidden dependency ${specifier}`)
+  const api = new API()
+  try {
+    const snapshot = api.updateSnapshot({ openProject: resolve("packages/gm-core/tsconfig.json") })
+    const program = snapshot.getProjects()[0]?.program
+    assert.ok(program, "gm-core-check: failed to open packages/gm-core/tsconfig.json")
+    const visit = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = resolve(dir, entry.name)
+        if (entry.isDirectory()) {
+          visit(path)
+          continue
         }
-        if (ts.isIdentifier(node)) assert.ok(!["process", "Buffer", "require", "__dirname"].includes(node.text), `${path}: forbidden host global ${node.text}`)
-        ts.forEachChild(node, check)
+        if (!path.endsWith(".ts")) continue
+        const file = program.getSourceFile(path)
+        assert.ok(file, `${path}: not in packages/gm-core/tsconfig.json`)
+        function check(node: Node) {
+          if ((isImportDeclaration(node) || isExportDeclaration(node)) && node.moduleSpecifier && isStringLiteral(node.moduleSpecifier)) {
+            const specifier = node.moduleSpecifier.text
+            // The SRD rules data is allowed: it is plain data with no host code, and the rules engine reads it (plans/srd-rules.md).
+            const rulesData = specifier === "@d20/srd" || specifier.startsWith("@d20/srd/")
+            assert.ok(specifier === "zod" || rulesData || (specifier.startsWith(".") && resolve(dir, specifier).startsWith(`${sourceRoot}/`)), `${path}: forbidden dependency ${specifier}`)
+          }
+          if (isIdentifier(node)) assert.ok(!["process", "Buffer", "require", "__dirname"].includes(node.text), `${path}: forbidden host global ${node.text}`)
+          node.forEachChild(check)
+        }
+        check(file)
       }
-      check(file)
     }
+    visit(sourceRoot)
+  } finally {
+    api.close()
   }
-  visit(sourceRoot)
   const bundle = await build({ entryPoints: ["packages/gm-core/src/index.ts"], bundle: true, platform: "browser", format: "esm", write: false, logLevel: "silent" })
   assert.ok(bundle.outputFiles[0].text.includes("createGmCore"))
 }

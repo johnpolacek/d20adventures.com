@@ -1,7 +1,22 @@
 import { execSync } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
 import { createRequire } from "node:module"
-import ts from "typescript"
+import { resolve } from "node:path"
+import {
+  isArrayLiteralExpression,
+  isCallExpression,
+  isIdentifier,
+  isImportDeclaration,
+  isNumericLiteral,
+  isPropertyAccessExpression,
+  isPropertyAssignment,
+  isStringLiteral,
+  isStringLiteralLikeNode,
+  isVariableStatement,
+  type Node,
+  SyntaxKind,
+} from "typescript/unstable/ast"
+import { API, type Program } from "typescript/unstable/sync"
 
 // Guards Vercel Fluid Active CPU and function limits in CI (AGENTS.md).
 // Prevents the failure modes that caused our Hobby pause:
@@ -72,7 +87,7 @@ const AUTH_PATHS_MUST_MATCH = [
 
 const faults: string[] = []
 
-function checkRouteHandlers() {
+function checkRouteHandlers(program: Program) {
   const files = execSync("git ls-files --cached --others --exclude-standard 'app/**/route.ts'")
     .toString()
     .trim()
@@ -81,7 +96,11 @@ function checkRouteHandlers() {
 
   for (const file of files) {
     const text = readFileSync(file, "utf8")
-    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
+    const source = program.getSourceFile(resolve(file))
+    if (!source) {
+      faults.push(`${file}: not found in tsconfig.json program`)
+      continue
+    }
 
     let hasSetInterval = false
     let hasEventStream = false
@@ -90,18 +109,18 @@ function checkRouteHandlers() {
     let hasImageTransform = false
     let maxDuration: number | null = null
 
-    const walk = (node: ts.Node) => {
-      if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+    const walk = (node: Node) => {
+      if (isImportDeclaration(node) && isStringLiteral(node.moduleSpecifier)) {
         if (IMAGE_TRANSFORM_MODULES.has(node.moduleSpecifier.text)) hasImageTransform = true
       }
 
-      if (ts.isCallExpression(node)) {
-        if (ts.isIdentifier(node.expression)) {
+      if (isCallExpression(node)) {
+        if (isIdentifier(node.expression)) {
           if (node.expression.text === "setInterval") hasSetInterval = true
           if (node.expression.text === "fetch") hasFetch = true
         } else if (
-          ts.isPropertyAccessExpression(node.expression) &&
-          ts.isIdentifier(node.expression.expression) &&
+          isPropertyAccessExpression(node.expression) &&
+          isIdentifier(node.expression.expression) &&
           node.expression.expression.text === "AbortSignal" &&
           node.expression.name.text === "timeout"
         ) {
@@ -109,19 +128,19 @@ function checkRouteHandlers() {
         }
       }
 
-      if (ts.isStringLiteralLike(node) && node.text.toLowerCase().includes("text/event-stream")) {
+      if (isStringLiteralLikeNode(node) && node.text.toLowerCase().includes("text/event-stream")) {
         hasEventStream = true
       }
 
-      if (ts.isVariableStatement(node) && node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) {
+      if (isVariableStatement(node) && node.modifiers?.some((m) => m.kind === SyntaxKind.ExportKeyword)) {
         for (const decl of node.declarationList.declarations) {
-          if (ts.isIdentifier(decl.name) && decl.name.text === "maxDuration" && decl.initializer && ts.isNumericLiteral(decl.initializer)) {
+          if (isIdentifier(decl.name) && decl.name.text === "maxDuration" && decl.initializer && isNumericLiteral(decl.initializer)) {
             maxDuration = Number(decl.initializer.text)
           }
         }
       }
 
-      ts.forEachChild(node, walk)
+      node.forEachChild(walk)
     }
 
     walk(source)
@@ -152,24 +171,27 @@ function checkRouteHandlers() {
   }
 }
 
-function checkProxyMatcher() {
+function checkProxyMatcher(program: Program) {
   const file = "proxy.ts"
-  const text = readFileSync(file, "utf8")
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
+  const source = program.getSourceFile(resolve(file))
+  if (!source) {
+    faults.push(`${file}: not found in tsconfig.json program`)
+    return
+  }
   const matchers: string[] = []
 
-  const walk = (node: ts.Node) => {
+  const walk = (node: Node) => {
     if (
-      ts.isPropertyAssignment(node) &&
-      ts.isIdentifier(node.name) &&
+      isPropertyAssignment(node) &&
+      isIdentifier(node.name) &&
       node.name.text === "matcher" &&
-      ts.isArrayLiteralExpression(node.initializer)
+      isArrayLiteralExpression(node.initializer)
     ) {
       for (const el of node.initializer.elements) {
-        if (ts.isStringLiteralLike(el)) matchers.push(el.text)
+        if (isStringLiteralLikeNode(el)) matchers.push(el.text)
       }
     }
-    ts.forEachChild(node, walk)
+    node.forEachChild(walk)
   }
   walk(source)
 
@@ -199,8 +221,16 @@ function checkProxyMatcher() {
   }
 }
 
-checkRouteHandlers()
-checkProxyMatcher()
+const api = new API()
+try {
+  const snapshot = api.updateSnapshot({ openProject: resolve("tsconfig.json") })
+  const program = snapshot.getProjects()[0]?.program
+  if (!program) throw new Error("vercel-guard: failed to open tsconfig.json")
+  checkRouteHandlers(program)
+  checkProxyMatcher(program)
+} finally {
+  api.close()
+}
 
 if (faults.length > 0) {
   console.error(`vercel-guard: ${faults.length} issue(s) found:\n  - ${faults.join("\n  - ")}`)
