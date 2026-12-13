@@ -1,0 +1,85 @@
+{
+  "id": "wollandora-hi3d-polish",
+  "name": "Wollandora",
+  "role": "Elven druid of the Standing Stones",
+  "cast": [
+    "wollandora"
+  ],
+  "party": false,
+  "height": 1.86,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Hi3D v3.0 on fal, rigged by Hyper3D",
+    "triangles": 197054,
+    "cost": 2.3,
+    "made": "2026-11-19",
+    "built": "2026-12-12"
+  },
+  "rig": {
+    "bones": 56,
+    "weights": "hyper3d"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Sidestep",
+    "Hit",
+    "Fall",
+    "Sneak",
+    "Run",
+    "Sprint",
+    "Cast",
+    "Staff Idle"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "moves": {
+      "dodge": "Sidestep"
+    },
+    "gaits": {
+      "sneak": {
+        "clip": "Sneak",
+        "speed": 0.38
+      },
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.94
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 4.9
+      },
+      "sprint": {
+        "clip": "Sprint",
+        "speed": 5.5
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 99996,
+      "megabytes": 2.52,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 19992,
+      "megabytes": 0.76,
+      "texture": 1024
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 5976,
+      "megabytes": 0.48,
+      "texture": 512
+    }
+  ],
+  "compareLabel": "Polished",
+  "previous": "wollandora-hi3d",
+  "note": "Staff grip, sleeves and portrait"
+}
