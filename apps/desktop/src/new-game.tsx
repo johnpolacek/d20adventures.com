@@ -550,7 +550,13 @@ export function NewGame(props: {
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-4 border-t border-white/10 px-7 py-5">
+      <div className="relative flex flex-wrap items-center gap-4 border-t border-white/10 px-7 py-5">
+        {/* Sits on the dividing line, out of the row, so the buttons hold still as it comes and goes. */}
+        <div className="pointer-events-none absolute right-7 top-0 -translate-y-1/2">
+          <Presence show={props.waiting && !hosting} motion="fade" asChild>
+            <StageLoading progress={props.stageProgress ?? null} className="bg-black px-3" />
+          </Presence>
+        </div>
         <GameMaster providers={props.providers} models={props.models} provider={props.provider} pickedModel={props.pickedModel} onProvider={props.onProvider} />
         {!hosting && <DifficultyPicker difficulty={difficulty} onDifficulty={setDifficulty} />}
         <Presence show={open > 0} motion="fade">
@@ -566,81 +572,80 @@ export function NewGame(props: {
           />
         </Presence>
         <div className="flex-1" />
-        <Presence show={props.waiting && !hosting} motion="fade" asChild>
-          <StageLoading progress={props.stageProgress ?? null} />
-        </Presence>
         <Presence show={hosting && sized && !hostable} motion="fade" asChild>
           <p className="text-sm text-accent-300">{flex ? "Add a guest seat." : "Play a hero, or invite at least two."}</p>
         </Presence>
-        {props.onCancel && (
-          <Button variant="caps" disabled={props.busy} onClick={props.onCancel}>
-            Cancel
-          </Button>
-        )}
-        {!hosting && info.id === TUTORIAL && (
-          <Button
-            variant="ring"
-            disabled={props.busy || Boolean(queued) || !ready || !props.providers.length}
-            onClick={() => {
-              tourAgain()
-              const chosen = party.map((c) => ({ id: c.id, ai: c.who === "ai" }))
-              if (props.waiting) setQueued({ party: chosen, difficulty })
-              else props.onStart(chosen, difficulty)
-            }}
-          >
-            Play with Tour
-          </Button>
-        )}
-        <Swap id={hosting ? "invite" : "play"} motion="pop" className="flex">
-          {hosting ? (
-            <Button
-              loading={props.busy} loadingLabel="Inviting…"
-              variant="epic"
-              className="text-xl"
-              disabled={props.busy || !ready || !props.providers.length}
-              onClick={() =>
-                props.linked === true
-                  ? props.onHost?.(
-                      yours.map((c) => c.id),
-                      invites,
-                      ais,
-                      open,
-                      askFirst,
-                      watching,
-                      guestsChoose ? Math.min(each, held.length - 1) : undefined,
-                      open > 1 ? Math.min(bring, open) : undefined,
-                      flex,
-                      figurePolicy,
-                      portraitPolicy,
-                      repaints
-                    )
-                  : props.onLink?.()
-              }
-            >
-              Invite
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-4">
+          {props.onCancel && (
+            <Button variant="caps" disabled={props.busy} onClick={props.onCancel}>
+              Cancel
             </Button>
-          ) : (
+          )}
+          {!hosting && info.id === TUTORIAL && (
             <Button
-              variant="epic"
-              className={cn("relative overflow-hidden text-xl", queued && "disabled:opacity-100")}
+              variant="ring"
               disabled={props.busy || Boolean(queued) || !ready || !props.providers.length}
-              aria-busy={props.waiting || props.busy}
               onClick={() => {
+                tourAgain()
                 const chosen = party.map((c) => ({ id: c.id, ai: c.who === "ai" }))
                 if (props.waiting) setQueued({ party: chosen, difficulty })
                 else props.onStart(chosen, difficulty)
               }}
             >
-              {props.waiting && <span aria-hidden className="stage-sheen pointer-events-none absolute inset-0" />}
-              {/* The label holds its width itself, so the sheen beside it stays seen while it waits. */}
-              <span className="relative">
-                <Steady busy={props.busy || Boolean(queued)} label="Starting…">
-                  Play
-                </Steady>
-              </span>
+              Play with Tour
             </Button>
           )}
-        </Swap>
+          <Swap id={hosting ? "invite" : "play"} motion="pop" className="flex">
+            {hosting ? (
+              <Button
+                loading={props.busy} loadingLabel="Inviting…"
+                variant="epic"
+                className="text-xl"
+                disabled={props.busy || !ready || !props.providers.length}
+                onClick={() =>
+                  props.linked === true
+                    ? props.onHost?.(
+                        yours.map((c) => c.id),
+                        invites,
+                        ais,
+                        open,
+                        askFirst,
+                        watching,
+                        guestsChoose ? Math.min(each, held.length - 1) : undefined,
+                        open > 1 ? Math.min(bring, open) : undefined,
+                        flex,
+                        figurePolicy,
+                        portraitPolicy,
+                        repaints
+                      )
+                    : props.onLink?.()
+                }
+              >
+                Invite
+              </Button>
+            ) : (
+              <Button
+                variant="epic"
+                className={cn("relative overflow-hidden text-xl", queued && "disabled:opacity-100")}
+                disabled={props.busy || Boolean(queued) || !ready || !props.providers.length}
+                aria-busy={props.waiting || props.busy}
+                onClick={() => {
+                  const chosen = party.map((c) => ({ id: c.id, ai: c.who === "ai" }))
+                  if (props.waiting) setQueued({ party: chosen, difficulty })
+                  else props.onStart(chosen, difficulty)
+                }}
+              >
+                {props.waiting && <span aria-hidden className="stage-sheen pointer-events-none absolute inset-0" />}
+                {/* The label holds its width itself, so the sheen beside it stays seen while it waits. */}
+                <span className="relative">
+                  <Steady busy={props.busy || Boolean(queued)} label="Starting…">
+                    Play
+                  </Steady>
+                </span>
+              </Button>
+            )}
+          </Swap>
+        </div>
       </div>
     </section>
   )
