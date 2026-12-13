@@ -6,7 +6,7 @@ export const REPO = "https://github.com/johnpolacek/d20adventures.com"
 export const HOST_GUIDE = "https://d20adventures.com/host.md"
 
 export function hostPrompt(adventure?: string) {
-  return `Help me host ${adventure ?? "a game"} in D20 Adventures on this computer, with friends joining from the web.
+  return `Help me host ${adventure ?? "my own game"} in D20 Adventures on this computer. I can play by myself or with friends who join from the web.
 
 Follow ${HOST_GUIDE}. Fetch the raw file so you read all of it.`
 }
