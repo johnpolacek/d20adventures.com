@@ -7,7 +7,8 @@ import { Heading } from "@d20/ui/typography/heading"
 import { textShadow } from "@d20/ui/typography/styles"
 import { GameplayVideo } from "@/components/views/gameplay-video"
 import { partyLabel } from "@/components/views/adventure-preview"
-import { REPO } from "@/lib/host-prompt"
+import { CopyBlock } from "@/components/copy-block"
+import { REPO, soloPrompt } from "@/lib/host-prompt"
 import { picture } from "@/lib/images"
 import { getCachedSettingAdventures } from "@/lib/setting-cache"
 import { getPosts } from "@/lib/updates"
@@ -16,7 +17,7 @@ import type { AdventurePlan } from "@/types/adventure-plan"
 import "./home.css"
 
 // What a first visitor reads under the home page's hero: what the game is, a look at it being played, what sets it
-// apart, the adventures, and the ways in. Its facts are About's and How Hosting Works', said shorter.
+// apart, the adventures, the prompt that sets up the solo adventure on their computer, and the ways in. Its facts are About's and How Hosting Works', said shorter.
 
 const SETTING = "realm-of-myr"
 
@@ -48,6 +49,13 @@ const pillars: { icon: ReactNode; title: string; text: string }[] = [
   },
 ]
 
+// What the prompt does once it is pasted, in the order it happens.
+const steps = [
+  "Paste the prompt into Claude Code, Codex or another coding agent.",
+  "It checks your computer and installs the desktop app.",
+  "It walks you through the clicks, one at a time, to your first scene.",
+]
+
 /** The newest gameplay post's video: its YouTube id, and the post it came from. */
 async function latestGameplay() {
   const posts = await getPosts().catch(() => [])
@@ -71,6 +79,7 @@ async function adventures() {
 
 export default async function HomeIntro({ demoHref }: { demoHref: string }) {
   const [video, list] = await Promise.all([latestGameplay(), adventures()])
+  const solo = list.find((a) => getLocalWikiAdventureDefinition(SETTING, a.id)?.demo)
 
   return (
     <div className="home-ground">
@@ -149,6 +158,43 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
               )
             })}
           </ul>
+        </section>
+      )}
+
+      {/* A phone cannot host, and the prompt is no use there, so it shows from sm up. */}
+      {solo && (
+        <section id="host" aria-labelledby="host-heading" className="container mx-auto max-w-5xl scroll-mt-16 px-6 pb-14 max-sm:hidden sm:scroll-mt-32 sm:pb-20">
+          <div className={hairline} />
+          <div className="mt-12 grid items-center gap-x-14 gap-y-10 sm:mt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+            <div>
+              <p className={label}>On Your Computer</p>
+              <Heading variant="h2" id="host-heading" className="home-heading mt-2">
+                Let Your AI Set the Table
+              </Heading>
+              <p className={`${prose} mt-4`}>
+                Play {solo.title} in the desktop app, with your own AI as the Game Master. One prompt sets it all up.
+              </p>
+              <ol className="mt-7 space-y-4">
+                {steps.map((text, i) => (
+                  <li key={text} className="flex items-baseline gap-4">
+                    <span aria-hidden className="flex size-8 shrink-0 items-center justify-center self-start rounded-full border border-accent-200/40 bg-accent-200/5 font-display text-sm text-accent-200">
+                      {i + 1}
+                    </span>
+                    <span className="font-serif text-base leading-relaxed text-white/80">{text}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div>
+              <CopyBlock label="Prompt" text={soloPrompt(solo.title)} />
+              <p className="mt-4 font-sans text-sm text-white/60">
+                The app is free, for Mac, Linux and Windows. No account needed to play solo.{" "}
+                <Link href="/hosting" className={`${link} whitespace-nowrap`}>
+                  How Hosting Works
+                </Link>
+              </p>
+            </div>
+          </div>
         </section>
       )}
 

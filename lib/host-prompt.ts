@@ -10,3 +10,10 @@ export function hostPrompt(adventure?: string) {
 
 Follow ${HOST_GUIDE}. Fetch the raw file so you read all of it.`
 }
+
+/** The home page's prompt: the solo adventure, played alone in the desktop app. */
+export function soloPrompt(adventure: string) {
+  return `Help me host ${adventure} solo adventure from D20 Adventures on this computer.
+
+Follow ${HOST_GUIDE}. Fetch the raw file so you read all of it.`
+}
