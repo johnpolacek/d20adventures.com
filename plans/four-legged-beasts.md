@@ -58,13 +58,23 @@ Watch [Fire_Breath and Roar on the Forest Drake](../lab/stage-art/results/forest
 - All eleven [dragon clips](https://github.com/Mesh2Motion/mesh2motion-app/tree/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/dragon/animations) decode on a 99-joint skeleton. [Mesh2Motion licenses its art CC0](https://github.com/Mesh2Motion/mesh2motion-app#licenses). Only Fire_Breath (3.125 s) and Roar (4.458 s) were played on the drake.
 - Fire_Breath sweeps across and back. Roar lifts the head and turns further. The lab uses the human retargeter's key reader and maps `spine_3`, `spine_4` and `mouth_upper` to `Neck`, `Neck1` and `Head` on the drake's 33-joint rig. Both moves ease back to rest. Across 76 and 108 samples respectively, all 1,305 vertices below the ankles (Y < -1.15 in the rest mesh) stayed put.
 - The drake's `Jaw` pulls both lips. Trying `mouth_lower` bent the entire snout. Cross sections through the muzzle show a closed surface with no gap between the jaws. Leave that track off until the mouth is split, lined and weighted. Fire_Breath supplies motion only. A flame effect would have to follow the muzzle.
-- The drake has no wing joints. Cross sections show space between the folded wings and the ribs, so a separate $0.20 Hyper3D `dragon` rig trial could be worthwhile for a wing lift. A rig alone cannot supply the spread membrane that flight needs. Save that spend until we want wing motion and the owner approves it. Keep the quadruped and its clips intact.
+- The quadruped has no wing joints. Cross sections show space between the folded wings and the ribs. See the separate rig trial below.
 
 To repeat, put `fire-breath.glb` and `roar.glb` from the linked folder in `asset-library/moves/m2m-dragon/`. Run `pnpm exec tsx lab/stage-art/drake-motion.ts` with the drake's `lod0.glb` on disk. It writes a separate `asset-library/moves/m2m-dragon/review/forest-drake.glb`.
 
+### Dragon rig trial, 2026-12-13
+
+The owner approved one $0.20 Hyper3D `dragon` rig on the existing mesh. The $0.40 in the figure includes the original $0.20 mesh. The local trial `forest-drake-dragon` has 39 joints, three per wing, and no stock clips. Keep the quadruped in play.
+
+[Watch the wing tests](../lab/stage-art/results/forest-drake-wings.mp4). Fly Flap and Fly Glide drive both wings. The folded skin stretches into long points when asked to spread, even at one fifth of the turn. Some edges stretch over twenty times their length on the full flap. For flight, make a model with the wings spread and the membranes visible before rigging again.
+
+For a small lift, the lab groups each hanging fold by connected triangles, softens the weights at the top and turns the fold as one piece about its root. Fly Flap gives the timing and elevation. This test keeps the feet still. It only tests the wings on a standing animal.
+
+To repeat, add `fly-flap.glb` and `fly-glide.glb` to the same folder as the head clips and run `pnpm exec tsx lab/stage-art/drake-motion.ts --wings` with the trial's `lod0.glb` on disk. The review folder gets `wings.glb` with the three tests on Hyper3D's weights and `lift.glb` with the adjusted folds. The original rig stays untouched.
+
 ## Later
 
-- The drake's wings: opened for a roar, beaten for its flight to the roofs. Bones in a `dragon` skeleton, or wings built in code as the staff is.
+- Try a folded wing lift with Roar. Flight to the roofs needs a spread wing.
 - Breath: open the mouth and attach the effect before playing the sweep in a scene.
 - Custom beast clips when stock libraries run out: [`patch-gg/anymove`](https://github.com/patch-gg/anymove) (Apache 2.0) turns a split-screen AI video (front + side) into 24 fps GLB clips for any skeleton (bat-like dragon wings, quadrupeds, rearing/roaring/slamming beasts) at about $3/usable move (~$17 for a 5-move creature). Keep parked until a boss monster truly needs it: training its per-creature DINOv2 joint reader requires a 12–24 GB NVIDIA CUDA GPU (cloud GPU), it builds its own Blender rig rather than dropping onto Hyper3D's, and its own benchmarks drop tail swipes, bird wings and 8-legged walks. Nine pre-made CC0 reference packs (`anymove:ogre`, `centaur`, `trex`, etc.) are downloadable free via `pnpm patch:assets info anymove:ogre`.
 

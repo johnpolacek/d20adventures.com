@@ -1,0 +1,42 @@
+{
+  "id": "forest-drake-dragon",
+  "compareLabel": "Dragon rig",
+  "name": "Forest Drake (dragon rig trial)",
+  "role": "Beast of the Kordavos docks",
+  "cast": [],
+  "party": false,
+  "height": 3,
+  "front": "front.webp",
+  "source": {
+    "generator": "Hyper3D Low Poly on fal, rigged by Hyper3D",
+    "triangles": 9452,
+    "cost": 0.4,
+    "made": "2026-12-13",
+    "built": "2026-12-13"
+  },
+  "rig": {
+    "bones": 39,
+    "weights": "hyper3d"
+  },
+  "clips": [],
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 9452,
+      "megabytes": 3.7,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 9452,
+      "megabytes": 0.49,
+      "texture": 1024
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6000,
+      "megabytes": 0.22,
+      "texture": 512
+    }
+  ]
+}

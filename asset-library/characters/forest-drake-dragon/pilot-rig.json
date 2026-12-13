@@ -1,0 +1,18 @@
+{
+  "model_mesh": {
+    "url": "https://v3b.fal.media/files/b/0ab648b7/lNsjb6SidPLczf5H4Ycxz_source.glb",
+    "content_type": "model/gltf-binary",
+    "file_name": "source.glb",
+    "file_size": 5593760
+  },
+  "rigged_character_glb": {
+    "url": "https://v3b.fal.media/files/b/0ab648b7/lNsjb6SidPLczf5H4Ycxz_source.glb",
+    "content_type": "model/gltf-binary",
+    "file_name": "source.glb",
+    "file_size": 5593760
+  },
+  "animations": [],
+  "fbx_file": null,
+  "additional_files": [],
+  "textures": []
+}
