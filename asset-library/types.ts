@@ -11,6 +11,8 @@ export interface Figure {
   front: string
   // A picture of the figure itself, when one has been taken. `front` is the pose sheet it was made from.
   thumb?: string
+  // Shared by all versions in the comparison. Offsets from Head and camera distance in metres.
+  faceFrame?: { lift: number; forward: number; distance: number }
   // Short comparison label and the version this figure replaced, when known.
   compareLabel?: string
   previous?: string

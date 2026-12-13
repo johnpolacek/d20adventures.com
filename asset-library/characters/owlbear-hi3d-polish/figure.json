@@ -1,0 +1,79 @@
+{
+  "id": "owlbear-hi3d-polish",
+  "name": "Owlbear (Facial disc and plumage)",
+  "role": "Beast of the Midnight Summons",
+  "cast": [
+    "owlbear"
+  ],
+  "party": false,
+  "height": 3.3,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Hi3D v3.0 on fal, rigged by Hyper3D",
+    "triangles": 200000,
+    "cost": 2.3,
+    "made": "2026-11-19",
+    "built": "2026-12-12"
+  },
+  "rig": {
+    "bones": 56,
+    "weights": "hyper3d"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Hit",
+    "Fall",
+    "Claw",
+    "Roar",
+    "Idle Heavy",
+    "Walk Heavy",
+    "Claw Hook"
+  ],
+  "motion": {
+    "idle": "Idle Heavy",
+    "walk": "Walk Heavy",
+    "hit": "Hit",
+    "fall": "Fall",
+    "moves": {
+      "melee": "Claw"
+    },
+    "lands": {
+      "Claw": 0.6
+    },
+    "gaits": {
+      "walk": {
+        "clip": "Walk Heavy",
+        "speed": 0.85
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 100000,
+      "megabytes": 8.1,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 20612,
+      "megabytes": 1.35,
+      "texture": 1536
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6224,
+      "megabytes": 0.62,
+      "texture": 768
+    }
+  ],
+  "previous": "owlbear-hi3d",
+  "compareLabel": "Polished",
+  "faceFrame": {
+    "lift": 0.17,
+    "forward": 0.22,
+    "distance": 2.35
+  }
+}

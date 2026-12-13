@@ -32,3 +32,19 @@ test("the game and public history agree on Thalbern, while the workspace also ke
     assert.equal(resolveAssetShare(published, params)?.imagePath, figure.trial ? undefined : expected)
   }
 })
+
+test("Midnight Summons keeps the original owlbear available for matched comparisons", async () => {
+  const library = await buildLibrary()
+  const beast = library.characters.find((c) => c.id === "owlbear")
+  const current = beast?.figure
+  assert.ok(current?.faceFrame)
+  assert.equal(current.id, "owlbear-hi3d-polish")
+  assert.equal(castFigures(process.cwd())["the-midnight-summons"].owlbear, current.id)
+  assert.equal(current.previous, "owlbear-hi3d")
+  const original = beast?.versions?.find((v) => v.id === current.previous)
+  assert.ok(original && !original.trial)
+  assert.deepEqual(current.clips, original.clips)
+  for (const v of [original, current]) {
+    assert.equal(resolveAssetShare(library, { id: "owlbear", v: v.id })?.imagePath, `/asset-library/characters/${v.id}/thumb.webp`)
+  }
+})

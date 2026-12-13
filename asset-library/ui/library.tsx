@@ -128,20 +128,20 @@ function discard(root: THREE.Object3D) {
   })
 }
 
-function frameFigure(r: Room | null, height: number, close: boolean) {
+function frameFigure(r: Room | null, height: number, close: boolean, frame?: Figure["faceFrame"]) {
   if (!r?.figure) return
   const head = close && r.figure.getObjectByName("Head")
   const target = r.controls.target
   if (head) {
     head.getWorldPosition(target)
-    target.add(new THREE.Vector3(0, 0.091, 0.06))
+    target.add(new THREE.Vector3(0, frame?.lift ?? 0.091, frame?.forward ?? 0.06))
   } else target.set(0, height / 2, 0)
-  r.camera.position.copy(target).add(head ? new THREE.Vector3(0, 0.004, 0.68) : new THREE.Vector3(0, 0.14, height * 2.2))
+  r.camera.position.copy(target).add(head ? new THREE.Vector3(0, 0.004, frame?.distance ?? 0.68) : new THREE.Vector3(0, 0.14, height * 2.2))
   r.controls.update()
 }
 
 // `address` is the character it is a figure of, and the figure itself when it is not the one that stands for them now.
-function FigureRoom({ figure, address, params, comparing }: { comparing: boolean; figure: Figure; address: { id: string; v?: string }; params: Params }) {
+function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFrame?: Figure["faceFrame"]; comparing: boolean; figure: Figure; address: { id: string; v?: string }; params: Params }) {
   const config = useContext(Config)
   const host = useRef<HTMLDivElement>(null)
   const room = useRef<Room | null>(null)
@@ -392,7 +392,7 @@ function FigureRoom({ figure, address, params, comparing }: { comparing: boolean
         }
         if (!r.framed && comparing && params.view === "face") {
           r.mixer.update(0)
-          frameFigure(r, figure.height, true)
+          frameFigure(r, figure.height, true, faceFrame)
           r.framed = true
         }
         if (!r.framed) {
@@ -687,7 +687,7 @@ function FigureRoom({ figure, address, params, comparing }: { comparing: boolean
         {comparing && (
           <div className="flex items-center gap-1">
             <span className="w-10 opacity-60">View</span>
-            <Button variant="plain" className={pill(false)} onClick={() => frameFigure(room.current, figure.height, true)}>
+            <Button variant="plain" className={pill(false)} onClick={() => frameFigure(room.current, figure.height, true, faceFrame)}>
               Face
             </Button>
             <Button variant="plain" className={pill(false)} onClick={() => frameFigure(room.current, figure.height, false)}>
@@ -906,6 +906,7 @@ function CharacterView({ character, params }: { character: Character; params: Pa
         <FigureRoom
           key={character.id}
           comparing={comparing}
+          faceFrame={character.figure?.faceFrame}
           figure={figure}
           address={{ id: character.id, v: figure.id === character.figure?.id ? undefined : figure.id }}
           params={params}
