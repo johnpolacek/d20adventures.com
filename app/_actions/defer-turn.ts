@@ -60,12 +60,6 @@ export async function deferOrSkipTurn({ turnId, characterId, afterCharacterId, s
     })
     console.log("[deferOrSkipTurn] updated turn characters for explicit skipEntire")
 
-    try {
-      await processNpcTurnsAfterCurrent(turnId)
-    } catch (err) {
-      console.error("[deferOrSkipTurn] NPC processing error after explicit skip:", err)
-    }
-
     after(() => maybeTriggerStoryviewAutoGeneration(turnId))
     return { status: "skipped" }
   }

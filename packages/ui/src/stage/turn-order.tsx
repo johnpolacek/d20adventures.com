@@ -99,7 +99,9 @@ export function TurnOrder({
     const el = strip.current
     if (!el) return
     const root = document.documentElement.style
-    const ro = new ResizeObserver(() => root.setProperty("--turn-order-half", `${Math.ceil(el.offsetWidth / 2)}px`))
+    const update = () => root.setProperty("--turn-order-half", `${Math.ceil(el.offsetWidth / 2)}px`)
+    update()
+    const ro = new ResizeObserver(update)
     ro.observe(el)
     return () => {
       ro.disconnect()

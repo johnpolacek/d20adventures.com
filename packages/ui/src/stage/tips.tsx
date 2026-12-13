@@ -166,11 +166,21 @@ function glider(el: HTMLElement, props: string[], seconds: number) {
 /** The tour itself, over the play screen. `onDone` is called when it is finished or skipped. */
 export function Tour({ onDone, compact, stops: given = TOUR }: { onDone: () => void; compact?: boolean; stops?: TourStop[] }) {
   const [step, setStep] = useState(0)
-  // The stops, from the welcome on. One whose part is not on screen when it comes up is taken out, so the count is true.
+  // The stops, from the welcome on. Filter out stops not on screen when leaving the welcome step so the total count is true from 1 of N.
   const [stops, setStops] = useState(given)
   const stop = stops[step]
   const last = step === stops.length - 1
-  const next = useCallback(() => (step >= stops.length - 1 ? onDone() : setStep((n) => n + 1)), [step, stops.length, onDone])
+  const next = useCallback(() => {
+    if (step === 0) {
+      const present = stops.filter((s) => !s.at || Boolean(findStop(s.at)))
+      if (present.length <= 1) return onDone()
+      setStops(present)
+      setStep(1)
+      return
+    }
+    if (step >= stops.length - 1) onDone()
+    else setStep((n) => n + 1)
+  }, [step, stops, onDone])
   const root = useRef<HTMLDivElement>(null)
   const spot = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLElement>(null)

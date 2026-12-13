@@ -371,7 +371,10 @@ export function createAdvanceTurn(ports: GmPorts) {
       // Who stands as the round ends: those the GM marked yielded, then what the lasting spells did as it turned.
       const roundEnded = marked(turn.characters as TurnCharacter[]).map((character) => turned?.characters.find((after) => after.id === character.id) ?? character)
       const foesStand = roundEnded.some((character) => sideOf(character) === "foe" && !isDead(character) && !character.fled && !isDown(character))
-      const fought = reopened.map((character): { character: TurnCharacter; told?: string } => (character.type === "pc" && (!foesStand || isTransition) ? afterFight(character, !foesStand) : { character }))
+      const stillFighting = !isTransition && nextModeContinuing(turn, roundEnded) === "combat"
+      const fought = reopened.map((character): { character: TurnCharacter; told?: string } =>
+        character.type === "pc" && !stillFighting && (!foesStand || isTransition) ? afterFight(character, !foesStand) : { character }
+      )
       const opening = fought.map((entry) => entry.character)
       const gathered: StoryBeat[] = fought.flatMap(({ character, told }) => (told ? [{ kind: "feature" as const, by: { step: "round" as const, character: character.id }, character: character.id, name: "Gathered", text: told }] : []))
       // A new encounter opens on its intro, read as beats for the characters who are in it. One the party has played

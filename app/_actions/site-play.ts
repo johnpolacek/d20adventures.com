@@ -31,10 +31,18 @@ export async function continueSiteTurn(turnId: Id<"turns">): Promise<void> {
   if (current.type === "pc" && current.controlledBy !== "ai") throw new Error("A player character still needs to act.")
   const told = turn.story?.length ?? 0
   await core.processNpcTurnsAfterCurrent(turnId)
-  // A turn that told nothing leaves nothing to read, so the round ends at once when no one is left to act.
-  const after = await assertAdventureAccessByTurn(userId, turnId)
-  if (after.adventure.currentTurnId !== turnId || (after.turn.story?.length ?? 0) !== told || after.turn.reaction) return
-  if (!spotlightActor(after.turn, after.adventure.spotlight)) await advance()
+  // A turn that told nothing leaves nothing to read, so play on to the next autonomous turn or the round's end.
+  for (let more = 0; more < 8; more++) {
+    const after = await assertAdventureAccessByTurn(userId, turnId)
+    if (after.adventure.currentTurnId !== turnId || (after.turn.story?.length ?? 0) !== told || after.turn.reaction) return
+    const next = spotlightActor(after.turn, after.adventure.spotlight)
+    if (!next) {
+      await advance()
+      return
+    }
+    if (next.type === "pc" && next.controlledBy !== "ai") return
+    await core.processNpcTurnsAfterCurrent(turnId)
+  }
 }
 
 // Replies the player could send on their hero's turn, as the desktop app offers them (runtime/game.ts). It reads the

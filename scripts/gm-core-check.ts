@@ -662,10 +662,10 @@ function roundBudget() {
   assert.equal(paceNote(2, 4), "Scene Pace: round 2 of 4 budgeted for this scene.")
   assert.match(paceNote(4, 4), /round 4, the last of 4 budgeted.*nearest listed way out.*stays theirs/)
   assert.match(paceNote(5, 4), /round 5, 1 past the 4 budgeted.*nearest listed way out/)
-  assert.match(paceNote(6, 4), /round 6, 2 past the 4 budgeted.*best fits.*stays theirs/)
+  assert.match(paceNote(6, 4), /round 6, 2 past the 4 budgeted.*never invent.*stays theirs/)
   assert.equal(paceNote(5, 12, 3), "Scene Pace: hero turn 5 of 12 budgeted for this scene, 4 rounds for 3 heroes.")
   assert.match(paceNote(14, 12, 3), /hero turn 14, 2 past the 12 budgeted.*nearest listed way out/)
-  assert.match(paceNote(18, 12, 3), /hero turn 18, 6 past.*best fits/)
+  assert.match(paceNote(18, 12, 3), /hero turn 18, 6 past.*never invent/)
   {
     const pc = (id: string) => ({ id, type: "pc" }) as TurnCharacter
     const said = (id: string) => ({ kind: "line", by: { step: "reply", character: id }, text: "" }) as unknown as StoryBeat

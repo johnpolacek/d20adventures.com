@@ -16,6 +16,7 @@ export function createServerCore() {
     content: serverContent,
     identity: async () => (await auth()).userId,
     narration: { afterTurn: (turnId) => after(() => maybeTriggerStoryviewAutoGeneration(turnId as Id<"turns">)) },
+    npcTurnsPerCall: 1,
     sleep: async () => {},
   })
 }

@@ -61,7 +61,8 @@ export const turn = query({
 })
 
 // A game the site's GM runs, as its stage reads it: the adventure, which holds the spotlight and what the party
-// learned, and its current turn.
+// learned, its current turn, and all turns of the adventure in order (for kept-turn playback, round stepping, map
+// trail, and the Story tab of the Journal).
 export const siteTable = query({
   args: { watch: v.string() },
   handler: async (ctx, { watch }) => {
@@ -69,9 +70,19 @@ export const siteTable = query({
     if (found.status !== "ok") return found
     const { adventure, userId } = found
     if (adventure.host) return { status: "denied" as const }
-    const rawTurn = adventure.currentTurnId ? await ctx.db.get(adventure.currentTurnId) : null
+    const rawTurns = await ctx.db
+      .query("turns")
+      .withIndex("by_adventure_order", (q) => q.eq("adventureId", adventure._id))
+      .order("asc")
+      .collect()
+    const rawTurn = adventure.currentTurnId
+      ? (rawTurns.find((t) => t._id === adventure.currentTurnId) ?? (await ctx.db.get(adventure.currentTurnId)))
+      : null
     const filtered = filterTableForViewer({ adventure, turn: rawTurn }, userId)
-    return { status: "ok" as const, adventure: filtered.adventure, turn: filtered.turn, userId }
+    const turns = rawTurns
+      .map((t) => (t._id === rawTurn?._id ? filtered.turn : filterTurnForViewer(t, filtered.viewer)))
+      .filter((t): t is NonNullable<typeof t> => t !== null)
+    return { status: "ok" as const, adventure: filtered.adventure, turn: filtered.turn, turns, userId }
   },
 })
 

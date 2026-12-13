@@ -6,6 +6,7 @@ import { HostedPlay } from "@/components/hosted/hosted-play"
 import { SitePlay } from "@/components/site/site-play"
 import type { Id } from "@/convex/_generated/dataModel"
 import { AdventureAccessError, assertAdventureAccess } from "@/lib/adventure-access"
+import { isLocalWikiAdventure, loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 
 export const dynamic = "force-dynamic"
 
@@ -34,5 +35,31 @@ export default async function PlayPage(props: { params: Promise<{ adventureId: s
   }
   if (adventure.host) return <HostedPlay adventureId={adventure._id} />
   if (!adventure.currentTurnId) redirect(`/settings/${adventure.settingId}/${adventure.planId}/${adventure._id}`)
-  return <SitePlay adventureId={adventure._id} leaveHref={`/settings/${adventure.settingId}/${adventure.planId}`} />
+  let fallbackEncounter: string | undefined = adventure.currentEncounterId
+  let nextAdventure: { href: string; title: string } | undefined
+  if (isLocalWikiAdventure(adventure.settingId, adventure.planId)) {
+    const runtime = await loadWikiAdventureRuntime(adventure.settingId, adventure.planId).catch(() => null)
+    fallbackEncounter ??= runtime?.artifacts.manifest.startEncounterId
+    const nextId = runtime?.artifacts.manifest.nextAdventureId
+    if (nextId) {
+      const nextRuntime = isLocalWikiAdventure(adventure.settingId, nextId)
+        ? await loadWikiAdventureRuntime(adventure.settingId, nextId).catch(() => null)
+        : null
+      const title =
+        nextRuntime?.artifacts.manifest.title ??
+        nextId
+          .split("-")
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(" ")
+      nextAdventure = { href: `/settings/${adventure.settingId}/${nextId}`, title }
+    }
+  }
+  return (
+    <SitePlay
+      adventureId={adventure._id}
+      leaveHref={`/settings/${adventure.settingId}/${adventure.planId}`}
+      fallbackEncounter={fallbackEncounter}
+      nextAdventure={nextAdventure}
+    />
+  )
 }

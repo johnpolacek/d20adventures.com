@@ -11,6 +11,7 @@ import type { FigureArt } from "./figures"
 type Hosted = {
   adventure: Record<string, unknown> & { _id: string; title: string; settingId: string; planId: string; ownerId: string; playerIds: string[]; status?: string }
   turn: (Save["turns"][number] & Record<string, unknown>) | null
+  turns?: (Save["turns"][number] & Record<string, unknown>)[]
   jobs: (Pick<HostedJob, "_id" | "turnId" | "kind" | "status" | "error" | "suggestions"> & Partial<Pick<HostedJob, "characterId" | "target">>)[]
 }
 
@@ -25,6 +26,11 @@ export function hostedSave(state: Hosted): Save | null {
   const { adventure, turn } = state
   if (!turn) return null
   const heroFigures = hostedFigures(state)
+  const turns = state.turns?.length
+    ? state.turns.some((t) => t._id === turn._id)
+      ? state.turns
+      : [...state.turns, turn]
+    : [turn]
   return {
     version: 1,
     provider: "host",
@@ -39,7 +45,7 @@ export function hostedSave(state: Hosted): Save | null {
       resolvedThreadIds: (adventure.resolvedThreadIds as string[]) ?? [],
       adventureSummaryMarkdown: (adventure.adventureSummaryMarkdown as string) ?? "",
     },
-    turns: [turn],
+    turns,
     rolls: {},
     painted: Object.keys(hostedArt(state)),
     ...(Object.keys(heroFigures).length ? { heroFigures } : {}),

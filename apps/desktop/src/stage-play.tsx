@@ -1810,7 +1810,7 @@ export function StagePlay(props: {
   const cardPace = turn && cardRoller ? rollPace(paces, `${held?.turnId ?? turn._id}:card:${cardRoller}`) : "full"
   if (held) mode = { kind: "roll", roll: held.roll, made: held.dice, resolving: props.busy, ...(result ? { result } : {}) }
   else if (past) mode = null
-  else if (busy) mode = playing(turn?._id, actor, aiActor, portrait)
+  else if (busy) mode = reading ? null : playing(turn?._id, actor, aiActor, portrait)
   else if (props.writing) mode = reading ? null : playing(turn?._id, actor, aiActor, portrait)
   // An action waits for the next scene to be on screen.
   else if (scene && !stage && !stageError) mode = { kind: "thinking", note: loading }
@@ -2023,19 +2023,40 @@ export function StagePlay(props: {
   useEffect(() => {
     if (activePanel !== open) setOpen(activePanel)
   }, [activePanel, open])
-  const journal: JournalTurn[] = (save?.turns ?? []).map((t) => {
-    const names = storyNames(t.characters)
-    return {
-      number: t.order,
-      title: t.title,
-      paragraphs: story(t, true).map((p) => {
-        if (p.roll) return { roll: rollView(p.roll, t.characters) }
-        if (p.feature) return { feature: featureView(p.feature, t.characters) }
-        const privateLabel = props.observing ? privateAudienceLabel(p.beats, names) : undefined
-        return privateLabel ? { text: p.text, privateLabel } : p.text
-      }),
+  const journal: JournalTurn[] = (save?.turns ?? [])
+    .map((t) => {
+      const names = storyNames(t.characters)
+      return {
+        number: t.order,
+        title: t.title,
+        paragraphs: story(t, true).map((p) => {
+          if (p.roll) return { roll: rollView(p.roll, t.characters) }
+          if (p.feature) return { feature: featureView(p.feature, t.characters) }
+          const privateLabel = props.observing ? privateAudienceLabel(p.beats, names) : undefined
+          return privateLabel ? { text: p.text, privateLabel } : p.text
+        }),
+      }
+    })
+    .filter((t) => t.paragraphs.length > 0)
+  // 1-indexed round number within the current combat run (contiguous combat turns in this encounter up to `shown`).
+  const combatRound = useMemo(() => {
+    if (!shown || !combatMode) return 1
+    const ordered = (save?.turns ?? [])
+      .filter((t) => (t.order ?? 0) <= (shown.order ?? 0))
+      .sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
+    let count = 0
+    for (const t of ordered) {
+      if (t.encounterId !== shown.encounterId || !inCombat(t)) break
+      count++
     }
-  })
+    return Math.max(1, count)
+  }, [save?.turns, shown, combatMode])
+  const canReadTurn = text.length > 0 || Boolean(roundBefore)
+  const readTurn = () => {
+    if (text.length > 0) replay()
+    else if (roundBefore) goTo(roundBefore, "end")
+  }
+  const humanCount = (turn?.characters ?? []).filter((c) => isHumanPc(c)).length
   // The play interface is up. Each part of it comes and goes on its own, so hiding it lets every part leave.
   const on = !hidden && !props.overlay
   // The initiative reveal, once for each fight this window sees begin: the game's live turn becomes a fight it was
@@ -2112,7 +2133,7 @@ export function StagePlay(props: {
       containerRef={containerRef}
       backdrop={!scene && save && shown ? <StoryArt src={served(`/stage/art/${save.adventure.planId}/${shown.encounterId}.webp`)} /> : undefined}
       title={{ eyebrow: (save?.adventure.title ?? "").toUpperCase(), text: shown?.title ?? "" }}
-      location={{ name: scene?.location ?? "Story View", status: props.status }}
+      location={{ name: save ? (scene?.location ?? "Story View") : "", status: props.status }}
       views={stage ? Object.entries(stage.shots).map(([id, s]) => ({ id, label: s.label ?? id })) : []}
       activeView={activeShot}
       onView={(id) => choreographerRef.current?.selectShot(id)}
@@ -2251,7 +2272,7 @@ export function StagePlay(props: {
             {/* Down while the next scene's stage is built, so the new place is never read over a still of the last. */}
             <Presence show={on && reading && !opening && !sceneWaits} motion="rise" asChild>
               <Narration
-                heading={combatMode ? `Round ${shown?.order} · ${shown?.title}` : (shown?.title ?? "")}
+                heading={combatMode ? `Round ${combatRound} · ${shown?.title}` : (shown?.title ?? "")}
                 badge={paragraphBadge}
                 text={text[paragraph]}
                 roll={roll}
@@ -2277,8 +2298,8 @@ export function StagePlay(props: {
             </Presence>
           </div>
           <div className={`pointer-events-none absolute z-20 flex items-center gap-1.5 ${nook}`}>
-            <Presence show={on && !reading && !held && !past} motion="rise" asChild>
-              <Pill className="pointer-events-auto" onClick={replay}>
+            <Presence show={on && !reading && !held && !past && canReadTurn} motion="rise" asChild>
+              <Pill className="pointer-events-auto" onClick={readTurn}>
                 Read turn
               </Pill>
             </Presence>
@@ -2349,7 +2370,7 @@ export function StagePlay(props: {
                 party={party}
                 compact={compact}
                 onReply={reply}
-                onSkip={props.onSkip ? skip : undefined}
+                onSkip={props.onSkip && humanCount > 1 ? skip : undefined}
                 onRoll={(dice, rerolled, extra) => void makeRoll(dice, rerolled, extra)}
                 onAssist={props.onAssist ? applyAssist : undefined}
                 onPick={pickParty}
@@ -2681,6 +2702,7 @@ export function StagePlay(props: {
           <Presence show={on && open === "settings"} motion="drop" asChild>
             <section className={`${panel} absolute right-10 top-24 z-panel w-72 p-6`}>
               <Heading variant="h2" className="mb-4">Scene Settings</Heading>
+              <Heading variant="h6" as="h3" className="mb-2 text-muted-foreground">Story</Heading>
               <div className="mb-4 flex gap-2">
                 <Pill active={!auto} onClick={() => setAuto(false)}>
                   Step through
@@ -2689,10 +2711,12 @@ export function StagePlay(props: {
                   Auto
                 </Pill>
               </div>
-              <div className="flex gap-2">
+              <Heading variant="h6" as="h3" className="mb-2 text-muted-foreground">Graphics</Heading>
+              <div className="mb-4 flex gap-2">
                 {(["balanced", "high", "ultra"] as const).map((t) => (
                   <Pill
                     key={t}
+                    className="capitalize"
                     disabled={!stage}
                     active={stage?.tier === t}
                     onClick={() => {
@@ -2704,27 +2728,30 @@ export function StagePlay(props: {
                   </Pill>
                 ))}
               </div>
-              <Pill
-                className="mt-4"
-                disabled={!stage}
-                onClick={() => {
-                  if (stage) {
-                    stage.motion = !stage.motion
-                    bumpStageSettings((n) => n + 1)
-                  }
-                }}
-              >
-                Motion {stage?.motion ? "on" : "off"}
-              </Pill>
-              <Pill
-                className="ml-2"
-                onClick={() => {
-                  setSoundOn(!sound)
-                  setSound(!sound)
-                }}
-              >
-                Sound {sound ? "on" : "off"}
-              </Pill>
+              <Heading variant="h6" as="h3" className="mb-2 text-muted-foreground">Stage</Heading>
+              <div className="flex gap-2">
+                <Pill
+                  disabled={!stage}
+                  active={Boolean(stage?.motion)}
+                  onClick={() => {
+                    if (stage) {
+                      stage.motion = !stage.motion
+                      bumpStageSettings((n) => n + 1)
+                    }
+                  }}
+                >
+                  Motion {stage?.motion ? "on" : "off"}
+                </Pill>
+                <Pill
+                  active={sound}
+                  onClick={() => {
+                    setSoundOn(!sound)
+                    setSound(!sound)
+                  }}
+                >
+                  Sound {sound ? "on" : "off"}
+                </Pill>
+              </div>
               {narratorAvailable() && (
                 <>
                   <Heading variant="h6" as="h3" className="mb-2 mt-5 text-muted-foreground">Narrator</Heading>

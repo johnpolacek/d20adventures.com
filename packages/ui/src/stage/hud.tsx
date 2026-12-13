@@ -160,7 +160,12 @@ export function StageHud({
               <h1 className={cn("font-display leading-[1.12] [text-shadow:0_2px_18px_#1a0e08c0]", compact ? "mt-0.5 text-sm" : "mt-1.5 text-[clamp(20px,2vw,28px)]")}>{title.text}</h1>
             </div>
           </div>
-          <div className="flex items-center gap-2.5">{actions}</div>
+          <div
+            className={cn("flex flex-wrap items-center justify-end", compact ? "gap-1.5" : "gap-2")}
+            style={{ maxWidth: compact ? "calc(50vw - var(--turn-order-half) - 24px)" : "calc(50vw - var(--turn-order-half) - 52px)" }}
+          >
+            {actions}
+          </div>
         </header>
 
         {/* The rule over the perspective bar runs edge to edge. */}

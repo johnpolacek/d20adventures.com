@@ -35,7 +35,17 @@ type Activity = { kind: "idle" } | { kind: "acting" } | { kind: "writing" }
 
 // A game the site's own GM runs, played on the stage as the desktop app plays it. The table is followed live through
 // Convex (convex/watch.ts), and each action runs the GM on the server before it resolves.
-export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leaveHref: string }) {
+export function SitePlay({
+  adventureId,
+  leaveHref,
+  fallbackEncounter,
+  nextAdventure,
+}: {
+  adventureId: string
+  leaveHref: string
+  fallbackEncounter?: string
+  nextAdventure?: { href: string; title: string }
+}) {
   const { watch, refused, renew } = useWatch(adventureId, true)
   const live = useQuery(api.watch.siteTable, watch ? { watch } : "skip")
   const [activity, setActivity] = useState<Activity>({ kind: "idle" })
@@ -43,7 +53,15 @@ export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leav
   const table = live?.status === "ok" ? live : null
   const userId = table?.userId
   const save = useMemo<Save | null>(
-    () => (table ? hostedSave({ adventure: table.adventure as unknown as Parameters<typeof hostedSave>[0]["adventure"], turn: table.turn as unknown as Save["turns"][number] | null, jobs: [] }) : null),
+    () =>
+      table
+        ? hostedSave({
+            adventure: table.adventure as unknown as Parameters<typeof hostedSave>[0]["adventure"],
+            turn: table.turn as unknown as Save["turns"][number] | null,
+            turns: table.turns as unknown as Save["turns"],
+            jobs: [],
+          })
+        : null,
     [table]
   )
   const journal = useJournal(adventureId, table ? { turnId: (table.turn as { _id?: string } | null)?._id, worldState: (table.adventure as { worldState?: unknown }).worldState } : null)
@@ -105,12 +123,24 @@ export function SitePlay({ adventureId, leaveHref }: { adventureId: string; leav
       busy={activity.kind === "acting"}
       writing={activity.kind === "writing"}
       art={{}}
+      fallbackEncounter={fallbackEncounter}
       controls={(c) => (c as { userId?: string }).userId === userId && (c as { controlledBy?: string }).controlledBy !== "ai"}
       overlay={!save}
       actions={
         <a href={leaveHref}>
           <Pill>Leave</Pill>
         </a>
+      }
+      endActions={
+        nextAdventure ? (
+          <a href={nextAdventure.href}>
+            <Pill variant="primary">Continue to {nextAdventure.title}</Pill>
+          </a>
+        ) : (
+          <a href={leaveHref}>
+            <Pill variant="primary">Back to Adventures</Pill>
+          </a>
+        )
       }
       onReply={(turnId, characterId, text, target) => act(() => processPlayerReply({ turnId: turn(turnId), characterId, playerInput: text, ...(target ? { target } : {}) }))}
       onSkip={(turnId, characterId) => act(() => deferOrSkipTurn({ turnId: turn(turnId), characterId, skipEntire: true }))}

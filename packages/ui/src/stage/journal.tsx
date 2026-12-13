@@ -288,10 +288,13 @@ export function Journal({
 }) {
   const [own, setOwn] = useState<JournalTab>("story")
   const asked = shown ?? own
+  const hasChat = Boolean(onChat) || chat.length > 0
   // A tab whose page was not given falls back to the story.
-  const tab: JournalTab = (asked === "quests" && !quests) || (asked === "lore" && !lore) ? "story" : asked
+  const tab: JournalTab = (asked === "quests" && !quests) || (asked === "lore" && !lore) || (asked === "chat" && !hasChat) ? "story" : asked
   const setTab = onTab ?? setOwn
-  const tabs = (["story", "quests", "lore", "chat"] as const).filter((t) => (t === "quests" ? Boolean(quests) : t === "lore" ? Boolean(lore) : true))
+  const tabs = (["story", "quests", "lore", "chat"] as const).filter((t) =>
+    t === "quests" ? Boolean(quests) : t === "lore" ? Boolean(lore) : t === "chat" ? hasChat : true
+  )
   // On a desktop the Lore opens the drawer out to a folio, wide enough for its index beside the page. It opens at once
   // and settles slowly, and closes only once the Lore has faded, so the book never reflows on its way out.
   const folio = !compact && tab === "lore"

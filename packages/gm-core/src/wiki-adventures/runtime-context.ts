@@ -355,7 +355,7 @@ export function paceNote(spent: number, budget: number, party = 1): string {
   const count = past ? `${unit} ${spent}, ${past} past the ${budget} budgeted for this scene${rounds}` : `${unit} ${spent}, the last of ${budget} budgeted for this scene${rounds}`
   if (past < 2 * party)
     return `Scene Pace: ${count}. If a listed condition is met or nearly met, transition now. If not, move the scene toward the nearest listed way out so a condition can be met next round: an NPC acts on what they want, a deadline or interruption arrives, or an obstacle gives way. ${choice}`
-  return `Scene Pace: ${count}. It has run long. Take the listed transition that best fits what has happened. ${choice}`
+  return `Scene Pace: ${count}. It has run long. If a listed transition's condition is already met, take it now; never invent a player's acceptance, refusal, or choice to force a transition. ${choice}`
 }
 
 function linkedRecords(records: Record<string, RuntimeEntityRecord>, encounter: RuntimeEncounter): RuntimeEntityRecord[] {
