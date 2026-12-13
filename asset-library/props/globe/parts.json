@@ -1,0 +1,229 @@
+{
+  "id": "globe",
+  "name": "Wayfinder's celestial globe",
+  "builder": "globe",
+  "bounds_m": {
+    "width": 0.672,
+    "depth": 0.672,
+    "height": 1.318
+  },
+  "budget": {
+    "tris": 7500
+  },
+  "checks": {
+    "max_gap_mm": 0.5,
+    "ground_tol_mm": 0.5,
+    "bounds_tol_m": 0.01
+  },
+  "bake": {
+    "size": 1024,
+    "samples": 16,
+    "margin_px": 6,
+    "lod1_ratio": 0.55
+  },
+  "materials": {
+    "oak": {
+      "group": "D20_Wear_Wood",
+      "inputs": {
+        "Base Color": [0.128, 0.042, 0.014],
+        "Edge Color": [0.39, 0.16, 0.046]
+      }
+    },
+    "brass": {
+      "group": "D20_Wear_Steel",
+      "inputs": {
+        "Base Color": [0.74, 0.398, 0.102],
+        "Edge Color": [1, 0.759, 0.34],
+        "Patina Color": [0.12, 0.074, 0.028],
+        "Patina": 0.32
+      }
+    },
+    "chart": {
+      "group": "D20_Wear_Leather",
+      "inputs": {},
+      "map": "globe-map.jpg"
+    }
+  },
+  "parts": [
+    {
+      "id": "feet",
+      "parent": "ground",
+      "material": "brass",
+      "sides": 10,
+      "profile": [
+        [0, 0.039, 0.245],
+        [0.009, 0.046, 0.245],
+        [0.021, 0.046, 0.245],
+        [0.037, 0.033, 0.245]
+      ],
+      "repeat": 3
+    },
+    {
+      "id": "legs",
+      "parent": "feet",
+      "material": "oak",
+      "sides": 10,
+      "profile": [
+        [0.025, 0.031, 0.245],
+        [0.044, 0.04, 0.245],
+        [0.066, 0.029, 0.243],
+        [0.093, 0.025, 0.227],
+        [0.128, 0.026, 0.18],
+        [0.166, 0.033, 0.103],
+        [0.225, 0.044, 0.051],
+        [0.261, 0.031, 0.036]
+      ],
+      "repeat": 3
+    },
+    {
+      "id": "pedestal",
+      "parent": "legs",
+      "material": "oak",
+      "sides": 16,
+      "profile": [
+        [0.137, 0.03],
+        [0.173, 0.074],
+        [0.2, 0.08],
+        [0.251, 0.064],
+        [0.28, 0.076],
+        [0.296, 0.074],
+        [0.31, 0.05],
+        [0.342, 0.041],
+        [0.394, 0.055],
+        [0.552, 0.033],
+        [0.58, 0.048],
+        [0.596, 0.046],
+        [0.612, 0.071],
+        [0.647, 0.09],
+        [0.66, 0.089],
+        [0.67, 0.078]
+      ]
+    },
+    {
+      "id": "collars",
+      "parent": "pedestal",
+      "material": "brass",
+      "sides": 20,
+      "profile": [
+        [0.265, 0.062],
+        [0.274, 0.08],
+        [0.288, 0.08],
+        [0.293, 0.071]
+      ],
+      "copies": [0, 0.36]
+    },
+    {
+      "id": "cradle",
+      "parent": "pedestal",
+      "material": "brass",
+      "sides": 24,
+      "profile": [
+        [0.646, 0.074],
+        [0.662, 0.096],
+        [0.68, 0.093],
+        [0.692, 0.048],
+        [0.738, 0.024],
+        [0.77, 0.035]
+      ]
+    },
+    {
+      "id": "sphere",
+      "parent": "cradle",
+      "material": "chart",
+      "sides": 36,
+      "profile": [],
+      "radius": 0.278,
+      "center": 1.006,
+      "rows": 20
+    },
+    {
+      "id": "horizon",
+      "parent": "sphere",
+      "material": "oak",
+      "sides": 40,
+      "profile": [
+        [-0.022, 0.328],
+        [-0.015, 0.336],
+        [0.015, 0.336],
+        [0.022, 0.328],
+        [0.022, 0.276],
+        [-0.022, 0.276]
+      ],
+      "ring": true,
+      "center": 1.006
+    },
+    {
+      "id": "scale",
+      "parent": "horizon",
+      "material": "brass",
+      "sides": 40,
+      "profile": [
+        [-0.009, 0.334],
+        [-0.006, 0.338],
+        [0.006, 0.338],
+        [0.009, 0.334]
+      ],
+      "ring": true,
+      "center": 1.006,
+      "tilt": 0
+    },
+    {
+      "id": "meridian",
+      "parent": "cradle",
+      "material": "brass",
+      "sides": 48,
+      "profile": [
+        [-0.011, 0.302],
+        [-0.007, 0.309],
+        [0.007, 0.309],
+        [0.011, 0.302],
+        [0.01, 0.292],
+        [-0.01, 0.292]
+      ],
+      "ring": true,
+      "center": 1.006,
+      "tilt": 1.5707963267948966,
+      "turn": 0.32
+    },
+    {
+      "id": "ecliptic",
+      "parent": "meridian",
+      "material": "brass",
+      "sides": 48,
+      "profile": [
+        [-0.007, 0.296],
+        [0.007, 0.296],
+        [0.007, 0.286],
+        [-0.007, 0.286]
+      ],
+      "ring": true,
+      "center": 1.006,
+      "tilt": 0.49,
+      "turn": -0.65
+    },
+    {
+      "id": "pole",
+      "parent": "sphere",
+      "material": "brass",
+      "sides": 12,
+      "profile": [
+        [1.274, 0.017],
+        [1.29, 0.026],
+        [1.306, 0.02],
+        [1.318, 0.008]
+      ]
+    },
+    {
+      "id": "studs",
+      "parent": "horizon",
+      "material": "brass",
+      "sides": 6,
+      "profile": [
+        [1.024, 0.01, 0.313],
+        [1.032, 0.009, 0.313],
+        [1.036, 0.003, 0.313]
+      ],
+      "repeat": 24
+    }
+  ]
+}

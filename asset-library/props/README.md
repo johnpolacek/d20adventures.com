@@ -43,3 +43,22 @@ Registered in `.mcp.json` as `blender` via `pnpm props:mcp:server` (GPL-3.0-or-l
 | `<id>/build.py` | Pure `bmesh` builder reading `parts.json` | yes |
 | `<id>/report.json` | Measured output from the last build (bounds, tri counts, gaps in mm, GLB sizes) | yes |
 | `wear-library.blend`, `swatches.png`, `<id>/*.glb`, `<id>/preview.png`, `<id>/maps/` | Heavy generated outputs | ignored |
+
+## Old Grand Library pilot
+
+The globe and candle-stand use Baku 0.6.0 source scenes. The shorter three-taper variant is candle-stand-archive. Run `pnpm props:build globe` (or either stand id) with stock Blender to check, bake and pack the saved scene. No Baku daemon is needed for this step. Keep the original stage flames. The crowns use the same radius, angles and taper heights as the builder.
+
+To regenerate a source after editing its profile, close the dev server, Chrome and Blender Lab on the 8 GB machine. From this directory, with wear-library.blend built and ba installed, use a fresh session per prop. Profiles list height, radius and optional offset in metres. Ring profiles close on themselves. The globe packs the existing stage chart.
+
+```sh
+id=globe
+ba --session kordavos-lib config.set --gpu_slots 1 --gpu false
+ba --session kordavos-lib session.reset
+ba --session kordavos-lib script.run --root "$PWD" --path "$PWD/library.js" --params "{\"id\":\"$id\",\"dir\":\"$PWD\"}"
+ba --session kordavos-lib scene.validate
+ba --session kordavos-lib render.contact_sheet --cols 3 --label_position above --tile_width 320 --tile_height 320 --samples 4 --path "/tmp/$id.png"
+# Inspect the sheet before replacing the source.
+ba --session kordavos-lib session.save --path "$PWD/$id/baku-source.blend"
+ba --session kordavos-lib session.shutdown
+ba daemon list
+```

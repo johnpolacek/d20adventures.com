@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
 import { z } from "zod"
 import { arcPts, beam, Frame, G, M4, TAU, unitBox, type Vec2 } from "../kit/geometry"
 import type { Rand } from "../kit/rng"
@@ -539,6 +540,7 @@ export const column = defineBuilder(
 export const desk = defineBuilder(
   z
     .object({
+      bindings: z.boolean().optional(),
       kind: z.enum(["lectern", "writing", "double", "refectory"]).default("writing"),
       length: size(6).default(1.4),
       width: size(2).default(0.7),
@@ -552,7 +554,7 @@ export const desk = defineBuilder(
     const F = new Frame(b, new THREE.Matrix4())
     const { length: l, width: w } = p
     if (p.kind === "refectory") {
-      refectory(F, M, rand, l, w, p.height, p.books, p.candle)
+      refectory(F, M, rand, l, w, p.height, p.books, p.candle, p.bindings)
       ctx.footprint(0, 0, l / 2, w / 2, 0, p.height)
       return
     }
@@ -664,7 +666,7 @@ const LEG: Vec2[] = [
 // chamfered (role `top`) over a stepped lip, a frieze rail, turned legs in pairs between square blocks, and stretchers
 // round the feet (role `wood`). On top, sparse: open books and loose papers at some places, a stack of `books`, an
 // inkwell and quill, and candlesticks down the middle.
-function refectory(F: Frame, M: Record<string, THREE.Material>, rand: Rand, l: number, w: number, h: number, books: number, candle: boolean) {
+function refectory(F: Frame, M: Record<string, THREE.Material>, rand: Rand, l: number, w: number, h: number, books: number, candle: boolean, bindings = false) {
   const t = 0.075
   const c = 0.018
   F.shape(M.top, [
@@ -725,7 +727,16 @@ function refectory(F: Frame, M: Record<string, THREE.Material>, rand: Rand, l: n
   const bx = (rand() < 0.5 ? -1 : 1) * (l / 2 - 0.32)
   for (let i = 0; i < books; i++) {
     const bt = rand(0.04, 0.07)
-    F.box(M[`book${i % 4}`], bx + rand(-0.02, 0.02), y + bt / 2, rand(-0.04, 0.04), rand(0.2, 0.26), bt, rand(0.26, 0.32), rand(-0.25, 0.25))
+    const cover = M[`book${i % 4}`]
+    const x = bx + rand(-0.02, 0.02), z = rand(-0.04, 0.04)
+    const width = rand(0.2, 0.26), depth = rand(0.26, 0.32), yaw = rand(-0.25, 0.25)
+    if (bindings) {
+      const book = new Frame(F.b, F.at(M4(x, y, z, yaw)))
+      book.box(M.paper, 0, bt / 2, 0, width - 0.018, bt - 0.012, depth - 0.018)
+      for (const cy of [0.003, bt - 0.003]) book.box(cover, 0, cy, 0, width, 0.006, depth)
+      book.box(cover, -width / 2 + 0.005, bt / 2, 0, 0.01, bt - 0.012, depth)
+      for (const end of [-1, 1]) book.box(M.trim, -width / 2, bt / 2, end * depth * 0.34, 0.005, bt - 0.006, 0.006)
+    } else F.box(cover, x, y + bt / 2, z, width, bt, depth, yaw)
     y += bt
   }
   if (candle) {
@@ -736,7 +747,7 @@ function refectory(F: Frame, M: Record<string, THREE.Material>, rand: Rand, l: n
 
 // A leather wingback armchair facing +z: a deep cushioned seat, a tall buttoned back, wings, rolled arms and turned legs.
 export const armchair = defineBuilder(
-  z.object({ width: size(2).default(0.86), back: size(2).default(1.12) }).strict(),
+  z.object({ width: size(2).default(0.86), back: size(2).default(1.12), upholstered: z.boolean().optional() }).strict(),
   (ctx, p) => {
     const { M } = ctx
     const F = new Frame(ctx.b, new THREE.Matrix4())
@@ -762,21 +773,30 @@ export const armchair = defineBuilder(
         ],
         8
       )
-    F.box(M.leather, 0, 0.26, 0, w, 0.22, d)
-    F.box(M.leather, 0, 0.42, 0.05, w - 0.26, 0.12, d - 0.16)
+    const pad = (x: number, y: number, z: number, a: number, b: number, c: number, yaw = 0, lean = 0) => {
+      if (!p.upholstered) return F.box(M.leather, x, y, z, a, b, c, yaw, lean)
+      const cushion = G(`wingback-${a}-${b}-${c}`, () => new RoundedBoxGeometry(a, b, c, 2, 0.05))
+      F.geo(M.leather, cushion, M4(x, y, z, yaw, 1, 1, 1, lean))
+    }
+    pad(0, 0.26, 0, w, 0.22, d)
+    pad(0, 0.42, 0.05, w - 0.26, 0.12, d - 0.16)
     F.sphere(M.leather, 0, 0.47, 0.06, (w - 0.28) / 2, 0.05, (d - 0.18) / 2, 12)
     // The back, leaning a little, with rows of buttons.
     const lean = -0.12
-    F.box(M.leather, 0, 0.37 + p.back / 2, -d / 2 + 0.1, w - 0.04, p.back, 0.2, 0, lean)
+    pad(0, 0.37 + p.back / 2, -d / 2 + 0.1, w - 0.04, p.back, 0.2, 0, lean)
     F.sphere(M.leather, 0, 0.37 + p.back - 0.02, -d / 2 + 0.07, w / 2 - 0.02, 0.08, 0.1, 12)
     for (let r = 0; r < 3; r++)
       for (let c = 0; c < 4; c++) F.sphere(M.trim, -w / 2 + 0.2 + c * ((w - 0.4) / 3), 0.6 + r * 0.24, -d / 2 + 0.21 + Math.tan(-lean) * (0.25 + r * 0.24) * -1, 0.012, 0.012, 0.008, 6)
     // Wings and rolled arms.
+    // Frame.cyl adds half the length to y before it turns a cylinder horizontal.
+    const armY = p.upholstered ? 0.6 - (d - 0.02) / 2 : 0.6
+    const armZ = p.upholstered ? 0.01 : -d / 2 + 0.02
+    const cap = p.upholstered ? 0.052 : 0.087
     for (const s of [-1, 1]) {
-      F.box(M.leather, s * (w / 2 - 0.06), 0.37 + p.back * 0.62, -d / 2 + 0.26, 0.1, p.back * 0.6, 0.34)
-      F.box(M.leather, s * (w / 2 - 0.07), 0.48, 0.0, 0.14, 0.22, d - 0.04)
-      F.cyl(M.leather, s * (w / 2 - 0.07), 0.6, -d / 2 + 0.02, 0.085, 0.085, d - 0.02, 12, Math.PI / 2)
-      F.cyl(M.trim, s * (w / 2 - 0.07), 0.6, d / 2, 0.087, 0.087, 0.012, 12, Math.PI / 2)
+      pad(s * (w / 2 - 0.06), 0.37 + p.back * 0.62, -d / 2 + 0.26, 0.1, p.back * 0.6, 0.34)
+      pad(s * (w / 2 - 0.07), 0.48, 0.0, 0.14, 0.22, d - 0.04)
+      F.cyl(M.leather, s * (w / 2 - 0.07), armY, armZ, 0.085, 0.085, d - 0.02, 12, Math.PI / 2)
+      F.cyl(M.trim, s * (w / 2 - 0.07), p.upholstered ? 0.594 : 0.6, d / 2, cap, cap, 0.012, 12, Math.PI / 2)
     }
     ctx.footprint(0, 0, w / 2, d / 2, 0, 1.0, 0.37 + p.back)
   },

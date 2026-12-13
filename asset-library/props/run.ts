@@ -32,7 +32,7 @@ function runBlender(scriptPath: string, extraArgs: string[]) {
     process.exit(1)
   }
   try {
-    execFileSync(BLENDER, ["-b", "-P", scriptPath, "--", ...extraArgs], { stdio: "inherit" })
+    execFileSync(BLENDER, ["-b", "--python-exit-code", "1", "-P", scriptPath, "--", ...extraArgs], { stdio: "inherit" })
   } catch (err) {
     const status = (err as { status?: number }).status ?? 1
     process.exit(status)
@@ -80,7 +80,8 @@ async function main() {
 
   const propId = cmd
   const propDir = resolve(PROPS_DIR, propId)
-  const buildScript = resolve(propDir, "build.py")
+  const baku = existsSync(resolve(propDir, "baku-source.blend"))
+  const buildScript = baku ? resolve(PROPS_DIR, "baku_bake.py") : resolve(propDir, "build.py")
   const partsFile = resolve(propDir, "parts.json")
 
   if (!existsSync(buildScript) || !existsSync(partsFile)) {
@@ -102,7 +103,7 @@ async function main() {
     if (checkOnly) blenderArgs.push("--no-bake", "--no-render")
     else if (noRender) blenderArgs.push("--no-render")
 
-    runBlender(buildScript, blenderArgs)
+    runBlender(buildScript, baku ? [propDir, ...blenderArgs] : blenderArgs)
   }
 
   if (!checkOnly) {

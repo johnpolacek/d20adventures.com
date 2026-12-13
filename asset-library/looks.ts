@@ -11,6 +11,7 @@ import type { TreeSwap } from "./trees"
 export interface Look {
   // Identifies a live build after dressing, including when the look came from a desktop package.
   buildId?: string
+  libraryFittings?: boolean
   forestHome?: { canvas: string; woods: string; moss: string; stone: string; relief: string; oak: string; grain: string; foliage: string }
   standingStones?: { foliage: string; granite: string; grain: string }
   valkarr?: { soil: string; soilNormal: string; duff: string; foliage: string; distance: string; granite: string; grain: string }
@@ -138,6 +139,41 @@ const DRAGONBONE_ROOM: { params: Record<string, string>; shots: Look["shots"] } 
 }
 
 export const LOOKS: Record<string, Look> = {
+  "realm-of-myr/old-grand-library": {
+    buildId: "codex-6",
+    libraryFittings: true,
+    // Asset Library preview. Keep the two game stagings on their current look.
+    play: false,
+    params: {
+      paint: "0",
+      isowhole: "1",
+      bloom: "on",
+      dof: "off",
+      isolight: "1.82,0.33",
+      isosky: "c2d8ff",
+      isohaze: "0.18",
+      // Cool clerestory light falls across the nave. The reading lamps stay below eye level.
+      isolamps: "0,5.8,0.4,36,10,c1dfff;5,4,4,21,7,aecfff;-5,4,-3,18,7,bcdcff;-1.5,1.4,5,5.4,3.3,ffbf7c;1.8,1.3,-5,4,3,ffc080;2.3,1.9,8.1,1.2,2.4,ffd194;0.8,2.4,-15.8,6,4.5,acccff",
+      figenv: "0.52",
+      figrim: "d4e8ff,0.28",
+    },
+    materials: {
+      shaft: { opacity: 0.004 },
+      shaftDome: { opacity: 0.006 },
+      oak: { tint: "#827268", size: [1.5, 2.6], variance: 0.12, relief: 0.035, wear: 0.16 },
+      oakDark: { tint: "#695544", relief: 0.035, wear: 0.15, size: [1.3, 2.4] },
+      floor: { a: "#514a43", b: "#69605a", c: "#554e46", joint: 0.011, relief: 0.024, roughness: 0.68, grime: 0.6 },
+      stone: { a: "#484448", b: "#5c5754", c: "#514945", mortar: "#383235", joint: 0.012, relief: 0.025 },
+      soffit: { tint: "#685349", relief: 0.34 },
+      leather: { color: "#10282a", roughness: 0.36 },
+      doorRed: { tint: "#ecbeb2" },
+      saint: { glow: 1.85 },
+    },
+    shots: {
+      wide: { iso: "26,26,10,68", isoat: "-0.5,0,1.8" },
+      wayfinder: { iso: "7,5,6.02,66", isoat: "2.24,3.59,0.8" },
+    },
+  },
   "realm-of-myr/kordavos-south-gate": {
     play: true,
     // A cool fill sets the shadows against the low sun, the brazier and the post lantern throw a pool of their own

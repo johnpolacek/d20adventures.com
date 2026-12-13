@@ -257,6 +257,12 @@ export async function playedSet(setSpec: unknown, look: Look) {
   const layout = look.valkarr ? (await import("./alternatives/valkarr-forest-trail/layout.json")).default : undefined
   const set = structuredClone(layout ? { ...(setSpec as object), ...layout } : setSpec) as LookSet
   applyLook(set, look, lookParams(look))
+  if (look.libraryFittings) {
+    for (const part of set.objects) {
+      if (part.type === "armchair") Object.assign(part, { upholstered: true })
+      if (part.type === "desk") Object.assign(part, { bindings: true })
+    }
+  }
   await joinLook(set, look)
   editLook(set, look)
   return set
@@ -313,6 +319,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
     figures: true,
     // The desktop game runs Balanced. Keep the trail's distance blur there, leaving Mobile alone.
     ...((look.valkarr || look.standingStones) && opts?.tier === "balanced" ? { dof: true } : {}),
+    ...(q.dof === "off" ? { dof: false } : {}),
     ...(q.paint === "0" ? { brush: 0 } : {}),
     ...(!lowTier && q.bloom ? { bloom: q.bloom === "on" } : {}),
   }

@@ -23,9 +23,29 @@ export interface HeroPropDef {
   // Optional dimension resolver for builders using non-box params (e.g. barrel's r/h).
   dimensions?: (o: ObjLike) => [number, number, number]
   file?: string
+  set?: string
+  matches?: (o: ObjLike) => boolean
+  variant?: (o: ObjLike) => string
 }
 
 export const HERO_PROPS: Record<string, HeroPropDef> = {
+  globe: {
+    id: "globe",
+    set: "realm-of-myr/old-grand-library",
+    roles: { wood: "oakDark", map: "globeMap", trim: "brass" },
+    defaults: [0.672, 1.318, 0.672],
+    matches: (o) => o.radius === 0.28,
+  },
+  candleStand: {
+    id: "candle-stand",
+    set: "realm-of-myr/old-grand-library",
+    // Leave the glowing flames on the builder. Both crowns match its wick coordinates.
+    roles: { iron: "iron", wax: "candle" },
+    defaults: [0.4, 1.92, 0.4],
+    matches: (o) => (o.candles === 5 && o.height === 1.7) || (o.candles === 3 && o.height === 1.5),
+    variant: (o) => o.candles === 3 ? "candle-stand-archive" : "candle-stand",
+    dimensions: (o) => [0.4, (o.height ?? 1.7) + 0.22, 0.4],
+  },
   strongbox: {
     id: "strongbox",
     roles: { wood: "crate", inner: "crateDark", iron: "iron" },
@@ -54,6 +74,8 @@ interface ObjLike {
   width?: number
   height?: number
   depth?: number
+  radius?: number
+  candles?: number
   r?: number
   h?: number
   materials?: Record<string, string>
@@ -61,6 +83,8 @@ interface ObjLike {
 }
 
 interface SetLike {
+  id?: string
+  settingId?: string
   objects: ObjLike[]
   materials?: Record<string, object>
 }
@@ -93,7 +117,10 @@ export function markBuiltProps(set: SetLike): PropPlacement[] {
       const mergedMats = { ...inherited, ...(o.materials ?? {}) }
 
       const def = o.type ? HERO_PROPS[o.type] : undefined
-      if (def && o.type) {
+      if (def && o.type && (!def.set || def.set === `${set.settingId}/${set.id}`) && (!def.matches || def.matches(o))) {
+        // A missing archive GLB must leave only its own fallback meshes visible.
+        const id = def.variant?.(o) ?? def.id
+        const type = id === def.id ? o.type : id
         const pos = new THREE.Vector3()
         const quat = new THREE.Quaternion()
         const scale = new THREE.Vector3()
@@ -103,7 +130,7 @@ export function markBuiltProps(set: SetLike): PropPlacement[] {
         for (const [role, fallback] of Object.entries(def.roles)) {
           const resolved = mergedMats[role] ?? fallback
           if (!mats[resolved]) continue
-          const swapped = `${PREFIX}${o.type}-${role}`
+          const swapped = `${PREFIX}${type}-${role}`
           if (!mats[swapped]) mats[swapped] = { ...mats[resolved] }
           own[role] = swapped
         }
@@ -117,8 +144,8 @@ export function markBuiltProps(set: SetLike): PropPlacement[] {
               typeof o.depth === "number" ? o.depth : def.defaults[2],
             ]
         placements.push({
-          type: o.type,
-          def,
+          type,
+          def: id === def.id ? def : { ...def, id },
           position: [pos.x, pos.y, pos.z],
           quaternion: [quat.x, quat.y, quat.z, quat.w],
           width,

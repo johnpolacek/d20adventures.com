@@ -1,0 +1,218 @@
+{
+  "id": "globe",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 5784,
+  "tri_budget": 7500,
+  "bounds_m": {
+    "actual": [
+      0.676,
+      0.676,
+      1.318
+    ],
+    "expected": [
+      0.672,
+      0.672,
+      1.318
+    ],
+    "delta": [
+      0.004,
+      0.004,
+      0
+    ]
+  },
+  "origin": {
+    "center_x": 0,
+    "center_y": 0,
+    "base_z": 0
+  },
+  "max_part_gap_mm": 0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "feet",
+      "parent": "ground",
+      "material": "brass",
+      "tris": 228,
+      "size_cm": [
+        45.8,
+        51.6,
+        3.7
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "legs",
+      "parent": "feet",
+      "material": "oak",
+      "tris": 468,
+      "size_cm": [
+        44.7,
+        50.4,
+        23.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "pedestal",
+      "parent": "legs",
+      "material": "oak",
+      "tris": 508,
+      "size_cm": [
+        18,
+        18,
+        53.3
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "collars",
+      "parent": "pedestal",
+      "material": "brass",
+      "tris": 312,
+      "size_cm": [
+        16,
+        16,
+        38.8
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "cradle",
+      "parent": "pedestal",
+      "material": "brass",
+      "tris": 284,
+      "size_cm": [
+        19.2,
+        19.2,
+        12.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "sphere",
+      "parent": "cradle",
+      "material": "chart",
+      "tris": 1364,
+      "size_cm": [
+        55.6,
+        55.6,
+        54.9
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "horizon",
+      "parent": "sphere",
+      "material": "oak",
+      "tris": 480,
+      "size_cm": [
+        67.2,
+        67.2,
+        4.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "scale",
+      "parent": "horizon",
+      "material": "brass",
+      "tris": 320,
+      "size_cm": [
+        67.6,
+        67.6,
+        1.8
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "meridian",
+      "parent": "cradle",
+      "material": "brass",
+      "tris": 576,
+      "size_cm": [
+        59.1,
+        21.1,
+        61.8
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "ecliptic",
+      "parent": "meridian",
+      "material": "brass",
+      "tris": 384,
+      "size_cm": [
+        57,
+        55.3,
+        29.1
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "pole",
+      "parent": "sphere",
+      "material": "brass",
+      "tris": 92,
+      "size_cm": [
+        5.2,
+        5.2,
+        4.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "studs",
+      "parent": "horizon",
+      "material": "brass",
+      "tris": 768,
+      "size_cm": [
+        64.6,
+        64.6,
+        1.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "uv_coverage_pct": 28.9,
+      "uv_overlap_pct": 0,
+      "uv_oob_pct": 0,
+      "uv_zero_area_faces": 0
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 5784,
+      "bytes": 556012
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 3180,
+      "bytes": 178372
+    }
+  },
+  "preview": "preview.png"
+}

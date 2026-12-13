@@ -116,3 +116,24 @@ test("the library opens a place on its newest build and keeps old links", () => 
   // Already on their newest, or with no other build.
   for (const set of [woods, `${inn}-morning`, "realm-of-myr/valkarr"]) assert.equal(libraryLook(set), "current")
 })
+
+test("the library preview keeps both encounters' staging and the original room intact", async () => {
+  const key = "realm-of-myr/old-grand-library"
+  const { LOOKS } = await import("./looks")
+  const look = LOOKS[key]
+  assert.equal(look.buildId, "codex-6")
+  assert.equal(playedLook(key), null)
+  const base = await SETS[key]()
+  const original = structuredClone(base)
+  const preview = await playedSet(base, look)
+  const source = base as typeof preview
+  assert.deepEqual(preview.objects.map(o => [o.type, o.id, o.at]), source.objects.map(o => [o.type, o.id, o.at]))
+  assert.equal(preview.objects.filter(o => o.type === "armchair" && "upholstered" in o).length, 4)
+  for (const encounter of ["the-old-grand-library", "the-dust-settles"]) {
+    const staging = await STAGINGS[`welcome-to-kordavos/${encounter}`]()
+    const spec = staging as { set: string; cast: unknown[] }
+    assert.equal(spec.set, key)
+    assert.equal(spec.cast.length, 8)
+  }
+  assert.deepEqual(base, original)
+})

@@ -1,0 +1,179 @@
+{
+  "id": "candle-stand",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 3672,
+  "tri_budget": 7500,
+  "bounds_m": {
+    "actual": [
+      0.4,
+      0.4,
+      1.92
+    ],
+    "expected": [
+      0.4,
+      0.4,
+      1.92
+    ],
+    "delta": [
+      0,
+      0,
+      0
+    ]
+  },
+  "origin": {
+    "center_x": 0,
+    "center_y": 0,
+    "base_z": 0
+  },
+  "max_part_gap_mm": 0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "shoes",
+      "parent": "ground",
+      "material": "brass",
+      "tris": 176,
+      "size_cm": [
+        40,
+        40,
+        3.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "feet",
+      "parent": "shoes",
+      "material": "iron",
+      "tris": 432,
+      "size_cm": [
+        38,
+        38,
+        19.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "shaft",
+      "parent": "feet",
+      "material": "iron",
+      "tris": 284,
+      "size_cm": [
+        9.4,
+        9.4,
+        134.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "ferrules",
+      "parent": "shaft",
+      "material": "brass",
+      "tris": 184,
+      "size_cm": [
+        8.4,
+        8.4,
+        112.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "arms",
+      "parent": "shaft",
+      "material": "iron",
+      "tris": 620,
+      "size_cm": [
+        35.9,
+        37.5,
+        27.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "finial",
+      "parent": "shaft",
+      "material": "brass",
+      "tris": 116,
+      "size_cm": [
+        7.8,
+        7.8,
+        14.5
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "pans",
+      "parent": "arms",
+      "material": "brass",
+      "tris": 1060,
+      "size_cm": [
+        25.7,
+        26.3,
+        8.1
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "tapers",
+      "parent": "pans",
+      "material": "wax",
+      "tris": 580,
+      "size_cm": [
+        20.5,
+        21.2,
+        21.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "drips",
+      "parent": "tapers",
+      "material": "wax",
+      "tris": 220,
+      "size_cm": [
+        20.5,
+        21.5,
+        13.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "uv_coverage_pct": 33.6,
+      "uv_overlap_pct": 0,
+      "uv_oob_pct": 0,
+      "uv_zero_area_faces": 0
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 3672,
+      "bytes": 532056
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 2018,
+      "bytes": 169168
+    }
+  },
+  "preview": "preview.png"
+}
