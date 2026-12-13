@@ -496,6 +496,7 @@ export default defineSchema({
     updatedAt: v.optional(v.number()),
   })
     .index("by_adventure", ["adventureId"])
+    .index("by_adventure_order", ["adventureId", "order"])
     .index("by_encounter", ["encounterId"]),
 
   // Purchased or granted adventures. Free catalog adventures have no rows.

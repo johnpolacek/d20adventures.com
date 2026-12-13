@@ -345,6 +345,9 @@ export type HostStoreOp = (typeof STORE_OPS)[number]
 export const isHostStoreOp = (op: unknown): op is HostStoreOp => STORE_OPS.includes(op as HostStoreOp)
 
 export async function runHostStoreOp(op: HostStoreOp, args: Record<string, unknown>, userId: string) {
+  // The check has read these already.
+  if (op === "getTurn") return hostedTurn(String(args.turnId), userId)
+  if (op === "getAdventure") return hostedAdventure(String(args.adventureId), userId)
   if ("turnId" in args) await hostedTurn(String(args.turnId), userId)
   else if ("adventureId" in args) await hostedAdventure(String(args.adventureId), userId)
   else throw new HostError(400, "Store operations need a turn or adventure.")

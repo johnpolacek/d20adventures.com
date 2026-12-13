@@ -10,7 +10,8 @@ import { readJsonFromS3, updateJsonOnS3 } from "@/lib/s3-utils"
 export const serverStore: Store = {
   getTurn: ({ turnId }) => convex.query(api.adventure.getTurnById, { turnId: turnId as Id<"turns"> }) as Promise<TurnRecord | null>,
   getAdventure: ({ adventureId }) => convex.query(api.adventure.getAdventureById, { adventureId: adventureId as Id<"adventures"> }),
-  getTurns: ({ adventureId }) => convex.query(api.adventure.getTurnsByAdventure, { adventureId: adventureId as Id<"adventures"> }) as Promise<TurnRecord[]>,
+  // `from` is the host's app's (apps/desktop/runtime/host.ts remoteStore), which keeps the turns before it.
+  getTurns: ({ adventureId, from }: { adventureId: string; from?: number }) => convex.query(api.adventure.getTurnsByAdventure, { adventureId: adventureId as Id<"adventures">, from }) as Promise<TurnRecord[]>,
   getTurnByOrder: ({ adventureId, order }) => convex.query(api.adventure.getTurnByOrder, { adventureId: adventureId as Id<"adventures">, order }) as Promise<TurnRecord | null>,
   submitReply: ({ turnId, ...args }) => convex.mutation(api.adventure.submitReply, { ...args, turnId: turnId as Id<"turns"> }),
   updateTurn: ({ turnId, ...args }) => convex.mutation(api.turns.updateTurn, { ...args, turnId: turnId as Id<"turns"> }),

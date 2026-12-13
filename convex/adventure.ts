@@ -388,20 +388,22 @@ export const getTurnByOrder = serverQuery({
   handler: async (ctx, args) => {
     const turn = await ctx.db
       .query("turns")
-      .withIndex("by_adventure", (q) => q.eq("adventureId", args.adventureId))
-      .filter((q) => q.eq(q.field("order"), args.order))
+      .withIndex("by_adventure_order", (q) => q.eq("adventureId", args.adventureId).eq("order", args.order))
       .first()
     return turn
   },
 })
 
-// Query: Get all turns for an adventure ordered by turn order
+// Query: Get an adventure's turns in order, or only those from the turn order `from` on
 export const getTurnsByAdventure = serverQuery({
-  args: { adventureId: v.id("adventures") },
+  args: { adventureId: v.id("adventures"), from: v.optional(v.number()) },
   handler: async (ctx, args) => {
     return await ctx.db
       .query("turns")
-      .withIndex("by_adventure", (q) => q.eq("adventureId", args.adventureId))
+      .withIndex("by_adventure_order", (q) => {
+        const turns = q.eq("adventureId", args.adventureId)
+        return args.from === undefined ? turns : turns.gte("order", args.from)
+      })
       .order("asc")
       .collect()
   },
@@ -545,8 +547,7 @@ export const commitWikiTurnAdvance = serverMutation({
 
     const existing = await ctx.db
       .query("turns")
-      .withIndex("by_adventure", (q) => q.eq("adventureId", args.adventureId))
-      .filter((q) => q.eq(q.field("order"), args.order))
+      .withIndex("by_adventure_order", (q) => q.eq("adventureId", args.adventureId).eq("order", args.order))
       .first()
     if (existing) throw new Error(`A turn with order ${args.order} already exists for this adventure.`)
 

@@ -1,4 +1,4 @@
-import { type AdventureRecord, type Content, createGmCore, type GmMeter, type GmPorts, type Llm, type Store, type TurnLocks } from "@d20/gm-core"
+import { type AdventureRecord, type Content, createGmCore, type GmMeter, type GmPorts, type Llm, type Store, type TurnLocks, type TurnRecord } from "@d20/gm-core"
 import { type Arrival, draftHeroConcept, draftHeroStory, type HeroConcept, type HeroRules, type HeroStory, writeArrival } from "@d20/gm-core/character/hero-draft"
 import { withCityContext } from "@d20/gm-core/citymap"
 import { type FigureJobRequest, type FigureSheetFile, HERO_FIGURE_FILE_RULES, type HeroFigureFile } from "@d20/gm-core/host/figures"
@@ -61,13 +61,30 @@ export type FigureBuildContext = {
 // One request to the website's host routes, with the device token added by the caller.
 export type HostPost = (path: string, body: unknown) => Promise<unknown>
 
-/** The GM core's store, kept on the website. Every operation is checked there against the games this account hosts. */
+/**
+ * The GM core's store, kept on the website. Every operation is checked there against the games this account hosts.
+ * A turn the game has left is never written again, so those are kept here once read, and `getTurns` asks only for the
+ * latest turn it knows and any after it. The GM asks for them several times an action.
+ */
 export function remoteStore(post: HostPost): Store {
   const op = (name: keyof Store) => async (args: unknown) => ((await post("/api/desktop/host/store", { op: name, args })) as { result: unknown }).result
+  const past = new Map<string, TurnRecord[]>()
+  const getTurns: Store["getTurns"] = async ({ adventureId }) => {
+    const known = past.get(adventureId) ?? []
+    const from = known.length ? Math.max(...known.map((t) => t.order)) + 1 : undefined
+    const read = (await op("getTurns")({ adventureId, ...(from === undefined ? {} : { from }) })) as TurnRecord[]
+    const turns = [...known, ...read.filter((t) => from === undefined || t.order >= from)]
+    const latest = Math.max(...turns.map((t) => t.order))
+    past.set(
+      adventureId,
+      turns.filter((t) => t.order < latest)
+    )
+    return structuredClone(turns)
+  }
   return {
     getTurn: op("getTurn") as Store["getTurn"],
     getAdventure: op("getAdventure") as Store["getAdventure"],
-    getTurns: op("getTurns") as Store["getTurns"],
+    getTurns,
     getTurnByOrder: op("getTurnByOrder") as Store["getTurnByOrder"],
     submitReply: op("submitReply") as Store["submitReply"],
     updateTurn: op("updateTurn") as Store["updateTurn"],

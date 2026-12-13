@@ -468,6 +468,27 @@ test("the website store sends each operation to the host store route", async () 
   await assert.rejects(() => store.createTurn({} as never), /authored adventures only/)
 })
 
+test("the website store keeps the turns a game has left and asks only for the latest on", async () => {
+  const game = [1, 2, 3].map((order) => ({ _id: `t${order}`, order, story: [`${order}`] }))
+  const asked: unknown[] = []
+  const store = remoteStore(async (_path, body) => {
+    const { args } = body as { args: { adventureId: string; from?: number } }
+    asked.push(args)
+    return { result: structuredClone(game.filter((t) => t.order >= (args.from ?? 0))) }
+  })
+  const first = await store.getTurns({ adventureId: "a" })
+  assert.deepEqual(first, game)
+  // What a caller does to its copy stays out of the kept turns, and the turn being played is read afresh.
+  ;(first[0] as unknown as { story: string[] }).story.push("changed")
+  game[2].story.push("a new beat")
+  assert.deepEqual(await store.getTurns({ adventureId: "a" }), game)
+  game.push({ _id: "t4", order: 4, story: ["4"] })
+  assert.deepEqual(await store.getTurns({ adventureId: "a" }), game)
+  assert.deepEqual(await store.getTurns({ adventureId: "a" }), game)
+  assert.deepEqual(await store.getTurns({ adventureId: "b" }), game)
+  assert.deepEqual(asked, [{ adventureId: "a" }, { adventureId: "a", from: 3 }, { adventureId: "a", from: 3 }, { adventureId: "a", from: 4 }, { adventureId: "b" }])
+})
+
 test("follow retries after a transient error on reaction expiry or a failed queue post", async () => {
   const { store, turn, adventureId, cleanup } = await hosted()
   try {

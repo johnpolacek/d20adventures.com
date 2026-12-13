@@ -150,8 +150,7 @@ export async function insertTurn(
 
   const existing = await ctx.db
     .query("turns")
-    .withIndex("by_adventure", (q) => q.eq("adventureId", args.adventureId))
-    .filter((q) => q.eq(q.field("order"), args.order))
+    .withIndex("by_adventure_order", (q) => q.eq("adventureId", args.adventureId).eq("order", args.order))
     .first()
   if (existing) {
     throw new Error(`A turn with order ${args.order} already exists for this adventure.`)

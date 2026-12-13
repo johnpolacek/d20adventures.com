@@ -77,21 +77,15 @@ function memoryGame() {
       let adventureId: string, order: number
       const query = {
         withIndex(name: string, predicate: any) {
-          assert.equal(name, "by_adventure")
-          predicate({
-            eq: (_key: string, value: string) => {
-              adventureId = value
+          assert.equal(name, "by_adventure_order")
+          const range = {
+            eq: (key: string, value: string | number) => {
+              if (key === "order") order = value as number
+              else adventureId = value as string
+              return range
             },
-          })
-          return query
-        },
-        filter(predicate: any) {
-          predicate({
-            field: (key: string) => key,
-            eq: (_key: string, value: number) => {
-              order = value
-            },
-          })
+          }
+          predicate(range)
           return query
         },
         first: async () => clone([...records.values()].find((row) => row.adventureId === adventureId && row.order === order) ?? null),

@@ -1008,6 +1008,8 @@ export const claimJob = mutation({
       await ctx.db.patch(job._id, { status: "failed", error: ended ? "This adventure is complete." : "This turn has already advanced.", finishedAt: now })
     }
     const playable = queued.filter((job) => !stale.includes(job))
+    // Most asks find no work, and are spared reading the turn.
+    if (!running.length && !playable.length) return null
     // In parallel exploration, actions on different targets run side by side, and on the same target queue.
     const turn = adventure.currentTurnId ? await ctx.db.get(adventure.currentTurnId) : null
     const characters = (turn?.characters ?? []) as (ModeCharacter & { rollRequired?: unknown })[]
