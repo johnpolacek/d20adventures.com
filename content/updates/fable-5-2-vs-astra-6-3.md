@@ -83,23 +83,23 @@ What has to hold:
 Follow the repository's stage dream loop process. Be your own harshest art director.
 ```
 
-In Codex (`gpt-6.3-astra`, `xhigh` effort), Astra ran five dream-loop rounds on its own, spinning up fresh judge, blind-pair, and preservation subagents each round (16 subagent runs in total, about 44.7M tokens). It painted its own target frame, generated custom transparent foliage and distant-grove cutout atlases, grew fluted trunks and twisting buttress roots around the original tree anchors, and added wet trail reflections, drifting spores, and small clusters of glowing amber mushrooms ([asset-library/alternatives/moonveil](https://github.com/johnpolacek/d20adventures.com/tree/main/asset-library/alternatives/moonveil)).
+In Codex (`gpt-6.3-astra`, `xhigh` effort), Astra ran five dream-loop rounds on its own, spinning up fresh judge, blind-pair, and preservation subagents each round (16 subagent runs in total, about 44.7M tokens). It painted its own target frame, generated custom transparent foliage and distant-grove cutout atlases, grew fluted trunks and twisting buttress roots around the original tree anchors, and added wet trail reflections, drifting spores, and small clusters of glowing amber mushrooms ([forest builder on Github](https://github.com/johnpolacek/d20adventures.com/tree/main/asset-library/alternatives/moonveil)).
 
 Its blind judge score went from 3 to 6.5 out of 10, and every blind comparison preferred the newer pass. Even with up to 2.26 million triangles and 36 draw calls, it ran at 47.8 to 60.2 FPS on my M3 Mac.
 
 <img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-fable.webp" alt="Valkarr Forest Trail in Broken Silence built with Fable 5.2" width="1400" height="933" />
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-astra-first.webp" alt="First Astra 6.3 Moonveil pass on the Valkarr Forest Trail" width="1400" height="933" />
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-astra-first.webp" alt="First Astra 6.3 pass on the Valkarr Forest Trail" width="1400" height="933" />
 
-When I opened it and flipped **B**, it was a huge leap over Fable 5.2, though it still needed a human eye on the mood. I sent one short follow-up:
+Astra’s version was way more detailed, though the original still had a few things I liked. I sent one short follow-up:
 
-```prompt Moonveil Follow-Up
+```prompt Valkarr Forest Follow-Up
 the newer version is much better. i think the things i like from the old version is that it feels more like night. the new version is too bright. also i think i liked the blur as things go back in the distance. check the old version for how we did that.
 ```
 
 Astra removed the override that had dialed back the Stage camera’s depth of field, pulled the cyan mist and wet-trail glare down, and kept enough moonlight on Thalbern so he stays readable. Moving scenes held 45.2 to 48.5 FPS with the distance blur back on.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-astra.webp" alt="Final Astra 6.3 Moonveil pass with darker midnight lighting and distance blur restored" width="1400" height="933" />
+<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-astra.webp" alt="Final Astra 6.3 pass on the Valkarr Forest Trail with darker midnight lighting and distance blur restored" width="1400" height="933" />
 
 [Explore the Valkarr Forest Trail comparison](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence&look=moonveil) and press **B** to switch between Fable 5.2 and Astra 6.3.
 
@@ -169,7 +169,7 @@ That whole Thalbern session burned 136.4M tokens across nine prompts, and it end
 
 ### What’s Still Open
 
-On 3D environments, Astra 6.3 is a clear jump over Fable 5.2. Giving it creative freedom and letting it render and critique its own frames worked way better than locking it down to our old target paintings. Both the Dragonbone Inn and Moonveil are still sitting as side-by-side comparisons in the library until I playtest them more and decide whether to swap them in as the defaults.
+On 3D environments, Astra 6.3 is a clear jump over Fable 5.2. Giving it creative freedom and letting it render and critique its own frames worked way better than locking it down to our old target paintings. Both the Dragonbone Inn and the Valkarr Forest Trail are still sitting as side-by-side comparisons in the library until I playtest them more and decide whether to swap them in as the defaults.
 
 On characters, we aren’t dropping Hi3D yet. Starting from scratch in Blender proved it’s possible, not that it beats a $2.30 mesh yet. The hybrid workflow (Hi3D + Hyper3D for the base, Astra 6.3 + local Blender for the close-up polish) is the real win for faces and materials, even if animation fixes like the bow shot still hit a ceiling. I’ll be testing how well that repeats on the rest of the main cast next.
 

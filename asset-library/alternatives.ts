@@ -26,7 +26,7 @@ const moonveil: Choice = {
   id: "moonveil",
   label: "Astra 6.3",
   currentLabel: "Fable 5.2",
-  description: "Moonveil · Valkarr Forest Trail at midnight",
+  description: "Valkarr Forest Trail at midnight",
   load: () => import("./alternatives/moonveil"),
 }
 
