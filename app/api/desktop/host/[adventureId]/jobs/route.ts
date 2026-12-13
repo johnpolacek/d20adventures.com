@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto"
-import { heroConceptSchema } from "@d20/gm-core/character/hero-draft"
+import { heroConceptSchema, heroStorySchema } from "@d20/gm-core/character/hero-draft"
 import { NextResponse } from "next/server"
 import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
@@ -21,6 +21,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
       suggestions?: unknown
       arrival?: unknown
       heroConcept?: unknown
+      heroStory?: unknown
       painted?: unknown
       picture?: unknown
       data?: unknown
@@ -76,6 +77,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
       // A heroIdea job finishes with a generated name and background.
       const parsedConcept = body.heroConcept ? heroConceptSchema.safeParse(body.heroConcept) : undefined
       const heroConcept = parsedConcept?.success ? parsedConcept.data : undefined
+      // Or, where it asked for one, with the story of a hero the player made.
+      const parsedStory = body.heroStory ? heroStorySchema.safeParse(body.heroStory) : undefined
+      const cut = (value: string) => value.slice(0, 4000)
+      const heroStory = parsedStory?.success
+        ? {
+            appearance: cut(parsedStory.data.appearance),
+            personality: cut(parsedStory.data.personality),
+            background: cut(parsedStory.data.background),
+            motivation: cut(parsedStory.data.motivation),
+            behavior: cut(parsedStory.data.behavior),
+          }
+        : undefined
       await hostedAdventure(adventureId, device.userId)
       const art = body.painted === true && !body.error ? await paintedArt(adventureId, body.jobId) : undefined
       const outcome = await convex.mutation(api.hosting.finishJob, {
@@ -87,6 +100,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
         ...(arrival ? { arrival } : {}),
         ...(art ? { art } : {}),
         ...(heroConcept ? { heroConcept } : {}),
+        ...(heroStory ? { heroStory } : {}),
       })
       return NextResponse.json({ ok: true, finished: outcome.finished, status: outcome.status })
     }

@@ -21,6 +21,8 @@ export type HeroLobby = { href: string; settingId: string; planId: string; adven
 
 const POLL_INTERVAL_MS = 900
 const HOST_GENERATE_TIMEOUT_MS = 60_000
+// A story is longer to write, and in a game under way it waits for the GM to finish a turn first.
+const HOST_STORY_TIMEOUT_MS = 180_000
 
 const sleep = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
@@ -70,60 +72,63 @@ export function NewHero({
     else router.back()
   }
 
-  // Generates a starting name and background. In a hosted game this runs on the GM Host's AI via gmJobs.
-  const onGenerate = async (input: { race: string; archetype: string; gender?: string; hook?: string; people?: string }): Promise<HeroConcept | undefined> => {
+  // Asks the GM Host's AI for something through gmJobs and waits for it. Nothing comes back once the player has been
+  // told why, or has left.
+  const askHost = async (body: object, timeoutMs: number, failed: string): Promise<{ jobId: string; heroConcept?: HeroConcept } | undefined> => {
+    if (!lobby) return undefined
     generateAbort.current?.abort()
     const controller = new AbortController()
     generateAbort.current = controller
-
-    if (lobby?.hosted) {
-      try {
-        const startRes = await fetch(`/api/adventure/${lobby.adventureId}/hero-idea`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(input),
-          signal: controller.signal,
-        })
-        const startJson = (await startRes.json().catch(() => ({}))) as { jobId?: string; hostOnline?: boolean; error?: string }
-        if (!startRes.ok || !startJson.jobId) {
-          toast.error(startJson.error ?? "Could not reach the GM Host.")
-          return undefined
-        }
-        if (startJson.hostOnline === false) {
-          toast("Waiting for the GM Host's app to come online…")
-        }
-
-        const deadline = Date.now() + HOST_GENERATE_TIMEOUT_MS
-        while (!controller.signal.aborted && Date.now() < deadline) {
-          await sleep(POLL_INTERVAL_MS, controller.signal)
-          if (controller.signal.aborted) return undefined
-          const pollRes = await fetch(`/api/adventure/${lobby.adventureId}/hero-idea?jobId=${encodeURIComponent(startJson.jobId)}`, {
-            cache: "no-store",
-            signal: controller.signal,
-          })
-          const pollJson = (await pollRes.json().catch(() => ({}))) as { status?: string; heroConcept?: HeroConcept; error?: string }
-          if (!pollRes.ok) {
-            toast.error(pollJson.error ?? "Could not generate a hero idea.")
-            return undefined
-          }
-          if (pollJson.status === "done" && pollJson.heroConcept) {
-            return pollJson.heroConcept
-          }
-          if (pollJson.status === "failed") {
-            toast.error(pollJson.error ?? "The GM Host could not generate a hero idea.")
-            return undefined
-          }
-        }
-        if (!controller.signal.aborted) {
-          toast.error("The GM Host didn't respond in time. Make sure the host has D20 Adventures open.")
-        }
-        return undefined
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          toast.error(error instanceof Error ? error.message : "Could not reach the GM Host.")
-        }
+    const url = `/api/adventure/${lobby.adventureId}/hero-idea`
+    try {
+      const startRes = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      })
+      const startJson = (await startRes.json().catch(() => ({}))) as { jobId?: string; hostOnline?: boolean; error?: string }
+      if (!startRes.ok || !startJson.jobId) {
+        toast.error(startJson.error ?? "Could not reach the GM Host.")
         return undefined
       }
+      if (startJson.hostOnline === false) {
+        toast("Waiting for the GM Host's app to come online…")
+      }
+
+      const deadline = Date.now() + timeoutMs
+      while (!controller.signal.aborted && Date.now() < deadline) {
+        await sleep(POLL_INTERVAL_MS, controller.signal)
+        if (controller.signal.aborted) return undefined
+        const pollRes = await fetch(`${url}?jobId=${encodeURIComponent(startJson.jobId)}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        })
+        const pollJson = (await pollRes.json().catch(() => ({}))) as { status?: string; heroConcept?: HeroConcept; error?: string }
+        if (!pollRes.ok || pollJson.status === "failed") {
+          toast.error(pollJson.error ?? failed)
+          return undefined
+        }
+        if (pollJson.status === "done") return { jobId: startJson.jobId, heroConcept: pollJson.heroConcept }
+      }
+      if (!controller.signal.aborted) {
+        toast.error("The GM Host didn't respond in time. Make sure the host has D20 Adventures open.")
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        toast.error(error instanceof Error ? error.message : "Could not reach the GM Host.")
+      }
+    }
+    return undefined
+  }
+
+  // Generates a starting name and background. In a hosted game this runs on the GM Host's AI.
+  const onGenerate = async (input: { race: string; archetype: string; gender?: string; hook?: string; people?: string }): Promise<HeroConcept | undefined> => {
+    if (lobby?.hosted) {
+      const failed = "The GM Host could not generate a hero idea."
+      const done = await askHost(input, HOST_GENERATE_TIMEOUT_MS, failed)
+      if (done && !done.heroConcept) toast.error(failed)
+      return done?.heroConcept
     }
 
     const { concept, error } = await generateHeroIdea({ ...input, planId: creation.adventure?.planId }).catch(() => ({
@@ -134,10 +139,16 @@ export function NewHero({
     return concept
   }
 
+  // Builds the hero and has their story written, in a hosted game by the GM Host's AI.
   const onDraft = async (idea: HeroIdea, making: HeroMaking) => {
     setBusy(true)
     hook.current = idea.hook.trim()
-    const { draft, error } = await draftHero({ ...idea, making, planId: creation.adventure?.planId }).catch(() => ({ draft: undefined, error: "The hero could not be created. Retry." }))
+    const hosted = lobby?.hosted ? await askHost({ ...idea, making }, HOST_STORY_TIMEOUT_MS, "The GM Host could not write your hero's story.") : undefined
+    if (lobby?.hosted && !hosted) {
+      setBusy(false)
+      return undefined
+    }
+    const { draft, error } = await draftHero({ ...idea, making, jobId: hosted?.jobId, planId: creation.adventure?.planId }).catch(() => ({ draft: undefined, error: "The hero could not be created. Retry." }))
     setBusy(false)
     if (error) toast.error(error)
     return draft && { ...draft, gender: draft.gender ?? "" }

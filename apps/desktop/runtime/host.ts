@@ -1,5 +1,5 @@
 import { type AdventureRecord, type Content, createGmCore, type GmMeter, type GmPorts, type Llm, type Store, type TurnLocks } from "@d20/gm-core"
-import { type Arrival, draftHeroConcept, type HeroConcept, writeArrival } from "@d20/gm-core/character/hero-draft"
+import { type Arrival, draftHeroConcept, draftHeroStory, type HeroConcept, type HeroRules, type HeroStory, writeArrival } from "@d20/gm-core/character/hero-draft"
 import { withCityContext } from "@d20/gm-core/citymap"
 import { type FigureJobRequest, type FigureSheetFile, HERO_FIGURE_FILE_RULES, type HeroFigureFile } from "@d20/gm-core/host/figures"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
@@ -287,14 +287,18 @@ export async function runArrivalJob(job: HostJob, store: Store, packs: Packs, ll
   return writeArrival(llm, job.sheet, { ...about, hooks, opening }, job.text)
 }
 
-/** Generates a starting name, gender, and background for a player building a hero for a hosted table. */
-export async function runHeroIdeaJob(job: HostJob, store: Store, packs: Packs, llm: Llm): Promise<HeroConcept> {
+/**
+ * Generates a starting name, gender, and background for a player building a hero for a hosted table, or writes the
+ * story of one whose rules the website has made, where the request holds a `story`.
+ */
+export async function runHeroIdeaJob(job: HostJob, store: Store, packs: Packs, llm: Llm): Promise<{ heroConcept: HeroConcept } | { heroStory: HeroStory }> {
   const adventure = (await store.getAdventure({ adventureId: job.adventureId })) as (AdventureRecord & { currentTurnId?: string; status?: string }) | null
   if (!adventure) throw new Error("The hosted game is missing.")
   if (adventure.status === "completed") throw new Error("This adventure is complete.")
-  let req: { race?: string; archetype?: string; gender?: string; hook?: string; people?: string } = {}
+  type Request = { race?: string; archetype?: string; gender?: string; hook?: string; people?: string; story?: { name: string; idea?: string; rules: HeroRules } }
+  let req: Request = {}
   try {
-    req = JSON.parse(job.text ?? "{}") as { race?: string; archetype?: string; gender?: string; hook?: string; people?: string }
+    req = JSON.parse(job.text ?? "{}") as Request
   } catch {
     throw new Error("The hero concept request could not be read.")
   }
@@ -303,12 +307,21 @@ export async function runHeroIdeaJob(job: HostJob, store: Store, packs: Packs, l
   if (!race || !archetype) throw new Error("Choose a species and class first.")
   const pack = packs[adventure.planId]
   const about = pack ? heroAdventure(pack) : undefined
+  const gender = req.gender?.trim() || undefined
+  const hook = req.hook?.trim() || undefined
+  const people = req.people?.trim() || undefined
+  if (req.story) {
+    // Their arrival is not written here: an arrival job writes it once the hero takes a seat.
+    const { name, idea, rules } = req.story
+    const heroStory = await draftHeroStory(llm, { name, race, archetype, gender, idea, people }, rules, about && { title: about.title, teaser: about.teaser }, hook)
+    return { heroStory }
+  }
   const avoidNames = pack
     ? Object.values(pack.artifacts.characterSheets.premadeCharacters)
         .map((c) => (c.sheet as { name?: string } | undefined)?.name)
         .filter((name): name is string => Boolean(name))
     : []
-  return draftHeroConcept(llm, { race, archetype, gender: req.gender?.trim() || undefined, adventure: about, hook: req.hook?.trim() || undefined, avoidNames, people: req.people?.trim() || undefined })
+  return { heroConcept: await draftHeroConcept(llm, { race, archetype, gender, adventure: about, hook, avoidNames, people }) }
 }
 
 export type HostEvent =
@@ -372,7 +385,7 @@ export async function hostLoop(opts: {
   }
   // A report the website missed is sent again. Finishing a job twice changes nothing, and a job left running holds
   // every later one for ten minutes.
-  const finish = async (jobId: string, report: { suggestions?: ActionSuggestion[]; arrival?: Arrival; heroConcept?: HeroConcept; painted?: boolean; error?: string }) => {
+  const finish = async (jobId: string, report: { suggestions?: ActionSuggestion[]; arrival?: Arrival; heroConcept?: HeroConcept; heroStory?: HeroStory; painted?: boolean; error?: string }) => {
     for (let attempt = 0; ; attempt++) {
       try {
         return await opts.post(jobs, { op: "finish", jobId, ...report })
@@ -737,9 +750,9 @@ export async function hostLoop(opts: {
     worker = transition({ phase: "working", job: activeJob })
     opts.emit({ type: "working", job: activeJob })
     if (job.kind === "arrival" || job.kind === "heroIdea") {
-      let result: { arrival?: Arrival; heroConcept?: HeroConcept } | { error: string }
+      let result: { arrival?: Arrival; heroConcept?: HeroConcept; heroStory?: HeroStory } | { error: string }
       try {
-        result = job.kind === "arrival" ? { arrival: await runArrivalJob(job, opts.store, opts.packs, opts.llm) } : { heroConcept: await runHeroIdeaJob(job, opts.store, opts.packs, opts.llm) }
+        result = job.kind === "arrival" ? { arrival: await runArrivalJob(job, opts.store, opts.packs, opts.llm) } : await runHeroIdeaJob(job, opts.store, opts.packs, opts.llm)
       } catch (error) {
         result = { error: error instanceof Error ? error.message : "The GM could not finish this action." }
       }

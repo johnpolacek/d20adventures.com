@@ -41,7 +41,7 @@ Once the app is open and linked, pick an adventure and set each hero to You, AI 
 
 <img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/hosting/party-setup.webp" alt="Setting up Covert Cargo in the desktop app, with Lyra set to You, Poppen set to AI, Thalbern set to Invite and Claude chosen as the Game Master" width="1440" height="900" />
 
-You can play a hero too, or just watch. Friends pick from the premade heroes, bring their own, or either. The Hosting screen has an invite link for each open seat. When a friend brings a new hero, the GM writes how they arrive in the opening scene, and you can choose to approve each one before they sit down. Once everyone is at the table, click Start.
+You can play a hero too, or just watch. Friends pick from the premade heroes, bring their own, or either. The Hosting screen has an invite link for each open seat. When a friend makes a new hero, your GM writes the hero’s story and how they arrive in the opening scene, and you can choose to approve each one before they sit down. Once everyone is at the table, click Start.
 
 It’s still in alpha, so expect some rough edges. Use Give Us Feedback in the game or the [contact page](/contact) to tell me what broke. Ready to run a table? [Become a playtester](/playtest).
 

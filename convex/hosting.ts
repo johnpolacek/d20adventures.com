@@ -31,6 +31,8 @@ const SEEN_EVERY_MS = 30 * 1000
 const arrivalValidator = v.object({ reason: v.string(), intro: v.string(), tell: v.string() })
 // A generated starting concept (name, background, and optional hook) for Step 1 of hero creation in a hosted lobby.
 const heroConceptValidator = v.object({ name: v.string(), gender: v.optional(v.string()), background: v.string(), hook: v.optional(v.string()) })
+// The story of a hero a player made for a hosted game. See heroStorySchema in packages/gm-core/src/character/hero-draft.ts.
+const heroStoryValidator = v.object({ appearance: v.string(), personality: v.string(), background: v.string(), motivation: v.string(), behavior: v.string() })
 
 const figurePolicyValidator = v.union(v.literal("none"), v.literal("stock"), v.literal("variant"), v.literal("lowpoly"), v.literal("hi3d"))
 const portraitPolicyValidator = v.union(v.literal("stock"), v.literal("paint"))
@@ -1026,7 +1028,7 @@ export const claimJob = mutation({
   },
 })
 
-/** Asks the host's GM to generate a starting name and background for a player creating a hero for a hosted table. */
+/** Asks the host's GM for a starting name and background, or a made hero's story, for a player creating a hero for a hosted table. */
 export const queueHeroIdea = mutation({
   args: { secret: v.string(), adventureId: v.id("adventures"), userId: v.string(), text: v.string() },
   handler: async (ctx, { secret, adventureId, userId, text }) => {
@@ -1049,8 +1051,10 @@ export const finishJob = mutation({
     art: v.optional(v.object({ heroId: v.string(), paths: artValidator })),
     // A finished heroIdea job's generated name and background.
     heroConcept: v.optional(heroConceptValidator),
+    // A finished heroIdea job's story, where it asked for one.
+    heroStory: v.optional(heroStoryValidator),
   },
-  handler: async (ctx, { secret, jobId, userId, error, suggestions, arrival, art, heroConcept }) => {
+  handler: async (ctx, { secret, jobId, userId, error, suggestions, arrival, art, heroConcept, heroStory }) => {
     requireServer(secret)
     const job = await ctx.db.get(jobId)
     if (!job) throw new Error("Job not found")
@@ -1073,6 +1077,7 @@ export const finishJob = mutation({
       finishedAt: Date.now(),
       ...(job.kind === "suggest" && !error && suggestions ? { suggestions } : {}),
       ...(job.kind === "heroIdea" && !error && heroConcept ? { heroConcept } : {}),
+      ...(job.kind === "heroIdea" && !error && heroStory ? { heroStory } : {}),
     })
     return { finished: true as const, status }
   },

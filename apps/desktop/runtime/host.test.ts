@@ -12,7 +12,7 @@ import { buildMidGameJoinCharacter, insertMidGameCharacter } from "@d20/gm-core/
 import { jobLane, selectNextJob } from "@d20/gm-core/host/jobs"
 import { isParallelExploration, type ModeCharacter } from "@d20/gm-core/sheet/encounter-mode"
 import { isFocusGathering } from "@d20/gm-core/sheet/focus"
-import { type HostEvent, type HostJob, type HostPost, type HostWorkerPhase, hostLoop, remoteStore, selfRunning, TargetLockTable, turnLocks } from "./host"
+import { type HostEvent, type HostJob, type HostPost, type HostWorkerPhase, hostLoop, remoteStore, runHeroIdeaJob, selfRunning, TargetLockTable, turnLocks } from "./host"
 import { LocalStore } from "./store"
 
 // The first of a fake model's answers that the asked-for schema takes.
@@ -565,6 +565,32 @@ test("hostLoop transitions through explicit HostWorkerPhase states (offline -> w
     )
     assert.equal(phases[0].phase === "offline" && phases[0].error, "network down")
     assert.equal(phases[1].phase === "working" && phases[1].job._id, "skip-1")
+  } finally {
+    cleanup()
+  }
+})
+
+test("a heroIdea job with a story request writes the made hero's story on the host's LLM, in a game under way too", async () => {
+  const { store, adventureId, cleanup } = await hosted()
+  try {
+    const story = { appearance: "Lean and weathered.", personality: "Dry.", background: "A scout.", motivation: "Find her brother.", behavior: "Watches first." }
+    const rules = { background: "Soldier", strongest: ["Dexterity"], weakest: "Charisma", skills: ["Stealth"], gear: ["Longbow"], spells: [] }
+    let seen = ""
+    const llm = {
+      ...failLlm,
+      generateObject: async ({ prompt, schema }: { prompt: string; schema: { parse: (v: unknown) => unknown } }) => {
+        seen = prompt
+        return { object: schema.parse(story) }
+      },
+    } as typeof failLlm
+    const text = JSON.stringify({ race: "Elf", archetype: "Ranger", gender: "Female", hook: "Her brother went missing there", story: { name: "Elowen Moss", idea: "A quiet tracker", rules } })
+    const result = await runHeroIdeaJob(job({ adventureId, kind: "heroIdea", userId: "guest", text }, "story-1"), store, packs, llm)
+    assert.deepEqual(result, { heroStory: story })
+    assert.match(seen, /Elowen Moss, a Female Elf Ranger/)
+    assert.match(seen, /A quiet tracker/)
+    assert.match(seen, /They carry Longbow/)
+    assert.match(seen, /Her brother went missing there/)
+    assert.doesNotMatch(seen, /The opening scene/, "the arrival job writes the arrival")
   } finally {
     cleanup()
   }

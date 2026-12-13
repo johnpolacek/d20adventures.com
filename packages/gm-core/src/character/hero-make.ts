@@ -49,13 +49,26 @@ export const allowsHero = (options: { races: string[]; archetypes: string[] } | 
 /** A hero as made: their rules, the words read off them, and the story written to fit. */
 export type MadeHero = HeroStory & HeroBuild["record"] & { name: string; gender?: string; voice?: string; people?: string; sheet: Sheet }
 
+type HeroWho = { name: string; gender?: string; voice?: string; people?: string }
+
+/** A built hero with the story written for them. */
+export const storiedHero = (who: HeroWho, { record, sheet }: HeroBuild, story: HeroStory): MadeHero => ({
+  ...story,
+  ...record,
+  name: who.name,
+  ...(who.gender ? { gender: who.gender } : {}),
+  ...(who.voice ? { voice: who.voice } : {}),
+  ...(who.people ? { people: who.people } : {}),
+  sheet,
+})
+
 /**
  * Builds a hero from the player's choices and has the game master write their story, and their arrival where the
  * adventure has hooks and an opening. Throws with the engine's reasons when the choices do not make a legal hero.
  */
 export async function makeHero(
   llm: Llm,
-  who: { name: string; gender?: string; voice?: string; idea?: string; people?: string },
+  who: HeroWho & { idea?: string },
   making: HeroMaking,
   adventure?: HeroAdventure,
   hook?: string
@@ -71,15 +84,7 @@ export async function makeHero(
     hook
   )
   return {
-    hero: {
-      ...story,
-      ...record,
-      name: who.name,
-      ...(who.gender ? { gender: who.gender } : {}),
-      ...(who.voice ? { voice: who.voice } : {}),
-      ...(who.people ? { people: who.people } : {}),
-      sheet,
-    },
+    hero: storiedHero(who, built, story),
     ...(arrival ? { arrival } : {}),
   }
 }

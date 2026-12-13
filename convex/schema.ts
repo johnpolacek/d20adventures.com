@@ -234,7 +234,8 @@ export default defineSchema({
     // A paint job paints a guest's hero through the host's image CLI, for their sheet's key. It holds up no other job.
     // A figure job builds a guest hero's 3D figure on the host (Blender variant or fal sculpt) on the same slow asset lane.
     // A react job is a player's answer to a reaction offered to their hero, `take` or not, and plays the turn on.
-    // A heroIdea job asks the host's GM to generate a starting name and background for a new character in the lobby.
+    // A heroIdea job asks the host's GM to generate a starting name and background for a new character in the lobby, or,
+    // where its text holds a `story` request, to write the story of one whose rules are made.
     kind: v.union(v.literal("reply"), v.literal("roll"), v.literal("continue"), v.literal("suggest"), v.literal("skip"), v.literal("arrival"), v.literal("paint"), v.literal("figure"), v.literal("react"), v.literal("heroIdea")),
     // Who asked, and for which character. Continue jobs have no character.
     userId: v.string(),
@@ -256,6 +257,7 @@ export default defineSchema({
     take: v.optional(v.boolean()),
     suggestions: v.optional(v.array(v.object({ label: v.string(), text: v.string() }))),
     heroConcept: v.optional(v.object({ name: v.string(), gender: v.optional(v.string()), background: v.string(), hook: v.optional(v.string()) })),
+    heroStory: v.optional(v.object({ appearance: v.string(), personality: v.string(), background: v.string(), motivation: v.string(), behavior: v.string() })),
     // Which pictures a running paint job has uploaded so far; all three must be present before finishing.
     uploadedKinds: v.optional(v.array(v.union(v.literal("front"), v.literal("back"), v.literal("portrait")))),
     // True for a paint job that paints a hero again, which counts against the host's repaint limit once it is done.
