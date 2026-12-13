@@ -184,6 +184,56 @@ function disposeObject(root: THREE.Object3D) {
   for (const m of materials) m.dispose()
 }
 
+// The globe fills half the Wayfinder shot. Sample the stage's original chart at full
+// resolution on the spherical shell, keeping the baked material on the wood and brass.
+function globeChart(stage: Stage, globe: THREE.Object3D) {
+  const panel = stage.world.getObjectByName("static:prop-swap-globe-map")
+  if (!(panel instanceof THREE.Mesh) || !panel.material.map) return
+  const chart = panel.material.map
+  globe.traverse(mesh => {
+    if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial)) return
+    // Dimensions in globe/parts.json, before placement. Meshopt stores quantized local positions.
+    const pos = mesh.geometry.getAttribute("position")
+    const shell = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3)
+    const v = new THREE.Vector3()
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld)
+      v.y -= 1.006
+      if (Math.abs(v.length() - 0.278) < 0.0001) shell.setXYZ(i, v.x, v.y, v.z)
+    }
+    mesh.geometry.setAttribute("chartDirection", shell)
+    mesh.material.onBeforeCompile = shader => {
+      shader.uniforms.chart = { value: chart }
+      shader.vertexShader = "attribute vec3 chartDirection; varying vec3 vChart;\n" +
+        shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvChart = chartDirection;")
+      shader.fragmentShader = "uniform sampler2D chart; varying vec3 vChart;\n" +
+        shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+          if (length(vChart) > .27) {
+            vec3 n = normalize(vChart);
+            vec2 uvChart = vec2(.5 + atan(n.x, n.z) / 6.2831853, .5 + asin(clamp(n.y, -1., 1.)) / 3.1415927);
+            diffuseColor.rgb = texture2D(chart, uvChart).rgb;
+          }`)
+    }
+  })
+}
+
+// One soft halo for the cluster of flames. Depth testing keeps the archive light behind the door.
+function candleHalo() {
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = 64
+  const ctx = canvas.getContext("2d")!
+  const falloff = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
+  falloff.addColorStop(0, "white")
+  falloff.addColorStop(0.35, "rgba(255,255,255,0.20)")
+  falloff.addColorStop(0.68, "rgba(255,255,255,0.035)")
+  falloff.addColorStop(1, "rgba(255,255,255,0)")
+  ctx.fillStyle = falloff
+  ctx.fillRect(0, 0, 64, 64)
+  const map = new THREE.CanvasTexture(canvas)
+  const material = new THREE.SpriteMaterial({ map, color: 0xffa34e, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false })
+  return { material, dispose() { material.dispose(); map.dispose() } }
+}
+
 // Once the stage is built: load each hero prop's GLB, hide the replaced primitive meshes only
 // after the GLB succeeds, and stand scaled copies at every recorded placement.
 export async function standProps(stage: Stage, placements: PropPlacement[], { env = 0.55 } = {}) {
@@ -200,6 +250,7 @@ export async function standProps(stage: Stage, placements: PropPlacement[], { en
   }
 
   const loadedRoots: THREE.Object3D[] = []
+  let halo: ReturnType<typeof candleHalo> | undefined
   let stopped = false
 
   await Promise.all(
@@ -217,6 +268,7 @@ export async function standProps(stage: Stage, placements: PropPlacement[], { en
         const box = new THREE.Box3().setFromObject(template)
         const nat = box.getSize(new THREE.Vector3())
         const baseY = box.min.y
+        if (def.id === "globe") globeChart(stage, template)
 
         template.traverse((o) => {
           if (!(o instanceof THREE.Mesh)) return
@@ -247,6 +299,13 @@ export async function standProps(stage: Stage, placements: PropPlacement[], { en
           inst.scale.set(sx, sy, sz)
           inst.position.set(0, -baseY * sy, 0)
           holder.add(inst)
+          if (type === "candleStand" || type === "candle-stand-archive") {
+            halo ??= candleHalo()
+            const glow = new THREE.Sprite(halo.material)
+            glow.position.y = p.height - 0.02
+            glow.scale.setScalar(0.68)
+            holder.add(glow)
+          }
           group.add(holder)
           if (i === 0) loadedRoots.push(template)
         }
@@ -262,6 +321,7 @@ export async function standProps(stage: Stage, placements: PropPlacement[], { en
     stop() {
       stopped = true
       group.removeFromParent()
+      halo?.dispose()
       for (const r of loadedRoots) disposeObject(r)
     },
   }

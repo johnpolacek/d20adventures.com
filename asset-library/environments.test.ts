@@ -119,9 +119,12 @@ test("the library opens a place on its newest build and keeps old links", () => 
 
 test("the library preview keeps both encounters' staging and the original room intact", async () => {
   const key = "realm-of-myr/old-grand-library"
-  const { LOOKS } = await import("./looks")
+  const { LOOKS, previewLook } = await import("./looks")
   const look = LOOKS[key]
   assert.equal(look.buildId, "codex-6")
+  assert.equal(previewLook(key), null)
+  assert.equal(previewLook(key, "missing"), null)
+  assert.equal(previewLook(key, look.buildId), look)
   assert.equal(playedLook(key), null)
   const base = await SETS[key]()
   const original = structuredClone(base)
@@ -129,6 +132,15 @@ test("the library preview keeps both encounters' staging and the original room i
   const source = base as typeof preview
   assert.deepEqual(preview.objects.map(o => [o.type, o.id, o.at]), source.objects.map(o => [o.type, o.id, o.at]))
   assert.equal(preview.objects.filter(o => o.type === "armchair" && "upholstered" in o).length, 4)
+  assert.ok(preview.objects.filter(o => o.type === "bookcase").every(o => "bindings" in o))
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  function layout(raw: unknown) {
+    const set = parseSet(raw)
+    const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
+    return { footprints, anchors, marks: set.marks, shots: set.shots }
+  }
+  assert.deepEqual(layout(preview), layout(base))
   for (const encounter of ["the-old-grand-library", "the-dust-settles"]) {
     const staging = await STAGINGS[`welcome-to-kordavos/${encounter}`]()
     const spec = staging as { set: string; cast: unknown[] }

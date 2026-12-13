@@ -127,6 +127,7 @@ export const bookcase = defineBuilder(
       books: z.array(matName).min(1).max(12),
       gilt: z.boolean().default(true),
       ladder: num(-30, 30).optional(),
+      bindings: z.boolean().optional(),
     })
     .strict(),
   (ctx, p) => {
@@ -154,6 +155,14 @@ export const bookcase = defineBuilder(
       // Pilasters between bays, with a gilt capital.
       F.box(M.case, x0 + (i === 0 ? post / 2 : 0), H / 2, D / 2 + 0.02, post * (i === 0 ? 1 : 1.4), H, D + 0.03)
       if (p.gilt) F.box(M.trim, x0 + (i === 0 ? post / 2 : 0), top - 0.06, D + 0.04, post * 1.6, 0.08, 0.03)
+      if (p.bindings) {
+        const cx = x0 + (i === 0 ? post / 2 : 0)
+        F.box(M.case, cx, top / 2, D + 0.051, 0.069, top - 0.2, 0.036)
+        for (const cy of [p.plinth + 0.04, top - 0.14]) {
+          F.box(M.case, cx, cy, D + 0.052, 0.138, 0.072, 0.065)
+          F.box(M.trim, cx, cy, D + 0.086, 0.13, 0.009, 0.006)
+        }
+      }
       // Cupboard doors in the plinth.
       if (p.plinth > 0.3)
         for (const s of [0.25, 0.75]) {
@@ -186,26 +195,29 @@ export const bookcase = defineBuilder(
             const sw = rand(0.18, 0.26)
             for (let j = 0; j < m && y0 < y + room - 0.08; j++) {
               const t = rand(0.03, 0.055)
-              F.geo(
-                ctx.mat(p.books[Math.floor(rand(0, p.books.length))]),
-                spineGeo,
-                M4(x + sw / 2 + rand(-0.01, 0.01), y0 + t / 2, D - 0.13, rand(-0.08, 0.08), sw, t, rand(0.15, 0.22), 0, Math.PI / 2),
-                { uv: "keep" }
-              )
+              const cover = ctx.mat(p.books[Math.floor(rand(0, p.books.length))])
+              const cx = x + sw / 2 + rand(-0.01, 0.01)
+              const yaw = rand(-0.08, 0.08)
+              const depth = rand(0.15, 0.22)
+              // Rotate the spine texture with the volume. A quarter turn swaps its width and thickness.
+              const flat = M4(cx, y0 + t / 2, D - 0.13, yaw, p.bindings ? t : sw, p.bindings ? sw : t, depth, 0, Math.PI / 2)
+              F.geo(cover, spineGeo, flat, { uv: "keep" })
               y0 += t
             }
             x += sw + 0.02
             continue
           }
-          const tw = rand(0.022, 0.062)
+          const thickness = rand(0.022, 0.062)
+          const tw = p.bindings ? Math.min(thickness, xe - x) : thickness
           const th = Math.min(room - 0.01, room * rand(0.62, 0.97))
           const td = rand(0.17, Math.min(0.28, D - 0.08))
           // Books of one colour run together, as sets do.
           const mat = ctx.mat(p.books[rand() < 0.55 ? tone : Math.floor(rand(0, p.books.length))])
-          if (r > p.fill - 0.04 && xe - x > th * 0.5) {
+          if (r > p.fill - 0.04 && xe - x > th * 0.5 + (p.bindings ? tw : 0)) {
             // Leaning against the run.
             const a = rand(0.25, 0.5)
-            F.geo(mat, spineGeo, M4(x + (Math.sin(a) * th) / 2 + tw / 2, y + 0.03 + (Math.cos(a) * th) / 2, D - 0.06 - td / 2, 0, tw, th, td, 0, -a), { uv: "keep" })
+            const rise = p.bindings ? Math.sin(a) * tw : 0
+            F.geo(mat, spineGeo, M4(x + (Math.sin(a) * th) / 2 + tw / 2, y + 0.03 + (Math.cos(a) * th + rise) / 2, D - 0.06 - td / 2, 0, tw, th, td, 0, -a), { uv: "keep" })
             x += Math.sin(a) * th + tw + rand(0.04, 0.12)
             continue
           }
@@ -662,6 +674,26 @@ const LEG: Vec2[] = [
   [0.04, 1],
   [0, 1],
 ]
+// The Wayfinders' survey sheets carry compass roses and ruled margins, with no writing or story clues.
+function surveySheet(F: Frame, M: Record<string, THREE.Material>, x: number, y: number, z: number, yaw: number) {
+  const sheet = new Frame(F.b, F.at(M4(x, y, z, yaw)))
+  sheet.box(M.paper, 0, 0.001, 0, 0.24, 0.002, 0.31)
+  for (const side of [-1, 1]) {
+    sheet.box(M.leather, side * 0.104, 0.0023, 0, 0.002, 0.0006, 0.28)
+    sheet.box(M.leather, 0, 0.0023, side * 0.14, 0.21, 0.0006, 0.002)
+  }
+  const circle = G("lib-compass", () => new THREE.RingGeometry(0.96, 1, 40))
+  for (const r of [0.066, 0.075]) sheet.geo(M.ink, circle, M4(0, 0.0028, -0.032, 0, r, r, 1, -Math.PI / 2))
+  for (let i = 0; i < 8; i++) {
+    const spoke = new Frame(F.b, sheet.at(M4(0, 0.003, -0.032, (i * TAU) / 8)))
+    spoke.box(M.ink, 0, 0, 0.042, 0.002, 0.0005, 0.084)
+    spoke.box(M.leather, 0, 0.0003, 0.055, 0.009, 0.0005, 0.009, Math.PI / 4)
+  }
+  for (let i = 0; i < 5; i++) sheet.box(M.ink, -0.01, 0.0026, 0.065 + 0.014 * i, 0.15 - (i % 3) * 0.018, 0.0005, 0.002)
+  sheet.cyl(M.leather, 0.072, 0.002, 0.105, 0.022, 0.019, 0.006)
+  sheet.cyl(M.trim, 0.072, 0.008, 0.105, 0.012, 0.012, 0.002, 8)
+}
+
 // A long refectory reading table, its length along x and readers on both long sides: a thick top with every edge
 // chamfered (role `top`) over a stepped lip, a frieze rail, turned legs in pairs between square blocks, and stretchers
 // round the feet (role `wood`). On top, sparse: open books and loose papers at some places, a stack of `books`, an
@@ -714,11 +746,24 @@ function refectory(F: Frame, M: Record<string, THREE.Material>, rand: Rand, l: n
       const zz = s * (w / 2 - 0.24)
       const k = rand()
       if (k < 0.32) openBook(F, M, x, h, zz, 0.4, 0, s < 0)
-      else if (k < 0.5) for (let j = 0; j < 2; j++) F.box(M.paper, x + rand(-0.12, 0.12), h + 0.003 + j * 0.002, zz + rand(-0.05, 0.05), 0.21, 0.002, 0.29, rand(-0.5, 0.5))
-      else if (k < 0.6 && !ink) {
+      else if (k < 0.5) {
+        for (let j = 0; j < 2; j++) {
+          const px = x + rand(-0.12, 0.12), pz = zz + rand(-0.05, 0.05), yaw = rand(-0.5, 0.5)
+          if (bindings && j === 1) surveySheet(F, M, px, h + 0.004, pz, yaw)
+          else F.box(M.paper, px, h + 0.003 + j * 0.002, pz, 0.21, 0.002, 0.29, yaw)
+        }
+      } else if (k < 0.6 && !ink) {
         ink = true
         F.cyl(M.ink, x, h, zz, 0.035, 0.03, 0.06, 10)
         beam(F.b, M.paper, [x, h + 0.05, zz], [x + 0.08, h + 0.27, zz - s * 0.1], 0.008, 4, 0.002)
+      } else if (bindings && i === 1 && s > 0) {
+        // Two tied rolls of vellum at the empty reader's place.
+        for (const offset of [-0.043, 0.043]) {
+          const roll = new Frame(F.b, F.at(M4(x + offset, h + 0.037, zz, -0.18, 1, 1, 1, Math.PI / 2)))
+          roll.cyl(M.paper, 0, -0.165, 0, 0.036, 0.036, 0.33)
+          roll.cyl(M.leather, 0, -0.018, 0, 0.038, 0.038, 0.036)
+          for (const end of [-1, 1]) roll.cyl(M.ink, 0, end * 0.165 - 0.001, 0, 0.019, 0.019, 0.002)
+        }
       }
     }
   }

@@ -965,7 +965,7 @@ export default function PipelinePage() {
                       <td>
                         <code>pnpm stage:verify</code>
                       </td>
-                      <td>It builds in a browser, and each shot’s cost and light</td>
+                      <td>We check each shot’s cost and light in the browser. A named preview can run through the game renderer before it goes into play.</td>
                       <td>At least 12 FPS with the cast on Balanced and High, at most 300 draw calls and 2.5M triangles, the cast lit to 45 of 255</td>
                     </tr>
                     <tr>

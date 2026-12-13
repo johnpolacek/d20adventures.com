@@ -15,11 +15,12 @@
 // --set=realm-of-myr/valkarr-forest-trail checks all registered stagings of a set. Use --look=play for the game,
 // --alternative=fable for its previous build. --min-fps=12 checks the measured frame rate in each shot.
 // Env: STAGE_BASE (http://localhost:3057), STAGE_CDP_PORT (9478), STAGE_OUT (test-results/stage-verify).
+// STAGE_ALTERNATIVE or --alternative also accepts a first preview's buildId before it enters play.
 
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { alternativeFor } from "../asset-library/alternatives"
-import { LOOKS } from "../asset-library/looks"
+import { LOOKS, previewLook } from "../asset-library/looks"
 
 const BASE = process.env.STAGE_BASE || "http://localhost:3057"
 const PORT = process.env.STAGE_CDP_PORT || "9478"
@@ -51,13 +52,13 @@ const setStagings = async (setId?: string) => {
 const playedSet = async (staging: string) => {
   const { STAGINGS } = await import("../packages/stage/src/sets")
   const set = ((await STAGINGS[staging]?.()) as { set?: string } | undefined)?.set ?? ""
-  return LOOKS[set]?.play ? set : undefined
+  return LOOKS[set]?.play || previewLook(set, alternative) ? set : undefined
 }
 const chosenStagings = async () =>
   arg("set") || process.argv.includes("--night") ? setStagings(arg("set")) : (arg("stagings") ?? arg("staging") ?? "welcome-to-kordavos/the-gates-of-kordavos").split(",")
 const onlyShots = arg("shots")?.split(",")
 const look = arg("look")
-const alternative = arg("alternative")
+const alternative = arg("alternative") ?? process.env.STAGE_ALTERNATIVE
 if (alternative && look !== "play") throw new Error("--alternative requires --look=play")
 const minFps = Number(arg("min-fps") ?? 0)
 if (!Number.isFinite(minFps) || minFps < 0 || (minFps && process.argv.includes("--light"))) throw new Error("Use --min-fps=<number> with frame stats enabled")

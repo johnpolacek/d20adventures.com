@@ -47,6 +47,8 @@ interface People {
 }
 export interface LookSet {
   objects: Part[]
+  rooms?: object[]
+  life?: { dust?: { count: number; color?: string } }
   materials?: Record<string, { type?: string }>
   atmosphere?: Record<string, unknown>
   painted?: unknown
@@ -257,10 +259,16 @@ export async function playedSet(setSpec: unknown, look: Look) {
   const layout = look.valkarr ? (await import("./alternatives/valkarr-forest-trail/layout.json")).default : undefined
   const set = structuredClone(layout ? { ...(setSpec as object), ...layout } : setSpec) as LookSet
   applyLook(set, look, lookParams(look))
+  look.roomLights?.forEach((lights, i) => {
+    const room = set.rooms?.[i]
+    if (room) Object.assign(room, { lights: structuredClone(lights) })
+  })
   if (look.libraryFittings) {
+    if (set.life?.dust) Object.assign(set.life.dust, { count: 145, color: "#c09962" })
     for (const part of set.objects) {
       if (part.type === "armchair") Object.assign(part, { upholstered: true })
       if (part.type === "desk") Object.assign(part, { bindings: true })
+      if (part.type === "bookcase") Object.assign(part, { bindings: true })
     }
   }
   await joinLook(set, look)

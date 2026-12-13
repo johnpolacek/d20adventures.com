@@ -106,6 +106,8 @@ Run `pnpm stage:brief "Old Standing Stones"` with the place name or full set id.
 
 Start here when rebuilding a place. Leave the existing game default and dated views intact until the owner chooses a build.
 
+For a first 3D look, give its entry in `looks.ts` a `buildId` and set `play: false`. Use that id as `&alternative=<build-id>` on the dev stage and `--alternative=<build-id>` with `stage:verify --look=play` to check the preview and cast light without switching the game. The Asset Library shows the preview directly. Painted is available only on sets with painted camera points.
+
 1. In `alternatives.ts`, register a lazy import from `alternatives/` for the exact set. Label both sides by model and version. Use a stable id matching the alternative's `Look.buildId`. Keep nicknames out of labels and new URLs.
 2. Route layout through `playedSet` and rendering through `builtPlay` in `play.ts`. The library's `scene.ts` merges an optional `dressing`, but the dev stage takes only the alternative's look. Put geometry needed by both in their shared build path. Scope it to the selected look and dispose it on switches. Keep asset paths serializable and test them as described below before promotion.
 3. Use `/settings/<setting>/assets?env=<set>&view=iso&scene=<adventure>/<staging>&look=<build-id>` in the library. In the game renderer use `/dev/stage?staging=<adventure>/<staging>&look=play&alternative=<build-id>`. Without that last parameter the game renderer opens the played look. The library opens the newest build: set `latest` on the alternative when it is that, and `&look=current` opens the played one. Use the dream loop's `--expect-build` when capturing. Reject screenshots from the wrong build.

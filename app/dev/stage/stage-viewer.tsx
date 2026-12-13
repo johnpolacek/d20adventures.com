@@ -192,7 +192,11 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
       setPlayable(!!played)
       const look = params.look === "play" ? played : null
       let selected = look
-      if (params.alternative) {
+      if (params.alternative && params.look === "play" && !played && stagedSet === key) {
+        const { previewLook } = await import("@/asset-library/looks")
+        selected = previewLook(key, params.alternative)
+        if (!selected) throw new Error("Unknown preview for this set")
+      } else if (params.alternative) {
         const { alternativeFor } = await import("@/asset-library/alternatives")
         const choice = look && alternativeFor(key)
         if (!choice) throw new Error("Unknown alternative for this played set")

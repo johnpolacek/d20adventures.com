@@ -39,6 +39,8 @@ export interface Look {
   edit?: Record<string, Record<string, unknown> | null>
   // Changes to the set's atmosphere, for this view alone: its sky's colours, its haze, its light from all round.
   atmosphere?: Record<string, Record<string, unknown> | number | string>
+  // Indexed like the set's rooms. The renderer reuses the lamps as the camera passes through a door.
+  roomLights?: { at: [number, number, number]; color: string; intensity: number; distance: number; decay?: number }[][]
   // Modelled trees stood where the set's own are built (trees.ts).
   trees?: TreeSwap
   shots: Record<string, Record<string, string>>
@@ -138,35 +140,64 @@ const DRAGONBONE_ROOM: { params: Record<string, string>; shots: Look["shots"] } 
   },
 }
 
+// A first look can be verified in /dev/stage before the game starts using it.
+export function previewLook(key: string, id?: string) {
+  const look = LOOKS[key]
+  return id && look?.play === false && look.buildId === id ? look : null
+}
+
 export const LOOKS: Record<string, Look> = {
   "realm-of-myr/old-grand-library": {
     buildId: "codex-6",
     libraryFittings: true,
+    rim: { "1749159962941": 0.14, "milos-radan": 0.55 },
     // Asset Library preview. Keep the two game stagings on their current look.
     play: false,
     params: {
       paint: "0",
       isowhole: "1",
-      bloom: "on",
+      // The candle crowns carry their own glow, keeping the full-screen blur off both tiers.
+      bloom: "off",
       dof: "off",
-      isolight: "1.82,0.33",
+      isolight: "1.73,0.18",
+      isofill: "0.34",
       isosky: "c2d8ff",
       isohaze: "0.18",
-      // Cool clerestory light falls across the nave. The reading lamps stay below eye level.
-      isolamps: "0,5.8,0.4,36,10,c1dfff;5,4,4,21,7,aecfff;-5,4,-3,18,7,bcdcff;-1.5,1.4,5,5.4,3.3,ffbf7c;1.8,1.3,-5,4,3,ffc080;2.3,1.9,8.1,1.2,2.4,ffd194;0.8,2.4,-15.8,6,4.5,acccff",
       figenv: "0.52",
       figrim: "d4e8ff,0.28",
     },
+    roomLights: [
+      [
+        // Sun under the dome, cool light from the high windows, candles at the reading desks.
+        { at: [0, 6.6, 0.4], color: "#ffe4bd", intensity: 52, distance: 13, decay: 1.6 },
+        { at: [5, 4.8, 4], color: "#aecfff", intensity: 23, distance: 8, decay: 1.6 },
+        { at: [-5, 4.8, -3], color: "#bcdcff", intensity: 19, distance: 8, decay: 1.6 },
+        { at: [-1.65, 1.65, 5.1], color: "#ffc07d", intensity: 9, distance: 5, decay: 1.6 },
+        { at: [1.8, 1.6, -5], color: "#ffc080", intensity: 7, distance: 5, decay: 1.6 },
+        { at: [0, 5.6, -8], color: "#ffc078", intensity: 30, distance: 12 },
+        { at: [0, 5.6, 6.8], color: "#ffc078", intensity: 32, distance: 12 },
+        { at: [0, 2.4, -10.8], color: "#ffb870", intensity: 4, distance: 5 },
+      ],
+      [
+        // The archivist stands in cold window light beyond the closed door.
+        { at: [-2.3, 1.9, -17.4], color: "#ffb870", intensity: 8, distance: 6 },
+        { at: [-0.6, 1.2, -15.4], color: "#ffbc78", intensity: 6, distance: 5 },
+        { at: [2.35, 1.5, -15.6], color: "#8ab4ff", intensity: 4.5, distance: 4.5 },
+        { at: [0.2, 3.8, -14.6], color: "#c8c4bc", intensity: 4, distance: 7 },
+        { at: [0.8, 2.4, -15.8], color: "#acccff", intensity: 8, distance: 4.5, decay: 1.6 },
+      ],
+    ],
     materials: {
-      shaft: { opacity: 0.004 },
-      shaftDome: { opacity: 0.006 },
-      oak: { tint: "#827268", size: [1.5, 2.6], variance: 0.12, relief: 0.035, wear: 0.16 },
+      shaft: { opacity: 0.009 },
+      shaftDome: { opacity: 0.018 },
+      oak: { tint: "#806c59", size: [0.87, 2.2], plank: [0.31, 5.5], variance: 0.08, relief: 0.028, wear: 0.12, roughness: 0.69 },
       oakDark: { tint: "#695544", relief: 0.035, wear: 0.15, size: [1.3, 2.4] },
-      floor: { a: "#514a43", b: "#69605a", c: "#554e46", joint: 0.011, relief: 0.024, roughness: 0.68, grime: 0.6 },
-      stone: { a: "#484448", b: "#5c5754", c: "#514945", mortar: "#383235", joint: 0.012, relief: 0.025 },
+      floor: { a: "#44392e", b: "#5c5247", c: "#483e32", joint: 0.014, relief: 0.022, roughness: 0.79, grime: 1.2 },
+      stone: { a: "#484448", b: "#5c5754", c: "#514945", mortar: "#383235", joint: 0.012, relief: 0.01 },
       soffit: { tint: "#685349", relief: 0.34 },
       leather: { color: "#10282a", roughness: 0.36 },
-      doorRed: { tint: "#ecbeb2" },
+      doorRed: { tint: "#b5928c", roughness: 0.84 },
+      paper: { color: "#d4ba8a" },
       saint: { glow: 1.85 },
     },
     shots: {
