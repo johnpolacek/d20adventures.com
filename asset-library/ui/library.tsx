@@ -22,7 +22,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { TransformControls } from "three/addons/controls/TransformControls.js"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
 import { gltfLoader } from "@d20/stage/figures/gltf"
-import { alternativeFor } from "../alternatives"
+import { alternativeFor, libraryLook } from "../alternatives"
 import { figureClips, isRigged, MOVE_NAMES } from "../clips"
 import { served } from "@d20/stage/served"
 import { holdProps } from "../props"
@@ -59,6 +59,8 @@ const TABS = ["environments", "characters", "props", "images", "sounds"] as cons
 // A toggle in a panel over an asset, and the panel itself (library.css).
 const pill = (on: boolean) => `up-lib-pill${on ? " is-on" : ""}`
 const PANEL = "up-lib-panel"
+// Room for the panels beside the 3D, so they start open.
+const roomy = () => matchMedia("(min-width: 1200px) and (min-height: 561px)").matches
 const count = (n: number) => n.toLocaleString("en-US")
 const SMALL = new Set(["a", "an", "and", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with"])
 // Title case, as names read in the game: small words stay small unless they open the name or follow a colon.
@@ -1011,7 +1013,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   // A played look that has been worked on can be built as it stood before, to switch between the two live.
   const earlier = EARLIER_LOOKS[env.key] ?? []
   const alternative = alternativeFor(env.key)
-  const [lookOn, setLookOn] = useState(params.look ?? "current")
+  const [lookOn, setLookOn] = useState(() => libraryLook(env.key, params.look))
   const shownLook = earlier.find((e) => e.made === lookOn)
   const selected = alternative?.id === lookOn ? lookOn : shownLook?.made
   const [view, setView] = useState(params.view === "stage" || params.view === "painted" ? params.view : "iso")
@@ -1029,9 +1031,10 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   useEffect(() => {
     const short = env.key.startsWith(`${config.setting}/`) ? env.key.slice(config.setting.length + 1) : env.key
     const shown = painting ? `painted${paintDay === "current" ? "" : `&paint=${paintDay}`}` : cut ? "iso" : "stage"
-    const look = selected && !painting ? `&look=${selected}` : ""
+    // The played look is named only where the place opens on another.
+    const look = !painting && (selected || alternative?.latest) ? `&look=${selected ?? "current"}` : ""
     history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}`)
-  }, [env, cut, painting, paintDay, staging, selected, config.home])
+  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home])
   // Switch without putting the controls back over the shot.
   const other = alternative?.id
   useEffect(() => {
@@ -1069,7 +1072,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
                 className={pill(v.key === env.key)}
                 onClick={() => {
                   setKey(v.key)
-                  if (alternative) setLookOn("current")
+                  if (alternative || alternativeFor(v.key)) setLookOn(libraryLook(v.key))
                   setStaging(v.stagings[0] ?? null)
                 }}
               >
@@ -1314,16 +1317,21 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
   // Where the grid was when a card was opened, to come back to.
   const left = useRef(0)
   const back = useRef(0)
-  // The controls panels stay hidden when an asset opens so the 3D takes center stage; a button reveals them.
+  // The controls panels start open on a wide screen. On a smaller one they stay hidden so the 3D takes center stage,
+  // unless the link asks for a look other than the place's own. A button shows and hides them.
   const [controlsOpen, setControlsOpen] = useState(() => {
-    const choice = alternativeFor(params.env ?? "")
-    return params.compare === "1" || (!!params.look && (params.look === choice?.id || params.look === choice?.previousId))
+    const env = params.env ?? ""
+    return params.compare === "1" || (!!params.look && !!alternativeFor(env) && libraryLook(env, params.look) !== libraryLook(env))
   })
+  // The server cannot know the screen, so a link straight to an asset opens them before the first paint.
+  useLayoutEffect(() => {
+    if (roomy()) setControlsOpen(true)
+  }, [])
   // Full-screen expansion on desktop hides the site header and library bar too (compact phones are always full-viewport).
   const [expanded, setExpanded] = useState(false)
   const view = (o: NonNullable<typeof open>) => {
     left.current = window.scrollY
-    setControlsOpen(false)
+    setControlsOpen(roomy())
     setOpen(o)
   }
   const close = useCallback((where = left.current) => {
@@ -1386,7 +1394,7 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return
       if (bare) setBare(false)
-      else if (controlsOpen) setControlsOpen(false)
+      else if (controlsOpen && !roomy()) setControlsOpen(false)
       else if (expanded) setExpanded(false)
       else close()
     }

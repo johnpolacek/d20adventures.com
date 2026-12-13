@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { SETS, STAGINGS } from "@d20/stage/sets"
 import { discoverAdventureStage } from "../lib/wiki-adventures/stage-discovery"
 import { asPlayed } from "../scripts/stage-played"
-import { alternativeFor } from "./alternatives"
+import { alternativeFor, libraryLook } from "./alternatives"
 import { earlierLook } from "./looks-earlier"
 import { builtPlay, playedLook, playedSet } from "./play"
 
@@ -48,7 +48,7 @@ test("the Dragonbone dusk comparison leaves both played inn variants alone", asy
   for (const set of ["realm-of-myr/dragonbone-inn", "realm-of-myr/dragonbone-inn-morning"]) {
     const other = alternativeFor(set)
     assert.equal(other?.currentLabel, "Fable 5.2")
-    assert.equal(other?.id, "codex")
+    assert.equal(other?.id, "astra")
     assert.ok((await other.load()).dressing)
     assert.equal(playedLook(set)?.valkarr, undefined)
   }
@@ -104,4 +104,15 @@ test("both endings at Thalbern’s home share the original layout and the option
   assert.equal(playedLook(id)?.forestHome, undefined)
   assert.equal(playedLook("realm-of-myr/old-standing-stones")?.forestHome, undefined)
   assert.deepEqual(base, saved)
+})
+
+test("the library opens a place on its newest build and keeps old links", () => {
+  const inn = "realm-of-myr/dragonbone-inn"
+  assert.equal(libraryLook(inn), "astra")
+  assert.equal(libraryLook(inn, "codex"), "astra")
+  assert.equal(libraryLook(inn, "current"), "current")
+  assert.equal(libraryLook("realm-of-myr/old-standing-stones"), "astra-6.3")
+  assert.equal(libraryLook("realm-of-myr/thalberns-forest-home"), "astra-6.3")
+  // Already on their newest, or with no other build.
+  for (const set of [woods, `${inn}-morning`, "realm-of-myr/valkarr"]) assert.equal(libraryLook(set), "current")
 })

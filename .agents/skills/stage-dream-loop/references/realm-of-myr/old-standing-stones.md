@@ -29,6 +29,6 @@ Keep the drag marks and snapped silver leaf-clasp undisclosed before the encount
 
 Add **Astra 6.3** with id `astra-6.3`. Leave **Fable 5.2** in play. Use these local routes once the alternative is registered.
 
-- [Current](http://localhost:3000/settings/realm-of-myr/assets?env=old-standing-stones&view=iso&scene=the-midnight-summons/meeting-at-the-stones)
+- [Current](http://localhost:3000/settings/realm-of-myr/assets?env=old-standing-stones&view=iso&scene=the-midnight-summons/meeting-at-the-stones&look=current)
 - [Astra 6.3](http://localhost:3000/settings/realm-of-myr/assets?env=old-standing-stones&view=iso&scene=the-midnight-summons/meeting-at-the-stones&look=astra-6.3)
 - [Game renderer for Astra 6.3](http://localhost:3000/dev/stage?staging=the-midnight-summons/meeting-at-the-stones&look=play&alternative=astra-6.3)

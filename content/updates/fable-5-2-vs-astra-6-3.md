@@ -9,7 +9,7 @@ header: /images/updates/fable-5-2-vs-astra-6-3.webp
 
 I’ve been building 3D scenes for [D20Adventures.com](https://d20adventures.com) with Claude Fable 5.2, and then paying $2.30 per character render with rigging for [Hi3D](https://hi3d.ai) and [Hyper3D](https://hyper3d.ai). GPT-6.3 Astra just came out, so I put it to the test to see if it could replace my pipeline.
 
-I tested it on three real assets from the game: an indoor tavern, a midnight forest, and our main character, Thalbern. You can open [the Dragonbone Inn](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex), [the Valkarr Forest Trail](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence), or [Thalbern](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) right now and press **B** to flip between versions from the exact same camera angle.
+I tested it on three real assets from the game: an indoor tavern, a midnight forest, and our main character, Thalbern. You can open [the Dragonbone Inn](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=astra), [the Valkarr Forest Trail](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence), or [Thalbern](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) right now and press **B** to flip between versions from the exact same camera angle.
 
 For every test I kept the same rule. Don’t tell the model how to build it, and don’t let it peek at the existing version. Give it only the early blockout or character cards, the hard limits (layout, cameras, frame rate), and let it generate its own textures, render screenshots, and critique its own work.
 
@@ -54,7 +54,7 @@ The biggest jump is the hearth. Instead of stacking cones and cylinders, Astra w
 
 <img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth-astra.webp" alt="Close-up of the Dragonbone Inn hearth and dragon skull rebuilt with Astra 6.3" width="1400" height="900" />
 
-[Explore the Dragonbone Inn comparison](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex) and press **B** to toggle between Fable 5.2 and Astra 6.3.
+[Explore the Dragonbone Inn comparison](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=astra) and press **B** to toggle between Fable 5.2 and Astra 6.3.
 
 ### Valkarr Forest Trail
 
@@ -183,4 +183,4 @@ I ran the updated pipeline across the rest of The Midnight Summons right away, i
 
 [Explore Thalbern’s forest home comparison](https://d20adventures.com/settings/realm-of-myr/assets?env=thalberns-forest-home&view=iso&scene=the-midnight-summons/back-home&look=astra-6.3) and press **B** to switch between Fable 5.2 and Astra 6.3.
 
-Compare [the Dragonbone Inn](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=codex), [the Valkarr Forest Trail](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence), and [Thalbern](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) live in the browser, play the demo at [D20Adventures.com](https://d20adventures.com), or dig into the builders and scripts [on Github](https://github.com/johnpolacek/d20adventures.com).
+Compare [the Dragonbone Inn](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=astra), [the Valkarr Forest Trail](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence), and [Thalbern](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&compare=1&view=face&lod=0&clip=Idle&at=0.6) live in the browser, play the demo at [D20Adventures.com](https://d20adventures.com), or dig into the builders and scripts [on Github](https://github.com/johnpolacek/d20adventures.com).

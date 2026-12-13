@@ -11,12 +11,18 @@ interface Choice {
   currentLabel: string
   // Keep bookmarks to a build that has since become the default.
   previousId?: string
+  // Keep bookmarks to this build under an id it had before.
+  formerId?: string
+  // The newest build of the place, so the library opens on it.
+  latest?: boolean
   description: string
   load: () => Promise<Alternative>
 }
 
 const dusk: Choice = {
-  id: "codex",
+  id: "astra",
+  formerId: "codex",
+  latest: true,
   label: "Astra 6.3",
   currentLabel: "Fable 5.2",
   description: "Dragonbone Inn at dusk",
@@ -35,6 +41,7 @@ export function alternativeFor(set: string): Choice | undefined {
   if (set === "realm-of-myr/thalberns-forest-home")
     return {
       id: "astra-6.3",
+      latest: true,
       label: "Astra 6.3",
       currentLabel: "Fable 5.2",
       description: "Morning at Thalbern’s forest home",
@@ -43,6 +50,7 @@ export function alternativeFor(set: string): Choice | undefined {
   if (set === "realm-of-myr/old-standing-stones")
     return {
       id: "astra-6.3",
+      latest: true,
       label: "Astra 6.3",
       currentLabel: "Fable 5.2",
       description: "The Old Standing Stones at midnight",
@@ -50,5 +58,12 @@ export function alternativeFor(set: string): Choice | undefined {
     }
   if (set === "realm-of-myr/valkarr-forest-trail") return forest
   if (set === "realm-of-myr/dragonbone-inn") return dusk
-  if (set === "realm-of-myr/dragonbone-inn-morning") return { ...dusk, label: "Astra 6.3 · dusk" }
+  if (set === "realm-of-myr/dragonbone-inn-morning") return { ...dusk, label: "Astra 6.3 · dusk", latest: false } // another time of day, so morning opens on its own
+}
+
+// The look the library shows for a place: the one its address asks for, or the newest. "current" is the played look.
+export function libraryLook(set: string, asked?: string): string {
+  const choice = alternativeFor(set)
+  if (asked) return choice && asked === choice.formerId ? choice.id : asked
+  return choice?.latest ? choice.id : "current"
 }
