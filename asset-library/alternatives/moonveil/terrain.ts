@@ -1,6 +1,5 @@
 import { smooth, TAU } from "@d20/stage/kit/geometry"
 import { createRand } from "@d20/stage/kit/rng"
-import * as THREE from "three"
 import layout from "./layout.json"
 import type { Surface, Tint } from "./mesh"
 
@@ -31,6 +30,44 @@ export function height(x: number, z: number) {
   return -0.012 + ridge + bank * smooth(0.26, 1.65, logDistance(x, z))
 }
 
+// Shared rings let the light roll over the shoulders. The tilted beds erode
+// unevenly, with a deeper recess where the lower layer meets the cap.
+function boulder(rock: Surface, x: number, z: number, r: number, turn: number) {
+  const h = height(x, z)
+  const sides = r > 0.9 ? 64 : r > 0.5 ? 18 : r > 0.2 ? 11 : 6
+  const rows = Math.ceil(sides * 0.58)
+  const tilt = 0.24 * cos(turn)
+  const split = 0.28 + 0.13 * sin(turn)
+  const bottom = rock.point(x, h - 0.74 * r, z, r, -1 - split)
+  for (let j = 1; j < rows; j++) {
+    const t = sin(Math.PI * (j / rows - 0.5))
+    const width = (1 - abs(t) ** 2.7) ** 0.42
+    for (let i = 0; i < sides; i++) {
+      const angle = (i * TAU) / sides
+      const a = cos(angle) * width,
+        c = sin(angle) * width
+      const bed = t - split - tilt * a + 0.05 * sin(c * 5 + turn)
+      const cleft = Math.exp(-bed * bed * 150) * (0.56 + 0.44 * cos(angle * 2 + turn))
+      const shoulder = 0.07 * sin(3 * angle + turn) + 0.04 * cos(5 * angle - turn + t)
+      const wear = 0.029 * sin(7 * a + 5 * c + turn) * cos(10 * bed) + 0.014 * cos(14 * c - 17 * a + 8 * t)
+      const radius = r * (1 + width * shoulder + wear - 0.12 * cleft - 0.11 * t)
+      const crown = Math.min(0.76, 0.82 + tilt * a + 0.08 * c)
+      const y = h + r * (0.06 + Math.min(0.8 * t + tilt * a * 0.6, crown) + wear * width)
+      const shade = (1 - cleft * 0.65) * (0.4 + 0.6 * smooth(-0.45, 0.38, t))
+      rock.point(x + a * radius, y, z + c * radius * 0.88, r, bed, [shade, shade, shade])
+    }
+    const ring = bottom + 1 + (j - 1) * sides
+    for (let i = 0; i < sides; i++) {
+      const a = ring + i,
+        b = ring + ((i + 1) % sides)
+      if (j === 1) rock.triangle(bottom, a, b)
+      else rock.quad(a - sides, a, b - sides, b)
+    }
+  }
+  const top = rock.point(x, h + r * 0.82, z, r, 1 - split)
+  for (let i = 0; i < sides; i++) rock.triangle(top - sides + i, top, top - sides + ((i + 1) % sides))
+}
+
 export function floor(earth: Surface, rock: Surface, leaf: Surface, litter: Surface) {
   const rand = createRand(827)
   const axis = (length: number) =>
@@ -47,21 +84,7 @@ export function floor(earth: Surface, rock: Surface, leaf: Surface, litter: Surf
       const i = earth.point(x, height(x, z), z, d, z, [shade, 1, 1])
       if (x !== xs[0] && z !== zs[0]) earth.quad(i - xs.length - 1, i - 1, i - xs.length, i)
     }
-  const stone = (x: number, z: number, r: number) => {
-    const g = new THREE.IcosahedronGeometry(1, r > 0.55 ? 5 : r > 0.2 ? 2 : 0)
-    const p = g.attributes.position
-    const h = height(x, z)
-    const turn = rand(0, TAU)
-    g.rotateY(turn)
-    for (let j = 0; j < p.count; j++) {
-      const a = p.getX(j),
-        b = p.getY(j),
-        c = p.getZ(j)
-      const k = r * (1 + 0.14 * sin(a * 6 + b * 4) * cos(c * 5 + turn) + 0.055 * cos(b * 9 + a * 11 + c * 3))
-      p.setXYZ(j, x + a * k, h + r * 0.06 + b * k * 0.74, z + c * k * 0.88)
-    }
-    rock.append(g)
-  }
+  const stone = (x: number, z: number, r: number) => boulder(rock, x, z, r, rand(0, TAU))
   for (const o of layout.objects)
     if (o.type === "rock" && o.at && o.size) {
       const [x, z] = o.at

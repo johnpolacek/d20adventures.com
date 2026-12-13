@@ -13,7 +13,7 @@ export interface Look {
   buildId?: string
   forestHome?: { canvas: string; woods: string; moss: string; stone: string; relief: string; oak: string; grain: string; foliage: string }
   standingStones?: { foliage: string; granite: string; grain: string }
-  valkarr?: { soil: string; soilNormal: string; duff: string; foliage: string; distance: string }
+  valkarr?: { soil: string; soilNormal: string; duff: string; foliage: string; distance: string; granite: string; grain: string }
   params: Record<string, string>
   materials?: Record<string, Record<string, unknown>>
   // Cast members shown as figures from the library: a cast id, and the character (asset-library/characters) who stands
@@ -395,6 +395,8 @@ export const LOOKS: Record<string, Look> = {
       duff: "/stage/moonveil/forest_leaves_02_baseColor.jpg",
       foliage: "/stage/moonveil/woodland.png",
       distance: "/stage/moonveil/distance.png",
+      granite: "/stage/standing-stones/mossy_rock_baseColor.jpg",
+      grain: "/stage/standing-stones/mossy_rock_displacement.jpg",
     },
     params: {
       isobox: "-12,-15,12,22",

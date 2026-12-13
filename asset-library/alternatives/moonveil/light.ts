@@ -116,12 +116,31 @@ const fragment = /* glsl */ `
       }
     #endif
     #ifdef ROCK
-      float lichen=sNoiseTri(p,abs(N)*abs(N),.4).g;
-      float moss=smoothstep(.26,.84,N.y+lichen-.36);
-      color=mix(vec3(.028,.042,.059),vec3(.022,.066,.041),moss)*(.35+lichen*1.6)*vColor.rgb;
-      N=normalize(N+sNoise(p.xz*.91+p.y*.5).rgb*.34-.17);
+      // Match the granite along the river. Project in metres on all three axes
+      // so the flecks keep their scale across the crown and down the sides.
+      vec3 w=N*N;
+      w*=w;
+      w/=w.x+w.y+w.z;
+      vec3 tile=p*.57;
+      vec3 stone=texture2D(albedo,tile.yz).rgb*w.x+texture2D(albedo,tile.xz).rgb*w.y+texture2D(albedo,tile.xy).rgb*w.z;
+      float rockHeight=texture2D(relief,tile.yz).r*w.x+texture2D(relief,tile.xz).r*w.y+texture2D(relief,tile.xy).r*w.z;
+      float mineral=dot(stone,vec3(.28,.61,.11));
+      vec4 mottling=sNoiseTri(p,w,.52);
+      float moss=smoothstep(.57,.92,.39*N.y+.56*mottling.r+.26*mottling.g+stone.g-stone.b);
+      // Only the large boulders split along the bedding plane. UV stores radius and distance to that split.
+      float joint=abs(vUv.y+.13*(mottling.r-.5)+.075*(rockHeight-.5));
+      float crack=smoothstep(.65,1.3,vUv.x)*(1.-smoothstep(.002,.024,joint))*smoothstep(.25,.64,mottling.g);
+      // Derive the small relief from the same surface that carries the lichen.
+      float bump=.056*rockHeight+.009*mineral;
+      vec3 dx=dFdx(p),dy=dFdy(p);
+      vec3 u=cross(dy,N),v=cross(N,dx);
+      float det=dot(dx,u);
+      vec3 normal=normalize(N-sign(det)*(dFdx(bump)*u+dFdy(bump)*v)/max(abs(det),1e-10));
+      float diffuse=max(0.,dot(normal,L));
+      color=mix(vec3(.133,.19,.188),vec3(.084,.158,.101),moss)*(.022+mineral);
+      color*=(.32+.22*max(0.,normal.y)+light*(.24+.89*diffuse))*(.48+.69*rockHeight)*vColor.rgb*(1.-.8*crack);
     #endif
-    #if defined(WOOD) || defined(ROCK)
+    #ifdef WOOD
       float rim=pow(1.-abs(dot(eye,N)),3.);
       float key=max(0.,dot(L,N));
       color*=.18+(.4+key*1.54)*light;
@@ -196,7 +215,7 @@ export async function palette(stage: Stage, embers: THREE.Vector3[], files: NonN
     texture.anisotropy = 4
     return texture
   }
-  const [bark, barkNormal, soil, soilNormal, duff, leaf, far] = await Promise.all([
+  const [bark, barkNormal, soil, soilNormal, duff, leaf, far, granite, grain] = await Promise.all([
     map("/stage/textures/bark-oak.jpg"),
     map("/stage/textures/bark-oak-normal.jpg", true),
     map(files.soil),
@@ -204,6 +223,9 @@ export async function palette(stage: Stage, embers: THREE.Vector3[], files: NonN
     map(files.duff),
     map(files.foliage),
     map(files.distance),
+    // Older desktop downloads predate the two stone maps.
+    files.granite && map(files.granite),
+    files.grain && map(files.grain, true),
   ])
   const actors = Array.from({ length: 3 }, () => new THREE.Vector3(500, 500, 1))
   const surface = (type: string, albedo?: THREE.Texture, relief?: THREE.Texture) =>
@@ -235,7 +257,7 @@ export async function palette(stage: Stage, embers: THREE.Vector3[], files: NonN
       earth,
       far: surface("FAR", far),
       wood: surface("WOOD", bark, barkNormal),
-      rock: surface("ROCK"),
+      rock: surface("ROCK", granite || soil, grain || soilNormal),
       leaf: surface("LEAF", leaf),
       litter: surface("LITTER"),
       gold: surface("GOLD"),
