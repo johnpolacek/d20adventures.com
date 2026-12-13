@@ -72,9 +72,19 @@ For a small lift, the lab groups each hanging fold by connected triangles, softe
 
 To repeat, add `fly-flap.glb` and `fly-glide.glb` to the same folder as the head clips and run `pnpm exec tsx lab/stage-art/drake-motion.ts --wings` with the trial's `lod0.glb` on disk. The review folder gets `wings.glb` with the three tests on Hyper3D's weights and `lift.glb` with the adjusted folds. The original rig stays untouched.
 
+### Welcome to Kordavos in the Asset Library
+
+[Open the Dragon rig on Roar](http://localhost:3000/settings/realm-of-myr/assets?id=forest-drake&v=forest-drake-dragon&lod=0&clip=Roar). Under Controls, pick a clip or press B to compare the rigs.
+
+In [The Beast Escapes](../content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-beast-escapes.md) the drake roars in the hold, sweeps its Poison Breath across the quay and strikes with a foreclaw in Rend. Netted is its struggle under the cargo net. In Eye the Roofs the bloodied drake raises its head toward the warehouses. Caged Idle is the calmer animal behind the curtain in [The Speech](../content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-speech.md).
+
+Roar and Poison Breath borrow Mesh2Motion's head and neck motion. The other poses, wing lifts and tail turns are written for this rig. These are motion previews only. The jaw stays shut and there is no poison cloud, net or cage.
+
+With the two head clips and the trial's three pilot exports on disk, run `pnpm exec tsx lab/stage-art/drake-motion.ts --library`. It keeps the unanimated copies in the trial's `pilot/bare-lod*.glb`, then writes and checks all six clips at each detail level. Repeat after rebuilding the trial with the pilot. No new rig is needed.
+
 ## Later
 
-- Try a folded wing lift with Roar. Flight to the roofs needs a spread wing.
+- Flight to the roofs needs a spread wing.
 - Breath: open the mouth and attach the effect before playing the sweep in a scene.
 - Custom beast clips when stock libraries run out: [`patch-gg/anymove`](https://github.com/patch-gg/anymove) (Apache 2.0) turns a split-screen AI video (front + side) into 24 fps GLB clips for any skeleton (bat-like dragon wings, quadrupeds, rearing/roaring/slamming beasts) at about $3/usable move (~$17 for a 5-move creature). Keep parked until a boss monster truly needs it: training its per-creature DINOv2 joint reader requires a 12–24 GB NVIDIA CUDA GPU (cloud GPU), it builds its own Blender rig rather than dropping onto Hyper3D's, and its own benchmarks drop tail swipes, bird wings and 8-legged walks. Nine pre-made CC0 reference packs (`anymove:ogre`, `centaur`, `trex`, etc.) are downloadable free via `pnpm patch:assets info anymove:ogre`.
 

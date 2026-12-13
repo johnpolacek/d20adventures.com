@@ -18,24 +18,31 @@
     "bones": 39,
     "weights": "hyper3d"
   },
-  "clips": [],
+  "clips": [
+    "Roar",
+    "Poison Breath",
+    "Rend",
+    "Netted",
+    "Eye the Roofs",
+    "Caged Idle"
+  ],
   "lods": [
     {
       "file": "lod0.glb",
       "triangles": 9452,
-      "megabytes": 3.7,
+      "megabytes": 3.76,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
       "triangles": 9452,
-      "megabytes": 0.49,
+      "megabytes": 0.56,
       "texture": 1024
     },
     {
       "file": "lod2.glb",
       "triangles": 6000,
-      "megabytes": 0.22,
+      "megabytes": 0.29,
       "texture": 512
     }
   ]
