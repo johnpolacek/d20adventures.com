@@ -1,5 +1,5 @@
 // Validates Stageview set and staging specs without a GPU or a DOM: schema, every builder's params, material references,
-// nesting and the geometry budget (a dry build into stub materials), plus the crowd population. Stagings also check
+// nesting and the geometry budget (a dry build with real materials and unpainted textures), plus the crowd population. Stagings also check
 // that their art exists, that no one starts inside something solid, and which straight walks are blocked. On a painted
 // set they also say which painted point each view is seen from, and which views its paintings do not reach.
 //
@@ -9,7 +9,10 @@
 import { existsSync, readFileSync } from "node:fs"
 import type { Footprint } from "@d20/stage/builders/types"
 import type { CastMember } from "@d20/stage/figures/standees"
-import { createStubLibrary } from "@d20/stage/materials/library"
+import { createRand } from "@d20/stage/kit/rng"
+import { createShared } from "@d20/stage/materials/atmosphere"
+import { auditMaterial } from "@d20/stage/materials/pbr-reference"
+import { createMaterialLibrary } from "@d20/stage/materials/library"
 import { SETS, STAGINGS } from "@d20/stage/sets"
 import { buildSetGeometry, parseSet, populateCrowd } from "@d20/stage/spec/build"
 import { frameShot, resolveCast, resolveShots } from "@d20/stage/spec/resolve"
@@ -25,7 +28,17 @@ import { asPlayed } from "./stage-played"
 async function checkSet(label: string, raw: unknown) {
   const t0 = performance.now()
   const set = parseSet(raw)
-  const lib = createStubLibrary(set.materials)
+  const shared = createShared()
+  const lib = createMaterialLibrary(set.materials, shared, createRand(set.seed))
+  for (const name of lib.names()) {
+    const spec = set.materials[name]
+    const prior = spec.type === "wood" || spec.type === "painted" ? (spec.clearcoat ? "wood.varnished" : "wood.unfinished") : undefined
+    for (const finding of auditMaterial(lib.get(name)!, prior).findings) {
+      const detail = `${label}/${name} [${finding.code}] ${finding.message}`
+      if (finding.severity === "error") throw new Error(detail)
+      console.log(`  WARN material ${detail}`)
+    }
+  }
   const built = buildSetGeometry(set, lib, { parts: true })
   let vertices = 0
   const byMaterial: [string, number][] = []
@@ -75,6 +88,9 @@ async function checkSet(label: string, raw: unknown) {
     const gap = fs.length > 1 ? `${fs.length} of them, ${Math.min(...gaps).toFixed(2)} to ${Math.max(...gaps).toFixed(2)} m` : `${gaps[0].toFixed(2)} m`
     console.log(`  WARN floats ${fs.length > 1 ? k : `${fs[0].path} (${fs[0].type})`}: ${gap} over ${over}`)
   }
+  lib.dispose()
+  shared.noiseMap.value.dispose()
+  shared.cobbleMap.value?.dispose()
   built.parts.length = 0
   return { set, footprints: built.footprints, doors: doorways(built.anchors), sight: built.sight }
 }

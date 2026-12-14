@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { canvasTexture } from "../kit/geometry"
 import type { Rand } from "../kit/rng"
 import { CAVITY_FRAGMENT, ensureCobbleTexture, NOISE, NOISE_TEX, type SharedUniforms, stageMaterial, WIND_GUST } from "./atmosphere"
+import { wetKey, wetSurface, type WetSurface } from "./wetness"
 import { STAGE_COBBLE_PERIOD } from "./noise"
 
 export interface MaterialContext {
@@ -9,7 +10,7 @@ export interface MaterialContext {
   rand: Rand
 }
 
-export interface MasonryOptions {
+export interface MasonryOptions extends WetSurface {
   a?: string
   b?: string
   c?: string
@@ -66,7 +67,7 @@ export function masonry(ctx: MaterialContext, name: string, o: MasonryOptions = 
   if (cobbles) ensureCobbleTexture(ctx.shared)
   if (ground) m.defines = { MGROUND: "", ...(roads ? { MROADS: "" } : {}), ...(cobbles ? { MCOBBLE: "" } : {}) }
   else if (render) m.defines = { MRENDER: "" }
-  return stageMaterial(m, ctx.shared, `masonry${ground ? (roads ? "g" : "gs") : ""}${cobbles ? "c" : ""}${render ? "r" : ""}`, (s) => {
+  return stageMaterial(m, ctx.shared, `masonry${ground ? (roads ? "g" : "gs") : ""}${cobbles ? "c" : ""}${render ? "r" : ""}` + wetKey(o), (s) => {
     Object.assign(s.uniforms, u)
     if (cobbles) s.uniforms.tCobble = ctx.shared.cobbleMap
     s.vertexShader = s.vertexShader
@@ -249,10 +250,27 @@ diffuseColor.rgb *= mBase;`
 { vec2 mDh = vec2(dFdx(mH), dFdy(mH));
   if (mSharp > 0.001) normal = mPerturb(-vViewPosition, normal, mDh * mRelief * mSharp, faceDirection); }`
       )
+    wetSurface(s, ctx.shared, o, "vMWorld", "vMNormalW.y", "mH")
   })
 }
 
-export interface WoodOptions {
+interface Varnish {
+  clearcoat?: number
+  clearcoatRoughness?: number
+}
+interface Fabric {
+  sheen?: number
+  sheenRoughness?: number
+  sheenColor?: string
+}
+
+function surface(base: THREE.MeshStandardMaterialParameters, finish: Varnish & Fabric) {
+  if (finish.clearcoat && finish.clearcoat > 0) return new THREE.MeshPhysicalMaterial({ ...base, clearcoat: finish.clearcoat, clearcoatRoughness: finish.clearcoatRoughness ?? 0.3 })
+  if (finish.sheen && finish.sheen > 0) return new THREE.MeshPhysicalMaterial({ ...base, sheen: finish.sheen, sheenColor: finish.sheenColor ?? base.color, sheenRoughness: finish.sheenRoughness ?? 0.75 })
+  return new THREE.MeshStandardMaterial(base)
+}
+
+export interface WoodOptions extends Varnish {
   a?: string
   b?: string
   c?: string
@@ -292,10 +310,10 @@ export function wood(ctx: MaterialContext, name: string, o: WoodOptions = {}) {
     wTint: { value: new THREE.Color(o.tint || "#ffffff") },
     wNails: { value: o.nails ?? 0 },
   }
-  const m = new THREE.MeshStandardMaterial({ name, color: "#ffffff", roughness: o.roughness ?? 0.9, metalness: 0 })
+  const m = surface({ name, color: "#ffffff", roughness: o.roughness ?? 0.9, metalness: 0 }, o)
   m.userData.wood = true
   m.userData.uniforms = u
-  if (o.map) m.defines = { WMAP: "" }
+  if (o.map) m.defines = { ...m.defines, WMAP: "" }
   return stageMaterial(m, ctx.shared, o.map ? "woodmap" : "wood", (s) => {
     Object.assign(s.uniforms, u)
     s.vertexShader = s.vertexShader
@@ -753,6 +771,14 @@ export class TextureBank {
     return this.mistTex
   }
   private burlapTex?: THREE.Texture
+  private bumpTex?: THREE.Texture
+  burlapBump() {
+    if (!this.bumpTex) {
+      this.bumpTex = this.keep(this.burlap().clone())
+      this.bumpTex.colorSpace = THREE.NoColorSpace
+    }
+    return this.bumpTex
+  }
   private fabricTex?: THREE.Texture
   private leafTex?: THREE.Texture
   readonly owned: THREE.Texture[] = []
@@ -789,7 +815,7 @@ export class TextureBank {
   }
 }
 
-export interface ClothOptions {
+export interface ClothOptions extends Fabric {
   map?: THREE.Texture
   alphaMap?: THREE.Texture | null
   amp?: number
@@ -799,7 +825,7 @@ export interface ClothOptions {
 // Wind moves cloth in the vertex shader. The baked `sway` attribute is 0 where the
 // fabric is fixed (a pole, a batten) and 1 at its free edge.
 export function cloth(ctx: MaterialContext, bank: TextureBank, name: string, color: string, o: ClothOptions = {}) {
-  const m = new THREE.MeshStandardMaterial({ name, color, roughness: 0.94, side: THREE.DoubleSide, map: o.map || bank.fabric(), alphaMap: o.alphaMap || null, alphaTest: o.alphaMap ? 0.5 : 0 })
+  const m = surface({ name, color, roughness: 0.94, side: THREE.DoubleSide, map: o.map || bank.fabric(), alphaMap: o.alphaMap || null, alphaTest: o.alphaMap ? 0.5 : 0 }, o)
   m.userData.sway = true
   const amp = (o.amp ?? 0.35).toFixed(3)
   const freq = (o.freq ?? 1).toFixed(3)
@@ -849,13 +875,13 @@ vec3 clothWind(vec3 p, vec3 n, float t){
 // leaf cards instead of leafy spheres.
 // Opt-in 2-layer wind sway (height-squared rolling gust + distance-attenuated leaf flutter) adapted from
 // patch/forests (Victor Zakharov / Patch, MIT) and blendi/terrarium (Patch, MIT).
-export function foliage(ctx: MaterialContext, bank: TextureBank, name: string, color: string, roughness = 0.9, map?: THREE.Texture, sway = 0) {
+export function foliage(ctx: MaterialContext, bank: TextureBank, name: string, color: string, roughness = 0.9, map?: THREE.Texture, sway = 0, backlight = 0.45) {
   const m = new THREE.MeshStandardMaterial({ name, color, roughness, metalness: 0, map: map ?? bank.leaves(), alphaTest: map ? 0.4 : 0.5, side: THREE.DoubleSide })
   if (map) m.userData.cards = true
   const hasSway = sway > 0
-  if (!map && !hasSway) return stageMaterial(m, ctx.shared, "foliage")
-  const key = map ? (hasSway ? "foliagecards-sway" : "foliagecards") : "foliage-sway"
+  const key = map ? (hasSway ? "foliagecards-sway" : "foliagecards") : hasSway ? "foliage-sway" : "foliage"
   return stageMaterial(m, ctx.shared, key, (s) => {
+    leafLight(s, ctx.shared, backlight)
     if (hasSway) {
       s.uniforms.uTime = ctx.shared.time
       s.uniforms.uWind = ctx.shared.wind
@@ -1082,9 +1108,16 @@ export function orb(ctx: MaterialContext, name: string, color = "#0f1a28", glow 
     )
   })
 }
-export function burlap(ctx: MaterialContext, bank: TextureBank, name: string, color: string, roughness = 0.95) {
+export function burlap(ctx: MaterialContext, bank: TextureBank, name: string, color: string, roughness = 0.95, finish: Fabric = {}) {
   const t = bank.burlap()
-  return stageMaterial(new THREE.MeshStandardMaterial({ name, color, roughness, metalness: 0, map: t, bumpMap: t, bumpScale: 1.6 }), ctx.shared, "burlap")
+  const m = surface({ name, color, roughness, metalness: 0, map: t, bumpMap: bank.burlapBump(), bumpScale: 1.6 }, finish)
+  return stageMaterial(m, ctx.shared, "burlap", (s) => {
+    // Before, height came from the sRGB colour sampler. Preserve that response for dated views.
+    const bump = THREE.ShaderChunk.bumpmap_pars_fragment.replaceAll("texture2D( bumpMap,", "weaveSample(")
+    s.fragmentShader = s.fragmentShader.replace("#include <bumpmap_pars_fragment>", bump.replace("vec2 dHdxy_fwd()", `
+vec4 weaveSample(vec2 st) { return uBeforeMaterials ? texture2D(map, st) : texture2D(bumpMap, st); }
+vec2 dHdxy_fwd()`))
+  })
 }
 // Procedural forged/brushed metal: world-space triplanar satin grain, tarnish mottling, micro-pitting and subtle relief.
 // Wear scales automatically with base roughness so gold/silver/steel stay clean while wrought iron/lead show age.
@@ -1205,6 +1238,73 @@ diffuseColor.rgb *= 1.0 - gSpeck * .3;`
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(.88, 1.12, gTone);")
   })
 }
-export function plain(ctx: MaterialContext, name: string, color: string, roughness = 0.85, extra: THREE.MeshStandardMaterialParameters = {}) {
-  return stageMaterial(new THREE.MeshStandardMaterial({ name, color, roughness, metalness: 0, ...extra }), ctx.shared, "std")
+export function plain(ctx: MaterialContext, name: string, color: string, roughness = 0.85, extra: THREE.MeshStandardMaterialParameters = {}, finish: Varnish & { antiTile?: boolean | number; metalness?: number } = {}) {
+  const m = surface({ name, color, roughness, metalness: 0, ...extra }, finish)
+  // Without a scalar, the map supplies the whole metal fraction. Before remains dielectric.
+  if (m.metalnessMap && finish.metalness === undefined) m.metalness = 1
+  const strength = Number(finish.antiTile ?? 0)
+  return stageMaterial(m, ctx.shared, strength ? "std-breakup" : "std", (s) => {
+    // Bypass only the added data maps. Keep the original normal, tint and scalar roughness.
+    if (m.aoMap) s.fragmentShader = s.fragmentShader.replace("#include <aomap_fragment>", "if (!uBeforeMaterials) {\n#include <aomap_fragment>\n}")
+    if (m.roughnessMap || m.metalnessMap || strength) {
+      s.uniforms.uBaseMetalness = { value: extra.metalness ?? 0 }
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float uBaseMetalness;")
+        .replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>
+if (uBeforeMaterials) { roughnessFactor = roughness; metalnessFactor = uBaseMetalness; }`)
+    }
+    if (!strength) return
+    s.uniforms.uBreakup = { value: strength }
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", `#include <common>\n${NOISE_TEX}\nuniform float uBreakup;`)
+      .replace("#include <lights_physical_fragment>", `
+if (!uBeforeMaterials) {
+ vec3 pos = cameraPosition - vViewPosition * mat3(viewMatrix);
+ vec2 plane = pos.xz + pos.y * vec2(.68, -.82);
+ float stain = (sNoiseDual(plane * .104).r - .5) * uBreakup;
+ diffuseColor.rgb *= 1.0 + stain * vec3(.96, 1.04, 1.16);
+ roughnessFactor = clamp(roughnessFactor - stain * .34, .045, 1.0);
+}
+#include <lights_physical_fragment>`)
+  })
+}
+
+// Both cutout cards and modelled trees see the same light. Cool moonlight scatters much less.
+export function leafLight(s: THREE.WebGLProgramParametersWithUniforms, shared: SharedUniforms, amount: number) {
+  s.uniforms.uLeafSun = shared.sun
+  s.uniforms.uLeafLight = { value: amount }
+  s.fragmentShader = s.fragmentShader
+    .replace("#include <common>", "#include <common>\nuniform vec3 uLeafSun; uniform float uLeafLight;")
+    .replace("#include <opaque_fragment>", `
+#if NUM_DIR_LIGHTS > 0
+ if (!uBeforeMaterials) {
+  vec3 sun = normalize(mat3(viewMatrix) * uLeafSun);
+  vec3 light = directionalLights[0].color;
+  float wrap = saturate(.24 - .76 * dot(normal, sun));
+  float through = pow(saturate(dot(-normalize(vViewPosition), sun)), 3.0);
+  float day = smoothstep(.63, 1.03, light.r / max(light.b, .001));
+  float fade = (1.0 - smoothstep(12.0, 48.0, length(vViewPosition))) * mix(.08, 1.0, day);
+  outgoingLight += diffuseColor.rgb * light * vec3(1.04, 1.15, .66) * (uLeafLight * fade * wrap * (.12 + .58 * through));
+ }
+#endif
+#include <opaque_fragment>`)
+}
+
+export function decal(ctx: MaterialContext, name: string, o: { color: string; opacity: number; roughness?: number }) {
+  const m = new THREE.MeshStandardMaterial({
+    name, color: o.color, roughness: o.roughness ?? .94, opacity: o.opacity,
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  })
+  m.userData.noShadow = m.userData.decal = true
+  return stageMaterial(m, ctx.shared, "decal", (s) => {
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vPatch;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvPatch = uv * 2.0 - 1.0;")
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", `#include <common>\n${NOISE_TEX}\nvarying vec2 vPatch;`)
+      .replace("#include <map_fragment>", `
+if (uBeforeMaterials) discard;
+vec3 patchPos = cameraPosition - vViewPosition * mat3(viewMatrix);
+vec2 stain = sNoiseDual((patchPos.xz + patchPos.y * .78) * .74).rg;
+diffuseColor.a *= (1.0 - smoothstep(.18, 1.0, length(vPatch) + .46 * (stain.r - .36))) * smoothstep(.08, .68, stain.g);
+`)
+  })
 }

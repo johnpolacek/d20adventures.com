@@ -34,10 +34,14 @@ const spots = z.array(spot).max(3).optional()
 const name = matName
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/, "ids are lowercase slugs")
 const unit = num(0, 1)
+const varnish = { clearcoat: unit.optional(), clearcoatRoughness: unit.optional() }
+const fabric = { sheen: unit.optional(), sheenRoughness: unit.optional(), sheenColor: color.optional() }
+const wet = { wetness: unit.optional(), rain: unit.optional() }
 
 const masonry = z
   .object({
     type: z.literal("masonry"),
+    ...wet,
     a: color,
     b: color,
     c: color,
@@ -66,6 +70,7 @@ const masonry = z
 const wood = z
   .object({
     type: z.literal("wood"),
+    ...varnish,
     a: color,
     b: color,
     c: color,
@@ -87,6 +92,7 @@ const texture = z.string().regex(/^\/stage\/textures\/[a-z0-9][a-z0-9-]{0,79}\.(
 const painted = z
   .object({
     type: z.literal("painted"),
+    ...varnish,
     map: texture,
     size: z.tuple([num(0.05, 20), num(0.05, 40)]).optional(),
     tint: color.optional(),
@@ -111,6 +117,7 @@ const card = z.object({ type: z.literal("card"), map: texture, tint: color.optio
 const image = z
   .object({
     type: z.literal("image"),
+    ...varnish,
     map: texture,
     size: z.tuple([num(0.05, 100), num(0.05, 100)]).optional(),
     tint: color.optional(),
@@ -119,6 +126,11 @@ const image = z
     glow: num(0, 20).optional(),
     double: z.boolean().optional(),
     normal: texture.optional(),
+    roughnessMap: texture.optional(),
+    metalnessMap: texture.optional(),
+    aoMap: texture.optional(),
+    aoIntensity: num(0, 2).optional(),
+    antiTile: z.union([z.boolean(), unit]).optional(),
     relief: num(0, 4).optional(),
     shade: z.boolean().optional(),
   })
@@ -126,6 +138,7 @@ const image = z
 const cloth = z
   .object({
     type: z.literal("cloth"),
+    ...fabric,
     color,
     heraldry: z.enum(HERALDRY).optional(),
     tatters: z.tuple([z.number().int().min(0).max(40), num(0, 0.6)]).optional(),
@@ -136,7 +149,8 @@ const cloth = z
     shadow: z.boolean().optional(),
   })
   .strict()
-const burlap = z.object({ type: z.literal("burlap"), color, roughness: unit.optional() }).strict()
+const burlap = z.object({ type: z.literal("burlap"), ...fabric, color, roughness: unit.optional() }).strict()
+const decal = z.object({ type: z.literal("decal"), color, opacity: unit, roughness: unit.optional() }).strict()
 // Light in the air: additive, unlit and shadowless (shafts of moonlight through a canopy).
 const glow = z.object({ type: z.literal("glow"), color, opacity: unit.optional() }).strict()
 // Mist banks: soft cloud cards in the fog's colour, unlit and shadowless (see the `mist` builder).
@@ -152,9 +166,9 @@ const orb = z.object({ type: z.literal("orb"), color: color.optional(), glow: co
 // With `map` (painted leaf clumps from scripts/stage-textures.ts) crowns and bushes are built from crossed leaf cards.
 // `shadow: false` keeps low growth (bushes, ferns) out of the shadow map, where dense foliage costs the most.
 // `sway` (0..2, default 0) opts the foliage into a 2-layer woodland wind sway and near-camera leaf flutter.
-const foliage = z.object({ type: z.literal("foliage"), color, roughness: unit.optional(), map: texture.optional(), shadow: z.boolean().optional(), sway: num(0, 2).optional() }).strict()
+const foliage = z.object({ type: z.literal("foliage"), backlight: unit.optional(), color, roughness: unit.optional(), map: texture.optional(), shadow: z.boolean().optional(), sway: num(0, 2).optional() }).strict()
 const metal = z.object({ type: z.literal("metal"), color, roughness: unit.optional(), metalness: unit.optional() }).strict()
-const plain = z.object({ type: z.literal("plain"), color, roughness: unit.optional(), emissive: color.optional(), emissiveIntensity: num(0, 20).optional() }).strict()
+const plain = z.object({ type: z.literal("plain"), ...varnish, color, roughness: unit.optional(), emissive: color.optional(), emissiveIntensity: num(0, 20).optional() }).strict()
 // Window glass: see-through, seen from the front of each pane only, so a lit window glows from outside while the room
 // behind it shows through, and from inside the night shows through it.
 // `form: "seeded"`: each pane its own tone, with rain specks and less of the sky's reflection (see `seededGlass`).
@@ -165,6 +179,7 @@ const glass = z
 const rock = z
   .object({
     type: z.literal("rock"),
+    ...wet,
     a: color.optional(),
     b: color.optional(),
     moss: color.optional(),
@@ -181,6 +196,7 @@ const rock = z
 const meadow = z
   .object({
     type: z.literal("meadow"),
+    ...wet,
     grass: color.optional(),
     grassDark: color.optional(),
     moss: color.optional(),
@@ -218,7 +234,7 @@ const water = z
     rain: unit.optional(),
   })
   .strict()
-export const materialSpec = z.discriminatedUnion("type", [masonry, wood, painted, card, image, cloth, burlap, foliage, glow, mist, fire, orb, metal, plain, glass, rock, meadow, grass, water])
+export const materialSpec = z.discriminatedUnion("type", [masonry, wood, painted, card, image, cloth, burlap, foliage, decal, glow, mist, fire, orb, metal, plain, glass, rock, meadow, grass, water])
 export type MaterialSpec = z.infer<typeof materialSpec>
 
 // An object is `{ type, id?, at?, yaw?, materials?, ...params }`; params are checked by the builder named by `type`.

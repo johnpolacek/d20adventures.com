@@ -246,7 +246,7 @@ async function main() {
           const st = window.__stage, cam = st.camera, cv = st.canvas
           const c = st.cast.find(m => m.id === ${JSON.stringify(c.id)}); if (!c) return null
           const k = cv.width / cv.clientWidth
-          const pts = [0, c.height * 1.04].map(y => cam.position.clone().set(c.x, y, c.z).project(cam))
+          const pts = [0, c.height * 1.04].map(y => cam.position.clone().set(c.x, (c.y ?? 0) + y, c.z).project(cam))
           if (pts.some(v => v.z > 1)) return null
           const sx = v => (v.x * .5 + .5) * cv.width, sy = v => (-v.y * .5 + .5) * cv.height
           const top = sy(pts[1]), bottom = sy(pts[0]), h = (bottom - top) * 1.1, cx = sx(pts[0])
@@ -277,6 +277,15 @@ async function main() {
             if (hit) hidden++
           }
           if (hidden >= 2) return -1
+          // Batch drops CPU vertices after upload. A ray can miss a whole wall or hedge.
+          // Ask the director's depth probe over the entire frame, with no composition margin.
+          // Require every head and shoulder sample to be behind another surface.
+          const view = st.drawn({
+            position: cam.position.toArray(),
+            target: cam.getWorldDirection(cam.position.clone()).add(cam.position).toArray(),
+            fov: cam.fov, aspect: cam.aspect
+          }, [c], 1)
+          if (view?.hidden === 1) return -1
           const bmp = await createImageBitmap(window.__frame, x, y, cw, ch)
           const o = document.createElement('canvas'); o.width = cw; o.height = ch; o.getContext('2d').drawImage(bmp, 0, 0)
           window.__crop = o

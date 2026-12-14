@@ -19,6 +19,9 @@ export interface Look {
   valkarr?: { soil: string; soilNormal: string; duff: string; foliage: string; distance: string; granite: string; grain: string }
   params: Record<string, string>
   materials?: Record<string, Record<string, unknown>>
+  // Surface changes also apply to Stage view, which keeps its own lighting and layout.
+  surfaces?: Record<string, Record<string, unknown>>
+  decals?: { material: string; at: [number, number, number]; size: [number, number]; yaw?: number; pitch?: number }[]
   // Cast members shown as figures from the library: a cast id, and the character (asset-library/characters) who stands
   // there. One whose figure is not built yet stays a card.
   figures?: Record<string, string>
@@ -51,6 +54,13 @@ export interface Look {
   // The game plays the set in this look, built, and not in its paintings (play.ts).
   play?: boolean
 }
+
+// Patch packs occlusion and roughness in the red and green channels of one linear map.
+const stone = "/stage/textures/stone-field-arm.jpg"
+const oak = "/stage/textures/wood-dark-planks-arm.jpg"
+const plaster = "/stage/textures/plaster-lime-arm.jpg"
+const stoneFinish = { roughnessMap: stone, aoMap: stone, aoIntensity: 0.85, antiTile: 0.88 }
+const oakFinish = { roughnessMap: oak, aoMap: oak, aoIntensity: 0.8, antiTile: 0.52, clearcoat: 0.3, clearcoatRoughness: 0.28 }
 
 const PIER_TREES: TreeSwap = {
   files: "/stage/trees",
@@ -406,6 +416,13 @@ export const LOOKS: Record<string, Look> = {
   // and no shafts: the owner turned down pools and beams of light as spotlights, 2026-11-15, and asked for a darker
   // wood. A figure reflects less of its own lit room at night (figenv), or it glows.
   "realm-of-myr/old-standing-stones": {
+    surfaces: {
+      ground: { wetness: 0.46 },
+      stone: { wetness: 0.58 },
+      stoneBank: { wetness: 0.7 },
+      boulder: { wetness: 0.55 },
+      flagstone: { wetness: 0.65 },
+    },
     play: true,
     params: {
       paint: "0",
@@ -527,7 +544,9 @@ export const LOOKS: Record<string, Look> = {
   // cast standing as figures. `isohaze` 1 keeps all of the set's haze, where a look seen from afar keeps less.
   "realm-of-myr/mordava-river-pier": {
     play: true,
-    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", figenv: "0.3", bloom: "on", isolight: "1.15" },
+    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", figenv: "0.3", bloom: "on", isolight: "1" },
+    // Crossing the cabin threshold restores the outdoor exposure from the atmosphere.
+    atmosphere: { exposure: 1.32 },
     // A river wood at night: old oaks and ashes over the banks, a few dead among them. Each crown is a dark shape in
     // the haze with sky between its limbs, where the set's own trees were sheets of leaves.
     trees: PIER_TREES,
@@ -541,6 +560,17 @@ export const LOOKS: Record<string, Look> = {
     shots: { wide: { iso: "20,25,40,30", isoat: "5,0" } },
   },
   "realm-of-myr/kordavos-riverfront": {
+    surfaces: {
+      paving: { wetness: 0.91, rain: 0.35 },
+      sail: { sheen: 0.4, sheenRoughness: 0.76, sheenColor: "#f8d9af" },
+      silt: { type: "decal", color: "#372f1e", opacity: 0.75, roughness: 0.35 },
+    },
+    decals: [
+      { material: "silt", at: [-4.68, 0, 5.15], size: [2.55, 1.12], yaw: 32 },
+      { material: "silt", at: [-5.9, 0, 8.5], size: [1.8, 4.2], yaw: 16 },
+      { material: "silt", at: [-3.5, 0, 11.3], size: [3.5, 1.4], yaw: -22 },
+      { material: "silt", at: [-6.6, 0, 2.3], size: [1.6, 5.6], yaw: 9 },
+    ],
     play: true,
     params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", bloom: "on" },
     shots: { wide: { iso: "20,25,50,30" } },
@@ -553,6 +583,13 @@ export const LOOKS: Record<string, Look> = {
   // The Marquis Road of The Road to Kordavos, played as the sets already build them: their own sun, sky and haze,
   // with the cast standing as figures.
   "realm-of-myr/marquis-road": {
+    surfaces: {
+      leaves: { backlight: 0.78 },
+      leavesLight: { backlight: 0.72 },
+      road: { wetness: 0.42 },
+      rut: { wetness: 0.58 },
+      wagonCanvas: { sheen: 0.35, sheenRoughness: 0.8 },
+    },
     play: true,
     params: { paint: "0", isobox: "-20,-20,20,24", isowhole: "1", isohaze: "1", bloom: "on" },
     shots: { wide: { iso: "20,25,45,30", isoat: "0,4" } },
@@ -607,6 +644,24 @@ export const LOOKS: Record<string, Look> = {
     },
   },
   "realm-of-myr/dragonbone-inn": {
+    surfaces: {
+      plaster: { roughnessMap: plaster, aoMap: plaster, antiTile: true },
+      innStone: stoneFinish,
+      innFlag: stoneFinish,
+      oak: oakFinish,
+      oakDark: oakFinish,
+      panel: { ...oakFinish, clearcoat: 0.12 },
+      pottery: { clearcoat: 0.55, clearcoatRoughness: 0.2 },
+      jugDark: { clearcoat: 0.48, clearcoatRoughness: 0.24 },
+      floor: { clearcoat: 0.17, clearcoatRoughness: 0.42 },
+      cloth: { sheen: 0.42, sheenColor: "#c48f76", sheenRoughness: 0.78 },
+      hearthSoot: { type: "decal", color: "#160e0a", opacity: 0.82 },
+    },
+    decals: [
+      { material: "hearthSoot", at: [-6.82, 0.84, -0.5], size: [1.6, 0.88], pitch: 90, yaw: 90 },
+      { material: "hearthSoot", at: [-5.08, 0, -0.53], size: [1.62, 2.9], yaw: -8 },
+      { material: "hearthSoot", at: [-4.48, 0, -0.14], size: [1.44, 0.91], yaw: -24 },
+    ],
     buildId: "inn-firelight",
     play: true,
     // The common room carries its own lights. Its captured reflections are
@@ -685,10 +740,10 @@ export const LOOKS: Record<string, Look> = {
 }
 
 // The lab's switches for a set's look and one of its shots, under whatever the address gave.
-export function withLook(params: Record<string, string | undefined>, set: string): { params: Record<string, string | undefined>; look: Look | null } {
-  const look = params.look ? LOOKS[set] : undefined
+export function withLook(params: Record<string, string | undefined>, set: string, dated?: Look): { params: Record<string, string | undefined>; look: Look | null } {
+  const look = dated ?? (params.look ? LOOKS[set] : undefined)
   if (!look) return { params, look: null }
-  const shot = look.shots[params.look as string] ?? Object.values(look.shots)[0]
+  const shot = look.shots[(dated ? params.shot ?? "play" : params.look) as string] ?? Object.values(look.shots)[0]
   const given = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined))
   const figure = Object.entries(look.figures ?? {})
     .map(([cast, character]) => `${cast}:@${character}:0:Idle`)

@@ -31,3 +31,13 @@ Original artwork generated for D20 Adventures with OpenAI image generation. Thes
 | `inn-ivory.webp` | Pitted bone, colour variation and hairline fractures |
 | `inn-quayside.webp` | The town at dusk, sampled across six leaded windows |
 | `inn-weavings.webp` | Woven stag, oak and eagle panels on draped banners |
+
+## Packed maps for the inn
+
+Red stores ambient occlusion and green stores roughness. Downloaded with `pnpm patch:assets`.
+
+| File | Asset | License | Credit |
+|---|---|---|---|
+| `stone-field-arm.jpg` | `polyhaven:rock_surface` (web) | CC0-1.0 | "Rock Surface" by Amal Kumar (Poly Haven, https://polyhaven.com/a/rock_surface), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: 1K JPEG maps selected, credit added to each file. |
+| `plaster-lime-arm.jpg` | `polyhaven:concrete_wall_003` (web) | CC0-1.0 | "Concrete Wall 003" by Dimitrios Savva and Rico Cilliers (Poly Haven, https://polyhaven.com/a/concrete_wall_003), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: 1K JPEG maps selected, credit added to each file. |
+| `wood-dark-planks-arm.jpg` | `polyhaven:dark_wooden_planks` (web) | CC0-1.0 | "Dark Wooden Planks" by Amal Kumar (Poly Haven, https://polyhaven.com/a/dark_wooden_planks), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: 1K JPEG maps selected, credit added to each file. |

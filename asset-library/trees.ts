@@ -13,6 +13,8 @@
 // thicker than the tree it replaces and spreads roots, which no footprint knows: the camera asks the GPU what a view
 // really shows before it takes one (Stage.drawn). Models are drawn as instances, in three weights by how far they stand from where the scene is played.
 
+import { stageMaterial } from "@d20/stage/materials/atmosphere"
+import { leafLight } from "@d20/stage/materials/surfaces"
 import type { Stage } from "@d20/stage"
 import * as THREE from "three"
 
@@ -599,7 +601,8 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
     // edge is spread over the frame's samples.
     const made = new THREE.MeshStandardMaterial({ map: picture(`${species}-leaves.png`, true), alphaTest: shape.alphaTest ?? 0.5, side: THREE.DoubleSide, roughness: 0.85, metalness: 0 })
     for (const tint of [swap.tint?.["*"], swap.tint?.[shape.species]]) if (tint) made.color.multiply(new THREE.Color(tint))
-    if (swap.smooth) smoothLeaves(made, LEAF_MEAN[species] ?? LEAF_MEAN.oak)
+    if (swap.smooth) smoothLeaves(made, stage.shared, LEAF_MEAN[species] ?? LEAF_MEAN.oak)
+    else stageMaterial(made, stage.shared, "tree-leaves", (s) => leafLight(s, stage.shared, 0.4))
     materials.set(key, made)
     return made
   }
@@ -857,16 +860,16 @@ function dressBark(material: THREE.MeshStandardMaterial, swap: TreeSwap, moon: T
 
 // Leaves smoothed at the edge: the cut is spread over the frame's samples when MSAA is active, and the photograph's
 // pale rim, where the leaf met its white ground, is taken back to the leaf's own colour.
-function smoothLeaves(material: THREE.MeshStandardMaterial, mean: [number, number, number]) {
+function smoothLeaves(material: THREE.MeshStandardMaterial, shared: Stage["shared"], mean: [number, number, number]) {
   material.userData.alphaToCoverageOnMsaa = true
   const leaf = { value: new THREE.Color().setRGB(mean[0] / 255, mean[1] / 255, mean[2] / 255, THREE.SRGBColorSpace) }
-  material.onBeforeCompile = (shader) => {
+  stageMaterial(material, shared, "lab-leaves-smooth", (shader) => {
+    leafLight(shader, shared, 0.4)
     shader.uniforms.uLeafMean = leaf
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uLeafMean;").replace(
       "#include <map_fragment>",
       `#include <map_fragment>
       diffuseColor.rgb = mix(diffuse * uLeafMean, diffuseColor.rgb, smoothstep(0.7, 0.97, diffuseColor.a));`
     )
-  }
-  material.customProgramCacheKey = () => "lab-leaves-smooth"
+  })
 }

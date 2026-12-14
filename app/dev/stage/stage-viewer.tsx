@@ -208,6 +208,7 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
           selected = alternative.look
         }
       }
+      const { auditMeshes } = await import("@d20/stage/materials/pbr-reference")
       const built = selected ? await builtPlay(set, staging, selected, { tier }) : null
       stage = await createStage({
         container,
@@ -222,6 +223,13 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
       if (cancelled) {
         stage.dispose()
         return
+      }
+      // The DOM-free set check cannot see the materials supplied by loaded models.
+      for (const group of ["hero-props", "lab:trees"]) {
+        const root = stage.scene.getObjectByName(group)
+        if (!root) continue
+        const failures = auditMeshes(root)
+        if (failures.length) throw new Error(failures.join("\n"))
       }
       stageRef.current = stage
       if (params.shot) stage.shot(params.shot, { instant: true })

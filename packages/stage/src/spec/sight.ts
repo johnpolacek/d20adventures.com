@@ -19,7 +19,7 @@ const MAX_CELLS = 1_500_000
 // Materials the eye passes through or over: grass and ferns, leaves, mist, light, glass, water, flame. Someone hiding
 // in a thicket is seen between its leaves, and a crown is leaves with sky between them: what a bush or a bough really
 // hides is for the GPU to say (Stage.drawn).
-const THROUGH = new Set<MaterialSpec["type"]>(["grass", "meadow", "foliage", "mist", "glow", "fire", "orb", "glass", "water", "card"])
+const THROUGH = new Set<MaterialSpec["type"]>(["decal", "grass", "meadow", "foliage", "mist", "glow", "fire", "orb", "glass", "water", "card"])
 
 export interface Sight {
   x0: number

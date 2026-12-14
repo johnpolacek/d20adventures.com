@@ -6,7 +6,7 @@ import { discoverAdventureStage } from "../lib/wiki-adventures/stage-discovery"
 import { asPlayed } from "../scripts/stage-played"
 import { alternativeFor, libraryLook } from "./alternatives"
 import { earlierLook } from "./looks-earlier"
-import { builtPlay, playedLook, playedSet } from "./play"
+import { applySurfaces, builtPlay, playedLook, playedSet } from "./play"
 
 const woods = "realm-of-myr/valkarr-forest-trail"
 
@@ -180,4 +180,31 @@ test("the larger library shares the original preview's story marks, props and pr
   assert.deepEqual(fixtures(after), fixtures(before))
   assert.equal(after.objects.filter(o => o.type === "stairs").length, 4)
   assert.deepEqual(base, saved)
+})
+
+test("a decal cannot replace an existing set material", () => {
+  const set = { objects: [], materials: { soot: { type: "plain" } } }
+  assert.throws(() => applySurfaces(set, { params: {}, shots: {}, surfaces: { soot: { type: "decal" } } }), /would replace/)
+  assert.equal(set.materials.soot.type, "plain")
+})
+
+test("the material pass preserves the Dec 14 layout, lights, cast and cameras", async () => {
+  for (const id of ["dragonbone-inn", "marquis-road", "old-standing-stones", "kordavos-riverfront"]) {
+    const key = `realm-of-myr/${id}`
+    const look = playedLook(key)!
+    const { surfaces, decals, ...before } = look
+    assert.ok(surfaces)
+    assert.deepEqual(earlierLook(key, "2026-12-14"), before)
+    const base = await SETS[key]()
+    const was = await playedSet(base, before)
+    const now = await playedSet(base, look)
+    assert.deepEqual(now.objects.filter((o) => o.type !== "decal"), was.objects)
+    assert.equal(now.objects.length - was.objects.length, decals?.length ?? 0)
+    for (const [slot, finish] of Object.entries(surfaces)) {
+      for (const [prop, value] of Object.entries(finish)) {
+        assert.equal(Reflect.get(now.materials![slot], prop), value)
+        if (prop.endsWith("Map")) assert.ok(existsSync(`public${value}`))
+      }
+    }
+  }
 })

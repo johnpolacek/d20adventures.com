@@ -1052,7 +1052,7 @@ export class Stage {
   // where the set built its own, thicker in the shader than anything the set knows, and only what is drawn knows that.
   // A few milliseconds, so it is asked when a shot is taken and never each frame. Null where it cannot be had.
   private probe: { seen: THREE.WebGLRenderTarget; read: THREE.WebGLRenderTarget; pack: FullScreenQuad; camera: THREE.PerspectiveCamera; bytes: Uint8Array } | null = null
-  private drawn(lens: Lens, figures: readonly Seen[]): ViewCost | null {
+  private drawn(lens: Lens, figures: readonly Seen[], edge = 0.94): ViewCost | null {
     const W = 160
     const H = 100
     const NEAR = 0.3
@@ -1119,7 +1119,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         for (const [x, y, z] of points) {
           const depth = p.set(x, y, z).sub(camera.position).dot(forward)
           p.set(x, y, z).project(camera)
-          if (depth < NEAR || Math.abs(p.x) > 0.94 || Math.abs(p.y) > 0.94) {
+          if (depth < NEAR || Math.abs(p.x) > edge || Math.abs(p.y) > edge) {
             outside++
             continue
           }

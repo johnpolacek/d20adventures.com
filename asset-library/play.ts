@@ -61,6 +61,17 @@ export function lookParams(look: Look): Record<string, string> {
   return { ...look.params, ...look.shots[first] }
 }
 
+export function applySurfaces(set: LookSet, look?: Look) {
+  for (const [name, change] of Object.entries(look?.surfaces ?? {})) {
+    const original = set.materials?.[name]
+    if (original && change.type && change.type !== original.type) throw new Error(`Surface ${name} would replace a ${original.type} material`)
+    if (original) Object.assign(original, change)
+    else if (set.materials && change.type === "decal") set.materials[name] = { ...change, type: "decal" }
+    else throw new Error(`Unknown surface ${name}`)
+  }
+  for (const patch of look?.decals ?? []) set.objects.push({ type: "decal", ...patch })
+}
+
 // What a look changes in its set before it is built: parts left out that roof people over, trees cleared from where
 // the place is seen from, its materials and its atmosphere.
 export function applyLook(set: LookSet, look: Look | undefined, q: Record<string, string>) {
@@ -84,6 +95,7 @@ export function applyLook(set: LookSet, look: Look | undefined, q: Record<string
     for (const p of set.objects) if (p.type === "scatter" && trees(p)) p.clear = [...(p.clear ?? []), ...glade].slice(0, 256)
   }
   for (const [name, change] of Object.entries(look?.materials ?? {})) if (set.materials?.[name]) Object.assign(set.materials[name], change)
+  applySurfaces(set, look)
   for (const [name, change] of Object.entries(look?.atmosphere ?? {}))
     if (set.atmosphere) set.atmosphere[name] = typeof change === "object" ? { ...(set.atmosphere[name] as object), ...change } : change
 }

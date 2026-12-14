@@ -19,6 +19,7 @@ export interface SharedUniforms {
   cloudShadow: { value: number }
   // The Asset Library switches the material and screen-space shadows together, mid-shot.
   beforeShadows: { value: boolean }
+  beforeMaterials: { value: boolean }
   // How the haze tints toward the sun: warm sunlight by default, set from the atmosphere's `glow` for a moon.
   sunTint: { value: THREE.Vector3 }
   // 1 warms the colour grade of painted figures (as the paint pass does); 0 keeps it neutral for moonlit sets.
@@ -49,6 +50,7 @@ export function createShared(): SharedUniforms {
     sun: { value: new THREE.Vector3(-0.8, 0.55, 0.32).normalize() },
     cloudShadow: { value: 0 },
     beforeShadows: { value: false },
+    beforeMaterials: { value: false },
     sunTint: { value: new THREE.Vector3(1.45, 1.18, 0.86) },
     warmth: { value: 1 },
     fogStart: { value: 0 },
@@ -189,7 +191,7 @@ if (SHADOW_PARS_FRAGMENT === THREE.ShaderChunk.shadowmap_pars_fragment) console.
 // Wrap only the directional light lookup. Leave lights_fragment_begin intact so the
 // capsule patch can still expand it, and leave the fill, lamps and emissive term alone.
 const STAGE_LIGHTS = `#include <lights_pars_begin>
-uniform bool uBeforeShadows;
+uniform bool uBeforeShadows, uBeforeMaterials;
 float cavityAO = 1.0;
 #if NUM_DIR_LIGHTS > 0
 uniform float uCloudShadow;
@@ -233,6 +235,7 @@ export function patchFog(s: Shader, shared: SharedUniforms) {
   s.uniforms.tStageNoise = shared.noiseMap
   s.uniforms.uCloudShadow = shared.cloudShadow
   s.uniforms.uBeforeShadows = shared.beforeShadows
+  s.uniforms.uBeforeMaterials = shared.beforeMaterials
   s.uniforms.uSunDir = shared.sun
   s.uniforms.uSunTint = shared.sunTint
   s.uniforms.uFogStart = shared.fogStart
@@ -262,6 +265,16 @@ export function stageMaterial<T extends THREE.Material>(m: T, shared: SharedUnif
   atmospherePatched.add(m)
   m.onBeforeCompile = (s) => {
     patch?.(s)
+    // Keep the same program on both sides. Three derives sheenColor from sheen on upload.
+    if (m instanceof THREE.MeshPhysicalMaterial) {
+      s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>
+#ifdef USE_CLEARCOAT
+ if (uBeforeMaterials) material.clearcoat = 0.0;
+#endif
+#ifdef USE_SHEEN
+ if (uBeforeMaterials) material.sheenColor = vec3(0.0);
+#endif`)
+    }
     patchFog(s, shared)
   }
   m.customProgramCacheKey = () => `stage:${key}`

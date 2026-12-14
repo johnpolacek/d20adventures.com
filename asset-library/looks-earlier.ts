@@ -1,6 +1,6 @@
 // A played look as it stood before a round of work on it, so the asset library can build the place both ways and
 // a visitor can switch between them, live (Before and After in a place's view). The game plays the current look in
-// looks.ts. Only the look is kept: what changed in a set, a staging or the engine shows on both sides.
+// looks.ts. Dated views also turn off the live material pass. Set and staging changes remain shared.
 //
 // To keep one: before changing a played look, copy its entry here under the day it stood until, with what the round
 // changed.
@@ -275,7 +275,9 @@ const BEFORE_NOV_28: Record<string, Look> = {
   ...Object.fromEntries(
     ["realm-of-myr/mordava-river-pier", "realm-of-myr/mordava-river-pier-empty"].map((set) => {
       const { isolight: _, ...params } = LOOKS[set].params
-      return [set, { ...LOOKS[set], params }]
+      // The old pier used the set's own outdoor exposure.
+      const { atmosphere, ...original } = LOOKS[set]
+      return [set, { ...original, params }]
     })
   ),
 }
@@ -398,9 +400,110 @@ const NOTES_DEC_10: Record<string, string> = {
   [INN]: "The inn played for the first time: hearth and lantern light on oiled timber, a cool window, an arrival under the dragon's skull",
 }
 
+const BEFORE_DEC_14: Record<string, Look> = {
+  "realm-of-myr/mordava-river-pier": {
+    play: true,
+    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", figenv: "0.3", bloom: "on", isolight: "1.15" },
+    // A river wood at night: old oaks and ashes over the banks, a few dead among them. Each crown is a dark shape in
+    // the haze with sky between its limbs, where the set's own trees were sheets of leaves.
+    trees: LOOKS["realm-of-myr/mordava-river-pier"].trees,
+    shots: { wide: { iso: "20,25,40,30", isoat: "5,0" } },
+  },
+  "realm-of-myr/dragonbone-inn": {
+    buildId: "inn-firelight",
+    play: true,
+    // The common room carries its own lights. Its captured reflections are
+    // much dimmer than the figure studio, especially on dark leather.
+    params: {
+      paint: "0", isowhole: "1", bloom: "on",
+      isolight: "1.69",
+      isohaze: "0.06",
+      isofill: "0",
+      figenv: "2",
+      figrim: "9fb4e0,0.35",
+    },
+    // Keep the deep blue panes. The room probe supplies the bounce.
+    materials: { fire: { intensity: 1.7 }, innEmber: { emissiveIntensity: 1.15 } },
+    atmosphere: {
+      sun: { direction: [0.2, 0.86, 0.47], color: "#9fb4e0", intensity: 0 },
+      hemisphere: { intensity: 0 },
+      sky: { horizon: "#1c2c50", mid: "#141e3c", zenith: "#080e22", gain: 0.6, clouds: 0.3, stars: 0.15, moon: 0 },
+    },
+    open: "arrival",
+    shots: LOOKS[INN].shots,
+  },
+  "realm-of-myr/old-standing-stones": {
+    play: true,
+    params: {
+      paint: "0",
+      isobox: "-16,-14,10,16",
+      isowhole: "1",
+      isolight: "0.9,0.06,0.5",
+      isosky: "7f9cd0",
+      isofill: "0.25",
+      // More of the set's haze than a town keeps: the far bank is bare ground, and the valley wants its distance.
+      isohaze: "0.7",
+      figenv: "0.15",
+      rings: "thalbern,wollandora",
+      bloom: "on",
+    },
+    // Grass a shade nearer the moon's colour: lit from above it went a daylight green.
+    // The stones are weathered granite, pale under the moon, with lichen and moss low on them: dark and deeply bumped,
+    // they read as lumps of clay with moss in blocks. A blade seen from behind took no light and stood black: its base is
+    // lighter.
+    materials: {
+      grass: { tip: "#3f6650", base: "#26392b" },
+      grassTall: { tip: "#4a6c54", base: "#24382b" },
+      ground: { grass: "#2f4f33", moss: "#3a5c30" },
+      stone: { a: "#4e5450", b: "#6d746e", lichen: "#9ba597", mossAmount: 0.4, lichenAmount: 0.6, relief: 0.28 },
+      stoneBank: { a: "#4e5450", b: "#6d746e", lichen: "#9ba597", mossAmount: 0.32, lichenAmount: 0.6, relief: 0.28 },
+      boulder: { a: "#4c534f", b: "#6b726c", relief: 0.3 },
+    },
+    trees: {
+      files: "/stage/trees",
+      near: [-1.3, 0.4],
+      rings: [18, 40],
+      thin: [70, 0.45],
+      taller: 1.35,
+      kinds: { oak: 0.38, ash: 0.24, pine: 0.16, aspen: 0.1, dead: 0.12 },
+      // No saplings and no open-grown oak about the circle: their leaves hang at the height of an eye.
+      without: ["oak5"],
+      leaves: { aspen: "ash" },
+      tint: { "*": "#8a93a0", aspen: "#c9d6a0", bark: "#77726c" },
+    },
+    open: "arrival",
+    shots: {
+      // From the path, at the height of the grass, looking up at the tallest stone with the moon over the valley.
+      arrival: { iso: "19.2,-16.9,12.7,62", isoat: "-2.5,-2,4.2" },
+      // The circle between the wood and the river, the valley behind it.
+      wide: { iso: "14,5,40,36", isoat: "-1.5,-1,4" },
+      // The circle from above, where the two meet.
+      play: { iso: "25,32,34,22", isoat: "-0.5,1.5" },
+    },
+  },
+  "realm-of-myr/marquis-road": {
+    play: true,
+    params: { paint: "0", isobox: "-20,-20,20,24", isowhole: "1", isohaze: "1", bloom: "on" },
+    shots: { wide: { iso: "20,25,45,30", isoat: "0,4" } },
+  },
+  "realm-of-myr/kordavos-riverfront": {
+    play: true,
+    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", bloom: "on" },
+    shots: { wide: { iso: "20,25,50,30" } },
+  },
+}
+const NOTES_DEC_14: Record<string, string> = {
+  "realm-of-myr/mordava-river-pier": "A little more moonlight on the cast against the new backlit leaves",
+  "realm-of-myr/dragonbone-inn": "Firelight on glazed pottery and varnished oak, rough stone, soft cloth and soot at the hearth",
+  "realm-of-myr/old-standing-stones": "Dew on the moonlit granite and damp ground inside the circle",
+  "realm-of-myr/marquis-road": "Sun through the leaves and damp wheel ruts along the road",
+  "realm-of-myr/kordavos-riverfront": "Puddles in the quay paving, dark tide marks and light on canvas",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-14", BEFORE_DEC_14, NOTES_DEC_14],
   ["2026-12-12", BEFORE_DEC_12, NOTES_DEC_12],
   ["2026-12-10", BEFORE_DEC_10, NOTES_DEC_10],
   ["2026-12-09", BEFORE_DEC_09, NOTES_DEC_09],

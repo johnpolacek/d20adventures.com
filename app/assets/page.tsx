@@ -824,6 +824,10 @@ export default function PipelinePage() {
                 A set script writes the rooms, materials and parts into a file. Kits for roads, streets, tunnels and cellars lay out the bones, and the script dresses them.
                 Some places, including the Dragonbone Inn, have finishing touches made by hand in that file.
               </p>
+              <p>
+                The inn’s oak and stone use maps from Poly Haven. One channel tells the renderer how rough the surface is. Another shades the crevices.
+                On the riverfront, water collects in the low spots between paving stones. Press M in a live Asset Library view to compare the materials from the same camera.
+              </p>
               <div className="up-prompt is-code">
                 <div className="up-prompt-head">
                   <strong>One Part in a Spec</strong>
@@ -963,7 +967,7 @@ export default function PipelinePage() {
                       <td>
                         <code>pnpm stage:check</code>
                       </td>
-                      <td>The spec is sound, nobody starts inside a solid, every walk is clear</td>
+                      <td>The spec, texture color spaces and material values are sound. Nobody starts inside a solid. Every walk is clear</td>
                       <td>Fails on an error. Warns on a hidden cast member or a floating object</td>
                     </tr>
                     <tr>

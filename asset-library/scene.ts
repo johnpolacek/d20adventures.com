@@ -13,7 +13,7 @@ import { addFigure, castRings, crowdShade } from "./figures"
 import { iso, isoLamps, isoSet } from "./iso"
 import { LOOKS, type Look } from "./looks"
 import { earlierLook } from "./looks-earlier"
-import { applyLook, builtPlay, editLook, joinLook } from "./play"
+import { applyLook, applySurfaces, builtPlay, editLook, joinLook } from "./play"
 import { markBuiltProps, standProps } from "./hero-props"
 import { markBuiltTrees, standTrees } from "./trees"
 
@@ -189,6 +189,7 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   isoSet(set)
   // Named live builds share the game's rigged cast and camera presets on both sides of B.
   const live = look?.buildId ? await builtPlay(set, staging ?? {}, look) : null
+  if (!cut && !live) applySurfaces(set, look)
   if (cut && !live) {
     // The scattered crowd keeps to the ground that is kept: each scatter is cut to it and thinned to match.
     const ground = nums(q.isobox)

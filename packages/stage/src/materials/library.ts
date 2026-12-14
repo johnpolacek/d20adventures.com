@@ -4,7 +4,7 @@ import type { MaterialSpec } from "../spec/set"
 import type { SharedUniforms } from "./atmosphere"
 import { bannerTexture } from "./heraldry"
 import { grass, meadow, rock, water } from "./nature"
-import { burlap, card, cloth, fire, foliage, glow, masonry, metal, mist, orb, plain, seededGlass, TextureBank, tatters, wood } from "./surfaces"
+import { burlap, card, cloth, decal, fire, foliage, glow, masonry, metal, mist, orb, plain, seededGlass, TextureBank, tatters, wood } from "./surfaces"
 
 export interface MaterialLibrary {
   get: (name: string) => THREE.Material | undefined
@@ -24,18 +24,20 @@ class PaintedTextures {
     private signal?: AbortSignal
   ) {}
   // `repeat` scales the texture over the surface's uv: an `image` laid by surface metres covers `size` metres a tile.
-  // `linear` keeps the image's values as they are, for a normal map.
+  // `linear` keeps data channels independent of the colour conversion.
   get(url: string, repeat?: [number, number], linear = false) {
     const key = `${url}|${repeat ? `${repeat[0]},${repeat[1]}` : ""}|${linear ? "linear" : ""}`
     const hit = this.cache.get(key)
     if (hit) return hit
     const t = new THREE.Texture()
+    // Batch emits only uv. Tiled AO follows the colour map, including its repeat.
+    t.channel = 0
     if (repeat) t.repeat.set(...repeat)
     t.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace
     t.wrapS = t.wrapT = THREE.RepeatWrapping
     t.anisotropy = this.anisotropy
     this.cache.set(key, t)
-    if (!this.disposed && !this.signal?.aborted) {
+    if (typeof document !== "undefined" && !this.disposed && !this.signal?.aborted) {
       this.pending.push(
         new THREE.ImageLoader()
           .loadAsync(url)
@@ -87,27 +89,34 @@ export function createMaterialLibrary(specs: Record<string, MaterialSpec>, share
         m = plain(ctx, name, s.tint ?? "#ffffff", s.roughness ?? 0.8, {
           map,
           ...(s.normal ? { normalMap: painted.get(s.normal, repeat, true), normalScale: new THREE.Vector2(s.relief ?? 1, s.relief ?? 1) } : {}),
+          roughnessMap: s.roughnessMap ? painted.get(s.roughnessMap, repeat, true) : null,
+          metalnessMap: s.metalnessMap ? painted.get(s.metalnessMap, repeat, true) : null,
+          aoMap: s.aoMap ? painted.get(s.aoMap, repeat, true) : null,
+          aoMapIntensity: s.aoIntensity ?? 1,
           metalness: s.metalness ?? 0,
           side: s.double ? THREE.DoubleSide : THREE.FrontSide,
           vertexColors: s.shade === true,
           ...(s.glow ? { emissive: new THREE.Color("#ffffff"), emissiveMap: map, emissiveIntensity: s.glow } : {}),
-        })
+        }, s)
         if (s.glow) m.userData.noShadow = true
         break
       }
       case "cloth": {
         const map = s.heraldry ? bank.keep(bannerTexture(rand.fork(`heraldry/${name}`), s.heraldry)) : undefined
         const alphaMap = s.tatters ? bank.keep(tatters(rand.fork(`tatters/${name}`), s.tatters[0], s.tatters[1])) : null
-        m = cloth(ctx, bank, name, s.heraldry ? "#ffffff" : s.color, { map: map ?? (s.canvas ? bank.canvas() : undefined), alphaMap, amp: s.amp, freq: s.freq })
+        m = cloth(ctx, bank, name, s.heraldry ? "#ffffff" : s.color, { ...s, map: map ?? (s.canvas ? bank.canvas() : undefined), alphaMap })
         if (s.shadow === false) m.userData.noShadow = true
         break
       }
       case "burlap":
-        m = burlap(ctx, bank, name, s.color, s.roughness)
+        m = burlap(ctx, bank, name, s.color, s.roughness, s)
         break
       case "foliage":
-        m = foliage(ctx, bank, name, s.color, s.roughness, s.map ? painted.get(s.map) : undefined, s.sway)
+        m = foliage(ctx, bank, name, s.color, s.roughness, s.map ? painted.get(s.map) : undefined, s.sway, s.backlight)
         if (s.shadow === false) m.userData.noShadow = true
+        break
+      case "decal":
+        m = decal(ctx, name, s)
         break
       case "glow":
         m = glow(ctx, bank, name, s.color, s.opacity)
@@ -137,7 +146,7 @@ export function createMaterialLibrary(specs: Record<string, MaterialSpec>, share
         m = water(ctx, name, s)
         break
       case "plain":
-        m = plain(ctx, name, s.emissive ? "#000000" : s.color, s.roughness ?? 0.85, s.emissive ? { emissive: new THREE.Color(s.emissive), emissiveIntensity: s.emissiveIntensity ?? 1 } : {})
+        m = plain(ctx, name, s.emissive ? "#000000" : s.color, s.roughness ?? 0.85, s.emissive ? { emissive: new THREE.Color(s.emissive), emissiveIntensity: s.emissiveIntensity ?? 1 } : {}, s)
         break
       case "glass":
         if (s.form === "seeded") {
@@ -180,6 +189,7 @@ export function createStubLibrary(specs: Record<string, MaterialSpec>): Material
     if (s.type === "foliage" && s.map) m.userData.cards = true
     if (s.type === "card") m.userData.card = true
     if (s.type === "cloth") m.userData.sway = true
+    if (s.type === "decal") m.userData.noShadow = m.userData.decal = true
     if (s.type === "fire") m.userData.fire = true
     out.set(name, m)
   }

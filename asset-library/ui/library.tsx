@@ -1025,6 +1025,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   const cut = view === "iso" && canCut
   const painting = view === "painted" && canPaint
   const compareShadows = !painting && (env.key === "realm-of-myr/kordavos-south-gate" || env.key === "realm-of-myr/dragonbone-inn")
+  const [beforeMaterials, setBeforeMaterials] = useState(!shownLook && params.materials === "before")
   const [beforeShadows, setBeforeShadows] = useState(params.shadows === "before")
   const days = paintedDays(env.key.split("/")[1] ?? env.key)
   const [paintDay, setPaintDay] = useState(params.paint && days.includes(params.paint) ? params.paint : "current")
@@ -1033,30 +1034,33 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   const [at, setAt] = useState("")
   const onNav = useCallback((n: Nav | null) => {
     setNav(n)
-    setAt(n?.open ?? "")
+    // A look change restores the camera in place. Keep the matching shot in the share URL.
+    if (n) setAt((previous) => n.open || (n.shots.some((s) => s.key === previous) ? previous : ""))
   }, [])
   useEffect(() => {
     const short = env.key.startsWith(`${config.setting}/`) ? env.key.slice(config.setting.length + 1) : env.key
     const shown = painting ? `painted${paintDay === "current" ? "" : `&paint=${paintDay}`}` : cut ? "iso" : "stage"
     // The played look is named only where the place opens on another.
     const look = !painting && (selected || alternative?.latest) ? `&look=${selected ?? "current"}` : ""
+    const materials = !painting && !shownLook && beforeMaterials ? "&materials=before" : ""
     const shadows = compareShadows && beforeShadows ? "&shadows=before" : ""
     const shot = !painting && at ? `&shot=${encodeURIComponent(at)}` : ""
-    history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}${shadows}${shot}`)
-  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home, compareShadows, beforeShadows, at])
+    history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}${shadows}${materials}${shot}`)
+  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home, compareShadows, beforeShadows, shownLook, beforeMaterials, at])
   // Switch without putting the controls back over the shot.
   const other = alternative?.id
   useEffect(() => {
-    if (painting || (!other && !compareShadows)) return
+    if (painting) return
     const compare = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")) return
+      if (!shownLook && e.key.toLowerCase() === "m") setBeforeMaterials((old) => !old)
       if (compareShadows && e.key.toLowerCase() === "v") setBeforeShadows((old) => !old)
       if (other && e.key.toLowerCase() === "b") setLookOn((old) => (old === other ? "current" : other))
     }
     window.addEventListener("keydown", compare)
     return () => window.removeEventListener("keydown", compare)
-  }, [other, painting, compareShadows])
+  }, [other, painting, compareShadows, shownLook])
   return (
     <>
       <Scene
@@ -1066,6 +1070,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
         painted={painting ? paintDay : undefined}
         lookOn={painting ? undefined : selected}
         initialShot={params.shot}
+        beforeMaterials={!painting && (!!shownLook || beforeMaterials)}
         beforeShadows={compareShadows && beforeShadows}
         files={config.files}
         figures={config.figures}
@@ -1119,7 +1124,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
                 Before {day(e.made)}
               </button>
             ))}
-            <button type="button" className={pill(!selected)} aria-pressed={!selected} onClick={() => setLookOn("current")}>
+            <button type="button" className={pill(!selected)} aria-pressed={!selected} onClick={() => { setBeforeMaterials(false); setLookOn("current") }}>
               {alternative?.currentLabel ?? "After"}
             </button>
             {alternative && (
@@ -1130,6 +1135,18 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
             <span className="w-full text-4xs opacity-70">
               {shownLook?.note ?? (alternative ? `Press B to switch between ${alternative.currentLabel} and ${alternative.label} at this camera angle.` : earlier[0].note)}
             </span>
+          </div>
+        )}
+        {!painting && !shownLook && (
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Materials">
+            <span className="mr-1 opacity-70">Materials</span>
+            <button type="button" className={pill(beforeMaterials)} aria-pressed={beforeMaterials} onClick={() => setBeforeMaterials(true)}>
+              Before
+            </button>
+            <button type="button" className={pill(!beforeMaterials)} aria-pressed={!beforeMaterials} onClick={() => setBeforeMaterials(false)}>
+              After
+            </button>
+            <span className="ml-1 text-4xs opacity-70">Press M to switch</span>
           </div>
         )}
         {compareShadows && (

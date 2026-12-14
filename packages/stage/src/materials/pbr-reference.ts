@@ -39,6 +39,7 @@ export interface MaterialPrior {
 export const PBR_TEXTURE_CONTRACT = {
   colorMaps: ["map", "emissiveMap", "sheenColorMap", "specularColorMap"] as const,
   dataMaps: [
+    "alphaMap",
     "roughnessMap",
     "metalnessMap",
     "normalMap",
@@ -254,7 +255,10 @@ export interface MaterialAuditResult {
 }
 
 const isPbrMaterial = (mat: THREE.Material): mat is THREE.MeshStandardMaterial =>
-  mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshPhysicalMaterial
+  (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial === true
+
+// GLTFLoader and Node's checker can load different module builds of Three.
+const isTexture = (value: unknown): value is THREE.Texture => (value as THREE.Texture | null)?.isTexture === true
 
 /**
  * Audit a Three.js material against the Three.js/glTF PBR contract and an optional material prior.
@@ -267,7 +271,7 @@ export function auditMaterial(mat: THREE.Material, priorId?: PbrMaterialId): Mat
 
   for (const slot of PBR_TEXTURE_CONTRACT.colorMaps) {
     const tex = rec[slot]
-    if (tex instanceof THREE.Texture && tex.colorSpace !== THREE.SRGBColorSpace) {
+    if (isTexture(tex) && tex.colorSpace !== THREE.SRGBColorSpace) {
       findings.push({
         severity: "error",
         code: "color-space",
@@ -279,7 +283,7 @@ export function auditMaterial(mat: THREE.Material, priorId?: PbrMaterialId): Mat
 
   for (const slot of PBR_TEXTURE_CONTRACT.dataMaps) {
     const tex = rec[slot]
-    if (tex instanceof THREE.Texture && tex.colorSpace !== THREE.NoColorSpace) {
+    if (isTexture(tex) && tex.colorSpace !== THREE.NoColorSpace) {
       findings.push({
         severity: "error",
         code: "color-space",
@@ -303,7 +307,7 @@ export function auditMaterial(mat: THREE.Material, priorId?: PbrMaterialId): Mat
       }
     }
 
-    if (mat instanceof THREE.MeshPhysicalMaterial && mat.transmission > 0 && mat.opacity < 1) {
+    if ("transmission" in mat && typeof mat.transmission === "number" && mat.transmission > 0 && mat.opacity < 1) {
       findings.push({
         severity: "error",
         code: "transmission-opacity",
@@ -337,4 +341,21 @@ export function auditMaterial(mat: THREE.Material, priorId?: PbrMaterialId): Mat
     priorId,
     findings,
   }
+}
+
+// A dressed group can instance the same materials hundreds of times. Report each contract once.
+export function auditMeshes(root: THREE.Object3D) {
+  const seen = new Set<THREE.Material>()
+  const findings: string[] = []
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh
+    if (!mesh.isMesh) return
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      if (seen.has(m)) continue
+      seen.add(m)
+      const report = auditMaterial(m)
+      for (const issue of report.findings) findings.push(`${obj.name}/${report.name} [${issue.code}] ${issue.message}`)
+    }
+  })
+  return findings
 }

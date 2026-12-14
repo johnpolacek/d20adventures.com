@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import { CAVITY_FRAGMENT, NOISE, NOISE_TEX, stageMaterial, WIND_GUST } from "./atmosphere"
+import { RAIN_SLOPE, wetKey, wetSurface, type WetSurface } from "./wetness"
 import type { MaterialContext } from "./surfaces"
 
 // Natural surfaces painted from world position, so they need no uv and never tile: weathered rock with moss and lichen,
@@ -19,7 +20,7 @@ const WORLD_VERTEX = (s: THREE.WebGLProgramParametersWithUniforms) => {
     .replace("#include <fog_vertex>", "#include <fog_vertex>\nvNWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vNNormalW = normalize(mat3(modelMatrix) * objectNormal);")
 }
 
-export interface RockOptions {
+export interface RockOptions extends WetSurface {
   a?: string
   b?: string
   moss?: string
@@ -50,7 +51,7 @@ export function rock(ctx: MaterialContext, name: string, o: RockOptions = {}) {
   }
   const m = new THREE.MeshStandardMaterial({ name, color: "#ffffff", roughness: 0.9, metalness: 0 })
   m.userData.uniforms = u
-  return stageMaterial(m, ctx.shared, "rock", (s) => {
+  return stageMaterial(m, ctx.shared, "rock" + wetKey(o), (s) => {
     Object.assign(s.uniforms, u)
     WORLD_VERTEX(s)
     s.fragmentShader = s.fragmentShader
@@ -112,10 +113,11 @@ diffuseColor.rgb *= rCol;`
 { vec2 rDh = vec2(dFdx(rH), dFdy(rH));
   normal = nPerturb(-vViewPosition, normal, rDh * rRelief * (.38 + .62 * rSharp), faceDirection); }`
       )
+    wetSurface(s, ctx.shared, o, "vNWorld", "vNNormalW.y", "rH")
   })
 }
 
-export interface MeadowOptions {
+export interface MeadowOptions extends WetSurface {
   grass?: string
   grassDark?: string
   moss?: string
@@ -180,7 +182,7 @@ export function meadow(ctx: MaterialContext, name: string, o: MeadowOptions = {}
   const m = new THREE.MeshStandardMaterial({ name, color: "#ffffff", roughness: 0.95, metalness: 0 })
   m.userData.uniforms = u
   if (path || worn) m.defines = { ...(path ? { GPATH: path.length } : {}), ...(worn ? { GWORN: worn } : {}) }
-  return stageMaterial(m, ctx.shared, `meadow${path ? `path${path.length}` : ""}${worn ? `worn${worn}` : ""}`, (s) => {
+  return stageMaterial(m, ctx.shared, `meadow${path ? `path${path.length}` : ""}${worn ? `worn${worn}` : ""}` + wetKey(o), (s) => {
     Object.assign(s.uniforms, u)
     WORLD_VERTEX(s)
     s.fragmentShader = s.fragmentShader
@@ -325,6 +327,8 @@ diffuseColor.rgb *= gCol;`
 { vec2 gDh = vec2(dFdx(gH), dFdy(gH));
   normal = nPerturb(-vViewPosition, normal, gDh * gRelief * .08, faceDirection); }`
       )
+    // Relief fades into the distance. A missing height sample isn't a depression.
+    wetSurface(s, ctx.shared, o, "vNWorld", "vNNormalW.y", "mix(.65, gH * 2.1 + .14, gSharp)")
   })
 }
 
@@ -479,24 +483,7 @@ float wCap(vec2 q){
  return .48 * a.r + .18 * a.g + .24 * b.r + .10 * b.g;
 }
 #ifdef WRAIN
-vec2 wRainSlope(vec2 p, float foot){
- float fade = exp(-foot * foot * 900.0);
- if (fade < .01) return vec2(0.0);
- vec2 sl = vec2(0.0);
- for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-  vec2 id = floor(p) + vec2(float(i), float(j));
-  float tick = .42 * uTime + mhash(id + 9.7);
-  vec2 ev = id + floor(tick) * 13.37;
-  float t = fract(tick);
-  vec2 d = p - id - .15 - .7 * vec2(mhash(ev + 1.1), mhash(ev + 7.8));
-  float r = length(d), wave = r - 1.1 * t;
-  float u = (wave + .07) / (.075 + .06 * t);
-  float env = exp(-u * u);
-  float life = smoothstep(0.0, .09, t) * (1.0 - smoothstep(.5, .96, t));
-  sl += d / max(r, .002) * (.14 * life * env * cos((46.0 + 10.0 * mhash(ev)) * wave + 18.0 * wave * wave));
- }
- return sl * wRain * fade;
-}
+${RAIN_SLOPE}
 #endif`
       )
       .replace(

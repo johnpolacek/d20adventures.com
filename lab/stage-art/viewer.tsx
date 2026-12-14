@@ -33,7 +33,9 @@
 import type { Stage, TierName } from "@d20/stage"
 import { useEffect, useRef, useState } from "react"
 import { iso, isoLamps, isoSet } from "../../asset-library/iso"
-import { withLook } from "../../asset-library/looks"
+import { EARLIER_LOOKS, earlierLook } from "../../asset-library/looks-earlier"
+import { applyLook, applySurfaces } from "../../asset-library/play"
+import { LOOKS, withLook } from "../../asset-library/looks"
 import { addBackdrop, addFigure, addSplat, animateStandee, cameraOf, castRings, crowdShade, drift, pano, projectPaintings } from "./lab"
 
 type Params = Record<string, string | undefined>
@@ -43,6 +45,8 @@ const num = (v: string | undefined) => (v !== undefined && v !== "" && Number.is
 
 export function LabViewer({ params }: { params: Params }) {
   const ref = useRef<HTMLDivElement>(null)
+  const [beforeMaterials, setBeforeMaterials] = useState(params.materials === "before")
+  const [dated, setDated] = useState(false)
   const [stage, setStage] = useState<Stage | null>(null)
   const [status, setStatus] = useState("Loading")
   const [shots, setShots] = useState<[string, string | undefined][]>([])
@@ -61,7 +65,9 @@ export function LabViewer({ params }: { params: Params }) {
       const stagingKey = params.staging ?? "the-midnight-summons/meeting-at-the-stones"
       const staging = structuredClone(await STAGINGS[stagingKey]()) as { set: string; cast?: { id: string; art?: { front: string; back?: string } }[] }
       // &look=<shot>: the set's isometric look (looks.ts), under whatever else the address gives.
-      const { params: q, look } = withLook(params, staging.set)
+      const previous = earlierLook(staging.set, params.look)
+      setDated(!!previous)
+      const { params: q, look } = withLook(params, staging.set, previous)
       if (look?.cast) staging.cast = [...(staging.cast ?? []), ...(look.cast as NonNullable<typeof staging.cast>)]
       // &cards=1: each cast member's repainted card, where one has been made. The spec takes page blobs, not /stage-lab paths.
       if (q.cards) {
@@ -78,12 +84,10 @@ export function LabViewer({ params }: { params: Params }) {
       }
       const set = structuredClone(await SETS[staging.set]()) as { objects: { type: string }[]; backdrops?: unknown[]; painted?: unknown }
       // A set the engine paints itself is shown as built for the lab's own projection, a splat, or a plate (&plain=1).
-      if (q.project || q.splat || q.plain) delete set.painted
+      if (q.project || q.splat || q.plain || q.paint === "0") delete set.painted
       if (q.iso) isoSet(set)
-      for (const [name, change] of Object.entries(look?.materials ?? {})) {
-        const materials = (set as { materials?: Record<string, object> }).materials
-        if (materials?.[name]) Object.assign(materials[name], change)
-      }
+      if (look) applyLook(set, look, {})
+      else applySurfaces(set, LOOKS[staging.set])
       // &isobox: the scattered crowd keeps to the kept ground. Each scatter's area is cut to it, and thinned to match.
       const ground = q.iso ? q.isobox?.split(",").map(Number) : undefined
       if (ground && ground.length >= 4) {
@@ -204,11 +208,7 @@ export function LabViewer({ params }: { params: Params }) {
       }
       // &view=x,y,z,tx,ty,tz[,fov]: a free viewpoint, shown on load and kept as __lab.view for capture.ts --view.
       const view = q.view?.split(",").map(Number)
-      if (view && view.length >= 6) {
-        lab.view = { position: view.slice(0, 3), target: view.slice(3, 6), fov: view[6] ?? 60, label: "View" }
-        st.shot(lab.view as Parameters<Stage["shot"]>[0], { instant: true })
-      }
-      if (q.shot) st.shot(q.shot, { instant: true })
+      if (q.shot && !q.iso) st.shot(q.shot, { instant: true })
       // &iso=azimuth,elevation,distance,fov: the room cut open and seen from outside. Kept as __lab.view, as &view is.
       if (q.iso) {
         const [azimuth = 45, elevation = 35, distance = 40, fov = 24] = q.iso.split(",").map(Number)
@@ -231,6 +231,11 @@ export function LabViewer({ params }: { params: Params }) {
           haze: q.isohaze ? Number(q.isohaze) : undefined,
           soft: q.isosoft ? Number(q.isosoft) : undefined,
         })
+        st.shot(lab.view as Parameters<Stage["shot"]>[0], { instant: true })
+      }
+      // An explicit view preserves a free camera when switching dated looks.
+      if (view && view.length >= 6 && (q.look || (!q.shot && !q.iso))) {
+        lab.view = { position: view.slice(0, 3), target: view.slice(3, 6), fov: view[6] ?? 60, label: "View" }
         st.shot(lab.view as Parameters<Stage["shot"]>[0], { instant: true })
       }
       // &shade=0.4: a soft patch of shade under every crowd member, that dark.
@@ -260,7 +265,17 @@ export function LabViewer({ params }: { params: Params }) {
   }, [params])
 
   useEffect(() => {
+    if (!stage) return
+    stage.shared.beforeMaterials.value = dated || beforeMaterials
+    const url = new URL(location.href)
+    if (beforeMaterials && !dated) url.searchParams.set("materials", "before")
+    else url.searchParams.delete("materials")
+    history.replaceState(history.state, "", url)
+  }, [stage, dated, beforeMaterials])
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (!dated && !e.repeat && !e.metaKey && !e.ctrlKey && e.key.toLowerCase() === "m") setBeforeMaterials((old) => !old)
       if (e.key === "h" || e.key === "H") setHidden((h) => !h)
       const i = Number(e.key) - 1
       if (stage && i >= 0 && i < shots.length) {
@@ -270,8 +285,16 @@ export function LabViewer({ params }: { params: Params }) {
     }
     addEventListener("keydown", onKey)
     return () => removeEventListener("keydown", onKey)
-  }, [stage, shots])
+  }, [stage, shots, dated])
 
+  const historyOfSet = stage && params.look ? EARLIER_LOOKS[`${stage.set.settingId}/${stage.set.id}`] : undefined
+  const switchLook = (look: string) => {
+    if (!stage) return
+    const camera = stage.camera
+    const target = stage.controls?.target ?? camera.getWorldDirection(camera.position.clone()).multiplyScalar(10).add(camera.position)
+    const view = [...camera.position.toArray(), ...target.toArray(), camera.fov].join(",")
+    location.assign(href({ look, view, materials: undefined }))
+  }
   const href = (patch: Params) => {
     const q = new URLSearchParams()
     for (const [k, v] of Object.entries({ ...params, ...patch })) if (v) q.set(k, v)
@@ -306,6 +329,22 @@ export function LabViewer({ params }: { params: Params }) {
             ))}
           </div>
           <div className="flex flex-wrap gap-1">
+            {historyOfSet?.length && (
+              <div role="group" aria-label="Look" className="flex flex-wrap items-center gap-1">
+                Look
+                {historyOfSet.map(({ made, note }) => (
+                  <button key={made} title={note} className={pill(params.look === made)} onClick={() => switchLook(made)}>Before {made}</button>
+                ))}
+                <button className={pill(!dated)} onClick={() => switchLook("play")}>After</button>
+              </div>
+            )}
+            {!dated && (
+              <div role="group" aria-label="Materials" className="flex items-center gap-1">
+                Materials (M)
+                <button className={pill(beforeMaterials)} aria-pressed={beforeMaterials} onClick={() => setBeforeMaterials(true)}>Before</button>
+                <button className={pill(!beforeMaterials)} aria-pressed={!beforeMaterials} onClick={() => setBeforeMaterials(false)}>After</button>
+              </div>
+            )}
             {toggles.map(([label, patch, on]) => (
               <a key={label} className={pill(on)} href={href(patch)}>
                 {label}

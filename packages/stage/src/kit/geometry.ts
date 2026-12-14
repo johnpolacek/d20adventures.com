@@ -912,10 +912,13 @@ export class Frame {
 }
 
 export function canvasTexture(w: number, h: number, paint: (c: CanvasRenderingContext2D, w: number, h: number) => void, srgb = true, readFrequently = false) {
-  const c = document.createElement("canvas")
-  c.width = w
-  c.height = h
-  paint(c.getContext("2d", readFrequently ? { willReadFrequently: true } : undefined)!, w, h)
+  // Node's set audit needs the same texture metadata without painting any pixels.
+  const c = typeof document === "undefined" ? undefined : document.createElement("canvas")
+  if (c) {
+    c.width = w
+    c.height = h
+    paint(c.getContext("2d", readFrequently ? { willReadFrequently: true } : undefined)!, w, h)
+  }
   const t = new THREE.CanvasTexture(c)
   if (srgb) t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 8

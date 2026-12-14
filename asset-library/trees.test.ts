@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { test } from "node:test"
+import { auditMeshes } from "@d20/stage/materials/pbr-reference"
 import * as THREE from "three"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
@@ -43,6 +44,7 @@ test("extractTreeParts decodes public/stage/trees/ash1-lod0.glb with full un-cla
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const buf = await readFile("public/stage/trees/ash1-lod0.glb")
   const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), "")
+  assert.deepEqual(auditMeshes(gltf.scene), [])
   const parts = extractTreeParts(gltf.scene)
 
   assert.ok(parts.length >= 2, `expected trunk + leaves parts, got ${parts.length}`)

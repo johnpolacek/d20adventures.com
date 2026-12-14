@@ -23,7 +23,7 @@ const FACE = 0.1
 const OVERHEAD = 2.5
 
 // Materials nothing stands on or hangs from: mist, light, flame, and a plain colour that is mostly its own glow (stars).
-const AIR = new Set<MaterialSpec["type"]>(["mist", "glow", "fire", "orb"])
+const AIR = new Set<MaterialSpec["type"]>(["mist", "glow", "fire", "orb", "decal"])
 const isAir = (m: MaterialSpec | undefined) => !!m && (AIR.has(m.type) || ("emissiveIntensity" in m && (m.emissiveIntensity ?? 0) >= 1))
 
 export interface Floater {

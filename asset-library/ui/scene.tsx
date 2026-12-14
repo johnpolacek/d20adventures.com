@@ -14,15 +14,20 @@ export interface Nav {
   go: (shot: string) => void
 }
 
-export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { beforeShadows?: boolean; onNav: (nav: Nav | null) => void; onPick: (shot: string) => void }) {
+export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { beforeShadows?: boolean; beforeMaterials?: boolean; onNav: (nav: Nav | null) => void; onPick: (shot: string) => void }) {
   const host = useRef<HTMLDivElement>(null)
   const scene = useRef<Opened | null>(null)
   const [status, setStatus] = useState<string | null>("Loading")
   // Where the camera stood when the scene was last taken down. A place built again in another look opens there, so
   // the two can be switched between at one view.
   const kept = useRef<{ place: string; room?: number[]; opening: boolean; position: number[]; target: number[]; fov: number } | null>(null)
-  const { set, staging, iso, files, figures, painted, lookOn, initialShot, beforeShadows = false, onNav, onPick } = props
+  const { set, staging, iso, files, figures, painted, lookOn, initialShot, beforeShadows = false, beforeMaterials = false, onNav, onPick } = props
   // Also remember a switch made while the set or figures are still loading.
+  const materials = useRef(beforeMaterials)
+  useEffect(() => {
+    materials.current = beforeMaterials
+    if (scene.current) scene.current.stage.shared.beforeMaterials.value = beforeMaterials
+  }, [beforeMaterials])
   const before = useRef(beforeShadows)
   useEffect(() => {
     before.current = beforeShadows
@@ -41,6 +46,7 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
       .then(async (opened) => {
         if (gone) return opened.stop()
         scene.current = opened
+        opened.stage.shared.beforeMaterials.value = materials.current
         opened.stage.shared.beforeShadows.value = before.current
         const was = kept.current
         // Different sized halls get their own establishing shot. A visitor's
