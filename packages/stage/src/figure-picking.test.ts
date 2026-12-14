@@ -46,3 +46,26 @@ test("figure picks follow the posed triangles, including quantised blends and mo
     }
   }
 })
+
+test("the culling sphere contains every posed vertex away from the bind pose", () => {
+  const geometry = new THREE.BoxGeometry()
+  const n = geometry.attributes.position.count
+  geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4))
+  geometry.setAttribute("skinWeight", new THREE.Uint8BufferAttribute(Array.from({ length: n * 4 }, (_, i) => i % 4 === 0 ? 254 : 0), 4, true))
+  const mesh = new THREE.SkinnedMesh(geometry)
+  const bone = new THREE.Bone()
+  mesh.add(bone)
+  mesh.bind(new THREE.Skeleton([bone]))
+  mesh.frustumCulled = false
+  prepareFigurePicking(mesh, true)
+  assert.equal(mesh.frustumCulled, true)
+  mesh.position.set(2, 1, -12)
+  mesh.scale.set(1.5, 1, 1)
+  for (const angle of [0, 1.5, -1.2]) {
+    bone.position.set(angle * 3, 2, 1)
+    bone.rotation.x = angle
+    mesh.updateMatrixWorld(true)
+    mesh.computeBoundingSphere()
+    for (let i = 0; i < n; i++) assert.ok(mesh.boundingSphere!.containsPoint(mesh.getVertexPosition(i, new THREE.Vector3())))
+  }
+})

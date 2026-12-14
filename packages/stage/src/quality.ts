@@ -27,6 +27,9 @@ export const TIER_NAMES = Object.keys(TIERS) as TierName[]
 
 // Switches that override a tier (for A/B review and perf runs).
 export interface Flags {
+  // Construction-time switches. Rebuild to change batches or replace loaded assets.
+  optimized?: boolean
+  roomCulling?: boolean
   crowd: CrowdMode
   paint: "uniform" | "depth"
   aa?: AAMode
@@ -46,7 +49,7 @@ export interface Flags {
   // Short sun rays in scene depth, independent of GTAO. Always off on mobile.
   contactShadows?: boolean
 }
-export const DEFAULT_FLAGS: Flags = { crowd: "hybrid", paint: "depth", brush: 1, figures: false }
+export const DEFAULT_FLAGS: Flags = { optimized: true, roomCulling: true, crowd: "hybrid", paint: "depth", brush: 1, figures: false }
 
 // Software renderers and small touch screens start low; everything else starts at high.
 export function autoTier(gl: WebGLRenderingContext | WebGL2RenderingContext): TierName {

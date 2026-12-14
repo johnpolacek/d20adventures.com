@@ -137,7 +137,12 @@ export class CharacterMask {
       if (!on) continue
       it.proxy.matrixWorld.copy(it.src.matrixWorld)
       // The mask scene never updates its matrices, so a skinned proxy takes its source's, which follow the pose.
-      if (it.proxy instanceof THREE.SkinnedMesh) it.proxy.bindMatrixInverse.copy((it.src as THREE.SkinnedMesh).bindMatrixInverse)
+      if (it.proxy instanceof THREE.SkinnedMesh) {
+        const src = it.src as THREE.SkinnedMesh
+        it.proxy.bindMatrixInverse.copy(src.bindMatrixInverse)
+        it.proxy.frustumCulled = src.frustumCulled && !!src.boundingSphere
+        if (it.proxy.frustumCulled) it.proxy.boundingSphere = src.boundingSphere
+      }
       if (it.instanced) (it.proxy as THREE.InstancedMesh).count = (it.src as THREE.InstancedMesh).count
       else if (it.map && tex instanceof THREE.Texture) {
         const u = (it.proxy.material as THREE.ShaderMaterial).uniforms

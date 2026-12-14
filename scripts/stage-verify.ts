@@ -11,6 +11,7 @@
 // Each crop is also measured for light: a cast member darker than BRIGHT.cast fails, at night too, since a fight has to
 // read at a glance. Run it with --look=play, as the game shows the set.
 // --stagings=a,b checks several stagings in one run, and --night every staging whose set is graded for moonlight.
+// --geometry logs build time, renderer memory and WebGL upload counters. --opt=before loads the legacy renderer.
 // --light checks the light alone, for a quick pass over many stagings.
 // --interior checks the running spots, room bounce, reflections and light count in furnished rooms.
 // --set=realm-of-myr/valkarr-forest-trail checks all registered stagings of a set. Use --look=play for the game,
@@ -18,7 +19,7 @@
 // Env: STAGE_BASE (http://localhost:3057), STAGE_CDP_PORT (9478), STAGE_OUT (test-results/stage-verify).
 // STAGE_ALTERNATIVE or --alternative also accepts a first preview's buildId before it enters play.
 
-import { mkdir, writeFile } from "node:fs/promises"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { alternativeFor, comparisonPreview } from "../asset-library/alternatives"
 import { LOOKS } from "../asset-library/looks"
@@ -133,6 +134,8 @@ async function main() {
   }
   await send("Runtime.enable")
   await send("Page.enable")
+  const geometry = process.argv.includes("--geometry")
+  if (geometry) await send("Page.addScriptToEvaluateOnNewDocument", { source: await readFile("scripts/stage-texture-meter.js", "utf8") })
   await send("Page.bringToFront")
   await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: DPR, mobile: false })
   await send("Emulation.setFocusEmulationEnabled", { enabled: true })
@@ -149,8 +152,9 @@ async function main() {
   for (const staging of stagings)
   for (const tier of tiers) {
     const name = stagings.length > 1 ? `${staging.split("/").pop()}/${tier}` : tier
+    const renderer = arg("opt") === "before" ? "&opt=before" : ""
     const variant = alternative ? `&alternative=${encodeURIComponent(alternative)}` : ""
-    const url = `${BASE}/dev/stage?staging=${staging}&tier=${tier}${look ? `&look=${look}` : ""}${variant}${motion ? "" : "&motion=0"}`
+    const url = `${BASE}/dev/stage?staging=${staging}&tier=${tier}${look ? `&look=${look}` : ""}${variant}${renderer}${motion ? "" : "&motion=0"}`
     const t0 = Date.now()
     await send("Page.navigate", { url })
     let ok = false
@@ -230,6 +234,14 @@ async function main() {
         await delay(1100)
         const s = await ev<{ fps: number; calls: number; triangles: number; cards: number; people: number; dpr: number; paintHeight: number; frame: number; aa: string; at: number }>(sample)
         const fps = (1000 * (s.frame - s0.frame)) / (s.at - s0.at)
+        if (geometry) {
+          const data = await ev(`(() => {
+            const stage = window.__stage
+            return { ...window.stageTextureMeter(), ...stage.renderer.info.memory, buildMs: stage.buildMs,
+              triangles: stage.stats().triangles, cam: [...stage.camera.position.toArray(), ...stage.camera.quaternion.toArray(), stage.camera.fov] }
+          })()`)
+          console.log("METER", JSON.stringify(data))
+        }
         const line = `${name}/${shot}: ${s.calls} calls, ${(s.triangles / 1e6).toFixed(2)}M tris, ${s.cards}/${s.people} cards, ${fps.toFixed(1)} fps (dpr ${s.dpr}, paint ${s.paintHeight}px, aa ${s.aa})`
         if (s.calls > BUDGET.calls || s.triangles > BUDGET.triangles) fail(`${line} — over budget (${BUDGET.calls} calls, ${BUDGET.triangles / 1e6}M tris)`)
         else if (fps < minFps) fail(`${line} — below ${minFps} fps`)

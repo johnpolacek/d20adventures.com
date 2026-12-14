@@ -4,7 +4,7 @@ import * as THREE from "three"
 // index buffer, without reordering it or skinning the whole figure on pointer move.
 const RUN = 3 * 48
 
-export function prepareFigurePicking(mesh: THREE.SkinnedMesh) {
+export function prepareFigurePicking(mesh: THREE.SkinnedMesh, cull = false) {
   const { geometry, skeleton } = mesh
   const { position, skinWeight, skinIndex } = geometry.attributes
   const index = geometry.index
@@ -47,13 +47,26 @@ export function prepareFigurePicking(mesh: THREE.SkinnedMesh) {
   const box = new THREE.Box3()
   const part = new THREE.Box3()
   const figure = [...whole]
-  const touches = (bounds: [number, THREE.Box3][]) => {
+  const enclose = (bounds: [number, THREE.Box3][]) => {
     box.makeEmpty()
     for (const [bone, range] of bounds) box.union(part.copy(range).applyMatrix4(matrices[bone]))
     // A positive weighted average lies inside the union's box. The actual
     // sum can differ from one by a byte step on compressed figures.
     box.expandByScalar(1e-6 + error * Math.max(box.min.length(), box.max.length()))
-    return boundRay.intersectsBox(box)
+    return box
+  }
+  const touches = (bounds: [number, THREE.Box3][]) => boundRay.intersectsBox(enclose(bounds))
+  const pose = () => matrices.forEach((m, i) => m.multiplyMatrices(skeleton.bones[i].matrixWorld, skeleton.boneInverses[i]))
+
+  // Three asks lazily, after updating world matrices. Reuse the picker's
+  // conservative posed bounds instead of culling by a stale bind pose.
+  if (cull && !mesh.morphTargetInfluences?.length) {
+    const sphere = new THREE.Sphere()
+    mesh.frustumCulled = true
+    mesh.computeBoundingSphere = () => {
+      pose()
+      mesh.boundingSphere = enclose(figure).applyMatrix4(mesh.bindMatrixInverse).getBoundingSphere(sphere)
+    }
   }
   // Skin only vertices in runs the ray crosses, once per pick even at shared edges.
   const vertices: THREE.Vector3[] = []
@@ -81,7 +94,7 @@ export function prepareFigurePicking(mesh: THREE.SkinnedMesh) {
     // Three blends the bone positions before applying bindMatrixInverse. Test
     // bounds in that space, including any rounding in quantised skin weights.
     boundRay.copy(local).applyMatrix4(inverse.copy(mesh.bindMatrixInverse).invert())
-    matrices.forEach((m, i) => m.multiplyMatrices(skeleton.bones[i].matrixWorld, skeleton.boneInverses[i]))
+    pose()
     const back = material.side === THREE.BackSide
     const cull = material.side !== THREE.DoubleSide
     if (!touches(figure)) return

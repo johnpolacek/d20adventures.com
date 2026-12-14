@@ -2,7 +2,7 @@
 // member, and a patch of shade under each crowd member. The asset library's scenes and the stage lab both use them.
 
 import type { Stage } from "@d20/stage"
-import { gltfLoader } from "@d20/stage/figures/gltf"
+import { loadModel } from "@d20/stage/figures/gltf"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
 import { idleTiming, isIdleClip } from "@d20/stage/figures/idle"
 import { heldBow, weaponIn } from "@d20/stage/figures/weapons"
@@ -20,8 +20,7 @@ export async function addFigure(
 ) {
   const s = stage.standees.items.get(castId)
   if (!s) throw new Error(`No cast member ${castId}`)
-  const loader = await gltfLoader()
-  const gltf = await loader.loadAsync(url)
+  const gltf = await loadModel(url, stage.flags.optimized === false ? undefined : stage.renderer)
   const root = gltf.scene
   root.updateMatrixWorld(true)
   const box = new THREE.Box3().setFromObject(root)
@@ -153,7 +152,24 @@ export async function addFigure(
     stop: () => {
       alive = false
       for (const off of unbind) off()
+      mixer.stopAllAction()
+      root.removeFromParent()
       armed?.dispose()
+      carried?.dispose()
+      const maps = new Set<THREE.Texture>()
+      root.traverse(o => {
+        if (!(o instanceof THREE.Mesh)) return
+        if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose()
+        o.geometry.dispose()
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          for (const key of ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "emissiveMap"]) if (m[key]) maps.add(m[key])
+          m.dispose()
+        }
+      })
+      for (const t of maps) {
+        if (typeof ImageBitmap !== "undefined" && t.image instanceof ImageBitmap) t.image.close()
+        t.dispose()
+      }
     },
   }
 }

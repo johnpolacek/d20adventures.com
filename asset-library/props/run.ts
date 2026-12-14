@@ -11,7 +11,7 @@ import { execFileSync } from "node:child_process"
 import { existsSync } from "node:fs"
 import { readFile, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
-import { gltfIO, packGlbFile } from "../pipeline/gltf"
+import { gltfIO, packGlbFile, packKtx2 } from "../pipeline/gltf"
 import { propBuild } from "./source"
 
 const BLENDER = process.env.BLENDER || "/Applications/Blender.app/Contents/MacOS/Blender"
@@ -23,7 +23,7 @@ const cmd = args[0]
 if (!cmd || cmd === "--help" || cmd === "-h") {
   console.log("Usage:")
   console.log("  pnpm props:wear [--no-render]")
-  console.log("  pnpm props:build <prop-id> [--check] [--no-render] [--pack-only]")
+  console.log("  pnpm props:build <prop-id> [--check] [--no-render] [--pack-only] [--ktx2]")
   process.exit(0)
 }
 
@@ -54,6 +54,7 @@ async function packPropDir(dir: string, id: string) {
     const filePath = resolve(dir, fileName)
     if (!existsSync(filePath)) continue
     const res = await packGlbFile(filePath, { io })
+    if (args.includes("--ktx2")) await packKtx2(filePath)
     if (report?.export?.[key] && report.export[key].bytes !== res.after) {
       report.export[key].bytes = res.after
       changed = true

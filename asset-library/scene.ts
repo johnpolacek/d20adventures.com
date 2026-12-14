@@ -6,7 +6,7 @@
 // As a cut-away, the set's look (looks.ts) says what is kept, lit and left out, and cast members who have a figure in
 // the library stand as figures. A set with a room and no look is cut open about that room.
 
-import type { Stage } from "@d20/stage"
+import type { Stage, TierName } from "@d20/stage"
 import { onFootprint } from "@d20/stage/spec/walk"
 import { alternativeFor } from "./alternatives"
 import { addFigure, castRings, crowdShade } from "./figures"
@@ -35,6 +35,8 @@ export interface SceneOptions {
   lookOn?: string
   // A bookmark to a camera preset in this view.
   initialShot?: string
+  optimized?: boolean
+  tier?: TierName
 }
 // A place to send the camera: one of the place's own views, or a member of the cast.
 export interface Spot {
@@ -54,6 +56,19 @@ export interface Scene {
 }
 
 type Vec = [number, number, number]
+
+const reviewCameras: Record<string, Record<string, { label: string; position: Vec; target: Vec; fov: number }>> = {
+  "welcome-to-kordavos/the-gates-of-kordavos": {
+    city: { label: "Gate and square", position: [-120, 170, 29], target: [25, -12, -27], fov: 52 },
+  },
+  "welcome-to-kordavos/the-dragonbone-inn": {
+    staves: { label: "Barrel hoops", position: [-0.38, 0.96, -0.47], target: [-1.2, 0.57, -1.6], fov: 43 },
+    doorway: { label: "Back room doorway", position: [3.8, 1.64, -2.6], target: [4.3, 1.24, -6.5], fov: 58 },
+  },
+  "the-midnight-summons/broken-silence": {
+    face: { label: "Thalbern’s face", position: [-1.04, 1.68, 11.25], target: [-1.2, 1.625, 12.5], fov: 23 },
+  },
+}
 interface SetLike {
   objects: { type: string; id?: string; at?: number[]; clear?: number[][]; item?: { type: string }; items?: { item: { type: string } }[] }[]
   rooms?: { box: number[] }[]
@@ -188,7 +203,8 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   // The visitor's camera goes anywhere, in either view.
   isoSet(set)
   // Named live builds share the game's rigged cast and camera presets on both sides of B.
-  const live = look?.buildId ? await builtPlay(set, staging ?? {}, look) : null
+  const live = look?.buildId || (!cut && look?.play && look.join)
+    ? await builtPlay(set, staging ?? {}, look, { tier: o.tier }) : null
   if (!cut && !live) applySurfaces(set, look)
   if (cut && !live) {
     // The scattered crowd keeps to the ground that is kept: each scatter is cut to it and thinned to match.
@@ -227,8 +243,8 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
     container,
     set: live?.set ?? set,
     staging: staging?.set === o.set ? (live?.staging ?? staging) : null,
-    tier: "auto",
-    flags: live?.flags ?? flags,
+    tier: o.tier ?? "auto",
+    flags: { ...(live?.flags ?? flags), optimized: o.optimized !== false, roomCulling: !o.iso },
     onProgress: o.onProgress,
     dress: live?.dress ?? (wood || props.length
         ? async (s) => {
@@ -489,6 +505,16 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
     go = (shot, instant = false) => (shot.startsWith("cast:") ? front(shot.slice(5), shots.find((s) => s.key === shot)?.label ?? "", instant) : void stage.shot(shot, { instant }))
   }
 
+  // The scorecard links to these exact cameras. No extra game or director shots.
+  const review = !cut && o.staging && reviewCameras[o.staging]
+  if (review) {
+    const normal = go
+    shots.push(...Object.entries(review).map(([key, s]) => ({ key, label: s.label })))
+    go = (key, instant = false) => {
+      if (review[key]) stage.shot(review[key] as Parameters<Stage["shot"]>[0], { instant })
+      else normal(key, instant)
+    }
+  }
   stops.push(roam(stage))
   // The cut-away's own limits on the camera are lifted by now, so its opening view can look up from the ground.
   if (o.initialShot && shots.some((s) => s.key === o.initialShot)) open = o.initialShot

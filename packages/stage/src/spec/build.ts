@@ -3,7 +3,7 @@ import { BUILDERS } from "../builders"
 import type { Anchor, BuildCtx, Footprint } from "../builders/types"
 import type { PersonSeed } from "../figures/crowd"
 import type { PawnKind } from "../figures/pawns"
-import { Batch, DEG, M4, resetGeometryCache } from "../kit/geometry"
+import { Batch, DEG, M4, type Partition, resetGeometryCache } from "../kit/geometry"
 import { createRand, hashSeed, type Rand } from "../kit/rng"
 import type { MaterialLibrary } from "../materials/library"
 import { type CrowdGroup, LIMITS, objectEnvelope, type SetSpec, setSpecSchema } from "./set"
@@ -45,8 +45,8 @@ const SEE_THROUGH_BUILDERS = new Set(["cage"])
 // Runs every object's builder into one Batch. Each object gets its own random stream (set seed + its path in the spec),
 // its frame (`at`, `yaw`, composed with any layout above it), and a material resolver: a role resolves through the
 // object's `materials` map (inherited by children), then the builder's role defaults, then the role name itself.
-export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { parts: keepParts = false } = {}): BuiltGeometry {
-  const batch = new Batch(keepParts)
+export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { parts: keepParts = false, partition }: { parts?: boolean; partition?: Partition } = {}): BuiltGeometry {
+  const batch = new Batch(keepParts, partition)
   const parts: Part[] = []
   const footprints: Footprint[] = []
   const anchors: Anchor[] = []
@@ -152,7 +152,7 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
   } finally {
     resetGeometryCache()
   }
-  return { batch, extras, footprints, anchors, placed, parts, sight: buildSight(batch.buckets, spec.materials, castGround(spec)) }
+  return { batch, extras, footprints, anchors, placed, parts, sight: buildSight(batch.entries(), spec.materials, castGround(spec)) }
 }
 
 // Where the cast can stand, with room for a camera about them: round the set's marks and what its own views look at,

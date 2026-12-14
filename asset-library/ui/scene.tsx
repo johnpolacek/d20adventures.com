@@ -6,6 +6,7 @@
 // built, the cast standing as their figures and the camera where the scene opens. Then it fades in.
 
 import { useEffect, useRef, useState } from "react"
+import { textureMiB } from "./texture-memory"
 import type { Scene as Opened, SceneOptions, Spot } from "../scene"
 
 export interface Nav {
@@ -16,12 +17,14 @@ export interface Nav {
 
 export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { beforeShadows?: boolean; beforeMaterials?: boolean; onNav: (nav: Nav | null) => void; onPick: (shot: string) => void }) {
   const host = useRef<HTMLDivElement>(null)
+  const queue = useRef(Promise.resolve())
+  const [hud, setHud] = useState("")
   const scene = useRef<Opened | null>(null)
   const [status, setStatus] = useState<string | null>("Loading")
   // Where the camera stood when the scene was last taken down. A place built again in another look opens there, so
   // the two can be switched between at one view.
   const kept = useRef<{ place: string; room?: number[]; opening: boolean; position: number[]; target: number[]; fov: number } | null>(null)
-  const { set, staging, iso, files, figures, painted, lookOn, initialShot, beforeShadows = false, beforeMaterials = false, onNav, onPick } = props
+  const { set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, tier, beforeShadows = false, beforeMaterials = false, onNav, onPick } = props
   // Also remember a switch made while the set or figures are still loading.
   const materials = useRef(beforeMaterials)
   useEffect(() => {
@@ -41,9 +44,13 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
     const place = `${set}|${staging}|${iso}|${painted ?? ""}`
     setStatus("Loading")
     onNav(null)
-    import("../scene")
-      .then(({ openScene }) => openScene(el, { set, staging, iso, files, figures, painted, lookOn, initialShot, onProgress: setStatus, onPick }))
-      .then(async (opened) => {
+    let timer: number | undefined
+    // Rapid flips must not build two WebGL contexts at once.
+    queue.current = queue.current.then(async () => {
+        const { openScene } = await import("../scene")
+        if (gone) return
+        const opened = await openScene(el, { set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, tier,
+          onProgress: message => { if (!gone) setStatus(message) }, onPick })
         if (gone) return opened.stop()
         scene.current = opened
         opened.stage.shared.beforeMaterials.value = materials.current
@@ -57,12 +64,27 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
           (!was.opening && rooms.some(({ box }) => was.position.every((v, i) => v > box[i] && v < box[i + 3]))))
         if (was && stay) {
           opened.stage.shot({ position: was.position, target: was.target, fov: was.fov } as Parameters<typeof opened.stage.shot>[0], { instant: true })
-          opened.stage.controls?.target.set(was.target[0], was.target[1], was.target[2])
+          const { camera, controls } = opened.stage
+          camera.position.fromArray(was.position)
+          controls?.target.fromArray(was.target)
+          controls?.update()
+          // Instant shots normally widen the lens again in portrait view.
+          camera.fov = was.fov
+          camera.updateProjectionMatrix()
         }
         await opened.stage.firstFrame
         // The camera was sent to where the scene opens: let that be drawn before anything is seen.
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
         if (gone) return
+        if (!painted) {
+          const stage = opened.stage
+          const update = () => {
+            const s = stage.stats()
+            setHud(`${optimized ? "After" : "Before"} · ${s.tier} · ${Math.round(s.fps)} FPS · ${s.calls} calls · ${s.triangles.toLocaleString()} tris · ${stage.renderer.info.memory.textures} textures · ≈${textureMiB(stage.scene).toFixed(1)} MiB maps`)
+          }
+          update()
+          timer = window.setInterval(update, 1000)
+        }
         setStatus(null)
         onNav({ shots: opened.shots, open: stay ? "" : opened.open, go: opened.go })
         // For whoever is finding a view for a look: `__place.view()` in the console is the camera as a shot is written.
@@ -74,6 +96,8 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
       })
     return () => {
       gone = true
+      window.clearInterval(timer)
+      delete (window as unknown as { __place?: unknown }).__place
       const st = scene.current?.stage
       if (st) {
         const at = st.controls?.target ?? st.camera.getWorldDirection(st.camera.position.clone()).multiplyScalar(10).add(st.camera.position)
@@ -86,12 +110,13 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
       scene.current = null
       el.replaceChildren()
     }
-  }, [set, staging, iso, files, figures, painted, lookOn, initialShot, onNav, onPick])
+  }, [set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, tier, onNav, onPick])
 
   return (
     <>
       <div className="up-lib-dark absolute inset-0" />
       <div ref={host} className={`absolute inset-0 transition-opacity duration-300 ${status ? "opacity-0" : "opacity-100"}`} />
+      {!status && !painted && <div className="up-render-hud">{hud}</div>}
       {status && <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-[#e9dcc3] opacity-70">{status}</div>}
     </>
   )

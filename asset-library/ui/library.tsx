@@ -1025,6 +1025,8 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   const cut = view === "iso" && canCut
   const painting = view === "painted" && canPaint
   const compareShadows = !painting && (env.key === "realm-of-myr/kordavos-south-gate" || env.key === "realm-of-myr/dragonbone-inn")
+  const [optimized, setOptimized] = useState(params.opt !== "before")
+  const tier = params.tier === "balanced" || params.tier === "mobile" || params.tier === "ultra" || params.tier === "high" ? params.tier : undefined
   const [beforeMaterials, setBeforeMaterials] = useState(!shownLook && params.materials === "before")
   const [beforeShadows, setBeforeShadows] = useState(params.shadows === "before")
   const days = paintedDays(env.key.split("/")[1] ?? env.key)
@@ -1042,11 +1044,12 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
     const shown = painting ? `painted${paintDay === "current" ? "" : `&paint=${paintDay}`}` : cut ? "iso" : "stage"
     // The played look is named only where the place opens on another.
     const look = !painting && (selected || alternative?.latest) ? `&look=${selected ?? "current"}` : ""
+    const renderer = painting ? "" : `&opt=${optimized ? "after" : "before"}${tier ? `&tier=${tier}` : ""}`
     const materials = !painting && !shownLook && beforeMaterials ? "&materials=before" : ""
     const shadows = compareShadows && beforeShadows ? "&shadows=before" : ""
     const shot = !painting && at ? `&shot=${encodeURIComponent(at)}` : ""
-    history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}${shadows}${materials}${shot}`)
-  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home, compareShadows, beforeShadows, shownLook, beforeMaterials, at])
+    history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}${shadows}${materials}${renderer}${shot}`)
+  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home, compareShadows, beforeShadows, shownLook, beforeMaterials, optimized, tier, at])
   // Switch without putting the controls back over the shot.
   const other = alternative?.id
   useEffect(() => {
@@ -1054,6 +1057,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
     const compare = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")) return
+      if (e.key.toLowerCase() === "r") setOptimized((old) => !old)
       if (!shownLook && e.key.toLowerCase() === "m") setBeforeMaterials((old) => !old)
       if (compareShadows && e.key.toLowerCase() === "v") setBeforeShadows((old) => !old)
       if (other && e.key.toLowerCase() === "b") setLookOn((old) => (old === other ? "current" : other))
@@ -1070,6 +1074,8 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
         painted={painting ? paintDay : undefined}
         lookOn={painting ? undefined : selected}
         initialShot={params.shot}
+        optimized={optimized}
+        tier={tier}
         beforeMaterials={!painting && (!!shownLook || beforeMaterials)}
         beforeShadows={compareShadows && beforeShadows}
         files={config.files}
@@ -1135,6 +1141,17 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
             <span className="w-full text-4xs opacity-70">
               {shownLook?.note ?? (alternative ? `Press B to switch between ${alternative.currentLabel} and ${alternative.label} at this camera angle.` : earlier[0].note)}
             </span>
+          </div>
+        )}
+        {!painting && (
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Renderer">
+            <span className="mr-1 opacity-70">Renderer</span>
+            {[false, true].map(after => (
+              <Button variant="plain" key={String(after)} className={pill(optimized === after)} aria-pressed={optimized === after} onClick={() => setOptimized(after)}>
+                {after ? "After" : "Before"}
+              </Button>
+            ))}
+            <span className="ml-1 text-4xs opacity-70">Press R to switch</span>
           </div>
         )}
         {!painting && !shownLook && (

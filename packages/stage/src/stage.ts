@@ -11,6 +11,7 @@ import type { CrowdLibrary, CrowdLibraryMeta } from "./figures/cards"
 import { SLUNG } from "./figures/clips"
 import { Crowd } from "./figures/crowd"
 import type { Pace } from "./figures/gaits"
+import { releaseTranscoder } from "./figures/gltf"
 import { Models } from "./figures/models"
 import { movesFor, WEAPON_MOVES } from "./figures/uses"
 import { type CastMember, Standees } from "./figures/standees"
@@ -39,6 +40,7 @@ import { doorways, onFootprint, reachOver, routeOver, standingRoom } from "./spe
 import { Floor } from "./surface"
 import { RoomLightingController, type RoomLightingSample } from "./room-lighting"
 import { RoomSpots } from "./room-spots"
+import { roomPortals, RoomVisibility } from "./room-visibility"
 import { RoomProbes } from "./room-probes"
 import { SimTimers } from "./sim-timers"
 import { StageLifecycleController } from "./stage-lifecycle"
@@ -143,8 +145,13 @@ export async function createStage(o: StageOptions): Promise<Stage> {
   if (set.painted && staging) await photographs(staging)
   const library = set.crowd ? await (o.crowdLibrary ?? defaultCrowdLibrary)(set.painted?.crowd ?? set.crowd.library).catch(() => null) : null
   const stage = new Stage(o, set, staging, library)
-  await stage.load()
-  return stage
+  try {
+    await stage.load()
+    return stage
+  } catch (error) {
+    stage.dispose()
+    throw error
+  }
 }
 
 // The steepest the player can tilt the camera: its angle from straight overhead.
@@ -246,6 +253,7 @@ export class Stage {
   // What hides a figure from the camera: the set's solid geometry as built, roots and crooked trunks included.
   private sight: Sight = { x0: 0, z0: 0, w: 0, d: 0, bits: new Uint32Array(0) }
   private shotsFor: { key: string; shots: Record<string, ResolvedShot> } | null = null
+  readonly roomVisibility?: RoomVisibility
   private doors: ReturnType<typeof doorways> = []
   private hemisphere: THREE.HemisphereLight
   private fill: THREE.PointLight | null = null
@@ -458,12 +466,22 @@ export class Stage {
     o.onProgress?.("Building the set")
     const rand = createRand(hashSeed(set.seed, "stage"))
     this.materials = createMaterialLibrary(set.materials, this.shared, rand.fork("materials"), renderer.capabilities.getMaxAnisotropy(), this.lifecycle.signal)
-    const built = buildSetGeometry(set, this.materials)
+    const optimized = this.flags.optimized !== false && !set.painted
+    const rooms = optimized && this.flags.roomCulling !== false && set.rooms.length > 1
+    const partition = rooms ? { rooms: set.rooms, minVertices: 12000 } : optimized && !set.rooms.length ? { cellSize: 32, minVertices: 24000 } : undefined
+    const built = buildSetGeometry(set, this.materials, { partition })
     this.footprints = built.footprints
     this.sight = built.sight
     this.solids = built.footprints.filter((f) => (f.kind === "circle" ? f.r >= 1.2 : f.top === undefined && f.hw * f.hd >= 1.5))
     this.doors = doorways(built.anchors)
     this.statics = built.batch.flush(this.world)
+    if (rooms) {
+      const portals = roomPortals(set.rooms, set.objects, this.doors)
+      if (portals.length) {
+        this.roomVisibility = new RoomVisibility(set.rooms, portals)
+        this.roomVisibility.members.push(...this.statics)
+      }
+    }
     this.floor = new Floor(this.statics, set.materials)
     const water = this.statics.filter((m) => (m.material as THREE.Material).userData.mirror)
     if (water.length) {
@@ -506,7 +524,7 @@ export class Stage {
     this.cast = resolveCast(set, staging)
     this.standees = new Standees(this.cast, this.shared, maxAnisotropy)
     this.world.add(this.standees.group)
-    this.models = new Models(this.cast, this.shared, this.standees, renderer)
+    this.models = new Models(this.cast, this.shared, this.standees, renderer, this.flags.optimized !== false)
     this.world.add(this.models.group)
     this.world.add(this.hotspotGroup)
     this.effects = new Effects({
@@ -529,11 +547,16 @@ export class Stage {
     })
     this.world.add(this.effects.group)
     if (!PEOPLE_STILL) this.shadowCache.addMovingRoot(this.crowd.group)
-    else
-      this.shadowCache.setStaticHooks(
-        () => this.crowd.beginStaticShadowBake(),
-        () => this.crowd.endStaticShadowBake()
-      )
+    this.shadowCache.setStaticHooks(
+      () => {
+        this.roomVisibility?.showForBake(true)
+        if (PEOPLE_STILL) this.crowd.beginStaticShadowBake()
+      },
+      () => {
+        if (PEOPLE_STILL) this.crowd.endStaticShadowBake()
+        this.roomVisibility?.showForBake(false)
+      }
+    )
     this.shadowCache.addMovingRoot(this.standees.group)
     this.shadowCache.addMovingRoot(this.models.group)
     this.shadowCache.addMovingRoot(this.effects.group)
@@ -821,6 +844,7 @@ export class Stage {
   // A line spoken on stage (hosts render it: bubble, plate). Reading time scales with length.
   say(line: Omit<StageLine, "seconds"> & { seconds?: number }) {
     const seconds = line.seconds ?? Math.min(9, 1.3 + line.text.length * 0.052)
+    if (line.castId) this.models.speaking.set(line.castId, performance.now() + seconds * 1000)
     this.emit("line", { ...line, seconds })
     return seconds
   }
@@ -905,6 +929,7 @@ export class Stage {
       s = undefined
     }
     if (!s) return false
+    this.models.subjects = on
     this.cam.asked = { which, follow, duration, ease, move, take, planted }
     this.cam.take = take ?? null
     // On a painted set the last take's push is a tighter lens: the new view glides from it, rather than pop wide.
@@ -2082,7 +2107,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.spots.apply(sample.spots, sample.lightScale, TIERS[this.tier].shadow)
   }
   private liveShadowKey(): string {
-    let key = `${this.models.group.visible ? 1 : 0}|${this.standees.group.visible ? 1 : 0}|${this.effects.group.children.length}|`
+    let key = `${this.models.lodRevision}|${this.models.group.visible ? 1 : 0}|${this.standees.group.visible ? 1 : 0}|${this.effects.group.children.length}|`
     let hasStandee = false
     for (const c of this.cast) {
       key += `${c.x.toFixed(2)},${(c.y ?? 0).toFixed(2)},${c.z.toFixed(2)},${c.ry.toFixed(2)},${this.isOnStage(c.id) ? 1 : 0}${this.isDown(c.id) ? 1 : 0}${this.isLow(c.id) ? 1 : 0};`
@@ -2114,7 +2139,14 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     this.renderer.info.reset()
     this.mirror?.render(this.camera)
-    this.pipeline.render()
+    // Probes, the mirror and director depth reads always see the complete set.
+    const rooms = this.shadowCache.mode !== "off" && !this.renderer.clippingPlanes.length ? this.roomVisibility : undefined
+    rooms?.begin(this.camera)
+    try {
+      this.pipeline.render()
+    } finally {
+      rooms?.end()
+    }
     this.effects.warmed()
     this.stats0 = { calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
   }
@@ -2569,6 +2601,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.roomProbes?.dispose()
     this.steadyShadows.dispose()
     this.sun.shadow.map?.dispose()
+    releaseTranscoder(this.renderer)
     this.renderer.dispose()
     this.renderer.forceContextLoss()
     this.canvas.width = 0

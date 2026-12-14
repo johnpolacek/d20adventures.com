@@ -151,6 +151,10 @@ STAGE_OUT="test-results/${SET##*/}-$BUILD-r0" pnpm stage:verify \
 6. Once the independent design is ready, open both links in a browser. When the room changes size, test each opening shot and a shared position. B uses each room’s opening shot if the previous camera was at the opening or falls outside the new rooms. Use the existing controls in `ui/library.tsx` and camera handling in `ui/scene.tsx`. In Stage and Isometric, select encounters, cast and camera presets. Move freely, then press B twice with controls hidden. Compare position, target and field of view before and after each switch. Check the Look control, reloading each link, dated views and sibling sets. Verify both builds remain fully interactive.
 7. Extend `asset-library/environments.test.ts` for layout, build selection and isolation. Run `pnpm exec tsx --test asset-library/*.test.ts`, `pnpm --filter @d20/stage test`, `pnpm --filter @d20/stage check`, `pnpm typecheck`, the dream loop's plan, sight and director checks, and `pnpm packages:check`. Verify candidate map paths on disk separately. Package checks follow the played look.
 
+### Comparing renderer changes
+
+In a 3D place, press R or choose Renderer in Controls. The URL keeps `opt=before` or `opt=after` alongside the look, view, tier and named shot. A switch rebuilds the scene and restores the free camera. H hides the counters for captures. The local [rendering comparison](/settings/realm-of-myr/assets?compare=rendering) has pairs and the [scorecard](scorecards/geometry-detail-optimization.md) has individual shots.
+
 ### Taking a comparison into play
 
 1. Preserve the previous look in `looks-earlier.ts`. Keep its original dressing and any dated views that inherited from it. Use the model names in `alternatives.ts`. Check the library's B switch with a moved camera, the cast and a second encounter. Keep a sibling variant such as Dragonbone morning on its own look.
@@ -336,6 +340,20 @@ What `rig.py` does, in order:
 The report cannot see a skeleton that lies across the body. The first Garlan passed every number with his skeleton sideways. Only the frame strips in step 6 showed it.
 
 Nor can it see a figure rigged back to front. The rig tells front from back by the boots reaching forward of the shins, and a robe to the ankles has no shins. Wollandora passed every number facing backward: in the library she showed her back, and in the walk her knees bent the wrong way. `"turn": 2` in her `joints.json` turns her about. It is quarter turns added to the rig's own guess. Look at the first strip of every robed figure.
+
+### GPU texture copies
+
+Keep the original Meshopt GLBs. Generate separate `lodN.ktx2.glb` files from the finished copies. The packer uses UASTC level 2 and Zstandard with mipmaps, linear filtering for data and sRGB filtering for color. It aligns images to 4 × 4 blocks. Faces and normal maps keep the same high quality as the rest. On this Apple Silicon Mac the pinned npm package supplies Basis Universal 1.16.3.
+
+```sh
+npm exec --yes --package=@gpu-tex-enc/basis@1.16.4 -- sh -c 'BASISU=basisu-darwin-arm64 pnpm exec node scripts/heavy-lock.mjs ktx2 -- tsx asset-library/pipeline/ktx2.ts "$@"' sh \
+  asset-library/characters/{branka-hi3d,garlan-hi3d}/lod1.glb \
+  asset-library/characters/thalbern-skintokens/lod{0,1}.glb
+```
+
+Rebuild the matching copies whenever the originals change. Only enable reviewed copies in `packages/stage/src/figures/gltf.ts`. A device without block compression, a missing sibling or a failed decode falls back to the original. The self-hosted Basis transcoder comes from the installed Three.js release. Sync `public/stage/basis` with stage art and the sibling GLBs with the library. GLBs stay out of git.
+
+Played outdoor casts of four or more on Balanced and Mobile preload the small skin. It uses the same animated bones and its own inverse bind matrices. The camera selects it beyond 20 m under 8% of frame height, with hysteresis. Subjects, followed cast and speakers keep the closer skin.
 
 ### 5. Shelf
 
@@ -852,7 +870,6 @@ The owner, 2026-11-16, of the rod-hand Thalbern drawing a bow: "now his hand loo
 ## Not built
 
 - A fall and a talk clip. A roll.
-- Detail levels swapped by distance in the stage.
 - Blind scoring of looks and movement (`workflow-score-to-target`).
 - A home for shipped figures. About 5 MB a character is too heavy for git at 120 characters.
 - Props, and monsters that do not stand as a person does. An upright beast goes through as it is (A beast), and a beast on four legs through Hyper3D Low Poly and its quadruped rig (the Forest Drake).

@@ -314,6 +314,8 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
   // (20k tris, 1024px textures instead of 4096px): ~16x less GPU/IOSurface memory per figure and ~5x faster decode.
   const lowTier = opts?.tier === "balanced" || opts?.tier === "mobile"
   const detail = !lowTier && cast.filter((c) => presetOf(c) || figureOf(c.id)).length <= 3 ? "lod0" : "lod1"
+  // Only outdoor ensembles can fill a wide shot with tiny background skins.
+  const far = lowTier && !set.rooms?.length && cast.length > 3
   const env = q.figenv ? Number(q.figenv) : 0.55
   // &figrim=8fa8c8,0.5: a light of that colour and strength along the figures' edges.
   const [edge, strength] = q.figrim?.split(",") ?? []
@@ -330,6 +332,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
           ...(await motionOfFolder(folder)),
           ...preset,
           model: `${folder}/${detail}.glb`,
+          ...(far ? { farModel: `${folder}/lod2.glb` } : {}),
           env,
           ...(edge ? { rim: edge } : {}),
           ...(tint ? { tint } : {}),
@@ -337,7 +340,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
         return
       }
       const character = figureOf(c.id)
-      if (character) c.figure = { model: `${figureFolder(character)}/${detail}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(await motionOf(character)) }
+      if (character) c.figure = { ...(far ? { farModel: `${figureFolder(character)}/lod2.glb` } : {}), model: `${figureFolder(character)}/${detail}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(await motionOf(character)) }
     })
   )
   // On balanced/mobile tiers, let the quality tier keep bloom disabled (saves 10 HalfFloat targets + blur passes).

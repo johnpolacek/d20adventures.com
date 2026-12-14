@@ -197,15 +197,16 @@ export async function dress(stage: Stage, set: LookSet, maps: NonNullable<Look["
   const stones = set.objects.filter((p) => p.type === "standingStone") as unknown as Upright[]
   for (const [i, p] of stones.entries()) {
     const name = "static:" + (p.materials?.stone ?? "stone")
-    const original = stage.world.children.find((m) => m.name === name) as THREE.Mesh
+    const originals = stage.world.children.filter((m) => m.name === name) as THREE.Mesh[]
+    const original = originals[0]
     if (!original) throw new Error("Missing standing stone surface " + name)
     if (!hidden.has(original)) {
       hidden.add(original)
-      const visible = original.visible
-      original.visible = false
+      const visible = originals.map(m => m.visible)
+      for (const m of originals) m.visible = false
       restore.push(
         () => {
-          original.visible = visible
+          originals.forEach((m, i) => { m.visible = visible[i] })
         },
         weather(original.material as THREE.Material, granite, grain)
       )

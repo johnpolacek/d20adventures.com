@@ -1,3 +1,63 @@
+import metrics from "../comparisons/rendering/geometry.json"
+
+const scenes = {
+  Gates: "env=kordavos-south-gate&scene=welcome-to-kordavos/the-gates-of-kordavos",
+  Inn: "env=dragonbone-inn&scene=welcome-to-kordavos/the-dragonbone-inn&look=current",
+  Trail: "env=valkarr-forest-trail&scene=the-midnight-summons/broken-silence",
+}
+const views = [
+  ["Gates", "city", "The gate and Harvest Square", "Gatehouse masonry"],
+  ["Inn", "room", "Dragonbone Inn", "Common room"],
+  ["Inn", "doorway", "Through the back doorway", "Door frame and light"],
+  ["Inn", "staves", "Barrel by the bar", "Iron hoop and oak"],
+  ["Trail", "face", "Thalbern on the forest trail", "Eyes and skin"],
+] as const
+const live = (place: keyof typeof scenes, shot: string, tier = "high") =>
+  `?${scenes[place]}&view=stage&opt=after&tier=${tier}&shot=${shot}`
+
+function GeometryComparison() {
+  return (
+    <section id="geometry" className="scroll-mt-20">
+      <h2 className="mb-2 font-display text-2xl">Stage geometry and textures</h2>
+      <p>Open a shot and press R to switch renderers at the same camera. H hides the controls and counters.</p>
+      <nav className="my-4 flex flex-wrap gap-2">
+        <a className="up-btn" href={live("Gates", "ramparts", "balanced")}>Distant cast</a>
+        {views.map(([place, shot, title]) => <a className="up-btn" key={shot} href={live(place, shot)}>{title}</a>)}
+      </nav>
+      <p className="up-meta">Before → After · 1440 × 900 CSS pixels · 2× display · Motion off</p>
+      <div className="up-table my-3 overflow-x-auto">
+        <table className="w-full whitespace-nowrap text-right tabular-nums">
+          <thead>
+            <tr>{["Set", "Tier", "FPS", "Calls", "Triangles (k)", "Build (ms)", "Textures (MiB)"].map(h =>
+              <th key={h} className="px-2 py-2">{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {metrics.map(([place, tier, ...data]) => (
+              <tr key={place + tier} className="border-t border-[var(--up-line)]">
+                <th className="px-2 py-2">{place}</th>
+                <td className="px-2">{tier}</td>
+                {data.map((pair, i) => <td className="px-2" key={i}>{pair}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="up-meta">
+        Mean across authored shots, one build per set and tier. Estimated texture storage includes render targets where measured.
+        The live counter estimates material maps only. Splitting meshes adds calls in wide views.
+        The compressed files use less GPU memory and take more bytes to download.
+      </p>
+      {views.map(([place, shot, title, detail]) => (
+        <div key={shot} id={shot} className="mt-10 scroll-mt-20">
+          <h3 className="font-display text-xl"><a href={live(place, shot)}>{title} · Open live ↗</a></h3>
+          <Pair name={`geometry-${shot}`} title="High · Full frame" width={2160} height={1350} after="After" />
+          <Pair name={`geometry-${shot}-detail`} title={`${detail} · 2×`} width={880} height={520} after="After" />
+        </div>
+      ))}
+    </section>
+  )
+}
+
 // Paired, lossless captures. Keep rejected shader variants out of the live renderer.
 function Pair({ name, title, width, height, after }: { name: string; title: string; width: number; height: number; after: string }) {
   return (
@@ -28,10 +88,12 @@ export function RenderingComparison() {
           <p className="up-meta">Apple M3 · 8 GB · Open any image at full size.</p>
         </div>
         <nav>
+          <a className="up-btn" href="#geometry">Geometry</a>
           <a className="up-btn" href="#pier">River pier</a>
           <a className="up-btn" href="#strongbox">Strongbox</a>
         </nav>
       </header>
+      <GeometryComparison />
       <section id="pier" className="scroll-mt-20">
         <h2 className="mb-2 font-display text-2xl">Mordava River Pier</h2>
         <p>The Transaction, High at 1280 × 720. Both trials used six samples and a fixed screen pattern. We kept the original shaders.</p>

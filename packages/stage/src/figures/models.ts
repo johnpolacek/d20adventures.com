@@ -6,7 +6,8 @@ import { poseOncePerTick, quietBones, RestingGroup } from "../three-kit"
 import { crouchClip, figureClips, isRigged, MOVE_NAMES, STRIKE } from "./clips"
 import { type Armed, arm } from "./fight"
 import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } from "./gaits"
-import { gltfLoader } from "./gltf"
+import { bindDistanceSkin, useDistantSkin } from "./distance"
+import { loadModel } from "./gltf"
 import { carry, fingered, type Grasp, grasp, wield } from "./hold"
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
 import { prepareFigurePicking } from "./picking"
@@ -30,6 +31,7 @@ import type { MoveKind } from "./uses"
 
 export interface FigureSpec {
   model: string
+  farModel?: string
   idle?: string
   hit?: string
   fall?: string
@@ -133,6 +135,7 @@ interface Model {
   gaits: { gait: Gait; action: THREE.AnimationAction; speed: number; share: number }[]
   // The crouch (clips.ts), laid over the rest, and how far into it the figure is, 0 standing to 1 low.
   crouch: THREE.AnimationAction | null
+  skins: ReturnType<typeof bindDistanceSkin>
   lowT: number
   // The move it is making, once through, and the way it turns to make it.
   move: { clip: string; action: THREE.AnimationAction; t: number; held?: boolean } | null
@@ -210,13 +213,17 @@ export class Models {
   private reflection: THREE.Texture | null = null
   private readonly reflective = new Set<Mat>()
   private disposed = false
+  subjects: string[] = []
+  speaking = new Map<string, number>()
+  lodRevision = 0
   // The weapon each cast member keeps ready, for a figure that loads after it was asked.
   private readied = new Map<string, "bow" | "blade">()
   constructor(
     private cast: CastMember[],
     private shared: SharedUniforms,
     private standees: Standees,
-    private renderer?: THREE.WebGLRenderer
+    private renderer?: THREE.WebGLRenderer,
+    private optimized = true
   ) {
     this.group.name = "models"
   }
@@ -249,13 +256,13 @@ export class Models {
     const wanted = this.cast.filter((c) => c.figure)
     if (!wanted.length) return
     const sceneSeed = wanted.map((c) => c.id).join(",")
-    const loader = await gltfLoader()
+    const renderer = this.optimized ? this.renderer : undefined
     if (this.disposed || signal?.aborted) return
     await Promise.all(
       wanted.map(async (c, index) => {
         try {
           const spec = c.figure as FigureSpec
-          const gltf = await loader.loadAsync(spec.model)
+          const gltf = await loadModel(spec.model, renderer)
           if (this.disposed || signal?.aborted) {
             this.disposeScene(gltf.scene)
             return
@@ -265,7 +272,13 @@ export class Models {
             this.disposeScene(gltf.scene)
             return
           }
-          this.make(c, spec, gltf, room, { index, count: wanted.length, sceneSeed })
+          const far = renderer && spec.farModel ? await loadModel(spec.farModel, renderer).catch(() => null) : null
+          if (this.disposed || signal?.aborted) {
+            this.disposeScene(gltf.scene)
+            if (far) this.disposeScene(far.scene)
+            return
+          }
+          this.make(c, spec, gltf, room, { index, count: wanted.length, sceneSeed }, far?.scene)
         } catch (error) {
           if (!this.disposed && !signal?.aborted) {
             console.warn(`[stage] figure for ${c.id} failed, showing the standee`, error)
@@ -321,7 +334,8 @@ export class Models {
     given: FigureSpec,
     gltf: { scene: THREE.Group; animations: THREE.AnimationClip[] },
     room: THREE.Texture | null,
-    slot: { index: number; count: number; sceneSeed: string } = { index: 0, count: 1, sceneSeed: "" }
+    slot: { index: number; count: number; sceneSeed: string } = { index: 0, count: 1, sceneSeed: "" },
+    distant?: THREE.Group
   ) {
     const root = gltf.scene
     for (const name of given.hide ?? []) root.getObjectByName(name)?.removeFromParent()
@@ -403,6 +417,8 @@ export class Models {
     carried?.update()
     const meshes: THREE.Mesh[] = []
     const rim = spec.rim ? new THREE.Color(spec.rim.color).multiplyScalar(spec.rim.strength) : undefined
+    const skins = distant ? bindDistanceSkin(root, distant) : null
+    if (distant && !skins) this.disposeScene(distant)
     const materials = new Map<THREE.Material, Mat>()
     let triangles = 0
     root.traverse((o) => {
@@ -411,7 +427,7 @@ export class Models {
       // A skinned mesh is culled by its bind pose, which a fallen figure has left.
       o.frustumCulled = false
       o.userData.castId = cast.id
-      if (o instanceof THREE.SkinnedMesh) prepareFigurePicking(o)
+      if (o instanceof THREE.SkinnedMesh) prepareFigurePicking(o, this.optimized)
       const src = o.material as Mat
       if (!materials.has(src)) {
         const made = figureMaterial(src, this.shared, !!spec.ownLight, !rigged && !hands, rim)
@@ -469,6 +485,7 @@ export class Models {
       walk,
       gaits,
       crouch,
+      skins,
       lowT: this.standees.low.has(cast.id) ? 1 : 0,
       carried,
       move: null,
@@ -703,7 +720,25 @@ export class Models {
   update(dt: number, motion: boolean, camera: THREE.Camera) {
     if (!this.on) return
     const step = motion ? dt : 0
+    camera.updateMatrixWorld()
+    const view = camera.matrixWorldInverse.elements
     for (const m of this.items.values()) {
+      for (const mesh of m.meshes) {
+        if (mesh.frustumCulled && mesh instanceof THREE.SkinnedMesh) mesh.boundingSphere = null as unknown as THREE.Sphere
+      }
+      const skins = m.skins
+      if (skins) {
+        const { x, y = 0, z, id, height } = m.cast
+        const depth = -(view[2] * x + view[6] * (y + height * 0.5) + view[10] * z + view[14])
+        const far = !this.subjects.includes(id) && (this.speaking.get(id) ?? 0) <= performance.now() &&
+          useDistantSkin(depth, height, camera.projectionMatrix.elements[5], skins.distant)
+        if (far !== skins.distant) {
+          skins.distant = far
+          for (const mesh of skins.near) mesh.visible = !far
+          for (const mesh of skins.far) mesh.visible = far
+          this.lodRevision++
+        }
+      }
       const c = m.cast
       const down = this.standees.down.has(c.id)
       const length = m.fall?.getClip().duration ?? 1
@@ -822,7 +857,10 @@ export class Models {
       m.carried?.dispose()
       m.armed?.dispose()
       if (m.given?.item) disposePropObject(m.given.item)
-      for (const mesh of m.meshes) mesh.geometry.dispose()
+      for (const mesh of m.meshes) {
+        if (mesh instanceof THREE.SkinnedMesh) mesh.skeleton.dispose()
+        mesh.geometry.dispose()
+      }
       for (const mat of m.materials) disposeMaterial(mat, seen)
     }
     this.items.clear()

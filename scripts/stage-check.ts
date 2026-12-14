@@ -42,7 +42,7 @@ async function checkSet(label: string, raw: unknown) {
   const built = buildSetGeometry(set, lib, { parts: true })
   let vertices = 0
   const byMaterial: [string, number][] = []
-  for (const [m, bucket] of built.batch.buckets) {
+  for (const [m, bucket] of built.batch.entries()) {
     const v = bucket.count
     vertices += v
     byMaterial.push([m.name, v])
@@ -57,7 +57,7 @@ async function checkSet(label: string, raw: unknown) {
   for (const p of people) kinds[p.kind] = (kinds[p.kind] ?? 0) + 1
   const ms = Math.round(performance.now() - t0)
   console.log(
-    `PASS set ${label}: ${built.placed} objects placed, ${built.batch.buckets.size} materials in use, ${(vertices / 3 / 1e6).toFixed(2)}M static triangles, ${built.footprints.length} footprints, ${built.anchors.length} anchors, ${people.length} people (${people.filter((p) => p.walker).length} walking) in ${ms} ms`
+    `PASS set ${label}: ${built.placed} objects placed, ${built.batch.cells.size} materials in use, ${(vertices / 3 / 1e6).toFixed(2)}M static triangles, ${built.footprints.length} footprints, ${built.anchors.length} anchors, ${people.length} people (${people.filter((p) => p.walker).length} walking) in ${ms} ms`
   )
   byMaterial.sort((a, b) => b[1] - a[1])
   console.log(
@@ -71,7 +71,7 @@ async function checkSet(label: string, raw: unknown) {
       .map(([k, n]) => `${k} ${n}`)
       .join(", ")}`
   )
-  const unused = Object.keys(set.materials).filter((n) => ![...built.batch.buckets.keys()].some((m) => m.name === n))
+  const unused = Object.keys(set.materials).filter((n) => ![...built.batch.cells.keys()].some((m) => m.name === n))
   if (unused.length) console.log(`  unused materials: ${unused.join(", ")}`)
   // What touches nothing and stands off the ground (spec/rest.ts). Floaters warn and do not fail yet.
   const floaters = findFloaters(built.parts, set.materials)

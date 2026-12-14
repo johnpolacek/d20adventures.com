@@ -483,9 +483,12 @@ export default function PipelinePage() {
               ]}
             >
               <p>
-                Every figure ships as three copies, quantized and packed with Meshopt compression so a full 200,000-triangle model weighs about 4 MB instead of 12 MB. The full model stands
-                when three or fewer figures share a scene, since the camera goes right up to a face. A crowd stands at the middle level. Fourteen figures at full detail cost a third of the
-                frame rate.
+                Each figure has three copies. Meshopt packs the shapes. High and Ultra use the full copy for small casts. Balanced and Mobile start with the middle copy.
+                In a wide outdoor shot, faraway figures can use the light copy on the same moving skeleton. The camera keeps the closer copy for the people it follows.
+              </p>
+              <p>
+                We also pack selected figures and props with KTX2. The browser can keep these textures compressed on the graphics chip. That saves memory but can add to the download.
+                The original files still work on devices without texture compression. Repeated barrels share a mesh in each room. Balanced and Mobile use the smaller bake.
               </p>
               <div className="up-table">
                 <table>

@@ -24,8 +24,8 @@ import { buildLibrary, trialParent } from "../library"
 
 const ROOT = "asset-library/characters"
 const PROPS_ROOT = "asset-library/props"
-const PUBLIC = ["lod0.glb", "lod1.glb", "lod2.glb", "front.webp", "thumb.webp", "figure.json"]
-const PROP_PUBLIC = ["lod0.glb", "lod1.glb", "thumb.png", "preview.png", "parts.json", "report.json", "maps/albedo.png", "maps/orm.png", "maps/normal.png"]
+const PUBLIC = ["lod0.glb", "lod1.glb", "lod0.ktx2.glb", "lod1.ktx2.glb", "lod2.glb", "front.webp", "thumb.webp", "figure.json"]
+const PROP_PUBLIC = ["lod0.glb", "lod1.glb", "lod0.ktx2.glb", "lod1.ktx2.glb", "thumb.png", "preview.png", "parts.json", "report.json", "maps/albedo.png", "maps/orm.png", "maps/normal.png"]
 const PRIVATE = [
   ...["character.json", "sheet.png", "apose-front.png", "apose-back.png", "joints.json", "tripo.json", "source.glb", "rig.json"],
   // A figure pilot.ts made: the generators' answers, the model as it came and as it was rigged, and close-up faces.

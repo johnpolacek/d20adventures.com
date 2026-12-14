@@ -37,6 +37,16 @@ pnpm props:mcp --setup              # one-time local install of Blender Lab MCP 
 pnpm props:mcp                      # optional short-lived headless Blender MCP socket on wear-library.blend
 ```
 
+## KTX2 copies
+
+For a reviewed prop, add `--ktx2` to the build. After Blender exports the two ordinary WebP GLBs, `run.ts` packs Meshopt, then runs the [shared Basis packer](../README.md#gpu-texture-copies) for each level. To regenerate the barrel from an existing bake on Apple Silicon, run
+
+```sh
+npm exec --yes --package=@gpu-tex-enc/basis@1.16.4 -- sh -c 'BASISU=basisu-darwin-arm64 pnpm props:build barrel --pack-only --ktx2'
+```
+
+The original and compressed GLBs live together. Check the two barrel hoops at `?env=dragonbone-inn&view=stage&scene=welcome-to-kordavos/the-dragonbone-inn&shot=staves` with R. Balanced and Mobile load lod1. The globe retains lod0 for its custom chart.
+
 ## Blender Lab MCP (Memory-Safe Setup)
 
 Registered in `.mcp.json` as `blender` via `pnpm props:mcp:server` (GPL-3.0-or-later, kept outside the repo at `~/.local/share/blender-mcp`; uses `BLENDER_USER_RESOURCES` so personal Blender preferences are untouched).

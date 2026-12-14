@@ -88,7 +88,7 @@ function setPlan(raw: unknown) {
   const box: [number, number, number, number] = spots.length
     ? [Math.min(...spots.map((p) => p[0])) - ROOM, Math.min(...spots.map((p) => p[1])) - ROOM, Math.max(...spots.map((p) => p[0])) + ROOM, Math.max(...spots.map((p) => p[1])) + ROOM]
     : [set.camera.min[0], set.camera.min[2], set.camera.max[0], set.camera.max[2]]
-  const water = waterRings(built.batch.buckets, set.materials, box).map((ring) => ring.map(([x, z]) => pt(x, z)))
+  const water = waterRings(built.batch.entries(), set.materials, box).map((ring) => ring.map(([x, z]) => pt(x, z)))
   const hazards = extractSetHazards(set)
   const plan: SetPlan = setPlanSchema.parse({
     id,

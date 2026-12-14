@@ -484,3 +484,20 @@ body:has(.up-lib-open:is(.is-bare, .is-expanded)) [data-site-header] {
   text-overflow: ellipsis;
   color: var(--up-faint);
 }
+
+.up-render-hud {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  border-radius: 4px;
+  color: var(--up-text);
+  background: color-mix(in srgb, var(--up-bg) 92%, transparent);
+  font: 12px/1.4 var(--up-ui);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.up-lib-open.is-bare .up-render-hud {
+  display: none;
+}

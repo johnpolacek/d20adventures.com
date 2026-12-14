@@ -106,6 +106,9 @@ interface BaseCacheEntry {
   uv: Float32Array | null
   color: Float32Array | null
   count: number
+  cx: number
+  cy: number
+  cz: number
   sx: number
   sy: number
   sz: number
@@ -145,7 +148,7 @@ function getBaseEntry(geo: THREE.BufferGeometry, flat: boolean): BaseCacheEntry 
     if (z < minZ) minZ = z
     if (z > maxZ) maxZ = z
   }
-  entry = { pos, norm, uv, color, count, sx: maxX - minX, sy: maxY - minY, sz: maxZ - minZ }
+  entry = { pos, norm, uv, color, count, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, cz: (minZ + maxZ) / 2, sx: maxX - minX, sy: maxY - minY, sz: maxZ - minZ }
   if (g !== geo) g.dispose()
   map.set(geo, entry)
   return entry
@@ -470,7 +473,7 @@ function transformPosNormInto(chunk: FlatChunk, bucket: FlatBucket, pOff: number
 
 const CHUNK_VERTS = 4096
 function allocChunk(bucket: FlatBucket, minVerts: number): FlatChunk {
-  const cap = minVerts > CHUNK_VERTS ? minVerts : CHUNK_VERTS
+  const cap = Math.max(minVerts, bucket.count ? CHUNK_VERTS : 512)
   const chunk: FlatChunk = {
     pos: new Float32Array(cap * 3),
     norm: new Float32Array(cap * 3),
@@ -520,18 +523,62 @@ export interface Sink {
   add(geo: THREE.BufferGeometry, material: THREE.Material, matrix?: THREE.Matrix4 | null, opts?: AddOptions): THREE.BufferGeometry | null
 }
 
-// Static geometry merged by material: one draw call (plus its shadow) per material for the whole set.
+type Rooms = readonly { box: readonly number[] }[]
+export interface Partition {
+  cellSize?: number
+  rooms?: Rooms
+  minVertices?: number
+}
+
+// A cell is a routing hint only. Bounds always include the complete transformed piece.
+function cellKey(base: BaseCacheEntry, matrix: THREE.Matrix4 | null, { rooms, cellSize }: Partition) {
+  const e = matrix?.elements
+  const x = e ? e[0] * base.cx + e[4] * base.cy + e[8] * base.cz + e[12] : base.cx
+  const z = e ? e[2] * base.cx + e[6] * base.cy + e[10] * base.cz + e[14] : base.cz
+  if (rooms?.length) return rooms.findIndex(({ box }) => x >= box[0] && x <= box[3] && z >= box[2] && z <= box[5])
+  if (!cellSize) return 0
+  return Math.floor(x / cellSize + 0.5) + 65536 * Math.floor(z / cellSize + 0.5)
+}
+
+// Coalesce sparse outdoor cells after sight rasterization. A few fence slats
+// aren't worth another draw. Append the chunks without copying their arrays.
+function combine(a: FlatBucket, b: FlatBucket) {
+  a.chunks.push(...b.chunks)
+  a.count += b.count
+  a.minX = Math.min(a.minX, b.minX)
+  a.minY = Math.min(a.minY, b.minY)
+  a.minZ = Math.min(a.minZ, b.minZ)
+  a.maxX = Math.max(a.maxX, b.maxX)
+  a.maxY = Math.max(a.maxY, b.maxY)
+  a.maxZ = Math.max(a.maxZ, b.maxZ)
+}
+
 export class Batch implements Sink {
-  buckets = new Map<THREE.Material, FlatBucket>()
+  readonly cells = new Map<THREE.Material, Map<number, FlatBucket>>()
   vertices = 0
-  constructor(private keepPieces = false) {}
+  constructor(private keepPieces = false, private partition?: Partition) {}
+
+  *entries(minVertices = 0): Generator<[THREE.Material, FlatBucket]> {
+    for (const [material, cells] of this.cells) {
+      let small: FlatBucket | undefined
+      for (const bucket of cells.values()) {
+        if (bucket.count >= minVertices) yield [material, bucket]
+        else if (!small) small = bucket
+        else combine(small, bucket)
+      }
+      if (small) yield [material, small]
+    }
+  }
   add(geo: THREE.BufferGeometry, material: THREE.Material, matrix: THREE.Matrix4 | null = null, { uv = "planar", r = 1, extra = null, flat = false, skipSight = false }: AddOptions = {}) {
     const base = getBaseEntry(geo, flat)
     const count = base.count
-    let bucket = this.buckets.get(material)
+    let cells = this.cells.get(material)
+    if (!cells) this.cells.set(material, (cells = new Map()))
+    const key = this.partition && !material.transparent && !material.userData.mirror ? cellKey(base, matrix, this.partition) : 0
+    let bucket = cells.get(key)
     if (!bucket) {
       bucket = createFlatBucket(material)
-      this.buckets.set(material, bucket)
+      cells.set(key, bucket)
     }
     let chunk = bucket.chunks.length ? bucket.chunks[bucket.chunks.length - 1] : null
     if (!chunk || chunk.count + count > chunk.cap) chunk = allocChunk(bucket, count)
@@ -592,7 +639,7 @@ export class Batch implements Sink {
   }
   flush(parent: THREE.Object3D, { cast = true, receive = true } = {}) {
     const meshes: THREE.Mesh[] = []
-    for (const [material, bucket] of this.buckets) {
+    for (const [material, bucket] of this.entries(this.partition?.minVertices)) {
       const count = bucket.count
       if (!count) continue
       const chunks = bucket.chunks
@@ -618,10 +665,16 @@ export class Batch implements Sink {
       m.receiveShadow = receive
       m.matrixAutoUpdate = false
       m.name = `static:${material.name}`
+      const rooms = this.partition?.rooms
+      if (rooms) {
+        const room = rooms.findIndex(({ box: b }) => bucket.minX >= b[0] && bucket.minY >= b[1] && bucket.minZ >= b[2] &&
+          bucket.maxX <= b[3] && bucket.maxY <= b[4] && bucket.maxZ <= b[5])
+        m.userData.room = room < 0 ? "exterior" : room
+      }
       parent.add(m)
       meshes.push(m)
     }
-    this.buckets.clear()
+    this.cells.clear()
     return meshes
   }
 }

@@ -10,7 +10,7 @@
 //      loads, and places scaled copies at the exact transforms.
 
 import type { Stage } from "@d20/stage"
-import { gltfLoader } from "@d20/stage/figures/gltf"
+import { loadModel } from "@d20/stage/figures/gltf"
 import { served } from "@d20/stage/served"
 import * as THREE from "three"
 
@@ -238,7 +238,9 @@ function candleHalo() {
 // after the GLB succeeds, and stand scaled copies at every recorded placement.
 export async function standProps(stage: Stage, placements: PropPlacement[], { env = 0.55 } = {}) {
   if (!placements.length) return { stop: () => {} }
-  const loader = await gltfLoader()
+  const renderer = stage.flags.optimized === false ? undefined : stage.renderer
+  const light = renderer && (stage.tier === "balanced" || stage.tier === "mobile")
+  const instances: THREE.InstancedMesh[] = []
   const group = new THREE.Group()
   group.name = "hero-props"
 
@@ -256,9 +258,12 @@ export async function standProps(stage: Stage, placements: PropPlacement[], { en
   await Promise.all(
     [...byType.entries()].map(async ([type, list]) => {
       const def = list[0].def
-      const url = served(`/asset-library/props/${def.id}/${def.file ?? "lod0.glb"}`)
+      const base = served(`/asset-library/props/${def.id}/`)
+      const url = base + (def.file ?? "lod0.glb")
       try {
-        const gltf = await loader.loadAsync(url)
+        const gltf = light && !def.file && def.id !== "globe"
+          ? await loadModel(base + "lod1.glb", renderer).catch(() => loadModel(url, renderer))
+          : await loadModel(url, renderer)
         if (stopped) {
           disposeObject(gltf.scene)
           return
@@ -270,8 +275,10 @@ export async function standProps(stage: Stage, placements: PropPlacement[], { en
         const baseY = box.min.y
         if (def.id === "globe") globeChart(stage, template)
 
+        const parts: THREE.Mesh[] = []
         template.traverse((o) => {
           if (!(o instanceof THREE.Mesh)) return
+          parts.push(o)
           o.castShadow = true
           o.receiveShadow = true
           for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -286,9 +293,15 @@ export async function standProps(stage: Stage, placements: PropPlacement[], { en
           if (m.name.startsWith(`static:${PREFIX}${type}-`)) m.visible = false
         })
 
+        // Meshopt can put a translation and a quantization scale on the child.
+        // Compose the same holder * scaled root * child as the original clone.
+        const part = parts[0]
+        const batch = renderer && list.length > 1 && parts.length === 1 && def.id !== "globe" && !(part instanceof THREE.SkinnedMesh)
+        const child = batch ? template.matrixWorld.clone().invert().multiply(part.matrixWorld) : null
+        const groups = new Map<number, THREE.Matrix4[]>()
+        loadedRoots.push(template)
         for (let i = 0; i < list.length; i++) {
           const p = list[i]
-          const inst = i === 0 ? template : template.clone(true)
           const sx = nat.x > 1e-4 ? p.width / nat.x : 1
           const sy = nat.y > 1e-4 ? p.height / nat.y : 1
           const sz = nat.z > 1e-4 ? p.depth / nat.z : 1
@@ -296,9 +309,24 @@ export async function standProps(stage: Stage, placements: PropPlacement[], { en
           holder.name = `hero-prop:${type}:${i}`
           holder.position.set(p.position[0], p.position[1], p.position[2])
           holder.quaternion.set(p.quaternion[0], p.quaternion[1], p.quaternion[2], p.quaternion[3])
-          inst.scale.set(sx, sy, sz)
-          inst.position.set(0, -baseY * sy, 0)
-          holder.add(inst)
+          if (child) {
+            holder.updateMatrix()
+            const scale = new THREE.Matrix4().compose(new THREE.Vector3(0, -baseY * sy, 0), template.quaternion, new THREE.Vector3(sx, sy, sz))
+            const matrix = holder.matrix.clone().multiply(scale).multiply(child)
+            if (!part.geometry.boundingBox) part.geometry.computeBoundingBox()
+            const bounds = part.geometry.boundingBox!.clone().applyMatrix4(matrix)
+            const room = stage.roomVisibility ? stage.set.rooms.findIndex(({ box: b }) =>
+              bounds.min.x >= b[0] && bounds.min.y >= b[1] && bounds.min.z >= b[2] &&
+              bounds.max.x <= b[3] && bounds.max.y <= b[4] && bounds.max.z <= b[5]) : -1
+            const matrices = groups.get(room) ?? []
+            matrices.push(matrix)
+            groups.set(room, matrices)
+          } else {
+            const inst = i === 0 ? template : template.clone(true)
+            inst.scale.set(sx, sy, sz)
+            inst.position.set(0, -baseY * sy, 0)
+            holder.add(inst)
+          }
           if (type === "candleStand" || type === "candle-stand-archive") {
             halo ??= candleHalo()
             const glow = new THREE.Sprite(halo.material)
@@ -306,8 +334,17 @@ export async function standProps(stage: Stage, placements: PropPlacement[], { en
             glow.scale.setScalar(0.68)
             holder.add(glow)
           }
-          group.add(holder)
-          if (i === 0) loadedRoots.push(template)
+          if (holder.children.length) group.add(holder)
+        }
+        for (const [room, matrices] of groups) {
+          const mesh = new THREE.InstancedMesh(part.geometry, part.material, matrices.length)
+          mesh.name = `hero-prop:${type}:${room}`
+          mesh.userData.room = room < 0 ? "exterior" : room
+          matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
+          mesh.castShadow = mesh.receiveShadow = true
+          stage.roomVisibility?.members.push(mesh)
+          group.add(mesh)
+          instances.push(mesh)
         }
       } catch (err) {
         console.warn(`[hero-props] failed to load ${url}, keeping built ${type}:`, err)
@@ -322,6 +359,11 @@ export async function standProps(stage: Stage, placements: PropPlacement[], { en
       stopped = true
       group.removeFromParent()
       halo?.dispose()
+      for (const mesh of instances) {
+        const members = stage.roomVisibility?.members
+        if (members?.includes(mesh)) members.splice(members.indexOf(mesh), 1)
+        mesh.dispose()
+      }
       for (const r of loadedRoots) disposeObject(r)
     },
   }

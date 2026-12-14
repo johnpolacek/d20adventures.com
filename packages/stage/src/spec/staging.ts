@@ -38,6 +38,7 @@ const castMember = z
     figure: z
       .object({
         model: assetUrl,
+        farModel: assetUrl.optional(),
         idle: z.string().max(80).optional(),
         hit: z.string().max(80).optional(),
         fall: z.string().max(80).optional(),
