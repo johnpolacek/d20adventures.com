@@ -12,6 +12,7 @@
 // read at a glance. Run it with --look=play, as the game shows the set.
 // --stagings=a,b checks several stagings in one run, and --night every staging whose set is graded for moonlight.
 // --light checks the light alone, for a quick pass over many stagings.
+// --interior checks the running spots, room bounce, reflections and light count in furnished rooms.
 // --set=realm-of-myr/valkarr-forest-trail checks all registered stagings of a set. Use --look=play for the game,
 // --alternative=fable for its previous build. --min-fps=12 checks the measured frame rate in each shot.
 // Env: STAGE_BASE (http://localhost:3057), STAGE_CDP_PORT (9478), STAGE_OUT (test-results/stage-verify).
@@ -65,6 +66,8 @@ if (!Number.isFinite(minFps) || minFps < 0 || (minFps && process.argv.includes("
 const motion = process.argv.includes("--motion")
 // Light alone: no frame stats or budgets, and only a dark cast member's crop is written. About four times as quick.
 const lightOnly = process.argv.includes("--light")
+const interior = process.argv.includes("--interior")
+if (interior && look !== "play") throw new Error("--interior requires --look=play")
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 type Msg = { id?: number; method?: string; params?: any; result?: any; error?: unknown }
@@ -193,9 +196,33 @@ async function main() {
     if (!lit) console.log(`NOTE: ${name}: no played look${look === "play" ? "" : " asked for"}, light not judged`)
     if (lightOnly && !lit) continue
     const shots = (await ev<string[]>("Object.keys(window.__stage.shots)")).filter((s) => !onlyShots || onlyShots.includes(s))
+    let checkedInterior = false
     for (const shot of shots) {
       await ev(`window.__stage.shot(${JSON.stringify(shot)}, { instant: true })`)
       await delay(motion ? 1600 : lightOnly ? 600 : 900)
+      if (interior) {
+        // Count what the renderer actually uses, including extra lights added by the look.
+        const rig = await ev<{ active: number; shadows: number; bounce: boolean; reflections: boolean } | null>(`(() => {
+          const s = window.__stage, state = s.roomLighting.state
+          if (state.kind !== "indoors" || !state.room.probe && !state.room.spots?.length) return null
+          let active = 0, shadows = 0, bounce = false
+          s.scene.traverseVisible(light => {
+            if (!light.isLight || light.intensity <= 0) return
+            active++
+            if (light.isSpotLight && light.castShadow && light.shadow.intensity > 0 && light.shadow.map) shadows++
+            if (light.isLightProbe && light.sh.coefficients[0].lengthSq() > 0) bounce = true
+          })
+          const env = s.models.reflection
+          const reflections = !!env && s.scene.environment === env && [...s.models.reflective].every(m => m.envMap === env)
+          return { active, shadows, bounce, reflections }
+        })()`)
+        if (rig) {
+          checkedInterior = true
+          const line = `${name}/${shot}: ${rig.active} lights, ${rig.shadows} shadow spots, bounce ${rig.bounce}, room reflections ${rig.reflections}`
+          if (rig.active > 10 || !rig.shadows || rig.shadows > 3 || !rig.bounce || !rig.reflections) fail(line)
+          else pass(line)
+        }
+      }
       if (!lightOnly) {
         // Frame stats over a second of rendering.
         const sample = "({ ...window.__stage.stats(), at: performance.now() })"
@@ -277,6 +304,7 @@ async function main() {
         } else if (lit) pass(light)
       }
     }
+    if (interior && !checkedInterior) fail(`${name}: no selected shot used an interior probe or spots`)
   }
   if (dark.length) console.log(`\nToo dark, under ${BRIGHT.cast}:\n  ${dark.join("\n  ")}`)
   if (cdp.exceptions.length) fail(`page exceptions: ${cdp.exceptions.slice(0, 5).join(" | ")}`)

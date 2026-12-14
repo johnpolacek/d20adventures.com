@@ -102,6 +102,35 @@ Run `pnpm stage:brief "Old Standing Stones"` with the place name or full set id.
 - **Build depth in layers.** At Valkarr, heavy branches frame a path through a dark foreground, pale mist catches between the trunks and the far trees overlap beyond it. Keep wet reflections local to canopy gaps. Use the Stage's `mist` banks for movement and lens focus for distance blur. Test each separately. If a bank crosses the cast or a straight edge appears against the floor, move it behind the action and check the full orbit. Preserve the dark horizon. Tune the figure's fill and rim light before raising exposure across the forest.
 - **Judge in motion.** Walk the approach and play the reveal with the cast present. Check the near and far ends of the move, the midpoint and the instant a subject comes out of cover. Look for fog edges, duplicate shadows, foliage clipping, focus jumps and early reveals. Check the cuts in story order. A better still can make a worse scene.
 
+### Lighting an interior
+
+Start new live rooms with one to three visible sources. Aim a low fire across stone, an overhead fixture down onto the action, or a wall lamp back at the plaster. Pick only the ones the place has. Use the [Dragonbone Inn](scorecards/dragonbone-inn-look.md#firelight-2026-12-13) as a technical example. Its JSON has hand edits. Do not regenerate it from the old script.
+
+Use `interiorLighting` from `@d20/stage/interior-lighting` in a set script or a preview look. It returns ordinary JSON data. The fixture presets supply soft falloff, cached shadows, a soft fire pattern and a 512 or 1024 px map. Place the source just clear of its casing. Set the aim, reach and color for this room in world coordinates, in metres with Y up. An optional `angle` is the half angle in degrees.
+
+```ts
+import { interiorLighting } from "@d20/stage/interior-lighting"
+
+const light = interiorLighting({
+  fixtures: [
+    { kind: "hearth", at: [-3.1, 0.4, 0], target: [-3.9, 0.9, 0.5], color: "#ffb870", intensity: 18, distance: 4 },
+    { kind: "overhead", at: [0, 2.6, 0], target: [0, 0.8, 0.3], color: "#ffd09a", intensity: 15, distance: 5 },
+    { kind: "wall", at: [3.5, 1.8, 2], target: [4, 1.5, 2.3], color: "#ffad54", intensity: 7, distance: 2 },
+  ],
+  lights: [{ at: [0, 1.6, -2.7], color: "#839fd8", intensity: 3, distance: 3 }],
+  bounce: 0.5,
+})
+```
+
+- **New set.** Spread `...light` into the room alongside its `box`. The cellar and tunnel kits take `rooms` too. The box must contain the camera and its center must be clear for the six room views. Keep the outdoor lights in `atmosphere`. For hand-authored JSON the equivalent fields are `spots`, `lights` and `probe: { intensity: 0.5, reflections: true }`. The probe captures once after dressing. Stage handles reflections and protects bright pixels from ambient occlusion.
+- **New look on an existing set.** Give the preview `roomLights: [light]` for the first room, or `[null, light]` for the second. A plain point array still restores a dated rig. Keep the previous look and game default intact. Avoid stacking `isolamps` on a room. Start sealed interiors with `isofill: "0"` and no sun or hemisphere wash. Add only enough local fill for faces. Count all active sources, including the probe, toward ten. Tune `figenv` under the actual room reflections.
+- **Figures and props.** Keep room shadows and reflected glare out of the base color. Check a face, dark cloth, worn metal and the nearest prop in the intended room. Look for detached feet, duplicate shadows, blown lamp glass, hard circles and fake shafts. Check that practical lights visibly reach the intended surfaces.
+- **Proof.** Add `--interior` to the [comparison checks](#building-a-live-comparison) for stagings that visit the lit rooms. Include a camera in each one. The check skips plain rooms and fails if no lit room was exercised. Verify every other staging normally. Compare matched empty and populated shots with the previous build at the same tier and lens. Keep the faster or equally fast result that wins blind and preserves the cast. Check the opening load, room transitions, cast light, calls, triangles and FPS in the scorecard.
+
+```sh
+pnpm stage:verify --look=play --interior --set=realm-of-myr/dragonbone-inn --tiers=balanced,high --min-fps=12
+```
+
 ### Building a live comparison
 
 Start here when rebuilding a place. Leave the existing game default and dated views intact until the owner chooses a build.

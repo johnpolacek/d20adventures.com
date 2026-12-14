@@ -5,6 +5,7 @@
 // Used by scripts/stage-sets/catacombs.ts.
 
 import { readFileSync } from "node:fs"
+import type { SetSpecInput } from "@d20/stage/spec/set"
 import type { Obj, V2, V3 } from "./street"
 
 export type Tone = "green" | "blue" | "frost"
@@ -19,6 +20,7 @@ export interface TunnelDress {
   objects: Obj[]
   materials?: Obj
   lights: Obj[]
+  rooms?: SetSpecInput["rooms"]
   marks?: Record<string, Obj>
   shots: Record<string, Obj>
   crowd?: Obj
@@ -115,6 +117,7 @@ export function tunnelSet(d: TunnelDress): Obj {
       grade: t.grade,
       wind: 0.05,
     },
+    rooms: d.rooms,
     camera: { near: 0.05, far: 300, min: [x0, y0, z0], max: [x1, y1, z1], maxDistance: 22 },
     materials: { ...keep, ...TUNNEL_MATERIALS, ...(d.materials ?? {}) },
     objects: d.objects,

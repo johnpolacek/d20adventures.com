@@ -18,6 +18,7 @@ Use the loop for a built environment, including one with old paintings still in 
 3. For a fresh interpretation, study the original layout, current structural data, camera paths and neighboring scenes first. Keep the competing build's art, implementation, renders and scores out of the design and judging rounds. Develop a distinct concept, then register your own first pass for round 0. Aim for the richness of illustrated 5E fantasy art in live 3D. Replace any geometry, materials, lighting or effects that hold it back.
 4. For a place already in play, deliver a separate interactive 3D version in the Asset Library. Preserve the game default until John chooses a version. For an explicit refinement of an existing version, iterate on that version.
 5. Check the story hotspots and close camera views for props that need custom work. Reuse existing assets first. For new or revised props, apply the [hero prop workflow](../../../asset-library/props/README.md#choosing-the-source) automatically. Finish local Blender work before starting the capture server and browser. Check the baked swaps in every affected shot.
+6. For a live interior, follow [Lighting an interior](../../../asset-library/README.md#lighting-an-interior) before round 0. Name the light source and the surface it reaches in each target. Include the pool, cast shadows and room reflections in the critical features. Use the interior check for the relevant shots.
 
 Work on `main`. Leave other sessions' edits alone. Report blocked repository access immediately. Follow the repo's Patch and Blender instructions. Ask before any paid service or external generation credits, including for targets. Continue work that needs no credits while waiting.
 
@@ -122,7 +123,7 @@ From round 1 onward, run two small isolated checks in fresh subagents (separate 
 
 ### 1. Pairwise check (`BETTER` / `WORSE` / `SAME`)
 
-Randomize the order of `best` and the current frame as `Frame A` and `Frame B`. Do not tell the subagent which is newer or what changed. Give it the target and both frames:
+Randomize the order of `best` and the current frame as `Frame A` and `Frame B`. If several readers judge the same pair, give half the reverse order. Report split decisions and count a tie as `SAME`. Do not tell the subagent which is newer or what changed. Give it the target and both frames:
 
 > Open the target, Frame A, and Frame B for each shot. Decide which frame matches the target better overall in shape, materials, lighting, and detail: `A BETTER`, `B BETTER`, or `SAME`. Name the deciding visible difference for each shot. Do not guess which is newer.
 

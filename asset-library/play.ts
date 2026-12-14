@@ -66,10 +66,12 @@ export function lookParams(look: Look): Record<string, string> {
 export function applyLook(set: LookSet, look: Look | undefined, q: Record<string, string>) {
   // An unlit camera needs no shader slot, even where a room supplies its own fill.
   if (q.isofill === "0" && set.atmosphere) delete set.atmosphere.fill
-  // A dated point-light rig replaces the entire room rig, including later spots and bounce.
-  look?.roomLights?.forEach((lights, i) => {
+  // Replace lighting as a unit. A dated point-only look must not inherit a newer probe or spots.
+  look?.roomLights?.forEach((rig, i) => {
     const room = set.rooms?.[i]
-    if (room) Object.assign(room, { lights: structuredClone(lights), spots: undefined, probe: undefined })
+    if (!room || !rig) return
+    const { lights, spots, probe } = Array.isArray(rig) ? { lights: rig, spots: undefined, probe: undefined } : rig
+    Object.assign(room, structuredClone({ lights, spots, probe }))
   })
   if (q.isohide) set.objects = set.objects.filter((p) => !q.isohide.split(",").includes(p.type))
   // Trees left out where they would stand between the people and where the place is seen from, as an awning is: a

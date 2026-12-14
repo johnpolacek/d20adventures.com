@@ -1,12 +1,12 @@
 // The cellar kit: a room below ground that any encounter can redress. A dressing
 // picks its size, a stone barrel vault or a low beamed ceiling, stone or boarded walls, a stair or a door in at the
-// near end, and its own props, lamps, marks and shots, and gets back a whole set. No daylight reaches it: the room is
-// lit only by the dressing's lamps and the camera's fill.
+// near end, and its own props, lamps, marks and shots, and gets back a whole set.
 //
 // Used by scripts/stage-sets/cellars.ts. Coordinates: the room runs from its entrance wall at z = 0 to its far wall at
 // z = -length, x from -width/2 to width/2.
 
 import { readFileSync } from "node:fs"
+import type { SetSpecInput } from "@d20/stage/spec/set"
 import type { Obj, V3 } from "./street"
 
 export interface CellarDress {
@@ -33,6 +33,7 @@ export interface CellarDress {
   // Parts of the tone's atmosphere to replace (a finished room lit brighter than a cellar).
   atmosphere?: Obj
   lights: Obj[]
+  rooms?: SetSpecInput["rooms"]
   marks?: Record<string, Obj>
   shots: Record<string, Obj>
   crowd?: Obj
@@ -123,6 +124,7 @@ export function cellarSet(d: CellarDress): Obj {
       wind: 0.05,
       ...(d.atmosphere ?? {}),
     },
+    rooms: d.rooms,
     camera: { near: 0.05, far: 200, min: [-W / 2 + 0.25, 0.3, -L + 0.25], max: [W / 2 - 0.25, top - 0.3, d.entrance === "door" ? -0.3 : 1.6], maxDistance: Math.max(8, L) },
     materials: { ...keep, ...fromLibrary, ...CELLAR_MATERIALS, ...(d.materials ?? {}) },
     objects: o,

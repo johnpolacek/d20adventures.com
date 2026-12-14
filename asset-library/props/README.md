@@ -17,6 +17,7 @@ Start a fresh named session. Append the shared wear groups with `D.libraries.loa
 
 ## Rules (read before building a prop)
 
+- **Keep props reusable.** Leave directional light, cast shadows and reflections out of the color map. For a lamp or hearth, record the flame position and the surface it should light. Check the baked prop under the [room lights](../README.md#lighting-an-interior) from gameplay distance and close up.
 - **Units & axes**: metres. Origin at base center (`z = 0`) for grounded props, or grip center (`0, 0, 0`) with `"origin_mode": "grip"` for held weapons (`+Z` blade → `+Y` in Three.js). Forward is `-Y` in Blender (exports to `+Z` in Three.js with `export_yup=True`, matching `packages/stage` builders).
 - **Numbers before geometry**: declare every part's dimensions, material preset, and `parent` attachment in `parts.json` before modeling.
 - **Use the shared wear library**: assign materials from `wear-library.blend` (`D20_Wear_Wood`, `D20_Wear_Iron`, `D20_Wear_Stone`, `D20_Wear_Steel`, `D20_Wear_Leather`) rather than flat colors or one-off shader trees.

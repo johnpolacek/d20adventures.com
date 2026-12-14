@@ -6,6 +6,7 @@
 // `params` are the stage lab's own switches (lab/stage-art/viewer.tsx), given to every shot. A shot adds its camera. Whatever the address
 // gives itself wins over both. `materials` changes the set's materials for this view alone: the game's set is untouched.
 
+import type { RoomLights } from "@d20/stage/interior-lighting"
 import type { TreeSwap } from "./trees"
 
 export interface Look {
@@ -40,8 +41,8 @@ export interface Look {
   edit?: Record<string, Record<string, unknown> | null>
   // Changes to the set's atmosphere, for this view alone: its sky's colours, its haze, its light from all round.
   atmosphere?: Record<string, Record<string, unknown> | number | string>
-  // Indexed like the set's rooms. The renderer reuses the lamps as the camera passes through a door.
-  roomLights?: { at: [number, number, number]; color: string; intensity: number; distance: number; decay?: number }[][]
+  // Indexed like the set's rooms. Use interiorLighting(), a point-only array or null to keep the room.
+  roomLights?: (RoomLights | null)[]
   // Modelled trees stood where the set's own are built (trees.ts).
   trees?: TreeSwap
   shots: Record<string, Record<string, string>>

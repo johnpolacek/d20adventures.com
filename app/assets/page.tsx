@@ -150,7 +150,10 @@ const SET_LANES: Lane[] = [
   {
     name: "Light",
     note: "Code",
-    steps: [["Played Look", "Sun, sky, haze and tints"]],
+    steps: [
+      ["Outdoors", "Sun, sky and haze"],
+      ["Indoors", "Soft shadows and room reflections"],
+    ],
   },
   {
     name: "Dream Loop",
@@ -784,7 +787,7 @@ export default function PipelinePage() {
                   </tr>
                   <tr>
                     <td>Look</td>
-                    <td>Sun, sky, haze and tints, set by hand</td>
+                    <td>Sun, sky, haze, room lights and tints, set by hand</td>
                     <td align="right">12</td>
                   </tr>
                 </tbody>
@@ -818,8 +821,8 @@ export default function PipelinePage() {
               ]}
             >
               <p>
-                A set is a script that writes a spec: its rooms, its materials and a list of parts. Kits for roads, streets, tunnels and cellars lay out the bones, and the script dresses them.
-                We change the script and run it again. Nobody edits the spec by hand.
+                A set script writes the rooms, materials and parts into a file. Kits for roads, streets, tunnels and cellars lay out the bones, and the script dresses them.
+                Some places, including the Dragonbone Inn, have finishing touches made by hand in that file.
               </p>
               <div className="up-prompt is-code">
                 <div className="up-prompt-head">
@@ -886,6 +889,15 @@ export default function PipelinePage() {
               <p>
                 A look is the set as the game plays it: the sun’s direction and color, the sky, the haze, and tints for bark and grass. Under Borina’s tree the sun comes low through the leaves.
                 One leaf mass in four throws no shadow, which lets pools of light reach the ground, and a lamp at the lantern lights the bark beside it.
+              </p>
+              <p>
+                In new interiors we start with the light sources a player can see. At the{" "}
+                <a href={`${LIBRARY}?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=current`}>Dragonbone Inn</a>, firelight grazes the hearth stones,
+                a chandelier lights the table and a lantern warms the wall. We save the shadows of the room and update the shadows of the people as they move.
+              </p>
+              <p>
+                The game takes a picture in six directions from the middle of the room. That gives the shadows some of the room’s color and the metal on a figure or prop
+                something to reflect. We deepen the gaps between boards and stones while leaving bright coals alone.
               </p>
               <p>
                 The Midnight Summons opens in the forest built by Astra 6.3. We kept the trail and cover in place, curled roots around the trunks and laid drifting mist behind
@@ -967,6 +979,11 @@ export default function PipelinePage() {
                       </td>
                       <td>We check each shot’s cost and light in the browser. A named preview can run through the game renderer before it goes into play.</td>
                       <td>At least 12 FPS with the cast on Balanced and High, at most 300 draw calls and 2.5M triangles, the cast lit to 45 of 255</td>
+                    </tr>
+                    <tr>
+                      <td><code>pnpm stage:verify --look=play --interior</code></td>
+                      <td>We check the light that reaches the room and what the figures reflect.</td>
+                      <td>One to three shadow lights, bounced light and room reflections, at most ten active lights in all</td>
                     </tr>
                     <tr>
                       <td>

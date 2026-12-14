@@ -39,6 +39,7 @@ const brief = `.agents/skills/stage-dream-loop/references/${setting}/${slug}.md`
 console.log(`Set ${set}`)
 if (existsSync(brief)) console.log(`Brief ${brief}`)
 console.log(`Art direction content/settings/${setting}/art-direction.md`)
+console.log("For live interiors, start with asset-library/README.md#lighting-an-interior and verify with --interior")
 
 for (const { planId, adventureDir, stage } of adventures) {
   const file = stage.setFiles[set]
