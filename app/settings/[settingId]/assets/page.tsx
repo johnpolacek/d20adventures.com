@@ -17,6 +17,7 @@ import { loadLibrary } from "@/asset-library/load"
 import { CARD_HEIGHT, CARD_WIDTH } from "@/asset-library/og-card"
 import { resolveAssetShare } from "@/asset-library/share"
 import { AssetLibrary } from "@/asset-library/ui/library"
+import { RenderingComparison } from "@/asset-library/ui/rendering-comparison"
 import { LedgerShell } from "@/components/layout/ledger-page"
 import { share } from "@/lib/share"
 import "./assets.css"
@@ -71,7 +72,11 @@ export default async function SettingAssets(props: AssetsProps) {
   const params = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]))
   return (
     <LedgerShell>
-      <AssetLibrary library={library} config={{ home: `/settings/${settingId}/assets`, files: "/asset-library/characters" }} params={params} />
+      {process.env.NODE_ENV === "development" && params.compare === "rendering" ? (
+        <RenderingComparison />
+      ) : (
+        <AssetLibrary library={library} config={{ home: `/settings/${settingId}/assets`, files: "/asset-library/characters" }} params={params} />
+      )}
     </LedgerShell>
   )
 }

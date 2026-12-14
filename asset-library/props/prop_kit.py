@@ -851,7 +851,9 @@ def render_preview_sheet(hero, out_dir):
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     scene.cycles.samples = 24
-    scene.cycles.use_denoising = False
+    scene.cycles.use_denoising = True
+    scene.cycles.denoiser = "OPENIMAGEDENOISE"
+    scene.cycles.denoising_prefilter = "NONE"
     scene.render.resolution_x = 512
     scene.render.resolution_y = 512
     scene.render.image_settings.file_format = "PNG"

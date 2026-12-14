@@ -850,7 +850,7 @@ export default function PipelinePage() {
               <p>
                 We usually build custom props with Python in Blender. For props seen up close, we sometimes use Baku to try shapes and finishes from several angles. In the Old Grand Library
                 we turned the globe’s oak pedestal and shaped the candle stands around the stage’s existing flames. Either way, Blender checks that each piece touches its parent, then
-                bakes the materials onto one mesh per prop.
+                bakes the materials onto one mesh per prop. We use OpenImageDenoise on the studio previews and material swatches. The baked maps keep the fine wear in the wood and iron.
               </p>
               <p>
                 Borina’s crate began as a strongbox borrowed from the river sets, and at half its size the fittings clipped through each other. It is now a plank crate: upright boards with a

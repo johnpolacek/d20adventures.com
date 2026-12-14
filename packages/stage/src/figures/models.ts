@@ -9,6 +9,7 @@ import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } 
 import { gltfLoader } from "./gltf"
 import { carry, fingered, type Grasp, grasp, wield } from "./hold"
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
+import { prepareFigurePicking } from "./picking"
 import { holdProps } from "./props"
 import { reachArm } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
@@ -410,6 +411,7 @@ export class Models {
       // A skinned mesh is culled by its bind pose, which a fallen figure has left.
       o.frustumCulled = false
       o.userData.castId = cast.id
+      if (o instanceof THREE.SkinnedMesh) prepareFigurePicking(o)
       const src = o.material as Mat
       if (!materials.has(src)) {
         const made = figureMaterial(src, this.shared, !!spec.ownLight, !rigged && !hands, rim)

@@ -746,7 +746,9 @@ def render_swatches(mats):
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     scene.cycles.samples = 20
-    scene.cycles.use_denoising = False
+    scene.cycles.use_denoising = True
+    scene.cycles.denoiser = "OPENIMAGEDENOISE"
+    scene.cycles.denoising_prefilter = "FAST"
     scene.render.resolution_x = 1080
     scene.render.resolution_y = 400
     scene.render.image_settings.file_format = "PNG"

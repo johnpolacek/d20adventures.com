@@ -1516,6 +1516,15 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
           ? { name: open.prop.name, group: open.prop.kind }
           : { name: open.picture.title, group: open.picture.kind }
 
+  const comparison = process.env.NODE_ENV === "development" && (
+    (tab === "props" && (!open || ("prop" in open && open.prop.id === "strongbox"))) ||
+    (tab === "environments" && (!open || ("place" in open && open.place.variants.some((v) => v.key === "realm-of-myr/mordava-river-pier"))))
+  ) && (
+    <a className="up-btn is-xs" href={tab === "props" ? "?compare=rendering#strongbox" : "?compare=rendering"}>
+      Before &amp; after
+    </a>
+  )
+
   const openClasses = [
     "up-lib-open",
     controlsOpen && "has-controls",
@@ -1573,6 +1582,7 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
                   </button>
                   <span aria-hidden>/</span>
                   <strong>{named(shown.name)}</strong>
+                  {comparison}
                 </div>
               ) : (
                 <div className="up-chips">
@@ -1591,6 +1601,7 @@ export function AssetLibrary({ library, config, params: given }: { library: Libr
                       {tab === "characters" ? `3D · ${figured.length}` : `Isometric · ${places.filter((p) => p.variants.some((v) => hasIso(v.key, v.room))).length}`}
                     </button>
                   )}
+                  {comparison}
                 </div>
               )}
             </div>
