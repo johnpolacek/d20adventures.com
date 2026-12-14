@@ -7407,12 +7407,12 @@
       ]
     },
     "narrative": "Reinhard holds the cabin doorway eleven feet away while Poppen crouches near the crate in the main cabin.",
-    "action": "Poppen darts up to Reinhard, slashes him with his shortsword, and immediately retreats back to the crate in the cabin.",
+    "action": "Poppen darts up to Reinhard, slashes him with his dagger, and immediately retreats back to the crate in the cabin.",
     "checks": [
       "attack"
     ],
     "attack": {
-      "weapon": "shortsword",
+      "weapon": "dagger",
       "target": "npcs-1749163978757"
     },
     "moved": {
@@ -7577,5 +7577,42 @@
     "checks": [
       "athletics"
     ]
+  },
+  {
+    "id": "watchhouse-pick-cell-lock-poppen",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "kordavos-watchhouse-cell",
+    "hero": "1749307435667",
+    "allies": [
+      "1749159962941",
+      "milos-radan"
+    ],
+    "narrative": "Captain Toma Kral drops onto his stool beside his ledger table outside the iron bars of the holding cell.",
+    "action": "Poppen kneels quietly by the iron cell door lock with his Thieves' Tools and tries to pick the lock while Toma reads his ledger.",
+    "checks": [
+      "thieves-tools"
+    ]
+  },
+  {
+    "id": "ossuary-guiding-bolt-unplaced-mimic",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-valtor-ossuary",
+    "hero": "milos-radan",
+    "allies": [
+      "branka-stoneveil",
+      "thalbern"
+    ],
+    "narrative": "The gilded reliquary chest snaps open into a jagged-toothed Reliquary Mimic in the far alcove as steel rings across the ossuary.",
+    "action": "Milos levels his staff at the Reliquary Mimic and casts Guiding Bolt at it.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "guiding-bolt",
+      "targets": [
+        "mimic"
+      ],
+      "level": 1
+    }
   }
 ]

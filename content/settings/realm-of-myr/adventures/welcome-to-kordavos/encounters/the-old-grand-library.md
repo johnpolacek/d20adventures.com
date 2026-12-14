@@ -80,6 +80,8 @@ npcs:
   - id: "eldrin-varokich"
     side: "none"
     behavior: "Keeps to the private archives below, out of sight, until a hero enters them. Then cautious and evasive, warning of dangerous truths."
+    limits:
+      - "Never steps out of the private archives or speaks until a hero has actually opened the archive door and crossed inside."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726275316858"
 ---
 

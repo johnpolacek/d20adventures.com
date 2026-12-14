@@ -102,6 +102,6 @@ The scene ends when the adventurers make their choice plain, by word or by deed:
 
 ## Transitions
 
-- To [[encounter:the-new-dawn]] when the adventurers side with Joran and the Covenant, Astrid's attempt to take the Key by force has failed, and Joran or a hero standing with him holds the Key, or when every hero is dead and Joran is left standing with the Key.
-- To [[encounter:vengeance-of-the-blackthorn]] when the adventurers side with Astrid and House Blackthorn, taking the Key from Joran or defeating him, or when Astrid or Eamon takes the Key from heroes who kept it, or when every hero is dead and Astrid or Eamon is left standing with the Key.
+- To [[encounter:the-new-dawn]] when the adventurers side with Joran and the Covenant, Astrid's attempt to take the Key by force has failed (or she is already dead or unable to intervene), and Joran or a hero standing with him carries the Key out for the Covenant and Valkara, or when every hero is dead and Joran is left standing with the Key.
+- To [[encounter:vengeance-of-the-blackthorn]] when the adventurers side with Astrid and House Blackthorn, taking the Key from Joran or defeating him (if Astrid died earlier, Eamon receives the Key on House Blackthorn's behalf and carries it up to Lord Thaddeus), or when Astrid or Eamon takes the Key from heroes who kept it, or when every hero is dead and Astrid or Eamon is left standing with the Key.
 - To [[encounter:the-dust-settles]] when the adventurers refuse both sides and give the Key to the Church of Valkara or put it out of either faction's reach.

@@ -186,8 +186,11 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
   // Those after the first may need to stand near the first (./spell-rules `nearFirst`: Chain Lightning's 30 feet), and so
   // may those a class feature adds (./class-rules `moreTargets`: Words of Creation's 10 feet).
   const leap = rule?.nearFirst ?? ("level" in spell ? classMoreTargets(caster, spell)?.within : undefined)
+  // Any named target that has no floor position (unplaced) cannot be measured for range/cover on the floor,
+  // so pass it through untouched (matching `!from` on line 58) instead of dropping it and crashing spell attacks.
+  const unplacedNamed = args.named.filter((id) => !placed.some((other) => other.id === id))
   const near = named.filter((target, index) => (target.id === caster.id || within(from, target, limit)) && (leap === undefined || index === 0 || within(named[0], target, leap)))
-  if (named.length && !near.length) {
+  if (named.length && !near.length && !unplacedNamed.length) {
     const [first] = named
     const what = touch ? "Reach" : "Range"
     return none(
@@ -196,7 +199,8 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
     )
   }
   const clear = reached(from, near)
-  if (near.length && !clear.length) return none("Total Cover", `${who} has no clear line to ${near[0].name}: something solid stands between them.${notCast}`)
+  if (near.length && !clear.length && !unplacedNamed.length) return none("Total Cover", `${who} has no clear line to ${near[0].name}: something solid stands between them.${notCast}`)
+  const finalTargets = [...clear.map((target) => target.id), ...unplacedNamed]
   // One put in a space beside the one named, on its caster's side (Flaming Sphere), or at an explicitly aimed floor point.
   if (stays?.beside && args.aimAt) {
     const dist = between(from.at, args.aimAt)
@@ -204,10 +208,10 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
       return none("Out Of Range", `${who} is ${Math.round(dist)} feet from the aimed point, out of ${spell.name}'s range of ${rangeWords(range, limit)}.${notCast}`)
     if (solidAt(floor.solids, args.aimAt) || (dist > 0.1 && coverBetween(floor.solids, from, { at: args.aimAt, size: "Tiny" }) === "total"))
       return none("Total Cover", `${who} has no clear line to the aimed point: something solid stands between them.${notCast}`)
-    return { targets: clear.map((target) => target.id), cover, measured: false, at: args.aimAt }
+    return { targets: finalTargets, cover, measured: false, at: args.aimAt }
   }
   const beside = stays?.beside ? besideOf(from, clear[0] ?? [...others].filter((other) => areEnemies(other, caster)).sort((a, b) => between(from.at, a.at) - between(from.at, b.at))[0]) : undefined
-  return { targets: clear.map((target) => target.id), cover, measured: false, ...(beside ? { at: beside } : {}) }
+  return { targets: finalTargets, cover, measured: false, ...(beside ? { at: beside } : {}) }
 }
 
 // The point beside one named, a space short of them on the way from where the spell comes: a step from it when no one is.

@@ -609,7 +609,7 @@ export function createRollRequirementService(ports: GmPorts) {
       character.background ? `Background: ${character.background}` : undefined,
       character.personality ? `Personality: ${character.personality}` : undefined,
       actionUsed || bonusActionUsed
-        ? `Spent This Turn: ${[actionUsed ? "Action (cannot take another Action this turn; only Movement or an unused Bonus Action)" : "", bonusActionUsed ? "Bonus Action (cannot take another Bonus Action this turn)" : ""].filter(Boolean).join("; ")}`
+        ? `Spent This Turn: ${[actionUsed ? "Action (already spent; still classify any attempted Action such as attack, dodge, help, or an Action spell normally so the engine enforces the refusal — only Movement or an unused Bonus Action can resolve)" : "", bonusActionUsed ? "Bonus Action (already spent; cannot take another Bonus Action this turn)" : ""].filter(Boolean).join("; ")}`
         : undefined,
     ].filter(Boolean)
     const characterContext = contextLines.length > 0 ? `Character Context:\n${contextLines.join("\n")}\n` : ""
@@ -1421,7 +1421,10 @@ Action: "${action}"
           // A spell attack is the caster's to throw, against the first target's Armor Class.
           const target = everyone.find((other) => other.id === chosen[0])
           const armorClass = target && combatStatsOf(target)?.armorClass
-          if (!target || armorClass === undefined || !casting) throw new Error(`${spell.name} has no one with an Armor Class to be cast at.`)
+          if (!target || armorClass === undefined || !casting) {
+            also.ruling = { name: "Cannot Cast", text: `${character.name} has no valid target for ${spell.name}.` }
+            return { roll: null, ...also }
+          }
           // The caster as the Bonus Action beside the cast leaves them, since it is applied first (Innate Sorcery).
           const caster = { ...stood, id: self ?? character.name, name: character.name, type: character.type ?? "pc" } as Featured
           const readied = used && usedRule ? (usedRule.use({ characters: [caster], actor: caster, action: used, roll: () => 1 }).characters[0] ?? caster) : caster

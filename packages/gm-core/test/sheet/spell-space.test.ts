@@ -124,3 +124,16 @@ test("non-spell Aimed actions (Shove, Grapple, stat-block actions) omit 'The spe
     text: "lyra has no clear line to silas: something solid stands between them.",
   })
 })
+
+test("castInSpace passes through an unplaced named target instead of dropping it when the caster stands on the floor", () => {
+  const unplacedMimic = { id: "mimic", name: "Reliquary Mimic", type: "npc" as const }
+  const cast = castInSpace({
+    spell: spell("guiding-bolt"),
+    caster: lyra,
+    everyone: [lyra, unplacedMimic],
+    named: ["mimic"],
+    floor: open,
+  })
+  assert.deepEqual(cast.targets, ["mimic"])
+  assert.equal(cast.problem, undefined)
+})

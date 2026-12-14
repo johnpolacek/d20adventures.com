@@ -76,9 +76,9 @@ Iron bars clang shut, and a single tallow lantern swings above the damp stone fl
 
 The party was brought to the watchhouse after being caught in a witnessed crime. Four paths lead back out:
 
-- **Pay bail / fine:** Paying the recorded fine (5 gp petty, 25 gp major) settles the ledger cleanly. Toma Kral unlocks the door and sends the party back toward the Dragonbone Inn.
+- **Pay bail / fine:** Paying the recorded fine (5 gp petty, 25 gp major) settles the ledger cleanly. Toma Kral unlocks the door and sends the party back toward the Dragonbone Inn. Toma's ledger takes coin, not chores — he refuses offers to work off the fine with healing, clerking, or watch labor unless a hero passes the Persuasion/Deception check below to talk him into releasing them with a warning.
 - **Talk down or bribe:** A successful Persuasion or Deception check (DC 15 petty, DC 18 major) convinces Toma to release them with a warning; a quiet bribe (half fine with Persuasion DC 13, or full fine) buys a blind eye.
-- **Pick the lock or lift the key:** A hero with concealed Thieves' Tools can pick `cell-door-lock` (DC 15), or lift `watchhouse-cell-key` from Toma's belt when he steps near the bars (Sleight of Hand vs Passive Perception / DC 14), then slip out when his back turns.
+- **Pick the lock or lift the key:** Inspecting `cell-door-lock` shows heavy, well-oiled watch iron — tricky but pickable (DC 15). A hero with concealed Thieves' Tools can pick `cell-door-lock` (DC 15), or lift `watchhouse-cell-key` from Toma's belt when he steps near the bars (Sleight of Hand vs Passive Perception / DC 14), then slip out when his back turns.
 - **Secret escape route:** Uncovering `loose-drain-grate` (Passive Perception or Perception/Investigation DC 14) opens a hidden sewer route straight out to the Lower Districts (`welcome-to-the-lower-districts`), bypassing the watch desk altogether.
 
 ## Transitions

@@ -113,6 +113,7 @@ const valued = new Set([
   "--seed-save",
   "--party",
   "--ai",
+  "--goal",
 ])
 const names = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 1] ?? ""))
 const suite = parseSuite(opt("--suite"))
@@ -121,7 +122,19 @@ const modelName = opt("--model")
 // The GM's effort, where an eval compares levels. The app's own effort otherwise.
 const effort = opt("--effort")
 const personaOpt = opt("--persona")
-const persona: PlaytestPersona | undefined = personaOpt ? getPlaytestPersona(personaOpt) : undefined
+const goalOpt = opt("--goal")
+const persona: PlaytestPersona | undefined = personaOpt
+  ? (() => {
+      const base = getPlaytestPersona(personaOpt)
+      return goalOpt
+        ? {
+            ...base,
+            goal: `${base.goal} Priority route for this test: ${goalOpt}`,
+            styleRules: [...base.styleRules, `Follow the priority test route whenever an authored choice or exit appears: ${goalOpt}`],
+          }
+        : base
+    })()
+  : undefined
 const diceMode = (opt("--dice") ?? "persona") as PlaytestDiceMode
 const adventureOpt = opt("--adventure")
 const heroOpt = opt("--hero")
@@ -657,6 +670,7 @@ async function main() {
     ...(seedSaveOpt ? ["--seed-save", seedSaveOpt] : []),
     ...(partyOpt?.length ? ["--party", partyOpt.join(",")] : []),
     ...(aiOpt ? ["--ai", aiOpt.join(",")] : []),
+    ...(goalOpt ? ["--goal", goalOpt] : []),
     ...(opt("--dice") ? ["--dice", diceMode] : []),
     ...(runJudge ? ["--judge"] : []),
   ]

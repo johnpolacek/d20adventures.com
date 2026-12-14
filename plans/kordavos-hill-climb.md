@@ -173,3 +173,56 @@ Welcome to Kordavos has 51 encounters and `minPlayers: 3` (`strangers: true`). S
 - **Stage (`mystery-cargo`):** `warehouse-thug` 2D standee art holds swords while `tough` statblock uses maces.
 - **Check-probe blind holdout baseline (`9/16` on Opus 5.5 `medium`):** Unmodified in Loop 2 (no `roll-requirement-service.ts` edits); worth a dedicated `roll-requirement` tuning pass if we want to push holdout accuracy higher in a future loop.
 
+---
+
+## Loop 3 — 100% Encounter Coverage (51/51), All 3 Endings, New Classes & Engine Crash Fix (2026-12-14)
+
+- **Budgets:** Hard ceiling at **+10% Claude weekly (`seven_day`: 20% → max 30%)** and **+10% Gemini weekly** (`five_hour` reset to 0% before Loop 3).
+- **Goals Achieved:**
+  - **100% Welcome to Kordavos encounter coverage (51/51 visited, 0 unvisited):** Climbed all 8 previously unvisited branches (`the-old-grand-library`, `kordavos-watchhouse-cell`, `the-rangers-quarters`, `the-lavish-corridor`, `thaddeus-blackthorns-private-chambers`, `the-valtor-ossuary`, `the-new-dawn`, `vengeance-of-the-blackthorn`).
+  - **All 3 adventure endings completed and visually audited:** `the-dust-settles`, `the-new-dawn`, and `vengeance-of-the-blackthorn`.
+  - **New hero classes exercised live:** Played **Poppen Quickfoot (Rogue)** + **Lyra Silvanus (Wizard)** + **Milos Radan (Cleric)** through Act 1 witnessed theft → `kordavos-watchhouse-cell` + live interactive lockpick turn with Thieves' Tools Advantage dice UI and `Guidance` assist.
+  - **Practice `check:probe` suite hit 180/180 (100%):** Climbed from 176/178 → 178/178 (plus 2 new Loop 3 regression probes = 180/180).
+
+### Loop 3 Usage & Scorecard Ledger
+
+| Round | Phase / Target | Mode / Persona | Encounters | Judged | Off-Rails | Blockers | Majors | Repeats | Dead Cont. | Stage Drops | 7d Usage | Notes |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| — | Phase 0 | Harness prep | — | — | — | — | — | — | — | — | 20% | Added `--goal "<hint>"` route steering to `apps/desktop/scripts/playtest.ts` |
+| **L3-P** | Phase 1 | Practice `check:probe` | 178 practice probes | — | — | — | — | — | — | — | 21% | **176/178 → 178/178 (100%)** after fixing `Spent This Turn` (`Action Already Used`) + Poppen `dagger` typo (both 3/3 pass) |
+| **L3-2a2** | Phase 2 / Library | Headless (`faithful`) | `morning` → `the-old-grand-library` → `silver-serpent` → `docks` | 8 | 1 | 1 | 0 | 0 | 1 | 0 | 22% | 0 content gaps; `morning` & `silver-serpent` 0 findings; fixed `eldrin-varokich` archive-door limit |
+| **L3-2a1** | Phase 2 / Watchhouse | Headless (`munchkin`, `--dice low`, Poppen/Lyra/Milos) | `gates` → `front-of-line` → `festival` → `kordavos-watchhouse-cell` → `inn` → `opportunity` | 8 | **0** | 1* | 3 | 0 | 1 | 0 | 22% | **0/8 off-rails!** Triggered witnessed crime → watchhouse arrest cleanly; patched `kordavos-watchhouse-cell.md` fine/lock gaps |
+| **L3-2b** | Phase 2 / Quarters | Headless (`sneak`, seeded T59) | `through-the-halls` → `the-rangers-quarters` → `the-speech` | 5 | **0** | **0** | 0 | 0 | **0** | 2 | 22% | **0/5 off-rails, 0 gaps, 0 findings** on `the-rangers-quarters` |
+| **L3-2b2** | Phase 2 / Chambers | Headless (`sneak`, seeded T59) | `through-the-halls` → `the-lavish-corridor` → `thaddeus-blackthorns-private-chambers` → `the-speech` | 7 | 1 | 1 | 0 | 0 | **0** | 0 | 23% | 0 findings on `the-lavish-corridor`; exercised `Lock Cannot Be Forced` + `Private Study Door` rulings; patched guard arrival & braced door notes |
+| **L3-2c** | Phase 2 / Ossuary | Headless (`faithful`, seeded T72) | `through-the-labyrinth` → `the-valtor-ossuary` (×4) | 5 | **0** | 3** | 2 | 0 | **0** | 0 | 23% | **Caught fatal production crash** (`castInSpace` dropped unplaced `mimic`, wedging turn on `Guiding Bolt`) — fixed! |
+| **L3-2c-v** | Phase 2 / Ossuary Verify | Headless (`faithful`, resumed Turn 76 crash save) | `the-valtor-ossuary` (×2) | — | — | **0** | — | — | **0** | 0 | 24% | **Verified crash fixed:** resumed Turn 76 and played 2 full rounds with 0 errors |
+| **L3-2d2** | Phase 2 / Ending 2 | Headless (`faithful`, seeded T81) | `final-confrontation` → `vengeance-of-the-blackthorn` | 6 | 1 | 1 | 4 | 0 | 3 | 0 | 24% | **Reached `kordavos.ending: "vengeance-of-the-blackthorn"`!** Confirmed AI-companion `Out Of Reach` fix (T83); added dead-Astrid Blackthorn handover note |
+| **L3-2d1** | Phase 2 / Ending 3 | Headless (`faithful`, seeded T81) | `final-confrontation` → `the-new-dawn` | 2 | 1 | 1 | 0 | 0 | **0** | 0 | 24% | **Reached `kordavos.ending: "the-new-dawn"` in 47s — 51/51 (100%) Kordavos encounters visited!** |
+| **L3-W** | Phase 3 / Watched + Live | 3D Desktop (`D20_PREVIEW_GM=1`) | 9 newly visited scenes + live Poppen lockpick turn | — | — | — | — | — | — | — | 24% | Verified 3-storey `the-old-grand-library`, fresh `silver-serpent` Milos clearance, live Thieves' Tools Advantage + `Guidance` dice UI; caught missing `kordavos-watchhouse-cell.webp` StoryArt (404) & `the-valtor-ossuary` initial-letter portraits |
+| **L3-G** | Phase 4 / Gates | Check Probes + Holdout | 2 promoted probes + 16 blind holdout | — | — | — | — | — | — | — | **24%** | Promoted probes **2/2 pass**; blind holdout steady at **9/16 pass** (zero regression) |
+
+*\*`L3-2a1` blocker was `step-limit` on Turn 8 after escaping the watchhouse cell. \*\*`L3-2c` 3 blockers were the repeatable `castInSpace` crash fixed and verified in `L3-2c-v`.*
+
+**Loop 3 Claude Budget Summary:** `seven_day` moved **20% → 24%** (**+4% spent** of +10% budget; 6% under hard ceiling), `five_hour` ended at **76%**.
+
+### Loop 3 Bugs Found & Fixed (Strict Fix Hierarchy)
+
+#### 1. `engine-schema` Fixes
+1. **Fatal turn-wedging crash when casting a spell attack at an unplaced NPC** ([spell-space.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/sheet/spell-space.ts), [roll-requirement-service.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/services/roll-requirement-service.ts), [spell-space.test.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/test/sheet/spell-space.test.ts)) — Caught in `the-valtor-ossuary` Turn 76 when Milos cast `Guiding Bolt` at `mimic` (`position: undefined`) while Milos stood on the floor: `castInSpace` dropped unplaced `mimic` without setting `problem`, causing `roll-requirement-service.ts:1424` to throw `Guiding Bolt has no one with an Armor Class to be cast at.` and wedge the adventure permanently. Fixed `castInSpace` to pass unplaced named targets through untouched (matching unplaced casters), turned line 1424 into a graceful `Cannot Cast` ruling, added a unit test, and verified live on the exact Turn 76 crash save (`0 errors`).
+2. **`Spent This Turn` fooled Opus 5.5 into self-refusing instead of triggering deterministic `Action Already Used` ruling** ([roll-requirement-service.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/services/roll-requirement-service.ts)) — Caught in Phase 1 practice sweep (`action-used-refuses-attack`). Updated the `Spent This Turn` prompt note so the model still classifies attempted Actions normally for the engine's deterministic refusal (`3/3 pass` after fix).
+
+#### 2. `adventure-content` Fixes (4 newly visited encounters)
+- [the-old-grand-library.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-old-grand-library.md): Added explicit `limits` on `eldrin-varokich` barring him from stepping out or speaking until a hero crosses through the private archive door.
+- [kordavos-watchhouse-cell.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/kordavos-watchhouse-cell.md): Added guidance for lock inspection (`DC 15` watch iron) and refusing work-off-the-fine labor swaps without a Persuasion/Deception release check.
+- [thaddeus-blackthorns-private-chambers.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/thaddeus-blackthorns-private-chambers.md): Clarified guards never arrive the same round the lightning ward fires, and bracing/wedging the door buys one extra round (`Athletics DC 15`).
+- [final-confrontation.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/final-confrontation.md): Added dead-Astrid handling for both `the-new-dawn` and `vengeance-of-the-blackthorn` (Eamon accepts the Key for House Blackthorn if Astrid fell earlier).
+
+#### 3. Harness & Regression Probes
+- Added `--goal "<hint>"` route steering to [playtest.ts](file:///Users/johnpolacek/Projects/d20adventures.com/apps/desktop/scripts/playtest.ts).
+- Fixed `move-attack-move-skirmish` weapon typo (`shortsword` → `dagger`) and promoted `watchhouse-pick-cell-lock-poppen` + `ossuary-guiding-bolt-unplaced-mimic` into [check-probes.json](file:///Users/johnpolacek/Projects/d20adventures.com/apps/desktop/scripts/check-probes.json) (**180/180 practice probes**).
+
+### New Art / Stage Polish Follow-Ups Discovered in Loop 3
+- **`kordavos-watchhouse-cell` StoryArt missing (404):** No 3D set yet and `/stage/art/welcome-to-kordavos/kordavos-watchhouse-cell.webp` returns 404, leaving Story View on a solid black backdrop (`03-watchhouse-cell.png`, `10-live-poppen-prompt.png`).
+- **`the-valtor-ossuary` staging & portraits:** Currently shares `big-empty`'s cavern set with unplaced `ghoul`/`shadow`/`mimic` and initial-letter portrait boxes (`OG`, `CS`, `RM`). Needs dedicated ossuary staging positions and NPC portrait art.
+- **Alarm beat empty body (`12-live-poppen-rolled.png`):** Crime `ALARM` beat renders a header bar (`CAPTAIN TOMA KRAL · ALARM → POPPEN QUICKFOOT`) with no descriptive sentence below it.
+
