@@ -11,6 +11,7 @@ export type RoomLightingState<R = RoomSpec> =
 export interface RoomLightingSample<R = RoomSpec> extends LightEndpoint {
   room: R | null
   lightScale: number
+  outdoors: number
 }
 
 const CROSSFADE_RATE = 3
@@ -113,6 +114,7 @@ export class RoomLightingController<R extends LitRoom = RoomSpec> {
     const b = endpointFor(this.atmosphere, to)
 
     const sample: RoomLightingSample<R> = {
+      outdoors: lerp(from ? 0 : 1, to ? 0 : 1, next),
       room: next < 0.5 ? from : to,
       hemisphereIntensity: lerp(a.hemisphereIntensity, b.hemisphereIntensity, next),
       environmentIntensity: lerp(a.environmentIntensity, b.environmentIntensity, next),

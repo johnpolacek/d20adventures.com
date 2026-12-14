@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import { NOISE, NOISE_TEX, stageMaterial, WIND_GUST } from "./atmosphere"
+import { CAVITY_FRAGMENT, NOISE, NOISE_TEX, stageMaterial, WIND_GUST } from "./atmosphere"
 import type { MaterialContext } from "./surfaces"
 
 // Natural surfaces painted from world position, so they need no uv and never tile: weathered rock with moss and lichen,
@@ -101,8 +101,10 @@ vec3 rCol = mix(rStone, rMossC, rMoss);
 rCol *= mix(.45, 1.0, smoothstep(0.0, .9, rP.y));
 float rStrata = sin((rP.y + rLo.r * 1.5 + rLo.g * .45) * 5.2 * rScale) * .5 + .5;
 float rH = mix(rLo.r * .56 + rLo.g * .18 + rStrata * .12 + rHi.r * .14 * rSharp - rCrack * .26, .56 + (rHi.g * .55 + rHi.r * .45) * .24, rMoss * .8);
+cavityAO = 1.0 - .2 * rCrack * rSharp * (1.0 - rMoss);
 diffuseColor.rgb *= rCol;`
       )
+      .replace("#include <aomap_fragment>", CAVITY_FRAGMENT)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(mix(.80 + (rHi.r - .5) * .16 + rCrack * .16 - rLich * .1, .98, rMoss), .55, 1.0);")
       .replace(
         "#include <normal_fragment_maps>",

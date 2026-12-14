@@ -19,7 +19,7 @@
 // darkens toward its edges, 0.55 unless given: a dark set's near corners go to black under the full one.
 // &rings=id,id or &rings=party marks where the cast stand, the named ones in gold (lab.ts castRings).
 
-import type { Stage } from "@d20/stage"
+import { shadowNormalBias, type Stage } from "@d20/stage"
 import * as THREE from "three"
 
 export interface IsoOptions {
@@ -214,7 +214,7 @@ export function iso(stage: Stage, o: IsoOptions) {
       const reach = Math.hypot(x1 - x0, z1 - z0) / 2 + 2
       Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: 80 })
       key.shadow.bias = -0.0004
-      key.shadow.normalBias = 0.03
+      key.shadow.normalBias = shadowNormalBias(key.shadow.camera, key.shadow.mapSize.x)
       key.shadow.radius = 3
     }
     stage.scene.add(key, key.target)

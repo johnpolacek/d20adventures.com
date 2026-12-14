@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import { NOISE, type SharedUniforms } from "./materials/atmosphere"
+import { CLOUD_DRIFT, NOISE, type SharedUniforms } from "./materials/atmosphere"
 
 export interface SkyColors {
   horizon: THREE.Color
@@ -66,7 +66,7 @@ void main(){
   c = mix(c, face / max(uGain, .05), 1.0 - smoothstep(.92, 1.0, r));
  } else c += uGlow * pow(s, 400.0) * 6.0;
  if (d.y > -.02){
-  vec2 uv = d.xz / (d.y + .16) * 1.25 + vec2(uTime * .006, uTime * .002);
+  vec2 uv = d.xz / (d.y + .16) * 1.25 + uTime * ${CLOUD_DRIFT};
   float cov = clouds(uv);
   vec2 sd = normalize(sun.xz) * .09;
   float lit = clamp(.5 + (cov - clouds(uv + sd)) * 3.0, 0.0, 1.0);

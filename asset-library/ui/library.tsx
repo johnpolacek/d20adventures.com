@@ -197,7 +197,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none"
     el.appendChild(renderer.domElement)
     const scene = new THREE.Scene()

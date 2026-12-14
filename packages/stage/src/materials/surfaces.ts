@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import { canvasTexture } from "../kit/geometry"
 import type { Rand } from "../kit/rng"
-import { ensureCobbleTexture, NOISE, NOISE_TEX, type SharedUniforms, stageMaterial, WIND_GUST } from "./atmosphere"
+import { CAVITY_FRAGMENT, ensureCobbleTexture, NOISE, NOISE_TEX, type SharedUniforms, stageMaterial, WIND_GUST } from "./atmosphere"
 import { STAGE_COBBLE_PERIOD } from "./noise"
 
 export interface MaterialContext {
@@ -145,6 +145,7 @@ mBase *= 1.0 - .32 * mCrack * mSharp;
 mBase *= mix(.58, 1.0, smoothstep(0.0, 5.5, mW.y));
 mBase = mix(mBase, mBase * 1.32 + .015, clamp(vMNormalW.y, 0.0, 1.0) * .4 * mGrime);
 float mMortarAmt = (1.0 - smoothstep(mJoint * .15, mJoint * .5, mEdge)) * mSharp;
+cavityAO = 1.0 - max(.24 * mMortarAmt, .20 * mCrack * mSharp);
 #ifdef MGROUND
 #ifdef MROADS
 float mDust = clamp(smoothstep(.36, .72, sWarp(mW.xz * .014)) + smoothstep(18.0, 60.0, mW.z) * .75 + smoothstep(24.0, 60.0, abs(mW.x)) * .6, 0.0, 1.0);
@@ -163,6 +164,7 @@ if (mFine > 0.0) {
  mBase *= 1.0 + ((mGrain.r - .5) * .22 + (mGrain.g - .5) * .16) * mFine;
 }
 mMortarAmt *= 1.0 - mDust;
+cavityAO = mix(cavityAO, 1.0, mDust);
 mH = mix(mH, mDirtN.r * .3, mDust);
 #ifdef MCOBBLE
 if (mWorn > 0.0) {
@@ -179,6 +181,7 @@ if (mWorn > 0.0) {
  mBase *= 1.0 + wMark * wOpen;
  // The rim is wide where earth has packed in against the stone and all but gone where its neighbour sits tight.
  float wRim = 1.0 - smoothstep(mJoint * .4, mJoint * .4 + .008 + .034 * sNoise(mW.xz * .38 + mSeed * .07).r, mEdge);
+ cavityAO = min(cavityAO, 1.0 - .22 * wRim * wOpen * wNear);
  mBase *= 1.0 - .58 * wRim * wOpen;
  if (wRim > 0.5) {
   float wMoss = smoothstep(.56, .74, sNoise(mW.xz * .11 + vec2(.5, mSeed * .07)).r) * smoothstep(.5, 1.0, wRim);
@@ -229,6 +232,7 @@ mBase = mix(mBase, mMortar, mMortarAmt * .75);
  }
  // Branching Voronoi plaster craze lines, warped by macro wash and gated so cracks cluster where plaster ages.
  float rCrack = (bNear > 0.0 && rPeel < 0.999) ? (1.0 - smoothstep(.012, .055, sNoise(rp * .24 + (rLo.rg - .5) * .14 + vec2(.41, .19)).a)) * smoothstep(.42, .72, rLo.g) * (1.0 - rPeel) * bNear : 0.0;
+ cavityAO = 1.0 - max(.24 * rCrack, max(.12 * rLip * bNear, .22 * bJoint * rPeel));
  rCol *= 1.0 - .42 * rCrack;
  rCol = mix(rCol * (1.0 - .16 * rLip), rBrick, rPeel);
  mBase = rCol;
@@ -237,6 +241,7 @@ mBase = mix(mBase, mMortar, mMortarAmt * .75);
 #endif
 diffuseColor.rgb *= mBase;`
       )
+      .replace("#include <aomap_fragment>", CAVITY_FRAGMENT)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (.88 + .24 * mId) + mMortarAmt * .08 + mCrack * .08, .25, 1.0);")
       .replace(
         "#include <normal_fragment_maps>",
@@ -373,6 +378,10 @@ wCol = mix(wCol, wDark * 1.25, wKnot * .55 * wSharp);
 wCol = mix(wCol, wDark, wSplit * .55);
 #endif
 float wSeamAmt = 1.0 - smoothstep(.002, .012 + wFoot, wSeam);
+cavityAO = 1.0 - .25 * wSeamAmt * wSharp;
+#ifndef WMAP
+cavityAO = min(cavityAO, 1.0 - .2 * wSplit);
+#endif
 float wWearAmt = smoothstep(.06, .012, wSeam) * (1.0 - wSeamAmt);
 wCol = mix(wCol, wCol * 1.32 + .015, wWearAmt * .5 * wWear);
 wCol = mix(wCol, wDark, wSeamAmt * .8);
@@ -384,6 +393,7 @@ wCol = mix(wCol, mix(vec3(.05, .045, .04), vec3(.22, .09, .04), sNoise(wP * 5.0)
 #endif
 diffuseColor.rgb *= wCol;`
       )
+      .replace("#include <aomap_fragment>", CAVITY_FRAGMENT)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (.9 + .2 * wId) - wWearAmt * .12 + wSeamAmt * .06, .3, 1.0);")
       .replace(
         "#include <normal_fragment_maps>",

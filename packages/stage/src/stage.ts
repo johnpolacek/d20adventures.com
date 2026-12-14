@@ -20,7 +20,7 @@ import { type CameraMove, type Ease, eased, type Impact } from "./director"
 import { birds, type Disposable, dust, embers, type LifeUpdate, land } from "./life"
 import { LookControls } from "./look"
 import { QueueLoop } from "./loops/queue"
-import { createShared, patchStageAtmosphere, type SharedUniforms } from "./materials/atmosphere"
+import { cloudShadowStrength, createShared, patchStageAtmosphere, type SharedUniforms } from "./materials/atmosphere"
 import { createMaterialLibrary, type MaterialLibrary } from "./materials/library"
 import { autoTier, DEFAULT_FLAGS, type Flags, TIERS, type TierName } from "./quality"
 import { PlanarMirror } from "./render/mirror"
@@ -375,6 +375,7 @@ export class Stage {
     // from where `direction` says.
     this.shared.sun.value.set(...(A.sun.disc ?? A.sun.direction)).normalize()
     this.shared.wind.value = A.wind
+    this.shared.cloudShadow.value = cloudShadowStrength(A, 1)
     const horizon = new THREE.Color(A.sky.horizon)
     // Fog takes the horizon as the sky draws it, dimmed by its gain, so distant trees fade into the night sky, unless
     // the set gives the mist its own colour.
@@ -751,8 +752,8 @@ export class Stage {
         obj.shadow.map = null
         this.shadowCache.invalidate(obj)
       }
-      if (obj === this.sun) {
-        obj.shadow.normalBias = shadowNormalBias(obj.shadow.camera, shadowSize)
+      if (obj instanceof THREE.DirectionalLight) {
+        obj.shadow.normalBias = shadowNormalBias(obj.shadow.camera, size)
       }
     })
   }
@@ -1811,7 +1812,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const aa = f.aa ?? t.aa
     p.setAA(aa)
     this.syncAlphaToCoverage(aa === "msaa")
-    p.setAO(f.ao ?? t.ao)
+    const contacts = this.tier !== "mobile" && f.contactShadows !== false && this.sun.visible
+    p.setAO(f.ao ?? t.ao, contacts ? this.sun : null)
     this.mirrorScale = f.mirror ?? t.mirror
     this.mirror?.setThrottle(this.tier === "balanced" || this.tier === "mobile" ? 2 : 1)
     this.crowd.setMode(f.crowd)
@@ -2071,6 +2073,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
 
   private applyLighting(sample: RoomLightingSample) {
+    this.shared.cloudShadow.value = cloudShadowStrength(this.set.atmosphere, sample.outdoors)
+    this.pipeline.gtao.outdoors = sample.outdoors
     this.hemisphere.intensity = sample.hemisphereIntensity
     this.scene.environmentIntensity = sample.environmentIntensity
     if (this.fill && sample.fillIntensity !== null) this.fill.intensity = sample.fillIntensity
@@ -2126,7 +2130,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       dpr: this.renderer.getPixelRatio(),
       paintHeight: this.pipeline.paint.size[1],
       aa: this.pipeline.aa,
-      ao: this.pipeline.gtao.enabled,
+      ao: this.pipeline.gtao.ambient,
       bloom: this.pipeline.bloom.enabled,
       dof: this.pipeline.focus.enabled,
       shot: this.activeShot,

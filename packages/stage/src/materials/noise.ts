@@ -396,6 +396,7 @@ float mwarp(vec2 p){ vec2 q = vec2(mfbm(p), mfbm(p + vec2(5.2, 1.3))); return mf
 // Hardware-filtered tileable noise atlas helpers for stageMaterial shaders (bound via shared.noiseMap -> tStageNoise).
 // Channels: .r = smooth gradient FBM (4/tile), .g = ridged multifractal (6/tile), .b = Worley F1 (8/tile), .a = Voronoi edge (8/tile).
 export const NOISE_TEX = /* glsl */ `
+#define STAGE_NOISE
 uniform sampler2D tStageNoise;
 vec4 sNoise(vec2 p){ return texture(tStageNoise, p); }
 vec4 sNoiseDual(vec2 p){

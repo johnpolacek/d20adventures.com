@@ -104,7 +104,7 @@ export function HeroFigureStage({
         renderer.toneMapping = THREE.ACESFilmicToneMapping
         renderer.toneMappingExposure = 1.08
         renderer.shadowMap.enabled = true
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap
+        renderer.shadowMap.type = THREE.PCFShadowMap
         renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none"
 
         const scene = new THREE.Scene()

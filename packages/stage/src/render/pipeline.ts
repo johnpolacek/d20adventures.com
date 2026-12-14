@@ -9,7 +9,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { CharacterMask } from "./character-mask"
 import { FocusPass } from "./focus"
 import { ImpactPass } from "./impact-pass"
-import { PaintPass } from "./paint-pass"
+import { LINEAR_COMPOSITE, PaintPass } from "./paint-pass"
 import { sharedVfxDepthUniforms } from "../spell-vfx"
 
 export type AAMode = "off" | "msaa" | "fxaa"
@@ -26,23 +26,93 @@ void main(){
 // Contact shading: GTAO at a fraction of the frame, reading the scene's own depth (normals come from the depth, so there
 // is no second geometry pass). GTAOPass's stock Poisson denoise re-derives a normal from full-resolution depth for every
 // tap, which costs more than the AO itself, so it is replaced by a cheap separable blur of the small AO target.
-// The pass only produces the AO map; the paint pass multiplies it in.
-const AO_BLUR = `uniform sampler2D tSrc, tDepth; uniform vec2 dir; uniform float near, far, doFade; varying vec2 vUv;
-float lin(float z){ return 2.0 * near * far / (far + near - (z * 2.0 - 1.0) * (far - near)); }
+// Both axes reject taps across depth discontinuities. The last axis also writes sun contacts
+// to the spare green channel, or runs alone when the tier has contacts but no ambient occlusion.
+const AO_BLUR = `
+uniform sampler2D tSrc, tDepth;
+uniform vec2 dir;
+uniform vec3 sunStep, upStep;
+uniform float near, far, contacts;
+uniform bool lastAxis, ambient;
+varying vec2 vUv;
+float depthAt(vec2 uv){
+ return near * far / mix(far, near, texture2D(tDepth, uv).x);
+}
+vec2 tap(vec2 uv, float d, float weight){
+ vec2 sampleAO = texture2D(tSrc, uv).rg;
+ float w = weight * exp(-abs(-sampleAO.g - d) / max(.025, d * .012));
+ return vec2(sampleAO.r, 1.0) * w;
+}
+// When the sun is behind the camera the ray can miss a sole entirely. Probe a few
+// centimetres above upward-facing surfaces for neighbouring geometry at the same depth.
+float groundContact(vec3 ray, float distanceUp){
+ vec3 q = ray + upStep * distanceUp;
+ vec2 uv = q.xy / q.z * .5 + .5;
+ float gap = q.z - depthAt(uv);
+ return smoothstep(-.025, .015, gap) * (1.0 - smoothstep(.055, .14, gap));
+}
+// March in homogeneous screen coordinates (clip x, y, w). Reject unrelated foreground silhouettes.
+float contactShadow(float d, float up){
+ if (contacts <= 0.0 || d >= 36.0) return 0.0;
+ vec3 ray = vec3(vUv * 2.0 - 1.0, 1.0) * d;
+ float hit = 0.0;
+ if (up > .8 && abs(upStep.z) < .85) {
+  hit = groundContact(ray, .035) * .65 + groundContact(ray, .08) * .35;
+ }
+ for (int i = 0; i < 6; i++) {
+  ray += sunStep * (.45 + .22 * float(i));
+  if (ray.z <= near) break;
+  vec2 uv = ray.xy / ray.z * .5 + .5;
+  vec2 edge = min(uv, 1.0 - uv);
+  float border = min(edge.x, edge.y);
+  if (border <= 0.0) break;
+  float gap = ray.z - depthAt(uv);
+  float blocked = smoothstep(.012, .04, gap) * (1.0 - smoothstep(.09, .19, gap));
+  hit = max(hit, blocked * smoothstep(0.0, .015, border) * (1.0 - float(i) * .15));
+ }
+ return contacts * hit * (1.0 - smoothstep(14.0, 36.0, d));
+}
 void main(){
- float v = texture2D(tSrc, vUv).r * .375 + (texture2D(tSrc, vUv + dir).r + texture2D(tSrc, vUv - dir).r) * .25 + (texture2D(tSrc, vUv + dir * 2.0).r + texture2D(tSrc, vUv - dir * 2.0).r) * .0625;
- if (doFade > .5) v = mix(v, 1.0, smoothstep(40.0, 130.0, lin(texture2D(tDepth, vUv).x)));
- gl_FragColor = vec4(v, v, v, 1.0);
+ vec4 center = ambient ? texture2D(tSrc, vUv) : vec4(1.0, -depthAt(vUv), 1.0, 0.0);
+ float d = -center.g;
+ // Cleared GTAO pixels have no geometry (view-space z is negative).
+ if (d <= 0.0) { gl_FragColor = lastAxis ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(1.0); return; }
+ float ao = 1.0;
+ if (ambient) {
+  vec2 sum = vec2(center.r, 1.0) * .375;
+  sum += tap(vUv + dir, d, .25) + tap(vUv - dir, d, .25);
+  sum += tap(vUv + dir * 2.0, d, .0625) + tap(vUv - dir * 2.0, d, .0625);
+  ao = sum.x / sum.y;
+  if (lastAxis) ao = mix(ao, 1.0, smoothstep(40.0, 130.0, d));
+ }
+ if (!lastAxis) gl_FragColor = vec4(ao, center.gba);
+ else {
+  float contact = center.b > 0.0 ? contactShadow(d, center.a) * smoothstep(0.0, .35, center.b) : 0.0;
+  gl_FragColor = vec4(ao, contact, 0.0, 1.0);
+ }
 }`
 class ScaledGTAO extends GTAOPass {
   blurRT: THREE.WebGLRenderTarget
   blurMat: THREE.ShaderMaterial
   scale = 0.25
+  ambient = false
+  sun: THREE.DirectionalLight | null = null
+  outdoors = 1
   constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     super(scene, camera, 1, 1)
+    // Pack the depth and sun-facing term GTAO already has. This saves eight full-size
+    // depth reads across the two bilateral passes and rejects contacts on unlit faces.
+    this.gtaoMaterial.uniforms.sunView = { value: new THREE.Vector3() }
+    this.gtaoMaterial.uniforms.upView = { value: new THREE.Vector3() }
+    this.gtaoMaterial.fragmentShader = "uniform vec3 sunView, upView;\n" + this.gtaoMaterial.fragmentShader
+    this.gtaoMaterial.defines.FRAGMENT_OUTPUT = "vec4(ao, viewPos.z, dot(viewNormal, sunView), dot(viewNormal, upView))"
     this.blurRT = this.gtaoRenderTarget.clone()
     this.blurMat = new THREE.ShaderMaterial({
-      uniforms: { tSrc: { value: null }, tDepth: { value: null }, dir: { value: new THREE.Vector2() }, near: { value: 0.3 }, far: { value: 2400 }, doFade: { value: 0 } },
+      uniforms: {
+        tSrc: { value: null }, tDepth: { value: null }, dir: { value: new THREE.Vector2() },
+        near: { value: 0.3 }, far: { value: 2400 }, lastAxis: { value: false }, ambient: { value: false },
+        sunStep: { value: new THREE.Vector3() }, upStep: { value: new THREE.Vector3() }, contacts: { value: 0 },
+      },
       vertexShader: QUAD_VS,
       fragmentShader: AO_BLUR,
       depthTest: false,
@@ -65,23 +135,38 @@ class ScaledGTAO extends GTAOPass {
     const self = this as unknown as { _renderPass: (r: THREE.WebGLRenderer, m: THREE.Material, t: THREE.WebGLRenderTarget | null, c?: number, a?: number) => void; width: number; height: number }
     const u = this.gtaoMaterial.uniforms
     const c = this.camera as THREE.PerspectiveCamera
-    u.cameraNear.value = c.near
-    u.cameraFar.value = c.far
-    u.cameraProjectionMatrix.value.copy(c.projectionMatrix)
-    u.cameraProjectionMatrixInverse.value.copy(c.projectionMatrixInverse)
-    u.cameraWorldMatrix.value.copy(c.matrixWorld)
-    self._renderPass(renderer, this.gtaoMaterial, this.gtaoRenderTarget, 0xffffff, 1.0)
     const b = this.blurMat.uniforms
-    b.tSrc.value = this.gtaoRenderTarget.texture
     b.tDepth.value = u.tDepth.value
     b.near.value = c.near
     b.far.value = c.far
-    b.dir.value.set(1 / self.width, 0)
-    b.doFade.value = 0
-    self._renderPass(renderer, this.blurMat, this.blurRT)
-    b.tSrc.value = this.blurRT.texture
+    b.ambient.value = this.ambient
+    const sun = this.sun
+    b.contacts.value = sun?.visible && sun.intensity > 0 ? this.outdoors : 0
+    if (sun && b.contacts.value > 0) {
+      // Six increasing steps totalling 54 cm towards the actual light, independent of the painted sky disc.
+      const step = b.sunStep.value as THREE.Vector3
+      step.subVectors(sun.position, sun.target.position).transformDirection(c.matrixWorldInverse)
+      u.sunView.value.copy(step)
+      const p = c.projectionMatrix.elements
+      step.set(step.x * p[0], step.y * p[5], -step.z).multiplyScalar(.09)
+      const up = u.upView.value.set(0, 1, 0).transformDirection(c.matrixWorldInverse)
+      b.upStep.value.set(up.x * p[0], up.y * p[5], -up.z)
+    }
+    if (this.ambient) {
+      u.cameraNear.value = c.near
+      u.cameraFar.value = c.far
+      u.cameraProjectionMatrix.value.copy(c.projectionMatrix)
+      u.cameraProjectionMatrixInverse.value.copy(c.projectionMatrixInverse)
+      u.cameraWorldMatrix.value.copy(c.matrixWorld)
+      self._renderPass(renderer, this.gtaoMaterial, this.gtaoRenderTarget, 0xffffff, 1.0)
+      b.tSrc.value = this.gtaoRenderTarget.texture
+      b.dir.value.set(1 / self.width, 0)
+      b.lastAxis.value = false
+      self._renderPass(renderer, this.blurMat, this.blurRT)
+    }
+    b.tSrc.value = this.ambient ? this.blurRT.texture : null
     b.dir.value.set(0, 1 / self.height)
-    b.doFade.value = 1
+    b.lastAxis.value = true
     self._renderPass(renderer, this.blurMat, this.gtaoRenderTarget)
   }
   dispose() {
@@ -95,22 +180,12 @@ const BLOOM_DIR_X = new THREE.Vector2(1, 0)
 const BLOOM_DIR_Y = new THREE.Vector2(0, 1)
 
 // UnrealBloomPass subclass that can read a direct color texture (e.g. resolved msaaTarget) and skip its full-resolution
-// additive blend onto readBuffer when PaintPass.FINAL fuses the bloom texture directly before tone mapping.
+// additive blend onto readBuffer by adding bloom in the active tone mapping shader.
 class FusedBloomPass extends UnrealBloomPass {
   colorSource: THREE.Texture | null = null
-  fuseIntoPaint = false
   override render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget, deltaTime: number, maskActive: boolean) {
     const src = this.colorSource ?? readBuffer.texture
     this.colorSource = null
-    if (!this.fuseIntoPaint) {
-      if (src === readBuffer.texture) {
-        super.render(renderer, writeBuffer, readBuffer, deltaTime, maskActive)
-      } else {
-        const fake = { texture: src } as THREE.WebGLRenderTarget
-        super.render(renderer, writeBuffer, fake, deltaTime, maskActive)
-      }
-      return
-    }
     const self = this as unknown as {
       _oldClearColor: THREE.Color
       _oldClearAlpha: number
@@ -330,19 +405,25 @@ export class Pipeline {
       if (this.bloom.enabled) origBloomSetSize(Math.max(2, Math.round(w * 0.5)), Math.max(2, Math.round(h * 0.5)))
       else origBloomSetSize(2, 2)
     }
-    this.composer.addPass(this.bloom)
-    this.composer.addPass(this.output)
     this.gtao.setGBuffer(this.stubDepth)
     this.gtao.needsSwap = false
     this.gtao.updateGtaoMaterial({ radius: 0.4, distanceExponent: 1.4, thickness: 0.9, scale: 1, samples: 10, distanceFallOff: 1 })
     this.composer.addPass(this.gtao)
+    this.composer.addPass(this.bloom)
+    // With a brush, OutputPass supplies display colour to the painterly passes. Use the
+    // same linear composite there, without a full-size intermediate or a second AO multiply.
+    Object.assign(this.output.uniforms, this.paint.composite)
+    this.output.material.fragmentShader = this.output.material.fragmentShader
+      .replace("void main()", `${LINEAR_COMPOSITE}\nvoid main()`)
+      .replace("gl_FragColor = texture2D( tDiffuse, vUv );", "$&\n gl_FragColor.rgb = compositeLinear(gl_FragColor.rgb, vUv);")
+    this.composer.addPass(this.output)
     this.composer.addPass(this.paint)
     this.fxaa = new FXAAPass()
     this.fxaa.enabled = false
     this.composer.addPass(this.fxaa)
     this.impact = new ImpactPass()
     this.composer.addPass(this.impact)
-    this.paint.ao = this.gtao.gtaoRenderTarget.texture
+    this.paint.composite.tAO.value = this.gtao.gtaoRenderTarget.texture
     this.paint.attachMask(this.mask, camera)
     this.setAO(false)
   }
@@ -361,11 +442,13 @@ export class Pipeline {
     if (on && this.lastSize) this.bloom.setSize(this.lastSize[0] * this.lastSize[2], this.lastSize[1] * this.lastSize[2])
     else if (!on) this.bloom.setSize(2, 2)
   }
-  setAO(on: boolean) {
-    this.gtao.enabled = on
-    this.paint.aoStrength = on ? this.aoStrength : 0
-    if (on && this.lastSize) this.gtao.setSize(this.lastSize[0] * this.lastSize[2], this.lastSize[1] * this.lastSize[2])
-    else if (!on) this.gtao.setSize(1, 1)
+  setAO(on: boolean, sun: THREE.DirectionalLight | null = null) {
+    this.gtao.ambient = on
+    this.gtao.sun = sun
+    this.gtao.enabled = on || !!sun
+    this.paint.composite.aoStrength.value = this.gtao.enabled ? this.aoStrength : 0
+    if (this.gtao.enabled && this.lastSize) this.gtao.setSize(this.lastSize[0] * this.lastSize[2], this.lastSize[1] * this.lastSize[2])
+    else if (!this.gtao.enabled) this.gtao.setSize(1, 1)
   }
   setSize(w: number, h: number, pixelRatio: number) {
     this.lastSize = [w, h, pixelRatio]
@@ -378,8 +461,8 @@ export class Pipeline {
     const fuseOutput = this.paint.strength <= 0.01 && this.renderer.toneMapping === THREE.AgXToneMapping
     this.output.enabled = !fuseOutput
     this.paint.inlineToneMap = fuseOutput
-    this.bloom.fuseIntoPaint = fuseOutput
-    this.paint.bloomTex = fuseOutput && this.bloom.enabled ? this.bloom.renderTargetsHorizontal[0].texture : null
+    this.paint.composite.uBloom.value = this.bloom.enabled ? 1 : 0
+    this.paint.composite.tBloom.value = this.bloom.enabled ? this.bloom.renderTargetsHorizontal[0].texture : null
     this.composer.render()
   }
   dispose() {

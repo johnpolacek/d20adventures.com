@@ -43,6 +43,8 @@ export interface Flags {
   shadowCache?: boolean
   // Analytical soft capsule shadows under skinned 3D figures for point and directional lights (default true).
   capsuleShadows?: boolean
+  // Short sun rays in scene depth, independent of GTAO. Always off on mobile.
+  contactShadows?: boolean
 }
 export const DEFAULT_FLAGS: Flags = { crowd: "hybrid", paint: "depth", brush: 1, figures: false }
 

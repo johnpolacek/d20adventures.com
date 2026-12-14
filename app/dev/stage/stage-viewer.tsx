@@ -139,6 +139,7 @@ function flagsFrom(p: Props["params"]): Partial<Flags> {
   if (p.brush && Number(p.brush) >= 0) f.brush = Number(p.brush)
   if (p.figures === "on" || p.figures === "off") f.figures = p.figures === "on"
   if (p.shadowcache === "on" || p.shadowcache === "off") f.shadowCache = p.shadowcache === "on"
+  if (p.contacts === "on" || p.contacts === "off") f.contactShadows = p.contacts === "on"
   if (p.capsules === "on" || p.capsules === "off") f.capsuleShadows = p.capsules === "on"
   return f
 }
@@ -441,7 +442,7 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
                 <Button variant="plain" className={pill(stage.flags.brush > 0.01)} onClick={() => set((s) => s.setFlags({ brush: s.flags.brush > 0.01 ? 0 : 1 }))}>
                   brush
                 </Button>
-                <Button variant="plain" className={pill(!!stats?.ao)} onClick={() => set((s) => s.setFlags({ ao: !s.pipeline.gtao.enabled }))}>
+                <Button variant="plain" className={pill(!!stats?.ao)} onClick={() => set((s) => s.setFlags({ ao: !s.pipeline.gtao.ambient }))}>
                   ao
                 </Button>
                 <Button variant="plain" className={pill(!!stats?.bloom)} onClick={() => set((s) => s.setFlags({ bloom: !s.pipeline.bloom.enabled }))}>

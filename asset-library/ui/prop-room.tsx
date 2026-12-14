@@ -128,7 +128,7 @@ export function PropRoom({ prop, home, propsFiles, params }: { prop: Prop; home:
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none"
     el.appendChild(renderer.domElement)
 

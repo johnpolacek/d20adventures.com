@@ -69,16 +69,35 @@ void main(){
  }
  gl_FragColor = vec4(o.w > 0.0 ? o.rgb / o.w : texture2D(tColor, vUv).rgb, 1.0);
 }`
+// Shared by the inline AgX path and OutputPass before the brush. R is ambient visibility,
+// G is short-range sun occlusion. Bright sources are untouched by either term by the
+// bloom extraction threshold (1.1), so the bloom pyramid can read the original HDR scene.
+export const LINEAR_COMPOSITE = `
+uniform sampler2D tAO, tBloom;
+uniform float aoStrength, uBloom;
+vec3 compositeLinear(vec3 color, vec2 uv){
+ if (aoStrength > 0.0) {
+  vec2 visibility = texture2D(tAO, uv).rg;
+  float luma = dot(color, vec3(.2126, .7152, .0722));
+  float ambient = (1.0 - visibility.r) * aoStrength * (1.0 - smoothstep(.02, .24, luma));
+  float contact = visibility.g * .4 * (1.0 - smoothstep(.35, 1.0, luma));
+  color *= (1.0 - ambient) * (1.0 - contact);
+ }
+ if (uBloom > .5) color += texture2D(tBloom, uv).rgb;
+ return color;
+}`
+
 // Canvas, brush grain aligned with the strokes, and a warm painterly grade.
-const FINAL = `uniform sampler2D tPaint, tOrig, tTensor, tNoise, tMask, tAO, tDepth, tBloom; uniform vec2 res, pTexel; uniform float strength, grain, grade, warmth, vignette, detail, gs, aoStrength, aoDebug, near, far, nearKeep, n0, n1, frame, uToneMap, uBloom; varying vec2 vUv;
+const FINAL = `uniform sampler2D tPaint, tOrig, tTensor, tNoise, tMask, tDepth; uniform vec2 res, pTexel; uniform float strength, grain, grade, warmth, vignette, detail, gs, aoDebug, near, far, nearKeep, n0, n1, frame, uToneMap; varying vec2 vUv;
 #include <tonemapping_pars_fragment>
+${LINEAR_COMPOSITE}
 // Jorge Jimenez interleaved gradient noise: high-frequency blue-noise-like screen dither without sin-hash banding.
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 float lin(float z){ return 2.0 * near * far / (far + near - (z * 2.0 - 1.0) * (far - near)); }
 void main(){
  vec3 orig = texture2D(tOrig, vUv).rgb;
- if (uBloom > .5) orig += texture2D(tBloom, vUv).rgb;
  if (uToneMap > .5) {
+  orig = compositeLinear(orig, vUv);
   orig = AgXToneMapping(orig);
   orig = sRGBTransferOETF(vec4(orig, 1.0)).rgb;
  }
@@ -97,14 +116,7 @@ void main(){
   if (nearKeep < .999) st *= mix(nearKeep, 1.0, smoothstep(n0, n1, lin(texture2D(tDepth, vUv).x)));
   c = mix(orig, paint, st);
  }
- // Contact shading from the GTAO map (distance fade already baked into tAO by ScaledGTAO, eased off on crisp characters).
- if (aoStrength > .001) {
-  float ao = texture2D(tAO, vUv).r;
-  // Use the original display colour so a brush stroke cannot dim a hot coal.
-  float lit = smoothstep(.24, .72, dot(orig, vec3(.2126, .7152, .0722)));
-  c *= mix(1.0, ao, aoStrength * (1.0 - .6 * m) * (1.0 - lit));
-  if (aoDebug > .5) c = vec3(ao);
- }
+ if (aoDebug > .5 && aoStrength > 0.0) c = vec3(texture2D(tAO, vUv).r);
  vec2 fc = vUv * res;
  if (st > .001) {
   vec3 g = texture2D(tTensor, vUv).xyz;
@@ -165,16 +177,18 @@ export class PaintPass extends Pass {
   depthPaint = true
   // Share of the paint kept on the nearest ground, where the paint target cannot hold the detail (see FINAL).
   nearKeep = 0.25
-  ao: THREE.Texture | null = null
-  aoStrength = 0
+  readonly composite = {
+    tAO: { value: null as THREE.Texture | null },
+    tBloom: { value: null as THREE.Texture | null },
+    aoStrength: { value: 0 },
+    uBloom: { value: 0 },
+  }
   full: [number, number] | null = null
   size: [number, number] = [1, 1]
   direct = false
   animateGrain = true
   // When true (set by Pipeline when OutputPass is fused), applies AgX tone mapping + sRGB OETF directly in FINAL.
   inlineToneMap = false
-  // Optional fused bloom texture (added linearly before tone mapping to skip UnrealBloomPass's full-res blend pass).
-  bloomTex: THREE.Texture | null = null
   // Optional direct input color texture (e.g. resolved msaaTarget.texture when FocusPass and copyQuad are skipped).
   colorSource: THREE.Texture | null = null
   private grainFrame = 0
@@ -221,10 +235,8 @@ export class PaintPass extends Pass {
         tTensor: { value: null },
         tNoise: { value: this.noise },
         tMask: { value: this.black },
-        tAO: { value: this.black },
+        ...this.composite,
         tDepth: { value: null },
-        tBloom: { value: this.black },
-        aoStrength: { value: 0 },
         aoDebug: { value: 0 },
         near: { value: 0.3 },
         far: { value: 2400 },
@@ -242,7 +254,6 @@ export class PaintPass extends Pass {
         n1: { value: 18 },
         frame: { value: 0 },
         uToneMap: { value: 0 },
-        uBloom: { value: 0 },
         toneMappingExposure: { value: 1 },
       },
       false
@@ -327,15 +338,10 @@ export class PaintPass extends Pass {
     this.colorSource = null
     U.tPaint.value = on ? this.rtK.texture : srcTex
     U.tOrig.value = srcTex
-    U.tBloom.value = this.bloomTex ?? this.black
-    U.uBloom.value = this.bloomTex ? 1 : 0
     U.tTensor.value = on ? this.rtA.texture : this.black
     U.strength.value = this.strength
     U.warmth.value = this.warmth
     U.tMask.value = drawn && this.mask ? this.mask.texture : this.black
-    const aoOn = this.aoStrength > 0 && this.ao && this.depth && this.camera
-    U.aoStrength.value = aoOn ? this.aoStrength : 0
-    if (aoOn) U.tAO.value = this.ao
     const depthSafe = this.depth && (this.renderToScreen || writeBuffer.depthTexture !== this.depth)
     const nearOn = on && this.depthPaint && depthSafe && this.camera
     U.nearKeep.value = nearOn ? this.nearKeep : 1

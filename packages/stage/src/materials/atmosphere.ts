@@ -1,7 +1,14 @@
 import * as THREE from "three"
+import type { AtmosphereSpec } from "../room-lighting"
 import { createStageCobbleTexture, createStageNoiseTexture, NOISE, NOISE_TEX } from "./noise"
 
 export { NOISE, NOISE_TEX }
+
+// Sky and projected clouds share a clock and direction. Neutral sets use moonlight.
+export const CLOUD_DRIFT = "vec2(.006, .002)"
+export function cloudShadowStrength(a: AtmosphereSpec, outdoors: number) {
+  return a.grade === "warm" && a.sky.moon === 0 && a.sun.intensity > 0 && a.sun.direction[1] > 0 ? a.sky.clouds * outdoors : 0
+}
 
 // Uniforms every Stage material shares: animation time, wind strength and the sun direction (world space).
 // One set per Stage instance, handed to each material factory.
@@ -9,6 +16,7 @@ export interface SharedUniforms {
   time: { value: number }
   wind: { value: number }
   sun: { value: THREE.Vector3 }
+  cloudShadow: { value: number }
   // How the haze tints toward the sun: warm sunlight by default, set from the atmosphere's `glow` for a moon.
   sunTint: { value: THREE.Vector3 }
   // 1 warms the colour grade of painted figures (as the paint pass does); 0 keeps it neutral for moonlit sets.
@@ -37,6 +45,7 @@ export function createShared(): SharedUniforms {
     time: { value: 0 },
     wind: { value: 0.8 },
     sun: { value: new THREE.Vector3(-0.8, 0.55, 0.32).normalize() },
+    cloudShadow: { value: 0 },
     sunTint: { value: new THREE.Vector3(1.45, 1.18, 0.86) },
     warmth: { value: 1 },
     fogStart: { value: 0 },
@@ -153,15 +162,69 @@ const FOG_FRAGMENT = `#ifdef USE_FOG
 const PCF_NOISE = /float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;\s*shadow = \([\s\S]*?\) \* 0\.2;/
 const SHADOW_PARS_FRAGMENT = THREE.ShaderChunk.shadowmap_pars_fragment.replace(
   PCF_NOISE,
-  `shadow = 0.0;
-				for ( int x = -1; x <= 1; x ++ ) for ( int y = -1; y <= 1; y ++ )
-					shadow += texture( shadowMap, vec3( shadowCoord.xy + vec2( x, y ) * radius, shadowCoord.z ) );
-				shadow /= 9.0;`,
+  `// For a one-texel radius the three linear comparisons on each axis cover four
+    // texels with weights [1-f, 1, 1, f]. Pair the neighbours to get the same 3x3
+    // filter with four hardware reads. Wider authored kernels still need all nine.
+    if (shadowRadius == 1.0) {
+      vec2 f = fract(shadowCoord.xy * shadowMapSize - .5);
+      vec2 a = 2.0 - f, b = 1.0 + f;
+      vec2 lo = shadowCoord.xy + (1.0 / a - 1.0 - f) * texelSize;
+      vec2 hi = shadowCoord.xy + (1.0 + f / b - f) * texelSize;
+      shadow = a.x * a.y * texture(shadowMap, vec3(lo, shadowCoord.z))
+             + b.x * a.y * texture(shadowMap, vec3(hi.x, lo.y, shadowCoord.z))
+             + a.x * b.y * texture(shadowMap, vec3(lo.x, hi.y, shadowCoord.z))
+             + b.x * b.y * texture(shadowMap, vec3(hi, shadowCoord.z));
+    } else {
+      shadow = 0.0;
+      for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++)
+        shadow += texture(shadowMap, vec3(shadowCoord.xy + vec2(x, y) * radius, shadowCoord.z));
+    }
+    shadow /= 9.0;`,
 )
 if (SHADOW_PARS_FRAGMENT === THREE.ShaderChunk.shadowmap_pars_fragment) console.warn("[stage] three's PCF shadow chunk changed: shadows keep their screen noise")
 
+// Wrap only the directional light lookup. Leave lights_fragment_begin intact so the
+// capsule patch can still expand it, and leave the fill, lamps and emissive term alone.
+const STAGE_LIGHTS = `#include <lights_pars_begin>
+float cavityAO = 1.0;
+#if NUM_DIR_LIGHTS > 0
+uniform float uCloudShadow;
+#ifndef STAGE_NOISE
+uniform sampler2D tStageNoise;
+#endif
+void stageDirectionalLight(DirectionalLight source, out IncidentLight light, vec3 n){
+ getDirectionalLightInfo(source, light);
+ float grazing = 1.0 - saturate(dot(n, light.direction));
+ light.color *= 1.0 - .65 * (1.0 - cavityAO) * grazing;
+ #ifdef USE_FOG
+ if (uCloudShadow > 0.0 && dot(light.direction, mat3(viewMatrix) * uSunDir) > .999) {
+  vec3 world = cameraPosition + vFogView * mat3(viewMatrix);
+  vec2 projected = world.xz + (90.0 - world.y) * uSunDir.xz / max(.12, uSunDir.y);
+  vec2 uv = projected / 90.0 + uFogTime * ${CLOUD_DRIFT};
+  float cover = textureLod(tStageNoise, uv * .55, 2.0).r;
+  light.color *= 1.0 - .16 * uCloudShadow * smoothstep(.46, .78, cover);
+ }
+ #endif
+}
+#define getDirectionalLightInfo(source, light) stageDirectionalLight(source, light, geometryNormal)
+#endif`
+
+// Cavity masks are computed with the material colour and also take light out of the
+// environment reflection. Keep Three's own map independent and its dotNV in scope.
+export const CAVITY_FRAGMENT = `#include <aomap_fragment>
+reflectedLight.indirectDiffuse *= cavityAO;
+#if defined(USE_ENVMAP) && defined(STANDARD)
+{
+ float cavityNV = saturate(dot(geometryNormal, geometryViewDir));
+ reflectedLight.indirectSpecular *= computeSpecularOcclusion(cavityNV, cavityAO, material.roughness);
+}
+#endif`
+
 export function patchFog(s: Shader, shared: SharedUniforms) {
   s.fragmentShader = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADOW_PARS_FRAGMENT)
+  s.fragmentShader = s.fragmentShader.replace("#include <lights_pars_begin>", STAGE_LIGHTS)
+  s.uniforms.tStageNoise = shared.noiseMap
+  s.uniforms.uCloudShadow = shared.cloudShadow
   s.uniforms.uSunDir = shared.sun
   s.uniforms.uSunTint = shared.sunTint
   s.uniforms.uFogStart = shared.fogStart
@@ -190,7 +253,6 @@ function isLitStageMaterial(material: THREE.Material): boolean {
 export function stageMaterial<T extends THREE.Material>(m: T, shared: SharedUniforms, key: string, patch?: (s: Shader) => void): T {
   atmospherePatched.add(m)
   m.onBeforeCompile = (s) => {
-    s.uniforms.tStageNoise = shared.noiseMap
     patch?.(s)
     patchFog(s, shared)
   }
