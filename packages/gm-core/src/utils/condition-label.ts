@@ -37,6 +37,9 @@ export const spellWord = (id: string) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ")
 
+/** Internal once-per-turn bookkeeping marks that should not clutter the player's Turn Order banner (matching actions.ts `turnEffectWords`). */
+const INTERNAL_TURN_EFFECTS = new Set(["reacted", "stood", "savage-attacker", "nick", "cleave", "sneak-attack", "colossus-slayer", "horde-breaker"])
+
 /**
  * A character's conditions in words for the screen: "Prone, Poisoned, Exhaustion 2", and Unconscious at 0 hit points,
  * then what the actions of a turn left on them: "Dodging", "Helped", "Distracted", "Vexed", then the spells that last
@@ -46,7 +49,8 @@ export function conditionLabel(character: Bearer): string {
   const words = (character.conditions ?? []).map((entry) => (entry.id === "exhaustion" ? `${conditionWord(entry.id)} ${entry.level ?? 1}` : conditionWord(entry.id)))
   if (isDown(character) && !isDead(character) && !character.conditions?.some((entry) => entry.id === "unconscious")) words.push("Unconscious")
   for (const effect of character.turnEffects ?? []) {
-    const word = conditionWord(effect.id)
+    if (INTERNAL_TURN_EFFECTS.has(effect.id)) continue
+    const word = spellWord(effect.id)
     if (!words.includes(word)) words.push(word)
   }
   for (const effect of character.spellEffects ?? []) {

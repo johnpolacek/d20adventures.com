@@ -30,7 +30,7 @@ image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-m
 
 ## GM Notes
 
-Thalbern came here hidden, and the game says whether the Owlbear has noticed him. While he is hidden it does not know where he is. It searches the trail for what it heard, and the game rolls that search. If the search finds nothing, it moves off into the woods. Moving off past it without being noticed is a medium Stealth check, DC 15. If he shows himself, a hard Animal Handling check, DC 20, calms it and it wanders away.
+Thalbern came here hidden, and the game says whether the Owlbear has noticed him. While he is hidden it does not know where he is. It searches the trail for what it heard, and the game rolls that search. If the search finds nothing, it moves off into the woods. Moving off past it without being noticed is a medium Stealth check, DC 15. If he shows himself, a hard Animal Handling check, DC 20, calms it and it wanders away. If Thalbern studies the Owlbear for wounds or odd behavior, tell plainly what he sees: it bears no fresh wounds or snares, only dried river mud on its claws and a restless, bristling temper — spooked off its usual ridge by loud intruders who passed down toward the water earlier tonight.
 
 If it notices or finds him, or he attacks it, calls out, or fails a check, the Owlbear attacks. The fight happens here, in this encounter. If he defeats it or drives it off, say in a sentence how the fight ends. If he falls to 0 hit points, Wollandora appears and drives off the Owlbear.
 

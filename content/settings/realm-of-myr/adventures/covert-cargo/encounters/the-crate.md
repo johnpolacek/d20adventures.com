@@ -39,7 +39,7 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 ## GM Notes
 
-The crate is bound in heavy iron chains secured by an iron padlock (Thieves' Tools DC 15 to pick, or Athletics DC 15 to force). Once the padlock is picked or forced open, the chains fall away and the lid lifts off — or they can pry it open with equipment lying around the ship. Inside is the large heavy sitting stone. It cannot easily be moved as it weighs about 500 pounds. Though it is a powerful artifact for binding oaths, it is of no immediate use to Lyra or Poppen. Thalbern knows a Valkaran relic when he sees one: this is what Wollandora sent him to find, and it is far too heavy for the three of them to carry off. Any hero who has not yet met the others meets them here, as strangers with no names until they give them. Continue with this encounter until they have resolved what they wish to do.
+The crate is bound in heavy iron chains secured by an iron padlock (Thieves' Tools DC 15 to pick, or Athletics DC 15 to force). Searching Silas's or Reinhard's bodies turns up only their weapons, a few silver coins, and a Blackthorn dock pass for Warehouse 14 — **neither carries a key** to the padlock, which was locked before loading. Once the padlock is picked or forced open, the chains fall away and the lid lifts off — or they can pry it open with equipment lying around the ship. Inside is the large heavy sitting stone. It cannot easily be moved as it weighs about 500 pounds. Though it is a powerful artifact for binding oaths, it is of no immediate use to Lyra or Poppen. Thalbern knows a Valkaran relic when he sees one: this is what Wollandora sent him to find, and it is far too heavy for the three of them to carry off. Any hero who has not yet met the others meets them here, as strangers with no names until they give them. Continue with this encounter until they have resolved what they wish to do, or close it cleanly at the end of the fourth round as daylight rises over the river and passing boatmen force them off the pier.
 
 It is just before dawn, and the light is coming up over the river, not going. Suggest they return to the city, which is about 3 miles away. The stone stays where it is, whatever they plan for it: once any of them sets out for Kordavos, for help, a cart or the Blackthorns, the scene is done.
 
@@ -53,6 +53,6 @@ It is just before dawn, and the light is coming up over the river, not going. Su
 
 ## Transitions
 
-- To [[encounter:return-to-the-city]] when If they decide to go back, return, city or Kordavos, or any of them sets out for Kordavos
+- To [[encounter:return-to-the-city]] when If they decide to go back, return, city or Kordavos, or any of them sets out for Kordavos, or the fourth round ends with daylight rising over the river and no one willing to linger by the bodies.
 - To [[encounter:the-end]] when If they decide to do anything other than go back, return, city or Kordavos.
 - To [[encounter:the-reed-cove-cache]] when the heroes deliberately detour upstream into the reeds to inspect the abandoned smugglers' boathouse.

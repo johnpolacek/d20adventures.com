@@ -136,7 +136,10 @@ export function FeatureEntry({ feature, compact = false, className }: { feature:
             <HarmLines harm={feature.harm} compact={compact} />
           </div>
         ) : (
-          !feature.target && <div className={cn(line(compact), "italic", compact ? "mt-0.5" : "mt-1")}>{feature.text}</div>
+          feature.text &&
+          (!feature.target || feature.name === "Alarm" || feature.name === "Witness") && (
+            <div className={cn(line(compact), "italic", compact ? "mt-0.5" : "mt-1")}>{feature.text}</div>
+          )
         )}
       </div>
     </div>

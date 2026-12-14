@@ -147,7 +147,7 @@ function playing(turnId: string | undefined, actor: Character | undefined, ai: b
 // Story view's painting: the encounter's art, drifting slowly, darkened at the edges and behind the text so the
 // narration reads over it. Paintings are bundled under /stage/art (scripts/stage-encounter-art.ts). A new encounter's
 // painting fades in over the last one, which goes once it has. One that is missing leaves the last, or the plain ground.
-function StoryArt({ src }: { src: string }) {
+function StoryArt({ src, fallback }: { src: string; fallback?: string }) {
   const [layers, setLayers] = useState<{ src: string; loaded: boolean }[]>([])
   useEffect(() => {
     setLayers((all) => (all.some((l) => l.src === src) ? all : [...all.slice(-1), { src, loaded: false }]))
@@ -156,10 +156,17 @@ function StoryArt({ src }: { src: string }) {
     setLayers((all) => all.map((l) => (l.src === at ? { ...l, loaded: true } : l)))
     setTimeout(() => setLayers((all) => all.slice(all.findIndex((l) => l.src === at))), FADE_MS)
   }
+  const failed = (at: string) => {
+    setLayers((all) => {
+      const rest = all.filter((x) => x.src !== at)
+      if (fallback && at !== fallback && !rest.some((x) => x.src === fallback)) return [...rest, { src: fallback, loaded: false }]
+      return rest
+    })
+  }
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
       {layers.map((l) => (
-        <Painting key={l.src} src={l.src} shown={l.loaded} onLoad={() => loaded(l.src)} onError={() => setLayers((all) => all.filter((x) => x.src !== l.src))} />
+        <Painting key={l.src} src={l.src} shown={l.loaded} onLoad={() => loaded(l.src)} onError={() => failed(l.src)} />
       ))}
       <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(12,8,5,.7) 100%)" }} />
       <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(12,8,5,.55), transparent 22%, transparent 62%, rgba(12,8,5,.75))" }} />
@@ -2132,7 +2139,11 @@ export function StagePlay(props: {
   return (
     <StageHud
       containerRef={containerRef}
-      backdrop={!scene && save && shown ? <StoryArt src={served(`/stage/art/${save.adventure.planId}/${shown.encounterId}.webp`)} /> : undefined}
+      backdrop={
+        !scene && save && shown ? (
+          <StoryArt src={served(`/stage/art/${save.adventure.planId}/${shown.encounterId}.webp`)} fallback={served(`/stage/covers/${save.adventure.planId}.jpg`)} />
+        ) : undefined
+      }
       title={{ eyebrow: (save?.adventure.title ?? "").toUpperCase(), text: shown?.title ?? "" }}
       location={{ name: save ? (scene?.location ?? "Story View") : "", status: props.status }}
       views={stage ? Object.entries(stage.shots).map(([id, s]) => ({ id, label: s.label ?? id })) : []}
@@ -2362,7 +2373,7 @@ export function StagePlay(props: {
               />
             )}
           </Presence>
-          <Presence show={on && !opening && !levelStep && !levelHero && (!listeningHero || Boolean(held)) && Boolean(mode && ((!reading && taken) || busy || held))} motion="rise" asChild>
+          <Presence show={on && !ended && !opening && !levelStep && !levelHero && (!listeningHero || Boolean(held)) && Boolean(mode && ((!reading && taken) || busy || held))} motion="rise" asChild>
             {mode && (
               <PromptCard
                 key={`${turn?._id}:${(held?.actor ?? actor)?.id}:${mode.kind}:${tries}`}

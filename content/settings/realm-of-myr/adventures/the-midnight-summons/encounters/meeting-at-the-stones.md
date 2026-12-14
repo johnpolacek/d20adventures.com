@@ -48,7 +48,7 @@ Wollandora explains the situation once, on her first turn, before anything else.
 
 Once she has said this she does not say it again. After that she asks him once whether he will go, and then waits for his answer. She does not ask again.
 
-If Thalbern asks about the relics, the boat, or Kordavos, Wollandora answers him right here, in a few lines, and tells each thing once. The relics are ancient Valkaran artifacts, deeply connected to the history and spirit of the Valkarr Forest. They could hold forgotten lore or secret untapped powers. Among them are a great seat of carved stone, too heavy for one man to lift, and a small key older than the Empire. The elves have kept them safe for centuries, to maintain the balance of the forest. She can allude to the rise of powerful figures in the human city who have little respect for the old ways or the forest. Somehow the elves have been drawn into the tangled politics and the relics have been stolen. She fears some of her own kin in Faelendar are selling them, and she does not know who. If he has not yet given his answer, she then waits for it.
+If Thalbern asks about the relics, the boat, or Kordavos, Wollandora answers him right here, in a few lines, and tells each thing once. The relics are ancient Valkaran artifacts, deeply connected to the history and spirit of the Valkarr Forest. They could hold forgotten lore or secret untapped powers. Among them are a great seat of carved stone, too heavy for one man to lift, and a small key older than the Empire. The elves have kept them safe for centuries, to maintain the balance of the forest. She can allude to the rise of powerful figures in the human city who have little respect for the old ways or the forest. Somehow the elves have been drawn into the tangled politics and the relics have been stolen. She fears some of her own kin in Faelendar are selling them, and she does not know who. Asked about the Standing Stones themselves or who visits them, she says the stones are older than Kordavos — raised by the first Valkaran oath-watchers — and ordinarily only forest druids come here, though someone disturbed the riverbank below them tonight. Asked for the quietest route to the smugglers' pier on foot, she tells him to keep off the king's road and follow the wooded west bank of the Mordava down to the quiet fork three miles above the city. If he has not yet given his answer, she then waits for it.
 
 Wollandora should NOT offer any transportation, boats, or assistance beyond information.
 
@@ -64,5 +64,5 @@ If she found Thalbern hurt on the trail, she has already checked his wounds and 
 
 ## Transitions
 
-- To [[encounter:preparing-for-the-city]] when Thalbern accepts the mission
+- To [[encounter:preparing-for-the-city]] when Thalbern accepts the mission (even if he means to set off straight away, Wollandora reminds him the river pier watch won't break till dawn and Kordavos's gates stay barred till sunrise, so he returns to his cottage to pack his kit and set out at first light)
 - To [[encounter:back-home]] when Thalbern refuses the mission

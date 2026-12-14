@@ -226,3 +226,52 @@ Welcome to Kordavos has 51 encounters and `minPlayers: 3` (`strangers: true`). S
 - **`the-valtor-ossuary` staging & portraits:** Currently shares `big-empty`'s cavern set with unplaced `ghoul`/`shadow`/`mimic` and initial-letter portrait boxes (`OG`, `CS`, `RM`). Needs dedicated ossuary staging positions and NPC portrait art.
 - **Alarm beat empty body (`12-live-poppen-rolled.png`):** Crime `ALARM` beat renders a header bar (`CAPTAIN TOMA KRAL · ALARM → POPPEN QUICKFOOT`) with no descriptive sentence below it.
 
+---
+
+## Loop 4 — Full Realm of Myr Catalog (`the-midnight-summons`, `covert-cargo`, `the-road-to-kordavos`), `--parallel`, `staller`, `scene:probe` & UI Polish (2026-12-14)
+
+- **Budgets:** Hard ceiling at **+10% Claude weekly (`seven_day`: 24% → max 34%)** and **+10% Gemini weekly**.
+- **Goals Achieved:**
+  - **Full Realm of Myr catalog climbed & verified:** `the-midnight-summons` (public web demo: `faithful` + `staller` → **0/8 off-rails**), `covert-cargo` (`--parallel` + `sneak` + `the-crate` verify), `the-road-to-kordavos` (`tactician`, Lyra Wizard human lead → **0/7 off-rails**), chained `cargo-road` (`covert-cargo` → `the-road-to-kordavos` → **0/5 off-rails, 0 blockers, 0 content gaps**), and Kordavos `the-old-grand-library` re-verify (**0/5 off-rails**).
+  - **Fixed a critical exploration soft-lock (`aiCompanionShouldAct`):** Unconscious/stable human PC + healthy AI companions in exploration no longer soft-locks the encounter.
+  - **Fixed 4 real UI polish bugs:** `StoryArt` fallback cover (no black Story View), `ALARM`/`WITNESS` feature beat text, `PromptCard` hidden behind `THE END` (`!ended`), and internal `turnEffects` (`Savage-attacker`, `reacted`, `stood`) stripped from Turn Order portrait banners.
+
+### Loop 4 Usage & Scorecard Ledger
+
+| Round | Phase / Target | Mode / Persona | Encounters | Judged | Off-Rails | Blockers | Majors | Dead Cont. | 7d Usage | Notes |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| — | Phase 0 | UI polish | — | — | — | — | — | — | 24% | `StoryArt` cover fallback (`stage-play.tsx`), `Alarm`/`Witness` body (`roll-parts.tsx`) |
+| **L4-SP** | Phase 1 | `scene:probe` (practice) | `failed-roll-honesty`, `secret-discipline`, `private-whisper-leak`, `summons-stones-conditional-agency` | 10 | **0** | **0** | 0* | — | 25% | 3/4 spotless first try; `failed-roll-honesty` caught `writeReply` parroting unowned item → fixed in `narrative-generation-service.ts`, re-verified **0 faults** |
+| **L4-2a1** | Phase 2 / Demo | Headless (`faithful`) | `the-midnight-summons` (5 enc) | 9 | 1 | 1 | 2 | 2 | 25% | Completed 1.9m; fixed `broken-silence` Hide transition timing, `the-owlbear-prowls` observation, `meeting-at-the-stones` dawn departure |
+| **L4-W1** | Phase 3 / Part 1 | Watched (3D Desktop) | Watchhouse fallback + 5 `summons` scenes | — | — | — | — | — | 25% | Verified `StoryArt` fallback cleanly; caught `PromptCard` poking behind `THE END` modal → fixed (`!ended`) |
+| **L4-2a2** | Phase 2 / Demo | Headless (`staller`) | `the-midnight-summons` (5 enc) | 8 | **0** | **0** | 1 | 2 | 26% | **0/8 off-rails, 0 blockers under `staller`!** Filled `owlbear-confrontation` & `meeting-at-the-stones` lore gaps |
+| **L4-2d** | Phase 2 / Kordavos | Headless (`faithful`, seeded) | `morning` → `the-old-grand-library` → `silver-serpent` | 5 | **0** | **0** | 1 | **0** | 26% | **Verified Loop 3 library fix: 1 blocker → 0 off-rails, 0 blockers, 0 dead continues** |
+| **L4-2b** | Phase 2 / Cargo | Headless (`sneak`, `--parallel`) | `covert-cargo` (5 enc, `--parallel`) | 36 | **0** | 1* | 4 | 8 | 27% | **Caught major exploration soft-lock** (`the-crate` looped 29 rounds with Lyra at 0 HP because AI companions stayed silent) — fixed in `encounter-mode.ts`! |
+| **L4-2b-v** | Phase 2 / Cargo Verify | Headless (`sneak`, seeded T8) | `covert-cargo` `the-crate` | 8 | 1 | 3* | 2 | 1 | 27% | **Verified soft-lock fixed:** AI companions woke Lyra (0%→17% HP, 8 replies, 2 rolls); added `the-crate` dawn round-4 transition & Silas body-search note |
+| **L4-2c1** | Phase 2 / Road | Headless (`tactician`, Lyra lead) | `the-road-to-kordavos` (3 enc) | 7 | **0** | **0** | 3 | 2 | 27% | **0/7 off-rails, 0 blockers!** Filled `well-met` & `the-fortune-teller` inspection/lore gaps |
+| **L4-2c2** | Phase 2 / Chain | Headless (`cargo-road`) | `covert-cargo` → `the-road-to-kordavos` (8 enc) | 5 | **0** | **0** | 1 | 3 | 28% | **0/5 off-rails, 0 blockers, 0 gaps!** Cross-adventure carry-over verified (`oathStone.reachedKordavos: true`) |
+| **L4-W2** | Phase 3 / Part 2 | Watched (3D Desktop) | Fixed `THE END` + `cargo` + `road` (8 scenes) | — | — | — | — | — | 28% | Verified `THE END` clean on Summons & Road; caught raw `"Savage-attacker"` leaking in Turn Order banner → fixed in `condition-label.ts` |
+| **L4-G** | Phase 4 / Gates | Check Probes | 2 promoted probes (`summons` + `cargo`) | — | — | — | — | — | **28%** | **2/2 pass** (`182/182` practice probes; 198 total validated by `eval:check`) |
+
+**Loop 4 Claude Budget Summary:** `seven_day` moved **24% → 28%** (**+4% spent** of +10% budget; 6% under hard ceiling), `five_hour` ended at **36%**.
+
+### Loop 4 Bugs Found & Fixed (Strict Fix Hierarchy)
+
+#### 1. `engine-schema` Fixes
+1. **Exploration soft-lock when all human PCs are unconscious/unable to act** ([encounter-mode.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/sheet/encounter-mode.ts), [encounter-mode.test.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/test/sheet/encounter-mode.test.ts)) — Caught in `covert-cargo` (`--parallel`) when Lyra fell to 0 HP (Stable) and healthy AI companions Poppen & Thalbern stayed silent for 29 consecutive rounds. Updated `aiCompanionShouldAct` so when `humans.length > 0 && !humans.some((c) => takesTurn(c))`, AI companions step up and act. Verified live on the exact Turn 8 unconscious-Lyra save.
+2. **`writeReply` parroted unowned items / failed-roll claims as fact** ([narrative-generation-service.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/services/narrative-generation-service.ts)) — Caught by `scene:probe failed-roll-honesty` (2 faults → **0 faults** after fix).
+3. **Internal bookkeeping `turnEffects` leaked onto Turn Order portrait banner** ([condition-label.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/utils/condition-label.ts)) — Caught in watched `Battle on the Boat` screenshot (`THALBERN / Savage-attacker`). Filtered internal once-per-turn marks (`reacted`, `stood`, `savage-attacker`, `nick`, `cleave`, etc.) and title-cased hyphenated effect names cleanly via `spellWord()`.
+
+#### 2. Desktop UI Fixes
+4. **Black Story View backdrop on non-3D encounters missing `.webp` art** ([stage-play.tsx](file:///Users/johnpolacek/Projects/d20adventures.com/apps/desktop/src/stage-play.tsx)) — Added `fallback={served('/stage/covers/<planId>.jpg')}` to `StoryArt` (visually verified on `kordavos-watchhouse-cell`).
+5. **Stray `PromptCard` rendered behind `THE END` modal** ([stage-play.tsx](file:///Users/johnpolacek/Projects/d20adventures.com/apps/desktop/src/stage-play.tsx)) — Added `!ended` guard to `PromptCard`'s `Presence` (visually verified clean on both `the-midnight-summons` and `the-road-to-kordavos`).
+6. **Crime `Alarm` & `Witness` beats hid their descriptive text** ([roll-parts.tsx](file:///Users/johnpolacek/Projects/d20adventures.com/packages/ui/src/stage/roll-parts.tsx)) — Updated `FeatureEntry` to render `feature.text` for `Alarm` and `Witness` even when `feature.target` is set.
+
+#### 3. `adventure-content` Fixes (7 encounters across all 3 prequel/demo adventures)
+- **`the-midnight-summons` (public demo):** [broken-silence.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/the-midnight-summons/encounters/broken-silence.md), [the-owlbear-prowls.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/the-midnight-summons/encounters/the-owlbear-prowls.md), [owlbear-confrontation.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/the-midnight-summons/encounters/owlbear-confrontation.md), [meeting-at-the-stones.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/the-midnight-summons/encounters/meeting-at-the-stones.md).
+- **`covert-cargo`:** [the-crate.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/covert-cargo/encounters/the-crate.md) (Silas body search & dawn `roundBudget: 4` transition fallback).
+- **`the-road-to-kordavos`:** [well-met.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/the-road-to-kordavos/encounters/well-met.md), [the-fortune-teller.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/the-road-to-kordavos/encounters/the-fortune-teller.md).
+
+#### 4. Regression Probes Promoted
+- Promoted `summons-broken-silence-hide` and `cargo-crate-pick-padlock-poppen` into [check-probes.json](file:///Users/johnpolacek/Projects/d20adventures.com/apps/desktop/scripts/check-probes.json) (**2/2 pass**, **182/182 practice probes**).
+

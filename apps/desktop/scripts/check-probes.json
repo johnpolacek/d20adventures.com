@@ -7614,5 +7614,32 @@
       ],
       "level": 1
     }
+  },
+  {
+    "id": "summons-broken-silence-hide",
+    "adventure": "the-midnight-summons",
+    "encounter": "broken-silence",
+    "hero": "thalbern",
+    "narrative": "A sharp crack breaks the hush along the dark Valkarr trail. Something large has stepped on a branch nearby.",
+    "action": "Thalbern slips quietly off the trail into the dense ferns behind the oak trunk to hide before whatever is coming reaches the bend.",
+    "checks": [
+      "hide",
+      "stealth"
+    ]
+  },
+  {
+    "id": "cargo-crate-pick-padlock-poppen",
+    "adventure": "covert-cargo",
+    "encounter": "the-crate",
+    "hero": "1749307435667",
+    "allies": [
+      "1749159962941",
+      "thalbern"
+    ],
+    "narrative": "The heavy iron-banded crate sits chained on the riverboat deck, secured by a stout iron padlock.",
+    "action": "Poppen pulls out his Thieves' Tools and kneels beside the iron padlock to pick it open.",
+    "checks": [
+      "thieves-tools"
+    ]
   }
 ]

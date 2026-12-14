@@ -32,7 +32,7 @@ The Old Standing Stones are deeper in the Valkarr woods, not toward Kordavos.
 
 If Thalbern investigates, call for an easy Perception check, DC 10. On a success he knows a large creature is approaching quickly. On 18 or higher he knows it is an Owlbear.
 
-A successful Perception roll reveals the threat, but it does not complete the encounter. If Thalbern successfully hides, evades or withdraws, transition to the-owlbear-prowls: the Owlbear comes out onto the trail without knowing he is there. If he fails a roll, does nothing, or investigates, advances, stands his ground, readies a weapon, or otherwise does not successfully hide or evade after detecting the creature, transition to owlbear-confrontation so the Owlbear enters the active encounter as an NPC.
+A successful Perception roll reveals the threat, but it does not complete the encounter. As soon as Thalbern successfully hides, evades, or withdraws (including any successful Stealth or Hide roll), transition immediately at the end of that round to the-owlbear-prowls (never keep this scene open an extra round after a successful Hide): the Owlbear comes out onto the trail without knowing he is there. If he fails a roll, does nothing, or investigates, advances, stands his ground, readies a weapon, or otherwise does not successfully hide or evade after detecting the creature, transition to owlbear-confrontation so the Owlbear enters the active encounter as an NPC.
 
 If combat ensues and Thalbern falls to 0 hit points, Wollandora appears and drives off the Owlbear.
 

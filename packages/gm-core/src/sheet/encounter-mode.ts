@@ -407,7 +407,8 @@ export function wasCompanionAddressed(companionId: string, story: readonly BeatL
  * Whether an AI companion should take a turn in this beat.
  * - In `combat`, while dominated (`master`), or while mid-roll (e.g. Death Saving Throw): always acts.
  * - In `exploration`: reactive by default — takes a back seat to human players and acts only when directly spoken to,
- *   targeted, or affected (`wasCompanionAddressed`).
+ *   targeted, or affected (`wasCompanionAddressed`), UNLESS no human PC is currently able to act (e.g. every human hero
+ *   is unconscious, stable, dead, or away), in which case healthy AI companions step up so the scene cannot soft-lock.
  */
 export function aiCompanionShouldAct<C extends ModeCharacter>(args: {
   companion: C
@@ -418,6 +419,8 @@ export function aiCompanionShouldAct<C extends ModeCharacter>(args: {
   if (inCombat(turn)) return true
   if (companion.master) return true
   if (slotOf(companion).phase === "awaiting_roll") return true
+  const humans = turn.characters.filter((c) => isHumanPc(c))
+  if (humans.length > 0 && !humans.some((c) => takesTurn(c))) return true
   return wasCompanionAddressed(companion.id, storySince)
 }
 
