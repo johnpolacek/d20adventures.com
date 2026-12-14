@@ -42,7 +42,7 @@ Guests scream and scatter.
 
 The players have a decision to make. They could give chase, or go to Thaddeus. If they go to Thaddeus, it is possible they could obtain his key. Regardless, there is nothing they can do to help him—he will die.
 
-The balcony overlooks the walled Blackthorn garden, not the street. The assassin's rope drops him among the hedges below, and once down he is out of sight in the dark garden, making for the grate. He never reaches the festival streets.
+The balcony overlooks the walled Blackthorn garden, not the street. The assassin's rope drops him among the hedges below, and once down he is out of sight in the dark garden, making for the grate. He never reaches the festival streets. The garden's high stone walls have only a single locked iron service gate (already barred for the ball); if a hero shouts to house guards to seal the garden gates, a guard answers sharply that the outer wall is already locked and they have orders to bar the inner mansion doors and stairs first.
 
 Nothing in this scene catches, slows or wounds him. A spell or blow aimed after him finds only the swinging rope and dark hedges. A hero who climbs down lands in an empty garden, and the chase begins there.
 

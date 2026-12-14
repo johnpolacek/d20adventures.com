@@ -7532,5 +7532,50 @@
       ]
     },
     "choice": "enlarge"
+  },
+  {
+    "id": "calm-emotions-indifferent-final-standoff",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "final-confrontation",
+    "hero": "milos-radan",
+    "allies": [
+      "branka-stoneveil"
+    ],
+    "sheet": {
+      "level": 5,
+      "spells": [
+        "calm-emotions",
+        "bless",
+        "healing-word",
+        "guiding-bolt"
+      ]
+    },
+    "narrative": "Joran holds the Key of Ilmarin high before the altar while Astrid grips her sword and Eamon steadies his staff.",
+    "action": "Milos lifts his bronze compass-star and casts Calm Emotions across Joran and Astrid to make them indifferent and stop the bloodshed before steel is drawn.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "calm-emotions",
+      "targets": [
+        "joran-antonov",
+        "astrid-blackthorn"
+      ]
+    },
+    "choice": "indifferent"
+  },
+  {
+    "id": "sealed-door-ley-line-skill-challenge",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-sealed-door",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "milos-radan"
+    ],
+    "narrative": "Eamon presses both palms against the pulsing black iron door while the stone frame shudders and shifts around the ley-line seal.",
+    "action": "Branka sets her shoulder and gate-ward shield hard against the shifting stone frame to brace it while Eamon unravels the ley-line seal.",
+    "checks": [
+      "athletics"
+    ]
   }
 ]

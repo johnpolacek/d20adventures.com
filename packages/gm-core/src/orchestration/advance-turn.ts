@@ -380,7 +380,8 @@ export function createAdvanceTurn(ports: GmPorts) {
       // A new encounter opens on its intro, read as beats for the characters who are in it. One the party has played
       // before does not read it again: they know the place, and the round's own story has brought them back.
       const nextScene = isTransition ? await sceneFor(ports, { encounterId: nextEncounter.id, characters: opening }) : scene
-      const intro = isTransition && !returning ? cleanStory(authoredStory(nextEncounter.sections.intro ?? "", nextScene), nextScene, { step: "intro" }) : []
+      const deadIntroIds = new Set(Object.keys(nextWorldState.deadNpcs))
+      const intro = isTransition && !returning ? cleanStory(authoredStory(nextEncounter.sections.intro ?? "", nextScene, deadIntroIds), nextScene, { step: "intro" }) : []
       // The loot due as the party moves on, the first time: what the encounter left gives on leaving it, and what the
       // one entered gives on entering it (../sheet/loot). Each item goes to a hero by a plain rule, told as a fact
       // after the round for the one left and after the intro for the one entered.

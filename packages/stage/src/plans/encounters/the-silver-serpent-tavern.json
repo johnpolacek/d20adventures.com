@@ -7,7 +7,7 @@
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -2.9, "z": 4.3 },
     { "id": "1749159962941", "name": "Lyra Silvanus", "x": -2, "z": 4.75 },
     { "id": "1749307435667", "name": "Poppen Quickfoot", "x": -1, "z": 4.65 },
-    { "id": "milos-radan", "name": "Milos Radan", "x": -0.4, "z": 3.9 },
+    { "id": "milos-radan", "name": "Milos Radan", "x": 1.15, "z": 3.7 },
     { "id": "harron", "name": "The bartender", "x": 4.75, "z": -2.6 },
     { "id": "dockworker-boss", "name": "A burly dockworker", "x": -2.55, "z": -2 },
     { "id": "dockworker-a", "name": "A dockworker", "x": -2.55, "z": -2.95 },
@@ -22,7 +22,7 @@
     { "id": "branka-stoneveil", "x": -2.9, "z": 4.3 },
     { "id": "1749159962941", "x": -2, "z": 4.75 },
     { "id": "1749307435667", "x": -1, "z": 4.65 },
-    { "id": "milos-radan", "x": -0.4, "z": 3.9 }
+    { "id": "milos-radan", "x": 1.15, "z": 3.7 }
   ],
   "spare": [{ "x": -1.5, "z": 4 }]
 }

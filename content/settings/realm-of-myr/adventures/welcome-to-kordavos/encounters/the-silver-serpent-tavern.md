@@ -79,6 +79,7 @@ Regardless of who the adventurers talk to, everyone in the establishment will be
 - A noble shipment went astray off the docks a day or two back. Folk say an old relic was missing from it, a key of some kind.
 - Cowl-wearers have been sniffing round the docks at night, asking after that shipment. Nobody knows who they are.
 - The dock foreman, Loric Windrider, sees everything that comes off the boats. He drinks elsewhere.
+- **Carved sea map & Joran's coded pages.** The carved sea map on the wall is an old decorative timber chart of the Mordava estuary and coastal shipping lanes, with no hidden panel, scratches, or match to Joran's symbols. Shown Joran's coded pages, Harron squints at the marks, shakes his head, and pushes them back — he is a barkeep, not a scholar, and does not recognize them.
 
 **Leaving.** Once the party has the Silverhand lead or has given up on the room, close the scene at that round's end. If they have no lead by the end of the third round, a dockworker tells them to ask Loric at the docks.
 

@@ -57,6 +57,7 @@ npcs:
     behavior: "Gruff but fair. He’s a hard worker and expects the same from others. Deeply loyal to his friends."
     limits:
       - "Never sends the party away from the docks or toward the Lower Districts."
+      - "Never volunteers the diverted-shipment tale after a failed Persuasion or Intimidation check — a failed check keeps him tight-lipped until another hero succeeds, pays coin, or invokes Elara."
   - id: "tor-marros"
     side: "none"
     behavior: "Huge, slow-spoken dock hand. Backs Loric and bristles at anyone who pushes him."
@@ -98,6 +99,7 @@ He points a calloused finger toward an inconspicuous storage shed tucked away be
 - None of them know Joran Antonov.
 - Cowl-wearers have come round at night asking after the shipment. Loric sent them off.
 - No watch patrols this end of the quay.
+- **Inspecting stacked crates on the pier.** The crates stacked openly on the quay hold ordinary Faelendar trade goods (bolts of silk, dried herbs, sealed wine casks) with unbroken wax seals and no sign of prying; the diverted shipment is already locked inside Warehouse 14.
 
 **Warehouse 14.** Four men in dockhand clothes idle by its door, too alert for dockhands. They are Alaric and his three blades. Nothing can be learned of the shed from outside. A hero who sneaks up or creates a distraction reaches the door with the rest of the party, and the watchers are met in the next scene. A hero who walks up to them openly, to talk or to threaten, brings the whole party to the door: close the scene at that round's end with no word from the watchers, who answer in the next scene.
 

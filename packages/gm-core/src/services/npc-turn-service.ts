@@ -811,7 +811,16 @@ export function createNpcTurnService(ports: GmPorts) {
           await processAiPcTurn({
             turnId,
             characterId: char.id,
-            adventure: { _id: adventure._id, settingId: adventure.settingId, planId: adventure.planId, knowledge: adventure.knowledge, worldState: adventure.worldState },
+            adventure: {
+              _id: adventure._id,
+              settingId: adventure.settingId,
+              planId: adventure.planId,
+              knowledge: adventure.knowledge,
+              worldState: adventure.worldState,
+              hazards: adventure.hazards,
+              crime: adventure.crime,
+              difficulty: adventure.difficulty,
+            },
           })
         } catch (error) {
           console.error("[LLM] AI companion turn failed, stopping loop for retry:", char.name, error)

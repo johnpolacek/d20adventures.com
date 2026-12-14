@@ -51,9 +51,9 @@ This is a "Ticking Clock" encounter. The primary goal is to stop the explosion.
 - The fuse burns for 3 full rounds. Only a successful check or a clear creative answer snuffs it. Killing or driving off the cultist who tends it does not.
 - Once snuffed, the fuse stays out. The saboteurs have no flint or spare fuse to relight it, and no one narrates it hissing again.
 - Eamon helps only after a hero has tried the fuse. He never snuffs it first.
-- Astrid's soldiers hold the stair behind the party and do not join the fight. Once it is over, two may come down to guard a prisoner.
+- Astrid's soldiers hold the stair behind the party and do not join the fight or step down to contain any armed, standing saboteur. Only after every saboteur is down, fled, or has explicitly yielded may two soldiers come down to guard a prisoner.
 - A saboteur taken alive carries no poison and will not talk. Pinning or gagging him takes a roll like any other blow.
-- No saboteur is bound, disarmed or taken without a roll. Each one still standing keeps fighting or tries to flee down the tunnel, and fleeing takes a Dexterity roll against the hero nearest him, DC 10. A saboteur is down only when an attack or a check puts him down. Once the fuse is out, a saboteur who is disarmed and wounded, or who failed to flee, may yield instead. Then the fight is over.
+- No saboteur is killed, bound, disarmed or taken in narration without an attack, save, or check putting them down (never narrate a standing saboteur catching fire or dropping dead in closing round narration without recorded damage). Each one still standing keeps fighting or tries to flee down the tunnel, and fleeing takes a Dexterity roll against the hero nearest him, DC 10. Once the fuse is out, a saboteur who is disarmed and wounded, or who failed to flee, may yield instead. Then the fight is over.
 
 **Failure Scenarios:**
 - If the barrels detonate, characters take 4d6 bludgeoning damage and must succeed on a **DC 15 Dexterity Save** to avoid being buried. The tunnel collapses behind the party and buries several of Astrid's soldiers. The survivors dig through and catch up.

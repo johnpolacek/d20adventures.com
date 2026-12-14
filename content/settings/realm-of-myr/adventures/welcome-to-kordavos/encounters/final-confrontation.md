@@ -10,6 +10,7 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "the-forgotten-temple"
 landmark: "kordavos/forgotten-temple"
+mode: "exploration"
 lighting: "dim"
 factionEffects: ["house-blackthorn", "house-valtor"]
 hotspots:
@@ -47,15 +48,18 @@ variants:
     gmNotes: "**Allied with Silverhand (active world state):** If the party mentions Silverhand's account of 'Lev' stealing the Key off the quay, Joran admits with a wry smile that he played the Raskovs to get the Key back into Valkaran hands."
 npcs:
   - id: "joran-antonov"
+    side: "none"
     behavior: "Defiant and certain, the Key of Ilmarin in hand. Accuses Astrid of his father's murder and urges the party to join the Covenant. Fights only if attacked, with a roll."
     limits:
       - "Never sets down or hands over the Key, whatever a talking roll gives, except to the Church as the notes allow."
       - "Never grabs or fights for the Key unless attacked."
   - id: "astrid-blackthorn"
+    side: "none"
     behavior: "Shocked, then cold. Demands the Key and urges the party to stand with House Blackthorn. If the party sides with Joran, attacks him for the Key with her sword, with a roll each turn."
     limits:
       - "Knows she killed Mikhail on Thaddeus's order and never denies it."
   - id: "eamon"
+    side: "none"
     behavior: "Stays near Astrid, wary of the Key's power. Speaks little. If the party sides with Joran, fights at Astrid's side with a roll each turn: Hideous Laughter on Joran, then Magic Missile at whoever guards him."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726970504298"
 ---
@@ -80,11 +84,11 @@ The players must now choose between Joran's revolutionary cause, Astrid's imperi
 
 **The truth Joran tells.** The Covenant of the Cowl is the hidden hand of the Valtor clan, and Seraphina Valtor leads it. Joran is its Champion. He said so in the intro and says it again plainly if asked.
 
-**Mikhail's death.** Thaddeus ordered Mikhail Antonov killed, and Astrid did it with her own hand. Joran says so outright in his first turn. Astrid knows it is true and never denies it. Pressed, she answers coldly that she did what her house required. If the party carries Mikhail's journal from her quarters, it proves this, and shows she hid it even from Thaddeus. Joran knows the journal on sight and wants it back.
+**Mikhail's death.** Thaddeus ordered Mikhail Antonov killed, and Astrid did it with her own hand. Joran says so outright in his first turn. Astrid knows it is true and never denies it. Pressed, she answers coldly that she did what her house required. If the party carries Mikhail's journal from her quarters, it proves this, and shows she hid it even from Thaddeus. Joran knows the journal on sight and wants it back. If the party carries Joran's scrollcase from Elara, it holds Joran's own ciphered copies of his father's land-theft sketches and notes; Joran recognizes his scrollcase at once and asks the Wayfinders to keep it beside the journal as evidence.
 
 Let the confrontation play out. Joran makes his case: his father Mikhail found the truth of the Drakovan crimes and was killed for it, and the Key belongs to Valkara, not to an Asterian house. The Key of Ilmarin seals or opens any door, lock or ward its bearer touches it to and wills, and nothing else: it is no weapon. It answers to any bearer, Valkaran or Asterian, and no one in this scene says otherwise. Drakovan was House Blackthorn's name before it courted the Asterians, and under it the house took Valkaran lands by forgery, blackmail and murder. Astrid makes hers: the Covenant murdered her brother tonight, and only the Margrave's order keeps the March from civil war. Either may offer the party a place at their side. If asked what the Covenant will do with the Key, Joran says Seraphina means to restore the old clans' council in Kordavos. No watch or help comes this deep, whatever is called for.
 
-**Holding the Key.** No Persuasion or Intimidation roll makes Joran give up the Key. A good roll wins a pause or an answer. The Key leaves his hand only by force, with a roll, or in one way by his consent: if the party swears to put it in the Church of Valkara's keeping and gives him Mikhail's journal or swears the Church will hear his father's proof, he lays it on the altar for the Wayfinders. Once steel is drawn, Astrid is not talked down. A good roll makes her pause, never yield. If asked how he came by the Key, Joran tells it: he rode with Silverhand's crew as Lev and took the Key from the Blackthorn shipment on the quay. Neither backs down on their own, and if steel is drawn they fight each other as much as the party.
+**Holding the Key.** No Persuasion or Intimidation roll makes Joran give up the Key. A good roll wins a pause or an answer. The Key leaves his hand only by force, with a roll, or in one way by his consent: if the party swears to put it in the Church of Valkara's keeping and gives him Mikhail's journal or swears the Church will hear his father's proof, he lays it on the altar for the Wayfinders. When the party chooses the Church truce and Joran sets the Key on the altar, Astrid holds her blade still with cold fury and accepts the ceasefire rather than strike the Church; Eamon lowers his hands in quiet relief and agrees to the Church's custody. Once steel is drawn, Astrid is not talked down. A good roll makes her pause, never yield. If asked how he came by the Key, Joran tells it: he rode with Silverhand's crew as Lev and took the Key from the Blackthorn shipment on the quay. Neither backs down on their own, and if steel is drawn they fight each other as much as the party.
 
 **Siding with Joran.** Astrid does not walk away. She and Eamon try to take the Key by force. Play a short fight with rolls, a round or two: Astrid attacks with her sword, Eamon casts Hideous Laughter on Joran and Magic Missile at his guards. Every spell and every blow lands only by its roll, never in narration alone. It ends when Astrid is beaten down or she and Eamon are driven off up the tunnel, and the Key stays with Joran. If Joran or the hero holding the Key gets through the archway into the tunnel, they do not follow, and the fight is over.
 

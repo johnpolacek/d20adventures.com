@@ -2168,7 +2168,7 @@ export function StagePlay(props: {
               Pack
             </Pill>
           )}
-          {props.onTrade && props.merchants && props.merchants.length > 0 && !liveFighting && (
+          {props.onTrade && props.merchants && props.merchants.length > 0 && !liveFighting && !closingNow && (
             <Pill
               active={open === "merchant"}
               onClick={() => {

@@ -13,7 +13,9 @@ import type { StoryBeat } from "../story/beats"
 import { diffCharacters } from "../story/merge-turn"
 import { cleanStoryMetered, type StoryScene } from "../story/clean"
 import { type KnownFact, knowledgeNote } from "../story/knowledge"
+import type { CrimeRuntimeState } from "../story/crime-state"
 import type { WorldState } from "../story/world-state"
+import type { EncounterHazards, HazardRuntimeState } from "../sheet/hazards-state"
 import { type NamesHeard, namesHeard, unheardNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { characterStory, scriptLine, storyNames } from "../story/render"
@@ -189,10 +191,11 @@ export function createAiPcTurnService(ports: GmPorts) {
   // Where the companion stands and the foes it faces. Other heroes are left out: in Covert Cargo three strangers watch
   // the pier unaware of each other, and the companion learns of the others only as the story shows them. AI Thalbern
   // with no positions shot at Reinhard through the aft cabin, then charged him with a sword from 43 feet.
-  const encounterLighting = async (settingId: string, planId: string, encounterId: string): Promise<Lighting | undefined> => {
-    if (!ports.content.isWikiAdventure(settingId, planId)) return undefined
+  const encounterArtifact = async (settingId: string, planId: string, encounterId: string): Promise<{ lighting?: Lighting; encounter?: EncounterHazards }> => {
+    if (!ports.content.isWikiAdventure(settingId, planId)) return {}
     const runtime = await ports.content.loadWikiRuntime(settingId, planId).catch(() => undefined)
-    return runtime?.artifacts.encounters[encounterId]?.lighting
+    const entry = runtime?.artifacts.encounters[encounterId]
+    return { lighting: entry?.lighting, encounter: entry }
   }
   const companionStanding = async (characters: TurnCharacter[], character: TurnCharacter, encounterId: string, lighting?: Lighting) => {
     const floor = await Promise.resolve(ports.content.floor?.(encounterId)).catch(() => undefined)
@@ -285,7 +288,20 @@ export function createAiPcTurnService(ports: GmPorts) {
     await ports.store.mergeTurn({ turnId, mode: started.mode, patchCharacters: started.characters.map((c) => ({ id: c.id, character: c })), updatedAt: Date.now() })
   }
 
-  async function processAiPcTurn(args: { turnId: string; characterId: string; adventure: { _id: string; settingId: string; planId: string; knowledge?: KnownFact[]; worldState?: WorldState; difficulty?: DifficultyMode } }): Promise<void> {
+  async function processAiPcTurn(args: {
+    turnId: string
+    characterId: string
+    adventure: {
+      _id: string
+      settingId: string
+      planId: string
+      knowledge?: KnownFact[]
+      worldState?: WorldState
+      hazards?: HazardRuntimeState
+      crime?: CrimeRuntimeState
+      difficulty?: DifficultyMode
+    }
+  }): Promise<void> {
     const { turnId, characterId, adventure } = args
 
     let turn = await ports.store.getTurn({ turnId })
@@ -297,10 +313,17 @@ export function createAiPcTurnService(ports: GmPorts) {
       return
     }
 
+    // Read fresh adventure state so consecutive AI companions in the same round see each other's puzzle, lock, crime, and world-state updates.
+    const liveAdv = await ports.store.getAdventure({ adventureId: turn.adventureId })
+    let currentHazards = liveAdv?.hazards ?? adventure.hazards
+    let currentCrime = liveAdv?.crime ?? adventure.crime
+    let currentWorldState = liveAdv?.worldState ?? adventure.worldState
+    const currentDifficulty = liveAdv?.difficulty ?? adventure.difficulty
+
     // A dying companion's turn is its Death Saving Throw, asked for as the round began: the engine rolls it below.
     const needsRollResolution = initialSlot?.phase === "awaiting_roll"
     const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId)
-    const lighting = await encounterLighting(adventure.settingId, adventure.planId, turn.encounterId)
+    const { lighting, encounter } = await encounterArtifact(adventure.settingId, adventure.planId, turn.encounterId)
 
     const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
     if (!needsRollResolution) {
@@ -330,28 +353,42 @@ export function createAiPcTurnService(ports: GmPorts) {
 
       const reading = await readTurnReply({
         turn,
-        adventure: { settingId: adventure.settingId, planId: adventure.planId, worldState: adventure.worldState },
+        adventure: {
+          settingId: adventure.settingId,
+          planId: adventure.planId,
+          worldState: currentWorldState,
+          hazards: currentHazards,
+          crime: currentCrime,
+        },
         characterPerformingAction: character,
         narrativeAction: intent,
       })
       // A spell or feature with nothing to throw goes the same way as a roll: the companion's turn resolves it just below.
       const primary = primaryReadingOf(reading)
+      const visibleBeats = primary.kind === "ruling" ? beats.filter((b) => b.kind !== "action") : beats
       const rollRequirement =
         primary.kind === "roll" ? primary.roll : primary.kind === "cast" ? primary.cast : primary.kind === "feature" ? primary.feature : null
 
       await ports.store.submitReply({
         turnId,
         characterId,
-        story: beats,
+        story: visibleBeats,
         rollRequirement: rollRequirement ?? undefined,
       })
       // A Bonus Action, and an action with no roll, leave their mark now. With no roll, submitReply marked the character complete.
       // A strike or a spell at someone starts the fight, before the roll is thrown.
       if (!inCombat(turn) && readingStartsCombat(reading)) await startCombat(turnId, characterId)
-      const { fell } = await applyReading({ turnId, characterId, reading, rules: resolveDeathRules(plan?.playerDeath, adventure.difficulty), lighting })
+      const { fell } = await applyReading({ turnId, characterId, reading, rules: resolveDeathRules(plan?.playerDeath, currentDifficulty), lighting })
       // With no roll the companion's turn is over, and a Legendary creature may act on it (../sheet/legendary-actions).
       // So is it for one a blow dropped as they moved: what they meant to roll is lost.
       if (!rollRequirement || fell) return afterHeroTurn(turnId, characterId)
+
+      const refreshedAdv = await ports.store.getAdventure({ adventureId: turn.adventureId })
+      if (refreshedAdv) {
+        currentHazards = refreshedAdv.hazards ?? currentHazards
+        currentCrime = refreshedAdv.crime ?? currentCrime
+        currentWorldState = refreshedAdv.worldState ?? currentWorldState
+      }
 
       turn = await ports.store.getTurn({ turnId })
       if (!turn) throw new Error("Turn disappeared while processing AI companion roll")
@@ -387,11 +424,15 @@ export function createAiPcTurnService(ports: GmPorts) {
         character: character as TurnCharacter & { rollRequired: RequiredRoll },
         characterId,
         encounterInstructions,
-        playerDeath: resolveDeathRules(plan.playerDeath, adventure.difficulty).playerDeath,
+        playerDeath: resolveDeathRules(plan.playerDeath, currentDifficulty).playerDeath,
         premise: plan.premise,
         knowledge: adventure.knowledge,
         strangers: plan.strangers,
         lighting,
+        encounter,
+        hazards: currentHazards,
+        crime: currentCrime,
+        worldState: currentWorldState,
       })
 
       // The roll's beats and the characters it changed are merged, never written whole, so a beat another hero commits
@@ -400,8 +441,25 @@ export function createAiPcTurnService(ports: GmPorts) {
       const newBeats = rollResolution.story.slice(before.story.length)
       await commit(turnId, async () => {
         await ports.store.mergeTurn({ turnId, appendStory: newBeats, patchCharacters: diffCharacters(before.characters as TurnCharacter[], rollResolution.characters), updatedAt: Date.now() })
+        if (rollResolution.hazards || rollResolution.crime || rollResolution.worldState) {
+          await ports.store.patchAdventure({
+            adventureId: before.adventureId,
+            patch: {
+              ...(rollResolution.hazards ? { hazards: rollResolution.hazards } : {}),
+              ...(rollResolution.crime ? { crime: rollResolution.crime } : {}),
+              ...(rollResolution.worldState ? { worldState: rollResolution.worldState } : {}),
+              updatedAt: Date.now(),
+            },
+          })
+          if (rollResolution.hazards) currentHazards = rollResolution.hazards
+          if (rollResolution.crime) currentCrime = rollResolution.crime
+          if (rollResolution.worldState) currentWorldState = rollResolution.worldState
+        }
         if (!inCombat(before) && (hadCombatBeat(newBeats) || harmedOther(before.characters as TurnCharacter[], rollResolution.characters, characterId))) await startCombat(turnId, characterId)
       })
+      if (rollResolution.updatedHeroSheet) {
+        await ports.store.keepHero({ adventureId: turn.adventureId, characterId, sheet: rollResolution.updatedHeroSheet })
+      }
       turn = (await ports.store.getTurn({ turnId })) ?? { ...before, story: rollResolution.story, characters: rollResolution.characters }
       character = (turn.characters as TurnCharacter[]).find((c) => c.id === characterId)
     }

@@ -240,7 +240,7 @@ export function createAdventure(ports: GmPorts) {
     // When the engine refuses the hero's action (e.g. Out Of Reach, Out Of Range, Action Already Used), drop the
     // parallel writeReply action prose that narrated the refused strike/cast as happening — keep spoken lines and let
     // the ruling beat tell what happened instead of contradicting it.
-    const visibleStory = primary.kind === "none" && reading.ruling ? story.filter((b) => b.kind !== "action") : story
+    const visibleStory = primary.kind === "ruling" ? story.filter((b) => b.kind !== "action") : story
     const replyBeats: StoryBeat[] = [
       ...(originalPlayerInput ? [{ kind: "reply" as const, by: { step: "reply" as const, character: characterId }, character: characterId, text: originalPlayerInput }] : []),
       ...visibleStory,

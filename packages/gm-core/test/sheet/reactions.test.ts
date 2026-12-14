@@ -141,6 +141,21 @@ test("an Opportunity Attack falls to the Bandit whose reach a hero walks out of,
   assert.deepEqual(opportunityAttacks({ ...away, everyone: [thalbern, { ...bandit, conditions: [{ id: "blinded" }] }] }), [])
   const unseen = { ...thalbern, conditions: [{ id: "invisible" as const }] }
   assert.deepEqual(opportunityAttacks({ ...away, mover: unseen, everyone: [unseen, bandit] }), [])
+  // A Bandit made Indifferent by Calm Emotions is not hostile, so it takes no Opportunity Attack;
+  // Calm Emotions choosing "suppress" (Charmed/Frightened) still leaves the Bandit hostile.
+  const indifferentBandit: Character = {
+    ...bandit,
+    spellEffects: [{ spell: "calm-emotions", by: "milos", choice: "indifferent" }],
+  }
+  assert.deepEqual(opportunityAttacks({ ...away, everyone: [thalbern, indifferentBandit] }), [])
+  const suppressedBandit: Character = {
+    ...bandit,
+    spellEffects: [{ spell: "calm-emotions", by: "milos", choice: "suppress" }],
+  }
+  assert.deepEqual(
+    opportunityAttacks({ ...away, everyone: [thalbern, suppressedBandit] }).map(({ attacker, weapon }) => [attacker.id, weapon]),
+    [["bandit", "scimitar"]]
+  )
   // Stepping round inside its reach, to 3 feet off, leaves nothing. An ally hero does not attack.
   assert.deepEqual(opportunityAttacks({ ...away, to: { x: 5, y: 3 } }), [])
   const ally: Character = { ...lyra, position: { x: 5, y: 0 } }

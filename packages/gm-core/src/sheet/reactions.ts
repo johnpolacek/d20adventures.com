@@ -119,13 +119,14 @@ export function opportunityAttacks<T extends Reactor>(args: {
     if (!placed || !weapon) return []
     const draggedByMover = !args.teleport && !args.forced && (other.conditions ?? []).some((entry) => entry.id === "grappled" && entry.source === mover.id)
     if (draggedByMover) return []
+    const calmedIndifferent = (other.spellEffects ?? []).some((e) => e.spell === "calm-emotions" && e.choice === "indifferent")
     return [
       {
         ...placed,
         other,
         weapon: weapon.id,
         reach: meleeReachOf(other),
-        hostile: areEnemies(other, mover),
+        hostile: !calmedIndifferent && areEnemies(other, mover),
         // A class's turn effect (Open Hand Technique's Addle) or a spell (Shocking Grasp) may bar Opportunity Attacks.
         canReact:
           canReact(other) &&

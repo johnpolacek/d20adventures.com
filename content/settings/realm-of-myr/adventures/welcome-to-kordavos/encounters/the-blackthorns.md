@@ -83,9 +83,11 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726591063592"
 
 ## GM Notes
 
-**The Blackthorns.** Thaddeus and Astrid are brother and sister. Their parents are long dead, and Thaddeus is head of the house. No other Blackthorn is at the ball.
+**The Blackthorns.** Thaddeus and Astrid are brother and sister. Their parents are long dead, and Thaddeus is head of the house. No other Blackthorn is at the ball. Thaddeus carries no visible weapon (only a dress belt) and keeps two liveried Blackthorn house guards with halberds posted quietly by the rotunda pillars a dozen paces off, plus discreet stewards near the doors — enough to deter trouble without crowding his guests.
 
 **What the guests know.** Masked guests know Seraphina Valtor as head of the Valtor clan and a friend of the Church, and nothing of the Covenant of the Cowl. Asked about the Covenant, a guest calls it a tavern tale or walks away. No guest names who killed Mikhail Antonov.
+
+**The relic display case (`gems`).** Along the ballroom wall stands a locked glass-and-ebony cabinet displaying Asterian-cut jewels beside minor Valkaran antiquities: gilded harvest sickles, silver torcs, and weathered bronze seals. None carry magic (Detect Magic finds no aura), and neither the Key of Ilmarin nor the Oath Stone is among them — they are trophy pieces meant to project Blackthorn wealth and reach. If a hero inspects the case, tell plainly what they see.
 
 **What Thaddeus will not say.** Whatever the party asks or claims, Thaddeus admits nothing. He does not speak of the Key of Ilmarin, the missing crate, Mikhail Antonov or the family's past before the Asterians came. Asked, he smiles and says such matters are "for another evening", or that rumor is cheap at a masquerade. He never confesses a crime and never names who did one. Pressed hard, he ends the talk and leaves with Astrid. Asked what the work is, what it pays or who his rivals are, he names no task, sum or name tonight: "Call on me after the festival, and we will speak of terms."
 

@@ -46,6 +46,7 @@ npcs:
     behavior: "Diligent and fair, Garlan runs the gate table by festival law. He calls each traveler up in turn, asks their name and business, says the name aloud as he writes it in the gate book, keeps the line moving, and shows his kindness in small ways."
     limits:
       - "Lets no one pass alone."
+      - "Never waives the three-mark festival toll or trades labor for it; if a hero refuses to pay, a companion may cover them or Garlan notes the debt on the company's surety line."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725044729016"
 ---
 
@@ -70,7 +71,7 @@ The heroes have met in the line. Now each says who they are to the gate. The sce
 - He calls the heroes up one at a time and asks each for a name and business. He says each name aloud as he writes it in the gate book, so the whole line hears it.
 - He answers what each hero shows. He knows the Stoneveil name and the old gate-ward sigil, and treats Branka with gruff respect. The carved Valkaran gate-ward sigil beside the banners is plain weathered stonework high on the arch, with no hidden catch, ward mechanism, or trap; if a hero inspects the sigil, stonework, ledger, or fee strongbox, state plainly what they find alongside Garlan's reply. He tells an elf with a strung bow to unstring it inside the walls. He asks the Wayfinder for a blessing on his watch. He thinks he has seen the halfling in the festival cap before, at some other Festival, and says so himself. Any other hero he answers by the detail the line showed of them.
 - When every hero has given a name, he asks what to write for the company. Let the heroes name it. If a hero offers a name and no hero objects, he writes that one. Only if they offer none, or cannot agree, does he write "Garlan's Strays" and grin.
-- He reads the company's names back aloud, takes the marks, and waves them through with a warning: the Blackthorns and the Valtors are spoiling for trouble this Festival, and a company that keeps its head down sees the end of it.
+- He reads the company's names back aloud, takes the marks, and waves them through with a warning: the Blackthorns and the Valtors are spoiling for trouble this Festival, and a company that keeps its head down sees the end of it. The three-mark fee is fixed by festival law with no gate-ward exemption and no trading watch-labor; if a hero still refuses to pay by the end of the second round, a companion may cover them, or Garlan marks the unpaid marks as a surety debt on the company's line and waves them through anyway so the gate stays moving.
 
 **Between the heroes.** A hero may speak for another, or say what they made of them in the line. Leave each hero's own answers to that hero. Never answer for them.
 

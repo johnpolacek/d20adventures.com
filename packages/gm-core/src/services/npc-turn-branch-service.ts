@@ -583,24 +583,32 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       // the ruling, as though the act were done (Silas "drives a dagger at Thalbern" from 7 feet off), so the turn is told
       // again from the ruling: what the NPC did instead, and nothing of what was not done.
       const ruled: StoryBeat[] = reading.ruling ? [{ kind: "feature", by: npcStep(args.npc), character: args.npc.id, name: reading.ruling.name, text: reading.ruling.text }] : []
-      const retold = reading.ruling
-        ? await generateNpcOutcome(
-            buildNpcOutcomePrompt({
-              contextString: args.npcActionContext.contextString,
-              npcDetails: args.npcActionContext.npcDetails,
-              playerCharacters: args.npcActionContext.playerCharacters,
-              npcName: args.npc.name,
-              actionSummary: args.actionResult.actionSummary,
-              rollType: reading.ruling.name,
-              result: 0,
-              difficulty: 0,
-              success: false,
-              scene: args.scene,
-              attacks: [`${reading.ruling.text} Tell only what ${args.npc.name} does instead, and none of what was not done.`],
-            }),
-            args.npc.id
-          ).catch(() => undefined)
-        : undefined
+      // If the NPC declared an attack but no roll, cast, or ruling was produced (e.g., reloading/repositioning without
+      // a resolved attack roll), retell the turn so unrolled shot/strike prose never leaks into the story.
+      const unrolledAttack = !reading.ruling && args.actionResult.actionType === "attack"
+      const retold =
+        reading.ruling || unrolledAttack
+          ? await generateNpcOutcome(
+              buildNpcOutcomePrompt({
+                contextString: args.npcActionContext.contextString,
+                npcDetails: args.npcActionContext.npcDetails,
+                playerCharacters: args.npcActionContext.playerCharacters,
+                npcName: args.npc.name,
+                actionSummary: args.actionResult.actionSummary,
+                rollType: reading.ruling ? reading.ruling.name : "No Attack Roll",
+                result: 0,
+                difficulty: 0,
+                success: false,
+                scene: args.scene,
+                attacks: [
+                  reading.ruling
+                    ? `${reading.ruling.text} Tell only what ${args.npc.name} does instead, and none of what was not done.`
+                    : `No attack roll was made on this turn. Tell only ${args.npc.name}'s positioning, reload, or threat without narrating a shot, strike, or blow being fired or landing.`,
+                ],
+              }),
+              args.npc.id
+            ).catch(() => undefined)
+          : undefined
       beatsToAppend = [...cleanStoryMetered(retold?.beats ?? args.actionResult.beats, args.scene, npcStep(args.npc), ports.meter), ...ruled]
       effects = retold ? retold.effects : args.actionResult.effects
       // An action with no roll (Dodge, Help) is the NPC's whole turn, and leaves its mark.

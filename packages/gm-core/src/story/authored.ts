@@ -33,7 +33,7 @@ const KEYS: Record<string, keyof StoryOutput[number]> = {
   private: "private",
 }
 
-export function authoredStory(text: string, scene?: StoryScene): StoryOutput {
+export function authoredStory(text: string, scene?: StoryScene, deadIds?: ReadonlySet<string>): StoryOutput {
   const raw = text
     .replace(/\r\n/g, "\n")
     .split(/\n\s*\n/)
@@ -50,6 +50,7 @@ export function authoredStory(text: string, scene?: StoryScene): StoryOutput {
         else if (key && v.length) labels[key] = v.join(":").trim()
       }
       if (scene && /\bhero\s*:/i.test(m[1]) && !findCharacter(scene, String(labels.who ?? ""))) return []
+      if (deadIds?.size && typeof labels.who === "string" && deadIds.has(labels.who)) return []
       const kind = /\bspeaker\s*:/i.test(m[1]) ? "line" : /\b(actor|hero)\s*:/i.test(m[1]) ? "action" : "narration"
       return [{ ...labels, kind, text: p.slice(m[0].length).trim() }]
     })

@@ -49,7 +49,7 @@ The crowd gasps.
 
 Seraphina leaves the ballroom by the side doors once, when the curtain draws back. Narration shows her leaving one time only. She is gone before the blade falls, and no one sees where she went. A hero who follows her loses her in the crowded corridor. She says nothing about the Covenant.
 
-The drake's cage is locked and watched by household guards. The drake is calm and well fed, and it cannot be freed or let loose during the speech.
+The drake's cage is locked and watched by household guards. The drake is calm and well fed, and it cannot be freed or let loose during the speech. If a hero publicly challenges Thaddeus on how the drake was obtained or which elves of the Valkarr approved caging it, he smiles smoothly over the crowd, calls it *"a gift sealed between trade partners, not a matter for the floor,"* names no individual elf or Circle, and moves on with his toast.
 
 If the Forest Drake is unavailable, the half-elf Eamon steps forward, his hands weaving intricate patterns in the air. A moment later, an illusion of the Forest Drake takes form—so realistic it almost seems to breathe.
 

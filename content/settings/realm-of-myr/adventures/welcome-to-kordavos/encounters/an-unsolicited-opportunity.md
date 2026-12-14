@@ -117,7 +117,7 @@ Eamon: "It holds old pieces, the kind that cause a stir in the wrong hands. Find
 - Asked who sent it or whose warehouse it was bound for, they say they were not told. Asked what is inside, Eamon says "old pieces" and no more. They never say they know a thing and will not tell it.
 - The Silver Serpent Tavern by the docks is where dockhands drink and talk. Start there.
 
-**The reward.** Ten gold to the company now as earnest if they accept. Two hundred gold to the company when they bring word of where the crate is. They need not move it. Once, for a Persuasion check of DC 15, Eamon raises it to three hundred.
+**The reward.** Ten gold to the company now as earnest if they accept. Two hundred gold to the company when they bring word of where the crate is. They need not move it. Once, for a Persuasion check of DC 15, Eamon raises it to three hundred. They never pay coin just for a hearing, nor cover the party's beds; Beric already paid Bram a few copper for the quiet backroom.
 
 **Who they are.**
 - **Beric Sonacus** works the river pier and knows the rough side of Kordavos. He speaks bluntly.

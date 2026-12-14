@@ -60,6 +60,8 @@ npcs:
   - id: "silverhand"
     side: "none"
     behavior: "Cold and in control. Demands to know why the party followed him, trades what he knows of the Covenant only for something useful, and avoids fighting himself. Keeps the map case shut and says only what the scene's notes give about it."
+    limits:
+      - "Never ends the meeting on the first round unless a hero grabs the map case or draws steel; always gives the party at least one round to follow up after naming Lev, the key, or the Cowl."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726464286132"
 ---
 

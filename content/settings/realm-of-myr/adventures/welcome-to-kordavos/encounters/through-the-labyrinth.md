@@ -72,7 +72,7 @@ Past the barrels, the tunnel splits into a maze of identical forks. A faint, pul
 
 {speaker: eamon, delivery: whispering} These aren’t just markings. They’re transmission stones. The Covenant has been using these tunnels to eavesdrop on the noble estates above. Look at the angle. This one is directly beneath the City Council chambers.
 
-The tunnel ends at a massive, seamless stone wall, and the hum swells.
+Ahead, the center passage twists into shifting corridors as the hum swells, hiding the seamless gateway somewhere deeper within.
 
 ## GM Notes
 
