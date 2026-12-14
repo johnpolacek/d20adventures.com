@@ -17,6 +17,8 @@ export interface SharedUniforms {
   wind: { value: number }
   sun: { value: THREE.Vector3 }
   cloudShadow: { value: number }
+  // The Asset Library switches the material and screen-space shadows together, mid-shot.
+  beforeShadows: { value: boolean }
   // How the haze tints toward the sun: warm sunlight by default, set from the atmosphere's `glow` for a moon.
   sunTint: { value: THREE.Vector3 }
   // 1 warms the colour grade of painted figures (as the paint pass does); 0 keeps it neutral for moonlit sets.
@@ -46,6 +48,7 @@ export function createShared(): SharedUniforms {
     wind: { value: 0.8 },
     sun: { value: new THREE.Vector3(-0.8, 0.55, 0.32).normalize() },
     cloudShadow: { value: 0 },
+    beforeShadows: { value: false },
     sunTint: { value: new THREE.Vector3(1.45, 1.18, 0.86) },
     warmth: { value: 1 },
     fogStart: { value: 0 },
@@ -186,6 +189,7 @@ if (SHADOW_PARS_FRAGMENT === THREE.ShaderChunk.shadowmap_pars_fragment) console.
 // Wrap only the directional light lookup. Leave lights_fragment_begin intact so the
 // capsule patch can still expand it, and leave the fill, lamps and emissive term alone.
 const STAGE_LIGHTS = `#include <lights_pars_begin>
+uniform bool uBeforeShadows;
 float cavityAO = 1.0;
 #if NUM_DIR_LIGHTS > 0
 uniform float uCloudShadow;
@@ -194,6 +198,7 @@ uniform sampler2D tStageNoise;
 #endif
 void stageDirectionalLight(DirectionalLight source, out IncidentLight light, vec3 n){
  getDirectionalLightInfo(source, light);
+ if (uBeforeShadows) return;
  float grazing = 1.0 - saturate(dot(n, light.direction));
  light.color *= 1.0 - .65 * (1.0 - cavityAO) * grazing;
  #ifdef USE_FOG
@@ -211,7 +216,9 @@ void stageDirectionalLight(DirectionalLight source, out IncidentLight light, vec
 
 // Cavity masks are computed with the material colour and also take light out of the
 // environment reflection. Keep Three's own map independent and its dotNV in scope.
-export const CAVITY_FRAGMENT = `#include <aomap_fragment>
+export const CAVITY_FRAGMENT = `
+if (uBeforeShadows) cavityAO = 1.0;
+#include <aomap_fragment>
 reflectedLight.indirectDiffuse *= cavityAO;
 #if defined(USE_ENVMAP) && defined(STANDARD)
 {
@@ -225,6 +232,7 @@ export function patchFog(s: Shader, shared: SharedUniforms) {
   s.fragmentShader = s.fragmentShader.replace("#include <lights_pars_begin>", STAGE_LIGHTS)
   s.uniforms.tStageNoise = shared.noiseMap
   s.uniforms.uCloudShadow = shared.cloudShadow
+  s.uniforms.uBeforeShadows = shared.beforeShadows
   s.uniforms.uSunDir = shared.sun
   s.uniforms.uSunTint = shared.sunTint
   s.uniforms.uFogStart = shared.fogStart

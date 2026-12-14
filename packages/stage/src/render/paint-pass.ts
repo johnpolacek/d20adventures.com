@@ -75,8 +75,9 @@ void main(){
 export const LINEAR_COMPOSITE = `
 uniform sampler2D tAO, tBloom;
 uniform float aoStrength, uBloom;
+uniform bool uBeforeShadows;
 vec3 compositeLinear(vec3 color, vec2 uv){
- if (aoStrength > 0.0) {
+ if (!uBeforeShadows && aoStrength > 0.0) {
   vec2 visibility = texture2D(tAO, uv).rg;
   float luma = dot(color, vec3(.2126, .7152, .0722));
   float ambient = (1.0 - visibility.r) * aoStrength * (1.0 - smoothstep(.02, .24, luma));
@@ -115,6 +116,12 @@ void main(){
   // only nearKeep of the paint stays by n0 metres, all of it by n1.
   if (nearKeep < .999) st *= mix(nearKeep, 1.0, smoothstep(n0, n1, lin(texture2D(tDepth, vUv).x)));
   c = mix(orig, paint, st);
+ }
+ // Original display-space shading for live comparisons at the same camera.
+ if (uBeforeShadows && aoStrength > 0.0) {
+  float ao = texture2D(tAO, vUv).r;
+  float lit = smoothstep(.24, .72, dot(orig, vec3(.2126, .7152, .0722)));
+  c *= mix(1.0, ao, aoStrength * (1.0 - .6 * m) * (1.0 - lit));
  }
  if (aoDebug > .5 && aoStrength > 0.0) c = vec3(texture2D(tAO, vUv).r);
  vec2 fc = vUv * res;
@@ -178,6 +185,7 @@ export class PaintPass extends Pass {
   // Share of the paint kept on the nearest ground, where the paint target cannot hold the detail (see FINAL).
   nearKeep = 0.25
   readonly composite = {
+    uBeforeShadows: { value: false },
     tAO: { value: null as THREE.Texture | null },
     tBloom: { value: null as THREE.Texture | null },
     aoStrength: { value: 0 },
@@ -194,8 +202,9 @@ export class PaintPass extends Pass {
   private grainFrame = 0
   private rtSize: [number, number] = [1, 1]
 
-  constructor() {
+  constructor(beforeShadows = { value: false }) {
     super()
+    this.composite.uBeforeShadows = beforeShadows
     const opt = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }
     this.rtS = new THREE.WebGLRenderTarget(1, 1, opt)
     this.rtA = this.rtS.clone()

@@ -14,14 +14,20 @@ export interface Nav {
   go: (shot: string) => void
 }
 
-export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { onNav: (nav: Nav | null) => void; onPick: (shot: string) => void }) {
+export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { beforeShadows?: boolean; onNav: (nav: Nav | null) => void; onPick: (shot: string) => void }) {
   const host = useRef<HTMLDivElement>(null)
   const scene = useRef<Opened | null>(null)
   const [status, setStatus] = useState<string | null>("Loading")
   // Where the camera stood when the scene was last taken down. A place built again in another look opens there, so
   // the two can be switched between at one view.
   const kept = useRef<{ place: string; room?: number[]; opening: boolean; position: number[]; target: number[]; fov: number } | null>(null)
-  const { set, staging, iso, files, figures, painted, lookOn, onNav, onPick } = props
+  const { set, staging, iso, files, figures, painted, lookOn, initialShot, beforeShadows = false, onNav, onPick } = props
+  // Also remember a switch made while the set or figures are still loading.
+  const before = useRef(beforeShadows)
+  useEffect(() => {
+    before.current = beforeShadows
+    if (scene.current) scene.current.stage.shared.beforeShadows.value = beforeShadows
+  }, [beforeShadows])
 
   useEffect(() => {
     const el = host.current
@@ -31,10 +37,11 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { onN
     setStatus("Loading")
     onNav(null)
     import("../scene")
-      .then(({ openScene }) => openScene(el, { set, staging, iso, files, figures, painted, lookOn, onProgress: setStatus, onPick }))
+      .then(({ openScene }) => openScene(el, { set, staging, iso, files, figures, painted, lookOn, initialShot, onProgress: setStatus, onPick }))
       .then(async (opened) => {
         if (gone) return opened.stop()
         scene.current = opened
+        opened.stage.shared.beforeShadows.value = before.current
         const was = kept.current
         // Different sized halls get their own establishing shot. A visitor's
         // camera can still follow them across B anywhere inside both builds.
@@ -73,7 +80,7 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { onN
       scene.current = null
       el.replaceChildren()
     }
-  }, [set, staging, iso, files, figures, painted, lookOn, onNav, onPick])
+  }, [set, staging, iso, files, figures, painted, lookOn, initialShot, onNav, onPick])
 
   return (
     <>

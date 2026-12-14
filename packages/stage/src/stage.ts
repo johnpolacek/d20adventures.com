@@ -573,7 +573,7 @@ export class Stage {
       )
       this.loops.set(spec.id, loop)
     }
-    this.pipeline = new Pipeline(renderer, this.scene, this.camera)
+    this.pipeline = new Pipeline(renderer, this.scene, this.camera, this.shared.beforeShadows)
     this.pipeline.attachVfx(this.effects.group, () => this.effects.hasActive())
     this.pipeline.paint.warmth = set.atmosphere.grade === "warm" ? 1 : 0
     this.shared.warmth.value = this.pipeline.paint.warmth

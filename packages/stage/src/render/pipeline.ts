@@ -33,7 +33,7 @@ uniform sampler2D tSrc, tDepth;
 uniform vec2 dir;
 uniform vec3 sunStep, upStep;
 uniform float near, far, contacts;
-uniform bool lastAxis, ambient;
+uniform bool lastAxis, ambient, uBeforeShadows;
 varying vec2 vUv;
 float depthAt(vec2 uv){
  return near * far / mix(far, near, texture2D(tDepth, uv).x);
@@ -73,6 +73,17 @@ float contactShadow(float d, float up){
  return contacts * hit * (1.0 - smoothstep(14.0, 36.0, d));
 }
 void main(){
+ // The original separable five-tap filter, including its full-resolution distance fade.
+ if (uBeforeShadows) {
+  float v = 1.0;
+  if (ambient) {
+   v = texture2D(tSrc, vUv).r * .375 + (texture2D(tSrc, vUv + dir).r + texture2D(tSrc, vUv - dir).r) * .25
+     + (texture2D(tSrc, vUv + dir * 2.0).r + texture2D(tSrc, vUv - dir * 2.0).r) * .0625;
+   if (lastAxis) v = mix(v, 1.0, smoothstep(40.0, 130.0, depthAt(vUv)));
+  }
+  gl_FragColor = vec4(v, 0.0, 0.0, 1.0);
+  return;
+ }
  vec4 center = ambient ? texture2D(tSrc, vUv) : vec4(1.0, -depthAt(vUv), 1.0, 0.0);
  float d = -center.g;
  // Cleared GTAO pixels have no geometry (view-space z is negative).
@@ -273,7 +284,8 @@ export class Pipeline {
   constructor(
     public renderer: THREE.WebGLRenderer,
     public scene: THREE.Scene,
-    public camera: THREE.PerspectiveCamera
+    public camera: THREE.PerspectiveCamera,
+    beforeShadows = { value: false }
   ) {
     this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) }))
     this.msaaTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2, depthTexture: new THREE.DepthTexture(1, 1) })
@@ -297,8 +309,9 @@ export class Pipeline {
       })
     )
     this.mask = new CharacterMask()
-    this.paint = new PaintPass()
+    this.paint = new PaintPass(beforeShadows)
     this.gtao = new ScaledGTAO(scene, camera)
+    this.gtao.blurMat.uniforms.uBeforeShadows = beforeShadows
     this.scenePass = new RenderPass(scene, camera)
     this.sceneRender = this.scenePass.render.bind(this.scenePass)
     this.scenePass.render = (r, wb, rb, ...rest) => {

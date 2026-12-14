@@ -33,6 +33,8 @@ export interface SceneOptions {
   painted?: string
   // A dated look (looks-earlier.ts) or a separately built alternative (alternatives.ts).
   lookOn?: string
+  // A bookmark to a camera preset in this view.
+  initialShot?: string
 }
 // A place to send the camera: one of the place's own views, or a member of the cast.
 export interface Spot {
@@ -439,7 +441,8 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
     const looks = look ? look.shots : { wide: {} as Record<string, string> }
     const groups = live ? [] : Object.entries(staging?.shots ?? {}).filter(([k, s]) => (s.subjects || s.subject) && !looks[k])
     shots = [
-      ...Object.keys(looks).map((k) => ({ key: k, label: title(k) })),
+      // A live camera wins when a look names the same shot (the inn's hearth and table).
+      ...Object.keys(looks).filter((k) => !live || !stage.shots[k]).map((k) => ({ key: k, label: title(k) })),
       { key: "overhead", label: "Overhead" },
       ...(people.length > 1 ? [{ key: "on:*", label: "Everyone" }] : []),
       ...(live ? Object.entries(stage.shots).map(([key, s]) => ({ key, label: s.label ?? title(key) })) : []),
@@ -481,14 +484,14 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   } else {
     // Where the encounter opens, or the set's first shot.
     open = staging?.shot ?? Object.keys(stage.shots)[0] ?? ""
-    if (open) stage.shot(open, { instant: true })
     shots = [...Object.entries(stage.shots).map(([k, s]) => ({ key: k, label: s.label ?? title(k) })), ...people]
-    go = (shot) => (shot.startsWith("cast:") ? front(shot.slice(5), shots.find((s) => s.key === shot)?.label ?? "") : void stage.shot(shot))
+    go = (shot, instant = false) => (shot.startsWith("cast:") ? front(shot.slice(5), shots.find((s) => s.key === shot)?.label ?? "", instant) : void stage.shot(shot, { instant }))
   }
 
   stops.push(roam(stage))
   // The cut-away's own limits on the camera are lifted by now, so its opening view can look up from the ground.
-  if (cut) go(open, true)
+  if (o.initialShot && shots.some((s) => s.key === o.initialShot)) open = o.initialShot
+  if (open) go(open, true)
   // A click on one of the cast, and not a drag of the camera, goes to them.
   let pressed: [number, number, number] | null = null
   const press = (e: PointerEvent) => {

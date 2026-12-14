@@ -1024,6 +1024,8 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   const [view, setView] = useState(params.view === "stage" || params.view === "painted" ? params.view : "iso")
   const cut = view === "iso" && canCut
   const painting = view === "painted" && canPaint
+  const compareShadows = !painting && (env.key === "realm-of-myr/kordavos-south-gate" || env.key === "realm-of-myr/dragonbone-inn")
+  const [beforeShadows, setBeforeShadows] = useState(params.shadows === "before")
   const days = paintedDays(env.key.split("/")[1] ?? env.key)
   const [paintDay, setPaintDay] = useState(params.paint && days.includes(params.paint) ? params.paint : "current")
   // Where the camera can jump to in the scene now showing, and where it last went.
@@ -1038,20 +1040,23 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
     const shown = painting ? `painted${paintDay === "current" ? "" : `&paint=${paintDay}`}` : cut ? "iso" : "stage"
     // The played look is named only where the place opens on another.
     const look = !painting && (selected || alternative?.latest) ? `&look=${selected ?? "current"}` : ""
-    history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}`)
-  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home])
+    const shadows = compareShadows && beforeShadows ? "&shadows=before" : ""
+    const shot = !painting && at ? `&shot=${encodeURIComponent(at)}` : ""
+    history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}${shadows}${shot}`)
+  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home, compareShadows, beforeShadows, at])
   // Switch without putting the controls back over the shot.
   const other = alternative?.id
   useEffect(() => {
-    if (!other || painting) return
+    if (painting || (!other && !compareShadows)) return
     const compare = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== "b" || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")) return
-      setLookOn((old) => (old === other ? "current" : other))
+      if (compareShadows && e.key.toLowerCase() === "v") setBeforeShadows((old) => !old)
+      if (other && e.key.toLowerCase() === "b") setLookOn((old) => (old === other ? "current" : other))
     }
     window.addEventListener("keydown", compare)
     return () => window.removeEventListener("keydown", compare)
-  }, [other, painting])
+  }, [other, painting, compareShadows])
   return (
     <>
       <Scene
@@ -1060,6 +1065,8 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
         iso={cut}
         painted={painting ? paintDay : undefined}
         lookOn={painting ? undefined : selected}
+        initialShot={params.shot}
+        beforeShadows={compareShadows && beforeShadows}
         files={config.files}
         figures={config.figures}
         onNav={onNav}
@@ -1123,6 +1130,18 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
             <span className="w-full text-4xs opacity-70">
               {shownLook?.note ?? (alternative ? `Press B to switch between ${alternative.currentLabel} and ${alternative.label} at this camera angle.` : earlier[0].note)}
             </span>
+          </div>
+        )}
+        {compareShadows && (
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Shadows">
+            <span className="mr-1 opacity-70">Shadows</span>
+            <button type="button" className={pill(beforeShadows)} aria-pressed={beforeShadows} onClick={() => setBeforeShadows(true)}>
+              Before
+            </button>
+            <button type="button" className={pill(!beforeShadows)} aria-pressed={!beforeShadows} onClick={() => setBeforeShadows(false)}>
+              After
+            </button>
+            <span className="ml-1 text-4xs opacity-70">Press V to switch</span>
           </div>
         )}
         {painting && days.length > 0 && (

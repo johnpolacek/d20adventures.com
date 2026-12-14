@@ -12,16 +12,37 @@ import { RoomSpots } from "./room-spots"
 import { shadowNormalBias, Stage } from "./stage"
 import { createCapsuleShadows } from "./three-kit/capsule-shadows"
 
-function pipeline() {
+function pipeline(beforeShadows?: { value: boolean }) {
   const renderer = {
     toneMapping: THREE.AgXToneMapping,
     getPixelRatio: () => 1,
     getSize: (v: THREE.Vector2) => v.set(640, 360),
   } as THREE.WebGLRenderer
-  const p = new Pipeline(renderer, new THREE.Scene(), new THREE.PerspectiveCamera(60, 16 / 9, .1, 600))
+  const p = new Pipeline(renderer, new THREE.Scene(), new THREE.PerspectiveCamera(60, 16 / 9, .1, 600), beforeShadows)
   p.setSize(640, 360, 1)
   return p
 }
+
+test("the library switches the blur, both composites and surface lighting with one live uniform", () => {
+  const shared = createShared()
+  const p = pipeline(shared.beforeShadows)
+  const boards = wood({ shared, rand: createRand(1) }, "boards")
+  const shader = { ...THREE.ShaderLib.standard, uniforms: {} } as THREE.WebGLProgramParametersWithUniforms
+  boards.onBeforeCompile(shader, {} as THREE.WebGLRenderer)
+  const final = p.paint.final.material as THREE.ShaderMaterial
+  assert.equal(shared.beforeShadows.value, false)
+  for (const material of [shader, p.gtao.blurMat, p.output.material, final]) {
+    assert.equal(material.uniforms.uBeforeShadows, shared.beforeShadows)
+  }
+  assert.match(p.gtao.blurMat.fragmentShader, /if \(uBeforeShadows\)[\s\S]*depthAt\(vUv\)[\s\S]*return;/)
+  assert.match(final.fragmentShader, /if \(!uBeforeShadows && aoStrength/)
+  assert.match(final.fragmentShader, /sRGBTransferOETF[\s\S]*if \(uBeforeShadows && aoStrength[\s\S]*c \*= mix/)
+  assert.match(shader.fragmentShader, /if \(uBeforeShadows\) return;/)
+  assert.match(shader.fragmentShader, /if \(uBeforeShadows\) cavityAO = 1.0;/)
+  boards.dispose()
+  shared.noiseMap.value.dispose()
+  p.dispose()
+})
 
 test("both bilateral axes reuse GTAO depth and only the final pass traces sun contacts", () => {
   const p = pipeline()
