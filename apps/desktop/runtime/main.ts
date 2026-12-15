@@ -17,6 +17,7 @@ import { loadPacks } from "./packs"
 import { playtestCommand, playtestCommandSchema } from "./playtest"
 import { useCreator } from "./scenes-node"
 import { LocalStore } from "./store"
+import { checkUpdate } from "./update"
 
 // stdout is only the IPC reply. Existing core debugging must not expose game prompts.
 console.log = console.warn = console.error = () => {}
@@ -115,6 +116,12 @@ async function main() {
           dataDir: dirname(savePath),
         })
         process.stdout.write(`${JSON.stringify(result)}\n`)
+        return
+      }
+      // Lightweight GitHub Releases update check: runs outside the game lock and never writes to the save.
+      if (input?.kind === "checkUpdate") {
+        const currentVersion = typeof input.currentVersion === "string" && input.currentVersion.trim() ? input.currentVersion.trim() : undefined
+        process.stdout.write(`${JSON.stringify(await checkUpdate({ currentVersion }))}\n`)
         return
       }
       // Creator playtester commands run against isolated scratch saves under <dataDir>/playtests/ and local

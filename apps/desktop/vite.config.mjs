@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process"
-import { appendFileSync, createReadStream, mkdirSync, statSync } from "node:fs"
+import { appendFileSync, createReadStream, mkdirSync, readFileSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { extname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -46,6 +46,24 @@ function preview() {
         apiKey: args?.apiKey ?? undefined,
         model: args?.model ?? undefined,
       })
+    if (cmd === "check_update") {
+      if (process.env.D20_PREVIEW_UPDATE_VERSION) {
+        const latest = process.env.D20_PREVIEW_UPDATE_VERSION.trim()
+        const pkg = JSON.parse(readFileSync(fileURLToPath(new URL("./package.json", import.meta.url)), "utf8"))
+        const current = process.env.D20_PREVIEW_CURRENT_VERSION?.trim() || pkg.version
+        const platform = process.env.D20_PREVIEW_PLATFORM?.trim() || (process.platform === "win32" ? "win32" : process.platform === "linux" ? "linux" : "darwin")
+        const installCommand = platform === "win32" ? "irm https://d20adventures.com/install.ps1 | iex" : "curl -fsSL https://d20adventures.com/install.sh | sh"
+        return {
+          currentVersion: current,
+          latestVersion: latest,
+          updateAvailable: true,
+          releaseUrl: `https://github.com/johnpolacek/d20adventures.com/releases/tag/desktop-v${latest}`,
+          installCommand,
+          platform,
+        }
+      }
+      return game({ kind: "checkUpdate" })
+    }
     if (cmd === "openai_config_info") return { configured: false, baseUrl: null, model: null, hasApiKey: false }
     if (cmd === "account_info") return { required: Boolean(process.env.D20_REQUIRE_ACCOUNT), linked: false }
     if (cmd === "account_command") return { account: { linked: false } }

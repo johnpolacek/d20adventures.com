@@ -62,6 +62,7 @@ import {
 import { useRealm } from "./realm"
 import { SaveLoadMenu } from "./save-load-menu"
 import { StagePlay } from "./stage-play"
+import { UpdateDialog, UpdatePill, useUpdateCheck } from "./update-notice"
 
 export function DesktopGame() {
   const [save, setSave] = useState<Save | null>(null)
@@ -220,6 +221,9 @@ export function DesktopGame() {
       setUserRoute((cur) => (cur.kind === "hosted" ? { kind: "menu", page: "adventures" } : cur))
     },
   })
+  // Lightweight, non-blocking check for a newer desktop release. Shown only in the non-play header.
+  const update = useUpdateCheck()
+  const [updateOpen, setUpdateOpen] = useState(false)
   const route = resolveAppRoute(userRoute, { accountReady: acct.ready, gated: acct.gated, loaded })
   const routeRef = useRef(route)
   routeRef.current = route
@@ -834,9 +838,19 @@ export function DesktopGame() {
             <AppHeader
               page={screen === "new" ? "adventures" : screen}
               big={screen === "home"}
+              notice={ready ? <UpdatePill update={update.update} show={update.visible} onOpen={() => setUpdateOpen(true)} /> : undefined}
               account={<AccountBadge account={acct} />}
               trailing={<FullscreenButton className="text-accent-950 opacity-70 drop-shadow-none" />}
               onNavigate={ready ? navigate : undefined}
+            />
+            <UpdateDialog
+              open={updateOpen && ready && update.visible}
+              update={update.update}
+              onOpenChange={setUpdateOpen}
+              onDismiss={() => {
+                update.dismiss()
+                setUpdateOpen(false)
+              }}
             />
             <div className="relative min-h-0 flex-1">
               <Swap id={ready ? screen : "gate"} motion="rise" exit="fade" className="absolute inset-0">

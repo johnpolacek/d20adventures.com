@@ -10,6 +10,7 @@ import type { HostEvent } from "../runtime/host"
 import type { HostCommand, HostResponse } from "../runtime/host-commands"
 import type { PlaytestCommand, PlaytestResponse } from "../runtime/playtest"
 import type { CheckpointSummary, Save, SaveSummary } from "../runtime/store"
+import type { UpdateCheckResult } from "../runtime/update"
 export type GameResponse = {
   state: Save | null
   // The save's journal, worked out by the runtime from the adventure's content (runtime/journal.ts).
@@ -42,6 +43,9 @@ export const account = (command: AccountRequest) => invoke<AccountResponse & { e
 // Feedback goes to the website through the account command, so Rust adds the token here too.
 export const feedback = (command: Omit<FeedbackCommand, "token">) => invoke<FeedbackResponse | null>("account_command", { command })
 export const openSite = (path: string) => invoke<void>("open_site", { path })
+export type { UpdateCheckResult }
+// Lightweight GitHub Releases update check. Runs in Node outside the game lock.
+export const checkUpdate = () => invoke<UpdateCheckResult>("check_update")
 // Whether play needs a linked account, whether a token is stored, and which site this build talks to.
 // Answered by Rust without a network call.
 export type AccountInfo = {

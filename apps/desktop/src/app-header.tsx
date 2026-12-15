@@ -17,7 +17,7 @@ const PAGES = [
 // The website's parchment header, on every screen outside play: the logo goes home, then the pages, the account and
 // fullscreen. The title screen uses the large form. Without onNavigate (before the app has loaded, or at the link
 // step) it shows the logo alone.
-export function AppHeader(props: { page: Page | "home" | null; big?: boolean; account?: ReactNode; trailing?: ReactNode; onNavigate?: (page: Page | "home") => void }) {
+export function AppHeader(props: { page: Page | "home" | null; big?: boolean; notice?: ReactNode; account?: ReactNode; trailing?: ReactNode; onNavigate?: (page: Page | "home") => void }) {
   const { big, onNavigate } = props
   return (
     <header className={cn(paper.className, "relative z-10 flex w-full shrink-0 select-none items-center border-b-8 border-[rgba(0,0,0,.25)]", big ? "px-12 py-4" : "px-8")} style={paper.style}>
@@ -57,6 +57,7 @@ export function AppHeader(props: { page: Page | "home" | null; big?: boolean; ac
         </nav>
       </Presence>
       <div className="flex flex-1 items-center justify-end gap-4">
+        {props.notice}
         {props.account}
         {props.trailing}
       </div>

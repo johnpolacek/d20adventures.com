@@ -416,6 +416,19 @@ async fn test_provider_command(
     )
     .await
 }
+// Lightweight GitHub Releases update check in Node. Skips the game lock and keeps webview CSP strict.
+#[tauri::command]
+async fn check_update(app: tauri::AppHandle) -> Result<Value, String> {
+    let version = app.package_info().version.to_string();
+    run_runtime(
+        &app,
+        &serde_json::json!({
+            "kind": "checkUpdate",
+            "currentVersion": version,
+        }),
+    )
+    .await
+}
 // Account actions only reach the website, so they skip the game lock. The stored token travels from Rust
 // to the runtime over stdin and back, and the webview never sees it.
 #[tauri::command]
@@ -618,13 +631,29 @@ fn toggle_fullscreen(window: tauri::WebviewWindow) -> Result<bool, String> {
 fn is_fullscreen(window: tauri::WebviewWindow) -> Result<bool, String> {
     window.is_fullscreen().map_err(|e| e.to_string())
 }
-// Opens a page of the game's website in the player's browser.
+const GITHUB_RELEASES_PREFIX: &str = "https://github.com/johnpolacek/d20adventures.com/releases/";
+
+fn resolve_open_site_url(path: &str, site: &str) -> Option<String> {
+    if path.is_empty()
+        || path.len() > 512
+        || path.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return None;
+    }
+    if path.starts_with('/') && !path.starts_with("//") {
+        return Some(format!("{site}{path}"));
+    }
+    if let Some(rest) = path.strip_prefix(GITHUB_RELEASES_PREFIX) {
+        if !rest.is_empty() && !rest.contains("..") && !rest.contains('\\') {
+            return Some(path.to_string());
+        }
+    }
+    None
+}
+// Opens a page of the game's website (or a GitHub release page for this repo) in the player's browser.
 #[tauri::command]
 fn open_site(path: String) -> Result<(), String> {
-    if !path.starts_with('/') || path.starts_with("//") {
-        return Err("Invalid page.".into());
-    }
-    let url = format!("{}{}", site_url(), path);
+    let url = resolve_open_site_url(&path, &site_url()).ok_or("Invalid page.")?;
     #[cfg(target_os = "macos")]
     let mut open = std::process::Command::new("/usr/bin/open");
     #[cfg(target_os = "linux")]
@@ -890,6 +919,7 @@ fn main() {
             files_host,
             model_command,
             test_provider_command,
+            check_update,
             account_command,
             host_command,
             host_start,
@@ -919,8 +949,8 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::{
-        append_crash_log, is_local_site, parse_site_url, site_slug, token_file_name,
-        CRASH_LOG_MAX_BYTES,
+        append_crash_log, is_local_site, parse_site_url, resolve_open_site_url, site_slug,
+        token_file_name, CRASH_LOG_MAX_BYTES,
     };
 
     #[test]
@@ -986,5 +1016,46 @@ mod tests {
         assert!(is_local_site("http://127.0.0.1:3058"));
         assert!(is_local_site("https://d20adventures.localhost"));
         assert!(!is_local_site("https://d20adventures.com"));
+    }
+
+    #[test]
+    fn resolve_open_site_url_allows_site_paths_and_repo_releases_only() {
+        assert_eq!(
+            resolve_open_site_url("/desktop/link?code=ABC", "https://d20adventures.com"),
+            Some("https://d20adventures.com/desktop/link?code=ABC".into())
+        );
+        assert_eq!(
+            resolve_open_site_url(
+                "https://github.com/johnpolacek/d20adventures.com/releases/tag/desktop-v0.1.8",
+                "https://d20adventures.com"
+            ),
+            Some("https://github.com/johnpolacek/d20adventures.com/releases/tag/desktop-v0.1.8".into())
+        );
+        assert_eq!(
+            resolve_open_site_url("//evil.example/path", "https://d20adventures.com"),
+            None
+        );
+        assert_eq!(
+            resolve_open_site_url("https://github.com/other/repo/releases/tag/v1.0.0", "https://d20adventures.com"),
+            None
+        );
+        assert_eq!(
+            resolve_open_site_url("https://github.com/johnpolacek/d20adventures.com/releases/", "https://d20adventures.com"),
+            None
+        );
+        assert_eq!(
+            resolve_open_site_url(
+                "https://github.com/johnpolacek/d20adventures.com/releases/../issues",
+                "https://d20adventures.com"
+            ),
+            None
+        );
+        assert_eq!(
+            resolve_open_site_url(
+                "https://github.com/johnpolacek/d20adventures.com/releases/tag/desktop-v0.1.8\n",
+                "https://d20adventures.com"
+            ),
+            None
+        );
     }
 }
