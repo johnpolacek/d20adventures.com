@@ -468,6 +468,11 @@ export default function PipelinePage() {
                 and sprint are measured so the stage can pick a gait by speed. Last, headless <Ext to="blender">Blender</Ext> paints the close face onto the head and takes the shine off everything that is not metal.
               </p>
               <p>
+                A borrowed shot can leave the drawing hand short of the cheek. The stage fits the shot to each archer’s arms and keeps the string on the fingers.
+                In the <a href={`${LIBRARY}?id=thalbern-hi3d&clip=Shoot&at=1.27`}>Asset Library</a>, open Controls and choose Pose to move a joint at full draw.
+                We check the moving arms for tight bends and stretched skin.
+              </p>
+              <p>
                 On a new human rig, <Ext to="skinTokens">SkinTokens</Ext> tries three ways of sharing the skin at the shoulders between the bones. We sample every clip and keep a change
                 only if it reduces distortion overall and passes the checks on both sides. The original stays in the local library for comparison.
               </p>

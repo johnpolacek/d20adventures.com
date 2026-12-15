@@ -1,0 +1,55 @@
+.up-pose-dots {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.up-lib-open:not(.has-controls) .up-pose-dots,
+.up-lib-open.is-bare .up-pose-dots {
+  display: none;
+}
+.up-pose-dots button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  touch-action: none;
+  pointer-events: auto;
+  cursor: grab;
+}
+.up-pose-dots button::after {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--up-on-accent);
+  border-radius: 50%;
+  background: var(--up-accent);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.85);
+}
+.up-pose-dots button[data-tip="true"]::after {
+  width: 9px;
+  height: 9px;
+  border-width: 1px;
+}
+.up-pose-dots button:is(:hover, :focus-visible, [aria-pressed="true"])::after {
+  background: var(--up-gold);
+  outline: 2px solid rgb(0 0 0 / 0.85);
+}
+.up-pose-dots button:active {
+  cursor: grabbing;
+}
+.up-lib-open.is-expanded .up-lib-panel.up-pose-tools {
+  top: auto;
+}
+.up-pose-dots button[hidden],
+.up-lib-open:has(.up-pose-dots) .up-lib-panel.right-3 {
+  display: none;
+}
+.up-lib-open .up-lib-panel.up-pose-tools {
+  bottom: 24px;
+  left: 64px;
+}

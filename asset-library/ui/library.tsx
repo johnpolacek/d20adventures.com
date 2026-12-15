@@ -16,6 +16,8 @@ import { TIER_NAMES, type TierName } from "@d20/stage/quality"
 import { type Armed, arm } from "@d20/stage/figures/fight"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
 import { DEFAULT_IDLE_PACE, isIdleClip } from "@d20/stage/figures/idle"
+import { rigFor, type Rig } from "@d20/stage/figures/ik"
+import { PoseTuner, type PoseRoom } from "./pose-tuner"
 import { Button } from "@d20/ui/button"
 import { ArrowLeft, Expand, Layers, Shrink, X } from "@d20/ui/pen-icons"
 import { type CSSProperties, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -101,7 +103,7 @@ const rigger = (f: Figure) => {
 // kept together has the one alone.
 const versionsOf = (c: Character) => c.versions ?? (c.figure ? [c.figure] : [])
 // ── A figure in a lit room ──
-interface Room {
+interface Room extends PoseRoom {
   renderer: THREE.WebGLRenderer
   scene: THREE.Scene
   floor: THREE.Mesh<THREE.CircleGeometry>
@@ -112,7 +114,7 @@ interface Room {
   clips: THREE.AnimationClip[]
   action: THREE.AnimationAction | null
   // What the figure holds (props.ts), moved with it each frame.
-  carried: { update: (weight?: number) => void; dispose: () => void } | null
+  carried: { follow?: (weight: number) => void; update: (weight?: number) => void; dispose: () => void } | null
   // Its weapons, and its arms put where a fight move needs them (packages/stage/src/figures/fight.ts), as the game does.
   armed: Armed | null
   framed: boolean
@@ -180,7 +182,9 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
   const [loading, setLoading] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
   const [figureRev, setFigureRev] = useState(0)
-  // Interactive weapon/prop socket tuner state (off by default so captures and standard views stay unchanged).
+  // Both tuners start closed so normal views and captures stay clean.
+  const [poseOpen, setPoseOpen] = useState(false)
+  const [rig, setRig] = useState<Rig | null>(null)
   const [socketOpen, setSocketOpen] = useState(false)
   const [socketBones, setSocketBones] = useState<string[]>([])
   const [socketWeapons, setSocketWeapons] = useState<string[]>([])
@@ -261,11 +265,18 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick)
       if (document.hidden) return void (last = now)
+      r.tuner?.rewind()
       r.armed?.before()
       r.mixer?.update(Math.min(0.1, (now - last) / 1000))
       // A staff is let fall as its bearer goes down: the game says how far down, and here the fall's own clip does.
-      r.carried?.update(r.action?.getClip().name === "Fall" ? Math.max(0, 1 - r.action.time / 0.5) : 1)
-      if (r.action) r.armed?.after(r.action.getClip().name, r.action.time, r.action.getEffectiveWeight())
+      const standing = r.action?.getClip().name === "Fall" ? Math.max(0, 1 - r.action.time / 0.5) : 1
+      r.carried?.update(standing)
+      const pose = r.tuner?.pose
+      if (r.action) r.armed?.after(r.action.getClip().name, r.action.time, r.action.getEffectiveWeight(), pose)
+      if (pose && r.figure) {
+        if (!r.armed) rigFor(r.figure).restore(pose)
+        r.carried?.follow?.(standing)
+      }
       if (r.action && scrub.current && clock.current) {
         const long = r.action.getClip().duration
         scrub.current.max = String(long)
@@ -275,6 +286,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
       r.move?.(Math.min(0.1, (now - last) / 1000))
       last = now
       controls.update()
+      r.tuner?.project()
       renderer.render(scene, camera)
       if (++frames && now - since > 1000) {
         setFps(Math.round((frames * 1000) / (now - since)))
@@ -385,6 +397,8 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
         root.position.y = -box.min.y
         r.scene.add(root)
         r.figure = root
+        const adapter = rigFor(root)
+        setRig(adapter.complete ? adapter : null)
         r.mixer = new THREE.AnimationMixer(root)
         r.clips = gltf.animations.length ? gltf.animations : isRigged(root) ? figureClips(root, tall) : []
         // What it holds, stood beside it once its height is known: a staff is taller than its bearer.
@@ -443,9 +457,11 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     const r = room.current
     const next = r?.clips.find((c) => c.name === preferredClip)
     if (!r?.mixer || !next) return
+    r.armed?.before()
+    if (holding.current !== null) r.mixer.stopAllAction()
     const action = r.mixer.clipAction(next).reset().play()
     action.setEffectiveTimeScale(isIdleClip(next.name) ? DEFAULT_IDLE_PACE : 1)
-    if (r.action && r.action !== action) r.action.crossFadeTo(action, 0.2, false)
+    if (holding.current === null && r.action && r.action !== action) r.action.crossFadeTo(action, 0.2, false)
     r.action = action
     r.armed?.show(preferredClip)
     // Keep the tuned built-in weapon visible if Socket mode is actively editing it.
@@ -472,6 +488,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     if (!action) return
     if (!action.paused) return hold((time) => time)
     action.paused = false
+    setPoseOpen(false)
     setHeld(null)
   }, [hold])
   const step = useCallback((frames: number) => hold((time) => time + frames / FRAMES), [hold])
@@ -688,6 +705,9 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
   return (
     <>
       <div ref={host} className="up-lib-dark absolute inset-0" hidden={unavailable} />
+      {poseOpen && rig && !loading && held !== null && room.current && (
+        <PoseTuner key={`${figureRev}/${clip}/${held}`} room={room.current} rig={rig} figure={figure.id} clip={clip} time={held} />
+      )}
       {unavailable && <div role="alert" className="absolute inset-0 grid place-items-center">This model is unavailable. Select another version.</div>}
       <div className={`absolute top-3 left-3 ${PANEL}${comparing ? " min-[900px]:w-[min(338px,26vw)]" : ""}`}>
         <div className="flex items-center gap-1">
@@ -720,9 +740,24 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
           <button type="button" className={`ml-2 ${pill(turning)}`} onClick={() => setTurning((t) => !t)}>
             Turntable
           </button>
-          <button type="button" className={pill(socketOpen)} onClick={() => setSocketOpen((o) => !o)}>
+          <button type="button" className={pill(socketOpen)} onClick={() => {
+            setPoseOpen(false)
+            setSocketOpen((open) => !open)
+          }}>
             Socket
           </button>
+          {rig && clip && (
+            <Button variant="plain" className={pill(poseOpen)} aria-pressed={poseOpen} onClick={() => {
+              if (!poseOpen) {
+                setSocketOpen(false)
+                setTurning(false)
+                hold((time) => time)
+              }
+              setPoseOpen(!poseOpen)
+            }}>
+              Pose
+            </Button>
+          )}
         </div>
         <div className="flex items-center gap-1">
           <span className="w-10 opacity-60">Time</span>
