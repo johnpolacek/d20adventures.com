@@ -41,7 +41,6 @@
   },
   "gloss": 0.5,
   "most": 100000,
-  "trialOf": "wollandora-hi3d",
   "customBuild": "README.md#rebuild",
   "compareLabel": "Polished"
 }

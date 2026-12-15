@@ -10,6 +10,7 @@ import { type Armed, arm } from "./fight"
 import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } from "./gaits"
 import { bindDistanceSkin, useDistantSkin } from "./distance"
 import { loadModel } from "./gltf"
+import { createHairUniforms, meshHasHairAttributes, patchHairShader } from "./hair"
 import { carry, fingered, type Grasp, grasp, wield } from "./hold"
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
 import { prepareFigurePicking } from "./picking"
@@ -172,9 +173,11 @@ interface Model {
 // A figure the asset library made, rigged by rig.py or with fingers under Mixamo's names (hold.ts), is not graded: its
 // dark leather would take the grade's umber and read orange. It is shown as the library shows it, under the set's
 // light and haze.
-function figureMaterial(src: Mat, shared: SharedUniforms, ownLight: boolean, grade = true, rim?: THREE.Color): Mat {
+function figureMaterial(src: Mat, shared: SharedUniforms, ownLight: boolean, grade = true, rim?: THREE.Color, hair = false): Mat {
   const m = src.clone()
+  const hairUniforms = hair ? createHairUniforms() : null
   const edge = (s: Parameters<NonNullable<Parameters<typeof stageMaterial>[3]>>[0]) => {
+    if (hairUniforms) patchHairShader(s, hairUniforms)
     if (!rim) return
     s.uniforms.uRim = { value: rim }
     s.fragmentShader = s.fragmentShader
@@ -184,7 +187,7 @@ function figureMaterial(src: Mat, shared: SharedUniforms, ownLight: boolean, gra
         "float _rimF = 1.0 - saturate(dot(normal, normalize(vViewPosition + vec3(1e-5))));\noutgoingLight += uRim * (_rimF * _rimF * _rimF) * (0.3 + 0.7 * saturate(normal.y * 0.5 + 0.5));\n#include <opaque_fragment>"
       )
   }
-  const lit = rim ? "-rim" : ""
+  const lit = `${rim ? "-rim" : ""}${hair ? "-hair" : ""}`
   if (!grade) return stageMaterial(m, shared, `figure-rigged${lit}`, edge)
   return stageMaterial(m, shared, `${ownLight ? "figure-own" : "figure"}${lit}`, (s) => {
     edge(s)
@@ -417,7 +420,8 @@ export class Models {
     const rim = spec.rim ? new THREE.Color(spec.rim.color).multiplyScalar(spec.rim.strength) : undefined
     const skins = distant ? bindDistanceSkin(root, distant) : null
     if (distant && !skins) this.disposeScene(distant)
-    const materials = new Map<THREE.Material, Mat>()
+    const materials = new Map<string, Mat>()
+    const disposed = new Set<THREE.Material>()
     let triangles = 0
     root.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return
@@ -427,8 +431,10 @@ export class Models {
       o.userData.castId = cast.id
       if (o instanceof THREE.SkinnedMesh) prepareFigurePicking(o, this.optimized)
       const src = o.material as Mat
-      if (!materials.has(src)) {
-        const made = figureMaterial(src, this.shared, !!spec.ownLight, !rigged && !hands, rim)
+      const hair = meshHasHairAttributes(o)
+      const key = `${src.uuid}|${hair ? 1 : 0}`
+      if (!materials.has(key)) {
+        const made = figureMaterial(src, this.shared, !!spec.ownLight, !rigged && !hands, rim, hair)
         // A generated figure is real metal and leather, which shows by what it reflects. The stage's sky is kept dim
         // for its cards, so it reflects a lit room of its own, and its metal is kept a little short of a mirror.
         if (room && spec.env) {
@@ -439,13 +445,14 @@ export class Models {
           made.normalScale.setScalar(0.7)
         }
         if (spec.tint) made.color.multiply(new THREE.Color(spec.tint))
-        materials.set(src, made)
+        materials.set(key, made)
+        disposed.add(src)
       }
-      o.material = materials.get(src) as Mat
+      o.material = materials.get(key) as Mat
       triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3
       meshes.push(o)
     })
-    for (const src of materials.keys()) src.dispose()
+    for (const src of disposed) src.dispose()
     // Measured as posed, skinning and all: a bind pose with the arms out is not how tall the figure stands.
     // Without what is in its hands: a staff stands taller than its bearer, and a sword put away in a hand that holds
     // a staff points over its head.

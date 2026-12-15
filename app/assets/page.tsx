@@ -476,6 +476,10 @@ export default function PipelinePage() {
                 On a new human rig, <Ext to="skinTokens">SkinTokens</Ext> tries three ways of sharing the skin at the shoulders between the bones. We sample every clip and keep a change
                 only if it reduces distortion overall and passes the checks on both sides. The original stays in the local library for comparison.
               </p>
+              <p>
+                Before the three detail levels are packed, an offline hair pass traces crown-to-tip flow directions and crevice depth directly onto the hair vertices across all three copies,
+                adding no extra triangles. The renderer uses those directions for anisotropic sheen and warm backlight along the locks instead of a uniform plastic gloss.
+              </p>
             </Step>
 
             <Step

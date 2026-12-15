@@ -69,6 +69,7 @@ import { facing } from "./facing"
 import { type BuildNotes, checkBuilder, versionFields } from "./figure-build"
 import { measureGaits } from "./gait"
 import { gltfIO, packMeshopt, readUnpacked } from "./gltf"
+import { bakeHair, copyHairAttributes, type HairBakeOptions, stripHair } from "./hair"
 import { bakeJiggle, type JiggleOptions } from "./jiggle"
 import { type Quat, qall, qbetween, qinv, qmix, qmul, qturn, qunit, qup } from "./quat"
 import { type Part, type RetargetOptions, reader, retarget } from "./retarget"
@@ -1971,6 +1972,8 @@ interface Brief extends BuildNotes {
   most?: number
   // "smooth" to smooth the model's own lids away, for a model made with lids heavy enough to hide the painted eyes.
   lids?: "smooth"
+  // Offline hair flow-field and mask baking (hair.ts). Defaults to auto on humanoid rigs; false skips/strips it.
+  hair?: boolean | HairBakeOptions
 }
 
 // Where a figure's sheet and model are: its own folder, or the folder of the figure it takes them from.
@@ -3027,12 +3030,77 @@ async function idolModel(image: string): Promise<RodinAnswer & IdolAnswer> {
 async function main() {
   if (!id) throw new Error("Name a character: pnpm assets:pilot <id>")
   const rawBrief = await kept<Brief>(`${dir}/character.json`)
-  if (rawBrief) checkBuilder(id, rawBrief)
+  const hairOnly = args.includes("--hair")
+  if (rawBrief && !hairOnly) checkBuilder(id, rawBrief)
   // `--lods` makes the lighter copies again from the lod0.glb there is, and nothing else.
-  if (args.includes("--lods")) {
-    const was = await kept<{ lods?: unknown; source?: { built?: string } }>(`${dir}/figure.json`)
+  // `--hair` bakes (or strips, when `hair: false`) offline hair flow-field attributes onto lod0.glb and rebuilds the LODs.
+  // For `customBuild` figures (e.g. SkinTokens), `--hair` bakes each existing LOD in place without re-simplifying or
+  // touching joint weights, corrective shapes, or materials, and refreshes any companion `.ktx2.glb` files.
+  if (args.includes("--lods") || hairOnly) {
+    const was = await kept<{ lods?: { file: string; triangles: number; megabytes: number; texture: number }[]; clips?: string[]; source?: { built?: string } }>(`${dir}/figure.json`)
     if (!was || !existsSync(`${dir}/lod0.glb`)) throw new Error(`No figure in ${dir}: pnpm assets:fetch ${id} first`)
-    const lods = await thin(rawBrief?.most)
+    if (hairOnly && rawBrief?.customBuild) {
+      const io = await gltfIO()
+      const levels = was.lods ?? [{ file: "lod0.glb", triangles: 0, megabytes: 0, texture: 0 }]
+      const updated = []
+      const strip = rawBrief.hair === false || rawBrief.creature
+      const baseOpts: HairBakeOptions = typeof rawBrief.hair === "object" ? rawBrief.hair : {}
+      let inherited: HairBakeOptions | null = null
+      for (const level of levels) {
+        const path = `${dir}/${level.file}`
+        if (!existsSync(path)) {
+          updated.push(level)
+          continue
+        }
+        const doc = await readUnpacked(io, path)
+        const source = inspectDetail(doc)
+        if (strip) {
+          const removed = stripHair(doc)
+          say("hair", `${level.file}: ${removed ? `stripped ${removed} hair attribute(s)` : "skipped"}`)
+        } else {
+          const opts = inherited ? { ...inherited, ...baseOpts } : baseOpts
+          const h = await bakeHair(doc, opts)
+          if (h && !inherited) {
+            const hex = `#${h.seedRgb.map((c) => c.toString(16).padStart(2, "0")).join("")}`
+            inherited = { style: h.style, color: hex }
+          }
+          say("hair", `${level.file}: ${h ? `${h.style} hair, ${h.hairVerts} / ${h.totalVerts} verts baked (seed rgb ${h.seedRgb.join(",")})` : "no hair region found"}`)
+        }
+        await packMeshopt(doc)
+        checkDetail(inspectDetail(doc), source, was.clips ?? [])
+        await io.write(path, doc)
+        const mb = Math.round(((await stat(path)).size / 1048576) * 100) / 100
+        updated.push({ ...level, megabytes: mb })
+        const ktx2 = path.replace(/\.glb$/, ".ktx2.glb")
+        if (existsSync(ktx2)) {
+          const kDoc = await readUnpacked(io, ktx2)
+          const kSrc = inspectDetail(kDoc)
+          if (strip) stripHair(kDoc)
+          else copyHairAttributes(doc, kDoc)
+          await packMeshopt(kDoc)
+          checkDetail(inspectDetail(kDoc), kSrc, was.clips ?? [])
+          await io.write(ktx2, kDoc)
+          say("hair", `${level.file.replace(/\.glb$/, ".ktx2.glb")}: synced hair attributes`)
+        }
+      }
+      say("lods", updated.map((l) => `${l.file} ${l.triangles} triangles, ${l.megabytes} MB`).join(", "))
+      await writeFile(`${dir}/figure.json`, `${JSON.stringify({ ...was, lods: updated }, null, 2)}\n`)
+      say("review", `pnpm assets:review ${id}`)
+      return
+    }
+    let prepared: Document | undefined
+    if (hairOnly) {
+      const io = await gltfIO()
+      prepared = await readUnpacked(io, `${dir}/lod0.glb`)
+      if (rawBrief?.hair === false || rawBrief?.creature) {
+        const removed = stripHair(prepared)
+        say("hair", removed ? `stripped ${removed} hair attribute(s)` : "skipped")
+      } else {
+        const h = await bakeHair(prepared, typeof rawBrief?.hair === "object" ? rawBrief.hair : undefined)
+        say("hair", h ? `${h.style} hair, ${h.hairVerts} / ${h.totalVerts} verts baked (seed rgb ${h.seedRgb.join(",")})` : "no hair region found")
+      }
+    }
+    const lods = await thin(rawBrief?.most, dir, prepared)
     say("lods", lods.map((l) => `${l.file} ${l.triangles} triangles, ${l.megabytes} MB`).join(", "))
     await writeFile(`${dir}/figure.json`, `${JSON.stringify({ ...was, lods }, null, 2)}\n`)
     say("review", `pnpm assets:review ${id}`)
@@ -3068,7 +3136,13 @@ async function main() {
   const shoulders = await fitShoulders(dir, brief)
   // Save the identical painted source before thinning replaces lod0 on disk.
   const original = shoulders && !existsSync(`${dir}-original-shoulders`) ? await readUnpacked(await gltfIO(), `${dir}/lod0.glb`) : null
-  const lods = await thin(brief.most, dir, shoulders)
+  let prepared: Document | undefined = shoulders
+  if (!brief.creature && brief.hair !== false) {
+    prepared = prepared ?? (await readUnpacked(await gltfIO(), `${dir}/lod0.glb`))
+    const h = await bakeHair(prepared, typeof brief.hair === "object" ? brief.hair : undefined)
+    if (h) say("hair", `${h.style} hair, ${h.hairVerts} / ${h.totalVerts} verts baked`)
+  }
+  const lods = await thin(brief.most, dir, prepared)
   say("lods", lods.map((l) => `${l.file} ${l.triangles} triangles, ${l.megabytes} MB`).join(", "))
   // How fast each gait goes, measured on the lightest copy: the stage plays each at its own speed (gait.ts).
   const light = await (await gltfIO()).read(`${dir}/${lods[lods.length - 1].file}`)

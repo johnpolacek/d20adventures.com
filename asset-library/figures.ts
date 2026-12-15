@@ -3,6 +3,7 @@
 
 import type { Stage } from "@d20/stage"
 import { loadModel } from "@d20/stage/figures/gltf"
+import { applyFigureHair } from "@d20/stage/figures/hair"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
 import { idleTiming, isIdleClip } from "@d20/stage/figures/idle"
 import { heldBow, weaponIn } from "@d20/stage/figures/weapons"
@@ -66,6 +67,7 @@ export async function addFigure(
       mat.normalScale.setScalar(0.7)
     }
   })
+  applyFigureHair(root)
   root.name = "lab:figure"
   stage.scene.add(root)
   // The standee's own update shows it again every frame, so its group is pinned hidden.

@@ -21,6 +21,7 @@ import { PoseTuner, type PoseRoom } from "./pose-tuner"
 import { Button } from "@d20/ui/button"
 import { ArrowLeft, Expand, Layers, Shrink, X } from "@d20/ui/pen-icons"
 import { type CSSProperties, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useHairShading } from "./hair-shading"
 import { useToneMapping } from "./tone-mapping"
 import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
@@ -721,15 +722,17 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
   }, [])
 
   const tone = useToneMapping(room, params.tone)
+  const hair = useHairShading(room, figureRev, params.hair)
   // The address keeps what is shown, so a view can be opened again.
   useEffect(() => {
     const q = new URLSearchParams({ id: address.id, ...(address.v ? { v: address.v } : {}), lod: String(lod), clip })
     if (comparing && params.compare === "1") q.set("compare", "1")
     if (tone.aces) q.set("tone", "aces")
+    if (hair.before) q.set("hair", "before")
     if (turning) q.set("turn", "1")
     if (held !== null) q.set("at", String(held))
     history.replaceState(null, "", `${config.home}?${q}`)
-  }, [address.id, address.v, lod, clip, turning, held, config.home, comparing, params.compare, tone.aces])
+  }, [address.id, address.v, lod, clip, turning, held, config.home, comparing, params.compare, tone.aces, hair.before])
 
   const level = figure.lods[lod]
   return (
@@ -749,6 +752,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
           ))}
         </div>
         {tone.controls}
+        {hair.controls}
         {comparing && (
           <div className="flex items-center gap-1">
             <span className="w-10 opacity-60">View</span>
