@@ -31,7 +31,7 @@ onEnter:
 
 The tug is gone downstream and out of sight in the mist with the crate and whoever of Silas and Reinhard still stands, bound for Kordavos and their Blackthorn masters. Once the boat departs, it does not come back and the party cannot catch it — not on foot along the bank, not by swimming, and not by racing downriver. If anyone tries to chase it along the river, make clear that the current has already carried the tug far out of reach.
 
-Lyra is out of the water and in no danger of drowning. She is soaked, cold and bruised. If her hands were bound she needs help or a sharp edge to free them.
+Lyra is out of the water and in no danger of drowning. She is soaked, cold and bruised. Her oilskin-wrapped spellbook and pack survive the plunge—water-logged and swollen along the page edges, yet still legible once dried. If her hands were bound she needs help or a sharp edge to free them.
 
 Poppen and Thalbern each saw her go into the river from wherever they stood on the bank or pier. If either is still in his hiding place, coming out to help her leaves him plainly seen by her and by the other watcher, with no check needed; if either already showed himself during the fight, he stays out in the open where he stood rather than back in cover. The mist lies on the river, not the bank: those who stand together on the pier see each other plainly. Lyra is out of the water when the scene opens and stays out unless she goes back in. This is often where the three first speak. They are strangers, with no names until they give them, and each knows only what he saw from where he was. A watcher who is still hidden stays unknown: anyone looking for him needs a Perception check, DC 15.
 

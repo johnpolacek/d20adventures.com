@@ -19,7 +19,9 @@ npcs:
       - "Uses Poison Breath only when two or more foes stand in its cone; against a single target, uses Rend instead."
   - id: "astrid-blackthorn"
     side: "party"
-    behavior: "Fights beside the party and shields the fleeing dockworkers. Prefers to capture the drake alive."
+    behavior: "Fights beside the party from range with her longbow and shields the fleeing dockworkers. Prefers to capture the drake alive."
+    limits:
+      - "Fights from range with her longbow rather than closing into melee with the drake."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726354341751"
 ---
 

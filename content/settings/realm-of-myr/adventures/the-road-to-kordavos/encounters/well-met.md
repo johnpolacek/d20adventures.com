@@ -106,7 +106,7 @@ Before the caravan moves on, Dmitri offers a Potion of Healing to the company as
 
 **Speak with Dead.** Beside the wayside spring stands a weathered stone cairn marking an old frontier courier's grave. If a hero casts *Speak with Dead* over the mossy bones beneath the shrine marker, the faint voice gives up to five terse warnings: *"House Blackthorn buys old stones and leaves no witnesses"*, *"Watch the river forks before sunrise"*, *"Ask at the Dragonbone Inn for honest ears"*, and *"Hold your coin tight in the Lower Districts."*
 
-**Off the Main Road (Optional).** High on the pine-covered ridge just north of the wayside shrine stand the moss-grown ruins of an old Valkaran roadwarden watchtower (`the-old-watchtower`). If asked, Sister Mira notes that wardens abandoned it after the early border skirmishes and travelers steer clear because wolves den in its cellar. Curious heroes may climb the short side track to explore it before rejoining the road ahead.
+**Off the Main Road (Optional).** High on the pine-covered ridge just north of the wayside shrine stand the moss-grown ruins of an old Valkaran roadwarden watchtower (`the-old-watchtower`). The shrine's coping stones bear worn Valkaran sun-marks rather than directions to the tower, though a faint overgrown pine track winds uphill behind the spring toward the ridge. If asked, Sister Mira notes that wardens abandoned it after the early border skirmishes and travelers steer clear because wolves den in its cellar. Curious heroes may climb the short side track to explore it before rejoining the road ahead.
 
 ## Transitions
 

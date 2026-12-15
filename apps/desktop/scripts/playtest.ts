@@ -363,6 +363,13 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       }
       log(`--- Seeded from ${seedSaveOpt} at turn ${seededFromOrder} (${current.encounterId}); party=[${party.join(",")}] ai=[${[...ai].join(",")}] ---`)
     } else {
+      const startPack = packs[plan.adventure]
+      for (const id of party) {
+        if (!startPack.artifacts.manifest.premadeCharacterIds.includes(id)) {
+          const extra = startPack.artifacts.characterSheets.premadeCharacters[id]?.sheet
+          if (extra) store.putHero({ ...extra, id } as never)
+        }
+      }
       await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), ...(difficultyOpt ? { difficulty: difficultyOpt } : {}), adventure: plan.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })) })
     }
     if (plan.spotlight && store.state) {

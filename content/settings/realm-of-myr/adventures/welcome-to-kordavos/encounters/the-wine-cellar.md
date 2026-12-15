@@ -59,6 +59,7 @@ npcs:
     behavior: "Flustered young servant trailing Clive with a notepad. Eager to get back upstairs and easily rattled. The turn Clive sees something amiss, she runs up the stair ahead of him for the house guard, and does not come back."
     limits:
       - "Still on the stair in the round a hero first hears footsteps coming: that round, only footsteps and voices come closer, and no one in the cellar sees or speaks to her. She and Clive reach the bottom only after each hero has had one more action."
+      - "The very turn she or Clive spots uninvited guests, an open vault, or taken papers, she bolts straight up the stair for the house guard and does not linger, hesitate, or let persuasion talk her into staying."
 secrets:
   - id: "hidden-alcove-latch"
     label: "Hidden Bottle-Latch Behind the Far Wine Rack"
@@ -178,15 +179,15 @@ There is limited time to make a decision: remain hidden among the barrels, attem
 
 If the players manage to have time to properly search the cellar, a DC 15 Investigation or Perception check finds the Hidden Alcove.
 
-**Something amiss.** If Clive sees the vault open, papers taken, or guests where no guest should be, he swears he saw nothing and hurries up the stair with his bottle, and Mira runs ahead for the house guard. The guard reaches the cellar at the end of the next round, and the Caught rule follows, unless the song ends first.
+**Something amiss.** If Clive sees the vault open, papers taken, or guests where no guest should be, he swears he saw nothing and hurries up the stair with his bottle, and Mira immediately bolts up the stair ahead of him for the house guard on that same turn — once spotted in the restricted cellar without a successful bluff/disguise, persuasion cannot talk Mira into staying. The guard reaches the cellar at the end of the next round, and the Caught rule follows, unless the song ends first.
 
 NPCs: Clive Stonebrook, Mira Hearthstone
 
 ### The Hidden Alcove
 
-Row upon row of bottles line the dimly lit corners of the wine cellar, some covered in a fine layer of dust. Something about the ornate wooden wine rack set against the furthest stone wall feels off. At first glance, it appears like any other rack, holding a variety of expensive and rare vintages. 
+Row upon row of bottles line the dimly lit corners of the wine cellar, some covered in a fine layer of dust. Until a hero succeeds on the DC 15 Investigation or Perception check, the ornate wooden wine rack set against the furthest stone wall looks like any other dusty wine rack — do not describe it as paler, newer, sturdier, off-color, or scuffed before that check succeeds.
 
-However, upon a closer look, this particular rack seems sturdier, its wooden frame slightly different in color as though newer than the rest. Upon closer examination, they discover that the rack doesn’t sit flush with the stone wall behind it. A faint, almost imperceptible seam runs along the edges, and the dust on the floor reveals subtle scuff marks near its base, as if it had been moved recently.
+Upon a successful DC 15 Investigation or Perception check, this particular rack seems sturdier, its wooden frame slightly different in color as though newer than the rest. Upon closer examination, they discover that the rack doesn’t sit flush with the stone wall behind it. A faint, almost imperceptible seam runs along the edges, and the dust on the floor reveals subtle scuff marks near its base, as if it had been moved recently.
 
 Further investigation reveals a hidden latch cleverly disguised as a wine bottle, its label faded and peeling. When the bottle is pulled, there’s a soft click, followed by a low rumbling sound as the entire wine rack shifts slightly. 
 

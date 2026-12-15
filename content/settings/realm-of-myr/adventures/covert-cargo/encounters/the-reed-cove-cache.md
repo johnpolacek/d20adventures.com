@@ -74,9 +74,10 @@ Between the pilings, two pairs of bulging amber eyes break the misty surface, fo
 This is an optional off-path exploration encounter upstream from the Forest Pier. The heroes may fight, outsmart, or bypass the beasts, claim the smugglers' stash, and head up through the woods to join the Marquis Road toward Kordavos's South Gate (`return-to-the-city`) or slip into the woods (`the-end`). If the riverboat departed, it cannot be caught, and Kordavos's high, impenetrable walls mean entering through the South Gate before making their way to the docks to investigate.
 
 **The Amphibians:**
+- The sagging boathouse entrance is an unlatched, warped timber doorway with no lock or tripwire; the only trap is the poisoned needle on the strongbox latch inside.
 - A **Mordava Giant Toad** (`giant-toad`) lurks beside the flooded slipway while a **Mordava Giant Frog** (`giant-frog`) clings to an outer piling.
 - **Fighting:** Balanced for the level-1 party of three. If the giant toad drops below half hit points, it splashes into the deep current and both beasts flee.
-- **Avoiding / Calming:** Tossing rations or dried meat into the reeds (Animal Handling DC 12) or sneaking along the dry upper beam (Stealth or Acrobatics DC 14) lets the heroes reach the strongbox without waking a fight.
+- **Avoiding / Calming:** Tossing rations or dried meat into the reeds (Animal Handling DC 12) or sneaking along the dry upper beam (Stealth or Acrobatics DC 14) lets the heroes reach the strongbox without waking a fight. Loud splashes or clattering planks draw the amphibians' hungry attention rather than scaring them away.
 
 **The Strongbox & Trap:**
 - The waterlogged iron strongbox (`smuggler-strongbox-lock`, Thieves' Tools DC 14 or Athletics DC 15) is rigged with a spring-loaded **Poisoned Needle Latch** (`strongbox-poison-needle`, Investigation/Perception DC 13 to spot, Thieves' Tools DC 14 to disarm; springing it forces Con save DC 13 or 1d4 poison damage).

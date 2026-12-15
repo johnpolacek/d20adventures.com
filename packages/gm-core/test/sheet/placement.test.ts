@@ -175,3 +175,25 @@ test("battle-on-the-boat -> overboard shares the pier floor and preserves bank p
   assert.ok(poppenReseated && !inWater(overboard.water, poppenReseated))
   close(poppenReseated.x, -5 * FEET_PER_METRE)
 })
+
+test("raised rooftop cast preserve elevation z in feet and standingWords reports them aloft above melee reach", () => {
+  const plan = (path: string) => JSON.parse(readFileSync(new URL(`../../../stage/src/plans/${path}`, import.meta.url), "utf8"))
+  const ambush = floorFromMetres({ ...plan("sets/realm-of-myr-kordavos-ambush-lanes.json"), ...plan("encounters/the-ambush.json") } as FloorPlanInMetres)
+  const placed = placeCharacters(
+    [
+      { id: "branka-stoneveil", name: "Branka Stoneveil", type: "pc" },
+      { id: "milos-radan", name: "Milos Radan", type: "pc" },
+      { id: "liora", name: "Cowled Assassin", type: "npc" },
+    ],
+    ambush
+  )
+  const liora = placed.find((c) => c.id === "liora")
+  const milos = placed.find((c) => c.id === "milos-radan")
+  assert.ok(liora?.position && milos?.position)
+  close(liora.position.z, 12 * FEET_PER_METRE)
+  assert.equal(milos.position.z, undefined)
+  const words = standingWords(placed, ambush)
+  assert.ok(words)
+  assert.match(words, /Cowled Assassin, 39 feet up, above the door with the arrow in it:/)
+  assert.match(words, /Cowled Assassin 4[0-9]/)
+})

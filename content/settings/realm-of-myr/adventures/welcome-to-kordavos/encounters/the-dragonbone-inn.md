@@ -84,6 +84,7 @@ npcs:
     behavior: "Hearty and welcoming, with a knack for making everyone feel at home. A bed is 2 silver a head with supper and breakfast, ale 2 copper a mug."
     limits:
       - "Never changes a price and never haggles."
+      - "Never puts a guest's room or drink on another patron's tab without that patron's explicit agreement."
 merchants:
   - id: "bram-taproom"
     npcId: "bram"

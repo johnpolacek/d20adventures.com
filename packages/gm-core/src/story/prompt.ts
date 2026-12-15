@@ -28,15 +28,39 @@ export function storyRules(scene: StoryScene): string {
     })
     .join("; ")
   const places = scene.places?.length ? scene.places.map((p) => `${p.id}: ${p.label}`).join("; ") : ""
-  // The full name is said once, where the adventure opens. After that a character goes by their first name, or by a
-  // title with it: Sister Danica stays Sister Danica.
+  // The full name is said once, where the adventure opens. After that a named person goes by their first name, or by a
+  // title with it: Sister Danica stays Sister Danica. Never shorten a beast or role title (like Giant Wolf Spider or Cowled Rogue) to its first word.
   const first = (name: string) => {
     const words = name.trim().split(/\s+/)
     return (/^(Sister|Brother|Father|Mother|Captain|Lord|Lady|Sir|Master|Elder|Old)$/.test(words[0]) ? words.slice(0, 2) : words.slice(0, 1)).join(" ")
   }
-  const named = scene.cast.find((c) => first(c.name) !== c.name.trim())
-  const shared = scene.cast.filter((c) => scene.cast.some((o) => o.id !== c.id && first(o.name) === first(c.name)))
-  const calling = `Call a character by their first name${named ? `, as ${first(named.name)}, not ${named.name.trim()}` : ""}. Never their full name${shared.length ? `, except to tell apart ${shared.map((c) => c.name).join(" and ")}, who share one` : ""}.`
+  const ROLE_PREFIX = new Set([
+    "a",
+    "an",
+    "the",
+    "giant",
+    "dire",
+    "scarred",
+    "timber",
+    "forest",
+    "cowled",
+    "hooded",
+    "masked",
+    "warehouse",
+    "city",
+    "blackthorn",
+    "house",
+    "mansion",
+    "street",
+    "market",
+    "watch",
+    "dock",
+  ])
+  const creatureOrRole = (name: string) => ROLE_PREFIX.has(name.trim().split(" ")[0]?.toLowerCase() ?? "")
+  const people = scene.cast.filter((c) => c.type === "pc" || !creatureOrRole(c.name))
+  const named = people.find((c) => c.type === "pc" && first(c.name) !== c.name.trim()) ?? people.find((c) => first(c.name) !== c.name.trim())
+  const shared = people.filter((c) => people.some((o) => o.id !== c.id && first(o.name) === first(c.name)))
+  const calling = `Call a named person by their first name${named ? `, as ${first(named.name)}, not ${named.name.trim()}` : ""}. Never their full name${shared.length ? `, except to tell apart ${shared.map((c) => c.name).join(" and ")}, who share one` : ""}. Keep beast and unnamed role titles intact (such as the giant wolf spider, the dire wolf, or the hooded archer) — never shorten a monster or role to its first word like "Giant" or "Cowled".`
   return `Write the story as "beats", a list in the order things happen:
 - narration: the scene or an outcome, in the narrator's voice.${places ? ' "place": the id of a place it shows.' : ""}
 - action: one character doing something. "who": their id. "to": the id of whoever it is aimed at, and "alsoTo": ids of any other characters also aimed at.${places ? ' "from": the id of the place they come from, only when they enter the scene. "pace": how they move when they come in or move about the scene: walk, hurry for a run, sprint for running all out, or sneak. Give it only on an action that covers ground, as sprint for one who sprints away; leave it out when they hold still, crouch in place or stay where they are.' : ""} "effect" and "element": what an attack or spell looks like, if anything visible happens. "object": something they show or hand over. "ready": a weapon they take in hand and keep ready, as an arrow nocked or a sword drawn: bow or blade, or away when they sheathe or sling it or put away something they hold (as a scrollcase tucked into a coat). Leave it out for an attack, which shows its own weapon.

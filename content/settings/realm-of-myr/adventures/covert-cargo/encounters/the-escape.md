@@ -11,6 +11,7 @@ adventureId: "covert-cargo"
 location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 lighting: "dim"
+roundBudget: 3
 onEnter:
   setFlags:
     oathStone.reachedKordavos: true
@@ -23,7 +24,9 @@ In the beginning of this turn describe the circumstances of the escape, what the
 
 Kordavos lies three miles west, ringed by high, impenetrable stone walls — there is no way over or past the walls straight to the docks. The plan to follow the shipment is to cut up through the woods to join the Marquis Road, enter Kordavos through the South Gate among the Harvest Festival travelers, and then make their way to the docks to investigate.
 
+**Pace.** If the party (or the human lead hero acting alone) commits to staying hidden in the woods and abandoning the trail to Kordavos, close the scene into The End (`the-end`) on that same round. Otherwise, by the end of the third round at the latest, the heroes either head up toward the Marquis Road and Kordavos's South Gate (`return-to-the-city`) or disappear into the woods (`the-end`).
+
 ## Transitions
 
 - To [[encounter:return-to-the-city]] when the players set out for Kordavos, head for the Marquis Road, or decide to enter the city through the South Gate and investigate the docks.
-- To [[encounter:the-end]] when If the players want to go into hiding
+- To [[encounter:the-end]] when the party or the human lead hero chooses to go into hiding in the woods, melt away from the road, or abandon following the shipment to Kordavos.

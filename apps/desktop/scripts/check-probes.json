@@ -7641,5 +7641,37 @@
     "checks": [
       "thieves-tools"
     ]
+  },
+  {
+    "id": "road-watchtower-poppen-pick-footlocker",
+    "adventure": "the-road-to-kordavos",
+    "encounter": "the-old-watchtower",
+    "hero": "1749307435667",
+    "allies": [
+      "1749159962941",
+      "thalbern"
+    ],
+    "narrative": "Beneath the collapsed stair of the ruined watchtower sits a rusted iron-bound Roadwarden Footlocker.",
+    "action": "Poppen kneels beside the rusted Roadwarden Footlocker with his Thieves' Tools and tries to pick the lock.",
+    "checks": [
+      "thieves-tools"
+    ]
+  },
+  {
+    "id": "ambush-rooftop-melee-out-of-reach",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-ambush",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "milos-radan",
+      "thalbern"
+    ],
+    "floor": true,
+    "narrative": "An arrow sinks into the shop door beside Branka while hooded figures crouch along the dark parapets above the lane.",
+    "action": "Branka charges forward and swings her warhammer at the Cowled Assassin.",
+    "checks": [
+      "none"
+    ],
+    "ruling": "Out Of Reach"
   }
 ]

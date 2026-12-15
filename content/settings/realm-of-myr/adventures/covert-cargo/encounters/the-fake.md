@@ -79,5 +79,6 @@ Aelar and his guard are here only to trade the crate. Once Silas hands over the 
 
 ## Transitions
 
-- To [[encounter:battle-on-the-boat]] when If Lyra, Poppen or Thalbern attack
-- To [[encounter:the-transaction]] when Ultimately Silas wants to make this deal even if he isn't sure about the relic's authenticity.
+- To [[encounter:battle-on-the-boat]] when Lyra, Poppen, or Thalbern attack.
+- To [[encounter:the-escape]] when Lyra slips off the boat and flees into the dark woods on foot, abandoning the cabin standoff.
+- To [[encounter:the-transaction]] when Silas decides to go ahead and make the deal even if he isn't sure about the relic's authenticity.

@@ -62,7 +62,7 @@ This is an optional side encounter off the Marquis Road for curious travelers wi
 - **Combat:** If provoked, the wolves fight using Pack Tactics until the dire wolf drops below half hit points, at which point both slip away into the ridge pines.
 
 **The Footlocker & Secret Cache:**
-- Beneath the collapsed stair sits a rusted **Roadwarden Footlocker** (`watch-captain-footlocker`, Thieves' Tools DC 14 or Athletics DC 15) holding dry woolen cloaks, oil flasks, and a corked **Potion of Healing** (awarded on leaving if opened).
+- Beneath the collapsed stair sits a rusted **Roadwarden Footlocker** (`watch-captain-footlocker`, Thieves' Tools DC 14 or Athletics DC 15; **not trapped** — plain rusted iron with no needles, wires, or wards) holding dry woolen cloaks, oil flasks, and a corked **Potion of Healing** (awarded on leaving if opened).
 - Checking the blackened hearth (`watchtower-hearth-cache`, Perception or Investigation DC 14) uncovers 10 gp in silver marks, a **Valkaran Roadwarden Signet**, and a faded watch log describing smugglers running unmarked barges past the south wall at low tide.
 
 **Speak with Animals.** Under *Speak with Animals*, the Scarred Dire Wolf rumbles *"Leave meat, keep your iron, and take the shiny dead-box — we only want the dry stones"*, and adds that *"silent two-legs in grey wool hoods"* paused below the ridge two nights ago, watching the Marquis Road like hawks before slipping toward Kordavos's western docks.

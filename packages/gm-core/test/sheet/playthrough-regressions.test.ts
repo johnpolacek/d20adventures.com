@@ -6,6 +6,7 @@ import { recentHeroMoves, suggestActions, suggestionNarrative, visibleForStandin
 import { createNarrativeGenerationService } from "../../src/services/narrative-generation-service"
 import { createRollRequirementService } from "../../src/services/roll-requirement-service"
 import type { Sheet } from "../../src/sheet/sheet"
+import { authoredStory } from "../../src/story/authored"
 import type { StoryBeat } from "../../src/story/beats"
 import { storyRules } from "../../src/story/prompt"
 import type { TurnCharacter } from "../../src/types/adventure"
@@ -195,4 +196,30 @@ test("round-end progression prompt renders openThreads with exact ids so resolve
   const prompt = buildWikiEncounterProgressionPrompt(packet)
   assert.match(prompt, /Open Story Threads/)
   assert.match(prompt, /- relic-fate-pact \(Whose relic\?\): Their bargain is not yet sealed\./)
+})
+
+test("storyRules preserves beast and role titles instead of truncating Giant Wolf Spider to Giant", () => {
+  const rules = storyRules({
+    cast: [
+      { id: "thalbern", name: "Thalbern", type: "pc" },
+      { id: "giant-wolf-spider", name: "Giant Wolf Spider", type: "npc" },
+      { id: "cowl-archer", name: "Cowled Rogue", type: "npc" },
+    ],
+  })
+  assert.doesNotMatch(rules, /as Giant, not Giant Wolf Spider/)
+  assert.doesNotMatch(rules, /as Cowled, not Cowled Rogue/)
+  assert.match(rules, /never shorten a monster or role to its first word/i)
+})
+
+test("authoredStory drops intro beats spoken or aimed directly at an NPC recorded dead in deadIds", () => {
+  const intro = [
+    "The dust settles over shattered crates.",
+    "{actor: astrid-blackthorn} Astrid wipes her blade.",
+    "{actor: petra-velan} Petra calls from the ship's deck.",
+    "{speaker: petra-velan, to: astrid-blackthorn} Astrid! Look at the cage!",
+  ].join("\n\n")
+  const beats = authoredStory(intro, undefined, new Set(["astrid-blackthorn"]))
+  assert.equal(beats.length, 2)
+  assert.equal(beats[0].text, "The dust settles over shattered crates.")
+  assert.equal(beats[1].text, "Petra calls from the ship's deck.")
 })

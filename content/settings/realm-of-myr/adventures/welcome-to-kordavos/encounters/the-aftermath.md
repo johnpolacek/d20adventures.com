@@ -88,6 +88,8 @@ Astrid is impressed and sees the players as useful tools or allies. She will ask
 
 **Pace.** Two rounds. In the second round, or sooner if the heroes start to leave, Astrid draws out her invitation. She does not draw it in the first round. Close the scene then. A hero who refuses Astrid or the invitation here is answered in the next scene.
 
+**If Astrid fell fighting the drake.** If Lady Astrid Blackthorn is recorded dead in world state, Petra shows the acid-melted cage bars to the heroes directly instead of calling to Astrid, identifies the fallen noblewoman as Lady Astrid Blackthorn, and mentions whispers of a secret Covenant stirring trouble in the Lower Districts while dock hands summon House Blackthorn's watch.
+
 ## Transitions
 
 - To [[encounter:an-invitation]] when Astrid decides to bring the adventurers into her inner circle, the heroes start to leave the docks, or the second round ends.

@@ -1,6 +1,6 @@
 import { hasFled } from "../utils/turn-actors"
 import type { HazardRuntimeState, SurfaceRegion } from "./hazards-state"
-import { BASE_REACH, between, coverBetween, distance, FEET_PER_METRE, type Floor, inWater, type Point, placedOf, type SetHazard, type SetHazardKind, type Solid, solidAt, type Standing, standingRoom } from "./space"
+import { BASE_REACH, between, between2D, coverBetween, distance, FEET_PER_METRE, type Floor, inWater, type Point, placedOf, type SetHazard, type SetHazardKind, type Solid, solidAt, type Standing, standingRoom } from "./space"
 import { activeSurfaces, surfacePromptLines } from "./surface-reactions"
 
 /** A named place of the floor, which a character may walk to: "the gangway", "the cabin door". */
@@ -46,8 +46,8 @@ export type FloorPlanInMetres = {
   water?: readonly (readonly Metres[])[]
   /** Static ground hazards extracted from the 3D set (fire, ice, rubble). */
   hazards?: readonly (({ shape: "rect"; hw: number; hd: number; ry: number } | { shape: "circle"; r: number }) & Metres & { id: string; kind: SetHazardKind; label: string })[]
-  cast: readonly ({ id: string; name?: string } & Metres)[]
-  party: readonly ({ id: string } & Metres)[]
+  cast: readonly ({ id: string; name?: string; raised?: number } & Metres)[]
+  party: readonly ({ id: string; raised?: number } & Metres)[]
   spare: readonly Metres[]
   where?: string
   set?: string
@@ -61,7 +61,11 @@ export function sameFloor(a?: Pick<EncounterFloor, "set" | "sameAs">, b?: Pick<E
   return !!rootA && rootA === rootB
 }
 
-const inFeet = (point: Metres): Point => ({ x: point.x * FEET_PER_METRE, y: point.z * FEET_PER_METRE })
+const inFeet = (point: Metres & { raised?: number }): Point => ({
+  x: point.x * FEET_PER_METRE,
+  y: point.z * FEET_PER_METRE,
+  ...(point.raised && point.raised > 0 ? { z: point.raised * FEET_PER_METRE } : {}),
+})
 
 /** A stage's floor plan in the engine's feet: a metre is 3.28084 feet, and the stage's z is the floor's y. */
 export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
@@ -148,7 +152,8 @@ export function placeCharacters<T extends Placeable>(characters: readonly T[], f
     if (by && !placed.has(called.id)) placed.set(called.id, standingRoom(floor.solids, [...placed.values()], by, by))
   }
   // Whether a point is no longer standable on the new floor (for example, a boat deck that is now open river).
-  const invalid = (point: Point) => inWater(floor.water, point) || solidAt(floor.solids, point)
+  // Raised perches (rooftops, balconies) stand above the ground solid they rest on.
+  const invalid = (point: Point) => !(point.z && point.z > 0) && (inWater(floor.water, point) || solidAt(floor.solids, point))
   // Whether this encounter stages someone more than a space from where the last one did.
   const restaged = (id: string) => {
     const now = placed.get(id)
@@ -169,16 +174,18 @@ export function placeCharacters<T extends Placeable>(characters: readonly T[], f
     const stood = before?.standing.get(character.id)
     const isPartyBound = character.type === "pc" || Boolean(character.master?.summoned && character.master.side === "party")
     const at = staged && stood && !invalid(stood) && !restaged(character.id) && !(isPartyBound && partyMoved) ? stood : staged
-    return (at ? { ...rest, position: { x: at.x, y: at.y } } : rest) as T
+    return (at ? { ...rest, position: { x: at.x, y: at.y, ...(at.z ? { z: at.z } : {}) } } : rest) as T
   })
 }
 
 /** Where one character stands, in words: at a named spot, or so many feet from the nearest. None with no position. */
 export function spotWords(character: Standing, floor: EncounterFloor): string | undefined {
   const at = placedOf(character)
-  const nearest = at && [...floor.places].sort((a, b) => between(a.at, at.at) - between(b.at, at.at))[0]
-  if (!at || !nearest) return undefined
-  const feet = between(nearest.at, at.at)
+  const raised = at && (at.at.z ?? 0) >= 5 ? Math.round(at.at.z!) : 0
+  const nearest = at && [...floor.places].sort((a, b) => between2D(a.at, at.at) - between2D(b.at, at.at))[0]
+  if (!at || !nearest) return raised ? `${raised} feet up` : undefined
+  const feet = between2D(nearest.at, at.at)
+  if (raised) return feet <= BASE_REACH ? `${raised} feet up, above ${nearest.label}` : `${raised} feet up, ${Math.round(feet)} feet from ${nearest.label}`
   return feet <= BASE_REACH ? `at ${nearest.label}` : `${Math.round(feet)} feet from ${nearest.label}`
 }
 
@@ -198,9 +205,11 @@ export function standingWords(
   })
   if (!here.length) return undefined
   const spot = (at: Point) => {
-    const nearest = [...floor.places].sort((a, b) => between(a.at, at) - between(b.at, at))[0]
-    if (!nearest) return ""
-    const feet = between(nearest.at, at)
+    const raised = (at.z ?? 0) >= 5 ? Math.round(at.z!) : 0
+    const nearest = [...floor.places].sort((a, b) => between2D(a.at, at) - between2D(b.at, at))[0]
+    if (!nearest) return raised ? `, ${raised} feet up` : ""
+    const feet = between2D(nearest.at, at)
+    if (raised) return feet <= BASE_REACH ? `, ${raised} feet up, above ${nearest.label}` : `, ${raised} feet up, ${Math.round(feet)} feet from ${nearest.label}`
     return feet <= BASE_REACH ? `, at ${nearest.label}` : `, ${Math.round(feet)} feet from ${nearest.label}`
   }
   const lines = here.map((one) => {
