@@ -21,3 +21,9 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - tsx@4.23.16
+
+permissions:
+  "@ui-sdk/core":
+    skills: true
+  ai:
+    skills: true

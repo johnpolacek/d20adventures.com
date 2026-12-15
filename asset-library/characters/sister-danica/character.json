@@ -1,0 +1,29 @@
+{
+  "id": "sister-danica",
+  "name": "Sister Danica",
+  "role": "Cleric of Thyra, keeper of the Old Grand Library",
+  "cast": [
+    "sister-danica"
+  ],
+  "height": 1.7,
+  "card": {
+    "front": "/stage/fixtures/welcome-to-kordavos/sister-danica-front.webp",
+    "back": "/stage/fixtures/welcome-to-kordavos/sister-danica-back.webp"
+  },
+  "who": "Sister Danica, a serene human woman in her thirties with calm dark brown eyes and long dark-brown hair, braided across the crown and falling in one thick braid over the front of her right shoulder, in a long open robe of deep blue-grey wool with a silver-embroidered stole over a cream wool inner robe, a knotted cord belt, a round silver pendant of a tree and a crescent moon on a chain at her chest, and plain brown leather shoes",
+  "stow": "Her hands are apart, not folded: both are empty and open. Her sleeves are narrow and fit close to her arms, ending at the wrists, with no wide or hanging cuffs. The robe hangs straight down from her shoulders, leaving a clear gap of background between each arm and her body. The hem stops at the ankles, so both shoes are fully seen.",
+  "expression": "calm and warm, her eyes open and her mouth closed in a slight, gentle smile",
+  "arms": 45,
+  "maker": "hi3d",
+  "face": "close",
+  "gloss": 0.5,
+  "borrowed": {
+    "Idle": "ual1:Idle_Loop",
+    "Walk": "m2m/walk-female",
+    "Pray": "m2m/pray",
+    "Cast": "ual1:Spell_Simple_Enter > ual1:Spell_Simple_Shoot > ual1:Spell_Simple_Exit",
+    "Sidestep": "m2m/dodge-left",
+    "Hit": "ual1:Hit_Chest",
+    "Fall": "ual1:Death01"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "eldrin-varokich",
+  "name": "Eldrin Varokich",
+  "role": "Private archivist of the Old Grand Library",
+  "cast": [
+    "eldrin-varokich"
+  ],
+  "height": 1.72,
+  "card": {
+    "front": "/stage/fixtures/welcome-to-kordavos/eldrin-varokich-front.webp",
+    "back": "/stage/fixtures/welcome-to-kordavos/eldrin-varokich-back.webp"
+  },
+  "who": "Eldrin Varokich, a thin human man of about seventy with a pale, lined face, thin grey hair combed back from a high forehead and keen grey eyes, in a long simple robe of faded charcoal-brown wool laced at the throat, a long cream stole embroidered at each end with a gold sun over oak leaves, a knotted rope belt with a ring of iron keys at his left hip, a pair of wire spectacles hanging on a cord at his chest, and soft, flat late-medieval brown leather turnshoes with rounded toes, no laces, no heels and no welted soles",
+  "stow": "His hands are not behind his back: both are in plain view, empty and open. The spectacles hang flat against his chest and the keys lie flat against his robe. His sleeves fit close to his arms, ending at the wrists, and the robe hangs straight down, leaving a clear gap of background between each arm and his body. The hem stops at the ankles, so both shoes are fully seen.",
+  "expression": "watchful, his eyes open and his mouth closed in a faint, wary smile",
+  "arms": 45,
+  "maker": "hi3d",
+  "face": "close",
+  "gloss": 0.5,
+  "borrowed": {
+    "Idle": "ual1:Idle_Loop",
+    "Walk": "ual1:Walk_Loop",
+    "Sidestep": "m2m/dodge-left",
+    "Hit": "ual1:Hit_Chest",
+    "Fall": "ual1:Death01"
+  }
+}
