@@ -24,7 +24,7 @@ export type Milestone = { text: string; done: boolean; size: Size }
 export type VisionFeature = { name: string; note: string; milestones: Milestone[] }
 export type VisionTheme = { id: string; name: string; why: string; features: VisionFeature[] }
 
-export const visionUpdated = "2026-12-12"
+export const visionUpdated = "2026-12-15"
 
 const yes = (text: string, size: Size = 1): Milestone => ({ text, done: true, size })
 const no = (text: string, size: Size = 1): Milestone => ({ text, done: false, size })
@@ -165,7 +165,7 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Many Ways Through a Scene",
-        note: "Only 21 of 69 encounters branch, and The Road to Kordavos has none.",
+        note: "28 of 75 encounters currently branch to 2 or more distinct destinations (including 2 in The Road to Kordavos); 10 more reach half of all encounters.",
         milestones: [
           no("A test that drives one scene to 3 different outcomes"),
           no("Every encounter’s GM notes say what talking, sneaking and fighting each do", 3),
