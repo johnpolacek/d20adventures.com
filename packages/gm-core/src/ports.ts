@@ -15,6 +15,7 @@ import type { TurnMerge } from "./story/merge-turn"
 import type { StoryCleanStats, StoryPlace } from "./story/clean"
 import type { KnownFact } from "./story/knowledge"
 import type { SceneFact } from "./story/scene-state"
+import type { SplitPartyState } from "./story/split-party"
 import type { WorldState } from "./story/world-state"
 import type { TurnCharacter } from "./types/adventure"
 import type { AdventurePlan } from "./types/adventure-plan"
@@ -102,6 +103,8 @@ export type AdventureRecord = {
   clock?: AdventureClock
   // Persistent interactive world objects, containers, structures, floor wards, and utility tokens: see sheet/world-objects.ts.
   worldObjects?: WorldObjectsState
+  // Per-hero active encounter membership and isolated active scenes for split-party play: see story/split-party.ts.
+  splitParty?: SplitPartyState
   // The paragraphs that show created heroes in the start encounter's intro, by hero id: see story/authored.ts.
   arrivals?: Record<string, string>
   // Active difficulty mode (default "balanced") and permanent Honour Mode state: see sheet/difficulty.ts.
@@ -153,6 +156,8 @@ export type WikiTurnCommit = Omit<NewTurn, "encounterId"> & {
   clock?: AdventureClock
   // Updated persistent world objects/containers/wards state to store on the adventure.
   worldObjects?: WorldObjectsState
+  // Updated per-hero split-party encounter & scene state.
+  splitParty?: SplitPartyState
 }
 
 /** Atomic commit and duplicate/stale-write protection belong to the store. */
@@ -183,6 +188,7 @@ export interface Store {
       crime?: CrimeRuntimeState
       clock?: AdventureClock
       worldObjects?: WorldObjectsState
+      splitParty?: SplitPartyState
       worldState?: WorldState
       honour?: HonourState
     }

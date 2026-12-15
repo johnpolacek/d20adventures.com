@@ -597,3 +597,71 @@ export function filterTableForViewer<
     ...(table.jobs !== undefined ? { jobs: filterJobsForViewer(table.jobs, viewer, table.turn) } : {}),
   }
 }
+
+export type SplitSceneViewLike = {
+  encounterId: string
+  heroIds: readonly string[]
+  mode?: "exploration" | "combat"
+  story?: readonly StoryBeatLike[]
+  sceneFacts?: readonly { id: string; text: string }[]
+  turnNumber: number
+}
+
+export type SplitPartyViewLike = {
+  heroEncounters: Readonly<Record<string, string>>
+  activeScenes: Readonly<Record<string, SplitSceneViewLike>>
+}
+
+/**
+ * Filter split-party active scenes, beats, and knowledge for a specific viewer (Phase 4.2):
+ * - An observing host (`observer: true`) sees every active scene and full DM state.
+ * - A seated player sees ONLY the active encounter(s) occupied by their own hero(es), ONLY
+ *   the beats inside those scene(s) (with private beats filtered for their hero), and ONLY
+ *   knowledge known to their hero — zero cross-location beat, stage, or knowledge leaks.
+ */
+export function filterSplitPartyForViewer<K extends KnownFactLike>(args: {
+  splitParty?: SplitPartyViewLike
+  viewer: ViewerScope
+  fallbackEncounterId: string
+  knowledge?: readonly K[]
+}): {
+  activeEncounterId: string
+  visibleScenes: SplitSceneViewLike[]
+  knowledge: K[]
+} {
+  const { splitParty, viewer, fallbackEncounterId, knowledge } = args
+  if (!splitParty) {
+    return {
+      activeEncounterId: fallbackEncounterId,
+      visibleScenes: [],
+      knowledge: knowledge ? (filterKnowledgeForViewer(knowledge, viewer) ?? []) : [],
+    }
+  }
+  if (viewer.observer) {
+    return {
+      activeEncounterId: fallbackEncounterId,
+      visibleScenes: Object.values(splitParty.activeScenes),
+      knowledge: knowledge ? [...knowledge] : [],
+    }
+  }
+
+  const myEncounterIds = new Set<string>()
+  for (const [heroId, encId] of Object.entries(splitParty.heroEncounters)) {
+    if (ownsHero(viewer.mine, heroId)) myEncounterIds.add(encId)
+  }
+  const activeEncounterId = [...myEncounterIds][0] ?? fallbackEncounterId
+  const visibleScenes: SplitSceneViewLike[] = []
+  for (const encId of myEncounterIds) {
+    const scene = splitParty.activeScenes[encId]
+    if (!scene) continue
+    visibleScenes.push({
+      ...scene,
+      ...(scene.story ? { story: filterStoryForViewer(scene.story, viewer) } : {}),
+    })
+  }
+  return {
+    activeEncounterId,
+    visibleScenes,
+    knowledge: knowledge ? (filterKnowledgeForViewer(knowledge, viewer) ?? []) : [],
+  }
+}

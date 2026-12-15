@@ -2,6 +2,7 @@ import type { CityMap } from "../citymap"
 import type { RuntimeArtifacts, RuntimeEncounter } from "../wiki-adventures/types"
 import { APPROVAL_DISPOSITIONS, approvalBand } from "./companions"
 import type { KnownLore, LockedLore, LoreBlock, LoreEntry, QuestChapter, QuestCompanionStanding, QuestFact, QuestJournal, QuestStanding } from "./journal"
+import { heroJournalScope, type SplitPartyState } from "./split-party"
 import { type FactionTier, factionTier, normalizeWorldState, type WorldState } from "./world-state"
 
 // The player's journal, worked out from the adventure's content and how far the party has come. Pure. The hosts run it
@@ -31,6 +32,9 @@ export type JournalProgress = {
   turns: ReadonlyArray<{ encounterId: string; order: number; characters: ReadonlyArray<SeenCharacter> }>
   worldState?: Partial<WorldState>
   chapters?: QuestChapter[]
+  /** When split-party state is active, scopes the journal strictly to this hero's visited encounters, flags, and NPCs. */
+  viewerHeroId?: string
+  splitParty?: SplitPartyState
 }
 
 export type JournalData = { quests: QuestJournal; lore: LoreEntry[] }
@@ -44,8 +48,17 @@ export const DISPOSITIONS: Record<FactionTier, string> = {
   allied: "They count you among their own.",
 }
 
-// The encounters reached, oldest first, each once.
+// The encounters reached, oldest first, each once. Scoped per hero when splitParty + viewerHeroId are given.
 function reached(progress: JournalProgress): string[] {
+  const scope = heroJournalScope(progress.splitParty, progress.viewerHeroId)
+  if (scope.visitedEncounters) {
+    const out: string[] = []
+    for (const id of progress.splitParty?.heroVisitedEncounters[progress.viewerHeroId ?? ""] ?? []) {
+      if (!out.includes(id)) out.push(id)
+    }
+    if (scope.activeEncounterId && !out.includes(scope.activeEncounterId)) out.push(scope.activeEncounterId)
+    return out
+  }
   const out: string[] = []
   for (const t of [...progress.turns].sort((a, b) => a.order - b.order)) if (!out.includes(t.encounterId)) out.push(t.encounterId)
   return out
@@ -122,10 +135,13 @@ function facts(content: JournalContent, progress: JournalProgress, path: string[
     if (!name) continue
     placed.push({ at: i, rank: 1, within: dead.round, fact: { id: `fallen:${npcId}`, kind: "fallen", text: `${name} fell.`, at: encounters[dead.atEncounterId]?.title, tone: "plain" } })
   }
+  const scope = heroJournalScope(progress.splitParty, progress.viewerHeroId)
   for (const [flag, value] of Object.entries(ws.flags)) {
+    if (scope.hiddenFlags?.has(flag)) continue
     const text = manifest.worldFlags?.[flag]?.journal?.[String(value)]
     if (!text) continue
     const i = path.findIndex((id) => encounters[id] && setsFlag(encounters[id], flag))
+    if (scope.visitedEncounters && i < 0 && !scope.allowedFlags?.has(flag)) continue
     placed.push({ at: i, rank: 2, within: 0, fact: { id: `flag:${flag}`, kind: "outcome", text, ...(i >= 0 ? { at: encounters[path[i]].title } : {}) } })
   }
   return placed.sort((a, b) => a.at - b.at || a.rank - b.rank || a.within - b.within).map((p) => p.fact)
@@ -210,12 +226,16 @@ export function loreBook(content: JournalContent, progress: JournalProgress): Lo
   const lockedPlaces: LockedLore[] = [...unfound].map((_, i) => ({ id: `places:locked:${i + 1}`, category: "places", locked: true }))
 
   // People, as the turns showed them, in the order the party met them. One entry a name.
+  // When splitParty + viewerHeroId are active, exclude turns/NPCs from encounters this hero never visited.
   const ws = normalizeWorldState(progress.worldState)
+  const scope = heroJournalScope(progress.splitParty, progress.viewerHeroId)
   const met = new Map<string, { id: string; c: SeenCharacter }>()
   const seenIds = new Set<string>()
   for (const t of [...progress.turns].sort((a, b) => a.order - b.order)) {
+    if (scope.visitedEncounters && !scope.visitedEncounters.has(t.encounterId)) continue
     for (const c of t.characters) {
       if (c.type === "pc" || c.master) continue
+      if (scope.hiddenNpcIds?.has(c.id)) continue
       seenIds.add(c.id)
       const prior = met.get(c.name)
       met.set(c.name, { id: prior?.id ?? c.id, c })

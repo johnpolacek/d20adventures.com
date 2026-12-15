@@ -266,13 +266,13 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Heroes Start Apart",
-        note: "Covert Cargo’s heroes start as strangers, and each knows only what they saw.",
+        note: "Covert Cargo’s heroes start as strangers, and the split-party state model lets heroes split into separate active encounters across both hosts with isolated room state, per-hero journals and lore, independent turn lanes, and clean regrouping with merged knowledge.",
         milestones: [
           yes("Adventures where heroes start apart"),
           yes("Private scene text for one hero"),
           yes("Each hero knows only what they saw or heard, names included", 3),
-          no("Players split up to explore, then regroup", 3),
-          no("Heroes in different scenes at the same time", 8),
+          yes("Players split up to explore, then regroup", 3),
+          yes("Heroes in different scenes at the same time", 8),
         ],
       },
       {

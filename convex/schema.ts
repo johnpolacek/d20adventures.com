@@ -10,6 +10,7 @@ import {
   partyPackValidator,
   pendingReactionValidator,
   sceneFactsValidator,
+  splitPartyValidator,
   storyValidator,
   worldObjectsStateValidator,
   worldStateValidator,
@@ -120,6 +121,7 @@ export default defineSchema({
     clock: v.optional(adventureClockValidator),
     // Persistent interactive world objects, containers, structures, wards, and utility tokens. See packages/gm-core/src/sheet/world-objects.ts.
     worldObjects: v.optional(worldObjectsStateValidator),
+    splitParty: v.optional(splitPartyValidator),
     // The paragraphs that show created heroes in the start encounter's intro, by hero id. See story/authored.ts.
     arrivals: v.optional(v.record(v.string(), v.string())),
     // Active difficulty mode (default "balanced") and Honour Mode failure record. See packages/gm-core/src/sheet/difficulty.ts.

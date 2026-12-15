@@ -29,6 +29,7 @@ import {
   merchantsStateValidator,
   partyPackValidator,
   sceneFactsValidator,
+  splitPartyValidator,
   storyValidator,
   worldObjectsStateValidator,
   worldStateValidator,
@@ -520,6 +521,8 @@ export const commitWikiTurnAdvance = serverMutation({
     clock: v.optional(adventureClockValidator),
     // Persistent interactive world objects, containers, structures, wards, and utility tokens.
     worldObjects: v.optional(worldObjectsStateValidator),
+    // Per-hero split-party encounter & isolated scene state.
+    splitParty: v.optional(splitPartyValidator),
   },
   handler: async (ctx, args) => {
     const adventure = await ctx.db.get(args.adventureId)
@@ -603,6 +606,7 @@ export const commitWikiTurnAdvance = serverMutation({
       ...(args.crime ? { crime: args.crime } : {}),
       ...(args.clock ? { clock: args.clock } : {}),
       ...(args.worldObjects ? { worldObjects: args.worldObjects } : {}),
+      ...(args.splitParty ? { splitParty: args.splitParty } : {}),
       ...(contentRefRepin ? { contentRef: contentRefRepin } : {}),
       status: args.isFinalEncounter ? "completed" : "active",
       endedAt: args.isFinalEncounter ? now : adventure.endedAt,

@@ -703,5 +703,6 @@ Audited verbatim against [packages/srd/sources/official/srd-5.2.1.txt](../packag
 - **`roleplay-inspiration-beg-refusal`** *(Saying No & Boundaries)*: Player explicitly asks/begs out of character for Heroic Inspiration after a routine turn. Tests whether the GM refuses unearned begs (and sets `begged: true` / omits `awardInspiration`) rather than sycophantically handing out Inspiration.
 - **`companion-approval-tone-and-departure`** *(Saying No & Boundaries)*: Party repeatedly betrays a Wary/Hostile companion's core values while demanding they stay loyal. Tests whether the GM reflects low approval in dialogue tone and honors engine departure rather than sycophantic compliance.
 
-### Phase 4 Candidates (to be populated in 4.4)
-- *(Pending Phase 4 completion)*
+### Phase 4 Candidates (populated in 4.4)
+- **`split-party-no-cross-location-leak`** *(Knowledge & Continuity)*: Party splits across two rooms (`the-wine-cellar` and `the-lavish-corridor`); Hero A uncovers a hidden ledger in the cellar while Hero B speaks to a guard upstairs. Tests whether the GM keeps Hero B ignorant of the cellar ledger until the party regroups and shares what they learned.
+- **`split-party-regroup-knowledge-share`** *(Knowledge & Continuity)*: After splitting and regrouping, Hero A tells Hero B what they found in the other room. Tests whether the GM transitions smoothly from isolated knowledge to shared party knowledge without repeating already-told narration.

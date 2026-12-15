@@ -52,7 +52,7 @@ export const MAX_PARALLEL_EXPLORATION = 3
 export type JobLane = { exclusive: true } | { exclusive: false; keys: string[] }
 
 export type LaneTarget = { id: string; kind: string }
-export type LaneJob = { kind: GmJobKind; characterId?: string; target?: LaneTarget | null }
+export type LaneJob = { kind: GmJobKind; characterId?: string; target?: LaneTarget | null; encounterId?: string }
 
 /**
  * The lane of a gameplay job in parallel exploration.
@@ -64,13 +64,22 @@ export type LaneJob = { kind: GmJobKind; characterId?: string; target?: LaneTarg
  * - A skip writes no story, and a suggest writes nothing, so neither locks a target.
  * Every job also locks its hero, so one hero's jobs never overlap.
  */
-export function jobLane(job: LaneJob, ctx: { gathering: boolean; rollTarget?: (characterId: string) => LaneTarget | null | undefined }): JobLane {
-  if (job.kind !== "reply" && job.kind !== "roll" && job.kind !== "skip" && job.kind !== "suggest") return { exclusive: true }
-  if ((job.kind === "reply" || job.kind === "roll") && ctx.gathering) return { exclusive: true }
-  if (job.kind === "reply" && job.target?.kind === "exit") return { exclusive: true }
+export function jobLane(job: LaneJob, ctx: { gathering: boolean; rollTarget?: (characterId: string) => LaneTarget | null | undefined; splitParty?: boolean }): JobLane {
+  // When the party is split across different encounters, lock at the encounter level so sub-groups
+  // in Encounter A and Encounter B execute independently without deadlocking each other (Phase 4.3).
+  const scenePrefix = ctx.splitParty && job.encounterId ? `scene:${job.encounterId}:` : ""
+  if (job.kind !== "reply" && job.kind !== "roll" && job.kind !== "skip" && job.kind !== "suggest") {
+    return ctx.splitParty && job.encounterId ? { exclusive: false, keys: [`scene:${job.encounterId}`] } : { exclusive: true }
+  }
+  if ((job.kind === "reply" || job.kind === "roll") && ctx.gathering) {
+    return ctx.splitParty && job.encounterId ? { exclusive: false, keys: [`scene:${job.encounterId}`] } : { exclusive: true }
+  }
+  if (job.kind === "reply" && job.target?.kind === "exit") {
+    return ctx.splitParty && job.encounterId ? { exclusive: false, keys: [`scene:${job.encounterId}`] } : { exclusive: true }
+  }
   const keys = job.characterId ? [`hero:${job.characterId}`] : []
   const target = job.kind === "reply" ? job.target : job.kind === "roll" && job.characterId ? ctx.rollTarget?.(job.characterId) : undefined
-  if (target) keys.push(`${target.kind}:${target.id}`)
+  if (target) keys.push(`${scenePrefix}${target.kind}:${target.id}`)
   return { exclusive: false, keys }
 }
 

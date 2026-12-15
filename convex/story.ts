@@ -447,3 +447,33 @@ export const worldObjectValidator = v.object({
 export const worldObjectsStateValidator = v.object({
   objects: v.array(worldObjectValidator),
 })
+
+// Split-party per-hero encounter membership and isolated active scene state (packages/gm-core/src/story/split-party.ts).
+const splitNpcSnapshotValidator = v.object({
+  hitPoints: v.optional(v.number()),
+  alertness: v.optional(v.union(v.literal("unaware"), v.literal("suspicious"), v.literal("alert"))),
+  x: v.optional(v.number()),
+  y: v.optional(v.number()),
+  z: v.optional(v.number()),
+})
+
+const splitSceneStateValidator = v.object({
+  encounterId: v.string(),
+  heroIds: v.array(v.string()),
+  mode: v.optional(v.union(v.literal("exploration"), v.literal("combat"))),
+  sceneFacts: v.optional(sceneFactsValidator),
+  story: v.optional(storyValidator),
+  turnNumber: v.number(),
+  npcStates: v.optional(v.record(v.string(), splitNpcSnapshotValidator)),
+  hazardFlags: v.optional(v.record(v.string(), v.boolean())),
+  discoveredFlags: v.optional(v.array(v.string())),
+  seenNpcIds: v.optional(v.array(v.string())),
+})
+
+export const splitPartyValidator = v.object({
+  heroEncounters: v.record(v.string(), v.string()),
+  activeScenes: v.record(v.string(), splitSceneStateValidator),
+  heroVisitedEncounters: v.record(v.string(), v.array(v.string())),
+  heroDiscoveredFlags: v.optional(v.record(v.string(), v.array(v.string()))),
+  heroSeenNpcs: v.optional(v.record(v.string(), v.array(v.string()))),
+})

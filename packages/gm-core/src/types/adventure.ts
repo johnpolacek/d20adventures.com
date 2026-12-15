@@ -9,6 +9,7 @@ import type { WorldObjectsState } from "../sheet/world-objects"
 import type { StoryBeat } from "../story/beats"
 import type { CrimeRuntimeState } from "../story/crime-state"
 import type { SceneFact } from "../story/scene-state"
+import type { SplitPartyState } from "../story/split-party"
 import type { RollRequirement } from "../validations/roll-requirement-schema"
 import type { NPC, PC } from "./character"
 
@@ -38,6 +39,7 @@ export interface Adventure {
   crime?: CrimeRuntimeState
   clock?: AdventureClock
   worldObjects?: WorldObjectsState
+  splitParty?: SplitPartyState
   difficulty?: DifficultyMode
   honour?: HonourState
 }

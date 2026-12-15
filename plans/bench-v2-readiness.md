@@ -159,17 +159,17 @@ Goal: Replace the single party-wide `currentEncounterId` and party-wide journal 
 
 ### Substages
 
-- [ ] **4.1 Per-Hero Encounter & Location State Model** (`packages/gm-core/src/types/`, `convex/schema.ts`, `lib/gm-server/`, `apps/desktop/runtime/store.ts`, `apps/desktop/runtime/game.ts`):
+- [x] **4.1 Per-Hero Encounter & Location State Model** (`packages/gm-core/src/types/`, `convex/schema.ts`, `lib/gm-server/`, `apps/desktop/runtime/store.ts`, `apps/desktop/runtime/game.ts`):
   - Extend `AdventureRecord` / SQLite / Convex state with per-hero active encounter membership (`heroEncounters: Record<heroId, encounterId>` / active encounter scenes map), preserving `currentEncounterId` compatibility for grouped parties while allowing two or more active encounters simultaneously.
   - Keep encounter-scoped state (`sceneState`, `hazards`, `worldObjects`, NPC positions/alertness) keyed per active encounter so split sub-groups never clobber each other's room state.
-- [ ] **4.2 Per-Hero Journal, Knowledge & Private Beat Isolation** (`story/journal-book.ts`, `story/knowledge.ts`, `story/scene-state.ts`, `orchestration/adventure.ts`):
+- [x] **4.2 Per-Hero Journal, Knowledge & Private Beat Isolation** (`story/journal-book.ts`, `story/knowledge.ts`, `story/scene-state.ts`, `orchestration/adventure.ts`):
   - Scope `journal-book.ts` (discovered places, NPCs, quest updates, world-flag journal lines) and `knowledge.ts` per hero/sub-group so Hero A in Location X sees zero beats, lore, or secrets discovered by Hero B in Location Y until they regroup and share them.
   - Route narration, audio/stage views, and hosted guest updates per hero's active encounter so each player sees only their own sub-group's 3D stage and private beats.
-- [ ] **4.3 Split, Independent Execution & Regroup Lifecycle + UI** (`sheet/encounter-mode.ts`, `host/jobs.ts`, `apps/desktop/src/`, web hosted play):
+- [x] **4.3 Split, Independent Execution & Regroup Lifecycle + UI** (`sheet/encounter-mode.ts`, `host/jobs.ts`, `apps/desktop/src/`, web hosted play):
   - Support splitting out of a shared encounter (e.g., scouting ahead, taking a separate hub room, or jailbreak separation), running independent turns/lanes per sub-group without deadlocking, and regrouping cleanly back into one encounter (merging newly shared journal facts when heroes reunite).
   - Add deterministic core and desktop runtime tests proving multi-encounter persistence, zero cross-location knowledge leak, and clean regrouping.
   - Flip `Players split up to explore, then regroup` and `Heroes in different scenes at the same time` in `lib/vision.ts`.
-- [ ] **4.4 Candidate Probes:** Record split-party knowledge-isolation and regrouping probe/plan candidates.
+- [x] **4.4 Candidate Probes:** Record split-party knowledge-isolation and regrouping probe/plan candidates.
 
 ### Phase 4 Exit Criteria
 - Both Convex (`convex/schema.ts` + `lib/gm-server`) and desktop runtime (`apps/desktop/runtime`) cleanly run split-party encounters with per-hero journal/knowledge isolation and zero leaks.
@@ -213,5 +213,5 @@ Goal: Verify Tier 2, Tier 3, and Tier 4 rules in real playable encounters, stren
 | **Phase 1** | Engine Foundations (Time, Persistent Objects, Weight, Light, 3D Levels, Underwater/Mounted, Stealth Sightlines) | Done (2026-12-15) |
 | **Phase 2** | Spells & Magic Items Parity (0 `partly`, audited `run`, ≥90% `run` spells, full disposition) | Done (2026-12-15) |
 | **Phase 3** | Agency, Roleplay & Companions (Branching ≥50%, Improvised Exits, Tags/Inspiration, Recruitment/Approval/Camp/Goals) | Done (2026-12-15) |
-| **Phase 4** | Split Party (Cross-Host Per-Hero Encounters, Journal & Knowledge Isolation, Regrouping) | Not started |
+| **Phase 4** | Split Party (Cross-Host Per-Hero Encounters, Journal & Knowledge Isolation, Regrouping) | Done (2026-12-15) |
 | **Phase 5** | Tier 2–4 High-Level Play, Zero-Ruling-Fault Scorer, `bench-v2` Curation & Freeze Gate | Not started |

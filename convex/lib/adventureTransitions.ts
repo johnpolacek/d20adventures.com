@@ -7,6 +7,7 @@ import {
   hazardRuntimeStateValidator,
   merchantsStateValidator,
   partyPackValidator,
+  splitPartyValidator,
   storyValidator,
   worldObjectsStateValidator,
   worldStateValidator,
@@ -125,6 +126,7 @@ export const adventurePatchValidator = v.object({
   crime: v.optional(crimeRuntimeStateValidator),
   clock: v.optional(adventureClockValidator),
   worldObjects: v.optional(worldObjectsStateValidator),
+  splitParty: v.optional(splitPartyValidator),
   worldState: v.optional(worldStateValidator),
   arrivals: v.optional(v.record(v.string(), v.string())),
   honour: v.optional(
