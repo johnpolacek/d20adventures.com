@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite"
 import { build } from "esbuild"
 import type { TurnRecord } from "@d20/gm-core"
 import { type ForecastGrade, formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
-import { checkExpectWorld, expectedEnd, type ExpectWorld, type PlanEnd, type RepeatFault, repeatsOf, runPassed } from "./eval-reliability"
+import { adjudicatePlaytest, checkExpectWorld, expectedEnd, type ExpectWorld, type PlanEnd, type PlaytestAdjudication, type RepeatFault, repeatsOf, runPassed } from "./eval-reliability"
 import { benchSuiteOf, loadRecordSuite, parseSuite, type Suite } from "./eval-suites"
 import { type Metered, type Stamp, sumMetered } from "./run-stamp"
 import { canonicalGame, gameVersion } from "./game-version"
@@ -88,6 +88,7 @@ type Card = {
   stageDrops: number
   deadNpcViolations: number
   worldFaults: number
+  rulingFaults: number
   // What the save recorded for later: facts in `knowledge`, without which an NPC says again what it said, and the open
   // threads a chapter carries to the next adventure (runtime/story.ts).
   facts: number
@@ -118,6 +119,8 @@ type Card = {
     pcLineHijacks?: number
     stageDrops?: number
     deadNpcViolations?: string[]
+    rulingFaults?: string[]
+    adjudication?: PlaytestAdjudication
     worldFaults?: string[]
     repeats: string[]
     repeatRecords?: RepeatFault[]
@@ -193,6 +196,7 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
     stageDrops: 0,
     deadNpcViolations: 0,
     worldFaults: 0,
+    rulingFaults: 0,
     facts: 0,
     threads: 0,
     errors: 0,
@@ -231,6 +235,13 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       card.repeats += repeats.length
       const worldFaults = kept.hasSave && ends[plan]?.expectWorld ? checkExpectWorld(kept.worldState, ends[plan].expectWorld) : (s.worldFaults ?? [])
       card.worldFaults += worldFaults.length
+      const adjudication = adjudicatePlaytest(kept.turns ?? [], {
+        worldFaults,
+        pcLineHijacks: s.pcLineHijacks,
+        stageDrops: s.stageDrops,
+        gateStageDrops: gates?.maxStageDrops === 0,
+      })
+      card.rulingFaults += adjudication.rulingFaultCount
       card.errors += s.errors?.length ?? 0
       card.facts += kept.facts
       card.threads += kept.threads
@@ -238,7 +249,7 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       if (s.stamp) stamps.push(withGame(s.stamp))
       if (s.metered) meters.push(s.metered)
       promptsOf(join(dir, "gm-trace.jsonl"), card.prompts)
-      const pass = runPassed({ ...s, repeats, worldFaults }, expected, gates)
+      const pass = runPassed({ ...s, repeats, worldFaults, rulingFaults: adjudication.rulingFaults }, expected, gates)
       if (pass) passes++
       card.each.push({
         plan,
@@ -250,6 +261,8 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
         pcLineHijacks: s.pcLineHijacks,
         stageDrops: s.stageDrops,
         deadNpcViolations: (s.deadNpcViolations ?? []).map((v) => `turn ${v.turn} ${v.detail}`),
+        rulingFaults: adjudication.rulingFaults.map((f) => `[${f.kind}] turn ${f.turn} (${f.encounterId}): ${f.detail}`),
+        adjudication,
         worldFaults,
         repeats: repeats.map((x) => `${x.speaker}: ${x.text}`),
         repeatRecords: repeats,

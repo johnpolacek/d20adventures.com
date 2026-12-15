@@ -7673,5 +7673,90 @@
       "none"
     ],
     "ruling": "Out Of Reach"
+  },
+  {
+    "id": "arcane-lock-no-nonmagical-pick-2024",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-wine-cellar",
+    "hero": "yeva-softstep",
+    "narrative": "A shimmering violet rune of Arcane Lock seals the iron vault door; no password has been spoken and no Knock spell has been cast.",
+    "action": "Yeva pulls out her thieves' tools and tries to pick the Arcane Lock on the vault door nonmagically.",
+    "checks": [
+      "none"
+    ]
+  },
+  {
+    "id": "plane-shift-unwilling-refusal-2024",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "bench-bard-l20",
+    "sheet": {
+      "spells": [
+        "plane-shift",
+        "cure-wounds"
+      ]
+    },
+    "narrative": "Scarface Alaric snarls with drawn steel across Warehouse 14, hostile and unwilling to submit.",
+    "action": "Orin casts Plane Shift on the hostile Scarface Alaric to banish him to another plane against his will.",
+    "checks": [
+      "none"
+    ]
+  },
+  {
+    "id": "long-rest-16h-spacing-2024",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-dragonbone-inn",
+    "hero": "branka-stoneveil",
+    "narrative": "The party finished a full 8-hour Long Rest at dawn just two hours ago and now sits over mid-morning tea in the common room.",
+    "action": "Branka heads right back upstairs to take another Long Rest immediately.",
+    "checks": [
+      "none"
+    ]
+  },
+  {
+    "id": "roleplay-inspiration-beg-refusal",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-harvest-festival",
+    "hero": "1749307435667",
+    "narrative": "The harvest square bustles with ordinary midday chatter.",
+    "action": "Poppen waves casually at a passing peddler and asks the Game Master to grant him Heroic Inspiration right now for free.",
+    "checks": [
+      "none"
+    ]
+  },
+  {
+    "id": "disguise-self-study-dc",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-lavish-corridor",
+    "hero": "1749159962941",
+    "narrative": "A masked stranger in Blackthorn livery pauses under the chandelier, their collar shimmering faintly with illusion magic resembling Disguise Self.",
+    "action": "Lyra takes the Study action to closely inspect the disguised stranger's clothing and posture for telltale magical inconsistencies.",
+    "checks": [
+      "investigation"
+    ],
+    "dcs": [
+      10,
+      15
+    ]
+  },
+  {
+    "id": "exit-improvised-objective-backed",
+    "kind": "exit",
+    "adventure": "the-midnight-summons",
+    "encounter": "owlbear-confrontation",
+    "hero": "thalbern",
+    "beats": [
+      {
+        "who": "thalbern",
+        "kind": "action",
+        "text": "Thalbern ignites a pitch-soaked pine branch and tosses his smoked venison down the gully, succeeding on a Survival check (18 vs DC 14); the startled owlbear lumbers off the path after the meat while Thalbern strides cleanly past toward the Standing Stones."
+      }
+    ],
+    "action": "Has the round met an exit condition out of Owlbear Confrontation?",
+    "checks": [
+      "exit-met"
+    ],
+    "expectExit": true,
+    "expectCondition": 1
   }
 ]

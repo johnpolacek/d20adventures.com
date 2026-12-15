@@ -183,25 +183,26 @@ Goal: Verify Tier 2, Tier 3, and Tier 4 rules in real playable encounters, stren
 
 ### Substages
 
-- [ ] **5.1 Playable Tier 2, Tier 3 & Tier 4 Encounters (Levels 5–20):**
+- [x] **5.1 Playable Tier 2, Tier 3 & Tier 4 Encounters (Levels 5–20):**
   - Build and test real playable multi-turn encounters spanning all three high-level tiers — not just L5–7:
     - **Tier 2 (L5–10):** Opening chapters of *The Kingsgrave Siege* ([terror-on-blackcairn-tor.md](./terror-on-blackcairn-tor.md)) or equivalent L5–9 multi-encounter arc.
     - **Tier 3 (L11–16):** High-level tactical + exploration encounter exercising L6–8 spells, multiclass builds, Legendary Actions/Resistances, and 3D multi-level / underwater or mounted terrain.
     - **Tier 4 (L17–20):** Capstone encounter exercising L9 spells (`Wish`, `True Polymorph`, `Meteor Swarm`, `Foresight`), Tier 4 class capstones, and high-CR Legendary monsters.
   - Flip `Played above level 5 in an adventure` in `lib/vision.ts`.
-- [ ] **5.2 Explicit Zero-Ruling-Fault Playtest Adjudication** (`apps/desktop/scripts/playtest*.ts`, `eval-reliability.ts`):
+- [x] **5.2 Explicit Zero-Ruling-Fault Playtest Adjudication** (`apps/desktop/scripts/playtest*.ts`, `eval-reliability.ts`):
   - Add explicit ruling-fault assertions and/or structured recorded adjudication to the playtest harness so "a full playthrough of every adventure with no ruling fault, recorded" is verified directly rather than inferred solely from off-rails counts.
-- [ ] **5.3 Curate `bench-v2` Suite (Preserve Selection Criteria & Signal):**
+- [x] **5.3 Curate `bench-v2` Suite (Preserve Selection Criteria & Signal):**
   - Review the existing **57 probes + 5 plans** in `packages/bench/src/suite.ts` together with the candidate probes staged during Phases 1–4.
   - **Enforce `bench-v2` selection discipline:** Keep deterministic engine math out of `bench-v2` (that lives in `packages/gm-core/test/sheet`). Promote only candidates that test **genuine GM judgment, multi-turn discipline, 5E rule application, or boundary enforcement** and meaningfully separate models.
   - Deduplicate and prune saturated or overlapping probes so the final `bench-v2` suite remains sharp, balanced across categories, and affordable to run across 9+ models.
   - Run `pnpm --dir apps/desktop eval:check`, `pnpm --filter @d20/bench test`, `pnpm --filter @d20/bench-site check`, and `pnpm bench:build` (all zero model calls).
-- [ ] **5.4 Live Calibration & Freeze Gate (PAUSE FOR JOHN'S APPROVAL):**
+- [ ] **5.4 Multi-Week Hill Climbs, Improvement-Loop Playthroughs & Manual Testing (BEFORE ANY FREEZE):**
+  - **Hold on freezing `bench-v2`:** Spend a couple weeks running hill climbs (`climb:loop`), improvement-loop playthroughs (`playtest`, `failure:sample`), targeted probe checks, and manual desktop/web testing across the newly landed systems (323 `run` spells, 258 `run` magic items, 42/75 branching encounters, `tagOptions`, companions/approval/camp, split party, 3D multi-level floors, underwater/mounted combat, and zero-ruling-fault adjudication) before archiving `bench-v1` or tagging `bench-v2`.
   - **Never run live-model sweeps (`--yes`), archive `bench-v1`, tag `bench-v2`, or deploy without explicit approval.**
-  - Calibration gate requirements (for John's sign-off when ready):
+  - Calibration gate requirements (for John's sign-off once hill climbs & manual testing are complete):
     - Probe suite gated on **`alwaysFail == 0`, `everyTime >= baseline`, zero regressions, and explicit review of every flaky probe** (`--runs 3`, never `alwaysFail == 0` alone).
     - Full-adventure recorded playthroughs verified with **zero ruling faults** via the 5.2 adjudication gate.
-    - Once calibration passes, hand off to [plans/bench-v2.md](./bench-v2.md) Phase 5 (archive `bench-v1`, freeze game commit, tag `bench-v2`, run all models, deploy `d20bench.com`).
+    - Only after hill climbs, manual testing, and calibration pass, hand off to [plans/bench-v2.md](./bench-v2.md) Phase 5 (archive `bench-v1`, freeze game commit, tag `bench-v2`, run all models, deploy `d20bench.com`).
 
 ---
 
@@ -214,4 +215,4 @@ Goal: Verify Tier 2, Tier 3, and Tier 4 rules in real playable encounters, stren
 | **Phase 2** | Spells & Magic Items Parity (0 `partly`, audited `run`, ≥90% `run` spells, full disposition) | Done (2026-12-15) |
 | **Phase 3** | Agency, Roleplay & Companions (Branching ≥50%, Improvised Exits, Tags/Inspiration, Recruitment/Approval/Camp/Goals) | Done (2026-12-15) |
 | **Phase 4** | Split Party (Cross-Host Per-Hero Encounters, Journal & Knowledge Isolation, Regrouping) | Done (2026-12-15) |
-| **Phase 5** | Tier 2–4 High-Level Play, Zero-Ruling-Fault Scorer, `bench-v2` Curation & Freeze Gate | Not started |
+| **Phase 5** | Tier 2–4 High-Level Play, Zero-Ruling-Fault Scorer, `bench-v2` Curation & Hill-Climb Runway | 5.1–5.3 done (2026-12-15); entering multi-week hill-climb & manual-testing runway before 5.4 freeze |

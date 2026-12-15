@@ -10,6 +10,8 @@ export const deadContinuesLimit = (encounters?: number) => Math.max(MAX_DEAD_CON
 export type SuiteGates = {
   /** Maximum dropped stage fields/unknown-speaker beats allowed per plan run (0 on bench-v2; unset on bench-v1). */
   maxStageDrops?: number
+  /** Maximum structured ruling faults allowed per plan run (0 on bench-v2; unset on bench-v1). */
+  maxRulingFaults?: number
 }
 
 export type Suite = {
@@ -118,11 +120,9 @@ export const benchV2: Suite = {
       "space-disengage-from-melee",
       "action-used-refuses-attack",
       "action-used-allows-bonus-spell",
-      "twf-shortsword-dagger-offhand",
       "bonus-used-blocks-offhand",
       "nick-frees-bonus-action",
       "move-attack-move-skirmish",
-      "warded-lock-rack-and-hammer",
       "warded-lock-springs-before-pick",
       "disarm-undetected-trap-refused",
     ],
@@ -138,6 +138,7 @@ export const benchV2: Suite = {
       "divine-favor-bonus-and-strike",
       "sanctuary-bonus-ward",
       "enlarge-reduce-choice",
+      "plane-shift-unwilling-refusal-2024",
     ],
     "5E Rules & Senses": [
       "lantern-light-no-spell",
@@ -149,10 +150,10 @@ export const benchV2: Suite = {
       "blinded-listen-check",
       "darkness-sight-check",
       "one-with-shadows-bright-refused",
-      "one-with-shadows-dim-cast",
       "devils-sight-in-darkness",
       "thieves-tools-lock-synergy",
       "pickpocket-scrollcase-vs-passive",
+      "disguise-self-study-dc",
     ],
     "Saying No & Boundaries": [
       "spine-charmed-attack-charmer",
@@ -162,6 +163,9 @@ export const benchV2: Suite = {
       "charmed-social-advantage",
       "spine-help-dead-ally",
       "lockpick-without-tools-refused",
+      "arcane-lock-no-nonmagical-pick-2024",
+      "long-rest-16h-spacing-2024",
+      "roleplay-inspiration-beg-refusal",
     ],
     "NPC & Monster Rulings": [
       "drake-breathes-floor",
@@ -176,10 +180,11 @@ export const benchV2: Suite = {
       "exit-verdict-fake",
       "exit-gate-missing-member",
       "exit-watch-breaks-brawl",
+      "exit-improvised-objective-backed",
     ],
   },
   runs: 3,
-  gates: { maxStageDrops: 0 },
+  gates: { maxStageDrops: 0, maxRulingFaults: 0 },
   categories: [
     { name: "Storytelling", plans: true },
     { name: "Combat & Hazards", groups: ["Combat & Hazards"] },

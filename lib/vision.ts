@@ -338,7 +338,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Rules and tests for every class up to level 20", 8),
           yes("Every class feature runs in the engine, all 8 weapon masteries included", 8),
           yes("3 subclasses for every class, beyond the SRD’s one", 8),
-          no("Played above level 5 in an adventure", 8),
+          yes("Played above level 5 in an adventure", 8),
         ],
       },
       {

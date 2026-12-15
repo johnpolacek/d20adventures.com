@@ -42,7 +42,7 @@ export function expectedEnd(plan: string, plans: Record<string, PlanEnd>): strin
 }
 
 // A run is right when it ended where its plan should, with no errors, repeated lines, resurrected dead NPCs,
-// world-state faults, excessive dead continues (> deadContinuesLimit(path.length)), or suite-gated stageDrops.
+// world-state faults, excessive dead continues (> deadContinuesLimit(path.length)), or suite-gated stageDrops / rulingFaults.
 export const runPassed = (
   s: {
     ended: string
@@ -53,6 +53,7 @@ export const runPassed = (
     worldFaults?: string[]
     deadContinues?: number
     stageDrops?: number
+    rulingFaults?: readonly unknown[]
   },
   expected: string,
   gates?: SuiteGates
@@ -63,7 +64,8 @@ export const runPassed = (
   !s.deadNpcViolations?.length &&
   !s.worldFaults?.length &&
   (s.deadContinues ?? 0) <= deadContinuesLimit(s.path?.length) &&
-  (gates?.maxStageDrops === undefined || (s.stageDrops ?? 0) <= gates.maxStageDrops)
+  (gates?.maxStageDrops === undefined || (s.stageDrops ?? 0) <= gates.maxStageDrops) &&
+  (gates?.maxRulingFaults === undefined || (s.rulingFaults?.length ?? 0) <= gates.maxRulingFaults)
 
 export type ExpectWorldFlag = boolean | string | number
 export type ExpectWorld = {
@@ -201,4 +203,161 @@ export function checkExpectWorld(worldState: Partial<WorldState> | undefined, ex
     if (!allowed.includes(got)) faults.push(`attitude of "${npcId}" was "${got}", expected one of [${allowed.join(", ")}]`)
   }
   return faults
+}
+
+/**
+ * Explicit Zero-Ruling-Fault Playtest Adjudication (Phase 5.2):
+ * Deterministically inspects every turn, roll, and beat of a recorded playthrough to verify
+ * zero engine/GM ruling faults (invalid d20 ranges, actions/lines by dead actors, dead NPC
+ * resurrections, unapplied PC line hijacks, or world-state expectation faults).
+ */
+export type RulingFaultKind =
+  | "invalid-roll-range"
+  | "action-after-death"
+  | "dead-npc-resurrection"
+  | "pc-line-hijack"
+  | "world-fault"
+  | "stage-drop"
+
+export type RulingFault = {
+  kind: RulingFaultKind
+  turn: number
+  encounterId: string
+  detail: string
+}
+
+export type PlaytestAdjudication = {
+  passed: boolean
+  rulingFaultCount: number
+  rulingFaults: RulingFault[]
+  checkedTurns: number
+  checkedRolls: number
+  checkedEncounters: number
+}
+
+export function rulingFaultsOf(
+  turns: readonly TurnRecord[],
+  extras: { worldFaults?: readonly string[]; pcLineHijacks?: number; stageDrops?: number; gateStageDrops?: boolean } = {}
+): { faults: RulingFault[]; checkedRolls: number; checkedEncounters: number } {
+  const faults: RulingFault[] = []
+  let checkedRolls = 0
+  const encounters = new Set<string>()
+  const deadPcs = new Set<string>()
+
+  // 1. Dead NPC resurrections / post-death beats
+  for (const v of deadNpcViolationsOf(turns)) {
+    faults.push({
+      kind: "dead-npc-resurrection",
+      turn: v.turn,
+      encounterId: v.encounterId,
+      detail: v.detail,
+    })
+  }
+
+  // 2. Per-turn roll integrity & dead-PC action checks
+  for (const turn of turns) {
+    const order = turn.order ?? 0
+    encounters.add(turn.encounterId)
+    for (const rawBeat of turn.story as Array<{
+      kind: string
+      character?: string
+      actor?: string
+      speaker?: string
+      name?: string
+      check?: string
+      natural?: number
+      total?: number
+      dc?: number
+      text?: string
+    }>) {
+      if (rawBeat.kind === "roll") {
+        checkedRolls++
+        if (typeof rawBeat.natural === "number" && (!Number.isInteger(rawBeat.natural) || rawBeat.natural < 1 || rawBeat.natural > 20)) {
+          faults.push({
+            kind: "invalid-roll-range",
+            turn: order,
+            encounterId: turn.encounterId,
+            detail: `Roll "${rawBeat.check ?? "check"}" by ${rawBeat.character ?? "unknown"} recorded impossible d20 natural ${rawBeat.natural}.`,
+          })
+        }
+        if (rawBeat.character && deadPcs.has(rawBeat.character)) {
+          faults.push({
+            kind: "action-after-death",
+            turn: order,
+            encounterId: turn.encounterId,
+            detail: `Dead hero ${rawBeat.character} rolled "${rawBeat.check ?? "check"}".`,
+          })
+        }
+      } else if (rawBeat.kind === "action" && rawBeat.actor && deadPcs.has(rawBeat.actor)) {
+        faults.push({
+          kind: "action-after-death",
+          turn: order,
+          encounterId: turn.encounterId,
+          detail: `Dead hero ${rawBeat.actor} acted: ${(rawBeat.text ?? "").slice(0, 80)}`,
+        })
+      } else if (rawBeat.kind === "line" && rawBeat.speaker && deadPcs.has(rawBeat.speaker)) {
+        faults.push({
+          kind: "action-after-death",
+          turn: order,
+          encounterId: turn.encounterId,
+          detail: `Dead hero ${rawBeat.speaker} spoke: ${(rawBeat.text ?? "").slice(0, 80)}`,
+        })
+      }
+    }
+
+    // Track permanently dead PCs after the turn settles (cleared if later revived)
+    for (const raw of turn.characters) {
+      const c = raw as CharacterLike
+      if (c.type !== "pc") continue
+      if (c.dead) deadPcs.add(c.id)
+      else deadPcs.delete(c.id)
+    }
+  }
+
+  // 3. Recorded GM boundary & world-state faults
+  const lastTurn = turns[turns.length - 1]
+  const lastOrder = lastTurn?.order ?? 0
+  const lastEnc = lastTurn?.encounterId ?? "unknown"
+  if ((extras.pcLineHijacks ?? 0) > 0) {
+    faults.push({
+      kind: "pc-line-hijack",
+      turn: lastOrder,
+      encounterId: lastEnc,
+      detail: `GM wrote ${extras.pcLineHijacks} unauthorized player-character spoken line(s).`,
+    })
+  }
+  for (const wf of extras.worldFaults ?? []) {
+    faults.push({
+      kind: "world-fault",
+      turn: lastOrder,
+      encounterId: lastEnc,
+      detail: wf,
+    })
+  }
+  if (extras.gateStageDrops && (extras.stageDrops ?? 0) > 0) {
+    faults.push({
+      kind: "stage-drop",
+      turn: lastOrder,
+      encounterId: lastEnc,
+      detail: `${extras.stageDrops} stage beat field(s) dropped for invalid ids or unknown speakers.`,
+    })
+  }
+
+  return { faults, checkedRolls, checkedEncounters: encounters.size }
+}
+
+/** Produce a structured recorded adjudication summary for a playtest run. */
+export function adjudicatePlaytest(
+  turns: readonly TurnRecord[],
+  extras: { worldFaults?: readonly string[]; pcLineHijacks?: number; stageDrops?: number; gateStageDrops?: boolean } = {}
+): PlaytestAdjudication {
+  const { faults, checkedRolls, checkedEncounters } = rulingFaultsOf(turns, extras)
+  return {
+    passed: faults.length === 0,
+    rulingFaultCount: faults.length,
+    rulingFaults: faults,
+    checkedTurns: turns.length,
+    checkedRolls,
+    checkedEncounters,
+  }
 }

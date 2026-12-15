@@ -9,6 +9,7 @@ title: "The Sunken Barrow"
 settingId: "realm-of-myr"
 location: "sunken-barrow"
 adventureId: "the-midnight-summons"
+landmark: "valkarr-woods/tree-line"
 lighting: "dim"
 npcs:
   - id: "giant-wolf-spider"
