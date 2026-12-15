@@ -54,6 +54,8 @@ Detect Magic, a divine sense or a DC 15 Religion check shows a cold, old death u
 
 **Speak with Dead.** After the undead are put down, if a hero casts *Speak with Dead* on the intact skull of an Ancient Undead warden, it rasps up to five ancient fragments: *"We kept the Key of Ilmarin for the First Clans"*, *"The iron door was sealed when Verodyn fell"*, and *"A living voice bearing the Key slipped past us into the star-hall ahead."* It does not know Joran's name.
 
+**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** These ancient undead do not parley, though a Cleric's Turn Undead or holy invocation can hold them back while the party crosses. **Sneak / Avoid Fight:** Hug the fallen colonnade in dim light without disturbing the central flagstones (Stealth DC 14) to cross straight to the far archway (`forgotten-temple`) without waking the undead. **Fight:** Engage the three ancient undead beside Lady Astrid and Eamon to clear the chamber.
+
 ## Transitions
 
 - To [[encounter:forgotten-temple]] when the players investigate the archway or follow the scuff marks.

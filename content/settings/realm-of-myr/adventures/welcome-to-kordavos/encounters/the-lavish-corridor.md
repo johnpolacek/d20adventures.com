@@ -84,6 +84,8 @@ At the end of the hall, is the grandest, most intricately carved door in the man
 
 The door is locked of course.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Bluff the Blackthorn guards with a fake urgent message from Lady Astrid or the kitchen (Deception or Persuasion DC 14) to send them away from the door. **Sneak:** Wait for the hallway patrol to turn and slip past the tapestries (Stealth DC 14) without a word. **Fight:** Knocking out or fighting the guards clears the hall quickly but risks raising the manor alarm.
+
 ## Transitions
 
 - To [[encounter:thaddeus-blackthorns-private-chambers]] when the party gets past the guards and through Thaddeus's door.

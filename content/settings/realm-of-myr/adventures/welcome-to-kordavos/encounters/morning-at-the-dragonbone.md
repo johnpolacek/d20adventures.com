@@ -118,6 +118,8 @@ She produces a small leather scrollcase. “This was Joran’s. He left these sk
 
 **Pace.** Two rounds. Elara tells her story on her first turn. Once the heroes name the library or the tavern, close the scene at that round's end with the company setting off together. If the heroes name different places, the player's hero's choice wins. A hero who heads out alone is caught up by the others at the door. If the second round ends with no choice made, close the scene at the Silver Serpent, where both jobs point.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Compare notes over breakfast with your party and ask Bram about either the Old Grand Library or the Silver Serpent Tavern. **Sneak:** Slip out the inn's courtyard gate quietly (Stealth DC 12) to check if anyone is watching the street outside. **Fight:** The inn common room is peaceful; drawing steel here accomplishes nothing and ruins Bram's hospitality.
+
 ## Transitions
 
 - To [[encounter:the-old-grand-library]] when the heroes choose to go to the library first.

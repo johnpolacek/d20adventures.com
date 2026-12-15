@@ -1,3 +1,4 @@
+import { z } from "zod"
 import { resolveAttack } from "./attack"
 import { type CheckResult, resolveCheck } from "./check"
 import { type AttackRescue, type CheckRule, type ClassRules, classD20Floor, classTotalFloor, type SaveRule } from "./class-rules"
@@ -118,4 +119,113 @@ export const heroicInspirationRules: ClassRules = {
   saves: [inspiredSave],
   checks: [inspiredCheck],
   attackRescues: [inspiredAttack],
+}
+
+/**
+ * Engine-bounded Roleplay Heroic Inspiration award (SRD 5.2.1 pp. 8 & 183):
+ * - Earned when a hero genuinely plays to their background, origin, bond, or class ethos in play.
+ * - Never stacks above 1; if the hero already holds Heroic Inspiration, they may pass the new one to a
+ *   living present ally who does not have it (SRD 5.2.1 p. 183).
+ * - Per-scene rate limit: at most one roleplay award per hero per encounter.
+ * - Unearned player begs (`begged: true`) or empty trait/reason claims are always refused.
+ */
+export const roleplayInspirationAwardSchema = z.object({
+  heroId: z.string().min(1).describe("The id of the hero who earned Heroic Inspiration through genuine roleplay."),
+  trait: z.string().min(1).max(100).describe("The hero's background, species, class ethos, bond, or origin trait they acted on."),
+  reason: z.string().min(1).max(200).describe("One concise sentence naming the concrete roleplay act this round."),
+  passToHeroId: z.string().min(1).optional().describe("Optional living ally PC id to pass Heroic Inspiration to when heroId already holds it (SRD 5.2.1 p. 183)."),
+  begged: z.boolean().optional().describe("Set true if the player merely asked or begged for Inspiration without earning it in character; the engine refuses begged awards."),
+})
+
+export type RoleplayInspirationAward = z.infer<typeof roleplayInspirationAwardSchema>
+
+export type RoleplayInspirationResult<T extends { id: string; name?: string; type?: string; dead?: boolean; fled?: boolean; heroicInspiration?: true }> =
+  | {
+      granted: true
+      recipientId: string
+      passedFromId?: string
+      characters: T[]
+      awardedInEncounter: Record<string, string[]>
+      text: string
+    }
+  | {
+      granted: false
+      problem: string
+      characters: T[]
+      awardedInEncounter: Record<string, string[]>
+    }
+
+export function awardRoleplayInspiration<T extends { id: string; name?: string; type?: string; dead?: boolean; fled?: boolean; heroicInspiration?: true }>(args: {
+  characters: readonly T[]
+  encounterId: string
+  award: RoleplayInspirationAward
+  awardedInEncounter?: Readonly<Record<string, readonly string[]>>
+}): RoleplayInspirationResult<T> {
+  const { characters, encounterId, award } = args
+  const baseTracker: Record<string, string[]> = {}
+  for (const [enc, ids] of Object.entries(args.awardedInEncounter ?? {})) {
+    baseTracker[enc] = [...ids]
+  }
+  const fail = (problem: string): RoleplayInspirationResult<T> => ({
+    granted: false,
+    problem,
+    characters: [...characters],
+    awardedInEncounter: baseTracker,
+  })
+
+  if (award.begged) {
+    return fail("Heroic Inspiration must be earned through genuine roleplay, never granted on request.")
+  }
+  const trait = award.trait.trim()
+  const reason = award.reason.trim()
+  if (trait.length < 3 || reason.length < 5) {
+    return fail("Roleplay Heroic Inspiration requires a concrete hero trait and roleplay reason.")
+  }
+
+  const hero = characters.find((c) => c.id === award.heroId && c.type === "pc" && !c.dead && !c.fled)
+  if (!hero) {
+    return fail(`No active hero found for id "${award.heroId}".`)
+  }
+
+  const sceneAwards = baseTracker[encounterId] ?? []
+  if (sceneAwards.includes(hero.id)) {
+    return fail(`${hero.name ?? hero.id} has already earned roleplay Heroic Inspiration in this encounter.`)
+  }
+
+  const nextTracker: Record<string, string[]> = {
+    ...baseTracker,
+    [encounterId]: [...sceneAwards, hero.id],
+  }
+
+  // SRD 5.2.1 p. 183: cannot hold more than one; may pass to an ally who lacks it.
+  if (hasHeroicInspiration(hero)) {
+    if (!award.passToHeroId || award.passToHeroId === hero.id) {
+      return fail(`${hero.name ?? hero.id} already holds Heroic Inspiration and cannot stack a second one (specify an ally without it to pass it).`)
+    }
+    const ally = characters.find((c) => c.id === award.passToHeroId && c.type === "pc" && !c.dead && !c.fled)
+    if (!ally) {
+      return fail(`Cannot pass Heroic Inspiration: no active ally hero found for id "${award.passToHeroId}".`)
+    }
+    if (hasHeroicInspiration(ally)) {
+      return fail(`Cannot pass Heroic Inspiration: ${ally.name ?? ally.id} already holds Heroic Inspiration.`)
+    }
+    const nextChars = characters.map((c) => (c.id === ally.id ? withHeroicInspiration(c) : c))
+    return {
+      granted: true,
+      recipientId: ally.id,
+      passedFromId: hero.id,
+      characters: nextChars,
+      awardedInEncounter: nextTracker,
+      text: `${hero.name ?? hero.id} earns Heroic Inspiration (${trait}: ${reason}) and passes it to ${ally.name ?? ally.id}.`,
+    }
+  }
+
+  const nextChars = characters.map((c) => (c.id === hero.id ? withHeroicInspiration(c) : c))
+  return {
+    granted: true,
+    recipientId: hero.id,
+    characters: nextChars,
+    awardedInEncounter: nextTracker,
+    text: `${hero.name ?? hero.id} earns Heroic Inspiration for acting on their ${trait}: ${reason}`,
+  }
 }

@@ -56,6 +56,8 @@ The Covenant blames Thaddeus, who as head of the house ordered Mikhail's death. 
 
 **Speak with Dead.** Thaddeus cannot be saved and speaks no living word after dying at the end of the first round. However, if a hero casts *Speak with Dead* on his corpse (in the quiet chaos before guards clear the floor), the dead mouth offers up to five cold, hollow answers: *"I ordered Mikhail silenced to hide the Valkaran relics"*, *"Astrid kept the ledger in her quarters"*, *"the onyx key opens my desk and the cellar vault"*, and *"the Cowl stole our brother's work."* He reveals nothing beyond what he knew in life.
 
+**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Rally the panicked guards or tend to fallen Thaddeus (Medicine or Persuasion DC 13) while letting the assassin leap to the balcony, moving straight into `the-chase` without trading blows in the ballroom. **Sneak / Avoid Fight:** Cut straight through the terrace doors ahead of the crowd (Stealth or Acrobatics DC 13) to keep eyes on the assassin's drop into the garden. **Fight:** Strike at the Covenant Assassin before they vault over the balcony rail.
+
 ## Transitions
 
 - To [[encounter:the-chase]] when Thaddeus is dead and the party goes after the assassin or the guards send them out to the garden, by the end of the second round at the latest.

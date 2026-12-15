@@ -196,6 +196,8 @@ Beyond the gates, the Valkaran Harvest Festival fills the streets with stalls, j
 - **The interruption.** At the end of the second round, a furious shout from the edge of the square cuts across the music, and the crowd turns toward it. Tell it in a sentence or two. That ends the scene.
 - **Speak with Animals.** If a hero casts *Speak with Animals* and questions the square's pigeons or stray festival hounds, they report that *"the red-bearded sellswords near the harvest altar are spoiling for a shove"* and add that *"quiet watchers in undyed grey cloaks smelling of wet cellar stone"* are studying the crowds from the side alleys.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Browse the stalls, haggle with Karim and Liora, or trade tales with Madam Zephyra and Merrick. **Sneak:** Keep a low profile in the festival crowd (Stealth DC 12) to spot pickpockets or watch Blackthorn couriers pass. **Fight:** Breaking festival peace with weapons brings the watch running and risks arrest in `kordavos-watchhouse-cell`.
+
 ## Transitions
 
 - To [[encounter:clan-conflict]] when the second round ends. A shout from the edge of the square draws the crowd and the heroes toward a quarrel between two clans.

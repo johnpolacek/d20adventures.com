@@ -57,6 +57,8 @@ If the Forest Drake is unavailable, the half-elf Eamon steps forward, his hands 
 
 **One round.** The heroes have one round to watch the speech and the drake. At the end of it, as the applause peaks, the blade falls.
 
+**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Stay in the crowd and whisper warnings to Eamon or Seraphina (Persuasion or Insight DC 13) as Thaddeus makes his grand reveal—no combat is required here before the shock unfolds. **Sneak / Avoid Fight:** Edge toward the balcony curtains (Stealth DC 13) to watch the rafters and exits as applause peaks. **Fight:** Lunging onto the dais disrupts the speech early and draws manor guards before the assassin strikes.
+
 ## Transitions
 
 - To [[encounter:death-to-the-murderer]] at the end of the first round, as the applause for the drake peaks.

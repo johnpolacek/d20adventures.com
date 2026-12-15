@@ -90,6 +90,8 @@ Astrid is impressed and sees the players as useful tools or allies. She will ask
 
 **If Astrid fell fighting the drake.** If Lady Astrid Blackthorn is recorded dead in world state, Petra shows the acid-melted cage bars to the heroes directly instead of calling to Astrid, identifies the fallen noblewoman as Lady Astrid Blackthorn, and mentions whispers of a secret Covenant stirring trouble in the Lower Districts while dock hands summon House Blackthorn's watch.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Question Lady Astrid and Petra Velan plainly about the sabotage and who ordered the crate onto Kordavos's docks. **Sneak:** Hang back among the shattered timbers (Stealth DC 12) to pocket a splintered shipping seal before stepping into the lantern light. **Fight:** The dock crisis is over and watch patrols are arriving; picking a fight with Astrid or Petra destroys a crucial ally.
+
 ## Transitions
 
 - To [[encounter:an-invitation]] when Astrid decides to bring the adventurers into her inner circle, the heroes start to leave the docks, or the second round ends.

@@ -125,3 +125,4 @@ Kazimir wishes to avoid any direct confrontation with the Covenant. His instinct
 ## Transitions
 
 - To [[encounter:the-ambush]] when Silverhand ends the meeting and the party leaves the hideout, by the end of the fourth round at the latest.
+- To [[encounter:entry-to-the-ball]] when the party earns Silverhand's genuine trust or cuts a clean deal without provoking his double-cross, so he calls off the rooftop ambush and lets them reach Blackthorn Manor unmolested.

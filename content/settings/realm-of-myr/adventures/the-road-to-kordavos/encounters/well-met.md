@@ -64,6 +64,14 @@ secrets:
         copper: 500
     summary: "A loose mossy flagstone behind the wayside shrine hides an old Valkaran traveler's hollow containing 5 gp in silver marks and a scratched warning: 'Watch the river forks before dawn — Blackthorn pays in lead.'"
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/the-road-to-kordavos/encounters/well-met/9e37fb3b-cf49-45f8-bc22-7d423e1b460e.png?t=1749868719243"
+tagOptions:
+  - id: "soldier-caravan-eye"
+    label: "Spot Watchtower Scout Discipline"
+    requires:
+      background: ["soldier", "guard"]
+    prompt: "Point out the disciplined spacing of the ridge tracks and ask Dmitri about Border Patrols"
+    note: "A Soldier or Guard spots military boot spacing near the ridge trail; Dmitri lowers his voice and warns that unmarked riders have been watching the Marquis Road from the ruined watchtower."
+    to: "the-old-watchtower"
 ---
 
 ## Intro

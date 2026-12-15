@@ -5,6 +5,7 @@ import type { Loot } from "../sheet/loot"
 import type { MerchantDef } from "../sheet/merchants"
 import type { Side } from "../sheet/sides"
 import type { Lighting } from "../sheet/sight"
+import type { RuntimeTagOption, TagRequirement } from "../story/identity-tags"
 import type { KnownLore } from "../story/journal"
 import type { EncounterLeaveEffect, EncounterVariant, FactionDecl, WorldCondition, WorldFlagDecl, WorldStateEffects } from "../story/world-state"
 import type { npcSchema, pcTemplateSchema } from "../types/character"
@@ -199,6 +200,8 @@ export type RuntimeEncounter = {
   lighting?: Lighting
   // Authored clickable hotspots (props, places, exits) on the encounter's stage.
   hotspots?: RuntimeHotspot[]
+  // Authored class/species/background-gated options (filtered strictly so ineligible heroes never see them).
+  tagOptions?: RuntimeTagOption[]
   // Rounds the scene should take before the round-end GM is pressed toward a way out. See wiki-adventures/runtime-context.ts.
   roundBudget?: number
   // A rest the party takes as the encounter opens, the first time they come to it.

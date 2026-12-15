@@ -26,6 +26,8 @@ Kordavos lies three miles west, ringed by high, impenetrable stone walls — the
 
 **Pace.** If the party (or the human lead hero acting alone) commits to staying hidden in the woods and abandoning the trail to Kordavos, close the scene into The End (`the-end`) on that same round. Otherwise, by the end of the third round at the latest, the heroes either head up toward the Marquis Road and Kordavos's South Gate (`return-to-the-city`) or disappear into the woods (`the-end`).
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Coordinate quietly with any hero who escaped alongside you to decide whether to head for Kordavos or strike out on your own. **Sneak:** Mask your tracks through the wet pine needles above the bank (Stealth DC 12) so no pursuit from the river follows. **Fight:** No foes remain in the treeline unless a hero doubles back toward the pier; drawing weapons here serves only as a rear guard.
+
 ## Transitions
 
 - To [[encounter:return-to-the-city]] when the players set out for Kordavos, head for the Marquis Road, or decide to enter the city through the South Gate and investigate the docks.

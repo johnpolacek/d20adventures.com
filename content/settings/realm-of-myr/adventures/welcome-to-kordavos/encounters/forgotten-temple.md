@@ -56,6 +56,8 @@ Then, from an alcove behind the altar, a soft, familiar chuckle breaks the silen
 
 This room serves as the threshold to the final encounter. The ripples of heat and the silver runes indicate the powerful artifacts that were once kept here. The laughter belongs to Joran, who has already reached the sanctum. He stands in a narrow alcove in the wall behind the altar, where the starlight does not reach. The alcove is never found empty. As soon as anyone approaches the altar, calls to him or looks behind it, the scene ends and Final Confrontation begins with Joran stepping out. Do not play Joran in this scene: no NPC turn shows him or speaks for him.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Confer with Lady Astrid and Eamon over the ancient Valtor murals and prepare a united plan before stepping into the sanctum. **Sneak:** Scout the pillared threshold quietly (Stealth DC 14) to spot where the Covenant figures stand ahead in `final-confrontation`. **Fight:** No active enemies stand in the antechamber; save spells and steel for the sanctum beyond.
+
 ## Transitions
 
 - To [[encounter:final-confrontation]] when anyone approaches the altar, calls into the dark, or searches for the source of the laughter. Joran steps out of the alcove behind the altar.

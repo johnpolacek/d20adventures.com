@@ -11,7 +11,10 @@ import { spellWords } from "../sheet/spells"
 import { statBlockLines } from "../sheet/stat-block-actions"
 import { authoredText } from "../story/authored"
 import type { StoryScene } from "../story/clean"
+import { companionApprovalPromptNote, npcGoalsPromptNote } from "../story/companions"
+import { heroIdentityPromptNote } from "../story/identity-tags"
 import { type KnownFact, knowledgeNote } from "../story/knowledge"
+import type { WorldState } from "../story/world-state"
 import { npcLimitsNote } from "../story/limits"
 import { namesHeard, unheardNote } from "../story/names"
 import { storyRules } from "../story/prompt"
@@ -99,6 +102,8 @@ type NpcActionContext = {
   earlier?: string
   // What this NPC saw and heard in the immediately preceding round of this scene.
   previousRound?: string
+  // Optional engine world state so companions react by approval band and NPCs carry cross-scene goals.
+  worldState?: Partial<WorldState>
   // Publicly settled acts, weapons/objects in hand, and scene escalations (../story/scene-state).
   sceneState?: string
   // Where everyone stands, in the engine's words (standingWords). None when the encounter has no floor.
@@ -126,7 +131,7 @@ export function answeringNote(turn: Pick<Turn, "story" | "characters">, npc: Tur
 
 // What an NPC's turn reads. The round and the intro are as the NPC knows them: without the private beats and
 // paragraphs it is not in, or the players' own words. The GM's notes stay whole, since they direct the GM.
-export function buildNpcActionContext({ turn, npc, encounterContext, sectionContext, sceneContext, adventureOverview, knowledge, strangers, earlier, previousRound, sceneState, standing, answering }: NpcActionContext): {
+export function buildNpcActionContext({ turn, npc, encounterContext, sectionContext, sceneContext, adventureOverview, knowledge, strangers, earlier, previousRound, worldState, sceneState, standing, answering }: NpcActionContext): {
   contextString: string
   npcDetails: string
   // The absolute rules the GM notes set for this NPC, lifted out to sit beside the rule that the notes bind.
@@ -144,6 +149,13 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
   // Who the encounter puts with the party and who is a bystander, only where it marks someone (../sheet/sides).
   const sides = sidesWords(turn.characters.filter((character) => !isDead(character) && !character.fled))
   const bound = boundWords(npc, turn.characters)
+  const heard = strangers ? namesHeard(knowledge, turn) : undefined
+  const knownHeroIds = heard
+    ? new Set(alivePlayerCharacters.filter((hero) => heard(npc.id, hero.id)).map((hero) => hero.id))
+    : undefined
+  const identityNote = heroIdentityPromptNote(alivePlayerCharacters, { knownHeroIds })
+  const approvalNote = worldState ? companionApprovalPromptNote(worldState) : ""
+  const goalNote = worldState ? npcGoalsPromptNote(worldState, [npc.id]) : ""
   // A fortune teller's notes say she reads each hero's past and errand from their sheet. Borina was given no sheet but
   // her own, and read Lyra the scholar as a singer, from the bard's song a moment before.
   const reads = encounterContext?.readers?.includes(npc.id)
@@ -163,6 +175,9 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
     encounterContext?.instructions ? `Encounter Instructions: ${encounterContext.instructions}` : "",
     npc.behavior ? `NPC Behavior: ${npc.behavior}` : "",
     sides ? `Sides: ${sides}` : "",
+    identityNote || "",
+    approvalNote || "",
+    goalNote || "",
     // A creature a spell binds to another: who commands it (../sheet/masters).
     bound ? `Bound by a Spell: ${bound}` : "",
     reads ? `What ${npc.name} reads in each hero, though no one has told it. It hints at these, never says them outright, and never says a name it has not heard:\n${reads}` : "",

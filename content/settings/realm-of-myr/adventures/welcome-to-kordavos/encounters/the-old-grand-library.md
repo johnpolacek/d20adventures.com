@@ -157,6 +157,8 @@ If asked about Joran, the archivist will be evasive. “Joran… yes, he was her
 
 NPCs: Eldrin Varokich
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Ask Sister Danica and Eldrin Varokich politely about Joran's research (Persuasion or Religion DC 13) to unlock restricted shelves. **Sneak:** Slip past the reading desk into the locked stacks (Stealth DC 14) while the clerks sort scrolls. **Fight:** Drawing weapons inside the sacred library brings temple wardens and ruins the party's standing with the Church.
+
 ## Transitions
 
 - To [[encounter:the-silver-serpent-tavern]] when the players leave the library for the tavern or anywhere but the docks, or the third round ends with no choice made.

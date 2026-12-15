@@ -45,6 +45,8 @@ If Thalbern asks her something on the way, she answers in a line and keeps walki
 
 **Exit beat.** As soon as Wollandora has tended his wound and spoken her line, Thalbern is able to go: narrate her helping him up and setting off, then move to [[encounter:meeting-at-the-stones]]. If he stalls, is too weak, or argues, she does not repeat herself — she pulls his arm over her shoulder and walks him toward the stones by the end of round 2 at the latest. The owlbear does not return.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Thank Wollandora and ask what drove the owlbear onto the path as she tends Thalbern's bruises. **Sneak:** Slipping off into the dark while bruised achieves nothing; Wollandora already knows the woods and waits patiently on the trail. **Fight:** The owlbear has fled and no enemies remain; drawing weapons on Wollandora only earns a stern rebuke before she walks on toward the stones.
+
 ## Transitions
 
 - To [[encounter:meeting-at-the-stones]] when Thalbern is able to go to the Standing Stones with Wollandora.

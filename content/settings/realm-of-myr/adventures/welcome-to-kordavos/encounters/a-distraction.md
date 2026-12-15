@@ -81,6 +81,8 @@ The song is long, but not endless. It gives time to search one or two rooms of t
 
 If the party is still in the ballroom at the end of the second round, the song ends, and Thaddeus takes the stage.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Chat casually with nearby guests or compliment Aelindor's opening notes (Deception DC 12) to drift smoothly toward the side corridor without drawing stares. **Sneak:** Slip behind the velvet drapes as the hall dims (Stealth DC 12) straight into `through-the-halls`. **Fight:** Drawing weapons during the recital ruins the party's cover at once and brings Blackthorn guards running, forcing an immediate rush to `the-speech`.
+
 ## Transitions
 
 - To [[encounter:through-the-halls]] when the party uses the elven bard's performance to slip away together to explore the private areas of the mansion.

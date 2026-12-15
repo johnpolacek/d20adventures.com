@@ -67,6 +67,8 @@ It ends at two stairways. On the left, a spiral staircase rises to the family ro
 
 **Caught.** If the house guard has the adventurers in hand, the guards do not march them about the house or search it with them. They take them straight down to the ballroom to answer to Lady Astrid, and arrive just as Thaddeus takes the stage. Every eye turns to him, and the guards hold the adventurers at the edge of the crowd while he speaks.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Pose as a guest looking for the washroom or wine service (Deception DC 12) if a passing servant glances your way. **Sneak:** Stick to the runner carpets and pick a wing quickly (Stealth DC 12) before Aelindor's song runs down. **Fight:** Fighting manor servants gains nothing and cuts the exploration window short.
+
 ## Transitions
 
 - To [[encounter:the-rangers-quarters]] when the party heads up the spiral staircase to the family rooms.

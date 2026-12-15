@@ -68,6 +68,9 @@ Move on once the party has found the symbols or a local's directions, at the lat
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and offers a scrap of rations to the alley cats or gutter rats watching the lane, they eagerly lead the party straight to the chalked snake-and-crescent-moon marks under the archway and whisper the word they hear spoken at the planked door all night: *"The moon keeps no ledger."*
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Ask tavern sweepers or peddlers quietly with a few coppers (Persuasion or Investigation DC 13) to point out the chalk marks leading to the hidden market. **Sneak:** Follow cloaked buyers through the lanternless alleys unseen (Stealth DC 13) straight to the curtained doorway. **Fight:** Picking an alley fight or kicking in a merchant's lockup brings the Lower Districts watch patrol down on you (`kordavos-watchhouse-cell`).
+
 ## Transitions
 
 - To [[encounter:the-entrance-to-the-black-market]] when the party follows the symbols or a local's directions to the hidden doorway, or the third round has ended.
+- To [[encounter:kordavos-watchhouse-cell]] when a hero loudly forces an alley lockup or starts a street brawl and gets collared by the Lower Districts watch patrol.

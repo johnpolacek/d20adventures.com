@@ -48,6 +48,19 @@ npcs:
       - "Lets no one pass alone."
       - "Never waives the three-mark festival toll or trades labor for it; if a hero refuses to pay, a companion may cover them or Garlan notes the debt on the company's surety line."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725044729016"
+tagOptions:
+  - id: "dwarf-stoneveil-surety"
+    label: "Cite Old Stoneveil Gate-Law"
+    requires:
+      species: ["dwarf"]
+    prompt: "Cite the old Stoneveil gate-ward charter of surety to Sergeant Garlan"
+    note: "Sergeant Garlan Ironfist stiffens with respect when a Dwarf cites the old Valkaran gate-ward custom accurately, granting Advantage on Persuasion checks and waiving the three-mark surety quibble."
+  - id: "soldier-watch-salute"
+    label: "Offer the Watch Muster Salute"
+    requires:
+      background: ["soldier"]
+    prompt: "Give Garlan a crisp frontier muster report on road conditions along the Marquis Road"
+    note: "Garlan treats a fellow Soldier with brisk professional candor, letting slip that House Blackthorn's uninspected carts come straight from the southern docks."
 ---
 
 ## Intro
@@ -83,6 +96,9 @@ The heroes have met in the line. Now each says who they are to the gate. The sce
 - If no one vouches and the hero still gives no name by the end of the second round, Garlan writes them as the others describe them, such as "the dwarf with the gate-ward sigil", says the company answers for them all the same, and waves the whole company through together.
 - Never close the scene with a hero outside the gate book or outside the city.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Answer Sergeant Garlan honestly, vouch for your new companions, or smooth over a reluctant name (Persuasion DC 13) so the whole company signs the gate book together. **Sneak:** Slipping past the inspection table is nearly impossible in daylight (Stealth DC 18); caught trespassers are marched back or arrested. **Fight:** Drawing steel on the gate watch or resisting arrest lands the party straight in `kordavos-watchhouse-cell`.
+
 ## Transitions
 
 - To [[encounter:the-harvest-festival]] when every hero is written in the gate book on one company's line, by their own name, a name the others vouched for, or Garlan's description, and Garlan has waved the whole company through the gate together.
+- To [[encounter:kordavos-watchhouse-cell]] when a hero draws steel on the gate watch, attempts blatant forgery or bribery and gets caught, or refuses Garlan's arrest and is hauled to the watchhouse.

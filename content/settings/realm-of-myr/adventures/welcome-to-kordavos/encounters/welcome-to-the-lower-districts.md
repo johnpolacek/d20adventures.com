@@ -61,6 +61,8 @@ The streets feel hostile and secretive. Locals are wary of outsiders. For a brib
 
 Move on once each hero has acted once, or at the end of the second round.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Ask shopkeepers and street sweepers about the Covenant or Joran (Persuasion DC 12) to gather leads without drawing trouble. **Sneak:** Keep cloaks pulled close and coin hidden (Stealth or Perception DC 13) as you pass the crowded alleyways. **Fight:** Looking for trouble in the Lower Districts only draws local toughs and watch patrols before you find the Black Market.
+
 ## Transitions
 
 - To [[encounter:beset-by-street-urchins]] when each hero has acted once or the second round has ended, as the party presses into the crowded market streets.

@@ -55,6 +55,20 @@ pockets:
     dc: 12
     severity: "petty"
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/the-shipment/dccea2c5-b22d-41e0-9467-95d8ea2301d5.png?t=1749244761507"
+tagOptions:
+  - id: "ranger-bank-tracks"
+    label: "Read the Smuggler Bootprints"
+    requires:
+      class: ["ranger", "rogue"]
+    prompt: "Study the mud along the pier pilings for how many boots came ashore and which way the elves' lookout went"
+    note: "A Ranger or Rogue reads the mud without a check: only two elves came down the trail, carrying no heavy gear, and a third set of small halfling prints crouches in the treeline above the gangway."
+  - id: "sage-arcane-hum"
+    label: "Recognize Valkaran Ward-Seals"
+    requires:
+      class: ["wizard"]
+      background: ["sage"]
+    prompt: "Listen to the faint resonance behind the iron-banded crate and study its stamped sigil"
+    note: "A Wizard with the Sage background recognizes the crate's muted hum as an ancient Valkaran relic-seal, not ordinary contraband — giving Advantage on Arcana or Investigation checks on the crate."
 ---
 
 ## Intro
@@ -120,6 +134,8 @@ Silas and Reinhard serve the Blackthorn family of Kordavos, who are buying the r
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the marsh frogs, bank rats, or a roosting river heron by the pier, the creatures report that *"quiet long-ears"* slid the heavy humming box aboard from a mossy upriver landing before moonset — and add that *"another two-legs"* is breathing softly in the brush further along the bank (hinting at the other hidden hero without naming them).
 
 Legacy runtime flag: skipInitialNpcTurns was true.
+
+**Approaches (Talk / Sneak / Fight):** **Talk:** Step forward to hail the pier crew or negotiate openly (Persuasion or Deception DC 14), triggering `the-disturbance` without immediate bloodshed. **Sneak:** Remain concealed in the treeline or bank thicket (Stealth DC 14) to observe the trade intact. **Fight:** Launching an ambush from cover immediately shatters the deal and pulls Silas and Reinhard into combat.
 
 ## Transitions
 

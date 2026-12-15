@@ -57,6 +57,8 @@ Poppen and Thalbern hide in different places and do not know of each other. Popp
 
 Legacy runtime flag: skipInitialNpcTurns was true.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Pressing Silas about Lyra's fee or questioning the scrollcase buys a tense exchange before the betrayal erupts. **Sneak:** Watchers on the bank stay unseen (Stealth DC 15) while edging closer to the gangway before blades come out. **Fight:** Striking first against Silas or Reinhard jumps straight into `battle-on-the-boat` on the heroes' terms.
+
 ## Transitions
 
 - To [[encounter:battle-on-the-boat]] when After this encounter, always transition immediately to the Battle on the Boat encounter.

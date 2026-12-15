@@ -90,6 +90,8 @@ Eamon can track the "core center of power" with his magic, but he needs the part
 - Each round, a hero can keep him on it with a roll: Investigation or Arcana DC 15 to see through the illusion, or Perception DC 15 to follow the true wall by touch or chalk. Two successes bring the party to the seamless wall.
 - The seamless wall is the gateway. Force does not move it. Arcana or Investigation DC 15 finds its seam. If no one does, Eamon finds it the round after.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Consult with Eamon and Astrid on the old Valtor masonry symbols (History or Survival DC 13) to choose the true tunnel. **Sneak:** Move silently along the damp flagstones (Stealth DC 13) to avoid alerting lurking undead in the side ossuary. **Fight:** No foes block the main fork; keep blades ready for what lies past the ossuary or sealed door.
+
 ## Transitions
 
 - To [[encounter:the-sealed-door]] when the party realizes the seamless wall is actually a hidden gateway.

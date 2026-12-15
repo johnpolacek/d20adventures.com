@@ -101,6 +101,8 @@ Her words, while delicate, are unmistakably fishing for any knowledge the advent
 
 **Pace.** Seraphina asks her probing question about relics once and hears the party out. At the end of the second round, a crystal chime rings from the stage as Lady Astrid calls for quiet, and Seraphina and the bishop excuse themselves into the crowd, by the end of the third round at the latest. They keep to the far side of the hall among Valtor friends and are not approached again before the speech.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Press Seraphina Valtor and Bishop Nicolai on their hidden agendas (Insight or Persuasion DC 14) to win their cautious trust. **Sneak:** Stand near the alcove curtains (Stealth DC 13) to catch what they murmur to one another before approaching. **Fight:** Starting a fight with a Valtor noblewoman and a senior bishop ends the ball in scandal and brings the guards.
+
 ## Transitions
 
 - To [[encounter:a-distraction]] when Seraphina and the bishop excuse themselves and Lady Astrid calls the hall to quiet, by the end of the third round at the latest.

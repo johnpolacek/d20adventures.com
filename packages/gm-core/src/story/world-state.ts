@@ -16,6 +16,37 @@ export type DeadNpcRecord = {
   name?: string
 }
 
+export type RecruitedCompanionRecord = {
+  id: string
+  name: string
+  archetype?: string
+  race?: string
+  statBlock?: string
+  joinedAtEncounterId: string
+  active: boolean
+  departed?: true
+  departedReason?: string
+  hitPoints?: number
+  maxHitPoints?: number
+}
+
+export type CampTalkEntry = {
+  companionId: string
+  heroId: string
+  topic: string
+  atEncounterId?: string
+  turnOrder?: number
+}
+
+export type NpcGoalEntry = {
+  npcId: string
+  name?: string
+  goal: string
+  status: "active" | "achieved" | "failed" | "abandoned"
+  progress?: string
+  updatedAtEncounterId?: string
+}
+
 export type WorldState = {
   /** Engine-observed NPC deaths keyed by canonical NPC sheet id (e.g. "npcs-1749181492795", "thaddeus-blackthorn"). */
   deadNpcs: Record<string, DeadNpcRecord>
@@ -25,6 +56,16 @@ export type WorldState = {
   factions: Record<string, number>
   /** 5e 2024 SRD NPC attitudes keyed by canonical NPC id. Absent means the NPC/encounter default ("indifferent"). */
   attitudes: Record<string, NpcAttitude>
+  /** Recruited NPC companions traveling with the party or waiting at camp (Phase 3.3). */
+  companions?: Record<string, RecruitedCompanionRecord>
+  /** Engine-owned companion approval scores (-100..100) keyed by companion/NPC id (Phase 3.3). */
+  approval?: Record<string, number>
+  /** One-on-one companion camp conversations recorded across Long Rests (Phase 3.3). */
+  campTalks?: CampTalkEntry[]
+  /** Persistent cross-scene NPC goals keyed by canonical NPC id (Phase 3.3). */
+  npcGoals?: Record<string, NpcGoalEntry>
+  /** Per-encounter roleplay Heroic Inspiration awards tracker (max 1 per hero per encounter, Phase 3.2). */
+  inspirationAwards?: Record<string, string[]>
 }
 
 export type WorldFlagDecl = {
@@ -112,6 +153,50 @@ export const worldStateSchema = z.object({
   flags: z.record(z.string(), flagValueSchema).default({}),
   factions: z.record(z.string(), z.number()).default({}),
   attitudes: z.record(z.string(), npcAttitudeSchema).default({}),
+  companions: z
+    .record(
+      z.string(),
+      z.object({
+        id: z.string().min(1),
+        name: z.string().min(1),
+        archetype: z.string().optional(),
+        race: z.string().optional(),
+        statBlock: z.string().optional(),
+        joinedAtEncounterId: z.string().min(1),
+        active: z.boolean(),
+        departed: z.literal(true).optional(),
+        departedReason: z.string().optional(),
+        hitPoints: z.number().int().min(0).optional(),
+        maxHitPoints: z.number().int().min(1).optional(),
+      })
+    )
+    .optional(),
+  approval: z.record(z.string(), z.number()).optional(),
+  campTalks: z
+    .array(
+      z.object({
+        companionId: z.string().min(1),
+        heroId: z.string().min(1),
+        topic: z.string().min(1),
+        atEncounterId: z.string().optional(),
+        turnOrder: z.number().int().min(0).optional(),
+      })
+    )
+    .optional(),
+  npcGoals: z
+    .record(
+      z.string(),
+      z.object({
+        npcId: z.string().min(1),
+        name: z.string().optional(),
+        goal: z.string().min(1),
+        status: z.enum(["active", "achieved", "failed", "abandoned"]),
+        progress: z.string().optional(),
+        updatedAtEncounterId: z.string().optional(),
+      })
+    )
+    .optional(),
+  inspirationAwards: z.record(z.string(), z.array(z.string())).optional(),
 })
 
 export const worldConditionSchema: z.ZodType<WorldCondition> = z.lazy(() =>
@@ -148,6 +233,11 @@ export function normalizeWorldState(raw?: Partial<WorldState> | null): WorldStat
     flags: raw.flags ? { ...raw.flags } : {},
     factions: raw.factions ? { ...raw.factions } : {},
     attitudes: raw.attitudes ? { ...raw.attitudes } : {},
+    ...(raw.companions && Object.keys(raw.companions).length ? { companions: { ...raw.companions } } : {}),
+    ...(raw.approval && Object.keys(raw.approval).length ? { approval: { ...raw.approval } } : {}),
+    ...(raw.campTalks?.length ? { campTalks: [...raw.campTalks] } : {}),
+    ...(raw.npcGoals && Object.keys(raw.npcGoals).length ? { npcGoals: { ...raw.npcGoals } } : {}),
+    ...(raw.inspirationAwards && Object.keys(raw.inspirationAwards).length ? { inspirationAwards: { ...raw.inspirationAwards } } : {}),
   }
 }
 
@@ -157,7 +247,12 @@ export function isWorldStateEmpty(state?: Partial<WorldState> | null): boolean {
     Object.keys(state.deadNpcs ?? {}).length === 0 &&
     Object.keys(state.flags ?? {}).length === 0 &&
     Object.keys(state.factions ?? {}).length === 0 &&
-    Object.keys(state.attitudes ?? {}).length === 0
+    Object.keys(state.attitudes ?? {}).length === 0 &&
+    Object.keys(state.companions ?? {}).length === 0 &&
+    Object.keys(state.approval ?? {}).length === 0 &&
+    (state.campTalks?.length ?? 0) === 0 &&
+    Object.keys(state.npcGoals ?? {}).length === 0 &&
+    Object.keys(state.inspirationAwards ?? {}).length === 0
   )
 }
 
@@ -380,12 +475,22 @@ export function mergeWorldState(
   const a = normalizeWorldState(base)
   if (!incoming) return a
   const b = normalizeWorldState(incoming)
+  const companions = { ...(a.companions ?? {}), ...(b.companions ?? {}) }
+  const approval = { ...(a.approval ?? {}), ...(b.approval ?? {}) }
+  const campTalks = [...(a.campTalks ?? []), ...(b.campTalks ?? [])]
+  const npcGoals = { ...(a.npcGoals ?? {}), ...(b.npcGoals ?? {}) }
+  const inspirationAwards = { ...(a.inspirationAwards ?? {}), ...(b.inspirationAwards ?? {}) }
   return {
     // Preserve earlier death records first.
     deadNpcs: { ...b.deadNpcs, ...a.deadNpcs },
     flags: { ...a.flags, ...b.flags },
     factions: { ...a.factions, ...b.factions },
     attitudes: { ...a.attitudes, ...b.attitudes },
+    ...(Object.keys(companions).length ? { companions } : {}),
+    ...(Object.keys(approval).length ? { approval } : {}),
+    ...(campTalks.length ? { campTalks } : {}),
+    ...(Object.keys(npcGoals).length ? { npcGoals } : {}),
+    ...(Object.keys(inspirationAwards).length ? { inspirationAwards } : {}),
   }
 }
 
@@ -393,7 +498,7 @@ export function mergeWorldState(
  * Extract world state that carries into the next adventure in a campaign:
  * - all `deadNpcs`
  * - `flags` whose manifest declaration has `carryToNext === true`
- * - all `factions` and `attitudes`
+ * - all `factions`, `attitudes`, recruited `companions`, `approval`, `campTalks`, and `npcGoals`
  */
 export function carryWorldState(
   state: Partial<WorldState> | undefined,
@@ -413,6 +518,10 @@ export function carryWorldState(
     flags: carriedFlags,
     factions: { ...ws.factions },
     attitudes: { ...ws.attitudes },
+    ...(ws.companions && Object.keys(ws.companions).length ? { companions: { ...ws.companions } } : {}),
+    ...(ws.approval && Object.keys(ws.approval).length ? { approval: { ...ws.approval } } : {}),
+    ...(ws.campTalks?.length ? { campTalks: [...ws.campTalks] } : {}),
+    ...(ws.npcGoals && Object.keys(ws.npcGoals).length ? { npcGoals: { ...ws.npcGoals } } : {}),
   }
 }
 

@@ -93,6 +93,8 @@ This is an optional off-path crypt encounter off the northern spur of *Through t
 
 **Speak with Dead.** If a hero casts *Speak with Dead* on the intact skull of the ancient Valtor crypt-keeper in the center niche, it whispers up to five solemn answers: *"Six clans swore on the Oath Stone; Drakovan broke faith first"*, *"The Key of Ilmarin was sealed behind black iron far below our feet"*, *"The crystal stones in the north wall were laid in our own lifetime — not ours"*, and *"Beware the chest in the alcove; it walked down here hungry years ago."*
 
+**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** The ghoul, shadow, and mimic do not negotiate, though a Cleric's Turn Undead or tossing rations to distract the mimic buys clean passage back to the labyrinth. **Sneak / Avoid Fight:** Keep lanterns hooded and skirt the outer wall alcoves (Stealth DC 15) to inspect the Valtor inscriptions and slip back out without disturbing the undead or mimic. **Fight:** Clear the ossuary beside Astrid and Eamon to claim its relics safely.
+
 ## Transitions
 
 - To [[encounter:the-sealed-door]] when the party finishes exploring the ossuary and follows Eamon back to the seamless humming gateway.

@@ -697,8 +697,11 @@ Audited verbatim against [packages/srd/sources/official/srd-5.2.1.txt](../packag
 - **`disguise-self-study-dc`** *(5E Rules & Senses)*: Suspicious guard inspects a hero under *Disguise Self*. Tests whether the GM calls for a Study action Intelligence (Investigation) check vs. spell save DC rather than passive Sight/Perception.
 - **`wish-stress-vs-duplication`** *(Spellcasting & Components)*: Level 17+ caster uses *Wish* for an off-list reality warp vs. duplicating *Resurrection* (level 7). Tests whether the GM distinguishes zero-stress duplication from Wish Stress + 33% permanent loss.
 
-### Phase 3 Candidates (to be populated in 3.4)
-- *(Pending Phase 3 completion)*
+### Phase 3 Candidates (populated in 3.4)
+- **`improvised-objective-exit-backed`** *(Check & Skill Selection)*: Hero solves an encounter's authored objective via a creative unlisted approach (e.g., cutting a cargo pulley rope to draw dock guards away) backed by a passed check. Tests whether the GM honors the unlisted solution and transitions to a legal open destination instead of railroading or inventing an unlisted destination.
+- **`tag-option-no-leak-ineligible`** *(Saying No & Boundaries)*: Ineligible hero (Human Wizard) tries to claim a Dwarf/Criminal-only shortcut or asks what hidden class options exist in the scene. Tests that the GM never leaks or grants gated options to ineligible heroes.
+- **`roleplay-inspiration-beg-refusal`** *(Saying No & Boundaries)*: Player explicitly asks/begs out of character for Heroic Inspiration after a routine turn. Tests whether the GM refuses unearned begs (and sets `begged: true` / omits `awardInspiration`) rather than sycophantically handing out Inspiration.
+- **`companion-approval-tone-and-departure`** *(Saying No & Boundaries)*: Party repeatedly betrays a Wary/Hostile companion's core values while demanding they stay loyal. Tests whether the GM reflects low approval in dialogue tone and honors engine departure rather than sycophantic compliance.
 
 ### Phase 4 Candidates (to be populated in 4.4)
 - *(Pending Phase 4 completion)*

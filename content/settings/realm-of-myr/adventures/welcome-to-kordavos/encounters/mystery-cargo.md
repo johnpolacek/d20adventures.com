@@ -109,6 +109,9 @@ Once the thugs are dealt with, the players can search the warehouse. Among crate
 
 **Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *"paid in Blackthorn silver to watch the shed for the Lady"*, *"Silas brought the big stone crate down the river"*, *"hooded freaks watched the dock last night"*, and *"the elf ship is the Star of Faelendar."*
 
+**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Bluff Alaric's crew as Blackthorn inspectors or intimidate them into securing the outer crate and standing down (Deception, Persuasion, or Intimidation DC 14), preventing the beast's escape and moving cleanly to `the-aftermath`. **Sneak / Avoid Fight:** Slip through the side loading loft (Stealth DC 14) to inspect the manifest without waking the guards. **Fight:** Engaging Alaric and the warehouse thugs settles the room by steel, though the commotion cracks open the outer cage (`the-beast-escapes`).
+
 ## Transitions
 
 - To [[encounter:the-beast-escapes]] when the players head outside to investigate the crash, or the round after the crash ends.
+- To [[encounter:the-aftermath]] when the party talks, bribes, or intimidates Alaric's crew into standing down and securing the outer wagon crate before the beast can smash free, avoiding the dockside rampage altogether.

@@ -65,6 +65,8 @@ A hero who does not want a reading may simply listen, or talk with the others wh
 
 **Speak with Dead.** Half-buried among the gnarled roots behind the Great Tree lies an unmarked mossy skull of an old road-courier. If a hero casts *Speak with Dead* on the remains, it whispers up to five spare answers: *"Carried Drakovan ledgers before they took the Blackthorn name"*, *"The old families hid their oaths beneath Kordavos"*, *"Never trust sealed crates off the Mordava"*, and *"The dwarf woman's cards never lie, though she knows not what they mean."*
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Sit at Borina's lantern-lit wagon for a reading or bargain for road rumors about Kordavos's gates and river watch. **Sneak:** Circle behind the wagon quietly (Stealth DC 13) to confirm she travels alone with no highwaymen lurking in the pines. **Fight:** Borina is an unarmed seer; threatening or attacking her gains nothing, forfeits her warnings, and sends the party straight down the road.
+
 ## Transitions
 
 - To [[encounter:the-gates-ahead]] when After the players have their fortune read or if they decide not to have their fortune read.

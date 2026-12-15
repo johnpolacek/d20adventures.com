@@ -20,12 +20,14 @@ import { activeHotspots, modeOf, nextModeContinuing } from "../sheet/encounter-m
 import { focusOn } from "../sheet/focus"
 import { awardHazardLoot, type HazardCharacter, hazardsWords, passiveScan } from "../sheet/hazards"
 import { revealedHotspotIds } from "../sheet/hazards-state"
+import { awardRoleplayInspiration, roleplayInspirationAwardSchema } from "../sheet/heroic-inspiration"
 import { noticeBeats, noticedOnArrival } from "../sheet/hiding"
 import { giveLoot, type LootGiven, lootDue } from "../sheet/loot"
 import { isPartyPackEmpty } from "../sheet/party-pack"
 import { raisedTo } from "../sheet/milestone"
 import { placeCharacters, sameFloor, standingWords } from "../sheet/placement"
 import { lightingWords } from "../sheet/sight"
+import { applyApprovalPatch, approvalPatchItemSchema, syncRecruitedCompanionVitals } from "../story/companions"
 import { crimeNote } from "../story/crime-state"
 import { expireCoatings } from "../sheet/poisons"
 import { partyRest, playersChooseHitDice, restName } from "../sheet/rest"
@@ -73,6 +75,8 @@ const wikiEncounterProgressionSchema = z.object({
   adventurePatch: z.unknown().optional(),
   ...focusField,
   yields: z.array(z.string()).optional().catch(undefined),
+  awardInspiration: roleplayInspirationAwardSchema.optional().catch(undefined),
+  approvalPatch: z.array(approvalPatchItemSchema).max(6).optional().catch(undefined),
 })
 
 // The round end that tells nothing: the way on, what was learned, a line for the record, and any bounded world-state
@@ -269,6 +273,20 @@ export function createAdvanceTurn(ports: GmPorts) {
         factionEffects: currentEncounter?.factionEffects,
         presentNpcIds: (turn.characters as TurnCharacter[]).filter((c) => c.type === "npc").map((c) => c.id),
       })
+      const approvalApplied =
+        "approvalPatch" in llmResult && llmResult.approvalPatch?.length
+          ? applyApprovalPatch(nextWorldState, llmResult.approvalPatch, {
+              npcNames: Object.fromEntries(Object.values(artifacts.characterSheets.npcs).map((e) => [e.sheet.id, e.sheet.name])),
+            })
+          : undefined
+      if (approvalApplied) nextWorldState = approvalApplied.worldState
+      const approvalBeats: StoryBeat[] = (approvalApplied?.departures ?? []).map((dep) => ({
+        kind: "feature",
+        by: { step: "round", character: dep.npcId },
+        character: dep.npcId,
+        name: "Companion Departs",
+        text: `${dep.name} has had enough (${dep.reason}) and leaves the party.`,
+      }))
       if (isTransition) {
         for (const leave of currentEncounter?.onLeave ?? []) {
           if (!leave.to || leave.to === nextEncounter.id) {
@@ -463,6 +481,27 @@ export function createAdvanceTurn(ports: GmPorts) {
       const deltaSeconds = nextClock.seconds - prevSeconds
       const timedEffects = expireTimedSpellEffects(characters, nextClock.seconds)
       characters = timedEffects.characters
+      const inspirationBeats: StoryBeat[] = []
+      if ("awardInspiration" in llmResult && llmResult.awardInspiration) {
+        const awarded = awardRoleplayInspiration({
+          characters,
+          encounterId: turn.encounterId,
+          award: llmResult.awardInspiration,
+          awardedInEncounter: nextWorldState.inspirationAwards,
+        })
+        if (awarded.granted) {
+          characters = awarded.characters
+          nextWorldState = { ...nextWorldState, inspirationAwards: awarded.awardedInEncounter }
+          inspirationBeats.push({
+            kind: "feature",
+            by: { step: "round", character: awarded.recipientId },
+            character: awarded.recipientId,
+            name: "Heroic Inspiration",
+            text: awarded.text,
+          })
+        }
+      }
+      nextWorldState = syncRecruitedCompanionVitals(nextWorldState, characters)
       const worldObjTick = adventure.worldObjects ? advanceWorldObjectsTime(adventure.worldObjects, deltaSeconds, nextClock.seconds) : undefined
       const nextWorldObjects = worldObjTick?.state
       const lootBeats = (step: "round" | "intro", { given, left }: { given: LootGiven[]; left: string[] }): StoryBeat[] => [
@@ -475,6 +514,8 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...roundEnd,
         ...(turned ? roundBeats(turned, storyNames(turn.characters)) : []),
         ...lootBeats("round", leaving),
+        ...inspirationBeats,
+        ...approvalBeats,
         ...gathered,
         ...rested,
         ...intro,

@@ -38,6 +38,8 @@ If combat ensues and Thalbern falls to 0 hit points, Wollandora appears and driv
 
 **Speak with Animals.** If Thalbern casts *Speak with Animals* and listens to the night owls or red squirrels overhead, they chatter that "the big feathered bear" is prowling the fern bend just ahead, rattled since loud two-legs passed down toward the river earlier tonight. This warns him without forcing a Perception roll.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Calling out into the dark woods draws no human answer—only the distant crack of branches as the owlbear investigates. **Sneak:** Stepping off the trail into the ferns quietly (Stealth DC 13) gives Thalbern the drop on the prowling beast (`the-owlbear-prowls`). **Fight:** Drawing bow or blade and marching noisily into the clearing invites a head-on charge (`owlbear-confrontation`).
+
 ## Transitions
 
 - To [[encounter:the-owlbear-prowls]] when Thalbern successfully rolls to hide, evade or withdraw before the creature arrives.

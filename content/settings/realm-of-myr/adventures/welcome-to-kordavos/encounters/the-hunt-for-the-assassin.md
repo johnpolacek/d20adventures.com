@@ -86,6 +86,8 @@ The warded seal fades, leaving the grate unprotected. Eamon glances at the party
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the garden owls or Blackthorn hounds whining by the yew hedge, they report that *"the bitter green poison scent plunged straight down the iron grate"* and add that *"four more hooded scents hurried below before the bell, hauling heavy casks that smell of black powder and pitch"* — warning the party of the explosives waiting in the Powder Chamber.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Coordinate with Lady Astrid and Eamon at the iron grate before descending into the catacombs. **Sneak:** Inspect the grate hinges and listen below quietly (Stealth or Perception DC 13) for traps or footsteps before dropping in. **Fight:** No enemies linger by the garden grate; save blades for the catacombs below.
+
 ## Transitions
 
 - To [[encounter:into-the-catacombs]] when the party descends the stairs into the darkness.

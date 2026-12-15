@@ -81,6 +81,8 @@ The party was brought to the watchhouse after being caught in a witnessed crime.
 - **Pick the lock or lift the key:** Inspecting `cell-door-lock` shows heavy, well-oiled watch iron — tricky but pickable (DC 15). A hero with concealed Thieves' Tools can pick `cell-door-lock` (DC 15), or lift `watchhouse-cell-key` from Toma's belt when he steps near the bars (Sleight of Hand vs Passive Perception / DC 14), then slip out when his back turns.
 - **Secret escape route:** Uncovering `loose-drain-grate` (Passive Perception or Perception/Investigation DC 14) opens a hidden sewer route straight out to the Lower Districts (`welcome-to-the-lower-districts`), bypassing the watch desk altogether.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Negotiate with the desk turnkey, pay the fine, or bluff a release order (Persuasion or Deception DC 14) to walk out cleanly. **Sneak:** Pick the cell lock (Thieves' Tools DC 14) and slip past the dozing watchman (Stealth DC 14) into the alley. **Fight:** Overpowering the turnkey lets you grab your gear and bolt, though the watch will remember your faces in the Lower Districts.
+
 ## Transitions
 
 - To [[encounter:the-dragonbone-inn]] when the party pays bail, talks or bribes Captain Toma Kral into releasing them, or unlocks the cell door and slips out cleanly.

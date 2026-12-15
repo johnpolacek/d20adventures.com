@@ -50,6 +50,15 @@ puzzles:
     summary: "The ley-line sigils gutter out in silence and the massive black-iron sanctum door swings open without alerting the undead beyond."
     failureSummary: "The ley-line ward shatters with a resonant chime — the door yields, but the undead beyond are alerted and the party enters Surprised."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726951147257"
+tagOptions:
+  - id: "cleric-sage-valtor-seal"
+    label: "Read the Valtor Priest-Latch"
+    requires:
+      class: ["cleric", "wizard"]
+      background: ["acolyte", "sage"]
+    prompt: "Trace the liturgical counter-sigil beneath the iron relief to release the hidden service stair"
+    note: "A Cleric or Wizard with an Acolyte or Sage background reads the secondary Valtor priest-latch, letting the party bypass the undead guardian chamber straight into the Forgotten Temple."
+    to: "forgotten-temple"
 ---
 
 ## Intro
@@ -78,6 +87,9 @@ Each check is DC 15. One check per hero per round. Eamon makes no check of his o
 
 Requires 3 successes before 2 failures. On a failure, the door opens but the party is *Surprised* in the next room by the first wave of undead.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Work together with Eamon and Lady Astrid, pooling arcane or historical insight (Arcana or History DC 13) to decode the iron seal or locate the hidden priest-latch into `forgotten-temple`. **Sneak:** Work quietly on the stone relief (Stealth DC 13) so the guardians behind the main iron door stay undisturbed. **Fight:** Hammering the black iron door with weapons only rattles the seal and wakes the undead in `big-empty`.
+
 ## Transitions
 
 - To [[encounter:big-empty]] once the seal is broken.
+- To [[encounter:forgotten-temple]] when the party deciphers the hidden Valtor priest-latch behind the relief and descends the quiet service stair, bypassing the undead guardian chamber.

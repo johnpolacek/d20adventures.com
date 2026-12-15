@@ -113,6 +113,50 @@ export const worldStateValidator = v.object({
   flags: v.record(v.string(), v.union(v.boolean(), v.string(), v.number())),
   factions: v.record(v.string(), v.number()),
   attitudes: v.record(v.string(), npcAttitudeValidator),
+  companions: v.optional(
+    v.record(
+      v.string(),
+      v.object({
+        id: v.string(),
+        name: v.string(),
+        archetype: v.optional(v.string()),
+        race: v.optional(v.string()),
+        statBlock: v.optional(v.string()),
+        joinedAtEncounterId: v.string(),
+        active: v.boolean(),
+        departed: v.optional(v.literal(true)),
+        departedReason: v.optional(v.string()),
+        hitPoints: v.optional(v.number()),
+        maxHitPoints: v.optional(v.number()),
+      })
+    )
+  ),
+  approval: v.optional(v.record(v.string(), v.number())),
+  campTalks: v.optional(
+    v.array(
+      v.object({
+        companionId: v.string(),
+        heroId: v.string(),
+        topic: v.string(),
+        atEncounterId: v.optional(v.string()),
+        turnOrder: v.optional(v.number()),
+      })
+    )
+  ),
+  npcGoals: v.optional(
+    v.record(
+      v.string(),
+      v.object({
+        npcId: v.string(),
+        name: v.optional(v.string()),
+        goal: v.string(),
+        status: v.union(v.literal("active"), v.literal("achieved"), v.literal("failed"), v.literal("abandoned")),
+        progress: v.optional(v.string()),
+        updatedAtEncounterId: v.optional(v.string()),
+      })
+    )
+  ),
+  inspirationAwards: v.optional(v.record(v.string(), v.array(v.string()))),
 })
 
 // A reaction offered to a player's hero mid-NPC turn (packages/gm-core/src/sheet/reactions.ts).

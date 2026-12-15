@@ -32,6 +32,13 @@ secrets:
           valueCp: 1500
     summary: "Fresh boot-drag furrows lead down to the river, and a snapped Faelendarian silver leaf-clasp lies caught in the mossy roots — proof the relic thieves passed directly beneath the stones."
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/meeting-at-the-stones.png"
+tagOptions:
+  - id: "acolyte-valkaran-liturgy"
+    label: "Invoke the Old Standing Rite"
+    requires:
+      background: ["acolyte", "sage"]
+    prompt: "Trace the weathered Valkaran star-cut on the central menhir and ask Wollandora who broke the old oath"
+    note: "An Acolyte or Sage recognizes the standing stones' pre-Imperial dedication; Wollandora speaks more plainly about the Covenant's interest in Valkaran relics."
 ---
 
 ## Intro
@@ -61,6 +68,8 @@ If she found Thalbern hurt on the trail, she has already checked his wounds and 
 **Speak with Animals.** If Thalbern casts *Speak with Animals* and questions the owls or red squirrels watching from the boughs over the stones, they chatter that *"two quiet long-ears"* slid a heavy humming box down the mud slope to the moored riverboat before moonrise and snagged a bright silver leaf on the roots — guiding him straight to the snapped clasp and confirming Wollandora's fear of betrayal from within Faelendar.
 
 **Speak with Dead.** Half-buried under moss at the edge of the stone circle lies the weathered cairn of an ancient Valkaran oath-watcher. If Thalbern casts *Speak with Dead* on the dry skull beneath the stones, it whispers up to five terse, hollow answers: *"Six clans swore upon the stone of Verodyn"*, *"The forest folk vowed to keep it until the North wakes"*, *"A silver leaf broke the seal tonight"*, and *"Watch the quiet fork three miles above the city before dawn."*
+
+**Approaches (Talk / Sneak / Fight):** **Talk:** Question Wollandora plainly about the summons, the Valkaran relic, and the road to Kordavos to decide whether to accept her commission. **Sneak:** Circling the standing stones quietly (Stealth DC 13) lets Thalbern confirm Wollandora came alone with no ambush hidden in the trees. **Fight:** Wollandora is an ally; threatening or attacking her ends her trust at once and sends Thalbern home empty-handed (`back-home`).
 
 ## Transitions
 

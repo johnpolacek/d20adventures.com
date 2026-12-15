@@ -250,6 +250,9 @@ No merchant here has heard of Joran Antonov. Grendar's charms and Mizrith's trin
 
 Move on once the party has heard of the auction and either found the elven goods or spent two rounds among the stalls. At the latest, at the end of the third round, a bell rings and the crowd drifts toward the auction hall.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Haggle with black-market vendors or charm a broker (Persuasion DC 13) for rumors of Silverhand or early entry behind the auction curtain. **Sneak:** Weave quietly through the curtained aisles (Stealth DC 13) to spot Covenant couriers or slip straight into `a-relic-of-old-valkara`. **Fight:** Starting violence among armed smugglers shuts the stalls down in seconds and draws Garrick's enforcers.
+
 ## Transitions
 
 - To [[encounter:the-auction-begins]] when the party heads for the auction, or the bell rings at the end of the third round.
+- To [[encounter:a-relic-of-old-valkara]] when the party slips behind the velvet auction curtain via a broker's favor or quiet side passage just as the Valkaran relic is unveiled.

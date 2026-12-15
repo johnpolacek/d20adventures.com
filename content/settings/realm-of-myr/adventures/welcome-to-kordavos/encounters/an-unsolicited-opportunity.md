@@ -131,6 +131,8 @@ Eamon: "It holds old pieces, the kind that cause a stir in the wrong hands. Find
 - Once the heroes accept or refuse, close the scene at that round's end. Beric and Eamon leave, with the earnest left on the table if the heroes accepted. Bram calls the last bell, and the heroes go up to their beds and sleep through the night. They need not say they rest.
 - If they have not answered by the end of the third round, Eamon leaves the earnest on the table and says the offer stands until they find the crate. Then close the scene the same way.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Haggle with Beric and Eamon for pay, details on Joran's disappearance, or assurances of safety (Persuasion or Insight DC 13). **Sneak:** Slip out of the taproom unseen (Stealth DC 12) or eavesdrop from the next booth to hear them confer quietly before deciding. **Fight:** Starting a tavern brawl inside the Dragonbone Inn draws Bram and the watch; Beric and Eamon withdraw and leave the party without their backing.
+
 ## Transitions
 
 - To [[encounter:morning-at-the-dragonbone]] when the heroes have accepted or refused the job, or the third round has ended. The heroes sleep the night at the inn.

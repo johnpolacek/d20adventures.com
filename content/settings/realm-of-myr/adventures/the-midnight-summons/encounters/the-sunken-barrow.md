@@ -83,6 +83,8 @@ This is an optional off-path exploration encounter for Thalbern before he reache
 
 If Thalbern falls to 0 hit points here, Wollandora's woodland magic reaches him in time and drives the beasts off (`timely-rescue`).
 
+**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Under *Speak with Animals*, the giant wolf spider can be bribed with dried meat (Animal Handling DC 13) to stay in its alcove. **Sneak / Avoid Fight:** Skirt the sunken slab along the mossy rim (Stealth DC 14) to inspect the cairn or withdraw to the trail without waking the spider or stirge. **Fight:** Clear the vermin by steel or torchlight to search the barrow unhurriedly.
+
 ## Transitions
 
 - To [[encounter:meeting-at-the-stones]] when Thalbern finishes exploring the barrow or withdraws back onto the trail toward the Old Standing Stones.

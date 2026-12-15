@@ -25,6 +25,15 @@ npcs:
       - "Never attacks anyone. A child thief runs from a fight."
       - "A hero who said they were watching the children sees her hand go for the item, with no roll, and may grab it."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726439333709"
+tagOptions:
+  - id: "criminal-cant-sign"
+    label: "Flash Lower Districts Thieves' Cant"
+    requires:
+      class: ["rogue"]
+      background: ["criminal", "urchin"]
+    prompt: "Flash a quick alley cant gesture at Finn and Mara and ask for the clean route to the hidden market"
+    note: "A Rogue with a Criminal or Urchin background earns instant street respect: Finn hands back any lifted pouch and offers to lead the party straight to the Black Market door."
+    to: "the-entrance-to-the-black-market"
 ---
 
 ## Intro
@@ -47,6 +56,9 @@ Through the crowd weaves a band of halfling urchins. A wide-eyed boy with messy 
 
 Move on once the item is caught, recovered, or lost, at the latest at the end of the second round.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Laugh off the jostling, offer Finn and Mara a silver piece, or talk street sense (Persuasion DC 12) so they return any lifted goods and guide you straight to the Black Market door. **Sneak:** Keep a wary hand on your coin purse and shadow the urchins quietly through the crowd (Sleight of Hand or Stealth DC 13). **Fight:** Swinging weapons at ragged street kids turns the whole Lower Districts alley hostile and scatters your best guides.
+
 ## Transitions
 
 - To [[encounter:finding-the-black-market]] when the stolen item has been caught, recovered or lost, or the second round has ended, and the party moves on deeper into the Lower Districts.
+- To [[encounter:the-entrance-to-the-black-market]] when the party wins over or tips Finn and Mara generously and the urchins guide them straight through the alley shortcuts to the curtained Black Market door.

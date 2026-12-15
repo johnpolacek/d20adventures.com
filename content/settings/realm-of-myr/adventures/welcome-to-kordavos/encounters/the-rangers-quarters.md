@@ -84,6 +84,8 @@ This is the very journal that Joran had been desperately searching for, believed
 
 This journal represents both the culmination of Mikhail’s life’s work and the key to unraveling the truth behind his death—a truth the adventurers now hold in their hands.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Call out softly to check that Astrid's quarters are empty before entering; no one answers inside. **Sneak:** Pick the carved door quietly (Thieves' Tools DC 13) and search the desk without leaving papers out of place (Stealth DC 12). **Fight:** Forcing or smashing the carved door opens it loudly and risks drawing guards from `the-lavish-corridor`.
+
 ## Transitions
 
 - To [[encounter:the-lavish-corridor]] when the party leaves the quarters for the master's wing along the upper floor.

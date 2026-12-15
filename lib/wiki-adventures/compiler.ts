@@ -123,6 +123,27 @@ const commonFrontmatterSchema = z.object({
       })
     )
     .optional(),
+  // Authored class/species/background-gated encounter options (filtered strictly per eligible hero).
+  tagOptions: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().min(1).max(100),
+        requires: z
+          .object({
+            class: z.array(z.string().min(1)).optional(),
+            species: z.array(z.string().min(1)).optional(),
+            background: z.array(z.string().min(1)).optional(),
+          })
+          .refine((r) => Boolean(r.class?.length || r.species?.length || r.background?.length), {
+            message: "tagOption.requires must specify at least one class, species, or background",
+          }),
+        prompt: z.string().min(1).max(200).optional(),
+        note: z.string().min(1).max(500),
+        to: z.string().min(1).optional(),
+      })
+    )
+    .optional(),
   roundBudget: z.number().int().positive().optional(),
   // The party takes this rest as the encounter opens: the night before the ball, an hour at the inn.
   rest: z.enum(["short", "long"]).optional(),
@@ -316,6 +337,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
             })),
           }
         : {}),
+      ...(frontmatter.tagOptions?.length ? { tagOptions: frontmatter.tagOptions } : {}),
       roundBudget: frontmatter.roundBudget,
       rest: frontmatter.rest,
       ...(frontmatter.revive ? { revive: true as const } : {}),
@@ -339,6 +361,24 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
 
   // Validate world-state references against adventure-level worldFlags and factions registries.
   validateWorldStateReferences(adventure, runtimeEncounters, findings)
+
+  // Validate tagOptions transition targets so misauthored `to` ids are caught at compile time.
+  for (const encounter of Object.values(runtimeEncounters)) {
+    for (const option of encounter.tagOptions ?? []) {
+      if (option.to && !encounterIds.has(option.to)) {
+        findings.push({
+          code: "transition.target.missing",
+          severity: modeSeverity(options.mode, "error", "warning"),
+          sourcePath: encounter.sourcePath,
+          sourceId: encounter.id,
+          sourceType: "encounter",
+          message: `Tag option "${option.id}" references missing encounter "${option.to}".`,
+          target: { type: "encounter", id: option.to },
+          aiFixable: true,
+        })
+      }
+    }
+  }
 
   // A milestone must raise the party above the level the adventure is played at, somewhere the party comes to.
   for (const encounter of Object.values(runtimeEncounters)) {

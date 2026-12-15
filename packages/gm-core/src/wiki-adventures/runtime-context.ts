@@ -4,6 +4,8 @@ import { authoredText, withArrivals } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import type { StoryScene } from "../story/clean"
 import { type KnownFact, ledgerNote } from "../story/knowledge"
+import { companionApprovalPromptNote, npcGoalsPromptNote } from "../story/companions"
+import { heroIdentityPromptNote, tagOptionsPromptNote } from "../story/identity-tags"
 import { castLimitsNote } from "../story/limits"
 import { namesHeard, namesNote } from "../story/names"
 import { storyRules } from "../story/prompt"
@@ -94,6 +96,10 @@ export type LlmGameplayContextPacket = {
     worldState?: string
     // Round-end structured world-state mutation contract when the encounter declares settableFlags/factionEffects.
     worldStateContract?: string
+    // Structured hero identity tags (species, class, subclass, background, origin/goals) for reactivity.
+    heroIdentity?: string
+    // Authored class/species/background-gated options filtered strictly to present eligible heroes.
+    tagOptions?: string
     // When the heroes start as strangers: whose names who here has not heard.
     names?: string
     // The absolute rules in the behavior of the NPCs still in the scene, such as one who says nothing.
@@ -240,12 +246,18 @@ export function assembleGameplayContextPacket(args: {
         includeIds: true,
         includeFirstHit: false,
       }),
-      worldState: worldStateNote(args.session.worldState, {
-        npcNames,
-        relevantNpcIds: Object.keys(npcNames),
-        presentNpcIds: liveCharacters.filter((c) => c.type === "npc").map((c) => c.id),
-        factions: args.artifacts.manifest.factions,
-      }),
+      worldState: [
+        worldStateNote(args.session.worldState, {
+          npcNames,
+          relevantNpcIds: Object.keys(npcNames),
+          presentNpcIds: liveCharacters.filter((c) => c.type === "npc").map((c) => c.id),
+          factions: args.artifacts.manifest.factions,
+        }),
+        companionApprovalPromptNote(args.session.worldState, npcNames),
+        npcGoalsPromptNote(args.session.worldState),
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
       worldStateContract: worldStatePatchPromptNote({
         worldFlags: args.artifacts.manifest.worldFlags,
         settableFlags: currentEncounter.settableFlags,
@@ -253,6 +265,8 @@ export function assembleGameplayContextPacket(args: {
         factionEffects: currentEncounter.factionEffects,
         presentNpcs: liveCharacters.filter((c) => c.type === "npc").map((c) => ({ id: c.id, name: c.name })),
       }),
+      heroIdentity: heroIdentityPromptNote(liveCharacters),
+      tagOptions: tagOptionsPromptNote(currentEncounter.tagOptions, liveCharacters),
       names: args.artifacts.manifest.strangers ? namesNote(namesHeard(args.session.knowledge, args.session.currentTurn), liveCharacters) : "",
       cast: castLimitsNote(liveCharacters),
       focus: focusNote(args.session.currentTurn.focus, args.session.currentTurn.characters),
@@ -420,7 +434,7 @@ Current Encounter ID: ${packet.currentEncounter.id}
 Current Encounter Intro:
 ${packet.currentEncounter.intro}
 Current Encounter GM Notes:
-${packet.currentEncounter.gmNotes ?? ""}${packet.session.cast ? `\n\n${packet.session.cast}` : ""}
+${packet.currentEncounter.gmNotes ?? ""}${packet.session.cast ? `\n\n${packet.session.cast}` : ""}${packet.session.heroIdentity ? `\n\n${packet.session.heroIdentity}` : ""}${packet.session.tagOptions ? `\n\n${packet.session.tagOptions}` : ""}
 
 ${
   packet.spatialContext
@@ -451,7 +465,7 @@ Your Task:
 1. Decide from what has already happened, including everything this round and roll outcomes. A player's action this round counts even when an NPC spoke after it. If events so far satisfy a listed transition condition, transition now rather than extending a situation that is already resolved. Continue the current encounter only when no listed condition is satisfied yet, or when one depends on a player choice that has not been made.
    A condition is met only when every part of it is. One that needs every hero, or each of them, waits until each has done it: a hero who left or was left out has not. A price, password or check an NPC or the GM notes set on the way on holds as well: no length of fight and no push to end the scene waives it.
    A decision outranks a question. When a player both decides, such as agreeing to go, and asks for more, and an NPC has answered this round, take the decision's transition. A question the players have already answered, in this scene or an earlier one, satisfies a transition that waits on that answer.
-   Improvise freely inside the scene, but open no way out of it that the intro and GM notes do not give: no secret passage, hidden stair or tunnel, no fleeing figure or trail to chase, no new lead toward a place no listed transition names. When the players search for or chase something the notes do not provide, they find nothing more to follow.
+   Improvise freely inside the scene, and if a hero cleanly solves the scene's objective through a plausible unlisted approach backed by a settled successful roll, settled scene fact, or world state, take the listed transition whose destination best matches that outcome. Never open a way out that the listed transitions do not give: no invented destination ID, no secret passage, hidden stair or tunnel, no fleeing figure or trail to chase, no new lead toward a place no listed transition names. When the players search for or chase something the notes do not provide, they find nothing more to follow.
 2. If transitioning, set nextEncounterId to one of the listed transition target IDs.
 3. If not transitioning, set nextEncounterId to the current encounter ID.
 ${
@@ -504,6 +518,8 @@ Respond in JSON:
   "adventurePatch": object,
   "focus"?: string,
   "yields"?: string[],
+  "awardInspiration"?: { "heroId": string, "trait": string, "reason": string, "passToHeroId"?: string, "begged"?: boolean },
+  "approvalPatch"?: [{ "npcId": string, "delta": number, "reason": string }],
   "sceneFacts"?: [{ "id": string, "text": string }],
   "clearSceneFacts"?: string[]
 }`

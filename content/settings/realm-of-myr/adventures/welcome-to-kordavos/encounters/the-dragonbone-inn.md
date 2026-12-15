@@ -159,6 +159,8 @@ The heroes take lodging for the night here. They can talk over the festival and 
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and speaks with the inn's hearth cat or kitchen mice, they purr that *"the scarred dockhand and the ink-smelling scholar by the bar"* have been waiting all evening for capable newcomers to offer a quiet job, while *"the hooded folk in the dark corner smell of river tar and silver — better left alone."*
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Chat with Bram at the bar for festival gossip, room keys, and news of local movers. **Sneak:** Slip quietly up the back stair or listen from a dim corner booth (Stealth DC 12) to size up the patrons. **Fight:** The Dragonbone Inn is a sanctuary; starting a fight here gets the party thrown onto the cobbles.
+
 ## Transitions
 
 - To [[encounter:an-unsolicited-opportunity]] when the first round ends. The dockworker and the scholar come over to the heroes' table.

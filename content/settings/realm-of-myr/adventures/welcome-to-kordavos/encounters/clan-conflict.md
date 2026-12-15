@@ -59,6 +59,13 @@ npcs:
     focus: true
     behavior: "Sharp-tongued and cunning, with a deep-seated need for respect and order. Wants the Asterian banner off the harvest altar and Barok's crew out of the square before the evening bells. Takes a fair offer that keeps the altar Valkaran."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725127001688"
+tagOptions:
+  - id: "cleric-valkaran-truce"
+    label: "Invoke Harvest Sanctuary"
+    requires:
+      class: ["cleric", "paladin"]
+    prompt: "Step between Barok and Larya and invoke the Church of Valkara's Harvest Truce"
+    note: "A Cleric or Paladin invoking Harvest Sanctuary gives Advantage on Persuasion or Intimidation to make both clans sheathe steel before the watch charges in."
 ---
 
 ## Intro
@@ -113,6 +120,9 @@ Barok and his group have embraced the Asterian way of life and the Blackthorns p
 
 **Favor.** Whatever the heroes did, each leader remembers it. A hero who sided with one side gains that clan's favor and the other's grudge. A fair settlement earns grudging respect from both.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Mediate between Barok Redbeard and Larya Halloway (Persuasion or Intimidation DC 14) to settle the square peacefully before the watch wades in. **Sneak:** Slip along the awning edge of the festival square (Stealth DC 12) to bypass the quarrel and head straight to the Dragonbone Inn. **Fight:** Throwing punches or drawing steel escalates the brawl; refusing to yield when the watch arrives lands the party in `kordavos-watchhouse-cell`.
+
 ## Transitions
 
 - To [[encounter:the-dragonbone-inn]] when both leaders have stood down and led their people off, or the city watch has broken up the quarrel, or the heroes have left the square.
+- To [[encounter:kordavos-watchhouse-cell]] when a hero turns weapons on the arriving city watch or escalates the clan brawl and refuses to yield.

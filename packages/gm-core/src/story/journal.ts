@@ -2,6 +2,7 @@
 // lore book. Plain data, made by the hosts from the save and the content and drawn by @d20/ui. Nothing here holds a
 // secret: an entry the party has not found carries no title and no text.
 
+import type { ApprovalBand } from "./companions"
 import type { FactionTier } from "./world-state"
 
 /** Whether a settled fact went the party's way, for its mark in the ledger. */
@@ -30,6 +31,16 @@ export type QuestStanding = {
   disposition: string
 }
 
+/** A companion's approval standing with the party, shown in the journal UI. */
+export type QuestCompanionStanding = {
+  id: string
+  name: string
+  score: number
+  band: ApprovalBand
+  disposition: string
+  status: "active" | "camp" | "departed"
+}
+
 /** An adventure of the campaign already finished, oldest first. */
 export type QuestChapter = {
   id: string
@@ -48,6 +59,8 @@ export type QuestJournal = {
   facts: QuestFact[]
   /** Every faction the adventure names, the ones the party has moved first. */
   standings: QuestStanding[]
+  /** Recruited companions and their current approval scores/bands. */
+  companions?: QuestCompanionStanding[]
   /** The adventures finished before this one. */
   chapters?: QuestChapter[]
 }

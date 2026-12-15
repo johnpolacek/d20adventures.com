@@ -44,6 +44,13 @@ loot:
     variant: "Potion of Healing"
     on: "leave"
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/the-road-to-kordavos/encounters/well-met/9e37fb3b-cf49-45f8-bc22-7d423e1b460e.png?t=1749868719243"
+tagOptions:
+  - id: "dwarf-stonework-niche"
+    label: "Read the Dressed Valkaran Hearthstone"
+    requires:
+      species: ["dwarf"]
+    prompt: "Tap the dressed hearthstones with a knuckle to locate the hollow mortar seam"
+    note: "A Dwarf's Stonecunning immediately spots the ill-fitting hearthstone hiding the Roadwarden cache without needing a Perception check."
 ---
 
 ## Intro
@@ -69,6 +76,9 @@ This is an optional side encounter off the Marquis Road for curious travelers wi
 
 **Speak with Dead.** Beneath the rubble beside the footlocker rests the weathered skull of an old Valkaran roadwarden. Under *Speak with Dead*, it whispers up to five terse memories: *"Watched the Mordava road before the Empire came"*, *"Drakovan wagons always ran with tarps nailed shut"*, *"There is a smugglers' path down the river reeds below the Great Tree"*, and *"Keep steel close in Kordavos."*
 
+**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Calm the wolves with dried meat (Animal Handling DC 12 or *Speak with Animals*) or drive them back with a lit torch (Intimidation DC 13). **Sneak / Avoid Fight:** Skirt the broken outer wall (Stealth DC 14) to inspect the tower and hearth cache without provoking the pack. **Fight:** Fighting drops the wolves' morale once the dire wolf falls below half hit points, sending both into the ridge pines.
+
 ## Transitions
 
 - To [[encounter:the-fortune-teller]] when the party finishes exploring the ruined watchtower and climbs back down to rejoin the Marquis Road toward Kordavos.
+- To [[encounter:the-river-approach]] when the party follows the smugglers' river-reed path described in the faded watch log or by the roadwarden's skull straight toward the river bank outside Kordavos.

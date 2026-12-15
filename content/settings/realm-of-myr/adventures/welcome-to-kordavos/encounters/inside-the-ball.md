@@ -59,6 +59,8 @@ Yet, not all share this sentiment. Other guests admire the Blackthorns' ambition
 
 **No one leaves the ballroom yet.** Servants and house guards keep guests out of the kitchens, the service doors and the halls beyond. A guest who tries is turned back with a bow and steered toward the wine, with no roll and no alarm. The hall holds no magic beyond the candles and the jewels on display.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Mingle with masked nobles and trade gossip (Persuasion or Insight DC 13) to gauge tensions between House Blackthorn and the Church. **Sneak:** Drift quietly along the gallery pillars (Stealth DC 13) to eavesdrop on whispered conversations unseen. **Fight:** Drawing steel in the crowded ballroom triggers immediate alarm and ends the masquerade; keep blades sheathed.
+
 ## Transitions
 
 - To [[encounter:the-blackthorns]] at the end of the first round, when a woman in a golden mask makes her way through the crowd to the party.

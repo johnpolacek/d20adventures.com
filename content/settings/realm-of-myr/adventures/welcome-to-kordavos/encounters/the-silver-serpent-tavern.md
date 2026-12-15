@@ -110,6 +110,8 @@ If the adventurers press further, either by offering coin or leveraging intimida
 
 If Harron has not already warned them, the dockworker says it once: “If ye have any sense, ye best be moving along now.” No one repeats a warning to move along.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Buy a round and coax Harron into talking about Joran's secret meeting (Persuasion or Intimidation DC 13). **Sneak:** Slip into a shadowed booth near the bar (Stealth DC 13) to overhear dockside rumors before approaching Harron. **Fight:** Picking a brawl in Harron's tavern empties the room of witnesses and sends the party out with no answers.
+
 ## Transitions
 
 - To [[encounter:arrival-at-the-docks]] when the players head to the docks to ask after the missing shipment, the cowl-wearers or Loric, or head for the Lower Districts, whose road runs past the docks, or the third round ends without a lead.

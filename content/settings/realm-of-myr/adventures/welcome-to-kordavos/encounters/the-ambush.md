@@ -64,6 +64,8 @@ Bram lets the party rummage through a trunk of "forgotten" costumes in the inn's
 
 **Speak with Dead.** If a hero somehow downs one of the rooftop archers before they vanish and casts *Speak with Dead*, the corpse rasps only what its rank knew: *"Orders from the Cowl: frighten the outsiders off before the Blackthorn ball"* and *"The tunnel wards hold beneath the high quarter."* It names no leader.
 
+**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Heed the rooftop warning, call up a parley (Persuasion or Deception DC 14), or toss down a token of compliance so the cowled archers hold their arrows and let the party return safely to the Dragonbone Inn. **Sneak / Avoid Fight:** Duck into the side cellarway under Liora's cover (Stealth DC 14) to slip past the rooftop sightlines without combat. **Fight:** Trading arrows or spells with the rooftop archer forces them to retreat across the tiles once bloodied.
+
 ## Transitions
 
 - To [[encounter:entry-to-the-ball]] when the adventurers have rested at the inn and found their costumes and masks, and head to the Blackthorn Mansion on the final night of the festival, by the end of the third round at the latest.

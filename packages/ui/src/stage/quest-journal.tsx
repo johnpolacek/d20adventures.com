@@ -3,7 +3,8 @@
 // The journal's Quests page, kept like an adventurer's field ledger: the quest's name, the charge in hand set apart, what the
 // world has settled written down in order, where each faction stands with the party, and the chapters already closed.
 
-import type { QuestFact, QuestJournal, QuestStanding } from "@d20/gm-core/story/journal"
+import type { QuestCompanionStanding, QuestFact, QuestJournal, QuestStanding } from "@d20/gm-core/story/journal"
+import type { ApprovalBand } from "@d20/gm-core/story/companions"
 import type { FactionTier } from "@d20/gm-core/story/world-state"
 import { type CSSProperties, type ReactNode, useRef } from "react"
 import { Compass, Flag, ScrollText } from "../pen-icons"
@@ -24,6 +25,8 @@ const FACTION_TIER_TONE: Record<FactionTier, string> = {
   hostile: ROLL_FAILURE,
 }
 const TIER_NAME: Record<FactionTier, string> = { allied: "Allied", friendly: "Friendly", neutral: "Neutral", wary: "Wary", hostile: "Hostile" }
+const APPROVAL_TO_TIER: Record<ApprovalBand, FactionTier> = { devoted: "allied", warm: "friendly", neutral: "neutral", wary: "wary", hostile: "hostile" }
+const APPROVAL_BAND_NAME: Record<ApprovalBand, string> = { devoted: "Devoted", warm: "Warm", neutral: "Neutral", wary: "Wary", hostile: "Hostile" }
 // Where each tier sits on the scale from -100 to 100, as factionTier in gm-core cuts it: -50 and below hostile, -15 and
 // below wary, 14 and below neutral, 49 and below friendly. Scores are whole numbers, so each edge falls between two.
 const TIER_BAND: Record<FactionTier, [number, number]> = { hostile: [-100, -49.5], wary: [-49.5, -14.5], neutral: [-14.5, 14.5], friendly: [14.5, 49.5], allied: [49.5, 100] }
@@ -225,6 +228,35 @@ export function QuestJournalView({ quests }: { quests: QuestJournal }) {
                   </div>
                   <p className="mt-0.5 font-serif text-2xs leading-relaxed text-muted-foreground italic">{s.disposition}</p>
                   <Gauge standing={s} />
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+
+      {quests.companions && quests.companions.length > 0 && (
+        <section className="mt-7">
+          <Rubric>Companions &amp; Approval</Rubric>
+          <ul>
+            {quests.companions.map((c: QuestCompanionStanding) => {
+              const r = rise(`companion:${c.id}`)
+              const tier = APPROVAL_TO_TIER[c.band]
+              return (
+                <li key={c.id} className={cn("border-t border-foreground/10 py-2.5 first:border-t-0 first:pt-0", r.className)} style={r.style}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className={cn("min-w-0 truncate font-display text-sm", INK)}>
+                      {c.name}
+                      {c.status !== "active" && (
+                        <span className="ml-2 font-sans text-4xs tracking-label text-muted-foreground uppercase">({c.status})</span>
+                      )}
+                    </span>
+                    <span className="shrink-0 font-sans text-4xs font-medium tracking-label uppercase" style={{ color: FACTION_TIER_TONE[tier] }}>
+                      {APPROVAL_BAND_NAME[c.band]}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 font-serif text-2xs leading-relaxed text-muted-foreground italic">{c.disposition}</p>
+                  <Gauge standing={{ id: c.id, name: c.name, score: c.score, tier, disposition: c.disposition }} />
                 </li>
               )
             })}

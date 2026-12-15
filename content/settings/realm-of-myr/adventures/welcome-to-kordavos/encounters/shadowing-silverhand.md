@@ -46,6 +46,9 @@ The party trails Silverhand together. A hero who goes ahead alone is turned back
 
 Move on at the end of the third round at the latest, as the trail ends at the docks.
 
+**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Step out of cover to hail Silverhand openly and request a parley on the spot (Persuasion DC 13), skipping straight to `face-to-face-with-silverhand` without bloodshed. **Sneak / Avoid Fight:** Keep to the alley shadows (Stealth DC 14) to tail Silverhand all the way to `the-hideout` without a single blow struck. **Fight:** Ambushing his escorts in the street triggers a brief skirmish while Silverhand slips back toward the docks.
+
 ## Transitions
 
 - To [[encounter:the-hideout]] when the players successfully track the group to their destination, are confronted and Silverhand slips away toward the docks, or Kaeleth leads them there, by the end of the third round at the latest.
+- To [[encounter:face-to-face-with-silverhand]] when the party breaks cover to confront Silverhand openly in the alley and parley on the spot instead of trailing him to the warehouse.

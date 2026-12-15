@@ -5,6 +5,7 @@ import { spellWords } from "../sheet/spells"
 import type { StoryBeat } from "../story/beats"
 import { cleanStory, cleanStoryMetered } from "../story/clean"
 import { storyRules } from "../story/prompt"
+import { heroIdentityTags } from "../story/identity-tags"
 import { characterScript, sceneFor, storyOutputObject } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 
@@ -16,11 +17,14 @@ export function createNarrativeGenerationService(ports: GmPorts) {
     const { character, playerInput, target } = args
     const by = { step: "reply" as const, character: character.id }
     const scene = await sceneFor(ports, args.turn)
+    const tags = heroIdentityTags(character)
     const info = [
       `Name: ${character.name} (id ${character.id})`,
       character.gender ? `Gender: ${character.gender}` : "",
-      character.archetype ? `Archetype: ${character.archetype}` : "",
-      character.race ? `Race: ${character.race}` : "",
+      tags.species ? `Species: ${tags.species}` : "",
+      tags.classes.length ? `Class: ${tags.subclasses.length ? `${tags.classes.join("/")} (${tags.subclasses.join("/")})` : tags.classes.join("/")}` : "",
+      tags.background ? `Background: ${tags.background}` : "",
+      tags.people ? `Origin: ${tags.people}` : "",
       character.equipment?.length ? `Equipment: ${character.equipment.map((e) => e.name).join(", ")}` : "",
       spellWords(character) ? `Spells: ${spellWords(character)}` : "",
     ]

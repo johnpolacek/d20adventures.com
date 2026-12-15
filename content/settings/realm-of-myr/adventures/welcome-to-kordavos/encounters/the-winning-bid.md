@@ -70,6 +70,8 @@ This is the moment for the players to decide how to follow. If they move too qui
 
 The auctioneer names no buyers and gives no addresses. If the party lingers, questions the room or turns for the inn, they step out at the end of the second round to see Silverhand's party just turning down a lane ahead, and the trail is still there to take.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Quiz nearby brokers or the auctioneer's runner (Persuasion or Insight DC 13) on where Silverhand's buyers stash won lots. **Sneak:** Slip out the rear curtain immediately behind Silverhand's entourage (Stealth DC 13) to get a clean head start on `shadowing-silverhand`. **Fight:** Lunging for the map on the auction floor turns the whole room's armed guards against the party at once.
+
 ## Transitions
 
 - To [[encounter:shadowing-silverhand]] when the players choose to follow Silverhand and his entourage out of the auction house, or the second round has ended.

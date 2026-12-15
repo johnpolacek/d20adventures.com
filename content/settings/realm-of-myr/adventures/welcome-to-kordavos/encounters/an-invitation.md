@@ -65,6 +65,8 @@ This marks the end of the initial investigation. The players now have a goal (Th
 
 **The lockbox.** If the heroes carry the lockbox from Warehouse 14 still shut, it opens with the key left in its lock, no roll. It holds the manifest and the map from Warehouse 14's notes. Astrid asks for the manifest as Blackthorn property and does not take it by force.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Negotiate terms, ask probing questions about the Covenant, or press Lady Astrid on her brother's motives (Insight or Persuasion DC 13). **Sneak:** Hang back along the dockside shadows (Stealth DC 13) to watch who accompanies Astrid before stepping out. **Fight:** Lady Astrid is guarded and holds the party's best lead; picking a fight here burns her patronage and drives the party into the Lower Districts alone.
+
 ## Transitions
 
 - To [[encounter:welcome-to-the-lower-districts]] when the players head into the city to follow the trail of Silverhand or the Covenant, or the first round ends.

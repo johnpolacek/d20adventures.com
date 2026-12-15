@@ -109,6 +109,9 @@ He points a calloused finger toward an inconspicuous storage shed tucked away be
 
 **Speak with Animals.** Harbor gulls on the pilings or wharf rats beneath the crates tell a hero under *Speak with Animals* that *"dark-hooded tall ones"* crept around Warehouse 14 after moonrise and smelled of *"sour vinegar and burnt iron"* down by the elven ship *Star of Faelendar*.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Question Loric, Tor, and Petra plainly (or share coin/drinks, Persuasion DC 12) to learn about Warehouse 14 and Joran's last sighting. **Sneak:** Slip along the stacked cargo crates (Stealth DC 13) to scout Warehouse 14's perimeter unseen before committing. **Fight:** Picking a brawl with ordinary dockworkers yields no leads and alerts Alaric's thugs inside Warehouse 14.
+
 ## Transitions
 
 - To [[encounter:mystery-cargo]] when the players head for Warehouse 14, or the second round ends.
+- To [[encounter:the-silver-serpent-tavern]] when the party withdraws from the docks before approaching Warehouse 14 to regroup and ask around at the Silver Serpent Tavern.

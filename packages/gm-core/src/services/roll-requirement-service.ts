@@ -67,6 +67,7 @@ import { actionIds } from "../sheet/turn-effect"
 import { hasNickPairing, offHandWeaponsFor, usesNick } from "../sheet/two-weapon"
 import type { StoryBeat } from "../story/beats"
 import { type CrimeRuntimeState, crimeNote } from "../story/crime-state"
+import { heroIdentityTags } from "../story/identity-tags"
 import type { TurnCharacter } from "../types/adventure"
 import { influenceRollMode, type NpcAttitude, type WorldStateEffects } from "../story/world-state"
 import type { Character } from "../types/character"
@@ -608,6 +609,16 @@ export function createRollRequirementService(ports: GmPorts) {
             .join("\n")}`
         : undefined,
       character.specialAbilities && character.specialAbilities.length > 0 ? `Special Abilities: ${character.specialAbilities.join(", ")}` : undefined,
+      (() => {
+        const tags = heroIdentityTags(character as TurnCharacter)
+        const parts = [
+          tags.species ? `Species=${tags.species}` : "",
+          tags.classes.length ? `Class=${tags.subclasses.length ? `${tags.classes.join("/")} (${tags.subclasses.join("/")})` : tags.classes.join("/")}` : "",
+          tags.background ? `Background=${tags.background}` : "",
+          tags.people ? `Origin=${tags.people}` : "",
+        ].filter(Boolean)
+        return parts.length ? `Identity Tags: ${parts.join(", ")}` : undefined
+      })(),
       character.background ? `Background: ${character.background}` : undefined,
       character.personality ? `Personality: ${character.personality}` : undefined,
       actionUsed || bonusActionUsed

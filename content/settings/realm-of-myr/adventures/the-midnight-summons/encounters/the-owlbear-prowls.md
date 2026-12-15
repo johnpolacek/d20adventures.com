@@ -38,6 +38,8 @@ If it notices or finds him, or he attacks it, calls out, or fails a check, the O
 
 **Off the Main Trail (Optional).** While crouched off the deer trail among the ferns, a keen eye (or any hero looking off the path) spots a mossy Valkaran stag-rune stone jutting from oak roots a bowshot to the east — the mouth of an old sunken barrow (`the-sunken-barrow`). Thalbern may ignore it and press straight to the Standing Stones, or detour briefly to investigate once clear of the Owlbear.
 
+**Avoid Fight:** Keep still in the ferns (Stealth DC 13), toss rations to draw the owlbear off the path, or slip into the mossy ravine toward `the-sunken-barrow` to bypass the beast without any combat.
+
 ## Transitions
 
 - To [[encounter:meeting-at-the-stones]] when the Owlbear moves on without finding Thalbern, he slips past it with a successful Stealth check, he calms it with a successful Animal Handling check, or he defeats it or drives it off.

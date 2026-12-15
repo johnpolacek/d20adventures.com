@@ -9,6 +9,7 @@ import { raisedTo } from "../sheet/milestone"
 import { spellEffectsAtEncounterEnd } from "../sheet/spell-effects"
 import { carrySummonsAcrossScenes, shouldCarrySummonAcrossScenes } from "../sheet/summoned"
 import { slotFlags } from "../sheet/turn-slot"
+import { activeRecruitedCompanions } from "../story/companions"
 import { isNpcDead, type WorldState } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 import type { PCTemplate } from "../types/character"
@@ -167,6 +168,52 @@ export function buildLocalWikiTurnCharacters(args: {
       tempHitPoints: was.tempHitPoints,
       ...bound,
     })
+  }
+
+  // Carry active recruited companions from worldState across encounters (Phase 3.3).
+  const presentIds = new Set(characters.map((c) => c.id))
+  for (const comp of activeRecruitedCompanions(args.worldState)) {
+    if (presentIds.has(comp.id)) continue
+    const was = args.existingNpcs?.find((npc) => npc.id === comp.id)
+    if (was && isDead(was)) continue
+    const sheet = args.artifacts.characterSheets.npcs[comp.id]?.sheet
+    const baseNpc = sheet
+      ? {
+          ...sheet,
+          id: sheet.id,
+          type: "npc" as const,
+          side: "party" as const,
+          initiative: rollInitiative({ type: "npc", statBlock: sheet.statBlock, sheet: sheet.sheet }, rollD20()),
+          ...slotFlags({ phase: "pending" }),
+        }
+      : {
+          id: comp.id,
+          name: comp.name,
+          type: "npc" as const,
+          side: "party" as const,
+          image: "",
+          archetype: comp.archetype ?? "Companion",
+          race: comp.race ?? "Human",
+          appearance: `${comp.name}, traveling companion.`,
+          ...(comp.statBlock ? { statBlock: comp.statBlock } : {}),
+          initiative: rollD20(),
+          ...slotFlags({ phase: "pending" }),
+        }
+    const carriedHp = was?.hitPoints ?? comp.hitPoints
+    const npcChar =
+      sheet || comp.statBlock
+        ? carriedHp !== undefined
+          ? withHitPoints(baseNpc, carriedHp)
+          : withStartingHitPoints(baseNpc)
+        : carriedHp !== undefined
+          ? {
+              ...baseNpc,
+              hitPoints: carriedHp,
+              healthPercent: comp.maxHitPoints ? Math.round((carriedHp / comp.maxHitPoints) * 100) : 100,
+            }
+          : withStartingHitPoints(baseNpc)
+    characters.push(npcChar as TurnCharacter)
+    presentIds.add(comp.id)
   }
 
   // Persistent familiars, steeds, companions, and long-duration summons travel with their summoner across scenes.

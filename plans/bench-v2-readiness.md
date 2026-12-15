@@ -130,22 +130,22 @@ Goal: Close the benchable roleplay, branching, identity-reactivity, and companio
 
 ### Substages
 
-- [ ] **3.1 Many Ways Through a Scene & Improvised Resolution** (`exit-check-service.ts`, `roll-requirement-service.ts`, `lib/wiki-adventures/compiler.ts`, Myr encounters):
+- [x] **3.1 Many Ways Through a Scene & Improvised Resolution** (`exit-check-service.ts`, `roll-requirement-service.ts`, `lib/wiki-adventures/compiler.ts`, Myr encounters):
   - Add typed **improvised resolution** support to `exit-check-service.ts`: when a hero resolves an encounter's authored `objective` via a plausible unlisted approach backed by settled rolls or world state, the engine validates objective completion and transitions cleanly instead of railroading.
   - Add authored **tag-gated options** (`requires: { class?, species?, background? }`) in encounter frontmatter/compiler and pass eligible options to the GM prompt without leaking them to ineligible heroes.
   - Author talk/sneak/fight/avoid-fight GM notes, at least 10 new branching encounters across Myr (raising branching from **28/75 → ≥38/75 = ≥50%**), and class/species/background-gated options across all four adventures.
   - Add a deterministic multi-outcome test driving a single encounter to **3 distinct outcomes** (talk, sneak, fight).
   - Flip the verified `Type Anything` and `Many Ways Through a Scene` milestones in `lib/vision.ts`.
-- [ ] **3.2 Hero Identity Reactivity & Roleplay Heroic Inspiration** (`heroic-inspiration.ts`, `roll-requirement-service.ts`, `narrative-generation-service.ts`, `story/prompt.ts`):
+- [x] **3.2 Hero Identity Reactivity & Roleplay Heroic Inspiration** (`heroic-inspiration.ts`, `roll-requirement-service.ts`, `narrative-generation-service.ts`, `story/prompt.ts`):
   - Inject concise structured **hero identity tags** (species, class, subclass, background, origin hook/goals) into GM prompts so NPCs and narration consistently react to hero identity.
   - Add an engine-bounded **Roleplay Heroic Inspiration** award path (`awardInspiration: { heroId, reason, trait }`): engine enforces SRD 5.2.1 cap (no stacking above 1), per-scene rate limit, and rejects unearned player begs.
   - Flip `Acting to your background earns Inspiration` (and tag reactivity once verified across encounters) in `lib/vision.ts`.
-- [ ] **3.3 Companion Recruitment, Approval, Camp Talks & Cross-Scene NPC Goals** (`story/world-state.ts`, `story/approval.ts`, `sheet/rest.ts`, `story/journal-book.ts`, `packages/ui/src/stage/`):
+- [x] **3.3 Companion Recruitment, Approval, Camp Talks & Cross-Scene NPC Goals** (`story/world-state.ts`, `story/approval.ts`, `sheet/rest.ts`, `story/journal-book.ts`, `packages/ui/src/stage/`):
   - **Recruitable companions:** Allow authored NPCs to join the party and travel across scenes and adventures with persisted state/sheet.
   - **Engine-owned Companion Approval:** Persisted `approval: Record<npcId, number>` (`-100..100`, bands: Hostile / Wary / Neutral / Warm / Devoted), bounded per-turn GM/encounter deltas (`approvalPatch`, max ±10 with reason), visible in UI/Journal, feeding companion dialogue tone and triggering departure below threshold.
   - **One-on-one companion talks & Long Rest camp scenes:** Optional structured camp beat before a Long Rest settles (swap companions, talk one-on-one, store gear) plus persisted **cross-scene NPC goals** (`npcGoals` in `worldState`).
   - Flip the verified `Approval and Banter`, `Companions Who Join the Party`, and `NPC goals that carry on across scenes` milestones in `lib/vision.ts`.
-- [ ] **3.4 Candidate Probes:** Record GM-judgment probe candidates for improvised exits, tag-gated options, genuine vs. begged Roleplay Inspiration, and companion approval/departure handling.
+- [x] **3.4 Candidate Probes:** Record GM-judgment probe candidates for improvised exits, tag-gated options, genuine vs. begged Roleplay Inspiration, and companion approval/departure handling.
 
 ### Phase 3 Exit Criteria
 - Deterministic tests cover improvised exits, 3-outcome scene branching, tag-gated paths, Roleplay Inspiration cap/beg-refusal, companion recruitment/approval/departure, camp talks, and cross-scene NPC goals.
@@ -212,6 +212,6 @@ Goal: Verify Tier 2, Tier 3, and Tier 4 rules in real playable encounters, stren
 | **Phase 0** | SRD 5.2.1 Rules Audit, 339-Spell / 258-Item Disposition & Baseline Refresh | Done (2026-12-15) |
 | **Phase 1** | Engine Foundations (Time, Persistent Objects, Weight, Light, 3D Levels, Underwater/Mounted, Stealth Sightlines) | Done (2026-12-15) |
 | **Phase 2** | Spells & Magic Items Parity (0 `partly`, audited `run`, ≥90% `run` spells, full disposition) | Done (2026-12-15) |
-| **Phase 3** | Agency, Roleplay & Companions (Branching ≥50%, Improvised Exits, Tags/Inspiration, Recruitment/Approval/Camp/Goals) | Not started |
+| **Phase 3** | Agency, Roleplay & Companions (Branching ≥50%, Improvised Exits, Tags/Inspiration, Recruitment/Approval/Camp/Goals) | Done (2026-12-15) |
 | **Phase 4** | Split Party (Cross-Host Per-Hero Encounters, Journal & Knowledge Isolation, Regrouping) | Not started |
 | **Phase 5** | Tier 2–4 High-Level Play, Zero-Ruling-Fault Scorer, `bench-v2` Curation & Freeze Gate | Not started |

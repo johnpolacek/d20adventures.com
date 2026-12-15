@@ -96,6 +96,8 @@ If the adventurers previously sided with Barok, he’ll be more accommodating an
 
 **The door guard never speaks.** He answers with a nod, a look or a hand on his hilt, and leaves all talk to Barok.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Present the invitations cleanly, name-drop Lady Astrid, or flatter Barok (Persuasion or Deception DC 13) to sweep inside without trouble. **Sneak:** Slip in behind a loud noble retinue or scale the side service hedge (Stealth DC 14) to bypass the door list. **Fight:** Attacking Barok and the door guards ruins the masquerade cover immediately and brings the manor watch down on the steps.
+
 ## Transitions
 
 - To [[encounter:inside-the-ball]] when Barok waves the party up the stairs, or they get in another way, by the end of the second round at the latest.

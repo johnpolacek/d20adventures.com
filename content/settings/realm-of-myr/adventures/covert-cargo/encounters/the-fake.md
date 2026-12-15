@@ -77,6 +77,8 @@ Poppen and Thalbern hide in different places and do not know of each other. Popp
 
 Aelar and his guard are here only to trade the crate. Once Silas hands over the payment they leave the boat, go up the bank trail into the woods and do not come back. They take no side in anything that happens after.
 
+**Approaches (Talk / Sneak / Fight):** **Talk:** Play Silas and Aelar against each other over the counterfeit claim (Deception or Persuasion DC 14) to fracture their bargain without violence. **Sneak:** Use the heated argument as cover to slip aboard, cut the mooring line, or vanish into the woods (Stealth DC 13). **Fight:** Attacking during the standoff immediately triggers steel on deck (`battle-on-the-boat`), though Aelar prefers to break away into the trees rather than die for Silas's cargo.
+
 ## Transitions
 
 - To [[encounter:battle-on-the-boat]] when Lyra, Poppen, or Thalbern attack.

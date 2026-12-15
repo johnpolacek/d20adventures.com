@@ -1,6 +1,7 @@
 import type { CityMap } from "../citymap"
 import type { RuntimeArtifacts, RuntimeEncounter } from "../wiki-adventures/types"
-import type { KnownLore, LockedLore, LoreBlock, LoreEntry, QuestChapter, QuestFact, QuestJournal, QuestStanding } from "./journal"
+import { APPROVAL_DISPOSITIONS, approvalBand } from "./companions"
+import type { KnownLore, LockedLore, LoreBlock, LoreEntry, QuestChapter, QuestCompanionStanding, QuestFact, QuestJournal, QuestStanding } from "./journal"
 import { type FactionTier, factionTier, normalizeWorldState, type WorldState } from "./world-state"
 
 // The player's journal, worked out from the adventure's content and how far the party has come. Pure. The hosts run it
@@ -141,6 +142,22 @@ function standings(content: JournalContent, progress: JournalProgress): QuestSta
   return all.sort((a, b) => Math.abs(b.standing.score) - Math.abs(a.standing.score) || a.i - b.i).map((s) => s.standing)
 }
 
+function companionStandings(content: JournalContent, progress: JournalProgress): QuestCompanionStanding[] {
+  const ws = normalizeWorldState(progress.worldState)
+  const ids = new Set([...Object.keys(ws.companions ?? {}), ...Object.keys(ws.approval ?? {})])
+  const out: QuestCompanionStanding[] = []
+  for (const id of ids) {
+    if (ws.deadNpcs[id]) continue
+    const comp = ws.companions?.[id]
+    const score = ws.approval?.[id] ?? 0
+    const band = approvalBand(score)
+    const name = comp?.name ?? content.artifacts.entities.npcProfiles[id]?.title ?? id
+    const status = comp?.departed ? "departed" : comp && !comp.active ? "camp" : "active"
+    out.push({ id, name, score, band, disposition: APPROVAL_DISPOSITIONS[band], status })
+  }
+  return out.sort((a, b) => Math.abs(b.score) - Math.abs(a.score) || a.name.localeCompare(b.name))
+}
+
 /** The quest journal: the adventure, its part, the objective in hand, what is settled, and every faction's standing. */
 export function questJournal(content: JournalContent, progress: JournalProgress): QuestJournal {
   const { manifest, encounters } = content.artifacts
@@ -152,12 +169,14 @@ export function questJournal(content: JournalContent, progress: JournalProgress)
   // The objective in hand: this scene's, or the last scene's that had one. An ending has none.
   const ending = current ? current.transitions.length === 0 : false
   const withObjective = current?.objective ? current : ending ? undefined : [...path].reverse().map((id) => encounters[id]).find((e) => e?.objective)
+  const companions = companionStandings(content, progress)
   return {
     title: manifest.title,
     ...(chapter ? { chapter } : {}),
     ...(withObjective?.objective ? { objective: { title: withObjective.title, text: withObjective.objective } } : {}),
     facts: facts(content, progress, path),
     standings: standings(content, progress),
+    ...(companions.length ? { companions } : {}),
     ...(progress.chapters?.length ? { chapters: progress.chapters } : {}),
   }
 }
