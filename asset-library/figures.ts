@@ -113,6 +113,7 @@ export async function addFigure(
     held = true
     // Held whole: the ease from the clip before would never finish with the mixer stopped.
     const action = playing
+    armed?.before()
     mixer.stopAllAction()
     action.reset().play()
     action.time = seconds
@@ -123,6 +124,7 @@ export async function addFigure(
   }
   const tick = (now: number) => {
     if (!alive) return
+    armed?.before()
     if (!held) mixer.update(Math.min(0.1, (now - last) / 1000))
     carried?.update(playing?.getClip().name === "Fall" ? Math.max(0, 1 - playing.time / 0.5) : 1)
     wielded()

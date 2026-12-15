@@ -261,6 +261,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick)
       if (document.hidden) return void (last = now)
+      r.armed?.before()
       r.mixer?.update(Math.min(0.1, (now - last) / 1000))
       // A staff is let fall as its bearer goes down: the game says how far down, and here the fall's own clip does.
       r.carried?.update(r.action?.getClip().name === "Fall" ? Math.max(0, 1 - r.action.time / 0.5) : 1)

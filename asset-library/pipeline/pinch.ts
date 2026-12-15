@@ -81,7 +81,7 @@ function spread(r: { chain: number[]; points: number[]; ring: number[] }, at: (i
 }
 
 // Every joint of `names` on both sides, measured over the clips given. A joint the skeleton has no bones for is null.
-export function pinch(doc: Document, clips: Animation[], names: string[]): Record<string, Pinch> {
+export function pinch(doc: Document, clips: Animation[], names: string[], sample = posed): Record<string, Pinch> {
   const skin = doc.getRoot().listSkins()[0]
   const joints = skin?.listJoints() ?? []
   const bind = skin?.getInverseBindMatrices()
@@ -160,7 +160,7 @@ export function pinch(doc: Document, clips: Animation[], names: string[]): Recor
   }
 
   for (const clip of clips) {
-    const world = posed(clip)
+    const world = sample(clip)
     const positions = positionsAt(doc, prim, clip)
     const long = Math.max(...clip.listSamplers().map((s) => s.getInput()?.getMax([0])[0] ?? 0))
     for (let f = 0; f <= Math.ceil(long * FRAMES); f++) {

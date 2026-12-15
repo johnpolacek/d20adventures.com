@@ -9,8 +9,8 @@
 // and the figure's bone is turned as far from a rest of its own in which its arms and legs point as the library's do.
 // A bone copied without that comes out as far over-turned as the two rests differ.
 //
-// The hips are carried as the library's are, scaled by how tall the two stand at the hip. Nothing is done for feet
-// that slide or hands that miss: the limbs are other lengths.
+// The hips are carried as the library's are, scaled by how tall the two stand at the hip. Different limb lengths can
+// leave feet sliding or hands off target. Stage fits the hands to each archer after playback (figures/shot.ts).
 //
 // A hand is lined up whole, by the way its fingers run and the way its palm faces, and each finger by the way it
 // points. A finger curls about the line across its knuckles, and that line is the hand's own: lined up by the forearm

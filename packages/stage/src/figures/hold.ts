@@ -2,15 +2,14 @@
 // Rodin's model rigged by Hyper3D or Meshy), moved by clips borrowed from a library (retarget.ts). And a staff, which
 // such a figure carries at all times (`carry`, at the foot of this file).
 //
-// fight.ts arms a figure rig.py rigged: its hand is one bone, so a weapon is stood on an open palm, and its clips are
-// written turns, so the arms are put where a shot wants them after the clip has played. Here the clip is a whole
-// move already and the hand has its fingers. So the weapon is seated across the palm under the knuckles, the fingers
-// are closed round it while it shows, a bow is stood upright along the arrow's line, and its string goes back with the
-// hand that draws it until the clip looses it. A sling's cords are held in the fist and its pouch swings from them.
+// Like fight.ts, finish the shot after the clip has played. Here the fingers close on the grip, so the solver
+// aims the wrist with the grip seated under the knuckles. The string follows the hook of the drawing fingers.
 
 import * as THREE from "three"
 import { IN_HAND, SLUNG, THROWN } from "./clips"
 import type { Armed } from "./fight"
+import { rigFor, type ClipPose, type Pose } from "./ik"
+import { poseShot, shotPhase, type ShotTargets } from "./shot"
 import { heldBy, staff, wayThrough } from "./props"
 import { sword as armingSword, bow as longbow, dagger as daggerOf, disposeWeaponGroup, sling as slingOf, type Weapon } from "./weapons"
 
@@ -169,7 +168,9 @@ function grip(h: Hand, turns: Map<string, [number, number, number]>) {
 }
 
 // Call with the figure at rest, before any clip has moved it.
-export function wield(root: THREE.Object3D): Armed {
+export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>): Armed {
+  const rig = rigFor(root)
+  let previous: Pose | undefined
   root.updateWorldMatrix(true, true)
   const bones = skeleton(root)
   const hands = { L: hand(bones, "L"), R: hand(bones, "R") }
@@ -219,7 +220,7 @@ export function wield(root: THREE.Object3D): Armed {
 
   // How the bow lay in the hand at the last moment it was drawn and raised.
   let aimed: THREE.Quaternion | null = null
-  const shoot = (bow: Weapon, t: number, loosed: number) => {
+  const shoot = (bow: Weapon, t: number, loosed: number, weight = 0, pose?: Pose | ClipPose) => {
     const [bowHand, drawHand] = [hands[bow.hand], hands[bow.hand === "L" ? "R" : "L"]]
     const string = strings.get(bow)
     if (!bowHand || !drawHand || !string) return
@@ -230,9 +231,27 @@ export function wield(root: THREE.Object3D): Armed {
     root.updateWorldMatrix(true, true)
     // The string lies in the hook of the first two fingers at their middle joints, the arrow's nock between them, and
     // not at the knuckles: there it ran into the back of the hand.
-    const [index2, middle2] = [at(`${right}HandIndex2`), at(`${right}HandMiddle2`)]
-    const [grip, pull, hips, chest] = [at(`${left}Hand`), index2 && middle2 ? index2.lerp(middle2, 0.5) : at(`${right}HandMiddle1`), at("Hips"), at("Spine2")]
+    const hook = () => {
+      const [index, middle] = [at(right + "HandIndex2"), at(right + "HandMiddle2")]
+      return index && middle ? index.lerp(middle, 0.5) : at(right + "HandMiddle1")
+    }
+    const contact = hook()
+    if (!contact) return
+    const phase = shotPhase(t, loosed)
+    // The portrait clip already has a keyed return, finger curls and corrective shapes.
+    if (posedShot) phase.raise *= 1 - THREE.MathUtils.smoothstep(t - loosed, 0.16, 0.42)
+    const solved = weight > 0 && poseShot(rig, bow.hand, phase, weight, contact, targets)
+    if (pose) rig.restore(pose)
+    const [grip, pull, hips, chest] = [at(left + "Hand"), hook(), at("Hips"), at("Spine2")]
     if (!grip || !pull || !hips || !chest) return
+    if (solved) {
+      // The socket stays fixed through the fingers, including when scrubbing backwards.
+      bow.group.quaternion.copy(string.seated)
+      const to = bow.group.worldToLocal(pull)
+      const exit = posedShot ? THREE.MathUtils.clamp((t - loosed) / 0.065, 0, 1) : Number(!drawn)
+      string.update(exit < 1 && to.z < -0.17 ? to : null, 1 - exit)
+      return
+    }
     // The bow hangs in the hand until the hand is raised, then stands upright along the arrow's line: from the hand
     // that draws to the hand that holds, or the way the figure faces while the two are together.
     const line = grip.clone().sub(pull).setY(0)
@@ -308,13 +327,19 @@ export function wield(root: THREE.Object3D): Armed {
       for (const [w, p] of pouches) if (w !== shown) p.at = null
       return shown
     },
-    after: (clip, t) => {
+    before: () => {
+      if (previous) rig.restore(previous)
+      previous = undefined
+    },
+    after: (clip, t, weight, pose) => {
+      if (clip === "Shoot" || pose) previous = rig.snapshot()
+      if (pose && clip !== "Shoot") rig.restore(pose)
       const need = holds(clip)
       const weapon = need ? weapons.get(need.what) : null
       const h = need ? hands[need.hand] : null
       if (!weapon || !h || weapon !== shown) return
       if (!posedShot || clip !== "Shoot") grip(h, grips.get(weapon.what) ?? new Map())
-      if (weapon.what === "bow") shoot(weapon, t, LOOSED[clip] ?? Number.POSITIVE_INFINITY)
+      if (weapon.what === "bow") shoot(weapon, t, LOOSED[clip] ?? Number.POSITIVE_INFINITY, weight, pose)
       if (weapon.what === "sling") whirl(weapon, t < (SLUNG[clip] ?? Number.POSITIVE_INFINITY))
       // Thrown, it is gone from the hand.
       weapon.group.visible = t < (THROWN[clip] ?? Number.POSITIVE_INFINITY)
@@ -490,6 +515,9 @@ export function carry(root: THREE.Object3D, ground: number) {
     rolled?.quaternion.slerp(flat, weight)
     close(h, GRIP, way ? 0 : weight)
     upper.parent?.updateWorldMatrix(false, true)
+    follow(weight)
+  }
+  const follow = (weight: number) => {
     const grip = root.worldToLocal(wrist.localToWorld(seat.clone()))
     // Planted where it first stood, a hand's width farther from the feet than the hand is: it leans in a little.
     foot ??= new THREE.Vector3(grip.x + side * 0.03, ground, grip.z + 0.05)
@@ -511,6 +539,7 @@ export function carry(root: THREE.Object3D, ground: number) {
   return {
     prop,
     update,
+    follow,
     dispose: () => {
       prop.removeFromParent()
       prop.traverse((m) => {

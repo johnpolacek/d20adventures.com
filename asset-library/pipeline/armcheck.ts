@@ -3,6 +3,7 @@
 // at every frame.
 //
 //   pnpm assets:arms thalbern-rodin-meshy             every clip
+//   pnpm assets:arms thalbern-hi3d Shoot --played     include runtime IK and grips
 //   pnpm assets:arms thalbern-rodin-meshy "Q Shoot"   the clips named, by comma
 //   pnpm assets:arms thalbern-rodin Swing --trace       where each upper arm points, every tenth of a second
 //   pnpm assets:arms thalbern-rodin Swing --where       where the worst-stretched skin of each shoulder lies
@@ -28,8 +29,8 @@ import { readFile } from "node:fs/promises"
 import { type Accessor, type Node } from "@gltf-transform/core"
 import { gltfIO } from "./gltf"
 import { pinch, pinchLines } from "./pinch"
-import { angle, elbowTwist, local, type Mat, mul, positionsAt, skinPoint } from "./pose"
-import { reader } from "./retarget"
+import { angle, elbowTwist, mul, posed as sampleClip, positionsAt, skinPoint } from "./pose"
+import { playedShot } from "./played-shot"
 
 const LIMITS = { elbow: [10, 152], raise: 105, stretch: 2, crush: 3 }
 const FRAMES = 30
@@ -126,7 +127,8 @@ async function main() {
   console.log(`${id}: ${count} points, ${used.length} on the arms, ${[...edges.entries()].map(([name, list]) => `${name} ${list.length}`).join(", ")}`)
   console.log("clip".padEnd(14), "side ", "elbow°    ", "raise°", " upper arm     ", "forearm        ", "hand           ", "shoulder        stretch x, crush x, and when")
   for (const clip of clips) {
-    const read = reader(clip)
+    const shot = process.argv.includes("--played") && clip.getName() === "Shoot" ? playedShot(joints, clip) : null
+    const sample = shot?.sample ?? sampleClip(clip)
     const positions = positionsAt(doc, prim, clip)
     const long = Math.max(...clip.listSamplers().map((s) => s.getInput()?.getMax([0])[0] ?? 0))
     const worst: Record<string, { value: number; at: number }> = {}
@@ -136,16 +138,7 @@ async function main() {
     }
     for (let f = 0; f <= Math.ceil(long * FRAMES); f++) {
       const time = Math.min(long, f / FRAMES)
-      const memo = new Map<Node, Mat>()
-      const world = (node: Node): Mat => {
-        const had = memo.get(node)
-        if (had) return had
-        const up = node.getParentNode()
-        const own = local(read(node, "translation", time), read(node, "rotation", time), node.getScale())
-        const now = up ? mul(world(up), own) : own
-        memo.set(node, now)
-        return now
-      }
+      const world = sample(time)
       const skinned = joints.map((joint, i) => mul(world(joint), binds[i]))
       const at = (name: string) => world(joints[bone(name)]).slice(12, 15)
       const posed = new Map<number, number[]>()
@@ -234,7 +227,8 @@ async function main() {
       const peak = worst[`${side} twist`]
       if (peak) console.log(`    ${side} elbow twist at bends ≥60° peaks at ${peak.value.toFixed(1)}° in ${clip.getName()} at ${peak.at.toFixed(3)} s`)
     }
-    const thin = pinchLines(clip.getName(), pinch(doc, [clip], ["elbow", "wrist"]))
+    const thin = pinchLines(clip.getName(), pinch(doc, [clip], ["elbow", "wrist"], () => sample))
+    shot?.dispose()
     console.log(thin.lines.join("\n"))
     bad.push(...thin.bad)
   }

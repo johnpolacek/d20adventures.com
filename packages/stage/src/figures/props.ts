@@ -298,7 +298,11 @@ export function holdProps(root: THREE.Object3D, ground = 0) {
       if (now.lengthSq() > 1e-6 && want.lengthSq() > 1e-6) fore.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(alongFore, Math.atan2(level.dot(now.clone().cross(want)), now.dot(want))))
     }
     fore.updateWorldMatrix(false, true)
-    const handTurn = upperTurn.clone().multiply(fore.quaternion).multiply(hand.quaternion)
+    follow()
+  }
+  const follow = () => {
+    root.getWorldQuaternion(own)
+    const handTurn = turned(hand)
     const [alongHand, outOfPalm] = seat
     const grip = way
       ? local(hand).add(way.at.clone().sub(rest).applyQuaternion(handTurn))
@@ -315,6 +319,7 @@ export function holdProps(root: THREE.Object3D, ground = 0) {
   return {
     prop,
     update,
+    follow,
     dispose: () => {
       prop.removeFromParent()
       prop.traverse((m) => {

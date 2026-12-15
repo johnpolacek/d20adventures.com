@@ -12,6 +12,7 @@
 import * as THREE from "three"
 import { served } from "../served"
 import { RestingGroup } from "../three-kit"
+import { rigFor } from "./ik"
 import { relaxHands } from "./clips"
 import { gltfLoader } from "./gltf"
 import { wayThrough } from "./props"
@@ -295,7 +296,7 @@ export function bow(length = 1.44, thick = 0.02, portrait = false) {
       arrow.visible = !!to && share > 0 && start.distanceTo(rest) > 0.04
       if (!arrow.visible) return
       arrow.position.copy(start)
-      const line = (portrait ? new THREE.Vector3(-0.022, 0.055, 0) : new THREE.Vector3(thick * 0.9, 0.012, 0)).sub(start).normalize()
+      const line = (portrait ? new THREE.Vector3(-0.022, 0.055, 0) : new THREE.Vector3(-thick * 1.15, 0.05, 0)).sub(start).normalize()
       arrow.quaternion.setFromUnitVectors(up, line)
       // Let the silhouette leave the portrait over two frames.
       if (portrait) arrow.position.addScaledVector(line, 1.4 * (1 - share))
@@ -424,38 +425,12 @@ export function weaponIn(root: THREE.Object3D, what: "sword" | "bow", hand: "L" 
   }
 }
 
-// The arm of `side` brought to reach its wrist to `wrist`, its elbow bent out toward `pole`, both in the figure's own
-// space, over whatever pose the clip gave it by `weight`. Two bones and their lengths: the elbow lies where they meet,
-// on the side of the line from shoulder to wrist that the pole is (as props.ts bends the arm that holds a staff).
-// `bones` are the arm's own when they are not the shared skeleton's: the bone the upper arm hangs from, then the upper
-// arm, forearm and hand.
-export function reachArm(root: THREE.Object3D, side: "L" | "R", wrist: THREE.Vector3, pole: THREE.Vector3, weight: number, bones?: THREE.Object3D[]) {
-  const [chest, upper, fore, hand] = bones ?? ["chest", `upperarm${side}`, `forearm${side}`, `hand${side}`].map((n) => root.getObjectByName(n))
-  if (!chest || !upper || !fore || !hand || weight <= 0) return
-  root.updateWorldMatrix(true, true)
-  const own = root.getWorldQuaternion(new THREE.Quaternion()).invert()
-  const local = (o: THREE.Object3D) => root.worldToLocal(o.getWorldPosition(new THREE.Vector3()))
-  const turned = (o: THREE.Object3D) => own.clone().multiply(o.getWorldQuaternion(new THREE.Quaternion()))
-  const s = local(upper)
-  const [a, b] = [s.distanceTo(local(fore)), local(fore).distanceTo(local(hand))]
-  const to = wrist.clone().sub(s)
-  const d = THREE.MathUtils.clamp(to.length(), Math.abs(a - b) + 1e-3, a + b - 1e-3)
-  to.normalize()
-  const along = (a * a + d * d - b * b) / (2 * a * d)
-  const off = pole.clone().addScaledVector(to, -pole.dot(to)).normalize()
-  const elbow = s
-    .clone()
-    .addScaledVector(to, a * along)
-    .addScaledVector(off, a * Math.sqrt(Math.max(0, 1 - along * along)))
-  const within = turned(chest)
-  const wantUpper = new THREE.Quaternion().setFromUnitVectors(fore.position.clone().normalize(), elbow.clone().sub(s).normalize().applyQuaternion(within.clone().invert()))
-  upper.quaternion.slerp(wantUpper, weight)
-  upper.updateWorldMatrix(false, true)
-  const upperTurn = within.clone().multiply(upper.quaternion)
-  const reached = local(fore)
-  const wantFore = new THREE.Quaternion().setFromUnitVectors(hand.position.clone().normalize(), wrist.clone().sub(reached).normalize().applyQuaternion(upperTurn.invert()))
-  fore.quaternion.slerp(wantFore, weight)
-  fore.updateWorldMatrix(false, true)
+// The public move API takes a figure-local wrist and pole direction.
+export function reachArm(root: THREE.Object3D, side: "L" | "R", wrist: THREE.Vector3, pole: THREE.Vector3, weight: number) {
+  const arm = rigFor(root).limbs.get("arm" + side)
+  if (!arm || weight <= 0) return
+  const hint = arm.upper.getWorldPosition(new THREE.Vector3()).add(pole.clone().applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())))
+  arm.reach(root.localToWorld(wrist.clone()), hint, weight)
 }
 
 // A weapon turned in the world, whatever its hand is doing: upright, with its front (+z) the way `ahead` points, level.

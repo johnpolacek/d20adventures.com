@@ -1,4 +1,6 @@
 import * as THREE from "three"
+import { rigFor } from "./ik"
+import type { ShotTargets } from "./shot"
 import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
 import { disposePropObject } from "../hand-props"
 import type { MaskSource } from "../render/character-mask"
@@ -30,6 +32,8 @@ import type { MoveKind } from "./uses"
 // swipe, a dodge, turned toward whoever it is aimed at, with the sword or bow the move needs in its hand (weapons.ts).
 
 export interface FigureSpec {
+  // Optional adjustments to the default Shoot targets in shot.ts.
+  shot?: Partial<ShotTargets>
   model: string
   farModel?: string
   idle?: string
@@ -109,16 +113,8 @@ const GRASPED = 0.03
 
 // An arm's bones under the shared skeleton's names or Mixamo's, or null when the figure has no such arm.
 function armBones(root: THREE.Object3D, side: "L" | "R") {
-  const bones = new Map<string, THREE.Object3D>()
-  root.traverse((o) => {
-    const name = o.name.replace(/^mixamorig:?/i, "")
-    if (!bones.has(name)) bones.set(name, o)
-  })
-  const long = side === "L" ? "Left" : "Right"
-  const arm = bones.get(`upperarm${side}`) ? [`upperarm${side}`, `forearm${side}`, `hand${side}`] : [`${long}Arm`, `${long}ForeArm`, `${long}Hand`]
-  const found = arm.map((n) => bones.get(n))
-  if (!found.every(Boolean) || !found[0]?.parent) return null
-  return [found[0].parent, ...found] as THREE.Object3D[]
+  const arm = rigFor(root).limbs.get("arm" + side)
+  return arm ? [arm.upper.parent!, arm.upper, arm.lower, arm.end] : null
 }
 
 interface Model {
@@ -340,6 +336,7 @@ export class Models {
     const root = gltf.scene
     for (const name of given.hide ?? []) root.getObjectByName(name)?.removeFromParent()
     // Measured on the figure as it was modelled, before anything poses it.
+    rigFor(root)
     const low = crouchClip(root)
     // A rigged figure with no clips of its own plays the written ones, which are measured on it as it was modelled.
     const rigged = !gltf.animations.length && isRigged(root)
@@ -364,10 +361,11 @@ export class Models {
         ? arm(
             root,
             Object.values(spec.moves ?? {}).filter((c): c is string => !!c),
-            bind.max.y - bind.min.y
+            bind.max.y - bind.min.y,
+            spec.shot
           )
         : hands
-          ? wield(root)
+          ? wield(root, spec.shot)
           : null
     // A staff, for a figure with fingers whose skeleton says it carries one: stood before its materials are made too,
     // and after its weapons are seated, which want the hand as it was modelled.
@@ -615,7 +613,7 @@ export class Models {
       // well out before it, the elbow down and out.
       const sx = g.side === "L" ? 1 : -1
       const wrist = s.clone().add(new THREE.Vector3(-sx * 0.05, -0.3, 0.88).multiplyScalar(arm))
-      reachArm(root, g.side, wrist, new THREE.Vector3(sx, -1, -0.4), k, g.arm)
+      reachArm(root, g.side, wrist, new THREE.Vector3(sx, -1, -0.4), k)
       root.updateWorldMatrix(true, true)
     }
     if (g.gone !== null) g.gone += dt
@@ -808,6 +806,7 @@ export class Models {
         m.armed?.show(showing)
         m.shown = showing
       }
+      m.armed?.before()
       m.mixer.update(step)
       m.carried?.update(1 - f)
       if (m.move) m.armed?.after(m.move.clip, m.move.t, v)
