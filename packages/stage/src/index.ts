@@ -4,6 +4,8 @@ export { DEFAULT_FLAGS, type Flags, TIER_NAMES, TIERS, type TierName } from "./q
 export type { BodyAct, BodyEvent, EffectEvent, EffectKind, Element, PropKind, SoundCue, Voice } from "./effects"
 export { SOUND_CUES } from "./effects"
 export type { Surface } from "./surface"
+export { type Field, type Surface as SdfSurface, surfaceGeometry, surfaceOf } from "./kit/surface"
+export { CAMERA_NEAREST, FULL_FRAME_MM, fovToLens, lensFov, orbitCamera, type OrbitControlsLike, pushCamera } from "./kit/camera"
 export { buildSetGeometry, parseSet, populateCrowd, SetBuildError } from "./spec/build"
 export { AMBIENCE_BEDS, type AmbienceBed, LIMITS, type SetSpec, type SetSpecInput, setSpecSchema } from "./spec/set"
 export { type StagingSpec, type StagingSpecInput, stagingSpecSchema } from "./spec/staging"

@@ -48,6 +48,7 @@ import {
   readSocketSnapshot,
   type SocketSnapshot,
 } from "./socket-tuner"
+import { useHistory } from "./use-history"
 import "./library.css"
 
 // Where a page of the library lives, and where its figures' files are served from.
@@ -192,11 +193,13 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
   const [socketBone, setSocketBone] = useState<string>("")
   const [socketMode, setSocketMode] = useState<"translate" | "rotate" | "scale">("translate")
   const [socketSpace, setSocketSpace] = useState<"local" | "world">("local")
-  const [socketSnap, setSocketSnap] = useState<SocketSnapshot | null>(null)
+  const [socketState, setSocketState] = useState<{ key: string; snap: SocketSnapshot } | null>(null)
   const [socketCustomFile, setSocketCustomFile] = useState<File | null>(null)
   const [socketError, setSocketError] = useState<string | null>(null)
   const [socketCopied, setSocketCopied] = useState(false)
   const socketFileInput = useRef<HTMLInputElement>(null)
+  const socketContextKey = `${figure.id}|${figureRev}|${socketTarget}|${socketBone}|${socketCustomFile?.name ?? ""}|${socketOpen ? 1 : 0}`
+  const socketSnap = socketOpen && socketState?.key === socketContextKey ? socketState.snap : null
 
   // The room: made when a figure is opened, and kept while its detail and its clip change.
   useEffect(() => {
@@ -549,7 +552,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     if (!socketOpen || !r.figure) {
       detachAll()
       r.armed?.show(clip)
-      setSocketSnap(null)
+      setSocketState(null)
       setSocketError(null)
       return
     }
@@ -569,7 +572,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     }
     let activeBoneName = socketBone
     const refreshSnap = () => {
-      if (r.socketObj) setSocketSnap(readSocketSnapshot(r.socketObj, activeBoneName))
+      if (r.socketObj) setSocketState({ key: socketContextKey, snap: readSocketSnapshot(r.socketObj, activeBoneName) })
     }
     gizmo.addEventListener("dragging-changed", onDrag)
     gizmo.addEventListener("objectChange", refreshSnap)
@@ -584,7 +587,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
       r.socketOwned = owned ? obj : null
       r.socketBaseline = { pos: obj.position.clone(), quat: obj.quaternion.clone(), scale: obj.scale.clone() }
       gizmo.attach(obj)
-      setSocketSnap(readSocketSnapshot(obj, boneName))
+      setSocketState({ key: socketContextKey, snap: readSocketSnapshot(obj, boneName) })
     }
 
     const mountTarget = async () => {
@@ -627,7 +630,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     }
     // Mode and space update in place below without remounting the prop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [socketOpen, socketTarget, socketBone, socketCustomFile, figureRev])
+  }, [socketContextKey])
 
   useEffect(() => {
     const gizmo = room.current?.gizmo
@@ -654,14 +657,41 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     return () => window.removeEventListener("keydown", key)
   }, [socketOpen])
 
+  const socketTransform = useMemo(
+    () => (socketSnap ? { position: socketSnap.position, rotationDeg: socketSnap.rotationDeg, scale: socketSnap.scale } : null),
+    [socketSnap]
+  )
+
+  const restoreSocket = useCallback(
+    (step: Pick<SocketSnapshot, "position" | "rotationDeg" | "scale">) => {
+      const r = room.current
+      if (!r?.socketObj) return
+      applySocketTransform(r.socketObj, step)
+      setSocketState((prev) => {
+        if (!prev) return prev
+        const fresh = readSocketSnapshot(r.socketObj!, prev.snap.bone)
+        return {
+          ...prev,
+          snap: { ...fresh, position: step.position, rotationDeg: step.rotationDeg, scale: step.scale },
+        }
+      })
+    },
+    []
+  )
+
+  const socketHistory = useHistory(socketTransform, restoreSocket, {
+    enabled: socketOpen && socketTransform !== null,
+    resetKey: socketContextKey,
+  })
+
   const nudgeSocket = useCallback(
     (patch: { position?: [number, number, number]; rotationDeg?: [number, number, number]; scale?: [number, number, number] }) => {
       const r = room.current
       if (!r?.socketObj || !socketSnap) return
       applySocketTransform(r.socketObj, patch)
-      setSocketSnap(readSocketSnapshot(r.socketObj, socketSnap.bone))
+      setSocketState({ key: socketContextKey, snap: readSocketSnapshot(r.socketObj, socketSnap.bone) })
     },
-    [socketSnap]
+    [socketContextKey, socketSnap]
   )
 
   const resetSocket = useCallback(() => {
@@ -670,8 +700,8 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     r.socketObj.position.copy(r.socketBaseline.pos)
     r.socketObj.quaternion.copy(r.socketBaseline.quat)
     r.socketObj.scale.copy(r.socketBaseline.scale)
-    setSocketSnap(readSocketSnapshot(r.socketObj, socketSnap.bone))
-  }, [socketSnap])
+    setSocketState({ key: socketContextKey, snap: readSocketSnapshot(r.socketObj, socketSnap.bone) })
+  }, [socketContextKey, socketSnap])
 
   const copySocketJson = useCallback(async () => {
     if (!socketSnap) return
@@ -788,7 +818,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
       </div>
       {socketOpen && (
         <div
-          className={`absolute bottom-3 left-3 w-80 ${PANEL}`}
+          className={`absolute bottom-3 left-3 w-[360px] max-w-[calc(100vw-24px)] ${PANEL}`}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault()
@@ -796,11 +826,17 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
             if (f && /\.(glb|gltf)$/i.test(f.name)) pickSocketFile(f)
           }}
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="font-mono text-4xs uppercase tracking-wider opacity-75">Socket Tuner</span>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <button type="button" className={pill(false)} onClick={() => socketFileInput.current?.click()}>
                 Load .glb
+              </button>
+              <button type="button" className={pill(false)} disabled={!socketHistory.canUndo} title="Undo (⌘Z)" onClick={socketHistory.undo}>
+                Undo
+              </button>
+              <button type="button" className={pill(false)} disabled={!socketHistory.canRedo} title="Redo (⇧⌘Z)" onClick={socketHistory.redo}>
+                Redo
               </button>
               <button type="button" className={pill(false)} onClick={resetSocket}>
                 Reset
@@ -903,7 +939,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
                 </div>
               ))}
               <div className="opacity-55">
-                quat [{socketSnap.quaternion.join(", ")}] · drop a .glb here
+                quat [{socketSnap.quaternion.join(", ")}] · ⌘Z undo · drop a .glb here
               </div>
             </div>
           )}
@@ -1047,6 +1083,9 @@ function CharacterView({ character, params }: { character: Character; params: Pa
   )
 }
 
+// 36mm full-frame focal-length presets for the place viewer.
+const LENS_PRESETS = [24, 35, 50, 85] as const
+
 // ── A place, assembled and live: a variant, empty or with one of its encounters, as the stage shows it or cut open ──
 function PlaceView({ place, params }: { place: Place; params: Params }) {
   const config = useContext(Config)
@@ -1082,10 +1121,15 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   // Where the camera can jump to in the scene now showing, and where it last went.
   const [nav, setNav] = useState<Nav | null>(null)
   const [at, setAt] = useState("")
+  const [lensMm, setLensMm] = useState<number | null>(null)
+  const onLens = useCallback((mm: number) => setLensMm(Math.round(mm)), [])
   const onNav = useCallback((n: Nav | null) => {
     setNav(n)
     // A look change restores the camera in place. Keep the matching shot in the share URL.
-    if (n) setAt((previous) => n.open || (n.shots.some((s) => s.key === previous) ? previous : ""))
+    if (n) {
+      setAt((previous) => n.open || (n.shots.some((s) => s.key === previous) ? previous : ""))
+      if (n.lensMm) setLensMm(Math.round(n.lensMm()))
+    }
   }, [])
   useEffect(() => {
     const short = env.key.startsWith(`${config.setting}/`) ? env.key.slice(config.setting.length + 1) : env.key
@@ -1140,6 +1184,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
         figures={config.figures}
         onNav={onNav}
         onPick={setAt}
+        onLens={onLens}
       />
       <div className={`absolute top-3 right-3 max-w-[420px] ${PANEL}`}>
         <div className="up-lib-title">{named(env.title)}</div>
@@ -1320,12 +1365,29 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
             </div>
           ) : null
         })}
+        {!painting && nav?.lens && (
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Focal length">
+            <span className="w-12 opacity-60">Lens</span>
+            {LENS_PRESETS.map((mm) => (
+              <button
+                key={mm}
+                type="button"
+                className={pill(lensMm !== null && Math.abs(lensMm - mm) <= 1)}
+                aria-pressed={lensMm !== null && Math.abs(lensMm - mm) <= 1}
+                onClick={() => nav.lens?.(mm)}
+              >
+                {mm}mm
+              </button>
+            ))}
+            {lensMm !== null && <span className="ml-1 font-mono text-4xs opacity-65">{lensMm}mm</span>}
+          </div>
+        )}
         <div className="font-mono text-4xs opacity-75">
           {alternative && selected === other ? alternative.description : `${env.objects} parts · ${env.shots} shots · ${env.paintings} paintings`}
           {env.room ? ` · ${env.room[0].toFixed(1)} × ${env.room[1].toFixed(1)} m` : ""}
         </div>
         <div className="up-lib-hint text-4xs opacity-55">
-          {painting ? "Drag to look around · scroll to zoom · the camera stands where the paintings were made" : "Drag to turn · scroll to zoom · right-drag to slide · W A S D to fly · click a character"} · H hides the panels
+          {painting ? "Drag to look around · scroll to zoom · the camera stands where the paintings were made" : "Drag to turn · scroll to zoom · right-drag to slide · W A S D to fly · I J K L to orbit · [ ] or - = to dolly · click a character"} · H hides the panels
         </div>
       </div>
     </>

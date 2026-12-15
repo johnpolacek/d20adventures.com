@@ -7,6 +7,7 @@
 // the library stand as figures. A set with a room and no look is cut open about that room.
 
 import type { Stage, TierName } from "@d20/stage"
+import { CAMERA_NEAREST, fovToLens, lensFov, orbitCamera, pushCamera } from "@d20/stage/kit/camera"
 import { onFootprint } from "@d20/stage/spec/walk"
 import { alternativeFor } from "./alternatives"
 import { addFigure, castRings, crowdShade } from "./figures"
@@ -28,6 +29,8 @@ export interface SceneOptions {
   onProgress?: (status: string) => void
   // A cast member was clicked in the scene, and the camera has gone to them.
   onPick?: (shot: string) => void
+  // Fired when the camera's 36mm full-frame focal length changes (preset click, shot jump, or console call).
+  onLens?: (mm: number) => void
   // A painted set as the game plays it, from its painted points: "current", or a day to show the paintings as they
   // stood then (paintings.ts). Left out, the set is shown as built.
   painted?: string
@@ -52,6 +55,11 @@ export interface Scene {
   shots: Spot[]
   open: string
   go: (shot: string) => void
+  // Set or read the camera's 36mm full-frame focal length, dolly along its sightline, or orbit its target.
+  lens: (mm: number) => void
+  lensMm: () => number
+  push: (metres: number) => void
+  orbit: (rightRad: number, upRad: number) => void
   // Where the camera is now, as a look's shot is written: for finding a view by flying to it.
   view: () => string
   stop: () => void
@@ -99,13 +107,14 @@ const lens = (w: number, d: number) => Math.round(Math.min(40, Math.max(8, (2 * 
 export const hasIso = (set: string, room: unknown) => !!LOOKS[set] || !!room
 
 // A camera that goes anywhere: no walls stop it, it looks from any height, the wheel moves it toward what the pointer
-// is on, and W A S D or the arrows fly it, with Q and E for down and up and Shift for speed.
+// is on, W A S D or the arrows fly it (Q and E for down and up), I J K L orbit its target, [ ] or - = dolly along its
+// line of sight, and Shift speeds all of them up.
 function roam(stage: Stage) {
   const c = stage.controls
   if (!c) return () => {}
   ;(stage as unknown as { collide: () => void }).collide = () => {}
   c.maxPolarAngle = Math.PI * 0.97
-  c.minDistance = 0.4
+  c.minDistance = CAMERA_NEAREST
   c.maxDistance = 900
   c.zoomToCursor = true
   const free = () => {
@@ -124,11 +133,24 @@ function roam(stage: Stage) {
     KeyE: [0, 1, 0],
     KeyQ: [0, -1, 0],
   }
+  // Non-colliding orbit (I/J/K/L) and sightline dolly push (= / - or ] / [) keys — keeps R/B/M/X/P/V/H free.
+  const ORBIT_KEYS: Record<string, [number, number]> = {
+    KeyL: [1, 0],
+    KeyJ: [-1, 0],
+    KeyI: [0, 1],
+    KeyK: [0, -1],
+  }
+  const PUSH_KEYS: Record<string, number> = {
+    Equal: 1,
+    BracketRight: 1,
+    Minus: -1,
+    BracketLeft: -1,
+  }
   const held = new Set<string>()
   let fast = false
   const down = (e: KeyboardEvent) => {
     fast = e.shiftKey
-    if (!KEYS[e.code] || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement | null)?.closest?.("input, textarea, select")) return
+    if (!(KEYS[e.code] || ORBIT_KEYS[e.code] || PUSH_KEYS[e.code]) || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")) return
     e.preventDefault()
     if (!held.size) c.dispatchEvent({ type: "start" } as never)
     held.add(e.code)
@@ -156,14 +178,31 @@ function roam(stage: Stage) {
     ;[fx, fz] = [fx / n, fz / n]
     const pace = Math.min(40, Math.max(2.5, Math.hypot(c.target.x - px, c.target.y - py, c.target.z - pz) * 0.25)) * (fast ? 3 : 1) * dt
     let [mx, my, mz] = [0, 0, 0]
+    let pushDir = 0
+    let orbitX = 0
+    let orbitY = 0
     for (const k of held) {
-      const [side, rise, ahead] = KEYS[k]
-      mx += (fx * ahead - fz * side) * pace
-      my += rise * pace
-      mz += (fz * ahead + fx * side) * pace
+      if (KEYS[k]) {
+        const [side, rise, ahead] = KEYS[k]
+        mx += (fx * ahead - fz * side) * pace
+        my += rise * pace
+        mz += (fz * ahead + fx * side) * pace
+      } else if (PUSH_KEYS[k]) {
+        pushDir += PUSH_KEYS[k]
+      } else if (ORBIT_KEYS[k]) {
+        orbitX += ORBIT_KEYS[k][0]
+        orbitY += ORBIT_KEYS[k][1]
+      }
     }
-    cam.position.set(px + mx, py + my, pz + mz)
-    c.target.set(c.target.x + mx, c.target.y + my, c.target.z + mz)
+    if (mx || my || mz) {
+      cam.position.set(px + mx, py + my, pz + mz)
+      c.target.set(c.target.x + mx, c.target.y + my, c.target.z + mz)
+    }
+    if (pushDir) pushCamera(cam, c, pushDir * pace)
+    if (orbitX || orbitY) {
+      const turn = Math.PI * 0.5 * (fast ? 2 : 1) * dt
+      orbitCamera(cam, c, orbitX * turn, orbitY * turn)
+    }
   })
   return () => {
     cancelAnimationFrame(frame)
@@ -548,11 +587,47 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
     const [deg, r] = [(n: number) => (n * 180) / Math.PI, (n: number) => Math.round(n * 10) / 10]
     return `iso: "${r(deg(Math.atan2(d.x, d.z)))},${r(deg(Math.asin(d.y / d.length())))},${r(d.length())},${r(stage.camera.fov)}", isoat: "${r(at.x)},${r(at.z)},${r(at.y)}"`
   }
+  let lockedLens: number | null = null
+  const camState = () => (stage as unknown as { cam?: { activeFov?: number | null; transition?: { to: { fov: number } } | null; finishMoveToIdle?: () => void } }).cam
+  const lensMm = () => lockedLens ?? fovToLens(stage.camera.fov, stage.camera.aspect || 1)
+  const setLens = (mm: number) => {
+    if (!Number.isFinite(mm) || mm <= 0) return
+    const clamped = Math.max(8, Math.min(400, mm))
+    lockedLens = clamped
+    const c = camState()
+    if (c) {
+      c.finishMoveToIdle?.()
+      c.activeFov = null
+    }
+    stage.camera.fov = lensFov(clamped, stage.camera.aspect || 1)
+    stage.camera.updateProjectionMatrix()
+    o.onLens?.(clamped)
+  }
+  const watchLens = new ResizeObserver(() => {
+    if (lockedLens === null) return
+    stage.camera.fov = lensFov(lockedLens, stage.camera.aspect || 1)
+    stage.camera.updateProjectionMatrix()
+  })
+  watchLens.observe(container)
+  stops.push(() => watchLens.disconnect())
+  const baseGo = go
+  const goTracked = (shot: string, instant = false) => {
+    lockedLens = null
+    baseGo(shot, instant)
+    const targetFov = camState()?.transition?.to.fov ?? stage.camera.fov
+    o.onLens?.(fovToLens(targetFov, stage.camera.aspect || 1))
+  }
+  const push = (metres: number) => pushCamera(stage.camera, stage.controls, metres)
+  const orbit = (rightRad: number, upRad: number) => orbitCamera(stage.camera, stage.controls, rightRad, upRad)
   return {
     stage,
     shots,
     open,
-    go,
+    go: goTracked,
+    lens: setLens,
+    lensMm,
+    push,
+    orbit,
     view,
     stop: () => {
       for (const stop of stops.reverse()) stop()
@@ -592,5 +667,21 @@ async function openPainted(container: HTMLElement, o: SceneOptions, set: SetLike
   const all: Spot[] = staging?.shot ? [{ key: staging.shot, label: "Opening" }, ...shots] : shots
   const open = all[0]?.key ?? ""
   if (open) stage.shot(open.startsWith("point:") ? (pointShot(open.slice(6)) as never) : open, { instant: true })
-  return { stage, shots: all, open, go, view: () => "", stop: () => stage.dispose() }
+  return {
+    stage,
+    shots: all,
+    open,
+    go,
+    lens: (mm: number) => {
+      if (!Number.isFinite(mm) || mm <= 0) return
+      stage.camera.fov = lensFov(mm, stage.camera.aspect || 1)
+      stage.camera.updateProjectionMatrix()
+      o.onLens?.(mm)
+    },
+    lensMm: () => fovToLens(stage.camera.fov, stage.camera.aspect || 1),
+    push: () => {},
+    orbit: () => {},
+    view: () => "",
+    stop: () => stage.dispose(),
+  }
 }

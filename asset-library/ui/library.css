@@ -392,6 +392,11 @@ body:has(.up-lib-open:is(.is-bare, .is-expanded)) [data-site-header] {
   background: var(--up-slot);
   color: var(--up-slot-text);
 }
+.up-lib-pill:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
 
 /* A version of a figure, to pick in the character's panel. */
 .up-lib-version {

@@ -14,6 +14,10 @@ export interface Nav {
   shots: Spot[]
   open: string
   go: (shot: string) => void
+  lens?: (mm: number) => void
+  lensMm?: () => number
+  push?: (metres: number) => void
+  orbit?: (rightRad: number, upRad: number) => void
 }
 
 export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { beforeShadows?: boolean; beforeMaterials?: boolean; beforePost?: boolean; beforeVfx?: boolean; beforeAA?: boolean; fixedDpr?: boolean; onNav: (nav: Nav | null) => void; onPick: (shot: string) => void }) {
@@ -25,7 +29,7 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
   // Where the camera stood when the scene was last taken down. A place built again in another look opens there, so
   // the two can be switched between at one view.
   const kept = useRef<{ place: string; room?: number[]; opening: boolean; position: number[]; target: number[]; fov: number } | null>(null)
-  const { set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, brush, tier, fixedDpr = false, beforeVfx = false, beforeAA = false, beforeShadows = false, beforeMaterials = false, beforePost = false, onNav, onPick } = props
+  const { set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, brush, tier, fixedDpr = false, beforeVfx = false, beforeAA = false, beforeShadows = false, beforeMaterials = false, beforePost = false, onNav, onPick, onLens } = props
   // Also remember a switch made while the set or figures are still loading.
   const fixed = useRef(fixedDpr)
   useEffect(() => {
@@ -71,7 +75,7 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
         const { openScene } = await import("../scene")
         if (gone) return
         const opened = await openScene(el, { set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, brush, tier,
-          onProgress: message => { if (!gone) setStatus(message) }, onPick })
+          onProgress: message => { if (!gone) setStatus(message) }, onPick, onLens })
         if (gone) return opened.stop()
         scene.current = opened
         opened.stage.shared.beforeVfx.value = vfx.current
@@ -93,7 +97,9 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
           camera.position.fromArray(was.position)
           controls?.target.fromArray(was.target)
           controls?.update()
-          // Instant shots normally widen the lens again in portrait view.
+          // Instant shots normally widen the lens again in portrait view, and resize() would re-apply activeFov.
+          const camState = (opened.stage as unknown as { cam?: { activeFov?: number | null } }).cam
+          if (camState) camState.activeFov = null
           camera.fov = was.fov
           camera.updateProjectionMatrix()
         }
@@ -114,9 +120,30 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
         }
         setStatus(null)
         const shake = (strength = 0.85, punch = 0.35) => opened.stage.jolt(strength, punch)
-        onNav({ shots: opened.shots, open: stay ? "" : opened.open, go: opened.go, shake: opened.stage.motion ? shake : undefined })
-        // For whoever is finding a view for a look: `__place.view()` in the console is the camera as a shot is written.
-        ;(window as unknown as { __place?: unknown }).__place = { stage: opened.stage, shake, view: opened.view, go: opened.go, shots: opened.shots, open: opened.open }
+        onNav({
+          shots: opened.shots,
+          open: stay ? "" : opened.open,
+          go: opened.go,
+          shake: opened.stage.motion ? shake : undefined,
+          lens: opened.lens,
+          lensMm: opened.lensMm,
+          push: opened.push,
+          orbit: opened.orbit,
+        })
+        // For whoever is finding a view for a look: `__place.view()` in the console is the camera as a shot is written,
+        // and `__place.lens(mm)` sets a 36mm full-frame focal length.
+        ;(window as unknown as { __place?: unknown }).__place = {
+          stage: opened.stage,
+          shake,
+          view: opened.view,
+          go: opened.go,
+          lens: opened.lens,
+          lensMm: opened.lensMm,
+          push: opened.push,
+          orbit: opened.orbit,
+          shots: opened.shots,
+          open: opened.open,
+        }
       })
       .catch((error) => {
         console.error(error)
@@ -131,14 +158,14 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
         const at = st.controls?.target ?? st.camera.getWorldDirection(st.camera.position.clone()).multiplyScalar(10).add(st.camera.position)
         const position = st.camera.position.toArray()
         const first = st.shots[scene.current!.open]
-        const opening = !!first && position.every((v, i) => Math.abs(v - first.position[i]) < 0.001)
+        const opening = !!first && position.every((v, i) => Math.abs(v - first.position[i]) < 0.001) && Math.abs(st.camera.fov - first.fov) < 0.01
         kept.current = { place, room: st.set.rooms[0]?.box, opening, position, target: at.toArray(), fov: st.camera.fov }
       }
       scene.current?.stop()
       scene.current = null
       el.replaceChildren()
     }
-  }, [set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, brush, tier, onNav, onPick])
+  }, [set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, brush, tier, onNav, onPick, onLens])
 
   return (
     <>

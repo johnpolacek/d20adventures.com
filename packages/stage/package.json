@@ -12,7 +12,7 @@
   },
   "scripts": {
     "check": "tsc -p tsconfig.json",
-    "test": "tsx --test src/*.test.ts src/three-kit/*.test.ts"
+    "test": "tsx --test src/*.test.ts src/kit/*.test.ts src/three-kit/*.test.ts"
   },
   "dependencies": {
     "three": "0.187.0",
