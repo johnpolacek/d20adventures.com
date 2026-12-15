@@ -100,20 +100,20 @@ Goal: Implement every `fix-run` and `implement` spell and magic item from Phase 
 
 ### Substages
 
-- [ ] **2.1 Fix Audited `run` Gaps & Promote All 8 `partly` Spells → `run`:**
+- [x] **2.1 Fix Audited `run` Gaps & Promote All 8 `partly` Spells → `run`:**
   - Close every `fix-run` gap flagged in Phase 0 (including `light` object targeting & covering on Phase 1.2/1.4).
   - Promote all 8 `partly` spells strictly per SRD 5.2.1: `suggestion`, `mass-suggestion`, `glyph-of-warding` (add Spell Glyph storage/trigger on Phase 1.2), `hallow` (creature exclusion + selectable secondary ward effects), `modify-memory`, `contact-other-plane`, `dream`, and `true-polymorph`.
-- [ ] **2.2 Detection, Locks/Traps, Surfaces, Dialogue & Mind/Scrying Spells:**
+- [x] **2.2 Detection, Locks/Traps, Surfaces, Dialogue & Mind/Scrying Spells:**
   - Locks & traps: `knock` (unlocks tracked locks/hazards, suppresses `arcane-lock` for 10 min via Phase 1.1, emits 300-ft alert), `arcane-lock` (cannot be unlocked nonmagically per SRD 5.2.1; designated openers + password within 5 ft), `find-traps`.
   - Detection & identification: `detect-magic` (scans magic items, active spells/areas, magical hazards within 30 ft + schools), `identify` (reveals full item properties/charges/attunement or active spells), `detect-evil-and-good`, `detect-poison-and-disease`, `purify-food-and-drink`, `locate-creature`, `locate-object`, `locate-animals-or-plants`.
   - Surfaces, dialogue & mind/scrying: `create-or-destroy-water` (douses fires / wets surfaces), `speak-with-animals`, `speak-with-dead` (5 questions + 10-day corpse cooldown via Phase 1.1), `speak-with-plants`, `detect-thoughts`, `scrying`, `alarm` (floor ward via Phase 1.2).
-- [ ] **2.3 Illusions, Constructs, Travel, Wards & High-Tier Spells:**
+- [x] **2.3 Illusions, Constructs, Travel, Wards & High-Tier Spells:**
   - Utility tokens & illusions: `mage-hand`, `unseen-servant`, `floating-disk`, `disguise-self`, `seeming`, `minor-illusion`, `silent-image`, `major-image`, `hallucinatory-terrain`, `programmed-illusion`, `mirage-arcane` (Investigation Study action vs. spell save DC + physical interaction reveal).
   - Travel, extraplanar, binding & top-tier mechanics: `rope-trick`, `tree-stride`, `teleport` (SRD 5.2.1 familiarity table & mishap), `teleportation-circle`, `word-of-recall`, `plane-shift` (**willing travel only per SRD 5.2.1**), `gate`, `astral-projection`, `awaken`, `planar-binding`, `magic-jar`, `contingency`, `guards-and-wards`, `private-sanctum`, `simulacrum`, `clone`, `wish`, `comprehend-languages`, `tongues`, `telepathic-bond`, `sending`, `arcane-eye`, `clairvoyance`, `passwall`, `stone-shape`, `move-earth`, plus any additional `implement` spells from Phase 0.
-- [ ] **2.4 Magic Items Parity (All 12 `partly run` + Mechanical `told` Items → `run`):**
+- [x] **2.4 Magic Items Parity (All 12 `partly run` + Mechanical `told` Items → `run`):**
   - Promote all 12 `partly run` items strictly per SRD 5.2.1: `cube-of-force` (**6 charged spells at DC 17 per SRD 5.2.1**), `chime-of-opening`, `crystal-ball`, `crystal-ball-of-true-seeing`, `helm-of-comprehending-languages`, `helm-of-telepathy`, `helm-of-teleportation`, `luck-blade`, `medallion-of-thoughts`, `ring-of-animal-influence`, `ring-of-three-wishes`, `spell-scroll`.
   - Implement every mechanical `told` item from Phase 0: `instant-fortress` (**2024 push-clear with zero damage** + two-floor structure on Phase 1.2/1.5), `manual-of-golems`, `folding-boat`, `immovable-rod`, `apparatus-of-the-crab`, `deck-of-illusions`, `mysterious-deck`, `bag-of-holding` / `portable-hole` / `handy-haversack` / `efficient-quiver` (on Phase 1.2/1.3 + astral rift), `rope-of-climbing`, `sovereign-glue`, `universal-solvent`, `crystal-ball-of-mind-reading`, `crystal-ball-of-telepathy`, `potion-of-longevity`, `robe-of-useful-items`, plus any others marked `implement` in Phase 0.
-- [ ] **2.5 Parity Floors, Vision Update & Candidate Probes:**
+- [x] **2.5 Parity Floors, Vision Update & Candidate Probes:**
   - Lock exact counts and explicit `narrative-only` / `downtime-only` allowlists in `spell-labels.test.ts` and `item-effects.test.ts` (asserting **0 `partly` spells**, **0 `partly run` items**, and **≥90% `run` spells**).
   - Flip `90% of spells run fully in the engine` to `yes(...)` in `lib/vision.ts` and update the `SRD Coverage` note with verified counts.
   - Record high-signal GM-judgment probe candidates (e.g., `Arcane Lock` nonmagical pick refusal, `Plane Shift` unwilling-target refusal, `Detect Magic` school honesty, `Disguise Self` Study DC, `Wish` stress/scope).
@@ -211,7 +211,7 @@ Goal: Verify Tier 2, Tier 3, and Tier 4 rules in real playable encounters, stren
 |---|---|---|
 | **Phase 0** | SRD 5.2.1 Rules Audit, 339-Spell / 258-Item Disposition & Baseline Refresh | Done (2026-12-15) |
 | **Phase 1** | Engine Foundations (Time, Persistent Objects, Weight, Light, 3D Levels, Underwater/Mounted, Stealth Sightlines) | Done (2026-12-15) |
-| **Phase 2** | Spells & Magic Items Parity (0 `partly`, audited `run`, ≥90% `run` spells, full disposition) | Not started |
+| **Phase 2** | Spells & Magic Items Parity (0 `partly`, audited `run`, ≥90% `run` spells, full disposition) | Done (2026-12-15) |
 | **Phase 3** | Agency, Roleplay & Companions (Branching ≥50%, Improvised Exits, Tags/Inspiration, Recruitment/Approval/Camp/Goals) | Not started |
 | **Phase 4** | Split Party (Cross-Host Per-Hero Encounters, Journal & Knowledge Isolation, Regrouping) | Not started |
 | **Phase 5** | Tier 2–4 High-Level Play, Zero-Ruling-Fault Scorer, `bench-v2` Curation & Freeze Gate | Not started |

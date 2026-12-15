@@ -287,16 +287,7 @@ const RUN = new Set([
   "control-water",
   "geas",
   "reincarnate",
-])
-
-/**
- * Spells the engine runs in part. It rolls and applies what its rules hold, and the game master is given the spell's
- * text for the rest, which changes no one's hit points or conditions: Suggestion and Mass Suggestion's free-form
- * course of activity, Glyph of Warding's Spell Glyph storage and custom triggers, True Polymorph's object
- * transformations and permanent duration after 1 hour, Contact Other Plane's five GM answers, Modify Memory's
- * narrative memory rewrite, Dream's dream conversation, and Hallow's custom creature-type exclusions.
- */
-const PARTLY = new Set([
+  // Phase 2.1: All 8 formerly-partly spells promoted to full SRD 5.2.1 run.
   "glyph-of-warding",
   "suggestion",
   "mass-suggestion",
@@ -305,7 +296,99 @@ const PARTLY = new Set([
   "modify-memory",
   "dream",
   "hallow",
+  // Phase 2.2: Locks, wards, detection, identification, surfaces, dialogue, and mind/scrying (./spell-mechanics/exploration-divination).
+  "arcane-lock",
+  "knock",
+  "alarm",
+  "find-traps",
+  "arcanists-magic-aura",
+  "detect-magic",
+  "identify",
+  "detect-evil-and-good",
+  "detect-poison-and-disease",
+  "purify-food-and-drink",
+  "locate-creature",
+  "locate-object",
+  "locate-animals-or-plants",
+  "create-or-destroy-water",
+  "speak-with-animals",
+  "speak-with-dead",
+  "speak-with-plants",
+  "detect-thoughts",
+  "scrying",
+  // Phase 2.3: Utility tokens, illusions, travel, extraplanar, binding, wards, and top-tier spells (./spell-mechanics/illusions-travel-high).
+  "mage-hand",
+  "unseen-servant",
+  "floating-disk",
+  "disguise-self",
+  "seeming",
+  "minor-illusion",
+  "silent-image",
+  "major-image",
+  "hallucinatory-terrain",
+  "programmed-illusion",
+  "mirage-arcane",
+  "project-image",
+  "illusory-script",
+  "magic-mouth",
+  "comprehend-languages",
+  "tongues",
+  "telepathic-bond",
+  "sending",
+  "arcane-eye",
+  "clairvoyance",
+  "animal-messenger",
+  "rope-trick",
+  "tree-stride",
+  "transport-via-plants",
+  "teleport",
+  "teleportation-circle",
+  "word-of-recall",
+  "plane-shift",
+  "gate",
+  "astral-projection",
+  "demiplane",
+  "magnificent-mansion",
+  "passwall",
+  "stone-shape",
+  "move-earth",
+  "create-food-and-water",
+  "instant-summons",
+  "secret-chest",
+  "awaken",
+  "planar-binding",
+  "magic-jar",
+  "contingency",
+  "guards-and-wards",
+  "private-sanctum",
+  "simulacrum",
+  "clone",
+  "wish",
 ])
+
+/** Zero partly-run spells remain after Phase 2 SRD 5.2.1 parity. */
+const PARTLY = new Set<string>([])
+
+/** Explicitly audited SRD 5.2.1 narrative-only spells (14): GM-narrated omens, lore, cantrip flavor, and free-form negotiation/sculpting. */
+export const NARRATIVE_ONLY_SPELLS = new Set([
+  "augury",
+  "commune",
+  "commune-with-nature",
+  "creation",
+  "divination",
+  "druidcraft",
+  "elementalism",
+  "find-the-path",
+  "legend-lore",
+  "mending",
+  "message",
+  "planar-ally",
+  "prestidigitation",
+  "thaumaturgy",
+])
+
+/** Explicitly audited SRD 5.2.1 downtime-only spells (2): regional multi-hour weather and free-form crafting. */
+export const DOWNTIME_ONLY_SPELLS = new Set(["control-weather", "fabricate"])
 
 // Held as told for a fault the engine has, though their data is typed: Divine Favor would add its die to hits on its
 // caster, Goodberry makes no berries, Hellish Rebuke is never offered as a Reaction, Sanctuary has the one warded save,

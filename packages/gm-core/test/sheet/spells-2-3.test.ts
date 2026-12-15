@@ -64,9 +64,9 @@ test("which spells of levels 2 and 3 the engine runs, and that a Reaction spell 
 })
 
 test("a spell the engine only tells rolls nothing and holds its Concentration", () => {
-  // Detect Thoughts is a told information spell: no save is rolled on cast, and the die is never asked for.
-  const thoughts = castSpell({ characters: [lyra, bandit()], casterId: "lyra", spell: spell("detect-thoughts"), targets: ["bandit"], d20: falls(), roll: falls() })
-  assert.deepEqual([thoughts.saves, thoughts.facts, find(thoughts.characters, "lyra").concentration], [[], [], { spell: "detect-thoughts" }])
+  // Control Weather is a downtime-only told spell: no save is rolled on cast, and the die is never asked for.
+  const weather = castSpell({ characters: [lyra, bandit()], casterId: "lyra", spell: spell("control-weather"), targets: ["bandit"], d20: falls(), roll: falls() })
+  assert.deepEqual([weather.saves, weather.facts, find(weather.characters, "lyra").concentration], [[], [], { spell: "control-weather" }])
 })
 
 test("Scorching Ray makes an attack for each of its three rays, falling on the targets in turn", () => {

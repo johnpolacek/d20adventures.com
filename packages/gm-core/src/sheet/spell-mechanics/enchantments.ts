@@ -55,4 +55,19 @@ export const endOnDamage: SpellRules = {
   endsOnDamage: true,
   held: { speedZero: true, wakeAction: true },
 }
-export const suggestion: SpellRules = { spells: ["suggestion", "mass-suggestion"], endsOnDamage: "from-caster-side" }
+const MASS_SUGGESTION_DURATION: Record<number, string> = {
+  6: "24 hours",
+  7: "10 days",
+  8: "30 days",
+  9: "366 days",
+}
+
+export const suggestion: SpellRules = {
+  spells: ["suggestion", "mass-suggestion"],
+  endsOnDamage: "from-caster-side",
+  held: { amount: (slot) => slot },
+  failedSave: (cast, target) => {
+    const dur = cast.spell.id === "mass-suggestion" ? (MASS_SUGGESTION_DURATION[Math.min(9, Math.max(6, cast.slot))] ?? "24 hours") : "up to 8 hours (Concentration)"
+    cast.facts.push(`${target.name} is Charmed by ${cast.spell.name} and pursues the suggested achievable, non-harmful course of action for ${dur} (ends if damaged by ${cast.caster.name} or allies).`)
+  },
+}

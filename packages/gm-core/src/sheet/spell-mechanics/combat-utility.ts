@@ -256,9 +256,13 @@ const GLYPH_TYPES: readonly DamageTypeId[] = ["acid", "cold", "fire", "lightning
  */
 export const glyphOfWarding: SpellRules = {
   spells: ["glyph-of-warding"],
-  choice: { values: GLYPH_TYPES, field: "damageType", words: "the damage type of Glyph of Warding's Explosive Rune" },
+  choice: {
+    values: [...GLYPH_TYPES, "spell-glyph"] as const,
+    field: "damageType",
+    words: "Glyph of Warding mode: Explosive Rune damage type (acid, cold, fire, lightning, thunder) or spell-glyph",
+  },
   savedAtCast: () => false,
-  held: { byCaster: true, amount: (slot) => slot },
+  held: { byCaster: true, amount: (slot) => slot, rested: (effect) => effect },
   stays: {
     area: () => ({ shape: "sphere", size: 5 }),
     when: ["enter"],
@@ -267,12 +271,23 @@ export const glyphOfWarding: SpellRules = {
       const caster = round.find(area.by)
       if (!caster) return
       if (sameSide(caster, creature)) return
-      const damageType = (area.effect.choice as DamageTypeId | undefined) ?? "fire"
-      const extraDice = Math.max(0, area.slot - 3)
-      const dice = `${5 + extraDice}d8`
       const spell = spellById.get("glyph-of-warding") ?? area.spell
+      const mode = area.effect.choice ?? "fire"
       // Remove the glyph as soon as it triggers.
       round.put(spellEnded(caster, (id) => id === "glyph-of-warding"))
+      if (mode === "spell-glyph" || mode.startsWith("spell-glyph:")) {
+        const storedId = mode.includes(":") ? mode.slice("spell-glyph:".length) : undefined
+        const storedName = storedId ? (spellById.get(storedId)?.name ?? storedId) : `level ${area.slot} stored spell`
+        round.tell(
+          creature.id,
+          spell.name,
+          `${creature.name} triggers ${caster.name}'s Glyph of Warding (Spell Glyph: ${storedName}), unleashing the stored spell at ${creature.name} for its full duration!`
+        )
+        return
+      }
+      const damageType = mode as DamageTypeId
+      const extraDice = Math.max(0, area.slot - 3)
+      const dice = `${5 + extraDice}d8`
       round.tell(creature.id, spell.name, `${creature.name} triggers ${caster.name}'s Glyph of Warding (Explosive Rune, 20-foot Sphere)!`)
       // Erupt in a 20-foot-radius Sphere centered on the glyph.
       for (const other of round.everyone()) {

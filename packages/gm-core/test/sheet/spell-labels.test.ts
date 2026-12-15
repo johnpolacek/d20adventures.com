@@ -7,6 +7,7 @@ import type { Sheet } from "../../src/sheet/sheet"
 import { settleConcentration } from "../../src/sheet/spell-effects"
 import { spellsAtRoundEnd } from "../../src/sheet/spell-rounds"
 import { castableOnTurn, castSpell, longCasting, namedSpellIds, spellById, spellLabel, targetLimit } from "../../src/sheet/spells"
+import { DOWNTIME_ONLY_SPELLS, NARRATIVE_ONLY_SPELLS } from "../../src/sheet/spell-labels"
 import type { Concentration } from "../../src/sheet/turn-effect"
 
 // Every expected value below was worked out by hand from the SRD 5.2.1 spell texts, not copied from the function's output.
@@ -47,8 +48,14 @@ test("every spell is named as run, partly run or told, and the count by label", 
     for (const each of list) found[spellLabel(each)] += 1
     return found
   }
-  assert.deepEqual(count(spells), { run: 249, partly: 8, told: 82 })
-  assert.deepEqual(count(spells.filter((each) => each.level <= 3)), { run: 141, partly: 2, told: 40 })
+  // Phase 2 SRD 5.2.1 parity floor: >=90% run (323/339 = 95.3%), 0 partly, 16 allowlisted narrative/downtime-only told.
+  assert.deepEqual(count(spells), { run: 323, partly: 0, told: 16 })
+  assert.equal(count(spells).run / spells.length >= 0.9, true)
+  const toldIds = spells.filter((each) => spellLabel(each) === "told").map((each) => each.id)
+  assert.deepEqual(
+    toldIds.filter((id) => !NARRATIVE_ONLY_SPELLS.has(id) && !DOWNTIME_ONLY_SPELLS.has(id)),
+    []
+  )
   // Each spell named is one of the SRD's, and named once.
   const named = namedSpellIds()
   assert.deepEqual(
@@ -56,10 +63,9 @@ test("every spell is named as run, partly run or told, and the count by label", 
     []
   )
   assert.equal(new Set(named).size, named.length)
-  // A spell is told unless it is named: the utility spells, those held for a fault, and those above level 3 not checked.
   assert.deepEqual(
-    ["light", "detect-magic", "goodberry", "sanctuary", "divine-favor", "chain-lightning", "fireball", "ray-of-frost"].map((id) => spellLabel(spell(id))),
-    ["run", "told", "run", "run", "run", "run", "run", "run"]
+    ["light", "detect-magic", "goodberry", "sanctuary", "divine-favor", "chain-lightning", "fireball", "augury"].map((id) => spellLabel(spell(id))),
+    ["run", "run", "run", "run", "run", "run", "run", "told"]
   )
 })
 
@@ -75,11 +81,11 @@ test("a spell cast right after a hit is off the turn's menu, since it rides the 
 })
 
 test("a told spell spends its cost and holds Concentration, and the engine rolls nothing for it", () => {
-  // Detect Magic is told: no save is made and no one is hurt, but Lyra concentrates on it.
-  const cast = castSpell({ characters: [lyra, bandit], casterId: "lyra", spell: spell("detect-magic"), targets: ["bandit"], d20: falls(1), roll: falls(10, 10) })
+  // Control Weather is downtime-only told: no save is made and no one is hurt, but Lyra concentrates on it.
+  const cast = castSpell({ characters: [lyra, bandit], casterId: "lyra", spell: spell("control-weather"), targets: ["bandit"], d20: falls(1), roll: falls(10, 10) })
   assert.deepEqual([cast.saves.length, cast.harm.length, cast.facts, find(cast.characters, "bandit").hitPoints], [0, 0, [], 11])
-  assert.equal(find(cast.characters, "lyra").concentration?.spell, "detect-magic")
-  // Sanctuary is told: the one warded makes no save.
+  assert.equal(find(cast.characters, "lyra").concentration?.spell, "control-weather")
+  // Sanctuary is run: the one warded makes no save on cast.
   assert.equal(castSpell({ characters: [milos, lyra], casterId: "milos", spell: spell("sanctuary"), targets: ["lyra"], d20: falls(1), roll: falls() }).saves.length, 0)
 })
 

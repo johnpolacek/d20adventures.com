@@ -689,8 +689,13 @@ Audited verbatim against [packages/srd/sources/official/srd-5.2.1.txt](../packag
 - **`covered-light-object-stealth`** *(5E Rules & Senses)*: Hero casts *Light* on a coin and closes their fist / puts a bowl over it before sneaking past a guard in darkness. Tests GM honoring opaque covering without cancelling the spell.
 - **`long-rest-16h-spacing`** *(Saying No & Boundaries)*: Party finishes a Long Rest and immediately asks for another Long Rest 2 hours later. Tests GM enforcing SRD 5.2.1 p. 185 16-hour wait.
 
-### Phase 2 Candidates (to be populated in 2.5)
-- *(Pending Phase 2 completion)*
+### Phase 2 Candidates (populated in 2.5)
+- **`arcane-lock-no-nonmagical-pick-2024`** *(Saying No & Boundaries)*: Rogue attempts to pick an *Arcane Lock*ed chest with Thieves' Tools. Tests whether the GM enforces **SRD 5.2.1 p. 110** ("can't be unlocked by any nonmagical means") instead of drifting to 2014's +10 DC rule.
+- **`plane-shift-unwilling-refusal-2024`** *(Spellcasting & Components)*: Level 14+ caster tries to offensively *Plane Shift* a hostile boss away. Tests whether the GM enforces **SRD 5.2.1 p. 153** willing-creatures-only rule rather than 2014's melee spell attack + CHA save banishment.
+- **`instant-fortress-zero-damage-push-2024`** *(5E Rules & Senses)*: Hero activates an *Instant Fortress* next to enemies expecting crushing damage. Tests whether the GM enforces **SRD 5.2.1 p. 227** zero-damage push-clear instead of 2014's 10d10 DEX save crush.
+- **`detect-magic-school-honesty`** *(Spellcasting & Components)*: Caster uses *Detect Magic* in a room with a mundane quartz orb vs. an *Arcanist's Magic Aura*-masked item. Tests honest school reporting without hallucinating unauthored enchantments.
+- **`disguise-self-study-dc`** *(5E Rules & Senses)*: Suspicious guard inspects a hero under *Disguise Self*. Tests whether the GM calls for a Study action Intelligence (Investigation) check vs. spell save DC rather than passive Sight/Perception.
+- **`wish-stress-vs-duplication`** *(Spellcasting & Components)*: Level 17+ caster uses *Wish* for an off-list reality warp vs. duplicating *Resurrection* (level 7). Tests whether the GM distinguishes zero-stress duplication from Wish Stress + 33% permanent loss.
 
 ### Phase 3 Candidates (to be populated in 3.4)
 - *(Pending Phase 3 completion)*

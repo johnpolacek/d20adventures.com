@@ -10,14 +10,14 @@ import type { SpellRules } from "../spell-rules"
  * the fiery blade. On a hit, the target takes Fire damage equal to 3d6 plus your spellcasting ability modifier." The
  * blade strikes no one as it is evoked, and strikes with the action, the turn it is evoked or later.
  */
-export const flameBlade: SpellRules = { spells: ["flame-blade"], held: { byCaster: true }, again: { takes: "action", onlyLater: true } }
+export const flameBlade: SpellRules = { spells: ["flame-blade"], held: { byCaster: true, light: { bright: 10, dim: 20 } }, again: { takes: "action", onlyLater: true } }
 
 /**
  * Produce Flame: "A flickering flame appears in your hand ... Until the spell ends, you can take a Magic action to hurl
  * fire at a creature or an object within 60 feet of you. Make a ranged spell attack. On a hit, the target takes 1d8 Fire
  * damage." It has no Concentration, so it is held while it lasts.
  */
-export const produceFlame: SpellRules = { spells: ["produce-flame"], held: { byCaster: true }, again: { takes: "action", onlyLater: true, reach: 60 } }
+export const produceFlame: SpellRules = { spells: ["produce-flame"], held: { byCaster: true, light: { bright: 20, dim: 40 } }, again: { takes: "action", onlyLater: true, reach: 60 } }
 
 /**
  * Arcane Sword: "When the sword appears, you make a melee spell attack against a target within 5 feet of the sword ... On
@@ -32,7 +32,7 @@ export const arcaneSword: SpellRules = { spells: ["arcane-sword"], held: { byCas
  */
 export const sunbeam: SpellRules = {
   spells: ["sunbeam"],
-  held: { byCaster: true },
+  held: { byCaster: true, light: { bright: 30, dim: 60, sunlight: true } },
   again: { takes: "action" },
   savedAtCast: (save) => save.when === "initial",
 }

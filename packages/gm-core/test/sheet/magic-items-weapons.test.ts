@@ -337,11 +337,11 @@ describe("SRD 5.2.1 Magic Weapons (Batch 3B)", () => {
     assert.equal(stun.characters[0].sheet?.items?.[1].spent, 1)
     assert.equal(itemLabel(magicItemById.get("hammer-of-thunderbolts")!), "run")
 
-    // Luck Blade: 1/dawn Luck reroll (stays partly run because Wish is narrative)
+    // Luck Blade: 1/dawn Luck reroll + Wish charges (runs in full)
     const luck = pc("branka", { ...fighter, items: [{ id: "luck-blade", base: "longsword", attuned: true }] }, 14)
     const luckRes = activateItem({ characters: [luck], actorId: "branka", itemId: "luck-blade", roll: falls(), d20: falls(19) })
     assert.equal(luckRes.problem, undefined)
     assert.equal(longRest(luckRes.characters[0] as Parameters<typeof longRest>[0], { roll: falls() }).character.sheet?.items?.[0].used, undefined)
-    assert.equal(itemLabel(magicItemById.get("luck-blade")!), "partly run")
+    assert.equal(itemLabel(magicItemById.get("luck-blade")!), "run")
   })
 })

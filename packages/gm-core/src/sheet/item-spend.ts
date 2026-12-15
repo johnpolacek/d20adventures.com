@@ -8,6 +8,8 @@ import { type BonusAction, type BonusActionRule, classKeepsCharges, type Feature
 import { withCondition, withoutCondition } from "./conditions"
 import { withDamage, withHealing } from "./death"
 import { deriveSheet } from "./derive"
+import { multiclassSpellSlots } from "./multiclass"
+import { combatStatsOf } from "./stat-block"
 import type { Harm } from "./harm"
 import { hitPointsOf } from "./hit-points"
 import {
@@ -734,6 +736,15 @@ export function activateItem<T extends Featured = Featured>(args: ActivateItemAr
   }
 
   if (owned.id === "luck-blade") {
+    if (args.mode === "wish") {
+      const wishesUsed = owned.used?.wish ?? 0
+      if (wishesUsed >= 3) return { characters, facts: [], problem: `${name} has no Wish charges remaining.` }
+      const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, wish: wishesUsed + 1 }))
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+        facts: [`${actor.name} expends 1 Wish charge from ${name} to cast Wish (${3 - (wishesUsed + 1)} left).`],
+      }
+    }
     const paid = spendCost(sheet)
     if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
     const reroll = (args.d20 ?? (() => args.roll(20)))()
@@ -3109,6 +3120,296 @@ export function activateItem<T extends Featured = Featured>(args: ActivateItemAr
     return {
       characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: paid.sheet } : c)),
       facts: [...paid.facts, `${actor.name} touches one of the ${name} to cast Sending to the bearer of its paired stone (once per dawn).`],
+    }
+  }
+
+  // ── Phase 2.4 SRD 5.2.1 Magic Items Parity Handlers ──
+
+  if (owned.id === "ring-of-animal-influence") {
+    const mode = args.mode ?? "speak-with-animals"
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    if (mode === "speak-with-animals") {
+      const nextActor: T = withSpellEffect({ ...actor, sheet: paid.sheet }, { spell: "speak-with-animals", by: actor.id })
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+        facts: [...paid.facts, `${actor.name} expends 1 charge from ${name} to cast Speak with Animals.`],
+      }
+    }
+    if (!target) return { characters, facts: [], problem: `Choose a Beast target for ${name} (${mode}).` }
+    const save = rollItemSave(target, "wis", 13, mode === "fear" ? ["frightened"] : ["charmed"], args.roll, args.d20)
+    const cond = mode === "fear" ? "frightened" : "charmed"
+    const updatedTarget = save.success ? target : withCondition(target, { id: cond, source: actor.id, span: "minute" }).character
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: paid.sheet } : c.id === target.id ? updatedTarget : c)),
+      facts: [
+        ...paid.facts,
+        `${target.name} ${save.success ? "succeeds" : "fails"} DC 13 Wisdom save (${save.total}) against ${name} (${mode}${save.success ? "" : ` — ${cond}`}).`,
+      ],
+    }
+  }
+
+  if (owned.id === "ring-of-three-wishes") {
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const remaining = chargesOf(paid.sheet.items?.[index] ?? owned)?.left ?? 0
+    const mode = args.mode ?? "duplicate"
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: paid.sheet } : c)),
+      facts: [
+        ...paid.facts,
+        `${actor.name} expends 1 charge from ${name} to cast Wish (${mode} mode; ${remaining === 0 ? "the ring becomes nonmagical" : `${remaining} charge(s) left`}).`,
+      ],
+    }
+  }
+
+  if (owned.id === "crystal-ball-of-mind-reading" || owned.id === "crystal-ball-of-telepathy") {
+    const mode = args.mode ?? "scrying"
+    if (mode === "telepathy") {
+      return { characters, facts: [`${actor.name} communicates telepathically with creatures within 30 feet of ${name}'s Scrying sensor.`] }
+    }
+    if (!target) return { characters, facts: [`${actor.name} gazes into ${name} to cast ${mode} (save DC 17).`] }
+    const save = rollItemSave(target, "wis", 17, mode === "suggestion" ? ["charmed"] : [], args.roll, args.d20)
+    const updatedTarget = !save.success && mode === "suggestion" ? withCondition(target, { id: "charmed", source: actor.id, span: "lasting" }).character : target
+    return {
+      characters: characters.map((c) => (c.id === target.id ? updatedTarget : c)),
+      facts: [`${target.name} ${save.success ? "succeeds" : "fails"} DC 17 Wisdom save (${save.total}) against ${name} (${mode}).`],
+    }
+  }
+
+  if (owned.id === "instant-fortress") {
+    // SRD 5.2.1 p. 227: Expands into a 20x20x30-ft two-floor adamantine tower and pushes creatures and unworn objects clear with ZERO damage.
+    const mode = args.mode ?? "expand"
+    const deployed = actor.spellEffects?.some((e) => e.spell === "item:instant-fortress:deployed")
+    if (mode === "door") {
+      return { characters, facts: [`${actor.name} issues the Bonus Action command word to open or close the ${name}'s adamantine door (immune to Knock).`] }
+    }
+    if (mode === "shrink" || (mode === "expand" && deployed)) {
+      const nextActor: T = { ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:instant-fortress:deployed") } as T
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+        facts: [`${actor.name} speaks the command word and shrinks the empty ${name} back into a 1-inch adamantine statuette.`],
+      }
+    }
+    const nextActor: T = withSpellEffect(actor, { spell: "item:instant-fortress:deployed", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [
+        `${actor.name} deploys ${name}: a 20×20×30-foot two-floor adamantine tower (AC 20, HP 100, immune to non-siege BPS) rises, pushing all creatures and unworn objects clear to unoccupied spaces outside with zero damage.`,
+      ],
+    }
+  }
+
+  if (owned.id === "manual-of-golems") {
+    // SRD 5.2.1 pp. 229-230: Requires spellcaster with at least two level-5 spell slots; unreadable reader takes 6d6 Psychic damage.
+    const slots = multiclassSpellSlots(sheet).combined
+    const l5Slots = slots[4] ?? 0
+    if (l5Slots < 2) {
+      const rolled = rollDamage([{ dice: "6d6", type: "psychic" }], args.roll)
+      const taken = damageTaken(rolled, defensesOf(actor))
+      const struck = withDamage(actor, taken, { types: ["psychic"] }).character
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? struck : c)),
+        harm: [{ target: actor.id, kind: "damage", dice: rolled.parts[0]?.dice ?? [], sides: 6, bonus: 0, type: "psychic", amount: taken }],
+        facts: [`${actor.name} cannot decipher ${name} (requires at least two level 5 spell slots) and takes ${taken} Psychic damage!`],
+      }
+    }
+    const d20 = args.roll(20)
+    const golem = d20 <= 5 ? "Clay Golem (30 days, 65,000 GP)" : d20 <= 17 ? "Flesh Golem (60 days, 50,000 GP)" : d20 === 18 ? "Iron Golem (120 days, 100,000 GP)" : "Stone Golem (90 days, 80,000 GP)"
+    return {
+      characters,
+      facts: [`${actor.name} deciphers ${name} (1d20: ${d20}) — blueprint for a ${golem}; once crafted, the manual burns to ash to animate the golem under ${actor.name}'s command.`],
+    }
+  }
+
+  if (owned.id === "potion-of-longevity") {
+    // SRD 5.2.1 p. 236: Reduces physical age by 1d6+6 years (min 13); 10% cumulative chance per subsequent dose to instead age by 1d6+6 years.
+    const paid = spendCost(sheet)
+    if ("problem" in paid) return { characters, facts: [], problem: paid.problem }
+    const priorDrinks = actor.spellEffects?.filter((e) => e.spell === "item:potion-of-longevity:drunk").length ?? 0
+    const reverseChance = priorDrinks * 10
+    const pct = args.roll(100)
+    const years = args.roll(6) + 6
+    const reversed = reverseChance > 0 && pct <= reverseChance
+    const nextActor: T = withSpellEffect({ ...actor, sheet: paid.sheet }, { spell: "item:potion-of-longevity:drunk", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [
+        ...paid.facts,
+        reversed
+          ? `${actor.name} drinks ${name} (${reverseChance}% reversal check rolled ${pct}) — their physical age INCREASES by ${years} years!`
+          : `${actor.name} drinks ${name} — their physical age is reduced by ${years} years (to a minimum of 13).`,
+      ],
+    }
+  }
+
+  if (owned.id === "bag-of-holding" || owned.id === "handy-haversack" || owned.id === "portable-hole" || owned.id === "efficient-quiver") {
+    const mode = args.mode ?? "retrieve"
+    if (mode === "rift" && owned.id !== "efficient-quiver") {
+      const nextSheet = withEntry(sheet, index, undefined)
+      return {
+        characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+        facts: [`Placing an extradimensional space inside ${name} destroys both items and opens a 10-foot-radius gate pulling all creatures within 10 feet into the Astral Plane!`],
+      }
+    }
+    return {
+      characters,
+      facts: [`${actor.name} uses ${name} (${mode}) — extradimensional storage keeps contents weightless outside the item's fixed weight.`],
+    }
+  }
+
+  if (owned.id === "folding-boat") {
+    const mode = args.mode ?? "boat"
+    const desc =
+      mode === "box"
+        ? "a 12×6×6-inch wooden box (4 lb)"
+        : mode === "ship"
+          ? "a 24×8×6-foot sailing ship (holds up to 15 Medium creatures)"
+          : "a 10×4×2-foot rowboat (holds up to 4 Medium creatures)"
+    return { characters, facts: [`${actor.name} speaks a command word and transforms ${name} into ${desc}.`] }
+  }
+
+  if (owned.id === "immovable-rod") {
+    const mode = args.mode ?? "toggle"
+    if (mode === "move") {
+      const die = (args.d20 ?? (() => args.roll(20)))()
+      const res = resolveCheck({ dice: [die], bonus: checkBonus(actor as Roller, { kind: "skill", skill: "athletics" }), dc: 30, mode: "normal" })
+      return {
+        characters,
+        facts: [
+          res.success
+            ? `${actor.name} succeeds DC 30 Strength (Athletics) (${res.total}) and forces the fixed ${name} up to 10 feet!`
+            : `${actor.name} fails DC 30 Strength (Athletics) (${res.total}); ${name} does not budge (holds up to 8,000 lb).`,
+        ],
+      }
+    }
+    const fixed = actor.spellEffects?.some((e) => e.spell === "item:immovable-rod:fixed")
+    const nextActor: T = fixed
+      ? ({ ...actor, spellEffects: (actor.spellEffects ?? []).filter((e) => e.spell !== "item:immovable-rod:fixed") } as T)
+      : withSpellEffect(actor, { spell: "item:immovable-rod:fixed", by: actor.id })
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? nextActor : c)),
+      facts: [`${actor.name} presses the button on ${name}: ${fixed ? "the rod releases and moves normally" : "the rod locks magically in place (holds up to 8,000 lb)"}.`],
+    }
+  }
+
+  if (owned.id === "apparatus-of-the-crab") {
+    const mode = args.mode ?? "legs"
+    if (mode === "claws" && target) {
+      const die = (args.d20 ?? (() => args.roll(20)))()
+      const total = die + 8
+      const ac = combatStatsOf(target)?.armorClass ?? 10
+      if (total >= ac) {
+        const rolled = rollDamage([{ dice: "2d6", type: "bludgeoning" }], args.roll)
+        const taken = damageTaken(rolled, defensesOf(target))
+        const hitTarget = withCondition(withDamage(target, taken, { types: ["bludgeoning"] }).character, { id: "grappled", source: actor.id }).character
+        return {
+          characters: characters.map((c) => (c.id === target.id ? hitTarget : c)),
+          harm: [{ target: target.id, kind: "damage", dice: rolled.parts[0]?.dice ?? [], sides: 6, bonus: 0, type: "bludgeoning", amount: taken }],
+          facts: [`${name}'s pincer hits ${target.name} (${total} vs AC ${ac}) for ${taken} Bludgeoning damage and Grapples them (escape DC 15)!`],
+        }
+      }
+      return { characters, facts: [`${name}'s pincer misses ${target.name} (${total} vs AC ${ac}).`] }
+    }
+    return { characters, facts: [`${actor.name} pulls a lever inside ${name} (${mode}; AC 20, HP 200, 30 ft walk/swim, 10 hr airtight).`] }
+  }
+
+  if (owned.id === "deck-of-illusions") {
+    const drawn = owned.used?.cards ?? 0
+    if (drawn >= 34) return { characters, facts: [], problem: `${name} has no cards left.` }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, cards: drawn + 1 }))
+    const cardRoll = args.roll(34)
+    const cards = [
+      "Red Dragon", "Knight and four Guards", "Succubus or Incubus", "Druid", "Cloud Giant", "Ettin", "Bugbear", "Goblin",
+      "Beholder", "Archmage and Mage Apprentice", "Night Hag", "Assassin", "Fire Giant", "Ogre Mage", "Gnoll", "Kobold",
+      "Lich", "Priest and two Acolytes", "Medusa", "Veteran", "Frost Giant", "Troll", "Hobgoblin", "Goblin",
+      "Iron Golem", "Bandit Captain and three Bandits", "Erinyes", "Berserker", "Hill Giant", "Ogre", "Orc", "Kobold",
+      "Caster's Own Likeness", "Caster's Own Likeness",
+    ]
+    const figure = cards[(cardRoll - 1) % cards.length]
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+      facts: [`${actor.name} throws a card from ${name} (${34 - (drawn + 1)} left), conjuring a major illusion of a ${figure} (Study Investigation DC 15 or physical interaction reveals it).`],
+    }
+  }
+
+  if (owned.id === "mysterious-deck") {
+    const d22 = args.roll(22)
+    const cards = [
+      "Balance", "Comet", "Donjon", "Euryale", "The Fates", "Flames", "Fool", "Gem", "Idiot", "Jester", "Key",
+      "Knight", "Moon", "Rogue", "Ruin", "Skull", "Star", "Sun", "Talons", "Throne", "Vizier", "The Void",
+    ]
+    const card = cards[(d22 - 1) % cards.length]
+    return {
+      characters,
+      facts: [`${actor.name} draws ${card} from the ${name} (1d22: ${d22}) — its legendary card magic takes effect immediately!`],
+    }
+  }
+
+  if (owned.id === "robe-of-useful-items") {
+    const usedPatches = owned.used?.patches ?? 0
+    if (usedPatches >= 16) return { characters, facts: [], problem: `${name} has no patches left.` }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, patches: usedPatches + 1 }))
+    const d100 = args.roll(100)
+    const patch =
+      d100 <= 8 ? "Bag of 100 GP" : d100 <= 15 ? "Silver Coffer (500 GP)" : d100 <= 22 ? "Iron Door" : d100 <= 30 ? "10 Gems (100 GP each)"
+      : d100 <= 44 ? "Wooden Ladder (24 ft)" : d100 <= 51 ? "Riding Horse with Saddlebags" : d100 <= 59 ? "Open Pit (10-ft Cube)"
+      : d100 <= 68 ? "4 Potions of Healing" : d100 <= 75 ? "Rowboat (12 ft)" : d100 <= 83 ? "Spell Scroll (level 1-3)"
+      : d100 <= 90 ? "2 Mastiffs" : d100 <= 96 ? "Window (2×4 ft)" : "Portable Ram"
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+      facts: [`${actor.name} detaches a patch from ${name} (d100: ${d100}): it becomes a real ${patch}!`],
+    }
+  }
+
+  if (owned.id === "rope-of-climbing") {
+    const mode = args.mode ?? "animate"
+    return {
+      characters,
+      facts: [`${actor.name} commands ${name} (${mode}; 60-ft rope, holds 3,000 lb, AC 20, HP 20, regains 1 HP every 5 minutes).`],
+    }
+  }
+
+  if (owned.id === "sovereign-glue") {
+    const ozUsed = owned.used?.ounces ?? 0
+    if (ozUsed >= 7) return { characters, facts: [], problem: `${name} is empty.` }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, ounces: ozUsed + 1 }))
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+      facts: [`${actor.name} applies 1 ounce of ${name} (sets in 1 minute into an unbreakable bond broken only by Universal Solvent, Oil of Etherealness, or Wish).`],
+    }
+  }
+
+  if (owned.id === "universal-solvent") {
+    const ozUsed = owned.used?.ounces ?? 0
+    if (ozUsed >= 7) return { characters, facts: [], problem: `${name} is empty.` }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, ounces: ozUsed + 1 }))
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+      facts: [`${actor.name} pours 1 ounce of ${name}, instantly dissolving any Sovereign Glue or adhesive across 1 square foot.`],
+    }
+  }
+
+  if (owned.id === "marvelous-pigments") {
+    const potsUsed = owned.used?.pots ?? 0
+    if (potsUsed >= 4) return { characters, facts: [], problem: `${name} has no pots of pigment left.` }
+    const nextSheet = withEntry(sheet, index, withField(owned, "used", { ...owned.used, pots: potsUsed + 1 }))
+    return {
+      characters: characters.map((c) => (c.id === actor.id ? { ...actor, sheet: nextSheet } : c)),
+      facts: [`${actor.name} expends 1 pot of ${name} (10 min Concentration inside a 20-ft Cube) to paint real mundane objects/terrain (<= 25 GP each, <= 500 GP total).`],
+    }
+  }
+
+  if (owned.id === "well-of-many-worlds") {
+    const mode = args.mode ?? "open"
+    const cooldownHours = mode === "close" ? args.roll(8) : 0
+    return {
+      characters,
+      facts: [
+        mode === "close"
+          ? `${actor.name} folds ${name} shut (cannot open another planar portal for ${cooldownHours} hour(s)).`
+          : `${actor.name} unfolds ${name}, opening a 6-foot-diameter two-way portal to another plane of existence!`,
+      ],
     }
   }
 

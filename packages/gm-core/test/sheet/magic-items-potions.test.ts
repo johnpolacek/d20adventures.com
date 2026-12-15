@@ -161,7 +161,7 @@ describe("SRD 5.2.1 Potions & Oils (Batch 1)", () => {
     assert.ok(grease.characters[0].spellEffects?.some((e) => e.spell === "grease"))
     assert.equal(grease.characters[0].sheet?.items, undefined)
 
-    // Potion of Longevity stays honestly told
-    assert.equal(itemLabel(magicItemById.get("potion-of-longevity")!), "told")
+    // Potion of Longevity runs in full (Phase 2.4)
+    assert.equal(itemLabel(magicItemById.get("potion-of-longevity")!), "run")
   })
 })

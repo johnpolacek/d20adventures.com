@@ -484,7 +484,7 @@ export const ACTIVATED_ITEM_SPECS: Readonly<Record<string, ItemActivationSpec>> 
   "trident-of-fish-command": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
   "energy-bow": { action: "action", cost: "at-will", targeted: "creature", modes: ["restraint", "transport"], label: "run" },
   "hammer-of-thunderbolts": { action: "action", cost: "charges", charges: 1, targeted: "creature", label: "run" },
-  "luck-blade": { action: "reaction", cost: "use", useKey: "Luck", targeted: "self", label: "partly run" },
+  "luck-blade": { action: "reaction", cost: "use", useKey: "Luck", targeted: "self", modes: ["luck", "wish"], label: "run" },
   "animated-shield": { action: "bonus-action", cost: "at-will", targeted: "self", label: "run" },
   "armor-of-invulnerability": { action: "action", cost: "use", useKey: "Metal Shell", targeted: "self", label: "run" },
   "arrow-catching-shield": { action: "reaction", cost: "at-will", targeted: "creature", label: "run" },
@@ -644,6 +644,29 @@ export const ACTIVATED_ITEM_SPECS: Readonly<Record<string, ItemActivationSpec>> 
   "efreeti-bottle": { action: "action", cost: "at-will", targeted: "self", label: "run" },
   "bag-of-beans": { action: "action", cost: "at-will", targeted: "creature", modes: ["plant", "dump"], label: "run" },
   "sending-stones": { action: "action", cost: "use", useKey: "sending", targeted: "self", label: "run" },
+  // Phase 2.4 SRD 5.2.1 magic item parity (all remaining partly-run and told items promoted to full run).
+  "ring-of-animal-influence": { action: "action", cost: "charges", charges: 1, targeted: "creature", modes: ["animal-friendship", "fear", "speak-with-animals"], label: "run" },
+  "ring-of-three-wishes": { action: "action", cost: "charges", charges: 1, targeted: "self", modes: ["duplicate", "stress"], label: "run" },
+  "apparatus-of-the-crab": { action: "action", cost: "at-will", targeted: "creature", modes: ["hatch", "legs", "claws", "light", "dive", "close"], label: "run" },
+  "bag-of-holding": { action: "action", cost: "at-will", targeted: "self", modes: ["store", "retrieve", "rift"], label: "run" },
+  "crystal-ball-of-mind-reading": { action: "action", cost: "at-will", targeted: "creature", modes: ["scrying", "detect-thoughts"], label: "run" },
+  "crystal-ball-of-telepathy": { action: "action", cost: "at-will", targeted: "creature", modes: ["scrying", "suggestion", "telepathy"], label: "run" },
+  "deck-of-illusions": { action: "action", cost: "at-will", targeted: "point", label: "run" },
+  "efficient-quiver": { action: "action", cost: "at-will", targeted: "self", modes: ["store", "retrieve"], label: "run" },
+  "folding-boat": { action: "action", cost: "at-will", targeted: "point", modes: ["box", "boat", "ship"], label: "run" },
+  "handy-haversack": { action: "action", cost: "at-will", targeted: "self", modes: ["store", "retrieve", "rift"], label: "run" },
+  "immovable-rod": { action: "action", cost: "at-will", targeted: "self", modes: ["toggle", "move"], label: "run" },
+  "instant-fortress": { action: "action", cost: "at-will", targeted: "point", modes: ["expand", "shrink", "door"], label: "run" },
+  "manual-of-golems": { action: "action", cost: "at-will", targeted: "self", modes: ["read", "create"], label: "run" },
+  "marvelous-pigments": { action: "long", cost: "at-will", targeted: "point", label: "run" },
+  "mysterious-deck": { action: "action", cost: "at-will", targeted: "self", label: "run" },
+  "portable-hole": { action: "action", cost: "at-will", targeted: "point", modes: ["unfold", "fold", "rift"], label: "run" },
+  "potion-of-longevity": { action: "bonus-action", cost: "consumable", targeted: "self", label: "run" },
+  "robe-of-useful-items": { action: "action", cost: "at-will", targeted: "point", label: "run" },
+  "rope-of-climbing": { action: "action", cost: "at-will", targeted: "point", modes: ["animate", "knot", "untie"], label: "run" },
+  "sovereign-glue": { action: "action", cost: "at-will", targeted: "point", label: "run" },
+  "universal-solvent": { action: "action", cost: "at-will", targeted: "point", label: "run" },
+  "well-of-many-worlds": { action: "action", cost: "at-will", targeted: "point", modes: ["open", "close"], label: "run" },
 }
 
 export const PRAYER_BEAD_MODES = new Set<string>(["bless", "curing", "favor", "smiting", "summons", "wind-walking"])
@@ -730,9 +753,9 @@ function castable(item: MagicItem, entry: ItemSpell): boolean {
 const ENTRY_KEYS = new Set<string>(["id", "name", "page", "category", "base", "rarity", "attunement", "description"])
 
 export function usedParts(item: MagicItem): { label: "run" | "partly run" | "told"; fields: (keyof MagicItem)[]; complete?: true } | undefined {
-  // Spell Scroll casting is run by ./scrolls + ./item-use (copying into a spellbook is told).
+  // Spell Scroll casting and Wizard spellbook copying are run by ./scrolls + ./item-use.
   if (item.id === "spell-scroll") {
-    return { label: "partly run", fields: (Object.keys(item) as (keyof MagicItem)[]).filter((key) => !ENTRY_KEYS.has(key)) }
+    return { label: "run", fields: (Object.keys(item) as (keyof MagicItem)[]).filter((key) => !ENTRY_KEYS.has(key)), complete: true }
   }
   // A potion is labelled whole by what drinking it does: what it does beyond that is told with it.
   const potion = potionLabel(item)

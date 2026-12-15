@@ -17,10 +17,12 @@ import { animalFriendship, charmPerson, endOnDamage, holdPerson, suggestion } fr
 import { dispelMagic, lesserRestoration, removeCurse } from "./endings"
 import { enlargeReduce } from "./enlarge-reduce"
 import { ensnaringStrike } from "./ensnaring-strike"
+import { explorationDivinationSpells } from "./exploration-divination"
 import { dimensionDoor, mistyStep, thunderwave } from "./forced-moves"
 import { forms } from "./forms"
 import { haste, slow } from "./haste-slow"
 import { heatMetal } from "./heat-metal"
+import { illusionsTravelHighSpells } from "./illusions-travel-high"
 import { areaDrifts, areaTurnEnds, areaTurnStarts, lastingAreas } from "./lasting-areas"
 import { lightSpells } from "./light"
 import { phantasmalKiller, vitriolicSphere } from "./later-harm"
@@ -165,6 +167,8 @@ export const spellMechanics = (): readonly SpellRules[] => [
   ...toldWardsBuffsSpells,
   ...toldConjuresWallsSpells,
   ...toldUtilityHazardsSpells,
+  ...explorationDivinationSpells,
+  ...illusionsTravelHighSpells,
 ]
 
 useSpellMechanics(spellMechanics)

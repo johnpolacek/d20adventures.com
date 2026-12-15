@@ -193,3 +193,48 @@ export function resolveScrollCheck(sheet: Sheet, index: number, d20: number): Sc
     fact: `Succeeds on the DC ${check.checkDc} spellcasting check (${total}) to cast ${check.spell.name} from the Spell Scroll.`,
   }
 }
+
+/**
+ * SRD 5.2.1 p. 244: Copy a Wizard spell from a Spell Scroll into a Wizard's spellbook.
+ * Requires a DC 10 + spell.level Intelligence (Arcana) check. Whether the check succeeds or fails, the Spell Scroll is destroyed.
+ */
+export function copyScrollToSpellbook(sheet: Sheet, index: number, d20: number): {
+  passed: boolean
+  total: number
+  dc: number
+  sheet: Sheet
+  fact: string
+} | { problem: string } {
+  const owned = sheet.items?.[index]
+  if (!owned) return { problem: "The hero owns no such Spell Scroll." }
+  const found = scrollSpellOf(owned)
+  if (!found) return { problem: "That item is not a valid Spell Scroll." }
+  const isWizard = classLevels(sheet).some((entry) => entry.id === "wizard")
+  if (!isWizard) return { problem: "Only a Wizard can copy a Spell Scroll into a spellbook." }
+  const { spell } = found
+  if (spell.level === 0) return { problem: "Cantrips cannot be copied into a spellbook from a Spell Scroll." }
+  if (!onSpellList("wizard", spell.id, 1, 9)) return { problem: `${spell.name} is not a Wizard spell.` }
+  if ((sheet.spellbook ?? []).includes(spell.id)) return { problem: `${spell.name} is already in the spellbook.` }
+  const derived = deriveSheet(sheet)
+  const arcanaBonus = derived.skills.arcana.bonus
+  const dc = 10 + spell.level
+  const total = d20 + arcanaBonus
+  const consumed = consumeScroll(sheet, index)
+  if (total < dc) {
+    return {
+      passed: false,
+      total,
+      dc,
+      sheet: consumed,
+      fact: `Fails the DC ${dc} Intelligence (Arcana) check (${total}) to copy ${spell.name}; the Spell Scroll is destroyed.`,
+    }
+  }
+  const nextSpellbook = [...(consumed.spellbook ?? []), spell.id]
+  return {
+    passed: true,
+    total,
+    dc,
+    sheet: { ...consumed, spellbook: nextSpellbook },
+    fact: `Succeeds on the DC ${dc} Intelligence (Arcana) check (${total}) and copies ${spell.name} into the spellbook (Spell Scroll consumed).`,
+  }
+}

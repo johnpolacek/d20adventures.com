@@ -77,5 +77,5 @@ test("a condition lasts the span its spell gives it: Sunburst's Blinded for a mi
   // At the end of its turn it saves again: a 15 and +3 is 18 against 13, and the Blinded ends.
   const round = spellsAtRoundEnd({ characters: burst.characters, d20: falls(15), roll: falls() })
   assert.equal(round.characters.find((character) => character.id === "owlbear")?.conditions, undefined)
-  assert.deepEqual([spellLabel(spell("sunburst")), spellLabel(spell("meteor-swarm")), spellLabel(spell("chain-lightning")), spellLabel(spell("mass-suggestion"))], ["run", "run", "run", "partly"])
+  assert.deepEqual([spellLabel(spell("sunburst")), spellLabel(spell("meteor-swarm")), spellLabel(spell("chain-lightning")), spellLabel(spell("mass-suggestion"))], ["run", "run", "run", "run"])
 })

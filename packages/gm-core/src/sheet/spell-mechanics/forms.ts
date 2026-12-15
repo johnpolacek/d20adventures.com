@@ -104,12 +104,37 @@ export const polymorph: SpellRules = {
  * Points equal to the Hit Points of the new form." The transformation lasts until the spell ends or the target dies.
  * The engine offers Beasts as the new form.
  */
+/** True Polymorph (L9, RUN): Creature→Creature, Creature→Object ("object"), or Object→Creature (CR <= 9), lasting until dispelled if held for 1 hour. */
 export const truePolymorph: SpellRules = {
   spells: ["true-polymorph"],
-  choice: { values: BEASTS, field: "spellChoice", words: "the Beast form, no higher in Challenge Rating than the target's or their level" },
+  choice: {
+    values: [...BEASTS, "object", "object-to-creature"] as const,
+    field: "spellChoice",
+    words: "the creature form (CR <= target's CR/level), 'object' (Creature to Object), or 'object-to-creature' (CR <= 9)",
+  },
   shape: {},
-  settles: willingShape,
+  held: { rested: (effect) => (effect.amount === 1 ? effect : undefined) },
+  settles: (cast, target) => {
+    if (cast.choice === "object") {
+      if (sameSide(cast.caster, target)) {
+        cast.give(target.id, "incapacitated", "lasting")
+        cast.facts.push(`${target.name} transforms into a nonmagical object via True Polymorph (permanent until dispelled if Concentration holds 1 hour).`)
+        return true
+      }
+      return false
+    }
+    if (cast.choice === "object-to-creature") {
+      cast.facts.push(`${cast.caster.name} transforms a nonmagical object into a creature (CR <= 9) via True Polymorph (permanent until dispelled if Concentration holds 1 hour).`)
+      return true
+    }
+    return willingShape(cast, target)
+  },
   failedSave: (cast, target) => {
+    if (cast.choice === "object") {
+      cast.give(target.id, "incapacitated", "lasting")
+      cast.facts.push(`${target.name} fails the save and transforms into a nonmagical object via True Polymorph.`)
+      return
+    }
     reshape(cast, target, 1)
   },
 }

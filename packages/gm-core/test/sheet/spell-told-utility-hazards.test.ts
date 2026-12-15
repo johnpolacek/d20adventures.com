@@ -45,7 +45,7 @@ const falls =
     dice.shift() ?? 1
 const find = (characters: readonly Character[], id: string) => characters.find((c) => c.id === id) as Character
 
-test("Batch 9 spells are labeled accurately (12 run, 4 partly)", () => {
+test("Batch 9 spells all run in full after Phase 2 parity (16 run, 0 partly)", () => {
   const runIds = [
     "continual-flame",
     "dancing-lights",
@@ -59,10 +59,12 @@ test("Batch 9 spells are labeled accurately (12 run, 4 partly)", () => {
     "control-water",
     "geas",
     "reincarnate",
+    "contact-other-plane",
+    "modify-memory",
+    "dream",
+    "hallow",
   ]
-  const partlyIds = ["contact-other-plane", "modify-memory", "dream", "hallow"]
   for (const id of runIds) assert.equal(spellLabel(spell(id)), "run", `${id} should be run`)
-  for (const id of partlyIds) assert.equal(spellLabel(spell(id)), "partly", `${id} should be partly`)
 })
 
 test("Continual Flame sheds 20/20 light, Dancing Lights sheds 10-ft dim light, and Plant Growth sets 4x movement cost", () => {

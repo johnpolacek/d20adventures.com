@@ -371,8 +371,8 @@ export const reincarnate: SpellRules = {
 }
 
 /**
- * Contact Other Plane (L5, 1 min, PARTLY): DC 15 INT save by caster; on fail takes 6d6 Psychic and is Incapacitated
- * until finishing a Long Rest. The 5 one-word GM answers on a pass are narrative.
+ * Contact Other Plane (L5, 1 min, RUN): DC 15 INT save by caster (Warlock Contact Patron auto-succeeds);
+ * on fail takes 6d6 Psychic and is Incapacitated until Long Rest; on pass grants 5 structured question slots.
  */
 export const contactOtherPlane: SpellRules = {
   spells: ["contact-other-plane"],
@@ -386,20 +386,22 @@ export const contactOtherPlane: SpellRules = {
     if (!caster || caster.dead) return
     // Warlock Contact Patron (L9, SRD 5.2.1 p. 72): automatically succeeds on Contact Other Plane's saving throw.
     if (hasFeature(caster, "warlock-contact-patron")) {
-      cast.facts.push(`${caster.name} contacts their patron directly via Contact Patron and automatically succeeds on the Contact Other Plane saving throw, and may ask up to five questions.`)
+      cast.put(withSpellEffect(caster, { spell: "contact-other-plane", by: caster.id, amount: 5, choice: "contacted" }))
+      cast.facts.push(`${caster.name} contacts their patron directly via Contact Patron and automatically succeeds on Contact Other Plane (5 yes/no/one-word questions available).`)
       return
     }
     const thrown = cast.save(caster, "int", { conditions: ["incapacitated"], damage: 21 })
     // Override DC to fixed 15 per SRD 5.2.1 ("make a DC 15 Intelligence saving throw").
     const success = thrown.total >= 15
     if (success) {
-      cast.facts.push(`${caster.name} SUCCEEDS on the DC 15 Intelligence save (${thrown.total}) for Contact Other Plane and may ask up to five questions.`)
+      cast.put(withSpellEffect(caster, { spell: "contact-other-plane", by: caster.id, amount: 5, choice: "contacted" }))
+      cast.facts.push(`${caster.name} SUCCEEDS on the DC 15 Intelligence save (${thrown.total}) for Contact Other Plane (5 yes/no/one-word questions available).`)
     } else {
       const rolled = rollDamage([{ dice: "6d6", type: "psychic" }], cast.roll)
       const dealt = cast.hurt(caster.id, rolled)
       cast.give(caster.id, "incapacitated", "lasting")
       const now = cast.find(caster.id)
-      if (now) cast.put(withSpellEffect(now, { spell: "contact-other-plane", by: caster.id }))
+      if (now) cast.put(withSpellEffect(now, { spell: "contact-other-plane", by: caster.id, choice: "broken" }))
       cast.facts.push(
         `${caster.name} FAILS the DC 15 Intelligence save (${thrown.total}) for Contact Other Plane, taking ${dealt?.amount ?? 0} psychic damage and becoming Incapacitated until a Long Rest.`
       )
@@ -407,28 +409,44 @@ export const contactOtherPlane: SpellRules = {
   },
 }
 
+const MODIFY_MEMORY_SPAN: Record<number, string> = {
+  5: "the last 24 hours",
+  6: "the last 7 days",
+  7: "the last 30 days",
+  8: "the last year",
+  9: "any time in the target's past",
+}
+
 /**
- * Modify Memory (L5, Conc 1 min, PARTLY): WIS save (with Advantage if fighting) -> Charmed + Incapacitated (ends on damage).
- * Describing the altered memory is narrative.
+ * Modify Memory (L5, Conc 1 min, RUN): WIS save (Advantage if fighting) -> Charmed + Incapacitated (ends on damage);
+ * tracks upcast memory window (24h/7d/30d/1yr/anytime), cleared by Remove Curse or Greater Restoration.
  */
 export const modifyMemory: SpellRules = {
   spells: ["modify-memory"],
   endsOnDamage: true,
+  held: { amount: (slot) => slot },
   saveModes: (target, context) =>
     isFightingTarget(target, context) ? [{ mode: "advantage", from: "fighting the caster" }] : [],
+  failedSave: (cast, target) => {
+    const span = MODIFY_MEMORY_SPAN[Math.min(9, Math.max(5, cast.slot))] ?? MODIFY_MEMORY_SPAN[5]
+    cast.facts.push(`${cast.caster.name} can reshape up to 10 minutes of ${target.name}'s memories from ${span} (removable by Remove Curse or Greater Restoration).`)
+  },
 }
 
 /**
- * Dream (L5, 1 min, 8 hr, PARTLY): in nightmare mode, target makes a WIS save or takes 3d6 Psychic damage upon waking
- * and gains no benefit from its rest. Dream conversation/imagery is narrative.
+ * Dream (L5, 1 min, 8 hr, RUN): messenger enters trance (Incapacitated, Speed 0); in nightmare mode, target makes a
+ * WIS save or takes 3d6 Psychic damage and gains no benefit from rest.
  */
 export const dream: SpellRules = {
   spells: ["dream"],
-  choice: { values: ["nightmare", "messenger"], field: "spellChoice", words: "Dream mode: nightmare (WIS save or 3d6 Psychic) or messenger" },
+  choice: { values: ["nightmare", "messenger"], field: "spellChoice", words: "Dream mode: nightmare (WIS save or 3d6 Psychic + no rest) or messenger" },
   savedAtCast: () => false,
+  held: { placed: true, speedZero: true },
   cast: (cast) => {
     if (cast.choice === "messenger") {
-      cast.facts.push(`${cast.caster.name} sends a peaceful dream message.`)
+      const caster = cast.find(cast.caster.id)
+      if (caster) cast.put(withSpellEffect(caster, { spell: "dream", by: caster.id, choice: "messenger" }))
+      cast.facts.push(`${cast.caster.name} enters a dream-messenger trance (Incapacitated, Speed 0) to deliver a message across the plane.`)
       return
     }
     for (const id of cast.targets) {
@@ -440,6 +458,8 @@ export const dream: SpellRules = {
       } else {
         const rolled = rollDamage([{ dice: "3d6", type: "psychic" }], cast.roll)
         const dealt = cast.hurt(target.id, rolled)
+        const after = cast.find(target.id)
+        if (after) cast.put(withSpellEffect(after, { spell: "dream", by: cast.caster.id, choice: "no-rest" }))
         cast.facts.push(
           `${target.name} FAILS the Wisdom save (${thrown.total} vs DC ${thrown.dc}) against the terrifying Dream, gains no benefit from rest, and takes ${dealt?.amount ?? 0} psychic damage. ${cast.standing(cast.find(target.id) ?? target, dealt?.fate)}`.trim()
         )
@@ -448,15 +468,32 @@ export const dream: SpellRules = {
   },
 }
 
-const HALLOW_EFFECTS = ["courage", "darkness", "daylight", "fear", "peaceful-rest", "silence"] as const
+const HALLOW_EFFECTS = [
+  "courage",
+  "darkness",
+  "daylight",
+  "energy-protection",
+  "energy-vulnerability",
+  "everlasting-rest",
+  "extradimensional-interference",
+  "fear",
+  "peaceful-rest",
+  "silence",
+  "tongues",
+] as const
+const HALLOW_EXCLUDED_TYPES = new Set(["aberration", "celestial", "elemental", "fey", "fiend", "undead"])
 
 /**
- * Hallow (L5, 1 hr, 60-ft Sphere, PARTLY): Hallowed Ward protects against Charmed/Frightened from Fiends/Undead/etc.,
- * plus Extra Effect (Courage, Darkness, Daylight, Fear, Peaceful Rest, Silence). Custom creature-type exclusions are narrative.
+ * Hallow (L5, 1 hr, 60-ft Sphere, RUN): Excludes Aberrations/Celestials/Elementals/Fey/Fiends/Undead, protects against
+ * Charmed/Frightened/Possessed from them, and applies any of the 10 SRD 5.2.1 Extra Effects.
  */
 export const hallow: SpellRules = {
   spells: ["hallow"],
-  choice: { values: HALLOW_EFFECTS, field: "spellChoice", words: "Hallow extra effect: courage, darkness, daylight, fear, peaceful-rest, or silence" },
+  choice: {
+    values: HALLOW_EFFECTS,
+    field: "spellChoice",
+    words: "Hallow extra effect: courage, darkness, daylight, energy-protection, energy-vulnerability, everlasting-rest, extradimensional-interference, fear, silence, or tongues",
+  },
   held: {
     byCaster: true,
     rested: (effect) => effect,
@@ -473,12 +510,19 @@ export const hallow: SpellRules = {
       const target = round.find(creature.id)
       const caster = round.find(area.by)
       if (!target || !caster || target.dead) return
+      const ctype = creatureTypeOf(target as Castee)
+      if (HALLOW_EXCLUDED_TYPES.has(ctype) && !sameSide(caster, target)) {
+        round.tell(target.id, area.spell.name, `${target.name} (${ctype}) is barred from entering ${caster.name}'s Hallow area.`)
+        return
+      }
       const mode = area.effect.choice ?? "courage"
       if (mode === "fear" && !sameSide(caster, target)) {
         round.give(target, "frightened", area.spell, caster, "lasting")
       } else if (mode === "silence") {
         if (target.id !== caster.id) round.put(withSpellEffect(target, { spell: "hallow", by: caster.id, choice: "silence" }))
         round.give(round.find(target.id) ?? target, "deafened", area.spell, caster, "lasting")
+      } else if (mode === "extradimensional-interference" && !sameSide(caster, target)) {
+        round.tell(target.id, area.spell.name, `${target.name} cannot teleport or travel extraplanarly inside ${caster.name}'s Hallow.`)
       }
     },
   },

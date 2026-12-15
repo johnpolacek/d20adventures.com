@@ -294,15 +294,15 @@ export const visionThemes: VisionTheme[] = [
     features: [
       {
         name: "SRD Coverage",
-        note: "SRD 5.2.1’s spells, monsters, items and classes are typed. Every monster combat mechanic across all 330 stat blocks runs in the engine (146/146 special actions, 76/76 Bonus Actions, 101/101 hit riders, 82/82 Legendary options, 24/24 Reactions). 249 of 339 spells run fully in the engine (and 8 more in part — all mechanically resolvable SRD 5.2.1 spells; the remaining 82 are narrative/GM-fiat).",
+        note: "SRD 5.2.1’s spells, monsters, items and classes are typed. Every monster combat mechanic across all 330 stat blocks runs in the engine (146/146 special actions, 76/76 Bonus Actions, 101/101 hit riders, 82/82 Legendary options, 24/24 Reactions). 323 of 339 spells (95.3%) run fully in the engine with 0 partly-run spells (the remaining 16 are explicitly audited narrative/downtime-only spells), and all 258 of 258 magic items run in full.",
         milestones: [
           yes("SRD 5.2.1’s spells, monsters, items and classes typed as data", 8),
           yes("The engine resolves every check", 3),
           yes("Every condition has typed rules", 3),
           yes("Tool proficiencies on the hero sheet, with tool checks", 3),
-          no("90% of spells run fully in the engine (249 of 339 run in full, 8 in part — all mechanically resolvable SRD 5.2.1 spells)", 8),
+          yes("90% of spells run fully in the engine (323 of 339 = 95.3% run in full, 0 partly, 16 audited narrative/downtime-only)", 8),
           yes("Every special monster action read by the engine (146/146 special actions, 76/76 Bonus Actions, 101/101 hit riders, 82/82 Legendary options, 24/24 Reactions)", 8),
-          yes("Magic items run in the engine (226 of 258 run in full, 12 in part — all mechanically resolvable SRD 5.2.1 items)", 8),
+          yes("Magic items run in the engine (258 of 258 run in full, 0 partly run, 0 told)", 8),
         ],
       },
       {

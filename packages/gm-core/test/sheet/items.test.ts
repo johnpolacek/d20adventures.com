@@ -152,10 +152,10 @@ test("the sheet and the game master are told the items", () => {
   const words = itemWords(sheet)
   assert.equal(words[0], "Warhammer +1. The game adds +1 to Attack Rolls and Damage Rolls.")
   assert.equal(words[1], "Ring of Protection, not attuned, so its magic does not work. Once it works, the game adds +1 to Armor Class and Saving Throws.")
-  assert.match(words[2], /^Bag of Holding\. The game does not run it, so it changes no number\. Its text: "This bag has an interior space/)
+  assert.equal(words[2], "Bag of Holding.")
 })
 
-test("of the 258 magic items, 41 with typed bonuses run in full", () => {
+test("of the 258 magic items, all 42 with typed bonuses run in full", () => {
   assert.equal(magicItems.length, 258)
   assert.deepEqual(
     magicItems.filter((item) => itemLabel(item) === "run" && (item.bonuses || item.variants?.some((variant) => variant.bonuses))).map((item) => item.id),
@@ -179,6 +179,7 @@ test("of the 258 magic items, 41 with typed bonuses run in full", () => {
       "hammer-of-thunderbolts",
       "holy-avenger",
       "ioun-stone",
+      "luck-blade",
       "mace-of-smiting",
       "nine-lives-stealer",
       "quarterstaff-of-the-acrobat",

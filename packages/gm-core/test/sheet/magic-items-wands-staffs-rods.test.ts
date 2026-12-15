@@ -184,8 +184,8 @@ describe("SRD 5.2.1 Charged Wands, Staffs & Rods (Batch 5)", () => {
     assert.equal(drained.characters[0].hitPoints, 10) // 4 + 6 healed!
     assert.equal(itemLabel(magicItemById.get("rod-of-lordly-might")!), "run")
 
-    // Rod of Security runs; Immovable Rod stays honestly told
+    // Rod of Security and Immovable Rod both run in full (Phase 2.4)
     assert.equal(itemLabel(magicItemById.get("rod-of-security")!), "run")
-    assert.equal(itemLabel(magicItemById.get("immovable-rod")!), "told")
+    assert.equal(itemLabel(magicItemById.get("immovable-rod")!), "run")
   })
 })
