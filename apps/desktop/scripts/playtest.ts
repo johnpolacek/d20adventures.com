@@ -14,6 +14,7 @@ import {
   type PlaytestDiceMode,
   type PlaytestPersona,
 } from "@d20/gm-core/playtest"
+import { difficultyModeSchema, type DifficultyMode } from "@d20/gm-core/sheet/difficulty"
 import { isHumanPc, isOpenSpotlight, isParallelExploration, pendingHumanPcs, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { isFocusGathering } from "@d20/gm-core/sheet/focus"
 import { hitDiceOffered } from "@d20/gm-core/sheet/rest"
@@ -114,6 +115,7 @@ const valued = new Set([
   "--party",
   "--ai",
   "--goal",
+  "--difficulty",
 ])
 const names = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 1] ?? ""))
 const suite = parseSuite(opt("--suite"))
@@ -136,6 +138,7 @@ const persona: PlaytestPersona | undefined = personaOpt
     })()
   : undefined
 const diceMode = (opt("--dice") ?? "persona") as PlaytestDiceMode
+const difficultyOpt: DifficultyMode | undefined = opt("--difficulty") ? difficultyModeSchema.parse(opt("--difficulty")) : undefined
 const adventureOpt = opt("--adventure")
 const heroOpt = opt("--hero")
 const maxOpt = opt("--max") ? Number(opt("--max")) : undefined
@@ -340,6 +343,10 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       const seeded = readSave(seedSaveOpt)
       seeded.provider = provider
       if (modelName) seeded.model = modelName
+      if (difficultyOpt) {
+        seeded.difficulty = difficultyOpt
+        seeded.adventure.difficulty = difficultyOpt
+      }
       store.state = seeded
       store.save()
       const current = store.current()
@@ -356,7 +363,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       }
       log(`--- Seeded from ${seedSaveOpt} at turn ${seededFromOrder} (${current.encounterId}); party=[${party.join(",")}] ai=[${[...ai].join(",")}] ---`)
     } else {
-      await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), adventure: plan.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })) })
+      await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), ...(difficultyOpt ? { difficulty: difficultyOpt } : {}), adventure: plan.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })) })
     }
     if (plan.spotlight && store.state) {
       store.state.adventure.spotlight = plan.spotlight
@@ -378,7 +385,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
         finalStage = stage
         earlier.push(...store.state!.turns)
         log(`\n##### going on to ${stage.adventure}`)
-        await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), adventure: stage.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })), replace: true, continues: true })
+        await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), ...(difficultyOpt ? { difficulty: difficultyOpt } : {}), adventure: stage.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })), replace: true, continues: true })
         continue
       }
       const turn = store.current()
@@ -671,6 +678,7 @@ async function main() {
     ...(partyOpt?.length ? ["--party", partyOpt.join(",")] : []),
     ...(aiOpt ? ["--ai", aiOpt.join(",")] : []),
     ...(goalOpt ? ["--goal", goalOpt] : []),
+    ...(difficultyOpt ? ["--difficulty", difficultyOpt] : []),
     ...(opt("--dice") ? ["--dice", diceMode] : []),
     ...(runJudge ? ["--judge"] : []),
   ]
