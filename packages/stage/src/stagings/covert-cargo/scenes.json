@@ -88,10 +88,10 @@
     ]
   },
   "return-to-the-city": {
-    "set": "realm-of-myr/kordavos-riverfront",
+    "set": "realm-of-myr/marquis-road",
     "staging": "return-to-the-city",
-    "location": "Kordavos riverfront",
-    "where": "The quay along the river in Kordavos, ships at their moorings and the castle on its hill above the city.",
+    "location": "The Marquis Road",
+    "where": "Morning on the Marquis Road where the forest trail meets the highway west toward Kordavos's South Gate, wagons and Harvest Festival travelers moving along the road.",
     "party": [
       "lyra",
       "poppen",

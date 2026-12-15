@@ -2,7 +2,7 @@
   "format": "d20.stage.staging",
   "version": 1,
   "id": "covert-cargo/return-to-the-city",
-  "set": "realm-of-myr/kordavos-riverfront",
+  "set": "realm-of-myr/marquis-road",
   "cast": [
     {
       "id": "lyra",
@@ -15,12 +15,12 @@
         "portrait": "/stage/fixtures/covert-cargo/lyra-portrait.jpg"
       },
       "at": [
-        -3.6,
-        8.5
+        -0.4,
+        -5.8
       ],
       "facing": [
-        -8,
-        -60
+        1.2,
+        -22
       ]
     },
     {
@@ -34,12 +34,12 @@
         "portrait": "/stage/fixtures/covert-cargo/poppen-portrait.jpg"
       },
       "at": [
-        -2.7,
-        9.6
+        0.7,
+        -6.4
       ],
       "facing": [
-        -8,
-        -60
+        1.2,
+        -22
       ]
     },
     {
@@ -53,12 +53,12 @@
         "portrait": "/stage/fixtures/the-midnight-summons/thalbern-portrait.jpg"
       },
       "at": [
-        -4.6,
-        9.7
+        -1.5,
+        -6.8
       ],
       "facing": [
-        -8,
-        -60
+        1.2,
+        -22
       ]
     }
   ],
@@ -70,13 +70,13 @@
         "thalbern"
       ],
       "offset": [
-        -1.8,
-        1.6,
-        4.5
+        1.8,
+        1.5,
+        -4.5
       ],
       "target": [
         0,
-        1.2,
+        1.15,
         0
       ],
       "fov": 50,
@@ -110,5 +110,5 @@
       "label": "Thalbern"
     }
   },
-  "shot": "city"
+  "shot": "road"
 }

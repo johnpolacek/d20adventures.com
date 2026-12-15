@@ -29,7 +29,7 @@ onEnter:
 
 ## GM Notes
 
-The tug is gone downstream and out of sight in the mist with the crate and whoever of Silas and Reinhard still stands, bound for Kordavos and their Blackthorn masters. It does not come back, and it cannot be caught on foot or by swimming.
+The tug is gone downstream and out of sight in the mist with the crate and whoever of Silas and Reinhard still stands, bound for Kordavos and their Blackthorn masters. Once the boat departs, it does not come back and the party cannot catch it — not on foot along the bank, not by swimming, and not by racing downriver. If anyone tries to chase it along the river, make clear that the current has already carried the tug far out of reach.
 
 Lyra is out of the water and in no danger of drowning. She is soaked, cold and bruised. If her hands were bound she needs help or a sharp edge to free them.
 
@@ -39,7 +39,7 @@ Thalbern carries herbs and clean linen. Dressing a wound restores no hit points,
 
 Lyra knows the crate holds something powerfully enchanted, that the two men meant to silence her, and that the boat was bound for Kordavos. Thalbern knows a boat carrying relics from the elven vaults of the Valkarr woods has just gone downriver, and that the druid Wollandora sent him after them. Poppen knows only what he saw and overheard.
 
-Kordavos is three miles through the forest by the bank trail, and the Harvest Festival crowds will hide them. Continue this encounter until the heroes decide what to do next.
+Kordavos is three miles west through the forest, and its stone walls are high and impenetrable — there is no way over or past them from the riverbank, and no way to slip straight onto the docks from outside. The way forward is clear: head up from the pier through the woods to join the Marquis Road, enter Kordavos through the South Gate among the Harvest Festival crowds, and then make their way to the docks to investigate. Continue this encounter until the heroes settle on their plan and set out.
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the river otters, marsh frogs, or bank owls watching the water, they report that the tug floated straight down the quiet fork toward Kordavos's western docks — where a pale elven ship lies moored — while the two quiet elves slipped away north along the bank trail without leaving an ambush behind.
 
@@ -49,6 +49,6 @@ Kordavos is three miles through the forest by the bank trail, and the Harvest Fe
 
 ## Transitions
 
-- To [[encounter:return-to-the-city]] when the heroes set out for the city or Kordavos, or follow the boat downstream.
+- To [[encounter:return-to-the-city]] when the heroes set out for Kordavos, head up through the woods to join the Marquis Road, or agree to enter through the South Gate and investigate the docks.
 - To [[encounter:the-end]] when the heroes go anywhere else, go into hiding or part ways.
 - To [[encounter:the-reed-cove-cache]] when the heroes deliberately detour upstream into the misty reeds to search the abandoned smugglers' boathouse.

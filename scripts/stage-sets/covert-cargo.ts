@@ -968,17 +968,18 @@ function riverfrontSet() {
     },
     life: { birds: { count: 14, center: [-18, -60], spread: [40, 60], radius: [8, 24], height: [14, 30] } },
   })
+  // The party steps out of the Valkarr woods onto the Marquis Road, facing west toward Kordavos's South Gate.
   staging(
     "return-to-the-city",
-    "kordavos-riverfront",
-    [on("lyra", [-3.6, 8.5], [-8, -60]), on("poppen", [-2.7, 9.6], [-8, -60]), on("thalbern", [-4.6, 9.7], [-8, -60])],
+    "marquis-road",
+    [on("lyra", [-0.4, -5.8], [1.2, -22]), on("poppen", [0.7, -6.4], [1.2, -22]), on("thalbern", [-1.5, -6.8], [1.2, -22])],
     {
-      pair: { subjects: [CAST.lyra.id, CAST.poppen.id, CAST.thalbern.id], offset: [-1.8, 1.6, 4.5], target: [0, 1.2, 0], fov: 50, label: "The three" },
+      pair: { subjects: [CAST.lyra.id, CAST.poppen.id, CAST.thalbern.id], offset: [1.8, 1.5, -4.5], target: [0, 1.15, 0], fov: 50, label: "The three" },
       lyra: close("lyra"),
       poppen: close("poppen", 2.6, 20, 0.9, 0.85),
       thalbern: close("thalbern"),
     },
-    "city"
+    "road"
   )
 }
 

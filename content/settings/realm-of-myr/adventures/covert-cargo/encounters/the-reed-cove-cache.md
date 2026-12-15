@@ -71,7 +71,7 @@ Between the pilings, two pairs of bulging amber eyes break the misty surface, fo
 
 ## GM Notes
 
-This is an optional off-path exploration encounter upstream from the Forest Pier. The heroes may fight, outsmart, or bypass the beasts, claim the smugglers' stash, and return to the trail toward Kordavos (`return-to-the-city`) or slip into the woods (`the-end`).
+This is an optional off-path exploration encounter upstream from the Forest Pier. The heroes may fight, outsmart, or bypass the beasts, claim the smugglers' stash, and head up through the woods to join the Marquis Road toward Kordavos's South Gate (`return-to-the-city`) or slip into the woods (`the-end`). If the riverboat departed, it cannot be caught, and Kordavos's high, impenetrable walls mean entering through the South Gate before making their way to the docks to investigate.
 
 **The Amphibians:**
 - A **Mordava Giant Toad** (`giant-toad`) lurks beside the flooded slipway while a **Mordava Giant Frog** (`giant-frog`) clings to an outer piling.

@@ -27,7 +27,6 @@ const SET_PLANS: Record<string, () => Promise<unknown>> = {
   "realm-of-myr/kordavos-harvest-square-conflict": () => import("./sets/realm-of-myr-kordavos-harvest-square-conflict.json").then((m) => m.default),
   "realm-of-myr/kordavos-lower-districts": () => import("./sets/realm-of-myr-kordavos-lower-districts.json").then((m) => m.default),
   "realm-of-myr/kordavos-night-lanes": () => import("./sets/realm-of-myr-kordavos-night-lanes.json").then((m) => m.default),
-  "realm-of-myr/kordavos-riverfront": () => import("./sets/realm-of-myr-kordavos-riverfront.json").then((m) => m.default),
   "realm-of-myr/kordavos-south-gate": () => import("./sets/realm-of-myr-kordavos-south-gate.json").then((m) => m.default),
   "realm-of-myr/kordavos-square-dawn": () => import("./sets/realm-of-myr-kordavos-square-dawn.json").then((m) => m.default),
   "realm-of-myr/kordavos-square-funeral": () => import("./sets/realm-of-myr-kordavos-square-funeral.json").then((m) => m.default),

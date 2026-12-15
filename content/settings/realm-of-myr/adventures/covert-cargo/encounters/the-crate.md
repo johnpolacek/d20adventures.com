@@ -41,7 +41,7 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 The crate is bound in heavy iron chains secured by an iron padlock (Thieves' Tools DC 15 to pick, or Athletics DC 15 to force). Searching Silas's or Reinhard's bodies turns up only their weapons, a few silver coins, and a Blackthorn dock pass for Warehouse 14 — **neither carries a key** to the padlock, which was locked before loading. Once the padlock is picked or forced open, the chains fall away and the lid lifts off — or they can pry it open with equipment lying around the ship. Inside is the large heavy sitting stone. It cannot easily be moved as it weighs about 500 pounds. Though it is a powerful artifact for binding oaths, it is of no immediate use to Lyra or Poppen. Thalbern knows a Valkaran relic when he sees one: this is what Wollandora sent him to find, and it is far too heavy for the three of them to carry off. Any hero who has not yet met the others meets them here, as strangers with no names until they give them. Continue with this encounter until they have resolved what they wish to do, or close it cleanly at the end of the fourth round as daylight rises over the river and passing boatmen force them off the pier.
 
-It is just before dawn, and the light is coming up over the river, not going. Suggest they return to the city, which is about 3 miles away. The stone stays where it is, whatever they plan for it: once any of them sets out for Kordavos, for help, a cart or the Blackthorns, the scene is done.
+It is just before dawn, and the light is coming up over the river, not going. Kordavos lies three miles west behind high, impenetrable stone walls — the only way into the city is to climb through the woods to join the Marquis Road and enter through the South Gate among the Harvest Festival crowds, then make their way to the docks to investigate the Blackthorns (or fetch help and a cart). The stone stays where it is, whatever they plan for it: once any of them sets out for the Marquis Road or Kordavos, for help, a cart or the Blackthorns, the scene is done.
 
 **Secret.** A hero who examines the crate's iron bands and chains closely (Investigation DC 14) discovers a folded Blackthorn shipping tally wedged beneath the wax seal: *"Warehouse 14, Kordavos Quay — Account of T.B. Do not open."* Examining the carved stone seat itself (History or Arcana DC 15) reveals six shallow circular hollows cut into its base, sized for heavy clan signet seals.
 
@@ -53,6 +53,6 @@ It is just before dawn, and the light is coming up over the river, not going. Su
 
 ## Transitions
 
-- To [[encounter:return-to-the-city]] when If they decide to go back, return, city or Kordavos, or any of them sets out for Kordavos, or the fourth round ends with daylight rising over the river and no one willing to linger by the bodies.
+- To [[encounter:return-to-the-city]] when they decide to head for Kordavos, join the Marquis Road, enter through the South Gate, or any of them sets out for the city, or the fourth round ends with daylight rising over the river and no one willing to linger by the bodies.
 - To [[encounter:the-end]] when If they decide to do anything other than go back, return, city or Kordavos.
 - To [[encounter:the-reed-cove-cache]] when the heroes deliberately detour upstream into the reeds to inspect the abandoned smugglers' boathouse.

@@ -19,8 +19,8 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 ## Intro
 
-What is done cannot be undone. Events are in motion, and the only way is forward.
+What is done cannot be undone. Events are already in motion, and the only way is forward.
 
-Whatever was sold at the pier was bought for Kordavos, and what began on the river will be finished in the city.
+No one catches a riverboat once the current takes it downstream, and Kordavos's stone walls rise high and impenetrable above the Mordava. Whatever was sold at the pier was bought for the city — and soon enough every trail out of the Valkarr woods turns back toward the Marquis Road, the South Gate, and the docks beyond.
 
 The story continues in The Road to Kordavos.

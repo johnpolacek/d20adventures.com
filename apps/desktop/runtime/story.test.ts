@@ -227,7 +227,7 @@ test("chapters add up along the chain, whoever the heroes are, and only through 
     )
     // The Road's GM knows the crate never left the pier, though none of its heroes were there.
     const note = storyNote(store.state!.story)
-    assert.match(note, /2\. Covert Cargo\. Its last scenes: Battle on the Boat, then The Crate, then Return to the City\./)
+    assert.match(note, /2\. Covert Cargo\. Its last scenes: Battle on the Boat, then The Crate, then Joining the Marquis Road\./)
     assert.match(note, /The crate never left the pier\./)
     assert.equal(storyNote(store.state!.story, store.current().characters.find((c) => c.type === "pc")!.id), "")
     const prompts: string[] = []
