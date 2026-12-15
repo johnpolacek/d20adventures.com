@@ -101,6 +101,10 @@ export type AdventureRecord = {
   // Active difficulty mode (default "balanced") and permanent Honour Mode state: see sheet/difficulty.ts.
   difficulty?: DifficultyMode
   honour?: HonourState
+  // Open story threads carried forward across scenes and adventures.
+  openThreads?: Array<{ id: string; title?: string; text?: string }>
+  // Cumulative one-sentence-per-round adventure summary.
+  adventureSummaryMarkdown?: string
 }
 
 export type NewTurn = {

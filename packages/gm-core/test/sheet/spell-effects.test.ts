@@ -99,10 +99,16 @@ test("Shield of Faith adds 2 to Armor Class, and Mage Armor sets 13 and Dexterit
   )
   // On Thalbern, who wears Studded Leather, it changes nothing.
   assert.equal(combatStatsOf({ ...thalbern, spellEffects: [{ spell: "mage-armor", by: "lyra" }] })?.armorClass, 15)
-  // Both outlast the encounter: eight hours, and ten minutes with Milos's Concentration on it.
+  // Both outlast the encounter on the same set: eight hours, and ten minutes with Milos's Concentration on it.
   assert.deepEqual(spellEffectsAtEncounterEnd(armored.characters[0]).spellEffects, [{ spell: "mage-armor", by: "lyra" }])
   assert.deepEqual(spellEffectsAtEncounterEnd(find(warded.characters, "branka")).spellEffects, [{ spell: "shield-of-faith", by: "milos" }])
   assert.deepEqual(spellEffectsAtEncounterEnd(find(warded.characters, "milos")).concentration, { spell: "shield-of-faith" })
+  // Leaving for a different set expires 10-minute spells (Detect Magic, Shield of Faith) while 8-hour Mage Armor stays.
+  assert.deepEqual(spellEffectsAtEncounterEnd(armored.characters[0], { sameSet: false }).spellEffects, [{ spell: "mage-armor", by: "lyra" }])
+  assert.equal(spellEffectsAtEncounterEnd(find(warded.characters, "branka"), { sameSet: false }).spellEffects, undefined)
+  assert.equal(spellEffectsAtEncounterEnd(find(warded.characters, "milos"), { sameSet: false }).concentration, undefined)
+  assert.equal(spellEffectsAtEncounterEnd({ ...lyra, concentration: { spell: "detect-magic" } }, { sameSet: true }).concentration?.spell, "detect-magic")
+  assert.equal(spellEffectsAtEncounterEnd({ ...lyra, concentration: { spell: "detect-magic" } }, { sameSet: false }).concentration, undefined)
 })
 
 test("Hunter's Mark adds a d6 of Force to its caster's hits on the one marked", () => {

@@ -202,3 +202,17 @@ test("swimming in Difficult Terrain costs 2 extra for each foot, a total of 3", 
   assert.ok(between(walked.at, { x: 20, y: 0 }) < 0.01)
   assert.equal(walked.used, 40)
 })
+
+test("at the Mordava pier, reeds, treeline and thicket hide a watcher so Poppen hides in the reeds rather than boarding the boat", () => {
+  const floor = floorFromMetres({ ...plan("sets/realm-of-myr-mordava-river-pier.json"), ...plan("encounters/the-disturbance.json") } as FloorPlanInMetres)
+  const poppenSheet = (JSON.parse(readFileSync(new URL("../../../../content/settings/realm-of-myr/adventures/covert-cargo/characters/1749307435667.json", import.meta.url), "utf8")) as { sheet: Sheet }).sheet
+  const poppen = { id: "poppen", name: "Poppen Quickfoot", type: "pc", sheet: poppenSheet, position: place(floor, "pier") }
+  const fighter = { id: "fighter", name: "Elven Fighter", type: "npc", statBlock: "guard", position: { x: -3.3 * FEET_PER_METRE, y: 5.0 * FEET_PER_METRE } }
+  for (const id of ["reeds", "treeline", "thicket"]) {
+    assert.equal(mayHide({ floor, mover: { ...poppen, position: place(floor, id) }, others: [fighter], from: ["fighter"] }), true, `${id} should be obscured cover`)
+  }
+  const named = takeMove({ floor, mover: poppen, others: [fighter], ask: { to: "reeds" }, hide: { from: ["fighter"] } })
+  assert.ok(named && between(named.at, place(floor, "reeds")) < 0.5, "Hide naming reeds must land in reeds, not on the boat's bow")
+  const nearest = takeMove({ floor, mover: poppen, others: [fighter], hide: { from: ["fighter"] } })
+  assert.ok(nearest && between(nearest.at, place(floor, "reeds")) < 0.5, "Hide with no named place from pier must pick nearer reeds over bow")
+})

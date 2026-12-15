@@ -1,5 +1,6 @@
 {
   "id": "realm-of-myr/kordavos-docks-wrecked",
+  "sameAs": "realm-of-myr/kordavos-docks",
   "title": "The Kordavos docks after the drake",
   "solids": [
     { "kind": "circle", "x": -46, "z": 0.75, "r": 0.22, "height": 0.7 },

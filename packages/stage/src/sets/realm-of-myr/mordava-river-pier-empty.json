@@ -25933,7 +25933,8 @@
         -1.2,
         4.6
       ],
-      "label": "the reeds by the gangway"
+      "label": "the reeds by the gangway",
+      "obscured": true
     },
     "bank": {
       "at": [
@@ -25947,14 +25948,16 @@
         -5,
         4.3
       ],
-      "label": "the bushes at the treeline"
+      "label": "the bushes at the treeline",
+      "obscured": true
     },
     "thicket": {
       "at": [
         -1.4,
         -6.4
       ],
-      "label": "the thicket on the bank below the stern"
+      "label": "the thicket on the bank below the stern",
+      "obscured": true
     },
     "trail": {
       "at": [

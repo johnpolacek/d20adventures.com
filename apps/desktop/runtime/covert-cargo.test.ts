@@ -544,3 +544,80 @@ test("Covert Cargo opens straight in combat mode so turn-based order stays intac
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test("Covert Cargo regression: Aelar leaves in the-transaction intro, overboard keeps bank positions & sceneFacts, and suggest() sees prior turn after waitsOnAnswer", async () => {
+  await inTheBattle(async (store, play) => {
+    const turn = store.current()
+    const poppenChar = turn.characters.find((c) => c.name === "Poppen Quickfoot")!
+    const thalbernChar = turn.characters.find((c) => c.name === "Thalbern")!
+    const poppenSpot = { x: -2.4 * 3.28084, y: 9.2 * 3.28084 }
+    const thalbernSpot = { x: 0.9 * 3.28084, y: 7.8 * 3.28084 }
+    poppenChar.position = poppenSpot
+    thalbernChar.position = thalbernSpot
+    turn.sceneFacts = [{ id: "strangers-fought", text: "Arrows and sling stones came from the bank during the fight." }]
+    for (const c of turn.characters) c.hasReplied = c.isComplete = true
+    store.save()
+
+    await play(stubLlm(() => ({ nextEncounterId: "overboard", beats: [], adventurePatch: {} })))
+    const over = store.current()
+    assert.equal(over.encounterId, "overboard")
+    assert.deepEqual(over.characters.find((c) => c.name === "Poppen Quickfoot")?.position, poppenSpot)
+    assert.deepEqual(over.characters.find((c) => c.name === "Thalbern")?.position, thalbernSpot)
+    assert.ok(over.sceneFacts?.some((f) => f.id === "strangers-fought"))
+
+    // Quiet round after waitsOnAnswer (empty story): suggest() still receives prior turn + standing + sceneState.
+    const lyraChar = over.characters.find((c) => c.name === "Lyra Silvanus")!
+    const prevTurn = {
+      ...structuredClone(over),
+      _id: "prev-overboard",
+      order: over.order,
+      story: [{ kind: "line" as const, by: { step: "reply" as const, character: thalbernChar.id }, speaker: thalbernChar.id, to: lyraChar.id, text: "Are you unharmed?" }],
+    }
+    const quietTurn = { ...structuredClone(over), _id: "quiet-overboard", order: over.order + 1, story: [] }
+    store.state!.turns = [...store.state!.turns.slice(0, -1), prevTurn, quietTurn]
+    store.state!.adventure.currentTurnId = quietTurn._id
+    for (const c of quietTurn.characters) {
+      c.initiative = c.id === lyraChar.id ? 20 : 5
+      c.hasReplied = false
+      c.isComplete = false
+    }
+    store.save()
+
+    const suggestPrompts: string[] = []
+    await suggest(
+      store.state,
+      packs,
+      {
+        generateText: unused,
+        generateObject: async ({ prompt }) => {
+          suggestPrompts.push(prompt)
+          return { object: { suggestions: [{ label: "Answer Thalbern", text: 'Lyra nods. "I am unharmed."' }] } } as never
+        },
+      },
+      { kind: "suggest", turnId: quietTurn._id, characterId: lyraChar.id }
+    )
+    assert.equal(suggestPrompts.length, 1)
+    assert.match(suggestPrompts[0], /Are you unharmed\?/)
+    assert.match(suggestPrompts[0], /The pier just before dawn/)
+    assert.match(suggestPrompts[0], /Arrows and sling stones came from the bank/)
+  })
+
+  // Aelar has leavesInIntro: true in the-transaction -> marked fled/complete after intro beats.
+  const dir = mkdtempSync(join(tmpdir(), "d20-cargo-tx-"))
+  const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+  try {
+    await game(store, packs, { generateText: unused, generateObject: unused })({ kind: "start", provider: "claude", adventure: "covert-cargo" })
+    for (const c of store.current().characters) c.hasReplied = c.isComplete = true
+    store.save()
+    await game(store, packs, stubLlm(() => ({ nextEncounterId: "the-transaction", beats: [], adventurePatch: {} })))({ kind: "continue", turnId: store.current()._id })
+    const tx = store.current()
+    assert.equal(tx.encounterId, "the-transaction")
+    const aelar = tx.characters.find((c) => c.name === "Aelar Moonglimmer")
+    assert.equal(aelar?.fled, true)
+    assert.equal(aelar?.isComplete, true)
+    assert.ok(tx.story.some((b) => b.kind === "line" && b.speaker === aelar?.id), "Aelar still speaks in the intro before leaving")
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

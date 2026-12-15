@@ -308,6 +308,8 @@ export function createRollRequirementService(ports: GmPorts) {
     floor?: EncounterFloor
     // Explicit encounter mode: in "combat" a fight is always on; in "exploration" moves are out-of-fight unless attacking.
     encounterMode?: EncounterMode
+    // Authored encounter round budget: a tight budget (<= 2) marks an urgent standoff where 1-minute+ spells cannot finish.
+    roundBudget?: number
     // Whether the party has already completed a Long Rest in this encounter / day window (SRD 5.2.1 once per 24 hours).
     recentLongRest?: boolean
     // Authored ambient encounter lighting ("sunlight" | "bright" | "dim" | "dark"). Defaults to "bright" when omitted.
@@ -804,7 +806,8 @@ ${
    - Example of split movement: "I rush up to Barok, slash him, and duck back behind the crate" → melee attack closes with Barok (or "moveTo" Barok), and "moveAfterTo" is the crate (or "moveAfterAway" is Barok). Use "moveAfter*" ONLY when the player explicitly moves after acting (retreating, falling back, repositioning after an attack or spell).
    - "moveSpot" / "moveAfterSpot" is a spot within a room that Places do not name: "corner", "wall", "far side" or "middle". With it, "moveTo" / "moveAfterTo" is the place whose room it is, left out for the room they stand in, and "moveAway" / "moveAfterAway" is someone the spot is as far as it can be from. Going "to the corner", "against the wall", "across the room" or "to the back corner, away from the guard" is "moveSpot", never a place they already stand at.
    - An action that goes anywhere moves them, however short the way. Creeping to the edge of the cover they are in, or stepping up to a rail or a window, is "moveTo" what they come closer to, with "moveFeet" 5. Leave the move out only when they stay where they are.
-   - They can move ${moveBudget(mover, others)} feet this turn, and twice that when the whole turn is "dash".
+   - They can move ${moveBudget(mover, others)} feet this turn, and twice that when the whole turn is "dash". When a character spends their whole turn rushing, climbing, or hurrying to reach someone or somewhere farther than ${moveBudget(mover, others)} feet away (with no attack, spell, or other action), set "check" to "dash" so they can cover twice their Speed.
+   - When moving toward a named part of the scene (such as "the stern" or "the cabin door"), pick the place id that actually matches that direction from Where Things Are, never one in the opposite direction.
    - A melee attack on someone out of reach closes with them by itself: it needs no "moveTo".
    - Breaking free of a hold and then going somewhere still names where they go in "moveTo" or "moveAway": the game moves them once they are free.
    - Every turn that moves sets "fight": true when a fight is on in the scene, false when it is not. A scene of talk or trade is no fight, whoever stands near.
@@ -1271,9 +1274,16 @@ Action: "${action}"
         // Pact of the Chain casts Find Familiar as a Magic action.
         const asActionFeature = (paid?.cost.kind === "free" && !!known?.given?.asAction) || known?.from === "pact-of-the-chain"
         const long = !again && !asActionFeature && longCasting(spell)
-        if (long && (options?.encounterMode === "combat" || pick.fight === true)) {
-          also.ruling = { name: "Too Long For A Fight", text: `${spell.name} takes ${long} to cast, and cannot be cast while a fight is on. The spell is not cast.` }
+        const slow = long || (!again && paid?.cost.kind === "ritual" ? "10 minutes as a ritual" : undefined)
+        const urgent = options?.roundBudget !== undefined && options.roundBudget <= 2
+        if (slow && (options?.encounterMode === "combat" || pick.fight === true)) {
+          also.ruling = { name: "Too Long For A Fight", text: `${spell.name} takes ${slow} to cast, and cannot be cast while a fight is on. The spell is not cast.` }
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: "too long to cast in a fight" })
+          return { roll: null, ...also }
+        }
+        if (slow && urgent) {
+          also.ruling = { name: "Not Enough Time", text: `${spell.name} takes ${slow} to cast, and there is no time for it in this brief moment. The spell is not cast.` }
+          console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: "too long for an urgent scene" })
           return { roll: null, ...also }
         }
         // A costly Material component is paid from the hero's pack, save for a magic item's casting or a feature's that

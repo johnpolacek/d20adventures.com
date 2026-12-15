@@ -1,5 +1,6 @@
 {
   "id": "realm-of-myr/black-market-auction-relic",
+  "sameAs": "realm-of-myr/black-market-auction",
   "title": "The auction house, the relic on the lectern",
   "solids": [
     { "kind": "circle", "x": -4.35, "z": -6.55, "r": 0.522, "height": 7.2 },

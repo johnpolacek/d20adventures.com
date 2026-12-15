@@ -24,7 +24,7 @@ import { noticeBeats, noticedOnArrival } from "../sheet/hiding"
 import { giveLoot, type LootGiven, lootDue } from "../sheet/loot"
 import { isPartyPackEmpty } from "../sheet/party-pack"
 import { raisedTo } from "../sheet/milestone"
-import { placeCharacters, standingWords } from "../sheet/placement"
+import { placeCharacters, sameFloor, standingWords } from "../sheet/placement"
 import { lightingWords } from "../sheet/sight"
 import { crimeNote } from "../story/crime-state"
 import { expireCoatings } from "../sheet/poisons"
@@ -174,6 +174,7 @@ export function createAdvanceTurn(ports: GmPorts) {
           knowledge: adventure.knowledge,
           worldState: adventure.worldState,
           arrivals: adventure.arrivals,
+          openThreads: adventure.openThreads,
         },
       })
       const scene = await sceneFor(ports, turn)
@@ -282,8 +283,9 @@ export function createAdvanceTurn(ports: GmPorts) {
       const nextVariants = isTransition ? activeVariants(nextWorldState, nextEncounter.variants) : undefined
       // A new encounter puts everyone where its floor stages them. Within one, each stays where they stand.
       const floor = isTransition ? await ports.content.floor?.(nextEncounter.id) : undefined
-      // Whether the next encounter is on the same set: the scene goes on, and one hidden stays hidden.
-      const sameSet = !!floor?.set && floorNow?.set === floor.set
+      // Whether the next encounter is on the same physical floor (including variant sets like the pier after the boat
+      // leaves) with no rest in between: the scene goes on, bank positions carry over, and one hidden stays hidden.
+      const sameSet = !nextEncounter.rest && sameFloor(floorNow, floor)
       // Encounter-scoped publicly settled scene facts: reconciled by the round-end GM, kept on the same encounter or a
       // continuous same-set transition, and cleared when moving to a new set.
       const nextSceneFacts =

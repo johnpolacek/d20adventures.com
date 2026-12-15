@@ -14,15 +14,16 @@ lighting: "dim"
 roundBudget: 1
 npcs:
   - id: "npcs-1749163978757"
-    behavior: "Reinhard waits on Silas's word and says little, but will not let Lyra leave (if she tries to)"
+    behavior: "Reinhard stays inside the cabin beside the crate and watches Lyra closely, waiting on Silas's word and saying little. He stops Lyra if she tries to bolt, but stays beside her inside rather than taking the doorway from Silas."
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749181492795"
-    behavior: "Silas is pleased, the mission is almost over."
+    behavior: "Silas is pleased, the mission is almost over. Once the elves step off the boat, he lingers near the cabin doorway watching Lyra, ready to shut it behind them."
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749184389465"
     behavior: "Aelar takes the scroll case from Silas in the intro and leaves the boat with his guard at once."
+    leavesInIntro: true
     limits:
       - "Gone after the intro: takes no turns, says nothing more, and does not come back."
     side: "none"

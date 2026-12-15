@@ -89,6 +89,8 @@ const commonFrontmatterSchema = z.object({
           readsHeroes: z.boolean().optional(),
           // True for a major plot point: a hero who speaks to or acts on this NPC pulls the whole party in (packages/gm-core/src/sheet/focus.ts).
           focus: z.boolean().optional(),
+          // True when this NPC appears in the encounter's intro beats and leaves immediately afterward (takes no turns and is absent from the live scene).
+          leavesInIntro: z.boolean().optional(),
           // Explicit hard limits for this NPC in this encounter, passed directly to prompts.
           limits: z.array(z.string().min(1)).optional(),
           initialInitiative: z.number().optional(),
@@ -287,7 +289,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.objective?.trim() ? { objective: frontmatter.objective.trim() } : {}),
       npcRefs: (frontmatter.npcs ?? []).map((npc) => {
         if (typeof npc === "string") return { id: npc }
-        const { silent, waits, proactive, readsHeroes, focus, limits, ...rest } = npc
+        const { silent, waits, proactive, readsHeroes, focus, leavesInIntro, limits, ...rest } = npc
         return {
           ...rest,
           ...(silent ? { silent: true as const } : {}),
@@ -295,6 +297,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
           ...(proactive ? { proactive: true as const } : {}),
           ...(readsHeroes ? { readsHeroes: true as const } : {}),
           ...(focus ? { focus: true as const } : {}),
+          ...(leavesInIntro ? { leavesInIntro: true as const } : {}),
           ...(limits?.length ? { limits } : {}),
         }
       }),

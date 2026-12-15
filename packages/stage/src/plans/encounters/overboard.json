@@ -2,7 +2,7 @@
   "encounterId": "overboard",
   "set": "realm-of-myr/mordava-river-pier-empty",
   "location": "Mordava pier",
-  "where": "The pier just before dawn, after the riverboat has cast off and gone downstream into the mist. The gangway ends over open water. Lyra stands soaked in the reeds beside it. Poppen is in the bushes at the treeline above the gangway, and Thalbern in a thicket on the bank downstream. Neither hide can be seen from the other.",
+  "where": "The pier just before dawn, after the riverboat has cast off and gone downstream into the mist. The gangway ends over open water, and Lyra stands soaked in the reeds beside it. The bushes at the treeline lie above the gangway and a thicket sits on the bank downstream.",
   "cast": [
     { "id": "lyra", "name": "Lyra Silvanus", "x": -0.9, "z": 5.6 },
     { "id": "poppen", "name": "Poppen Quickfoot", "x": -5, "z": 4.3 },

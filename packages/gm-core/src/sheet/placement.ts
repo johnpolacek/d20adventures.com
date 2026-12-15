@@ -1,6 +1,6 @@
 import { hasFled } from "../utils/turn-actors"
 import type { HazardRuntimeState, SurfaceRegion } from "./hazards-state"
-import { BASE_REACH, between, coverBetween, distance, FEET_PER_METRE, type Floor, type Point, placedOf, type SetHazard, type SetHazardKind, type Solid, type Standing, standingRoom } from "./space"
+import { BASE_REACH, between, coverBetween, distance, FEET_PER_METRE, type Floor, inWater, type Point, placedOf, type SetHazard, type SetHazardKind, type Solid, solidAt, type Standing, standingRoom } from "./space"
 import { activeSurfaces, surfacePromptLines } from "./surface-reactions"
 
 /** A named place of the floor, which a character may walk to: "the gangway", "the cabin door". */
@@ -28,6 +28,8 @@ export type EncounterFloor = Floor & {
   where?: string
   /** The 3D set the floor is drawn from. Encounters on one set share a floor. */
   set?: string
+  /** Another set sharing this exact physical floor and coordinates (e.g. a pier after the boat leaves). */
+  sameAs?: string
 }
 
 type Metres = { x: number; z: number }
@@ -49,6 +51,14 @@ export type FloorPlanInMetres = {
   spare: readonly Metres[]
   where?: string
   set?: string
+  sameAs?: string
+}
+
+/** Whether two encounter floors share the same physical ground and coordinate frame. */
+export function sameFloor(a?: Pick<EncounterFloor, "set" | "sameAs">, b?: Pick<EncounterFloor, "set" | "sameAs">): boolean {
+  const rootA = a?.sameAs ?? a?.set
+  const rootB = b?.sameAs ?? b?.set
+  return !!rootA && rootA === rootB
 }
 
 const inFeet = (point: Metres): Point => ({ x: point.x * FEET_PER_METRE, y: point.z * FEET_PER_METRE })
@@ -83,6 +93,7 @@ export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
     ...(hazards ? { hazards } : {}),
     ...(plan.where ? { where: plan.where } : {}),
     ...(plan.set ? { set: plan.set } : {}),
+    ...(plan.sameAs ? { sameAs: plan.sameAs } : {}),
     // A way round may pass by the named places: they are where the set means people to walk.
     waypoints: plan.places.map(inFeet),
   }
@@ -136,20 +147,28 @@ export function placeCharacters<T extends Placeable>(characters: readonly T[], f
     const by = summonerId ? placed.get(summonerId) : undefined
     if (by && !placed.has(called.id)) placed.set(called.id, standingRoom(floor.solids, [...placed.values()], by, by))
   }
+  // Whether a point is no longer standable on the new floor (for example, a boat deck that is now open river).
+  const invalid = (point: Point) => inWater(floor.water, point) || solidAt(floor.solids, point)
   // Whether this encounter stages someone more than a space from where the last one did.
   const restaged = (id: string) => {
     const now = placed.get(id)
     const was = before?.staged.get(id)
     return !now || !was || between(now, was) > BASE_REACH
   }
-  const partyMoved = heroes.some((hero) => restaged(hero.id))
+  // A hero whose old staged spot disappeared with a set change (such as a departed boat) is displaced individually,
+  // not restaged as a whole-party move (as a party walking from a queue to a table is).
+  const displaced = (id: string) => {
+    const was = before?.staged.get(id)
+    return !!was && invalid(was)
+  }
+  const partyMoved = heroes.some((hero) => restaged(hero.id) && !displaced(hero.id))
   return characters.map((character) => {
     const { position: _, ...rest } = character
     if (character.master?.dismissed) return rest as T
     const staged = placed.get(character.id)
     const stood = before?.standing.get(character.id)
     const isPartyBound = character.type === "pc" || Boolean(character.master?.summoned && character.master.side === "party")
-    const at = staged && stood && !restaged(character.id) && !(isPartyBound && partyMoved) ? stood : staged
+    const at = staged && stood && !invalid(stood) && !restaged(character.id) && !(isPartyBound && partyMoved) ? stood : staged
     return (at ? { ...rest, position: { x: at.x, y: at.y } } : rest) as T
   })
 }

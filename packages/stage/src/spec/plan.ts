@@ -42,6 +42,8 @@ export type SetHazard = z.infer<typeof setHazardSchema>
 export const setPlanSchema = z
   .object({
     id: z.string(),
+    /** Another set that shares this exact physical floor and coordinates (e.g. a pier after the boat casts off). */
+    sameAs: z.string().optional(),
     title: z.string(),
     solids: z.array(solidSchema),
     doors: z.array(z.tuple([pointSchema, pointSchema])),
@@ -78,6 +80,7 @@ export type EncounterPlan = z.infer<typeof encounterPlanSchema>
 // The two joined: what a reader is handed.
 export const floorPlanSchema = encounterPlanSchema
   .extend({
+    sameAs: z.string().optional(),
     title: z.string(),
     solids: setPlanSchema.shape.solids,
     doors: setPlanSchema.shape.doors,
@@ -97,6 +100,7 @@ export function joinPlan(encounter: EncounterPlan, set: SetPlan): FloorPlan {
   if (encounter.set !== set.id) throw new Error(`floor plan ${encounter.encounterId} is on set ${encounter.set}, not ${set.id}`)
   return parseFloorPlan({
     ...encounter,
+    ...(set.sameAs ? { sameAs: set.sameAs } : {}),
     title: set.title,
     solids: set.solids,
     doors: set.doors,

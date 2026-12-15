@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { test } from "node:test"
-import { type EncounterFloor, floorFromMetres, placeCharacters, standingWords } from "../../src/sheet/placement"
-import { FEET_PER_METRE } from "../../src/sheet/space"
+import { type EncounterFloor, type FloorPlanInMetres, floorFromMetres, placeCharacters, sameFloor, standingWords } from "../../src/sheet/placement"
+import { FEET_PER_METRE, inWater } from "../../src/sheet/space"
 
 // Every expected value below was worked out by hand, not copied from the function's output.
 
@@ -139,4 +140,38 @@ test("the game master is told where everyone stands, in feet", () => {
     "- Reinhard, at the crate: Lyra 5, Poppen 27 (out of sight).",
     "- Poppen, 20 feet from the gangway: Lyra 30 (out of sight), Reinhard 27 (out of sight).",
   ])
+})
+
+test("battle-on-the-boat -> overboard shares the pier floor and preserves bank positions while moving displaced boat heroes ashore", () => {
+  const plan = (path: string) => JSON.parse(readFileSync(new URL(`../../../stage/src/plans/${path}`, import.meta.url), "utf8"))
+  const battle = floorFromMetres({ ...plan("sets/realm-of-myr-mordava-river-pier.json"), ...plan("encounters/battle-on-the-boat.json") } as FloorPlanInMetres)
+  const overboard = floorFromMetres({ ...plan("sets/realm-of-myr-mordava-river-pier-empty.json"), ...plan("encounters/overboard.json") } as FloorPlanInMetres)
+  assert.equal(sameFloor(battle, overboard), true)
+  const lyra = { id: "1749159962941", name: "Lyra Silvanus", type: "pc" }
+  const poppen = { id: "1749307435667", name: "Poppen Quickfoot", type: "pc" }
+  const thalbern = { id: "thalbern", name: "Thalbern", type: "pc" }
+  const battleStaged = placeCharacters([lyra, poppen, thalbern], battle)
+  const stagedMap = new Map(battleStaged.flatMap((c) => (c.position ? [[c.id, c.position] as const] : [])))
+  const poppenOnBank = { x: -2.4 * FEET_PER_METRE, y: 9.2 * FEET_PER_METRE }
+  const thalbernOnPier = { x: 0.9 * FEET_PER_METRE, y: 7.8 * FEET_PER_METRE }
+  const lyraOnDeck = { x: 4.4 * FEET_PER_METRE, y: 4.0 * FEET_PER_METRE }
+  const standing = new Map([
+    [lyra.id, lyraOnDeck],
+    [poppen.id, poppenOnBank],
+    [thalbern.id, thalbernOnPier],
+  ])
+  const placed = placeCharacters([lyra, poppen, thalbern], overboard, { staged: stagedMap, standing })
+  const byId = Object.fromEntries(placed.map((c) => [c.id, c.position]))
+  // Lyra was aboard the departed tug and washes ashore at her staged spot in the reeds.
+  close(byId[lyra.id]?.x, -0.9 * FEET_PER_METRE)
+  close(byId[lyra.id]?.y, 5.6 * FEET_PER_METRE)
+  // Poppen and Thalbern stood on dry land (bank/gangway) and keep their actual positions instead of teleporting back to hides.
+  assert.deepEqual(byId[poppen.id], poppenOnBank)
+  assert.deepEqual(byId[thalbern.id], thalbernOnPier)
+  // If Poppen had instead been aboard the departed tug (now water), he safely lands on his shore staged spot.
+  const boatStanding = new Map([...standing, [poppen.id, { x: 5.2 * FEET_PER_METRE, y: 5.6 * FEET_PER_METRE }]])
+  const placedFromBoat = placeCharacters([lyra, poppen, thalbern], overboard, { staged: stagedMap, standing: boatStanding })
+  const poppenReseated = placedFromBoat.find((c) => c.id === poppen.id)?.position
+  assert.ok(poppenReseated && !inWater(overboard.water, poppenReseated))
+  close(poppenReseated.x, -5 * FEET_PER_METRE)
 })

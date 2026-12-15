@@ -38,7 +38,7 @@ A sudden disturbance throws the clandestine meeting off course.
 
 ## GM Notes
 
-Aelar will order his guard to investigate. Everyone else will stay with the shipment. The guard searches where the disturbance came from. He finds only the watcher who caused it, unless the other gives himself away too.
+Aelar will order his guard to investigate. Everyone else will stay with the shipment. The guard searches where the disturbance came from on his own turn; do not resolve his search inside a hero's Hide roll outcome before he acts. He finds only the watcher who caused it, unless the other gives himself away too.
 
 The guard means to drive a found watcher off, not to kill him. He threatens with his spear and strikes only if the watcher attacks or rushes the boat. One who goes back into the trees is let go. One who surrenders, or stops to tend someone hurt, is made to leave once he is done.
 
@@ -56,7 +56,7 @@ Aelar and his guard are here only to trade the crate. A quarrel inside Silas's c
 
 ## Transitions
 
-- To [[encounter:the-transaction]] when If whoever caused the disturbance successfully hides, then the transaction will proceed as Silas will be eager to have the matter concluded, even if he has to skip Lyra's verification.
+- To [[encounter:the-transaction]] when the elven guard has searched where the disturbance came from and found no one (because the specific watcher who caused the disturbance hid or slipped away), so the transaction proceeds as Silas hurries to conclude it even without Lyra's verification.
 - To [[encounter:the-transaction]] when Lyra confirms the shipment's magic, in words or with a nod to Silas
 - To [[encounter:the-transaction]] when Silas decides to pay Aelar without Lyra's word
 - To [[encounter:the-fake]] when Lyra says the shipment has no magical properties

@@ -57,10 +57,12 @@ function stringify(v: unknown, indent = "", lead = 0, tail = 0): string {
 
 const bySolid = (a: Solid, b: Solid) => a.kind.localeCompare(b.kind) || a.x - b.x || a.z - b.z || stringify(a).localeCompare(stringify(b))
 
-function setPlan(raw: unknown) {
+function setPlan(raw: unknown, knownSetIds: ReadonlySet<string>) {
   const set = parseSet(raw)
   const built = buildSetGeometry(set, createStubLibrary(set.materials))
   const id = `${set.settingId}/${set.id}`
+  const baseLocation = set.locationId && set.locationId !== set.id ? `${set.settingId}/${set.locationId}` : undefined
+  const sameAs = baseLocation && knownSetIds.has(baseLocation) ? baseLocation : undefined
   const solids: Solid[] = built.footprints
     .map(
       (f): Solid =>
@@ -92,6 +94,7 @@ function setPlan(raw: unknown) {
   const hazards = extractSetHazards(set)
   const plan: SetPlan = setPlanSchema.parse({
     id,
+    ...(sameAs ? { sameAs } : {}),
     title: set.title,
     solids,
     doors,
@@ -111,10 +114,16 @@ const setFiles = new Map<string, unknown>()
 const encounterSets = new Map<string, string>()
 
 async function main() {
+  const knownSetIds = new Set(
+    Object.values(SCENES).map((scene) => {
+      const raw = scene.set as { settingId?: string; id?: string }
+      return `${raw.settingId}/${raw.id}`
+    })
+  )
   for (const [encounterId, scene] of Object.entries(SCENES).sort(([a], [b]) => a.localeCompare(b))) {
     let built = sets.get(scene.set)
     if (!built) {
-      built = setPlan(await asPlayed(scene.set))
+      built = setPlan(await asPlayed(scene.set), knownSetIds)
       sets.set(scene.set, built)
       const seen = setFiles.get(built.plan.id)
       if (seen && seen !== scene.set) errors.push(`two different sets are both ${built.plan.id}`)

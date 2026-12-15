@@ -226,7 +226,7 @@ export function carrySummonsAcrossScenes<T extends Joined>(args: {
         summoned.master.spell !== "wild-companion" &&
         beforeSummoner?.initiative !== undefined &&
         summoned.initiative === beforeSummoner.initiative)
-    const lasting = spellEffectsAtEncounterEnd({ spellEffects: summoned.spellEffects, concentration: summoned.concentration })
+    const lasting = spellEffectsAtEncounterEnd({ spellEffects: summoned.spellEffects, concentration: summoned.concentration }, { sameSet: args.sameSet })
     const keptConditions = conditionsAtEncounterEnd({ conditions: summoned.conditions }, { sameSet: args.sameSet }).conditions
     const normalizedMaster: Master = {
       ...summoned.master,

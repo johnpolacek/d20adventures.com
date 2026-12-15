@@ -48,3 +48,17 @@ test("a way out whose world condition is met is asked about", async () => {
   assert.equal(met, true)
   assert.equal(asked.length, 1)
 })
+
+test("exitMet passes prior summary and settled sceneFacts so it knows who triggered the scene", async () => {
+  const { ports, asked } = exitPorts()
+  await createExitCheck(ports)({
+    settingId: "s",
+    planId: "p",
+    turn: { ...turn, sceneFacts: [{ id: "sentry-alerted", text: "The elven spearman turned toward the windows where Thalbern snapped a reed." }] },
+    worldState: { flags: { "found-key": true } },
+    summary: "Thalbern snapped a reed below the windows, alerting the elven sentry.",
+  })
+  assert.equal(asked.length, 1)
+  assert.match(asked[0], /What happened before this round:\nThalbern snapped a reed below the windows/)
+  assert.match(asked[0], /Settled scene facts:\n- The elven spearman turned toward the windows/)
+})

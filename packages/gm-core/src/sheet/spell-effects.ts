@@ -583,27 +583,33 @@ export function spellEffectsAtRoundStart<T extends Bearer>(character: T): T {
   return refresh > (next.tempHitPoints ?? 0) ? { ...next, tempHitPoints: refresh } : next
 }
 
-// Whether a spell outlasts a fight: it runs longer than a minute, so it is not counted in turns.
-const outlasts = (spell: Spell | undefined): boolean => {
+// Whether a spell outlasts an encounter transition: on the same physical set (seconds later), anything longer than a
+// 1-minute combat spell stays (Detect Magic, Shield of Faith, Hunter's Mark, Mage Armor). Moving to a different set
+// implies meaningful travel time, so 10-minute spells expire and only hour+ spells stay.
+const outlasts = (spell: Spell | undefined, sameSet = true): boolean => {
   const duration = spell?.duration
   if (!duration || duration.kind === "instantaneous") return false
   if (duration.kind !== "timed") return true
-  return duration.unit !== "round" && !(duration.unit === "minute" && (duration.amount ?? 1) <= 1)
+  if (duration.unit === "round") return false
+  if (duration.unit === "minute") return sameSet ? (duration.amount ?? 1) > 1 : (duration.amount ?? 1) > 10
+  return true
 }
 
 /**
  * A character as the story moves on to another encounter: spells counted in turns are over, with Concentration on
- * them. Temporary Hit Points stay: they last until they are lost or a Long Rest. A spell that lasts longer than a minute stays, and so does its caster's
- * Concentration on it: Mage Armor, Hunter's Mark, Shield of Faith. A fight that moves from one scene to the next
- * keeps the mark on its quarry. An area that stays on the floor (Web, Moonbeam, a wall) ends, with Concentration on it.
+ * them. Temporary Hit Points stay: they last until they are lost or a Long Rest. On the same set, a spell that lasts
+ * longer than a minute stays (Mage Armor, Hunter's Mark, Shield of Faith, Detect Magic). When leaving for a different
+ * set (`sameSet: false`), 10-minute spells also expire while hour+ spells stay. An area that stays on the floor (Web,
+ * Moonbeam, a wall) ends, with Concentration on it.
  */
-export function spellEffectsAtEncounterEnd<T extends Bearer>(character: T): T {
+export function spellEffectsAtEncounterEnd<T extends Bearer>(character: T, options: { sameSet?: boolean } = {}): T {
+  const sameSet = options.sameSet ?? true
   // An area left on the floor stays where it was put, and the story has left it: its spell ends (./floor-areas).
   const left = (character.spellEffects ?? []).filter((effect) => effect.at).map((effect) => effect.spell)
   // One away comes back as the story moves on: what took them is over (Maze).
-  const kept = (character.spellEffects ?? []).filter((effect) => effect.turns === undefined && !effect.at && !effect.away)
+  const kept = (character.spellEffects ?? []).filter((effect) => effect.turns === undefined && !effect.at && !effect.away && outlasts(spellById.get(effect.spell), sameSet))
   const concentrating = character.concentration && !left.includes(character.concentration.spell) ? character.concentration : undefined
-  const held = concentrating && outlasts(spellById.get(concentrating.spell)) ? concentrating : undefined
+  const held = concentrating && outlasts(spellById.get(concentrating.spell), sameSet) ? concentrating : undefined
   const { spellEffects: _, concentration: __, ...rest } = character
   return { ...rest, ...(kept.length ? { spellEffects: kept } : {}), ...(held ? { concentration: held } : {}) } as T
 }

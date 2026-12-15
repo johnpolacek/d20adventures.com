@@ -39,6 +39,8 @@ export type RuntimeSessionSnapshot = {
   worldState?: WorldState
   // Paragraphs that show created heroes in the start encounter's intro, by hero id.
   arrivals?: Record<string, string>
+  // Currently open story threads carried across rounds so the GM can settle them by id instead of duplicating.
+  openThreads?: Array<{ id: string; title?: string; text?: string }>
 }
 
 export type LlmGameplayContextPacket = {
@@ -100,6 +102,8 @@ export type LlmGameplayContextPacket = {
     pace?: string
     // The focus moment drawing the whole party in, when there is one (../sheet/focus).
     focus?: string
+    // Currently open story threads with their exact ids, so resolvedThreadIds can close them.
+    openThreads?: string
     mostRecentAction?: string
     rollInfo: string
   }
@@ -252,6 +256,11 @@ export function assembleGameplayContextPacket(args: {
       names: args.artifacts.manifest.strangers ? namesNote(namesHeard(args.session.knowledge, args.session.currentTurn), liveCharacters) : "",
       cast: castLimitsNote(liveCharacters),
       focus: focusNote(args.session.currentTurn.focus, args.session.currentTurn.characters),
+      openThreads: args.session.openThreads?.length
+        ? `Open Story Threads (settle any resolved or superseded thread by putting its exact id in "resolvedThreadIds"; never re-add an already-open thread under the same or a duplicate id):\n${args.session.openThreads
+            .map((t) => `- ${t.id}${t.title ? ` (${t.title})` : ""}${t.text ? `: ${t.text}` : ""}`)
+            .join("\n")}`
+        : "",
       pace: [
         roundNote(
           sceneRound(args.session.allTurns, currentEncounter.id, args.session.currentTurnOrder),
@@ -422,7 +431,7 @@ These places and distances are the game's own. Tell nothing that disagrees with 
 `
     : ""
 }${packet.session.recentTurnHistory}
-${packet.session.ledger ? `\n${packet.session.ledger}\n` : ""}${packet.session.sceneState ? `\n${packet.session.sceneState}\n` : ""}${packet.session.worldState ? `\n${packet.session.worldState}\n` : ""}${packet.session.names ? `\n${packet.session.names}\n` : ""}
+${packet.session.ledger ? `\n${packet.session.ledger}\n` : ""}${packet.session.sceneState ? `\n${packet.session.sceneState}\n` : ""}${packet.session.worldState ? `\n${packet.session.worldState}\n` : ""}${packet.session.openThreads ? `\n${packet.session.openThreads}\n` : ""}${packet.session.names ? `\n${packet.session.names}\n` : ""}
 This Round So Far:
 ${packet.session.currentRound ?? ""}
 
@@ -454,7 +463,7 @@ ${
    - Players have just read everything under 'This Round So Far'. Tell none of it again: no action, roll outcome, description or line of dialogue from this round or from recent turns, and no character repeats what they have already said.
    - A question waiting for a player's answer is not asked again, by anyone, in any words. The game asks the player.
    - If not transitioning: at most 3 short sentences and 50 words. Say what has changed and what the players now face. When nothing has changed, such as an NPC waiting on an answer, return no beats: [].
-   - If transitioning: at most 2 short sentences and 35 words. The target's intro, listed with its transition option, is shown to players straight after your narrative. Carry the story to where that intro begins and stop. Describe nothing the intro describes.
+   - If transitioning: at most 2 short sentences and 35 words. The target's intro, listed with its transition option, is shown to players straight after your narrative. Carry the story to where that intro begins and stop. Describe nothing the intro describes. When the round's own story has already reached where the target's intro begins, return no beats: [] so nothing is told twice.
    - An event the GM notes call for at this moment may take up to 5 sentences and 90 words.
    - Keep every fact the players need. Give one telling detail, not several, and cut any sentence that only adds mood.
    - No em dashes, en dashes or semicolons.
@@ -471,7 +480,7 @@ ${
    Resolve only what happens in ${packet.currentEncounter.id}. A turn from another encounter in the history is over: what was begun there, such as a coin offered or a door left open, is not taken up, settled or narrated now.
    The scene holds only the people and things its intro, GM notes and story have shown. When a player acts toward someone or something not there, the scene does not gain them: they are not found.
 ${quiet ? `7. In "summary", one short sentence for the playthrough record: what happened this round.` : `7. In "adventurePatch", the playthrough record, kept short since players never read it: "summaryDelta", one short sentence of what happened this round. "characterUpdates", what the round changed of each hero's items and effects, or []. "openThreads", each lead, promise, debt or question this round opened that a later scene or adventure could take up, each {id, title, text} with one sentence of text, and "resolvedThreadIds" for one this round settled. The open threads are what the next adventure is told of this one. What was learned goes in "knowledge", not here.`}
-8. In "knowledge", record what characters learned this round that matters later: a secret, a plan, a name, a place, a deadline, who is behind something. A word said aloud to the whole line counts as much as a secret. One sentence each, with "knownBy": the id of every character who saw, heard or was told it. Said or done in the open, it is known to everyone present who could see or hear it. Leave out what anyone can see in the scene now. Private beats are recorded already for those in them. When someone tells a fact listed under WHO KNOWS WHAT to others, give its id with everyone who knows it now.${packet.session.names ? ` A hero's name heard aloud is recorded already. One learned another way, such as read in a book, has the id "name-<the hero's id>".` : ""} At most 4, or [] when nothing new was learned.
+8. In "knowledge", record what characters learned this round that matters later: a secret, a plan, a name, a place, a deadline, who is behind something. A word said aloud to the whole line counts as much as a secret. One sentence each, with "knownBy": the id of every character who saw, heard or was told it. Said or done in the open, it is known to everyone present who could see or hear it. Leave out what anyone can see in the scene now. Private beats are recorded already for those in them. Do not include a character's name in a fact whose "knownBy" includes someone who has not heard that name: refer to them by role or appearance instead (or record separate facts). When someone tells a fact listed under WHO KNOWS WHAT to others, give its id with everyone who knows it now.${packet.session.names ? ` A hero's name heard aloud is recorded already. One learned another way, such as read in a book, has the id "name-<the hero's id>".` : ""} At most 4, or [] when nothing new was learned.
 9. Leave out "focus" unless this round brings a major plot point that should pull the whole party in, such as a revelation, a confrontation or the way to the scene's end. Then set it to the id of the present NPC, scene feature or way out it centers on.
 10. ${sceneFactsPromptNote()}
 ${

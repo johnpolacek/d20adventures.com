@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { expandedCharacterOptions } from "@d20/gm-core/character/hero-make"
 import { type Content, createGmCore, type GmMeter, type Llm } from "@d20/gm-core"
 import { type CityMap, withCityContext } from "@d20/gm-core/citymap"
-import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
+import { type ActionSuggestion, recentHeroMoves, suggestActions, suggestionNarrative, visibleForStanding } from "@d20/gm-core/services/ai-pc-turn-service"
 import { activeHotspots, canActInTurn, isHumanOwnedSummon, isOpenSpotlight, modeOf, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { difficultyModeSchema, difficultyOf } from "@d20/gm-core/sheet/difficulty"
 import { pullIn } from "@d20/gm-core/sheet/focus"
@@ -13,12 +13,14 @@ import { summonCommandSchema } from "@d20/gm-core/sheet/summoned"
 import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
 import { availableRollAssists, type RollAssistOption } from "@d20/gm-core/sheet/roll-assist"
 import { respecCharacter, respecChoicesSchema } from "@d20/gm-core/sheet/respec"
-import { placeCharacters } from "@d20/gm-core/sheet/placement"
+import { placeCharacters, standingWords } from "@d20/gm-core/sheet/placement"
+import { lightingWords } from "@d20/gm-core/sheet/sight"
+import { sceneStateNote, sceneTurnsOf } from "@d20/gm-core/story/scene-state"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
 import { slotFlags, slotOf } from "@d20/gm-core/sheet/turn-slot"
 import { withArrivals } from "@d20/gm-core/story/authored"
 import { namesMetBefore } from "@d20/gm-core/story/names"
-import { characterScript, introTurn } from "@d20/gm-core/story/turn"
+import { introTurn } from "@d20/gm-core/story/turn"
 import { d20sFor } from "@d20/gm-core/utils/game-utils"
 import { buildLocalWikiTurnCharacters, isLocalWikiFinalEncounter } from "@d20/gm-core/wiki-adventures/characters"
 import { buildAdventurePlanViewFromArtifacts } from "@d20/gm-core/wiki-adventures/plan-view"
@@ -188,16 +190,34 @@ export async function suggest(save: Save | null, packs: Packs, llm: Llm, input: 
   const turn = save?.adventure.status === "active" ? save.turns.find((t) => t._id === save.adventure.currentTurnId) : undefined
   const actor = turn?._id === command.turnId ? canActInTurn(turn, command.characterId, save?.adventure.spotlight) : undefined
   if (!turn || !actor || actor.hasReplied) throw new Error("It is another character's turn.")
-  // The round as this hero knows it, their own facts, and of the story so far only the chapters this hero lived.
+  // The round as this hero knows it (falling back to the prior turn when this round opened quietly),
+  // their standing on the floor, settled scene state, and recent moves to avoid repeating phrasing.
+  const pack = packs[save!.adventure.planId]
+  const manifest = pack?.artifacts.manifest
+  const encounter = pack?.artifacts.encounters[turn.encounterId]
+  const sceneTurns = sceneTurnsOf(save!.turns, turn)
+  const sceneStory = sceneTurns.flatMap((t) => t.story)
+  const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
+  const visible = visibleForStanding(turn.characters, actor.id, { strangers: manifest?.strangers, story: sceneStory, knowledge: save!.adventure.knowledge })
+  const standing = [floor ? standingWords(visible, floor) : undefined, encounter?.lighting ? lightingWords(encounter.lighting, visible) : undefined].filter(Boolean).join("\n") || undefined
+  const sceneState = sceneStateNote({ sceneTurns, characters: turn.characters, sceneFacts: turn.sceneFacts }) || undefined
+  const lately = recentHeroMoves(save!.turns, turn.order, actor.id)
   return suggestActions(
     llm,
     actor,
-    characterScript(turn, actor.id),
+    suggestionNarrative(save!.turns, turn, actor.id),
     turn.characters,
     characterContext([actor]),
-    premiseWithStory(packs[save!.adventure.planId]?.artifacts.manifest.premise, save!.story, actor.id),
+    premiseWithStory(manifest?.premise, save!.story, actor.id),
     save!.adventure.knowledge,
-    packs[save!.adventure.planId]?.artifacts.manifest.strangers ? { story: turn.story } : undefined
+    manifest?.strangers ? { story: sceneStory } : undefined,
+    {
+      standing,
+      sceneState,
+      lately,
+      inCombat: modeOf(turn) === "combat",
+      urgent: encounter?.roundBudget !== undefined && encounter.roundBudget <= 2,
+    }
   )
 }
 export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?: GmMeter }) {

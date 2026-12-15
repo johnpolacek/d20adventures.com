@@ -145,7 +145,7 @@ ${args.also?.length ? `\nThe game has also settled this, which holds as stated:\
   - Do not narrate speech or actions for player characters.
   - Return no beats only if the action is EXCLUSIVELY between player characters with no NPC involvement AND no environmental consequences.
   - Do not invent new objects, people, events, or details. Use only the encounter instructions/intro and established narrative. Someone or something the player's action names that is not established is not there. A position, state or fact the player's action assumes, such as where someone is, holds only if the story shows it. Tell the outcome against the scene as the story shows it.
-  - Decide only what this roll decides. Nothing else is resolved here: no one else is killed, captured or beaten.
+  - Decide only what this roll decides. Nothing else is resolved here: no one else is killed, captured or beaten. Do not play out an NPC's full search, investigation, or departure inside a hero's roll outcome when that NPC still has a turn of its own this round: show only the immediate result of this roll and let the NPC act on its turn.
   - ${CONTINUITY_RULE}${args.margin < 0 ? `\n  - This roll failed. ${FAILED_ROLL_RULE}` : ""}
   - Only reference NPCs that are actually present (listed above).
   - ${KNOWLEDGE_RULE}

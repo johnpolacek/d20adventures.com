@@ -1,6 +1,7 @@
 import { z } from "zod"
 import type { GmPorts } from "../ports"
 import type { StoryBeat } from "../story/beats"
+import { type SceneFact } from "../story/scene-state"
 import { type Focus, focusWays, heldWays } from "../sheet/focus"
 import { turnScript } from "../story/turn"
 import { evaluateCondition, type WorldState } from "../story/world-state"
@@ -25,9 +26,12 @@ export function createExitCheck(ports: GmPorts) {
   return async function exitMet(args: {
     settingId: string
     planId: string
-    turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[]; focus?: Focus }
+    turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[]; focus?: Focus; sceneFacts?: SceneFact[] }
     // The adventure's world state: a way out it gates (`requires`) is open only while its condition holds.
     worldState?: Partial<WorldState>
+    // Cumulative adventure summary (e.g. who triggered this encounter in the round before), so exit conditions
+    // referencing earlier actors ("whoever caused the disturbance") are judged accurately.
+    summary?: string
   }): Promise<boolean> {
     const { settingId, planId, turn } = args
     if (!ports.content.isWikiAdventure(settingId, planId)) return false
@@ -45,13 +49,28 @@ export function createExitCheck(ports: GmPorts) {
     const ways = open.filter((way) => !held.has(way.toEncounterId))
     if (!ways.length) return false
     const script = turnScript(turn)
+    const priorBits: string[] = []
+    if (args.summary?.trim()) {
+      const recentSummary = args.summary
+        .trim()
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(-3)
+        .join("\n")
+      if (recentSummary) priorBits.push(`What happened before this round:\n${recentSummary}`)
+    }
+    if (turn.sceneFacts?.length) {
+      priorBits.push(`Settled scene facts:\n${turn.sceneFacts.map((f) => `- ${f.text}`).join("\n")}`)
+    }
+    const priorBlock = priorBits.length ? `${priorBits.join("\n\n")}\n\n` : ""
     if (ports.decider) {
       const input = `Scene: "${encounter?.title ?? turn.encounterId}"
 
 Ways out of this scene:
 ${ways.map((way, index) => `${index + 1}. [${way.toEncounterId}] ${way.condition}`).join("\n")}
 
-${encounter?.sections.gmNotes ? `The scene's GM notes:\n${encounter.sections.gmNotes}\n\n` : ""}This round so far:
+${encounter?.sections.gmNotes ? `The scene's GM notes:\n${encounter.sections.gmNotes}\n\n` : ""}${priorBlock}This round so far:
 ${script}`
       const criteria: Record<string, string> = {
         none: "No exit condition has been fully met yet in this round.",
@@ -68,7 +87,7 @@ ${script}`
             exit_choice: {
               type: "choice",
               instructions:
-                "Has what already happened this round fully met one of the listed exit conditions? Judge only from what is told above, not what may come next. A condition is met only when every part of it is. A plan, threat, or question is not the deed itself, and a condition waiting on a player's choice is not met until that choice is made. Pick 'none' when unsure.",
+                "Has what already happened this round fully met one of the listed exit conditions? Judge only from what is told above, not what may come next. A condition is met only when every part of it is, and by the specific character it names or refers to (check what happened before this round). A plan, threat, or question is not the deed itself, and a condition waiting on a player's choice is not met until that choice is made. Pick 'none' when unsure.",
               criteria,
             },
           },
@@ -87,10 +106,10 @@ ${script}`
 Its ways out, each with the condition that takes it:
 ${ways.map((way, index) => `${index + 1}. ${way.condition}`).join("\n")}
 
-${encounter?.sections.gmNotes ? `The scene's notes:\n${encounter.sections.gmNotes}\n\n` : ""}This round so far:
+${encounter?.sections.gmNotes ? `The scene's notes:\n${encounter.sections.gmNotes}\n\n` : ""}${priorBlock}This round so far:
 ${script}
 
-Has what already happened this round fully met one of the conditions? Judge only from what is told above, not from what may come next. A condition is met only when every part of it is. A plan, a threat or a question is not the deed itself, and a condition that waits on a player's choice is not met until that choice is made. When unsure, it is not met.`
+Has what already happened this round fully met one of the conditions? Judge only from what is told above, not from what may come next. A condition is met only when every part of it is, and by the specific character it names or refers to (check what happened before this round). A plan, a threat or a question is not the deed itself, and a condition that waits on a player's choice is not met until that choice is made. When unsure, it is not met.`
     try {
       const { object } = await ports.llm.generateObject({ prompt, schema: exitSchema })
       return object.met

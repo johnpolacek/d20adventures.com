@@ -2,10 +2,12 @@ import { type AdventureRecord, type Content, createGmCore, type GmMeter, type Gm
 import { type Arrival, draftHeroConcept, draftHeroStory, type HeroConcept, type HeroRules, type HeroStory, writeArrival } from "@d20/gm-core/character/hero-draft"
 import { withCityContext } from "@d20/gm-core/citymap"
 import { type FigureJobRequest, type FigureSheetFile, HERO_FIGURE_FILE_RULES, type HeroFigureFile } from "@d20/gm-core/host/figures"
-import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
+import { type ActionSuggestion, recentHeroMoves, suggestActions, suggestionNarrative, visibleForStanding } from "@d20/gm-core/services/ai-pc-turn-service"
 import { createExitCheck } from "@d20/gm-core/services/exit-check-service"
-import { canActInTurn, type EncounterMode, inCombat, isParallelExploration, type PhaseTurn, type ReplyTarget, spotlightActor, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
-import { characterScript } from "@d20/gm-core/story/turn"
+import { canActInTurn, type EncounterMode, inCombat, isParallelExploration, modeOf, type PhaseTurn, type ReplyTarget, spotlightActor, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
+import { standingWords } from "@d20/gm-core/sheet/placement"
+import { lightingWords } from "@d20/gm-core/sheet/sight"
+import { sceneStateNote, sceneTurnsOf } from "@d20/gm-core/story/scene-state"
 import { canAnswerReaction, isReactionWaiting, reactionGuardMessage, reactionPhaseOf } from "@d20/gm-core/sheet/reaction-state"
 import { applySlotEvent, slotOf } from "@d20/gm-core/sheet/turn-slot"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
@@ -263,8 +265,34 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
   const slot = slotOf(acting)
   if (job.kind !== "roll" && (slot.phase !== "pending" || acting.hasReplied)) throw new Error("This reply is already saved. Resolve the pending roll.")
   if (job.kind === "suggest") {
-    const manifest = packs[adventure.planId]?.artifacts.manifest
-    return suggestActions(llm, acting, characterScript(turn, acting.id), turn.characters, "", manifest?.premise, adventure.knowledge, manifest?.strangers ? { story: turn.story } : undefined)
+    const pack = packs[adventure.planId]
+    const manifest = pack?.artifacts.manifest
+    const encounter = pack?.artifacts.encounters[turn.encounterId]
+    const allTurns = await store.getTurns({ adventureId: adventure._id })
+    const sceneTurns = sceneTurnsOf(allTurns, turn)
+    const sceneStory = sceneTurns.flatMap((t) => t.story)
+    const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
+    const visible = visibleForStanding(turn.characters, acting.id, { strangers: manifest?.strangers, story: sceneStory, knowledge: adventure.knowledge })
+    const standing = [floor ? standingWords(visible, floor) : undefined, encounter?.lighting ? lightingWords(encounter.lighting, visible) : undefined].filter(Boolean).join("\n") || undefined
+    const sceneState = sceneStateNote({ sceneTurns, characters: turn.characters, sceneFacts: turn.sceneFacts }) || undefined
+    const lately = recentHeroMoves(allTurns, turn.order, acting.id)
+    return suggestActions(
+      llm,
+      acting,
+      suggestionNarrative(allTurns, turn, acting.id),
+      turn.characters,
+      "",
+      manifest?.premise,
+      adventure.knowledge,
+      manifest?.strangers ? { story: sceneStory } : undefined,
+      {
+        standing,
+        sceneState,
+        lately,
+        inCombat: modeOf(turn) === "combat",
+        urgent: encounter?.roundBudget !== undefined && encounter.roundBudget <= 2,
+      }
+    )
   }
   // A skip ends the hero's turn with nothing written and no AI.
   if (job.kind === "skip") {
@@ -636,7 +664,13 @@ export async function hostLoop(opts: {
         if (!snapshot || !isParallelExploration(snapshot, adventure.spotlight) || asked.get(snapshot._id) === snapshot.story.length) continue
         asked.set(snapshot._id, snapshot.story.length)
         const ask = (turn: typeof snapshot) =>
-          exitMet({ settingId: adventure.settingId, planId: adventure.planId, turn: { encounterId: turn.encounterId, story: turn.story, characters: turn.characters as TurnCharacter[], focus: turn.focus }, worldState: adventure.worldState })
+          exitMet({
+            settingId: adventure.settingId,
+            planId: adventure.planId,
+            turn: { encounterId: turn.encounterId, story: turn.story, characters: turn.characters as TurnCharacter[], focus: turn.focus, sceneFacts: turn.sceneFacts },
+            worldState: adventure.worldState,
+            summary: adventure.adventureSummaryMarkdown,
+          })
         if (!(await ask(snapshot))) continue
         exitPending = true
         try {

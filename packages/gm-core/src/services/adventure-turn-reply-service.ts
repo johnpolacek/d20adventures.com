@@ -42,7 +42,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     names: StoryNames,
     worldState?: Partial<WorldState>,
     hazards?: Partial<HazardRuntimeState>
-  ): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[]; lighting?: Lighting; encounter?: EncounterHazards }> {
+  ): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[]; lighting?: Lighting; roundBudget?: number; encounter?: EncounterHazards }> {
     if (isLocalWikiAdventure(settingId, planId)) {
       const { artifacts } = await loadWikiAdventureRuntime(settingId, planId)
       const encounter = artifacts.encounters[encounterId]
@@ -61,6 +61,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         encounterInstructions,
         ...(hotspots.length ? { hotspots } : {}),
         ...(encounter.lighting ? { lighting: encounter.lighting } : {}),
+        ...(encounter.roundBudget !== undefined ? { roundBudget: encounter.roundBudget } : {}),
         encounter,
       }
     }
@@ -121,7 +122,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     originalPlayerInput?: string
     target?: ReplyTarget
   }): Promise<TurnReading> {
-    const { encounterIntro, encounterInstructions, hotspots, lighting, encounter } = await resolveEncounterContent(
+    const { encounterIntro, encounterInstructions, hotspots, lighting, roundBudget, encounter } = await resolveEncounterContent(
       args.adventure.settingId,
       args.adventure.planId,
       args.turn.encounterId,
@@ -161,6 +162,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       present: args.turn.characters,
       floor: await ports.content.floor?.(args.turn.encounterId),
       encounterMode,
+      ...(roundBudget !== undefined ? { roundBudget } : {}),
       ...(recentLongRest ? { recentLongRest } : {}),
       ...(lighting ? { lighting } : {}),
       ...(hotspots?.length ? { hotspots } : {}),

@@ -121,7 +121,7 @@ const deathState = (c: TurnCharacter) => ({ hitPoints: c.hitPoints, healthPercen
 // changed is the core's, among those only the core keeps: a rest's hit points, slots and uses back, a burn at the round's
 // end. Gear, effects and spells are always the remembered ones, since the core brings a hero into a new encounter with
 // their premade's gear. Thalbern at 1 of 11 who rests on the way home used to wake at 1, the rest told and then lost.
-const coreKeeps = new Set<keyof CharacterState>(["hitPoints", "healthPercent", "tempHitPoints", "hitDiceUsed", "featureUses", "spellSlots", "spellEffects", "turnEffects", "concentration", "inspiration", "heroicInspiration", "conditions"])
+const coreKeeps = new Set<keyof CharacterState>(["hitPoints", "healthPercent", "tempHitPoints", "hitDiceUsed", "featureUses", "spellSlots", "spellEffects", "turnEffects", "concentration", "inspiration", "heroicInspiration", "conditions", "fled"])
 function merged(before: TurnCharacter | undefined, next: TurnCharacter, kept: CharacterState | undefined): CharacterState {
   if (!kept) return characterState(next)
   if (!before) return kept
@@ -165,7 +165,11 @@ export function nextCharacterState(args: { current: TurnCharacter[]; next: TurnC
     // The lasting conditions come along. Spell slots, feature uses and Hit Point Dice stay spent, and Temporary Hit
     // Points stay, until a rest (@d20/gm-core/sheet/rest). One hidden stays hidden where the core kept them so, on the
     // same set.
-    const c = args.encounterChanged ? spellEffectsAtEncounterEnd(inspirationAtEncounterEnd(turnEffectsAtEncounterEnd(conditionsAtEncounterEnd(kept, { sameSet: isHidden(next) })))) : kept
+    const c = args.encounterChanged
+      ? spellEffectsAtEncounterEnd(inspirationAtEncounterEnd(turnEffectsAtEncounterEnd(conditionsAtEncounterEnd(kept, { sameSet: isHidden(next) }))), {
+          sameSet: isHidden(next) || Boolean(next.concentration) || Boolean(next.spellEffects?.length),
+        })
+      : kept
     if (!c.deathSaves) delete c.deathSaves
     // A dying hero's turn is their Death Saving Throw. The dead, the Stable and the fled take none. One away for now
     // (a spell's demiplane) has their spells counted down as anyone's, and takes no turn till they are back.

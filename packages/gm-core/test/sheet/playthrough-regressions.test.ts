@@ -1,0 +1,198 @@
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { test } from "node:test"
+import type { GmPorts, Llm } from "../../src/ports"
+import { recentHeroMoves, suggestActions, suggestionNarrative, visibleForStanding } from "../../src/services/ai-pc-turn-service"
+import { createNarrativeGenerationService } from "../../src/services/narrative-generation-service"
+import { createRollRequirementService } from "../../src/services/roll-requirement-service"
+import type { Sheet } from "../../src/sheet/sheet"
+import type { StoryBeat } from "../../src/story/beats"
+import { storyRules } from "../../src/story/prompt"
+import type { TurnCharacter } from "../../src/types/adventure"
+import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt } from "../../src/wiki-adventures/runtime-context"
+import type { RuntimeArtifacts } from "../../src/wiki-adventures/types"
+
+const lyraSheet = (JSON.parse(readFileSync(new URL("../../../../content/settings/realm-of-myr/adventures/covert-cargo/characters/1749159962941.json", import.meta.url), "utf8")) as { sheet: Sheet }).sheet
+
+const pc = (id: string, name: string, extra: Partial<TurnCharacter> = {}): TurnCharacter =>
+  ({ id, name, type: "pc", hitPoints: 10, healthPercent: 100, sheet: lyraSheet, ...extra }) as TurnCharacter
+
+test("readAction refuses 1-minute and ritual spells in urgent roundBudget <= 2 exploration standoffs", async () => {
+  let pick: Record<string, unknown> = { check: "cast", spell: "identify", ritual: true, fight: false }
+  const ports = {
+    llm: {
+      generateObject: async () => ({ object: pick }),
+    },
+  } as unknown as GmPorts
+  const { readAction } = createRollRequirementService(ports)
+  const lyra = pc("lyra", "Lyra Silvanus")
+  const urgentIdentify = await readAction("Lyra begins the Identify ritual over the crate.", lyra, {
+    encounterMode: "exploration",
+    roundBudget: 1,
+    present: [lyra],
+  })
+  assert.equal(urgentIdentify.ruling?.name, "Not Enough Time")
+  assert.equal(urgentIdentify.cast, undefined)
+
+  // A 1-action spell cast slowly as a ritual (10 minutes) is also refused in a tight standoff, but allowed when relaxed.
+  pick = { check: "cast", spell: "detect-magic", ritual: true, fight: false }
+  const urgentRitual = await readAction("Lyra casts Detect Magic as a ritual.", lyra, {
+    encounterMode: "exploration",
+    roundBudget: 1,
+    present: [lyra],
+  })
+  assert.equal(urgentRitual.ruling?.name, "Not Enough Time")
+  assert.equal(urgentRitual.cast, undefined)
+
+  const relaxedRitual = await readAction("Lyra casts Detect Magic as a ritual.", lyra, {
+    encounterMode: "exploration",
+    present: [lyra],
+  })
+  assert.equal(relaxedRitual.ruling, undefined)
+  assert.equal(relaxedRitual.cast?.cast.spell, "detect-magic")
+  assert.equal(relaxedRitual.cast?.cast.ritual, true)
+})
+
+test("suggestionNarrative falls back to the previous turn when waitsOnAnswer opens an empty turn", () => {
+  const lyra = pc("lyra", "Lyra Silvanus")
+  const thalbern = pc("thalbern", "Thalbern")
+  const t7 = {
+    order: 7,
+    encounterId: "overboard",
+    characters: [lyra, thalbern],
+    story: [
+      { kind: "line", by: { step: "reply", character: "thalbern" }, speaker: "thalbern", to: "lyra", text: "Well met. I am Thalbern of the Valkarr woods. Are you unharmed?" } as StoryBeat,
+    ],
+  }
+  const t8 = { order: 8, encounterId: "overboard", characters: [lyra, thalbern], story: [] as StoryBeat[] }
+  const narrative = suggestionNarrative([t7, t8], t8, "lyra")
+  assert.match(narrative, /Are you unharmed\?/)
+
+  const lately = recentHeroMoves(
+    [
+      {
+        order: 6,
+        story: [{ kind: "action", by: { step: "reply", character: "lyra" }, actor: "lyra", text: "Lyra pushes her spectacles up and calls out." } as StoryBeat],
+      },
+    ],
+    8,
+    "lyra"
+  )
+  assert.deepEqual(lately, ["Lyra pushes her spectacles up and calls out."])
+})
+
+test("suggestActions includes standing, sceneState, lately, anti-repetition, and urgent ritual guards", async () => {
+  const prompts: string[] = []
+  const llm: Llm = {
+    generateText: async () => ({ text: "" }),
+    generateObject: async ({ prompt }) => {
+      prompts.push(prompt)
+      return { object: { suggestions: [{ label: "Answer Thalbern", text: 'Lyra nods. "I am unharmed."' }] } } as never
+    },
+  }
+  const lyra = pc("lyra", "Lyra Silvanus")
+  const thalbern = pc("thalbern", "Thalbern")
+  await suggestActions(llm, lyra, 'Thalbern: "Are you unharmed?"', [lyra, thalbern], "", undefined, [], undefined, {
+    standing: "The pier after the tug has gone.\n- Lyra Silvanus, at the reeds by the gangway: Thalbern 5.",
+    sceneState: "SETTLED IN THIS SCENE:\n- The boat and crate are gone downstream.",
+    lately: ["Lyra pushes her spectacles up and turns to Thalbern."],
+    urgent: true,
+  })
+  assert.equal(prompts.length, 1)
+  assert.match(prompts[0], /The pier after the tug has gone/)
+  assert.match(prompts[0], /The boat and crate are gone downstream/)
+  assert.match(prompts[0], /Do not repeat the same phrasing, gesture, or question/)
+  assert.match(prompts[0], /Do NOT suggest spells or rituals that take 1 minute or longer/)
+  assert.match(prompts[0], /ranged attacks and ranged spell attacks roll with Disadvantage/)
+})
+
+test("visibleForStanding hides unseen strangers until they appear publicly or share knowledge", () => {
+  const lyra = pc("lyra", "Lyra Silvanus")
+  const poppen = pc("poppen", "Poppen Quickfoot")
+  const reinhard = { id: "reinhard", name: "Reinhard", type: "npc", hitPoints: 20, healthPercent: 100 } as TurnCharacter
+  const unseen = visibleForStanding([lyra, poppen, reinhard], "lyra", {
+    strangers: true,
+    story: [{ kind: "action", by: { step: "reply", character: "poppen" }, actor: "poppen", text: "Poppen creeps closer.", private: true } as StoryBeat],
+    knowledge: [],
+  })
+  assert.deepEqual(
+    unseen.map((c) => c.id),
+    ["lyra", "reinhard"]
+  )
+  const met = visibleForStanding([lyra, poppen, reinhard], "lyra", {
+    strangers: true,
+    story: [{ kind: "action", by: { step: "reply", character: "poppen" }, actor: "poppen", target: "lyra", text: "Poppen hurries down to help." } as StoryBeat],
+    knowledge: [],
+  })
+  assert.deepEqual(
+    met.map((c) => c.id),
+    ["lyra", "poppen", "reinhard"]
+  )
+})
+
+test("writeReply prompt blocks stranger name leaks and allows natural lines for indirect speech, and storyRules avoids huddle over-privacy", async () => {
+  const prompts: string[] = []
+  const ports = {
+    content: {},
+    llm: {
+      generateObject: async ({ prompt }: { prompt: string }) => {
+        prompts.push(prompt)
+        return { object: { beats: [{ kind: "line", who: "poppen", to: "lyra", text: "I'm Poppen Quickfoot. What was in that crate?" }] } }
+      },
+    },
+  } as unknown as GmPorts
+  const { writeReply } = createNarrativeGenerationService(ports)
+  const poppen = pc("poppen", "Poppen Quickfoot")
+  const lyra = pc("lyra", "Lyra Silvanus")
+  await writeReply({
+    character: poppen,
+    playerInput: "Introduce myself and ask about the relic",
+    turn: { encounterId: "overboard", story: [], characters: [poppen, lyra] },
+  })
+  assert.equal(prompts.length, 1)
+  assert.match(prompts[0], /NEVER replace a stranger description/)
+  assert.match(prompts[0], /describes speech indirectly without quotes/)
+  assert.match(storyRules({ cast: [{ id: "lyra", name: "Lyra Silvanus", type: "pc" }] }), /speaking quietly or low while standing together in the same huddle/)
+})
+
+test("round-end progression prompt renders openThreads with exact ids so resolvedThreadIds can close them", () => {
+  const artifacts = {
+    manifest: { title: "Covert Cargo", startEncounterId: "overboard", summary: "" },
+    encounters: {
+      overboard: {
+        id: "overboard",
+        title: "Overboard",
+        sections: { intro: "Lyra hauls herself out.", gmNotes: "" },
+        typedLinks: [],
+        npcRefs: [],
+        assetIds: [],
+        transitions: [],
+      },
+    },
+    entities: { locations: {}, npcProfiles: {}, premadeCharacterProfiles: {}, factions: {}, items: {}, assets: {} },
+    characterSheets: { premadeCharacters: {}, npcs: {} },
+    graph: { startEncounterId: "overboard", encounterTransitions: [], typedLinks: [] },
+  } as unknown as RuntimeArtifacts
+  const packet = assembleGameplayContextPacket({
+    artifacts,
+    contentRef: { source: "localWiki", settingId: "realm-of-myr", adventureId: "covert-cargo", planId: "covert-cargo", contentVersion: "1", contentHash: "h" },
+    session: {
+      adventureInstanceId: "adv-1",
+      currentTurnOrder: 10,
+      currentTurn: {
+        id: "t10",
+        adventureId: "adv-1",
+        encounterId: "overboard",
+        title: "Overboard",
+        order: 10,
+        story: [],
+        characters: [pc("lyra", "Lyra Silvanus")],
+      },
+      allTurns: [],
+      openThreads: [{ id: "relic-fate-pact", title: "Whose relic?", text: "Their bargain is not yet sealed." }],
+    },
+  })
+  const prompt = buildWikiEncounterProgressionPrompt(packet)
+  assert.match(prompt, /Open Story Threads/)
+  assert.match(prompt, /- relic-fate-pact \(Whose relic\?\): Their bargain is not yet sealed\./)
+})

@@ -18,14 +18,14 @@ import type { WorldState } from "../story/world-state"
 import type { EncounterHazards, HazardRuntimeState } from "../sheet/hazards-state"
 import { type NamesHeard, namesHeard, unheardNote } from "../story/names"
 import { storyRules } from "../story/prompt"
-import { characterStory, scriptLine, storyNames } from "../story/render"
+import { characterStory, privateTo, scriptLine, storyNames } from "../story/render"
 import { sceneStateNote, sceneTurnsOf } from "../story/scene-state"
 import { characterScript, sceneFor, storyOutputObject, storyProse } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import { PLAYER_KNOWLEDGE_RULE } from "../utils/narrative-utils"
 import { standingWords } from "../sheet/placement"
 import { type Lighting, lightingWords } from "../sheet/sight"
-import { isAiControlledPc, isDown, playsForMaster, takesTurn } from "../utils/turn-actors"
+import { hasFled, isAiControlledPc, isDead, isDown, playsForMaster, takesTurn } from "../utils/turn-actors"
 import type { RequiredRoll } from "../validations/roll-requirement-schema"
 import { rollD20 } from "../utils/game-utils"
 import { premiseNote } from "../wiki-adventures/player-safety"
@@ -115,7 +115,7 @@ const knownBlock = (knowledge: KnownFact[] | undefined, character: TurnCharacter
 // The others in the scene. With `heard`, a hero whose name the character has not heard is marked so.
 function buildSceneRoster(characters: TurnCharacter[], selfId: string, heard?: NamesHeard): string {
   return characters
-    .filter((c) => c.id !== selfId)
+    .filter((c) => c.id !== selfId && !hasFled(c) && !isDead(c))
     .map((c) => {
       if (isDown(c)) return `${c.name} (down)`
       const hurt = typeof c.healthPercent === "number" && c.healthPercent < 50 ? ", badly wounded" : ""
@@ -134,9 +134,35 @@ const actionSuggestionsSchema = z.object({
 })
 export type ActionSuggestion = z.infer<typeof actionSuggestionsSchema>["suggestions"][number]
 
-function buildActionSuggestionsPrompt(character: TurnCharacter, narrative: string, allCharacters: TurnCharacter[], premise?: string, knowledge?: KnownFact[], heard?: NamesHeard): string {
+export type ActionSuggestionOptions = {
+  /** Where the character and visible others stand now (standingWords). */
+  standing?: string
+  /** Settled state of this scene (sceneStateNote). */
+  sceneState?: string
+  /** What this hero did and said in earlier rounds, to prevent repeating tics/actions. */
+  lately?: string[]
+  /** True when the encounter is in combat. */
+  inCombat?: boolean
+  /** True when the scene has a tight round budget or standoff where 1-minute+ spells cannot finish. */
+  urgent?: boolean
+}
+
+function buildActionSuggestionsPrompt(
+  character: TurnCharacter,
+  narrative: string,
+  allCharacters: TurnCharacter[],
+  premise?: string,
+  knowledge?: KnownFact[],
+  heard?: NamesHeard,
+  options?: ActionSuggestionOptions
+): string {
   const unheard = unheardNote(heard, character, allCharacters)
   const idle = noOneToWorkOnNote(character, allCharacters)
+  const lately = options?.lately ?? []
+  const timingNote =
+    options?.inCombat || options?.urgent
+      ? "\n- Do NOT suggest spells or rituals that take 1 minute or longer to cast (such as Identify) during combat or a tense standoff."
+      : ""
   return `You are helping a PLAYER (not the GM) choose what their character does next. Players describe their character's intent and attempt only. The GM determines all outcomes, results, and perceptions.
 
 Given the recent narrative, offer 3 different things the character below could do now. Make them distinct approaches that fit this moment and this character, such as speaking to someone, a careful or clever move, and a bold action.
@@ -147,21 +173,93 @@ For each suggestion give:
 
 Constraints:
 - Respond to what is happening now in the narrative. Name the people and things the character acts on.
+- When someone in the recent narrative just spoke to ${character.name} or asked them a question, answer that person directly.
 - Use only abilities, spells, skills, and equipment the character has. Spend or offer only coin the character has.
 - Heal or tend only someone the saved character state shows hurt, and claim no wound the character does not have.
 - Show concrete actions that others in the scene could observe.
+- Vary phrasing and physical gestures across rounds: do not repeat the same mannerism or tic (such as adjusting spectacles) that ${character.name} already used in earlier rounds.
 - Do not use em dashes, en dashes, or semicolons. Use commas or periods instead.
 - Stop each text BEFORE any result, outcome, or feedback from the action.
 - Do NOT describe what the character perceives, senses, learns, or discovers.
-- Do NOT invent people, places, items, or facts that the narrative has not established. Act only on someone or something the Recent Narrative or the list of others present names or describes: never on "a man by the door" the narrative never showed.
+- Do NOT invent people, places, items, or facts that the narrative has not established. Act only on someone or something present now in this scene (never a boat, rail, room, or person already gone): never on "a man by the door" the narrative never showed.${timingNote}
 - ${PLAYER_KNOWLEDGE_RULE}
 
 Character:
 ${characterSheet(character)}
 Others present in the scene: ${buildSceneRoster(allCharacters, character.id, heard) || "None"}
-${idle ? `${idle}\n` : ""}${unheard ? `\n${unheard}\n` : ""}${premiseBlock(premise)}${knownBlock(knowledge, character)}
-Recent Narrative:
+${idle ? `${idle}\n` : ""}${unheard ? `\n${unheard}\n` : ""}${premiseBlock(premise)}${knownBlock(knowledge, character)}${options?.sceneState ? `\n${options.sceneState}\n` : ""}${
+    options?.standing
+      ? `\n${options.standing}\nWhat ${character.name} does must fit where they stand now: act only on places and objects actually here. If a hostile creature is within 5 feet, ranged attacks and ranged spell attacks roll with Disadvantage, so prefer melee, escaping a grapple, save-based spells, or moving clear.\n`
+      : ""
+  }${
+    lately.length
+      ? `\nWhat ${character.name} did and said in earlier rounds, most recent last. Do not repeat the same phrasing, gesture, or question:\n${lately.map((m) => `- ${m}`).join("\n")}\n`
+      : ""
+  }Recent Narrative:
 ${narrative}`
+}
+
+/** Recent narrative visible to `characterId` for action suggestions, falling back to the previous turn when the current turn opened quietly (e.g. `waitsOnAnswer`). */
+export function suggestionNarrative(
+  turns: readonly { order: number; encounterId: string; story: StoryBeat[]; characters: TurnCharacter[] }[],
+  currentTurn: { order: number; encounterId: string; story: StoryBeat[]; characters: TurnCharacter[] },
+  characterId: string
+): string {
+  const current = characterScript(currentTurn, characterId).trim()
+  const visibleCount = currentTurn.story.filter((beat) => {
+    const audience = privateTo(beat)
+    return !audience || audience.includes(characterId)
+  }).length
+  if (current && visibleCount >= 2) return current
+  const prev = turns
+    .filter((t) => t.order < currentTurn.order)
+    .sort((a, b) => b.order - a.order)[0]
+  const prevScript = prev ? characterScript(prev, characterId).trim() : ""
+  if (!prevScript) return current
+  return current ? `${prevScript}\n\n${current}` : prevScript
+}
+
+/** A hero's own actions and spoken lines over the last few rounds, so suggestions vary phrasing and avoid repeating tics. */
+export function recentHeroMoves(turns: readonly { order: number; story?: StoryBeat[] }[], currentOrder: number, characterId: string): string[] {
+  return turns
+    .filter((t) => t.order < currentOrder && t.order >= currentOrder - 4)
+    .sort((a, b) => a.order - b.order)
+    .flatMap((t) => t.story ?? [])
+    .flatMap((b) =>
+      b.kind === "action" && b.actor === characterId && b.by.step === "reply"
+        ? [b.text]
+        : b.kind === "line" && b.speaker === characterId && b.by.step === "reply"
+          ? [`"${b.text}"`]
+          : []
+    )
+    .slice(-8)
+}
+
+/** Which characters in the scene `characterId` may see in `standingWords` without leaking hidden strangers. */
+export function visibleForStanding(
+  characters: readonly TurnCharacter[],
+  characterId: string,
+  options?: { strangers?: boolean; story?: readonly StoryBeat[]; knowledge?: readonly KnownFact[] }
+): TurnCharacter[] {
+  if (!options?.strangers) return [...characters]
+  const seenIds = new Set<string>([characterId])
+  for (const beat of options.story ?? []) {
+    if (privateTo(beat)) continue
+    if (beat.kind === "action") {
+      seenIds.add(beat.actor)
+      if (beat.target) seenIds.add(beat.target)
+      for (const id of beat.alsoTo ?? []) seenIds.add(id)
+    } else if (beat.kind === "line") {
+      seenIds.add(beat.speaker)
+      if (beat.to) seenIds.add(beat.to)
+      for (const id of beat.alsoTo ?? []) seenIds.add(id)
+    }
+  }
+  for (const fact of options.knowledge ?? []) {
+    if (!fact.knownBy.includes(characterId)) continue
+    for (const id of fact.knownBy) seenIds.add(id)
+  }
+  return characters.filter((other) => other.id === characterId || other.type === "npc" || (!isHidden(other) && seenIds.has(other.id)))
 }
 
 // Replies offered to a player for their own character's turn, three at most. Like the AI companion's intent, they are
@@ -177,10 +275,11 @@ export async function suggestActions(
   context = "",
   premise?: string,
   knowledge?: KnownFact[],
-  strangers?: { story: StoryBeat[] }
+  strangers?: { story: StoryBeat[] },
+  options?: ActionSuggestionOptions
 ): Promise<ActionSuggestion[]> {
   const heard = strangers ? namesHeard(knowledge, { story: strangers.story, characters: allCharacters }) : undefined
-  const prompt = buildActionSuggestionsPrompt(character, narrative, allCharacters, premise, knowledge, heard) + context
+  const prompt = buildActionSuggestionsPrompt(character, narrative, allCharacters, premise, knowledge, heard, options) + context
   return (await llm.generateObject({ prompt, schema: actionSuggestionsSchema, viewer: character.id })).object.suggestions.slice(0, 3)
 }
 

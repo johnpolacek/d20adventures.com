@@ -72,8 +72,8 @@ export function buildLocalWikiTurnCharacters(args: {
     // The conditions of the fight they left are over, and the lasting ones come with them.
     const was = carried as Partial<TurnCharacter> | undefined
     const kept = was ? conditionsAtEncounterEnd({ conditions: was.conditions }, { sameSet: args.sameSet }).conditions : undefined
-    // A spell that lasts longer than a minute comes along, with its caster's Concentration. The rest end with the encounter.
-    const lasting = was ? spellEffectsAtEncounterEnd({ spellEffects: was.spellEffects, concentration: was.concentration }) : undefined
+    // A spell that lasts longer than a minute comes along on the same set; leaving for another set also expires 10-minute spells.
+    const lasting = was ? spellEffectsAtEncounterEnd({ spellEffects: was.spellEffects, concentration: was.concentration }, { sameSet: args.sameSet }) : undefined
     // Spent spell slots, feature uses and Hit Point Dice stay spent, and Temporary Hit Points stay until a hit takes
     // them: only a rest gives back (../sheet/rest). A held Bardic Inspiration die ends with the encounter, standing in
     // for its hour (../sheet/features).
@@ -141,7 +141,7 @@ export function buildLocalWikiTurnCharacters(args: {
       ...(npcRef.limits?.length ? { limits: npcRef.limits } : {}),
       // An encounter may fix an NPC's place in the order. Otherwise it rolls with its stat block's bonus.
       initiative: typeof npcRef.initialInitiative === "number" ? npcRef.initialInitiative : rollInitiative({ type: "npc", statBlock: sheet.statBlock, sheet: sheet.sheet }, rollD20()),
-      ...slotFlags({ phase: "pending" }),
+      ...(npcRef.leavesInIntro ? { ...slotFlags({ phase: "complete" }), fled: true as const } : slotFlags({ phase: "pending" })),
       behavior: npcRef.behavior ?? sheet.behavior,
     }
     const isFoe = isFoeForDifficulty(candidateNpc)
@@ -156,7 +156,7 @@ export function buildLocalWikiTurnCharacters(args: {
       characters.push({ ...withStartingHitPoints(npc), ...bound })
       continue
     }
-    const lasting = spellEffectsAtEncounterEnd({ spellEffects: was.spellEffects, concentration: was.concentration })
+    const lasting = spellEffectsAtEncounterEnd({ spellEffects: was.spellEffects, concentration: was.concentration }, { sameSet: args.sameSet })
     // A day's casts stay spent, and Temporary Hit Points stay, until a Long Rest.
     characters.push({
       ...withHitPoints(npc, was.hitPoints),
