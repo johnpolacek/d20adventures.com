@@ -613,6 +613,8 @@ The three places of The Midnight Summons were the first woods and the first nigh
 
 ### Trees
 
+[ProcThreeTree offline trial](comparisons/trees-ptt/README.md) compares the played cottage with two bark options. Run `sh scripts/bake-ptt.sh` to make the local lab pack.
+
 The owner, 2026-11-15, of the trail: "the trees are of low quality, there must be a better source or approach to rendering these to get triple A quality". A set's trees are built from code, sticks and balls of leaf cards, and under a free camera they read as lollipops.
 
 A look can ask for modelled trees with `trees` (`trees.ts`). All three places of The Midnight Summons do.

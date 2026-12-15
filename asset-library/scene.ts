@@ -9,7 +9,7 @@
 import type { Stage, TierName } from "@d20/stage"
 import { CAMERA_NEAREST, fovToLens, lensFov, orbitCamera, pushCamera } from "@d20/stage/kit/camera"
 import { onFootprint } from "@d20/stage/spec/walk"
-import { alternativeFor } from "./alternatives"
+import { alternativeFor, treeTrials } from "./alternatives"
 import { addFigure, castRings, crowdShade } from "./figures"
 import { iso, isoLamps, isoSet } from "./iso"
 import { LOOKS, type Look } from "./looks"
@@ -223,7 +223,8 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   // a figure's cast ids, which miss a premade hero's numeric id.
   const shipped = o.staging ? ((await FIGURES[o.staging.split("/")[0]]?.()) ?? {}) : {}
   if (o.painted && set.painted) return openPainted(container, o, set, staging, createStage)
-  const look: Look = alternative?.look ?? earlierLook(o.set, o.lookOn) ?? LOOKS[o.set]
+  const trial = treeTrials(o.set).find(t => t.id === o.lookOn)
+  const look: Look = trial?.look ?? alternative?.look ?? earlierLook(o.set, o.lookOn) ?? LOOKS[o.set]
   const room = set.rooms?.[0]?.box
   const stops: (() => void)[] = []
   // A camera the visitor moves needs the set as built: paintings hold it to the points they were made from.
@@ -244,7 +245,7 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   // The visitor's camera goes anywhere, in either view.
   isoSet(set)
   // Compare the played cast and dressing even for unversioned sets such as the pier.
-  const live = look?.buildId || (!cut && look?.play && (look.join || staging?.set === o.set))
+  const live = look?.buildId || (!cut && (trial || look?.play) && (look.join || staging?.set === o.set))
     ? await builtPlay(set, staging ?? {}, look, { tier: o.tier }) : null
   if (!cut && !live) applySurfaces(set, look)
   if (cut && !live) {

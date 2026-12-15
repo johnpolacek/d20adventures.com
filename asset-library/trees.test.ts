@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { existsSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { test } from "node:test"
 import { auditMeshes } from "@d20/stage/materials/pbr-reference"
@@ -61,4 +62,37 @@ test("extractTreeParts decodes public/stage/trees/ash1-lod0.glb with full un-cla
   const size = box.getSize(new THREE.Vector3())
   assert.ok(size.y > 125 && size.y < 135, `expected ash1 height ~130.68, got ${size.y.toFixed(2)}`)
   assert.ok(size.x > 55 && size.x < 65, `expected ash1 width ~59.74, got ${size.x.toFixed(2)}`)
+})
+
+const lab = "public/stage-lab/trees-ptt"
+test("ProcThreeTree bake decodes at the advertised scale and keeps complete cards", { skip: !existsSync(lab) }, async () => {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const { variants } = JSON.parse(await readFile(`${lab}/trees.json`, "utf8"))
+  assert.equal(variants.length, 7)
+  for (const shape of variants) {
+    assert.ok(shape.lowestBranchShare >= 0.35 && shape.lowestBranchShare <= 0.5)
+    assert.equal(shape.files.length, 3)
+    for (const [level, file] of shape.files.entries()) {
+      const buf = await readFile(`${lab}/${file}`)
+      const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), "")
+      const parts = extractTreeParts(gltf.scene)
+      assert.deepEqual(parts.map((p) => p.leafy), shape.leaves ? [false, true] : [false], file)
+      const box = new THREE.Box3()
+      const expected = shape.triangles[level]
+      assert.ok(expected.total <= [16000, 6000, 2000][level])
+      for (const { position, normal, uv, index, leafy } of parts) {
+        assert.ok(normal && uv && index)
+        assert.ok(normal.every(Number.isFinite) && uv.every(Number.isFinite))
+        assert.ok(index.every((i) => i < position.length / 3))
+        assert.equal(index.length / 3, leafy ? expected.leaves : expected.bark, file)
+        if (leafy) {
+          assert.equal(index.length, position.length / 2)
+          for (let i = 0; i < index.length; i += 6) assert.equal(new Set(index.subarray(i, i + 6)).size, 4, file)
+        }
+        box.union(new THREE.Box3().setFromArray(position))
+      }
+      assert.ok(Math.abs(box.min.y) < 0.002, file)
+      assert.ok(Math.abs(box.max.y / shape.height - 1) < (level ? 0.08 : 0.001), file)
+    }
+  }
 })

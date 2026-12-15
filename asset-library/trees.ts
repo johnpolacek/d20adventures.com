@@ -21,6 +21,8 @@ import * as THREE from "three"
 export interface TreeSwap {
   // Where the models are served from: trees.json, the shapes it lists and their pictures.
   files: string
+  // Compare the same wood wearing bark maps from another pack.
+  barkFiles?: string
   // The kinds of tree, and the share of the wood each takes. A kind has several shapes, and each tree is one of them.
   kinds: Record<string, number>
   // Where the scene is played, x and z, and how far out the heavy and the middle weights reach, in metres.
@@ -563,9 +565,9 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
   // and the wood shows as bare ground for a moment, then fills in.
   const pictures = new THREE.TextureLoader()
   const painting: Promise<unknown>[] = []
-  const picture = (file: string, colour: boolean) => {
+  const picture = (file: string, colour: boolean, files = swap.files) => {
     let map!: THREE.Texture
-    painting.push(new Promise((done) => (map = pictures.load(`${swap.files}/textures/${file}`, done, undefined, done))))
+    painting.push(new Promise((done) => (map = pictures.load(`${files}/textures/${file}`, done, undefined, done))))
     map.flipY = false
     map.wrapS = map.wrapT = THREE.RepeatWrapping
     map.anisotropy = 4
@@ -580,9 +582,9 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
     const had = materials.get(`bark:${species}`)
     if (had) return had
     const made = new THREE.MeshStandardMaterial({
-      map: picture(`${species}-bark-color.jpg`, true),
-      normalMap: picture(`${species}-bark-normal.jpg`, false),
-      roughnessMap: picture(`${species}-bark-roughness.jpg`, false),
+      map: picture(`${species}-bark-color.jpg`, true, swap.barkFiles),
+      normalMap: picture(`${species}-bark-normal.jpg`, false, swap.barkFiles),
+      roughnessMap: picture(`${species}-bark-roughness.jpg`, false, swap.barkFiles),
       roughness: 1,
       metalness: 0,
     })

@@ -1,6 +1,34 @@
 // Separate builds load on request. Both sides share the encounter's id, marks, cameras and shots.
 import { LOOKS, previewLook, type Look } from "./looks"
 
+// Lab bakes stay local. Keep the played cottage and all its camera and lighting settings.
+export function treeTrials(set: string) {
+  if (process.env.NODE_ENV !== "development" || set !== "realm-of-myr/thalberns-forest-home") return []
+  const base = LOOKS[set]
+  const trees = base.trees
+  if (!trees) return []
+  return [
+    { id: "ptt", label: "ProcThreeTree · generated bark", barkFiles: undefined },
+    { id: "ptt-cc0", label: "ProcThreeTree · CC0 bark", barkFiles: trees.files },
+  ].map(({ id, label, barkFiles }) => ({
+    id,
+    label,
+    look: {
+      ...base,
+      play: false,
+      trees: {
+        ...trees,
+        files: "/stage-lab/trees-ptt",
+        barkFiles,
+        hero: { "front-oak": "hero-oak" },
+        // No sapling in this pack. Keep the oak, pine and ash intervals unchanged.
+        kinds: { oak: 0.3, pine: 0.26, ash: 0.2, aspen: 0.2, dead: 0.04 },
+        leaves: undefined,
+      },
+    },
+  }))
+}
+
 interface Alternative {
   dressing?: object
   look: Look
