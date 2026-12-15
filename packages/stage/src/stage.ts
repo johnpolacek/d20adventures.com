@@ -24,6 +24,7 @@ import { QueueLoop } from "./loops/queue"
 import { cloudShadowStrength, createShared, patchStageAtmosphere, type SharedUniforms } from "./materials/atmosphere"
 import { createMaterialLibrary, type MaterialLibrary } from "./materials/library"
 import { autoTier, DEFAULT_FLAGS, type Flags, TIERS, type TierName } from "./quality"
+import { DynamicResolution } from "./render/dynamic-resolution"
 import { PlanarMirror } from "./render/mirror"
 import { Painted } from "./render/painted"
 import { Pipeline } from "./render/pipeline"
@@ -73,6 +74,9 @@ export interface StageStats {
   cards: number
   tier: TierName
   dpr: number
+  resolutionScale: number
+  dynamicResolution: boolean
+  samples: number
   paintHeight: number
   aa: string
   ao: boolean
@@ -312,6 +316,7 @@ export class Stage {
   private insets = { right: 0, bottom: 0 }
   private raf = 0
   private last = 0
+  private resolution = new DynamicResolution()
   private fpsT = 0
   private fpsN = 0
   private fps = 0
@@ -800,17 +805,22 @@ export class Stage {
       cardMaterial.needsUpdate = true
     }
     this.standees.setAlphaToCoverage(msaa)
+    const coverage = msaa && !this.shared.beforeAA.value
+    let changed = false
     this.scene.traverse((obj) => {
       const mat = (obj as THREE.Mesh).material
       if (!mat) return
       const list = Array.isArray(mat) ? mat : [mat]
       for (const m of list) {
-        if (m.userData?.alphaToCoverageOnMsaa && m.alphaToCoverage !== msaa) {
-          m.alphaToCoverage = msaa
+        if (m.userData?.alphaToCoverageOnMsaa && m.alphaToCoverage !== coverage) {
+          changed = true
+          m.alphaToCoverage = coverage
           m.needsUpdate = true
         }
       }
     })
+    // Three uses a fixed 0.5 shadow cutoff when coverage is enabled.
+    if (changed) this.shadowCache.invalidate()
   }
 
   private finalizeDressing() {
@@ -1841,6 +1851,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
   setFlags(f: Partial<Flags>) {
     this.flags = { ...this.flags, ...f }
+    if (Object.keys(f).every(key => key === "dynamicResolution" || key === "dpr")) {
+      this.resolution.reset()
+      this.resizeBuffers()
+      return
+    }
     if (f.figures !== undefined) {
       void this.models.enable(f.figures, this.lifecycle.signal)
       if (!f.figures) void this.standees.load(this.lifecycle.signal)
@@ -1852,11 +1867,19 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.previousPost = this.shared.beforePost.value
     this.pipeline.setTierBloom(this.tier, this.flags.bloom)
   }
+  private get dynamicResolution() {
+    return !this.shared.beforeAA.value && (this.flags.dynamicResolution ?? (this.tier !== "mobile" && this.flags.dpr === undefined))
+  }
+  private syncAA() {
+    const aa = this.flags.aa ?? TIERS[this.tier].aa
+    this.pipeline.setAA(aa, this.shared.beforeAA.value)
+    this.syncAlphaToCoverage(aa === "msaa")
+    this.resolution.reset()
+    this.fpsT = this.fpsN = this.fps = 0
+  }
   private applyTier() {
     const t = TIERS[this.tier]
     const f = this.flags
-    const ratio = Math.min(window.devicePixelRatio || 1, f.dpr || t.ratio)
-    this.renderer.setPixelRatio(ratio)
     const p = this.pipeline
     p.paint.setHeight(t.paint)
     p.paint.depthPaint = f.paint === "depth"
@@ -1864,9 +1887,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     p.paint.brush = Math.max(0.35, f.brush)
     this.syncBloom()
     p.focus.enabled = f.dof ?? t.dof
-    const aa = f.aa ?? t.aa
-    p.setAA(aa)
-    this.syncAlphaToCoverage(aa === "msaa")
+    this.syncAA()
     const contacts = this.tier !== "mobile" && f.contactShadows !== false && this.sun.visible
     p.setAO(f.ao ?? t.ao, contacts ? this.sun : null)
     this.mirrorScale = f.mirror ?? t.mirror
@@ -1893,8 +1914,14 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (this.cam.tripod) this.refit()
     else if (!this.cam.transition && this.cam.activeFov) this.camera.fov = this.lens(this.cam.activeFov)
     this.camera.updateProjectionMatrix()
-    this.renderer.setSize(w, h, false)
-    this.pipeline.setSize(w, h, this.renderer.getPixelRatio())
+    this.resizeBuffers(w, h)
+  }
+  // Resolution changes must never refit the lens or move the orbit target.
+  private resizeBuffers(w = Math.max(1, this.o.container.clientWidth), h = Math.max(1, this.o.container.clientHeight)) {
+    const cap = Math.min(window.devicePixelRatio || 1, this.flags.dpr || TIERS[this.tier].ratio)
+    const ratio = cap * this.resolution.scale
+    this.renderer.setDrawingBufferSize(w, h, ratio)
+    this.pipeline.setSize(w, h, ratio)
     const buffer = this.renderer.getDrawingBufferSize(new THREE.Vector2())
     this.effects.setViewportHeight(buffer.y)
     this.mirror?.setScale(this.mirrorScale, buffer.x, buffer.y)
@@ -1915,6 +1942,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   private sync() {
     const run = this.lifecycle.shouldRun
     if (run && this.raf === 0) {
+      this.resolution.settle()
       this.last = performance.now()
       this.raf = requestAnimationFrame(this.tick)
     } else if (!run && this.raf !== 0) {
@@ -1930,6 +1958,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.raf = requestAnimationFrame(this.tick)
     const raw = Math.max(0, (now - this.last) / 1000)
     this.last = now
+    if (this.dynamicResolution && this.resolution.sample(raw)) this.resizeBuffers()
     this.step(Math.min(raw, 0.05), raw)
   }
   // Depth of field focuses on what the camera was asked to look at: a shot's subject, or the point the player orbits.
@@ -2151,6 +2180,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     return key
   }
   render() {
+    if (this.shared.beforeAA.value !== this.pipeline.beforeAA) {
+      const scaled = this.resolution.scale !== 1
+      this.syncAA()
+      if (scaled) this.resizeBuffers()
+    }
     if (this.shared.beforePost.value !== this.previousPost) this.syncBloom()
     nextPoseTick()
     this.steadyShadows.sweep(this.scene)
@@ -2191,6 +2225,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       cards: this.crowd.cardCount,
       tier: this.tier,
       dpr: this.renderer.getPixelRatio(),
+      resolutionScale: this.resolution.scale,
+      dynamicResolution: this.dynamicResolution,
+      samples: this.pipeline.sceneTarget.samples,
       paintHeight: this.pipeline.paint.size[1],
       aa: this.pipeline.aa,
       ao: this.pipeline.gtao.ambient,

@@ -206,7 +206,7 @@ export class PaintPass extends Pass {
   animateGrain = true
   // When true (set by Pipeline when OutputPass is fused), applies AgX tone mapping + sRGB OETF directly in FINAL.
   inlineToneMap = false
-  // Optional direct input color texture (e.g. resolved msaaTarget.texture when FocusPass and copyQuad are skipped).
+  // Read the resolved scene directly when focus and output are both skipped.
   colorSource: THREE.Texture | null = null
   private grainFrame = 0
   private rtSize: [number, number] = [1, 1]

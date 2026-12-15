@@ -826,6 +826,7 @@ export interface ClothOptions extends Fabric {
 // fabric is fixed (a pole, a batten) and 1 at its free edge.
 export function cloth(ctx: MaterialContext, bank: TextureBank, name: string, color: string, o: ClothOptions = {}) {
   const m = surface({ name, color, roughness: 0.94, side: THREE.DoubleSide, map: o.map || bank.fabric(), alphaMap: o.alphaMap || null, alphaTest: o.alphaMap ? 0.5 : 0 }, o)
+  if (o.alphaMap) m.userData.alphaToCoverageOnMsaa = true
   m.userData.sway = true
   const amp = (o.amp ?? 0.35).toFixed(3)
   const freq = (o.freq ?? 1).toFixed(3)
@@ -877,6 +878,7 @@ vec3 clothWind(vec3 p, vec3 n, float t){
 // patch/forests (Victor Zakharov / Patch, MIT) and blendi/terrarium (Patch, MIT).
 export function foliage(ctx: MaterialContext, bank: TextureBank, name: string, color: string, roughness = 0.9, map?: THREE.Texture, sway = 0, backlight = 0.45) {
   const m = new THREE.MeshStandardMaterial({ name, color, roughness, metalness: 0, map: map ?? bank.leaves(), alphaTest: map ? 0.4 : 0.5, side: THREE.DoubleSide })
+  m.userData.alphaToCoverageOnMsaa = true
   if (map) m.userData.cards = true
   const hasSway = sway > 0
   const key = map ? (hasSway ? "foliagecards-sway" : "foliagecards") : hasSway ? "foliage-sway" : "foliage"
@@ -964,6 +966,7 @@ vMistView = -mvPosition.xyz;
 export function card(ctx: MaterialContext, name: string, map: THREE.Texture, tint = "#ffffff", roughness = 0.95) {
   const m = new THREE.MeshStandardMaterial({ name, color: tint, roughness, metalness: 0, map, alphaTest: 0.35, side: THREE.DoubleSide })
   m.userData.noShadow = true
+  m.userData.alphaToCoverageOnMsaa = true
   m.userData.card = true
   return stageMaterial(m, ctx.shared, "card")
 }

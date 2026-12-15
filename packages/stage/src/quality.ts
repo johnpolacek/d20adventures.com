@@ -1,7 +1,7 @@
 import type { CrowdMode } from "./figures/crowd"
 import type { AAMode } from "./render/pipeline"
 
-// Quality tiers, measured on an M3 at Retina (party view): balanced 60 fps (vsync), high about 43–46, ultra about 21.
+// Resolution and AA measurements live in asset-library/scorecards/stage-fps-climb.md.
 // `ratio` caps the device pixel ratio; `paint` is the paint filter's fixed internal height in pixels, independent of it.
 export interface Tier {
   ratio: number
@@ -19,7 +19,7 @@ export interface Tier {
 export const TIERS = {
   mobile: { ratio: 1, paint: 480, shadow: 1024, bloom: false, dof: false, aa: "off", ao: false, cardRadius: 40, mirror: 0 },
   balanced: { ratio: 1, paint: 540, shadow: 2048, bloom: false, dof: false, aa: "fxaa", ao: false, cardRadius: 60, mirror: 0.25 },
-  high: { ratio: 1.5, paint: 720, shadow: 4096, bloom: true, dof: true, aa: "fxaa", ao: true, cardRadius: 60, mirror: 0.4 },
+  high: { ratio: 1.5, paint: 720, shadow: 4096, bloom: true, dof: true, aa: "smaa", ao: true, cardRadius: 60, mirror: 0.4 },
   ultra: { ratio: 2, paint: 900, shadow: 4096, bloom: true, dof: true, aa: "msaa", ao: true, cardRadius: 60, mirror: 0.6 },
 } as const satisfies Record<string, Tier>
 export type TierName = keyof typeof TIERS
@@ -36,7 +36,9 @@ export interface Flags {
   ao?: boolean
   bloom?: boolean
   dof?: boolean
+  // Explicit DPR pins the resolution unless dynamic scaling is requested too.
   dpr?: number
+  dynamicResolution?: boolean
   cardRadius?: number
   mirror?: number
   brush: number

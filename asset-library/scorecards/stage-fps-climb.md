@@ -92,3 +92,31 @@ To check the cost on the same loaded stage, alternate Before and After at a fixe
 The paired results show no consistent slowdown across the two shots. Neither version reliably meets 45 FPS on High and 30 on Ultra. The separate sweeps varied too much to confirm parity on every shot.
 
 To isolate sharpening, draw the same display texture through stock FXAA and the sharpened shader, alternating seven batches of 50 draws per variant. A pixel readback at each batch boundary waits for the GPU. Median added time per draw was 0.10 ms at the gate and 0.18 ms at the hearth on High, 0.06 and 0.01 ms on Balanced. No extra pass ran. With grain set to zero and the dither floor retained, the warm grade mapped a black centre pixel from RGB (20, 5, 0) to (0, 0, 0).
+
+## Anti-aliasing and dynamic resolution, 2026-12-14
+
+Chrome on Apple M3, Metal, 2× display, 1440 × 900 viewport, 1440 × 752 CSS stage. Motion on, panels hidden. Each pair uses one loaded Asset Library scene. Press X to switch. Camera position, quaternion and field of view matched. Each value counts frames over 3.5 seconds after warmup. These are individual samples and can vary with load.
+
+| Set and shot | Tier | Before FPS | After FPS | DPR Before | DPR After |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Dragonbone Inn, party, brush on | Balanced | 60.2 | 60.0 | 1 | 1 |
+| Dragonbone Inn, party, brush on | High | 29.7 | 47.6 | 1.5 | 1.125 |
+| Valkarr Forest Trail, ranger | High | 60.1 | 60.1 | 1.5 | 1.5 |
+| Valkarr Forest Trail, ranger | Ultra | 50.5 | 44.4 | 2 | 2 to 1.75 |
+| South Gate, gate | High | 60.2 | 51.1 | 1.5 | 1.5 |
+| South Gate, gate | Ultra | 36.0 | 45.0 | 2 | 1.5 |
+
+A second run with the Fixed DPR control held the Inn at 1.5 on High. FXAA measured 44.4 FPS and SMAA 38.4. The ranger at DPR 2 measured 47.4 FPS before and 43.3 after. Compare values within a run because load varies between runs.
+
+The Ultra sweep below uses the same views as the first run. The 2× column uses the previous cutouts. All 4× columns include coverage.
+
+| Shot | 2× at DPR 2 | 4× at DPR 2 | 4× at DPR 1.75 | 4× at DPR 1.5 |
+| --- | ---: | ---: | ---: | ---: |
+| Ranger | 50.5 | 44.2 | 53.5 | 60.1 |
+| Gate | 36.0 | 25.5 | 32.5 | 40.7 |
+
+Keep the Ultra ceiling at 2 for fine detail on lighter shots. At the gate 4× at full resolution is expensive. Scaling down softens masonry but recovers frame rate. High keeps the portcullis and fine foliage clearer than FXAA, at the cost of extra full-screen work. On Balanced the change in weave is subtle. The Inn uses `&brush=1` to engage the painterly filter and character mask. For equal-resolution comparisons use Fixed DPR.
+
+Balanced, High and Ultra use a rolling frame time. Above 26 ms for 400 ms, drop 12.5 percentage points of the capped DPR. Below 18.5 ms for four seconds, recover 6.25 points. Wait 750 ms after each change. Scale stays between 75% and 100%. Mobile and explicit DPR overrides default to fixed resolution. The composer keeps the scene depth separate until the mask and brush finish. When neither a brush nor pre-paint AA needs display pixels, the final shader still combines bloom, tone mapping and grading.
+
+GTAO stays spatial. Camera-only history cannot track a moving figure or leaf at nearly the same depth as the previous surface.

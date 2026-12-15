@@ -48,7 +48,7 @@ export class FocusPass extends Pass {
   private quad: FullScreenQuad
   private mat: THREE.ShaderMaterial
   depth: THREE.Texture | null = null
-  // Optional resolved MSAA source texture (lets Pipeline skip an extra full-res copyQuad pass before FocusPass).
+  // Read the resolved scene colour directly.
   colorSource: THREE.Texture | null = null
   // Metres from the lens to what stays sharp. Eased toward `target` each frame, so a cut to a new subject racks focus.
   focus = 5

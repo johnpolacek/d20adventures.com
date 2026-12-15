@@ -5,6 +5,7 @@ import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js"
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js"
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js"
+import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js"
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { TIERS, type TierName } from "../quality"
 import type { SetSpec } from "../spec/set"
@@ -14,7 +15,7 @@ import { ImpactPass } from "./impact-pass"
 import { LINEAR_COMPOSITE, PaintPass } from "./paint-pass"
 import { sharedVfxDepthUniforms } from "../spell-vfx"
 
-export type AAMode = "off" | "msaa" | "fxaa"
+export type AAMode = "off" | "fxaa" | "smaa" | "msaa"
 export const VFX_DEPTH_LAYER = 30
 
 const QUAD_VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }"
@@ -211,7 +212,7 @@ function sharpenFXAA(pass: FXAAPass) {
 const BLOOM_DIR_X = new THREE.Vector2(1, 0)
 const BLOOM_DIR_Y = new THREE.Vector2(0, 1)
 
-// UnrealBloomPass subclass that can read a direct color texture (e.g. resolved msaaTarget) and skip its full-resolution
+// UnrealBloomPass subclass that can read a direct color texture (e.g. the resolved scene) and skip its full-resolution
 // additive blend onto readBuffer by adding bloom in the active tone mapping shader.
 class FusedBloomPass extends UnrealBloomPass {
   colorSource: THREE.Texture | null = null
@@ -273,19 +274,19 @@ class FusedBloomPass extends UnrealBloomPass {
   }
 }
 
-// The post chain. The scene pass keeps its depth in a texture so the character mask, the depth-aware brush and the AO
-// can use it. With MSAA the scene is drawn into a 2x multisampled target (colour and depth are resolved at the end of
-// the pass); FocusPass, FusedBloomPass and PaintPass read its resolved texture directly to avoid full-res copy passes.
+// Keep scene depth out of the composer's ping-pong buffers. Output and AA can
+// overwrite both before the brush and character mask sample the original depth.
 export class Pipeline {
   composer: EffectComposer
-  msaaTarget: THREE.WebGLRenderTarget
+  sceneTarget: THREE.WebGLRenderTarget
   vfxDepthTarget: THREE.WebGLRenderTarget
   vfxDepthQuad: FullScreenQuad
-  copyQuad: FullScreenQuad
   scenePass: RenderPass
   bloom: FusedBloomPass
   private bloomScale = 0.5
   fxaa: FXAAPass
+  smaa?: SMAAPass
+  beforeAA = false
   gtao: ScaledGTAO
   paint: PaintPass
   mask: CharacterMask
@@ -302,7 +303,7 @@ export class Pipeline {
   private vfxActive: () => boolean = () => false
   private readonly vfxHidden: THREE.Object3D[] = []
   private sceneRender: RenderPass["render"]
-  private lastSize: [number, number, number] | null = null
+  private lastSize: [number, number] | null = null
 
   constructor(
     public renderer: THREE.WebGLRenderer,
@@ -312,23 +313,16 @@ export class Pipeline {
     private readonly beforePost = { value: false },
     private readonly post: SetSpec["atmosphere"]["post"] = {}
   ) {
-    this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) }))
-    this.msaaTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2, depthTexture: new THREE.DepthTexture(1, 1) })
+    this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }))
+    // Pass integer drawing-buffer pixels to every pass, even at fractional DPR.
+    this.composer.setPixelRatio(1)
+    this.sceneTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) })
     this.vfxDepthTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false })
     this.vfxDepthQuad = new FullScreenQuad(
       new THREE.ShaderMaterial({
         uniforms: { tDepth: { value: null }, near: { value: 0.3 }, far: { value: 1000 } },
         vertexShader: QUAD_VS,
         fragmentShader: VFX_DEPTH_COPY_FS,
-        depthTest: false,
-        depthWrite: false,
-      })
-    )
-    this.copyQuad = new FullScreenQuad(
-      new THREE.ShaderMaterial({
-        uniforms: { tSrc: { value: null } },
-        vertexShader: QUAD_VS,
-        fragmentShader: "uniform sampler2D tSrc; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tSrc, vUv); }",
         depthTest: false,
         depthWrite: false,
       })
@@ -365,7 +359,7 @@ export class Pipeline {
           du.tDepth.value = opaqueDepth
           du.near.value = this.camera.near
           du.far.value = this.camera.far
-          // Binding vfxDepthTarget resolves msaaTarget and avoids any WebGL depth feedback loop.
+          // Binding vfxDepthTarget resolves sceneTarget and avoids any WebGL depth feedback loop.
           r.setRenderTarget(this.vfxDepthTarget)
           this.vfxDepthQuad.render(r)
           const vfxU = sharedVfxDepthUniforms()
@@ -394,38 +388,16 @@ export class Pipeline {
         hidden.length = 0
       }
 
-      let depth: THREE.Texture | null
-      if (this.aa === "msaa") {
-        if (this.msaaTarget.width !== rb.width || this.msaaTarget.height !== rb.height) this.msaaTarget.setSize(rb.width, rb.height)
-        this.sceneRender(r, wb, this.msaaTarget, ...rest)
-        renderSoftVfx(this.msaaTarget)
-        if (this.focus.willRun()) {
-          // FocusPass reads msaaTarget's resolved texture directly and writes to writeBuffer, avoiding a full-res copy pass.
-          this.focus.colorSource = this.msaaTarget.texture
-          this.bloom.colorSource = null
-          this.paint.colorSource = null
-        } else if (this.paint.inlineToneMap) {
-          // Wide shot with fused bloom+output: both FusedBloomPass and PaintPass read msaaTarget directly — zero copyQuad pass.
-          this.focus.colorSource = null
-          this.bloom.colorSource = this.msaaTarget.texture
-          this.paint.colorSource = this.msaaTarget.texture
-        } else {
-          this.focus.colorSource = null
-          this.bloom.colorSource = null
-          this.paint.colorSource = null
-          ;(this.copyQuad.material as THREE.ShaderMaterial).uniforms.tSrc.value = this.msaaTarget.texture
-          r.setRenderTarget(rb)
-          this.copyQuad.render(r)
-        }
-        depth = this.msaaTarget.depthTexture
-      } else {
-        this.focus.colorSource = null
-        this.bloom.colorSource = null
-        this.paint.colorSource = null
-        this.sceneRender(r, wb, rb, ...rest)
-        renderSoftVfx(rb)
-        depth = rb.depthTexture
-      }
+      const target = this.sceneTarget
+      if (target.width !== rb.width || target.height !== rb.height) target.setSize(rb.width, rb.height)
+      this.sceneRender(r, wb, target, ...rest)
+      renderSoftVfx(target)
+      // Read the resolved colour directly until focus writes into the composer.
+      const focus = this.focus.willRun()
+      this.focus.colorSource = focus ? target.texture : null
+      this.bloom.colorSource = focus ? null : target.texture
+      this.paint.colorSource = !focus && this.paint.inlineToneMap ? target.texture : null
+      const depth = target.depthTexture
       this.mask.depth = depth
       this.paint.depth = depth
       this.focus.depth = depth
@@ -454,12 +426,14 @@ export class Pipeline {
     this.output.material.fragmentShader = this.output.material.fragmentShader
       .replace("void main()", `${LINEAR_COMPOSITE}\nvoid main()`)
       .replace("gl_FragColor = texture2D( tDiffuse, vUv );", "$&\n gl_FragColor.rgb = compositeLinear(gl_FragColor.rgb, vUv);")
+    const output = this.output.render.bind(this.output)
+    this.output.render = (renderer, wb, rb, ...rest) =>
+      output(renderer, wb, this.focus.enabled && this.focus.needsSwap ? rb : this.sceneTarget, ...rest)
     this.composer.addPass(this.output)
-    this.composer.addPass(this.paint)
     this.fxaa = new FXAAPass()
     sharpenFXAA(this.fxaa)
     this.fxaa.enabled = false
-    this.composer.addPass(this.fxaa)
+    this.composer.addPass(this.paint)
     this.impact = new ImpactPass()
     this.composer.addPass(this.impact)
     this.paint.composite.tAO.value = this.gtao.gtaoRenderTarget.texture
@@ -471,10 +445,30 @@ export class Pipeline {
     this.vfxGroup = group
     this.vfxActive = isActive
   }
-  setAA(mode: AAMode) {
-    this.aa = mode
-    this.fxaa.enabled = mode === "fxaa"
-    if (mode !== "msaa") this.msaaTarget.setSize(1, 1)
+  setAA(mode: AAMode, before = false) {
+    const aa = before && mode === "smaa" ? "fxaa" : mode
+    if (this.aa === aa && this.beforeAA === before) return
+    this.aa = aa
+    this.beforeAA = before
+    const samples = aa === "msaa" ? (before ? 2 : 4) : 0
+    if (this.sceneTarget.samples !== samples) {
+      // A sample count change needs new attachments even at the same DPR.
+      this.sceneTarget.dispose()
+      this.sceneTarget.samples = samples
+    }
+    this.composer.removePass(this.fxaa)
+    this.fxaa.enabled = aa === "fxaa"
+    if (this.smaa) {
+      this.composer.removePass(this.smaa)
+      this.smaa.dispose()
+      this.smaa = undefined
+    }
+    if (aa === "smaa") {
+      this.smaa = new SMAAPass()
+      this.composer.insertPass(this.smaa, this.composer.passes.indexOf(this.paint))
+    } else if (this.fxaa.enabled) {
+      this.composer.insertPass(this.fxaa, this.composer.passes.indexOf(before ? this.impact : this.paint))
+    }
   }
   // Called when the tier, flags or live comparison change. UnrealBloomPass halves
   // the input again, so the first blur is 1/8, 3/16 or 1/4 of the drawing buffer.
@@ -492,7 +486,7 @@ export class Pipeline {
     if (this.bloom.enabled === on && scale === this.bloomScale) return
     this.bloomScale = scale
     this.bloom.enabled = on
-    if (on && this.lastSize) this.bloom.setSize(this.lastSize[0] * this.lastSize[2], this.lastSize[1] * this.lastSize[2])
+    if (on && this.lastSize) this.bloom.setSize(...this.lastSize)
     else if (!on) this.bloom.setSize(2, 2)
   }
   setAO(on: boolean, sun: THREE.DirectionalLight | null = null) {
@@ -500,18 +494,18 @@ export class Pipeline {
     this.gtao.sun = sun
     this.gtao.enabled = on || !!sun
     this.paint.composite.aoStrength.value = this.gtao.enabled ? this.aoStrength : 0
-    if (this.gtao.enabled && this.lastSize) this.gtao.setSize(this.lastSize[0] * this.lastSize[2], this.lastSize[1] * this.lastSize[2])
+    if (this.gtao.enabled && this.lastSize) this.gtao.setSize(...this.lastSize)
     else if (!this.gtao.enabled) this.gtao.setSize(1, 1)
   }
   setSize(w: number, h: number, pixelRatio: number) {
-    this.lastSize = [w, h, pixelRatio]
-    this.composer.setPixelRatio(pixelRatio)
-    this.composer.setSize(w, h)
+    this.lastSize = [Math.max(1, Math.floor(w * pixelRatio)), Math.max(1, Math.floor(h * pixelRatio))]
+    this.composer.setSize(...this.lastSize)
   }
   render() {
-    // When the painterly Kuwahara pass is off, fuse bloom addition + AgX tone mapping + sRGB OETF directly into
-    // PaintPass.FINAL to eliminate both UnrealBloomPass's full-res blend and OutputPass on ultra (MSAA) and high (FXAA).
-    const fuseOutput = this.paint.strength <= 0.01 && this.renderer.toneMapping === THREE.AgXToneMapping
+    // Screen AA needs display colour for its neighbourhood reads. Otherwise
+    // keep the one-pass bloom + AgX + grade path when the brush is off.
+    const prePaintAA = !this.beforeAA && (this.aa === "fxaa" || this.aa === "smaa")
+    const fuseOutput = !prePaintAA && this.paint.strength <= 0.01 && this.renderer.toneMapping === THREE.AgXToneMapping
     this.fxaa.uniforms.uSharpen.value = this.fxaa.enabled && this.paint.strength <= 0.01 && !this.beforePost.value
     this.output.enabled = !fuseOutput
     this.paint.inlineToneMap = fuseOutput
@@ -527,14 +521,13 @@ export class Pipeline {
   }
   dispose() {
     this.composer.dispose()
-    this.msaaTarget.dispose()
+    this.sceneTarget.dispose()
     this.vfxDepthTarget.dispose()
     this.vfxDepthQuad.material.dispose()
     this.vfxDepthQuad.dispose()
-    this.copyQuad.material.dispose()
-    this.copyQuad.dispose()
     this.bloom.dispose()
     this.fxaa.dispose()
+    this.smaa?.dispose()
     this.gtao.dispose()
     this.paint.dispose()
     this.mask.dispose()

@@ -20,6 +20,7 @@ export interface SharedUniforms {
   // The Asset Library switches the material and screen-space shadows together, mid-shot.
   beforeShadows: { value: boolean }
   beforePost: { value: boolean }
+  beforeAA: { value: boolean }
   beforeMaterials: { value: boolean }
   // How the haze tints toward the sun: warm sunlight by default, set from the atmosphere's `glow` for a moon.
   sunTint: { value: THREE.Vector3 }
@@ -52,6 +53,7 @@ export function createShared(): SharedUniforms {
     cloudShadow: { value: 0 },
     beforeShadows: { value: false },
     beforePost: { value: false },
+    beforeAA: { value: false },
     beforeMaterials: { value: false },
     sunTint: { value: new THREE.Vector3(1.45, 1.18, 0.86) },
     warmth: { value: 1 },

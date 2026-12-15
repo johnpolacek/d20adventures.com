@@ -11,6 +11,7 @@
 //     empty, as the stage shows it or as an isometric cut-away, with a camera the visitor moves.
 // Sounds open nowhere: each card plays its takes in place, one sound at a time.
 
+import { TIER_NAMES, type TierName } from "@d20/stage/quality"
 import { type Armed, arm } from "@d20/stage/figures/fight"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
 import { DEFAULT_IDLE_PACE, isIdleClip } from "@d20/stage/figures/idle"
@@ -1031,7 +1032,10 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   const painting = view === "painted" && canPaint
   const compareShadows = !painting && (env.key === "realm-of-myr/kordavos-south-gate" || env.key === "realm-of-myr/dragonbone-inn")
   const [optimized, setOptimized] = useState(params.opt !== "before")
-  const tier = params.tier === "balanced" || params.tier === "mobile" || params.tier === "ultra" || params.tier === "high" ? params.tier : undefined
+  const [tier, setTier] = useState<TierName | undefined>(() => TIER_NAMES.find(name => name === params.tier))
+  const [beforeAA, setBeforeAA] = useState(params.aa === "before")
+  const [fixedDpr, setFixedDpr] = useState(params.drs === "off")
+  const brush = params.brush === "1"
   const [beforeMaterials, setBeforeMaterials] = useState(!shownLook && params.materials === "before")
   const [beforePost, setBeforePost] = useState(params.post === "before")
   const [beforeShadows, setBeforeShadows] = useState(params.shadows === "before")
@@ -1051,12 +1055,13 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
     // The played look is named only where the place opens on another.
     const look = !painting && (selected || alternative?.latest) ? `&look=${selected ?? "current"}` : ""
     const renderer = painting ? "" : `&opt=${optimized ? "after" : "before"}${tier ? `&tier=${tier}` : ""}`
+    const aa = painting ? "" : `${beforeAA ? "&aa=before" : ""}${fixedDpr ? "&drs=off" : ""}${brush ? "&brush=1" : ""}`
     const materials = !painting && !shownLook && beforeMaterials ? "&materials=before" : ""
     const post = !painting && beforePost ? "&post=before" : ""
     const shadows = compareShadows && beforeShadows ? "&shadows=before" : ""
     const shot = !painting && at ? `&shot=${encodeURIComponent(at)}` : ""
-    history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}${shadows}${materials}${post}${renderer}${shot}`)
-  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home, compareShadows, beforeShadows, beforePost, shownLook, beforeMaterials, optimized, tier, at])
+    history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}${shadows}${materials}${post}${aa}${renderer}${shot}`)
+  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home, compareShadows, beforeShadows, beforePost, beforeAA, fixedDpr, brush, shownLook, beforeMaterials, optimized, tier, at])
   // Switch without putting the controls back over the shot.
   const other = alternative?.id
   useEffect(() => {
@@ -1066,6 +1071,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
       if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")) return
       if (e.key.toLowerCase() === "r") setOptimized((old) => !old)
       if (!shownLook && e.key.toLowerCase() === "m") setBeforeMaterials((old) => !old)
+      if (e.key.toLowerCase() === "x") setBeforeAA((old) => !old)
       if (e.key.toLowerCase() === "p") setBeforePost((old) => !old)
       if (compareShadows && e.key.toLowerCase() === "v") setBeforeShadows((old) => !old)
       if (other && e.key.toLowerCase() === "b") setLookOn((old) => (old === other ? "current" : other))
@@ -1086,6 +1092,9 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
         tier={tier}
         beforeMaterials={!painting && (!!shownLook || beforeMaterials)}
         beforePost={!painting && beforePost}
+        beforeAA={!painting && beforeAA}
+        brush={!painting && brush}
+        fixedDpr={!painting && fixedDpr}
         beforeShadows={compareShadows && beforeShadows}
         files={config.files}
         figures={config.figures}
@@ -1162,6 +1171,30 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
             ))}
             <span className="ml-1 text-4xs opacity-70">Press R to switch</span>
           </div>
+        )}
+        {!painting && (
+          <>
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Tier">
+              <span className="mr-1 opacity-70">Tier</span>
+              {[undefined, ...TIER_NAMES].map(name => (
+                <Button key={name ?? "auto"} variant="plain" className={pill(tier === name)} aria-pressed={tier === name} onClick={() => setTier(name)}>
+                  {named(name ?? "auto")}
+                </Button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="AA">
+              <span className="mr-1 opacity-70">AA</span>
+              {[true, false].map(before => (
+                <Button key={String(before)} variant="plain" className={pill(beforeAA === before)} aria-pressed={beforeAA === before} onClick={() => setBeforeAA(before)}>
+                  {before ? "Before" : "After"}
+                </Button>
+              ))}
+              <span className="mx-1 text-4xs opacity-70">Press X to switch</span>
+              <Button variant="plain" className={pill(fixedDpr)} aria-pressed={fixedDpr} onClick={() => setFixedDpr(old => !old)}>
+                Fixed DPR
+              </Button>
+            </div>
+          </>
         )}
         {!painting && !shownLook && (
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Materials">

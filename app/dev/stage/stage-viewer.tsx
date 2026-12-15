@@ -130,11 +130,12 @@ function handOff(stage: Stage, from: string, to: string) {
 function flagsFrom(p: Props["params"]): Partial<Flags> {
   const f: Partial<Flags> = { optimized: p.opt !== "before" }
   if (p.crowd === "procedural" || p.crowd === "cards" || p.crowd === "hybrid") f.crowd = p.crowd
-  if (p.aa === "off" || p.aa === "fxaa" || p.aa === "msaa") f.aa = p.aa
+  if (p.aa === "off" || p.aa === "fxaa" || p.aa === "smaa" || p.aa === "msaa") f.aa = p.aa
   if (p.ao === "on" || p.ao === "off") f.ao = p.ao === "on"
   if (p.bloom === "on" || p.bloom === "off") f.bloom = p.bloom === "on"
   if (p.dof === "on" || p.dof === "off") f.dof = p.dof === "on"
   if (p.paint === "uniform" || p.paint === "depth") f.paint = p.paint
+  if (p.drs === "on" || p.drs === "off") f.dynamicResolution = p.drs === "on"
   if (p.dpr && Number(p.dpr) > 0) f.dpr = Number(p.dpr)
   if (p.cardr && Number(p.cardr) > 0) f.cardRadius = Number(p.cardr)
   if (p.brush && Number(p.brush) >= 0) f.brush = Number(p.brush)
@@ -448,7 +449,7 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
                   </Button>
                 ))}
                 <span className="ml-2 w-6 opacity-60">aa</span>
-                {(["off", "fxaa", "msaa"] as const).map((m) => (
+                {(["off", "fxaa", "smaa", "msaa"] as const).map((m) => (
                   <Button variant="plain" key={m} className={pill(stats?.aa === m)} onClick={() => set((s) => s.setFlags({ aa: m }))}>
                     {m}
                   </Button>
@@ -463,6 +464,9 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
                 ))}
                 <Button variant="plain" className={pill(stage.flags.brush > 0.01)} onClick={() => set((s) => s.setFlags({ brush: s.flags.brush > 0.01 ? 0 : 1 }))}>
                   brush
+                </Button>
+                <Button variant="plain" className={pill(!!stats?.dynamicResolution)} onClick={() => set((s) => s.setFlags({ dynamicResolution: !s.stats().dynamicResolution }))}>
+                  drs
                 </Button>
                 <Button variant="plain" className={pill(!!stats?.ao)} onClick={() => set((s) => s.setFlags({ ao: !s.pipeline.gtao.ambient }))}>
                   ao

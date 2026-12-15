@@ -3,7 +3,12 @@ import test from "node:test"
 import * as THREE from "three"
 import { stereoPan } from "./effects"
 import { disposePropObject } from "./hand-props"
+import { createRand } from "./kit/rng"
 import { createShared } from "./materials/atmosphere"
+import { card, cloth, foliage, TextureBank } from "./materials/surfaces"
+import { TIERS } from "./quality"
+import { DynamicResolution } from "./render/dynamic-resolution"
+import { depthKey } from "./three-kit/steady-shadows"
 import { FocusPass } from "./render/focus"
 import { ImpactPass } from "./render/impact-pass"
 import { PlanarMirror } from "./render/mirror"
@@ -372,7 +377,11 @@ test("Pipeline defers soft-depth VFX without feedback loops and shrinks vfxDepth
   assert.equal(events[1].hasDepth, 1)
   assert.equal(events[1].layerMask, (1 << VFX_DEPTH_LAYER) >>> 0)
   assert.equal(events[1].bgNull, true)
-  assert.equal(events[1].target, rb)
+  assert.equal(events[1].target, pipeline.sceneTarget)
+  assert.equal(pipeline.paint.depth, pipeline.sceneTarget.depthTexture)
+  assert.equal(pipeline.mask.depth, pipeline.sceneTarget.depthTexture)
+  assert.equal(pipeline.composer.readBuffer.depthBuffer, false)
+  assert.equal(pipeline.composer.writeBuffer.depthBuffer, false)
   // State restored cleanly after pass
   assert.equal(softMesh.visible, true)
   assert.notEqual(scene.background, null)
@@ -409,7 +418,6 @@ function postPipeline() {
 test("Post switches contrast-adaptive sharpening on the FXAA result only for live FXAA, without another pass", () => {
   const { p, shared } = postPipeline()
   assert.equal(shared.beforePost.value, false)
-  assert.equal(p.composer.passes.at(-2), p.fxaa)
   const shader = p.fxaa.material.fragmentShader
   assert.equal(shader.match(/return resolveDetail\(Sample/g)?.length, 2)
   assert.match(shader, /l.n \+ l.e \+ l.s \+ l.w/)
@@ -427,6 +435,168 @@ test("Post switches contrast-adaptive sharpening on the FXAA result only for liv
   assert.equal(shared.beforeShadows.value, false)
   assert.equal(shared.beforeMaterials.value, false)
   p.dispose()
+})
+
+test("AA resolves display colour before the brush, with the original order and fusion available live", () => {
+  const { p, shared } = postPipeline()
+  assert.deepEqual(Object.values(TIERS).map(t => t.aa), ["off", "fxaa", "smaa", "msaa"])
+  assert.equal(shared.beforeAA.value, false)
+  for (const brush of [0, 1]) {
+    p.paint.strength = brush
+    for (const before of [false, true, false]) {
+      p.setAA("fxaa", before)
+      p.render()
+      const active = p.composer.passes.filter(pass => pass.enabled)
+      assert.deepEqual(active.slice(1), before
+        ? [...(brush ? [p.output] : []), p.paint, p.fxaa]
+        : [p.output, p.fxaa, p.paint])
+      assert.equal(p.paint.inlineToneMap, before && !brush)
+      assert.equal(p.composer.passes.at(-1), p.impact)
+      p.setAA("msaa", before)
+      p.render()
+      assert.equal(p.sceneTarget.samples, before ? 2 : 4)
+      assert.equal(p.paint.inlineToneMap, !brush)
+      assert.equal(p.output.enabled, !!brush)
+      assert.equal(p.fxaa.enabled, false)
+    }
+  }
+  p.dispose()
+})
+
+test("SMAA uses physical pixels and releases its targets, LUTs and materials on comparison and teardown", () => {
+  const { p } = postPipeline()
+  // Three loads the two embedded lookup textures with browser Images.
+  const image = Object.getOwnPropertyDescriptor(globalThis, "Image")
+  Object.defineProperty(globalThis, "Image", { configurable: true, value: class {} })
+  try {
+    for (const before of [true, false]) {
+      p.setAA("smaa")
+      p.render()
+      assert.ok(p.smaa)
+      assert.deepEqual(p.composer.passes.slice(-4), [p.output, p.smaa, p.paint, p.impact])
+      const pass = p.smaa as unknown as {
+        _edgesRT: THREE.WebGLRenderTarget
+        _weightsRT: THREE.WebGLRenderTarget
+        _areaTexture: THREE.Texture
+        _searchTexture: THREE.Texture
+        _materialEdges: THREE.ShaderMaterial
+        _materialWeights: THREE.ShaderMaterial
+        _materialBlend: THREE.ShaderMaterial
+      }
+      const targets = [pass._edgesRT, pass._weightsRT]
+      const materials = [pass._materialEdges, pass._materialWeights, pass._materialBlend]
+      for (const dpr of [1.5, 1.125]) {
+        p.setSize(641, 361, dpr)
+        const w = Math.floor(641 * dpr), h = Math.floor(361 * dpr)
+        for (const rt of targets) assert.deepEqual([rt.width, rt.height], [w, h])
+        for (const m of materials) assert.deepEqual(m.uniforms.resolution.value.toArray(), [1 / w, 1 / h])
+      }
+      const disposed = new Set()
+      for (const resource of [...targets, ...materials, pass._areaTexture, pass._searchTexture]) {
+        resource.addEventListener("dispose", () => disposed.add(resource))
+      }
+      if (before) {
+        p.setAA("smaa", true)
+        assert.equal(p.aa, "fxaa")
+        assert.equal(p.composer.passes.at(-2), p.fxaa)
+      } else p.dispose()
+      assert.equal(disposed.size, 7)
+    }
+  } finally {
+    if (image) Object.defineProperty(globalThis, "Image", image)
+    else Reflect.deleteProperty(globalThis, "Image")
+  }
+})
+
+test("only cutouts opt into MSAA coverage and remain opaque and outside the steady shadow pool", () => {
+  const ctx = { shared: createShared(), rand: createRand(42) }
+  const bank = new TextureBank(ctx.rand)
+  const map = new THREE.Texture()
+  bank.leaves = () => map
+  const cutouts = [
+    foliage(ctx, bank, "crown", "#ffffff"),
+    foliage(ctx, bank, "leaves", "#ffffff", 0.9, map),
+    card(ctx, "moss", map),
+    cloth(ctx, bank, "flag", "#ffffff", { map, alphaMap: map }),
+  ]
+  const solid = cloth(ctx, bank, "canvas", "#ffffff", { map })
+  const scene = new THREE.Scene()
+  const geo = new THREE.PlaneGeometry()
+  const meshes = cutouts.map(m => new THREE.Mesh(geo, m))
+  scene.add(...meshes, new THREE.Mesh(geo, solid))
+  const stage = Object.assign(Object.create(Stage.prototype), {
+    scene, shared: ctx.shared, crowd: {}, standees: { setAlphaToCoverage() {} }, shadowCache: { invalidate() {} },
+  })
+  for (const [msaa, before] of [[true, false], [true, true], [true, false], [false, false]]) {
+    ctx.shared.beforeAA.value = before
+    stage.syncAlphaToCoverage(msaa)
+    for (const mesh of meshes) {
+      assert.equal(mesh.material.userData.alphaToCoverageOnMsaa, true)
+      assert.equal(mesh.material.alphaToCoverage, msaa && !before)
+      assert.equal(mesh.material.transparent, false)
+      assert.equal(mesh.material.depthWrite, true)
+      assert.equal(depthKey(mesh), null)
+    }
+    assert.equal(solid.alphaToCoverage, false)
+  }
+  for (const m of [...cutouts, solid]) m.dispose()
+  geo.dispose()
+  map.dispose()
+  ctx.shared.noiseMap.value.dispose()
+})
+
+test("resolution defaults respect mobile, explicit DPR and AA Before, even after live flag changes", () => {
+  const shared = createShared()
+  const resolution = new DynamicResolution()
+  let resized = 0
+  const stage = Object.assign(Object.create(Stage.prototype), {
+    tier: "mobile", flags: {}, resolution, shared, resizeBuffers: () => resized++,
+  })
+  assert.equal(stage.dynamicResolution, false)
+  for (const tier of ["balanced", "high", "ultra"]) {
+    stage.tier = tier
+    assert.equal(stage.dynamicResolution, true)
+  }
+  resolution.scale = 0.75
+  stage.setFlags({ dynamicResolution: false })
+  assert.equal(stage.dynamicResolution, false)
+  assert.equal(resolution.scale, 1)
+  assert.equal(resized, 1)
+  stage.setFlags({ dynamicResolution: undefined, dpr: 1.25 })
+  assert.equal(stage.dynamicResolution, false)
+  stage.setFlags({ dynamicResolution: true })
+  assert.equal(stage.dynamicResolution, true)
+  shared.beforeAA.value = true
+  assert.equal(stage.dynamicResolution, false)
+  shared.noiseMap.value.dispose()
+})
+
+test("dynamic resolution ignores spikes, steps down under load and needs sustained headroom to recover", () => {
+  const drs = new DynamicResolution()
+  const run = (fps: number, seconds: number) => {
+    let changes = 0
+    for (let i = 0; i < fps * seconds; i++) if (drs.sample(1 / fps)) changes++
+    return changes
+  }
+  run(60, 2)
+  drs.sample(0.2)
+  assert.equal(run(60, 2), 0)
+  assert.equal(drs.scale, 1)
+  assert.equal(run(24, 1), 1)
+  assert.equal(run(24, 0.5), 0)
+  assert.equal(run(24, 8), 1)
+  assert.equal(drs.scale, 0.75)
+  assert.equal(run(45, 6), 0)
+  assert.equal(run(60, 3), 0)
+  drs.sample(5)
+  assert.equal(run(60, 3), 0)
+  assert.equal(run(60, 2), 1)
+  assert.equal(drs.scale, 0.8125)
+  assert.equal(run(60, 24), 3)
+  assert.equal(drs.scale, 1)
+  run(20, 4)
+  drs.reset()
+  assert.equal(drs.scale, 1)
 })
 
 test("validated grade preserves the black floor and separates the radial vignette from the HUD", () => {

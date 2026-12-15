@@ -16,7 +16,7 @@ export interface Nav {
   go: (shot: string) => void
 }
 
-export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { beforeShadows?: boolean; beforeMaterials?: boolean; beforePost?: boolean; onNav: (nav: Nav | null) => void; onPick: (shot: string) => void }) {
+export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { beforeShadows?: boolean; beforeMaterials?: boolean; beforePost?: boolean; beforeAA?: boolean; fixedDpr?: boolean; onNav: (nav: Nav | null) => void; onPick: (shot: string) => void }) {
   const host = useRef<HTMLDivElement>(null)
   const queue = useRef(Promise.resolve())
   const [hud, setHud] = useState("")
@@ -25,8 +25,18 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
   // Where the camera stood when the scene was last taken down. A place built again in another look opens there, so
   // the two can be switched between at one view.
   const kept = useRef<{ place: string; room?: number[]; opening: boolean; position: number[]; target: number[]; fov: number } | null>(null)
-  const { set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, tier, beforeShadows = false, beforeMaterials = false, beforePost = false, onNav, onPick } = props
+  const { set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, brush, tier, fixedDpr = false, beforeAA = false, beforeShadows = false, beforeMaterials = false, beforePost = false, onNav, onPick } = props
   // Also remember a switch made while the set or figures are still loading.
+  const fixed = useRef(fixedDpr)
+  useEffect(() => {
+    fixed.current = fixedDpr
+    scene.current?.stage.setFlags({ dynamicResolution: fixedDpr ? false : undefined })
+  }, [fixedDpr])
+  const aa = useRef(beforeAA)
+  useEffect(() => {
+    aa.current = beforeAA
+    if (scene.current) scene.current.stage.shared.beforeAA.value = beforeAA
+  }, [beforeAA])
   const post = useRef(beforePost)
   useEffect(() => {
     post.current = beforePost
@@ -55,10 +65,12 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
     queue.current = queue.current.then(async () => {
         const { openScene } = await import("../scene")
         if (gone) return
-        const opened = await openScene(el, { set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, tier,
+        const opened = await openScene(el, { set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, brush, tier,
           onProgress: message => { if (!gone) setStatus(message) }, onPick })
         if (gone) return opened.stop()
         scene.current = opened
+        opened.stage.shared.beforeAA.value = aa.current
+        if (fixed.current) opened.stage.setFlags({ dynamicResolution: false })
         opened.stage.shared.beforePost.value = post.current
         opened.stage.shared.beforeMaterials.value = materials.current
         opened.stage.shared.beforeShadows.value = before.current
@@ -87,7 +99,9 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
           const stage = opened.stage
           const update = () => {
             const s = stage.stats()
-            setHud(`Renderer ${optimized ? "After" : "Before"} · ${s.tier} · ${Math.round(s.fps)} FPS · ${s.calls} calls · ${s.triangles.toLocaleString()} tris · ${stage.renderer.info.memory.textures} textures · ≈${textureMiB(stage.scene).toFixed(1)} MiB maps`)
+            const mode = s.samples ? `${s.samples}× MSAA` : s.aa.toUpperCase()
+            const scale = s.dynamicResolution ? `DRS ${Math.round(s.resolutionScale * 100)}%` : "fixed"
+            setHud(`Renderer ${optimized ? "After" : "Before"} · ${s.tier} · AA ${stage.shared.beforeAA.value ? "Before" : "After"} (${mode}) · ${s.dpr.toFixed(2)} DPR (${scale}) · ${s.fps} FPS · ${s.calls} calls · ${s.triangles.toLocaleString()} tris · ${stage.renderer.info.memory.textures} textures · ≈${textureMiB(stage.scene).toFixed(1)} MiB maps`)
           }
           update()
           timer = window.setInterval(update, 1000)
@@ -118,7 +132,7 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
       scene.current = null
       el.replaceChildren()
     }
-  }, [set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, tier, onNav, onPick])
+  }, [set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, brush, tier, onNav, onPick])
 
   return (
     <>

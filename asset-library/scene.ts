@@ -37,6 +37,8 @@ export interface SceneOptions {
   initialShot?: string
   optimized?: boolean
   tier?: TierName
+  // Force the paint filter on for comparisons even when the played look disables it.
+  brush?: boolean
 }
 // A place to send the camera: one of the place's own views, or a member of the cast.
 export interface Spot {
@@ -244,7 +246,7 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
     set: live?.set ?? set,
     staging: staging?.set === o.set ? (live?.staging ?? staging) : null,
     tier: o.tier ?? "auto",
-    flags: { ...(live?.flags ?? flags), optimized: o.optimized !== false, roomCulling: !o.iso },
+    flags: { ...(live?.flags ?? flags), ...(o.brush ? { brush: 1 } : {}), optimized: o.optimized !== false, roomCulling: !o.iso },
     onProgress: o.onProgress,
     dress: live?.dress ?? (wood || props.length
         ? async (s) => {
@@ -313,7 +315,7 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   let open: string
   let go: (shot: string, instant?: boolean) => void
   if (cut) {
-    if (q.paint === "0") Object.defineProperty((stage as unknown as { pipeline: { paint: object } }).pipeline.paint, "strength", { get: () => 0, set: () => {} })
+    if (!o.brush && q.paint === "0") Object.defineProperty((stage as unknown as { pipeline: { paint: object } }).pipeline.paint, "strength", { get: () => 0, set: () => {} })
     const [azimuth = 45, elevation = 35, distance = 40, fov = 24] = nums(q.iso) ?? []
     const [gain, ambient, key] = nums(q.isolight) ?? []
     // A live build already has the played light, cast and lens. Keep the library's extra camera presets.

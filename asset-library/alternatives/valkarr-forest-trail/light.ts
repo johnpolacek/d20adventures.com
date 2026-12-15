@@ -46,6 +46,17 @@ const fragment = /* glsl */ `
     float x=length(crossAt)/width;
     return weight*(exp(-x*x)+.31*exp(-x*x*.15));
   }
+  float cutout(float alpha, float cutoff){
+    #ifdef ALPHA_TO_COVERAGE
+      float width=max(.001,fwidth(alpha))*.5;
+      float coverage=smoothstep(cutoff-width,cutoff+width,alpha);
+      if(coverage==0.)discard;
+      return coverage;
+    #else
+      if(alpha<cutoff)discard;
+      return 1.;
+    #endif
+  }
   void main(){
     // Open the canopy above the path when looking down from the library's
     // elevated presets. At ground level the same branches close overhead.
@@ -68,9 +79,10 @@ const fragment = /* glsl */ `
     float shaft=bell(q-vec2(-4.2,-1.4),.21)+bell(q-vec2(8.,-8.5),.13);
     float light=.14+1.45*spots+shaft;
     vec3 color;
+    float coverage=1.;
     #ifdef FAR
       vec4 grove=texture2D(albedo,vUv);
-      if(grove.a<.56)discard;
+      coverage=cutout(grove.a,.56);
       color=grove.rgb*vec3(.052,.123,.15);
     #endif
     #ifdef EARTH
@@ -150,7 +162,7 @@ const fragment = /* glsl */ `
     #endif
     #ifdef LEAF
       vec4 leaf=texture2D(albedo,vUv);
-      if(leaf.a<.46)discard;
+      coverage=cutout(leaf.a,.46);
       float value=dot(leaf.rgb,vec3(.25,.63,.12));
       color=mix(vec3(.013,.082,.062),vec3(.066,.219,.24),value)*value;
       color*=vColor.rgb*(.27+light*1.12);
@@ -200,7 +212,7 @@ const fragment = /* glsl */ `
        +.72*beam(vec2(1.4,26.),-eye,dist,.95)+beam(vec2(-4.2,-1.4),-eye,dist,.89)
        +beam(vec2(8.,-8.5),-eye,dist,1.14)+.56*beam(vec2(5.85,-8.),-eye,dist,.25);
     color+=vec3(.023,.055,.086)*shafts*(.41+.72*vapour)*(1.-above);
-    gl_FragColor=vec4(color,1.);
+    gl_FragColor=vec4(color,coverage);
   }
 `
 
@@ -233,6 +245,7 @@ export async function palette(stage: Stage, embers: THREE.Vector3[], files: NonN
       vertexShader: vertex,
       fragmentShader: fragment,
       defines: { [type]: 1 },
+      userData: { alphaToCoverageOnMsaa: type === "LEAF" || type === "FAR" },
       uniforms: {
         tStageNoise: stage.shared.noiseMap,
         clock: stage.shared.time,
