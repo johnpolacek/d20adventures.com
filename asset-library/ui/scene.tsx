@@ -10,12 +10,13 @@ import { textureMiB } from "./texture-memory"
 import type { Scene as Opened, SceneOptions, Spot } from "../scene"
 
 export interface Nav {
+  shake?: () => void
   shots: Spot[]
   open: string
   go: (shot: string) => void
 }
 
-export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { beforeShadows?: boolean; beforeMaterials?: boolean; onNav: (nav: Nav | null) => void; onPick: (shot: string) => void }) {
+export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { beforeShadows?: boolean; beforeMaterials?: boolean; beforePost?: boolean; onNav: (nav: Nav | null) => void; onPick: (shot: string) => void }) {
   const host = useRef<HTMLDivElement>(null)
   const queue = useRef(Promise.resolve())
   const [hud, setHud] = useState("")
@@ -24,8 +25,13 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
   // Where the camera stood when the scene was last taken down. A place built again in another look opens there, so
   // the two can be switched between at one view.
   const kept = useRef<{ place: string; room?: number[]; opening: boolean; position: number[]; target: number[]; fov: number } | null>(null)
-  const { set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, tier, beforeShadows = false, beforeMaterials = false, onNav, onPick } = props
+  const { set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, tier, beforeShadows = false, beforeMaterials = false, beforePost = false, onNav, onPick } = props
   // Also remember a switch made while the set or figures are still loading.
+  const post = useRef(beforePost)
+  useEffect(() => {
+    post.current = beforePost
+    if (scene.current) scene.current.stage.shared.beforePost.value = beforePost
+  }, [beforePost])
   const materials = useRef(beforeMaterials)
   useEffect(() => {
     materials.current = beforeMaterials
@@ -53,6 +59,7 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
           onProgress: message => { if (!gone) setStatus(message) }, onPick })
         if (gone) return opened.stop()
         scene.current = opened
+        opened.stage.shared.beforePost.value = post.current
         opened.stage.shared.beforeMaterials.value = materials.current
         opened.stage.shared.beforeShadows.value = before.current
         const was = kept.current
@@ -80,15 +87,16 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
           const stage = opened.stage
           const update = () => {
             const s = stage.stats()
-            setHud(`${optimized ? "After" : "Before"} · ${s.tier} · ${Math.round(s.fps)} FPS · ${s.calls} calls · ${s.triangles.toLocaleString()} tris · ${stage.renderer.info.memory.textures} textures · ≈${textureMiB(stage.scene).toFixed(1)} MiB maps`)
+            setHud(`Renderer ${optimized ? "After" : "Before"} · ${s.tier} · ${Math.round(s.fps)} FPS · ${s.calls} calls · ${s.triangles.toLocaleString()} tris · ${stage.renderer.info.memory.textures} textures · ≈${textureMiB(stage.scene).toFixed(1)} MiB maps`)
           }
           update()
           timer = window.setInterval(update, 1000)
         }
         setStatus(null)
-        onNav({ shots: opened.shots, open: stay ? "" : opened.open, go: opened.go })
+        const shake = (strength = 0.85, punch = 0.35) => opened.stage.jolt(strength, punch)
+        onNav({ shots: opened.shots, open: stay ? "" : opened.open, go: opened.go, shake: opened.stage.motion ? shake : undefined })
         // For whoever is finding a view for a look: `__place.view()` in the console is the camera as a shot is written.
-        ;(window as unknown as { __place?: unknown }).__place = { stage: opened.stage, view: opened.view, go: opened.go, shots: opened.shots, open: opened.open }
+        ;(window as unknown as { __place?: unknown }).__place = { stage: opened.stage, shake, view: opened.view, go: opened.go, shots: opened.shots, open: opened.open }
       })
       .catch((error) => {
         console.error(error)

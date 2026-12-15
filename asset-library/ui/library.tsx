@@ -17,6 +17,7 @@ import { DEFAULT_IDLE_PACE, isIdleClip } from "@d20/stage/figures/idle"
 import { Button } from "@d20/ui/button"
 import { ArrowLeft, Expand, Layers, Shrink, X } from "@d20/ui/pen-icons"
 import { type CSSProperties, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useToneMapping } from "./tone-mapping"
 import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { TransformControls } from "three/addons/controls/TransformControls.js"
@@ -195,7 +196,6 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     if (!el) return
     const renderer = new THREE.WebGLRenderer({ antialias: true })
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none"
@@ -668,14 +668,16 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     setSocketTarget("custom")
   }, [])
 
+  const tone = useToneMapping(room, params.tone)
   // The address keeps what is shown, so a view can be opened again.
   useEffect(() => {
     const q = new URLSearchParams({ id: address.id, ...(address.v ? { v: address.v } : {}), lod: String(lod), clip })
     if (comparing && params.compare === "1") q.set("compare", "1")
+    if (tone.aces) q.set("tone", "aces")
     if (turning) q.set("turn", "1")
     if (held !== null) q.set("at", String(held))
     history.replaceState(null, "", `${config.home}?${q}`)
-  }, [address.id, address.v, lod, clip, turning, held, config.home, comparing, params.compare])
+  }, [address.id, address.v, lod, clip, turning, held, config.home, comparing, params.compare, tone.aces])
 
   const level = figure.lods[lod]
   return (
@@ -691,6 +693,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
             </button>
           ))}
         </div>
+        {tone.controls}
         {comparing && (
           <div className="flex items-center gap-1">
             <span className="w-10 opacity-60">View</span>
@@ -1028,6 +1031,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   const [optimized, setOptimized] = useState(params.opt !== "before")
   const tier = params.tier === "balanced" || params.tier === "mobile" || params.tier === "ultra" || params.tier === "high" ? params.tier : undefined
   const [beforeMaterials, setBeforeMaterials] = useState(!shownLook && params.materials === "before")
+  const [beforePost, setBeforePost] = useState(params.post === "before")
   const [beforeShadows, setBeforeShadows] = useState(params.shadows === "before")
   const days = paintedDays(env.key.split("/")[1] ?? env.key)
   const [paintDay, setPaintDay] = useState(params.paint && days.includes(params.paint) ? params.paint : "current")
@@ -1046,10 +1050,11 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
     const look = !painting && (selected || alternative?.latest) ? `&look=${selected ?? "current"}` : ""
     const renderer = painting ? "" : `&opt=${optimized ? "after" : "before"}${tier ? `&tier=${tier}` : ""}`
     const materials = !painting && !shownLook && beforeMaterials ? "&materials=before" : ""
+    const post = !painting && beforePost ? "&post=before" : ""
     const shadows = compareShadows && beforeShadows ? "&shadows=before" : ""
     const shot = !painting && at ? `&shot=${encodeURIComponent(at)}` : ""
-    history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}${shadows}${materials}${renderer}${shot}`)
-  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home, compareShadows, beforeShadows, shownLook, beforeMaterials, optimized, tier, at])
+    history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}${shadows}${materials}${post}${renderer}${shot}`)
+  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home, compareShadows, beforeShadows, beforePost, shownLook, beforeMaterials, optimized, tier, at])
   // Switch without putting the controls back over the shot.
   const other = alternative?.id
   useEffect(() => {
@@ -1059,6 +1064,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
       if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")) return
       if (e.key.toLowerCase() === "r") setOptimized((old) => !old)
       if (!shownLook && e.key.toLowerCase() === "m") setBeforeMaterials((old) => !old)
+      if (e.key.toLowerCase() === "p") setBeforePost((old) => !old)
       if (compareShadows && e.key.toLowerCase() === "v") setBeforeShadows((old) => !old)
       if (other && e.key.toLowerCase() === "b") setLookOn((old) => (old === other ? "current" : other))
     }
@@ -1077,6 +1083,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
         optimized={optimized}
         tier={tier}
         beforeMaterials={!painting && (!!shownLook || beforeMaterials)}
+        beforePost={!painting && beforePost}
         beforeShadows={compareShadows && beforeShadows}
         files={config.files}
         figures={config.figures}
@@ -1176,6 +1183,20 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
               After
             </button>
             <span className="ml-1 text-4xs opacity-70">Press V to switch</span>
+          </div>
+        )}
+        {!painting && (
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Post">
+            <span className="mr-1 opacity-70">Post</span>
+            {[true, false].map((before) => (
+              <Button key={String(before)} variant="plain" className={pill(beforePost === before)} aria-pressed={beforePost === before} onClick={() => setBeforePost(before)}>
+                {before ? "Before" : "After"}
+              </Button>
+            ))}
+            <span className="mx-1 text-4xs opacity-70">Press P to switch</span>
+            <Button variant="plain" className={pill(false)} disabled={!nav?.shake} onClick={() => nav?.shake?.()}>
+              Shake
+            </Button>
           </div>
         )}
         {painting && days.length > 0 && (

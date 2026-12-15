@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import { FullScreenQuad, Pass } from "three/addons/postprocessing/Pass.js"
+import type { SetSpec } from "../spec/set"
 import type { CharacterMask } from "./character-mask"
 
 const VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
@@ -90,6 +91,9 @@ vec3 compositeLinear(vec3 color, vec2 uv){
 
 // Canvas, brush grain aligned with the strokes, and a warm painterly grade.
 const FINAL = `uniform sampler2D tPaint, tOrig, tTensor, tNoise, tMask, tDepth; uniform vec2 res, pTexel; uniform float strength, grain, grade, warmth, vignette, detail, gs, aoDebug, near, far, nearKeep, n0, n1, frame, uToneMap; varying vec2 vUv;
+uniform bool uBeforePost;
+uniform vec3 whiteBalance;
+uniform float contrast, saturation, radial, hud;
 #include <tonemapping_pars_fragment>
 ${LINEAR_COMPOSITE}
 // Jorge Jimenez interleaved gradient noise: high-frequency blue-noise-like screen dither without sin-hash banding.
@@ -143,17 +147,22 @@ void main(){
  }
  // Grade: a gentle S-curve, warm umber shadows, parchment highlights (the warmth is off for moonlit scenes).
  vec3 gc = c;
- gc = mix(gc, gc * gc * (3.0 - 2.0 * gc), .35);
+ gc = mix(gc, gc * gc * (3.0 - 2.0 * gc), uBeforePost ? .35 : contrast);
  float l = dot(gc, vec3(.299, .587, .114));
- gc += vec3(.07, .02, -.01) * (1.0 - smoothstep(0.0, .5, l)) * warmth;
+ // Taper the warm lift to zero in the toe. Black stays black at any gain.
+ float toe = uBeforePost ? 1.0 : smoothstep(0.0, .18, l);
+ gc += vec3(.07, .02, -.01) * toe * (1.0 - smoothstep(0.0, .5, l)) * warmth;
  gc *= mix(vec3(1.0), vec3(1.04, 1.0, .93), smoothstep(.45, 1.0, l) * warmth);
- gc = mix(vec3(l), gc, 1.12);
- c = mix(c, gc, grade);
- vec2 q = vUv - .5; c *= 1.0 - dot(q, q) * vignette;
- c *= mix(1.0, .74, smoothstep(.34, 0.0, vUv.y) * vignette * 1.6);
+ gc = mix(vec3(l), gc, uBeforePost ? 1.12 : saturation);
+ c = uBeforePost ? gc : mix(c, gc * whiteBalance, grade);
+ // Keep legacy isovignette as a radial setting only. The HUD has its own falloff.
+ vec2 q = vUv - .5;
+ c *= 1.0 - dot(q, q) * (uBeforePost ? vignette : (radial < 0.0 ? vignette * .8 : radial));
+ c *= mix(1.0, .74, (1.0 - smoothstep(0.0, .34, vUv.y)) * (uBeforePost ? vignette : hud) * 1.6);
  vec2 j = fc + vec2(frame * 5.588238);
  float tri = ign(j) - ign(j + vec2(47.0, 17.0));
- float amp = max(grain * mix(1.0, .4, m) * .5, 1.0 / 255.0);
+ float weight = uBeforePost ? 1.0 : 1.0 - .75 * smoothstep(.45, .95, l);
+ float amp = max(grain * mix(1.0, .4, m) * .5 * weight, 1.0 / 255.0);
  c += tri * amp;
  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`
@@ -202,7 +211,7 @@ export class PaintPass extends Pass {
   private grainFrame = 0
   private rtSize: [number, number] = [1, 1]
 
-  constructor(beforeShadows = { value: false }) {
+  constructor(beforeShadows = { value: false }, beforePost = { value: false }, post: SetSpec["atmosphere"]["post"] = {}) {
     super()
     this.composite.uBeforeShadows = beforeShadows
     const opt = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }
@@ -236,6 +245,8 @@ export class PaintPass extends Pass {
       d0: { value: 6 },
       d1: { value: 35 },
     })
+    const warm = (post.temperature ?? 0) * 0.12
+    const tint = (post.tint ?? 0) * 0.08
     this.final = quad(
       FINAL,
       {
@@ -253,7 +264,13 @@ export class PaintPass extends Pass {
         pTexel: { value: new THREE.Vector2() },
         strength: { value: 1 },
         grain: { value: 0.018 },
-        grade: { value: 1 },
+        uBeforePost: beforePost,
+        whiteBalance: { value: new THREE.Vector3(1 + warm + tint, 1 - tint, 1 - warm + tint) },
+        contrast: { value: post.contrast ?? 0.35 },
+        saturation: { value: post.saturation ?? 1.12 },
+        grade: { value: post.gradeStrength ?? 1 },
+        radial: { value: post.vignette ?? -1 },
+        hud: { value: post.hud ?? 0.36 },
         warmth: { value: 1 },
         vignette: { value: 0.55 },
         detail: { value: 0.2 },
@@ -348,7 +365,7 @@ export class PaintPass extends Pass {
     U.tPaint.value = on ? this.rtK.texture : srcTex
     U.tOrig.value = srcTex
     U.tTensor.value = on ? this.rtA.texture : this.black
-    U.strength.value = this.strength
+    U.strength.value = on ? this.strength : 0
     U.warmth.value = this.warmth
     U.tMask.value = drawn && this.mask ? this.mask.texture : this.black
     const depthSafe = this.depth && (this.renderToScreen || writeBuffer.depthTexture !== this.depth)

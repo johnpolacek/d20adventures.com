@@ -13,6 +13,7 @@ import { SETS } from "@d20/stage/sets"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
 import type { SetSpec } from "@d20/stage/spec/set"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useToneMapping } from "./tone-mapping"
 import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
@@ -126,7 +127,6 @@ export function PropRoom({ prop, home, propsFiles, params }: { prop: Prop; home:
     if (!el) return
     const renderer = new THREE.WebGLRenderer({ antialias: true })
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none"
@@ -370,13 +370,15 @@ export function PropRoom({ prop, home, propsFiles, params }: { prop: Prop; home:
     room.current.controls.autoRotateSpeed = 2.0
   }, [turning])
 
+  const tone = useToneMapping(room, params.tone)
   // Sync URL
   useEffect(() => {
     const q = new URLSearchParams({ prop: prop.id, view: viewMode, lod: String(lod) })
     if (light !== "studio") q.set("light", light)
+    if (tone.aces) q.set("tone", "aces")
     if (turning) q.set("turn", "1")
     history.replaceState(null, "", `${home}?${q}`)
-  }, [prop.id, viewMode, lod, light, turning, home])
+  }, [prop.id, viewMode, lod, light, turning, home, tone.aces])
 
   const savePng = useCallback(async () => {
     const r = room.current
@@ -411,6 +413,7 @@ export function PropRoom({ prop, home, propsFiles, params }: { prop: Prop; home:
 
       {/* Top-left controls panel */}
       <div className={`absolute top-3 left-3 ${PANEL}`}>
+        {sheet === "3d" && tone.controls}
         {hasBuilder && (
           <div className="flex flex-wrap items-center gap-1">
             <span className="w-12 opacity-60">View</span>

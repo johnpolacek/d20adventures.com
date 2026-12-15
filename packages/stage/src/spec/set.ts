@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { coord, deg, matName, num, size, vec2, vec3 } from "../builders/types"
 import { PAWN_KINDS } from "../figures/pawns"
+import { STAGE_EXPOSURE } from "../render/exposure"
 import { HERALDRY } from "../materials/heraldry"
 
 // Set spec v1 (`d20.stage.set`): a location, authored once and reused across encounters. JSON only; the kit interprets
@@ -440,9 +441,22 @@ export const setSpecSchema = z
         lights: lamps,
         spots,
         environment: num(0, 3).default(0.32),
-        exposure: num(0.1, 4).default(1.05),
+        exposure: num(0.1, 4).default(STAGE_EXPOSURE),
         // The paint pass's colour grade: warm umber shadows and parchment highlights, or neutral for moonlight.
         grade: z.enum(["warm", "neutral"]).default("warm"),
+        // A look can override individual fields via its atmosphere. Positive temperature warms,
+        // positive tint adds magenta. Contrast is the S-curve mix and saturation is a multiplier.
+        post: z.object({
+          temperature: num(-1, 1).optional(),
+          tint: num(-1, 1).optional(),
+          contrast: unit.optional(),
+          saturation: num(0, 2).optional(),
+          gradeStrength: unit.optional(),
+          vignette: unit.optional(),
+          hud: unit.optional(),
+          bloomThreshold: num(0.1, 8).optional(),
+          bloomStrength: num(0, 1).optional(),
+        }).strict().optional(),
         wind: num(0, 3).default(0.8),
       })
       .strict(),

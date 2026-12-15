@@ -1,5 +1,6 @@
 "use client"
 
+import { STAGE_EXPOSURE } from "@d20/stage/render/exposure"
 import { figureCaption, type HeroFigureRef, resolveHeroFigureRef } from "@d20/gm-core/host/figures"
 import { Button } from "@d20/ui/button"
 import { prefersReducedMotion } from "@d20/ui/motion"
@@ -101,8 +102,8 @@ export function HeroFigureStage({
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" })
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
         renderer.setSize(width, height, false)
-        renderer.toneMapping = THREE.ACESFilmicToneMapping
-        renderer.toneMappingExposure = 1.08
+        renderer.toneMapping = THREE.AgXToneMapping
+        renderer.toneMappingExposure = STAGE_EXPOSURE
         renderer.shadowMap.enabled = true
         renderer.shadowMap.type = THREE.PCFShadowMap
         renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none"

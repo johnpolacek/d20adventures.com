@@ -6,6 +6,8 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js"
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js"
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js"
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
+import { TIERS, type TierName } from "../quality"
+import type { SetSpec } from "../spec/set"
 import { CharacterMask } from "./character-mask"
 import { FocusPass } from "./focus"
 import { ImpactPass } from "./impact-pass"
@@ -187,6 +189,25 @@ class ScaledGTAO extends GTAOPass {
   }
 }
 
+// Reuse FXAA's four axial lumas around its resolved centre. Fade out at hard
+// silhouettes and clamp the correction to the neighbourhood to avoid halos.
+function sharpenFXAA(pass: FXAAPass) {
+  pass.uniforms.uSharpen = { value: false }
+  pass.material.fragmentShader = pass.material.fragmentShader
+    .replace("vec4 ApplyFXAA(", `
+      uniform bool uSharpen;
+      vec4 resolveDetail(vec4 color, LuminanceData l) {
+        if (!uSharpen) return color;
+        float y = dot(color.rgb, vec3(.3, .59, .11));
+        float detail = y - .25 * (l.n + l.e + l.s + l.w);
+        float gain = .32 * smoothstep(.01, .06, l.contrast) * (1.0 - smoothstep(.14, .42, l.contrast));
+        float delta = clamp(detail * gain, min(l.lowest - y, 0.0), max(l.highest - y, 0.0));
+        return vec4(clamp(color.rgb + delta, 0.0, 1.0), color.a);
+      }
+      vec4 ApplyFXAA(`)
+    .replaceAll("return Sample( tex2D, uv );", "return resolveDetail(Sample( tex2D, uv ), luminance);")
+}
+
 const BLOOM_DIR_X = new THREE.Vector2(1, 0)
 const BLOOM_DIR_Y = new THREE.Vector2(0, 1)
 
@@ -263,6 +284,7 @@ export class Pipeline {
   copyQuad: FullScreenQuad
   scenePass: RenderPass
   bloom: FusedBloomPass
+  private bloomScale = 0.5
   fxaa: FXAAPass
   gtao: ScaledGTAO
   paint: PaintPass
@@ -285,7 +307,9 @@ export class Pipeline {
     public renderer: THREE.WebGLRenderer,
     public scene: THREE.Scene,
     public camera: THREE.PerspectiveCamera,
-    beforeShadows = { value: false }
+    beforeShadows = { value: false },
+    private readonly beforePost = { value: false },
+    private readonly post: SetSpec["atmosphere"]["post"] = {}
   ) {
     this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) }))
     this.msaaTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2, depthTexture: new THREE.DepthTexture(1, 1) })
@@ -309,7 +333,7 @@ export class Pipeline {
       })
     )
     this.mask = new CharacterMask()
-    this.paint = new PaintPass(beforeShadows)
+    this.paint = new PaintPass(beforeShadows, beforePost, post)
     this.gtao = new ScaledGTAO(scene, camera)
     this.gtao.blurMat.uniforms.uBeforeShadows = beforeShadows
     this.scenePass = new RenderPass(scene, camera)
@@ -415,7 +439,7 @@ export class Pipeline {
     this.bloom.enabled = false
     const origBloomSetSize = this.bloom.setSize.bind(this.bloom)
     this.bloom.setSize = (w: number, h: number) => {
-      if (this.bloom.enabled) origBloomSetSize(Math.max(2, Math.round(w * 0.5)), Math.max(2, Math.round(h * 0.5)))
+      if (this.bloom.enabled) origBloomSetSize(Math.max(2, Math.round(w * this.bloomScale)), Math.max(2, Math.round(h * this.bloomScale)))
       else origBloomSetSize(2, 2)
     }
     this.gtao.setGBuffer(this.stubDepth)
@@ -432,6 +456,7 @@ export class Pipeline {
     this.composer.addPass(this.output)
     this.composer.addPass(this.paint)
     this.fxaa = new FXAAPass()
+    sharpenFXAA(this.fxaa)
     this.fxaa.enabled = false
     this.composer.addPass(this.fxaa)
     this.impact = new ImpactPass()
@@ -449,8 +474,21 @@ export class Pipeline {
     this.fxaa.enabled = mode === "fxaa"
     if (mode !== "msaa") this.msaaTarget.setSize(1, 1)
   }
-  setBloom(on: boolean) {
-    if (this.bloom.enabled === on) return
+  // Called when the tier, flags or live comparison change. UnrealBloomPass halves
+  // the input again, so the first blur is 1/8, 3/16 or 1/4 of the drawing buffer.
+  setTierBloom(tier: TierName, override?: boolean) {
+    const before = this.beforePost.value
+    const on = before
+      ? tier !== "balanced" && (override ?? tier === "ultra")
+      : (override ?? TIERS[tier].bloom)
+    this.bloom.strength = before ? 0.18 : (this.post?.bloomStrength ?? 0.18)
+    this.bloom.threshold = before ? 1.1 : (this.post?.bloomThreshold ?? 1.1)
+    const scale = before || tier === "ultra" ? 0.5 : tier === "high" ? 0.375 : 0.25
+    this.setBloom(on && this.bloom.strength > 0, scale)
+  }
+  setBloom(on: boolean, scale = 0.5) {
+    if (this.bloom.enabled === on && scale === this.bloomScale) return
+    this.bloomScale = scale
     this.bloom.enabled = on
     if (on && this.lastSize) this.bloom.setSize(this.lastSize[0] * this.lastSize[2], this.lastSize[1] * this.lastSize[2])
     else if (!on) this.bloom.setSize(2, 2)
@@ -472,6 +510,7 @@ export class Pipeline {
     // When the painterly Kuwahara pass is off, fuse bloom addition + AgX tone mapping + sRGB OETF directly into
     // PaintPass.FINAL to eliminate both UnrealBloomPass's full-res blend and OutputPass on ultra (MSAA) and high (FXAA).
     const fuseOutput = this.paint.strength <= 0.01 && this.renderer.toneMapping === THREE.AgXToneMapping
+    this.fxaa.uniforms.uSharpen.value = this.fxaa.enabled && this.paint.strength <= 0.01 && !this.beforePost.value
     this.output.enabled = !fuseOutput
     this.paint.inlineToneMap = fuseOutput
     this.paint.composite.uBloom.value = this.bloom.enabled ? 1 : 0

@@ -10,7 +10,8 @@ import { PlanarMirror } from "./render/mirror"
 import { PaintPass } from "./render/paint-pass"
 import { Pipeline, VFX_DEPTH_LAYER } from "./render/pipeline"
 import { sharedVfxDepthUniforms } from "./spell-vfx"
-import { shadowNormalBias } from "./stage"
+import { setSpecSchema } from "./spec/set"
+import { shadowNormalBias, shakeAmplitude, Stage } from "./stage"
 
 test("shadowNormalBias scales proportionally to shadow texel size and clamps to safe bounds", () => {
   const cam = new THREE.OrthographicCamera(-14, 14, 14, -14, 10, 280)
@@ -49,7 +50,7 @@ test("PaintPass uses IGN triangular-PDF dither and advances grain frame only whe
   const pass = new PaintPass()
   const mat = pass.final.material as THREE.ShaderMaterial
   assert.match(mat.fragmentShader, /float ign\(vec2 p\)/)
-  assert.match(mat.fragmentShader, /max\(grain \* mix\(1\.0, \.4, m\) \* \.5, 1\.0 \/ 255\.0\)/)
+  assert.match(mat.fragmentShader, /max\(grain \* mix\(1\.0, \.4, m\) \* \.5 \* weight, 1\.0 \/ 255\.0\)/)
   assert.equal(mat.uniforms.frame.value, 0)
 
   const fakeRenderer = {
@@ -386,4 +387,140 @@ test("Pipeline defers soft-depth VFX without feedback loops and shrinks vfxDepth
   rb.dispose()
   wb.dispose()
   pipeline.dispose()
+})
+
+function postPipeline() {
+  const renderer = {
+    toneMapping: THREE.AgXToneMapping,
+    getPixelRatio: () => 1,
+    getSize: (v: THREE.Vector2) => v.set(640, 360),
+  } as THREE.WebGLRenderer
+  const shared = createShared()
+  const post = setSpecSchema.shape.atmosphere.shape.post.parse({
+    temperature: 0.5, tint: -0.5, contrast: 0.2, saturation: 1.05, gradeStrength: 0.7,
+    vignette: 0.25, hud: 0.6, bloomStrength: 0.24, bloomThreshold: 1.25,
+  })
+  const p = new Pipeline(renderer, new THREE.Scene(), new THREE.PerspectiveCamera(), shared.beforeShadows, shared.beforePost, post)
+  p.composer.render = () => {}
+  p.setSize(640, 360, 1)
+  return { p, shared }
+}
+
+test("Post switches contrast-adaptive sharpening on the FXAA result only for live FXAA, without another pass", () => {
+  const { p, shared } = postPipeline()
+  assert.equal(shared.beforePost.value, false)
+  assert.equal(p.composer.passes.at(-2), p.fxaa)
+  const shader = p.fxaa.material.fragmentShader
+  assert.equal(shader.match(/return resolveDetail\(Sample/g)?.length, 2)
+  assert.match(shader, /l.n \+ l.e \+ l.s \+ l.w/)
+  assert.match(shader, /clamp\(detail \* gain/)
+  for (const [mode, brush, before, expected] of [
+    ["fxaa", 0, false, true], ["fxaa", 0, true, false], ["fxaa", 0.01, false, true],
+    ["fxaa", 0.02, false, false], ["msaa", 0, false, false], ["off", 0, false, false],
+  ] as const) {
+    p.setAA(mode)
+    p.paint.strength = brush
+    shared.beforePost.value = before
+    p.render()
+    assert.equal(p.fxaa.uniforms.uSharpen.value, expected)
+  }
+  assert.equal(shared.beforeShadows.value, false)
+  assert.equal(shared.beforeMaterials.value, false)
+  p.dispose()
+})
+
+test("validated grade preserves the black floor and separates the radial vignette from the HUD", () => {
+  const { p, shared } = postPipeline()
+  const mat = p.paint.final.material as THREE.ShaderMaterial
+  const u = mat.uniforms
+  assert.equal(u.uBeforePost, shared.beforePost)
+  assert.equal(u.uBeforeShadows, shared.beforeShadows)
+  assert.deepEqual([u.contrast.value, u.saturation.value, u.grade.value, u.radial.value, u.hud.value], [0.2, 1.05, 0.7, 0.25, 0.6])
+  assert.ok(u.whiteBalance.value.x > u.whiteBalance.value.z)
+  assert.ok(u.whiteBalance.value.y > 1)
+  assert.match(mat.fragmentShader, /toe = uBeforePost \? 1.0 : smoothstep\(0.0, .18, l\)/)
+  assert.match(mat.fragmentShader, /\* toe \*/)
+  assert.match(mat.fragmentShader, /uBeforePost \? vignette : hud/)
+  for (const invalid of [{ tint: -2 }, { hud: 1.01 }, { contrast: -1 }, { bloomThreshold: Infinity }, { typo: 1 }]) {
+    assert.equal(setSpecSchema.shape.atmosphere.shape.post.safeParse(invalid).success, false)
+  }
+  p.dispose()
+})
+
+test("tier bloom honors look overrides, sizes the pyramid and restores the old gate and parameters", () => {
+  const { p, shared } = postPipeline()
+  const width = () => p.bloom.renderTargetsHorizontal[0].width
+  p.setTierBloom("high")
+  assert.equal(width(), 120)
+  assert.equal(p.bloom.strength, 0.24)
+  assert.equal(p.bloom.threshold, 1.25)
+  p.setTierBloom("high", false)
+  assert.equal(width(), 1)
+  p.setTierBloom("balanced")
+  assert.equal(p.bloom.enabled, false)
+  p.setTierBloom("balanced", true)
+  assert.equal(width(), 80)
+  shared.beforePost.value = true
+  p.setTierBloom("balanced", true)
+  assert.equal(p.bloom.enabled, false)
+  p.setTierBloom("high")
+  assert.equal(p.bloom.enabled, false)
+  p.setTierBloom("high", true)
+  assert.equal(width(), 160)
+  assert.equal(p.bloom.strength, 0.18)
+  assert.equal(p.bloom.threshold, 1.1)
+  for (const before of [false, true]) {
+    shared.beforePost.value = before
+    p.setTierBloom("ultra")
+    assert.equal(width(), 160)
+    p.setTierBloom("mobile")
+    assert.equal(p.bloom.enabled, false)
+  }
+  p.dispose()
+})
+
+test("jolts decay with trauma squared, add smooth roll and restore the lens even if interrupted", () => {
+  assert.equal(shakeAmplitude(0.5, 0), 0.25)
+  assert.equal(shakeAmplitude(1, (0.28 + 0.55) / 2), 0.25)
+  assert.equal(shakeAmplitude(0.25, 0.5), 0)
+  assert.ok(shakeAmplitude(1, 0.5) > 0)
+  const camera = new THREE.PerspectiveCamera()
+  camera.zoom = 1.2
+  const shared = createShared()
+  const poses: THREE.Quaternion[] = []
+  const stage = Object.assign(Object.create(Stage.prototype), {
+    motion: true, camera, shared, cam: {}, roll: 0, jolts: [], scratchQ: new THREE.Quaternion(),
+    render: () => { poses.push(camera.quaternion.clone()) },
+  })
+  stage.jolt(1, 0.5)
+  stage.jolts[0].seed = 10
+  shared.time.value = 0.05
+  stage.rendered(0.016)
+  assert.ok(Math.abs(new THREE.Euler().setFromQuaternion(poses[0], "YXZ").z) > 1e-5)
+  assert.equal(camera.zoom, 1.2)
+  assert.ok(camera.quaternion.equals(new THREE.Quaternion()))
+  shared.time.value += 0.00001
+  stage.rendered(0.016)
+  assert.ok(poses[0].angleTo(poses[1]) < 0.0001)
+  shared.beforePost.value = true
+  stage.rendered(0.016)
+  assert.ok(Math.abs(new THREE.Euler().setFromQuaternion(poses[2], "YXZ").z) < 1e-8)
+  stage.motion = false
+  stage.jolt(1)
+  assert.equal(stage.jolts.length, 1)
+  stage.rendered(0.016)
+  assert.equal(stage.jolts.length, 0)
+  assert.ok(poses[3].equals(camera.quaternion))
+
+  stage.motion = true
+  shared.beforePost.value = false
+  stage.jolt(0.75, 0.5)
+  shared.time.value += 0.05
+  stage.render = () => {
+    assert.ok(camera.zoom > 1.2)
+    throw new Error("interrupted draw")
+  }
+  assert.throws(() => stage.rendered(0.016), /interrupted draw/)
+  assert.equal(camera.zoom, 1.2)
+  assert.ok(camera.quaternion.equals(new THREE.Quaternion()))
 })

@@ -68,3 +68,27 @@ Measured in real-GPU Chrome via `scripts/stage-verify.ts --look=play --tiers=ult
    - Frustum-culled off-screen figure capsules (6× height conservative shadow-reach sphere), moved directional `capsuleShadow` after `getShadow()` with back-face guard on `getShadow` and brightness early-out for shadowed/distant-point-light pixels.
    - Added `FusedBloomPass` to skip `UnrealBloomPass`'s full-res additive blend pass (adding `tBloom` directly inside `PaintPass.FINAL` before tone mapping) and bypass `copyQuad` completely on wide MSAA shots.
    - Impact: Lifted `ultra/jewels` to **30 fps**, `ultra/gate` to **36 fps**, `ultra/queue` to **37 fps**, `high/gate` to **61 fps**, `high/queue` to **65 fps**, and `high/checkpoint` to **45 fps** with **0.00–0.21 MAE** vs Round 6B.
+
+## Post and camera comparison, 2026-12-14
+
+Apple M3, Chrome 159 on Metal, 1440 × 900 CSS pixels at 2×, played looks, motion off. The two scenes already asked for bloom on High. After uses a smaller pyramid there. Balanced now honors the look and Ultra keeps the original bloom resolution.
+
+The two full `stage-verify.ts --look=play --tiers=high,ultra` runs measured 19 shots each at both tiers. All 90 visible cast readings passed in each run, with a minimum of 75 before and 76 after against a floor of 45. All shader programs ran. Median FPS across shots fell in the separate runs, especially at the Inn.
+
+| Set | High before | High after | Ultra before | Ultra after |
+| --- | ---: | ---: | ---: | ---: |
+| Dragonbone Inn | 55.2 | 49.2 | 31.6 | 24.4 |
+| Kordavos Gate | 41.5 | 39.9 | 23.9 | 23.6 |
+
+To check the cost on the same loaded stage, alternate Before and After at a fixed camera. The first pair uses the library switch. The second substitutes the original FINAL and stock FXAA shader sources for Before as well. Each FPS figure is the median of three 1.15 s frame counts per mode after settling.
+
+| Shot | Tier | Live Before | Live After | Original shaders | New shaders |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Gate checkpoint | High | 41.7 | 40.0 | 46.1 | 46.9 |
+| Gate checkpoint | Ultra | 23.5 | 23.5 | 22.6 | 22.6 |
+| Inn hearth | High | 49.5 | 49.5 | 44.3 | 43.5 |
+| Inn hearth | Ultra | 26.9 | 27.8 | 24.3 | 24.3 |
+
+The paired results show no consistent slowdown across the two shots. Neither version reliably meets 45 FPS on High and 30 on Ultra. The separate sweeps varied too much to confirm parity on every shot.
+
+To isolate sharpening, draw the same display texture through stock FXAA and the sharpened shader, alternating seven batches of 50 draws per variant. A pixel readback at each batch boundary waits for the GPU. Median added time per draw was 0.10 ms at the gate and 0.18 ms at the hearth on High, 0.06 and 0.01 ms on Balanced. No extra pass ran. With grain set to zero and the dither floor retained, the warm grade mapped a black centre pixel from RGB (20, 5, 0) to (0, 0, 0).

@@ -343,14 +343,14 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
       if (character) c.figure = { ...(far ? { farModel: `${figureFolder(character)}/lod2.glb` } : {}), model: `${figureFolder(character)}/${detail}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(await motionOf(character)) }
     })
   )
-  // On balanced/mobile tiers, let the quality tier keep bloom disabled (saves 10 HalfFloat targets + blur passes).
+  // Balanced can opt in to the smaller bloom pyramid. Leave mobile off.
   const flags: Partial<Flags> = {
     figures: true,
     // The desktop game runs Balanced. Keep the trail's distance blur there, leaving Mobile alone.
     ...((look.valkarr || look.standingStones) && opts?.tier === "balanced" ? { dof: true } : {}),
     ...(q.dof === "off" ? { dof: false } : {}),
     ...(q.paint === "0" ? { brush: 0 } : {}),
-    ...(!lowTier && q.bloom ? { bloom: q.bloom === "on" } : {}),
+    ...(opts?.tier !== "mobile" && q.bloom ? { bloom: q.bloom === "on" } : {}),
   }
   return {
     set,

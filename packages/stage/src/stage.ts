@@ -16,7 +16,7 @@ import { Models } from "./figures/models"
 import { movesFor, WEAPON_MOVES } from "./figures/uses"
 import { type CastMember, Standees } from "./figures/standees"
 import { V } from "./kit/geometry"
-import { createRand, hashSeed } from "./kit/rng"
+import { createRand, hash01, hashSeed } from "./kit/rng"
 import { type CameraMove, type Ease, eased, type Impact } from "./director"
 import { birds, type Disposable, dust, embers, type LifeUpdate, land } from "./life"
 import { LookControls } from "./look"
@@ -178,12 +178,24 @@ const DRIFT_PUSH = 0.03
 // from the take's shake: a plain hit about 0.05, a crit 0.08. The camera's jolt plays on through it. After Brushwild
 // (kevintngo/procedural-rpg, MIT).
 const HOLD = { base: 0.02, per: 0.06, max: 0.12, rate: 0.06 }
-// A shake's seconds: how long a jolt takes to die away, and how long a lens punch takes to reach its widest.
-const SHAKE_SECONDS = 0.32
+// Keep the old exponential envelope for comparisons and the independent lens punch.
+const LEGACY_DECAY = 0.32
 const PUNCH_RISE = 0.05
 // The most a full shake turns the camera, and a full punch tightens the lens.
 const SHAKE_ANGLE = THREE.MathUtils.degToRad(1.5)
 const PUNCH_ZOOM = 0.12
+
+function shakeNoise(x: number) {
+  const i = Math.floor(x)
+  const f = x - i
+  return 2 * THREE.MathUtils.lerp(hash01(i), hash01(i + 1), f * f * (3 - 2 * f)) - 1
+}
+
+// A stronger hit lasts longer. Squaring the remaining trauma eases it to rest.
+export function shakeAmplitude(shake: number, seconds: number) {
+  const trauma = shake * Math.max(0, 1 - seconds / (0.28 + 0.55 * shake))
+  return trauma * trauma
+}
 
 // Scales directional shadow normalBias to the shadow frustum's world-space texel size (~2.5 texels for fixed 3×3 PCF),
 // preventing grazing-angle acne without detaching feet and props on tighter frustums.
@@ -596,7 +608,7 @@ export class Stage {
       )
       this.loops.set(spec.id, loop)
     }
-    this.pipeline = new Pipeline(renderer, this.scene, this.camera, this.shared.beforeShadows)
+    this.pipeline = new Pipeline(renderer, this.scene, this.camera, this.shared.beforeShadows, this.shared.beforePost, set.atmosphere.post)
     this.pipeline.attachVfx(this.effects.group, () => this.effects.hasActive())
     this.pipeline.paint.warmth = set.atmosphere.grade === "warm" ? 1 : 0
     this.shared.warmth.value = this.pipeline.paint.warmth
@@ -1261,37 +1273,50 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.roll += (want - this.roll) * (1 - Math.exp(-dt / 0.35))
     if (Math.abs(this.roll) < 1e-5) this.roll = 0
     const now = this.shared.time.value
-    if (this.jolts.length > 0) {
-      let write = 0
-      for (let i = 0; i < this.jolts.length; i++) {
-        if (now - this.jolts[i].at < SHAKE_SECONDS * 4) this.jolts[write++] = this.jolts[i]
-      }
-      this.jolts.length = write
+    if (!this.motion) {
+      this.jolts.length = 0
+      this.roll = 0
     }
     let yaw = 0
     let pitch = 0
+    let roll = this.roll
     let kick = 0
+    let write = 0
     for (const j of this.jolts) {
       const t = now - j.at
-      const fade = Math.exp(-t / SHAKE_SECONDS)
-      yaw += Math.sin(t * 61 + j.seed) * Math.sin(t * 23 + j.seed * 2) * j.shake * SHAKE_ANGLE * fade
-      pitch += Math.sin(t * 53 + j.seed * 3) * j.shake * SHAKE_ANGLE * 0.7 * fade
-      kick += j.punch * PUNCH_ZOOM * (t < PUNCH_RISE ? t / PUNCH_RISE : Math.exp(-(t - PUNCH_RISE) / (SHAKE_SECONDS * 0.8)))
+      const before = this.shared.beforePost.value
+      const amplitude = before ? j.shake * Math.exp(-t / LEGACY_DECAY) : shakeAmplitude(j.shake, t)
+      if (t >= LEGACY_DECAY * 4 || (!amplitude && !j.punch)) continue
+      this.jolts[write++] = j
+      const angle = amplitude * SHAKE_ANGLE
+      if (before) {
+        yaw += Math.sin(t * 61 + j.seed) * Math.sin(t * 23 + j.seed * 2) * angle
+        pitch += Math.sin(t * 53 + j.seed * 3) * angle * 0.7
+      } else if (angle) {
+        yaw += shakeNoise(j.seed + t * 24) * angle
+        pitch += shakeNoise(j.seed + 127 + t * 21) * angle * 0.8
+        roll += shakeNoise(j.seed + 251 + t * 14) * angle * 0.32
+      }
+      kick += j.punch * PUNCH_ZOOM * (t < PUNCH_RISE ? t / PUNCH_RISE : Math.exp(-(t - PUNCH_RISE) / (LEGACY_DECAY * 0.8)))
     }
-    if (!this.roll && !yaw && !pitch && !kick) return this.render()
+    this.jolts.length = write
+    if (!roll && !yaw && !pitch && !kick) return this.render()
     this.scratchQ.copy(this.camera.quaternion)
     const zoom = this.camera.zoom
     this.camera.rotateY(yaw)
     this.camera.rotateX(pitch)
-    this.camera.rotateZ(this.roll)
+    this.camera.rotateZ(roll)
     this.camera.zoom = zoom * (1 + kick)
     this.camera.updateProjectionMatrix()
     this.camera.updateMatrixWorld()
-    this.render()
-    this.camera.quaternion.copy(this.scratchQ)
-    this.camera.zoom = zoom
-    this.camera.updateProjectionMatrix()
-    this.camera.updateMatrixWorld()
+    try {
+      this.render()
+    } finally {
+      this.camera.quaternion.copy(this.scratchQ)
+      this.camera.zoom = zoom
+      this.camera.updateProjectionMatrix()
+      this.camera.updateMatrixWorld()
+    }
   }
 
   // ── Tripod (painted sets) ──
@@ -1822,6 +1847,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     this.applyTier()
   }
+  private previousPost = false
+  private syncBloom() {
+    this.previousPost = this.shared.beforePost.value
+    this.pipeline.setTierBloom(this.tier, this.flags.bloom)
+  }
   private applyTier() {
     const t = TIERS[this.tier]
     const f = this.flags
@@ -1832,7 +1862,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     p.paint.depthPaint = f.paint === "depth"
     p.paint.strength = this.painted?.on ? 0 : Math.min(1, f.brush)
     p.paint.brush = Math.max(0.35, f.brush)
-    p.setBloom(f.bloom ?? t.bloom)
+    this.syncBloom()
     p.focus.enabled = f.dof ?? t.dof
     const aa = f.aa ?? t.aa
     p.setAA(aa)
@@ -2121,6 +2151,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     return key
   }
   render() {
+    if (this.shared.beforePost.value !== this.previousPost) this.syncBloom()
     nextPoseTick()
     this.steadyShadows.sweep(this.scene)
     if (this.motion) {

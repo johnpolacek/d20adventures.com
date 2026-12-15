@@ -1,5 +1,6 @@
 "use client"
 
+import { STAGE_EXPOSURE } from "@d20/stage/render/exposure"
 import { Box, Camera, ExternalLink, Layers, Play, RotateCw, X } from "@d20/ui/pen-icons"
 import * as React from "react"
 import NativeImage from "@d20/ui/native-image"
@@ -161,8 +162,8 @@ export function StudioFigure3DViewer({
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
         renderer.setSize(width, height)
-        renderer.toneMapping = THREE.ACESFilmicToneMapping
-        renderer.toneMappingExposure = 1.05
+        renderer.toneMapping = THREE.AgXToneMapping
+        renderer.toneMappingExposure = STAGE_EXPOSURE
         el.replaceChildren(renderer.domElement)
 
         const scene = new THREE.Scene()
@@ -460,8 +461,8 @@ export function StudioFigureMiniPreview({
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
         renderer.setSize(width, height)
-        renderer.toneMapping = THREE.ACESFilmicToneMapping
-        renderer.toneMappingExposure = 1.05
+        renderer.toneMapping = THREE.AgXToneMapping
+        renderer.toneMappingExposure = STAGE_EXPOSURE
 
         const scene = new THREE.Scene()
         const pmrem = new THREE.PMREMGenerator(renderer)
