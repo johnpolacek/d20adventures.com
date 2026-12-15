@@ -261,7 +261,9 @@ export async function standProps(stage: Stage, placements: PropPlacement[], { en
       const base = served(`/asset-library/props/${def.id}/`)
       const url = base + (def.file ?? "lod0.glb")
       try {
-        const gltf = light && !def.file && def.id !== "globe"
+        // Preserve the wood grain in the Balanced pier close-up. Keep the smaller mobile download.
+        const closeup = def.id === "strongbox" && stage.tier === "balanced"
+        const gltf = light && !def.file && def.id !== "globe" && !closeup
           ? await loadModel(base + "lod1.glb", renderer).catch(() => loadModel(url, renderer))
           : await loadModel(url, renderer)
         if (stopped) {

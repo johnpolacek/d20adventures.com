@@ -160,11 +160,11 @@ export function previewLook(key: string, id?: string) {
 
 export const LOOKS: Record<string, Look> = {
   "realm-of-myr/old-grand-library": {
-    buildId: "codex-6",
+    buildId: "codex-6.1",
     libraryFittings: true,
+    grandHall: true,
     rim: { "1749159962941": 0.14, "milos-radan": 0.55 },
-    // Asset Library preview. Keep the two game stagings on their current look.
-    play: false,
+    play: true,
     params: {
       paint: "0",
       isowhole: "1",
@@ -180,15 +180,15 @@ export const LOOKS: Record<string, Look> = {
     },
     roomLights: [
       [
-        // Sun under the dome, cool light from the high windows, candles at the reading desks.
-        { at: [0, 6.6, 0.4], color: "#ffe4bd", intensity: 52, distance: 13, decay: 1.6 },
-        { at: [5, 4.8, 4], color: "#aecfff", intensity: 23, distance: 8, decay: 1.6 },
-        { at: [-5, 4.8, -3], color: "#bcdcff", intensity: 19, distance: 8, decay: 1.6 },
+        // Sun under the dome, cool light from the high windows, candles at the reading desks and chandeliers down the nave.
+        { at: [0, 7, 0.4], color: "#ffe4bd", intensity: 79, distance: 16, decay: 1.6 },
+        { at: [7, 7, 4], color: "#aecfff", intensity: 47, distance: 15, decay: 1.6 },
+        { at: [-7, 7, -3], color: "#bcdcff", intensity: 46, distance: 15, decay: 1.6 },
         { at: [-1.65, 1.65, 5.1], color: "#ffc07d", intensity: 9, distance: 5, decay: 1.6 },
-        { at: [1.8, 1.6, -5], color: "#ffc080", intensity: 7, distance: 5, decay: 1.6 },
-        { at: [0, 5.6, -8], color: "#ffc078", intensity: 30, distance: 12 },
-        { at: [0, 5.6, 6.8], color: "#ffc078", intensity: 32, distance: 12 },
-        { at: [0, 2.4, -10.8], color: "#ffb870", intensity: 4, distance: 5 },
+        { at: [0, 4, -8], color: "#ffbd7c", intensity: 32, distance: 10, decay: 1.6 },
+        { at: [0, 7, 9], color: "#ffc078", intensity: 32, distance: 12, decay: 1.6 },
+        { at: [0, 7, 19], color: "#ffce94", intensity: 65, distance: 16, decay: 1.6 },
+        { at: [0, 7, 31], color: "#ffd494", intensity: 65, distance: 16, decay: 1.6 },
       ],
       [
         // The archivist stands in cold window light beyond the closed door.
@@ -202,19 +202,21 @@ export const LOOKS: Record<string, Look> = {
     materials: {
       shaft: { opacity: 0.009 },
       shaftDome: { opacity: 0.018 },
-      oak: { tint: "#806c59", size: [0.87, 2.2], plank: [0.31, 5.5], variance: 0.08, relief: 0.028, wear: 0.12, roughness: 0.69 },
-      oakDark: { tint: "#695544", relief: 0.035, wear: 0.15, size: [1.3, 2.4] },
-      floor: { a: "#44392e", b: "#5c5247", c: "#483e32", joint: 0.014, relief: 0.022, roughness: 0.79, grime: 1.2 },
+      stoneTrim: { scale: 1.45, relief: 0.16, mossAmount: 0.04, lichenAmount: 0.01 },
+      oak: { tint: "#806c59", size: [0.61, 0.94], plank: [0.31, 5.5], variance: 0.08, relief: 0.032, wear: 0.12, roughness: 0.69 },
+      oakDark: { tint: "#695544", relief: 0.035, wear: 0.15, size: [0.66, 1.1] },
+      floor: { a: "#44392e", b: "#5c5247", c: "#483e32", joint: 0.014, relief: 0.026, roughness: 0.79, grime: 1.2, dust: 0.34, variance: 0.65, block: [1.05, 0.68] },
       stone: { a: "#484448", b: "#5c5754", c: "#514945", mortar: "#383235", joint: 0.012, relief: 0.01 },
       soffit: { tint: "#685349", relief: 0.34 },
       leather: { color: "#10282a", roughness: 0.36 },
-      doorRed: { tint: "#b5928c", roughness: 0.84 },
+      doorRed: { tint: "#bb7570", roughness: 0.84 },
       paper: { color: "#d4ba8a" },
       saint: { glow: 1.85 },
     },
     shots: {
-      wide: { iso: "26,26,10,68", isoat: "-0.5,0,1.8" },
+      wide: { iso: "9,10,26,65", isoat: "0,1,4" },
       wayfinder: { iso: "7,5,6.02,66", isoat: "2.24,3.59,0.8" },
+      staircase: { iso: "-28,12,12,61", isoat: "9.5,-7,3.8" },
     },
   },
   "realm-of-myr/kordavos-south-gate": {

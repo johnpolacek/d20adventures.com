@@ -211,14 +211,15 @@ export class PaintPass extends Pass {
   private grainFrame = 0
   private rtSize: [number, number] = [1, 1]
 
-  constructor(beforeShadows = { value: false }, beforePost = { value: false }, post: SetSpec["atmosphere"]["post"] = {}) {
+  constructor(beforeShadows = { value: false }, beforePost = { value: false }, post: SetSpec["atmosphere"]["post"] = {}, pooled = false) {
     super()
     this.composite.uBeforeShadows = beforeShadows
     const opt = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }
     this.rtS = new THREE.WebGLRenderTarget(1, 1, opt)
     this.rtA = this.rtS.clone()
     this.rtB = this.rtS.clone()
-    this.rtK = this.rtS.clone()
+    // Vertical blur consumes B before Kuwahara reads S and A and writes K.
+    this.rtK = pooled ? this.rtB : this.rtS.clone()
     this.noise = new THREE.DataTexture(
       new Uint8Array(256 * 256 * 4).map(() => Math.random() * 255),
       256,
@@ -288,10 +289,13 @@ export class PaintPass extends Pass {
   private uniforms(q: FullScreenQuad) {
     return (q.material as THREE.ShaderMaterial).uniforms
   }
+  get targets() {
+    return this.rtK === this.rtB ? [this.rtS, this.rtA, this.rtB] : [this.rtS, this.rtA, this.rtB, this.rtK]
+  }
   private syncTargets(active: boolean) {
     const [tw, th] = active ? this.size : [1, 1]
     if (this.rtSize[0] === tw && this.rtSize[1] === th) return
-    for (const rt of [this.rtS, this.rtA, this.rtB, this.rtK]) rt.setSize(tw, th)
+    for (const rt of this.targets) rt.setSize(tw, th)
     this.mask?.setSize(tw, th)
     this.rtSize = [tw, th]
   }
@@ -386,7 +390,7 @@ export class PaintPass extends Pass {
     this.final.render(renderer)
   }
   dispose() {
-    for (const rt of [this.rtS, this.rtA, this.rtB, this.rtK]) rt.dispose()
+    for (const rt of this.targets) rt.dispose()
     for (const q of [this.down, this.tensor, this.blur, this.kuwahara, this.final]) {
       q.material.dispose()
       q.dispose()

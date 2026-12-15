@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import type { GpuTimer } from "./gpu-timer"
 import type { SharedUniforms } from "../materials/atmosphere"
 
 // A planar reflection for still water: the scene rendered once more from a camera mirrored in the water plane, into a
@@ -77,7 +78,7 @@ export class PlanarMirror {
     }
     return false
   }
-  render(camera: THREE.PerspectiveCamera) {
+  render(camera: THREE.PerspectiveCamera, timer?: GpuTimer) {
     if (this.scale <= 0) return
     const camPos = this.camPos.setFromMatrixPosition(camera.matrixWorld)
     const view = this.view.subVectors(this.point, camPos)
@@ -141,6 +142,7 @@ export class PlanarMirror {
     for (const o of this.skip) if (o.visible) hidden.push(o)
     for (const o of this.extraSkip) if (o.visible) hidden.push(o)
     for (const o of hidden) o.visible = false
+    timer?.switchTo("mirror")
     r.setRenderTarget(this.target)
     r.clear()
     r.render(this.scene, v)
@@ -148,6 +150,7 @@ export class PlanarMirror {
     hidden.length = 0
     r.setRenderTarget(prevTarget)
     r.shadowMap.autoUpdate = prevShadow
+    timer?.switchTo()
   }
   dispose() {
     this.target.dispose()

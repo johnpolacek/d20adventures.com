@@ -500,6 +500,57 @@ const NOTES_DEC_14: Record<string, string> = {
   "realm-of-myr/kordavos-riverfront": "Puddles in the quay paving, dark tide marks and light on canvas",
 }
 
+// Codex 6, the earlier single-hall midday library preview kept for live comparison.
+export const LIBRARY_CODEX_6: Look = {
+  buildId: "codex-6",
+  libraryFittings: true,
+  rim: { "1749159962941": 0.14, "milos-radan": 0.55 },
+  play: false,
+  params: {
+    paint: "0",
+    isowhole: "1",
+    bloom: "off",
+    dof: "off",
+    isolight: "1.73,0.18",
+    isofill: "0.34",
+    isosky: "c2d8ff",
+    isohaze: "0.18",
+    figenv: "0.52",
+    figrim: "d4e8ff,0.28",
+  },
+  roomLights: [
+    [
+      // Sun under the dome, cool light from the high windows, candles at the reading desks.
+      { at: [0, 6.6, 0.4], color: "#ffe4bd", intensity: 52, distance: 13, decay: 1.6 },
+      { at: [5, 4.8, 4], color: "#aecfff", intensity: 23, distance: 8, decay: 1.6 },
+      { at: [-5, 4.8, -3], color: "#bcdcff", intensity: 19, distance: 8, decay: 1.6 },
+      { at: [-1.65, 1.65, 5.1], color: "#ffc07d", intensity: 9, distance: 5, decay: 1.6 },
+      { at: [1.8, 1.6, -5], color: "#ffc080", intensity: 7, distance: 5, decay: 1.6 },
+      { at: [0, 5.6, -8], color: "#ffc078", intensity: 30, distance: 12 },
+      { at: [0, 5.6, 6.8], color: "#ffc078", intensity: 32, distance: 12 },
+      { at: [0, 2.4, -10.8], color: "#ffb870", intensity: 4, distance: 5 },
+    ],
+    LOOKS["realm-of-myr/old-grand-library"].roomLights![1],
+  ],
+  materials: {
+    shaft: { opacity: 0.009 },
+    shaftDome: { opacity: 0.018 },
+    oak: { tint: "#806c59", size: [0.87, 2.2], plank: [0.31, 5.5], variance: 0.08, relief: 0.028, wear: 0.12, roughness: 0.69 },
+    oakDark: { tint: "#695544", relief: 0.035, wear: 0.15, size: [1.3, 2.4] },
+    floor: { a: "#44392e", b: "#5c5247", c: "#483e32", joint: 0.014, relief: 0.022, roughness: 0.79, grime: 1.2 },
+    stone: { a: "#484448", b: "#5c5754", c: "#514945", mortar: "#383235", joint: 0.012, relief: 0.01 },
+    soffit: { tint: "#685349", relief: 0.34 },
+    leather: { color: "#10282a", roughness: 0.36 },
+    doorRed: { tint: "#b5928c", roughness: 0.84 },
+    paper: { color: "#d4ba8a" },
+    saint: { glow: 1.85 },
+  },
+  shots: {
+    wide: { iso: "26,26,10,68", isoat: "-0.5,0,1.8" },
+    wayfinder: { iso: "7,5,6.02,66", isoat: "2.24,3.59,0.8" },
+  },
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [

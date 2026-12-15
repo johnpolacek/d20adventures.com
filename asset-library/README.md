@@ -355,8 +355,9 @@ Keep the original Meshopt GLBs. Generate separate `lodN.ktx2.glb` files from the
 
 ```sh
 npm exec --yes --package=@gpu-tex-enc/basis@1.16.4 -- sh -c 'BASISU=basisu-darwin-arm64 pnpm exec node scripts/heavy-lock.mjs ktx2 -- tsx asset-library/pipeline/ktx2.ts "$@"' sh \
-  asset-library/characters/{branka-hi3d,garlan-hi3d}/lod1.glb \
-  asset-library/characters/thalbern-skintokens/lod{0,1}.glb
+  asset-library/characters/{branka-hi3d,garlan-hi3d,lyra-hi3d,milos-hi3d,poppen-hi3d-bright}/lod1.glb \
+  asset-library/characters/thalbern-skintokens/lod{0,1}.glb \
+  asset-library/props/barrel/lod{0,1}.glb asset-library/props/strongbox/lod0.glb
 ```
 
 Rebuild the matching copies whenever the originals change. Only enable reviewed copies in `packages/stage/src/figures/gltf.ts`. A device without block compression, a missing sibling or a failed decode falls back to the original. The self-hosted Basis transcoder comes from the installed Three.js release. Sync `public/stage/basis` with stage art and the sibling GLBs with the library. GLBs stay out of git.

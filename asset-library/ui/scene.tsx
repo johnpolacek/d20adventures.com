@@ -6,7 +6,6 @@
 // built, the cast standing as their figures and the camera where the scene opens. Then it fades in.
 
 import { useEffect, useRef, useState } from "react"
-import { textureMiB } from "./texture-memory"
 import type { Scene as Opened, SceneOptions, Spot } from "../scene"
 
 export interface Nav {
@@ -113,7 +112,14 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
             const s = stage.stats()
             const mode = s.samples ? `${s.samples}× MSAA` : s.aa.toUpperCase()
             const scale = s.dynamicResolution ? `DRS ${Math.round(s.resolutionScale * 100)}%` : "fixed"
-            setHud(`Renderer ${optimized ? "After" : "Before"} · ${s.tier} · AA ${stage.shared.beforeAA.value ? "Before" : "After"} (${mode}) · ${s.dpr.toFixed(2)} DPR (${scale}) · ${s.fps} FPS · ${s.calls} calls · ${s.triangles.toLocaleString()} tris · ${stage.renderer.info.memory.textures} textures · ≈${textureMiB(stage.scene).toFixed(1)} MiB maps`)
+            const memory = stage.memoryMiB()
+            const times = stage.gpuTimings()
+            const gpu = times && Object.entries(times).map(([name, ms]) => `${name} ${ms.toFixed(2)}`).join(" · ")
+            setHud([
+              `Renderer ${optimized === false ? "Before" : "After"} (R) · ${s.tier} · AA ${stage.shared.beforeAA.value ? "Before" : "After"} (${mode}) · ${s.dpr.toFixed(2)} DPR (${scale}) · ${s.fps} FPS · HUD (H)`,
+              `${s.calls} calls · ${s.triangles.toLocaleString()} tris · ${stage.renderer.info.memory.textures} textures · ≈${memory.maps.toFixed(1)} MiB maps · ≈${memory.targets.toFixed(1)} MiB targets`,
+              gpu && `GPU ms (may overlap) · ${gpu}`,
+            ].filter(Boolean).join("\n"))
           }
           update()
           timer = window.setInterval(update, 1000)

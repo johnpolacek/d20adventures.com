@@ -29,6 +29,7 @@ export const TIER_NAMES = Object.keys(TIERS) as TierName[]
 export interface Flags {
   // Construction-time switches. Rebuild to change batches or replace loaded assets.
   optimized?: boolean
+  gpuProfile?: boolean
   roomCulling?: boolean
   crowd: CrowdMode
   paint: "uniform" | "depth"

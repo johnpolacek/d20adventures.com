@@ -10,6 +10,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { TIERS, type TierName } from "../quality"
 import type { SetSpec } from "../spec/set"
 import { CharacterMask } from "./character-mask"
+import type { GpuPass, GpuTimer } from "./gpu-timer"
 import { FocusPass } from "./focus"
 import { ImpactPass } from "./impact-pass"
 import { LINEAR_COMPOSITE, PaintPass } from "./paint-pass"
@@ -215,6 +216,7 @@ const BLOOM_DIR_Y = new THREE.Vector2(0, 1)
 // UnrealBloomPass subclass that can read a direct color texture (e.g. the resolved scene) and skip its full-resolution
 // additive blend onto readBuffer by adding bloom in the active tone mapping shader.
 class FusedBloomPass extends UnrealBloomPass {
+  pooled = false
   colorSource: THREE.Texture | null = null
   override render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget, deltaTime: number, maskActive: boolean) {
     const src = this.colorSource ?? readBuffer.texture
@@ -243,10 +245,12 @@ class FusedBloomPass extends UnrealBloomPass {
     self.highPassUniforms.tDiffuse.value = src
     self.highPassUniforms.luminosityThreshold.value = this.threshold
     self._fsQuad.material = self.materialHighPassFilter
-    renderer.setRenderTarget(self.renderTargetBright)
+    // The first horizontal blur consumes bright before vertical 0 is written.
+    const bright = this.pooled ? self.renderTargetsVertical[0] : self.renderTargetBright
+    renderer.setRenderTarget(bright)
     renderer.clear()
     self._fsQuad.render(renderer)
-    let inputRenderTarget = self.renderTargetBright
+    let inputRenderTarget = bright
     for (let i = 0; i < self.nMips; i++) {
       self._fsQuad.material = self.separableBlurMaterials[i]
       self.separableBlurMaterials[i].uniforms.colorTexture.value = inputRenderTarget.texture
@@ -305,6 +309,7 @@ export class Pipeline {
   private warmVfx = false
   private vfxActive: () => boolean = () => false
   private readonly vfxHidden: THREE.Object3D[] = []
+  private restoreShadow?: () => void
   private sceneRender: RenderPass["render"]
   private lastSize: [number, number] | null = null
 
@@ -314,13 +319,17 @@ export class Pipeline {
     public camera: THREE.PerspectiveCamera,
     beforeShadows = { value: false },
     private readonly beforePost = { value: false },
-    private readonly post: SetSpec["atmosphere"]["post"] = {}
+    private readonly post: SetSpec["atmosphere"]["post"] = {},
+    private readonly pooled = true,
+    readonly timer?: GpuTimer
   ) {
     this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }))
     // Pass integer drawing-buffer pixels to every pass, even at fractional DPR.
     this.composer.setPixelRatio(1)
     this.sceneTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) })
-    this.vfxDepthTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false })
+    this.vfxDepthTarget = new THREE.WebGLRenderTarget(1, 1, {
+      type: THREE.HalfFloatType, format: pooled ? THREE.RedFormat : THREE.RGBAFormat, depthBuffer: false,
+    })
     this.vfxDepthQuad = new FullScreenQuad(
       new THREE.ShaderMaterial({
         uniforms: { tDepth: { value: null }, near: { value: 0.3 }, far: { value: 1000 } },
@@ -330,8 +339,8 @@ export class Pipeline {
         depthWrite: false,
       })
     )
-    this.mask = new CharacterMask()
-    this.paint = new PaintPass(beforeShadows, beforePost, post)
+    this.mask = new CharacterMask(pooled)
+    this.paint = new PaintPass(beforeShadows, beforePost, post, pooled)
     this.gtao = new ScaledGTAO(scene, camera)
     this.gtao.blurMat.uniforms.uBeforeShadows = beforeShadows
     this.scenePass = new RenderPass(scene, camera)
@@ -364,20 +373,25 @@ export class Pipeline {
           sharedVfxDepthUniforms().uVfxHasDepth.value = 0
           return
         }
+        const previousDepth = sharedVfxDepthUniforms().tVfxDepth.value
+        timer?.switchTo("softVfx")
+        // No composer colour exists yet. Reuse its first writer until the
+        // soft layer is drawn. Fused wide shots need only a single R16F channel.
+        const scratch = pooled && wb === this.composer.renderTarget1 && wb.width === target.width && wb.height === target.height
+          ? wb : this.vfxDepthTarget
+        if (scratch !== this.vfxDepthTarget) this.vfxDepthTarget.setSize(1, 1)
         const opaqueDepth = target.depthTexture
         if (opaqueDepth) {
-          if (this.vfxDepthTarget.width !== target.width || this.vfxDepthTarget.height !== target.height) {
-            this.vfxDepthTarget.setSize(target.width, target.height)
-          }
+          scratch.setSize(target.width, target.height)
           const du = (this.vfxDepthQuad.material as THREE.ShaderMaterial).uniforms
           du.tDepth.value = opaqueDepth
           du.near.value = this.camera.near
           du.far.value = this.camera.far
-          // Binding vfxDepthTarget resolves sceneTarget and avoids any WebGL depth feedback loop.
-          r.setRenderTarget(this.vfxDepthTarget)
+          // Binding scratch resolves sceneTarget and avoids any WebGL depth feedback loop.
+          r.setRenderTarget(scratch)
           this.vfxDepthQuad.render(r)
           const vfxU = sharedVfxDepthUniforms()
-          vfxU.tVfxDepth.value = this.vfxDepthTarget.texture
+          vfxU.tVfxDepth.value = scratch.texture
           vfxU.uVfxRes.value.set(target.width, target.height)
           vfxU.uVfxNear.value = this.camera.near
           vfxU.uVfxFar.value = this.camera.far
@@ -400,13 +414,17 @@ export class Pipeline {
         this.scene.background = prevBg
         r.autoClear = prevAutoClear
         sharedVfxDepthUniforms().uVfxHasDepth.value = 0
+        sharedVfxDepthUniforms().tVfxDepth.value = previousDepth
         hidden.length = 0
       }
 
       const target = this.sceneTarget
-      if (target.width !== rb.width || target.height !== rb.height) target.setSize(rb.width, rb.height)
+      const [w, h] = this.lastSize ?? [rb.width, rb.height]
+      if (target.width !== w || target.height !== h) target.setSize(w, h)
+      timer?.switchTo("scene")
       this.sceneRender(r, wb, target, ...rest)
       renderSoftVfx(target)
+      timer?.switchTo()
       // Read the resolved colour directly until focus writes into the composer.
       const focus = this.focus.willRun()
       this.focus.colorSource = focus ? target.texture : null
@@ -424,6 +442,7 @@ export class Pipeline {
     this.focus.enabled = false
     this.composer.addPass(this.focus)
     this.bloom = new FusedBloomPass(new THREE.Vector2(2, 2), 0.18, 0.5, 1.1)
+    this.bloom.pooled = pooled
     this.bloom.enabled = false
     const origBloomSetSize = this.bloom.setSize.bind(this.bloom)
     this.bloom.setSize = (w: number, h: number) => {
@@ -454,6 +473,53 @@ export class Pipeline {
     this.paint.composite.tAO.value = this.gtao.gtaoRenderTarget.texture
     this.paint.attachMask(this.mask, camera)
     this.setAO(false)
+    if (timer) {
+      const shadow = renderer.shadowMap
+      const render = shadow.render
+      shadow.render = function (lights, scene, camera) {
+        const pass = timer.active
+        if (lights.length && (pass === "scene" || pass === "softVfx")) {
+          timer.switchTo("shadow")
+          try { render.call(this, lights, scene, camera) } finally { timer.switchTo(pass) }
+        } else render.call(this, lights, scene, camera)
+      }
+      this.restoreShadow = () => { shadow.render = render }
+      this.profile(this.focus, "focus")
+      this.profile(this.gtao, "gtao")
+      this.profile(this.bloom, "bloom")
+      this.profile(this.output, "output")
+      this.profile(this.fxaa, "aa")
+      this.profile(this.paint, "paint")
+      this.profile(this.impact, "impact")
+    }
+  }
+  private profile(pass: { render: RenderPass["render"] }, name: GpuPass) {
+    const draw = pass.render.bind(pass)
+    const timer = this.timer!
+    pass.render = (...args) => {
+      if (pass !== this.focus || this.focus.willRun()) timer.post(name)
+      draw(...args)
+    }
+  }
+  // Count resident pipeline attachments only. WebGL targets allocate lazily.
+  targetMiB() {
+    const aa = this.smaa as unknown as { _edgesRT: THREE.WebGLRenderTarget; _weightsRT: THREE.WebGLRenderTarget } | undefined
+    const targets = [
+      this.sceneTarget, this.vfxDepthTarget, this.composer.renderTarget1, this.composer.renderTarget2,
+      this.gtao.gtaoRenderTarget, this.gtao.blurRT, this.bloom.renderTargetBright,
+      ...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical,
+      ...this.paint.targets, this.mask.rt, this.mask.rtB, aa?._edgesRT, aa?._weightsRT,
+    ]
+    let bytes = 0
+    for (const rt of targets) {
+      if (!rt || !this.renderer.properties.has(rt)) continue
+      const props = this.renderer.properties.get(rt) as { __webglFramebuffer?: unknown }
+      if (!props.__webglFramebuffer) continue
+      const channels = rt.texture.format === THREE.RedFormat ? 1 : rt.texture.format === THREE.RGFormat ? 2 : 4
+      const color = channels * (rt.texture.type === THREE.HalfFloatType ? 2 : 1)
+      bytes += rt.width * rt.height * (color + (rt.depthBuffer ? 4 : 0)) * (1 + rt.samples)
+    }
+    return bytes / 1048576
   }
   attachVfx(group: THREE.Object3D, isActive: () => boolean) {
     this.warmVfx = !!group.getObjectByName("spell-vfx-warmup")?.visible
@@ -480,6 +546,10 @@ export class Pipeline {
     }
     if (aa === "smaa") {
       this.smaa = new SMAAPass()
+      // Three r187 reads only .rg from the edge detector, all four weights.
+      const edges = (this.smaa as unknown as { _edgesRT: THREE.WebGLRenderTarget })._edgesRT
+      if (this.pooled) edges.texture.format = THREE.RGFormat
+      if (this.timer) this.profile(this.smaa, "aa")
       this.composer.insertPass(this.smaa, this.composer.passes.indexOf(this.paint))
     } else if (this.fxaa.enabled) {
       this.composer.insertPass(this.fxaa, this.composer.passes.indexOf(before ? this.impact : this.paint))
@@ -530,11 +600,25 @@ export class Pipeline {
     // Otherwise the first pulse compiles two full-screen shaders mid-cast.
     const impact = this.impact.enabled
     if (this.warmVfx) this.impact.enabled = true
+    if (this.pooled && this.lastSize) {
+      // Each frame starts from sceneTarget. Fix the first writer so a single
+      // offscreen pass never alternates physical buffers across frames.
+      const c = this.composer
+      c.writeBuffer = c.renderTarget1
+      c.readBuffer = c.renderTarget2
+      const writes = Number(this.focus.willRun()) + Number(!fuseOutput) + Number(this.fxaa.enabled || !!this.smaa)
+        + Number(this.impact.enabled) + Number(!c.renderToScreen)
+      const [w, h] = this.lastSize
+      c.writeBuffer.setSize(writes ? w : 1, writes ? h : 1)
+      c.readBuffer.setSize(writes > 1 ? w : 1, writes > 1 ? h : 1)
+    }
     this.composer.render()
     this.impact.enabled = impact
     this.warmVfx = false
   }
   dispose() {
+    this.restoreShadow?.()
+    this.timer?.dispose()
     this.composer.dispose()
     this.sceneTarget.dispose()
     this.vfxDepthTarget.dispose()

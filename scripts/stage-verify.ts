@@ -11,7 +11,8 @@
 // Each crop is also measured for light: a cast member darker than BRIGHT.cast fails, at night too, since a fight has to
 // read at a glance. Run it with --look=play, as the game shows the set.
 // --stagings=a,b checks several stagings in one run, and --night every staging whose set is graded for moonlight.
-// --geometry logs build time, renderer memory and WebGL upload counters. --opt=before loads the legacy renderer.
+// --geometry logs GPU queries, build time, map and target MiB, and WebGL uploads at fixed DPR.
+// --passes replays the frozen passes separately instead of capturing images. --opt=before loads the legacy renderer.
 // --light checks the light alone, for a quick pass over many stagings.
 // --interior checks the running spots, room bounce, reflections and light count in furnished rooms.
 // --set=realm-of-myr/valkarr-forest-trail checks all registered stagings of a set. Use --look=play for the game,
@@ -94,6 +95,8 @@ async function connect() {
       pending.delete(m.id)
     }
     if (m.method === "Runtime.exceptionThrown") exceptions.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text)
+    if (m.method === "Runtime.consoleAPICalled" && m.params.type === "warning")
+      consoleWarnings.push(m.params.args.map((a: { value?: unknown }) => a.value).join(" "))
     if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error")
       consoleErrors.push(m.params.args.map((a: { value?: unknown; description?: string }) => a.value ?? a.description).join(" "))
   }
@@ -134,7 +137,10 @@ async function main() {
   }
   await send("Runtime.enable")
   await send("Page.enable")
-  const geometry = process.argv.includes("--geometry")
+  const replay = process.argv.includes("--passes")
+  if (replay && (motion || lightOnly)) throw new Error("--passes needs frozen frames and frame stats")
+  const geometry = replay || process.argv.includes("--geometry")
+  if (replay) await send("Page.addScriptToEvaluateOnNewDocument", { source: await readFile("scripts/stage-pass-replay.js", "utf8") })
   if (geometry) await send("Page.addScriptToEvaluateOnNewDocument", { source: await readFile("scripts/stage-texture-meter.js", "utf8") })
   await send("Page.bringToFront")
   await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: DPR, mobile: false })
@@ -152,7 +158,7 @@ async function main() {
   for (const staging of stagings)
   for (const tier of tiers) {
     const name = stagings.length > 1 ? `${staging.split("/").pop()}/${tier}` : tier
-    const renderer = arg("opt") === "before" ? "&opt=before" : ""
+    const renderer = (arg("opt") === "before" ? "&opt=before" : "&opt=after") + (geometry ? "&gpu=on&drs=off" : "")
     const variant = alternative ? `&alternative=${encodeURIComponent(alternative)}` : ""
     const url = `${BASE}/dev/stage?staging=${staging}&tier=${tier}${look ? `&look=${look}` : ""}${variant}${renderer}${motion ? "" : "&motion=0"}`
     const t0 = Date.now()
@@ -202,8 +208,9 @@ async function main() {
     const shots = (await ev<string[]>("Object.keys(window.__stage.shots)")).filter((s) => !onlyShots || onlyShots.includes(s))
     let checkedInterior = false
     for (const shot of shots) {
+      if (geometry) await ev("if (window.__stage.pipeline.timer) { window.__stage.pipeline.timer.dispose(); window.__stage.pipeline.timer.paused = false }")
       await ev(`window.__stage.shot(${JSON.stringify(shot)}, { instant: true })`)
-      await delay(motion ? 1600 : lightOnly ? 600 : 900)
+      await delay(motion ? 1600 : lightOnly ? 600 : geometry ? 1400 : 900)
       if (interior) {
         // Count what the renderer actually uses, including extra lights added by the look.
         const rig = await ev<{ active: number; shadows: number; bounce: boolean; reflections: boolean } | null>(`(() => {
@@ -227,7 +234,15 @@ async function main() {
           else pass(line)
         }
       }
+      if (replay) {
+        const samples = await ev<Record<string, unknown> | null>("window.stagePassReplay()")
+        console.log("REPLAY", JSON.stringify({ staging, tier, shot, ...samples }))
+        continue
+      }
       if (!lightOnly) {
+        // Freeze the settled GPU sample. Query boundaries can split a tile
+        // render, so measure normal FPS and capture pixels without queries.
+        if (geometry) await ev("if (window.__stage.pipeline.timer) window.__stage.pipeline.timer.paused = true")
         // Frame stats over a second of rendering.
         const sample = "({ ...window.__stage.stats(), at: performance.now() })"
         const s0 = await ev<{ frame: number; at: number }>(sample)
@@ -237,7 +252,12 @@ async function main() {
         if (geometry) {
           const data = await ev(`(() => {
             const stage = window.__stage
-            return { ...window.stageTextureMeter(), ...stage.renderer.info.memory, buildMs: stage.buildMs,
+            const gl = stage.renderer.getContext(), dbg = gl.getExtension("WEBGL_debug_renderer_info")
+            const gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : null
+            return { staging: ${JSON.stringify(staging)}, tier: ${JSON.stringify(tier)}, shot: ${JSON.stringify(shot)}, fps: ${fps},
+              gpu, gpuMs: stage.gpuTimings() ?? null, memoryMiB: stage.memoryMiB(), dpr: stage.stats().dpr,
+              packed: performance.getEntriesByType("resource").filter(t => t.name.includes(".ktx2.glb")).map(t => new URL(t.name).pathname),
+              ...window.stageTextureMeter(), ...stage.renderer.info.memory, buildMs: stage.buildMs,
               triangles: stage.stats().triangles, cam: [...stage.camera.position.toArray(), ...stage.camera.quaternion.toArray(), stage.camera.fov] }
           })()`)
           console.log("METER", JSON.stringify(data))
@@ -325,11 +345,14 @@ async function main() {
         } else if (lit) pass(light)
       }
     }
+    const lateErrors = await ev<string[]>("window.__stage.programErrors()")
+    if (lateErrors.length) fail(`${name}: shader programs failed after cuts: ${lateErrors.join(", ")}`)
     if (interior && !checkedInterior) fail(`${name}: no selected shot used an interior probe or spots`)
   }
   if (dark.length) console.log(`\nToo dark, under ${BRIGHT.cast}:\n  ${dark.join("\n  ")}`)
   if (cdp.exceptions.length) fail(`page exceptions: ${cdp.exceptions.slice(0, 5).join(" | ")}`)
   const errors = cdp.consoleErrors.filter((e) => !/Download the React DevTools|favicon/i.test(e))
+  if (errors.some(e => /WebGLProgram|GL_INVALID|shader error/i.test(e))) fail("WebGL errors in console")
   if (errors.length) console.log(`NOTE: console errors: ${errors.slice(0, 5).join(" | ")}`)
   const warnings = [...new Set(cdp.consoleWarnings)].filter((w) => /THREE|WebGL|GL_/i.test(w))
   if (warnings.length) console.log(`NOTE: three/WebGL warnings: ${warnings.slice(0, 5).join(" | ")}`)

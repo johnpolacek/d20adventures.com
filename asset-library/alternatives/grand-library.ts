@@ -1,45 +1,10 @@
 // Keep the crossing and the sealed archive at their story coordinates. The public
-// nave runs south from the reading room. Only the comparison gets this shell.
+// nave runs south from the reading room.
 import type { ObjectSpec as Part } from "@d20/stage/spec/set"
 import type { Stage } from "@d20/stage"
 import { contactTexture } from "@d20/stage/figures/standees"
 import * as THREE from "three"
-import { LOOKS, type Look } from "../looks"
 import type { LookSet } from "../play"
-
-const original = LOOKS["realm-of-myr/old-grand-library"]
-export const look: Look = {
-  ...original,
-  buildId: "codex-6.1",
-  play: false,
-  grandHall: true,
-  materials: {
-    ...original.materials,
-    stoneTrim: { scale: 1.45, relief: 0.16, mossAmount: 0.04, lichenAmount: 0.01 },
-    floor: { ...original.materials!.floor, dust: 0.34, relief: 0.026, variance: 0.65, block: [1.05, 0.68] },
-    oak: { ...original.materials!.oak, size: [0.61, 0.94], relief: 0.032 },
-    oakDark: { ...original.materials!.oakDark, size: [0.66, 1.1] },
-    doorRed: { ...original.materials!.doorRed, tint: "#bb7570" },
-  },
-  shots: {
-    ...original.shots,
-    wide: { iso: "9,10,26,65", isoat: "0,1,4" },
-    staircase: { iso: "-28,12,12,61", isoat: "9.5,-7,3.8" },
-  },
-  roomLights: [
-    [
-      { at: [0, 7, 0.4], color: "#ffe4bd", intensity: 79, distance: 16, decay: 1.6 },
-      { at: [7, 7, 4], color: "#aecfff", intensity: 47, distance: 15, decay: 1.6 },
-      { at: [-7, 7, -3], color: "#bcdcff", intensity: 46, distance: 15, decay: 1.6 },
-      { at: [-1.65, 1.65, 5.1], color: "#ffc07d", intensity: 9, distance: 5, decay: 1.6 },
-      { at: [0, 4, -8], color: "#ffbd7c", intensity: 32, distance: 10, decay: 1.6 },
-      { at: [0, 7, 9], color: "#ffc078", intensity: 32, distance: 12, decay: 1.6 },
-      { at: [0, 7, 19], color: "#ffce94", intensity: 65, distance: 16, decay: 1.6 },
-      { at: [0, 7, 31], color: "#ffd494", intensity: 65, distance: 16, decay: 1.6 },
-    ],
-    original.roomLights![1],
-  ],
-}
 
 const books = ["bookRed", "bookGreen", "bookBlue", "bookBrown", "bookTan", "bookBlack", "bookCloth", "bookOx"]
 

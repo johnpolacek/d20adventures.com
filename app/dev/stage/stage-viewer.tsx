@@ -128,7 +128,7 @@ function handOff(stage: Stage, from: string, to: string) {
 }
 
 function flagsFrom(p: Props["params"]): Partial<Flags> {
-  const f: Partial<Flags> = { optimized: p.opt !== "before" }
+  const f: Partial<Flags> = { optimized: p.opt !== "before", gpuProfile: p.gpu === "on" }
   if (p.crowd === "procedural" || p.crowd === "cards" || p.crowd === "hybrid") f.crowd = p.crowd
   if (p.aa === "off" || p.aa === "fxaa" || p.aa === "smaa" || p.aa === "msaa") f.aa = p.aa
   if (p.ao === "on" || p.ao === "off") f.ao = p.ao === "on"

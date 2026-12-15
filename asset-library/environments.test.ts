@@ -108,65 +108,78 @@ test("both endings at Thalbern’s home share the original layout and the option
 
 test("the library opens a place on its newest build and keeps old links", () => {
   const inn = "realm-of-myr/dragonbone-inn"
+  const library = "realm-of-myr/old-grand-library"
   assert.equal(libraryLook(inn), "astra")
   assert.equal(libraryLook(inn, "codex"), "astra")
   assert.equal(libraryLook(inn, "current"), "current")
   assert.equal(libraryLook("realm-of-myr/old-standing-stones"), "astra-6.3")
   assert.equal(libraryLook("realm-of-myr/thalberns-forest-home"), "astra-6.3")
+  assert.equal(libraryLook(woods, "moonveil"), "current")
+  assert.equal(libraryLook(library, "codex-6.1"), "current")
+  assert.equal(libraryLook(library, "codex-6"), "codex-6")
   // Already on their newest, or with no other build.
-  for (const set of [woods, `${inn}-morning`, "realm-of-myr/valkarr"]) assert.equal(libraryLook(set), "current")
+  for (const set of [woods, library, `${inn}-morning`, "realm-of-myr/valkarr"]) assert.equal(libraryLook(set), "current")
 })
 
-test("the library preview keeps both encounters' staging and the original room intact", async () => {
+test("the Old Grand Library plays the three-storey hall in play, desktop packages and floor plans", async () => {
   const key = "realm-of-myr/old-grand-library"
-  const { LOOKS, previewLook } = await import("./looks")
-  const look = LOOKS[key]
-  assert.equal(look.buildId, "codex-6")
-  assert.equal(previewLook(key), null)
-  assert.equal(previewLook(key, "missing"), null)
-  assert.equal(previewLook(key, look.buildId), look)
-  assert.equal(playedLook(key), null)
+  const { parseSet } = await import("@d20/stage/spec/build")
+  const stage = discoverAdventureStage("realm-of-myr", "welcome-to-kordavos")
+  const look = playedLook(key)
+  assert.ok(look?.grandHall)
+  assert.equal(look.buildId, "codex-6.1")
+  assert.deepEqual(JSON.parse(JSON.stringify(stage.looks[key])), look)
   const base = await SETS[key]()
-  const original = structuredClone(base)
-  const preview = await playedSet(base, look)
-  const source = base as typeof preview
-  assert.deepEqual(preview.objects.map(o => [o.type, o.id, o.at]), source.objects.map(o => [o.type, o.id, o.at]))
-  assert.equal(preview.objects.filter(o => o.type === "armchair" && "upholstered" in o).length, 4)
-  assert.ok(preview.objects.filter(o => o.type === "bookcase").every(o => "bindings" in o))
-  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
-  const { createStubLibrary } = await import("@d20/stage/materials/library")
-  function layout(raw: unknown) {
-    const set = parseSet(raw)
-    const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
-    return { footprints, anchors, marks: set.marks, shots: set.shots }
-  }
-  assert.deepEqual(layout(preview), layout(base))
+  const saved = structuredClone(base)
+  const plan = (await asPlayed(base)) as { objects: { type: string }[] }
+  const played = await playedSet(base, look)
+  assert.deepEqual(played.objects, plan.objects)
+  const { set } = await builtPlay(base, {}, look, { tier: "balanced" })
+  assert.equal(set.objects.length, plan.objects.length)
+  assert.equal(set.painted, undefined)
+  const after = parseSet(set)
+  assert.deepEqual(after.rooms[0].box, [-15, -0.5, -12, 15, 28, 38])
+  assert.equal(after.objects.filter((o) => o.type === "stairs").length, 4)
   for (const encounter of ["the-old-grand-library", "the-dust-settles"]) {
     const staging = await STAGINGS[`welcome-to-kordavos/${encounter}`]()
     const spec = staging as { set: string; cast: unknown[] }
     assert.equal(spec.set, key)
     assert.equal(spec.cast.length, 8)
   }
-  assert.deepEqual(base, original)
+  assert.deepEqual(base, saved)
 })
 
-test("the larger library shares the original preview's story marks, props and private archives", async () => {
+test("switching the Old Grand Library keeps Codex 6 for comparison and shares story marks, props and archives", async () => {
   const key = "realm-of-myr/old-grand-library"
-  const { comparisonPreview } = await import("./alternatives")
-  const { parseSet } = await import("@d20/stage/spec/build")
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  const other = alternativeFor(key)
+  assert.ok(other)
+  assert.equal(other.currentLabel, "Codex 6.1")
+  assert.equal(other.label, "Codex 6")
+  assert.equal(other.id, "codex-6")
+  assert.equal(other.previousId, "codex-6.1")
+  const { look: earlier } = await other.load()
+  assert.equal(earlier.buildId, "codex-6")
+  assert.ok(earlier.libraryFittings && !earlier.grandHall)
+  const current = playedLook(key)!
   const base = await SETS[key]()
   const saved = structuredClone(base)
-  const current = await comparisonPreview(key, "codex-6")
-  const larger = await comparisonPreview(key, libraryLook(key))
-  assert.ok(current && larger)
-  assert.equal(larger.buildId, "codex-6.1")
-  assert.equal(await comparisonPreview(key, "other"), null)
-  assert.equal(await comparisonPreview(woods, larger.buildId), null)
-  assert.equal(libraryLook(key, "current"), "current")
-  assert.equal(playedLook(key), null)
 
-  const before = parseSet(await playedSet(base, current))
-  const after = parseSet(await playedSet(base, larger))
+  const beforeSet = await playedSet(base, earlier)
+  const source = base as typeof beforeSet
+  assert.deepEqual(beforeSet.objects.map((o) => [o.type, o.id, o.at]), source.objects.map((o) => [o.type, o.id, o.at]))
+  assert.equal(beforeSet.objects.filter((o) => o.type === "armchair" && "upholstered" in o).length, 4)
+  assert.ok(beforeSet.objects.filter((o) => o.type === "bookcase").every((o) => "bindings" in o))
+  function layout(raw: unknown) {
+    const set = parseSet(raw)
+    const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
+    return { footprints, anchors, marks: set.marks, shots: set.shots }
+  }
+  assert.deepEqual(layout(beforeSet), layout(base))
+
+  const before = parseSet(beforeSet)
+  const after = parseSet(await playedSet(base, current))
   assert.deepEqual(before.rooms[0].box, [-7, -0.5, -12, 7, 18, 10])
   assert.deepEqual(after.rooms[0].box, [-15, -0.5, -12, 15, 28, 38])
   assert.deepEqual(after.rooms[1], before.rooms[1])
@@ -174,11 +187,9 @@ test("the larger library shares the original preview's story marks, props and pr
   assert.deepEqual(Object.keys(after.shots), Object.keys(before.shots))
   assert.deepEqual(after.shots.archives, before.shots.archives)
   assert.deepEqual(after.shots.cabinet, before.shots.cabinet)
-  const fixtures = (set: typeof before) => set.objects
-    .filter(o => o.type === "globe" || o.type === "candleStand" || o.id)
-    .map(({ manuscript, ...o }) => o)
+  const fixtures = (set: typeof before) =>
+    set.objects.filter((o) => o.type === "globe" || o.type === "candleStand" || o.id).map(({ manuscript, ...o }) => o)
   assert.deepEqual(fixtures(after), fixtures(before))
-  assert.equal(after.objects.filter(o => o.type === "stairs").length, 4)
   assert.deepEqual(base, saved)
 })
 

@@ -40,12 +40,12 @@ const forest: Choice = {
 export function alternativeFor(set: string): Choice | undefined {
   if (set === "realm-of-myr/old-grand-library")
     return {
-      id: "codex-6.1",
-      latest: true,
-      label: "Codex 6.1",
-      currentLabel: "Codex 6",
+      id: "codex-6",
+      label: "Codex 6",
+      currentLabel: "Codex 6.1",
+      previousId: "codex-6.1",
       description: "The Old Grand Library at midday",
-      load: () => import("./alternatives/grand-library"),
+      load: async () => ({ look: (await import("./looks-earlier")).LIBRARY_CODEX_6 }),
     }
   if (set === "realm-of-myr/thalberns-forest-home")
     return {
@@ -83,6 +83,10 @@ export async function comparisonPreview(set: string, id?: string) {
 // The look the library shows for a place: the one its address asks for, or the newest. "current" is the played look.
 export function libraryLook(set: string, asked?: string): string {
   const choice = alternativeFor(set)
-  if (asked) return choice && asked === choice.formerId ? choice.id : asked
+  if (asked) {
+    if (choice && asked === choice.formerId) return choice.id
+    if (choice && asked === choice.previousId) return "current"
+    return asked
+  }
   return choice?.latest ? choice.id : "current"
 }

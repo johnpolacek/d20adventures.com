@@ -13,6 +13,10 @@ const packed = new Set([
   "characters/thalbern-skintokens/lod1",
   "characters/garlan-hi3d/lod1",
   "characters/branka-hi3d/lod1",
+  "characters/lyra-hi3d/lod1",
+  "characters/milos-hi3d/lod1",
+  "characters/poppen-hi3d-bright/lod1",
+  "props/strongbox/lod0",
   "props/barrel/lod0",
   "props/barrel/lod1",
 ])

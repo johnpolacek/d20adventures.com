@@ -78,10 +78,10 @@ export class CharacterMask {
   blur: FullScreenQuad
   private clearColor = new THREE.Color()
 
-  constructor() {
+  constructor(singleChannel = false) {
     this.scene.matrixWorldAutoUpdate = false
     const opt = { type: THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }
-    this.rt = new THREE.WebGLRenderTarget(1, 1, opt)
+    this.rt = new THREE.WebGLRenderTarget(1, 1, { ...opt, format: singleChannel ? THREE.RedFormat : THREE.RGBAFormat })
     this.rtB = this.rt.clone()
     this.common = { tDepth: { value: null }, size: { value: new THREE.Vector2(1, 1) }, near: { value: 0.3 }, far: { value: 2400 } }
     this.blur = new FullScreenQuad(

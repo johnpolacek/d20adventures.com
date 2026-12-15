@@ -1,6 +1,8 @@
+import passes from "../comparisons/rendering/webgl.json"
 import metrics from "../comparisons/rendering/geometry.json"
 
 const scenes = {
+  Pier: "env=mordava-river-pier&scene=covert-cargo/the-transaction",
   Gates: "env=kordavos-south-gate&scene=welcome-to-kordavos/the-gates-of-kordavos",
   Inn: "env=dragonbone-inn&scene=welcome-to-kordavos/the-dragonbone-inn&look=current",
   Trail: "env=valkarr-forest-trail&scene=the-midnight-summons/broken-silence",
@@ -14,6 +16,76 @@ const views = [
 ] as const
 const live = (place: keyof typeof scenes, shot: string, tier = "high") =>
   `?${scenes[place]}&view=stage&opt=after&tier=${tier}&shot=${shot}`
+
+const passViews = [
+  ["Inn", "room", "Dragonbone Inn", "Hearth and timber"],
+  ["Gates", "party", "Gates of Kordavos", "Lyra at the gate"],
+  ["Trail", "ranger", "Valkarr Forest Trail", "Thalbern’s face"],
+  ["Pier", "crate", "Mordava River Pier", "Strongbox latch and wood grain"],
+] as const
+const portraits = [
+  ["1749159962941", "Lyra"],
+  ["1749307435667", "Poppen"],
+  ["milos", "Milos"],
+] as const
+const fixedView = (place: keyof typeof scenes, shot: string, tier = "high") => live(place, shot, tier) + "&drs=off"
+
+function PassTable({ detail = false }: { detail?: boolean }) {
+  const columns = detail
+    ? ["Shadow", "Mirror", "Soft VFX", "Focus", "GTAO", "Bloom", "Output", "AA", "Paint", "Impact"]
+    : ["FPS", "Sky ms", "Scene ms", "Post ms", "Maps MiB", "Targets MiB", "RGB MAE"]
+  return (
+    <div className="up-table my-3 overflow-x-auto">
+      <table className="w-full whitespace-nowrap text-right tabular-nums" aria-label={detail ? "Individual GPU passes in milliseconds" : "WebGL2 before and after"}>
+        <thead>
+          <tr>{["Shot", "Tier", ...columns].map(col => <th key={col} className="px-2 py-2">{col}</th>)}</tr>
+        </thead>
+        <tbody>
+          {(passes as string[][]).map(([place, tier, ...data]) => {
+            const view = passViews.find(([key]) => key === place)!
+            return (
+              <tr key={place + tier} className="border-t border-[var(--up-line)]">
+                <th className="px-2 py-2"><a href={fixedView(view[0], view[1], tier)}>{place} ↗</a></th>
+                <td className="px-2">{tier}</td>
+                {(detail ? data.slice(7) : data.slice(0, 7)).map((pair, i) => <td className="px-2" key={i}>{pair}</td>)}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function WebGLComparison() {
+  return (
+    <section id="webgl2" className="mb-12 min-w-0 scroll-mt-20">
+      <h2 className="mb-2 font-display text-2xl">WebGL2 passes and memory</h2>
+      <p>Open a shot and press <strong>R</strong> to switch renderers at the same camera, lens and tier. Press <strong>H</strong> to hide or show the controls and live timings.</p>
+      <nav className="my-4 flex flex-wrap gap-2">
+        {passViews.map(([place, shot, title]) => <a className="up-btn" key={shot} href={fixedView(place, shot)}>{title}</a>)}
+        {portraits.map(([id, name]) => <a className="up-btn" key={id} href={fixedView("Gates", "cast:" + id)}>{name}</a>)}
+        <a className="up-btn" href={fixedView("Pier", "river")}>Water reflections</a>
+      </nav>
+      <p className="up-meta">Before → After · 1440 × 900 CSS pixels · 2× display · Fixed resolution per tier · Motion off</p>
+      <PassTable />
+      <p className="up-meta">Each row opens the measured shot. Maps estimate material textures. Targets estimate resident pipeline buffers including multisampling. RGB MAE is the average channel difference out of 255.</p>
+      <details className="my-4">
+        <summary className="cursor-pointer font-semibold">Individual GPU passes in milliseconds</summary>
+        <PassTable detail />
+        <p className="up-meta">A dot means the pass was inactive. Shadow shows live cache time. Other passes show the median of three isolated draws. Post adds focus through impact. Live GPU queries can overlap on Metal, so their times cannot be added.</p>
+      </details>
+      <p>The sky now draws behind opaque scenery using the depth buffer. Selected figures and the strongbox use compressed textures. Passes reuse temporary buffers. R also switches the earlier geometry and visibility changes. FPS includes all of these changes and varies between runs.</p>
+      {passViews.map(([place, shot, title, detail]) => (
+        <div key={shot} id={`webgl-${shot}`} className="mt-10 scroll-mt-20">
+          <h3 className="font-display text-xl"><a href={fixedView(place, shot)}>{title} · Open live ↗</a></h3>
+          <Pair name={`webgl-${shot}`} title="High · Full frame" width={2160} height={1350} after="After" />
+          <Pair name={`webgl-${shot}-detail`} title={`${detail} · 2×`} width={880} height={520} after="After" />
+        </div>
+      ))}
+    </section>
+  )
+}
 
 function GeometryComparison() {
   return (
@@ -44,7 +116,7 @@ function GeometryComparison() {
       </div>
       <p className="up-meta">
         Mean across authored shots, one build per set and tier. Estimated texture storage includes render targets where measured.
-        The live counter estimates material maps only. Splitting meshes adds calls in wide views.
+        The live counter separates material maps and pipeline targets. Splitting meshes adds calls in wide views.
         The compressed files use less GPU memory and take more bytes to download.
       </p>
       {views.map(([place, shot, title, detail]) => (
@@ -115,13 +187,15 @@ export function RenderingComparison() {
           <h1>Before &amp; after</h1>
           <p className="up-meta">Apple M3 · 8 GB · Open any image at full size.</p>
         </div>
-        <nav>
+        <nav className="flex-wrap">
+          <a className="up-btn" href="#webgl2">WebGL2</a>
           <a className="up-btn" href="#geometry">Geometry</a>
           <a className="up-btn" href="#vfx">VFX</a>
           <a className="up-btn" href="#pier">River pier</a>
           <a className="up-btn" href="#strongbox">Strongbox</a>
         </nav>
       </header>
+      <WebGLComparison />
       <GeometryComparison />
       <VfxComparison />
       <section id="pier" className="scroll-mt-20">

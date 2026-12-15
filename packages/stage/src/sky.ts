@@ -1,6 +1,9 @@
 import * as THREE from "three"
 import { CLOUD_DRIFT, NOISE, type SharedUniforms } from "./materials/atmosphere"
 
+// Opaque queue only. The dome and backdrop are transparent and still follow it.
+export const skyRenderOrder = (optimized = true) => optimized ? 10000 : -1
+
 export interface SkyColors {
   horizon: THREE.Color
   mid: THREE.Color
@@ -16,6 +19,7 @@ export function skyMaterial(
 ) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
+    depthFunc: THREE.LessEqualDepth,
     depthWrite: false,
     fog: false,
     uniforms: {

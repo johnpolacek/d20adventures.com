@@ -1,7 +1,7 @@
 // A place of the asset library, assembled and live: a built set, empty or with an encounter's cast where the encounter
 // opens, as the stage shows it or as an isometric cut-away, with a camera the visitor moves.
 //
-// As the stage shows it, the set is as built and under the brush, with the game's own shots to jump between, and a
+// Staged encounters use their played looks, with the game's own shots to jump between, and a
 // camera kept where the game keeps it. A painted set's paintings are left out: they hold the camera to fixed points.
 // As a cut-away, the set's look (looks.ts) says what is kept, lit and left out, and cast members who have a figure in
 // the library stand as figures. A set with a room and no look is cut open about that room.
@@ -243,8 +243,8 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   const cut = !!q.iso
   // The visitor's camera goes anywhere, in either view.
   isoSet(set)
-  // Named live builds share the game's rigged cast and camera presets on both sides of B.
-  const live = look?.buildId || (!cut && look?.play && look.join)
+  // Compare the played cast and dressing even for unversioned sets such as the pier.
+  const live = look?.buildId || (!cut && look?.play && (look.join || staging?.set === o.set))
     ? await builtPlay(set, staging ?? {}, look, { tier: o.tier }) : null
   if (!cut && !live) applySurfaces(set, look)
   if (cut && !live) {
@@ -285,7 +285,7 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
     set: live?.set ?? set,
     staging: staging?.set === o.set ? (live?.staging ?? staging) : null,
     tier: o.tier ?? "auto",
-    flags: { ...(live?.flags ?? flags), ...(o.brush ? { brush: 1 } : {}), optimized: o.optimized !== false, roomCulling: !o.iso },
+    flags: { ...(live?.flags ?? flags), ...(o.brush ? { brush: 1 } : {}), optimized: o.optimized !== false, gpuProfile: !o.iso, roomCulling: !o.iso },
     onProgress: o.onProgress,
     dress: live?.dress ?? (wood || props.length
         ? async (s) => {

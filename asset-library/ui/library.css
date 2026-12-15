@@ -491,6 +491,7 @@ body:has(.up-lib-open:is(.is-bare, .is-expanded)) [data-site-header] {
 }
 
 .up-render-hud {
+  white-space: pre-line;
   position: absolute;
   bottom: 12px;
   left: 12px;

@@ -28,7 +28,9 @@ import { DynamicResolution } from "./render/dynamic-resolution"
 import { PlanarMirror } from "./render/mirror"
 import { Painted } from "./render/painted"
 import { Pipeline } from "./render/pipeline"
-import { skyMaterial } from "./sky"
+import { textureMiB } from "./render/texture-memory"
+import { GpuTimer } from "./render/gpu-timer"
+import { skyMaterial, skyRenderOrder } from "./sky"
 import { buildSetGeometry, populateCrowd } from "./spec/build"
 import { frameShot, type ResolvedShot, resolveCast, resolveShots } from "./spec/resolve"
 import { type SetSpec, setSpecSchema } from "./spec/set"
@@ -468,7 +470,7 @@ export class Stage {
     const skyOpts = { ...A.sky, glow, fogColor, fogDensity: A.fog.density }
     const skyMat = skyMaterial(this.shared, skyColors, skyOpts)
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(Math.min(set.camera.far * 0.62, 1500), 48, 24), skyMat)
-    this.sky.renderOrder = -1
+    this.sky.renderOrder = skyRenderOrder(this.flags.optimized)
     this.sky.frustumCulled = false
     this.scene.add(this.sky)
     if (set.painted) this.painted = new Painted(renderer, set.painted, this.shared, (this.sky.geometry as THREE.SphereGeometry).parameters.radius)
@@ -640,7 +642,14 @@ export class Stage {
       )
       this.loops.set(spec.id, loop)
     }
-    this.pipeline = new Pipeline(renderer, this.scene, this.camera, this.shared.beforeShadows, this.shared.beforePost, set.atmosphere.post)
+    const timer = this.flags.gpuProfile ? GpuTimer.create(renderer.getContext() as WebGL2RenderingContext) : undefined
+    this.pipeline = new Pipeline(renderer, this.scene, this.camera, this.shared.beforeShadows, this.shared.beforePost,
+      set.atmosphere.post, this.flags.optimized !== false, timer)
+    if (timer) {
+      // Leave the mirror camera and the separate PMREM sky inside their own passes.
+      this.sky.onBeforeRender = () => { if (timer.active === "scene") timer.switchTo("sky") }
+      this.sky.onAfterRender = () => { if (timer.active === "sky") timer.switchTo("scene") }
+    }
     this.pipeline.attachVfx(this.effects.group, () => this.effects.hasActive())
     for (const mesh of this.statics) {
       if ((mesh.material as THREE.Material).userData.vfxSoftDepth) this.pipeline.softSet.push(mesh)
@@ -2248,13 +2257,16 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.capsuleShadows.clear()
     }
     this.renderer.info.reset()
-    this.mirror?.render(this.camera)
+    const timer = this.pipeline.timer
+    timer?.beginFrame()
+    this.mirror?.render(this.camera, timer)
     // Probes, the mirror and director depth reads always see the complete set.
     const rooms = this.shadowCache.mode !== "off" && !this.renderer.clippingPlanes.length ? this.roomVisibility : undefined
     rooms?.begin(this.camera)
     try {
       this.pipeline.render()
     } finally {
+      timer?.endFrame()
       rooms?.end()
     }
     if (this.frame === 0) {
@@ -2270,6 +2282,14 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
 
   // ── For hosts ──
+  memoryMiB() {
+    return { maps: textureMiB(this.scene), targets: this.pipeline.targetMiB() }
+  }
+
+  gpuTimings() {
+    return this.pipeline.timer?.timings()
+  }
+
   stats(): StageStats {
     return {
       fps: this.fps,
