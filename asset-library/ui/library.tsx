@@ -11,6 +11,7 @@
 //     empty, as the stage shows it or as an isometric cut-away, with a camera the visitor moves.
 // Sounds open nowhere: each card plays its takes in place, one sound at a time.
 
+import { useVfxSwitch } from "./vfx-switch"
 import { TIER_NAMES, type TierName } from "@d20/stage/quality"
 import { type Armed, arm } from "@d20/stage/figures/fight"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
@@ -1033,6 +1034,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   const compareShadows = !painting && (env.key === "realm-of-myr/kordavos-south-gate" || env.key === "realm-of-myr/dragonbone-inn")
   const [optimized, setOptimized] = useState(params.opt !== "before")
   const [tier, setTier] = useState<TierName | undefined>(() => TIER_NAMES.find(name => name === params.tier))
+  const { beforeVfx, controls: vfxControls } = useVfxSwitch(params.vfx, !painting)
   const [beforeAA, setBeforeAA] = useState(params.aa === "before")
   const [fixedDpr, setFixedDpr] = useState(params.drs === "off")
   const brush = params.brush === "1"
@@ -1057,11 +1059,12 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
     const renderer = painting ? "" : `&opt=${optimized ? "after" : "before"}${tier ? `&tier=${tier}` : ""}`
     const aa = painting ? "" : `${beforeAA ? "&aa=before" : ""}${fixedDpr ? "&drs=off" : ""}${brush ? "&brush=1" : ""}`
     const materials = !painting && !shownLook && beforeMaterials ? "&materials=before" : ""
+    const vfx = beforeVfx ? "&vfx=before" : ""
     const post = !painting && beforePost ? "&post=before" : ""
     const shadows = compareShadows && beforeShadows ? "&shadows=before" : ""
     const shot = !painting && at ? `&shot=${encodeURIComponent(at)}` : ""
-    history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}${shadows}${materials}${post}${aa}${renderer}${shot}`)
-  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home, compareShadows, beforeShadows, beforePost, beforeAA, fixedDpr, brush, shownLook, beforeMaterials, optimized, tier, at])
+    history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}${shadows}${materials}${vfx}${post}${aa}${renderer}${shot}`)
+  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home, compareShadows, beforeShadows, beforeVfx, beforePost, beforeAA, fixedDpr, brush, shownLook, beforeMaterials, optimized, tier, at])
   // Switch without putting the controls back over the shot.
   const other = alternative?.id
   useEffect(() => {
@@ -1091,6 +1094,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
         optimized={optimized}
         tier={tier}
         beforeMaterials={!painting && (!!shownLook || beforeMaterials)}
+        beforeVfx={beforeVfx}
         beforePost={!painting && beforePost}
         beforeAA={!painting && beforeAA}
         brush={!painting && brush}
@@ -1220,6 +1224,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
             <span className="ml-1 text-4xs opacity-70">Press V to switch</span>
           </div>
         )}
+        {vfxControls}
         {!painting && (
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Post">
             <span className="mr-1 opacity-70">Post</span>

@@ -160,3 +160,64 @@ test("divination warms the shell, follows a point or the caster and disposes on 
     restore()
   }
 })
+
+test("Before preserves glow dots, After splits flame, smoke, sparks and matte debris on the target floor", async () => {
+  const fx = new Effects({ camera: new THREE.PerspectiveCamera(), hit() {} })
+  const from = { at: new THREE.Vector3(0, 3, 0), floor: 2 }
+  const to = { at: new THREE.Vector3(2, 5, 0), floor: 4 }
+  const warm = fx.group.getObjectByName("spell-vfx-warmup")!
+  const keys = new Set(warm.children.map(m => ((m as THREE.Mesh).material as THREE.Material).customProgramCacheKey()))
+  fx.warmed()
+  for (const before of [true, false]) {
+    fx.beforeVfx = before
+    for (const kind of ["burst", "impact"] as const) {
+      const done = fx.play(kind, from, kind === "burst" ? to : { at: to.at }, kind === "burst" ? "fire" : undefined)
+      const kinds = new Set<number>()
+      let matte = false, dark = false, fire = false
+      for (const mesh of fx.group.children) {
+        if (!(mesh instanceof THREE.Mesh)) continue
+        const mat = mesh.material as THREE.ShaderMaterial
+        assert.ok(keys.has(mat.customProgramCacheKey()))
+        const u = mat.uniforms
+        if (!u.uFloorY) continue
+        assert.equal(u.uFloorY.value, before ? 0 : kind === "burst" ? 4 : 2)
+        assert.equal(u.uBeforeVfx.value, before)
+        if (u.uMatte?.value) matte = true
+        if (u.uTone?.value.w) dark = true
+        if (u.uTone?.value.y) fire = true
+        const attr = mesh.geometry.attributes.aMisc
+        if (attr) for (let i = 0; i < attr.count; i++) kinds.add(attr.getX(i))
+      }
+      assert.deepEqual(kinds, new Set(before ? [6] : kind === "burst" ? [0, 1, 4] : [1, 4]))
+      assert.equal(dark, !before)
+      assert.equal(matte, !before && kind === "impact")
+      assert.equal(fire, !before && kind === "burst")
+      fx.update(2)
+      await done
+      assert.equal(fx.hasActive(), false)
+    }
+  }
+  fx.dispose()
+})
+
+test("a beam arrival and a connecting slash each pulse once, never on a held frame or in Before", async () => {
+  let hits = 0
+  const fx = new Effects({ camera: new THREE.PerspectiveCamera(), hit() {}, impact: () => hits++ })
+  const start = { at: new THREE.Vector3(-1, 1, 0) }
+  for (const before of [false, true]) {
+    fx.beforeVfx = before
+    for (const kind of ["beam", "slash"] as const) {
+      hits = 0
+      const done = fx.play(kind, start, { at: new THREE.Vector3(1, 1, 0), id: "test" }, "lightning")
+      fx.update(0.1)
+      fx.update(0)
+      assert.equal(hits, 0)
+      fx.update(0.1)
+      fx.update(0)
+      fx.update(2)
+      await done
+      assert.equal(hits, before ? 0 : 1)
+    }
+  }
+  fx.dispose()
+})

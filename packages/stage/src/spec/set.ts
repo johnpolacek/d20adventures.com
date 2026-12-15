@@ -71,6 +71,7 @@ const masonry = z
 const wood = z
   .object({
     type: z.literal("wood"),
+    ...wet,
     ...varnish,
     a: color,
     b: color,
@@ -93,6 +94,7 @@ const texture = z.string().regex(/^\/stage\/textures\/[a-z0-9][a-z0-9-]{0,79}\.(
 const painted = z
   .object({
     type: z.literal("painted"),
+    ...wet,
     ...varnish,
     map: texture,
     size: z.tuple([num(0.05, 20), num(0.05, 40)]).optional(),
@@ -558,9 +560,16 @@ export const setSpecSchema = z
           .strict()
           .optional(),
         embers: z
-          .object({ count: z.number().int().min(1).max(600), span: size(200).optional(), height: size(100).optional(), center: vec3.optional(), color: color.optional() })
+          .object({ count: z.number().int().min(1).max(600), span: size(200).optional(), height: size(100).optional(), center: vec3.optional(), color: color.optional(), sources: z.array(vec3).min(1).max(16).optional() })
           .strict()
           .optional(),
+        smoke: z.object({
+          count: z.number().int().min(1).max(160), sources: z.array(vec3).min(1).max(16),
+          height: size(30), span: size(10), opacity: unit.optional(),
+        }).strict().optional(),
+        rain: z.object({
+          count: z.number().int().min(1).max(6000), span: size(100), height: size(60), opacity: unit.optional(),
+        }).strict().optional(),
       })
       .strict()
       .default({}),

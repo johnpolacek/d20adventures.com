@@ -18,7 +18,7 @@ import { type CastMember, Standees } from "./figures/standees"
 import { V } from "./kit/geometry"
 import { createRand, hash01, hashSeed } from "./kit/rng"
 import { type CameraMove, type Ease, eased, type Impact } from "./director"
-import { birds, type Disposable, dust, embers, type LifeUpdate, land } from "./life"
+import { birds, buoyancy, type Disposable, dust, embers, type LifeUpdate, land, rain, smoke } from "./life"
 import { LookControls } from "./look"
 import { QueueLoop } from "./loops/queue"
 import { cloudShadowStrength, createShared, patchStageAtmosphere, type SharedUniforms } from "./materials/atmosphere"
@@ -286,6 +286,9 @@ export class Stage {
   private wet = -1
   private sinceWet = 0
   private extras: THREE.Object3D[] = []
+  private readonly air: ReturnType<typeof embers>[] = []
+  private readonly oldSparks: THREE.Mesh[] = []
+  private readonly boats: ReturnType<typeof buoyancy>[] = []
   private life: (LifeUpdate & Disposable)[] = []
   private disposables: Disposable[] = []
   private backdropReady: Promise<void> = Promise.resolve()
@@ -486,12 +489,24 @@ export class Stage {
     const optimized = this.flags.optimized !== false && !set.painted
     const rooms = optimized && this.flags.roomCulling !== false && set.rooms.length > 1
     const partition = rooms ? { rooms: set.rooms, minVertices: 12000 } : optimized && !set.rooms.length ? { cellSize: 32, minVertices: 24000 } : undefined
-    const built = buildSetGeometry(set, this.materials, { partition })
+    // A staged tug is a playable floor (including Battle on the Boat).
+    // Only an empty tug or a decorative skiff can move independently.
+    const float = this.motion && !set.painted ? (staging?.cast.length ? "skiffs" : "all") : undefined
+    const built = buildSetGeometry(set, this.materials, { partition, float })
     this.footprints = built.footprints
     this.sight = built.sight
     this.solids = built.footprints.filter((f) => (f.kind === "circle" ? f.r >= 1.2 : f.top === undefined && f.hw * f.hd >= 1.5))
     this.doors = doorways(built.anchors)
     this.statics = built.batch.flush(this.world)
+    for (const boat of built.boats) {
+      const meshes = boat.batch.flush(this.world)
+      this.statics.push(...meshes)
+      this.boats.push(buoyancy(meshes, boat.pivot, boat.skiff))
+      for (const mesh of meshes) this.shadowCache.addMovingRoot(mesh)
+    }
+    for (const mesh of this.statics) {
+      if ((mesh.material as THREE.Material).userData.beforeVfxOnly) this.oldSparks.push(mesh)
+    }
     if (rooms) {
       const portals = roomPortals(set.rooms, set.objects, this.doors)
       if (portals.length) {
@@ -523,7 +538,19 @@ export class Stage {
     this.backdropReady = Promise.all(backdrops.map((b) => b.ready)).then(() => undefined)
     if (set.life.birds) this.life.push(birds(this.world, this.shared, rand.fork("birds"), set.life.birds))
     if (set.life.dust) this.life.push(dust(this.world, this.shared, rand.fork("dust"), set.life.dust))
-    if (set.life.embers) this.life.push(embers(this.world, rand.fork("embers"), set.life.embers, () => this.cam.tripod?.aim ?? this.controls?.target ?? this.camera.position))
+    const focus = () => this.cam.tripod?.aim ?? this.controls?.target ?? this.camera.position
+    if (set.life.embers) {
+      const layer = embers(this.world, rand.fork("embers"), set.life.embers, focus)
+      // Preserve existing fields in older looks. New sources are tied to actual fires.
+      if (set.life.embers.sources) this.air.push(layer)
+      else this.life.push(layer)
+    }
+    if (this.motion && !set.painted) {
+      const sources = built.anchors.filter(a => a.tag === "hearth-embers").map(a => [a.x, a.y, a.z] as const)
+      if (sources.length) this.air.push(embers(this.world, rand.fork("hearth"), { count: 34, sources, span: 1.15, height: 1.12 }))
+      if (set.life.smoke) this.air.push(smoke(this.world, rand.fork("smoke"), set.life.smoke))
+      if (set.life.rain) this.air.push(rain(this.world, rand.fork("rain"), set.life.rain, () => this.camera.position))
+    }
 
     const maxAnisotropy = renderer.capabilities.getMaxAnisotropy()
     this.crowd = new Crowd({
@@ -615,6 +642,10 @@ export class Stage {
     }
     this.pipeline = new Pipeline(renderer, this.scene, this.camera, this.shared.beforeShadows, this.shared.beforePost, set.atmosphere.post)
     this.pipeline.attachVfx(this.effects.group, () => this.effects.hasActive())
+    for (const mesh of this.statics) {
+      if ((mesh.material as THREE.Material).userData.vfxSoftDepth) this.pipeline.softSet.push(mesh)
+    }
+    for (const layer of this.air) if (layer.points.userData.vfxSoftDepth) this.pipeline.softSet.push(layer.points)
     this.pipeline.paint.warmth = set.atmosphere.grade === "warm" ? 1 : 0
     this.shared.warmth.value = this.pipeline.paint.warmth
     const mask = () =>
@@ -1895,6 +1926,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.crowd.setMode(f.crowd)
     this.crowd.setRadius(f.cardRadius ?? t.cardRadius)
     this.effects.setTier(this.tier)
+    for (const layer of this.air) layer.budget(this.tier)
     p.vfxSoftDepth = this.tier !== "mobile"
     p.impact.reducedMotion = !this.motion || this.tier === "mobile"
     this.syncShadowLights(Math.min(t.shadow, this.shadowCap))
@@ -1997,7 +2029,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
             if (ok) l.finish()
           })
         }
-      this.shared.time.value += dt
+      this.shared.time.value += this.stop > 0 ? dt * HOLD.rate : dt
       this.crowd.update(dt, PEOPLE_STILL)
       for (const f of this.life) f(this.shared.time.value)
     }
@@ -2180,6 +2212,19 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     return key
   }
   render() {
+    const before = this.shared.beforeVfx.value
+    this.effects.beforeVfx = this.pipeline.impact.beforeVfx = before
+    for (const mesh of this.oldSparks) mesh.visible = before
+    for (const layer of this.air) {
+      layer.points.visible = this.motion && !before && !(layer.points.name === "rain" && this.heard)
+      if (layer.points.visible) layer(this.shared.time.value)
+      else if (this.frame === 0) {
+        // Warm the real HDR variant even when the library opens in Before.
+        layer.points.visible = true
+        layer.points.geometry.setDrawRange(0, 0)
+      }
+    }
+    for (const boat of this.boats) boat(this.shared.time.value, this.motion && !before)
     if (this.shared.beforeAA.value !== this.pipeline.beforeAA) {
       const scaled = this.resolution.scale !== 1
       this.syncAA()
@@ -2211,6 +2256,14 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.pipeline.render()
     } finally {
       rooms?.end()
+    }
+    if (this.frame === 0) {
+      for (const layer of this.air) {
+        if (layer.points.geometry.drawRange.count === 0) {
+          layer.points.visible = false
+          layer.budget(this.tier)
+        }
+      }
     }
     this.effects.warmed()
     this.stats0 = { calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
@@ -2375,18 +2428,19 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     // A spell a figure has just cast flies from the hand it cast with.
     const aim = to === undefined ? undefined : this.endOf(to).at
     const hand = cast && aim && (kind === "bolt" || kind === "beam") ? this.models.handAt(from, aim) : null
-    const start = hand ? { at: hand, id: from, hand: true } : this.chest(from)
+    const start: EffectEnd = hand ? { at: hand, id: from, hand: true, floor: this.member(from).y ?? 0 } : this.chest(from)
     if (cast && (kind === "sense" || kind === "inspect")) start.source = () => this.models.handAt(from, aim ?? start.at)
     let end = to === undefined ? undefined : this.endOf(to)
     if (end && miss) {
       const away = end.at.clone().sub(start.at).setY(0)
       const side = new THREE.Vector3(away.z, 0, -away.x).normalize()
       end = {
+        floor: end.floor,
         at: end.at
           .clone()
           .addScaledVector(side, 0.9)
           .addScaledVector(away.normalize(), 1.2)
-          .setY(end.at.y * 0.8),
+          .setY((end.floor ?? 0) + (end.at.y - (end.floor ?? 0)) * 0.8),
       }
     }
     return this.effects.play(kind, start, end, element, shot)
@@ -2649,6 +2703,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose()
       })
     for (const l of this.life) l.dispose()
+    for (const l of this.air) l.dispose()
     for (const d of this.disposables) d.dispose()
     this.crowd.dispose()
     this.standees.dispose()

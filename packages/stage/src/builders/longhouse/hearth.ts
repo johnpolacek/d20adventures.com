@@ -266,6 +266,10 @@ export const greatHearth = defineBuilder(z.object({}).strict(), (ctx) => {
       h = rand(0.284, 0.693)
     f.sheet(M.fire, x, 0.276 + h / 2, rand(-0.282, -0.115), rand(0.211, 0.441), h, rand(-0.9, 0.9))
   }
+  // The old sparks have a dedicated batch, visible only in Before. Keep
+  // consuming their random stream so the woodpile stays exactly in place.
+  ctx.anchor("hearth-embers", 0, 0.26, -0.16)
+  M.spark.userData.beforeVfxOnly = true
   for (let i = 0; i < 34; i++) f.sphere(M.spark, rand(-0.821, 0.689), rand(0.334, 1.302), rand(-0.297, -0.086), 0.003, rand(0.003, 0.009), 0.003, 5)
 
   for (let j = 0; j < 4; j++)

@@ -429,6 +429,8 @@
       "seed": 23.4
     },
     "cobbles": {
+      "wetness": 0.79,
+      "rain": 0.58,
       "type": "masonry",
       "a": "#3e4246",
       "b": "#4a4e52",
@@ -447,6 +449,8 @@
       "roughness": 0.3
     },
     "gutter": {
+      "wetness": 0.91,
+      "rain": 0.58,
       "type": "masonry",
       "a": "#3a3836",
       "b": "#44403c",
@@ -712,6 +716,8 @@
       "grime": 0.8
     },
     "flags": {
+      "wetness": 0.73,
+      "rain": 0.58,
       "type": "masonry",
       "a": "#4e4c48",
       "b": "#5a5650",
@@ -729,6 +735,7 @@
       "roughness": 0.4
     },
     "quayFace": {
+      "wetness": 0.56,
       "type": "masonry",
       "a": "#3a3c3a",
       "b": "#44463e",
@@ -744,6 +751,7 @@
       "grime": 2.6
     },
     "harbour": {
+      "rain": 0.58,
       "type": "water",
       "color": "#1e2830",
       "reflect": 5,
@@ -793,6 +801,7 @@
       "grime": 1.4
     },
     "deck": {
+      "wetness": 0.58,
       "type": "painted",
       "map": "/stage/textures/boards-weathered.jpg",
       "tint": "#8a8070",
@@ -2174,6 +2183,8 @@
     }
   },
   "life": {
+    "embers": {"count": 30, "sources": [[-3.8, 2.5, 11.0], [3.8, 2.5, 4.0], [-3.8, 2.5, -3.0], [3.8, 2.5, -10.0], [-3.8, 2.5, -17.0], [3.73, 2.8, -22.8]], "span": 0.37, "height": 0.69, "color": "#ff9b43"},
+    "rain": {"count": 1798, "span": 21, "height": 13, "opacity": 0.26},
     "dust": {
       "count": 360,
       "box": [

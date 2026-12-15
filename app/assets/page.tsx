@@ -900,7 +900,11 @@ export default function PipelinePage() {
               <p>
                 In new interiors we start with the light sources a player can see. At the{" "}
                 <a href={`${LIBRARY}?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=current`}>Dragonbone Inn</a>, firelight grazes the hearth stones,
-                a chandelier lights the table and a lantern warms the wall. We save the shadows of the room and update the shadows of the people as they move.
+                embers and smoke rise past the cauldron and a chandelier lights the table. We save the shadows of the room and update the shadows of the people as they move.
+              </p>
+              <p>
+                Rain dimples the water at <a href={`${LIBRARY}?env=mordava-river-pier&view=stage&scene=empty&shot=pier`}>Mordava River Pier</a> and collects between the boards.
+                Press F in either place to see what the effects add.
               </p>
               <p>
                 The game takes a picture in six directions from the middle of the room. That gives the shadows some of the room’s color and the metal on a figure or prop

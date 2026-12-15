@@ -169,6 +169,7 @@ export class Effects {
   private soft: THREE.Texture | null = null
   private disposed = false
   private lightOwner: Live | null = null
+  beforeVfx = false
   private tier: TierName = "high"
   private viewportH = 900
   private warmup: WarmupPack
@@ -180,6 +181,12 @@ export class Effects {
     this.group.add(this.warmup.group)
   }
 
+  private ground(at: EffectEnd) {
+    return this.beforeVfx ? 0 : (at.floor ?? 0)
+  }
+  private physics(at: EffectEnd) {
+    return { floorY: this.ground(at), beforeVfx: this.beforeVfx }
+  }
   setTier(tier: TierName) {
     this.tier = tier
   }
@@ -275,7 +282,7 @@ export class Effects {
   // `shot`: what an arrow's flight carries instead, a stone from a sling or a thrown knife (stage.ts).
   async play(kind: EffectKind, from: EffectEnd, to: EffectEnd | undefined, element?: Element, shot?: Shot): Promise<void> {
     if (this.disposed) return
-    const target = to ?? from
+    const target = { ...(to ?? from), floor: to?.floor ?? from.floor ?? 0 }
     const flies = kind === "arrow" ? shot : undefined
     const panAt = kind === "arrow" || kind === "bolt" || kind === "aura" || kind === "sparkles" ? from.at : target.at
     this.host.event?.({ type: "effect", kind, element, phase: "start", struck: !!target.id, pan: stereoPan(this.host.camera, panAt), ...(flies ? { shot: flies } : {}) })
@@ -618,6 +625,7 @@ export class Effects {
       }
     }
     const cloud = createParticleCloud(seeds, pal, {
+      ...this.physics(to),
       gravity: el === "fire" ? -0.4 : el === "frost" ? 0.6 : 0.3,
       drag: 1.6,
       curl: el === "lightning" ? 0.15 : 0.35,
@@ -752,7 +760,7 @@ export class Effects {
         ? createGroundMark(pal, { radius: el === "frost" ? 1.15 : 1.05, intensity: 1.3 })
         : null
     if (targetGround) {
-      targetGround.mesh.position.set(b.x, 0.035, b.z)
+      targetGround.mesh.position.set(b.x, this.ground(to) + 0.035, b.z)
       objects.push(targetGround.mesh)
       disposers.push(() => targetGround.dispose())
     }
@@ -792,7 +800,7 @@ export class Effects {
         const v = new THREE.Vector3(rnd(1), rng(0.1, 1.1), rnd(1)).normalize().multiplyScalar(rng(1.2, 2.8)).addScaledVector(dir, 0.6)
         shardSeeds.push({ x: b.x, y: b.y, z: b.z, birth: ARRIVE + rng(0, 0.14), vx: v.x, vy: v.y, vz: v.z, life: rng(0.55, 0.95), size: rng(0.09, 0.18) })
       }
-      shardBurst = createShardBurst(shardSeeds, pal, { gravity: 4.2 })
+      shardBurst = createShardBurst(shardSeeds, pal, { ...this.physics(to), gravity: 4.2 })
       objects.push(shardBurst.mesh)
       disposers.push(() => shardBurst!.dispose())
     }
@@ -894,6 +902,7 @@ export class Effects {
       }
     }
     const cloud = createParticleCloud(seeds, pal, {
+      ...this.physics(to),
       gravity: el === "lightning" ? 3.2 : el === "fire" ? -0.35 : el === "frost" ? 0.45 : 0.5,
       drag: el === "lightning" ? 1.8 : 1.25,
       curl: el === "lightning" ? 0.15 : 0.38,
@@ -999,6 +1008,7 @@ export class Effects {
 
         if (!struck && head >= 1) {
           struck = true
+          if (!this.beforeVfx) this.host.impact?.({ worldPos: b, duration: 0.32, shockwave: 0.18, flash: 0.12, chroma: 0.0016, colorB: pal.core })
           if (to.id) this.host.hit(to.id, color, 0.9)
         }
       },
@@ -1014,6 +1024,7 @@ export class Effects {
     const pal = paletteOf("fire")
     const color = effectColor("fire", "steel")
     const center = at.at.clone()
+    const floor = this.ground(at)
     const D = 1.05
     const radius = 1.35 * scale
     const disposers: (() => void)[] = []
@@ -1027,7 +1038,7 @@ export class Effects {
       wobble: 0.45 * scale,
       grain: 0.65,
     })
-    fireBed.mesh.position.set(center.x, 0.035, center.z)
+    fireBed.mesh.position.set(center.x, this.ground(at) + 0.035, center.z)
     objects.push(fireBed.mesh)
     disposers.push(() => fireBed.dispose())
 
@@ -1038,7 +1049,7 @@ export class Effects {
       width: 0.26 * scale,
       wobble: 0.14 * scale,
     })
-    flareRing.mesh.position.set(center.x, 0.05, center.z)
+    flareRing.mesh.position.set(center.x, this.ground(at) + 0.05, center.z)
     objects.push(flareRing.mesh)
     disposers.push(() => flareRing.dispose())
 
@@ -1061,7 +1072,7 @@ export class Effects {
         const s0 = rng(0.24, 0.42) * scale
         seeds.push({
           x: sx + rnd(0.22 * scale),
-          y: 0.18 + rnd(0.1 * scale),
+          y: floor + 0.18 + rnd(0.1 * scale),
           z: sz + rnd(0.22 * scale),
           birth: rng(0, 0.08),
           vx: Math.sin(a) * spd,
@@ -1088,7 +1099,7 @@ export class Effects {
         const s0 = rng(0.16, 0.32) * scale
         seeds.push({
           x: sx + rnd(0.18 * scale),
-          y: 0.14 + rnd(0.08 * scale),
+          y: floor + 0.14 + rnd(0.08 * scale),
           z: sz + rnd(0.18 * scale),
           birth,
           vx: Math.sin(a) * spd,
@@ -1107,7 +1118,7 @@ export class Effects {
         const es = rng(0.045, 0.085) * scale
         seeds.push({
           x: sx + rnd(0.3 * scale),
-          y: 0.15,
+          y: floor + 0.15,
           z: sz + rnd(0.3 * scale),
           birth,
           vx: Math.sin(a) * spd,
@@ -1121,7 +1132,40 @@ export class Effects {
         })
       }
     }
+    // Keep the clump distribution and eruption timing. The trailing puffs
+    // expand into the space left by the flames as their tips burn away.
+    const smoke: ParticleSeed[] = []
+    if (!this.beforeVfx) {
+      for (const [i, seed] of seeds.entries()) {
+        if (seed.size0 < 0.1 * scale || i % 5 === 0) {
+          seed.kind = 1
+          seed.size0 = 0.034 * scale
+          seed.size1 = 0.009 * scale
+          seed.spin = 0.046
+          seed.vx *= 3
+          seed.vz *= 3
+          seed.vy *= 1.45
+        } else {
+          seed.kind = 0
+          seed.size0 *= 1.48
+          seed.spin = rnd(1.25)
+          if (i % 4 === 1) smoke.push({
+            ...seed, kind: 4, birth: seed.birth + 0.08, y: seed.y + 0.26 * scale,
+            vy: seed.vy * 0.74, size0: 0.24 * scale, size1: 0.84 * scale, life: 0.78,
+          })
+        }
+      }
+    }
+    const plume = smoke.length ? createParticleCloud(smoke, {
+      ...pal, dark: new THREE.Color("#211c21"), primary: new THREE.Color("#775344"),
+    }, { ...this.physics(at), smokeDarken: true, puffOpacity: 0.58, curl: 0.4, renderOrder: 7 }) : null
+    if (plume) {
+      objects.push(plume.mesh)
+      disposers.push(() => plume.dispose())
+    }
     const cloud = createParticleCloud(seeds, fireCloudPal, {
+      useFireRamp: !this.beforeVfx,
+      ...this.physics(at),
       gravity: -1.65,
       drag: 1.45,
       curl: 0.22,
@@ -1149,6 +1193,7 @@ export class Effects {
         const rt = Math.min(1, s / 0.7)
         fireBed.update({ strength: Math.exp(-s / 0.15) * 1.1 + 0.55 * fade(t, 0.05, 0.55), time: s, front: 1 })
         flareRing.update({ strength: 0.85 * groundFlare(rt), time: s, front: groundSpread(rt) })
+        plume?.update(s, { alpha: fade(t, 0.02, 0.78), viewportH: this.viewportH })
         cloud.update(s, { alpha: 1, viewportH: this.viewportH })
         this.lamp(self, center, pal.light, 5.0 * scale * Math.pow(1 - t, 1.3))
       },
@@ -1180,7 +1225,7 @@ export class Effects {
 
     // 2. Ground shock ring
     const ring = createShockSprite(pal, 3, { scale: 0.4 * scale })
-    ring.mesh.position.set(center.x, 0.05, center.z)
+    ring.mesh.position.set(center.x, this.ground(at) + 0.05, center.z)
     objects.push(ring.mesh)
     disposers.push(() => ring.dispose())
 
@@ -1192,7 +1237,7 @@ export class Effects {
 
     // 4. Elemental ground mark (scorch / frost fern / Lichtenberg / SDF sigil / nature bloom)
     const mark = createGroundMark(pal, { radius: 1.55 * scale, intensity: 1.35 })
-    mark.mesh.position.set(center.x, 0.035, center.z)
+    mark.mesh.position.set(center.x, this.ground(at) + 0.035, center.z)
     objects.push(mark.mesh)
     disposers.push(() => mark.dispose())
 
@@ -1207,7 +1252,7 @@ export class Effects {
       const dz = Math.sin(phi) * Math.sin(th)
       const spd = rng(1.4, 4.4) * scale
       const ox = center.x + dx * 0.14 * scale
-      const oy = Math.max(0.1, center.y + dy * 0.14 * scale)
+      const oy = Math.max(this.ground(at) + 0.1, center.y + dy * 0.14 * scale)
       const oz = center.z + dz * 0.14 * scale
       const birth = rng(0, 0.08)
 
@@ -1271,6 +1316,7 @@ export class Effects {
       }
     }
     const cloud = createParticleCloud(seeds, pal, {
+      ...this.physics(at),
       gravity: el === "frost" ? 1.1 : el === "lightning" ? 3.5 : 1.4,
       drag: 1.75,
       curl: 0.35,
@@ -1292,7 +1338,7 @@ export class Effects {
         const spd = rng(1.5, 4.2) * scale
         shardSeeds.push({
           x: center.x + rnd(0.12),
-          y: Math.max(0.15, center.y + rnd(0.12)),
+          y: Math.max(this.ground(at) + 0.15, center.y + rnd(0.12)),
           z: center.z + rnd(0.12),
           birth: rng(0, 0.05),
           vx: Math.cos(a) * spd,
@@ -1302,7 +1348,7 @@ export class Effects {
           size: rng(0.09, 0.2) * scale,
         })
       }
-      shardBurst = createShardBurst(shardSeeds, pal, { gravity: 6.2 })
+      shardBurst = createShardBurst(shardSeeds, pal, { ...this.physics(at), gravity: 6.2 })
       objects.push(shardBurst.mesh)
       disposers.push(() => shardBurst!.dispose())
     }
@@ -1313,7 +1359,7 @@ export class Effects {
       for (let i = 0; i < nArcs; i++) {
         const ang = (i / nArcs) * Math.PI * 2 + rng(-0.4, 0.4)
         const rad = rng(1.15, 1.75) * scale
-        const end = new THREE.Vector3(center.x + Math.cos(ang) * rad, 0.08, center.z + Math.sin(ang) * rad)
+        const end = new THREE.Vector3(center.x + Math.cos(ang) * rad, this.ground(at) + 0.08, center.z + Math.sin(ang) * rad)
         const bolt = createLightningBolt(pal, { branches: 2, subBranches: 1 })
         objects.push(bolt.mesh)
         disposers.push(() => bolt.dispose())
@@ -1386,15 +1432,15 @@ export class Effects {
     const el: Element = element ?? "radiant"
     const pal = paletteOf(el)
     const color = effectColor(element, "radiant")
-    const base = new THREE.Vector3(at.at.x, 0, at.at.z)
-    const height = Math.max(1.65, at.at.y * 1.75)
+    const base = new THREE.Vector3(at.at.x, this.ground(at), at.at.z)
+    const height = Math.max(1.65, (at.at.y - base.y) * 1.75)
     const D = 1.9
     const disposers: (() => void)[] = []
     const objects: THREE.Object3D[] = []
 
     // 1. Ground sigil / elemental seal at feet
     const sigil = createGroundMark(pal, { radius: 0.95, intensity: 1.35 })
-    sigil.mesh.position.set(base.x, 0.035, base.z)
+    sigil.mesh.position.set(base.x, base.y + 0.035, base.z)
     objects.push(sigil.mesh)
     disposers.push(() => sigil.dispose())
 
@@ -1434,7 +1480,9 @@ export class Effects {
         seeds.push({ x: base.x, y: oy, z: base.z, birth, vx: 0, vy: rng(0.65, 1.35), vz: 0, life, size0: isStar ? rng(0.06, 0.12) : rng(0.065, 0.12), size1: 0.015, kind: isStar ? 2 : 3, swirlR, swirlW })
       }
     }
+    for (const seed of seeds) seed.y += this.ground(at)
     const cloud = createParticleCloud(seeds, pal, {
+      ...this.physics(at),
       gravity: 0,
       drag: 0.2,
       curl: 0.18,
@@ -1487,8 +1535,8 @@ export class Effects {
         if (auraArc) {
           const step = Math.floor(s / 0.14)
           const ang = step * 2.1
-          arcA.set(base.x + Math.cos(ang) * 0.62, 0.12, base.z + Math.sin(ang) * 0.62)
-          arcB.set(base.x + Math.cos(ang + 1.3) * 0.52, height * 0.88, base.z + Math.sin(ang + 1.3) * 0.52)
+          arcA.set(base.x + Math.cos(ang) * 0.62, base.y + 0.12, base.z + Math.sin(ang) * 0.62)
+          arcB.set(base.x + Math.cos(ang + 1.3) * 0.52, base.y + height * 0.88, base.z + Math.sin(ang + 1.3) * 0.52)
           auraArc.set({
             a: arcA,
             b: arcB,
@@ -1539,7 +1587,9 @@ export class Effects {
         seeds.push({ x: at.at.x, y: oy, z: at.at.z, birth, vx: 0, vy, vz: 0, life, size0: isStar ? rng(0.065, 0.135) : rng(0.06, 0.12), size1: 0.015, kind: isStar ? 2 : 3, swirlR, swirlW })
       }
     }
+    for (const seed of seeds) seed.y += this.ground(at)
     const cloud = createParticleCloud(seeds, pal, {
+      ...this.physics(at),
       gravity: 0,
       drag: 0.25,
       curl: 0.22,
@@ -1559,7 +1609,7 @@ export class Effects {
 
     // Subtle ground shimmer ring
     const ring = createGroundMark(pal, { radius: 0.72, intensity: 0.75 })
-    ring.mesh.position.set(at.at.x, 0.035, at.at.z)
+    ring.mesh.position.set(at.at.x, this.ground(at) + 0.035, at.at.z)
     objects.push(ring.mesh)
     disposers.push(() => ring.dispose())
 
@@ -1603,6 +1653,7 @@ export class Effects {
         this.lamp(self, at.at, color, 1.8 * (1 - t))
         if (!struck && t > 0.35) {
           struck = true
+          if (at.id && !this.beforeVfx) this.host.impact?.({ worldPos: at.at, duration: 0.23, shockwave: 0.14, flash: 0.08, chroma: 0.0012, colorB: color })
           if (at.id) this.host.hit(at.id, element ? color : COLORS.blood, 1)
         }
       },
@@ -1627,7 +1678,7 @@ export class Effects {
       width: 0.3 * scale,
       wobble: 0.15 * scale,
     })
-    ring.mesh.position.set(center.x, 0.045, center.z)
+    ring.mesh.position.set(center.x, this.ground(at) + 0.045, center.z)
     objects.push(ring.mesh)
     disposers.push(() => ring.dispose())
 
@@ -1640,7 +1691,8 @@ export class Effects {
       ? { ...basePal, dark: basePal.secondary, primary: basePal.primary, core: basePal.core }
       : { ...basePal, dark: new THREE.Color("#8a2822"), primary: new THREE.Color("#ff7a1a"), core: new THREE.Color("#e9e2cf") }
 
-    const nDebris = scaleCount(26, this.tier, 10)
+    const legacy = this.beforeVfx
+    const nDebris = legacy ? scaleCount(26, this.tier, 10) : Math.round(22 * tierBudget(this.tier).shards)
     const debrisSeeds: ParticleSeed[] = []
     for (let i = 0; i < nDebris; i++) {
       const a = baseAngle + rnd(1.2)
@@ -1648,7 +1700,7 @@ export class Effects {
       const s0 = rng(0.08, 0.2) * scale
       debrisSeeds.push({
         x: center.x + rnd(0.15 * scale),
-        y: Math.max(0.2, center.y + rnd(0.15 * scale)),
+        y: Math.max(this.ground(at) + 0.2, center.y + rnd(0.15 * scale)),
         z: center.z + rnd(0.15 * scale),
         birth: 0,
         vx: Math.sin(a) * spd,
@@ -1661,25 +1713,29 @@ export class Effects {
         seed: rng(0.0, 0.35),
       })
     }
-    const debrisCloud = createParticleCloud(debrisSeeds, debrisPal, {
-      gravity: 9.5,
-      drag: 2.2,
-      curl: 0.08,
-      emissive: 1.25,
-    })
-    objects.push(debrisCloud.mesh)
-    disposers.push(() => debrisCloud.dispose())
+    const debrisCloud = legacy ? createParticleCloud(debrisSeeds, debrisPal, {
+      ...this.physics(at), gravity: 9.5, drag: 2.2, curl: 0.08, emissive: 1.25,
+    }) : null
+    const earth = { ...basePal, dark: new THREE.Color("#352b2a"), primary: new THREE.Color("#bd9c74") }
+    const chunks = legacy ? null : createShardBurst(debrisSeeds.map(seed => ({
+      ...seed, vx: seed.vx * 0.68, vz: seed.vz * 0.68, vy: seed.vy * 0.62,
+      size: seed.size0 * 1.18, life: rng(0.72, 0.88),
+    })), earth, { ...this.physics(at), gravity: 14, matte: true })
+    const sparks = legacy ? null : createParticleCloud(debrisSeeds.slice(0, scaleCount(9, this.tier)).map(seed => ({
+      ...seed, kind: 1, spin: 0.045, size0: 0.028 * scale, size1: 0.008, vy: seed.vy - 2.2, life: 0.74,
+    })), { ...debrisPal, primary: new THREE.Color("#ffb35a"), core: new THREE.Color("#fff7df") },
+    { ...this.physics(at), gravity: 12, drag: 0.7, emissive: 3.6, curl: 0 })
 
-    const nWisps = scaleCount(34, this.tier, 12)
+    const nWisps = legacy ? scaleCount(34, this.tier, 12) : scaleCount(15, this.tier)
     const wispSeeds: ParticleSeed[] = []
     for (let i = 0; i < nWisps; i++) {
       const a = Math.random() * Math.PI * 2
-      const isEmber = i < nWisps * 0.55
+      const isEmber = legacy && i < nWisps * 0.55
       const spd = (isEmber ? rng(1.0, 4.0) : rng(0.4, 2.1)) * scale
       const s0 = (isEmber ? rng(0.055, 0.13) : rng(0.11, 0.26)) * scale
       wispSeeds.push({
         x: center.x + rnd((isEmber ? 0.28 : 0.16) * scale),
-        y: Math.max(0.25, center.y + rnd(0.2 * scale)),
+        y: Math.max(this.ground(at) + 0.25, center.y + rnd(0.2 * scale)),
         z: center.z + rnd((isEmber ? 0.28 : 0.16) * scale),
         birth: 0,
         vx: Math.sin(a) * spd,
@@ -1687,19 +1743,25 @@ export class Effects {
         vz: Math.cos(a) * spd,
         life: isEmber ? rng(0.35, 0.82) : rng(0.42, 0.85),
         size0: s0,
-        size1: s0 * 0.35,
-        kind: 6,
+        size1: legacy ? s0 * 0.35 : rng(0.38, 0.7) * scale,
+        kind: legacy ? 6 : 4,
         seed: isEmber ? rng(0.45, 0.85) : rng(0.75, 1.0),
       })
     }
-    const wispCloud = createParticleCloud(wispSeeds, debrisPal, {
-      gravity: element === "lightning" || element === "frost" ? 3.5 : -1.6,
+    const wispCloud = createParticleCloud(wispSeeds, legacy ? debrisPal : earth, {
+      ...this.physics(at),
+      smokeDarken: !legacy,
+      puffOpacity: 0.48,
+      gravity: !legacy ? 0 : element === "lightning" || element === "frost" ? 3.5 : -1.6,
       drag: 1.35,
       curl: 0.22,
       emissive: 1.4,
     })
-    objects.push(wispCloud.mesh)
-    disposers.push(() => wispCloud.dispose())
+    for (const part of [debrisCloud, chunks, sparks, wispCloud]) {
+      if (!part) continue
+      objects.push(part.mesh)
+      disposers.push(() => part.dispose())
+    }
 
     if (at.id) this.host.hit(at.id, element ? color : COLORS.blood, scale)
     this.host.impact?.({
@@ -1718,7 +1780,9 @@ export class Effects {
         const s = t * D
         const rt = Math.min(1, s / 0.4)
         ring.update({ strength: 0.95 * groundFlare(rt), time: s, front: groundSpread(rt) })
-        debrisCloud.update(s, { alpha: 1, viewportH: this.viewportH })
+        chunks?.update(s)
+        sparks?.update(s, { viewportH: this.viewportH })
+        debrisCloud?.update(s, { alpha: 1, viewportH: this.viewportH })
         wispCloud.update(s, { alpha: 1, viewportH: this.viewportH })
         this.lamp(self, center, ringColor, 4.0 * scale * Math.exp(-s / 0.14))
       },
@@ -1783,7 +1847,9 @@ export class Effects {
     }
 
     const darkMist = element === "shadow" || element === "fire" || element === "lightning"
+    for (const seed of seeds) seed.y += this.ground(at)
     const cloud = createParticleCloud(seeds, pal, {
+      ...this.physics(at),
       gravity: element === "frost" ? 0.12 : 0,
       drag: 0.55,
       curl: 0.35,
@@ -1798,7 +1864,7 @@ export class Effects {
 
     // Subtle ground fog/elemental ring beneath the mist
     const ground = createGroundMark(pal, { radius: 1.75, intensity: element ? 0.75 : 0.35 })
-    ground.mesh.position.set(at.at.x, 0.035, at.at.z)
+    ground.mesh.position.set(at.at.x, this.ground(at) + 0.035, at.at.z)
     objects.push(ground.mesh)
     disposers.push(() => ground.dispose())
 
@@ -1826,8 +1892,8 @@ export class Effects {
           const step = Math.floor(s / 0.36)
           const phase = (s % 0.36) / 0.36
           const flash = phase < 0.38 ? (1 - phase / 0.38) * k : 0
-          arcA.set(at.at.x + Math.cos(step * 2.3) * 0.9, 0.6 + (step % 2) * 0.5, at.at.z + Math.sin(step * 2.3) * 0.9)
-          arcB.set(at.at.x - Math.cos(step * 2.3) * 0.9, 1.1, at.at.z - Math.sin(step * 2.3) * 0.9)
+          arcA.set(at.at.x + Math.cos(step * 2.3) * 0.9, this.ground(at) + 0.6 + (step % 2) * 0.5, at.at.z + Math.sin(step * 2.3) * 0.9)
+          arcB.set(at.at.x - Math.cos(step * 2.3) * 0.9, this.ground(at) + 1.1, at.at.z - Math.sin(step * 2.3) * 0.9)
           stormArc.set({
             a: arcA,
             b: arcB,

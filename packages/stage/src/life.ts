@@ -1,4 +1,8 @@
 import * as THREE from "three"
+import type { TierName } from "./quality"
+import type { SetSpec } from "./spec/set"
+import { DEPTH_FADE_GLSL, scaleCount, sharedVfxDepthUniforms } from "./spell-vfx"
+import { sharedVfxAtlas } from "./vfx-textures"
 import { TAU } from "./kit/geometry"
 import type { Rand } from "./kit/rng"
 import { type SharedUniforms, stageMaterial } from "./materials/atmosphere"
@@ -123,91 +127,184 @@ vLit = smoothstep(.35, .95, sin(uTime * (.5 + phase * .9) + phase * 40.0));`
   return update
 }
 
-// Rising, swaying, flickering embers wrapping toroidally around a focus point in one GPU draw call.
-// Adapted from The Lost Storm (`src/render/embers.ts`), Copyright (c) 2026 The Lost Storm contributors (MIT License),
-// with an eye-level `gl_PointSize` ceiling so lens-hugging embers stay sparks instead of blooming into discs.
+// Seed once at the largest budget. Tier changes only adjust the draw range.
+// A source is repeated round-robin so even the smallest tier lights every fire.
+type Layer = LifeUpdate & Disposable & { points: THREE.Points; budget: (tier: TierName) => void }
+type Source = readonly [number, number, number]
+type Focus = () => { x: number; y: number; z: number }
+
+function air(
+  root: THREE.Object3D, rand: Rand, name: string, count: number, sources: readonly Source[],
+  material: THREE.ShaderMaterial, tick: LifeUpdate
+): Layer {
+  const n = scaleCount(count, "ultra", 1)
+  const seed = new Float32Array(n * 4)
+  const pos = new Float32Array(n * 3)
+  for (let i = 0; i < seed.length; i++) seed[i] = rand()
+  for (let i = 0; i < n; i++) pos.set(sources[i % sources.length], i * 3)
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3))
+  geometry.setAttribute("seed", new THREE.BufferAttribute(seed, 4))
+  const points = new THREE.Points(geometry, material)
+  points.name = name
+  points.renderOrder = 9
+  points.frustumCulled = false
+  root.add(points)
+  const budget = (tier: TierName) => geometry.setDrawRange(0, scaleCount(count, tier, 1))
+  budget("high")
+  return Object.assign(tick, {
+    points, budget,
+    dispose() {
+      points.removeFromParent()
+      geometry.dispose()
+      material.dispose()
+    },
+  })
+}
+
+// Rising, swaying embers adapted from The Lost Storm (MIT). A local fire has
+// fixed sources. A wide field wraps around the shot's focus as the camera moves.
 export function embers(
-  root: THREE.Object3D,
-  rand: Rand,
-  o: { count: number; span?: number; height?: number; center?: readonly [number, number, number]; color?: string },
-  focus?: () => { x: number; y: number; z: number }
-): LifeUpdate & Disposable {
-  const count = Math.max(1, Math.round(o.count))
-  const span = o.span ?? 14
-  const height = o.height ?? 6
-  const c = new THREE.Color(o.color ?? "#ff7a2a")
-  const seeds = new Float32Array(count * 4)
-  for (let i = 0; i < seeds.length; i++) seeds[i] = rand()
-
-  const g = new THREE.BufferGeometry()
-  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3))
-  g.setAttribute("seed", new THREE.BufferAttribute(seeds, 4))
-
-  const glslNum = (v: number) => (Number.isInteger(v) ? `${v}.0` : `${v}`)
+  root: THREE.Object3D, rand: Rand,
+  o: { count: number; span?: number; height?: number; center?: Source; sources?: readonly Source[]; color?: string },
+  focus?: Focus
+): Layer {
   const uTime = { value: 0 }
-  const uFocus = { value: new THREE.Vector3(o.center?.[0] ?? 0, o.center?.[1] ?? 0.05, o.center?.[2] ?? 0) }
+  const uFocus = { value: new THREE.Vector3(...(o.center ?? [0, 0.05, 0] as const)) }
   const m = new THREE.ShaderMaterial({
-    uniforms: { uTime, uFocus, uScale: { value: 520 } },
+    uniforms: {
+      uTime, uFocus, uSpan: { value: o.span ?? 14 }, uHeight: { value: o.height ?? 6 },
+      uColor: { value: new THREE.Color(o.color ?? "#ff7a2a") }, uLocal: { value: !!o.sources },
+    },
     vertexShader: /* glsl */ `
 attribute vec4 seed;
-uniform float uTime;
+uniform float uTime, uSpan, uHeight;
 uniform vec3 uFocus;
-uniform float uScale;
+uniform bool uLocal;
 varying float vAlpha;
-float wrapAround(float home, float focus) {
-  return focus + (fract((home - focus) / ${glslNum(span)} + 0.5) - 0.5) * ${glslNum(span)};
-}
 void main() {
-  float rise = fract(seed.y + uTime * 0.55 * (0.6 + seed.w * 0.8) / ${glslNum(height)});
-  float sway = sin(uTime * 0.7 * (0.5 + seed.w) + seed.z * 6.2832) * 0.45;
-  vec3 at = vec3(
-    wrapAround(seed.x * ${glslNum(span)} + sway, uFocus.x),
-    uFocus.y + rise * ${glslNum(height)},
-    wrapAround(seed.z * ${glslNum(span)} - sway * 0.6, uFocus.z)
-  );
-  vec2 reach = abs(at.xz - uFocus.xz) / (${glslNum(span)} * 0.5);
+  float rise = fract(seed.y + uTime * 0.55 * (0.6 + seed.w * 0.8) / uHeight);
+  float sway = sin(uTime * 0.7 * (0.5 + seed.w) + seed.z * 6.2832);
+  vec3 at = uLocal ? position : uFocus;
+  vec2 shift = vec2(1.0, -0.6) * sway;
+  vec2 offset = uLocal ? (seed.xz - 0.5 + shift * rise * 0.18) * uSpan
+    : (fract(seed.xz + (shift * 0.45 - uFocus.xz) / uSpan + 0.5) - 0.5) * uSpan;
+  at.xz += offset;
+  at.y += rise * uHeight;
+  vec2 reach = abs(offset) / (uSpan * 0.5);
   float edge = 1.0 - smoothstep(0.68, 1.0, max(reach.x, reach.y));
   float life = smoothstep(0.0, 0.12, rise) * (1.0 - smoothstep(0.55, 1.0, rise));
-  float flicker = 0.65 + 0.35 * sin(uTime * 5.5 * (0.7 + seed.w) + seed.x * 40.0);
-  vAlpha = edge * life * flicker;
+  vAlpha = edge * life * (0.65 + 0.35 * sin(uTime * 5.5 * (0.7 + seed.w) + seed.x * 40.0));
   vec4 view = modelViewMatrix * vec4(at, 1.0);
-  gl_PointSize = min(0.09 * (0.6 + seed.w * 0.8) * uScale / max(0.1, -view.z), 8.0);
+  gl_PointSize = clamp((uLocal ? 24.0 : 46.8) * (0.6 + seed.w * 0.8) / max(0.1, -view.z), 1.0, uLocal ? 5.0 : 8.0);
   gl_Position = projectionMatrix * view;
-}
-`,
+}`,
     fragmentShader: /* glsl */ `
+uniform vec3 uColor;
 varying float vAlpha;
 void main() {
-  float falloff = 1.0 - smoothstep(0.0, 0.5, length(gl_PointCoord - vec2(0.5)));
-  if (falloff * vAlpha <= 0.002) discard;
-  gl_FragColor = vec4(vec3(${glslNum(c.r)}, ${glslNum(c.g)}, ${glslNum(c.b)}) * 2.4 * falloff * vAlpha, falloff * vAlpha);
-}
-`,
-    transparent: true,
-    depthWrite: false,
-    toneMapped: false,
-    blending: THREE.AdditiveBlending,
+  float a = (1.0 - smoothstep(0.0, 0.5, length(gl_PointCoord - vec2(0.5)))) * vAlpha;
+  gl_FragColor = vec4(uColor * 2.4 * a, a);
+}`,
+    transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
   })
-  m.customProgramCacheKey = () => "d20-life-embers"
-  const pts = new THREE.Points(g, m)
-  pts.frustumCulled = false
-  pts.renderOrder = 9
-  pts.name = "embers"
-  root.add(pts)
-
-  const update = ((t: number) => {
+  return air(root, rand, "embers", o.count, o.sources ?? [[0, 0, 0]], m, (t) => {
     uTime.value = t
-    if (!o.center && focus) {
+    if (!o.center && !o.sources && focus) {
       const f = focus()
-      uFocus.value.set(f.x, Math.max(0.05, f.y - 1.0), f.z)
+      uFocus.value.set(f.x, Math.max(0.05, f.y - 1), f.z)
     }
-  }) as LifeUpdate & Disposable
-  update.dispose = () => {
-    pts.removeFromParent()
-    g.dispose()
-    m.dispose()
-  }
-  return update
+  })
+}
+
+type Life = SetSpec["life"]
+export function smoke(root: THREE.Object3D, rand: Rand, o: NonNullable<Life["smoke"]>): Layer {
+  const uTime = { value: 0 }
+  const m = new THREE.ShaderMaterial({
+    uniforms: {
+      ...sharedVfxDepthUniforms(), uTime, uPuff: { value: sharedVfxAtlas().smokePuff },
+      uSpan: { value: o.span }, uHeight: { value: o.height }, uOpacity: { value: o.opacity ?? 0.18 },
+    },
+    vertexShader: /* glsl */ `
+attribute vec4 seed;
+uniform float uTime, uSpan, uHeight, uOpacity;
+varying vec3 vSmoke;
+void main() {
+  float t = fract(seed.x + uTime * (0.29 + 0.22 * seed.y) / uHeight);
+  float phase = seed.w * 6.283 + t * 3.2;
+  vec3 p = position;
+  p.xz += uSpan * ((seed.zw - 0.5) * 0.6 + vec2(sin(phase), cos(phase)) * t * 0.28);
+  p.y += t * uHeight;
+  vec4 view = modelViewMatrix * vec4(p, 1.0);
+  vSmoke = vec3(cos(phase), sin(phase), uOpacity * smoothstep(0.0, 0.22, t)
+    * (1.0 - smoothstep(0.34, 1.0, t)) * smoothstep(0.2, 1.2, -view.z));
+  gl_PointSize = clamp(uSpan * (0.42 + t) * 480.0 * projectionMatrix[1][1] / max(0.2, -view.z), 1.0, 140.0);
+  gl_Position = projectionMatrix * view;
+}`,
+    fragmentShader: DEPTH_FADE_GLSL + /* glsl */ `
+uniform sampler2D uPuff;
+varying vec3 vSmoke;
+void main() {
+  vec2 q = gl_PointCoord - 0.5;
+  vec2 uv = mat2(vSmoke.x, vSmoke.y, -vSmoke.y, vSmoke.x) * q + 0.5;
+  vec4 puff = texture2D(uPuff, uv);
+  float a = puff.a * vSmoke.z * (1.0 - smoothstep(0.28, 0.5, length(q)));
+  a *= smoothstep(0.0, 0.38, vfxSceneDepthDiff());
+  gl_FragColor = vec4(vec3(0.32, 0.28, 0.25) * (0.45 + puff.r) * a, a);
+}`,
+    transparent: true, depthWrite: false, premultipliedAlpha: true,
+  })
+  const layer = air(root, rand, "smoke", o.count, o.sources, m, t => { uTime.value = t })
+  layer.points.renderOrder = 7
+  layer.points.userData.vfxSoftDepth = true
+  layer.points.frustumCulled = true
+  const bounds = new THREE.Box3()
+  for (const source of o.sources) bounds.expandByPoint(new THREE.Vector3(...source))
+  bounds.max.y += o.height
+  layer.points.geometry.boundingSphere = bounds.expandByScalar(o.span * 1.4).getBoundingSphere(new THREE.Sphere())
+  return layer
+}
+
+export function rain(root: THREE.Object3D, rand: Rand, o: NonNullable<Life["rain"]>, focus: Focus): Layer {
+  const uTime = { value: 0 }
+  const uFocus = { value: new THREE.Vector3() }
+  const m = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime, uFocus, uSpan: { value: o.span }, uHeight: { value: o.height }, uOpacity: { value: o.opacity ?? 0.3 },
+    },
+    vertexShader: /* glsl */ `
+attribute vec4 seed;
+uniform vec3 uFocus;
+uniform float uTime, uSpan, uHeight, uOpacity;
+varying vec4 vRain;
+void main() {
+  vec3 size = vec3(uSpan, uHeight, uSpan);
+  vec3 vel = vec3(1.25, -7.0 - seed.w * 3.0, 0.55);
+  vec3 q = fract(seed.xyz + (uTime * vel - uFocus) / size + 0.5) - 0.5;
+  vec4 view = modelViewMatrix * vec4(uFocus + q * size, 1.0);
+  vec2 axis = (mat3(viewMatrix) * vel).xy * vec2(1.0, -1.0);
+  float speed = length(axis);
+  float len = clamp(9.0 * speed * projectionMatrix[1][1] / max(0.2, -view.z), 2.0, 28.0);
+  float edge = 1.0 - smoothstep(0.35, 0.5, max(max(abs(q.x), abs(q.z)), abs(q.y)));
+  vRain = vec4(axis / max(0.001, speed), len, uOpacity * edge * smoothstep(0.4, 1.6, -view.z) * smoothstep(0.0, 2.0, speed));
+  gl_PointSize = len;
+  gl_Position = projectionMatrix * view;
+}`,
+    fragmentShader: /* glsl */ `
+varying vec4 vRain;
+void main() {
+  vec2 p = gl_PointCoord - 0.5;
+  float d = abs(dot(p, vec2(vRain.y, -vRain.x))) * vRain.z;
+  float a = vRain.w * (1.0 - smoothstep(0.0, 1.05, d)) * (1.0 - smoothstep(0.12, 0.5, length(p)));
+  gl_FragColor = vec4(vec3(0.56, 0.69, 0.82) * a, a);
+}`,
+    transparent: true, depthWrite: false, premultipliedAlpha: true,
+  })
+  return air(root, rand, "rain", o.count, [[0, 0, 0]], m, t => {
+    uTime.value = t
+    const p = focus()
+    uFocus.value.set(p.x, p.y, p.z)
+  })
 }
 
 // Countryside beyond the town: harvested fields and low hills under the haze.
@@ -242,5 +339,26 @@ export function land(root: THREE.Object3D, shared: SharedUniforms, rand: Rand, o
       g.dispose()
       m.dispose()
     },
+  }
+}
+
+// The batch is already in world coordinates. Rotate about the mooring,
+// restoring an exact identity matrix when the comparison is switched off.
+export function buoyancy(meshes: THREE.Mesh[], pivot: THREE.Vector3, skiff: boolean) {
+  const phase = pivot.x * 1.7 + pivot.z * 0.81
+  const origin = new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z)
+  const pose = new THREE.Matrix4()
+  const angles = new THREE.Euler()
+  return (time: number, enabled: boolean) => {
+    const t = time * (skiff ? 1.36 : 0.94) + phase
+    const amplitude = skiff ? 1 : 0.38
+    if (enabled) {
+      angles.set(0.011 * amplitude * Math.sin(t * 0.83), 0, 0.018 * amplitude * Math.cos(t * 1.17))
+      pose.makeRotationFromEuler(angles).setPosition(pivot.x, pivot.y + 0.045 * amplitude * Math.sin(t), pivot.z).multiply(origin)
+    } else pose.identity()
+    for (const mesh of meshes) {
+      mesh.matrix.copy(pose)
+      mesh.matrixWorldNeedsUpdate = true
+    }
   }
 }

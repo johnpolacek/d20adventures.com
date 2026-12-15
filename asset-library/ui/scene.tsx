@@ -16,7 +16,7 @@ export interface Nav {
   go: (shot: string) => void
 }
 
-export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { beforeShadows?: boolean; beforeMaterials?: boolean; beforePost?: boolean; beforeAA?: boolean; fixedDpr?: boolean; onNav: (nav: Nav | null) => void; onPick: (shot: string) => void }) {
+export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { beforeShadows?: boolean; beforeMaterials?: boolean; beforePost?: boolean; beforeVfx?: boolean; beforeAA?: boolean; fixedDpr?: boolean; onNav: (nav: Nav | null) => void; onPick: (shot: string) => void }) {
   const host = useRef<HTMLDivElement>(null)
   const queue = useRef(Promise.resolve())
   const [hud, setHud] = useState("")
@@ -25,13 +25,18 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
   // Where the camera stood when the scene was last taken down. A place built again in another look opens there, so
   // the two can be switched between at one view.
   const kept = useRef<{ place: string; room?: number[]; opening: boolean; position: number[]; target: number[]; fov: number } | null>(null)
-  const { set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, brush, tier, fixedDpr = false, beforeAA = false, beforeShadows = false, beforeMaterials = false, beforePost = false, onNav, onPick } = props
+  const { set, staging, iso, files, figures, painted, lookOn, initialShot, optimized, brush, tier, fixedDpr = false, beforeVfx = false, beforeAA = false, beforeShadows = false, beforeMaterials = false, beforePost = false, onNav, onPick } = props
   // Also remember a switch made while the set or figures are still loading.
   const fixed = useRef(fixedDpr)
   useEffect(() => {
     fixed.current = fixedDpr
     scene.current?.stage.setFlags({ dynamicResolution: fixedDpr ? false : undefined })
   }, [fixedDpr])
+  const vfx = useRef(beforeVfx)
+  useEffect(() => {
+    vfx.current = beforeVfx
+    if (scene.current) scene.current.stage.shared.beforeVfx.value = beforeVfx
+  }, [beforeVfx])
   const aa = useRef(beforeAA)
   useEffect(() => {
     aa.current = beforeAA
@@ -69,6 +74,7 @@ export function Scene(props: Omit<SceneOptions, "onProgress" | "onPick"> & { bef
           onProgress: message => { if (!gone) setStatus(message) }, onPick })
         if (gone) return opened.stop()
         scene.current = opened
+        opened.stage.shared.beforeVfx.value = vfx.current
         opened.stage.shared.beforeAA.value = aa.current
         if (fixed.current) opened.stage.setFlags({ dynamicResolution: false })
         opened.stage.shared.beforePost.value = post.current

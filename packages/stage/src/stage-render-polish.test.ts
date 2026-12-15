@@ -5,7 +5,8 @@ import { stereoPan } from "./effects"
 import { disposePropObject } from "./hand-props"
 import { createRand } from "./kit/rng"
 import { createShared } from "./materials/atmosphere"
-import { card, cloth, foliage, TextureBank } from "./materials/surfaces"
+import { buoyancy, rain, smoke } from "./life"
+import { card, cloth, fire, foliage, mist, TextureBank, wood } from "./materials/surfaces"
 import { TIERS } from "./quality"
 import { DynamicResolution } from "./render/dynamic-resolution"
 import { depthKey } from "./three-kit/steady-shadows"
@@ -275,16 +276,18 @@ test("ImpactPass stays dormant at rest, projects world anchors, suppresses offsc
   pass.trigger({ worldPos: new THREE.Vector3(0, 1, 0), duration: 0.5, shockwave: 0.7, heatHaze: 0.6, flash: 0.3 })
   pass.update(0.1, cam)
   assert.equal(pass.enabled, true)
-  assert.ok(pass.material.uniforms.uShockwaveStrength.value > 0)
-  assert.ok(pass.material.uniforms.uHeatHaze.value > 0)
-  const uv = pass.material.uniforms.uTargetUV.value as THREE.Vector2
+  const slots = pass.material.uniforms.pulses.value
+  assert.ok(slots[0].shock > 0)
+  assert.ok(slots[0].heat > 0)
+  const uv = slots[0].target as THREE.Vector2
   assert.ok(Math.abs(uv.x - 0.5) < 0.05 && Math.abs(uv.y - 0.5) < 0.05, `expected near center UV, got ${uv.x},${uv.y}`)
 
+  pass.reset()
   // Behind camera -> suppresses distortion & disables pass
   pass.trigger({ worldPos: new THREE.Vector3(0, 1, 20), duration: 0.5, shockwave: 0.7 })
   pass.update(0.1, cam)
   assert.equal(pass.enabled, false)
-  assert.equal(pass.material.uniforms.uShockwaveStrength.value, 0)
+  assert.equal(pass.material.uniforms.uCount.value, 0)
 
   // Reduced motion -> clears and disables immediately
   pass.trigger({ worldPos: new THREE.Vector3(0, 1, 0), duration: 0.5, shockwave: 0.7 })
@@ -300,7 +303,7 @@ test("ImpactPass stays dormant at rest, projects world anchors, suppresses offsc
   assert.equal(pass.enabled, true)
   pass.update(0.25, cam)
   assert.equal(pass.enabled, false)
-  assert.equal(pass.material.uniforms.uShockwaveStrength.value, 0)
+  assert.equal(pass.material.uniforms.uCount.value, 0)
 
   pass.dispose()
 })
@@ -393,6 +396,28 @@ test("Pipeline defers soft-depth VFX without feedback loops and shrinks vfxDepth
   pipeline.scenePass.render(fakeRenderer, wb, rb, 0.016, false)
   assert.equal(pipeline.vfxDepthTarget.width, 1)
 
+  // Ambient cards must work without a cast. Only a visible, in-frustum
+  // card incurs a depth copy. Layer 30 must never leak into the next frame.
+  pipeline.softSet.push(softMesh)
+  softMesh.position.z = -3
+  softMesh.updateMatrixWorld()
+  pipeline.scenePass.render(fakeRenderer, wb, rb, 0, false)
+  assert.equal(depthCopies, 2)
+  assert.equal(softMesh.layers.mask, 1)
+  pipeline.impact.beforeVfx = true
+  pipeline.scenePass.render(fakeRenderer, wb, rb, 0, false)
+  pipeline.impact.beforeVfx = false
+  pipeline.vfxSoftDepth = false
+  pipeline.scenePass.render(fakeRenderer, wb, rb, 0, false)
+  pipeline.vfxSoftDepth = true
+  softMesh.visible = false
+  pipeline.scenePass.render(fakeRenderer, wb, rb, 0, false)
+  softMesh.visible = true
+  softMesh.position.z = 4
+  softMesh.updateMatrixWorld()
+  pipeline.scenePass.render(fakeRenderer, wb, rb, 0, false)
+  assert.equal(depthCopies, 2)
+  assert.equal(pipeline.vfxDepthTarget.width, 1)
   rb.dispose()
   wb.dispose()
   pipeline.dispose()
@@ -693,4 +718,119 @@ test("jolts decay with trauma squared, add smooth roll and restore the lens even
   assert.throws(() => stage.rendered(0.016), /interrupted draw/)
   assert.equal(camera.zoom, 1.2)
   assert.ok(camera.quaternion.equals(new THREE.Quaternion()))
+})
+
+test("three optical pulses overlap, hold, cull and expire independently with a single legacy slot", () => {
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 50)
+  const pass = new ImpactPass()
+  const u = pass.material.uniforms
+  const hit = (x: number, duration = 1, z = -6) => pass.trigger({
+    worldPos: new THREE.Vector3(x, 0, z), duration, shockwave: 0.6, bubble: 0.3, heatHaze: 0.4, chroma: 0.002, flash: 0.2,
+  })
+  hit(-1)
+  hit(0, 0.25)
+  hit(1)
+  pass.update(0.1, cam)
+  assert.equal(u.uCount.value, 3)
+  const [a, b, c] = u.pulses.value
+  assert.ok(a.target.x < b.target.x && b.target.x < c.target.x)
+  assert.ok(a.shock > b.shock && b.bubble > 0 && c.heat > 0 && c.chroma > 0 && a.flash > 0)
+  const still = JSON.stringify(u.pulses.value)
+  pass.update(0, cam)
+  assert.equal(JSON.stringify(u.pulses.value), still)
+  pass.update(0.2, cam)
+  assert.equal(u.uCount.value, 2)
+  hit(0, 0.2, 6)
+  pass.update(0, cam)
+  assert.equal(u.uCount.value, 2)
+  hit(0)
+  pass.update(0.01, cam)
+  assert.ok(a.target.x > 0.5)
+  pass.beforeVfx = true
+  hit(-1)
+  hit(1)
+  pass.update(0.01, cam)
+  assert.equal(u.uCount.value, 1)
+  assert.ok(a.target.x > 0.5)
+  pass.update(1, cam)
+  assert.equal(u.uCount.value, 0)
+  assert.equal(pass.enabled, false)
+  pass.dispose()
+})
+
+test("smoke and rain use one tier-scaled draw each and only the supplied clock", () => {
+  const root = new THREE.Group()
+  const rand = createRand(2)
+  const life = setSpecSchema.shape.life.parse({
+    smoke: { count: 24, span: 0.9, height: 2, sources: [[1, 2, 3]] },
+    rain: { count: 900, span: 20, height: 12 },
+  })
+  const plume = smoke(root, rand, life.smoke!)
+  const focus = new THREE.Vector3(1, 2, 3)
+  const drops = rain(root, rand, life.rain!, () => focus)
+  assert.equal(root.children.length, 2)
+  for (const layer of [plume, drops]) {
+    const mat = layer.points.material as THREE.ShaderMaterial
+    assert.equal(mat.premultipliedAlpha, true)
+    assert.equal(mat.depthWrite, false)
+    let last = 0
+    for (const tier of ["mobile", "balanced", "high", "ultra"] as const) {
+      layer.budget(tier)
+      const n = layer.points.geometry.drawRange.count
+      assert.ok(n > last && n <= layer.points.geometry.attributes.seed.count)
+      last = n
+    }
+    layer(0.5)
+    layer(0.5)
+    assert.equal(mat.uniforms.uTime.value, 0.5)
+    assert.match(mat.vertexShader, /(?:gl_PointSize|float len) = clamp/)
+  }
+  assert.ok(plume.points.userData.vfxSoftDepth)
+  assert.equal((plume.points.material as THREE.ShaderMaterial).uniforms.tVfxDepth, sharedVfxDepthUniforms().tVfxDepth)
+  assert.deepEqual((drops.points.material as THREE.ShaderMaterial).uniforms.uFocus.value, focus)
+  plume.dispose()
+  drops.dispose()
+  assert.equal(root.children.length, 0)
+})
+
+test("fire, mist and wet boards keep a shared program across the VFX switch", () => {
+  const ctx = { shared: createShared(), rand: createRand(1) }
+  const bank = new TextureBank(ctx.rand)
+  const map = new THREE.Texture()
+  bank.mist = () => map
+  const boards = wood(ctx, "pier", { wetness: 0.8, rain: 0.7 })
+  for (const m of [fire(ctx, "fire"), fire(ctx, "fire", undefined, 1, "tongues"), mist(ctx, bank, "fog", "#777777"), boards]) {
+    const shader = {
+      uniforms: {}, vertexShader: THREE.ShaderLib.basic.vertexShader,
+      fragmentShader: THREE.ShaderLib[m === boards ? "standard" : "basic"].fragmentShader,
+    } as THREE.WebGLProgramParametersWithUniforms
+    m.onBeforeCompile(shader, {} as THREE.WebGLRenderer)
+    const key = m.customProgramCacheKey()
+    ctx.shared.beforeVfx.value = true
+    assert.equal(shader.uniforms.uBeforeVfx.value, true)
+    if (m === boards) assert.match(shader.fragmentShader, /!uBeforeMaterials && !uBeforeVfx/)
+    else {
+      assert.equal(m.userData.vfxSoftDepth, true)
+      assert.equal(shader.uniforms.uVfxHasDepth, sharedVfxDepthUniforms().uVfxHasDepth)
+      assert.match(shader.fragmentShader, /smoothstep\(0.0, [0-9.]+, vfxSceneDepthDiff\(\)\)/)
+    }
+    ctx.shared.beforeVfx.value = false
+    assert.equal(m.customProgramCacheKey(), key)
+    m.dispose()
+  }
+  map.dispose()
+})
+
+test("mooring motion is deterministic and restores baked deck coordinates exactly", () => {
+  const hull = new THREE.Mesh()
+  const pivot = new THREE.Vector3(5, -1, 8)
+  const move = buoyancy([hull], pivot, true)
+  move(0.75, true)
+  const pose = hull.matrix.clone()
+  const shift = pivot.clone().applyMatrix4(pose).distanceTo(pivot)
+  assert.ok(shift > 0 && shift <= 0.045)
+  move(0.75, true)
+  assert.deepEqual(hull.matrix, pose)
+  move(1.5, false)
+  assert.deepEqual(hull.matrix, new THREE.Matrix4())
 })

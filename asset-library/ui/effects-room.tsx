@@ -8,10 +8,12 @@ import { setSoundOn, soundOn } from "@d20/ui/sound/settings"
 import { useEffect, useRef, useState } from "react"
 import { effectCards, effectElement, effectImage, effectQuery, spellCoverage, type EffectCard } from "../effects"
 import { createEffectsScene } from "./effects-scene"
+import { useVfxSwitch } from "./vfx-switch"
 import { useToneMapping } from "./tone-mapping"
 
 const pill = (on: boolean) => `up-lib-pill${on ? " is-on" : ""}`
 const tiers = [
+  ["ultra", "Ultra"],
   ["high", "High"],
   ["balanced", "Medium"],
   ["mobile", "Low"],
@@ -161,7 +163,8 @@ export function EffectsRoom({
   const host = useRef<HTMLDivElement>(null)
   const room = useRef<ReturnType<typeof createEffectsScene> | null>(null)
   const [element, setElement] = useState(() => effectElement(card, params.element))
-  const [tier, setTier] = useState<TierName>("high")
+  const { beforeVfx, controls: vfxControls } = useVfxSwitch(params.vfx)
+  const [tier, setTier] = useState<TierName>(tiers.find(([value]) => value === params.tier)?.[0] ?? "high")
   const [self, setSelf] = useState(params.target === "self")
   const [shot, setShot] = useState<Shot | undefined>(params.shot === "knife" || params.shot === "stone" ? params.shot : undefined)
   const [loop, setLoop] = useState(false)
@@ -187,11 +190,13 @@ export function EffectsRoom({
   const tone = useToneMapping(room)
   useEffect(() => {
     const query = effectQuery(card, element)
+    if (beforeVfx) query.set("vfx", "before")
+    if (tier !== "high") query.set("tier", tier)
     if (self && canSelf) query.set("target", "self")
     if (shot && kind === "arrow") query.set("shot", shot)
     history.replaceState(null, "", `${home}?${query}`)
-    room.current?.configure({ kind, element, tier, self: canSelf && self, shot, loop, sound })
-  }, [card, home, kind, canSelf, self, shot, tier, element, loop, sound, tone.aces])
+    room.current?.configure({ kind, element, tier, beforeVfx, self: canSelf && self, shot, loop, sound })
+  }, [card, home, beforeVfx, kind, canSelf, self, shot, tier, element, loop, sound, tone.aces])
   return (
     <>
       <div ref={host} className="up-lib-dark absolute inset-0" />
@@ -257,6 +262,7 @@ export function EffectsRoom({
             </Button>
           ))}
         </div>
+        {vfxControls}
         {tone.controls}
         <div className="up-lib-hint text-4xs opacity-65">
           Space replays · Drag to orbit · Scroll to zoom

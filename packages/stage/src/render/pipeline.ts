@@ -299,6 +299,9 @@ export class Pipeline {
   aoStrength = 0.55
   vfxSoftDepth = true
   private vfxGroup: THREE.Object3D | null = null
+  readonly softSet: (THREE.Mesh | THREE.Points)[] = []
+  private readonly softFrustum = new THREE.Frustum()
+  private readonly softMatrix = new THREE.Matrix4()
   private warmVfx = false
   private vfxActive: () => boolean = () => false
   private readonly vfxHidden: THREE.Object3D[] = []
@@ -336,8 +339,19 @@ export class Pipeline {
     this.scenePass.render = (r, wb, rb, ...rest) => {
       const hidden = this.vfxHidden
       hidden.length = 0
+      // Only inspect registered cards and plumes, never traverse the whole set.
+      if (this.vfxSoftDepth && !this.impact.beforeVfx && this.softSet.length) {
+        camera.updateMatrixWorld()
+        this.softFrustum.setFromProjectionMatrix(this.softMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+        for (const obj of this.softSet) {
+          if (!obj.visible || !obj.geometry.drawRange.count || !camera.layers.test(obj.layers)) continue
+          if (obj.frustumCulled && !this.softFrustum.intersectsObject(obj)) continue
+          obj.visible = false
+          hidden.push(obj)
+        }
+      }
       if (this.vfxSoftDepth && this.vfxGroup && (this.warmVfx || this.vfxActive())) {
-        this.vfxGroup.traverse((obj) => {
+        this.vfxGroup.traverseVisible((obj) => {
           if (obj.visible && obj.userData.vfxSoftDepth) {
             obj.visible = false
             hidden.push(obj)
@@ -381,6 +395,7 @@ export class Pipeline {
         this.camera.layers.set(VFX_DEPTH_LAYER)
         r.setRenderTarget(target)
         r.render(this.scene, this.camera)
+        for (const obj of hidden) obj.layers.disable(VFX_DEPTH_LAYER)
         this.camera.layers.mask = prevMask
         this.scene.background = prevBg
         r.autoClear = prevAutoClear

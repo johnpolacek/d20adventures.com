@@ -21,6 +21,7 @@ export class SetBuildError extends Error {
 
 export interface BuiltGeometry {
   batch: Batch
+  boats: { batch: Batch; pivot: THREE.Vector3; skiff: boolean }[]
   extras: THREE.Object3D[]
   footprints: Footprint[]
   anchors: Anchor[]
@@ -45,8 +46,10 @@ const SEE_THROUGH_BUILDERS = new Set(["cage"])
 // Runs every object's builder into one Batch. Each object gets its own random stream (set seed + its path in the spec),
 // its frame (`at`, `yaw`, composed with any layout above it), and a material resolver: a role resolves through the
 // object's `materials` map (inherited by children), then the builder's role defaults, then the role name itself.
-export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { parts: keepParts = false, partition }: { parts?: boolean; partition?: Partition } = {}): BuiltGeometry {
+export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { parts: keepParts = false, partition, float }: { parts?: boolean; partition?: Partition; float?: "skiffs" | "all" } = {}): BuiltGeometry {
   const batch = new Batch(keepParts, partition)
+  const boats: BuiltGeometry["boats"] = []
+  let boatVertices = 0
   const parts: Part[] = []
   const footprints: Footprint[] = []
   const anchors: Anchor[] = []
@@ -89,7 +92,12 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
     }
     const M = new Proxy({} as Record<string, THREE.Material>, { get: (_, role: string) => mat(overrides[role] ?? def.roles[role] ?? role) })
     const worldYaw = yawOf(frame)
-    const framed = batch.framed(frame)
+    // Isolate only moving hulls. Keep the same world coordinates for the
+    // sight grid and floor queries as the unpartitioned bake.
+    const afloat = float && (o.type === "skiff" || (float === "all" && o.type === "riverboat"))
+    const target = afloat ? new Batch() : batch
+    if (afloat) boats.push({ batch: target, pivot: new THREE.Vector3().setFromMatrixPosition(frame), skiff: o.type === "skiff" })
+    const framed = target.framed(frame)
     const part: Part | null = keepParts ? { path, type: o.type, geos: [] } : null
     if (part) parts.push(part)
     const seeThrough = SEE_THROUGH_BUILDERS.has(o.type)
@@ -141,7 +149,8 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
       if (err instanceof SetBuildError) throw err
       throw new SetBuildError(`${path} (${o.type})`, err instanceof Error ? err.message : String(err))
     }
-    if (batch.vertices > LIMITS.vertices) throw new SetBuildError(path, `the set exceeds ${LIMITS.vertices.toLocaleString()} vertices`)
+    if (afloat) boatVertices += target.vertices
+    if (batch.vertices + boatVertices > LIMITS.vertices) throw new SetBuildError(path, `the set exceeds ${LIMITS.vertices.toLocaleString()} vertices`)
   }
 
   try {
@@ -152,7 +161,11 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
   } finally {
     resetGeometryCache()
   }
-  return { batch, extras, footprints, anchors, placed, parts, sight: buildSight(batch.entries(), spec.materials, castGround(spec)) }
+  function* entries() {
+    yield* batch.entries()
+    for (const boat of boats) yield* boat.batch.entries()
+  }
+  return { batch, boats, extras, footprints, anchors, placed, parts, sight: buildSight(entries(), spec.materials, castGround(spec)) }
 }
 
 // Where the cast can stand, with room for a camera about them: round the set's marks and what its own views look at,

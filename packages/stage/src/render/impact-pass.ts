@@ -27,65 +27,71 @@ const IMPACT_FS = /* glsl */ `
 uniform sampler2D tDiffuse;
 uniform float uTime;
 uniform float uAspect;
-uniform vec2 uTargetUV;
-uniform float uColorWash;
-uniform vec3 uWashColorA;
-uniform vec3 uWashColorB;
-uniform float uChroma;
-uniform float uFlash;
-uniform float uShockwaveProgress;
-uniform float uShockwaveStrength;
-uniform float uHeatHaze;
-uniform float uBubbleDistort;
-uniform float uBubbleRadius;
+struct Pulse {
+  vec2 target;
+  vec3 colorA, colorB;
+  float wash, chroma, flash, progress, shock, heat, bubble, radius;
+};
+uniform Pulse pulses[3];
+uniform int uCount;
 varying vec2 vUv;
 
 void main() {
-  // Dormant fast-path: single texture fetch when no optical VFX are active
-  float activeSum = uColorWash + uChroma + uFlash + uShockwaveStrength + uHeatHaze + uBubbleDistort;
-  if (activeSum <= 0.001) {
+  if (uCount == 0) {
     gl_FragColor = texture2D(tDiffuse, vUv);
     return;
   }
-
   vec2 uv = vUv;
-  vec2 toTarget = uv - uTargetUV;
-  vec2 toAspect = vec2(toTarget.x * uAspect, toTarget.y);
-  float r = length(toAspect);
-  vec2 radDir = (r > 0.0005) ? (toTarget / r) : vec2(0.0);
+  vec2 caOff = vec2(0.0);
+  vec3 gain = vec3(1.0), extra = vec3(0.0);
+  for (int i = 0; i < 3; ++i) {
+    if (i >= uCount) break;
+    Pulse p = pulses[i];
+    vec2 toTarget = vUv - p.target;
+    vec2 toAspect = vec2(toTarget.x * uAspect, toTarget.y);
+    float r = length(toAspect);
+    vec2 radDir = (r > 0.0005) ? (toTarget / r) : vec2(0.0);
 
-  // 1. Expanding radial optical shockwave ring refraction
-  float shockCa = 0.0;
-  if (uShockwaveStrength > 0.001) {
-    float waveR = uShockwaveProgress * 1.15;
-    float bandW = mix(0.04, 0.10, uShockwaveProgress);
-    float d = (r - waveR) / max(bandW, 0.01);
-    float ring = exp(-d * d);
-    float disp = sin(clamp(d, -1.5, 1.5) * 2.1) * ring * uShockwaveStrength * 0.028;
-    uv += radDir * disp;
-    shockCa = ring * uShockwaveStrength * 0.0085;
+    // 1. Expanding radial optical shockwave ring refraction
+    float shockCa = 0.0;
+    if (p.shock > 0.001) {
+      float waveR = p.progress * 1.15;
+      float bandW = mix(0.04, 0.10, p.progress);
+      float d = (r - waveR) / max(bandW, 0.01);
+      float ring = exp(-d * d);
+      float disp = sin(clamp(d, -1.5, 1.5) * 2.1) * ring * p.shock * 0.028;
+      uv += radDir * disp;
+      shockCa = ring * p.shock * 0.0085;
+    }
+
+    // 2. Localized thermal heat-haze shimmer
+    if (p.heat > 0.001) {
+      float hazeMask = exp(-r * r * 5.2) * p.heat;
+      float w1 = sin(uv.y * 46.0 - uTime * 15.0 + uv.x * 13.0);
+      float w2 = cos(uv.x * 38.0 + uTime * 11.0 - uv.y * 17.0);
+      uv += vec2(w1 * 0.0065, w2 * 0.0045) * hazeMask;
+    }
+
+    // 3. Spherical lens refraction (wards / auras / shields)
+    if (p.bubble > 0.001 && r < p.radius) {
+      float normR = r / max(p.radius, 0.001);
+      float rim = normR * normR * (1.0 - normR);
+      uv -= radDir * rim * p.bubble * 0.09;
+    }
+
+    caOff += radDir * (p.chroma + shockCa);
+    if (p.wash > 0.001) {
+      vec3 wash = mix(p.colorA, p.colorB, smoothstep(0.1, 0.9, vUv.x + vUv.y * 0.35));
+      float w = clamp(p.wash, 0.0, 0.35);
+      gain *= mix(vec3(1.0), wash * 1.2, w);
+      extra += wash * (0.08 * w);
+    }
+    extra += mix(p.colorB, vec3(1.0), 0.55) * exp(-r * r * 2.6) * p.flash * 0.42;
   }
 
-  // 2. Localized thermal heat-haze shimmer
-  if (uHeatHaze > 0.001) {
-    float hazeMask = exp(-r * r * 5.2) * uHeatHaze;
-    float w1 = sin(uv.y * 46.0 - uTime * 15.0 + uv.x * 13.0);
-    float w2 = cos(uv.x * 38.0 + uTime * 11.0 - uv.y * 17.0);
-    uv += vec2(w1 * 0.0065, w2 * 0.0045) * hazeMask;
-  }
-
-  // 3. Spherical lens refraction (wards / auras / shields)
-  if (uBubbleDistort > 0.001 && r < uBubbleRadius) {
-    float normR = r / max(uBubbleRadius, 0.001);
-    float rim = normR * normR * (1.0 - normR);
-    uv -= radDir * rim * uBubbleDistort * 0.09;
-  }
-
-  // Sample scene with optional radial chromatic aberration
-  float totalCa = uChroma + shockCa;
+  // Combine offsets before sampling, even when all three rings overlap.
   vec3 col;
-  if (totalCa > 0.0005) {
-    vec2 caOff = radDir * totalCa;
+  if (length(caOff) > 0.0005) {
     col.r = texture2D(tDiffuse, clamp(uv + caOff, 0.001, 0.999)).r;
     col.g = texture2D(tDiffuse, clamp(uv, 0.001, 0.999)).g;
     col.b = texture2D(tDiffuse, clamp(uv - caOff, 0.001, 0.999)).b;
@@ -93,17 +99,7 @@ void main() {
     col = texture2D(tDiffuse, clamp(uv, 0.001, 0.999)).rgb;
   }
 
-  // 4. Gentle color wash & brief radial flash
-  if (uColorWash > 0.001) {
-    vec3 wash = mix(uWashColorA, uWashColorB, smoothstep(0.1, 0.9, vUv.x + vUv.y * 0.35));
-    col = mix(col, col * wash * 1.2 + wash * 0.08, clamp(uColorWash, 0.0, 0.35));
-  }
-  if (uFlash > 0.001) {
-    float radialFlash = exp(-r * r * 2.6) * uFlash;
-    col += mix(uWashColorB, vec3(1.0), 0.55) * radialFlash * 0.42;
-  }
-
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col * gain + extra, 1.0);
 }
 `
 
@@ -141,7 +137,12 @@ const _projTmp = new THREE.Vector3()
 export class ImpactPass extends Pass {
   readonly material: THREE.ShaderMaterial
   private readonly fsQuad: FullScreenQuad
-  private pulse: ActivePulse | null = null
+  beforeVfx = false
+  private readonly active: ActivePulse[] = []
+  private readonly slots = Array.from({ length: 3 }, () => ({
+    target: new THREE.Vector2(), colorA: new THREE.Color(), colorB: new THREE.Color(),
+    wash: 0, chroma: 0, flash: 0, progress: 0, shock: 0, heat: 0, bubble: 0, radius: 0,
+  }))
   private time = 0
   reducedMotion = false
 
@@ -154,17 +155,8 @@ export class ImpactPass extends Pass {
         tDiffuse: { value: null },
         uTime: { value: 0 },
         uAspect: { value: aspect },
-        uTargetUV: { value: new THREE.Vector2(0.5, 0.5) },
-        uColorWash: { value: 0 },
-        uWashColorA: { value: new THREE.Color("#ff9040") },
-        uWashColorB: { value: new THREE.Color("#fff0c0") },
-        uChroma: { value: 0 },
-        uFlash: { value: 0 },
-        uShockwaveProgress: { value: 0 },
-        uShockwaveStrength: { value: 0 },
-        uHeatHaze: { value: 0 },
-        uBubbleDistort: { value: 0 },
-        uBubbleRadius: { value: 0.24 },
+        uCount: { value: 0 },
+        pulses: { value: this.slots },
       },
       vertexShader: IMPACT_VS,
       fragmentShader: IMPACT_FS,
@@ -177,7 +169,9 @@ export class ImpactPass extends Pass {
   trigger(opts: OpticalImpactPulse) {
     if (this.reducedMotion) return
     const duration = Math.max(0.12, opts.duration ?? 0.55)
-    this.pulse = {
+    if (this.beforeVfx) this.active.length = 0
+    else if (this.active.length === this.slots.length) this.active.shift()
+    this.active.push({
       elapsed: 0,
       duration,
       worldPos: opts.worldPos.clone(),
@@ -190,73 +184,56 @@ export class ImpactPass extends Pass {
       colorWash: opts.colorWash ?? 0,
       colorA: new THREE.Color(opts.colorA ?? "#ff9040"),
       colorB: new THREE.Color(opts.colorB ?? "#fff0c0"),
-    }
+    })
     this.enabled = true
   }
 
   isActive(): boolean {
-    return this.pulse !== null && !this.reducedMotion
+    return this.active.length > 0 && !this.reducedMotion
   }
 
   reset() {
-    this.pulse = null
-    this.resetUniforms()
+    this.active.length = 0
+    this.time = 0
+    this.material.uniforms.uCount.value = 0
     this.enabled = false
   }
 
-  resetUniforms() {
-    const u = this.material.uniforms
-    u.uColorWash.value = 0
-    u.uChroma.value = 0
-    u.uFlash.value = 0
-    u.uShockwaveProgress.value = 0
-    u.uShockwaveStrength.value = 0
-    u.uHeatHaze.value = 0
-    u.uBubbleDistort.value = 0
-  }
-
   update(dt: number, camera: THREE.Camera) {
+    if (this.reducedMotion) return this.reset()
+    if (!this.active.length) return
+    if (this.beforeVfx && this.active.length > 1) this.active.splice(0, this.active.length - 1)
     this.time += dt
-    if (!this.pulse || this.reducedMotion) {
-      if (this.pulse && this.reducedMotion) this.reset()
-      else this.enabled = false
-      return
+    this.material.uniforms.uTime.value = this.time
+    let count = 0
+    for (let i = 0; i < this.active.length; i++) {
+      const p = this.active[i]
+      p.elapsed += dt
+      if (p.elapsed >= p.duration) {
+        this.active.splice(i--, 1)
+        continue
+      }
+      const v = _projTmp.copy(p.worldPos).project(camera)
+      if (Math.abs(v.z) > 1 || Math.abs(v.x) > 1.6 || Math.abs(v.y) > 1.6) continue
+      const slot = this.slots[count++]
+      slot.target.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5)
+      slot.colorA.copy(p.colorA)
+      slot.colorB.copy(p.colorB)
+      const t = p.elapsed / p.duration
+      const fade = (1 - t) ** 2
+      const flash = Math.exp(-t * 9)
+      const bell = Math.sin(Math.PI * t)
+      slot.progress = 1 - fade
+      slot.shock = p.shockwave * fade
+      slot.heat = p.heatHaze * bell
+      slot.bubble = p.bubble * bell
+      slot.radius = p.bubbleRadius
+      slot.flash = p.flash * flash
+      slot.chroma = p.chroma * flash
+      slot.wash = p.colorWash * flash
     }
-    const p = this.pulse
-    p.elapsed += dt
-    if (p.elapsed >= p.duration) {
-      this.reset()
-      return
-    }
-    const t = p.elapsed / p.duration
-    const u = this.material.uniforms
-    u.uTime.value = this.time
-
-    // Project world anchor into screen UV; suppress offscreen/behind-camera warps
-    _projTmp.copy(p.worldPos).project(camera)
-    if (_projTmp.z > 1.0 || Math.abs(_projTmp.x) > 1.6 || Math.abs(_projTmp.y) > 1.6) {
-      this.resetUniforms()
-      this.enabled = false
-      return
-    }
-    ;(u.uTargetUV.value as THREE.Vector2).set(_projTmp.x * 0.5 + 0.5, _projTmp.y * 0.5 + 0.5)
-    ;(u.uWashColorA.value as THREE.Color).copy(p.colorA)
-    ;(u.uWashColorB.value as THREE.Color).copy(p.colorB)
-
-    const shockEase = 1 - (1 - t) * (1 - t)
-    const fadeOut = (1 - t) * (1 - t)
-    const fastFlash = Math.exp(-t * 9.0)
-    const smoothBell = Math.sin(Math.PI * t)
-
-    u.uShockwaveProgress.value = shockEase
-    u.uShockwaveStrength.value = p.shockwave * fadeOut
-    u.uHeatHaze.value = p.heatHaze * smoothBell
-    u.uBubbleDistort.value = p.bubble * smoothBell
-    u.uBubbleRadius.value = p.bubbleRadius
-    u.uFlash.value = p.flash * fastFlash
-    u.uChroma.value = p.chroma * fastFlash
-    u.uColorWash.value = p.colorWash * fastFlash
-    this.enabled = true
+    this.material.uniforms.uCount.value = count
+    this.enabled = count > 0
   }
 
   setSize(w: number, h: number) {
@@ -270,7 +247,7 @@ export class ImpactPass extends Pass {
   }
 
   dispose() {
-    this.pulse = null
+    this.reset()
     this.material.dispose()
     this.fsQuad.dispose()
   }

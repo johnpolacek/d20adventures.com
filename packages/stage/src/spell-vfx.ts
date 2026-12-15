@@ -65,7 +65,7 @@ export function sharedVfxDepthUniforms(): VfxDepthUniforms {
   return sharedDepthUniforms
 }
 
-const DEPTH_FADE_GLSL = /* glsl */ `
+export const DEPTH_FADE_GLSL = /* glsl */ `
 uniform sampler2D tVfxDepth;
 uniform vec2 uVfxRes;
 uniform float uVfxNear;
@@ -788,8 +788,26 @@ export interface ParticleSeed {
   swirlW?: number
 }
 
+// Ballistic vertical motion, independent of lateral drag. Solve the descending
+// intersection once, then launch a single rebound at 32% of the contact speed.
+// Return height, vertical speed and elapsed horizontal travel time.
+const BOUNCE_GLSL = /* glsl */ `
+uniform float uFloorY;
+uniform bool uBeforeVfx;
+vec3 bounce(float start, float vy, float g, float age, float clearance) {
+  float ground = uFloorY + clearance;
+  float h = max(0.0, start - ground);
+  float speed = sqrt(vy * vy + 2.0 * g * h);
+  float hit = (vy + speed) / g;
+  if (age < hit) return vec3(ground + h + age * (vy - 0.5 * g * age), vy - g * age, age);
+  float up = 0.32 * speed;
+  float t = min(age - hit, 2.0 * up / g);
+  return vec3(ground + max(0.0, t * (up - 0.5 * g * t)), t < 2.0 * up / g ? up - g * t : 0.0, hit + 0.48 * t);
+}
+`
+
 const PARTICLE_VERT =
-  VERT_COMMON_GLSL +
+  VERT_COMMON_GLSL + BOUNCE_GLSL +
   /* glsl */ `
 attribute vec4 aOrigin; // xyz, birthTime
 attribute vec4 aVel;    // vx, vy, vz, lifeDuration
@@ -844,8 +862,17 @@ void main() {
     pos += vec3(sin(ph + pos.y * 1.3), 0.4 * cos(ph * 0.8), cos(ph * 1.13 + pos.x * 1.2)) * (curlAmp * age * (1.0 - 0.35 * u));
   }
 
-  // Clamp above ground for falling sparks/debris
-  if (pos.y < 0.03 && grav > 0.5) pos.y = 0.03;
+  float speedY = aVel.y * kDrag - grav * age;
+  if (grav > 0.5) {
+    if (uBeforeVfx) pos.y = max(0.03, pos.y);
+    else {
+      vec3 path = bounce(uAnchor.y + aOrigin.y, aVel.y, grav, age, 0.03);
+      float travel = drag > 0.01 ? (1.0 - exp(-drag * path.z)) / drag : path.z;
+      pos.xz += aVel.xz * (travel - intDrag);
+      pos.y = path.x;
+      speedY = path.y;
+    }
+  }
 
   float size = mix(aSize.x, aSize.y, u);
   vec4 mv = viewMatrix * vec4(pos, 1.0);
@@ -860,7 +887,7 @@ void main() {
   if (kind > 0.5 && kind < 1.5) {
     // Velocity-stretched spark / ember (ultra-elements Particles.js GLOW_VERT)
     vec3 velNow = aVel.xyz * kDrag;
-    velNow.y -= grav * age;
+    velNow.y = speedY;
     if (abs(swirlR) > 1e-4) {
       float ang = seed * 6.283185 + age * swirlW;
       velNow.x += -sin(ang) * swirlR * swirlW;
@@ -1047,6 +1074,8 @@ export function createParticleCloud(
   seeds: ParticleSeed[],
   palette: ElementPalette,
   {
+    floorY = 0,
+    beforeVfx = false,
     gravity = 0,
     drag = 0.8,
     curl = 0.25,
@@ -1056,6 +1085,8 @@ export function createParticleCloud(
     smokeDarken = false,
     renderOrder = 8,
   }: {
+    floorY?: number
+    beforeVfx?: boolean
     gravity?: number
     drag?: number
     curl?: number
@@ -1108,6 +1139,8 @@ export function createParticleCloud(
     uStarTex: { value: atlas.starGlint },
     uTime: { value: 0 },
     uAnchor: { value: new THREE.Vector3() },
+    uFloorY: { value: floorY },
+    uBeforeVfx: { value: beforeVfx },
     uPhysics: { value: new THREE.Vector4(gravity, drag, curl, 900) },
     uGlobalAlpha: { value: 1 },
     uColCore: { value: palette.core.clone() },
@@ -1817,7 +1850,7 @@ function shardBaseGeometry(): THREE.BufferGeometry {
   return out
 }
 
-const SHARD_VERT = /* glsl */ `
+const SHARD_VERT = BOUNCE_GLSL + /* glsl */ `
 attribute vec4 aOrigin; // xyz, birth
 attribute vec4 aVel;    // vx, vy, vz, life
 attribute vec4 aSpin;   // rx, ry, rz, size
@@ -1850,7 +1883,14 @@ void main() {
   float scale = aSpin.w * smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.65, 1.0, u));
   mat3 R = rotEuler(aSpin.xyz * age + aOrigin.xyz * 7.0);
   vec3 center = uAnchor + aOrigin.xyz + aVel.xyz * age;
-  center.y = max(0.04, center.y - 0.5 * uGravity * age * age);
+  if (uBeforeVfx || uGravity <= 0.0) {
+    center.y = max((uBeforeVfx ? 0.0 : uFloorY) + 0.04, center.y - 0.5 * uGravity * age * age);
+  } else {
+    vec3 path = bounce(uAnchor.y + aOrigin.y, aVel.y, uGravity, age, max(0.04, aSpin.w * 0.38));
+    center.xz += aVel.xz * (path.z - age);
+    center.y = path.x;
+    R = rotEuler(aSpin.xyz * path.z + aOrigin.xyz * 7.0);
+  }
   vec3 wp = center + R * (position * scale);
   vWorld = wp;
   vNormalW = normalize(R * normal);
@@ -1860,6 +1900,7 @@ void main() {
 `
 
 const SHARD_FRAG = /* glsl */ `
+uniform bool uMatte;
 uniform vec3 uCore;
 uniform vec3 uPrimary;
 uniform vec3 uDark;
@@ -1872,6 +1913,12 @@ void main() {
   if (vFade <= 0.01) discard;
   vec3 N = normalize(vNormalW + vec3(1e-5));
   vec3 V = normalize(cameraPosition - vWorld + vec3(1e-5));
+  if (uMatte) {
+    float light = 0.5 + 0.5 * dot(N, normalize(vec3(-0.4, 0.85, 0.35)));
+    vec3 stone = mix(uDark, uPrimary, light * light);
+    gl_FragColor = vec4(stone * vFade, vFade);
+    return;
+  }
   float ndv = abs(dot(N, V));
   float rim = pow(max(1.0 - ndv, 0.0001), 2.2);
   float spec = pow(max(dot(reflect(-V, N), normalize(vec3(0.4, 0.85, 0.35))), 0.0001), 18.0);
@@ -1905,7 +1952,7 @@ export interface ShardBurstHandle {
 export function createShardBurst(
   seeds: ShardSeed[],
   palette: ElementPalette,
-  { gravity = 5.5 }: { gravity?: number } = {}
+  { gravity = 5.5, floorY = 0, beforeVfx = false, matte = false }: { gravity?: number; floorY?: number; beforeVfx?: boolean; matte?: boolean } = {}
 ): ShardBurstHandle {
   const n = seeds.length
   const base = shardBaseGeometry()
@@ -1940,6 +1987,9 @@ export function createShardBurst(
     uTime: { value: 0 },
     uAnchor: { value: new THREE.Vector3() },
     uGravity: { value: gravity },
+    uFloorY: { value: floorY },
+    uBeforeVfx: { value: beforeVfx },
+    uMatte: { value: matte },
     uCore: { value: palette.core.clone() },
     uPrimary: { value: palette.primary.clone() },
     uDark: { value: palette.dark.clone() },

@@ -20,6 +20,7 @@ export interface SharedUniforms {
   // The Asset Library switches the material and screen-space shadows together, mid-shot.
   beforeShadows: { value: boolean }
   beforePost: { value: boolean }
+  beforeVfx: { value: boolean }
   beforeAA: { value: boolean }
   beforeMaterials: { value: boolean }
   // How the haze tints toward the sun: warm sunlight by default, set from the atmosphere's `glow` for a moon.
@@ -53,6 +54,7 @@ export function createShared(): SharedUniforms {
     cloudShadow: { value: 0 },
     beforeShadows: { value: false },
     beforePost: { value: false },
+    beforeVfx: { value: false },
     beforeAA: { value: false },
     beforeMaterials: { value: false },
     sunTint: { value: new THREE.Vector3(1.45, 1.18, 0.86) },
@@ -195,7 +197,7 @@ if (SHADOW_PARS_FRAGMENT === THREE.ShaderChunk.shadowmap_pars_fragment) console.
 // Wrap only the directional light lookup. Leave lights_fragment_begin intact so the
 // capsule patch can still expand it, and leave the fill, lamps and emissive term alone.
 const STAGE_LIGHTS = `#include <lights_pars_begin>
-uniform bool uBeforeShadows, uBeforeMaterials;
+uniform bool uBeforeShadows, uBeforeMaterials, uBeforeVfx;
 float cavityAO = 1.0;
 #if NUM_DIR_LIGHTS > 0
 uniform float uCloudShadow;
@@ -239,6 +241,7 @@ export function patchFog(s: Shader, shared: SharedUniforms) {
   s.uniforms.tStageNoise = shared.noiseMap
   s.uniforms.uCloudShadow = shared.cloudShadow
   s.uniforms.uBeforeShadows = shared.beforeShadows
+  s.uniforms.uBeforeVfx = shared.beforeVfx
   s.uniforms.uBeforeMaterials = shared.beforeMaterials
   s.uniforms.uSunDir = shared.sun
   s.uniforms.uSunTint = shared.sunTint

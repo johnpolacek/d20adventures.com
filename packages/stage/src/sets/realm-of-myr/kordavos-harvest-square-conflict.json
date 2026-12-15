@@ -1794,6 +1794,8 @@
     }
   },
   "life": {
+    "embers": {"count": 68, "sources": [[11.6, 1.07, -4.6], [-17.2, 1.07, 21.6]], "span": 0.82, "height": 2.1, "color": "#ff9b43"},
+    "smoke": {"count": 22, "sources": [[11.6, 1.07, -4.6], [-17.2, 1.07, 21.6]], "span": 0.95, "height": 2.95, "opacity": 0.14},
     "birds": {
       "count": 40,
       "center": [0, -5],

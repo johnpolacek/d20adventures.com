@@ -159,3 +159,29 @@ test("spell VFX shaders guard pow() for HDR NaN safety and wire shared depth uni
     warmup.dispose()
   }
 })
+
+test("particles and matte shards share a floor-relative, single-rebound path and warm shader programs", () => {
+  const pal = paletteOf("fire")
+  const cloud = createParticleCloud([{ ...seed, kind: 1, size0: 0.1, size1: 0.02 }], pal, { floorY: 3, gravity: 10 })
+  const matte = createShardBurst([seed], pal, { floorY: 3, matte: true })
+  const crystal = createShardBurst([seed], pal, { beforeVfx: true })
+  const old = crystal.mesh.material as THREE.ShaderMaterial
+  const solid = matte.mesh.material as THREE.ShaderMaterial
+  assert.equal(old.uniforms.uBeforeVfx.value, true)
+  assert.equal(old.uniforms.uMatte.value, false)
+  assert.equal(solid.uniforms.uMatte.value, true)
+  assert.equal(solid.fragmentShader, old.fragmentShader)
+  assert.equal(solid.customProgramCacheKey(), old.customProgramCacheKey())
+  for (const { mesh } of [matte, cloud]) {
+    const m = mesh.material as THREE.ShaderMaterial
+    assert.equal(m.uniforms.uFloorY.value, 3)
+    assert.equal(m.uniforms.uBeforeVfx.value, false)
+    assert.match(m.vertexShader, /float ground = uFloorY \+ clearance/)
+    assert.match(m.vertexShader, /float hit = \(vy \+ speed\) \/ g/)
+    assert.match(m.vertexShader, /float up = 0.32 \* speed/)
+    assert.match(m.vertexShader, /min\(age - hit, 2.0 \* up \/ g\)/)
+  }
+  cloud.dispose()
+  matte.dispose()
+  crystal.dispose()
+})

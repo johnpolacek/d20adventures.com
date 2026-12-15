@@ -12,6 +12,7 @@ export interface Preview {
   kind: EffectKind
   element?: Element
   shot?: Shot
+  beforeVfx: boolean
   tier: TierName
   self: boolean
   loop: boolean
@@ -226,6 +227,7 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
       const prev = state
       if (prev?.sound && !next.sound) stopBus("fx")
       state = next
+      effects.beforeVfx = pipeline.impact.beforeVfx = next.beforeVfx
       if (prev?.tier !== next.tier) {
         effects.setTier(next.tier)
         pipeline.vfxSoftDepth = next.tier !== "mobile"
@@ -237,6 +239,7 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
       dirty = true
       if (
         !prev ||
+        prev.beforeVfx !== next.beforeVfx ||
         prev.element !== next.element ||
         prev.self !== next.self ||
         prev.tier !== next.tier ||

@@ -604,6 +604,8 @@
       "freq": 2.4
     },
     "paving": {
+      "wetness": 0.91,
+      "rain": 0.35,
       "type": "masonry",
       "a": "#9a7658",
       "b": "#b08d6c",
@@ -632,6 +634,7 @@
       "relief": 0.5
     },
     "water": {
+      "rain": 0.35,
       "type": "water",
       "color": "#1d5560",
       "reflect": 4,
@@ -673,6 +676,7 @@
       "grime": 0.3
     },
     "hull": {
+      "wetness": 0.41,
       "type": "wood",
       "a": "#3a2c22",
       "b": "#4a382a",
@@ -687,6 +691,7 @@
       "grime": 1.1
     },
     "deck": {
+      "wetness": 0.48,
       "type": "wood",
       "a": "#7a644a",
       "b": "#8a7254",
@@ -2755,6 +2760,7 @@
     }
   },
   "life": {
+    "rain": {"count": 1085, "span": 21, "height": 13, "opacity": 0.22},
     "birds": {
       "count": 14,
       "center": [

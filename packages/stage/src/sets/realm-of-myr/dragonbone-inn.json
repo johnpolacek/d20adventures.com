@@ -2047,5 +2047,8 @@
       }
     }
   },
-  "life": {}
+  "life": {
+    "embers": {"count": 64, "sources": [[-6.24, 0.32, -0.5]], "span": 1.18, "height": 1.12, "color": "#ff9b43"},
+    "smoke": {"count": 18, "sources": [[-6.24, 0.32, -0.5]], "span": 1.12, "height": 1.35, "opacity": 0.125}
+  }
 }

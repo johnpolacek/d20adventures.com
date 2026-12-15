@@ -142,7 +142,7 @@ test("only active finishes upgrade the shader and the live switch covers every s
     const shader = { ...THREE.ShaderLib[physical ? "physical" : "standard"], uniforms: {} } as THREE.WebGLProgramParametersWithUniforms
     m.onBeforeCompile(shader, {} as THREE.WebGLRenderer)
     assert.equal(shader.uniforms.uBeforeMaterials, shared.beforeMaterials)
-    if (!["matte", "linen"].includes(name)) assert.match(shader.fragmentShader, /if \(!?uBeforeMaterials\)/, name)
+    if (!["matte", "linen"].includes(name)) assert.match(shader.fragmentShader, /if \(!?uBeforeMaterials(?: && !uBeforeVfx)?\)/, name)
     if (["paving", "moss", "turf"].includes(name)) assert.match(shader.fragmentShader, /float pool =/)
     if (name === "paving") assert.match(shader.fragmentShader, /wRainSlope/)
     if (name === "leaves") assert.equal(shader.uniforms.uLeafSun, shared.sun)

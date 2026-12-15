@@ -24,7 +24,7 @@ export function wetSurface(s: THREE.WebGLProgramParametersWithUniforms, shared: 
 ${o.rain ? "uniform float wRain, uTime;\n" + RAIN_SLOPE : ""}
 void main() {`)
     .replace("#include <lights_physical_fragment>", `
-if (!uBeforeMaterials) {
+if (!uBeforeMaterials && !uBeforeVfx) {
  vec2 wetP = ${world}.xz + ${world}.y * vec2(.34, .73);
  vec2 macro = sNoiseDual(wetP * .088).rg;
  float basin = macro.r + .28 * (macro.g - .5);

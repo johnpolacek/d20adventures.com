@@ -1846,6 +1846,8 @@
     }
   },
   "life": {
+    "embers": {"count": 17, "sources": [[4.14, 0.2, -3.6]], "span": 0.8, "height": 0.71, "color": "#ff9b43"},
+    "smoke": {"count": 9, "sources": [[4.14, 0.2, -3.6]], "span": 0.93, "height": 1.15, "opacity": 0.14},
     "dust": {
       "count": 260,
       "box": [

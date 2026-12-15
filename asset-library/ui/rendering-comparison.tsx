@@ -78,6 +78,34 @@ function Pair({ name, title, width, height, after }: { name: string; title: stri
   )
 }
 
+const vfxPairs = [
+  ["burst", "Fire burst", "Flame, smoke and flying embers at 280 ms", "?effect=burst&element=fire"],
+  ["impact", "Physical impact", "Tumbling fragments, dust and sparks at 240 ms", "?effect=impact"],
+  ["hearth", "Dragonbone Inn", "Rising embers, smoke and flame against the hearth stones", "?env=dragonbone-inn&view=stage&scene=empty&look=current&tier=high&shot=hearth&drs=off"],
+  ["river", "Mordava River Pier", "Rain on the river, wet timber and the moored tug", "?env=mordava-river-pier&view=stage&scene=empty&tier=high&shot=river&drs=off"],
+] as const
+
+function VfxComparison() {
+  return (
+    <section id="vfx" className="mt-10 scroll-mt-20">
+      <h2 className="mb-2 font-display text-2xl">Stage effects and weather</h2>
+      <p>Open a view and press F to compare from the same camera. In the Effects Room, F also replays the cast. Watch the waterline to see the tug move.</p>
+      <nav className="my-4 flex flex-wrap gap-2">
+        {vfxPairs.map(([name, title, , href]) => <a className="up-btn" key={name} href={href}>{title}</a>)}
+        <a className="up-btn" href="?effect=beam&element=lightning">Lightning beam</a>
+        <a className="up-btn" href="?effect=slash">Melee slash</a>
+      </nav>
+      <p className="up-meta">High · 1280 × 720 · Lossless WebP · Each pair shares a camera and animation time.</p>
+      {vfxPairs.map(([name, title, detail, href]) => (
+        <div key={name} className="mt-8">
+          <h3 className="font-display text-xl"><a href={href}>{title} · Open live ↗</a></h3>
+          <Pair name={`vfx-${name}`} title={detail} width={1280} height={720} after="After" />
+        </div>
+      ))}
+    </section>
+  )
+}
+
 export function RenderingComparison() {
   return (
     <div className="up-desk pb-16">
@@ -89,11 +117,13 @@ export function RenderingComparison() {
         </div>
         <nav>
           <a className="up-btn" href="#geometry">Geometry</a>
+          <a className="up-btn" href="#vfx">VFX</a>
           <a className="up-btn" href="#pier">River pier</a>
           <a className="up-btn" href="#strongbox">Strongbox</a>
         </nav>
       </header>
       <GeometryComparison />
+      <VfxComparison />
       <section id="pier" className="scroll-mt-20">
         <h2 className="mb-2 font-display text-2xl">Mordava River Pier</h2>
         <p>The Transaction, High at 1280 × 720. Both trials used six samples and a fixed screen pattern. We kept the original shaders.</p>

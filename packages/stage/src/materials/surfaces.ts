@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { canvasTexture } from "../kit/geometry"
 import type { Rand } from "../kit/rng"
 import { CAVITY_FRAGMENT, ensureCobbleTexture, NOISE, NOISE_TEX, type SharedUniforms, stageMaterial, WIND_GUST } from "./atmosphere"
+import { DEPTH_FADE_GLSL, sharedVfxDepthUniforms } from "../spell-vfx"
 import { wetKey, wetSurface, type WetSurface } from "./wetness"
 import { STAGE_COBBLE_PERIOD } from "./noise"
 
@@ -270,7 +271,7 @@ function surface(base: THREE.MeshStandardMaterialParameters, finish: Varnish & F
   return new THREE.MeshStandardMaterial(base)
 }
 
-export interface WoodOptions extends Varnish {
+export interface WoodOptions extends Varnish, WetSurface {
   a?: string
   b?: string
   c?: string
@@ -314,7 +315,7 @@ export function wood(ctx: MaterialContext, name: string, o: WoodOptions = {}) {
   m.userData.wood = true
   m.userData.uniforms = u
   if (o.map) m.defines = { ...m.defines, WMAP: "" }
-  return stageMaterial(m, ctx.shared, o.map ? "woodmap" : "wood", (s) => {
+  return stageMaterial(m, ctx.shared, (o.map ? "woodmap" : "wood") + wetKey(o), (s) => {
     Object.assign(s.uniforms, u)
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec4 grain; varying vec4 vGr; varying vec2 vMUV; varying vec3 vMWorld; varying vec3 vMNormalW;")
@@ -431,6 +432,7 @@ diffuseColor.rgb *= wCol;`
   normal = wPerturb(-vViewPosition, normal, wDh * wRelief * (wSharp * .7 + .3), faceDirection); }
 #endif`
       )
+    wetSurface(s, ctx.shared, o, "vMWorld", "vMNormalW.y", "wH")
   })
 }
 
@@ -923,6 +925,17 @@ export function foliage(ctx: MaterialContext, bank: TextureBank, name: string, c
     }
   })
 }
+// The pipeline enables the shared depth sampler only for the deferred cards.
+// Fire outputs premultiplied light, mist uses ordinary source alpha.
+function softCard(s: THREE.WebGLProgramParametersWithUniforms, flame: boolean) {
+  Object.assign(s.uniforms, sharedVfxDepthUniforms())
+  s.fragmentShader = DEPTH_FADE_GLSL + s.fragmentShader.replace(
+    "#include <alphatest_fragment>",
+    `diffuseColor${flame ? "" : ".a"} *= smoothstep(0.0, ${flame ? "0.085" : "0.65"}, vfxSceneDepthDiff());
+#include <alphatest_fragment>`
+  )
+}
+
 // Mist banks: soft unlit cloud cards in the fog's colour, blended over the scene and fogged with it.
 export function mist(ctx: MaterialContext, bank: TextureBank, name: string, color: string, opacity = 0.5) {
   const m = new THREE.MeshBasicMaterial({ name, color, map: bank.mist(), transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true })
@@ -933,7 +946,9 @@ export function mist(ctx: MaterialContext, bank: TextureBank, name: string, colo
   // flat over water is always seen near edge on, so it keeps its edge.
   // The bank breathes: its thickness follows a slow cloud noise in world space that drifts with the wind, so fog slides
   // over a painted set, whose own paint holds still.
+  m.userData.vfxSoftDepth = true
   return stageMaterial(m, ctx.shared, "mist", (s) => {
+    softCard(s, false)
     s.uniforms.uTime = ctx.shared.time
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vMistView; varying vec3 vMistWorld;")
@@ -997,7 +1012,9 @@ export function fire(ctx: MaterialContext, name: string, color = "#ff7a26", inte
   })
   m.userData.noShadow = true
   m.userData.fire = true
+  m.userData.vfxSoftDepth = true
   return stageMaterial(m, ctx.shared, "fire", (s) => {
+    softCard(s, true)
     s.uniforms.uTime = ctx.shared.time
     s.uniforms.uGain = { value: intensity }
     s.vertexShader = s.vertexShader
@@ -1045,7 +1062,9 @@ function fireForm(ctx: MaterialContext, name: string, color: string, intensity: 
   })
   m.userData.noShadow = true
   m.userData.fire = true
+  m.userData.vfxSoftDepth = !halo
   return stageMaterial(m, ctx.shared, `fire-${form}`, (s) => {
+    if (!halo) softCard(s, true)
     s.uniforms.uTime = ctx.shared.time
     s.uniforms.uGain = { value: intensity }
     s.vertexShader = s.vertexShader

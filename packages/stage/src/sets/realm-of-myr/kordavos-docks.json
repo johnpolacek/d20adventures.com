@@ -217,6 +217,7 @@
       "roads": false
     },
     "planks": {
+      "wetness": 0.62,
       "type": "wood",
       "a": "#7a5a3c",
       "b": "#8c6a48",
@@ -634,6 +635,7 @@
       "freq": 2.2
     },
     "paving": {
+      "wetness": 0.66,
       "type": "masonry",
       "a": "#9a8466",
       "b": "#ab9474",
@@ -651,6 +653,7 @@
       "stones": 0.13
     },
     "flags": {
+      "wetness": 0.54,
       "type": "masonry",
       "a": "#a08a6c",
       "b": "#b09a7a",
@@ -694,6 +697,7 @@
       "scale": 0.8
     },
     "quayWall": {
+      "wetness": 0.46,
       "type": "masonry",
       "a": "#5a5044",
       "b": "#6a5e4e",
@@ -762,6 +766,7 @@
       "seed": 6.2
     },
     "deck": {
+      "wetness": 0.47,
       "type": "painted",
       "map": "/stage/textures/boards-weathered.jpg",
       "tint": "#c8b49a",

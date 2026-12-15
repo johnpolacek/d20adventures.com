@@ -499,7 +499,7 @@ ${RAIN_SLOPE}
  vec2 gL = (gs * .16 + gc * .20) * wRipple * (1.0 - .75 * smoothstep(35.0, 145.0, dist));
  vec2 gW = ax * gL.x + wFlow * gL.y;
 #ifdef WRAIN
- gW += wRainSlope(p * 1.15, max(length(dFdx(p)), length(dFdy(p))));
+ if (!uBeforeVfx) gW += wRainSlope(p * 1.15, max(length(dFdx(p)), length(dFdy(p))));
 #endif
  vec3 nW = normalize(vec3(-gW.x, 1.0, -gW.y));
  normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz); }`
