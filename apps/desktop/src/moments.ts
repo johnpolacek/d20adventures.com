@@ -1,4 +1,5 @@
 import type { EffectKind, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
+import { spellVisualEffect } from "@d20/gm-core/story/spell-visual"
 import type { Moment, Outcome, Tone } from "@d20/stage/director"
 
 // What each paragraph of a turn's story is, for the stage's director to shoot (packages/stage/src/director.ts): a
@@ -18,7 +19,7 @@ export interface MomentContext {
   arriving: (paragraph: number) => { cast: string; from: readonly [number, number]; home: readonly [number, number]; speed?: number } | undefined
   // The effects the host plays in this paragraph, by cast id: an attack in a hero's reply plays after the roll that
   // decides it, so often a paragraph later than the words.
-  effects: (paragraph: number) => { actor: string; target?: string; kind: EffectKind; miss: boolean }[]
+  effects: (paragraph: number) => { actor: string; target?: string; point?: [number, number]; spell?: string; kind: EffectKind; miss: boolean }[]
   // The heroes' cast members, for the view that opens an encounter.
   party: string[]
 }
@@ -81,6 +82,7 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
         const roll = lastRollByActor.get(fx.actor)
         const outcome: Outcome = fx.miss ? (roll?.natural === 1 ? "fumble" : "miss") : roll?.attack?.critical ? "crit" : "hit"
         const { actor, target, kind } = fx
+        if (fx.spell) return { kind: "spell", actor, target, point: fx.point, outcome: "hit" }
         if (target && (kind === "slash" || kind === "impact" || kind === "arrow")) return { kind: "strike", actor, target, outcome, ranged: kind === "arrow" }
         if (target && (kind === "bolt" || kind === "beam")) return { kind: "spell", actor, target, outcome }
         return { kind: "spell", actor, target, area: true, outcome }
@@ -93,6 +95,7 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
       if (first?.kind === "feature") {
         const who = ctx.castOf(first.character)
         if (!who) return null
+        if (spellVisualEffect(first.spell)) return { kind: "spell", actor: who, target: ctx.castOf(first.target), outcome: "hit" }
         const healed = first.harm?.find((h) => h.kind === "healing")
         if (healed) return { kind: "heal", actor: who, target: ctx.castOf(healed.target) }
         const hurt = first.harm?.find((h) => h.kind === "damage")

@@ -1,3 +1,4 @@
+import { stageEffects } from "./stage-effects"
 import { Heading } from "@d20/ui/typography/heading"
 import { activeConversationTarget, type ConversationVote, isHeroConversationPrivate, type PublicSuggestionChip, VOTE_STANCE_LABELS, type VoteStance } from "@d20/gm-core/host/conversation-votes"
 import { beatPrivateTo, type HostedJobLike, privateAudienceLabel } from "@d20/gm-core/host/private-view"
@@ -1068,69 +1069,10 @@ export function StagePlay(props: {
         .filter((w) => w.at >= 0),
     [stage, text]
   )
-  // What labelled paragraphs do on stage: effects and objects, each played once when its paragraph is first read.
-  // An attack in a hero's reply waits for the roll that decides it, and plays after the roll as a hit or a miss, unless
-  // the roll's outcome shows the attack itself. After a roll in the same step, an effect misses when its actor failed
-  // the roll or its target made it. No one walks by a beat: where everyone stands is the engine's.
-  const staged = useMemo(() => {
-    type Entry = { key: string; beat: Extract<StoryBeat, { kind: "action" }>; effect: boolean; miss: boolean; outcome?: "crit" | "fumble"; using?: string }
-    const out = new Map<number, (Entry & { s: number })[]>()
-    const all = paragraphs.flatMap((p, i) => p.beats.map((beat) => ({ beat, at: i })))
-    const same = (a: StoryBeat, b: StoryBeat) => a.by.step === b.by.step && a.by.character === b.by.character
-    // At the sentence that tells it, in its own paragraph. One played after a roll plays as that paragraph opens.
-    const add = (at: number, own: number, entry: Entry) =>
-      out.set(at, [...(out.get(at) ?? []), { ...entry, s: at === own ? sentenceOf(paragraphs[at].text, entry.beat.text) : 0 }])
-    // A crit or a fumble on the actor's own roll shows in the blow.
-    const outcomeOf = (roll: RollBeat) => (roll.success && roll.attack?.critical ? "crit" : !roll.success && roll.natural === 1 ? "fumble" : undefined)
-    // Where a beat's effect plays, whether it misses, and what the actor's own roll made it with (a weapon or a
-    // spell, which picks the figure's move): undefined when it does not play yet, or not at all.
-    const effectAt = (beat: Extract<StoryBeat, { kind: "action" }>, at: number, i: number): Pick<Entry, "miss" | "outcome" | "using"> & { at: number } | undefined => {
-      let j = i - 1
-      while (j >= 0 && same(all[j].beat, beat) && all[j].beat.kind !== "roll") j--
-      const before = j >= 0 && same(all[j].beat, beat) ? all[j].beat : undefined
-      if (before?.kind === "roll")
-        return before.character === beat.actor
-          ? { at, miss: !before.success, outcome: outcomeOf(before), using: before.spell ?? before.check }
-          : { at, miss: before.character === beat.target && before.success }
-      if (beat.by.step !== "reply") return { at, miss: false }
-      let k = i + 1
-      while (k < all.length && same(all[k].beat, beat)) k++
-      // In parallel exploration another hero's beats may come between a reply and its roll: the actor's own next roll
-      // decides it, unless they reply again first.
-      let found = false
-      for (let n = k; n < all.length; n++) {
-        const next = all[n].beat
-        if (next.kind === "reply" && next.character === beat.actor) break
-        if (next.kind === "roll" && next.character === beat.actor) {
-          k = n
-          found = true
-          break
-        }
-      }
-      // A roll the player has still to make decides it later.
-      if (!found && turn?.characters.find((c) => c.id === beat.actor)?.rollRequired) return undefined
-      const roll = all[k]?.beat
-      if (roll?.kind === "roll" && roll.character === beat.actor) {
-        // The outcome shows the attack itself.
-        for (let m = k + 1; m < all.length && same(all[m].beat, roll); m++) {
-          const o = all[m].beat
-          if (o.kind === "action" && o.actor === beat.actor && o.effect) return undefined
-        }
-        return { at: all[k + 1]?.at ?? all[k].at, miss: !roll.success, outcome: outcomeOf(roll), using: roll.spell ?? roll.check }
-      }
-      // A roll the player has still to make decides it later.
-      if (k >= all.length && turn?.characters.find((c) => c.id === beat.actor)?.rollRequired) return undefined
-      return { at, miss: false }
-    }
-    for (const [i, { beat, at }] of all.entries()) {
-      if (beat.kind !== "action") continue
-      const key = `${turn?._id}:${i}`
-      if (beat.object) add(at, at, { key: `${key}:own`, beat, effect: false, miss: false })
-      const fx = beat.effect ? effectAt(beat, at, i) : undefined
-      if (fx) add(fx.at, at, { key: `${key}:fx`, beat, effect: true, miss: fx.miss, outcome: fx.outcome, using: fx.using })
-    }
-    return out
-  }, [paragraphs, turn?._id, turn?.characters])
+  const staged = useMemo(
+    () => stageEffects(paragraphs, turn ?? undefined, sentenceOf, props.viewerUserId || perHero ? myHeroes : undefined),
+    [paragraphs, turn?._id, turn?.characters, props.viewerUserId, perHero, myHeroes]
+  )
   // Sounds the story names (a door, a lid, a splash), each heard once at the sentence that tells it, from where its
   // actor stands when it is theirs.
   const sounded = useMemo(() => {
@@ -1171,9 +1113,9 @@ export function StagePlay(props: {
         return e && from && home ? { cast: e.cast, from, home, speed: e.speed } : undefined
       },
       effects: (i) =>
-        (staged.get(i) ?? []).flatMap(({ beat, effect, miss }) => {
+        (staged.get(i) ?? []).flatMap(({ beat, effect, miss, place, spell }) => {
           const actor = castOf(beat.actor)
-          return effect && beat.effect && actor ? [{ actor, target: castOf(beat.target), kind: beat.effect.kind, miss }] : []
+          return effect && beat.effect && actor ? [{ actor, target: castOf(beat.target), point: spot(place), spell, kind: beat.effect.kind, miss }] : []
         }),
       party: heroCastIds.filter((id) => stage.isOnStage(id)),
     })
@@ -1324,17 +1266,22 @@ export function StagePlay(props: {
     replaySeq,
     taken,
   ])
+  // A short cast sentence can finish before the camera settles and the rings dissolve.
+  const divination = stage?.motion && staged.get(paragraph)?.some(({ beat }) => beat.effect?.kind === "sense" || beat.effect?.kind === "inspect")
+  const minCastMs = divination ? (voiced.status === "done" ? 2200 : 3750) : 0
   useEffect(() => {
     if (!auto || !reading || busy || sceneWaits || !text.length || speaking || paused || tour.open || prowling) return
     // A roll stays up until the die has landed and the verdict has had a moment. A paragraph read aloud moves on once
     // the narrator has finished.
     const seconds = voiced.status === "done" ? AFTER_VOICE_MS / 1000 : rollTime || readingSeconds(text[paragraph] ?? "")
-    const timer = setTimeout(advance, seconds * 1000)
+    const timer = setTimeout(advance, Math.max(minCastMs, seconds * 1000))
     return () => clearTimeout(timer)
-  }, [auto, reading, busy, sceneWaits, text, rollTime, paragraph, speaking, voiced.status, paused, tour.open, prowling])
+  }, [auto, reading, busy, sceneWaits, text, rollTime, paragraph, speaking, voiced.status, paused, tour.open, prowling, minCastMs])
   // Stepping through, Continue presses itself once the paragraph has had time to be read, or the narrator has read it.
   // Read aloud, it fills as the words are heard. A roll waits as it does in auto.
-  const continueMs = busy || !text.length || speaking || prowling ? undefined : voiced.status === "done" ? AFTER_VOICE_MS : Math.round((rollTime || readingSeconds(text[paragraph] ?? "", CONTINUE_WPM)) * 1000)
+  const continueMs = busy || !text.length || speaking || prowling
+    ? undefined
+    : Math.max(minCastMs, voiced.status === "done" ? AFTER_VOICE_MS : Math.round((rollTime || readingSeconds(text[paragraph] ?? "", CONTINUE_WPM)) * 1000))
   useEffect(() => {
     onStage?.({ waiting: Boolean(scene && !stage && !stageError), progress: files.ready ? null : files.progress, error: stageError ?? null })
   }, [onStage, scene, stage, stageError, files.ready, files.progress])

@@ -219,6 +219,13 @@ const MAX_STAGGER = 0.12
 const QUIET = 0.0004
 const pool = new VoicePool<Bus>(VOICES)
 const nextFree = new Map<string, number>()
+const generations = new Map<Bus, number>()
+
+// Stop a preview, including scheduled notes and samples still decoding.
+export function stopBus(to: Bus) {
+  generations.set(to, (generations.get(to) ?? 0) + 1)
+  pool.stop(to)
+}
 
 function fadeEvict(c: AudioContext, gain: GainNode, stoppable: { stop: (when?: number) => void }) {
   const t = c.currentTime
@@ -275,8 +282,9 @@ export async function play(urls: string[], to: Bus, o: PlayOptions = {}) {
   if (!c) return
   const gain = o.gain ?? 1
   if (!(gain > QUIET)) return
+  const generation = generations.get(to)
   const buffer = await load(c, nextTake(urls)).catch(() => null)
-  if (!buffer || c.state !== "running") return
+  if (!buffer || c.state !== "running" || generations.get(to) !== generation) return
   const wait = stagger(c, urls[0], o.delay ?? 0)
   if (wait === null) return
   const src = c.createBufferSource()
@@ -337,12 +345,11 @@ export function envelope(c: AudioContext, to: Bus, t: number, peak: number, deca
   connectToBus(c, g, to, pan)
   return g
 }
-// A low thump: a tone that drops from `from` to `to` Hz as it dies away, as a weight coming down does. Far below any
-// note and gone in a fifth of a second, so it is felt as weight and never heard as a chime.
-export function thump(c: AudioContext, to: Bus, t: number, o: { peak: number; from: number; to: number; length: number; pan?: number; priority?: number }) {
+// Sine envelope shared by body thumps and pitched glass partials. A short attack gives the usual percussive hit.
+export function thump(c: AudioContext, to: Bus, t: number, o: { peak: number; from: number; to: number; length: number; attack?: number; pan?: number; priority?: number }) {
   if (!(o.peak > QUIET)) return
   const osc = c.createOscillator()
-  const g = envelope(c, to, t, o.peak, o.length, 0.006, o.pan)
+  const g = envelope(c, to, t, o.peak, o.length, o.attack ?? 0.006, o.pan)
   const handle = pool.acquire({
     bus: to,
     priority: o.priority ?? 0,
@@ -360,7 +367,7 @@ export function thump(c: AudioContext, to: Bus, t: number, o: { peak: number; fr
   osc.frequency.exponentialRampToValueAtTime(o.to, t + o.length)
   osc.connect(g)
   osc.start(t)
-  osc.stop(t + o.length + 0.05)
+  osc.stop(t + o.length + (o.attack ?? 0) + 0.05)
 }
 // Noise through a band that slides from `from` to `to` Hz: air moving. No pitch, so never a chime.
 export function whoosh(c: AudioContext, to: Bus, t: number, o: { peak: number; from: number; to: number; length: number; attack?: number; q?: number; pan?: number; priority?: number }) {

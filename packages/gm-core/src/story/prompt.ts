@@ -10,6 +10,8 @@ const EFFECTS: Record<(typeof EFFECT_KINDS)[number], string> = {
   sparkles: "motes of healing or a charm",
   slash: "a blade, claw or bite striking",
   impact: "a heavy blow, a slam or a fall",
+  sense: "a divination wave that senses magic",
+  inspect: "runes focusing on an object to appraise it",
   mist: "fog, smoke or a vanishing",
 }
 

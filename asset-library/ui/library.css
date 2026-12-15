@@ -501,3 +501,31 @@ body:has(.up-lib-open:is(.is-bare, .is-expanded)) [data-site-header] {
 .up-lib-open.is-bare .up-render-hud {
   display: none;
 }
+
+.up-lib-swatch {
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  margin-right: 0.4em;
+  border: 1px solid var(--up-line-strong);
+  border-radius: 50%;
+  vertical-align: baseline;
+}
+.up-lib-fx-description {
+  white-space: normal;
+  color: var(--up-muted);
+}
+
+@media (max-width: 639px) {
+  .up-table .up-lib-spell-table {
+    table-layout: fixed;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .up-table .up-lib-spell-table :is(th, td) {
+    padding: 9px 7px;
+  }
+  .up-lib-spell-table th:last-child {
+    width: 86px;
+  }
+}

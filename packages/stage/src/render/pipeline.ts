@@ -298,6 +298,7 @@ export class Pipeline {
   aoStrength = 0.55
   vfxSoftDepth = true
   private vfxGroup: THREE.Object3D | null = null
+  private warmVfx = false
   private vfxActive: () => boolean = () => false
   private readonly vfxHidden: THREE.Object3D[] = []
   private sceneRender: RenderPass["render"]
@@ -341,7 +342,7 @@ export class Pipeline {
     this.scenePass.render = (r, wb, rb, ...rest) => {
       const hidden = this.vfxHidden
       hidden.length = 0
-      if (this.vfxSoftDepth && this.vfxGroup && this.vfxActive()) {
+      if (this.vfxSoftDepth && this.vfxGroup && (this.warmVfx || this.vfxActive())) {
         this.vfxGroup.traverse((obj) => {
           if (obj.visible && obj.userData.vfxSoftDepth) {
             obj.visible = false
@@ -466,6 +467,7 @@ export class Pipeline {
     this.setAO(false)
   }
   attachVfx(group: THREE.Object3D, isActive: () => boolean) {
+    this.warmVfx = !!group.getObjectByName("spell-vfx-warmup")?.visible
     this.vfxGroup = group
     this.vfxActive = isActive
   }
@@ -515,7 +517,13 @@ export class Pipeline {
     this.paint.inlineToneMap = fuseOutput
     this.paint.composite.uBloom.value = this.bloom.enabled ? 1 : 0
     this.paint.composite.tBloom.value = this.bloom.enabled ? this.bloom.renderTargetsHorizontal[0].texture : null
+    // Compile depth copying and the dormant optical pass with the zero-area spell meshes.
+    // Otherwise the first pulse compiles two full-screen shaders mid-cast.
+    const impact = this.impact.enabled
+    if (this.warmVfx) this.impact.enabled = true
     this.composer.render()
+    this.impact.enabled = impact
+    this.warmVfx = false
   }
   dispose() {
     this.composer.dispose()

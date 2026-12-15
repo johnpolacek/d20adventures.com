@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import * as THREE from "three"
-import { type EffectEvent, Effects } from "./effects"
+import { EFFECT_KINDS, type EffectEvent, Effects } from "./effects"
 
 function installCanvasStub() {
   const prev = (globalThis as { document?: unknown }).document
@@ -111,6 +111,51 @@ test("ported slash, impact, and fire burst play, trigger hit flash, and clean up
     assert.equal(hits.length, 3)
     assert.equal(fx.light.intensity, 0)
     fx.dispose()
+  } finally {
+    restore()
+  }
+})
+
+test("divination warms the shell, follows a point or the caster and disposes on finish and cancellation", async () => {
+  const restore = installCanvasStub()
+  try {
+    for (const kind of ["sense", "inspect"] as const) {
+      assert.ok(EFFECT_KINDS.includes(kind))
+      const impacts: THREE.Vector3[] = []
+      const fx = new Effects({ camera: new THREE.PerspectiveCamera(), hit: () => assert.fail("utility cast hit a figure"), impact: (p) => impacts.push(p.worldPos) })
+      const warm = fx.group.getObjectByName("spell-vfx-warmup")!
+      assert.ok(warm.getObjectByName("scan-shell"))
+      const programs = warm.children.map((m) => ((m as THREE.Mesh).material as THREE.Material).customProgramCacheKey())
+      fx.warmed()
+      const from = { at: new THREE.Vector3(5, 1.05, 0.15), id: "lyra" }
+      const point = { at: new THREE.Vector3(5.2, 1, -1.3) }
+      for (const cancel of [true, false]) {
+        const done = fx.play(kind, from, cancel ? undefined : point, "arcane")
+        const ring = fx.group.getObjectByName("resonance-ring")!
+        const focus = cancel ? from.at : point.at
+        assert.deepEqual([ring.position.x, ring.position.z], [focus.x, focus.z])
+        const pending = new Set<THREE.Material>()
+        for (const mesh of fx.group.children) {
+          if (!(mesh instanceof THREE.Mesh)) continue
+          const material = mesh.material
+          assert.ok(programs.includes(material.customProgramCacheKey()))
+          pending.add(material)
+          material.addEventListener("dispose", () => pending.delete(material))
+        }
+        fx.update(0.19)
+        fx.update(0)
+        assert.equal(impacts.length, 0)
+        assert.ok(fx.light.intensity > 0)
+        if (cancel) fx.clear()
+        else for (let i = 0; i < 45; i++) fx.update(0.05)
+        await done
+        assert.equal(impacts.length, cancel ? 0 : 1)
+        assert.equal(pending.size, 0)
+        assert.equal(fx.group.children.length, 2)
+        assert.equal(fx.light.intensity, 0)
+      }
+      fx.dispose()
+    }
   } finally {
     restore()
   }

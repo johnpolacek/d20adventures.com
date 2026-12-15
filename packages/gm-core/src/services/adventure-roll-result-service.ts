@@ -51,7 +51,7 @@ import { namesHeard, namesNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
 import { type SceneFact, sceneStateNote } from "../story/scene-state"
-import { attackBeat, castAnswerBeats, castBeats, concentrationBeat, rollBeat, sceneFor, storyOutputObject, withStory } from "../story/turn"
+import { reactionBeat, attackBeat, castAnswerBeats, castBeats, concentrationBeat, rollBeat, sceneFor, storyOutputObject, withoutCastEffect, withStory } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import { d20sFor, rollD20, rollDie } from "../utils/game-utils"
@@ -384,7 +384,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
               })
               turnCharacters = rebuked.characters
               for (const taken of rebuked.reactions) {
-                rebukeReactions.push({ kind: "feature", by, character: taken.by, name: taken.name, text: taken.text })
+                rebukeReactions.push(reactionBeat(by, taken))
                 rebukeFacts.push(taken.text)
               }
             }
@@ -399,7 +399,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
               return { ...character, sheet: spent.sheet }
             })
           }
-          rolls = [...reacted, ...castBeats(by, args.character, spell, cast, names), ...rebukeReactions]
+          rolls = [...reacted, ...castBeats(by, args.character, spell, cast, names, "casts", required.cast.place), ...rebukeReactions]
           spellCast = { name: spell.name, facts: [...(answered?.facts ?? []), ...scrollFacts, ...cast.facts, ...paidFacts, ...materialFacts, ...rebukeFacts], ...(isEngineSpell(spell) ? {} : { text: spell.description }) }
           struckIds = required.cast.targets
           const thrown = cast.attack?.roll
@@ -447,7 +447,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
       )
       if (die && made.blow.inspired !== undefined) spendDie = (character) => die.spend(character, made.blow.roll.hit)
       turnCharacters = made.characters.map((character) => (character.id === required.attack.target ? afterHarm(character) : character))
-      rolls = [...made.reactions.map((taken): StoryBeat => ({ kind: "feature", by, character: taken.by, name: taken.name, text: taken.text })), attackBeat(by, args.character, target.id, blow)]
+      rolls = [...made.reactions.map((taken) => reactionBeat(by, taken)), attackBeat(by, args.character, target.id, blow)]
       struckIds = [target.id]
       numbers = { natural: blow.roll.natural, bonus: blow.roll.bonus, total: blow.roll.total, against: blow.roll.armorClass, success: blow.roll.hit }
     } else {
@@ -555,7 +555,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
       const rescue = answer.rescued
       rolls = [
         ...(rescue ? [{ kind: "feature" as const, by, character: rescue.by ?? args.characterId, name: rescue.name, text: answered.facts.join(" ") }] : []),
-        ...(fallAnswered?.reactions.map((taken): StoryBeat => ({ kind: "feature", by, character: taken.by, name: taken.name, text: taken.text })) ?? []),
+        ...(fallAnswered?.reactions.map((taken) => reactionBeat(by, taken)) ?? []),
         rollBeat(by, args.character, rollType, result, settled.harm, settled.conditions),
         ...noticeBeats(by, settled.noticed, turnCharacters),
       ]
@@ -952,7 +952,8 @@ export function createAdventureRollResultService(ports: GmPorts) {
     try {
       const { object } = await generateObject({ prompt: rollOutcomePrompt, schema: storyOutputObject })
       const outcome = cleanStoryMetered(object.beats, scene, by, ports.meter).filter((b) => !("text" in b) || sanitizeRollOutcome(b.text))
-      added = [...rolls, ...outcome]
+      const stagedCast = rolls.some((beat) => beat.kind === "feature" && beat.spell && beat.character === args.characterId)
+      added = [...rolls, ...(stagedCast ? withoutCastEffect(outcome, args.characterId) : outcome)]
     } catch (error) {
       console.error("[resolvePlayerRollResult] Error generating roll outcome:", error)
     }

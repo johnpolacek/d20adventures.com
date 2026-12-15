@@ -1022,7 +1022,11 @@ Action: "${action}"
           .enum(lightOffHands.map((attack) => attack.id) as [string, ...string[]])
           .optional()
           .describe("For Two-Weapon Fighting: the id of the second Light weapon used for the extra off-hand attack")
+      const places = [...new Set([...(floor?.places ?? []), ...(options?.hotspots ?? [])].map((p) => p.id))]
       const schema = rollPickSchema.extend({
+        ...(places.length && knownSpells.length
+          ? { spellPlace: z.enum(places).optional().describe('For "cast" aimed at a named place or object, its id. Omit for a creature or self.') }
+          : {}),
         ...chosen,
         spell: menu("spell", [...new Set([...knownSpells.map((known) => known.spell.id), ...held.map((entry) => entry.spell.id)])]),
         weapon: menu("weapon", [...new Set([...attacks, ...becoming.flatMap((entry) => entry.attacks)].map((attack) => attack.id))]),
@@ -1365,8 +1369,14 @@ Action: "${action}"
         }
         if (spaced) chosen = spaced.targets
         const forSkill = skillIdSchema.safeParse(pick.helps?.trim().toLowerCase())
+        // A place is a visual focus, separate from creature targets and tactical coordinates.
+        const selected = options?.target
+        const place = selected && (selected.kind === "prop" || selected.kind === "place") && !pickedPoint && !aimedSpell
+          ? selected.id
+          : places.find((id) => id === pick.spellPlace || asked.includes(id))
         const cast = {
           spell: spell.id,
+          ...(place ? { place } : {}),
           targets: chosen,
           ...(spaced && Object.keys(spaced.cover).length ? { cover: spaced.cover } : {}),
           ...(spaced?.measured ? { measured: true as const } : {}),

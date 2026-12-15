@@ -135,7 +135,8 @@ export function castBeats(
   spell: { id?: string; name: string; damage?: readonly unknown[]; healing?: unknown },
   cast: Cast<{ id: string; name: string; image?: string }>,
   names: StoryNames,
-  verb = "casts"
+  verb = "casts",
+  place?: string
 ): StoryBeat[] {
   const beats: StoryBeat[] = []
   // Each spell attack the spell made: one, or each of Scorching Ray's rays in turn.
@@ -181,6 +182,8 @@ export function castBeats(
       by,
       character: caster.id,
       name: spell.name,
+      ...(spell.id ? { spell: spell.id } : {}),
+      ...(place ? { place } : {}),
       text: `${caster.name} ${verb} ${spell.name}${on.length ? ` on ${listed(on.map((id) => nameOf(names, id)))}` : ""}.`,
       ...(on.length === 1 ? { target: on[0] } : {}),
       ...(direct.length ? { harm: direct } : {}),
@@ -222,6 +225,21 @@ export function castBeats(
   return beats
 }
 
+// A resolved utility cast has its own feature beat. Keep the writer's action and any object cue,
+// but let the cast supply the effect, even if the action reaches a player before the result.
+export function withoutCastEffect(story: StoryBeat[], caster: string): StoryBeat[] {
+  return story.map((beat) => {
+    if (beat.kind !== "action" || beat.actor !== caster || !beat.effect) return beat
+    const { effect, ...action } = beat
+    return action
+  })
+}
+
+export function reactionBeat(by: StoryBy, taken: ReactionTaken): StoryBeat {
+  const spell = ["shield", "counterspell", "hellish-rebuke", "feather-fall"].includes(taken.id)
+  return { kind: "feature", by, character: taken.by, name: taken.name, text: taken.text, ...(spell ? { spell: taken.id } : {}) }
+}
+
 /**
  * The reactions a casting drew, as the story keeps them (../sheet/counterspell `reactionsToCast`): each reaction an
  * entry of its own, and each Constitution save its caster made against Counterspell a roll of theirs.
@@ -231,7 +249,7 @@ export function castAnswerBeats(by: StoryBy, answered: { reactions: readonly Rea
   let next = 0
   return answered.reactions.flatMap((taken): StoryBeat[] => {
     const save = taken.id === "counterspell" ? answered.saves[next++] : undefined
-    const entry: StoryBeat = { kind: "feature", by, character: taken.by, name: taken.name, text: taken.text }
+    const entry = reactionBeat(by, taken)
     if (!save) return [entry]
     return [
       entry,

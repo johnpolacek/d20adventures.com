@@ -12,7 +12,7 @@ import type { Lighting } from "../sheet/sight"
 import { settleConcentration } from "../sheet/spell-effects"
 import { moveBeats, type StoryBeat } from "../story/beats"
 import { storyNames } from "../story/render"
-import { attackBeat, concentrationBeat } from "../story/turn"
+import { reactionBeat, attackBeat, concentrationBeat } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import { rollD20, rollDie } from "../utils/game-utils"
 import { hasFled, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
@@ -82,7 +82,7 @@ export function heroMove(args: {
     facts.push(`${attacker.name} strikes as ${mover.name} leaves their reach.`)
     beats.push(
       { kind: "feature", by, character: attacker.id, name: "Opportunity Attack", text: `${attacker.name} strikes as ${mover.name} leaves their reach.`, target: mover.id },
-      ...made.reactions.map((taken): StoryBeat => ({ kind: "feature", by, character: taken.by, name: taken.name, text: taken.text })),
+      ...made.reactions.map((taken) => reactionBeat(by, taken)),
       attackBeat(by, attacker, mover.id, made.blow)
     )
   }

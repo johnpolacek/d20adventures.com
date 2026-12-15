@@ -1,4 +1,9 @@
 import assert from "node:assert/strict"
+import type { FeatureBeat } from "@d20/gm-core/story/beats"
+import { EFFECT_KINDS as storyKinds } from "@d20/gm-core/story/beats"
+import { EFFECT_KINDS as stageKinds } from "@d20/stage/effects"
+import { stageEffects } from "./stage-effects"
+import { storyMoments } from "./moments"
 import { test } from "node:test"
 import {
   moveTrails,
@@ -37,7 +42,7 @@ function mockStage() {
     },
     cast: cast as never,
     loops: new Map() as never,
-    set: { marks: { trees: { at: [8, 8] }, clearing: { at: [2, 2] } } } as never,
+    set: { marks: { crate: { at: [5.2, -1.3] }, trees: { at: [8, 8] }, clearing: { at: [2, 2] } } } as never,
     staging: {
       shot: "opening",
       cast: [
@@ -625,6 +630,44 @@ void test("syncPositions places cast back on step-back and replayTurn instead of
     assert.equal(faced.length, 2)
     assert.equal(placed.length, placedBeforeReplay + 1)
     assert.deepEqual(placed.at(-1), { id: "branka", at: [0.9, 3.6] })
+  } finally {
+    c.dispose()
+  }
+})
+
+test("a resolved spell replaces a reply effect once, framing the mark or falling back to a cast member or self", async () => {
+  assert.deepEqual(storyKinds, stageKinds)
+  const { stage, effects } = mockStage()
+  const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
+  const feature: FeatureBeat = { kind: "feature", by: { step: "roll", character: "branka" }, character: "branka", name: "Identify", text: "A cast.", spell: "identify", place: "crate" }
+  const paragraphs: ChoreographyParagraph[] = [
+    { text: "A reply.", beats: [{ kind: "action", actor: "branka", text: "A reply.", by: { step: "reply", character: "branka" }, effect: { kind: "aura" } }] },
+    { text: feature.text, beats: [feature] },
+    { text: feature.text, beats: [{ ...feature, place: undefined, target: "bear" }] },
+    { text: feature.text, beats: [{ ...feature, place: "missing", spell: "detect-magic" }] },
+  ]
+  const staged = stageEffects(paragraphs, { _id: "t1", characters: [] }, () => 0)
+  const sensed = [{ text: feature.text, beats: [{ ...feature, spell: "detect-magic" }] }]
+  assert.equal(stageEffects(sensed, undefined, () => 0, new Set(["branka"])).get(0)?.[0].place, "crate")
+  assert.equal(stageEffects(sensed, undefined, () => 0, new Set(["other"])).get(0)?.[0].place, undefined)
+  assert.ok(!staged.has(0))
+  assert.equal(staged.get(1)?.[0].key, "t1:0:fx")
+  const castOf = (id?: string) => id === "bear" ? "owlbear" : id
+  const moments = storyMoments(paragraphs, {
+    castOf, big: () => false, killed: () => [], dropped: () => [], arriving: () => undefined, party: [],
+    effects: (i) => (staged.get(i) ?? []).map(({ beat, spell, place, miss }) => ({
+      actor: beat.actor, kind: beat.effect!.kind, spell, target: castOf(beat.target), point: place ? stage.set.marks[place]?.at : undefined, miss,
+    })),
+  })
+  assert.deepEqual(moments[1], { kind: "spell", actor: "branka", target: undefined, point: [5.2, -1.3], outcome: "hit" })
+  try {
+    for (const paragraph of paragraphs.keys()) {
+      const snapshot = baseSnapshot({ paragraph, staged, castOf, paragraphs })
+      c.sync(snapshot)
+      c.sync(snapshot)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    assert.deepEqual(effects.map((e) => [e.kind, e.to, e.element]), [["inspect", [5.2, -1.3], "arcane"], ["inspect", "owlbear", "arcane"], ["sense", undefined, "arcane"]])
   } finally {
     c.dispose()
   }

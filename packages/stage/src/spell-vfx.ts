@@ -784,7 +784,7 @@ export interface ParticleSeed {
   spin?: number // or stretch seconds for kind 1
   kind: ParticleKind
   seed?: number
-  swirlR?: number
+  swirlR?: number // negative radii spiral inward over the particle lifetime
   swirlW?: number
 }
 
@@ -833,7 +833,7 @@ void main() {
   float swirlW = aMisc.w;
   if (abs(swirlR) > 1e-4) {
     float ang = seed * 6.283185 + age * swirlW;
-    float r = swirlR * (1.0 + 0.15 * sin(age * 2.5 + seed * 11.0));
+    float r = abs(swirlR) * (swirlR < 0.0 ? 1.0 - smoothstep(0.0, 1.0, u) : 1.0) * (1.0 + 0.15 * sin(age * 2.5 + seed * 11.0));
     pos.x += cos(ang) * r;
     pos.z += sin(ang) * r;
   }
@@ -1376,7 +1376,17 @@ void main() {
   float front = 0.0;
   float shimmer = 0.85 + 0.25 * sin(cw * 44.0 - uTime * 3.2) * sin(cw * 25.0 + uTime * 1.9);
 
-  if (style == 0) {
+  if (style == 7) {
+    // Open astrolabe with engraved graduations and four diamond-shaped index marks.
+    if (r < 0.69) discard;
+    sgRing(q, r, cw, 0.96, 0.008, pO, shimmer, px, acc, front);
+    sgRing(q, r, cw, 0.79, 0.005, pR, 0.9, px, acc, front);
+    sgRunes(r, cw, rot, 18.0, 0.87, 0.062, seed, pR, uTime, 0.0, px, acc);
+    float tick = abs(fract(cw * 96.0) - 0.5) * 0.065;
+    sgLine(max(tick, abs(r - 0.99) - 0.018), 0.004, pR, px, acc);
+    vec2 indexPos = vec2((fract(cw * 4.0 + 0.5) - 0.5) * 1.5, r - 0.96);
+    sgLine(abs(dot(abs(indexPos), vec2(1.6, 1.0)) - 0.069), 0.01, pR, px, acc);
+  } else if (style == 0) {
     // Holy / radiant: double ring, 12 runes, hexagram, sunburst center
     sgRing(q, r, cw, 0.96, 0.014, pO, shimmer, px, acc, front);
     sgRing(q, r, cw, 0.79, 0.008, pR, 1.0, px, acc, front);
@@ -2229,6 +2239,71 @@ export interface WarmupPack {
   dispose(): void
 }
 
+// A shallow dome, drawn against the resolved opaque depth. Measure in view metres so a
+// contact stays hairline-thin as the wave grows, including when the camera is inside.
+export function createScanShell(palette: ElementPalette, segments = 64) {
+  const geometry = new THREE.SphereGeometry(1, segments, 24, 0, Math.PI * 2, 0, Math.PI / 2)
+  const uniforms = {
+    ...sharedVfxDepthUniforms(),
+    uPrimary: { value: palette.primary },
+    uEdge: { value: palette.secondary },
+    uPower: { value: 0 },
+    uTime: { value: 0 },
+  }
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    ...PREMUL_BLENDING,
+    side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      varying vec3 vN, vEye, vLocal;
+      void main() {
+        vN = normalMatrix * normal;
+        vLocal = position;
+        vec4 mv = modelViewMatrix * vec4(position, 1.);
+        vEye = -mv.xyz;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: DEPTH_FADE_GLSL + /* glsl */ `
+      varying vec3 vN, vEye, vLocal;
+      uniform vec3 uPrimary, uEdge;
+      uniform float uPower, uTime;
+      void main() {
+        float depth = vfxSceneDepthDiff();
+        float grazing = abs(dot(normalize(vN), normalize(vEye)));
+        float rim = exp(-grazing * 12.);
+        float gap = depth * max(grazing, .39);
+        float contact = exp(-gap * 63.) + .19 * exp(-gap * 14.);
+        float y = vLocal.y;
+        float phase = atan(vLocal.z, vLocal.x) * 9. + uTime * 4.;
+        float comb = sin(phase + y * 18.) * sin(phase * 3. - y * 35.);
+        float lace = exp(-abs(y - .13 - .032 * comb) * 80.);
+        vec3 c = uEdge * (contact * 1.15 + rim * .22 + lace * .14 + .8 * exp(-y * 32.))
+               + uPrimary * (.026 + .018 * comb + rim * .6 + .22 * exp(-y * 6.) + .38 * exp(-abs(gap - .09) * 40.));
+        gl_FragColor = vec4(c * uPower, 0.);
+      }`,
+  })
+  material.customProgramCacheKey = () => "d20-scan-shell"
+  const mesh = new THREE.Mesh(geometry, material)
+  mesh.name = "scan-shell"
+  mesh.userData.vfxSoftDepth = true
+  mesh.renderOrder = 7
+  mesh.frustumCulled = false
+  mesh.scale.setScalar(0.001)
+  return {
+    mesh,
+    update(time: number, radius: number, power: number) {
+      mesh.visible = power > 0
+      mesh.scale.set(radius, radius * 0.54, radius)
+      uniforms.uTime.value = time
+      uniforms.uPower.value = power
+    },
+    dispose() {
+      geometry.dispose()
+      material.dispose()
+    },
+  }
+}
+
 export function createSpellWarmup(): WarmupPack {
   warmupRefs++
   const group = new RestingGroup()
@@ -2257,13 +2332,15 @@ export function createSpellWarmup(): WarmupPack {
   lance.mesh.position.set(0, -100, 0)
   lance.mesh.frustumCulled = false
 
-  group.add(bolt.mesh, ribbon.mesh, particles.mesh, ground.mesh, groundGlow.mesh, shock.mesh, veil.mesh, shards.mesh, slash.mesh, lance.mesh)
+  const shell = createScanShell(p)
+  group.add(shell.mesh, bolt.mesh, ribbon.mesh, particles.mesh, ground.mesh, groundGlow.mesh, shock.mesh, veil.mesh, shards.mesh, slash.mesh, lance.mesh)
   let disposed = false
   return {
     group,
     dispose() {
       if (disposed) return
       disposed = true
+      shell.dispose()
       bolt.dispose()
       ribbon.dispose()
       particles.dispose()

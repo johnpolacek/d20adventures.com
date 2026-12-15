@@ -70,6 +70,16 @@ export class VoicePool<B extends string> {
     }
   }
 
+  stop(bus: B) {
+    const set = this.active.get(bus)
+    if (!set) return
+    for (const slot of set) {
+      slot.alive = false
+      slot.evict()
+    }
+    set.clear()
+  }
+
   count(bus: B): number {
     return this.active.get(bus)?.size ?? 0
   }

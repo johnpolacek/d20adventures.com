@@ -1,5 +1,7 @@
 // The asset library: /settings/realm-of-myr/assets, the same link in the workspace and on the site.
 //
+//   ?tab=effects&group=spells&coverage=missing -> spells without a visual
+//   ?tab=effects&effect=sense&element=arcane -> replay a spell in the Effects Room
 //   ?tab=characters                           -> the party, then every character
 //   ?tab=environments&group=covert-cargo      -> the places of one adventure
 //   ?id=garlan&lod=1&clip=Walk                -> a character: its 3D figure at a detail level and in a clip, or its card
@@ -11,6 +13,8 @@
 // place is assembled in the visitor's browser from the sets and stagings this deploy carries. The page is left out
 // of search. It wears Ledger, light or dark as the header's switch sets it.
 
+import { attacksWhenCast } from "@d20/gm-core/sheet/spells"
+import { spells } from "@d20/srd/spells"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { loadLibrary } from "@/asset-library/load"
@@ -21,6 +25,9 @@ import { RenderingComparison } from "@/asset-library/ui/rendering-comparison"
 import { LedgerShell } from "@/components/layout/ledger-page"
 import { share } from "@/lib/share"
 import "./assets.css"
+
+// Keep the rules engine on the server. Attack rolls take their visuals from actions in play.
+const attackSpellIds = spells.filter(attacksWhenCast).map((spell) => spell.id)
 
 const LIBRARY_BANNER = {
   url: "/images/share/asset-library.jpg",
@@ -75,7 +82,7 @@ export default async function SettingAssets(props: AssetsProps) {
       {process.env.NODE_ENV === "development" && params.compare === "rendering" ? (
         <RenderingComparison />
       ) : (
-        <AssetLibrary library={library} config={{ home: `/settings/${settingId}/assets`, files: "/asset-library/characters" }} params={params} />
+        <AssetLibrary attackSpellIds={attackSpellIds} library={library} config={{ home: `/settings/${settingId}/assets`, files: "/asset-library/characters" }} params={params} />
       )}
     </LedgerShell>
   )

@@ -22,7 +22,7 @@ import { applySlotEvent } from "../sheet/turn-slot"
 import { moveBeats, type StoryBeat, type StoryBy, type StoryOutput } from "../story/beats"
 import { cleanStoryMetered, type StoryScene } from "../story/clean"
 import { storyNames } from "../story/render"
-import { attackBeat, castAnswerBeats, castBeats, concentrationBeat, rollBeat, turnScript } from "../story/turn"
+import { reactionBeat, attackBeat, castAnswerBeats, castBeats, concentrationBeat, rollBeat, turnScript, withoutCastEffect } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import { isDead } from "../utils/turn-actors"
 import { isAttackRoll, isCastRoll, type RequiredRoll } from "../validations/roll-requirement-schema"
@@ -161,7 +161,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       if (answered < answers.length) return answers[answered++]
       throw new ReactionPending(offer, text, { reading, dice: [...dice.log], answers: [...answers] })
     }
-    const told = (taken: ReactionTaken): StoryBeat => ({ kind: "feature", by: npcStep(args.npc), character: taken.by, name: taken.name, text: taken.text })
+    const told = (taken: ReactionTaken): StoryBeat => reactionBeat(npcStep(args.npc), taken)
     // The move comes first, and those whose reach it leaves may strike as it does. The NPC stands where the move took
     // it, or where a blow dropped it, before the rest of the turn is resolved.
     const leaving: StoryBeat[] = []
@@ -345,13 +345,14 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         }),
         args.npc.id
       )
+      const outcome = cleanStoryMetered(outcomeResult.beats, args.scene, npcStep(args.npc), ports.meter)
       beatsToAppend = [
         ...reacted,
-        ...(cast ? castBeats(npcStep(args.npc), args.npc, spell, cast, names) : []),
+        ...(cast ? castBeats(npcStep(args.npc), args.npc, spell, cast, names, "casts", casting.cast.place) : []),
         ...forced.told.map((fact): StoryBeat => ({ kind: "feature", by: npcStep(args.npc), character: fact.character, name: fact.spell, text: fact.text })),
         ...kept.saves.map((save) => concentrationBeat(npcStep(args.npc), save, names)),
         ...then.beats,
-        ...cleanStoryMetered(outcomeResult.beats, args.scene, npcStep(args.npc), ports.meter),
+        ...(primary.kind === "cast" ? withoutCastEffect(outcome, args.npc.id) : outcome),
       ]
       effects = outcomeResult.effects
       updatedCharacters = applyNpcEffectsToCharacters({ characters: updatedCharacters, npcId: args.npc.id, effects })

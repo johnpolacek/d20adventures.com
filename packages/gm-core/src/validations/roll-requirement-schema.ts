@@ -155,6 +155,7 @@ export const rollRequirementSchema = z.union([
   z.object({
     cast: z.object({
       spell: z.string().describe("The spell's SRD id"),
+      place: z.string().min(1).max(80).optional(),
       targets: z.array(z.string()).describe("The ids of who it is cast on"),
       ritual: z.literal(true).optional().describe("Cast slowly as a Ritual, which spends no slot"),
       damageType: damageTypeIdSchema.optional().describe("For a spell that deals one of several damage types, the one chosen"),

@@ -83,3 +83,15 @@ test("buildImpulse generates deterministic, decorrelated, decaying stereo IRs", 
   const [wl] = buildImpulse(44100, "wood")
   assert.equal(wl.length, Math.round(44100 * REVERB_PRESETS.wood.seconds))
 })
+
+test("muting a preview stops scheduled effects once and leaves the other buses playing", () => {
+  const pool = new VoicePool({ fx: 2, dice: 1 })
+  const evicted: string[] = []
+  for (const bus of ["fx", "dice", "fx"] as const)
+    pool.acquire({ bus, priority: 2, gain: 0.15, now: 1, evict: () => evicted.push(bus) })
+  pool.stop("fx")
+  pool.stop("fx")
+  assert.deepEqual(evicted, ["fx", "fx"])
+  assert.equal(pool.count("fx"), 0)
+  assert.equal(pool.count("dice"), 1)
+})

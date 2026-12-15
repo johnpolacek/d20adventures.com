@@ -20,7 +20,7 @@ export type Moment =
   // The roll that decides an attack, before the blow lands.
   | { kind: "windup"; actor: string; target?: string; outcome: Outcome }
   | { kind: "strike"; actor: string; target: string; outcome: Outcome; ranged?: boolean }
-  | { kind: "spell"; actor: string; target?: string; area?: boolean; outcome: Outcome }
+  | { kind: "spell"; actor: string; target?: string; point?: [number, number]; area?: boolean; outcome: Outcome }
   | { kind: "kill"; victim: string; killer?: string }
   // A hero dropped to the ground, dying.
   | { kind: "down"; victim: string }
@@ -198,7 +198,7 @@ const high = (c: CastMember, side: number): Subject => ({
 
 // Whether anyone but `skip` stands across the line from a camera at `at` to `to`: between the two, and within their
 // own width and a little of it.
-function inTheWay(at: { x: number; z: number }, to: CastMember, skip: string[], cast: readonly CastMember[]) {
+function inTheWay(at: { x: number; z: number }, to: { x: number; z: number }, skip: string[], cast: readonly CastMember[]) {
   const lx = to.x - at.x
   const lz = to.z - at.z
   const len = Math.hypot(lx, lz)
@@ -378,6 +378,34 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
       if (!actor) return null
       const target = get(m.target)
       const hard = m.outcome === "crit"
+      if (m.point) {
+        // A mark has no cast id to follow or pathfind from. Check both ends of the shot.
+        const [x, z] = m.point
+        const dx = x - actor.x
+        const dz = z - actor.z
+        const d = Math.hypot(dx, dz)
+        const mx = actor.x + dx / 2
+        const mz = actor.z + dz / 2
+        const bearing = Math.atan2(dz, dx)
+        const distance = Math.max(1.8, d * 0.7 + 0.78)
+        const angles = [0, 0.42, -0.42, 0.86, -0.86].flatMap((a) => [s, -s].map((side) => bearing + a + side * Math.PI / 2))
+        const shots = [distance, distance * 1.3, distance * 0.8].flatMap((r) => angles.map((a) => ({
+          position: [mx + r * Math.cos(a), (actor.y ?? 0) + 1.85, mz + r * Math.sin(a)] as [number, number, number],
+          target: [mx, (actor.y ?? 0) + actor.height * 0.51, mz] as [number, number, number],
+          fov: fovFor(Math.max(1.23, d * 0.36 + 0.7), r),
+        })))
+        let fallback: (typeof shots)[number] | undefined
+        const shot = shots.find((lens) => {
+          const at = { x: lens.position[0], z: lens.position[2] }
+          if (inTheWay(at, actor, [actor.id], ctx.cast) || inTheWay(at, { x, z }, [actor.id], ctx.cast)) return false
+          if (!ctx.sees) return !ctx.clear || ctx.clear(actor, at)
+          if (!ctx.sees(lens, actor.height, [actor])) return false
+          // A solid prop can itself hide the lower part of the mark.
+          fallback ??= lens
+          return ctx.sees(lens, actor.height, [{ x, z }])
+        })
+        return take(shot ?? fallback ?? shots[0], "spell at a place", { duration: 950, move: { push: 0.04, seconds: 3 } })
+      }
       if (m.area || !target)
         // From low and wide on the caster, circling as the power gathers.
         return take({ ...low(actor, s, 2.4), orbit: s * 6, sweep: 26 }, "spell", {

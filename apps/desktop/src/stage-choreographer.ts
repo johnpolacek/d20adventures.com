@@ -89,6 +89,8 @@ export type SpotInfo = {
 }
 
 export type StagedEffectEntry = {
+  place?: string
+  spell?: string
   key: string
   beat: Extract<StoryBeat, { kind: "action" }>
   effect: boolean
@@ -1065,12 +1067,12 @@ export class StageChoreographer {
     if (!here || !snap.turnId || !this.fxAbort) return
     const signal = this.fxAbort.signal
 
-    for (const { key, beat: b, effect, miss, outcome, using, s } of snap.staged.get(snap.paragraph) ?? []) {
+    for (const { key, beat: b, place, effect, miss, outcome, using, s } of snap.staged.get(snap.paragraph) ?? []) {
       if (this.played.has(key) || snap.heard < s) continue
       const actor = snap.castOf(b.actor)
       if (!actor || !this.stage.isOnStage(actor)) continue
       this.played.add(key)
-      const target = snap.castOf(b.target)
+      const target = (place ? this.stage.set.marks[place]?.at : undefined) ?? snap.castOf(b.target)
       const propTo = b.object ? snap.castOf(b.object.to) : undefined
       void Promise.race([this.stage.shotSettled(), waitAbortable(this.timers.fxSettleMs, signal)]).then(() => {
         if (signal.aborted || this.disposed || this.showingKey !== here) return

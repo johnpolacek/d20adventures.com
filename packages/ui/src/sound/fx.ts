@@ -4,8 +4,7 @@ import type { BodyEvent, EffectEvent, Element, PropKind, SoundCue, Surface } fro
 import { audio, type PlayOptions, play, preload, thump, whoosh } from "./engine"
 
 // The stage's effects as sound: recorded takes for blades, blows, fire and spells (CC0, see public/stage/sounds/SOURCES.md),
-// and made air for what has no recording, a flight or a swing that misses. All soft and short. Nothing pitched, so no
-// effect ever chimes. A character's own body is heard as well: footfalls, a fall, a beast's growl (`bodySound`).
+// and made air for what has no recording, a flight or a swing that misses. All soft and short. Only divination adds pitched glass. A character's own body is heard as well: footfalls, a fall, a beast's growl (`bodySound`).
 
 const takes = (cue: string, n: number) => Array.from({ length: n }, (_, i) => `/stage/sounds/fx/${cue}-${i + 1}.mp3`)
 const FX = {
@@ -137,6 +136,24 @@ function bodySound(e: BodyEvent) {
   }
 }
 
+function resonance(inspect: boolean, pan = 0) {
+  const c = audio()
+  if (!c) return
+  const t = c.currentTime + 0.01
+  const glass = (hz: number, after: number, attack: number, length: number, gain: number, drift = 0) =>
+    thump(c, "fx", t + after, { from: hz * 1.004, to: hz, attack, length, peak: LEVEL * gain, pan: pan + drift, priority: 2 })
+  if (inspect) {
+    for (const [i, hz] of [440, 660, 880, 1100, 1320, 1760].entries())
+      glass(hz, i * 0.19, 0.095, 0.84, 0.11 - i * 0.009, Math.sin(i * 1.5) * 0.23)
+    for (const hz of [440, 550, 660, 1320]) glass(hz, 1.32, 0.012, 1.04, 0.105)
+  } else {
+    glass(146.83, 0, 0.22, 1.35, 0.26)
+    glass(441, 0.04, 0.25, 1.1, 0.12)
+    whoosh(c, "fx", t + 0.21, { peak: 0.13, from: 460, to: 4200, length: 1.22, attack: 0.47, q: 1.4, pan, priority: 2 })
+    for (const [i, hz] of [880, 1174.66, 1762].entries()) glass(hz, 0.78 + i * 0.14, 0.13, 1.04, 0.07 - i * 0.014)
+  }
+}
+
 export function effectSound(e: EffectEvent) {
   if (e.type === "body") return bodySound(e)
   if (e.type === "prop") return void play(PROPS[e.kind] ?? FX.cloth, "fx", { gain: 0.8 * LEVEL, priority: 0 })
@@ -150,6 +167,9 @@ export function effectSound(e: EffectEvent) {
   const { kind, phase, struck, pan } = e
   if (phase === "start") {
     switch (kind) {
+      case "sense":
+      case "inspect":
+        return resonance(kind === "inspect", pan)
       case "arrow":
         // A stone from a sling: no string, only a short low whirr of air. A thrown knife: a soft, slightly higher one.
         if (e.shot === "stone") return swish(0.05 + Math.random() * 0.02, 1500 + Math.random() * 300, 600, 0.14, pan, 0)

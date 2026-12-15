@@ -6,6 +6,7 @@
 import type { Element, Flags, PropKind, Stage, StageStats, TierName } from "@d20/stage"
 import { compose, type Moment, planTakes } from "@d20/stage/director"
 import { useEffect, useRef, useState } from "react"
+import { effectSound } from "@d20/ui/sound/fx"
 import { Button } from "@d20/ui/button"
 import { Tip } from "@d20/ui/tooltip"
 
@@ -231,6 +232,7 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
         const failures = auditMeshes(root)
         if (failures.length) throw new Error(failures.join("\n"))
       }
+      stage.listen((event) => { if (event.type === "effect") effectSound(event) })
       stageRef.current = stage
       if (params.shot) stage.shot(params.shot, { instant: true })
       ;(window as unknown as { __stage?: Stage; __threeKit?: typeof threeKit }).__stage = stage
@@ -371,6 +373,18 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
             ))}
           </div>
           <div className="flex flex-wrap gap-1">
+            {stage.set.marks.crate && stage.cast.some((c) => c.id === "lyra") && stage.isOnStage("lyra") && (["sense", "inspect"] as const).map((kind) => (
+              <Button variant="plain" key={kind} className={pill(false)} onClick={() => {
+                const point = stage.set.marks.crate.at
+                const [plan] = planTakes([{ kind: "spell", actor: "lyra", point, outcome: "hit" }], "divination")
+                const take = plan && compose(plan, { cast: stage.cast, sees: (lens, height, spots) => stage.sees(lens, height, spots) })
+                stage.clearEffects()
+                if (take) stage.shot(take.shot, { instant: true })
+                void stage.effect(kind, "lyra", point, "arcane")
+              }}>
+                {kind === "sense" ? "Detect Magic" : "Identify"}
+              </Button>
+            ))}
             {TAKES.map((t) => (
               <Button variant="plain" key={t.key} className={pill(false)} onClick={() => set((s) => playTake(s, t, giver, receiver, element))}>
                 {t.key}

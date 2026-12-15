@@ -7,6 +7,7 @@ import {
   createGroundMark,
   createLightningBolt,
   createParticleCloud,
+  createScanShell,
   createShardBurst,
   createShockSprite,
   createSlashArc,
@@ -32,7 +33,7 @@ import type { OpticalImpactPulse } from "./render/impact-pass"
 // Procedural GPU spell VFX in `spell-vfx.ts` are adapted from MIT-licensed Three.js work:
 // Patch Elements / Ultra Elements (Patch, Humpalumps), Small Magic (Patch), and The Lost Storm contributors.
 
-export const EFFECT_KINDS = ["arrow", "bolt", "beam", "burst", "aura", "sparkles", "slash", "impact", "mist"] as const
+export const EFFECT_KINDS = ["arrow", "bolt", "beam", "burst", "aura", "sparkles", "slash", "impact", "mist", "sense", "inspect"] as const
 export const ELEMENTS = ["fire", "frost", "lightning", "radiant", "nature", "shadow", "arcane"] as const
 export const PROP_KINDS = ["scroll", "scrollcase", "letter", "map", "pouch", "coin", "key", "relic", "lantern", "torch", "blade", "bow", "potion", "book", "gem", "pack"] as const
 export type EffectKind = (typeof EFFECT_KINDS)[number]
@@ -63,6 +64,8 @@ export interface EffectEnd {
   id?: string
   // At a figure's hand, as it casts, and not its chest: a ray starts there and not out in front of it.
   hand?: boolean
+  source?: () => THREE.Vector3 | null
+  floor?: number
 }
 // What the effects do, for a host that sounds them: an effect starting, a missile landing (`struck` when it lands on
 // someone), an object taken in hand, a sound the story names (`near`: how far from the camera, in metres, when it
@@ -277,6 +280,10 @@ export class Effects {
     const panAt = kind === "arrow" || kind === "bolt" || kind === "aura" || kind === "sparkles" ? from.at : target.at
     this.host.event?.({ type: "effect", kind, element, phase: "start", struck: !!target.id, pan: stereoPan(this.host.camera, panAt), ...(flies ? { shot: flies } : {}) })
     switch (kind) {
+      case "sense":
+      case "inspect":
+        await this.divination(from, target, kind === "inspect", element)
+        return
       case "arrow":
         await this.missile(from, target, element, flies ?? "arrow")
         return
@@ -305,6 +312,100 @@ export class Effects {
         await this.mist(target, element)
         return
     }
+  }
+
+  // One clock and one lifetime for the cast, travelling wave or tether, and afterglow.
+  private divination(from: EffectEnd, to: EffectEnd, inspect: boolean, element?: Element) {
+    const arcane = !element || element === "arcane"
+    const pal = arcane ? {
+      ...paletteOf("arcane"),
+      primary: new THREE.Color(inspect ? "#aa85ff" : "#786aff"),
+      core: new THREE.Color(inspect ? "#fff4ca" : "#d6ffff"),
+      secondary: new THREE.Color(inspect ? "#f6c480" : "#54edff"),
+      light: inspect ? "#d4aeff" : "#8977ff",
+    } : paletteOf(element)
+    const accent = { ...pal, primary: pal.secondary }
+    const floor = from.at.clone().setY((from.floor ?? 0) + 0.038)
+    const focus = to.at.clone()
+    const self = from === to || from.at.distanceToSquared(to.at) < 0.01
+    const hand = from.at.clone().add(new THREE.Vector3(-0.21, 0.19, 0))
+    if (self) focus.y += 0.3
+    else if (!to.id) focus.y += 0.12
+    const seal = inspect ? null : createGroundMark(pal, { style: 1, radius: 0.89 })
+    seal?.mesh.position.copy(floor)
+    const budget = tierBudget(this.tier)
+    const shell = inspect ? null : createScanShell(pal, budget.particles < 0.6 ? 40 : 80)
+    shell?.mesh.position.copy(floor)
+    const wake = inspect ? null : createShockSprite(pal, 3)
+    wake?.mesh.position.copy(floor)
+    const ribbon = inspect ? createSpellRibbon(pal, { helix: true }) : null
+    const halo = createShockSprite(pal, 1)
+    halo.mesh.position.copy(hand)
+    const lock = createShockSprite(accent, inspect ? 2 : 1)
+    lock.mesh.position.copy(focus)
+    const rings = Array.from({ length: inspect ? (budget.particles >= 1 ? 3 : 2) : 1 }, (_, i) => {
+      const ring = createGroundMark(i === 1 || !inspect ? accent : pal, { style: 7, upright: true, seed: 8 + i })
+      ring.mesh.name = "resonance-ring"
+      ring.mesh.position.copy(focus)
+      return ring
+    })
+    const stars = createParticleCloud(Array.from({ length: scaleCount(inspect ? 58 : 34, this.tier) }, (_, i): ParticleSeed => {
+      const orbit = inspect && i % 3 !== 0
+      return {
+        kind: 2, x: 0, z: 0, y: rng(-0.48, 0.18),
+        birth: orbit ? rng(0.25, 0.68) : rng(inspect ? 1.22 : 0.7, 1.54),
+        life: orbit ? 1.03 : rng(0.5, 0.93),
+        vx: 0, vy: orbit ? 0.36 : rng(0.45, 1.18), vz: 0,
+        size0: rng(0.03, 0.125), size1: 0.008, spin: rnd(0.5),
+        swirlR: orbit ? -rng(0.58, 0.92) : rng(0.18, 0.57), swirlW: orbit ? 5 : 0.66,
+      }
+    }), accent, { curl: 0.07, emissive: 2.2 })
+    const parts = [halo, lock, stars, ...rings, ...[seal, shell, wake, ribbon].filter((p) => p !== null)]
+    const ramp = (s: number, start: number, end: number) => THREE.MathUtils.smoothstep(s, start, end)
+    let pulsed = false
+    const bounce = new THREE.Vector3()
+    return this.add(2.2, parts.map((p) => p.mesh), (_, _dt, live) => {
+      const s = live.t
+      const cast = ramp(s, 0, 0.17) * (1 - ramp(s, 0.36, 0.79))
+      const echo = ramp(s, 0.73, 1.18) * (1 - ramp(s, 1.55, 2.19))
+      const snap = Math.exp(-(((s - 1.37) / 0.105) ** 2))
+      const palm = s <= 0.81 && from.source?.()
+      if (palm) hand.copy(palm)
+      halo.mesh.position.copy(hand)
+      halo.update({ time: s, progress: 0, scale: 0.25 + 0.11 * cast, intensity: 1.02 * cast })
+      stars.update(s, { anchor: focus, viewportH: this.viewportH, alpha: 1 - ramp(s, 1.81, 2.2) })
+      if (inspect) {
+        const align = ramp(s, 0.78, 1.37)
+        ribbon?.set({ a: hand, b: focus, time: s, power: cast * 0.64, head: ramp(s, 0, 0.46), tail: ramp(s, 0.38, 0.81),
+          lift: self ? 0.13 : 0.22, wide0: 0.014, wide1: 0.05, wave: 0.015, turbulence: 0.32, helixRadius: 0.065, flowSpeed: 4 })
+        rings.forEach((ring, i) => {
+          const dir = i === 1 ? -1 : 1
+          ring.mesh.rotation.set(-1.28 + (1 - align) * [0.81, -0.82, 0.14][i], (1 - align) * dir * 0.62, dir * s)
+          ring.update({ time: s, reveal: ramp(s, 0.24 + i * 0.09, 0.73 + i * 0.08), fade: 1 - ramp(s, 1.43, 1.87),
+            scale: (self ? 0.68 : 0.89) * (1 - i * 0.16 - 0.24 * align), rot: dir * s * 1.4, intensity: 0.84 + snap * 1.4 })
+        })
+        lock.update({ time: s, progress: ramp(s, 1.32, 1.92), intensity: s < 1.32 ? 0 : 0.96, scale: 0.51 })
+        this.lamp(live, bounce.lerpVectors(hand, focus, ramp(s, 0.12, 0.58)), pal.light, cast * 1.55 + echo * 0.75 + snap * 2.1)
+      } else {
+        seal?.update({ time: s, reveal: ramp(s, 0, 0.34), rot: s * 1.5, fade: 1 - ramp(s, 0.49, 1.32), intensity: 1.15 })
+        const sweep = THREE.MathUtils.clamp((s - 0.25) / 1.1, 0, 1)
+        const radius = 0.38 + 7 * sweep
+        const power = ramp(s, 0.25, 0.34) * (1 - ramp(s, 0.94, 1.37))
+        shell?.update(s, radius, power)
+        wake?.update({ time: s, progress: 0.45, intensity: power * 1.15, scale: radius * 1.22 })
+        rings[0].mesh.rotation.x = -1.41
+        rings[0].mesh.position.y = focus.y + 0.1 * s
+        rings[0].update({ time: s, reveal: ramp(s, 0.72, 1.22), fade: echo, rot: s * 0.64, scale: 0.55, intensity: 0.52 })
+        lock.update({ time: s, progress: 0, intensity: echo * 0.24, scale: 0.54 })
+        this.lamp(live, bounce.lerpVectors(hand, floor, 0.36), pal.light, cast * 2.5 + power * 0.55)
+      }
+      if (!pulsed && s >= (inspect ? 1.32 : 0.25)) {
+        pulsed = true
+        this.host.impact?.(inspect
+          ? { worldPos: focus, duration: 0.46, bubble: 0.27, bubbleRadius: 0.2, flash: 0.065, colorB: pal.core }
+          : { worldPos: from.at, duration: 0.64, shockwave: 0.24, chroma: 0.0025, colorWash: 0.028, colorA: pal.primary, colorB: pal.secondary })
+      }
+    }, () => parts.forEach((part) => part.dispose()))
   }
 
   // Physical missiles: arrows, sling stones, and thrown knives.

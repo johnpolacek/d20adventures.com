@@ -103,6 +103,16 @@ check("a spell across a cabin keeps the camera inside its walls", () => {
   const t = compose(plan!, { cast, clear: (_from, at) => Math.abs(at.x) < 2 })
   assert.ok(t && "position" in t.shot && Math.abs(t.shot.position[0]) < 2)
 })
+check("a spell at a mark frames the caster and the crate from a clear side", () => {
+  const [plan] = planTakes([{ kind: "spell", actor: "lyra", point: [5.2, -1.3], outcome: "hit" }], "pier")
+  const t = compose(plan!, {
+    cast: [member("lyra", 5, 0.15, 0)],
+    sees: (lens, _height, spots) => spots[0].x === 5 || lens.position[0] < 5,
+  })
+  assert.ok(t && "position" in t.shot && t.shot.position[0] < 5)
+  assert.equal(t.shot.target[0], 5.1)
+  assert.ok(Math.abs(t.shot.target[2] + 0.575) < 1e-6)
+})
 check("a party split across the set gets no establishing shot", () => {
   const [together] = planTakes([{ kind: "establish", party: ["hero", "foe"] }], "t")
   assert.ok(compose(together!, ctx))

@@ -2273,7 +2273,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   // A cast member's chest, where effects start and land.
   private chest(id: string): EffectEnd {
     const c = this.member(id)
-    return { at: new THREE.Vector3(c.x, (c.y ?? 0) + c.height * 0.62, c.z), id }
+    return { at: new THREE.Vector3(c.x, (c.y ?? 0) + c.height * 0.62, c.z), id, floor: c.y ?? 0 }
   }
   private endOf(ref: string | [number, number]): EffectEnd {
     if (typeof ref === "string" && this.cast.some((c) => c.id === ref)) return this.chest(ref)
@@ -2301,7 +2301,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const toward = typeof to === "string" ? (this.cast.some((c) => c.id === to) ? this.castAt(to) : undefined) : to ? this.point(to) : undefined
     const lands = move ? this.models.act(from, move, toward) : null
     if (WEAPON_MOVES.includes(kinds[0])) this.body(from, "strike")
-    if (lands) {
+    if (lands && kind !== "sense" && kind !== "inspect") {
       const ok = await this.effectTimers.wait(lands)
       if (!ok || this.effectGen !== gen || this.lifecycle.isDisposed) return
     }
@@ -2339,6 +2339,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const aim = to === undefined ? undefined : this.endOf(to).at
     const hand = cast && aim && (kind === "bolt" || kind === "beam") ? this.models.handAt(from, aim) : null
     const start = hand ? { at: hand, id: from, hand: true } : this.chest(from)
+    if (cast && (kind === "sense" || kind === "inspect")) start.source = () => this.models.handAt(from, aim ?? start.at)
     let end = to === undefined ? undefined : this.endOf(to)
     if (end && miss) {
       const away = end.at.clone().sub(start.at).setY(0)

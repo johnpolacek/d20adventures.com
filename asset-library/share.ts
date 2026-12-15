@@ -1,6 +1,7 @@
 // Resolves an Asset Library URL's query parameters to the specific place, character, prop or picture being shared,
 // for both the page's Open Graph metadata and the 1200x630 share-card image route (/og/assets).
 
+import { effectCard, effectElement, effectImage, effectQuery } from "./effects"
 import type { Character, Figure, Library } from "./types"
 
 export type ShareParams = Record<string, string | string[] | undefined>
@@ -43,6 +44,19 @@ function buildQuery(entries: [string, string | undefined][]): string {
 
 export function resolveAssetShare(library: Library, raw: ShareParams): AssetShare | null {
   const home = `/settings/${library.setting}/assets`
+  const card = effectCard(one(raw.effect), one(raw.spell))
+  if (card) {
+    const element = effectElement(card, one(raw.element))
+    return {
+      title: `${card.name} · ${named(element ?? "steel")} Effect`,
+      description: card.description,
+      path: `${home}?${effectQuery(card, element)}`,
+      imagePath: effectImage(card),
+      ogImagePath: effectImage(card),
+      alt: card.name,
+      frame: "studio",
+    }
+  }
   const propId = one(raw.prop)
   const imgSrc = one(raw.img)
   const id = one(raw.id)
