@@ -1,6 +1,6 @@
 import { hasFled } from "../utils/turn-actors"
 import type { HazardRuntimeState, SurfaceRegion } from "./hazards-state"
-import { BASE_REACH, between, between2D, coverBetween, distance, FEET_PER_METRE, type Floor, inWater, type Point, placedOf, type SetHazard, type SetHazardKind, type Solid, solidAt, type Standing, standingRoom } from "./space"
+import { BASE_REACH, between, between2D, coverBetween, distance, FEET_PER_METRE, type Floor, type FloorLevel, inWater, type LevelConnector, type Point, placedOf, type SetHazard, type SetHazardKind, type Solid, solidAt, type Standing, standingRoom } from "./space"
 import { activeSurfaces, surfacePromptLines } from "./surface-reactions"
 
 /** A named place of the floor, which a character may walk to: "the gangway", "the cabin door". */
@@ -46,6 +46,10 @@ export type FloorPlanInMetres = {
   water?: readonly (readonly Metres[])[]
   /** Static ground hazards extracted from the 3D set (fire, ice, rubble). */
   hazards?: readonly (({ shape: "rect"; hw: number; hd: number; ry: number } | { shape: "circle"; r: number }) & Metres & { id: string; kind: SetHazardKind; label: string })[]
+  /** Elevated walkable surfaces (balconies, galleries, lofts) in metres. */
+  levels?: readonly { id: string; label: string; elevation: number; polygon: readonly Metres[]; dropEdge?: true }[]
+  /** Vertical connectors (stairs, ladders, ramps) in metres. */
+  connectors?: readonly { id: string; kind: "stairs" | "ladder" | "ramp"; from: Metres & { y: number }; to: Metres & { y: number } }[]
   cast: readonly ({ id: string; name?: string; raised?: number } & Metres)[]
   party: readonly ({ id: string; raised?: number } & Metres)[]
   spare: readonly Metres[]
@@ -81,6 +85,23 @@ export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
             : { kind: "rect", ...inFeet(h), halfWidth: h.hw * FEET_PER_METRE, halfDepth: h.hd * FEET_PER_METRE, turn: h.ry },
       }))
     : undefined
+  const levels: FloorLevel[] | undefined = plan.levels?.length
+    ? plan.levels.map((l) => ({
+        id: l.id,
+        label: l.label,
+        z: l.elevation * FEET_PER_METRE,
+        polygon: l.polygon.map(inFeet),
+        ...(l.dropEdge ? { dropEdge: true as const } : {}),
+      }))
+    : undefined
+  const connectors: LevelConnector[] | undefined = plan.connectors?.length
+    ? plan.connectors.map((c) => ({
+        id: c.id,
+        kind: c.kind,
+        from: inFeet({ x: c.from.x, z: c.from.z, raised: c.from.y }),
+        to: inFeet({ x: c.to.x, z: c.to.z, raised: c.to.y }),
+      }))
+    : undefined
   return {
     solids: plan.solids.map(
       (solid): Solid =>
@@ -95,6 +116,8 @@ export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
     spare: plan.spare.map(inFeet),
     ...(plan.water?.length ? { water: plan.water.map((ring) => ring.map(inFeet)) } : {}),
     ...(hazards ? { hazards } : {}),
+    ...(levels ? { levels } : {}),
+    ...(connectors ? { connectors } : {}),
     ...(plan.where ? { where: plan.where } : {}),
     ...(plan.set ? { set: plan.set } : {}),
     ...(plan.sameAs ? { sameAs: plan.sameAs } : {}),

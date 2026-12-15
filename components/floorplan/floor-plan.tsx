@@ -30,6 +30,7 @@ import {
 import type { HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
 import { moveBudget } from "@d20/gm-core/sheet/moves"
 import { sizeOf, spaceOf } from "@d20/gm-core/sheet/space"
+import { type NpcSightline, visionConePolygon } from "@d20/gm-core/sheet/stealth-sightlines"
 import type { Aimed } from "@d20/gm-core/sheet/spell-space"
 import type { Spell } from "@d20/srd/schema/spells"
 import { Button } from "@d20/ui/button"
@@ -121,6 +122,28 @@ export function resolveAimableSpells(active: FloorToken | undefined, override?: 
   if (!active) return []
   return aimableSpellsOf(active as SpellAimCreature)
 }
+
+const SightlinesLayer = memo(function SightlinesLayer({
+  sightlines,
+  floor,
+}: {
+  sightlines?: readonly NpcSightline[]
+  floor: ReturnType<typeof floorFromView>
+}) {
+  if (!sightlines?.length) return null
+  return (
+    <g aria-hidden="true">
+      {sightlines.map((sl) => {
+        const poly = visionConePolygon(sl, floor, 16)
+        if (poly.length < 3) return null
+        const d = `${poly.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(" ")} Z`
+        const fill = sl.alertness === "alert" ? "#ef4444" : sl.alertness === "suspicious" ? "#f59e0b" : "#eab308"
+        const opacity = sl.alertness === "alert" ? 0.24 : sl.alertness === "suspicious" ? 0.19 : 0.12
+        return <path key={sl.npcId} d={d} fill={fill} fillOpacity={opacity} stroke={fill} strokeOpacity={0.4} strokeWidth={0.8} vectorEffect="non-scaling-stroke" />
+      })}
+    </g>
+  )
+})
 
 const WaterLayer = memo(function WaterLayer({ water }: { water?: readonly (readonly FloorPoint[])[] }) {
   if (!water?.length) return null
@@ -711,6 +734,7 @@ export function FloorPlan({
   fight = true,
   disengaged = false,
   hazards,
+  sightlines,
   onMove,
   onStageMove,
   aimMode = false,
@@ -741,6 +765,8 @@ export function FloorPlan({
   disengaged?: boolean
   /** Dynamic ground hazards/surfaces for difficult terrain & frozen water. */
   hazards?: Partial<HazardRuntimeState>
+  /** Non-combat NPC sightlines & vision cones (./stealth-sightlines). */
+  sightlines?: readonly NpcSightline[]
   /** Dispatches a confirmed move destination into the active turn. */
   onMove?: (destination: MoveDestination) => void
   /** Optional: stages a confirmed move into the active turn's prompt so the player can pair it with an action. */
@@ -953,6 +979,7 @@ export function FloorPlan({
             <rect x={view.x} y={view.y} width={view.w} height={view.h} fill={COLORS.ground} />
             <WaterLayer water={floor.water} />
             <HazardsLayer hazards={floor.hazards} />
+            <SightlinesLayer sightlines={sightlines} floor={engineFloor} />
             {area && <ReachableLayer area={area} />}
             <SolidsLayer solids={floor.solids} />
             <PlacesLayer places={floor.places} unit={unit} view={view} taken={tokens.map((token) => token.position)} />

@@ -67,6 +67,8 @@ export const spellEffectSchema = z.strictObject({
    * demiplane, Maze, Hurl Through Hell. They take no turn, no one reaches them, and they are in no one's way.
    */
   away: z.literal(true).optional(),
+  /** Elapsed adventure seconds (./time) when a timed duration expires (1 min / 10 min / 1 hr / 8 hr / 24 hr). */
+  expiresAtSeconds: z.number().int().min(0).optional(),
 })
 export type SpellEffect = z.infer<typeof spellEffectSchema>
 

@@ -32,6 +32,8 @@ import { partyRest, playersChooseHitDice, restName } from "../sheet/rest"
 import { sideOf } from "../sheet/sides"
 import { roundTurns } from "../sheet/spell-rounds"
 import { expireSummonsOnLongRest } from "../sheet/summoned"
+import { advanceRestClock, advanceRoundClock, advanceTransitionClock, expireTimedSpellEffects } from "../sheet/time"
+import { advanceWorldObjectsTime } from "../sheet/world-objects"
 import { authoredStory } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import { cleanStory, cleanStoryMetered, withoutSaidAgain } from "../story/clean"
@@ -451,6 +453,18 @@ export function createAdvanceTurn(ports: GmPorts) {
       const baseHazards = turned?.hazards ?? adventure.hazards
       const nextHazards =
         scanned && (scanned.foundSecrets.length > 0 || scanned.detectedTraps.length > 0 || baseHazards) ? scanned.state : baseHazards
+      // Advance elapsed adventure time (combat round 6s, exploration turn 60s, transition 10m, rest 1h/8h),
+      // tick mundane light burn times / world-object expirations, and expire timed spell effects.
+      const prevSeconds = adventure.clock?.seconds ?? 0
+      const roundClocked = advanceRoundClock(adventure.clock, stillFighting)
+      const transitionClocked = isTransition ? advanceTransitionClock(roundClocked.clock) : roundClocked
+      const restClocked = rest && nextEncounter.rest ? advanceRestClock(transitionClocked.clock, nextEncounter.rest) : transitionClocked
+      const nextClock = restClocked.clock
+      const deltaSeconds = nextClock.seconds - prevSeconds
+      const timedEffects = expireTimedSpellEffects(characters, nextClock.seconds)
+      characters = timedEffects.characters
+      const worldObjTick = adventure.worldObjects ? advanceWorldObjectsTime(adventure.worldObjects, deltaSeconds, nextClock.seconds) : undefined
+      const nextWorldObjects = worldObjTick?.state
       const lootBeats = (step: "round" | "intro", { given, left }: { given: LootGiven[]; left: string[] }): StoryBeat[] => [
         ...given.map(({ character, name, text }): StoryBeat => ({ kind: "feature", by: { step, character }, character, name, text })),
         ...left.map((text): StoryBeat => ({ kind: "narration", by: { step }, text })),
@@ -498,6 +512,8 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...(!isPartyPackEmpty(nextPartyPack) || adventure.partyPack ? { partyPack: nextPartyPack } : {}),
         ...(nextHazards ? { hazards: nextHazards } : {}),
         ...(adventure.crime ? { crime: adventure.crime } : {}),
+        clock: nextClock,
+        ...(nextWorldObjects ? { worldObjects: nextWorldObjects } : {}),
       })
       // A hero is kept as they stand, for the adventures to come: one the AI took a level for, and every living hero whose
       // magic items, pack gear, or purse changed during the adventure, so what they gained, bought, drank or spent goes on

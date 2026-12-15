@@ -174,5 +174,131 @@
     { "id": "lecterns", "label": "the lecterns", "x": 0.85, "z": -6.4 },
     { "id": "readingTable", "label": "the reading table", "x": -0.85, "z": 5.6 },
     { "id": "stacks", "label": "the stacks", "x": -1.5, "z": -2.2 }
+  ],
+  "levels": [
+    {
+      "id": "gallery",
+      "label": "upper gallery",
+      "elevation": 4.2,
+      "polygon": [{ "x": -12.8, "z": -12 }, { "x": -3.8, "z": -12 }, { "x": -3.8, "z": -9.8 }, { "x": -12.8, "z": -9.8 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-11",
+      "label": "upper gallery",
+      "elevation": 4.2,
+      "polygon": [{ "x": 15, "z": -12 }, { "x": 15, "z": 38 }, { "x": 12.8, "z": 38 }, { "x": 12.8, "z": -12 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-3",
+      "label": "upper gallery",
+      "elevation": 4.2,
+      "polygon": [{ "x": 3.8, "z": -12 }, { "x": 12.8, "z": -12 }, { "x": 12.8, "z": -9.8 }, { "x": 3.8, "z": -9.8 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-5",
+      "label": "upper gallery",
+      "elevation": 4.2,
+      "polygon": [{ "x": -3.8, "z": 38 }, { "x": -12.8, "z": 38 }, { "x": -12.8, "z": 35.8 }, { "x": -3.8, "z": 35.8 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-7",
+      "label": "upper gallery",
+      "elevation": 4.2,
+      "polygon": [{ "x": 12.8, "z": 38 }, { "x": 3.8, "z": 38 }, { "x": 3.8, "z": 35.8 }, { "x": 12.8, "z": 35.8 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-9",
+      "label": "upper gallery",
+      "elevation": 4.2,
+      "polygon": [{ "x": -15, "z": 38 }, { "x": -15, "z": -12 }, { "x": -12.8, "z": -12 }, { "x": -12.8, "z": 38 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-10",
+      "label": "upper gallery",
+      "elevation": 8.4,
+      "polygon": [{ "x": -15, "z": 38 }, { "x": -15, "z": -12 }, { "x": -12.8, "z": -12 }, { "x": -12.8, "z": 38 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-12",
+      "label": "upper gallery",
+      "elevation": 8.4,
+      "polygon": [{ "x": 15, "z": -12 }, { "x": 15, "z": 38 }, { "x": 12.8, "z": 38 }, { "x": 12.8, "z": -12 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-13",
+      "label": "upper gallery",
+      "elevation": 8.4,
+      "polygon": [{ "x": -12.8, "z": 28 }, { "x": -12.8, "z": 26 }, { "x": -10.6, "z": 26 }, { "x": -10.6, "z": 28 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-14",
+      "label": "upper gallery",
+      "elevation": 8.4,
+      "polygon": [{ "x": 12.8, "z": 26 }, { "x": 12.8, "z": 28 }, { "x": 10.6, "z": 28 }, { "x": 10.6, "z": 26 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-2",
+      "label": "upper gallery",
+      "elevation": 8.4,
+      "polygon": [{ "x": -12.8, "z": -12 }, { "x": -3.8, "z": -12 }, { "x": -3.8, "z": -9.8 }, { "x": -12.8, "z": -9.8 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-4",
+      "label": "upper gallery",
+      "elevation": 8.4,
+      "polygon": [{ "x": 3.8, "z": -12 }, { "x": 12.8, "z": -12 }, { "x": 12.8, "z": -9.8 }, { "x": 3.8, "z": -9.8 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-6",
+      "label": "upper gallery",
+      "elevation": 8.4,
+      "polygon": [{ "x": -3.8, "z": 38 }, { "x": -12.8, "z": 38 }, { "x": -12.8, "z": 35.8 }, { "x": -3.8, "z": 35.8 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-8",
+      "label": "upper gallery",
+      "elevation": 8.4,
+      "polygon": [{ "x": 12.8, "z": 38 }, { "x": 3.8, "z": 38 }, { "x": 3.8, "z": 35.8 }, { "x": 12.8, "z": 35.8 }],
+      "dropEdge": true
+    }
+  ],
+  "connectors": [
+    {
+      "id": "stairs",
+      "kind": "stairs",
+      "from": { "x": -10.3, "z": -2, "y": 0 },
+      "to": { "x": -10.3, "z": -9.8, "y": 4.2 }
+    },
+    {
+      "id": "stairs-2",
+      "kind": "stairs",
+      "from": { "x": 10.3, "z": -2, "y": 0 },
+      "to": { "x": 10.3, "z": -9.8, "y": 4.2 }
+    },
+    {
+      "id": "stairs-3",
+      "kind": "stairs",
+      "from": { "x": -11.6, "z": 35.8, "y": 4.2 },
+      "to": { "x": -11.6, "z": 28, "y": 8.4 }
+    },
+    {
+      "id": "stairs-4",
+      "kind": "stairs",
+      "from": { "x": 11.6, "z": 35.8, "y": 4.2 },
+      "to": { "x": 11.6, "z": 28, "y": 8.4 }
+    }
   ]
 }

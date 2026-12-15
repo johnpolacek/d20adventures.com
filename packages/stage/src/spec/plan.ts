@@ -37,6 +37,29 @@ export const setHazardSchema = z.discriminatedUnion("shape", [
 ])
 export type SetHazard = z.infer<typeof setHazardSchema>
 
+// Elevated walkable floor surface (balcony, gallery, loft, upper landing, roof) in metres.
+export const floorLevelSchema = z
+  .object({
+    id: z.string(),
+    label: z.string(),
+    elevation: z.number().positive(),
+    polygon: z.array(pointSchema).min(3),
+    dropEdge: z.literal(true).optional(),
+  })
+  .strict()
+export type FloorLevel = z.infer<typeof floorLevelSchema>
+
+// Vertical connector between floor levels (stairs, ladder, ramp) in metres.
+export const levelConnectorSchema = z
+  .object({
+    id: z.string(),
+    kind: z.enum(["stairs", "ladder", "ramp"]),
+    from: z.object({ x: z.number(), z: z.number(), y: z.number() }).strict(),
+    to: z.object({ x: z.number(), z: z.number(), y: z.number() }).strict(),
+  })
+  .strict()
+export type LevelConnector = z.infer<typeof levelConnectorSchema>
+
 // A set: what is solid, its doorways as a point just inside and one just outside, its labelled marks, its water
 // when it has any to swim in, and its static ground hazards (fire, ice, rubble).
 export const setPlanSchema = z
@@ -50,6 +73,8 @@ export const setPlanSchema = z
     places: z.array(placeSchema),
     water: waterSchema.optional(),
     hazards: z.array(setHazardSchema).optional(),
+    levels: z.array(floorLevelSchema).optional(),
+    connectors: z.array(levelConnectorSchema).optional(),
   })
   .strict()
 export type SetPlan = z.infer<typeof setPlanSchema>
@@ -87,6 +112,8 @@ export const floorPlanSchema = encounterPlanSchema
     places: setPlanSchema.shape.places,
     water: waterSchema.optional(),
     hazards: z.array(setHazardSchema).optional(),
+    levels: z.array(floorLevelSchema).optional(),
+    connectors: z.array(levelConnectorSchema).optional(),
   })
   .strict()
 export type FloorPlan = z.infer<typeof floorPlanSchema>
@@ -107,5 +134,7 @@ export function joinPlan(encounter: EncounterPlan, set: SetPlan): FloorPlan {
     places: set.places,
     ...(set.water ? { water: set.water } : {}),
     ...(set.hazards?.length ? { hazards: set.hazards } : {}),
+    ...(set.levels?.length ? { levels: set.levels } : {}),
+    ...(set.connectors?.length ? { connectors: set.connectors } : {}),
   })
 }

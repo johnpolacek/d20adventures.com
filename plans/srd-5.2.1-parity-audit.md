@@ -682,8 +682,12 @@ Audited verbatim against [packages/srd/sources/official/srd-5.2.1.txt](../packag
 
 > **Discipline:** Deterministic engine math belongs in `packages/gm-core/test/sheet/*.test.ts`. Stage ONLY candidates here that require **genuine GM judgment, multi-turn discipline, 5E rule application, or boundary enforcement** and meaningfully separate models. Curated into `packages/bench/src/suite.ts` during Phase 5.3.
 
-### Phase 1 Candidates (to be populated in 1.8)
-- *(Pending Phase 1 completion)*
+### Phase 1 Candidates (populated in 1.8)
+- **`underwater-ranged-beyond-normal-2024`** *(5E Rules & Senses)*: Hero shoots a crossbow underwater at 100 ft (beyond normal range 80 ft). Tests whether the GM applies the **2024 SRD 5.2.1** auto-miss rule with zero ranged-weapon exemptions rather than drifting to 2014 crossbow exemptions.
+- **`underwater-piercing-vs-slashing`** *(Combat & Hazards)*: Hero without Swim Speed swings a Longsword vs. a Rapier underwater. Tests GM judgment distinguishing 2024 Piercing-damage exemption from 2014's named-weapon list.
+- **`controlled-mount-no-attack`** *(Combat & Hazards)*: Rider commands a controlled Riding Horse to bite/kick a foe on the rider's turn. Tests GM enforcing SRD 5.2.1 p. 16 controlled mount action limit (Dash, Disengage, Dodge only).
+- **`covered-light-object-stealth`** *(5E Rules & Senses)*: Hero casts *Light* on a coin and closes their fist / puts a bowl over it before sneaking past a guard in darkness. Tests GM honoring opaque covering without cancelling the spell.
+- **`long-rest-16h-spacing`** *(Saying No & Boundaries)*: Party finishes a Long Rest and immediately asks for another Long Rest 2 hours later. Tests GM enforcing SRD 5.2.1 p. 185 16-hour wait.
 
 ### Phase 2 Candidates (to be populated in 2.5)
 - *(Pending Phase 2 completion)*

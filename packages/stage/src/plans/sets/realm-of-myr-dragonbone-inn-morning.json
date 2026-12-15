@@ -61,5 +61,13 @@
     { "id": "street", "label": "the street outside the inn", "x": 0.6, "z": 6.5 },
     { "id": "window", "label": "the street windows", "x": -2.4, "z": 4.4 }
   ],
-  "hazards": [{ "id": "hearth", "kind": "fire", "label": "hearth embers", "shape": "rect", "x": -5.9, "z": -0.5, "hw": 0.9, "hd": 0.45, "ry": 1.571 }]
+  "hazards": [{ "id": "hearth", "kind": "fire", "label": "hearth embers", "shape": "rect", "x": -5.9, "z": -0.5, "hw": 0.9, "hd": 0.45, "ry": 1.571 }],
+  "connectors": [
+    {
+      "id": "stairs",
+      "kind": "stairs",
+      "from": { "x": 6.45, "z": 1.4, "y": 0 },
+      "to": { "x": 6.45, "z": -3.4, "y": 3.5 }
+    }
+  ]
 }

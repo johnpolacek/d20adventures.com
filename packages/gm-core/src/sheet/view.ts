@@ -14,6 +14,7 @@ import { speciesById } from "./house-species"
 import { gearViewOf, type SheetGearView } from "./inventory"
 import { type ItemView, itemBonusParts, itemViews } from "./items"
 import { classLevelOf, classLevels, formatClassName, isMulticlass, totalLevel } from "./multiclass"
+import { type CarryingSummary, carryingSummaryOf } from "./carrying-capacity"
 import { checkBonus, checkBonusParts } from "./check"
 import { reactionsOf } from "./reactions"
 import { shapeOf } from "./shape"
@@ -104,6 +105,8 @@ export type SheetView = {
   items: ItemView[]
   /** Equipped armor/shield/weapons, attunement slots, backpack, and coin. */
   gear: SheetGearView
+  /** SRD 5.2.1 carried weight vs. Carrying Capacity and Push/Drag/Lift limits. */
+  carrying?: CarryingSummary
   /** The Beast form the hero is in, by name: "Wolf". Left out in their own shape. Armor Class and Speed are then the form's. */
   form?: string
   /** The hero has Heroic Inspiration (./heroic-inspiration). Left out when they do not. */
@@ -353,6 +356,7 @@ export function sheetView(
     reactions: reactionsOf({ id: "", type: "pc", sheet }),
     items: itemViews(sheet),
     gear: gearViewOf(sheet),
+    ...(carryingSummaryOf({ sheet, spellEffects }) ? { carrying: carryingSummaryOf({ sheet, spellEffects }) } : {}),
     ...(spellcasting ? { spellcasting } : {}),
     ...(form ? { form: form.name } : {}),
     ...(heroicInspiration ? { heroicInspiration: true as const } : {}),

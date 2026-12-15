@@ -427,14 +427,14 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Light, Dark and Stealth",
-        note: "Every encounter declares how it is lit, and Darkvision, Devil's Sight, Truesight, Blindsight, See Invisibility, Light, Daylight, Darkness and Sunlight Sensitivity run in play.",
+        note: "Every encounter declares how it is lit, mundane light sources and object-targeted Light/Darkness/Daylight run in the engine, Darkvision/Devil's Sight/Truesight/Blindsight/See Invisibility/Sunlight Sensitivity apply, and non-combat NPC facing sightlines and vision cones run on the floor plan.",
         milestones: [
           yes("Hide, Passive Perception and Search", 3),
           yes("Fog Cloud and Darkness block sight"),
           yes("Darkness hides a creature from foes without piercing senses, and dim light lowers Passive Perception"),
           yes("Each encounter says how it is lit", 3),
           yes("Darkvision changes what a creature sees", 3),
-          no("See where NPCs are looking, and sneak outside combat", 8),
+          yes("See where NPCs are looking, and sneak outside combat", 8),
         ],
       },
       {
@@ -451,12 +451,12 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Elevation, Flying and Falling",
-        note: "3D positions (z), 3D distance, Flyers held at height (falling if Prone/Incapacitated/Speed 0 without Hover), Slow Fall, Feather Fall and falling damage run in the engine. Floor plans have no levels yet.",
+        note: "3D positions (z), 3D distance, multi-level floor plans with elevated galleries/balconies and stair/ladder connectors, Flyers held at height (falling if Prone/Incapacitated/Speed 0 without Hover), Slow Fall, Feather Fall and falling damage run in the engine.",
         milestones: [
           yes("Falling damage"),
           yes("Positions with height, and distance in 3D", 3),
           yes("Flyers held at a height", 3),
-          no("Floor plans with heights and levels", 8),
+          yes("Floor plans with heights and levels", 8),
         ],
       },
       {

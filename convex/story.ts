@@ -279,3 +279,127 @@ export const crimeRuntimeStateValidator = v.object({
   incidents: v.array(crimeIncidentValidator),
   returnEncounterId: v.optional(v.string()),
 })
+
+// Elapsed adventure time and SRD duration/cooldown timers (packages/gm-core/src/sheet/time.ts).
+export const adventureClockValidator = v.object({
+  seconds: v.number(),
+  lastLongRestAt: v.optional(v.number()),
+  corpseSpokenAt: v.optional(v.record(v.string(), v.number())),
+  timers: v.optional(
+    v.record(
+      v.string(),
+      v.object({
+        expiresAt: v.number(),
+        label: v.string(),
+        kind: v.string(),
+        targetId: v.optional(v.string()),
+      })
+    )
+  ),
+})
+
+// Persistent interactive world objects, containers, structures, wards, and utility tokens (packages/gm-core/src/sheet/world-objects.ts).
+export const worldObjectValidator = v.object({
+  id: v.string(),
+  encounterId: v.string(),
+  kind: v.union(
+    v.literal("lock"),
+    v.literal("light-object"),
+    v.literal("container"),
+    v.literal("structure"),
+    v.literal("ward"),
+    v.literal("token"),
+    v.literal("illusion"),
+    v.literal("portal"),
+    v.literal("adhesive")
+  ),
+  name: v.string(),
+  at: v.optional(v.object({ x: v.number(), y: v.number(), z: v.optional(v.number()) })),
+  carrierId: v.optional(v.string()),
+  by: v.optional(v.string()),
+  sourceId: v.optional(v.string()),
+  expiresAt: v.optional(v.number()),
+  burnSecondsLeft: v.optional(v.number()),
+  lit: v.optional(v.boolean()),
+  covered: v.optional(v.boolean()),
+  light: v.optional(
+    v.object({
+      bright: v.number(),
+      dim: v.number(),
+      cone: v.optional(v.number()),
+      facingDeg: v.optional(v.number()),
+      sunlight: v.optional(v.boolean()),
+      magicalDarkness: v.optional(v.boolean()),
+      spellLevel: v.optional(v.number()),
+      revealsInvisible: v.optional(v.boolean()),
+      hoodedDim: v.optional(v.number()),
+    })
+  ),
+  arcaneLock: v.optional(
+    v.object({
+      designatedIds: v.array(v.string()),
+      password: v.optional(v.string()),
+      suppressedUntil: v.optional(v.number()),
+      immuneToKnock: v.optional(v.boolean()),
+    })
+  ),
+  container: v.optional(
+    v.object({
+      itemId: v.string(),
+      maxWeightLb: v.number(),
+      carriedWeightLb: v.number(),
+      contentsWeightLb: v.number(),
+      extradimensional: v.boolean(),
+      contents: v.array(v.object({ id: v.string(), name: v.string(), weightLb: v.number(), count: v.number() })),
+    })
+  ),
+  structure: v.optional(
+    v.object({
+      form: v.string(),
+      widthFt: v.number(),
+      depthFt: v.number(),
+      heightFt: v.number(),
+      floors: v.optional(v.number()),
+      ac: v.optional(v.number()),
+      hp: v.optional(v.number()),
+      maxHp: v.optional(v.number()),
+      doorOpen: v.optional(v.boolean()),
+    })
+  ),
+  ward: v.optional(
+    v.object({
+      radiusFt: v.number(),
+      mode: v.optional(v.string()),
+      storedSpellId: v.optional(v.string()),
+      storedSpellLevel: v.optional(v.number()),
+      saveDc: v.optional(v.number()),
+      damageDice: v.optional(v.string()),
+      damageType: v.optional(v.string()),
+      designatedIds: v.optional(v.array(v.string())),
+      excludedCreatureTypes: v.optional(v.array(v.string())),
+      secondaryEffect: v.optional(v.string()),
+      triggered: v.optional(v.boolean()),
+      message: v.optional(v.string()),
+    })
+  ),
+  token: v.optional(
+    v.object({
+      maxCarryLb: v.optional(v.number()),
+      maxRangeFt: v.optional(v.number()),
+      ac: v.optional(v.number()),
+      hp: v.optional(v.number()),
+      invisible: v.optional(v.boolean()),
+      studyDc: v.optional(v.number()),
+      revealedTo: v.optional(v.array(v.string())),
+      sensorMode: v.optional(v.union(v.literal("seeing"), v.literal("hearing"))),
+      darkvisionFt: v.optional(v.number()),
+      permanent: v.optional(v.boolean()),
+    })
+  ),
+  gluedTo: v.optional(v.string()),
+  note: v.optional(v.string()),
+})
+
+export const worldObjectsStateValidator = v.object({
+  objects: v.array(worldObjectValidator),
+})

@@ -324,7 +324,7 @@ export type HeldRules = {
   /** Its bearer cannot cast spells that include a Verbal component while held (Silence). */
   barsVerbalCasting?: true | ((effect: SpellEffect) => boolean)
   /** Light shed by the spell's bearer (radius in feet): Shining Smite (5/5), Faerie Fire / Starry Wisp (0/10). */
-  light?: { bright: number; dim: number }
+  light?: { bright: number; dim: number; sunlight?: true }
   /** Turn count for an instantaneous spell whose text states a brief rider duration (Chill Touch, Ray of Frost, Shocking Grasp, Starry Wisp). */
   turns?: number
   /** Every die of healing its bearer is given counts its most: Beacon of Hope. */

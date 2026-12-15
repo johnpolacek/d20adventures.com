@@ -1,7 +1,16 @@
 import { v } from "convex/values"
 import type { Doc, Id } from "../_generated/dataModel"
 import type { MutationCtx } from "../_generated/server"
-import { crimeRuntimeStateValidator, hazardRuntimeStateValidator, merchantsStateValidator, partyPackValidator, storyValidator, worldStateValidator } from "../story"
+import {
+  adventureClockValidator,
+  crimeRuntimeStateValidator,
+  hazardRuntimeStateValidator,
+  merchantsStateValidator,
+  partyPackValidator,
+  storyValidator,
+  worldObjectsStateValidator,
+  worldStateValidator,
+} from "../story"
 
 export type AdventureStatus = "waitingForPlayers" | "active" | "completed"
 
@@ -114,6 +123,8 @@ export const adventurePatchValidator = v.object({
   merchants: v.optional(merchantsStateValidator),
   hazards: v.optional(hazardRuntimeStateValidator),
   crime: v.optional(crimeRuntimeStateValidator),
+  clock: v.optional(adventureClockValidator),
+  worldObjects: v.optional(worldObjectsStateValidator),
   worldState: v.optional(worldStateValidator),
   arrivals: v.optional(v.record(v.string(), v.string())),
   honour: v.optional(

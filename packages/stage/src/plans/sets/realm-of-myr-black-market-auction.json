@@ -126,5 +126,43 @@
     { "id": "sideExit", "label": "the side exit", "x": 7.95, "z": 4.23 },
     { "id": "stage", "label": "the steps up to the stage", "x": -4.9, "z": -4.4 },
     { "id": "westAisle", "label": "the west side of the hall", "x": -5.64, "z": -0.35 }
+  ],
+  "levels": [
+    {
+      "id": "gallery",
+      "label": "upper gallery",
+      "elevation": 4.3,
+      "polygon": [{ "x": -10, "z": 0 }, { "x": -10, "z": -5.8 }, { "x": -8.3, "z": -5.8 }, { "x": -8.3, "z": 0 }],
+      "dropEdge": true
+    },
+    {
+      "id": "gallery-2",
+      "label": "upper gallery",
+      "elevation": 4.3,
+      "polygon": [{ "x": 10, "z": -5.8 }, { "x": 10, "z": 0 }, { "x": 8.3, "z": 0 }, { "x": 8.3, "z": -5.8 }],
+      "dropEdge": true
+    },
+    {
+      "id": "ring-gallery",
+      "label": "curved gallery",
+      "elevation": 4.3,
+      "polygon": [
+        { "x": 0, "z": -10 },
+        { "x": 5, "z": -8.66 },
+        { "x": 8.66, "z": -5 },
+        { "x": 10, "z": 0 },
+        { "x": 8.66, "z": 5 },
+        { "x": 5, "z": 8.66 },
+        { "x": 0, "z": 10 },
+        { "x": 0, "z": 8.3 },
+        { "x": 4.15, "z": 7.188 },
+        { "x": 7.188, "z": 4.15 },
+        { "x": 8.3, "z": 0 },
+        { "x": 7.188, "z": -4.15 },
+        { "x": 4.15, "z": -7.188 },
+        { "x": 0, "z": -8.3 }
+      ],
+      "dropEdge": true
+    }
   ]
 }

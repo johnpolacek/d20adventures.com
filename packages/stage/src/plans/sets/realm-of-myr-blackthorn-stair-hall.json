@@ -18,5 +18,28 @@
     { "id": "hall", "label": "the hall", "x": 0, "z": -6 },
     { "id": "leftStair", "label": "the foot of the stairs up", "x": -3.8, "z": -9.2 },
     { "id": "rightStair", "label": "the foot of the other flight up", "x": 3.8, "z": -9.2 }
+  ],
+  "levels": [
+    {
+      "id": "gallery",
+      "label": "upper gallery",
+      "elevation": 4.2,
+      "polygon": [{ "x": -5.9, "z": -18 }, { "x": 5.9, "z": -18 }, { "x": 5.9, "z": -15.8 }, { "x": -5.9, "z": -15.8 }],
+      "dropEdge": true
+    }
+  ],
+  "connectors": [
+    {
+      "id": "stairs",
+      "kind": "stairs",
+      "from": { "x": -3.8, "z": -9.6, "y": 0 },
+      "to": { "x": -3.8, "z": -16, "y": 4.2 }
+    },
+    {
+      "id": "stairs-2",
+      "kind": "stairs",
+      "from": { "x": 3.8, "z": -9.6, "y": 0 },
+      "to": { "x": 3.8, "z": -16, "y": 4.2 }
+    }
   ]
 }

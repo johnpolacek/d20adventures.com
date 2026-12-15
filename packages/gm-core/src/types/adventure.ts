@@ -4,6 +4,8 @@ import type { ActiveHotspot, EncounterMode, SpotlightMode } from "../sheet/encou
 import type { HazardRuntimeState } from "../sheet/hazards-state"
 import type { MerchantRuntimeState, PartyPack } from "../sheet/party-pack"
 import type { PendingReaction } from "../sheet/reactions"
+import type { AdventureClock } from "../sheet/time"
+import type { WorldObjectsState } from "../sheet/world-objects"
 import type { StoryBeat } from "../story/beats"
 import type { CrimeRuntimeState } from "../story/crime-state"
 import type { SceneFact } from "../story/scene-state"
@@ -34,6 +36,8 @@ export interface Adventure {
   merchants?: Record<string, MerchantRuntimeState>
   hazards?: HazardRuntimeState
   crime?: CrimeRuntimeState
+  clock?: AdventureClock
+  worldObjects?: WorldObjectsState
   difficulty?: DifficultyMode
   honour?: HonourState
 }

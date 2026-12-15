@@ -7,6 +7,8 @@ import type { MerchantRuntimeState, PartyPack } from "./sheet/party-pack"
 import type { EncounterFloor } from "./sheet/placement"
 import type { PendingReaction } from "./sheet/reactions"
 import type { Sheet } from "./sheet/sheet"
+import type { AdventureClock } from "./sheet/time"
+import type { WorldObjectsState } from "./sheet/world-objects"
 import type { StoryBeat, StoryBy } from "./story/beats"
 import type { CrimeRuntimeState } from "./story/crime-state"
 import type { TurnMerge } from "./story/merge-turn"
@@ -96,6 +98,10 @@ export type AdventureRecord = {
   hazards?: HazardRuntimeState
   // Per-adventure witness alerts, fines, and watchhouse jail state: see story/crime-state.ts.
   crime?: CrimeRuntimeState
+  // Elapsed adventure time and SRD cooldown/duration timers: see sheet/time.ts.
+  clock?: AdventureClock
+  // Persistent interactive world objects, containers, structures, floor wards, and utility tokens: see sheet/world-objects.ts.
+  worldObjects?: WorldObjectsState
   // The paragraphs that show created heroes in the start encounter's intro, by hero id: see story/authored.ts.
   arrivals?: Record<string, string>
   // Active difficulty mode (default "balanced") and permanent Honour Mode state: see sheet/difficulty.ts.
@@ -143,6 +149,10 @@ export type WikiTurnCommit = Omit<NewTurn, "encounterId"> & {
   hazards?: HazardRuntimeState
   // Updated crime/witness/jail state to store on the adventure.
   crime?: CrimeRuntimeState
+  // Updated elapsed adventure clock to store on the adventure.
+  clock?: AdventureClock
+  // Updated persistent world objects/containers/wards state to store on the adventure.
+  worldObjects?: WorldObjectsState
 }
 
 /** Atomic commit and duplicate/stale-write protection belong to the store. */
@@ -171,6 +181,8 @@ export interface Store {
       merchants?: Record<string, MerchantRuntimeState>
       hazards?: HazardRuntimeState
       crime?: CrimeRuntimeState
+      clock?: AdventureClock
+      worldObjects?: WorldObjectsState
       worldState?: WorldState
       honour?: HonourState
     }

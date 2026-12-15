@@ -21,6 +21,7 @@ import {
 } from "./lib/adventureTransitions"
 import { serverAction, serverMutation, serverQuery } from "./serverSecret"
 import {
+  adventureClockValidator,
   crimeRuntimeStateValidator,
   focusValidator,
   hazardRuntimeStateValidator,
@@ -29,6 +30,7 @@ import {
   partyPackValidator,
   sceneFactsValidator,
   storyValidator,
+  worldObjectsStateValidator,
   worldStateValidator,
 } from "./story"
 
@@ -514,6 +516,10 @@ export const commitWikiTurnAdvance = serverMutation({
     hazards: v.optional(hazardRuntimeStateValidator),
     // Engine-tracked witness alerts, fines, and watchhouse jail state.
     crime: v.optional(crimeRuntimeStateValidator),
+    // Elapsed adventure time and SRD duration/cooldown timers.
+    clock: v.optional(adventureClockValidator),
+    // Persistent interactive world objects, containers, structures, wards, and utility tokens.
+    worldObjects: v.optional(worldObjectsStateValidator),
   },
   handler: async (ctx, args) => {
     const adventure = await ctx.db.get(args.adventureId)
@@ -595,6 +601,8 @@ export const commitWikiTurnAdvance = serverMutation({
       ...(args.partyPack ? { partyPack: args.partyPack } : {}),
       ...(args.hazards ? { hazards: args.hazards } : {}),
       ...(args.crime ? { crime: args.crime } : {}),
+      ...(args.clock ? { clock: args.clock } : {}),
+      ...(args.worldObjects ? { worldObjects: args.worldObjects } : {}),
       ...(contentRefRepin ? { contentRef: contentRefRepin } : {}),
       status: args.isFinalEncounter ? "completed" : "active",
       endedAt: args.isFinalEncounter ? now : adventure.endedAt,

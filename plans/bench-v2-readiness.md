@@ -63,30 +63,30 @@ Goal: Build the shared engine primitives that Phase 2 spells/items and later exp
 
 ### Substages
 
-- [ ] **1.1 Elapsed Time & Duration Tracking** (`packages/gm-core/src/sheet/time.ts`, `convex/schema.ts`, `apps/desktop/runtime/`):
+- [x] **1.1 Elapsed Time & Duration Tracking** (`packages/gm-core/src/sheet/time.ts`, `convex/schema.ts`, `apps/desktop/runtime/`):
   - Track elapsed adventure time in rounds, minutes, hours, and days on `AdventureRecord` (scoped strictly to SRD mechanics: spell/ward durations of 1 min / 10 min / 1 hr / 8 hr / 24 hr, `Speak with Dead` 10-day corpse cooldown, mundane light burn times, Long Rest 24-hour spacing, and short/long rest advancement — no full calendar/weather simulator).
   - Advance time deterministically on combat rounds, exploration turns, rests, and encounter transitions.
-- [ ] **1.2 Persistent World Objects & Containers** (`packages/gm-core/src/sheet/world-objects.ts`, `hazards-state.ts`, `scene-state.ts`):
+- [x] **1.2 Persistent World Objects & Containers** (`packages/gm-core/src/sheet/world-objects.ts`, `hazards-state.ts`, `scene-state.ts`):
   - Engine-tracked interactive world objects on the floor or carried: doors/locks/chests (`arcane-lock` state, designated openers, password), lit mundane light objects, extradimensional containers (`Bag of Holding`, `Portable Hole`, `Handy Haversack`, `Efficient Quiver`), deployed structures (`Instant Fortress`, `Folding Boat`), floor wards (`Alarm`, `Glyph of Warding`, `Hallow`, `Guards and Wards`), and summoned utility tokens (`Mage Hand`, `Unseen Servant`, `Floating Disk`).
-- [ ] **1.3 Inventory Weight, Carrying Capacity & Push/Drag/Lift** (`inventory.ts`, `derive.ts`, `species-traits.ts`, `floor-move.ts`):
+- [x] **1.3 Inventory Weight, Carrying Capacity & Push/Drag/Lift** (`inventory.ts`, `derive.ts`, `species-traits.ts`, `floor-move.ts`):
   - Implement SRD 5.2.1 Carrying Capacity (`15 × STR × sizeMultiplier`, incorporating existing `carryingCapacitySizeBonus`) and Push/Drag/Lift (`30 × STR × sizeMultiplier`, capping Speed at 5 ft when over carrying capacity), accounting for extradimensional container weight exemptions.
   - Surface carried weight vs. capacity cleanly on hero sheet views without breaking existing premade hero loadouts.
-- [ ] **1.4 Mundane Light Sources & Object-Targeted Light** (`sight.ts`, `spell-mechanics/light.ts`, `inventory.ts`, `scene-state.ts`, `roll-requirement-service.ts`):
+- [x] **1.4 Mundane Light Sources & Object-Targeted Light** (`sight.ts`, `spell-mechanics/light.ts`, `inventory.ts`, `scene-state.ts`, `roll-requirement-service.ts`):
   - Track lit state and remaining burn duration for carried or dropped mundane light gear (Torch, Hooded Lantern open/shuttered, Bullseye Lantern cone, Lamp, Candle) and integrate into `lightingAt()` in `sight.ts`.
   - Support `Light`, `Darkness`, and `Daylight` cast on carried or floor objects (via 1.2) and covering/uncovering to suppress or restore their light/darkness auras.
-- [ ] **1.5 3D Multi-Level Floor Plans** (`scripts/stage-plans.ts`, `packages/stage/src/plans/`, `space.ts`, `floor-move.ts`, `floor-spell-aim.ts`, `placement.ts`):
+- [x] **1.5 3D Multi-Level Floor Plans** (`scripts/stage-plans.ts`, `packages/stage/src/plans/`, `space.ts`, `floor-move.ts`, `floor-spell-aim.ts`, `placement.ts`):
   - Extend `Floor` schema with elevated walkable surfaces/levels (polygon + `z` height + stairs/ladders/ramps connectors + drop edges).
   - Generate multi-level floor data in `scripts/stage-plans.ts` from 3D sets that contain roofs, balconies, lofts, docks, or cliffs, and regenerate `packages/stage/src/plans/*.json`.
   - Update pathfinding (`floor-move.ts`), 3D cover/LOS, ledge fall triggers, and 3D AoE aiming (`floor-spell-aim.ts`) to resolve across heights natively.
   - Flip `Floor plans with heights and levels` to `yes(...)` in `lib/vision.ts`.
-- [ ] **1.6 Underwater Combat & Mounted Combat** (`attack.ts`, `attack-roll.ts`, `mounted.ts`, `floor-move.ts`, `reactions.ts`, `roll-requirement-service.ts`):
+- [x] **1.6 Underwater Combat & Mounted Combat** (`attack.ts`, `attack-roll.ts`, `mounted.ts`, `floor-move.ts`, `reactions.ts`, `roll-requirement-service.ts`):
   - **Underwater Combat (SRD 5.2.1):** Melee weapon Disadvantage without Swim Speed unless weapon deals Piercing damage; ranged weapon auto-miss beyond normal range and Disadvantage within normal range (no ranged weapon exemptions); Fire Resistance while underwater (preserving explicit exemptions like Steam Breath).
   - **Mounted Combat (SRD 5.2.1):** Half-Speed mount/dismount (willing creature ≥1 size larger with appropriate anatomy), controlled mount (shared initiative, Dash/Disengage/Dodge) vs. independent mount, DC 10 DEX save on forced mount movement or mount/rider knocked Prone, OA target choice between mount and rider.
-- [ ] **1.7 Non-Combat Stealth & NPC Facing / Sightlines** (`hiding.ts`, `sight.ts`, `encounter-mode.ts`, `scene-state.ts`, `packages/ui/src/stage/`):
+- [x] **1.7 Non-Combat Stealth & NPC Facing / Sightlines** (`hiding.ts`, `sight.ts`, `encounter-mode.ts`, `scene-state.ts`, `packages/ui/src/stage/`):
   - Track NPC facing direction, vision cones, and alertness (`unaware` / `suspicious` / `alert`) outside combat (explicitly tagged as house/vision exploration rules layered atop SRD Hide/Passive Perception/lighting/LOS).
   - Allow heroes to sneak outside combat with engine-checked Stealth vs. Passive Perception + lighting + vision cones + occlusion; expose sightline indicators on the floor plan / stage UI.
   - Flip `See where NPCs are looking, and sneak outside combat` to `yes(...)` in `lib/vision.ts`.
-- [ ] **1.8 Candidate Probes:** Record high-signal GM-judgment probe candidates for Phase 1 mechanics in `plans/srd-5.2.1-parity-audit.md`.
+- [x] **1.8 Candidate Probes:** Record high-signal GM-judgment probe candidates for Phase 1 mechanics in `plans/srd-5.2.1-parity-audit.md`.
 
 ### Phase 1 Exit Criteria
 - Deterministic tests in `packages/gm-core/test/sheet/` cover 1.1–1.7 (`time.test.ts`, `world-objects.test.ts`, `carrying-capacity.test.ts`, `mundane-light.test.ts`, `floor-levels.test.ts`, `underwater-combat.test.ts`, `mounted-combat.test.ts`, `stealth-sightlines.test.ts`).
@@ -210,7 +210,7 @@ Goal: Verify Tier 2, Tier 3, and Tier 4 rules in real playable encounters, stren
 | Phase | Scope | Status |
 |---|---|---|
 | **Phase 0** | SRD 5.2.1 Rules Audit, 339-Spell / 258-Item Disposition & Baseline Refresh | Done (2026-12-15) |
-| **Phase 1** | Engine Foundations (Time, Persistent Objects, Weight, Light, 3D Levels, Underwater/Mounted, Stealth Sightlines) | Not started |
+| **Phase 1** | Engine Foundations (Time, Persistent Objects, Weight, Light, 3D Levels, Underwater/Mounted, Stealth Sightlines) | Done (2026-12-15) |
 | **Phase 2** | Spells & Magic Items Parity (0 `partly`, audited `run`, ≥90% `run` spells, full disposition) | Not started |
 | **Phase 3** | Agency, Roleplay & Companions (Branching ≥50%, Improvised Exits, Tags/Inspiration, Recruitment/Approval/Camp/Goals) | Not started |
 | **Phase 4** | Split Party (Cross-Host Per-Hero Encounters, Journal & Knowledge Isolation, Regrouping) | Not started |

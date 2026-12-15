@@ -329,15 +329,29 @@ const EPSILON = 1e-9
 export function inArea(area: AreaOfEffect, origin: Point, toward: Point, point: Point, originSpace = 0): boolean {
   const reach = area.size + originSpace / 2
   const gap = between(origin, point)
-  if (area.shape === "sphere" || area.shape === "cylinder") return gap <= reach + EPSILON
+  if (area.shape === "sphere") return gap <= reach + EPSILON
+  if (area.shape === "cylinder") {
+    const horiz = between2D(origin, point)
+    if (horiz > reach + EPSILON) return false
+    const dz = (point.z ?? 0) - (origin.z ?? 0)
+    const maxHeight = area.height ?? area.size * 2
+    return dz >= -EPSILON && dz <= maxHeight + EPSILON
+  }
   if (area.shape === "emanation") return gap > EPSILON && gap <= reach + EPSILON
   const at = local(origin, toward, point)
   if (!at) return false
   const along = at.along - originSpace / 2
   if (along <= EPSILON) return false
-  if (area.shape === "cube") return along <= area.size + EPSILON && at.aside <= area.size / 2 + EPSILON
-  if (area.shape === "cone") return along <= area.size + EPSILON && at.aside <= along / 2 + EPSILON
-  return along <= area.size + EPSILON && at.aside <= (area.width ?? 5) / 2 + EPSILON
+  if (area.shape === "cube") {
+    const dz = Math.abs((point.z ?? 0) - (origin.z ?? 0))
+    return along <= area.size + EPSILON && at.aside <= area.size / 2 + EPSILON && dz <= area.size + EPSILON
+  }
+  if (area.shape === "cone") {
+    const dz = Math.abs((point.z ?? 0) - (origin.z ?? 0))
+    return along <= area.size + EPSILON && Math.hypot(at.aside, dz) <= along / 2 + EPSILON
+  }
+  const dz = Math.abs((point.z ?? 0) - (origin.z ?? 0))
+  return along <= area.size + EPSILON && at.aside <= (area.width ?? 5) / 2 + EPSILON && dz <= (area.width ?? 5) + EPSILON
 }
 
 /**
@@ -369,12 +383,183 @@ export type SetHazardKind = "fire" | "ice" | "rubble"
 
 export type SetHazard = { id: string; kind: SetHazardKind; label: string; shape: Solid }
 
+/** An elevated walkable floor surface (balcony, gallery, loft, deck, roof) in feet. */
+export type FloorLevel = {
+  id: string
+  label: string
+  /** Elevation above ground in feet (> 0). */
+  z: number
+  /** Walkable polygon in feet. */
+  polygon: readonly Point[]
+  /** Stepping off the edge triggers a drop/fall. */
+  dropEdge?: true
+}
+
+/** A vertical connector (stairs, ladder, ramp) between floor elevations, in feet. */
+export type LevelConnector = {
+  id: string
+  kind: "stairs" | "ladder" | "ramp"
+  from: Point
+  to: Point
+}
+
 /**
  * An encounter's floor: its solid things, its doorways as a point just inside and one just outside, its water to swim
- * in, its drop-offs/ledges, its static set hazards (fire, ice, rubble), and other points a way round may pass through,
- * such as its named places.
+ * in, its drop-offs/ledges, its static set hazards (fire, ice, rubble), its elevated levels and vertical connectors,
+ * and other points a way round may pass through, such as its named places.
  */
-export type Floor = { solids: readonly Solid[]; doors: readonly (readonly [Point, Point])[]; water?: Water; drops?: readonly Drop[]; hazards?: readonly SetHazard[]; waypoints?: readonly Point[] }
+export type Floor = {
+  solids: readonly Solid[]
+  doors: readonly (readonly [Point, Point])[]
+  water?: Water
+  drops?: readonly Drop[]
+  hazards?: readonly SetHazard[]
+  levels?: readonly FloorLevel[]
+  connectors?: readonly LevelConnector[]
+  waypoints?: readonly Point[]
+}
+
+/** Point-in-polygon check (2D ray-casting even-odd rule) for walkable floor levels. */
+export function pointInPolygon(polygon: readonly Point[], point: Point): boolean {
+  let inside = false
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const xi = polygon[i].x
+    const yi = polygon[i].y
+    const xj = polygon[j].x
+    const yj = polygon[j].y
+    const intersects = yi > point.y !== yj > point.y && point.x < ((xj - xi) * (point.y - yi)) / (yj - yi + 1e-12) + xi
+    if (intersects) inside = !inside
+  }
+  return inside
+}
+
+/** The elevated FloorLevel supporting `point` (matching its elevation within 2 ft, or highest level below it). */
+export function levelAt(levels: readonly FloorLevel[] | undefined, point: Point): FloorLevel | undefined {
+  if (!levels?.length) return undefined
+  const z = heightAt(point)
+  const matching = levels.filter((lvl) => pointInPolygon(lvl.polygon, point) && lvl.z <= z + 2)
+  if (!matching.length) return undefined
+  return matching.sort((a, b) => b.z - a.z)[0]
+}
+
+/** Walkable surface elevation (in feet) directly beneath `point` (0 for ground floor, or level.z if supported by a level). */
+export function surfaceElevationAt(floor: Pick<Floor, "levels">, point: Point): number {
+  return levelAt(floor.levels, point)?.z ?? 0
+}
+
+/** Movement cost (in feet) to traverse a vertical connector (stairs/ramp = 3D distance; ladder = 2x vertical climb unless Climb Speed). */
+export function connectorMoveCost(connector: LevelConnector, hasClimbSpeed = false): number {
+  const horiz = between2D(connector.from, connector.to)
+  const vert = Math.abs(heightAt(connector.to) - heightAt(connector.from))
+  if (connector.kind === "ladder") {
+    return horiz + (hasClimbSpeed ? vert : vert * 2)
+  }
+  return Math.hypot(horiz, vert)
+}
+
+/**
+ * Multi-level pathfinding between `from` and `to` across elevated floor levels and connectors (stairs/ladders/ramps).
+ * - If flying, moves directly in 3D.
+ * - If on different levels, routes through the shortest valid connector (checking climb cost for ladders).
+ * - If stepping off a `dropEdge` level without a connector, reports `fellFeet` so falling damage triggers cleanly.
+ */
+export function multiLevelMove(
+  floor: Floor,
+  from: Point,
+  to: Point,
+  opts: { flying?: boolean; hasClimbSpeed?: boolean; budgetFeet: number }
+): { path: Point[]; feet: number; fellFeet: number; usedConnector?: string } {
+  const fromZ = heightAt(from)
+  const toZ = heightAt(to)
+  const diffZ = Math.abs(toZ - fromZ)
+
+  if (opts.flying || diffZ <= 1) {
+    const dist = between(from, to)
+    const ratio = dist > opts.budgetFeet && dist > 1e-6 ? opts.budgetFeet / dist : 1
+    const landed: Point = {
+      x: from.x + (to.x - from.x) * ratio,
+      y: from.y + (to.y - from.y) * ratio,
+      ...(fromZ + (toZ - fromZ) * ratio > 0.01 ? { z: fromZ + (toZ - fromZ) * ratio } : {}),
+    }
+    // Check if a grounded creature walked off a dropEdge level onto unsupported lower ground.
+    if (!opts.flying && fromZ > 0) {
+      const startLevel = levelAt(floor.levels, from)
+      const endElev = surfaceElevationAt(floor, landed)
+      if (startLevel?.dropEdge && endElev < fromZ - 1) {
+        const fellFeet = Math.round(fromZ - endElev)
+        const dropped: Point = endElev > 0 ? { x: landed.x, y: landed.y, z: endElev } : { x: landed.x, y: landed.y }
+        return { path: [from, dropped], feet: Math.min(dist, opts.budgetFeet), fellFeet }
+      }
+    }
+    return { path: [from, landed], feet: Math.min(dist, opts.budgetFeet), fellFeet: 0 }
+  }
+
+  // Different elevations and not flying: find best connector linking fromZ and toZ.
+  const connectors = floor.connectors ?? []
+  let best: { conn: LevelConnector; entry: Point; exit: Point; totalCost: number } | undefined
+  for (const conn of connectors) {
+    const dFromStart = Math.abs(heightAt(conn.from) - fromZ)
+    const dToEnd = Math.abs(heightAt(conn.to) - toZ)
+    const dFromEnd = Math.abs(heightAt(conn.to) - fromZ)
+    const dToStart = Math.abs(heightAt(conn.from) - toZ)
+    let entry: Point | undefined
+    let exit: Point | undefined
+    if (dFromStart <= 2 && dToEnd <= 2) {
+      entry = conn.from
+      exit = conn.to
+    } else if (dFromEnd <= 2 && dToStart <= 2) {
+      entry = conn.to
+      exit = conn.from
+    }
+    if (!entry || !exit) continue
+    const totalCost = between(from, entry) + connectorMoveCost(conn, opts.hasClimbSpeed) + between(exit, to)
+    if (!best || totalCost < best.totalCost) {
+      best = { conn, entry, exit, totalCost }
+    }
+  }
+
+  if (best) {
+    const leg1 = between(from, best.entry)
+    const leg2 = connectorMoveCost(best.conn, opts.hasClimbSpeed)
+    const leg3 = between(best.exit, to)
+    const path: Point[] = [from]
+    let rem = opts.budgetFeet
+    if (rem <= leg1) {
+      const t = leg1 > 1e-6 ? rem / leg1 : 0
+      path.push({ x: from.x + (best.entry.x - from.x) * t, y: from.y + (best.entry.y - from.y) * t, ...(fromZ > 0 ? { z: fromZ } : {}) })
+      return { path, feet: rem, fellFeet: 0, usedConnector: best.conn.id }
+    }
+    path.push(best.entry)
+    rem -= leg1
+    if (rem <= leg2) {
+      const t = leg2 > 1e-6 ? rem / leg2 : 0
+      const z = heightAt(best.entry) + (heightAt(best.exit) - heightAt(best.entry)) * t
+      path.push({ x: best.entry.x + (best.exit.x - best.entry.x) * t, y: best.entry.y + (best.exit.y - best.entry.y) * t, ...(z > 0.01 ? { z } : {}) })
+      return { path, feet: opts.budgetFeet, fellFeet: 0, usedConnector: best.conn.id }
+    }
+    path.push(best.exit)
+    rem -= leg2
+    if (rem < leg3) {
+      const t = leg3 > 1e-6 ? rem / leg3 : 0
+      const z = heightAt(best.exit)
+      path.push({ x: best.exit.x + (to.x - best.exit.x) * t, y: best.exit.y + (to.y - best.exit.y) * t, ...(z > 0.01 ? { z } : {}) })
+      return { path, feet: opts.budgetFeet, fellFeet: 0, usedConnector: best.conn.id }
+    }
+    path.push(to)
+    return { path, feet: leg1 + leg2 + leg3, fellFeet: 0, usedConnector: best.conn.id }
+  }
+
+  // No connector found: stepping down from a dropEdge triggers a fall; climbing up without connector cannot ascend.
+  if (fromZ > toZ) {
+    const startLevel = levelAt(floor.levels, from)
+    if (startLevel?.dropEdge) {
+      const horiz = between2D(from, to)
+      const used = Math.min(horiz, opts.budgetFeet)
+      return { path: [from, to], feet: used, fellFeet: Math.round(fromZ - toZ) }
+    }
+  }
+  return { path: [from], feet: 0, fellFeet: 0 }
+}
 
 /** Whether a point lies inside a 2D/3D solid shape (respects `top` elevation if set). */
 export const inSolid = (solid: Solid, point: Point): boolean => {
@@ -978,27 +1163,64 @@ export const heightOf = (size: Size = "Medium"): number => HEIGHT[size]
  * 6-foot target is 4 ÷ 6 of it: half cover. The solid things the two stand on themselves are not read. An area's
  * effect spreads from a point (`from: "point"`), so it is read from that point alone and does not see round a corner.
  */
-export function coverBetween(solids: readonly Solid[], attacker: Placed, target: Placed, others: readonly Placed[] = [], from: "space" | "point" = "space"): Cover {
+export function coverBetween(
+  solids: readonly Solid[],
+  attacker: Placed,
+  target: Placed,
+  others: readonly Placed[] = [],
+  from: "space" | "point" = "space",
+  levels?: readonly FloorLevel[]
+): Cover {
   const gap = between(attacker.at, target.at)
   if (gap === 0) return "none"
+  const az = heightAt(attacker.at)
+  const tz = heightAt(target.at)
+  const attackerEyeZ = az + HEIGHT[attacker.size ?? "Medium"] * 0.85
+  const targetMidZ = tz + HEIGHT[target.size ?? "Medium"] * 0.5
+  // 3D floor-slab occlusion: if a solid FloorLevel lies vertically between attacker and target and intersects the 3D ray, it grants Total Cover.
+  if (levels?.length && Math.abs(attackerEyeZ - targetMidZ) > 0.5) {
+    for (const lvl of levels) {
+      const minZ = Math.min(attackerEyeZ, targetMidZ)
+      const maxZ = Math.max(attackerEyeZ, targetMidZ)
+      if (lvl.z > minZ + 0.2 && lvl.z < maxZ - 0.2) {
+        const t = (lvl.z - attackerEyeZ) / (targetMidZ - attackerEyeZ)
+        const hit: Point = { x: attacker.at.x + (target.at.x - attacker.at.x) * t, y: attacker.at.y + (target.at.y - attacker.at.y) * t }
+        if (pointInPolygon(lvl.polygon, hit)) return "total"
+      }
+    }
+  }
   const height = HEIGHT[target.size ?? "Medium"]
   const standing = solids.filter((solid) => !onSolid(solid, attacker.at) && !onSolid(solid, target.at))
-  const tall = (solid: Solid) => solid.top === undefined || solid.top >= height
+  // A solid with a finite `top` only blocks a 3D line of sight if its top exceeds the interpolated sightline height at entry.
+  const lineZAt = (t: number) => attackerEyeZ + (targetMidZ - attackerEyeZ) * t
+  const tall = (solid: Solid) => solid.top === undefined || solid.top >= tz + height
   const walls = standing.filter(tall)
   // Points across each space, square to the line between them. A point inside something solid is not one sight
   // passes through, so a target against a wall beside the line is not hidden by it.
-  const side = { x: -(target.at.y - attacker.at.y) / gap, y: (target.at.x - attacker.at.x) / gap }
+  const gap2d = between2D(attacker.at, target.at)
+  const side = gap2d > 1e-6 ? { x: -(target.at.y - attacker.at.y) / gap2d, y: (target.at.x - attacker.at.x) / gap2d } : { x: 1, y: 0 }
   const across = (one: Placed, shares: readonly number[]) =>
-    shares.map((share) => ({ x: one.at.x + side.x * spaceOf(one.size) * share, y: one.at.y + side.y * spaceOf(one.size) * share })).filter((point, index) => index === 0 || !solidAt(walls, point))
+    shares.map((share) => ({ x: one.at.x + side.x * spaceOf(one.size) * share, y: one.at.y + side.y * spaceOf(one.size) * share, ...(one.at.z !== undefined ? { z: one.at.z } : {}) })).filter((point, index) => index === 0 || !solidAt(walls, point))
   const sights = across(target, SIGHT_ON_TARGET)
-  const hidden = Math.min(...(from === "point" ? [attacker.at] : across(attacker, SIGHT_FROM_ATTACKER)).map((eye) => sights.filter((to) => walls.some((wall) => entersAt(wall, eye, to) !== undefined)).length))
+  const hidden = Math.min(
+    ...(from === "point" ? [attacker.at] : across(attacker, SIGHT_FROM_ATTACKER)).map((eye) =>
+      sights.filter((to) =>
+        walls.some((wall) => {
+          const t = entersAt(wall, eye, to)
+          if (t === undefined) return false
+          return wall.top === undefined || wall.top >= lineZAt(t)
+        })
+      ).length
+    )
+  )
   if (hidden === sights.length) return "total"
   let cover: Cover = hidden === 0 ? "none" : hidden / sights.length > 0.5 ? "three-quarters" : "half"
   for (const solid of standing) {
     if (tall(solid)) continue
     const enter = entersAt(solid, attacker.at, target.at)
     if (enter === undefined || enter * gap < gap / 2) continue
-    const share = (solid.top ?? 0) / height
+    if (solid.top !== undefined && lineZAt(enter) > solid.top + 0.5) continue
+    const share = Math.max(0, (solid.top ?? 0) - tz) / height
     cover = greaterCover(cover, share >= 0.75 ? "three-quarters" : share >= 0.5 ? "half" : "none")
   }
   const blocking = others.some((other) => {

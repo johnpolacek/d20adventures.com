@@ -19,6 +19,7 @@ import { type Lighting, obscuredModes } from "./sight"
 import { attackReach, type Cover, coverBetween, coverBonus, type Floor, feetBetween, greaterCover, isNear, placedOf, type Standing, within } from "./space"
 import { attackModesFromSpells } from "./spell-effects"
 import { combatStatsOf } from "./stat-block"
+import { isUnderwater, underwaterAttackPenalty } from "./underwater"
 
 /**
  * An attack roll the engine asks for, worked out from where everyone stands: the target's Armor Class with its cover,
@@ -41,6 +42,8 @@ export type AttackAsk = {
   floor?: Floor
   /** Ambient encounter lighting (./sight). Omitted defaults to "bright". */
   lighting?: Lighting
+  /** Explicit underwater flag (otherwise inferred from floor water via ./underwater). */
+  underwater?: boolean
   /** The game master's read of the moment, with what gives it. */
   mode?: RollMode
   reason?: string
@@ -128,9 +131,27 @@ export function attackRequirement(ask: AttackAsk): { roll: RequiredAttack } | { 
       const at = placedOf(other)
       return !!at && areEnemies(other, character) && !isDown(other) && !isIncapacitated(other) && within(from, at, 5)
     })
+  // SRD 5.2.1 p. 16 Underwater Combat: ranged weapons auto-miss beyond normal range and have Disadvantage within normal range;
+  // melee weapons have Disadvantage without Swim Speed unless dealing Piercing damage. Freedom of Movement exempts both.
+  const underwaterCheck = underwaterAttackPenalty({
+    attacker: character,
+    attack,
+    band,
+    thrown,
+    underwater: isUnderwater(character, { floor, underwater: ask.underwater }),
+  })
+  if (underwaterCheck.autoMiss) {
+    return {
+      ruling: {
+        name: "Underwater Range",
+        text: `${character.name}${moved} cannot hit ${target.name} beyond normal range underwater with ${attack.name}. The attack automatically misses.`,
+      },
+    }
+  }
   const spaced: ModeSource[] = [
     ...(band === "long" ? [{ mode: "disadvantage" as const, from: "Long Range" }] : []),
     ...(crowded ? [{ mode: "disadvantage" as const, from: "Enemy Within 5 Feet" }] : []),
+    ...underwaterCheck.modes,
   ]
   const read = ask.mode ?? "normal"
   const found = [

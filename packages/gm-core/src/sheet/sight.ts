@@ -11,6 +11,7 @@ import { shapeOf } from "./shape"
 import { between, type Point, type Standing, sizeOf, spaceOf } from "./space"
 import { heldRule, spellRule } from "./spell-rules"
 import type { SpellEffect } from "./turn-effect"
+import type { WorldObject, WorldObjectsState } from "./world-objects"
 
 /**
  * Sight, light, darkness and obscurement, by SRD 5.2.1 (Exploration: Obscured Areas, Light, Special Senses; Rules
@@ -57,6 +58,7 @@ export type SightCreature = Roller &
 export type SightContext = {
   lighting?: Lighting
   present?: readonly SightCreature[]
+  worldObjects?: WorldObjectsState
 }
 
 const INVOCATIONS = "warlock-eldritch-invocations"
@@ -153,11 +155,65 @@ function unplacedEffects(present: readonly SightCreature[]) {
   return { fog, darkLevel, brightLevel, sunlight }
 }
 
+/** Whether `viewer` can see into the Ethereal Plane (See Invisibility or Truesight, SRD 5.2.1 pp. 160, 189). */
+export function canSeeEthereal(viewer: SightCreature): boolean {
+  const senses = sensesOf(viewer)
+  return senses.seeInvisibility || senses.truesight > 0
+}
+
+/** Magic item light/obscurement effects tracked on characters in item-spend.ts. */
+function itemLightAurasOf(character: SightCreature): Array<{ bright: number; dim: number; sunlight?: boolean; revealsInvisible?: boolean; fog?: boolean; fogRadius?: number }> {
+  const out: Array<{ bright: number; dim: number; sunlight?: boolean; revealsInvisible?: boolean; fog?: boolean; fogRadius?: number }> = []
+  for (const effect of character.spellEffects ?? []) {
+    if (effect.spell === "item:lantern-of-revealing:lit") {
+      out.push({ bright: 30, dim: 60, revealsInvisible: true })
+    } else if (effect.spell === "item:flame-tongue:ablaze") {
+      out.push({ bright: 40, dim: 80 })
+    } else if (effect.spell === "item:candle-of-invocation:lit") {
+      out.push({ bright: 30, dim: 60 })
+    } else if (effect.spell === "item:eversmoking-bottle:open") {
+      out.push({ bright: 0, dim: 0, fog: true, fogRadius: 60 })
+    }
+  }
+  const hasSunBlade = character.sheet?.items?.some((it) => it.id === "sun-blade" && it.attuned)
+  const sunBladeOff = character.spellEffects?.some((e) => e.spell === "item:sun-blade:off")
+  if (hasSunBlade && !sunBladeOff) {
+    out.push({ bright: 15, dim: 30, sunlight: true })
+  }
+  return out
+}
+
+/** Resolve world position of a tracked WorldObject (carrier's position if carried, else its floor `at`). */
+function worldObjectPosition(obj: WorldObject, present: readonly SightCreature[]): Point | undefined {
+  if (obj.carrierId) {
+    return present.find((c) => c.id === obj.carrierId)?.position
+  }
+  return obj.at
+}
+
+/** Check whether `point` falls inside a directional light cone (e.g. Bullseye Lantern 60-ft Cone). */
+function inLightCone(origin: Point, point: Point, maxRange: number, facingDeg: number | undefined): boolean {
+  const dist = between(origin, point)
+  if (dist > maxRange + 1e-6) return false
+  if (dist < 1e-6 || facingDeg === undefined) return true
+  const angle = (Math.atan2(point.y - origin.y, point.x - origin.x) * 180) / Math.PI
+  let diff = ((angle - facingDeg + 540) % 360) - 180
+  if (diff < 0) diff = -diff
+  // SRD 5.2.1 Cone width equals distance from origin → half-angle ≈ atan(0.5) ≈ 26.57° (53° cone; use 30° half-angle tolerance).
+  return diff <= 30
+}
+
 /**
  * Effective light at a point (or for the scene when no point/floor is present), combining ambient encounter lighting
- * with active magical light (`Daylight`, `Light`) and magical Darkness (`Darkness`) areas.
+ * with active magical light (`Daylight`, `Light`), magical Darkness (`Darkness`), mundane light gear, object-targeted
+ * light/darkness spells (`worldObjects`), and light-shedding magic items.
  */
-export function lightAt(point: Point | undefined, present: readonly SightCreature[] = [], lighting: Lighting = DEFAULT_LIGHTING): SpotLight {
+export function lightAt(
+  point: Point | undefined,
+  present: readonly SightCreature[] = [],
+  lighting: Lighting = DEFAULT_LIGHTING,
+  worldObjects?: WorldObjectsState
+): SpotLight {
   let darkLevel = -1
   let brightLevel = -1
   let dimLevel = -1
@@ -185,8 +241,50 @@ export function lightAt(point: Point | undefined, present: readonly SightCreatur
         if (!light) continue
         const level = effect.amount ?? spellById.get(effect.spell)?.level ?? 0
         const d = between(character.position, point)
-        if (light.bright > 0 && d <= light.bright + 1e-6) brightLevel = Math.max(brightLevel, level)
-        else if (light.dim > 0 && d <= light.dim + 1e-6) dimLevel = Math.max(dimLevel, level)
+        if (light.bright > 0 && d <= light.bright + 1e-6) {
+          brightLevel = Math.max(brightLevel, level)
+          if (light.sunlight) sunlight = true
+        } else if (light.dim > 0 && d <= light.dim + 1e-6) {
+          dimLevel = Math.max(dimLevel, level)
+        }
+      }
+      for (const itemAura of itemLightAurasOf(character)) {
+        const d = between(character.position, point)
+        if (itemAura.bright > 0 && d <= itemAura.bright + 1e-6) {
+          brightLevel = Math.max(brightLevel, itemAura.sunlight ? 3 : 0)
+          if (itemAura.sunlight) sunlight = true
+        } else if (itemAura.dim > 0 && d <= itemAura.dim + 1e-6) {
+          dimLevel = Math.max(dimLevel, 0)
+        }
+      }
+    }
+    for (const obj of worldObjects?.objects ?? []) {
+      if (obj.kind !== "light-object" || !obj.lit || !obj.light) continue
+      const origin = worldObjectPosition(obj, present)
+      if (!origin) continue
+      const d = between(origin, point)
+      if (obj.covered) {
+        // Completely covered object blocks Light/Darkness/Daylight; Hooded Lantern lowers to 5 ft Dim Light.
+        if (obj.light.hoodedDim && obj.light.hoodedDim > 0 && d <= obj.light.hoodedDim + 1e-6) {
+          dimLevel = Math.max(dimLevel, -0.5)
+        }
+        continue
+      }
+      if (obj.light.magicalDarkness) {
+        if (d <= obj.light.dim + 1e-6) {
+          darkLevel = Math.max(darkLevel, obj.light.spellLevel ?? 2)
+        }
+        continue
+      }
+      const inBright = obj.light.cone ? inLightCone(origin, point, obj.light.bright, obj.light.facingDeg) : d <= obj.light.bright + 1e-6
+      const inDim = obj.light.cone ? inLightCone(origin, point, obj.light.dim, obj.light.facingDeg) : d <= obj.light.dim + 1e-6
+      // Mundane light uses level -0.5 so even level-2 magical Darkness beats it, while magical light uses its spell level.
+      const lvl = obj.light.spellLevel !== undefined ? obj.light.spellLevel : -0.5
+      if (obj.light.bright > 0 && inBright) {
+        brightLevel = Math.max(brightLevel, lvl)
+        if (obj.light.sunlight) sunlight = true
+      } else if (obj.light.dim > 0 && inDim) {
+        dimLevel = Math.max(dimLevel, lvl)
       }
     }
     for (const aura of classSunlightAuras(present)) {
@@ -199,18 +297,44 @@ export function lightAt(point: Point | undefined, present: readonly SightCreatur
         dimLevel = Math.max(dimLevel, 9)
       }
     }
-  } else if (present.length) {
+  } else if (present.length || worldObjects?.objects.length) {
     const unplaced = unplacedEffects(present)
     darkLevel = unplaced.darkLevel
     brightLevel = unplaced.brightLevel
     sunlight = unplaced.sunlight
+    for (const character of present) {
+      for (const itemAura of itemLightAurasOf(character)) {
+        if (itemAura.bright > 0) {
+          brightLevel = Math.max(brightLevel, itemAura.sunlight ? 3 : 0)
+          if (itemAura.sunlight) sunlight = true
+        }
+      }
+    }
+    for (const obj of worldObjects?.objects ?? []) {
+      if (obj.kind !== "light-object" || !obj.lit || !obj.light) continue
+      if (obj.covered) {
+        if (obj.light.hoodedDim) dimLevel = Math.max(dimLevel, -0.5)
+        continue
+      }
+      if (obj.light.magicalDarkness) {
+        darkLevel = Math.max(darkLevel, obj.light.spellLevel ?? 2)
+      } else {
+        const lvl = obj.light.spellLevel !== undefined ? obj.light.spellLevel : -0.5
+        if (obj.light.bright > 0) {
+          brightLevel = Math.max(brightLevel, lvl)
+          if (obj.light.sunlight) sunlight = true
+        } else if (obj.light.dim > 0) {
+          dimLevel = Math.max(dimLevel, lvl)
+        }
+      }
+    }
   }
 
-  // Magical Darkness beats nonmagical light and equal-or-lower magical light; higher-level magical light (Daylight 3 > Darkness 2) beats it.
+  // Magical Darkness beats nonmagical light (-0.5) and equal-or-lower magical light; higher-level magical light (Daylight 3 > Darkness 2) beats it.
   if (darkLevel >= 0 && darkLevel >= brightLevel) return "magical-dark"
   if (sunlight) return "sunlight"
-  if (brightLevel >= 0) return lighting === "sunlight" ? "sunlight" : "bright"
-  if (dimLevel >= 0) return lighting === "dark" ? "dim" : lighting
+  if (brightLevel > -1) return lighting === "sunlight" ? "sunlight" : "bright"
+  if (dimLevel > -1) return lighting === "dark" ? "dim" : lighting
   return lighting
 }
 
@@ -232,7 +356,8 @@ export function obscurementBetween(
   viewer: SightCreature,
   target: SightCreature | Point,
   present: readonly SightCreature[] = [],
-  lighting: Lighting = DEFAULT_LIGHTING
+  lighting: Lighting = DEFAULT_LIGHTING,
+  worldObjects?: WorldObjectsState
 ): Obscurement {
   const senses = sensesOf(viewer)
   if (senseReaches(viewer, target, senses.blindsight)) return "clear"
@@ -240,7 +365,11 @@ export function obscurementBetween(
   const targetPoint = "x" in target ? target : target.position
   const areas = floorAreas(present)
 
-  // Physical obscurement (Fog Cloud, Stinking Cloud, Sleet Storm, Cloudkill, Wall of Fire/Thorns): only Blindsight pierces.
+  // Physical obscurement (Fog Cloud, Stinking Cloud, Sleet Storm, Cloudkill, Wall of Fire/Thorns, Eversmoking Bottle): only Blindsight pierces.
+  const eversmokingFog = present.some((c) =>
+    itemLightAurasOf(c).some((a) => a.fog && (!targetPoint || !c.position || between(c.position, targetPoint) <= (a.fogRadius ?? 60) + 1e-6))
+  )
+  if (eversmokingFog) return "heavily"
   if (viewer.position && targetPoint) {
     if (fogBlocked(areas, viewer.position, targetPoint)) return "heavily"
   } else if (present.length && unplacedEffects(present).fog) {
@@ -250,14 +379,14 @@ export function obscurementBetween(
   // Magical Darkness along the sight line or at either endpoint: pierced by Truesight or Devil's Sight, NOT Darkvision.
   const inMagicalDark =
     viewer.position && targetPoint
-      ? darknessBlocked(areas, viewer.position, targetPoint) && lightAt(targetPoint, present, lighting) !== "sunlight"
-      : lightAt(undefined, present, lighting) === "magical-dark"
+      ? darknessBlocked(areas, viewer.position, targetPoint) && lightAt(targetPoint, present, lighting, worldObjects) !== "sunlight"
+      : lightAt(undefined, present, lighting, worldObjects) === "magical-dark"
   if (inMagicalDark) {
     if (senseReaches(viewer, target, senses.truesight) || senseReaches(viewer, target, senses.devilsSight)) return "clear"
     return "heavily"
   }
 
-  const spot = lightAt(targetPoint, present, lighting)
+  const spot = lightAt(targetPoint, present, lighting, worldObjects)
   const lightArea = viewer.position && targetPoint ? lightlyObscuredByArea(areas, viewer.position, targetPoint) : false
   if (spot === "sunlight" || spot === "bright") return lightArea ? "lightly" : "clear"
   if (spot === "dim") {
@@ -278,14 +407,22 @@ export function obscurementBetween(
  * How obscured `viewer`'s own surroundings are for sight-based checks and Passive Perception (looking around where
  * they stand).
  */
-export function obscurementAround(viewer: SightCreature, present: readonly SightCreature[] = [], lighting: Lighting = DEFAULT_LIGHTING): Obscurement {
+export function obscurementAround(
+  viewer: SightCreature,
+  present: readonly SightCreature[] = [],
+  lighting: Lighting = DEFAULT_LIGHTING,
+  worldObjects?: WorldObjectsState
+): Obscurement {
   const everyone = present.length ? present : [viewer]
   const senses = sensesOf(viewer)
   if (senses.blindsight > 0) return "clear"
   const areas = floorAreas(everyone)
+  if (everyone.some((c) => itemLightAurasOf(c).some((a) => a.fog && (!viewer.position || !c.position || between(c.position, viewer.position) <= (a.fogRadius ?? 60) + 1e-6)))) {
+    return "heavily"
+  }
   if (viewer.position && areas.some((area) => (area.rules.obscures === true || area.rules.obscures === "fog") && inFloorArea(area, viewer.position as Point))) return "heavily"
   if (!viewer.position && unplacedEffects(everyone).fog) return "heavily"
-  const spot = lightAt(viewer.position, everyone, lighting)
+  const spot = lightAt(viewer.position, everyone, lighting, worldObjects)
   if (spot === "magical-dark") return senses.truesight > 0 || senses.devilsSight > 0 ? "clear" : "heavily"
   if (spot === "dark") {
     if (senses.truesight > 0 || senses.devilsSight > 0) return "clear"
@@ -302,33 +439,58 @@ export function obscurementAround(viewer: SightCreature, present: readonly Sight
  * Whether `viewer` sees through the environment (lighting, nonmagical/magical Darkness, fog) to `other`.
  * Conditions (Blinded, Invisible) are checked separately in `canSee` and `conditions.ts`.
  */
-export function seesThrough(viewer: SightCreature, other: SightCreature | Point, present: readonly SightCreature[] = [], lighting: Lighting = DEFAULT_LIGHTING): boolean {
-  return obscurementBetween(viewer, other, present, lighting) !== "heavily"
+export function seesThrough(
+  viewer: SightCreature,
+  other: SightCreature | Point,
+  present: readonly SightCreature[] = [],
+  lighting: Lighting = DEFAULT_LIGHTING,
+  worldObjects?: WorldObjectsState
+): boolean {
+  return obscurementBetween(viewer, other, present, lighting, worldObjects) !== "heavily"
 }
 
 /**
  * Whether `viewer` can see an Invisible `target`: Blindsight within range (even if Blinded or in fog/darkness), or
- * See Invisibility / Truesight within range when not Blinded and not blocked by fog or unpierced Darkness.
+ * See Invisibility / Truesight / Lantern of Revealing bright light within range when not Blinded and not blocked by fog or unpierced Darkness.
  */
-export function seesInvisible(viewer: SightCreature, target: SightCreature, present: readonly SightCreature[] = [], lighting: Lighting = DEFAULT_LIGHTING): boolean {
+export function seesInvisible(
+  viewer: SightCreature,
+  target: SightCreature,
+  present: readonly SightCreature[] = [],
+  lighting: Lighting = DEFAULT_LIGHTING,
+  worldObjects?: WorldObjectsState
+): boolean {
   const senses = sensesOf(viewer)
   if (senseReaches(viewer, target, senses.blindsight)) return true
   if (hasConditionId(viewer, "blinded")) return false
-  if (!seesThrough(viewer, target, present, lighting)) return false
+  if (!seesThrough(viewer, target, present, lighting, worldObjects)) return false
   if ((target.spellEffects ?? []).some((effect) => !!heldRule(effect.spell)?.revealsInvisible)) return true
   if (viewer.id && (target.spellEffects ?? []).some((effect) => effect.by === viewer.id && !!heldRule(effect.spell)?.revealsInvisibleToCaster)) return true
+  // Lantern of Revealing sheds 30-ft Bright Light that reveals Invisible creatures and objects (SRD 5.2.1 p. 228).
+  const revealedByLantern = present.some((holder) =>
+    itemLightAurasOf(holder).some(
+      (a) => a.revealsInvisible && (!target.position || !holder.position || between(holder.position, target.position) <= a.bright + 1e-6)
+    )
+  )
+  if (revealedByLantern) return true
   return senses.seeInvisibility || senseReaches(viewer, target, senses.truesight)
 }
 
 /**
  * Full sight check: whether `viewer` can currently see `other`, accounting for Blinded, Invisible, Blindsight,
- * Truesight, See Invisibility, Devil's Sight, Darkvision, Darkness, Dim Light, and fog.
+ * Truesight, See Invisibility, Devil's Sight, Darkvision, Darkness, Dim Light, fog, and world light objects.
  */
-export function canSee(viewer: SightCreature, other: SightCreature, present: readonly SightCreature[] = [], lighting: Lighting = DEFAULT_LIGHTING): boolean {
+export function canSee(
+  viewer: SightCreature,
+  other: SightCreature,
+  present: readonly SightCreature[] = [],
+  lighting: Lighting = DEFAULT_LIGHTING,
+  worldObjects?: WorldObjectsState
+): boolean {
   if (blindsightReaches(viewer, other)) return true
   if (hasConditionId(viewer, "blinded")) return false
-  if (!seesThrough(viewer, other, present, lighting)) return false
-  if (hasConditionId(other, "invisible")) return seesInvisible(viewer, other, present, lighting)
+  if (!seesThrough(viewer, other, present, lighting, worldObjects)) return false
+  if (hasConditionId(other, "invisible")) return seesInvisible(viewer, other, present, lighting, worldObjects)
   return true
 }
 

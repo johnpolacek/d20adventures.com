@@ -605,6 +605,8 @@ export class LocalStore implements Store, Roster {
     if (args.partyPack) a.partyPack = structuredClone(args.partyPack)
     if (args.hazards) a.hazards = structuredClone(args.hazards)
     if (args.crime) a.crime = structuredClone(args.crime)
+    if (args.clock) a.clock = structuredClone(args.clock)
+    if (args.worldObjects) a.worldObjects = structuredClone(args.worldObjects)
     this.db.exec("BEGIN IMMEDIATE")
     try {
       this.db.prepare("INSERT OR REPLACE INTO save VALUES(1, ?)").run(JSON.stringify(next))

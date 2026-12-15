@@ -36,5 +36,14 @@
     { "id": "gates", "label": "the iron gates", "x": -6, "z": 20.6 },
     { "id": "grate", "label": "the drain grate under the ivy", "x": 22.4, "z": -9.4 },
     { "id": "stair", "label": "the foot of the grand staircase", "x": 0, "z": -9.6 }
+  ],
+  "levels": [
+    {
+      "id": "gallery",
+      "label": "upper gallery",
+      "elevation": 5.4,
+      "polygon": [{ "x": 11, "z": -18 }, { "x": 19, "z": -18 }, { "x": 19, "z": -15 }, { "x": 11, "z": -15 }],
+      "dropEdge": true
+    }
   ]
 }

@@ -1,6 +1,7 @@
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 import {
+  adventureClockValidator,
   crimeRuntimeStateValidator,
   focusValidator,
   hazardRuntimeStateValidator,
@@ -10,6 +11,7 @@ import {
   pendingReactionValidator,
   sceneFactsValidator,
   storyValidator,
+  worldObjectsStateValidator,
   worldStateValidator,
 } from "./story"
 
@@ -114,6 +116,10 @@ export default defineSchema({
     hazards: v.optional(hazardRuntimeStateValidator),
     // Engine-tracked witness alerts, fines, and watchhouse jail state. See packages/gm-core/src/story/crime-state.ts.
     crime: v.optional(crimeRuntimeStateValidator),
+    // Elapsed adventure time and SRD duration/cooldown timers. See packages/gm-core/src/sheet/time.ts.
+    clock: v.optional(adventureClockValidator),
+    // Persistent interactive world objects, containers, structures, wards, and utility tokens. See packages/gm-core/src/sheet/world-objects.ts.
+    worldObjects: v.optional(worldObjectsStateValidator),
     // The paragraphs that show created heroes in the start encounter's intro, by hero id. See story/authored.ts.
     arrivals: v.optional(v.record(v.string(), v.string())),
     // Active difficulty mode (default "balanced") and Honour Mode failure record. See packages/gm-core/src/sheet/difficulty.ts.
