@@ -2,7 +2,7 @@
 
 import { auth, clerkClient } from "@clerk/nextjs/server"
 import type { Id } from "@/convex/_generated/dataModel"
-import { assertAdventureAccess } from "@/lib/adventure-access"
+import { assertAdventureAccess, assertAdventureReadAccess } from "@/lib/adventure-access"
 import { api, convex } from "@/lib/convex/server"
 
 export async function sendChatMessage(input: { adventureId: Id<"adventures">; content: string; characterName?: string }) {
@@ -18,13 +18,13 @@ export async function sendChatMessage(input: { adventureId: Id<"adventures">; co
 export async function fetchRecentMessages(adventureId: Id<"adventures">, limit = 50) {
   const { userId } = await auth()
   if (!userId) throw new Error("Unauthorized")
-  await assertAdventureAccess(userId, adventureId)
+  await assertAdventureReadAccess(userId, adventureId)
   return convex.query(api.chat.getRecent, { adventureId, limit })
 }
 
 export async function fetchMessagesBefore(adventureId: Id<"adventures">, before: number, limit = 50) {
   const { userId } = await auth()
   if (!userId) throw new Error("Unauthorized")
-  await assertAdventureAccess(userId, adventureId)
+  await assertAdventureReadAccess(userId, adventureId)
   return convex.query(api.chat.getBefore, { adventureId, before, limit })
 }

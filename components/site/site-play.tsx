@@ -40,11 +40,13 @@ export function SitePlay({
   leaveHref,
   fallbackEncounter,
   nextAdventure,
+  readOnly = false,
 }: {
   adventureId: string
   leaveHref: string
   fallbackEncounter?: string
   nextAdventure?: { href: string; title: string }
+  readOnly?: boolean
 }) {
   const { watch, refused, renew } = useWatch(adventureId, true)
   const live = useQuery(api.watch.siteTable, watch ? { watch } : "skip")
@@ -124,7 +126,9 @@ export function SitePlay({
       writing={activity.kind === "writing"}
       art={{}}
       fallbackEncounter={fallbackEncounter}
-      controls={(c) => (c as { userId?: string }).userId === userId && (c as { controlledBy?: string }).controlledBy !== "ai"}
+      controls={(c) => !readOnly && (c as { userId?: string }).userId === userId && (c as { controlledBy?: string }).controlledBy !== "ai"}
+      observing={readOnly}
+      status={readOnly ? "Admin · Read-only" : undefined}
       overlay={!save}
       actions={
         <a href={leaveHref}>
@@ -138,50 +142,65 @@ export function SitePlay({
           </a>
         ) : (
           <a href={leaveHref}>
-            <Pill variant="primary">Back to Adventures</Pill>
+            <Pill variant="primary">{readOnly ? "Back to Admin" : "Back to Adventures"}</Pill>
           </a>
         )
       }
-      onReply={(turnId, characterId, text, target) => act(() => processPlayerReply({ turnId: turn(turnId), characterId, playerInput: text, ...(target ? { target } : {}) }))}
-      onSkip={(turnId, characterId) => act(() => deferOrSkipTurn({ turnId: turn(turnId), characterId, skipEntire: true }))}
-      onSuggest={async (turnId, characterId) => {
-        try {
-          return await suggestSiteReplies(turn(turnId), characterId)
-        } catch (e) {
-          await fail(e, "No replies could be suggested.")
-          return []
-        }
-      }}
-      onRoll={(turnId, characterId, result, second, rerolled, extra) =>
-        act(() =>
-          resolvePlayerRollResult({
-            turnId: turn(turnId),
-            characterId,
-            result,
-            second,
-            rerolled,
-            ...(extra?.bardicAssist ? { bardicAssist: extra.bardicAssist } : {}),
-            ...(extra?.keepInspiration ? { keepInspiration: true } : {}),
-          })
-        )
+      onReply={
+        readOnly
+          ? async () => false
+          : (turnId, characterId, text, target) => act(() => processPlayerReply({ turnId: turn(turnId), characterId, playerInput: text, ...(target ? { target } : {}) }))
       }
-      onAssist={(turnId, characterId, assistId, remove) => quiet(() => toggleRollAssist({ turnId: turn(turnId), characterId, assistId, ...(remove === undefined ? {} : { remove }) }))}
-      autoContinue
-      onContinue={(turnId) => void run("writing", () => continueSiteTurn(turn(turnId)), "The story did not go on. Press Continue to try again.")}
-      onReact={(turnId, characterId, take) => act(() => answerReaction({ turnId: turn(turnId), characterId, take }))}
-      onOrders={(turnId, characterId, orders) => quiet(async () => (await setStandingOrders({ turnId: turn(turnId), characterId, orders: orders as Record<string, string> }), { ok: true }))}
-      onHitDice={(turnId, characterId, count) => quiet(() => spendHitPointDice({ turnId: turn(turnId), characterId, count }))}
-      onLevel={async (turnId, characterId, choices) => {
-        try {
-          const taken = await levelUpHero({ turnId: turn(turnId), characterId, choices })
-          return "problems" in taken && taken.problems ? `${taken.problems.join(". ")}.` : undefined
-        } catch {
-          return "The level could not be taken."
-        }
-      }}
-      onInventory={(turnId, characterId, action) => quiet(() => applyInventoryAction({ turnId: turn(turnId), characterId, action }))}
-      onTrade={(turnId, characterId, action) => quiet(() => applyTradeAction({ turnId: turn(turnId), characterId, action }))}
-      onFeedback={(draft) => sendFeedback({ ...draft, context: { ...draft.context, site: "demo" } })}
+      onSkip={readOnly ? undefined : (turnId, characterId) => act(() => deferOrSkipTurn({ turnId: turn(turnId), characterId, skipEntire: true }))}
+      onSuggest={
+        readOnly
+          ? undefined
+          : async (turnId, characterId) => {
+              try {
+                return await suggestSiteReplies(turn(turnId), characterId)
+              } catch (e) {
+                await fail(e, "No replies could be suggested.")
+                return []
+              }
+            }
+      }
+      onRoll={
+        readOnly
+          ? async () => false
+          : (turnId, characterId, result, second, rerolled, extra) =>
+              act(() =>
+                resolvePlayerRollResult({
+                  turnId: turn(turnId),
+                  characterId,
+                  result,
+                  second,
+                  rerolled,
+                  ...(extra?.bardicAssist ? { bardicAssist: extra.bardicAssist } : {}),
+                  ...(extra?.keepInspiration ? { keepInspiration: true } : {}),
+                })
+              )
+      }
+      onAssist={readOnly ? undefined : (turnId, characterId, assistId, remove) => quiet(() => toggleRollAssist({ turnId: turn(turnId), characterId, assistId, ...(remove === undefined ? {} : { remove }) }))}
+      autoContinue={!readOnly}
+      onContinue={readOnly ? undefined : (turnId) => void run("writing", () => continueSiteTurn(turn(turnId)), "The story did not go on. Press Continue to try again.")}
+      onReact={readOnly ? undefined : (turnId, characterId, take) => act(() => answerReaction({ turnId: turn(turnId), characterId, take }))}
+      onOrders={readOnly ? undefined : (turnId, characterId, orders) => quiet(async () => (await setStandingOrders({ turnId: turn(turnId), characterId, orders: orders as Record<string, string> }), { ok: true }))}
+      onHitDice={readOnly ? undefined : (turnId, characterId, count) => quiet(() => spendHitPointDice({ turnId: turn(turnId), characterId, count }))}
+      onLevel={
+        readOnly
+          ? undefined
+          : async (turnId, characterId, choices) => {
+              try {
+                const taken = await levelUpHero({ turnId: turn(turnId), characterId, choices })
+                return "problems" in taken && taken.problems ? `${taken.problems.join(". ")}.` : undefined
+              } catch {
+                return "The level could not be taken."
+              }
+            }
+      }
+      onInventory={readOnly ? undefined : (turnId, characterId, action) => quiet(() => applyInventoryAction({ turnId: turn(turnId), characterId, action }))}
+      onTrade={readOnly ? undefined : (turnId, characterId, action) => quiet(() => applyTradeAction({ turnId: turn(turnId), characterId, action }))}
+      onFeedback={readOnly ? undefined : (draft) => sendFeedback({ ...draft, context: { ...draft.context, site: "demo" } })}
       onError={onError}
       renderFloorPlan={
         liveFloor

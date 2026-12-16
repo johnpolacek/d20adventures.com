@@ -56,7 +56,7 @@ function useNow(ms: number) {
 
 // A guest's view of a hosted game, followed live through Convex (convex/watch.ts): the table comes again each time
 // the turn, the GM's work or the chat changes. Actions queue for the host's app, which runs the GM.
-export function HostedPlay({ adventureId }: { adventureId: string }) {
+export function HostedPlay({ adventureId, readOnly = false }: { adventureId: string; readOnly?: boolean }) {
   const { watch, refused, renew, clockOffset } = useWatch(adventureId, true)
   const live = useQuery(api.watch.hostedTable, watch ? { watch } : "skip")
   const presence = useQuery(api.watch.hostPresence, watch ? { watch } : "skip")
@@ -133,12 +133,14 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
   const onError = useCallback((message: string) => setError(message), [])
   const save = state ? hostedSave(state) : null
   const observing = Boolean(
-    state &&
-      state.userId === (state.adventure.host as { userId?: string } | undefined)?.userId &&
-      hostWatches(state.adventure as SeatedAdventure)
+    readOnly ||
+      (state &&
+        state.userId === (state.adventure.host as { userId?: string } | undefined)?.userId &&
+        hostWatches(state.adventure as SeatedAdventure))
   )
   const canLeaveSeat = Boolean(
-    state &&
+    !readOnly &&
+      state &&
       save &&
       state.userId !== state.adventure.ownerId &&
       state.adventure.status !== "completed" &&
@@ -168,13 +170,27 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
       busy={mutation.kind === "acting" || Boolean(work?.busy)}
       art={state ? hostedArt(state) : {}}
       clockOffset={clockOffset}
-      controls={(c) => (c as { userId?: string }).userId === state?.userId && (c as { controlledBy?: string }).controlledBy !== "ai"}
+      controls={(c) => !readOnly && (c as { userId?: string }).userId === state?.userId && (c as { controlledBy?: string }).controlledBy !== "ai"}
       observing={observing}
-      status={state ? (work?.queuedBehind ? `Waiting for ${work.queuedBehind.targetLabel}…` : state.hostOnline ? "Hosted · GM online" : "Hosted · GM offline") : ""}
+      status={
+        readOnly
+          ? state
+            ? state.hostOnline
+              ? "Admin · Read-only · GM online"
+              : "Admin · Read-only · GM offline"
+            : "Admin · Read-only"
+          : state
+            ? work?.queuedBehind
+              ? `Waiting for ${work.queuedBehind.targetLabel}…`
+              : state.hostOnline
+                ? "Hosted · GM online"
+                : "Hosted · GM offline"
+            : ""
+      }
       overlay={!save || confirmLeaveSeat}
       actions={
         <div className="flex items-center gap-1.5">
-          <a href="/">
+          <a href={readOnly ? "/admin/adventures" : "/"}>
             <Pill>Leave</Pill>
           </a>
           {canLeaveSeat && (
@@ -182,57 +198,73 @@ export function HostedPlay({ adventureId }: { adventureId: string }) {
           )}
         </div>
       }
-      onReply={(turnId, characterId, text, target) => act({ turnId: turnId as Id<"turns">, kind: "reply", characterId, text, ...(target ? { target } : {}) })}
-      onSkip={(turnId, characterId) => act({ turnId: turnId as Id<"turns">, kind: "skip", characterId })}
-      onSuggest={suggest}
-      onRoll={(turnId, characterId, result, second, rerolled) => act({ turnId: turnId as Id<"turns">, kind: "roll", characterId, result, second, rerolled })}
-      onContinue={(turnId) => void act({ turnId: turnId as Id<"turns">, kind: "continue" })}
-      onReact={(turnId, characterId, take) => act({ turnId: turnId as Id<"turns">, kind: "react", characterId, take })}
+      onReply={readOnly ? async () => false : (turnId, characterId, text, target) => act({ turnId: turnId as Id<"turns">, kind: "reply", characterId, text, ...(target ? { target } : {}) })}
+      onSkip={readOnly ? undefined : (turnId, characterId) => act({ turnId: turnId as Id<"turns">, kind: "skip", characterId })}
+      onSuggest={readOnly ? undefined : suggest}
+      onRoll={readOnly ? async () => false : (turnId, characterId, result, second, rerolled) => act({ turnId: turnId as Id<"turns">, kind: "roll", characterId, result, second, rerolled })}
+      onContinue={readOnly ? undefined : (turnId) => void act({ turnId: turnId as Id<"turns">, kind: "continue" })}
+      onReact={readOnly ? undefined : (turnId, characterId, take) => act({ turnId: turnId as Id<"turns">, kind: "react", characterId, take })}
       // Kept on the website at once: it queues nothing for the host's GM, so it does not mark the table busy.
-      onOrders={async (turnId, characterId, orders) => {
-        try {
-          await queueHostedAction({ turnId: turnId as Id<"turns">, kind: "orders", characterId, orders })
-          return true
-        } catch (e) {
-          setError(e instanceof Error ? e.message : "The orders were not kept.")
-          return false
-        }
-      }}
+      onOrders={
+        readOnly
+          ? undefined
+          : async (turnId, characterId, orders) => {
+              try {
+                await queueHostedAction({ turnId: turnId as Id<"turns">, kind: "orders", characterId, orders })
+                return true
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "The orders were not kept.")
+                return false
+              }
+            }
+      }
       // Rolled on the website at once, with no job for the host's GM.
-      onHitDice={async (turnId, characterId, count) => {
-        try {
-          await queueHostedAction({ turnId: turnId as Id<"turns">, kind: "hitDice", characterId, ...(count === undefined ? {} : { count }) })
-          return true
-        } catch (e) {
-          setError(e instanceof Error ? e.message : "The Hit Point Dice were not rolled.")
-          return false
-        }
-      }}
+      onHitDice={
+        readOnly
+          ? undefined
+          : async (turnId, characterId, count) => {
+              try {
+                await queueHostedAction({ turnId: turnId as Id<"turns">, kind: "hitDice", characterId, ...(count === undefined ? {} : { count }) })
+                return true
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "The Hit Point Dice were not rolled.")
+                return false
+              }
+            }
+      }
       viewerUserId={state?.userId}
       votes={table?.votes}
       publicSuggestions={table?.publicSuggestions}
       hostedJobs={state?.jobs}
-      onVote={async (turnId, vote) => {
-        try {
-          await queueHostedAction({ turnId: turnId as Id<"turns">, kind: "vote", ...vote })
-          return true
-        } catch (e) {
-          setError(e instanceof Error ? e.message : "The vote was not saved.")
-          return false
-        }
-      }}
-      onClearVote={async (turnId, speakerId) => {
-        try {
-          await queueHostedAction({ turnId: turnId as Id<"turns">, kind: "clearVote", speakerId })
-          return true
-        } catch (e) {
-          setError(e instanceof Error ? e.message : "The vote was not cleared.")
-          return false
-        }
-      }}
+      onVote={
+        readOnly
+          ? undefined
+          : async (turnId, vote) => {
+              try {
+                await queueHostedAction({ turnId: turnId as Id<"turns">, kind: "vote", ...vote })
+                return true
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "The vote was not saved.")
+                return false
+              }
+            }
+      }
+      onClearVote={
+        readOnly
+          ? undefined
+          : async (turnId, speakerId) => {
+              try {
+                await queueHostedAction({ turnId: turnId as Id<"turns">, kind: "clearVote", speakerId })
+                return true
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "The vote was not cleared.")
+                return false
+              }
+            }
+      }
       chat={sentChat ?? state?.chat}
-      onChat={say}
-      onFeedback={(draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "guest", host: state?.adventure.ownerId ?? "" } })}
+      onChat={readOnly ? undefined : say}
+      onFeedback={readOnly ? undefined : (draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "guest", host: state?.adventure.ownerId ?? "" } })}
       onError={onError}
       renderFloorPlan={
         liveFloor

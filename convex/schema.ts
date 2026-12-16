@@ -527,6 +527,7 @@ export default defineSchema({
     token: v.string(),
     adventureId: v.id("adventures"),
     userId: v.string(), // Clerk User ID
+    admin: v.optional(v.boolean()), // Server-verified read-only admin observer ticket
     createdAt: v.number(),
     expiresAt: v.number(),
   })

@@ -161,8 +161,12 @@ function ownsHero(mine: ReadonlySet<string>, id: string | undefined): boolean {
 export function viewerScope(
   adventure: AdventureLike | null | undefined,
   turn: TurnLike | null | undefined,
-  userId: string
+  userId: string,
+  options?: { observer?: boolean }
 ): ViewerScope {
+  if (options?.observer) {
+    return { observer: true, mine: new Set<string>(), userId }
+  }
   const mine = new Set<string>()
   for (const c of turn?.characters ?? []) {
     if (c.type === "pc" && c.userId === userId && c.controlledBy !== "ai") {
@@ -587,9 +591,10 @@ export function filterTableForViewer<
   J extends HostedJobLike = HostedJobLike,
 >(
   table: { adventure: A; turn: T | null; jobs?: readonly J[] },
-  userId: string
+  userId: string,
+  options?: { observer?: boolean }
 ): { viewer: ViewerScope; adventure: A; turn: T | null; jobs?: J[] } {
-  const viewer = viewerScope(table.adventure, table.turn, userId)
+  const viewer = viewerScope(table.adventure, table.turn, userId, options)
   return {
     viewer,
     adventure: filterAdventureForViewer(table.adventure, viewer),

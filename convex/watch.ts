@@ -20,7 +20,7 @@ import { serverMutation } from "./serverSecret"
 const WATCH_MS = 12 * 60 * 60 * 1000
 
 export const issue = serverMutation({
-  args: { token: v.string(), adventureId: v.id("adventures"), userId: v.string() },
+  args: { token: v.string(), adventureId: v.id("adventures"), userId: v.string(), admin: v.optional(v.boolean()) },
   handler: async (ctx, args) => {
     const now = Date.now()
     // Run-out tickets are cleared a few at a time, as each new one is issued.
@@ -43,8 +43,10 @@ async function ticketed(ctx: QueryCtx, watch: string) {
   if (!ticket) return { status: "denied" as const }
   if (ticket.expiresAt < Date.now()) return { status: "expired" as const }
   const adventure = await ctx.db.get(ticket.adventureId)
-  if (!adventure || !userCanAccessAdventure(ticket.userId, adventure)) return { status: "denied" as const }
-  return { status: "ok" as const, adventure, userId: ticket.userId }
+  if (!adventure) return { status: "denied" as const }
+  const admin = Boolean(ticket.admin)
+  if (!admin && !userCanAccessAdventure(ticket.userId, adventure)) return { status: "denied" as const }
+  return { status: "ok" as const, adventure, userId: ticket.userId, admin }
 }
 
 // These are the only functions a browser calls directly: the ticket is its proof.
@@ -54,7 +56,7 @@ export const turn = query({
     const found = await ticketed(ctx, watch)
     if (found.status !== "ok") return found
     const rawTurn = found.adventure.currentTurnId ? await ctx.db.get(found.adventure.currentTurnId) : null
-    const viewer = viewerScope(found.adventure, rawTurn, found.userId)
+    const viewer = viewerScope(found.adventure, rawTurn, found.userId, { observer: found.admin })
     const turn = filterTurnForViewer(rawTurn, viewer)
     return { status: "ok" as const, turn }
   },
@@ -78,7 +80,7 @@ export const siteTable = query({
     const rawTurn = adventure.currentTurnId
       ? (rawTurns.find((t) => t._id === adventure.currentTurnId) ?? (await ctx.db.get(adventure.currentTurnId)))
       : null
-    const filtered = filterTableForViewer({ adventure, turn: rawTurn }, userId)
+    const filtered = filterTableForViewer({ adventure, turn: rawTurn }, userId, { observer: found.admin })
     const turns = rawTurns
       .map((t) => (t._id === rawTurn?._id ? filtered.turn : filterTurnForViewer(t, filtered.viewer)))
       .filter((t): t is NonNullable<typeof t> => t !== null)
@@ -107,7 +109,7 @@ export const hostedTable = query({
         .take(TABLE_CHAT_LINES),
     ])
     const rawVotes = rawTurn ? await recentVotesOf(ctx, adventure._id, rawTurn._id) : []
-    const filtered = filterTableForViewer({ adventure, turn: rawTurn, jobs: rawJobs }, userId)
+    const filtered = filterTableForViewer({ adventure, turn: rawTurn, jobs: rawJobs }, userId, { observer: found.admin })
     return {
       status: "ok" as const,
       adventure: filtered.adventure,
@@ -162,7 +164,7 @@ export const hostQueue = query({
   handler: async (ctx, { watch }) => {
     const found = await ticketed(ctx, watch)
     if (found.status !== "ok") return found
-    if (found.adventure.host?.userId !== found.userId) return { status: "denied" as const }
+    if (found.admin || found.adventure.host?.userId !== found.userId) return { status: "denied" as const }
     const [running, queued] = await Promise.all(
       (["running", "queued"] as const).map((status) =>
         ctx.db
@@ -184,7 +186,7 @@ export const hostBeat = mutation({
   handler: async (ctx, { watch }) => {
     const found = await ticketed(ctx, watch)
     if (found.status !== "ok") return { status: found.status }
-    if (found.adventure.host?.userId !== found.userId) return { status: "denied" as const }
+    if (found.admin || found.adventure.host?.userId !== found.userId) return { status: "denied" as const }
     await touchHostPresence(ctx, found.adventure._id, Date.now())
     return { status: "ok" as const }
   },

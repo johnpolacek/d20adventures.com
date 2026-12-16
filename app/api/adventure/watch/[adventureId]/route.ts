@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto"
 import { auth } from "@clerk/nextjs/server"
 import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
-import { AdventureAccessError, assertAdventureAccess } from "@/lib/adventure-access"
+import { AdventureAccessError, assertAdventureReadAccess } from "@/lib/adventure-access"
 import { convex } from "@/lib/convex/server"
 
 // Issues a watch ticket: proof, for Convex's live turn query, that this player may follow this game
@@ -12,9 +12,14 @@ export async function POST(_request: Request, { params }: { params: Promise<{ ad
     const { adventureId } = await params
     const { userId } = await auth()
     if (!adventureId || adventureId.length < 10) return new Response("Invalid adventureId", { status: 400 })
-    await assertAdventureAccess(userId, adventureId as Id<"adventures">)
+    const { adminViewer } = await assertAdventureReadAccess(userId, adventureId as Id<"adventures">)
     const token = randomBytes(32).toString("base64url")
-    await convex.mutation(api.watch.issue, { token, adventureId: adventureId as Id<"adventures">, userId: userId! })
+    await convex.mutation(api.watch.issue, {
+      token,
+      adventureId: adventureId as Id<"adventures">,
+      userId: userId!,
+      ...(adminViewer ? { admin: true } : {}),
+    })
     return Response.json({ watch: token, serverNow: Date.now() }, { headers: { "Cache-Control": "private, no-store" } })
   } catch (error) {
     if (error instanceof AdventureAccessError) return new Response(error.message, { status: error.status })

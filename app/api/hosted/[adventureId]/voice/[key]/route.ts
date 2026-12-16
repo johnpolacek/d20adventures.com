@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server"
 import { NextResponse } from "next/server"
 import type { Id } from "@/convex/_generated/dataModel"
-import { assertAdventureAccess } from "@/lib/adventure-access"
+import { assertAdventureReadAccess } from "@/lib/adventure-access"
 import { LINK_KEPT_SECONDS, readVoiceClip, voiceClipLink } from "@/lib/host/voice"
 
 // A sentence of the narrator in a hosted game, as the host's app said it, for a player at the table. 404 until the host's
@@ -11,7 +11,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ adve
   const { userId } = await auth()
   try {
     const { adventureId, key } = await params
-    const adventure = await assertAdventureAccess(userId, adventureId as Id<"adventures">)
+    const { adventure } = await assertAdventureReadAccess(userId, adventureId as Id<"adventures">)
     const missing = () => NextResponse.json({ error: "Not sent yet." }, { status: 404, headers: { "Cache-Control": "no-store" } })
     if (!adventure.host) return missing()
     if (new URL(request.url).searchParams.has("relay")) {

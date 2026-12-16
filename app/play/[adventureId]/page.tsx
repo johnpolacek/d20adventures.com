@@ -5,7 +5,7 @@ import { DevMissingAdventure } from "@/components/hosted/dev-missing-adventure"
 import { HostedPlay } from "@/components/hosted/hosted-play"
 import { SitePlay } from "@/components/site/site-play"
 import type { Id } from "@/convex/_generated/dataModel"
-import { AdventureAccessError, assertAdventureAccess } from "@/lib/adventure-access"
+import { AdventureAccessError, assertAdventureReadAccess } from "@/lib/adventure-access"
 import { isLocalWikiAdventure, loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 
 export const dynamic = "force-dynamic"
@@ -17,10 +17,12 @@ export default async function PlayPage(props: { params: Promise<{ adventureId: s
   const { userId } = await auth()
   if (!userId) redirect(`/sign-in?redirect_url=${encodeURIComponent(`/play/${adventureId}`)}`)
   let denied = false
-  const adventure = await assertAdventureAccess(userId, adventureId as Id<"adventures">).catch((err) => {
+  const access = await assertAdventureReadAccess(userId, adventureId as Id<"adventures">).catch((err) => {
     if (err instanceof AdventureAccessError && err.status === 403) denied = true
     return null
   })
+  const adventure = access?.adventure ?? null
+  const readOnly = Boolean(access?.adminViewer)
   if (!adventure) {
     if (denied) {
       const dropIn = await loadAdventureLobby(adventureId as Id<"adventures">)
@@ -33,7 +35,7 @@ export default async function PlayPage(props: { params: Promise<{ adventureId: s
     }
     notFound()
   }
-  if (adventure.host) return <HostedPlay adventureId={adventure._id} />
+  if (adventure.host) return <HostedPlay adventureId={adventure._id} readOnly={readOnly} />
   if (!adventure.currentTurnId) redirect(`/settings/${adventure.settingId}/${adventure.planId}/${adventure._id}`)
   let fallbackEncounter: string | undefined = adventure.currentEncounterId
   let nextAdventure: { href: string; title: string } | undefined
@@ -57,9 +59,10 @@ export default async function PlayPage(props: { params: Promise<{ adventureId: s
   return (
     <SitePlay
       adventureId={adventure._id}
-      leaveHref={`/settings/${adventure.settingId}/${adventure.planId}`}
+      leaveHref={readOnly ? "/admin/adventures" : `/settings/${adventure.settingId}/${adventure.planId}`}
       fallbackEncounter={fallbackEncounter}
-      nextAdventure={nextAdventure}
+      nextAdventure={readOnly ? undefined : nextAdventure}
+      readOnly={readOnly}
     />
   )
 }

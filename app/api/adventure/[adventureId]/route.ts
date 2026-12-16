@@ -2,7 +2,7 @@ import { auth } from "@clerk/nextjs/server"
 import { type NextRequest, NextResponse } from "next/server"
 import { loadAdventureLobby } from "@/app/_actions/load-adventure"
 import type { Doc, Id } from "@/convex/_generated/dataModel"
-import { AdventureAccessError, assertAdventureAccess } from "@/lib/adventure-access"
+import { AdventureAccessError, assertAdventureReadAccess } from "@/lib/adventure-access"
 import { guestSeat } from "@/lib/host/seats"
 import { lobbyFiguresState } from "@/lib/host/figures"
 import { isHostOnline } from "@/lib/host/server"
@@ -53,8 +53,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const { adventureId } = await params
     const { userId } = await auth()
     // An invited guest polls the lobby before joining. A game still waiting for players answers them too.
-    const adventureData = await assertAdventureAccess(userId, adventureId as Id<"adventures">).then(
-      (adventure) => ({ adventure }),
+    const adventureData = await assertAdventureReadAccess(userId, adventureId as Id<"adventures">).then(
+      ({ adventure }) => ({ adventure }),
       async (error) => {
         const waiting = userId ? await loadAdventureLobby(adventureId as Id<"adventures">) : null
         if (!waiting) throw error

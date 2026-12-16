@@ -243,7 +243,7 @@ export function StagePlay(props: {
   onAssist?: (turnId: string, characterId: string, assistId: string, remove?: boolean) => Promise<boolean>
   // Replies offered on a hero's turn, which fill the reply box. Without it none are offered.
   onSuggest?: (turnId: string, characterId: string) => Promise<CardSuggestion[]>
-  onContinue: (turnId: string) => void
+  onContinue?: (turnId: string) => void
   // A player's answer to a reaction offered to their hero in the middle of an NPC's turn. Without it the offer shows
   // who is deciding, with no buttons. Resolves to whether it was taken.
   onReact?: (turnId: string, characterId: string, take: boolean) => Promise<boolean>
@@ -1843,7 +1843,7 @@ export function StagePlay(props: {
       ? `${latest._id}:${next?.id ?? "round"}${reaction ? `:${reaction.expiresAt}` : ""}`
       : null
   useEffect(() => {
-    if (!autoContinue || !continueKey || continued === continueKey) return
+    if (!autoContinue || !onContinue || !continueKey || continued === continueKey) return
     dispatch({ type: "MARK_CONTINUED", key: continueKey })
     onContinue(continueKey.split(":")[0])
   }, [autoContinue, continueKey, continued, onContinue])
@@ -2495,10 +2495,12 @@ export function StagePlay(props: {
                 {/* Another player's hero acts from their own screen. */}
                 {actor?.type === "pc" && !aiActor ? (
                   <p className="text-sm text-muted-foreground">Waiting for {actor.name.split(" ")[0]}</p>
-                ) : (
-                  <Button variant="epic" size="xs" className="py-1.5 text-sm" onClick={() => props.onContinue(turn._id)}>
+                ) : props.onContinue ? (
+                  <Button variant="epic" size="xs" className="py-1.5 text-sm" onClick={() => props.onContinue?.(turn._id)}>
                     {!actor ? "Continue adventure" : aiActor ? `Continue ${actor.name.split(" ")[0]}'s turn` : "Continue NPC turn"}
                   </Button>
+                ) : (
+                  <p className="text-sm text-muted-foreground">{!actor ? "Waiting to continue" : `Waiting for ${actor.name.split(" ")[0]}`}</p>
                 )}
               </div>
             )}

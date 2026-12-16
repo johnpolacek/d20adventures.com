@@ -439,3 +439,37 @@ test("filterStoryForViewer, filterKnowledgeForViewer, and filterJobsForViewer pr
   assert.equal(filterKnowledgeForViewer(undefined, viewer), undefined)
   assert.deepEqual(filterJobsForViewer([], viewer, rawTurn), [])
 })
+
+test("explicit observer option gives an unseated admin full unfiltered visibility without claiming any hero", () => {
+  const adventure = hostedAdventure({
+    knowledge: [
+      { id: "k-pub", text: "The bell tower struck midnight." },
+      { id: "k-priv", text: "Silas hid the Blackthorn seal.", knownBy: ["branka"] },
+    ],
+  })
+  const turn: TurnLike = {
+    _id: "t-admin",
+    characters: [pc("branka", "Branka", "guest-a"), npc("silas", "Silas")],
+    story: [
+      { kind: "reply", by: { step: "reply", character: "branka" }, character: "branka", text: "I ask Silas privately." },
+      { kind: "line", by: { step: "reply", character: "branka" }, speaker: "silas", to: "branka", private: true, text: "Take the black wax key." },
+    ],
+  }
+  const jobs: HostedJobLike[] = [{ _id: "j-1", kind: "reply", characterId: "branka", private: true, text: "secret" }]
+
+  // Without observer option, a non-player user has observer: false and private beats/knowledge/jobs scrubbed.
+  const outsider = filterTableForViewer({ adventure, turn, jobs }, "admin-user")
+  assert.equal(outsider.viewer.observer, false)
+  assert.equal(outsider.viewer.mine.size, 0)
+  assert.equal(outsider.turn!.story!.length, 0)
+  assert.equal(outsider.adventure.knowledge!.length, 1)
+  assert.equal(outsider.jobs!.length, 0)
+
+  // With `{ observer: true }`, an admin observer sees the entire turn, knowledge, and jobs with no controlled hero.
+  const admin = filterTableForViewer({ adventure, turn, jobs }, "admin-user", { observer: true })
+  assert.equal(admin.viewer.observer, true)
+  assert.equal(admin.viewer.mine.size, 0)
+  assert.equal(admin.turn!.story!.length, 2)
+  assert.equal(admin.adventure.knowledge!.length, 2)
+  assert.equal(admin.jobs!.length, 1)
+})
