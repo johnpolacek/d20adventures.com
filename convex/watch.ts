@@ -99,8 +99,12 @@ export const hostedTable = query({
     if (found.status !== "ok") return found
     const { adventure, userId } = found
     if (!adventure.host) return { status: "denied" as const }
-    const [rawTurn, rawJobs, messages] = await Promise.all([
-      adventure.currentTurnId ? ctx.db.get(adventure.currentTurnId) : null,
+    const [rawTurns, rawJobs, messages] = await Promise.all([
+      ctx.db
+        .query("turns")
+        .withIndex("by_adventure_order", (q) => q.eq("adventureId", adventure._id))
+        .order("asc")
+        .collect(),
       recentJobsOf(ctx, adventure._id),
       ctx.db
         .query("chat_messages")
@@ -108,12 +112,19 @@ export const hostedTable = query({
         .order("desc")
         .take(TABLE_CHAT_LINES),
     ])
+    const rawTurn = adventure.currentTurnId
+      ? (rawTurns.find((t) => t._id === adventure.currentTurnId) ?? (await ctx.db.get(adventure.currentTurnId)))
+      : null
     const rawVotes = rawTurn ? await recentVotesOf(ctx, adventure._id, rawTurn._id) : []
     const filtered = filterTableForViewer({ adventure, turn: rawTurn, jobs: rawJobs }, userId, { observer: found.admin })
+    const turns = rawTurns
+      .map((t) => (t._id === rawTurn?._id ? filtered.turn : filterTurnForViewer(t, filtered.viewer)))
+      .filter((t): t is NonNullable<typeof t> => t !== null)
     return {
       status: "ok" as const,
       adventure: filtered.adventure,
       turn: filtered.turn,
+      turns,
       jobs: filtered.jobs ?? [],
       votes: filterVotesForViewer(rawVotes, filtered.viewer, rawTurn),
       publicSuggestions: publicSuggestionsForViewer(adventure, rawTurn, rawJobs, filtered.viewer),

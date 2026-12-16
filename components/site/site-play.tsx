@@ -67,7 +67,8 @@ export function SitePlay({
     [table]
   )
   const journal = useJournal(adventureId, table ? { turnId: (table.turn as { _id?: string } | null)?._id, worldState: (table.adventure as { worldState?: unknown }).worldState } : null)
-  const liveFloor = useLiveFloor(null, save?.turns.at(-1)?.encounterId)
+  const [shownEncounterId, setShownEncounterId] = useState<string | undefined>()
+  const liveFloor = useLiveFloor(null, shownEncounterId ?? save?.turns.at(-1)?.encounterId)
   const liveHazards = (table?.adventure as { hazards?: Partial<HazardRuntimeState> } | undefined)?.hazards
   const portrait = usePhonePortrait()
   const scenes = useScenes("repo")
@@ -128,6 +129,7 @@ export function SitePlay({
       fallbackEncounter={fallbackEncounter}
       controls={(c) => !readOnly && (c as { userId?: string }).userId === userId && (c as { controlledBy?: string }).controlledBy !== "ai"}
       observing={readOnly}
+      watchFromStart={readOnly ? 1 : undefined}
       status={readOnly ? "Admin · Read-only" : undefined}
       overlay={!save}
       actions={
@@ -202,10 +204,12 @@ export function SitePlay({
       onTrade={readOnly ? undefined : (turnId, characterId, action) => quiet(() => applyTradeAction({ turnId: turn(turnId), characterId, action }))}
       onFeedback={readOnly ? undefined : (draft) => sendFeedback({ ...draft, context: { ...draft.context, site: "demo" } })}
       onError={onError}
+      onEncounterChange={setShownEncounterId}
       renderFloorPlan={
         liveFloor
           ? ({ characters, activeId, canMove, fight, onMove, onStageMove, onCastSpell, onStageSpell, onClose }) => (
               <FloorPlanOverlay
+                portal={false}
                 floor={liveFloor}
                 characters={characters as readonly FloorToken[]}
                 activeId={activeId}

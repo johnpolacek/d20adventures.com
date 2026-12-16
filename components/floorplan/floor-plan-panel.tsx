@@ -151,10 +151,11 @@ export function FloorPlanOverlay({
   onCastSpell,
   onStageSpell,
   onClose,
+  portal = true,
   className,
   style,
   onAnimationEnd,
-}: PlanProps & { onClose: () => void; className?: string; style?: CSSProperties; onAnimationEnd?: (event: AnimationEvent<HTMLElement>) => void }) {
+}: PlanProps & { onClose: () => void; portal?: boolean; className?: string; style?: CSSProperties; onAnimationEnd?: (event: AnimationEvent<HTMLElement>) => void }) {
   const { canMove, canAim, speed, moveMode, aimMode, setMoveMode, setAimMode } = useTacticalModes({
     characters,
     activeId,
@@ -209,9 +210,10 @@ export function FloorPlanOverlay({
       }
     : undefined
 
-  // Portalled to <body> above the turn page's fixed chrome, as the grid map's overlay is.
-  return createPortal(
-    <div className={cn("fixed inset-0 z-alert flex flex-col bg-black/95", className)} style={style} onAnimationEnd={onAnimationEnd}>
+  // Portalled to <body> at z-gate (above StageHud's z-screen) for non-stage callers; inline at z-alert inside StageHud
+  // so it stays above all stage HUD chrome and below RotatePrompt's z-gate.
+  const overlay = (
+    <div className={cn("fixed inset-0 flex flex-col bg-black/95", portal ? "z-gate" : "z-alert", className)} style={style} onAnimationEnd={onAnimationEnd}>
       <header className="relative flex flex-none items-center justify-center px-5 py-5">
         <div className="pointer-events-none absolute left-0 right-0 top-1/2 h-[1px] -translate-y-1/2 bg-[url('/images/app/art/texture-line.png')] bg-blend-lighten opacity-50" />
         {(canMove || canAim) && (
@@ -293,9 +295,9 @@ export function FloorPlanOverlay({
         />
         {aside}
       </div>
-    </div>,
-    document.body
+    </div>
   )
+  return portal ? createPortal(overlay, document.body) : overlay
 }
 
 /** Floating "Map" button: the entry point below xl. */

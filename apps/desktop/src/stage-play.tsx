@@ -300,6 +300,8 @@ export function StagePlay(props: {
     onStageSpell: (destination: SpellAimDestination) => void
     onClose: () => void
   }) => ReactNode
+  // Called when the encounter shown on screen changes (including stepping to past rounds), so callers can load matching floor plans.
+  onEncounterChange?: (encounterId: string | undefined) => void
   // Buttons on the closing panel beside Journal.
   endActions?: ReactNode
   // Sends a player's feedback, resolving to an error or null. With it the top bar has the feedback button and the
@@ -315,7 +317,7 @@ export function StagePlay(props: {
   children?: ReactNode
 }) {
   const { save, art, busy } = props
-  const { onError, onEscape, onStage } = props
+  const { onError, onEscape, onStage, onEncounterChange } = props
 
   const [draft, setDraft] = useState("")
   const [open, setOpen] = useState<Panel | null>(null)
@@ -643,15 +645,6 @@ export function StagePlay(props: {
       liveParagraphCount: story(live).length,
     })
   }
-  // Replay from the Start: the first round, read from its first paragraph, once the screen is up and the save is in.
-  const watchedFrom = useRef(props.watchFromStart ?? 0)
-  useEffect(() => {
-    const want = props.watchFromStart ?? 0
-    if (want === watchedFrom.current || props.overlay || !live || !rounds.length) return
-    watchedFrom.current = want
-    if (rounds[0]._id === live._id) replay()
-    else goTo(rounds[0], "start")
-  })
   const replay = () => {
     if (!turn) return
     choreographerRef.current?.replayTurn(turn._id)
@@ -1328,6 +1321,22 @@ export function StagePlay(props: {
       relevant,
     })
   }, [save?.adventure._id, turn?._id, text, paragraphs, past, heldActorId, relevant])
+  useEffect(() => {
+    onEncounterChange?.(shown?.encounterId)
+  }, [onEncounterChange, shown?.encounterId])
+  // Replay from the Start: runs after SYNC_STORY so an initial watchFromStart (e.g. read-only replay) is not overwritten.
+  const watchedFrom = useRef(0)
+  useEffect(() => {
+    const want = props.watchFromStart ?? 0
+    if (want === 0) {
+      watchedFrom.current = 0
+      return
+    }
+    if (want === watchedFrom.current || props.overlay || !live || !rounds.length) return
+    watchedFrom.current = want
+    if (rounds[0]._id === live._id) replay()
+    else goTo(rounds[0], "start")
+  })
   // A reply being written is kept while a past round is read.
   const [replyTarget, setReplyTarget] = useState<CardTarget | null>(null)
   const [hoveredTarget, setHoveredTarget] = useState<PickedTarget | null>(null)
@@ -2315,7 +2324,15 @@ export function StagePlay(props: {
                 onSkip={() => (past ? toNow() : dispatch({ type: "SKIP_READING" }))}
                 onContinue={advance}
                 canBack={Boolean(roundBefore)}
-                rounds={rounds.length > 1 ? { onPrev: roundBefore && (() => goTo(roundBefore, "start")), onNext: roundAfter && (() => goTo(roundAfter, "start")) } : undefined}
+                rounds={
+                  rounds.length > 1
+                    ? {
+                        label: at >= 0 ? `${at + 1} / ${rounds.length}` : undefined,
+                        onPrev: roundBefore && (() => goTo(roundBefore, "start")),
+                        onNext: roundAfter && (() => goTo(roundAfter, "start")),
+                      }
+                    : undefined
+                }
                 onNow={past ? toNow : undefined}
                 voice={narration.available && narration.phase !== "unsupported" ? { on: Boolean(narratorVoice), status: narratorStatusText(narration), onToggle: speaker } : undefined}
               />
@@ -2323,9 +2340,19 @@ export function StagePlay(props: {
           </div>
           <div className={`pointer-events-none absolute z-20 flex items-center gap-1.5 ${nook}`}>
             <Presence show={on && !reading && !held && !past && canReadTurn} motion="rise" asChild>
-              <Pill className="pointer-events-auto" onClick={readTurn}>
-                Read turn
-              </Pill>
+              <div className="pointer-events-auto flex items-center gap-1.5">
+                {roundBefore && (
+                  <Pill onClick={() => goTo(roundBefore, "start")} aria-label="Previous round">
+                    ‹ Prev round
+                  </Pill>
+                )}
+                <Pill onClick={readTurn}>{rounds.length > 1 && at >= 0 ? `Read round ${at + 1}/${rounds.length}` : "Read turn"}</Pill>
+                {roundBefore && props.observing && (
+                  <Pill onClick={() => goTo(rounds[0], "start")}>
+                    From start
+                  </Pill>
+                )}
+              </div>
             </Presence>
             {on && !past && !ended && !busy && !reading && !held && !activeCombatSummon && mySummons.length > 0 && (
               <>
@@ -2427,6 +2454,11 @@ export function StagePlay(props: {
                 </div>
               )}
               {props.endActions}
+              {rounds.length > 0 && (
+                <Pill className="ml-2" onClick={() => (rounds[0]._id === live?._id ? replay() : goTo(rounds[0], "start"))}>
+                  Replay
+                </Pill>
+              )}
               <Pill className="ml-2" onClick={() => setOpen("journal")}>
                 Journal
               </Pill>

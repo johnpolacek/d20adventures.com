@@ -121,8 +121,8 @@ export function Narration({
   onPause?: (paused: boolean) => void
   // Back is open at the first paragraph too, for a round before it.
   canBack?: boolean
-  // The rounds before and after this one, each step there when there is one.
-  rounds?: { onPrev?: () => void; onNext?: () => void }
+  // The rounds before and after this one, each step there when there is one, and an optional position label ("1 / 6").
+  rounds?: { label?: string; onPrev?: () => void; onNext?: () => void }
   // While a past round is read: back to the round in play.
   onNow?: () => void
   // The narrator's speaker, where there is a narrator to turn on and off. `status` is a voice on its way, in a few
@@ -278,6 +278,7 @@ export function Narration({
                 >
                   <path d="M7.5 2.5 4 6l3.5 3.5" />
                 </RoundStep>
+                {rounds.label && <span className="tabular-nums text-foreground/75">{rounds.label}</span>}
                 <RoundStep
                   label="Next Round"
                   onClick={

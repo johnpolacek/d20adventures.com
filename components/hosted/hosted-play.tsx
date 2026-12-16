@@ -72,7 +72,18 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
   const seenAt = presence?.status === "ok" ? presence.seenAt : (table?.adventure.host as { seenAt?: number } | undefined)?.seenAt ?? null
   const online = table ? hostSeenOnline(seenAt, now + clockOffset) : false
   const state = useMemo<State | null>(
-    () => (table ? { adventure: table.adventure as State["adventure"], turn: table.turn as State["turn"], jobs: table.jobs as State["jobs"], chat: table.chat, userId: table.userId, hostOnline: online } : null),
+    () =>
+      table
+        ? {
+            adventure: table.adventure as State["adventure"],
+            turn: table.turn as State["turn"],
+            turns: table.turns as State["turns"],
+            jobs: table.jobs as State["jobs"],
+            chat: table.chat,
+            userId: table.userId,
+            hostOnline: online,
+          }
+        : null,
     [table, online]
   )
   const portrait = usePhonePortrait()
@@ -160,7 +171,8 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
     }
   }
   const journal = useJournal(adventureId, state ? { turnId: state.turn?._id, worldState: state.adventure.worldState } : null)
-  const liveFloor = useLiveFloor(null, save?.turns.at(-1)?.encounterId)
+  const [shownEncounterId, setShownEncounterId] = useState<string | undefined>()
+  const liveFloor = useLiveFloor(null, shownEncounterId ?? save?.turns.at(-1)?.encounterId)
   const liveHazards = (state?.adventure as { hazards?: Partial<HazardRuntimeState> } | undefined)?.hazards
   if (!scenes) return null
   return (
@@ -172,6 +184,7 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
       clockOffset={clockOffset}
       controls={(c) => !readOnly && (c as { userId?: string }).userId === state?.userId && (c as { controlledBy?: string }).controlledBy !== "ai"}
       observing={observing}
+      watchFromStart={readOnly ? 1 : undefined}
       status={
         readOnly
           ? state
@@ -266,10 +279,12 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
       onChat={readOnly ? undefined : say}
       onFeedback={readOnly ? undefined : (draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "guest", host: state?.adventure.ownerId ?? "" } })}
       onError={onError}
+      onEncounterChange={setShownEncounterId}
       renderFloorPlan={
         liveFloor
           ? ({ characters, activeId, canMove, fight, onMove, onStageMove, onCastSpell, onStageSpell, onClose }) => (
               <FloorPlanOverlay
+                portal={false}
                 floor={liveFloor}
                 characters={characters as readonly FloorToken[]}
                 activeId={activeId}
