@@ -201,3 +201,35 @@ test("target meter excludes unallocated buffers and counts aliased storage only 
   assert.equal(p.targetMiB(), 0)
   p.dispose()
 })
+
+test("shafts use resolved depth without a brush, fade at the edge and switch off inside or behind", () => {
+  const before = { value: false }
+  const p = setup(true, before)
+  const u = (p.paint.final.material as THREE.ShaderMaterial).uniforms
+  const sun = new THREE.Vector3(0, 0, -1)
+  p.paint.sunDirection = sun
+  p.camera.position.set(12, 2, 8)
+  p.camera.updateMatrixWorld()
+  p.render()
+  assert.equal(u.tDepth.value, p.sceneTarget.depthTexture)
+  assert.deepEqual(u.uShafts.value.toArray(), [.5, .5, 1])
+  sun.x = .87 / p.camera.projectionMatrix.elements[0]
+  p.render()
+  assert.ok(Math.abs(u.uShafts.value.z - .5) < .001)
+  sun.x = 0
+  p.gtao.outdoors = .25
+  p.render()
+  assert.equal(u.uShafts.value.z, .25)
+  p.gtao.outdoors = 0
+  p.render()
+  assert.equal(u.uShafts.value.z, 0)
+  p.gtao.outdoors = 1
+  before.value = true
+  p.render()
+  assert.equal(u.uShafts.value.z, 0)
+  before.value = false
+  sun.z = 1
+  p.render()
+  assert.equal(u.uShafts.value.z, 0)
+  p.dispose()
+})

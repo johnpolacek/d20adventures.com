@@ -88,7 +88,7 @@ export function stereoPan(camera: THREE.Camera, point: THREE.Vector3): number {
 }
 
 export type EffectEvent =
-  | { type: "effect"; kind: EffectKind; element?: Element; phase: "start" | "land"; struck: boolean; shot?: Shot; pan?: number }
+  | { type: "effect"; kind: EffectKind; element?: Element; phase: "start" | "land"; struck: boolean; shot?: Shot; pan?: number; near?: number }
   | { type: "prop"; kind: PropKind; passed: boolean }
   | { type: "sound"; cue: SoundCue; near?: number; pan?: number }
   | { type: "room"; ambience?: string[] }
@@ -169,7 +169,10 @@ export class Effects {
   private soft: THREE.Texture | null = null
   private disposed = false
   private lightOwner: Live | null = null
-  beforeVfx = false
+  // Existing clouds keep their spawn physics, but their shape switches mid-flight.
+  private readonly roundSparks = { value: false }
+  get beforeVfx() { return this.roundSparks.value }
+  set beforeVfx(value: boolean) { this.roundSparks.value = value }
   private tier: TierName = "high"
   private viewportH = 900
   private warmup: WarmupPack
@@ -181,11 +184,16 @@ export class Effects {
     this.group.add(this.warmup.group)
   }
 
+  private soundPosition(at: THREE.Vector3) {
+    const camera = this.host.camera
+    return { pan: stereoPan(camera, at), near: camera.position.distanceTo(at) }
+  }
+
   private ground(at: EffectEnd) {
     return this.beforeVfx ? 0 : (at.floor ?? 0)
   }
   private physics(at: EffectEnd) {
-    return { floorY: this.ground(at), beforeVfx: this.beforeVfx }
+    return { floorY: this.ground(at), beforeVfx: this.beforeVfx, roundSparks: this.roundSparks }
   }
   setTier(tier: TierName) {
     this.tier = tier
@@ -285,7 +293,7 @@ export class Effects {
     const target = { ...(to ?? from), floor: to?.floor ?? from.floor ?? 0 }
     const flies = kind === "arrow" ? shot : undefined
     const panAt = kind === "arrow" || kind === "bolt" || kind === "aura" || kind === "sparkles" ? from.at : target.at
-    this.host.event?.({ type: "effect", kind, element, phase: "start", struck: !!target.id, pan: stereoPan(this.host.camera, panAt), ...(flies ? { shot: flies } : {}) })
+    this.host.event?.({ type: "effect", kind, element, phase: "start", struck: !!target.id, ...this.soundPosition(panAt), ...(flies ? { shot: flies } : {}) })
     switch (kind) {
       case "sense":
       case "inspect":
@@ -472,7 +480,7 @@ export class Effects {
     })
     return flight.then((outcome) => {
       if (outcome === "cancelled") return
-      this.host.event?.({ type: "effect", kind: "arrow", element, phase: "land", struck: !!to.id, pan: stereoPan(this.host.camera, to.at), ...(kind === "stone" || kind === "knife" ? { shot: kind } : {}) })
+      this.host.event?.({ type: "effect", kind: "arrow", element, phase: "land", struck: !!to.id, ...this.soundPosition(to.at), ...(kind === "stone" || kind === "knife" ? { shot: kind } : {}) })
       return this.impact(to, element, kind === "arrow" ? 0.6 : 0.5)
     })
   }
@@ -705,7 +713,7 @@ export class Effects {
 
     return flight.then((outcome) => {
       if (outcome === "cancelled") return
-      this.host.event?.({ type: "effect", kind: "bolt", element, phase: "land", struck: !!to.id, pan: stereoPan(this.host.camera, to.at) })
+      this.host.event?.({ type: "effect", kind: "bolt", element, phase: "land", struck: !!to.id, ...this.soundPosition(to.at) })
       return this.burst(to, element, 0.62)
     })
   }

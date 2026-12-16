@@ -93,6 +93,7 @@ export const brazier = defineBuilder(z.object({}).strict(), (ctx) => {
     14,
     { uv: "keep" }
   )
+  ctx.anchor("fire", 0, 1.12, 0)
   if (M.fire.userData.fire) {
     // Three crossed cards of live flame, turned at random so no two braziers burn alike.
     const turn = rand(0, TAU)

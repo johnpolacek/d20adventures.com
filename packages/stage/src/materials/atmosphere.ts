@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { type bakeFireRadiance, FIRE_BOUNCE } from "./fire-radiance"
 import type { AtmosphereSpec } from "../room-lighting"
 import { createStageCobbleTexture, createStageNoiseTexture, NOISE, NOISE_TEX } from "./noise"
 
@@ -6,8 +7,11 @@ export { NOISE, NOISE_TEX }
 
 // Sky and projected clouds share a clock and direction. Neutral sets use moonlight.
 export const CLOUD_DRIFT = "vec2(.006, .002)"
+export function sunlit(a: AtmosphereSpec) {
+  return a.grade === "warm" && a.sky.moon === 0 && a.sun.intensity > 0 && a.sun.direction[1] > 0
+}
 export function cloudShadowStrength(a: AtmosphereSpec, outdoors: number) {
-  return a.grade === "warm" && a.sky.moon === 0 && a.sun.intensity > 0 && a.sun.direction[1] > 0 ? a.sky.clouds * outdoors : 0
+  return sunlit(a) ? a.sky.clouds * outdoors : 0
 }
 
 // Uniforms every Stage material shares: animation time, wind strength and the sun direction (world space).
@@ -17,6 +21,7 @@ export interface SharedUniforms {
   wind: { value: number }
   sun: { value: THREE.Vector3 }
   cloudShadow: { value: number }
+  fireBounce: ReturnType<typeof bakeFireRadiance>
   // The Asset Library switches the material and screen-space shadows together, mid-shot.
   beforeShadows: { value: boolean }
   beforePost: { value: boolean }
@@ -52,6 +57,7 @@ export function createShared(): SharedUniforms {
     wind: { value: 0.8 },
     sun: { value: new THREE.Vector3(-0.8, 0.55, 0.32).normalize() },
     cloudShadow: { value: 0 },
+    fireBounce: null,
     beforeShadows: { value: false },
     beforePost: { value: false },
     beforeVfx: { value: false },
@@ -238,6 +244,13 @@ reflectedLight.indirectDiffuse *= cavityAO;
 export function patchFog(s: Shader, shared: SharedUniforms) {
   s.fragmentShader = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", SHADOW_PARS_FRAGMENT)
   s.fragmentShader = s.fragmentShader.replace("#include <lights_pars_begin>", STAGE_LIGHTS)
+  if (shared.fireBounce && s.fragmentShader.includes("#include <lights_fragment_end>")) {
+    Object.assign(s.uniforms, shared.fireBounce)
+    s.fragmentShader = `uniform sampler2D tFireBounce;
+uniform vec3 uFireOrigin;
+uniform vec2 uFireScale;
+` + s.fragmentShader.replace("#include <lights_fragment_end>", FIRE_BOUNCE)
+  }
   s.uniforms.tStageNoise = shared.noiseMap
   s.uniforms.uCloudShadow = shared.cloudShadow
   s.uniforms.uBeforeShadows = shared.beforeShadows
@@ -284,7 +297,7 @@ export function stageMaterial<T extends THREE.Material>(m: T, shared: SharedUnif
     }
     patchFog(s, shared)
   }
-  m.customProgramCacheKey = () => `stage:${key}`
+  m.customProgramCacheKey = () => `stage:${key}${shared.fireBounce ? "|fire" : ""}`
   return m
 }
 
@@ -302,7 +315,7 @@ export function patchStageAtmosphereMaterial(material: THREE.Material, shared: S
     prevCompile.call(material, s, r)
     patchFog(s, shared)
   }
-  material.customProgramCacheKey = () => `${prevKey ? prevKey() : prevSource}|atmo`
+  material.customProgramCacheKey = () => `${prevKey ? prevKey() : prevSource}|atmo${shared.fireBounce ? "|fire" : ""}`
   material.needsUpdate = true
   return true
 }

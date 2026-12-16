@@ -182,6 +182,12 @@ test("Before preserves glow dots, After splits flame, smoke, sparks and matte de
         if (!u.uFloorY) continue
         assert.equal(u.uFloorY.value, before ? 0 : kind === "burst" ? 4 : 2)
         assert.equal(u.uBeforeVfx.value, before)
+        if (u.uRoundSparks) {
+          fx.beforeVfx = !before
+          assert.equal(u.uRoundSparks.value, !before)
+          fx.beforeVfx = before
+          assert.equal(u.uRoundSparks.value, before)
+        }
         if (u.uMatte?.value) matte = true
         if (u.uTone?.value.w) dark = true
         if (u.uTone?.value.y) fire = true
@@ -220,4 +226,29 @@ test("a beam arrival and a connecting slash each pulse once, never on a held fra
     }
   }
   fx.dispose()
+})
+
+test("a missile measures the distance to its origin and then to the landing from the current camera", async () => {
+  const restore = installCanvasStub()
+  const camera = new THREE.PerspectiveCamera()
+  const distances: number[] = []
+  const fx = new Effects({
+    camera,
+    hit() {},
+    event(e) {
+      if (e.type === "effect" && e.near !== undefined) distances.push(e.near)
+    },
+  })
+  try {
+    const done = fx.play("bolt", { at: new THREE.Vector3(0, 1, 0) }, { at: new THREE.Vector3(12, 0, 0) }, "fire")
+    camera.position.z = 5
+    fx.update(2)
+    await Promise.resolve() // Landing starts the burst on the next microtask.
+    fx.update(2)
+    await done
+    assert.deepEqual(distances, [1, 13])
+  } finally {
+    fx.dispose()
+    restore()
+  }
 })

@@ -69,11 +69,16 @@ type Vec = [number, number, number]
 
 const reviewCameras: Record<string, Record<string, { label: string; position: Vec; target: Vec; fov: number }>> = {
   "welcome-to-kordavos/the-gates-of-kordavos": {
+    sunlight: { label: "Afternoon sun", position: [6, 1.6, 10], target: [-4, 4.5, 13.5], fov: 63 },
+    paving: { label: "The paving", position: [2, 0.64, 18.8], target: [2.4, 0, 14], fov: 58 },
     city: { label: "Gate and square", position: [-120, 170, 29], target: [25, -12, -27], fov: 52 },
   },
   "welcome-to-kordavos/the-dragonbone-inn": {
     staves: { label: "Barrel hoops", position: [-0.38, 0.96, -0.47], target: [-1.2, 0.57, -1.6], fov: 43 },
     doorway: { label: "Back room doorway", position: [3.8, 1.64, -2.6], target: [4.3, 1.24, -6.5], fov: 58 },
+  },
+  "the-road-to-kordavos/the-fortune-teller": {
+    canopy: { label: "Through the canopy", position: [-1, 1.2, 24], target: [2, 4.8, 18], fov: 68 },
   },
   "the-midnight-summons/broken-silence": {
     face: { label: "Thalbern’s face", position: [-1.04, 1.68, 11.25], target: [-1.2, 1.625, 12.5], fov: 23 },

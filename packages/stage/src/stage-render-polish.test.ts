@@ -4,9 +4,10 @@ import * as THREE from "three"
 import { stereoPan } from "./effects"
 import { disposePropObject } from "./hand-props"
 import { createRand } from "./kit/rng"
+import { bakeFireRadiance } from "./materials/fire-radiance"
 import { createShared } from "./materials/atmosphere"
-import { buoyancy, rain, smoke } from "./life"
-import { card, cloth, fire, foliage, mist, TextureBank, wood } from "./materials/surfaces"
+import { buoyancy, embers, rain, smoke } from "./life"
+import { card, cloth, fire, foliage, masonry, mist, TextureBank, wood } from "./materials/surfaces"
 import { TIERS } from "./quality"
 import { DynamicResolution } from "./render/dynamic-resolution"
 import { depthKey } from "./three-kit/steady-shadows"
@@ -833,4 +834,55 @@ test("mooring motion is deterministic and restores baked deck coordinates exactl
   assert.deepEqual(hull.matrix, pose)
   move(1.5, false)
   assert.deepEqual(hull.matrix, new THREE.Matrix4())
+})
+
+test("fire bounce is local, height-banded and absent from fireless shaders", () => {
+  const ctx = { shared: createShared(), rand: createRand(1) }
+  const paving = masonry(ctx, "paving", { ground: true, stones: .2 })
+  const compile = () => {
+    const shader = { ...THREE.ShaderLib.standard, uniforms: {} } as THREE.WebGLProgramParametersWithUniforms
+    paving.onBeforeCompile(shader, {} as THREE.WebGLRenderer)
+    return shader
+  }
+  const door = { tag: "door", x: 1, y: 0, z: 0 }
+  assert.equal(bakeFireRadiance([door]), null)
+  assert.doesNotMatch(compile().fragmentShader, /tFireBounce/)
+  const coldKey = paving.customProgramCacheKey()
+  const bake = bakeFireRadiance([{ ...door, tag: "fire" }], [[1, .1, 0]])
+  assert.ok(bake)
+  ctx.shared.fireBounce = bake
+  const tex = bake.tFireBounce.value
+  assert.equal(tex.type, THREE.UnsignedByteType)
+  const center = (128 * 256 + 128) * 4
+  const pixels = tex.image.data as Uint8Array
+  assert.ok(pixels[center + 1] > 190 && pixels[center + 1] <= 220, "a brazier and its own embers count once")
+  assert.equal(pixels[center + 3], 0)
+  assert.equal(pixels[1], 0)
+  const shader = compile()
+  const litKey = paving.customProgramCacheKey()
+  assert.notEqual(litKey, coldKey)
+  assert.equal(shader.uniforms.tFireBounce.value, tex)
+  assert.match(shader.fragmentShader, /dFdx\(vMWorld.xz\)/)
+  ctx.shared.beforeMaterials.value = true
+  assert.equal(shader.uniforms.uBeforeMaterials.value, true)
+  assert.equal(paving.customProgramCacheKey(), litKey)
+  tex.dispose()
+  paving.dispose()
+  ctx.shared.noiseMap.value.dispose()
+  ctx.shared.cobbleMap.value?.dispose()
+})
+
+test("local ember streaks keep the same particle budget and depth sampler across comparisons", () => {
+  const before = { value: false }
+  const layer = embers(new THREE.Group(), createRand(2), { count: 40, sources: [[0, 1, 0]] }, undefined, before)
+  const mat = layer.points.material as THREE.ShaderMaterial
+  const high = layer.points.geometry.drawRange.count
+  assert.equal(mat.uniforms.tVfxDepth, sharedVfxDepthUniforms().tVfxDepth)
+  assert.ok(layer.points.userData.vfxSoftDepth)
+  before.value = true
+  assert.equal(mat.uniforms.uBeforeVfx.value, true)
+  assert.equal(layer.points.geometry.drawRange.count, high)
+  layer.budget("mobile")
+  assert.ok(layer.points.geometry.drawRange.count < high)
+  layer.dispose()
 })

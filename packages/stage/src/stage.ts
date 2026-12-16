@@ -21,7 +21,8 @@ import { type CameraMove, type Ease, eased, type Impact } from "./director"
 import { birds, buoyancy, type Disposable, dust, embers, type LifeUpdate, land, rain, smoke } from "./life"
 import { LookControls } from "./look"
 import { QueueLoop } from "./loops/queue"
-import { cloudShadowStrength, createShared, patchStageAtmosphere, type SharedUniforms } from "./materials/atmosphere"
+import { bakeFireRadiance } from "./materials/fire-radiance"
+import { cloudShadowStrength, createShared, patchStageAtmosphere, type SharedUniforms, sunlit } from "./materials/atmosphere"
 import { createMaterialLibrary, type MaterialLibrary } from "./materials/library"
 import { autoTier, DEFAULT_FLAGS, type Flags, TIERS, type TierName } from "./quality"
 import { DynamicResolution } from "./render/dynamic-resolution"
@@ -495,6 +496,7 @@ export class Stage {
     // Only an empty tug or a decorative skiff can move independently.
     const float = this.motion && !set.painted ? (staging?.cast.length ? "skiffs" : "all") : undefined
     const built = buildSetGeometry(set, this.materials, { partition, float })
+    if (!set.painted) this.shared.fireBounce = bakeFireRadiance(built.anchors, set.life.embers?.sources)
     this.footprints = built.footprints
     this.sight = built.sight
     this.solids = built.footprints.filter((f) => (f.kind === "circle" ? f.r >= 1.2 : f.top === undefined && f.hw * f.hd >= 1.5))
@@ -542,10 +544,12 @@ export class Stage {
     if (set.life.dust) this.life.push(dust(this.world, this.shared, rand.fork("dust"), set.life.dust))
     const focus = () => this.cam.tripod?.aim ?? this.controls?.target ?? this.camera.position
     if (set.life.embers) {
-      const layer = embers(this.world, rand.fork("embers"), set.life.embers, focus)
+      const layer = embers(this.world, rand.fork("embers"), set.life.embers, focus, this.shared.beforeVfx)
       // Preserve existing fields in older looks. New sources are tied to actual fires.
-      if (set.life.embers.sources) this.air.push(layer)
-      else this.life.push(layer)
+      if (set.life.embers.sources) {
+        layer.points.userData.compareEmbers = true
+        this.air.push(layer)
+      } else this.life.push(layer)
     }
     if (this.motion && !set.painted) {
       const sources = built.anchors.filter(a => a.tag === "hearth-embers").map(a => [a.x, a.y, a.z] as const)
@@ -2225,7 +2229,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.effects.beforeVfx = this.pipeline.impact.beforeVfx = before
     for (const mesh of this.oldSparks) mesh.visible = before
     for (const layer of this.air) {
-      layer.points.visible = this.motion && !before && !(layer.points.name === "rain" && this.heard)
+      layer.points.visible = this.motion && (!before || layer.points.userData.compareEmbers === true) && !(layer.points.name === "rain" && this.heard)
       if (layer.points.visible) layer(this.shared.time.value)
       else if (this.frame === 0) {
         // Warm the real HDR variant even when the library opens in Before.
@@ -2240,6 +2244,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       if (scaled) this.resizeBuffers()
     }
     if (this.shared.beforePost.value !== this.previousPost) this.syncBloom()
+    const daylight = !this.painted && this.sky.visible && this.sun.visible && this.sun.intensity > 0
+      && sunlit(this.set.atmosphere) && this.set.atmosphere.sky.gain > 0 && this.shared.sun.value.y > 0
+    this.pipeline.paint.sunDirection = daylight ? this.shared.sun.value : null
     nextPoseTick()
     this.steadyShadows.sweep(this.scene)
     if (this.motion) {
@@ -2481,6 +2488,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   // encounter. Null empties the hand. One in the middle of a hand-off takes it up once the hand-off is over.
   keepObject(id: string, kind: PropKind | null) {
     this.handProps.keepObject(id, kind)
+  }
+  get outdoors() {
+    return !this.heard
   }
   // A sound the story names, from where a cast member stands when it is theirs.
   sound(cue: SoundCue, from?: string) {
@@ -2731,6 +2741,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.effects.dispose()
     this.coinMesh?.geometry.dispose()
     this.materials.dispose()
+    this.shared.fireBounce?.tFireBounce.value.dispose()
     this.shared.noiseMap.value.dispose()
     this.shared.cobbleMap.value?.dispose()
     this.pipeline.dispose()

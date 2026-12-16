@@ -132,16 +132,33 @@ vec3 mPerturb(vec3 sp, vec3 n, vec2 dh, float fd){
 float mId, mEdge; float mH = mHeight(vMUV, mId, mEdge);
 float mCrack = mCrackAmt;
 float mFoot = (fwidth(vMUV.x) + fwidth(vMUV.y)) * .5;
+#ifdef MGROUND
+// A road can cover a sliver of a pixel across the shot but many centimetres
+// along it. Keep the old UV filter in Before and on vertical masonry.
+float footprint = max(length(dFdx(vMWorld.xz)), length(dFdy(vMWorld.xz)));
+float stone = uBeforeMaterials ? 1.0 : 1.0 - smoothstep(.18, .64, footprint / min(mBlock.x, mBlock.y));
+if (!uBeforeMaterials) mFoot = max(mFoot, footprint);
+#endif
 float mSharp = 1.0 - smoothstep(mJoint * .5, mJoint * 3.0, mFoot);
 vec3 mW = vMWorld;
 float mBig = sWarp(mW.xz * .005 + vec2(mW.y * .006, mSeed * .07));
 vec4 mMacro = sNoiseDual(vec2(mW.x + mW.z, mW.y) * .018 + vec2(.31, mSeed * .05));
 vec3 mBase = mix(mA, mB, smoothstep(.32, .68, mBig));
 mBase = mix(mBase, mC, smoothstep(.48, .78, mMacro.r) * .75);
+#ifdef MGROUND
+vec3 broadStone = mBase;
+#endif
 mBase *= 1.0 + (mId - .5) * mVar;
 mBase = mix(mBase, mBase * vec3(1.18, .9, .78), step(.82, fract(mId * 9.7)) * .6);
 float mStreak = smoothstep(.45, .84, sNoise(vec2((mW.x + mW.z) * .22, mW.y * .011 + mId * .07)).r);
 mBase *= 1.0 - .6 * mStreak * mGrime;
+#ifdef MGROUND
+// Keep the mean stain and warmth as individual stones merge in the distance.
+mBase = mix(broadStone * vec3(1.02, .99, .977) * (1.0 - .12 * mGrime), mBase, stone);
+mSharp *= stone;
+mCrack *= stone;
+mId = mix(.5, mId, stone);
+#endif
 mBase *= .84 + .32 * (mMacro.r * .65 + mMacro.g * .35);
 mBase *= 1.0 - .32 * mCrack * mSharp;
 mBase *= mix(.58, 1.0, smoothstep(0.0, 5.5, mW.y));
@@ -157,6 +174,7 @@ float mDust = smoothstep(.36, .72, sWarp(mW.xz * .014)) * .8;
 #endif
 mDust *= mDustAmt;
 vec4 mDirtN = sNoiseDual(mW.xz * .09);
+if (!uBeforeMaterials) mDirtN.g = mix(.5, mDirtN.g, 1.0 - smoothstep(.035, .15, footprint));
 vec3 mDirt = mix(vec3(.43, .3, .21), vec3(.62, .47, .33), mDirtN.r) * (.82 + .3 * mDirtN.g);
 mBase = mix(mBase, mDirt, mDust);
 // Grain at arm's length: speckle and pitting in the stone, gone where a pixel covers more than a couple of centimetres.
@@ -172,7 +190,7 @@ mH = mix(mH, mDirtN.r * .3, mDust);
 if (mWorn > 0.0) {
  // Stones a century underfoot: each face mottled and pitted, dark where it rounds into the joint, moss in the damp
  // joints, and the odd straw trodden in. The fine marks go where a pixel covers more than a few centimetres.
- float wNear = 1.0 - smoothstep(.02, .09, mFoot), wOpen = (1.0 - mDust) * mWorn;
+ float wNear = 1.0 - smoothstep(.02, .09, mFoot), wOpen = (1.0 - mDust) * mWorn * stone;
  // Worked out only where they show: most of a square is too far off for them.
  float wPit = .5, wMark = 0.0;
  if (wNear > 0.0) {

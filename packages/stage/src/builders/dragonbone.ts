@@ -458,6 +458,7 @@ export const innHearth = defineBuilder(
     for (const y of [0.2, 0.34]) beam(b, M.iron, [-0.4, y, fz + 0.32], [0.4, y, fz + 0.32], 0.011, 5)
     for (let i = -3; i <= 3; i++) beam(b, M.iron, [i * 0.1, 0.12, fz + 0.32], [i * 0.1, 0.34, fz + 0.32], 0.008, 4)
     if (lit) {
+      ctx.anchor("fire", 0, 0.35, fz)
       const char = p.fire === "blaze" ? 0.55 : 0.75
       log(F, M.bark, M.end, [-0.62, 0.2, fz + 0.05], [0.6, 0.21, fz - 0.06], 0.075, 1.3, char)
       log(F, M.bark, M.end, [-0.56, 0.21, fz - 0.16], [0.52, 0.22, fz - 0.2], 0.07, 2.7, char)

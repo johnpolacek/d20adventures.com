@@ -92,6 +92,7 @@ vec3 compositeLinear(vec3 color, vec2 uv){
 // Canvas, brush grain aligned with the strokes, and a warm painterly grade.
 const FINAL = `uniform sampler2D tPaint, tOrig, tTensor, tNoise, tMask, tDepth; uniform vec2 res, pTexel; uniform float strength, grain, grade, warmth, vignette, detail, gs, aoDebug, near, far, nearKeep, n0, n1, frame, uToneMap; varying vec2 vUv;
 uniform bool uBeforePost;
+uniform vec3 uShafts; // projected disc in UV and daylight strength
 uniform vec3 whiteBalance;
 uniform float contrast, saturation, radial, hud;
 #include <tonemapping_pars_fragment>
@@ -99,6 +100,29 @@ ${LINEAR_COMPOSITE}
 // Jorge Jimenez interleaved gradient noise: high-frequency blue-noise-like screen dither without sin-hash banding.
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 float lin(float z){ return 2.0 * near * far / (far + near - (z * 2.0 - 1.0) * (far - near)); }
+// The sky leaves the depth attachment clear. A small disc straddles fine
+// branches, then eight stratified samples trace the gaps back to this pixel.
+float openSky(vec2 uv) {
+ return step(.999999, texture2D(tDepth, uv).x);
+}
+float shafts(vec2 uv) {
+ vec2 sun = uShafts.xy, delta = sun - uv;
+ vec2 aspect = vec2(res.x / res.y, 1.0);
+ float falloff = 1.0 - smoothstep(.04, .76, length(delta * aspect));
+ if (falloff <= 0.0) return 0.0;
+ vec2 r = .009 / aspect;
+ float disc = .25 * (openSky(sun + r) + openSky(sun - r)
+                    + openSky(sun + vec2(r.x, -r.y)) + openSky(sun - vec2(r.x, -r.y)));
+ if (disc == 0.0) return 0.0;
+ float jitter = ign(gl_FragCoord.xy);
+ float light = 0.0;
+ for (int i = 0; i < 8; i++) {
+  float t = (float(i) + jitter) * .125;
+  light += openSky(uv + delta * t);
+ }
+ float distanceFade = smoothstep(1.0, 9.0, lin(texture2D(tDepth, uv).x));
+ return uShafts.z * disc * distanceFade * falloff * light * .125;
+}
 void main(){
  vec3 orig = texture2D(tOrig, vUv).rgb;
  if (uToneMap > .5) {
@@ -126,6 +150,10 @@ void main(){
   float ao = texture2D(tAO, vUv).r;
   float lit = smoothstep(.24, .72, dot(orig, vec3(.2126, .7152, .0722)));
   c *= mix(1.0, ao, aoStrength * (1.0 - .6 * m) * (1.0 - lit));
+ }
+ if (!uBeforePost && uShafts.z > 0.0) {
+  float haze = shafts(vUv) * smoothstep(.015, .2, max(c.r, max(c.g, c.b)));
+  c += vec3(.105, .079, .045) * haze * (1.0 - c);
  }
  if (aoDebug > .5 && aoStrength > 0.0) c = vec3(texture2D(tAO, vUv).r);
  vec2 fc = vUv * res;
@@ -191,6 +219,9 @@ export class PaintPass extends Pass {
   maskEnabled = true
   depth: THREE.Texture | null = null
   depthPaint = true
+  sunDirection: THREE.Vector3 | null = null
+  daylight = 0
+  private readonly disc = new THREE.Vector4()
   // Share of the paint kept on the nearest ground, where the paint target cannot hold the detail (see FINAL).
   nearKeep = 0.25
   readonly composite = {
@@ -266,6 +297,7 @@ export class PaintPass extends Pass {
         strength: { value: 1 },
         grain: { value: 0.018 },
         uBeforePost: beforePost,
+        uShafts: { value: new THREE.Vector3() },
         whiteBalance: { value: new THREE.Vector3(1 + warm + tint, 1 - tint, 1 - warm + tint) },
         contrast: { value: post.contrast ?? 0.35 },
         saturation: { value: post.saturation ?? 1.12 },
@@ -375,7 +407,19 @@ export class PaintPass extends Pass {
     const depthSafe = this.depth && (this.renderToScreen || writeBuffer.depthTexture !== this.depth)
     const nearOn = on && this.depthPaint && depthSafe && this.camera
     U.nearKeep.value = nearOn ? this.nearKeep : 1
-    if (nearOn && this.depth && this.camera) {
+    const shafts = U.uShafts.value as THREE.Vector3
+    shafts.z = 0
+    if (depthSafe && this.camera && this.sunDirection && this.daylight > 0 && !U.uBeforePost.value) {
+      // w=0 keeps the disc at infinity, independent of camera translation.
+      const d = this.sunDirection
+      const clip = this.disc.set(d.x, d.y, d.z, 0).applyMatrix4(this.camera.matrixWorldInverse).applyMatrix4(this.camera.projectionMatrix)
+      if (clip.w > 0) {
+        const x = clip.x / clip.w, y = clip.y / clip.w
+        const fade = THREE.MathUtils.smoothstep(1 - Math.max(Math.abs(x), Math.abs(y)), 0, 0.26)
+        shafts.set(x * .5 + .5, y * .5 + .5, fade * this.daylight)
+      }
+    }
+    if ((nearOn || shafts.z > 0) && this.depth && this.camera) {
       U.tDepth.value = this.depth
       U.near.value = this.camera.near
       U.far.value = this.camera.far

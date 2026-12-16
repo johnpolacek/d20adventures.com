@@ -167,12 +167,14 @@ function air(
 export function embers(
   root: THREE.Object3D, rand: Rand,
   o: { count: number; span?: number; height?: number; center?: Source; sources?: readonly Source[]; color?: string },
-  focus?: Focus
+  focus?: Focus,
+  beforeVfx = { value: false }
 ): Layer {
   const uTime = { value: 0 }
   const uFocus = { value: new THREE.Vector3(...(o.center ?? [0, 0.05, 0] as const)) }
   const m = new THREE.ShaderMaterial({
     uniforms: {
+      ...sharedVfxDepthUniforms(), uBeforeVfx: beforeVfx,
       uTime, uFocus, uSpan: { value: o.span ?? 14 }, uHeight: { value: o.height ?? 6 },
       uColor: { value: new THREE.Color(o.color ?? "#ff7a2a") }, uLocal: { value: !!o.sources },
     },
@@ -180,11 +182,15 @@ export function embers(
 attribute vec4 seed;
 uniform float uTime, uSpan, uHeight;
 uniform vec3 uFocus;
-uniform bool uLocal;
+uniform bool uLocal, uBeforeVfx;
 varying float vAlpha;
+varying vec3 vStreak;
 void main() {
-  float rise = fract(seed.y + uTime * 0.55 * (0.6 + seed.w * 0.8) / uHeight);
-  float sway = sin(uTime * 0.7 * (0.5 + seed.w) + seed.z * 6.2832);
+  float speed = 0.55 * (0.6 + seed.w * 0.8);
+  float rise = fract(seed.y + uTime * speed / uHeight);
+  float rate = 0.7 * (0.5 + seed.w);
+  float phase = uTime * rate + seed.z * 6.2832;
+  float sway = sin(phase);
   vec3 at = uLocal ? position : uFocus;
   vec2 shift = vec2(1.0, -0.6) * sway;
   vec2 offset = uLocal ? (seed.xz - 0.5 + shift * rise * 0.18) * uSpan
@@ -197,24 +203,51 @@ void main() {
   vAlpha = edge * life * (0.65 + 0.35 * sin(uTime * 5.5 * (0.7 + seed.w) + seed.x * 40.0));
   vec4 view = modelViewMatrix * vec4(at, 1.0);
   gl_PointSize = clamp((uLocal ? 24.0 : 46.8) * (0.6 + seed.w * 0.8) / max(0.1, -view.z), 1.0, uLocal ? 5.0 : 8.0);
+  // Differentiate the sway and rise, ignoring the wrap at rebirth. Include
+  // perspective so motion along the line of sight stays round.
+  float drift = rate * cos(phase);
+  drift = uLocal ? .18 * uSpan * (drift * rise + sway * speed / uHeight) : .45 * drift;
+  vec3 vel = mat3(modelViewMatrix) * vec3(drift, speed, -.6 * drift);
+  vec2 axis = vel.xy + view.xy * vel.z / max(.1, -view.z);
+  float motion = length(axis);
+  float stretch = uBeforeVfx ? 1.0 : 1.0 + min(2.6, motion * 3.5);
+  vStreak = vec3(motion > .0001 ? axis / motion : vec2(0., 1.), stretch);
+  gl_PointSize *= stretch;
   gl_Position = projectionMatrix * view;
 }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: DEPTH_FADE_GLSL + /* glsl */ `
 uniform vec3 uColor;
 varying float vAlpha;
+varying vec3 vStreak;
 void main() {
-  float a = (1.0 - smoothstep(0.0, 0.5, length(gl_PointCoord - vec2(0.5)))) * vAlpha;
+  vec2 q = (gl_PointCoord - .5) * vec2(1., -1.);
+  vec2 axis = vStreak.xy;
+  float along = dot(q, axis);
+  float across = dot(q, vec2(-axis.y, axis.x)) * vStreak.z;
+  float a = (1.0 - smoothstep(0.0, .5, length(vec2(along, across)))) * vAlpha;
+  if (vStreak.z > 1.0) {
+    a *= (.85 + .65 * along) * smoothstep(0., .12, vfxSceneDepthDiff());
+  }
   gl_FragColor = vec4(uColor * 2.4 * a, a);
 }`,
     transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
   })
-  return air(root, rand, "embers", o.count, o.sources ?? [[0, 0, 0]], m, (t) => {
+  const layer = air(root, rand, "embers", o.count, o.sources ?? [[0, 0, 0]], m, (t) => {
     uTime.value = t
     if (!o.center && !o.sources && focus) {
       const f = focus()
       uFocus.value.set(f.x, Math.max(0.05, f.y - 1), f.z)
     }
   })
+  if (o.sources) {
+    layer.points.userData.vfxSoftDepth = true
+    const bounds = new THREE.Box3()
+    for (const source of o.sources) bounds.expandByPoint(new THREE.Vector3(...source))
+    bounds.max.y += o.height ?? 6
+    layer.points.geometry.boundingSphere = bounds.expandByScalar(o.span ?? 14).getBoundingSphere(new THREE.Sphere())
+    layer.points.frustumCulled = true
+  }
+  return layer
 }
 
 type Life = SetSpec["life"]

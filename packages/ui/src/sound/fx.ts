@@ -45,6 +45,24 @@ export function preloadFx() {
   preload([...Object.values(FX).flat(), ...Object.values(CUES).flatMap((c) => c.takes)])
 }
 
+// Within three metres keep attacks crisp. Beyond that, roll off the highs
+// through the recording's existing filter, including already soft surfaces.
+// Only outdoor impacts and cues travel late. Use the audio clock for both layers.
+export function distanceFx(near: number | undefined, outdoors: boolean, options: PlayOptions): PlayOptions {
+  if (near === undefined || !Number.isFinite(near) || near <= 3) return options
+  const metres = near - 3
+  const loss = 1 - 1 / (1 + (metres / 12) ** 2)
+  const cutoff = 20000 * Math.pow(.105, loss)
+  const muffle = options.muffle ? Math.min(cutoff, options.muffle * (1 - .44 * loss)) : cutoff
+  const delay = (options.delay ?? 0) + (outdoors ? Math.min(.065, metres / 343) : 0)
+  return { ...options, muffle, delay }
+}
+
+type Position = { near?: number; pan?: number }
+function recorded(at: Position, outdoors: boolean, takes: string[], options: PlayOptions) {
+  void play(takes, "fx", distanceFx(at.near, outdoors, { ...options, pan: at.pan }))
+}
+
 // A missed swing, or a missile leaving the hand: air, no strike.
 function swish(peak = 0.11, from = 2400, to = 700, length = 0.2, pan?: number, priority = 0) {
   const c = audio()
@@ -52,17 +70,20 @@ function swish(peak = 0.11, from = 2400, to = 700, length = 0.2, pan?: number, p
 }
 // What an element adds to a spell landing. Fire has its recordings. Lightning crackles, frost hisses, and the rest are
 // the recorded spell, pushed back for shadow.
-function element(e: Element | undefined, gain: number, pan?: number) {
+function element(e: Element | undefined, gain: number, at: Position, outdoors: boolean) {
   const c = audio()
   if (!c) return
-  const t = c.currentTime + 0.01
-  if (e === "fire") return void play(FX.fire, "fx", { gain: gain * LEVEL, pan, priority: 2 })
+  const pan = at.pan
+  if (e === "fire") return recorded(at, outdoors, FX.fire, { gain: gain * LEVEL, priority: 2 })
+  const air = distanceFx(at.near, outdoors, {})
+  const t = c.currentTime + 0.01 + (air.delay ?? 0)
+  const high = air.muffle ?? 20000
   if (e === "lightning") {
-    for (let i = 0; i < 4; i++) whoosh(c, "fx", t + i * 0.035 + Math.random() * 0.02, { peak: 0.1 * gain, from: 4200, to: 2600, length: 0.05, attack: 0.003, q: 0.8, pan, priority: 2 })
+    for (let i = 0; i < 4; i++) whoosh(c, "fx", t + i * 0.035 + Math.random() * 0.02, { peak: 0.1 * gain, from: Math.min(high, 4200), to: Math.min(high, 2600), length: 0.05, attack: 0.003, q: 0.8, pan, priority: 2 })
     return
   }
-  if (e === "frost") return void whoosh(c, "fx", t, { peak: 0.09 * gain, from: 5200, to: 3000, length: 0.45, attack: 0.03, q: 2, pan, priority: 2 })
-  void play(FX.spell, "fx", { gain: gain * LEVEL, muffle: e === "shadow" ? 900 : e === "nature" ? 2600 : undefined, rate: e === "shadow" ? 0.85 : 1, pan, priority: 2 })
+  if (e === "frost") return void whoosh(c, "fx", t, { peak: 0.09 * gain, from: Math.min(high, 5200), to: Math.min(high, 3000), length: 0.45, attack: 0.03, q: 2, pan, priority: 2 })
+  recorded(at, outdoors, FX.spell, { gain: gain * LEVEL, muffle: e === "shadow" ? 900 : e === "nature" ? 2600 : undefined, rate: e === "shadow" ? 0.85 : 1, priority: 2 })
 }
 
 const PROPS: Partial<Record<PropKind, string[]>> = {
@@ -90,7 +111,8 @@ const TREAD: Record<Surface, { takes: string[]; gain: number; muffle: number; va
 // What a character's body does, as sound. Each is sized to the one who makes it, and anyone far from the camera is
 // fainter. A person makes no sound of their own beyond their steps, their fall and their clothes. A beast growls as it
 // comes on and as it strikes, and cries out when struck.
-function bodySound(e: BodyEvent) {
+function bodySound(e: BodyEvent, outdoors: boolean) {
+  const impact = outdoors && (e.act === "fall" || e.act === "struck")
   // 1 for someone of a person's height. The Owlbear is near 1.8.
   const size = Math.min(2.2, Math.max(0.6, e.height / 1.8))
   // How much of a great weight they are: nothing up to the tallest of people, all of it from half as tall again.
@@ -105,8 +127,8 @@ function bodySound(e: BodyEvent) {
       const floor = TREAD[e.surface]
       // A creeping step is barely there, and a run lands harder.
       const tread = e.pace < 0.8 ? 0.4 : e.pace > 2 ? 1.2 : 0.8
-      const step: PlayOptions = { gain: 0.5 * tread * floor.gain * level, vary: floor.vary, muffle: floor.muffle, pan, priority: -1 }
-      if (!heavy) return void play(floor.takes, "fx", { ...step, rate: 1 / Math.sqrt(size) })
+      const step: PlayOptions = { gain: 0.5 * tread * floor.gain * level, vary: floor.vary, muffle: floor.muffle, priority: -1 }
+      if (!heavy) return recorded(e, impact, floor.takes, { ...step, rate: 1 / Math.sqrt(size) })
       // Something huge does not step as a person does, lower. Its weight comes down first, a thud felt more than
       // heard, and the floor answers under it: the same leaves or boards, slowed to half and pressed for longer.
       const c = audio()
@@ -116,22 +138,22 @@ function bodySound(e: BodyEvent) {
         thump(c, "fx", t, { peak: 0.5 * weight, from: 95, to: 42, length: 0.24, pan, priority: 0 })
         whoosh(c, "fx", t, { peak: 0.22 * weight, from: 260, to: 90, length: 0.2, attack: 0.012, q: 0.7, pan, priority: -1 })
       }
-      return void play(floor.takes, "fx", { ...step, gain: (step.gain ?? 0) * (1 + 0.9 * heavy), rate: 1 - 0.45 * heavy, muffle: floor.muffle * (1 - 0.45 * heavy), delay: 0.03 })
+      return recorded(e, impact, floor.takes, { ...step, gain: (step.gain ?? 0) * (1 + 0.9 * heavy), rate: 1 - 0.45 * heavy, muffle: floor.muffle * (1 - 0.45 * heavy), delay: 0.03 })
     }
     case "fall":
       // The body lands a moment after it starts to go, with their clothes.
-      void play(FX.hit, "fx", { gain: 0.8 * size * level, rate: 0.62 / Math.sqrt(size), muffle: 650, delay: 0.42, pan, priority: 1 })
-      return void play(FX.cloth, "fx", { gain: 0.5 * level, muffle: 2600, delay: 0.3, pan, priority: -1 })
+      recorded(e, impact, FX.hit, { gain: 0.8 * size * level, rate: 0.62 / Math.sqrt(size), muffle: 650, delay: 0.42, priority: 1 })
+      return recorded(e, impact, FX.cloth, { gain: 0.5 * level, muffle: 2600, delay: 0.3, priority: -1 })
     case "crouch":
-      return void play(FX.cloth, "fx", { gain: 0.45 * level, muffle: 2800, pan, priority: -1 })
+      return recorded(e, impact, FX.cloth, { gain: 0.45 * level, muffle: 2800, priority: -1 })
     case "dodge":
       return swish(0.05 * (0.35 + 0.65 * far), 1700, 600, 0.2, pan, -1)
     case "enter":
     case "strike":
-      if (beast) void play(FX.growl, "fx", { gain: (e.act === "enter" ? 0.55 : 0.75) * level, rate: 0.9 / Math.sqrt(size), vary: 0.06, muffle: 1700, pan, priority: 2 })
+      if (beast) recorded(e, impact, FX.growl, { gain: (e.act === "enter" ? 0.55 : 0.75) * level, rate: 0.9 / Math.sqrt(size), vary: 0.06, muffle: 1700, priority: 2 })
       return
     case "struck":
-      if (beast) void play(FX.hurt, "fx", { gain: 0.6 * level, rate: 0.85 / Math.sqrt(size), vary: 0.06, muffle: 2000, delay: 0.06, pan, priority: 2 })
+      if (beast) recorded(e, impact, FX.hurt, { gain: 0.6 * level, rate: 0.85 / Math.sqrt(size), vary: 0.06, muffle: 2000, delay: 0.06, priority: 2 })
       return
   }
 }
@@ -154,15 +176,15 @@ function resonance(inspect: boolean, pan = 0) {
   }
 }
 
-export function effectSound(e: EffectEvent) {
-  if (e.type === "body") return bodySound(e)
+export function effectSound(e: EffectEvent, outdoors = false) {
+  if (e.type === "body") return bodySound(e, outdoors)
   if (e.type === "prop") return void play(PROPS[e.kind] ?? FX.cloth, "fx", { gain: 0.8 * LEVEL, priority: 0 })
   if (e.type === "room" || e.type === "place") return
   if (e.type === "sound") {
     const cue = CUES[e.cue]
     // From someone far off it is fainter, as their steps are, and never gone.
     const far = e.near === undefined ? 1 : 0.35 + 0.65 / (1 + (e.near / 9) ** 2)
-    return void play(cue.takes, "fx", { gain: cue.gain * far * LEVEL, vary: 0.05, muffle: cue.muffle, pan: e.pan, priority: 1 })
+    return recorded(e, outdoors, cue.takes, { gain: cue.gain * far * LEVEL, vary: 0.05, muffle: cue.muffle, priority: 1 })
   }
   const { kind, phase, struck, pan } = e
   if (phase === "start") {
@@ -176,23 +198,23 @@ export function effectSound(e: EffectEvent) {
         if (e.shot === "knife") return swish(0.06 + Math.random() * 0.02, 2000 + Math.random() * 300, 800, 0.13, pan, 0)
         // The string let go, then the shaft's air. Its three takes come round in turn, each a little higher or lower
         // and louder or softer, so no two shots sound the same.
-        void play(FX.bowstring, "fx", { gain: (0.5 + Math.random() * 0.2) * LEVEL, vary: 0.09, pan, priority: 1 })
+        recorded(e, false, FX.bowstring, { gain: (0.5 + Math.random() * 0.2) * LEVEL, vary: 0.09, priority: 1 })
         return swish(0.06 + Math.random() * 0.03, 2600 + Math.random() * 500, 900, 0.16, pan, 0)
       case "bolt":
         return swish(0.08, 1400, 500, 0.3, pan, 1)
       case "slash":
         if (!struck) return swish(0.11, 2400, 700, 0.2, pan, 0)
-        void play(FX.blade, "fx", { gain: LEVEL, pan, priority: 2 })
-        if (e.element) element(e.element, 0.5, pan)
+        recorded(e, outdoors, FX.blade, { gain: LEVEL, priority: 2 })
+        if (e.element) element(e.element, 0.5, e, outdoors)
         return
       case "impact":
         if (!struck) return swish(0.12, 1600, 500, 0.22, pan, 0)
-        void play(FX.hit, "fx", { gain: LEVEL, muffle: 3200, pan, priority: 2 })
-        if (e.element) element(e.element, 0.5, pan)
+        recorded(e, outdoors, FX.hit, { gain: LEVEL, muffle: 3200, priority: 2 })
+        if (e.element) element(e.element, 0.5, e, outdoors)
         return
       case "beam":
       case "burst":
-        return element(e.element, kind === "burst" ? 1 : 0.8, pan)
+        return element(e.element, kind === "burst" ? 1 : 0.8, e, outdoors)
       case "aura":
       case "mist": {
         const c = audio()
@@ -207,6 +229,6 @@ export function effectSound(e: EffectEvent) {
     }
   }
   // A missile lands: on someone, a blow, or a spell's element. A miss strikes wood or stone, softer.
-  if (kind === "arrow") return void play(struck ? FX.hit : FX.thunk, "fx", { gain: (struck ? 0.7 : 0.45) * LEVEL, muffle: struck ? 3000 : 2200, pan, priority: struck ? 2 : 0 })
-  element(e.element, struck ? 0.8 : 0.5, pan)
+  if (kind === "arrow") return recorded(e, outdoors, struck ? FX.hit : FX.thunk, { gain: (struck ? 0.7 : 0.45) * LEVEL, muffle: struck ? 3000 : 2200, priority: struck ? 2 : 0 })
+  element(e.element, struck ? 0.8 : 0.5, e, outdoors)
 }

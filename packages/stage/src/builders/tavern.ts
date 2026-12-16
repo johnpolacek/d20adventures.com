@@ -355,6 +355,7 @@ export const hearth = defineBuilder(
         }
       )
     }
+    if (p.fire !== "none") ctx.anchor("fire", 0, fy + 0.35, -od / 2)
     if (p.fire === "blaze" && M.fire.userData.fire) {
       const turn = rand(0, TAU)
       for (const [x, s] of [

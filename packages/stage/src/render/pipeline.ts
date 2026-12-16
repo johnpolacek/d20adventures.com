@@ -594,6 +594,7 @@ export class Pipeline {
     this.fxaa.uniforms.uSharpen.value = this.fxaa.enabled && this.paint.strength <= 0.01 && !this.beforePost.value
     this.output.enabled = !fuseOutput
     this.paint.inlineToneMap = fuseOutput
+    this.paint.daylight = this.gtao.outdoors
     this.paint.composite.uBloom.value = this.bloom.enabled ? 1 : 0
     this.paint.composite.tBloom.value = this.bloom.enabled ? this.bloom.renderTargetsHorizontal[0].texture : null
     // Compile depth copying and the dormant optical pass with the zero-area spell meshes.

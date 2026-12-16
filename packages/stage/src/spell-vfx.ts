@@ -818,6 +818,7 @@ uniform float uTime;
 uniform vec3 uAnchor;
 uniform vec4 uPhysics;  // x: gravity, y: drag, z: curlAmp, w: viewportH
 uniform float uGlobalAlpha;
+uniform bool uRoundSparks;
 
 varying vec2 vUv;
 varying vec4 vInfo;     // x: u (0..1), y: seed, z: kind, w: alphaMul
@@ -894,11 +895,11 @@ void main() {
       velNow.z += cos(ang) * swirlR * swirlW;
     }
     float stretch = max(aSize.w, 0.015);
-    vec3 tailV = (viewMatrix * vec4(pos - velNow * stretch, 1.0)).xyz;
+    vec3 velocity = mat3(viewMatrix) * velNow;
     float pxWorld = 2.0 * viewZ / (projectionMatrix[1][1] * max(uPhysics.w, 200.0));
     float w = max(size, 1.4 * pxWorld);
     float aa = size / w;
-    vec2 axis = tailV.xy - mv.xy;
+    vec2 axis = uRoundSparks ? vec2(0.) : -(velocity.xy + mv.xy * velocity.z / viewZ) * stretch;
     float len = min(length(axis), size * 14.0);
     vec2 dir = len > 1e-4 ? axis / max(length(axis), 1e-4) : vec2(0.0, 1.0);
     vec2 perp = vec2(-dir.y, dir.x);
@@ -974,7 +975,8 @@ void main() {
     if (d2 >= 1.0) discard;
     float core = exp(-d2 * 4.5);
     float fade = smoothstep(0.0, 0.07, u) * (1.0 - u * u);
-    float tail = mix(1.0, 0.3, x);
+    float tail = mix(1.0, 0.3, vSoft > 0.0 ? x : .5);
+    fade *= smoothstep(0.0, .12, vfxSceneDepthDiff());
     vec3 col = mix(uColCore, uColMid, clamp(u * 0.85 + x * 0.35, 0.0, 1.0));
     gl_FragColor = vec4(col * core * tail * fade * gain * uTone.x, 0.0);
     return;
@@ -1076,6 +1078,7 @@ export function createParticleCloud(
   {
     floorY = 0,
     beforeVfx = false,
+    roundSparks = { value: beforeVfx },
     gravity = 0,
     drag = 0.8,
     curl = 0.25,
@@ -1087,6 +1090,7 @@ export function createParticleCloud(
   }: {
     floorY?: number
     beforeVfx?: boolean
+    roundSparks?: { value: boolean }
     gravity?: number
     drag?: number
     curl?: number
@@ -1141,6 +1145,7 @@ export function createParticleCloud(
     uAnchor: { value: new THREE.Vector3() },
     uFloorY: { value: floorY },
     uBeforeVfx: { value: beforeVfx },
+    uRoundSparks: roundSparks,
     uPhysics: { value: new THREE.Vector4(gravity, drag, curl, 900) },
     uGlobalAlpha: { value: 1 },
     uColCore: { value: palette.core.clone() },

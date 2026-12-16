@@ -36,6 +36,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/playtesters", destination: "/playtest", permanent: true },
+      // Keep the guide at /assets. Shared scene and effect links open the live library.
+      { source: "/assets", has: [{ type: "query", key: "env" }], destination: "/settings/realm-of-myr/assets", permanent: false },
+      { source: "/assets", has: [{ type: "query", key: "tab", value: "effects" }], destination: "/settings/realm-of-myr/assets", permanent: false },
       { source: "/pipeline", destination: "/assets", permanent: true },
       { source: "/updates/2d-art-to-3d-rigged-animated-3d-figures", destination: "/updates/turn-your-character-art-into-animated-3d-figures-with-hi3d-and-blender", permanent: true },
     ]

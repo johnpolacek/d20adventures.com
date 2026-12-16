@@ -128,6 +128,7 @@ export const torch = defineBuilder(
     // The stave leans out a little from the wall.
     beam(ctx.b, M.stave, [0, -0.32, p.reach - 0.05], [0, 0.22, p.reach + 0.04], 0.03, 6)
     F.cyl(M.pitch, 0, 0.14, p.reach + 0.03, 0.045, 0.05, 0.14, 8)
+    ctx.anchor("fire", 0, 0.36, p.reach + 0.03)
     if (M.fire.userData.fire)
       for (let i = 0; i < 3; i++)
         ctx.b.add(
