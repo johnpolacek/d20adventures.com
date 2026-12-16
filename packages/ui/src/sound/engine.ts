@@ -2,7 +2,7 @@
 
 import { served } from "@d20/stage/served"
 import { buildImpulse, REVERB_PRESETS, type ReverbSpace } from "./reverb"
-import { onSoundSetting, soundOn } from "./settings"
+import { onSoundSetting, onVolume, soundOn, volume, volumeGain, type VolumeKind } from "./settings"
 import { VoicePool } from "./voice-pool"
 
 // One AudioContext for every game sound, and a bus for each kind so each has its own level. Quiet by design: the
@@ -14,6 +14,9 @@ import { VoicePool } from "./voice-pool"
 export type Bus = "ui" | "dice" | "fx" | "ambience" | "voice"
 const MASTER = 0.45
 const LEVELS: Record<Bus, number> = { ui: 1, dice: 1, fx: 1, ambience: 1, voice: 1 }
+// Which of the player's volumes each bus answers to (settings.ts).
+const KIND: Record<Bus, VolumeKind> = { ui: "effects", dice: "effects", fx: "effects", ambience: "background", voice: "voice" }
+const level = (name: Bus) => LEVELS[name] * volumeGain(volume(KIND[name]))
 
 let context: AudioContext | null = null
 let master: GainNode | null = null
@@ -32,9 +35,9 @@ function create() {
   master = c.createGain()
   master.gain.value = MASTER
   master.connect(c.destination)
-  for (const [name, level] of Object.entries(LEVELS) as [Bus, number][]) {
+  for (const name of Object.keys(LEVELS) as Bus[]) {
     const g = c.createGain()
-    g.gain.value = level
+    g.gain.value = level(name) * (name === "ambience" && holds > 0 ? DUCK.depth : 1)
     g.connect(master)
     buses.set(name, g)
   }
@@ -138,8 +141,8 @@ if (typeof window !== "undefined") {
 // dips when the first begins and rises only once none has spoken for HOLD, so the gaps between sentences and between
 // paragraphs ride through without the bed pumping. Tune these by ear on /dev/sound.
 export const DUCK = {
-  // The ambience's level under the voice, of its own: 0.5 is about 6 dB down.
-  depth: 0.5,
+  // The ambience's level under the voice, of its own: 0.7 is about 3 dB down, so the place is still heard beneath it.
+  depth: 0.7,
   // Seconds to settle down, from the first words.
   dip: 0.8,
   // Seconds of quiet after the last words before the bed rises.
@@ -166,7 +169,7 @@ function glide(to: number, seconds: number) {
 export function duck(): () => void {
   if (rising) clearTimeout(rising)
   rising = null
-  if (holds++ === 0) glide(LEVELS.ambience * DUCK.depth, DUCK.dip)
+  if (holds++ === 0) glide(level("ambience") * DUCK.depth, DUCK.dip)
   let held = true
   return () => {
     if (!held) return
@@ -174,10 +177,27 @@ export function duck(): () => void {
     if (--holds > 0) return
     rising = setTimeout(() => {
       rising = null
-      if (holds === 0) glide(LEVELS.ambience, DUCK.ramp)
+      if (holds === 0) glide(level("ambience"), DUCK.ramp)
     }, DUCK.hold * 1000)
   }
 }
+
+// A volume moved: its buses follow within a moment, the ambience still under the voice if it is speaking.
+onVolume((kind) => {
+  const c = context
+  if (!c) return
+  for (const name of Object.keys(KIND) as Bus[]) {
+    if (KIND[name] !== kind) continue
+    if (name === "ambience") {
+      glide(level(name) * (holds > 0 ? DUCK.depth : 1), 0.15)
+      continue
+    }
+    const g = buses.get(name)?.gain
+    if (!g) continue
+    g.cancelScheduledValues(c.currentTime)
+    g.setTargetAtTime(level(name), c.currentTime, 0.05)
+  }
+})
 
 // ── Files ──
 const buffers = new Map<string, Promise<AudioBuffer>>()

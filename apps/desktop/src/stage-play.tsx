@@ -36,13 +36,14 @@ import { MerchantSheet } from "@d20/ui/stage/merchant-sheet"
 import { PartyPackPanel } from "@d20/ui/stage/party-pack"
 import { CityMapInset, CityMapPanel } from "@d20/ui/stage/city-map"
 import { NARRATOR_VOICES, type SpeakerVoice, narratorAvailable, sentenceOf, setNarratorNames, setNarratorVoice, voiceIsHosts } from "@d20/ui/sound/narrator"
-import { setSoundOn, soundOn } from "@d20/ui/sound/settings"
+import { setSoundOn, soundOn, VOLUME_KINDS } from "@d20/ui/sound/settings"
 import { withCharacters } from "@d20/ui/sound/pronunciations"
 import { useNarrator, useNarratorVoice } from "@d20/ui/sound/use-narrator"
 import { assignCastVoices, voiceForCharacter } from "@d20/ui/sound/voices"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
 import { IconButton, Pill, panel, StageHud, useCompact } from "@d20/ui/stage/hud"
+import { VolumeSlider } from "@d20/ui/stage/volume"
 import { type ChatLine, Journal, type JournalTab, type JournalTurn } from "@d20/ui/stage/journal"
 import { LevelUp } from "@d20/ui/stage/level-up"
 import { RespecHero } from "@d20/ui/heroes/respec-hero"
@@ -719,7 +720,8 @@ export function StagePlay(props: {
     })
   }
   const voiced = useNarrator({
-    key: `${turn?._id}:${paragraph}`,
+    // A Replay reads the paragraph again even when it is the one already on screen.
+    key: `${turn?._id}:${paragraph}:${replaySeq}`,
     text: rolled || used || unvoicedPrivate ? undefined : text[paragraph],
     next: nextWords,
     speaker: speakerOf(paragraph),
@@ -2711,6 +2713,12 @@ export function StagePlay(props: {
                 >
                   Sound {sound ? "on" : "off"}
                 </Pill>
+              </div>
+              <Heading variant="h6" as="h3" className="mb-2 mt-5 text-muted-foreground">Volume</Heading>
+              <div className="flex flex-col gap-1">
+                {VOLUME_KINDS.map((kind) => (
+                  <VolumeSlider key={kind} kind={kind} disabled={!sound} />
+                ))}
               </div>
               {narratorAvailable() && (
                 <>

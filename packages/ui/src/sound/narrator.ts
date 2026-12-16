@@ -262,8 +262,9 @@ export function prepareNarration(text: string, voice: KokoroVoiceId, speaker?: S
   for (const p of pieces(text, voice, speaker)) say(p.text, p.voice, signal).catch(() => {})
 }
 
-// Narration sits over the other sounds: the voice bus is at the master's level, so the words are lifted above it.
-const LIFT = 1.8
+// Narration sits over the other sounds: the voice bus is at the master's level, so the words are lifted above it, though
+// not so far that the place's beds are lost under them. The player's Voice volume goes on top (settings.ts).
+const LIFT = 1.3
 
 // A sentence that has not come after this long is given up, so the story never waits on a narrator that has stalled.
 // The wait does not run while the words are paused, as under the first-look tour, since nothing waits on them then.

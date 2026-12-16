@@ -8,21 +8,21 @@ import { soundOn } from "./settings"
 // the last ends, faded across, so no seam or encoder gap is heard. A new set fades the old beds out and its own in.
 
 // Each bed's level under the ambience bus. The files share one level (scripts/sound-assets.ts): a crowd stays further
-// back than wind, so voices in it never read as words.
+// back than wind, so voices in it never read as words. Loud enough to be heard under the narrator. The player's Background volume goes on top (settings.ts).
 const BEDS: Record<AmbienceBed, number> = {
-  hearth: 0.11,
-  crowd: 0.07,
-  wind: 0.1,
-  night: 0.08,
-  birds: 0.09,
-  river: 0.1,
-  dawn: 0.09,
-  dungeon: 0.11,
-  drip: 0.1,
-  rain: 0.09,
-  "roof-rain": 0.09,
-  storm: 0.1,
-  hull: 0.1,
+  hearth: 0.176,
+  crowd: 0.112,
+  wind: 0.16,
+  night: 0.128,
+  birds: 0.144,
+  river: 0.16,
+  dawn: 0.144,
+  dungeon: 0.176,
+  drip: 0.16,
+  rain: 0.144,
+  "roof-rain": 0.144,
+  storm: 0.16,
+  hull: 0.16,
 }
 const url = (bed: AmbienceBed) => `/stage/sounds/ambience/${bed}.mp3`
 const CROSS = 2.5

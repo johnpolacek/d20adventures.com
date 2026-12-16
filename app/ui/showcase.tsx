@@ -18,6 +18,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@d20/ui/avatar"
 import { Badge } from "@d20/ui/badge"
 import { Button, buttonClassName, type ButtonSize, type ButtonVariant, Option } from "@d20/ui/button"
 import { Pill } from "@d20/ui/stage/hud"
+import { VolumeSlider } from "@d20/ui/stage/volume"
 import { Gamepad2Icon, HomeIcon, UsersIcon, XIcon } from "@d20/ui/pen-icons"
 import { ExamineDemo } from "./examine-demo"
 import { MomentsDemo } from "./moments-demo"
@@ -536,6 +537,13 @@ function OptionDemo() {
           <Pill variant="primary" disabled>
             Take Level 2
           </Pill>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <span className={siteLabel}>Volume, on the stage</span>
+        <div className="flex max-w-72 flex-col gap-1">
+          <VolumeSlider kind="voice" />
+          <VolumeSlider kind="background" disabled />
         </div>
       </div>
     </div>
