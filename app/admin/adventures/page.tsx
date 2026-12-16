@@ -93,7 +93,7 @@ export default async function AdminAdventuresPage() {
     `${adventures.length} ${adventures.length === 1 ? "game" : "games"}, newest first`,
     hostedGames.length > 0 ? `${hostedGames.length} hosted` : null,
     devices.length > 0 ? `${devices.length} linked desktop ${devices.length === 1 ? "app" : "apps"}` : null,
-    "your games hidden",
+    "test games hidden",
   ].filter(Boolean)
 
   return (
