@@ -67,6 +67,15 @@ const forest: Choice = {
 }
 
 export function alternativeFor(set: string): Choice | undefined {
+  if (set === "realm-of-myr/kordavos-harvest-square" || set === "realm-of-myr/kordavos-harvest-square-conflict")
+    return {
+      id: "original",
+      label: "Original",
+      currentLabel: "Codex 6",
+      previousId: "codex-6",
+      description: "Harvest Square in the afternoon",
+      load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_SQUARES[set] }),
+    }
   if (set === "realm-of-myr/kordavos-docks")
     return {
       id: "original",

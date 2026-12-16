@@ -4,18 +4,18 @@ Aim for **8/10 in every judged view** and a pass on each critical visual feature
 
 ## Next art passes
 
-Start with the square. Both scenes use the same paving and plaster, and they have the lowest recorded scores. Recheck the same views after a change. Keep a row open until all its views and critical features meet the target.
+The square’s new paving passed in both scenes. Start the next pass at the gate and the houses behind the clans. Recheck the same views after a change. Keep a row open until all its views and critical features meet the target.
 
 | Place and reviewed version | Last scores out of 10 | Next work |
 | --- | --- | --- |
-| [Clan Conflict](clan-conflict-look.md), round 1 | Sides 3.7, standoff 4.3, heroes 5.3 | Fix the scale and joints of the cobbles, then the plaster and shaded facades. |
-| [Harvest Festival](harvest-square-look.md), round 3 | Jewels 4.0, party 4.7, square 5.0 | Check the shared street surfaces. Rebuild the canopy and jeweller's counter. |
+| [Clan Conflict](harvest-square-pass.md), Codex 6 | Sides 4.9, standoff 4.9, heroes 5.8 | Recess the windows, vary the plaster and roof tiles, and expose timber joints. |
+| [Harvest Festival](harvest-square-pass.md), Codex 6 | Jewels 5.3, party 5.0, square 6.1 | Restore the stone arch around the gate. Fold and tie the awnings. Fit the counter boards and raise the jewellery. |
 | [Gates of Kordavos](gates-look.md), round 5 | Wide 5, close 6 | Check the tower crop, repeated crowd figures and foot shadows. The later paving change is unscored. |
 | [Morning at the Dragonbone](dragonbone-morning-look.md), round 2c | Hearth 5.0, room 5.5, table 6.0 | Give the embers the color and texture of banked coals. Check the firebox in daylight. |
 | [Kordavos Docks](kordavos-waterfront.md), Codex 6 | Quay 6.0, Warehouse 14 6.4 | Model overlapping sail folds. Break up water reflections and improve contact shadows and warehouse wood. |
 | [Silver Serpent Tavern](kordavos-waterfront.md), Codex 6 | Bar 6.2, hall 6.3 | Vary floor wear. Improve the brass, candle pools, serpent relief and shadows under boots and posts. |
 
-The Gates used an isometric rubric. The festival and conflict used different crowd and camera setups. These scores guide the next review of each place. They measure different things across places.
+The Gates used an isometric rubric. The two square scenes now use the same rubric, each with its own cast and painted viewpoints. These scores guide the next review of each place. They measure different things across places.
 
 ## Old Standing Stones riverbank, 15 December 2026
 

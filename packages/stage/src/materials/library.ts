@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import type { Rand } from "../kit/rng"
+import { served } from "../served"
 import type { MaterialSpec } from "../spec/set"
 import type { SharedUniforms } from "./atmosphere"
 import { bannerTexture } from "./heraldry"
@@ -40,7 +41,7 @@ class PaintedTextures {
     if (typeof document !== "undefined" && !this.disposed && !this.signal?.aborted) {
       this.pending.push(
         new THREE.ImageLoader()
-          .loadAsync(url)
+          .loadAsync(served(url))
           .then((img) => {
             if (this.disposed || this.signal?.aborted) return
             t.image = img
@@ -102,7 +103,7 @@ export function createMaterialLibrary(specs: Record<string, MaterialSpec>, share
         break
       }
       case "cloth": {
-        const map = s.heraldry ? bank.keep(bannerTexture(rand.fork(`heraldry/${name}`), s.heraldry)) : undefined
+        const map = s.heraldry ? bank.keep(bannerTexture(rand.fork(`heraldry/${name}`), s.heraldry)) : s.map ? painted.get(s.map) : undefined
         const alphaMap = s.tatters ? bank.keep(tatters(rand.fork(`tatters/${name}`), s.tatters[0], s.tatters[1])) : null
         m = cloth(ctx, bank, name, s.heraldry ? "#ffffff" : s.color, { ...s, map: map ?? (s.canvas ? bank.canvas() : undefined), alphaMap })
         if (s.shadow === false) m.userData.noShadow = true

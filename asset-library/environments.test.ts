@@ -301,3 +301,38 @@ test("the material pass preserves the Dec 14 layout, lights, cast and cameras", 
     }
   }
 })
+
+test("the festival and the standoff share their street without moving the crowd or changing the earlier square", async () => {
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  const square = "realm-of-myr/kordavos-harvest-square"
+  for (const key of [square, square + "-conflict"]) {
+    const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+    const base = await SETS[key]()
+    const saved = structuredClone(base)
+    const before = parseSet(await playedSet(base, original))
+    const after = parseSet(await playedSet(base, look))
+    const layout = (set: typeof after) => {
+      const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
+      return { footprints, anchors, camera: set.camera, marks: set.marks, shots: set.shots, crowd: set.crowd }
+    }
+    assert.deepEqual(layout(after), layout(before))
+    assert.deepEqual(base, saved)
+    assert.deepEqual(earlierLook(key, "2026-12-15"), original)
+    for (const name of ["ground", "plaster", "plasterB"]) {
+      assert.equal(before.materials[name].type, "masonry")
+      const surface = after.materials[name]
+      assert.equal(surface.type, "image")
+      for (const file of [surface.map, surface.normal, surface.roughnessMap, ...(name === "ground" ? [] : [surface.aoMap])]) assert.ok(file && existsSync(`public${file}`), file)
+    }
+    assert.deepEqual(look.harvestSquare, playedLook(square)?.harvestSquare)
+    assert.equal(original.harvestSquare, undefined)
+    assert.deepEqual(after.materials.table, before.materials.table)
+    const stall = after.objects.find((part) => part.id === "karim-stall")
+    assert.ok(stall?.trestle)
+    assert.equal(stall.materials?.table, "karimTable")
+    assert.ok(!before.objects.some((part) => part.trestle))
+  }
+  assert.equal(earlierLook(square, "2026-12-09")?.materials?.ground.stones, 0.25)
+  assert.equal(alternativeFor("realm-of-myr/kordavos-south-gate"), undefined)
+})

@@ -26,23 +26,32 @@ function sheet(b: Sink, mat: THREE.Material, c00: THREE.Vector3, c10: THREE.Vect
   g.dispose()
 }
 // A frayed valance hanging from an edge.
-function valance(b: Sink, mat: THREE.Material, a: THREE.Vector3, c: THREE.Vector3, drop: number) {
-  const g = new THREE.PlaneGeometry(1, 1, 10, 3)
+function valance(b: Sink, mat: THREE.Material, a: THREE.Vector3, c: THREE.Vector3, drop: number, sag?: number) {
+  const g = new THREE.PlaneGeometry(1, 1, sag !== undefined ? 64 : 10, sag !== undefined ? 12 : 3)
   const p = g.attributes.position
   const uv = g.attributes.uv
   for (let i = 0; i < p.count; i++) {
     const u = uv.getX(i)
     const v = uv.getY(i)
     const q = lerp3(a, c, u)
-    q.y -= (1 - v) * drop
+    q.y -= (1 - v) * drop * (sag === undefined ? 1 : 0.76)
+    if (sag !== undefined) {
+      // The top edge follows the sag of the sheet. Diagonal creases fan
+      // out from the ties and relax toward the middle of the hanging hem.
+      const loose = 1 - v
+      const span = Math.sin(Math.PI * u)
+      const folds = Math.sin(19 * u + loose * (u - 0.5) * 6) + 0.35 * Math.sin(48 * u - 2 * loose)
+      q.y -= span * (0.35 * sag + loose * (0.07 + 0.018 * folds))
+      q.z += loose * (0.095 * folds + 0.055 * span)
+    }
     p.setXYZ(i, q.x, q.y, q.z)
   }
   g.computeVertexNormals()
   b.add(g, mat, null, { uv: "keep", extra: (geo, i) => (1 - geo.attributes.uv.getY(i)) * 0.9 })
   g.dispose()
 }
-function sheetWall(b: Sink, mat: THREE.Material, a: THREE.Vector3, c: THREE.Vector3, h: number) {
-  const g = new THREE.PlaneGeometry(1, 1, 8, 3)
+function sheetWall(b: Sink, mat: THREE.Material, a: THREE.Vector3, c: THREE.Vector3, h: number, gathered: boolean) {
+  const g = new THREE.PlaneGeometry(1, 1, gathered ? 56 : 8, gathered ? 10 : 3)
   const p = g.attributes.position
   const uv = g.attributes.uv
   for (let i = 0; i < p.count; i++) {
@@ -50,6 +59,10 @@ function sheetWall(b: Sink, mat: THREE.Material, a: THREE.Vector3, c: THREE.Vect
     const v = uv.getY(i)
     const q = lerp3(a, c, u)
     q.y = v * h
+    if (gathered) {
+      const fold = Math.sin(25 * u + 2 * v) + 0.48 * Math.sin(47 * u - 3 * v)
+      q.z += 0.12 * fold * Math.sin(Math.PI * u) * (1 - v)
+    }
     p.setXYZ(i, q.x, q.y, q.z)
   }
   g.computeVertexNormals()
@@ -163,7 +176,7 @@ const NAMED_GOODS = ["jewels", "spices", "none"] as const
 // A trader's stall: four poles, a pitched cloth roof, a ragged valance, a counter with goods, and stock behind.
 function buildStall(
   ctx: BuildCtx,
-  p: { w: number; d: number; cloth: string; goods: string; back: boolean; sides: boolean; frontHeight?: number; backRise?: number; sag: number; valance?: string; backCloth: string; pad: number; dress: boolean }
+  p: { w: number; d: number; cloth: string; goods: string; back: boolean; sides: boolean; frontHeight?: number; backRise?: number; sag: number; valance?: string; backCloth: string; pad: number; dress: boolean; trestle: boolean }
 ) {
   const { b, M, rand } = ctx
   const { w, d } = p
@@ -178,18 +191,35 @@ function buildStall(
   beam(b, M.pole, c[2], c[3], 0.05, 5)
   const over = V(0, -0.28, 0.5)
   sheet(b, cloth, c[0].clone().add(over), c[1].clone().add(over), c[2], c[3], p.sag)
-  valance(b, val, c[0].clone().add(over), c[1].clone().add(over), rand(0.5, 0.9))
+  valance(b, val, c[0].clone().add(over), c[1].clone().add(over), rand(0.5, 0.9), p.trestle ? p.sag : undefined)
   if (p.sides) {
     valance(b, val, c[2], c[0].clone().add(over), rand(0.3, 0.6))
     valance(b, val, c[1].clone().add(over), c[3], rand(0.3, 0.6))
   }
-  if (p.back) sheetWall(b, ctx.mat(p.backCloth), c[2], c[3], hb)
+  if (p.back) sheetWall(b, ctx.mat(p.backCloth), c[2], c[3], hb, p.trestle)
   const F = new Frame(b, new THREE.Matrix4())
   F.box(M.table, 0, 0.92, d / 2 - 0.45, w - 0.4, 0.1, 0.8)
-  for (const s of [-1, 1]) F.box(M.table, s * (w / 2 - 0.35), 0.45, d / 2 - 0.45, 0.1, 0.9, 0.7)
+  if (!p.trestle) for (const s of [-1, 1]) F.box(M.table, s * (w / 2 - 0.35), 0.45, d / 2 - 0.45, 0.1, 0.9, 0.7)
   // Its own draws, so a dressed stall keeps every other part where the plain one has it.
   const dr = rand.fork("dress")
-  if (p.dress) {
+  if (p.trestle) {
+    // Two splayed trestles, a pegged stretcher and a recessed apron.
+    const z = d / 2 - 0.45
+    F.box(M.table, 0, 0.28, z, w - 0.62, 0.1, 0.09)
+    for (const side of [-1, 1]) {
+      const x = side * (w / 2 - 0.45)
+      for (const leg of [-1, 1]) F.box(M.table, x, 0.44, z + leg * 0.23, 0.12, 0.88, 0.1, 0, -leg * 0.22)
+      F.box(M.table, x, 0.8, z, 0.16, 0.14, 0.75)
+      F.box(M.table, x, 0.28, z, 0.11, 0.12, 0.6)
+      F.box(M.pole, x + side * 0.1, 0.28, z, 0.04, 0.22, 0.05)
+      F.box(M.pole, x, 0.61, z + 0.31, 0.12, 0.54, 0.09)
+      for (const y of [0.47, 0.75]) F.sphere(M.iron, x, y, z + 0.36, 0.021, 0.021, 0.012, 6)
+    }
+    F.box(M.table, 0, 0.64, z + 0.23, w - 0.68, 0.47, 0.065)
+    F.box(M.pole, 0, 0.4, z + 0.27, w - 0.76, 0.06, 0.055)
+    // Consume the boarded front's stream so the jewels keep their places.
+    for (let i = 0; i < 9; i++) dr()
+  } else if (p.dress) {
     // A boarded front in place of the cloth skirt, on a rail, with a brace at each end.
     for (let i = 0; i < 3; i++) F.box(M.table, dr(-0.02, 0.02), 0.34 + i * 0.2, d / 2 - 0.09, w - 0.46 - dr(0, 0.08), 0.18, 0.035, 0, 0, dr(-0.006, 0.006))
     F.box(M.pole, 0, 0.2, d / 2 - 0.06, w - 0.3, 0.07, 0.06)
@@ -291,6 +321,7 @@ export const stall = defineBuilder(
       // Dressed to be stood beside: a boarded counter front in place of its cloth skirt, and a jeweller's goods laid
       // out on velvet trays, with rolled rugs and a strongbox.
       dress: z.boolean().default(false),
+      trestle: z.boolean().default(false),
       // How far round the stall the crowd and walks keep clear, in metres in front and behind (a market street's stalls
       // stand close to the passers-by).
       pad: num(0, 2).default(0.9),
@@ -613,7 +644,7 @@ export const goodsPile = defineBuilder(z.object({}).strict(), (ctx) => {
 // A timber-framed house that closes the plaza and throws the foreground into shade.
 // A town window on a front at z = face: dark leaded glass in a timber frame with a cross of glazing bars, a sill, and
 // shutters, open against the wall or, now and then, closed.
-function townWindow(F: Frame, M: BuildCtx["M"], rand: Rand, x: number, y: number, face: number) {
+function townWindow(F: Frame, M: BuildCtx["M"], rand: Rand, x: number, y: number, face: number, leaded: boolean) {
   const ww = 0.7
   const wh = 1.1
   F.box(M.void, x, y, face + 0.04, ww, wh, 0.1)
@@ -624,15 +655,31 @@ function townWindow(F: Frame, M: BuildCtx["M"], rand: Rand, x: number, y: number
   F.box(M.timber, x, y, face + 0.1, 0.04, wh, 0.04)
   F.box(M.timber, x, y + wh * 0.12, face + 0.1, ww, 0.04, 0.04)
   F.box(M.timber, x, y - wh / 2 - 0.1, face + 0.14, ww + 0.36, 0.07, 0.2)
-  if (rand() < 0.18) F.box(M.timber, x, y, face + 0.12, ww, wh, 0.05)
-  else if (rand() < 0.8) for (const s of [-1, 1]) F.box(M.timber, x + s * (ww / 2 + 0.1 + ww / 4), y, face + 0.1, ww / 2, wh, 0.04, s * rand(0.1, 0.4))
+  if (leaded) {
+    for (const dx of [-0.175, 0.175]) F.box(M.iron, x + dx, y, face + 0.1, 0.022, wh, 0.02)
+    for (const dy of [-0.32, -0.1, 0.34]) F.box(M.iron, x, y + dy, face + 0.1, ww, 0.022, 0.02)
+  }
+  function shutter(cx: number, z: number, width: number, yaw: number) {
+    F.box(M.timber, cx, y, z, width, wh, width === ww ? 0.05 : 0.04, yaw)
+    if (!leaded) return
+    const leaf = new Frame(F.b, F.at(M4(cx, y, z, yaw)))
+    for (const dy of [-0.36, 0.36]) leaf.box(M.pole, 0, dy, 0.035, width, 0.085, 0.035)
+    leaf.box(M.void, 0, 0, 0.021, 0.014, wh, 0.006)
+  }
+  if (rand() < 0.18) shutter(x, face + 0.12, ww, 0)
+  else if (rand() < 0.8) for (const s of [-1, 1]) shutter(x + s * (ww / 2 + 0.1 + ww / 4), face + 0.1, ww / 2, s * rand(0.1, 0.4))
 }
 
 // A house finished on every side. Its own draws of chance, so a dressed house stands where and as tall as a plain one.
-function dressHouse(F: Frame, M: BuildCtx["M"], rand: Rand, w: number, d: number, h: number, n: number, chimney: boolean) {
+function dressHouse(F: Frame, M: BuildCtx["M"], rand: Rand, w: number, d: number, h: number, n: number, chimney: boolean, leaded: boolean) {
   const rails = [1.2, h * 0.52, h - 0.1]
   // A brace from a post's foot to the rail above, leaning `lean` (1 or -1).
   const brace = (f: Frame, x: number, y0: number, y1: number, run: number, lean: number, face: number) => {
+    // Short knee braces below the rail leave the glazed bays clear.
+    if (leaded) {
+      y0 = y1 - Math.min(1.1, (y1 - y0) * 0.22)
+      run = Math.min(run, 0.85)
+    }
     const rise = y1 - y0
     f.box(M.timber, x + (lean * run) / 2, (y0 + y1) / 2, face + 0.05, 0.16, Math.hypot(rise, run), 0.1, 0, 0, -lean * Math.atan2(run, rise))
   }
@@ -665,8 +712,8 @@ function dressHouse(F: Frame, M: BuildCtx["M"], rand: Rand, w: number, d: number
     for (const y of rails) f.box(M.timber, 0, y, face + 0.06, width + 0.1, 0.2, 0.12)
     for (let i = 0; i < m; i++) {
       const cx = -width / 2 + ((i + 0.5) * width) / m
-      if (rand() < 0.55) townWindow(f, M, rand, cx, h * 0.75, face)
-      if (h > 7 && rand() < 0.3) townWindow(f, M, rand, cx, h * 0.3, face)
+      if (rand() < 0.55) townWindow(f, M, rand, cx, h * 0.75, face, leaded)
+      if (h > 7 && rand() < 0.3) townWindow(f, M, rand, cx, h * 0.3, face, leaded)
     }
     brace(f, -width / 2 + 0.1, rails[1] + 0.1, rails[2] - 0.1, (width / m) * 0.8, 1, face)
     brace(f, width / 2 - 0.1, rails[1] + 0.1, rails[2] - 0.1, (width / m) * 0.8, -1, face)
@@ -695,7 +742,7 @@ function dressHouse(F: Frame, M: BuildCtx["M"], rand: Rand, w: number, d: number
       f.box(M.timber, s * strut, h + (top * (1 - strut / (run - inset))) / 2, out + 0.05, 0.16, top * (1 - strut / (run - inset)), 0.1)
       f.box(M.timber, (s * run) / 2, h + rise / 2 - 0.12, out + 0.07, Math.hypot(run, rise) + 0.2, 0.24, 0.1, 0, 0, -s * slope)
     }
-    if (rand() < 0.5) townWindow(f, M, rand, run * 0.2 * (rand() < 0.5 ? 1 : -1), h + top * 0.32, out)
+    if (rand() < 0.5) townWindow(f, M, rand, run * 0.2 * (rand() < 0.5 ? 1 : -1), h + top * 0.32, out, leaded)
   }
   // A cap and two pots on the chimney, and a second stack on a wide house.
   const stacks: [number, number][] = chimney ? [[w * 0.25, 0]] : []
@@ -714,6 +761,7 @@ export const house = defineBuilder(
       w: size(40).default(8),
       d: size(40).default(9),
       h: size(60).default(12),
+      leaded: z.boolean().default(false),
       // Finished on every side, for a house seen from all round: framing and windows on its sides and back, plastered
       // gables under the roof, braces, a door and a capped chimney. Without it only the front is framed, which is all
       // a painting over it needs.
@@ -731,7 +779,7 @@ export const house = defineBuilder(
     for (const y of [1.2, h * 0.52, h - 0.1]) F.box(M.timber, 0, y, d / 2 + 0.06, w + 0.1, 0.2, 0.12)
     for (let i = 0; i < n; i++) {
       const cx = -w / 2 + ((i + 0.5) * w) / n
-      for (const y of [h * 0.3, h * 0.75]) if (h > 7 || y < h * 0.5) townWindow(F, M, rand, cx, y, d / 2)
+      for (const y of [h * 0.3, h * 0.75]) if (h > 7 || y < h * 0.5) townWindow(F, M, rand, cx, y, d / 2, p.leaded)
     }
     F.shape(
       M.roof,
@@ -745,7 +793,7 @@ export const house = defineBuilder(
     )
     const chimney = rand() < 0.5
     if (chimney) F.box(M.dark, w * 0.25, h + d * 0.3, 0, 0.8, 2.2, 0.8)
-    if (p.dress) dressHouse(F, M, rand.fork("dress"), w, d, h, n, chimney)
+    if (p.dress) dressHouse(F, M, rand.fork("dress"), w, d, h, n, chimney, p.leaded)
     ctx.footprint(0, 0, w / 2 + 0.5, d / 2 + 0.5, 0, undefined, h)
   }
 )

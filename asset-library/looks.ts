@@ -7,6 +7,8 @@
 // gives itself wins over both. `materials` changes the set's materials for this view alone: the game's set is untouched.
 
 import { interiorLighting, type RoomLights } from "@d20/stage/interior-lighting"
+import type { MaterialSpec } from "@d20/stage/spec/set"
+import { harvestSquare } from "./alternatives/harvest-square"
 import inn from "./alternatives/dragonbone-inn-codex.json"
 import type { TreeSwap } from "./trees"
 
@@ -16,6 +18,7 @@ export interface Look {
   libraryFittings?: boolean
   grandHall?: boolean
   longhouse?: { materials: Record<string, { type: string }>; objects: { type: string; id?: string }[] }
+  harvestSquare?: Record<string, MaterialSpec>
   silverSerpent?: boolean
   kordavosDocks?: { granite: string }
   forestHome?: { canvas: string; woods: string; moss: string; stone: string; relief: string; oak: string; grain: string; foliage: string }
@@ -88,7 +91,7 @@ const SQUARE_CANVAS = ["Rust", "Wine", "Teal", "Ochre", "Orange", "Green", "Crea
 // How the festival square is dressed for the game, which the square of the clan conflict shares: the same set under
 // another name, with the same parts and materials. The dawn and funeral squares are built of other parts, tenements on
 // flagstones, and can take the plaster and the cobbles alone.
-const SQUARE_DRESS: Pick<Look, "materials" | "atmosphere" | "edit" | "join"> = {
+export const ORIGINAL_SQUARE_DRESS = {
   // Grey-brown setts a hand and a half across, pitted, dark in the joint, with little of the dust that buried them.
   // The plaster is an old lime render that has let go of the brick in places. The stalls are sewn canvas.
   materials: {
@@ -128,7 +131,9 @@ const SQUARE_DRESS: Pick<Look, "materials" | "atmosphere" | "edit" | "join"> = {
     { set: "realm-of-myr/kordavos-south-gate", at: [0, 67], leave: ["groundDisc", "archScreen", "skyline", "farTown", "dome"], keep: [-200, 30, 200, 76] },
     { set: "realm-of-myr/kordavos-south-gate", at: [0, 67], leave: ["groundDisc", "archScreen", "skyline", "farTown", "dome"], keep: [-14, 76, 14, 200] },
   ],
-}
+} satisfies Pick<Look, "materials" | "atmosphere" | "edit" | "join">
+
+const SQUARE_DRESS = harvestSquare(ORIGINAL_SQUARE_DRESS)
 
 // The Dragonbone Inn's common room, which the night and the next morning share: the whole room, roof and all, and where
 // it is seen from. Its surfaces are the sets' own, alike in both. What the hour lights it with, its lamps, its sky and

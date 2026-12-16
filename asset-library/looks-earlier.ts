@@ -5,7 +5,7 @@
 // To keep one: before changing a played look, copy its entry here under the day it stood until, with what the round
 // changed.
 
-import { LOOKS, type Look } from "./looks"
+import { LOOKS, ORIGINAL_SQUARE_DRESS, type Look } from "./looks"
 
 export interface EarlierLook {
   // The last day it was played.
@@ -299,6 +299,11 @@ const NOTES_NOV_29: Record<string, string> = {
 // The festival square as first played: the Gates' light on the set as its paintings left it, before its houses,
 // plaster, cobbles, stalls and temple were built up.
 const SQUARE = "realm-of-myr/kordavos-harvest-square"
+const CONFLICT = "realm-of-myr/kordavos-harvest-square-conflict"
+export const ORIGINAL_SQUARES: Record<string, Look> = {
+  [SQUARE]: { ...LOOKS[SQUARE], ...ORIGINAL_SQUARE_DRESS, harvestSquare: undefined, buildId: "original" },
+  [CONFLICT]: { ...LOOKS[CONFLICT], ...ORIGINAL_SQUARE_DRESS, harvestSquare: undefined, buildId: "original" },
+}
 // The square's views until the gate stood at its back: it opened from the cobbles behind the party.
 const SQUARE_SHOTS = { arrival: LOOKS[SQUARE].shots.square, wide: { iso: "-20,30,95,38", isoat: "0,-2,4" }, play: LOOKS[SQUARE].shots.play }
 const BEFORE_DEC_08: Record<string, Look> = {
@@ -338,12 +343,13 @@ const BEFORE_DEC_09: Record<string, Look> = {
   },
 }
 BEFORE_DEC_09[SQUARE] = {
-  ...LOOKS[SQUARE],
+  ...ORIGINAL_SQUARES[SQUARE],
+  buildId: undefined,
   join: undefined,
   empty: undefined,
   people: undefined,
   edit: {
-    ...Object.fromEntries(Object.entries(LOOKS[SQUARE].edit ?? {}).filter(([part]) => part !== "city-gate" && part !== "city")),
+    ...Object.fromEntries(Object.entries(ORIGINAL_SQUARE_DRESS.edit).filter(([part]) => part !== "city-gate" && part !== "city")),
     "street-south-west": { item: { type: "house", dress: true } },
     "street-south-east": { item: { type: "house", dress: true } },
   },
@@ -552,6 +558,7 @@ export const LIBRARY_CODEX_6: Look = {
 }
 
 const BEFORE_DEC_15: Record<string, Look> = {
+  ...ORIGINAL_SQUARES,
   "realm-of-myr/old-standing-stones": {
     play: true,
     buildId: "astra-6.3",
@@ -604,6 +611,8 @@ const BEFORE_DEC_15: Record<string, Look> = {
 }
 
 const NOTES_DEC_15: Record<string, string> = {
+  [SQUARE]: "Weathered paving and lime plaster, leaded windows and Karim’s canvas stall",
+  [CONFLICT]: "The festival square’s worn paving, lime plaster and leaded windows",
   "realm-of-myr/old-standing-stones": "A wooded slope, mossy outcrops and ferns along the far bank of the river",
 }
 

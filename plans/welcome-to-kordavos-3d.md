@@ -43,7 +43,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 3. The Harvest Festival
 
-- [x] Played look for `kordavos-harvest-square`
+- [x] Played look for `kordavos-harvest-square` ([Codex 6, 5.0 to 6.1](../asset-library/scorecards/harvest-square-pass.md))
 - [ ] Figure: Karim `karim-the-jewel-merchant`
 - [ ] Figure: Madam Zephyra `madam-zephyra`
 - [ ] Figure: Finnian `finnian-the-fire-eater`
@@ -53,7 +53,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 4. Clan Conflict
 
-- [x] Played look for `kordavos-harvest-square-conflict` (shares the festival square's dressing, judged 3.7 to 5.3 of 10: `asset-library/scorecards/clan-conflict-look.md`)
+- [x] Played look for `kordavos-harvest-square-conflict` ([Codex 6, 4.9 to 5.8](../asset-library/scorecards/harvest-square-pass.md))
 - [ ] Figure: Barok Redbeard `barok-redbeard`
 - [ ] Figure: Larya Halloway `larya-halloway`
 - [ ] Figure: Barok's man `barok-bruiser`

@@ -3,7 +3,7 @@ import type { MaterialSpec } from "./spec/set"
 
 // What a cast member has underfoot, for how their step sounds there: the forest floor, a dirt road, a gravel path,
 // boards, stone, or something soft laid over the floor (a rug, straw).
-export type Surface = "leaves" | "earth" | "gravel" | "wood" | "stone" | "soft"
+export type Surface = NonNullable<Extract<MaterialSpec, { type: "image" }>["footstep"]>
 
 const SOFT = /rug|carpet|straw|silk|cloth|hay|fur/i
 const GRAVEL = /gravel|pebble|shingle/i
@@ -38,7 +38,7 @@ export class Floor {
       const mat = mesh.material as THREE.Material
       const name = mat.name
       const spec = materials[name]
-      const surface = spec && surfaceOf(name, spec.type)
+      const surface = spec?.type === "image" && spec.footstep ? spec.footstep : spec && surfaceOf(name, spec.type)
       if (!surface) continue
       const singleSided = mat.side === THREE.FrontSide
       const p = mesh.geometry.attributes.position

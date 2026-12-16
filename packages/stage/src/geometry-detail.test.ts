@@ -58,6 +58,16 @@ test("a skipped cage, a wall and wooden floors keep exactly the same sight grid 
   assert.deepEqual(build(new Batch(false, { cellSize: 32, minVertices: 1000 })), a)
 })
 
+test("an image floor can keep stone footsteps without changing other images", () => {
+  const mat = new THREE.MeshBasicMaterial({ name: "ground" })
+  const batch = new Batch()
+  batch.add(new THREE.BoxGeometry(2, 2, 2), mat, M4(0, -1, 0))
+  const meshes = batch.flush(new THREE.Group())
+  const image = { type: "image", map: "/stage/textures/market-setts.jpg" } as const
+  assert.equal(new Floor(meshes, { ground: image }).at(0, 0), "earth")
+  assert.equal(new Floor(meshes, { ground: { ...image, footstep: "stone" } }).at(0, 0), "stone")
+})
+
 test("room visibility opens through the doorway, restores the bake and never unhides swapped originals", () => {
   const rooms = setSpecSchema.shape.rooms.parse([{ box: [-4, 0, -5, 4, 3, -0.1] }, { box: [-4, 0, 0.1, 4, 3, 5] }])
   const links = roomPortals(rooms, [{ type: "wall", at: [0, 0], length: 8, height: 3, openings: [{ at: 2, width: 1, height: 2 }] }],

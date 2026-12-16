@@ -120,6 +120,8 @@ const card = z.object({ type: z.literal("card"), map: texture, tint: color.optio
 const image = z
   .object({
     type: z.literal("image"),
+    // A texture alone cannot tell the floor what a step should sound like.
+    footstep: z.enum(["leaves", "earth", "gravel", "wood", "stone", "soft"]).optional(),
     ...varnish,
     map: texture,
     size: z.tuple([num(0.05, 100), num(0.05, 100)]).optional(),
@@ -144,6 +146,7 @@ const cloth = z
     ...fabric,
     color,
     heraldry: z.enum(HERALDRY).optional(),
+    map: texture.optional(),
     tatters: z.tuple([z.number().int().min(0).max(40), num(0, 0.6)]).optional(),
     // Sewn canvas, in panels with seams, stitches and water marks, for an awning seen from under it.
     canvas: z.boolean().optional(),

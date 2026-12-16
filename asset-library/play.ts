@@ -300,6 +300,16 @@ export async function playedSet(setSpec: unknown, look: Look) {
   }
   await joinLook(set, look)
   editLook(set, look)
+  // Only dress the square in its own encounters. The Gates join its distant
+  // rows without the close-up fittings. Replace whole masonry specs so the
+  // image materials inherit no block or mortar fields.
+  if (look.harvestSquare) {
+    set.materials = { ...set.materials, ...structuredClone(look.harvestSquare) }
+    for (const part of set.objects) {
+      if (part.item?.type === "house") Object.assign(part, { item: { ...part.item, leaded: true } })
+      if (part.id === "karim-stall") Object.assign(part, { trestle: true, backCloth: "tentBlack", materials: { table: "karimTable" } })
+    }
+  }
   return set
 }
 
