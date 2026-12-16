@@ -7,6 +7,7 @@ import type { Llm } from "@d20/gm-core"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { CATALOG } from "../../../lib/store/catalog"
 import { discoverLocalWikiAdventures } from "../../../lib/wiki-adventures/discovery"
+import { validateEncounterPatchOnSourceTree } from "../../../lib/wiki-adventures/encounter-markdown-patch"
 import {
   getAllLocalWikiAdventures,
   getLocalWikiAdventureDefinition,
@@ -134,4 +135,19 @@ test("desktop runtime game() boots and initializes saves cleanly for every inter
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test("climb-loop encounter markdown patch validation resolves internal rules-lab adventures cleanly", () => {
+  const validated = validateEncounterPatchOnSourceTree({
+    rootDir: root,
+    adventureId: "tactical-sandbox",
+    patch: {
+      encounterId: "submerged-cistern",
+      rationale: "Test internal rules-lab patch validation without writing to disk.",
+      appendGmNotes: "- Verify underwater melee Piercing exemption applies cleanly.",
+    },
+  })
+  assert.equal(validated.ok, true, validated.error)
+  assert.match(validated.sourcePath ?? "", /^content\/settings\/rules-lab\/adventures\/tactical-sandbox\/encounters\/submerged-cistern\.md$/)
+  assert.equal(validated.newFindings.length, 0)
 })

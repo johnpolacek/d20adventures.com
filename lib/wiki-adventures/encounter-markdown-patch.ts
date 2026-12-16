@@ -284,6 +284,15 @@ export interface ValidatedEncounterMarkdownPatch {
   error?: string
 }
 
+function findAdventureForPatch(rootDir: string, adventureId: string, settingId?: string) {
+  const all = discoverLocalWikiAdventures(rootDir, { includeInternal: true })
+  if (settingId) {
+    const exact = all.find((d) => d.settingId === settingId && d.planId === adventureId)
+    if (exact) return exact
+  }
+  return all.find((d) => d.settingId === "realm-of-myr" && d.planId === adventureId) ?? all.find((d) => d.planId === adventureId)
+}
+
 /**
  * Patches an encounter's source `.md` file in memory and validates the entire adventure source tree
  * through `compileAdventureSourceTree` in `publish` mode before any disk write.
@@ -295,17 +304,15 @@ export function validateEncounterPatchOnSourceTree(opts: {
   settingId?: string
   patch: EncounterPatch
 }): ValidatedEncounterMarkdownPatch {
-  const settingId = opts.settingId ?? "realm-of-myr"
-  const discovered = discoverLocalWikiAdventures(opts.rootDir).find(
-    (d) => d.settingId === settingId && d.planId === opts.adventureId
-  )
+  const discovered = findAdventureForPatch(opts.rootDir, opts.adventureId, opts.settingId)
   if (!discovered) {
+    const label = opts.settingId ? `${opts.settingId}/${opts.adventureId}` : opts.adventureId
     return {
       ok: false,
       encounterId: opts.patch.encounterId,
       changes: [],
       newFindings: [],
-      error: `Adventure "${settingId}/${opts.adventureId}" was not found under ${opts.rootDir}.`,
+      error: `Adventure "${label}" was not found under ${opts.rootDir}.`,
     }
   }
 
@@ -419,7 +426,7 @@ export function validateEncounterPatchOnSourceTree(opts: {
  * Atomically writes a pre-validated encounter markdown patch to disk, re-verifying the on-disk content
  * matches `originalMarkdown` and immediately reverting if anything fails during write or post-write compile.
  */
-export function writeValidatedEncounterPatch(validated: ValidatedEncounterMarkdownPatch, rootDir: string, adventureId: string, settingId = "realm-of-myr"): void {
+export function writeValidatedEncounterPatch(validated: ValidatedEncounterMarkdownPatch, rootDir: string, adventureId: string, settingId?: string): void {
   if (!validated.ok || !validated.absPath || !validated.patchedMarkdown || validated.originalMarkdown === undefined) {
     throw new Error(validated.error ?? "Cannot write an unvalidated encounter patch.")
   }
@@ -433,7 +440,7 @@ export function writeValidatedEncounterPatch(validated: ValidatedEncounterMarkdo
     writeFileSync(tmp, validated.patchedMarkdown, "utf8")
     renameSync(tmp, validated.absPath)
     // Post-write fail-closed compile check
-    const discovered = discoverLocalWikiAdventures(rootDir).find((d) => d.settingId === settingId && d.planId === adventureId)
+    const discovered = findAdventureForPatch(rootDir, adventureId, settingId)
     if (!discovered) throw new Error(`Adventure "${adventureId}" disappeared after write.`)
     const compiled = compileAdventureSourceTree(readDiscoveredAdventureSourceFiles(discovered, rootDir), {
       mode: "publish",

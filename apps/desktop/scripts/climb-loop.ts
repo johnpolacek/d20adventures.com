@@ -1505,6 +1505,7 @@ async function main() {
             if (applyContent) {
               const outcome = await evaluateAndApplyContentPatch({
                 repoDir,
+                settingId: currentPack.artifacts.manifest.settingId,
                 adventureId,
                 findingId: f.id,
                 persona: getPlaytestPersona(f._personaId),

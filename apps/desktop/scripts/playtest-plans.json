@@ -1338,5 +1338,159 @@
       ]
     },
     "fallback": "Thalbern takes his time and walks on toward Kordavos."
+  },
+  "rules-hazards": {
+    "adventure": "hazards-and-monsters",
+    "hero": "pip-rogue",
+    "party": [
+      "pip-rogue",
+      "kestrel-ranger",
+      "torin-cleric"
+    ],
+    "ai": [
+      "kestrel-ranger",
+      "torin-cleric"
+    ],
+    "rolls": [
+      16,
+      15,
+      14,
+      18,
+      13,
+      17
+    ],
+    "lines": {
+      "the-sunken-barrow": {
+        "pip-rogue": [
+          "Pip scans the mossy threshold carefully for snares before stepping near the webs.",
+          "Pip checks the loose stag-rune flagstones for a hidden cairn niche.",
+          "Pip follows the damp deer trail down toward the reed cove boathouse."
+        ]
+      },
+      "the-reed-cove-cache": {
+        "pip-rogue": [
+          "Pip creeps along the dry upper beam and inspects the iron strongbox latch for traps.",
+          "Pip disarms the poisoned needle latch and picks the strongbox lock with Thieves' Tools.",
+          "Pip leaves the boathouse and climbs the pine track toward the ruined watchtower."
+        ]
+      },
+      "the-old-watchtower": {
+        "pip-rogue": [
+          "Pip tosses dried venison toward the wolves to calm them while edging toward the collapsed stair.",
+          "Pip uses Thieves' Tools to pick the rusted Roadwarden Footlocker and inspects the blackened hearth.",
+          "Pip descends the old stone stair toward the subterranean ossuary."
+        ]
+      },
+      "the-valtor-ossuary": {
+        "pip-rogue": [
+          "Pip inspects the sunken limestone flagstone in front of the reliquary alcove for pressure plates.",
+          "Pip checks behind the cracked oak-leaf relief beside the alcove without touching the gilded chest.",
+          "Pip withdraws up the limestone stair to finish the trial at camp."
+        ]
+      }
+    },
+    "fallback": "Pip carefully inspects the area and moves on to the next stage of the trial.",
+    "max": 28
+  },
+  "rules-sandbox": {
+    "adventure": "tactical-sandbox",
+    "hero": "rowan-fighter",
+    "party": [
+      "rowan-fighter",
+      "sera-wizard",
+      "nyx-rogue"
+    ],
+    "ai": [
+      "sera-wizard",
+      "nyx-rogue"
+    ],
+    "rolls": [
+      16,
+      14,
+      17,
+      15,
+      13,
+      18
+    ],
+    "lines": {
+      "courtyard-hub": {
+        "rowan-fighter": [
+          "Rowan checks the heavy iron supply crate, then leads the party down the wet steps into the Submerged Cistern.",
+          "Rowan mounts the trained warhorse and rides out through the north gate onto the Parapet Ridge.",
+          "Rowan lights his hooded lantern with his tinderbox and enters the pitch-dark Shadowed Vault.",
+          "Now that all three wings are complete, Rowan regroups the party in the courtyard to conclude the tactical drill."
+        ]
+      },
+      "submerged-cistern": {
+        "rowan-fighter": [
+          "Rowan grips his piercing spear underwater and thrusts at the Reef Hunter Shark.",
+          "Rowan finishes the cistern drill and swims back up the stone stair to the courtyard."
+        ]
+      },
+      "parapet-ridge": {
+        "rowan-fighter": [
+          "Rowan spurs his controlled warhorse behind the low stone barricade for cover and hurls a spear up at the Ridge Manticore.",
+          "Rowan secures the parapet ridge and rides back through the gate to the courtyard."
+        ]
+      },
+      "shadowed-vault": {
+        "rowan-fighter": [
+          "Rowan lowers the hood on his lantern while checking the pillar moldings for the vault password plaque.",
+          "Rowan speaks the password to bypass the warded vault door and heads back up to the courtyard."
+        ]
+      }
+    },
+    "fallback": "Rowan completes the wing objective and returns to the courtyard.",
+    "max": 32,
+    "expectWorld": {
+      "flags": {
+        "sandbox.cisternCleared": true
+      }
+    }
+  },
+  "rules-gauntlet": {
+    "adventure": "high-tier-gauntlet",
+    "hero": "orin-bard",
+    "party": [
+      "orin-bard",
+      "gideon-paladin",
+      "vesper-rogue",
+      "taro-monk"
+    ],
+    "ai": [
+      "gideon-paladin",
+      "vesper-rogue",
+      "taro-monk"
+    ],
+    "rolls": [
+      17,
+      15,
+      18,
+      14,
+      16,
+      19
+    ],
+    "lines": {
+      "arcane-bastion": {
+        "orin-bard": [
+          "Orin casts Wall of Force to box in the Iron Golem and disrupt the Citadel Archmage.",
+          "Orin casts Lightning Bolt at the Citadel Archmage and presses the advance toward the basalt stair."
+        ]
+      },
+      "caldera-spire": {
+        "orin-bard": [
+          "Orin casts Foresight on Gideon and ducks behind the volcanic rock for cover against Cindermaw's breath.",
+          "Orin strikes Cindermaw with Starry Wisp and pushes toward the descent into the Obsidian Sanctum."
+        ]
+      },
+      "obsidian-sanctum": {
+        "orin-bard": [
+          "Orin calls down Meteor Swarm upon Archlich Malakor on the glass throne.",
+          "Orin casts Dispel Magic on the warded phylactery vault seal to finish the gauntlet."
+        ]
+      }
+    },
+    "fallback": "Orin casts high-tier magic to press the encounter to completion.",
+    "max": 28
   }
 }
