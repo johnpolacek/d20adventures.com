@@ -150,3 +150,12 @@ test("voicePreviewLine formats character name cleanly", () => {
   assert.match(voicePreviewLine("Rowan"), /Rowan/)
   assert.ok(voicePreviewLine().length > 10)
 })
+
+test("elves speak with British voices and everyone else with American ones", () => {
+  for (const name of ["Aelar", "Wollandora", "Silas", "Lyra"]) {
+    assert.equal(voiceById(voiceForCharacter({ characterId: name, gender: "female", race: "Elf" }))?.accent, "british")
+    assert.equal(voiceById(voiceForCharacter({ characterId: name, gender: "male", race: "High Elf" }))?.accent, "british")
+    assert.equal(voiceById(voiceForCharacter({ characterId: name, gender: "female", race: "Asterian" }))?.accent, "american")
+    assert.equal(voiceById(voiceForCharacter({ characterId: name, gender: "male", race: "Halfling" }))?.accent, "american")
+  }
+})

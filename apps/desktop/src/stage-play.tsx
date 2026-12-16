@@ -709,6 +709,7 @@ export function StagePlay(props: {
       name: fallback?.name,
       gender: fallback?.gender,
       archetype: fallback?.archetype,
+      race: fallback?.race,
       appearance: fallback?.appearance,
       personality: fallback?.personality,
       background: fallback?.background,

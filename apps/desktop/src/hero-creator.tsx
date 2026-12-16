@@ -345,6 +345,7 @@ export function HeroCreator(props: {
             gender={hero.gender ?? ""}
             heroName={hero.name}
             archetype={hero.archetype}
+            race={hero.race}
             disabled={props.busy}
             onChange={(next) => setHero({ ...hero, voice: next || undefined })}
           />
@@ -467,6 +468,7 @@ export function HeroCreator(props: {
                           gender={idea.gender}
                           heroName={idea.name}
                           archetype={menu.classes.find((c) => c.id === pick.class)?.name}
+                          race={speciesName}
                           disabled={generating}
                           onChange={(value) => set("voice", value)}
                         />
@@ -653,6 +655,7 @@ export function HeroCreator(props: {
                       gender={idea.gender}
                       heroName={idea.name}
                       archetype={menu.classes.find((c) => c.id === pick.class)?.name}
+                      race={speciesName}
                       disabled={generating}
                       onChange={(value) => set("voice", value)}
                     />
@@ -842,6 +845,7 @@ function VoiceChoice({
   gender,
   heroName,
   archetype,
+  race,
   disabled,
   onChange,
 }: {
@@ -849,6 +853,7 @@ function VoiceChoice({
   gender: string
   heroName?: string
   archetype?: string
+  race?: string
   disabled?: boolean
   onChange: (value: string) => void
 }) {
@@ -869,9 +874,10 @@ function VoiceChoice({
         name: heroName,
         gender,
         archetype,
+        race,
         narratorVoice: activeNarrator ?? undefined,
       }),
-    [heroName, gender, archetype, activeNarrator]
+    [heroName, gender, archetype, race, activeNarrator]
   )
   const autoVoice = voiceById(autoVoiceId)
   const previewVoiceId: KokoroVoiceId = chosen?.id ?? autoVoiceId

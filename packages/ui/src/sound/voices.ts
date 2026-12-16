@@ -91,6 +91,12 @@ export function parseVoiceGender(c: { gender?: string; appearance?: string; pers
   return she > he ? "female" : he > she ? "male" : undefined
 }
 
+// Elves speak with British voices. Everyone else speaks with American ones.
+// The race is authored text on the sheet, not a player's words, so a pattern reads it.
+export function voiceAccentFor(race: string | undefined): VoiceAccent {
+  return race && /\b(elf|elves|elven|eladrin|drow)\b/i.test(race) ? "british" : "american"
+}
+
 // Deterministic 32-bit FNV-1a hash so every character keeps the same voice across turns, scenes, and sessions.
 function hashString(input: string): number {
   let h = 0x811c9dc5
@@ -124,6 +130,7 @@ export interface VoiceForCharacterInput {
   name?: string
   gender?: string
   archetype?: string
+  race?: string
   appearance?: string
   personality?: string
   background?: string
@@ -153,7 +160,7 @@ function readCastVoices(castVoices: CastVoiceMap | undefined, characterId: strin
  * Resolves a deterministic, collision-minimized Kokoro voice for a speaking character:
  * 1. Explicit authored or player-chosen `explicitVoice` if valid.
  * 2. Existing voice already assigned to `characterId` in `castVoices` (if provided as a map/record and not equal to `narratorVoice`).
- * 3. Deterministic hash-selected Kokoro voice from the gender-matched pool (excluding `narratorVoice`),
+ * 3. Deterministic hash-selected Kokoro voice from the gender- and accent-matched pool (excluding `narratorVoice`),
  *    preferring archetype-fitting tones and avoiding voices already held in `castVoices`.
  */
 export function voiceForCharacter(input: VoiceForCharacterInput): KokoroVoiceId {
@@ -163,8 +170,11 @@ export function voiceForCharacter(input: VoiceForCharacterInput): KokoroVoiceId 
   if (existing && existing !== input.narratorVoice) return existing
 
   const gender = parseVoiceGender(input)
-  const basePool = CASTABLE_VOICES.filter((v) => (!gender || v.gender === gender) && v.id !== input.narratorVoice)
-  const pool = basePool.length ? basePool : CASTABLE_VOICES.filter((v) => v.id !== input.narratorVoice)
+  const accent = voiceAccentFor(input.race)
+  const open = CASTABLE_VOICES.filter((v) => v.id !== input.narratorVoice)
+  const fitting = open.filter((v) => (!gender || v.gender === gender) && v.accent === accent)
+  const gendered = open.filter((v) => !gender || v.gender === gender)
+  const pool = fitting.length ? fitting : gendered.length ? gendered : open
 
   const key = (input.characterId?.trim() || input.name?.trim() || "").toLowerCase()
   if (!key) {
@@ -198,6 +208,7 @@ export interface CastVoiceCharacter {
   name?: string
   gender?: string
   archetype?: string
+  race?: string
   appearance?: string
   personality?: string
   background?: string
@@ -230,6 +241,7 @@ export function assignCastVoices(characters: readonly CastVoiceCharacter[], narr
       name: c.name,
       gender: c.gender,
       archetype: c.archetype,
+      race: c.race,
       appearance: c.appearance,
       personality: c.personality,
       background: c.background,
