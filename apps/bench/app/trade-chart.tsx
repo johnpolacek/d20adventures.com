@@ -108,30 +108,51 @@ export function TradeChart({ points }: { points: Point[] }) {
   // Labels go above a point, or below, right or left of it where that would cover another label or point. They are laid
   // out once for each side the axis can run, as offsets from their point, so a flip can slide each label between the two.
   const layout = (k: number) => {
-    const placed: { x0: number; y0: number; x1: number; y1: number }[] = shown.map((p) => ({ x0: xAt(p.v, k) - 6, y0: y(p.score) - 6, x1: xAt(p.v, k) + 6, y1: y(p.score) + 6 }))
+    const placed: { x0: number; y0: number; x1: number; y1: number }[] = shown.map((p) => ({
+      x0: xAt(p.v, k) - 8.5,
+      y0: y(p.score) - 11.5,
+      x1: xAt(p.v, k) + 8.5,
+      y1: y(p.score) + 10.5,
+    }))
     return shown.map((p) => {
       const px = xAt(p.v, k)
       const py = y(p.score)
       const w = widthOf(p)
-      // Each spot gives the label's left edge and baseline, and the box it covers.
-      const tries: { lx: number; ly: number; box: number[] }[] = [
-        { lx: px - w / 2, ly: py - 14, box: [px - w / 2, py - 30, px + w / 2, py - 10] },
-        { lx: px - w / 2, ly: py + 26, box: [px - w / 2, py + 10, px + w / 2, py + 30] },
-        { lx: px + 12, ly: py + 5, box: [px + 10, py - 10, px + 12 + w, py + 10] },
-        { lx: px - 12 - w, ly: py + 5, box: [px - 12 - w, py - 10, px - 10, py + 10] },
-        { lx: px - w / 2, ly: py - 34, box: [px - w / 2, py - 50, px + w / 2, py - 30] },
-        { lx: px - w / 2, ly: py + 46, box: [px - w / 2, py + 30, px + w / 2, py + 50] },
-        { lx: px - 12 - w, ly: py - 14, box: [px - 12 - w, py - 30, px - 10, py - 10] },
-        { lx: px - 12 - w, ly: py + 26, box: [px - 12 - w, py + 10, px - 10, py + 30] },
+      // Each spot gives the label's left edge and baseline, and the box it covers (including halo).
+      const spot = (lx: number, ly: number) => ({ lx, ly, box: [lx - 2, ly - 12, lx + w + 2, ly + 3] })
+      const edgeLeft = Math.max(left, px - 8)
+      const edgeRight = Math.min(W - right, px + 8) - w
+      const tries = [
+        spot(px - w / 2, py - 15),
+        spot(px - w / 2, py + 26),
+        spot(px + 12, py + 5),
+        spot(px - 12 - w, py + 5),
+        spot(edgeLeft, py - 15),
+        spot(edgeLeft, py + 26),
+        spot(edgeRight, py - 15),
+        spot(edgeRight, py + 26),
+        spot(px + 12, py - 15),
+        spot(px + 12, py + 26),
+        spot(px - 12 - w, py - 15),
+        spot(px - 12 - w, py + 26),
+        spot(px - w / 2, py - 35),
+        spot(px - w / 2, py + 46),
+        spot(edgeLeft, py - 35),
+        spot(edgeLeft, py + 46),
+        spot(edgeRight, py - 35),
+        spot(edgeRight, py + 46),
       ]
       for (const d of [56, 78]) {
-        tries.push({ lx: px - w / 2, ly: py - d + 2, box: [px - w / 2, py - d - 14, px + w / 2, py - d + 6] })
-        tries.push({ lx: px - 12 - w, ly: py + d - 2, box: [px - 12 - w, py + d - 18, px - 10, py + d + 2] })
+        tries.push(spot(px - w / 2, py - d + 2))
+        tries.push(spot(edgeLeft, py - d + 2))
+        tries.push(spot(edgeRight, py - d + 2))
+        tries.push(spot(px + 12, py + d - 2))
+        tries.push(spot(px - 12 - w, py + d - 2))
       }
       // A label inside the plot that covers the least of the others: none, where any spot is free.
       const overlap = (b: number[]) =>
         placed.reduce((sum, o) => sum + Math.max(0, Math.min(b[2], o.x1) - Math.max(b[0], o.x0)) * Math.max(0, Math.min(b[3], o.y1) - Math.max(b[1], o.y0)), 0)
-      const inside = tries.filter((t) => t.box[0] >= left && t.box[2] <= W && t.box[1] >= top - 20)
+      const inside = tries.filter((t) => t.box[0] >= left - 2 && t.box[2] <= W && t.box[1] >= top - 20 && t.box[3] <= bottom)
       const pick = inside.reduce((best, t) => (overlap(t.box) < overlap(best.box) ? t : best), inside[0] ?? tries[0])
       placed.push({ x0: pick.box[0], y0: pick.box[1], x1: pick.box[2], y1: pick.box[3] })
       // A label set away from its point gets a thin line back to it.
