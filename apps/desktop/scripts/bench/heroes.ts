@@ -7,12 +7,25 @@ export type ProbeHero = Extract<Character, { type: "pc" }>
 
 const here = fileURLToPath(new URL(".", import.meta.url))
 export const BENCH_HEROES_DIR = resolve(here, "heroes")
-const adventuresDir = resolve(here, "../../../../content/settings/realm-of-myr/adventures")
+const settingsDir = resolve(here, "../../../../content/settings")
+
+function adventureHeroPath(adventure: string, heroId: string): string {
+  const defaultPath = join(settingsDir, "realm-of-myr/adventures", adventure, "characters", `${heroId}.json`)
+  if (existsSync(defaultPath)) return defaultPath
+  if (existsSync(settingsDir)) {
+    for (const entry of readdirSync(settingsDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith(".")) continue
+      const candidate = join(settingsDir, entry.name, "adventures", adventure, "characters", `${heroId}.json`)
+      if (existsSync(candidate)) return candidate
+    }
+  }
+  return defaultPath
+}
 
 /** Loads a bench hero fixture when present, otherwise falls back to the adventure's premade hero file. */
 export function loadProbeHero(adventure: string, heroId: string): ProbeHero {
   const benchPath = join(BENCH_HEROES_DIR, `${heroId}.json`)
-  const path = existsSync(benchPath) ? benchPath : join(adventuresDir, adventure, "characters", `${heroId}.json`)
+  const path = existsSync(benchPath) ? benchPath : adventureHeroPath(adventure, heroId)
   return JSON.parse(readFileSync(path, "utf8")) as ProbeHero
 }
 

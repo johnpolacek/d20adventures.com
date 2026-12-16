@@ -1,0 +1,50 @@
+{
+  "id": "nyx-rogue",
+  "name": "Nyx Shadowstep",
+  "image": "",
+  "type": "pc",
+  "race": "Halfling",
+  "archetype": "Rogue",
+  "gender": "Female",
+  "appearance": "A quiet halfling infiltrator in dark leather armor with a belt of lockpicks, shortbow, and matched daggers.",
+  "personality": "Patient, sharp-eyed, and cautious around sentries and glyphs.",
+  "background": "Scout and lockbreaker trained to slip past lantern sightlines and disarm magical traps.",
+  "motivation": "Scout unseen, avoid unnecessary alarms, and bring back clean intelligence.",
+  "behavior": "Uses Cunning Action to Hide behind pillars and obscured alcoves, checks doors for traps, and slips ahead when the party splits.",
+  "equipment": [
+    { "name": "Studded Leather Armor" },
+    { "name": "Shortsword" },
+    { "name": "Daggers (2)" },
+    { "name": "Shortbow" },
+    { "name": "Thieves' Tools" }
+  ],
+  "skills": ["Acrobatics", "Investigation", "Perception", "Sleight of Hand", "Stealth"],
+  "specialAbilities": ["Cunning Action", "Cunning Strike", "Uncanny Dodge", "Sneak Attack"],
+  "attributes": {
+    "strength": 10,
+    "dexterity": 18,
+    "constitution": 14,
+    "intelligence": 14,
+    "wisdom": 12,
+    "charisma": 10
+  },
+  "sheet": {
+    "class": "rogue",
+    "level": 5,
+    "subclass": "thief",
+    "species": "halfling",
+    "background": "criminal",
+    "abilityScores": { "str": 10, "dex": 18, "con": 14, "int": 14, "wis": 12, "cha": 10 },
+    "classSkills": ["acrobatics", "investigation", "perception", "persuasion"],
+    "expertise": ["stealth", "sleight-of-hand"],
+    "armor": "studded-leather-armor",
+    "weapons": ["shortsword", "dagger", "shortbow"],
+    "weaponMasteries": ["shortsword", "dagger"],
+    "stock": { "carried": { "arrows": 20, "dagger": 2 } },
+    "copper": 2500,
+    "pack": [{ "id": "thieves-tools", "kind": "equipment" }],
+    "advancements": [
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "dex": 2 } }
+    ]
+  }
+}

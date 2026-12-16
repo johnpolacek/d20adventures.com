@@ -341,7 +341,7 @@ async function checkExitProbe(probe: Probe, prepared: Awaited<ReturnType<typeof 
       loadWikiRuntime: async () => prepared.pack as unknown as Awaited<ReturnType<GmPorts["content"]["loadWikiRuntime"]>>,
     },
   } as unknown as GmPorts)
-  const met = await exitMet({ settingId: "realm-of-myr", planId: probe.adventure, turn: exitTurnOf(probe, prepared) })
+  const met = await exitMet({ settingId: prepared.pack.artifacts.manifest.settingId, planId: probe.adventure, turn: exitTurnOf(probe, prepared) })
   if (failed) throw failed
   return decided ?? { met }
 }

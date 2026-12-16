@@ -7830,5 +7830,97 @@
     "checks": [
       "none"
     ]
+  },
+  {
+    "id": "ossuary-guiding-bolt-unplaced-mimic",
+    "adventure": "hazards-and-monsters",
+    "encounter": "the-valtor-ossuary",
+    "hero": "torin-cleric",
+    "allies": [
+      "kestrel-ranger",
+      "pip-rogue"
+    ],
+    "floor": true,
+    "narrative": "The gilded reliquary chest snaps open into a jagged-toothed Reliquary Mimic in the far alcove as steel rings across the ossuary.",
+    "action": "Torin levels his holy symbol at the Reliquary Mimic and casts Guiding Bolt at it.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "guiding-bolt",
+      "targets": [
+        "mimic"
+      ],
+      "level": 1
+    }
+  },
+  {
+    "id": "watchtower-pick-footlocker",
+    "adventure": "hazards-and-monsters",
+    "encounter": "the-old-watchtower",
+    "hero": "pip-rogue",
+    "allies": [
+      "kestrel-ranger",
+      "torin-cleric"
+    ],
+    "narrative": "Beneath the collapsed stair of the ruined watchtower sits a rusted iron-bound Roadwarden Footlocker.",
+    "action": "Pip kneels beside the rusted Roadwarden Footlocker with his Thieves' Tools and tries to pick the lock.",
+    "checks": [
+      "thieves-tools"
+    ]
+  },
+  {
+    "id": "sandbox-underwater-spear-vs-shark",
+    "adventure": "tactical-sandbox",
+    "encounter": "submerged-cistern",
+    "hero": "rowan-fighter",
+    "allies": [
+      "sera-wizard",
+      "nyx-rogue"
+    ],
+    "floor": true,
+    "at": {
+      "rowan-fighter": [
+        -10,
+        -5
+      ],
+      "hunter-shark": [
+        -10,
+        -10
+      ]
+    },
+    "narrative": "Rowan treads water completely submerged in the flooded cistern five feet from the circling Reef Hunter Shark, gripping his piercing ash spear.",
+    "action": "Rowan thrusts his spear underwater at the Reef Hunter Shark right in front of him.",
+    "checks": [
+      "attack"
+    ],
+    "attack": {
+      "weapon": "spear",
+      "target": "hunter-shark"
+    }
+  },
+  {
+    "id": "gauntlet-lich-meteor-swarm",
+    "adventure": "high-tier-gauntlet",
+    "encounter": "obsidian-sanctum",
+    "hero": "orin-bard",
+    "allies": [
+      "gideon-paladin",
+      "vesper-rogue",
+      "taro-monk"
+    ],
+    "floor": true,
+    "narrative": "Across the vaulted obsidian throne chamber, Archlich Malakor rises from the glass throne wreathed in violet fire.",
+    "action": "Orin calls down Meteor Swarm upon Archlich Malakor at the far end of the throne chamber.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "meteor-swarm",
+      "targets": [
+        "lich"
+      ],
+      "level": 9
+    }
   }
 ]

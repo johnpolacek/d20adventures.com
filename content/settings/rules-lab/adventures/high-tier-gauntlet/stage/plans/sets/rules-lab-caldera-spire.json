@@ -1,0 +1,39 @@
+{
+  "id": "rules-lab/caldera-spire",
+  "title": "The Caldera Spire",
+  "solids": [
+    { "kind": "rect", "x": -4.0, "z": 1.0, "hw": 1.0, "hd": 0.8, "ry": 0.2, "top": 1.2, "height": 1.2 },
+    { "kind": "rect", "x": 4.0, "z": 1.0, "hw": 1.0, "hd": 0.8, "ry": -0.2, "top": 1.2, "height": 1.2 }
+  ],
+  "doors": [],
+  "places": [
+    { "id": "caldera-rim", "label": "the volcanic caldera rim", "x": 0, "z": 6.5 },
+    { "id": "obsidian-crag", "label": "the 25-foot obsidian crag", "x": 0, "z": -6.5 }
+  ],
+  "hazards": [
+    { "id": "west-magma-vent", "kind": "fire", "label": "Glowing Magma Fissure (West)", "shape": "circle", "x": -6.5, "z": -1.5, "r": 1.8 },
+    { "id": "east-magma-vent", "kind": "fire", "label": "Glowing Magma Fissure (East)", "shape": "circle", "x": 6.5, "z": -1.5, "r": 1.8 }
+  ],
+  "levels": [
+    {
+      "id": "obsidian-crag-deck",
+      "label": "Obsidian Dragon Crag",
+      "elevation": 7.6,
+      "dropEdge": true,
+      "polygon": [
+        { "x": -6, "z": -4 },
+        { "x": 6, "z": -4 },
+        { "x": 6, "z": -10 },
+        { "x": -6, "z": -10 }
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "id": "crag-ramp",
+      "kind": "ramp",
+      "from": { "x": -4.5, "z": -2.0, "y": 0 },
+      "to": { "x": -4.5, "z": -5.0, "y": 7.6 }
+    }
+  ]
+}

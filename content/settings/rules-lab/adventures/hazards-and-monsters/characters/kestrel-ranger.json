@@ -1,0 +1,46 @@
+{
+  "id": "kestrel-ranger",
+  "name": "Kestrel",
+  "image": "",
+  "type": "pc",
+  "race": "Elf",
+  "archetype": "Ranger",
+  "gender": "Female",
+  "appearance": "A lean wood elf ranger in mottled leather armor with a yew longbow slung across her shoulder and green trail cloak.",
+  "personality": "Watchful, calm, and methodical in wild terrain.",
+  "background": "Frontier scout trained to read tracks, calm beasts, and spot concealed snares before stepping into them.",
+  "motivation": "Map the hazards ahead and bring every companion through intact.",
+  "behavior": "Scouts the approaches, checks tracks and beasts first, and uses Speak with Animals when wildlife can reveal a safe route.",
+  "equipment": [
+    { "name": "Studded Leather Armor" },
+    { "name": "Longbow" },
+    { "name": "Shortsword" },
+    { "name": "Quiver with 20 Arrows" },
+    { "name": "Torches (3)" }
+  ],
+  "skills": ["Perception", "Stealth", "Survival", "Animal Handling", "Nature"],
+  "specialAbilities": ["Favored Enemy", "Speak with Animals", "Darkvision"],
+  "attributes": {
+    "strength": 10,
+    "dexterity": 16,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 16,
+    "charisma": 8
+  },
+  "sheet": {
+    "class": "ranger",
+    "level": 1,
+    "species": "elf",
+    "background": "guide",
+    "abilityScores": { "str": 10, "dex": 16, "con": 14, "int": 10, "wis": 16, "cha": 8 },
+    "classSkills": ["animal-handling", "nature", "perception"],
+    "armor": "studded-leather-armor",
+    "weapons": ["longbow", "shortsword"],
+    "weaponMasteries": ["longbow", "shortsword"],
+    "spells": ["cure-wounds", "speak-with-animals"],
+    "stock": { "carried": { "arrows": 20 } },
+    "copper": 1500,
+    "pack": [{ "id": "torch", "kind": "equipment", "count": 3 }]
+  }
+}

@@ -131,6 +131,8 @@ export type RuntimeManifest = {
   level?: number
   // false: player characters never die here. See wiki-adventures/player-safety.ts.
   playerDeath?: boolean
+  // true: internal rules-coverage / test adventure excluded from public pages, catalogs, and release bundles.
+  internal?: true
   // true: the heroes start as strangers, and the core keeps who has heard each hero's name. See story/names.ts.
   strangers?: boolean
   // An encounter the core enters itself when a hero is at 0 hit points and not dead. Entering it brings them back to 1.

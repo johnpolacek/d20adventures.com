@@ -1,0 +1,19 @@
+{
+  "id": "rules-lab/shadowed-vault",
+  "title": "The Shadowed Vault",
+  "solids": [
+    { "kind": "rect", "x": -3.0, "z": 0.5, "hw": 0.65, "hd": 0.65, "ry": 0, "height": 3.2 },
+    { "kind": "rect", "x": 3.0, "z": 0.5, "hw": 0.65, "hd": 0.65, "ry": 0, "height": 3.2 },
+    { "kind": "rect", "x": -3.0, "z": -3.5, "hw": 0.65, "hd": 0.65, "ry": 0, "height": 3.2 },
+    { "kind": "rect", "x": 3.0, "z": -3.5, "hw": 0.65, "hd": 0.65, "ry": 0, "height": 3.2 }
+  ],
+  "doors": [
+    [{ "x": 0, "z": -6.2 }, { "x": 0, "z": -7.4 }]
+  ],
+  "places": [
+    { "id": "gallery-entry", "label": "the unlit gallery entry", "x": 0, "z": 5.5 },
+    { "id": "west-alcove", "label": "the recessed west shadow alcove", "x": -4.8, "z": 0.5, "obscured": true },
+    { "id": "east-alcove", "label": "the recessed east shadow alcove", "x": 4.8, "z": -3.5, "obscured": true },
+    { "id": "vault-door", "label": "the warded iron vault door", "x": 0, "z": -6.0 }
+  ]
+}

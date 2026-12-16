@@ -1,0 +1,16 @@
+{
+  "id": "rules-lab/obsidian-sanctum",
+  "title": "The Obsidian Sanctum",
+  "solids": [
+    { "kind": "rect", "x": -3.5, "z": 0.5, "hw": 0.7, "hd": 0.7, "ry": 0, "height": 4.0 },
+    { "kind": "rect", "x": 3.5, "z": 0.5, "hw": 0.7, "hd": 0.7, "ry": 0, "height": 4.0 },
+    { "kind": "rect", "x": -3.5, "z": -4.0, "hw": 0.7, "hd": 0.7, "ry": 0, "height": 4.0 },
+    { "kind": "rect", "x": 3.5, "z": -4.0, "hw": 0.7, "hd": 0.7, "ry": 0, "height": 4.0 }
+  ],
+  "doors": [],
+  "places": [
+    { "id": "sanctum-entry", "label": "the obsidian sanctum entry", "x": 0, "z": 6.0 },
+    { "id": "glass-throne", "label": "the carved glass throne", "x": 0, "z": -6.5 },
+    { "id": "phylactery-vault", "label": "the adamantine phylactery vault", "x": 0, "z": -8.5 }
+  ]
+}

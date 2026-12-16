@@ -1,0 +1,14 @@
+{
+  "id": "warhorse",
+  "type": "npc",
+  "name": "Trained Warhorse",
+  "image": "",
+  "archetype": "Beast",
+  "race": "Warhorse",
+  "appearance": "A barded chestnut destrier trained for battlefield riding, steady under steel and shouting.",
+  "personality": "Disciplined, brave, responsive to a rider's reins.",
+  "motivation": "Carry its rider cleanly across open ground and hold steady under fire.",
+  "behavior": "Follows its rider's controlled mount commands (Dash, Disengage, or Dodge) and never bolts unless panicked or riderless.",
+  "attributes": {},
+  "statBlock": "warhorse"
+}

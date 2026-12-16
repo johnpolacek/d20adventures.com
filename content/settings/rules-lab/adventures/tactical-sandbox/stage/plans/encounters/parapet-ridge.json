@@ -1,0 +1,22 @@
+{
+  "encounterId": "parapet-ridge",
+  "set": "rules-lab/parapet-ridge",
+  "location": "The Parapet Ridge",
+  "where": "the lower terrace beneath the twenty-foot stone parapet",
+  "cast": [
+    { "id": "rowan-fighter", "name": "Rowan Ironstride", "x": -1.2, "z": 4.5 },
+    { "id": "sera-wizard", "name": "Sera Brightglass", "x": 0.5, "z": 5.0 },
+    { "id": "nyx-rogue", "name": "Nyx Shadowstep", "x": -2.5, "z": 2.4 },
+    { "id": "warhorse", "name": "Trained Warhorse", "x": -0.2, "z": 4.5 },
+    { "id": "manticore", "name": "Ridge Manticore", "x": 0.0, "z": -5.5, "raised": 6.1 }
+  ],
+  "party": [
+    { "id": "rowan-fighter", "x": -1.2, "z": 4.5 },
+    { "id": "sera-wizard", "x": 0.5, "z": 5.0 },
+    { "id": "nyx-rogue", "x": -2.5, "z": 2.4 }
+  ],
+  "spare": [
+    { "x": 2.5, "z": 5.0 },
+    { "x": -3.0, "z": 5.0 }
+  ]
+}

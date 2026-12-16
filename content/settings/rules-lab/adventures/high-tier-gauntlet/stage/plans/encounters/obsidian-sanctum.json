@@ -1,0 +1,22 @@
+{
+  "encounterId": "obsidian-sanctum",
+  "set": "rules-lab/obsidian-sanctum",
+  "location": "The Obsidian Sanctum",
+  "where": "the violet-lit obsidian throne chamber",
+  "cast": [
+    { "id": "gideon-paladin", "name": "Gideon Sunward", "x": -1.0, "z": 5.0 },
+    { "id": "vesper-rogue", "name": "Vesper Silvershade", "x": -3.2, "z": 1.6 },
+    { "id": "taro-monk", "name": "Taro Windstep", "x": 1.0, "z": 4.5 },
+    { "id": "orin-bard", "name": "Orin Songweaver", "x": 0.0, "z": 6.2 },
+    { "id": "lich", "name": "Archlich Malakor", "x": 0.0, "z": -6.0 }
+  ],
+  "party": [
+    { "id": "gideon-paladin", "x": -1.0, "z": 5.0 },
+    { "id": "vesper-rogue", "x": -3.2, "z": 1.6 },
+    { "id": "taro-monk", "x": 1.0, "z": 4.5 },
+    { "id": "orin-bard", "x": 0.0, "z": 6.2 }
+  ],
+  "spare": [
+    { "x": 2.2, "z": 6.2 }
+  ]
+}

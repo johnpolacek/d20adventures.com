@@ -19,6 +19,16 @@ function testRealRepoDiscovery() {
   for (const id of ["the-midnight-summons", "covert-cargo", "the-road-to-kordavos", "welcome-to-kordavos"]) {
     assert.ok(discovered.some((d) => d.planId === id), `Missing auto-discovered adventure ${id}`)
   }
+  assert.ok(
+    discovered.every((d) => !d.internal && d.settingId !== "rules-lab"),
+    "Public discovery must exclude internal rules-lab adventures"
+  )
+
+  const withInternal = discoverLocalWikiAdventures(process.cwd(), { includeInternal: true })
+  for (const id of ["hazards-and-monsters", "tactical-sandbox", "high-tier-gauntlet"]) {
+    const found = withInternal.find((d) => d.settingId === "rules-lab" && d.planId === id)
+    assert.ok(found?.internal, `Expected internal rules-lab adventure ${id} when includeInternal is true`)
+  }
 
   const summaries = listStudioAdventures()
   assert.equal(summaries.length, discovered.length)

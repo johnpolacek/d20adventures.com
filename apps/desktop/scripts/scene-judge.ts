@@ -1,7 +1,7 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { DatabaseSync } from "node:sqlite"
 import { fileURLToPath } from "node:url"
 import { gunzipSync } from "node:zlib"
@@ -13,6 +13,7 @@ import { z } from "zod"
 import { createSession, flushSessionCleanup } from "../runtime/sessions.mjs"
 import type { Pack } from "../runtime/game"
 import { schemaLlm } from "../runtime/llm"
+import { stageRoots } from "../runtime/scenes-node"
 import type { Save } from "../runtime/store"
 import { pinnedJudge } from "./judge-pin"
 import { JUDGE_TRACE, judgeCost, probeCost, usageGate } from "./usage-gate"
@@ -37,12 +38,23 @@ export function readSave(path: string): Save {
 }
 
 // The adventure as the content stands now, not as it was when the save was played.
+// Resolves both public adventures and `internal: true` rules-coverage adventures across settings.
 export function loadPack(plan: string): Pack {
-  const { loadLocalWikiAdventureRuntime } = require("../../../lib/wiki-adventures/local-runtime.ts")
+  const { findLocalWikiAdventureDefinition, loadLocalWikiAdventureRuntime } = require("../../../lib/wiki-adventures/local-runtime.ts")
   const cwd = process.cwd()
   process.chdir(root)
   try {
-    return loadLocalWikiAdventureRuntime("realm-of-myr", plan)
+    const def = findLocalWikiAdventureDefinition(plan, { includeInternal: true, rootDir: root })
+    const settingId = def?.settingId ?? "realm-of-myr"
+    const pack = loadLocalWikiAdventureRuntime(settingId, plan, { includeInternal: true })
+    if (def?.internal) {
+      const plansDir = join(root, "content/settings", settingId, "adventures", plan, "stage/plans")
+      if (existsSync(plansDir)) {
+        const advRoot = dirname(join(root, "content/settings", settingId, "adventures", plan))
+        if (!stageRoots.includes(advRoot)) stageRoots.push(advRoot)
+      }
+    }
+    return pack
   } finally {
     process.chdir(cwd)
   }

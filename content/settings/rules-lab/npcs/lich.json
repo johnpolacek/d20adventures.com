@@ -1,0 +1,14 @@
+{
+  "id": "lich",
+  "type": "npc",
+  "name": "Archlich Malakor",
+  "image": "",
+  "archetype": "Undead",
+  "race": "Lich",
+  "appearance": "A skeletal sovereign draped in scorched star-woven vestments, cold violet fire burning inside empty eye sockets.",
+  "personality": "Ancient, clinical, utterly fearless.",
+  "motivation": "Test Tier 4 heroes with ninth-level spellcraft, Legendary Actions, and Legendary Resistances.",
+  "behavior": "Commands the obsidian sanctum with high-level arcane spells, Paralyzing Touch, Legendary Actions between hero turns, and Legendary Resistances against control saves.",
+  "attributes": {},
+  "statBlock": "lich"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "iron-golem",
+  "type": "npc",
+  "name": "Sanctum Iron Golem",
+  "image": "",
+  "archetype": "Construct",
+  "race": "Construct",
+  "appearance": "A twelve-foot riveted iron colossus glowing dull orange along its chest furnace seams.",
+  "personality": "Implacable, silent, obedient.",
+  "motivation": "Block the sanctum threshold and crush any unauthorized intruder.",
+  "behavior": "Advances relentlessly into melee, unleashing Poison Breath when foes cluster and shrugging off fire and low-tier weapons.",
+  "attributes": {},
+  "statBlock": "iron-golem"
+}

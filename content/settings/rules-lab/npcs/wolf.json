@@ -1,0 +1,14 @@
+{
+  "id": "wolf",
+  "type": "npc",
+  "name": "Timber Wolf",
+  "image": "",
+  "archetype": "Beast",
+  "race": "Wolf",
+  "appearance": "A lean grey timber wolf with a darker saddle along its back, a pale throat, and sharp amber eyes.",
+  "personality": "Hungry, wary, bold alongside its pack.",
+  "motivation": "Flank intruders beside the dire wolf and withdraw if the pack breaks.",
+  "behavior": "Circles to trigger Pack Tactics beside the dire wolf and retreats into the pines whenever the dire wolf backs off or falls.",
+  "attributes": {},
+  "statBlock": "wolf"
+}

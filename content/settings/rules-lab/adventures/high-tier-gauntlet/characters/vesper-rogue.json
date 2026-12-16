@@ -1,0 +1,48 @@
+{
+  "id": "vesper-rogue",
+  "name": "Vesper Silvershade",
+  "image": "",
+  "archetype": "Rogue",
+  "race": "Halfling",
+  "gender": "Female",
+  "appearance": "A nimble halfling in dark oiled leather armor carrying matte-black shortswords, daggers, and a recurve shortbow.",
+  "personality": "Wry, patient, and razor-sharp under fire.",
+  "background": "Master infiltrator who leverages Evasion, Uncanny Dodge, and Devious Strikes against legendary foes.",
+  "motivation": "Stay unseen, evade breath weapons, and land decisive Sneak Attacks.",
+  "behavior": "Uses cover and Cunning Action to slip behind defenses and apply Devious Strikes.",
+  "equipment": [
+    { "name": "Leather Armor" },
+    { "name": "Shortsword" },
+    { "name": "Shortbow" },
+    { "name": "Daggers" },
+    { "name": "Thieves' Tools" }
+  ],
+  "skills": ["Acrobatics", "Investigation", "Athletics", "Insight", "Sleight of Hand", "Stealth"],
+  "specialAbilities": ["Sneak Attack", "Cunning Strike", "Devious Strikes", "Evasion"],
+  "type": "pc",
+  "attributes": { "strength": 12, "dexterity": 20, "constitution": 18, "intelligence": 15, "wisdom": 10, "charisma": 8 },
+  "sheet": {
+    "class": "rogue",
+    "level": 14,
+    "subclass": "thief",
+    "species": "halfling",
+    "background": "criminal",
+    "languages": ["halfling", "common-sign-language", "draconic"],
+    "abilityScores": { "str": 12, "dex": 20, "con": 18, "int": 15, "wis": 10, "cha": 8 },
+    "classSkills": ["acrobatics", "investigation", "athletics", "insight"],
+    "expertise": ["sleight-of-hand", "stealth", "acrobatics", "investigation"],
+    "armor": "leather-armor",
+    "weapons": ["dagger", "shortsword", "shortbow"],
+    "weaponMasteries": ["dagger", "shortsword"],
+    "pack": [
+      { "id": "thieves-tools", "kind": "equipment" },
+      { "id": "poisoners-kit", "kind": "equipment" }
+    ],
+    "advancements": [
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "dex": 2 } },
+      { "level": 8, "feat": "ability-score-improvement", "abilities": { "dex": 1, "con": 1 } },
+      { "level": 10, "feat": "ability-score-improvement", "abilities": { "con": 2 } },
+      { "level": 12, "feat": "ability-score-improvement", "abilities": { "con": 2 } }
+    ]
+  }
+}

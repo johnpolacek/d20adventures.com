@@ -1,0 +1,14 @@
+{
+  "id": "merrow",
+  "type": "npc",
+  "name": "Tide-Vault Merrow",
+  "image": "",
+  "archetype": "Monster",
+  "race": "Monstrosity",
+  "appearance": "A hulking, barnacle-crusted aquatic brute carrying a barbed harpoon and jagged coral-studded claws.",
+  "personality": "Brutal, territorial, cunning in water.",
+  "motivation": "Drag surface intruders beneath the surface and guard the sunken coffer.",
+  "behavior": "Stays submerged behind sunken masonry, hurling its harpoon to pull foes into deep water and fighting with full mobility underwater.",
+  "attributes": {},
+  "statBlock": "merrow"
+}

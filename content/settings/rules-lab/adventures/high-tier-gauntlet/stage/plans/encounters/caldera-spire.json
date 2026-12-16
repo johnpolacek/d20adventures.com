@@ -1,0 +1,22 @@
+{
+  "encounterId": "caldera-spire",
+  "set": "rules-lab/caldera-spire",
+  "location": "The Caldera Spire",
+  "where": "the volcanic caldera rim beneath Cindermaw's obsidian crag",
+  "cast": [
+    { "id": "gideon-paladin", "name": "Gideon Sunward", "x": -1.2, "z": 5.5 },
+    { "id": "vesper-rogue", "name": "Vesper Silvershade", "x": -3.5, "z": 2.2 },
+    { "id": "taro-monk", "name": "Taro Windstep", "x": 1.2, "z": 5.0 },
+    { "id": "orin-bard", "name": "Orin Songweaver", "x": 0.0, "z": 7.0 },
+    { "id": "adult-red-dragon", "name": "Cindermaw", "x": 0.0, "z": -6.5, "raised": 7.6 }
+  ],
+  "party": [
+    { "id": "gideon-paladin", "x": -1.2, "z": 5.5 },
+    { "id": "vesper-rogue", "x": -3.5, "z": 2.2 },
+    { "id": "taro-monk", "x": 1.2, "z": 5.0 },
+    { "id": "orin-bard", "x": 0.0, "z": 7.0 }
+  ],
+  "spare": [
+    { "x": 2.5, "z": 7.0 }
+  ]
+}

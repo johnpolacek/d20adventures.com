@@ -1,0 +1,14 @@
+{
+  "id": "bandit-sentry",
+  "type": "npc",
+  "name": "Vault Sentry",
+  "image": "",
+  "archetype": "Scout",
+  "race": "Human",
+  "appearance": "A sharp-eyed mercenary scout in dark boiled leather with a hooded lantern and strung longbow.",
+  "personality": "Alert, suspicious, disciplined.",
+  "motivation": "Patrol the corridor sightlines, spot sneaking intruders, and guard the warded vault door.",
+  "behavior": "Sweeps the corridor with eyes and lantern, challenges movement in clear sightlines, and fires from cover if intruders break stealth.",
+  "attributes": {},
+  "statBlock": "scout"
+}

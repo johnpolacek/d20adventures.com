@@ -1,0 +1,47 @@
+{
+  "id": "gideon-paladin",
+  "name": "Gideon Sunward",
+  "image": "",
+  "archetype": "Paladin",
+  "race": "Human",
+  "gender": "Male",
+  "appearance": "Gideon is a silver-templed human paladin in gleaming chain mail and a gold-trimmed mantle, carrying a heavy shield and a finely balanced longsword.",
+  "personality": "Calm, decisive, and unwavering in crisis.",
+  "background": "Veteran Oath of Devotion champion whose Aura of Protection and Restoring Touch keep high-tier allies standing.",
+  "motivation": "Keep every comrade whole against overwhelming arcane and draconic threats.",
+  "behavior": "Uses Restoring Touch to clear debilitating conditions while holding the front line with Aura of Protection.",
+  "equipment": [
+    { "name": "Chain Mail" },
+    { "name": "Heater Shield" },
+    { "name": "Longsword" },
+    { "name": "Javelins (3)" }
+  ],
+  "skills": ["Persuasion", "Insight", "Deception", "Performance", "Animal Handling", "Medicine", "Athletics", "Intimidation"],
+  "specialAbilities": ["Lay on Hands", "Restoring Touch", "Aura of Protection"],
+  "type": "pc",
+  "attributes": { "strength": 20, "dexterity": 10, "constitution": 14, "intelligence": 8, "wisdom": 12, "charisma": 17 },
+  "sheet": {
+    "class": "paladin",
+    "level": 14,
+    "subclass": "oath-of-devotion",
+    "species": "human",
+    "background": "soldier",
+    "size": "Medium",
+    "languages": ["common-sign-language", "draconic"],
+    "abilityScores": { "str": 20, "dex": 10, "con": 14, "int": 8, "wis": 12, "cha": 17 },
+    "classSkills": ["persuasion", "insight"],
+    "otherSkills": ["deception", "performance", "animal-handling", "medicine"],
+    "feats": ["skilled"],
+    "armor": "chain-mail",
+    "shield": true,
+    "weapons": ["longsword", "javelin", "spear", "shortbow"],
+    "spells": ["cure-wounds", "heroism", "searing-smite", "bless", "command", "shining-smite", "prayer-of-healing", "revivify", "remove-curse", "lesser-restoration", "magic-weapon"],
+    "weaponMasteries": ["longsword", "javelin"],
+    "featureChoices": { "paladin-fighting-style": "archery" },
+    "advancements": [
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "str": 2 } },
+      { "level": 8, "feat": "ability-score-improvement", "abilities": { "str": 1, "cha": 1 } },
+      { "level": 12, "feat": "ability-score-improvement", "abilities": { "cha": 2 } }
+    ]
+  }
+}

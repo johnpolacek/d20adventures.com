@@ -1,0 +1,13 @@
+{
+  "id": "rules-lab/watchtower-hearth",
+  "title": "Ruined Watchtower",
+  "solids": [
+    { "kind": "rect", "x": 0, "z": -4.2, "hw": 1.4, "hd": 0.5, "ry": 0, "top": 1.0, "height": 1.0 }
+  ],
+  "doors": [],
+  "places": [
+    { "id": "tower-arch", "label": "the cracked archway", "x": 0, "z": 5 },
+    { "id": "collapsed-stair", "label": "the collapsed stair and footlocker", "x": -3, "z": -1 },
+    { "id": "blackened-hearth", "label": "the blackened stone hearth", "x": 0, "z": -4 }
+  ]
+}

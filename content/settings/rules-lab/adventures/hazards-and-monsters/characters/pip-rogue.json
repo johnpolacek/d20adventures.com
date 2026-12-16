@@ -1,0 +1,45 @@
+{
+  "id": "pip-rogue",
+  "name": "Pip Quickstep",
+  "image": "",
+  "type": "pc",
+  "race": "Halfling",
+  "archetype": "Rogue",
+  "gender": "Male",
+  "appearance": "A quick-handed halfling in soft leather armor with a belt roll of Thieves' Tools and two balanced daggers.",
+  "personality": "Inquisitive, nimble, and eager to inspect every lock and loose flagstone.",
+  "background": "Former locksmith's apprentice turned dungeon scout who prefers disarming a trap cleanly over triggering it.",
+  "motivation": "Crack every lock, spot every snare, and outsmart every ambush.",
+  "behavior": "Inspects chests, latches, and flagstones carefully before using Thieves' Tools or striking from cover.",
+  "equipment": [
+    { "name": "Leather Armor" },
+    { "name": "Two Daggers" },
+    { "name": "Sling" },
+    { "name": "Thieves' Tools" }
+  ],
+  "skills": ["Acrobatics", "Investigation", "Perception", "Sleight of Hand", "Stealth"],
+  "specialAbilities": ["Sneak Attack", "Thieves' Tools Expertise", "Lucky"],
+  "attributes": {
+    "strength": 10,
+    "dexterity": 16,
+    "constitution": 14,
+    "intelligence": 14,
+    "wisdom": 10,
+    "charisma": 12
+  },
+  "sheet": {
+    "class": "rogue",
+    "level": 1,
+    "species": "halfling",
+    "background": "criminal",
+    "abilityScores": { "str": 10, "dex": 16, "con": 14, "int": 14, "wis": 10, "cha": 12 },
+    "classSkills": ["acrobatics", "investigation", "perception", "persuasion"],
+    "expertise": ["stealth", "sleight-of-hand"],
+    "armor": "leather-armor",
+    "weapons": ["dagger", "sling"],
+    "weaponMasteries": ["dagger", "sling"],
+    "stock": { "carried": { "dagger": 2, "bullets-sling": 20 } },
+    "copper": 2000,
+    "pack": [{ "id": "thieves-tools", "kind": "equipment" }]
+  }
+}

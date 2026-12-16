@@ -1,0 +1,14 @@
+{
+  "id": "archmage",
+  "type": "npc",
+  "name": "Citadel Archmage",
+  "image": "",
+  "archetype": "Spellcaster",
+  "race": "Human",
+  "appearance": "A silver-robed arcane master wreathed in faint abjuration runes, carrying a brass-shod focus staff.",
+  "personality": "Calculating, aloof, merciless in arcane duels.",
+  "motivation": "Control the upper hall with high-level spells, counter enemy magic, and protect the sanctum.",
+  "behavior": "Maintains distance behind arcane defenses, casts Counterspell against rival casters, and deploys high-level control and evocation magic.",
+  "attributes": {},
+  "statBlock": "archmage"
+}

@@ -1,0 +1,60 @@
+{
+  "id": "rowan-fighter",
+  "name": "Rowan Ironstride",
+  "image": "",
+  "type": "pc",
+  "race": "Human",
+  "archetype": "Fighter",
+  "gender": "Male",
+  "appearance": "A broad-shouldered human fighter in chain mail with a battleaxe at his hip, an ash spear across his pack, a longbow, and a hooded brass lantern clipped to his belt.",
+  "personality": "Direct, practical, and disciplined in difficult terrain.",
+  "background": "Veteran cavalry escort and siege vanguard accustomed to water crossings, dark tunnels, and mounted patrols.",
+  "motivation": "Keep the party lit, armed with the right weapon for the terrain, and moving cleanly.",
+  "behavior": "Mounts up on open ground, switches to his spear underwater, lights his hooded lantern in darkness, and hauls heavy loads when needed.",
+  "equipment": [
+    { "name": "Chain Mail" },
+    { "name": "Shield" },
+    { "name": "Battleaxe" },
+    { "name": "Spear" },
+    { "name": "Longbow" },
+    { "name": "Hooded Lantern, Oil (2), Torches (3), Tinderbox, Crowbar" }
+  ],
+  "skills": ["Athletics", "Intimidation", "Perception", "Survival", "Animal Handling"],
+  "specialAbilities": ["Extra Attack", "Action Surge", "Second Wind", "Improved Critical"],
+  "attributes": {
+    "strength": 18,
+    "dexterity": 14,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 12,
+    "charisma": 10
+  },
+  "sheet": {
+    "class": "fighter",
+    "level": 5,
+    "subclass": "champion",
+    "species": "human",
+    "background": "soldier",
+    "abilityScores": { "str": 18, "dex": 14, "con": 14, "int": 10, "wis": 12, "cha": 10 },
+    "classSkills": ["animal-handling", "perception"],
+    "otherSkills": ["survival"],
+    "feats": ["alert"],
+    "featureChoices": { "fighter-fighting-style": "defense" },
+    "armor": "chain-mail",
+    "shield": true,
+    "weapons": ["battleaxe", "spear", "longbow"],
+    "weaponMasteries": ["battleaxe", "spear", "longbow"],
+    "stock": { "carried": { "arrows": 20 } },
+    "copper": 3000,
+    "pack": [
+      { "id": "lantern-hooded", "kind": "equipment" },
+      { "id": "oil", "kind": "equipment", "count": 2 },
+      { "id": "torch", "kind": "equipment", "count": 3 },
+      { "id": "tinderbox", "kind": "equipment" },
+      { "id": "crowbar", "kind": "equipment" }
+    ],
+    "advancements": [
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "str": 2 } }
+    ]
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "id": "sera-wizard",
+  "name": "Sera Brightglass",
+  "image": "",
+  "type": "pc",
+  "race": "Elf",
+  "archetype": "Wizard",
+  "gender": "Female",
+  "appearance": "A poised elf wizard in midnight-blue traveling robes with a crystal focus orb and silver-clasped spellbook.",
+  "personality": "Analytical, curious, and methodical with magical wards and illumination.",
+  "background": "Arcane field researcher testing environmental wards, abjurations, and elemental magic.",
+  "motivation": "Probe every ward, lock, and hazard with precise spellcraft.",
+  "behavior": "Uses Detect Magic and Knock on sealed doors, Light or Daylight in darkness, and Fly or Alter Self for extreme terrain.",
+  "equipment": [
+    { "name": "Arcane Focus Staff" },
+    { "name": "Spellbook" },
+    { "name": "Dagger" }
+  ],
+  "skills": ["Arcana", "History", "Investigation", "Insight", "Perception"],
+  "specialAbilities": ["Arcane Recovery", "Potent Cantrip", "Darkvision"],
+  "attributes": {
+    "strength": 8,
+    "dexterity": 14,
+    "constitution": 14,
+    "intelligence": 18,
+    "wisdom": 12,
+    "charisma": 10
+  },
+  "sheet": {
+    "class": "wizard",
+    "level": 5,
+    "subclass": "evoker",
+    "species": "elf",
+    "background": "sage",
+    "abilityScores": { "str": 8, "dex": 14, "con": 14, "int": 18, "wis": 12, "cha": 10 },
+    "classSkills": ["insight", "investigation"],
+    "expertise": ["arcana"],
+    "weapons": ["quarterstaff", "dagger"],
+    "cantrips": ["fire-bolt", "light", "mage-hand", "ray-of-frost"],
+    "spellbook": [
+      "detect-magic",
+      "mage-armor",
+      "shield",
+      "burning-hands",
+      "magic-missile",
+      "find-familiar",
+      "identify",
+      "comprehend-languages",
+      "alter-self",
+      "arcane-lock",
+      "knock",
+      "misty-step",
+      "darkness",
+      "fireball",
+      "fly",
+      "dispel-magic",
+      "water-breathing"
+    ],
+    "spells": ["detect-magic", "mage-armor", "shield", "alter-self", "arcane-lock", "knock", "misty-step", "fireball", "fly"],
+    "copper": 2500,
+    "advancements": [
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "int": 2 } }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "mimic",
+  "type": "npc",
+  "name": "Reliquary Mimic",
+  "image": "",
+  "archetype": "Monster",
+  "race": "Monstrosity",
+  "appearance": "In its resting guise, an iron-banded reliquary chest dusted with cobwebs; when disturbed, its lid splits into rows of jagged teeth and sticky violet pseudopods.",
+  "personality": "Patient, deceptive, voracious.",
+  "motivation": "Wait motionless until a greedy hand touches its lid, then snare and devour.",
+  "behavior": "Remains indistinguishable from an antique reliquary chest until touched, struck, or prodded with flame; adheres to the first hero who grabs it and fights fiercely until slain.",
+  "attributes": {},
+  "statBlock": "mimic"
+}

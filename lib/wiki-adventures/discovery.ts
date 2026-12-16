@@ -17,6 +17,13 @@ export type LocalWikiAdventureOverride = {
   featured?: boolean
   video?: string
   demo?: boolean
+  /** True for internal rules-coverage / test adventures excluded from public discovery by default. */
+  internal?: boolean
+}
+
+export type DiscoverLocalWikiOptions = {
+  /** Include adventures marked `internal: true` in adventure.md (for headless evals and rules tests only). */
+  includeInternal?: boolean
 }
 
 export type DiscoveredAdventureDefinition = {
@@ -30,6 +37,7 @@ export type DiscoveredAdventureDefinition = {
   featured?: boolean
   video?: string
   demo?: boolean
+  internal?: boolean
   layout: AdventureLayoutKind
   adventureDir: string
 }
@@ -231,11 +239,16 @@ export function resolveAdventureSourceRoots(
 /**
  * Discover every adventure under `content/settings/<settingId>/adventures/<planId>/adventure.md`.
  * Zero TypeScript edits are required to register a new adventure folder.
+ * Adventures with `internal: true` are excluded unless `options.includeInternal` is set.
  */
-export function discoverLocalWikiAdventures(rootDir = process.cwd()): DiscoveredAdventureDefinition[] {
+export function discoverLocalWikiAdventures(
+  rootDir = process.cwd(),
+  options?: DiscoverLocalWikiOptions
+): DiscoveredAdventureDefinition[] {
   const settingsRoot = join(rootDir, "content/settings")
   if (!existsSync(settingsRoot)) return []
 
+  const includeInternal = options?.includeInternal === true
   const results: DiscoveredAdventureDefinition[] = []
   for (const settingEntry of readdirSync(settingsRoot, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     if (!settingEntry.isDirectory() || settingEntry.name.startsWith(".")) continue
@@ -253,6 +266,8 @@ export function discoverLocalWikiAdventures(rootDir = process.cwd()): Discovered
       const key = `${settingId}/${planId}`
       const override = ADVENTURE_OVERRIDES[key]
       const frontmatter = readAdventureFrontmatter(adventureMdAbs)
+      const internal = override?.internal ?? (frontmatter.internal === true ? true : undefined)
+      if (internal && !includeInternal) continue
       const layout: AdventureLayoutKind =
         override?.layout ?? (existsSync(join(advAbsDir, "stage")) || existsSync(join(advAbsDir, "locations")) ? "v2" : "v1")
 
@@ -286,6 +301,7 @@ export function discoverLocalWikiAdventures(rootDir = process.cwd()): Discovered
         ...(featured ? { featured } : {}),
         ...(video ? { video } : {}),
         ...(demo ? { demo } : {}),
+        ...(internal ? { internal } : {}),
         layout,
         adventureDir: toPosixPath(posix.join("content/settings", settingId, "adventures", planId)),
       })

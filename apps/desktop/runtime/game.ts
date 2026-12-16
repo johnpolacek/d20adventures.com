@@ -229,7 +229,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
   // The saved adventure's pack as the GM reads it, with the story so far in its premise.
   const told = (plan: string) => withStory(packFor(plan), store.state?.adventure.planId === plan ? store.state.story : undefined)
   const content: Content = {
-    isWikiAdventure: (setting, plan) => setting === "realm-of-myr" && plan in packs,
+    isWikiAdventure: (setting, plan) => plan in packs && (!setting || packs[plan].artifacts.manifest.settingId === setting),
     loadWikiRuntime: async (_setting, plan) => told(plan),
     loadPlan: async (_setting, plan) => buildAdventurePlanViewFromArtifacts(told(plan).artifacts),
     loadLegacyPlan: async () => null,
@@ -412,7 +412,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
         adventure: {
           _id: id,
           title: artifacts.manifest.title,
-          settingId: "realm-of-myr",
+          settingId: artifacts.manifest.settingId,
           planId: plan,
           ownerId: "local-player",
           playerIds: ["local-player"],
@@ -528,7 +528,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
           if (now._id !== turn._id || now.story.length !== told || now.reaction) break
           const next = spotlightActor(now, spotlight)
           if (!next) {
-            await core.advanceTurn({ turnId: turn._id, settingId: "realm-of-myr", adventurePlanId: store.state!.adventure.planId })
+            await core.advanceTurn({ turnId: turn._id, settingId: store.state!.adventure.settingId, adventurePlanId: store.state!.adventure.planId })
             break
           }
           if (!isOpenSpotlight(now, spotlight) && isHumanOwnedSummon(next, now.characters)) break
@@ -537,7 +537,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
         }
       }
       // Deliberately let the new encounter's intro be read before the next NPC action.
-      else await core.advanceTurn({ turnId: turn._id, settingId: "realm-of-myr", adventurePlanId: store.state!.adventure.planId })
+      else await core.advanceTurn({ turnId: turn._id, settingId: store.state!.adventure.settingId, adventurePlanId: store.state!.adventure.planId })
     } else {
       const actor = canActInTurn(turn, command.characterId, spotlight)
       if (!actor) throw new Error("It is another character's turn.")

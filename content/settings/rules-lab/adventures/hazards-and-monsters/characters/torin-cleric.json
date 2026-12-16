@@ -1,0 +1,45 @@
+{
+  "id": "torin-cleric",
+  "name": "Torin Stonehand",
+  "image": "",
+  "type": "pc",
+  "race": "Dwarf",
+  "archetype": "Cleric",
+  "gender": "Male",
+  "appearance": "A broad-shouldered dwarf cleric in a steel chain shirt with a round shield, warhammer, and iron lantern clipped to his belt.",
+  "personality": "Measured, observant of old stonework, and resolute against undead.",
+  "background": "Temple mason and ward-keeper who combines dwarven stonework sense with radiant prayers.",
+  "motivation": "Hold the line against undead and uncover hidden stone caches safely.",
+  "behavior": "Checks stonework seams, shields allies, and brings radiant magic against restless dead.",
+  "equipment": [
+    { "name": "Chain Shirt" },
+    { "name": "Shield" },
+    { "name": "Warhammer" },
+    { "name": "Holy Symbol" }
+  ],
+  "skills": ["Insight", "Medicine", "Persuasion", "Religion"],
+  "specialAbilities": ["Stonecunning", "Spellcasting", "Darkvision"],
+  "attributes": {
+    "strength": 14,
+    "dexterity": 10,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 16,
+    "charisma": 12
+  },
+  "sheet": {
+    "class": "cleric",
+    "level": 1,
+    "species": "dwarf",
+    "background": "acolyte",
+    "abilityScores": { "str": 14, "dex": 10, "con": 14, "int": 10, "wis": 16, "cha": 12 },
+    "classSkills": ["medicine", "persuasion"],
+    "featureChoices": { "cleric-divine-order": "protector" },
+    "armor": "chain-shirt",
+    "shield": true,
+    "weapons": ["warhammer"],
+    "cantrips": ["guidance", "light", "sacred-flame"],
+    "spells": ["guiding-bolt", "healing-word", "shield-of-faith", "bless"],
+    "copper": 1500
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "giant-frog",
+  "type": "npc",
+  "name": "River Giant Frog",
+  "image": "",
+  "archetype": "Beast",
+  "race": "Giant Frog",
+  "appearance": "A slick, mottled river frog the size of a mastiff, crouched low on mossy planks with a pulsing throat.",
+  "personality": "Skittish, greedy, quick to leap.",
+  "motivation": "Snap at small prey and scatter when the bigger toad backs down.",
+  "behavior": "Leaps from the reed bank to flank alongside the giant toad; splashes off into the river if the giant toad retreats or dies.",
+  "attributes": {},
+  "statBlock": "giant-frog"
+}

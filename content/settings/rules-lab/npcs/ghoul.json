@@ -1,0 +1,14 @@
+{
+  "id": "ghoul",
+  "type": "npc",
+  "name": "Ossuary Ghoul",
+  "image": "",
+  "archetype": "Monster",
+  "race": "Undead",
+  "appearance": "A gaunt, grave-pale scavenger wrapped in shredded burial linen, its jagged claws coated in crypt dust.",
+  "personality": "Ravenous, cunning, feral.",
+  "motivation": "Tear into the living who disturb the forgotten ossuary.",
+  "behavior": "Crouches among the bone niches until intruders step past the archway, then lunges with paralyzing claws at isolated targets.",
+  "attributes": {},
+  "statBlock": "ghoul"
+}

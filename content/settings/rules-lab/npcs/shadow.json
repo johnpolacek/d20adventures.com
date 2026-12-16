@@ -1,0 +1,14 @@
+{
+  "id": "shadow",
+  "type": "npc",
+  "name": "Crypt Shadow",
+  "image": "",
+  "archetype": "Monster",
+  "race": "Undead",
+  "appearance": "A ragged, cold silhouette peeling away from the ossuary stonework like ink in water, with two pale pinpricks of frost where eyes should be.",
+  "personality": "Silent, spiteful, hungry for warmth.",
+  "motivation": "Drain the strength of anyone carrying light into the forgotten crypt.",
+  "behavior": "Hugs the dim walls and flanks torchbearers, draining strength while avoiding bright radiant bursts when possible.",
+  "attributes": {},
+  "statBlock": "shadow"
+}

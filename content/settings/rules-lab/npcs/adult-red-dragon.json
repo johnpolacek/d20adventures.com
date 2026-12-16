@@ -1,0 +1,14 @@
+{
+  "id": "adult-red-dragon",
+  "type": "npc",
+  "name": "Cindermaw",
+  "image": "",
+  "archetype": "Dragon",
+  "race": "Adult Red Dragon",
+  "appearance": "A towering crimson dragon wreathed in furnace heat, armored in overlapping obsidian-edged scales.",
+  "personality": "Imperious, wrathful, tactically ruthless.",
+  "motivation": "Incinerate challengers from above and spend Legendary Resistances only against fight-ending effects.",
+  "behavior": "Uses flight, Fire Breath, Legendary Actions, and Legendary Resistances to dominate the caldera ridge.",
+  "attributes": {},
+  "statBlock": "adult-red-dragon"
+}

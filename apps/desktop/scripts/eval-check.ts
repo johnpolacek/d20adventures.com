@@ -179,10 +179,12 @@ export async function validateEvalSuites(suite: Suite = "all") {
     for (const [id, plan] of Object.entries(plans)) {
       try {
         const pack = getPack(plan.adventure)
-        const charPath = (hero: string) => join(here, `../../../content/settings/realm-of-myr/adventures/${plan.adventure}/characters/${hero}.json`)
-        if (!existsSync(charPath(plan.hero))) errors.push(`playtest-plan ${id}: missing hero "${plan.hero}"`)
+        const settingId = pack.artifacts.manifest.settingId || "realm-of-myr"
+        const charPath = (hero: string) => join(here, `../../../content/settings/${settingId}/adventures/${plan.adventure}/characters/${hero}.json`)
+        const hasHero = (hero: string) => existsSync(charPath(hero)) || Boolean(pack.artifacts.characterSheets.premadeCharacters[hero])
+        if (!hasHero(plan.hero)) errors.push(`playtest-plan ${id}: missing hero "${plan.hero}"`)
         for (const member of plan.party ?? []) {
-          if (!existsSync(charPath(member))) errors.push(`playtest-plan ${id}: missing party hero "${member}"`)
+          if (!hasHero(member)) errors.push(`playtest-plan ${id}: missing party hero "${member}"`)
         }
         const then = (plan as PlaytestPlan & { then?: string }).then
         if (then && !plans[then]) errors.push(`playtest-plan ${id}: goes on to unknown plan "${then}"`)

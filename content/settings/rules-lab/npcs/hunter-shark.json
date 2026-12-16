@@ -1,0 +1,14 @@
+{
+  "id": "hunter-shark",
+  "type": "npc",
+  "name": "Reef Hunter Shark",
+  "image": "",
+  "archetype": "Beast",
+  "race": "Hunter Shark",
+  "appearance": "A twelve-foot slate-grey reef shark with scarred pectoral fins cruising silently through the submerged vault.",
+  "personality": "Relentless, blood-driven, territorial.",
+  "motivation": "Circle intruders in deep water and strike anyone bleeding.",
+  "behavior": "Uses its Swim Speed to weave between drowned columns and lunges at swimming intruders, pressing attacks against wounded prey.",
+  "attributes": {},
+  "statBlock": "hunter-shark"
+}

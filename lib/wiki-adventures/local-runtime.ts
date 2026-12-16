@@ -23,6 +23,8 @@ export type LocalWikiAdventureDefinition = {
   video?: string
   /** The demo: the one adventure the site's own GM runs, in a browser. Every other is hosted from the desktop app. */
   demo?: boolean
+  /** True for internal rules-coverage / test adventures excluded from public pages, catalogs, and release bundles. */
+  internal?: boolean
 }
 
 export type LocalWikiContentRef = {
@@ -45,8 +47,29 @@ export function getAllLocalWikiAdventures(): LocalWikiAdventureDefinition[] {
 
 export const LOCAL_WIKI_ADVENTURES: LocalWikiAdventureDefinition[] = discoverLocalWikiAdventures()
 
-export function getLocalWikiAdventureDefinition(settingId: string, planId: string): LocalWikiAdventureDefinition | null {
-  return getAllLocalWikiAdventures().find((definition) => definition.settingId === settingId && definition.planId === planId) ?? null
+export function getLocalWikiAdventureDefinition(
+  settingId: string,
+  planId: string,
+  options?: { includeInternal?: boolean }
+): LocalWikiAdventureDefinition | null {
+  const list = options?.includeInternal ? discoverLocalWikiAdventures(process.cwd(), { includeInternal: true }) : getAllLocalWikiAdventures()
+  return list.find((definition) => definition.settingId === settingId && definition.planId === planId) ?? null
+}
+
+/**
+ * Find any local wiki adventure by planId (preferring `settingId` when given), optionally including
+ * `internal: true` rules-coverage adventures. Intended for headless evals and test runners.
+ */
+export function findLocalWikiAdventureDefinition(
+  planId: string,
+  options?: { settingId?: string; includeInternal?: boolean; rootDir?: string }
+): LocalWikiAdventureDefinition | null {
+  const all = discoverLocalWikiAdventures(options?.rootDir ?? process.cwd(), { includeInternal: options?.includeInternal })
+  if (options?.settingId) {
+    const exact = all.find((definition) => definition.settingId === options.settingId && definition.planId === planId)
+    if (exact) return exact
+  }
+  return all.find((definition) => definition.planId === planId) ?? null
 }
 
 /**
@@ -77,8 +100,12 @@ export function settingHasLocalWikiAdventures(settingId: string): boolean {
   return getAllLocalWikiAdventures().some((definition) => definition.settingId === settingId)
 }
 
-export function loadLocalWikiAdventureRuntime(settingId: string, planId: string): { definition: LocalWikiAdventureDefinition; artifacts: RuntimeArtifacts; contentRef: LocalWikiContentRef } {
-  const definition = getLocalWikiAdventureDefinition(settingId, planId)
+export function loadLocalWikiAdventureRuntime(
+  settingId: string,
+  planId: string,
+  options?: { includeInternal?: boolean }
+): { definition: LocalWikiAdventureDefinition; artifacts: RuntimeArtifacts; contentRef: LocalWikiContentRef } {
+  const definition = getLocalWikiAdventureDefinition(settingId, planId, options)
   if (!definition) {
     throw new Error(`No local wiki adventure is registered for ${settingId}/${planId}`)
   }

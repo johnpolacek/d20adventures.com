@@ -1,0 +1,22 @@
+{
+  "encounterId": "submerged-cistern",
+  "set": "rules-lab/submerged-cistern",
+  "location": "The Submerged Cistern",
+  "where": "the deep flooded cistern basin",
+  "cast": [
+    { "id": "rowan-fighter", "name": "Rowan Ironstride", "x": -1.0, "z": 2.0 },
+    { "id": "sera-wizard", "name": "Sera Brightglass", "x": 0.0, "z": 6.0 },
+    { "id": "nyx-rogue", "name": "Nyx Shadowstep", "x": 1.5, "z": 2.5 },
+    { "id": "hunter-shark", "name": "Reef Hunter Shark", "x": -2.5, "z": -2.5 },
+    { "id": "merrow", "name": "Tide-Vault Merrow", "x": 2.0, "z": -5.0 }
+  ],
+  "party": [
+    { "id": "rowan-fighter", "x": -1.0, "z": 2.0 },
+    { "id": "sera-wizard", "x": 0.0, "z": 6.0 },
+    { "id": "nyx-rogue", "x": 1.5, "z": 2.5 }
+  ],
+  "spare": [
+    { "x": -2.0, "z": 6.0 },
+    { "x": 2.0, "z": 6.0 }
+  ]
+}

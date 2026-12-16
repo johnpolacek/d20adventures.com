@@ -1,0 +1,14 @@
+{
+  "id": "giant-toad",
+  "type": "npc",
+  "name": "River Giant Toad",
+  "image": "",
+  "archetype": "Beast",
+  "race": "Giant Toad",
+  "appearance": "A bloated, river-green amphibian as wide as a skiff, covered in glistening warts with amber eyes bulging above the reeds.",
+  "personality": "Sluggish, territorial, perpetually hungry.",
+  "motivation": "Claim the flooded boathouse and snap up anything moving within reach.",
+  "behavior": "Waits half-submerged among rotting pilings, lunging to bite or swallow anyone who wades near the strongbox; retreats into the deep channel if badly wounded or fed rations.",
+  "attributes": {},
+  "statBlock": "giant-toad"
+}

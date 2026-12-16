@@ -110,7 +110,7 @@ function hostContent(packs: Packs): Content {
     return pack
   }
   return {
-    isWikiAdventure: (setting, plan) => setting === "realm-of-myr" && plan in packs,
+    isWikiAdventure: (setting, plan) => plan in packs && (!setting || packs[plan].artifacts.manifest.settingId === setting),
     loadWikiRuntime: async (_setting, plan) => packFor(plan),
     loadPlan: async (_setting, plan) => buildAdventurePlanViewFromArtifacts(packFor(plan).artifacts),
     loadLegacyPlan: async () => null,

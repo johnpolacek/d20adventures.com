@@ -1,0 +1,22 @@
+{
+  "encounterId": "the-old-watchtower",
+  "set": "rules-lab/watchtower-hearth",
+  "location": "Ruined Watchtower",
+  "where": "the dim hearth chamber of the ruined watchtower",
+  "cast": [
+    { "id": "kestrel-ranger", "name": "Kestrel", "x": -1.2, "z": 4.2 },
+    { "id": "pip-rogue", "name": "Pip Quickstep", "x": 1.2, "z": 4.2 },
+    { "id": "torin-cleric", "name": "Torin Stonehand", "x": 0, "z": 3.6 },
+    { "id": "dire-wolf", "name": "Scarred Dire Wolf", "x": -1.5, "z": -1.2 },
+    { "id": "wolf", "name": "Timber Wolf", "x": 1.8, "z": -0.8 }
+  ],
+  "party": [
+    { "id": "kestrel-ranger", "x": -1.2, "z": 4.2 },
+    { "id": "pip-rogue", "x": 1.2, "z": 4.2 },
+    { "id": "torin-cleric", "x": 0, "z": 3.6 }
+  ],
+  "spare": [
+    { "x": -2.2, "z": 4.8 },
+    { "x": 2.2, "z": 4.8 }
+  ]
+}

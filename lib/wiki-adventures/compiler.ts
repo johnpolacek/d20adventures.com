@@ -48,6 +48,8 @@ const adventureFrontmatterSchema = z.object({
   // The level the adventure is played at. 1 where none is given.
   level: z.number().int().min(1).max(20).optional(),
   playerDeath: z.boolean().optional(),
+  // Internal rules-coverage / test adventure: excluded from public discovery, site pages, and release bundles.
+  internal: z.boolean().optional(),
   strangers: z.boolean().optional(),
   heroHookPrompt: z.string().min(1).optional(),
   rescue: z.object({ encounter: z.string().min(1) }).optional(),
@@ -661,6 +663,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
     nextAdventureId: adventure?.nextAdventure,
     level: adventure?.level,
     playerDeath: adventure?.playerDeath,
+    ...(adventure?.internal ? { internal: true as const } : {}),
     strangers: adventure?.strangers,
     rescue: adventure?.rescue && { encounterId: adventure.rescue.encounter },
     ...(adventure?.worldFlags ? { worldFlags: adventure.worldFlags } : {}),

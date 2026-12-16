@@ -1,0 +1,42 @@
+{
+  "id": "rules-lab/parapet-ridge",
+  "title": "The Parapet Ridge",
+  "solids": [
+    { "kind": "rect", "x": -2.5, "z": 1.5, "hw": 1.2, "hd": 0.35, "ry": 0, "top": 1.1, "height": 1.1 },
+    { "kind": "rect", "x": 2.5, "z": 1.5, "hw": 1.2, "hd": 0.35, "ry": 0, "top": 1.1, "height": 1.1 }
+  ],
+  "doors": [],
+  "places": [
+    { "id": "lower-terrace", "label": "the gravel lower terrace", "x": 0, "z": 4.5 },
+    { "id": "stone-merlons", "label": "the low stone barricade", "x": -2.5, "z": 2.2 },
+    { "id": "upper-parapet", "label": "the twenty-foot upper parapet", "x": 0, "z": -5.5 }
+  ],
+  "levels": [
+    {
+      "id": "upper-parapet-deck",
+      "label": "Upper Stone Parapet",
+      "elevation": 6.1,
+      "dropEdge": true,
+      "polygon": [
+        { "x": -8, "z": -3 },
+        { "x": 8, "z": -3 },
+        { "x": 8, "z": -9 },
+        { "x": -8, "z": -9 }
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "id": "west-stone-stair",
+      "kind": "stairs",
+      "from": { "x": -6.5, "z": -1.5, "y": 0 },
+      "to": { "x": -6.5, "z": -4.0, "y": 6.1 }
+    },
+    {
+      "id": "east-iron-ladder",
+      "kind": "ladder",
+      "from": { "x": 6.5, "z": -2.2, "y": 0 },
+      "to": { "x": 6.5, "z": -3.4, "y": 6.1 }
+    }
+  ]
+}

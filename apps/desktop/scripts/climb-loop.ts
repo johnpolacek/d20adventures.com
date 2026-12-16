@@ -1084,8 +1084,9 @@ const meteredFresh = (m?: { tokens?: { input: number; output: number; cacheWrite
   m?.tokens ? m.tokens.input + m.tokens.output + m.tokens.cacheWrite : (m?.fresh ?? 0)
 
 /** Loads and compiles an adventure pack directly from `repoDir` so on-disk markdown edits take effect immediately. */
-function loadPackFromRepo(repoDir: string, adventureId: string, settingId = "realm-of-myr"): Pack {
-  const def = discoverLocalWikiAdventures(repoDir).find((d) => d.settingId === settingId && d.planId === adventureId)
+function loadPackFromRepo(repoDir: string, adventureId: string, settingId?: string): Pack {
+  const all = discoverLocalWikiAdventures(repoDir, { includeInternal: true })
+  const def = (settingId ? all.find((d) => d.settingId === settingId && d.planId === adventureId) : undefined) ?? all.find((d) => d.planId === adventureId)
   if (!def) return loadPack(adventureId)
   const files = readDiscoveredAdventureSourceFiles(def, repoDir)
   const artifacts = compileAdventureSourceTree(files, {

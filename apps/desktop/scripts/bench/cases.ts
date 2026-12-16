@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process"
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { type Cases, casesSchema, checkOf, outlineSent, type PlanCase, type ProbeCase, type SentFile, sentFileSchema, suites } from "@d20/bench"
@@ -74,12 +74,22 @@ function adventureOf(id: string): Adventure {
   const known = adventures.get(id)
   if (known) return known
   const pack = loadPack(id) as unknown as {
-    artifacts: { manifest: { title: string }; encounters: Record<string, { title: string }>; characterSheets: { npcs: Record<string, { sheet: { id: string; name: string } }> } }
+    artifacts: {
+      manifest: { title: string; settingId: string }
+      encounters: Record<string, { title: string }>
+      characterSheets: {
+        npcs: Record<string, { sheet: { id: string; name: string } }>
+        premadeCharacters?: Record<string, { sheet: { id: string; name: string } }>
+      }
+    }
   }
-  const dir = join(root, "content/settings/realm-of-myr/adventures", id, "characters")
-  const heroes = readdirSync(dir)
-    .filter((f) => f.endsWith(".json"))
-    .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as { id: string; name: string })
+  const settingId = pack.artifacts.manifest.settingId || "realm-of-myr"
+  const dir = join(root, "content/settings", settingId, "adventures", id, "characters")
+  const heroes = existsSync(dir)
+    ? readdirSync(dir)
+        .filter((f) => f.endsWith(".json"))
+        .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as { id: string; name: string })
+    : Object.values(pack.artifacts.characterSheets.premadeCharacters ?? {}).map((c) => c.sheet)
   const made: Adventure = {
     title: pack.artifacts.manifest.title,
     encounters: Object.fromEntries(Object.entries(pack.artifacts.encounters).map(([key, e]) => [key, e.title])),
