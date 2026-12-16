@@ -24,14 +24,17 @@ import type { FeatureView, RollView } from "./roll-view"
 const SWAP_MS = 150
 const SHOW_MS = 260
 
-function Control({ label, children, ...rest }: Omit<ButtonProps, "variant" | "size"> & { label: string; children: ReactNode }) {
+function Control({ label, children, className, ...rest }: Omit<ButtonProps, "variant" | "size"> & { label: string; children: ReactNode }) {
   return (
     <Tip label={label}>
       <Button
         variant="plain"
         type="button"
         aria-label={label}
-        className="stage-navy grid h-7 w-7 place-items-center rounded-full border border-foreground/25 text-foreground transition-[filter,border-color,background-color,scale] duration-150 ease-snap hover:border-accent enabled:active:scale-90 disabled:cursor-default disabled:opacity-35 [&_svg]:h-3 [&_svg]:w-3"
+        className={cn(
+          "stage-navy grid h-7 w-7 place-items-center rounded-full border border-foreground/25 text-foreground transition-[filter,border-color,background-color,scale] duration-150 ease-snap hover:border-accent enabled:active:scale-90 disabled:cursor-default disabled:opacity-35 [&_svg]:h-3 [&_svg]:w-3",
+          className
+        )}
         {...rest}
       >
         {children}
@@ -84,6 +87,7 @@ export function Narration({
   canBack = false,
   rounds,
   onNow,
+  voice,
   className,
   style,
   onAnimationEnd,
@@ -121,6 +125,9 @@ export function Narration({
   rounds?: { onPrev?: () => void; onNext?: () => void }
   // While a past round is read: back to the round in play.
   onNow?: () => void
+  // The narrator's speaker, where there is a narrator to turn on and off. `status` is a voice on its way, in a few
+  // words, shown by the heading.
+  voice?: { on: boolean; status?: string | null; onToggle: () => void }
 }) {
   const [shown, setShown] = useState(text)
   const [shownRoll, setShownRoll] = useState(roll)
@@ -237,6 +244,12 @@ export function Narration({
             </span>
           )}
           <span className="ml-auto flex shrink-0 items-center gap-2">
+            {/* In the heading's row, so the controls below never move as it comes and goes. */}
+            {voice?.status && (
+              <span className="text-muted-foreground" role="status">
+                {voice.status}
+              </span>
+            )}
             {held && <span className="text-muted-foreground">Paused</span>}
             {onNow && (
               <Button
@@ -319,6 +332,14 @@ export function Narration({
             ))}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
+            {voice && (
+              <Control label={voice.on ? "Turn the Narrator Off" : "Turn the Narrator On"} aria-pressed={voice.on} onClick={voice.onToggle}>
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+                  <path d="M1.6 4.6h1.7l2.5-2.1v7L3.3 7.4H1.6z" />
+                  {voice.on ? <path d="M7.6 4.4a2.3 2.3 0 0 1 0 3.2M9.1 3a4.3 4.3 0 0 1 0 6" /> : <path d="m7.9 4.6 2.6 2.8M10.5 4.6 7.9 7.4" />}
+                </svg>
+              </Control>
+            )}
             <Control
               label="Replay the turn"
               onClick={() => {

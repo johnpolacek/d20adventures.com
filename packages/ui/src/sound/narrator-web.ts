@@ -1,9 +1,17 @@
 "use client"
 
-import type { NarratorClip, NarratorEngine } from "./narrator"
+import type { NarratorClip, NarratorDownload, NarratorEngine } from "./narrator"
 
 // The narrator engine for a browser (narrator-worker.ts). Only where the graphics card can run it: without WebGPU it is
-// slower than speech, and there is no narrator.
+// slower than speech. A browser without one still gets the engine, which says it is not supported, so the setting can
+// tell the player why there is no narrator.
+
+// The voice's size as the player is told it, and where transformers.js keeps it once fetched.
+const MEGABYTES = 330
+const MODEL = "Kokoro-82M-v1.0-ONNX"
+const CACHE = "transformers-cache"
+// A browser that never answers about its graphics card has none, as far as the narrator goes.
+const ADAPTER_MS = 2500
 
 let share: number | null = null
 const listeners = new Set<() => void>()
@@ -35,9 +43,21 @@ export type WebNarratorState =
 export interface BrowserNarratorDeps {
   createWorker: () => NarratorWorkerLike
   requestAdapter: () => Promise<unknown>
+  // Whether the voice is already kept in this browser. Never, when not given.
+  cached?: () => Promise<boolean>
 }
 
-export function createBrowserNarrator(deps: BrowserNarratorDeps): NarratorEngine & { state: () => WebNarratorState } {
+async function voiceCached(): Promise<boolean> {
+  try {
+    if (typeof caches === "undefined" || !(await caches.has(CACHE))) return false
+    const kept = await (await caches.open(CACHE)).keys()
+    return kept.some((r) => r.url.includes(MODEL) && r.url.endsWith(".onnx"))
+  } catch {
+    return false
+  }
+}
+
+export function createBrowserNarrator(deps: BrowserNarratorDeps): NarratorEngine & { state: () => WebNarratorState; download: NarratorDownload } {
   let state: WebNarratorState = { kind: "idle" }
   let next = 0
   const waiting = new Map<number, { resolve: (c: NarratorClip) => void; reject: (e: Error) => void }>()
@@ -96,10 +116,33 @@ export function createBrowserNarrator(deps: BrowserNarratorDeps): NarratorEngine
   }
 
   const currentState = () => state
+
+  // Asked once: the answer does not change while the page is up.
+  let supported: Promise<boolean> | null = null
+  const download: NarratorDownload = {
+    megabytes: MEGABYTES,
+    share: voiceDownload,
+    onShare: onVoiceDownload,
+    supported: () =>
+      (supported ??= Promise.race([
+        deps.requestAdapter().then(Boolean, () => false),
+        new Promise<boolean>((r) => setTimeout(() => r(false), ADAPTER_MS)),
+      ])),
+    cached: () => (deps.cached ? deps.cached() : Promise.resolve(false)),
+    cancel: () => {
+      if (state.kind !== "loading") return
+      const prev = state
+      state = { kind: "idle" }
+      tell(null)
+      prev.settle.reject(new Error("Narrator load cancelled."))
+      prev.worker.terminate()
+    },
+  }
   const activeWorker = (): NarratorWorkerLike | null => (state.kind === "loading" || state.kind === "ready" ? state.worker : null)
 
   return {
     state: () => state,
+    download,
     load: () => {
       if (state.kind === "ready") return Promise.resolve()
       if (state.kind === "loading") return state.ready
@@ -110,6 +153,8 @@ export function createBrowserNarrator(deps: BrowserNarratorDeps): NarratorEngine
         resolveReady = resolve
         rejectReady = reject
       })
+      // A load that fails or is stopped before the worker is asked never waits on this.
+      loadedPromise.catch(() => {})
       const ready = (async () => {
         // A browser that names WebGPU but has no adapter for it, as some do, has no narrator either.
         if (!(await deps.requestAdapter().catch(() => null))) {
@@ -147,10 +192,11 @@ export function createBrowserNarrator(deps: BrowserNarratorDeps): NarratorEngine
 }
 
 export function browserNarrator(): NarratorEngine | null {
-  if (typeof Worker === "undefined" || typeof navigator === "undefined" || !("gpu" in navigator)) return null
-  const gpu = (navigator as Navigator & { gpu: { requestAdapter: () => Promise<unknown> } }).gpu
+  if (typeof Worker === "undefined" || typeof navigator === "undefined") return null
+  const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu
   return createBrowserNarrator({
     createWorker: () => new Worker(new URL("./narrator-worker.ts", import.meta.url), { type: "module" }) as unknown as NarratorWorkerLike,
-    requestAdapter: () => gpu.requestAdapter(),
+    requestAdapter: () => (gpu ? gpu.requestAdapter() : Promise.resolve(null)),
+    cached: voiceCached,
   })
 }

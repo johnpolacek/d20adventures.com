@@ -35,10 +35,10 @@ import { LevelGained } from "@d20/ui/stage/level-gained"
 import { MerchantSheet } from "@d20/ui/stage/merchant-sheet"
 import { PartyPackPanel } from "@d20/ui/stage/party-pack"
 import { CityMapInset, CityMapPanel } from "@d20/ui/stage/city-map"
-import { NARRATOR_VOICES, type SpeakerVoice, narratorAvailable, sentenceOf, setNarratorNames, setNarratorVoice, voiceIsHosts } from "@d20/ui/sound/narrator"
+import { NARRATOR_VOICES, type SpeakerVoice, sentenceOf, setNarratorNames, setNarratorVoice, toggleNarrator, voiceIsHosts, warmNarrator } from "@d20/ui/sound/narrator"
 import { setSoundOn, soundOn, VOLUME_KINDS } from "@d20/ui/sound/settings"
 import { withCharacters } from "@d20/ui/sound/pronunciations"
-import { useNarrator, useNarratorVoice } from "@d20/ui/sound/use-narrator"
+import { useNarrator, useNarratorSetup, useNarratorVoice } from "@d20/ui/sound/use-narrator"
 import { assignCastVoices, voiceForCharacter } from "@d20/ui/sound/voices"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
@@ -48,6 +48,7 @@ import { type ChatLine, Journal, type JournalTab, type JournalTurn } from "@d20/
 import { LevelUp } from "@d20/ui/stage/level-up"
 import { RespecHero } from "@d20/ui/heroes/respec-hero"
 import { Narration } from "@d20/ui/stage/narration"
+import { NarratorOffer, NarratorStatus, narratorStatusText } from "@d20/ui/stage/narrator-setup"
 import type { UnworkableSpell } from "@d20/gm-core/sheet/creature-gated-spells"
 import { type CardCharacter, type CardListenable, type CardMode, type CardRoll, type CardRollExtra, type CardSuggestion, type CardTarget, type CardVote, PromptCard } from "@d20/ui/stage/prompt-card"
 import { StageHotspots, type StageLabelItem } from "@d20/ui/stage/stage-hotspots"
@@ -61,7 +62,7 @@ import { rollSeconds } from "@d20/ui/stage/roll-result"
 import { featureView, type RollView, rollView } from "@d20/ui/stage/roll-view"
 import { Bubbles, Plate } from "@d20/ui/stage/stage-dialogue"
 import { passedOver, passedWords, standingOf } from "@d20/ui/stage/standing"
-import { type TipId, TipCard, Tour, useTip, useTour } from "@d20/ui/stage/tips"
+import { type TipId, TipCard, Tour, TOUR_UNVOICED, useTip, useTour } from "@d20/ui/stage/tips"
 import { TurnOrder } from "@d20/ui/stage/turn-order"
 import { useStage } from "@d20/ui/stage/use-stage"
 import { Button } from "@d20/ui/button"
@@ -376,6 +377,13 @@ export function StagePlay(props: {
   const [sound, setSound] = useState(soundOn)
   // The first-look tour, the first time the game opens on this device. The story waits while it is up.
   const tour = useTour()
+  // Where the narrator stands. A voice that has to be downloaded, as the website's own is, is offered on the loading
+  // screen on the way into a game, and the game waits there for a yes or a no: "open" until then, "voice" after a yes
+  // while the voice comes in, and "passed" for good once a scene has been played.
+  const narration = useNarratorSetup()
+  const [gate, setGate] = useState<"open" | "voice" | "passed">("open")
+  // The same offer, asked for from the story panel's speaker.
+  const [voiceAsk, setVoiceAsk] = useState(false)
   // Pushed by Stage.onShotChange via StageChoreographer (no 1s polling interval).
   const [activeShot, setActiveShot] = useState<string | null>(null)
   // Bumped only when user clicks tier/motion buttons in Scene Settings.
@@ -518,7 +526,14 @@ export function StagePlay(props: {
   }, [stage])
   // The next scene still on its way: its files downloading, or its set being built. The story waits for it, so the
   // narration of a new place is never read over the last one.
-  const sceneWaits = Boolean(scene && !stage && !stageError)
+  const gating = Boolean(save && scene) && (gate === "voice" || (gate === "open" && narration.offer !== "none"))
+  const sceneWaits = Boolean(scene && !stage && !stageError) || gating
+  useEffect(() => {
+    // A scene played with nothing to ask: the offer never comes up over it.
+    if (gate === "open" && stage && narration.offer === "none") setGate("passed")
+    // The voice has come, or was turned off while it was on its way.
+    else if (gate === "voice" && (narration.phase === "ready" || narration.phase === "off")) setGate("passed")
+  }, [gate, stage, narration.offer, narration.phase])
   // Development only, with VITE_D20_TRACE: how long each scene change kept the story waiting for its stage.
   const waitedFrom = useRef<number | null>(null)
   useEffect(() => {
@@ -745,7 +760,7 @@ export function StagePlay(props: {
   // being heard in the paragraph on screen: -1 before the first, and all of them when nothing is read aloud. While the
   // first-look tour is on screen nothing has been heard: no one moves, no sound plays and the camera holds until it ends.
   const speaking = voiced.status === "waiting" || voiced.status === "speaking"
-  const touring = tour.open && !hidden && !props.overlay
+  const touring = (tour.open || gating) && !hidden && !props.overlay
   const heard = touring || voiced.status === "waiting" ? -1 : voiced.status === "speaking" ? voiced.sentence : Number.POSITIVE_INFINITY
   const started = heard >= 0
   // Whether the reader has reached a cue at sentence `s` of paragraph `at`, or has still to.
@@ -2027,7 +2042,7 @@ export function StagePlay(props: {
   }
   const humanCount = (turn?.characters ?? []).filter((c) => isHumanPc(c)).length
   // The play interface is up. Each part of it comes and goes on its own, so hiding it lets every part leave.
-  const on = !hidden && !props.overlay
+  const on = !hidden && !props.overlay && !gating
   // The initiative reveal, once for each fight this window sees begin: the game's live turn becomes a fight it was
   // not in before. A fight already on as the game opens, or a round read again from the journal, is not revealed. It
   // plays once the stage shows that fight, and the turn order waits for it and drops in as it ends.
@@ -2060,7 +2075,23 @@ export function StagePlay(props: {
   }, [adventureId, levelsKey])
   // A game's first stage, still being built on black. The story and the cards wait for it under Loading: put up over
   // the build, which holds the window up for seconds, the story card drew half laid out.
-  const opening = Boolean(save && scene && !stage && !stageError && builtFor !== adventureOf(sceneId))
+  // The offer of a narrator keeps it there too, over a stage that may be built already, until it is answered.
+  const opening = Boolean(save && scene && ((!stage && !stageError && builtFor !== adventureOf(sceneId)) || gating))
+  // The narrator on, with the sound it needs. The voice is the one last heard.
+  const narratorOn = () => {
+    if (!sound) {
+      setSoundOn(true)
+      setSound(true)
+    }
+    if (!narratorVoice) toggleNarrator()
+  }
+  // The story panel's speaker. A voice that would have to be downloaded first is offered, not fetched on a press.
+  const asking = voiceAsk && !narratorVoice
+  const speaker = () => {
+    if (narratorVoice) toggleNarrator()
+    else if (narration.download && !narration.download.cached) setVoiceAsk(true)
+    else narratorOn()
+  }
   const stepBack = () => {
     const prev = past ? paragraph - 1 : prevReadable(relevant, paragraph - 1)
     if (prev >= 0) dispatch({ type: "STEP_BACK", relevant })
@@ -2110,7 +2141,7 @@ export function StagePlay(props: {
       views={stage ? Object.entries(stage.shots).map(([id, s]) => ({ id, label: s.label ?? id })) : []}
       activeView={activeShot}
       onView={(id) => choreographerRef.current?.selectShot(id)}
-      hidden={hidden || !save || props.overlay}
+      hidden={hidden || !save || props.overlay || gating}
       map={city && <CityMapInset className="h-[112px] w-[200px]" map={city.map} trail={city.trail} onOpen={() => setOpen("map")} />}
       compact={compact}
       danger={danger}
@@ -2181,7 +2212,26 @@ export function StagePlay(props: {
         </>
       }
     >
-      {scene && (!files.ready || opening) && <SceneLoading progress={files.ready ? null : files.progress} />}
+      {scene && (!files.ready || opening) && (
+        <SceneLoading progress={files.ready ? null : files.progress} ready={gating && files.ready && Boolean(stage || stageError)} cover={gating}>
+          {gating && narration.offer !== "pending" && (
+            <NarratorOffer
+              setup={narration}
+              waiting={gate === "voice"}
+              decline="Play Without"
+              compact={compact}
+              className="mt-4"
+              onAccept={() => {
+                narratorOn()
+                setGate("voice")
+              }}
+              onDecline={() => setNarratorVoice(null)}
+              onStart={() => setGate("passed")}
+              onRetry={warmNarrator}
+            />
+          )}
+        </SceneLoading>
+      )}
       {save && (
         <>
           {on && stage && stageLabels.length > 0 && (
@@ -2267,6 +2317,7 @@ export function StagePlay(props: {
                 canBack={Boolean(roundBefore)}
                 rounds={rounds.length > 1 ? { onPrev: roundBefore && (() => goTo(roundBefore, "start")), onNext: roundAfter && (() => goTo(roundAfter, "start")) } : undefined}
                 onNow={past ? toNow : undefined}
+                voice={narration.available && narration.phase !== "unsupported" ? { on: Boolean(narratorVoice), status: narratorStatusText(narration), onToggle: speaker } : undefined}
               />
             </Presence>
           </div>
@@ -2420,8 +2471,22 @@ export function StagePlay(props: {
             )}
           </Presence>
           {on && gained && !levelHero && <LevelGained key={`${gained.id}:${gained.level}`} hero={gained.name} level={gained.level} kind={gained.kind} compact={compact} onDone={() => setGained(null)} />}
-          {on && tour.open && !(scene && (!files.ready || !stage)) && <Tour compact={compact} onDone={tour.done} />}
-          <Presence show={on && !tour.open && Boolean(tips.tip)} motion="drop" asChild>
+          {on && tour.open && !(scene && (!files.ready || !stage)) && <Tour compact={compact} onDone={tour.done} stops={narration.available && narration.phase !== "unsupported" ? undefined : TOUR_UNVOICED} />}
+          <Presence show={on && !tour.open && asking} motion="drop" asChild>
+            <NarratorOffer
+              setup={narration}
+              decline="Not Now"
+              compact={compact}
+              className={`absolute left-1/2 z-raised -translate-x-1/2 ${compact ? "top-16" : "top-28"}`}
+              onAccept={() => {
+                narratorOn()
+                setVoiceAsk(false)
+              }}
+              onDecline={() => setVoiceAsk(false)}
+              onRetry={warmNarrator}
+            />
+          </Presence>
+          <Presence show={on && !tour.open && !asking && Boolean(tips.tip)} motion="drop" asChild>
             {tips.tip && (
               <TipCard
                 key={tips.tip}
@@ -2433,7 +2498,7 @@ export function StagePlay(props: {
               />
             )}
           </Presence>
-          <Presence show={on && hitDiceShown && !tips.tip} motion="rise" asChild>
+          <Presence show={on && hitDiceShown && !tips.tip && !asking} motion="rise" asChild>
             {hitDice && hitDiceKey && hitDiceHero && (
               <HitDiceCard
                 key={hitDiceKey}
@@ -2733,11 +2798,11 @@ export function StagePlay(props: {
                   <VolumeSlider key={kind} kind={kind} disabled={!sound} />
                 ))}
               </div>
-              {narratorAvailable() && (
+              {narration.available && (
                 <>
                   <Heading variant="h6" as="h3" className="mb-2 mt-5 text-muted-foreground">Narrator</Heading>
                   <div className="flex flex-wrap gap-2">
-                    <Pill active={!narratorVoice} onClick={() => setNarratorVoice(null)}>
+                    <Pill active={!narratorVoice} disabled={narration.phase === "unsupported"} onClick={() => setNarratorVoice(null)}>
                       Off
                     </Pill>
                     {/* A guest hears the host's voice, so they only turn it on. */}
@@ -2747,11 +2812,12 @@ export function StagePlay(props: {
                       </Pill>
                     )}
                     {!voiceIsHosts() && NARRATOR_VOICES.map((v) => (
-                      <Pill key={v.id} active={narratorVoice === v.id} onClick={() => setNarratorVoice(v.id)}>
+                      <Pill key={v.id} active={narratorVoice === v.id} disabled={narration.phase === "unsupported"} onClick={() => setNarratorVoice(v.id)}>
                         {v.label}
                       </Pill>
                     ))}
                   </div>
+                  <NarratorStatus setup={narration} className="mt-3" onRetry={warmNarrator} onOff={() => setNarratorVoice(null)} />
                 </>
               )}
               <div className="mt-4 flex flex-wrap gap-2">
@@ -2825,16 +2891,21 @@ function traceShot(stage: Stage, paragraph: number, which: unknown, take: Take |
   }, 2500)
 }
 
-// While a scene's files download: a quiet pulse, and a bar once the wait looks longer than a few seconds.
-function SceneLoading({ progress }: { progress: number | null }) {
+// While a scene's files download: a quiet pulse, and a bar once the wait looks longer than a few seconds. `ready` is
+// a game that has loaded and waits on the player's answer to what the screen asks (`children`), and `cover` keeps a
+// stage already built out of sight behind it.
+function SceneLoading({ progress, ready = false, cover = false, children }: { progress: number | null; ready?: boolean; cover?: boolean; children?: ReactNode }) {
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3" role="status" aria-live="polite">
-      <div className="font-display text-sm tracking-[0.2em] text-[#f3d6a6] uppercase animate-pulse">Loading</div>
+    <div className={`pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 ${cover ? "bg-black" : ""}`}>
+      <div className={`font-display text-sm tracking-[0.2em] text-[#f3d6a6] uppercase ${ready ? "" : "animate-pulse"}`} role="status" aria-live="polite">
+        {ready ? "Game Ready" : "Loading"}
+      </div>
       {progress !== null && (
         <div className="h-[3px] w-48 overflow-hidden bg-black/50 shadow-[0_0_0_1px_#0008]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
           <div className="h-full bg-[#f3d6a6] transition-[width] duration-500 ease-out" style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
       )}
+      {children}
     </div>
   )
 }

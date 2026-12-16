@@ -78,3 +78,44 @@ test("createBrowserNarrator rejects load() and pending calls on onmessageerror",
   assert.equal(narrator.state().kind, "failed")
   assert.equal(fake.terminated, true)
 })
+
+test("download.cancel stops a load under way and leaves the narrator idle, to be loaded again", async () => {
+  const workers: ReturnType<typeof makeFakeWorker>[] = []
+  const narrator = createBrowserNarrator({
+    createWorker: () => {
+      const f = makeFakeWorker()
+      workers.push(f)
+      return f.worker
+    },
+    requestAdapter: async () => ({}),
+  })
+  const loading = narrator.load()
+  await new Promise((r) => setTimeout(r, 0))
+  assert.equal(narrator.state().kind, "loading")
+  narrator.download.cancel()
+  await assert.rejects(loading, /cancelled/)
+  assert.equal(narrator.state().kind, "idle")
+  assert.equal(workers[0].terminated, true)
+  assert.equal(narrator.download.share(), null)
+
+  const again = narrator.load()
+  await new Promise((r) => setTimeout(r, 0))
+  workers[1].worker.onmessage?.({ data: { type: "ready" } } as MessageEvent)
+  await again
+  assert.equal(narrator.state().kind, "ready")
+})
+
+test("download.supported is false where the browser has no adapter, and asks only once", async () => {
+  let asked = 0
+  const narrator = createBrowserNarrator({
+    createWorker: () => makeFakeWorker().worker,
+    requestAdapter: async () => {
+      asked++
+      return null
+    },
+  })
+  assert.equal(await narrator.download.supported(), false)
+  assert.equal(await narrator.download.supported(), false)
+  assert.equal(asked, 1)
+  assert.equal(await narrator.download.cached(), false)
+})

@@ -14,10 +14,12 @@ type Voice = NonNullable<Parameters<KokoroTTS["generate_from_ids"]>[1]>["voice"]
 
 const post = (message: unknown, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(message, transfer)
 
-// How much of the model has come in, summed over its files.
+// How much of the model has come in, summed over its files. The small ones (its settings and word list) are left out:
+// they finish first, and would show the download as done before the model itself has started.
+const SMALL = 1_000_000
 const files = new Map<string, { loaded: number; total: number }>()
 function progress(p: { status: string; file?: string; loaded?: number; total?: number }) {
-  if (p.status !== "progress" || !p.file || !p.total) return
+  if (p.status !== "progress" || !p.file || !p.total || p.total < SMALL) return
   files.set(p.file, { loaded: p.loaded ?? 0, total: p.total })
   let loaded = 0
   let total = 0

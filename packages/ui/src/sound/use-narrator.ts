@@ -1,10 +1,116 @@
 "use client"
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
-import { type NarratorVoice, type SpeakerVoice, type Speaking, narratorReady, narratorVoice, onNarratorChange, prepareNarration, speak, warmNarrator } from "./narrator"
+import {
+  type NarratorVoice,
+  type SpeakerVoice,
+  type Speaking,
+  narratorAvailable,
+  narratorChosen,
+  narratorDownload,
+  narratorFailure,
+  narratorReady,
+  narratorState,
+  narratorVoice,
+  onNarratorChange,
+  prepareNarration,
+  speak,
+  warmNarrator,
+} from "./narrator"
 
 export function useNarratorVoice(): NarratorVoice | null {
   return useSyncExternalStore(onNarratorChange, narratorVoice, () => null)
+}
+
+// Where the narrator stands, for the setting, the story panel's speaker and the offer on the way in. A voice that
+// ships with the app or comes from a host (no `download`) is only ever off, ready or failed: its loading shows nothing.
+// A voice that is a download, as the website's is, also says when the browser cannot run it, and how its download goes:
+// "preparing" is the pause after the last byte, while the graphics card is made ready.
+export type NarratorPhase = "off" | "unsupported" | "downloading" | "preparing" | "ready" | "failed"
+export type NarratorSetup = {
+  available: boolean
+  voice: NarratorVoice | null
+  phase: NarratorPhase
+  // Why it failed: it never loaded, or it loaded and then went quiet.
+  failure: "load" | "stall" | null
+  // Only for a voice that is a download: its size, how much has come in (0 to 1), whether this browser already keeps
+  // it, and whether the player is on a phone or saving data, where it is never pushed.
+  download: { megabytes: number; share: number | null; cached: boolean; metered: boolean } | null
+  // Whether to ask the player on the way in. "pending" until the browser has said whether it can run the voice.
+  offer: "none" | "pending" | "ask"
+  // The voice has just become ready, for a line that says so and then goes.
+  fresh: boolean
+}
+
+const FRESH_MS = 6000
+const noShare = () => null
+const never = () => () => {}
+
+export function useNarratorSetup(): NarratorSetup {
+  const voice = useNarratorVoice()
+  const available = useSyncExternalStore(onNarratorChange, narratorAvailable, () => false)
+  const state = useSyncExternalStore(onNarratorChange, narratorState, () => "cold" as const)
+  const failure = useSyncExternalStore(onNarratorChange, narratorFailure, () => null)
+  const chosen = useSyncExternalStore(onNarratorChange, narratorChosen, () => true)
+  const dl = useSyncExternalStore(onNarratorChange, narratorDownload, () => null)
+  const share = useSyncExternalStore(dl?.onShare ?? never, dl?.share ?? noShare, noShare)
+  const [supported, setSupported] = useState<boolean | null>(null)
+  const [cached, setCached] = useState(false)
+  const [metered, setMetered] = useState(false)
+  useEffect(() => {
+    setSupported(null)
+    if (!dl) return
+    let live = true
+    void dl.supported().then((ok) => live && setSupported(ok))
+    setMetered(Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) || matchMedia("(pointer: coarse)").matches)
+    return () => {
+      live = false
+    }
+  }, [dl])
+  // Asked again once the voice is ready, as it has just been kept.
+  const ready = state === "ready"
+  useEffect(() => {
+    setCached(false)
+    if (!dl) return
+    let live = true
+    void dl.cached().then((ok) => live && setCached(ok))
+    return () => {
+      live = false
+    }
+  }, [dl, ready])
+  const [fresh, setFresh] = useState(false)
+  const was = useRef(state)
+  useEffect(() => {
+    const before = was.current
+    was.current = state
+    if (before !== "loading" || state !== "ready") {
+      setFresh(false)
+      return
+    }
+    setFresh(true)
+    const t = setTimeout(() => setFresh(false), FRESH_MS)
+    return () => clearTimeout(t)
+  }, [state])
+
+  const phase: NarratorPhase = !dl
+    ? !voice
+      ? "off"
+      : state === "failed"
+        ? "failed"
+        : "ready"
+    : supported === false
+      ? "unsupported"
+      : !voice
+        ? "off"
+        : state === "failed"
+          ? "failed"
+          : state === "ready"
+            ? "ready"
+            : cached || (share !== null && share >= 0.995)
+              ? "preparing"
+              : "downloading"
+  const offer = dl && !chosen && !metered ? (supported === null ? "pending" : supported ? "ask" : "none") : "none"
+  return { available, voice, phase, failure, download: dl ? { megabytes: dl.megabytes, share, cached, metered } : null, offer, fresh }
 }
 
 export type NarratorStatus = "off" | "waiting" | "speaking" | "done"

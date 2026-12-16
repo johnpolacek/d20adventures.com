@@ -89,10 +89,33 @@ export function setNarratorDefault(voice: NarratorVoice | null) {
 export function setNarratorVoice(voice: NarratorVoice | null) {
   try {
     if (hostVoice !== undefined) localStorage.setItem(GUEST_KEY, voice ? "on" : "off")
-    else localStorage.setItem(KEY, voice ?? "off")
+    else {
+      localStorage.setItem(KEY, voice ?? "off")
+      if (voice) localStorage.setItem(LAST_KEY, voice)
+    }
   } catch {}
-  if (voice) warmNarrator()
+  if (voice) warm()
+  else stopDownload()
   for (const l of listeners) l()
+}
+// Whether the player has said yes or no to a narrator on this device, so a voice that is a download asks only once.
+export function narratorChosen(): boolean {
+  if (hostVoice !== undefined) return true
+  try {
+    return localStorage.getItem(KEY) !== null
+  } catch {
+    return true
+  }
+}
+// The story panel's speaker: off, or back on in the voice last heard.
+const LAST_KEY = "d20.narrator.last"
+export function toggleNarrator() {
+  if (narratorVoice()) return setNarratorVoice(null)
+  let last: string | null = null
+  try {
+    last = localStorage.getItem(LAST_KEY)
+  } catch {}
+  setNarratorVoice(NARRATOR_VOICES.find((n) => n.id === last)?.id ?? DEFAULT)
 }
 export function onNarratorChange(listener: () => void) {
   listeners.add(listener)
@@ -104,8 +127,23 @@ export function onNarratorChange(listener: () => void) {
 // narrator-web.ts, which runs it on the graphics card. Without one there is no narrator: on a browser's processor
 // Kokoro made speech slower than it plays, and stalled on the play screen.
 export type NarratorClip = { audio: Float32Array; rate: number }
+// A voice the player's browser has to fetch before it can speak, as the website's is (narrator-web.ts). The desktop
+// app's voice ships with it and a guest's is the host's, so neither has one, and nothing about a download is shown.
+export type NarratorDownload = {
+  megabytes: number
+  // How much has come in, 0 to 1, while it does. Null before and after.
+  share: () => number | null
+  onShare: (listener: () => void) => () => void
+  // Whether this browser and its graphics card can run the voice at all.
+  supported: () => Promise<boolean>
+  // Whether the voice is already kept in this browser, so nothing is fetched.
+  cached: () => Promise<boolean>
+  // Stops a download under way. What had fully arrived is kept.
+  cancel: () => void
+}
 export type NarratorEngine = {
   load: () => Promise<void>
+  download?: NarratorDownload
   // Aborted once no one wants the sentence: the paragraph was stopped, or the engine was replaced.
   say: (text: string, voice: KokoroVoiceId, signal?: AbortSignal) => Promise<NarratorClip>
   // The adventure's pronunciations (pronunciations.ts), for every sentence said after.
@@ -113,7 +151,12 @@ export type NarratorEngine = {
 }
 
 let engine: NarratorEngine | null = null
-let state: "cold" | "loading" | "ready" | "failed" = "cold"
+export type NarratorState = "cold" | "loading" | "ready" | "failed"
+let state: NarratorState = "cold"
+// Why it failed: it never loaded, or it loaded and then went quiet.
+let failure: "load" | "stall" | null = null
+// Bumped with each load, so one that was stopped does not mark the narrator ready or failed when it settles.
+let loadId = 0
 // Bumped with each engine, so a load the last one started does not mark the new one ready.
 let generation = 0
 // Puts an engine in place and returns the one it replaced. What the last engine made or was making is dropped, its
@@ -124,11 +167,13 @@ export function setNarratorEngine(e: NarratorEngine | null): NarratorEngine | nu
   if (e === engine) return prev
   engine = e
   generation++
+  loadId++
   state = "cold"
+  failure = null
   spokeOnce = false
   for (const c of clips.values()) if (!c.settled) c.abort.abort()
   clips.clear()
-  if (narratorVoice()) warmNarrator()
+  if (narratorVoice()) warm()
   if (names && e?.names) e.names(names).catch(() => {})
   for (const l of listeners) l()
   return prev
@@ -143,27 +188,46 @@ export function holdNarratorEngine(e: NarratorEngine): () => void {
 // Whether this player can hear a narrator, for the setting to show.
 // A guest whose host has no narrator has none either.
 export const narratorAvailable = () => engine !== null && hostVoice !== null
+// Where the voice stands, for the setting to show a load under way or one that failed.
+export const narratorState = () => state
+export const narratorFailure = () => (state === "failed" ? failure : null)
+export const narratorDownload = () => engine?.download ?? null
+// Picking Off while the voice is still coming in stops the download.
+function stopDownload() {
+  if (state !== "loading" || !engine?.download) return
+  loadId++
+  state = "cold"
+  engine.download.cancel()
+}
 
 // Starts loading the model, so it is ready when the story is. A failed load tries again next time.
 export function warmNarrator() {
-  if (state === "loading" || state === "ready") return
-  if (!engine) return
+  if (warm()) for (const l of listeners) l()
+}
+// Whether a load was started. The callers that tell the listeners themselves use this one.
+function warm(): boolean {
+  if (state === "loading" || state === "ready") return false
+  if (!engine) return false
   state = "loading"
+  failure = null
   const gen = generation
+  const id = ++loadId
   const current = engine
   current.load().then(
     () => {
-      if (gen !== generation) return
+      if (gen !== generation || id !== loadId) return
       state = "ready"
       if (names && current.names) current.names(names).catch(() => {})
       for (const l of listeners) l()
     },
     () => {
-      if (gen !== generation) return
+      if (gen !== generation || id !== loadId) return
       state = "failed"
+      failure = "load"
       for (const l of listeners) l()
     }
   )
+  return true
 }
 export const narratorReady = () => state === "ready"
 
@@ -277,6 +341,7 @@ let spokeOnce = false
 function failNarrator() {
   if (spokeOnce || state !== "ready") return
   state = "failed"
+  failure = "stall"
   for (const l of listeners) l()
 }
 

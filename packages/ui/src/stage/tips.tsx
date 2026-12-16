@@ -84,12 +84,13 @@ export function TipCard({ tip, onSeen, onNone, compact, className, ...motion }: 
 // screen, ending at the feedback button. Each stop is found by its `data-tour` mark. A stop whose part is not on screen
 // is taken out.
 export type TourStop = { at?: string; title: string; text: string }
+const STORY = "The game master tells what happens here, a part at a time. Read on with the arrows."
 export const TOUR: TourStop[] = [
   {
     title: "Welcome to D20 Adventures",
     text: "A fantasy adventure run by an AI game master. It tells the story and plays everyone else. You say what your hero does, and the dice decide how it goes. Here is a quick look around.",
   },
-  { at: "story", title: "The Story", text: "The game master tells what happens here, a part at a time. Read on with the arrows, or let the narrator read it aloud." },
+  { at: "story", title: "The Story", text: `${STORY} The speaker turns the narrator on and off.` },
   { at: "turns", title: "Who Acts", text: "Everyone in the scene, in the order they act. Click a portrait to look at them, and again to open their sheet." },
   { at: "views", title: "Camera", text: "Change how you see the scene." },
   { at: "map", title: "Map", text: "Where you are, and the places you have been." },
@@ -97,6 +98,9 @@ export const TOUR: TourStop[] = [
   { at: "settings", title: "Scene Settings", text: "Step through the story or let it play, and set the sound, the narrator and the graphics." },
   { at: "feedback", title: "Give Us Feedback", text: "D20 Adventures is new and growing. Tell us what works and what doesn’t, any time, right here." },
 ]
+
+/** The tour where there is no narrator to turn on, as in a browser that cannot run one: the story's stop leaves it out. */
+export const TOUR_UNVOICED: TourStop[] = TOUR.map((stop) => (stop.at === "story" ? { ...stop, text: STORY } : stop))
 
 // The tour asked for again, by a player starting an adventure with it. It shows once more, whatever has been seen.
 const AGAIN = "d20-tour-again"
