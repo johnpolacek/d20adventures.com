@@ -157,6 +157,41 @@ function getPosKey(doc: Document, clipName: string, boneName: string, frameIdx: 
   return out.getElement(idx, [0, 0, 0]) as [number, number, number]
 }
 
+test("head tuck shortens both local offsets from chest to head only in the requested clip", () => {
+  const { figure, library } = buildRigPair({ times: [0, 1], spineRot: [qaxis([1, 0, 0], 45), qaxis([1, 0, 0], 55)] })
+  const head = figure.getRoot().listNodes().find((n) => n.getName() === "mixamorig:Head")!
+  const neck = head.getParentNode()!
+  head.setTranslation([0, 0.12, 0.02])
+  retarget(figure, [{ library }], "Sneak", { headTuck: 0.65 })
+  retarget(figure, [{ library }], "Walk")
+  for (const frame of [0, 15, -1]) {
+    const neckOffset = getPosKey(figure, "Sneak", neck.getName(), frame)
+    assert.ok(Math.abs(neckOffset[1] - 0.0525) < 1e-6)
+    const [x, y, z] = getPosKey(figure, "Sneak", head.getName(), frame)
+    assert.ok(x === 0 && Math.abs(y - 0.042) < 1e-6 && Math.abs(z - 0.007) < 1e-6)
+    assert.deepEqual(getRotKey(figure, "Sneak", head.getName(), frame), getRotKey(figure, "Walk", head.getName(), frame))
+  }
+  assert.deepEqual(head.getTranslation(), [0, 0.12, 0.02])
+  assert.deepEqual(neck.getTranslation(), [0, 0.15, 0])
+  const walk = figure.getRoot().listAnimations().find((a) => a.getName() === "Walk")!
+  assert.ok(!walk.listChannels().some((c) => (c.getTargetNode() === head || c.getTargetNode() === neck) && c.getTargetPath() === "translation"))
+})
+
+test("a shallower lean can keep the hips and stride unchanged", () => {
+  const { figure, library } = buildRigPair({
+    times: [0, 1],
+    pelvisRot: [qaxis([1, 0, 0], 15), qaxis([1, 0, 0], 20)],
+    spineRot: [qaxis([1, 0, 0], 40), qaxis([1, 0, 0], 45)],
+  })
+  retarget(figure, [{ library }], "Original")
+  retarget(figure, [{ library }], "Sneak", { torsoScale: 0.5, hipScale: 1 })
+  for (const frame of [0, 15, -1]) {
+    const turn = (clip: string, bone: string) => getRotKey(figure, clip, `mixamorig:${bone}`, frame)
+    for (const bone of ["Hips", "LeftUpLeg", "RightUpLeg"]) assert.deepEqual(turn("Sneak", bone), turn("Original", bone))
+    assert.ok(angleDeg(turn("Sneak", "Spine"), turn("Original", "Spine")) > 20)
+  }
+})
+
 test("quat helpers mirror across X, scale angles, and damp Y yaw without distorting pitch", () => {
   // Mirroring across YZ plane keeps X rotation, flips Y and Z rotations.
   assert.ok(angleDeg(qmirrorX(qaxis([1, 0, 0], 60)), qaxis([1, 0, 0], 60)) < 0.01)

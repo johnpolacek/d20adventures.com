@@ -20,7 +20,12 @@
   "borrowed": {
     "Idle": "ual1:Idle_Loop",
     "Walk": "ual1:Walk_Loop",
-    "Sneak": "ual1:Crouch_Fwd_Loop",
+    "Sneak": {
+      "from": "ual1:Crouch_Fwd_Loop",
+      "torsoScale": 0.5,
+      "hipScale": 1,
+      "headTuck": 0.48
+    },
     "Run": "ual1:Jog_Fwd_Loop",
     "Sprint": "m2m/sprint",
     "Swing": "ual1:Sword_Attack",
@@ -36,7 +41,7 @@
     "Swing": 85
   },
   "chin": {
-    "Sneak": 40
+    "Sneak": 8
   },
   "bob": {
     "Run": 0.3

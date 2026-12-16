@@ -468,6 +468,10 @@ export default function PipelinePage() {
                 and sprint are measured so the stage can pick a gait by speed. Last, headless <Ext to="blender">Blender</Ext> paints the close face onto the head and takes the shine off everything that is not metal.
               </p>
               <p>
+                In <a href={`${LIBRARY}?id=poppen-hi3d-bright&clip=Sneak`}>Poppen’s sneak</a>, the deep crouch stretched his throat when he looked up.
+                We eased the forward lean and tucked his head into his collar so he can look ahead from a low crouch.
+              </p>
+              <p>
                 A borrowed shot can leave the drawing hand short of the cheek. The stage fits the shot to each archer’s arms and keeps the string on the fingers.
                 In the <a href={`${LIBRARY}?id=thalbern-hi3d&clip=Shoot&at=1.27`}>Asset Library</a>, open Controls and choose Pose to move a joint at full draw.
                 We check the moving arms for tight bends and stretched skin.

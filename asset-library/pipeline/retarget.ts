@@ -113,6 +113,10 @@ export interface RetargetOptions {
   armScale?: number
   /** Override world-delta angle scale on torso bones (Hips, Spine, Spine1, Spine2, Neck, Head). */
   torsoScale?: number
+  /** Override torsoScale at the hips. Set to 1 to keep the original stride. */
+  hipScale?: number
+  /** Fraction of the chest-to-neck and neck-to-head offsets to draw back for this clip. */
+  headTuck?: number
   /** Clamp/damp pelvis and spine Y-yaw on wide melee swings. */
   dampYaw?: boolean
   /** Subtract frame-0 pelvis Y-yaw so angled clips face straight forward. */
@@ -256,7 +260,10 @@ function take(figure: Document, { library, clip, from, to }: Part, opts: Retarge
           const [factor, maxRad] = YAW_DAMP[plain]
           dq = qdampYaw(dq, factor, maxRad)
         }
-        if (opts.torsoScale !== undefined && TORSO_BONE.test(plain)) dq = qscale(dq, opts.torsoScale)
+        if (TORSO_BONE.test(plain)) {
+          const scale = plain === "Hips" ? opts.hipScale ?? opts.torsoScale : opts.torsoScale
+          if (scale !== undefined && scale !== 1) dq = qscale(dq, scale)
+        }
         if (opts.legScale !== undefined && LEG_BONE.test(plain)) dq = qscale(dq, opts.legScale)
         else if (opts.robed && LEG_BONE.test(plain)) dq = qscale(dq, 0.78)
         if (opts.armScale !== undefined && ARM_BONE.test(plain)) dq = qscale(dq, opts.armScale)
@@ -352,5 +359,20 @@ export function retarget(figure: Document, parts: Part[], as: string, opts: Reta
   }
   for (const [joint, values] of turns) add(joint, "rotation", values)
   add(first.hips, "translation", places)
+  // Moving just the head leaves the base of the neck reaching out past the collar.
+  // Shorten both local offsets so the tuck follows the stride and blends out with it.
+  const tuck = Math.min(1, Math.max(0, effective.headTuck ?? 0))
+  if (tuck > 0) {
+    const head = [...turns.keys()].find((joint) => /(^|:)Head$/.test(joint.getName()))
+    const neck = head?.getParentNode()
+    if (head && neck && /(^|:)Neck$/.test(neck.getName())) {
+      for (const joint of [neck, head]) {
+        const offset = joint.getTranslation().map((v) => v * (1 - tuck))
+        const positions = new Float32Array(count * 3)
+        for (let i = 0; i < count; i++) positions.set(offset, i * 3)
+        add(joint, "translation", positions)
+      }
+    }
+  }
   return (count - 1) / FRAMES
 }
