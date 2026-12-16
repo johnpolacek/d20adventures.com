@@ -11,6 +11,8 @@ Choose the workflow from the shot and the existing files without asking John to 
 
 ### Baku design sessions
 
+Before starting a session, run `ba daemon list` and `ba update --check` (or `pnpm exec tsx asset-library/props/baku-update.ts` to run `ba update --notes` when a newer release is available and automatically remove old versions under `~/.local/share/baku/versions/` once no daemons are running).
+
 On the 8 GB Mac, run one session at a time with the dev server, Chrome, Blender Lab and other Blender jobs stopped. Leave other people's processes alone. Use CPU previews and keep the host limits `gpu_slots` and `max_gpu_sessions` at 1. Check `ba describe config.set` for the installed version. Build the wear library first with `pnpm props:wear --no-render` if missing.
 
 Start a fresh named session. Append the shared wear groups with `D.libraries.load`. Match mesh names to the part ids. Use `snapshot.save` before experiments, transactional `script.run` for edits and `snapshot.restore` for visual regressions. Inspect a front, side and three-quarter `render.contact_sheet` after each change. Run `scene.validate` before saving the accepted source. Treat `asset.export` as a preview only. Always run `session.shutdown` for your session, including on errors, and check `ba daemon list` before baking or opening the browser.
@@ -63,6 +65,7 @@ Registered in `.mcp.json` as `blender` via `pnpm props:mcp:server` (GPL-3.0-or-l
 | `prop_kit.py` | Shared loader, BVH 0 mm gap check, Cycles PBR baker, GLB exporter, studio preview renderer | yes |
 | `run.ts` | CLI entry point invoked by `pnpm props:*` | yes |
 | `mcp.ts` | Memory-safe Blender Lab MCP runner (`pnpm props:mcp`, `pnpm props:mcp:server`) | yes |
+| `baku-update.ts` | Checks `ba update --check`, installs via `ba update --notes`, and prunes old `~/.local/share/baku/versions/` when no daemons are running | yes |
 | `<id>/parts.json` | Dimensions, material overrides, tri budget, parent attachment contract | yes |
 | `<id>/build.py` | Pure `bmesh` builder reading `parts.json` | yes |
 | `<id>/baku-source.blend` | Accepted Baku scene read by stock Blender through `baku_bake.py` | yes |
