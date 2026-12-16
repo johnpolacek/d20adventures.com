@@ -33,7 +33,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [x] Played look for `kordavos-south-gate`
 - [x] Figure: Garlan Ironfist `garlan`
-- [ ] Figure: Oskar Venn `oskar`
+- [x] Figure: Oskar Venn `oskar` (variant of `merchant`)
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-gates-of-kordavos&look=play`
 
 ### 2. The Front of the Line

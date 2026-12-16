@@ -1,0 +1,30 @@
+{
+  "id": "merchant",
+  "name": "Merchant",
+  "role": "Merchant archetype: trader, shopkeeper, burgher, tavern patron",
+  "cast": [],
+  "party": false,
+  "height": 1.74,
+  "card": {
+    "front": "/stage/fixtures/stock/merchant-front.webp",
+    "back": "/stage/fixtures/stock/merchant-back.webp"
+  },
+  "who": "a prosperous human caravan merchant of about fifty from a late medieval 5E fantasy roleplaying sourcebook. A stout, broad, heavyset burgher with a pronounced round belly straining his doublet, thick wrists and short sturdy legs. Bare-headed, no hat or cap. Short, neat, wavy grey-streaked hair receding at the temples, thick brows, broad weathered ruddy cheeks, a bulbous nose, deep laugh lines and a full, neatly trimmed salt-and-pepper beard. Alert open eyes and a shrewd, welcoming half-smile. He wears a muted wine-burgundy wool doublet with deep diamond quilting over his belly, a round neck edged in cream linen and a row of small aged brass buttons. His heavy warm umber-brown wool travelling coat hangs open to mid-thigh, with a broad turned-back collar, narrow stitched leather edging, fitted sleeves and thick turned cuffs. A wide, worn saddle-brown leather belt lies low across the doublet under the coat, with a large hammered brass buckle, a tucked strap end and a single small leather coin pouch with a scalloped brass clasp snug against his left hip. The plain back of the coat covers the belt. Muted slate-olive wool trousers tucked into stout mid-calf brown leather boots with broad folded cuffs and scuffed toes, identical front and back. Rich earthy colours, worn edges and bold folds, clean even cloth tones free of emblems, crests or busy patterns. In both views he stands in a symmetrical A-pose with arms extending diagonally out and down at 45 degrees, a wide triangle of background between each sleeve and the coat, hands completely empty and open with fingers slightly apart",
+  "stow": "He carries nothing. No wooden box, chest, ledger, basket or bag. Both hands are completely empty and open, extended diagonally outward at waist height with a wide triangle of visible background between each arm and his coat. The open coat hangs straight down clear of his arms and legs.",
+  "expression": "Warm, shrewd closed-mouth half-smile, cheeks lifted, eyes open and alert under expressive brows",
+  "arms": 45,
+  "maker": "hi3d",
+  "face": "close",
+  "lids": "relax",
+  "hair": { "style": "short" },
+  "gloss": 0.5,
+  "splitRobe": true,
+  "borrowed": {
+    "Idle": "ual1:Idle_Loop",
+    "Walk": "ual1:Walk_Loop",
+    "Talk": "m2m/idle-talking",
+    "Greet": { "from": "m2m/greeting", "armScale": 0.85 },
+    "Hit": "ual1:Hit_Chest",
+    "Fall": "ual1:Death01"
+  }
+}

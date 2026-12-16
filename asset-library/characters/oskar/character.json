@@ -1,0 +1,20 @@
+{
+  "id": "oskar",
+  "variantOf": "merchant",
+  "name": "Oskar Venn",
+  "role": "Spice-trader of the Saffron Road",
+  "cast": ["oskar"],
+  "party": false,
+  "height": 1.7,
+  "card": {
+    "front": "/stage/fixtures/welcome-to-kordavos/oskar-front.webp",
+    "back": "/stage/fixtures/welcome-to-kordavos/oskar-back.webp"
+  },
+  "who": "Oskar Venn, the stout human spice-trader in the painted card. His broad, ruddy face has rosy windburned cheeks, a round red-tipped nose, keen hazel eyes under arched silver brows, deep crow's feet, a thick grey moustache and a full, neatly rounded grey beard with a silver-white chin. Bare-headed with short greying hair. Use the card for his face alone, leaving off the cap and box. He wears a deep plum quilted doublet with brass buttons, an earthy brown travelling coat, a leather belt and olive wool trousers",
+  "expression": "A knowing closed-mouth smile with one eyebrow slightly raised and both eyes open and attentive",
+  "face": "close",
+  "recolor": [
+    { "hue": [325, 358], "minSat": 0.3, "tint": "#642f52", "strength": 0.72, "light": 1.06 },
+    { "hue": [43, 85], "minSat": 0.1, "tint": "#555534", "strength": 0.65, "light": 1.05 }
+  ]
+}

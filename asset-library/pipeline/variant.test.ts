@@ -9,6 +9,8 @@ test("inheritBrief inherits base pipeline settings, keeps variant overrides, and
     height: 1.82,
     gloss: 0.5,
     cloak: true,
+    splitRobe: true,
+    hair: { style: "short" },
     borrowed: { Idle: "ual1:Idle" },
     holds: { what: "spear", hand: "R", length: 2.1 },
   }
@@ -23,6 +25,9 @@ test("inheritBrief inherits base pipeline settings, keeps variant overrides, and
   assert.equal(merged.height, 1.72)
   assert.equal(merged.gloss, 0.5)
   assert.equal(merged.cloak, true)
+  assert.equal(merged.splitRobe, true)
+  assert.deepEqual(merged.hair, { style: "short" })
+  assert.equal(inheritBrief({ ...variant, splitRobe: false }, base).splitRobe, false)
   assert.deepEqual(merged.borrowed, { Idle: "ual1:Idle" })
   assert.equal("holds" in merged, false)
 })

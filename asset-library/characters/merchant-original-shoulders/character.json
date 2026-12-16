@@ -1,0 +1,9 @@
+{
+  "id": "merchant-original-shoulders",
+  "name": "Merchant (Original shoulders)",
+  "cast": [],
+  "party": false,
+  "compareLabel": "Original shoulders",
+  "trialOf": "merchant",
+  "customBuild": "../../README.md"
+}
