@@ -266,7 +266,7 @@ export function EffectsRoom({
         {tone.controls}
         <div className="up-lib-hint text-4xs opacity-65">
           Space replays · Drag to orbit · Scroll to zoom
-          <br />W S zoom · A D orbit · Q E height · H hides panels
+          <br />W S zoom · A D orbit · Z C or ← → left/right · Q E height · Shift faster · H hides panels
         </div>
       </div>
       <div className="up-lib-panel absolute right-3 w-64">

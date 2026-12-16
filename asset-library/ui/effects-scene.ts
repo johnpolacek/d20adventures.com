@@ -7,6 +7,7 @@ import { stopBus } from "@d20/ui/sound/engine"
 import { effectSound } from "@d20/ui/sound/fx"
 import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
+import { attachOrbitKeys } from "./orbit-keys"
 
 export interface Preview {
   kind: EffectKind
@@ -179,24 +180,15 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
   }
   const observer = new ResizeObserver(resize)
   observer.observe(host)
-  const down = new Set<string>()
+  const orbitKeys = attachOrbitKeys(camera, controls, { arrows: true })
   const keyDown = (event: KeyboardEvent) => {
-    if (event.metaKey || event.ctrlKey || event.altKey || (event.target as HTMLElement)?.closest?.("input, textarea, select")) return
+    if (event.metaKey || event.ctrlKey || event.altKey || (event.target as HTMLElement)?.closest?.("input, textarea, select, [contenteditable]")) return
     if (event.code === "Space") {
       event.preventDefault()
       if (!event.repeat) replay()
-    } else if (["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE"].includes(event.code)) {
-      event.preventDefault()
-      down.add(event.code)
     }
   }
-  const up = (event: KeyboardEvent) => down.delete(event.code)
-  const blur = () => down.clear()
   addEventListener("keydown", keyDown)
-  addEventListener("keyup", up)
-  addEventListener("blur", blur)
-  const move = (a: string, b: string) => Number(down.has(a)) - Number(down.has(b))
-  const offset = new THREE.Vector3()
   let last = 0
   let frame = 0
   function tick(now: number) {
@@ -204,13 +196,7 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
     const dt = last ? Math.min((now - last) / 1000, 0.05) : 0
     last = now
     if (document.hidden) return
-    if (down.size) {
-      offset.subVectors(camera.position, controls.target)
-      offset.applyAxisAngle(camera.up, move("KeyD", "KeyA") * dt * 1.5)
-      offset.multiplyScalar(1 - move("KeyW", "KeyS") * dt)
-      controls.target.y = THREE.MathUtils.clamp(controls.target.y + move("KeyE", "KeyQ") * dt, 0, 3)
-      camera.position.copy(controls.target).add(offset)
-    }
+    if (orbitKeys.move(dt)) dirty = true
     controls.update()
     elapsed += dt
     if (state?.loop && ready && elapsed >= 2.65) replay()
@@ -257,9 +243,8 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
       if (state?.sound) stopBus("fx")
       cancelAnimationFrame(frame)
       observer.disconnect()
+      orbitKeys.dispose()
       removeEventListener("keydown", keyDown)
-      removeEventListener("keyup", up)
-      removeEventListener("blur", blur)
       controls.removeEventListener("change", invalidate)
       controls.dispose()
       scene.remove(effects.group)

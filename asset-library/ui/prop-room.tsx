@@ -13,6 +13,7 @@ import { SETS } from "@d20/stage/sets"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
 import type { SetSpec } from "@d20/stage/spec/set"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { attachOrbitKeys } from "./orbit-keys"
 import { useToneMapping } from "./tone-mapping"
 import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
@@ -25,7 +26,6 @@ type ViewMode = "glb" | "builder" | "split"
 type LightMode = "studio" | "warm"
 type SheetMode = "3d" | "preview" | "albedo" | "orm" | "normal"
 
-const ORBIT_KEYS = ["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE"]
 const PANEL = "up-lib-panel"
 const pill = (on: boolean) => `up-lib-pill${on ? " is-on" : ""}`
 const count = (n: number) => n.toLocaleString("en-US")
@@ -190,34 +190,8 @@ export function PropRoom({ prop, home, propsFiles, params }: { prop: Prop; home:
     watch.observe(el)
     size()
 
-    const held = new Set<string>()
-    let fast = false
-    const down = (e: KeyboardEvent) => {
-      fast = e.shiftKey
-      if (!ORBIT_KEYS.includes(e.code) || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement | null)?.closest?.("input, textarea, select")) return
-      e.preventDefault()
-      held.add(e.code)
-    }
-    const up = (e: KeyboardEvent) => {
-      fast = e.shiftKey
-      held.delete(e.code)
-    }
-    const blur = () => held.clear()
-    addEventListener("keydown", down)
-    addEventListener("keyup", up)
-    addEventListener("blur", blur)
-
-    r.move = (dt: number) => {
-      if (!held.size) return
-      const pace = dt * (fast ? 3 : 1)
-      const way = (plus: string, minus: string) => (held.has(plus) ? 1 : 0) - (held.has(minus) ? 1 : 0)
-      const off = camera.position.clone().sub(controls.target)
-      off.applyAxisAngle(new THREE.Vector3(0, 1, 0), way("KeyD", "KeyA") * Math.PI * 0.5 * pace)
-      const far = THREE.MathUtils.clamp(off.length() * (1 - way("KeyW", "KeyS") * 1.2 * pace), controls.minDistance, controls.maxDistance)
-      off.setLength(far)
-      controls.target.y = THREE.MathUtils.clamp(controls.target.y + way("KeyE", "KeyQ") * 1.2 * pace, 0, 3)
-      camera.position.copy(controls.target).add(off)
-    }
+    const orbitKeys = attachOrbitKeys(camera, controls, { arrows: true })
+    r.move = orbitKeys.move
 
     let raf = 0
     let last = performance.now()
@@ -241,9 +215,7 @@ export function PropRoom({ prop, home, propsFiles, params }: { prop: Prop; home:
     return () => {
       cancelAnimationFrame(raf)
       watch.disconnect()
-      removeEventListener("keydown", down)
-      removeEventListener("keyup", up)
-      removeEventListener("blur", blur)
+      orbitKeys.dispose()
       controls.dispose()
       if (r.glbRoot) discard(r.glbRoot)
       r.builderDispose?.()
@@ -486,7 +458,7 @@ export function PropRoom({ prop, home, propsFiles, params }: { prop: Prop; home:
             {viewMode === "split" ? "  |  Right: Blender GLB" : ""}
           </div>
         )}
-        <div className="up-lib-hint text-4xs opacity-55">Drag to turn · scroll to zoom · W A S D Q E move · Shift faster · H hides panels</div>
+        <div className="up-lib-hint text-4xs opacity-55">Drag to turn · scroll to zoom · W S zoom · A D orbit · Z C or ← → left/right · Q E height · Shift faster · H hides panels</div>
       </div>
 
       {/* Top-right measured checks & parts table */}
