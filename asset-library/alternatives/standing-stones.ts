@@ -129,9 +129,136 @@ function weather(material: THREE.Material, granite: THREE.Texture, grain: THREE.
   }
 }
 
+// The xz extrude rotates its outline about X, so a positive second coordinate
+// points toward negative world Z. Walk the return side of the river downstream.
+function riverBanks(outline: number[][], plants: Surface, rubble: Surface) {
+  const rand = createRand(8519)
+  const slope = new Surface()
+  const trees = new Surface()
+  const tip = Math.min(...outline.map(([, z]) => z))
+  const turn = outline.findIndex(([, z]) => z === tip)
+  // Continue the opposite shore around the bend, beyond the playable path.
+  build(outline.slice(turn + 1).reverse(), 1, -outline.at(-1)![1])
+  build(outline.slice(0, turn + 1), -1, 36)
+
+  // Keep the opening under the moon clear. Only low, broken spits reach
+  // into the current here, with reeds between the rocks.
+  const [left, upstream] = outline[0]
+  const right = outline.at(-1)![0]
+  for (let x = left; x < right + 2; x += rand(0.85, 1.7)) {
+    const z = -upstream + 0.95 * sin(0.68 * x) + 0.7
+    const h = 0.3 + 0.46 * cos(x * 0.41) ** 2
+    const ledge = new THREE.IcosahedronGeometry(1, 1)
+    ledge.scale(rand(1.2, 2.3), h, rand(1.4, 2.5)).rotateZ(rand(-0.15, 0.15))
+    rubble.append(ledge.translate(x, -0.2, z))
+    for (let j = 0; j < 7; j++) {
+      const size = h * rand(0.65, 1.55)
+      plants.spray(3, [x + rand(-1, 1), 0, z - 0.6], size * 1.6, size, rand(-1.4, 1.4), 0.4, 1)
+    }
+  }
+  // Break up the valley floor where it meets the painted ridge at eye level.
+  // Only the sapling crowns show through the gaps between the tall trunks.
+  for (let x = 2; x < 65; x += rand(4, 7)) {
+    const z = rand(-78, -52)
+    const height = rand(3.1, 5.8)
+    const width = rand(7, 11)
+    grove(height, rand() < 0.5, (t) => [x + width * (t - 0.5), 0, z + sin(t * PI)])
+  }
+  const mist = new Surface()
+  for (const [x, z, width, height] of [[12, 3, 28, 3.8], [19, 6, 19, 2.4], [9, -2, 30, 5]]) {
+    mist.append(new THREE.PlaneGeometry(width, height).translate(x, 0.55, z - upstream))
+  }
+  return { slope: slope.finish(), trees: trees.finish(), mist: mist.finish() }
+
+  function grove(height: number, flip: boolean, base: (t: number) => [number, number, number]) {
+    for (let j = 0; j <= 8; j++) {
+      const t = j / 8
+      const [x, y, z] = base(t)
+      const u = flip ? 1 - t : t
+      const i = trees.point(x, y - 1.4, z, u, 0)
+      trees.point(x, y + height, z, u, 1)
+      if (j) trees.quad(i - 2, i, i - 1, i + 1)
+    }
+  }
+
+  function build(edge: number[][], side: number, start: number) {
+    const end = Math.min(140, -edge.at(-1)![1])
+    function shore(z: number) {
+      const j = edge.findIndex(([, v]) => -v >= z)
+      if (j === 0) return edge[0][0]
+      const [x, v] = edge[j - 1]
+      const [next, w] = edge[j]
+      return x + (next - x) * ((z + v) / (v - w))
+    }
+    // Narrow ledges alternate with gravel shelves. Let the soil intersect the
+    // water, then rise behind the existing tree bases to hide the level horizon.
+    function ground(d: number, z: number): [number, number, number] {
+      const x = shore(z) + side * (d - 0.48 - 0.32 * sin(z * 0.71) - 0.21 * cos(1.41 * z))
+      const shelf = 0.78 + 0.32 * sin(z * 0.39) + 0.19 * cos(z * 0.94)
+      const ridge = 2.6 + 1.2 * sin(z * 0.22 + d * 0.28) + 0.7 * cos(z * 0.43)
+      const y = -0.1 + shelf * (1 - exp(-d * 0.84)) + ridge * (1 - exp(-d * d * 0.012))
+      const fade = Math.min(1, (z - start) / 6, (end - z) / 8)
+      return [x, fade * (y + 0.09 * sin(3 * z + d) + 0.07 * cos(4 * d - z)) - (1 - fade) * 0.1, z]
+    }
+    const depths = [0, 0.32, 0.7, 1.2, 1.9, 2.8, 4, 5.5, 7, 9, 12, 16, 22, 29]
+    const n = depths.length
+    for (let z = start; z <= end; z += 0.25) {
+      for (const d of depths) {
+        const [x, y] = ground(d, z)
+        const i = slope.point(x, y, z, x * 0.32, z * 0.32)
+        if (z > start && d) {
+          if (side > 0) slope.quad(i - n - 1, i - 1, i - n, i)
+          else slope.quad(i - n - 1, i - n, i - 1, i)
+        }
+      }
+    }
+
+    // Split outcrops, each with smaller pieces tumbling into the shallows.
+    for (let z = start + 3; z < end - 3; z += rand(2.5, 8)) {
+      const size = rand(0.55, 2.1)
+      const tilt = rand(-0.38, 0.38)
+      for (let i = 0; i < 14; i++) {
+        const r = size * (i ? rand(0.1, 0.62) : 1)
+        const [x, y, pz] = ground(i ? rand(0, 1.6) : 1.1, z + rand(-2.8, 2.8))
+        const rock = new THREE.IcosahedronGeometry(r, r < 0.48 || z > 60 ? 0 : 1)
+        rock.rotateY(rand(0, PI)).scale(0.85, rand(0.4, 0.84), rand(0.82, 1.6))
+        rock.rotateX(tilt).rotateZ(rand(-0.22, 0.22))
+        rubble.append(rock.translate(x - side * 0.45, y - r * 0.16, pz))
+      }
+    }
+    for (let i = 0; i < (end - start) * 10; i++) {
+      const z = rand(start, end)
+      const d = rand() ** 2 * 11 + 0.38
+      const [x, y] = ground(d, z)
+      const h = rand(0.32, 1) * Math.min(1.95, 0.42 + 0.49 * d) * (1 + 0.36 * sin(z * 1.22))
+      const kind = d > 2 ? 2 : rand.pick([0, 3])
+      const yaw = rand(0, 2 * PI)
+      for (let j = 0; j < 5; j++) {
+        plants.spray(kind, [x, y - 0.14, z], h * 1.45, h * rand(0.75, 1.35), j * 2.4 + yaw, h * rand(0.16, 0.58), 1)
+      }
+    }
+    // Stagger the woodland behind the 3D trunks, bending each grove around the slope.
+    for (const layer of [8, 16]) {
+      for (let z = start + 8; z < end - 8; z += rand(6, 11)) {
+        const width = rand(11, 16)
+        const height = rand(7, 15) * Math.min(1, 53 / Math.max(1, z))
+        const flip = rand() < 0.5
+        const depth = layer + rand(-2, 2)
+        grove(height, flip, (t) => ground(depth + 4 * (t - 0.5) ** 2, z + width * (t - 0.5)))
+      }
+    }
+  }
+}
+
 export async function dress(stage: Stage, set: LookSet, maps: NonNullable<Look["standingStones"]>) {
   const loader = new THREE.TextureLoader()
-  const [atlas, granite, grain] = await Promise.all([maps.foliage, maps.granite, maps.grain].map((path) => loader.loadAsync(served(path))))
+  const load = (path: string) => loader.loadAsync(served(path))
+  const [atlas, granite, grain, distance] = await Promise.all([
+    load(maps.foliage),
+    load(maps.granite),
+    load(maps.grain),
+    maps.distance ? load(maps.distance) : undefined,
+  ])
   granite.colorSpace = THREE.SRGBColorSpace
   for (const map of [granite, grain]) {
     map.wrapS = map.wrapT = THREE.RepeatWrapping
@@ -232,6 +359,22 @@ export async function dress(stage: Stage, set: LookSet, maps: NonNullable<Look["
     slab(-5.95 + cos(a) * r, t * 0.38, 3.45 + sin(a) * r, rand(0.15, 0.29))
   }
   slab(-5.95, 0.48, 3.45, 0.26)
+  if (distance) {
+    distance.colorSpace = THREE.SRGBColorSpace
+    const { slope, trees, mist } = riverBanks(bank, plants, rubble)
+    const haze = stage.world.getObjectByName("static:mist")
+    if (haze instanceof THREE.Mesh) group.add(new THREE.Mesh(mist, haze.material))
+    else mist.dispose()
+    const soil = new THREE.MeshStandardMaterial({ map: granite, color: 0x526047, roughness: 1 })
+    const wood = new THREE.MeshStandardMaterial({ map: distance, color: 0x73847b, side: THREE.DoubleSide, alphaTest: 0.4 })
+    const hillside = new THREE.Mesh(slope, soil)
+    hillside.receiveShadow = true
+    group.add(hillside, new THREE.Mesh(trees, wood))
+    restore.push(() => {
+      soil.dispose()
+      wood.dispose()
+    })
+  }
   group.add(new THREE.Mesh(rubble.finish(), (group.children[0] as THREE.Mesh).material))
   const leaf = new THREE.MeshStandardMaterial({ map: atlas, side: THREE.DoubleSide, alphaTest: 0.44, color: 0xb6c99c })
   const bark = new THREE.MeshStandardMaterial({ color: 0x3d3125, roughness: 1 })
@@ -243,6 +386,7 @@ export async function dress(stage: Stage, set: LookSet, maps: NonNullable<Look["
     for (const undo of restore) undo()
     granite.dispose()
     grain.dispose()
+    distance?.dispose()
     atlas.dispose()
     leaf.dispose()
     bark.dispose()

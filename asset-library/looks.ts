@@ -19,7 +19,7 @@ export interface Look {
   silverSerpent?: boolean
   kordavosDocks?: { granite: string }
   forestHome?: { canvas: string; woods: string; moss: string; stone: string; relief: string; oak: string; grain: string; foliage: string }
-  standingStones?: { foliage: string; granite: string; grain: string }
+  standingStones?: { distance?: string; foliage: string; granite: string; grain: string }
   valkarr?: { soil: string; soilNormal: string; duff: string; foliage: string; distance: string; granite: string; grain: string }
   params: Record<string, string>
   materials?: Record<string, Record<string, unknown>>
@@ -483,6 +483,7 @@ export const LOOKS: Record<string, Look> = {
     play: true,
     buildId: "astra-6.3",
     standingStones: {
+      distance: "/stage/valkarr-forest-trail/distance.png",
       foliage: "/stage/valkarr-forest-trail/woodland.png",
       granite: "/stage/standing-stones/mossy_rock_baseColor.jpg",
       grain: "/stage/standing-stones/mossy_rock_displacement.jpg",

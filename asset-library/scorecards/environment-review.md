@@ -17,6 +17,16 @@ Start with the square. Both scenes use the same paving and plaster, and they hav
 
 The Gates used an isometric rubric. The festival and conflict used different crowd and camera setups. These scores guide the next review of each place. They measure different things across places.
 
+## Old Standing Stones riverbank, 15 December 2026
+
+Astra 6.3 keeps the new bank in play. The [ranger view](http://localhost:3000/settings/realm-of-myr/assets?env=old-standing-stones&view=stage&scene=the-midnight-summons/meeting-at-the-stones&shot=ranger&look=current) and [previous bank](http://localhost:3000/settings/realm-of-myr/assets?env=old-standing-stones&view=stage&scene=the-midnight-summons/meeting-at-the-stones&shot=ranger&look=2026-12-15) use the same lens, cast and marks.
+
+The blind review preferred round 5 over the previous bank in stones, river and ranger. Round 1 grounded the trees but left a stepped edge. Round 2 carried the woods around the bend. Round 3 closed the moonlit gap with tall brush, so round 4 replaced it with low reeds, rock shelves and drifting mist. Round 5 added distant saplings. They improved stones and river and tied round 4 on ranger. Preservation passed.
+
+Only the opening has a matched [painting](../../public/stage-lab/old-standing-stones-astra-6.3-target-stones.png). Rounds 2, 3 and 4 scored 6/10. Round 5 scored 6.2/10. The layered forest and moonlit opening passed. The distant shoreline still missed the target. Break up the bands of reflected light and thin the mist where it hides the waterline. The carvings also need finer stone grain. Other views remain unscored.
+
+The final motion check passed all 12 views on Balanced and High. The slowest was High ranger at 31.5 FPS. Peak cost was 129 calls and 2.42 million triangles on High path. Lowest cast light was 63.
+
 ## Default decisions, 15 December 2026
 
 Matched views included the cast. A separate reviewer checked preservation. In the Asset Library press B to compare the previous version. A blind preference alone gives no numeric score.
@@ -25,7 +35,7 @@ Matched views included the cast. A separate reviewer checked preservation. In th
 | --- | --- | --- |
 | Silver Serpent Tavern | Codex 6 | Won hall and bar against Original. See scores above. |
 | Kordavos Docks | Codex 6 | Won quay and Warehouse 14 against Original. Both Arrival and Mystery Cargo use it. The wrecked docks are a separate set. |
-| Old Standing Stones | Astra 6.3 | Won stones, path and river against Fable 5.2. Carvings, moonlight and river haze read more clearly. All three are unscored. Check the bright grass tips by the river. |
+| Old Standing Stones | Astra 6.3 | Won stones, path and river against Fable 5.2. Carvings, moonlight and river haze read more clearly. See the subsequent [riverbank review](#old-standing-stones-riverbank-15-december-2026). |
 | Thalbern’s Forest Home | Astra 6.3 | Won home, porch and woods against Fable 5.2. Timber, fittings and morning light improved. All three are unscored. Check the foreground trunk and ferns near Thalbern. |
 | Dragonbone Inn at dusk | Astra 6.3 with Firelight | Astra won the room, hearth, bar and table views both in the initial comparison and after integration. The playable version keeps the previous lighting rig, streets, collision, fire hazard and cameras. All four views need scores. [Firelight’s scores](dragonbone-inn-look.md#what-the-judges-saw) of 5.8 for the room, 5.4 for the hearth and 6.4 for the table belong to the earlier build. |
 

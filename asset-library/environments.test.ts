@@ -142,6 +142,11 @@ test("Astra at the Stones preserves the Fable encounter layout", async () => {
   const id = "realm-of-myr/old-standing-stones"
   const { look, original } = await comparedBuilds(id, "the-midnight-summons", "astra-6.3", "fable")
   assert.ok(look.standingStones)
+  const previous = earlierLook(id, "2026-12-15")
+  assert.ok(previous?.standingStones)
+  const { distance, ...stones } = look.standingStones
+  assert.equal(distance, playedLook(woods)?.valkarr?.distance)
+  assert.deepEqual({ ...look, standingStones: stones }, previous)
   for (const path of Object.values(look.standingStones)) assert.ok(path.startsWith("/stage/") && existsSync(`public${path}`), path)
   assert.ok(look.trees && existsSync(`public${look.trees.files}/trees.json`))
   const base = await SETS[id]()

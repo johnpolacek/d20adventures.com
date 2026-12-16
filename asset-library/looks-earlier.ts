@@ -551,9 +551,66 @@ export const LIBRARY_CODEX_6: Look = {
   },
 }
 
+const BEFORE_DEC_15: Record<string, Look> = {
+  "realm-of-myr/old-standing-stones": {
+    play: true,
+    buildId: "astra-6.3",
+    standingStones: {
+      foliage: "/stage/valkarr-forest-trail/woodland.png",
+      granite: "/stage/standing-stones/mossy_rock_baseColor.jpg",
+      grain: "/stage/standing-stones/mossy_rock_displacement.jpg",
+    },
+    params: {
+      isobox: "-12,-12,12,21",
+      isowhole: "1",
+      isohaze: "1",
+      isofill: "0.57",
+      isovignette: "0.3",
+      paint: "0",
+      bloom: "off",
+      figenv: "0.29",
+      figrim: "a4ceff,0.48",
+    },
+    shots: {
+      wide: { iso: "22,21,30,42", isoat: "-1,1.8,2" },
+      play: { iso: "8,33,32,27", isoat: "0,2" },
+    },
+    atmosphere: {
+      fog: { density: 0.028, color: "#1e344c" },
+      sun: { direction: [0.85, 0.8, -0.08], color: "#accfff", intensity: 2.65 },
+      hemisphere: { sky: "#7798bf", ground: "#273039", intensity: 1.06 },
+      sky: { horizon: "#253956", mid: "#142543", zenith: "#040917", gain: 0.48 },
+    },
+    materials: {
+      stone: { a: "#434547", b: "#878778", mossAmount: 0.56, lichen: "#b2b79a", lichenAmount: 1, relief: 0.31, scale: 1.65 },
+      stoneBank: { a: "#343d43", b: "#838373", mossAmount: 0.65, lichenAmount: 1, relief: 0.35, scale: 1.45 },
+      grass: { base: "#415438", tip: "#729055", backlight: 0.52 },
+      grassTall: { base: "#394d30", tip: "#668b49", backlight: 0.58 },
+      ground: { grass: "#384b30", grassDark: "#1a281e", moss: "#415634", litterAmount: 0.52, relief: 1.1 },
+      mist: { color: "#648cb4", opacity: 0.32 },
+      water: { color: "#071525", ripple: 0.88, reflect: 4.4 },
+    },
+    trees: {
+      files: "/stage/trees",
+      near: [0, 3],
+      rings: [13, 30],
+      thin: [48, 0.34],
+      taller: 1.25,
+      kinds: { oak: 0.38, pine: 0.3, ash: 0.22, dead: 0.1 },
+      hero: { "river-oak": "oak" },
+      tint: { "*": "#687569", bark: "#858079" },
+    },
+  },
+}
+
+const NOTES_DEC_15: Record<string, string> = {
+  "realm-of-myr/old-standing-stones": "A wooded slope, mossy outcrops and ferns along the far bank of the river",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-15", BEFORE_DEC_15, NOTES_DEC_15],
   ["2026-12-14", BEFORE_DEC_14, NOTES_DEC_14],
   ["2026-12-12", BEFORE_DEC_12, NOTES_DEC_12],
   ["2026-12-10", BEFORE_DEC_10, NOTES_DEC_10],
