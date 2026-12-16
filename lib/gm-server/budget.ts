@@ -8,18 +8,27 @@ import { api } from "@/convex/_generated/api"
 import { convex } from "@/lib/convex/server"
 import { serverSecret } from "@/lib/convex/server-secret"
 
-// US dollars per million tokens, from Google's price list on 2026-12-02. Output includes thinking tokens.
-const PRICES: Record<string, { input: number; output: number }> = {
+// US dollars per million tokens (2026-12). Output includes thinking tokens.
+// DeepSeek V4.1 Flash is priced at the highest rate across our pinned US FP8 OpenRouter hosts
+// (coreweave/fp8, deepinfra/fp8, wafer/us) so the daily budget never under-counts spend.
+const PRICES: Record<string, { input: number; output: number; cacheRead?: number }> = {
+  "deepseek/deepseek-v4.1-flash": { input: 0.14, output: 0.59, cacheRead: 0.018 },
   "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
   "gemini-3.1-flash-tts-preview": { input: 1, output: 20 },
   "gemini-decision-1": { input: 0.1, output: 0 },
 }
 // A model not listed is costed as the dearest that is, so a new model cannot slip under the limit.
-const DEAREST = { input: 1, output: 20 }
+const DEAREST: { input: number; output: number; cacheRead?: number } = { input: 1, output: 20 }
 /** One generated image. An estimate: the image host does not publish a price per image. */
 export const IMAGE_USD = 0.02
 
-type Usage = { inputTokens?: number; outputTokens?: number; totalTokens?: number }
+type Usage = {
+  inputTokens?: number
+  outputTokens?: number
+  totalTokens?: number
+  inputTokenDetails?: { cacheReadTokens?: number }
+  cachedInputTokens?: number
+}
 
 export class BudgetError extends Error {
   constructor() {
@@ -38,8 +47,11 @@ export const budgetDay = (now = new Date()) => new Intl.DateTimeFormat("en-CA", 
 export function costOf(model: string, usage: Usage | undefined): number {
   const price = PRICES[model] ?? DEAREST
   const input = usage?.inputTokens ?? 0
+  const cached = Math.min(input, Math.max(0, usage?.inputTokenDetails?.cacheReadTokens ?? usage?.cachedInputTokens ?? 0))
+  const uncached = Math.max(0, input - cached)
   const output = Math.max(usage?.outputTokens ?? 0, (usage?.totalTokens ?? 0) - input)
-  return (input * price.input + output * price.output) / 1_000_000
+  const cacheRate = price.cacheRead ?? price.input
+  return (uncached * price.input + cached * cacheRate + output * price.output) / 1_000_000
 }
 
 /** Today's spend and limit. */

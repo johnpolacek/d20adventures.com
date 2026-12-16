@@ -155,6 +155,17 @@ async function main() {
   responses = [{ text: "Sponsored.", output: { text: "Sponsored.", characterId: "pc" }, usage: { totalTokens: 5 } }]
   assert.equal((await adapter.generateText(args)).text, "Sponsored.")
 
+  // DeepSeek V4.1 Flash pricing: uncached input + cached input + output.
+  assert.equal(budget.costOf("deepseek/deepseek-v4.1-flash", { inputTokens: 1_000_000, outputTokens: 1_000_000 }), 0.73)
+  assert.equal(
+    budget.costOf("deepseek/deepseek-v4.1-flash", {
+      inputTokens: 1_000_000,
+      outputTokens: 0,
+      inputTokenDetails: { cacheReadTokens: 1_000_000 },
+    }),
+    0.018
+  )
+
   // Site decision model adapter: priced at $0.10/M input ($0 output), respects daily budget and charges tokens.
   assert.equal(budget.costOf("gemini-decision-1", { inputTokens: 1_000_000, outputTokens: 0, totalTokens: 1_000_000 }), 0.1)
   const deciderCalls: any[] = []

@@ -8,8 +8,8 @@ export const PRESET_CENTS = [500, 2000, 10000] as const
 export const NAME_MAX = 60
 export const MESSAGE_MAX = 120
 export const URL_MAX = 200
-// About what one Midnight Summons playthrough costs on gemini-3.5-flash-lite: a GM call runs near $0.001 in the ledger,
-// and narration near $0.01 a turn, over some twenty turns. The owner corrects it on /admin as real games come in.
+// Default estimate for one Midnight Summons playthrough until the owner updates it on /admin from live ledger data
+// (read-aloud runs locally via Kokoro on the player's device, so site spend is GM calls).
 export const DEFAULT_EST_PLAYTHROUGH_USD = 0.25
 
 /** The demo AI budget a payment buys, in US dollars. $5 buys $3.33, $20 buys $13.33 and $100 buys $66.67. */
