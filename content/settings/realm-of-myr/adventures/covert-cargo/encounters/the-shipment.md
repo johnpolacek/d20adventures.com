@@ -36,7 +36,7 @@ pockets:
       id: "blackthorn-scrollcase"
       kind: "custom"
       name: "Blackthorn Sealed Scrollcase"
-      description: "A waxed black scrollcase stamped with the Blackthorn thorn — Silas's payment for the Circle."
+      description: "A waxed black scrollcase stamped with the Blackthorn seal — Silas's payment for the Circle."
       valueCp: 5000
     dc: 16
     severity: "major"
@@ -83,7 +83,7 @@ A river boat bound for Kordavos lies moored at a hidden pier on the Mordava.
 
 {actor: 1749307435667, private: true} Poppen Quickfoot hides in the brush above the bank. Weeks of rumors led him here. This could be the score that makes his name.
 
-{actor: 1749307435667, private: true} He watched three board: a hulking soldier, a robed woman, a whispering shadow. A professional crew, guarding something worth stealing.
+{actor: 1749307435667, private: true} He watched from his hiding spot as the professional crew boarded the ship. They guarded something worth stealing.
 
 {actor: thalbern, private: true} Below the stern, Thalbern kneels in a thicket, longbow across his knee. The druid Wollandora sent him after relics stolen from the elven vaults, and told him to watch this pier. The boat she saw is here. No one has seen him.
 
@@ -97,7 +97,7 @@ A river boat bound for Kordavos lies moored at a hidden pier on the Mordava.
 
 {speaker: Silas, to: Aelar Moonglimmer} I have it here, Aelar.
 
-{actor: Silas, object: scrollcase} He draws a scrollcase sealed in black wax with the Blackthorn thorn.
+{actor: Silas, object: scrollcase} He draws a scrollcase sealed in black wax with the Blackthorn seal.
 
 {speaker: Aelar Moonglimmer, to: Silas} Very well.
 

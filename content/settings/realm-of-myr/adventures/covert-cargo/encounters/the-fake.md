@@ -33,7 +33,7 @@ pockets:
       id: "blackthorn-scrollcase"
       kind: "custom"
       name: "Blackthorn Sealed Scrollcase"
-      description: "A waxed black scrollcase stamped with the Blackthorn thorn — Silas's payment for the Circle."
+      description: "A waxed black scrollcase stamped with the Blackthorn seal — Silas's payment for the Circle."
       valueCp: 5000
     dc: 16
     severity: "major"
