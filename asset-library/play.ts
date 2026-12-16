@@ -18,7 +18,7 @@ import { LOOKS, type Look } from "./looks"
 import { figureFolder } from "@d20/stage/figures/ref"
 import type { Plays } from "./shipped"
 import { markBuiltProps, standProps } from "./hero-props"
-import { markBuiltTrees, standTrees } from "./trees"
+import { containsTree, markBuiltTrees, standTrees } from "./trees"
 
 const nums = (s: string | undefined) => s?.split(",").map(Number)
 
@@ -33,8 +33,9 @@ interface Part {
   count?: number
   clear?: number[][]
   item?: { type: string }
-  items?: { item: { type: string } }[]
+  items?: number | { item: { type: string } }[]
 }
+
 interface People {
   type: string
   area?: number[]
@@ -90,9 +91,8 @@ export function applyLook(set: LookSet, look: Look | undefined, q: Record<string
   // wood keeps clear of. A scatter holds 256 circles at most.
   const glade = q.isoclear?.split(";").map((c) => c.split(",").map(Number))
   if (glade) {
-    const trees = (p: Part) => [p.item, ...(p.items ?? []).map((i) => i.item)].some((i) => i?.type === "tree")
     set.objects = set.objects.filter((p) => !(p.type === "tree" && p.at && glade.some(([x, z, r]) => Math.hypot(p.at![0] - x, p.at![1] - z) < r)))
-    for (const p of set.objects) if (p.type === "scatter" && trees(p)) p.clear = [...(p.clear ?? []), ...glade].slice(0, 256)
+    for (const p of set.objects) if (p.type === "scatter" && containsTree(p)) p.clear = [...(p.clear ?? []), ...glade].slice(0, 256)
   }
   for (const [name, change] of Object.entries(look?.materials ?? {})) if (set.materials?.[name]) Object.assign(set.materials[name], change)
   applySurfaces(set, look)
@@ -287,6 +287,12 @@ export async function playedSet(setSpec: unknown, look: Look) {
     set.materials = { ...set.materials, ...structuredClone(look.longhouse.materials) }
   }
   if (look.grandHall) (await import("./alternatives/grand-library")).buildHall(set)
+  // Replace complete specs where the street changes material type. Keep the original tenements and their footprints.
+  if (look.lowerDistricts) {
+    set.materials = { ...set.materials, ...structuredClone(look.lowerDistricts) }
+    const { dressLowerDistricts } = await import("./alternatives/lower-districts")
+    dressLowerDistricts(set)
+  }
   if (look.kordavosDocks) (await import("./alternatives/kordavos-docks")).dressDocks(set)
   if (look.silverSerpent) (await import("./alternatives/silver-serpent-tavern")).dressTavern(set)
   applyLook(set, look, lookParams(look))

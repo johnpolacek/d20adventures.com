@@ -2,10 +2,12 @@ import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
 import { test } from "node:test"
 import { SETS, STAGINGS } from "@d20/stage/sets"
+import type { StagingSpecInput } from "@d20/stage/spec/staging"
 import { discoverAdventureStage } from "../lib/wiki-adventures/stage-discovery"
 import { extractSetHazards } from "../scripts/stage-hazards"
 import { asPlayed } from "../scripts/stage-played"
 import { alternativeFor, comparisonPreview, libraryLook } from "./alternatives"
+import { containsTree } from "./trees"
 import { earlierLook } from "./looks-earlier"
 import { applySurfaces, builtPlay, playedLook, playedSet } from "./play"
 
@@ -48,6 +50,57 @@ test("the played Silver Serpent preserves the original tavern layout", async () 
   assert.ok(played.rooms[0].probe?.reflections)
   for (const spec of Object.values(played.materials)) {
     if ("map" in spec && spec.map) assert.ok(existsSync(`public${spec.map}`), spec.map)
+  }
+  assert.deepEqual(base, saved)
+})
+
+test("the Lower Districts keep the same street, crowd and clues in all three encounters", async () => {
+  const key = "realm-of-myr/kordavos-lower-districts"
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  const base = await SETS[key]()
+  const saved = structuredClone(base)
+  const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+  assert.equal(look.open, "arrival")
+  assert.deepEqual(look.shots, original.shots)
+  const after = parseSet(await playedSet(base, look))
+  const before = parseSet(await playedSet(base, original))
+  assert.deepEqual(before, parseSet(saved))
+  const layout = (set: typeof before) => {
+    const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
+    const panels = set.objects.filter(p => p.type === "panel")
+    return { footprints, anchors, panels, marks: set.marks, camera: set.camera, shots: set.shots, paths: set.paths, crowd: set.crowd }
+  }
+  assert.equal((await playedSet(base, original)).objects.some(containsTree), false)
+  assert.equal(containsTree({ type: "scatter", items: [{ item: { type: "tree" } }] }), true)
+  const originalLayout = layout(before)
+  assert.deepEqual(layout(after), originalLayout)
+  for (const name of ["signDagger", "signSerpent"]) {
+    const clue = after.materials[name]
+    const source = before.materials[name]
+    assert.ok(clue.type === "image" && source.type === "image")
+    assert.equal(clue.map, source.map)
+  }
+  for (const spec of Object.values(after.materials)) {
+    for (const path of Object.values(spec)) {
+      if (typeof path === "string" && path.startsWith("/stage/")) assert.ok(existsSync(`public${path}`), path)
+    }
+  }
+  for (const [scene, opening] of [
+    ["welcome-to-the-lower-districts", "street"],
+    ["beset-by-street-urchins", "mara"],
+    ["finding-the-black-market", "sign"],
+  ]) {
+    const staging = await STAGINGS[`welcome-to-kordavos/${scene}`]() as StagingSpecInput
+    assert.equal(staging.set, key)
+    assert.equal(staging.shot, opening)
+    const play = await builtPlay(base, staging, look, { tier: "balanced" })
+    assert.equal(play.staging.painted, false)
+    assert.deepEqual(layout(parseSet(play.set)), originalLayout)
+    const built = play.staging as StagingSpecInput
+    assert.deepEqual(built.shots, staging.shots)
+    const places = (s: StagingSpecInput) => s.cast?.map(({ id, at, facing }) => ({ id, at, facing }))
+    assert.deepEqual(places(built), places(staging))
   }
   assert.deepEqual(base, saved)
 })

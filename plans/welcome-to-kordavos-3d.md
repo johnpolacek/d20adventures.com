@@ -149,27 +149,27 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 15. Welcome to the Lower Districts
 
-- [ ] Played look for `kordavos-lower-districts`
+- [x] Played look for `kordavos-lower-districts`. [Codex 6](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=iso&scene=welcome-to-kordavos/welcome-to-the-lower-districts&look=codex-6&shot=arrival) opens on the approach to the bridge-house. Press B for [Original](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=iso&scene=welcome-to-kordavos/welcome-to-the-lower-districts&look=original&shot=arrival). [Review](../asset-library/scorecards/environment-review.md#lower-districts-16-december-2026)
 - [ ] Figure: A street fiddler `fiddler`
 - [ ] Figure: A hooded woman `hooded-local`
 - [ ] Figure: A trinket-seller `fence`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/welcome-to-the-lower-districts&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/welcome-to-the-lower-districts&look=play`
 
 ### 16. Beset by Street Urchins
 
-- Set `kordavos-lower-districts`: look made in an earlier encounter.
+- [Mara](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/beset-by-street-urchins&look=codex-6&shot=mara) opens the encounter. The [wide shot](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/beset-by-street-urchins&look=codex-6&shot=urchins) keeps all four children in the crowd at the alley mouth.
 - [ ] Figure: A red-haired urchin `mara-redleaf`
 - [ ] Figure: A wide-eyed urchin `finn-swiftfoot`
 - [ ] Figure: A laughing urchin `urchin-a`
 - [ ] Figure: A whispering urchin `urchin-b`
 - Figures from earlier: A street fiddler
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/beset-by-street-urchins&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/beset-by-street-urchins&look=play`
 
 ### 17. Finding the Black Market
 
-- Set `kordavos-lower-districts`: look made in an earlier encounter.
+- The [alley](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/finding-the-black-market&look=codex-6&shot=alley) shares the street’s dusk light. The camera opens on the [dagger stone](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/finding-the-black-market&look=codex-6&shot=sign). The [serpent and crescent](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/finding-the-black-market&look=codex-6&shot=serpent) stay over the doorway.
 - Figures from earlier: A trinket-seller, A hooded woman
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/finding-the-black-market&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/finding-the-black-market&look=play`
 
 ### 18. The Entrance to the Black Market
 

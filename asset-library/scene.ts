@@ -16,7 +16,7 @@ import { LOOKS, type Look } from "./looks"
 import { earlierLook } from "./looks-earlier"
 import { applyLook, applySurfaces, builtPlay, editLook, joinLook } from "./play"
 import { markBuiltProps, standProps } from "./hero-props"
-import { markBuiltTrees, standTrees } from "./trees"
+import { containsTree, markBuiltTrees, standTrees } from "./trees"
 
 export interface SceneOptions {
   // The set, `<setting>/<id>`, and the encounter staged in it, if any.
@@ -85,7 +85,7 @@ const reviewCameras: Record<string, Record<string, { label: string; position: Ve
   },
 }
 interface SetLike {
-  objects: { type: string; id?: string; at?: number[]; clear?: number[][]; item?: { type: string }; items?: { item: { type: string } }[] }[]
+  objects: { type: string; id?: string; at?: number[]; clear?: number[][]; item?: { type: string }; items?: number | { item: { type: string } }[] }[]
   rooms?: { box: number[] }[]
   materials?: Record<string, { type?: string }>
   crowd?: { groups?: { type: string; area?: number[]; count?: number; density?: { rect: number[] }[]; face?: { toward?: number[] } }[] }
@@ -315,7 +315,7 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   // sent to look at someone from among them sees only leaves. The stage keeps no geometry to test a line against, so a
   // crown is taken to be as wide as the builders make one at their widest: from a seventh of the way up the tree, four
   // tenths of its height out, drawn in toward the top. Whether one lies on the line from an eye to a point.
-  const wooded = set.objects.some((p) => [p, p.item, ...(p.items ?? []).map((i) => i.item)].some((i) => i?.type === "tree"))
+  const wooded = set.objects.some(containsTree)
   const crowns = wooded ? (solid as { kind: string; x: number; z: number; r: number; height?: number }[]).filter((f) => f.kind === "circle" && f.r < 2 && (f.height ?? 0) >= 8) : []
   const veiled = (eye: Vec, to: Vec) => {
     const len = Math.hypot(to[0] - eye[0], to[1] - eye[1], to[2] - eye[2])

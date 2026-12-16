@@ -643,6 +643,14 @@ export const ORIGINAL_TAVERN: Look = {
   shots: LOOKS["realm-of-myr/silver-serpent-tavern"].shots,
 }
 
+export const ORIGINAL_LOWER_DISTRICTS: Look = {
+  buildId: "original",
+  play: false,
+  params: { paint: "0", isowhole: "1", isohaze: "1", isobox: "-26,-82,3,13" },
+  open: "arrival",
+  shots: LOOKS["realm-of-myr/kordavos-lower-districts"].shots,
+}
+
 export const ORIGINAL_DOCKS: Look = {
   buildId: "original",
   play: false,

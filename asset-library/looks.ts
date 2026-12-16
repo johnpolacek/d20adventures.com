@@ -18,6 +18,7 @@ export interface Look {
   libraryFittings?: boolean
   grandHall?: boolean
   longhouse?: { materials: Record<string, { type: string }>; objects: { type: string; id?: string }[] }
+  lowerDistricts?: Record<string, MaterialSpec>
   harvestSquare?: Record<string, MaterialSpec>
   silverSerpent?: boolean
   kordavosDocks?: { granite: string }
@@ -749,6 +750,62 @@ export const LOOKS: Record<string, Look> = {
       rootMoss: { moss: "#22401a", mossLight: "#3f6a22", lichenAmount: 0 },
     },
     shots: { wide: { iso: "20,25,36,30", isoat: "-3,-2" } },
+  },
+  "realm-of-myr/kordavos-lower-districts": {
+    buildId: "codex-6",
+    play: true,
+    params: {
+      paint: "0", isowhole: "1", isohaze: "1", isobox: "-26,-82,3,13",
+      isolight: "1.08", isofill: "0.67", isosoft: "4", figenv: "0.85", figrim: "bde1ff,0.33", dof: "off", bloom: "on",
+    },
+    atmosphere: {
+      sun: { direction: [-0.12, 0.48, -0.91], color: "#ccddf4", intensity: 1.26 },
+      hemisphere: { sky: "#b1d0ee", ground: "#806e60", intensity: 1.48 },
+      sky: { horizon: "#a8c2ce", mid: "#73869d", zenith: "#465669", gain: 0.71 },
+      fog: { color: "#8096a9", density: 0.017, start: 8 },
+      fill: { color: "#e2eeff" },
+      glow: "#9cb6cc",
+    },
+    lowerDistricts: {
+      cobbles: {
+        type: "image", footstep: "stone", map: "/stage/textures/market-setts.jpg", normal: "/stage/textures/market-setts-normal.jpg",
+        roughnessMap: "/stage/textures/market-setts-arm.jpg", size: [2.24, 2.24], tint: "#878685", relief: 0.92,
+        roughness: 0.51, clearcoat: 0.45, clearcoatRoughness: 0.23, antiTile: 0.9,
+      },
+      stone: {
+        type: "image", map: "/stage/textures/plaster-lime.jpg", normal: "/stage/textures/plaster-lime-normal.jpg",
+        roughnessMap: "/stage/textures/plaster-lime-arm.jpg", aoMap: "/stage/textures/plaster-lime-arm.jpg",
+        size: [3.2, 3.2], tint: "#918b78", relief: 1.22, antiTile: true,
+      },
+      dark: {
+        type: "image", map: "/stage/textures/stone-field.jpg", normal: "/stage/textures/stone-field-normal.jpg",
+        roughnessMap: "/stage/textures/stone-field-arm.jpg", size: [1.34, 1.34], tint: "#626858", relief: 1.25, antiTile: true,
+      },
+      crate: { type: "painted", map: "/stage/textures/boards-weathered.jpg", tint: "#b0906f", size: [0.46, 1.25], plank: [0.18, 1.2], wear: 1.4, relief: 0.028, nails: 0.64 },
+      crateDark: { type: "painted", map: "/stage/textures/wood-hewn.jpg", tint: "#786048", size: [0.43, 1.2], plank: [0, 40], relief: 0.026 },
+      timber: { type: "painted", map: "/stage/textures/wood-hewn.jpg", tint: "#806451", size: [0.38, 1.6], plank: [0, 40], wear: 1.8, relief: 0.035, grime: 0.76 },
+    },
+    surfaces: {
+      gutter: { a: "#545558", b: "#666364", c: "#393d40", joint: 0.014, wetness: 0.93, dust: 0, relief: 0.024, roughness: 0.46 },
+      plaster: { a: "#a59d83", b: "#c2b79f", moss: "#465432", mossAmount: 0.43, relief: 0.39, wetness: 0.27 },
+      plasterB: { a: "#83775e", b: "#b39d81", mossAmount: 0.51, relief: 0.44, wetness: 0.32 },
+      stoneTrim: { mossAmount: 0.52, relief: 0.69, wetness: 0.5 },
+      door: { map: "/stage/textures/boards-weathered.jpg", tint: "#95785d", nails: 1, wear: 2, relief: 0.034 },
+      lamp: { emissive: "#ffb454", emissiveIntensity: 4.8 },
+      windowLit: { emissive: "#ffad55", emissiveIntensity: 1.16 },
+      shopLit: { emissive: "#ed8c41", emissiveIntensity: 0.64 },
+      gilt: { color: "#e1ac59", metalness: 0.47 },
+      signDagger: { roughness: 0.62, glow: 0.12 },
+      signSerpent: { roughness: 0.85, tint: "#bbd5ed", glow: 0.36 },
+      linen: { map: "/stage/textures/sail-canvas.jpg", color: "#e5dabf" },
+      linenB: { map: "/stage/textures/sail-canvas.jpg", color: "#c3baa1" },
+    },
+    open: "arrival",
+    shots: {
+      arrival: { iso: "-5,14,9,58", isoat: "0,4,1.6" },
+      crossing: { iso: "5,24,6.2,58", isoat: "-0.35,-2.5,1" },
+      passage: { iso: "90,12,6,55", isoat: "-15,-7.5,1.15" },
+    },
   },
   "realm-of-myr/kordavos-docks": {
     play: true,

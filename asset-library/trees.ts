@@ -80,7 +80,7 @@ interface Part {
   at?: number[]
   materials?: Record<string, string>
   item?: Part
-  items?: { item: Part }[]
+  items?: number | { item: Part }[]
   children?: Part[]
   clear?: number[][]
 }
@@ -116,9 +116,13 @@ interface Shape {
 // The materials a built tree is made of (packages/stage/src/builders/forest.ts).
 const SLOTS = ["bark", "birch", "leaves", "leavesDark", "leavesLight", "moss"]
 const OWN = "swapped-"
+// Laundry uses items for a count. Only a list contains weighted objects.
+const treeCandidates = (p: Part) => [p, p.item, ...(Array.isArray(p.items) ? p.items.map(i => i.item) : [])]
+export const containsTree = (p: Part) => treeCandidates(p).some(t => t?.type === "tree")
+
 const trees = (parts: Part[], each: (tree: Part) => void) => {
   for (const p of parts) {
-    for (const t of [p, p.item, ...(p.items ?? []).map((i) => i.item)]) if (t?.type === "tree") each(t)
+    for (const t of treeCandidates(p)) if (t?.type === "tree") each(t)
     if (p.children) trees(p.children, each)
   }
 }
@@ -479,8 +483,7 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
   // Nothing the look adds stands, hangs or leans there.
   const keep: number[][] = []
   for (const p of set.objects) {
-    const wooded = [p.item, ...(p.items ?? []).map((i) => i.item)].some((i) => i?.type === "tree")
-    if (p.type === "scatter" && wooded) for (const c of p.clear ?? []) if (c[2] < 20) keep.push(c)
+    if (p.type === "scatter" && containsTree(p)) for (const c of p.clear ?? []) if (c[2] < 20) keep.push(c)
   }
   for (const m of Object.values(set.marks ?? {})) keep.push([m.at[0], m.at[1], 2.5])
   const kept = (x: number, z: number, pad = 0) => keep.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r + pad)

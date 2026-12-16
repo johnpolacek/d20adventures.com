@@ -76,6 +76,15 @@ export function alternativeFor(set: string): Choice | undefined {
       description: "Harvest Square in the afternoon",
       load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_SQUARES[set] }),
     }
+  if (set === "realm-of-myr/kordavos-lower-districts")
+    return {
+      id: "original",
+      label: "Original",
+      currentLabel: "Codex 6",
+      previousId: "codex-6",
+      description: "The bridge-house and the alley to the Black Market",
+      load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_LOWER_DISTRICTS }),
+    }
   if (set === "realm-of-myr/kordavos-docks" || set === "realm-of-myr/kordavos-docks-wrecked")
     return {
       id: "original",

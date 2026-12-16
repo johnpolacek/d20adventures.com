@@ -12,11 +12,51 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 | [Harvest Festival](harvest-square-pass.md), Codex 6 | Jewels 5.3, party 5.0, square 6.1 | Restore the stone arch around the gate. Fold and tie the awnings. Fit the counter boards and raise the jewellery. |
 | [Gates of Kordavos](gates-look.md), round 5 | Wide 5, close 6 | Check the tower crop, repeated crowd figures and foot shadows. The later paving change is unscored. |
 | [Morning at the Dragonbone](dragonbone-morning-look.md), round 2c | Hearth 5.0, room 5.5, table 6.0 | Give the embers the color and texture of banked coals. Check the firebox in daylight. |
+| [Lower Districts](#lower-districts-16-december-2026), Codex 6 | Unscored | Paint matched targets for the street, Mara and the dagger stone. Shape the laundry and recheck Mara against the crowd with figures. |
 | [Wrecked docks](#wrecked-docks-16-december-2026), Codex 6 | Unscored | Paint matched targets for standoff, Astrid and hatch. Pit the corroded steel and check the ends of the broken bars. |
 | [Kordavos Docks](kordavos-waterfront.md), Codex 6 | Quay 6.0, Warehouse 14 6.4 | Model overlapping sail folds. Break up water reflections and improve contact shadows and warehouse wood. |
 | [Silver Serpent Tavern](kordavos-waterfront.md), Codex 6 | Bar 6.2, hall 6.3 | Vary floor wear. Improve the brass, candle pools, serpent relief and shadows under boots and posts. |
 
 The Gates used an isometric rubric. The two square scenes now use the same rubric, each with its own cast and painted viewpoints. These scores guide the next review of each place. They measure different things across places.
+
+## Lower Districts, 16 December 2026
+
+[Codex 6](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/welcome-to-the-lower-districts&look=codex-6&shot=street) plays in encounters 15 to 17. Press B for [Original](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/welcome-to-the-lower-districts&look=original&shot=street). The [isometric view](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=iso&scene=welcome-to-kordavos/welcome-to-the-lower-districts&look=codex-6&shot=arrival) has presets for the approach, the crossing and the passage. The game keeps its own openings on the street, Mara and the dagger stone.
+
+All rounds are unscored against the 8/10 target. The blind comparisons used the written brief, matched High frames with cast and a separate preservation review. There were no matched paintings.
+
+| Round | Decision |
+| --- | --- |
+| 0 | Cool haze, wet paving, worn timber and brighter lamps. The cobbles looked too regular. |
+| 1 | Wet stone scans and light under the brackets won six of eight views. Rejected the exposed brick. It competed with the alley and wall carving. |
+| 2 | Stained lime plaster won all eight against round 0 and Original. The dagger still looked laid on top. |
+| 3 | Kept the alley timber and worn crates for the next pass. Dropped the separate edging stones that broke through the paving. |
+| 4 | The continuous joint seated the slab. Against round 2 the urchins, alley and sign improved, four views tied, and the crate was less distinct at the bridge. Kept it darker to draw less attention from the cast. All eight views beat Original. Preservation passed. |
+
+- [Street](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/welcome-to-the-lower-districts&look=codex-6&shot=street), [bridge](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/welcome-to-the-lower-districts&look=codex-6&shot=bridge) and [roofs](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/welcome-to-the-lower-districts&look=codex-6&shot=roofs). The gutter catches the lamps. The overhangs and laundry stand out against blue haze. Give the flat laundry more varied hems and folds.
+- [Mara](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/beset-by-street-urchins&look=codex-6&shot=mara) and [the urchins](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/beset-by-street-urchins&look=codex-6&shot=urchins). Mara’s face and braids read well up close. She blends into the adults from behind. The seven local characters across these scenes still use cards. Recheck the crowd when they have figures.
+- [Alley](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/finding-the-black-market&look=codex-6&shot=alley), [dagger](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/finding-the-black-market&look=codex-6&shot=sign) and [serpent](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/finding-the-black-market&look=codex-6&shot=serpent). The party and distant locals read in the fading light. The dagger has a narrow raised rim. The serpent and upward crescent separate at native size and merge at thumbnail size. Keep the symbols subtle in the wide view.
+
+Both builds keep the same 57 footprints, five anchors, story marks, camera bounds, paths and 101 crowd members, including 84 walkers. The four pools of light on the street now fall under their brackets. The set still uses eight outdoor lights. The plans had zero changes. All 174 subject views cleared. The same 24 straight walks are blocked in both builds. Each opening has the four Balanced party models in the desktop package’s first download.
+
+The library’s tree check mistook the laundry count for a list of objects. A regression test covers both forms. All eight switches with B kept the moved camera and cast in place in Stage and Isometric.
+
+Ordinary play with cast, build `codex-6`. The slowest view, peak calls, peak triangles and lowest visible cast light can come from different frames. The light floor is 45. The verifier skips obscured cast. In motion these were Poppen in the arrival party view, Branka, Poppen and Finn in the urchins’ street view, the whispering child in the crowd view, and Lyra and Milos in the market search’s street view.
+
+| Encounter | Tier | Motion | Views | Slowest | FPS | Peak calls | M triangles | Lowest light |
+| --- | --- | --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Arrival | Balanced | On | 9 | party | 53.9 | 112 | 0.34 | 94 |
+| Arrival | High | On | 9 | street | 28.7 | 116 | 0.35 | 88 |
+| Urchins | Balanced | On | 11 | crowd | 37.4 | 119 | 0.34 | 68 |
+| Urchins | High | On | 11 | alley | 20.9 | 123 | 0.36 | 78 |
+| Search | Balanced | On | 9 | roofs | 49.6 | 108 | 0.34 | 70 |
+| Search | High | On | 9 | serpent | 28.3 | 112 | 0.36 | 77 |
+| Arrival | Balanced | Off | 9 | street | 44.4 | 96 | 0.25 | 86 |
+| Arrival | High | Off | 9 | street | 26.5 | 100 | 0.27 | 88 |
+| Urchins | Balanced | Off | 11 | street | 47.2 | 101 | 0.26 | 68 |
+| Urchins | High | Off | 11 | street | 26.3 | 105 | 0.28 | 78 |
+| Search | Balanced | Off | 9 | street | 52.4 | 93 | 0.26 | 70 |
+| Search | High | Off | 9 | street | 30.8 | 97 | 0.28 | 77 |
 
 ## Wrecked docks, 16 December 2026
 
