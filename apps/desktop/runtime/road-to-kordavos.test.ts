@@ -25,17 +25,15 @@ test("every Road to Kordavos encounter has a 3D scene, created heroes take the t
     "well-met": /wayside shrine[\s\S]*the head of the caravan/,
     "the-fortune-teller": /crystal ball[\s\S]*Borina's table/,
     "the-gates-ahead": /end of the long line[\s\S]*the sergeant's post/,
-    "the-old-watchtower": /a mossy hollow off the path[\s\S]*the great roots/,
   }
   const expectedNpcs: Record<string, number> = {
     "well-met": 3,
     "the-fortune-teller": 1,
     "the-gates-ahead": 0,
-    "the-old-watchtower": 2,
     "the-river-approach": 0,
   }
   const encounters = Object.values(pack.artifacts.encounters)
-  assert.equal(encounters.length, 5)
+  assert.equal(encounters.length, 4)
   for (const encounter of encounters) {
     const authored = sceneFor(encounter.id)
     assert.ok(authored, `${encounter.id} has no scene`)
@@ -58,9 +56,8 @@ test("every Road to Kordavos encounter has a 3D scene, created heroes take the t
     const floor = await encounterFloor(encounter.id)
     assert.ok(floor, encounter.id)
     const placed: { id: string; type?: string; name: string; position?: { x: number; y: number } }[] = placeCharacters(characters, floor)
-    const mustBePlaced = encounter.id === "the-old-watchtower" ? placed.filter((c) => c.type === "pc") : placed
     assert.ok(
-      mustBePlaced.every((c) => c.position),
+      placed.every((c) => c.position),
       `${encounter.id}: someone has no position`
     )
     assert.match(standingWords(placed, floor) ?? "", where[encounter.id], encounter.id)

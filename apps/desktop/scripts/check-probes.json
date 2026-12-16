@@ -7594,28 +7594,6 @@
     ]
   },
   {
-    "id": "ossuary-guiding-bolt-unplaced-mimic",
-    "adventure": "welcome-to-kordavos",
-    "encounter": "the-valtor-ossuary",
-    "hero": "milos-radan",
-    "allies": [
-      "branka-stoneveil",
-      "thalbern"
-    ],
-    "narrative": "The gilded reliquary chest snaps open into a jagged-toothed Reliquary Mimic in the far alcove as steel rings across the ossuary.",
-    "action": "Milos levels his staff at the Reliquary Mimic and casts Guiding Bolt at it.",
-    "checks": [
-      "cast"
-    ],
-    "cast": {
-      "spell": "guiding-bolt",
-      "targets": [
-        "mimic"
-      ],
-      "level": 1
-    }
-  },
-  {
     "id": "summons-broken-silence-hide",
     "adventure": "the-midnight-summons",
     "encounter": "broken-silence",
@@ -7638,21 +7616,6 @@
     ],
     "narrative": "The heavy iron-banded crate sits chained on the riverboat deck, secured by a stout iron padlock.",
     "action": "Poppen pulls out his Thieves' Tools and kneels beside the iron padlock to pick it open.",
-    "checks": [
-      "thieves-tools"
-    ]
-  },
-  {
-    "id": "road-watchtower-poppen-pick-footlocker",
-    "adventure": "the-road-to-kordavos",
-    "encounter": "the-old-watchtower",
-    "hero": "1749307435667",
-    "allies": [
-      "1749159962941",
-      "thalbern"
-    ],
-    "narrative": "Beneath the collapsed stair of the ruined watchtower sits a rusted iron-bound Roadwarden Footlocker.",
-    "action": "Poppen kneels beside the rusted Roadwarden Footlocker with his Thieves' Tools and tries to pick the lock.",
     "checks": [
       "thieves-tools"
     ]

@@ -215,7 +215,6 @@ test("falling to 0 HP in Owlbear Confrontation always triggers Timely Rescue eve
     // the prompt omits non-rescue transitions and the core deterministically routes to timely-rescue and revives Thalbern.
     await game(store, packs, gm("meeting-at-the-stones"))({ kind: "continue", turnId: store.current()._id })
     assert.doesNotMatch(asked.at(-1)!, /leads to encounter ID: 'meeting-at-the-stones'/)
-    assert.doesNotMatch(asked.at(-1)!, /leads to encounter ID: 'the-sunken-barrow'/)
     assert.equal(store.current().encounterId, "timely-rescue")
     assert.equal(thalbern().hitPoints, 1)
     assert.equal(conditionWords(thalbern()).includes("Unconscious"), false)

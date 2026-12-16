@@ -49,12 +49,9 @@ It is just before dawn, and the light is coming up over the river, not going. Ko
 
 **Speak with Dead.** If Silas or Reinhard lies dead aboard from the fight and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers: Silas names *"Warehouse 14 on Kordavos quay"* and *"House Blackthorn"*; Reinhard confirms *"Silas carried the Lady's orders — no loose ends."*
 
-**Off the Main Trail (Optional).** From the riverboat's stern, a hero looking upriver along the quiet fork spots the sagging timbers of a half-sunken smugglers' boathouse tucked into the reeds (`the-reed-cove-cache`) — an optional side detour before setting out for Kordavos.
-
 **Approaches (Talk / Sneak / Fight):** **Talk:** Debate openly with the other heroes on deck whether to haul the Valkaran relic back to Kordavos or hide it upriver. **Sneak:** Slip ashore quietly with the crate's clue or search the shadowed cabin lockers (Stealth DC 12) before any patrol arrives. **Fight:** Silas and Reinhard are already dealt with; wrecking the heavy iron-bound crate with weapons damages nothing inside and only risks alerting river traffic.
 
 ## Transitions
 
 - To [[encounter:return-to-the-city]] when they decide to head for Kordavos, join the Marquis Road, enter through the South Gate, or any of them sets out for the city, or the fourth round ends with daylight rising over the river and no one willing to linger by the bodies.
 - To [[encounter:the-end]] when they decide to do anything other than go back, return, city or Kordavos.
-- To [[encounter:the-reed-cove-cache]] when the heroes deliberately detour upstream into the reeds to inspect the abandoned smugglers' boathouse.

@@ -15,22 +15,5 @@
         10.2
       ]
     ]
-  },
-  "the-old-watchtower": {
-    "set": "realm-of-myr/old-forest-path",
-    "staging": "the-old-watchtower",
-    "location": "The Ruined Watchtower",
-    "where": "A steep, mossy pine ridge just off the Marquis Road leading to the crumbling stone walls of an abandoned Valkaran roadwarden watchtower, where timber wolves guard their cellar den.",
-    "party": [
-      "hero-1",
-      "hero-2",
-      "hero-3"
-    ],
-    "spare": [
-      [
-        1.6,
-        6.1
-      ]
-    ]
   }
 }

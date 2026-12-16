@@ -65,4 +65,3 @@ This is a "Ticking Clock" encounter. The primary goal is to stop the explosion.
 ## Transitions
 
 - To [[encounter:through-the-labyrinth]] once the threat of the explosion is resolved or the party flees deeper into the network.
-- To [[encounter:the-valtor-ossuary]] when the party bypasses the main blast trap via the narrow bone-alcove or follows ancient Valtor mason runes straight into the ossuary.

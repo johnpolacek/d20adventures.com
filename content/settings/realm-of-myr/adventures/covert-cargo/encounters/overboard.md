@@ -45,12 +45,9 @@ Kordavos is three miles west through the forest, and its stone walls are high an
 
 **Speak with Dead.** If Silas or Reinhard fell on the pier or bank before the boat cast off and a hero casts *Speak with Dead* on the corpse, it gives up to five terse, hollow answers: Silas names *"Warehouse 14 on Kordavos quay"* and *"House Blackthorn"*; Reinhard confirms *"Silas carried the Lady's orders — no witnesses aboard."*
 
-**Off the Main Trail (Optional).** A hero scanning the misty fork upstream from the pier spots the sagging roof of an old smugglers' boathouse half-hidden in the reeds (`the-reed-cove-cache`) where a faint sheen of lantern oil still drifts on the water — an optional detour before heading for Kordavos.
-
-**Approaches (Talk / Sneak / Fight):** **Talk:** Call softly to any fellow survivor along the reeds to trade what each saw aboard the barge before choosing a road. **Sneak:** Keep low in the dark riverbank brush (Stealth DC 12) to slip toward the Reed Cove Cache or woodland road unseen by any remaining smugglers. **Fight:** The barge has already drifted out of reach; lashing out here only draws river scavengers or wastes strength best saved for Kordavos.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Call softly to any fellow survivor along the reeds to trade what each saw aboard the barge before choosing a road. **Sneak:** Keep low in the dark riverbank brush (Stealth DC 12) to slip toward the woodland road unseen by any remaining smugglers. **Fight:** The barge has already drifted out of reach; lashing out here only draws river scavengers or wastes strength best saved for Kordavos.
 
 ## Transitions
 
 - To [[encounter:return-to-the-city]] when the heroes set out for Kordavos, head up through the woods to join the Marquis Road, or agree to enter through the South Gate and investigate the docks.
 - To [[encounter:the-end]] when the heroes go anywhere else, go into hiding or part ways.
-- To [[encounter:the-reed-cove-cache]] when the heroes deliberately detour upstream into the misty reeds to search the abandoned smugglers' boathouse.

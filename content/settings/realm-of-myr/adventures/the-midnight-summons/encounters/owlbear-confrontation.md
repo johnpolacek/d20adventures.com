@@ -16,24 +16,14 @@ npcs:
     behavior: "Aggressively attacks any perceived threat. Will fight until heavily wounded or driven off."
     initialInitiative: 1
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/owlbear-confrontation.png"
-hotspots:
-  - id: "sunken-barrow-ravine"
-    kind: "exit"
-    label: "Mossy Creek Ravine"
-    prompt: "Slip off the trail down the mossy creek ravine toward the old sunken barrow"
-    note: "A narrow, root-tangled creek hollow off the east edge of the trail leading toward a mossy Valkaran barrow — a way to break off and evade the owlbear."
-    to: "the-sunken-barrow"
-    at: [6.0, 5.5]
-    radius: 2.2
-    height: 1.8
 tagOptions:
   - id: "ranger-owlbear-sign"
     label: "Read the Owlbear's Territorial Stance"
     requires:
       class: ["ranger", "druid"]
-    prompt: "Read the owlbear's posture and back toward the mossy creek ravine without breaking eye contact"
-    note: "A Ranger or Druid immediately reads the beast's territorial display (no cubs, driven off the river bend by lanterns), lowering the Animal Handling DC to 14 or opening a clean slip down the creek ravine toward the Sunken Barrow."
-    to: "the-sunken-barrow"
+    prompt: "Read the owlbear's posture and back slowly into the ferns without breaking eye contact"
+    note: "A Ranger or Druid immediately reads the beast's territorial display (no cubs, driven off the river bend by lanterns), lowering the Animal Handling DC to 14 to calm the beast and slip past it toward the Standing Stones."
+    to: "meeting-at-the-stones"
 ---
 
 ## Intro
@@ -52,10 +42,9 @@ The Owlbear attacks. A hard Animal Handling check, DC 20, lets Thalbern move pas
 
 **Speak with Dead.** If Thalbern slays the Owlbear and casts *Speak with Dead* on its remains, its hoarse spirit echoes only the disturbance that drove it onto the trail: *"Loud two-legs by the black water... lanterns, iron chains, and a humming stone dragged down the river bend."*
 
-**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Calm the agitated owlbear with rations and Animal Handling (DC 20, or DC 12 under *Speak with Animals*) or a sharp torch-and-voice deterrence (Intimidation DC 16) to pass without bloodshed. **Sneak / Avoid Fight:** Hide in the dense fern bank (Stealth DC 15) or slip down the mossy creek ravine into `the-sunken-barrow` to evade it entirely. **Fight:** Defeating or bloodying the owlbear clears the trail straight to `meeting-at-the-stones`.
+**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Calm the agitated owlbear with rations and Animal Handling (DC 20, or DC 12 under *Speak with Animals*) or a sharp torch-and-voice deterrence (Intimidation DC 16) to pass without bloodshed. **Sneak / Avoid Fight:** Hide in the dense fern bank (Stealth DC 15) to evade it and slip on toward the stones. **Fight:** Defeating or bloodying the owlbear clears the trail straight to `meeting-at-the-stones`.
 
 ## Transitions
 
 - To [[encounter:meeting-at-the-stones]] when Thalbern defeats the Owlbear, manages to evade it, successfully uses Animal Handling to pacify and move past it, or successfully rolls any other way to move past it.
 - To [[encounter:timely-rescue]] when Thalbern falls to 0 hit points: Wollandora appears and drives off the Owlbear.
-- To [[encounter:the-sunken-barrow]] when Thalbern slips off the trail down the mossy creek ravine to evade or outflank the owlbear instead of pressing straight past it.

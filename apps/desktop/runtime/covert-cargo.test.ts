@@ -27,7 +27,7 @@ const unused = async (): Promise<never> => {
 test("every Covert Cargo encounter has a 3D scene with a figure and a portrait for everyone in it", () => {
   const players = pack.artifacts.manifest.premadeCharacterIds.map((characterId) => ({ characterId, userId: "local-player" }))
   const encounters = Object.values(pack.artifacts.encounters)
-  assert.equal(encounters.length, 11)
+  assert.equal(encounters.length, 10)
   for (const encounter of encounters) {
     const authored = sceneFor(encounter.id)
     assert.ok(authored, `${encounter.id} has no scene`)
@@ -35,7 +35,6 @@ test("every Covert Cargo encounter has a 3D scene with a figure and a portrait f
     const scene = partyScene(authored, characters)
     assert.deepEqual(scene.staging, authored.staging, `${encounter.id}: the premade party stands in its authored places`)
     for (const c of characters) {
-      if (encounter.id === "the-reed-cove-cache" && c.type !== "pc") continue
       assert.ok(castIdFor(scene.staging.cast, c), `${encounter.id}: ${c.name} has no figure`)
       // Thalbern, the third hero, brings his art from The Midnight Summons.
       assert.match(portraitFor(scene, c) ?? "", /^\/stage\/fixtures\/(covert-cargo|the-midnight-summons)\/[a-z-]+-portrait\.jpg$/, `${encounter.id}: ${c.name}`)

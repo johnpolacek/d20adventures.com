@@ -67,12 +67,11 @@ secrets:
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/the-road-to-kordavos/encounters/well-met/9e37fb3b-cf49-45f8-bc22-7d423e1b460e.png?t=1749868719243"
 tagOptions:
   - id: "soldier-caravan-eye"
-    label: "Spot Watchtower Scout Discipline"
+    label: "Spot Scout Discipline on the Road"
     requires:
       background: ["soldier", "guard"]
-    prompt: "Point out the disciplined spacing of the ridge tracks and ask Dmitri about Border Patrols"
-    note: "A Soldier or Guard spots military boot spacing near the ridge trail; Dmitri lowers his voice and warns that unmarked riders have been watching the Marquis Road from the ruined watchtower."
-    to: "the-old-watchtower"
+    prompt: "Point out the disciplined spacing of the ridge tracks and ask Dmitri about border patrols"
+    note: "A Soldier or Guard spots military boot spacing along the ridge above the road; Dmitri lowers his voice and warns that unmarked riders have been watching the Marquis Road ahead of the Festival."
 variants:
   - when:
       flag:
@@ -128,9 +127,6 @@ Before the caravan moves on, Dmitri offers a Potion of Healing to the company as
 
 **Speak with Dead.** Beside the wayside spring stands a weathered stone cairn marking an old frontier courier's grave. If a hero casts *Speak with Dead* over the mossy bones beneath the shrine marker, the faint voice gives up to five terse warnings: *"House Blackthorn buys old stones and leaves no witnesses"*, *"Watch the river forks before sunrise"*, *"Ask at the Dragonbone Inn for honest ears"*, and *"Hold your coin tight in the Lower Districts."*
 
-**Off the Main Road (Optional).** High on the pine-covered ridge just north of the wayside shrine stand the moss-grown ruins of an old Valkaran roadwarden watchtower (`the-old-watchtower`). The shrine's coping stones bear worn Valkaran sun-marks rather than directions to the tower, though a faint overgrown pine track winds uphill behind the spring toward the ridge. If asked, Sister Mira notes that wardens abandoned it after the early border skirmishes and travelers steer clear because wolves den in its cellar. Curious heroes may climb the short side track to explore it before rejoining the road ahead.
-
 ## Transitions
 
 - To [[encounter:the-fortune-teller]] when the heroes walk on toward Kordavos, or when the third round ends. The caravan rolls on ahead, and the heroes go on up the road.
-- To [[encounter:the-old-watchtower]] when the heroes deliberately turn off the Marquis Road up the pine ridge to investigate the ruined Valkaran watchtower above the shrine.
