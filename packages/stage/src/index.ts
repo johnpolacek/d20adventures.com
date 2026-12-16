@@ -10,4 +10,16 @@ export { CAMERA_NEAREST, FULL_FRAME_MM, fovToLens, lensFov, orbitCamera, type Or
 export { buildSetGeometry, parseSet, populateCrowd, SetBuildError } from "./spec/build"
 export { AMBIENCE_BEDS, type AmbienceBed, LIMITS, type SetSpec, type SetSpecInput, setSpecSchema } from "./spec/set"
 export { type StagingSpec, type StagingSpecInput, stagingSpecSchema } from "./spec/staging"
+export {
+  evaluateStoryLighting,
+  inferSetTimeOfDay,
+  STORY_LIGHT_SLOTS,
+  StoryLightingController,
+  type EvaluatedStoryLighting,
+  type SetTimeBaseline,
+  type StoryLightKind,
+  type StoryLightingState,
+  type StoryLightSource,
+  type TimePhase,
+} from "./story-lighting"
 export { createStage, defaultCrowdLibrary, shadowNormalBias, type PickedTarget, Stage, type StageHotspot, type StageHotspotKind, type StageOptions, type StageStats } from "./stage"

@@ -49,6 +49,13 @@ import { roomPortals, RoomVisibility } from "./room-visibility"
 import { RoomProbes } from "./room-probes"
 import { SimTimers } from "./sim-timers"
 import { StageLifecycleController } from "./stage-lifecycle"
+import {
+  evaluateStoryLighting,
+  lightFlicker,
+  STORY_LIGHT_SLOTS,
+  StoryLightingController,
+  type StoryLightingState,
+} from "./story-lighting"
 import { driftIn, fitView, minFov, type Spot, type TripodPoint, tripodView, type View } from "./tripod"
 
 // The Stage runtime: one set (plus an optional staging) rendered into a canvas it owns inside `container`.
@@ -290,8 +297,18 @@ export class Stage {
   private readonly spots: RoomSpots
   private readonly roomProbes?: RoomProbes
   private lamps: THREE.PointLight[] = []
+  // Pre-allocated dynamic story point lights (lit torches, Light, Daylight, flame spells): zero at idle so shaders never recompile.
+  private storyLights: THREE.PointLight[] = []
   // Room-to-room and outdoors-to-room lighting crossfade state machine.
   private readonly roomLighting: RoomLightingController
+  private lastRoomSample: RoomLightingSample
+  // Dynamic story lighting state driven from adventure.clock and active light sources.
+  private readonly storyLightingCtrl = new StoryLightingController()
+  private storyState: StoryLightingState | null = null
+  private storyLightingActive = false
+  private storyExposureScale = 1
+  private storySkyDaylight: boolean | null = null
+  private readonly lastStorySunDir = new THREE.Vector3()
   // The room the camera is in, for its sound.
   private heard: SetSpec["rooms"][number] | null = null
   // The set's open water as outlines on the ground (x, z), how near the camera last was to it, and when it was last
@@ -422,6 +439,18 @@ export class Stage {
 
     const A = set.atmosphere
     this.roomLighting = new RoomLightingController(A)
+    this.lastRoomSample = {
+      room: null,
+      outdoors: 1,
+      lightScale: 1,
+      hemisphereIntensity: A.hemisphere.intensity,
+      environmentIntensity: A.environment,
+      fillIntensity: A.fill ? A.fill.intensity : null,
+      exposure: A.exposure,
+      lights: A.lights,
+      spots: A.spots,
+    }
+    this.lastStorySunDir.set(...A.sun.direction).normalize()
     this.shared = createShared()
     // The sky draws the sun (or moon) at `disc` when set, a painter's cheat: the moon shows ahead while it lights the scene
     // from where `direction` says.
@@ -476,6 +505,13 @@ export class Stage {
       this.scene.add(lamp)
     }
     this.light(A.lights, 1)
+    const storySlots = this.tier === "mobile" ? 2 : STORY_LIGHT_SLOTS
+    for (let i = 0; i < storySlots; i++) {
+      const sl = new THREE.PointLight("#ffaa55", 0, 12, 1.6)
+      sl.castShadow = false
+      this.storyLights.push(sl)
+      this.scene.add(sl)
+    }
     this.spots = new RoomSpots(this.scene, [A, ...set.rooms])
     this.spots.apply(A.spots, 1, TIERS[this.tier].shadow)
     if (!set.painted && set.rooms.some((room) => room.probe)) this.roomProbes = new RoomProbes(this.scene)
@@ -1336,6 +1372,148 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.dimTo = 0
     })
   }
+  // Dynamic story lighting driven by elapsed adventure clock (time of day) and active light sources
+  // (Light, Daylight, lit torches/lanterns in worldObjects, magical Darkness). Passing null returns
+  // smoothly to the set's authored baseline lighting.
+  setStoryLighting(state: StoryLightingState | null) {
+    this.storyState = state
+    if (state !== null || this.storyLightingActive) {
+      this.storyLightingActive = true
+    }
+  }
+  get storyLighting(): StoryLightingState | null {
+    return this.storyState
+  }
+  // Undoes the previous frame's story exposure multiplier before room lighting or looks write base exposure.
+  private unstoryExposure() {
+    if (this.storyExposureScale === 1) return
+    this.renderer.toneMappingExposure /= this.storyExposureScale
+    this.storyExposureScale = 1
+  }
+  private updateStoryLighting(dt: number) {
+    if (!this.storyLightingActive) return
+    const A = this.set.atmosphere
+    const outdoors = this.lastRoomSample.outdoors
+    const roomAmbient = this.lastRoomSample.room ? this.lastRoomSample.room.ambient : 1
+    const target = evaluateStoryLighting(A, this.storyState, {
+      maxSlots: this.storyLights.length,
+      outdoors,
+      roomAmbient,
+    })
+    const frame = this.storyLightingCtrl.step(target, dt, this.motion)
+
+    // 1. Sun / moon directional light & shadow invalidation (throttled to noticeable direction shifts).
+    if (frame.skyLit && !this.painted) {
+      if (frame.sunDirection.angleTo(this.lastStorySunDir) > 0.004) {
+        this.lastStorySunDir.copy(frame.sunDirection)
+        const tgt = this.sun.target.position
+        this.sun.position.copy(frame.sunDirection).multiplyScalar(A.sun.distance).add(tgt)
+        this.shared.sun.value.copy(frame.sunDirection)
+        this.shadowCache.invalidate(this.sun)
+      }
+      this.sun.color.copy(frame.sunColor)
+      this.sun.intensity = frame.sunIntensity
+      this.sun.visible = frame.sunIntensity > 0
+      this.sun.castShadow = this.sun.visible
+    } else if (!frame.skyLit) {
+      this.sun.intensity = frame.sunIntensity
+      this.sun.visible = frame.sunIntensity > 0
+      this.sun.castShadow = this.sun.visible
+    }
+
+    // 2. Hemisphere & environment bounce.
+    this.hemisphere.color.copy(frame.hemisphereSky)
+    this.hemisphere.groundColor.copy(frame.hemisphereGround)
+    this.hemisphere.intensity = frame.hemisphereIntensity
+    this.hemisphere.visible = frame.hemisphereIntensity > 0
+    this.scene.environmentIntensity = frame.environmentIntensity
+
+    // 3. Sky shader uniforms, fog tint, sun haze tint, cloud shadows, and painterly warmth.
+    if (!this.painted && frame.skyLit) {
+      const skyMat = this.sky.material as THREE.ShaderMaterial
+      const u = skyMat.uniforms
+      if (u?.uHorizon) {
+        ;(u.uHorizon.value as THREE.Color).copy(frame.skyHorizon)
+        ;(u.uMid.value as THREE.Color).copy(frame.skyMid)
+        ;(u.uZenith.value as THREE.Color).copy(frame.skyZenith)
+        ;(u.uGlow.value as THREE.Color).copy(frame.skyGlow)
+        u.uGain.value = frame.skyGain
+        u.uStars.value = frame.skyStars
+        u.uMoon.value = (frame.skyMoon * Math.PI) / 180
+        ;(u.uFogColor.value as THREE.Color).copy(frame.fogColor)
+      }
+      if (this.scene.fog instanceof THREE.FogExp2) {
+        this.scene.fog.color.copy(frame.fogColor)
+      }
+      this.shared.sunTint.value.copy(frame.sunTint)
+      this.shared.cloudShadow.value = frame.skyMoon < 0.25 && frame.sunIntensity > 0.6 && frame.warmth > 0.25 ? A.sky.clouds * outdoors : 0
+      this.storySkyDaylight =
+        this.sky.visible && this.sun.visible && frame.sunIntensity > 0.8 && frame.skyGain > 0.35 && frame.skyMoon < 0.25 && frame.warmth > 0.25 && this.shared.sun.value.y > 0
+    } else {
+      this.storySkyDaylight = null
+    }
+    this.shared.warmth.value = frame.warmth
+    this.pipeline.paint.warmth = frame.warmth
+
+    // 4. Local dynamic point lights (lit torches, lanterns, Light, Daylight, flame spells).
+    const now = this.shared.time.value
+    const fallbackCast = this.cast.find((c) => this.isOnStage(c.id))
+    for (let i = 0; i < this.storyLights.length; i++) {
+      const light = this.storyLights[i]
+      const src = frame.localLights[i]
+      if (!src || src.currentIntensity <= 0.01) {
+        light.intensity = 0
+        continue
+      }
+      let px = 0
+      let py = 1.3
+      let pz = 0
+      const bearer = src.castId ? this.cast.find((c) => c.id === src.castId && this.isOnStage(c.id)) : undefined
+      if (bearer) {
+        px = bearer.x + Math.sin(bearer.ry) * 0.28
+        py = (bearer.y ?? 0) + bearer.height * 0.72
+        pz = bearer.z + Math.cos(bearer.ry) * 0.28
+      } else if (src.at) {
+        px = src.at[0]
+        py = src.at[1]
+        pz = src.at[2]
+      } else if (fallbackCast) {
+        px = fallbackCast.x
+        py = (fallbackCast.y ?? 0) + fallbackCast.height * 0.8
+        pz = fallbackCast.z
+      } else {
+        const tgt = this.cam.tripod?.aim ?? this.controls?.target
+        if (tgt) {
+          px = tgt.x
+          py = tgt.y + 1.1
+          pz = tgt.z
+        }
+      }
+      const flick = this.motion ? lightFlicker(src.kind, now, src.phase, src.flickerAmp) : 1
+      if (this.motion && (src.kind === "torch" || src.kind === "flame-spell")) {
+        px += Math.sin(now * 9.1 + src.phase) * 0.022
+        py += Math.cos(now * 13.7 + src.phase * 1.3) * 0.018
+        pz += Math.cos(now * 8.3 + src.phase * 0.7) * 0.022
+      }
+      light.position.set(px, py, pz)
+      light.color.copy(src.color)
+      light.distance = src.distance
+      light.decay = src.decay
+      light.intensity = src.currentIntensity * flick
+    }
+
+    // 5. Exposure adjustment (Daylight lift in dark sets / magical Darkness dimming).
+    this.storyExposureScale = frame.exposureScale
+    if (this.storyExposureScale !== 1) {
+      this.renderer.toneMappingExposure *= this.storyExposureScale
+    }
+
+    // Return to zero-cost idle once settled back at exact set baseline with no active story lights.
+    if (frame.settled && target.isIdentity && frame.localLights.length === 0) {
+      this.storyLightingActive = false
+      this.storySkyDaylight = null
+    }
+  }
   // Lets the light go: it fades, and the place comes back up.
   private unlight() {
     this.lime?.release()
@@ -2175,7 +2353,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.collide()
     }
     this.undim()
+    this.unstoryExposure()
     this.lightRoom(dt)
+    this.updateStoryLighting(dt)
     this.dimmed(dt)
     this.hearPlace(dt)
     // While a blow is held, the figures and effects all but stop. The camera does not. After a Critical Hit's hold
@@ -2266,6 +2446,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     const sample = this.roomLighting.step(inside, dt, this.motion)
     if (!sample) return
+    this.lastRoomSample = sample
     this.applyLighting(sample)
     this.renderer.toneMappingExposure = sample.exposure * gain
     if (this.roomProbes) {
@@ -2344,8 +2525,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       if (scaled) this.resizeBuffers()
     }
     if (this.shared.beforePost.value !== this.previousPost) this.syncBloom()
-    const daylight = !this.painted && this.sky.visible && this.sun.visible && this.sun.intensity > 0
-      && sunlit(this.set.atmosphere) && this.set.atmosphere.sky.gain > 0 && this.shared.sun.value.y > 0
+    const daylight =
+      this.storySkyDaylight !== null
+        ? this.storySkyDaylight
+        : !this.painted && this.sky.visible && this.sun.visible && this.sun.intensity > 0
+          && sunlit(this.set.atmosphere) && this.set.atmosphere.sky.gain > 0 && this.shared.sun.value.y > 0
     this.pipeline.paint.sunDirection = daylight ? this.shared.sun.value : null
     nextPoseTick()
     this.steadyShadows.sweep(this.scene)
@@ -2862,6 +3046,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.undress?.()
     this.undress = null
     this.shadowCache.dispose()
+    for (const sl of this.storyLights) {
+      sl.removeFromParent()
+      sl.dispose()
+    }
+    this.storyLights.length = 0
     this.spots.dispose()
     this.roomProbes?.dispose()
     this.steadyShadows.dispose()

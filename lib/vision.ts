@@ -600,7 +600,7 @@ export const visionThemes: VisionTheme[] = [
         milestones: [
           yes("Every encounter of every adventure has a 3D scene", 8),
           no("A steady 60 frames a second on an M1 or better", 3),
-          no("Light that changes with the story: torches, spells, time of day", 3),
+          yes("Light that changes with the story: torches, spells, time of day", 3),
           no("Every set in its finished look (10 of 41)", 8),
         ],
       },

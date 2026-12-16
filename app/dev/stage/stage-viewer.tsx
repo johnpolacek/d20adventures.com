@@ -3,7 +3,7 @@
 // Client half of /dev/stage: builds the set with the Stage runtime and shows a dense HUD for shots, tiers, the
 // quality switches and render stats. three.js loads inside the effect, so nothing WebGL touches the server bundle.
 
-import type { Element, FigureCondition, Flags, PropKind, Stage, StageStats, TierName } from "@d20/stage"
+import type { Element, FigureCondition, Flags, PropKind, Stage, StageStats, StoryLightSource, TierName } from "@d20/stage"
 import { compose, type Moment, planTakes } from "@d20/stage/director"
 import { useEffect, useRef, useState } from "react"
 import { effectSound } from "@d20/ui/sound/fx"
@@ -456,6 +456,7 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
             {stats?.take && <span className="self-center opacity-60">{stats.take}</span>}
           </div>
           <ConditionPreview stage={stage} demo={params.conditions === "on"} />
+          <StoryLightingPreview stage={stage} initialHour={params.hour} initialLight={params.light} />
           <details
             open={more}
             onToggle={(e) => {
@@ -562,6 +563,63 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
           </details>
         </div>
       )}
+    </div>
+  )
+}
+
+const TIME_PRESETS: readonly { label: string; hour: number | null }[] = [
+  { label: "set", hour: null },
+  { label: "dawn", hour: 6.25 },
+  { label: "noon", hour: 13 },
+  { label: "dusk", hour: 19.25 },
+  { label: "night", hour: 22.5 },
+]
+
+type PreviewLightKey = "torch" | "light" | "daylight" | "darkness"
+const LIGHT_PRESETS: readonly PreviewLightKey[] = ["torch", "light", "daylight", "darkness"]
+
+function StoryLightingPreview({ stage, initialHour, initialLight }: { stage: Stage; initialHour?: string; initialLight?: string }) {
+  const parsedHour = initialHour !== undefined && initialHour !== "" && Number.isFinite(Number(initialHour)) ? Number(initialHour) : null
+  const parsedLight = LIGHT_PRESETS.includes(initialLight as PreviewLightKey) ? (initialLight as PreviewLightKey) : null
+  const [hour, setHour] = useState<number | null>(parsedHour)
+  const [light, setLight] = useState<PreviewLightKey | null>(parsedLight)
+
+  useEffect(() => {
+    const leadCast = stage.cast.find((c) => stage.isOnStage(c.id))?.id
+    if (hour === null && light === null) {
+      stage.setStoryLighting(null)
+      return
+    }
+    const sources: StoryLightSource[] = []
+    if (light === "torch") {
+      sources.push({ id: "dev:torch", kind: "torch", castId: leadCast, brightMeters: 6.1, dimMeters: 12.2 })
+    } else if (light === "light") {
+      sources.push({ id: "dev:light", kind: "light-spell", castId: leadCast, brightMeters: 6.1, dimMeters: 12.2, spellLevel: 0 })
+    } else if (light === "daylight") {
+      sources.push({ id: "dev:daylight", kind: "daylight", castId: leadCast, brightMeters: 18.3, dimMeters: 36.6, sunlight: true, spellLevel: 3 })
+    } else if (light === "darkness") {
+      sources.push({ id: "dev:darkness", kind: "darkness", castId: leadCast, brightMeters: 0, dimMeters: 4.5, spellLevel: 2 })
+    }
+    stage.setStoryLighting({
+      ...(hour !== null ? { hourOfDay: hour } : {}),
+      sources,
+    })
+  }, [stage, hour, light])
+
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <span className="opacity-60">story light</span>
+      {TIME_PRESETS.map((p) => (
+        <Button variant="plain" key={p.label} className={pill(hour === p.hour)} onClick={() => setHour(p.hour)}>
+          {p.label}
+        </Button>
+      ))}
+      <span className="opacity-30">|</span>
+      {LIGHT_PRESETS.map((k) => (
+        <Button variant="plain" key={k} className={pill(light === k)} onClick={() => setLight((prev) => (prev === k ? null : k))}>
+          {k}
+        </Button>
+      ))}
     </div>
   )
 }

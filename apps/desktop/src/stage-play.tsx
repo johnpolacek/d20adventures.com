@@ -20,10 +20,11 @@ import { metres } from "@d20/gm-core/sheet/space"
 import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
 import { heroEpiloguesOf } from "@d20/gm-core/story/epilogue"
 import { nameOf, rollSentence, storyNames, storyParagraphs } from "@d20/gm-core/story/render"
+import { extractStoryLighting } from "@d20/gm-core/story/story-lighting"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { conditionLabel } from "@d20/gm-core/utils/condition-label"
 import { hasFled, isDead, isDown } from "@d20/gm-core/utils/turn-actors"
-import type { PickedTarget, SoundCue, Stage, StageHotspot } from "@d20/stage"
+import type { PickedTarget, SoundCue, Stage, StageHotspot, StoryLightingState } from "@d20/stage"
 import { readingSeconds } from "@d20/stage/beats"
 import { planTakes, type Take } from "@d20/stage/director"
 import { served } from "@d20/stage/served"
@@ -1063,6 +1064,20 @@ export function StagePlay(props: {
   })()
   // Bumped by StageChoreographer when an object hand-off begins so `inHand` reflects the receiver holding it.
   const [, setHandings] = useState(0)
+  // Dynamic story lighting inputs from elapsed adventure clock, active worldObjects (lit torches/lanterns/spell lights),
+  // and character spell effects (Light, Daylight, Darkness, flame spells, Sun Blade).
+  const extractedLighting = useMemo(
+    () =>
+      save && shown
+        ? extractStoryLighting({
+            clock: save.adventure.clock,
+            worldObjects: save.adventure.worldObjects,
+            encounterId: shown.encounterId,
+            characters: shown.characters,
+          })
+        : null,
+    [save?.adventure.clock, save?.adventure.worldObjects, shown?.encounterId, shown?.characters]
+  )
   // An object kept in hand, as the scroll case Aelar takes from Silas: whatever each cast member was last handed in this
   // encounter, or last held up themselves, till they put it away (ready: away), read as far as `readied` reads. The
   // giver's hand is empty after, and so is every hand in a new encounter.
@@ -1086,6 +1101,12 @@ export function StagePlay(props: {
     // the object before it is handed over.
     if (closingNow) for (const b of shown.story) take(b)
     else paragraphs.forEach((p, at) => p.beats.forEach((b) => b.kind === "action" && !toCome(at, sentenceOf(p.text, b.text)) && (!b.object || at < paragraph || choreographerRef.current?.hasHandedOver(b)) && take(b)))
+    // Carried lit torches/lanterns from worldObjects show in hand when that cast member isn't holding another story prop.
+    for (const src of extractedLighting?.sources ?? []) {
+      if (!src.handProp || !src.carrierId) continue
+      const holder = castOf(src.carrierId)
+      if (holder && !out.has(holder)) out.set(holder, src.handProp)
+    }
     return JSON.stringify([...out])
   })()
   // Walks the scene ties to the narration for someone already on stage, such as Thalbern on his way through the woods as
@@ -1216,6 +1237,30 @@ export function StagePlay(props: {
     const aim: Aim | null = subject ? { subject } : focus.kind === "prop" || focus.kind === "exit" || focus.kind === "place" ? { place: focus.id } : null
     return aim ? { key: `${live._id}:${focus.id}`, aim } : null
   }, [live?._id, live?.focus?.id, live?.focus?.kind, turn?._id, castOf])
+  const stageStoryLighting = useMemo<StoryLightingState | null>(() => {
+    if (!extractedLighting || !stage) return null
+    return {
+      clockSeconds: extractedLighting.clockSeconds,
+      sources: extractedLighting.sources.map((s) => {
+        const castId = s.carrierId ? castOf(s.carrierId) : undefined
+        return {
+          id: s.id,
+          kind: s.kind,
+          ...(castId ? { castId } : {}),
+          ...(s.atMeters ? { at: s.atMeters } : {}),
+          brightMeters: s.brightMeters,
+          dimMeters: s.dimMeters,
+          ...(s.sunlight ? { sunlight: true } : {}),
+          ...(s.dimmed ? { dimmed: true } : {}),
+          ...(s.spellLevel !== undefined ? { spellLevel: s.spellLevel } : {}),
+        }
+      }),
+    }
+  }, [extractedLighting, stage, castOf])
+  useEffect(() => {
+    if (!stage || stageRef.current !== stage) return
+    stage.setStoryLighting(stageStoryLighting)
+  }, [stage, stageRef, stageStoryLighting])
   // Sync all stage choreography (entrances, exits, hero falls, weapons/props/FX, strolls, engine walks, camera) in one pass.
   // Wait for SYNC_STORY to catch up when new paragraphs or a new turn arrive, so stale `reading` / `paragraph` state
   // never moves cast to post-beat spots on the frame before reading starts and then walks them backward while waiting on
