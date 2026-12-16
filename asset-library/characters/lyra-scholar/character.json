@@ -10,7 +10,7 @@
     "front": "/stage/fixtures/covert-cargo/lyra-front.webp",
     "back": "/stage/fixtures/covert-cargo/lyra-back.webp"
   },
-  "who": "Lyra Silvanus, a slender young Asterian arcanist with hazel eyes, freckles and dark hair pinned in a low bun with a brass pin. No glasses. She wears ankle-length ink-blue scholar's robes with narrow gold embroidery, brass clasps, a high ivory collar, fitted sleeves, brown boots and a worn leather satchel at her right hip",
+  "who": "Lyra Silvanus, a slender young Asterian arcanist with hazel eyes, freckles and dark hair gathered in a plain low bun with no visible accessories. No glasses. She wears ankle-length ink-blue scholar's robes with narrow gold embroidery, brass clasps, a high ivory collar, fitted sleeves, brown boots and a worn leather satchel at her right hip",
   "stow": "Leave the staff out entirely. The spellbook is inside the satchel with the blue quill and rolled parchment. The strap runs from her left shoulder to her right hip. Keep both hands empty and clear of the sleeves and satchel. The robe opens below the knees to show both boots.",
   "arms": 45,
   "party": true,

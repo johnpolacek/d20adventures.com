@@ -114,7 +114,7 @@ const FIGURES: Record<string, Figure> = {
   lyra: {
     out: "fixtures/covert-cargo/lyra",
     who: "Lyra Silvanus, Asterian female arcanist",
-    look: "A young scholar with hazel eyes, freckles and dark hair pinned in a low bun with a brass pin. No glasses. Ankle-length ink-blue robes with a high ivory collar, narrow gold embroidery, brass clasps and brown boots. A satchel with a blue quill and scrolls at her right hip, a plain wooden quarterstaff upright in her right hand and a leather-bound book tucked under her left arm.",
+    look: "A young scholar with hazel eyes, freckles and dark hair gathered in a plain low bun with no visible accessories. No glasses. Ankle-length ink-blue robes with a high ivory collar, narrow gold embroidery, brass clasps and brown boots. A satchel with a blue quill and scrolls at her right hip, a plain wooden quarterstaff upright in her right hand and a leather-bound book tucked under her left arm.",
     ref: "design/stage/refs/lyra.jpg",
     head: 0.13,
   },
