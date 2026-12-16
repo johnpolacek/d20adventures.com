@@ -64,7 +64,7 @@ export default async function AdminAdventuresPage() {
     convex.query(api.hosting.adminHostSummary, {}).catch(() => ({ devices: [], presence: [] })),
   ])
 
-  const adventures: Doc<"adventures">[] = allAdventures.filter(
+  const adventures: Array<Doc<"adventures"> & { rounds: number }> = allAdventures.filter(
     (adventure) => !hiddenUserIds.has(adventure.ownerId) && (!adventure.host || !hiddenUserIds.has(adventure.host.userId))
   )
   const devices = [...hostSummary.devices]
@@ -110,7 +110,7 @@ export default async function AdminAdventuresPage() {
                 <thead>
                   <tr>
                     <th>Game</th>
-                    <th>Status</th>
+                    <th>Rounds</th>
                     <th>Owner / Host</th>
                     <th>Players</th>
                     <th>Created</th>
@@ -138,22 +138,22 @@ export default async function AdminAdventuresPage() {
                     return (
                       <tr key={adventure._id} className={index < 40 ? "enter-fade" : undefined} style={{ "--i": Math.min(index, 8) } as CSSProperties}>
                         <td>
-                          <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <Link className="up-link font-medium" href={`/admin/adventures/${adventure._id}`}>
                               {adventure.title}
                             </Link>
-                          </div>
-                          <div className="up-small font-mono !text-xs">{adventure._id}</div>
-                        </td>
-                        <td>
-                          <div className="flex flex-wrap gap-1">
-                            <span className={`up-pill ${adventure.status === "completed" ? "is-good" : (adventure.status ?? "active") === "active" ? "is-accent" : ""}`}>
-                              {(adventure.status ?? "active") === "waitingForPlayers" ? "Waiting" : (adventure.status ?? "active")[0].toUpperCase() + (adventure.status ?? "active").slice(1)}
-                            </span>
                             {adventure.host && <span className="up-pill">Hosted</span>}
                             {isOnline && <span className="up-pill is-good">Host Online</span>}
                             {(adventure.runType ?? "campaign") === "practice" && <span className="up-pill is-warn">Practice</span>}
-                            {players.some((p) => p.aiControlled) && <span className="up-pill">{players.filter((p) => p.aiControlled).length} AI</span>}
+                          </div>
+                          <div className="up-small font-mono !text-xs">{adventure._id}</div>
+                        </td>
+                        <td className="whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono text-xs" style={{ color: adventure.rounds > 0 ? "var(--up-strong)" : "var(--up-faint)" }}>
+                              {adventure.rounds > 0 ? adventure.rounds : "—"}
+                            </span>
+                            {adventure.status === "completed" && <span className="up-pill is-good">Completed</span>}
                           </div>
                         </td>
                         <td>
@@ -185,7 +185,7 @@ export default async function AdminAdventuresPage() {
                         <td align="right">
                           <div className="flex items-center justify-end gap-2">
                             <Link className="up-btn is-xs" href={`/admin/adventures/${adventure._id}`}>
-                              Summary
+                              Read Summary
                             </Link>
                             <DeleteAdventureButton adventureId={adventure._id} title={adventure.title} />
                           </div>

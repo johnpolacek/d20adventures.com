@@ -667,10 +667,19 @@ export const getTurnNavigationInfo = serverQuery({
   },
 })
 
-// Query: Get all adventures (for admin)
+// Query: Get all adventures (for admin), with the latest round number from each game's current turn.
 export const getAllAdventures = serverQuery({
   handler: async (ctx) => {
-    return await ctx.db.query("adventures").order("desc").collect()
+    const adventures = await ctx.db.query("adventures").order("desc").collect()
+    return Promise.all(
+      adventures.map(async (adventure) => {
+        const currentTurn = adventure.currentTurnId ? await ctx.db.get(adventure.currentTurnId) : null
+        return {
+          ...adventure,
+          rounds: currentTurn?.order ?? 0,
+        }
+      })
+    )
   },
 })
 
