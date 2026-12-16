@@ -187,9 +187,6 @@ export default async function AdminAdventuresPage() {
                             <Link className="up-btn is-xs" href={`/admin/adventures/${adventure._id}`}>
                               Summary
                             </Link>
-                            <a className="up-btn is-ghost is-xs" href={`/settings/${adventure.settingId}/${adventure.planId}/${adventure._id}`} target="_blank" rel="noopener noreferrer">
-                              Stage
-                            </a>
                             <DeleteAdventureButton adventureId={adventure._id} title={adventure.title} />
                           </div>
                         </td>

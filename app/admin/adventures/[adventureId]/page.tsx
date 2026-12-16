@@ -144,7 +144,7 @@ export default async function AdminAdventureSummaryPage(props: { params: Promise
         }
         actions={
           <a className="up-btn is-xs" href={stageHref} target="_blank" rel="noopener noreferrer">
-            Open on Stage
+            View Replay
             <ExternalLink />
           </a>
         }
