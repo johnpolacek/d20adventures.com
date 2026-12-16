@@ -18,6 +18,7 @@ export interface Look {
   libraryFittings?: boolean
   grandHall?: boolean
   longhouse?: { materials: Record<string, { type: string }>; objects: { type: string; id?: string }[] }
+  blackMarket?: Record<string, MaterialSpec>
   lowerDistricts?: Record<string, MaterialSpec>
   harvestSquare?: Record<string, MaterialSpec>
   silverSerpent?: boolean
@@ -750,6 +751,69 @@ export const LOOKS: Record<string, Look> = {
       rootMoss: { moss: "#22401a", mossLight: "#3f6a22", lichenAmount: 0 },
     },
     shots: { wide: { iso: "20,25,36,30", isoat: "-3,-2" } },
+  },
+  "realm-of-myr/kordavos-black-market": {
+    buildId: "codex-6",
+    play: true,
+    params: {
+      paint: "0", isowhole: "1", isohaze: "1", isobox: "-14,-36,15,20",
+      isolight: "1.08", isofill: "0.6", figenv: "0.8", figrim: "abcbff,0.39", dof: "off", bloom: "on",
+    },
+    atmosphere: {
+      sun: { color: "#9abef6", intensity: 0.86 },
+      hemisphere: { sky: "#a6c6ef", ground: "#967363", intensity: 1.05 },
+      fog: { color: "#4c627d", density: 0.044, start: 6 },
+      fill: { color: "#d5e0ff" },
+      glow: "#ff9b51",
+    },
+    // The court uses a separate rig. The bracket grazes the folds and the open sky lights the party.
+    roomLights: [interiorLighting({
+      fixtures: [
+        { kind: "wall", at: [1.35, 2.14, 7.34], target: [0.1, 1.42, 6.38], angle: 83, color: "#ffb563", intensity: 10, distance: 4.8 },
+      ],
+      lights: [
+        { at: [1.58, 2.17, 7.15], color: "#ffb563", intensity: 1.7, distance: 2.5 },
+        { at: [-1.72, 2.15, 9.1], color: "#ffb979", intensity: 9, distance: 5.2 },
+        { at: [0, 4, 12.2], color: "#a2c9ff", intensity: 19, distance: 10 },
+        { at: [0.6, 4, 17], color: "#7399d8", intensity: 11, distance: 9 },
+      ],
+      bounce: 0.44,
+    })],
+    blackMarket: {
+      bead: { type: "metal", color: "#955424", metalness: 0.55, roughness: 0.32 },
+      cobbles: {
+        type: "image", footstep: "stone", map: "/stage/textures/market-setts.jpg", normal: "/stage/textures/market-setts-normal.jpg",
+        roughnessMap: "/stage/textures/market-setts-arm.jpg", size: [2.1, 2.1], tint: "#979aa0", relief: 1.1,
+        roughness: 0.58, clearcoat: 0.4, clearcoatRoughness: 0.3, antiTile: 0.85,
+      },
+      timber: { type: "painted", map: "/stage/textures/wood-hewn.jpg", tint: "#8b715c", size: [0.48, 1.6], plank: [0, 40], relief: 0.032, wear: 1.7 },
+      table: { type: "painted", map: "/stage/textures/wood-hewn.jpg", tint: "#b99267", size: [0.38, 1.25], plank: [0.16, 1.7], nails: 0.6, relief: 0.027, wear: 1.55 },
+      stone: {
+        type: "image", map: "/stage/textures/stone-field.jpg", normal: "/stage/textures/stone-field-normal.jpg",
+        roughnessMap: "/stage/textures/stone-field-arm.jpg", size: [2.9, 2.9], tint: "#958e84", relief: 1.12, antiTile: true,
+      },
+    },
+    surfaces: {
+      lamp: { emissive: "#ffad53", emissiveIntensity: 2.6 },
+      globe: { emissive: "#ffb964", emissiveIntensity: 2.1 },
+      ...Object.fromEntries(["Red", "Green", "Blue", "Amber", "Violet"].map(hue => [`potion${hue}`, { emissiveIntensity: 0.045, roughness: 0.21 }])),
+      smoke: { color: "#687da0", opacity: 0.09 },
+      brass: { color: "#dfab63", metalness: 0.63 },
+      gold: { color: "#ffcc64", metalness: 0.54, roughness: 0.35 },
+      shutter: { map: "/stage/textures/wood-hewn.jpg" },
+      door: { map: "/stage/textures/wood-hewn.jpg", tint: "#917055", nails: 1, wear: 2, relief: 0.03 },
+      curtainGold: { map: "/stage/textures/market-jacquard.jpg", color: "#bdaf96", amp: 0.1 },
+      curtainWine: { map: "/stage/textures/market-jacquard.jpg", color: "#dfbfe7", amp: 0.08 },
+      tablecloth: { map: "/stage/textures/market-jacquard.jpg", color: "#ac96ab" },
+      ...Object.fromEntries(["tentRust", "tentWine", "tentOchre", "tentGreen", "tentBlack", "tentTeal", "tentPlum", "canvasOld"].map(name => [name, { canvas: true }])),
+    },
+    open: "arrival",
+    shots: {
+      arrival: { iso: "0,9,6,54", isoat: "0,7,1.55" },
+      charms: { iso: "-32,16,4.5,58", isoat: "1.45,1.2,1.3" },
+      covered: { iso: "0,9,7,58", isoat: "0,-12,1.45" },
+      facade: { iso: "0,6,8,60", isoat: "0,-35,2.8" },
+    },
   },
   "realm-of-myr/kordavos-lower-districts": {
     buildId: "codex-6",

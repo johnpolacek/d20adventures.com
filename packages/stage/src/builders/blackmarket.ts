@@ -19,6 +19,7 @@ export const curtain = defineBuilder(
       side: z.enum(["left", "right", "both"]).default("both"),
       tie: num(0, 1).default(0.45),
       cloth: matName,
+      braid: z.boolean().optional(),
       rod: z.boolean().default(true),
     })
     .strict(),
@@ -35,7 +36,9 @@ export const curtain = defineBuilder(
         : [{ x0: -W / 2, x1: W / 2, toward: p.side === "left" ? -W / 2 : W / 2 }]
     for (const h of halves) {
       const nf = Math.max(2, Math.round((p.folds * (h.x1 - h.x0)) / W))
-      const g = new THREE.PlaneGeometry(1, 1, nf * 6, 16)
+      const cols = nf * (p.braid ? 12 : 6)
+      const rows = p.braid ? 40 : 16
+      const g = new THREE.PlaneGeometry(1, 1, cols, rows)
       const pa = g.attributes.position
       const uv = g.attributes.uv
       for (let i = 0; i < pa.count; i++) {
@@ -55,8 +58,16 @@ export const curtain = defineBuilder(
       }
       g.computeVertexNormals()
       b.add(g, ctx.mat(p.cloth), null, { uv: "keep", extra: (geo, i) => (1 - geo.attributes.uv.getY(i)) * 0.18 })
+      if (p.braid) {
+        // Follow the actual pleats. The band and cloth share an edge even at the gathered waist.
+        for (const inset of [0, 2]) {
+          const col = h.toward < 0 ? cols - inset : inset
+          const point = (row: number) => new THREE.Vector3().fromBufferAttribute(pa, row * (cols + 1) + col)
+          for (let row = 0; row < rows; row++) beam(b, M.trim, point(row), point(row + 1), inset ? 0.005 : 0.011, 7)
+        }
+      }
       g.dispose()
-      if (p.gather > 0.05) {
+      if (!p.braid && p.gather > 0.05) {
         const tx = h.toward + (h.x0 + h.x1 - 2 * h.toward) * 0.12
         b.add(
           G("bm-tie", () => new THREE.TorusGeometry(0.1, 0.025, 6, 14)),
@@ -83,6 +94,7 @@ export const lanternString = defineBuilder(
       to: vec3,
       sag: num(0, 4).default(0.5),
       count: z.number().int().min(1).max(24).default(5),
+      ribs: z.boolean().optional(),
       drop: num(0, 2).default(0.3),
       size: size(1).default(0.22),
     })
@@ -112,6 +124,14 @@ export const lanternString = defineBuilder(
         M4(q.x, y - r * 1.25, q.z, 0, r, r * 1.05, r),
         { uv: "keep" }
       )
+      if (p.ribs) {
+        // Cradle the glass between the cap and the foot.
+        for (let i = 0; i < 4; i++) {
+          const a = (TAU * i) / 4
+          const hoop = (v: number) => new THREE.Vector3(q.x + Math.cos(a) * Math.sin(v) * r, y - r * (1.25 - 1.05 * Math.cos(v)), q.z + Math.sin(a) * Math.sin(v) * r)
+          for (let j = 1; j < 7; j++) beam(b, M.brass, hoop(j * Math.PI / 8), hoop((j + 1) * Math.PI / 8), 0.006, 5)
+        }
+      }
       F.cyl(M.brass, q.x, y - r * 2.35, q.z, r * 0.4, r * 0.3, r * 0.15, 10)
     }
   },
@@ -126,6 +146,7 @@ export const curioShelf = defineBuilder(
       height: size(6).default(2.0),
       depth: size(1).default(0.32),
       shelves: z.number().int().min(1).max(10).default(4),
+      recessed: z.boolean().optional(),
       glass: z.array(matName).min(1).max(8),
     })
     .strict(),
@@ -135,20 +156,29 @@ export const curioShelf = defineBuilder(
     const { width: w, height: h, depth: d } = p
     F.box(M.wood, 0, h / 2, 0.015, w, h, 0.03)
     for (const s of [-1, 1]) F.box(M.wood, (s * (w - 0.04)) / 2, h / 2, d / 2, 0.04, h, d)
+    // Leave the end boards full depth for the posts and the footprint. The display
+    // between them sits inside the case, clear of the merchant turning to face the camera.
+    const front = p.recessed ? d * 0.49 : d
     const sh = (h - 0.2) / p.shelves
     for (let k = 0; k <= p.shelves; k++) {
       const y = 0.1 + k * sh
-      F.box(M.wood, 0, y, d / 2, w, 0.03, d)
+      F.box(M.wood, 0, y, front / 2, w, 0.03, front)
+      if (p.recessed) F.box(M.brass, 0, y, front, w, 0.007, 0.004)
       if (k === p.shelves) break
       let x = -w / 2 + 0.06
       while (x < w / 2 - 0.08) {
         const r = rand()
         const gm = ctx.mat(p.glass[Math.floor(rand(0, p.glass.length))])
-        const zz = rand(0.1, d - 0.08)
+        const zz = p.recessed ? rand(0.086, 0.096) : rand(0.1, d - 0.08)
         if (r < 0.55) {
           // A bottle: round or square shouldered, a neck and a cork.
           const rr = rand(0.03, 0.06)
           const bh = Math.min(sh - 0.08, rand(0.1, 0.24))
+          if (p.recessed) {
+            F.cyl(M.paper, x + rr, y + 0.015 + bh * 0.18, zz, rr + 0.001, rr + 0.001, bh * 0.25, 16)
+            F.cyl(M.brass, x + rr, y + 0.015 + bh * 0.9, zz, rr * 0.43, rr * 0.43, 0.011, 12)
+            F.sphere(M.brass, x + rr, y + 0.015 + bh * 0.31, zz + rr, 0.011, 0.011, 0.004, 8)
+          }
           F.lathe(
             gm,
             x + rr,
@@ -158,11 +188,12 @@ export const curioShelf = defineBuilder(
               [0, 0],
               [rr, 0],
               [rr, bh * 0.6],
+              ...(p.recessed ? [[rr * 0.88, bh * 0.7] as [number, number]] : []),
               [rr * 0.4, bh * 0.82],
               [rr * 0.3, bh],
               [0, bh],
             ],
-            10
+            p.recessed ? 16 : 10
           )
           F.cyl(M.cork, x + rr, y + 0.015 + bh, zz, rr * 0.28, rr * 0.3, 0.025, 6)
           x += rr * 2 + rand(0.01, 0.04)
@@ -171,6 +202,7 @@ export const curioShelf = defineBuilder(
           const rr = rand(0.05, 0.08)
           const jh = Math.min(sh - 0.08, rand(0.08, 0.14))
           F.cyl(rand() < 0.5 ? M.pottery : gm, x + rr, y + 0.015, zz, rr, rr * 0.9, jh, 12)
+          if (p.recessed) F.cyl(M.brass, x + rr, y + 0.01 + jh, zz, rr, rr, 0.008, 12)
           F.cyl(M.wood, x + rr, y + 0.015 + jh, zz, rr * 0.92, rr * 0.85, 0.02, 12)
           x += rr * 2 + rand(0.01, 0.05)
         } else if (r < 0.88) {
@@ -191,7 +223,12 @@ export const curioShelf = defineBuilder(
               M4(x + 0.04, y + 0.08, zz, rand(0, 3), 0.035, 0.065, 0.035),
               { uv: "keep" }
             )
-          else F.cyl(M.paper, x + 0.12, y + 0.04, zz, 0.025, 0.025, 0.22, 8, 0, Math.PI / 2)
+          else if (p.recessed) {
+            const length = Math.min(0.19, w / 2 - x - 0.03)
+            const middle = x + length / 2
+            beam(b, M.paper, [x, y + 0.04, zz], [x + length, y + 0.04, zz], 0.025, 12)
+            beam(b, M.chest, [middle - 0.008, y + 0.04, zz], [middle + 0.008, y + 0.04, zz], 0.027, 12)
+          } else F.cyl(M.paper, x + 0.12, y + 0.04, zz, 0.025, 0.025, 0.22, 8, 0, Math.PI / 2)
           x += 0.16
         }
       }
@@ -209,6 +246,7 @@ export const treasureCounter = defineBuilder(
       length: size(6).default(1.8),
       width: size(2).default(0.7),
       height: size(1.5).default(0.9),
+      tokens: z.boolean().optional(),
       heaps: z.number().int().min(0).max(20).default(6),
       gems: z.array(matName).min(1).max(6),
     })
@@ -222,18 +260,46 @@ export const treasureCounter = defineBuilder(
     // A cloth thrown over the top, hanging down the front.
     F.box(M.cloth, 0, h + 0.004, 0.03, l * 0.86, 0.008, w * 0.9)
     F.box(M.cloth, 0, h - 0.22, w / 2 + 0.01, l * 0.86, 0.44, 0.012)
+    if (p.tokens) {
+      for (const x of [-1, 1]) {
+        F.box(M.gold, x * (l * 0.43 - 0.022), h + 0.009, 0.04, 0.01, 0.003, w - 0.04)
+        F.box(M.gold, x * (l * 0.43 - 0.022), h - 0.215, w / 2 + 0.017, 0.01, 0.45, 0.004)
+      }
+      for (const y of [0.018, 0.037, 0.405]) F.box(M.gold, 0, h - y, w / 2 + 0.017, l * 0.86, 0.006, 0.004)
+      for (let i = 0; i <= 32; i++) {
+        F.cyl(M.gold, l * 0.86 * (i / 32 - 0.5), h - 0.49, w / 2 + 0.01, 0.009, 0.004, 0.05, 6)
+      }
+    }
     const coin = G("bm-coin", () => new THREE.CylinderGeometry(1, 1, 1, 10))
+    const bronze = p.tokens ? ctx.mat("brass") : M.gold
     for (let i = 0; i < p.heaps; i++) {
       const cx = rand(-l / 2 + 0.15, l / 2 - 0.15)
       const cz = rand(-w / 2 + 0.12, w / 2 - 0.1)
       const r = rand(0.07, 0.14)
-      // A heap of coins: a low cone of gold and loose coins round it.
-      F.geo(
-        M.gold,
-        G("bm-heap", () => new THREE.ConeGeometry(1, 1, 14, 1)),
-        M4(cx, h + 0.01 + r * 0.25, cz, rand(0, 3), r, r * 0.5, r),
-        { uv: "keep" }
-      )
+      // Use the same draw from the seeded stream for both versions. The loose
+      // pieces, stones, cups and chest keep their positions around the new stacks.
+      const spin = rand(0, 3)
+      if (p.tokens) {
+        const dice = rand.fork(i)
+        for (let k = 0; k < 16; k++) {
+          const radius = Math.sqrt(k / 16) * r
+          const a = k * 2.4 + spin
+          const x = cx + Math.cos(a) * radius
+          const z = cz + Math.sin(a) * radius
+          const count = Math.ceil(dice(0.4, 1) * (r - radius) / 0.009)
+          for (let j = 0; j < count; j++) {
+            const metal = (i + j + k) % 3 ? M.gold : bronze
+            F.geo(metal, coin, M4(x + dice(-0.003, 0.003), h + 0.01 + j * 0.0035, z, a, 0.018, 0.0035, 0.018, dice(-0.085, 0.085)), { uv: "keep" })
+          }
+        }
+      } else {
+        F.geo(
+          M.gold,
+          G("bm-heap", () => new THREE.ConeGeometry(1, 1, 14, 1)),
+          M4(cx, h + 0.01 + r * 0.25, cz, spin, r, r * 0.5, r),
+          { uv: "keep" }
+        )
+      }
       for (let k = 0; k < 6; k++) {
         const a = rand(0, TAU)
         const rr = r * rand(1.0, 1.6)
@@ -266,10 +332,18 @@ export const treasureCounter = defineBuilder(
           [0.045, 0.17],
           [0, 0.15],
         ],
-        12
+        p.tokens ? 24 : 12
       )
+      if (p.tokens) {
+        F.cyl(bronze, gx, h + 0.158, gz, 0.045, 0.046, 0.009, 24)
+        F.cyl(bronze, gx, h + 0.071, gz, 0.013, 0.013, 0.009, 12)
+      }
     }
     const kx = rand(-l / 4, l / 4)
+    if (p.tokens) {
+      for (const side of [-1, 1]) F.box(bronze, kx + side * 0.109, h + 0.08, -w / 4, 0.021, 0.167, 0.226)
+      F.box(bronze, kx, h + 0.124, -w / 4 + 0.111, 0.047, 0.068, 0.009)
+    }
     F.box(M.chest, kx, h + 0.08, -w / 4, 0.32, 0.16, 0.22)
     F.box(M.chest, kx, h + 0.22, -w / 4 - 0.12, 0.32, 0.2, 0.025, 0, -0.6)
     F.geo(

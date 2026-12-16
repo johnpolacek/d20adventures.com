@@ -173,19 +173,19 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 18. The Entrance to the Black Market
 
-- [ ] Played look for `kordavos-black-market`
+- [x] Played look for `kordavos-black-market`. [Codex 6](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/the-entrance-to-the-black-market&look=codex-6&shot=entrance) opens on Garrick at the curtained doorway. Cool light from the courtyard separates the party from the stone. Press B for [Original](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/the-entrance-to-the-black-market&look=original&shot=entrance).
 - [ ] Figure: A hooded guard `garrick`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-entrance-to-the-black-market&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-entrance-to-the-black-market&look=play`
 
 ### 19. Labyrinthine Stalls
 
-- Set `kordavos-black-market`: look made in an earlier encounter.
+- [x] The same look opens at [Grendar’s stall](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/labyrinthine-stalls&look=codex-6&shot=grendar). Follow the lanterns past Vera and Rae to the side alleys and the [auction house façade](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/labyrinthine-stalls&look=codex-6&shot=auction). The Auction Hall has its own sets. See the [night checks and remaining details](../asset-library/scorecards/environment-review.md#black-market-16-december-2026).
 - [ ] Figure: Grendar `grendel-one-eye`
 - [ ] Figure: Vera Azimov `vera-azimov`
 - [ ] Figure: A scarred young woman `rae-the-scarred`
 - [ ] Figure: A cackling peddler `mizrith-the-cackler`
 - [ ] Figure: An oily vendor `vesk-the-fence`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/labyrinthine-stalls&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/labyrinthine-stalls&look=play`
 
 ### 20. The Auction Begins
 

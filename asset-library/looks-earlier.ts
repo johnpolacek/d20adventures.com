@@ -643,6 +643,14 @@ export const ORIGINAL_TAVERN: Look = {
   shots: LOOKS["realm-of-myr/silver-serpent-tavern"].shots,
 }
 
+export const ORIGINAL_BLACK_MARKET: Look = {
+  buildId: "original",
+  play: false,
+  params: { paint: "0", isowhole: "1", isohaze: "1", isobox: "-14,-36,15,20" },
+  open: "arrival",
+  shots: LOOKS["realm-of-myr/kordavos-black-market"].shots,
+}
+
 export const ORIGINAL_LOWER_DISTRICTS: Look = {
   buildId: "original",
   play: false,

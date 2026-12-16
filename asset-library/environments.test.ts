@@ -54,6 +54,49 @@ test("the played Silver Serpent preserves the original tavern layout", async () 
   assert.deepEqual(base, saved)
 })
 
+test("the Black Market keeps both stagings and stays outside the Auction Hall", async () => {
+  const key = "realm-of-myr/kordavos-black-market"
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+  assert.deepEqual(look.shots, original.shots)
+  const base = await SETS[key]()
+  const before = parseSet(structuredClone(base))
+  const layout = (set: typeof before) => {
+    const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
+    return { footprints, anchors, marks: set.marks, shots: set.shots, camera: set.camera, paths: set.paths, crowd: set.crowd }
+  }
+  const expected = layout(before)
+  for (const [id, opening] of [["the-entrance-to-the-black-market", "entrance"], ["labyrinthine-stalls", "grendar"]]) {
+    const staging = await STAGINGS[`welcome-to-kordavos/${id}`]() as StagingSpecInput
+    assert.equal(staging.set, key)
+    const played = await builtPlay(base, staging, look, { tier: "balanced" })
+    const cast = (s: StagingSpecInput) => s.cast?.map(({ id, at, facing }) => ({ id, at, facing }))
+    const built = played.staging as StagingSpecInput
+    assert.equal(built.shot, opening)
+    assert.deepEqual(built.shots, staging.shots)
+    assert.deepEqual(cast(built), cast(staging))
+    const set = parseSet(played.set)
+    assert.deepEqual(layout(set), expected)
+    assert.equal(set.rooms[0].spots?.length, 1)
+    assert.ok(set.rooms[0].probe?.reflections)
+    assert.ok(set.objects.some(p => p.type === "treasureCounter" && p.tokens))
+    for (const spec of Object.values(set.materials)) {
+      for (const path of Object.values(spec)) {
+        if (typeof path === "string" && path.startsWith("/stage/")) assert.ok(existsSync(`public${path}`), path)
+      }
+    }
+  }
+  assert.deepEqual(parseSet(await playedSet(base, original)), before)
+  assert.deepEqual(parseSet(base), before)
+  for (const suffix of ["", "-sold", "-relic"]) {
+    const hall = `realm-of-myr/black-market-auction${suffix}`
+    assert.ok(SETS[hall])
+    assert.ok(!playedLook(hall)?.blackMarket)
+    assert.equal((await alternativeFor(hall)?.load())?.look.blackMarket, undefined)
+  }
+})
+
 test("the Lower Districts keep the same street, crowd and clues in all three encounters", async () => {
   const key = "realm-of-myr/kordavos-lower-districts"
   const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")

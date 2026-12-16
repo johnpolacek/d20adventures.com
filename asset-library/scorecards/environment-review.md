@@ -12,12 +12,53 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 | [Harvest Festival](harvest-square-pass.md), Codex 6 | Jewels 5.3, party 5.0, square 6.1 | Restore the stone arch around the gate. Fold and tie the awnings. Fit the counter boards and raise the jewellery. |
 | [Gates of Kordavos](gates-look.md), round 5 | Wide 5, close 6 | Check the tower crop, repeated crowd figures and foot shadows. The later paving change is unscored. |
 | [Morning at the Dragonbone](dragonbone-morning-look.md), round 2c | Hearth 5.0, room 5.5, table 6.0 | Give the embers the color and texture of banked coals. Check the firebox in daylight. |
+| [Black Market](#black-market-16-december-2026), Codex 6 | Entrance 8.2, Grendar 7.7 | Separate the coin rims and join the cloth trim at the corner. Check amber spill on the pleats. |
 | [Lower Districts](#lower-districts-16-december-2026), Codex 6 | Unscored | Paint matched targets for the street, Mara and the dagger stone. Shape the laundry and recheck Mara against the crowd with figures. |
 | [Wrecked docks](#wrecked-docks-16-december-2026), Codex 6 | Unscored | Paint matched targets for standoff, Astrid and hatch. Pit the corroded steel and check the ends of the broken bars. |
 | [Kordavos Docks](kordavos-waterfront.md), Codex 6 | Quay 6.0, Warehouse 14 6.4 | Model overlapping sail folds. Break up water reflections and improve contact shadows and warehouse wood. |
 | [Silver Serpent Tavern](kordavos-waterfront.md), Codex 6 | Bar 6.2, hall 6.3 | Vary floor wear. Improve the brass, candle pools, serpent relief and shadows under boots and posts. |
 
 The Gates used an isometric rubric. The two square scenes now use the same rubric, each with its own cast and painted viewpoints. These scores guide the next review of each place. They measure different things across places.
+
+## Black Market, 16 December 2026
+
+[Entrance](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/the-entrance-to-the-black-market&look=codex-6&shot=entrance) and [Labyrinthine Stalls](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/labyrinthine-stalls&look=codex-6&shot=grendar) share Codex 6. Press B for [Original](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/labyrinthine-stalls&look=original&shot=grendar). The [isometric view](/settings/realm-of-myr/assets?env=kordavos-black-market&view=iso&scene=welcome-to-kordavos/labyrinthine-stalls&look=codex-6&shot=covered) offers the court, charms, lane and façade. Only the exterior of the auction house belongs to this set.
+
+Two local vector paintovers used the High openings with the cast present. At 8 pixels the edge matches were 92% for the entrance and 96% for Grendar. The reviewers scored shape, materials, light, detail and native crops. All other shots are unscored.
+
+| Round | Entrance | Grendar | Decision |
+| --- | --- | --- | --- |
+| 0 | 5.7 | 4.5 | The lamp was buried in stone. A shelf crossed Grendar. |
+| 1 | Rejected | Rejected | The entrance won but Garrick measured 42 against 45. The counter lost the chest and cups. Preservation passed. Restored the stock layout. |
+| 2 | 7.7 | 6.9 | Both beat round 0. Rejected for shadows across the shoppers and glare on the charms. Restored the lane light. |
+| 3 | 8.4 | 7.4 | Both beat round 0 and passed preservation. Banded posts, gold braid, bracket light and guard passed. The hanging charms looked flat. |
+| 4 | 8.2 | 7.7 | Entrance tied. Rounded charms won and preservation passed. The coin rims merged and the trim split at the corner. |
+| 5 | 8.4 | 7.5 | Entrance tied again. Dark rims made Grendar’s stacks look solid. Preservation passed. Reverted to round 4 at the five-round limit. |
+
+[Painted targets, first frames and round 4](black-market-targets.jpg) · [All 26 gameplay cameras](black-market-cameras.jpg)
+
+- Entrance, 8.2. The posts and brass bands frame the doorway. The pleated curtain, bracket lamp and legible guard passed. The brightest bands still catch more amber than the cloth. The room has one shadow spot, bounce and reflections.
+- Grendar, 7.7. Rounded hanging charms and the stocked shelf passed. The shelves clear his face, chest and hands. Coin rims and the cloth edge failed at native scale. Stagger the coin silhouettes and carry the two gold lines around the front corner as one fold.
+- A separate blind review preferred round 4 to Original in all 11 matched High frames. It covered the court, entrance and party in 18, then Grendar’s two shots, Vera, Rae, lane, curios, vendor and auction façade in 19. The crowd still overlaps at the court and awnings still cut across distant shoppers in the lane and auction views.
+
+Checked all 14 speaker views and the director’s hushed lines and replies. The party’s reverse angle in 19 keeps a dark wall return beside Branka. A manual 1.25 second glide from Vesk to the auction façade crosses a wall. Both endpoints are clear. Cut between those views when directing across the alley.
+
+The two builds share 68 footprints, 12 anchors, all marks, shots, camera bounds, paths and 59 people including 48 walkers. All 125 subject views cleared. Straight walks stayed at 76 of 80 and 132 of 180. Four pairs in the stalls still lack a shared view. All 258 placed objects have support. The regression test compares both layouts and openings and checks all three Auction Hall variants.
+
+Both Stage and Isometric loaded the requested look and cast for both encounters. After orbiting, moving in and changing the lens, all eight switches with B kept the camera position, target and field of view exactly. The desktop package loaded both openings with Branka, Lyra, Poppen and Milos at Balanced detail in each initial download. Garrick, Grendar, Vera, Rae, Mizrith and Vesk use their existing cards. The eight [CC0 maps](../../public/stage/textures/README.md) in the look ship with the stage kit. The largest measures 1536 pixels square.
+
+With cast, build `codex-6`. Motion ran on the retained preview. Still frames ran on the promoted default with no override. The slowest view, peak calls, peak triangles and lowest visible cast light can occur in different frames. The floors are 12 FPS and 45 light. Every named character had a passing measurement on each tier. Hidden faces are skipped. In 18 this affected Poppen in court and party. In 19 it affected party members and merchants inside the market when seen from outside, Mizrith at Grendar, the lane, Vera and Rae, and Vesk under the canvas.
+
+| Encounter | Tier | Motion | Views | Slowest | FPS | Peak calls | M triangles | Lowest light |
+| --- | --- | --- | ---: | --- | ---: | ---: | ---: | ---: |
+| 18 | Balanced | On | 11 | canvas | 49.9 | 139 | 0.57 | 54 |
+| 18 | High | On | 11 | entrance | 27.5 | 143 | 0.58 | 53 |
+| 19 | Balanced | On | 15 | entrance | 48.0 | 162 | 0.63 | 68 |
+| 19 | High | On | 15 | entrance | 32.7 | 166 | 0.64 | 78 |
+| 18 | Balanced | Off | 11 | entrance | 40.8 | 120 | 0.47 | 54 |
+| 18 | High | Off | 11 | entrance | 24.5 | 124 | 0.48 | 53 |
+| 19 | Balanced | Off | 15 | rae | 51.7 | 128 | 0.47 | 68 |
+| 19 | High | Off | 15 | grendar | 36.2 | 132 | 0.48 | 80 |
 
 ## Lower Districts, 16 December 2026
 

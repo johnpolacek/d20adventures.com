@@ -287,6 +287,11 @@ export async function playedSet(setSpec: unknown, look: Look) {
     set.materials = { ...set.materials, ...structuredClone(look.longhouse.materials) }
   }
   if (look.grandHall) (await import("./alternatives/grand-library")).buildHall(set)
+  if (look.blackMarket) {
+    set.materials = { ...set.materials, ...structuredClone(look.blackMarket) }
+    const { dressBlackMarket } = await import("./alternatives/black-market")
+    dressBlackMarket(set)
+  }
   // Replace complete specs where the street changes material type. Keep the original tenements and their footprints.
   if (look.lowerDistricts) {
     set.materials = { ...set.materials, ...structuredClone(look.lowerDistricts) }
