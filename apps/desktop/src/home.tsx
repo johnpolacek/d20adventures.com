@@ -11,7 +11,7 @@ import { portraitFor, sceneFor } from "./scenes"
 // Home: the website's title screen, with Continue for the saved adventure under the hero's portrait and the encounter,
 // or Begin, which opens the Adventures page to choose one. A finished adventure goes on into the next one when there is one, else Begin, and its ending can be
 // read again. The header above it leads to the pages.
-export function Home(props: { save: Save | null; art: Record<string, FigureArt>; busy: boolean; next?: string; onContinue: () => void; onNext: () => void; onBegin: () => void }) {
+export function Home(props: { save: Save | null; art: Record<string, FigureArt>; busy: boolean; next?: string; onContinue: () => void; onWatch?: () => void; onNext: () => void; onBegin: () => void }) {
   const finished = props.save?.adventure.status === "completed"
   const turn = props.save?.turns.find((t) => t._id === props.save?.adventure.currentTurnId)
   const hero = turn?.characters.find((c) => c.type === "pc" && c.controlledBy !== "ai")
@@ -82,7 +82,19 @@ export function Home(props: { save: Save | null; art: Record<string, FigureArt>;
                   disabled={props.busy}
                   onClick={props.onContinue}
                 >
-                  Read the ending
+                  View the Ending
+                </Button>
+              )}
+              {finished && props.onWatch && (
+                <Button
+                  variant="plain"
+                  type="button"
+                  className="font-display text-sm underline-offset-4 transition-opacity duration-150 hover:underline active:opacity-70 disabled:opacity-50"
+                  style={textShadowSpreadLight}
+                  disabled={props.busy}
+                  onClick={props.onWatch}
+                >
+                  Replay from the Start
                 </Button>
               )}
             </div>

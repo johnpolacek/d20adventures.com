@@ -227,6 +227,8 @@ export function StagePlay(props: {
   status?: string
   // Something over the stage, such as the home screen, which hides the play interface.
   overlay: boolean
+  // Bumped to replay the adventure from its first round, once the play screen shows (a finished one's card).
+  watchFromStart?: number
   // Header buttons before Journal and Scene settings, and after them.
   actions?: ReactNode
   trailingActions?: ReactNode
@@ -626,6 +628,15 @@ export function StagePlay(props: {
       liveParagraphCount: story(live).length,
     })
   }
+  // Replay from the Start: the first round, read from its first paragraph, once the screen is up and the save is in.
+  const watchedFrom = useRef(props.watchFromStart ?? 0)
+  useEffect(() => {
+    const want = props.watchFromStart ?? 0
+    if (want === watchedFrom.current || props.overlay || !live || !rounds.length) return
+    watchedFrom.current = want
+    if (rounds[0]._id === live._id) replay()
+    else goTo(rounds[0], "start")
+  })
   const replay = () => {
     if (!turn) return
     choreographerRef.current?.replayTurn(turn._id)

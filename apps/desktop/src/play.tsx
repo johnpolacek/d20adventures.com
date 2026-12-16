@@ -292,6 +292,13 @@ export function DesktopGame() {
     if (!res || res.error) return
     setUserRoute({ kind: "local_play" })
   }
+  // A finished adventure replayed from its first round: the play screen takes it up once it shows.
+  const [watchFromStart, setWatchFromStart] = useState(0)
+  const watch = (archiveId?: number) => {
+    setWatchFromStart((n) => n + 1)
+    if (archiveId === undefined) setUserRoute({ kind: "local_play" })
+    else void resume(archiveId)
+  }
   // The heroes of the adventure just finished, offered to the next one's party when the player continues the story.
   const [carried, setCarried] = useState<PartyChoice[] | null>(null)
   const pickAdventure = (id: string) => {
@@ -599,6 +606,7 @@ export function DesktopGame() {
           : undefined
       }
       overlay={screen !== null || Boolean(hosting && !hostedView)}
+      watchFromStart={hosting ? undefined : watchFromStart}
       actions={<Pill onClick={goHome}>Home</Pill>}
       chat={hosting ? hosted?.chat : undefined}
       onChat={hosting && hosted?.chat ? say : undefined}
@@ -865,7 +873,7 @@ export function DesktopGame() {
                 {ready && (
                   <>
                     {screen === "home" && (
-                      <Home save={save} art={art} busy={working} next={nextUp?.title} onContinue={() => setUserRoute({ kind: "local_play" })} onNext={continueStory} onBegin={() => setUserRoute({ kind: "menu", page: "adventures" })} />
+                      <Home save={save} art={art} busy={working} next={nextUp?.title} onContinue={() => setUserRoute({ kind: "local_play" })} onWatch={() => watch()} onNext={continueStory} onBegin={() => setUserRoute({ kind: "menu", page: "adventures" })} />
                     )}
                     {screen === "adventures" && (
                       <AdventuresPage
@@ -877,6 +885,7 @@ export function DesktopGame() {
                         busy={working}
                         onContinue={() => setUserRoute({ kind: "local_play" })}
                         onResume={(id) => void resume(id)}
+                        onWatch={watch}
                         onRemove={(archiveId) => void invoke({ kind: "remove", archiveId })}
                         onArchive={(archiveId, restore) => void invoke({ kind: "archive", archiveId, restore })}
                         onAdventure={(id) => {

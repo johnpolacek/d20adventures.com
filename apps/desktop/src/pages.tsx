@@ -213,6 +213,8 @@ function SavedCard(props: {
   busy: boolean
   motion?: RowMotion
   onOpen: () => void
+  // An action before the card's own, such as a finished adventure's Replay from the Start. With one, both are buttons.
+  lead?: { action: string; label: string; onClick: () => void }
   children?: ReactNode
 }) {
   const cover = served(`/stage/covers/${props.planId}.jpg`)
@@ -220,65 +222,92 @@ function SavedCard(props: {
   const art = props.encounterId && !missing ? served(`/stage/art/${props.planId}/${props.encounterId}.webp`) : cover
   return (
     <li {...props.motion} className={cn("relative", props.motion?.className)}>
-      <Button
-        variant="plain"
-        type="button"
-        disabled={props.busy}
-        onClick={props.onOpen}
-        aria-label={props.label}
-        className={cn(cardVariants({ variant: "pick" }), "relative block aspect-[21/8] w-full scale-[.985] text-left disabled:cursor-default")}
+      {/* The card is a picture over one button that fills it, so a second button can sit on it, and both grow with it. */}
+      <div
+        className={cn(
+          cardVariants({ variant: "pick" }),
+          "relative block aspect-[21/8] w-full scale-[.985] text-left has-[[data-card-open]:focus-visible]:ring-8 has-[[data-card-open]:focus-visible]:ring-primary-500",
+          props.busy && "cursor-default"
+        )}
       >
-        <img
-          src={art}
-          alt=""
-          onError={() => setMissing(true)}
-          className={cn("absolute inset-0 h-full w-full object-cover", props.completed && "[filter:saturate(.5)_brightness(.75)]")}
+        <Button
+          variant="plain"
+          type="button"
+          data-card-open=""
+          disabled={props.busy}
+          onClick={props.onOpen}
+          aria-label={props.label}
+          // With two buttons on the card, the picture is only a way to click; the buttons are what is tabbed to.
+          tabIndex={props.lead ? -1 : undefined}
+          aria-hidden={props.lead ? true : undefined}
+          className="absolute inset-0 size-full cursor-pointer outline-none disabled:cursor-default"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/40 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80" />
-        <div className="absolute top-8 left-8 flex items-stretch gap-6">
-          <img src={cover} alt="" className="aspect-[3/4] w-28 shrink-0 rounded-md object-cover shadow-raised ring-1 ring-white/20" />
-          <div className="flex flex-col items-start">
-            <div className="flex items-center gap-2.5">
-              <Heading variant="h1" as="h3" className="[text-shadow:0_2px_12px_#000]">{props.title}</Heading>
-              {props.badge && (
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-3xs uppercase tracking-label backdrop-blur-xs",
-                    props.badge.tone === "honour" && "border-accent-400/60 bg-accent-500/20 text-accent-300",
-                    props.badge.tone === "dishonoured" && "border-amber-500/45 bg-amber-950/60 text-amber-200",
-                    props.badge.tone === "tactician" && "border-primary-400/50 bg-primary-950/60 text-primary-200",
-                    props.badge.tone === "story" && "border-white/25 bg-black/50 text-white/80"
-                  )}
-                >
-                  {props.badge.tone === "honour" && <Lock aria-hidden="true" className="h-3 w-3" />}
-                  {props.badge.label}
-                </span>
-              )}
-            </div>
-            {props.kicker && <div className={cn(siteLabel, "mt-1")}>{props.kicker}</div>}
-            <div className="font-display text-xl text-accent-300 [text-shadow:0_2px_8px_#000]">{props.status}</div>
-            <span className={buttonClassName("epic", undefined, "mt-auto text-sm")} style={buttonStyle("epic")}>
-              {props.action}
-            </span>
-          </div>
-        </div>
-        <div className="absolute bottom-6 left-8 flex items-end gap-6">
-          {props.heroes.map((h) => (
-            <div key={h.name} className="flex items-center gap-3">
-              {h.portrait && <img src={h.portrait} alt="" className="size-14 rounded-full object-cover object-top ring-2 ring-accent-400/70" />}
-              <div>
-                <div className="font-display text-lg text-white [text-shadow:0_2px_8px_#000]">{h.name}</div>
-                {h.healthPercent !== undefined && (
-                  <div className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-white/15">
-                    <div className="h-full bg-emerald-500" style={{ width: `${Math.max(0, Math.min(100, h.healthPercent))}%` }} />
-                  </div>
+        <div className="pointer-events-none absolute inset-0">
+          <img
+            src={art}
+            alt=""
+            onError={() => setMissing(true)}
+            className={cn("absolute inset-0 h-full w-full object-cover", props.completed && "[filter:saturate(.5)_brightness(.75)]")}
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80" />
+          <div className="absolute top-8 left-8 flex items-stretch gap-6">
+            <img src={cover} alt="" className="aspect-[3/4] w-28 shrink-0 rounded-md object-cover shadow-raised ring-1 ring-white/20" />
+            <div className="flex flex-col items-start">
+              <div className="flex items-center gap-2.5">
+                <Heading variant="h1" as="h3" className="[text-shadow:0_2px_12px_#000]">{props.title}</Heading>
+                {props.badge && (
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-3xs uppercase tracking-label backdrop-blur-xs",
+                      props.badge.tone === "honour" && "border-accent-400/60 bg-accent-500/20 text-accent-300",
+                      props.badge.tone === "dishonoured" && "border-amber-500/45 bg-amber-950/60 text-amber-200",
+                      props.badge.tone === "tactician" && "border-primary-400/50 bg-primary-950/60 text-primary-200",
+                      props.badge.tone === "story" && "border-white/25 bg-black/50 text-white/80"
+                    )}
+                  >
+                    {props.badge.tone === "honour" && <Lock aria-hidden="true" className="h-3 w-3" />}
+                    {props.badge.label}
+                  </span>
+                )}
+              </div>
+              {props.kicker && <div className={cn(siteLabel, "mt-1")}>{props.kicker}</div>}
+              <div className="font-display text-xl text-accent-300 [text-shadow:0_2px_8px_#000]">{props.status}</div>
+              <div className="mt-auto flex items-center gap-4">
+                {props.lead && (
+                  <Button variant="epic" disabled={props.busy} onClick={props.lead.onClick} aria-label={props.lead.label} className="pointer-events-auto text-sm">
+                    {props.lead.action}
+                  </Button>
+                )}
+                {props.lead ? (
+                  <Button variant="epic" disabled={props.busy} onClick={props.onOpen} aria-label={props.label} className="pointer-events-auto text-sm">
+                    {props.action}
+                  </Button>
+                ) : (
+                  <span className={buttonClassName("epic", undefined, "text-sm")} style={buttonStyle("epic")}>
+                    {props.action}
+                  </span>
                 )}
               </div>
             </div>
-          ))}
+          </div>
+          <div className="absolute bottom-6 left-8 flex items-end gap-6">
+            {props.heroes.map((h) => (
+              <div key={h.name} className="flex items-center gap-3">
+                {h.portrait && <img src={h.portrait} alt="" className="size-14 rounded-full object-cover object-top ring-2 ring-accent-400/70" />}
+                <div>
+                  <div className="font-display text-lg text-white [text-shadow:0_2px_8px_#000]">{h.name}</div>
+                  {h.healthPercent !== undefined && (
+                    <div className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-white/15">
+                      <div className="h-full bg-emerald-500" style={{ width: `${Math.max(0, Math.min(100, h.healthPercent))}%` }} />
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-      </Button>
+      </div>
       {props.children}
     </li>
   )
@@ -296,6 +325,8 @@ export function AdventuresPage(props: {
   busy: boolean
   onContinue: () => void
   onResume: (archiveId: number) => void
+  // Opens a finished adventure at its first round: the current one with none, else the archive.
+  onWatch?: (archiveId?: number) => void
   // Deletes a saved adventure: an archived one by id, or the current one.
   onRemove: (archiveId?: number) => void
   // Archives a saved adventure, the current one without an id, or with restore lists an archived one again.
@@ -376,10 +407,15 @@ export function AdventuresPage(props: {
                 badge={badge}
                 status={s.status === "completed" ? "Complete" : s.turnTitle}
                 heroes={heroesOf(s)}
-                action={s.status === "completed" ? "Read the Ending" : current ? "Continue" : "Resume"}
-                label={`${s.status === "completed" ? "Read the ending of" : current ? "Continue" : "Resume"} ${s.title}`}
+                action={s.status === "completed" ? "View the Ending" : current ? "Continue" : "Resume"}
+                label={`${s.status === "completed" ? "View the ending of" : current ? "Continue" : "Resume"} ${s.title}`}
                 busy={props.busy}
                 onOpen={() => (current ? props.onContinue() : props.onResume(s.archiveId!))}
+                lead={
+                  s.status === "completed" && props.onWatch
+                    ? { action: "Replay from the Start", label: `Replay ${s.title} from the start`, onClick: () => props.onWatch!(current ? undefined : s.archiveId) }
+                    : undefined
+                }
               >
                 <CardRemove
                   title={s.title}
