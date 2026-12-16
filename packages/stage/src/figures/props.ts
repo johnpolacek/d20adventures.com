@@ -9,12 +9,52 @@
 // it on the skeleton, as it leaves how far the arms hang.
 
 import * as THREE from "three"
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { type Palm, relaxHands } from "./clips"
 
 const Y = new THREE.Vector3(0, 1, 0)
 const RADIUS = 0.019
 // How wide the staff is where a closed hand holds it, from its middle: a hand closes on about three centimetres.
 const GRIP = 0.0155
+
+// Lyra's little brass armillary. The two circles cross at an angle so the
+// ornament still has a silhouette when the camera sees it from the side.
+function scholarStaff(group: THREE.Group, wood: THREE.MeshStandardMaterial, length: number, radius: number) {
+  const orbit = 0.059
+  const center = length - orbit - 0.006
+  const neck = center - orbit
+  const pole = new THREE.CylinderGeometry(radius, radius, neck, 16, 1, true).translate(0, neck / 2, 0)
+  const uv = pole.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i))
+  wood.color.setRGB(2.2, 1.65, 1.2)
+  wood.bumpScale = 0.3
+  group.add(new THREE.Mesh(pole, wood))
+
+  const brass: THREE.BufferGeometry[] = [
+    new THREE.TorusGeometry(orbit, 0.0055, 8, 40).translate(0, center, 0),
+    new THREE.TorusGeometry(0.055, 0.003, 6, 36).rotateX(1.24).rotateZ(0.45).translate(0, center, 0),
+    new THREE.CylinderGeometry(0.002, 0.002, orbit * 2, 6).translate(0, center, 0),
+    new THREE.CylinderGeometry(0.005, 0.015, 0.011, 10).translate(0, center + 0.028, 0),
+    new THREE.CylinderGeometry(0.015, 0.005, 0.011, 10).translate(0, center - 0.028, 0),
+  ]
+  // Turned collars, with a narrow lip to catch light at either edge.
+  function collar(y: number, profile: [number, number][]) {
+    brass.push(new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(radius * r, y + h)), 16))
+  }
+  collar(neck, [[0.98, -0.06], [1.34, -0.057], [1.34, -0.05], [1.12, -0.046],
+    [1.12, -0.03], [1.57, -0.014], [1.65, -0.006], [1.58, 0], [0, 0.007]])
+  collar(0, [[0, 0], [1.08, 0], [1.18, 0.006], [1.18, 0.038], [0.98, 0.044]])
+  for (const y of [0.055, neck - 0.14, neck - 0.126, neck - 0.074]) {
+    collar(y, [[0.98, -0.005], [1.16, -0.003], [1.16, 0.003], [0.98, 0.005]])
+  }
+  const metal = new THREE.MeshStandardMaterial({ color: "#dca85c", metalness: 0.68, roughness: 0.34 })
+  group.add(new THREE.Mesh(mergeGeometries(brass), metal))
+  for (const part of brass) part.dispose()
+
+  const jewel = new THREE.IcosahedronGeometry(0.024).scale(1, 1.36, 1).translate(0, center, 0)
+  const lapis = new THREE.MeshStandardMaterial({ color: "#19488c", emissive: "#071c45", roughness: 0.16, metalness: 0.36 })
+  group.add(new THREE.Mesh(jewel, lapis))
+}
 
 // A druid's staff: two old stems wound about each other, parting at the head into an eye and closing over it, with a
 // vine up the lower half. It stands on its foot at the origin, `length` tall.
@@ -94,14 +134,7 @@ export function staff(length: number, held = -1, wide = 0, what: "staff" | "quar
   }
   const wood = new THREE.MeshStandardMaterial({ map: bark(true), bumpMap: bark(false), bumpScale: 1.6, roughness: 0.9, metalness: 0 })
   if (what === "quarterstaff") {
-    // The scholar's plain wood has the grain running along its length.
-    const radius = wide || GRIP
-    const pole = new THREE.CylinderGeometry(radius, radius, length, 16).translate(0, length / 2, 0)
-    const uv = pole.attributes.uv
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i))
-    wood.color.setRGB(2.2, 1.65, 1.2)
-    wood.bumpScale = 0.3
-    group.add(new THREE.Mesh(pole, wood))
+    scholarStaff(group, wood, length, wide || GRIP)
     return group
   }
   group.add(new THREE.Mesh(stem(0, 1), wood), new THREE.Mesh(stem(Math.PI, -1), wood))

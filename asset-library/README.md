@@ -440,7 +440,7 @@ Four sides, a half body, the face from the front and from three quarters, and ea
 
 ### What a figure holds
 
-Lyra's `lyra-scholar` brief uses `"what": "quarterstaff"` for the plain wooden staff. Leave her hand open on the sheet. The build keeps the finger weights so the game can close her hand around it. Only a hand already modelled as a fist or around a rod needs rigid fingers.
+Lyra's `lyra-scholar` brief uses `"what": "quarterstaff"` for a wooden staff topped with a miniature armillary sphere. Two brass rings surround a blue stone. Leave her hand open on the sheet. The build keeps the finger weights so the game can close her hand around it. Only a hand already modelled as a fist or around a rod needs rigid fingers.
 
 The owner, 2026-11-15, of Wollandora without her staff: "I was expecting to see Wollandora holding her staff like she does in the card image." A figure should hold what its card holds.
 
