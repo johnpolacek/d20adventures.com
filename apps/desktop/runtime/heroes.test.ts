@@ -544,6 +544,21 @@ test("model-name schema keeps strict validation for non-OpenCode CLIs and allows
   assert.equal(heroCommandSchema.safeParse({ kind: "heroConcept", provider: "opencode", model: "openrouter/deepseek/deepseek-v4.1-flash", race: "Human", archetype: "Fighter" }).success, true)
 })
 
+test("starting a game persists picked model for codex and grok", async () => {
+  const { store, cleanup } = setup()
+  try {
+    const run = game(store, packs, offline)
+    await run({ kind: "start", provider: "codex", model: "gpt-6-luna", adventure: "the-midnight-summons", replace: true })
+    assert.equal(store.state?.provider, "codex")
+    assert.equal(store.state?.model, "gpt-6-luna")
+    await run({ kind: "start", provider: "grok", model: "grok-4.7-build-fast", adventure: "the-midnight-summons", replace: true })
+    assert.equal(store.state?.provider, "grok")
+    assert.equal(store.state?.model, "grok-4.7-build-fast")
+  } finally {
+    cleanup()
+  }
+})
+
 test("all 11 offered species resolve stock figures and portraits cleanly", () => {
   const all11 = ["Dragonborn", "Dwarf", "Elf", "Gnome", "Goliath", "Halfling", "Human", "Orc", "Tiefling", "Half-Elf", "Half-Orc"]
   for (const race of all11) {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { delimiter, dirname } from "node:path"
 import test from "node:test"
 import { ClaudeSession, claudeArgs, claudeArgsAt, efforts, gate, minimalEnv, providers } from "./cli.mjs"
-import { AcpSession, createSession, flushSessionCleanup, opencodeLockdown, parseAntigravityModels, setAntigravityCleaner, sweepOpencodeData } from "./sessions.mjs"
+import { AcpSession, CodexSession, createSession, flushSessionCleanup, opencodeLockdown, parseAntigravityModels, setAntigravityCleaner, sweepOpencodeData } from "./sessions.mjs"
 
 test("CLI environment excludes credential variables and parent agent context", () => {
   assert.deepEqual(
@@ -296,7 +296,11 @@ test("AcpSession configures OpenCode model, effort, lockdown mode, and prompt ha
   assert.equal(session.model, "openrouter/deepseek/deepseek-v4.1-flash")
   assert.equal(session.effort, "low")
   assert.equal(session.mode, "d20-gm")
-  assert.deepEqual(await session.describe(), { name: "OpenRouter/DeepSeek V4.1 Flash", effort: "low" })
+  assert.deepEqual(await session.describe(), {
+    name: "OpenRouter/DeepSeek V4.1 Flash",
+    effort: "low",
+    options: [{ value: "openrouter/deepseek/deepseek-v4.1-flash", name: "OpenRouter/DeepSeek V4.1 Flash" }],
+  })
 
   const answer = await session.ask("Roll initiative.")
   assert.equal(answer.text, '{"ok":true}')
@@ -324,4 +328,83 @@ test("AcpSession rejects OpenCode session if d20-gm agent mode is not active", a
     }),
   }
   await assert.rejects(() => session.conversation(), /lockdown_failed/)
+})
+
+test("CodexSession.describe returns all visible models as picker options", async () => {
+  const session = Object.create(CodexSession.prototype)
+  session.id = "thr_1"
+  session.model = "gpt-6.3-astra"
+  session.peer = {
+    request: async (method) => {
+      assert.equal(method, "model/list")
+      return {
+        data: [
+          { model: "gpt-6.3-astra", displayName: "GPT-6.3-Astra", hidden: false },
+          { model: "gpt-6.2-sol", displayName: "GPT-6.2-Sol", hidden: false },
+          { model: "gpt-6-luna", displayName: "GPT-6-Luna", hidden: false },
+          { model: "gpt-internal", displayName: "Internal", hidden: true },
+          { model: "gpt-6-luna", displayName: "Duplicate", hidden: false },
+        ],
+      }
+    },
+  }
+  assert.deepEqual(await session.describe(), {
+    name: "GPT-6.3-Astra",
+    effort: efforts.codex,
+    options: [
+      { value: "gpt-6.3-astra", name: "GPT-6.3-Astra" },
+      { value: "gpt-6.2-sol", name: "GPT-6.2-Sol" },
+      { value: "gpt-6-luna", name: "GPT-6-Luna" },
+    ],
+  })
+})
+
+test("AcpSession.describe returns all available Grok models and supports grouped OpenCode options", async () => {
+  const grok = Object.create(AcpSession.prototype)
+  grok.provider = "grok"
+  grok.id = "ses_grok"
+  grok.model = "grok-4.7"
+  grok.effort = "high"
+  grok.available = [
+    { modelId: "grok-4.7", name: "Grok 4.7", _meta: { reasoningEffort: "high" } },
+    { modelId: "grok-4.7-build-fast", name: "Grok 4.7 Fast", _meta: { reasoningEffort: "high" } },
+  ]
+  assert.deepEqual(await grok.describe(), {
+    name: "Grok 4.7",
+    effort: "high",
+    options: [
+      { value: "grok-4.7", name: "Grok 4.7" },
+      { value: "grok-4.7-build-fast", name: "Grok 4.7 Fast" },
+    ],
+  })
+
+  const opencode = Object.create(AcpSession.prototype)
+  opencode.provider = "opencode"
+  opencode.id = "ses_oc"
+  opencode.available = []
+  opencode.configured([
+    {
+      id: "model",
+      currentValue: "openrouter/deepseek/deepseek-v4.1-flash",
+      options: [
+        {
+          group: "openrouter",
+          name: "OpenRouter",
+          options: [
+            { value: "openrouter/deepseek/deepseek-v4.1-flash", name: "OpenRouter/DeepSeek V4.1 Flash" },
+            { value: "openrouter/qwen/qwen4-max", name: "OpenRouter/Qwen4 Max" },
+          ],
+        },
+      ],
+    },
+    { id: "effort", currentValue: "low" },
+  ])
+  assert.deepEqual(await opencode.describe(), {
+    name: "OpenRouter/DeepSeek V4.1 Flash",
+    effort: "low",
+    options: [
+      { value: "openrouter/deepseek/deepseek-v4.1-flash", name: "OpenRouter/DeepSeek V4.1 Flash" },
+      { value: "openrouter/qwen/qwen4-max", name: "OpenRouter/Qwen4 Max" },
+    ],
+  })
 })

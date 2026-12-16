@@ -402,7 +402,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       store.replace({
         version: 1,
         provider: command.provider,
-        ...(["claude", "antigravity", "opencode", "lmstudio", "ollama", "openai"].includes(command.provider) && command.model ? { model: command.model } : {}),
+        ...(command.model ? { model: command.model } : {}),
         rolls: {},
         figures: party.figures,
         painted: party.painted,

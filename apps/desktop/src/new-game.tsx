@@ -755,8 +755,8 @@ function DifficultyPicker(props: { difficulty: DifficultyMode; onDifficulty: (mo
   )
 }
 
-// Which CLI runs the GM, each named by the model it runs and its effort. CLIs that expose model options (Claude,
-// Antigravity) list each model they offer. One choice is stated, not chosen.
+// Which CLI or endpoint runs the GM, each named by the model it runs and its effort. Providers that expose model
+// options list each model they offer. One choice is stated, not chosen.
 function GameMaster(props: { providers: string[]; models: Record<string, GmModel>; provider: string; pickedModel?: string; onProvider: (p: string, model?: string) => void }) {
   const [open, setOpen] = useState(false)
   if (!props.providers.length) return null
@@ -774,7 +774,7 @@ function GameMaster(props: { providers: string[]; models: Record<string, GmModel
     <>
       <span className="truncate">{c.name}</span>
       {c.effort && <span className="shrink-0 text-sm text-white/60">{c.effort} effort</span>}
-      {(c.provider === "lmstudio" || c.provider === "ollama" || c.provider === "openai") && c.model && (
+      {(c.provider === "opencode" || c.provider === "lmstudio" || c.provider === "ollama" || c.provider === "openai") && c.model && (
         <span className="ml-auto shrink-0 font-mono text-3xs uppercase tracking-label text-white/50">{CLI[c.provider]}</span>
       )}
     </>

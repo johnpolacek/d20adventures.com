@@ -29,7 +29,7 @@ export function normalizeUsage(raw) {
   }
 }
 
-class CodexSession {
+export class CodexSession {
   // `model` is a Codex model id. Without one the CLI runs its own default.
   constructor(cwd, system, model, effort) {
     this.cwd = cwd
@@ -112,11 +112,20 @@ class CodexSession {
       throw error
     }
   }
-  // The model a thread starts on, by the name the CLI lists it under. Starts no turn.
+  // The model a thread starts on and all visible models the CLI lists. Starts no turn.
   async describe() {
     if (!this.id) await this.initialize()
     const listed = await this.peer.request("model/list", {}).catch(() => ({}))
-    return { name: listed.data?.find((m) => m.model === this.model)?.displayName ?? this.model, effort: efforts.codex }
+    const rows = Array.isArray(listed.data) ? listed.data : []
+    const seen = new Set()
+    const options = []
+    for (const m of rows) {
+      if (!m || typeof m.model !== "string" || !m.model.trim() || m.hidden || seen.has(m.model)) continue
+      seen.add(m.model)
+      options.push({ value: m.model, name: m.displayName ?? m.model })
+    }
+    const name = rows.find((m) => m?.model === this.model)?.displayName ?? this.model
+    return { name, effort: efforts.codex, ...(options.length ? { options } : {}) }
   }
   close() {
     this.peer.close()
@@ -365,7 +374,8 @@ export class AcpSession {
     if (this.config.mode) this.mode = this.config.mode
     const modelOpt = options.find((o) => o.id === "model")
     if (!this.available?.length && Array.isArray(modelOpt?.options)) {
-      this.available = modelOpt.options.map((o) => ({ modelId: o.value, name: o.name }))
+      const flat = modelOpt.options.flatMap((o) => (Array.isArray(o?.options) ? o.options : [o]))
+      this.available = flat.filter((o) => o && typeof o.value === "string").map((o) => ({ modelId: o.value, name: o.name }))
     }
   }
   async ask(text) {
@@ -378,11 +388,22 @@ export class AcpSession {
     const result = await this.peer.request("session/prompt", { sessionId: this.id, prompt: [{ type: "text", text: promptText }] })
     return { text: this.text, failed: result.stopReason !== "end_turn", stopReason: result.stopReason, providerTurns: null, usage: normalizeUsage(result.usage ?? result._meta?.usage ?? this.usage) }
   }
-  // The session's model, with the name and effort the CLI reports for it. Sends no prompt.
+  // The session's model and available options, with the name and effort the CLI reports. Sends no prompt.
   async describe() {
     if (!this.id) await this.initialize()
     const current = this.available.find((m) => m.modelId === this.model)
-    return { name: current?.name, effort: this.effort ?? current?._meta?.reasoningEffort }
+    const seen = new Set()
+    const options = []
+    for (const m of this.available) {
+      if (!m || typeof m.modelId !== "string" || !m.modelId.trim() || seen.has(m.modelId)) continue
+      seen.add(m.modelId)
+      options.push({ value: m.modelId, name: m.name ?? m.modelId })
+    }
+    return {
+      name: current?.name ?? (this.model && this.model !== "CLI default (unreported)" ? this.model : undefined),
+      effort: this.effort ?? current?._meta?.reasoningEffort,
+      ...(options.length ? { options } : {}),
+    }
   }
   close() {
     this.peer.close()
