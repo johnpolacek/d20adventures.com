@@ -5,7 +5,6 @@ sectionTitle: "Journey to the Standing Stones"
 objective: "Catch your breath and follow Wollandora on to the Old Standing Stones."
 id: "timely-rescue"
 type: "encounter"
-level: 2
 title: "Timely Rescue"
 settingId: "realm-of-myr"
 location: "tree-line"
