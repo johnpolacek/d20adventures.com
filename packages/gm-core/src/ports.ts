@@ -75,6 +75,7 @@ export type TurnRecord = {
   focus?: Focus
   // Encounter-scoped publicly settled acts, postures, cues and escalations (./story/scene-state).
   sceneFacts?: SceneFact[]
+  updatedAt?: number
 }
 
 export type AdventureRecord = {

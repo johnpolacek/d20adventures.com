@@ -190,13 +190,28 @@ export function placeCharacters<T extends Placeable>(characters: readonly T[], f
     return !!was && invalid(was)
   }
   const partyMoved = heroes.some((hero) => restaged(hero.id) && !displaced(hero.id))
+  // Open (non-obscured) dry named places on the new floor, used when a hero who had boarded a vanished structure
+  // (such as the departing tug) needs to land ashore in the open rather than teleporting back to a Turn-1 hiding bush.
+  const openShorePlaces = floor.places.filter((place) => !place.obscured && !invalid(place.at))
+  const claimed: Point[] = []
   return characters.map((character) => {
     const { position: _, ...rest } = character
     if (character.master?.dismissed) return rest as T
     const staged = placed.get(character.id)
     const stood = before?.standing.get(character.id)
     const isPartyBound = character.type === "pc" || Boolean(character.master?.summoned && character.master.side === "party")
-    const at = staged && stood && !invalid(stood) && !restaged(character.id) && !(isPartyBound && partyMoved) ? stood : staged
+    let at: Point | undefined
+    if (staged && stood && !invalid(stood) && !restaged(character.id) && !(isPartyBound && partyMoved)) {
+      at = stood
+    } else if (staged && stood && invalid(stood) && !restaged(character.id) && !(isPartyBound && partyMoved) && openShorePlaces.length) {
+      const taken = [...placed.values(), ...claimed]
+      const ordered = [...openShorePlaces].sort((a, b) => between(a.at, stood) - between(b.at, stood))
+      const dry = ordered.map((place) => standingRoom(floor.solids, taken, stood, place.at)).find((spot) => !invalid(spot))
+      at = dry ?? staged
+    } else {
+      at = staged
+    }
+    if (at) claimed.push(at)
     return (at ? { ...rest, position: { x: at.x, y: at.y, ...(at.z ? { z: at.z } : {}) } } : rest) as T
   })
 }

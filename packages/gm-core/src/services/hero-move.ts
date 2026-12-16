@@ -95,8 +95,19 @@ export function heroMove(args: {
   // action they set out on would simply vanish from it.
   const dropped = [...went.attacks].reverse().find((made) => made.blow.hitPoints.after === 0)
   if (mover && dropped) {
-    const text = `${fallen(mover.name, dropped.blow)} What ${mover.name} set out to do is not done.`
+    const fallText = fallen(mover.name, dropped.blow)
+    const text = `${fallText} What ${mover.name} set out to do is not done.`
+    const attacker = kept.characters.find((character) => character.id === dropped.attacker)
     beats.push({ kind: "feature", by, character: mover.id, name: "Down", text })
+    if (attacker) {
+      beats.push({
+        kind: "action",
+        by,
+        actor: attacker.id,
+        target: mover.id,
+        text: `${attacker.name}'s ${dropped.blow.attack.name.toLowerCase()} catches ${mover.name} as they pull away. ${fallText}`,
+      })
+    }
     facts.push(text)
   }
   return { characters: kept.characters, beats, facts, stopped: true, ...(went.hazards ? { hazards: went.hazards } : {}) }

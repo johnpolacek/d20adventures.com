@@ -1095,7 +1095,8 @@ export function walk(
   const wading: Swim | undefined = water
     ? { water, shut: !(options.swim?.into || (inWater(water, from) && !onIce(from))), speed: options.swim?.speed, ...(frozen ? { frozen } : {}) }
     : undefined
-  const clear = (a: Point, b: Point) => !walkOver(plain.solids, a, b, Number.POSITIVE_INFINITY, [], climb).blocked
+  const clear = (a: Point, b: Point) =>
+    !walkOver(plain.solids, a, b, Number.POSITIVE_INFINITY, [], climb ? { ...climb, height: Math.min(climb.height, 3) } : undefined).blocked
   const length = (way: readonly Point[]) => way.reduce((sum, point, index) => sum + between(index ? way[index - 1] : from, point), 0)
   // Already within the distance asked, with nothing solid between: no step is taken.
   if (short && gap <= short && clear(from, to)) return { at: { ...from }, used: 0, path: [] }
@@ -1150,6 +1151,14 @@ const HEIGHT: Record<Size, number> = { Tiny: 2, Small: 3.5, Medium: 6, Large: 10
 
 /** How tall a creature of a size stands, in feet: a Medium one 6. */
 export const heightOf = (size: Size = "Medium"): number => HEIGHT[size]
+
+/**
+ * Whether a solid wall or waist-high cabin sill (`top > 3` ft or full height) stands between `a` and `b`
+ * where neither point rests on that solid. Used to keep melee Opportunity Attacks from striking through walls or window frames.
+ */
+export function solidWallBetween(solids: readonly Solid[], a: Point, b: Point): boolean {
+  return solids.some((solid) => (solid.top === undefined || solid.top > 3) && !onSolid(solid, a) && !onSolid(solid, b) && entersAt(solid, a, b) !== undefined)
+}
 
 /**
  * The cover a target has from an attacker: how much of the target the solid things between them hide. Sight is read

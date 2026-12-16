@@ -168,12 +168,22 @@ test("battle-on-the-boat -> overboard shares the pier floor and preserves bank p
   // Poppen and Thalbern stood on dry land (bank/gangway) and keep their actual positions instead of teleporting back to hides.
   assert.deepEqual(byId[poppen.id], poppenOnBank)
   assert.deepEqual(byId[thalbern.id], thalbernOnPier)
-  // If Poppen had instead been aboard the departed tug (now water), he safely lands on his shore staged spot.
-  const boatStanding = new Map([...standing, [poppen.id, { x: 5.2 * FEET_PER_METRE, y: 5.6 * FEET_PER_METRE }]])
+  // If Poppen and Thalbern had boarded the departed tug (now water), they land in the open on the pier/bank rather than teleporting back into Turn-1 hiding bushes.
+  const boatStanding = new Map([
+    [lyra.id, lyraOnDeck],
+    [poppen.id, { x: 4.75 * FEET_PER_METRE, y: 3.82 * FEET_PER_METRE }],
+    [thalbern.id, { x: 7.56 * FEET_PER_METRE, y: -0.97 * FEET_PER_METRE }],
+  ])
   const placedFromBoat = placeCharacters([lyra, poppen, thalbern], overboard, { staged: stagedMap, standing: boatStanding })
   const poppenReseated = placedFromBoat.find((c) => c.id === poppen.id)?.position
+  const thalbernReseated = placedFromBoat.find((c) => c.id === thalbern.id)?.position
   assert.ok(poppenReseated && !inWater(overboard.water, poppenReseated))
-  close(poppenReseated.x, -5 * FEET_PER_METRE)
+  assert.ok(thalbernReseated && !inWater(overboard.water, thalbernReseated))
+  // Poppen lands at the open pierEnd (2.85 m, 5.6 m) instead of back in the treeline bushes (-5 m, 4.3 m).
+  close(poppenReseated.x, 2.85 * FEET_PER_METRE)
+  close(poppenReseated.y, 5.6 * FEET_PER_METRE)
+  // Thalbern also lands on dry open ground instead of teleporting back to his Turn-1 stern thicket (-1.4 m, -6.4 m).
+  assert.ok(Math.hypot(thalbernReseated.x - -1.4 * FEET_PER_METRE, thalbernReseated.y - -6.4 * FEET_PER_METRE) > 10)
 })
 
 test("raised rooftop cast preserve elevation z in feet and standingWords reports them aloft above melee reach", () => {

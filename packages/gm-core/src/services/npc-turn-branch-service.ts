@@ -1,6 +1,6 @@
 import type { GmPorts } from "../ports"
 import { afterRoll, takeAction } from "../sheet/actions"
-import { strikeFacts } from "../sheet/attack"
+import { fallen, strikeFacts } from "../sheet/attack"
 import { followingRoll, type InScene } from "../sheet/attack-roll"
 import { checkBonus, resolveCheck } from "../sheet/check"
 import { classConcentrationModes, type Featured } from "../sheet/class-rules"
@@ -206,6 +206,17 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       leavingFacts.push(...went.told.map((fact) => fact.text))
       // An NPC the blow dropped does nothing more: its turn is the fall.
       if (went.stopped) {
+        const dropped = [...went.attacks].reverse().find((made) => made.blow.hitPoints.after === 0)
+        const droppedBy = dropped ? updatedCharacters.find((character) => character.id === dropped.attacker) : undefined
+        if (dropped && droppedBy) {
+          const fallText = fallen(args.npc.name, dropped.blow)
+          leaving.push(
+            { kind: "feature", by: npcStep(args.npc), character: args.npc.id, name: "Down", text: fallText },
+            { kind: "action", by: npcStep(args.npc), actor: droppedBy.id, target: args.npc.id, text: `${droppedBy.name}'s ${dropped.blow.attack.name.toLowerCase()} catches ${args.npc.name} as they move away. ${fallText}` }
+          )
+        } else if (went.told.length) {
+          leaving.push({ kind: "narration", by: npcStep(args.npc), text: `${args.npc.name} falls where they moved.` })
+        }
         console.log("[LLM] NPC dropped by an Opportunity Attack:", leavingFacts)
         return { updatedCharacters, rollInfo: undefined, effects: undefined, beatsToAppend: leaving }
       }
@@ -327,7 +338,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       const thrown = cast?.attack?.roll
       if (thrown) rollInfo = { rollType: spell.name, difficulty: thrown.armorClass, baseRoll: thrown.natural, modifier: thrown.bonus, result: thrown.total, success: thrown.hit }
       const then = following(casting)
-      const facts = [...bonusFacts, ...(answered?.facts ?? []), ...(cast?.facts ?? []), ...forced.told.map((fact) => fact.text), ...kept.facts, ...then.facts]
+      const facts = [...leavingFacts, ...bonusFacts, ...(answered?.facts ?? []), ...(cast?.facts ?? []), ...forced.told.map((fact) => fact.text), ...kept.facts, ...then.facts]
       console.log("[LLM] NPC casts:", { spell: spell.id, targets: casting.cast.targets, facts })
       const outcomeResult = await generateNpcOutcome(
         buildNpcOutcomePrompt({
@@ -508,6 +519,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
           success,
           scene: args.scene,
           harm: [
+            ...leavingFacts,
             ...bonusFacts,
             ...cut.reactions.map((taken) => taken.text),
             ...(failedBy ? [`${args.npc.name} is ${failedBy} and fails this saving throw outright.`] : []),
@@ -553,7 +565,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       updatedCharacters = kept.characters
       const then = following(featureRoll)
       const names = storyNames(args.turn.characters)
-      const facts = [...bonusFacts, ...(used.problem ? [used.problem] : used.facts), ...kept.facts, ...then.facts]
+      const facts = [...leavingFacts, ...bonusFacts, ...(used.problem ? [used.problem] : used.facts), ...kept.facts, ...then.facts]
       console.log("[LLM] NPC uses:", { feature: featureRoll.feature, facts })
       const outcomeResult = await generateNpcOutcome(
         buildNpcOutcomePrompt({

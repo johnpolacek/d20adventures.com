@@ -51,7 +51,7 @@ The guard means to drive a found watcher off, not to kill him. He threatens with
 
 Silas and Reinhard stay at the pier and wait on the trade. They do not cast off or cut the lines in this scene. Silas still pays on Lyra's word or once the watcher is gone. He will not wait on her for long: if she has given no word by the end of the second round, he pays anyway, wanting the deal done before the light comes up. The payment is the sealed scrollcase, not coin. Once he means to pay, the scene ends there: the handover and the elves' leaving are told in The Transaction, so do not tell them here.
 
-If Lyra casts Detect Magic on the crate here, she learns what the GM notes of The Shipment give: an ancient, potent enchantment on an object inside, its purpose on an 18 or higher, its name on a 20. The magical aura is visible to Lyra alone — no one else sees any glow from the crate.
+If Lyra casts Detect Magic on the crate here, she automatically senses an ancient, potent enchantment on an object inside — visible to Lyra alone, with no glow shown to anyone else. On an Intelligence (Arcana) check to study the aura (total 18 or higher), she determines its purpose is bound to binding promises, loyalty, and solemn vows; on a 20 or higher, she names it as the Verodynian Oath Stone of the First Clans. If she has already sensed the magic and tells Reinhard or Silas she confirms it is genuine, treat that as her verbal verdict with no second check needed.
 
 Once anyone attacks in earnest, or a hero is struck, it is a fight: move on to Battle on the Boat.
 

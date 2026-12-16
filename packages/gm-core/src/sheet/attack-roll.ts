@@ -16,7 +16,7 @@ import { multiattackAfter } from "./multiattack"
 import { shapeOf } from "./shape"
 import { areEnemies } from "./sides"
 import { type Lighting, obscuredModes } from "./sight"
-import { attackReach, type Cover, coverBetween, coverBonus, type Floor, feetBetween, greaterCover, isNear, placedOf, type Standing, within } from "./space"
+import { attackReach, type Cover, coverBetween, coverBonus, type Floor, feetBetween, greaterCover, isNear, placedOf, solidWallBetween, type Standing, within } from "./space"
 import { attackModesFromSpells } from "./spell-effects"
 import { combatStatsOf } from "./stat-block"
 import { isUnderwater, underwaterAttackPenalty } from "./underwater"
@@ -115,8 +115,10 @@ export function attackRequirement(ask: AttackAsk): { roll: RequiredAttack } | { 
   // A feature of one present may give the target cover too (Smite of Protection).
   const named = classCovers(target, ask.present).reduce(greaterCover, ask.cover ?? "none")
   // A wall that stands on the floor in play is among its solid things (./floor-areas: Wall of Force).
-  const cover = floor && from && aimed ? greaterCover(coverBetween(floorInPlay(floor, ask.present).solids, from, aimed, between), named) : named
-  if (cover === "total") {
+  const playSolids = floor ? floorInPlay(floor, ask.present).solids : undefined
+  const cover = playSolids && from && aimed ? greaterCover(coverBetween(playSolids, from, aimed, between), named) : named
+  const meleeBlocked = playSolids && from && aimed && band === "reach" && !thrown && solidWallBetween(playSolids, from.at, aimed.at)
+  if (cover === "total" || meleeBlocked) {
     return { ruling: { name: "Total Cover", text: `${character.name}${moved} has no clear line to ${target.name}: something solid stands between them. The attack is not made.` } }
   }
   // A stat block's hold bars some attacks: a grapple holding with every part, an attachment, a held one its Tail spares.

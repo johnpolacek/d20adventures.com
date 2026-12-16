@@ -589,6 +589,7 @@ export class LocalStore implements Store, Roster {
       ...(args.sceneFacts?.length ? { sceneFacts: args.sceneFacts } : {}),
       isFinalEncounter: args.isFinalEncounter,
       adventurePatch: patch,
+      updatedAt: Date.now(),
     })
     const a = next.adventure
     a.currentTurnId = turnId

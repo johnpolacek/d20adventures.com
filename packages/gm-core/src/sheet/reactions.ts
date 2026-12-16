@@ -48,8 +48,9 @@ import {
 import { reactionsBlockedByMonsterEffect } from "./monster-effects"
 import { readiedOf, type ReadyTrigger, withoutReady } from "./ready"
 import { withRescueSpent } from "./save-rules"
+import { floorInPlay } from "./floor-areas"
 import { areEnemies } from "./sides"
-import { attackReach, between, type Cover, type Floor, feetBetween, moveToward, opportunityAttackers, type Point, placedOf, pushed, type Standing, sizeOf, speedOf, stopShortFor, type Watcher, within } from "./space"
+import { attackReach, between, type Cover, coverBetween, type Floor, feetBetween, moveToward, opportunityAttackers, type Point, placedOf, pushed, type Standing, sizeOf, solidWallBetween, speedOf, stopShortFor, type Watcher, within } from "./space"
 import { cannotOpportunityAttackBySpell, cannotReactBySpell, endConcentration, sanctuaryWardOf, settleConcentration, withSpellEffect } from "./spell-effects"
 import { areasWalked, type RoundFact } from "./spell-rounds"
 import { type CastCost, castCost, castSpell, rollSave, spellsOf, withCastSpent } from "./spells"
@@ -111,20 +112,26 @@ export function opportunityAttacks<T extends Reactor>(args: {
   forced?: boolean
   teleport?: boolean
   lighting?: Lighting
-}): { attacker: T; weapon: string }[] {
+  floor?: Floor
+}): { attacker: T; weapon: string; cover?: "half" | "three-quarters" }[] {
   const { mover } = args
-  const watchers = args.everyone.flatMap((other): (Watcher & { other: T; weapon: string })[] => {
+  const playFloor = args.floor ? floorInPlay(args.floor, args.everyone) : undefined
+  const moverAt = { at: args.from, size: sizeOf(mover) }
+  const watchers = args.everyone.flatMap((other): (Watcher & { other: T; weapon: string; cover?: "half" | "three-quarters" })[] => {
     const placed = placedOf(other)
     const weapon = other.id !== mover.id && placed ? opportunityWeapon(other) : undefined
     if (!placed || !weapon) return []
     const draggedByMover = !args.teleport && !args.forced && (other.conditions ?? []).some((entry) => entry.id === "grappled" && entry.source === mover.id)
     if (draggedByMover) return []
     const calmedIndifferent = (other.spellEffects ?? []).some((e) => e.spell === "calm-emotions" && e.choice === "indifferent")
+    const cover: Cover = playFloor ? coverBetween(playFloor.solids, placed, moverAt, [], "space", playFloor.levels) : "none"
+    const wallBlocks = playFloor ? cover === "total" || solidWallBetween(playFloor.solids, placed.at, args.from) : false
     return [
       {
         ...placed,
         other,
         weapon: weapon.id,
+        ...(cover === "half" || cover === "three-quarters" ? { cover } : {}),
         reach: meleeReachOf(other),
         hostile: !calmedIndifferent && areEnemies(other, mover),
         // A class's turn effect (Open Hand Technique's Addle) or a spell (Shocking Grasp) may bar Opportunity Attacks.
@@ -133,14 +140,18 @@ export function opportunityAttacks<T extends Reactor>(args: {
           !cannotAttack(other, mover) &&
           !cannotOpportunityAttackBySpell(other) &&
           !(other.turnEffects ?? []).some((effect) => turnEffectRule(effect.id)?.barsOpportunityAttacks),
-        // Sight: Blinded, Invisible, Darkness, fog, Darkvision, Devil's Sight, Blindsight, Truesight, See Invisibility (./sight).
-        seesMover: canSee(other, mover, args.everyone, args.lighting),
+        // Sight: solid walls/sills, Blinded, Invisible, Darkness, fog, Darkvision, Devil's Sight, Blindsight, Truesight, See Invisibility (./sight).
+        seesMover: !wallBlocks && canSee(other, mover, args.everyone, args.lighting),
       },
     ]
   })
   const effectDisengaged = (mover.turnEffects ?? []).some((effect) => !!turnEffectRule(effect.id)?.disengages)
   const move = { from: args.from, to: args.to, size: sizeOf(mover), disengaged: args.disengaged || effectDisengaged, forced: args.forced, teleport: args.teleport }
-  return opportunityAttackers(move, watchers).map((watcher) => ({ attacker: watcher.other, weapon: watcher.weapon }))
+  return opportunityAttackers(move, watchers).map((watcher) => ({
+    attacker: watcher.other,
+    weapon: watcher.weapon,
+    ...(watcher.cover ? { cover: watcher.cover } : {}),
+  }))
 }
 
 /**
@@ -1191,7 +1202,7 @@ export function moveWithReactions<T extends InPlay>(args: {
     const from = mover.position
     if (!from) break
     if (!trail.length) trail.push(from)
-    for (const { attacker, weapon } of args.fight === false ? [] : opportunityAttacks({ mover, from, to, everyone: characters, disengaged: args.disengaged, teleport: args.teleport, lighting: args.lighting })) {
+    for (const { attacker, weapon, cover } of args.fight === false ? [] : opportunityAttacks({ mover, from, to, everyone: characters, disengaged: args.disengaged, teleport: args.teleport, lighting: args.lighting, floor: args.floor })) {
       const attack = attacksOf(attacker).find((entry) => entry.id === weapon)
       const text = `${mover.name} is leaving ${attacker.name}'s reach. ${attacker.name} may strike with ${attack?.name ?? "an attack"}.`
       if (!args.ask({ id: "opportunity-attack", to: attacker.id, from: mover.id, weapon, matters: true }, text)) continue
@@ -1205,6 +1216,7 @@ export function moveWithReactions<T extends InPlay>(args: {
         weapon,
         dice,
         ...(mode === "normal" ? {} : { mode }),
+        ...(cover ? { cover } : {}),
         roll: args.roll,
         rules: args.rules,
         ask: args.ask,

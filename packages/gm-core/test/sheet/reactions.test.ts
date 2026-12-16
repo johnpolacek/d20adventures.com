@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { turnEffectWords } from "../../src/sheet/actions"
-import { againstArmorClass, landBlow, rollAttack, strike } from "../../src/sheet/attack"
+import { againstArmorClass, attacksOf, landBlow, rollAttack, strike } from "../../src/sheet/attack"
 import { uncannyDodgeMatters } from "../../src/sheet/classes/rogue"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
 import { atRoundStart } from "../../src/sheet/death"
@@ -26,6 +26,8 @@ import {
   withReaction,
   withShield,
 } from "../../src/sheet/reactions"
+import { attackRequirement } from "../../src/sheet/attack-roll"
+import { floorFromMetres, type FloorPlanInMetres } from "../../src/sheet/placement"
 import type { Sheet } from "../../src/sheet/sheet"
 import { combatStatsOf } from "../../src/sheet/stat-block"
 import type { SpellEffect, TurnEffect } from "../../src/sheet/turn-effect"
@@ -370,4 +372,54 @@ test("moving while grappling drags the grappled creature along without drawing a
   assert.deepEqual(find(went.characters, "reinhard").position, { x: 15, y: 0 })
   assert.deepEqual(find(went.characters, "lyra").position, { x: 10, y: 0 })
   assert.equal(find(went.characters, "lyra").conditions?.some((c) => c.id === "grappled" && c.source === "reinhard"), true)
+})
+
+test("Opportunity Attacks and melee swings do not pass through solid walls or cabin window sills", () => {
+  const plan = (path: string) => JSON.parse(readFileSync(new URL(`../../../stage/src/plans/${path}`, import.meta.url), "utf8"))
+  const floor = floorFromMetres({ ...plan("sets/realm-of-myr-mordava-river-pier.json"), ...plan("encounters/battle-on-the-boat.json") } as FloorPlanInMetres)
+  // Thalbern outside on the starboard walkway (25.31, -3.73) vs Reinhard inside the cabin (21.39, -1.77 -> 21.4, 0.49),
+  // separated by the starboard cabin wall at x = 24.09 ft.
+  const outsideThalbern: Character = { ...thalbern, position: { x: 25.31, y: -3.73 } }
+  const insideReinhard: Character = { id: "reinhard", name: "Reinhard", type: "npc", statBlock: "tough", hitPoints: 32, position: { x: 21.39, y: -1.77 } }
+  // Without a floor (flat geometry), the 4.38 -> 5.75 ft move would provoke an OA; with the pier floor, the cabin wall blocks it.
+  assert.equal(
+    opportunityAttacks({
+      mover: insideReinhard,
+      from: insideReinhard.position!,
+      to: { x: 21.4, y: 0.49 },
+      everyone: [outsideThalbern, insideReinhard],
+      floor,
+    }).length,
+    0
+  )
+  const went = moveWithReactions({
+    characters: [outsideThalbern, insideReinhard],
+    moverId: "reinhard",
+    path: [{ x: 21.4, y: 0.49 }],
+    floor,
+    ask: () => true,
+    d20: () => 20,
+    roll: () => 6,
+  })
+  assert.equal(went.attacks.length, 0)
+  // Direct melee attack through the starboard cabin wall is also refused, while ranged fire through open windows remains allowed.
+  const shortsword = attacksOf(outsideThalbern).find((a) => a.id === "shortsword")!
+  const meleeBlocked = attackRequirement({
+    character: outsideThalbern,
+    target: insideReinhard,
+    attack: shortsword,
+    present: [outsideThalbern, insideReinhard],
+    floor,
+  })
+  assert.ok("ruling" in meleeBlocked && meleeBlocked.ruling.name === "Total Cover")
+  const bankThalbern: Character = { ...thalbern, position: { x: -1.97, y: 1.64 } }
+  const longbow = attacksOf(bankThalbern).find((a) => a.id === "longbow")!
+  const rangedAllowed = attackRequirement({
+    character: bankThalbern,
+    target: insideReinhard,
+    attack: longbow,
+    present: [bankThalbern, insideReinhard],
+    floor,
+  })
+  assert.ok("roll" in rangedAllowed)
 })

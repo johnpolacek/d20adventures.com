@@ -617,8 +617,82 @@ test("Covert Cargo regression: Aelar leaves in the-transaction intro, overboard 
     assert.equal(aelar?.fled, true)
     assert.equal(aelar?.isComplete, true)
     assert.ok(tx.story.some((b) => b.kind === "line" && b.speaker === aelar?.id), "Aelar still speaks in the intro before leaving")
+    assert.equal(typeof tx.updatedAt, "number")
   } finally {
     store.close()
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test("Covert Cargo regression: dropping Concentration clears Detect Magic on a non-concentration cast, and moving into an Out Of Range ruling keeps a movement beat", async () => {
+  await inTheBattle(async (store) => {
+    // 1. Lyra is concentrating on Detect Magic and explicitly drops it while casting non-concentration Charm Person.
+    const l = lyra(store)
+    l.concentration = { spell: "detect-magic" }
+    l.spellEffects = [{ spell: "detect-magic", by: l.id, amount: 1 }]
+    const reinhard = store.current().characters.find((c) => c.name === "Reinhard")!
+    const thalbern = store.current().characters.find((c) => c.name === "Thalbern")!
+    const silas = store.current().characters.find((c) => c.name === "Silas")!
+    for (const c of store.current().characters) {
+      if (c.type === "pc") {
+        c.hasReplied = false
+        c.isComplete = false
+      }
+      if (c.id === l.id) c.initiative = 20
+      else if (c.id === thalbern.id) c.initiative = 15
+      else if (c.type === "pc") c.initiative = 5
+    }
+    store.save()
+
+    const mockLlm = (pick: Record<string, unknown>, replyBeat: Record<string, unknown>): Llm => ({
+      generateText: async () => ({ text: "" }),
+      generateObject: async ({ schema }) => {
+        for (const candidate of [
+          pick,
+          { beats: [replyBeat] },
+          { actionSummary: "Waits.", beats: [{ kind: "narration", text: "He waits." }], actionType: "pass" },
+          { beats: [{ kind: "narration", text: "The spell resolves." }], effects: [] },
+          { met: false },
+        ]) {
+          const parsed = schema.safeParse(candidate)
+          if (parsed.success) return { object: parsed.data }
+        }
+        throw new Error("Unexpected model request")
+      },
+    })
+
+    await game(
+      store,
+      packs,
+      mockLlm(
+        { check: "cast", spell: "charm-person", target: reinhard.id, dropConcentration: true },
+        { kind: "action", actor: l.id, text: "Lyra lets Detect Magic fade and weaves a charm." }
+      )
+    )({ kind: "reply", turnId: store.current()._id, characterId: l.id, text: "Lyra lets Detect Magic go and casts Charm Person on Reinhard." })
+    const afterLyra = lyra(store)
+    assert.equal(afterLyra.concentration, undefined)
+    assert.equal(Boolean(afterLyra.spellEffects?.some((e) => e.spell === "detect-magic")), false)
+    assert.ok(store.current().story.some((b) => b.kind === "feature" && b.name === "Concentration Ended"))
+
+    // 2. Thalbern at the stern trying to shove Silas at the cabin door moves 30 ft and comes up short:
+    // the story keeps a factual movement action beat alongside the Out Of Range ruling.
+    const tNow = store.current().characters.find((c) => c.id === thalbern.id)!
+    tNow.position = { x: 17.06, y: -28.22 }
+    store.save()
+    const beforeCount = store.current().story.length
+    await game(
+      store,
+      packs,
+      mockLlm(
+        { check: "unarmed-shove-push", target: silas.id },
+        { kind: "action", actor: thalbern.id, text: "Thalbern draws his sword and bursts inside." }
+      )
+    )({ kind: "reply", turnId: store.current()._id, characterId: thalbern.id, text: "draw his sword then burst inside" })
+    const added = store.current().story.slice(beforeCount)
+    assert.ok(added.some((b) => b.kind === "feature" && b.name === "Out Of Range"))
+    assert.ok(
+      added.some((b) => b.kind === "action" && b.actor === thalbern.id && /moves \d+ feet forward, coming up short/i.test(b.text)),
+      "Out Of Range ruling after moving must still leave a movement action beat"
+    )
+  })
 })

@@ -1,3 +1,4 @@
+import { spellById } from "@d20/srd/spells"
 import type { GmPorts } from "../ports"
 import { diffCharacters } from "../story/merge-turn"
 import { takeAction } from "../sheet/actions"
@@ -16,6 +17,7 @@ import { hasLongRestBeat, partyRest, playersChooseHitDice, restName, restRefused
 import { expireSummonsOnLongRest } from "../sheet/summoned"
 import type { Sheet } from "../sheet/sheet"
 import type { Lighting } from "../sheet/sight"
+import { endConcentration } from "../sheet/spell-effects"
 import type { TurnEffect } from "../sheet/turn-effect"
 import { authoredText } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
@@ -182,8 +184,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
    * turn is lost.
    */
   async function applyReading(args: { turnId: string; characterId: string; reading: TurnReading; rules?: DeathRules; lighting?: Lighting }): Promise<{ fell?: true }> {
-    const { action, bonus, spendsBonus, move, moveAfter, ruling, rest, choices, loud, autoUnlock, puzzleAttempt, propAttempt } = args.reading
-    if (!action && !bonus && !spendsBonus && !move && !moveAfter && !ruling && !rest && !choices && !loud && !autoUnlock && !puzzleAttempt && !propAttempt) return {}
+    const { action, bonus, spendsBonus, move, moveAfter, ruling, rest, choices, loud, dropConcentration, autoUnlock, puzzleAttempt, propAttempt } = args.reading
+    if (!action && !bonus && !spendsBonus && !move && !moveAfter && !ruling && !rest && !choices && !loud && !dropConcentration && !autoUnlock && !puzzleAttempt && !propAttempt) return {}
     const turn = await ports.store.getTurn({ turnId: args.turnId })
     if (!turn) throw new Error("Turn not found")
     // The move comes first: the hero stands where it took them before anything else of the turn is resolved. Those
@@ -199,6 +201,14 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     if (noise?.text) {
       characters = noise.characters
       chose.push({ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: "Heard", text: noise.text })
+    }
+    // Voluntarily dropping Concentration ends the held spell and its effects immediately (SRD 5.2.1).
+    const droppedConc = dropConcentration ? endConcentration(characters, args.characterId) : undefined
+    if (droppedConc?.ended) {
+      characters = droppedConc.characters
+      const actorName = characters.find((c) => c.id === args.characterId)?.name ?? "They"
+      const spellName = spellById.get(droppedConc.ended)?.name ?? droppedConc.ended
+      chose.push({ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: "Concentration Ended", text: `${actorName} ends Concentration on ${spellName}.` })
     }
     for (const key of Object.keys(choices ?? {})) {
       const applied = choiceRule(key)?.apply?.(characters as Featured[], args.characterId)
@@ -379,7 +389,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         }
       }
     }
-    if (!used?.beats.length && !taken?.fact && !move && !afterBeats.length && !spendsBonus && !effectiveRuling && !resting && !choices && !noise?.text && !autoUnlock && !puzzleBeats.length) return {}
+    if (!used?.beats.length && !taken?.fact && !move && !afterBeats.length && !spendsBonus && !effectiveRuling && !resting && !choices && !noise?.text && !droppedConc?.ended && !autoUnlock && !puzzleBeats.length) return {}
     // What the rules of space would not allow is told as an entry of its own, so the story does not keep an attack that was never made.
     const ruled: StoryBeat[] = effectiveRuling ? [{ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: effectiveRuling.name, text: effectiveRuling.text }] : []
     const unlocked: StoryBeat[] = autoUnlock ? [autoUnlock.beat] : []
