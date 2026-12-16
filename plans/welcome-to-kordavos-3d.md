@@ -132,22 +132,20 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 12. The Beast Escapes
 
-- [ ] Played look for `kordavos-docks-wrecked` (look exists, not played)
+- [x] Played look for `kordavos-docks-wrecked`. [Codex 6](/settings/realm-of-myr/assets?env=kordavos-docks-wrecked&view=stage&scene=welcome-to-kordavos/the-beast-escapes&look=codex-6&shot=standoff) shares the harbour with Arrival and Mystery Cargo. Press B for [Original](/settings/realm-of-myr/assets?env=kordavos-docks-wrecked&view=stage&scene=welcome-to-kordavos/the-beast-escapes&look=original&shot=standoff). [Review](../asset-library/scorecards/environment-review.md#wrecked-docks-16-december-2026)
 - [x] Figure: The forest drake `forest-drake`
 - [ ] Figure: A woman with a curved blade `astrid-blackthorn`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-beast-escapes&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-beast-escapes&look=play`
 
 ### 13. The Aftermath
 
-- Set `kordavos-docks-wrecked`: look made in an earlier encounter.
-- Figures from earlier: Lady Astrid Blackthorn, Petra
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-aftermath&look=play`
+- [The burst hatch](/settings/realm-of-myr/assets?env=kordavos-docks-wrecked&view=stage&scene=welcome-to-kordavos/the-aftermath&look=codex-6&shot=hatch) shows the melted cage. Astrid and Petra still use cards.
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-aftermath&look=play`
 
 ### 14. An Invitation
 
-- Set `kordavos-docks-wrecked`: look made in an earlier encounter.
-- Figures from earlier: Lady Astrid Blackthorn
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/an-invitation&look=play`
+- [The letter](/settings/realm-of-myr/assets?env=kordavos-docks-wrecked&view=stage&scene=welcome-to-kordavos/an-invitation&look=codex-6&shot=invitation) uses Astrid’s separate card with the black seal.
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/an-invitation&look=play`
 
 ### 15. Welcome to the Lower Districts
 

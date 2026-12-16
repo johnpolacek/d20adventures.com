@@ -135,6 +135,53 @@ export const ORIGINAL_SQUARE_DRESS = {
 
 const SQUARE_DRESS = harvestSquare(ORIGINAL_SQUARE_DRESS)
 
+// The same afternoon on the quay, before and after the escape.
+const DOCKS_DRESS = {
+  kordavosDocks: { granite: "/stage/textures/inn-granite.webp" },
+  buildId: "codex-6",
+  params: { paint: "0", isobox: "-40,-30,40,26", isowhole: "1", isohaze: "1", isofill: "0.63", figenv: "0.86", figrim: "ffdda1,0.32", bloom: "off", dof: "off" },
+  atmosphere: {
+    sun: { direction: [0.24, 0.55, -0.9], color: "#ffda98", intensity: 5.6 },
+    sky: { horizon: "#ffd6ad", mid: "#a7c9ee", zenith: "#497ec0", clouds: 0.71 },
+    grade: "neutral",
+    hemisphere: { sky: "#c1deff", ground: "#937351", intensity: 1.49 },
+    fog: { color: "#edd7ba", density: 0.0038, start: 39 },
+  },
+  surfaces: {
+    flags: { a: "#817465", b: "#ad9984", c: "#84817d", mortar: "#46372b", dust: 0.04, wetness: 0.72, joint: 0.019, relief: 0.028, roughness: 0.54, variance: 0.49 },
+    paving: { a: "#786855", b: "#988773", c: "#837e75", mortar: "#483f34", dust: 0.025, stones: 0.19, joint: 0.011, relief: 0.024, wetness: 0.7, worn: 1, roughness: 0.6 },
+    door: { map: "/stage/textures/wood-hewn.jpg", size: [0.49, 1.15], tint: "#b99673", nails: 1, relief: 0.042, wear: 2.3 },
+    iron: { color: "#5a5553", roughness: 0.39 },
+    brass: { color: "#c38943", roughness: 0.3 },
+    gilt: { color: "#ffc056", roughness: 0.27, metalness: 0.62 },
+    band: { color: "#17443d", roughness: 0.38, clearcoat: 0.4 },
+    crate: { a: "#937353", b: "#ad8660", c: "#9a8469", wear: 2, relief: 0.026 },
+    crateDark: { a: "#67533d", b: "#76573f", wear: 1.7 },
+    shaft: { opacity: 0.008 },
+    ground: { wetness: 0.64, grime: 0.62, variance: 0.48, dust: 0.32 },
+    hull: { map: "/stage/textures/wood-hewn.jpg", tint: "#96714e", wear: 1.9, nails: 0.84, roughness: 0.61 },
+    sail: { map: "/stage/textures/sail-canvas.jpg", tint: "#ffba6c", roughness: 0.82 },
+    floor: { wear: 1.8, nails: 0.95, relief: 0.014, roughness: 0.72 },
+    boards: { map: "/stage/textures/boards-weathered.jpg", tint: "#b08360", size: [0.47, 1.25], variance: 0.48, wear: 2.6, nails: 1, relief: 0.04 },
+    crateOak: { tint: "#cbb493", roughness: 0.64 },
+    water: { color: "#225966", ripple: 2.5, mirror: 0.97, reflect: 2.55 },
+  },
+  roomLights: [
+    interiorLighting({
+      fixtures: [
+        { kind: "wall", at: [-25.52, 1.32, 8.22], target: [-28.9, 0.8, 9.1], color: "#ffb568", intensity: 11, distance: 5 },
+        { kind: "overhead", at: [-20.85, 3.55, 10], target: [-25, 0, 10], color: "#ffe0b1", intensity: 28, distance: 7 },
+      ],
+      lights: [
+        { at: [-25.11, 1.31, 8.23], color: "#ffb866", intensity: 4, distance: 4 },
+        { at: [-21.4, 2.4, 10], color: "#ffe2b8", intensity: 5, distance: 5 },
+        { at: [-27.6, 2.6, 12.4], color: "#bcdaff", intensity: 2, distance: 4 },
+      ],
+      bounce: 0.74,
+    }),
+  ],
+} satisfies Pick<Look, "kordavosDocks" | "buildId" | "params" | "atmosphere" | "surfaces" | "roomLights">
+
 // The Dragonbone Inn's common room, which the night and the next morning share: the whole room, roof and all, and where
 // it is seen from. Its surfaces are the sets' own, alike in both. What the hour lights it with, its lamps, its sky and
 // its exposure, is each entry's.
@@ -705,49 +752,7 @@ export const LOOKS: Record<string, Look> = {
   },
   "realm-of-myr/kordavos-docks": {
     play: true,
-    kordavosDocks: { granite: "/stage/textures/inn-granite.webp" },
-    buildId: "codex-6",
-    params: { paint: "0", isobox: "-40,-30,40,26", isowhole: "1", isohaze: "1", isofill: "0.63", figenv: "0.86", figrim: "ffdda1,0.32", bloom: "off", dof: "off" },
-    atmosphere: {
-      sun: { direction: [0.24, 0.55, -0.9], color: "#ffda98", intensity: 5.6 },
-      sky: { horizon: "#ffd6ad", mid: "#a7c9ee", zenith: "#497ec0", clouds: 0.71 },
-      grade: "neutral",
-      hemisphere: { sky: "#c1deff", ground: "#937351", intensity: 1.49 },
-      fog: { color: "#edd7ba", density: 0.0038, start: 39 },
-    },
-    surfaces: {
-      flags: { a: "#817465", b: "#ad9984", c: "#84817d", mortar: "#46372b", dust: 0.04, wetness: 0.72, joint: 0.019, relief: 0.028, roughness: 0.54, variance: 0.49 },
-      paving: { a: "#786855", b: "#988773", c: "#837e75", mortar: "#483f34", dust: 0.025, stones: 0.19, joint: 0.011, relief: 0.024, wetness: 0.7, worn: 1, roughness: 0.6 },
-      door: { map: "/stage/textures/wood-hewn.jpg", size: [0.49, 1.15], tint: "#b99673", nails: 1, relief: 0.042, wear: 2.3 },
-      iron: { color: "#5a5553", roughness: 0.39 },
-      brass: { color: "#c38943", roughness: 0.3 },
-      gilt: { color: "#ffc056", roughness: 0.27, metalness: 0.62 },
-      band: { color: "#17443d", roughness: 0.38, clearcoat: 0.4 },
-      crate: { a: "#937353", b: "#ad8660", c: "#9a8469", wear: 2, relief: 0.026 },
-      crateDark: { a: "#67533d", b: "#76573f", wear: 1.7 },
-      shaft: { opacity: 0.008 },
-      ground: { wetness: 0.64, grime: 0.62, variance: 0.48, dust: 0.32 },
-      hull: { map: "/stage/textures/wood-hewn.jpg", tint: "#96714e", wear: 1.9, nails: 0.84, roughness: 0.61 },
-      sail: { tint: "#ffba6c", roughness: 0.82 },
-      floor: { wear: 1.8, nails: 0.95, relief: 0.014, roughness: 0.72 },
-      boards: { map: "/stage/textures/boards-weathered.jpg", tint: "#b08360", size: [0.47, 1.25], variance: 0.48, wear: 2.6, nails: 1, relief: 0.04 },
-      crateOak: { tint: "#cbb493", roughness: 0.64 },
-      water: { color: "#225966", ripple: 2.5, mirror: 0.97, reflect: 2.55 },
-    },
-    roomLights: [
-      interiorLighting({
-        fixtures: [
-          { kind: "wall", at: [-25.52, 1.32, 8.22], target: [-28.9, 0.8, 9.1], color: "#ffb568", intensity: 11, distance: 5 },
-          { kind: "overhead", at: [-20.85, 3.55, 10], target: [-25, 0, 10], color: "#ffe0b1", intensity: 28, distance: 7 },
-        ],
-        lights: [
-          { at: [-25.11, 1.31, 8.23], color: "#ffb866", intensity: 4, distance: 4 },
-          { at: [-21.4, 2.4, 10], color: "#ffe2b8", intensity: 5, distance: 5 },
-          { at: [-27.6, 2.6, 12.4], color: "#bcdaff", intensity: 2, distance: 4 },
-        ],
-        bounce: 0.74,
-      }),
-    ],
+    ...DOCKS_DRESS,
     open: "arrival",
     shots: {
       arrival: { iso: "-107.29,-4.63,55.69,62", isoat: "22,-3,6.5" },
@@ -755,16 +760,21 @@ export const LOOKS: Record<string, Look> = {
       warehouse: { iso: "93.01,-0.60,9.51,56", isoat: "-21,10,1.8" },
     },
   },
-  // The Kordavos docks after the drake broke out of the Star of Faelendar's hold, by day. Not played yet: Astrid,
-  // Petra and the drake have no figures. The party stands as at the Gates.
   "realm-of-myr/kordavos-docks-wrecked": {
-    params: {
-      paint: "0",
-      isobox: "-40,-30,40,26",
-      isowhole: "1",
-      rings: "branka-stoneveil,1749159962941,1749307435667,milos-radan",
-      shade: "0.42",
-      bloom: "on",
+    ...DOCKS_DRESS,
+    play: true,
+    tint: { "forest-drake": "#a3c483" },
+    rim: { "forest-drake": 0.52 },
+    surfaces: {
+      ...DOCKS_DRESS.surfaces,
+      etch: { type: "decal", color: "#211912", opacity: 0.97, roughness: 0.97 },
+      runoff: { type: "decal", color: "#7c8838", opacity: 0.86, roughness: 0.19 },
+      acid: { color: "#87983e", roughness: 0.24, emissiveIntensity: 0.06 },
+      slag: { color: "#465032", roughness: 0.57, metalness: 0.36 },
+      scorch: { color: "#30251b" },
+      silk: { color: "#214e40", sheen: 0.36, sheenColor: "#bdffde" },
+      silkB: { color: "#742f21", sheen: 0.38, sheenColor: "#ffbc92" },
+      sailTorn: { map: DOCKS_DRESS.surfaces.sail.map, color: DOCKS_DRESS.surfaces.sail.tint },
     },
     open: "arrival",
     shots: {

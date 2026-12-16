@@ -52,15 +52,16 @@ test("the played Silver Serpent preserves the original tavern layout", async () 
   assert.deepEqual(base, saved)
 })
 
-test("both docks scenes play the same look without changing the quay, cargo or wrecked docks", async () => {
-  const key = "realm-of-myr/kordavos-docks"
+async function checkDocks(key: string, encounters: string[]) {
   const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
   const { createStubLibrary } = await import("@d20/stage/materials/library")
   const base = await SETS[key]()
   const saved = structuredClone(base)
   const { look: played, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
   assert.ok(played.kordavosDocks)
-  assert.equal(await comparisonPreview("realm-of-myr/kordavos-docks-wrecked", "codex-6"), null)
+  assert.equal(original.kordavosDocks, undefined)
+  assert.deepEqual(played.shots, original.shots)
+  assert.equal(played.open, original.open)
   assert.ok(existsSync(`public${played.kordavosDocks.granite}`))
   const before = parseSet(await playedSet(base, original))
   const after = parseSet(await playedSet(base, played))
@@ -76,11 +77,41 @@ test("both docks scenes play the same look without changing the quay, cargo or w
   for (const spec of Object.values(after.materials)) {
     if ("map" in spec && spec.map) assert.ok(existsSync(`public${spec.map}`), spec.map)
   }
-  for (const encounter of ["arrival-at-the-docks", "mystery-cargo"]) {
+  for (const encounter of encounters) {
     const staging = await STAGINGS[`welcome-to-kordavos/${encounter}`]()
     assert.equal((staging as { set: string }).set, key)
+    if (key.endsWith("-wrecked")) {
+      const play = await builtPlay(base, staging, played, { tier: "balanced" })
+      assert.deepEqual(play.cards, encounter === "the-aftermath" ? ["astrid-blackthorn", "petra-velan"] : ["astrid-blackthorn"])
+      if (encounter === "the-beast-escapes") {
+        const drake = play.staging.cast?.find(c => c.id === "forest-drake")
+        assert.equal((drake?.figure as { model: string }).model, "/asset-library/characters/forest-drake/lod1.glb")
+      }
+    }
   }
   assert.deepEqual(base, saved)
+  return { played, after, before }
+}
+
+test("the five dock scenes share one harbour and keep the wreckage on the wrecked quay", async () => {
+  const docks = await checkDocks("realm-of-myr/kordavos-docks", ["arrival-at-the-docks", "mystery-cargo"])
+  const wreck = await checkDocks("realm-of-myr/kordavos-docks-wrecked", ["the-beast-escapes", "the-aftermath", "an-invitation"])
+  for (const key of ["params", "atmosphere", "roomLights", "kordavosDocks"] as const) {
+    assert.deepEqual(wreck.played[key], docks.played[key])
+  }
+  for (const [name, surface] of Object.entries(docks.played.surfaces!)) assert.deepEqual(wreck.played.surfaces?.[name], surface)
+  assert.notDeepEqual(wreck.played.shots, docks.played.shots)
+  const { sailTorn, sail } = wreck.after.materials
+  assert.ok(sailTorn.type === "cloth" && sail.type === "image")
+  assert.equal(sailTorn.map, sail.map)
+  assert.equal(sailTorn.color, sail.tint)
+  assert.deepEqual(sailTorn.tatters, [9, 0.45])
+  const stains = (parts: typeof wreck.after.objects) => parts.filter(p => p.type === "box" && (p.material === "acid" || p.material === "scorch"))
+  assert.equal(stains(wreck.before.objects).length, 4)
+  assert.equal(stains(wreck.after.objects).length, 0)
+  assert.equal(wreck.after.objects.filter(p => p.type === "decal" && p.material === "etch").length, 4)
+  assert.equal(docks.after.materials.runoff, undefined)
+  assert.equal(docks.after.objects.some(p => p.material === "etch" || p.material === "runoff"), false)
 })
 
 test("Valkarr uses the same Astra layout for play, desktop packages and floor plans", async () => {

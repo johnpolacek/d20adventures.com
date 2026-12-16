@@ -651,6 +651,21 @@ export const ORIGINAL_DOCKS: Look = {
   shots: LOOKS["realm-of-myr/kordavos-docks"].shots,
 }
 
+export const ORIGINAL_DOCKS_WRECKED: Look = {
+  buildId: "original",
+  play: false,
+  params: {
+    paint: "0",
+    isobox: "-40,-30,40,26",
+    isowhole: "1",
+    rings: "branka-stoneveil,1749159962941,1749307435667,milos-radan",
+    shade: "0.42",
+    bloom: "on",
+  },
+  open: "arrival",
+  shots: LOOKS["realm-of-myr/kordavos-docks-wrecked"].shots,
+}
+
 export const STONES_FABLE: Look = {
   ...BEFORE_DEC_14["realm-of-myr/old-standing-stones"],
   buildId: "fable",

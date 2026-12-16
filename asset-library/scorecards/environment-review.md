@@ -12,10 +12,40 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 | [Harvest Festival](harvest-square-pass.md), Codex 6 | Jewels 5.3, party 5.0, square 6.1 | Restore the stone arch around the gate. Fold and tie the awnings. Fit the counter boards and raise the jewellery. |
 | [Gates of Kordavos](gates-look.md), round 5 | Wide 5, close 6 | Check the tower crop, repeated crowd figures and foot shadows. The later paving change is unscored. |
 | [Morning at the Dragonbone](dragonbone-morning-look.md), round 2c | Hearth 5.0, room 5.5, table 6.0 | Give the embers the color and texture of banked coals. Check the firebox in daylight. |
+| [Wrecked docks](#wrecked-docks-16-december-2026), Codex 6 | Unscored | Paint matched targets for standoff, Astrid and hatch. Pit the corroded steel and check the ends of the broken bars. |
 | [Kordavos Docks](kordavos-waterfront.md), Codex 6 | Quay 6.0, Warehouse 14 6.4 | Model overlapping sail folds. Break up water reflections and improve contact shadows and warehouse wood. |
 | [Silver Serpent Tavern](kordavos-waterfront.md), Codex 6 | Bar 6.2, hall 6.3 | Vary floor wear. Improve the brass, candle pools, serpent relief and shadows under boots and posts. |
 
 The Gates used an isometric rubric. The two square scenes now use the same rubric, each with its own cast and painted viewpoints. These scores guide the next review of each place. They measure different things across places.
+
+## Wrecked docks, 16 December 2026
+
+[Codex 6](/settings/realm-of-myr/assets?env=kordavos-docks-wrecked&view=stage&scene=welcome-to-kordavos/the-beast-escapes&look=codex-6&shot=standoff) plays in encounters 12 to 14. Press B for [Original](/settings/realm-of-myr/assets?env=kordavos-docks-wrecked&view=stage&scene=welcome-to-kordavos/the-beast-escapes&look=original&shot=standoff). Both show the same cast. The rigged drake stands on the quay only in The Beast Escapes. Astrid and Petra use cards, including Astrid’s separate letter art in [An Invitation](/settings/realm-of-myr/assets?env=kordavos-docks-wrecked&view=stage&scene=welcome-to-kordavos/an-invitation&look=codex-6&shot=invitation).
+
+The first pass shared the working harbour’s light, paving, timber and sail canvas. Round 1 added ground stains and shadows, broken cargo, a greener drake and fittings on the [hatch](/settings/realm-of-myr/assets?env=kordavos-docks-wrecked&view=stage&scene=welcome-to-kordavos/the-aftermath&look=codex-6&shot=hatch). Round 2 varied the corroded tips, muted the silk and seated the cart hub.
+
+A blind review preferred round 2 to Original in all seven views. Against the first pass it won six and tied on Aftermath Astrid. Against round 1 it won the drake and hatch views and tied the other five. A separate review found no changes to framing, poses, landmarks or story details outside the intended work. All views remain unscored against the 8/10 goal. There are no matched painted targets for these cameras.
+
+- The Beast Escapes. The mossy drake stands out against torn ochre canvas. The close lens clips the snout at 3:2. Keep the authored shot for now.
+- The Aftermath. The hinges and bent bars read from above. Break up the glossy green beads with pits and dark streaks in the metal. Check Petra against the open leaf again after replacing her card.
+- An Invitation. The close view holds the black seal. Keep the letter out of the preceding scenes when Astrid gets a figure.
+
+The three encounters kept their floor plans, 177 footprints and five anchors. Stage found no floating objects or hidden subject views. The existing blocked walk checks to the pier and from Petra’s deck mark remain. The desktop package includes the drake’s Balanced model in the opening download.
+
+The opening on Astrid exposed a load failure with motion on. The camera’s depth check uploaded some skiffs before the docks combined their geometry. Those boats now keep their individual draws and skip the same shadow pass as the combined boats.
+
+Motion on, ordinary play with cast, build `codex-6`. Peak counts and minimum light can come from different shots. The verifier skipped light on the drake behind the sail in deck and on Poppen behind the party in the two later harbour views. The named subject views are clear.
+
+| Encounter | Tier | Views | Slowest | FPS | Peak calls | M triangles | Lowest light |
+| --- | --- | ---: | --- | ---: | ---: | ---: | ---: |
+| The Beast Escapes | Balanced | 13 | deck | 59.7 | 243 | 0.63 | 101 |
+| The Beast Escapes | High | 13 | hatch | 45.1 | 247 | 0.69 | 104 |
+| The Aftermath | Balanced | 12 | petra | 59.6 | 278 | 0.62 | 104 |
+| The Aftermath | High | 12 | inside | 51.6 | 282 | 0.66 | 113 |
+| An Invitation | Balanced | 12 | warehouses | 58.7 | 232 | 0.61 | 105 |
+| An Invitation | High | 12 | warehouses | 52.6 | 273 | 0.66 | 113 |
+
+The same 74 views passed with motion off. High hatch in The Aftermath was slowest at 27.2 FPS. Peak cost was 201 calls and 0.60 million triangles. The lowest measured cast light was 101 in both runs. Switching twice with B kept the cast, camera position, target and lens in the two Stage views and the isometric Aftermath view.
 
 ## Old Standing Stones riverbank, 15 December 2026
 

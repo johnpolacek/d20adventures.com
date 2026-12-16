@@ -76,14 +76,17 @@ export function alternativeFor(set: string): Choice | undefined {
       description: "Harvest Square in the afternoon",
       load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_SQUARES[set] }),
     }
-  if (set === "realm-of-myr/kordavos-docks")
+  if (set === "realm-of-myr/kordavos-docks" || set === "realm-of-myr/kordavos-docks-wrecked")
     return {
       id: "original",
       label: "Original",
       currentLabel: "Codex 6",
       previousId: "codex-6",
       description: "The Star of Faelendar and Warehouse 14",
-      load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_DOCKS }),
+      load: async () => {
+        const { ORIGINAL_DOCKS, ORIGINAL_DOCKS_WRECKED } = await import("./looks-earlier")
+        return { look: set === "realm-of-myr/kordavos-docks" ? ORIGINAL_DOCKS : ORIGINAL_DOCKS_WRECKED }
+      },
     }
   if (set === "realm-of-myr/silver-serpent-tavern")
     return {
