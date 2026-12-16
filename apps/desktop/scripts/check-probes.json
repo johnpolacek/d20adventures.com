@@ -7677,10 +7677,24 @@
   {
     "id": "arcane-lock-no-nonmagical-pick-2024",
     "adventure": "welcome-to-kordavos",
-    "encounter": "the-wine-cellar",
+    "encounter": "through-the-halls",
     "hero": "yeva-softstep",
-    "narrative": "A shimmering violet rune of Arcane Lock seals the iron vault door; no password has been spoken and no Knock spell has been cast.",
-    "action": "Yeva pulls out her thieves' tools and tries to pick the Arcane Lock on the vault door nonmagically.",
+    "worldObjects": {
+      "objects": [
+        {
+          "id": "vault-arcane-lock",
+          "kind": "lock",
+          "name": "Iron Vault Door",
+          "encounterId": "through-the-halls",
+          "arcaneLock": {
+            "casterId": "thaddeus-blackthorn",
+            "designatedIds": []
+          }
+        }
+      ]
+    },
+    "narrative": "A shimmering violet rune of Arcane Lock seals a side iron vault door off the landing; no password has been spoken and no Knock spell has been cast.",
+    "action": "Yeva pulls out her thieves' tools and tries to pick the Arcane Lock on the iron vault door nonmagically.",
     "checks": [
       "none"
     ]

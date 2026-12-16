@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import { jobLane, selectNextJob } from "../../src/host/jobs"
-import { filterSplitPartyForViewer } from "../../src/host/private-view"
+import { filterAdventureForViewer, filterSplitPartyForViewer } from "../../src/host/private-view"
 import { journalOf } from "../../src/story/journal-book"
 import {
   activeEncounterIds,
@@ -260,5 +260,41 @@ describe("Phase 4: Split Party — multi-encounter state, per-hero journal/knowl
     // Sub-group B (the-lavish-corridor) runs immediately alongside Sub-group A's continue job in the-wine-cellar!
     const picked = selectNextJob(running, queued, now, { lane, max: 3 })
     assert.equal(picked.next?._id, "j2")
+  })
+
+  it("filterAdventureForViewer scrubs other sub-groups' splitParty scenes, locations, and discovery logs", () => {
+    const grouped = initGroupedSplitParty("through-the-halls", ["lyra", "poppen"])
+    let split = splitHeroesToEncounter({
+      state: grouped,
+      fromEncounterId: "through-the-halls",
+      toEncounterId: "the-wine-cellar",
+      movingHeroIds: ["poppen"],
+      allHeroIds: ["lyra", "poppen"],
+    }).state
+    split = recordSubGroupUpdate({
+      state: split,
+      encounterId: "the-wine-cellar",
+      discoveredFlags: ["cellar.smugglerNote"],
+      seenNpcIds: ["clive-stonebrook"],
+    })
+    const adventure = {
+      ownerId: "u-host",
+      playerIds: ["u-lyra", "u-poppen"],
+      knowledge: [
+        { id: "k1", text: "Cellar secret", knownBy: ["poppen"] },
+        { id: "k2", text: "Hall secret", knownBy: ["lyra"] },
+      ],
+      splitParty: split,
+    }
+    const forLyra = filterAdventureForViewer(adventure, { observer: false, mine: new Set(["lyra"]), userId: "u-lyra" })
+    assert.deepEqual(Object.keys(forLyra.splitParty?.activeScenes ?? {}), ["through-the-halls"])
+    assert.equal(forLyra.splitParty?.heroEncounters.poppen, undefined)
+    assert.equal(forLyra.splitParty?.heroDiscoveredFlags?.poppen, undefined)
+    assert.equal(forLyra.splitParty?.heroSeenNpcs?.poppen, undefined)
+    assert.deepEqual(forLyra.knowledge?.map((k) => k.id), ["k2"])
+
+    const forHost = filterAdventureForViewer(adventure, { observer: true, mine: new Set(), userId: "u-host" })
+    assert.deepEqual(Object.keys(forHost.splitParty?.activeScenes ?? {}).sort(), ["the-wine-cellar", "through-the-halls"])
+    assert.deepEqual(forHost.splitParty?.heroDiscoveredFlags?.poppen, ["cellar.smugglerNote"])
   })
 })

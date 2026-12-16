@@ -15,6 +15,8 @@ import { heard } from "../sheet/hiding"
 import { ordered } from "../sheet/reactions"
 import { hasLongRestBeat, partyRest, playersChooseHitDice, restName, restRefused } from "../sheet/rest"
 import { expireSummonsOnLongRest } from "../sheet/summoned"
+import { advanceRestClock, type AdventureClock, canStartLongRest } from "../sheet/time"
+import { advanceWorldObjectsTime, type WorldObjectsState } from "../sheet/world-objects"
 import type { Sheet } from "../sheet/sheet"
 import type { Lighting } from "../sheet/sight"
 import { endConcentration } from "../sheet/spell-effects"
@@ -115,6 +117,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       worldState?: WorldState
       hazards?: HazardRuntimeState
       crime?: CrimeRuntimeState
+      clock?: AdventureClock
+      worldObjects?: WorldObjectsState
     }
     characterPerformingAction: {
       name: string
@@ -155,7 +159,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
 
     const encounterMode = args.turn.characters ? modeOf({ mode: args.turn.mode, characters: args.turn.characters as readonly ModeCharacter[] }) : args.turn.mode
     const encounterTurns = allTurns.filter((entry) => entry.encounterId === args.turn.encounterId && entry.order <= currentTurnOrder)
-    const recentLongRest = hasLongRestBeat(encounterTurns)
+    const longRestCooldown = args.adventure.clock ? canStartLongRest(args.adventure.clock) : undefined
+    const recentLongRest = hasLongRestBeat(encounterTurns) || (longRestCooldown !== undefined && !longRestCooldown.allowed)
     const attitudes = args.adventure.worldState?.attitudes
     return readAction(actionToAnalyze, args.characterPerformingAction as Character, {
       encounterInstructions,
@@ -174,6 +179,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       ...(encounter ? { encounter } : {}),
       ...(args.adventure.hazards ? { hazards: args.adventure.hazards } : {}),
       ...(args.adventure.crime ? { crime: args.adventure.crime } : {}),
+      ...(args.adventure.worldObjects ? { worldObjects: args.adventure.worldObjects } : {}),
+      ...(args.adventure.clock ? { nowSeconds: args.adventure.clock.seconds } : {}),
     })
   }
 
@@ -307,19 +314,26 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     console.log("[LLM] Reading applied:", { bonus: used?.fact ?? "none", action: taken?.fact ?? "none", move: move ?? "none", moveAfter: moveAfter ?? "none", ruling: ruling?.text ?? "none" })
     // A rest is the whole party's: every hero takes it, and each one's gains are told as an entry of their own.
     // Enforce combat & recent Long Rest guards defensively here too so no host can rest in a fight or spam Long Rests.
+    const restAdventure = rest ? await ports.store.getAdventure({ adventureId: turn.adventureId }) : null
+    const restCooldown = restAdventure?.clock ? canStartLongRest(restAdventure.clock) : undefined
     const restGuard = rest
       ? restRefused({
           kind: rest,
           inFight: modeOf({ mode: turn.mode, characters: characters as readonly ModeCharacter[] }) === "combat",
-          recentLongRest: hasLongRestBeat([turn]),
+          recentLongRest: hasLongRestBeat([turn]) || (restCooldown !== undefined && !restCooldown.allowed),
           characterName: characters.find((c) => c.id === args.characterId)?.name,
         })
       : undefined
     const effectiveRest = restGuard ? undefined : rest
     const effectiveRuling = ruling ?? restGuard
     // On a Short Rest each player chooses their own hero's Hit Point Dice as it ends (../sheet/rest `hitDiceOffered`).
-    const restAdventure = effectiveRest ? await ports.store.getAdventure({ adventureId: turn.adventureId }) : null
     const resting = effectiveRest ? partyRest(characters, effectiveRest, rollDie, { hitDiceToSpend: playersChooseHitDice(characters), difficulty: restAdventure?.difficulty }) : undefined
+    const prevClockSeconds = restAdventure?.clock?.seconds ?? 0
+    const restedClock = resting && effectiveRest ? advanceRestClock(restAdventure?.clock, effectiveRest).clock : undefined
+    const restedWorldObjects =
+      restedClock && restAdventure?.worldObjects
+        ? advanceWorldObjectsTime(restAdventure.worldObjects, restedClock.seconds - prevClockSeconds, restedClock.seconds).state
+        : undefined
     const longRestedIds =
       resting && effectiveRest === "long"
         ? new Set(characters.filter((c) => c.type === "pc" && !c.dead && c.hitPoints > 0).map((c) => c.id))
@@ -397,15 +411,18 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     const told = [...leaving, ...chose, ...feature, ...afterBeats, ...ruled, ...unlocked, ...puzzleBeats, ...restBeats]
     // Merged, never written whole, so a beat another hero committed meanwhile is kept (../story/merge-turn).
     await ports.store.mergeTurn({ turnId: args.turnId, appendStory: told, patchCharacters: diffCharacters(turn.characters as TurnCharacter[], characters), updatedAt: Date.now() })
-    if (autoUnlock || puzzleHazards) {
-      const adv = await ports.store.getAdventure({ adventureId: turn.adventureId })
+    if (autoUnlock || puzzleHazards || restedClock) {
+      const adv = autoUnlock || puzzleHazards ? await ports.store.getAdventure({ adventureId: turn.adventureId }) : restAdventure
       const worldEffects = puzzleWorldEffects ?? autoUnlock?.worldEffects
       const nextWorld = worldEffects ? applyWorldEffects(adv?.worldState, worldEffects) : undefined
+      const nextHazards = puzzleHazards ?? autoUnlock?.state
       await ports.store.patchAdventure({
         adventureId: turn.adventureId,
         patch: {
-          hazards: puzzleHazards ?? autoUnlock!.state,
+          ...(nextHazards ? { hazards: nextHazards } : {}),
           ...(nextWorld ? { worldState: nextWorld } : {}),
+          ...(restedClock ? { clock: restedClock } : {}),
+          ...(restedWorldObjects ? { worldObjects: restedWorldObjects } : {}),
           updatedAt: Date.now(),
         },
       })

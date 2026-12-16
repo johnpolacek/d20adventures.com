@@ -835,4 +835,12 @@ describe("playtest-live autopilot bridge", () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it("never marks a budget-capped or step-limited playtest as clean/target-reached", () => {
+    const capped = scoreReport(sampleReport({ ended: "budget cap reached" }))
+    assert.equal(capped.clean, false)
+    assert.ok(capped.score < 100)
+    const stepLimited = scoreReport(sampleReport({ ended: "step limit" }))
+    assert.equal(stepLimited.clean, false)
+  })
 })

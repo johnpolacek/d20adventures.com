@@ -65,6 +65,7 @@ import { evaluatePuzzleAction, type PuzzleAttempt } from "../sheet/puzzles"
 import { carriedToolsOf, carriesTool, isToolId, toolById, toolPromptLines } from "../sheet/tools"
 import { actionIds } from "../sheet/turn-effect"
 import { hasNickPairing, offHandWeaponsFor, usesNick } from "../sheet/two-weapon"
+import { type WorldObjectsState, worldObjectsPromptLines } from "../sheet/world-objects"
 import type { StoryBeat } from "../story/beats"
 import { type CrimeRuntimeState, crimeNote } from "../story/crime-state"
 import { heroIdentityTags } from "../story/identity-tags"
@@ -328,6 +329,10 @@ export function createRollRequirementService(ports: GmPorts) {
     encounter?: EncounterHazards
     hazards?: HazardRuntimeState
     crime?: CrimeRuntimeState
+    // Engine-tracked persistent world objects (lit torches/lanterns, Arcane Locks, deployed structures, Mage Hand).
+    worldObjects?: WorldObjectsState
+    // Current elapsed adventure clock in seconds for remaining burn/ward duration annotations.
+    nowSeconds?: number
   }
   /** The roll a move asks for, where only the roll is wanted: an action that takes none is read as no roll. */
   const getRollRequirementForAction = async (action: string, character: Character, options?: Options): Promise<ChosenRoll | null> => (await readAction(action, character, options)).roll
@@ -342,7 +347,11 @@ export function createRollRequirementService(ports: GmPorts) {
     const ruled = "id" in character ? ruledReading(character, (options?.present ?? []) as Parameters<typeof ruledReading>[1], options?.floor) : undefined
     if (ruled) return ruled
     const self = "id" in character ? character.id : undefined
-    const sightCtx: SightContext = { lighting: options?.lighting, present: options?.present as readonly SightCreature[] | undefined }
+    const sightCtx: SightContext = {
+      lighting: options?.lighting,
+      present: options?.present as readonly SightCreature[] | undefined,
+      worldObjects: options?.worldObjects,
+    }
     const read = withUnknownSpell(character, await readPicked(action, character, options), sightCtx)
     // One who is hidden and loud is heard before they act. An attack or a spell of the same turn is read again as made
     // in plain sight, so it takes no Advantage from a hiding that is over.
@@ -584,12 +593,14 @@ export function createRollRequirementService(ports: GmPorts) {
     const casts = spellcastingAbilityOf(character)
     const lostSenses = lostSensesOf(character)
     const lighting = options?.lighting
-    const sightCtx: SightContext = { lighting, present: options?.present as readonly SightCreature[] | undefined }
-    const sightLevel = obscurementAround(character as SightCreature, (options?.present ?? [character]) as readonly SightCreature[], lighting)
+    const sightCtx: SightContext = { lighting, present: options?.present as readonly SightCreature[] | undefined, worldObjects: options?.worldObjects }
+    const sightLevel = obscurementAround(character as SightCreature, (options?.present ?? [character]) as readonly SightCreature[], lighting, options?.worldObjects)
     const askRequires: SenseRequirement[] = [...new Set([...lostSenses, ...(sightLevel !== "clear" ? (["sight"] as const) : [])])]
     const senses = senseWords(character as SightCreature)
     const hasLightMagic = (options?.present ?? []).some((p) => (p.spellEffects ?? []).some((e) => ["darkness", "daylight", "light", "darkvision", "see-invisibility"].includes(e.spell)))
     const lightingLine = lighting || hasLightMagic ? lightingWords(lighting, options?.present as readonly SightCreature[] | undefined) : undefined
+    const worldObjLines = options?.encounterId ? worldObjectsPromptLines(options.worldObjects, options.encounterId, options.nowSeconds ?? 0) : []
+    const worldObjBlock = worldObjLines.length ? `Active World Objects:\n${worldObjLines.join("\n")}\n` : ""
     const contextLines = [
       `Name: ${character.name}`,
       `Archetype: ${character.archetype}`,
@@ -633,6 +644,7 @@ export function createRollRequirementService(ports: GmPorts) {
       `${encounterIntro ? `Encounter Intro:\n${encounterIntro}\n` : ""}` +
       `${encounterInstructions ? `Encounter Instructions:\n${encounterInstructions}\n` : ""}` +
       `${lightingLine ? `${lightingLine}\n` : ""}` +
+      `${worldObjBlock}` +
       `${narrativeContext ? `Recent Narrative Context:\n${narrativeContext}\n` : ""}`
 
     const prompt = `
@@ -676,8 +688,8 @@ ${MENU("save")}
    - sleight-of-hand ONLY when the player's text explicitly attempts theft, pickpocketing, palming or planting an item, a covert handoff, or concealed manipulation of an object against an observer. Do not infer theft intent from flourish, style, or glances.
    - acrobatics ONLY for agility and precision stunts (balancing across a narrow beam, leaping a gap, vaulting obstacles, slipping bonds). Not for normal movement like walking, jogging, or threading through an ordinary crowd.
    - Getting past a foe who stands in the way is no check. A creature may pass through the space of an ally, of one that is Incapacitated or Tiny, or of one two sizes larger or smaller, and never through any other foe's (a Halfling's Nimbleness also lets them through one a size larger). To get by a foe who bars a doorway or narrow way, slipping, ducking or pushing past it is a Shove that pushes it aside ("unarmed-shove-push" when it is on their menu), and nothing else gets them past.
-   - perception to notice something specific and hidden, investigation to search or analyze evidence, insight to read motives.
-   - Picking a lock or disarming a trap is "dexterity".
+   - perception to notice something specific and hidden, investigation to search or analyze evidence (including taking the Study action to see through an illusion or Disguise Self — never arcana), insight to read motives.
+   - Picking a lock or disarming a trap is "dexterity" — except a lock sealed by Arcane Lock (SRD 5.2.1: cannot be unlocked or picked by any nonmagical means; opens only for designated creatures, password within 5 ft, Knock, or Dispel Magic, so nonmagical lockpicking is "none").
    - A hazard the notes give a saving throw for (a ward, a trap, a collapsing floor) goes off when the character does what the notes say sets it off. When their words do that and something more, such as hauling a rack aside and then hammering at the warded lock behind it, the roll is that save, at the notes' Difficulty: the rest of what they do comes with it.
    - ATTACKS: when the character attacks a creature with a weapon, their fists or a natural weapon, "check" is "attack". "weapon" is the id of one of their own attacks and "target" is the id of who they attack, both from the lists below. The game rolls against the target's Armor Class and rolls the damage, so an attack takes no "difficulty". Never read an attack as a strength or dexterity check. An attack always gives both "weapon" and "target".
      Their attacks: ${attackWords(attacks)}. For a weapon marked "melee or thrown", set "thrown": true when they throw it and "thrown": false when they strike with it in hand.
@@ -693,7 +705,7 @@ ${
 ${awayNow.length ? `     Away: ${awayNow.map((other) => `${other.id} (${other.name})`).join(", ")}. A spell holds them out of the encounter for now. When the player's words attack one of them or cast a spell on them, "check" is still "attack" or "cast" and they are the target by their id: the game tells that they are not here.\n` : ""}     If they name a weapon they do not have, pick the closest of their own attacks. If who they attack is not in Who Is Here${awayNow.length ? " or Away" : ""}, "check" is "none". Drawing, readying or resting a hand on a weapon is not an attack.
 ${
   "type" in character && character.type === "pc"
-    ? `   - RESTS: when the party stops to rest and the scene is safe for it, "check" is "short-rest" (about an hour: binding wounds, catching breath) or "long-rest" (a night's sleep, in a safe place, when the story has the night to spare). The whole party rests, and the game gives back what a rest gives. Never during a fight or a chase, with danger at hand, or with something pressing that will not wait: then "check" is "none".
+    ? `   - RESTS: when the party stops to rest and the scene is safe for it, "check" is "short-rest" (about an hour: binding wounds, catching breath) or "long-rest" (a night's sleep, in a safe place, when the story has the night to spare). The whole party rests, and the game gives back what a rest gives. Never during a fight or a chase, with danger at hand, with something pressing that will not wait, or within 16 hours of finishing a previous Long Rest (SRD 5.2.1: a creature can't start another Long Rest until 16 hours after its last one ended): then "check" is "none".
 `
     : ""
 }   - ACTIONS OF A FIGHT, only while a fight is on and only when it is the whole of what the character does this turn:

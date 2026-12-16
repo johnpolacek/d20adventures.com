@@ -53,6 +53,7 @@ loot:
   - id: "potions-of-healing"
     variant: "Potion of Healing"
     on: "leave"
+    to: "the-fortune-teller"
 secrets:
   - id: "shrine-offering-hollow"
     label: "Hidden Traveller's Cache Beneath the Wayside Shrine"

@@ -72,6 +72,7 @@ export type AdventureLike = SeatedAdventure & {
   ownerId?: string
   playerIds?: readonly string[]
   knowledge?: readonly KnownFactLike[]
+  splitParty?: SplitPartyViewLike
 }
 
 export type HostedJobLike = {
@@ -510,12 +511,41 @@ export function filterKnowledgeForViewer<F extends KnownFactLike>(
   )
 }
 
-/** Filters an adventure's private surfaces (`knowledge`) for `viewer`. Observing hosts keep all facts. */
+/** Filters a split-party record so non-observer players only receive their own active scenes, co-located heroes, and personal discovery logs. */
+function filterSplitPartyRecord<S extends SplitPartyViewLike>(splitParty: S, viewer: ViewerScope): S {
+  const { visibleScenes } = filterSplitPartyForViewer({ splitParty, viewer, fallbackEncounterId: "" })
+  const visibleIds = new Set(visibleScenes.map((s) => s.encounterId))
+  const activeScenes: Record<string, SplitSceneViewLike> = {}
+  for (const scene of visibleScenes) activeScenes[scene.encounterId] = scene
+  const heroEncounters: Record<string, string> = {}
+  for (const [heroId, encId] of Object.entries(splitParty.heroEncounters)) {
+    if (ownsHero(viewer.mine, heroId) || visibleIds.has(encId)) heroEncounters[heroId] = encId
+  }
+  const pickOwned = (map?: Readonly<Record<string, readonly string[]>>) => {
+    if (!map) return undefined
+    const out: Record<string, readonly string[]> = {}
+    for (const [heroId, list] of Object.entries(map)) {
+      if (ownsHero(viewer.mine, heroId)) out[heroId] = [...list]
+    }
+    return out
+  }
+  return {
+    ...splitParty,
+    heroEncounters,
+    activeScenes,
+    ...(splitParty.heroVisitedEncounters ? { heroVisitedEncounters: pickOwned(splitParty.heroVisitedEncounters) } : {}),
+    ...(splitParty.heroDiscoveredFlags ? { heroDiscoveredFlags: pickOwned(splitParty.heroDiscoveredFlags) } : {}),
+    ...(splitParty.heroSeenNpcs ? { heroSeenNpcs: pickOwned(splitParty.heroSeenNpcs) } : {}),
+  }
+}
+
+/** Filters an adventure's private surfaces (`knowledge`, `splitParty`) for `viewer`. Observing hosts keep all facts. */
 export function filterAdventureForViewer<A extends AdventureLike>(adventure: A, viewer: ViewerScope): A {
-  if (viewer.observer || !adventure.knowledge) return adventure
+  if (viewer.observer || (!adventure.knowledge && !adventure.splitParty)) return adventure
   return {
     ...adventure,
-    knowledge: filterKnowledgeForViewer(adventure.knowledge, viewer),
+    ...(adventure.knowledge ? { knowledge: filterKnowledgeForViewer(adventure.knowledge, viewer) } : {}),
+    ...(adventure.splitParty ? { splitParty: filterSplitPartyRecord(adventure.splitParty, viewer) } : {}),
   }
 }
 
@@ -615,6 +645,9 @@ export type SplitSceneViewLike = {
 export type SplitPartyViewLike = {
   heroEncounters: Readonly<Record<string, string>>
   activeScenes: Readonly<Record<string, SplitSceneViewLike>>
+  heroVisitedEncounters?: Readonly<Record<string, readonly string[]>>
+  heroDiscoveredFlags?: Readonly<Record<string, readonly string[]>>
+  heroSeenNpcs?: Readonly<Record<string, readonly string[]>>
 }
 
 /**

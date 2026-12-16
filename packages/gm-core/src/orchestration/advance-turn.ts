@@ -35,7 +35,7 @@ import { sideOf } from "../sheet/sides"
 import { roundTurns } from "../sheet/spell-rounds"
 import { expireSummonsOnLongRest } from "../sheet/summoned"
 import { advanceRestClock, advanceRoundClock, advanceTransitionClock, expireTimedSpellEffects } from "../sheet/time"
-import { advanceWorldObjectsTime } from "../sheet/world-objects"
+import { advanceWorldObjectsTime, worldObjectsPromptLines } from "../sheet/world-objects"
 import { authoredStory } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import { cleanStory, cleanStoryMetered, withoutSaidAgain } from "../story/clean"
@@ -159,7 +159,9 @@ export function createAdvanceTurn(ports: GmPorts) {
       const lightLine = encounterNow?.lighting ? lightingWords(encounterNow.lighting, turn.characters as TurnCharacter[]) : undefined
       const hazardLine = encounterNow ? hazardsWords(turn.encounterId, encounterNow, adventure.hazards) : ""
       const crimeLine = crimeNote(adventure.crime, turn.encounterId, storyNames(turn.characters))
-      const spatialWithLight = [spatialContext, lightLine, hazardLine, crimeLine].filter(Boolean).join("\n") || undefined
+      const worldObjLines = worldObjectsPromptLines(adventure.worldObjects, turn.encounterId, adventure.clock?.seconds ?? 0)
+      const worldObjBlock = worldObjLines.length ? `Active World Objects:\n${worldObjLines.join("\n")}` : undefined
+      const spatialWithLight = [spatialContext, lightLine, hazardLine, crimeLine, worldObjBlock].filter(Boolean).join("\n") || undefined
       const allTurns = await ports.store.getTurns({ adventureId: turnData.adventureId })
       const currentTurnOrder = turnData.order || 1
       const packet = assembleGameplayContextPacket({

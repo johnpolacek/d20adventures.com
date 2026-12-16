@@ -1,5 +1,9 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { test } from "node:test"
+import type { GmPorts } from "../../src/ports"
+import type { Sheet } from "../../src/sheet/sheet"
+import { createAdventureTurnReplyService } from "../../src/services/adventure-turn-reply-service"
 import {
   advanceClock,
   advanceRestClock,
@@ -118,4 +122,85 @@ test("named timers and timed spell effects expire cleanly when elapsed time pass
     ["mage-armor"]
   )
   assert.equal(after10m.facts.length, 1)
+})
+
+test("adventure-turn-reply-service enforces clock Long Rest cooldown across encounters, injects worldObjects into prompts, and stamps clock on player rest", async () => {
+  let capturedPrompt = ""
+  let patchedAdventure: Record<string, unknown> | undefined
+  const hero = {
+    id: "branka",
+    name: "Branka Stoneveil",
+    type: "pc" as const,
+    archetype: "Fighter",
+    race: "Dwarf",
+    hitPoints: 10,
+    maxHitPoints: 12,
+    healthPercent: 83,
+    isComplete: false,
+    sheet: (JSON.parse(readFileSync(new URL("../../../../content/settings/realm-of-myr/adventures/welcome-to-kordavos/characters/branka-stoneveil.json", import.meta.url), "utf8")) as { sheet: Sheet }).sheet,
+  }
+  const ports = {
+    llm: {
+      generateObject: async ({ prompt }: { prompt: string }) => {
+        capturedPrompt = prompt
+        return { object: { check: "long-rest", reason: "Taking a Long Rest." } }
+      },
+      generateText: async () => ({ text: "" }),
+    },
+    store: {
+      getTurns: async () => [{ _id: "t2", adventureId: "adv1", encounterId: "enc-2", order: 2, story: [], characters: [hero] }],
+      getTurn: async () => ({ _id: "t2", adventureId: "adv1", encounterId: "enc-2", order: 2, story: [], characters: [hero], mode: "exploration" }),
+      getAdventure: async () => ({ _id: "adv1", settingId: "s", planId: "p", clock: emptyClock() }),
+      mergeTurn: async () => ({ _id: "t2", adventureId: "adv1", encounterId: "enc-2", order: 2, story: [], characters: [hero] }),
+      patchAdventure: async ({ patch }: { patch: Record<string, unknown> }) => {
+        patchedAdventure = patch
+      },
+    },
+    content: {
+      isWikiAdventure: () => false,
+      loadLegacyPlan: async () => ({
+        id: "p",
+        sections: [{ scenes: [{ encounters: [{ id: "enc-2", intro: "A quiet chamber.", instructions: "" }] }] }],
+      }),
+      loadWikiRuntime: async () => {
+        throw new Error("unused")
+      },
+    },
+  } as unknown as GmPorts
+
+  const svc = createAdventureTurnReplyService(ports)
+  // Clock says Long Rest finished 2 hours ago -> enc-2 has no Long Rest beat, yet clock blocks a second Long Rest
+  const rested = advanceRestClock(emptyClock(), "long").clock
+  const twoHoursLater = advanceClock(rested, 2 * SECONDS_PER_HOUR).clock
+  const reading = await svc.readTurnReply({
+    turn: { encounterId: "enc-2", order: 2, story: [], adventureId: "adv1", mode: "exploration", characters: [hero as never] },
+    adventure: {
+      settingId: "s",
+      planId: "p",
+      clock: twoHoursLater,
+      worldObjects: {
+        objects: [
+          {
+            id: "obj-1",
+            kind: "lock",
+            name: "Vault Door",
+            encounterId: "enc-2",
+            arcaneLock: { casterId: "wizard-1", designatedIds: [] },
+          },
+        ],
+      },
+    },
+    characterPerformingAction: hero,
+    narrativeAction: "Branka lies down to take another Long Rest.",
+  })
+  assert.equal(reading.rest, undefined)
+  assert.equal(reading.ruling?.name, "Long Rest Already Taken")
+  assert.ok(capturedPrompt.includes("Active World Objects:"), "worldObjects should be injected into readAction prompt")
+  assert.ok(capturedPrompt.includes("Vault Door"), "specific world object label should appear in prompt")
+
+  // Valid player Long Rest (empty clock) advances and stamps adventure.clock via patchAdventure
+  await svc.applyReading({ turnId: "t2", characterId: "branka", reading: { roll: null, rest: "long" } })
+  const savedClock = patchedAdventure?.clock as { seconds: number; lastLongRestAt?: number } | undefined
+  assert.equal(savedClock?.seconds, LONG_REST_SECONDS)
+  assert.equal(savedClock?.lastLongRestAt, LONG_REST_SECONDS)
 })

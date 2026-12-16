@@ -64,7 +64,7 @@ loot:
   - id: "weapon-1-2-or-3"
     variant: "+1"
     base: "longsword"
-    on: "enter"
+    on: "leave"
 traps:
   - id: "desk-lightning-ward"
     label: "Mahogany Desk Lightning Ward"
@@ -143,7 +143,7 @@ On one wall hangs a sword in a scabbard of Valkaran symbols. A second door hides
 
 ## GM Notes
 
-The ornate long sword is lightly enchanted to slightly increase accuracy and damage. A hero may take it. The small study behind the tapestry holds a narrow cot, a washstand and a shelf of Asterian law books, nothing more.
+The ornate long sword is lightly enchanted to slightly increase accuracy and damage. A hero may take it (awarded when leaving the chambers). The small study behind the tapestry holds a narrow cot, a washstand, a shelf of Asterian law books, and a concealed drawer with 25 gp in Blackthorn coin — nothing of the Oath Stone or the Covenant.
 
 **One party.** The heroes move as one group, and each room is played for all of them. If a hero goes off alone, a passing servant or a locked door turns them back, and they rejoin the others before the next room, having found nothing alone.
 

@@ -11,6 +11,7 @@ import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { type RoomSpot, roomSpot } from "@d20/gm-core/sheet/room"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { type HazardRuntimeState, normalizeHazardState } from "@d20/gm-core/sheet/hazards-state"
+import type { WorldObjectsState } from "@d20/gm-core/sheet/world-objects"
 import type { Side } from "@d20/gm-core/sheet/sides"
 import type { Lighting } from "@d20/gm-core/sheet/sight"
 import type { Stake } from "@d20/gm-core/sheet/stakes"
@@ -142,6 +143,8 @@ type Probe = {
   extraNpcs?: Array<{ id: string; name: string; statBlock: string; side?: Side }>
   // Optional engine-tracked hazard state override (locks/traps/secrets/stolen) for this probe.
   hazards?: Partial<HazardRuntimeState>
+  // Optional engine-tracked persistent world objects (lit torches/lanterns, Arcane Locks, deployed structures) for this probe.
+  worldObjects?: WorldObjectsState
   // Combat turn-slot economy flags already spent before this action (actionUsed, bonusActionUsed, movementUsed).
   actionUsed?: boolean
   bonusActionUsed?: boolean
@@ -293,6 +296,7 @@ async function readProbe(probe: Probe, { hero, encounter, floor, everyone, stand
     encounterId: probe.encounter,
     encounter,
     ...(probe.hazards ? { hazards: normalizeHazardState(probe.hazards) } : {}),
+    ...(probe.worldObjects ? { worldObjects: probe.worldObjects } : {}),
     ...(probe.attitudes ? { attitudes: probe.attitudes } : {}),
     ...((probe.lighting ?? encounter.lighting) ? { lighting: probe.lighting ?? encounter.lighting } : {}),
   })

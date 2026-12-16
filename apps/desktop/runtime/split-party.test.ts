@@ -13,6 +13,7 @@ import {
   splitHeroesToEncounter,
 } from "@d20/gm-core/story/split-party"
 import { game, type Packs, transitionsOf } from "./game"
+import { gameJournal } from "./journal"
 import { LocalStore } from "./store"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
@@ -63,6 +64,12 @@ test("desktop LocalStore persists multi-encounter splitParty state across reload
     assert.equal(heroEncounterId(adv.splitParty, "lyra", startEnc), startEnc)
     assert.deepEqual(adv.splitParty.heroDiscoveredFlags?.poppen, ["cellar.secret"])
     assert.equal(adv.splitParty.heroDiscoveredFlags?.lyra, undefined)
+
+    // 2b. Desktop gameJournal scopes per viewerHeroId when splitParty is active
+    const poppenJournal = gameJournal({ adventure: adv, turns: reloaded.state!.turns }, packs, "poppen")
+    const lyraJournal = gameJournal({ adventure: adv, turns: reloaded.state!.turns }, packs, "lyra")
+    assert.ok(poppenJournal && lyraJournal)
+    assert.notEqual(poppenJournal.quests.objective?.title, lyraJournal.quests.objective?.title)
 
     // 3. Regroup and verify persistence
     const reunited = regroupParty({ state: adv.splitParty, targetEncounterId: "the-speech" })

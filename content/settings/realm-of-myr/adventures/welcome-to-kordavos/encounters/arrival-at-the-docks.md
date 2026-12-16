@@ -109,7 +109,7 @@ He points a calloused finger toward an inconspicuous storage shed tucked away be
 
 **Speak with Animals.** Harbor gulls on the pilings or wharf rats beneath the crates tell a hero under *Speak with Animals* that *"dark-hooded tall ones"* crept around Warehouse 14 after moonrise and smelled of *"sour vinegar and burnt iron"* down by the elven ship *Star of Faelendar*.
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Question Loric, Tor, and Petra plainly (or share coin/drinks, Persuasion DC 12) to learn about Warehouse 14 and Joran's last sighting. **Sneak:** Slip along the stacked cargo crates (Stealth DC 13) to scout Warehouse 14's perimeter unseen before committing. **Fight:** Picking a brawl with ordinary dockworkers yields no leads and alerts Alaric's thugs inside Warehouse 14.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Question Loric, Tor, and Petra plainly (Persuasion DC 15 for the Faelendar diversion, or DC 10 / a few coins for the river tug to Warehouse 14; none of them know Joran Antonov). **Sneak:** Slip along the stacked cargo crates (Stealth DC 13) to scout Warehouse 14's perimeter unseen before committing. **Fight:** Picking a brawl with ordinary dockworkers yields no leads and alerts Alaric's thugs inside Warehouse 14.
 
 ## Transitions
 

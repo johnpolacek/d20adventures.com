@@ -240,8 +240,9 @@ export function scoreReport(report: PlaytestReport): ClimbScorecard {
     m.repeats * 10 +
     m.pcLineHijacks * 8 +
     Math.min(10, m.stageDrops * 2)
-  const score = Math.max(0, 100 - penalty)
-  const clean = blockers === 0 && m.offRailsRounds === 0 && m.deadNpcViolations === 0 && m.repeats === 0 && m.errors === 0
+  const incomplete = report.ended === "budget cap reached" || report.ended === "step limit" || report.ended === "error"
+  const score = Math.max(0, 100 - penalty - (incomplete ? 25 : 0))
+  const clean = !incomplete && blockers === 0 && m.offRailsRounds === 0 && m.deadNpcViolations === 0 && m.repeats === 0 && m.errors === 0
   return {
     clean,
     score,

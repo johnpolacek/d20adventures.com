@@ -284,7 +284,7 @@ STYLE AND FORMAT RULES:
 - When a player asks this NPC something it knows, it answers now, in these lines, with what the Encounter Instructions give it. It never promises to tell, explain or show later, as in "Listen closely, and I will tell you." Answer and agreement can come in one turn: a player who agrees and asks gets the answer and the thanks together.
 - An event the Encounter Instructions call for this turn may take up to 4 sentences.
 
-If the NPC would realistically skip or pass their turn (e.g., waiting, observing, preparing, doing nothing), set actionType to "skip" or "pass" and write it as an action. For example:
+If the NPC would realistically skip or pass their turn (e.g., waiting, observing, preparing, doing nothing), set actionType to "skip" or "pass" and write it as an action. Never narrate firing a bolt, loosing an arrow, swinging a weapon, or casting an offensive spell under "skip", "pass", or "other" — any attack must use actionType "attack" so the engine resolves the roll. For example:
 - Skip: {"kind": "action", "who": "goblin-scout", "text": "The goblin scout stays hidden in the shadows, watching the party."}
 - Pass: {"kind": "action", "who": "orc", "text": "The wounded orc takes a defensive stance, catching his breath."}
 

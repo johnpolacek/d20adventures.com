@@ -1,6 +1,7 @@
 "use server"
 
 import { auth } from "@clerk/nextjs/server"
+import { viewerScope } from "@d20/gm-core/host/private-view"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import type { Id } from "@/convex/_generated/dataModel"
 import { assertAdventureReadAccess } from "@/lib/adventure-access"
@@ -12,5 +13,8 @@ export async function loadJournal(adventureId: Id<"adventures">): Promise<Journa
   const { userId } = await auth()
   if (!userId) throw new Error("Unauthorized")
   const { adventure } = await assertAdventureReadAccess(userId, adventureId)
-  return adventureJournal(adventure as Parameters<typeof adventureJournal>[0])
+  const scope = viewerScope(adventure as Parameters<typeof viewerScope>[0], null, userId)
+  const splitKeys = (adventure as { splitParty?: { heroEncounters?: Record<string, string> } }).splitParty?.heroEncounters
+  const viewerHeroId = !scope.observer && scope.mine.size > 0 ? ([...scope.mine].find((id) => splitKeys && id in splitKeys) ?? [...scope.mine][0]) : undefined
+  return adventureJournal(adventure as Parameters<typeof adventureJournal>[0], { viewerHeroId })
 }
