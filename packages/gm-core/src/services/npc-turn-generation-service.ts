@@ -276,7 +276,7 @@ STYLE AND FORMAT RULES:
 - No markdown, no lists, no bullets.
 - Do not use em dashes (—), en dashes, or semicolons. Use commas or periods instead.
 - Keep sentences short and clear.
-- **LENGTH**: At most 2 short sentences of action and narration, 40 words in all. Spoken lines are extra: give lines the Encounter Instructions script as they are written, once, and otherwise at most 2 short lines. One action for the whole turn, not one between each line.
+- **LENGTH**: At most 2 short sentences of action and narration, 40 words in all. Spoken lines are extra, kept brief (at most 2 short sentences, around 25 words per line, and at most 2 lines): give lines the Encounter Instructions script once, tightening long passages into brief natural speech without dropping facts. One action for the whole turn, not one between each line, unless scripted lines have an action between them.
 - Say nothing this NPC has already said or done in the 'Recent Narrative', and do not describe again what it has already described.
 - Only once this NPC itself has already voiced its demand, warning, or threat in an earlier beat, and the Encounter Instructions give it no further escalation yet, do NOT say the same demand or threat again in new words: set actionType to "pass" or "skip" and wait in a brief silent action (holding ground, watching, letting the silence hang), or leave "beats" empty if nothing visible changes. While this NPC still has an unvoiced demand, line, or escalation in the Encounter Instructions or NPC Behavior, deliver it now. Act on a threat only when the Encounter Instructions call for it.
 - A question this NPC has asked that the player has not yet answered is not asked again, in any words. The NPC waits for the answer: the game asks the player.
@@ -387,7 +387,7 @@ STYLE AND FORMAT RULES:
 - No markdown, no lists, no bullets.
 - Do not use em dashes (—), en dashes, or semicolons. Use commas or periods instead.
 - Keep sentences short and clear.
-- **LENGTH**: At most 2 short sentences, 40 words. Say what the action did and where it leaves the characters. Do not describe the wind-up, and do not describe again what the 'Recent Narrative' has already described. A spoken line, if there is one, is extra and short.
+- **LENGTH**: At most 2 short sentences, 40 words. Say what the action did and where it leaves the characters. Do not describe the wind-up, and do not describe again what the 'Recent Narrative' has already described. A spoken line, if there is one, is extra and brief (at most 1 or 2 short sentences, around 20 words).
 - The NPC's action is the first beat, with its effect when one shows: an arrow, a slash, a spell.
 
 RESTRICTIONS:

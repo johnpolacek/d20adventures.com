@@ -473,7 +473,7 @@ ${
       ? `4. The round ends on a question that waits for a player's answer. The game asks it, and nothing more is told this round: write no beats.
 `
       : `4. Return beats for players. Do not write new player decisions, lines, or internal thoughts for: ${packet.outputContract.playerCharacterNames.join(", ")}. End on the story itself. Never ask the players what they do and never speak to them directly: the game asks for each action.
-5. Keep the beats short and new. Lengths count narration and action, and an NPC's spoken line is extra.
+5. Keep the beats short and new. Lengths count narration and action; an NPC's spoken line is extra and kept brief (at most 2 short sentences, around 25 words).
    - Players have just read everything under 'This Round So Far'. Tell none of it again: no action, roll outcome, description or line of dialogue from this round or from recent turns, and no character repeats what they have already said.
    - A question waiting for a player's answer is not asked again, by anyone, in any words. The game asks the player.
    - If not transitioning: at most 3 short sentences and 50 words. Say what has changed and what the players now face. When nothing has changed, such as an NPC waiting on an answer, return no beats: [].
