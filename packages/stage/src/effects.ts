@@ -3,6 +3,7 @@ import type { TierName } from "./quality"
 import {
   createAuraVeil,
   createCrystalLance,
+  createDart,
   createGroundGlow,
   createGroundMark,
   createLightningBolt,
@@ -483,6 +484,86 @@ export class Effects {
       this.host.event?.({ type: "effect", kind: "arrow", element, phase: "land", struck: !!to.id, ...this.soundPosition(to.at), ...(kind === "stone" || kind === "knife" ? { shot: kind } : {}) })
       return this.impact(to, element, kind === "arrow" ? 0.6 : 0.5)
     })
+  }
+
+  // One target per dart, including repeats. All darts arrive together, even across different distances.
+  async magicMissile(from: EffectEnd, targets: readonly EffectEnd[], element: Element = "arcane") {
+    if (this.disposed || !targets.length) return
+    const pal = element === "arcane" ? {
+      ...paletteOf(element), core: new THREE.Color("#95dfff"), primary: new THREE.Color("#336bff"),
+      secondary: new THREE.Color("#9538ff"), light: "#757aff",
+    } : paletteOf(element)
+    const origin = from.at
+    const range = Math.max(...targets.map((target) => origin.distanceTo(target.at)))
+    const flight = THREE.MathUtils.clamp(0.38 + range * 0.033, 0.44, 0.94)
+    const release = 0.115
+    const arrival = release + flight
+    const muzzle = createShockSprite(pal, 2, { scale: 0.5 })
+    muzzle.mesh.position.copy(origin)
+    const marks = new Map<string | EffectEnd, { target: EffectEnd; pop: ReturnType<typeof createShockSprite> }>()
+    const seeds: ParticleSeed[] = []
+    const progress = (u: number) => u * (0.65 + 0.35 * u)
+    const darts = targets.map((target, i) => {
+      const key = target.id ?? target
+      if (!marks.has(key)) marks.set(key, { target, pop: createShockSprite(pal, 2, { scale: 0.93 }) })
+      const end = marks.get(key)!.pop.mesh.position.copy(target.at)
+      const delta = end.clone().sub(origin)
+      const spread = THREE.MathUtils.clamp(delta.length() * 0.18, 0.5, 1.2)
+      const angle = (i / targets.length) * Math.PI * 2 - 0.72
+      const bend = new THREE.Vector3(-delta.z, 0, delta.x).normalize().multiplyScalar(Math.sin(angle) * spread)
+      bend.y = Math.max((target.floor ?? 0) + 0.18 - Math.min(origin.y, end.y), 0.2 + spread * Math.cos(angle))
+      const start = origin.clone().addScaledVector(bend, 0.46)
+      const delay = (i % 3) * 0.028
+      const pointAt = (t: number, out: THREE.Vector3) => out.lerpVectors(start, end, t).addScaledVector(bend, 4 * t * (1 - t))
+      const count = scaleCount(16, this.tier)
+      for (let j = 0; j < count; j++) {
+        const u = (j + Math.random()) / count
+        const { x, y, z } = pointAt(progress(u), delta)
+        seeds.push({ x, y, z, birth: release + delay + u * (flight - delay), life: rng(0.14, 0.32),
+          vx: rnd(0.45), vy: rnd(0.68), vz: rnd(0.45), size0: rng(0.035, 0.078), size1: 0.005, spin: rnd(3), kind: 2 })
+      }
+      const head = createDart(pal)
+      const glow = createShockSprite(pal, 1, { scale: 0.36 })
+      const ribbon = createSpellRibbon(pal, { seed: i })
+      return { head, glow, ribbon, start, end, bend, delay, pointAt }
+    })
+    const stars = createParticleCloud(seeds, pal, { ...this.physics(from), emissive: 2.1 })
+    const parts = [muzzle, stars, ...darts.flatMap((d) => [d.head, d.glow, d.ribbon]), ...Array.from(marks.values(), (m) => m.pop)]
+    const ahead = new THREE.Vector3()
+    let landed = false
+    this.host.event?.({ type: "effect", kind: "bolt", element, phase: "start", struck: true, ...this.soundPosition(origin) })
+    await this.add(arrival + 0.36, parts.map((p) => p.mesh), (_, _dt, live) => {
+      const s = live.t
+      const impact = THREE.MathUtils.clamp((s - arrival) / 0.36, 0, 1)
+      muzzle.update({ time: s, progress: Math.min(1, s / 0.24), intensity: 1.25 })
+      stars.update(s, { viewportH: this.viewportH })
+      for (const { target, pop } of marks.values()) {
+        const at = pop.mesh.position
+        if (!landed) at.copy(target.source?.() ?? target.at)
+        pop.update({ time: s, progress: impact, intensity: s < arrival ? 0 : 1.8 })
+        if (!landed && s >= arrival) {
+          if (target.id) this.host.hit(target.id, pal.light, 0.75)
+          this.host.event?.({ type: "effect", kind: "bolt", element, phase: "land", struck: !!target.id, ...this.soundPosition(at) })
+        }
+      }
+      landed = s >= arrival
+      for (const { head, glow, ribbon, start, end, bend, delay, pointAt } of darts) {
+        const snap = THREE.MathUtils.smoothstep(s, delay, delay + 0.054)
+        const u = THREE.MathUtils.clamp((s - release - delay) / (flight - delay), 0, 1)
+        const t = progress(u)
+        const p = pointAt(t, head.mesh.position)
+        // The derivative of the same quadratic the ribbon draws, including the final turn into the mark.
+        ahead.subVectors(end, start).addScaledVector(bend, 4 * (1 - 2 * t)).add(p)
+        head.mesh.lookAt(ahead)
+        head.mesh.visible = !landed
+        head.mesh.scale.setScalar(snap * (1 - THREE.MathUtils.smoothstep(t, 0.88, 1)))
+        glow.mesh.position.copy(p)
+        glow.update({ time: s, progress: t, intensity: landed ? 0 : 0.55 * snap })
+        ribbon.set({ a: start, b: end, bend, time: s, power: 0.93 * (1 - impact), head: t,
+          tail: Math.max(0, t - 0.54 + impact * 1.4), wide0: 0.009, wide1: 0.062, wave: 0.004, turbulence: 0.4 })
+      }
+      this.lamp(live, darts[0].head.mesh.position, pal.light, landed ? 4 * (1 - impact) ** 2 : 2.2)
+    }, () => parts.forEach((part) => part.dispose()))
   }
 
   // Elemental spell bolt: muzzle pop, plasma/crystal/arc head, scrolling ribbon wake, and GPU particle trail.

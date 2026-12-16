@@ -6,6 +6,12 @@ import { spells } from "@d20/srd/spells"
 import { EFFECT_KINDS, ELEMENTS } from "@d20/stage/effects"
 import { effectCard, effectCards, effectElement, effectImage, effectQuery, spellCoverage } from "./effects"
 
+test("Magic Missile previews three darts and leaves the generic arcane bolt alone", () => {
+  assert.equal(effectCard("bolt", "magic-missile")?.darts, 3)
+  assert.equal(effectCard("bolt")?.darts, undefined)
+  assert.equal(effectCard("bolt")?.examples.includes("Magic Missile"), false)
+})
+
 test("the gallery covers each Stage effect and exposes every element", () => {
   const base = effectCards.filter((card) => !card.spell)
   assert.deepEqual(

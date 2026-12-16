@@ -175,7 +175,7 @@ export function EffectsRoom({
   const canSelf = ["inspect", "sense", "aura", "sparkles", "mist", "burst"].includes(kind)
   const base = effectCards.find((c) => !c.spell && c.kind === kind)!
   const examples = spellCoverage
-    .filter((s) => s.id !== card.spell && s.card?.kind === kind && s.card.element === element)
+    .filter((s) => s.id !== card.spell && s.card?.kind === kind && s.card.element === element && s.card.darts === card.darts)
     .slice(0, 6)
     .map((s) => s.name)
   useEffect(() => {
@@ -195,7 +195,7 @@ export function EffectsRoom({
     if (self && canSelf) query.set("target", "self")
     if (shot && kind === "arrow") query.set("shot", shot)
     history.replaceState(null, "", `${home}?${query}`)
-    room.current?.configure({ kind, element, tier, beforeVfx, self: canSelf && self, shot, loop, sound })
+    room.current?.configure({ kind, darts: card.darts, element, tier, beforeVfx, self: canSelf && self, shot, loop, sound })
   }, [card, home, beforeVfx, kind, canSelf, self, shot, tier, element, loop, sound, tone.aces])
   return (
     <>

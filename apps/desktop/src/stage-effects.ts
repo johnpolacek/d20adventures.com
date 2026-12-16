@@ -82,8 +82,10 @@ export function stageEffects(
       if (!effect) continue
       // The caster alone sees a sensed object's echo at a hosted table.
       const place = effect.kind === "sense" && viewers && !viewers.has(beat.character) ? undefined : beat.place
-      const action: ActionBeat = { kind: "action", by: beat.by, actor: beat.character, text: beat.text, target: beat.target, effect }
-      add(at, at, { key: `${turn?._id}:${replies.get(i) ?? i}:fx`, beat: action, place, spell: beat.spell, effect: true, miss: false, using: beat.name })
+      // Magic Missile records one damage roll per dart, in order. A split cast has no single target to frame.
+      const darts = beat.spell === "magic-missile" ? beat.harm?.map((roll) => roll.target) ?? (beat.target ? [beat.target, beat.target, beat.target] : []) : undefined
+      const action: ActionBeat = { kind: "action", by: beat.by, actor: beat.character, text: beat.text, target: beat.target ?? darts?.[0], effect }
+      add(at, at, { key: `${turn?._id}:${replies.get(i) ?? i}:fx`, beat: action, place, spell: beat.spell, darts, effect: true, miss: false, using: beat.name })
       continue
     }
     if (beat.kind !== "action") continue

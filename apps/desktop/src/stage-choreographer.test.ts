@@ -635,6 +635,29 @@ void test("syncPositions places cast back on step-back and replayTurn instead of
   }
 })
 
+test("Magic Missile plays one cast with each dart aimed at its resolved cast member", async () => {
+  const { stage } = mockStage()
+  const volleys: (string[] | undefined)[] = []
+  stage.effect = async (_, _from, _to, _element, options) => { volleys.push(options?.darts) }
+  const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
+  const feature: FeatureBeat = {
+    kind: "feature", by: { step: "roll" }, character: "branka", name: "Magic Missile", spell: "magic-missile", text: "A cast.",
+    harm: ["bear", "bandit", "bear", "bandit"].map((target) => ({ target, kind: "damage", dice: [2], bonus: 1, amount: 3 })),
+  }
+  const paragraphs = [{ text: feature.text, beats: [feature] }]
+  const staged = stageEffects(paragraphs, { _id: "t1", characters: [] }, () => 0)
+  assert.equal(staged.get(0)?.[0].beat.target, "bear")
+  try {
+    const snapshot = baseSnapshot({ paragraph: 0, staged, paragraphs, castOf: (id) => id === "bear" ? "owlbear" : id })
+    c.sync(snapshot)
+    c.sync(snapshot)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    assert.deepEqual(volleys, [["owlbear", "bandit", "owlbear", "bandit"]])
+  } finally {
+    c.dispose()
+  }
+})
+
 test("a resolved spell replaces a reply effect once, framing the mark or falling back to a cast member or self", async () => {
   assert.deepEqual(storyKinds, stageKinds)
   const { stage, effects } = mockStage()

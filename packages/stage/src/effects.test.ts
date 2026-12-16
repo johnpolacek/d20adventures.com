@@ -66,6 +66,46 @@ test("Effects.clear() and dispose() cancel a missile flight without emitting lan
   }
 })
 
+test("Magic Missile fans out, tracks its marks and lands once per target on the same frame", async () => {
+  const hits: string[] = []
+  const events: EffectEvent[] = []
+  const fx = new Effects({ camera: new THREE.PerspectiveCamera(), hit: (id) => hits.push(id), event: (e) => events.push(e) })
+  const from = { at: new THREE.Vector3(0, 1, 0), hand: true }
+  const moved = new THREE.Vector3(4, 1.3, 1)
+  const a = { id: "a", at: new THREE.Vector3(4, 1, 0), source: () => moved }
+  const b = { id: "b", at: new THREE.Vector3(2, 1, -1) }
+  const heads = () => fx.group.children.filter((o) => o.name === "arcane-dart")
+  try {
+    const cancelled = fx.magicMissile(from, [a, a, a])
+    fx.update(0.34)
+    const three = heads()
+    assert.equal(three.length, 3)
+    assert.ok(three.every((head) => head.position.x > 0 && head.position.x < 4))
+    assert.ok(three.every((head, i) => head.position.distanceTo(three[(i + 1) % 3].position) > 0.3))
+    fx.clear()
+    await cancelled
+    assert.deepEqual(hits, [])
+    assert.equal(events.length, 1)
+    assert.equal(fx.group.children.length, 2)
+
+    const done = fx.magicMissile(from, [a, b, a, b])
+    fx.update(0.5)
+    assert.deepEqual(hits, [])
+    moved.set(4.5, 1.5, 0.2)
+    fx.update(0.15)
+    assert.deepEqual(heads().map((head) => head.position), [moved, b.at, moved, b.at])
+    assert.deepEqual(hits, ["a", "b"])
+    fx.update(1)
+    await done
+    assert.deepEqual(hits, ["a", "b"])
+    assert.equal(events.filter((e) => e.type === "effect" && e.phase === "land").length, 2)
+    assert.equal(fx.group.children.length, 2)
+    assert.equal(fx.light.intensity, 0)
+  } finally {
+    fx.dispose()
+  }
+})
+
 test("Effects.play() after dispose() resolves at once and adds nothing to the scene", async () => {
   const restore = installCanvasStub()
   try {

@@ -2388,9 +2388,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
   // ── Effects and objects ──
   // A cast member's chest, where effects start and land.
-  private chest(id: string): EffectEnd {
+  private chest(id: string, track = false): EffectEnd {
     const c = this.member(id)
-    return { at: new THREE.Vector3(c.x, (c.y ?? 0) + c.height * 0.62, c.z), id, floor: c.y ?? 0 }
+    const at = new THREE.Vector3()
+    const source = () => at.set(c.x, (c.y ?? 0) + c.height * 0.62, c.z)
+    return { at: source(), id, floor: c.y ?? 0, source: track ? source : undefined }
   }
   private endOf(ref: string | [number, number]): EffectEnd {
     if (typeof ref === "string" && this.cast.some((c) => c.id === ref)) return this.chest(ref)
@@ -2409,7 +2411,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     from: string,
     to?: string | [number, number],
     element?: Element,
-    { miss = false, outcome, using }: { miss?: boolean; outcome?: "crit" | "fumble"; using?: string } = {}
+    { miss = false, outcome, using, darts }: { miss?: boolean; outcome?: "crit" | "fumble"; using?: string; darts?: string[] } = {}
   ): Promise<void> {
     if (!this.motion) return
     const gen = this.effectGen
@@ -2433,7 +2435,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (crit) this.reeling.set(to, from)
     // A figure that casts a sling lets fly a stone where an arrow would fly, and one that throws, a knife.
     const shot = move !== null && SLUNG[move] !== undefined ? "stone" : kinds[0] === "throw" ? "knife" : undefined
-    await this.fire(kind, from, to, element, miss, shot, move !== null && !WEAPON_MOVES.includes(kinds[0]))
+    await this.fire(kind, from, to, element, { miss, shot, cast: move !== null && !WEAPON_MOVES.includes(kinds[0]), darts })
     if (crit) this.reeling.delete(to)
     if (this.effectGen !== gen || this.lifecycle.isDisposed) return
     const stumble = miss && outcome === "fumble" ? this.models.moveFor(from, "stumble") : null
@@ -2451,11 +2453,18 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const at = typeof toward === "string" ? this.castAt(toward) : toward ? this.point(toward) : undefined
     return this.models.act(id, clip, at)
   }
-  private fire(kind: EffectKind, from: string, to: string | [number, number] | undefined, element: Element | undefined, miss: boolean, shot?: Shot, cast = false): Promise<void> {
+  private fire(
+    kind: EffectKind, from: string, to: string | [number, number] | undefined, element: Element | undefined,
+    { miss, shot, cast, darts }: { miss: boolean; shot?: Shot; cast: boolean; darts?: string[] }
+  ): Promise<void> {
     // A spell a figure has just cast flies from the hand it cast with.
     const aim = to === undefined ? undefined : this.endOf(to).at
     const hand = cast && aim && (kind === "bolt" || kind === "beam") ? this.models.handAt(from, aim) : null
     const start: EffectEnd = hand ? { at: hand, id: from, hand: true, floor: this.member(from).y ?? 0 } : this.chest(from)
+    if (darts) {
+      const marks = darts.filter((id) => this.isOnStage(id)).map((id) => this.chest(id, true))
+      return this.effects.magicMissile(start, marks, element)
+    }
     if (cast && (kind === "sense" || kind === "inspect")) start.source = () => this.models.handAt(from, aim ?? start.at)
     let end = to === undefined ? undefined : this.endOf(to)
     if (end && miss) {

@@ -9,6 +9,7 @@ export type EffectCard = {
   name: string
   description: string
   spell?: string
+  darts?: number
   element?: Element
   examples: string[]
 }
@@ -34,7 +35,7 @@ const presets: Readonly<Partial<Record<string, string>>> = {
   "lightning-bolt": "Forked lightning arcs across the floor.",
   "cure-wounds": "Warm stars drift up around the wounded.",
   "fog-cloud": "A pale cloud gathers around the target.",
-  "magic-missile": "A dart of arcane force streaks toward its mark.",
+  "magic-missile": "Three glowing darts fan out and curve toward their mark.",
 }
 
 const variants = EFFECT_KINDS.map((kind): EffectCard => {
@@ -43,13 +44,14 @@ const variants = EFFECT_KINDS.map((kind): EffectCard => {
 })
 
 // Start with every SRD spell, so a missing lookup still gets a row. Only featured spells need their own image.
-export const spellCoverage = spells.map(({ id, name, school, level }) => {
+export const spellCoverage = spells.map(({ id, name, school, level, projectiles }) => {
   const visual = spellVisualEffect(id)
   const base = variants.find((card) => card.kind === visual?.kind)
   const preset = presets[id]
   const card: EffectCard | undefined =
     visual && base ? { ...base, ...visual, name, spell: id, group: preset ? "Spell Presets" : base.group, description: preset ?? base.description, examples: [] } : undefined
-  if (card && base) base.examples.push(name)
+  if (card && id === "magic-missile") card.darts = projectiles?.count
+  if (card && base && !card.darts) base.examples.push(name)
   const mapping: "missing" | "explicit" | "default" = !card ? "missing" : hasSpellVisualOverride(id) ? "explicit" : "default"
   const keywords = [name, id, school, card?.kind, card?.element].join(" ").toLowerCase()
   return { id, name, school, level, card, mapping, featured: !!preset, keywords }

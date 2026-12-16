@@ -10,6 +10,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 
 export interface Preview {
   kind: EffectKind
+  darts?: number
   element?: Element
   shot?: Shot
   beforeVfx: boolean
@@ -138,7 +139,8 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
     pipeline.impact.reset()
     elapsed = 0
     const { kind, self, element, shot } = state
-    void effects.play(kind, from, self ? undefined : target, element, shot)
+    if (state.darts) void effects.magicMissile(from, Array(state.darts).fill(target), element)
+    else void effects.play(kind, from, self ? undefined : target, element, shot)
     dirty = true
   }
   void gltfLoader()
@@ -239,6 +241,7 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
       dirty = true
       if (
         !prev ||
+        prev.darts !== next.darts ||
         prev.beforeVfx !== next.beforeVfx ||
         prev.element !== next.element ||
         prev.self !== next.self ||

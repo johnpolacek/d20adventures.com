@@ -19,6 +19,8 @@
  *   Copyright (c) 2026 Majid Manzarpour (MIT License)
  *   Techniques: startup-baked 4-channel VFX noise/flowmap/smoke/star atlas, NaN-safe HDR shader guards,
  *   and depth-softened particles & scene-intersection contact rims (`DEPTH_FADE_GLSL`).
+ * - Colour reference for Magic Missile: gokayfem/glsl-studies (MIT), vfx_palette/lib/05_arcane_homing_orb_trail.glsl
+ *   (see its credit.md and THIRD_PARTY_NOTICES.md). The dart geometry and flight are original.
  * - Hash without Sine (https://www.shadertoy.com/view/4djSRW)
  *   Copyright (c) 2014 David Hoskins (MIT License).
  *
@@ -569,6 +571,7 @@ const RIBBON_VERT =
 uniform vec3 uA;
 uniform vec3 uB;
 uniform vec4 uGeom;    // x: lift, y: wide0, z: wide1, w: waveAmp
+uniform vec3 uBend;
 uniform vec4 uSpan;    // x: tail 0..1, y: head 0..1, z: time, w: flowSpeed
 uniform vec4 uHelix;   // x: radius, y: twist rad/m, z: threadWidth, w: spin rad/s
 varying vec2 vUv;
@@ -577,7 +580,7 @@ varying float vLayer;
 varying float vLocalT;
 
 vec3 arcAt(float t) {
-  return mix(uA, uB, t) + vec3(0.0, uGeom.x * 4.0 * t * (1.0 - t), 0.0);
+  return mix(uA, uB, t) + (uBend + vec3(0.0, uGeom.x, 0.0)) * (4.0 * t * (1.0 - t));
 }
 
 void main() {
@@ -698,6 +701,7 @@ export interface SpellRibbonHandle {
     wide0?: number
     wide1?: number
     lift?: number
+    bend?: THREE.Vector3
     wave?: number
     flowSpeed?: number
     turbulence?: number
@@ -717,6 +721,7 @@ export function createSpellRibbon(
     uA: { value: new THREE.Vector3() },
     uB: { value: new THREE.Vector3(0, 1, 0) },
     uGeom: { value: new THREE.Vector4(0, 0.05, 0.24, 0.03) },
+    uBend: { value: new THREE.Vector3() },
     uSpan: { value: new THREE.Vector4(0, 1, 0, 9.5) },
     uHelix: { value: new THREE.Vector4(0.14, 2.2, 0.022, 4.5) },
     uCore: { value: palette.core.clone() },
@@ -746,6 +751,7 @@ export function createSpellRibbon(
       uniforms.uLook.value.x = o.power
       if (o.turbulence !== undefined) uniforms.uLook.value.z = o.turbulence
       if (o.lift !== undefined) uniforms.uGeom.value.x = o.lift
+      if (o.bend) uniforms.uBend.value.copy(o.bend)
       if (o.wide0 !== undefined) uniforms.uGeom.value.y = o.wide0
       if (o.wide1 !== undefined) uniforms.uGeom.value.z = o.wide1
       if (o.wave !== undefined) uniforms.uGeom.value.w = o.wave
@@ -2027,6 +2033,29 @@ export function createShardBurst(
   }
 }
 
+// Four swept fins around a silver spine. The local +Z axis follows the tangent of the ribbon.
+export function createDart(palette: ElementPalette) {
+  const geometry = new THREE.BufferGeometry()
+  const vertices = [0, 0, 0.25, 0, 0, -0.035]
+  const colors = [...palette.core.clone().multiplyScalar(3).toArray(), ...palette.primary.toArray()]
+  const indices: number[] = []
+  for (let i = 0; i < 4; i++) {
+    const angle = i * Math.PI / 2
+    vertices.push(0.095 * Math.cos(angle), 0.095 * Math.sin(angle), -0.14)
+    colors.push(...palette.secondary.toArray())
+    indices.push(0, 1, i + 2)
+  }
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3))
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3))
+  geometry.setIndex(indices)
+  const material = new THREE.MeshBasicMaterial({
+    vertexColors: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
+  })
+  const mesh = new THREE.Mesh(geometry, material)
+  mesh.name = "arcane-dart"
+  return { mesh, dispose() { geometry.dispose(); material.dispose() } }
+}
+
 // ── Single-crystal lance mesh for frost bolt projectiles ──────────────────────────────────────────────────────────────
 
 export function createCrystalLance(palette: ElementPalette): { mesh: THREE.Mesh; dispose: () => void } {
@@ -2383,6 +2412,10 @@ export function createSpellWarmup(): WarmupPack {
   const slash = createSlashArc(p.core, { reach: 0.0001 })
   slash.update(1)
   const lance = createCrystalLance(ELEMENT_PALETTES.frost)
+  const dart = createDart(p)
+  dart.mesh.scale.setScalar(0)
+  dart.mesh.frustumCulled = false
+  group.add(dart.mesh)
   lance.mesh.scale.setScalar(0.0001)
   lance.mesh.position.set(0, -100, 0)
   lance.mesh.frustumCulled = false
@@ -2406,6 +2439,7 @@ export function createSpellWarmup(): WarmupPack {
       shards.dispose()
       slash.dispose()
       lance.dispose()
+      dart.dispose()
       warmupRefs = Math.max(0, warmupRefs - 1)
       if (warmupRefs === 0) {
         sharedBoltGeo?.dispose()
