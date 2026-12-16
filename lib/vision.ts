@@ -646,7 +646,7 @@ export const visionThemes: VisionTheme[] = [
         milestones: [
           yes("A library of effects the story triggers", 3),
           yes("A casting animation"),
-          no("Conditions shown on figures: burning, frozen, blessed, poisoned", 3),
+          yes("Conditions shown on figures: burning, frozen, blessed, poisoned, invisible, petrified, stunned", 3),
           no("Spell areas drawn on the stage at true size, for as long as they last", 8),
           no("A look of its own for each spell", 8),
         ],

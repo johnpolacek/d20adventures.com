@@ -7,6 +7,7 @@
 //   &crowd=procedural|cards|hybrid  &aa=off|fxaa|smaa|msaa  &drs=on|off  &ao=on|off  &paint=uniform|depth  &bloom=on|off  &dof=on|off  &dpr=2  &motion=0
 //   &look=play                                              -> as the game plays it: built in the set's played look, the
 //                                                              cast as their figures (asset-library/play.ts)
+//   &look=play&conditions=on                                -> try a different condition on each figure
 //
 // Gated to development: notFound() elsewhere.
 

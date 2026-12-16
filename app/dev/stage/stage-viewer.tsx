@@ -3,7 +3,7 @@
 // Client half of /dev/stage: builds the set with the Stage runtime and shows a dense HUD for shots, tiers, the
 // quality switches and render stats. three.js loads inside the effect, so nothing WebGL touches the server bundle.
 
-import type { Element, Flags, PropKind, Stage, StageStats, TierName } from "@d20/stage"
+import type { Element, FigureCondition, Flags, PropKind, Stage, StageStats, TierName } from "@d20/stage"
 import { compose, type Moment, planTakes } from "@d20/stage/director"
 import { useEffect, useRef, useState } from "react"
 import { effectSound } from "@d20/ui/sound/fx"
@@ -28,6 +28,40 @@ const TIERS: TierName[] = ["mobile", "balanced", "high", "ultra"]
 const pill = (on: boolean) => `rounded border px-1.5 py-0.5 ${on ? "border-[#f2c97a] bg-[#f2c97a33] text-[#f2c97a]" : "border-[#e6c89640] text-[#e9dcc3b0] hover:border-[#f2c97a99]"}`
 
 const pick = "rounded border border-[#e6c89640] bg-[#0e0a06] px-1 text-[#e9dcc3]"
+
+const CONDITIONS: FigureCondition[] = ["poisoned", "burning", "frozen", "invisible", "blessed", "stunned", "petrified"]
+
+function ConditionPreview({ stage, demo }: { stage: Stage; demo: boolean }) {
+  const figures = stage.cast.filter((c) => stage.models.active(c.id) && stage.isOnStage(c.id))
+  const [subject, choose] = useState("")
+  const [marks, setMarks] = useState<Record<string, FigureCondition[]>>(() =>
+    demo ? Object.fromEntries(figures.map((c, i) => [c.id, [CONDITIONS[i % CONDITIONS.length]]])) : {}
+  )
+  useEffect(() => {
+    for (const c of stage.cast) stage.setConditions(c.id, marks[c.id] ?? [])
+  }, [stage, marks])
+  const id = figures.find((c) => c.id === subject)?.id ?? figures[0]?.id
+  if (!id) return null
+  const current = marks[id] ?? []
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <span>Conditions</span>
+      <select aria-label="Figure" className={pick} value={id} onChange={(e) => choose(e.target.value)}>
+        {figures.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+      {CONDITIONS.map((key) => {
+        const on = current.includes(key)
+        return (
+          <Button key={key} variant="plain" aria-pressed={on} className={pill(on)}
+            onClick={() => setMarks({ ...marks, [id]: on ? current.filter((k) => k !== key) : [...current, key] })}>
+            {key}
+          </Button>
+        )
+      })}
+      <Button variant="plain" className={pill(false)} onClick={() => setMarks({})}>Clear all</Button>
+    </div>
+  )
+}
 // Keys such as covert-cargo/battle-on-the-boat, grouped by what comes before the slash.
 function byAdventure(keys: string[]) {
   const groups: Record<string, string[]> = {}
@@ -333,8 +367,8 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
           </div>
         </>
       )}
-      {ready && !hidden && stage && (
-        <div className="absolute top-3 left-3 z-20 max-w-[520px] space-y-1.5 rounded-md border border-[#e6c89640] bg-[#0e0a06b0] px-3 py-2 text-3xs leading-snug backdrop-blur-sm">
+      {ready && stage && (
+        <div hidden={hidden} className="absolute top-3 left-3 z-20 max-w-[520px] space-y-1.5 rounded-md border border-[#e6c89640] bg-[#0e0a06b0] px-3 py-2 text-3xs leading-snug backdrop-blur-sm">
           <div className="flex items-baseline gap-2">
             <span className="text-sm tracking-wide text-[#f2c97a]">{title}</span>
           </div>
@@ -421,6 +455,7 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
             </select>
             {stats?.take && <span className="self-center opacity-60">{stats.take}</span>}
           </div>
+          <ConditionPreview stage={stage} demo={params.conditions === "on"} />
           <details
             open={more}
             onToggle={(e) => {

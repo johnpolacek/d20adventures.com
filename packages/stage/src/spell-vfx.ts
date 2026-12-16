@@ -825,6 +825,7 @@ uniform vec3 uAnchor;
 uniform vec4 uPhysics;  // x: gravity, y: drag, z: curlAmp, w: viewportH
 uniform float uGlobalAlpha;
 uniform bool uRoundSparks;
+uniform bool uLoop;
 
 varying vec2 vUv;
 varying vec4 vInfo;     // x: u (0..1), y: seed, z: kind, w: alphaMul
@@ -836,6 +837,7 @@ void main() {
   vSoft = 0.0;
   float age = uTime - aOrigin.w;
   float life = aVel.w;
+  if (uLoop && life > 1e-4) age = mod(age, life);
   if (age < 0.0 || age >= life || life <= 1e-4 || uGlobalAlpha <= 0.002) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
@@ -1082,6 +1084,7 @@ export function createParticleCloud(
   seeds: ParticleSeed[],
   palette: ElementPalette,
   {
+    loop = false,
     floorY = 0,
     beforeVfx = false,
     roundSparks = { value: beforeVfx },
@@ -1094,6 +1097,7 @@ export function createParticleCloud(
     smokeDarken = false,
     renderOrder = 8,
   }: {
+    loop?: boolean
     floorY?: number
     beforeVfx?: boolean
     roundSparks?: { value: boolean }
@@ -1152,6 +1156,7 @@ export function createParticleCloud(
     uFloorY: { value: floorY },
     uBeforeVfx: { value: beforeVfx },
     uRoundSparks: roundSparks,
+    uLoop: { value: loop },
     uPhysics: { value: new THREE.Vector4(gravity, drag, curl, 900) },
     uGlobalAlpha: { value: 1 },
     uColCore: { value: palette.core.clone() },

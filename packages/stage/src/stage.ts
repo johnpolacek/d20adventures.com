@@ -9,6 +9,7 @@ import { HandPropCoordinator } from "./hand-props"
 import { type BodyAct, type EffectEnd, type EffectEvent, type EffectKind, Effects, type Element, type PropKind, propMesh, type Shot, type SoundCue, stereoPan } from "./effects"
 import type { CrowdLibrary, CrowdLibraryMeta } from "./figures/cards"
 import { SLUNG } from "./figures/clips"
+import type { FigureCondition } from "./figures/conditions"
 import { Crowd } from "./figures/crowd"
 import type { Pace } from "./figures/gaits"
 import { releaseTranscoder } from "./figures/gltf"
@@ -611,6 +612,7 @@ export class Stage {
       impact: (pulse) => this.pipeline?.impact.trigger(pulse),
       camera: this.camera,
     })
+    this.effects.group.add(this.models.plumes)
     this.world.add(this.effects.group)
     if (!PEOPLE_STILL) this.shadowCache.addMovingRoot(this.crowd.group)
     this.shadowCache.setStaticHooks(
@@ -670,7 +672,7 @@ export class Stage {
       this.sky.onBeforeRender = () => { if (timer.active === "scene") timer.switchTo("sky") }
       this.sky.onAfterRender = () => { if (timer.active === "sky") timer.switchTo("scene") }
     }
-    this.pipeline.attachVfx(this.effects.group, () => this.effects.hasActive())
+    this.pipeline.attachVfx(this.effects.group, () => this.effects.hasActive() || this.models.plumes.children.length > 0)
     for (const mesh of this.statics) {
       if ((mesh.material as THREE.Material).userData.vfxSoftDepth) this.pipeline.softSet.push(mesh)
     }
@@ -1681,6 +1683,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       const p = this.point(to)
       c.ry = Math.atan2(p.x - c.x, p.z - c.z)
     }
+  }
+  // Replace the ongoing effects on a figure. They survive shot changes and clearEffects().
+  setConditions(id: string, conditions: readonly FigureCondition[]) {
+    this.models.setConditions(id, conditions)
   }
   // Take a cast member off the stage (hidden, still placed) or bring them back.
   setOnStage(id: string, on: boolean) {

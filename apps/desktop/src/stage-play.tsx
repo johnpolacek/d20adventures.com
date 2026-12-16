@@ -1,4 +1,5 @@
 import { stageEffects } from "./stage-effects"
+import { syncFigureConditions } from "./stage-conditions"
 import { Heading } from "@d20/ui/typography/heading"
 import { activeConversationTarget, type ConversationVote, isHeroConversationPrivate, type PublicSuggestionChip, VOTE_STANCE_LABELS, type VoteStance } from "@d20/gm-core/host/conversation-votes"
 import { beatPrivateTo, type HostedJobLike, privateAudienceLabel } from "@d20/gm-core/host/private-view"
@@ -769,7 +770,7 @@ export function StagePlay(props: {
   const fresh = (c: NonNullable<typeof turn>["characters"][number]): typeof c | undefined => {
     if (c.type !== "npc") return undefined
     const { dead: _dead, deathSaves: _saves, ...rest } = c
-    return { ...rest, healthPercent: 100, hitPoints: Math.max(1, c.hitPoints),conditions: [], turnEffects: [], spellEffects: [], concentration: undefined }
+    return { ...rest, healthPercent: 100, hitPoints: Math.max(1, c.hitPoints), conditions: [], turnEffects: [], spellEffects: [], concentration: undefined }
   }
   const touchedAt = useMemo(() => {
     const at = new Map<string, number>()
@@ -779,7 +780,7 @@ export function StagePlay(props: {
           b.kind === "roll"
             ? [b.attack?.target, ...(b.harm ?? []).map((h) => h.target), ...(b.conditions ?? []).map((c) => c.target), b.deathSave ? b.character : undefined]
             : b.kind === "feature"
-              ? (b.harm ?? []).map((h) => h.target)
+              ? [b.target, ...(b.harm ?? []).map((h) => h.target)]
               : b.kind === "action" && b.effect
                 ? [b.target]
                 : []
@@ -794,6 +795,9 @@ export function StagePlay(props: {
     return then ?? c
   })
   const toldSheets = useSheetViews(toldCharacters)
+  useEffect(() => {
+    if (stage) syncFigureConditions(stage, toldCharacters)
+  }, [stage, toldCharacters])
   // A creature examined, as the story has told them so far, with the odds of the hero to act: whoever's turn it is
   // where this player plays them, or else the first of their heroes still up.
   const examiner =

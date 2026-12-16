@@ -6,6 +6,7 @@ import { disposePropObject } from "../hand-props"
 import type { MaskSource } from "../render/character-mask"
 import { poseOncePerTick, quietBones, RestingGroup } from "../three-kit"
 import { crouchClip, figureClips, isRigged, MOVE_NAMES, STRIKE } from "./clips"
+import { type FigureCondition, FigureConditions } from "./conditions"
 import { type Armed, arm } from "./fight"
 import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } from "./gaits"
 import { bindDistanceSkin, useDistantSkin } from "./distance"
@@ -120,6 +121,7 @@ function armBones(root: THREE.Object3D, side: "L" | "R") {
 
 interface Model {
   cast: CastMember
+  conditions: FigureConditions
   spec: FigureSpec
   holder: RestingGroup
   root: THREE.Group
@@ -175,10 +177,11 @@ interface Model {
 // A figure the asset library made, rigged by rig.py or with fingers under Mixamo's names (hold.ts), is not graded: its
 // dark leather would take the grade's umber and read orange. It is shown as the library shows it, under the set's
 // light and haze.
-function figureMaterial(src: Mat, shared: SharedUniforms, ownLight: boolean, grade = true, rim?: THREE.Color, hair = false): Mat {
+function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureConditions, ownLight: boolean, grade = true, rim?: THREE.Color, hair = false): Mat {
   const m = src.clone()
   const hairUniforms = hair ? createHairUniforms() : null
   const edge = (s: Parameters<NonNullable<Parameters<typeof stageMaterial>[3]>>[0]) => {
+    conditions.patch(s)
     if (hairUniforms) patchHairShader(s, hairUniforms)
     if (!rim) return
     s.uniforms.uRim = { value: rim }
@@ -202,6 +205,8 @@ function figureMaterial(src: Mat, shared: SharedUniforms, ownLight: boolean, gra
 
 export class Models {
   group = new THREE.Group()
+  readonly plumes = new THREE.Group()
+  private pendingConditions = new Map<string, readonly FigureCondition[]>()
   items = new Map<string, Model>()
   private hits = new Map<string, { color: THREE.Color; strength: number; t: number }>()
   // Figures held in the light (`spotlit`): what their colours are multiplied by, and those let go, to be put back once.
@@ -235,6 +240,12 @@ export class Models {
   active(id: string) {
     return this.on && this.items.has(id)
   }
+  setConditions(id: string, conditions: readonly FigureCondition[]) {
+    const model = this.items.get(id)
+    if (model) model.conditions.set(conditions)
+    else if (conditions.length) this.pendingConditions.set(id, conditions)
+    else this.pendingConditions.delete(id)
+  }
   get triangles() {
     let n = 0
     if (this.on) for (const m of this.items.values()) n += m.triangles
@@ -250,7 +261,7 @@ export class Models {
     this.sync()
   }
   private sync() {
-    this.group.visible = this.on
+    this.group.visible = this.plumes.visible = this.on
     this.standees.replaced.clear()
     if (this.on) for (const id of this.items.keys()) this.standees.replaced.add(id)
     this.onChange?.()
@@ -427,6 +438,7 @@ export class Models {
     mixer.update(0)
     carried?.update()
     const meshes: THREE.Mesh[] = []
+    const conditions = new FigureConditions(cast, this.plumes)
     const rim = spec.rim ? new THREE.Color(spec.rim.color).multiplyScalar(spec.rim.strength) : undefined
     const skins = distant ? bindDistanceSkin(root, distant) : null
     if (distant && !skins) this.disposeScene(distant)
@@ -444,7 +456,7 @@ export class Models {
       const hair = meshHasHairAttributes(o)
       const key = `${src.uuid}|${hair ? 1 : 0}`
       if (!materials.has(key)) {
-        const made = figureMaterial(src, this.shared, !!spec.ownLight, !rigged && !hands, rim, hair)
+        const made = figureMaterial(src, this.shared, conditions, !!spec.ownLight, !rigged && !hands, rim, hair)
         // A generated figure is real metal and leather, which shows by what it reflects. The stage's sky is kept dim
         // for its cards, so it reflects a lit room of its own, and its metal is kept a little short of a mirror.
         if (room && spec.env) {
@@ -490,6 +502,7 @@ export class Models {
     const fallT = this.standees.down.has(cast.id) ? (fall?.getClip().duration ?? 1) : 0
     this.items.set(cast.id, {
       cast,
+      conditions,
       spec,
       holder,
       root,
@@ -525,6 +538,8 @@ export class Models {
       glow: mats.map((m) => m.emissive.clone()),
       triangles,
     })
+    conditions.set(this.pendingConditions.get(cast.id) ?? [])
+    this.pendingConditions.delete(cast.id)
     this.ready(cast.id, this.readied.get(cast.id) ?? null)
   }
   // Seconds between a figure's footfalls as it moves at `gait` metres a second: half the cycle of the gait it moves
@@ -869,6 +884,7 @@ export class Models {
       m.yaw = m.yaw === null || !motion ? want : m.yaw + wrap(want - m.yaw) * (1 - Math.exp(-dt * 4.5))
       m.root.rotation.set(m.fall ? 0 : -(m.fallT / length) * (Math.PI / 2 - 0.04), m.yaw, 0, "YXZ")
       const shown = !this.standees.offstage.has(c.id)
+      m.conditions.update(step, shown && m.fallT === 0, m.lowT)
       m.root.visible = shown
       m.holder.visible = shown
       if (shown) m.holder.wake()
@@ -903,6 +919,7 @@ export class Models {
     this.studio = null
     const seen = new Set<THREE.Texture>()
     for (const m of this.items.values()) {
+      m.conditions.set([])
       m.mixer.stopAllAction()
       m.carried?.dispose()
       m.armed?.dispose()
