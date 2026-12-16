@@ -94,6 +94,8 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("hostVoiceClip"), adventureId: id, key: z.string().regex(/^[0-9a-f]{40}$/), data: z.string().max(4_400_000), token }),
   // Where guests chose first, the heroes nobody chose that go to AI. The rest are the host's.
   z.object({ kind: z.literal("hostStart"), adventureId: id, ais: z.array(id).max(8).optional(), token }),
+  // Continues a finished hosted party into the next adventure in the campaign chain.
+  z.object({ kind: z.literal("hostContinue"), adventureId: id, token }),
   // The host deletes the game, with its turns, chat, and GM jobs.
   z.object({ kind: z.literal("hostDelete"), adventureId: id, token }),
   // Lists host-local custom 3D figure folders available to upload and assign to guests.
@@ -437,6 +439,14 @@ export async function hostCommand(
         if (!state.turn || !selfRunning(state.turn.characters, { mode: state.turn.mode, spotlight: state.adventure.spotlight })) return { state }
         await call(`/api/desktop/host/${command.adventureId}/jobs`, { op: "queue", turnId: state.turn._id, kind: "continue" }).catch(() => {})
         return { state: (await call(`/api/desktop/host/${command.adventureId}`)) as HostedState }
+      }
+      case "hostContinue": {
+        const { hosted: created } = (await call(`/api/desktop/host/${command.adventureId}`, { action: "continue" })) as { hosted: HostedSummary }
+        const state = (await call(`/api/desktop/host/${created.adventureId}`)) as HostedState
+        if (state.turn && selfRunning(state.turn.characters, { mode: state.turn.mode, spotlight: state.adventure.spotlight })) {
+          await call(`/api/desktop/host/${created.adventureId}/jobs`, { op: "queue", turnId: state.turn._id, kind: "continue" }).catch(() => {})
+        }
+        return { created }
       }
       case "hostAct": {
         const { jobId } = (await call(`/api/desktop/host/${command.adventureId}/jobs`, { op: "queue", turnId: command.turnId, ...command.action })) as { jobId?: string }

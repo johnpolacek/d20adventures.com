@@ -31,7 +31,7 @@ import { applyCharacterUpdates, characterContext, desktopPatchSchema } from "./c
 import { encounterFloor } from "./floor"
 import { checkProviderModel, desktopProviders, gmModelSchema, partyFor, writeArrivals } from "./heroes"
 import type { LocalStore, Save } from "./store"
-import { activeVariants, applyWorldEffects, evaluateCondition, isWorldStateEmpty } from "@d20/gm-core/story/world-state"
+import { activeVariants, applyIntroVariants, applyWorldEffects, evaluateCondition, isWorldStateEmpty } from "@d20/gm-core/story/world-state"
 import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
 import { carryGear, premiseWithStory, seedPartyPackFromChapters, seedWorldStateFromChapters, storyInto, withStory } from "./story"
 
@@ -439,7 +439,10 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
             title: encounter.title,
             mode: encounter.mode ?? modeOf({ characters }),
             ...(startHotspots.length ? { hotspots: startHotspots } : {}),
-            ...introTurn(withArrivals(encounter.sections.intro ?? "", party.arrivals), { cast: characters, places: scenePlaces(encounter.id) }),
+            ...introTurn(
+              applyIntroVariants(withArrivals(encounter.sections.intro ?? "", party.arrivals), startVariants.intro),
+              { cast: characters, places: scenePlaces(encounter.id) }
+            ),
             characters,
             order: 1,
           },

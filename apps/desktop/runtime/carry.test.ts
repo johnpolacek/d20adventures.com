@@ -117,3 +117,84 @@ test("Lyra, Poppen and Thalbern can be played in Welcome to Kordavos, and stand 
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test("each ending opens the next adventure differently across all three Realm of Myr chains", async () => {
+  const chains: Array<{
+    from: string
+    to: string
+    fromParty: Array<{ id: string; ai: boolean }>
+    toParty: Array<{ id: string; ai: boolean }>
+    flagId: string
+    endings: Array<{ value: boolean | string; expects: RegExp }>
+  }> = [
+    {
+      from: "the-midnight-summons",
+      to: "covert-cargo",
+      fromParty: [you(THALBERN)],
+      toParty: [you(THALBERN), ai(LYRA), ai(POPPEN)],
+      flagId: "summons.pledgedToWollandora",
+      endings: [
+        { value: true, expects: /ward-token/i },
+        { value: false, expects: /wears no token/i },
+      ],
+    },
+    {
+      from: "covert-cargo",
+      to: "the-road-to-kordavos",
+      fromParty: [you(LYRA), ai(POPPEN), ai(THALBERN)],
+      toParty: [you(LYRA), ai(POPPEN), ai(THALBERN)],
+      flagId: "cargo.path",
+      endings: [
+        { value: "kordavos-road", expects: /marched straight out of the woods/i },
+        { value: "woods-hiding", expects: /Pine needles and river mist/i },
+      ],
+    },
+    {
+      from: "the-road-to-kordavos",
+      to: "welcome-to-kordavos",
+      fromParty: [you(THALBERN), ai(LYRA), ai(POPPEN)],
+      toParty: [you(THALBERN), ai(LYRA), ai(POPPEN)],
+      flagId: "road.approach",
+      endings: [
+        { value: "south-gate", expects: /Dmitri Volkov's caravan/i },
+        { value: "river-bank", expects: /smuggler's barge/i },
+      ],
+    },
+  ]
+
+  for (const chain of chains) {
+    const intros: string[] = []
+    for (const ending of chain.endings) {
+      const dir = mkdtempSync(join(tmpdir(), "d20-ending-"))
+      const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+      try {
+        await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: chain.from, party: chain.fromParty })
+        // Simulate finishing the prior adventure on this specific ending flag.
+        const finished = structuredClone(store.state!)
+        finished.adventure.status = "completed"
+        finished.adventure.worldState = {
+          deadNpcs: {},
+          flags: { [chain.flagId]: ending.value },
+          factions: {},
+          attitudes: {},
+        }
+        store.replace(finished)
+        await game(store, packs, offline)({
+          kind: "start",
+          provider: "claude",
+          adventure: chain.to,
+          party: chain.toParty,
+          replace: true,
+          continues: true,
+        })
+        const openingText = (store.current().story ?? []).map((b) => ("text" in b ? b.text : "")).join("\n")
+        assert.match(openingText, ending.expects, `${chain.from} (${String(ending.value)}) -> ${chain.to}`)
+        intros.push(openingText)
+      } finally {
+        store.close()
+        rmSync(dir, { recursive: true, force: true })
+      }
+    }
+    assert.notEqual(intros[0], intros[1], `${chain.from} endings must produce distinct ${chain.to} intros`)
+  }
+})

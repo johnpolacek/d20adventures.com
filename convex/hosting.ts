@@ -110,8 +110,60 @@ export const setHost = mutation({
     portraitPolicy: v.optional(portraitPolicyValidator),
     portraitRepaints: v.optional(v.number()),
     arrivals: v.optional(v.record(v.string(), arrivalValidator)),
+    voice: v.optional(v.union(v.string(), v.null())),
+    art: v.optional(v.record(v.string(), v.object({ front: v.string(), back: v.string(), portrait: v.string() }))),
+    figures: v.optional(
+      v.record(
+        v.string(),
+        v.object({
+          kind: v.union(v.literal("stock"), v.literal("variant"), v.literal("custom")),
+          folder: v.string(),
+          label: v.optional(v.string()),
+          baseId: v.optional(v.string()),
+          generator: v.optional(v.string()),
+          height: v.optional(v.number()),
+          hash: v.string(),
+        })
+      )
+    ),
+    figureSheets: v.optional(
+      v.record(
+        v.string(),
+        v.object({
+          sheet: v.string(),
+          front: v.string(),
+          back: v.string(),
+          hash: v.string(),
+        })
+      )
+    ),
+    previousAdventureId: v.optional(v.id("adventures")),
   },
-  handler: async (ctx, { secret, adventureId, userId, deviceId, seats, open, flex, approve, pick, each, bring, figurePolicy, portraitPolicy, portraitRepaints, arrivals }) => {
+  handler: async (
+    ctx,
+    {
+      secret,
+      adventureId,
+      userId,
+      deviceId,
+      seats,
+      open,
+      flex,
+      approve,
+      pick,
+      each,
+      bring,
+      figurePolicy,
+      portraitPolicy,
+      portraitRepaints,
+      arrivals,
+      voice,
+      art,
+      figures,
+      figureSheets,
+      previousAdventureId,
+    }
+  ) => {
     requireServer(secret)
     const adventure = await ctx.db.get(adventureId)
     if (!adventure) throw new Error("Adventure not found")
@@ -132,10 +184,40 @@ export const setHost = mutation({
         ...(portraitPolicy ? { portraitPolicy } : {}),
         ...(portraitRepaints !== undefined ? { portraitRepaints } : {}),
         ...(arrivals && Object.keys(arrivals).length ? { arrivals } : {}),
+        ...(voice !== undefined ? { voice } : {}),
+        ...(art && Object.keys(art).length ? { art } : {}),
+        ...(figures && Object.keys(figures).length ? { figures } : {}),
+        ...(figureSheets && Object.keys(figureSheets).length ? { figureSheets } : {}),
+        ...(previousAdventureId ? { previousAdventureId } : {}),
       },
       updatedAt: now,
     })
     await touchHostPresence(ctx, adventureId, now, true)
+  },
+})
+
+/** Records the next hosted adventure on a completed hosted table so watching guests get a live link to continue. */
+export const linkNextAdventure = mutation({
+  args: {
+    secret: v.string(),
+    adventureId: v.id("adventures"),
+    hostUserId: v.string(),
+    nextAdventureId: v.id("adventures"),
+    nextPlanTitle: v.string(),
+  },
+  handler: async (ctx, { secret, adventureId, hostUserId, nextAdventureId, nextPlanTitle }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure?.host) throw new Error("This adventure is not hosted")
+    if (adventure.host.userId !== hostUserId) throw new Error("Only the host can continue this party")
+    await ctx.db.patch(adventureId, {
+      host: {
+        ...adventure.host,
+        nextAdventureId,
+        nextPlanTitle,
+      },
+      updatedAt: Date.now(),
+    })
   },
 })
 

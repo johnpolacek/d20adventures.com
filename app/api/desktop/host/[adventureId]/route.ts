@@ -8,7 +8,7 @@ import { deviceFromRequest } from "@/lib/desktop/server"
 import { postTableChat, tableChat } from "@/lib/host/chat"
 import { ensureGuestFigure } from "@/lib/host/figures"
 import { thrownMessage } from "@/lib/host/seats"
-import { answerHostedSeatRequest, guestHero, HostError, hostErrorResponse, hostedAdventure, hostedSummary, passHostedSeatToAi, reassignHostedSeat, seatHost, siteOrigin, withoutSeenAt } from "@/lib/host/server"
+import { answerHostedSeatRequest, continueHostedAdventure, guestHero, HostError, hostErrorResponse, hostedAdventure, hostedSummary, passHostedSeatToAi, reassignHostedSeat, seatHost, siteOrigin, withoutSeenAt } from "@/lib/host/server"
 import { startWikiAdventure } from "@/lib/wiki-adventures/start"
 
 // A hosted game's state for the host's app: the adventure, its current turn, recent GM work, and the table chat.
@@ -99,6 +99,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
       const text = typeof body.text === "string" ? body.text.trim() : ""
       if (!text || text.length > 1000) return NextResponse.json({ error: "Write a message of up to 1000 characters." }, { status: 400 })
       return NextResponse.json({ chat: await postTableChat(adventure, device.userId, text) })
+    }
+    if (action === "continue") {
+      const next = await continueHostedAdventure({ userId: device.userId, deviceId: device.deviceId, fromAdventure: adventure })
+      return NextResponse.json({ hosted: await hostedSummary(next, siteOrigin(request)) })
     }
     if (action !== "start") return NextResponse.json({ error: "Unknown action." }, { status: 400 })
     if (adventure.status !== "waitingForPlayers" || adventure.currentTurnId) return NextResponse.json({ error: "This game has already started." }, { status: 409 })

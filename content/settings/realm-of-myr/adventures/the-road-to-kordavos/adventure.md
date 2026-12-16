@@ -17,6 +17,13 @@ availableCharacterOptions:
   archetypes: ["Fighter", "Barbarian", "Rogue", "Wizard", "Sorcerer", "Cleric", "Paladin", "Bard", "Ranger", "Monk", "Druid", "Warlock"]
 nextAdventure: "welcome-to-kordavos"
 worldFlags:
+  cargo.path:
+    type: "enum"
+    values: ["kordavos-road", "woods-hiding"]
+    carryToNext: true
+    journal:
+      kordavos-road: "From the hidden pier, you marched straight down the Marquis Road toward Kordavos."
+      woods-hiding: "From the hidden pier, you melted into the Valkarr woods to keep out of Blackthorn sight."
   oathStone.reachedKordavos:
     type: "boolean"
     carryToNext: true

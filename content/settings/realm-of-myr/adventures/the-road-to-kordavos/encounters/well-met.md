@@ -73,6 +73,19 @@ tagOptions:
     prompt: "Point out the disciplined spacing of the ridge tracks and ask Dmitri about Border Patrols"
     note: "A Soldier or Guard spots military boot spacing near the ridge trail; Dmitri lowers his voice and warns that unmarked riders have been watching the Marquis Road from the ruined watchtower."
     to: "the-old-watchtower"
+variants:
+  - when:
+      flag:
+        id: "cargo.path"
+        equals: "kordavos-road"
+    intro: "Having marched straight out of the woods onto the Marquis Road at sunrise, the pier survivors walk openly beside the shrine, watching every passing merchant banner for Blackthorn colors."
+    gmNotes: "The heroes who came from Covert Cargo marched straight out onto the Marquis Road at sunrise with a clear plan to enter through the South Gate and investigate the docks. They arrive in good order and stride openly alongside Dmitri's caravan."
+  - when:
+      flag:
+        id: "cargo.path"
+        equals: "woods-hiding"
+    intro: "Pine needles and river mist still cling to their cloaks after hours slipping through the Valkarr undergrowth to shake Blackthorn eyes, stepping onto the Marquis Road only once the wayside shrine came into sight."
+    gmNotes: "The heroes who came from Covert Cargo melted into the Valkarr woods to stay out of sight after the pier fell apart, rejoining the Marquis Road late and wary. Travelers at the shrine may notice the briars and pine needles on their cloaks."
 ---
 
 ## Intro

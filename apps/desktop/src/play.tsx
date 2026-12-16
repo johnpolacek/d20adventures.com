@@ -559,6 +559,18 @@ export function DesktopGame() {
     setCarried(partyOf(save))
     setUserRoute({ kind: "setup" })
   }
+  // Where a finished hosted party goes next: creates the next hosted adventure with the same seats & carried state.
+  const hostedNextId = hosting && hosted?.adventure.status === "completed" ? adventures.find((a) => a.id === hosted.adventure.planId)?.next : null
+  const hostedNextUp = hostedNextId ? (adventures.find((a) => a.id === hostedNextId) ?? locked.find((a) => a.id === hostedNextId)) : undefined
+  const continueHostedStory = async () => {
+    if (!hosting || sending) return
+    setSending(true)
+    const res = await host({ kind: "hostContinue", adventureId: hosting })
+    setSending(false)
+    if (res.error || !res.created) return setError(res.error ?? "Could not continue this hosted party.")
+    if (worker?.adventureId === hosting) await hostStop().catch(() => {})
+    await openHosted(res.created.adventureId)
+  }
   const gmLabel = (() => {
     if (!hosting) return ""
     if (worker?.adventureId !== hosting) return "GM stopped"
@@ -653,8 +665,13 @@ export function DesktopGame() {
       endActions={
         <>
           {nextUp && (
-            <Pill className="mr-2" onClick={continueStory}>
+            <Pill variant="primary" onClick={continueStory}>
               Continue: {nextUp.title}
+            </Pill>
+          )}
+          {hostedNextUp && (
+            <Pill variant="primary" disabled={sending} onClick={() => void continueHostedStory()}>
+              {sending ? "Continuing…" : `Continue: ${hostedNextUp.title}`}
             </Pill>
           )}
           <Pill onClick={goHome}>Home</Pill>

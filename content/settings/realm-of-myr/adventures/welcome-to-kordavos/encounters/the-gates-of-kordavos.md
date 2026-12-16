@@ -47,6 +47,19 @@ hotspots:
     radius: 1.6
     height: 1.8
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725044729016"
+variants:
+  - when:
+      flag:
+        id: "road.approach"
+        equals: "south-gate"
+    intro: "Still dusty from the last mile of the Marquis Road alongside Dmitri Volkov's caravan, the travelers take their place in the South Gate queue openly, ready to answer Sergeant Garlan's ledger."
+    gmNotes: "The party walked the Marquis Road openly up to the South Gate alongside Dmitri Volkov's festival caravan. They arrive in plain sight with road dust on their boots and a straightforward merchant-road story if the guards ask."
+  - when:
+      flag:
+        id: "road.approach"
+        equals: "river-bank"
+    intro: "Harbor salt and river reed still cling to their boots from the smuggler's barge at the eastern waterfront; circling back into the festival crowd by the South Gate, they keep their voices low and stay off the watch's notice."
+    gmNotes: "The party slipped off the Marquis Road and crossed by quiet river barge to avoid the highway watch. They carry river salt on their boots and prefer to blend into the festival crowd rather than draw Sergeant Garlan's attention."
 ---
 
 ## Intro

@@ -13,7 +13,7 @@ import { lastStep, storyNames, storyText } from "../story/render"
 import { sceneFactsPromptNote, sceneStateNote, sceneTurnsOf } from "../story/scene-state"
 import { focusNote, focusWays, heldWays } from "../sheet/focus"
 import { turnScript } from "../story/turn"
-import { activeVariants, evaluateCondition, type WorldState, worldStateNote, worldStatePatchPromptNote } from "../story/world-state"
+import { activeVariants, applyIntroVariants, evaluateCondition, type WorldState, worldStateNote, worldStatePatchPromptNote } from "../story/world-state"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import { CONTINUITY_RULE, KNOWLEDGE_RULE } from "../utils/narrative-utils"
 import type { ContentRef } from "./content-ref"
@@ -211,7 +211,10 @@ export function assembleGameplayContextPacket(args: {
       summary: currentEncounter.summary,
       sections: currentEncounter.sections,
       intro: authoredText(
-        withArrivals(currentEncounter.sections.intro ?? currentEncounter.sections.body ?? "", currentEncounter.id === args.artifacts.manifest.startEncounterId ? args.session.arrivals : undefined),
+        applyIntroVariants(
+          withArrivals(currentEncounter.sections.intro ?? currentEncounter.sections.body ?? "", currentEncounter.id === args.artifacts.manifest.startEncounterId ? args.session.arrivals : undefined),
+          matchedVariants.intro
+        ),
         names
       ),
       gmNotes: effectiveGmNotes,

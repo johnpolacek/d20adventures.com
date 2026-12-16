@@ -24,7 +24,7 @@ export type Milestone = { text: string; done: boolean; size: Size }
 export type VisionFeature = { name: string; note: string; milestones: Milestone[] }
 export type VisionTheme = { id: string; name: string; why: string; features: VisionFeature[] }
 
-export const visionUpdated = "2026-12-15"
+export const visionUpdated = "2026-12-16"
 
 const yes = (text: string, size: Size = 1): Milestone => ({ text, done: true, size })
 const no = (text: string, size: Size = 1): Milestone => ({ text, done: false, size })
@@ -95,7 +95,6 @@ export const visionThemes: VisionTheme[] = [
           yes("A hub with 3 or more rooms to visit in any order"),
           yes("Exploration mode outside fights, with no turn strip or empty NPC turns", 3),
           yes("Clickable NPCs, props and exits on the stage, with hover labels", 3),
-          no("Travel to any discovered place by picking it on the map", 3),
           yes("Optional places off the main path in every adventure", 3),
           no("At least 3 hubs across the campaign", 3),
           yes("Doors, chests, levers and books the engine tracks: open, loot, lock, read", 8),
@@ -221,13 +220,13 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Multiple Endings",
-        note: "Nine written endings across four adventures: two distinct outcome endings each in The Midnight Summons, Covert Cargo, and The Road to Kordavos, and three in Welcome to Kordavos.",
+        note: "Nine written endings across four adventures, each opening the next chapter differently and closing with an epilogue for every hero.",
         milestones: [
           yes("An adventure ends at its final scene, or when every hero dies"),
           yes("An adventure with 3 or more written endings", 3),
           yes("Every adventure has 2 endings that differ in outcome"),
-          no("Each ending opens the next adventure differently", 3),
-          no("An epilogue for each hero", 3),
+          yes("Each ending opens the next adventure differently", 3),
+          yes("An epilogue for each hero", 3),
           no("A campaign ending that turns on earlier choices", 8),
         ],
       },
@@ -240,7 +239,7 @@ export const visionThemes: VisionTheme[] = [
     features: [
       {
         name: "Play With Friends",
-        note: "Up to 5 heroes in one game. Browser guests see the same 3D stage, dice and host narrator, with Open Spotlight outside combat.",
+        note: "Up to 5 heroes in one game. Browser guests see the same 3D stage, dice and host narrator, with Open Spotlight outside combat and party continuation into the next adventure.",
         milestones: [
           yes("4 or more players in one game", 3),
           yes("Friends join from a browser, with nothing to install", 3),
@@ -249,7 +248,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Browser guests see the same 3D stage, voices and dice as the host", 8),
           yes("Each player’s private scenes show only on their own screen", 3),
           yes("Listen in and vote on another player’s conversation", 3),
-          no("A hosted party goes on into the next adventure", 3),
+          yes("A hosted party goes on into the next adventure", 3),
           yes("Players act at the same time outside combat", 8),
         ],
       },
@@ -311,14 +310,11 @@ export const visionThemes: VisionTheme[] = [
         milestones: [
           yes("A tour of the screen the first time the game opens", 3),
           yes("Short tips the first time a player types, rolls, attacks, reacts or meets the sheet", 3),
-          no("An opening scene that teaches the game as it is played, like the Nautiloid", 3),
-          no("A test that plays a new player through it from start to end"),
-          no("Every new player starts in it, whichever adventure they pick", 3),
         ],
       },
       {
         name: "Rolls You Can See",
-        note: "A 3D die with sound in the desktop app. The web demo shows a flat die. A failed throw by a hero with Heroic Inspiration offers to spend it on a new d20, and teammates can add Help, Guidance, or Bardic Inspiration right on the roll.",
+        note: "A 3D die with sound in the desktop app and the web demo. A failed throw by a hero with Heroic Inspiration offers to spend it on a new d20, and teammates can add Help, Guidance, or Bardic Inspiration right on the roll.",
         milestones: [
           yes("A 3D die that lands on the rolled face", 3),
           yes("A sound for the roll and the result"),
@@ -327,7 +323,7 @@ export const visionThemes: VisionTheme[] = [
           yes("NPC rolls shown too"),
           yes("The player chooses when to spend Heroic Inspiration"),
           yes("Teammates add Guidance, Bardic Inspiration or Help right on the roll", 3),
-          no("The same die and sound in the web demo", 3),
+          yes("The same die and sound in the web demo", 3),
         ],
       },
       {

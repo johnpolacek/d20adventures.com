@@ -17,6 +17,7 @@ import type { RespecChoices } from "@d20/gm-core/sheet/respec"
 import type { SummonCommand } from "@d20/gm-core/sheet/summoned"
 import { metres } from "@d20/gm-core/sheet/space"
 import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
+import { heroEpiloguesOf } from "@d20/gm-core/story/epilogue"
 import { nameOf, rollSentence, storyNames, storyParagraphs } from "@d20/gm-core/story/render"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { conditionLabel } from "@d20/gm-core/utils/condition-label"
@@ -1748,6 +1749,21 @@ export function StagePlay(props: {
   const rr = actor?.rollRequired
   // The levels owed to each hero this player plays, taken once a fight is over.
   const owed = props.onLevel && latest && !inFight(latest) ? latest.characters.filter((c) => c.type === "pc" && c.controlledBy !== "ai" && props.controls(c) && levelOwed(c)) : []
+  const epilogues = useMemo(
+    () =>
+      ended && save && latest
+        ? heroEpiloguesOf({
+            planId: save.adventure.planId,
+            adventureTitle: save.adventure.title,
+            endingEncounterId: latest.encounterId,
+            endingTitle: latest.title,
+            characters: latest.characters,
+            turns: save.turns,
+            worldState: save.adventure.worldState,
+          })
+        : [],
+    [ended, save, latest]
+  )
   const levelHero = owed.find((c) => c.id === levelling)
   const respecHero =
     props.onRespec && latest && !inFight(latest) && respecHeroId
@@ -2462,9 +2478,35 @@ export function StagePlay(props: {
             )}
           </Presence>
           <Presence show={on && Boolean(ended && !busy && !reading)} motion="rise" asChild>
-            <div className={`${panel} absolute bottom-28 left-1/2 z-raised -translate-x-1/2 p-6 text-center`}>
+            <div className={`${panel} absolute bottom-20 left-1/2 z-raised w-[min(92vw,34rem)] -translate-x-1/2 p-6 text-center`}>
               <div className="text-4xs tracking-label text-accent">THE END</div>
               <p className="mt-2 mb-4 font-display text-2xl">{save.adventure.title}</p>
+              {epilogues.length > 0 && (
+                <div className="mb-4 max-h-[38vh] space-y-2.5 overflow-y-auto pr-1 text-left">
+                  {epilogues.map((entry) => {
+                    const hero = latest?.characters.find((c) => c.id === entry.characterId)
+                    const src = hero ? portrait(hero) : undefined
+                    return (
+                      <div key={entry.characterId} className="flex gap-3 rounded-lg border border-white/10 bg-black/25 p-3">
+                        {src ? (
+                          <img src={src} alt="" className={`h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-white/15 ${entry.fallen ? "grayscale opacity-70" : ""}`} />
+                        ) : (
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 font-display text-sm text-accent">
+                            {entry.name.slice(0, 1).toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <span className="font-display text-sm">{entry.name}</span>
+                            <span className="text-3xs tracking-label text-accent/90 uppercase">{entry.epithet}</span>
+                          </div>
+                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{entry.text}</p>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
               {owed.length > 0 && (
                 <div className="mb-3 flex flex-wrap justify-center gap-2">
                   {owed.map((c) => (
@@ -2474,15 +2516,17 @@ export function StagePlay(props: {
                   ))}
                 </div>
               )}
-              {props.endActions}
-              {rounds.length > 0 && (
-                <Pill className="ml-2" onClick={() => (rounds[0]._id === live?._id ? replay() : goTo(rounds[0], "start"))}>
-                  Replay
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {props.endActions}
+                {rounds.length > 0 && (
+                  <Pill onClick={() => (rounds[0]._id === live?._id ? replay() : goTo(rounds[0], "start"))}>
+                    Replay
+                  </Pill>
+                )}
+                <Pill onClick={() => setOpen("journal")}>
+                  Journal
                 </Pill>
-              )}
-              <Pill className="ml-2" onClick={() => setOpen("journal")}>
-                Journal
-              </Pill>
+              </div>
               {props.onFeedback && (
                 <EndingRating
                   sent={endingSent}

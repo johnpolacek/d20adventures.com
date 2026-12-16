@@ -13,6 +13,12 @@ premadeCharacters:
 nextAdventure: "the-road-to-kordavos"
 playerDeath: false
 worldFlags:
+  summons.pledgedToWollandora:
+    type: "boolean"
+    carryToNext: true
+    journal:
+      "true": "You pledged your word to Wollandora at the Standing Stones to track the stolen Valkaran relics."
+      "false": "You refused Wollandora at the Standing Stones, choosing to investigate the river pier on your own terms."
   oathStone.reachedKordavos:
     type: "boolean"
     carryToNext: true

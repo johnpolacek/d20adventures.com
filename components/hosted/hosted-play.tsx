@@ -174,6 +174,7 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
   const [shownEncounterId, setShownEncounterId] = useState<string | undefined>()
   const liveFloor = useLiveFloor(null, shownEncounterId ?? save?.turns.at(-1)?.encounterId)
   const liveHazards = (state?.adventure as { hazards?: Partial<HazardRuntimeState> } | undefined)?.hazards
+  const nextHosted = state?.adventure.host as { nextAdventureId?: string; nextPlanTitle?: string } | undefined
   if (!scenes) return null
   return (
     <StagePlay
@@ -210,6 +211,17 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
             <Pill onClick={() => setConfirmLeaveSeat(true)}>Leave Seat (Hand to AI)</Pill>
           )}
         </div>
+      }
+      endActions={
+        nextHosted?.nextAdventureId ? (
+          <a href={`/play/${nextHosted.nextAdventureId}`}>
+            <Pill variant="primary">Continue to {nextHosted.nextPlanTitle ?? "Next Adventure"}</Pill>
+          </a>
+        ) : (
+          <a href={readOnly ? "/admin/adventures" : "/"}>
+            <Pill>{readOnly ? "Back to Admin" : "Back to Adventures"}</Pill>
+          </a>
+        )
       }
       onReply={readOnly ? async () => false : (turnId, characterId, text, target) => act({ turnId: turnId as Id<"turns">, kind: "reply", characterId, text, ...(target ? { target } : {}) })}
       onSkip={readOnly ? undefined : (turnId, characterId) => act({ turnId: turnId as Id<"turns">, kind: "skip", characterId })}

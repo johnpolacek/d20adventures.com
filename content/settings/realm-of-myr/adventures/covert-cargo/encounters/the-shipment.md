@@ -69,6 +69,19 @@ tagOptions:
       background: ["sage"]
     prompt: "Listen to the faint resonance behind the iron-banded crate and study its stamped sigil"
     note: "A Wizard with the Sage background recognizes the crate's muted hum as an ancient Valkaran relic-seal, not ordinary contraband — giving Advantage on Arcana or Investigation checks on the crate."
+variants:
+  - when:
+      flag:
+        id: "summons.pledgedToWollandora"
+        equals: true
+    intro: "{hero: thalbern, private: true} Wollandora's wooden ward-token sits warm inside Thalbern's cloak — the pledge he swore at the Standing Stones before tracking this river boat down the Mordava."
+    gmNotes: "Thalbern swore his word to Wollandora at the Standing Stones to track the stolen Valkaran relics. He carries her trust and a clear druid's charge here, not mere curiosity."
+  - when:
+      flag:
+        id: "summons.pledgedToWollandora"
+        equals: false
+    intro: "{hero: thalbern, private: true} Thalbern wears no token of Wollandora's; he refused her summons at the Standing Stones and came down the Mordava on his own terms, answering to no druid's vow."
+    gmNotes: "Thalbern refused Wollandora at the Standing Stones and followed the river pier rumor on his own terms. He owes the druid circle nothing and watches with independent wariness."
 ---
 
 ## Intro

@@ -1,7 +1,11 @@
 import { playableHero, withArrival } from "@d20/gm-core/character/hero-draft"
+import { carryHostedHeroCharacters } from "@d20/gm-core/host/continuation"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { withArrivals } from "@d20/gm-core/story/authored"
+import { namesMetBefore } from "@d20/gm-core/story/names"
 import { introTurn } from "@d20/gm-core/story/turn"
+import { activeVariants, applyIntroVariants, applyWorldEffects, isWorldStateEmpty } from "@d20/gm-core/story/world-state"
+import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { after } from "next/server"
 import { api } from "@/convex/_generated/api"
 import type { Doc, Id } from "@/convex/_generated/dataModel"
@@ -15,29 +19,54 @@ import { type PCTemplate, pcTemplateSchema } from "@/types/character"
 // Starts a wiki adventure in the lobby: its first turn from the start encounter's intro, with no model call. In a
 // hosted game, created heroes arrive with the paragraphs the host's GM wrote for them, and why they came and what
 // others see go on this game's copy of their sheet.
-export async function startWikiAdventure(adventure: Pick<Doc<"adventures">, "_id" | "settingId" | "planId" | "players" | "host">) {
+export async function startWikiAdventure(
+  adventure: Pick<Doc<"adventures">, "_id" | "settingId" | "planId" | "players" | "host" | "worldState">,
+  options?: {
+    carriedCharacters?: readonly TurnCharacter[]
+    carriedHeroIds?: readonly string[]
+    summaryMarkdown?: string
+  }
+) {
   const { definition, artifacts, contentRef } = await loadWikiAdventureRuntime(adventure.settingId, adventure.planId)
   const firstEncounter = artifacts.encounters[artifacts.manifest.startEncounterId]
   if (!firstEncounter) throw new Error(`${adventure.planId} start encounter is missing from compiled wiki artifacts`)
+  let initialWorldState = adventure.worldState
+  if (firstEncounter.onEnter) {
+    initialWorldState = applyWorldEffects(initialWorldState, firstEncounter.onEnter)
+  }
+  const startVariants = activeVariants(initialWorldState, firstEncounter.variants)
   const { characters: existingPlayerCharacters, sheetsByCharacterId, arrivals } = await loadExistingPlayerCharacters(adventure.players ?? [], adventure.host?.arrivals)
-  const built = buildLocalWikiTurnCharacters({
+  const rawBuilt = buildLocalWikiTurnCharacters({
     artifacts,
     encounter: firstEncounter,
     players: adventure.players ?? [],
     existingPlayerCharacters,
     sheetsByCharacterId,
+    worldState: initialWorldState,
+    skipNpcs: startVariants.skipNpcs,
   })
+  const built = options?.carriedCharacters?.length ? carryHostedHeroCharacters(rawBuilt, options.carriedCharacters) : rawBuilt
   // Everyone starts where the encounter's floor stages them.
   const floor = await encounterFloor(firstEncounter.id)
   const characters = floor ? placeCharacters(built, floor) : built
   // Nothing plays without a rules sheet. Premade heroes take theirs from the adventure.
   const unready = characters.find((c) => c.type === "pc" && !playableHero(c))
   if (unready) throw new Error(`${unready.name} has no rules sheet.`)
+  const met =
+    options?.carriedHeroIds?.length && artifacts.manifest.strangers
+      ? namesMetBefore(
+          [options.carriedHeroIds],
+          characters.filter((c) => c.type === "pc")
+        )
+      : []
   const turnId = await convex.mutation(api.adventure.createTurn, {
     adventureId: adventure._id,
     encounterId: firstEncounter.id,
     title: firstEncounter.title,
-    ...introTurn(withArrivals(firstEncounter.sections.intro ?? firstEncounter.sections.body ?? "", arrivals), { cast: characters }),
+    ...introTurn(
+      applyIntroVariants(withArrivals(firstEncounter.sections.intro ?? firstEncounter.sections.body ?? "", arrivals), startVariants.intro),
+      { cast: characters }
+    ),
     characters,
     order: 1,
     generatedBy: { promptVersion: `wiki-${definition.promptSlug}-start-v1`, contextHash: contentRef.contentHash },
@@ -49,8 +78,10 @@ export async function startWikiAdventure(adventure: Pick<Doc<"adventures">, "_id
       currentTurnId: turnId,
       currentEncounterId: firstEncounter.id,
       contentRef,
-      adventureSummaryMarkdown: artifacts.manifest.summary,
+      adventureSummaryMarkdown: options?.summaryMarkdown ?? artifacts.manifest.summary,
       ...(Object.keys(arrivals).length ? { arrivals } : {}),
+      ...(met.length ? { knowledge: met } : {}),
+      ...(initialWorldState && !isWorldStateEmpty(initialWorldState) ? { worldState: initialWorldState } : {}),
       updatedAt: Date.now(),
     },
   })

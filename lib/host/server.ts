@@ -1,5 +1,6 @@
 import type { Store } from "@d20/gm-core"
 import { assertGearControl } from "@d20/gm-core/access"
+import { hostedContinuationSummary, planHostedContinuation } from "@d20/gm-core/host/continuation"
 import { isVoteStance, MAX_VOTE_NUDGE_LENGTH, MAX_VOTE_SUGGESTION_LABEL_LENGTH, type VoteStance } from "@d20/gm-core/host/conversation-votes"
 import { type FigurePolicy, type FigureSheetPreview, type HeroFigureRef, isFigurePolicy, isHeroSilhouette, isPortraitPolicy, isPortraitRepaints, type PortraitPolicy, resolveHeroFigureMap } from "@d20/gm-core/host/figures"
 import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } from "@d20/gm-core/host/jobs"
@@ -21,6 +22,7 @@ import {
   unattuneItem,
   unequipWeapon,
 } from "@d20/gm-core/sheet/inventory"
+import { clonePartyPack, isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
 import { coatWeapon, resolveWeaponPoison } from "@d20/gm-core/sheet/poisons"
 import { deriveSheet } from "@d20/gm-core/sheet/derive"
 import { resolveCrimeResponse } from "@d20/gm-core/sheet/crime"
@@ -28,7 +30,7 @@ import { applyHaggleRoll, buyItem, haggleNatural, merchantRefusal, sellItem, typ
 import { type CrimeCommand, crimeCommandSchema } from "@d20/gm-core/story/crime-state"
 import { canAnswerReaction, reactionGuardMessage } from "@d20/gm-core/sheet/reaction-state"
 import type { StoryBeat } from "@d20/gm-core/story/beats"
-import { influenceRollMode } from "@d20/gm-core/story/world-state"
+import { carryWorldState, influenceRollMode, isWorldStateEmpty } from "@d20/gm-core/story/world-state"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { ConvexError } from "convex/values"
 import { NextResponse } from "next/server"
@@ -46,6 +48,7 @@ import { hostWaits, hostWatches, openLeft, openSeats, type SeatController, seati
 import { readJsonFromS3, readJsonFromS3Cached, updateJsonOnS3, uploadFileToS3 } from "@/lib/s3-utils"
 import { toPCTemplate } from "@/lib/utils/character-mapping"
 import { isLocalWikiAdventure, loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
+import { startWikiAdventure } from "@/lib/wiki-adventures/start"
 
 // Server only. Hosted games keep their state on the website like any adventure, but their GM runs in the host's
 // desktop app. These helpers answer that app, which proves itself with its device token.
@@ -177,6 +180,136 @@ export async function createHostedAdventure(args: {
     await ensureGuestFigure(adventureId, keyOf(h.id), figurePolicy ?? "stock").catch(() => {})
   }
   return adventureId
+}
+
+/**
+ * Continues a completed hosted adventure into its `nextAdventureId`, carrying every compatible seated player
+ * (host, guests, and AI seats), carried world state, shared party pack, hero gear/levels, host table settings,
+ * and story recap. Idempotent if the finished adventure already linked a continuation.
+ */
+export async function continueHostedAdventure(args: {
+  userId: string
+  deviceId: Id<"devices">
+  fromAdventure: Doc<"adventures">
+}): Promise<Doc<"adventures">> {
+  const { userId, deviceId, fromAdventure } = args
+  if (!fromAdventure.host || fromAdventure.host.userId !== userId) {
+    throw new HostError(403, "Only the host can continue this party.")
+  }
+  if (fromAdventure.status !== "completed") {
+    throw new HostError(409, "Finish this adventure before continuing to the next chapter.")
+  }
+  if (fromAdventure.host.nextAdventureId) {
+    const existing = await convex.query(api.adventure.getAdventureById, { adventureId: fromAdventure.host.nextAdventureId }).catch(() => null)
+    if (existing) return existing
+  }
+  if (!isLocalWikiAdventure(fromAdventure.settingId, fromAdventure.planId)) {
+    throw new HostError(400, "This adventure does not have a next chapter.")
+  }
+  const prevRuntime = await loadWikiAdventureRuntime(fromAdventure.settingId, fromAdventure.planId)
+  const nextPlanId = prevRuntime.artifacts.manifest.nextAdventureId
+  if (!nextPlanId || !isLocalWikiAdventure(fromAdventure.settingId, nextPlanId)) {
+    throw new HostError(409, "This adventure has no next chapter yet.")
+  }
+  const nextRuntime = await loadWikiAdventureRuntime(fromAdventure.settingId, nextPlanId)
+  const nextManifest = nextRuntime.artifacts.manifest
+  const lastTurn = fromAdventure.currentTurnId
+    ? await convex.query(api.adventure.getTurnById, { turnId: fromAdventure.currentTurnId }).catch(() => null)
+    : null
+  const prevCharacters = (lastTurn?.characters ?? []) as TurnCharacter[]
+  const plan = planHostedContinuation({
+    hostUserId: userId,
+    prevPlayers: (fromAdventure.players ?? []).map((p) => ({
+      userId: p.userId,
+      characterId: p.characterId,
+      ...(p.controlledBy === "ai" ? { controlledBy: "ai" as const } : {}),
+    })),
+    prevCharacters,
+    nextManifest: {
+      title: nextManifest.title,
+      minPlayers: nextManifest.minPlayers,
+      maxPlayers: nextManifest.maxPlayers,
+      premadeCharacterIds: Object.keys(nextRuntime.artifacts.characterSheets.premadeCharacters),
+      availableCharacterOptions: nextManifest.availableCharacterOptions,
+    },
+  })
+  if (plan.players.length === 0) {
+    throw new HostError(409, `No heroes from ${fromAdventure.title} could be seated for ${nextManifest.title}.`)
+  }
+  // Ensure any newly added premade AI seats have their sheets uploaded under the host's account.
+  await Promise.all(
+    plan.addedPremadeIds.map(async (premadeId) => {
+      const pc = toPCTemplate(nextRuntime.artifacts.characterSheets.premadeCharacters[premadeId]?.sheet)
+      if (!pc) throw new HostError(500, `${premadeId}'s sheet could not be read.`)
+      await updateJsonOnS3(`characters/${userId}/${premadeId}.json`, pc)
+    })
+  )
+
+  const carriedWorldState = carryWorldState(fromAdventure.worldState, prevRuntime.artifacts.manifest.worldFlags)
+  const carriedPack = !isPartyPackEmpty(fromAdventure.partyPack) ? clonePartyPack(fromAdventure.partyPack) : undefined
+  const summaryMarkdown = hostedContinuationSummary({
+    prevTitle: fromAdventure.title,
+    prevEndingTitle: lastTurn?.title,
+    prevSummary: fromAdventure.adventureSummaryMarkdown,
+    prevHeroes: prevCharacters.filter((c) => c.type === "pc").map((c) => c.name),
+    nextSummary: nextManifest.summary,
+  })
+
+  const nextAdventureId = await convex.mutation(api.adventure.createAdventure, {
+    planId: nextPlanId,
+    settingId: fromAdventure.settingId,
+    ownerId: userId,
+    runType: "campaign",
+    parentAdventureId: fromAdventure._id,
+    ...(fromAdventure.currentTurnId ? { parentTurnId: fromAdventure.currentTurnId } : {}),
+    playerIds: plan.playerIds,
+    players: plan.players,
+    status: "waitingForPlayers",
+    title: nextManifest.title,
+    startedAt: Date.now(),
+    contentRef: nextRuntime.contentRef,
+    currentEncounterId: nextManifest.startEncounterId,
+    adventureSummaryMarkdown: summaryMarkdown,
+    ...(!isWorldStateEmpty(carriedWorldState) ? { worldState: carriedWorldState } : {}),
+    ...(carriedPack ? { partyPack: carriedPack } : {}),
+  })
+
+  const prevHost = fromAdventure.host
+  await convex.mutation(api.hosting.setHost, {
+    secret: serverSecret(),
+    adventureId: nextAdventureId,
+    userId,
+    deviceId,
+    ...(prevHost.figurePolicy ? { figurePolicy: prevHost.figurePolicy } : {}),
+    ...(prevHost.portraitPolicy ? { portraitPolicy: prevHost.portraitPolicy } : {}),
+    ...(prevHost.portraitRepaints !== undefined ? { portraitRepaints: prevHost.portraitRepaints } : {}),
+    ...(prevHost.arrivals && Object.keys(prevHost.arrivals).length ? { arrivals: prevHost.arrivals } : {}),
+    ...(prevHost.voice !== undefined ? { voice: prevHost.voice } : {}),
+    ...(prevHost.art && Object.keys(prevHost.art).length ? { art: prevHost.art } : {}),
+    ...(prevHost.figures && Object.keys(prevHost.figures).length ? { figures: prevHost.figures } : {}),
+    ...(prevHost.figureSheets && Object.keys(prevHost.figureSheets).length ? { figureSheets: prevHost.figureSheets } : {}),
+    previousAdventureId: fromAdventure._id,
+  })
+
+  const created = await convex.query(api.adventure.getAdventureById, { adventureId: nextAdventureId })
+  if (!created) throw new HostError(500, "The continued hosted game was not saved.")
+
+  await startWikiAdventure(created, {
+    carriedCharacters: prevCharacters,
+    carriedHeroIds: plan.carriedHeroIds,
+    summaryMarkdown,
+  })
+
+  await convex.mutation(api.hosting.linkNextAdventure, {
+    secret: serverSecret(),
+    adventureId: fromAdventure._id,
+    hostUserId: userId,
+    nextAdventureId,
+    nextPlanTitle: nextManifest.title,
+  })
+
+  const started = await convex.query(api.adventure.getAdventureById, { adventureId: nextAdventureId })
+  return started ?? created
 }
 
 const arrivalText = (value: unknown, max: number) => (typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined)

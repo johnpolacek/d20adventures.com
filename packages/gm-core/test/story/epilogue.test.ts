@@ -1,0 +1,94 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { heroEpiloguesOf, type EpilogueHero } from "../../src/story/epilogue"
+
+const THALBERN: EpilogueHero = { id: "thalbern", name: "Thalbern", type: "pc", race: "Human", archetype: "Ranger" }
+const LYRA: EpilogueHero = { id: "1749159962941", name: "Lyra Silvanus", type: "pc", race: "Elf", archetype: "Wizard" }
+const POPPEN: EpilogueHero = { id: "1749307435667", name: "Poppen Quickfoot", type: "pc", race: "Halfling", archetype: "Rogue" }
+const BRANKA: EpilogueHero = { id: "branka-stoneveil", name: "Branka Stoneveil", type: "pc", race: "Dwarf", archetype: "Fighter" }
+const MILOS: EpilogueHero = { id: "milos-radan", name: "Milos Radan", type: "pc", race: "Human", archetype: "Cleric" }
+const CUSTOM: EpilogueHero = {
+  id: "custom-aria",
+  name: "Aria Vance",
+  type: "pc",
+  race: "Tiefling",
+  archetype: "Bard",
+  sheet: { level: 3, background: "Wayfarer" },
+}
+const NPC: EpilogueHero = { id: "silas", name: "Silas", type: "npc", race: "Human", archetype: "Rogue" }
+
+test("heroEpiloguesOf produces distinct bespoke epilogues for every hero across all 9 Myr endings", () => {
+  const myrEndings = [
+    { planId: "the-midnight-summons", id: "preparing-for-the-city", cast: [THALBERN] },
+    { planId: "the-midnight-summons", id: "back-home", cast: [THALBERN] },
+    { planId: "covert-cargo", id: "return-to-the-city", cast: [LYRA, POPPEN, THALBERN] },
+    { planId: "covert-cargo", id: "the-end", cast: [LYRA, POPPEN, THALBERN] },
+    { planId: "the-road-to-kordavos", id: "the-gates-ahead", cast: [THALBERN, LYRA, POPPEN] },
+    { planId: "the-road-to-kordavos", id: "the-river-approach", cast: [THALBERN, LYRA, POPPEN] },
+    { planId: "welcome-to-kordavos", id: "the-new-dawn", cast: [BRANKA, MILOS, THALBERN, LYRA, POPPEN] },
+    { planId: "welcome-to-kordavos", id: "vengeance-of-the-blackthorn", cast: [BRANKA, MILOS, THALBERN, LYRA, POPPEN] },
+    { planId: "welcome-to-kordavos", id: "the-dust-settles", cast: [BRANKA, MILOS, THALBERN, LYRA, POPPEN] },
+  ]
+
+  const thalbernTexts = new Set<string>()
+  for (const e of myrEndings) {
+    const out = heroEpiloguesOf({
+      planId: e.planId,
+      endingEncounterId: e.id,
+      characters: [...e.cast, NPC],
+    })
+    assert.equal(out.length, e.cast.length, `only PCs get epilogues in ${e.id}`)
+    for (const item of out) {
+      assert.ok(item.epithet.length > 0)
+      assert.ok(item.text.length > 40)
+      assert.equal(item.fallen, false)
+    }
+    const t = out.find((x) => x.characterId === "thalbern")
+    if (t) thalbernTexts.add(t.text)
+  }
+  assert.equal(thalbernTexts.size, myrEndings.length, "Thalbern gets a distinct epilogue for every Myr ending")
+})
+
+test("heroEpiloguesOf writes memorial epilogues for fallen heroes, custom hero epilogues, and engine deed flourishes", () => {
+  const fallenBranka: EpilogueHero = { ...BRANKA, dead: true, hitPoints: 0 }
+  const out = heroEpiloguesOf({
+    planId: "welcome-to-kordavos",
+    endingEncounterId: "the-new-dawn",
+    characters: [fallenBranka, CUSTOM],
+    worldState: {
+      flags: { "silverhand.deal": "allied" },
+    },
+    turns: [
+      {
+        encounterId: "final-confrontation",
+        story: [
+          { kind: "roll", by: { step: "roll", character: CUSTOM.id }, character: CUSTOM.id, name: CUSTOM.name, check: "Persuasion", natural: 20, total: 24, dc: 15, success: true },
+          { kind: "roll", by: { step: "roll", character: CUSTOM.id }, character: CUSTOM.id, name: CUSTOM.name, check: "Attack", natural: 20, total: 25, dc: 14, success: true },
+        ],
+      },
+    ],
+  })
+  assert.equal(out.length, 2)
+  assert.equal(out[0].fallen, true)
+  assert.match(out[0].epithet, /Fallen/)
+  assert.match(out[0].text, /Branka Stoneveil/)
+  assert.equal(out[1].fallen, false)
+  assert.match(out[1].text, /Aria Vance/)
+  assert.match(out[1].text, /Silverhand/)
+})
+
+test("heroEpiloguesOf handles custom adventures and empty parties gracefully", () => {
+  const empty = heroEpiloguesOf({ planId: "homebrew", endingEncounterId: "finale", characters: [NPC] })
+  assert.deepEqual(empty, [])
+
+  const custom = heroEpiloguesOf({
+    planId: "homebrew",
+    adventureTitle: "The Sunken Vault",
+    endingEncounterId: "vault-cleared",
+    endingTitle: "Sunlight Above the Reef",
+    characters: [CUSTOM],
+  })
+  assert.equal(custom.length, 1)
+  assert.match(custom[0].text, /The Sunken Vault/)
+  assert.match(custom[0].text, /Sunlight Above the Reef/)
+})

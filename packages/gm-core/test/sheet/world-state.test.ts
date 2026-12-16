@@ -4,6 +4,7 @@ import { activeHotspots } from "../../src/sheet/encounter-mode"
 import { influenceModesForCheck } from "../../src/services/roll-requirement-service"
 import {
   activeVariants,
+  applyIntroVariants,
   applyWorldEffects,
   applyWorldStatePatch,
   carryWorldState,
@@ -150,12 +151,15 @@ test("factionTier, shiftAttitude, influenceRollMode, activeVariants, carryWorldS
   )
 
   const vars = activeVariants(ws, [
-    { when: { dead: "silas" }, skipNpcs: ["silas"], gmNotes: "Silas is dead." },
-    { when: { flag: "oathStone.reachedKordavos" }, gmNotes: "Crate arrived." },
+    { when: { dead: "silas" }, skipNpcs: ["silas"], gmNotes: "Silas is dead.", intro: "No sign of Silas on the pier." },
+    { when: { flag: "oathStone.reachedKordavos" }, gmNotes: "Crate arrived.", intro: "The crate is already downriver." },
   ])
   assert.equal(vars.matched.length, 1)
   assert.equal(vars.skipNpcs.has("silas"), true)
   assert.deepEqual(vars.gmNotes, ["Silas is dead."])
+  assert.deepEqual(vars.intro, ["No sign of Silas on the pier."])
+  assert.equal(applyIntroVariants("Base intro.", vars.intro), "Base intro.\n\nNo sign of Silas on the pier.")
+  assert.equal(applyIntroVariants("Base intro.", []), "Base intro.")
 
   const carried = carryWorldState(ws, {
     "oathStone.reachedKordavos": { type: "boolean", carryToNext: true },

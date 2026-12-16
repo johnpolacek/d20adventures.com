@@ -19,6 +19,13 @@ availableCharacterOptions:
   races: ["Human", "Elf", "Dwarf", "Half-Elf", "Halfling", "Gnome", "Half-Orc"]
   archetypes: ["Fighter", "Barbarian", "Rogue", "Wizard", "Sorcerer", "Cleric", "Paladin", "Bard", "Ranger", "Monk", "Druid", "Warlock"]
 worldFlags:
+  road.approach:
+    type: "enum"
+    values: ["south-gate", "river-bank"]
+    carryToNext: true
+    journal:
+      south-gate: "You walked the Marquis Road openly up to the South Gate of Kordavos."
+      river-bank: "You slipped off the Marquis Road along the Mordava bank to reach Kordavos unseen."
   oathStone.reachedKordavos:
     type: "boolean"
     carryToNext: true

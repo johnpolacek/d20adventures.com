@@ -222,6 +222,11 @@ export default defineSchema({
             })
           )
         ),
+        // The next hosted adventure when a finished hosted party continues the campaign, and its title for the end-card link.
+        nextAdventureId: v.optional(v.id("adventures")),
+        nextPlanTitle: v.optional(v.string()),
+        // The finished hosted adventure this party continued from.
+        previousAdventureId: v.optional(v.id("adventures")),
       })
     ),
     title: v.string(),

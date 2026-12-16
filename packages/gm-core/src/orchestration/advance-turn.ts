@@ -45,7 +45,7 @@ import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
 import { beatsField, roundBeats, sceneFor, storyProse, turnScript, waitsOnAnswer } from "../story/turn"
-import { activeVariants, applyWorldEffects, applyWorldStatePatch, evaluateCondition, isWorldStateEmpty, recordDeaths } from "../story/world-state"
+import { activeVariants, applyIntroVariants, applyWorldEffects, applyWorldStatePatch, evaluateCondition, isWorldStateEmpty, recordDeaths } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import { mapConvexTurnToTurn, rollD20, rollDie } from "../utils/game-utils"
@@ -433,7 +433,8 @@ export function createAdvanceTurn(ports: GmPorts) {
       // before does not read it again: they know the place, and the round's own story has brought them back.
       const nextScene = isTransition ? await sceneFor(ports, { encounterId: nextEncounter.id, characters: opening }) : scene
       const deadIntroIds = new Set(Object.keys(nextWorldState.deadNpcs))
-      const intro = isTransition && !returning ? cleanStory(authoredStory(nextEncounter.sections.intro ?? "", nextScene, deadIntroIds), nextScene, { step: "intro" }) : []
+      const introText = applyIntroVariants(nextEncounter.sections.intro ?? "", nextVariants?.intro)
+      const intro = isTransition && !returning ? cleanStory(authoredStory(introText, nextScene, deadIntroIds), nextScene, { step: "intro" }) : []
       // The loot due as the party moves on, the first time: what the encounter left gives on leaving it, and what the
       // one entered gives on entering it (../sheet/loot). Each item goes to a hero by a plain rule, told as a fact
       // after the round for the one left and after the intro for the one entered.

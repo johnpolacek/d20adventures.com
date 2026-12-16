@@ -66,8 +66,8 @@ export const createAdventure = serverMutation({
   handler: async (ctx, args) => {
     const now = Date.now()
     const parent = args.parentAdventureId ? await ctx.db.get(args.parentAdventureId) : null
-    const seededWorldState =
-      parent?.worldState || args.worldState ? mergeWorldState(parent?.worldState, args.worldState) : undefined
+    // When the caller explicitly provides a filtered carried worldState, preserve it as-is; otherwise inherit parent's.
+    const seededWorldState = args.worldState ?? parent?.worldState
     const seededPartyPack = args.partyPack ?? parent?.partyPack
     const adventureId = await ctx.db.insert("adventures", {
       planId: args.planId,
@@ -279,8 +279,8 @@ export const createAdventureWithFirstTurn = serverMutation({
   handler: async (ctx, args) => {
     const now = Date.now()
     const parent = args.parentAdventureId ? await ctx.db.get(args.parentAdventureId) : null
-    const seededWorldState =
-      parent?.worldState || args.worldState ? mergeWorldState(parent?.worldState, args.worldState) : undefined
+    // When the caller explicitly provides a filtered carried worldState, preserve it as-is; otherwise inherit parent's.
+    const seededWorldState = args.worldState ?? parent?.worldState
     const seededPartyPack = args.partyPack ?? parent?.partyPack
     const adventureId = await ctx.db.insert("adventures", {
       planId: args.planId,

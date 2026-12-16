@@ -1,0 +1,374 @@
+import type { StoryBeat } from "./beats"
+import type { WorldState } from "./world-state"
+
+/**
+ * Deterministic per-hero epilogues shown when an adventure ends.
+ * Reads only structured engine state (ending encounter, hero identity/sheet, death status, worldState flags/factions,
+ * and roll beats) — never runs a model call and never regex-parses player or GM prose.
+ */
+
+export type EpilogueHero = {
+  id: string
+  name: string
+  type: "pc" | "npc"
+  race?: string
+  archetype?: string
+  hitPoints?: number
+  maxHitPoints?: number
+  dead?: boolean
+  status?: string
+  conditions?: ReadonlyArray<string | { id: string }>
+  deathSaves?: { successes: number; failures: number }
+  sheet?: {
+    level?: number
+    background?: string
+    copper?: number
+    items?: Array<{ id?: string; name?: string }>
+  }
+}
+
+export type EpilogueTurn = {
+  encounterId?: string
+  title?: string
+  story?: StoryBeat[]
+  characters?: EpilogueHero[]
+}
+
+export type HeroEpilogue = {
+  characterId: string
+  name: string
+  epithet: string
+  text: string
+  fallen: boolean
+}
+
+const THALBERN = "thalbern"
+const LYRA = "1749159962941"
+const POPPEN = "1749307435667"
+const BRANKA = "branka-stoneveil"
+const MILOS = "milos-radan"
+
+type EndingContext = {
+  planId: string
+  adventureTitle?: string
+  endingEncounterId: string
+  endingTitle?: string
+  worldState?: Partial<WorldState>
+  companionsCount: number
+  nat20s: number
+  rollsPassed: number
+}
+
+function isHeroFallen(hero: EpilogueHero): boolean {
+  if (hero.dead) return true
+  if (hero.status === "dead") return true
+  if ((hero.deathSaves?.failures ?? 0) >= 3) return true
+  if (hero.conditions?.some((c) => (typeof c === "string" ? c : c.id).toLowerCase() === "dead")) return true
+  return false
+}
+
+function firstNameOf(name: string): string {
+  const parts = name.trim().split(" ")
+  return parts[0] || name
+}
+
+function roleLabel(hero: EpilogueHero): string {
+  const parts = [hero.race, hero.archetype].filter((s): s is string => Boolean(s && s.trim()))
+  return parts.length ? parts.join(" ") : "Adventurer"
+}
+
+function heroStats(heroId: string, turns: readonly EpilogueTurn[]): { nat20s: number; rollsPassed: number } {
+  let nat20s = 0
+  let rollsPassed = 0
+  for (const turn of turns) {
+    for (const beat of turn.story ?? []) {
+      if (beat.kind !== "roll") continue
+      if (beat.character !== heroId) continue
+      if (beat.natural === 20) nat20s += 1
+      if (beat.success) rollsPassed += 1
+    }
+  }
+  return { nat20s, rollsPassed }
+}
+
+function fallenEpilogue(hero: EpilogueHero, ctx: EndingContext): HeroEpilogue {
+  const first = firstNameOf(hero.name)
+  const byEnding: Record<string, string> = {
+    "the-new-dawn": `When the bells of Valkara ring over a free Kordavos, Joran speaks ${hero.name}'s name from the balcony beside the fallen of the Covenant. Candles burn in the Grand Square for the ${roleLabel(hero).toLowerCase()} who paid for the dawn.`,
+    "vengeance-of-the-blackthorn": `Beneath the black banners of House Blackthorn, ${hero.name} is counted among the dead of the inner sanctum. Lady Astrid sets a silver laurel at the stone steps — quiet payment for a ${roleLabel(hero).toLowerCase()} who did not walk out.`,
+    "the-dust-settles": `In the Old Grand Library, Sister Danica writes ${hero.name}'s name on the first page of the truce ledger. Both houses know the cold peace holding Kordavos was bought with ${first}'s life.`,
+  }
+  const text =
+    byEnding[ctx.endingEncounterId] ??
+    `${hero.name} did not live to see the road beyond ${ctx.endingTitle || ctx.adventureTitle || "this tale"}. Those who survived carry ${first}'s name into the chapters still ahead.`
+  return {
+    characterId: hero.id,
+    name: hero.name,
+    epithet: `Fallen ${roleLabel(hero)}`,
+    text,
+    fallen: true,
+  }
+}
+
+const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: string }>> = {
+  "preparing-for-the-city": {
+    [THALBERN]: {
+      epithet: "Oathbound Ranger of the Valkarr",
+      text: "With Wollandora's charge bound to his word, Thalbern wraps his longbow in oilcloth and leaves his quiet hearth behind. He follows the Mordava downstream toward the hidden pier, sworn to answer what walks out of the elven vaults.",
+    },
+  },
+  "back-home": {
+    [THALBERN]: {
+      epithet: "Lone Watcher of the Mordava",
+      text: "Thalbern kept his freedom at the Standing Stones, refusing to bend his bow to any druid's vow. Yet the rumor of stolen Valkaran stone will not let him sleep, and by nightfall he sets out down the Mordava on his own terms.",
+    },
+  },
+  "return-to-the-city": {
+    [THALBERN]: {
+      epithet: "Tracker on the Marquis Road",
+      text: "Thalbern climbs out of the river timber onto the busy highway with mud on his boots and the crate's trail clear in his head. The forest has already brought him too close to Kordavos to turn back now.",
+    },
+    [LYRA]: {
+      epithet: "Scholar Beyond the Library Walls",
+      text: "With river water drying in the pages of her spellbook, Lyra walks onto the Marquis Road knowing far more than Blackthorn gold ever paid her to keep quiet. What she felt inside that sealed crate will not wait in the dark.",
+    },
+    [POPPEN]: {
+      epithet: "Opportunist Bound for the Festival",
+      text: "Poppen dusts the river mud off his patchwork waistcoat and falls into step toward the South Gate. A score that big does not vanish on a riverboat — it only gets richer once it reaches the city docks.",
+    },
+  },
+  "the-end": {
+    [THALBERN]: {
+      epithet: "Shadow in the Valkarr Pines",
+      text: "Thalbern vanishes into the cold cedar shade before Blackthorn riders can sweep the bank. Every game trail out of the woods bends south toward Kordavos, and he means to reach the city before the crate disappears behind stone walls.",
+    },
+    [LYRA]: {
+      epithet: "Fugitive of the Mordava Pier",
+      text: "Shivering in the pine shelter, Lyra salvages what dry pages remain of her notes on the Valkaran relic. Silas knows her face now, yet the answers she needs still wait behind Kordavos's South Gate.",
+    },
+    [POPPEN]: {
+      epithet: "Ghost of the Smugglers' Bank",
+      text: "Poppen slips through the brambles without leaving a bootprint behind, grinning despite the empty pockets. The boat beat him downriver, but a halfling who keeps off the road always finds a back way into the Festival.",
+    },
+  },
+  "the-gates-ahead": {
+    [THALBERN]: {
+      epithet: "Forest Scout at the South Gate",
+      text: "Walking in the dust of Dmitri's caravan, Thalbern keeps one hand on his bow-sling as Kordavos's banners come into view. The gate ledger and the three-mark toll are a small price to get inside the walls where the trail leads.",
+    },
+    [LYRA]: {
+      epithet: "Returning Scholar of Kordavos",
+      text: "The towers of the Grand Library rise above the festival pennants ahead. Lyra straightens her travel-stained robes and steps into the gate line, ready to trade road gossip for real archives.",
+    },
+    [POPPEN]: {
+      epithet: "Festival-Bound Halfling",
+      text: "Poppen counts the three marks in his palm and listens to the fiddle music spilling over the South Gate arch. A crowded Harvest Festival is the finest cloak in the March of Davos.",
+    },
+  },
+  "the-river-approach": {
+    [THALBERN]: {
+      epithet: "Silent Arrival at the Eastern Pier",
+      text: "Thalbern steps off the salt-bleached barge without a word to the watch or a mark in any ledger. From the foggy harbor steps, he can smell the river mud and read the dockside warehouses like a forest trail.",
+    },
+    [LYRA]: {
+      epithet: "Unlisted Witness at the Waterfront",
+      text: "Bypassing Sergeant Garlan's gate book suits Lyra well after the night on the Mordava. She climbs the damp waterfront steps unseen, keeping her hood low and her eyes on the Blackthorn counting houses.",
+    },
+    [POPPEN]: {
+      epithet: "Smuggler's Passenger",
+      text: "Poppen flips the quiet ferryman a silver piece and hops ashore with a grin — no toll, no watch sergeant, and no name written down anywhere in Kordavos. Just how a master purloiner likes to open a job.",
+    },
+  },
+  "the-new-dawn": {
+    [BRANKA]: {
+      epithet: "Warden of the Restored Gates",
+      text: "Branka watches the old Valkaran banners rise again above the South Gate arch where her great-grandfather's sigil still bites into the stone. House Stoneveil's oath was never to an empire, and Kordavos remembers who stood its walls.",
+    },
+    [MILOS]: {
+      epithet: "Shepherd of the Valkaran Dawn",
+      text: "Milos raises his bronze compass-star as the temple bells answer across the Grand Square. With the Key in Joran's hand and the old rites unchained, the frontier priest stays to mend a city that finally chose itself.",
+    },
+    [THALBERN]: {
+      epithet: "Relic-Keeper of the Free March",
+      text: "Thalbern stands at the edge of the cheering square, already listening for the quiet of the Valkarr pines. Wollandora's warning has run its course; the stolen stone will not serve Asterian chains, and the ranger's bow can rest — for a season.",
+    },
+    [LYRA]: {
+      epithet: "Archivist of the Unsealed Covenant",
+      text: "With the Old Grand Library thrown open to scholars of every clan, Lyra finally sets her river-stained notes beside the ancient Valkaran codices. The young mage who came for one quiet inspection now shapes the history Kordavos writes next.",
+    },
+    [POPPEN]: {
+      epithet: "Hero of the Lower Districts",
+      text: "Poppen leans against a fountain in the Grand Square, lifting a stolen mug of harvest cider to the cheering crowds. He came to Kordavos hunting a score to make his name — and walked away with songs sung in every tavern from the docks to the Dragonbone.",
+    },
+  },
+  "vengeance-of-the-blackthorn": {
+    [BRANKA]: {
+      epithet: "Iron Shield of the Curfew",
+      text: "Branka tightens the straps of her battered breastplate as Asterian patrols march past the South Gate. Order has held, and her Stoneveil word was kept, yet she watches the black banners over the square with a heavy, unblinking eye.",
+    },
+    [MILOS]: {
+      epithet: "Quiet Confessor Under Imperial Rule",
+      text: "As Valtor chapels are searched and curfews fall over the Lower Districts, Milos keeps his compass-star tucked inside his undyed robes. He stayed on the side of order to spare the city blood — now he walks the dark alleys tending those the peace left behind.",
+    },
+    [THALBERN]: {
+      epithet: "Outsider in Blackthorn's City",
+      text: "Thalbern collects no laurel from Lady Astrid's funeral court. The Key hangs at a Blackthorn throat and Imperial spears line the riverfront; before the curfew bells finish tolling, the ranger slips back toward the timberline of the Valkarr.",
+    },
+    [LYRA]: {
+      epithet: "Patroned Mage of House Blackthorn",
+      text: "Lady Astrid remembers who stood with her house when the sanctum burned, and the doors of the private archives stay open to Lyra by Blackthorn seal. Power and patronage come cleanly in Kordavos — so long as one never forgets who holds the Key.",
+    },
+    [POPPEN]: {
+      epithet: "Survivor of the Tightened Grip",
+      text: "Poppen counts a heavy purse of Blackthorn silver beneath a harbor lantern while Imperial boots clatter on the cobbles above. Curfews make honest men poor and clever halflings wealthy, though even Poppen sleeps with one boot laced.",
+    },
+  },
+  "the-dust-settles": {
+    [BRANKA]: {
+      epithet: "Keeper of the Neutral Peace",
+      text: "Neither Blackthorn gold nor Valtor blood bought Branka's axe, and both houses remember it at the library table. Back beneath the South Gate arch, she stands watch over a city that finally answers to law instead of one family's banner.",
+    },
+    [MILOS]: {
+      epithet: "Witness to the Wayfinder's Truce",
+      text: "Milos stands beside Sister Danica and Bishop Nicolai as the rival houses sign their cold truce in the Old Grand Library. Peace in the March of Davos is always fragile, yet the Church of Valkara holds the balance steady one more year.",
+    },
+    [THALBERN]: {
+      epithet: "Watcher Between Rival Houses",
+      text: "With the Key kept out of both houses' claws, Thalbern lingers only long enough to see the delegates leave the Old Grand Library without steel drawn. His errand from the Mordava is finished, and the northern trail back to the woods lies open.",
+    },
+    [LYRA]: {
+      epithet: "Custodian of the Library Truce",
+      text: "In the hushed stacks of the Old Grand Library, Lyra helps Sister Danica catalog the relics neither house dared claim by force. Both Blackthorns and Valtors watch her with wary respect — a scholar who refused to be anyone's hired tool.",
+    },
+    [POPPEN]: {
+      epithet: "Broker of the Cold Truce",
+      text: "Poppen tips his cap to the Raskov traders already reopening their stalls along the docks. When the great houses lock themselves in a standoff, the Lower Districts breathe easier — and nobody in Kordavos forgets the halfling who tipped the scales.",
+    },
+  },
+}
+
+function customHeroEnding(hero: EpilogueHero, ctx: EndingContext): { epithet: string; text: string } {
+  const first = firstNameOf(hero.name)
+  const role = roleLabel(hero)
+  const bg = hero.sheet?.background ? ` with a ${hero.sheet.background.toLowerCase()}'s eye` : ""
+  const level = hero.sheet?.level && hero.sheet.level > 1 ? ` (Level ${hero.sheet.level})` : ""
+
+  switch (ctx.endingEncounterId) {
+    case "preparing-for-the-city":
+      return {
+        epithet: `Oathbound ${role}${level}`,
+        text: `${hero.name} leaves the Standing Stones bound by Wollandora's charge, following the Mordava downstream toward the hidden smugglers' pier.`,
+      }
+    case "back-home":
+      return {
+        epithet: `Unbound ${role}${level}`,
+        text: `${hero.name} refused the druid's vow at the Standing Stones, yet the whisper of stolen Valkaran stone draws ${first} down the Mordava on ${first}'s own terms.`,
+      }
+    case "return-to-the-city":
+      return {
+        epithet: `Pier Survivor${level}`,
+        text: `Leaving the hidden pier behind at dawn, ${hero.name} steps onto the Marquis Road${bg}, bound for Kordavos's South Gate to run the Blackthorn shipment to ground.`,
+      }
+    case "the-end":
+      return {
+        epithet: `Watcher in the Woods${level}`,
+        text: `${hero.name} slips into the Valkarr timberline to shake pursuit after the pier, knowing every trail out of the forest bends south toward Kordavos.`,
+      }
+    case "the-gates-ahead":
+      return {
+        epithet: `Traveler of the Marquis Road${level}`,
+        text: `${hero.name} walks up to Kordavos's South Gate in plain sight among the festival crowds, ready to sign the watch ledger and step into the city's intrigue.`,
+      }
+    case "the-river-approach":
+      return {
+        epithet: `Unlisted Arrival${level}`,
+        text: `Skipping the South Gate toll by silent river barge, ${hero.name} steps onto Kordavos's foggy eastern docks uncounted and ready for what waits inside the walls.`,
+      }
+    case "the-new-dawn":
+      return {
+        epithet: `Champion of the Valkaran Dawn${level}`,
+        text: `When Joran raises the Key of Ilmarin above the Grand Square, Kordavos remembers ${hero.name} among the ${role.toLowerCase()}s who broke the Asterian grip and gave the March back its old banners.`,
+      }
+    case "vengeance-of-the-blackthorn":
+      return {
+        epithet: `Hand of the Blackthorn Order${level}`,
+        text: `Beneath the black banners and Imperial curfews of Lady Astrid's rule, ${hero.name} walks Kordavos's cobbles with Blackthorn favor earned in blood — and a sharp awareness of what order costs.`,
+      }
+    case "the-dust-settles":
+      return {
+        epithet: `Arbiter of the Wayfinder's Truce${level}`,
+        text: `By keeping the Key of Ilmarin out of both rival houses' hands, ${hero.name} forced Blackthorn and Valtor to the Old Grand Library table — leaving the ${role.toLowerCase()} watched closely, and respected, across Kordavos.`,
+      }
+    default:
+      return {
+        epithet: `${role}${level}`,
+        text: `${hero.name} sees ${ctx.adventureTitle || "the adventure"} through to ${ctx.endingTitle || "its close"}, carrying hard-won stories and scars into whatever road opens next.`,
+      }
+  }
+}
+
+function deedTag(hero: EpilogueHero, ctx: EndingContext): string {
+  const flags = ctx.worldState?.flags ?? {}
+  const first = firstNameOf(hero.name)
+  if (ctx.planId === "welcome-to-kordavos") {
+    if (flags["drake.astridImpressed"] === true && ctx.endingEncounterId === "vengeance-of-the-blackthorn") {
+      return ` Lady Astrid never forgot how ${first} stood fast against the Forest Drake on the docks.`
+    }
+    if (flags["silverhand.deal"] === "allied") {
+      return ` Down by the waterfront, Silverhand's crew still keeps a quiet door open for ${first}.`
+    }
+    if (flags["clanConflict.outcome"] === "compromise" && ctx.endingEncounterId === "the-dust-settles") {
+      return ` Even the elders of Harvest Square point to the truce ${first} brokered as proof peace can hold.`
+    }
+  }
+  if (ctx.nat20s >= 2) {
+    return ` Tales of ${first}'s uncanny luck — ${ctx.nat20s} natural twenties when it counted most — already make the rounds at the hearth.`
+  }
+  if (ctx.companionsCount > 0 && !isHeroFallen(hero)) {
+    return ` Allies met along the road still speak ${first}'s name with loyalty.`
+  }
+  return ""
+}
+
+/**
+ * Produce one deterministic epilogue per hero in the party for a finished adventure.
+ */
+export function heroEpiloguesOf(input: {
+  planId: string
+  adventureTitle?: string
+  endingEncounterId: string
+  endingTitle?: string
+  characters: readonly EpilogueHero[]
+  turns?: readonly EpilogueTurn[]
+  worldState?: Partial<WorldState>
+}): HeroEpilogue[] {
+  const pcs = input.characters.filter((c) => c.type === "pc")
+  if (pcs.length === 0) return []
+  const turns = input.turns ?? []
+  const companionsCount = Object.values(input.worldState?.companions ?? {}).filter((c) => c.active && !c.departed).length
+
+  return pcs.map((hero) => {
+    const stats = heroStats(hero.id, turns)
+    const ctx: EndingContext = {
+      planId: input.planId,
+      adventureTitle: input.adventureTitle,
+      endingEncounterId: input.endingEncounterId,
+      endingTitle: input.endingTitle,
+      worldState: input.worldState,
+      companionsCount,
+      nat20s: stats.nat20s,
+      rollsPassed: stats.rollsPassed,
+    }
+    if (isHeroFallen(hero)) return fallenEpilogue(hero, ctx)
+    const premade = PREMADE_EPILOGUES[input.endingEncounterId]?.[hero.id]
+    const base = premade ?? customHeroEnding(hero, ctx)
+    const extra = deedTag(hero, ctx)
+    return {
+      characterId: hero.id,
+      name: hero.name,
+      epithet: base.epithet,
+      text: `${base.text}${extra}`,
+      fallen: false,
+    }
+  })
+}

@@ -107,6 +107,7 @@ export type EncounterLeaveEffect = WorldStateEffects & {
 
 export type EncounterVariant = {
   when: WorldCondition
+  intro?: string
   gmNotes?: string
   skipNpcs?: string[]
 }
@@ -215,6 +216,7 @@ export const worldConditionSchema: z.ZodType<WorldCondition> = z.lazy(() =>
 
 export const encounterVariantSchema = z.object({
   when: worldConditionSchema,
+  intro: z.string().optional(),
   gmNotes: z.string().optional(),
   skipNpcs: z.array(z.string().min(1)).optional(),
 })
@@ -367,15 +369,24 @@ export function evaluateCondition(state: Partial<WorldState> | undefined, condit
 export function activeVariants(
   state: Partial<WorldState> | undefined,
   variants?: readonly EncounterVariant[]
-): { matched: EncounterVariant[]; skipNpcs: Set<string>; gmNotes: string[] } {
+): { matched: EncounterVariant[]; skipNpcs: Set<string>; gmNotes: string[]; intro: string[] } {
   const matched = (variants ?? []).filter((v) => evaluateCondition(state, v.when))
   const skipNpcs = new Set<string>()
   const gmNotes: string[] = []
+  const intro: string[] = []
   for (const v of matched) {
     for (const id of v.skipNpcs ?? []) skipNpcs.add(id)
     if (v.gmNotes?.trim()) gmNotes.push(v.gmNotes.trim())
+    if (v.intro?.trim()) intro.push(v.intro.trim())
   }
-  return { matched, skipNpcs, gmNotes }
+  return { matched, skipNpcs, gmNotes, intro }
+}
+
+/** Append condition-matched variant intro passages after an encounter's base intro. */
+export function applyIntroVariants(baseIntro: string, variantIntros?: readonly string[]): string {
+  const extras = (variantIntros ?? []).map((s) => s.trim()).filter(Boolean)
+  if (extras.length === 0) return baseIntro
+  return [baseIntro.trim(), ...extras].filter(Boolean).join("\n\n")
 }
 
 export function isValidFlagValue(value: FlagValue, decl: WorldFlagDecl): boolean {
