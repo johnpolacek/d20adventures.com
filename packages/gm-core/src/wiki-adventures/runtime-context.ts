@@ -17,7 +17,7 @@ import { activeVariants, evaluateCondition, type WorldState, worldStateNote, wor
 import type { Turn, TurnCharacter } from "../types/adventure"
 import { CONTINUITY_RULE, KNOWLEDGE_RULE } from "../utils/narrative-utils"
 import type { ContentRef } from "./content-ref"
-import { gmNotesWithRules, pendingRescue } from "./player-safety"
+import { allHeroesDown, allowsNonRescueWhenDown, gmNotesWithRules, pendingRescue } from "./player-safety"
 import type { RuntimeArtifacts, RuntimeEncounter, RuntimeEntityRecord, RuntimeTransition } from "./types"
 
 export type RuntimeTurnRow = {
@@ -120,8 +120,8 @@ export type LlmGameplayContextPacket = {
     // Each transition target's intro, which players read straight after the GM's narrative on that transition.
     nextEncounterIntros: Record<string, string>
     // The rescue the core takes as this round ends unless the GM transitions (./player-safety `pendingRescue`), with the
-    // intro players read straight after the GM's narrative.
-    rescue?: { transition: RuntimeTransition; intro: string }
+    // intro players read straight after the GM's narrative. When `forced` is true, no non-rescue transition is legal.
+    rescue?: { transition: RuntimeTransition; intro: string; forced?: true }
     currentEncounterLinks: RuntimeEncounter["typedLinks"]
   }
   outputContract: {
@@ -144,16 +144,36 @@ export function assembleGameplayContextPacket(args: {
 
   const recentTurns = getRecentTurnsForContext(args.session.allTurns, args.session.currentTurnOrder, args.session.adventureInstanceId)
   const turnStatus = getEncounterTurnStatus(args.session.allTurns, currentEncounter.id, args.session.currentTurnOrder)
+  const liveCharacters = args.session.currentTurn.characters
   // The rescue transition is the core's to take, on health. The model is never offered it.
-  // Any transition whose `requires` predicate is unmet by the current world state is also omitted deterministically.
+  // A hero is down and the rescue waits: the GM is told what its intro tells, so the round's end does not tell it first.
+  // Wollandora drove the Owlbear off in the round's last words, on a stage she was not on, and then again in the intro.
   const rescueEncounterId = args.artifacts.manifest.rescue?.encounterId
+  const rescue = pendingRescue({
+    artifacts: args.artifacts,
+    encounterId: currentEncounter.id,
+    characters: liveCharacters,
+    playedEncounterIds: args.session.allTurns.map((row) => row.encounterId),
+  })
+  const downParty = Boolean(rescue && allHeroesDown(liveCharacters))
+  // Any transition whose `requires` predicate is unmet by the current world state is omitted deterministically.
+  // When every hero is down and a rescue waits, transitions that cannot carry the rescue (or any transition during
+  // combat / with an active foe) are omitted so the GM cannot route an unconscious party past the rescue.
   const openTransitions = args.artifacts.graph.encounterTransitions.filter(
     (transition) =>
       transition.fromEncounterId === currentEncounter.id &&
       transition.publishResolved &&
       transition.toEncounterId !== rescueEncounterId &&
-      evaluateCondition(args.session.worldState, transition.requires)
+      evaluateCondition(args.session.worldState, transition.requires) &&
+      (!downParty ||
+        allowsNonRescueWhenDown({
+          artifacts: args.artifacts,
+          rescueEncounterId: rescue!.toEncounterId,
+          targetEncounterId: transition.toEncounterId,
+          turn: { mode: args.session.currentTurn.mode, characters: liveCharacters },
+        }))
   )
+  const rescueForced = downParty && openTransitions.length === 0
   // A way out waits while a focus moment is still drawing the party in, and one marked `focus` waits for the whole
   // party to be pulled in (../sheet/focus). The GM is told of each, and not offered it.
   const held = heldWays(focusWays(openTransitions, currentEncounter), args.session.currentTurn.focus, args.session.currentTurn.characters)
@@ -164,14 +184,10 @@ export function assembleGameplayContextPacket(args: {
   const effectiveGmNotes = matchedVariants.gmNotes.length
     ? [baseGmNotes, ...matchedVariants.gmNotes].filter(Boolean).join("\n\n")
     : baseGmNotes
-  const liveCharacters = args.session.currentTurn.characters
   // Names of everyone met so far, so a fact known to someone from an earlier scene names them.
   const names = storyNames([...args.session.allTurns.flatMap((t) => t.characters ?? []), ...liveCharacters])
   const npcIds = new Set(currentEncounter.npcRefs.map((ref) => ref.id))
   const liveIds = new Set(liveCharacters.map((character) => character.id))
-  // A hero is down and the rescue waits: the GM is told what its intro tells, so the round's end does not tell it first.
-  // Wollandora drove the Owlbear off in the round's last words, on a stage she was not on, and then again in the intro.
-  const rescue = pendingRescue({ artifacts: args.artifacts, encounterId: currentEncounter.id, characters: liveCharacters, playedEncounterIds: args.session.allTurns.map((row) => row.encounterId) })
   const npcNames = Object.fromEntries(Object.values(args.artifacts.characterSheets.npcs).map((entry) => [entry.sheet.id, entry.sheet.name]))
 
   return {
@@ -293,7 +309,15 @@ export function assembleGameplayContextPacket(args: {
       nextEncounterIntros: Object.fromEntries(
         legalTransitions.map((transition) => [transition.toEncounterId, authoredText(args.artifacts.encounters[transition.toEncounterId]?.sections.intro ?? "", names).trim()])
       ),
-      ...(rescue ? { rescue: { transition: rescue, intro: authoredText(args.artifacts.encounters[rescue.toEncounterId]?.sections.intro ?? "", { ...npcNames, ...names }).trim() } } : {}),
+      ...(rescue
+        ? {
+            rescue: {
+              transition: rescue,
+              intro: authoredText(args.artifacts.encounters[rescue.toEncounterId]?.sections.intro ?? "", { ...npcNames, ...names }).trim(),
+              ...(rescueForced ? { forced: true as const } : {}),
+            },
+          }
+        : {}),
       currentEncounterLinks: currentEncounter.typedLinks,
     },
     outputContract: {
@@ -391,8 +415,11 @@ function linkedRecords(records: Record<string, RuntimeEntityRecord>, encounter: 
  * where the rescue's intro begins.
  */
 function rescueNote(rescue: NonNullable<LlmGameplayContextPacket["graph"]["rescue"]>, currentEncounterId: string): string {
+  const move = rescue.forced
+    ? `A hero is down. The game itself moves the story to '${rescue.transition.toEncounterId}' as this round ends. You do not take it: set nextEncounterId to '${currentEncounterId}' and the game does the rest.`
+    : `A hero is down. If no listed transition condition is met, the game itself moves the story to '${rescue.transition.toEncounterId}' as this round ends. You do not take it: set nextEncounterId to '${currentEncounterId}' and the game does the rest.`
   return `The Rescue:
-A hero is down. If no listed transition condition is met, the game itself moves the story to '${rescue.transition.toEncounterId}' as this round ends. You do not take it: set nextEncounterId to '${currentEncounterId}' and the game does the rest.
+${move}
 Its intro, which players then read straight after your narrative. It has not happened yet:
 ${rescue.intro}
 Your beats then follow the lengths for transitioning, whatever the GM notes call for: carry the story to where that intro begins and stop.

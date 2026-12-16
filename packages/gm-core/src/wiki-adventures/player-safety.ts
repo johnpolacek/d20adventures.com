@@ -1,5 +1,6 @@
 import type { ConditionEntry } from "../sheet/condition-entry"
 import { revived } from "../sheet/death"
+import { hasActiveFoe, type ModeCharacter, modeOf, type ModeTurn } from "../sheet/encounter-mode"
 import type { Sheet } from "../sheet/sheet"
 import { isDead, isDown } from "../utils/turn-actors"
 import type { RuntimeArtifacts, RuntimeManifest, RuntimeTransition } from "./types"
@@ -64,4 +65,30 @@ export function pendingRescue(args: {
 /** The party as the rescue reaches it: every hero at 0 hit points and not dead is back at 1 hit point, conscious. */
 export function rescuedCharacters<T extends Health>(characters: T[]): T[] {
   return characters.map((c) => (c.type === "pc" && isDown(c) && !isDead(c) ? revived(c, 1) : c))
+}
+
+/** Whether every player character in `characters` is down (at 0 hit points or dead), leaving no conscious hero. */
+export function allHeroesDown(characters: readonly Health[]): boolean {
+  const heroes = characters.filter((c) => c.type === "pc")
+  return heroes.length > 0 && heroes.every(isDown)
+}
+
+/**
+ * Whether a non-rescue transition may stay open while every hero is down and a rescue waits.
+ * While an active foe stands or the scene is in combat, no other way out is legal: the rescue always fires.
+ * Outside combat with no active foe (for example, a trail opening before the beast arrives), only a destination that
+ * still carries the rescue, revives the party, or gives a rest stays open.
+ */
+export function allowsNonRescueWhenDown(args: {
+  artifacts: Pick<RuntimeArtifacts, "encounters" | "graph">
+  rescueEncounterId: string
+  targetEncounterId: string
+  turn: Pick<ModeTurn<ModeCharacter>, "mode" | "characters">
+}): boolean {
+  if (hasActiveFoe(args.turn.characters) || modeOf(args.turn) === "combat") return false
+  const target = args.artifacts.encounters[args.targetEncounterId]
+  if (target?.revive || target?.rest) return true
+  return args.artifacts.graph.encounterTransitions.some(
+    (t) => t.fromEncounterId === args.targetEncounterId && t.toEncounterId === args.rescueEncounterId && t.publishResolved
+  )
 }

@@ -14,9 +14,9 @@ import {
   getSectionAndSceneContext,
 } from "../services/advance-turn-prompt-service"
 import { afterFight } from "../sheet/ammunition"
-import { atRoundStart } from "../sheet/death"
+import { atRoundStart, isStable, revived } from "../sheet/death"
 import { isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
-import { activeHotspots, modeOf, nextModeContinuing } from "../sheet/encounter-mode"
+import { activeHotspots, hasActiveFoe, modeOf, nextModeContinuing } from "../sheet/encounter-mode"
 import { focusOn } from "../sheet/focus"
 import { awardHazardLoot, type HazardCharacter, hazardsWords, passiveScan } from "../sheet/hazards"
 import { revealedHotspotIds } from "../sheet/hazards-state"
@@ -34,7 +34,7 @@ import { partyRest, playersChooseHitDice, restName } from "../sheet/rest"
 import { sideOf } from "../sheet/sides"
 import { roundTurns } from "../sheet/spell-rounds"
 import { expireSummonsOnLongRest } from "../sheet/summoned"
-import { advanceRestClock, advanceRoundClock, advanceTransitionClock, expireTimedSpellEffects } from "../sheet/time"
+import { advanceClock, advanceRestClock, advanceRoundClock, advanceTransitionClock, expireTimedSpellEffects, SECONDS_PER_HOUR } from "../sheet/time"
 import { advanceWorldObjectsTime, worldObjectsPromptLines } from "../sheet/world-objects"
 import { authoredStory } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
@@ -55,7 +55,7 @@ import { validateAdventurePatch } from "../wiki-adventures/adventure-patch"
 import { buildLocalWikiTurnCharacters, isLocalWikiFinalEncounter } from "../wiki-adventures/characters"
 import { rescuedCharacters } from "../wiki-adventures/player-safety"
 import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt } from "../wiki-adventures/runtime-context"
-import { validatePacketTransition } from "../wiki-adventures/transition-validator"
+import { type TransitionValidationResult, validatePacketTransition } from "../wiki-adventures/transition-validator"
 
 const encounterProgressionSchema = z.object({
   nextEncounterId: z.string(),
@@ -217,18 +217,25 @@ export function createAdvanceTurn(ports: GmPorts) {
         ),
         packet.outputContract.playerCharacterNames
       )
-      // A way out still waiting on the party is not taken: the party gathers for it instead (../sheet/focus).
-      const gathering = (packet.graph.heldTransitions ?? []).find((way) => way.toEncounterId === llmResult.nextEncounterId)
-      let transition = validatePacketTransition(packet, gathering ? turn.encounterId : llmResult.nextEncounterId)
-      if (!transition.allowed) {
-        throw new Error(`Wiki transition rejected: ${transition.rejectedReason} (${turn.encounterId} -> ${transition.nextEncounterId})`)
-      }
-      // A party with a hero down is rescued only when the encounter would otherwise go on. A fight already won or fled
-      // follows its own transition. The GM was told of this rescue, so its telling stops where the rescue's intro begins.
       const rescue = packet.graph.rescue?.transition
-      if (transition.kind === "continue" && rescue) {
+      const rescueForced = Boolean(packet.graph.rescue?.forced)
+      // A way out still waiting on the party is not taken: the party gathers for it instead (../sheet/focus).
+      const gathering = rescueForced ? undefined : (packet.graph.heldTransitions ?? []).find((way) => way.toEncounterId === llmResult.nextEncounterId)
+      let transition: TransitionValidationResult
+      if (rescue && (rescueForced || llmResult.nextEncounterId === rescue.toEncounterId)) {
         console.log(`[advanceTurn:${requestId}] Rescue triggered: ${turn.encounterId} -> ${rescue.toEncounterId}`)
         transition = { allowed: true, kind: "transition", nextEncounterId: rescue.toEncounterId, transition: rescue }
+      } else {
+        transition = validatePacketTransition(packet, gathering ? turn.encounterId : llmResult.nextEncounterId)
+        if (!transition.allowed) {
+          throw new Error(`Wiki transition rejected: ${transition.rejectedReason} (${turn.encounterId} -> ${transition.nextEncounterId})`)
+        }
+        // A party with a hero down is rescued only when the encounter would otherwise go on. A fight already won or fled
+        // follows its own transition. The GM was told of this rescue, so its telling stops where the rescue's intro begins.
+        if (transition.kind === "continue" && rescue) {
+          console.log(`[advanceTurn:${requestId}] Rescue triggered: ${turn.encounterId} -> ${rescue.toEncounterId}`)
+          transition = { allowed: true, kind: "transition", nextEncounterId: rescue.toEncounterId, transition: rescue }
+        }
       }
       let adventurePatch
       try {
@@ -386,15 +393,36 @@ export function createAdvanceTurn(ports: GmPorts) {
           })
       if (turned) nextWorldState = recordDeaths(nextWorldState, turned.characters, turn.encounterId, currentTurnOrder)
       const settled = turned ? turned.characters.filter((character) => !isDead(character) && !character.fled) : beforeRound
-      // A poison coating whose minute has run dries as the next round opens (../sheet/poisons).
-      const reopened = (rescuing ? rescuedCharacters(settled) : settled)
-        .map(atRoundStart)
-        .map((character) => (character.sheet?.coated ? { ...character, sheet: expireCoatings(character.sheet, currentTurnOrder + 1) } : character))
+      const rescued = rescuing ? rescuedCharacters(settled) : settled
       // Once no foe stands, each hero picks up what they threw and gathers half the ammunition they spent. Leaving the
       // encounter while foes still stand loses what lies there (../sheet/ammunition).
       // Who stands as the round ends: those the GM marked yielded, then what the lasting spells did as it turned.
       const roundEnded = marked(turn.characters as TurnCharacter[]).map((character) => turned?.characters.find((after) => after.id === character.id) ?? character)
       const foesStand = roundEnded.some((character) => sideOf(character) === "foe" && !isDead(character) && !character.fled && !isDown(character))
+      const nextFoesStand = hasActiveFoe(rescued)
+      const livingHeroesAfter = rescued.filter((character) => character.type === "pc" && !isDead(character))
+      // SRD 5.2.1 (p. 29): "A Stable creature that isn't healed regains 1 Hit Point after 1d4 hours."
+      // When every living hero is Stable at 0 hit points and no active foes remain (so no hero could take a turn), pass
+      // 1d4 hours and wake them at 1 hit point rather than soft-locking the adventure.
+      const stableRecoveryHours = !foesStand && !nextFoesStand && livingHeroesAfter.length > 0 && livingHeroesAfter.every(isStable) ? rollDie(4) : 0
+      const recoveredBeats: StoryBeat[] = []
+      const awake = stableRecoveryHours
+        ? rescued.map((character) => {
+            if (character.type !== "pc" || !isStable(character)) return character
+            recoveredBeats.push({
+              kind: "feature",
+              by: { step: "round", character: character.id },
+              character: character.id,
+              name: "Recovered",
+              text: `${character.name} regains consciousness after ${stableRecoveryHours} ${stableRecoveryHours === 1 ? "hour" : "hours"} and wakes with 1 hit point.`,
+            })
+            return revived(character, 1)
+          })
+        : rescued
+      // A poison coating whose minute has run dries as the next round opens (../sheet/poisons).
+      const reopened = awake
+        .map(atRoundStart)
+        .map((character) => (character.sheet?.coated ? { ...character, sheet: expireCoatings(character.sheet, currentTurnOrder + 1) } : character))
       const stillFighting = !isTransition && nextModeContinuing(turn, roundEnded) === "combat"
       const fought = reopened.map((character): { character: TurnCharacter; told?: string } =>
         character.type === "pc" && !stillFighting && (!foesStand || isTransition) ? afterFight(character, !foesStand) : { character }
@@ -479,7 +507,8 @@ export function createAdvanceTurn(ports: GmPorts) {
       const roundClocked = advanceRoundClock(adventure.clock, stillFighting)
       const transitionClocked = isTransition ? advanceTransitionClock(roundClocked.clock) : roundClocked
       const restClocked = rest && nextEncounter.rest ? advanceRestClock(transitionClocked.clock, nextEncounter.rest) : transitionClocked
-      const nextClock = restClocked.clock
+      const recoveredClocked = stableRecoveryHours ? advanceClock(restClocked.clock, stableRecoveryHours * SECONDS_PER_HOUR) : restClocked
+      const nextClock = recoveredClocked.clock
       const deltaSeconds = nextClock.seconds - prevSeconds
       const timedEffects = expireTimedSpellEffects(characters, nextClock.seconds)
       characters = timedEffects.characters
@@ -519,6 +548,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...inspirationBeats,
         ...approvalBeats,
         ...gathered,
+        ...recoveredBeats,
         ...rested,
         ...intro,
         ...lootBeats("intro", entering),

@@ -768,9 +768,10 @@ export function createNpcTurnService(ports: GmPorts) {
           await exitMet({
             settingId: adventure.settingId,
             planId: adventure.planId,
-            turn: { encounterId: now.encounterId, story: now.story, characters: now.characters as TurnCharacter[], focus: now.focus, sceneFacts: now.sceneFacts },
+            turn: { encounterId: now.encounterId, mode: now.mode, story: now.story, characters: now.characters as TurnCharacter[], focus: now.focus, sceneFacts: now.sceneFacts },
             worldState: adventure.worldState,
             summary: adventure.adventureSummaryMarkdown,
+            playedEncounterIds: allTurns.map((t) => t.encounterId),
           })
         ) {
           console.log("[LLM DM] A way out is met: the round ends before", char.name)

@@ -2,10 +2,12 @@ import { z } from "zod"
 import type { GmPorts } from "../ports"
 import type { StoryBeat } from "../story/beats"
 import { type SceneFact } from "../story/scene-state"
+import type { EncounterMode } from "../sheet/encounter-mode"
 import { type Focus, focusWays, heldWays } from "../sheet/focus"
 import { turnScript } from "../story/turn"
 import { evaluateCondition, type WorldState } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
+import { allHeroesDown, allowsNonRescueWhenDown, pendingRescue } from "../wiki-adventures/player-safety"
 
 const exitSchema = z.object({
   met: z.boolean().describe("True only when what has already happened this round fully meets one of the listed conditions, OR cleanly completes the scene's authored objective via an unlisted approach backed by a settled roll, settled scene fact, or world state."),
@@ -127,12 +129,14 @@ export function createExitCheck(ports: GmPorts) {
   return async function exitMet(args: {
     settingId: string
     planId: string
-    turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[]; focus?: Focus; sceneFacts?: SceneFact[] }
+    turn: { encounterId: string; mode?: EncounterMode; story: StoryBeat[]; characters: TurnCharacter[]; focus?: Focus; sceneFacts?: SceneFact[] }
     // The adventure's world state: a way out it gates (`requires`) is open only while its condition holds.
     worldState?: Partial<WorldState>
     // Cumulative adventure summary (e.g. who triggered this encounter in the round before), so exit conditions
     // referencing earlier actors ("whoever caused the disturbance") are judged accurately.
     summary?: string
+    // Encounter IDs played so far, so a rescue that has already played is not treated as pending again.
+    playedEncounterIds?: string[]
   }): Promise<boolean> {
     const { settingId, planId, turn } = args
     if (!ports.content.isWikiAdventure(settingId, planId)) return false
@@ -145,6 +149,25 @@ export function createExitCheck(ports: GmPorts) {
     const open = artifacts.graph.encounterTransitions.filter(
       (way) => way.fromEncounterId === turn.encounterId && way.publishResolved && way.toEncounterId !== rescue && way.toEncounterId !== turn.encounterId && evaluateCondition(args.worldState, way.requires)
     )
+    // When every hero is down and a rescue waits with no other legal way out, the round ends right away so the
+    // rescue fires instead of asking about other exits or letting remaining foes pile on.
+    const rescueTransition = pendingRescue({
+      artifacts,
+      encounterId: turn.encounterId,
+      characters: turn.characters,
+      playedEncounterIds: args.playedEncounterIds ?? [],
+    })
+    if (rescueTransition && allHeroesDown(turn.characters)) {
+      const stillOpen = open.filter((way) =>
+        allowsNonRescueWhenDown({
+          artifacts,
+          rescueEncounterId: rescueTransition.toEncounterId,
+          targetEncounterId: way.toEncounterId,
+          turn,
+        })
+      )
+      if (!stillOpen.length) return true
+    }
     // A way out still waiting on the whole party cannot end the round (../sheet/focus).
     const held = heldWays(encounter ? focusWays(open, encounter) : open, turn.focus, turn.characters)
     const ways = open.filter((way) => !held.has(way.toEncounterId))
