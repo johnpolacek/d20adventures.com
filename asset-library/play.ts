@@ -280,6 +280,8 @@ export async function playedSet(setSpec: unknown, look: Look) {
   const layout = look.valkarr ? (await import("./alternatives/valkarr-forest-trail/layout.json")).default : undefined
   const set = structuredClone(layout ? { ...(setSpec as object), ...layout } : setSpec) as LookSet
   if (look.grandHall) (await import("./alternatives/grand-library")).buildHall(set)
+  if (look.kordavosDocks) (await import("./alternatives/kordavos-docks")).dressDocks(set)
+  if (look.silverSerpent) (await import("./alternatives/silver-serpent-tavern")).dressTavern(set)
   applyLook(set, look, lookParams(look))
   if (look.libraryFittings) {
     if (set.life?.dust) Object.assign(set.life.dust, { count: 145, color: "#c09962" })
@@ -371,9 +373,13 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
         : null
       const removeHome = look.forestHome ? await (await import("./alternatives/forest-home")).dress(stage, look.forestHome) : null
       const removeHall = look.grandHall ? (await import("./alternatives/grand-library")).dressHall(stage, set) : null
+      const removeDocks = look.kordavosDocks ? await (await import("./alternatives/kordavos-docks")).lightDocks(stage, set, look.kordavosDocks) : null
+      const removeTavern = look.silverSerpent ? (await import("./alternatives/silver-serpent-tavern")).lightTavern(stage, set) : null
       if (look.buildId) stage.scene.userData.buildId = look.buildId
       return () => {
         if (look.buildId) delete stage.scene.userData.buildId
+        removeDocks?.()
+        removeTavern?.()
         removeHall?.()
         removeHome?.()
         removeStones?.()

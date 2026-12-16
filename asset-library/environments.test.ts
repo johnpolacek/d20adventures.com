@@ -4,11 +4,73 @@ import { test } from "node:test"
 import { SETS, STAGINGS } from "@d20/stage/sets"
 import { discoverAdventureStage } from "../lib/wiki-adventures/stage-discovery"
 import { asPlayed } from "../scripts/stage-played"
-import { alternativeFor, libraryLook } from "./alternatives"
+import { alternativeFor, comparisonPreview, libraryLook } from "./alternatives"
 import { earlierLook } from "./looks-earlier"
 import { applySurfaces, builtPlay, playedLook, playedSet } from "./play"
 
 const woods = "realm-of-myr/valkarr-forest-trail"
+
+test("the Silver Serpent comparison keeps both previews out of play and preserves the tavern layout", async () => {
+  const key = "realm-of-myr/silver-serpent-tavern"
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  const base = await SETS[key]()
+  const saved = structuredClone(base)
+  assert.equal(playedLook(key), null)
+  assert.equal(libraryLook(key), "codex-6")
+  const look = await comparisonPreview(key, libraryLook(key))
+  const original = await comparisonPreview(key, "original")
+  assert.ok(look?.silverSerpent && original)
+  assert.equal(await comparisonPreview(key, "unknown"), null)
+  const preview = parseSet(await playedSet(base, look))
+  const before = parseSet(await playedSet(base, original))
+  const layout = (set: typeof preview) => {
+    const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
+    return { footprints, anchors, camera: set.camera, marks: set.marks, shots: set.shots, crowd: set.crowd }
+  }
+  assert.deepEqual(layout(preview), layout(before))
+  assert.deepEqual(before, parseSet(saved))
+  assert.equal(preview.rooms[0].spots?.length, 3)
+  assert.ok(preview.rooms[0].probe?.reflections)
+  for (const spec of Object.values(preview.materials)) {
+    if ("map" in spec && spec.map) assert.ok(existsSync(`public${spec.map}`), spec.map)
+  }
+  assert.deepEqual(base, saved)
+})
+
+test("both docks scenes share the same preview without changing the quay, cargo or wrecked docks", async () => {
+  const key = "realm-of-myr/kordavos-docks"
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  const base = await SETS[key]()
+  const saved = structuredClone(base)
+  const preview = await comparisonPreview(key, libraryLook(key))
+  const original = await comparisonPreview(key, "original")
+  assert.ok(preview?.kordavosDocks && original)
+  assert.equal(playedLook(key), null)
+  assert.equal(preview.buildId, "codex-6")
+  assert.equal(await comparisonPreview("realm-of-myr/kordavos-docks-wrecked", "codex-6"), null)
+  assert.ok(existsSync(`public${preview.kordavosDocks.granite}`))
+  const before = parseSet(await playedSet(base, original))
+  const after = parseSet(await playedSet(base, preview))
+  assert.deepEqual(before, parseSet(saved))
+  const layout = (set: typeof before) => {
+    const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
+    const landmarks = set.objects.filter((part) => part.id)
+    return { landmarks, footprints, anchors, camera: set.camera, marks: set.marks, shots: set.shots, paths: set.paths, crowd: set.crowd }
+  }
+  assert.deepEqual(layout(after), layout(before))
+  assert.equal(after.rooms[0].spots?.length, 2)
+  assert.ok(after.rooms[0].probe?.reflections)
+  for (const spec of Object.values(after.materials)) {
+    if ("map" in spec && spec.map) assert.ok(existsSync(`public${spec.map}`), spec.map)
+  }
+  for (const encounter of ["arrival-at-the-docks", "mystery-cargo"]) {
+    const staging = await STAGINGS[`welcome-to-kordavos/${encounter}`]()
+    assert.equal((staging as { set: string }).set, key)
+  }
+  assert.deepEqual(base, saved)
+})
 
 test("Valkarr uses the same Astra layout for play, desktop packages and floor plans", async () => {
   const stage = discoverAdventureStage("realm-of-myr", "the-midnight-summons")

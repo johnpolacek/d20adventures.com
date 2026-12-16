@@ -14,6 +14,8 @@ export interface Look {
   buildId?: string
   libraryFittings?: boolean
   grandHall?: boolean
+  silverSerpent?: boolean
+  kordavosDocks?: { granite: string }
   forestHome?: { canvas: string; woods: string; moss: string; stone: string; relief: string; oak: string; grain: string; foliage: string }
   standingStones?: { foliage: string; granite: string; grain: string }
   valkarr?: { soil: string; soilNormal: string; duff: string; foliage: string; distance: string; granite: string; grain: string }
@@ -159,6 +161,18 @@ export function previewLook(key: string, id?: string) {
 }
 
 export const LOOKS: Record<string, Look> = {
+  // Keep the authored room available beside the new preview. Both use the same cast and cameras.
+  "realm-of-myr/silver-serpent-tavern": {
+    buildId: "original",
+    play: false,
+    params: { paint: "0", isowhole: "1", isolight: "1", isohaze: "1" },
+    open: "arrival",
+    shots: {
+      arrival: { iso: "-0.98,-0.65,17.604,60", isoat: "-0.3,-13,1.9" },
+      counter: { iso: "-47.12,0.75,7.643,56", isoat: "5.2,-4.6,1.6" },
+      chart: { iso: "68.46,-4.55,8.196,58", isoat: "-6,-4.6,2.4" },
+    },
+  },
   "realm-of-myr/old-grand-library": {
     buildId: "codex-6.1",
     libraryFittings: true,
@@ -622,6 +636,17 @@ export const LOOKS: Record<string, Look> = {
       rootMoss: { moss: "#22401a", mossLight: "#3f6a22", lichenAmount: 0 },
     },
     shots: { wide: { iso: "20,25,36,30", isoat: "-3,-2" } },
+  },
+  "realm-of-myr/kordavos-docks": {
+    buildId: "original",
+    play: false,
+    params: { paint: "0", isobox: "-40,-30,40,26", isowhole: "1", isohaze: "1" },
+    open: "arrival",
+    shots: {
+      arrival: { iso: "-107.29,-4.63,55.69,62", isoat: "22,-3,6.5" },
+      ship: { iso: "-40.76,-16.59,19.98,64", isoat: "10,-8,7.5" },
+      warehouse: { iso: "93.01,-0.60,9.51,56", isoat: "-21,10,1.8" },
+    },
   },
   // The Kordavos docks after the drake broke out of the Star of Faelendar's hold, by day. Not played yet: Astrid,
   // Petra and the drake have no figures. The party stands as at the Gates.

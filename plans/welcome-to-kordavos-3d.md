@@ -91,17 +91,17 @@ A set already given a look in an earlier encounter needs only its new figures. A
 
 ### 8. The Old Grand Library
 
-- [ ] Played look for `old-grand-library`
-  - Paused 2026-12-12. The reading tables are in and the first pass of materials and light is built, but that pass has not been captured or judged. Next: capture `hall`, `stacks` and `archives`, then judge them against the painted targets. The targets, round 0 frames and critical features are in John's `~/Desktop/old-grand-library-look/`.
+- [x] Played look for `old-grand-library` (three-storey hall, `codex-6.1`, 82f375e4)
 - [ ] Figure: Sister Danica `sister-danica`
 - [ ] Figure: The Archivist `eldrin-varokich`
 - [ ] Figure: An old scholar `reader-scholar`
 - [ ] Figure: A young acolyte `reader-acolyte`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-old-grand-library&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-old-grand-library&look=play`
 
 ### 9. The Silver Serpent Tavern
 
 - [ ] Played look for `silver-serpent-tavern`
+  - [Codex 6 preview](/settings/realm-of-myr/assets?env=silver-serpent-tavern&view=iso&scene=welcome-to-kordavos/the-silver-serpent-tavern&look=codex-6). Press B for the original. The hall scored 6.3 and the bar 6.2. The floor, candlelight and contact shadows still need work. [Review](../asset-library/scorecards/kordavos-waterfront.md)
 - [ ] Figure: The bartender `harron`
 - [ ] Figure: A burly dockworker `dockworker-boss`
 - [ ] Figure: A dockworker `dockworker-a`
@@ -113,6 +113,7 @@ A set already given a look in an earlier encounter needs only its new figures. A
 ### 10. Arrival at the Docks
 
 - [ ] Played look for `kordavos-docks`
+  - [Codex 6 preview](/settings/realm-of-myr/assets?env=kordavos-docks&view=iso&scene=welcome-to-kordavos/arrival-at-the-docks&look=codex-6). The quay scored 6.0 and Warehouse 14 scored 6.4. The sails, water reflections and cast shadows still need work. [Review](../asset-library/scorecards/kordavos-waterfront.md)
 - [ ] Figure: A grizzled dockworker `loric-windrider`
 - [ ] Figure: A huge tattooed dockworker `tor-marros`
 - [ ] Figure: A dock hand with a pipe `petra-velan`
@@ -120,7 +121,7 @@ A set already given a look in an earlier encounter needs only its new figures. A
 
 ### 11. Mystery Cargo
 
-- Set `kordavos-docks`: look made in an earlier encounter.
+- [Warehouse 14 preview](/settings/realm-of-myr/assets?env=kordavos-docks&view=stage&scene=welcome-to-kordavos/mystery-cargo&look=codex-6&shot=warehouse14) shares the docks set with Arrival.
 - [ ] Figure: A scarred man `scarface-alaric`
 - [ ] Figure: A hired blade `warehouse-thug`
 - [ ] Figure: A hired blade `thug-b`

@@ -66,6 +66,24 @@ const forest: Choice = {
 }
 
 export function alternativeFor(set: string): Choice | undefined {
+  if (set === "realm-of-myr/kordavos-docks")
+    return {
+      id: "codex-6",
+      label: "Codex 6",
+      currentLabel: "Original",
+      latest: true,
+      description: "The Star of Faelendar and Warehouse 14",
+      load: () => import("./alternatives/kordavos-docks"),
+    }
+  if (set === "realm-of-myr/silver-serpent-tavern")
+    return {
+      id: "codex-6",
+      label: "Codex 6",
+      currentLabel: "Original",
+      latest: true,
+      description: "The Silver Serpent Tavern by quay light",
+      load: () => import("./alternatives/silver-serpent-tavern"),
+    }
   if (set === "realm-of-myr/old-grand-library")
     return {
       id: "codex-6",
