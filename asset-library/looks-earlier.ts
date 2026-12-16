@@ -568,3 +568,96 @@ for (const [made, looks, notes] of [
 
 // A set's look as it stood on a day, or the current one.
 export const earlierLook = (set: string, day: string | undefined) => (day ? EARLIER_LOOKS[set]?.find((e) => e.made === day)?.look : undefined)
+
+export const ORIGINAL_TAVERN: Look = {
+  buildId: "original",
+  play: false,
+  params: { paint: "0", isowhole: "1", isolight: "1", isohaze: "1" },
+  open: "arrival",
+  shots: LOOKS["realm-of-myr/silver-serpent-tavern"].shots,
+}
+
+export const ORIGINAL_DOCKS: Look = {
+  buildId: "original",
+  play: false,
+  params: { paint: "0", isobox: "-40,-30,40,26", isowhole: "1", isohaze: "1" },
+  open: "arrival",
+  shots: LOOKS["realm-of-myr/kordavos-docks"].shots,
+}
+
+export const STONES_FABLE: Look = {
+  ...BEFORE_DEC_14["realm-of-myr/old-standing-stones"],
+  buildId: "fable",
+  surfaces: {
+    ground: { wetness: 0.46 },
+    stone: { wetness: 0.58 },
+    stoneBank: { wetness: 0.7 },
+    boulder: { wetness: 0.55 },
+    flagstone: { wetness: 0.65 },
+  },
+}
+
+export const HOME_FABLE: Look = {
+  buildId: "fable",
+  play: true,
+  // The trees over the path are left out, so the cottage is seen from down it.
+  params: { paint: "0", isobox: "-14,-14,14,22", isowhole: "1", isolight: "1.05,0.2", isosky: "9db8e8", isoclear: "0,14,7;0.5,22,8;2,30,8", rings: "thalbern", bloom: "on" },
+  // Stones, shingles and boards the size they are on a cottage: at the set's own sizes, seen from a step away, the
+  // wall was a few big bevelled blocks and the roof a dozen tiles, a toy's.
+  materials: {
+    fieldstone: { block: [0.36, 0.24], joint: 0.05, relief: 0.07, variance: 0.9 },
+    shingles: { block: [0.22, 0.14], joint: 0.03 },
+    logs: { plank: [0.24, 6] },
+    path: { block: [0.55, 0.42], joint: 0.05 },
+  },
+  // The same wood by day. The oak at the door is the set's own tallest tree.
+  trees: {
+    files: "/stage/trees",
+    near: [0, -3],
+    rings: [18, 40],
+    thin: [60, 0.5],
+    taller: 1.2,
+    kinds: { oak: 0.3, pine: 0.26, ash: 0.2, aspen: 0.14, dead: 0.04, sapling: 0.06 },
+    hero: { "front-oak": "oak5" },
+    leaves: { aspen: "ash" },
+    tint: { aspen: "#d4e0a4", bark: "#70757a" },
+  },
+  open: "arrival",
+  shots: {
+    // From the path, low, looking up at the cottage under its oak.
+    arrival: { iso: "7.7,-16.7,13.2,62", isoat: "-0.5,-5,4.5" },
+    // Down the path from the wood.
+    wide: { iso: "8,12,36,38", isoat: "0,-2,3" },
+    // The doorstep, from under the oak's branches.
+    play: { iso: "3,22,20,30", isoat: "-1,-2.5,1" },
+  },
+}
+
+// Patch packs occlusion and roughness in the red and green channels of one linear map.
+const stone = "/stage/textures/stone-field-arm.jpg"
+const oak = "/stage/textures/wood-dark-planks-arm.jpg"
+const plaster = "/stage/textures/plaster-lime-arm.jpg"
+const stoneFinish = { roughnessMap: stone, aoMap: stone, aoIntensity: 0.85, antiTile: 0.88 }
+const oakFinish = { roughnessMap: oak, aoMap: oak, aoIntensity: 0.8, antiTile: 0.52, clearcoat: 0.3, clearcoatRoughness: 0.28 }
+
+export const INN_FABLE: Look = {
+  ...BEFORE_DEC_14[INN],
+  surfaces: {
+    plaster: { roughnessMap: plaster, aoMap: plaster, antiTile: true },
+    innStone: stoneFinish,
+    innFlag: stoneFinish,
+    oak: oakFinish,
+    oakDark: oakFinish,
+    panel: { ...oakFinish, clearcoat: 0.12 },
+    pottery: { clearcoat: 0.55, clearcoatRoughness: 0.2 },
+    jugDark: { clearcoat: 0.48, clearcoatRoughness: 0.24 },
+    floor: { clearcoat: 0.17, clearcoatRoughness: 0.42 },
+    cloth: { sheen: 0.42, sheenColor: "#c48f76", sheenRoughness: 0.78 },
+    hearthSoot: { type: "decal", color: "#160e0a", opacity: 0.82 },
+  },
+  decals: [
+    { material: "hearthSoot", at: [-6.82, 0.84, -0.5], size: [1.6, 0.88], pitch: 90, yaw: 90 },
+    { material: "hearthSoot", at: [-5.08, 0, -0.53], size: [1.62, 2.9], yaw: -8 },
+    { material: "hearthSoot", at: [-4.48, 0, -0.14], size: [1.44, 0.91], yaw: -24 },
+  ],
+}

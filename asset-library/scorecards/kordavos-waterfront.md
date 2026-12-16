@@ -1,10 +1,12 @@
 # The Silver Serpent and Kordavos docks
 
-15 December 2026. Both Codex 6 builds remain in preview. The library opens the new version. Press B for the original. The game keeps its existing sets until each shot scores at least 8 and passes every critical feature.
+15 December 2026. Both Codex 6 builds are the game defaults. Press B in the Asset Library for the originals. All four views remain below the [8/10 target](environment-review.md).
+
+Blind comparisons against the original sets favored Codex 6 in all four views. The daylight on the beams, scales above the bar, harbor reflections and weathered warehouse planks decided the comparisons. A separate review confirmed the cast, landmarks and framing held in all four.
 
 ## The Silver Serpent Tavern
 
-[Preview](/settings/realm-of-myr/assets?env=silver-serpent-tavern&view=iso&scene=welcome-to-kordavos/the-silver-serpent-tavern&look=codex-6) · [Original](/settings/realm-of-myr/assets?env=silver-serpent-tavern&view=iso&scene=welcome-to-kordavos/the-silver-serpent-tavern&look=current)
+[Played](/settings/realm-of-myr/assets?env=silver-serpent-tavern&view=iso&scene=welcome-to-kordavos/the-silver-serpent-tavern&look=codex-6) · [Original](/settings/realm-of-myr/assets?env=silver-serpent-tavern&view=iso&scene=welcome-to-kordavos/the-silver-serpent-tavern&look=original)
 
 The brass pendant and candle wheels lead the eye to the blue arch. Overlapping silver plates follow the sign above Harron. The wall lamp lights the dockworkers by the carved map. The targets used the relit first pass with the cast. Edges within 2 and 8 pixels measured 81% and 95% for the hall, 84% and 97% for the bar.
 
@@ -23,7 +25,7 @@ The preferred lamp angle left one dockworker at 44 in the Balanced map view. The
 
 ## Arrival at the Docks and Mystery Cargo
 
-[Arrival](/settings/realm-of-myr/assets?env=kordavos-docks&view=iso&scene=welcome-to-kordavos/arrival-at-the-docks&look=codex-6) · [Warehouse 14](/settings/realm-of-myr/assets?env=kordavos-docks&view=stage&scene=welcome-to-kordavos/mystery-cargo&look=codex-6&shot=warehouse14) · [Original](/settings/realm-of-myr/assets?env=kordavos-docks&view=iso&scene=welcome-to-kordavos/arrival-at-the-docks&look=current)
+[Arrival](/settings/realm-of-myr/assets?env=kordavos-docks&view=iso&scene=welcome-to-kordavos/arrival-at-the-docks&look=codex-6) · [Warehouse 14](/settings/realm-of-myr/assets?env=kordavos-docks&view=stage&scene=welcome-to-kordavos/mystery-cargo&look=codex-6&shot=warehouse14) · [Original](/settings/realm-of-myr/assets?env=kordavos-docks&view=iso&scene=welcome-to-kordavos/arrival-at-the-docks&look=original)
 
 The ship catches the sun on ochre canvas above the granite quay. A lantern picks out the shed entrance. The back of the warehouse stays dark around the freight. Each target used its encounter's opening camera. Edges within 2 and 8 pixels measured 88% and 98% for the quay, 82% and 97% for the warehouse.
 
@@ -42,7 +44,7 @@ The rebuilds stopped short of the visual target. The next useful work is a chang
 
 ## Renderer checks
 
-Both previews use build ID `codex-6`. Captures used High at device scale 2. The measurements below use the game renderer with the cast. Load time is local development time in seconds. Each row lists its slowest camera, peak calls and triangles, and lowest measured character light. These extremes can occur on different shots.
+Both builds use build ID `codex-6`. Captures used High at device scale 2. The measurements below used the game renderer with the cast before promotion. The ordinary play route then passed all 70 still views on Balanced and High with the same build ID. Load time is local development time in seconds. Each row lists its slowest camera, peak calls and triangles, and lowest measured character light. These extremes can occur on different shots.
 
 | Scene and tier | Motion | Shots | Load | Slowest | FPS | Calls | M triangles | Light |
 | --- | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
@@ -61,11 +63,11 @@ Both previews use build ID `codex-6`. Captures used High at device scale 2. The 
 
 The motion pass initially cost 380 calls on Balanced and 384 on High in the quay view. Batching 20 small skiffs by material and keeping two larger boats separate reduced that to 219 and 223. The hulls, decks and rails still follow the individual buoyancy transforms. They no longer cast separate shadows on the water.
 
-The tavern uses ten lights including three shadow spots. Warehouse 14 uses nine lights including two shadow spots. Both rooms have bounce and reflections. The previews preserved the original footprints, anchors, cameras, paths and story props. No hidden views in 173 tavern, 54 arrival and 67 cargo sight lines. The original blocks on some direct walks remain.
+The tavern uses ten lights including three shadow spots. Warehouse 14 uses nine lights including two shadow spots. Both rooms have bounce and reflections. The builds preserved the original footprints, anchors, cameras, paths and story props. No hidden views in 173 tavern, 54 arrival and 67 cargo sight lines. The original blocks on some direct walks remain.
 
 The B comparison preserved the moved camera position, target and field of view through two switches in both Stage and Isometric for all three encounters. Both local review pages loaded all six comparison images.
 
-The preview cast uses four party figures. Nine tavern, three arrival and four cargo roles still use their existing cards. No new figures were commissioned. The wrecked docks remain separate.
+The cast uses four party figures. Nine tavern, three arrival and four cargo roles still use their existing cards. No new figures were commissioned. The wrecked docks remain separate.
 
 Stage tests and type checking, plan generation and comparison, sight checks, director checks, package checks and the Asset Library tests passed. Root TypeScript and the Vercel guard passed separately. The combined `pnpm typecheck` stopped on existing icon labels in `app/ui/showcase.tsx`.
 

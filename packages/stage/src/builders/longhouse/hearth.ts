@@ -4,11 +4,12 @@ import { M4, TAU, type Vec2 } from "../../kit/geometry"
 import { defineBuilder } from "../types"
 import { Joinery } from "./craft"
 
-export const greatHearth = defineBuilder(z.object({}).strict(), (ctx) => {
+export const greatHearth = defineBuilder(z.object({ roomEmbers: z.boolean().optional() }).strict(), (ctx, p) => {
   const { M, rand } = ctx
   const f = new Joinery(ctx)
+  // Keep the log pile and hearth in the same order as the inn floor plan.
+  ctx.footprint(1.95, 0.25, 0.38, 0.33, 0, 0.6)
   ctx.footprint(0, -0.45, 1.5, 0.45, 0, undefined, 3.5)
-  ctx.footprint(1.87, 0.25, 0.38, 0.33, 0, 0.6)
   // Deep firebox. The shallow segmental arch springs from the two jambs.
   f.box(M.soot, 0, 0.84, -0.785, 2.96, 1.68, 0.23)
   f.box(M.mortar, 0, 2.48, -0.53, 2.79, 1.93, 0.64)
@@ -268,7 +269,9 @@ export const greatHearth = defineBuilder(z.object({}).strict(), (ctx) => {
   }
   // The old sparks have a dedicated batch, visible only in Before. Keep
   // consuming their random stream so the woodpile stays exactly in place.
-  ctx.anchor("hearth-embers", 0, 0.26, -0.16)
+  // The played room has its own ember sources. The standalone comparison needs a local emitter.
+  if (p.roomEmbers) ctx.anchor("fire", 0, 0.35, -0.36)
+  else ctx.anchor("hearth-embers", 0, 0.26, -0.16)
   M.spark.userData.beforeVfxOnly = true
   for (let i = 0; i < 34; i++) f.sphere(M.spark, rand(-0.821, 0.689), rand(0.334, 1.302), rand(-0.297, -0.086), 0.003, rand(0.003, 0.009), 0.003, 5)
 

@@ -951,7 +951,7 @@ export default function PipelinePage() {
               </p>
               <p>
                 We check the other seats at the table, too. At the Dragonbone Inn a tray looked right by the hearth until we saw what it hid from the party. In Valkarr we followed the
-                camera around the owlbear and moved a bank of fog back so it cleared the beast’s face. We compare new builds in the Asset Library before choosing one for play.
+                camera around the owlbear and moved a bank of fog back so it cleared the beast’s face. We aim for 8 out of 10 on every shot. We compare builds in the Asset Library, put the best playable version in the game and keep a list of shots below target for another pass.
                 We check which version the game drew before saving pictures and timing each shot with the cast in place.
               </p>
               <div className="pl-pair">

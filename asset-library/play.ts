@@ -279,6 +279,13 @@ const folderFromModel = (model: string) => model.replace(/\/lod[012]\.glb$/, "")
 export async function playedSet(setSpec: unknown, look: Look) {
   const layout = look.valkarr ? (await import("./alternatives/valkarr-forest-trail/layout.json")).default : undefined
   const set = structuredClone(layout ? { ...(setSpec as object), ...layout } : setSpec) as LookSet
+  if (look.longhouse) {
+    // The room lights, streets outside the windows and story marks belong to the played inn.
+    const houses = set.objects.filter(part => part.type === "house")
+    set.objects = structuredClone(look.longhouse.objects)
+    set.objects.splice(set.objects.findIndex(part => part.id === "hearth"), 0, ...houses)
+    set.materials = { ...set.materials, ...structuredClone(look.longhouse.materials) }
+  }
   if (look.grandHall) (await import("./alternatives/grand-library")).buildHall(set)
   if (look.kordavosDocks) (await import("./alternatives/kordavos-docks")).dressDocks(set)
   if (look.silverSerpent) (await import("./alternatives/silver-serpent-tavern")).dressTavern(set)

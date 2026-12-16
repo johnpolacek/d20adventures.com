@@ -15,6 +15,7 @@ export function treeTrials(set: string) {
     label,
     look: {
       ...base,
+      buildId: id,
       play: false,
       trees: {
         ...trees,
@@ -68,21 +69,21 @@ const forest: Choice = {
 export function alternativeFor(set: string): Choice | undefined {
   if (set === "realm-of-myr/kordavos-docks")
     return {
-      id: "codex-6",
-      label: "Codex 6",
-      currentLabel: "Original",
-      latest: true,
+      id: "original",
+      label: "Original",
+      currentLabel: "Codex 6",
+      previousId: "codex-6",
       description: "The Star of Faelendar and Warehouse 14",
-      load: () => import("./alternatives/kordavos-docks"),
+      load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_DOCKS }),
     }
   if (set === "realm-of-myr/silver-serpent-tavern")
     return {
-      id: "codex-6",
-      label: "Codex 6",
-      currentLabel: "Original",
-      latest: true,
+      id: "original",
+      label: "Original",
+      currentLabel: "Codex 6",
+      previousId: "codex-6",
       description: "The Silver Serpent Tavern by quay light",
-      load: () => import("./alternatives/silver-serpent-tavern"),
+      load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_TAVERN }),
     }
   if (set === "realm-of-myr/old-grand-library")
     return {
@@ -95,24 +96,32 @@ export function alternativeFor(set: string): Choice | undefined {
     }
   if (set === "realm-of-myr/thalberns-forest-home")
     return {
-      id: "astra-6.3",
-      latest: true,
-      label: "Astra 6.3",
-      currentLabel: "Fable 5.2",
+      id: "fable",
+      label: "Fable 5.2",
+      currentLabel: "Astra 6.3",
+      previousId: "astra-6.3",
       description: "Morning at Thalbern’s forest home",
-      load: () => import("./alternatives/forest-home"),
+      load: async () => ({ look: (await import("./looks-earlier")).HOME_FABLE }),
     }
   if (set === "realm-of-myr/old-standing-stones")
     return {
-      id: "astra-6.3",
-      latest: true,
-      label: "Astra 6.3",
-      currentLabel: "Fable 5.2",
+      id: "fable",
+      label: "Fable 5.2",
+      currentLabel: "Astra 6.3",
+      previousId: "astra-6.3",
       description: "The Old Standing Stones at midnight",
-      load: () => import("./alternatives/standing-stones"),
+      load: async () => ({ look: (await import("./looks-earlier")).STONES_FABLE }),
     }
   if (set === "realm-of-myr/valkarr-forest-trail") return forest
-  if (set === "realm-of-myr/dragonbone-inn") return dusk
+  if (set === "realm-of-myr/dragonbone-inn")
+    return {
+      id: "inn-firelight",
+      label: "Fable 5.2",
+      currentLabel: "Astra 6.3",
+      previousId: "astra",
+      description: dusk.description,
+      load: async () => ({ look: (await import("./looks-earlier")).INN_FABLE }),
+    }
   if (set === "realm-of-myr/dragonbone-inn-morning") return { ...dusk, label: "Astra 6.3 · dusk", latest: false } // another time of day, so morning opens on its own
 }
 
@@ -130,6 +139,7 @@ export async function comparisonPreview(set: string, id?: string) {
 export function libraryLook(set: string, asked?: string): string {
   const choice = alternativeFor(set)
   if (asked) {
+    if (set === "realm-of-myr/dragonbone-inn" && asked === "codex") return "current"
     if (choice && asked === choice.formerId) return choice.id
     if (choice && asked === choice.previousId) return "current"
     return asked

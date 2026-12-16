@@ -140,9 +140,11 @@ export const oakTap = defineBuilder(z.object({}).strict(), (ctx) => {
   const f = new Joinery(ctx),
     { M, rand } = ctx
   // Keep the gap into the kitchen west of the counter.
-  ctx.footprint(0.425, -0.25, 2.535, 0.38, 0, 1.08)
+  const left = -5.8 / 2 + 0.85, right = 5.8 / 2
+  const center = (left + right) / 2
+  ctx.footprint(center, -0.25, (right - left) / 2 + 0.06, 0.38, 0, 1.08)
   ctx.footprint(0, -1.7, 2.9, 0.27, 0, undefined, 2.88)
-  const counter = f.local(0.425, 0, 0)
+  const counter = f.local(center, 0, 0)
   counter.block(M.timber, 0, 0.502, -0.313, 4.96, 1, 0.558)
   for (let i = 0; i < 5; i++) {
     const section = counter.local((i - 2) * 0.968, 0, 0)

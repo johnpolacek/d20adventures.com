@@ -1,71 +1,10 @@
-import { interiorLighting } from "@d20/stage/interior-lighting"
 import type { ObjectSpec as Part } from "@d20/stage/spec/set"
 import type { Stage } from "@d20/stage"
 import { contactTexture } from "@d20/stage/figures/standees"
 import * as THREE from "three"
-import { LOOKS, type Look } from "../looks"
 import type { LookSet } from "../play"
 
-const original = LOOKS["realm-of-myr/silver-serpent-tavern"]
-const varnish = { roughness: 0.63, clearcoat: 0.4, clearcoatRoughness: 0.27 }
-
-export const look: Look = {
-  ...original,
-  buildId: "codex-6",
-  silverSerpent: true,
-  params: {
-    ...original.params,
-    isolight: "1.56",
-    isofill: "0",
-    figenv: "1.5",
-    figrim: "bcdfff,0.38",
-    bloom: "off",
-    dof: "off",
-  },
-  atmosphere: {
-    // The arch faces the water. Keep the sun low enough to rake the boards.
-    sun: { direction: [-0.13, 0.4, -0.92], color: "#d1ecff", intensity: 0.96 },
-    hemisphere: { sky: "#b6d6ff", ground: "#806653", intensity: 1.86 },
-    fog: { color: "#70abd3", density: 0.009, start: 7 },
-  },
-  roomLights: [
-    interiorLighting({
-      fixtures: [
-        { kind: "overhead", at: [-1, 3.75, 0.2], target: [-3.4, 0.76, 1.25], color: "#ffc47e", intensity: 41, distance: 8 },
-        { kind: "overhead", at: [-0.5, 2.98, -6.6], target: [0.6, 0.76, -5.8], color: "#ffbf73", intensity: 19, distance: 6 },
-        { kind: "wall", at: [-2.66, 2.73, -3.59], target: [-4.55, 1.72, -2.58], color: "#ffc477", intensity: 21, distance: 5 },
-      ],
-      lights: [
-        { at: [-0.4, 3.9, -10.8], color: "#c0e6ff", intensity: 26, distance: 11, decay: 1.6 },
-        { at: [3.05, 2.45, -3.24], color: "#ffcb8e", intensity: 14, distance: 7, decay: 1.6 },
-        { at: [2.01, 2.61, 0.22], color: "#ffbc70", intensity: 3.2, distance: 6, decay: 1.55 },
-        { at: [0.6, 0.97, -2.33], color: "#ffaf48", intensity: 0.93, distance: 1.4, decay: 2 },
-      ],
-      bounce: 1.06,
-    }),
-  ],
-  surfaces: {
-    oak: { ...varnish, map: "/stage/textures/wood-hewn.jpg", tint: "#dfaa78", size: [0.45, 0.81], relief: 0.021, wear: 2, nails: 1, roughness: 0.49 },
-    oakDark: { ...varnish, map: "/stage/textures/wood-hewn.jpg", tint: "#b58c6b", size: [0.43, 0.86], wear: 1.6 },
-    timber: { map: "/stage/textures/wood-hewn.jpg", tint: "#c3a17e", relief: 0.1, size: [0.48, 1.05], wear: 2.2 },
-    ceiling: { map: "/stage/textures/wood-hewn.jpg", size: [0.5, 0.86], tint: "#74614d", wear: 2 },
-    floor: { map: "/stage/textures/wood-hewn.jpg", size: [0.54, 0.86], tint: "#bfad9d", roughness: 0.62, relief: 0.012, grime: 1.3, variance: 0.41, nails: 1, wear: 2.4 },
-    panel: { ...varnish, map: "/stage/textures/wood-hewn.jpg", tint: "#bc936e", size: [0.52, 0.89], wear: 2 },
-    iron: { color: "#504c49", roughness: 0.42 },
-    brass: { color: "#e4ac61", roughness: 0.32 },
-    pewter: { color: "#b0a99e", roughness: 0.31 },
-    amberSerpent: { glow: 0.28, tint: "#b48963", roughness: 0.93 },
-    bottleGreen: { clearcoat: 0.75, clearcoatRoughness: 0.15 },
-    bottleBrown: { clearcoat: 0.75, clearcoatRoughness: 0.15 },
-    pottery: { color: "#705344", clearcoat: 0.38, clearcoatRoughness: 0.22 },
-    silver: { color: "#a4adbd", roughness: 0.36, metalness: 0.78 },
-    lamp: { emissive: "#ffad4c", emissiveIntensity: 2.5 },
-    candleFlame: { emissive: "#ffae53", emissiveIntensity: 3.4 },
-    smoke: { color: "#b1cbda", opacity: 0.05 },
-  },
-}
-
-// Reuse the hall's own fittings and the forged candle wheels. Only change the cloned preview.
+// Reuse the hall's own fittings and the forged candle wheels. Only change the cloned set.
 export function dressTavern(set: LookSet) {
   Object.assign(set.materials!, { candleHalo: { type: "fire", color: "#ff9a3c", intensity: 0.54, form: "halo" } })
   Object.assign(set.materials!, {

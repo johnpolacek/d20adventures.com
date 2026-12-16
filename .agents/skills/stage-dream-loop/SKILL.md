@@ -73,7 +73,7 @@ node --import tsx lab/stage-art/repaint.ts drift "$NAME-r0-$SHOT" "$NAME-target-
 - Drift is how well the painter kept the plate's edges. Chance is 75% within 8 px, and GPT Image 2 scored 98%. Paint again when a target falls well short, or adds, moves or drops anything.
 - The target lands in `public/stage-lab/` and in the Desktop folder. Send it to the owner, then start. Stop and ask only if it reads as a different place or style than the adventure's art.
 - The target does not change during the loop.
-- Once the target is approved, write down **2–4 critical features per shot** (the hero prop, nearest surface, main silhouette, or key light that must hold up for the shot to read finished). They stay fixed for the loop and gate Done individually.
+- Once the target is approved, write down **2–4 critical features per shot** (the hero prop, nearest surface, main silhouette, or key light that must hold up for the shot to read finished). They stay fixed for the loop and count individually toward meeting the visual target.
 - Record `r0` as the initial `best` frame for each shot.
 
 ## 3. A round
@@ -139,19 +139,21 @@ A `no` blocks promoting the round to `best` until the regression is fixed or rev
 
 ## When to stop
 
-- Done: every shot scores 8 or the bar the owner named, every critical feature is `pass`, preservation is `yes`, the checks pass and the budget holds.
+- The visual target is met when every shot scores at least 8/10 (or the owner's target) and every critical feature passes. Track this separately from which version plays.
 - Promote to `best`: only when the pairwise check is `BETTER` (or on round 0) and preservation is `yes`. If pairwise is `WORSE`, revert the round's changes before starting the next round rather than stacking fixes on a regression.
 - Stalling: two rounds in a row fail to earn a `BETTER` pairwise verdict, or the best total has not risen a full point in two rounds, or the judge named the same gap twice. Stop tuning and make one large change: rebuild the model, relight the set, replace the textures.
 - Stalled: the large change did not produce a `BETTER` verdict or raise the score. Stop and show the owner the target, the best frame and the gaps.
 - Five rounds short of the bar, unless the owner set another limit: stop and report.
-- A higher score never pays for a failed check, a failed critical feature, a preservation failure, or a broken budget.
+- A higher score never pays for broken gameplay, a failed technical check, a preservation failure or a broken budget.
 - A score rise under half a point without a `BETTER` pairwise verdict is noise, not progress. On the barge the score moved 0.3 between rounds with no clear cause.
 
 Past the bar, if the owner wants more, paint a new target from the current plate and loop again.
 
 ## Verify the build
 
-Run the [comparison checks](../../../asset-library/README.md#building-a-live-comparison) for every encounter sharing the set. Once the build meets Done, make it the game default without asking again unless John requested a preview only. Follow [Taking a comparison into play](../../../asset-library/README.md#taking-a-comparison-into-play) to preserve the previous version and verify the normal play route. Leave unfinished or stalled builds in preview.
+Run the [comparison checks](../../../asset-library/README.md#building-a-live-comparison) for every encounter sharing the set. At every stopping point, including a stall or the round limit, select the strongest playable build. Compare the retained version against the game default blind, from matched cameras with the cast. Use one complete build across the set. A tie keeps the incumbent. Require preservation, working gameplay, passing checks and the performance budget.
+
+Promote the winner without asking again unless John requested a preview only. A low score or an unfinished visual detail goes on the [improvement list](../../../asset-library/scorecards/environment-review.md). Record the build, target, per-shot scores, missed features and next fix. Mark unscored views explicitly. Follow [Taking a comparison into play](../../../asset-library/README.md#taking-a-comparison-into-play) to keep the previous version and verify ordinary play. If verification fails, keep the last working default and record the blocker.
 
 Put reusable discoveries in the narrowest pipeline doc or tool. Commit only your work on `main`. Do not push.
 

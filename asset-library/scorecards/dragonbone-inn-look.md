@@ -1,5 +1,7 @@
 # The Dragonbone Inn, played look: scorecard
 
+The scores below cover the earlier room. The [environment review](environment-review.md) tracks the new Astra 6.3 default with Firelight.
+
 Date: 2026-12-11 · Target: the set's own three paintings (`room`, `hearth`, `table`), each from its painting point · Judged by: a fresh agent a round, shown the target, the live frame and nine matched crops at native pixels, and told nothing of what changed
 Evidence: `~/Desktop/dragonbone-inn-dream/`: `target-*`, `dragonbone-inn-r0-*` to `dragonbone-inn-r5b-*`, and `crops/`. Frames are 2700 by 1800, empty of people on both sides, with a second set of each round's frames with the cast in (`-cast-`).
 
@@ -90,7 +92,7 @@ Five rounds short of the bar, so the loop stopped and shipped its best, as the s
 
 ## Firelight, 2026-12-13
 
-[Round 5m](http://localhost:3000/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=2026-12-12) and [Firelight](http://localhost:3000/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=current) are playable in the Asset Library. The dated look restores the old lights. The two links loaded `inn-5m` and `inn-firelight` respectively, with the same opening camera, 14 cast members and no shader errors. Both links use today's renderer. The original screenshots below predate the renderer changes.
+[Round 5m](http://localhost:3000/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=2026-12-12) and [Firelight](http://localhost:3000/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=inn-firelight) are playable in the Asset Library. The dated look restores the old lights. The two links loaded `inn-5m` and `inn-firelight` respectively, with the same opening camera, 14 cast members and no shader errors. Both links use today's renderer. The original screenshots below predate the renderer changes.
 
 The old JSON had eight common room points and the look added three. The evening room now uses six small fills, three spots and one probe. The hearth grazes the stone through a soft procedural map. The chandelier lights the centre table and the lantern lights the wall. Their shadow maps are capped at 1024, 1024 and 512. No added beams. The camera fill, sun and hemisphere are off. One cubemap with 64 by 64 faces supplies the room's indirect light and the reflections on figures and props. Bright pixels take less contact shading. The morning set is untouched.
 

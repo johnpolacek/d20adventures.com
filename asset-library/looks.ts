@@ -6,7 +6,8 @@
 // `params` are the stage lab's own switches (lab/stage-art/viewer.tsx), given to every shot. A shot adds its camera. Whatever the address
 // gives itself wins over both. `materials` changes the set's materials for this view alone: the game's set is untouched.
 
-import type { RoomLights } from "@d20/stage/interior-lighting"
+import { interiorLighting, type RoomLights } from "@d20/stage/interior-lighting"
+import inn from "./alternatives/dragonbone-inn-codex.json"
 import type { TreeSwap } from "./trees"
 
 export interface Look {
@@ -14,6 +15,7 @@ export interface Look {
   buildId?: string
   libraryFittings?: boolean
   grandHall?: boolean
+  longhouse?: { materials: Record<string, { type: string }>; objects: { type: string; id?: string }[] }
   silverSerpent?: boolean
   kordavosDocks?: { granite: string }
   forestHome?: { canvas: string; woods: string; moss: string; stone: string; relief: string; oak: string; grain: string; foliage: string }
@@ -56,13 +58,6 @@ export interface Look {
   // The game plays the set in this look, built, and not in its paintings (play.ts).
   play?: boolean
 }
-
-// Patch packs occlusion and roughness in the red and green channels of one linear map.
-const stone = "/stage/textures/stone-field-arm.jpg"
-const oak = "/stage/textures/wood-dark-planks-arm.jpg"
-const plaster = "/stage/textures/plaster-lime-arm.jpg"
-const stoneFinish = { roughnessMap: stone, aoMap: stone, aoIntensity: 0.85, antiTile: 0.88 }
-const oakFinish = { roughnessMap: oak, aoMap: oak, aoIntensity: 0.8, antiTile: 0.52, clearcoat: 0.3, clearcoatRoughness: 0.28 }
 
 const PIER_TREES: TreeSwap = {
   files: "/stage/trees",
@@ -160,12 +155,65 @@ export function previewLook(key: string, id?: string) {
   return id && look?.play === false && look.buildId === id ? look : null
 }
 
+const varnish = { roughness: 0.63, clearcoat: 0.4, clearcoatRoughness: 0.27 }
+
 export const LOOKS: Record<string, Look> = {
-  // Keep the authored room available beside the new preview. Both use the same cast and cameras.
   "realm-of-myr/silver-serpent-tavern": {
-    buildId: "original",
-    play: false,
-    params: { paint: "0", isowhole: "1", isolight: "1", isohaze: "1" },
+    play: true,
+    buildId: "codex-6",
+    silverSerpent: true,
+    params: {
+      paint: "0",
+      isowhole: "1",
+      isohaze: "1",
+      isolight: "1.56",
+      isofill: "0",
+      figenv: "1.5",
+      figrim: "bcdfff,0.38",
+      bloom: "off",
+      dof: "off",
+    },
+    atmosphere: {
+      // The arch faces the water. Keep the sun low enough to rake the boards.
+      sun: { direction: [-0.13, 0.4, -0.92], color: "#d1ecff", intensity: 0.96 },
+      hemisphere: { sky: "#b6d6ff", ground: "#806653", intensity: 1.86 },
+      fog: { color: "#70abd3", density: 0.009, start: 7 },
+    },
+    roomLights: [
+      interiorLighting({
+        fixtures: [
+          { kind: "overhead", at: [-1, 3.75, 0.2], target: [-3.4, 0.76, 1.25], color: "#ffc47e", intensity: 41, distance: 8 },
+          { kind: "overhead", at: [-0.5, 2.98, -6.6], target: [0.6, 0.76, -5.8], color: "#ffbf73", intensity: 19, distance: 6 },
+          { kind: "wall", at: [-2.66, 2.73, -3.59], target: [-4.55, 1.72, -2.58], color: "#ffc477", intensity: 21, distance: 5 },
+        ],
+        lights: [
+          { at: [-0.4, 3.9, -10.8], color: "#c0e6ff", intensity: 26, distance: 11, decay: 1.6 },
+          { at: [3.05, 2.45, -3.24], color: "#ffcb8e", intensity: 14, distance: 7, decay: 1.6 },
+          { at: [2.01, 2.61, 0.22], color: "#ffbc70", intensity: 3.2, distance: 6, decay: 1.55 },
+          { at: [0.6, 0.97, -2.33], color: "#ffaf48", intensity: 0.93, distance: 1.4, decay: 2 },
+        ],
+        bounce: 1.06,
+      }),
+    ],
+    surfaces: {
+      oak: { ...varnish, map: "/stage/textures/wood-hewn.jpg", tint: "#dfaa78", size: [0.45, 0.81], relief: 0.021, wear: 2, nails: 1, roughness: 0.49 },
+      oakDark: { ...varnish, map: "/stage/textures/wood-hewn.jpg", tint: "#b58c6b", size: [0.43, 0.86], wear: 1.6 },
+      timber: { map: "/stage/textures/wood-hewn.jpg", tint: "#c3a17e", relief: 0.1, size: [0.48, 1.05], wear: 2.2 },
+      ceiling: { map: "/stage/textures/wood-hewn.jpg", size: [0.5, 0.86], tint: "#74614d", wear: 2 },
+      floor: { map: "/stage/textures/wood-hewn.jpg", size: [0.54, 0.86], tint: "#bfad9d", roughness: 0.62, relief: 0.012, grime: 1.3, variance: 0.41, nails: 1, wear: 2.4 },
+      panel: { ...varnish, map: "/stage/textures/wood-hewn.jpg", tint: "#bc936e", size: [0.52, 0.89], wear: 2 },
+      iron: { color: "#504c49", roughness: 0.42 },
+      brass: { color: "#e4ac61", roughness: 0.32 },
+      pewter: { color: "#b0a99e", roughness: 0.31 },
+      amberSerpent: { glow: 0.28, tint: "#b48963", roughness: 0.93 },
+      bottleGreen: { clearcoat: 0.75, clearcoatRoughness: 0.15 },
+      bottleBrown: { clearcoat: 0.75, clearcoatRoughness: 0.15 },
+      pottery: { color: "#705344", clearcoat: 0.38, clearcoatRoughness: 0.22 },
+      silver: { color: "#a4adbd", roughness: 0.36, metalness: 0.78 },
+      lamp: { emissive: "#ffad4c", emissiveIntensity: 2.5 },
+      candleFlame: { emissive: "#ffae53", emissiveIntensity: 3.4 },
+      smoke: { color: "#b1cbda", opacity: 0.05 },
+    },
     open: "arrival",
     shots: {
       arrival: { iso: "-0.98,-0.65,17.604,60", isoat: "-0.3,-13,1.9" },
@@ -432,59 +480,52 @@ export const LOOKS: Record<string, Look> = {
   // and no shafts: the owner turned down pools and beams of light as spotlights, 2026-11-15, and asked for a darker
   // wood. A figure reflects less of its own lit room at night (figenv), or it glows.
   "realm-of-myr/old-standing-stones": {
-    surfaces: {
-      ground: { wetness: 0.46 },
-      stone: { wetness: 0.58 },
-      stoneBank: { wetness: 0.7 },
-      boulder: { wetness: 0.55 },
-      flagstone: { wetness: 0.65 },
-    },
     play: true,
-    params: {
-      paint: "0",
-      isobox: "-16,-14,10,16",
-      isowhole: "1",
-      isolight: "0.9,0.06,0.5",
-      isosky: "7f9cd0",
-      isofill: "0.25",
-      // More of the set's haze than a town keeps: the far bank is bare ground, and the valley wants its distance.
-      isohaze: "0.7",
-      figenv: "0.15",
-      rings: "thalbern,wollandora",
-      bloom: "on",
+    buildId: "astra-6.3",
+    standingStones: {
+      foliage: "/stage/valkarr-forest-trail/woodland.png",
+      granite: "/stage/standing-stones/mossy_rock_baseColor.jpg",
+      grain: "/stage/standing-stones/mossy_rock_displacement.jpg",
     },
-    // Grass a shade nearer the moon's colour: lit from above it went a daylight green.
-    // The stones are weathered granite, pale under the moon, with lichen and moss low on them: dark and deeply bumped,
-    // they read as lumps of clay with moss in blocks. A blade seen from behind took no light and stood black: its base is
-    // lighter.
+    params: {
+      isobox: "-12,-12,12,21",
+      isowhole: "1",
+      isohaze: "1",
+      isofill: "0.57",
+      isovignette: "0.3",
+      paint: "0",
+      bloom: "off",
+      figenv: "0.29",
+      figrim: "a4ceff,0.48",
+    },
+    shots: {
+      wide: { iso: "22,21,30,42", isoat: "-1,1.8,2" },
+      play: { iso: "8,33,32,27", isoat: "0,2" },
+    },
+    atmosphere: {
+      fog: { density: 0.028, color: "#1e344c" },
+      sun: { direction: [0.85, 0.8, -0.08], color: "#accfff", intensity: 2.65 },
+      hemisphere: { sky: "#7798bf", ground: "#273039", intensity: 1.06 },
+      sky: { horizon: "#253956", mid: "#142543", zenith: "#040917", gain: 0.48 },
+    },
     materials: {
-      grass: { tip: "#3f6650", base: "#26392b" },
-      grassTall: { tip: "#4a6c54", base: "#24382b" },
-      ground: { grass: "#2f4f33", moss: "#3a5c30" },
-      stone: { a: "#4e5450", b: "#6d746e", lichen: "#9ba597", mossAmount: 0.4, lichenAmount: 0.6, relief: 0.28 },
-      stoneBank: { a: "#4e5450", b: "#6d746e", lichen: "#9ba597", mossAmount: 0.32, lichenAmount: 0.6, relief: 0.28 },
-      boulder: { a: "#4c534f", b: "#6b726c", relief: 0.3 },
+      stone: { a: "#434547", b: "#878778", mossAmount: 0.56, lichen: "#b2b79a", lichenAmount: 1, relief: 0.31, scale: 1.65 },
+      stoneBank: { a: "#343d43", b: "#838373", mossAmount: 0.65, lichenAmount: 1, relief: 0.35, scale: 1.45 },
+      grass: { base: "#415438", tip: "#729055", backlight: 0.52 },
+      grassTall: { base: "#394d30", tip: "#668b49", backlight: 0.58 },
+      ground: { grass: "#384b30", grassDark: "#1a281e", moss: "#415634", litterAmount: 0.52, relief: 1.1 },
+      mist: { color: "#648cb4", opacity: 0.32 },
+      water: { color: "#071525", ripple: 0.88, reflect: 4.4 },
     },
     trees: {
       files: "/stage/trees",
-      near: [-1.3, 0.4],
-      rings: [18, 40],
-      thin: [70, 0.45],
-      taller: 1.35,
-      kinds: { oak: 0.38, ash: 0.24, pine: 0.16, aspen: 0.1, dead: 0.12 },
-      // No saplings and no open-grown oak about the circle: their leaves hang at the height of an eye.
-      without: ["oak5"],
-      leaves: { aspen: "ash" },
-      tint: { "*": "#8a93a0", aspen: "#c9d6a0", bark: "#77726c" },
-    },
-    open: "arrival",
-    shots: {
-      // From the path, at the height of the grass, looking up at the tallest stone with the moon over the valley.
-      arrival: { iso: "19.2,-16.9,12.7,62", isoat: "-2.5,-2,4.2" },
-      // The circle between the wood and the river, the valley behind it.
-      wide: { iso: "14,5,40,36", isoat: "-1.5,-1,4" },
-      // The circle from above, where the two meet.
-      play: { iso: "25,32,34,22", isoat: "-0.5,1.5" },
+      near: [0, 3],
+      rings: [13, 30],
+      thin: [48, 0.34],
+      taller: 1.25,
+      kinds: { oak: 0.38, pine: 0.3, ash: 0.22, dead: 0.1 },
+      hero: { "river-oak": "oak" },
+      tint: { "*": "#687569", bark: "#858079" },
     },
   },
   "realm-of-myr/valkarr-forest-trail": {
@@ -521,39 +562,58 @@ export const LOOKS: Record<string, Look> = {
       play: { iso: "8,32,36,26", isoat: "0.5,2.5" },
     },
   },
-  // The morning after, so the set's own sun and sky light it, as the Gates'.
+  // The morning after the meeting at the stones.
   "realm-of-myr/thalberns-forest-home": {
     play: true,
-    // The trees over the path are left out, so the cottage is seen from down it.
-    params: { paint: "0", isobox: "-14,-14,14,22", isowhole: "1", isolight: "1.05,0.2", isosky: "9db8e8", isoclear: "0,14,7;0.5,22,8;2,30,8", rings: "thalbern", bloom: "on" },
-    // Stones, shingles and boards the size they are on a cottage: at the set's own sizes, seen from a step away, the
-    // wall was a few big bevelled blocks and the roof a dozen tiles, a toy's.
-    materials: {
-      fieldstone: { block: [0.36, 0.24], joint: 0.05, relief: 0.07, variance: 0.9 },
-      shingles: { block: [0.22, 0.14], joint: 0.03 },
-      logs: { plank: [0.24, 6] },
-      path: { block: [0.55, 0.42], joint: 0.05 },
+    buildId: "astra-6.3",
+    forestHome: {
+      canvas: "/stage/textures/sail-canvas.jpg",
+      woods: "/stage/textures/home-woods.webp",
+      moss: "/stage/standing-stones/mossy_rock_baseColor.jpg",
+      stone: "/stage/textures/stone-field.jpg",
+      relief: "/stage/textures/stone-field-normal.jpg",
+      oak: "/stage/textures/wood-hewn.jpg",
+      grain: "/stage/textures/wood-hewn-normal.jpg",
+      foliage: "/stage/valkarr-forest-trail/woodland.png",
     },
-    // The same wood by day. The oak at the door is the set's own tallest tree.
+    params: {
+      isobox: "-14,-14,14,22",
+      isowhole: "1",
+      isoclear: "0,14,7;0.5,22,8;2,30,8",
+      isohaze: "0.85",
+      isolight: "1.02,0.14",
+      isosky: "bed5e9",
+      isolamps: "1.05,2.35,-2.51,1.35,1.5,ffac53",
+      paint: "0",
+      bloom: "off",
+      figenv: "0.44",
+      figrim: "ffe6bd,0.31",
+      isovignette: "0.22",
+    },
+    shots: { wide: { iso: "-31,21,26,40", isoat: "0,-3,1.8" }, play: { iso: "17,28,22,32", isoat: "0,-1,1.4" } },
+    atmosphere: {
+      sun: { direction: [0.31, 0.525, 0.88], color: "#ffdfb1", intensity: 4.15, shadow: { left: -18, right: 18, top: 18, bottom: -18, near: 10, far: 420 } },
+      hemisphere: { sky: "#cfdef4", ground: "#605238", intensity: 0.72 },
+      fog: { start: 13, density: 0.008, color: "#58736e" },
+      grade: "neutral",
+      wind: 0.33,
+    },
+    materials: {
+      grass: { base: "#324329", tip: "#808f43", backlight: 0.34 },
+      ground: { grass: "#354621", grassDark: "#23341e", moss: "#455730", dry: "#716039", dirt: "#493a29", litterAmount: 0.63, relief: 1.2 },
+    },
     trees: {
       files: "/stage/trees",
-      near: [0, -3],
-      rings: [18, 40],
-      thin: [60, 0.5],
-      taller: 1.2,
-      kinds: { oak: 0.3, pine: 0.26, ash: 0.2, aspen: 0.14, dead: 0.04, sapling: 0.06 },
-      hero: { "front-oak": "oak5" },
-      leaves: { aspen: "ash" },
-      tint: { aspen: "#d4e0a4", bark: "#70757a" },
-    },
-    open: "arrival",
-    shots: {
-      // From the path, low, looking up at the cottage under its oak.
-      arrival: { iso: "7.7,-16.7,13.2,62", isoat: "-0.5,-5,4.5" },
-      // Down the path from the wood.
-      wide: { iso: "8,12,36,38", isoat: "0,-2,3" },
-      // The doorstep, from under the oak's branches.
-      play: { iso: "3,22,20,30", isoat: "-1,-2.5,1" },
+      near: [0, 0],
+      rings: [12, 27],
+      thin: [48, 0.4],
+      girth: [0.72, 0.91],
+      taller: 1.05,
+      tint: { "*": "#c7c999", bark: "#bcae97" },
+      beyond: { count: 200, from: 40, to: 90, height: [14, 26], leaves: 0.25 },
+      bark: { roots: true, moss: "#52552d" },
+      hero: { "front-oak": "oak4" },
+      kinds: { oak: 0.28, ash: 0.2, aspen: 0.15, pine: 0.32, dead: 0.05 },
     },
   },
   // The four places of Covert Cargo, played as the sets already build them: their own sun, sky and haze, with the
@@ -638,9 +698,50 @@ export const LOOKS: Record<string, Look> = {
     shots: { wide: { iso: "20,25,36,30", isoat: "-3,-2" } },
   },
   "realm-of-myr/kordavos-docks": {
-    buildId: "original",
-    play: false,
-    params: { paint: "0", isobox: "-40,-30,40,26", isowhole: "1", isohaze: "1" },
+    play: true,
+    kordavosDocks: { granite: "/stage/textures/inn-granite.webp" },
+    buildId: "codex-6",
+    params: { paint: "0", isobox: "-40,-30,40,26", isowhole: "1", isohaze: "1", isofill: "0.63", figenv: "0.86", figrim: "ffdda1,0.32", bloom: "off", dof: "off" },
+    atmosphere: {
+      sun: { direction: [0.24, 0.55, -0.9], color: "#ffda98", intensity: 5.6 },
+      sky: { horizon: "#ffd6ad", mid: "#a7c9ee", zenith: "#497ec0", clouds: 0.71 },
+      grade: "neutral",
+      hemisphere: { sky: "#c1deff", ground: "#937351", intensity: 1.49 },
+      fog: { color: "#edd7ba", density: 0.0038, start: 39 },
+    },
+    surfaces: {
+      flags: { a: "#817465", b: "#ad9984", c: "#84817d", mortar: "#46372b", dust: 0.04, wetness: 0.72, joint: 0.019, relief: 0.028, roughness: 0.54, variance: 0.49 },
+      paving: { a: "#786855", b: "#988773", c: "#837e75", mortar: "#483f34", dust: 0.025, stones: 0.19, joint: 0.011, relief: 0.024, wetness: 0.7, worn: 1, roughness: 0.6 },
+      door: { map: "/stage/textures/wood-hewn.jpg", size: [0.49, 1.15], tint: "#b99673", nails: 1, relief: 0.042, wear: 2.3 },
+      iron: { color: "#5a5553", roughness: 0.39 },
+      brass: { color: "#c38943", roughness: 0.3 },
+      gilt: { color: "#ffc056", roughness: 0.27, metalness: 0.62 },
+      band: { color: "#17443d", roughness: 0.38, clearcoat: 0.4 },
+      crate: { a: "#937353", b: "#ad8660", c: "#9a8469", wear: 2, relief: 0.026 },
+      crateDark: { a: "#67533d", b: "#76573f", wear: 1.7 },
+      shaft: { opacity: 0.008 },
+      ground: { wetness: 0.64, grime: 0.62, variance: 0.48, dust: 0.32 },
+      hull: { map: "/stage/textures/wood-hewn.jpg", tint: "#96714e", wear: 1.9, nails: 0.84, roughness: 0.61 },
+      sail: { tint: "#ffba6c", roughness: 0.82 },
+      floor: { wear: 1.8, nails: 0.95, relief: 0.014, roughness: 0.72 },
+      boards: { map: "/stage/textures/boards-weathered.jpg", tint: "#b08360", size: [0.47, 1.25], variance: 0.48, wear: 2.6, nails: 1, relief: 0.04 },
+      crateOak: { tint: "#cbb493", roughness: 0.64 },
+      water: { color: "#225966", ripple: 2.5, mirror: 0.97, reflect: 2.55 },
+    },
+    roomLights: [
+      interiorLighting({
+        fixtures: [
+          { kind: "wall", at: [-25.52, 1.32, 8.22], target: [-28.9, 0.8, 9.1], color: "#ffb568", intensity: 11, distance: 5 },
+          { kind: "overhead", at: [-20.85, 3.55, 10], target: [-25, 0, 10], color: "#ffe0b1", intensity: 28, distance: 7 },
+        ],
+        lights: [
+          { at: [-25.11, 1.31, 8.23], color: "#ffb866", intensity: 4, distance: 4 },
+          { at: [-21.4, 2.4, 10], color: "#ffe2b8", intensity: 5, distance: 5 },
+          { at: [-27.6, 2.6, 12.4], color: "#bcdaff", intensity: 2, distance: 4 },
+        ],
+        bounce: 0.74,
+      }),
+    ],
     open: "arrival",
     shots: {
       arrival: { iso: "-107.29,-4.63,55.69,62", isoat: "22,-3,6.5" },
@@ -671,25 +772,10 @@ export const LOOKS: Record<string, Look> = {
     },
   },
   "realm-of-myr/dragonbone-inn": {
-    surfaces: {
-      plaster: { roughnessMap: plaster, aoMap: plaster, antiTile: true },
-      innStone: stoneFinish,
-      innFlag: stoneFinish,
-      oak: oakFinish,
-      oakDark: oakFinish,
-      panel: { ...oakFinish, clearcoat: 0.12 },
-      pottery: { clearcoat: 0.55, clearcoatRoughness: 0.2 },
-      jugDark: { clearcoat: 0.48, clearcoatRoughness: 0.24 },
-      floor: { clearcoat: 0.17, clearcoatRoughness: 0.42 },
-      cloth: { sheen: 0.42, sheenColor: "#c48f76", sheenRoughness: 0.78 },
-      hearthSoot: { type: "decal", color: "#160e0a", opacity: 0.82 },
-    },
-    decals: [
-      { material: "hearthSoot", at: [-6.82, 0.84, -0.5], size: [1.6, 0.88], pitch: 90, yaw: 90 },
-      { material: "hearthSoot", at: [-5.08, 0, -0.53], size: [1.62, 2.9], yaw: -8 },
-      { material: "hearthSoot", at: [-4.48, 0, -0.14], size: [1.44, 0.91], yaw: -24 },
-    ],
-    buildId: "inn-firelight",
+    buildId: "astra",
+    // Keep Firelight's common-room rig and cameras with the longhouse furnishings.
+    longhouse: { materials: inn.dressing.materials, objects: inn.dressing.objects },
+    edit: { hearth: { roomEmbers: true } },
     play: true,
     // The common room carries its own lights. Its captured reflections are
     // much dimmer than the figure studio, especially on dark leather.
@@ -701,8 +787,7 @@ export const LOOKS: Record<string, Look> = {
       figenv: "2",
       figrim: "9fb4e0,0.35",
     },
-    // Keep the deep blue panes. The room probe supplies the bounce.
-    materials: { fire: { intensity: 1.7 }, innEmber: { emissiveIntensity: 1.15 } },
+    // The room probe supplies the bounce.
     atmosphere: {
       sun: { direction: [0.2, 0.86, 0.47], color: "#9fb4e0", intensity: 0 },
       hemisphere: { intensity: 0 },

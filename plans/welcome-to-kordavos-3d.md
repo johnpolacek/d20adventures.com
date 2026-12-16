@@ -25,6 +25,8 @@ The party's places are slots: whoever plays takes them, and only a premade keeps
 
 A set already given a look in an earlier encounter needs only its new figures. A cast member made earlier needs nothing.
 
+Track scores and unfinished visual details in the [environment review](../asset-library/scorecards/environment-review.md). The checkboxes below track what plays.
+
 ## Encounters, in story order
 
 ### 1. The Gates of Kordavos
@@ -63,7 +65,7 @@ A set already given a look in an earlier encounter needs only its new figures. A
 
 ### 5. The Dragonbone Inn
 
-- [x] Played look for `dragonbone-inn` (judged 4.5 to 6 of 10, short of its 7.5: `asset-library/scorecards/dragonbone-inn-look.md`)
+- [x] Played look for `dragonbone-inn` ([Astra 6.3 with Firelight](/settings/realm-of-myr/assets?env=dragonbone-inn&view=stage&scene=welcome-to-kordavos/the-dragonbone-inn&look=astra), pending a new score). Press B for [the previous room](../asset-library/scorecards/dragonbone-inn-look.md).
 - [ ] Figure: Bram `bram`
 - [ ] Figure: The bard `bard`
 - [ ] Figure: A laughing merchant `patron-merchant`
@@ -100,33 +102,33 @@ A set already given a look in an earlier encounter needs only its new figures. A
 
 ### 9. The Silver Serpent Tavern
 
-- [ ] Played look for `silver-serpent-tavern`
-  - [Codex 6 preview](/settings/realm-of-myr/assets?env=silver-serpent-tavern&view=iso&scene=welcome-to-kordavos/the-silver-serpent-tavern&look=codex-6). Press B for the original. The hall scored 6.3 and the bar 6.2. The floor, candlelight and contact shadows still need work. [Review](../asset-library/scorecards/kordavos-waterfront.md)
+- [x] Played look for `silver-serpent-tavern`
+  - [Codex 6](/settings/realm-of-myr/assets?env=silver-serpent-tavern&view=iso&scene=welcome-to-kordavos/the-silver-serpent-tavern&look=codex-6). Press B for the original. The hall scored 6.3 and the bar 6.2. The floor, candlelight and contact shadows still need work. [Review](../asset-library/scorecards/kordavos-waterfront.md)
 - [ ] Figure: The bartender `harron`
 - [ ] Figure: A burly dockworker `dockworker-boss`
 - [ ] Figure: A dockworker `dockworker-a`
 - [ ] Figure: A dockworker `dockworker-b`
 - [ ] Figure: A smuggler in a tricorn `smuggler`
 - Figures from earlier: A river sailor, A hooded stranger, A cloaked woman, A laughing merchant
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-silver-serpent-tavern&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-silver-serpent-tavern&look=play`
 
 ### 10. Arrival at the Docks
 
-- [ ] Played look for `kordavos-docks`
-  - [Codex 6 preview](/settings/realm-of-myr/assets?env=kordavos-docks&view=iso&scene=welcome-to-kordavos/arrival-at-the-docks&look=codex-6). The quay scored 6.0 and Warehouse 14 scored 6.4. The sails, water reflections and cast shadows still need work. [Review](../asset-library/scorecards/kordavos-waterfront.md)
+- [x] Played look for `kordavos-docks`
+  - [Codex 6](/settings/realm-of-myr/assets?env=kordavos-docks&view=iso&scene=welcome-to-kordavos/arrival-at-the-docks&look=codex-6). The quay scored 6.0 and Warehouse 14 scored 6.4. The sails, water reflections and cast shadows still need work. [Review](../asset-library/scorecards/kordavos-waterfront.md)
 - [ ] Figure: A grizzled dockworker `loric-windrider`
 - [ ] Figure: A huge tattooed dockworker `tor-marros`
 - [ ] Figure: A dock hand with a pipe `petra-velan`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/arrival-at-the-docks&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/arrival-at-the-docks&look=play`
 
 ### 11. Mystery Cargo
 
-- [Warehouse 14 preview](/settings/realm-of-myr/assets?env=kordavos-docks&view=stage&scene=welcome-to-kordavos/mystery-cargo&look=codex-6&shot=warehouse14) shares the docks set with Arrival.
+- [Warehouse 14](/settings/realm-of-myr/assets?env=kordavos-docks&view=stage&scene=welcome-to-kordavos/mystery-cargo&look=codex-6&shot=warehouse14) shares the docks set with Arrival.
 - [ ] Figure: A scarred man `scarface-alaric`
 - [ ] Figure: A hired blade `warehouse-thug`
 - [ ] Figure: A hired blade `thug-b`
 - [ ] Figure: A hired blade `thug-c`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/mystery-cargo&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/mystery-cargo&look=play`
 
 ### 12. The Beast Escapes
 
