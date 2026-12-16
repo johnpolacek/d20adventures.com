@@ -228,7 +228,11 @@ export default async function AdminPage() {
                       const status = game.status ?? "active"
                       return (
                         <tr key={game._id}>
-                          <td>{titleOf(game.planId)}</td>
+                          <td>
+                            <Link className="up-link" href={`/admin/adventures/${game._id}`}>
+                              {titleOf(game.planId)}
+                            </Link>
+                          </td>
                           <td>
                             {people}
                             {ai > 0 && <span className="up-small"> + {ai} AI</span>}

@@ -2,6 +2,7 @@ import type { User } from "@clerk/nextjs/server"
 import { clerkClient } from "@clerk/nextjs/server"
 import { hostSeenOnline } from "@d20/gm-core/host/table"
 import type { Metadata } from "next"
+import Link from "next/link"
 import type { CSSProperties } from "react"
 import { getAllAdventuresAdmin } from "@/app/_actions/admin/get-all-adventures"
 import { DeleteAdventureButton } from "@/components/admin/delete-adventure-button"
@@ -137,7 +138,11 @@ export default async function AdminAdventuresPage() {
                     return (
                       <tr key={adventure._id} className={index < 40 ? "enter-fade" : undefined} style={{ "--i": Math.min(index, 8) } as CSSProperties}>
                         <td>
-                          <div>{adventure.title}</div>
+                          <div>
+                            <Link className="up-link font-medium" href={`/admin/adventures/${adventure._id}`}>
+                              {adventure.title}
+                            </Link>
+                          </div>
                           <div className="up-small font-mono !text-xs">{adventure._id}</div>
                         </td>
                         <td>
@@ -179,8 +184,11 @@ export default async function AdminAdventuresPage() {
                         </td>
                         <td align="right">
                           <div className="flex items-center justify-end gap-2">
-                            <a className="up-btn is-xs" href={`/settings/${adventure.settingId}/${adventure.planId}/${adventure._id}`} target="_blank" rel="noopener noreferrer">
-                              View
+                            <Link className="up-btn is-xs" href={`/admin/adventures/${adventure._id}`}>
+                              Summary
+                            </Link>
+                            <a className="up-btn is-ghost is-xs" href={`/settings/${adventure.settingId}/${adventure.planId}/${adventure._id}`} target="_blank" rel="noopener noreferrer">
+                              Stage
                             </a>
                             <DeleteAdventureButton adventureId={adventure._id} title={adventure.title} />
                           </div>

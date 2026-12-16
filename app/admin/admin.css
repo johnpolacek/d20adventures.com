@@ -137,3 +137,122 @@ textarea.up-field.is-auto {
 .up-plan-editor .up-label {
   margin-bottom: 6px;
 }
+
+/*
+ * Game chronicle: an admin summary of what happened in a player's game, laid out in Ledger's paper tones so player
+ * actions, GM narration, dice rolls and class features scan cleanly in both light and dark looks.
+ */
+.up-chronicle-scene {
+  border-top: 1px solid var(--up-line);
+}
+.up-chronicle-scene:first-child {
+  border-top: 0;
+}
+.up-chronicle-scene-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 14px 20px;
+  background: var(--up-raise);
+  border-bottom: 1px solid var(--up-line);
+}
+.up-chronicle-scene-head h3 {
+  margin: 0;
+  font-family: var(--up-serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--up-strong);
+}
+.up-chronicle-round {
+  padding: 18px 20px;
+  border-top: 1px solid var(--up-line);
+}
+.up-chronicle-round:first-of-type {
+  border-top: 0;
+}
+.up-chronicle-round-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-family: var(--up-ui);
+  font-size: 12px;
+  color: var(--up-faint);
+}
+.up-chronicle-round-num {
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--up-muted);
+}
+.up-chronicle-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 72ch;
+}
+.up-chronicle-prose {
+  margin: 0;
+  font-family: var(--up-serif);
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--up-text);
+  text-wrap: pretty;
+}
+.up-chronicle-reply {
+  padding: 10px 14px;
+  border: 1px solid var(--up-line);
+  border-left: 3px solid var(--up-accent);
+  border-radius: 6px;
+  background: var(--up-raise);
+}
+.up-chronicle-reply-who {
+  margin: 0 0 3px;
+  font-family: var(--up-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--up-accent);
+}
+.up-chronicle-reply-text {
+  margin: 0;
+  font-family: var(--up-ui);
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--up-strong);
+}
+.up-chronicle-roll {
+  padding: 8px 12px;
+  border: 1px solid var(--up-line);
+  border-left: 3px solid var(--up-line-strong);
+  border-radius: 6px;
+  background: var(--up-code);
+  font-family: var(--up-ui);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--up-text);
+}
+.up-chronicle-roll.is-good {
+  border-left-color: var(--up-good);
+}
+.up-chronicle-roll.is-bad {
+  border-left-color: var(--up-bad);
+}
+.up-chronicle-roll.is-crit {
+  border-left-color: var(--up-gold);
+}
+.up-chronicle-feature {
+  padding: 8px 12px;
+  border: 1px solid var(--up-line);
+  border-left: 3px solid var(--up-gold);
+  border-radius: 6px;
+  background: var(--up-raise);
+  font-family: var(--up-ui);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--up-text);
+}
