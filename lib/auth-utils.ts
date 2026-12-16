@@ -5,8 +5,17 @@ export function isClerkConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY)
 }
 
+export function getAdminUserIds(): Set<string> {
+  return new Set(
+    (process.env.ADMIN_USER_IDS ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean)
+  )
+}
+
 export function isAdminConfigured(): boolean {
-  return Boolean(process.env.ADMIN_USER_IDS)
+  return getAdminUserIds().size > 0
 }
 
 export function isDev(): boolean {
@@ -33,11 +42,8 @@ export async function isAdmin(userId?: string): Promise<boolean> {
       return false
     }
 
-    // Get the list of admin user IDs from environment variables
-    const adminUserIds = process.env.ADMIN_USER_IDS?.split(",") || []
-
     // Check if the user's ID is in the admin list
-    return adminUserIds.includes(userIdToCheck)
+    return getAdminUserIds().has(userIdToCheck)
   } catch (error) {
     console.error("Error checking admin status:", error)
     return false
@@ -54,11 +60,7 @@ export function isUserAdmin(userId: string | null): boolean {
     return false
   }
 
-  // Get the list of admin user IDs from environment variables
-  const adminUserIds = process.env.ADMIN_USER_IDS?.split(",") || []
-
-  // Check if the provided user ID is in the admin list
-  return adminUserIds.includes(userId)
+  return getAdminUserIds().has(userId)
 }
 
 export type AdminCheckResult = {
@@ -103,15 +105,15 @@ export async function requireAdmin(): Promise<AdminCheckResult> {
   }
 
   // Get the list of admin user IDs
-  const adminUserIds = process.env.ADMIN_USER_IDS?.split(",") || []
+  const adminUserIds = getAdminUserIds()
 
   // In development, if no admin IDs are configured, return a special status
-  if (process.env.NODE_ENV === "development" && (!adminUserIds.length || adminUserIds[0] === "")) {
+  if (process.env.NODE_ENV === "development" && adminUserIds.size === 0) {
     return { isAdmin: false, userId, requiresSetup: true }
   }
 
   // If the user is not an admin, redirect in production, return status in development
-  if (!adminUserIds.includes(userId)) {
+  if (!adminUserIds.has(userId)) {
     if (process.env.NODE_ENV === "production") {
       redirect("/")
     }

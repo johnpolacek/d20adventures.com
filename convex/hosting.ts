@@ -66,6 +66,33 @@ export const getHostPresence = query({
   },
 })
 
+/** Active linked desktop devices and latest host heartbeats, for the admin games desk. */
+export const adminHostSummary = query({
+  args: { secret: v.string() },
+  handler: async (ctx, { secret }) => {
+    requireServer(secret)
+    const [devices, presence] = await Promise.all([
+      ctx.db.query("devices").order("desc").collect(),
+      ctx.db.query("hostPresence").collect(),
+    ])
+    return {
+      devices: devices
+        .filter((row) => row.revokedAt === undefined)
+        .map((row) => ({
+          _id: row._id,
+          userId: row.userId,
+          name: row.name,
+          createdAt: row.createdAt,
+          lastSeenAt: row.lastSeenAt,
+        })),
+      presence: presence.map((row) => ({
+        adventureId: row.adventureId,
+        seenAt: row.seenAt,
+      })),
+    }
+  },
+})
+
 export const setHost = mutation({
   args: {
     secret: v.string(),
