@@ -16,6 +16,16 @@ npcs:
     behavior: "Aggressively attacks any perceived threat. Will fight until heavily wounded or driven off."
     initialInitiative: 1
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/owlbear-confrontation.png"
+hotspots:
+  - id: "sunken-barrow-ravine"
+    kind: "exit"
+    label: "Mossy Creek Ravine"
+    prompt: "Slip off the trail down the mossy creek ravine toward the old sunken barrow"
+    note: "A narrow, root-tangled creek hollow off the east edge of the trail leading toward a mossy Valkaran barrow — a way to break off and evade the owlbear."
+    to: "the-sunken-barrow"
+    at: [6.0, 5.5]
+    radius: 2.2
+    height: 1.8
 tagOptions:
   - id: "ranger-owlbear-sign"
     label: "Read the Owlbear's Territorial Stance"

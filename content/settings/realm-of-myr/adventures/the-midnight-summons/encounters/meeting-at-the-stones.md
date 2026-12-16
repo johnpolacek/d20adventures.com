@@ -31,6 +31,23 @@ secrets:
           valueCp: 1500
     summary: "Fresh boot-drag furrows lead down to the river, and a snapped Faelendarian silver leaf-clasp lies caught in the mossy roots — proof the relic thieves passed directly beneath the stones."
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/meeting-at-the-stones.png"
+hotspots:
+  - id: "tallStone"
+    kind: "prop"
+    label: "Central Standing Stone"
+    prompt: "Inspect the weathered central standing stone and its mossy roots for carvings or tracks"
+    note: "The tallest of the ancient Valkaran menhirs, its mossy base sloping down toward the river."
+    at: [-3.0, 0.4]
+    radius: 2.0
+    height: 2.6
+  - id: "riverbank"
+    kind: "place"
+    label: "Mordava Riverbank"
+    prompt: "Check the muddy riverbank below the stones for signs of whoever passed tonight"
+    note: "The damp, root-tangled slope running down to the dark waters of the Mordava."
+    at: [4.0, -3.5]
+    radius: 2.2
+    height: 1.6
 tagOptions:
   - id: "acolyte-valkaran-liturgy"
     label: "Invoke the Old Standing Rite"
@@ -50,7 +67,7 @@ tagOptions:
 
 ## GM Notes
 
-Wollandora explains the situation once, on her first turn, before anything else. If Thalbern has asked about the relics, the boat or Kordavos already, she explains first and then answers only what her explanation left out. She says: "Valkaran relics were stolen from the elves' vaults. Tonight a Valkaran boat slipped toward Kordavos, crewed by Faelendar elves." She nods toward the river. "Unseen boats moor at the old smugglers' pier on the quiet fork. Watch it, learn who buys, and find the relics. Will you go?"
+Wollandora explains the situation once, on her first turn, before anything else. If Thalbern has asked about the relics, the boat, Kordavos, or the Standing Stones already, she explains first and then answers briefly what her explanation left out. She says: "Valkaran relics were stolen from the elves' vaults. Tonight a Valkaran boat slipped toward Kordavos, crewed by Faelendar elves." She nods toward the river. "Unseen boats moor at the old smugglers' pier on the quiet fork. Watch it, learn who buys, and find the relics. Will you go?"
 
 Once she has said this she does not say it again, and does not ask again whether he will go; she waits for his answer.
 
@@ -62,7 +79,7 @@ Wollandora should NOT offer any transportation, boats, or assistance beyond info
 
 If she found Thalbern hurt on the trail, she has already checked his wounds and said so there. She does not say it again here.
 
-**Secret.** If Thalbern searches the mossy base of the central standing stone or the river slope (Investigation or Perception DC 14), he discovers fresh boot-drag furrows leading down to the water and a snapped silver leaf-clasp of Faelendarian make caught in the roots — proof that the relic thieves passed directly beneath the stones before Wollandora arrived. Shown the clasp, Wollandora goes quiet and confirms its crest belongs to an elven envoy house of Faelendar.
+**Secret.** If Thalbern inspects the weathered standing stones for carvings, runes, or markings, or searches the mossy base of the central standing stone or the river slope (Investigation or Perception DC 14, `standing-stone-clasp`), on a success he discerns a worn Valkaran star-cut on the central menhir and follows fresh boot-drag furrows from its mossy roots down toward the water, finding a snapped silver leaf-clasp of Faelendarian make caught in the roots — proof that the relic thieves passed directly beneath the stones before Wollandora arrived. On a failure, the rain-worn granite shows only faint, illegible weathering and moss. Shown the clasp, Wollandora goes quiet and confirms its crest belongs to an elven envoy house of Faelendar. If Thalbern detoured to the Sunken Barrow and shows her the **Faded Mordava River Sketch** or **Silver Stag Cloak-Pin** from the scout's cairn, she recognizes the old Valkaran watch-mark and confirms the cove sketched three miles above Kordavos is the very smugglers' pier on the quiet fork she named.
 
 **Speak with Animals.** If Thalbern casts *Speak with Animals* and questions the owls or red squirrels watching from the boughs over the stones, they chatter that *"two quiet long-ears"* slid a heavy humming box down the mud slope to the moored riverboat before moonrise and snagged a bright silver leaf on the roots — guiding him straight to the snapped clasp and confirming Wollandora's fear of betrayal from within Faelendar.
 

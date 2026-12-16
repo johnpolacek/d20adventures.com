@@ -34,6 +34,8 @@ As the owlbear rears for a final blow, moonlight pierces the canopy.
 
 {actor: wollandora, effect: burst, element: nature} A wave of natural power stuns the owlbear and drives it back into the forest.
 
+{actor: thalbern} Thalbern stirs on the cold moss, blinking back into the moonlight as the owlbear's crashing fades into the trees.
+
 ## GM Notes
 
 Wollandora quickly checks Thalbern's wounds. She says this once, when she first reaches him: "You look like you've seen better nights, ranger. Come, the stones are not far, and our business is urgent." Once it is in the story she never says it again, not even in other words, and not as they walk or arrive. Then she leads him to the Standing Stones.
