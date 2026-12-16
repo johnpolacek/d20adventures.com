@@ -10,6 +10,7 @@
 
 import { useRef } from "react"
 import { gsap, prefersReducedMotion, useGSAP } from "../motion"
+import { initiativeCard, initiativeLock, initiativeOpen } from "../sound/moments"
 import { cn } from "../utils"
 import { eyebrow } from "./hud"
 
@@ -65,6 +66,7 @@ export function InitiativeReveal({
         done.current?.()
       }
       if (prefersReducedMotion()) {
+        initiativeOpen()
         const wait = gsap.delayedCall(STILL, finish)
         return () => wait.kill()
       }
@@ -72,7 +74,8 @@ export function InitiativeReveal({
       const cards = q("[data-init=card]")
       const tl = gsap.timeline({ defaults: { overwrite: "auto" }, onComplete: finish })
       run.current = tl
-      tl.from(q("[data-init=band]"), { autoAlpha: 0, scaleY: 0.4, duration: 0.4, ease: "power2.out", clearProps: "opacity,visibility,transform" }, 0)
+      tl.call(initiativeOpen, [], 0)
+        .from(q("[data-init=band]"), { autoAlpha: 0, scaleY: 0.4, duration: 0.4, ease: "power2.out", clearProps: "opacity,visibility,transform" }, 0)
         .from(q("[data-init=rule]"), { scaleX: 0, duration: 0.7, ease: "expo.out", clearProps: "transform" }, 0.08)
         .from(q("[data-init=gem]"), { scale: 0, rotation: -90, duration: 0.45, ease: "back.out(2.4)", clearProps: "transform" }, 0.16)
         .from(q("[data-init=label]"), { autoAlpha: 0, y: 6, duration: 0.3, ease: "power2.out", clearProps: "opacity,visibility,transform" }, TITLE)
@@ -81,6 +84,7 @@ export function InitiativeReveal({
       // Each card is set down a little askew and straightens, and its number counts up to what was rolled.
       cards.forEach((card, i) => {
         const at = DEAL + i * STEP
+        tl.call(() => initiativeCard(i), [], at)
         tl.from(card, { autoAlpha: 0, y: 30, scale: 0.86, rotation: i % 2 ? 5 : -5, duration: 0.42, ease: "back.out(1.7)", clearProps: "opacity,visibility,transform" }, at)
         const number = card.querySelector<HTMLElement>("[data-init=number]")
         const final = Number(number?.dataset.value)
@@ -101,6 +105,7 @@ export function InitiativeReveal({
         return rect ? rect.left + rect.width / 2 : window.innerWidth / 2
       }
       tl.addLabel("lock", lock)
+        .call(initiativeLock, [], lock)
         .fromTo(q("[data-init=glint]"), { autoAlpha: 1, xPercent: -120 }, { xPercent: 420, duration: 0.5, ease: "power2.in", immediateRender: false, clearProps: "opacity,visibility,transform" }, lock - 0.18)
         // Up to the top of the stage and in toward its middle, where the turn order sits.
         .to(

@@ -30,6 +30,7 @@ import { useExamine } from "@d20/ui/adventure/use-examine"
 import { useSheetView, useSheetViews } from "@d20/ui/adventure/use-sheet-view"
 import { CharacterCard } from "@d20/ui/stage/character-card"
 import { ExamineCard } from "@d20/ui/stage/examine-card"
+import { EncounterTitle } from "@d20/ui/stage/encounter-title"
 import { InitiativeReveal } from "@d20/ui/stage/initiative-reveal"
 import { LevelGained } from "@d20/ui/stage/level-gained"
 import { MerchantSheet } from "@d20/ui/stage/merchant-sheet"
@@ -2066,6 +2067,17 @@ export function StagePlay(props: {
     else if (!liveFight) setRevealFor(null)
   }, [adventureId, liveFight])
   const revealing = Boolean(revealFor) && revealFor === fightKey && !past
+  // A quiet encounter title when the party enters a new non-combat scene (never on reopen, past rounds, or fights).
+  const liveEncounter = latest?.encounterId ?? null
+  const [enteredFor, setEnteredFor] = useState<string | null>(null)
+  const encounterSeen = useRef<{ adventureId: string | null; id: string | null } | null>(null)
+  useEffect(() => {
+    const was = encounterSeen.current
+    encounterSeen.current = { adventureId, id: liveEncounter }
+    if (was && was.adventureId === adventureId && liveEncounter && was.id && was.id !== liveEncounter && !liveFight) setEnteredFor(liveEncounter)
+    else if (!liveEncounter || liveFight) setEnteredFor(null)
+  }, [adventureId, liveEncounter, liveFight])
+  const announcing = Boolean(enteredFor) && enteredFor === shown?.encounterId && !revealing && !past
   // A level gained: a hero of the party stands a level higher than this window last saw them.
   const [gained, setGained] = useState<{ id: string; name: string; level: number; kind: string } | null>(null)
   const levelsSeen = useRef<{ adventureId: string | null; levels: Record<string, number> } | null>(null)
@@ -2273,6 +2285,15 @@ export function StagePlay(props: {
               order={toldCharacters.filter((c) => !isDead(c) && !hasFled(c)).map((c) => ({ id: c.id, name: c.name, portrait: portrait(c), npc: c.type === "npc", initiative: c.initiative }))}
               compact={compact}
               onDone={() => setRevealFor(null)}
+            />
+          )}
+          {on && announcing && !opening && shown?.title && (
+            <EncounterTitle
+              key={enteredFor}
+              title={shown.title}
+              label={scene?.location ?? save?.adventure.title ?? "Entering"}
+              compact={compact}
+              onDone={() => setEnteredFor(null)}
             />
           )}
           <Presence show={on && (combatMode || Boolean(props.observing && toldCharacters.some((c) => c.type === "pc"))) && !revealing} motion="drop" asChild>

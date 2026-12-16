@@ -31,7 +31,10 @@ Quiet under play. Parts are set down like cards and tokens: short, close, and se
   - Fixed: a blow struck close never told the camera it had landed, so only arrows and bolts got a take's jolt and hold. A cut's or a blow's strike on someone is now its landing (`landed` in `stage.ts`).
 - The initiative reveal (`initiative-reveal.tsx`): a band with the fight's title, everyone dealt on in initiative order with their roll counting up, then swept up to where the turn order waits. The play view shows it once for each fight it sees begin, not on a game opened mid-fight or a round read again, and the turn order drops in as it ends. A tap skips it.
 - A level gained (`level-gained.tsx`): a brass crest drawn over the dimmed stage, the old level falling out and the new one landing with a flash and sparks. The play view shows it when a hero's level rises. A tap skips it.
-- All three play on `/dev/turn` (Scene Settings, Moments), `/dev/dice` and `/ui`, and the two in the play view on `/dev/stage-play` (steps 8 and 9).
+- An encounter's title where no fight begins (`encounter-title.tsx`): a quiet dark band, tapered brass rules and diamond gem, the place eyebrow and title rising out of their line, holding, then clearing cleanly. Plays on non-combat encounter transitions in `stage-play.tsx`, and on `/dev/turn` and `/ui`.
+- Subtle, unpitched Web Audio cues for all four moments (`@d20/ui/sound/moments`, bus `ui`, auditionable on `/dev/sound`): low grounded weight and air sweep on Critical Hit / golden 20, band open / card deal / sweep lock on Initiative Reveal, crest breath and double-thump on Level Gained, and soft parchment breath on Encounter Title.
+- Narration (`narration.tsx`), HUD show/hide (`hud.tsx`), and turn-order health bars & turn-change pulse (`turn-order.tsx`) now run under GSAP with reduced-motion guards and clean style restoration at rest.
+- All four moments play on `/dev/turn` (Scene Settings, Moments) and `/ui`, Critical Hit on `/dev/dice`, and the play-view moments on `/dev/stage-play`.
 - The first-look tour (`Tour` in `tips.tsx`, on the stage and the web demo): its lit box and card glide between stops with `gsap.quickTo`, following each part every frame while the page scrolls. The welcome lights its own card, and the first stop grows out of it.
 
 ## To Do
@@ -54,11 +57,7 @@ Quiet under play. Parts are set down like cards and tokens: short, close, and se
   - Fixed: a camera asked above a set's camera box stood at the box's top, where a room often has beams or ceiling and no room for a lens. It now comes down until it fits, up to 1.25 m (`settle` in `spec/view.ts`). A view asked within the box keeps its height.
   - Across every staging, establishing shots that hide or lose the party fell from 39 to 8 of 124. 45 moved, and 20 scenes now open on their own view, four of which had a good establishing shot before: Back Home and Preparing for the City, both sides.
   - Open: none of the moved shots has been looked at as drawn, nor its slow circling after it lands.
-- Narration: the paragraph swap is timers and CSS transitions (`narration.tsx`).
-- The HUD hiding and showing, the turn order's changes and its health bars are CSS transitions.
 - The order parts come in when a stage first appears.
-- The moments: an encounter's title where no fight begins.
-- The three moments built have no sound yet.
 - Ambient loops still in CSS: `roll-pulse`, `animate-pulse`, the rotate gate's spin.
 - No in-app setting for reduced motion. The system's is followed.
 

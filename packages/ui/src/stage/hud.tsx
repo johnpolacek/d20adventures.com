@@ -7,6 +7,7 @@
 
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Button, type ButtonProps } from "../button"
+import { gsap, prefersReducedMotion, useGSAP } from "../motion"
 import { Presence } from "../presence"
 import { Tip } from "../tooltip"
 import { cn } from "../utils"
@@ -133,13 +134,40 @@ export function StageHud({
 }) {
   // Everything on the stage comes and goes by GSAP: see ./stage-motion.
   const root = useRef<HTMLDivElement>(null)
+  const vignetteRef = useRef<HTMLDivElement>(null)
+  const chromeRef = useRef<HTMLDivElement>(null)
+  const hudPainted = useRef(false)
   useLayoutEffect(() => (root.current ? stageMotion(root.current) : undefined), [])
+  useGSAP(
+    () => {
+      const targets = [vignetteRef.current, chromeRef.current].filter((el): el is HTMLDivElement => el !== null)
+      if (!targets.length) return
+      if (!hudPainted.current || prefersReducedMotion()) {
+        hudPainted.current = true
+        if (hidden) gsap.set(targets, { autoAlpha: 0 })
+        else gsap.set(targets, { clearProps: "opacity,visibility" })
+        return
+      }
+      const tween = gsap.to(targets, {
+        autoAlpha: hidden ? 0 : 1,
+        duration: 0.22,
+        ease: "power2.out",
+        overwrite: "auto",
+        clearProps: hidden ? undefined : "opacity,visibility",
+      })
+      return () => {
+        tween.kill()
+      }
+    },
+    { dependencies: [hidden], scope: root }
+  )
   return (
     <div ref={root} data-stage-motion className="fixed inset-0 z-screen overflow-clip bg-background font-sans text-foreground">
       {backdrop}
       <div ref={containerRef} className="absolute inset-0" />
       <div
-        className={cn("pointer-events-none absolute inset-0 transition-opacity duration-200 ease-snap", hidden && "opacity-0")}
+        ref={vignetteRef}
+        className="pointer-events-none absolute inset-0"
         style={{ background: "linear-gradient(180deg,rgba(28,18,12,.42),transparent 18%,transparent 58%,rgba(22,13,9,.84))" }}
       />
       <Presence show={Boolean(danger) && !hidden} motion="fade" asChild>
@@ -147,7 +175,7 @@ export function StageHud({
           <div className="stage-danger absolute inset-0" />
         </div>
       </Presence>
-      <div inert={hidden} className={cn("pointer-events-none absolute inset-0 transition-opacity duration-200 ease-snap [&>*]:pointer-events-auto", hidden && "opacity-0 [&>*]:pointer-events-none")}>
+      <div ref={chromeRef} inert={hidden} className={cn("pointer-events-none absolute inset-0 [&>*]:pointer-events-auto", hidden && "[&>*]:pointer-events-none")}>
         <header className={cn("absolute flex items-center justify-between", compact ? "top-3 right-4 left-4" : "top-7 right-10 left-10")}>
           <div className="flex min-w-0 items-center gap-3.5">
             <svg viewBox="0 0 50 58" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2" className={cn("flex-none text-accent", compact ? "h-8 w-7" : "h-12 w-10")}>

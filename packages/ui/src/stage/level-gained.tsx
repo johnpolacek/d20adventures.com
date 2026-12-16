@@ -10,6 +10,7 @@
 
 import { useRef } from "react"
 import { gsap, prefersReducedMotion, useGSAP } from "../motion"
+import { levelGainedLand, levelGainedOpen } from "../sound/moments"
 import { cn } from "../utils"
 import { eyebrow } from "./hud"
 
@@ -47,13 +48,15 @@ export function LevelGained({
         done.current?.()
       }
       if (prefersReducedMotion()) {
+        levelGainedLand()
         const wait = gsap.delayedCall(STILL, finish)
         return () => wait.kill()
       }
       const q = gsap.utils.selector(root)
       const tl = gsap.timeline({ defaults: { overwrite: "auto" }, onComplete: finish })
       run.current = tl
-      tl.from(q("[data-level=veil]"), { autoAlpha: 0, duration: 0.45, ease: "power1.out", clearProps: "opacity,visibility" }, 0)
+      tl.call(levelGainedOpen, [], 0.12)
+        .from(q("[data-level=veil]"), { autoAlpha: 0, duration: 0.45, ease: "power1.out", clearProps: "opacity,visibility" }, 0)
         .from(q("[data-level=rays]"), { autoAlpha: 0, duration: 1.2, ease: "power1.out", clearProps: "opacity,visibility" }, 0.1)
         .to(q("[data-level=rays]"), { rotation: 70, duration: 4.2, ease: "power1.out" }, 0.1)
         // The shield is drawn by a pen that starts at its crown, and then filled.
@@ -67,6 +70,7 @@ export function LevelGained({
         // The old level comes up with the shield's field, then falls away, and the new one lands where it was.
         .fromTo(q("[data-level=was]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, ease: "power1.out" }, 0.5)
         .to(q("[data-level=was]"), { autoAlpha: 0, y: 22, duration: 0.24, ease: "power2.in", clearProps: "opacity,visibility,transform" }, 0.94)
+        .call(levelGainedLand, [], 1.12)
         .from(q("[data-level=now]"), { autoAlpha: 0, scale: 2.3, filter: "blur(8px)", duration: 0.46, ease: "back.out(1.9)", clearProps: "opacity,visibility,transform,filter" }, 1.12)
         .fromTo(q("[data-level=flash]"), { autoAlpha: 0.95, scale: 0.5 }, { autoAlpha: 0, scale: 2.6, duration: 0.7, ease: "power2.out", immediateRender: false, clearProps: "opacity,visibility,transform" }, 1.14)
       // Sparks thrown out in a ring from behind the number, each a little further than the last.

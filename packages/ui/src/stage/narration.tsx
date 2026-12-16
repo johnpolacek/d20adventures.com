@@ -12,6 +12,7 @@
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Button, type ButtonProps, epicReducedButtonStyle } from "../button"
+import { gsap, prefersReducedMotion, useGSAP } from "../motion"
 import { Tip } from "../tooltip"
 import { cn, entrance, type MotionProps } from "../utils"
 import { Chevron, eyebrow, panel } from "./hud"
@@ -20,9 +21,10 @@ import type { RollPace } from "./roll-pace"
 import { RollResult } from "./roll-result"
 import type { FeatureView, RollView } from "./roll-view"
 
-// A paragraph gives way to the next: the words fade out, the panel takes its new height, and the new words fade in.
-const SWAP_MS = 150
-const SHOW_MS = 260
+// A paragraph gives way to the next under GSAP: the old words fade out, the panel eases to its new height, and the new
+// words rise cleanly into place.
+const SWAP_OUT = 0.14
+const SWAP_IN = 0.22
 
 function Control({ label, children, className, ...rest }: Omit<ButtonProps, "variant" | "size"> & { label: string; children: ReactNode }) {
   return (
@@ -136,24 +138,64 @@ export function Narration({
   // The heading changes with its paragraph, so a new encounter's title never sits over the last one's closing words.
   const [shownHeading, setShownHeading] = useState(heading)
   const [shownBadge, setShownBadge] = useState(badge)
-  const [visible, setVisible] = useState(false)
-  useEffect(() => {
-    if (text === undefined) return
-    setVisible(false)
-    const swap = setTimeout(() => {
-      setShown(text)
-      setShownRoll(roll)
-      setShownPace(rollPace)
-      setShownFeature(feature)
-      setShownHeading(heading)
-      setShownBadge(badge)
-    }, SWAP_MS)
-    const show = setTimeout(() => setVisible(true), SHOW_MS)
-    return () => {
-      clearTimeout(swap)
-      clearTimeout(show)
-    }
-  }, [text, roll, rollPace, feature, heading, badge])
+  const [visible, setVisible] = useState(text !== undefined)
+  const [swapTick, setSwapTick] = useState(0)
+  const sectionRef = useRef<HTMLElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const mountedSwap = useRef(false)
+  useGSAP(
+    () => {
+      if (text === undefined) return
+      const commit = () => {
+        setShown(text)
+        setShownRoll(roll)
+        setShownPace(rollPace)
+        setShownFeature(feature)
+        setShownHeading(heading)
+        setShownBadge(badge)
+        setVisible(true)
+        setSwapTick((n) => n + 1)
+      }
+      const el = bodyRef.current
+      if (!mountedSwap.current || prefersReducedMotion() || !el) {
+        mountedSwap.current = true
+        commit()
+        return
+      }
+      setVisible(false)
+      const tween = gsap.to(el, {
+        autoAlpha: 0,
+        y: -3,
+        duration: SWAP_OUT,
+        ease: "power2.in",
+        overwrite: "auto",
+        onComplete: commit,
+      })
+      return () => {
+        tween.kill()
+      }
+    },
+    { dependencies: [text, roll, rollPace, feature, heading, badge], scope: sectionRef }
+  )
+  useGSAP(
+    () => {
+      const el = bodyRef.current
+      if (!el || !visible) return
+      if (prefersReducedMotion()) {
+        gsap.set(el, { clearProps: "opacity,visibility,transform" })
+        return
+      }
+      const tween = gsap.fromTo(
+        el,
+        { autoAlpha: 0, y: 4 },
+        { autoAlpha: 1, y: 0, duration: SWAP_IN, ease: "power2.out", overwrite: "auto", clearProps: "opacity,visibility,transform" }
+      )
+      return () => {
+        tween.kill()
+      }
+    },
+    { dependencies: [swapTick, visible], scope: sectionRef }
+  )
 
   const timed = step && (autoMs !== undefined || progress !== undefined)
   // The time runs only while the words are up, so a paragraph still fading in has not started.
@@ -213,26 +255,64 @@ export function Narration({
   useEffect(() => sync.current?.(), [paused, stayed])
 
   const inner = useRef<HTMLDivElement>(null)
-  const [height, setHeight] = useState<number>()
+  const measured = useRef(false)
   useLayoutEffect(() => {
     const el = inner.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setHeight(el.offsetHeight))
+    const box = sectionRef.current
+    if (!el || !box) return
+    const syncHeight = () => {
+      const target = el.offsetHeight + 2
+      if (!measured.current || prefersReducedMotion()) {
+        measured.current = true
+        gsap.set(box, { height: target })
+        return
+      }
+      gsap.to(box, { height: target, duration: 0.22, ease: "power2.out", overwrite: "auto" })
+    }
+    syncHeight()
+    const ro = new ResizeObserver(syncHeight)
     ro.observe(el)
-    return () => ro.disconnect()
+    return () => {
+      ro.disconnect()
+      gsap.killTweensOf(box, "height")
+    }
   }, [])
+  const hiddenPainted = useRef(false)
+  useGSAP(
+    () => {
+      const box = sectionRef.current
+      if (!box) return
+      if (!hiddenPainted.current || prefersReducedMotion()) {
+        hiddenPainted.current = true
+        if (hidden) gsap.set(box, { autoAlpha: 0 })
+        else gsap.set(box, { clearProps: "opacity,visibility" })
+        return
+      }
+      const tween = gsap.to(box, {
+        autoAlpha: hidden ? 0 : 1,
+        duration: 0.18,
+        ease: "power2.out",
+        overwrite: "auto",
+        clearProps: hidden ? undefined : "opacity,visibility",
+      })
+      return () => {
+        tween.kill()
+      }
+    },
+    { dependencies: [hidden], scope: sectionRef }
+  )
 
   return (
     <section
+      ref={sectionRef}
       aria-live="polite"
       className={cn(
         panel,
-        "overflow-hidden transition-[height,opacity] duration-200 ease-out",
-        hidden ? "pointer-events-none opacity-0" : "pointer-events-auto",
+        "overflow-hidden",
+        hidden ? "pointer-events-none" : "pointer-events-auto",
         entrance("enter-rise", className)
       )}
-      // The panel's 1px border sits outside the measured content.
-      style={{ ...style, height: height === undefined ? undefined : height + 2 }}
+      style={style}
       onAnimationEnd={onAnimationEnd}
     >
       <div ref={inner} className={compact ? "px-3 pt-2 pb-2" : "px-5 pt-4 pb-3"}>
@@ -295,20 +375,19 @@ export function Narration({
             )}
           </span>
         </div>
-        <div aria-live="polite" aria-atomic="true">
+        <div ref={bodyRef} aria-live="polite" aria-atomic="true">
           {shownRoll ? (
-            <div className={cn("transition-opacity duration-150", visible ? "opacity-100" : "opacity-0", compact ? "py-0.5" : "py-1")}>
+            <div className={cn(compact ? "py-0.5" : "py-1")}>
               {visible && <RollResult key={`${index}-${shown}`} roll={shownRoll} compact={compact} pace={shownPace} />}
             </div>
           ) : shownFeature ? (
-            <div className={cn("transition-opacity duration-150", visible ? "opacity-100" : "opacity-0", compact ? "py-0.5" : "py-1")}>
+            <div className={cn(compact ? "py-0.5" : "py-1")}>
               <FeatureEntry feature={shownFeature} compact={compact} />
             </div>
           ) : (
             <p
               className={cn(
-                "font-serif text-foreground transition-opacity duration-150",
-                visible ? "opacity-100" : "opacity-0",
+                "font-serif text-foreground",
                 compact ? "text-2xs leading-snug" : "text-sm leading-[1.65]",
                 "cursor-pointer"
               )}

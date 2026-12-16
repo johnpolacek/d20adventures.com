@@ -24,6 +24,7 @@ import { cn, formatStatParts } from "../utils"
 import { D20Solid } from "./d20"
 import { AutoRollFill, useAutoRoll } from "./auto-roll"
 import { rattle, verdict as sound, type Verdict } from "../sound/dice"
+import { criticalMoment } from "../sound/moments"
 import { eyebrow, useShort } from "./hud"
 import type { RollPace } from "./roll-pace"
 import type { RollPhase } from "./roll-phase"
@@ -106,6 +107,7 @@ export function RollResult({
       const done = () => {
         setPhase("verdict")
         sound(cue.current)
+        if (critNow.current) criticalMoment()
         verdictRef.current?.()
       }
       // Nothing is hidden first, and the die shows its face itself when there is no tumble.

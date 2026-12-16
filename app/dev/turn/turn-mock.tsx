@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@d20/ui/button"
 import { type CardInfo, CharacterCard } from "@d20/ui/stage/character-card"
 import { ExamineCard } from "@d20/ui/stage/examine-card"
+import { EncounterTitle } from "@d20/ui/stage/encounter-title"
 import { InitiativeReveal } from "@d20/ui/stage/initiative-reveal"
 import { LevelGained } from "@d20/ui/stage/level-gained"
 import { RollResult } from "@d20/ui/stage/roll-result"
@@ -41,8 +42,9 @@ const TIERS: TierName[] = ["balanced", "high", "ultra"]
 const PACES = { slow: 1.35, normal: 1, fast: 0.75 } as const
 type Pace = keyof typeof PACES
 // The stage's moments of drama, played over the scene from the settings panel.
-type MomentName = "initiative" | "critical" | "level"
+type MomentName = "encounter" | "initiative" | "critical" | "level"
 const MOMENTS: [MomentName, string][] = [
+  ["encounter", "Encounter Title"],
   ["initiative", "Initiative"],
   ["critical", "Critical Hit"],
   ["level", "Level Gained"],
@@ -516,6 +518,9 @@ export function TurnMock() {
           compact={compact}
           onDone={() => setMoment(null)}
         />
+      )}
+      {!hideUi && moment?.name === "encounter" && (
+        <EncounterTitle key={moment.run} title="The Dragonbone Inn" label="Kordavos · Dusk" subtitle="Hearth smoke and quiet wagers" compact={compact} onDone={() => setMoment(null)} />
       )}
       {!hideUi && moment?.name === "level" && <LevelGained key={moment.run} hero="Branka Stoneveil" level={2} kind="Fighter" compact={compact} onDone={() => setMoment(null)} />}
       {!hideUi && moment?.name === "critical" && (

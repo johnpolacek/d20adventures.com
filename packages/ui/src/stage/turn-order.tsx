@@ -12,6 +12,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Button } from "../button"
+import { gsap, prefersReducedMotion, useGSAP } from "../motion"
 import { Presence, Swap } from "../presence"
 import { Tip } from "../tooltip"
 import { cn, entrance, initials, onBrokenImage, type MotionProps } from "../utils"
@@ -30,6 +31,35 @@ export interface OrderEntry {
 }
 
 const healthColor = (health: number) => (health <= 25 ? "#c8452f" : health <= 50 ? "#d98a3a" : health <= 75 ? "#d9b44a" : "#7fb069")
+
+function HealthBar({ health, compact }: { health: number; compact: boolean }) {
+  const fillRef = useRef<HTMLDivElement>(null)
+  const painted = useRef(false)
+  useGSAP(
+    () => {
+      const el = fillRef.current
+      if (!el) return
+      const scaleX = health / 100
+      const backgroundColor = healthColor(health)
+      if (!painted.current || prefersReducedMotion()) {
+        painted.current = true
+        gsap.set(el, { scaleX, backgroundColor })
+        return
+      }
+      const tween = gsap.to(el, { scaleX, backgroundColor, duration: 0.34, ease: "power2.out", overwrite: "auto" })
+      return () => {
+        tween.kill()
+      }
+    },
+    { dependencies: [health], scope: fillRef }
+  )
+  return (
+    <div className={cn("w-full border border-primary/50 bg-background", compact ? "mt-0.5 h-[4px]" : "mt-1 h-[6px]")}>
+      {/* The bar is scaled under GSAP, not resized, so a wound costs no layout. */}
+      <div ref={fillRef} className="h-full origin-left" />
+    </div>
+  )
+}
 
 type Chip = { entry: OrderEntry; here: boolean; step: number }
 
@@ -108,6 +138,27 @@ export function TurnOrder({
       root.removeProperty("--turn-order-half")
     }
   }, [])
+  // Gentle GSAP accent pulse when active spotlight or current turn moves to a portrait (clears inline transform at rest).
+  const activeChanged = useRef(false)
+  useGSAP(
+    () => {
+      const el = strip.current
+      if (!el) return
+      if (!activeChanged.current || prefersReducedMotion()) {
+        activeChanged.current = true
+        return
+      }
+      const focusId = activeId ?? turnId
+      if (!focusId) return
+      const target = el.querySelector<HTMLElement>(`[data-turn-chip="${CSS.escape(focusId)}"]`)
+      if (!target) return
+      const tween = gsap.fromTo(target, { scale: 0.94 }, { scale: 1, duration: 0.24, ease: "back.out(2)", overwrite: "auto", clearProps: "transform" })
+      return () => {
+        tween.kill()
+      }
+    },
+    { dependencies: [activeId, turnId], scope: strip }
+  )
   return (
     <div
       data-tour="turns"
@@ -127,7 +178,7 @@ export function TurnOrder({
           const showPortrait = Boolean(c.portrait && !brokenPortraits[c.portrait])
           return (
             <Presence key={c.id} show={here} motion="pop" index={step} asChild>
-              <div className="relative flex shrink-0 flex-col items-center">
+              <div data-turn-chip={c.id} className="relative flex shrink-0 flex-col items-center">
                 <Presence show={turn} motion="pop" initial={false} asChild>
                   <span
                     aria-hidden="true"
@@ -202,12 +253,7 @@ export function TurnOrder({
                   )}
                 </Presence>
                 <Presence show={health !== undefined} motion="fade" initial={false} asChild>
-                  {health !== undefined && (
-                    <div className={cn("w-full border border-primary/50 bg-background", compact ? "mt-0.5 h-[4px]" : "mt-1 h-[6px]")}>
-                      {/* The bar is scaled, not resized, so a wound costs no layout. */}
-                      <div className="h-full origin-left transition-[transform,background-color] duration-300 ease-out" style={{ transform: `scaleX(${health / 100})`, backgroundColor: healthColor(health) }} />
-                    </div>
-                  )}
+                  {health !== undefined && <HealthBar health={health} compact={compact} />}
                 </Presence>
                 {s?.kind === "wound" && (
                   <span

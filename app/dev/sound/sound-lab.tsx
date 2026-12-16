@@ -7,6 +7,7 @@ import { setAmbience } from "@d20/ui/sound/ambience"
 import { duck } from "@d20/ui/sound/engine"
 import { rattle, type Verdict, verdict } from "@d20/ui/sound/dice"
 import { effectSound, preloadFx } from "@d20/ui/sound/fx"
+import { criticalMoment, encounterTitleOpen, initiativeCard, initiativeLock, initiativeOpen, levelGainedLand, levelGainedOpen } from "@d20/ui/sound/moments"
 import { setSoundOn, soundOn } from "@d20/ui/sound/settings"
 import { useEffect, useRef, useState } from "react"
 
@@ -86,6 +87,30 @@ export function SoundLab() {
             {v}
           </Button>
         ))}
+      </div>
+      <div className={row}>
+        <span className={head}>Moments</span>
+        <Button variant="outline" onClick={() => criticalMoment()}>
+          critical
+        </Button>
+        <Button variant="outline" onClick={() => initiativeOpen()}>
+          initiative open
+        </Button>
+        <Button variant="outline" onClick={() => initiativeCard(0)}>
+          initiative card
+        </Button>
+        <Button variant="outline" onClick={() => initiativeLock()}>
+          initiative lock
+        </Button>
+        <Button variant="outline" onClick={() => levelGainedOpen()}>
+          level open
+        </Button>
+        <Button variant="outline" onClick={() => levelGainedLand()}>
+          level land
+        </Button>
+        <Button variant="outline" onClick={() => encounterTitleOpen()}>
+          encounter title
+        </Button>
       </div>
       <div className={row}>
         <span className={head}>Element</span>

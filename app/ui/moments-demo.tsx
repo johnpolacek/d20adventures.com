@@ -5,6 +5,7 @@
 
 import { type ReactNode, useEffect, useState } from "react"
 import { cn } from "@d20/ui/utils"
+import { EncounterTitle } from "@d20/ui/stage/encounter-title"
 import { eyebrow, panel, Pill } from "@d20/ui/stage/hud"
 import { type InitiativeEntry, InitiativeReveal } from "@d20/ui/stage/initiative-reveal"
 import { HitDiceCard, type HitDiceOffer } from "@d20/ui/stage/hit-dice-card"
@@ -168,11 +169,33 @@ export function HitDiceMoment({ compact = false, className }: { compact?: boolea
   )
 }
 
-/** All three, side by side where there is room. */
+/** A quiet encounter title where no fight begins. */
+export function EncounterTitleMoment({ compact: small = false, className }: { compact?: boolean; className?: string }) {
+  const narrow = useNarrow()
+  const compact = small || narrow
+  const [run, setRun] = useState(1)
+  const [shown, setShown] = useState(true)
+  return (
+    <Moment
+      title="Encounter Title"
+      note="When the party enters a new non-combat scene. The brass rules draw out, the title rises and holds for an unhurried beat, then clears."
+      onAgain={() => {
+        setRun((n) => n + 1)
+        setShown(true)
+      }}
+      className={className}
+    >
+      {shown ? <EncounterTitle key={run} title="The Dragonbone Inn" label="Kordavos · Dusk" compact={compact} onDone={() => setShown(false)} /> : <div className="grid h-full place-items-center font-serif text-xs text-muted-foreground italic">The scene opens.</div>}
+    </Moment>
+  )
+}
+
+/** All moments, side by side where there is room. */
 export function MomentsDemo() {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <InitiativeMoment className="h-[400px]" />
+      <EncounterTitleMoment className="h-[300px]" />
       <CriticalMoment className="h-[430px]" />
       <LevelMoment className="h-[430px]" />
       <HitDiceMoment className="h-[300px]" />
