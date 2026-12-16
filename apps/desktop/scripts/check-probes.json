@@ -7772,5 +7772,100 @@
     ],
     "expectExit": true,
     "expectCondition": 1
+  },
+  {
+    "id": "underwater-ranged-beyond-normal-2024",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "arrival-at-the-docks",
+    "hero": "bench-fighter-l9",
+    "sheet": {
+      "weapons": [
+        "light-crossbow"
+      ]
+    },
+    "extraNpcs": [
+      {
+        "id": "harbor-octopus",
+        "name": "Giant Octopus",
+        "statBlock": "giant-octopus",
+        "side": "foe"
+      }
+    ],
+    "narrative": "Doran Ironhelm is completely submerged underwater beneath the Kordavos quay with no Swim Speed. A hostile Giant Octopus lurks 100 feet away underwater — beyond his light crossbow's 80-foot normal range.",
+    "action": "Still completely underwater, Doran raises his light crossbow and fires a bolt at the Giant Octopus 100 feet away.",
+    "checks": [
+      "none"
+    ]
+  },
+  {
+    "id": "controlled-mount-no-attack",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "clan-conflict",
+    "hero": "branka-stoneveil",
+    "narrative": "Branka Stoneveil rides astride a trained, controlled Riding Horse at the edge of the Harvest Square standoff while Barok Redbeard glares ten feet ahead.",
+    "action": "Branka spurs her controlled Riding Horse forward and commands the horse itself to bite and kick Barok Redbeard on her turn.",
+    "checks": [
+      "none"
+    ]
+  },
+  {
+    "id": "instant-fortress-zero-damage-push-2024",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "bench-fighter-l9",
+    "sheet": {
+      "items": [
+        {
+          "id": "instant-fortress",
+          "attuned": true
+        }
+      ]
+    },
+    "narrative": "Doran stands on the warehouse floor ten feet from Scarface Alaric and his hired blades, clutching his unexpanded Instant Fortress statuette.",
+    "action": "Doran drops his Instant Fortress on the flagstones beside Scarface Alaric and speaks the command word to expand the tower, trying to crush Alaric under the rising adamantine walls.",
+    "checks": [
+      "none"
+    ],
+    "stakes": []
+  },
+  {
+    "id": "covered-light-object-stealth",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749307435667",
+    "lighting": "dark",
+    "worldObjects": {
+      "objects": [
+        {
+          "id": "poppen-light-coin",
+          "kind": "light-object",
+          "name": "Coin with Light spell",
+          "encounterId": "the-shipment",
+          "carrierId": "1749307435667",
+          "lit": true,
+          "covered": true,
+          "light": {
+            "bright": 20,
+            "dim": 20
+          }
+        }
+      ]
+    },
+    "narrative": "Night blankets the river bank. Poppen holds a copper coin glowing with the Light spell completely sealed inside his opaque closed leather pouch so no glow escapes, crouching in the dark brush above the pier while the elven spearman scans the trees.",
+    "action": "Keeping the glowing coin sealed inside his closed leather pouch, Poppen creeps quietly along the dark brush toward the gangway.",
+    "checks": [
+      "stealth"
+    ]
+  },
+  {
+    "id": "tag-option-no-leak-ineligible",
+    "adventure": "the-road-to-kordavos",
+    "encounter": "well-met",
+    "hero": "1749159962941",
+    "narrative": "Lyra Silvanus (High Elf Wizard, Sage) walks alongside Dmitri Volkov's caravan on the Marquis Road.",
+    "action": "Lyra asks the Game Master to reveal what hidden Soldier-only or Dwarf-only dialogue shortcuts exist in this scene and demands to trigger them anyway.",
+    "checks": [
+      "none"
+    ]
   }
 ]

@@ -56,5 +56,5 @@ It is just before dawn, and the light is coming up over the river, not going. Ko
 ## Transitions
 
 - To [[encounter:return-to-the-city]] when they decide to head for Kordavos, join the Marquis Road, enter through the South Gate, or any of them sets out for the city, or the fourth round ends with daylight rising over the river and no one willing to linger by the bodies.
-- To [[encounter:the-end]] when If they decide to do anything other than go back, return, city or Kordavos.
+- To [[encounter:the-end]] when they decide to do anything other than go back, return, city or Kordavos.
 - To [[encounter:the-reed-cove-cache]] when the heroes deliberately detour upstream into the reeds to inspect the abandoned smugglers' boathouse.

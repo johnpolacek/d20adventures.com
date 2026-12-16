@@ -76,10 +76,14 @@ export function heroMove(args: {
   })
   const beats: StoryBeat[] = [...moveBeats(by, moverId, went.walked, move.teleport, move.dash ? "hurry" : undefined)]
   const facts: string[] = []
+  const names = storyNames(characters)
   for (const made of went.attacks) {
     const attacker = kept.characters.find((character) => character.id === made.attacker)
     if (!attacker || !mover) continue
-    facts.push(`${attacker.name} strikes as ${mover.name} leaves their reach.`)
+    const outcome = made.blow.roll.hit
+      ? `${attacker.name}'s ${made.blow.attack.name} hits ${mover.name} for ${made.blow.taken} damage${made.blow.roll.critical ? " (Critical Hit)" : ""}.`
+      : `${attacker.name}'s ${made.blow.attack.name} misses ${mover.name}.`
+    facts.push(`${attacker.name} strikes as ${mover.name} leaves their reach: ${outcome}`)
     beats.push(
       { kind: "feature", by, character: attacker.id, name: "Opportunity Attack", text: `${attacker.name} strikes as ${mover.name} leaves their reach.`, target: mover.id },
       ...made.reactions.map((taken) => reactionBeat(by, taken)),
@@ -89,7 +93,15 @@ export function heroMove(args: {
   // What the areas on the floor did to the hero as they walked (../sheet/spell-rounds `areasWalked`).
   beats.push(...went.told.map((fact): StoryBeat => ({ kind: "feature", by, character: fact.character, name: fact.spell, text: fact.text })))
   facts.push(...went.told.map((fact) => fact.text))
-  beats.push(...kept.saves.map((save) => concentrationBeat(by, save, storyNames(characters))))
+  for (const save of kept.saves) {
+    beats.push(concentrationBeat(by, save, names))
+    const who = names[save.character] ?? mover?.name ?? save.character
+    facts.push(
+      save.success
+        ? `${who} keeps Concentration on ${save.spell} (Constitution save ${save.total} vs DC ${save.dc}).`
+        : `${who} loses Concentration on ${save.spell} (Constitution save ${save.total} vs DC ${save.dc}).`
+    )
+  }
   if (!went.stopped) return { characters: kept.characters, beats, facts, ...(went.hazards ? { hazards: went.hazards } : {}) }
   // A hero the blow dropped does nothing more this turn: what they meant to do is lost. The story says so, or the
   // action they set out on would simply vanish from it.

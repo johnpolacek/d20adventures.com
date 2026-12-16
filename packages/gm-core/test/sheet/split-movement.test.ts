@@ -107,6 +107,10 @@ test("Post-attack retreat cannot exceed remaining Speed and triggers Opportunity
   assert.ok(post.moved)
   assert.equal(post.moved.feet, 10)
   assert.ok(post.facts.some((f) => f.includes("leaves their reach")))
+  assert.ok(
+    post.facts.some((f) => /hits Branka for \d+ damage|misses Branka/.test(f)),
+    `expected OA outcome (hit/damage or miss) in facts, got: ${JSON.stringify(post.facts)}`
+  )
 })
 
 test("readAction attaches moveAfter onto roll.after.moveAfter for Move-Attack-Move turns", async () => {
