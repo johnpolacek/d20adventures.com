@@ -3,7 +3,7 @@
   "archetype": "Arcanist",
   "race": "Asterian",
   "gender": "Female",
-  "appearance": "Lyra has  intelligent eyes framed by spectacles perched on her nose. She has neat, dark hair, tied back to keep it out of the way while she studies. Her posture reflects her scholarly nature, and she often carries a slightly worn satchel filled with books and scrolls.",
+  "appearance": "Lyra has hazel eyes and a dusting of freckles across her nose. A brass pin holds her dark hair in a low bun. She wears dark blue scholar's robes with a high ivory collar and narrow gold trim. A blue quill pokes out of the worn leather satchel at her hip, tucked among books and scrolls. She carries a plain wooden quarterstaff.",
   "personality": "Curious, studious, and deeply analytical, Lyra possesses a quiet determination. She is often lost in thought, pondering ancient mysteries, but is also genuinely kind and empathetic. While she can be a bit socially awkward at times, her passion for knowledge makes her an engaging conversationalist on her chosen subjects. She values truth and understanding above all else.",
   "background": "Lyra has insatiable curiosity, and is especially drawn to enigmatic Valkaran lore and elven culture. Despite her bookish nature, Lyra left behind the safety of Asterian academia to venture to the March of Davos, the wild lands of old Valkara and the elves of the forest.\n\nHer long hours researching drew the attention of an agent of the Blackthorn family who presented her with an opportunity for a clandestine meeting with an elf from the reclusive Faelendar settlement to verify the magical properties of an old Valkaran relic. Her curiousity piqued, she had to say yes! On a riverboat outside the city she proved a Valkaran relic for men of the Blackthorn family, and was thrown in the river for it. She has come back into Kordavos to learn what she vouched for and who wanted her silenced.",
   "motivation": "Lyra is driven by a profound desire to uncover the lost secrets of Valkaran civilization and to fully understand the nuances of elven culture. She believes that by bridging the knowledge gap between these ancient peoples and her own Asterian heritage, she can unlock new forms of magic and prevent past mistakes from being repeated. Her ultimate goal is to contribute significantly to the collective knowledge of the world.",
@@ -48,7 +48,7 @@
     "charisma": 12
   },
   "id": "1749159962941",
-  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/covert-cargo/pcs/dc23c6a6-6247-4384-bccc-2eeed66a7b0c.png?t=1749161969365",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/stage/fixtures/covert-cargo/lyra-portrait.jpg",
   "specialAbilities": [],
   "sheet": {
     "class": "wizard",

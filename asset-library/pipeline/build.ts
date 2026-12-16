@@ -57,7 +57,7 @@ interface Brief extends BuildNotes {
   // hand with a way through it for the prop. A fist made round nothing has no way through.
   // `thick` is how wide the rod is, in centimetres: as wide as the prop is where it is held, or the hand is modelled
   // round something thinner than what it holds.
-  holds?: { what: "staff" | "bow"; hand: "L" | "R"; length: number; fist?: boolean; rod?: boolean; thick?: number; palm?: "front" | "back" }
+  holds?: { what: "staff" | "quarterstaff" | "bow"; hand: "L" | "R"; length: number; fist?: boolean; rod?: boolean; thick?: number; palm?: "front" | "back" }
   // "front" paints the front view alone, upright and at full size: half as many pixels again on a face as the sheet
   // of two views gives. The model is made from the front alone, so the back view was only ever a reference.
   sheet?: "front"

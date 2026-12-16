@@ -82,7 +82,7 @@ tagOptions:
 
 {hero: thalbern} A lean, weathered man in a cloak of forest hues drinks at the shrine's spring, a longbow on his back and river mud on his boots.
 
-{hero: 1749159962941} A young scholar in spectacles sits on the shrine wall, peeling apart the swollen pages of a soaked book.
+{hero: 1749159962941} A young scholar in gold-trimmed blue robes sits on the shrine wall, peeling apart the swollen pages of a soaked book.
 
 {hero: 1749307435667} A halfling in a patchwork waistcoat asks everyone at the spring for news from the city.
 

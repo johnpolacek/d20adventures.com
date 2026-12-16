@@ -114,8 +114,8 @@ const FIGURES: Record<string, Figure> = {
   lyra: {
     out: "fixtures/covert-cargo/lyra",
     who: "Lyra Silvanus, Asterian female arcanist",
-    look: "A young scholarly woman with neat dark hair tied back, intelligent eyes behind round wire spectacles, a few freckles. A teal-blue scholar's coat over a white cravat and waistcoat, a worn leather satchel of scrolls at her hip, a thick leather-bound book held against her side.",
-    ref: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/covert-cargo/pcs/dc23c6a6-6247-4384-bccc-2eeed66a7b0c.png",
+    look: "A young scholar with hazel eyes, freckles and dark hair pinned in a low bun with a brass pin. No glasses. Ankle-length ink-blue robes with a high ivory collar, narrow gold embroidery, brass clasps and brown boots. A satchel with a blue quill and scrolls at her right hip, a plain wooden quarterstaff upright in her right hand and a leather-bound book tucked under her left arm.",
+    ref: "design/stage/refs/lyra.jpg",
     head: 0.13,
   },
   poppen: {

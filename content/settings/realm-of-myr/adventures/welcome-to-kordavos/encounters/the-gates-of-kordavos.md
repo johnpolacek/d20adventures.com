@@ -65,7 +65,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725044729016"
 
 {hero: thalbern} A lean, weathered man in a cloak of forest hues stands apart, longbow on his back, river mud on his boots.
 
-{hero: 1749159962941} A young scholar in spectacles keeps her hood up, peeling apart the river-soaked pages of a book.
+{hero: 1749159962941} A young scholar in gold-trimmed blue robes carefully peels apart the river-soaked pages of a book.
 
 {hero: 1749307435667} A halfling in a patchwork waistcoat works the line, trading a joke for every rumor.
 

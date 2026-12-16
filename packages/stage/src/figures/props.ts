@@ -20,7 +20,7 @@ const GRIP = 0.0155
 // vine up the lower half. It stands on its foot at the origin, `length` tall.
 // `held` is the height a closed hand takes it at, where it is drawn in to the hand's width. `wide` is for a hand made
 // round a rod (rig.py): the staff is that wide from foot to eye, and nothing of it is drawn in.
-export function staff(length: number, held = -1, wide = 0) {
+export function staff(length: number, held = -1, wide = 0, what: "staff" | "quarterstaff" = "staff") {
   const TUBE = wide ? wide * 0.6 : RADIUS
   const group = new THREE.Group()
   group.name = "prop:staff"
@@ -93,6 +93,17 @@ export function staff(length: number, held = -1, wide = 0) {
     return map
   }
   const wood = new THREE.MeshStandardMaterial({ map: bark(true), bumpMap: bark(false), bumpScale: 1.6, roughness: 0.9, metalness: 0 })
+  if (what === "quarterstaff") {
+    // The scholar's plain wood has the grain running along its length.
+    const radius = wide || GRIP
+    const pole = new THREE.CylinderGeometry(radius, radius, length, 16).translate(0, length / 2, 0)
+    const uv = pole.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i))
+    wood.color.setRGB(2.2, 1.65, 1.2)
+    wood.bumpScale = 0.3
+    group.add(new THREE.Mesh(pole, wood))
+    return group
+  }
   group.add(new THREE.Mesh(stem(0, 1), wood), new THREE.Mesh(stem(Math.PI, -1), wood))
   const knot = new THREE.Mesh(new THREE.SphereGeometry(TUBE * 1.35, 12, 8), wood)
   knot.position.set(0, shaft + 0.25, 0)
@@ -182,13 +193,13 @@ export function wayThrough(root: THREE.Object3D) {
 }
 
 // What the skeleton says the figure holds: "staff:R:2.1".
-export function heldBy(root: THREE.Object3D) {
+export function heldBy(root: THREE.Object3D): { what: "staff" | "quarterstaff"; hand: "L" | "R"; length: number } | null {
   let text = ""
   root.traverse((o) => {
     if (typeof o.userData.holds === "string") text = o.userData.holds
   })
   const [what, hand, length] = text.split(":")
-  return what === "staff" && (hand === "L" || hand === "R") ? { what, hand: hand as "L" | "R", length: Number(length) || 2 } : null
+  return (what === "staff" || what === "quarterstaff") && (hand === "L" || hand === "R") ? { what, hand, length: Number(length) || 2 } : null
 }
 
 // The prop a figure holds, added to it, and `update` to call each frame after its clip has moved it. `ground` is
@@ -219,7 +230,7 @@ export function holdProps(root: THREE.Object3D, ground = 0) {
   // is hardly bent. Held high, that wrist would be bent back on itself.
   const reach = local(upper).add(new THREE.Vector3(...(way ? [side * 0.15, -0.3, 0.13] : [side * 0.1, -0.085, 0.15])).multiplyScalar(tall))
   // A fist's staff is drawn in where the fist comes, at the height the wrist is sent to.
-  const prop = staff(held.length, palm.fist && !way ? reach.y - ground : -1, way ? way.wide * 0.97 : 0)
+  const prop = staff(held.length, palm.fist && !way ? reach.y - ground : -1, way ? way.wide * 0.97 : 0, held.what)
   prop.traverse((m) => {
     if (m instanceof THREE.Mesh) m.castShadow = m.receiveShadow = true
   })

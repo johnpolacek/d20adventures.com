@@ -454,7 +454,7 @@ export function carry(root: THREE.Object3D, ground: number) {
   const seat = wrist.worldToLocal(way ? root.localToWorld(way.at.clone()) : h.knuckle.clone().addScaledVector(h.along, -0.012).addScaledVector(h.palm, 0.03))
   const alongFore = wrist.position.clone().normalize()
   const upperRest = upper.quaternion.clone()
-  const prop = way ? staff(held.length, -1, way.wide * 0.97) : staff(held.length, local(upper).y + reach.y - ground)
+  const prop = staff(held.length, way ? -1 : local(upper).y + reach.y - ground, way ? way.wide * 0.97 : 0, held.what)
   prop.traverse((m) => {
     if (m instanceof THREE.Mesh) m.castShadow = m.receiveShadow = true
   })
