@@ -20,7 +20,7 @@ Each finishes in under 30 seconds. There is no root lint script. Run the checks 
 
 ## Read before you write
 
-- A request like “Build the Old Standing Stones” means a finished 3D environment. Follow `packages/stage/AGENTS.md` and `.agents/skills/stage-dream-loop/SKILL.md` from the place name alone, through a playable Asset Library comparison. Changing the game default takes a separate decision.
+- A request like “Build the Old Standing Stones” means a finished 3D environment. Follow `packages/stage/AGENTS.md` and `.agents/skills/stage-dream-loop/SKILL.md` from the place name through a playable Asset Library comparison and verification of the finished build as the game default.
 - For custom Stage props, follow `asset-library/props/README.md` automatically. This is the project exception to cloud Blender. Use local Blender for production and choose Baku only for signature prop design. Keep the Patch toolbox search.
 - Encounters, sets, stagings, the camera, the director, `apps/desktop/src/moments.ts`, or a loader for stage files: `packages/stage/AGENTS.md`.
 - A post for `/updates` (`content/updates/*.md`, in John's voice): `docs/writing-voice.md`.

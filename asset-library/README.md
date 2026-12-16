@@ -136,7 +136,7 @@ pnpm stage:verify --look=play --interior --set=realm-of-myr/dragonbone-inn --tie
 
 ### Building a live comparison
 
-Start here when rebuilding a place. Leave the existing game default and dated views intact until the owner chooses a build.
+Start here when rebuilding a place. Keep the existing game default and dated views intact during comparison. Follow the [dream loop's verification steps](../.agents/skills/stage-dream-loop/SKILL.md#verify-the-build) when the build is ready.
 
 For a first 3D look, give its entry in `looks.ts` a `buildId` and set `play: false`. Use that id as `&alternative=<build-id>` on the dev stage and `--alternative=<build-id>` with `stage:verify --look=play` to check the preview and cast light without switching the game. The Asset Library shows the preview directly. Painted is available only on sets with painted camera points.
 
@@ -161,7 +161,7 @@ In a 3D place, press R or choose Renderer in Controls. The URL keeps `opt=before
 ### Taking a comparison into play
 
 1. Preserve the previous look in `looks-earlier.ts`. Keep its original dressing and any dated views that inherited from it. Use the model names in `alternatives.ts`. Check the library's B switch with a moved camera, the cast and a second encounter. Keep a sibling variant such as Dragonbone morning on its own look.
-2. When a build is chosen, make its played look the default in `looks.ts`. Give each live 3D build a stable `buildId`. The game, library and dev stage use `builtPlay` in `play.ts`. The plans use the same `playedSet`. Load custom geometry only for the look that needs it. Dispose its meshes, materials and textures on a switch.
+2. Make the finished look the default in `looks.ts` with `play: true`. Give each live 3D build a stable `buildId`. The game, library and dev stage use `builtPlay` in `play.ts`. The plans use the same `playedSet`. Load custom geometry only for the look that needs it. Dispose its meshes, materials and textures on a switch.
 3. Put the exact `/stage/…` paths for a custom look's maps in the serializable look. Load those paths with `served()`. The packager reads the look, not shader code. Run `pnpm packages:check` and inspect the built adventure's `stage/looks.json` and `package.json` under `needs`. Check the opening with the desktop package and its Balanced figures before any background download could finish.
 4. Verify the ordinary `/dev/stage?staging=<adventure>/<encounter>&look=play` route without a comparison override. With Chrome and the dev server from the dream loop, run the following for the set. The verifier prints the live build id, elapsed-time FPS, draw calls, triangles and cast light. Check the slowest shot. Record any skipped cast members and inspect them visually.
 

@@ -16,7 +16,7 @@ Use the loop for a built environment, including one with old paintings still in 
 1. Run `pnpm stage:brief "Old Standing Stones"` from the repo root with the requested name. It lists the story files, set, stagings, openings, cast and cameras across adventures, including package-only scenes. Resolve ambiguous titles by setting and adventure. Use the full set id if needed.
 2. Read the listed art direction, adventure, location, encounters and stagings. Read the set brief if listed, such as [Old Standing Stones](references/realm-of-myr/old-standing-stones.md). With no brief, derive the purpose, continuity and reveals from the story. Read [Building the next environment](../../../asset-library/README.md#building-the-next-environment) and the comparison instructions below it.
 3. For a fresh interpretation, study the original layout, current structural data, camera paths and neighboring scenes first. Keep the competing build's art, implementation, renders and scores out of the design and judging rounds. Develop a distinct concept, then register your own first pass for round 0. Aim for the richness of illustrated 5E fantasy art in live 3D. Replace any geometry, materials, lighting or effects that hold it back.
-4. For a place already in play, deliver a separate interactive 3D version in the Asset Library. Preserve the game default until John chooses a version. For an explicit refinement of an existing version, iterate on that version.
+4. For a place already in play, build a separate interactive 3D version in the Asset Library. Keep the current default during the loop. For an explicit refinement of an existing version, iterate on that version.
 5. Check the story hotspots and close camera views for props that need custom work. Reuse existing assets first. For new or revised props, apply the [hero prop workflow](../../../asset-library/props/README.md#choosing-the-source) automatically. Finish local Blender work before starting the capture server and browser. Check the baked swaps in every affected shot.
 6. For a live interior, follow [Lighting an interior](../../../asset-library/README.md#lighting-an-interior) before round 0. Name the light source and the surface it reaches in each target. Include the pool, cast shadows and room reflections in the critical features. Use the interior check for the relevant shots.
 
@@ -151,7 +151,9 @@ Past the bar, if the owner wants more, paint a new target from the current plate
 
 ## Verify the build
 
-Run the [comparison checks](../../../asset-library/README.md#building-a-live-comparison) for every encounter sharing the set. Follow [Taking a comparison into play](../../../asset-library/README.md#taking-a-comparison-into-play) only on request. Put reusable discoveries in the narrowest pipeline doc or tool. Commit only your work on `main`. Do not push.
+Run the [comparison checks](../../../asset-library/README.md#building-a-live-comparison) for every encounter sharing the set. Once the build meets Done, make it the game default without asking again unless John requested a preview only. Follow [Taking a comparison into play](../../../asset-library/README.md#taking-a-comparison-into-play) to preserve the previous version and verify the normal play route. Leave unfinished or stalled builds in preview.
+
+Put reusable discoveries in the narrowest pipeline doc or tool. Commit only your work on `main`. Do not push.
 
 ## Report
 
