@@ -26,7 +26,7 @@
 // (pinch.ts): a wrist that twists thin like a sweet wrapper.
 
 import { readFile } from "node:fs/promises"
-import { type Accessor, type Node } from "@gltf-transform/core"
+import { type Accessor, type Animation, type Node } from "@gltf-transform/core"
 import { gltfIO } from "./gltf"
 import { pinch, pinchLines } from "./pinch"
 import { angle, elbowTwist, mul, posed as sampleClip, positionsAt, skinPoint } from "./pose"
@@ -61,7 +61,10 @@ async function main() {
   if (!prim || !pos || !J || !W || !bind) throw new Error(`No skinned mesh in ${dir}`)
 
   // Which part of which arm a point belongs to: the bone that pulls on it most, in this rigging or the one named.
-  const count = pos.getCount()
+  const bodyCount = pos.getCount()
+  const hands = doc.getRoot().listMeshes().find(m => m.listPrimitives().includes(prim))
+    ?.listPrimitives().find(p => p !== prim && p.getMaterial()?.getName() === "hand-card")
+  const count = bodyCount + (hands?.getAttribute("POSITION")?.getCount() ?? 0)
   const partsOf = (named: Node[], Jn: Accessor, Wn: Accessor) => {
     const part = new Map<number, string>()
     for (const side of ["Left", "Right"]) {
@@ -71,7 +74,7 @@ async function main() {
         else if (new RegExp(`(^|:)${side}Hand`).test(joint.getName())) part.set(i, `${side} hand`)
       }
     }
-    return Array.from({ length: count }, (_, i) => {
+    return Array.from({ length: Jn.getCount() }, (_, i) => {
       const [j, w] = [Jn.getElement(i, [0, 0, 0, 0]), Wn.getElement(i, [0, 0, 0, 0])]
       return part.get(j[w.indexOf(Math.max(...w))]) ?? null
     })
@@ -85,21 +88,42 @@ async function main() {
       .flatMap((m) => m.listPrimitives())
       .find((p) => p.getAttribute("JOINTS_0"))
     const [Jo, Wo] = [mesh?.getAttribute("JOINTS_0"), mesh?.getAttribute("WEIGHTS_0")]
-    if (!Jo || !Wo || Jo.getCount() !== count) throw new Error(`${parts} is not this mesh: ${Jo?.getCount()} points against ${count}`)
+    if (!Jo || !Wo || Jo.getCount() !== bodyCount) throw new Error(`${parts} is not this mesh: ${Jo?.getCount()} points against ${bodyCount}`)
     of = partsOf(other.getRoot().listSkins()[0]?.listJoints() ?? [], Jo, Wo)
   }
   const pulls: [number[], number[]][] = []
-  for (let i = 0; i < count; i++) pulls.push([J.getElement(i, [0, 0, 0, 0]), W.getElement(i, [0, 0, 0, 0])])
+  for (let i = 0; i < bodyCount; i++) pulls.push([J.getElement(i, [0, 0, 0, 0]), W.getElement(i, [0, 0, 0, 0])])
+  if (hands) {
+    const j = hands.getAttribute("JOINTS_0"), w = hands.getAttribute("WEIGHTS_0")
+    if (!j || !w) throw new Error("Unskinned hand-card")
+    if (parts) throw new Error("--parts cannot match split hand geometry")
+    of = of.concat(partsOf(joints, j, w))
+    for (let i = 0; i < j.getCount(); i++) pulls.push([j.getElement(i, []), w.getElement(i, [])])
+  }
+  // Read each primitive's own morphs. The same node drives both with
+  // one weight track, but their vertex indices are local to each part.
+  const samplePositions = (clip: Animation | null) => {
+    const base = positionsAt(doc, prim, clip)
+    if (!hands) return base
+    const patch = positionsAt(doc, hands, clip)
+    return (time: number) => {
+      const b = base(time), h = patch(time)
+      return (i: number) => i < bodyCount ? b(i) : h(i - bodyCount)
+    }
+  }
   const binds = joints.map((_, i) => bind.getElement(i, new Array(16).fill(0)))
   const restSkinned = joints.map((joint, i) => mul(joint.getWorldMatrix(), binds[i]))
   // The edges of each part, each once, and of each shoulder: an upper arm's point joined to one of the trunk's.
   const edges = new Map<string, [number, number, number][]>()
   const seen = new Set<number>()
-  const rest = positionsAt(doc, prim, null)(0)
+  const rest = samplePositions(null)(0)
   const restWorld = (i: number) => skinPoint(rest(i), pulls[i][0], pulls[i][1], restSkinned)
-  const corners = index ? index.getCount() : count
+  const bodyCorners = index?.getCount() ?? bodyCount
+  const extra = hands?.getIndices()
+  const corners = bodyCorners + (extra?.getCount() ?? count - bodyCount)
+  const vertex = (i: number) => i < bodyCorners ? index?.getScalar(i) ?? i : bodyCount + (extra?.getScalar(i - bodyCorners) ?? i - bodyCorners)
   for (let t = 0; t < corners; t += 3) {
-    const tri = [0, 1, 2].map((k) => (index ? index.getScalar(t + k) : t + k))
+    const tri = [vertex(t), vertex(t + 1), vertex(t + 2)]
     for (const [a, b] of [
       [tri[0], tri[1]],
       [tri[1], tri[2]],
@@ -129,7 +153,7 @@ async function main() {
   for (const clip of clips) {
     const shot = process.argv.includes("--played") && clip.getName() === "Shoot" ? playedShot(joints, clip) : null
     const sample = shot?.sample ?? sampleClip(clip)
-    const positions = positionsAt(doc, prim, clip)
+    const positions = samplePositions(clip)
     const long = Math.max(...clip.listSamplers().map((s) => s.getInput()?.getMax([0])[0] ?? 0))
     const worst: Record<string, { value: number; at: number }> = {}
     const lies: Record<string, string> = {}

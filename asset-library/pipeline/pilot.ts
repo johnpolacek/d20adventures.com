@@ -63,6 +63,7 @@ import { cloneDocument, compactPrimitive, joinPrimitives, simplify, simplifyPrim
 import { MeshoptSimplifier } from "meshoptimizer"
 import sharp from "sharp"
 import { dataUri, fal, fetchBuffer } from "../../lab/stage-art/gen"
+import { closeWeb } from "./webbing"
 import { cloak } from "./cloak"
 import { checkDetail, inspectDetail } from "./detail"
 import { facing } from "./facing"
@@ -1105,6 +1106,16 @@ function handsOwn(doc: Document) {
   return moved
 }
 
+export async function prepareSkin(doc: Document, four = false) {
+  const stray = strays(doc)
+  smooth(doc)
+  // The rigger gave Hi3D's model back with three points of its own to every triangle, 600,000 for 105,000 places and
+  // 49 MB of them. With one normal to a place, points that are the same in every way are made one again.
+  await doc.transform(weld())
+  const strayed = four ? 0 : handsOwn(doc)
+  return { stray, strayed }
+}
+
 // A sixth finger taken off. Hi3D made Thalbern's hands with five fingers and a thumb, from a sheet that has four and a
 // thumb, and the rigger hung two of them on the ring finger's bones (the owner, 2026-11-23: "somehow thalbern got too
 // many fingers"). The fingers are found where they part: past the knuckles, each is a piece of skin of its own, and
@@ -1112,7 +1123,7 @@ function handsOwn(doc: Document) {
 // five fingers, the finger farthest from the line it lies nearest is the one too many. A hand with four is left be.
 // Two tries that failed: cut where the fingers part, it left a flap 3 cm long, the web it shared with the ring finger;
 // folded flat and hung on the hand, it tore into shards as the fingers closed. What holds is below.
-function sixth(doc: Document) {
+export function sixth(doc: Document, repairWeb = false) {
   const skin = doc.getRoot().listSkins()[0]
   const joints = skin?.listJoints() ?? []
   const place = (name: string) => joints.findIndex((j) => new RegExp(`(^|:)${name}$`).test(j.getName()))
@@ -1255,7 +1266,7 @@ function sixth(doc: Document) {
         const goneAt = new Set<string>()
         for (let i = 0; i < count; i++) if (gone[i]) goneAt.add(placeOf(i))
         for (let i = 0; i < count; i++) if (!gone[i] && inHand[i] && goneAt.has(placeOf(i))) gone[i] = 1
-        const kept: number[] = []
+        let kept: number[] = []
         const lost = new Set<string>()
         for (let t = 0; t < tris.length; t += 3) {
           const tri = [tris[t], tris[t + 1], tris[t + 2]]
@@ -1269,12 +1280,16 @@ function sixth(doc: Document) {
             const [a, b] = [kept[t + e], kept[t + ((e + 1) % 3)]]
             if (lost.has(`${placeOf(b)}|${placeOf(a)}`)) rimEdges.push([a, b])
           }
-        const rim = [...new Set(rimEdges.flat())]
-        // The wound is closed with its own points: a copy of each on the rim and one in the middle, all at one place in
-        // the skin's texture, so the plug takes the skin's colour and does not smear the texture across its islands.
+        const web = repairWeb ? closeWeb(kept, rimEdges, placeOf, at3) : null
+        if (web) kept = web.skin
+        const rim = [...new Set(web ? web.patch : rimEdges.flat())]
+        // Give the patch its own UVs, with copies of the rim vertices and
+        // a center vertex only for the legacy fan.
         const centre = count
-        const copies = new Map(rim.map((i, k) => [i, count + 1 + k]))
-        const added = rim.length + 1
+        const centers = web ? 0 : 1
+        const firstCopy = count + centers
+        const added = rim.length + centers
+        const copies = new Map(rim.map((i, k) => [i, firstCopy + k]))
         const uv = prim.getAttribute("TEXCOORD_0")
         // The skin's colour from the back of the hand, well inside it: a point on the wound's rim may lie on the edge of
         // its island in the texture, where the texture is clear.
@@ -1288,17 +1303,22 @@ function sixth(doc: Document) {
           const grown = new (array.constructor as Float32ArrayConstructor)(array.length + accessor.getElementSize() * added)
           grown.set(array)
           accessor.setArray(grown)
-          accessor.setElement(centre, accessor.getElement(rim[0], []))
+          if (!web) accessor.setElement(centre, accessor.getElement(rim[0], []))
           for (const [i, c] of copies) accessor.setElement(c, accessor.getElement(i, []))
         }
-        if (uv && skinAt) for (const c of [centre, ...copies.values()]) uv.setElement(c, skinAt)
-        J.setElement(centre, [hand, 0, 0, 0])
-        W.setElement(centre, [1, 0, 0, 0])
-        const normal = prim.getAttribute("NORMAL")
-        if (normal) normal.setElement(centre, unit([0, 1, 2].map((k) => rim.reduce((s, i) => s + normal.getElement(i, [0, 0, 0])[k], 0))))
-        // The wound is no flat ring, so a fan over it faces both ways in places: it is given both faces, or the hand
-        // would show through where it faced in.
-        for (const [a, b] of rimEdges) kept.push(copies.get(b)!, copies.get(a)!, centre, copies.get(a)!, copies.get(b)!, centre)
+        if (uv && skinAt) for (let c = count; c < count + added; c++) uv.setElement(c, skinAt)
+        if (web) {
+          kept.push(...web.patch.map(i => copies.get(i)!))
+          said.push(`${side} web: ${web.patch.length / 3} faces, ${web.fragments} loose points removed`)
+        } else {
+          J.setElement(centre, [hand, 0, 0, 0])
+          W.setElement(centre, [1, 0, 0, 0])
+          const normal = prim.getAttribute("NORMAL")
+          if (normal) normal.setElement(centre, unit([0, 1, 2].map((k) => rim.reduce((s, i) => s + normal.getElement(i, [0, 0, 0])[k], 0))))
+          // The wound is no flat ring, so a fan over it faces both ways in places: it is given both faces, or the hand
+          // would show through where it faced in.
+          for (const [a, b] of rimEdges) kept.push(copies.get(b)!, copies.get(a)!, centre, copies.get(a)!, copies.get(b)!, centre)
+        }
         idx.setArray(new (count + added > 65535 || tris instanceof Uint32Array ? Uint32Array : Uint16Array)(kept))
         // The fingers beside the gap drawn in, the more the further past the knuckles.
         const half = gap / 2
@@ -1335,7 +1355,7 @@ function sixth(doc: Document) {
             links.get(ka)!.add(kb)
             links.get(kb)!.add(ka)
           }
-        let ring = new Set([...rim, centre].map(placeOf))
+        let ring = new Set((web ? rim : [...rim, centre]).map(placeOf))
         for (let r = 0; r < 2; r++) ring = new Set([...ring, ...[...ring].flatMap((k) => [...(links.get(k) ?? [])])])
         const where_ = new Map([...group].map(([k, members]) => [k, at3(members[0])]))
         for (let pass = 0; pass < 6; pass++) {
@@ -1949,6 +1969,7 @@ async function merge(rigged: string, clips: [string, string][], to: string, borr
 
 interface Brief extends BuildNotes {
   trialOf?: string
+  handRepair?: "webbing"
   name: string
   role: string
   cast: string[]
@@ -2932,16 +2953,11 @@ async function rodinHyper(brief: Brief) {
   inPlace(doc)
   const way = brief.holds ? await unrod(doc) : null
   if (way) say("rod", `${way.faces} blue faces cut from the hand and ${way.loose} left loose by it, a way ${(way.wide * 200).toFixed(1)} cm wide`)
-  const stray = strays(doc)
+  const { stray, strayed } = await prepareSkin(doc, four)
   if (stray) say("strays", `${stray} points the rigger left out of the skinning given the shares of those about them`)
-  smooth(doc)
-  // The rigger gave Hi3D's model back with three points of its own to every triangle, 600,000 for 105,000 places and
-  // 49 MB of them. With one normal to a place, points that are the same in every way are made one again.
-  await doc.transform(weld())
-  const strayed = four ? 0 : handsOwn(doc)
   if (strayed) say("hands", `${strayed} points of a hand hung on a bone off the arm, given to the hand's nearest bone`)
   // `--sixth=off` leaves a hand with a finger too many as the generator made it.
-  if (!four && !args.includes("--sixth=off")) for (const line of sixth(doc)) say("sixth", line)
+  if (!four && !args.includes("--sixth=off")) for (const line of sixth(doc, brief.handRepair === "webbing")) say("sixth", line)
   // A brief that borrows its clips has no use for the rigger's stand-ins, a gun fired for a bow shot and a throw for
   // a cut: they are taken out, keys and all, and the borrowed ones go by the names the game plays.
   if (Object.keys(brief.borrowed ?? {}).length) {

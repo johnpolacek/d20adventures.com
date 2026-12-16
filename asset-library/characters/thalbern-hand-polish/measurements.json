@@ -1,0 +1,590 @@
+{
+  "lod0 Shoot 0.87 LeftHand": {
+    "scabbard": {
+      "triangles": 3247,
+      "stretch99": 3.324,
+      "shrinkPercent": 22.72,
+      "newPairs": 254
+    },
+    "hands": {
+      "triangles": 3247,
+      "stretch99": 2.621,
+      "shrinkPercent": 22.58,
+      "newPairs": 243
+    }
+  },
+  "lod0 Shoot 0.87 RightHand": {
+    "scabbard": {
+      "triangles": 3520,
+      "stretch99": 2.787,
+      "shrinkPercent": 29.75,
+      "newPairs": 0
+    },
+    "hands": {
+      "triangles": 3520,
+      "stretch99": 2.115,
+      "shrinkPercent": 29.11,
+      "newPairs": 0
+    }
+  },
+  "lod0 Shoot 0.93 LeftHand": {
+    "scabbard": {
+      "triangles": 3247,
+      "stretch99": 3.324,
+      "shrinkPercent": 22.74,
+      "newPairs": 258
+    },
+    "hands": {
+      "triangles": 3247,
+      "stretch99": 2.621,
+      "shrinkPercent": 22.61,
+      "newPairs": 249
+    }
+  },
+  "lod0 Shoot 0.93 RightHand": {
+    "scabbard": {
+      "triangles": 3520,
+      "stretch99": 2.787,
+      "shrinkPercent": 29.84,
+      "newPairs": 107
+    },
+    "hands": {
+      "triangles": 3520,
+      "stretch99": 2.115,
+      "shrinkPercent": 29.2,
+      "newPairs": 107
+    }
+  },
+  "lod0 Shoot 1.40 LeftHand": {
+    "scabbard": {
+      "triangles": 3247,
+      "stretch99": 3.324,
+      "shrinkPercent": 22.77,
+      "newPairs": 347
+    },
+    "hands": {
+      "triangles": 3247,
+      "stretch99": 2.621,
+      "shrinkPercent": 22.64,
+      "newPairs": 343
+    }
+  },
+  "lod0 Shoot 1.40 RightHand": {
+    "scabbard": {
+      "triangles": 3520,
+      "stretch99": 2.787,
+      "shrinkPercent": 29.98,
+      "newPairs": 432
+    },
+    "hands": {
+      "triangles": 3520,
+      "stretch99": 2.115,
+      "shrinkPercent": 29.34,
+      "newPairs": 426
+    }
+  },
+  "lod0 Shoot 1.53 LeftHand": {
+    "scabbard": {
+      "triangles": 3247,
+      "stretch99": 3.324,
+      "shrinkPercent": 22.79,
+      "newPairs": 340
+    },
+    "hands": {
+      "triangles": 3247,
+      "stretch99": 2.621,
+      "shrinkPercent": 22.65,
+      "newPairs": 336
+    }
+  },
+  "lod0 Shoot 1.53 RightHand": {
+    "scabbard": {
+      "triangles": 3520,
+      "stretch99": 2.719,
+      "shrinkPercent": 29.66,
+      "newPairs": 387
+    },
+    "hands": {
+      "triangles": 3520,
+      "stretch99": 2.214,
+      "shrinkPercent": 29.14,
+      "newPairs": 380
+    }
+  },
+  "lod0 Shoot 1.57 LeftHand": {
+    "scabbard": {
+      "triangles": 3247,
+      "stretch99": 3.324,
+      "shrinkPercent": 22.8,
+      "newPairs": 348
+    },
+    "hands": {
+      "triangles": 3247,
+      "stretch99": 2.621,
+      "shrinkPercent": 22.67,
+      "newPairs": 341
+    }
+  },
+  "lod0 Shoot 1.57 RightHand": {
+    "scabbard": {
+      "triangles": 3520,
+      "stretch99": 2.732,
+      "shrinkPercent": 29.08,
+      "newPairs": 338
+    },
+    "hands": {
+      "triangles": 3520,
+      "stretch99": 2.602,
+      "shrinkPercent": 28.85,
+      "newPairs": 328
+    }
+  },
+  "lod0 Shoot 1.60 LeftHand": {
+    "scabbard": {
+      "triangles": 3247,
+      "stretch99": 3.324,
+      "shrinkPercent": 22.82,
+      "newPairs": 347
+    },
+    "hands": {
+      "triangles": 3247,
+      "stretch99": 2.621,
+      "shrinkPercent": 22.68,
+      "newPairs": 340
+    }
+  },
+  "lod0 Shoot 1.60 RightHand": {
+    "scabbard": {
+      "triangles": 3520,
+      "stretch99": 2.757,
+      "shrinkPercent": 28.74,
+      "newPairs": 314
+    },
+    "hands": {
+      "triangles": 3520,
+      "stretch99": 2.757,
+      "shrinkPercent": 28.74,
+      "newPairs": 314
+    }
+  },
+  "lod0 Bow Idle 0.00 LeftHand": {
+    "scabbard": {
+      "triangles": 3247,
+      "stretch99": 3.324,
+      "shrinkPercent": 22.66,
+      "newPairs": 101
+    },
+    "hands": {
+      "triangles": 3247,
+      "stretch99": 2.621,
+      "shrinkPercent": 22.53,
+      "newPairs": 99
+    }
+  },
+  "lod0 Bow Idle 0.00 RightHand": {
+    "scabbard": {
+      "triangles": 3520,
+      "stretch99": 2.787,
+      "shrinkPercent": 29.58,
+      "newPairs": 0
+    },
+    "hands": {
+      "triangles": 3520,
+      "stretch99": 2.115,
+      "shrinkPercent": 28.93,
+      "newPairs": 0
+    }
+  },
+  "lod1 Shoot 0.87 LeftHand": {
+    "scabbard": {
+      "triangles": 376,
+      "stretch99": 1.948,
+      "shrinkPercent": 14.81,
+      "newPairs": 122
+    },
+    "hands": {
+      "triangles": 376,
+      "stretch99": 1.766,
+      "shrinkPercent": 15.19,
+      "newPairs": 111
+    }
+  },
+  "lod1 Shoot 0.87 RightHand": {
+    "scabbard": {
+      "triangles": 372,
+      "stretch99": 2.441,
+      "shrinkPercent": 28.77,
+      "newPairs": 11
+    },
+    "hands": {
+      "triangles": 372,
+      "stretch99": 1.517,
+      "shrinkPercent": 28.96,
+      "newPairs": 7
+    }
+  },
+  "lod1 Shoot 0.93 LeftHand": {
+    "scabbard": {
+      "triangles": 376,
+      "stretch99": 1.948,
+      "shrinkPercent": 14.82,
+      "newPairs": 130
+    },
+    "hands": {
+      "triangles": 376,
+      "stretch99": 1.766,
+      "shrinkPercent": 15.2,
+      "newPairs": 115
+    }
+  },
+  "lod1 Shoot 0.93 RightHand": {
+    "scabbard": {
+      "triangles": 372,
+      "stretch99": 2.441,
+      "shrinkPercent": 28.83,
+      "newPairs": 57
+    },
+    "hands": {
+      "triangles": 372,
+      "stretch99": 1.517,
+      "shrinkPercent": 29.02,
+      "newPairs": 51
+    }
+  },
+  "lod1 Shoot 1.40 LeftHand": {
+    "scabbard": {
+      "triangles": 376,
+      "stretch99": 1.948,
+      "shrinkPercent": 14.84,
+      "newPairs": 156
+    },
+    "hands": {
+      "triangles": 376,
+      "stretch99": 1.766,
+      "shrinkPercent": 15.22,
+      "newPairs": 147
+    }
+  },
+  "lod1 Shoot 1.40 RightHand": {
+    "scabbard": {
+      "triangles": 372,
+      "stretch99": 2.441,
+      "shrinkPercent": 28.84,
+      "newPairs": 174
+    },
+    "hands": {
+      "triangles": 372,
+      "stretch99": 1.517,
+      "shrinkPercent": 29.04,
+      "newPairs": 172
+    }
+  },
+  "lod1 Shoot 1.53 LeftHand": {
+    "scabbard": {
+      "triangles": 376,
+      "stretch99": 1.948,
+      "shrinkPercent": 14.85,
+      "newPairs": 153
+    },
+    "hands": {
+      "triangles": 376,
+      "stretch99": 1.766,
+      "shrinkPercent": 15.23,
+      "newPairs": 143
+    }
+  },
+  "lod1 Shoot 1.53 RightHand": {
+    "scabbard": {
+      "triangles": 372,
+      "stretch99": 2.466,
+      "shrinkPercent": 28.44,
+      "newPairs": 147
+    },
+    "hands": {
+      "triangles": 372,
+      "stretch99": 1.698,
+      "shrinkPercent": 28.61,
+      "newPairs": 144
+    }
+  },
+  "lod1 Shoot 1.57 LeftHand": {
+    "scabbard": {
+      "triangles": 376,
+      "stretch99": 1.948,
+      "shrinkPercent": 14.87,
+      "newPairs": 150
+    },
+    "hands": {
+      "triangles": 376,
+      "stretch99": 1.766,
+      "shrinkPercent": 15.25,
+      "newPairs": 140
+    }
+  },
+  "lod1 Shoot 1.57 RightHand": {
+    "scabbard": {
+      "triangles": 372,
+      "stretch99": 2.605,
+      "shrinkPercent": 27.43,
+      "newPairs": 109
+    },
+    "hands": {
+      "triangles": 372,
+      "stretch99": 2.334,
+      "shrinkPercent": 27.47,
+      "newPairs": 109
+    }
+  },
+  "lod1 Shoot 1.60 LeftHand": {
+    "scabbard": {
+      "triangles": 376,
+      "stretch99": 1.948,
+      "shrinkPercent": 14.89,
+      "newPairs": 150
+    },
+    "hands": {
+      "triangles": 376,
+      "stretch99": 1.766,
+      "shrinkPercent": 15.27,
+      "newPairs": 140
+    }
+  },
+  "lod1 Shoot 1.60 RightHand": {
+    "scabbard": {
+      "triangles": 372,
+      "stretch99": 2.712,
+      "shrinkPercent": 26.82,
+      "newPairs": 120
+    },
+    "hands": {
+      "triangles": 372,
+      "stretch99": 2.712,
+      "shrinkPercent": 26.82,
+      "newPairs": 120
+    }
+  },
+  "lod1 Bow Idle 0.00 LeftHand": {
+    "scabbard": {
+      "triangles": 376,
+      "stretch99": 1.948,
+      "shrinkPercent": 14.74,
+      "newPairs": 58
+    },
+    "hands": {
+      "triangles": 376,
+      "stretch99": 1.766,
+      "shrinkPercent": 15.11,
+      "newPairs": 48
+    }
+  },
+  "lod1 Bow Idle 0.00 RightHand": {
+    "scabbard": {
+      "triangles": 372,
+      "stretch99": 2.441,
+      "shrinkPercent": 28.49,
+      "newPairs": 11
+    },
+    "hands": {
+      "triangles": 372,
+      "stretch99": 1.517,
+      "shrinkPercent": 28.68,
+      "newPairs": 7
+    }
+  },
+  "lod2 Shoot 0.87 LeftHand": {
+    "scabbard": {
+      "triangles": 252,
+      "stretch99": 1.998,
+      "shrinkPercent": 14.14,
+      "newPairs": 92
+    },
+    "hands": {
+      "triangles": 252,
+      "stretch99": 1.639,
+      "shrinkPercent": 14.43,
+      "newPairs": 85
+    }
+  },
+  "lod2 Shoot 0.87 RightHand": {
+    "scabbard": {
+      "triangles": 245,
+      "stretch99": 1.746,
+      "shrinkPercent": 28.82,
+      "newPairs": 12
+    },
+    "hands": {
+      "triangles": 245,
+      "stretch99": 1.4,
+      "shrinkPercent": 29.1,
+      "newPairs": 8
+    }
+  },
+  "lod2 Shoot 0.93 LeftHand": {
+    "scabbard": {
+      "triangles": 252,
+      "stretch99": 1.998,
+      "shrinkPercent": 14.17,
+      "newPairs": 97
+    },
+    "hands": {
+      "triangles": 252,
+      "stretch99": 1.639,
+      "shrinkPercent": 14.46,
+      "newPairs": 91
+    }
+  },
+  "lod2 Shoot 0.93 RightHand": {
+    "scabbard": {
+      "triangles": 245,
+      "stretch99": 1.746,
+      "shrinkPercent": 28.89,
+      "newPairs": 41
+    },
+    "hands": {
+      "triangles": 245,
+      "stretch99": 1.4,
+      "shrinkPercent": 29.17,
+      "newPairs": 37
+    }
+  },
+  "lod2 Shoot 1.40 LeftHand": {
+    "scabbard": {
+      "triangles": 252,
+      "stretch99": 1.998,
+      "shrinkPercent": 14.21,
+      "newPairs": 112
+    },
+    "hands": {
+      "triangles": 252,
+      "stretch99": 1.639,
+      "shrinkPercent": 14.49,
+      "newPairs": 106
+    }
+  },
+  "lod2 Shoot 1.40 RightHand": {
+    "scabbard": {
+      "triangles": 245,
+      "stretch99": 1.746,
+      "shrinkPercent": 28.98,
+      "newPairs": 108
+    },
+    "hands": {
+      "triangles": 245,
+      "stretch99": 1.4,
+      "shrinkPercent": 29.27,
+      "newPairs": 104
+    }
+  },
+  "lod2 Shoot 1.53 LeftHand": {
+    "scabbard": {
+      "triangles": 252,
+      "stretch99": 1.998,
+      "shrinkPercent": 14.22,
+      "newPairs": 109
+    },
+    "hands": {
+      "triangles": 252,
+      "stretch99": 1.639,
+      "shrinkPercent": 14.51,
+      "newPairs": 102
+    }
+  },
+  "lod2 Shoot 1.53 RightHand": {
+    "scabbard": {
+      "triangles": 245,
+      "stretch99": 1.58,
+      "shrinkPercent": 28.54,
+      "newPairs": 100
+    },
+    "hands": {
+      "triangles": 245,
+      "stretch99": 1.396,
+      "shrinkPercent": 28.79,
+      "newPairs": 98
+    }
+  },
+  "lod2 Shoot 1.57 LeftHand": {
+    "scabbard": {
+      "triangles": 252,
+      "stretch99": 1.998,
+      "shrinkPercent": 14.24,
+      "newPairs": 104
+    },
+    "hands": {
+      "triangles": 252,
+      "stretch99": 1.639,
+      "shrinkPercent": 14.53,
+      "newPairs": 98
+    }
+  },
+  "lod2 Shoot 1.57 RightHand": {
+    "scabbard": {
+      "triangles": 245,
+      "stretch99": 1.367,
+      "shrinkPercent": 27.5,
+      "newPairs": 72
+    },
+    "hands": {
+      "triangles": 245,
+      "stretch99": 1.312,
+      "shrinkPercent": 27.56,
+      "newPairs": 72
+    }
+  },
+  "lod2 Shoot 1.60 LeftHand": {
+    "scabbard": {
+      "triangles": 252,
+      "stretch99": 1.998,
+      "shrinkPercent": 14.26,
+      "newPairs": 104
+    },
+    "hands": {
+      "triangles": 252,
+      "stretch99": 1.639,
+      "shrinkPercent": 14.55,
+      "newPairs": 98
+    }
+  },
+  "lod2 Shoot 1.60 RightHand": {
+    "scabbard": {
+      "triangles": 245,
+      "stretch99": 1.309,
+      "shrinkPercent": 26.81,
+      "newPairs": 75
+    },
+    "hands": {
+      "triangles": 245,
+      "stretch99": 1.309,
+      "shrinkPercent": 26.81,
+      "newPairs": 75
+    }
+  },
+  "lod2 Bow Idle 0.00 LeftHand": {
+    "scabbard": {
+      "triangles": 252,
+      "stretch99": 1.998,
+      "shrinkPercent": 14.05,
+      "newPairs": 34
+    },
+    "hands": {
+      "triangles": 252,
+      "stretch99": 1.639,
+      "shrinkPercent": 14.34,
+      "newPairs": 28
+    }
+  },
+  "lod2 Bow Idle 0.00 RightHand": {
+    "scabbard": {
+      "triangles": 245,
+      "stretch99": 1.746,
+      "shrinkPercent": 28.5,
+      "newPairs": 12
+    },
+    "hands": {
+      "triangles": 245,
+      "stretch99": 1.4,
+      "shrinkPercent": 28.78,
+      "newPairs": 8
+    }
+  }
+}

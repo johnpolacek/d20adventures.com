@@ -36,5 +36,5 @@ export function playedShot(joints: Node[], clip: Animation) {
     root.updateMatrixWorld(true)
     return (node: Node) => bones.get(node)!.matrixWorld.toArray()
   }
-  return { sample, dispose: armed.dispose }
+  return { sample, bow: armed.weapons.get("bow")?.group, dispose: armed.dispose }
 }
