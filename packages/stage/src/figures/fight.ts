@@ -16,7 +16,7 @@ export interface Armed {
   show: (clip: string | null) => Weapon | null
   // Called each frame after the clip has moved the figure: `t` is seconds into the move and `weight` how much of it
   // plays, 0 to 1.
-  after: (clip: string, t: number, weight: number, pose?: Pose | ClipPose) => void
+  after: (clip: string, t: number, weight: number, pose?: Pose | ClipPose, fromBowIdle?: boolean) => void
   // Three's mixer skips unchanged tracks. Undo the previous procedural pass before sampling.
   before: () => void
   // Called each frame after the clip, while the weapon a move needs is kept in hand between moves, as an arrow nocked:

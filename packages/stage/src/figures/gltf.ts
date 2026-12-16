@@ -9,6 +9,8 @@ const transcoders = new WeakMap<THREE.WebGLRenderer, KTX2Loader>()
 // Only request published siblings. No speculative requests for other
 // characters, custom shelves, or ordinary WebP and PNG props.
 const packed = new Set([
+  "characters/thalbern-scabbard/lod0",
+  "characters/thalbern-scabbard/lod1",
   "characters/thalbern-skintokens/lod0",
   "characters/thalbern-skintokens/lod1",
   "characters/garlan-hi3d/lod1",

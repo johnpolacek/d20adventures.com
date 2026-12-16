@@ -296,7 +296,7 @@ const stock = (
 
 /** Published humanoid 3D figures on the shared shelf that a host can assign to any joining hero at $0. */
 export const STOCK_3D_FIGURES: readonly Stock3DFigure[] = [
-  stock("thalbern-skintokens", "Thalbern", "Human Ranger", "Human", "a", ["Ranger", "Fighter", "Rogue", "Druid"], 1.82),
+  stock("thalbern-scabbard", "Thalbern", "Human Ranger", "Human", "a", ["Ranger", "Fighter", "Rogue", "Druid"], 1.82),
   stock("lyra-scholar", "Lyra", "Human Arcanist", "Human", "b", ["Wizard", "Sorcerer", "Warlock", "Bard"], 1.7),
   stock("milos-hi3d", "Milos", "Human Cleric", "Human", "a", ["Cleric", "Paladin", "Wizard"], 1.8),
   stock("sister-mira", "Sister Mira", "Human Cleric", "Human", "b", ["Cleric", "Paladin", "Druid"], 1.7),
@@ -328,9 +328,10 @@ export const RETIRED_STOCK_3D_IDS: Readonly<Record<string, string>> = {
   milos: "milos-hi3d",
   garlan: "garlan-hi3d",
   branka: "branka-hi3d",
-  thalbern: "thalbern-skintokens",
-  "thalbern-hi3d": "thalbern-skintokens",
-  "thalbern-hi3d-polish": "thalbern-skintokens",
+  thalbern: "thalbern-scabbard",
+  "thalbern-hi3d": "thalbern-scabbard",
+  "thalbern-hi3d-polish": "thalbern-scabbard",
+  "thalbern-skintokens": "thalbern-scabbard",
   lyra: "lyra-scholar",
   "lyra-hi3d": "lyra-scholar",
   poppen: "poppen-hi3d-bright",

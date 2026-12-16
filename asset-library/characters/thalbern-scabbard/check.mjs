@@ -1,7 +1,10 @@
 // Check the exported files, including any quantization or reordering on write.
 import assert from "node:assert/strict"
 import fs from "node:fs"
-import { Vector3 } from "three"
+import { PerspectiveCamera, Vector3 } from "three"
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
+import { MeshoptDecoder } from "meshoptimizer"
+import { Models } from "../../../packages/stage/src/figures/models.ts"
 import { bow, disposeWeaponGroup } from "../../../packages/stage/src/figures/weapons.ts"
 import { gltfIO } from "../../pipeline/gltf.ts"
 import { mul, posed, positionsAt, skinPoint } from "../../pipeline/pose.ts"
@@ -95,7 +98,7 @@ for (const lod of figure.lods) {
     for (let f = 0; f <= Math.ceil(duration * 60); f++) {
       const time = Math.min(duration, f / 60)
       const world = sample(time)
-      if (clip.getName() !== "Shoot") {
+      if (!["Shoot", "Bow Idle"].includes(clip.getName())) {
         const m = world(socket)
         for (const v of stowed) low = Math.min(low, m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13])
       }
@@ -113,4 +116,46 @@ for (const lod of figure.lods) {
   console.log(lod.file, frames, "samples, max change", (1000 * drift).toFixed(5), "mm, lowest point", low.toFixed(4))
   assert.ok(drift < 0.0001, "Gear flexes by more than 0.1 mm")
   assert.ok(low > -0.91, "Gear passes through the floor")
+}
+
+// Play a complete ready, attack and stow sequence on each shipping rig.
+// Drop only the images so the real Stage mixer can run without a browser.
+for (const file of [...figure.lods.map(l => l.file), "lod0.ktx2.glb", "lod1.ktx2.glb"]) {
+  const doc = await io.read(file)
+  for (const texture of doc.getRoot().listTextures()) texture.dispose()
+  for (const ext of doc.getRoot().listExtensionsUsed()) if (ext.extensionName.includes("texture")) ext.dispose()
+  const bytes = await io.writeBinary(doc)
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "")
+  const actor = { id: "thalbern", height: figure.height, x: 0, z: 0, ry: 0, walk: 0 }
+  const stage = new Models([], {}, { down: new Set(), offstage: new Set(), low: new Set() })
+  const camera = new PerspectiveCamera()
+  stage.make(actor, figure.motion, gltf, null)
+  stage.on = true
+  const model = stage.items.get(actor.id)
+  const group = model.armed.weapons.get("bow").group
+  const arrow = group.getObjectByName("bow:arrow")
+  function play(frames, clip, parent, nocked) {
+    for (let i = 0; i < frames; i++) {
+      stage.update(1 / 30, true, camera)
+      assert.equal(model.shown, clip)
+      assert.equal(group.parent.name, parent)
+      if (nocked !== undefined) assert.equal(arrow.visible, nocked, `${file} ${clip} frame ${i}`)
+    }
+  }
+  play(2, null, "BowStow", false)
+  stage.ready(actor.id, "bow")
+  play(10, "Bow Idle", "LeftHand")
+  play(180, "Bow Idle", "LeftHand", true)
+  assert.equal(stage.act(actor.id, "Shoot"), 1.5)
+  play(44, "Shoot", "LeftHand", true)
+  play(8, "Shoot", "LeftHand")
+  play(12, "Shoot", "LeftHand", false)
+  play(4, "Bow Idle", "LeftHand", true)
+  stage.ready(actor.id, "blade")
+  play(10, "Swing", "BowStow", false)
+  stage.ready(actor.id, null)
+  play(10, null, "BowStow", false)
+  stage.dispose()
+  console.log(file, "bow ready, shot and stow passed")
 }

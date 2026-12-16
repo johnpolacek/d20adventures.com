@@ -43,6 +43,7 @@ const INHERITED = [
   "helpers",
   "lit",
   "holds",
+  "rigidGear",
 ] as const
 
 export function inheritBrief<T extends Record<string, unknown>>(variant: T, base: Record<string, unknown>): T {

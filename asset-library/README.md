@@ -253,6 +253,10 @@ What goes wrong, and what to do:
 - The image tool refuses after five or six pictures in a few minutes (`429 Too Many Requests`). Nothing is lost: run `pnpm assets <id>` again four minutes later and it goes on from the step that failed.
 - A sheet of the front alone (`"sheet": "front"`) gives Hi3D nothing of the back, and it makes one up: Wollandora's leafy mantle came back a plain dark cloak. Paint both views.
 - Cloth that hangs far from the arm is the model's weakest part. One skin has no cloth in it: a bell sleeve is carried by the forearm like a board. A long coat or a cloak that hangs straight is fine. If the card has hanging sleeves, say in `stow` that they are close to the arm, or keep the figure it would replace.
+- Check hard costume pieces on every new figure. Watch both hips and the back in Sprint, Sneak, Dodge, Fall and the attack clips. Keep sheaths, cases and quivers rigid where they would otherwise bend. Leave cloth, straps and hair free to move.
+  - For a simple piece, mark its region in the brief with `"rigidGear": [{ "bone": "Spine2", "from": [0.02, 0.28, -0.22], "to": [-0.13, 0.64, -0.21], "radius": 0.055, "feather": 0.015 }]`. Measure these values on that figure's unposed mesh in POSITION units. The line and radius describe a capsule. The optional feather blends only the outer seam. Use the bone name without the Mixamo prefix, usually Hips for a belt or Spine2 for a quiver. Overlapping capsules on one bone can cover a wider end.
+  - The full pilot build applies each region after simplifying each detail level. Variants inherit the regions. Rebuild from the source rig after changing them, since `--lods` starts from the already weighted mesh. A missing joint, an empty region or a rigid overlap across joints stops the build. Check all three levels in motion. If a piece is fused to a moving limb, separate the surfaces and close the seam before binding. [Thalbern](characters/thalbern-scabbard/README.md#rebuild) shows a custom cut, moving pivots and a back socket. Use a separate prop and socket for anything that moves to a hand.
+  - A fingered archer with a looping `Bow Idle` clip uses it during a story action with `ready: "bow"`. Author the stance with the arrow nocked. Stage supplies the bow and holds the hands below eye level. `Shoot` plays once for an attack. Check the switch back to idle, then put the bow away.
 - `"splitRobe": true` lets each front panel of a long robe follow the nearer thigh. Use it for a robe open down the front when knees show through the cloth in a stride. Check the sprint and crouch from both sides.
 - Two figures may name one cast id (`lyra` and `lyra-hi3d`): they are versions of one character, on one card. See One card a character, below.
 - A beast is made the same way with `"creature": true`. Its sheet is asked for as an animal, the rig is still a person's, and it plays the hunched clips (`owlbear-hi3d`).
@@ -700,7 +704,7 @@ Owner, 2026-11-15: for The Midnight Summons, Wollandora and the owlbear are made
 
 ## Rebuilding Thalbern
 
-The game uses [SkinTokens](characters/thalbern-skintokens/README.md#rebuild), the full seed 17 weight transfer selected in the library. Its source is [Polished](characters/thalbern-hi3d-polish/README.md#rebuild-locally). Keep both Polished and `thalbern-hi3d` intact for comparison. The independent [Oak and Iron study](characters/thalbern-new/README.md#rebuild) has its own build.
+The game uses [Thalbern with rigid gear and bow](characters/thalbern-scabbard/README.md#rebuild). It builds on [SkinTokens](characters/thalbern-skintokens/README.md#rebuild), the full seed 17 weight transfer selected in the library. The source for that transfer is [Polished](characters/thalbern-hi3d-polish/README.md#rebuild-locally). Keep both Polished and `thalbern-hi3d` intact for comparison. The independent [Oak and Iron study](characters/thalbern-new/README.md#rebuild) has its own build.
 
 ### Historical Tripo build
 

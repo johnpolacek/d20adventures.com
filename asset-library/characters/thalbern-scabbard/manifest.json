@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "thalbern-scabbard",
   "kind": "character",
-  "status": "review-only",
+  "status": "runtime",
   "provenance": {
     "pipeline": "SkinTokens Thalbern with a pivoting scabbard, rigid knives and quiver, and a back socket for the stage bow",
     "source": "asset-library/characters/thalbern-skintokens/lod0.glb",
@@ -297,6 +297,16 @@
           "timeSeconds": 0.65
         }
       ]
+    },
+    {
+      "id": "Bow Idle",
+      "role": "idle",
+      "file": "asset-library/characters/thalbern-scabbard/lod0.glb",
+      "source": "thalbern-skintokens/Shoot at 0.60 s",
+      "loop": true,
+      "rootMotion": "in-place",
+      "durationSeconds": 2.5,
+      "contactEvents": []
     }
   ],
   "equipment": {
@@ -394,5 +404,5 @@
     "allActions": false,
     "equipmentOffArtifactFree": false
   },
-  "verificationNote": "All 20 clips sampled at all three levels. The mesh check flags the same two folds as SkinTokens. Local comparison only."
+  "verificationNote": "All 21 clips sampled at all three levels. The mesh check flags the same two folds as SkinTokens."
 }

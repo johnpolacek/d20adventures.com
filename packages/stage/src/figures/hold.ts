@@ -9,7 +9,7 @@ import * as THREE from "three"
 import { IN_HAND, SLUNG, THROWN } from "./clips"
 import type { Armed } from "./fight"
 import { rigFor, type ClipPose, type Pose } from "./ik"
-import { poseShot, shotPhase, type ShotTargets } from "./shot"
+import { poseShot, SHOT, shotPhase, type ShotTargets } from "./shot"
 import { heldBy, staff, wayThrough } from "./props"
 import { sword as armingSword, bow as longbow, dagger as daggerOf, disposeWeaponGroup, sling as slingOf, type Weapon } from "./weapons"
 
@@ -22,12 +22,14 @@ const HOLDS: Record<string, { what: Weapon["what"]; hand: "L" | "R" }> = {
   Throw: { what: "dagger", hand: "R" },
   Combo: { what: "sword", hand: "R" },
   Block: { what: "sword", hand: "R" },
+  "Bow Idle": { what: "bow", hand: "L" },
   "Sword Idle": { what: "sword", hand: "R" },
 }
 // A clip tried for the sword cut goes by "Cut" and a name of its own (the pilot's audition figure).
 const holds = (clip: string) => HOLDS[clip] ?? (clip.startsWith("Cut ") ? HOLDS.Swing : undefined)
 // When a clip lets the string go, in seconds: the draw of the borrowed shot is cut there (the figure's brief).
-const LOOSED: Record<string, number> = { Shoot: 1.5 }
+const LOOSED = 1.5
+export const BOW_NOCK_TIME = 0.6
 const FINGERS = ["Index", "Middle", "Ring", "Pinky"]
 // How far each joint of a finger closes round a grip, from its knuckle out, in degrees. And round a bowstring: hooked.
 const GRIP = [72, 84, 46]
@@ -175,7 +177,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>): Arm
   const bones = skeleton(root)
   const hands = { L: hand(bones, "L"), R: hand(bones, "R") }
   // An opted-in GLB supplies both hands' finger animation and uses the
-  // close-up prop. The default grip still applies to the ready stance.
+  // close-up prop for both the nocked stance and the shot.
   const posedShot = hands.R?.wrist.userData.d20PosedShot === true
   const weapons = new Map<string, Weapon>()
   const strings = new Map<Weapon, { update: (to: THREE.Vector3 | null, share: number) => void; seated: THREE.Quaternion }>()
@@ -243,7 +245,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>): Arm
 
   // How the bow lay in the hand at the last moment it was drawn and raised.
   let aimed: THREE.Quaternion | null = null
-  const shoot = (bow: Weapon, t: number, loosed: number, weight = 0, pose?: Pose | ClipPose) => {
+  const shoot = (bow: Weapon, t: number, loosed: number, weight = 0, pose?: Pose | ClipPose, low = 0) => {
     const [bowHand, drawHand] = [hands[bow.hand], hands[bow.hand === "L" ? "R" : "L"]]
     const string = strings.get(bow)
     if (!bowHand || !drawHand || !string) return
@@ -263,7 +265,14 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>): Arm
     const phase = shotPhase(t, loosed)
     // The portrait clip already has a keyed return, finger curls and corrective shapes.
     if (posedShot) phase.raise *= 1 - THREE.MathUtils.smoothstep(t - loosed, 0.16, 0.42)
-    const solved = weight > 0 && poseShot(rig, bow.hand, phase, weight, contact, targets)
+    // Hold the nocked stance below the line of sight. Only Shoot advances
+    // through the release. The idle clock drives the breathing clip alone.
+    let aim = targets
+    if (low > 0) {
+      const [x, y, z] = targets?.anchor ?? SHOT.anchor
+      aim = { ...targets, anchor: [x, y - 0.213 * low, z], travel: (targets?.travel ?? SHOT.travel) - 0.1 * low }
+    }
+    const solved = weight > 0 && poseShot(rig, bow.hand, phase, weight, contact, aim)
     if (pose) rig.restore(pose)
     const [grip, pull, hips, chest] = [at(left + "Hand"), hook(), at("Hips"), at("Spine2")]
     if (!grip || !pull || !hips || !chest) return
@@ -355,15 +364,20 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>): Arm
       if (previous) rig.restore(previous)
       previous = undefined
     },
-    after: (clip, t, weight, pose) => {
-      if (clip === "Shoot" || pose) previous = rig.snapshot()
-      if (pose && clip !== "Shoot") rig.restore(pose)
+    after: (clip, t, weight, pose, fromBowIdle) => {
+      const ready = clip === "Bow Idle"
+      const archery = ready || clip === "Shoot"
+      if (archery || pose) previous = rig.snapshot()
+      if (pose && !archery) rig.restore(pose)
       const need = holds(clip)
       const weapon = need ? weapons.get(need.what) : null
       const h = need ? hands[need.hand] : null
       if (!weapon || !h || weapon !== shown) return
-      if (!posedShot || clip !== "Shoot") grip(h, grips.get(weapon.what) ?? new Map())
-      if (weapon.what === "bow") shoot(weapon, t, LOOSED[clip] ?? Number.POSITIVE_INFINITY, weight, pose)
+      if (!posedShot || !archery) grip(h, grips.get(weapon.what) ?? new Map())
+      if (weapon.what === "bow") {
+        const low = ready ? 1 : fromBowIdle ? 1 - THREE.MathUtils.smoothstep(t, BOW_NOCK_TIME, 1) : 0
+        shoot(weapon, ready ? BOW_NOCK_TIME : t, LOOSED, weight, pose, low)
+      }
       if (weapon.what === "sling") whirl(weapon, t < (SLUNG[clip] ?? Number.POSITIVE_INFINITY))
       // Thrown, it is gone from the hand.
       weapon.group.visible = t < (THROWN[clip] ?? Number.POSITIVE_INFINITY)

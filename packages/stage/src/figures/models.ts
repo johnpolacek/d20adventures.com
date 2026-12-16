@@ -11,7 +11,7 @@ import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } 
 import { bindDistanceSkin, useDistantSkin } from "./distance"
 import { loadModel } from "./gltf"
 import { createHairUniforms, meshHasHairAttributes, patchHairShader } from "./hair"
-import { carry, fingered, type Grasp, grasp, wield } from "./hold"
+import { carry, fingered, type Grasp, grasp, BOW_NOCK_TIME, wield } from "./hold"
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
 import { prepareFigurePicking } from "./picking"
 import { holdProps } from "./props"
@@ -125,6 +125,8 @@ interface Model {
   root: THREE.Group
   mixer: THREE.AnimationMixer
   idle: THREE.AnimationAction | null
+  bowIdle: THREE.AnimationAction | null
+  bowT: number
   hit: THREE.AnimationAction | null
   fall: THREE.AnimationAction | null
   walk: THREE.AnimationAction | null
@@ -135,7 +137,7 @@ interface Model {
   skins: ReturnType<typeof bindDistanceSkin>
   lowT: number
   // The move it is making, once through, and the way it turns to make it.
-  move: { clip: string; action: THREE.AnimationAction; t: number; held?: boolean } | null
+  move: { clip: string; action: THREE.AnimationAction; t: number; held?: boolean; fromBowIdle?: boolean } | null
   aim: number | null
   // The move whose weapon it keeps in hand between moves, as an arrow nocked or a sword drawn, and the move whose
   // weapon shows now.
@@ -397,6 +399,11 @@ export class Models {
       sceneSeed: slot.sceneSeed,
     })
     idle?.setEffectiveTimeScale(timing.pace)
+    const bowIdle = hands ? action("Bow Idle", false) : null
+    if (bowIdle) {
+      bowIdle.setEffectiveWeight(0).setEffectiveTimeScale(timing.pace)
+      bowIdle.time = timing.phase * bowIdle.getClip().duration
+    }
     const hit = action(spec.hit, true)
     const fall = action(spec.fall, true)
     const walk = action(spec.walk, false)
@@ -488,6 +495,8 @@ export class Models {
       root,
       mixer,
       idle,
+      bowIdle,
+      bowT: 0,
       hit,
       fall,
       walk,
@@ -557,7 +566,7 @@ export class Models {
     const action = m.actions.get(clip)
     if (!action) return null
     if (m.move && m.move.action !== action) m.move.action.setEffectiveWeight(0)
-    m.move = { clip, action, t: 0 }
+    m.move = { clip, action, t: 0, fromBowIdle: clip === "Shoot" && m.shown === "Bow Idle" && (m.bowIdle?.getEffectiveWeight() ?? 0) > 0.5 }
     const c = m.cast
     m.aim = toward && Math.hypot(toward.x - c.x, toward.z - c.z) > 0.2 ? Math.atan2(toward.x - c.x, toward.z - c.z) : null
     return m.spec.lands?.[clip] ?? STRIKE[clip] ?? 0
@@ -566,7 +575,7 @@ export class Models {
   pose(id: string, clip: string, seconds: number, toward?: { x: number; z: number }) {
     if (this.act(id, clip, toward) === null) return false
     const m = this.items.get(id) as Model
-    if (m.move) Object.assign(m.move, { t: seconds, held: true })
+    if (m.move) Object.assign(m.move, { t: seconds, held: true, fromBowIdle: false })
     return true
   }
   // An object in a figure's hand, the arm held out before it as one hands something over (`out`), or at its side.
@@ -672,7 +681,7 @@ export class Models {
     const m = this.items.get(id)
     if (!m) return false
     const clip = what ? m.spec.moves?.[what === "bow" ? "ranged" : "melee"] : undefined
-    m.ready = clip && m.actions.has(clip) ? clip : null
+    m.ready = what === "bow" && m.bowIdle ? "Bow Idle" : clip && m.actions.has(clip) ? clip : null
     return !what || !!m.ready
   }
   // A flash, and the hit clip unless a move it makes instead answers the blow.
@@ -781,14 +790,23 @@ export class Models {
           m.aim = null
         } else {
           v = mv.held ? 1 : Math.min(1, mv.t / 0.12, (d - mv.t) / 0.18)
-          mv.action.time = mv.t
+          // Skip picking up the arrow if it is already nocked. Rejoin the
+          // normal clip at one second so the release still lands on cue.
+          mv.action.time = mv.fromBowIdle && mv.t < 1 ? BOW_NOCK_TIME + (1 - BOW_NOCK_TIME) * mv.t : mv.t
           mv.action.setEffectiveWeight((1 - f) * (1 - h) * v)
         }
       }
       // Walking takes over from standing as the cast member sets off, and gives way again as they stop. They move in
       // the gait for their pace and speed, each played at the rate that keeps its feet on the ground (gaits.ts).
       const w = m.gaits.length ? c.walk : 0
-      m.idle?.setEffectiveWeight((1 - f) * (1 - h) * (1 - v) * (1 - w))
+      // A readied bow replaces only the standing share. A shot plays once
+      // over it, then returns to the same stance until the story puts it away.
+      const standing = (1 - f) * (1 - h) * (1 - v) * (1 - w)
+      const readyBow = m.ready === "Bow Idle" && !down ? 1 : 0
+      m.bowT = motion ? THREE.MathUtils.clamp(readyBow, m.bowT - dt * 4, m.bowT + dt * 4) : readyBow
+      const bowWeight = standing * THREE.MathUtils.smoothstep(m.bowT, 0, 1)
+      m.bowIdle?.setEffectiveWeight(bowWeight)
+      m.idle?.setEffectiveWeight(standing - bowWeight)
       const speed = c.gait ?? STRIDE
       const shares = gaitShares(
         m.gaits.map((g) => g.gait),
@@ -828,7 +846,11 @@ export class Models {
       m.armed?.before()
       m.mixer.update(step)
       m.carried?.update(1 - f)
-      if (m.move) m.armed?.after(m.move.clip, m.move.t, v)
+      if (m.move) {
+        const { clip, action, fromBowIdle } = m.move
+        const weight = fromBowIdle && action.time < 1 ? v + bowWeight : v
+        m.armed?.after(clip, action.time, weight, undefined, fromBowIdle)
+      } else if (kept === "Bow Idle" && m.bowIdle && bowWeight > 0) m.armed?.after(kept, m.bowIdle.time, bowWeight)
       else if (kept) m.armed?.rest(kept)
       m.root.position.set(c.x, (c.y ?? 0) + m.lift, c.z)
       // A model with no fall clip is tipped onto its back, as a card is.

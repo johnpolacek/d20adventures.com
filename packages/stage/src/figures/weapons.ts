@@ -257,6 +257,7 @@ export function bow(length = 1.44, thick = 0.02, portrait = false) {
   const rest = tips[0].clone().lerp(tips[1], 0.5)
   const lengths = tips.map(() => new THREE.Mesh(new THREE.CylinderGeometry(0.0017, 0.0017, 1, 5), cord()))
   const arrow = new RestingGroup()
+  arrow.name = "bow:arrow"
   arrow.rest()
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0036, 0.0036, 0.74, 6), new THREE.MeshStandardMaterial({ color: "#b8935f", roughness: 0.6 }))
   shaft.position.y = 0.37

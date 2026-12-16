@@ -40,7 +40,8 @@
     "Stumble",
     "Stab",
     "Throw",
-    "Cast"
+    "Cast",
+    "Bow Idle"
   ],
   "motion": {
     "idle": "Idle",
@@ -87,19 +88,19 @@
     {
       "file": "lod0.glb",
       "triangles": 200036,
-      "megabytes": 8.61,
+      "megabytes": 8.63,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
       "triangles": 20240,
-      "megabytes": 1.56,
+      "megabytes": 1.58,
       "texture": 1536
     },
     {
       "file": "lod2.glb",
       "triangles": 6379,
-      "megabytes": 0.94,
+      "megabytes": 0.95,
       "texture": 768
     }
   ],

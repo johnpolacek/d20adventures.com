@@ -73,6 +73,7 @@ import { bakeHair, copyHairAttributes, type HairBakeOptions, stripHair } from ".
 import { bakeJiggle, type JiggleOptions } from "./jiggle"
 import { type Quat, qall, qbetween, qinv, qmix, qmul, qturn, qunit, qup } from "./quat"
 import { type Part, type RetargetOptions, reader, retarget } from "./retarget"
+import { bindRigidGear, type RigidGear } from "./rigid-gear"
 import { enrollShoulders, fitShoulders, saveOriginal } from "./shoulders"
 import { inheritBrief, type RecolorRule, recolorPixels } from "./variant"
 
@@ -1979,6 +1980,7 @@ interface Brief extends BuildNotes {
   robed?: boolean
   // A long front opening, with each panel following its own thigh.
   splitRobe?: boolean
+  rigidGear?: RigidGear[]
   // Secondary-bone Verlet/spring jiggle physics baked into every clip (tails, braids, chains, banners).
   jiggle?: string[] | JiggleOptions
   // How Hyper3D shares the skin among its bones: "core" unless said.
@@ -2597,7 +2599,7 @@ function lighter(doc: Document, most: number, kept: number) {
   for (const prim of prims.filter((p) => !faced(p))) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio, error: 0.02, lockBorder: true })
 }
 
-export async function thin(most?: number, folder = dir, prepared?: Document, relax?: Brief) {
+export async function thin(most?: number, folder = dir, prepared?: Document, { relax, gear }: { relax?: Brief; gear?: RigidGear[] } = {}) {
   const io = await gltfIO()
   await MeshoptSimplifier.ready
   const megabytes = async (file: string) => Math.round(((await stat(`${folder}/${file}`)).size / 1048576) * 100) / 100
@@ -2629,6 +2631,7 @@ export async function thin(most?: number, folder = dir, prepared?: Document, rel
     else await lod0.transform(simplify({ simplifier: MeshoptSimplifier, ratio: limit / triangles(lod0), error: 0.02 }))
     say("most", `lod0 thinned to ${triangles(lod0)} triangles${cut[0] ? `, the face's ${cut[0]} among them untouched` : ""}`)
   }
+  if (gear?.length) bindRigidGear(lod0, gear)
   await packMeshopt(lod0)
   checkDetail(inspectDetail(lod0), source, [])
   await io.write(`${folder}/lod0.glb`, lod0)
@@ -2653,6 +2656,7 @@ export async function thin(most?: number, folder = dir, prepared?: Document, rel
       await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.02 }), ...(face && close ? [] : [smaller]))
       plain(doc)
     }
+    if (gear?.length) bindRigidGear(doc, gear)
     await packMeshopt(doc)
     checkDetail(inspectDetail(doc), source, [])
     await io.write(`${folder}/${file}`, doc)
@@ -3161,6 +3165,7 @@ async function main() {
         say("hair", h ? `${h.style} hair, ${h.hairVerts} / ${h.totalVerts} verts baked (seed rgb ${h.seedRgb.join(",")})` : "no hair region found")
       }
     }
+    // lod0 already has its rigid weights. Reapplying the feather would harden the seam.
     const lods = await thin(rawBrief?.most, dir, prepared)
     say("lods", lods.map((l) => `${l.file} ${l.triangles} triangles, ${l.megabytes} MB`).join(", "))
     await writeFile(`${dir}/figure.json`, `${JSON.stringify({ ...was, lods }, null, 2)}\n`)
@@ -3207,7 +3212,10 @@ async function main() {
     prepared = prepared ?? (await readUnpacked(await gltfIO(), `${dir}/lod0.glb`))
     splitRobe(prepared)
   }
-  const lods = await thin(brief.most, dir, prepared, painted && brief.lids === "relax" ? brief : undefined)
+  const lods = await thin(brief.most, dir, prepared, {
+    relax: painted && brief.lids === "relax" ? brief : undefined,
+    gear: brief.rigidGear,
+  })
   say("lods", lods.map((l) => `${l.file} ${l.triangles} triangles, ${l.megabytes} MB`).join(", "))
   // How fast each gait goes, measured on the lightest copy: the stage plays each at its own speed (gait.ts).
   const light = await (await gltfIO()).read(`${dir}/${lods[lods.length - 1].file}`)
@@ -3242,7 +3250,7 @@ async function main() {
       : sharp(brief.variantOf && existsSync(`${dir}/face.png`) ? `${dir}/face.png` : sheet)
   await preview.resize({ height: 640 }).webp({ quality: 85 }).toFile(`${dir}/front.webp`)
   await writeFile(`${dir}/figure.json`, `${JSON.stringify({ id, ...figure }, null, 2)}\n`)
-  if (original) await saveOriginal(dir, { id, ...figure }, made.weights, (folder) => thin(brief.most, folder, original))
+  if (original) await saveOriginal(dir, { id, ...figure }, made.weights, (folder) => thin(brief.most, folder, original, { gear: brief.rigidGear }))
   say("shelf", `on the shelf: /settings/realm-of-myr/assets?id=${id}&v=${id}`)
   say("review", `pnpm assets:review ${id}`)
 }

@@ -466,8 +466,12 @@ export default function PipelinePage() {
                 We smooth the raised edges of her eyelids and let each side of her robe move with the knee beneath it.
               </p>
               <p>
-                Then it copies animation clips onto the skeleton from two free libraries, the <Ext to="quaternius">Universal Animation Library</Ext> by Quaternius and <Ext to="mesh2motion">Mesh2Motion</Ext>, both CC0. <Ext to="lostStorm">The Lost Storm</Ext>, a game <Ext to="lostStormPost">Mark Arguinbaev shared on X</Ext>, fits the same clips as they load, and we checked our own fitting against it. Thalbern carries twenty, from an idle and a walk to a bow shot and a sword cut, and his sneak, walk, run
+                Then it copies animation clips onto the skeleton from two free libraries, the <Ext to="quaternius">Universal Animation Library</Ext> by Quaternius and <Ext to="mesh2motion">Mesh2Motion</Ext>, both CC0. <Ext to="lostStorm">The Lost Storm</Ext>, a game <Ext to="lostStormPost">Mark Arguinbaev shared on X</Ext>, fits the same clips as they load, and we checked our own fitting against it. Thalbern carries twenty-one, from an idle and a walk to a bow shot and a sword cut, and his sneak, walk, run
                 and sprint are measured so the stage can pick a gait by speed. Last, headless <Ext to="blender">Blender</Ext> paints the close face onto the head and takes the shine off everything that is not metal.
+              </p>
+              <p>
+                We mark hard pieces of gear so each one follows a single bone. Thalbern’s scabbard used to bend with his thigh. Now it swings from his belt, and his quiver follows his back.
+                When he readies his bow, <a href={`${LIBRARY}?id=thalbern&clip=Bow%20Idle`}>Bow Idle</a> keeps an arrow nocked while he breathes.
               </p>
               <p>
                 In <a href={`${LIBRARY}?id=poppen-hi3d-bright&clip=Sneak`}>Poppen’s sneak</a>, the deep crouch stretched his throat when he looked up.

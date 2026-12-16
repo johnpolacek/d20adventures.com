@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import * as THREE from "three"
 import { wield } from "./figures/hold"
+import { Models } from "./figures/models"
 
 function makeMixamoRig() {
   const root = new THREE.Group()
@@ -142,4 +143,46 @@ test("Shoot uses authored fingers only on opted-in rigs and returns to a normal 
     for (const finger of fingers) assert.ok(finger.quaternion.angleTo(key) > 1e-5)
     armed.dispose()
   }
+})
+
+test("ready before load loops Bow Idle between shots, yields to walking and ends on away", () => {
+  const { root, leftHand } = makeMixamoRig()
+  const socket = new THREE.Group()
+  socket.name = "BowStow"
+  root.add(socket)
+  root.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, 0.3), new THREE.MeshStandardMaterial()))
+  const actor = { id: "ranger", height: 1.8, x: 0, z: 0, ry: 0, walk: 0 }
+  const stage = new Models([], {} as never, { down: new Set(), offstage: new Set(), low: new Set() } as never)
+  const camera = new THREE.PerspectiveCamera()
+  stage.ready(actor.id, "bow")
+  const animations = ["Idle", "Walk", "Shoot", "Bow Idle"].map(name => new THREE.AnimationClip(name, 2, []))
+  stage["make"](actor as never, { model: "", idle: "Idle", walk: "Walk", moves: { ranged: "Shoot" } }, { scene: root, animations }, null)
+  stage["on"] = true
+  const model = stage.items.get(actor.id)!
+  const prop = model.armed!.weapons.get("bow")!.group
+  const tick = (dt: number) => stage.update(dt, true, camera)
+  tick(0.3)
+  assert.equal(prop.parent, leftHand)
+  assert.equal(model.shown, "Bow Idle")
+  assert.equal(model.idle!.getEffectiveWeight(), 0)
+  assert.equal(model.bowIdle!.getEffectiveWeight(), 1)
+  assert.ok(model.bowIdle!.time > 0)
+  stage.act(actor.id, "Shoot")
+  tick(0.4)
+  assert.equal(model.shown, "Shoot")
+  assert.ok(model.move!.action.time >= 0.6, "a readied shot starts with an arrow already nocked")
+  assert.equal(model.bowIdle!.getEffectiveWeight(), 0)
+  tick(1.7)
+  assert.equal(model.shown, "Bow Idle")
+  assert.equal(model.bowIdle!.getEffectiveWeight(), 1)
+  actor.walk = 1
+  tick(0.1)
+  assert.equal(model.bowIdle!.getEffectiveWeight(), 0)
+  assert.equal(prop.parent, leftHand)
+  actor.walk = 0
+  stage.ready(actor.id, null)
+  tick(0.3)
+  assert.equal(prop.parent, socket)
+  assert.equal(model.idle!.getEffectiveWeight(), 1)
+  stage.dispose()
 })

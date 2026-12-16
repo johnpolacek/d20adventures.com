@@ -1,6 +1,6 @@
 # Thalbern, SkinTokens
 
-**The game uses the existing seed 17 version.** It was selected for the shoulders. Polished remains the previous version. The knee surface shrinks less with the trial, but the silhouette changes little. The left thigh attachment bends, the raised shoulder pinches and the right sleeve collapses in Shoot. Three of the six takes pulled a long spike out of the left thigh in Sprint. None improved all four joints.
+**The [in-game figure](../thalbern-scabbard/README.md) builds on this seed 17 version.** It was selected for the shoulders. Polished remains the previous version. The knee surface shrinks less with the trial, but the silhouette changes little. The left thigh attachment bends, the raised shoulder pinches and the right sleeve collapses in Shoot. Three of the six takes pulled a long spike out of the left thigh in Sprint. None improved all four joints.
 
 [Compare in the local Asset Library](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-skintokens&compare=1&lod=0&clip=Sprint&at=0.5). Press B for Polished at the same frame. Inspect Sprint at 0.50 s, Dodge at 0.27 s and 0.73 s, and Shoot at 1.10 s.
 

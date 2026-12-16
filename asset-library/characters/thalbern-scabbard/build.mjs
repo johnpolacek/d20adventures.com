@@ -1,9 +1,12 @@
-// Local Asset Library comparison. The face selection and both edges of the
+// In-game Thalbern. The face selection and both edges of the
 // seam are authored on the packed SkinTokens meshes, before any reordering.
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { MathUtils, Matrix4, Quaternion, Vector3 } from "three"
 import fs from "node:fs"
+import { KHRTextureBasisu } from "@gltf-transform/extensions"
+import { BOW_NOCK_TIME } from "../../../packages/stage/src/figures/hold.ts"
+import { gearBinder } from "../../pipeline/rigid-gear.ts"
 import { posed } from "../../pipeline/pose.ts"
 import { gltfIO } from "../../pipeline/gltf.ts"
 
@@ -173,8 +176,7 @@ function quiver(x, y, z) {
 
 function separate(mesh, { faces, front, back }, { scabbard, frontKnife }, spine) {
   const pos = mesh.getAttribute("POSITION")
-  const joints = mesh.getAttribute("JOINTS_0")
-  const weights = mesh.getAttribute("WEIGHTS_0")
+  const bind = gearBinder(mesh)
   const indices = mesh.getIndices()
   const triangles = Array.from(indices.getArray())
   const seam = [...front, ...back]
@@ -252,15 +254,55 @@ function separate(mesh, { faces, front, back }, { scabbard, frontKnife }, spine)
     if (joint === scabbard && (rigid.has(i) || (y >= -10 && blend === 1)) && y < 0) {
       pos.setElement(i, [(x - y * 0.07) / 1000, y / 1000, z / 1000])
     }
-    const js = joints.getElement(i, [])
-    const ws = weights.getElement(i, [])
-    const rest = ws.map((w, k) => [js[k], Math.round(255 * w * (1 - blend))])
-      .filter(([j, w]) => j !== joint && w > 0).sort((a, b) => b[1] - a[1]).slice(0, 3)
-    while (rest.length < 3) rest.push([0, 0])
-    joints.setElement(i, [joint, ...rest.map(([j]) => j)])
-    weights.setElement(i, [1 - rest.reduce((s, [, w]) => s + w, 0) / 255, ...rest.map(([, w]) => w / 255)])
+    bind(i, joint, blend)
   }
   return 2 * (seam.length - 2)
+}
+
+// Keep the nocked frame, including the hand keys and corrective shapes.
+// Breathe through the chest, with a small counterturn to steady the gaze.
+function bowIdle(doc) {
+  const clip = doc.createAnimation("Bow Idle")
+  const shot = doc.getRoot().listAnimations().find(c => c.getName() === "Shoot")
+  const buffer = doc.getRoot().listBuffers()[0]
+  const stream = (type, values) => doc.createAccessor().setBuffer(buffer).setType(type).setArray(new Float32Array(values))
+  const times = Array.from({ length: 17 }, (_, i) => 2.5 * i / 16)
+  const cycle = stream("SCALAR", times)
+  const still = stream("SCALAR", [0, 2.5])
+  for (const channel of shot.listChannels()) {
+    const node = channel.getTargetNode()
+    const path = channel.getTargetPath()
+    const sampler = channel.getSampler()
+    const output = sampler.getOutput()
+    const frame = sampler.getInput().getArray().findIndex(t => Math.abs(t - BOW_NOCK_TIME) < 0.001)
+    assert.ok(frame >= 0)
+    const width = output.getArray().length / sampler.getInput().getCount()
+    const key = Array.from(output.getArray().slice(frame * width, (frame + 1) * width))
+    assert.ok(output.getArray() instanceof Float32Array)
+    const tilt = path === "rotation" && ({ Spine1: 0.012, Spine2: 0.008, Neck: -0.015 })[node.getName()]
+    const values = tilt ? times.flatMap(t => {
+      const turn = tilt * Math.cos(2 * Math.PI * t / 2.5)
+      return new Quaternion().fromArray(key).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), turn)).toArray()
+    }) : [...key, ...key]
+    const track = doc.createAnimationSampler().setInput(tilt ? cycle : still).setOutput(stream(output.getType(), values))
+    clip.addSampler(track)
+    clip.addChannel(doc.createAnimationChannel().setSampler(track).setTargetNode(node).setTargetPath(path))
+  }
+}
+
+// Only geometry and animation changed. Reuse the already encoded textures.
+async function packedCopy(doc, file) {
+  const packed = file.replace(".glb", ".ktx2.glb")
+  const textures = (await io.read(src + packed)).getRoot().listTextures()
+  for (const [i, texture] of doc.getRoot().listTextures().entries()) {
+    assert.equal(texture.getName(), textures[i].getName())
+    assert.deepEqual(texture.getSize().map(n => Math.ceil(n / 4) * 4), textures[i].getSize())
+    assert.equal(textures[i].getMimeType(), "image/ktx2")
+    texture.setImage(textures[i].getImage()).setMimeType("image/ktx2")
+  }
+  for (const ext of doc.getRoot().listExtensionsUsed()) if (ext.extensionName === "EXT_texture_webp") ext.dispose()
+  doc.createExtension(KHRTextureBasisu).setRequired(true)
+  await io.write(packed, doc)
 }
 
 const read = file => JSON.parse(fs.readFileSync(src + file))
@@ -274,25 +316,29 @@ for (const [level, lod] of figure.lods.entries()) {
   const doc = await io.readBinary(bytes)
   const root = doc.getRoot()
   assert.equal(root.listSkins()[0].listJoints()[0].getName(), "Hips")
+  bowIdle(doc)
   lod.triangles += separate(root.listMeshes()[0].listPrimitives()[0], cuts[level], belt(doc), bowSocket(doc))
   await io.write(lod.file, doc)
+  if (level < 2) await packedCopy(doc, lod.file)
   lod.megabytes = +(fs.statSync(lod.file).size / 1024 ** 2).toFixed(2)
   console.log(lod)
 }
+figure.clips.push("Bow Idle")
 figure.rig.bones += 2
 figure.source.built = "2026-12-16"
 figure.rig.weights = "SkinTokens seed 17 with rigid scabbard, belt knives and quiver"
 save("figure.json", figure)
-save("character.json", { ...read("character.json"), ...fields, trialOf: base,
+save("character.json", { ...read("character.json"), ...fields,
   stow: "His knives and scabbard hang from his belt. He carries his bow beside the quiver on his back." })
 for (const file of [figure.front, figure.thumb]) fs.copyFileSync(src + file, file)
 const manifest = read("manifest.json")
 manifest.id = id
-manifest.status = "review-only"
+manifest.status = "runtime"
 manifest.provenance.pipeline = "SkinTokens Thalbern with a pivoting scabbard, rigid knives and quiver, and a back socket for the stage bow"
 manifest.provenance.source = manifest.files.sourceModel = manifest.files.mainModel
 delete manifest.files.editableModel
 for (const key of ["mainModel", "runtimeModel", "catalogPng"]) manifest.files[key] = manifest.files[key].replace(base, id)
+manifest.actions.push({ ...manifest.actions.find(a => a.id === "Idle"), id: "Bow Idle", source: `${base}/Shoot at ${BOW_NOCK_TIME.toFixed(2)} s`, durationSeconds: 2.5 })
 for (const action of manifest.actions) action.file = manifest.files.mainModel
 manifest.rig.sockets.push({ role: "back-ranged", name: "BowStow" })
 Object.assign(manifest.equipment.slots.find(slot => slot.id === "back-ranged"), {
@@ -302,5 +348,5 @@ manifest.equipment.note = "The stage moves one bow between the BowStow socket an
 manifest.catalog.cardImage = manifest.files.catalogPng
 manifest.catalog.inspectorRoute = manifest.catalog.inspectorRoute.replace(base, id)
 Object.assign(manifest.verification, { browserNarrow: false, dragRotation: false, allActions: false })
-manifest.verificationNote = "All 20 clips sampled at all three levels. The mesh check flags the same two folds as SkinTokens. Local comparison only."
+manifest.verificationNote = "All 21 clips sampled at all three levels. The mesh check flags the same two folds as SkinTokens."
 save("manifest.json", manifest)
