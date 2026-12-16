@@ -23,8 +23,8 @@
         0.1,
         -1
       ],
-      "color": "#a8dcec",
-      "intensity": 1.5,
+      "color": "#9ad4e8",
+      "intensity": 1.25,
       "target": [
         3,
         0,
@@ -42,36 +42,36 @@
       }
     },
     "hemisphere": {
-      "sky": "#2f7cb2",
-      "ground": "#0b2430",
-      "intensity": 0.8
+      "sky": "#2d7db4",
+      "ground": "#0f2c3c",
+      "intensity": 0.92
     },
     "sky": {
-      "horizon": "#4f9cc0",
-      "mid": "#1f6a98",
-      "zenith": "#0a2c4c",
+      "horizon": "#489cc2",
+      "mid": "#1a6494",
+      "zenith": "#082644",
       "gain": 0.64,
       "clouds": 0.06,
       "stars": 0
     },
     "fog": {
       "density": 0.022,
-      "color": "#204e6e",
+      "color": "#1a4d6e",
       "start": 10,
       "ground": {
         "density": 0.055,
         "level": -1,
         "height": 3.4,
-        "color": "#5092b0",
+        "color": "#4288a8",
         "start": 8,
-        "wisp": 0.72
+        "wisp": 0.55
       }
     },
     "glow": "#4c7a92",
     "fill": {
-      "color": "#ffffff",
-      "intensity": 3.5,
-      "distance": 12
+      "color": "#a8d2e4",
+      "intensity": 1.6,
+      "distance": 10
     },
     "lights": [
       {
@@ -80,9 +80,9 @@
           2.2,
           0.8
         ],
-        "color": "#ffc070",
-        "intensity": 8,
-        "distance": 6
+        "color": "#ffba58",
+        "intensity": 15,
+        "distance": 7.5
       },
       {
         "at": [
@@ -90,9 +90,9 @@
           2.2,
           -2.6
         ],
-        "color": "#ffb060",
-        "intensity": 7,
-        "distance": 5
+        "color": "#ffae4c",
+        "intensity": 12,
+        "distance": 6.5
       },
       {
         "at": [
@@ -100,9 +100,9 @@
           2.6,
           4.8
         ],
-        "color": "#ffbe70",
-        "intensity": 14,
-        "distance": 11
+        "color": "#ffb460",
+        "intensity": 5.5,
+        "distance": 7.5
       },
       {
         "at": [
@@ -110,9 +110,9 @@
           2.6,
           -1
         ],
-        "color": "#ffbe70",
-        "intensity": 9,
-        "distance": 9
+        "color": "#ffb460",
+        "intensity": 5.5,
+        "distance": 7.5
       },
       {
         "at": [
@@ -120,19 +120,9 @@
           5.6,
           -3.2
         ],
-        "color": "#ffc880",
-        "intensity": 9,
+        "color": "#ffc074",
+        "intensity": 6,
         "distance": 8
-      },
-      {
-        "at": [
-          11,
-          1.6,
-          0.5
-        ],
-        "color": "#ffa450",
-        "intensity": 60,
-        "distance": 14
       },
       {
         "at": [
@@ -140,9 +130,9 @@
           1.6,
           5.15
         ],
-        "color": "#ffc27a",
-        "intensity": 16,
-        "distance": 11
+        "color": "#ffae58",
+        "intensity": 5,
+        "distance": 7
       },
       {
         "at": [
@@ -150,15 +140,15 @@
           2.2,
           8.5
         ],
-        "color": "#f0dcae",
-        "intensity": 8,
-        "distance": 14
+        "color": "#e8d4a8",
+        "intensity": 6,
+        "distance": 11
       }
     ],
     "environment": 0.32,
     "exposure": 1,
     "grade": "neutral",
-    "wind": 0.3
+    "wind": 0.09
   },
   "rooms": [
     {
@@ -307,9 +297,9 @@
     },
     "water": {
       "type": "water",
-      "color": "#051a2c",
-      "reflect": 3.2,
-      "ripple": 0.22,
+      "color": "#05192c",
+      "reflect": 1.45,
+      "ripple": 0.07,
       "flow": [
         0,
         -1
@@ -393,8 +383,8 @@
     },
     "reeds": {
       "type": "grass",
-      "base": "#14261c",
-      "tip": "#9aa860"
+      "base": "#0d201c",
+      "tip": "#365646"
     },
     "stone": {
       "wetness": 0.48,
@@ -502,10 +492,10 @@
     },
     "windowGlass": {
       "type": "glass",
-      "color": "#ffb860",
-      "opacity": 0.34,
-      "emissive": "#ffa040",
-      "emissiveIntensity": 1,
+      "color": "#ffba58",
+      "opacity": 0.38,
+      "emissive": "#ffa43c",
+      "emissiveIntensity": 1.35,
       "roughness": 0.1
     },
     "night": {
@@ -740,8 +730,8 @@
       "type": "plain",
       "color": "#000000",
       "roughness": 1,
-      "emissive": "#ffae55",
-      "emissiveIntensity": 3.2
+      "emissive": "#ff9432",
+      "emissiveIntensity": 1.1
     },
     "pole": {
       "type": "wood",
@@ -28254,17 +28244,5 @@
       "label": "The wooded bank"
     }
   },
-  "life": {
-    "dust": {
-      "count": 160,
-      "box": [
-        -6,
-        0.4,
-        -10,
-        10,
-        5,
-        12
-      ]
-    }
-  }
+  "life": {}
 }

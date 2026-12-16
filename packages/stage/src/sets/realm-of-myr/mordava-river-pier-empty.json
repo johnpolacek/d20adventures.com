@@ -23,8 +23,8 @@
         0.1,
         -1
       ],
-      "color": "#a8dcec",
-      "intensity": 1.5,
+      "color": "#9ad4e8",
+      "intensity": 1.25,
       "target": [
         3,
         0,
@@ -69,9 +69,9 @@
     },
     "glow": "#c2f4f2",
     "fill": {
-      "color": "#ffffff",
-      "intensity": 3.5,
-      "distance": 12
+      "color": "#a8d2e4",
+      "intensity": 1.6,
+      "distance": 10
     },
     "lights": [
       {
@@ -98,7 +98,7 @@
     "environment": 0.32,
     "exposure": 1,
     "grade": "neutral",
-    "wind": 0.3
+    "wind": 0.09
   },
   "rooms": [],
   "camera": {
@@ -147,9 +147,9 @@
     },
     "water": {
       "type": "water",
-      "color": "#051a2c",
-      "reflect": 2.4,
-      "ripple": 0.3,
+      "color": "#05192c",
+      "reflect": 1.45,
+      "ripple": 0.07,
       "flow": [
         0,
         -1
@@ -237,8 +237,8 @@
     },
     "reeds": {
       "type": "grass",
-      "base": "#18302a",
-      "tip": "#6e9468"
+      "base": "#0d201c",
+      "tip": "#365646"
     },
     "stone": {
       "wetness": 0.48,
@@ -621,8 +621,8 @@
       "type": "plain",
       "color": "#000000",
       "roughness": 1,
-      "emissive": "#ffae55",
-      "emissiveIntensity": 5
+      "emissive": "#ff9432",
+      "emissiveIntensity": 1.1
     },
     "pole": {
       "type": "wood",
@@ -26051,17 +26051,5 @@
       "label": "The wooded bank"
     }
   },
-  "life": {
-    "dust": {
-      "count": 160,
-      "box": [
-        -6,
-        0.4,
-        -10,
-        10,
-        5,
-        12
-      ]
-    }
-  }
+  "life": {}
 }

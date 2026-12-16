@@ -622,7 +622,7 @@ export const LOOKS: Record<string, Look> = {
     play: true,
     params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", figenv: "0.3", bloom: "on", isolight: "1" },
     // Crossing the cabin threshold restores the outdoor exposure from the atmosphere.
-    atmosphere: { exposure: 1.32 },
+    atmosphere: { exposure: 1.2 },
     // A river wood at night: old oaks and ashes over the banks, a few dead among them. Each crown is a dark shape in
     // the haze with sky between its limbs, where the set's own trees were sheets of leaves.
     trees: PIER_TREES,
