@@ -25,5 +25,6 @@
   { "name": "cmux", "as": "@cmux", "source": "cmux.com footer x.com/cmux", "checked": "2026-12-06" },
   { "name": "Anshu Chimala", "as": "@anshuc", "source": "x.com/anshuc/status/2097001438736166960 (app/assets/page.tsx)", "checked": "2026-12-12" },
   { "name": "Meng To", "as": "@MengTo", "source": "x.com/MengTo/status/2123355714693521766 (app/assets/page.tsx)", "checked": "2026-12-12" },
-  { "name": "glsl-studies", "as": "glsl-studies by @gokayfem", "source": "github.com/gokayfem profile twitter_username", "checked": "2026-12-16" }
+  { "name": "glsl-studies", "as": "glsl-studies by @gokayfem", "source": "github.com/gokayfem profile twitter_username", "checked": "2026-12-16" },
+  { "name": "OpenRouter", "as": "@openrouter", "source": "openrouter.ai links to x.com/openrouter", "checked": "2026-12-16" }
 ]
