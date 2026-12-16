@@ -4,7 +4,7 @@
   "kind": "character",
   "status": "review-only",
   "provenance": {
-    "pipeline": "SkinTokens Thalbern with the left scabbard separated from the thigh on a belt pivot",
+    "pipeline": "SkinTokens Thalbern with a pivoting scabbard, rigid knives and quiver, and a back socket for the stage bow",
     "source": "asset-library/characters/thalbern-skintokens/lod0.glb",
     "referenceImage": "public/stage/fixtures/the-midnight-summons/thalbern-front.webp",
     "plates": [
@@ -65,6 +65,10 @@
       {
         "role": "right-foot",
         "name": "RightFoot"
+      },
+      {
+        "role": "back-ranged",
+        "name": "BowStow"
       }
     ]
   },
@@ -342,12 +346,12 @@
       },
       {
         "id": "back-ranged",
-        "supported": false,
-        "asset": null,
-        "socket": null
+        "supported": true,
+        "asset": "packages/stage/src/figures/weapons.ts#bow",
+        "socket": "BowStow"
       }
     ],
-    "note": "Fixed wardrobe. Hand props attached at runtime by the stage."
+    "note": "The stage moves one bow between the BowStow socket and the left hand. The quiver and belt gear stay on the skin."
   },
   "collision": {
     "navigation": {

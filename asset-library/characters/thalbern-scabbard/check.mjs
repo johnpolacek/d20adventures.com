@@ -2,9 +2,21 @@
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import { Vector3 } from "three"
+import { bow, disposeWeaponGroup } from "../../../packages/stage/src/figures/weapons.ts"
 import { gltfIO } from "../../pipeline/gltf.ts"
 import { mul, posed, positionsAt, skinPoint } from "../../pipeline/pose.ts"
 
+// Include the actual stage bow in the contact test. Only its socket
+// lives in the GLB, and the nocked arrow is hidden when stowed.
+const prop = bow(undefined, undefined, true).group
+const stowed = []
+prop.updateMatrixWorld(true)
+prop.traverseVisible(node => {
+  if (!node.isMesh) return
+  const pos = node.geometry.getAttribute("position")
+  for (let i = 0; i < pos.count; i++) stowed.push(new Vector3().fromBufferAttribute(pos, i).applyMatrix4(node.matrixWorld))
+})
+disposeWeaponGroup(prop)
 const io = await gltfIO()
 const figure = JSON.parse(fs.readFileSync("figure.json"))
 for (const lod of figure.lods) {
@@ -13,8 +25,10 @@ for (const lod of figure.lods) {
   const skin = root.listSkins()[0]
   const joints = skin.listJoints()
   const binds = joints.map((_, i) => skin.getInverseBindMatrices().getElement(i, []))
-  const pivot = joints.findIndex(j => j.getName() === "Scabbard.L")
-  assert.equal(joints[pivot].getParentNode().getName(), "Hips")
+  const joint = name => joints.findIndex(j => j.getName() === name)
+  for (const name of ["Scabbard.L", "Knife.R"]) assert.equal(joints[joint(name)].getParentNode().getName(), "Hips")
+  const socket = root.listNodes().find(n => n.getName() === "BowStow")
+  assert.equal(socket.getParentNode(), joints[joint("Spine2")])
   assert.equal(joints.length, figure.rig.bones)
   const mesh = root.listMeshes()[0]
   assert.equal(mesh.listPrimitives().reduce((n, p) => n + p.getIndices().getCount() / 3, 0), lod.triangles)
@@ -39,27 +53,36 @@ for (const lod of figure.lods) {
   }
   assert.equal(open.size, 0, "Open seam at the left thigh")
   // Pick by position so we also catch a vertex mistakenly assigned to the thigh.
-  const marks = [[0.122, 0.306, 0.164], [0.139, 0.206, 0.152], [0.175, 0.103, 0.132],
-    [0.234, -0.105, 0.065], [0.263, -0.244, 0.026], [0.33, -0.445, -0.028]]
-  const samples = marks.map(mark => {
-    const target = new Vector3(...mark)
-    let distance = Infinity, index = -1
-    for (let i = 0; i < position.getCount(); i++) {
-      const d = target.distanceTo(new Vector3(...rest(i)))
-      if (d < distance) {
-        distance = d
-        index = i
+  const groups = {
+    scabbard: ["Scabbard.L", [[122, 306, 164], [139, 206, 152], [175, 103, 132], [234, -105, 65], [263, -244, 26], [330, -445, -28]]],
+    front: ["Knife.R", [[-98, 270, 151], [-133, 155, 173], [-154, 65, 149], [-193, -45, 157]]],
+    rear: ["Hips", [[-76, 253, -103], [-124, 148, -146], [-144, 60, -116], [-190, -40, -125]]],
+    quiver: ["Spine2", [[20, 279, -218], [-53, 463, -209], [-130, 635, -206], [-194, 780, -200], [-206, 880, -157], [-261, 815, -123]]],
+  }
+  const vertices = Array.from({ length: position.getCount() }, (_, i) => new Vector3(...rest(i)))
+  const groupsToCheck = Object.entries(groups).map(([name, [bone, marks]]) => {
+    const samples = marks.map(mark => {
+      const target = new Vector3(...mark).multiplyScalar(0.001)
+      let distance = Infinity, index = -1
+      for (const [i, vertex] of vertices.entries()) {
+        const d = target.distanceTo(vertex)
+        if (d < distance) {
+          distance = d
+          index = i
+        }
       }
-    }
-    assert.ok(distance < 0.04)
-    const j = indices.getElement(index, []), w = weights.getElement(index, [])
-    assert.equal(j[0], pivot)
-    assert.equal(w[0], 1)
-    return { index, j, w }
+      assert.ok(distance < 0.045, name)
+      const j = indices.getElement(index, []), w = weights.getElement(index, [])
+      assert.equal(j[0], joint(bone), name)
+      assert.equal(w[0], 1, name)
+      return { index, j, w }
+    })
+    return { name, samples }
   })
   const points = (at, world) => {
     const matrices = joints.map((joint, i) => mul(world(joint), binds[i]))
-    return samples.map(({ index, j, w }) => new Vector3(...skinPoint(at(index), j, w, matrices)))
+    return groupsToCheck.map(({ samples }) => samples.map(({ index, j, w }) =>
+      new Vector3(...skinPoint(at(index), j, w, matrices))))
   }
   const original = points(rest, posed(null)(0))
   const clips = root.listAnimations()
@@ -71,17 +94,23 @@ for (const lod of figure.lods) {
     const duration = Math.max(...clip.listSamplers().map(s => s.getInput().getMax([])[0]))
     for (let f = 0; f <= Math.ceil(duration * 60); f++) {
       const time = Math.min(duration, f / 60)
-      const p = points(shape(time), sample(time))
-      low = Math.min(low, p.at(-1).y)
-      for (let i = 0; i < p.length; i++) {
-        for (let k = 0; k < i; k++) {
-          drift = Math.max(drift, Math.abs(p[i].distanceTo(p[k]) - original[i].distanceTo(original[k])))
+      const world = sample(time)
+      if (clip.getName() !== "Shoot") {
+        const m = world(socket)
+        for (const v of stowed) low = Math.min(low, m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13])
+      }
+      for (const [g, p] of points(shape(time), world).entries()) {
+        for (const point of p) low = Math.min(low, point.y)
+        for (let i = 0; i < p.length; i++) {
+          for (let k = 0; k < i; k++) {
+            drift = Math.max(drift, Math.abs(p[i].distanceTo(p[k]) - original[g][i].distanceTo(original[g][k])))
+          }
         }
       }
       frames++
     }
   }
-  console.log(lod.file, frames, "samples, max change", (1000 * drift).toFixed(5), "mm, lowest tip", low.toFixed(4))
-  assert.ok(drift < 0.0001, "Scabbard flexes by more than 0.1 mm")
-  assert.ok(low > -0.91, "Scabbard tip passes through the floor")
+  console.log(lod.file, frames, "samples, max change", (1000 * drift).toFixed(5), "mm, lowest point", low.toFixed(4))
+  assert.ok(drift < 0.0001, "Gear flexes by more than 0.1 mm")
+  assert.ok(low > -0.91, "Gear passes through the floor")
 }

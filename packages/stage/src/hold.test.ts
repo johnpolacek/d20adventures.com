@@ -31,11 +31,48 @@ function makeMixamoRig() {
   return { root, leftHand, rightHand }
 }
 
+test("one bow moves from the authored back socket to the hand and back, including an interrupted shot", () => {
+  const { root, leftHand } = makeMixamoRig()
+  const socket = new THREE.Object3D()
+  socket.name = "BowStow"
+  socket.position.set(0, 0.1, -0.24)
+  socket.rotation.z = 0.5
+  root.getObjectByName("Spine2")!.add(socket)
+  const armed = wield(root)
+  const group = armed.weapons.get("bow")!.group
+  const stowed = () => {
+    assert.equal(group.parent, socket)
+    assert.equal(group.visible, true)
+    assert.ok(group.position.length() < 1e-6)
+    assert.ok(group.quaternion.angleTo(new THREE.Quaternion()) < 1e-6)
+    assert.equal(root.getObjectsByProperty("name", "weapon:bow").length, 1)
+  }
+  stowed()
+  armed.show("Shoot")
+  assert.equal(group.parent, leftHand)
+  const grip = group.position.clone()
+  const seated = group.quaternion.clone()
+  leftHand.position.set(0.3, 1.45, 0.45)
+  armed.after("Shoot", 1.4, 1)
+  armed.show("Swing")
+  stowed()
+  armed.show("Shoot")
+  assert.ok(group.position.equals(grip))
+  assert.ok(group.quaternion.angleTo(seated) < 1e-6)
+  armed.rest("Shoot")
+  assert.equal(group.parent, leftHand)
+  armed.show(null)
+  stowed()
+  armed.dispose()
+  assert.equal(socket.children.length, 0)
+})
+
 test("wield().show() resets cached bow aimed quaternion so rest() does not inherit stale draw pose", () => {
   const { root, leftHand, rightHand } = makeMixamoRig()
   const armed = wield(root)
   const bow = armed.weapons.get("bow")
   assert.ok(bow)
+  assert.equal(bow.group.visible, false)
 
   const seatedQuat = bow.group.quaternion.clone()
 

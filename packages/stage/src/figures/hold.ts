@@ -216,6 +216,29 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>): Arm
     if ("update" in made) strings.set(weapon, { update: made.update as (to: THREE.Vector3 | null, share: number) => void, seated: g.quaternion.clone() })
     else pouches.set(weapon, { lay: made.lay, at: null, was: new THREE.Vector3(), hand: new THREE.Vector3(), clock: 0 })
   }
+  // On a figure with an authored back socket, move the same prop between
+  // the socket and wrist. A shot can end mid-draw when the clip changes.
+  const socket = root.getObjectByName("BowStow")
+  const bow = weapons.get("bow")
+  const wrist = bow?.group.parent
+  const gripAt = bow?.group.position.clone()
+  const string = bow && strings.get(bow)
+  function carryBow(inHand: boolean) {
+    if (!socket || !bow || !wrist || !gripAt || !string) return
+    const g = bow.group
+    if (inHand) {
+      wrist.add(g)
+      g.position.copy(gripAt)
+      g.quaternion.copy(string.seated)
+    } else {
+      socket.add(g)
+      g.position.set(0, 0, 0)
+      g.quaternion.identity()
+      string.update(null, 0)
+    }
+    g.visible = true
+  }
+  carryBow(false)
   const at = (name: string) => bones.get(name)?.getWorldPosition(new THREE.Vector3()) ?? null
 
   // How the bow lay in the hand at the last moment it was drawn and raised.
@@ -323,6 +346,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>): Arm
       // Clear any cached full-draw bow orientation so subsequent rests or shots recompute cleanly.
       aimed = null
       for (const w of weapons.values()) w.group.visible = w === shown
+      carryBow(shown === bow)
       // A sling put away hangs straight when it is next taken up.
       for (const [w, p] of pouches) if (w !== shown) p.at = null
       return shown

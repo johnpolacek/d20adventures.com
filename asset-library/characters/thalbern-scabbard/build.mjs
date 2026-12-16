@@ -2,8 +2,9 @@
 // seam are authored on the packed SkinTokens meshes, before any reordering.
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import { Matrix4, Quaternion, Vector3 } from "three"
+import { MathUtils, Matrix4, Quaternion, Vector3 } from "three"
 import fs from "node:fs"
+import { posed } from "../../pipeline/pose.ts"
 import { gltfIO } from "../../pipeline/gltf.ts"
 
 const base = "thalbern-skintokens"
@@ -36,27 +37,21 @@ const cuts = [
   },
 ]
 
-// A hinge just under the guard. The two ground moves need clearance as
-// the hips roll over. The other clips inherit the rest transform.
-function hinge(doc) {
-  const root = doc.getRoot()
-  const skin = root.listSkins()[0]
+// Author a pivot in the original mesh coordinates, then express it
+// relative to the pelvis. Only the accessory moves around this joint.
+function beltPivot(doc, name, center, direction) {
+  const skin = doc.getRoot().listSkins()[0]
   const bind = skin.getInverseBindMatrices()
   const hips = new Matrix4().fromArray(bind.getElement(0, []))
-  const pivot = new Vector3(0.17, 0.108, 0.117).applyMatrix4(hips)
-  const axis = new Vector3(-0.92, 0, 0.392).transformDirection(hips)
-  const node = doc.createNode("Scabbard.L").setTranslation(pivot.toArray())
+  const pivot = new Vector3(...center).applyMatrix4(hips)
+  const axis = new Vector3(...direction).transformDirection(hips)
+  const node = doc.createNode(name).setTranslation(pivot.toArray())
   const index = skin.listJoints().length
   skin.listJoints()[0].addChild(node)
   skin.addJoint(node)
   const inverse = new Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z).multiply(hips)
   bind.setArray(new Float32Array([...bind.getArray(), ...inverse.toArray()]))
-  const keys = {
-    Dodge: [[0.54, 0], [0.61, 4], [0.69, 20], [0.76, 43], [0.8, 47], [0.85, 44], [0.94, 25], [1.05, 5], [1.13, 0]],
-    Fall: [[0.70, 0], [0.82, 5], [0.92, 13], [1.02, 8], [1.2, 0]],
-  }
-  for (const [name, frames] of Object.entries(keys)) {
-    const clip = root.listAnimations().find(c => c.getName() === name)
+  function rotate(clip, frames) {
     const values = frames.flatMap(([, angle]) => new Quaternion().setFromAxisAngle(axis, angle * Math.PI / 180).toArray())
     const stream = (type, data) => doc.createAccessor().setType(type).setArray(new Float32Array(data)).setBuffer(bind.getBuffer())
     const sampler = doc.createAnimationSampler()
@@ -65,10 +60,118 @@ function hinge(doc) {
     clip.addSampler(sampler)
     clip.addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath("rotation").setSampler(sampler))
   }
-  return index
+  return { index, rotate }
 }
 
-function separate(mesh, { faces, front, back }, joint) {
+function belt(doc) {
+  const root = doc.getRoot()
+  const sheath = beltPivot(doc, "Scabbard.L", [0.17, 0.108, 0.117], [-0.92, 0, 0.392])
+  // The two ground moves need clearance as the hips roll over.
+  const keys = {
+    Dodge: [[0.54, 0], [0.61, 4], [0.69, 20], [0.76, 43], [0.8, 47], [0.85, 44], [0.94, 25], [1.05, 5], [1.13, 0]],
+    Fall: [[0.70, 0], [0.82, 5], [0.92, 13], [1.02, 8], [1.2, 0]],
+  }
+  for (const [name, frames] of Object.entries(keys)) {
+    sheath.rotate(root.listAnimations().find(c => c.getName() === name), frames)
+  }
+
+  // A high step lifts the front knife out to the side. Bake this once
+  // per clip in hip space, independent of the figure's turn or lean.
+  const front = beltPivot(doc, "Knife.R", [-0.116, 0.195, 0.141], [-0.2, 0, -1])
+  const joints = root.listSkins()[0].listJoints()
+  const bone = name => joints.find(n => n.getName() === name)
+  const hip = bone("RightUpLeg"), knee = bone("RightLeg")
+  for (const clip of root.listAnimations()) {
+    const pose = posed(clip)
+    const end = Math.max(...clip.listSamplers().map(s => s.getInput().getMax([])[0]))
+    const steps = Math.round(end * 30)
+    const frames = Array.from({ length: steps + 1 }, (_, i) => {
+      const time = end * i / steps
+      const world = pose(time)
+      const leg = new Vector3().fromArray(world(knee), 12).sub(new Vector3().fromArray(world(hip), 12))
+      leg.transformDirection(new Matrix4().fromArray(world(joints[0])).invert())
+      const lift = Math.atan2(leg.z, -leg.y) * 180 / Math.PI
+      return [time, Math.min(34, Math.max(0, lift - 12) * 0.38)]
+    })
+    if (frames.some(([, angle]) => angle > 0)) front.rotate(clip, frames)
+  }
+  return { scabbard: sheath.index, frontKnife: front.index }
+}
+
+// On his back the pack supports some of his weight. Ease the pelvis
+// up through the contact and let the bow turn flat against the ground.
+function groundContact(doc, socket) {
+  const root = doc.getRoot()
+  const hips = root.listSkins()[0].listJoints()[0]
+  const smooth = MathUtils.smoothstep
+  const lift = {
+    Dodge: t => (0.064 * smooth(t, 0.49, 0.63) + 0.016 * smooth(t, 0.66, 0.73)) * (1 - smooth(t, 0.74, 0.86)),
+    Fall: t => 0.066 * smooth(t, 0.81, 0.93) - 0.018 * smooth(t, 1.12, 1.26),
+  }
+  for (const [name, height] of Object.entries(lift)) {
+    const clip = root.listAnimations().find(c => c.getName() === name)
+    const track = clip.listChannels().find(c => c.getTargetNode() === hips && c.getTargetPath() === "translation").getSampler()
+    const times = Array.from(track.getInput().getArray())
+    const positions = track.getOutput()
+    times.forEach((t, i) => {
+      const [x, y, z] = positions.getElement(i, [])
+      positions.setElement(i, [x, y + height(t), z])
+    })
+    const sample = posed(clip)
+    const turns = times.flatMap(t => {
+      const matrix = new Matrix4().fromArray(sample(t)(socket))
+      const up = new Vector3(0, 1, 0).transformDirection(matrix)
+      const flat = new Vector3(up.x, 0, up.z).normalize()
+      const contact = 1 - smooth(matrix.elements[13], -0.79, -0.27)
+      const world = new Quaternion().setFromRotationMatrix(matrix)
+      const turn = new Quaternion().setFromUnitVectors(up, flat)
+      const target = world.clone().invert().multiply(turn).multiply(world)
+      return new Quaternion().fromArray(socket.getRotation()).multiply(new Quaternion().slerp(target, contact)).toArray()
+    })
+    const sampler = doc.createAnimationSampler().setInput(track.getInput())
+      .setOutput(doc.createAccessor().setType("VEC4").setArray(new Float32Array(turns)).setBuffer(positions.getBuffer()))
+    clip.addSampler(sampler)
+    clip.addChannel(doc.createAnimationChannel().setTargetNode(socket).setTargetPath("rotation").setSampler(sampler))
+  }
+}
+
+// The back socket follows exactly the same joint as the quiver. Author
+// the transform in bind space, then express it relative to the upper back.
+function bowSocket(doc) {
+  const skin = doc.getRoot().listSkins()[0]
+  const spine = skin.listJoints().findIndex(n => n.getName() === "Spine2")
+  assert.ok(spine >= 0)
+  const bind = new Matrix4().fromArray(skin.getInverseBindMatrices().getElement(spine, []))
+  const up = new Vector3(-0.59, 0.81, 0).normalize()
+  const across = new Vector3(0, 0, 1)
+  const basis = new Matrix4().makeBasis(across, up, across.clone().cross(up))
+  const socket = doc.createNode("BowStow")
+    .setTranslation(new Vector3(0.004, 0.421, -0.228).applyMatrix4(bind).toArray())
+    .setRotation(new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(bind).multiply(basis)).toArray())
+  skin.listJoints()[spine].addChild(socket)
+  groundContact(doc, socket)
+  return spine
+}
+
+// Signed distances in the source mesh's thousandths. Each knife runs
+// diagonally down the right hip. The guards are wider than the handles.
+function knife(x, y, z) {
+  const along = z > 0 ? x + 178 - 0.31 * y : x + 168 - 0.39 * y
+  const width = Math.max(23, 44 - Math.max(0, Math.abs(y - 150) - 21))
+  const depth = z > 0 ? z - 128 : -z - (y < 60 ? 98 : 87)
+  return Math.min(width - Math.abs(along), depth, y + 53, 280 - y)
+}
+
+// Follow the diagonal case up to the rim. Above the shoulder the fan
+// of feathers is wider. The sloped inner edge leaves the hair untouched.
+function quiver(x, y, z) {
+  const flare = Math.max(0, Math.min(1, (y - 595) / 90))
+  const band = 83 + 50 * flare - Math.abs(x + y * 0.5 - 182)
+  const depth = -z - 114 - Math.max(0, Math.min(23, (y - 370) / 4)) + 45 * flare
+  return Math.min(band, depth, y - 245, 3 * (-x - z - Math.min(222, y - 457)))
+}
+
+function separate(mesh, { faces, front, back }, { scabbard, frontKnife }, spine) {
   const pos = mesh.getAttribute("POSITION")
   const joints = mesh.getAttribute("JOINTS_0")
   const weights = mesh.getAttribute("WEIGHTS_0")
@@ -138,17 +241,21 @@ function separate(mesh, { faces, front, back }, joint) {
   for (let i = 0; i < pos.getCount(); i++) {
     const [x, y, z] = pos.getElement(i, []).map(n => n * 1000)
     const edge = Math.min(x - 70, 255 - x, y + 36, 345 - y, z - 48, x + 0.8 * z - 235)
-    const blend = rigid.has(i) ? 1 : Math.min(1, 1 + edge / 55)
+    const blade = knife(x, y, z) / 35
+    const pack = quiver(x, y, z) / 38
+    const joint = rigid.has(i) || edge / 55 >= Math.max(blade, pack) ? scabbard
+      : pack > blade ? spine : z > 0 ? frontKnife : 0
+    const blend = rigid.has(i) ? 1 : Math.min(1, 1 + Math.max(edge / 55, blade, pack))
     if (blend <= 0) continue
     // Keep UV splits sewn together at the belt. Below the seam the
     // free end angles slightly away from the thigh.
-    if ((rigid.has(i) || (y >= -10 && blend === 1)) && y < 0) {
+    if (joint === scabbard && (rigid.has(i) || (y >= -10 && blend === 1)) && y < 0) {
       pos.setElement(i, [(x - y * 0.07) / 1000, y / 1000, z / 1000])
     }
     const js = joints.getElement(i, [])
     const ws = weights.getElement(i, [])
     const rest = ws.map((w, k) => [js[k], Math.round(255 * w * (1 - blend))])
-      .filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .filter(([j, w]) => j !== joint && w > 0).sort((a, b) => b[1] - a[1]).slice(0, 3)
     while (rest.length < 3) rest.push([0, 0])
     joints.setElement(i, [joint, ...rest.map(([j]) => j)])
     weights.setElement(i, [1 - rest.reduce((s, [, w]) => s + w, 0) / 255, ...rest.map(([, w]) => w / 255)])
@@ -158,7 +265,7 @@ function separate(mesh, { faces, front, back }, joint) {
 
 const read = file => JSON.parse(fs.readFileSync(src + file))
 const save = (file, data) => fs.writeFileSync(file, JSON.stringify(data, null, 2) + "\n")
-const fields = { id, name: "Thalbern (rigid scabbard)", compareLabel: "Rigid scabbard", previous: base }
+const fields = { id, name: "Thalbern (rigid gear and bow)", compareLabel: "Rigid gear", previous: base }
 const figure = { ...read("figure.json"), ...fields }
 const io = await gltfIO()
 for (const [level, lod] of figure.lods.entries()) {
@@ -167,25 +274,31 @@ for (const [level, lod] of figure.lods.entries()) {
   const doc = await io.readBinary(bytes)
   const root = doc.getRoot()
   assert.equal(root.listSkins()[0].listJoints()[0].getName(), "Hips")
-  lod.triangles += separate(root.listMeshes()[0].listPrimitives()[0], cuts[level], hinge(doc))
+  lod.triangles += separate(root.listMeshes()[0].listPrimitives()[0], cuts[level], belt(doc), bowSocket(doc))
   await io.write(lod.file, doc)
   lod.megabytes = +(fs.statSync(lod.file).size / 1024 ** 2).toFixed(2)
   console.log(lod)
 }
-figure.rig.bones += 1
+figure.rig.bones += 2
 figure.source.built = "2026-12-16"
-figure.rig.weights = "SkinTokens seed 17 with rigid left scabbard"
+figure.rig.weights = "SkinTokens seed 17 with rigid scabbard, belt knives and quiver"
 save("figure.json", figure)
-save("character.json", { ...read("character.json"), ...fields, trialOf: base })
+save("character.json", { ...read("character.json"), ...fields, trialOf: base,
+  stow: "His knives and scabbard hang from his belt. He carries his bow beside the quiver on his back." })
 for (const file of [figure.front, figure.thumb]) fs.copyFileSync(src + file, file)
 const manifest = read("manifest.json")
 manifest.id = id
 manifest.status = "review-only"
-manifest.provenance.pipeline = "SkinTokens Thalbern with the left scabbard separated from the thigh on a belt pivot"
+manifest.provenance.pipeline = "SkinTokens Thalbern with a pivoting scabbard, rigid knives and quiver, and a back socket for the stage bow"
 manifest.provenance.source = manifest.files.sourceModel = manifest.files.mainModel
 delete manifest.files.editableModel
 for (const key of ["mainModel", "runtimeModel", "catalogPng"]) manifest.files[key] = manifest.files[key].replace(base, id)
 for (const action of manifest.actions) action.file = manifest.files.mainModel
+manifest.rig.sockets.push({ role: "back-ranged", name: "BowStow" })
+Object.assign(manifest.equipment.slots.find(slot => slot.id === "back-ranged"), {
+  supported: true, asset: "packages/stage/src/figures/weapons.ts#bow", socket: "BowStow",
+})
+manifest.equipment.note = "The stage moves one bow between the BowStow socket and the left hand. The quiver and belt gear stay on the skin."
 manifest.catalog.cardImage = manifest.files.catalogPng
 manifest.catalog.inspectorRoute = manifest.catalog.inspectorRoute.replace(base, id)
 Object.assign(manifest.verification, { browserNarrow: false, dragRotation: false, allActions: false })
