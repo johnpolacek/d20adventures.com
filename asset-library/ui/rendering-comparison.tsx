@@ -154,7 +154,7 @@ const vfxPairs = [
   ["burst", "Fire burst", "Flame, smoke and flying embers at 280 ms", "?effect=burst&element=fire"],
   ["impact", "Physical impact", "Tumbling fragments, dust and sparks at 240 ms", "?effect=impact"],
   ["hearth", "Dragonbone Inn", "Rising embers, smoke and flame against the hearth stones", "?env=dragonbone-inn&view=stage&scene=empty&look=current&tier=high&shot=hearth&drs=off"],
-  ["river", "Mordava River Pier", "Rain on the river, wet timber and the moored tug", "?env=mordava-river-pier&view=stage&scene=empty&tier=high&shot=river&drs=off"],
+  ["river", "Mordava River Pier", "Wet timber, river mist and the moored tug", "?env=mordava-river-pier&view=stage&scene=empty&tier=high&shot=river&drs=off"],
 ] as const
 
 function VfxComparison() {

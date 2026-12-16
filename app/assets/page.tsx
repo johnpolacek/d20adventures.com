@@ -916,7 +916,7 @@ export default function PipelinePage() {
                 embers and smoke rise past the cauldron and a chandelier lights the table. We save the shadows of the room and update the shadows of the people as they move.
               </p>
               <p>
-                Rain dimples the water at <a href={`${LIBRARY}?env=mordava-river-pier&view=stage&scene=empty&shot=pier`}>Mordava River Pier</a> and collects between the boards.
+                Damp mist darkens the timber at <a href={`${LIBRARY}?env=mordava-river-pier&view=stage&scene=empty&shot=pier`}>Mordava River Pier</a> and collects in puddles between the boards.
                 Press F in either place to see what the effects add.
               </p>
               <p>

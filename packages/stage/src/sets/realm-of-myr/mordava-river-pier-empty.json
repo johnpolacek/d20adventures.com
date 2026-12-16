@@ -146,7 +146,6 @@
       "relief": 0.8
     },
     "water": {
-      "rain": 0.68,
       "type": "water",
       "color": "#051a2c",
       "reflect": 2.4,
@@ -255,7 +254,6 @@
     },
     "bankStone": {
       "wetness": 0.69,
-      "rain": 0.68,
       "type": "rock",
       "a": "#26302f",
       "b": "#3c4848",
@@ -314,7 +312,6 @@
     },
     "deck": {
       "wetness": 0.62,
-      "rain": 0.68,
       "type": "painted",
       "map": "/stage/textures/boards-weathered.jpg",
       "tint": "#8a8680",
@@ -529,7 +526,6 @@
     },
     "plank": {
       "wetness": 0.84,
-      "rain": 0.68,
       "type": "painted",
       "map": "/stage/textures/boards-weathered.jpg",
       "tint": "#7c7a74",
@@ -26056,7 +26052,6 @@
     }
   },
   "life": {
-    "rain": {"count": 2108, "span": 21, "height": 13, "opacity": 0.27},
     "dust": {
       "count": 160,
       "box": [
