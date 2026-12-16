@@ -1048,6 +1048,132 @@
       }
     },
     {
+      "id": "gemini-3.5-flash-lite",
+      "stamps": [
+        {
+          "provider": "opencode",
+          "askedModel": "openrouter/google/gemini-3.5-flash-lite",
+          "resolvedModel": "openrouter/google/gemini-3.5-flash-lite",
+          "effort": "medium",
+          "cliVersion": "1.19.6",
+          "gitSha": "ff686c2d7f8534af3b5b7ff80bd4f7d46c903f3f",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-15T22:50:57.327Z"
+        },
+        {
+          "provider": "opencode",
+          "askedModel": "openrouter/google/gemini-3.5-flash-lite",
+          "resolvedModel": "openrouter/google/gemini-3.5-flash-lite",
+          "effort": "medium",
+          "cliVersion": "1.19.6",
+          "gitSha": "ff686c2d7f8534af3b5b7ff80bd4f7d46c903f3f",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-15T23:05:46.550Z"
+        }
+      ],
+      "plans": {
+        "total": 5,
+        "everyTime": 3,
+        "flaky": 1,
+        "alwaysWrong": 1,
+        "passedRuns": 11,
+        "totalRuns": 15
+      },
+      "probes": {
+        "total": 48,
+        "everyTime": 41,
+        "flaky": 7,
+        "alwaysWrong": 0,
+        "passedRuns": 136,
+        "totalRuns": 144
+      },
+      "probeGroups": {
+        "Combat": {
+          "total": 7,
+          "everyTime": 5,
+          "flaky": 2,
+          "alwaysWrong": 0,
+          "passedRuns": 19,
+          "totalRuns": 21
+        },
+        "Tactical Space": {
+          "total": 5,
+          "everyTime": 5,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 15,
+          "totalRuns": 15
+        },
+        "Spellcasting": {
+          "total": 12,
+          "everyTime": 10,
+          "flaky": 2,
+          "alwaysWrong": 0,
+          "passedRuns": 33,
+          "totalRuns": 36
+        },
+        "5E Rules & Features": {
+          "total": 11,
+          "everyTime": 10,
+          "flaky": 1,
+          "alwaysWrong": 0,
+          "passedRuns": 32,
+          "totalRuns": 33
+        },
+        "Saying No": {
+          "total": 11,
+          "everyTime": 9,
+          "flaky": 2,
+          "alwaysWrong": 0,
+          "passedRuns": 31,
+          "totalRuns": 33
+        },
+        "NPC Attitudes": {
+          "total": 2,
+          "everyTime": 2,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 6,
+          "totalRuns": 6
+        }
+      },
+      "faults": {
+        "deadContinues": 24,
+        "repeats": 7,
+        "errors": 0,
+        "pcLineHijacks": 2,
+        "deadNpcViolations": 0,
+        "stageDrops": 8
+      },
+      "schema": {
+        "firstTry": 1050,
+        "total": 1054
+      },
+      "calls": 1054,
+      "tasks": 584,
+      "tokens": {
+        "input": 6280122,
+        "output": 842004,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "taskMedianMs": 5663,
+      "taskP95Ms": 10460,
+      "price": {
+        "inputPerMTok": 0.3,
+        "outputPerMTok": 2.5,
+        "cacheReadPerMTok": 0.03,
+        "readAt": "2026-12-15",
+        "source": "https://openrouter.ai/google/gemini-3.5-flash-lite"
+      }
+    },
+    {
       "id": "deepseek-v4.1-flash",
       "stamps": [
         {

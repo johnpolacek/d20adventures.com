@@ -1,0 +1,7 @@
+{
+  "inputPerMTok": 0.3,
+  "outputPerMTok": 2.5,
+  "cacheReadPerMTok": 0.03,
+  "readAt": "2026-12-15",
+  "source": "https://openrouter.ai/google/gemini-3.5-flash-lite"
+}
