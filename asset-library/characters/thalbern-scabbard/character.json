@@ -1,0 +1,20 @@
+{
+  "id": "thalbern-scabbard",
+  "name": "Thalbern (rigid scabbard)",
+  "role": "Ranger of the Valkarr Woods",
+  "customBuild": "README.md#rebuild",
+  "cast": [
+    "thalbern"
+  ],
+  "party": true,
+  "height": 1.82,
+  "card": {
+    "front": "/stage/fixtures/the-midnight-summons/thalbern-front.webp",
+    "back": "/stage/fixtures/the-midnight-summons/thalbern-back.webp"
+  },
+  "who": "Thalbern, a lean, weathered human ranger with short black hair and stubble, in dark studded leather",
+  "stow": "He has no bow: it is left out of the picture entirely, and nothing is slung across his back but the quiver. Both blades stay sheathed at his hips.",
+  "compareLabel": "Rigid scabbard",
+  "previous": "thalbern-skintokens",
+  "trialOf": "thalbern-skintokens"
+}
