@@ -624,7 +624,7 @@ export const visionThemes: VisionTheme[] = [
         milestones: [
           yes("A director plans shots for every kind of moment, with checks", 3),
           yes("Critical Hits staged by the camera"),
-          no("No shot framed from outside a wall, checked by machine"),
+          yes("No shot framed from outside a wall, checked by machine"),
           no("Initiative and a level gained staged", 3),
           no("Every conversation directed as a scene, like Baldur’s Gate 3", 8),
         ],
@@ -636,7 +636,7 @@ export const visionThemes: VisionTheme[] = [
           yes("A sound for every stage effect", 3),
           yes("An ambience bed on every set", 3),
           no("Mixed and approved by ear"),
-          no("Sound placed left and right, or in 3D", 3),
+          yes("Sound placed left and right, or in 3D", 3),
           no("A musical score for exploring, fights and themes", 8),
         ],
       },

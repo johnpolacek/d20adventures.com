@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { createSpeaking, narrationClips, type NarratorClip, type SpeakRuntime, upsample2x, voiceFor } from "./narrator"
+import { clampVoicePan, createSpeaking, narrationClips, type NarratorClip, type SpeakRuntime, upsample2x, VOICE_PAN_MAX, voiceFor } from "./narrator"
 import { assignCastVoices, type KokoroVoiceId } from "./voices"
 
 function createMockRuntime(
@@ -302,4 +302,92 @@ test("multi-speaker dialogue routes each character's quoted lines to their own c
   assert.equal(voiceFor("bf_emma", "male"), "bm_george")
   assert.equal(voiceFor("bf_emma", "female"), "bf_emma")
   assert.equal(voiceFor("bf_emma", "am_fenrir"), "am_fenrir")
+})
+
+test("createSpeaking pans quoted dialogue via StereoPannerNode while keeping narration centered", async () => {
+  assert.equal(clampVoicePan(undefined), 0)
+  assert.equal(clampVoicePan(Number.NaN), 0)
+  assert.equal(clampVoicePan(0.4), 0.4)
+  assert.equal(clampVoicePan(0.95), VOICE_PAN_MAX)
+  assert.equal(clampVoicePan(-0.95), -VOICE_PAN_MAX)
+
+  let panValue = -0.5
+  const gains: Array<{ id: number; connectedTo: unknown[]; disconnected: boolean }> = []
+  const panners: Array<{ pan: { value: number; targets: number[]; setTargetAtTime: (v: number) => void }; connectedTo: unknown[]; disconnected: boolean }> = []
+  const sourceTargets: unknown[] = []
+
+  const mock = createMockRuntime(() => Promise.resolve({ audio: new Float32Array(24000), rate: 24000 }))
+  mock.runtime.context.createGain = () => {
+    const g = {
+      id: gains.length,
+      gain: { value: 1 },
+      connectedTo: [] as unknown[],
+      disconnected: false,
+      connect(dest: unknown) {
+        g.connectedTo.push(dest)
+      },
+      disconnect() {
+        g.disconnected = true
+      },
+    }
+    gains.push(g)
+    return g as unknown as GainNode
+  }
+  mock.runtime.context.createStereoPanner = () => {
+    const p = {
+      pan: {
+        value: 0,
+        targets: [] as number[],
+        setTargetAtTime(v: number) {
+          p.pan.value = v
+          p.pan.targets.push(v)
+        },
+      },
+      connectedTo: [] as unknown[],
+      disconnected: false,
+      connect(dest: unknown) {
+        p.connectedTo.push(dest)
+      },
+      disconnect() {
+        p.disconnected = true
+      },
+    }
+    panners.push(p)
+    return p as unknown as StereoPannerNode
+  }
+  const origSource = mock.runtime.context.createBufferSource
+  mock.runtime.context.createBufferSource = () => {
+    const src = origSource()
+    src.connect = ((dest: unknown) => {
+      sourceTargets.push(dest)
+    }) as unknown as AudioBufferSourceNode["connect"]
+    return src
+  }
+
+  const sp = createSpeaking('Garlan steps forward. "Hold the gate!"', "bf_emma", mock.runtime, undefined, "bm_george", () => panValue)
+  assert.ok(sp)
+  await new Promise((r) => setTimeout(r, 20))
+
+  // Two gains: narration gain -> voiceBus (centered), speechGain -> speechPanner -> voiceBus.
+  assert.equal(gains.length, 2)
+  assert.equal(panners.length, 1)
+  assert.deepEqual(gains[0].connectedTo, [mock.runtime.voiceBus])
+  assert.deepEqual(gains[1].connectedTo, [panners[0]])
+  assert.deepEqual(panners[0].connectedTo, [mock.runtime.voiceBus])
+  assert.equal(panners[0].pan.value, -0.5)
+
+  // First piece (narration) goes to centered gain; second piece (quoted dialogue) goes to panned speechGain.
+  assert.equal(sourceTargets.length, 2)
+  assert.equal(sourceTargets[0], gains[0])
+  assert.equal(sourceTargets[1], gains[1])
+
+  // Camera glides so the speaker moves to the right: panner tracks and clamps to VOICE_PAN_MAX.
+  panValue = 0.85
+  await new Promise((r) => setTimeout(r, 150))
+  assert.equal(panners[0].pan.value, VOICE_PAN_MAX)
+
+  sp.stop()
+  assert.equal(gains[0].disconnected, true)
+  assert.equal(gains[1].disconnected, true)
+  assert.equal(panners[0].disconnected, true)
 })

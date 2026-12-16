@@ -30,8 +30,14 @@ function line(seconds: number[], gap: number) {
   }
 }
 
-function fire(kind: (typeof KINDS)[number], element: (typeof ELEMENTS)[number], struck: boolean) {
-  const e = (phase: "start" | "land"): EffectEvent => ({ type: "effect", kind, element, phase, struck })
+const PAN_POSITIONS = [
+  { label: "left", value: -0.7 },
+  { label: "center", value: 0 },
+  { label: "right", value: 0.7 },
+] as const
+
+function fire(kind: (typeof KINDS)[number], element: (typeof ELEMENTS)[number], struck: boolean, pan: number) {
+  const e = (phase: "start" | "land"): EffectEvent => ({ type: "effect", kind, element, phase, struck, pan })
   effectSound(e("start"))
   if (MISSILES.has(kind)) setTimeout(() => effectSound(e("land")), 450)
 }
@@ -39,6 +45,7 @@ function fire(kind: (typeof KINDS)[number], element: (typeof ELEMENTS)[number], 
 export function SoundLab() {
   const [on, setOn] = useState(true)
   const [element, setElement] = useState<(typeof ELEMENTS)[number]>(undefined)
+  const [pan, setPan] = useState(0)
   const [beds, setBeds] = useState<AmbienceBed[]>([])
   const held = useRef<(() => void) | null>(null)
   const [holding, setHolding] = useState(false)
@@ -121,9 +128,17 @@ export function SoundLab() {
         ))}
       </div>
       <div className={row}>
+        <span className={head}>Pan</span>
+        {PAN_POSITIONS.map((p) => (
+          <Button key={p.label} variant="outline" active={pan === p.value} onClick={() => setPan(p.value)}>
+            {p.label}
+          </Button>
+        ))}
+      </div>
+      <div className={row}>
         <span className={head}>Hit</span>
         {KINDS.map((k) => (
-          <Button key={k} variant="outline" onClick={() => fire(k, element, true)}>
+          <Button key={k} variant="outline" onClick={() => fire(k, element, true, pan)}>
             {k}
           </Button>
         ))}
@@ -131,7 +146,7 @@ export function SoundLab() {
       <div className={row}>
         <span className={head}>Miss</span>
         {KINDS.map((k) => (
-          <Button key={k} variant="outline" onClick={() => fire(k, element, false)}>
+          <Button key={k} variant="outline" onClick={() => fire(k, element, false, pan)}>
             {k}
           </Button>
         ))}
@@ -139,7 +154,7 @@ export function SoundLab() {
       <div className={row}>
         <span className={head}>Prop</span>
         {PROPS.map((p) => (
-          <Button key={p} variant="outline" onClick={() => effectSound({ type: "prop", kind: p, passed: true })}>
+          <Button key={p} variant="outline" onClick={() => effectSound({ type: "prop", kind: p, passed: true, pan })}>
             {p}
           </Button>
         ))}

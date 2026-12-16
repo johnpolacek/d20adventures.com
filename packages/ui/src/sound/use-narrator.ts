@@ -124,12 +124,32 @@ export type Heard = Narrated & { progress: () => number }
 // still loading, in which case reading starts with the first paragraph after it has. `speaker` and `nextSpeaker` are
 // the resolved voice ids (or legacy gender cues) of whoever is quoted in each, whose words are said in their voice.
 // `paused` holds the words where they are, and they go on from there once it is let go.
-export function useNarrator({ key, text, next, on, speaker, nextSpeaker, paused = false }: { key: string; text: string | undefined; next?: string; on: boolean; speaker?: SpeakerVoice; nextSpeaker?: SpeakerVoice; paused?: boolean }): Heard {
+export function useNarrator({
+  key,
+  text,
+  next,
+  on,
+  speaker,
+  nextSpeaker,
+  pan,
+  paused = false,
+}: {
+  key: string
+  text: string | undefined
+  next?: string
+  on: boolean
+  speaker?: SpeakerVoice
+  nextSpeaker?: SpeakerVoice
+  pan?: () => number
+  paused?: boolean
+}): Heard {
   const voice = useNarratorVoice()
   const ready = useSyncExternalStore(onNarratorChange, narratorReady, () => false)
   const [heard, setHeard] = useState<{ key: string } & Narrated>({ key: "", status: "off", sentence: -1 })
   const nextRef = useRef({ next, nextSpeaker })
   nextRef.current = { next, nextSpeaker }
+  const panRef = useRef(pan)
+  panRef.current = pan
   const pausedRef = useRef(paused)
   pausedRef.current = paused
   const reading = useRef<{ key: string; speaking: Speaking } | null>(null)
@@ -148,7 +168,13 @@ export function useNarrator({ key, text, next, on, speaker, nextSpeaker, paused 
     }
     let live = true
     const prefetch = new AbortController()
-    const speaking = speak(text, voice, (sentence) => live && setHeard({ key, status: "speaking", sentence }), speaker)
+    const speaking = speak(
+      text,
+      voice,
+      (sentence) => live && setHeard({ key, status: "speaking", sentence }),
+      speaker,
+      panRef.current ? () => panRef.current?.() ?? 0 : undefined
+    )
     if (!speaking) {
       setHeard({ key, status: "off", sentence: -1 })
       return

@@ -246,7 +246,13 @@ function overShoulder(from: CastMember, to: CastMember, side: number, ctx: Compo
   // Close enough that `to` fills the frame from the chest up; a big one is framed whole.
   const half = big(to) ? to.height * 0.62 : tight ? to.height * 0.42 : to.height * 0.7
   const look = big(to) ? to.height * 0.6 : to.height * 0.82
-  return { position: [at.x, fy + from.height * 1.02, at.z], target: [to.x, ty + look, to.z], fov: fovFor(half, far) }
+  const shot: { position: [number, number, number]; target: [number, number, number]; fov: number } = {
+    position: [at.x, fy + from.height * 1.02, at.z],
+    target: [to.x, ty + look, to.z],
+    fov: fovFor(half, far),
+  }
+  if (ctx.sees && !ctx.sees(shot, to.height, [to])) return null
+  return shot
 }
 // Side on to two people, both in the picture: the line between them runs across the frame.
 // Indoors the wide spot can be through a wall: the other side, then nearer with a wider lens, takes the first spot
@@ -262,13 +268,21 @@ function profile(a: CastMember, b: CastMember, side: number, lift = 0, ctx?: Com
   // No farther off than a set's camera can usually stand: a lens that has to be wider is wider.
   const off = Math.min(7.5, Math.max(3.2, d * 0.85 + 2.2 + tall * 0.4))
   const half = (d / 2 + 1 + tall * 0.2) / 1.6
-  const shot = (s: number, o: number): StagingShot => ({ position: [mx - dz * o * s, my + 1.45 + lift, mz + dx * o * s], target: [mx, my + Math.min(1.2, tall * 0.55), mz], fov: fovFor(half, o) })
+  const shot = (s: number, o: number): { position: [number, number, number]; target: [number, number, number]; fov: number } => ({
+    position: [mx - dz * o * s, my + 1.45 + lift, mz + dx * o * s],
+    target: [mx, my + Math.min(1.2, tall * 0.55), mz],
+    fov: fovFor(half, o),
+  })
   const clear = ctx?.clear
-  if (!clear) return shot(side, off)
+  const sees = ctx?.sees
+  if (!clear && !sees) return shot(side, off)
   const tries = [off, off * 0.7, off * 0.5, Math.min(off, 1.8)].flatMap((o) => [[side, o], [-side, o]] as const)
   for (const [s, o] of tries) {
-    const at = { x: mx - dz * o * s, z: mz + dx * o * s }
-    if (clear(a, at) && clear(b, at)) return shot(s, o)
+    const cand = shot(s, o)
+    const at = { x: cand.position[0], z: cand.position[2] }
+    if (clear && !(clear(a, at) && clear(b, at))) continue
+    if (sees && !sees(cand, tall, [a, b])) continue
+    return cand
   }
   return shot(side, off)
 }

@@ -1,6 +1,6 @@
 import type { CastMember } from "../figures/standees"
 import { frameShot, type ResolvedShot } from "./resolve"
-import { type Lens, roomAt, type Seen, type Sight, viewCost } from "./sight"
+import { inRoom, type Lens, roomAt, roomContaining, type Seen, type Sight, viewCost } from "./sight"
 import type { StagingShot } from "./staging"
 
 // Where a view of the cast is taken from, so that nothing solid hides anyone it is on: a wall or a cabin, a trunk
@@ -44,12 +44,36 @@ const SCALES = [
   [1, 0],
   [0.75, 0.2],
   [0.55, 0.5],
+  [0.35, 0.8],
   [1.3, 0.35],
 ]
 const LIFTS = [
   [0, 0],
   [0.9, 0.4],
+  [-0.9, 0.45],
+  [-1.8, 0.75],
+  [-2.7, 1.0],
 ]
+const ROOM_PAD = 0.35
+
+// Pulls a candidate camera position inward along the ray from `target` so it stays inside `box` with `pad` wall clearance.
+function pullIntoRoom(target: Position, pos: Position, box: readonly number[], pad = ROOM_PAD): { position: Position; pulled: number } {
+  const lo = [box[0] + pad, box[1] + pad, box[2] + pad]
+  const hi = [box[3] - pad, box[4] - pad, box[5] - pad]
+  let t = 1
+  for (let i = 0; i < 3; i++) {
+    if (lo[i] >= hi[i]) continue
+    const d = pos[i] - target[i]
+    if (d > 1e-6 && target[i] < hi[i]) t = Math.min(t, (hi[i] - target[i]) / d)
+    else if (d < -1e-6 && target[i] > lo[i]) t = Math.min(t, (lo[i] - target[i]) / d)
+  }
+  t = Math.max(0.05, Math.min(1, t))
+  if (t >= 1 - 1e-6) return { position: pos, pulled: 0 }
+  return {
+    position: [target[0] + (pos[0] - target[0]) * t, target[1] + (pos[1] - target[1]) * t, target[2] + (pos[2] - target[2]) * t],
+    pulled: 1 - t,
+  }
+}
 const SWINGS = [0, 30, -30, 60, -60, 90, -90, 135, -135, 180]
 // A view this good is taken without looking further.
 const FINE = 0.2
@@ -79,14 +103,15 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
   const fov = ask.lens ? ask.lens(first.fov) : first.fov
   const { min, max } = ask.box
   const fit = (p: Position): Position => [0, 1, 2].map((i) => Math.min(max[i], Math.max(min[i], p[i]))) as Position
-  // A camera asked higher than the box allows stands at its top. A room's box often reaches up among its beams or into
-  // its ceiling, where the lens has no room, so there it comes down as far as it must, up to a metre and a quarter: an
-  // establishing view of the Dragonbone Inn's party, asked 3.4 m up, found no room under the beams and stood in the loft
-  // over the backroom. A view asked within the box keeps its height.
-  const settle = (askedY: number, p: Position): Position => {
-    if (askedY <= max[1]) return p
-    for (let y = p[1]; y >= Math.max(min[1], max[1] - 1.25); y -= 0.125) if (roomAt(sight, p[0], y, p[2])) return [p[0], y, p[2]]
-    return p
+  // A camera asked higher than the box or room ceiling allows comes down as far as it must, up to a metre and a
+  // quarter: an establishing view of the Dragonbone Inn's party, asked 3.4 m up, found no room under the beams and
+  // stood in the loft over the backroom. A view asked within the box keeps its height.
+  const settle = (askedY: number, p: Position, ceiling = max[1]): Position => {
+    const cap = Math.min(max[1], ceiling)
+    if (askedY <= cap) return p
+    const startY = Math.min(p[1], cap)
+    for (let y = startY; y >= Math.max(min[1], cap - 1.25); y -= 0.125) if (roomAt(sight, p[0], y, p[2])) return [p[0], y, p[2]]
+    return [p[0], startY, p[2]]
   }
   // How badly people spoil a view of someone: anyone in the sight line (a shorter person in front is looked over), or
   // close enough beside the lens to fill the frame. Cast count for much more than the crowd, which the renderer fades.
@@ -114,7 +139,14 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
   // What a camera position costs, or nothing if it will not do at all: on top of someone, or with no elbow room.
   const cost = (position: Position) => {
     const [x, y, z] = position
-    if (figures.some((f) => Math.hypot(x - f.x, z - f.z) <= Math.min(1.5, 0.6 + f.height * 0.5)) || !roomAt(sight, x, y, z)) return undefined
+    if (
+      figures.some((f) => {
+        const minDist = Math.min(1.5, 0.6 + f.height * 0.5, Math.max(0.75, Math.hypot(first.position[0] - f.x, first.position[2] - f.z) - 0.05))
+        return Math.hypot(x - f.x, z - f.z) <= minDist
+      }) ||
+      !roomAt(sight, x, y, z)
+    )
+      return undefined
     // Nor inside anyone else's body, below the top of their head: a view of Thalbern on the ground put the lens in the
     // Owlbear standing over him, and the picture was all feathers.
     if (cast.some((m) => present(m) && !own.has(m.id) && y < (m.y ?? 0) + m.height && Math.hypot(x - m.x, z - m.z) <= 0.35 + m.height * 0.15)) return undefined
@@ -132,29 +164,33 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
   const ox = first.position[0] - tx
   const oy = first.position[1] - ty
   const oz = first.position[2] - tz
-  // The authored view is nearly always clear, and is asked for often: it is tried alone first.
-  const asIs = settle(first.position[1], fit([...first.position] as Position))
+  // Someone in a room is framed from inside it if any spot there will do. A camera out on deck, looking in through
+  // the door, is tried only when nowhere in the room can see them.
+  const room = roomContaining(ask.rooms, figures)
+  // The authored view is nearly always clear, and is asked for often: it is tried alone first (provided it stays inside
+  // the subjects' room when all framed figures are indoors).
+  const asIs = settle(first.position[1], fit([...first.position] as Position), room ? room[4] - ROOM_PAD : max[1])
   const plain = cost(asIs)
-  if (plain !== undefined && plain < FINE) {
+  if (plain !== undefined && plain < FINE && (!room || inRoom(asIs, room))) {
     const real = truly(asIs)
     if (real === undefined || real < FINE) return { shot: { ...first, position: asIs }, moved: false, cost: real ?? plain }
   }
-  // Someone in a room is framed from inside it if any spot there will do. A camera out on deck, looking in through
-  // the door, is tried only when nowhere in the room can see them.
-  const room = c && ask.rooms?.find(({ box: b }) => c.x > b[0] && c.z > b[2] && c.x < b[3] && c.z < b[5])?.box
+  const target: Position = [tx, ty, tz]
   let views: { position: Position; moved: boolean; score: number; move: number }[] = []
   for (const pass of room ? [1, 0] : [0]) {
+    const ceiling = room && pass ? room[4] - ROOM_PAD : max[1]
     for (const [scale, drawn] of SCALES)
       for (const [lift, raised] of LIFTS)
         for (const swing of SWINGS) {
           const a = (swing * Math.PI) / 180
-          const position = settle(ty + oy + lift, fit([tx + (ox * Math.cos(a) + oz * Math.sin(a)) * scale, ty + oy + lift, tz + (oz * Math.cos(a) - ox * Math.sin(a)) * scale]))
-          const [x, y, z] = position
-          if (room && pass && !(x > room[0] && y > room[1] && z > room[2] && x < room[3] && y < room[4] && z < room[5])) continue
+          const raw: Position = [tx + (ox * Math.cos(a) + oz * Math.sin(a)) * scale, ty + oy + lift, tz + (oz * Math.cos(a) - ox * Math.sin(a)) * scale]
+          const clamped = room && pass ? pullIntoRoom(target, raw, room) : { position: raw, pulled: 0 }
+          const position = settle(raw[1], fit(clamped.position), ceiling)
+          if (room && pass && !inRoom(position, room)) continue
           const view = cost(position)
           if (view === undefined) continue
-          const move = drawn + raised + (Math.abs(swing) >= 135 ? 2.5 : Math.abs(swing) / 90)
-          views.push({ position, moved: move > 0, score: view + move, move })
+          const move = drawn + raised + clamped.pulled * 0.4 + (Math.abs(swing) >= 135 ? 2.5 : Math.abs(swing) / 90)
+          views.push({ position, moved: move > 0 || clamped.pulled > 0, score: view + move, move })
         }
     if (views.length) break
   }

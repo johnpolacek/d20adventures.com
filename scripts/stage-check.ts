@@ -9,6 +9,7 @@
 import { existsSync, readFileSync } from "node:fs"
 import type { Footprint } from "@d20/stage/builders/types"
 import type { CastMember } from "@d20/stage/figures/standees"
+import { compose, type Moment, planTakes } from "@d20/stage/director"
 import { createRand } from "@d20/stage/kit/rng"
 import { createShared } from "@d20/stage/materials/atmosphere"
 import { auditMaterial } from "@d20/stage/materials/pbr-reference"
@@ -17,7 +18,7 @@ import { SETS, STAGINGS } from "@d20/stage/sets"
 import { buildSetGeometry, parseSet, populateCrowd } from "@d20/stage/spec/build"
 import { frameShot, resolveCast, resolveShots } from "@d20/stage/spec/resolve"
 import { findFloaters } from "@d20/stage/spec/rest"
-import { type Sight, viewCost } from "@d20/stage/spec/sight"
+import { auditShotSightline, clearLine, inRoom, roomAt, roomContaining, type Sight, solidAt, viewCost } from "@d20/stage/spec/sight"
 import { type StagingShot, type StagingSpec, stagingSpecSchema } from "@d20/stage/spec/staging"
 import { clearView } from "@d20/stage/spec/view"
 import { doorways, onFootprint, reachOver, routeOver } from "@d20/stage/spec/walk"
@@ -88,6 +89,16 @@ async function checkSet(label: string, raw: unknown) {
     const gap = fs.length > 1 ? `${fs.length} of them, ${Math.min(...gaps).toFixed(2)} to ${Math.max(...gaps).toFixed(2)} m` : `${gaps[0].toFixed(2)} m`
     console.log(`  WARN floats ${fs.length > 1 ? k : `${fs[0].path} (${fs[0].type})`}: ${gap} over ${over}`)
   }
+  for (const [name, s] of Object.entries(set.shots)) {
+    const [px, py, pz] = s.position
+    const { min, max } = set.camera
+    if (px < min[0] - 0.05 || py < min[1] - 0.05 || pz < min[2] - 0.05 || px > max[0] + 0.05 || py > max[1] + 0.05 || pz > max[2] + 0.05) {
+      throw new Error(`set ${label}: shot "${name}" camera [${px}, ${py}, ${pz}] is outside camera box`)
+    }
+    if (solidAt(built.sight, px, py, pz)) {
+      throw new Error(`set ${label}: shot "${name}" camera [${px}, ${py}, ${pz}] is inside solid geometry`)
+    }
+  }
   lib.dispose()
   shared.noiseMap.value.dispose()
   shared.cobbleMap.value?.dispose()
@@ -99,10 +110,17 @@ async function checkSet(label: string, raw: unknown) {
 const SUBJECT_SHOT = (subject: string) => ({ subject, distance: 4.5, angle: 18, height: 1.7, lookHeight: 1.1, fov: 45 })
 const PAIR_SHOT = (subject: string) => ({ subject, distance: 6, angle: 25, height: 1.8, lookHeight: 1.2, fov: 48 })
 
-// Every view of the cast where they stand, as the stage takes it (spec/view.ts): which ones the solver had to move off
-// their framing, and which still hide someone behind something solid once it has. Hidden views warn and do not fail yet.
+// Every view of the cast where they stand, as the stage takes it (spec/view.ts), plus director takes: verifies no shot
+// stands inside a solid wall, frames from outside its subjects' room, or looks through a wall at its subjects.
 // STAGE_SIGHT=all also lists every moved view with what its framing cost before the move.
-function checkSightlines(key: string, set: ReturnType<typeof parseSet>, sight: Sight, staging: StagingSpec, cast: ReturnType<typeof resolveCast>) {
+function checkSightlines(
+  key: string,
+  set: ReturnType<typeof parseSet>,
+  sight: Sight,
+  footprints: Footprint[],
+  staging: StagingSpec,
+  cast: ReturnType<typeof resolveCast>
+) {
   const seen = (m: CastMember) => ({ x: m.x, z: m.z, y: m.y, height: m.height, down: m.down })
   const member = (id: string) => {
     const m = cast.find((c) => c.id === id)
@@ -110,30 +128,122 @@ function checkSightlines(key: string, set: ReturnType<typeof parseSet>, sight: S
     return m
   }
   const views: { kind: string; name: string; shot: StagingShot; ids: string[] }[] = []
-  for (const [name, s] of Object.entries(staging.shots))
+  for (const [name, s] of Object.entries(staging.shots)) {
     if ("subject" in s) views.push({ kind: "authored", name, shot: s, ids: [s.subject] })
     else if ("subjects" in s) views.push({ kind: "authored", name, shot: s, ids: s.subjects })
+    else {
+      const [px, py, pz] = s.position
+      const { min, max } = set.camera
+      if (px < min[0] - 0.05 || py < min[1] - 0.05 || pz < min[2] - 0.05 || px > max[0] + 0.05 || py > max[1] + 0.05 || pz > max[2] + 0.05) {
+        throw new Error(`staging ${key}: fixed shot "${name}" camera [${px}, ${py}, ${pz}] is outside camera box`)
+      }
+      if (solidAt(sight, px, py, pz)) {
+        throw new Error(`staging ${key}: fixed shot "${name}" camera [${px}, ${py}, ${pz}] is inside solid geometry`)
+      }
+    }
+  }
   for (const c of cast) views.push({ kind: "subject", name: `on ${c.id}`, shot: SUBJECT_SHOT(c.id), ids: [c.id] })
   // The app frames two together only when they are near enough to share a picture.
   for (const a of cast) for (const t of cast) if (a !== t && Math.hypot(a.x - t.x, a.z - t.z) < 14) views.push({ kind: "pair", name: `${a.id} at ${t.id}`, shot: PAIR_SHOT(t.id), ids: [t.id, a.id] })
-  const cost = (r: { position: number[]; target: number[]; fov: number }, ids: string[]) =>
-    viewCost(
-      sight,
-      { position: r.position as [number, number, number], target: r.target as [number, number, number], fov: r.fov, aspect: 1.6 },
-      ids.map((id) => seen(member(id)))
+
+  // Director takes: test solo takes for one representative per room (plus the first cast member) and pair takes for
+  // cast members that share a clear sight-line.
+  const directorCtx = {
+    cast,
+    clear: (from: CastMember, at: { x: number; z: number }) => !reachOver(footprints, from, at, Math.hypot(at.x - from.x, at.z - from.z) + 0.1).blocked,
+    sees: (lens: { position: [number, number, number]; target: [number, number, number]; fov: number }, height: number, spots: { x: number; z: number }[]) => {
+      const room = roomContaining(set.rooms, spots)
+      if (room && !inRoom(lens.position, room)) return false
+      const v = viewCost(sight, { ...lens, aspect: 1.6 }, spots.map((p) => ({ x: p.x, z: p.z, height })))
+      return roomAt(sight, lens.position[0], lens.position[1], lens.position[2], 0.4) && v.hidden <= 0.15 && v.cover <= 0.25
+    },
+  }
+  const soloReps: CastMember[] = []
+  const coveredRooms = new Set<readonly number[] | undefined>()
+  for (const c of cast) {
+    const r = roomContaining(set.rooms, [c])
+    if (soloReps.length === 0 || !coveredRooms.has(r)) {
+      soloReps.push(c)
+      coveredRooms.add(r)
+    }
+  }
+  const directorMoments: Moment[] = []
+  for (const c of soloReps) {
+    directorMoments.push(
+      { kind: "check", actor: c.id, success: true, natural: 20, ours: true },
+      { kind: "check", actor: c.id, success: false, natural: 1 },
+      { kind: "kill", victim: c.id },
+      { kind: "down", victim: c.id },
+      { kind: "deathSave", hero: c.id, success: true },
+      { kind: "heal", actor: c.id },
+      { kind: "exit", who: c.id }
     )
+  }
+  if (cast.length >= 2) {
+    const party = cast.slice(0, Math.min(4, cast.length)).map((c) => c.id)
+    directorMoments.push({ kind: "establish", party })
+    // Pick the first pair within 10 m that has an unobstructed line between them (so both stand on the same side of any wall).
+    let pair: [CastMember, CastMember] | undefined
+    for (const a of cast) {
+      for (const b of cast) {
+        if (a === b || Math.hypot(a.x - b.x, a.z - b.z) > 10) continue
+        if (clearLine(sight, [a.x, (a.y ?? 0) + a.height * 0.7, a.z], [b.x, (b.y ?? 0) + b.height * 0.7, b.z], 0.5)) {
+          pair = [a, b]
+          break
+        }
+      }
+      if (pair) break
+    }
+    if (pair) {
+      const [a, b] = pair
+      directorMoments.push(
+        { kind: "line", speaker: a.id, listener: b.id, tone: "calm" },
+        { kind: "line", speaker: b.id, listener: a.id, tone: "tense" },
+        { kind: "line", speaker: a.id, listener: b.id, tone: "hushed" },
+        { kind: "line", speaker: b.id, listener: a.id, tone: "loud" },
+        { kind: "windup", actor: a.id, target: b.id, outcome: "crit", ours: true },
+        { kind: "windup", actor: a.id, target: b.id, outcome: "fumble" },
+        { kind: "strike", actor: a.id, target: b.id, outcome: "hit" },
+        { kind: "strike", actor: a.id, target: b.id, outcome: "crit" },
+        { kind: "strike", actor: a.id, target: b.id, outcome: "miss" },
+        { kind: "spell", actor: a.id, target: b.id, outcome: "hit" },
+        { kind: "spell", actor: a.id, area: true, outcome: "hit" }
+      )
+    }
+  }
+  for (const plan of planTakes(directorMoments, key)) {
+    if (!plan) continue
+    const take = compose(plan, directorCtx)
+    if (!take) continue
+    const ids = [
+      ...("subject" in take.shot ? [take.shot.subject] : "subjects" in take.shot ? take.shot.subjects : []),
+      ...take.follow,
+    ]
+    if (!ids.length) continue
+    views.push({ kind: "director", name: `${take.label} (${ids.join(",")})`, shot: take.shot, ids: [...new Set(ids)] })
+  }
+
   const show = (v: ReturnType<typeof viewCost>) => `hidden ${v.hidden.toFixed(2)}, out ${v.out.toFixed(2)}, cover ${v.cover.toFixed(2)}`
   let moved = 0
   // Two who stand either side of a wall cannot share a picture, which is the place and not a fault: they are counted.
   let apart = 0
-  const hidden: string[] = []
+  const failures: string[] = []
   const all = process.env.STAGE_SIGHT === "all"
   for (const v of views) {
     const r = clearView({ shot: v.shot, cast, ids: v.ids, sight, box: set.camera, rooms: set.rooms, aspect: 1.6, seen })
-    const after = cost(r.shot, v.ids)
+    const figures = v.ids.map((id) => seen(member(id)))
+    const lens = {
+      position: r.shot.position as [number, number, number],
+      target: r.shot.target as [number, number, number],
+      fov: r.shot.fov,
+      aspect: 1.6,
+    }
+    const audit = auditShotSightline(sight, lens, figures, set.rooms)
     if (r.moved) moved++
-    if (after.hidden > 0.2 && v.kind === "pair") apart++
-    else if (after.hidden > 0.2) hidden.push(`${v.kind} ${v.name}${r.moved ? " (moved)" : ""}: ${show(after)}`)
+    if (!audit.ok) {
+      if (v.kind === "pair" && !audit.outsideRoom && !audit.inSolid && audit.hidden > 0.2) apart++
+      else failures.push(`${v.kind} ${v.name}${r.moved ? " (moved)" : ""}: ${audit.reasons.join(", ")} (${show(audit)})`)
+    }
     if (all && r.moved) {
       // What the solver changed: how far round it swung, how much nearer or farther, and how much higher.
       const first = frameShot(v.shot, cast)
@@ -145,13 +255,17 @@ function checkSightlines(key: string, set: ReturnType<typeof parseSet>, sight: S
       const swing = (Math.atan2(ox * nz - oz * nx, ox * nx + oz * nz) * 180) / Math.PI
       const scale = Math.hypot(nx, nz) / Math.max(Math.hypot(ox, oz), 1e-6)
       const lift = r.shot.position[1] - ty - (first.position[1] - ty)
+      const before = viewCost(sight, { position: first.position as [number, number, number], target: first.target as [number, number, number], fov: first.fov, aspect: 1.6 }, figures)
       console.log(
-        `  moved ${v.kind} ${v.name}: was ${show(cost(first, v.ids))}, now ${show(after)}, swing ${swing.toFixed(0)}, scale ${scale.toFixed(2)}, lift ${lift.toFixed(1)}`
+        `  moved ${v.kind} ${v.name}: was ${show(before)}, now ${show(audit)}, swing ${swing.toFixed(0)}, scale ${scale.toFixed(2)}, lift ${lift.toFixed(1)}`
       )
     }
   }
-  console.log(`  sight: ${views.length} views, ${moved} moved, ${hidden.length} hidden${apart ? `, ${apart} pairs with no view of both` : ""}`)
-  for (const h of hidden) console.log(`  WARN hidden ${h}`)
+  console.log(`  sight: ${views.length} views, ${moved} moved, ${failures.length} blocked${apart ? `, ${apart} pairs with no view of both` : ""}`)
+  if (failures.length) {
+    for (const f of failures) console.error(`  FAIL sight ${f}`)
+    throw new Error(`staging ${key}: ${failures.length} camera sight-line failure(s): ${failures[0]}`)
+  }
 }
 
 // Every cast member walking to every labelled mark and to conversation distance of every other cast member, as the
@@ -296,7 +410,7 @@ async function main() {
     console.log(`PASS staging ${key}: ${cast.length} cast (${cast.map((c) => c.id).join(", ")}), ${Object.keys(shots).length} shots (${Object.keys(shots).join(", ")})`)
     if (set.painted && staging.painted) checkPainted(set.painted, { ...shots, ...Object.fromEntries(cast.map((c) => [`on ${c.id}`, frameShot(HERO_SHOT(c.id), cast)])) })
     checkWalks(set, footprints, doors, cast)
-    checkSightlines(key, set, built.sight, staging, cast)
+    checkSightlines(key, set, built.sight, footprints, staging, cast)
   }
 }
 

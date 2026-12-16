@@ -43,6 +43,53 @@ export interface Lens {
   aspect: number
 }
 
+export interface RoomBox {
+  box: readonly number[]
+}
+
+// Whether a 3D point lies inside an axis-aligned room box [x0, y0, z0, x1, y1, z1], optionally inset by `pad`.
+export function inRoom(p: Point3, box: readonly number[], pad = 0): boolean {
+  return p[0] > box[0] + pad && p[1] > box[1] + pad && p[2] > box[2] + pad && p[0] < box[3] - pad && p[1] < box[4] - pad && p[2] < box[5] - pad
+}
+
+// The room containing every given spot in XZ (and Y when supplied), or undefined when none encloses them all.
+export function roomContaining(rooms: readonly RoomBox[] | undefined, spots: readonly { x: number; z: number; y?: number }[]): readonly number[] | undefined {
+  if (!rooms?.length || !spots.length) return undefined
+  return rooms.find(({ box: b }) =>
+    spots.every((s) => s.x > b[0] && s.z > b[2] && s.x < b[3] && s.z < b[5] && (s.y === undefined || (s.y >= b[1] && s.y < b[4])))
+  )?.box
+}
+
+export interface ShotSightAudit {
+  inSolid: boolean
+  outsideRoom: boolean
+  hidden: number
+  out: number
+  cover: number
+  ok: boolean
+  reasons: string[]
+}
+
+// Machine-checks a resolved camera shot against solid geometry and room walls: the camera must stand clear of solids,
+// stay inside the enclosing room when all framed figures are in that room, and not look through a wall at them.
+export function auditShotSightline(
+  sight: Sight,
+  lens: Lens,
+  figures: readonly Seen[],
+  rooms?: readonly RoomBox[],
+  maxHidden = 0.2
+): ShotSightAudit {
+  const inSolid = !roomAt(sight, lens.position[0], lens.position[1], lens.position[2])
+  const room = roomContaining(rooms, figures)
+  const outsideRoom = !!room && !inRoom(lens.position, room)
+  const cost = viewCost(sight, lens, figures)
+  const reasons: string[] = []
+  if (inSolid) reasons.push("camera inside solid geometry")
+  if (outsideRoom) reasons.push("camera outside room wall")
+  if (cost.hidden > maxHidden) reasons.push(`wall occlusion (hidden ${cost.hidden.toFixed(2)})`)
+  return { inSolid, outsideRoom, ...cost, ok: reasons.length === 0, reasons }
+}
+
 // `box` is the ground the grid covers, as [x0, z0, x1, z1]: where the cast can stand, with room for a camera about them.
 // Beyond it nothing is known to be in the way. Open-frame geometry (such as cage bars) records vertex ranges in
 // `bucket.skipSightRanges` so a 0.25 m cell does not rasterize them into a solid wall.

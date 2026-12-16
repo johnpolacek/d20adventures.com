@@ -204,3 +204,21 @@ test("HandPropCoordinator driven by SimTimers pauses when ticks stop and cancels
   timers.tick(2.0)
   assert.equal(cuts.length, cutsBefore)
 })
+
+test("HandPropCoordinator passes the holder id to announce for spatial prop cues", async () => {
+  const { host } = createMockHost()
+  const announced: Array<{ kind: PropKind; handed: boolean; holder: string }> = []
+  host.announce = (kind, handed, holder) => announced.push({ kind, handed, holder })
+  const coord = new HandPropCoordinator(host, {
+    holdWithReceiverMs: 10,
+    holdSoloMs: 10,
+    receiverHoldOutMs: 10,
+    receiverAtSideMs: 10,
+  })
+  await coord.prop("key", "lyra")
+  await coord.prop("pouch", "poppen", "thalbern")
+  assert.deepEqual(announced, [
+    { kind: "key", handed: false, holder: "lyra" },
+    { kind: "pouch", handed: true, holder: "poppen" },
+  ])
+})

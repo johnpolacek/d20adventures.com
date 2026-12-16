@@ -742,6 +742,16 @@ export function StagePlay(props: {
       castVoices,
     })
   }
+  // The cast member who plays a character in the turn, by the character's id.
+  const castOf = useCallback(
+    (id: string | undefined) => {
+      const c = id ? (turn?.characters.find((c) => c.id === id) ?? before?.characters.find((c) => c.id === id)) : undefined
+      return stage && c ? castIdFor(stage.cast, c) : undefined
+    },
+    [stage, turn?.characters, before?.characters]
+  )
+  const speakerLine = paragraphs[paragraph]?.beats.find((b) => b.kind === "line")
+  const speakerCastId = speakerLine?.kind === "line" ? castOf(speakerLine.speaker) : undefined
   const voiced = useNarrator({
     // A Replay reads the paragraph again even when it is the one already on screen.
     key: `${turn?._id}:${paragraph}:${replaySeq}`,
@@ -749,6 +759,7 @@ export function StagePlay(props: {
     next: nextWords,
     speaker: speakerOf(paragraph),
     nextSpeaker: nextParagraph < 0 ? undefined : speakerOf(nextParagraph),
+    pan: stage ? () => (speakerCastId ? stage.panOf(speakerCastId) : 0) : undefined,
     on: reading && !hidden && !props.overlay && !sceneWaits,
     paused: paused || tour.open,
   })
@@ -819,14 +830,6 @@ export function StagePlay(props: {
           ...(examiner && examineRules.odds.length ? { viewer: examiner.name.split(" ")[0] } : {}),
         }
       : null
-  // The cast member who plays a character in the turn, by the character's id.
-  const castOf = useCallback(
-    (id: string | undefined) => {
-      const c = id ? (turn?.characters.find((c) => c.id === id) ?? before?.characters.find((c) => c.id === id)) : undefined
-      return stage && c ? castIdFor(stage.cast, c) : undefined
-    },
-    [stage, turn?.characters, before?.characters]
-  )
   // The heroes' cast members, for views taken from behind them.
   const heroCastIds = useMemo(
     () =>

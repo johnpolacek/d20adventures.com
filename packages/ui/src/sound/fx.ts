@@ -178,7 +178,7 @@ function resonance(inspect: boolean, pan = 0) {
 
 export function effectSound(e: EffectEvent, outdoors = false) {
   if (e.type === "body") return bodySound(e, outdoors)
-  if (e.type === "prop") return void play(PROPS[e.kind] ?? FX.cloth, "fx", { gain: 0.8 * LEVEL, priority: 0 })
+  if (e.type === "prop") return recorded(e, outdoors, PROPS[e.kind] ?? FX.cloth, { gain: 0.8 * LEVEL, priority: 0 })
   if (e.type === "room" || e.type === "place") return
   if (e.type === "sound") {
     const cue = CUES[e.cue]

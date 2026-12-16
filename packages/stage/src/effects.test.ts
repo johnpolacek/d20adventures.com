@@ -292,3 +292,38 @@ test("a missile measures the distance to its origin and then to the landing from
     restore()
   }
 })
+
+test("prop cues emit camera-relative stereo pan and distance for the holder", async () => {
+  const restore = installCanvasStub()
+  const camera = new THREE.PerspectiveCamera(50, 1.6, 0.3, 100)
+  camera.position.set(0, 2, 10)
+  camera.lookAt(0, 2, 0)
+  camera.updateMatrixWorld(true)
+  const events: EffectEvent[] = []
+  const fx = new Effects({
+    camera,
+    hit() {},
+    event(e) {
+      events.push(e)
+    },
+  })
+  try {
+    fx.announce("key", false, new THREE.Vector3(-5, 2, 0))
+    const done = fx.prop("pouch", { at: new THREE.Vector3(5, 2, 0) })
+    fx.clear()
+    await done
+
+    assert.equal(events.length, 2)
+    assert.equal(events[0].type, "prop")
+    assert.equal(events[1].type, "prop")
+    if (events[0].type === "prop" && events[1].type === "prop") {
+      assert.ok((events[0].pan ?? 0) < -0.4, `expected left pan, got ${events[0].pan}`)
+      assert.ok((events[1].pan ?? 0) > 0.4, `expected right pan, got ${events[1].pan}`)
+      assert.ok(Math.abs((events[0].pan ?? 0) + (events[1].pan ?? 0)) < 1e-6)
+      assert.ok((events[0].near ?? 0) > 10 && (events[1].near ?? 0) > 10)
+    }
+  } finally {
+    fx.dispose()
+    restore()
+  }
+})

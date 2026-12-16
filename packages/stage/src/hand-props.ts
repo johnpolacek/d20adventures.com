@@ -38,7 +38,7 @@ export interface HandPropHost {
   hold: (id: string, item: THREE.Object3D, out: boolean, instant?: boolean) => boolean
   letGo: (id: string, slow: boolean, only?: THREE.Object3D, keepAlive?: boolean) => void
   cutTo: (id: string, angle: number) => void
-  announce: (kind: PropKind, handed: boolean) => void
+  announce: (kind: PropKind, handed: boolean, holder: string) => void
   fallbackEffect: (kind: PropKind, holder: string, receiver?: string) => Promise<void>
   /** Optional frame-stepped scheduler (ms -> cancel fn). Defaults to `setTimeout`/`clearTimeout`. */
   schedule?: (ms: number, fire: () => void, onCancel?: () => void) => () => void
@@ -130,7 +130,7 @@ export class HandPropCoordinator {
       return this.host.fallbackEffect(kind, holder, receiver)
     }
 
-    this.host.announce(kind, !!receiver)
+    this.host.announce(kind, !!receiver, holder)
 
     const drop = (activeActors: string[], heldBy: string | null) => {
       if (heldBy) this.host.letGo(heldBy, false, item)

@@ -90,7 +90,7 @@ export function stereoPan(camera: THREE.Camera, point: THREE.Vector3): number {
 
 export type EffectEvent =
   | { type: "effect"; kind: EffectKind; element?: Element; phase: "start" | "land"; struck: boolean; shot?: Shot; pan?: number; near?: number }
-  | { type: "prop"; kind: PropKind; passed: boolean }
+  | { type: "prop"; kind: PropKind; passed: boolean; pan?: number; near?: number }
   | { type: "sound"; cue: SoundCue; near?: number; pan?: number }
   | { type: "room"; ambience?: string[] }
   | { type: "place"; water: number }
@@ -2069,7 +2069,7 @@ export class Effects {
   // An object held up before someone shown as a card, with no hand to hold it. Handed on, it is shown beside them,
   // then beside the receiver from `handed` seconds, as the camera cuts between the two (stage.ts, prop).
   prop(kind: PropKind, holder: EffectEnd, receiver?: EffectEnd, handed = 1.6): Promise<void> {
-    this.announce(kind, !!receiver)
+    this.announce(kind, !!receiver, holder.at)
     const item = propMesh(kind)
     const hand = (end: EffectEnd, out: THREE.Vector3) => {
       const toCam = this.host.camera.position.clone().sub(end.at).setY(0).normalize()
@@ -2089,8 +2089,8 @@ export class Effects {
     }).then(() => {})
   }
   // An object taken in hand or handed over, for the host to sound.
-  announce(kind: PropKind, passed: boolean) {
-    this.host.event?.({ type: "prop", kind, passed })
+  announce(kind: PropKind, passed: boolean, at?: THREE.Vector3) {
+    this.host.event?.({ type: "prop", kind, passed, ...(at ? this.soundPosition(at) : {}) })
   }
 }
 

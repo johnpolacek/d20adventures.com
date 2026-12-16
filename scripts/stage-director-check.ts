@@ -4,7 +4,20 @@ import assert from "node:assert/strict"
 import type { StoryBeat } from "@d20/gm-core/story/beats"
 import { compose, type Moment, planTakes } from "@d20/stage/director"
 import type { CastMember } from "@d20/stage/figures/standees"
+import { Batch, box as addBox } from "@d20/stage/kit/geometry"
+import { createRand } from "@d20/stage/kit/rng"
+import { createShared } from "@d20/stage/materials/atmosphere"
+import { createMaterialLibrary } from "@d20/stage/materials/library"
+import { SETS, STAGINGS } from "@d20/stage/sets"
+import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
+import { resolveCast } from "@d20/stage/spec/resolve"
+import { auditShotSightline, buildSight, inRoom, roomAt, roomContaining, viewCost } from "@d20/stage/spec/sight"
+import { stagingSpecSchema } from "@d20/stage/spec/staging"
+import { clearView } from "@d20/stage/spec/view"
+import { reachOver } from "@d20/stage/spec/walk"
+import * as THREE from "three"
 import { storyMoments, toneOf } from "../apps/desktop/src/moments"
+import { asPlayed } from "./stage-played"
 
 const member = (id: string, x: number, z: number, ry: number, height = 1.75, voice?: "beast"): CastMember => ({
   id,
@@ -202,4 +215,175 @@ check("a crit roll and the blow after it read as a crit", () => {
   assert.deepEqual(moments[0], { kind: "windup", actor: "hero", target: "foe", outcome: "crit", ours: true })
   assert.deepEqual(moments[1], { kind: "strike", actor: "hero", target: "foe", outcome: "crit", ranged: false })
 })
-console.log(`${checks} checks passed`)
+
+// Build an enclosed 3D room (4 walls + low ceiling) in the sight grid so we can machine-check wall occlusion and
+// outside-wall camera framing without a GPU.
+function enclosedRoomSight(box: readonly [number, number, number, number, number, number]) {
+  const [x0, y0, z0, x1, y1, z1] = box
+  const t = 0.35
+  const h = y1 - y0
+  const w = x1 - x0
+  const d = z1 - z0
+  const wallMat = new THREE.MeshBasicMaterial()
+  wallMat.name = "wall"
+  const batch = new Batch()
+  // Four walls + ceiling slab.
+  addBox(batch, wallMat, x0 - t / 2, y0 + h / 2, (z0 + z1) / 2, t, h, d + t * 2)
+  addBox(batch, wallMat, x1 + t / 2, y0 + h / 2, (z0 + z1) / 2, t, h, d + t * 2)
+  addBox(batch, wallMat, (x0 + x1) / 2, y0 + h / 2, z0 - t / 2, w + t * 2, h, t)
+  addBox(batch, wallMat, (x0 + x1) / 2, y0 + h / 2, z1 + t / 2, w + t * 2, h, t)
+  addBox(batch, wallMat, (x0 + x1) / 2, y1 + t / 2, (z0 + z1) / 2, w + t * 2, t, d + t * 2)
+  const sight = buildSight(batch.entries(), { wall: { type: "masonry", a: "#555555", b: "#555555", c: "#555555" } }, [x0 - 8, z0 - 8, x1 + 8, z1 + 8])
+  wallMat.dispose()
+  return sight
+}
+
+check("machine sight-line audit catches outside-wall, in-wall, and wall-occluded shots", () => {
+  const roomBox = [-2.5, 0, -3.5, 2.5, 2.8, 3.5] as const
+  const sight = enclosedRoomSight(roomBox)
+  const rooms = [{ box: roomBox }]
+  const subject = { x: 0, z: 0, height: 1.75 }
+
+  // Outside the east wall looking through it.
+  const outside = auditShotSightline(sight, { position: [5, 1.5, 0], target: [0, 1.2, 0], fov: 45, aspect: 1.6 }, [subject], rooms)
+  assert.equal(outside.ok, false)
+  assert.equal(outside.outsideRoom, true)
+  assert.ok(outside.hidden > 0.2)
+
+  // Embedded inside the east wall.
+  const inWall = auditShotSightline(sight, { position: [2.65, 1.5, 0], target: [0, 1.2, 0], fov: 45, aspect: 1.6 }, [subject], rooms)
+  assert.equal(inWall.ok, false)
+  assert.equal(inWall.inSolid, true)
+
+  // Inside the room with a clear view.
+  const clear = auditShotSightline(sight, { position: [1.5, 1.5, 2], target: [0, 1.2, 0], fov: 45, aspect: 1.6 }, [subject], rooms)
+  assert.equal(clear.ok, true)
+  assert.equal(clear.inSolid, false)
+  assert.equal(clear.outsideRoom, false)
+  assert.equal(clear.hidden, 0)
+})
+
+check("every director moment in a tight enclosed room stays inside its walls and clear of occlusion", () => {
+  const roomBox = [-2.5, 0, -3.5, 2.5, 2.8, 3.5] as const
+  const sight = enclosedRoomSight(roomBox)
+  const rooms = [{ box: roomBox }]
+  const camBox = { min: [-10, 0.3, -10], max: [10, 12, 10] }
+  // Two figures inside a tight room, one close to a wall.
+  const indoorCast = [member("hero", -1.4, -1.2, 0.3), member("foe", 1.1, 1.2, -2.5)]
+  const indoorCtx = {
+    cast: indoorCast,
+    clear: (_from: CastMember, at: { x: number; z: number }) => inRoom([at.x, 1.4, at.z], roomBox, 0.35),
+    sees: (lens: { position: [number, number, number]; target: [number, number, number]; fov: number }, height: number, spots: { x: number; z: number }[]) => {
+      const room = roomContaining(rooms, spots)
+      if (room && !inRoom(lens.position, room)) return false
+      const v = viewCost(sight, { ...lens, aspect: 1.6 }, spots.map((p) => ({ x: p.x, z: p.z, height })))
+      return roomAt(sight, lens.position[0], lens.position[1], lens.position[2], 0.4) && v.hidden <= 0.15 && v.cover <= 0.25
+    },
+  }
+  const moments: Moment[] = [
+    { kind: "establish", party: ["hero", "foe"] },
+    { kind: "line", speaker: "hero", listener: "foe", tone: "calm" },
+    { kind: "line", speaker: "foe", listener: "hero", tone: "tense" },
+    { kind: "line", speaker: "hero", listener: "foe", tone: "hushed" },
+    { kind: "line", speaker: "foe", listener: "hero", tone: "loud" },
+    { kind: "windup", actor: "hero", target: "foe", outcome: "crit", ours: true },
+    { kind: "windup", actor: "hero", target: "foe", outcome: "fumble" },
+    { kind: "strike", actor: "hero", target: "foe", outcome: "hit" },
+    { kind: "strike", actor: "hero", target: "foe", outcome: "crit" },
+    { kind: "strike", actor: "hero", target: "foe", outcome: "miss" },
+    { kind: "spell", actor: "hero", target: "foe", outcome: "hit" },
+    { kind: "spell", actor: "hero", area: true, outcome: "hit" },
+    { kind: "kill", victim: "foe", killer: "hero" },
+    { kind: "down", victim: "hero" },
+    { kind: "deathSave", hero: "hero", success: true },
+    { kind: "check", actor: "hero", success: true, natural: 20, ours: true },
+    { kind: "check", actor: "hero", success: false, natural: 1 },
+    { kind: "heal", actor: "hero" },
+    { kind: "exit", who: "hero" },
+    { kind: "action", actor: "hero", target: "foe" },
+  ]
+  for (const plan of planTakes(moments, "indoor")) {
+    const take = compose(plan!, indoorCtx)
+    if (!take) continue
+    const ids = [
+      ...("subject" in take.shot ? [take.shot.subject] : "subjects" in take.shot ? take.shot.subjects : []),
+      ...take.follow,
+    ]
+    const resolved = clearView({ shot: take.shot, cast: indoorCast, ids, sight, box: camBox, rooms, aspect: 1.6 })
+    const figures = ids.map((id) => indoorCast.find((c) => c.id === id)!).map((m) => ({ x: m.x, z: m.z, y: m.y, height: m.height }))
+    const audit = auditShotSightline(
+      sight,
+      { position: resolved.shot.position as [number, number, number], target: resolved.shot.target as [number, number, number], fov: resolved.shot.fov, aspect: 1.6 },
+      figures,
+      rooms
+    )
+    assert.ok(audit.ok, `${take.label} (${plan!.moment.kind}) failed sight-line audit: ${audit.reasons.join(", ")}`)
+  }
+})
+
+async function checkRealInteriors() {
+  for (const stagingKey of ["welcome-to-kordavos/the-dragonbone-inn", "covert-cargo/battle-on-the-boat"] as const) {
+    const staging = stagingSpecSchema.parse(await STAGINGS[stagingKey]())
+    const set = parseSet(await asPlayed(await SETS[staging.set as keyof typeof SETS]()))
+    const shared = createShared()
+    const lib = createMaterialLibrary(set.materials, shared, createRand(set.seed))
+    const built = buildSetGeometry(set, lib)
+    lib.dispose()
+    shared.noiseMap.value.dispose()
+    shared.cobbleMap.value?.dispose()
+    const cast = resolveCast(set, staging)
+    const indoor = cast.filter((c) => roomContaining(set.rooms, [c]))
+    assert.ok(indoor.length >= 2, `${stagingKey}: expected at least 2 indoor cast members`)
+    const [a, b] = indoor
+    const dctx = {
+      cast,
+      clear: (from: CastMember, at: { x: number; z: number }) => !reachOver(built.footprints, from, at, Math.hypot(at.x - from.x, at.z - from.z) + 0.1).blocked,
+      sees: (lens: { position: [number, number, number]; target: [number, number, number]; fov: number }, height: number, spots: { x: number; z: number }[]) => {
+        const room = roomContaining(set.rooms, spots)
+        if (room && !inRoom(lens.position, room)) return false
+        const v = viewCost(built.sight, { ...lens, aspect: 1.6 }, spots.map((p) => ({ x: p.x, z: p.z, height })))
+        return roomAt(built.sight, lens.position[0], lens.position[1], lens.position[2], 0.4) && v.hidden <= 0.15 && v.cover <= 0.25
+      },
+    }
+    const moments: Moment[] = [
+      { kind: "establish", party: [a.id, b.id] },
+      { kind: "line", speaker: a.id, listener: b.id, tone: "calm" },
+      { kind: "line", speaker: b.id, listener: a.id, tone: "tense" },
+      { kind: "strike", actor: a.id, target: b.id, outcome: "hit" },
+      { kind: "strike", actor: a.id, target: b.id, outcome: "crit" },
+      { kind: "check", actor: a.id, success: false, natural: 1 },
+      { kind: "down", victim: a.id },
+      { kind: "deathSave", hero: a.id, success: true },
+      { kind: "exit", who: a.id },
+    ]
+    for (const plan of planTakes(moments, stagingKey)) {
+      const take = compose(plan!, dctx)
+      if (!take) continue
+      const ids = [
+        ...("subject" in take.shot ? [take.shot.subject] : "subjects" in take.shot ? take.shot.subjects : []),
+        ...take.follow,
+      ]
+      const resolved = clearView({ shot: take.shot, cast, ids, sight: built.sight, box: set.camera, rooms: set.rooms, aspect: 1.6 })
+      const figures = ids.map((id) => cast.find((c) => c.id === id)!).map((m) => ({ x: m.x, z: m.z, y: m.y, height: m.height, down: m.down }))
+      const audit = auditShotSightline(
+        built.sight,
+        { position: resolved.shot.position as [number, number, number], target: resolved.shot.target as [number, number, number], fov: resolved.shot.fov, aspect: 1.6 },
+        figures,
+        set.rooms
+      )
+      assert.ok(audit.ok, `${stagingKey} ${take.label} failed: ${audit.reasons.join(", ")}`)
+    }
+    checks++
+    console.log(`ok real interior wall-occlusion check: ${stagingKey}`)
+  }
+}
+
+void checkRealInteriors().then(
+  () => {
+    console.log(`${checks} checks passed`)
+  },
+  (err) => {
+    console.error(err)
+    process.exit(1)
+  }
+)

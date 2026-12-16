@@ -36,7 +36,7 @@ import { skyMaterial, skyRenderOrder } from "./sky"
 import { buildSetGeometry, populateCrowd } from "./spec/build"
 import { frameShot, type ResolvedShot, resolveCast, resolveShots } from "./spec/resolve"
 import { type SetSpec, setSpecSchema } from "./spec/set"
-import { figurePoints, type Lens, roomAt, type Seen, type Sight, viewCost } from "./spec/sight"
+import { figurePoints, inRoom, type Lens, roomAt, roomContaining, type Seen, type Sight, viewCost } from "./spec/sight"
 import { type StagingShot, type StagingSpec, stagingSpecSchema } from "./spec/staging"
 import { served } from "./served"
 import { createCapsuleShadows, createShadowCache, createSteadyShadows, nextPoseTick, SHADOW_MOVING_LAYER, type ShadowCache } from "./three-kit"
@@ -420,7 +420,7 @@ export class Stage {
         }
         this.shot(close, { instant: true })
       },
-      announce: (kind, handed) => this.effects.announce(kind, handed),
+      announce: (kind, handed, holder) => this.effects.announce(kind, handed, this.chest(holder).at),
       fallbackEffect: (kind, holder, receiver) => this.effects.prop(kind, this.chest(holder), receiver ? this.chest(receiver) : undefined),
       schedule: (ms, fire, onCancel) => {
         const handle = this.effectTimers.schedule(ms / 1000, fire, onCancel)
@@ -2018,6 +2018,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   // Whether a lens sees a figure of a height at each spot with nothing solid in the way, as a shot that sees someone
   // walk from one place to another must: the director tries it on a prowl's camera before it takes it.
   sees(lens: { position: readonly [number, number, number]; target: readonly [number, number, number]; fov: number }, height: number, spots: readonly { x: number; z: number }[]) {
+    const room = roomContaining(this.set.rooms, spots)
+    if (room && !inRoom(lens.position, room)) return false
     const at = { ...lens, fov: this.lens(lens.fov), aspect: this.camera.aspect }
     const v = viewCost(this.sight, at, spots.map((p) => ({ x: p.x, z: p.z, height })))
     return roomAt(this.sight, ...lens.position, 0.4) && v.hidden <= 0.15 && v.cover <= 0.25
@@ -2608,6 +2610,13 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   // Programs that failed to compile or link (renderer.debug.checkShaderErrors is on by default).
   programErrors() {
     return (this.renderer.info.programs ?? []).filter((p) => (p as unknown as { diagnostics?: { runnable: boolean } }).diagnostics?.runnable === false).map((p) => p.name)
+  }
+  // Stereo pan (-0.85 left .. 0.85 right) of a cast member relative to the camera, or 0 when not on stage.
+  panOf(castId: string): number {
+    if (!this.isOnStage(castId)) return 0
+    const c = this.cast.find((m) => m.id === castId)
+    if (!c) return 0
+    return stereoPan(this.camera, this.scratchA.set(c.x, (c.y ?? 0) + c.height * 0.75, c.z))
   }
   // Screen position (CSS px, relative to the canvas) of a cast member's head, for bubbles and plates.
   project(castId: string) {

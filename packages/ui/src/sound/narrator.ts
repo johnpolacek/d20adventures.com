@@ -33,17 +33,17 @@ export function voiceFor(narrator: KokoroVoiceId, speaker: SpeakerVoice): Kokoro
 }
 
 // A paragraph's sentences in the voices that read them: the words inside quote marks in the speaker's, the rest in the
-// narrator's. Each piece keeps the place of its sentence in sentences(text).
-function pieces(text: string, voice: KokoroVoiceId, speaker: SpeakerVoice): { text: string; voice: KokoroVoiceId; sentence: number }[] {
+// narrator's. Each piece keeps the place of its sentence in sentences(text) and whether it is spoken dialogue.
+function pieces(text: string, voice: KokoroVoiceId, speaker: SpeakerVoice): { text: string; voice: KokoroVoiceId; sentence: number; spoken: boolean }[] {
   const said = voiceFor(voice, speaker)
-  if (said === voice) return sentences(text).map((t, sentence) => ({ text: t, voice, sentence }))
-  const out: { text: string; voice: KokoroVoiceId; sentence: number }[] = []
+  if (said === voice) return sentences(text).map((t, sentence) => ({ text: t, voice, sentence, spoken: Boolean(speaker) && /["“”]/.test(t) }))
+  const out: { text: string; voice: KokoroVoiceId; sentence: number; spoken: boolean }[] = []
   let quoted = false
   for (const [sentence, s] of sentences(text).entries()) {
     for (const [i, part] of s.split(/["“”]/).entries()) {
       if (i > 0) quoted = !quoted
       const t = part.trim()
-      if (/[\p{L}\p{N}]/u.test(t)) out.push({ text: t, voice: quoted ? said : voice, sentence })
+      if (/[\p{L}\p{N}]/u.test(t)) out.push({ text: t, voice: quoted ? said : voice, sentence, spoken: quoted })
     }
   }
   return out
@@ -398,8 +398,19 @@ export function upsample2x(input: Float32Array): Float32Array {
   return out
 }
 
+// Maximum stereo pan for spoken dialogue: wide enough to place a speaker clearly left or right of center without
+// pushing speech uncomfortably hard into a single ear on headphones.
+export const VOICE_PAN_MAX = 0.65
+export function clampVoicePan(pan: number | undefined): number {
+  if (pan === undefined || !Number.isFinite(pan)) return 0
+  return Math.max(-VOICE_PAN_MAX, Math.min(VOICE_PAN_MAX, pan))
+}
+
 export interface SpeakRuntime {
-  context: Pick<AudioContext, "currentTime" | "createGain" | "createBufferSource" | "createBuffer"> & { sampleRate?: number }
+  context: Pick<AudioContext, "currentTime" | "createGain" | "createBufferSource" | "createBuffer"> & {
+    sampleRate?: number
+    createStereoPanner?: () => StereoPannerNode
+  }
   voiceBus: AudioNode
   duck: () => () => void
   onSoundOff: (cb: () => void) => () => void
@@ -416,7 +427,8 @@ export function createSpeaking(
   voice: KokoroVoiceId,
   runtime: SpeakRuntime,
   onSentence?: (index: number) => void,
-  speaker?: SpeakerVoice
+  speaker?: SpeakerVoice,
+  pan?: number | (() => number)
 ): Speaking | null {
   const lines = pieces(text, voice, speaker)
   if (!lines.length) return null
@@ -430,7 +442,7 @@ export function createSpeaking(
   const total = lines.reduce((n, p) => n + p.text.length, 0)
   // Each piece's place on the paragraph's own clock, which stands still while paused. `base` is when that clock read
   // zero on the context's, and `phase.heldAt` is where it stopped when paused.
-  type Piece = { buffer: AudioBuffer; start: number; weight: number; sentence: number; first: boolean; src?: AudioBufferSourceNode }
+  type Piece = { buffer: AudioBuffer; start: number; weight: number; sentence: number; first: boolean; spoken: boolean; src?: AudioBufferSourceNode }
   const placed: Piece[] = []
   let base = c.currentTime + 0.05
   let phase: SpeakPhase = { kind: "buffering" }
@@ -448,9 +460,40 @@ export function createSpeaking(
   let lateTimer: ReturnType<typeof setTimeout> | null = null
   let cancelLate: (() => void) | null = null
   let stalledTimer: ReturnType<typeof setTimeout> | null = null
+  let panTimer: ReturnType<typeof setInterval> | null = null
   const gain = c.createGain()
   gain.gain.value = LIFT
   gain.connect(runtime.voiceBus)
+  let speechGain: GainNode | null = null
+  let speechPanner: StereoPannerNode | null = null
+  const samplePan = () => clampVoicePan(typeof pan === "function" ? pan() : pan)
+  const applyPan = (instant: boolean) => {
+    if (!speechPanner) return
+    const next = samplePan()
+    if (!instant && typeof speechPanner.pan.setTargetAtTime === "function") {
+      speechPanner.pan.setTargetAtTime(next, c.currentTime, 0.06)
+    } else {
+      speechPanner.pan.value = next
+    }
+  }
+  if (pan !== undefined && typeof c.createStereoPanner === "function") {
+    speechGain = c.createGain()
+    speechGain.gain.value = LIFT
+    speechPanner = c.createStereoPanner()
+    speechGain.connect(speechPanner)
+    speechPanner.connect(runtime.voiceBus)
+    applyPan(true)
+  }
+  const stopPanTrack = () => {
+    if (panTimer !== null) {
+      clearInterval(panTimer)
+      panTimer = null
+    }
+  }
+  const startPanTrack = () => {
+    if (!speechPanner || typeof pan !== "function" || panTimer !== null) return
+    panTimer = setInterval(() => applyPan(false), 120)
+  }
   const clearStalled = () => {
     if (stalledTimer !== null) {
       clearTimeout(stalledTimer)
@@ -477,10 +520,13 @@ export function createSpeaking(
     phase = next
     if (next.kind === "stopped") making.abort()
     clearLate()
+    stopPanTrack()
     heard.forEach(clearTimeout)
     heard.length = 0
     placed.forEach(silence)
     gain.disconnect()
+    speechGain?.disconnect()
+    speechPanner?.disconnect()
     unduck?.()
     unduck = null
     finish()
@@ -511,6 +557,7 @@ export function createSpeaking(
   // The last piece has ended once they are all made and none is left to play.
   const ended = () => {
     if (isStopped() || phase.kind === "paused") return
+    if (!placed.some((p) => p?.spoken && p.src)) stopPanTrack()
     if (all && placed.every((p) => !p.src) && now() >= (placed.at(-1)?.start ?? 0) + (placed.at(-1)?.buffer.duration ?? 0) - 0.01) stop()
   }
   const play = (p: Piece) => {
@@ -519,7 +566,13 @@ export function createSpeaking(
     if (offset >= p.buffer.duration) return
     const src = c.createBufferSource()
     src.buffer = p.buffer
-    src.connect(gain)
+    if (p.spoken && speechGain) {
+      applyPan(!placed.some((x) => x?.spoken && x.src))
+      src.connect(speechGain)
+      startPanTrack()
+    } else {
+      src.connect(gain)
+    }
     src.start(Math.max(c.currentTime, base + p.start), offset)
     src.onended = () => {
       p.src = undefined
@@ -575,7 +628,7 @@ export function createSpeaking(
         const rate = use2x ? clip.rate * 2 : clip.rate
         const buffer = c.createBuffer(1, samples.length, rate)
         buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0)
-        const p: Piece = { buffer, start: Math.max(at, now()), weight: lines[i].text.length, sentence: lines[i].sentence, first: lines[i - 1]?.sentence !== lines[i].sentence }
+        const p: Piece = { buffer, start: Math.max(at, now()), weight: lines[i].text.length, sentence: lines[i].sentence, first: lines[i - 1]?.sentence !== lines[i].sentence, spoken: lines[i].spoken }
         at = p.start + buffer.duration
         placed[i] = p
         if (!isPaused()) play(p)
@@ -591,6 +644,7 @@ export function createSpeaking(
   const pause = () => {
     if (isStopped() || phase.kind === "paused") return
     phase = { kind: "paused", heldAt: Math.max(0, now()) }
+    stopPanTrack()
     heard.forEach(clearTimeout)
     heard.length = 0
     placed.forEach(silence)
@@ -616,8 +670,15 @@ export function createSpeaking(
 
 // Reads a paragraph aloud on the voice bus. Null when there is no sound to play it on. `onSentence` is told as each
 // sentence is heard, by its place in sentences(text), so what the stage shows keeps time with the words. A speaker's
-// resolved Kokoro voice (or legacy gender cue) says their quoted words in their voice (voiceFor).
-export function speak(text: string, voice: KokoroVoiceId, onSentence?: (index: number) => void, speaker?: SpeakerVoice): Speaking | null {
+// resolved Kokoro voice (or legacy gender cue) says their quoted words in their voice (voiceFor), panned left-right via
+// `pan` when supplied while narration stays centered.
+export function speak(
+  text: string,
+  voice: KokoroVoiceId,
+  onSentence?: (index: number) => void,
+  speaker?: SpeakerVoice,
+  pan?: number | (() => number)
+): Speaking | null {
   const c = audio()
   // A context still waking from the first touch, or held while the tab is hidden, plays the words once it runs.
   if (!c || state !== "ready") return null
@@ -640,6 +701,7 @@ export function speak(text: string, voice: KokoroVoiceId, onSentence?: (index: n
       },
     },
     onSentence,
-    speaker
+    speaker,
+    pan
   )
 }
