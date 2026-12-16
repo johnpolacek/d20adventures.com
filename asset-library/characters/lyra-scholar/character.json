@@ -19,10 +19,16 @@
   "gloss": 0.5,
   "borrowed": {
     "Idle": "ual1:Idle_Loop",
-    "Walk": "m2m/walk-female",
+    "Walk": {
+      "from": "m2m/walk-female",
+      "loop": true
+    },
     "Sneak": "ual1:Crouch_Fwd_Loop",
     "Run": "ual1:Jog_Fwd_Loop",
-    "Sprint": "m2m/sprint",
+    "Sprint": {
+      "from": "m2m/sprint",
+      "loop": true
+    },
     "Sidestep": "m2m/dodge-left",
     "Hit": "ual1:Hit_Chest",
     "Fall": "ual1:Death01",
@@ -43,5 +49,7 @@
     "length": 1.7
   },
   "expression": "Quietly curious, eyes alert and lips closed",
-  "most": 100000
+  "most": 100000,
+  "splitRobe": true,
+  "lids": "relax"
 }

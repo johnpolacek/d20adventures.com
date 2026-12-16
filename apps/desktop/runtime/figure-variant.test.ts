@@ -179,9 +179,9 @@ test("resolveBaseFigureDir locates local repo stock figures when cwd is a nested
 test("buildVariantFigure runs headless Blender on a real shelf figure when Blender and local asset exist", async (t) => {
   const blender = locateBlender()
   const repoRoot = fileURLToPath(new URL("../../..", import.meta.url))
-  const sampleBase = join(repoRoot, "asset-library", "characters", "lyra-hi3d")
+  const sampleBase = join(repoRoot, "asset-library", "characters", "lyra-scholar")
   if (!blender || !existsSync(join(sampleBase, "lod0.glb")) || !existsSync(join(sampleBase, "lod1.glb"))) {
-    t.skip("Blender or local lyra-hi3d GLBs not present on this machine.")
+    t.skip("Blender or local lyra-scholar GLBs not present on this machine.")
     return
   }
   const origCwd = process.cwd()
@@ -200,14 +200,14 @@ test("buildVariantFigure runs headless Blender on a real shelf figure when Blend
         archetype: "Druid",
         appearance: "Wears a deep emerald-green cloak with dark leather trim",
       },
-      baseId: "lyra-hi3d",
+      baseId: "lyra-scholar",
       recolor: "emerald green cloak",
       blenderPath: blender,
       progress: async (s) => {
         stages.push(s)
       },
     })
-    assert.equal(baseId, "lyra-hi3d")
+    assert.equal(baseId, "lyra-scholar")
     assert.ok(bundle.hash.length === 16)
     assert.ok(bundle.files["lod0.glb"] && bundle.files["lod0.glb"].readUInt32LE(0) === 0x46546c67)
     assert.ok(bundle.files["lod1.glb"] && bundle.files["lod1.glb"].readUInt32LE(0) === 0x46546c67)
@@ -223,7 +223,7 @@ test("buildVariantFigure runs headless Blender on a real shelf figure when Blend
     }
     assert.equal(meta.name, "Sera Moss")
     assert.equal(meta.motion?.idle, "Idle")
-    assert.equal(meta.source?.variantOf, "lyra-hi3d")
+    assert.equal(meta.source?.variantOf, "lyra-scholar")
     assert.ok(stages.length >= 3)
   } finally {
     process.chdir(origCwd)

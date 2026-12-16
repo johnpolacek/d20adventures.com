@@ -462,6 +462,8 @@ export default function PipelinePage() {
               <p>
                 A generated figure is close, never finished. The build mends it the same way every time. It sizes the figure to the brief’s height, welds matching points, gives each hand back
                 any points the rigger hung on a hip, keeps each elbow bending the way an elbow bends, and adds a bone to the shoulder and the forearm for the twist one skin cannot take.
+                Lyra’s hand is open on the sheet. The build keeps each finger attached to its own bones so it can curl around her quarterstaff in play.
+                We smooth the raised edges of her eyelids and let each side of her robe move with the knee beneath it.
               </p>
               <p>
                 Then it copies animation clips onto the skeleton from two free libraries, the <Ext to="quaternius">Universal Animation Library</Ext> by Quaternius and <Ext to="mesh2motion">Mesh2Motion</Ext>, both CC0. <Ext to="lostStorm">The Lost Storm</Ext>, a game <Ext to="lostStormPost">Mark Arguinbaev shared on X</Ext>, fits the same clips as they load, and we checked our own fitting against it. Thalbern carries twenty, from an idle and a walk to a bow shot and a sword cut, and his sneak, walk, run

@@ -253,11 +253,13 @@ What goes wrong, and what to do:
 - The image tool refuses after five or six pictures in a few minutes (`429 Too Many Requests`). Nothing is lost: run `pnpm assets <id>` again four minutes later and it goes on from the step that failed.
 - A sheet of the front alone (`"sheet": "front"`) gives Hi3D nothing of the back, and it makes one up: Wollandora's leafy mantle came back a plain dark cloak. Paint both views.
 - Cloth that hangs far from the arm is the model's weakest part. One skin has no cloth in it: a bell sleeve is carried by the forearm like a board. A long coat or a cloak that hangs straight is fine. If the card has hanging sleeves, say in `stow` that they are close to the arm, or keep the figure it would replace.
+- `"splitRobe": true` lets each front panel of a long robe follow the nearer thigh. Use it for a robe open down the front when knees show through the cloth in a stride. Check the sprint and crouch from both sides.
 - Two figures may name one cast id (`lyra` and `lyra-hi3d`): they are versions of one character, on one card. See One card a character, below.
 - A beast is made the same way with `"creature": true`. Its sheet is asked for as an animal, the rig is still a person's, and it plays the hunched clips (`owlbear-hi3d`).
   - The rigger shares a beast's head between the chest, the collarbones and the head bone, so the head hangs with the back and no turn of the neck moves the face. `crown` in `pilot.ts` gives the head to the head bone, for every `creature`.
   - `"chin": { "Idle Heavy": 25 }` holds the head that many degrees higher in a clip, never past level.
   - `"lit": { "hue": [20, 55], "strength": 3 }` lights texels of that hue from within: its eyes, in the dark. The game's night wants about 3. At 0.4 nothing showed.
+  - `"lids": "relax"` smooths folded eyelids in all three directions. It adjusts the face card coordinates to keep the painted eyes in place as the skin moves. Lyra uses this for the outer corners of her eyes.
   - `"lids": "smooth"` smooths a model's own lids and the bags under its eyes, in depth alone, so the painted eyes show. Poppen's Hi3D lids were thick enough that painting his eyes larger changed nothing. It needs the eyes `face.py fit` finds on the model: run `--redo=face` once if `face.json` has no `ownEyes`.
 - Look at a shipped figure in the game's own stage before swapping it in: `/dev/stage?staging=<key>&look=play&tier=high&motion=0`. The review room is lit from the front and level with the face. The game looks down on a hunched beast in the dark, and the owlbear that looked sharper in the room showed no face there. `/dev/stage-lab` stands painted cards and no figure.
 - The desktop app has its own copies of the shipped figures, taken when it starts (`apps/desktop/scripts/build-runtime.ts`, into `apps/desktop/public/asset-library/characters`). A figure newly named in a `figures.json` or rebuilt after that was not among them: the app was answered a web page for the model, the load failed, and the cast member stood as their flat painted card (the owner, 2026-11-20: "this one is just flat?"). While it is being developed the app now serves a figure from the workspace's own copy, as the site does (`apps/desktop/vite.config.mjs`, `figures`), so a swap or a rebuild shows on the next reload of the scene. The built app carries its copies: build it again after a swap.
@@ -437,6 +439,8 @@ pnpm assets:views thalbern-rodin --out=$HOME/Desktop/thalbern-before-after/befor
 Four sides, a half body, the face from the front and from three quarters, and each named clip held at its moment, at device scale 2, with `sheet.jpg` of them all. Every camera is set from the figure's height and where its head is, so two models of one character are seen from the same points. `STAGE_BASE` names a dev server on another port.
 
 ### What a figure holds
+
+Lyra's `lyra-scholar` brief uses `"what": "quarterstaff"` for the plain wooden staff. Leave her hand open on the sheet. The build keeps the finger weights so the game can close her hand around it. Only a hand already modelled as a fist or around a rod needs rigid fingers.
 
 The owner, 2026-11-15, of Wollandora without her staff: "I was expecting to see Wollandora holding her staff like she does in the card image." A figure should hold what its card holds.
 

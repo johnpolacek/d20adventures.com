@@ -51,7 +51,7 @@ test("matchStock3DFigure matches species, build/gender, and class", () => {
   assert.equal(matchStock3DFigure({ race: "Half-Orc", gender: "female", archetype: "Ranger" }).id, "half-orc-ranger")
   assert.equal(matchStock3DFigure({ race: "Elf", gender: "female", archetype: "Druid" }).id, "wollandora-hi3d-polish")
   assert.equal(matchStock3DFigure({ race: "Elf", gender: "male", archetype: "Fighter" }).id, "elf-fighter")
-  assert.equal(matchStock3DFigure({ race: "Human", gender: "female", archetype: "Wizard" }).id, "lyra-hi3d")
+  assert.equal(matchStock3DFigure({ race: "Human", gender: "female", archetype: "Wizard" }).id, "lyra-scholar")
   assert.equal(matchStock3DFigure({ race: "Asterian", gender: "female", archetype: "Cleric" }).id, "sister-mira")
   assert.equal(matchStock3DFigure({ race: "Human", gender: "male", archetype: "Ranger" }).id, "thalbern-skintokens")
   assert.equal(matchStock3DFigure({ race: "Half-Elf", gender: "male", archetype: "Bard" }).id, "elaraen")
@@ -116,6 +116,11 @@ test("retired stock figure refs upgrade transparently to their Hi3D replacements
   assert.equal(resolveStock3DId("milos"), "milos-hi3d")
   assert.equal(resolveStock3DId("garlan"), "garlan-hi3d")
   assert.equal(resolveStock3DId("branka"), "branka-hi3d")
+  const currentLyra = stockFigureRef(STOCK_3D_BY_ID["lyra-scholar"])
+  for (const id of ["lyra", "lyra-hi3d"]) {
+    assert.equal(resolveStock3DId(id), currentLyra.baseId)
+    assert.deepEqual(resolveHeroFigureRef({ kind: "stock", folder: `/asset-library/characters/${id}`, hash: id }), currentLyra)
+  }
   const currentThalbern = stockFigureRef(STOCK_3D_BY_ID["thalbern-skintokens"])
   for (const id of ["thalbern", "thalbern-hi3d", "thalbern-hi3d-polish", "thalbern-skintokens"]) {
     assert.equal(resolveStock3DId(id), currentThalbern.baseId)
@@ -135,7 +140,7 @@ test("retired stock figure refs upgrade transparently to their Hi3D replacements
 })
 
 test("planVariantFromHero uses LLM recolor rules with skin/metal/face protection and falls back cleanly on error", async () => {
-  const base = STOCK_3D_BY_ID["lyra-hi3d"]
+  const base = STOCK_3D_BY_ID["lyra-scholar"]
   const llm = {
     generateText: async () => ({ text: "" }),
     generateObject: async () => ({

@@ -916,6 +916,42 @@ function hang(doc: Document, fist?: "L" | "R") {
   return most
 }
 
+// The rigger shares the front of a long robe between both thighs. In a stride
+// they turn opposite ways and the cloth stays behind. Transfer the far thigh's
+// share to the near one, easing in below the waist and across the centre seam.
+export function splitRobe(doc: Document) {
+  const bones = doc.getRoot().listSkins()[0]?.listJoints() ?? []
+  const left = bones.findIndex((b) => /(^|:)LeftUpLeg$/.test(b.getName()))
+  const right = bones.findIndex((b) => /(^|:)RightUpLeg$/.test(b.getName()))
+  if (left < 0 || right < 0) return
+  for (const prim of doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives())) {
+    const pos = prim.getAttribute("POSITION")
+    const joints = prim.getAttribute("JOINTS_0")
+    const weights = prim.getAttribute("WEIGHTS_0")
+    if (!pos || !joints || !weights) continue
+    const bottom = pos.getMin([0, 0, 0])[1]
+    const height = pos.getMax([0, 0, 0])[1] - bottom
+    if (!height) continue
+    for (let i = 0; i < pos.getCount(); i++) {
+      const [x, y, z] = pos.getElement(i, [0, 0, 0])
+      // Keep the hem loose so it drops below a bent knee instead of kicking forward.
+      const h = (y - bottom) / height
+      const panel = eased(z / height, 0.04, 0.075) * eased(Math.abs(x) / height, 0, 0.021)
+      const share = panel * eased(h, 0.52, 0.39) * eased(h, 0.115, 0.26)
+      if (!share) continue
+      const ids = joints.getElement(i, [0, 0, 0, 0])
+      const near = ids.indexOf(x > 0 ? left : right)
+      const far = ids.indexOf(x > 0 ? right : left)
+      if (near < 0 || far < 0) continue
+      const w = weights.getElement(i, [0, 0, 0, 0])
+      const shift = w[far] * share * 0.94
+      w[near] += shift
+      w[far] -= shift
+      weights.setElement(i, w)
+    }
+  }
+}
+
 // What a finger's bone holds that is no finger, given to the hand. A rigger shares a point among the bones near it,
 // and a sleeve that hangs by the hand at rest is near the fingers: Wollandora's hung a seventh on two finger bones,
 // beside the forearm and the upper arm. A point may hang on four bones and no more, so when another bone was added
@@ -1941,13 +1977,15 @@ interface Brief extends BuildNotes {
   borrowed?: Record<string, BorrowedSpec>
   // Long robes or heavy coats: damps borrowed leg strides (0.78) and upper-arm swings (0.90) except on Fall/Die.
   robed?: boolean
+  // A long front opening, with each panel following its own thigh.
+  splitRobe?: boolean
   // Secondary-bone Verlet/spring jiggle physics baked into every clip (tails, braids, chains, banners).
   jiggle?: string[] | JiggleOptions
   // How Hyper3D shares the skin among its bones: "core" unless said.
   skinning?: "core" | "shell"
   // What it carries at all times, a staff: left on the skeleton for the prop built in its hand (hold.ts `carry`).
   // Pass `null` on a variant to drop a prop inherited from its base.
-  holds?: { what: string; hand?: "L" | "R"; length?: number } | null
+  holds?: { what: string; hand?: "L" | "R"; length?: number; fist?: boolean } | null
   // The bow shots drawn to the jaw, and when each is at its full draw, in seconds: { "Shoot": { "until": 1.5 } }.
   drawn?: Record<string, { until: number }>
   // The most an arm is raised in a clip, in degrees up from hanging: { "Swing": 85 }.
@@ -1970,8 +2008,8 @@ interface Brief extends BuildNotes {
   // The most triangles its nearest copy may have, where a model as made is too heavy for its scenes: 100000. The
   // face keeps every one of its own (`lighter`).
   most?: number
-  // "smooth" to smooth the model's own lids away, for a model made with lids heavy enough to hide the painted eyes.
-  lids?: "smooth"
+  // "smooth" softens heavy lids. "relax" also fits protruding outer corners to the surrounding skin.
+  lids?: "smooth" | "relax"
   // Offline hair flow-field and mask baking (hair.ts). Defaults to auto on humanoid rigs; false skips/strips it.
   hair?: boolean | HairBakeOptions
 }
@@ -2099,7 +2137,7 @@ async function recolor(rules: RecolorRule[], faceMask?: { data: Uint8Array; widt
 // in rings of shadow, however the eyes were painted (the owner, 2026-11-23: "too small and weird looking"). About each
 // eye that face.py found on the model, the front of the face is smoothed pass after pass, most at the eye and none at
 // the edge, and the paint, which lies where the eye is seen from the front, stays where it was.
-async function lidless(brief: Brief) {
+async function lidless(brief: Brief, prepared?: Document) {
   const from = faceHome(brief)
   const spec = await kept<{ height: number; sole?: number; joints: Record<string, [number, number]> }>(`${from}/joints.json`)
   const eyes = (await kept<{ ownEyes?: [number, number, number, number][] }>(`${from}/face.json`))?.ownEyes
@@ -2111,7 +2149,7 @@ async function lidless(brief: Brief) {
   const bottom = Math.max(J.toeL[1], J.toeR[1]) + (spec.sole ?? 6)
   const px = spec.height / (bottom - J.headTop[1])
   const io = await gltfIO()
-  const doc = await io.read(`${dir}/lod0.glb`)
+  const doc = prepared ?? await io.read(`${dir}/lod0.glb`)
   const prim = doc
     .getRoot()
     .listMeshes()
@@ -2141,11 +2179,13 @@ async function lidless(brief: Brief) {
   // How much each place is smoothed: inside an oval about each eye, from the brow to under the bag, most at the eye and
   // none at the edge, so the smoothed skin meets the rest without a step. Only the face's front is smoothed: not the
   // nose beside the eye, which stands out past the lid, nor the back of the head behind the same oval.
+  const relax = brief.lids === "relax"
   const pull = new Float32Array(at.length)
   for (const [ex, ey, rx] of eyes) {
     const reach = (p: number) => {
       const [sx, sy] = sheetOf(at[p])
-      return Math.hypot((sx - ex) / (LIDS.wide * rx), (sy - ey) / ((sy < ey ? LIDS.up : LIDS.down) * rx))
+      const outer = relax && (sx - ex) * (ex - middle) > 0
+      return Math.hypot((sx - ex) / ((outer ? 2.6 : LIDS.wide) * rx), (sy - ey) / ((sy < ey ? LIDS.up : LIDS.down) * rx))
     }
     const near: number[] = []
     let front = -Infinity
@@ -2181,17 +2221,30 @@ async function lidless(brief: Brief) {
       }
   }
   const moving = [...pull.keys()].filter((p) => pull[p] > 0 && beside[p].size)
+  // The face card is projected straight onto the head. Measure its UV scale so
+  // a fold can move sideways without dragging the painted iris along with it.
+  const uv = relax ? prim.getAttribute("TEXCOORD_1") : null
+  const projected = uv ? of.flatMap((p, i) => {
+    if (!pull[p]) return []
+    const [u, v] = uv.getElement(i, [0, 0])
+    return u && v ? [[...at[p], u, v]] : []
+  }) : []
+  const slope = (axis: number) => {
+    if (projected.length < 2) return 0
+    projected.sort((a, b) => a[axis] - b[axis])
+    const lo = projected[0], hi = projected[projected.length - 1]
+    return hi[axis] === lo[axis] ? 0 : (hi[axis + 3] - lo[axis + 3]) / (hi[axis] - lo[axis])
+  }
+  const du = slope(0), dv = slope(1)
   for (let pass = 0; pass < LIDS.passes; pass++) {
-    // In depth alone: a point that slid across the face would carry its paint with it, and the painted eye was laid
-    // on where each point is seen from the front.
-    const next = moving.map((p) => {
+    // Without the projection, only depth may change.
+    const next = moving.map((p) => at[p].map((v, k) => {
+      if (k !== 2 && !(du && dv)) return v
       let mean = 0
-      for (const q of beside[p]) mean += at[q][2] / beside[p].size
-      return at[p][2] + (mean - at[p][2]) * 0.5 * pull[p]
-    })
-    moving.forEach((p, i) => {
-      at[p] = [at[p][0], at[p][1], next[i]]
-    })
+      for (const q of beside[p]) mean += at[q][k] / beside[p].size
+      return v + (mean - v) * 0.5 * pull[p]
+    }))
+    moving.forEach((p, i) => { at[p] = next[i] })
   }
   // Each point moved, and the bend of the skin about them made again from the triangles they are in.
   const touched = new Set(moving)
@@ -2209,12 +2262,17 @@ async function lidless(brief: Brief) {
     const p = of[i]
     if (!touched.has(p)) continue
     deepest = Math.max(deepest, Math.hypot(...pos.getElement(i, [0, 0, 0]).map((v, k) => v - at[p][k])))
+    if (uv && du && dv && pull[p]) {
+      // The underside of a fold had no card coordinates. It now faces out.
+      const [x, y, , u, v] = projected[0]
+      uv.setElement(i, [u + du * (at[p][0] - x), v + dv * (at[p][1] - y)])
+    }
     pos.setElement(i, at[p])
     const n = normal.get(p)
     const length = n ? Math.hypot(...n) : 0
     if (normals && n && length > 0) normals.setElement(i, n.map((x) => x / length))
   }
-  await io.write(`${dir}/lod0.glb`, doc)
+  if (!prepared) await io.write(`${dir}/lod0.glb`, doc)
   return { places: moving.length, mm: Math.round(deepest * scale * 10000) / 10 }
 }
 
@@ -2539,13 +2597,14 @@ function lighter(doc: Document, most: number, kept: number) {
   for (const prim of prims.filter((p) => !faced(p))) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio, error: 0.02, lockBorder: true })
 }
 
-export async function thin(most?: number, folder = dir, prepared?: Document) {
+export async function thin(most?: number, folder = dir, prepared?: Document, relax?: Brief) {
   const io = await gltfIO()
   await MeshoptSimplifier.ready
   const megabytes = async (file: string) => Math.round(((await stat(`${folder}/${file}`)).size / 1048576) * 100) / 100
   const full = prepared ?? (await readUnpacked(io, `${folder}/lod0.glb`))
   const source = inspectDetail(full)
   const face = await card(full)
+  if (face && relax) await lidless(relax, full)
   // A figure with no face painted on still has the generator's textures as PNG, 13 MB of an owlbear's 18: they are
   // packed as a painted figure's are, at their own size.
   // Hi3D's are 8192 across, a third of a gigabyte each on a graphics card: no figure keeps one wider than 4096.
@@ -2925,7 +2984,9 @@ async function rodinHyper(brief: Brief) {
   // The measures of a hand and an arm are a person's, 1.8 m tall: an owlbear's are near twice those and a halfling's
   // little over half.
   const big = (brief.height ?? 1.8) / 1.8
-  const cloth = four ? 0 : fingersOnly(doc, brief.holds ? (brief.holds.hand ?? "R") : undefined, big)
+  // Only a pre-closed fist is rigid. An open hand needs its finger weights for carry() to curl it at runtime.
+  const fist = brief.holds && (way || brief.holds.fist) ? (brief.holds.hand ?? "R") : undefined
+  const cloth = four ? 0 : fingersOnly(doc, fist, big)
   if (cloth) say("fingers", `${cloth} points that are no finger or no hand taken off those bones, and given to the hand or the forearm`)
   // A beast's head is its head bone's: `--crown=off` leaves it shared as the rigger had it.
   const crowned = brief.creature && !four && !args.includes("--crown=off") ? crown(doc) : 0
@@ -3142,7 +3203,11 @@ async function main() {
     const h = await bakeHair(prepared, typeof brief.hair === "object" ? brief.hair : undefined)
     if (h) say("hair", `${h.style} hair, ${h.hairVerts} / ${h.totalVerts} verts baked`)
   }
-  const lods = await thin(brief.most, dir, prepared)
+  if (brief.splitRobe) {
+    prepared = prepared ?? (await readUnpacked(await gltfIO(), `${dir}/lod0.glb`))
+    splitRobe(prepared)
+  }
+  const lods = await thin(brief.most, dir, prepared, painted && brief.lids === "relax" ? brief : undefined)
   say("lods", lods.map((l) => `${l.file} ${l.triangles} triangles, ${l.megabytes} MB`).join(", "))
   // How fast each gait goes, measured on the lightest copy: the stage plays each at its own speed (gait.ts).
   const light = await (await gltfIO()).read(`${dir}/${lods[lods.length - 1].file}`)

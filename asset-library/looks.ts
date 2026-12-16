@@ -307,7 +307,7 @@ export const LOOKS: Record<string, Look> = {
       branka: "branka-hi3d",
       milos: "milos-hi3d",
       thalbern: "thalbern-skintokens",
-      "1749159962941": "lyra-hi3d",
+      "1749159962941": "lyra-scholar",
       "1749307435667": "poppen-hi3d-bright",
     },
     cast: [

@@ -1,0 +1,90 @@
+{
+  "id": "lyra-scholar",
+  "previous": "lyra-hi3d",
+  "compareLabel": "Scholar's robes",
+  "name": "Lyra Silvanus",
+  "role": "Asterian Arcanist",
+  "cast": [
+    "lyra"
+  ],
+  "party": true,
+  "height": 1.7,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Hi3D v3.0 on fal, rigged by Hyper3D",
+    "triangles": 99994,
+    "cost": 2.3,
+    "made": "2026-12-16",
+    "built": "2026-12-16"
+  },
+  "rig": {
+    "bones": 0,
+    "weights": "hyper3d"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Sidestep",
+    "Hit",
+    "Fall",
+    "Sneak",
+    "Run",
+    "Sprint",
+    "Cast",
+    "Area"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "moves": {
+      "dodge": "Sidestep",
+      "cast": "Cast",
+      "area": "Area"
+    },
+    "gaits": {
+      "sneak": {
+        "clip": "Sneak",
+        "speed": 0.41
+      },
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.77
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 6.34
+      },
+      "sprint": {
+        "clip": "Sprint",
+        "speed": 5.77
+      }
+    },
+    "lands": {
+      "Cast": 0.65,
+      "Area": 0.65
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 99994,
+      "megabytes": 2.7,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 20000,
+      "megabytes": 0.79,
+      "texture": 1024
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 5988,
+      "megabytes": 0.48,
+      "texture": 512
+    }
+  ]
+}
