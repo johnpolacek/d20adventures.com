@@ -1,5 +1,5 @@
 import { auth } from "@clerk/nextjs/server"
-import { createGmCore } from "@d20/gm-core"
+import { type Llm, createGmCore } from "@d20/gm-core"
 import { after } from "next/server"
 import type { Id } from "@/convex/_generated/dataModel"
 import { maybeTriggerStoryviewAutoGeneration } from "@/lib/services/turn-audio-service"
@@ -8,9 +8,9 @@ import { createServerDecider } from "./decider"
 import { createServerLlm } from "./llm"
 import { serverStore } from "./store"
 
-export function createServerCore() {
+export function createServerCore(opts?: { llm?: Llm }) {
   return createGmCore({
-    llm: createServerLlm(),
+    llm: opts?.llm ?? createServerLlm(),
     decider: createServerDecider(),
     store: serverStore,
     content: serverContent,

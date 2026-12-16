@@ -4,6 +4,7 @@ import vm from "node:vm"
 import { transformSync } from "esbuild"
 import { z } from "zod"
 import { composeSystemPrompt } from "../lib/ai/style"
+import { runSiteContinue, trackServerLlmErrors } from "../lib/gm-server/site-continue"
 import { sanitizeUserVisibleProse } from "../lib/utils/narrative-utils"
 
 // Execute the actual server adapters with only transport/auth/time stubbed.
@@ -213,7 +214,187 @@ async function main() {
   )
   assert.equal(deciderCalls.length, 1, "decider refuses before fetch when daily budget is spent")
 
-  console.log("GM server: style, sanitation, successful charges, retry delays, cleaned JSON, non-retried billing errors, the daily budget, sponsors and decider passed.")
+  // Site demo continue guard: failed NPC turns must surface the error immediately instead of looping 8x or resolving silently.
+  const baseAdventure = { currentTurnId: "t4", settingId: "realm-of-myr", planId: "the-midnight-summons" }
+  function makeStuckTurn() {
+    return {
+      _id: "t4",
+      mode: "exploration" as const,
+      story: [{ by: { step: "reply" as const, character: "thalbern" }, kind: "action" as const, text: "Thalbern watches." }] as {
+        by: { step: "reply" | "npc"; character: string }
+        kind: "action"
+        text: string
+      }[],
+      characters: [
+        { id: "thalbern", name: "Thalbern", type: "pc" as const, hasReplied: true, isComplete: true, initiative: 25 },
+        { id: "wollandora", name: "Wollandora", type: "npc" as const, hasReplied: false, isComplete: false, initiative: 1 },
+      ],
+    }
+  }
+
+  // 1. Captured inference failure (e.g. BudgetError / LLM error swallowed by processNpcTurnsAfterCurrent) throws on the first attempt.
+  {
+    const budgetErr = Object.assign(new Error("Daily limit reached"), { name: "BudgetError" })
+    let trackedErr: unknown
+    const trackedLlm = trackServerLlmErrors(
+      {
+        generateText: async () => {
+          throw budgetErr
+        },
+        generateObject: async () => {
+          throw budgetErr
+        },
+      },
+      (err) => {
+        trackedErr = err
+      }
+    )
+    let npcCalls = 0
+    let advances = 0
+    const turn = makeStuckTurn()
+    await assert.rejects(
+      () =>
+        runSiteContinue({
+          turnId: "t4",
+          load: async () => ({ adventure: baseAdventure, turn }),
+          processNpcTurns: async () => {
+            npcCalls++
+            // Simulate processNpcTurnsAfterCurrent catching the LLM error and breaking cleanly.
+            await trackedLlm.generateObject({ prompt: "x", schema: z.object({}) }).catch(() => undefined)
+          },
+          advance: async () => {
+            advances++
+          },
+          getInferenceFailure: () => trackedErr,
+          clearInferenceFailure: () => {
+            trackedErr = undefined
+          },
+        }),
+      (err: any) => err === budgetErr
+    )
+    assert.equal(npcCalls, 1, "failed NPC turn must not retry 8 more times in a loop")
+    assert.equal(advances, 0, "failed NPC turn must not advance the round")
+  }
+
+  // 2. No-progress failure without an LLM error throws the fallback retry error immediately.
+  {
+    let npcCalls = 0
+    const turn = makeStuckTurn()
+    await assert.rejects(
+      () =>
+        runSiteContinue({
+          turnId: "t4",
+          load: async () => ({ adventure: baseAdventure, turn }),
+          processNpcTurns: async () => {
+            npcCalls++
+          },
+          advance: async () => {},
+        }),
+      /could not finish/i
+    )
+    assert.equal(npcCalls, 1)
+  }
+
+  // 3. Silent NPC turn that makes progress (completes without adding story beats) advances the round when done.
+  {
+    const turn = makeStuckTurn()
+    let npcCalls = 0
+    let advances = 0
+    await runSiteContinue({
+      turnId: "t4",
+      load: async () => ({ adventure: baseAdventure, turn }),
+      processNpcTurns: async () => {
+        npcCalls++
+        turn.characters[1] = { ...turn.characters[1], hasReplied: true, isComplete: true }
+      },
+      advance: async () => {
+        advances++
+      },
+    })
+    assert.equal(npcCalls, 1)
+    assert.equal(advances, 1, "silent NPC completion with nobody left advances the round")
+  }
+
+  // 4. NPC turn that adds story beats returns without advancing so the player reads them first.
+  {
+    const turn = makeStuckTurn()
+    let advances = 0
+    await runSiteContinue({
+      turnId: "t4",
+      load: async () => ({ adventure: baseAdventure, turn }),
+      processNpcTurns: async () => {
+        turn.characters[1] = { ...turn.characters[1], hasReplied: true, isComplete: true }
+        turn.story.push({ by: { step: "npc" as const, character: "wollandora" }, kind: "action" as const, text: "Wollandora waits." })
+      },
+      advance: async () => {
+        advances++
+      },
+    })
+    assert.equal(advances, 0, "turn with new narration stays on screen for reading")
+  }
+
+  // 5. NPC turn paused on an offered reaction returns cleanly without throwing.
+  {
+    const turn: any = makeStuckTurn()
+    await runSiteContinue({
+      turnId: "t4",
+      load: async () => ({ adventure: baseAdventure, turn }),
+      processNpcTurns: async () => {
+        turn.reaction = { npc: "wollandora", status: "offered", expiresAt: Date.now() + 30_000 }
+      },
+      advance: async () => {
+        throw new Error("should not advance while reaction is offered")
+      },
+    })
+  }
+
+  // 6. Combat turn waiting on a human-owned summon refuses on entry and pauses cleanly if reached mid-loop.
+  {
+    const summonTurn = {
+      _id: "t5",
+      mode: "combat" as const,
+      story: [],
+      characters: [
+        { id: "hero", name: "Lyra", type: "pc" as const, hasReplied: true, isComplete: true, initiative: 18 },
+        { id: "owl", name: "Owl", type: "npc" as const, master: { id: "hero", side: "party" as const, summoned: true as const }, hasReplied: false, isComplete: false, initiative: 12 },
+      ],
+    }
+    await assert.rejects(
+      () =>
+        runSiteContinue({
+          turnId: "t5",
+          load: async () => ({ adventure: { ...baseAdventure, currentTurnId: "t5" }, turn: summonTurn }),
+          processNpcTurns: async () => {},
+          advance: async () => {},
+        }),
+      /familiar or summon/i
+    )
+    const midLoopTurn = {
+      _id: "t5b",
+      mode: "combat" as const,
+      story: [],
+      characters: [
+        { id: "hero", name: "Lyra", type: "pc" as const, hasReplied: true, isComplete: true, initiative: 18 },
+        { id: "goblin", name: "Goblin", type: "npc" as const, hasReplied: false, isComplete: false, initiative: 15 },
+        { id: "owl", name: "Owl", type: "npc" as const, master: { id: "hero", side: "party" as const, summoned: true as const }, hasReplied: false, isComplete: false, initiative: 12 },
+      ],
+    }
+    let npcCalls = 0
+    await runSiteContinue({
+      turnId: "t5b",
+      load: async () => ({ adventure: { ...baseAdventure, currentTurnId: "t5b" }, turn: midLoopTurn }),
+      processNpcTurns: async () => {
+        npcCalls++
+        midLoopTurn.characters[1] = { ...midLoopTurn.characters[1], hasReplied: true, isComplete: true }
+      },
+      advance: async () => {
+        throw new Error("should not advance while a human-owned summon still acts")
+      },
+    })
+    assert.equal(npcCalls, 1)
+  }
+
+  console.log("GM server: style, sanitation, successful charges, retry delays, cleaned JSON, non-retried billing errors, the daily budget, sponsors, decider and site-continue passed.")
 }
 main().catch((error) => {
   console.error(error)
