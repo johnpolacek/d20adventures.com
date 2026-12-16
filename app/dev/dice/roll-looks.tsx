@@ -68,6 +68,11 @@ const SAVE_HARM: RollView = {
   ],
 }
 const INSPIRED: RollView = { kind: "check", character: "Yeva Softstep", check: "Stealth", natural: 9, modifier: 4, inspired: 3, total: 16, dc: 15, success: true }
+// A 20 on the die that succeeds takes the Critical Hit's gold.
+const CHECK_20: RollView = { kind: "check", character: "Lyra", check: "Arcana", natural: 20, modifier: 5, total: 25, dc: 15, success: true }
+const SAVE_20: RollView = { kind: "check", character: "Branka Stoneveil", check: "Dexterity Save", natural: 20, dice: [20, 7], mode: "advantage", modifier: 1, total: 21, dc: 14, success: true }
+// Under the SRD a 20 on a check is no success of itself: this one stays a plain Failure.
+const CHECK_20_FAILED: RollView = { kind: "check", character: "Yeva Softstep", check: "Athletics", natural: 20, modifier: -1, total: 19, dc: 25, success: false }
 const HEALED: RollView = {
   kind: "check",
   character: "Wrenna Faelendar",
@@ -172,6 +177,9 @@ const ROLLS: [string, RollView][] = [
   ["Miss · Disadvantage", MISS],
   ["Save · Harm and Conditions", SAVE_HARM],
   ["Check · Bardic Inspiration", INSPIRED],
+  ["Check · Natural 20", CHECK_20],
+  ["Save · Natural 20 · Advantage", SAVE_20],
+  ["Check · Natural 20 · Failure", CHECK_20_FAILED],
   ["Check · Healing", HEALED],
   ["Death Save · Success", DEATH_SAVED],
   ["Death Save · Natural 20", DEATH_20],

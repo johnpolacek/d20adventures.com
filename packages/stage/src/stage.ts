@@ -17,7 +17,7 @@ import { movesFor, WEAPON_MOVES } from "./figures/uses"
 import { type CastMember, Standees } from "./figures/standees"
 import { V } from "./kit/geometry"
 import { createRand, hash01, hashSeed } from "./kit/rng"
-import { type CameraMove, type Ease, eased, type Impact } from "./director"
+import { type CameraMove, type Ease, eased, type Impact, type Limelight } from "./director"
 import { birds, buoyancy, type Disposable, dust, embers, type LifeUpdate, land, rain, smoke } from "./life"
 import { LookControls } from "./look"
 import { QueueLoop } from "./loops/queue"
@@ -185,6 +185,16 @@ const DRIFT_PUSH = 0.03
 // from the take's shake: a plain hit about 0.05, a crit 0.08. The camera's jolt plays on through it. After Brushwild
 // (kevintngo/procedural-rpg, MIT).
 const HOLD = { base: 0.02, per: 0.06, max: 0.12, rate: 0.06 }
+// The slow beat after a Critical Hit's blow: the figures and effects play at `rate`, easing back to the pace of things
+// over the last `ease` seconds. Never longer than `max`.
+const SLOW = { rate: 0.3, ease: 0.3, max: 1.2 }
+// How far the place dims while a roll has the light, as a share of its exposure, and how fast, in seconds. The tone
+// curve is gentle: three fifths of the exposure gone leaves the picture a third to a half darker. `warm` is the
+// light on the one who has it, as red, green and blue over what they showed before.
+const LIMELIGHT = { dim: 0.64, ease: 0.18, warm: [1.18, 1.08, 0.94] }
+// How hard a strike on someone must be to count as a blow landing, of 1: a cut, a blow, a bolt or a ray, not an
+// aura's or a sparkle's touch (effects.ts).
+const BLOW = 0.7
 // Keep the old exponential envelope for comparisons and the independent lens punch.
 const LEGACY_DECAY = 0.32
 const PUNCH_RISE = 0.05
@@ -313,8 +323,18 @@ export class Stage {
   private readonly cameraTimers = new SimTimers()
   private readonly effectTimers = new SimTimers()
   private effectGen = 0
-  // Seconds left of a blow's hold (HOLD).
+  // Seconds left of a blow's hold (HOLD), and of the slow beat after a Critical Hit's (SLOW).
   private stop = 0
+  private slow = 0
+  // The light a roll takes with the gold (LIMELIGHT): how far the place has dimmed, 0..1, where that is headed, the
+  // share of its exposure the renderer is left with now, and the light while it plays.
+  private dim = 0
+  private dimTo = 0
+  private dimmedBy = 1
+  private lime: { release: () => void } | null = null
+  // Who has the light, and what their colours are multiplied by while the place is dimmed about them.
+  private limeOn: string | null = null
+  private limeGain = new THREE.Color()
   // What the current take is, by the director's name for it.
   get take(): string | null {
     return this.cam.take
@@ -581,15 +601,11 @@ export class Stage {
       hit: (id, color, strength) => {
         this.hit(id, color, strength)
         this.body(id, "struck")
+        // A blow struck close tells of no landing as a missile does. Its strike on someone is the landing.
+        if (strength >= BLOW) this.landed()
       },
       event: (e) => {
-        // The take's impact comes as the blow lands on someone.
-        const w = this.waiting
-        if (w && e.type === "effect" && e.phase === "land" && e.struck && this.shared.time.value < w.until) {
-          this.waiting = null
-          this.jolt(w.shake, w.punch ?? 0)
-          this.hold(HOLD.base + HOLD.per * w.shake)
-        }
+        if (e.type === "effect" && e.phase === "land" && e.struck) this.landed()
         for (const l of this.effectListeners) l(e)
       },
       impact: (pulse) => this.pipeline?.impact.trigger(pulse),
@@ -968,7 +984,8 @@ export class Stage {
   // A named shot, or an inline one (absolute, group or subject). Eased over 2.2 s unless instant or motion is off.
   // The camera follows whoever of its subjects walks, and anyone in `follow`.
   // `ease` shapes the glide, `move` keeps the camera moving once it arrives, and `impact` jolts it, now or as the next
-  // blow lands on someone (see director.ts). A shot without a move lets the last one's tilt ease away.
+  // blow lands on someone (see director.ts). A shot without a move lets the last one's tilt ease away. `light` gives
+  // someone the limelight a moment into the shot, and any shot lets the last one's light go.
   shot(
     which: string | StagingShot,
     {
@@ -978,9 +995,10 @@ export class Stage {
       ease = "glide" as Ease,
       move,
       impact,
+      light,
       take,
       planted = false,
-    }: { instant?: boolean; duration?: number; follow?: string[]; ease?: Ease; move?: CameraMove; impact?: Impact; take?: string; planted?: boolean } = {}
+    }: { instant?: boolean; duration?: number; follow?: string[]; ease?: Ease; move?: CameraMove; impact?: Impact; light?: Limelight; take?: string; planted?: boolean } = {}
   ) {
     let s: ResolvedShot | undefined
     const authored = typeof which === "string" ? this.staging?.shots[which] : which
@@ -1012,6 +1030,8 @@ export class Stage {
       else if (impact.delay && impact.delay > 0) this.cameraTimers.schedule(impact.delay, () => this.jolt(impact.shake, impact.punch ?? 0))
       else this.jolt(impact.shake, impact.punch ?? 0)
     }
+    this.unlight()
+    if (light && this.motion) this.cameraTimers.schedule(light.delay, () => void this.limelight(light.on, light.seconds))
     this.cam.framed = new Set(on)
     this.cam.planted = planted
     // A walker the new shot is not on is let go. One it is on is followed from where they stand now. A planted camera
@@ -1281,10 +1301,78 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (!this.motion || (shake <= 0 && punch <= 0)) return
     this.jolts.push({ shake: THREE.MathUtils.clamp(shake, 0, 1), punch: THREE.MathUtils.clamp(punch, 0, 1), at: this.shared.time.value, seed: Math.random() * 100 })
   }
+  // The take's impact comes as the blow lands on someone: the jolt, the hold, and a Critical Hit's slow beat.
+  private landed() {
+    const w = this.waiting
+    if (!w || this.shared.time.value >= w.until) return
+    this.waiting = null
+    this.jolt(w.shake, w.punch ?? 0)
+    this.hold(HOLD.base + HOLD.per * w.shake)
+    if (w.slow && this.motion) this.slow = Math.min(w.slow, SLOW.max)
+  }
   // Holds the figures and effects for a blow (HOLD). Holds do not add up: the longest asked for wins.
   private hold(seconds: number) {
     if (!this.motion) return
     this.stop = Math.max(this.stop, Math.min(seconds, HOLD.max))
+  }
+  // A roll that takes the gold (director.ts `Limelight`): the place dims and one warm light finds a cast member, with
+  // motes rising about them, for `seconds` or until the next shot. Resolves when it has gone. With motion off, or
+  // for someone off stage, it does not play. The light is no lamp, which the sun would drown: the exposure falls and
+  // the one lit is given back what it took, a little warmer (`dimmed`).
+  limelight(id: string, seconds = 2.4): Promise<void> {
+    if (!this.motion || !this.cast.some((c) => c.id === id) || !this.isOnStage(id)) return Promise.resolve()
+    this.unlight()
+    const { done, release } = this.effects.limelight(this.chest(id), seconds)
+    const mine = { release }
+    this.lime = mine
+    if (this.limeOn && this.limeOn !== id) this.keepLit(this.limeOn, null)
+    this.limeOn = id
+    this.dimTo = 1
+    return done.then(() => {
+      if (this.lime !== mine) return
+      this.lime = null
+      this.dimTo = 0
+    })
+  }
+  // Lets the light go: it fades, and the place comes back up.
+  private unlight() {
+    this.lime?.release()
+    this.lime = null
+    this.dimTo = 0
+  }
+  // Whoever has the light is a figure or a card: both are told, and the one that is not showing does nothing.
+  private keepLit(id: string, gain: THREE.Color | null) {
+    this.models.spotlit(id, gain)
+    this.standees.spotlit(id, gain)
+  }
+  // The limelight's dimming, laid over whatever exposure the place asks for. The place's lighting, and a played look
+  // over it (asset-library/iso.ts), set the renderer's exposure as they please, some every frame and some once. So
+  // each frame the dimming is taken off before they are stepped (`undim`) and put back, eased, after (`dimmed`).
+  private undim() {
+    if (this.dimmedBy === 1) return
+    this.renderer.toneMappingExposure /= this.dimmedBy
+    this.dimmedBy = 1
+  }
+  private dimmed(dt: number) {
+    if (this.dim !== this.dimTo) {
+      this.dim += (this.dimTo - this.dim) * (1 - Math.exp(-dt / LIMELIGHT.ease))
+      if (Math.abs(this.dimTo - this.dim) < 0.004) this.dim = this.dimTo
+    }
+    if (this.dim === 0) {
+      if (this.limeOn && this.dimTo === 0) {
+        this.keepLit(this.limeOn, null)
+        this.limeOn = null
+      }
+      return
+    }
+    this.dimmedBy = 1 - LIMELIGHT.dim * this.dim
+    this.renderer.toneMappingExposure *= this.dimmedBy
+    // The one in the light is given back what the dimming took, and a little warmth over it.
+    if (this.limeOn) {
+      const warm = (i: number) => (1 + (LIMELIGHT.warm[i] - 1) * this.dim) / this.dimmedBy
+      this.limeGain.setRGB(warm(0), warm(1), warm(2))
+      this.keepLit(this.limeOn, this.limeGain)
+    }
   }
   // How far along the take's move is, 0..1, easing out.
   private moveShare(m: ActiveTakeMove) {
@@ -2080,13 +2168,19 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.constrain()
       this.collide()
     }
+    this.undim()
     this.lightRoom(dt)
+    this.dimmed(dt)
     this.hearPlace(dt)
-    // While a blow is held, the figures and effects all but stop. The camera does not.
+    // While a blow is held, the figures and effects all but stop. The camera does not. After a Critical Hit's hold
+    // they play slowed for a beat, easing back.
     let held = dt
     if (this.stop > 0) {
       this.stop -= dt
       held = dt * HOLD.rate
+    } else if (this.slow > 0) {
+      held = dt * THREE.MathUtils.lerp(1, SLOW.rate, THREE.MathUtils.smoothstep(this.slow, 0, SLOW.ease))
+      this.slow -= dt
     }
     if (this.motion) {
       this.cameraTimers.tick(dt)
@@ -2527,6 +2621,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.effectGen++
     this.effectTimers.clear()
     this.reeling.clear()
+    this.slow = 0
     this.effects.clear()
     this.pipeline.impact.reset()
   }

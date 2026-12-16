@@ -196,8 +196,13 @@ export function verdictOf(roll: Pick<RollView, "kind" | "success" | "critical">)
   if (roll.kind === "attack") return roll.success ? (roll.critical ? "Critical Hit" : "Hit") : "Miss"
   return roll.success ? "Success" : "Failure"
 }
-// A Critical Hit has its own look. A 20 or a 1 on a check or a save does not.
+// A Critical Hit has its own verdict.
 export const isCritical = (roll: Pick<RollView, "kind" | "success" | "critical">) => roll.kind === "attack" && roll.success && !!roll.critical
+/**
+ * A roll that takes the gold: a Critical Hit, or a 20 on the die that succeeds, on a check, a save or a Death Saving
+ * Throw. Under the SRD a 20 on a check or a save is no success of itself, so one that still fails is a plain Failure.
+ */
+export const isGolden = (roll: Pick<RollView, "kind" | "success" | "critical"> & { natural?: number }) => isCritical(roll) || (roll.natural === 20 && roll.success)
 
 /**
  * The words beside the verdict. By how much the roll made or missed its number, when that agrees with the verdict.
@@ -211,7 +216,8 @@ export function marginText(roll: RollView): string {
     if (roll.natural === 1) return "Natural 1 · Two Failures"
     return ""
   }
-  if (isCritical(roll)) return `Natural ${roll.natural}`
+  // A roll that takes the gold names its die.
+  if (isGolden(roll)) return `Natural ${roll.natural}`
   const margin = roll.total - roll.dc
   if (roll.success !== margin >= 0) return ""
   const label = againstLabel(roll.kind)

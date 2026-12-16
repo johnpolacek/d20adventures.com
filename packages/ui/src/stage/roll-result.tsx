@@ -6,8 +6,9 @@
 // and the verdict slams in under them, with what the roll did. A roll with Advantage or Disadvantage throws two dice:
 // the one kept stays lit and the other dims. A Critical Hit turns the kept die gold, with rays behind it, and its
 // verdict is given weight: it falls from further, the die flashes and jumps as it lands, a gold ring goes out, the
-// rules draw away from the words, and one glint crosses them. Then it is still. A natural 20
-// or 1 has no special look on a check or a save. A Death Saving Throw shows the hero's saves as marks. A die a lasting
+// rules draw away from the words, and one glint crosses them. Then it is still. A 20 on the die that succeeds takes
+// the same gold on a check, a save or a Death Saving Throw (`isGolden`). A 20 that still fails, and a 1, have no look
+// of their own there. A Death Saving Throw shows the hero's saves as marks. A die a lasting
 // spell adds or takes away is a term of its own, named for the spell: + 3 Bless, − 2 Bane.
 // A roll still to make turns slowly and says what the die has to show, and the dice are the button that makes it.
 // The roll is one timeline: a quick pace runs it faster, and a tap cuts it short, first to the verdict and then to its
@@ -27,7 +28,7 @@ import { eyebrow, useShort } from "./hud"
 import type { RollPace } from "./roll-pace"
 import type { RollPhase } from "./roll-phase"
 import { DeathSaveMarks, RollDetails } from "./roll-parts"
-import { againstLabel, askSpeech, isCritical, marginText, modeName, type RollAsk, type RollView, rollHeading, rollNeed, rollSpeech, verdictOf } from "./roll-view"
+import { againstLabel, askSpeech, isCritical, isGolden, marginText, modeName, type RollAsk, type RollView, rollHeading, rollNeed, rollSpeech, verdictOf } from "./roll-view"
 import { ROLL_CRITICAL, ROLL_FAILURE, ROLL_SUCCESS, ROLL_WAITING } from "./roll-tones"
 
 // When each part arrives, in seconds from the throw: the die lands, the total follows, then the verdict, which is
@@ -42,11 +43,11 @@ const QUICK = 1.75
 const TAP_AFTER = 0.25
 export const ROLL_SECONDS = VERDICT + HOLD
 
-/** How long a roll is on show at its pace. A Death Saving Throw is never quick, and a Critical Hit is quick only until
- *  its die lands. */
-export function rollSeconds(roll: Pick<RollView, "kind" | "success" | "critical">, pace: RollPace = "full") {
+/** How long a roll is on show at its pace. A Death Saving Throw is never quick, and a roll that takes the gold is
+ *  quick only until its die lands. */
+export function rollSeconds(roll: Pick<RollView, "kind" | "success" | "critical"> & { natural?: number }, pace: RollPace = "full") {
   if (pace === "full" || roll.kind === "death") return ROLL_SECONDS
-  return isCritical(roll) ? LAND / QUICK + ROLL_SECONDS - LAND : ROLL_SECONDS / QUICK
+  return isGolden(roll) ? LAND / QUICK + ROLL_SECONDS - LAND : ROLL_SECONDS / QUICK
 }
 
 const CRITICAL = ROLL_CRITICAL
@@ -80,6 +81,8 @@ export function RollResult({
   const kept = made ? dice.indexOf(made.natural) : 0
   const diceKey = dice.join()
   const crit = made ? isCritical(made) : false
+  // The gold look: a Critical Hit's, and a 20 that succeeds on any other roll.
+  const golden = made ? isGolden(made) : false
   // A roll the player made here keeps its modifier in view from the start.
   const [asked] = useState(!made)
   const [phase, setPhase] = useState<RollPhase>("rolling")
@@ -88,10 +91,10 @@ export function RollResult({
   verdictRef.current = onVerdict
   // The verdict's cue, read when it sounds: the engine's answer can change a verdict made on the card.
   const cue = useRef<Verdict>("success")
-  cue.current = crit ? "critical-success" : made?.success ? "success" : "failure"
-  // The engine's answer can make a roll thrown on the card a Critical Hit, so this too is read as the die lands.
-  const critNow = useRef(crit)
-  critNow.current = crit
+  cue.current = golden ? "critical-success" : made?.success ? "success" : "failure"
+  // The engine's answer can turn a roll thrown on the card gold, so this too is read as the die lands.
+  const critNow = useRef(golden)
+  critNow.current = golden
   const speed = pace === "quick" && roll.kind !== "death" ? QUICK : 1
   const root = useRef<HTMLDivElement>(null)
   const run = useRef<gsap.core.Timeline | null>(null)
@@ -120,7 +123,7 @@ export function RollResult({
           () => {
             setPhase("landed")
             hush()
-            // A Critical Hit is given its full time from here.
+            // A roll that takes the gold is given its full time from here.
             if (critNow.current) tl.timeScale(1)
           },
           [],
@@ -138,7 +141,7 @@ export function RollResult({
         .call(done, [], "verdict")
         .fromTo(
           q("[data-late=verdict]"),
-          // A Critical Hit's falls from further, read as it starts: the engine's answer can make one.
+          // A gold verdict falls from further, read as it starts: the engine's answer can make one.
           { autoAlpha: 0, scale: () => (critNow.current ? 2.7 : 1.7), filter: () => (critNow.current ? "blur(9px)" : "blur(5px)") },
           { autoAlpha: 1, scale: 1, filter: "blur(0px)", duration: 0.4, ease: "back.out(1.7)", clearProps: "opacity,visibility,transform,filter" },
           "verdict"
@@ -152,12 +155,12 @@ export function RollResult({
     },
     { dependencies: [natural, diceKey], scope: root, revertOnUpdate: true }
   )
-  // A Critical Hit's verdict. Rays fade in behind the die and turn a little way, slowing to a stop. As the words land
+  // The verdict of a roll that takes the gold. Rays fade in behind the die and turn a little way, slowing to a stop. As the words land
   // the die flashes gold and jumps, a ring goes out from it, the rules draw away from the words, and a glint crosses
   // them once. Each part is handed back to its own CSS as it comes to rest. With reduced motion the rays are there and
   // still, and nothing else moves.
   const verdictIn = phase === "verdict"
-  const shining = crit && verdictIn
+  const shining = golden && verdictIn
   useGSAP(
     () => {
       const q = gsap.utils.selector(root)
@@ -191,7 +194,7 @@ export function RollResult({
 
   const verdict = made ? verdictOf(made) : ""
   const margin = made ? marginText(made) : ""
-  const tone = crit ? CRITICAL : made?.success ? ROLL_SUCCESS : ROLL_FAILURE
+  const tone = golden ? CRITICAL : made?.success ? ROLL_SUCCESS : ROLL_FAILURE
   const landed = phase !== "rolling"
   const two = dice.length > 1
   const size = two ? (compact ? 56 : row ? 84 : 104) : compact ? 72 : row ? 112 : 132
@@ -254,8 +257,8 @@ export function RollResult({
         {dice.map((n, i) => {
           const dropped = landed && two && i !== kept
           const lit = landed && !dropped
-          const gold = crit && lit
-          const glow = lit && (row || crit) ? `drop-shadow(0 0 ${crit ? 22 : 12}px ${tone}${crit ? "cc" : "80"}) ` : !made && row ? "drop-shadow(0 0 12px #e3b67c40) " : ""
+          const gold = golden && lit
+          const glow = lit && (row || golden) ? `drop-shadow(0 0 ${golden ? 22 : 12}px ${tone}${golden ? "cc" : "80"}) ` : !made && row ? "drop-shadow(0 0 12px #e3b67c40) " : ""
           return (
             <span key={i} className={cn("relative transition-[opacity,filter] duration-500", dropped && "opacity-35 grayscale")} style={{ width: size, height: row ? size : size + 18 }}>
               {!row && (
@@ -270,7 +273,7 @@ export function RollResult({
               {gold && verdictIn && <span data-roll="rays" className="roll-rays absolute -inset-6 rounded-full" />}
               {waiting && <span className="roll-pulse pointer-events-none absolute top-0 left-0 rounded-full border border-accent/55" style={{ width: size, height: size }} />}
               {made && i === kept && <span data-late="shock" className="pointer-events-none invisible absolute top-0 left-0 rounded-full border-2 opacity-0" style={{ width: size, height: size, borderColor: tone }} />}
-              {/* A Critical Hit's flash and ring, out of sight until its verdict. */}
+              {/* The gold flash and ring, out of sight until the verdict. */}
               {gold && (
                 <>
                   <span data-roll="flash" className="pointer-events-none invisible absolute top-0 left-0 rounded-full bg-[radial-gradient(closest-side,#fff7dc,#ffd88acc_45%,transparent)] opacity-0" style={{ width: size, height: size }} />
@@ -340,8 +343,8 @@ export function RollResult({
                 style={{ color: tone, textShadow: `0 0 ${row ? 10 : 20}px ${tone}8c` }}
               >
                 {verdict}
-                {/* The glint that crosses a Critical Hit's words: the same words in white, lit through a narrow band. */}
-                {crit && (
+                {/* The glint that crosses a gold verdict: the same words in white, lit through a narrow band. */}
+                {golden && (
                   <span
                     data-roll="sheen"
                     aria-hidden="true"

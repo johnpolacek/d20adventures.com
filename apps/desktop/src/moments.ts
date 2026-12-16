@@ -58,6 +58,8 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
     const beats = p.beats
     const first = beats[0]
     const rollHere = first?.kind === "roll" ? first : undefined
+    // One of the party's own rolls: theirs takes the light when it takes the gold.
+    const ours = (who: string) => (ctx.party.includes(who) ? { ours: true } : {})
     const moment = ((): Moment | null => {
       const killed = ctx.killed(i)
       const act = beats.find((b) => b.kind === "action" && b.effect) ?? beats.find((b) => b.kind === "action")
@@ -71,10 +73,10 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
         const who = ctx.castOf(rollHere.character)
         if (!who) return null
         if (rollHere.deathSave) return { kind: "deathSave", hero: who, success: rollHere.success, fate: rollHere.deathSave.fate }
-        if (rollHere.attack) return { kind: "windup", actor: who, target: ctx.castOf(rollHere.attack.target), outcome: outcomeOf(rollHere) }
+        if (rollHere.attack) return { kind: "windup", actor: who, target: ctx.castOf(rollHere.attack.target), outcome: outcomeOf(rollHere), ...ours(who) }
         const healed = rollHere.harm?.find((h) => h.kind === "healing")
         if (healed) return { kind: "heal", actor: who, target: ctx.castOf(healed.target) }
-        return { kind: "check", actor: who, success: rollHere.success, natural: rollHere.natural }
+        return { kind: "check", actor: who, success: rollHere.success, natural: rollHere.natural, ...ours(who) }
       }
       const fx = ctx.effects(i)[0]
       if (fx) {

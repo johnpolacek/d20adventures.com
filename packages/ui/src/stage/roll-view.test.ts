@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { type RollAsk, rollNeed, rollSpeech, thrownView } from "./roll-view"
+import { isCritical, isGolden, marginText, type RollAsk, rollNeed, rollSpeech, thrownView, verdictOf } from "./roll-view"
 
 test("thrownView and rollNeed include applied Guidance and Bardic Inspiration bonuses transparently", () => {
   const baseAsk: RollAsk = {
@@ -39,4 +39,30 @@ test("thrownView and rollNeed include applied Guidance and Bardic Inspiration bo
   const nat1 = thrownView(attackAsk, [1], { inspired: 6 })
   assert.equal(nat1.total, 12)
   assert.equal(nat1.success, false)
+})
+
+test("a 20 on the die takes the gold only when the roll succeeds", () => {
+  const check: RollAsk = { kind: "check", character: "Lyra", check: "Arcana", modifier: 5, dc: 15 }
+  const made = thrownView(check, [20])
+  assert.equal(isGolden(made), true)
+  assert.equal(isCritical(made), false)
+  assert.equal(verdictOf(made), "Success")
+  assert.equal(marginText(made), "Natural 20")
+
+  // SRD 5.2.1: a 20 on a check or a save is no success of itself.
+  const failed = thrownView({ ...check, modifier: -1, dc: 25 }, [20])
+  assert.equal(failed.success, false)
+  assert.equal(isGolden(failed), false)
+  assert.equal(marginText(failed), "missed by 6")
+
+  // A plain success, a Critical Hit and a Death Saving Throw's 20.
+  assert.equal(isGolden(thrownView(check, [19])), false)
+  assert.equal(isGolden(thrownView({ kind: "attack", character: "Thalbern", check: "Longbow", target: "Owlbear", modifier: 5, dc: 13 }, [20])), true)
+  const back = thrownView({ kind: "death", character: "Thalbern", check: "Death Saving Throw", dc: 10 }, [20])
+  assert.equal(isGolden(back), true)
+  assert.equal(marginText(back), "Natural 20 · Up at 1 Hit Point")
+
+  // With Advantage the kept die is the one that counts.
+  assert.equal(isGolden(thrownView({ ...check, mode: "advantage" }, [7, 20])), true)
+  assert.equal(isGolden(thrownView({ ...check, mode: "disadvantage" }, [7, 20])), false)
 })

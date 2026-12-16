@@ -977,6 +977,7 @@ export class StageChoreographer {
         ease: take?.ease,
         move: take ? take.move : SETTLE,
         impact: take?.impact,
+        light: take?.light,
         take: take?.label,
         planted: take?.planted,
       })

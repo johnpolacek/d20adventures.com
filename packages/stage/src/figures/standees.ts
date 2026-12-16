@@ -319,6 +319,9 @@ export class Standees {
   low = new Set<string>()
   // Cast members just struck: a flash of colour on the card and a shake, fading over about half a second.
   private hits = new Map<string, { t: number; color: THREE.Color; strength: number }>()
+  // Cards held in the light (`spotlit`): what their colours are multiplied by, and those let go, to be put back once.
+  private gains = new Map<string, THREE.Color>()
+  private released = new Set<string>()
   // Whose turn it is: a ring on the ground about their feet. It fades out and in when the turn passes.
   turn: string | null = null
   private ring = turnRing()
@@ -354,6 +357,15 @@ export class Standees {
   }
   hit(id: string, color: string, strength = 1) {
     if (this.items.has(id)) this.hits.set(id, { t: 0, color: new THREE.Color(color), strength: THREE.MathUtils.clamp(strength, 0, 1.5) })
+  }
+  // Held in the light while the place about them dims (Stage.limelight): the card's colours are multiplied by `gain`,
+  // whose parts may pass 1, so it shows as bright as it was, or warmer. Null lets it go.
+  spotlit(id: string, gain: THREE.Color | null) {
+    if (!this.items.has(id)) return
+    if (gain) {
+      this.gains.set(id, gain)
+      this.released.delete(id)
+    } else if (this.gains.delete(id)) this.released.add(id)
   }
   // Full mip chain, trilinear, and the GPU's best anisotropy: the card is often minified and viewed at a slant.
   private texFor(img: HTMLImageElement) {
@@ -520,14 +532,21 @@ export class Standees {
       // Under a figure it is darker: a model's feet stand in the grass, and at night a faint one left them floating.
       s.contact.material.opacity = (this.replaced.has(c.id) ? 0.7 : 0.42) * (1 - s.fall)
       const hit = this.hits.get(c.id)
-      if (hit) {
-        hit.t += dt
+      const gain = this.gains.get(c.id)
+      if (hit || gain || this.released.has(c.id)) {
+        if (hit) hit.t += dt
         // The art keeps its detail: tinted toward the colour, with only a faint glow, which a night scene would
         // otherwise turn into a flat silhouette.
-        const k = Math.max(0, 1 - hit.t / 0.45) * hit.strength
-        s.mat.color.setRGB(1, 1, 1).lerp(hit.color, Math.min(0.7, 0.6 * k))
-        s.mat.emissive.copy(hit.color).multiplyScalar(0.035 * k)
-        if (k <= 0) this.hits.delete(c.id)
+        const k = hit ? Math.max(0, 1 - hit.t / 0.45) * hit.strength : 0
+        s.mat.color.setRGB(1, 1, 1)
+        s.mat.emissive.setRGB(0, 0, 0)
+        if (hit) {
+          s.mat.color.lerp(hit.color, Math.min(0.7, 0.6 * k))
+          s.mat.emissive.copy(hit.color).multiplyScalar(0.035 * k)
+        }
+        if (gain) s.mat.color.multiply(gain)
+        if (hit && k <= 0) this.hits.delete(c.id)
+        this.released.delete(c.id)
       }
       // The card is as wide as the art it shows; the shadow caster and the relief follow whichever view dominates.
       s.bu.uBack.value = s.back

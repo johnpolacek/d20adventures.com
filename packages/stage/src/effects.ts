@@ -136,6 +136,10 @@ const ease = (t: number) => t * t * (3 - 2 * t)
 const fade = (t: number, inEnd: number, outStart: number) => Math.min(THREE.MathUtils.clamp(t / inEnd, 0, 1), 1 - THREE.MathUtils.clamp((t - outStart) / (1 - outStart), 0, 1))
 const rnd = (s = 1) => (Math.random() * 2 - 1) * s
 const rng = (a: number, b: number) => a + Math.random() * (b - a)
+// The pool of light at the feet of whoever has the limelight: the roll card's gold, and how strong. It is kept
+// faint, a warmth on the ground and no disc: on a dark deck anything stronger blows out to white.
+const LIMELIGHT_POOL = "#ffbf5e"
+const LIMELIGHT_POOL_STRENGTH = 0.9
 
 const FOG_PALETTE: ElementPalette = {
   core: new THREE.Color("#eef3fa"),
@@ -1718,6 +1722,64 @@ export class Effects {
         for (const fn of disposers) fn()
       }
     )
+  }
+
+  // The light a roll takes with the gold (stage.ts `limelight`): a pool of gold light at a cast member's feet and slow
+  // motes rising about them. The stage dims the place and keeps the one lit as bright as they were: no lamp could, in
+  // sun and at night alike. It holds for `seconds` or until `release`, and fades away in under half a second either
+  // way. No sigil, no veil and no flash on the figure: this is no spell. The motes are the sparkles' own cloud and
+  // the pool a ground glow, so no shader is new.
+  limelight(at: EffectEnd, seconds: number): { done: Promise<void>; release: () => void } {
+    const pal = paletteOf("radiant")
+    const floor = this.ground(at)
+    // The chest is 0.62 of the way up (stage.ts `chest`).
+    const tall = Math.max(1.1, (at.at.y - floor) / 0.62)
+    const IN = 0.5
+    const OUT = 0.45
+    const seeds: ParticleSeed[] = []
+    const n = scaleCount(44, this.tier, 16)
+    for (let i = 0; i < n; i++) {
+      const star = i % 3 !== 0
+      seeds.push({
+        x: at.at.x,
+        y: floor + rng(0.05, tall * 0.8),
+        z: at.at.z,
+        birth: rng(0, Math.max(0.2, seconds - 1.3)),
+        vx: 0,
+        vy: rng(0.18, 0.5),
+        vz: 0,
+        life: rng(1.1, 1.7),
+        size0: star ? rng(0.035, 0.075) : rng(0.04, 0.08),
+        size1: 0.01,
+        kind: star ? 2 : 3,
+        swirlR: rng(0.3, 0.8),
+        swirlW: rng(0.3, 0.9) * (i % 2 ? 1 : -1),
+      })
+    }
+    const cloud = createParticleCloud(seeds, pal, { ...this.physics(at), gravity: 0, drag: 0.2, curl: 0.18, emissive: 2.6 })
+    const pool = createGroundGlow(LIMELIGHT_POOL, { radius: 1.05, fill: 0.6, band: 0.3, width: 0.5, wobble: 0.06, grain: 0.25 })
+    pool.mesh.position.set(at.at.x, floor + 0.035, at.at.z)
+    let live: Live | null = null
+    const done = this.add(
+      seconds,
+      [cloud.mesh, pool.mesh],
+      (_t, _dt, self) => {
+        live = self
+        const k = Math.min(ease(THREE.MathUtils.clamp(self.t / IN, 0, 1)), ease(THREE.MathUtils.clamp((self.duration - self.t) / OUT, 0, 1)))
+        cloud.update(self.t, { alpha: k, viewportH: this.viewportH })
+        pool.update({ strength: LIMELIGHT_POOL_STRENGTH * k, time: self.t })
+      },
+      () => {
+        cloud.dispose()
+        pool.dispose()
+      }
+    )
+    return {
+      done: done.then(() => {}),
+      release: () => {
+        if (live) live.duration = Math.min(live.duration, live.t + OUT)
+      },
+    }
   }
 
   // Sweeping tapered blade slash (adapted from The Lost Storm effect-shapes.ts slashMesh, MIT).

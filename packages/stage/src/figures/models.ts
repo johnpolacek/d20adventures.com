@@ -202,6 +202,9 @@ export class Models {
   group = new THREE.Group()
   items = new Map<string, Model>()
   private hits = new Map<string, { color: THREE.Color; strength: number; t: number }>()
+  // Figures held in the light (`spotlit`): what their colours are multiplied by, and those let go, to be put back once.
+  private gains = new Map<string, THREE.Color>()
+  private released = new Set<string>()
   private loading: Promise<void> | null = null
   private on = false
   // Called when figures have arrived or left, so the stage can list them for the character mask and the painted set.
@@ -679,6 +682,15 @@ export class Models {
     this.hits.set(id, { color: new THREE.Color(color), strength: THREE.MathUtils.clamp(strength, 0, 1.5), t: 0 })
     if (flinch) m.hitT = 0
   }
+  // Held in the light while the place about them dims (Stage.limelight): the figure's colours are multiplied by
+  // `gain`, whose parts may pass 1, so it shows as bright as it was, or warmer. Null lets it go.
+  spotlit(id: string, gain: THREE.Color | null) {
+    if (!this.items.has(id)) return
+    if (gain) {
+      this.gains.set(id, gain)
+      this.released.delete(id)
+    } else if (this.gains.delete(id)) this.released.add(id)
+  }
   // Put down, or stood up, at once: for someone already down when the scene shows, and with motion off. And put low,
   // or up, at once.
   settle(id: string) {
@@ -841,14 +853,24 @@ export class Models {
       else m.holder.rest()
       if (m.given) this.holding(m, motion ? dt : 1)
       const flash = this.hits.get(c.id)
-      if (flash) {
-        flash.t += dt
-        const k = Math.max(0, 1 - flash.t / 0.45) * flash.strength
+      const gain = this.gains.get(c.id)
+      if (flash || gain || this.released.has(c.id)) {
+        if (flash) flash.t += dt
+        const k = flash ? Math.max(0, 1 - flash.t / 0.45) * flash.strength : 0
         m.materials.forEach((mat, i) => {
-          mat.color.copy(m.base[i]).lerp(flash.color, Math.min(0.7, 0.6 * k))
-          mat.emissive.copy(flash.color).multiplyScalar(0.035 * k).add(m.glow[i])
+          mat.color.copy(m.base[i])
+          mat.emissive.copy(m.glow[i])
+          if (flash) {
+            mat.color.lerp(flash.color, Math.min(0.7, 0.6 * k))
+            mat.emissive.copy(flash.color).multiplyScalar(0.035 * k).add(m.glow[i])
+          }
+          if (gain) {
+            mat.color.multiply(gain)
+            mat.emissive.multiply(gain)
+          }
         })
-        if (k <= 0) this.hits.delete(c.id)
+        if (flash && k <= 0) this.hits.delete(c.id)
+        this.released.delete(c.id)
       }
     }
   }

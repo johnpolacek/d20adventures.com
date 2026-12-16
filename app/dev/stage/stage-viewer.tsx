@@ -56,7 +56,7 @@ const TAKES: { key: string; moment: (a: string, b: string, s: Stage) => Moment; 
   { key: "shout", moment: (a, b) => ({ kind: "line", speaker: a, listener: b, tone: "loud" }), play: null },
   { key: "windup", moment: (a, b) => ({ kind: "windup", actor: a, target: b, outcome: "hit" }), play: null },
   { key: "hit", moment: (a, b) => ({ kind: "strike", actor: a, target: b, outcome: "hit" }), play: "slash" },
-  { key: "crit windup", moment: (a, b) => ({ kind: "windup", actor: a, target: b, outcome: "crit" }), play: null },
+  { key: "crit windup", moment: (a, b) => ({ kind: "windup", actor: a, target: b, outcome: "crit", ours: true }), play: null },
   { key: "crit", moment: (a, b) => ({ kind: "strike", actor: a, target: b, outcome: "crit" }), play: "slash" },
   { key: "miss", moment: (a, b) => ({ kind: "strike", actor: a, target: b, outcome: "miss" }), play: null },
   { key: "fumble", moment: (a, b) => ({ kind: "strike", actor: a, target: b, outcome: "fumble" }), play: null },
@@ -65,7 +65,7 @@ const TAKES: { key: string; moment: (a: string, b: string, s: Stage) => Moment; 
   { key: "burst", moment: (a) => ({ kind: "spell", actor: a, area: true, outcome: "hit" }), play: "burst" },
   { key: "kill", moment: (a, b) => ({ kind: "kill", victim: b, killer: a }), play: "fall" },
   { key: "death save", moment: (a) => ({ kind: "deathSave", hero: a, success: false }), play: null },
-  { key: "nat 20", moment: (a) => ({ kind: "check", actor: a, success: true, natural: 20 }), play: null },
+  { key: "nat 20", moment: (a) => ({ kind: "check", actor: a, success: true, natural: 20, ours: true }), play: null },
   { key: "heal", moment: (a, b) => ({ kind: "heal", actor: a, target: b }), play: null },
   {
     key: "monster",
@@ -103,7 +103,7 @@ function playTake(stage: Stage, t: (typeof TAKES)[number], from: string, to: str
       sees: (lens, height, spots) => stage.sees(lens, height, spots),
     })
   if (!take) return
-  stage.shot(take.shot, { instant: take.cut, follow: take.follow, duration: take.duration, ease: take.ease, move: take.move, impact: take.impact, take: take.label, planted: take.planted })
+  stage.shot(take.shot, { instant: take.cut, follow: take.follow, duration: take.duration, ease: take.ease, move: take.move, impact: take.impact, light: take.light, take: take.label, planted: take.planted })
   if (moment.kind === "entrance") setTimeout(() => void stage.moveCast(moment.who, [moment.home[0], moment.home[1]], { speed: moment.speed }), 1400)
   void stage.shotSettled().then(() => {
     if (t.play === "slash") void stage.effect("slash", a, b)

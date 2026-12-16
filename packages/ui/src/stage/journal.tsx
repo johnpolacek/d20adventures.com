@@ -15,7 +15,7 @@ import { eyebrow, Pill, panel, useJoined } from "./hud"
 import { LoreBook } from "./lore-book"
 import { QuestJournalView } from "./quest-journal"
 import { DeathSaveMarks, FeatureEntry, RollDetails } from "./roll-parts"
-import { againstLabel, type FeatureView, isCritical, marginText, modeName, type RollView, rollHeading, rollSpeech, verdictOf } from "./roll-view"
+import { againstLabel, type FeatureView, isGolden, marginText, modeName, type RollView, rollHeading, rollSpeech, verdictOf } from "./roll-view"
 import { ROLL_CRITICAL, ROLL_FAILURE, ROLL_SUCCESS } from "./roll-tones"
 
 // The story in order: its paragraphs, each dice roll where it was called for, and each class feature used.
@@ -65,9 +65,9 @@ function Die({ natural, dropped = false, critical = false }: { natural: number; 
 
 // A roll as a small card: the die on its natural roll (both dice with Advantage or Disadvantage, the other dimmed), the
 // sum against the DC or the Armor Class with any die of Inspiration or of a lasting spell named, the verdict stamped at the end, and what the roll did under it. A Critical Hit
-// is gold. The site's turn view shows its rolls with it too.
+// is gold, and so is a 20 on the die that succeeds. The site's turn view shows its rolls with it too.
 export function RollLine({ roll, className }: { roll: RollView; className?: string }) {
-  const crit = isCritical(roll)
+  const crit = isGolden(roll)
   const verdict = verdictOf(roll)
   const tone = crit ? ROLL_CRITICAL : roll.success ? ROLL_SUCCESS : ROLL_FAILURE
   const dice = roll.dice && roll.dice.length > 1 ? roll.dice : [roll.natural]

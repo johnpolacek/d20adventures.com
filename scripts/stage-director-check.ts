@@ -44,6 +44,30 @@ check("a crit cuts in and lands hard", () => {
   assert.ok((t.move?.push ?? 0) > 0.1)
   assert.ok(t.move?.roll)
 })
+check("a crit's blow hangs for a beat, and a plain hit's does not", () => {
+  assert.ok((shoot({ kind: "strike", actor: "hero", target: "foe", outcome: "crit" }).impact?.slow ?? 0) > 0)
+  assert.equal(shoot({ kind: "strike", actor: "hero", target: "foe", outcome: "hit" }).impact?.slow, undefined)
+})
+check("the party's 20 takes the light as the die lands, and a foe's does not", () => {
+  const ours = shoot({ kind: "check", actor: "hero", success: true, natural: 20, ours: true })
+  assert.equal(ours.label, "natural 20")
+  assert.equal(ours.light?.on, "hero")
+  // The jolt comes with the light, not before the die has landed.
+  assert.equal(ours.impact?.delay, ours.light?.delay)
+  assert.ok((ours.light?.delay ?? 0) >= 1)
+  const theirs = shoot({ kind: "check", actor: "foe", success: true, natural: 20 })
+  assert.equal(theirs.label, "natural 20")
+  assert.equal(theirs.light, undefined)
+  assert.equal(shoot({ kind: "windup", actor: "hero", target: "foe", outcome: "crit", ours: true }).light?.on, "hero")
+  assert.equal(shoot({ kind: "windup", actor: "foe", target: "hero", outcome: "crit" }).light, undefined)
+  assert.equal(shoot({ kind: "deathSave", hero: "hero", success: true, fate: "revived" }).light?.on, "hero")
+})
+check("a 20 that still fails its check is a check failed", () => {
+  // SRD 5.2.1: a 20 on a check or a save is no success of itself.
+  const t = shoot({ kind: "check", actor: "hero", success: false, natural: 20, ours: true })
+  assert.equal(t.label, "check failed")
+  assert.equal(t.light, undefined)
+})
 check("a plain hit snaps and jolts less", () => {
   const t = shoot({ kind: "strike", actor: "hero", target: "foe", outcome: "hit" })
   assert.equal(t.cut, false)
@@ -175,7 +199,7 @@ check("a crit roll and the blow after it read as a crit", () => {
     effects: (i) => (i === 1 ? [{ actor: "hero", target: "foe", kind: "slash", miss: false }] : []),
     party: ["hero"],
   })
-  assert.deepEqual(moments[0], { kind: "windup", actor: "hero", target: "foe", outcome: "crit" })
+  assert.deepEqual(moments[0], { kind: "windup", actor: "hero", target: "foe", outcome: "crit", ours: true })
   assert.deepEqual(moments[1], { kind: "strike", actor: "hero", target: "foe", outcome: "crit", ranged: false })
 })
 console.log(`${checks} checks passed`)

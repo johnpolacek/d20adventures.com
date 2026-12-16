@@ -17,15 +17,16 @@ export type Moment =
   // An encounter opens: the place, with the party in it.
   | { kind: "establish"; party: string[] }
   | { kind: "line"; speaker: string; listener?: string; tone: Tone }
-  // The roll that decides an attack, before the blow lands.
-  | { kind: "windup"; actor: string; target?: string; outcome: Outcome }
+  // The roll that decides an attack, before the blow lands. `ours`: the roller is one of the party, whose roll takes
+  // the light when it takes the gold (a foe's does not: that is no joy to watch).
+  | { kind: "windup"; actor: string; target?: string; outcome: Outcome; ours?: boolean }
   | { kind: "strike"; actor: string; target: string; outcome: Outcome; ranged?: boolean }
   | { kind: "spell"; actor: string; target?: string; point?: [number, number]; area?: boolean; outcome: Outcome }
   | { kind: "kill"; victim: string; killer?: string }
   // A hero dropped to the ground, dying.
   | { kind: "down"; victim: string }
   | { kind: "deathSave"; hero: string; success: boolean; fate?: Fate }
-  | { kind: "check"; actor: string; success: boolean; natural: number }
+  | { kind: "check"; actor: string; success: boolean; natural: number; ours?: boolean }
   | { kind: "heal"; actor: string; target?: string }
   // `speed` is how fast they walk on, in metres a second: a slow one is a prowl, shot for as long as it walks.
   | { kind: "entrance"; who: string; monster: boolean; from: readonly [number, number]; home: readonly [number, number]; speed?: number }
@@ -45,13 +46,27 @@ export interface CameraMove {
   seconds: number
   delay?: number
 }
-// A jolt: `shake` and `punch` (a kick of the lens) 0..1, as the next blow lands on someone, or `now`.
+// A jolt: `shake` and `punch` (a kick of the lens) 0..1, as the next blow lands on someone, or `now`. `slow` is how
+// many seconds the figures and effects then play slowed for, as a Critical Hit's blow does.
 export interface Impact {
   shake: number
   punch?: number
   on: "land" | "now"
   delay?: number
+  slow?: number
 }
+// The light a roll takes with the gold: the place dims and one warm light finds `on`, with motes rising about them.
+// It comes `delay` seconds into the take, as the die lands on the roll's card, and lasts `seconds` or until the next
+// take, whichever is sooner.
+export interface Limelight {
+  on: string
+  delay: number
+  seconds: number
+}
+// A roll's die lands 1.25 s after its paragraph opens at the full pace, and sooner at the quick one, where the
+// verdict is in by then (roll-result.tsx).
+const DIE_LANDS = 1.25
+const lit = (on: string): Limelight => ({ on, delay: DIE_LANDS, seconds: 2.4 })
 export interface Take {
   shot: StagingShot
   follow: string[]
@@ -61,6 +76,7 @@ export interface Take {
   ease: Ease
   move?: CameraMove
   impact?: Impact
+  light?: Limelight
   // What the take is, for the dev page and the stats.
   label: string
   // The camera holds its ground while those in the shot walk, rather than follow them: a prowl grows in the frame.
@@ -341,7 +357,7 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
       const actor = get(m.actor)
       if (!actor) return null
       // A crit or a fumble is decided on the die: the camera already knows.
-      if (m.outcome === "crit") return take(low(actor, s, 1.3), "crit windup", { cut: true, move: { push: 0.32, roll: s * 5, seconds: 2.6 } })
+      if (m.outcome === "crit") return take(low(actor, s, 1.3), "crit windup", { cut: true, move: { push: 0.32, roll: s * 5, seconds: 2.6 }, ...(m.ours ? { light: lit(actor.id) } : {}) })
       if (m.outcome === "fumble") return take(high(actor, s), "fumble windup", { duration: 1400, move: { push: -0.08, roll: -s * 4, seconds: 4 } })
       const target = get(m.target)
       const ots = target && overShoulder(actor, target, s, ctx, false)
@@ -359,7 +375,8 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
         return take(big(target) ? low(target, -s, 1.1) : on(target, "close", -s, 30, 36), "critical hit", {
           cut: true,
           move: { push: 0.3, roll: -s * 6, seconds: 1.8 },
-          impact: { shake: 1, punch: 0.8, on: "land" },
+          // The blow hangs for a beat as it lands.
+          impact: { shake: 1, punch: 0.8, on: "land", slow: 0.7 },
         })
       }
       if (m.outcome === "miss" || m.outcome === "fumble")
@@ -440,7 +457,8 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
       const hero = get(m.hero)
       if (!hero) return null
       if (m.fate === "dead") return take(high(hero, s), "death save lost", { duration: 2200, ease: "drift", move: { push: -0.4, rise: 3.5, seconds: 9, delay: 1 } })
-      if (m.fate === "revived") return take(low(hero, s, 1.4), "back from the brink", { cut: true, move: { push: 0.15, seconds: 3 }, impact: { shake: 0.3, punch: 0.35, on: "now", delay: 0.4 } })
+      // A 20 on the die: up at 1 Hit Point, and the light is theirs.
+      if (m.fate === "revived") return take(low(hero, s, 1.4), "back from the brink", { cut: true, move: { push: 0.15, seconds: 3 }, impact: { shake: 0.3, punch: 0.35, on: "now", delay: DIE_LANDS }, light: lit(hero.id) })
       // Straight down on them, turning slowly, closing in: the dice decide.
       return take({ ...high(hero, s), height: hero.height + 2.6, distance: 1.4, orbit: s * 7, sweep: 40 }, "death save", {
         duration: 2000,
@@ -451,7 +469,10 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
     case "check": {
       const actor = get(m.actor)
       if (!actor) return null
-      if (m.natural === 20) return take(low(actor, s), "natural 20", { cut: true, move: { push: 0.14, seconds: 3 }, impact: { shake: 0.2, punch: 0.35, on: "now", delay: 0.2 } })
+      // A 20 that succeeds takes the gold on its card (roll-view.ts `isGolden`), and the camera's jolt comes with it as
+      // the die lands. One of the party's takes the light too. A 20 that still fails is a check failed.
+      if (m.natural === 20 && m.success)
+        return take(low(actor, s), "natural 20", { cut: true, move: { push: 0.14, seconds: 3 }, impact: { shake: 0.2, punch: 0.35, on: "now", delay: DIE_LANDS }, ...(m.ours ? { light: lit(actor.id) } : {}) })
       if (m.natural === 1) return take(high(actor, s), "natural 1", { duration: 1400, move: { push: -0.1, roll: s * 4, seconds: 4 } })
       return take(on(actor, v % 2 ? "close" : "medium", s), m.success ? "check" : "check failed", { duration: 1500, move: { push: m.success ? 0.07 : -0.05, seconds: 4 } })
     }
