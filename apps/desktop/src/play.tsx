@@ -4,7 +4,7 @@ import type { DifficultyMode } from "@d20/gm-core/sheet/difficulty"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@d20/ui/button"
-import { DieMark } from "@d20/ui/ledger/marks"
+import { D20Icon } from "@d20/ui/icons"
 import { Presence, Swap } from "@d20/ui/presence"
 import { Pill, panel } from "@d20/ui/stage/hud"
 import { Tip } from "@d20/ui/tooltip"
@@ -629,7 +629,7 @@ export function DesktopGame() {
             onClick={goHome}
             className="h-9 w-9 text-foreground/85 drop-shadow-[0_1px_6px_#000] hover:text-white"
           >
-            <DieMark className="h-5 w-5" />
+            <D20Icon className="h-[22px] w-[22px]" />
           </Button>
         </Tip>
       }

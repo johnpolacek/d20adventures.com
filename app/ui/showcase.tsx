@@ -144,7 +144,7 @@ import { LedgerDivider, LedgerPips, LedgerPlaque, LedgerSeal, LedgerSplit, Ledge
 import { LedgerLeaderboard } from "@d20/ui/ledger/leaderboard"
 import { BookMark, CoinMark, DieMark, GitHubMark, HourglassMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import { MoonInk, SunInk } from "@d20/ui/ledger/ink"
-import { LockIcon } from "@d20/ui/icons"
+import { D20Icon, LockIcon } from "@d20/ui/icons"
 import { LedgerTradeChart } from "@d20/ui/ledger/trade-chart"
 import { cn } from "@/lib/utils"
 import { JournalDemo } from "./journal-demo"
@@ -1240,7 +1240,7 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
 // Drawn one at a time rather than by the script: Ledger's marks and its sun and moon, all in pen ink, GitHub's mark,
 // the game's padlock, and the one Heroicon left.
 const drawnIcons: { name: string; note: string; where: Where[]; icon: ReactNode }[] = [
-  { name: "DieMark", note: "Ledger ink", where: ["App", "Bench"], icon: <DieMark /> },
+  { name: "DieMark", note: "Ledger ink", where: ["Bench"], icon: <DieMark /> },
   { name: "CoinMark", note: "Ledger ink", where: ["Site", "Bench"], icon: <CoinMark /> },
   { name: "HourglassMark", note: "Ledger ink", where: ["Site", "Bench"], icon: <HourglassMark /> },
   { name: "BookMark", note: "Ledger ink", where: ["Site", "Bench"], icon: <BookMark /> },
@@ -1252,6 +1252,7 @@ const drawnIcons: { name: string; note: string; where: Where[]; icon: ReactNode 
   { name: "MoonInk", note: "Ledger ink · theme switch", where: ["Shared"], icon: <MoonInk /> },
   { name: "GitHubMark", note: "GitHub’s own", where: ["Bench"], icon: <GitHubMark size={24} /> },
   { name: "LockIcon", note: "Locked adventure", where: ["App"], icon: <LockIcon className="" /> },
+  { name: "D20Icon", note: "Stage Home emblem", where: ["App"], icon: <D20Icon className="h-6 w-6" /> },
   { name: "ChevronDoubleLeft", note: "Heroicons", where: ["Site"], icon: <ChevronDoubleLeftIcon /> },
 ]
 
