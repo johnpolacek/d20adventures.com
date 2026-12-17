@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs"
 import { PutObjectCommand } from "@aws-sdk/client-s3"
 import { AWS_BUCKET_PUBLIC, s3Client } from "@/lib/aws"
+import { renderGeminiImage } from "./gemini-image"
 
 const MODEL_ID = "gemini-3.1-flash-image"
 
@@ -15,27 +16,8 @@ const COMPANION_IDS = ["branka-stoneveil", "milos-radan", "yeva-softstep", "cass
 const STYLE =
   "Painted cinematic dark-fantasy character portrait, waist-up, dramatic lighting, detailed face looking toward the viewer, medieval frontier city festival backdrop softly out of focus. NOT cartoon, NOT chibi. No text, no watermark, no border, no logo. One character only. Landscape composition."
 
-async function generatePortrait(prompt: string): Promise<Buffer> {
-  const key = process.env.GEMINI_IMAGE_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY
-  if (!key) throw new Error("GEMINI_IMAGE_API_KEY (or GOOGLE_GENERATIVE_AI_API_KEY) is not set")
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL_ID}:generateContent?key=${key}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "4:3" } },
-    }),
-  })
-  if (!response.ok) {
-    throw new Error(`portrait render failed: ${response.status} ${(await response.text()).slice(0, 300)}`)
-  }
-  const body = (await response.json()) as { candidates?: { content?: { parts?: { inlineData?: { data?: string }; inline_data?: { data?: string } }[] } }[] }
-  for (const part of body.candidates?.[0]?.content?.parts ?? []) {
-    const data = part.inlineData?.data ?? part.inline_data?.data
-    if (data) return Buffer.from(data, "base64")
-  }
-  throw new Error("portrait render returned no image")
-}
+const generatePortrait = (id: string, prompt: string) =>
+  renderGeminiImage({ label: id, model: MODEL_ID, prompt, aspectRatio: "4:3" })
 
 async function main() {
   if (!s3Client) throw new Error("S3 client not initialized — check AWS env vars")
@@ -55,7 +37,7 @@ async function main() {
     const prompt = `${STYLE}\n\nCharacter: ${sheet.gender ?? ""} ${sheet.race} ${sheet.archetype} named ${sheet.name}. ${sheet.appearance}`
     console.log(`Generating portrait for ${sheet.name}...`)
 
-    const image = await generatePortrait(prompt)
+    const image = await generatePortrait(id, prompt)
     const key = `images/settings/realm-of-myr/welcome-to-kordavos/pcs/${id}.png`
     await s3Client.send(
       new PutObjectCommand({

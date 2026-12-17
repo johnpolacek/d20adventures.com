@@ -1,22 +1,24 @@
 /**
  * Gameplay videos: a record of when each was recorded, and a draft of the posts each one can carry, from the
- * commits made since the video before it.
+ * commits made since the video before it and (when available) a `gemini-api analyze` pass over the video itself.
  *
  *   pnpm content:video add <youtube url> --at 2026-11-21T00:20 --title "D20 Adventures - Gameplay 11-21-2026"
- *   pnpm content:video draft            the latest video
- *   pnpm content:video draft 2          the third video in the list
+ *   pnpm content:video analyze [index] [--file <path>]  timestamped visual highlights via gemini-api
+ *   pnpm content:video draft [index] [--file <path>] [--no-watch]
  *
  * The record lives in content/queue/videos.json, synced to the private bucket with the rest of the queue.
  */
 import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
+import { locateGeminiApi } from "../lab/stage-art/gen"
 import { syncQueue } from "../lib/content-queue/sync"
 import { CONTEXT, claude, scrub, section, sharedVoice, titleGuide } from "./content-mine"
 
 const REPO = path.resolve(__dirname, "..")
 const QUEUE = path.join(REPO, "content/queue")
 const VIDEOS = path.join(QUEUE, "videos.json")
+const INLINE_MEDIA_CAP_BYTES = 14 * 1024 * 1024
 
 type Video = { title: string; recorded: string; recordedNote?: string; youtube: string | null; queued?: string }
 type Clip = { change: string; post: string; clip: string }
@@ -70,14 +72,79 @@ export function voiceGuide(): string {
   return [section(doc, "Voice in a nutshell"), section(doc, "Social threads"), section(site, "Social posts")].filter(Boolean).join("\n\n")
 }
 
-function draftPrompt(video: Video, commits: string): string {
+export function analyzeArgs(input: string, prompt: string, model?: string): string[] {
+  return [
+    "analyze",
+    ...(model ? ["--model", model] : []),
+    "-i",
+    input,
+    "--no-interactive",
+    prompt,
+  ]
+}
+
+const WATCH_PROMPT = `Watch this D20 Adventures gameplay recording and list 6 to 12 of the most visually interesting, funny, or shareable 5–15 second moments with exact MM:SS–MM:SS timestamps.
+Focus on what a viewer can clearly see or hear on screen: 3D scenes and lighting, character animation or close-ups, dice rolls, combat hits/spells, funny AI Game Master moments, UI polish, or sound/narration beats.
+Return concise bullet points: "- MM:SS–MM:SS: what happens on screen and why it makes a good short clip."`
+
+function geminiEnv(): NodeJS.ProcessEnv {
+  const key = process.env.GEMINI_API_KEY?.trim() || process.env.GEMINI_IMAGE_API_KEY?.trim()
+  return key ? { ...process.env, GEMINI_API_KEY: key } : process.env
+}
+
+export function analyzeVideo(source: string, model = process.env.GEMINI_ANALYZE_MODEL?.trim()): string {
+  const binary = locateGeminiApi()
+  const env = geminiEnv()
+  const isUrl = /^https?:\/\//i.test(source)
+  let input = source
+  let uploadedUri: string | null = null
+
+  if (!isUrl) {
+    const resolved = path.resolve(source)
+    const size = fs.statSync(resolved).size
+    if (size > INLINE_MEDIA_CAP_BYTES) {
+      const up = execFileSync(binary, ["files", "upload", resolved, "--wait", "--output-format", "json", "--no-interactive"], {
+        cwd: REPO,
+        env,
+        encoding: "utf8",
+        maxBuffer: 4 * 1024 * 1024,
+      })
+      const parsed = JSON.parse(up) as { name?: string }
+      if (!parsed.name) throw new Error("gemini-api files upload returned no file URI")
+      uploadedUri = parsed.name
+      input = uploadedUri
+    } else {
+      input = resolved
+    }
+  }
+
+  try {
+    return execFileSync(binary, analyzeArgs(input, WATCH_PROMPT, model), {
+      cwd: REPO,
+      env,
+      encoding: "utf8",
+      maxBuffer: 8 * 1024 * 1024,
+    }).trim()
+  } finally {
+    if (uploadedUri) {
+      try {
+        execFileSync(binary, ["files", "delete", uploadedUri, "--no-interactive"], { cwd: REPO, env, stdio: "ignore" })
+      } catch {}
+    }
+  }
+}
+
+export function draftPrompt(video: Video, commits: string, videoNotes?: string): string {
+  const watched = videoNotes
+    ? `\n\nObserved video moments (from watching the recording — use these exact timestamps in each clip's "clip" field whenever they match a change):\n${videoNotes}`
+    : ""
   return `${CONTEXT}
 
 John recorded a gameplay video of D20 Adventures${video.youtube ? ` (${video.youtube})` : ""}. Below are the commits made since his previous gameplay video. Work out what changed that a viewer can see or hear in the game, and draft the posts this video can carry.
 
 Rules:
 - Only changes a player would notice: how it looks, sounds, plays, reads, or how the game master behaves. Skip tooling, tests, refactors, admin pages, docs, the website's own pages, and posts.
-- Never invent a change, number or reason. Every item must come from the commits.
+- Never invent a change, number or reason. Every item must come from the commits${videoNotes ? " or observed video moments" : ""}.
 - Plain words a player understands. No file names, function names or internal terms.
 
 Return only a JSON object:
@@ -85,14 +152,14 @@ Return only a JSON object:
   "title": the video's short title,
   "longTitle": the video's long title,
   "changes": [{"group": "Stage and Visuals" | "Sound" | "GM and Rules" | "Play UI" | another short group name, "items": [one short sentence per change]}],
-  "clips": [3 to 6 of the most watchable changes, best first: {"change": what changed, "post": a short post for X and Bluesky in John's voice, under 260 characters, no hashtags, no link, "clip": what moment of the video to cut, 5 to 15 seconds}]
+  "clips": [3 to 6 of the most watchable changes, best first: {"change": what changed, "post": a short post for X and Bluesky in John's voice, under 260 characters, no hashtags, no link, "clip": what moment of the video to cut, 5 to 15 seconds${videoNotes ? " (include MM:SS–MM:SS timestamp when known)" : ""}}]
 }
 
 How to title, from John's voice guide:
 ${titleGuide()}
 
 How John writes short posts:
-${voiceGuide()}
+${voiceGuide()}${watched}
 
 Commits:
 ${scrub(commits)}`
@@ -172,22 +239,44 @@ async function main() {
     return void (await syncQueue())
   }
 
+  if (command === "analyze") {
+    const file = arg("file")
+    const i = which && !which.startsWith("--") ? Number(which) : videos.length - 1
+    const source = file ?? videos[i]?.youtube
+    if (!source) throw new Error("provide --file <video> or select a recorded video with a YouTube URL")
+    console.log(analyzeVideo(source))
+    return
+  }
+
   if (command === "draft") {
-    const i = which === undefined ? videos.length - 1 : Number(which)
-    const video = videos[i]
-    const before = videos[i - 1]
+    const idxArg = which && !which.startsWith("--") ? Number(which) : videos.length - 1
+    const video = videos[idxArg]
+    const before = videos[idxArg - 1]
     if (!video || !before) throw new Error("need a video with one recorded before it")
     const commits = commitsBetween(before.recorded, video.recorded)
     console.log(`${commits.split("\n- ").length} commits between ${before.recorded} and ${video.recorded}`)
-    const draft = parseObject(await claude(draftPrompt(video, commits)))
+    let videoNotes: string | undefined
+    const source = arg("file") ?? video.youtube
+    if (source && !process.argv.includes("--no-watch")) {
+      try {
+        console.log(`watching ${source} via gemini-api analyze...`)
+        videoNotes = analyzeVideo(source)
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        console.warn(`gemini-api analyze skipped (${msg.slice(0, 160)}); drafting from commits only`)
+      }
+    }
+    const draft = parseObject(await claude(draftPrompt(video, commits, videoNotes)))
     const slug = writeItem(video, draft)
-    videos[i] = { ...video, queued: slug }
+    videos[idxArg] = { ...video, queued: slug }
     writeVideos(videos)
     console.log(`content/queue/${slug}.md: ${draft.title}`)
     return void (await syncQueue())
   }
 
-  console.log("pnpm content:video add <youtube url> [--at <time>] [--title <title>]\npnpm content:video draft [index]")
+  console.log(
+    "pnpm content:video add <youtube url> [--at <time>] [--title <title>]\npnpm content:video analyze [index] [--file <path>]\npnpm content:video draft [index] [--file <path>] [--no-watch]"
+  )
 }
 
 if (require.main === module) {

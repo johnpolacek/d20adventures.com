@@ -12,6 +12,7 @@ import { appendFile, mkdir, readdir, readFile, writeFile } from "node:fs/promise
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp from "sharp"
+import { renderGeminiImage } from "./gemini-image"
 
 const MODEL = "gemini-3-pro-image"
 const RAW = process.env.PORTRAIT_RAW ?? join(tmpdir(), "d20-portraits")
@@ -121,27 +122,8 @@ Match the reference portraits exactly in finish: a richly detailed digital oil p
 - One figure only. No text, no border, no frame, no logo.`
 }
 
-async function render(label: string, text: string, images: string[]) {
-  const key = process.env.GEMINI_IMAGE_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY
-  if (!key) throw new Error("GEMINI_IMAGE_API_KEY (or GOOGLE_GENERATIVE_AI_API_KEY) is not set")
-  const body = JSON.stringify({
-    contents: [{ parts: [{ text }, ...images.map((data) => ({ inline_data: { mime_type: "image/jpeg", data } }))] }],
-    generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "1:1", imageSize: "1K" } },
-  })
-  const call = () =>
-    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body })
-  let res = await call()
-  for (let tries = 0; (res.status === 429 || res.status === 500 || res.status === 503) && tries < 5; tries++) {
-    console.log(`${label}: HTTP ${res.status}, retrying`)
-    await new Promise((r) => setTimeout(r, 10_000 * (tries + 1)))
-    res = await call()
-  }
-  if (!res.ok) throw new Error(`${label}: HTTP ${res.status} ${(await res.text()).slice(0, 200).replaceAll(key, "***")}`)
-  const json = (await res.json()) as { candidates?: { content?: { parts?: { inlineData?: { data?: string }; inline_data?: { data?: string } }[] } }[] }
-  const data = json.candidates?.[0]?.content?.parts?.map((p) => p.inlineData?.data ?? p.inline_data?.data).find(Boolean)
-  if (!data) throw new Error(`${label}: no image in the response`)
-  return Buffer.from(data, "base64")
-}
+const render = (label: string, text: string, images: Buffer[]) =>
+  renderGeminiImage({ label, model: MODEL, prompt: text, images, aspectRatio: "1:1", imageSize: "1K" })
 
 async function latest(id: string) {
   const files = (await readdir(RAW)).filter((f) => f.startsWith(`${id}-`) && /^\d+\.png$/.test(f.slice(id.length + 1)))
@@ -158,18 +140,16 @@ async function main() {
     const style = await Promise.all(
       STYLE.map(async (id) => {
         const res = await fetch((await sheet(id)).image!)
-        return (
-          await sharp(Buffer.from(await res.arrayBuffer()))
-            .jpeg({ quality: 88 })
-            .toBuffer()
-        ).toString("base64")
+        return sharp(Buffer.from(await res.arrayBuffer()))
+          .jpeg({ quality: 88 })
+          .toBuffer()
       })
     )
     // Three at a time keeps clear of the image model's rate limit.
     for (let i = 0; i < ids.length; i += 3)
       await Promise.all(
         ids.slice(i, i + 3).map(async (id) => {
-          const figure = FIGURE[id] ? [(await sharp(FIGURE[id]).flatten({ background: "#8a8a8a" }).jpeg({ quality: 88 }).toBuffer()).toString("base64")] : []
+          const figure = FIGURE[id] ? [await sharp(FIGURE[id]).flatten({ background: "#8a8a8a" }).jpeg({ quality: 88 }).toBuffer()] : []
           const png = await render(id, prompt(await sheet(id)), [...figure, ...style])
           const { n } = await latest(id)
           const path = join(RAW, `${id}-${n + 1}.png`)

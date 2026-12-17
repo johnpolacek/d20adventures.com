@@ -20,6 +20,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp from "sharp"
 import type { Box, CityMap, MapDistrict, Point } from "@/lib/citymap"
+import { renderGeminiImage } from "./gemini-image"
 
 const MODEL = "gemini-3-pro-image"
 const RAW = process.env.CITY_MAP_RAW ?? join(tmpdir(), "d20-city-map")
@@ -160,24 +161,8 @@ async function publish() {
 }
 
 async function paint(label: string, text: string, images: string[]) {
-  const key = process.env.GEMINI_IMAGE_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY
-  if (!key) throw new Error("GEMINI_IMAGE_API_KEY (or GOOGLE_GENERATIVE_AI_API_KEY) is not set")
-  const parts = await Promise.all(images.map(async (path) => ({ inline_data: { mime_type: "image/png", data: (await sharp(path).png().toBuffer()).toString("base64") } })))
-  const body = JSON.stringify({ contents: [{ parts: [{ text }, ...parts] }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "1:1", imageSize: "4K" } } })
-  const call = () =>
-    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body })
-  let res = await call()
-  // Rate limits and high demand return no image and are not billed: wait and retry.
-  for (let tries = 0; (res.status === 429 || res.status === 503) && tries < 5; tries++) {
-    console.log(`${label}: HTTP ${res.status}, retrying`)
-    await new Promise((r) => setTimeout(r, 10_000 * (tries + 1)))
-    res = await call()
-  }
-  if (!res.ok) throw new Error(`${label}: HTTP ${res.status} ${(await res.text()).slice(0, 200).replaceAll(key, "***")}`)
-  const json = (await res.json()) as { candidates?: { content?: { parts?: { inlineData?: { data?: string }; inline_data?: { data?: string } }[] } }[] }
-  const data = json.candidates?.[0]?.content?.parts?.map((p) => p.inlineData?.data ?? p.inline_data?.data).find(Boolean)
-  if (!data) throw new Error(`${label}: no image returned`)
-  return Buffer.from(data, "base64")
+  const parts = await Promise.all(images.map((path) => sharp(path).png().toBuffer()))
+  return renderGeminiImage({ label, model: MODEL, prompt: text, images: parts, aspectRatio: "1:1", imageSize: "4K" })
 }
 
 // The map file's coast, river, wall and key places in red over a painting of the given box.

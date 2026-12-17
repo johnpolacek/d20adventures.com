@@ -14,6 +14,8 @@ import { serverSecret } from "@/lib/convex/server-secret"
 const PRICES: Record<string, { input: number; output: number; cacheRead?: number }> = {
   "deepseek/deepseek-v4.1-flash": { input: 0.14, output: 0.59, cacheRead: 0.018 },
   "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
+  "gemini-3.8-flash-lite-tts": { input: 1, output: 12 },
+  "gemini-3.8-flash-tts": { input: 1, output: 18 },
   "gemini-3.1-flash-tts-preview": { input: 1, output: 20 },
   "gemini-decision-1": { input: 0.1, output: 0 },
 }

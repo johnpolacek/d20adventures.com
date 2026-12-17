@@ -14,6 +14,7 @@ import { appendFile, mkdir, readdir, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp, { type Sharp } from "sharp"
+import { renderGeminiImage } from "./gemini-image"
 
 const MODEL = "gemini-3.1-flash-image"
 const RAW = process.env.STANDEE_RAW ?? join(tmpdir(), "d20-standees")
@@ -963,29 +964,9 @@ const onKey = (f: Figure, text: string) =>
         .replaceAll("solid green background", "solid magenta background")
         .replace("One character only.", "One character only. Nothing pink, purple or magenta in the subject itself.")
     : text
-const jpeg = async (input: Buffer | string, bg: string) => (await sharp(input).flatten({ background: bg }).jpeg({ quality: 90 }).toBuffer()).toString("base64")
-async function render(label: string, text: string, images: string[]) {
-  const key = process.env.GEMINI_IMAGE_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY
-  if (!key) throw new Error("GEMINI_IMAGE_API_KEY (or GOOGLE_GENERATIVE_AI_API_KEY) is not set")
-  const body = JSON.stringify({
-    contents: [{ parts: [{ text }, ...images.map((data) => ({ inline_data: { mime_type: "image/jpeg", data } }))] }],
-    generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "9:16", imageSize: "2K" } },
-  })
-  const call = () =>
-    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body })
-  let res = await call()
-  // Rate limits and high demand return no image and are not billed: wait and retry.
-  for (let tries = 0; (res.status === 429 || res.status === 503) && tries < 5; tries++) {
-    console.log(`${label}: HTTP ${res.status}, retrying`)
-    await new Promise((r) => setTimeout(r, 10_000 * (tries + 1)))
-    res = await call()
-  }
-  if (!res.ok) throw new Error(`${label}: HTTP ${res.status} ${(await res.text()).slice(0, 200).replaceAll(key, "***")}`)
-  const json = (await res.json()) as { candidates?: { content?: { parts?: { inlineData?: { data?: string }; inline_data?: { data?: string } }[] } }[] }
-  const data = json.candidates?.[0]?.content?.parts?.map((p) => p.inlineData?.data ?? p.inline_data?.data).find(Boolean)
-  if (!data) throw new Error(`${label}: no image in the response`)
-  return Buffer.from(data, "base64")
-}
+const jpeg = async (input: Buffer | string, bg: string) => sharp(input).flatten({ background: bg }).jpeg({ quality: 90 }).toBuffer()
+const render = (label: string, text: string, images: Buffer[]) =>
+  renderGeminiImage({ label, model: MODEL, prompt: text, images, aspectRatio: "9:16", imageSize: "2K" })
 
 async function latest(kind: "front" | "back", id: string) {
   // Numbered files only: `barok` must not count `barok-bruiser`'s renders.

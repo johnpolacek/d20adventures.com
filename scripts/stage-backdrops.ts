@@ -11,6 +11,7 @@ import { appendFile, mkdir, readdir, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp from "sharp"
+import { renderGeminiImage } from "./gemini-image"
 
 const MODEL = "gemini-3-pro-image"
 const RAW = process.env.TEXTURE_RAW ?? join(tmpdir(), "d20-textures")
@@ -127,34 +128,17 @@ ${
 
 async function paint(id: string) {
   const b = BACKDROPS[id]
-  const key = process.env.GEMINI_IMAGE_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY
-  if (!key) throw new Error("GEMINI_IMAGE_API_KEY (or GOOGLE_GENERATIVE_AI_API_KEY) is not set")
   const res0 = await fetch(b.ref)
   if (!res0.ok) throw new Error(`${b.ref}: HTTP ${res0.status}`)
   const ref = await sharp(Buffer.from(await res0.arrayBuffer()))
     .resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true })
     .jpeg({ quality: 90 })
     .toBuffer()
-  const body = JSON.stringify({
-    contents: [{ parts: [{ text: prompt(b) }, { inline_data: { mime_type: "image/jpeg", data: ref.toString("base64") } }] }],
-    generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "21:9", imageSize: "4K" } },
-  })
-  const call = () =>
-    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body })
-  let res = await call()
-  for (let tries = 0; (res.status === 429 || res.status === 503) && tries < 5; tries++) {
-    console.log(`${id}: HTTP ${res.status}, retrying`)
-    await new Promise((r) => setTimeout(r, 10_000 * (tries + 1)))
-    res = await call()
-  }
-  if (!res.ok) throw new Error(`${id}: HTTP ${res.status} ${(await res.text()).slice(0, 400).replaceAll(key, "***")}`)
-  const json = (await res.json()) as { candidates?: { content?: { parts?: { inlineData?: { data?: string } }[] } }[] }
-  const data = json.candidates?.[0]?.content?.parts?.map((p) => p.inlineData?.data).find(Boolean)
-  if (!data) throw new Error(`${id}: no image in the response`)
+  const png = await renderGeminiImage({ label: id, model: MODEL, prompt: prompt(b), images: [ref], aspectRatio: "21:9", imageSize: "4K" })
   await mkdir(RAW, { recursive: true })
   const n = (await latest(id)) + 1
   const file = join(RAW, `${id}-backdrop-${n}.png`)
-  await writeFile(file, Buffer.from(data, "base64"))
+  await writeFile(file, png)
   await appendFile(join(RAW, "generations.log"), `${new Date().toISOString()} ${id} backdrop ${MODEL}\n`)
   console.log(file)
 }

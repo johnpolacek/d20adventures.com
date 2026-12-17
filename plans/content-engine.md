@@ -93,8 +93,8 @@ Owner decision, 2026-11-21: keep a record of when each gameplay video is recorde
 
 - `content/queue/videos.json` holds each video's title, recorded time and YouTube link. It syncs with the queue.
 - `pnpm content:video add <url> --at <time>` records one. A time without an offset is Chicago time.
-- `pnpm content:video draft` writes `gameplay-<date>.md`: titles, the changes a player would notice, and 3 to 6 clips, each with a short post and the moment to cut.
-- John marks where each clip is in the video. The draft only knows what changed, not what the camera caught.
+- `pnpm content:video analyze [index] [--file <path>]` watches the YouTube link (or local recording, uploading via `gemini-api files upload` when over 14 MB) with `gemini-api analyze` and prints timestamped clip candidates.
+- `pnpm content:video draft [index] [--file <path>] [--no-watch]` runs `gemini-api analyze` when available and writes `gameplay-<date>.md`: titles, the changes a player would notice, and 3 to 6 clips with short posts and timestamps (falling back to commits alone if analysis is unavailable or skipped with `--no-watch`).
 
 ## Limits to work within
 

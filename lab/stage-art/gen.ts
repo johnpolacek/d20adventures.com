@@ -194,23 +194,41 @@ const imageExt = (b: Buffer) =>
 
 export function nanoArgs(model: string, files: string[], aspect: Aspect, size: "1K" | "2K" | "4K", outPath: string) {
   return [
-    "run",
+    "image",
     "--model",
     model,
-    ...files.flatMap((f) => ["-i", `image:${f}`]),
-    "--response-modality",
-    "image",
+    ...files.flatMap((f) => ["-i", f]),
     "--aspect-ratio",
     aspect,
     "--image-size",
     size,
-    "-o",
+    "--output-mime-type",
+    "image/png",
+    "--out",
     outPath,
-    "-",
+    "--stdin",
+    "--output-format",
+    "json",
+    "--no-interactive",
   ]
 }
 
-// One picture through the `gemini-api` CLI (Interactions API) with Nano Banana 3 and GEMINI_IMAGE_API_KEY.
+// Parses the JSON metadata printed by `gemini-api image --output-format json`.
+export function parseNanoOutput(stdout: string): { path?: string; responseId?: string } {
+  const trimmed = stdout.trim()
+  if (!trimmed) return {}
+  try {
+    const parsed = JSON.parse(trimmed) as { path?: unknown; response_id?: unknown }
+    return {
+      path: typeof parsed.path === "string" ? parsed.path : undefined,
+      responseId: typeof parsed.response_id === "string" ? parsed.response_id : undefined,
+    }
+  } catch {
+    return {}
+  }
+}
+
+// One picture through the `gemini-api` CLI v0.7+ (Interactions API) with Nano Banana 3 and GEMINI_IMAGE_API_KEY.
 export async function nanoPaint(label: string, text: string, images: Buffer[], shape = "landscape 3:2", size: "1K" | "2K" | "4K" = "2K") {
   const { minimalEnv, runBounded } = (await import("../../apps/desktop/runtime/cli.mjs")) as {
     minimalEnv: (inherited?: NodeJS.ProcessEnv) => Record<string, string>
@@ -236,26 +254,32 @@ export async function nanoPaint(label: string, text: string, images: Buffer[], s
     const env = { ...minimalEnv(), GEMINI_API_KEY: key }
     const started = Date.now()
     let result = await runBounded(binary, args, { cwd, env, input: prompt, timeout: 600_000, limit: 16_777_216 })
-    for (let tries = 0; result.code !== 0 && !result.timedOut && /\b(429|503)\b|RESOURCE_EXHAUSTED|UNAVAILABLE/i.test(`${result.stderr}\n${result.stdout}`) && tries < 4; tries++) {
+    // Exit codes: 0 ok, 1 runtime/API error (retryable if transient), 2 usage/validation, 3 auth.
+    for (let tries = 0; result.code === 1 && !result.timedOut && /\b(429|503)\b|RESOURCE_EXHAUSTED|UNAVAILABLE/i.test(`${result.stderr}\n${result.stdout}`) && tries < 4; tries++) {
       console.log(`${label}: gemini-api transient error, retrying`)
       await new Promise((r) => setTimeout(r, 10_000 * (tries + 1)))
       result = await runBounded(binary, args, { cwd, env, input: prompt, timeout: 600_000, limit: 16_777_216 })
     }
     if (result.code !== 0 || result.timedOut || result.oversized) {
       const detail = scrub(`${result.stderr}\n${result.stdout}`.trim().slice(-600), key)
+      if (result.code === 3) throw new Error(`${label}: gemini-api authentication failed (check GEMINI_IMAGE_API_KEY): ${detail}`)
       throw new Error(`${label}: gemini-api exited ${result.code}${result.timedOut ? ", timed out" : ""}: ${detail}`)
     }
-    const saved = existsSync(outPath)
-      ? outPath
-      : (await readdir(cwd))
-          .filter((name) => !inputNames.has(name) && /\.(png|jpe?g|webp)$/i.test(name))
-          .map((name) => join(cwd, name))[0]
+    const meta = parseNanoOutput(result.stdout)
+    const saved =
+      meta.path && existsSync(meta.path)
+        ? meta.path
+        : existsSync(outPath)
+          ? outPath
+          : (await readdir(cwd))
+              .filter((name) => !inputNames.has(name) && /\.(png|jpe?g|webp)$/i.test(name))
+              .map((name) => join(cwd, name))[0]
     if (!saved) {
       const detail = scrub(`${result.stderr}\n${result.stdout}`.trim().slice(-400), key)
       throw new Error(`${label}: gemini-api wrote no image file${detail ? `: ${detail}` : ""}`)
     }
     const png = await sharp(await readFile(saved)).png().toBuffer()
-    await log(`${label} gemini-api ${model} ${aspect} ${size} ${((Date.now() - started) / 1000).toFixed(0)} s`)
+    await log(`${label} gemini-api ${model} ${aspect} ${size} ${((Date.now() - started) / 1000).toFixed(0)} s${meta.responseId ? ` ${meta.responseId}` : ""}`)
     return png
   } finally {
     await rm(cwd, { recursive: true, force: true }).catch(() => {})
