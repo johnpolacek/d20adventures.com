@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 530" width="1440" height="530" role="img" aria-labelledby="title desc">
+  <title id="title">The catacombs below Kordavos, encounters 40 through 46</title>
+  <desc id="desc">Follow the stairs past the powder and through the fork to a seamless wall. The wall becomes the iron door. Either cross the hall by its center or fallen columns, or use the concealed stair beside the door. Both ways meet before the single temple entrance. Joran comes out of the alcove in the same room.</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#26323b" stroke-width="1"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#ffcd83"/>
+    </marker>
+    <style>
+      text {font-family:Arial,sans-serif;fill:#f5f1e8;font-size:18px}
+      .title {font-family:Georgia,serif;font-size:32px}
+      .label {font-weight:bold;font-size:19px}
+      .dim {fill:#b5c6d0;font-size:16px}
+      .note {font-weight:bold;font-size:14px;letter-spacing:1.6px;fill:#96dddf}
+      .leader {stroke:#97aab4;stroke-width:1.4;fill:none}
+      .room {stroke:#a2b1b9;stroke-width:2;fill:#374958}
+      .route {stroke:#ffcd83;stroke-width:3;marker-end:url(#arrow);fill:none}
+      .hidden {stroke:#81e0e2;stroke-width:3;stroke-dasharray:8 6;fill:none}
+    </style>
+    <g id="oak" fill="#182937" stroke="#def0f6" stroke-width="1.6">
+      <circle r="7"/><path d="M-4 0H4M0-4V4"/>
+    </g>
+    <g id="cask" fill="#ffcd83" stroke="#241e1a" stroke-width="1"><circle r="4"/></g>
+    <g id="cut" stroke="#f6efe1" stroke-width="2.4"><path d="M-9 15L1-15M-1 15L9-15"/></g>
+  </defs>
+  <rect width="1440" height="530" fill="#111b24"/>
+  <rect width="1440" height="530" fill="url(#grid)"/>
+  <text class="title" x="38" y="48">Beneath Blackthorn Garden</text>
+  <text class="dim" x="39" y="76">Follow the party left to right. Room footprints are approximate. Travel between them is compressed.</text>
+  <text class="note" x="1400" y="44" text-anchor="end">KORDAVOS  /  STAGE PLAN</text>
+  <!-- Proposed branch skirts the outside of the hall, below the main approach. -->
+  <path class="hidden" d="M621 227L621 166Q621 129 658 129H1021Q1058 129 1058 166V245"/>
+  <path d="M635 136L645 148M648 131L653 145M662 129V143M673 129V143M684 129V143M695 129V143" stroke="#81e0e2" stroke-width="2"/>
+  <text class="note" x="837" y="116" text-anchor="middle">PRIEST-LATCH  /  HIDDEN STAIR TO 45</text>
+  <!-- Local -Z points right, +X down. Each metre of room occupies eight units. -->
+  <g stroke="#91a3ad" stroke-width="24" fill="none" stroke-linejoin="round">
+    <path id="bores" d="M48 273H316L359 284L405 273H470L560 221L606 217L642 245H765M470 273L574 333L635 341"/>
+    <path id="neck" d="M957 245H1096" stroke-width="16"/>
+  </g>
+  <use href="#bores" stroke="#354753" stroke-width="20" stroke-linejoin="round" fill="none"/>
+  <use href="#neck" stroke="#455f70" stroke-width="12" fill="none"/>
+  <circle class="room" cx="213" cy="273" r="56"/>
+  <circle class="room" cx="470" cy="273" r="42"/>
+  <ellipse class="room" cx="855" cy="245" rx="120" ry="80"/>
+  <path class="room" d="M1095 238V173H1335V317H1095V252" style="fill:#486174;stroke:#ddecf2"/>
+  <g stroke="#b4c1cb" stroke-width="2"><path d="M48 263V283M56 263V283M64 263V283M72 263V283M80 263V283M88 263V283"/></g>
+  <path class="route" d="M93 273H163"/>
+  <g fill="#1d2833" stroke="#b7c6ca" stroke-width="1.5">
+    <rect x="185" y="244" width="11" height="11"/><rect x="230" y="244" width="11" height="11"/>
+    <rect x="185" y="291" width="11" height="11"/><rect x="230" y="291" width="11" height="11"/>
+  </g>
+  <path d="M195 254L204 268L195 292L210 286L231 292L232 274L231 254L255 265L250 272L255 281L244 286" stroke="#ff985a" stroke-width="2" fill="none"/>
+  <use href="#cask" x="195" y="254"/><use href="#cask" x="195" y="292"/><use href="#cask" x="231" y="254"/><use href="#cask" x="231" y="292"/><use href="#cask" x="255" y="265"/><use href="#cask" x="255" y="281"/>
+  <path class="route" d="M264 273H316L359 284L405 273H437"/>
+  <use href="#cut" x="125" y="273"/>
+  <use href="#cut" x="998" y="129"/>
+  <use href="#cut" x="356" y="283"/>
+  <path d="M456 241L444 208L420 194" stroke="#354753" stroke-width="15" fill="none"/>
+  <path d="M456 241L444 208L420 194" stroke="#adbdc6" stroke-width="2" fill="none" stroke-dasharray="4 4"/>
+  <path class="route" d="M466 269L560 221L606 217L629 235"/>
+  <path d="M447 302L453 293L459 302L453 311Z" fill="#89e9f5"/>
+  <path d="M636 254L648 236" stroke="#080f18" stroke-width="9"/>
+  <path d="M636 254L648 236" stroke="#86edef" stroke-width="2"/>
+  <path class="route" d="M654 245H963M981 245H1130"/>
+  <use href="#cut" x="694" y="245"/>
+  <use href="#cut" x="1027" y="245"/>
+  <path d="M768 239Q837 155 946 237" fill="none" stroke="#ffcd83" stroke-width="2.7" stroke-dasharray="3 5"/>
+  <path d="M800 194L820 186M827 185L857 179M866 181L880 186M893 188L917 199" stroke="#9caab1" stroke-width="7"/>
+  <g fill="none" stroke="#c9d7db" stroke-width="2">
+    <path d="M875 206l9 6m-11-2l9 6M891 274l9 6m-11-2l9 6M923 234l9 6m-11-2l9 6"/>
+  </g>
+  <circle cx="1058" cy="245" r="6" fill="#81e0e2" stroke="#173039" stroke-width="2"/>
+  <g>
+    <use href="#oak" x="1135" y="202"/><use href="#oak" x="1183" y="202"/><use href="#oak" x="1231" y="202"/><use href="#oak" x="1279" y="202"/>
+    <use href="#oak" x="1135" y="288"/><use href="#oak" x="1183" y="288"/><use href="#oak" x="1231" y="288"/><use href="#oak" x="1279" y="288"/>
+  </g>
+  <circle cx="1239" cy="245" r="27" stroke="#dfedf3" fill="none" stroke-width="2"/>
+  <circle cx="1239" cy="245" r="21" stroke="#dfedf3" fill="none"/>
+  <rect x="1233" y="234" width="12" height="22" fill="#ebf6f5"/>
+  <path d="M1318 267V295H1290V267Z" fill="#192837"/>
+  <path class="route" d="M1148 245H1190"/>
+  <path d="M1295 280Q1260 278 1231 276T1210 249" stroke="#e7f2ff" stroke-width="2.5" fill="none"/>
+  <circle cx="1210" cy="248" r="5" fill="#e7f2ff"/>
+  <path class="leader" d="M71 258V194M213 211V179M420 181V176M621 257V288H564M453 315V354M855 332V355M1058 258V349M1210 167V130M1320 284H1369V350"/>
+  <text class="label" x="38" y="163">40  Grate</text>
+  <text class="dim" x="38" y="185">Stairs down</text>
+  <text class="label" x="159" y="149">41  Powder</text>
+  <text class="dim" x="159" y="171">Six kegs, one fuse</text>
+  <text class="label" x="363" y="137">42  Labyrinth</text>
+  <text class="dim" x="373" y="170">West spur</text>
+  <text class="dim" x="560" y="378">East spur</text>
+  <text class="dim" x="391" y="378">Crystals</text>
+  <text class="label" x="562" y="309">43  Iron door</text>
+  <text class="label" x="855" y="378" text-anchor="middle">44  Big Empty</text>
+  <text class="dim" x="855" y="402" text-anchor="middle">Cross the dust or skirt the columns</text>
+  <text class="dim" x="1058" y="373" text-anchor="middle">Shared landing</text>
+  <text class="label" x="1210" y="116" text-anchor="middle">45  Temple  /  46  Confrontation</text>
+  <text class="dim" x="1398" y="374" text-anchor="end">Joran leaves the alcove</text>
+  <text class="dim" x="1398" y="398" text-anchor="end">and rounds the altar</text>
+  <path d="M38 441H1402" stroke="#49606f"/>
+  <path class="route" d="M40 481H85"/>
+  <text x="100" y="487">Main route</text>
+  <path class="hidden" d="M267 481H318"/>
+  <text x="334" y="487">Concealed bypass</text>
+  <use href="#cut" x="566" y="481"/>
+  <text x="594" y="487">Cut between sets</text>
+  <text class="dim" x="1400" y="487" text-anchor="end">42 and 43 share the fork. 45 and 46 share one nave.</text>
+</svg>

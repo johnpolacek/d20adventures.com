@@ -350,7 +350,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 41. Into the Catacombs
 
-- [ ] Played look for `catacombs-powder`
+- [ ] Played look for `catacombs-powder` ([shared plan and route map for encounters 41 to 46](kordavos-catacombs.md))
 - [ ] Figure: A Covenant rogue `covenant-rogue`
 - [ ] Figure: A Covenant rogue `covenant-rogue-2`
 - [ ] Figure: A Covenant cultist `covenant-cultist`
