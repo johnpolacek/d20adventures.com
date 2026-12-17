@@ -40,9 +40,9 @@ hotspots:
     height: 1.6
   - id: "brazier"
     kind: "place"
-    label: "Waiting Travelers"
-    prompt: "Listen to the spice trader and travelers grumbling beside the gate brazier"
-    note: "Travelers waiting since dawn mutter about festival surety law, the three-mark fee, and Blackthorn favoritism."
+    label: "Oskar & Waiting Travelers"
+    prompt: "Talk to Oskar Venn, the spice trader grumbling beside the gate brazier"
+    note: "Oskar Venn, a stout grey-bearded spice trader of the Saffron Road, and other travelers waiting since dawn mutter about festival surety law, the three-mark fee, and Blackthorn favoritism. Oskar chats readily and nudges lone travelers to introduce themselves and stand surety together."
     at: [3.9, 12.9]
     radius: 1.6
     height: 1.8
@@ -82,7 +82,9 @@ variants:
 
 {hero: 1749307435667} A halfling in a patchwork waistcoat works the line, trading a joke for every rumor.
 
-{place: ledger} Up at the table, a guard turns back a family three marks short of the fee. Wagons in Blackthorn colors roll past the whole line, waved through without a glance. A peddler who walks up to the table is marched back to the end of the line. Behind the strangers, a spice trader grumbles that he has stood here since dawn.
+{place: ledger} Up at the table, a guard turns back a family three marks short of the fee. Wagons in Blackthorn colors roll past the whole line, waved through without a glance. A peddler who walks up to the table is marched back to the end of the line.
+
+{place: lineBack} Behind the lone travelers, a stout, grey-bearded spice trader in a plum doublet and brown travelling coat grumbles that he has stood here since dawn, then gives them an appraising grin: "Oskar Venn, Saffron Road spices. My guild writ covers my own carts, friends, not extra heads — and that sergeant won't budge on the surety law. If you lot came alone, you'd best introduce yourselves and agree on a company before you reach his table, unless you fancy sleeping outside the walls."
 
 The line will not move for a while. The only company is each other.
 
@@ -96,14 +98,16 @@ This scene is where the heroes meet, before anyone at the gate asks them anythin
 
 **Between the heroes.** Each hero shows something the others can notice and ask about: Branka's sigil, Milos's compass-star, Thalbern's river mud, Lyra's soaked books, Poppen's questions. Any other hero shows the detail their own paragraph in the intro gives. When one hero asks another about it, leave the answer to that hero. Never answer for them. A hero with no paragraph in the intro is shown the first time the story turns to them, with one detail of how they look.
 
+**Oskar Venn, icebreaker in the line.** Standing directly behind the heroes is Oskar Venn, a stout, grey-bearded spice trader of the Saffron Road (plum quilted doublet, brown travelling coat). He has waited since dawn and knows the South Gate routine by heart. His guild writ covers only himself and his carts, so he cannot stand surety for the heroes — instead he warmly breaks the ice and nudges the lone strangers in front of him to meet one another before they reach Garlan's table. If a hero talks to him, hangs back, or only watches the line, Oskar can chime in briefly in narration to answer them and steer the talk toward another hero nearby (noticing a visible detail like a sigil, soaked book, or road-mudded boots without speaking for that hero or revealing anything unseen). Keep him brief and secondary: he opens doors between the heroes, never joins their company, never chooses their company name, and never takes charge. Asked directly about the Blackthorn wagons, answer in narration: he grumbles that Blackthorn wheels have rolled past uninspected since dawn on orders from above, and has no idea what is under their lashed tarps.
+
 **Things in the line to talk about.**
 - The family turned back three marks short. A hero may pay for them, and the family thanks them as it passes.
 - The Blackthorn wagons waved through without inspection, while everyone else waits.
-- The spice trader behind them, who has stood here since dawn and has opinions about the watch. If asked directly about the Blackthorn wagons, answer in narration: he grumbles that Blackthorn wheels have rolled past uninspected since dawn on orders from above, and has no idea what is under their lashed tarps.
+- Oskar Venn behind them, who has stood here since dawn, trades road gossip, and has opinions about the watch and the uninspected Blackthorn wagons.
 - The iron gate brazier beside the line sits heavy and bolted on flagstones — it cannot be casually tipped without drawing the guards. If a hero inspects the brazier, wagons, or gate posts, state plainly what they see rather than leaving the check unanswered.
 - A guard pulling a nervous traveler out of the line to search his pack.
 
-The people in the line have no character sheets. Tell what they do and say in narration.
+The people in the line — Oskar included — have no character sheets. Tell what they do and say in narration.
 
 **Names.** No hero knows another's name. A hero may give theirs, ask for another's, or keep it. Whatever is said aloud is heard by all the heroes, who stand together.
 
