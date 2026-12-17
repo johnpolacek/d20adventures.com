@@ -4,9 +4,10 @@
 // Completely hidden when idle so the stage art breathes untouched.
 
 import { ArrowUpRight, Compass, Eye, MessageSquare } from "../pen-icons"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "../button"
 import { cn } from "../utils"
+import { layoutStageLabels } from "./stage-hotspots-layout"
 
 export interface StageLabelAnchor {
   x: number
@@ -57,6 +58,7 @@ export function StageHotspots({
   onSelect: (item: StageLabelItem) => void
 }) {
   const active = revealed ? items : hoveredKey ? items.filter((item) => item.key === hoveredKey) : []
+  const rootRef = useRef<HTMLDivElement>(null)
   const [coords, setCoords] = useState<Record<string, StageLabelAnchor>>({})
   const [pillHovered, setPillHovered] = useState<string | null>(null)
 
@@ -75,11 +77,25 @@ export function StageHotspots({
     }
     let frame = 0
     const tick = () => {
-      const next: Record<string, StageLabelAnchor> = {}
+      const raw: Array<{ key: string; x: number; y: number }> = []
       for (const item of active) {
         const pt = item.anchor()
         if (pt && pt.visible) {
-          next[item.key] = { x: Math.round(pt.x), y: Math.round(pt.y), visible: true }
+          raw.push({ key: item.key, x: Math.round(pt.x), y: Math.round(pt.y) })
+        }
+      }
+      const next: Record<string, StageLabelAnchor> = {}
+      if (revealed && raw.length > 0) {
+        const w = rootRef.current?.clientWidth || (typeof window !== "undefined" ? window.innerWidth : 1280)
+        const h = rootRef.current?.clientHeight || (typeof window !== "undefined" ? window.innerHeight : 800)
+        const laid = layoutStageLabels(raw, { width: w, height: h, compact })
+        for (const r of raw) {
+          const p = laid[r.key] ?? r
+          next[r.key] = { x: p.x, y: p.y, visible: true }
+        }
+      } else {
+        for (const r of raw) {
+          next[r.key] = { x: r.x, y: r.y, visible: true }
         }
       }
       setCoords((prev) => (sameCoords(prev, next) ? prev : next))
@@ -87,37 +103,45 @@ export function StageHotspots({
     }
     tick()
     return () => cancelAnimationFrame(frame)
-  }, [revealed, hoveredKey, items])
+  }, [revealed, hoveredKey, items, compact])
 
   if (!active.length) return null
 
+  const visibleItems = active.filter((item) => Boolean(coords[item.key]))
+  const offscreenItems = revealed ? active.filter((item) => !coords[item.key]) : []
+
+  const pillClasses = (isHovered: boolean, showPrompt: boolean) =>
+    cn(
+      "inline-flex flex-col items-start border bg-panel/95 font-serif text-foreground/95 shadow-[0_4px_14px_#0009] transition-[border-color,background-color,scale] duration-150",
+      showPrompt ? "max-w-[240px] gap-0.5 rounded-xl text-left" : "rounded-full",
+      compact ? (showPrompt ? "px-2.5 py-1.5 text-2xs" : "px-2.5 py-0.5 text-2xs") : showPrompt ? "px-3 py-1.5 text-xs" : "px-3 py-1 text-xs",
+      isHovered ? "border-accent/45 bg-panel/92" : "border-accent/25 hover:border-accent/55 hover:bg-panel/92"
+    )
+
+  const pillContent = (item: StageLabelItem, showPrompt: boolean) => (
+    <>
+      <span className="inline-flex items-center gap-1.5">
+        <LabelIcon kind={item.kind} />
+        <span>{item.label}</span>
+      </span>
+      {showPrompt && <span className={cn("whitespace-normal font-sans leading-snug text-muted-foreground", compact ? "text-[10px]" : "text-[11px]")}>{item.prompt}</span>}
+    </>
+  )
+
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-      {active.map((item) => {
+    <div ref={rootRef} className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+      {visibleItems.map((item) => {
         const pt = coords[item.key]
         if (!pt) return null
         const isHovered = item.key === hoveredKey || item.key === pillHovered
         const showPrompt = Boolean(item.prompt && (!revealed || isHovered))
-        const base = cn(
-          "inline-flex flex-col items-start border bg-panel/95 font-serif text-foreground/95 shadow-[0_4px_14px_#0009] transition-[border-color,background-color,scale] duration-150",
-          showPrompt ? "max-w-[240px] gap-0.5 rounded-xl text-left" : "rounded-full",
-          compact ? (showPrompt ? "px-2.5 py-1.5 text-2xs" : "px-2.5 py-0.5 text-2xs") : showPrompt ? "px-3 py-1.5 text-xs" : "px-3 py-1 text-xs",
-          isHovered ? "border-accent/45 bg-panel/92" : "border-accent/25 hover:border-accent/55 hover:bg-panel/92"
-        )
+        const base = pillClasses(isHovered, showPrompt)
         const style = {
           left: `${Math.round(pt.x)}px`,
           top: `${Math.round(pt.y)}px`,
           transform: "translate(-50%, -115%)",
         }
-        const content = (
-          <>
-            <span className="inline-flex items-center gap-1.5">
-              <LabelIcon kind={item.kind} />
-              <span>{item.label}</span>
-            </span>
-            {showPrompt && <span className={cn("whitespace-normal font-sans leading-snug text-muted-foreground", compact ? "text-[10px]" : "text-[11px]")}>{item.prompt}</span>}
-          </>
-        )
+        const content = pillContent(item, showPrompt)
         if (!revealed) {
           return (
             <div key={item.key} className="pointer-events-none absolute" style={style}>
@@ -139,6 +163,34 @@ export function StageHotspots({
           </div>
         )
       })}
+      {offscreenItems.length > 0 && (
+        <div
+          className={cn(
+            "pointer-events-none absolute flex flex-col items-end gap-1.5 overflow-y-auto",
+            compact ? "top-12 right-4 max-h-[calc(100vh-112px)]" : "top-[78px] right-10 max-h-[calc(100vh-220px)]"
+          )}
+        >
+          <span className="font-sans text-4xs font-medium tracking-label text-accent/85 uppercase [text-shadow:0_1px_6px_#000]">
+            {visibleItems.length > 0 ? "Out of view" : "Around you"}
+          </span>
+          {offscreenItems.map((item) => {
+            const isHovered = item.key === hoveredKey || item.key === pillHovered
+            const showPrompt = Boolean(item.prompt && isHovered)
+            return (
+              <div
+                key={item.key}
+                className="pointer-events-auto"
+                onPointerEnter={() => setPillHovered(item.key)}
+                onPointerLeave={() => setPillHovered((k) => (k === item.key ? null : k))}
+              >
+                <Button variant="plain" type="button" onClick={() => onSelect(item)} className={cn(pillClasses(isHovered, showPrompt), "active:scale-95")}>
+                  {pillContent(item, showPrompt)}
+                </Button>
+              </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

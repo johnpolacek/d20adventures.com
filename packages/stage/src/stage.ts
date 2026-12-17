@@ -6,6 +6,7 @@ import type { Footprint } from "./builders/types"
 import { type ActiveTakeMove, CameraController } from "./camera-controller"
 import { ScreenCurtain } from "./curtain"
 import { HandPropCoordinator } from "./hand-props"
+import { pickInspectShot } from "./inspect-view"
 import { type BodyAct, type EffectEnd, type EffectEvent, type EffectKind, Effects, type Element, type PropKind, propMesh, type Shot, type SoundCue, stereoPan } from "./effects"
 import type { CrowdLibrary, CrowdLibraryMeta } from "./figures/cards"
 import { SLUNG } from "./figures/clips"
@@ -2882,6 +2883,22 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   projectHotspot(id: string) {
     const entry = this.hotspots.get(id)
     return entry ? this.projectPoint(entry.anchor) : null
+  }
+  /** Picks a named view that frames registered hotspots (and optional cast members) when the current camera leaves them out of view. */
+  inspectShot(castIds: readonly string[] = [], preferSwitch = false): string | null {
+    const points: THREE.Vector3[] = []
+    for (const { anchor } of this.hotspots.values()) points.push(anchor)
+    for (const id of castIds) {
+      const head = this.standees.head(id)
+      if (head) points.push(head)
+    }
+    return pickInspectShot(this.shots, points, this.camera, (fov) => this.lens(fov), { preferSwitch })
+  }
+  /** Picks a named view that frames one registered hotspot when the current camera leaves it out of view. */
+  shotForHotspot(id: string): string | null {
+    const entry = this.hotspots.get(id)
+    if (!entry) return null
+    return pickInspectShot(this.shots, [entry.anchor], this.camera, (fov) => this.lens(fov))
   }
   /** Shows a restrained warm ground halo under the currently hovered target, or hides it when idle. */
   setHovered(target: PickedTarget | null) {

@@ -1456,6 +1456,18 @@ export function StagePlay(props: {
     }
     return items
   }, [stage, turn, stageHotspots])
+  useEffect(() => {
+    setRevealPinned(false)
+  }, [shown?.encounterId])
+  const toggleInspect = useCallback(() => {
+    const next = !revealPinned
+    setRevealPinned(next)
+    if (!next || !stage) return
+    const npcCastIds = stageLabels.filter((l) => l.kind === "npc" && l.key.startsWith("cast:")).map((l) => l.key.slice(5))
+    const preferSwitch = choreographerRef.current?.camera.phase === "actor"
+    const viewId = stage.inspectShot(npcCastIds, preferSwitch)
+    if (viewId) choreographerRef.current?.selectShot(viewId)
+  }, [revealPinned, stage, stageLabels])
   // Shows one character's sheet, or examines them. One takes the other's place.
   const openSheet = useCallback((id: string) => {
     setExamineId(null)
@@ -1570,6 +1582,8 @@ export function StagePlay(props: {
       if (picked.kind === "hotspot") {
         const spot = stageHotspots.find((h) => h.id === picked.id)
         if (!spot) return
+        const viewId = stage?.shotForHotspot(spot.id)
+        if (viewId) choreographerRef.current?.selectShot(viewId)
         if (canClickToActRef.current) {
           setReplyTarget({ id: spot.id, kind: spot.kind, label: spot.label })
           setDraft(spot.prompt)
@@ -1723,6 +1737,7 @@ export function StagePlay(props: {
           setOpen(null)
           setCardId(null)
           setExamineId(null)
+          setRevealPinned(false)
           onEscape?.()
           return
         case "toggle-hidden":
@@ -2238,7 +2253,7 @@ export function StagePlay(props: {
         <>
           {props.actions}
           {stage && stageLabels.length > 0 && (
-            <Pill variant={revealPinned || altHeld ? "primary" : "outline"} onClick={() => setRevealPinned((v) => !v)}>
+            <Pill variant={revealPinned || altHeld ? "primary" : "outline"} aria-pressed={revealPinned || altHeld} onClick={toggleInspect}>
               Inspect
             </Pill>
           )}
