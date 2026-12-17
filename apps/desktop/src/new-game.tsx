@@ -760,12 +760,13 @@ function DifficultyPicker(props: { difficulty: DifficultyMode; onDifficulty: (mo
 function GameMaster(props: { providers: string[]; models: Record<string, GmModel>; provider: string; pickedModel?: string; onProvider: (p: string, model?: string) => void }) {
   const [open, setOpen] = useState(false)
   if (!props.providers.length) return null
-  type Choice = { key: string; provider: string; model?: string; name: string; effort?: string }
+  type Choice = { key: string; provider: string; model?: string; name: string; effort?: string; source?: string }
   const choices = props.providers.flatMap((p): Choice[] => {
     const effort = props.models[p]?.effort
+    const source = props.models[p]?.source
     const options = props.models[p]?.options
-    if (options?.length) return options.map((o) => ({ key: `${p}:${o.value}`, provider: p, model: o.value, name: o.name, effort }))
-    return [{ key: p, provider: p, model: undefined, name: props.models[p]?.name ?? CLI[p] ?? p, effort }]
+    if (options?.length) return options.map((o) => ({ key: `${p}:${o.value}`, provider: p, model: o.value, name: o.name, effort, source }))
+    return [{ key: p, provider: p, model: undefined, name: props.models[p]?.name ?? CLI[p] ?? p, effort, source }]
   })
   // Before a pick, a provider with options defaults to the model its CLI reports as active/default.
   const providerDefault = props.models[props.provider]?.options?.find((o) => o.name === props.models[props.provider]?.name)?.value
@@ -775,7 +776,7 @@ function GameMaster(props: { providers: string[]; models: Record<string, GmModel
       <span className="truncate">{c.name}</span>
       {c.effort && <span className="shrink-0 text-sm text-white/60">{c.effort} effort</span>}
       {(c.provider === "opencode" || c.provider === "lmstudio" || c.provider === "ollama" || c.provider === "openai") && c.model && (
-        <span className="ml-auto shrink-0 font-mono text-3xs uppercase tracking-label text-white/50">{CLI[c.provider]}</span>
+        <span className="ml-auto shrink-0 font-mono text-3xs uppercase tracking-label text-white/50">{c.source ?? CLI[c.provider]}</span>
       )}
     </>
   )

@@ -27,7 +27,23 @@ import { join } from "node:path"
 export const HTTP_PROVIDERS = ["lmstudio", "ollama", "openai"]
 export const DEFAULT_LMSTUDIO_URL = "http://127.0.0.1:1234/v1"
 export const DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434/v1"
+export const DEFAULT_OPENROUTER_URL = "https://openrouter.ai/api/v1"
+export const OPENROUTER_FEATURED = [
+  { id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
+  { id: "qwen/qwen4-max", name: "Qwen4 Max" },
+  { id: "minimax/minimax-m4", name: "MiniMax M4" },
+  { id: "google/gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite" },
+]
 export const DEFAULT_SAMPLING = { temperature: 0.7, topP: 0.95 }
+
+export function isOpenRouterUrl(baseUrl) {
+  try {
+    const host = new URL(baseUrl).hostname.toLowerCase()
+    return host === "openrouter.ai" || host.endsWith(".openrouter.ai")
+  } catch {
+    return false
+  }
+}
 
 const REASONING_EFFORT = { off: "none", on: "medium", low: "low", medium: "medium", high: "high" }
 const FAMILY_TAGS = [
@@ -134,12 +150,16 @@ export function readOpenAiConfig(dataDir, env = process.env) {
       } catch {}
     }
   }
-  const envUrl = env.D20_OPENAI_BASE_URL?.trim() || (env.OPENAI_API_KEY?.trim() ? "https://api.openai.com/v1" : "")
+  const envUrl =
+    env.D20_OPENAI_BASE_URL?.trim() ||
+    (env.OPENAI_API_KEY?.trim() ? "https://api.openai.com/v1" : "") ||
+    (env.OPENROUTER_API_KEY?.trim() ? DEFAULT_OPENROUTER_URL : "")
   if (envUrl) {
+    const fromOpenRouter = !env.D20_OPENAI_BASE_URL?.trim() && !env.OPENAI_API_KEY?.trim() && Boolean(env.OPENROUTER_API_KEY?.trim())
     return {
       baseUrl: stripTrailingSlash(envUrl),
-      apiKey: env.D20_OPENAI_API_KEY?.trim() || env.OPENAI_API_KEY?.trim() || undefined,
-      model: env.D20_OPENAI_MODEL?.trim() || undefined,
+      apiKey: env.D20_OPENAI_API_KEY?.trim() || env.OPENAI_API_KEY?.trim() || env.OPENROUTER_API_KEY?.trim() || undefined,
+      model: env.D20_OPENAI_MODEL?.trim() || (fromOpenRouter ? OPENROUTER_FEATURED[0].id : undefined),
     }
   }
   return null
@@ -237,6 +257,7 @@ export function asModelList(payload) {
       if (!isRecord(row) || typeof row.id !== "string" || !row.id) continue
       out.push({
         id: row.id,
+        name: typeof row.name === "string" && row.name.trim() ? row.name.trim() : undefined,
         state: typeof row.state === "string" ? row.state : undefined,
         type: typeof row.type === "string" ? row.type : undefined,
         loaded: typeof row.loaded === "boolean" ? row.loaded : undefined,
@@ -1204,6 +1225,21 @@ export class OpenAiCompatibleSession {
       provider: this.provider,
     })
     const chat = list.filter((m) => !isNonChatModel(m))
+    if (isOpenRouterUrl(validBaseUrl)) {
+      const byId = new Map(chat.map((m) => [m.id, m]))
+      const featured = OPENROUTER_FEATURED.filter((m) => !byId.size || byId.has(m.id))
+      const options = (featured.length ? featured : OPENROUTER_FEATURED).map((m) => ({ value: m.id, name: m.name }))
+      const explicit = this.asked ?? this.endpoint.model
+      if (explicit && !options.some((o) => o.value === explicit)) {
+        options.unshift({ value: explicit, name: byId.get(explicit)?.name ?? explicit })
+      }
+      const chosen = (explicit && options.find((o) => o.value === explicit)) || options[0]
+      return {
+        name: chosen?.name ?? "OpenRouter",
+        source: "OpenRouter",
+        ...(options.length ? { options } : {}),
+      }
+    }
     const picked = pickSingleChatModel(chat, this.asked ?? this.endpoint.model)
     const sorted = picked
       ? [chat.find((m) => m.id === picked), ...chat.filter((m) => m.id !== picked)].filter(Boolean)

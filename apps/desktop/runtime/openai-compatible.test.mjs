@@ -433,3 +433,50 @@ test("OpenAiCompatibleSession over real mock HTTP downgrades response_format, ha
     await server.close()
   }
 })
+
+test("readOpenAiConfig supports OPENROUTER_API_KEY fallback and OpenRouter describe curates D20 Bench models", async () => {
+  const fromOr = readOpenAiConfig(undefined, { OPENROUTER_API_KEY: "sk-or-test" })
+  assert.deepEqual(fromOr, {
+    baseUrl: "https://openrouter.ai/api/v1",
+    apiKey: "sk-or-test",
+    model: "deepseek/deepseek-v4.1-flash",
+  })
+  // Explicit OPENAI_API_KEY takes precedence over OPENROUTER_API_KEY.
+  const fromOpenAi = readOpenAiConfig(undefined, { OPENAI_API_KEY: "sk-oa", OPENROUTER_API_KEY: "sk-or-test" })
+  assert.equal(fromOpenAi?.baseUrl, "https://api.openai.com/v1")
+
+  const fakeCatalog = [
+    ...Array.from({ length: 120 }, (_, i) => ({ id: `noise/model-${i}`, name: `Noise ${i}` })),
+    { id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek: DeepSeek V4.1 Flash" },
+    { id: "qwen/qwen4-max", name: "Qwen: Qwen4 Max" },
+    { id: "minimax/minimax-m4", name: "MiniMax: MiniMax M4" },
+    { id: "google/gemini-3.5-flash-lite", name: "Google: Gemini 3.5 Flash Lite" },
+    { id: "moonshotai/kimi-k3", name: "Moonshot: Kimi K3" },
+  ]
+  const fakeFetch = async () => new Response(JSON.stringify({ data: fakeCatalog }), { status: 200, headers: { "content-type": "application/json" } })
+
+  const session = new OpenAiCompatibleSession("openai", process.cwd(), "", undefined, undefined, {
+    env: { OPENROUTER_API_KEY: "sk-or-test" },
+    fetch: fakeFetch,
+  })
+  assert.deepEqual(await session.describe(), {
+    name: "DeepSeek V4.1 Flash",
+    source: "OpenRouter",
+    options: [
+      { value: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
+      { value: "qwen/qwen4-max", name: "Qwen4 Max" },
+      { value: "minimax/minimax-m4", name: "MiniMax M4" },
+      { value: "google/gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite" },
+    ],
+  })
+
+  // A user-specified OpenRouter model outside the featured list is prepended with its catalog name.
+  const custom = new OpenAiCompatibleSession("openai", process.cwd(), "", "moonshotai/kimi-k3", undefined, {
+    env: { OPENROUTER_API_KEY: "sk-or-test" },
+    fetch: fakeFetch,
+  })
+  const desc = await custom.describe()
+  assert.equal(desc.name, "Moonshot: Kimi K3")
+  assert.equal(desc.options[0].value, "moonshotai/kimi-k3")
+  assert.equal(desc.options.length, 5)
+})

@@ -35,7 +35,7 @@ export const suggest = (turnId: string, characterId: string) =>
 // Creator playtester commands: run isolated persona playthroughs, propose encounter diffs, and re-test patched scenes.
 export const playtest = (command: PlaytestCommand) => invoke<PlaytestResponse>("playtest_command", { command })
 // The model a CLI runs as the GM, and its effort. Rust runs it outside the game lock too.
-export type GmModel = { name?: string; effort?: string; options?: { value: string; name: string }[] }
+export type GmModel = { name?: string; effort?: string; source?: string; options?: { value: string; name: string }[] }
 export const gmModel = (provider: string) => invoke<{ model?: GmModel }>("model_command", { provider })
 // Rust adds the Keychain token, so the webview never sends or sees it.
 type AccountRequest = AccountCommand extends infer C ? (C extends { token?: string } ? Omit<C, "token"> : never) : never

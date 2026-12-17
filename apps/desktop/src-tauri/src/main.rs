@@ -695,6 +695,42 @@ const PLATFORM_ENV: &[&str] = &[
 ];
 #[cfg(target_os = "macos")]
 const PLATFORM_ENV: &[&str] = &[];
+#[cfg(debug_assertions)]
+fn dev_env_var(key: &str) -> Option<String> {
+    if let Ok(value) = std::env::var(key) {
+        let trimmed = value.trim();
+        if !trimmed.is_empty() {
+            return Some(trimmed.to_string());
+        }
+    }
+    let env_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../.env.local");
+    let raw = std::fs::read_to_string(env_path).ok()?;
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let body = trimmed.strip_prefix("export ").unwrap_or(trimmed).trim_start();
+        let Some((name, rest)) = body.split_once('=') else {
+            continue;
+        };
+        if name.trim() != key {
+            continue;
+        }
+        let val = rest.trim();
+        let unquoted = if (val.starts_with('"') && val.ends_with('"') && val.len() >= 2)
+            || (val.starts_with('\'') && val.ends_with('\'') && val.len() >= 2)
+        {
+            &val[1..val.len() - 1]
+        } else {
+            val
+        };
+        if !unquoted.is_empty() {
+            return Some(unquoted.to_string());
+        }
+    }
+    None
+}
 // A Node process for one of the bundled runtime scripts, with a minimal environment.
 fn runtime_command(
     app: &tauri::AppHandle,
@@ -721,8 +757,12 @@ fn runtime_command(
         .stdin(Stdio::piped())
         .stderr(Stdio::null())
         .kill_on_drop(true);
-    if cfg!(debug_assertions) {
+    #[cfg(debug_assertions)]
+    {
         command.env("D20_DEV_BUILD", "1");
+        if let Some(key) = dev_env_var("OPENROUTER_API_KEY") {
+            command.env("OPENROUTER_API_KEY", key);
+        }
     }
     // No console window flashes up for it on Windows.
     #[cfg(windows)]
