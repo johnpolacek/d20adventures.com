@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { test } from "node:test"
 import sharp from "sharp"
+import { share } from "../lib/share"
 import { CARD_HEIGHT, CARD_WIDTH, renderAssetCard } from "./og-card"
 import { resolveAssetShare } from "./share"
 import type { Library } from "./types"
@@ -206,6 +207,15 @@ test("resolveAssetShare returns null for library root or unknown ids", () => {
   assert.equal(resolveAssetShare(LIBRARY, {}), null)
   assert.equal(resolveAssetShare(LIBRARY, { tab: "characters" }), null)
   assert.equal(resolveAssetShare(LIBRARY, { env: "does-not-exist" }), null)
+})
+
+test("share aligns alternates.canonical with path when provided", () => {
+  const deep = share({ title: "Thalbern · 3D Figure", path: "/settings/realm-of-myr/assets?id=thalbern", description: "Ranger" })
+  assert.equal(deep.alternates?.canonical, "/settings/realm-of-myr/assets?id=thalbern")
+  assert.equal(deep.openGraph?.url, "/settings/realm-of-myr/assets?id=thalbern")
+
+  const plain = share({ title: "Contact", description: "Send a note." })
+  assert.equal(plain.alternates, undefined)
 })
 
 test("renderAssetCard produces 1200x630 JPEG cards across cover, studio, and auto modes", async () => {

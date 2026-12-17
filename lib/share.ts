@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { siteConfig } from "@/lib/config"
 
-// cardTitle names the card when the tab title reads poorly there, path gives the card its address.
+// cardTitle names the card when the tab title reads poorly there, path gives the card and canonical tag their address.
 type Share = { title: string; cardTitle?: string; path?: string; description?: string; image?: { url: string; width?: number; height?: number; alt?: string } }
 
 // A page's title, description and share card together. A page that sets openGraph replaces the layout's whole card,
@@ -12,6 +12,7 @@ export function share({ title, cardTitle = title, path, description, image }: Sh
   return {
     title: `${title} | ${siteConfig.title}`,
     description,
+    ...(path ? { alternates: { canonical: path } } : {}),
     openGraph: { title: cardTitle, description, url: path, type: "website", images: [picture] },
     twitter: { card: "summary_large_image", title: cardTitle, description, images: [picture.url] },
   }
