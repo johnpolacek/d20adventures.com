@@ -159,7 +159,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Suites of probe cases for the game master’s rulings and scenes"),
           yes("A recorded pass rate for those probes"),
           yes("An action the author didn’t list can solve a scene", 3),
-          no("A full playthrough of every adventure with no ruling fault, recorded", 8),
+          yes("A full playthrough of every adventure with no ruling fault, recorded", 8),
         ],
       },
       {

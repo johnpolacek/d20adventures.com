@@ -285,7 +285,10 @@ export function createAdvanceTurn(ports: GmPorts) {
       const approvalApplied =
         "approvalPatch" in llmResult && llmResult.approvalPatch?.length
           ? applyApprovalPatch(nextWorldState, llmResult.approvalPatch, {
-              npcNames: Object.fromEntries(Object.values(artifacts.characterSheets.npcs).map((e) => [e.sheet.id, e.sheet.name])),
+              npcNames: {
+                ...Object.fromEntries(Object.values(artifacts.characterSheets.npcs).map((e) => [e.sheet.id, e.sheet.name])),
+                ...Object.fromEntries((turn.characters as TurnCharacter[]).map((c) => [c.id, c.name])),
+              },
             })
           : undefined
       if (approvalApplied) nextWorldState = approvalApplied.worldState

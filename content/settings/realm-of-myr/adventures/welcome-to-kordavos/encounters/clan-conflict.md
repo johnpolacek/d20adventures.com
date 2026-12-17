@@ -98,7 +98,7 @@ Barok and his group have embraced the Asterian way of life and the Blackthorns p
 
 **The two sides.** Barok's crew (`barokSide`) are Blackthorn hired swords, so they wear patched, mismatched armor. Larya's people (`laryaSide`) are an old Valkaran family, so they wear heirloom festival dress and silver. The traditionalists look richer than the newcomers. Both followers' groups take their cue from their leaders and do not bargain on their own.
 
-**Leaving the square.** If the heroes decide not to meddle and walk back across the square (`square`), close the scene on that round: dusk settles and they seek lodging at the nearby Dragonbone Inn (`the-dragonbone-inn`), with `clanConflict.outcome` set to `"walked-away"`. Do not play out extra rounds of the two clans settling their quarrel behind the departing heroes' backs.
+**Leaving the square.** If the heroes decide not to meddle and walk back across the square (`square`), close the scene on that round: dusk settles and they seek lodging at the nearby Dragonbone Inn (`the-dragonbone-inn`), with `clanConflict.outcome` set to `"walked-away"`. When a human hero leaves the square, any AI companions follow along — do not hold companions behind at the front of the ring or play out extra rounds of the two clans settling their quarrel behind the departing heroes' backs.
 
 **What each leader wants.**
 - **Larya:** the Asterian banner off the harvest altar, and Barok's crew out of the square before the evening bells.

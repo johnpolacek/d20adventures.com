@@ -196,6 +196,9 @@ test("round-end progression prompt renders openThreads with exact ids so resolve
   const prompt = buildWikiEncounterProgressionPrompt(packet)
   assert.match(prompt, /Open Story Threads/)
   assert.match(prompt, /- relic-fate-pact \(Whose relic\?\): Their bargain is not yet sealed\./)
+  assert.match(prompt, /approvalPatch/)
+  const quietPrompt = buildWikiEncounterProgressionPrompt(packet, undefined, { quiet: true })
+  assert.doesNotMatch(quietPrompt, /approvalPatch/)
 })
 
 test("storyRules preserves beast and role titles instead of truncating Giant Wolf Spider to Giant", () => {

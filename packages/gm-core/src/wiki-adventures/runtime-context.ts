@@ -526,7 +526,11 @@ ${
 ${quiet ? `7. In "summary", one short sentence for the playthrough record: what happened this round.` : `7. In "adventurePatch", the playthrough record, kept short since players never read it: "summaryDelta", one short sentence of what happened this round. "characterUpdates", what the round changed of each hero's items and effects, or []. "openThreads", each lead, promise, debt or question this round opened that a later scene or adventure could take up, each {id, title, text} with one sentence of text, and "resolvedThreadIds" for one this round settled. The open threads are what the next adventure is told of this one. What was learned goes in "knowledge", not here.`}
 8. In "knowledge", record what characters learned this round that matters later: a secret, a plan, a name, a place, a deadline, who is behind something. A word said aloud to the whole line counts as much as a secret. One sentence each, with "knownBy": the id of every character who saw, heard or was told it. Said or done in the open, it is known to everyone present who could see or hear it. Leave out what anyone can see in the scene now. Private beats are recorded already for those in them. Do not include a character's name in a fact whose "knownBy" includes someone who has not heard that name: refer to them by role or appearance instead (or record separate facts). When someone tells a fact listed under WHO KNOWS WHAT to others, give its id with everyone who knows it now.${packet.session.names ? ` A hero's name heard aloud is recorded already. One learned another way, such as read in a book, has the id "name-<the hero's id>".` : ""} At most 4, or [] when nothing new was learned.
 9. Leave out "focus" unless this round brings a major plot point that should pull the whole party in, such as a revelation, a confrontation or the way to the scene's end. Then set it to the id of the present NPC, scene feature or way out it centers on.
-10. ${sceneFactsPromptNote()}
+10. ${sceneFactsPromptNote()}${
+    quiet
+      ? ""
+      : `\n11. When a player's choice this round meaningfully pleases or upsets a traveling companion (an AI party member or recruited companion present here — e.g. helping someone in need, honoring a vow, standing by them, or acting cruelly/recklessly), record it in "approvalPatch": [{ "npcId": "<companion id>", "delta": -10..10, "reason": "<brief reason>" }]. Omit "approvalPatch" on routine turns.`
+  }
 ${
     quiet
       ? `${packet.session.worldStateContract ? `\n${packet.session.worldStateContract}\n` : ""}

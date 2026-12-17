@@ -1,8 +1,12 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { dirname, join } from "node:path"
 import { describe, it } from "node:test"
+import { fileURLToPath } from "node:url"
+import { gunzipSync } from "node:zlib"
 import { benchV1, benchV2 } from "@d20/bench/suite"
 import type { TurnRecord } from "@d20/gm-core"
-import { adjudicatePlaytest, runPassed } from "./eval-reliability"
+import { adjudicatePlaytest, deadNpcViolationsOf, runPassed } from "./eval-reliability"
 
 describe("Phase 5.2: Explicit zero-ruling-fault playtest adjudication", () => {
   it("passes clean multi-turn runs with zero ruling faults", () => {
@@ -71,5 +75,27 @@ describe("Phase 5.2: Explicit zero-ruling-fault playtest adjudication", () => {
     // benchV2 gates strictly reject any ruling fault, whereas benchV1 leaves maxRulingFaults unset
     assert.equal(runPassed({ ended: "completed", stageDrops: 0, rulingFaults: adj.rulingFaults }, "completed", benchV2.gates), false)
     assert.equal(runPassed({ ended: "completed", rulingFaults: adj.rulingFaults }, "completed", benchV1.gates), true)
+  })
+
+  it("verifies all four recorded adventure playthroughs complete with zero ruling faults", () => {
+    const dir = join(dirname(fileURLToPath(import.meta.url)), "playtests")
+    const recorded = [
+      { planId: "the-midnight-summons", file: "the-midnight-summons-verified-2026-12-16.json.gz" },
+      { planId: "covert-cargo", file: "covert-cargo-verified-2026-12-16.json.gz" },
+      { planId: "the-road-to-kordavos", file: "the-road-to-kordavos-verified-2026-12-16.json.gz" },
+      { planId: "welcome-to-kordavos", file: "welcome-to-kordavos-verified-2026-12-16.json.gz" },
+    ]
+    for (const entry of recorded) {
+      const save = JSON.parse(gunzipSync(readFileSync(join(dir, entry.file))).toString("utf8")) as {
+        adventure: { planId: string; status: string }
+        turns: TurnRecord[]
+      }
+      assert.equal(save.adventure.planId, entry.planId)
+      assert.equal(save.adventure.status, "completed", `${entry.planId} must reach completed status`)
+      const adj = adjudicatePlaytest(save.turns)
+      assert.equal(adj.passed, true, `${entry.planId} ruling faults: ${JSON.stringify(adj.rulingFaults)}`)
+      assert.equal(adj.rulingFaultCount, 0)
+      assert.equal(deadNpcViolationsOf(save.turns).length, 0)
+    }
   })
 })

@@ -59,6 +59,8 @@ This marks the end of the initial investigation. The players now have a goal (Th
 
 **What Astrid knows.** Of the Covenant, only the whispers: cowled folk, the Lower Districts, and the sabotage. She does not know where they meet. She asks outsiders because no one in the Lower Districts talks to a Blackthorn.
 
+**If Astrid died at the docks.** If Astrid Blackthorn is dead (from fighting the Forest Drake), never narrate her alive or speaking here. Instead, a solemn Blackthorn steward in dark livery approaches the party on the quay, presents Thaddeus Blackthorn's black-wax Masquerade Ball invitation in gratitude for their stand on the docks, and asks them quietly to learn what the Lower Districts whisper about the "Covenant" before the festival's final evening.
+
 **Pace.** One round. Close the scene at its end, with the party setting off into the city together.
 
 **A hero who refuses.** Astrid does not argue. She leaves the invitation with another hero, or tucks it into a crate by the hero who refused, and says the door stands open until the ball. Refusing takes nothing else away.

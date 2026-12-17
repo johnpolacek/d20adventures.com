@@ -73,6 +73,8 @@ A handful of Blackthorn house guards follow with lanterns and drawn swords.
 
 Astrid is driven by cold fury. If the players negotiate for a higher reward, she offers at once 500 gold per person, paid when they climb back out, plus a favor from the Blackthorn family in the future. She carries no purse to pay it here. As the hunt goes down the stair she hands each hero a greater Potion of Healing from the Blackthorn stores, her reward begun.
 
+**If Astrid died at the docks.** Never narrate Astrid alive or speaking here. Instead, Eamon steps forward at the head of the grieving Blackthorn house guards, breaks the ward on the drainage grate himself, hands out the greater Potions of Healing from House Blackthorn's stores, and offers the 500 gold reward on the house's behalf so the party descends cleanly into the catacombs.
+
 **What they know.** Astrid knows no names in the Covenant and does not know who waits below. She says so. Eamon is a wizard as well as a scholar. The Blackthorns hired him to judge Valkaran relics, and he kept his spellcraft quiet at the inn because a mild scholar hears more. He says no more of himself than that.
 
 **The Grate:**

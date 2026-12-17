@@ -83,7 +83,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726591063592"
 
 ## GM Notes
 
-**The Blackthorns.** Thaddeus and Astrid are brother and sister. Their parents are long dead, and Thaddeus is head of the house. No other Blackthorn is at the ball. Thaddeus carries no visible weapon (only a dress belt) and keeps two liveried Blackthorn house guards with halberds posted quietly by the rotunda pillars a dozen paces off, plus discreet stewards near the doors — enough to deter trouble without crowding his guests.
+**The Blackthorns.** Thaddeus and Astrid are brother and sister. Their parents are long dead, and Thaddeus is head of the house. No other Blackthorn is at the ball. Thaddeus carries no visible weapon (only a dress belt) and keeps two liveried Blackthorn house guards with halberds posted quietly by the rotunda pillars a dozen paces off, plus discreet stewards near the doors — enough to deter trouble without crowding his guests. **If Astrid died at the docks:** never narrate Astrid alive or speaking here; Thaddeus greets the party himself in the rotunda with cool, measured poise, acknowledging their stand at the docks and gauging whether they will serve House Blackthorn.
 
 **What the guests know.** Masked guests know Seraphina Valtor as head of the Valtor clan and a friend of the Church, and nothing of the Covenant of the Cowl. Asked about the Covenant, a guest calls it a tavern tale or walks away. No guest names who killed Mikhail Antonov.
 

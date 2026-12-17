@@ -60,5 +60,5 @@ Move on once the item is caught, recovered, or lost, at the latest at the end of
 
 ## Transitions
 
-- To [[encounter:finding-the-black-market]] when the stolen item has been caught, recovered or lost, or the second round has ended, and the party moves on deeper into the Lower Districts.
+- To [[encounter:finding-the-black-market]] when the stolen item has been caught, recovered or lost, or the second round ends (close the scene promptly at round 2 at the latest; do not hold the party here for extra rounds or a rest).
 - To [[encounter:the-entrance-to-the-black-market]] when the party wins over or tips Finn and Mara generously and the urchins guide them straight through the alley shortcuts to the curtained Black Market door.

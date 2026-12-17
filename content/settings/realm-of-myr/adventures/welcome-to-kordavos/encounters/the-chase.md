@@ -40,10 +40,10 @@ In the aftermath of the assassination, the once-celebratory atmosphere in the Bl
 
 The house is shut. Guards hold every stair and door, and no hero gets back into the mansion's rooms tonight. Heroes who stayed in the ballroom are sent out to the garden by the guards to look for the killer. Once the heroes are down, the guards haul up the rope and send back down any hero who climbs it. The guards ask and urge, but do not blame, threaten or arrest the party.
 
-**Pace.** At the end of the second round, Lady Astrid comes down into the garden with lanterns and house guards, changed into her ranger's leathers, and the hunt begins.
+**Pace.** At the end of the second round, Lady Astrid (or, if Astrid died at the docks, Eamon and Blackthorn house guards with lanterns) comes down into the garden, and the hunt begins. Never stall past the second round waiting on a dead Astrid.
 
 **Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Call out to manor guards on the terrace to seal the hedges while tracking the assassin's cloak scraps (Survival or Investigation DC 13), reaching `the-hunt-for-the-assassin` without trading blows in the dark. **Sneak / Avoid Fight:** Shadow the assassin's path silently through the cypress hedge (Stealth DC 14) to see which catacomb grate they lift. **Fight:** Exchange a quick volley with the fleeing Covenant Assassin before they vanish through the garden shadows.
 
 ## Transitions
 
-- To [[encounter:the-hunt-for-the-assassin]] when Lady Astrid comes down into the garden to lead the hunt, at the end of the second round.
+- To [[encounter:the-hunt-for-the-assassin]] when the second round ends and Lady Astrid (or Eamon and Blackthorn house guards, if Astrid is dead) comes down into the garden to lead the hunt.
