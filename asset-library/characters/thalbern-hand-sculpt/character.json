@@ -1,0 +1,18 @@
+{
+  "id": "thalbern-hand-sculpt",
+  "name": "Thalbern (hand sculpt)",
+  "role": "Ranger of the Valkarr Woods",
+  "customBuild": "README.md#rebuild",
+  "cast": [],
+  "party": true,
+  "height": 1.82,
+  "card": {
+    "front": "/stage/fixtures/the-midnight-summons/thalbern-front.webp",
+    "back": "/stage/fixtures/the-midnight-summons/thalbern-back.webp"
+  },
+  "who": "Thalbern, a lean, weathered human ranger with short black hair and stubble, in dark studded leather",
+  "stow": "His knives and scabbard hang from his belt. He carries his bow beside the quiver on his back.",
+  "compareLabel": "Hand sculpt",
+  "previous": "thalbern-hand-polish",
+  "trialOf": "thalbern-scabbard"
+}

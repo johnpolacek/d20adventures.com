@@ -25,6 +25,7 @@ import { dirname } from "node:path"
 import sharp from "sharp"
 import { paintPrompt, standeeFromPng } from "../../apps/desktop/runtime/paint"
 import { dataUri, fal, fetchBuffer, jpeg, paintImage, painter } from "../../lab/stage-art/gen"
+import { angles, heroPrompt, modes, references, type HeroMode } from "./hero-hands"
 import { type BuildNotes, checkBuilder, versionFields } from "./figure-build"
 
 const ROOT = "asset-library/characters"
@@ -34,6 +35,8 @@ const MODEL = { name: "Tripo H3.1 on fal", endpoint: "tripo3d/h3.1/image-to-3d",
 const CLIPS = ["Idle", "Walk", "Hit"]
 
 interface Brief extends BuildNotes {
+  heroHands?: HeroMode
+  maker?: string
   id: string
   name: string
   role: string
@@ -198,6 +201,25 @@ async function card(b: Brief) {
 async function sheet(dir: string, b: Brief) {
   if (!b.card) throw new Error(`No card in ${b.id}/character.json`)
   const card = async (file: string) => jpeg(await sharp(`public${file}`).flatten({ background: "#808080" }).toBuffer(), 1536)
+  if (b.heroHands) {
+    const cards = [await card(b.card.front), await card(b.card.back)]
+    const first = dir + "/apose-front.png"
+    for (const angle of angles) {
+      const file = dir + "/apose-" + angle + ".png"
+      if (!redo.includes("sheet") && existsSync(file)) continue
+      const input = angle === "front" ? cards : [await readFile(first), ...cards]
+      const text = [b.who, b.stow, b.expression, heroPrompt(angle),
+        `A photorealistic costume photograph of this same person. Stand straight, feet a little apart, arms about ${b.arms ?? 40} degrees from the body. Match skin, face, outfit, equipment and asymmetry. No props in the hands, no text, labels, dramatic light or shadows.`].join(" ")
+      const png = await paintImage(`hero ${b.id} ${angle}`, text, input, "portrait 2:3")
+      await writeFile(file, png)
+    }
+    const panels = await Promise.all(angles.map(async (angle, i) => ({
+      input: await sharp(dir + "/apose-" + angle + ".png").resize(512, 768, { fit: "contain" }).png().toBuffer(),
+      left: i * 512, top: 0,
+    })))
+    await sharp({ create: { width: 2048, height: 768, channels: 3, background: "#808080" } }).composite(panels).png().toFile(dir + "/sheet.png")
+    return
+  }
   const front = b.sheet === "front"
   const png = await paintImage(`character sheet ${b.id}`, prompt(b), [await card(b.card.front), await card(b.card.back)], front ? "portrait 2:3" : "landscape 3:2")
   const { width = 0, height = 0 } = await sharp(png).metadata()
@@ -275,6 +297,9 @@ async function build(b: Brief) {
   checkBuilder(b.id, b)
   const dir = `${ROOT}/${b.id}`
   const say = (step: string, what: string) => console.log(`${b.id}  ${step.padEnd(7)} ${what}`)
+  if (b.heroHands && !Object.hasOwn(modes, b.heroHands)) throw new Error("heroHands must be quality or master")
+  if (b.heroHands && (b.maker !== "hi3d" || b.variantOf || b.stance || b.creature || b.holds?.fist || b.holds?.rod || "body" in b || "low" in b))
+    throw new Error("Hero hands need a new Hi3D human with two open hands")
   if (b.variantOf) {
     const baseDir = `${ROOT}/${b.variantOf}`
     if (!existsSync(`${baseDir}/apose-front.png`)) throw new Error(`No base sheet in ${baseDir}: make ${b.variantOf} first (or pnpm assets:fetch ${b.variantOf})`)
@@ -301,7 +326,10 @@ async function build(b: Brief) {
     await card(b)
     say("card", `painted by ${painter()}, a copy at ${DESKTOP}/${b.id}-card-front.webp`)
   }
-  if (made(dir, "apose-front.png", "sheet")) say("sheet", "kept")
+  if (b.heroHands) {
+    await sheet(dir, b)
+    say("review", "Inspect all four portraits and hand-views.webp before using --views=" + await references(dir, b.heroHands, true))
+  } else if (made(dir, "apose-front.png", "sheet")) say("sheet", "kept")
   else {
     await sheet(dir, b)
     say("sheet", `painted by ${painter()}, a copy at ${DESKTOP}/${b.id}-sheet.jpg`)
@@ -338,6 +366,7 @@ async function build(b: Brief) {
       say("face", `painted close and fitted: ${JSON.stringify(last(python("warp"), "FACE"))}`)
     }
   }
+  if (b.heroHands) return say("next", `Review the four portraits before pnpm assets:pilot ${b.id}`)
   const cached = existsSync(`${dir}/tripo.json`) && !redo.includes("model")
   if (made(dir, "source.glb", "model")) say("model", "kept")
   else if (!args.includes("--pay") && !cached) return say("model", `not made: it costs $${MODEL.cost.toFixed(2)} on ${MODEL.name}. Look at ${dir}/joints.jpg, then run again with --pay`)

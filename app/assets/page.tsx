@@ -433,6 +433,11 @@ export default function PipelinePage() {
                 The front and back views go to <Ext to="hi3d">Hi3D</Ext>, which returns a textured model of 200,000 triangles. <Ext to="mengHi3dPost">Meng To’s post</Ext> on making a game’s characters with it pointed us there. This is the one expensive step, and the reason the sheet gets so much care. Before
                 anything else is paid for, the code checks which way the model faces. One that came back turned stops there, so we never pay to rig it.
               </p>
+              <p>
+                For close-ups we can also try four full-size views with the fingers spread. We check both hands before sending the pictures and again before rigging.
+                The experimental build asks for two million triangles in Quality mode, then keeps more of the detail in the hands and face as it cuts the model down to about 200,000.
+                A separate Master trial asks for five million triangles and costs $9.10 for the model alone.
+              </p>
             </Step>
 
             <Step

@@ -63,6 +63,7 @@ import { cloneDocument, compactPrimitive, joinPrimitives, simplify, simplifyPrim
 import { MeshoptSimplifier } from "meshoptimizer"
 import sharp from "sharp"
 import { dataUri, fal, fetchBuffer } from "../../lab/stage-art/gen"
+import { digest, modes, references, type HeroMode } from "./hero-hands"
 import { closeWeb } from "./webbing"
 import { cloak } from "./cloak"
 import { checkDetail, inspectDetail } from "./detail"
@@ -1970,6 +1971,7 @@ async function merge(rigged: string, clips: [string, string][], to: string, borr
 interface Brief extends BuildNotes {
   trialOf?: string
   handRepair?: "webbing"
+  heroHands?: HeroMode
   name: string
   role: string
   cast: string[]
@@ -2008,7 +2010,7 @@ interface Brief extends BuildNotes {
   skinning?: "core" | "shell"
   // What it carries at all times, a staff: left on the skeleton for the prop built in its hand (hold.ts `carry`).
   // Pass `null` on a variant to drop a prop inherited from its base.
-  holds?: { what: string; hand?: "L" | "R"; length?: number; fist?: boolean } | null
+  holds?: { what: string; hand?: "L" | "R"; length?: number; fist?: boolean; rod?: boolean } | null
   // The bow shots drawn to the jaw, and when each is at its full draw, in seconds: { "Shoot": { "until": 1.5 } }.
   drawn?: Record<string, { until: number }>
   // The most an arm is raised in a clip, in degrees up from hanging: { "Swing": 85 }.
@@ -2780,8 +2782,8 @@ const WANT_BEAST: [string, RegExp, boolean][] = [
   ["Fall", /lying on its side/i, true],
 ]
 type Stock = { animation_id: string; display_name?: string; content_description?: string; loop?: { kind?: string } | null; duration_seconds?: number }
-type HyperAnswer = { model_mesh?: Remote; rigged_character_glb?: Remote; animations?: { action_id?: string; animation_glb?: Remote }[] }
-type RodinAnswer = { model_mesh?: Remote }
+type HyperAnswer = { heroMesh?: string; model_mesh?: Remote; rigged_character_glb?: Remote; animations?: { action_id?: string; animation_glb?: Remote }[] }
+type RodinAnswer = { heroViews?: string; model_mesh?: Remote }
 type IdolAnswer = { game_glb?: Remote; model_glb?: Remote; preprocessed_image?: Remote; mesh_stats?: { num_faces?: number } }
 
 // Rodin's model, or Hi3D's, from the sheet's front and back, in an A-pose, rigged by Hyper3D with its stock clips, each
@@ -2795,8 +2797,10 @@ async function rodinHyper(brief: Brief) {
   const hi3d = makes === "hi3d"
   const lowpoly = makes === "lowpoly"
   const idol = makes === "idol"
+  const hero = brief.heroHands && modes[brief.heroHands]
+  const viewsKey = brief.heroHands && await references(dir, brief.heroHands)
   const maker = hi3d
-    ? { name: "Hi3D v3.0 on fal", cost: HI3D.cost }
+    ? { name: "Hi3D v3.0 on fal" + (hero ? " " + hero.resolution : ""), cost: hero?.cost ?? HI3D.cost }
     : idol
       ? { name: "Idol Max on fal", cost: IDOL.cost }
       : lowpoly
@@ -2807,6 +2811,16 @@ async function rodinHyper(brief: Brief) {
   const four = brief.stance === "four"
   const views = (idol ? ["apose-front.png"] : ["apose-front.png", "apose-back.png", "apose-left.png", "apose-right.png"]).filter((f) => existsSync(`${from}/${f}`))
   const view = (name: string) => views.indexOf(`apose-${name}.png`)
+  let model = await kept<RodinAnswer>(`${from}/pilot-model.json`)
+  let rig = await kept<HyperAnswer>(`${rigFrom}/pilot-rig.json`)
+  if (!brief.variantOf && !brief.body && model && model.heroViews !== viewsKey)
+    throw new Error("Model and hero views or mode differ. Use a fresh figure id.")
+  if (hero && !model && (rig || existsSync(dir + "/pilot/model.glb") || existsSync(dir + "/pilot/rigged-all.glb")))
+    throw new Error("Unexpected hero cache. Use a fresh figure id.")
+  if (hero && !model && (!pay || !args.includes("--views=" + viewsKey))) {
+    say("review", `Inspect the four views and hand-views.webp first. Model $${hero.cost.toFixed(2)}, rig later $${HYPER.cost.toFixed(2)}. Run the local views check for the review hash.`)
+    return null
+  }
   let picks = await kept<Record<string, string>>(`${from}/pilot-picks.json`)
   if (!picks) {
     if (brief.variantOf) throw new Error(`No picks in ${from}/pilot-picks.json: make ${brief.variantOf} first (or pnpm assets:fetch ${brief.variantOf})`)
@@ -2826,8 +2840,6 @@ async function rodinHyper(brief: Brief) {
       .map(([role, at]) => `${role}: ${at}`)
       .join(", ") || "none found"
   )
-  let model = await kept<RodinAnswer>(`${from}/pilot-model.json`)
-  let rig = await kept<HyperAnswer>(`${rigFrom}/pilot-rig.json`)
   if ((brief.body || brief.variantOf) && !model) throw new Error(`No model in ${from}/pilot-model.json: make ${brief.variantOf ?? brief.body} first`)
   if (brief.variantOf && !rig) throw new Error(`No rig in ${from}/pilot-rig.json: make ${brief.variantOf} first (or pnpm assets:fetch ${brief.variantOf})`)
   const skinning = brief.skinning ?? "core"
@@ -2865,8 +2877,8 @@ async function rodinHyper(brief: Brief) {
           ...(view("back") >= 0 ? { back_image_url: images[view("back")] } : {}),
           ...(view("left") >= 0 ? { left_image_url: images[view("left")] } : {}),
           ...(view("right") >= 0 ? { right_image_url: images[view("right")] } : {}),
-          resolution: "2048quality",
-          face_count: HI3D.faces,
+          resolution: hero?.resolution ?? "2048quality",
+          face_count: hero?.faces ?? HI3D.faces,
           enable_texture: true,
           enable_pbr: true,
           // How much of the light painted into the pictures is taken out of the colour: its own default.
@@ -2882,6 +2894,7 @@ async function rodinHyper(brief: Brief) {
           geometry_file_format: "glb",
           TAPose: true,
         })
+    if (viewsKey) model.heroViews = viewsKey
     await writeFile(`${dir}/pilot-model.json`, `${JSON.stringify(model, null, 2)}\n`)
     say("model", `made, $${maker.cost.toFixed(2)}`)
   } else say("model", "kept")
@@ -2904,8 +2917,23 @@ async function rodinHyper(brief: Brief) {
   // Hyper3D's rigging does not turn a model. One that faces another way is not sent, so the rig is not paid for.
   // Idol Max's model is turned here when it faces another way, and the turned file is what the rigger is sent.
   let turn: string | null = null
+  let heroMesh: string | undefined
   if (!brief.variantOf) {
-    const source = await fetched(mesh, low ? "low" : "model")
+    let source = await fetched(mesh, low ? "low" : "model")
+    if (hero) {
+      if (!source) throw new Error("Missing raw Hi3D file")
+      const review = await kept<{ raw: string; mesh: string }>(dir + "/pilot/hand-review.json")
+      if (!review || (!rig && !args.includes("--mesh=" + review.mesh))) {
+        say("review", "Rig deferred. Mark both hands and head on pilot/model.glb and run the local mesh check.")
+        return null
+      }
+      turn = dir + "/pilot/hero.glb"
+      heroMesh = await digest(turn)
+      if (review.raw !== (await digest(source)) || review.mesh !== heroMesh || (rig && rig.heroMesh !== heroMesh))
+        throw new Error("Hero source, reviewed mesh or cached rig changed. Check the files before continuing.")
+      if (!rig && existsSync(dir + "/pilot/rigged-all.glb")) throw new Error("Unexpected existing rig")
+      source = turn
+    }
     let at = source ? await facing(source) : null
     say("faces", at ? `${at.faces}, widest along ${at.wide}, toes ${at.toes.join(", ")}` : "not known")
     if (idol && !four && source && at && at.faces !== "+z") {
@@ -2931,6 +2959,7 @@ async function rodinHyper(brief: Brief) {
       in_place: true,
       geometry_file_format: "glb",
     })
+    if (heroMesh) rig.heroMesh = heroMesh
     await enrollShoulders(dir, brief)
     await writeFile(`${dir}/pilot-rig.json`, `${JSON.stringify(rig, null, 2)}\n`)
     say("rig", `made, $${HYPER.cost.toFixed(2)}`)
@@ -3189,6 +3218,8 @@ async function main() {
     return
   }
   if (!rawBrief) throw new Error(`No ${dir}/character.json`)
+  if (rawBrief.heroHands && (rawBrief.maker !== "hi3d" || rawBrief.variantOf || rawBrief.body || rawBrief.low || rawBrief.creature || rawBrief.stance || rawBrief.holds?.rod || rawBrief.holds?.fist))
+    throw new Error("Hero hands need a new Hi3D human with two open hands and local reduction")
   const baseBrief = rawBrief.variantOf ? await kept<Record<string, unknown>>(`asset-library/characters/${rawBrief.variantOf}/character.json`) : null
   if (rawBrief.variantOf && !baseBrief) throw new Error(`No base brief at asset-library/characters/${rawBrief.variantOf}/character.json`)
   const brief = baseBrief ? inheritBrief(rawBrief as Brief & Record<string, unknown>, baseBrief) : rawBrief
