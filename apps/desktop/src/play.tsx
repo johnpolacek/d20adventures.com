@@ -11,7 +11,7 @@ import type { AdventureInfo, CatalogInfo, GameCommand } from "../runtime/game"
 import type { Hero, HeroCommand, PartyChoice } from "../runtime/heroes"
 import type { HostedState } from "../runtime/host-commands"
 import type { LocalFigureOption } from "../runtime/local-figures"
-import type { CheckpointSummary, Save, SaveSummary } from "../runtime/store"
+import type { Save, SaveSummary } from "../runtime/store"
 import { AccountBadge, AccountNotice, FeedbackLink, LinkGate, useAccount } from "./account"
 import { AppHeader } from "./app-header"
 import { autopilot, mark } from "./autopilot"
@@ -60,7 +60,6 @@ import {
   type UserRoute,
 } from "./play-machine"
 import { useRealm } from "./realm"
-import { SaveLoadMenu } from "./save-load-menu"
 import { StagePlay } from "./stage-play"
 import { UpdateDialog, UpdatePill, useUpdateCheck } from "./update-notice"
 
@@ -123,7 +122,6 @@ export function DesktopGame() {
   const [catalog, setCatalog] = useState<CatalogInfo[]>([])
   const [heroes, setHeroes] = useState<Hero[]>([])
   const [saves, setSaves] = useState<SaveSummary[]>([])
-  const [checkpoints, setCheckpoints] = useState<CheckpointSummary[]>([])
   const realm = useRealm()
   const [options, setOptions] = useState<{ races: string[]; archetypes: string[] }>({ races: [], archetypes: [] })
   // The hero creator, over the new game screen. A hero it saves joins the party there. It stays mounted, closed, while
@@ -184,7 +182,6 @@ export function DesktopGame() {
           if (res.catalog) setCatalog(res.catalog)
           if (res.heroes) setHeroes(res.heroes.filter(playableHero))
           if (res.saves) setSaves(res.saves)
-          if (res.checkpoints) setCheckpoints(res.checkpoints)
           if (res.art && Object.keys(res.art).length) keepArt(res.art)
           if (res.options) setOptions(res.options)
           if (res.providers) {
@@ -632,29 +629,6 @@ export function DesktopGame() {
               onPassSeatToAi={(characterId) => void act(() => host({ kind: "hostPassSeatToAi", adventureId: hosting, characterId }))}
               onAnswer={(userId, approve, note, characterId) => void act(() => host({ kind: "hostAnswer", adventureId: hosting, userId, characterId, approve, note }))}
               onSheet={(userId, characterId) => host({ kind: "hostSheet", adventureId: hosting, userId, characterId }).then((r) => r.sheet ?? null)}
-            />
-          )}
-          {!hosting && save && (
-            <SaveLoadMenu
-              save={save}
-              checkpoints={checkpoints}
-              busy={working}
-              onSaveCheckpoint={async (label) => {
-                const res = await invoke({ kind: "saveCheckpoint", ...(label ? { label } : {}) }, "quiet")
-                return Boolean(res && !res.error)
-              }}
-              onLoadCheckpoint={async (id) => {
-                const res = await invoke({ kind: "loadCheckpoint", id })
-                return Boolean(res && !res.error)
-              }}
-              onRewindToTurn={async (turnId) => {
-                const res = await invoke({ kind: "rewindToTurn", turnId })
-                return Boolean(res && !res.error)
-              }}
-              onDeleteCheckpoint={async (id) => {
-                const res = await invoke({ kind: "deleteCheckpoint", id }, "quiet")
-                return Boolean(res && !res.error)
-              }}
             />
           )}
           <FullscreenButton />

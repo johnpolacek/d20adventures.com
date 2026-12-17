@@ -107,6 +107,8 @@ export function StageHud({
   activeView,
   onView,
   actions,
+  bottomLeft,
+  beforeViews,
   hidden,
   compact,
   backdrop,
@@ -124,6 +126,10 @@ export function StageHud({
   activeView: string | null
   onView: (id: string) => void
   actions?: ReactNode
+  // Control anchored at bottom-left of the perspective bar (e.g. Journal).
+  bottomLeft?: ReactNode
+  // Control placed immediately to the left of the first perspective (e.g. rewind turn).
+  beforeViews?: ReactNode
   hidden?: boolean
   compact?: boolean
   // Shown where the stage would be when there is none, such as story view's painting.
@@ -216,34 +222,53 @@ export function StageHud({
           </aside>
         )}
 
-        <Presence show={views.length > 0} motion="rise" asChild>
-          <nav className={cn("absolute flex items-center justify-between", compact ? "right-4 bottom-0 left-4 h-11 gap-3" : views.length > 6 ? "right-10 bottom-0 left-10 h-24 gap-3" : "right-10 bottom-0 left-10 h-24 gap-6")} aria-label="Perspectives">
-            {!compact && <div className="hidden flex-1 lg:block" />}
-            <div
-              data-tour="views"
-              className={cn(
-                "flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]",
-                !compact && views.length > 6 && "pr-7 [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]"
-              )}
-            >
-              {views.map((v, i) => (
-                <Button
-                  variant="plain"
-                  key={v.id}
-                  type="button"
-                  aria-pressed={activeView === v.id}
-                  onClick={() => onView(v.id)}
-                  className={cn(
-                    "flex shrink-0 items-center rounded-hud border whitespace-nowrap transition-[color,background-color,border-color,scale] duration-150 ease-snap active:scale-[0.97]",
-                    compact ? "gap-2 px-2 py-1 text-4xs" : views.length > 6 ? "gap-2 px-2.5 py-2.5 text-3xs" : "gap-2.5 px-4 py-3 text-3xs",
-                    activeView === v.id ? "stage-navy border-primary/50 text-[#fbe7c9]" : "border-transparent text-[#bfc5b9] hover:bg-white/5 hover:text-white"
-                  )}
-                >
-                  <small className={cn("text-4xs", activeView === v.id ? "text-accent" : "text-[#a6a58c]")}>{String(i + 1).padStart(2, "0")}</small>
-                  {v.label}
-                </Button>
-              ))}
-            </div>
+        <Presence show={views.length > 0 || Boolean(bottomLeft) || Boolean(beforeViews)} motion="rise" asChild>
+          <nav
+            className={cn(
+              "absolute flex items-center justify-between",
+              compact ? "right-4 bottom-0 left-4 h-11 gap-2" : views.length > 6 ? "right-10 bottom-0 left-10 h-24 gap-3" : "right-10 bottom-0 left-10 h-24 gap-6"
+            )}
+            aria-label="Perspectives"
+          >
+            {bottomLeft ? (
+              <div className={cn("flex shrink-0 items-center", !compact && "lg:flex-1")}>
+                {bottomLeft}
+              </div>
+            ) : (
+              !compact && <div className="hidden flex-1 lg:block" />
+            )}
+            {(beforeViews || views.length > 0) && (
+              <div className="flex min-w-0 items-center gap-1">
+                {beforeViews && <div className="flex shrink-0 items-center">{beforeViews}</div>}
+                {views.length > 0 && (
+                  <div
+                    data-tour="views"
+                    className={cn(
+                      "flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]",
+                      !compact && views.length > 6 && "pr-7 [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]"
+                    )}
+                  >
+                    {views.map((v, i) => (
+                      <Button
+                        variant="plain"
+                        key={v.id}
+                        type="button"
+                        aria-pressed={activeView === v.id}
+                        onClick={() => onView(v.id)}
+                        className={cn(
+                          "flex shrink-0 items-center rounded-hud border whitespace-nowrap transition-[color,background-color,border-color,scale] duration-150 ease-snap active:scale-[0.97]",
+                          compact ? "gap-2 px-2 py-1 text-4xs" : views.length > 6 ? "gap-2 px-2.5 py-2.5 text-3xs" : "gap-2.5 px-4 py-3 text-3xs",
+                          activeView === v.id ? "stage-navy border-primary/50 text-[#fbe7c9]" : "border-transparent text-[#bfc5b9] hover:bg-white/5 hover:text-white"
+                        )}
+                      >
+                        <small className={cn("text-4xs", activeView === v.id ? "text-accent" : "text-[#a6a58c]")}>{String(i + 1).padStart(2, "0")}</small>
+                        {v.label}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             {/* Room for the map and the place's name at the right end. */}
             {!compact && <div className={cn("flex-1", map ? "min-w-[216px] shrink-0" : "hidden lg:block")} />}
           </nav>

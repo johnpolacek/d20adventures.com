@@ -38,7 +38,7 @@ export const STAGE_SHORTCUTS: readonly { keys: string; label: string }[] = [
   { keys: "Alt", label: "Hold to reveal stage labels" },
   { keys: "J", label: "Journal" },
   { keys: "M", label: "City map" },
-  { keys: "I", label: "Party pack" },
+  { keys: "I", label: "Inventory" },
   { keys: "H", label: "Hide UI (photo mode)" },
   { keys: "?", label: "Keyboard shortcuts" },
   { keys: "Esc", label: "Close panel or return" },

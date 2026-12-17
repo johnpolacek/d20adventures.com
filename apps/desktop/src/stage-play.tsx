@@ -70,7 +70,10 @@ import { type TipId, TipCard, Tour, TOUR_UNVOICED, useTip, useTour } from "@d20/
 import { TurnOrder } from "@d20/ui/stage/turn-order"
 import { useStage } from "@d20/ui/stage/use-stage"
 import { Button } from "@d20/ui/button"
+import { BookOpen, ChevronsLeft } from "@d20/ui/pen-icons"
 import { Presence } from "@d20/ui/presence"
+import { Tip } from "@d20/ui/tooltip"
+import { cn } from "@d20/ui/utils"
 import { cityMapTrail } from "@/lib/citymap"
 import type { FeedbackDraft } from "@d20/ui/feedback-rules"
 import type { Save } from "../runtime/store"
@@ -2230,8 +2233,19 @@ export function StagePlay(props: {
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 2000)
   }, [stage, shown?.encounterId, save?.adventure.title])
-  // Where the narration sits over a scene, and the button that brings it back.
+  // Where the narration sits over a scene, and any contextual left-side pills.
   const nook = compact ? "bottom-[118px] left-8 w-[min(460px,45vw)]" : "bottom-[84px] left-8 w-[min(460px,35vw)]"
+  const journalUnreadAny = journalNew.quests || journalNew.lore
+  const rewindLabel = reading && paragraph === 0 && roundBefore ? "Previous round" : "Rewind turn"
+  const canRewind = canReadTurn && !held && !opening && (!reading || paragraph > 0 || Boolean(roundBefore))
+  const rewindTurn = () => {
+    if (reading) {
+      if (paragraph > 0) replay()
+      else if (roundBefore) goTo(roundBefore, "start")
+      return
+    }
+    readTurn()
+  }
   return (
     <StageHud
       containerRef={containerRef}
@@ -2245,6 +2259,62 @@ export function StagePlay(props: {
       views={stage ? Object.entries(stage.shots).map(([id, s]) => ({ id, label: s.label ?? id })) : []}
       activeView={activeShot}
       onView={(id) => choreographerRef.current?.selectShot(id)}
+      bottomLeft={
+        <Button
+          variant="plain"
+          type="button"
+          data-tour="journal"
+          aria-pressed={open === "journal"}
+          aria-label={journalUnreadAny ? "Journal (new entries)" : "Journal"}
+          onClick={() => setOpen(open === "journal" ? null : "journal")}
+          className={cn(
+            "group inline-flex shrink-0 items-center rounded-full pr-2 text-left transition-[color,scale] duration-150 ease-snap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/70 active:scale-[0.97]",
+            compact ? "gap-2" : "gap-2.5"
+          )}
+        >
+          <span
+            className={cn(
+              "stage-navy relative grid place-items-center rounded-full border transition-[filter,border-color,background-color,color] duration-150 ease-snap",
+              compact ? "h-7 w-7" : "h-10 w-10",
+              open === "journal" || journalUnreadAny
+                ? "border-accent text-accent"
+                : "border-foreground/25 text-foreground group-hover:border-accent group-hover:text-accent"
+            )}
+          >
+            <BookOpen aria-hidden="true" className={compact ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"} />
+            <Presence show={journalUnreadAny && open !== "journal"} motion="pop" asChild>
+              <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-accent shadow-[0_0_8px_#fcd34da0]" />
+            </Presence>
+          </span>
+          <span
+            className={cn(
+              "font-display tracking-wide [text-shadow:0_1px_10px_#000] transition-colors duration-150",
+              compact ? "text-xs" : "text-sm",
+              open === "journal" ? "text-accent" : "text-foreground group-hover:text-accent"
+            )}
+          >
+            Journal
+          </span>
+        </Button>
+      }
+      beforeViews={
+        <Tip label={rewindLabel}>
+          <Button
+            variant="ghost"
+            size={compact ? "xs" : "icon"}
+            type="button"
+            aria-label={rewindLabel}
+            disabled={!canRewind}
+            onClick={rewindTurn}
+            className={cn(
+              "shrink-0 rounded-hud border border-transparent text-[#bfc5b9] not-disabled:hover:bg-white/5 not-disabled:hover:text-white",
+              compact ? "h-7 w-7 min-h-0 px-0" : "h-9 w-9"
+            )}
+          >
+            <ChevronsLeft aria-hidden="true" className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
+          </Button>
+        </Tip>
+      }
       hidden={hidden || !save || props.overlay || gating}
       map={city && <CityMapInset className="h-[112px] w-[200px]" map={city.map} trail={city.trail} onOpen={() => setOpen("map")} />}
       compact={compact}
@@ -2267,12 +2337,9 @@ export function StagePlay(props: {
               Map
             </Pill>
           )}
-          <Pill data-tour="journal" variant={journalNew.quests || journalNew.lore ? "primary" : "outline"} onClick={() => setOpen(open === "journal" ? null : "journal")}>
-            Journal
-          </Pill>
           {props.onInventory && (
             <Pill active={open === "pack"} variant={packHasContents ? "primary" : "outline"} onClick={() => setOpen(open === "pack" ? null : "pack")}>
-              Pack
+              Inventory
             </Pill>
           )}
           {props.onTrade && props.merchants && props.merchants.length > 0 && !liveFighting && !closingNow && (
@@ -2443,14 +2510,8 @@ export function StagePlay(props: {
             </Presence>
           </div>
           <div className={`pointer-events-none absolute z-20 flex items-center gap-1.5 ${nook}`}>
-            <Presence show={on && !reading && !held && !past && canReadTurn} motion="rise" asChild>
+            <Presence show={on && !reading && !held && !past && Boolean(roundBefore && props.observing)} motion="rise" asChild>
               <div className="pointer-events-auto flex items-center gap-1.5">
-                {roundBefore && (
-                  <Pill onClick={() => goTo(roundBefore, "start")} aria-label="Previous round">
-                    ‹ Prev round
-                  </Pill>
-                )}
-                <Pill onClick={readTurn}>{rounds.length > 1 && at >= 0 ? `Read round ${at + 1}/${rounds.length}` : "Read turn"}</Pill>
                 {roundBefore && props.observing && (
                   <Pill onClick={() => goTo(rounds[0], "start")}>
                     From start
