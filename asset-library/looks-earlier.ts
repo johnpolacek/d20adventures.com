@@ -658,6 +658,21 @@ export const ORIGINAL_BLACK_MARKET: Look = {
   shots: LOOKS["realm-of-myr/kordavos-black-market"].shots,
 }
 
+function originalStreet(key: string): Look {
+  const { params, open, shots } = LOOKS[key]
+  return {
+    buildId: "original",
+    play: false,
+    params: { paint: "0", isowhole: "1", isohaze: "1", isobox: params.isobox },
+    open, shots,
+  }
+}
+
+export const ORIGINAL_SILVERHAND = {
+  "realm-of-myr/kordavos-night-lanes": originalStreet("realm-of-myr/kordavos-night-lanes"),
+  "realm-of-myr/kordavos-waterfront": originalStreet("realm-of-myr/kordavos-waterfront"),
+}
+
 export const ORIGINAL_LOWER_DISTRICTS: Look = {
   buildId: "original",
   play: false,

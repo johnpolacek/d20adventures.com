@@ -21,6 +21,8 @@ export interface Look {
   auctionHall?: Record<string, MaterialSpec>
   blackMarket?: Record<string, MaterialSpec>
   lowerDistricts?: Record<string, MaterialSpec>
+  nightLanes?: boolean
+  waterfront?: { rustIron: MaterialSpec }
   harvestSquare?: Record<string, MaterialSpec>
   silverSerpent?: boolean
   kordavosDocks?: { granite: string }
@@ -274,6 +276,9 @@ const auctionHall: Look = {
     lamp: { emissive: "#ffaf55", emissiveIntensity: 3.4 },
   },
 }
+
+// Keep the party in shadow along Silverhand's moonlit route.
+const NIGHT_PARTY = { "branka-stoneveil": "#869aa2", "1749159962941": "#96a9b2", "1749307435667": "#95a6ae", "milos-radan": "#788b95" }
 
 export const LOOKS: Record<string, Look> = {
   "realm-of-myr/black-market-auction": auctionHall,
@@ -936,6 +941,94 @@ export const LOOKS: Record<string, Look> = {
       arrival: { iso: "-5,14,9,58", isoat: "0,4,1.6" },
       crossing: { iso: "5,24,6.2,58", isoat: "-0.35,-2.5,1" },
       passage: { iso: "90,12,6,55", isoat: "-15,-7.5,1.15" },
+    },
+  },
+  "realm-of-myr/kordavos-night-lanes": {
+    buildId: "codex-6",
+    play: true,
+    nightLanes: true,
+    tint: NIGHT_PARTY,
+    params: {
+      paint: "0", isowhole: "1", isohaze: "1", isobox: "-21,-78,21,24",
+      isolight: "1.04", isofill: "0.72", isosoft: "3", isovignette: "0.41",
+      figenv: "0.36", figrim: "b4e4f5,0.2", dof: "off", bloom: "on",
+      // The lamps at the turn and in the blind alley have no pool in the base set.
+      isolamps: "2.55,2.26,1.5,6,6,ffbb74;9.5,2.17,-3.08,9,5,ffb762",
+    },
+    atmosphere: {
+      sun: { direction: [0.008, 0.42, -0.93], color: "#caeeff", intensity: 1.04 },
+      hemisphere: { sky: "#99bfd0", ground: "#566674", intensity: 1.09 },
+      sky: { horizon: "#9abfc8", mid: "#527c8c", zenith: "#17293e", moon: 2.1, clouds: 0.42 },
+      fog: { color: "#52737b", density: 0.03, start: 8 },
+      glow: "#b6e1df",
+      fill: { color: "#c3dceb" },
+    },
+    surfaces: {
+      cobbles: { a: "#54585a", b: "#797a72", c: "#3f4446", stones: 0.26, joint: 0.018, worn: 1, variance: 0.83, grime: 0.56, dust: 0.06, wetness: 0.59, roughness: 0.52 },
+      gutter: { a: "#363835", b: "#525351", c: "#3f4446", block: [0.48, 0.27], joint: 0.014, relief: 0.034, dust: 0, wetness: 0.62, roughness: 0.5 },
+      stone: { size: [2.1, 2.1], tint: "#c1bfaf", roughness: 0.74 },
+      stoneTrim: { mossAmount: 0.56, relief: 0.68, wetness: 0.48 },
+      plaster: { a: "#a49c86", b: "#b9b1a1", relief: 0.38, mossAmount: 0.37, wetness: 0.24 },
+      plasterB: { a: "#84775e", b: "#af9d83", relief: 0.46, mossAmount: 0.47, wetness: 0.29 },
+      timber: { a: "#483328", b: "#624739", c: "#382c26", wear: 1.76, grime: 0.68, wetness: 0.33 },
+      door: { map: "/stage/textures/boards-weathered.jpg", tint: "#967655", wear: 2, nails: 0.85, relief: 0.034 },
+      lamp: { emissive: "#ffca77", emissiveIntensity: 4.9 },
+      windowLit: { emissive: "#ffb664", emissiveIntensity: 0.89 },
+      shopLit: { emissive: "#ed974e", emissiveIntensity: 0.6 },
+      linen: { map: "/stage/textures/sail-canvas.jpg", color: "#d4c6aa" },
+      linenB: { map: "/stage/textures/sail-canvas.jpg", color: "#a3a79d" },
+    },
+    open: "lanes",
+    shots: {
+      lanes: { iso: "-1.30,-5.12,53.23,54", isoat: "0.3,-40,6.4" },
+      crossing: { iso: "7.59,-1.26,13.62,56", isoat: "-0.8,-26,1.9" },
+      sideAlley: { iso: "-90,-0.92,12.4,56", isoat: "14,-6,1.8" },
+      bridge: { iso: "2.45,-9.72,14.22,58", isoat: "0,-46,4" },
+    },
+  },
+  "realm-of-myr/kordavos-waterfront": {
+    buildId: "codex-6",
+    play: true,
+    tint: NIGHT_PARTY,
+    params: {
+      paint: "0", isowhole: "1", isohaze: "1", isobox: "-16,-46,16,20",
+      isolight: "1.08", isofill: "0.76", isosoft: "4", isovignette: "0.36",
+      figenv: "0.38", figrim: "b3e2ef,0.27", dof: "off", bloom: "on",
+    },
+    atmosphere: {
+      sun: { direction: [-0.29, 0.52, -0.87], color: "#c2ebff", intensity: 1.24 },
+      hemisphere: { sky: "#98cce2", ground: "#546b79", intensity: 1.18 },
+      sky: { horizon: "#6d99ac", mid: "#39566d", zenith: "#142139", gain: 0.54, clouds: 0.32 },
+      fog: { color: "#496876", density: 0.05, start: 4, ground: { density: 0.067, height: 1.85, level: -0.65, start: 5, wisp: 0.72 } },
+      glow: "#bae5ea",
+      fill: { color: "#c6dce7" },
+    },
+    waterfront: {
+      rustIron: {
+        type: "image", map: "/stage/textures/rust-coarse.jpg", normal: "/stage/textures/rust-coarse-normal.jpg",
+        roughnessMap: "/stage/textures/rust-coarse-arm.jpg", size: [0.85, 0.85], tint: "#ae9482", relief: 1.25,
+        roughness: 0.86, metalness: 0.36, antiTile: true,
+      },
+    },
+    surfaces: {
+      mist: { color: "#889fab", opacity: 0.12 },
+      cobbles: { stones: 0.32, joint: 0.017, worn: 1, variance: 0.92, grime: 0.62, dust: 0.08, wetness: 0.63, roughness: 0.48 },
+      flags: { block: [0.67, 0.44], joint: 0.016, relief: 0.05, variance: 0.82, grime: 0.68, dust: 0.12, wetness: 0.7 },
+      harbour: { color: "#14323f", ripple: 0.56, mirror: 0.42 },
+      stone: { size: [1.95, 1.95], tint: "#aaafa8", roughness: 0.72 },
+      stoneTrim: { a: "#675e55", b: "#847b6e", mossAmount: 0.47, relief: 0.62, wetness: 0.44 },
+      weatherboard: { map: "/stage/textures/boards-weathered.jpg", tint: "#a59788", size: [0.55, 1.7], wear: 1.9, nails: 0.89, relief: 0.046, grime: 1.2 },
+      timber: { a: "#45382e", b: "#5d4637", c: "#352a24", wear: 1.5, wetness: 0.4 },
+      lampRed: { emissive: "#ff1608", emissiveIntensity: 3.6 },
+      lamp: { emissive: "#ffbc6d", emissiveIntensity: 3.6 },
+      windowLit: { emissive: "#ffc478", emissiveIntensity: 0.64 },
+    },
+    open: "waterfront",
+    shots: {
+      waterfront: { iso: "-3.55,-3.55,29.11,56", isoat: "1.4,-30,3.4" },
+      hideout: { iso: "-64.11,-4.54,7.58,50", isoat: "4.4,-21.3,2.2" },
+      lantern: { iso: "-127.57,-6.95,3.30,46", isoat: "4.2,-22.7,2.6" },
+      quay: { iso: "3.97,-2.06,36.11,58", isoat: "-2,-60,3" },
     },
   },
   "realm-of-myr/kordavos-docks": {

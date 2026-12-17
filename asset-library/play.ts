@@ -310,6 +310,12 @@ export async function playedSet(setSpec: unknown, look: Look) {
     const { dressLowerDistricts } = await import("./alternatives/lower-districts")
     dressLowerDistricts(set)
   }
+  if (look.nightLanes) (await import("./alternatives/night-lanes")).dressNightLanes(set)
+  if (look.waterfront) {
+    set.materials = { ...set.materials, ...structuredClone(look.waterfront) }
+    const { dressWaterfront } = await import("./alternatives/waterfront")
+    dressWaterfront(set)
+  }
   if (look.kordavosDocks) (await import("./alternatives/kordavos-docks")).dressDocks(set)
   if (look.silverSerpent) (await import("./alternatives/silver-serpent-tavern")).dressTavern(set)
   applyLook(set, look, lookParams(look))

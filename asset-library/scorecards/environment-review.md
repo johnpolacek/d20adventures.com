@@ -8,6 +8,8 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 
 | Place and reviewed version | Last scores out of 10 | Next work |
 | --- | --- | --- |
+| [Shadowing Silverhand](#silverhands-trail-16-december-2026), Codex 6 | Unscored | Break up the gutter reflection at the crossing. Check the scout and guards again when they have figures. |
+| [The Hideout](#silverhands-trail-16-december-2026), Codex 6 | Unscored | Compare the lantern spill and paving against matched paintings. Vary the size and shape of the stones near the door. |
 | [Clan Conflict](harvest-square-pass.md), Codex 6 | Sides 4.9, standoff 4.9, heroes 5.8 | Recess the windows, vary the plaster and roof tiles, and expose timber joints. |
 | [Harvest Festival](harvest-square-pass.md), Codex 6 | Jewels 5.3, party 5.0, square 6.1 | Restore the stone arch around the gate. Fold and tie the awnings. Fit the counter boards and raise the jewellery. |
 | [Gates of Kordavos](gates-look.md), round 5 | Wide 5, close 6 | Check the tower crop, repeated crowd figures and foot shadows. The later paving change is unscored. |
@@ -19,6 +21,26 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 | [Silver Serpent Tavern](kordavos-waterfront.md), Codex 6 | Bar 6.2, hall 6.3 | Vary floor wear. Improve the brass, candle pools, serpent relief and shadows under boots and posts. |
 
 The Gates used an isometric rubric. The two square scenes now use the same rubric, each with its own cast and painted viewpoints. These scores guide the next review of each place. They measure different things across places.
+
+## Silverhand's trail, 16 December 2026
+
+[Shadowing Silverhand](/settings/realm-of-myr/assets?env=kordavos-night-lanes&view=stage&scene=welcome-to-kordavos/shadowing-silverhand&look=codex-6&shot=lanes) and [The Hideout](/settings/realm-of-myr/assets?env=kordavos-waterfront&view=stage&scene=welcome-to-kordavos/the-hideout&look=codex-6&shot=hideout) play in `codex-6`. Press B for Original. Both use the four party figures. Silverhand, his representative and the guards still use cards where present.
+
+The two encounter illustrations guided the comparisons. Their cameras differ from the game's, so all views remain unscored. Independent reviewers checked the changes against the previous pass and found no damage to the rest of each frame.
+
+- **Lanes.** The first revision restored the stonework and finished the blind alley. The original opening still read better in silhouette. Darkening the party and reducing the moon's reflection won the opening and party views and kept the crossing level. The final build won all three against Original.
+- **Waterfront.** The first revision framed the boarded windows, added a relieving arch and brought the spars above the quay. A native crop showed the lantern cap crossing the glass. Reseating it and reducing the red spill won the lantern and entrance views and kept the opening level. The final build won all three against Original.
+
+Each pass covers all nine cameras with the cast on both tiers. The game rows show still scenes. The motion rows include weather and movement.
+
+| Set and pass | Slowest Balanced FPS | Slowest High FPS | Peak calls | Peak triangles | Lowest cast light |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Lanes, game | 46.3 lanes | 22.4 lanes | 84 | 0.25M | 55 |
+| Lanes, motion | 47.2 lanes | 19.9 lanes | 102 | 0.33M | 56 |
+| Waterfront, game | 43.4 waterfront | 19.9 waterfront | 129 | 0.21M | 49 |
+| Waterfront, motion | 44.4 lantern | 32.6 Varchk | 168 | 0.30M | 49 |
+
+All 197 walks and 114 sight lines cleared. The floor plans, cast marks, exits and camera settings stayed the same. The desktop package includes the party's Balanced models in both opening downloads. The rust maps travel with the Stage textures.
 
 ## Black Market Auction Hall, 16 December 2026
 
