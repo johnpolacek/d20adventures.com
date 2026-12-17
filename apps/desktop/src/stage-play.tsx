@@ -2316,7 +2316,7 @@ export function StagePlay(props: {
         </Tip>
       }
       hidden={hidden || !save || props.overlay || gating}
-      map={city && <CityMapInset className="h-[112px] w-[200px]" map={city.map} trail={city.trail} onOpen={() => setOpen("map")} />}
+      map={city && <CityMapInset data-tour="map" className="h-[112px] w-[200px]" map={city.map} trail={city.trail} onOpen={() => setOpen(open === "map" ? null : "map")} />}
       compact={compact}
       danger={danger}
       actions={
@@ -2332,7 +2332,7 @@ export function StagePlay(props: {
               {canClickToActRef.current ? "Move" : "Floor"}
             </Pill>
           )}
-          {city && (
+          {compact && city && (
             <Pill data-tour="map" onClick={() => setOpen(open === "map" ? null : "map")}>
               Map
             </Pill>

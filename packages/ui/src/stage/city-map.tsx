@@ -268,7 +268,7 @@ export function CityMapView({
 }
 
 // The small view over the stage: the streets round where the party is. Opens the full map.
-export function CityMapInset({ map, trail, onOpen, className, style, onAnimationEnd }: MotionProps & { map: CityMap; trail: string[]; onOpen: () => void }) {
+export function CityMapInset({ map, trail, onOpen, className, style, onAnimationEnd, "data-tour": dataTour }: MotionProps & { map: CityMap; trail: string[]; onOpen: () => void; "data-tour"?: string }) {
   const here = placeAt(map, trail[trail.length - 1])
   // Below ground, the tunnels round the party, kept inside the underground's own box.
   const below = Boolean(map.underground && map.landmarks.find((l) => l.id === trail[trail.length - 1])?.below)
@@ -285,6 +285,7 @@ export function CityMapInset({ map, trail, onOpen, className, style, onAnimation
     <Button
       variant="plain"
       type="button"
+      data-tour={dataTour}
       onClick={onOpen}
       aria-label="Open the map"
       className={cn(panel, "block h-[180px] w-[252px] overflow-hidden p-0 transition-[border-color,scale] duration-150 ease-snap hover:border-accent active:scale-[0.98]", entrance("enter-fade", className))}
