@@ -1,0 +1,20 @@
+{
+  "encounterId": "kordavos-watchhouse-cell",
+  "set": "realm-of-myr/kordavos-watchhouse-cell",
+  "location": "Kordavos Watchhouse Cell",
+  "where": "Iron bars clang shut. A tallow lantern swings over the damp flagstones. Beyond the bars, Captain Toma Kral sits at the watch ledger, keys hanging from his belt.",
+  "cast": [
+    { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -0.94, "z": 1.88 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": 1.38, "z": 2.72 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 0.74, "z": 1.64 },
+    { "id": "milos-radan", "name": "Milos Radan", "x": -1.63, "z": 2.65 },
+    { "id": "captain-toma-kral", "name": "Captain Toma Kral", "x": 0.83, "z": -2.72 }
+  ],
+  "party": [
+    { "id": "branka-stoneveil", "x": -0.94, "z": 1.88 },
+    { "id": "1749159962941", "x": 1.38, "z": 2.72 },
+    { "id": "1749307435667", "x": 0.74, "z": 1.64 },
+    { "id": "milos-radan", "x": -1.63, "z": 2.65 }
+  ],
+  "spare": [{ "x": 1.94, "z": 3.3 }]
+}

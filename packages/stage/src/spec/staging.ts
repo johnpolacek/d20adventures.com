@@ -69,6 +69,8 @@ const castMember = z
     voice: z.enum(["beast"]).optional(),
     // Holds the standing idle pose completely still (background extras waiting in a line).
     still: z.boolean().optional(),
+    // Height is measured to the crown while seated. A walk leaves the seat behind.
+    seated: z.boolean().optional(),
   })
   .strict()
 

@@ -461,6 +461,24 @@
       ]
     ]
   },
+  "kordavos-watchhouse-cell": {
+    "set": "realm-of-myr/kordavos-watchhouse-cell",
+    "staging": "kordavos-watchhouse-cell",
+    "location": "Kordavos Watchhouse Cell",
+    "where": "Iron bars clang shut. A tallow lantern swings over the damp flagstones. Beyond the bars, Captain Toma Kral sits at the watch ledger, keys hanging from his belt.",
+    "party": [
+      "branka-stoneveil",
+      "1749159962941",
+      "1749307435667",
+      "milos-radan"
+    ],
+    "spare": [
+      [
+        1.94,
+        3.3
+      ]
+    ]
+  },
   "welcome-to-the-lower-districts": {
     "set": "realm-of-myr/kordavos-lower-districts",
     "staging": "welcome-to-the-lower-districts",

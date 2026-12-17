@@ -17,12 +17,18 @@ settableFlags: ["watchhouse.foundDrain"]
 factionEffects: ["city-watch"]
 hotspots:
   - id: "cellDoor"
+    at: [-0.27, -0.1]
+    radius: 1.35
+    height: 1.09
     kind: "exit"
     label: "Iron Cell Door"
     prompt: "Examine the iron-barred cell door, bargain with Captain Toma Kral for release, or test its brass tumbler lock"
     note: "Paying bail, talking Toma Kral down, picking the watchhouse lock (Thieves' Tools DC 15), or using Toma's cell key gets the party back out toward the Dragonbone Inn."
     to: "the-dragonbone-inn"
   - id: "drainGrate"
+    at: [-2.84, 4.47]
+    radius: 1.15
+    height: 0.12
     kind: "exit"
     label: "Loose Sewer Drain Grate"
     prompt: "Lift the rusted drain grate and drop into the sewer tunnel toward the Lower Districts"

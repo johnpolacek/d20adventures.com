@@ -784,3 +784,20 @@ export const INN_FABLE: Look = {
     { material: "hearthSoot", at: [-4.48, 0, -0.14], size: [1.44, 0.91], yaw: -24 },
   ],
 }
+
+export const WATCHHOUSE_FIRST: Look = {
+  buildId: "codex-6",
+  play: false,
+  watchhouse: { grate: "/stage/blackthorn/grate.glb" },
+  params: {
+    paint: "0", isowhole: "1", isofill: "0", isolight: "1.56", isohaze: "1",
+    figenv: "1.55", figrim: "b3c8ff,0.38", bloom: "on", dof: "off",
+  },
+  open: "cell",
+  shots: {
+    cell: { iso: "-4.38,3.2,5.91,58", isoat: "0,-0.72,1.27" },
+    lock: { iso: "-29.42,2.62,1.53,39", isoat: "-0.32,-0.55,1.14" },
+    captain: { iso: "-32.68,10.2,1.92,40", isoat: "0.84,-2.51,1.08" },
+    pallet: { iso: "101,34.07,2.21,50", isoat: "-2.84,4.22,0.2" },
+  },
+}

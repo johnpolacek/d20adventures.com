@@ -624,3 +624,34 @@ test("one Blackthorn court keeps the gallery and conceals the escape until the C
   }
   assert.deepEqual(base, saved)
 })
+
+test("the watchhouse keeps the party inside the bars and reveals the drain only on discovery", async () => {
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  const key = "realm-of-myr/kordavos-watchhouse-cell"
+  const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6.1", "codex-6")
+  const base = await SETS[key]()
+  const staging = await STAGINGS["welcome-to-kordavos/kordavos-watchhouse-cell"]() as StagingSpecInput
+  const before = parseSet(await playedSet(base, original))
+  const layout = (set: typeof before) => buildSetGeometry(set, createStubLibrary(set.materials)).footprints
+  const bars = before.objects.find(o => o.id === "cellDoor")!.at![1]
+  const captain = staging.cast.find(c => c.id === "captain-toma-kral")!
+  assert.ok(captain.seated && Array.isArray(captain.at) && captain.at[1] < bars)
+  for (const hero of staging.cast.filter(c => c !== captain)) assert.ok(Array.isArray(hero.at) && hero.at[1] > bars)
+  assert.ok(look.watchhouse && existsSync("public" + look.watchhouse.grate))
+  for (const found of [false, true, false]) {
+    const visit = await builtPlay(base, staging, look, { tier: "balanced", changes: found ? ["loose-drain-grate:found"] : [] })
+    const set = parseSet(visit.set)
+    assert.deepEqual(visit.cards, [])
+    assert.deepEqual(layout(set), layout(before))
+    assert.deepEqual(set.marks, before.marks)
+    assert.ok(set.rooms[0].probe?.reflections && set.rooms[0].spots?.length)
+    const [x, z] = set.marks.drainGrate.at
+    const pallet = set.objects.find(o => o.id === "pallet")!.at!
+    assert.equal(pallet[0], x)
+    assert.equal(z - pallet[1] > 1.4, found)
+    assert.equal(visit.staging.shot, found ? "pallet" : "cell")
+    for (const material of Object.values(set.materials)) for (const file of Object.values(material))
+      if (typeof file === "string" && file.startsWith("/stage/")) assert.ok(existsSync("public" + file), file)
+  }
+})

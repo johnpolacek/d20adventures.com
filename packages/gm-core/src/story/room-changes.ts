@@ -3,7 +3,7 @@ import type { HazardRuntimeState } from "../sheet/hazards-state"
 // A turn can be replayed long after a room was searched. Store only visible
 // changes in this encounter, never the adventure's undiscovered hazards.
 export function roomChanges(encounter: string, state?: Partial<HazardRuntimeState>) {
-  if (encounter !== "the-wine-cellar" && encounter !== "thaddeus-blackthorns-private-chambers") return {}
+  if (encounter !== "kordavos-watchhouse-cell" && encounter !== "the-wine-cellar" && encounter !== "thaddeus-blackthorns-private-chambers") return {}
   const changes: string[] = []
   const prefix = encounter + ":"
   for (const [key, found] of Object.entries(state?.secrets ?? {}))

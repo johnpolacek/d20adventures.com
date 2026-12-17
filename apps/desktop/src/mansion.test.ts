@@ -31,3 +31,13 @@ test("Astrid's room survives a return, its niche waits for its own fact", () => 
   assert.equal(mansionChanges(turns[2], turns), "ranger-door-open")
   assert.equal(mansionChanges(turns[3], turns), "ranger-door-open,ranger-niche-open")
 })
+
+test("the watchhouse pallet covers the drain on turns before discovery", () => {
+  const encounterId = "kordavos-watchhouse-cell"
+  const before = { encounterId, order: 1 }
+  const found = { encounterId, order: 2, ...roomChanges(encounterId, {
+    secrets: { "kordavos-watchhouse-cell:loose-drain-grate": "found" },
+  }) }
+  assert.equal(mansionChanges(found, [before, found]), "loose-drain-grate:found")
+  assert.equal(mansionChanges(before, [before, found]), "")
+})

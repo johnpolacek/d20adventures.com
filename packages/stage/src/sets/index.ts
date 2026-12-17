@@ -1,5 +1,6 @@
 // Repo-local set and staging specs, keyed `<settingId>/<id>`. Later these come from the setting's wiki source in S3.
 export const SETS: Record<string, () => Promise<unknown>> = {
+  "realm-of-myr/kordavos-watchhouse-cell": () => import("./realm-of-myr/kordavos-watchhouse-cell.json").then((m) => m.default),
   "realm-of-myr/kordavos-south-gate": () => import("./realm-of-myr/kordavos-south-gate.json").then((m) => m.default),
   "realm-of-myr/kordavos-harvest-square": () => import("./realm-of-myr/kordavos-harvest-square.json").then((m) => m.default),
   "realm-of-myr/kordavos-harvest-square-conflict": () => import("./realm-of-myr/kordavos-harvest-square-conflict.json").then((m) => m.default),
@@ -43,6 +44,7 @@ export const SETS: Record<string, () => Promise<unknown>> = {
   "realm-of-myr/kordavos-lower-districts": () => import("./realm-of-myr/kordavos-lower-districts.json").then((m) => m.default),
 }
 export const STAGINGS: Record<string, () => Promise<unknown>> = {
+  "welcome-to-kordavos/kordavos-watchhouse-cell": () => import("../stagings/welcome-to-kordavos/kordavos-watchhouse-cell.json").then((m) => m.default),
   "welcome-to-kordavos/the-gates-of-kordavos": () => import("../stagings/welcome-to-kordavos/the-gates-of-kordavos.json").then((m) => m.default),
   "welcome-to-kordavos/the-harvest-festival": () => import("../stagings/welcome-to-kordavos/the-harvest-festival.json").then((m) => m.default),
   "welcome-to-kordavos/clan-conflict": () => import("../stagings/welcome-to-kordavos/clan-conflict.json").then((m) => m.default),

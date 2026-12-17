@@ -1,0 +1,123 @@
+{
+  "format": "d20.stage.staging",
+  "version": 1,
+  "id": "welcome-to-kordavos/kordavos-watchhouse-cell",
+  "set": "realm-of-myr/kordavos-watchhouse-cell",
+  "cast": [
+    {
+      "id": "branka-stoneveil",
+      "name": "Branka Stoneveil",
+      "role": "Dwarf fighter",
+      "height": 1.38,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/branka-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/branka-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/branka-portrait.jpg"
+      },
+      "at": [
+        -0.94,
+        1.88
+      ],
+      "facing": "captain-toma-kral"
+    },
+    {
+      "id": "1749159962941",
+      "name": "Lyra Silvanus",
+      "role": "Asterian arcanist",
+      "height": 1.7,
+      "art": {
+        "front": "/stage/fixtures/covert-cargo/lyra-front.webp",
+        "back": "/stage/fixtures/covert-cargo/lyra-back.webp",
+        "portrait": "/stage/fixtures/covert-cargo/lyra-portrait.jpg"
+      },
+      "at": [
+        1.38,
+        2.72
+      ],
+      "facing": "captain-toma-kral"
+    },
+    {
+      "id": "1749307435667",
+      "name": "Poppen Quickfoot",
+      "role": "Halfling rogue",
+      "height": 1.06,
+      "art": {
+        "front": "/stage/fixtures/covert-cargo/poppen-front.webp",
+        "back": "/stage/fixtures/covert-cargo/poppen-back.webp",
+        "portrait": "/stage/fixtures/covert-cargo/poppen-portrait.jpg"
+      },
+      "at": [
+        0.74,
+        1.64
+      ],
+      "facing": "captain-toma-kral"
+    },
+    {
+      "id": "milos-radan",
+      "name": "Milos Radan",
+      "role": "Human cleric",
+      "height": 1.8,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/milos-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/milos-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/milos-portrait.jpg"
+      },
+      "at": [
+        -1.63,
+        2.65
+      ],
+      "facing": "captain-toma-kral"
+    },
+    {
+      "id": "captain-toma-kral",
+      "name": "Captain Toma Kral",
+      "role": "Captain of the City Watch",
+      "height": 1.44,
+      "seated": true,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/garlan-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/garlan-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/garlan-portrait.jpg"
+      },
+      "at": [
+        0.83,
+        -2.72
+      ],
+      "facing": [
+        0,
+        2
+      ]
+    }
+  ],
+  "shots": {
+    "party": {
+      "position": [
+        0,
+        1.45,
+        -0.24
+      ],
+      "target": [
+        0,
+        0.99,
+        2.16
+      ],
+      "fov": 69,
+      "label": "The prisoners"
+    },
+    "captain": {
+      "position": [
+        -0.18,
+        1.42,
+        -0.92
+      ],
+      "target": [
+        0.84,
+        1.08,
+        -2.51
+      ],
+      "fov": 40,
+      "label": "Captain Toma Kral"
+    }
+  },
+  "shot": "cell"
+}

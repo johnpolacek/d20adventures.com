@@ -191,6 +191,7 @@ function main() {
     ["arrival-at-the-docks", "realm-of-myr-kordavos-docks.json", ["quay", "cargo", "gangway", "warehouse14", "street"]],
     ["the-aftermath", "realm-of-myr-kordavos-docks-wrecked.json", ["deck", "cargo", "gangway"]],
     ["an-invitation", "realm-of-myr-kordavos-docks-wrecked.json", ["quay", "street"]],
+    ["kordavos-watchhouse-cell", "realm-of-myr-kordavos-watchhouse-cell.json", ["cellDoor"]],
     ["welcome-to-the-lower-districts", "realm-of-myr-kordavos-lower-districts.json", ["stall", "alleyMouth", "cart"]],
     ["beset-by-street-urchins", "realm-of-myr-kordavos-lower-districts.json", ["cart", "stall", "alleyMouth", "archway"]],
     ["finding-the-black-market", "realm-of-myr-kordavos-lower-districts.json", ["serpent", "sign", "stall", "archway"]],
@@ -262,6 +263,12 @@ function main() {
   // Watchhouse cell binds cellDoor as a named exit to the Dragonbone Inn while drainGrate stays hidden until found.
   const watchhouse = artifacts.encounters["kordavos-watchhouse-cell"]
   assert.ok(watchhouse, "missing kordavos-watchhouse-cell encounter")
+  const cellPlan = JSON.parse(readFileSync("packages/stage/src/plans/sets/realm-of-myr-kordavos-watchhouse-cell.json", "utf8"))
+  for (const h of watchhouse.hotspots ?? []) {
+    const mark = cellPlan.places.find((p: { id: string }) => p.id === h.id)
+    assert.ok(mark, `Missing watchhouse mark ${h.id}`)
+    assert.deepEqual(h.at, [mark.x, mark.z])
+  }
   const cellBefore = activeHotspots(watchhouse.hotspots, watchhouse.transitions)
   assert.deepEqual(
     cellBefore.map((h) => [h.id, h.kind, h.to]),

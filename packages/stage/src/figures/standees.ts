@@ -40,6 +40,7 @@ export interface CastMember {
   voice?: "beast"
   // Holds the standing idle pose completely still (background extras).
   still?: boolean
+  seated?: boolean
 }
 
 const LEAN = THREE.MathUtils.degToRad(60)

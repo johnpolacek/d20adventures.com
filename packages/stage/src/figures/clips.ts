@@ -451,7 +451,22 @@ const CROUCH: Record<string, Q> = {
   shinR: about(X, 118),
   footR: about(X, -45),
 }
-// The bones each part of the crouch turns: the shared skeleton's, or Mixamo's, where the chest is two bones sharing it.
+// Seated at a desk. Keep the hips over the stool and let the boots reach forward.
+const SEATED: Record<string, Q> = {
+  spine: about(X, 7),
+  neck: about(X, -5),
+  upperarmL: about(X, -14),
+  upperarmR: about(X, -18),
+  forearmL: about(X, -52),
+  forearmR: about(X, -48),
+  thighL: turn(about(Y, 9), about(X, -85)),
+  thighR: turn(about(Y, -9), about(X, -89)),
+  shinL: about(X, 89),
+  shinR: about(X, 82),
+  footL: about(X, -4),
+  footR: about(X, 7),
+}
+// The bones each part of the pose turns: the shared skeleton's, or Mixamo's, where the chest is two bones sharing it.
 const PARTS: Record<string, string[][]> = {
   hips: [["hips"], ["Hips"]],
   spine: [["spine"], ["Spine"]],
@@ -470,17 +485,19 @@ const PARTS: Record<string, string[][]> = {
   footR: [["footR"], ["RightFoot"]],
 }
 
-// The crouch for one figure, as it stands modelled: an additive clip (each turn is laid over the pose under it, and the
+// A held pose for one figure, as it stands modelled: an additive clip (each turn is laid over the pose under it, and the
 // hips are lowered by as much as the bent legs are shorter), or null for a figure without legs to bend. Read from the
 // model before anything poses it.
-export function crouchClip(root: THREE.Object3D): THREE.AnimationClip | null {
+export function postureClip(root: THREE.Object3D, posture: "seated" | "crouched"): THREE.AnimationClip | null {
+  const seated = posture === "seated"
+  const pose = seated ? SEATED : CROUCH
   root.updateMatrixWorld(true)
   const which = PARTS.hips.findIndex(([hips], i) => !!root.getObjectByName(hips) && !!root.getObjectByName(PARTS.thighL[i][0]))
   if (which < 0) return null
   const bones = (part: string) => PARTS[part][which].map((n) => root.getObjectByName(n)).filter((b): b is THREE.Object3D => !!b)
   const at = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)
   const tracks: THREE.KeyframeTrack[] = []
-  for (const [part, want] of Object.entries(CROUCH)) {
+  for (const [part, want] of Object.entries(pose)) {
     const list = bones(part)
     // Shared by the bones of a part, as the chest is.
     const share = new THREE.Quaternion().slerp(want, 1 / Math.max(1, list.length))
@@ -498,13 +515,13 @@ export function crouchClip(root: THREE.Object3D): THREE.AnimationClip | null {
     if (!thigh || !shin || !foot) return []
     const [t, s, f] = [at(thigh), at(shin), at(foot)]
     const [lt, ls] = [t.distanceTo(s), s.distanceTo(f)]
-    const a = new THREE.Euler().setFromQuaternion(CROUCH[`thigh${side}`], "XYZ").x
-    const b = a + new THREE.Euler().setFromQuaternion(CROUCH[`shin${side}`], "XYZ").x
+    const a = new THREE.Euler().setFromQuaternion(pose[`thigh${side}`], "XYZ").x
+    const b = a + new THREE.Euler().setFromQuaternion(pose[`shin${side}`], "XYZ").x
     return [{ rest: t.y - f.y, down: lt * Math.cos(a) + ls * Math.cos(b), ahead: -lt * Math.sin(a) - ls * Math.sin(b) }]
   })
   if (hips?.parent && legs.length) {
     const drop = Math.min(...legs.map((l) => l.rest)) - Math.max(...legs.map((l) => l.down))
-    const back = legs.reduce((n, l) => n + l.ahead, 0) / legs.length
+    const back = seated ? 0 : legs.reduce((n, l) => n + l.ahead, 0) / legs.length
     const from = at(hips)
     const to = from.clone().add(new THREE.Vector3(0, -Math.max(0, drop), -back))
     const inverse = hips.parent.matrixWorld.clone().invert()
@@ -512,7 +529,7 @@ export function crouchClip(root: THREE.Object3D): THREE.AnimationClip | null {
     tracks.push(new THREE.VectorKeyframeTrack(`${hips.name}.position`, [0, 1], [...d.toArray(), ...d.toArray()]))
   }
   if (!tracks.length) return null
-  return new THREE.AnimationClip("Crouch", 1, tracks, THREE.AdditiveAnimationBlendMode)
+  return new THREE.AnimationClip(seated ? "Seated" : "Crouch", 1, tracks, THREE.AdditiveAnimationBlendMode)
 }
 
 // Whether a loaded model carries the shared skeleton.

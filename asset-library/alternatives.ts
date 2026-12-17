@@ -130,6 +130,15 @@ export function alternativeFor(set: string): Choice | undefined {
       description: set === "realm-of-myr/kordavos-ambush-lanes" ? "The rooftop ambush in the Lower Districts" : "The pursuit through the Lower Districts to Silverhand's warehouse",
       load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_NIGHT_STREETS[set] }),
     }
+  if (set === "realm-of-myr/kordavos-watchhouse-cell")
+    return {
+      id: "codex-6",
+      label: "Codex 6",
+      currentLabel: "Codex 6.1",
+      previousId: "codex-6.1",
+      description: "The watchhouse holding cell by lantern light",
+      load: async () => ({ look: (await import("./looks-earlier")).WATCHHOUSE_FIRST }),
+    }
   if (set === "realm-of-myr/kordavos-lower-districts")
     return {
       id: "original",

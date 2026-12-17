@@ -13,6 +13,7 @@ export function mansionChanges(shown: Turn | undefined, turns: readonly Turn[]):
       if (facts.includes("ranger-niche-open")) return "ranger-door-open,ranger-niche-open"
       return facts.includes("ranger-door-open") ? "ranger-door-open" : ""
     }
+    case "kordavos-watchhouse-cell":
     case "the-wine-cellar":
     case "thaddeus-blackthorns-private-chambers":
       return shown.roomChanges?.join(",") ?? ""

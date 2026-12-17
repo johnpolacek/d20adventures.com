@@ -305,6 +305,12 @@ export async function playedSet(setSpec: unknown, look: Look) {
     const { dressBlackMarket } = await import("./alternatives/black-market")
     dressBlackMarket(set)
   }
+  if (look.watchhouse?.materials) {
+    set.materials = { ...set.materials, ...structuredClone(look.watchhouse.materials) }
+    set.objects.push({ type: "watchAshlar", at: [0, -4] })
+    const desk = set.objects.find(o => o.type === "ledgerTable")
+    if (desk) set.objects.push({ type: "watchTallies", at: desk.at })
+  }
   // Replace complete specs where the street changes material type. Keep the original tenements and their footprints.
   if (look.lowerDistricts) {
     set.materials = { ...set.materials, ...structuredClone(look.lowerDistricts) }
@@ -360,6 +366,11 @@ export async function playedSet(setSpec: unknown, look: Look) {
 export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Look, opts?: { tier?: TierName | "auto"; changes?: string[] }) {
   const set = await playedSet(setSpec, look)
   const staging = structuredClone(stagingSpec) as StagingLike
+  if (look.watchhouse && opts?.changes?.includes("loose-drain-grate:found")) {
+    const pallet = set.objects.find(o => o.id === "pallet")
+    if (pallet?.at) pallet.at = [pallet.at[0], pallet.at[1] - 1.26]
+    staging.shot = "pallet"
+  }
   if (look.mansion && opts?.changes?.length) {
     const shot = (await import("./alternatives/mansion")).showDiscovery(set, look.mansion.room, staging.id, opts.changes)
     if (shot) staging.shot = shot
@@ -450,6 +461,9 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
       const removeBall = look.mansion?.room.startsWith("ballroom")
         ? await (await import("./alternatives/masquerade")).dressBall(stage, staging.id, look.mansion)
         : null
+      const removeCell = look.watchhouse
+        ? await (await import("./alternatives/watchhouse")).dressWatchhouse(stage, set, look.watchhouse.grate)
+        : null
       const removeGrate = look.blackthorn
         ? await (await import("./alternatives/blackthorn-drain")).installDrain(stage, look.blackthorn.lid, look.blackthorn.hemp)
         : null
@@ -457,6 +471,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
       return () => {
         if (look.buildId) delete stage.scene.userData.buildId
         removeBall?.()
+        removeCell?.()
         removeGrate?.()
         removeDocks?.()
         removeTavern?.()

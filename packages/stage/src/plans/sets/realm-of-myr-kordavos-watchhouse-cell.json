@@ -1,0 +1,14 @@
+{
+  "id": "realm-of-myr/kordavos-watchhouse-cell",
+  "title": "Kordavos Watchhouse Cell",
+  "solids": [
+    { "kind": "rect", "x": -3.75, "z": 0.7, "hw": 0.15, "hd": 4.75, "ry": 0, "height": 3.45 },
+    { "kind": "rect", "x": 0, "z": -4.15, "hw": 3.6, "hd": 0.15, "ry": 0, "height": 3.45 },
+    { "kind": "rect", "x": 0, "z": -0.55, "hw": 3.6, "hd": 0.075, "ry": 0, "top": 3.45, "height": 3.45 },
+    { "kind": "rect", "x": 0, "z": 5.55, "hw": 3.6, "hd": 0.15, "ry": 0, "height": 3.45 },
+    { "kind": "rect", "x": 1.38, "z": -1.87, "hw": 1.4, "hd": 0.6, "ry": 0, "height": 0.94 },
+    { "kind": "rect", "x": 3.75, "z": 0.7, "hw": 0.15, "hd": 4.75, "ry": 0, "height": 3.45 }
+  ],
+  "doors": [],
+  "places": [{ "id": "cellDoor", "label": "the brass lock on the barred door", "x": -0.27, "z": -0.1 }, { "id": "drainGrate", "label": "the damp straw pallet", "x": -2.84, "z": 4.47 }]
+}

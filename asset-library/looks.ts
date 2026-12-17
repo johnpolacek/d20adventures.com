@@ -16,6 +16,7 @@ import type { TreeSwap } from "./trees"
 export interface Look {
   // Identifies a live build after dressing, including when the look came from a desktop package.
   buildId?: string
+  watchhouse?: { grate: string; materials?: Record<string, MaterialSpec> }
   libraryFittings?: boolean
   grandHall?: boolean
   longhouse?: { materials: Record<string, { type: string }>; objects: { type: string; id?: string }[] }
@@ -936,6 +937,69 @@ export const LOOKS: Record<string, Look> = {
       charms: { iso: "-32,16,4.5,58", isoat: "1.45,1.2,1.3" },
       covered: { iso: "0,9,7,58", isoat: "0,-12,1.45" },
       facade: { iso: "0,6,8,60", isoat: "0,-35,2.8" },
+    },
+  },
+  "realm-of-myr/kordavos-watchhouse-cell": {
+    buildId: "codex-6.1",
+    play: true,
+    watchhouse: {
+      grate: "/stage/blackthorn/grate.glb",
+      materials: {
+        ground: {
+          type: "image", footstep: "stone", map: "/stage/textures/market-setts.jpg", normal: "/stage/textures/market-setts-normal.jpg",
+          roughnessMap: "/stage/textures/market-setts-arm.jpg", size: [6.4, 5.8], tint: "#88909c", roughness: 0.47, relief: 0.71,
+        },
+        stone: {
+          type: "image", map: "/stage/textures/stone-old.jpg", normal: "/stage/textures/stone-field-normal.jpg",
+          size: [3.3, 3.3], tint: "#aaa9ae", relief: 0.92, roughness: 0.87,
+        },
+        table: {
+          type: "painted", map: "/stage/textures/wood-hewn.jpg", tint: "#c08a62", size: [0.38, 1.35],
+          plank: [0.22, 3.6], nails: 0.7, relief: 0.024, wear: 1.6, roughness: 0.54,
+        },
+        parchment: { type: "image", map: "/stage/textures/sail-canvas.jpg", size: [0.8, 0.8], tint: "#ffe4bc" },
+        paperEdge: { type: "plain", color: "#bda37b" },
+        ashlar: {
+          type: "image", map: "/stage/textures/stone-field.jpg", normal: "/stage/textures/stone-field-normal.jpg",
+          size: [1.34, 1.34], tint: "#aab7ca", relief: 1.34, roughness: 0.76,
+        },
+        brass: { type: "metal", color: "#dc962f", metalness: 0.78, roughness: 0.41 },
+        pane: { type: "glass", form: "seeded", color: "#ffbc70", opacity: 0.22, emissive: "#ff922e", emissiveIntensity: 0.65 },
+      },
+    },
+    edit: { lamp: { glazed: true }, cellDoor: { fitted: true }, pallet: { tied: true } },
+    atmosphere: { post: { bloomStrength: 0.073, bloomThreshold: 1.65 } },
+    surfaces: {
+      timber: { tint: "#d6b18f", size: [0.35, 1.47], relief: 0.04, wear: 1.7, nails: 0.7 },
+      iron: { tint: "#b7b9c3", metalness: 0.48, roughness: 0.42 },
+      flame: { emissiveIntensity: 3 },
+    },
+    roomLights: [interiorLighting({
+      fixtures: [
+        { kind: "overhead", at: [-0.28, 2.19, 0.55], target: [0, 0.35, 1.9], angle: 73, color: "#ffbe72", intensity: 13, distance: 6, shadowIntensity: 0.87 },
+        { kind: "overhead", at: [-0.48, 2.22, 0.35], target: [0.78, 0.98, -2.42], color: "#ffcd88", intensity: 19, distance: 6.5, shadowIntensity: 0.85 },
+        { kind: "wall", at: [-0.32, 2.22, -0.75], target: [-0.36, 2.15, -4], color: "#ffb767", intensity: 11, distance: 5.1, angle: 34 },
+      ],
+      lights: [
+        { at: [-0.48, 2.42, 0.53], color: "#ffb05b", intensity: 2.9, distance: 6.4 },
+        { at: [-2.24, 2.53, -3.6], color: "#86b9ff", intensity: 5, distance: 5 },
+        { at: [1.5, 2.45, 4.9], color: "#96bfff", intensity: 7.7, distance: 6.4 },
+        { at: [-2.17, 1.92, 3.55], color: "#a1c1ee", intensity: 2.9, distance: 4.6 },
+        { at: [0.15, 2.1, -1.6], color: "#ffc780", intensity: 2.2, distance: 3.9 },
+        { at: [2.7, 1.7, -3.1], color: "#91acda", intensity: 0.64, distance: 3.4 },
+      ],
+      bounce: 0.74,
+    })],
+    params: {
+      paint: "0", isowhole: "1", isofill: "0", isolight: "1.65", isohaze: "1",
+      figenv: "1.55", figrim: "e3daff,0.23", bloom: "on", dof: "off",
+    },
+    open: "cell",
+    shots: {
+      cell: { iso: "-4.38,3.2,5.91,58", isoat: "0,-0.72,1.27" },
+      lock: { iso: "-29.42,2.62,1.53,39", isoat: "-0.32,-0.55,1.14" },
+      captain: { iso: "-32.68,10.2,1.92,40", isoat: "0.84,-2.51,1.08" },
+      pallet: { iso: "101,34.07,2.21,50", isoat: "-2.84,4.22,0.2" },
     },
   },
   "realm-of-myr/kordavos-lower-districts": {

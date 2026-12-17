@@ -5,7 +5,7 @@ import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
 import { disposePropObject } from "../hand-props"
 import type { MaskSource } from "../render/character-mask"
 import { poseOncePerTick, quietBones, RestingGroup } from "../three-kit"
-import { crouchClip, figureClips, isRigged, MOVE_NAMES, STRIKE } from "./clips"
+import { figureClips, isRigged, MOVE_NAMES, postureClip, STRIKE } from "./clips"
 import { type FigureCondition, FigureConditions } from "./conditions"
 import { type Armed, arm } from "./fight"
 import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } from "./gaits"
@@ -134,6 +134,7 @@ interface Model {
   walk: THREE.AnimationAction | null
   // Its gaits, the walk among them, each with the speed its clip was made for and its share now.
   gaits: { gait: Gait; action: THREE.AnimationAction; speed: number; share: number }[]
+  seat: THREE.AnimationAction | null
   // The crouch (clips.ts), laid over the rest, and how far into it the figure is, 0 standing to 1 low.
   crouch: THREE.AnimationAction | null
   skins: ReturnType<typeof bindDistanceSkin>
@@ -356,7 +357,8 @@ export class Models {
     for (const name of given.hide ?? []) root.getObjectByName(name)?.removeFromParent()
     // Measured on the figure as it was modelled, before anything poses it.
     rigFor(root)
-    const low = crouchClip(root)
+    const low = postureClip(root, "crouched")
+    const seated = cast.seated ? postureClip(root, "seated") : null
     // A rigged figure with no clips of its own plays the written ones, which are measured on it as it was modelled.
     const rigged = !gltf.animations.length && isRigged(root)
     let animations = gltf.animations
@@ -433,6 +435,7 @@ export class Models {
     if (walk && !gaits.some((g) => g.gait === "walk")) gaits.push({ gait: "walk", action: walk, speed: STRIDE, share: 0 })
     for (const g of gaits) g.action.setEffectiveWeight(0)
     const crouch = low ? mixer.clipAction(low, undefined, THREE.AdditiveAnimationBlendMode) : null
+    const seat = seated ? mixer.clipAction(seated).play() : null
     crouch?.play()
     crouch?.setEffectiveWeight(0)
     mixer.update(0)
@@ -480,10 +483,10 @@ export class Models {
     // a staff points over its head.
     const inHand = [...(armed?.weapons.values() ?? [])].map((w) => w.group).concat(staff ? [staff.prop] : [])
     const from = inHand.map((g) => g.parent)
-    if (!bind) for (const g of inHand) g.removeFromParent()
+    if (seat || !bind) for (const g of inHand) g.removeFromParent()
     root.updateMatrixWorld(true)
-    const box = bind ?? new THREE.Box3().setFromObject(root, true)
-    if (!bind) for (const [i, g] of inHand.entries()) from[i]?.add(g)
+    const box = (seat ? null : bind) ?? new THREE.Box3().setFromObject(root, true)
+    if (seat || !bind) for (const [i, g] of inHand.entries()) from[i]?.add(g)
     const scale = cast.height / Math.max(box.max.y - box.min.y, 1e-3)
     if (idle && timing.time > 0) {
       idle.time = timing.time
@@ -515,6 +518,7 @@ export class Models {
       walk,
       gaits,
       crouch,
+      seat,
       skins,
       lowT: this.standees.low.has(cast.id) ? 1 : 0,
       carried,
@@ -849,6 +853,12 @@ export class Models {
       // They come up quicker than they go down.
       const lowWant = this.standees.low.has(c.id) && !down && !c.walking ? 1 - c.walk : 0
       m.lowT = motion ? THREE.MathUtils.clamp(m.lowT + THREE.MathUtils.clamp(lowWant - m.lowT, -dt * 3, dt * 1.8), 0, 1) : lowWant
+      if (m.seat) {
+        if (c.walking) {
+          m.seat.stop()
+          m.seat = null
+        } else m.seat.setEffectiveWeight(standing * (1 - m.lowT))
+      }
       m.crouch?.setEffectiveWeight((1 - f) * THREE.MathUtils.smootherstep(m.lowT, 0, 1))
       // The weapon the move needs shows while it plays, and one kept ready stays in hand after, standing, walking or
       // low, until the figure falls.

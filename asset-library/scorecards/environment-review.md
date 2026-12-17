@@ -8,6 +8,7 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 
 | Place and reviewed version | Last scores out of 10 | Next work |
 | --- | --- | --- |
+| [Kordavos Watchhouse Cell](#kordavos-watchhouse-cell-17-december-2026), Codex 6.1 | Cell 6.0, captain 5.1 | Cast stronger bar shadows across broken reflections. Give Kral a distinct head and armor. |
 | [Blackthorn Mansion](#blackthorn-mansion-interiors-17-december-2026), Masquerade | 6.0 to 8.3, mean 7.37 | Give the balcony a deeper skyline. Refit chair studs, paper edges, barrel seams and the cellar lintel. |
 | [Face-to-Face with Silverhand](#face-to-face-with-silverhand-17-december-2026), Codex 6 | Unscored | Keep the light on the guard and near end of the table below the candle. Recheck with matched paintings. |
 | [The Ambush](#the-ambush-17-december-2026), Codex 6 | Unscored | Soften the reflection on the near parapet. Check both archers when their figures are ready. |
@@ -24,6 +25,14 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 | [Silver Serpent Tavern](kordavos-waterfront.md), Codex 6 | Bar 6.2, hall 6.3 | Vary floor wear. Improve the brass, candle pools, serpent relief and shadows under boots and posts. |
 
 The Gates used an isometric rubric. The two square scenes now use the same rubric, each with its own cast and painted viewpoints. These scores guide the next review of each place. They measure different things across places.
+
+## Kordavos Watchhouse Cell, 17 December 2026
+
+[Codex 6.1](/settings/realm-of-myr/assets?env=kordavos-watchhouse-cell&view=stage&scene=welcome-to-kordavos/kordavos-watchhouse-cell&look=current&shot=cell) plays. Press B for [the first build](/settings/realm-of-myr/assets?env=kordavos-watchhouse-cell&view=stage&scene=welcome-to-kordavos/kordavos-watchhouse-cell&look=codex-6&shot=cell). The final pass restored the iron highlights and kept the brass keyhole, layered ledger and dressed stone. All five cameras passed preservation.
+
+Two matched paintings set the 8/10 target. The opening scored 6.0. The grille, lock and five silhouettes passed. Concentrate the light at the wick and break up the glare along the wet joints. The captain scored 5.1. Kral sits on the watch stool using Garlan's rig. His face and armor, the ledger, quill and desk, and the lantern spill and shadow on the stone still need work. The lock, pallet, party and five speaker views are unscored.
+
+All 43 sight lines cleared. All 20 walks inside the cell cleared. The ten routes to or from Kral cross the bars. The slowest High view with cast was the opening at 44.4 FPS, or 50.2 with motion. Balanced held at least 59.8 FPS. Peak cost with motion was 90 calls and 0.29M triangles. The lowest measured light was 49 on Lyra.
 
 ## Blackthorn Mansion interiors, 17 December 2026
 
