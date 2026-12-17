@@ -9,6 +9,8 @@ export type StageSceneEntry = {
   where?: string
   party?: string[]
   spare?: Array<[number, number]>
+  patch?: Record<string, unknown>
+  at?: Record<string, number[]>
 }
 
 export type StageStagingEntry = {
