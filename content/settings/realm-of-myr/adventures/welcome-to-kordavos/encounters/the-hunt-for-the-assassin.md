@@ -65,7 +65,7 @@ A handful of Blackthorn house guards follow with lanterns and drawn swords.
 
 {speaker: astrid-blackthorn} This assassin and the Covenant think they can hide behind magic and shadows. But they have murdered my brother, and they have underestimated me. Thaddeus will not die without vengeance.
 
-{actor: astrid-blackthorn} The grate grinds open.
+The grate grinds open.
 
 {speaker: astrid-blackthorn} We hunt together.
 

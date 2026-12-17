@@ -23,6 +23,7 @@ export interface Look {
   lowerDistricts?: Record<string, MaterialSpec>
   nightLanes?: boolean
   silverhandHideout?: Record<string, MaterialSpec>
+  blackthorn?: { lid: string; hemp: string; materials: Record<string, MaterialSpec> }
   ambushLanes?: boolean
   waterfront?: { rustIron: MaterialSpec }
   harvestSquare?: Record<string, MaterialSpec>
@@ -1044,6 +1045,66 @@ export const LOOKS: Record<string, Look> = {
       room: { iso: "3.62,4.33,7.94,44", isoat: "0,-8.6,1" },
       table: { iso: "-16.70,12.16,4.27,50", isoat: "0.3,-7.4,0.8" },
       crates: { iso: "-128.29,5.90,4.87,54", isoat: "2.8,-3,1" },
+    },
+  },
+  "realm-of-myr/blackthorn-grounds": {
+    buildId: "codex-6",
+    play: true,
+    tint: NIGHT_PARTY,
+    params: {
+      paint: "0", isowhole: "1", isohaze: "1", isobox: "-32,-36,32,27",
+      isolight: "1.13", isofill: "0.94", isosoft: "3", isovignette: "0.32",
+      figenv: "0.5", figrim: "b8d9ff,0.42", dof: "off", bloom: "on",
+    },
+    atmosphere: {
+      sun: { direction: [-0.45, 0.8, 0.39], color: "#bfdfff", intensity: 1.36 },
+      hemisphere: { sky: "#90b6df", ground: "#514854", intensity: 0.97 },
+      sky: { horizon: "#8aacc4", mid: "#35547a", zenith: "#12243c", gain: 0.31, moon: 1.8, clouds: 0.32 },
+      fog: { color: "#48617c", density: 0.012, start: 15 },
+      fill: { color: "#cedcf0" },
+    },
+    blackthorn: {
+      lid: "/stage/blackthorn/grate.glb", hemp: "/stage/textures/rope-hemp.jpg",
+      materials: {
+        cobbles: {
+          type: "image", footstep: "stone", map: "/stage/textures/market-setts.jpg", normal: "/stage/textures/market-setts-normal.jpg",
+          roughnessMap: "/stage/textures/market-setts-arm.jpg", size: [2.8, 2.8], tint: "#aba6a2", roughness: 0.47, relief: 0.91, antiTile: 0.72,
+          clearcoat: 0.41, clearcoatRoughness: 0.42,
+        },
+        oldWall: {
+          type: "image", map: "/stage/textures/stone-field.jpg", normal: "/stage/textures/stone-field-normal.jpg",
+          roughnessMap: "/stage/textures/stone-field-arm.jpg", size: [2.7, 2.7], tint: "#a6aaa1", relief: 1.2, roughness: 0.86, antiTile: 0.42,
+        },
+        hinge: {
+          type: "image", map: "/stage/textures/rust-coarse.jpg", normal: "/stage/textures/rust-coarse-normal.jpg",
+          size: [0.48, 0.48], tint: "#968471", roughness: 0.57, metalness: 0.62,
+        },
+        walk: {
+          type: "rock", a: "#afa999", b: "#c1bca9", mossAmount: 0.056, lichenAmount: 0.12, relief: 0.64, scale: 0.49,
+        },
+        gravel: {
+          type: "rock", a: "#7c766a", b: "#b0aea4", mossAmount: 0.16, lichenAmount: 0.13, relief: 0.66, scale: 0.31,
+        },
+        leaves: { type: "foliage", color: "#688554", map: "/stage/textures/leaves-broad.webp", shadow: false, sway: 0.18 },
+        leavesDark: { type: "foliage", color: "#375847", map: "/stage/textures/leaves-oak.webp", shadow: false },
+        bronze: { type: "metal", color: "#d59847", roughness: 0.33, metalness: 0.73 },
+        fanlight: { type: "plain", color: "#59230d", emissive: "#ffad54", emissiveIntensity: 1.6 },
+        glove: { type: "plain", color: "#382820", roughness: 0.73 },
+        poison: { type: "plain", color: "#68833b", emissive: "#94ec52", emissiveIntensity: 0.85 },
+      },
+    },
+    surfaces: {
+      ashlar: { a: "#c3b8a7", b: "#e0d7c6", c: "#b9b4ab", grime: 0.68, relief: 0.018 },
+      ashlarTrim: { a: "#ebe1cf", b: "#ccc1ac", c: "#e0d6c4", grime: 0.42 },
+      roof: { a: "#243344", b: "#334055", c: "#232539", relief: 0.044, wetness: 0.31 },
+      lamp: { emissiveIntensity: 3.25 },
+      windowWarm: { emissive: "#ff984e", emissiveIntensity: 0.88 },
+    },
+    open: "mansion",
+    shots: {
+      wide: { iso: "29,31,66,52", isoat: "0,-2,4" },
+      garden: { iso: "34,34,25,48", isoat: "18,-6,1" },
+      grate: { iso: "-44,33,5.3,48", isoat: "23.7,-9.4,0.3" },
     },
   },
   "realm-of-myr/kordavos-ambush-lanes": {

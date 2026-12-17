@@ -445,7 +445,7 @@ staging(
     thaddeus: shotOn("thaddeus-blackthorn", 4.2, 0, 1.0, 1.7, "Lord Thaddeus", 46),
     assassin: shotOn("covenant-assassin", 2.6, 20, 1.6, 1.6, "The assassin"),
     fall: { position: [4.6, 2.4, -19.2], target: [2.4, 0.9, -22.8], fov: 50, label: "Thaddeus falls" },
-    balcony: { position: [HW - 3.6, 1.7, BALCONY_Z + 2.4], target: [HW + 3, 1.3, BALCONY_Z], fov: 56, label: "The balcony" },
+    balcony: { position: [HW - 4.4, 1.7, BALCONY_Z + 0.3], target: [HW + 3, 1.3, BALCONY_Z], fov: 56, label: "The balcony" },
   },
   "stage",
   {
@@ -739,7 +739,7 @@ staging(
     assassin: shotOn("covenant-assassin", 3.4, 30, 1.8, 1.4, "The hooded figure"),
   },
   "balcony",
-  { exits: [{ cast: "covenant-assassin", when: "disappears", to: GRATE }] }
+  { exits: [{ cast: "covenant-assassin", when: "slips through an old drainage grate", to: GRATE }] }
 )
 // The Hunt for the Assassin: Lady Astrid, in ranger's leathers, leads the party across the moonlit garden to the grate,
 // where Eamon is already working at its runes. Blackthorn guards bring lanterns.

@@ -94,6 +94,15 @@ export function alternativeFor(set: string): Choice | undefined {
       description: "The curtained court and the covered market",
       load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_BLACK_MARKET }),
     }
+  if (set === "realm-of-myr/blackthorn-grounds")
+    return {
+      id: "original",
+      label: "Original",
+      currentLabel: "Codex 6",
+      previousId: "codex-6",
+      description: "The Blackthorn court and moonlit garden",
+      load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_GROUNDS }),
+    }
   if (set === "realm-of-myr/silverhand-hideout")
     return {
       id: "original",

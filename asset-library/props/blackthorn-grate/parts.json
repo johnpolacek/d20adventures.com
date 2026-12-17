@@ -1,0 +1,22 @@
+{
+  "id": "blackthorn-grate",
+  "source": "python",
+  "name": "Blackthorn storm grate",
+  "kind": "Architecture",
+  "bounds_m": { "width": 1.4, "depth": 1.04, "height": 0.102 },
+  "budget": { "tris": 7500 },
+  "checks": { "strict_zfight": true, "bounds_tol_m": 0.005 },
+  "bake": { "size": 1024, "samples": 12, "margin_px": 6, "uv_margin_px": 3, "lod1_ratio": 0.58 },
+  "materials": {
+    "iron": { "group": "D20_Wear_Iron", "inputs": {
+      "Base Color": [0.07, 0.075, 0.08], "Edge Color": [0.46, 0.48, 0.5],
+      "Rust Color": [0.22, 0.066, 0.018], "Wear": 0.89, "Rust": 0.71, "Seed": 7.3
+    } }
+  },
+  "parts": [
+    { "id": "rails", "parent": "ground", "material": "iron", "size": [1.4, 0.086, 0.064], "offset": 0.477 },
+    { "id": "bars", "parent": "rails", "material": "iron", "size": [0.05, 0.89, 0.060], "pitch": 0.13, "count": 11 },
+    { "id": "straps", "parent": "bars", "material": "iron", "size": [1.36, 0.056, 0.022], "offset": 0.226, "base": 0.058 },
+    { "id": "studs", "parent": "straps", "material": "iron", "radius": 0.019, "height": 0.024, "base": 0.078 }
+  ]
+}

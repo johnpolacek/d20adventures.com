@@ -236,6 +236,13 @@ export class Stage {
   readonly renderer: THREE.WebGLRenderer
   readonly scene = new THREE.Scene()
   readonly camera: THREE.PerspectiveCamera
+  // A dressed set can follow a fixed line of authored narration. Replaying or
+  // skipping a paragraph must restore the same pose as entering at that point.
+  scenery?: {
+    cue?: string
+    setReached?: (past: boolean, animate: boolean) => void
+    update: (dt: number) => void
+  }
   readonly world = new THREE.Group()
   readonly shared: SharedUniforms
   readonly pipeline: Pipeline
@@ -2410,6 +2417,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.effects.update(held)
     }
     this.pipeline.impact.reducedMotion = !this.motion || this.tier === "mobile"
+    this.scenery?.update(this.motion ? dt : 0)
     this.pipeline.impact.update(this.motion ? held : 0, this.camera)
     this.standees.update(held, this.camera)
     this.models.update(held, this.motion, this.camera)

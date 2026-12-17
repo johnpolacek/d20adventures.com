@@ -251,12 +251,12 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 27. Entry to the Ball
 
-- [ ] Played look for `blackthorn-grounds` ([shared plan for Entry, Chase and Hunt](blackthorn-grounds.md))
+- [x] Played look for `blackthorn-grounds` ([shared plan](blackthorn-grounds.md), [review and camera sheets](../asset-library/scorecards/environment-review.md#blackthorn-grounds-17-december-2026))
 - [ ] Figure: The door guard `door-guard`
 - [ ] Figure: A lady in a crimson cloak `guest-crimson`
 - [ ] Figure: A gentleman in a raven mask `guest-raven`
 - Figures from earlier: Barok Redbeard
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/entry-to-the-ball&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/entry-to-the-ball&look=play`
 
 ### 28. Inside the Ball
 
@@ -340,13 +340,13 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - Set `blackthorn-grounds`: look made in an earlier encounter.
 - Figures from earlier: A hooded figure
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-chase&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-chase&look=play`
 
 ### 40. The Hunt for the Assassin
 
 - Set `blackthorn-grounds`: look made in an earlier encounter.
 - Figures from earlier: Lady Astrid Blackthorn, Eamon, A Blackthorn guard, A Blackthorn guard
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-hunt-for-the-assassin&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-hunt-for-the-assassin&look=play`
 
 ### 41. Into the Catacombs
 

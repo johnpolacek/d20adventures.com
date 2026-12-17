@@ -162,12 +162,12 @@ export function markBuiltProps(set: SetLike): PropPlacement[] {
   return placements
 }
 
-function disposeObject(root: THREE.Object3D) {
+export function disposeObject(root: THREE.Object3D) {
   const geometries = new Set<THREE.BufferGeometry>()
   const materials = new Set<THREE.Material>()
   const textures = new Set<THREE.Texture>()
   root.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return
+    if (!(o instanceof THREE.Mesh || o instanceof THREE.Line)) return
     geometries.add(o.geometry)
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
       if (!m) continue

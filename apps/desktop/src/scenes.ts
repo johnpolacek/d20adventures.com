@@ -10,6 +10,7 @@ type CastMember = {
   role?: string
   height?: number
   at: string | number[]
+  y?: number
   facing?: string | number | number[]
   art: { front?: string; back?: string; portrait?: string }
   figure?: { model: string; [key: string]: unknown }
@@ -128,10 +129,14 @@ export function partyScene(
     } else staging.cast = staging.cast.filter((m) => m !== member)
   }
   const removed = new Set([...slots.keys()].filter((id) => !renamed.has(id)))
+  // Spare positions are horizontal coordinates. On a raised deck the extra
+  // heroes share the elevation of the authored party, even after recasting.
+  const party = scene.staging.cast.filter((m) => scene.party.includes(m.id))
+  const elevation = party.every((m) => m.y === party[0].y) ? party[0]?.y : undefined
   for (const [i, pc] of rest.entries()) {
     const at = scene.spare?.[i]
     if (!at) throw new Error(`${scene.location} has no place for ${pc.name}.`)
-    staging.cast.push({ ...heroCast(pc, chosen, painted, heroFigures), at, facing: staging.cast.find((m) => scene.party.includes(m.id))?.facing ?? 0 })
+    staging.cast.push({ ...heroCast(pc, chosen, painted, heroFigures), at, facing: party[0]?.facing ?? 0, ...(elevation === undefined ? {} : { y: elevation }) })
     added.push(pc.id)
   }
   const to = (id: string) => renamed.get(id)?.id ?? id

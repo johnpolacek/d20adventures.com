@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs"
 import { activeHotspots, modeOf } from "@d20/gm-core/sheet/encounter-mode"
 import { applyHaggleRoll, basePriceCpOf, buyItem, merchantProblems, merchantView, sellItem } from "@d20/gm-core/sheet/merchants"
 import { emptyPartyPack } from "@d20/gm-core/sheet/party-pack"
+import { authoredStory } from "@d20/gm-core/story/authored"
+import { cleanStory } from "@d20/gm-core/story/clean"
+import { activeVariants, type WorldState } from "@d20/gm-core/story/world-state"
 import { buildLocalWikiTurnCharacters, isLocalWikiAdventure, isLocalWikiFinalEncounter, loadLocalWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 import type { TurnCharacter } from "@/types/adventure"
 
@@ -35,6 +38,10 @@ function main() {
   for (const [from, to] of [
     ["the-gates-of-kordavos", "the-front-of-the-line"],
     ["the-front-of-the-line", "the-harvest-festival"],
+    ["entry-to-the-ball", "inside-the-ball"],
+    ["death-to-the-murderer", "the-chase"],
+    ["the-chase", "the-hunt-for-the-assassin"],
+    ["the-hunt-for-the-assassin", "into-the-catacombs"],
     ["through-the-halls", "the-speech"],
     ["the-rangers-quarters", "the-speech"],
     ["the-lavish-corridor", "the-speech"],
@@ -49,6 +56,32 @@ function main() {
       artifacts.graph.encounterTransitions.some((transition) => transition.fromEncounterId === from && transition.toEncounterId === to),
       true
     )
+  // A dead NPC loses their beats. The escape and the lifting of the lid
+  // must survive that filter, including when Eamon leads the hunt alone.
+  function grounds(id: string, dead?: string) {
+    const encounter = artifacts.encounters[id]
+    const worldState: WorldState = {
+      deadNpcs: dead ? { [dead]: { atEncounterId: "clan-conflict", round: 1 } } : {},
+      attitudes: {}, factions: {}, flags: {},
+    }
+    const { skipNpcs } = activeVariants(worldState, encounter.variants)
+    const cast = buildLocalWikiTurnCharacters({ artifacts, encounter, players: [], worldState, skipNpcs })
+    const intro = authoredStory(encounter.sections.intro ?? "", { cast }, new Set(Object.keys(worldState.deadNpcs)))
+    const beats = cleanStory(intro, { cast }, { step: "intro" })
+    return { cast, text: beats.flatMap((b) => "text" in b ? [b.text] : []).join(" ") }
+  }
+  const door = grounds("entry-to-the-ball", "barok-redbeard")
+  assert.ok(door.cast.some((c) => c.id === "door-guard"))
+  assert.ok(!door.cast.some((c) => c.id === "barok-redbeard"))
+  const chase = grounds("the-chase")
+  assert.ok(chase.cast.find((c) => c.id === "covenant-assassin")?.fled)
+  assert.ok(chase.text.includes("slips through an old drainage grate"))
+  for (const dead of [undefined, "astrid-blackthorn"]) {
+    const hunt = grounds("the-hunt-for-the-assassin", dead)
+    assert.equal(hunt.cast.some((c) => c.id === "astrid-blackthorn"), !dead)
+    assert.ok(!hunt.cast.some((c) => c.id === "covenant-assassin"))
+    assert.match(hunt.text, /Eamon begins to unravel the seal.*The grate grinds open/)
+  }
   // The confrontation is played, and the party's choice leads to one of three endings.
   assert.equal(isLocalWikiFinalEncounter(artifacts, "final-confrontation"), false)
   for (const ending of ["the-new-dawn", "vengeance-of-the-blackthorn", "the-dust-settles"]) assert.equal(isLocalWikiFinalEncounter(artifacts, ending), true)

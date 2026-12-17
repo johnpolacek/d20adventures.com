@@ -780,6 +780,18 @@ export function StagePlay(props: {
   // Whether the reader has reached a cue at sentence `s` of paragraph `at`, or has still to.
   const reached = (at: number, s: number) => reading && paragraph === at && heard >= s
   const toCome = (at: number, s: number) => reading && at >= 0 && (paragraph < at || (paragraph === at && heard < s))
+  const scenery = stage?.scenery
+  // Only the authored intro can trigger a set change. Later turns have
+  // already passed it, even if a reply repeats the words of the cue.
+  const line = useMemo(() => {
+    if (!scenery?.cue) return
+    return when(paragraphs.map((p) => p.beats.some((b) => b.by.step === "intro") ? p.text : ""), scenery.cue)
+  }, [scenery, paragraphs])
+  const pastCue = line ? !toCome(line.at, line.s) : false
+  const onCue = line ? reached(line.at, line.s) : false
+  useEffect(() => {
+    scenery?.setReached?.(pastCue, onCue)
+  }, [scenery, pastCue, onCue])
   // The turn order tells no more than the story has: while a turn is read, each character stands as the turn before
   // left them until the paragraph that hurts, heals, drops or marks them, so Thalbern is not shown dying while his
   // arrow is still in the air. A creature new to this turn comes in unhurt, with nothing on it yet, and a hero the last
@@ -954,7 +966,7 @@ export function StagePlay(props: {
   // While the end of the last round is told on the old scene, that is the encounter, and the turn that closes it can
   // say who left in it.
   const gone = useMemo(() => {
-    const out = new Map<string, "dead" | "fled">()
+    const out = new Map<string, "dead" | "fled" | "absent">()
     if (!stage || !save || !turn || !shown) return out
     // Up to the round on screen: someone who falls in a later round is still here in a round read again.
     const rounds = save.turns.filter((t) => t.encounterId === shown.encounterId && (t.order ?? 0) <= (turn.order ?? 0)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
@@ -974,7 +986,7 @@ export function StagePlay(props: {
       for (const [npcId, rec] of Object.entries(deadNpcs)) {
         if (rec.round > currentOrder) continue
         const id = castIdFor(stage.cast, { id: npcId, name: rec.name ?? npcId })
-        if (id) out.set(id, "dead")
+        if (id) out.set(id, rec.atEncounterId === shown.encounterId ? "dead" : "absent")
       }
     }
     if (shown !== turn)
@@ -1037,6 +1049,12 @@ export function StagePlay(props: {
     // gone before the paragraph that tells it.
     const settled = leaving.current
     for (const [id, how] of gone) {
+      // Someone killed elsewhere never arrived. Keep the staging slot
+      // available for its camera but leave the body out of this scene.
+      if (how === "absent") {
+        out.set(id, { run: true, speed: PACE.hurry, at: -1, s: 0 })
+        continue
+      }
       if (!(id in leftAt) && !(settled.turn === leavingKey && settled.out.has(id))) continue
       const way = authored.find((e) => e.cast === id)
       if (!out.has(id)) out.set(id, { run: how === "fled", to: way?.to, via: way?.via, lands: way?.lands, shot: way?.shot, speed: PACE[way?.pace ?? "hurry"], sneak: way?.pace === "sneak", at: leftAt[id] ?? -1, s: 0 })

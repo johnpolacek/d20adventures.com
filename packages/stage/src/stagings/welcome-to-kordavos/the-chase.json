@@ -140,7 +140,7 @@
   "exits": [
     {
       "cast": "covenant-assassin",
-      "when": "disappears",
+      "when": "slips through an old drainage grate",
       "to": [
         23.8,
         -9.4

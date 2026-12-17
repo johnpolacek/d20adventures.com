@@ -315,6 +315,10 @@ export async function playedSet(setSpec: unknown, look: Look) {
     const { dressHideout } = await import("./alternatives/silverhand-hideout")
     dressHideout(set)
   }
+  if (look.blackthorn) {
+    set.materials = { ...set.materials, ...structuredClone(look.blackthorn.materials) }
+    ;(await import("./alternatives/blackthorn-grounds")).buildEstate(set)
+  }
   if (look.ambushLanes) (await import("./alternatives/ambush-lanes")).dressAmbushLanes(set)
   if (look.nightLanes) (await import("./alternatives/night-lanes")).dressNightLanes(set)
   if (look.waterfront) {
@@ -351,6 +355,7 @@ export async function playedSet(setSpec: unknown, look: Look) {
 export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Look, opts?: { tier?: TierName | "auto" }) {
   const set = await playedSet(setSpec, look)
   const staging = structuredClone(stagingSpec) as StagingLike
+  if (look.blackthorn) (await import("./alternatives/blackthorn-grounds")).prepareVisit(set, staging.id)
   delete set.painted
   staging.painted = false
   const q = lookParams(look)
@@ -427,9 +432,13 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
       const removeHall = look.grandHall ? (await import("./alternatives/grand-library")).dressHall(stage, set) : null
       const removeDocks = look.kordavosDocks ? await (await import("./alternatives/kordavos-docks")).lightDocks(stage, set, look.kordavosDocks) : null
       const removeTavern = look.silverSerpent ? (await import("./alternatives/silver-serpent-tavern")).lightTavern(stage, set) : null
+      const removeGrate = look.blackthorn
+        ? await (await import("./alternatives/blackthorn-drain")).installDrain(stage, look.blackthorn.lid, look.blackthorn.hemp)
+        : null
       if (look.buildId) stage.scene.userData.buildId = look.buildId
       return () => {
         if (look.buildId) delete stage.scene.userData.buildId
+        removeGrate?.()
         removeDocks?.()
         removeTavern?.()
         removeHall?.()

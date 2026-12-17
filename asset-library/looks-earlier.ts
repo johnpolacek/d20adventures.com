@@ -668,6 +668,7 @@ function originalSet(key: string, box?: string): Look {
   }
 }
 
+export const ORIGINAL_GROUNDS = originalSet("realm-of-myr/blackthorn-grounds")
 export const ORIGINAL_HIDEOUT = originalSet("realm-of-myr/silverhand-hideout", "-3.2,-11,3.2,0")
 
 export const ORIGINAL_NIGHT_STREETS = {

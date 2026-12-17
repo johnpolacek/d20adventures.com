@@ -1,0 +1,114 @@
+{
+  "id": "blackthorn-grate",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 2236,
+  "tri_budget": 7500,
+  "bounds_m": {
+    "actual": [
+      1.4,
+      1.04,
+      0.102
+    ],
+    "expected": [
+      1.4,
+      1.04,
+      0.102
+    ],
+    "delta": [
+      0,
+      0,
+      0
+    ]
+  },
+  "origin": {
+    "center_x": 0,
+    "center_y": 0,
+    "base_z": 0
+  },
+  "max_part_gap_mm": 0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "rails",
+      "parent": "ground",
+      "material": "iron",
+      "tris": 216,
+      "size_cm": [
+        140,
+        104,
+        6.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "bars",
+      "parent": "rails",
+      "material": "iron",
+      "tris": 1188,
+      "size_cm": [
+        135,
+        89,
+        6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "straps",
+      "parent": "bars",
+      "material": "iron",
+      "tris": 216,
+      "size_cm": [
+        136,
+        50.8,
+        2.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "studs",
+      "parent": "straps",
+      "material": "iron",
+      "tris": 616,
+      "size_cm": [
+        133.8,
+        49,
+        2.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "uv_coverage_pct": 60.1,
+      "uv_overlap_pct": 0,
+      "uv_oob_pct": 0,
+      "uv_zero_area_faces": 0
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 2236,
+      "bytes": 488888
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 1296,
+      "bytes": 113024
+    }
+  },
+  "preview": "preview.png"
+}

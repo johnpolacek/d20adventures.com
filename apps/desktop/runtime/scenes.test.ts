@@ -60,6 +60,19 @@ async function standing(encounter: string, characters: Characters) {
   return floor && standingWords(placeCharacters(characters, floor), floor)
 }
 
+test("the whole party starts on the Blackthorn balcony, including the spare spot", () => {
+  const balcony = sceneFor("the-chase")!
+  const heroes = Array.from({ length: 5 }, (_, i) => ({ id: "new-" + i, name: "Hero " + i, type: "pc" }))
+  for (const count of [3, 4, 5]) {
+    const { cast, shots } = partyScene(balcony, heroes.slice(0, count)).staging
+    const pcs = cast.filter((m) => m.id !== "covenant-assassin")
+    assert.equal(pcs.length, count)
+    assert.ok(pcs.every((m) => m.y === 5.4))
+    assert.deepEqual(shots?.party.subjects, pcs.map((m) => m.id))
+    if (count === 5) assert.deepEqual(pcs[4].at, [17.4, -15.9])
+  }
+})
+
 test("every authored scene is a real encounter, and every festival character has its own figure and portrait", async () => {
   for (const id of Object.keys(SCENES))
     assert.ok(

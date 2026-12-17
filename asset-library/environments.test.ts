@@ -585,3 +585,42 @@ test("the festival and the standoff share their street without moving the crowd 
   assert.equal(earlierLook(square, "2026-12-09")?.materials?.ground.stones, 0.25)
   assert.equal(alternativeFor("realm-of-myr/kordavos-south-gate"), undefined)
 })
+
+test("one Blackthorn court keeps the gallery and conceals the escape until the Chase", async () => {
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  const key = "realm-of-myr/blackthorn-grounds"
+  const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+  const base = await SETS[key]()
+  const saved = structuredClone(base)
+  const before = parseSet(await playedSet(base, original))
+  assert.ok(look.blackthorn && existsSync("public" + look.blackthorn.lid))
+  const layout = (set: typeof before) => {
+    const { footprints } = buildSetGeometry(set, createStubLibrary(set.materials))
+    return { footprints, marks: set.marks, shots: set.shots, camera: set.camera, paths: set.paths }
+  }
+  const initial = layout(before)
+  assert.equal(initial.footprints.length, 24)
+  for (const [scene, opening, cards] of [
+    ["entry-to-the-ball", "mansion", 4], ["the-chase", "balcony", 1], ["the-hunt-for-the-assassin", "grate", 4],
+  ] as const) {
+    const staging = await STAGINGS["welcome-to-kordavos/" + scene]() as StagingSpecInput
+    const played = await builtPlay(base, staging, look, { tier: "balanced" })
+    const set = parseSet(played.set)
+    assert.deepEqual(layout(set), initial)
+    assert.equal(played.cards.length, cards)
+    assert.equal((played.staging as StagingSpecInput).shot, opening)
+    assert.equal(!!set.crowd?.groups.length, opening === "mansion")
+    assert.equal(set.objects.some(o => o.material === "poison"), opening === "grate")
+    assert.ok(!set.objects.some(o => o.type === "rope" || o.material === "rune"))
+    const gallery = set.objects.find(o => o.type === "gallery")
+    assert.deepEqual(gallery?.at, [15, 5.4, -18])
+    for (const spec of Object.values(set.materials)) for (const file of Object.values(spec))
+      if (typeof file === "string" && file.startsWith("/stage/")) assert.ok(existsSync("public" + file), file)
+    if (opening === "balcony") {
+      assert.equal(staging.exits?.[0].when, "slips through an old drainage grate")
+      assert.deepEqual(staging.exits?.[0].to, [23.8, -9.4])
+    }
+  }
+  assert.deepEqual(base, saved)
+})

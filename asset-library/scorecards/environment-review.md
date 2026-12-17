@@ -24,6 +24,55 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 
 The Gates used an isometric rubric. The two square scenes now use the same rubric, each with its own cast and painted viewpoints. These scores guide the next review of each place. They measure different things across places.
 
+## Blackthorn Grounds, 17 December 2026
+
+[Entry to the Ball](/settings/realm-of-myr/assets?env=blackthorn-grounds&view=stage&scene=welcome-to-kordavos/entry-to-the-ball&look=codex-6&shot=mansion), [The Chase](/settings/realm-of-myr/assets?env=blackthorn-grounds&view=stage&scene=welcome-to-kordavos/the-chase&look=codex-6&shot=balcony) and [The Hunt for the Assassin](/settings/realm-of-myr/assets?env=blackthorn-grounds&view=stage&scene=welcome-to-kordavos/the-hunt-for-the-assassin&look=codex-6&shot=grate) share one played build, `codex-6`. Press B to see [Original](/settings/realm-of-myr/assets?env=blackthorn-grounds&view=stage&scene=welcome-to-kordavos/entry-to-the-ball&look=original&shot=mansion). The [overhead view](/settings/realm-of-myr/assets?env=blackthorn-grounds&view=iso&scene=welcome-to-kordavos/the-chase&look=codex-6&shot=overhead) shows the service walk turning toward the drain.
+
+[Targets, first and selected frames](blackthorn-grounds-targets.jpg) · [All 23 game cameras and the open drain](blackthorn-grounds-cameras.jpg) · [Build plan](../../plans/blackthorn-grounds.md)
+
+### Art review
+
+Three local vector studies used the first High frames with cast at 2700 × 1800, device scale 2. Each retained 99% of the measured edges within eight pixels. The studies share much of the first render, so scores measure fidelity to these studies. A separate blind comparison against the previous game build chose round 4 over Original for all three openings. The other 20 cameras and the moving shots are unscored.
+
+| Round | Mansion | Balcony | Grate | Decision |
+| --- | --- | --- | --- | --- |
+| 0 | 8.1 | 6.5 | 7.0 | Missing pier lamps and reflections. Smooth rope, obscured runner, dark shaft. |
+| 1 | 6.0 | 9.0 | 8.0 | Rejected. All three lost to round 0. Gate glare changed the sky. The far wall lost detail. Restored the rail and paving. |
+| 2 | 9.0 | 9.0 | 9.0 | All features and preservation passed. Only the grate won against round 0. Rebuilt the lamp brackets and eaves, removed the new skyline. |
+| 3 | 8.9 | 8.6 | 8.8 | Mansion and grate won. The balcony lost. The moss interrupted the path and some shrubs changed shape. |
+| 4 | 9.1 | 9.2 | 9.0 | All 11 features and all three preservation checks passed. Mansion and grate won. The pairing favored round 0’s darker path and softer rope silhouette. Kept the light strip so players can follow the runner to the ivy. |
+
+Each review used the full frames and three native crops per view. The reviewer also saw the hinged lid open.
+
+| Opening | Shape | Materials | Light | Detail | Close up | What passed and what remains |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mansion | 2 | 1.8 | 1.6 | 1.9 | 1.8 | Lamps and forged leaves frame the twin spires. Recessed arches vary in brightness. Gold glints lead to the steps. The lamps still compete with the portico. |
+| Balcony | 1.9 | 1.8 | 1.8 | 1.9 | 1.8 | Twisted hemp wraps the turned rail. The hood stands clear of the hedge. The light path runs to the ivy. Soften the moss edge and deepen the knot’s contact shadow. |
+| Grate | 1.9 | 1.7 | 1.7 | 1.9 | 1.8 | Rusted iron sits in a stone rim. Hinges lift the lid over three visible treads. Ivy leaves the mechanism free. The blue light reaches the bars and rim without losing Eamon’s face. Weather the bright bars and taper the vine ends. |
+
+### Play and delivery
+
+The open gate, lit doors and 16 background guests and porters belong to Entry. The Chase closes the gate, clears the crowd and adds the rope. The illustrated runner changes position under the game's camera dip. The lid swings shut and the ward lights up. The rope comes up after the last hero leaves the balcony. The Hunt adds the poisoned glove and opens the drain on a narration beat that survives Astrid’s death. Replaying before that line closes it. Skipping or reloading after it leaves it open.
+
+The three visits have 1,262, 1,262 and 1,269 placed objects with no unsupported parts. The hinged lid adds 2,236 triangles. The 24 footprints, marks, paths and grounds cameras match Original. All 216 sight lines cleared. The same 104 of 112, 5 of 7 and 96 of 112 straight walks cleared. The fifth party slot now stands on the 5.4 m gallery. The preceding ballroom exit camera moved between two columns after a replay caught the near column filling the frame.
+
+The desktop loader read all three scenes from a fresh Kordavos package. Each first download lists the lid and the Balanced party models. Verified parties of three, four and five. The default four use models. Four, one and four NPCs respectively still use illustrated cards. Recheck light and overlap when those figures arrive.
+
+Both the candidate and ordinary `look=play` passed 92 checks each, with the expected build ID and no shader errors. Each row below covers 23 shots with cast on the ordinary route. The last three columns give the highest draw calls, highest triangle count and lowest measured cast light across the row.
+
+| Tier | Motion | Slowest view | FPS | Calls | Triangles | Light |
+| --- | --- | --- | --- | --- | --- | --- |
+| Balanced | Off | Hunt, grate | 42.6 | 111 | 0.41M | 50 |
+| High | Off | Hunt, grate | 29.0 | 119 | 0.45M | 65 |
+| Balanced | On | Hunt, garden | 50.4 | 126 | 0.49M | 50 |
+| High | On | Hunt, grate | 27.2 | 134 | 0.53M | 66 |
+
+Branka in Astrid’s reverse was the dimmest measured party member. Original fell below 45 on 45 cast samples, down to 16 on the raven guest. Two of its moving views dropped below 12 FPS during a busy run. The Hunt was retested separately after that run was interrupted.
+
+Stage and Isometric kept position, target and lens through all 12 switches with the controls hidden. Direct Original links also loaded. The preceding doorway, service walk, guard without Barok, open stair without Astrid and the first torchlit tunnel were checked on the local stage. This was scripted playback and compiled encounter testing. The alternate ways past the guard and the choice to stay with Thaddeus were not played as separate live GM conversations. From a free camera close to the ground the glove is still angular. The garden wall has little scenery beyond it.
+
+The prop, Kordavos bridge, Stage and desktop tests and typechecks, Asset Library tests, plans, sight lines, director and packages passed. Root typecheck still reports two pre-existing reads of `StageSceneEntry.patch` in `scripts/adventure-packages.ts`. No paid generation or model playthrough was run.
+
 ## Face-to-Face with Silverhand, 17 December 2026
 
 [Codex 6](/settings/realm-of-myr/assets?env=silverhand-hideout&view=stage&scene=welcome-to-kordavos/face-to-face-with-silverhand&look=codex-6&shot=room) plays inside the warehouse. Press B for [Original](/settings/realm-of-myr/assets?env=silverhand-hideout&view=stage&scene=welcome-to-kordavos/face-to-face-with-silverhand&look=original&shot=room). The waterfront exterior has its own look. Four party figures enter the room. Silverhand and Varchk retain their illustrated cards.
