@@ -11,7 +11,7 @@ adventureId: "the-road-to-kordavos"
 location: "great-tree-crossing"
 landmark: "kordavos/marquis-road"
 lighting: "sunlight"
-roundBudget: 2
+roundBudget: 3
 hotspots:
   - id: "table"
     kind: "prop"
@@ -35,7 +35,9 @@ hotspots:
 npcs:
   - id: "npcs-1749870598631"
     side: "none"
-    behavior: "Calls to passing travelers and offers a reading for one silver piece. Reads each hero who sits down on their own, studying their face before she turns a card, and speaks in riddles that are vague but true. Never names what her visions mean, because she does not know. Kind and unhurried. She does not haggle, does not press anyone who declines, and wishes them a clear road."
+    behavior: "Calls to passing travelers and offers a reading for one silver piece. Reads each hero who sits down on their own, studying their face before she turns a card, and speaks in riddles that are vague but true. Never names what her visions mean, because she does not know. Kind and unhurried. She does not haggle, never snaps or rushes anyone (even as the scene nears its end — she never tells a traveler to sit or give up the stool), does not press anyone who declines, and warmly wishes them a clear road."
+    limits:
+      - "Always remains warm and unhurried; never snaps, presses, or tells a traveler to sit or give up the stool."
     readsHeroes: true
     initialInitiative: 0
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/the-road-to-kordavos/encounters/the-fortune-teller/49675791-4402-4dff-a8d1-bc260a638c03.png?t=1749923016928"

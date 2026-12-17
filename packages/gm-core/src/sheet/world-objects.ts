@@ -404,3 +404,169 @@ export function worldObjectsPromptLines(state: WorldObjectsState | undefined, en
   }
   return lines
 }
+
+const SPELL_WORLD_LIGHT: Readonly<Record<string, { label: string; durationSec?: number; defaultLevel: number; aura: ObjectLightAura; replaceCasterPrevious?: true }>> = {
+  light: { label: "Light", durationSec: 3600, defaultLevel: 0, aura: { bright: 20, dim: 40, spellLevel: 0 }, replaceCasterPrevious: true },
+  darkness: { label: "Darkness", durationSec: 600, defaultLevel: 2, aura: { bright: 0, dim: 15, magicalDarkness: true, spellLevel: 2 } },
+  daylight: { label: "Daylight", durationSec: 3600, defaultLevel: 3, aura: { bright: 60, dim: 120, sunlight: true, spellLevel: 3 } },
+  "continual-flame": { label: "Continual Flame", defaultLevel: 2, aura: { bright: 20, dim: 40, spellLevel: 2 } },
+  "dancing-lights": { label: "Dancing Lights", durationSec: 60, defaultLevel: 0, aura: { bright: 0, dim: 10, spellLevel: 0 }, replaceCasterPrevious: true },
+}
+
+const SPELL_WORLD_WARD: Readonly<Record<string, { label: string; radiusFt: number; durationSec?: number; mode?: string }>> = {
+  alarm: { label: "Alarm Ward", radiusFt: 20, durationSec: 28800, mode: "mental" },
+  "glyph-of-warding": { label: "Glyph of Warding", radiusFt: 20 },
+  hallow: { label: "Hallow", radiusFt: 60 },
+  "guards-and-wards": { label: "Guards and Wards", radiusFt: 50, durationSec: 86400 },
+  "private-sanctum": { label: "Private Sanctum", radiusFt: 100, durationSec: 86400 },
+  "magic-mouth": { label: "Magic Mouth", radiusFt: 30 },
+}
+
+const SPELL_WORLD_TOKEN: Readonly<Record<string, { label: string; kind: "token" | "illusion"; durationSec?: number; token: TokenData; note?: string; permanentAtLevel?: number }>> = {
+  "mage-hand": { label: "Mage Hand", kind: "token", durationSec: 60, token: { maxCarryLb: 10, maxRangeFt: 30 }, note: "Spectral floating hand (up to 10 lb, 30 ft)." },
+  "unseen-servant": { label: "Unseen Servant", kind: "token", durationSec: 3600, token: { maxRangeFt: 60, ac: 10, hp: 1, invisible: true }, note: "Invisible shapeless force obeying simple tasks." },
+  "floating-disk": { label: "Floating Disk", kind: "token", durationSec: 3600, token: { maxCarryLb: 500, maxRangeFt: 20 }, note: "3-ft horizontal plane of force (up to 500 lb)." },
+  "arcane-eye": { label: "Arcane Eye", kind: "token", durationSec: 3600, token: { invisible: true, darkvisionFt: 30 }, note: "Invisible magical sensor." },
+  clairvoyance: { label: "Clairvoyance Sensor", kind: "token", durationSec: 600, token: { invisible: true }, note: "Invisible sensor." },
+  "minor-illusion": { label: "Minor Illusion", kind: "illusion", durationSec: 60, token: {}, note: "Static sound or image." },
+  "silent-image": { label: "Silent Image", kind: "illusion", durationSec: 600, token: {}, note: "Visual illusion (15-ft cube)." },
+  "major-image": { label: "Major Image", kind: "illusion", durationSec: 600, token: {}, permanentAtLevel: 6, note: "Sensory illusion (20-ft cube)." },
+  "programmed-illusion": { label: "Programmed Illusion", kind: "illusion", token: { permanent: true }, note: "Triggered sensory illusion." },
+}
+
+/**
+ * Create or update engine-tracked persistent world objects when a spell with an ongoing physical/magical
+ * presence resolves (`Light`, `Darkness`, `Daylight`, `Continual Flame`, `Dancing Lights`, `Arcane Lock`,
+ * `Knock`, floor wards, utility tokens, and illusions).
+ */
+export function worldObjectsAfterSpell(args: {
+  state: WorldObjectsState | undefined
+  encounterId: string
+  spellId: string
+  casterId: string
+  casterName: string
+  spellLevel?: number
+  saveDc?: number
+  damageType?: string
+  at?: { x: number; y: number; z?: number }
+  nowSeconds?: number
+}): { state: WorldObjectsState; changed: boolean; facts: string[] } {
+  const now = Math.max(0, Math.floor(args.nowSeconds ?? 0))
+  const current = args.state ?? emptyWorldObjects()
+
+  const lightSpec = SPELL_WORLD_LIGHT[args.spellId]
+  if (lightSpec) {
+    let next = current
+    if (lightSpec.replaceCasterPrevious) {
+      next = { objects: next.objects.filter((o) => !(o.sourceId === args.spellId && o.by === args.casterId)) }
+    }
+    const level = args.spellLevel ?? lightSpec.defaultLevel
+    const obj: WorldObject = {
+      id: `spell:${args.spellId}:${args.casterId}`,
+      encounterId: args.encounterId,
+      kind: "light-object",
+      name: `${args.casterName}'s ${lightSpec.label}`,
+      ...(args.at ? { at: args.at } : { carrierId: args.casterId }),
+      by: args.casterId,
+      sourceId: args.spellId,
+      lit: true,
+      covered: false,
+      ...(lightSpec.durationSec !== undefined ? { expiresAt: now + lightSpec.durationSec } : {}),
+      light: { ...lightSpec.aura, spellLevel: level },
+    }
+    return {
+      state: upsertWorldObject(next, obj),
+      changed: true,
+      facts: [],
+    }
+  }
+
+  if (args.spellId === "arcane-lock") {
+    const obj: WorldObject = {
+      id: `spell:arcane-lock:${args.encounterId}:${args.casterId}`,
+      encounterId: args.encounterId,
+      kind: "lock",
+      name: `${args.casterName}'s Arcane Lock`,
+      ...(args.at ? { at: args.at } : {}),
+      by: args.casterId,
+      sourceId: "arcane-lock",
+      arcaneLock: { designatedIds: [args.casterId] },
+    }
+    return {
+      state: upsertWorldObject(current, obj),
+      changed: true,
+      facts: [`Arcane Lock seals the object (${args.casterName} is designated; cannot be unlocked nonmagically).`],
+    }
+  }
+
+  if (args.spellId === "knock") {
+    let next = current
+    const facts: string[] = []
+    let changed = false
+    for (const obj of worldObjectsInEncounter(current, args.encounterId)) {
+      if (obj.kind !== "lock" || !obj.arcaneLock) continue
+      const res = suppressArcaneLock(next, obj.id, 600, now, true)
+      if (res.suppressed) {
+        next = res.state
+        changed = true
+      }
+      facts.push(res.fact)
+    }
+    return { state: next, changed, facts }
+  }
+
+  const wardSpec = SPELL_WORLD_WARD[args.spellId]
+  if (wardSpec) {
+    const obj: WorldObject = {
+      id: `spell:${args.spellId}:${args.encounterId}:${args.casterId}`,
+      encounterId: args.encounterId,
+      kind: "ward",
+      name: `${args.casterName}'s ${wardSpec.label}`,
+      ...(args.at ? { at: args.at } : {}),
+      by: args.casterId,
+      sourceId: args.spellId,
+      ...(wardSpec.durationSec !== undefined ? { expiresAt: now + wardSpec.durationSec } : {}),
+      ward: {
+        radiusFt: wardSpec.radiusFt,
+        ...(wardSpec.mode ? { mode: wardSpec.mode } : {}),
+        ...(args.saveDc !== undefined ? { saveDc: args.saveDc } : {}),
+        ...(args.damageType ? { damageType: args.damageType } : {}),
+        designatedIds: [args.casterId],
+      },
+    }
+    return {
+      state: upsertWorldObject(current, obj),
+      changed: true,
+      facts: [],
+    }
+  }
+
+  const tokenSpec = SPELL_WORLD_TOKEN[args.spellId]
+  if (tokenSpec) {
+    const isPermanent = tokenSpec.permanentAtLevel !== undefined && (args.spellLevel ?? 0) >= tokenSpec.permanentAtLevel
+    const durationSec = isPermanent ? undefined : tokenSpec.durationSec
+    const obj: WorldObject = {
+      id: `spell:${args.spellId}:${args.casterId}`,
+      encounterId: args.encounterId,
+      kind: tokenSpec.kind,
+      name: `${args.casterName}'s ${tokenSpec.label}`,
+      ...(args.at ? { at: args.at } : {}),
+      by: args.casterId,
+      sourceId: args.spellId,
+      ...(durationSec !== undefined ? { expiresAt: now + durationSec } : {}),
+      token: {
+        ...tokenSpec.token,
+        ...(tokenSpec.kind === "illusion" && args.saveDc !== undefined ? { studyDc: args.saveDc } : {}),
+        ...(isPermanent ? { permanent: true } : {}),
+      },
+      ...(tokenSpec.note ? { note: tokenSpec.note } : {}),
+    }
+    return {
+      state: upsertWorldObject(current, obj),
+      changed: true,
+      facts: [],
+    }
+  }
+
+  return { state: current, changed: false, facts: [] }
+}

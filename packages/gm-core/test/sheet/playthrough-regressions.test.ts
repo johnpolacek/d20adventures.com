@@ -223,3 +223,31 @@ test("authoredStory drops intro beats spoken or aimed directly at an NPC recorde
   assert.equal(beats[0].text, "The dust settles over shattered crates.")
   assert.equal(beats[1].text, "Petra calls from the ship's deck.")
 })
+
+test("writeReply warns against naming hidden characters, unheard strangers, and unintroduced clicked NPCs", async () => {
+  const prompts: string[] = []
+  const ports = {
+    content: {},
+    llm: {
+      async generateObject({ prompt }: { prompt: string }) {
+        prompts.push(prompt)
+        return { object: { beats: [{ kind: "action", who: "poppen", text: "Poppen stays hidden and watches." }] } }
+      },
+    },
+  } as unknown as GmPorts
+  const { writeReply } = createNarrativeGenerationService(ports)
+  const poppen = pc("poppen", "Poppen Quickfoot")
+  const thalbern = { ...pc("thalbern", "Thalbern"), conditions: [{ id: "invisible" as const }] }
+  const dmitri = { id: "dmitri", name: "Dmitri Volkov", type: "npc" as const } as TurnCharacter
+  await writeReply({
+    character: poppen,
+    playerInput: "Poppen stays hidden and watches.",
+    turn: { encounterId: "the-shipment", story: [], characters: [poppen, thalbern, dmitri] },
+    target: { id: "dmitri", kind: "npc", label: "Dmitri Volkov" },
+    unheard: "NAMES POPPEN QUICKFOOT HAS NOT HEARD: Thalbern.",
+  })
+  assert.equal(prompts.length, 1)
+  assert.match(prompts[0], /Hidden from Poppen Quickfoot: Thalbern/)
+  assert.match(prompts[0], /NAMES POPPEN QUICKFOOT HAS NOT HEARD: Thalbern/)
+  assert.match(prompts[0], /Do NOT put "Dmitri Volkov"/)
+})

@@ -43,6 +43,7 @@ import { type AppliedRollAssist, applyRollAssist, availableRollAssists, removeRo
 import type { StoryBeat } from "../story/beats"
 import { type CrimeCommand, crimeCommandSchema } from "../story/crime-state"
 import { diffCharacters } from "../story/merge-turn"
+import { namesHeard, unheardNote } from "../story/names"
 import { storyProse, withoutCastEffect } from "../story/turn"
 import type { Lighting } from "../sheet/sight"
 import type { TurnCharacter } from "../types/adventure"
@@ -340,9 +341,11 @@ export function createAdventure(ports: GmPorts) {
   async function processPlayerReply({ turnId, characterId, playerInput, target }: { turnId: string; characterId: string; playerInput: string; target?: ReplyTarget }) {
     const userId = await ports.identity()
     if (!userId) throw new Error("Unauthorized")
-    const { turn } = await assertAdventureAccessByTurn(userId, turnId)
+    const { turn, adventure } = await assertAdventureAccessByTurn(userId, turnId)
     const character = assertPlayerCharacterControl(userId, turn, characterId) as TurnCharacter
-    const story = writeReply({ character, playerInput, turn: { ...turn, characters: turn.characters as TurnCharacter[] }, target })
+    const plan = await ports.content.loadPlan(adventure.settingId, adventure.planId).catch(() => undefined)
+    const unheard = plan?.strangers ? unheardNote(namesHeard(adventure.knowledge, turn), character, turn.characters as TurnCharacter[]) : undefined
+    const story = writeReply({ character, playerInput, turn: { ...turn, characters: turn.characters as TurnCharacter[] }, target, ...(unheard ? { unheard } : {}) })
     return processTurnReply({ turnId, characterId, originalPlayerInput: playerInput, story, target })
   }
 
@@ -438,17 +441,20 @@ export function createAdventure(ports: GmPorts) {
       hazards: adventure.hazards,
       crime: adventure.crime,
       worldState: adventure.worldState,
+      worldObjects: adventure.worldObjects,
+      nowSeconds: adventure.clock?.seconds,
     })
     const newBeats = resolution.story.slice(turn.story.length)
     await commit(turnId, async () => {
       await ports.store.mergeTurn({ turnId, appendStory: tagged(newBeats, focusId), patchCharacters: diffCharacters(turn.characters as TurnCharacter[], resolution.characters), updatedAt: Date.now() })
-      if (resolution.hazards || resolution.crime || resolution.worldState) {
+      if (resolution.hazards || resolution.crime || resolution.worldState || resolution.worldObjects) {
         await ports.store.patchAdventure({
           adventureId: turn.adventureId,
           patch: {
             ...(resolution.hazards ? { hazards: resolution.hazards } : {}),
             ...(resolution.crime ? { crime: resolution.crime } : {}),
             ...(resolution.worldState ? { worldState: resolution.worldState } : {}),
+            ...(resolution.worldObjects ? { worldObjects: resolution.worldObjects } : {}),
             updatedAt: Date.now(),
           },
         })
@@ -603,6 +609,8 @@ export function createAdventure(ports: GmPorts) {
         hazards: adventure.hazards,
         crime: adventure.crime,
         worldState: adventure.worldState,
+        worldObjects: adventure.worldObjects,
+        nowSeconds: adventure.clock?.seconds,
       })
 
       // 5. Merge the roll's beats and the characters it changed into the turn, never writing it whole.
@@ -622,13 +630,14 @@ export function createAdventure(ports: GmPorts) {
           adventure.difficulty === "honour" && !adventure.honour?.failed && isPartyWiped(rollResolution.characters)
             ? recordHonourWipe(adventure.difficulty, adventure.honour, { encounterId: turn.encounterId, turnOrder: turn.order })
             : undefined
-        if (rollResolution.hazards || rollResolution.crime || rollResolution.worldState || honourWipe) {
+        if (rollResolution.hazards || rollResolution.crime || rollResolution.worldState || rollResolution.worldObjects || honourWipe) {
           await ports.store.patchAdventure({
             adventureId: turn.adventureId,
             patch: {
               ...(rollResolution.hazards ? { hazards: rollResolution.hazards } : {}),
               ...(rollResolution.crime ? { crime: rollResolution.crime } : {}),
               ...(rollResolution.worldState ? { worldState: rollResolution.worldState } : {}),
+              ...(rollResolution.worldObjects ? { worldObjects: rollResolution.worldObjects } : {}),
               ...(honourWipe ? { honour: honourWipe } : {}),
               updatedAt: Date.now(),
             },

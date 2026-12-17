@@ -1,4 +1,5 @@
 import type { GmPorts } from "../ports"
+import { isHidden } from "../sheet/conditions"
 import type { ReplyTarget } from "../sheet/encounter-mode"
 import { spotWords } from "../sheet/placement"
 import { spellWords } from "../sheet/spells"
@@ -13,8 +14,14 @@ export function createNarrativeGenerationService(ports: GmPorts) {
   const generateObject = ports.llm.generateObject.bind(ports.llm)
   // A player's reply for their hero, written into the story as the hero's beats: what they do, and what they say word
   // for word. Nothing is added that the player did not give.
-  async function writeReply(args: { character: TurnCharacter; playerInput: string; turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[] }; target?: ReplyTarget }): Promise<StoryBeat[]> {
-    const { character, playerInput, target } = args
+  async function writeReply(args: {
+    character: TurnCharacter
+    playerInput: string
+    turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[] }
+    target?: ReplyTarget
+    unheard?: string
+  }): Promise<StoryBeat[]> {
+    const { character, playerInput, target, unheard } = args
     const by = { step: "reply" as const, character: character.id }
     const scene = await sceneFor(ports, args.turn)
     const tags = heroIdentityTags(character)
@@ -34,18 +41,23 @@ export function createNarrativeGenerationService(ports: GmPorts) {
     // "waits where he stands in the cabin".
     const floor = await Promise.resolve(ports.content.floor?.(args.turn.encounterId)).catch(() => undefined)
     const where = floor ? spotWords(character, floor) : undefined
+    const hiddenOthers = args.turn.characters
+      .filter((c) => c.id !== character.id && isHidden(c))
+      .map((c) => c.name)
     const context = characterScript(args.turn, character.id).split(/\n\n+/).slice(-3).join("\n\n")
     const prompt = `A player has written what their hero does. Write it into the story as beats.
 
 Hero:
-${info}${where ? `\nWhere they are: ${where}. They are there unless the player's words move them.` : ""}
+${info}${where ? `\nWhere they are: ${where}. They are there unless the player's words move them.` : ""}${
+      hiddenOthers.length ? `\nHidden from ${character.name}: ${hiddenOthers.join(", ")}. Never have ${character.name} watch, spot, or name these hidden characters unless the player's own words explicitly did.` : ""
+    }${unheard ? `\n${unheard}` : ""}
 
 Recent story:
 ${context}
 
 The player's words for ${character.name}: """${playerInput.slice(0, 2000)}"""${
       target
-        ? `\nThe player clicked on stage: ${target.kind} "${target.id}" (${target.label}).${target.kind === "npc" ? ` Use "to": "${target.id}" when ${character.name} addresses or approaches them.` : ""}`
+        ? `\nThe player clicked on stage: ${target.kind} "${target.id}" (${target.label}).${target.kind === "npc" ? ` Use "to": "${target.id}" when ${character.name} addresses or approaches them. Do NOT put "${target.label}" (or their first name) inside spoken dialogue unless that name was already spoken aloud in the Recent story above — if they have not introduced themselves yet, speak without naming them.` : ""}`
         : ""
     }
 

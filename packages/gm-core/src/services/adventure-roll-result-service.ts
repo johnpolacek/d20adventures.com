@@ -43,6 +43,7 @@ import { activeSurfaces, spellElementOf, triggerSurfaceReaction } from "../sheet
 import { assistAddsOf, assistInspiredOf } from "../sheet/roll-assist"
 import { resolveScrollCheck } from "../sheet/scrolls"
 import { withSlot } from "../sheet/turn-slot"
+import { type WorldObjectsState, worldObjectsAfterSpell, worldObjectsPromptLines } from "../sheet/world-objects"
 import type { StoryBeat } from "../story/beats"
 import { cleanStoryMetered, type StoryScene } from "../story/clean"
 import { type KnownFact, ledgerNote } from "../story/knowledge"
@@ -145,7 +146,7 @@ ${args.also?.length ? `\nThe game has also settled this, which holds as stated:\
   - Do not narrate speech or actions for player characters.
   - Return no beats only if the action is EXCLUSIVELY between player characters with no NPC involvement AND no environmental consequences.
   - Do not invent new objects, people, events, or details. Use only the encounter instructions/intro and established narrative. Someone or something the player's action names that is not established is not there. A position, state or fact the player's action assumes, such as where someone is, holds only if the story shows it. Tell the outcome against the scene as the story shows it.
-  - Decide only what this roll decides. Nothing else is resolved here: no one else is killed, captured or beaten. Do not play out an NPC's full search, investigation, or departure inside a hero's roll outcome when that NPC still has a turn of its own this round: show only the immediate result of this roll and let the NPC act on its turn.
+  - Decide only what this roll decides. Nothing else is resolved here: no one else is killed, captured or beaten. If the player packed a second full Action into the same turn (such as both escaping a grapple AND commanding Mage Hand or casting another spell), narrate ONLY the resolved roll/action above and do not also grant that extra action in this beat. Do not play out an NPC's full search, investigation, or departure inside a hero's roll outcome when that NPC still has a turn of its own this round: show only the immediate result of this roll and let the NPC act on its turn.
   - ${CONTINUITY_RULE}${args.margin < 0 ? `\n  - This roll failed. ${FAILED_ROLL_RULE}` : ""}
   - Only reference NPCs that are actually present (listed above).
   - ${KNOWLEDGE_RULE}
@@ -204,12 +205,15 @@ export function createAdventureRollResultService(ports: GmPorts) {
     hazards?: HazardRuntimeState
     crime?: CrimeRuntimeState
     worldState?: WorldState
+    worldObjects?: WorldObjectsState
+    nowSeconds?: number
   }): Promise<{
     story: StoryBeat[]
     characters: TurnCharacter[]
     hazards?: HazardRuntimeState
     crime?: CrimeRuntimeState
     worldState?: WorldState
+    worldObjects?: WorldObjectsState
     updatedHeroSheet?: Sheet
   }> {
     const required = args.character.rollRequired
@@ -565,10 +569,12 @@ export function createAdventureRollResultService(ports: GmPorts) {
     let nextHazards: HazardRuntimeState | undefined = args.hazards
     let nextCrime: CrimeRuntimeState | undefined = args.crime
     let nextWorldState: WorldState | undefined = args.worldState
+    let nextWorldObjects: WorldObjectsState | undefined = args.worldObjects
     let updatedHeroSheet: Sheet | undefined
     let hazardsChanged = false
     let crimeChanged = false
     let worldChanged = false
+    let worldObjectsChanged = false
 
     // Elemental spell casts react deterministically with overlapping ground surfaces & water (fire+oil/grease/web, cold+water, fire+ice, lightning+water, water/cold+fire).
     if (isCastRoll(required) && spellCast && (floor?.hazards?.length || floor?.water?.length || nextHazards?.surfaces?.length || activeSurfaces({ floor, characters: turnCharacters, state: nextHazards, encounterId: args.turn.encounterId }).length > 0)) {
@@ -858,6 +864,28 @@ export function createAdventureRollResultService(ports: GmPorts) {
       }
     }
 
+    if (isCastRoll(required) && numbers.success) {
+      const castObj = spellById.get(required.cast.spell)
+      const saveDc = spellcastingFor(args.character, required.cast.spell)?.saveDc
+      const worldObjRes = worldObjectsAfterSpell({
+        state: nextWorldObjects,
+        encounterId: args.turn.encounterId,
+        spellId: required.cast.spell,
+        casterId: args.characterId,
+        casterName: args.character.name,
+        spellLevel: required.cast.level ?? castObj?.level,
+        saveDc,
+        damageType: required.cast.damageType,
+        at: required.cast.at,
+        nowSeconds: args.nowSeconds,
+      })
+      if (worldObjRes.changed) {
+        nextWorldObjects = worldObjRes.state
+        worldObjectsChanged = true
+      }
+      if (worldObjRes.facts.length) hazardFacts.push(...worldObjRes.facts)
+    }
+
     // What the classes give once the roll dropped an enemy to 0 hit points (Dark One's Blessing).
     const fell = afterFelled({ before: args.turn.characters, after: turnCharacters, by: args.characterId })
     turnCharacters = fell.characters
@@ -930,9 +958,11 @@ export function createAdventureRollResultService(ports: GmPorts) {
         ...fell.told.map((gain) => gain.text),
       ],
       ...(() => {
+        const objLines = worldObjectsPromptLines(nextWorldObjects, args.turn.encounterId, args.nowSeconds ?? 0)
         const parts = [
           floor ? standingWords(turnCharacters, floor, { hazards: nextHazards, encounterId: args.turn.encounterId }) : undefined,
           args.lighting ? lightingWords(args.lighting, turnCharacters) : undefined,
+          objLines.length ? `Active World Objects:\n${objLines.join("\n")}` : undefined,
         ].filter(Boolean)
         return parts.length ? { standing: parts.join("\n") } : {}
       })(),
@@ -971,6 +1001,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
       ...(hazardsChanged && nextHazards ? { hazards: nextHazards } : {}),
       ...(crimeChanged && nextCrime ? { crime: nextCrime } : {}),
       ...(worldChanged && nextWorldState ? { worldState: nextWorldState } : {}),
+      ...(worldObjectsChanged && nextWorldObjects ? { worldObjects: nextWorldObjects } : {}),
       ...(updatedHeroSheet ? { updatedHeroSheet } : {}),
     }
     return next

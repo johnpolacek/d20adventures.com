@@ -11,6 +11,7 @@ import {
   storeInWorldContainer,
   suppressArcaneLock,
   upsertWorldObject,
+  worldObjectsAfterSpell,
   worldObjectsPromptLines,
 } from "../../src/sheet/world-objects"
 
@@ -147,4 +148,85 @@ test("floor wards detect triggers (Alarm/Glyph) and creature-type exclusions (Ha
 
   const lines = worldObjectsPromptLines(state, "hall")
   assert.equal(lines.length, 2)
+})
+
+test("worldObjectsAfterSpell creates, replaces, suppresses, and expires persistent spell world objects", () => {
+  // Light creates a 1-hour carried/floor light-object and replaces the caster's previous Light.
+  const lit1 = worldObjectsAfterSpell({
+    state: undefined,
+    encounterId: "the-disturbance",
+    spellId: "light",
+    casterId: "lyra",
+    casterName: "Lyra",
+    at: { x: 4, y: 8 },
+    nowSeconds: 120,
+  })
+  assert.equal(lit1.changed, true)
+  assert.equal(lit1.state.objects.length, 1)
+  assert.equal(lit1.state.objects[0].kind, "light-object")
+  assert.equal(lit1.state.objects[0].expiresAt, 3720)
+  assert.deepEqual(lit1.state.objects[0].at, { x: 4, y: 8 })
+
+  const lit2 = worldObjectsAfterSpell({
+    state: lit1.state,
+    encounterId: "the-disturbance",
+    spellId: "light",
+    casterId: "lyra",
+    casterName: "Lyra",
+    nowSeconds: 200,
+  })
+  assert.equal(lit2.state.objects.length, 1)
+  assert.equal(lit2.state.objects[0].carrierId, "lyra")
+  assert.equal(lit2.state.objects[0].expiresAt, 3800)
+
+  // Arcane Lock + Knock suppression.
+  const locked = worldObjectsAfterSpell({
+    state: lit2.state,
+    encounterId: "the-crate",
+    spellId: "arcane-lock",
+    casterId: "lyra",
+    casterName: "Lyra",
+    nowSeconds: 300,
+  })
+  assert.equal(locked.changed, true)
+  const lockObj = locked.state.objects.find((o) => o.kind === "lock")
+  assert.ok(lockObj?.arcaneLock)
+  assert.equal(checkArcaneLockAccess(lockObj, "poppen", { nowSeconds: 300 }).allowed, false)
+
+  const knocked = worldObjectsAfterSpell({
+    state: locked.state,
+    encounterId: "the-crate",
+    spellId: "knock",
+    casterId: "lyra",
+    casterName: "Lyra",
+    nowSeconds: 400,
+  })
+  assert.equal(knocked.changed, true)
+  const suppressedObj = knocked.state.objects.find((o) => o.kind === "lock")!
+  assert.equal(checkArcaneLockAccess(suppressedObj, "poppen", { nowSeconds: 500 }).allowed, true)
+  assert.equal(checkArcaneLockAccess(suppressedObj, "poppen", { nowSeconds: 1100 }).allowed, false)
+
+  // Mage Hand token & Minor Illusion with studyDc, expiring on time advance.
+  const hand = worldObjectsAfterSpell({
+    state: knocked.state,
+    encounterId: "the-crate",
+    spellId: "mage-hand",
+    casterId: "lyra",
+    casterName: "Lyra",
+    nowSeconds: 400,
+  })
+  const illus = worldObjectsAfterSpell({
+    state: hand.state,
+    encounterId: "the-crate",
+    spellId: "minor-illusion",
+    casterId: "lyra",
+    casterName: "Lyra",
+    saveDc: 13,
+    nowSeconds: 400,
+  })
+  assert.equal(illus.state.objects.find((o) => o.sourceId === "minor-illusion")?.token?.studyDc, 13)
+  const afterTwoMin = advanceWorldObjectsTime(illus.state, 120, 520)
+  assert.equal(afterTwoMin.state.objects.find((o) => o.sourceId === "mage-hand"), undefined)
+  assert.equal(afterTwoMin.state.objects.find((o) => o.sourceId === "minor-illusion"), undefined)
+  assert.ok(afterTwoMin.state.objects.find((o) => o.sourceId === "light"))
 })

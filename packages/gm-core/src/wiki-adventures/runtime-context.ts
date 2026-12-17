@@ -500,7 +500,7 @@ Your Task:
 3. If not transitioning, set nextEncounterId to the current encounter ID.
 ${
     quiet
-      ? `4. The round ends on a question that waits for a player's answer. The game asks it, and nothing more is told this round: write no beats.
+      ? `4. If a listed transition condition is already met now (including any round-timed exit matching Scene Round above, such as "when the third round ends"), take it by setting nextEncounterId to that destination — a round-timed exit fires even when an NPC just asked a question. Otherwise, the round ends on a question waiting for a player's answer: keep nextEncounterId on the current encounter and write no beats.
 `
       : `4. Return beats for players. Do not write new player decisions, lines, or internal thoughts for: ${packet.outputContract.playerCharacterNames.join(", ")}. End on the story itself. Never ask the players what they do and never speak to them directly: the game asks for each action.
 5. Keep the beats short and new. Lengths count narration and action; an NPC's spoken line is extra and kept brief (at most 2 short sentences, around 25 words).

@@ -85,6 +85,11 @@ variants:
         equals: "woods-hiding"
     intro: "Pine needles and river mist still cling to their cloaks after hours slipping through the Valkarr undergrowth to shake Blackthorn eyes, stepping onto the Marquis Road only once the wayside shrine came into sight."
     gmNotes: "The heroes who came from Covert Cargo melted into the Valkarr woods to stay out of sight after the pier fell apart, rejoining the Marquis Road late and wary. Travelers at the shrine may notice the briars and pine needles on their cloaks."
+  - when:
+      flag:
+        id: "oathStone.reachedKordavos"
+        equals: false
+    gmNotes: "In Covert Cargo the heroes defeated Silas and Reinhard aboard the boat and left the pier dry on foot (no one went overboard into the river). Lyra's book is travel-worn rather than river-soaked, and any pier gossip on the road speaks of shouting and arrows at the smugglers' pier before dawn rather than a woman going into the Mordava."
 ---
 
 ## Intro
@@ -95,7 +100,7 @@ variants:
 
 {hero: thalbern} A lean, weathered man in a cloak of forest hues drinks at the shrine's spring, a longbow on his back and river mud on his boots.
 
-{hero: 1749159962941} A young scholar in gold-trimmed blue robes sits on the shrine wall, peeling apart the swollen pages of a soaked book.
+{hero: 1749159962941} A young scholar in gold-trimmed blue robes sits on the shrine wall, smoothing the damp, river-misted pages of a travel-worn book.
 
 {hero: 1749307435667} A halfling in a patchwork waistcoat asks everyone at the spring for news from the city.
 
@@ -107,7 +112,7 @@ variants:
 
 This scene is where the heroes meet. Give them room to talk to each other, and to Dmitri, Elaraen and Sister Mira. No one here is in charge of them, and nothing here threatens them. The caravan walks on toward the city at an easy pace, and anyone may walk with it.
 
-**Between the heroes.** Each hero shows something the others can notice and ask about: Thalbern's river mud, Lyra's soaked book, Poppen's questions. Any other hero shows the detail their own paragraph in the intro gives. A hero with no paragraph in the intro is shown the first time the story turns to them, with one detail of how they look. When one hero asks another about themselves, leave the answer to that hero. Never answer for them. Heroes who came on together from the adventure before this one already walk together.
+**Between the heroes.** Each hero shows something the others can notice and ask about: Thalbern's river mud, Lyra's damp travel-worn book, Poppen's questions. Any other hero shows the detail their own paragraph in the intro gives. A hero with no paragraph in the intro is shown the first time the story turns to them, with one detail of how they look. When one hero asks another about themselves, leave the answer to that hero. Never answer for them. Heroes who came on together from the adventure before this one already walk together.
 
 **What the travellers know.** Each knows only what any traveller hears, and is glad to share it with anyone who asks or listens.
 
@@ -117,7 +122,7 @@ This scene is where the heroes meet. Give them room to talk to each other, and t
 
 None of them knows anything of a secret order, of a key, or of a missing young man of the city, and none of them speaks of such things.
 
-**Road gossip,** which any of the three can pass on if the talk turns to news. Before dawn this morning, carters on the river trail saw a riverboat tied up at an old smugglers' pier on a quiet fork of the Mordava, three miles from the city. Elves were seen there. There was shouting aboard, and a woman is said to have gone into the river. By sunrise the boat had cast off and gone on to Kordavos. Dmitri has also heard that relics of Old Valkara are changing hands in the city, and that the Blackthorn family is buying. None of them knows more than that. If the story so far tells of that night at the pier, the gossip follows what happened there, garbled as rumor is. A hero who was there may speak up or keep quiet. Leave it to them.
+**Road gossip,** which any of the three can pass on if the talk turns to news. Before dawn this morning, carters on the river trail saw a riverboat tied up at an old smugglers' pier on a quiet fork of the Mordava, three miles from the city. Elves were seen there. Unless the story so far says the heroes fought off the crew and walked away dry (in which case carters speak of shouting and bowshots at the pier rather than anyone going overboard), rumor adds that shouting broke out aboard and a woman went into the river before the boat cast off for Kordavos. Dmitri has also heard that relics of Old Valkara are changing hands in the city, and that the Blackthorn family is buying. None of them knows more than that. If the story so far tells of that night at the pier, the gossip follows what happened there, garbled as rumor is. A hero who was there may speak up or keep quiet. Leave it to them.
 
 Before the caravan moves on, Dmitri offers a Potion of Healing to the company as a traveller's thanks for good company (let the engine's leave loot beat record which hero takes it — do not narrate handing it to a different named hero beforehand).
 
@@ -129,4 +134,4 @@ Before the caravan moves on, Dmitri offers a Potion of Healing to the company as
 
 ## Transitions
 
-- To [[encounter:the-fortune-teller]] when the heroes walk on toward Kordavos, or when the third round ends. The caravan rolls on ahead, and the heroes go on up the road.
+- To [[encounter:the-fortune-teller]] when the party walks on together toward Kordavos, or when the third round ends. The caravan rolls on ahead, and the heroes go on up the road.

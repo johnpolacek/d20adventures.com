@@ -19,13 +19,14 @@ import { isHumanPc, isOpenSpotlight, isParallelExploration, pendingHumanPcs, spo
 import { isFocusGathering } from "@d20/gm-core/sheet/focus"
 import { hitDiceOffered } from "@d20/gm-core/sheet/rest"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
+import { waitsOnAnswer } from "@d20/gm-core/story/turn"
 import { applyCharacterUpdates } from "../runtime/characters"
 import { adventureList, type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
 import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
 import { localLlm } from "../runtime/llm"
 import { flushSessionCleanup } from "../runtime/sessions.mjs"
 import { LocalStore } from "../runtime/store"
-import { checkExpectWorld, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld, repeatsOf } from "./eval-reliability"
+import { adjudicatePlaytest, checkExpectWorld, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld, type PlaytestAdjudication, repeatsOf } from "./eval-reliability"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
 import { pinnedJudge } from "./judge-pin"
 import { type Metered, meter, type Stamp, stamp } from "./run-stamp"
@@ -153,7 +154,7 @@ const parallel = argv.includes("--parallel")
 // `offer`: the call stopped to offer a hero a reaction, which the player answers, so it is not a dead wait.
 // `roundEnded`: the call ended a round and opened a new turn. A mid-round `continue` with 0 beats is an NPC
 // choosing not to interrupt a quiet hero move in Open Spotlight, not a stalled round.
-type Call = { kind: string; ms: number; beats: number; error?: string; offer?: boolean; roundEnded?: boolean }
+type Call = { kind: string; ms: number; beats: number; error?: string; offer?: boolean; roundEnded?: boolean; quietWait?: boolean }
 type Summary = {
   plan: string
   ended: string
@@ -181,6 +182,17 @@ type Summary = {
   // Each task's time in ms: every command a player sent the GM after the start, from sending it to the GM's finished
   // answer. D20 Bench shows their median and p95.
   taskMs: number[]
+  // Phase 5.2 explicit zero-ruling-fault recorded adjudication.
+  adjudication?: PlaytestAdjudication
+  // Telemetry for newly wired Phase 1-4 systems exercised during the run.
+  systems?: {
+    clockSeconds: number
+    worldObjects: number
+    splitPartyActive: boolean
+    companions: number
+    approvals: number
+    spellsCast: string[]
+  }
   // What ran and what its calls cost (run-stamp.ts).
   stamp?: Stamp
   metered?: Metered
@@ -227,13 +239,14 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   const encounterRounds: Record<string, number> = {}
   const step = async (command: GameCommand) => {
     const t0 = Date.now()
-    const before = store.state ? storyLength() : 0
+    const before = command.kind === "start" ? 0 : store.state ? storyLength() : 0
     const beforeTurn = store.state ? store.current()._id : undefined
+    const quietWait = command.kind === "continue" && store.state ? waitsOnAnswer(store.current().story) : false
     try {
       await game(store, packs, m.llm, { meter: storyMeter })(command)
       const beats = storyLength() - before
       const roundEnded = beforeTurn !== undefined && store.state?.turns.at(-1)?._id !== beforeTurn
-      calls.push({ kind: command.kind, ms: Date.now() - t0, beats, offer: !!store.current().reaction && store.current().reaction?.answer === undefined, roundEnded })
+      calls.push({ kind: command.kind, ms: Date.now() - t0, beats, offer: !!store.current().reaction && store.current().reaction?.answer === undefined, roundEnded, quietWait })
       log(`>> ${command.kind}${"text" in command ? `: ${command.text}` : ""}${"result" in command ? ` d20 ${command.result}${command.second ? `/${command.second}` : ""}` : ""} [${((Date.now() - t0) / 1000).toFixed(1)}s, ${beats} beats]`)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
@@ -531,7 +544,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   }
   if (finalStage.expectWorld) worldFaults.push(...checkExpectWorld(store.state?.adventure.worldState, finalStage.expectWorld))
   const deadNpcViolations = deadNpcViolationsOf(turns)
-  const deadContinues = calls.filter((c) => c.kind === "continue" && !c.error && c.beats === 0 && !c.offer && c.roundEnded).length
+  const deadContinues = calls.filter((c) => c.kind === "continue" && !c.error && c.beats === 0 && !c.offer && c.roundEnded && !c.quietWait).length
   const finalPack = packs[finalStage.adventure]
   let judgedRounds: Judged[] | undefined
   if (runJudge && ended !== "budget cap reached" && store.state && finalPack) {
@@ -555,6 +568,29 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     })
     writeFileSync(join(dir, "report.json"), `${JSON.stringify(report, null, 2)}\n`)
   }
+  const adjudication = adjudicatePlaytest(turns, {
+    worldFaults,
+    pcLineHijacks: cleanStats.pcLineHijacks,
+    stageDrops: cleanStats.stageDrops,
+  })
+  const spellsCast = [
+    ...new Set(
+      turns.flatMap((t) =>
+        (t.story as { kind: string; spell?: string }[])
+          .filter((b) => b.kind === "feature" && typeof b.spell === "string" && b.spell.length > 0)
+          .map((b) => b.spell!)
+      )
+    ),
+  ]
+  const advState = store.state?.adventure
+  const systems: NonNullable<Summary["systems"]> = {
+    clockSeconds: advState?.clock?.seconds ?? 0,
+    worldObjects: advState?.worldObjects?.objects.length ?? 0,
+    splitPartyActive: Boolean(advState?.splitParty && new Set(Object.values(advState.splitParty.heroEncounters ?? {})).size > 1),
+    companions: Object.keys(advState?.worldState?.companions ?? {}).length,
+    approvals: Object.keys(advState?.worldState?.approval ?? {}).length,
+    spellsCast,
+  }
   return {
     plan: name,
     ended,
@@ -577,6 +613,8 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     errors,
     minutes: Math.round((Date.now() - started) / 6000) / 10,
     taskMs: calls.filter((c) => c.kind !== "start").map((c) => c.ms),
+    adjudication,
+    systems,
     stamp: await stamp({ provider, model: modelName, effort, suite }, metering.report()),
     metered: metering.report(),
   }
@@ -641,6 +679,15 @@ function print(s: Summary) {
   const end = s.hero.at(-1)
   console.log(`hero at the end: ${end?.health ?? "?"}% health${end?.levelDue ? `, level ${end.levelDue} owed` : ""}`)
   if (s.party) console.log(`party at the end: ${Object.entries(s.party).map(([id, h]) => `${id} ${h ?? "?"}%`).join(", ")}`)
+  if (s.adjudication) {
+    const a = s.adjudication
+    console.log(`adjudication: ${a.passed ? "PASS" : "FAIL"} (${a.rulingFaultCount} ruling faults across ${a.checkedTurns} turns, ${a.checkedRolls} rolls, ${a.checkedEncounters} encounters)`)
+    for (const f of a.rulingFaults) console.log(`  FAULT [${f.kind}] turn ${f.turn} (${f.encounterId}): ${f.detail}`)
+  }
+  if (s.systems) {
+    const sy = s.systems
+    console.log(`systems: clock=${sy.clockSeconds}s, worldObjects=${sy.worldObjects}, splitParty=${sy.splitPartyActive}, companions=${sy.companions}, approvals=${sy.approvals}, spells=[${sy.spellsCast.join(", ")}]`)
+  }
   for (const r of s.repeats) console.log(`REPEAT ${r.speaker} in turns ${r.turns.join(" and ")}: "${r.text}"`)
   for (const r of s.rulings ?? []) console.log(`RULING turn ${r.turn} ${r.who} ${r.name}: ${r.text}`)
   for (const v of s.deadNpcViolations ?? []) console.log(`DEAD_NPC turn ${v.turn} ${v.detail}`)
