@@ -15,6 +15,7 @@
  *
  * Audited against the code twice on 2026-11-24, the second time by auditors who saw only the code and this file.
  * Re-audited on 2026-11-29 and 2026-12-07 for shipped work, regressions, duplicates and missing Baldur's Gate 3 pillars.
+ * Romance arcs were removed on 2026-12-17 — deferred to adventure authors using approval, camp talks and world state.
  *
  * Free Open Source leads and, with Create Your Own, is what Baldur's Gate 3 doesn't do.
  */
@@ -24,7 +25,7 @@ export type Milestone = { text: string; done: boolean; size: Size }
 export type VisionFeature = { name: string; note: string; milestones: Milestone[] }
 export type VisionTheme = { id: string; name: string; why: string; features: VisionFeature[] }
 
-export const visionUpdated = "2026-12-16"
+export const visionUpdated = "2026-12-17"
 
 const yes = (text: string, size: Size = 1): Milestone => ({ text, done: true, size })
 const no = (text: string, size: Size = 1): Milestone => ({ text, done: false, size })
@@ -581,11 +582,6 @@ export const visionThemes: VisionTheme[] = [
           yes("A companion leaves at low approval", 3),
           yes("Party members talk among themselves unprompted", 8),
         ],
-      },
-      {
-        name: "Romance",
-        note: "Not started.",
-        milestones: [no("A romance carried across adventures", 3), no("Romance scenes that depend on approval", 3), no("Characters with romance arcs", 8)],
       },
     ],
   },
