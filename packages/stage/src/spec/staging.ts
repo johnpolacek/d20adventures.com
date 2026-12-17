@@ -67,6 +67,8 @@ const castMember = z
     y: num(0, 60).optional(),
     // What they sound like when no person: a beast growls as it comes on and strikes, and cries out when struck.
     voice: z.enum(["beast"]).optional(),
+    // Holds the standing idle pose completely still (background extras waiting in a line).
+    still: z.boolean().optional(),
   })
   .strict()
 
@@ -129,6 +131,7 @@ export const stagingSpecSchema = z
                     members: z.array(idName).min(1).max(6),
                     position: z.number().int().min(0).max(40),
                     lateral: z.array(num(-5, 5)).max(6).optional(),
+                    pair: z.number().int().min(1).max(4).optional(),
                   })
                   .strict()
               )

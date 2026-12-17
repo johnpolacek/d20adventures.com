@@ -405,7 +405,7 @@ export class Models {
     const timing = idleTiming(cast.id, {
       index: slot.index,
       count: slot.count,
-      basePace: spec.pace ?? DEFAULT_IDLE_PACE,
+      basePace: cast.still ? 0 : (spec.pace ?? DEFAULT_IDLE_PACE),
       duration: idle?.getClip().duration ?? 0,
       sceneSeed: slot.sceneSeed,
     })

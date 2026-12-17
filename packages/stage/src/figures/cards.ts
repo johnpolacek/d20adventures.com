@@ -154,7 +154,8 @@ function makeUniforms(meta: CrowdLibraryMeta, camera: THREE.Camera, shared: Shar
     uCam: { value: camera.position },
     uTime: shared.time,
     uAtlas: { value: null },
-    uFace: { value: new THREE.Vector4() },
+    // w = 0 unless faceTripod(spot) enables painted-set tripod facing (Vector4 defaults w to 1).
+    uFace: { value: new THREE.Vector4(0, 0, 0, 0) },
     uVar: {
       value: views.map(({ body, view }) => {
         const fh = view.vMax * LH - 2

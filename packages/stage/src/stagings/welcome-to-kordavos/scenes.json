@@ -17,12 +17,159 @@
       ]
     ],
     "patch": {
+      "cast": [
+        {
+          "id": "garlan",
+          "name": "Garlan Ironfist",
+          "role": "Sergeant of the gate watch",
+          "height": 1.94,
+          "art": {
+            "front": "/stage/fixtures/welcome-to-kordavos/garlan-front.webp",
+            "back": "/stage/fixtures/welcome-to-kordavos/garlan-back.webp",
+            "portrait": "/stage/fixtures/welcome-to-kordavos/garlan-portrait.jpg"
+          },
+          "at": "sergeant",
+          "facing": "queueHead"
+        },
+        {
+          "id": "branka",
+          "name": "Branka Stoneveil",
+          "role": "Dwarf fighter",
+          "height": 1.38,
+          "art": {
+            "front": "/stage/fixtures/welcome-to-kordavos/branka-front.webp",
+            "back": "/stage/fixtures/welcome-to-kordavos/branka-back.webp",
+            "portrait": "/stage/fixtures/welcome-to-kordavos/branka-portrait.jpg"
+          },
+          "at": "front1",
+          "facing": "garlan"
+        },
+        {
+          "id": "1749159962941",
+          "name": "Lyra Silvanus",
+          "role": "Asterian arcanist",
+          "height": 1.7,
+          "art": {
+            "front": "/stage/fixtures/covert-cargo/lyra-front.webp",
+            "back": "/stage/fixtures/covert-cargo/lyra-back.webp",
+            "portrait": "/stage/fixtures/covert-cargo/lyra-portrait.jpg"
+          },
+          "at": "front2",
+          "facing": "garlan"
+        },
+        {
+          "id": "1749307435667",
+          "name": "Poppen Quickfoot",
+          "role": "Halfling rogue",
+          "height": 1.06,
+          "art": {
+            "front": "/stage/fixtures/covert-cargo/poppen-front.webp",
+            "back": "/stage/fixtures/covert-cargo/poppen-back.webp",
+            "portrait": "/stage/fixtures/covert-cargo/poppen-portrait.jpg"
+          },
+          "at": "front3",
+          "facing": "garlan"
+        },
+        {
+          "id": "milos",
+          "name": "Milos Radan",
+          "role": "Human cleric",
+          "height": 1.8,
+          "art": {
+            "front": "/stage/fixtures/welcome-to-kordavos/milos-front.webp",
+            "back": "/stage/fixtures/welcome-to-kordavos/milos-back.webp",
+            "portrait": "/stage/fixtures/welcome-to-kordavos/milos-portrait.jpg"
+          },
+          "at": "front4",
+          "facing": "garlan"
+        },
+        {
+          "id": "queue-pilgrim",
+          "name": "Pilgrim",
+          "role": "Festival pilgrim waiting at the gate",
+          "height": 1.7,
+          "art": {
+            "front": "/stage/heroes/human-b-front.webp",
+            "back": "/stage/heroes/human-b-back.webp"
+          },
+          "at": [
+            1.16,
+            12.8
+          ],
+          "facing": 180,
+          "still": true
+        },
+        {
+          "id": "queue-townsman",
+          "name": "Townsman",
+          "role": "Traveller waiting at the gate",
+          "height": 1.74,
+          "art": {
+            "front": "/stage/fixtures/stock/townsman-front.webp",
+            "back": "/stage/fixtures/stock/townsman-back.webp"
+          },
+          "at": [
+            0.44,
+            12.8
+          ],
+          "facing": 180,
+          "still": true
+        },
+        {
+          "id": "queue-teamster",
+          "name": "Wagoner",
+          "role": "Traveller waiting in the gate line",
+          "height": 1.76,
+          "art": {
+            "front": "/stage/heroes/human-a-front.webp",
+            "back": "/stage/heroes/human-a-back.webp"
+          },
+          "at": [
+            0.8,
+            14.8
+          ],
+          "facing": 180,
+          "still": true
+        },
+        {
+          "id": "oskar",
+          "name": "Oskar Venn",
+          "role": "Spice-trader of the Saffron Road",
+          "height": 1.7,
+          "art": {
+            "front": "/stage/fixtures/welcome-to-kordavos/oskar-front.webp",
+            "back": "/stage/fixtures/welcome-to-kordavos/oskar-back.webp",
+            "portrait": "/stage/fixtures/welcome-to-kordavos/oskar-portrait.jpg"
+          },
+          "at": "lineBack",
+          "facing": 180,
+          "still": true
+        }
+      ],
       "loops": {
         "gate-line": {
           "party": {
             "position": 2
           },
           "cast": [
+            {
+              "members": [
+                "queue-pilgrim",
+                "queue-townsman"
+              ],
+              "position": 0,
+              "lateral": [
+                -0.36,
+                0.36
+              ],
+              "pair": 2
+            },
+            {
+              "members": [
+                "queue-teamster"
+              ],
+              "position": 1
+            },
             {
               "members": [
                 "oskar"

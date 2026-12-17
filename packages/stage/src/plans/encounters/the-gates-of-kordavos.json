@@ -9,6 +9,9 @@
     { "id": "1749159962941", "name": "Lyra Silvanus", "x": -0.14, "z": 16.57 },
     { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 0.17, "z": 17.61 },
     { "id": "milos", "name": "Milos Radan", "x": -1, "z": 17.25 },
+    { "id": "queue-pilgrim", "name": "Pilgrim", "x": 1.16, "z": 12.8 },
+    { "id": "queue-townsman", "name": "Townsman", "x": 0.44, "z": 12.8 },
+    { "id": "queue-teamster", "name": "Wagoner", "x": 0.8, "z": 14.8 },
     { "id": "oskar", "name": "Oskar Venn", "x": -0.15, "z": 18.45 }
   ],
   "party": [{ "id": "branka", "x": 1.01, "z": 16.93 }, { "id": "1749159962941", "x": -0.14, "z": 16.57 }, { "id": "1749307435667", "x": 0.17, "z": 17.61 }, { "id": "milos", "x": -1, "z": 17.25 }],

@@ -176,7 +176,7 @@ async function gather(id: string, settingId: string) {
 
   // Every file named anywhere in it, and the adventure's own art by where it is kept.
   const paths = new Set<string>()
-  strings([runtime, cityMap, stagings, sets, looks], paths)
+  strings([runtime, cityMap, stagings, scenes, sets, looks], paths)
   const files = new Set<string>()
   const take = (rel: string) => {
     if (kit(rel)) return
@@ -229,13 +229,15 @@ async function gather(id: string, settingId: string) {
       const { painted: _, ...built } = sets[s] as Record<string, unknown>
       return built
     })
-    strings([staging, firstSets, setsOf.map((s) => looks[s])], named)
+    const patchedCast = (scene.patch as { cast?: { id: string }[] } | undefined)?.cast
+    const sceneCast = patchedCast ?? staging?.cast ?? []
+    strings([staging, scene.patch, firstSets, setsOf.map((s) => looks[s])], named)
     const want = new Set([...named].map((p) => p.slice(1)))
     want.add(`stage/art/${id}/${encounter}.webp`)
     // The desktop opens a live build on Balanced. Its lod1 must arrive before the first frame.
     // Keep the larger model available in the background for the full-detail view.
     // Adventures whose stagings use generic party slots (hero-1..3) swap premade heroes into them at play time.
-    const castIds = (staging?.cast ?? []).map((c) => c.id)
+    const castIds = sceneCast.map((c) => c.id)
     const premades = (scene.party?.length ? (runtime.artifacts.manifest.premadeCharacterIds ?? []) : []).filter((p) => !castIds.includes(p))
     const standing = [...castIds, ...premades].map((c) => looks[scene.set]?.figures?.[c] ?? cast[c]).filter((f): f is string => !!f)
     const detail = !live && standing.length <= 3 ? "lod0.glb" : "lod1.glb"
@@ -243,7 +245,7 @@ async function gather(id: string, settingId: string) {
     const sceneProps = new Set<string>()
     collectHeroProps(setsOf.map((s) => sets[s]), sceneProps)
     for (const type of sceneProps) want.add(propPath(type))
-    for (const c of staging?.cast ?? []) {
+    for (const c of sceneCast) {
       if (npcs[c.id]) want.add(npcs[c.id].slice(1))
       if (cards[c.id]) want.add(cards[c.id].slice(1))
     }

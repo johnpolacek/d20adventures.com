@@ -38,6 +38,8 @@ export interface CastMember {
   y?: number
   // What they sound like when no person (the staging's `voice`).
   voice?: "beast"
+  // Holds the standing idle pose completely still (background extras).
+  still?: boolean
 }
 
 const LEAN = THREE.MathUtils.degToRad(60)

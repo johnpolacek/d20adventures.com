@@ -80,7 +80,8 @@
         "portrait": "/stage/fixtures/welcome-to-kordavos/oskar-portrait.jpg"
       },
       "at": "lineBack",
-      "facing": 0
+      "facing": 180,
+      "still": true
     }
   ],
   "shots": {

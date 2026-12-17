@@ -36,7 +36,7 @@ export interface QueueLoopSpec {
 export interface QueueLoopStaging {
   official: string
   party?: { members: string[]; position: number; lateral?: number[]; pair?: number }
-  cast?: { members: string[]; position: number; lateral?: number[] }[]
+  cast?: { members: string[]; position: number; lateral?: number[]; pair?: number }[]
   lines: { next: string[]; question: string[]; replies: string[]; fees: string[] }
 }
 export interface LoopHost {
@@ -60,7 +60,7 @@ type Ent = {
   // A named character the loop is walking up the line (so it settles them, standing, when they arrive).
   shuffling?: boolean
 }
-type Group = { members: Ent[]; party?: boolean; cast?: boolean; fresh?: boolean }
+type Group = { members: Ent[]; party?: boolean; cast?: boolean; pair?: number; fresh?: boolean }
 
 class Path {
   seg: { ax: number; az: number; bx: number; bz: number; dx: number; dz: number; d0: number; len: number }[] = []
@@ -133,7 +133,7 @@ export class QueueLoop {
         const c = cast.find((m) => m.id === id)
         return c ? [{ cast: c, d: 0, target: 0, delay: 0, lat: g.lateral?.[i] ?? 0, route: null, phase: "queue" as const }] : []
       })
-      if (members.length) placed.push({ position: g.position, group: { members, cast: true } })
+      if (members.length) placed.push({ position: g.position, group: { members, cast: true, ...(g.pair ? { pair: g.pair } : {}) } })
     }
     if (this.partyEnts.length) placed.push({ position: party?.position ?? 0, group: { members: this.partyEnts, party: true } })
     for (const p of placed.sort((a, b) => a.position - b.position)) this.groups.splice(Math.min(p.position, this.groups.length), 0, p.group)
@@ -183,7 +183,7 @@ export class QueueLoop {
       }
       kept.push(g)
       const abreast = g.party || g.cast ? 1 : Math.min(this.spec.spacing.abreast ?? 1, g.members.length)
-      const perRow = g.party ? (this.staging?.party?.pair ?? 2) : abreast
+      const perRow = g.party ? (this.staging?.party?.pair ?? 2) : g.cast ? (g.pair ?? 1) : abreast
       g.members.forEach((e, j) => {
         // Travellers who came together stand together: side by side across the line, not one behind another.
         if (abreast > 1) e.lat = ((j % abreast) - (abreast - 1) / 2) * 0.62 + (e.wob ??= e.lat)
