@@ -251,7 +251,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 27. Entry to the Ball
 
-- [ ] Played look for `blackthorn-grounds`
+- [ ] Played look for `blackthorn-grounds` ([shared plan for Entry, Chase and Hunt](blackthorn-grounds.md))
 - [ ] Figure: The door guard `door-guard`
 - [ ] Figure: A lady in a crimson cloak `guest-crimson`
 - [ ] Figure: A gentleman in a raven mask `guest-raven`
