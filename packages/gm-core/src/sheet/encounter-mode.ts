@@ -437,8 +437,9 @@ export function aiCompanionShouldAct<C extends ModeCharacter>(args: {
   if (inCombat(turn)) return true
   if (companion.master) return true
   if (slotOf(companion).phase === "awaiting_roll") return true
+  // In exploration, step up when no human PC can act (either all down/away or an all-AI party).
   const humans = turn.characters.filter((c) => isHumanPc(c))
-  if (humans.length > 0 && !humans.some((c) => takesTurn(c))) return true
+  if (!humans.some((c) => takesTurn(c))) return true
   return wasCompanionAddressed(companion.id, storySince)
 }
 

@@ -240,8 +240,9 @@ export function NewGame(props: {
   const ais = party.filter((c) => c.who === "ai").map((c) => c.id)
   // A hosted game where the player chose no hero: they watch, unless guests choose first and leave them one.
   const watching = hosting && yours.length === 0 && !guestsChoose
+  const soloWatch = !hosting && yours.length === 0
   const hostable = flex ? open > 0 : yours.length > 0 || guestsChoose || watching
-  const ready = sized && (hosting ? hostable : yours.length > 0)
+  const ready = sized && (!hosting || hostable)
   const seat = (id: string, who: Seat["who"]) => {
     if (who !== "you" && yours[0]?.id === id) setLastYou(id)
     // In an open invite, an offered hero the player or the AI takes fills a guest seat, so a full party gives one up.
@@ -266,10 +267,7 @@ export function NewGame(props: {
   const toggle = (id: string) =>
     setParty((p) => {
       if (p.some((c) => c.id === id)) {
-        const rest = p.filter((c) => c.id !== id)
-        const first = rest.findIndex((c) => !c.open)
-        // Without guests, someone has to play: the player takes the first hero left. A hosted game assigns nobody.
-        return first >= 0 && !rest.some((c) => c.who === "you" || c.who === "invite") ? rest.map((c, i) => (i === first ? { ...c, who: "you" } : c)) : rest
+        return p.filter((c) => c.id !== id)
       }
       // In an open invite, a hero added past the player's own is offered to guests and takes no seat.
       const who = flex ? "invite" : joinAs(p)
@@ -464,12 +462,7 @@ export function NewGame(props: {
                                 active={choice.who === who}
                                 aria-pressed={choice.who === who}
                                 className={cn("flex-1 px-1 py-1 text-xs", i > 0 && "-ml-0.5 rounded-l-none", i < all.length - 1 && "rounded-r-none")}
-                                // The party keeps a hero for the player, unless another hero is invited or this is the
-                                // only one: then this one can be invited too.
-                                disabled={
-                                  (who !== "you" && choice.who === "you" && yours.length === 1 && !(flex || (who === "invite" && (invites.length > 0 || open > 0 || party.length === 1)))) ||
-                                  (flex && choice.who === "invite" && who !== "invite" && !room)
-                                }
+                                disabled={flex && choice.who === "invite" && who !== "invite" && !room}
                                 onClick={() => seat(p.id, who)}
                               >
                                 {label}
@@ -581,7 +574,7 @@ export function NewGame(props: {
               Cancel
             </Button>
           )}
-          {!hosting && info.id === TUTORIAL && (
+          {!hosting && !soloWatch && info.id === TUTORIAL && (
             <Button
               variant="ring"
               disabled={props.busy || Boolean(queued) || !ready || !props.providers.length}
@@ -639,7 +632,7 @@ export function NewGame(props: {
                 {/* The label holds its width itself, so the sheen beside it stays seen while it waits. */}
                 <span className="relative">
                   <Steady busy={props.busy || Boolean(queued)} label="Starting…">
-                    Play
+                    {soloWatch ? "Watch" : "Play"}
                   </Steady>
                 </span>
               </Button>

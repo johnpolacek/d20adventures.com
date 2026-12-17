@@ -578,6 +578,9 @@ export function DesktopGame() {
     return type === "working" ? "GM working" : type === "offline" ? "GM offline" : type === "stopped" ? "GM stopped" : "GM ready"
   })()
   const hostedView = hosting && hosted ? hostedSave(hosted) : null
+  const localTurn = !hosting && save ? (save.turns.find((t) => t._id === save.adventure.currentTurnId) ?? save.turns.at(-1)) : null
+  const localPcs = localTurn?.characters.filter((c) => c.type === "pc") ?? []
+  const soloWatch = localPcs.length > 0 && localPcs.every((c) => c.controlledBy === "ai")
   // A hosted game's journal, asked for again as each turn comes or the world changes. This app's copy of the adventure
   // makes it, so the website is asked only for the game's turns.
   const [hostedJournal, setHostedJournal] = useState<JournalData | null>(null)
@@ -794,7 +797,7 @@ export function DesktopGame() {
               return Boolean(res && !res.error)
             }
       }
-      autoContinue={!hosting}
+      autoContinue={!hosting && !soloWatch}
       onContinue={(turnId) => {
         if (hosting) void act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "continue" } }))
         else void invoke({ kind: "continue", turnId }, "writing")

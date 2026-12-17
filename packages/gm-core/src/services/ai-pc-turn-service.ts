@@ -25,7 +25,7 @@ import type { TurnCharacter } from "../types/adventure"
 import { PLAYER_KNOWLEDGE_RULE } from "../utils/narrative-utils"
 import { standingWords } from "../sheet/placement"
 import { type Lighting, lightingWords } from "../sheet/sight"
-import { hasFled, isAiControlledPc, isDead, isDown, playsForMaster, takesTurn } from "../utils/turn-actors"
+import { hasFled, isAiControlledPc, isDead, isDown, isHumanPc, playsForMaster, takesTurn } from "../utils/turn-actors"
 import type { RequiredRoll } from "../validations/roll-requirement-schema"
 import { rollD20 } from "../utils/game-utils"
 import { premiseNote } from "../wiki-adventures/player-safety"
@@ -438,7 +438,7 @@ export function createAiPcTurnService(ports: GmPorts) {
         heard: plan?.strangers ? namesHeard(adventure.knowledge, turn) : undefined,
         led: await leadsEarlier(turn as typeof turn & { characters: TurnCharacter[] }, characterId),
         standing: await companionStanding(turn.characters as TurnCharacter[], character, turn.encounterId, lighting),
-        exploration: !inCombat(turn) && !playsForMaster(character),
+        exploration: !inCombat(turn) && !playsForMaster(character) && (turn.characters as TurnCharacter[]).some((c) => isHumanPc(c) && takesTurn(c)),
         sceneState: sceneStateNote({
           sceneTurns: sceneTurnsOf(allTurns, turn),
           characters: turn.characters as TurnCharacter[],

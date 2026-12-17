@@ -293,9 +293,10 @@ test("aiCompanionShouldAct keeps AI companions in the back seat during explorati
   assert.equal(aiCompanionShouldAct({ companion: dominatedWren, turn: explore, storySince: [] }), true)
   assert.equal(aiCompanionShouldAct({ companion: wren, turn: { ...explore, mode: "combat" }, storySince: [] }), true)
 
-  // When no human PC can act in exploration (e.g. unconscious/stable at 0 HP), AI companions step up instead of soft-locking.
+  // When no human PC can act in exploration (e.g. unconscious/stable at 0 HP, or an all-AI watch party), AI companions step up instead of soft-locking.
   const stableLyra = pc("lyra", { hitPoints: 0, healthPercent: 0 })
   assert.equal(aiCompanionShouldAct({ companion: wren, turn: { mode: "exploration", characters: [stableLyra, wren, garlan] }, storySince: [] }), true)
+  assert.equal(aiCompanionShouldAct({ companion: wren, turn: { mode: "exploration", characters: [wren, garlan] }, storySince: [] }), true)
 })
 
 test("canActInTurn goes by each hero's own slot in Open Spotlight", () => {

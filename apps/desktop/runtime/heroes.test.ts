@@ -238,15 +238,6 @@ test("a new game checks the party against the adventure's player range, premades
     await assert.rejects(
       () =>
         start("welcome-to-kordavos", [
-          { id: "branka-stoneveil", ai: true },
-          { id: "milos-radan", ai: true },
-          { id: "1749307435667", ai: true },
-        ]),
-      /yourself/
-    )
-    await assert.rejects(
-      () =>
-        start("welcome-to-kordavos", [
           { id: "branka-stoneveil", ai: false },
           { id: "branka-stoneveil", ai: true },
           { id: "1749307435667", ai: true },
@@ -263,6 +254,16 @@ test("a new game checks the party against the adventure's player range, premades
       /not in your roster/
     )
     assert.equal(store.state, null)
+
+    // All-AI watch party starts cleanly with every hero controlled by AI.
+    await start("welcome-to-kordavos", [
+      { id: "branka-stoneveil", ai: true },
+      { id: "milos-radan", ai: true },
+      { id: "1749307435667", ai: true },
+    ])
+    const aiPcs = store.current().characters.filter((c) => c.type === "pc")
+    assert.equal(aiPcs.length, 3)
+    assert.ok(aiPcs.every((c) => c.controlledBy === "ai"))
 
     await start("covert-cargo", [
       { id: "1749307435667", ai: false },

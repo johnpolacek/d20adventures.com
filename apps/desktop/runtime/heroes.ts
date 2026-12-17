@@ -215,7 +215,6 @@ export function partyFor(pack: Pack, choices: PartyChoice[], roster: Hero[], kep
   const [min, max] = [m.minPlayers ?? 1, m.maxPlayers ?? choices.length]
   if (new Set(choices.map((c) => c.id)).size !== choices.length) throw new Error("A hero can join the party only once.")
   if (choices.length < min || choices.length > max) throw new Error(min === max ? `${m.title} needs ${min} ${min === 1 ? "hero" : "heroes"}.` : `${m.title} needs ${min} to ${max} heroes.`)
-  if (choices.every((c) => c.ai)) throw new Error("Play at least one hero yourself.")
   const sheets: Record<string, PCTemplate> = {}
   // The paragraphs that show created heroes in the opening scene.
   const arrivals: Record<string, string> = {}
