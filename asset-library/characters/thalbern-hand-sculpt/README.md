@@ -1,10 +1,10 @@
 # Thalbern hand sculpt
 
-[Open Idle at 0.60 s](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hand-sculpt&compare=1&lod=0&clip=Idle&at=0.6) or [Shoot at 1.40 s](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hand-sculpt&compare=1&lod=0&clip=Shoot&at=1.4). B switches between this trial and the live scabbard figure. Choose Hand polish in version history to inspect the earlier trial.
+[Open Idle at 0.60 s](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hand-sculpt&compare=1&lod=0&clip=Idle&at=0.6) or [Shoot at 1.40 s](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hand-sculpt&compare=1&lod=0&clip=Shoot&at=1.4). B switches between the current Hand sculpt and the previous Rigid gear release. Choose Hand polish in version history to inspect the earlier trial.
 
 [Backs before and after](hands-back.webp) · [Thumbs and ring fingers](hands-nails.webp) · [Relaxed hands and palm](hands.webp) · [Grip and draw](hands-grip.webp) · [Cuff and Swing](hands-detail.webp) · [LOD1 and LOD2](hands-lods.webp)
 
-The first plate compares this sculpt before and after softening the backs of both hands. The other plates compare the previous hand polish on the left with this sculpt on the right. The biggest difference is in the relaxed ring fingers. The grip silhouette changes little because the existing contact points constrain it. Some fingertips still curl sharply. The small meshes still show angular tips and the little finger sliver at LOD2. Keep this local for review. No cast entries, generation calls, promotion or asset sync.
+The first plate compares this sculpt before and after softening the backs of both hands. The other plates compare the previous hand polish on the left with this sculpt on the right. The biggest difference is in the relaxed ring fingers. The grip silhouette changes little because the existing contact points constrain it. Some fingertips still curl sharply. The small meshes still show angular tips and the little finger sliver at LOD2. The four adventures that cast Thalbern and the stock human ranger use this sculpt.
 
 ## Anatomy
 
@@ -40,11 +40,11 @@ The build holds positions, weights and morphs at all 323 rim vertices. It checks
 | LOD2 left | 1.639 to 1.547 | 14.49% to 14.33% | 106 to 106 |
 | LOD2 right | 1.400 to 1.329 | 29.27% to 28.35% | 104 to 104 |
 
-On the matched LOD0 topology, Idle at 0.60 s drops from 6 to 0 pairs on the left and 188 to 184 on the right. The full sculpt has zero hand-region intersections at rest. The right hand still catches clothing. At LOD1 the right hand has four more pairs in Idle and two more in Swing. LOD0 Idle stretch increases slightly on the subdivided hands. At 1.40 s in Shoot the full meshes count 672 left and 632 right pairs. Stretch improves on both hands at every level at that sample. The general arm report still warns on the left hand, shoulders, arms and elbow. The sampled whole-figure mesh check fails on both trials. Both flagged vertices on this sculpt are outside the hand primitive. The clip and weight checks pass.
+On the matched LOD0 topology, Idle at 0.60 s drops from 6 to 0 pairs on the left and 188 to 184 on the right. The full sculpt has zero hand-region intersections at rest. The right hand still catches clothing. At LOD1 the right hand has four more pairs in Idle and two more in Swing. LOD0 Idle stretch increases slightly on the subdivided hands. At 1.40 s in Shoot the full meshes count 672 left and 632 right pairs. Stretch improves on both hands at every level at that sample. The general arm report still warns on the left hand, shoulders, arms and elbow. The sampled whole-figure mesh check fails on both Hand polish and Hand sculpt. Both flagged vertices on this sculpt are outside the hand primitive. The clip and weight checks pass.
 
 ## Rebuild
 
-From this directory with the [previous GLBs](../thalbern-hand-polish/README.md) on disk. Use setup once if the earlier Python environment is missing. The optional proportions command reads the local MPFB2 checkout at commit 0bf1118c5918b60c6f86c7ad7f05fa3cf1012613. No donor mesh or texture ships with this figure.
+From this directory with the [Hand polish GLBs](../thalbern-hand-polish/README.md) on disk. Use setup once if the earlier Python environment is missing. The optional proportions command reads the local MPFB2 checkout at commit 0bf1118c5918b60c6f86c7ad7f05fa3cf1012613. No donor mesh or texture ships with this figure.
 
 ```sh
 bash src/run.sh setup
@@ -57,6 +57,6 @@ node --import tsx src/sections.mjs
 bash src/run.sh proof
 ```
 
-Verify writes the matched meshes for the Blender check. Check writes work/check.json. Proof captures 15 views in Chromium at the same camera, time and lighting across all three versions. It moves the near plane past the thigh for the palm inspection. The shuffled close-ups in proof/blind.webp have a separate answer key. The GLBs and intermediate files stay local.
+Verify writes the matched meshes for the Blender check. Check writes work/check.json. Proof captures 15 views in Chromium at the same camera, time and lighting across all three versions. It moves the near plane past the thigh for the palm inspection. The shuffled close-ups in proof/blind.webp have a separate answer key. After rebuilding, regenerate the [GPU texture copies](../../README.md#gpu-texture-copies) for LOD0 and LOD1. The intermediate files stay local.
 
 See [the shared hand process](../../pipeline/hero-hands.md) for four-view references and detail preservation before rigging new figures.

@@ -1,10 +1,10 @@
 # Thalbern, hand polish trial
 
-[Compare in the local Asset Library](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hand-polish&compare=1&lod=0&clip=Shoot&at=1.4). Press B at the same camera and time. [Grip and draw](hands.webp) · [Cuff and Swing](hands-detail.webp) · [Distance levels](hands-lods.webp).
+[Compare in the local Asset Library](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hand-polish&compare=1&lod=0&clip=Shoot&at=1.4). B switches to the current Hand sculpt. Select Rigid gear in version history for the original comparison. [Grip and draw](hands.webp) · [Cuff and Swing](hands-detail.webp) · [Distance levels](hands-lods.webp).
 
-The live version remains `thalbern-scabbard`. This trial has an empty cast and names that version in `trialOf` and `previous`. No promotion, sync, paid generation or new donor assets. The earlier MPFB graft lost the wrist join and bent around the wrong knuckles.
+This local trial builds on `thalbern-scabbard` and supplies the meshes for the [Hand sculpt release](../thalbern-hand-sculpt/README.md). It has an empty cast and stays out of public sync. The earlier MPFB graft lost the wrist join and bent around the wrong knuckles.
 
-The biggest visible improvement is the nails in the left grip. The cuff still joins smoothly. The back of the curled hand changes little. The small meshes still have angular fingertips and a thin sliver at the little finger in LOD2. Judge the extra material at actual play distance before promoting it.
+The original plates label Rigid gear as Current (Hi3D). The biggest visible improvement is the nails in the left grip. The cuff still joins smoothly. The back of the curled hand changes little. The small meshes still have angular fingertips and a thin sliver at the little finger in LOD2.
 
 ## What changed
 
@@ -15,7 +15,7 @@ The biggest visible improvement is the nails in the left grip. The cuff still jo
 
 ## Measurements
 
-Blender 5.3 with armature and shape tracks active, Shoot at 1.40 s. Each cell gives the live value followed by the trial. Stretch is the 99th percentile of each triangle’s most stretched edge. Shrinkage sums lost area relative to the rest patch. Pairs count nonadjacent intersections involving the hand over the rest mesh. They can include other body parts.
+Blender 5.3 with armature and shape tracks active, Shoot at 1.40 s. Each cell gives the Rigid gear value followed by the trial. Stretch is the 99th percentile of each triangle’s most stretched edge. Shrinkage sums lost area relative to the rest patch. Pairs count nonadjacent intersections involving the hand over the rest mesh. They can include other body parts.
 
 | Level | Hand | Stretch | Shrinkage | Pairs |
 | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Blender 5.3 with armature and shape tracks active, Shoot at 1.40 s. Each cell gi
 
 [All 42 comparisons](measurements.json) cover both hands at Shoot samples 26, 28, 42, 46, 47 and 48 at 30 Hz and Bow Idle sample 0. Blender starts at frame 1. No increase in stretch or intersection counts. Shrinkage rises by up to 0.38 percentage points on reduced meshes.
 
-The arm report measures unique indexed edges throughout Shoot. LOD0 still warns on both hands at 2.1× and 2.2×. The upper arm, shoulder, forearm and elbow warnings also occur on the live version. The sampled mesh gate fails on both models. The new UV splits change its stride. The full rest triangle sets match at every level, including the original folds. The clip and weight checks pass.
+The arm report measures unique indexed edges throughout Shoot. LOD0 still warns on both hands at 2.1× and 2.2×. The upper arm, shoulder, forearm and elbow warnings also occur on Rigid gear. The sampled mesh gate fails on both models. The new UV splits change its stride. The full rest triangle sets match at every level, including the original folds. The clip and weight checks pass.
 
 ## Rebuild
 

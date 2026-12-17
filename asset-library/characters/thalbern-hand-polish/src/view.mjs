@@ -96,7 +96,8 @@ try {
     await frame(center, d, yaw, tilt)
     await capture(name + "-hands")
     const before = await snapshot()
-    await page.keyboard.press("b")
+    const history = page.getByRole("group", { name: "Version history" })
+    await history.getByText("Rigid gear", { exact: true }).click()
     await ready(base, lod)
     await capture(name + "-base")
     assert.deepEqual(await snapshot(), before)
@@ -105,7 +106,7 @@ try {
     // two captures above use the actual files served by the library.
     const route = "**/characters/" + trial.id + "/lod" + lod + ".glb"
     await page.route(route, r => r.fulfill({ path: "work/shape-lod" + lod + ".glb", contentType: "model/gltf-binary" }))
-    await page.keyboard.press("b")
+    await history.getByText("Hand polish", { exact: true }).click()
     await ready(trial.id, lod)
     await capture(name + "-shape")
     await page.unroute(route)
@@ -145,7 +146,7 @@ async function sheet(file, rows, width, height) {
 }
 
 const pair = (key, label) => [
-  [key + "-base", "Current (Hi3D) · " + label],
+  [key + "-base", "Rigid gear · " + label],
   [key + "-hands", "Hand polish · " + label],
 ]
 

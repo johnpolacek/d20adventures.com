@@ -10,9 +10,9 @@ const io = await gltfIO()
 const info = {
   id: "thalbern-hand-sculpt",
   name: "Thalbern (hand sculpt)",
-  previous: "thalbern-hand-polish",
+  previous: "thalbern-scabbard",
   compareLabel: "Hand sculpt",
-  cast: [],
+  cast: ["thalbern"],
 }
 const read = (name) => JSON.parse(fs.readFileSync(source + name))
 const write = (name, json) => fs.writeFileSync(name, JSON.stringify(json, null, 2) + "\n")
@@ -69,6 +69,8 @@ for (const [lod, row] of figure.lods.entries()) {
   row.megabytes = +(fs.statSync(row.file).size / 1024 ** 2).toFixed(2)
   console.log(row)
 }
-write("character.json", { ...read("character.json"), ...info })
+// Keep the release brief independent of the intermediate hand polish trial.
+const brief = JSON.parse(fs.readFileSync(`../${info.previous}/character.json`))
+write("character.json", { ...brief, ...info })
 write("figure.json", figure)
 for (const file of [figure.front, figure.thumb]) fs.copyFileSync(source + file, file)

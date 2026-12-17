@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "thalbern-hand-sculpt",
   "kind": "character",
-  "status": "review-only",
+  "status": "runtime",
   "provenance": {
     "pipeline": "Local hand sculpt and fitted curl shapes",
     "source": "asset-library/characters/thalbern-hand-polish/lod0.glb",
@@ -405,5 +405,5 @@
     "allActions": false,
     "equipmentOffArtifactFree": false
   },
-  "verificationNote": "See README.md for trial measurements."
+  "verificationNote": "See README.md for hand measurements, arm warnings and the two flagged body vertices."
 }

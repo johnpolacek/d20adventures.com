@@ -53,7 +53,7 @@ test("matchStock3DFigure matches species, build/gender, and class", () => {
   assert.equal(matchStock3DFigure({ race: "Elf", gender: "male", archetype: "Fighter" }).id, "elf-fighter")
   assert.equal(matchStock3DFigure({ race: "Human", gender: "female", archetype: "Wizard" }).id, "lyra-scholar")
   assert.equal(matchStock3DFigure({ race: "Asterian", gender: "female", archetype: "Cleric" }).id, "sister-mira")
-  assert.equal(matchStock3DFigure({ race: "Human", gender: "male", archetype: "Ranger" }).id, "thalbern-scabbard")
+  assert.equal(matchStock3DFigure({ race: "Human", gender: "male", archetype: "Ranger" }).id, "thalbern-hand-sculpt")
   assert.equal(matchStock3DFigure({ race: "Half-Elf", gender: "male", archetype: "Bard" }).id, "elaraen")
 })
 
@@ -121,8 +121,8 @@ test("retired stock figure refs upgrade transparently to their Hi3D replacements
     assert.equal(resolveStock3DId(id), currentLyra.baseId)
     assert.deepEqual(resolveHeroFigureRef({ kind: "stock", folder: `/asset-library/characters/${id}`, hash: id }), currentLyra)
   }
-  const currentThalbern = stockFigureRef(STOCK_3D_BY_ID["thalbern-scabbard"])
-  for (const id of ["thalbern", "thalbern-hi3d", "thalbern-hi3d-polish", "thalbern-skintokens", "thalbern-scabbard"]) {
+  const currentThalbern = stockFigureRef(STOCK_3D_BY_ID["thalbern-hand-sculpt"])
+  for (const id of ["thalbern", "thalbern-hi3d", "thalbern-hi3d-polish", "thalbern-skintokens", "thalbern-scabbard", "thalbern-hand-sculpt"]) {
     assert.equal(resolveStock3DId(id), currentThalbern.baseId)
     assert.deepEqual(resolveHeroFigureRef({ ...currentThalbern, folder: `/asset-library/characters/${id}`, baseId: id, hash: id }), currentThalbern)
   }

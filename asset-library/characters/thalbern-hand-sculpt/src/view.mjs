@@ -4,10 +4,10 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import sharp from "sharp"
 
-const trial = JSON.parse(fs.readFileSync("figure.json", "utf8"))
-const base = trial.previous
+const release = JSON.parse(fs.readFileSync("figure.json", "utf8"))
+const base = "thalbern-hand-polish"
 const url =
-  (process.env.STAGE_BASE ?? "http://localhost:3000") + "/settings/realm-of-myr/assets?id=thalbern&v=" + trial.id + "&compare=1"
+  (process.env.STAGE_BASE ?? "http://localhost:3000") + "/settings/realm-of-myr/assets?id=thalbern&v=" + release.id + "&compare=1"
 
 fs.mkdirSync("proof", { recursive: true })
 const browser = await chromium.launch({ channel: "chromium", args: ["--enable-unsafe-swiftshader"] })
@@ -26,7 +26,7 @@ async function load(clip, at, level = 0) {
     waitUntil: "domcontentloaded",
     timeout: 120000,
   })
-  await ready(trial.id, level)
+  await ready(release.id, level)
 }
 
 const snapshot = () =>
@@ -122,10 +122,10 @@ try {
     const [, clip, time, , , , , lod = 0] = group[0]
     await load(clip, time, lod)
     const cameras = new Map()
-    for (const version of ["hands", "live", "base"]) {
-      if (version === "live") {
+    for (const version of ["hands", "previous", "base"]) {
+      if (version === "previous") {
         await page.keyboard.press("b")
-        await ready("thalbern-scabbard", lod)
+        await ready(release.previous, lod)
       }
       if (version === "base") {
         await page.getByRole("group", { name: "Version history" }).getByText("Hand polish", { exact: true }).click()

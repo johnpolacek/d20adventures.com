@@ -3,7 +3,9 @@
   "name": "Thalbern (hand sculpt)",
   "role": "Ranger of the Valkarr Woods",
   "customBuild": "README.md#rebuild",
-  "cast": [],
+  "cast": [
+    "thalbern"
+  ],
   "party": true,
   "height": 1.82,
   "card": {
@@ -13,6 +15,5 @@
   "who": "Thalbern, a lean, weathered human ranger with short black hair and stubble, in dark studded leather",
   "stow": "His knives and scabbard hang from his belt. He carries his bow beside the quiver on his back.",
   "compareLabel": "Hand sculpt",
-  "previous": "thalbern-hand-polish",
-  "trialOf": "thalbern-scabbard"
+  "previous": "thalbern-scabbard"
 }
