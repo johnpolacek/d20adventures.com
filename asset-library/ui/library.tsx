@@ -12,6 +12,7 @@
 // Sounds open nowhere: each card plays its takes in place, one sound at a time.
 
 import { useVfxSwitch } from "./vfx-switch"
+import { CAMERA_KEYS_HINT, CAMERA_KEYS_HINT_NO_LR_ARROWS } from "@d20/stage/kit/camera-keys"
 import { TIER_NAMES, type TierName } from "@d20/stage/quality"
 import { type Armed, arm } from "@d20/stage/figures/fight"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
@@ -298,8 +299,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
       }
     }
     raf = requestAnimationFrame(tick)
-    // The keys move the camera about the figure: W and S nearer and farther, A and D round it, Z and C left and right,
-    // Q and E down and up, and Shift faster. The arrows stay with the clip's frames.
+    // Unified camera keys across every 3D scene (←/→ stay with the clip's frames here).
     const orbitKeys = attachOrbitKeys(camera, controls)
     r.move = orbitKeys.move
     // For a capture: the frame is drawn and read in one task, since the canvas keeps nothing between frames.
@@ -787,7 +787,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
         <div className="font-mono text-4xs opacity-55">
           {figure.source.generator} · {count(figure.source.triangles)} tris · ${figure.source.cost.toFixed(2)} · {day(figure.source.made)}
         </div>
-        <div className="up-lib-hint text-4xs opacity-55">Drag to turn · scroll to zoom · W S nearer and farther · A D round · Z C left and right · Q E down and up · Shift faster · H hides the panels</div>
+        <div className="up-lib-hint text-4xs opacity-55">Drag to turn · scroll to zoom · right-drag to slide · {CAMERA_KEYS_HINT_NO_LR_ARROWS} · H hides the panels</div>
       </div>
       {socketOpen && (
         <div
@@ -1373,7 +1373,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
           {env.room ? ` · ${env.room[0].toFixed(1)} × ${env.room[1].toFixed(1)} m` : ""}
         </div>
         <div className="up-lib-hint text-4xs opacity-55">
-          {painting ? "Drag to look around · scroll to zoom · the camera stands where the paintings were made" : "Drag to turn · scroll to zoom · right-drag to slide · W A S D to fly · I J K L to orbit · [ ] or - = to dolly · click a character"} · H hides the panels
+          {painting ? "Drag to look around · scroll to zoom · A D or Z C turn · Q E tilt · W S or [ ] zoom · Shift faster" : `Drag to turn · scroll to zoom · right-drag to slide · ${CAMERA_KEYS_HINT} · click a character`} · H hides the panels
         </div>
       </div>
     </>

@@ -1,5 +1,6 @@
 "use client"
 
+import { CAMERA_KEYS_HINT } from "@d20/stage/kit/camera-keys"
 import { STAGE_EXPOSURE } from "@d20/stage/render/exposure"
 import { Box, Camera, ExternalLink, Layers, Play, RotateCw, X } from "@d20/ui/pen-icons"
 import * as React from "react"
@@ -105,7 +106,7 @@ export function StudioScene3DViewer({
         )}
       </div>
       <div className="flex items-center justify-between text-[11px] text-(--up-faint)">
-        <span>Drag to orbit · Scroll to zoom · Right-drag or WASD to move</span>
+        <span>Drag to orbit · Scroll to zoom · Right-drag to slide · {CAMERA_KEYS_HINT}</span>
         <span className="font-mono">{setId}</span>
       </div>
     </div>
@@ -147,12 +148,13 @@ export function StudioFigure3DViewer({
 
     void (async () => {
       try {
-        const [THREE, { OrbitControls }, { RoomEnvironment }, { gltfLoader }, { DEFAULT_IDLE_PACE, isIdleClip }] = await Promise.all([
+        const [THREE, { OrbitControls }, { RoomEnvironment }, { gltfLoader }, { DEFAULT_IDLE_PACE, isIdleClip }, { attachCameraKeys }] = await Promise.all([
           import("three"),
           import("three/addons/controls/OrbitControls.js"),
           import("three/addons/environments/RoomEnvironment.js"),
           import("@d20/stage/figures/gltf"),
           import("@d20/stage/figures/idle"),
+          import("@d20/stage/kit/camera-keys"),
         ])
         if (cancelled || !hostRef.current) return
 
@@ -195,14 +197,23 @@ export function StudioFigure3DViewer({
 
         const controls = new OrbitControls(camera, renderer.domElement)
         controls.enableDamping = true
+        controls.minDistance = 0.5
+        controls.maxDistance = 12
         controls.target.set(0, 0.95, 0)
         controls.update()
+        const cameraKeys = attachCameraKeys(camera, controls, {
+          minSpeed: 0.4,
+          maxSpeed: 12,
+          yRange: [0, 6],
+          onStart: () => setAutoSpin(false),
+        })
 
         // Freed on unmount, and also when the model fails to load, so a bad model does not keep a WebGL context alive.
         let released = false
         const release = () => {
           if (released) return
           released = true
+          cameraKeys.dispose()
           controls.dispose()
           envTex.dispose()
           pmrem.dispose()
@@ -275,6 +286,7 @@ export function StudioFigure3DViewer({
           const dt = Math.min(clock.getDelta(), 0.05)
           if (mixer) mixer.update(dt)
           if (autoSpinRef.current) root.rotation.y += dt * 0.35
+          cameraKeys.move(dt)
           controls.update()
           renderer.render(scene, camera)
           raf = requestAnimationFrame(tick)
@@ -352,7 +364,7 @@ export function StudioFigure3DViewer({
       )}
 
       <div className="flex items-center justify-between text-[11px] text-(--up-faint)">
-        <span>{name} · Drag to orbit, scroll to zoom</span>
+        <span>{name} · Drag to orbit · Scroll to zoom · {CAMERA_KEYS_HINT}</span>
         <span className="font-mono">{figureId}</span>
       </div>
     </div>

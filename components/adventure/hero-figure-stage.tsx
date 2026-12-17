@@ -56,6 +56,10 @@ export function HeroFigureStage({
 
   const spinRef = useRef(spin)
   spinRef.current = spin
+  const activeRef = useRef(active)
+  activeRef.current = active
+  const hoveredRef = useRef(false)
+  const focusedRef = useRef(false)
   const nameRef = useRef(name)
   nameRef.current = name
   const playClipRef = useRef<((clipName: string) => void) | null>(null)
@@ -86,13 +90,14 @@ export function HeroFigureStage({
 
     void (async () => {
       try {
-        const [THREE, { OrbitControls }, { RoomEnvironment }, { gltfLoader }, { figureClips, isRigged }, { idleTiming, isIdleClip }] = await Promise.all([
+        const [THREE, { OrbitControls }, { RoomEnvironment }, { gltfLoader }, { figureClips, isRigged }, { idleTiming, isIdleClip }, { attachCameraKeys }] = await Promise.all([
           import("three"),
           import("three/addons/controls/OrbitControls.js"),
           import("three/addons/environments/RoomEnvironment.js"),
           import("@d20/stage/figures/gltf"),
           import("@d20/stage/figures/clips"),
           import("@d20/stage/figures/idle"),
+          import("@d20/stage/kit/camera-keys"),
         ])
         if (cancelled || !hostRef.current) return
 
@@ -138,7 +143,7 @@ export function HeroFigureStage({
         const controls = new OrbitControls(camera, renderer.domElement)
         controls.enableDamping = true
         controls.dampingFactor = 0.07
-        controls.enablePan = false
+        controls.enablePan = true
         controls.maxPolarAngle = Math.PI * 0.515
         controls.minPolarAngle = Math.PI * 0.18
 
@@ -147,6 +152,13 @@ export function HeroFigureStage({
           setInteracted(true)
         }
         controls.addEventListener("start", onControlStart)
+        const cameraKeys = attachCameraKeys(camera, controls, {
+          minSpeed: 0.4,
+          maxSpeed: 12,
+          yRange: [0, 6],
+          enabled: () => activeRef.current && (!compact || hoveredRef.current || focusedRef.current),
+          onStart: onControlStart,
+        })
 
         const turntable = new THREE.Group()
         scene.add(turntable)
@@ -166,6 +178,7 @@ export function HeroFigureStage({
         const release = () => {
           if (released) return
           released = true
+          cameraKeys.dispose()
           controls.removeEventListener("start", onControlStart)
           controls.dispose()
           disposeNode(turntable)
@@ -322,6 +335,7 @@ export function HeroFigureStage({
           last = now
           mixer?.update(dt)
           if (spinRef.current) turntable.rotation.y += dt * 0.28
+          cameraKeys.move(dt)
           controls.update()
           renderer.render(scene, camera)
         }
@@ -353,6 +367,18 @@ export function HeroFigureStage({
   return (
     <div
       ref={frameRef}
+      onPointerEnter={() => {
+        hoveredRef.current = true
+      }}
+      onPointerLeave={() => {
+        hoveredRef.current = false
+      }}
+      onFocus={() => {
+        focusedRef.current = true
+      }}
+      onBlur={() => {
+        focusedRef.current = false
+      }}
       className={cn(
         "relative overflow-hidden rounded-xl border border-accent-300/30 bg-[radial-gradient(ellipse_at_50%_20%,rgba(252,211,77,0.14)_0%,rgba(74,68,128,0.18)_38%,rgba(8,8,14,0.96)_78%)] shadow-[inset_0_0_40px_rgba(0,0,0,0.65)]",
         compact ? "h-60 sm:h-64" : "h-80 sm:h-[22rem]",
@@ -381,8 +407,9 @@ export function HeroFigureStage({
       {/* Live WebGL canvas */}
       <div
         ref={hostRef}
+        tabIndex={0}
         aria-label={`Interactive 3D figure for ${name}`}
-        className={cn("absolute inset-0 cursor-grab transition-opacity duration-500 active:cursor-grabbing", ready ? "opacity-100" : "opacity-0")}
+        className={cn("absolute inset-0 cursor-grab transition-opacity duration-500 outline-none active:cursor-grabbing", ready ? "opacity-100" : "opacity-0")}
       />
 
       {/* Top overlay: figure badge + spin toggle */}

@@ -7,7 +7,7 @@
 // the library stand as figures. A set with a room and no look is cut open about that room.
 
 import type { Stage, TierName } from "@d20/stage"
-import { CAMERA_NEAREST, fovToLens, lensFov, orbitCamera, pushCamera } from "@d20/stage/kit/camera"
+import { fovToLens, lensFov, orbitCamera, pushCamera } from "@d20/stage/kit/camera"
 import { onFootprint } from "@d20/stage/spec/walk"
 import { alternativeFor, treeTrials } from "./alternatives"
 import { addFigure, castRings, crowdShade } from "./figures"
@@ -110,113 +110,6 @@ const lens = (w: number, d: number) => Math.round(Math.min(40, Math.max(8, (2 * 
 
 // Whether a set has a cut-away to show: a look of its own, or a room to cut open.
 export const hasIso = (set: string, room: unknown) => !!LOOKS[set] || !!room
-
-// A camera that goes anywhere: no walls stop it, it looks from any height, the wheel moves it toward what the pointer
-// is on, W A S D or the arrows fly it (Q and E for down and up), I J K L orbit its target, [ ] or - = dolly along its
-// line of sight, and Shift speeds all of them up.
-function roam(stage: Stage) {
-  const c = stage.controls
-  if (!c) return () => {}
-  ;(stage as unknown as { collide: () => void }).collide = () => {}
-  c.maxPolarAngle = Math.PI * 0.97
-  c.minDistance = CAMERA_NEAREST
-  c.maxDistance = 900
-  c.zoomToCursor = true
-  const free = () => {
-    c.minPolarAngle = 0
-  }
-  c.addEventListener("start", free)
-  const KEYS: Record<string, Vec> = {
-    KeyW: [0, 0, 1],
-    ArrowUp: [0, 0, 1],
-    KeyS: [0, 0, -1],
-    ArrowDown: [0, 0, -1],
-    KeyD: [1, 0, 0],
-    ArrowRight: [1, 0, 0],
-    KeyA: [-1, 0, 0],
-    ArrowLeft: [-1, 0, 0],
-    KeyE: [0, 1, 0],
-    KeyQ: [0, -1, 0],
-  }
-  // Non-colliding orbit (I/J/K/L) and sightline dolly push (= / - or ] / [) keys — keeps R/B/M/X/P/V/H free.
-  const ORBIT_KEYS: Record<string, [number, number]> = {
-    KeyL: [1, 0],
-    KeyJ: [-1, 0],
-    KeyI: [0, 1],
-    KeyK: [0, -1],
-  }
-  const PUSH_KEYS: Record<string, number> = {
-    Equal: 1,
-    BracketRight: 1,
-    Minus: -1,
-    BracketLeft: -1,
-  }
-  const held = new Set<string>()
-  let fast = false
-  const down = (e: KeyboardEvent) => {
-    fast = e.shiftKey
-    if (!(KEYS[e.code] || ORBIT_KEYS[e.code] || PUSH_KEYS[e.code]) || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")) return
-    e.preventDefault()
-    if (!held.size) c.dispatchEvent({ type: "start" } as never)
-    held.add(e.code)
-  }
-  const up = (e: KeyboardEvent) => {
-    fast = e.shiftKey
-    held.delete(e.code)
-  }
-  const blur = () => held.clear()
-  window.addEventListener("keydown", down)
-  window.addEventListener("keyup", up)
-  window.addEventListener("blur", blur)
-  let last = performance.now()
-  let frame = requestAnimationFrame(function fly(now) {
-    frame = requestAnimationFrame(fly)
-    const dt = Math.min(0.1, (now - last) / 1000)
-    last = now
-    if (!held.size) return
-    const cam = stage.camera
-    const [px, py, pz] = [cam.position.x, cam.position.y, cam.position.z]
-    // Forward is the way the camera looks, kept level. Looking straight down, it is the top of the frame.
-    let [fx, fz] = [c.target.x - px, c.target.z - pz]
-    if (Math.hypot(fx, fz) < 1e-3) [fx, fz] = [-Math.sin(cam.rotation.z), -Math.cos(cam.rotation.z)]
-    const n = Math.hypot(fx, fz) || 1
-    ;[fx, fz] = [fx / n, fz / n]
-    const pace = Math.min(40, Math.max(2.5, Math.hypot(c.target.x - px, c.target.y - py, c.target.z - pz) * 0.25)) * (fast ? 3 : 1) * dt
-    let [mx, my, mz] = [0, 0, 0]
-    let pushDir = 0
-    let orbitX = 0
-    let orbitY = 0
-    for (const k of held) {
-      if (KEYS[k]) {
-        const [side, rise, ahead] = KEYS[k]
-        mx += (fx * ahead - fz * side) * pace
-        my += rise * pace
-        mz += (fz * ahead + fx * side) * pace
-      } else if (PUSH_KEYS[k]) {
-        pushDir += PUSH_KEYS[k]
-      } else if (ORBIT_KEYS[k]) {
-        orbitX += ORBIT_KEYS[k][0]
-        orbitY += ORBIT_KEYS[k][1]
-      }
-    }
-    if (mx || my || mz) {
-      cam.position.set(px + mx, py + my, pz + mz)
-      c.target.set(c.target.x + mx, c.target.y + my, c.target.z + mz)
-    }
-    if (pushDir) pushCamera(cam, c, pushDir * pace)
-    if (orbitX || orbitY) {
-      const turn = Math.PI * 0.5 * (fast ? 2 : 1) * dt
-      orbitCamera(cam, c, orbitX * turn, orbitY * turn)
-    }
-  })
-  return () => {
-    cancelAnimationFrame(frame)
-    c.removeEventListener("start", free)
-    window.removeEventListener("keydown", down)
-    window.removeEventListener("keyup", up)
-    window.removeEventListener("blur", blur)
-  }
-}
 
 export async function openScene(container: HTMLElement, o: SceneOptions): Promise<Scene> {
   const [{ createStage }, { SETS, STAGINGS, FIGURES }] = await Promise.all([import("@d20/stage"), import("@d20/stage/sets")])
@@ -562,7 +455,6 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
       else normal(key, instant)
     }
   }
-  stops.push(roam(stage))
   // The cut-away's own limits on the camera are lifted by now, so its opening view can look up from the ground.
   if (o.initialShot && shots.some((s) => s.key === o.initialShot)) open = o.initialShot
   if (open) go(open, true)

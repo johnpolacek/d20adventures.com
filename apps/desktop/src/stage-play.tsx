@@ -1779,6 +1779,17 @@ export function StagePlay(props: {
     addEventListener("keydown", fn)
     return () => removeEventListener("keydown", fn)
   }, [stage, onEscape])
+  useEffect(() => {
+    if (!stage) return
+    stage.setCameraKeys({
+      enabled: () =>
+        !overlay.current &&
+        !openRef.current &&
+        !document.querySelector('[role="dialog"],[role="alertdialog"],[aria-modal="true"]'),
+      horizontalArrows: () => !shortcutsRef.current.reading,
+    })
+    return () => stage.setCameraKeys(null)
+  }, [stage])
   // Where the card leaves room to frame a shot. A tall card, a hero's reply, leaves the column beside it, and the
   // stage frames its subject there, standing full height. A short card leaves the top of the screen.
   const onTop = useCallback(

@@ -5,6 +5,7 @@
 // (toggle or side-by-side), switching Studio vs Cabin Warm lighting, wireframe inspection,
 // turntable, PNG capture, and reading every measured check from report.json.
 
+import { CAMERA_KEYS_HINT } from "@d20/stage/kit/camera-keys"
 import { createRand, hashSeed } from "@d20/stage/kit/rng"
 import { createShared } from "@d20/stage/materials/atmosphere"
 import { createMaterialLibrary } from "@d20/stage/materials/library"
@@ -458,7 +459,7 @@ export function PropRoom({ prop, home, propsFiles, params }: { prop: Prop; home:
             {viewMode === "split" ? "  |  Right: Blender GLB" : ""}
           </div>
         )}
-        <div className="up-lib-hint text-4xs opacity-55">Drag to turn · scroll to zoom · W S zoom · A D orbit · Z C or ← → left/right · Q E height · Shift faster · H hides panels</div>
+        <div className="up-lib-hint text-4xs opacity-55">Drag to turn · scroll to zoom · right-drag to slide · {CAMERA_KEYS_HINT} · H hides panels</div>
       </div>
 
       {/* Top-right measured checks & parts table */}

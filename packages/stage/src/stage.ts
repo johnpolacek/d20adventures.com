@@ -17,6 +17,8 @@ import { releaseTranscoder } from "./figures/gltf"
 import { Models } from "./figures/models"
 import { movesFor, WEAPON_MOVES } from "./figures/uses"
 import { type CastMember, Standees } from "./figures/standees"
+import { CAMERA_NEAREST } from "./kit/camera"
+import { type CameraKeyFilter, type CameraKeyTracker, createCameraKeyTracker } from "./kit/camera-keys"
 import { V } from "./kit/geometry"
 import { createRand, hash01, hashSeed } from "./kit/rng"
 import { type CameraMove, type Ease, eased, type Impact, type Limelight } from "./director"
@@ -170,8 +172,6 @@ export async function createStage(o: StageOptions): Promise<Stage> {
   }
 }
 
-// The steepest the player can tilt the camera: its angle from straight overhead.
-const STEEPEST_ORBIT = Math.PI * 0.28
 // The only movement on a stage is the camera's and the set's own life: cloth in the wind, smoke, fire, birds (owner,
 // 2026-11-11: "a drift in only then after that is static with just minor ambient animations like flags, banners
 // billowing, smoke", "the people should be locked in", "i want only camera movements and ambient animations. when
@@ -254,6 +254,8 @@ export class Stage {
   private readonly curtain: ScreenCurtain
   private readonly handProps: HandPropCoordinator
   private look: LookControls | null = null
+  private cameraKeys: CameraKeyTracker | null = null
+  private cameraKeyFilter: CameraKeyFilter | null = null
   // Loops whose line is being put in its new place under a dip.
   private closing = new Set<QueueLoop>()
   // What the paintings were made of: the built set alone.
@@ -747,6 +749,17 @@ export class Stage {
     this.painted?.patch(this.plate)
     this.painted?.flatFigures([...[...this.standees.items.values()].map((s) => s.mat), ...(this.crowd.cards ? [this.crowd.cards.mesh.material as THREE.Material] : [])])
     if (!this.painted) this.orbit()
+    if (this.o.controls !== false) {
+      this.cameraKeys = createCameraKeyTracker({
+        enabled: () => this.lifecycle.shouldRun && (this.cameraKeyFilter?.enabled ? this.cameraKeyFilter.enabled() : true),
+        arrows: () => (this.cameraKeyFilter?.arrows ? this.cameraKeyFilter.arrows() : true),
+        horizontalArrows: () => (this.cameraKeyFilter?.horizontalArrows ? this.cameraKeyFilter.horizontalArrows() : true),
+        onStart: () => {
+          if (this.cam.tripod) this.cam.onLookStart(() => this.finishShot())
+          else this.controls?.dispatchEvent({ type: "start" } as never)
+        },
+      })
+    }
 
     this.resizeObserver = new ResizeObserver(() => this.resize())
     this.resizeObserver.observe(o.container)
@@ -769,17 +782,23 @@ export class Stage {
     c.enableDamping = true
     c.dampingFactor = 0.07
     c.screenSpacePanning = true
-    c.maxDistance = this.set.camera.maxDistance
-    c.maxPolarAngle = Math.PI * 0.8
+    c.minDistance = CAMERA_NEAREST
+    c.maxDistance = Math.max(900, this.set.camera.maxDistance)
+    c.maxPolarAngle = Math.PI * 0.97
+    c.zoomToCursor = true
     c.rotateSpeed = 0.5
     c.zoomSpeed = 0.8
     c.addEventListener("start", () => {
       this.cam.onOrbitStart()
-      // The player looks down at most about 40 degrees. From higher, the crowd's painted cards read as flat pegs. An
-      // authored shot that is steeper keeps its angle when the drag starts, so nothing jumps.
-      c.minPolarAngle = Math.min(STEEPEST_ORBIT, c.getPolarAngle())
+      c.minPolarAngle = 0
     })
     this.controls = c
+  }
+
+  /** Configures when built-in keyboard camera controls respond (e.g. pause under overlays, or yield ←/→ while reading). */
+  setCameraKeys(filter: CameraKeyFilter | null) {
+    this.cameraKeyFilter = filter
+    if (filter?.enabled && !filter.enabled()) this.cameraKeys?.clear()
   }
 
   // Waits for the character art and the crowd atlas (when cards are on), then starts the loop.
@@ -1132,7 +1151,7 @@ export class Stage {
   private lensRetook = 0
   private keepLensClear(dt: number) {
     this.lensCheck += dt
-    if (this.lensCheck < 0.25 || this.cam.transition || this.painted?.on || !this.cam.asked) return
+    if (this.lensCheck < 0.25 || this.cam.transition || this.cam.driving || this.painted?.on || !this.cam.asked) return
     this.lensCheck = 0
     const now = performance.now()
     if (now - this.lensRetook < 1500) return
@@ -2250,6 +2269,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   // ── Loop ──
   // Rendering stops while the tab is hidden, the canvas is off screen (a hidden overlay), or the host pauses.
   pause() {
+    this.cameraKeys?.clear()
     this.lifecycle.setSuspended("paused", true)
     this.sync()
   }
@@ -2339,6 +2359,14 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.stepMove()
     const tripod = this.cam.tripod
     if (tripod) {
+      this.cameraKeys?.stepTripod(
+        {
+          turn: (dx, dy) => this.turnTripod(dx, dy),
+          zoom: (factor) => this.zoomTripod(factor),
+          viewportHeight: () => this.canvas.clientHeight || 600,
+        },
+        dt
+      )
       // The camera drifts in to its point, looking at what it was aimed at, and then holds still.
       const { point, aim, arrivedAt } = tripod
       const amp = this.set.painted?.drift ?? 0
@@ -2351,9 +2379,14 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         this.camera.updateProjectionMatrix()
       }
     } else {
+      if (this.controls && this.cameraKeys?.stepOrbit(this.camera, this.controls, dt) && !this.cam.driving) {
+        this.controls.dispatchEvent({ type: "start" } as never)
+      }
       this.controls?.update()
-      this.constrain()
-      this.collide()
+      if (!this.cam.driving) {
+        this.constrain()
+        this.collide()
+      }
     }
     this.undim()
     this.unstoryExposure()
@@ -3030,6 +3063,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     document.removeEventListener("visibilitychange", this.onVisibility)
     this.resizeObserver.disconnect()
     this.intersection?.disconnect()
+    this.cameraKeys?.dispose()
     this.controls?.dispose()
     this.look?.dispose()
     this.curtain.dispose()

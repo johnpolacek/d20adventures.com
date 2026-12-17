@@ -33,7 +33,12 @@ export type StageShortcutAction =
 
 export const STAGE_SHORTCUTS: readonly { keys: string; label: string }[] = [
   { keys: "Space", label: "Continue or pause narration" },
-  { keys: "← / →", label: "Previous / next paragraph" },
+  { keys: "← / →", label: "Previous / next paragraph (while reading)" },
+  { keys: "W A S D / Arrows", label: "Fly and strafe camera" },
+  { keys: "Q / E", label: "Lower / raise camera" },
+  { keys: "Z / C", label: "Orbit camera left / right" },
+  { keys: "[ ] or - =", label: "Zoom / dolly camera" },
+  { keys: "Shift", label: "Move camera faster" },
   { keys: "1–9", label: "Switch camera view" },
   { keys: "Alt", label: "Hold to reveal stage labels" },
   { keys: "J", label: "Journal" },

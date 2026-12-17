@@ -7,6 +7,21 @@ export type { FigureCondition } from "./figures/conditions"
 export type { Surface } from "./surface"
 export { type Field, type Surface as SdfSurface, surfaceGeometry, surfaceOf } from "./kit/surface"
 export { CAMERA_NEAREST, FULL_FRAME_MM, fovToLens, lensFov, orbitCamera, type OrbitControlsLike, pushCamera } from "./kit/camera"
+export {
+  attachCameraKeys,
+  CAMERA_KEY_CODES,
+  CAMERA_KEYS_HINT,
+  CAMERA_KEYS_HINT_NO_LR_ARROWS,
+  createCameraKeyTracker,
+  stepCameraKeys,
+  stepTripodKeys,
+  type CameraKeyFilter,
+  type CameraKeysControlsLike,
+  type CameraKeyStepOptions,
+  type CameraKeyTracker,
+  type CameraKeyTrackerOptions,
+  type TripodKeyHandlers,
+} from "./kit/camera-keys"
 export { buildSetGeometry, parseSet, populateCrowd, SetBuildError } from "./spec/build"
 export { AMBIENCE_BEDS, type AmbienceBed, LIMITS, type SetSpec, type SetSpecInput, setSpecSchema } from "./spec/set"
 export { type StagingSpec, type StagingSpecInput, stagingSpecSchema } from "./spec/staging"

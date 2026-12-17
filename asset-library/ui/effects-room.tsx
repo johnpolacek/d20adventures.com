@@ -1,6 +1,7 @@
 "use client"
 
 import { effectColor, ELEMENTS, type Element, type Shot } from "@d20/stage/effects"
+import { CAMERA_KEYS_HINT } from "@d20/stage/kit/camera-keys"
 import type { TierName } from "@d20/stage/quality"
 import { Button } from "@d20/ui/button"
 import { audio } from "@d20/ui/sound/engine"
@@ -266,7 +267,8 @@ export function EffectsRoom({
         {tone.controls}
         <div className="up-lib-hint text-4xs opacity-65">
           Space replays · Drag to orbit · Scroll to zoom
-          <br />W S zoom · A D orbit · Z C or ← → left/right · Q E height · Shift faster · H hides panels
+          <br />
+          {CAMERA_KEYS_HINT} · H hides panels
         </div>
       </div>
       <div className="up-lib-panel absolute right-3 w-64">
