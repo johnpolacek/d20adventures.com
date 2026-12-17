@@ -260,7 +260,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 28. Inside the Ball
 
-- [ ] Played look for `blackthorn-ballroom`
+- [ ] Played look for `blackthorn-ballroom` ([shared interior plan for encounters 28 to 38](blackthorn-interiors.md))
 - [ ] Figure: A lady in ivory `guest-ivory`
 - [ ] Figure: A gentleman in a sun mask `guest-gold`
 - [ ] Figure: A gentleman in a sun mask `guest-gold-2`
