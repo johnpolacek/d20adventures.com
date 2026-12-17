@@ -342,6 +342,7 @@ export default defineSchema({
     // (packages/gm-core/src/sheet/focus.ts).
     focus: v.optional(focusValidator),
     // Encounter-scoped publicly settled acts, postures, cues and escalations (packages/gm-core/src/story/scene-state.ts).
+    roomChanges: v.optional(v.array(v.string())),
     sceneFacts: v.optional(sceneFactsValidator),
     characters: v.array(
       v.object({

@@ -177,6 +177,25 @@
         2.4,
         -22.6
       ]
+    },
+    {
+      "id": "seraphina-valtor",
+      "name": "Seraphina Valtor",
+      "role": "Head of the Valtor clan",
+      "height": 1.7,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/seraphina-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/seraphina-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/seraphina-portrait.jpg"
+      },
+      "at": [
+        1.7,
+        3.5
+      ],
+      "facing": [
+        2.4,
+        -22.6
+      ]
     }
   ],
   "shots": {
@@ -234,5 +253,12 @@
       "label": "Eamon"
     }
   },
-  "shot": "stage"
+  "shot": "stage",
+  "exits": [
+    {
+      "cast": "seraphina-valtor",
+      "when": "a curtain is drawn back",
+      "to": "entrance"
+    }
+  ]
 }

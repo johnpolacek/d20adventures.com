@@ -658,7 +658,7 @@ export const ORIGINAL_BLACK_MARKET: Look = {
   shots: LOOKS["realm-of-myr/kordavos-black-market"].shots,
 }
 
-function originalSet(key: string, box?: string): Look {
+export function originalSet(key: string, box?: string): Look {
   const { params, open, shots } = LOOKS[key]
   return {
     buildId: "original",

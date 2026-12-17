@@ -52,6 +52,8 @@ At the end of a corridor of Blackthorn portraits is a heavy door carved with twi
 
 ## GM Notes
 
+For the stage, record the settled scene fact `ranger-door-open` when the party opens or forces the carved door, and `ranger-niche-open` only when the bookcase swings aside. Keep each until closed.
+
 The door is locked. Thieves' tools open it with a DC 15 Dexterity check, or a DC 15 Strength check forces it, the crack lost under the music from below. A failed attempt costs time and nothing more. No one else is in this wing during the ball, and no guard comes up while the party works the door. The quarters are empty: no one hides there, and no one flees.
 
 **One party.** The heroes move as one group, and each room is played for all of them. If a hero goes off alone, a passing servant or a locked door turns them back, and they rejoin the others before the next room, having found nothing alone.

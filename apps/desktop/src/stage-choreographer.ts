@@ -582,6 +582,8 @@ export class StageChoreographer {
       const to = snap.spots.get(e.cast)?.at ?? spot(home?.at)
       const from = spot(e.from)
       if (!home || !to || !from) continue
+      // An absent actor can enter and leave again without changing sets.
+      if (!snap.exits.has(e.cast)) this.ran.delete(e.cast)
       const key = `${e.cast}:${e.at}`
       if (this.toCome(snap, e.at, e.s)) {
         this.entered.delete(key)

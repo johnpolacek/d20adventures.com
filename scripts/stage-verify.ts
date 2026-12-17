@@ -266,18 +266,24 @@ async function main() {
         if (s.calls > BUDGET.calls || s.triangles > BUDGET.triangles) fail(`${line} — over budget (${BUDGET.calls} calls, ${BUDGET.triangles / 1e6}M tris)`)
         else if (fps < minFps) fail(`${line} — below ${minFps} fps`)
         else pass(line)
-        // Pixels come from the Stage's own canvas (a frame rendered on demand, read in the same task), not from the page
-        // compositor: exact physical pixels, no HUD, and no dependence on the window being on screen.
-        await writeFile(path.join(OUT, `${name.replace("/", "-")}-${shot}.png`), await pull("window.__stage.capture()"))
       }
-      // Native-pixel crops: the screen box around each visible cast member, cut 1:1 from the canvas pixels. One frame
-      // serves every crop, since rendering a frame for each was most of a run's time.
-      await ev("(async () => { window.__frame = await createImageBitmap(await window.__stage.capture()) })()")
+      // Capture renders synchronously, but PNG encoding and transfer take several frames.
+      // Freeze the projection and actor positions now. Motion and adaptive resolution
+      // can otherwise put a later crop on the wall behind a correctly lit actor.
+      await ev(`(async () => {
+        const st = window.__stage, png = st.capture()
+        const camera = st.camera.clone(), cssWidth = st.canvas.clientWidth
+        const people = st.cast.map(c => ({ ...c }))
+        const blob = await png
+        window.__shot = { camera, cssWidth, people, blob, frame: await createImageBitmap(blob) }
+      })()`)
+      if (!lightOnly)
+        await writeFile(path.join(OUT, `${name.replace("/", "-")}-${shot}.png`), await pull("window.__shot.blob"))
       for (const c of cast) {
         const crop = await ev<number | null>(`(async () => {
-          const st = window.__stage, cam = st.camera, cv = st.canvas
-          const c = st.cast.find(m => m.id === ${JSON.stringify(c.id)}); if (!c) return null
-          const k = cv.width / cv.clientWidth
+          const st = window.__stage, { camera: cam, frame: cv, people, cssWidth } = window.__shot
+          const c = people.find(m => m.id === ${JSON.stringify(c.id)}); if (!c) return null
+          const k = cv.width / cssWidth
           const pts = [0, c.height * 1.04].map(y => cam.position.clone().set(c.x, (c.y ?? 0) + y, c.z).project(cam))
           if (pts.some(v => v.z > 1)) return null
           const sx = v => (v.x * .5 + .5) * cv.width, sy = v => (-v.y * .5 + .5) * cv.height
@@ -318,8 +324,8 @@ async function main() {
             fov: cam.fov, aspect: cam.aspect
           }, [c], 1)
           if (view?.hidden === 1) return -1
-          const bmp = await createImageBitmap(window.__frame, x, y, cw, ch)
-          const o = document.createElement('canvas'); o.width = cw; o.height = ch; o.getContext('2d').drawImage(bmp, 0, 0)
+          const o = document.createElement('canvas'); o.width = cw; o.height = ch
+          o.getContext('2d').drawImage(cv, x, y, cw, ch, 0, 0, cw, ch)
           window.__crop = o
           // The light of the box's brighter quarter, 0 to 255, as the eye weighs red, green and blue. A lit figure
           // against a dark wall reads, so the wall around it is left out of the measure.
@@ -344,6 +350,7 @@ async function main() {
           fail(`${light}, under ${BRIGHT.cast}: too dark to read`)
         } else if (lit) pass(light)
       }
+      await ev("window.__shot.frame.close(); delete window.__shot; delete window.__crop")
     }
     const lateErrors = await ev<string[]>("window.__stage.programErrors()")
     if (lateErrors.length) fail(`${name}: shader programs failed after cuts: ${lateErrors.join(", ")}`)

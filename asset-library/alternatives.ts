@@ -94,6 +94,15 @@ export function alternativeFor(set: string): Choice | undefined {
       description: "The curtained court and the covered market",
       load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_BLACK_MARKET }),
     }
+  if (LOOKS[set]?.mansion)
+    return {
+      id: "original",
+      label: "Original",
+      currentLabel: "Masquerade",
+      previousId: "masquerade",
+      description: "Blackthorn Mansion by candlelight",
+      load: async () => ({ look: (await import("./looks-earlier")).originalSet(set) }),
+    }
   if (set === "realm-of-myr/blackthorn-grounds")
     return {
       id: "original",

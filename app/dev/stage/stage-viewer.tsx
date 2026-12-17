@@ -245,7 +245,7 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
         }
       }
       const { auditMeshes } = await import("@d20/stage/materials/pbr-reference")
-      const built = selected ? await builtPlay(set, staging, selected, { tier }) : null
+      const built = selected ? await builtPlay(set, staging, selected, { tier, changes: params.changes?.split(",") }) : null
       stage = await createStage({
         container,
         set: built?.set ?? set,

@@ -74,6 +74,7 @@ export type TurnRecord = {
   // A major plot point drawing the whole party in, and who it has pulled in (../sheet/focus).
   focus?: Focus
   // Encounter-scoped publicly settled acts, postures, cues and escalations (./story/scene-state).
+  roomChanges?: string[]
   sceneFacts?: SceneFact[]
   updatedAt?: number
 }

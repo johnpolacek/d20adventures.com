@@ -8,6 +8,7 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 
 | Place and reviewed version | Last scores out of 10 | Next work |
 | --- | --- | --- |
+| [Blackthorn Mansion](#blackthorn-mansion-interiors-17-december-2026), Masquerade | 6.0 to 8.3, mean 7.37 | Give the balcony a deeper skyline. Refit chair studs, paper edges, barrel seams and the cellar lintel. |
 | [Face-to-Face with Silverhand](#face-to-face-with-silverhand-17-december-2026), Codex 6 | Unscored | Keep the light on the guard and near end of the table below the candle. Recheck with matched paintings. |
 | [The Ambush](#the-ambush-17-december-2026), Codex 6 | Unscored | Soften the reflection on the near parapet. Check both archers when their figures are ready. |
 | [Shadowing Silverhand](#silverhands-trail-16-december-2026), Codex 6 | Unscored | Break up the gutter reflection at the crossing. Check the scout and guards again when they have figures. |
@@ -23,6 +24,75 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 | [Silver Serpent Tavern](kordavos-waterfront.md), Codex 6 | Bar 6.2, hall 6.3 | Vary floor wear. Improve the brass, candle pools, serpent relief and shadows under boots and posts. |
 
 The Gates used an isometric rubric. The two square scenes now use the same rubric, each with its own cast and painted viewpoints. These scores guide the next review of each place. They measure different things across places.
+
+## Blackthorn Mansion interiors, 17 December 2026
+
+[Masquerade](/settings/realm-of-myr/assets?env=blackthorn-ballroom&view=stage&scene=welcome-to-kordavos/inside-the-ball&look=masquerade) · [Original](/settings/realm-of-myr/assets?env=blackthorn-ballroom&view=stage&scene=welcome-to-kordavos/inside-the-ball&look=original) · [Build plan](../../plans/blackthorn-interiors.md)
+
+[All 75 cameras](blackthorn-interiors-cameras.jpg) · [Adventure art, first and selected views](blackthorn-interiors-review.jpg) · [Curtain, quarters, drawer, cot and archive](blackthorn-interiors-reveals.jpg)
+
+Masquerade won the blind comparison in all six sets. The final mean is 7.37/10. Four of 18 views reached 8. The house still falls short of the target of 8 in every view and a pass on every critical feature. The other 57 authored views and the discovery views are unscored. The adventure illustrations give art direction at different camera angles. This review used those existing pictures and live frames with the cast, without commissioning matched paintings. No generation credits spent.
+
+### Art and reversions
+
+The six groups follow the rows below. Each group has three shots. Round 0 established the first frames. Round 1 replaced the wall finish, fixed the banner, added the tree seal and turned the drake to fit the bars. It beat Original in all six groups. Round 2 won all six comparisons against round 1 but lost the earlier chair leather, barrel staves and tower profile. Round 3 restored those details, lit the room in smaller pools, shaded the moving curtain and rebuilt the cabinet and gallery. Reviewers chose it in all six groups against round 1 and all six against Original. Preservation passed.
+
+Round 4 turned the bottle shoulders, rims and necks, added corks, framed the balcony and lit the towers. Those two groups won. Shortened the threshold stripes after the preservation review and rechecked the stairs at full size. The study lost the blind review and the chair lost its ornament. Restored the entire round 3 study. The ordinary game uses the same balcony in both ballrooms. The scores for the final cellar and balcony come from a fresh judge. Independent scores vary even for a nearly identical view.
+
+| Encounter and shot | R1 | R2 | R3 | Selected | Shape / materials / light / detail / close-up | Critical review and next fix |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| 28 ballroom | 7 | 7 | 7.9 | 7.9 | 1.8 / 1.5 / 1.6 / 1.6 / 1.4 | Pass. Round the blunt arch joints and finish their undersides. |
+| 29 astrid | 8 | 8 | 8.3 | 8.3 | 1.8 / 1.6 / 1.4 / 1.8 / 1.7 | Pass. Add light to the hair and soften the polygonal floor shadow. |
+| 31 stage | 6 | 6 | 7.6 | 7.6 | 1.7 / 1.4 / 1.4 / 1.6 / 1.5 | Pass. Break up the regular pleats behind the instrument. |
+| 32 hall | 7 | 7 | 7.2 | 7.2 | 1.8 / 1.4 / 1.2 / 1.5 / 1.3 | Pass. Strengthen the reflection across the marble. |
+| 32 down | 3 | 7 | 7.0 | 7.0 | 1.5 / 1.4 / 1.6 / 1.2 / 1.3 | Pass. Vary the angular plaster cracks beside the sconce. |
+| 32 gallery | 6 | 6 | 7.2 | 7.2 | 1.8 / 1.4 / 1.2 / 1.4 / 1.4 | Pass. Spread the window light across the upper steps. |
+| 33 astridDoor | 8 | 8 | 8.2 | 8.2 | 1.8 / 1.6 / 1.7 / 1.6 / 1.5 | Pass. Smooth the joints of the branching oak. |
+| 34 thaddeusDoor | 6 | 8 | 7.5 | 7.5 | 1.6 / 1.5 / 1.6 / 1.5 / 1.3 | Pass. Join the brass strips beneath the handles. |
+| 34 guards | 9 | 9 | 8.0 | 8.0 | 1.7 / 1.6 / 1.6 / 1.6 / 1.5 | Pass. Recover grain in the shaded paneling. |
+| 35 study | 6 | 6 | 7.2 | 7.2 | 1.6 / 1.4 / 1.5 / 1.5 / 1.2 | Pass. Shape the chair and deepen the harbor view. |
+| 35 desk | 6 | 6 | 6.5 | 6.5 | 1.4 / 1.3 / 1.4 / 1.4 / 1.0 | **Miss.** Seat the studs in the wings and separate the sheets of paper. |
+| 35 cabinet | 5 | 5 | 7.0 | 7.0 | 1.5 / 1.3 / 1.5 / 1.5 / 1.2 | Pass. Give the blue orb a more dimensional highlight. |
+| 36 cellar | 8 | 8 | 8.6 | 7.2 | 1.7 / 1.3 / 1.6 / 1.4 / 1.2 | **Miss.** Reduce the deep black gaps between staves. |
+| 36 farRack | 6 | 5 | 6.3 | 8.1 | 1.7 / 1.6 / 1.7 / 1.6 / 1.5 | Pass. Carry the glass detail into the candle stand and post. |
+| 36 stair | 7 | 8 | 8.4 | 7.2 | 1.6 / 1.3 / 1.7 / 1.4 / 1.2 | **Miss.** Correct barrel ribs and stretched lintel grain. |
+| 37 stage | 6 | 6 | 7.4 | 7.4 | 1.7 / 1.4 / 1.5 / 1.5 / 1.3 | Pass. Separate the dark guests from the curtain. |
+| 38 fall | 4 | 6 | 7.1 | 7.1 | 1.6 / 1.4 / 1.5 / 1.3 / 1.3 | Pass. Vary the nap of the carpet behind the speaker. |
+| 38 balcony | 6 | 6 | 5.2 | 6.0 | 1.4 / 1.0 / 1.3 / 1.3 / 1.0 | **Miss.** Give the blue highlights a source. Add depth to the tower faces, rail and landing. |
+
+### Play and coverage
+
+The six looks share five layouts. The tests compare every mark, starting camera and collision footprint with the source set. The side rooms are views through the existing thresholds. They add no routes. The two new cameras open on discovery. Desk and rack reuse their close-ups.
+
+The closed ballroom suppresses the cage. The Speech keeps the drake offstage until the curtain cue, including when the beast was lost at the docks. Seraphina has a way out. In the murder scene, the crowd scatters and the rope follows the escape cue. The Bishop and Seraphina have alternate fronts. Astrid keeps the illustrated ball costume. The murder staging supplies the fall and pursuit. Static camera sheets show the underlying staging before the desktop plays its cues.
+
+The desktop and Convex stores snapshot the public results of each search. Only the matching room and turn can show them. Finding a latch, disarming a ward and opening a door are distinct. A sprung ward leaves a scorch. Astrid’s door, the niche and the staff rely on authored scene facts. Missing facts leave the room closed or the staff out of view. The Kordavos bridge and scripted state tests cover transitions and replay. A live model-driven adventure through every branch remains untested.
+
+The package test used the desktop loader in a fresh browser context, with package files and the shared kit and figure library. All 11 scenes rendered at Balanced with four heroes and no missing files. Built the same scenes with three and five heroes. Replayed the curtain, the lowering of the masks and the scattering guests in both directions. Switched twice after moving the camera in both Stage and Isometric for all six sets. The ballroom orbit stays above the floor on both sides of the comparison.
+
+
+### Runtime
+
+Measured with cast on local Chrome at device scale 2. Each row covers 75 camera positions. Calls and triangles are independent peaks. Cast light is the minimum for subjects the verifier could measure. The limits are 12 FPS, 300 calls, 2.5M triangles and light 45.
+
+| Build | Tier | Slowest shot | FPS | Median FPS | Calls | Triangles | Light |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Original still | Balanced | thaddeus-blackthorns-private-chambers / study | 10.0 | 59.9 | 77 | 0.22M | 13 |
+| Original still | High | the-lavish-corridor / corridor | 15.4 | 58.0 | 94 | 0.22M | 8 |
+| Preview R1 still | Balanced | the-speech / drake | 40.7 | 59.9 | 97 | 0.59M | 62 |
+| Preview R1 still | High | the-rangers-quarters / corridor | 33.5 | 56.8 | 102 | 0.59M | 63 |
+| Preview R2 motion | Balanced | the-wine-cellar / casks | 40.8 | 59.8 | 165 | 0.88M | 63 |
+| Preview R2 motion | High | through-the-halls / down | 36.3 | 58.8 | 170 | 0.88M | 62 |
+| Masquerade still | Balanced | a-distraction / ballroom | 33.6 | 59.8 | 103 | 0.62M | 54 |
+| Masquerade still | High | the-lady-and-the-bishop / colonnade | 14.5 | 59.7 | 108 | 0.62M | 53 |
+| Masquerade motion | Balanced | the-lady-and-the-bishop / colonnade | 59.6 | 59.8 | 157 | 0.79M | 54 |
+| Masquerade motion | High | the-speech / party | 44.4 | 59.3 | 162 | 0.79M | 53 |
+
+Original had 65 dark cast samples and one shot below 12 FPS. The preview sweeps straddled two iterations. Both complete sweeps on the selected game build used ordinary `look=play` with no override. The High colonnade dipped to 14.5 FPS in the first still sweep. Two fresh runs measured 48.9 and 48.7 FPS. The camera checks cover reflections, bounce, shadow spots, light count and shader compilation. Hidden subjects such as Poppen, Branka and the covered drake are excluded from the light samples. The drake measured 67 to 76 in the open murder scene. The first moving sweep on the game default reported two dark subjects in the murder scene’s High party shot. The crops showed the curtain. A resize or camera move during PNG encoding could change the crop coordinates. The verifier now saves camera, actor positions and pixel size with the frame and uses that same frame for the sheet and light check. It keeps the original cutoff of 45. The motion rows combine the 114 unaffected checks with all 36 new measurements from The Speech and Death to the Murderer on both tiers. There is no moving Original baseline.
+
+The fresh Balanced desktop package measured 59.9 to 60.9 FPS with cast and 59.8 to 60.8 with the cast and crowd hidden. These are one-second samples at the same 11 opening cameras, each near the display refresh rate. Inside the Ball used 94 calls with the cast and 62 without.
+
+Stage plans, sight lines, director, Stage, desktop, Asset Library, Kordavos bridge, package, type and GM rules tests passed. The combined GM check stops on an unrelated prompt fixture for Oskar Venn at the city gate. The server adapter and Convex checks passed separately.
 
 ## Blackthorn Grounds, 17 December 2026
 

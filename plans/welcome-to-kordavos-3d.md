@@ -260,7 +260,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 28. Inside the Ball
 
-- [ ] Played look for `blackthorn-ballroom` ([shared interior plan for encounters 28 to 38](blackthorn-interiors.md))
+- [x] Played look for `blackthorn-ballroom` ([shared interior plan for encounters 28 to 38](blackthorn-interiors.md), [Masquerade review and camera sheets](../asset-library/scorecards/environment-review.md#blackthorn-mansion-interiors-17-december-2026))
 - [ ] Figure: A lady in ivory `guest-ivory`
 - [ ] Figure: A gentleman in a sun mask `guest-gold`
 - [ ] Figure: A gentleman in a sun mask `guest-gold-2`
@@ -270,14 +270,14 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [ ] Figure: A lady in ivory `guest-ivory-6`
 - [ ] Figure: A gentleman in a raven mask `guest-raven-7`
 - Figures from earlier: A lady in a crimson cloak, A gentleman in a raven mask
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/inside-the-ball&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/inside-the-ball&look=play`
 
 ### 29. The Blackthorns
 
 - Set `blackthorn-ballroom`: look made in an earlier encounter.
 - [ ] Figure: Lord Thaddeus Blackthorn `thaddeus-blackthorn`
 - Figures from earlier: Lady Astrid Blackthorn, A gentleman in a sun mask, A lady in ivory
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-blackthorns&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-blackthorns&look=play`
 
 ### 30. The Lady and The Bishop
 
@@ -285,56 +285,56 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [ ] Figure: A masked noblewoman `seraphina-valtor`
 - [ ] Figure: A masked churchman `bishop-nicolai`
 - Figures from earlier: A gentleman in a raven mask, A lady in a crimson cloak
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-lady-and-the-bishop&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-lady-and-the-bishop&look=play`
 
 ### 31. A Distraction
 
 - Set `blackthorn-ballroom`: look made in an earlier encounter.
 - [ ] Figure: Aelindor `aelindor`
 - Figures from earlier: Lady Astrid Blackthorn, A lady in a crimson cloak, A gentleman in a raven mask, A lady in ivory, A gentleman in a sun mask, A gentleman in a sun mask, A lady in ivory, A gentleman in a raven mask, A lady in a crimson cloak, A lady in ivory, A gentleman in a raven mask
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/a-distraction&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/a-distraction&look=play`
 
 ### 32. Through the Halls
 
-- [ ] Played look for `blackthorn-stair-hall`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/through-the-halls&look=play`
+- [x] Played look for `blackthorn-stair-hall`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/through-the-halls&look=play`
 
 ### 33. The Ranger’s Quarters
 
-- [ ] Played look for `blackthorn-corridor`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-rangers-quarters&look=play`
+- [x] Played look for `blackthorn-corridor`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-rangers-quarters&look=play`
 
 ### 34. The Lavish Corridor
 
 - Set `blackthorn-corridor`: look made in an earlier encounter.
 - [ ] Figure: A grey-haired guard `blackthorn-guard`
 - [ ] Figure: A young bearded guard `blackthorn-guard-2`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-lavish-corridor&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-lavish-corridor&look=play`
 
 ### 35. Thaddeus Blackthorn’s Private Chambers
 
-- [ ] Played look for `blackthorn-study`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/thaddeus-blackthorns-private-chambers&look=play`
+- [x] Played look for `blackthorn-study`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/thaddeus-blackthorns-private-chambers&look=play`
 
 ### 36. The Wine Cellar
 
-- [ ] Played look for `blackthorn-wine-cellar`
+- [x] Played look for `blackthorn-wine-cellar`
 - [ ] Figure: The sommelier `clive-stonebrook`
 - [ ] Figure: A servant `mira-hearthstone`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-wine-cellar&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-wine-cellar&look=play`
 
 ### 37. The Speech
 
-- [ ] Played look for `blackthorn-ballroom-drake`
+- [x] Played look for `blackthorn-ballroom-drake`
 - Figures from earlier: Lord Thaddeus Blackthorn, Eamon, The forest drake, A gentleman in a sun mask, A lady in ivory
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-speech&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-speech&look=play`
 
 ### 38. Death to the Murderer!
 
 - Set `blackthorn-ballroom-drake`: look made in an earlier encounter.
 - [ ] Figure: A hooded figure `covenant-assassin`
 - Figures from earlier: Lord Thaddeus Blackthorn, The forest drake, A gentleman in a sun mask, A lady in ivory
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/death-to-the-murderer&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/death-to-the-murderer&look=play`
 
 ### 39. The Chase
 

@@ -201,6 +201,18 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
         : undefined),
   })
   stops.push(() => stage.dispose())
+  // The long view down the ballroom can take a short orbit below the
+  // marble. Keep the same floor limit on both sides of the comparison.
+  const ballroomControls = stage.controls
+  if (ballroomControls && LOOKS[o.set]?.mansion?.room.startsWith("ballroom")) {
+    const aboveFloor = () => {
+      if (stage.camera.position.y >= 0.18) return
+      stage.camera.position.y = 0.18
+      stage.camera.lookAt(ballroomControls.target)
+    }
+    ballroomControls.addEventListener("change", aboveFloor)
+    stops.push(() => ballroomControls.removeEventListener("change", aboveFloor))
+  }
 
   // What is built, as the engine keeps it: where no one can stand, and how high each thing stands.
   const solid = (stage as unknown as { footprints: Parameters<typeof onFootprint>[0] }).footprints

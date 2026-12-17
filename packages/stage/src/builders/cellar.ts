@@ -83,6 +83,7 @@ export const wineRack = defineBuilder(
       cols: z.number().int().min(1).max(40).default(12),
       rows: z.number().int().min(1).max(30).default(14),
       fill: num(0, 1).default(0.85),
+      blown: z.boolean().optional(),
     })
     .strict(),
   (ctx, p) => {
@@ -100,6 +101,14 @@ export const wineRack = defineBuilder(
     const br = Math.min(cw, ch) * 0.36
     const body = G(`bottle-${br.toFixed(3)}`, () => new THREE.CylinderGeometry(br, br, D * 0.7, 7).rotateX(Math.PI / 2))
     const neck = G(`neck-${br.toFixed(3)}`, () => new THREE.CylinderGeometry(br * 0.32, br * 0.4, D * 0.28, 5).rotateX(Math.PI / 2))
+    // In close views the shoulders catch a long highlight. Turn the whole
+    // profile, including the lip, and recess a stopper just inside it.
+    const blown = p.blown ? G(`blown-${br}-${D}`, () => {
+      const profile = [[0, 0.04], [0.9, 0.04], [1, 0.1], [1, 0.62], [0.94, 0.68], [0.72, 0.74],
+        [0.4, 0.78], [0.31, 0.82], [0.31, 0.98], [0.4, 0.99], [0.4, 1.04], [0.29, 1.05], [0.25, 1.01]]
+      return new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r * br, h * D)), 18).rotateX(Math.PI / 2)
+    }) : null
+    const cork = blown && G(`cork-${br}`, () => new THREE.CylinderGeometry(br * 0.27, br * 0.24, 0.022, 12).rotateX(Math.PI / 2))
     const glass = [M.bottle, M.bottleB, M.bottleC]
     for (let i = 0; i < p.cols; i++)
       for (let j = 0; j < p.rows; j++) {
@@ -107,6 +116,12 @@ export const wineRack = defineBuilder(
         const x = -W / 2 + (i + 0.5) * cw
         const y = 0.06 + (j + 0.5) * ch
         const m = glass[Math.floor(rand(0, 3))]
+        if (blown && cork) {
+          const z = 0.036 * Math.sin(8 * i + 3 * j)
+          ctx.b.add(blown, m, M4(x, y, z), { uv: "keep" })
+          ctx.b.add(cork, M.wood, M4(x, y, z + D * 1.03), { uv: "keep" })
+          continue
+        }
         ctx.b.add(body, m, M4(x, y, D * 0.42), { uv: "keep" })
         ctx.b.add(neck, m, M4(x, y, D * 0.9), { uv: "keep" })
       }

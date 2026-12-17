@@ -3,6 +3,7 @@ import { joinHeldSeat } from "../packages/gm-core/src/host/seating"
 import { slotOf, transitionTurnSlot, withSlot } from "../packages/gm-core/src/sheet/turn-slot"
 import { mergeKnowledge } from "../packages/gm-core/src/story/knowledge"
 import { mergeTurnFields } from "../packages/gm-core/src/story/merge-turn"
+import { roomChanges } from "../packages/gm-core/src/story/room-changes"
 import { mergeWorldState } from "../packages/gm-core/src/story/world-state"
 import type { Doc, Id } from "./_generated/dataModel"
 import {
@@ -571,6 +572,7 @@ export const commitWikiTurnAdvance = serverMutation({
       ...(args.mode ? { mode: args.mode } : {}),
       ...(args.hotspots?.length ? { hotspots: args.hotspots } : {}),
       ...(args.focus ? { focus: args.focus } : {}),
+      ...roomChanges(args.nextEncounterId, args.hazards ?? adventure.hazards),
       ...(args.sceneFacts?.length ? { sceneFacts: args.sceneFacts } : {}),
       isFinalEncounter: args.isFinalEncounter,
       adventurePatch: args.adventurePatch,

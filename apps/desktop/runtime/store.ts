@@ -7,6 +7,7 @@ import { withoutCoatings } from "@d20/gm-core/sheet/poisons"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { slotFlags, slotOf, transitionTurnSlot } from "@d20/gm-core/sheet/turn-slot"
 import { mergeKnowledge } from "@d20/gm-core/story/knowledge"
+import { roomChanges } from "@d20/gm-core/story/room-changes"
 import { mergeWorldState } from "@d20/gm-core/story/world-state"
 import { mergeTurnFields } from "@d20/gm-core/story/merge-turn"
 import { withStory } from "@d20/gm-core/story/turn"
@@ -586,6 +587,7 @@ export class LocalStore implements Store, Roster {
       ...(args.mode ? { mode: args.mode } : {}),
       ...(args.hotspots?.length ? { hotspots: args.hotspots } : {}),
       ...(args.focus ? { focus: args.focus } : {}),
+      ...roomChanges(args.nextEncounterId, args.hazards ?? state.adventure.hazards),
       ...(args.sceneFacts?.length ? { sceneFacts: args.sceneFacts } : {}),
       isFinalEncounter: args.isFinalEncounter,
       adventurePatch: patch,

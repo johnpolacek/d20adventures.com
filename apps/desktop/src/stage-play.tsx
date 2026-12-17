@@ -113,6 +113,7 @@ import { isRelevantParagraph, listenableHeroes, perHeroView, resolveCameraActor 
 import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, type PerAdventure, readJournal, replyKey } from "./stage-play-state"
 import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
+import { cellarStaff, mansionChanges, staffPresent } from "./mansion"
 import { loadPlay, loadPronunciations } from "./stage-data"
 
 // The built looks the game plays its sets in, loaded with the stage.
@@ -528,7 +529,28 @@ export function StagePlay(props: {
   const packHasContents = !isPartyPackEmpty(save?.adventure.partyPack)
   // Every hero's sheet, for their hit points and Armor Class in the turn order and the party row.
   const sheets = useSheetViews(shown?.characters ?? [])
-  const specs = useMemo(() => (scene && files.ready ? { set: scene.set, staging: scene.staging, tier: "balanced" as const, play: loadPlay } : null), [scene, files.ready])
+  const mansion = adventureOf(sceneId)?.split("/").at(-1) === "welcome-to-kordavos"
+  const cellar = mansion && sceneId === "the-wine-cellar"
+  const speechScene = mansion && sceneId === "the-speech"
+  const previous = mansion && shown ? save?.turns.find(t => t.order === shown.order - 1 && t.encounterId === sceneId) : undefined
+  const staffHere = cellar && staffPresent(shown)
+  const staffArriving = staffHere && !staffPresent(previous)
+  const staffLeaving = cellar && staffPresent(previous) && shown?.sceneFacts?.some(f => f.id === "cellar-staff-gone")
+  // Only a changed search result rebuilds the room. Stepping back into an
+  // older round reads that round's snapshot even in a hosted game.
+  const searching = previous && shown && (newTurn || (reading && paragraph < story(shown).length - 1)) && !closingNow
+  const changes = mansion ? mansionChanges(searching ? previous : shown, save?.turns ?? []) : ""
+  const specs = useMemo(() => {
+    if (!scene || !files.ready) return null
+    const play = async () => {
+      const lib = await loadPlay()
+      if (!changes) return lib
+      const builtPlay: typeof lib.builtPlay = (set, staging, look, opts) =>
+        lib.builtPlay(set, staging, look, { ...opts, changes: changes.split(",") })
+      return { playedLook: lib.playedLook, builtPlay }
+    }
+    return { set: scene.set, staging: scene.staging, tier: "balanced" as const, play }
+  }, [scene, files.ready, changes])
   // The adventure the stage on screen was built for in a game. The title screen's scene belongs to none, so a game's
   // opening scene loads on black, not over the Gates of Kordavos. Within one adventure the last picture holds.
   const [builtFor, setBuiltFor] = useState<string | undefined>()
@@ -783,10 +805,14 @@ export function StagePlay(props: {
   const scenery = stage?.scenery
   // Only the authored intro can trigger a set change. Later turns have
   // already passed it, even if a reply repeats the words of the cue.
-  const line = useMemo(() => {
-    if (!scenery?.cue) return
-    return when(paragraphs.map((p) => p.beats.some((b) => b.by.step === "intro") ? p.text : ""), scenery.cue)
-  }, [scenery, paragraphs])
+  const introText = useMemo(() => paragraphs.map(p => p.beats.some(b => b.by.step === "intro") ? p.text : ""), [paragraphs])
+  const line = scenery?.cue ? when(introText, scenery.cue) : undefined
+  useEffect(() => {
+    for (const [words, apply] of Object.entries(scenery?.beats ?? {})) {
+      const { at, s } = when(introText, words)
+      apply(!toCome(at, s), reached(at, s))
+    }
+  }, [scenery, introText, paragraph, reading, heard])
   const pastCue = line ? !toCome(line.at, line.s) : false
   const onCue = line ? reached(line.at, line.s) : false
   useEffect(() => {
@@ -940,14 +966,26 @@ export function StagePlay(props: {
   // in place. An action that brings someone on from a place does the same, at its own paragraph.
   // A hero is in the scene from its start, so one the story brings out of a place, as Poppen creeping out of the bushes
   // at the treeline, waits there in plain view and is not taken off the stage until then.
+  const staffBeat = useCallback((cast: string) => paragraphs.findIndex(p => p.beats.some(b => {
+    const actor = b.kind === "action" ? b.actor : b.kind === "line" ? b.speaker : undefined
+    return actor === cast || castOf(actor) === cast
+  })), [paragraphs, castOf])
   const cues = useMemo(() => {
     const entrances = stage?.staging?.entrances ?? []
     const authored = entrances.flatMap((e) =>
-      e.when && e.from !== undefined ? [{ ...e, from: e.from, speed: entrancePace(e.pace) ?? 0.9, sneak: e.pace === "sneak", here: false, ...when(text, e.when) }] : []
+      e.when && e.from !== undefined && !cellar ? [{ ...e, from: e.from, speed: entrancePace(e.pace) ?? 0.9, sneak: e.pace === "sneak", here: false, ...when(text, e.when) }] : []
     )
+    // In the cellar a warning never brings the servants downstairs. An
+    // explicit arrival fact puts them on stage even when no walk is told.
+    if (staffHere) for (const e of entrances) {
+      if (!cellarStaff.includes(e.cast) || !e.from) continue
+      const at = staffArriving ? staffBeat(e.cast) : -1
+      authored.push({ ...e, from: e.from, speed: PACE.walk, sneak: false, here: false, at, s: 0 })
+    }
     const told = paragraphs.flatMap((p, at) =>
       p.beats.flatMap((b) => {
         const cast = b.kind === "action" && b.enters && stage?.set.marks[b.enters.from] ? castOf(b.actor) : undefined
+        if (cellar && cast && cellarStaff.includes(cast) && !staffArriving) return []
         const here = b.kind === "action" && turn?.characters.find((c) => c.id === b.actor)?.type === "pc"
         // The staging's entrance for them gives its shot, and its start and pace over the story's: the Owlbear prowls on
         // from deep in the trees.
@@ -959,7 +997,7 @@ export function StagePlay(props: {
       })
     )
     return [...authored.filter((e) => !told.some((t) => t.cast === e.cast)), ...told]
-  }, [stage, text, paragraphs, castOf, turn?.characters])
+  }, [stage, text, paragraphs, castOf, turn?.characters, cellar, staffHere, staffBeat, staffArriving])
   const arriving = cues.find((e) => reached(e.at, e.s))
   // Who the game has taken out of this encounter, by cast id: the dead and those who fled. A round is built without
   // them, so each character's last appearance in the encounter says how they left.
@@ -995,8 +1033,11 @@ export function StagePlay(props: {
         if (id && isDead(c)) out.set(id, "dead")
         else if (id && hasFled(c)) out.set(id, "fled")
       }
+    // The drake shown here can be Eamon's likeness of a beast lost at the docks.
+    if (speechScene || (mansion && sceneId === "death-to-the-murderer")) out.delete("forest-drake")
+    if (cellar && !staffHere) for (const id of cellarStaff) out.set(id, "absent")
     return out
-  }, [stage, save, turn, shown])
+  }, [stage, save, turn, shown, speechScene, mansion, sceneId, cellar, staffHere])
   // Someone who goes while the turn is being told leaves at the paragraph that came with the news: the first new one
   // that names them. Anyone already gone when the turn was opened is simply not there.
   const [leftAt, setLeftAt] = useState<Record<string, number>>({})
@@ -1043,7 +1084,7 @@ export function StagePlay(props: {
           shot: e.shot,
           speed: PACE[e.pace ?? "hurry"],
           sneak: e.pace === "sneak",
-          ...when(text, e.when),
+          ...when(speechScene ? introText : text, e.when),
         })
     // Someone just gone, whose paragraph the effect above has still to find, waits for it: taken now, they would be
     // gone before the paragraph that tells it.
@@ -1059,6 +1100,15 @@ export function StagePlay(props: {
       const way = authored.find((e) => e.cast === id)
       if (!out.has(id)) out.set(id, { run: how === "fled", to: way?.to, via: way?.via, lands: way?.lands, shot: way?.shot, speed: PACE[way?.pace ?? "hurry"], sneak: way?.pace === "sneak", at: leftAt[id] ?? -1, s: 0 })
     }
+    if (staffLeaving) {
+      let first = -1
+      for (const id of cellarStaff) {
+        const at = staffBeat(id)
+        if (at < 0) continue
+        first = Math.max(first, at)
+        out.set(id, { run: true, speed: PACE.hurry, at: first, s: 0, to: "stair", shot: "stair" })
+      }
+    }
     // An encounter that ends with someone still in it, who has a way off, sends them along it while its end is told:
     // the Owlbear that never found Thalbern walks back into the trees. They go at the first closing paragraph that
     // names them, or the first.
@@ -1070,7 +1120,7 @@ export function StagePlay(props: {
         out.set(e.cast, { run: true, to: e.to, via: e.via, shot: e.shot, speed: PACE[e.pace ?? "hurry"], sneak: e.pace === "sneak", at: Math.max(0, named), s: named >= 0 ? sentenceOf(text[named], name) : 0 })
       }
     return out
-  }, [stage, text, gone, leftAt, leavingKey, closingNow, closing])
+  }, [stage, text, speechScene, introText, gone, leftAt, leavingKey, closingNow, closing, staffLeaving, staffBeat])
   // The exit this paragraph shows, when its staging says where to watch it from.
   const departing = [...exits.values()].find((e) => reached(e.at, e.s) && e.shot)
   // A weapon kept in hand, as Thalbern's arrow nocked in the thicket: the last one the story readied for each cast member
@@ -1434,15 +1484,17 @@ export function StagePlay(props: {
     setReplyTarget(focusTarget ? { id: focusTarget.id, kind: focusTarget.kind as CardTarget["kind"], label: focusTarget.label } : null)
   }, [draftKey, focusTarget?.id])
   // Resolve the turn's authored hotspots against the set's marks so coordinates stay owned by the set.
+  const covered = speechScene && !!scenery?.cue && !pastCue
   const stageHotspots = useMemo<Array<StageHotspot & { prompt: string }>>(() => {
     if (!turn?.hotspots?.length || !scene) return []
     return turn.hotspots.flatMap((h) => {
+      if (covered && h.id === "cage") return []
       const mark = scene.set.marks[h.id]
       const at = h.at && h.at.length >= 2 ? ([h.at[0], h.at[1]] as [number, number]) : mark ? ([mark.at[0], mark.at[1]] as [number, number]) : null
       if (!at) return []
       return [{ id: h.id, kind: h.kind, label: h.label, prompt: h.prompt, at, ...(h.radius ? { radius: h.radius } : {}), ...(h.height ? { height: h.height } : {}) }]
     })
-  }, [turn?.hotspots, scene])
+  }, [turn?.hotspots, scene, covered])
   useEffect(() => {
     if (!stage) return
     stage.setHotspots(stageHotspots)
@@ -1468,7 +1520,7 @@ export function StagePlay(props: {
     for (const c of turn.characters) {
       if (c.type !== "npc" || isDead(c) || hasFled(c)) continue
       const sid = castIdFor(stage.cast, c)
-      if (!sid) continue
+      if (!sid || (covered && sid === "forest-drake") || (cellar && !staffHere && cellarStaff.includes(sid))) continue
       items.push({
         key: `cast:${sid}`,
         id: c.id,
@@ -1479,7 +1531,7 @@ export function StagePlay(props: {
       })
     }
     return items
-  }, [stage, turn, stageHotspots])
+  }, [stage, turn, stageHotspots, covered, cellar, staffHere])
   useEffect(() => {
     setRevealPinned(false)
   }, [shown?.encounterId])

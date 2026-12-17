@@ -240,6 +240,7 @@ export class Stage {
   // skipping a paragraph must restore the same pose as entering at that point.
   scenery?: {
     cue?: string
+    beats?: Record<string, (past: boolean, animate: boolean) => void>
     setReached?: (past: boolean, animate: boolean) => void
     update: (dt: number) => void
   }

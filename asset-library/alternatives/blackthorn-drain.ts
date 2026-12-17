@@ -6,7 +6,7 @@ import { disposeObject } from "../hero-props"
 
 // A strand laid round the top rail. The runner starts on the gravel below the
 // rail. Only the free end changes length as the guards recover the rope.
-async function escapeRope(file: string) {
+export async function escapeRope(file: string) {
   const group = new THREE.Group()
   group.position.set(17.2, 6.39, -15.06)
   const hemp = await new THREE.TextureLoader().loadAsync(served(file))

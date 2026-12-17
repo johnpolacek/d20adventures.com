@@ -369,6 +369,28 @@ export class Standees {
       this.released.delete(id)
     } else if (this.gains.delete(id)) this.released.add(id)
   }
+  // A reversible change of costume keeps the same cast id, back, shadow,
+  // mask and place in the scene. The owner releases the spare at undress.
+  async alternateFront(id: string, path: string) {
+    const s = this.items.get(id)
+    if (!s?.loaded || this.replaced.has(id)) return
+    const front = await loadImage(path).catch(() => null)
+    if (!front || this.disposed) return
+    const original = { map: s.map, normal: s.normal, mask: s.mask, aspect: s.aspect }
+    const alternate = { map: this.texFor(front), normal: bulgeNormals(front), mask: alphaMask(front), aspect: front.width / front.height }
+    const select = (on: boolean) => {
+      Object.assign(s, on ? alternate : original)
+      s.mat.map = s.map ?? null
+      s.depth.map = s.map ?? null
+      s.mat.normalMap = s.normal ?? null
+    }
+    return { select, dispose() {
+      select(false)
+      alternate.map.dispose()
+      alternate.normal.dispose()
+    } }
+  }
+
   // Full mip chain, trilinear, and the GPU's best anisotropy: the card is often minified and viewed at a slant.
   private texFor(img: HTMLImageElement) {
     const map = new THREE.Texture(img)

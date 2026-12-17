@@ -695,3 +695,16 @@ test("a resolved spell replaces a reply effect once, framing the mark or falling
     c.dispose()
   }
 })
+
+test("a cast member hidden before arrival can leave on the same set", () => {
+  const { stage, onStage } = mockStage()
+  const c = new StageChoreographer(stage, { onProwlingChange: () => {}, onHandedOver: () => {}, onActiveShotChange: () => {}, onError: () => {} })
+  const exits = new Map([["owlbear", { run: true, speed: 2, at: -1, s: 0 }]])
+  c.sync(baseSnapshot({ exits }))
+  assert.ok(!onStage.has("owlbear"))
+  c.sync(baseSnapshot({ cues: [{ cast: "owlbear", from: "trees", when: "", speed: 1, sneak: false, here: false, at: -1, s: 0 }] }))
+  assert.ok(onStage.has("owlbear"))
+  c.sync(baseSnapshot({ exits }))
+  assert.ok(!onStage.has("owlbear"))
+  c.dispose()
+})

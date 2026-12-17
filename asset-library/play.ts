@@ -250,6 +250,7 @@ interface CastLike {
   figure?: unknown
 }
 interface StagingLike {
+  shot?: string
   id?: string
   set?: string
   cast?: CastLike[]
@@ -315,6 +316,10 @@ export async function playedSet(setSpec: unknown, look: Look) {
     const { dressHideout } = await import("./alternatives/silverhand-hideout")
     dressHideout(set)
   }
+  if (look.mansion) {
+    set.materials = { ...set.materials, ...structuredClone(look.mansion.materials) }
+    ;(await import("./alternatives/mansion")).mansionInterior(set, look.mansion.room)
+  }
   if (look.blackthorn) {
     set.materials = { ...set.materials, ...structuredClone(look.blackthorn.materials) }
     ;(await import("./alternatives/blackthorn-grounds")).buildEstate(set)
@@ -352,9 +357,19 @@ export async function playedSet(setSpec: unknown, look: Look) {
   return set
 }
 
-export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Look, opts?: { tier?: TierName | "auto" }) {
+export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Look, opts?: { tier?: TierName | "auto"; changes?: string[] }) {
   const set = await playedSet(setSpec, look)
   const staging = structuredClone(stagingSpec) as StagingLike
+  if (look.mansion && opts?.changes?.length) {
+    const shot = (await import("./alternatives/mansion")).showDiscovery(set, look.mansion.room, staging.id, opts.changes)
+    if (shot) staging.shot = shot
+  }
+  if (look.mansion?.room === "ballroom-drake") {
+    // The nose-to-tail length is 2.95 times its standing height. Set it
+    // diagonally inside the 3.4 by 2.8 m cage, keeping the authored centre.
+    const drake = staging.cast?.find(c => c.id === "forest-drake")
+    if (drake) Object.assign(drake, { height: 1.24, facing: 51 })
+  }
   if (look.blackthorn) (await import("./alternatives/blackthorn-grounds")).prepareVisit(set, staging.id)
   delete set.painted
   staging.painted = false
@@ -432,12 +447,16 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
       const removeHall = look.grandHall ? (await import("./alternatives/grand-library")).dressHall(stage, set) : null
       const removeDocks = look.kordavosDocks ? await (await import("./alternatives/kordavos-docks")).lightDocks(stage, set, look.kordavosDocks) : null
       const removeTavern = look.silverSerpent ? (await import("./alternatives/silver-serpent-tavern")).lightTavern(stage, set) : null
+      const removeBall = look.mansion?.room.startsWith("ballroom")
+        ? await (await import("./alternatives/masquerade")).dressBall(stage, staging.id, look.mansion)
+        : null
       const removeGrate = look.blackthorn
         ? await (await import("./alternatives/blackthorn-drain")).installDrain(stage, look.blackthorn.lid, look.blackthorn.hemp)
         : null
       if (look.buildId) stage.scene.userData.buildId = look.buildId
       return () => {
         if (look.buildId) delete stage.scene.userData.buildId
+        removeBall?.()
         removeGrate?.()
         removeDocks?.()
         removeTavern?.()

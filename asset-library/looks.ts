@@ -8,6 +8,7 @@
 
 import { interiorLighting, type RoomLights } from "@d20/stage/interior-lighting"
 import type { MaterialSpec } from "@d20/stage/spec/set"
+import { finishes } from "./alternatives/mansion"
 import { harvestSquare } from "./alternatives/harvest-square"
 import inn from "./alternatives/dragonbone-inn-codex.json"
 import type { TreeSwap } from "./trees"
@@ -23,6 +24,7 @@ export interface Look {
   lowerDistricts?: Record<string, MaterialSpec>
   nightLanes?: boolean
   silverhandHideout?: Record<string, MaterialSpec>
+  mansion?: { room: string; hemp: string; faces?: Record<string, string>; materials: Record<string, MaterialSpec> }
   blackthorn?: { lid: string; hemp: string; materials: Record<string, MaterialSpec> }
   ambushLanes?: boolean
   waterfront?: { rustIron: MaterialSpec }
@@ -299,7 +301,37 @@ const NIGHT_STREET = {
   linenB: { map: "/stage/textures/sail-canvas.jpg", color: "#a3a79d" },
 }
 
+function mansion(room: string, box: string, z: number, iso: string): Look {
+  return {
+    buildId: "masquerade", play: true, tint: { "forest-drake": "#78a380" },
+    mansion: {
+      room, hemp: "/stage/textures/rope-hemp.jpg", materials: finishes,
+      ...(room === "ballroom" ? { faces: {
+        "seraphina-valtor": "/stage/fixtures/welcome-to-kordavos/seraphina-front.webp",
+        "bishop-nicolai": "/stage/fixtures/welcome-to-kordavos/bishop-nicolai-front.webp",
+      } } : {}),
+    },
+    atmosphere: {
+      sun: { intensity: 0 }, hemisphere: { intensity: 0 },
+      sky: { horizon: "#7397bc", mid: "#304875", zenith: "#122140", gain: 0.28, moon: 1.8, clouds: 0.3 },
+      fog: { color: "#48455a", density: room.startsWith("ballroom") ? 0.016 : 0.027, start: 4 },
+      glow: "#ffac58",
+    },
+    params: {
+      paint: "0", isowhole: "1", isobox: box, isohaze: "1", isofill: "0", isolight: "1.18",
+      figenv: "0.58", figrim: "ffdcaf,0.34", dof: "off", bloom: "on", isovignette: "0.29",
+    },
+    shots: { wide: { iso, isoat: `0,${z},1.6` } },
+  }
+}
+
 export const LOOKS: Record<string, Look> = {
+  "realm-of-myr/blackthorn-ballroom": mansion("ballroom", "-10,-26,13,8", -9, "6,14,15,55"),
+  "realm-of-myr/blackthorn-ballroom-drake": mansion("ballroom-drake", "-10,-26,13,8", -9, "6,14,15,55"),
+  "realm-of-myr/blackthorn-stair-hall": mansion("stair-hall", "-6,-18,6,1", -9, "5,19,8,60"),
+  "realm-of-myr/blackthorn-corridor": mansion("corridor", "-2,-30,2,1", -15, "2,8,11,54"),
+  "realm-of-myr/blackthorn-study": mansion("study", "-5,-9,5,1", -4, "12,14,4.8,63"),
+  "realm-of-myr/blackthorn-wine-cellar": mansion("wine-cellar", "-4,-22,4,3", -11, "4,13,10,60"),
   "realm-of-myr/black-market-auction": auctionHall,
   "realm-of-myr/black-market-auction-relic": auctionHall,
   "realm-of-myr/black-market-auction-sold": auctionHall,

@@ -155,6 +155,8 @@ At the bottom, a dim corridor leads to the wine cellar, stacked high with old oa
 
 ## GM Notes
 
+For the stage, record the settled scene fact `cellar-staff-here` only when Clive and Mira have reached the bottom, never for footsteps. On alarm replace it with `cellar-staff-gone` as Mira runs up first and Clive follows. Use their actor ids on their arrival and departure beats.
+
 Allow the characters to plot out their action, then call for a DC 10 Perception check to hear footsteps on the stairway. Success gives the party one action to hide, bluff or prepare before Clive and Mira reach the bottom.
 
 **One party.** The heroes move as one group, and each room is played for all of them. If a hero goes off alone, a passing servant or a locked door turns them back, and they rejoin the others before the next room, having found nothing alone.

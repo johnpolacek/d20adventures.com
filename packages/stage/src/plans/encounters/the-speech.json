@@ -12,7 +12,8 @@
     { "id": "eamon", "name": "Eamon", "x": 2.2, "z": -11 },
     { "id": "forest-drake", "name": "The forest drake", "x": -3.4, "z": -23.7, "raised": 0.96 },
     { "id": "guest-gold", "name": "A gentleman in a sun mask", "x": 3.6, "z": -12.4 },
-    { "id": "guest-ivory", "name": "A lady in ivory", "x": -3.2, "z": -14.6 }
+    { "id": "guest-ivory", "name": "A lady in ivory", "x": -3.2, "z": -14.6 },
+    { "id": "seraphina-valtor", "name": "Seraphina Valtor", "x": 1.7, "z": 3.5 }
   ],
   "party": [
     { "id": "branka-stoneveil", "x": -1.8, "z": -13 },
