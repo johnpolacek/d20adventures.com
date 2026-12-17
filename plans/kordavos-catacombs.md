@@ -1,5 +1,7 @@
 # The Catacombs and Forgotten Temple
 
+**Built on 17 December 2026.** The [played route and review](../asset-library/scorecards/environment-review.md#catacombs-and-forgotten-temple-17-december-2026) cover both paths and all six stagings. The design below records the original brief. The review lists the remaining art, movement and playthrough checks.
+
 **Build four spaces for six encounters.** Keep the five set IDs, six stagings and all 44 existing camera presets. Build the labyrinth and its sealed end together. Give the temple one architecture and two moments in it. Keep the playable footprints and replace most of what the player sees, especially the threshold, the dust floor and the sanctuary.
 
 The first review should be a playable trip from the garden to Joran. Take both paths at the iron door. If a player cannot point back to the way in, or can see the temple or its occupants too soon, fix the route before spending time on surface detail.

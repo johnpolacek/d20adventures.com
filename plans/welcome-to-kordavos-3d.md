@@ -350,47 +350,47 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 41. Into the Catacombs
 
-- [ ] Played look for `catacombs-powder` ([shared plan and route map for encounters 41 to 46](kordavos-catacombs.md))
+- [x] Played look for `catacombs-powder` ([shared plan and route map for encounters 41 to 46](kordavos-catacombs.md))
 - [ ] Figure: A Covenant rogue `covenant-rogue`
 - [ ] Figure: A Covenant rogue `covenant-rogue-2`
 - [ ] Figure: A Covenant cultist `covenant-cultist`
 - [ ] Figure: A Covenant cultist `covenant-cultist-2`
 - Figures from earlier: Lady Astrid Blackthorn, Eamon
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/into-the-catacombs&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/into-the-catacombs&look=play`
 
 ### 42. Through the Labyrinth
 
-- [ ] Played look for `catacombs-labyrinth`
+- [x] Played look for `catacombs-labyrinth`
 - Figures from earlier: Lady Astrid Blackthorn, Eamon
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/through-the-labyrinth&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/through-the-labyrinth&look=play`
 
 ### 43. The Sealed Door
 
-- [ ] Played look for `catacombs-sealed-door`
+- [x] Played look for `catacombs-sealed-door`
 - Figures from earlier: Lady Astrid Blackthorn, Eamon
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-sealed-door&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-sealed-door&look=play`
 
 ### 44. Big Empty
 
-- [ ] Played look for `catacombs-hall`
+- [x] Played look for `catacombs-hall`
 - [ ] Figure: An ancient dead warrior `ancient-undead`
 - [ ] Figure: An ancient dead warrior `ancient-undead-2`
 - [ ] Figure: An ancient dead warrior `ancient-undead-3`
 - Figures from earlier: Lady Astrid Blackthorn, Eamon
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/big-empty&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/big-empty&look=play`
 
 ### 45. Forgotten Temple
 
-- [ ] Played look for `forgotten-temple`
+- [x] Played look for `forgotten-temple`
 - Figures from earlier: Lady Astrid Blackthorn, Eamon
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/forgotten-temple&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/forgotten-temple&look=play`
 
 ### 46. Final Confrontation
 
 - Set `forgotten-temple`: look made in an earlier encounter.
 - [ ] Figure: Joran Antonov `joran-antonov`
 - Figures from earlier: Lady Astrid Blackthorn, Eamon
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/final-confrontation&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/final-confrontation&look=play`
 
 ### 47. The New Dawn
 

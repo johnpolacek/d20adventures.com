@@ -8,6 +8,7 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 
 | Place and reviewed version | Last scores out of 10 | Next work |
 | --- | --- | --- |
+| [Catacombs and Forgotten Temple](#catacombs-and-forgotten-temple-17-december-2026), Codex 6 | Unscored | Give the listening crystals depth, weather the hall walls and replace the illustrated cast, especially Joran holding the Key. |
 | [Kordavos Watchhouse Cell](#kordavos-watchhouse-cell-17-december-2026), Codex 6.1 | Cell 6.0, captain 5.1 | Cast stronger bar shadows across broken reflections. Give Kral a distinct head and armor. |
 | [Blackthorn Mansion](#blackthorn-mansion-interiors-17-december-2026), Masquerade | 6.0 to 8.3, mean 7.37 | Give the balcony a deeper skyline. Refit chair studs, paper edges, barrel seams and the cellar lintel. |
 | [Face-to-Face with Silverhand](#face-to-face-with-silverhand-17-december-2026), Codex 6 | Unscored | Keep the light on the guard and near end of the table below the candle. Recheck with matched paintings. |
@@ -25,6 +26,48 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 | [Silver Serpent Tavern](kordavos-waterfront.md), Codex 6 | Bar 6.2, hall 6.3 | Vary floor wear. Improve the brass, candle pools, serpent relief and shadows under boots and posts. |
 
 The Gates used an isometric rubric. The two square scenes now use the same rubric, each with its own cast and painted viewpoints. These scores guide the next review of each place. They measure different things across places.
+
+## Catacombs and Forgotten Temple, 17 December 2026
+
+[Six openings](kordavos-catacombs-route.jpg) · [44 cameras and four state changes](kordavos-catacombs-cameras.jpg) · [18 matched pairs](kordavos-catacombs-comparison.jpg) · [Route map](../../plans/kordavos-catacombs.svg)
+
+Build `523035c5` makes `codex-6` the default. Each cut keeps a shared landmark. The labyrinth and seal use the same fork and bends. The iron leaf reappears open behind the party in the hall. The priest’s stair skips the hall. Both paths reach the same temple arch. The altar stays fixed for Joran’s entrance.
+
+| Encounter | Played | Earlier |
+| --- | --- | --- |
+| 41. Into the Catacombs | [Codex 6](/settings/realm-of-myr/assets?env=catacombs-powder&view=stage&scene=welcome-to-kordavos/into-the-catacombs&look=current) | [Original](/settings/realm-of-myr/assets?env=catacombs-powder&view=stage&scene=welcome-to-kordavos/into-the-catacombs&look=original) |
+| 42. Through the Labyrinth | [Codex 6](/settings/realm-of-myr/assets?env=catacombs-labyrinth&view=stage&scene=welcome-to-kordavos/through-the-labyrinth&look=current) | [Original](/settings/realm-of-myr/assets?env=catacombs-labyrinth&view=stage&scene=welcome-to-kordavos/through-the-labyrinth&look=original) |
+| 43. The Sealed Door | [Codex 6](/settings/realm-of-myr/assets?env=catacombs-sealed-door&view=stage&scene=welcome-to-kordavos/the-sealed-door&look=current) | [Original](/settings/realm-of-myr/assets?env=catacombs-sealed-door&view=stage&scene=welcome-to-kordavos/the-sealed-door&look=original) |
+| 44. Big Empty | [Codex 6](/settings/realm-of-myr/assets?env=catacombs-hall&view=stage&scene=welcome-to-kordavos/big-empty&look=current) | [Original](/settings/realm-of-myr/assets?env=catacombs-hall&view=stage&scene=welcome-to-kordavos/big-empty&look=original) |
+| 45. Forgotten Temple | [Codex 6](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/forgotten-temple&look=current) | [Original](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/forgotten-temple&look=original) |
+| 46. Final Confrontation | [Codex 6](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/final-confrontation&look=current) | [Original](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/final-confrontation&look=original) |
+
+### Visual checks
+
+The first blind review chose the rebuild in 17 of 18 views. Eamon lost half his face in shadow. The first correction restored his face but washed out Lyra’s hair and hid her trim. Moving the lights apart restored both figures. The six seal and hall views then won their comparison and passed preservation, as did the other twelve. All shots remain unscored against painted targets. No paid generation ran.
+
+The sheets show the hall before the rise and a populated view for the fight. The top of the service stair and the reverse at the landing use the discovered route. The library shows a full reference cast. In desktop play the displayed turn controls the reveal.
+
+### Measurements
+
+Chrome, device scale 2, game renderer with cast. Each row covers 44 camera positions. Figures are the slowest sample, peak calls and triangles across the row, and the lowest measured cast light. The still sweep includes the earlier hall scuffs and brazier placement. The motion sweep covers the final geometry. Reruns replace the affected maze and seal samples.
+
+| Tier | Motion | Slowest view | FPS | Peak calls | Peak triangles | Light |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Balanced | Off | 43 sigils | 56.1 | 60 | 0.24M | 52 |
+| High | Off | 43 sigils | 41.2 | 65 | 0.24M | 51 |
+| Balanced | On | 42 Astrid | 16.8 | 96 | 0.49M | 52 |
+| High | On | 43 door | 37.2 | 101 | 0.49M | 51 |
+
+The isolated Balanced rerun of Astrid measured 59.9 FPS. Every view exceeded 12 FPS and stayed below 300 calls and 2.5M triangles. All active rooms passed shadow, bounce and reflection checks. The Asset Library loaded all six encounters. Switching twice with B after moving the camera preserved the seal and temple lenses and returned within 1 cm of the starting positions.
+
+### Play checks and remaining work
+
+A scripted desktop test starts at the hunt, follows both legal paths through the confrontation and reopens each save. It checks encounter order, arrival positions, Joran’s absence before 46 and the landing after the bypass. Other tests cover the map trail, fuse states, seal results, dormant guardians, altar offering and movement through waypoints. The local package includes all five played looks. The plan generator changed two set plans and three encounter descriptions.
+
+Stage plans, geometry, director, package checks, Asset Library tests, desktop, Stage and GM core unit tests and typechecks passed. The GM replay differs at the earlier Oskar Venn gate prompt. The remaining GM checks, server adapter and Convex typecheck passed separately. Map validation still reports stale Dawn and Valkarr Woods references and an outdated encounter index.
+
+The rooms connect by camera cuts. Direct walk checks still encounter walls around bends and the dais. The story controls the fuse timing and the opening of the seal. The snuff and detonation are settled states. The four saboteurs, Astrid, Eamon, the dead and Joran use illustrated fallbacks. Joran’s portrait still shows the raised Key after placement. Replace it with a rigged figure and removable prop. Check combat cover around the low pillar footprints, the full choice matrix, hosted join, and a live narrated playthrough separately.
 
 ## Kordavos Watchhouse Cell, 17 December 2026
 
