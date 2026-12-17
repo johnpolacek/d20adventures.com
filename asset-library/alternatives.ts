@@ -94,14 +94,14 @@ export function alternativeFor(set: string): Choice | undefined {
       description: "The curtained court and the covered market",
       load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_BLACK_MARKET }),
     }
-  if (set === "realm-of-myr/kordavos-night-lanes" || set === "realm-of-myr/kordavos-waterfront")
+  if (set === "realm-of-myr/kordavos-ambush-lanes" || set === "realm-of-myr/kordavos-night-lanes" || set === "realm-of-myr/kordavos-waterfront")
     return {
       id: "original",
       label: "Original",
       currentLabel: "Codex 6",
       previousId: "codex-6",
-      description: "The pursuit through the Lower Districts to Silverhand's warehouse",
-      load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_SILVERHAND[set] }),
+      description: set === "realm-of-myr/kordavos-ambush-lanes" ? "The rooftop ambush in the Lower Districts" : "The pursuit through the Lower Districts to Silverhand's warehouse",
+      load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_NIGHT_STREETS[set] }),
     }
   if (set === "realm-of-myr/kordavos-lower-districts")
     return {

@@ -54,7 +54,7 @@ test("the played Silver Serpent preserves the original tavern layout", async () 
   assert.deepEqual(base, saved)
 })
 
-test("Silverhand's night scenes preserve the route, cast, weather and original look", async () => {
+test("Kordavos night scenes preserve the route, cast, weather and original look", async () => {
   const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
   const { createStubLibrary } = await import("@d20/stage/materials/library")
   const layout = (set: ReturnType<typeof parseSet>) => {
@@ -62,6 +62,7 @@ test("Silverhand's night scenes preserve the route, cast, weather and original l
     return { footprints, anchors, marks: set.marks, shots: set.shots, camera: set.camera, paths: set.paths, crowd: set.crowd }
   }
   for (const [suffix, scene, opening, fog, ambience] of [
+    ["ambush-lanes", "the-ambush", "lanes", 0.03, ["night", "wind"]],
     ["night-lanes", "shadowing-silverhand", "lanes", 0.03, ["night", "wind"]],
     ["waterfront", "the-hideout", "waterfront", 0.05, ["river", "night"]],
   ] as const) {
@@ -91,12 +92,18 @@ test("Silverhand's night scenes preserve the route, cast, weather and original l
       assert.ok(lantern?.at)
       assert.ok(set.atmosphere.lights.some(light => light.at[2] === lantern.at?.[2] && light.color === "#ff301c"))
     }
-    const cast = (s: StagingSpecInput) => s.cast.map(({ id, at, facing }) => ({ id, at, facing }))
+    const cast = (s: StagingSpecInput) => s.cast.map(({ id, at, y, facing }) => ({ id, at, y, facing }))
     const played = built.staging as StagingSpecInput
     assert.equal(played.shot, opening)
     assert.deepEqual(played.shots, staging.shots)
     assert.deepEqual(cast(played), cast(staging))
     assert.deepEqual(played.exits, staging.exits)
+    if (suffix === "ambush-lanes") {
+      const shafts = (s: typeof set) => s.objects.filter(p => p.type === "beam" && p.material === "arrowShaft")
+      assert.equal(shafts(set).length, 2)
+      assert.deepEqual(shafts(set), shafts(before))
+      for (const id of ["cowl-archer", "liora"]) assert.equal(played.cast.find(c => c.id === id)?.y, 12)
+    }
     assert.equal(played.cast.filter(c => c.figure).length, 4)
     for (const spec of Object.values(set.materials)) {
       for (const path of Object.values(spec)) {

@@ -668,7 +668,8 @@ function originalStreet(key: string): Look {
   }
 }
 
-export const ORIGINAL_SILVERHAND = {
+export const ORIGINAL_NIGHT_STREETS = {
+  "realm-of-myr/kordavos-ambush-lanes": originalStreet("realm-of-myr/kordavos-ambush-lanes"),
   "realm-of-myr/kordavos-night-lanes": originalStreet("realm-of-myr/kordavos-night-lanes"),
   "realm-of-myr/kordavos-waterfront": originalStreet("realm-of-myr/kordavos-waterfront"),
 }

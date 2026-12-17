@@ -8,6 +8,7 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 
 | Place and reviewed version | Last scores out of 10 | Next work |
 | --- | --- | --- |
+| [The Ambush](#the-ambush-17-december-2026), Codex 6 | Unscored | Soften the reflection on the near parapet. Check both archers when their figures are ready. |
 | [Shadowing Silverhand](#silverhands-trail-16-december-2026), Codex 6 | Unscored | Break up the gutter reflection at the crossing. Check the scout and guards again when they have figures. |
 | [The Hideout](#silverhands-trail-16-december-2026), Codex 6 | Unscored | Compare the lantern spill and paving against matched paintings. Vary the size and shape of the stones near the door. |
 | [Clan Conflict](harvest-square-pass.md), Codex 6 | Sides 4.9, standoff 4.9, heroes 5.8 | Recess the windows, vary the plaster and roof tiles, and expose timber joints. |
@@ -21,6 +22,21 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 | [Silver Serpent Tavern](kordavos-waterfront.md), Codex 6 | Bar 6.2, hall 6.3 | Vary floor wear. Improve the brass, candle pools, serpent relief and shadows under boots and posts. |
 
 The Gates used an isometric rubric. The two square scenes now use the same rubric, each with its own cast and painted viewpoints. These scores guide the next review of each place. They measure different things across places.
+
+## The Ambush, 17 December 2026
+
+[Codex 6](/settings/realm-of-myr/assets?env=kordavos-ambush-lanes&view=stage&scene=welcome-to-kordavos/the-ambush&look=codex-6&shot=lanes) opens above the street. Press B for [Original](/settings/realm-of-myr/assets?env=kordavos-ambush-lanes&view=stage&scene=welcome-to-kordavos/the-ambush&look=original&shot=lanes). Both keep four party figures and two illustrated archers. The encounter art has a different camera and an extra silhouette. All nine views are unscored.
+
+- **Rooftops and archers.** Cold light separates the hood, bow and quiver from the slate. The first stone caps looked pale and flat. Weathering them and connecting the chimney to the ridge helped the roof read in silhouette. The first motion check found Liora too dark on Balanced, at 34. Tightening the light over her shoulder brought her to 51. The near parapet still draws the eye. Soften its brightest reflection while keeping her readable.
+- **Warning shot.** The top hinge crossed the black feathers in close-up. Lowering it separated the vanes from the iron. The split in the door marks the original impact.
+- **Blind comparisons.** The dressed roofs, archer and arrow beat the first lighting pass. The last light change won the opening and Liora, with the other archer and arrow even. All four beat Original. Both preservation checks passed.
+
+All 48 walks and 57 sight lines cleared in both builds. The automatic camera adjusted one additional party two-shot. The authored cameras, exits and both arrow shafts stayed in place.
+
+| Pass | Slowest Balanced FPS | Slowest High FPS | Peak calls | Peak triangles | Lowest cast light |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Game | 46.2 lanes | 28.1 lanes | 78 | 0.24M | 48 |
+| Motion | 43.5 lanes | 35.4 lanes | 93 | 0.32M | 51 |
 
 ## Silverhand's trail, 16 December 2026
 

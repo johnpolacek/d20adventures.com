@@ -22,6 +22,7 @@ export interface Look {
   blackMarket?: Record<string, MaterialSpec>
   lowerDistricts?: Record<string, MaterialSpec>
   nightLanes?: boolean
+  ambushLanes?: boolean
   waterfront?: { rustIron: MaterialSpec }
   harvestSquare?: Record<string, MaterialSpec>
   silverSerpent?: boolean
@@ -279,6 +280,22 @@ const auctionHall: Look = {
 
 // Keep the party in shadow along Silverhand's moonlit route.
 const NIGHT_PARTY = { "branka-stoneveil": "#869aa2", "1749159962941": "#96a9b2", "1749307435667": "#95a6ae", "milos-radan": "#788b95" }
+
+const NIGHT_STREET = {
+  cobbles: { a: "#54585a", b: "#797a72", c: "#3f4446", stones: 0.26, joint: 0.018, worn: 1, variance: 0.83, grime: 0.56, dust: 0.06, wetness: 0.59, roughness: 0.52 },
+  gutter: { a: "#363835", b: "#525351", c: "#3f4446", block: [0.48, 0.27], joint: 0.014, relief: 0.034, dust: 0, wetness: 0.62, roughness: 0.5 },
+  stone: { size: [2.1, 2.1], tint: "#c1bfaf", roughness: 0.74 },
+  stoneTrim: { mossAmount: 0.56, relief: 0.68, wetness: 0.48 },
+  plaster: { a: "#a49c86", b: "#b9b1a1", relief: 0.38, mossAmount: 0.37, wetness: 0.24 },
+  plasterB: { a: "#84775e", b: "#af9d83", relief: 0.46, mossAmount: 0.47, wetness: 0.29 },
+  timber: { a: "#483328", b: "#624739", c: "#382c26", wear: 1.76, grime: 0.68, wetness: 0.33 },
+  door: { map: "/stage/textures/boards-weathered.jpg", tint: "#967655", wear: 2, nails: 0.85, relief: 0.034 },
+  lamp: { emissive: "#ffca77", emissiveIntensity: 4.9 },
+  windowLit: { emissive: "#ffb664", emissiveIntensity: 0.89 },
+  shopLit: { emissive: "#ed974e", emissiveIntensity: 0.6 },
+  linen: { map: "/stage/textures/sail-canvas.jpg", color: "#d4c6aa" },
+  linenB: { map: "/stage/textures/sail-canvas.jpg", color: "#a3a79d" },
+}
 
 export const LOOKS: Record<string, Look> = {
   "realm-of-myr/black-market-auction": auctionHall,
@@ -963,27 +980,50 @@ export const LOOKS: Record<string, Look> = {
       glow: "#b6e1df",
       fill: { color: "#c3dceb" },
     },
-    surfaces: {
-      cobbles: { a: "#54585a", b: "#797a72", c: "#3f4446", stones: 0.26, joint: 0.018, worn: 1, variance: 0.83, grime: 0.56, dust: 0.06, wetness: 0.59, roughness: 0.52 },
-      gutter: { a: "#363835", b: "#525351", c: "#3f4446", block: [0.48, 0.27], joint: 0.014, relief: 0.034, dust: 0, wetness: 0.62, roughness: 0.5 },
-      stone: { size: [2.1, 2.1], tint: "#c1bfaf", roughness: 0.74 },
-      stoneTrim: { mossAmount: 0.56, relief: 0.68, wetness: 0.48 },
-      plaster: { a: "#a49c86", b: "#b9b1a1", relief: 0.38, mossAmount: 0.37, wetness: 0.24 },
-      plasterB: { a: "#84775e", b: "#af9d83", relief: 0.46, mossAmount: 0.47, wetness: 0.29 },
-      timber: { a: "#483328", b: "#624739", c: "#382c26", wear: 1.76, grime: 0.68, wetness: 0.33 },
-      door: { map: "/stage/textures/boards-weathered.jpg", tint: "#967655", wear: 2, nails: 0.85, relief: 0.034 },
-      lamp: { emissive: "#ffca77", emissiveIntensity: 4.9 },
-      windowLit: { emissive: "#ffb664", emissiveIntensity: 0.89 },
-      shopLit: { emissive: "#ed974e", emissiveIntensity: 0.6 },
-      linen: { map: "/stage/textures/sail-canvas.jpg", color: "#d4c6aa" },
-      linenB: { map: "/stage/textures/sail-canvas.jpg", color: "#a3a79d" },
-    },
+    surfaces: NIGHT_STREET,
     open: "lanes",
     shots: {
       lanes: { iso: "-1.30,-5.12,53.23,54", isoat: "0.3,-40,6.4" },
       crossing: { iso: "7.59,-1.26,13.62,56", isoat: "-0.8,-26,1.9" },
       sideAlley: { iso: "-90,-0.92,12.4,56", isoat: "14,-6,1.8" },
       bridge: { iso: "2.45,-9.72,14.22,58", isoat: "0,-46,4" },
+    },
+  },
+  "realm-of-myr/kordavos-ambush-lanes": {
+    buildId: "codex-6",
+    play: true,
+    ambushLanes: true,
+    tint: NIGHT_PARTY,
+    params: {
+      paint: "0", isowhole: "1", isohaze: "1", isobox: "-21,-78,21,24",
+      isolight: "1.08", isofill: "0.86", isosoft: "3", isovignette: "0.36",
+      figenv: "0.4", figrim: "adcce0,0.3", dof: "off", bloom: "on",
+      // Lantern spill on the embedded shaft and the side lane. Cold light across both parapets.
+      isolamps: "-2.06,2.12,-0.4,4,3.6,ffbc78;9.5,2.2,-1.45,7,6,ffbd69;-3.18,13.65,-0.24,10,2.65,c1e3ff;2.1,14,-10.4,5,4,b5dcff",
+    },
+    atmosphere: {
+      sun: { direction: [0.02, 0.29, -0.96], color: "#c5e7fa", intensity: 1.1 },
+      hemisphere: { sky: "#94b9cf", ground: "#526574", intensity: 1.04 },
+      sky: { horizon: "#91aebe", mid: "#4f7287", zenith: "#1b2b43", gain: 0.2, moon: 1.8, clouds: 0.24 },
+      fog: { color: "#516b7b", density: 0.03, start: 8 },
+      glow: "#b5d3e1",
+      fill: { color: "#c3dceb" },
+    },
+    surfaces: {
+      ...NIGHT_STREET,
+      stoneTrim: { ...NIGHT_STREET.stoneTrim, a: "#50545a", b: "#70737b", scale: 0.66, mossAmount: 0.24 },
+      roof: { a: "#384655", b: "#435061", c: "#343e4a", joint: 0.014, grime: 0.66, relief: 0.045, wetness: 0.43 },
+      arrowShaft: { color: "#bd9260" },
+      fletching: { color: "#10131a" },
+    },
+    open: "lanes",
+    shots: {
+      lanes: { iso: "-3.93,13.17,43.44,58", isoat: "0.6,-40,4" },
+      crossing: { iso: "7.59,-1.26,13.62,56", isoat: "-0.8,-26,1.9" },
+      sideAlley: { iso: "-90.00,-0.92,12.40,56", isoat: "14,-6,1.8" },
+      bridge: { iso: "2.45,-9.72,14.22,58", isoat: "0,-46,4" },
+      spires: { iso: "0.20,-12.78,57.42,60", isoat: "0.2,-80,14" },
+      arrow: { iso: "46.97,2.79,2.05,40", isoat: "-2.9,-1.2,1.5" },
     },
   },
   "realm-of-myr/kordavos-waterfront": {
