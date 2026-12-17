@@ -18,6 +18,7 @@ export interface Look {
   libraryFittings?: boolean
   grandHall?: boolean
   longhouse?: { materials: Record<string, { type: string }>; objects: { type: string; id?: string }[] }
+  auctionHall?: Record<string, MaterialSpec>
   blackMarket?: Record<string, MaterialSpec>
   lowerDistricts?: Record<string, MaterialSpec>
   harvestSquare?: Record<string, MaterialSpec>
@@ -211,7 +212,73 @@ export function previewLook(key: string, id?: string) {
 
 const varnish = { roughness: 0.63, clearcoat: 0.4, clearcoatRoughness: 0.27 }
 
+// Keep the three lots in the authored sets. Only the light and finishes travel between them.
+const auctionHall: Look = {
+  buildId: "codex-6",
+  play: true,
+  params: {
+    paint: "0", isowhole: "1", isohaze: "1", isolight: "1.28", isofill: "0",
+    figenv: "1.15", figrim: "accfff,0.36", dof: "off", bloom: "on",
+  },
+  shots: {
+    arrival: { iso: "164,1.27,11.27,60", isoat: "-2,6.5,1.9" },
+    wide: { iso: "-32,23,9.4,64", isoat: "0,0,1.12" },
+    rostrum: { iso: "13,21,2.2,41", isoat: "0,-1.9,1.08" },
+    door: { iso: "-116,7,5,46", isoat: "7.95,4.23,1.5" },
+  },
+  atmosphere: {
+    sun: { intensity: 0 }, hemisphere: { intensity: 0 },
+    fog: { color: "#33425a", density: 0.034, start: 4 }, glow: "#ffae61",
+  },
+  roomLights: [interiorLighting({
+    fixtures: [
+      { kind: "overhead", at: [0, 4.95, -3.21], target: [0, 1, -1.65], color: "#ffd29a", intensity: 44, distance: 8, angle: 53 },
+      { kind: "overhead", at: [-3.6, 4.7, 2.2], target: [-1, 0.5, 2.9], color: "#ffbb72", intensity: 45, distance: 9 },
+      { kind: "overhead", at: [3.6, 4.7, 2.2], target: [2.3, 0.6, 2], color: "#ffd091", intensity: 38, distance: 8 },
+    ],
+    lights: [
+      { at: [-0.43, 1.52, -2.02], color: "#ffb461", intensity: 0.65, distance: 1.8 },
+      { at: [2.43, 1.94, -1.43], color: "#ff9d47", intensity: 6, distance: 5 },
+      { at: [-2.7, 2.43, -4.53], color: "#ffac51", intensity: 13, distance: 5.4 },
+      { at: [-2.15, 1.97, 8.1], color: "#ffad61", intensity: 8, distance: 5.6 },
+      { at: [8.22, 2.46, 3.74], color: "#91baff", intensity: 19, distance: 6.8 },
+      { at: [0, 6.65, 2.8], color: "#94baff", intensity: 58, distance: 13, decay: 1.5 },
+    ],
+    bounce: 0.85,
+  })],
+  auctionHall: {
+    stone: {
+      type: "image", map: "/stage/textures/stone-field.jpg", normal: "/stage/textures/stone-field-normal.jpg",
+      roughnessMap: "/stage/textures/stone-field-arm.jpg", size: [2.5, 2.5], tint: "#a0a4b4", relief: 1.15, roughness: 0.87,
+    },
+    floor: {
+      type: "image", footstep: "stone", map: "/stage/textures/market-setts.jpg", normal: "/stage/textures/market-setts-normal.jpg",
+      roughnessMap: "/stage/textures/market-setts-arm.jpg", size: [3, 3], tint: "#898999", roughness: 0.58, relief: 0.8, antiTile: 0.8,
+    },
+    stageTop: {
+      type: "image", footstep: "wood", map: "/stage/textures/wood-dark-planks.jpg", normal: "/stage/textures/wood-dark-planks-normal.jpg",
+      roughnessMap: "/stage/textures/wood-dark-planks-arm.jpg", size: [2, 2], roughness: 0.76,
+    },
+    velvet: { type: "image", map: "/stage/textures/market-jacquard.jpg", size: [0.48, 0.48], tint: "#d0455d", roughness: 0.93, shade: true },
+    oakDark: { type: "painted", map: "/stage/textures/wood-hewn.jpg", tint: "#a56b44", size: [0.31, 0.72], plank: [0, 40], relief: 0.02, wear: 1.8, ...varnish },
+    blockFace: { type: "image", map: "/stage/textures/wood-hewn.jpg", tint: "#b27145", roughness: 0.97, shade: true },
+    lampWash: { type: "fire", color: "#ff9f48", intensity: 0.84, form: "halo" },
+    candleHalo: { type: "fire", color: "#ff9739", intensity: 0.42, form: "halo" },
+  },
+  surfaces: {
+    curtainWine: { map: "/stage/textures/market-jacquard.jpg", color: "#c76077", amp: 0.08 },
+    brass: { color: "#e6ae61", roughness: 0.34, metalness: 0.57 },
+    gilt: { color: "#dca358", roughness: 0.42, metalness: 0.61 },
+    candleFlame: { emissive: "#ffbd60", emissiveIntensity: 6 },
+    nicheGlow: { emissive: "#572808", emissiveIntensity: 0.19 },
+    lamp: { emissive: "#ffaf55", emissiveIntensity: 3.4 },
+  },
+}
+
 export const LOOKS: Record<string, Look> = {
+  "realm-of-myr/black-market-auction": auctionHall,
+  "realm-of-myr/black-market-auction-relic": auctionHall,
+  "realm-of-myr/black-market-auction-sold": auctionHall,
   "realm-of-myr/silver-serpent-tavern": {
     play: true,
     buildId: "codex-6",

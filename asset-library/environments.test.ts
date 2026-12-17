@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
 import { test } from "node:test"
-import { SETS, STAGINGS } from "@d20/stage/sets"
+import { FIGURES, SETS, STAGINGS } from "@d20/stage/sets"
 import type { StagingSpecInput } from "@d20/stage/spec/staging"
 import { discoverAdventureStage } from "../lib/wiki-adventures/stage-discovery"
 import { extractSetHazards } from "../scripts/stage-hazards"
@@ -52,6 +52,53 @@ test("the played Silver Serpent preserves the original tavern layout", async () 
     if ("map" in spec && spec.map) assert.ok(existsSync(`public${spec.map}`), spec.map)
   }
   assert.deepEqual(base, saved)
+})
+
+test("the Auction Hall keeps each lot, cast and camera in both builds", async () => {
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  const figures = await FIGURES["welcome-to-kordavos"]()
+  const cast = (s: StagingSpecInput) => s.cast.map(({ id, at, facing, height }) => ({ id, at, facing, height }))
+  const layout = (set: ReturnType<typeof parseSet>) => {
+    const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
+    return { footprints, anchors, marks: set.marks, shots: set.shots, camera: set.camera, paths: set.paths, crowd: set.crowd }
+  }
+  for (const [suffix, id, opening, lot] of [
+    ["", "the-auction-begins", "auction", "dagger"],
+    ["-relic", "a-relic-of-old-valkara", "lectern", "map"],
+    ["-sold", "the-winning-bid", "gavel", "none"],
+  ]) {
+    const key = `realm-of-myr/black-market-auction${suffix}`
+    const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+    const base = await SETS[key]()
+    const before = parseSet(structuredClone(base))
+    const staging = await STAGINGS[`welcome-to-kordavos/${id}`]() as StagingSpecInput
+    assert.equal(staging.set, key)
+    const built = await builtPlay(base, staging, look, { tier: "balanced" })
+    const set = parseSet(built.set)
+    assert.deepEqual(layout(set), layout(before))
+    const scene = built.staging as StagingSpecInput
+    assert.equal(scene.shot, opening)
+    assert.deepEqual(scene.shots, staging.shots)
+    assert.deepEqual(cast(scene), cast(staging))
+    assert.deepEqual(scene.cast.filter(c => c.figure).map(c => c.id), staging.cast.filter(c => figures[c.id]).map(c => c.id))
+    assert.equal(set.objects.filter(o => o.type === "lectern").length, 1)
+    assert.ok(set.objects.some(o => o.type === "lectern" && o.lot === lot && o.fitted))
+    assert.ok(set.objects.some(o => o.type === "ringGallery" && o.swags))
+    assert.equal(set.rooms[0].spots?.length, 3)
+    assert.ok(set.rooms[0].probe?.reflections)
+    assert.equal(set.atmosphere.sun.intensity, 0)
+    assert.equal(set.atmosphere.hemisphere.intensity, 0)
+    for (const spec of Object.values(set.materials)) {
+      for (const path of Object.values(spec)) {
+        if (typeof path === "string" && path.startsWith("/stage/")) assert.ok(existsSync(`public${path}`), path)
+      }
+    }
+    assert.deepEqual(parseSet(await playedSet(base, original)), before)
+    assert.deepEqual(parseSet(base), before)
+  }
+  assert.ok(!playedLook("realm-of-myr/kordavos-black-market")?.auctionHall)
+  assert.equal(alternativeFor("realm-of-myr/black-market-auction-copy"), undefined)
 })
 
 test("the Black Market keeps both stagings and stays outside the Auction Hall", async () => {

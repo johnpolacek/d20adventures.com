@@ -23,6 +23,7 @@ import { containsTree, markBuiltTrees, standTrees } from "./trees"
 const nums = (s: string | undefined) => s?.split(",").map(Number)
 
 interface Part {
+  materials?: Record<string, string>
   type: string
   id?: string
   at?: number[]
@@ -287,6 +288,17 @@ export async function playedSet(setSpec: unknown, look: Look) {
     set.materials = { ...set.materials, ...structuredClone(look.longhouse.materials) }
   }
   if (look.grandHall) (await import("./alternatives/grand-library")).buildHall(set)
+  if (look.auctionHall) {
+    set.materials = { ...set.materials, ...structuredClone(look.auctionHall) }
+    for (const part of set.objects) {
+      if (part.type === "rotunda") Object.assign(part, { lanterns: true, materials: { ...part.materials, halo: "lampWash" } })
+      if (part.type === "ringGallery") Object.assign(part, { swags: true })
+      if (part.type === "lectern") Object.assign(part, { fitted: true, materials: { ...part.materials, endGrain: "blockFace" } })
+      if (part.type === "theatreChair") Object.assign(part, { upholstered: true, materials: { trim: "gilt" } })
+      if (part.type === "chandelier") Object.assign(part, { style: "forged", tier: 5, halo: true, materials: { timber: "brass", halo: "candleHalo" } })
+      if (part.type === "curtain") Object.assign(part, { braid: true })
+    }
+  }
   if (look.blackMarket) {
     set.materials = { ...set.materials, ...structuredClone(look.blackMarket) }
     const { dressBlackMarket } = await import("./alternatives/black-market")

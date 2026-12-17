@@ -189,7 +189,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 20. The Auction Begins
 
-- [ ] Played look for `black-market-auction`
+- [x] Played look for [`black-market-auction`](/settings/realm-of-myr/assets?env=black-market-auction&view=stage&scene=welcome-to-kordavos/the-auction-begins&look=codex-6&shot=auction). Look past the auctioneer and the dagger to the masked bidders and the gallery. See the [Auction Hall review](../asset-library/scorecards/environment-review.md#black-market-auction-hall-16-december-2026).
 - [ ] Figure: The Auctioneer `auctioneer`
 - [ ] Figure: The assistant `auction-assistant`
 - [ ] Figure: A masked noblewoman `bidder-noblewoman`
@@ -208,19 +208,19 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [ ] Figure: A man in a black coat `silverhand-representative`
 - [ ] Figure: A silent guard `raskov-guard-a`
 - [ ] Figure: A silent guard `raskov-guard-b`
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-auction-begins&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-auction-begins&look=play`
 
 ### 21. A Relic of Old Valkara
 
-- [ ] Played look for `black-market-auction-relic`
+- [x] Played look for [`black-market-auction-relic`](/settings/realm-of-myr/assets?env=black-market-auction-relic&view=stage&scene=welcome-to-kordavos/a-relic-of-old-valkara&look=codex-6&shot=lectern). The map lies open beside its chained case. Silverhand’s representative has stepped into the aisle.
 - Figures from earlier: The Auctioneer, The assistant, A masked noblewoman, A masked merchant, A masked collector, A veiled lady, A masked young noble, A lady in a blue mask, A hooded buyer, A buyer in a beaked mask, An elf in a silver mask, Another hooded buyer, A masked lady, A stout masked buyer, Silverhand, Silverhand's representative, A silent guard, A silent guard
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/a-relic-of-old-valkara&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/a-relic-of-old-valkara&look=play`
 
 ### 22. The Winning Bid
 
-- [ ] Played look for `black-market-auction-sold`
+- [x] Played look for [`black-market-auction-sold`](/settings/realm-of-myr/assets?env=black-market-auction-sold&view=stage&scene=welcome-to-kordavos/the-winning-bid&look=codex-6&shot=gavel). The map and case are gone. The gavel opens the shot. Follow Silverhand to the side exit.
 - Figures from earlier: The Auctioneer, The assistant, A masked noblewoman, A masked merchant, A masked collector, A veiled lady, A masked young noble, A lady in a blue mask, A hooded buyer, A buyer in a beaked mask, An elf in a silver mask, Another hooded buyer, A masked lady, A stout masked buyer, Silverhand, Silverhand's representative, A silent guard, A silent guard
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-winning-bid&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-winning-bid&look=play`
 
 ### 23. Shadowing Silverhand
 

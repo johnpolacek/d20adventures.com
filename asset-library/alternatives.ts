@@ -76,6 +76,15 @@ export function alternativeFor(set: string): Choice | undefined {
       description: "Harvest Square in the afternoon",
       load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_SQUARES[set] }),
     }
+  if (LOOKS[set]?.auctionHall)
+    return {
+      id: "original",
+      label: "Original",
+      currentLabel: "Codex 6",
+      previousId: "codex-6",
+      description: "The Black Market Auction Hall",
+      load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_AUCTION_HALL }),
+    }
   if (set === "realm-of-myr/kordavos-black-market")
     return {
       id: "original",

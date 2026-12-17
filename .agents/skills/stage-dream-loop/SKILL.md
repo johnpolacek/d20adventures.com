@@ -53,6 +53,8 @@ For a new comparison, use [the same build in both renderers](../../../asset-libr
 
 Pick one to three of the staging's own shots for scoring. Include the opening and a difficult reverse or close-up. Every round captures the same shots at the same tier and size. List the remaining cameras and encounters as preservation checks. Watch each important move, especially the first frame that reveals a threat.
 
+Check the pixel dimensions of each PNG against its target before cropping. Dynamic resolution can change them even at device scale 2. For matched art captures, use `stage.setFlags({ dynamicResolution: false, dpr })` with the target's pixel width divided by the stage's CSS width. Reload with the ordinary tier settings for performance checks.
+
 ## 2. Capture round 0 and paint the target
 
 ```sh

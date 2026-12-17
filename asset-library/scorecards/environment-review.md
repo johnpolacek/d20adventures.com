@@ -20,6 +20,57 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 
 The Gates used an isometric rubric. The two square scenes now use the same rubric, each with its own cast and painted viewpoints. These scores guide the next review of each place. They measure different things across places.
 
+## Black Market Auction Hall, 16 December 2026
+
+[The Auction Begins](/settings/realm-of-myr/assets?env=black-market-auction&view=stage&scene=welcome-to-kordavos/the-auction-begins&look=codex-6&shot=auction), [A Relic of Old Valkara](/settings/realm-of-myr/assets?env=black-market-auction-relic&view=stage&scene=welcome-to-kordavos/a-relic-of-old-valkara&look=codex-6&shot=lectern) and [The Winning Bid](/settings/realm-of-myr/assets?env=black-market-auction-sold&view=stage&scene=welcome-to-kordavos/the-winning-bid&look=codex-6&shot=gavel) share one played look, `codex-6`. Compare [Original](/settings/realm-of-myr/assets?env=black-market-auction&view=stage&scene=welcome-to-kordavos/the-auction-begins&look=original&shot=auction) with B in Stage or [Isometric](/settings/realm-of-myr/assets?env=black-market-auction&view=iso&scene=welcome-to-kordavos/the-auction-begins&look=codex-6&shot=wide).
+
+[Targets, first and best frames](auction-hall-targets.jpg) · [All 32 game cameras](auction-hall-cameras.jpg)
+
+### Art review
+
+Three local vector studies kept the High opening frames, with cast, at device scale 2. Edges matched within 8 pixels at 95%, 98% and 96%. Each review used the same pixel dimensions and three native crops per shot. Scores cover shape, materials, light, detail and native crops, each out of two. The other 29 cameras, 66 speaker views, empty rooms and moving shots are unscored.
+
+| Round | Auction | Lectern | Gavel | Decision |
+| --- | --- | --- | --- | --- |
+| 0 | 6.2 | 6.1 | 4.3 | Chandelier pools and the masked speaker passed. The gallery, lamps, seating and desk fittings lacked detail. |
+| 1 | 7.4 | 7.9 | 7.4 | Won all three comparisons and preserved all three views. The gallery, candlestick, inlay and turned head passed. Weak lamp cages, flat upholstery, the broad case and missing contact shadows failed. |
+| 2 | 7.6 | 8.7 | 8.1 | Won the lectern only. Tufting, the chain and block passed. Lost the gold arch trim, lamp glow and head grain. Preservation failed in the two reverse views. Reverted. |
+| 3a | Rejected | Rejected | Rejected | Won all three against round 1. Preservation passed. The second guard at the side exit scored 44 on both tiers, below 45. A straight wall cut through an arch. |
+| 3b | 8.6 | 8.4 | 8.3 | Restored gold frames, grooved wood, amber pools and the shadow under the head. Moved the two end panels onto the straight walls and aimed the cool light farther down the aisle. The guard measured 71 and 73 on the retest. |
+
+All twelve features passed in round 3b. The clearest remaining gaps are the gavel grain and candle glare.
+
+| Opening | Shape | Materials | Light | Detail | Crops | Visible evidence and remaining work |
+| --- | --- | --- | --- | --- | --- | --- |
+| Auction | 1.8 | 1.6 | 1.7 | 1.8 | 1.7 | Brass hoods stand out against warm arches. The gallery folds hang from clasps. Recessed studs follow padded backs. Chandelier pools leave shadows under the chairs. The hem is muted and the brackets are square. |
+| Lectern | 1.8 | 1.6 | 1.6 | 1.8 | 1.6 | The turned candlestick lights the wood inlay and studs. The map and silver chain read below the auctioneer’s mask and hands. The candle foot is bright. The paper ends need rolled edges. |
+| Gavel | 1.8 | 1.5 | 1.7 | 1.7 | 1.6 | The banded head rests on a moulded block. The double inlay holds and amber reflections frame the contact shadow. The grain stretches over the shoulders and lip. Soften the relief and wear the brass edges. |
+
+Against round 1, reviewers of 3a and 3b both favored the slimmer case and brass end ring. They split on the auction. The second reader preferred flatter seats and less light upstairs. Kept the padded backs and stronger hood silhouettes for play. The lighting repair barely changed the three openings. All three final preservation checks passed.
+
+A separate blind comparison picked 3b over Original in 14 of 15 matched views, including three empty rooms. Original won the Silverhand portrait for warmer faces. His silver hand and the departing group read better in 3b. Original retains stronger contrast on the map. Watch the bright left candles, repeated lamps and foreground chairs. Both builds show a gavel in the auctioneer’s illustration and a second on the desk. The party fits more comfortably in the new reverse view. Its authored shot has not changed.
+
+### Game checks
+
+The brass lamps sit inside the arches. Three shadow spots light the platform and seating. Six local lights and the room probe bring the total to ten. Room bounce and reflections are on. Sun and hemisphere are off. The game shows the dagger first, then the map and chained case, then clears both for the sale.
+
+Opened both build links in Stage and Isometric for all three encounters. The Look buttons worked. After selecting a preset and a cast member, moving the camera and changing the lens, hid the controls and pressed B twice. Position, target and field of view matched exactly through all 12 switches. Checked the camera moves in story order and waited for each hushed line, reply and tense close-up to settle. A fast sweep to the auctioneer in 22 briefly faces the dark side wall. The settled views are clear.
+
+Each set keeps 127 supported objects, 105 footprints, 12 anchors and 38 background people. The same 22 cast members stand in each, four party models and 18 illustrated NPCs. Plans, marks, lenses, shots and paths match Original. Straight walks clear 339, 334 and 360 of 660 respectively. Furniture still blocks the other direct lines. All 1,516 sight checks cleared. An earlier chair crest cost shared views, so it was lowered before scoring round 1.
+
+All 32 cameras ran on Balanced and High, still and moving, for 128 checks of the ordinary `look=play` route. Each load reported `codex-6`. Dev loads took 3.3 to 5.4 seconds. Each load compiled 117 to 124 shader programs without errors. Each view kept the ten lights, three shadow maps, bounce and room reflections. The limits are 12 FPS, 300 calls, 2.5 million triangles and cast light of at least 45.
+
+| Mode | Slowest shot with cast | FPS | Calls / M triangles there | Peak calls / M triangles | Lowest light |
+| --- | --- | ---: | --- | --- | ---: |
+| Balanced still | 21, auction | 39.2 | 100 / 0.70 | 103 / 0.70 | 60 |
+| High still | 21, map | 25.4 | 74 / 0.61 | 108 / 0.70 | 59 |
+| Balanced motion | 20, auction | 18.1 | 186 / 0.94 | 190 / 0.95 | 61 |
+| High motion | 22, lectern | 30.8 | 161 / 0.86 | 195 / 0.95 | 59 |
+
+Each run measured 266 visible crops across all 22 cast members. Poppen, Silverhand and the blue, collector, hooded and noblewoman bidders were hidden from some cameras. Checked their individual speaker views. Checking auction, lectern and gavel in each Original encounter on both tiers gave 92 readings below 45. The lowest was 12. The final preview also cleared all 64 motion checks before promotion.
+
+Regenerating the three set and three encounter plans left all six checksums unchanged. The stage-only package opened `auction`, `lectern` and `gavel` through the desktop package loader. Each initial list had 70 files including the four Balanced `lod1.glb` models. All 11 texture paths resolve in the app’s existing kit. No new downloads or generation credits were needed for the art.
+
 ## Black Market, 16 December 2026
 
 [Entrance](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/the-entrance-to-the-black-market&look=codex-6&shot=entrance) and [Labyrinthine Stalls](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/labyrinthine-stalls&look=codex-6&shot=grendar) share Codex 6. Press B for [Original](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/labyrinthine-stalls&look=original&shot=grendar). The [isometric view](/settings/realm-of-myr/assets?env=kordavos-black-market&view=iso&scene=welcome-to-kordavos/labyrinthine-stalls&look=codex-6&shot=covered) offers the court, charms, lane and façade. Only the exterior of the auction house belongs to this set.

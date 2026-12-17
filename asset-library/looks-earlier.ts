@@ -643,6 +643,13 @@ export const ORIGINAL_TAVERN: Look = {
   shots: LOOKS["realm-of-myr/silver-serpent-tavern"].shots,
 }
 
+export const ORIGINAL_AUCTION_HALL: Look = {
+  buildId: "original",
+  play: false,
+  params: { paint: "0", isowhole: "1", isohaze: "1" },
+  shots: LOOKS["realm-of-myr/black-market-auction"].shots,
+}
+
 export const ORIGINAL_BLACK_MARKET: Look = {
   buildId: "original",
   play: false,
