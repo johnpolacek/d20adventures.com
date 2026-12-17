@@ -6,13 +6,16 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from scipy.interpolate import CubicSpline
-from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix, diags
 
 sys.path.insert(0, str(Path("../thalbern-hand-polish/src").resolve()))
 from fit import BIND_LEFT, BIND_RIGHT, unit, step, normals
 from atlas import raster, detail
+
+sys.path.insert(0, str(Path("../../pipeline").resolve()))
+from hand_sculpt import finger_frame, finger_profile, resurface_thumbs, thumbnail
+
+THUMB_ROLL = [24, 37]
 
 
 def split(tri, reach, count):
@@ -76,35 +79,19 @@ def sculpt(p, tri, curves, lod, side):
     # Roll the dorsal ridges into the palm. Polish the sharp web cusps.
     blend = step(62, 95, y)
     rolled = smooth(p, tri, blend * (0.40 if not lod else 0.11), 4)
-    lines = CubicSpline(np.arange(5), curves, axis=1, bc_type="natural")
-    ts = np.linspace(-0.4, 4.32, 241)
-    f, j = np.divmod(cKDTree(lines(ts).reshape(-1, 3)).query(p)[1], len(ts))
-    t = ts[j]
-    for _ in range(3):
-        v = lines(t, 1)[f, np.arange(len(t))]
-        t = np.clip(t + ((p - lines(t)[f, np.arange(len(t))]) * v).sum(1) / (v * v).sum(1), -0.4, 4.32)
-    center = lines(t)[f, np.arange(len(t))]
-    along = unit(lines(t, 1)[f, np.arange(len(t))])
-    into = unit(np.cross([1, 0, 0], along))
-    wide = np.cross(along, into)
-    # A softly squared cross section, fuller pads, narrowing beyond the DIP.
-    offset = rolled - center
-    u, v = [(offset * d).sum(1) for d in (wide, into)]
-    r = (abs(u) ** 2.35 + abs(v * 1.06) ** 2.35) ** (1 / 2.35)
+    lines, f, t, along, into, wide, u, v = finger_frame(p, rolled, curves)
     radius = np.array([12.6, 10.5, 11.0, 10.5, 8.5])[f]
-    radius *= 1 - 0.19 * step(1.35, 3.6, t)
-    radius *= 1 + 0.060 * np.exp(-(((t - 1.8) / 0.21) ** 2)) + 0.046 * np.exp(-(((t - 2.88) / 0.17) ** 2))
-    cap = np.clip((t - 3.57) / 0.46, 0, 1)
-    # Ease the end into a dome without collapsing the terminal ring.
-    goal = radius * np.sqrt(1 - 0.93 * cap**2)
-    scale = np.clip(goal / np.maximum(r, 0.1), 0.72, 2.3)
+    # Fill the thin proximal shaft, tapering back to the original tip.
+    fuller = (f == 3) * (step(122, 140, y) * 0.6 if lod else 1)
+    radius += fuller * (1.24 * step(2.65, 1.32, t) + 0.25 * step(3.9, 2, t))
+    scale = finger_profile(u, v, t, radius)
     radial = u[:, None] * wide + v[:, None] * into
     roll = step(0.22, 1.1, t) * np.where(f == 3, 0.94, 0.76)
     shaped = rolled + (roll * (scale - 1))[:, None] * radial
     # A little more space on the outside of the ring finger and a graduated
     # resting curl. These offsets disappear in the fitted grip shapes.
     shift = np.array([0, -2, 1.5, 5.8, 2.4])[f] * step(0.06, 1.45, t)
-    shaped[:, 0] += shift
+    shaped[:, 0] += shift + fuller * (0 if lod else 1.15) * step(0, 1, t) * step(3.8, 2, t)
     # Rotate pads with the fingertips about the two distal knuckles.
     # Ease each bend independently to keep the idle silhouette staggered.
     for joint, angles in [(2.78, [0, -17, -15, -13, -12]), (1.78, [0, -21, -16, -11, -11])]:
@@ -119,7 +106,9 @@ def sculpt(p, tri, curves, lod, side):
     shaped[:, 2] -= 1.6 * np.exp(-(((t - 0.28) / 0.43) ** 2)) * step(0, -8, v) * blend
     # Crown the actual skin at the nail, lower the horseshoe cuticle.
     nail, border, *_ = detail(p, np.zeros(len(p)), [curves])
-    shaped -= (0.58 * nail - 0.28 * border)[:, None] * into
+    patch, bed, edge, out = thumbnail(p, curves[0], THUMB_ROLL[side])
+    shaped -= ((0.58 * nail - 0.28 * border) * (1 - patch))[:, None] * into
+    shaped += (0.58 * bed - 0.28 * edge)[:, None] * out
     soft = blend * step(138, 105, y) * step(3, -9, z)
     shaped = smooth(shaped, tri, soft * (0.48 if not lod else 0.08), 6)
     return smooth(shaped, tri, blend * (0.24 if not lod else 0.06), 2)
@@ -231,6 +220,14 @@ def build(lod):
     # Applying the same constraint on the right twists the draw fingers.
     limit = 0.82 * step(110, 130, np.minimum(xyz[i, 1], xyz[j, 1])) * (sides[i] == 0)
     minimum = (0.97 if lod else limit) * old
+    if not lod:
+        # Avoid very short edges in the right finger webs when the pads
+        # widen. Limit the adjustment to the proximal region.
+        draw = apply(linear, base + extend(read("2POSITION", 3, "f"))) + skin[:, :3, 3]
+        draw = extend(draw[:len(pos)])
+        length = np.linalg.norm(draw[i] - draw[j], axis=1) / np.linalg.norm(matrix[:3, 0])
+        web = (sides[i] == 1) * step(144, 121, np.maximum(xyz[i, 1], xyz[j, 1]))
+        minimum = np.maximum(minimum, web * np.minimum(1.06 * old, length / 2))
     for _ in range(10):
         e = out[i] - out[j]
         err = np.maximum(minimum - np.linalg.norm(e, axis=1), 0)
@@ -269,13 +266,16 @@ def build(lod):
             dn[active] = (n - normal)[active]
         save(key + "POSITION", delta)
         save(key + "NORMAL", dn)
-    paint(path, original, read("0TEXCOORD_0", 2, "H") / 65535.0, local, side, lod)
+    surface = xyz + apply(np.array(frames)[sides], out - base)
+    uv = extend(read("0TEXCOORD_0", 2, "H") / 65535.0)
+    paint(path, tri, uv, xyz, surface, sides, lod)
 
 
-def paint(path, tri, uv, local, side, lod):
+def paint(path, tri, uv, local, surface, side, lod):
     width = 512 if lod == 2 else 1024
     valid, idx, bary, fill = raster(uv[tri], width)
     p = np.einsum("ijk,ij->ik", local[tri[idx]], bary)
+    fitted = np.einsum("ijk,ij->ik", surface[tri[idx]], bary)
     ids = side[tri[idx, 0]]
     nail, border, crease, _, _ = detail(p, ids, [BIND_LEFT, BIND_RIGHT])
     x, y, z = p.T
@@ -297,8 +297,12 @@ def paint(path, tri, uv, local, side, lod):
             * (np.exp(-((d / 0.65) ** 2)) + 0.35 * np.exp(-((d / 1.65) ** 2)))
         )
     folds *= 0.52 * palm
-    grain = np.random.default_rng(22).normal(size=len(p)) * (1 - 0.88 * nail)
+    # Retire both the scanned highlight and the polish pass's thumbnail.
+    # The surrounding band supplies the local skin tone on each hand.
     color = np.array(Image.open(path + "BaseColor.webp").convert("RGB"), float)[valid]
+    patch = resurface_thumbs(fitted, ids, [BIND_LEFT, BIND_RIGHT], THUMB_ROLL, color, nail, border)
+    crease *= 1 - patch
+    grain = np.random.default_rng(22).normal(size=len(p)) * (1 - 0.88 * nail)
     # Knock back the scanned shadow in the repaired web.
     web = step(21, 4, abs(x + 27)) * step(82, 102, y) * step(146, 116, y)
     color += fade[:, None] * (
@@ -322,10 +326,19 @@ def paint(path, tri, uv, local, side, lod):
     save("BaseColor", color)
     normal = np.array(Image.open(path + "Normal.webp").convert("RGB"), float)[valid] / 127.5 - 1
     normal[:, :2] *= (1 - 0.38 * fade * step(132, 98, y))[:, None]
-    dy, dx = np.gradient(pad((-0.25 * folds - 0.07 * border + 0.045 * grain) * fade))
+    normal[:, :2] *= (1 - patch)[:, None]
+    relief = 0.28 * nail - 0.11 * border
+    dy, dx = np.gradient(pad((-0.25 * folds - 0.07 * border + 0.045 * grain + patch * relief) * fade))
     normal[:, :2] -= np.stack([dx[valid], dy[valid]], axis=1)
     save("Normal", 127.5 * (1 + unit(normal)))
-    Path(path + "newMetallicRoughness.webp").write_bytes(Path(path + "MetallicRoughness.webp").read_bytes())
+    mr = Image.open(path + "MetallicRoughness.webp").convert("RGB")
+
+    def downsample(values):
+        return np.asarray(Image.fromarray(pad(values).astype("f")).resize(mr.size, Image.Resampling.BOX))
+
+    surface = np.array(mr, float)
+    surface[:, :, 1] += downsample(patch * (255 * (0.68 - 0.24 * nail) + 4 * grain)) - downsample(patch) * surface[:, :, 1]
+    Image.fromarray(np.clip(np.rint(surface), 0, 255).astype("B")).save(path + "newMetallicRoughness.webp", quality=96)
 
 
 if __name__ == "__main__":

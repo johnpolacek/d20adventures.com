@@ -64,7 +64,7 @@ import { MeshoptSimplifier } from "meshoptimizer"
 import sharp from "sharp"
 import { dataUri, fal, fetchBuffer } from "../../lab/stage-art/gen"
 import { digest, modes, references, type HeroMode } from "./hero-hands"
-import { closeWeb } from "./webbing"
+import { closeWeb, newHandRepair } from "./webbing"
 import { cloak } from "./cloak"
 import { checkDetail, inspectDetail } from "./detail"
 import { facing } from "./facing"
@@ -1970,7 +1970,7 @@ async function merge(rigged: string, clips: [string, string][], to: string, borr
 
 interface Brief extends BuildNotes {
   trialOf?: string
-  handRepair?: "webbing"
+  handRepair?: "webbing" | false
   heroHands?: HeroMode
   name: string
   role: string
@@ -2782,7 +2782,7 @@ const WANT_BEAST: [string, RegExp, boolean][] = [
   ["Fall", /lying on its side/i, true],
 ]
 type Stock = { animation_id: string; display_name?: string; content_description?: string; loop?: { kind?: string } | null; duration_seconds?: number }
-type HyperAnswer = { heroMesh?: string; model_mesh?: Remote; rigged_character_glb?: Remote; animations?: { action_id?: string; animation_glb?: Remote }[] }
+type HyperAnswer = { repairWeb?: boolean; heroMesh?: string; model_mesh?: Remote; rigged_character_glb?: Remote; animations?: { action_id?: string; animation_glb?: Remote }[] }
 type RodinAnswer = { heroViews?: string; model_mesh?: Remote }
 type IdolAnswer = { game_glb?: Remote; model_glb?: Remote; preprocessed_image?: Remote; mesh_stats?: { num_faces?: number } }
 
@@ -2960,6 +2960,7 @@ async function rodinHyper(brief: Brief) {
       geometry_file_format: "glb",
     })
     if (heroMesh) rig.heroMesh = heroMesh
+    if (newHandRepair(brief) && !existsSync(dir + "/figure.json") && !existsSync(dir + "/lod0.glb")) rig.repairWeb = true
     await enrollShoulders(dir, brief)
     await writeFile(`${dir}/pilot-rig.json`, `${JSON.stringify(rig, null, 2)}\n`)
     say("rig", `made, $${HYPER.cost.toFixed(2)}`)
@@ -2986,7 +2987,8 @@ async function rodinHyper(brief: Brief) {
   if (stray) say("strays", `${stray} points the rigger left out of the skinning given the shares of those about them`)
   if (strayed) say("hands", `${strayed} points of a hand hung on a bone off the arm, given to the hand's nearest bone`)
   // `--sixth=off` leaves a hand with a finger too many as the generator made it.
-  if (!four && !args.includes("--sixth=off")) for (const line of sixth(doc, brief.handRepair === "webbing")) say("sixth", line)
+  const repairWeb = brief.handRepair === "webbing" || (brief.handRepair === undefined && rig.repairWeb === true)
+  if (!four && !args.includes("--sixth=off")) for (const line of sixth(doc, repairWeb)) say("sixth", line)
   // A brief that borrows its clips has no use for the rigger's stand-ins, a gun fired for a bow shot and a throw for
   // a cut: they are taken out, keys and all, and the borrowed ones go by the names the game plays.
   if (Object.keys(brief.borrowed ?? {}).length) {
@@ -3300,6 +3302,7 @@ async function main() {
   if (original) await saveOriginal(dir, { id, ...figure }, made.weights, (folder) => thin(brief.most, folder, original, { gear: brief.rigidGear }))
   say("shelf", `on the shelf: /settings/realm-of-myr/assets?id=${id}&v=${id}`)
   say("review", `pnpm assets:review ${id}`)
+  if (newHandRepair(brief)) say("hands", "Inspect hands.jpg, fit the finger profiles and check the grip before casting. See asset-library/pipeline/hero-hands.md.")
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

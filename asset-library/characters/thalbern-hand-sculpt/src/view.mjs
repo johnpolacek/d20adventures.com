@@ -19,7 +19,7 @@ page.on("console", (m) => {
 })
 
 const ready = (id, level = 0) =>
-  page.waitForFunction((key) => window.__assets?.ready === key, id + "/lod" + level + ".glb", { timeout: 60000 })
+  page.waitForFunction((key) => window.__assets?.ready === key, id + "/lod" + level + ".glb", { timeout: 120000 })
 
 async function load(clip, at, level = 0) {
   await page.goto(url + "&lod=" + level + "&clip=" + encodeURIComponent(clip) + "&at=" + at, {
@@ -68,6 +68,9 @@ async function frame(center, distance, yaw, tilt) {
   await page.evaluate(
     ({ center, distance, yaw, tilt }) => {
       const { controls, camera, figure } = window.__assets.room
+      camera.near = 0.05
+      camera.zoom = 1
+      camera.updateProjectionMatrix()
       // The near plane clears the intervening thigh for the palm study.
       if (yaw === -112) {
         camera.near = 0.505
@@ -76,6 +79,10 @@ async function frame(center, distance, yaw, tilt) {
       }
       if (yaw === 69 || yaw === -67) {
         camera.zoom = 1.24
+        camera.updateProjectionMatrix()
+      }
+      if (Math.abs(yaw) === 25 || Math.abs(yaw) === 93) {
+        camera.zoom = 1.6
         camera.updateProjectionMatrix()
       }
       const t = controls.target
@@ -90,6 +97,10 @@ async function frame(center, distance, yaw, tilt) {
 }
 
 const shots = [
+  ["right-thumb", "Idle", 0.6, "RightHandThumb3", 0.31, -25, -0.12],
+  ["left-thumb", "Idle", 0.6, "LeftHandThumb3", 0.31, 25, -0.12],
+  ["right-ring", "Idle", 0.6, "RightHandRing1", 0.31, -93, -0.22],
+  ["left-ring", "Idle", 0.6, "LeftHandRing1", 0.31, 93, -0.22],
   ["back-left", "Idle", 0.6, "LeftHandMiddle1", 0.27, 69, 0.09],
   ["inside-left", "Idle", 0.6, "LeftHandMiddle1", 0.3, -112, -0.2],
   ["back-right", "Idle", 0.6, "RightHandMiddle1", 0.27, -67, 0.075],
@@ -104,21 +115,32 @@ const shots = [
 ]
 
 try {
-  for (const [name, clip, time, center, d, yaw, tilt, lod = 0] of shots) {
+  // Load a model once per pose. Switching it for every angle needlessly
+  // keeps several high-resolution atlases alive in the browser.
+  const groups = Map.groupBy(shots, ([, clip, time, , , , , lod = 0]) => [clip, time, lod].join("/"))
+  for (const group of groups.values()) {
+    const [, clip, time, , , , , lod = 0] = group[0]
     await load(clip, time, lod)
-    await frame(center, d, yaw, tilt)
-    await capture(name + "-hands")
-    const before = await snapshot()
-    await page.keyboard.press("b")
-    await ready("thalbern-scabbard", lod)
-    await capture(name + "-live")
-    assert.deepEqual(await snapshot(), before)
-    await page.getByRole("group", { name: "Version history" }).getByText("Hand polish", { exact: true }).click()
-    await ready(base, lod)
-    await capture(name + "-base")
-    assert.deepEqual(await snapshot(), before)
-    assert.deepEqual(before.slice(0, 3), [clip, time, true])
-    console.log("Matched", name, before)
+    const cameras = new Map()
+    for (const version of ["hands", "live", "base"]) {
+      if (version === "live") {
+        await page.keyboard.press("b")
+        await ready("thalbern-scabbard", lod)
+      }
+      if (version === "base") {
+        await page.getByRole("group", { name: "Version history" }).getByText("Hand polish", { exact: true }).click()
+        await ready(base, lod)
+      }
+      for (const [name, , , center, d, yaw, tilt] of group) {
+        await frame(center, d, yaw, tilt)
+        await capture(name + "-" + version)
+        const current = await snapshot()
+        assert.deepEqual(current.slice(0, 3), [clip, time, true])
+        if (version === "hands") cameras.set(name, current)
+        else assert.deepEqual(current, cameras.get(name))
+        console.log(version, name)
+      }
+    }
   }
 } finally {
   await browser.close()
@@ -189,4 +211,16 @@ await sheet(
   ],
   740,
   600,
+)
+
+await sheet(
+  "hands-nails",
+  [
+    pair("right-thumb", "Right thumb"),
+    pair("left-thumb", "Left thumb"),
+    pair("right-ring", "Right ring finger"),
+    pair("left-ring", "Left ring finger"),
+  ],
+  640,
+  480,
 )

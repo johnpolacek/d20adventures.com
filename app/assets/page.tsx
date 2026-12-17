@@ -467,7 +467,7 @@ export default function PipelinePage() {
               <p>
                 A generated figure is close, never finished. The build mends it the same way every time. It sizes the figure to the brief’s height, welds matching points, gives each hand back
                 any points the rigger hung on a hip, keeps each elbow bending the way an elbow bends, and adds a bone to the shoulder and the forearm for the twist one skin cannot take.
-                We can count the separate fingers on the model before rigging. Thalbern came back with an extra finger on each hand. When we cut one away, we can now stitch the skin between its neighbors and remove loose scraps.
+                We can count the separate fingers on the model before rigging. Thalbern came back with an extra finger on each hand. On new human figures, the build stitches the skin between the neighboring fingers after a cut and removes loose scraps.
                 Lyra’s hand is open on the sheet. The build keeps each finger attached to its own bones so it can curl around her quarterstaff in play.
                 We smooth the raised edges of her eyelids and let each side of her robe move with the knee beneath it.
               </p>
@@ -573,6 +573,10 @@ export default function PipelinePage() {
                 Thalbern looked fine from the front until we got close. His eyes caught too much light, and a turn of the camera showed his sleeve twisting at the elbow. We now put
                 the eyes, hands and elbows side by side at each level of detail in the Asset Library’s light. For a returning character, we compare the same pose with the previous model
                 before deciding what to keep.
+              </p>
+              <p>
+                We measure the fingers in three places and photograph each hand at rest and in motion. Thalbern’s ring fingers were too thin, and one thumb had two nails.
+                We rounded the fingers on his own mesh and cleared the old nail from the skin before fitting a new one. We check the same angles on each new human figure.
               </p>
               <p>
                 The judge’s number is good to a point either way. What we want from it is the list of faults by name and place. The last word is a person looking at the face up close, which has

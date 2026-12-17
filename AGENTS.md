@@ -29,6 +29,7 @@ Each finishes in under 30 seconds. There is no root lint script. Run the checks 
 - Stage UI motion and `enter-*` classes: `plans/stage-motion.md`.
 - Visual design, colours, typography, or any UI surface (Stage, Ledger, Quest Board, Wiki Editor): `DESIGN.md`.
 - Shared components in `packages/ui`: `packages/ui/AGENTS.md`.
+- New Hi3D figures with human hands follow the [hand finishing and review process](asset-library/pipeline/hero-hands.md) before casting.
 - A change to how figures or sets are made (a new maker, step, check, budget or cost): `/assets` (`app/assets/page.tsx`) tells the public how, so change it too.
 
 ## Where to Look

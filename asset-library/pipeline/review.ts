@@ -11,6 +11,7 @@ import type { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js
 import type { Figure } from "../types"
 import { checkDetail, inspectDetail } from "./detail"
 import { gltfIO } from "./gltf"
+import { handWidths } from "./hand-widths"
 
 type Model = Figure & { motion?: { idle?: string; lands?: Record<string, number> } }
 type Pose = { clip: string; at: number }
@@ -23,8 +24,10 @@ type Studio = Window & {
   }
 }
 
-export function reviewViews(figure: Model, move?: string): View[] {
-  const idle = figure.motion?.idle ?? (figure.clips.includes("Idle") ? "Idle" : figure.clips[0])
+const idleClip = (figure: Model) => figure.motion?.idle ?? (figure.clips.includes("Idle") ? "Idle" : figure.clips[0])
+
+export function reviewViews(figure: Model, move?: string, fingers = false): View[] {
+  const idle = idleClip(figure)
   if (!idle) throw new Error("Review needs an animated figure")
   const still = { clip: idle, at: 0.6 }
   const views: View[] = [
@@ -35,6 +38,17 @@ export function reviewViews(figure: Model, move?: string): View[] {
     { ...still, name: "eyes", bone: "Head", distance: 0.6, yaw: 0 },
     { ...still, name: "lids", bone: "Head", distance: 0.6, yaw: -53 },
   ]
+  if (fingers) {
+    for (const side of ["Left", "Right"]) {
+      const sign = side === "Left" ? 1 : -1
+      const name = side.toLowerCase()
+      views.push(
+        { ...still, name: name + "-back", bone: side + "HandMiddle1", distance: 0.31, yaw: sign * 69, lift: 0.08 },
+        { ...still, name: name + "-thumb", bone: side + "HandThumb3", distance: 0.31, yaw: sign * 25, lift: -0.12 },
+        { ...still, name: name + "-ring", bone: side + "HandRing1", distance: 0.31, yaw: sign * 93, lift: -0.22 }
+      )
+    }
+  }
   const chosen = ["Shoot", "Cast", "Swing", "Walk"].find((c) => figure.clips.includes(c))
   if (!move && !chosen) return views
   const [clip, time, extra] = (move ?? chosen!).split("@")
@@ -73,13 +87,19 @@ async function inspect(id: string) {
   for (const { file } of figure.lods) {
     try {
       const bytes = await readFile(`${dir}/${file}`)
-      const detail = inspectDetail(await io.readBinary(bytes))
+      const doc = await io.readBinary(bytes)
+      const detail = inspectDetail(doc)
+      const hands = handWidths(doc, idleClip(figure), figure.height)
       checkDetail(detail, levels[0]?.detail ?? detail, figure.clips)
-      levels.push({ file, sha256: sha(bytes), detail })
+      levels.push({ file, sha256: sha(bytes), detail, hands })
       console.log(id, file, detail.clips.length, "clips,", detail.shapes.length, "animated shape tracks,", Object.keys(detail.eyes).join(" "))
     } catch (error) {
       throw new Error(`${id}/${file}: ${error}`)
     }
+  }
+  for (const { side, cuts } of levels[0].hands) {
+    const sections = cuts.map(({ mm, contours }) => mm + "mm [" + contours.map((c) => c.idle + (c.closed ? "" : "?")).join(" ") + "]")
+    console.log(id, side, idleClip(figure), "contour diameters from index side, mm", sections.join(", "))
   }
   return { figure, levels }
 }
@@ -145,6 +165,11 @@ async function capture(page: Page, view: View, height: number, path: string) {
   const frame = sharp(Buffer.from(image, "base64"))
   // Crop the central part of the unmodified camera view. Keep the actual
   // renderer's near plane, lighting and orbit limits for close inspection.
+  if (view.name.endsWith("-thumb") || view.name.endsWith("-ring") || view.name.endsWith("-back")) {
+    const { width, height } = await frame.metadata()
+    const size = Math.round(Math.min(width, height) * 0.64)
+    frame.extract({ left: Math.floor((width - size) / 2), top: Math.floor((height - size) / 2), width: size, height: size })
+  }
   if (view.name === "eyes" || view.name === "lids") {
     const { width, height } = await frame.metadata()
     frame.extract({ left: Math.round(width * 0.25), top: Math.round(height * 0.27), width: Math.round(width * 0.5), height: Math.round(height * 0.37) })
@@ -192,7 +217,8 @@ async function main() {
   const before = arg("against")
   if (before && before !== id) models.unshift(await inspect(before))
   if (process.argv.includes("--check-only")) return
-  const views = reviewViews(model.figure, arg("move"))
+  const fingers = models.every((m) => m.levels[0].detail.fingers)
+  const views = reviewViews(model.figure, arg("move"), fingers)
   if (models.length > 1) {
     for (const { clip } of views) {
       if (!models[0].figure.clips.includes(clip)) throw new Error(`${before} has no ${clip} clip. Compare a shared clip with --move or review the figures separately.`)
@@ -227,9 +253,11 @@ async function main() {
         console.log(column, level.file, views.length, "views")
       }
       await sheet(out, asset.figure.id + "/sheet", columns, shots)
+      if (fingers) await sheet(out, asset.figure.id + "/hands", columns, shots.filter((s) => s.bone?.includes("Hand")))
     }
     if (models.length > 1) await sheet(out, "compare", [before + "/lod0", id + "/lod0"], shots)
     await writeFile(`${out}/review.json`, JSON.stringify({ models: models.map((m) => ({ id: m.figure.id, levels: m.levels })), shots }, null, 2) + "\n")
+    if (fingers) console.log("Review hands.jpg for finger widths, webs, single nails, cuff and grip. Follow asset-library/pipeline/hero-hands.md.")
     console.log("Inspect", out, "at full resolution, then check a played scene. See asset-library/README.md.")
   } finally {
     await browser.close()

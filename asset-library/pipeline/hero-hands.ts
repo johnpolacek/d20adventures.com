@@ -16,8 +16,9 @@ export const modes = {
 }
 export type HeroMode = keyof typeof modes
 export const angles = ["front", "back", "left", "right"] as const
+export const fingerPrompt = "Four fingers and one thumb on each hand. Keep the ring finger nearly as thick as the middle finger. One nail on the back of each exposed fingertip, including each thumb."
 export function heroPrompt(angle: (typeof angles)[number]) {
-  return `One single orthographic full body portrait from the ${angle} of the person. ${angle === "front" ? "Fill the height with a small margin at the head and soles." : "Match the front portrait exactly in pose, scale, head and sole margins, silhouette and costume."} Rotate only the camera. Left and right are the person's own sides. Flat diffuse light, clean plain grey background. Show open empty hands, palms facing forward, wrists straight, thumbs away from the palms, fingers extended and gently spread with visible background in each gap in front and back views. Exactly four fingers and one thumb per hand. Keep the cuffs back from the palms. Preserve the finger lengths, nails, pads and knuckles across views.`
+  return `One single orthographic full body portrait from the ${angle} of the person. ${angle === "front" ? "Fill the height with a small margin at the head and soles." : "Match the front portrait exactly in pose, scale, head and sole margins, silhouette and costume."} Rotate only the camera. Left and right are the person's own sides. Flat diffuse light, clean plain grey background. Show open empty hands, palms facing forward, wrists straight, thumbs away from the palms, fingers extended and gently spread with visible background in each gap in front and back views. ${fingerPrompt} Keep the cuffs back from the palms. Preserve the finger lengths, nails, pads and knuckles across views.`
 }
 
 export async function digest(file: string) {

@@ -1,3 +1,20 @@
+// Save this choice with a first rig. Rebuilding a legacy rig should never
+// silently replace the original web between its fingers.
+export function newHandRepair(brief: {
+  maker?: string
+  rig?: string
+  creature?: boolean
+  stance?: string
+  body?: string
+  variantOf?: string
+  trialOf?: string
+  low?: unknown
+  handRepair?: "webbing" | false
+}) {
+  return brief.maker === "hi3d" && (!brief.rig || brief.rig === "human") &&
+    !brief.creature && !brief.stance && !brief.body && !brief.variantOf && !brief.trialOf && !brief.low && brief.handRepair !== false
+}
+
 // After an extra digit is removed, its rim can fold over itself in projection.
 // As in thalbern-hi3d-polish/src/webbing.py, minimize squared chord length
 // directly in 3D. Do not reuse an edge occupied by the remaining skin.

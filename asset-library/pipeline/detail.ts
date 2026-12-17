@@ -5,12 +5,18 @@ import type { Specular } from "@gltf-transform/extensions"
 
 export function inspectDetail(doc: Document) {
   const root = doc.getRoot()
+  let handCard = false
   const eyes: Record<string, { strength: number | null; textured: boolean }> = {}
   for (const mesh of root.listMeshes()) {
     for (const prim of mesh.listPrimitives()) {
       const material = prim.getMaterial()
       if (!material) continue
       const name = material.getName()
+      if (name === "hand-card") {
+        if (!material.getBaseColorTexture() || !material.getNormalTexture() || !material.getMetallicRoughnessTexture())
+          throw new Error("Missing hand-card skin, normal or roughness map")
+        handCard = true
+      }
       for (const map of [material.getBaseColorTextureInfo(), material.getNormalTextureInfo(), material.getMetallicRoughnessTextureInfo()]) {
         if (map && !prim.getAttribute("TEXCOORD_" + map.getTexCoord())) throw new Error(`${name} lost UV set ${map.getTexCoord()}`)
       }
@@ -20,6 +26,8 @@ export function inspectDetail(doc: Document) {
       }
     }
   }
+  const bones = new Set(root.listSkins().flatMap((skin) => skin.listJoints().map((j) => j.getName().replace(/^mixamorig:?/, ""))))
+  const fingers = ["Left", "Right"].every((side) => ["Middle1", "Ring1", "Thumb3"].every((part) => bones.has(side + "Hand" + part)))
   const shapes: string[] = []
   for (const clip of root.listAnimations()) {
     for (const channel of clip.listChannels()) {
@@ -38,6 +46,8 @@ export function inspectDetail(doc: Document) {
   }
   return {
     eyes,
+    fingers,
+    handCard,
     shapes: shapes.sort(),
     clips: root
       .listAnimations()
@@ -49,6 +59,8 @@ export function inspectDetail(doc: Document) {
 type Detail = ReturnType<typeof inspectDetail>
 
 export function checkDetail(level: Detail, full: Detail, clips: string[]) {
+  if (full.handCard && !level.handCard) throw new Error("Lost hand-card during reduction")
+  if (full.fingers && !level.fingers) throw new Error("Lost hand joints during reduction")
   for (const clip of new Set([...clips, ...full.clips])) if (!level.clips.includes(clip)) throw new Error(`Missing clip ${clip}`)
   for (const [name, source] of Object.entries(full.eyes)) {
     const eye = level.eyes[name]

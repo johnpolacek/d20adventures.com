@@ -2,10 +2,11 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { Document } from "@gltf-transform/core"
 import { KHRMaterialsSpecular } from "@gltf-transform/extensions"
-import { Matrix4 } from "three"
+import { Matrix4, Vector3 } from "three"
 import { checkDetail, inspectDetail } from "./detail"
 import { checkBuilder, versionFields } from "./figure-build"
 import { elbowTwist, positionsAt } from "./pose"
+import { widths } from "./hand-widths"
 import { reviewViews } from "./review"
 
 test("rebuilding keeps comparison labels and opt-in custom exporters own their outputs", () => {
@@ -110,6 +111,11 @@ test("review uses this actor's cues, samples both sides and rejects an unavailab
     lods: [],
   }
   const views = reviewViews(figure)
+  const hands = reviewViews(figure, undefined, true).filter((v) => v.bone?.includes("Hand") && v.clip === "Rest")
+  assert.equal(hands.length, 6)
+  assert.equal(hands.filter((v) => v.bone?.endsWith("Thumb3") && v.at === 0.6).length, 2)
+  assert.equal(hands.filter((v) => v.bone?.endsWith("Ring1") && v.at === 0.6).length, 2)
+  assert.equal(reviewViews({ ...figure, clips: ["Rest"] }, undefined, true).filter((v) => v.bone?.includes("Hand")).length, 6)
   assert.equal(views.find((v) => v.name === "eyes")?.clip, "Rest")
   assert.deepEqual(
     views.filter((v) => v.bone === "Spine2").map((v) => +v.at.toFixed(2)),
@@ -118,4 +124,37 @@ test("review uses this actor's cues, samples both sides and rejects an unavailab
   assert.equal(views.filter((v) => v.bone?.endsWith("Hand")).length, 2)
   assert.equal(reviewViews(figure, "Cast@0.3").find((v) => v.name === "rear")?.at, 0.3)
   for (const move of ["Shoot", "Cast@bad", "Cast@-1", "Cast@"]) assert.throws(() => reviewViews(figure, move), /Invalid move/)
+})
+
+test("the hand review joins seams and follows the same section through a pose", () => {
+  const p = (x: number, z: number) => ({ rest: new Vector3(x, 0, z), idle: new Vector3(2 * x, 0, z) })
+  const result = widths([
+    [p(0, 0), p(3, 0)],
+    [p(3, 0), p(0, 4)],
+    [p(0, 4), p(0, 0)],
+    [p(8, 0), p(9, 0)],
+  ], new Vector3(1, 0, 0))
+  assert.deepEqual(result, [
+    { x: 8.5, closed: false, rest: 1, idle: 2 },
+    { x: 1, closed: true, rest: 5, idle: 7.2 },
+  ])
+})
+
+test("finger joints and the complete hand material survive reduction", () => {
+  const doc = new Document()
+  const skin = doc.createSkin()
+  for (const side of ["Left", "Right"]) for (const part of ["Middle1", "Ring1", "Thumb3"]) {
+    skin.addJoint(doc.createNode("mixamorig:" + side + "Hand" + part))
+  }
+  const mat = doc.createMaterial("hand-card")
+  const prim = doc.createPrimitive().setMaterial(mat).setAttribute("TEXCOORD_0", doc.createAccessor())
+  doc.createMesh().addPrimitive(prim)
+  assert.throws(() => inspectDetail(doc), /hand-card/)
+  mat.setBaseColorTexture(doc.createTexture()).setNormalTexture(doc.createTexture()).setMetallicRoughnessTexture(doc.createTexture())
+  const full = inspectDetail(doc)
+  prim.setMaterial(null)
+  assert.throws(() => checkDetail(inspectDetail(doc), full, []), /hand-card/)
+  prim.setMaterial(mat)
+  skin.removeJoint(skin.listJoints()[0])
+  assert.throws(() => checkDetail(inspectDetail(doc), full, []), /hand joints/)
 })

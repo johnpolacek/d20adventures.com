@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { closeWeb } from "./webbing"
+import { closeWeb, newHandRepair } from "./webbing"
 
 const rim: [number, number][] = [[0, 1], [1, 2], [2, 3], [3, 0]]
 const points = [[0, 0, 0], [1, 0, 0], [1, 1, 1], [0, 1, 0]]
@@ -21,7 +21,16 @@ test("a web closes once with opposite winding, avoiding an occupied diagonal", (
   assert(edges.includes("0,2") && edges.includes("2,0"))
 })
 
-test("an ambiguous web stops the opt-in repair", () => {
+test("an ambiguous web stops the repair", () => {
   assert.throws(() => closeWeb([], [...rim, [2, 1]], String, point), /Branched/)
   assert.throws(() => closeWeb([], rim.slice(1), String, point), /Open/)
+})
+
+test("only new full-detail Hi3D humans default to mending a cut web", () => {
+  const brief = { maker: "hi3d" }
+  assert.ok(newHandRepair(brief))
+  for (const other of [{ creature: true }, { rig: "bird" }, { stance: "four" }, { trialOf: "old" }, { variantOf: "old" }, { body: "old" }, { low: {} }, { maker: "rodin" }]) {
+    assert.equal(newHandRepair({ ...brief, ...other }), false)
+  }
+  assert.equal(newHandRepair({ ...brief, handRepair: false }), false)
 })

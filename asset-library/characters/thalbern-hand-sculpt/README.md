@@ -2,26 +2,26 @@
 
 [Open Idle at 0.60 s](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hand-sculpt&compare=1&lod=0&clip=Idle&at=0.6) or [Shoot at 1.40 s](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hand-sculpt&compare=1&lod=0&clip=Shoot&at=1.4). B switches between this trial and the live scabbard figure. Choose Hand polish in version history to inspect the earlier trial.
 
-[Relaxed hands and palm](hands.webp) · [Grip and draw](hands-grip.webp) · [Cuff and Swing](hands-detail.webp) · [LOD1 and LOD2](hands-lods.webp)
+[Thumbs and ring fingers](hands-nails.webp) · [Relaxed hands and palm](hands.webp) · [Grip and draw](hands-grip.webp) · [Cuff and Swing](hands-detail.webp) · [LOD1 and LOD2](hands-lods.webp)
 
 The plates compare the previous hand polish on the left with this sculpt on the right. The biggest difference is in the relaxed ring fingers. The grip silhouette changes little because the existing contact points constrain it. Some fingertips still curl sharply. The small meshes still show angular tips and the little finger sliver at LOD2. Keep this local for review. No cast entries, generation calls, promotion or asset sync.
 
 ## Anatomy
 
-The hand uses Thalbern’s skin, UV islands and rig. The CC0 MakeHuman base in MPFB provided proportions only. The middle segments of its middle and ring fingers measured 16.6 and 15.3 mm. The new profile brings those fingers closer in width, narrows the little fingers and rounds the pads. The sculpt softens the dorsal ridges and finger webs. Each finger relaxes by a different amount at the two outer joints. The existing nail masks drive shallow raised surfaces and a recessed cuticle. Three palm creases and a shorter branch affect color and normal relief.
+The hand uses Thalbern’s skin, UV islands and rig. The CC0 MakeHuman base in MPFB provided proportions only. The middle segments of its middle and ring fingers measured 16.6 and 15.3 mm. The new profile brings those fingers closer in width, narrows the little fingers and rounds the pads. The sculpt softens the dorsal ridges and finger webs. Each finger relaxes by a different amount at the two outer joints. The latest pass widens the ring fingers near the palm. In Idle at 140 mm, the left went from 21.1 to 22.4 mm and the right from 21.6 to 23.6 mm compared with the first sculpt. The right thumb had a second nail highlight beside the painted nail. Both thumbs now use one fitted nail bed. Nearby skin replaces the old detail under the new color, normal and roughness maps. The same profile sets the crown and cuticle relief. Three palm creases and a shorter branch affect color and normal relief.
 
 Maximum cross-section diameters in mm at 140 mm along the wrist-to-middle-knuckle axis. The same skin points are tracked into Idle.
 
 | Hand and pose | Index | Middle | Ring | Little |
 | --- | --- | --- | --- | --- |
 | Left rest, polish | 24.2 | 25.5 | 16.1 | 19.8 |
-| Left rest, sculpt | 22.1 | 23.4 | 21.2 | 16.5 |
+| Left rest, sculpt | 22.1 | 23.4 | 22.5 | 16.5 |
 | Left Idle, polish | 24.2 | 25.4 | 15.4 | 20.4 |
-| Left Idle, sculpt | 22.2 | 23.2 | 21.1 | 17.0 |
+| Left Idle, sculpt | 22.2 | 23.2 | 22.4 | 17.0 |
 | Right rest, polish | 24.6 | 26.3 | 18.4 | 21.7 |
-| Right rest, sculpt | 21.7 | 23.3 | 21.5 | 18.8 |
+| Right rest, sculpt | 21.7 | 23.3 | 23.6 | 18.8 |
 | Right Idle, polish | 24.5 | 28.0 | 17.5 | 21.5 |
-| Right Idle, sculpt | 21.3 | 25.0 | 21.6 | 18.2 |
+| Right Idle, sculpt | 21.3 | 25.0 | 23.6 | 18.2 |
 
 ## Deformation and cost
 
@@ -33,12 +33,12 @@ The build keeps the material boundary fixed and compares every original attribut
 
 | Shoot 1.40 s | Stretch, polish to sculpt | Shrinkage, polish to sculpt | Pairs, polish to matched |
 | --- | --- | --- | --- |
-| LOD0 left | 2.621 to 2.399 | 22.64% to 22.68% | 343 to 343 |
-| LOD0 right | 2.115 to 2.105 | 29.34% to 28.38% | 426 to 426 |
-| LOD1 left | 1.766 to 1.640 | 15.22% to 15.21% | 147 to 147 |
-| LOD1 right | 1.517 to 1.489 | 29.04% to 28.17% | 172 to 172 |
-| LOD2 left | 1.639 to 1.547 | 14.49% to 14.33% | 106 to 106 |
-| LOD2 right | 1.400 to 1.329 | 29.27% to 28.35% | 104 to 104 |
+| LOD0 left | 2.621 to 2.398 | 22.64% to 22.88% | 343 to 343 |
+| LOD0 right | 2.115 to 2.001 | 29.34% to 28.61% | 426 to 426 |
+| LOD1 left | 1.766 to 1.640 | 15.22% to 15.22% | 147 to 147 |
+| LOD1 right | 1.517 to 1.489 | 29.04% to 28.21% | 172 to 172 |
+| LOD2 left | 1.639 to 1.547 | 14.49% to 14.34% | 106 to 106 |
+| LOD2 right | 1.400 to 1.329 | 29.27% to 28.41% | 104 to 104 |
 
 On the matched LOD0 topology, Idle at 0.60 s drops from 6 to 0 pairs on the left and 188 to 184 on the right. The full sculpt has zero hand-region intersections at rest. The right hand still catches clothing. At LOD1 the right hand has four more pairs in Idle and two more in Swing. LOD0 Idle stretch increases slightly on the subdivided hands. At 1.40 s in Shoot the full meshes count 672 left and 632 right pairs. Stretch improves on both hands at every level at that sample. The general arm report still warns on the left hand, shoulders, arms and elbow. The sampled whole-figure mesh check fails on both trials. Both flagged vertices on this sculpt are outside the hand primitive. The clip and weight checks pass.
 
@@ -57,6 +57,6 @@ node --import tsx src/sections.mjs
 bash src/run.sh proof
 ```
 
-Verify writes the matched meshes for the Blender check. Check writes work/check.json. Proof captures 11 views in Chromium at the same camera, time and lighting across all three versions. It moves the near plane past the thigh for the palm inspection. The shuffled close-ups in proof/blind.webp have a separate answer key. The GLBs and intermediate files stay local.
+Verify writes the matched meshes for the Blender check. Check writes work/check.json. Proof captures 15 views in Chromium at the same camera, time and lighting across all three versions. It moves the near plane past the thigh for the palm inspection. The shuffled close-ups in proof/blind.webp have a separate answer key. The GLBs and intermediate files stay local.
 
-See [the opt-in pipeline](../../pipeline/hero-hands.md) for four-view references and detail preservation before rigging new figures.
+See [the shared hand process](../../pipeline/hero-hands.md) for four-view references and detail preservation before rigging new figures.

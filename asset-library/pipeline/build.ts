@@ -25,7 +25,7 @@ import { dirname } from "node:path"
 import sharp from "sharp"
 import { paintPrompt, standeeFromPng } from "../../apps/desktop/runtime/paint"
 import { dataUri, fal, fetchBuffer, jpeg, paintImage, painter } from "../../lab/stage-art/gen"
-import { angles, heroPrompt, modes, references, type HeroMode } from "./hero-hands"
+import { angles, fingerPrompt, heroPrompt, modes, references, type HeroMode } from "./hero-hands"
 import { type BuildNotes, checkBuilder, versionFields } from "./figure-build"
 
 const ROOT = "asset-library/characters"
@@ -145,7 +145,7 @@ const personPrompt = (
 
 ${views(b)}
 
-Pose${b.sheet === "front" ? "" : ", in both views"}: standing straight, feet a little apart, both arms held out from the body at about ${b.arms} degrees with a clear gap of background between each arm and the body, ${hands(b)} ${b.stow} ${b.expression ?? "Neutral face, mouth closed"}, looking straight ahead.
+Pose${b.sheet === "front" ? "" : ", in both views"}: standing straight, feet a little apart, both arms held out from the body at about ${b.arms} degrees with a clear gap of background between each arm and the body, ${hands(b)}${b.maker === "hi3d" ? " " + fingerPrompt : ""} ${b.stow} ${b.expression ?? "Neutral face, mouth closed"}, looking straight ahead.
 
 Keep this person's face, hair, build and proportions, and every piece of the outfit. Preserve asymmetrical marks on the correct side. In sharp focus, show the eyes seated under the brow, lids wrapping the eyes and overlapping the iris naturally. Preserve the expression and eye size from the brief. Keep sleeve folds distinct from the torso, cuffs clear of the fingers and a continuous contour through each elbow. Show the difference between worn metal, woven cloth, mail, oiled leather, skin and hair through surface detail.
 
