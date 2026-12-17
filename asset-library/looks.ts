@@ -16,6 +16,7 @@ import type { TreeSwap } from "./trees"
 export interface Look {
   // Identifies a live build after dressing, including when the look came from a desktop package.
   buildId?: string
+  undercity?: { room: "powder" | "labyrinth" | "seal" | "hall" | "temple"; materials: Record<string, MaterialSpec> }
   watchhouse?: { grate: string; materials?: Record<string, MaterialSpec> }
   libraryFittings?: boolean
   grandHall?: boolean
@@ -326,7 +327,53 @@ function mansion(room: string, box: string, z: number, iso: string): Look {
   }
 }
 
+function undercity(room: NonNullable<Look["undercity"]>["room"], box: string, iso: string, isoat: string): Look {
+  const sanctuary = room === "temple"
+  return {
+    buildId: "codex-6",
+    play: true,
+    undercity: {
+      room,
+      materials: {
+        ashlar: { ...finishes.granite, size: [2.25, 2.25], tint: sanctuary ? "#c3cbd8" : "#85898c" },
+        setts: { ...finishes.paving, tint: "#888988", clearcoat: 0.19 },
+        trim: { ...finishes.lime, a: "#8e8882", b: "#867e72", c: "#aaa399", mortar: "#4e4a46", block: [0.68, 0.36] },
+        band: { type: "metal", color: "#374356", roughness: 0.47, metalness: 0.62 },
+        brassEdge: { type: "metal", color: "#bd915c", roughness: 0.32, metalness: 0.65 },
+        coldFlame: { type: "plain", color: "#caf8ff", roughness: 0.4, emissive: "#77caff", emissiveIntensity: 3.8 },
+        torchGold: { type: "plain", color: "#ffe098", roughness: 0.5, emissive: "#ff9a37", emissiveIntensity: 3 },
+        scrape: { type: "plain", color: "#211d17", roughness: 0.96 },
+        silt: { type: "plain", color: "#ae987b", roughness: 1 },
+      },
+    },
+    atmosphere: {
+      sun: { intensity: 0 },
+      hemisphere: { intensity: 0 },
+      fog: { color: sanctuary ? "#506788" : "#182537", density: sanctuary ? 0.014 : 0.035, start: 4 },
+    },
+    params: {
+      paint: "0",
+      isowhole: "1",
+      isobox: box,
+      isohaze: "1",
+      isofill: "0",
+      isolight: "1.32",
+      figenv: "0.65",
+      figrim: "b9dfff,0.46",
+      dof: "off",
+      bloom: "on",
+      isovignette: "0.28",
+    },
+    shots: { wide: { iso, isoat } },
+  }
+}
+
 export const LOOKS: Record<string, Look> = {
+  "realm-of-myr/catacombs-powder": undercity("powder", "-7,-24,7,26", "12,16,7,58", "0,0,1.1"),
+  "realm-of-myr/catacombs-labyrinth": undercity("labyrinth", "-10,-24,10,22", "-12,15,5,64", "0,0,1.2"),
+  "realm-of-myr/catacombs-sealed-door": undercity("seal", "-10,-24,10,22", "-38,13,4,52", "-4.4,-20.3,1.3"),
+  "realm-of-myr/catacombs-hall": undercity("hall", "-10,-24,10,25", "6,17,14,62", "0,0,1.2"),
+  "realm-of-myr/forgotten-temple": undercity("temple", "-9,-30,9,5", "8,21,14,64", "0,-15,2"),
   "realm-of-myr/blackthorn-ballroom": mansion("ballroom", "-10,-26,13,8", -9, "6,14,15,55"),
   "realm-of-myr/blackthorn-ballroom-drake": mansion("ballroom-drake", "-10,-26,13,8", -9, "6,14,15,55"),
   "realm-of-myr/blackthorn-stair-hall": mansion("stair-hall", "-6,-18,6,1", -9, "5,19,8,60"),

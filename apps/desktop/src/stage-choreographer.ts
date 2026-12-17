@@ -47,6 +47,7 @@ export type ActorChoreographyState =
   | { kind: "falling"; atKey: string | null; abort: AbortController }
 
 export type EntranceCue = {
+  via?: (string | [number, number])[]
   cast: string
   from: string | [number, number]
   when?: string
@@ -621,7 +622,11 @@ export class StageChoreographer {
             this.endProwl(key)
             return
           }
-          await this.stage.moveCast(e.cast, to, { speed: e.speed, pace: e.sneak ? "sneak" : undefined })
+          for (const leg of [...(e.via ?? []), to]) {
+            const point = spot(leg)
+            if (!point || abort.signal.aborted || this.disposed) return
+            await this.stage.moveCast(e.cast, point, { speed: e.speed, pace: e.sneak ? "sneak" : undefined })
+          }
           if (abort.signal.aborted || this.disposed) return
           this.stage.faceCast(e.cast, home.facing)
           this.endProwl(key)

@@ -42,7 +42,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726955916736"
 
 ## Intro
 
-{actor: astrid-blackthorn} Astrid wipes black ichor from her blade and stares at the far archway.
+{actor: astrid-blackthorn} Astrid lowers her blade and stares through the narrow archway.
 
 {speaker: astrid-blackthorn, delivery: breathless} The catacombs were a decoy. This is the heart of Old Valkara.
 

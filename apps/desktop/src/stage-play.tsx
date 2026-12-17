@@ -113,6 +113,7 @@ import { isRelevantParagraph, listenableHeroes, perHeroView, resolveCameraActor 
 import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, type PerAdventure, readJournal, replyKey } from "./stage-play-state"
 import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
+import { awake, undergroundChanges, wardens } from "./catacombs"
 import { cellarStaff, mansionChanges, staffPresent } from "./mansion"
 import { loadPlay, loadPronunciations } from "./stage-data"
 
@@ -539,7 +540,14 @@ export function StagePlay(props: {
   // Only a changed search result rebuilds the room. Stepping back into an
   // older round reads that round's snapshot even in a hosted game.
   const searching = previous && shown && (newTurn || (reading && paragraph < story(shown).length - 1)) && !closingNow
-  const changes = mansion ? mansionChanges(searching ? previous : shown, save?.turns ?? []) : ""
+  const hall = mansion && sceneId === "big-empty"
+  const alreadyAwake = hall && save?.turns.some(t => t.order < (shown?.order ?? -1) && awake(t))
+  const rising = hall && !alreadyAwake && awake(shown)
+  const risen = rising || alreadyAwake
+  const displayed = searching ? previous : shown
+  const changes = mansion
+    ? undergroundChanges(displayed, save?.turns ?? [], closingNow ? turn?.encounterId : undefined) || mansionChanges(displayed, save?.turns ?? [])
+    : ""
   const specs = useMemo(() => {
     if (!scene || !files.ready) return null
     const play = async () => {
@@ -973,8 +981,14 @@ export function StagePlay(props: {
   const cues = useMemo(() => {
     const entrances = stage?.staging?.entrances ?? []
     const authored = entrances.flatMap((e) =>
-      e.when && e.from !== undefined && !cellar ? [{ ...e, from: e.from, speed: entrancePace(e.pace) ?? 0.9, sneak: e.pace === "sneak", here: false, ...when(text, e.when) }] : []
+      e.when && e.from !== undefined && !cellar && !hall ? [{ ...e, from: e.from, speed: entrancePace(e.pace) ?? 0.9, sneak: e.pace === "sneak", here: false, ...when(sceneId === "final-confrontation" ? introText : text, e.when) }] : []
     )
+    if (rising) {
+      const beats = wardens.map(staffBeat).filter(i => i >= 0)
+      const at = beats.length ? Math.min(...beats) : Math.max(0, paragraphs.length - 1)
+      for (const e of entrances) if (e.from && wardens.includes(e.cast))
+        authored.push({ ...e, from: e.from, speed: PACE.walk, sneak: false, here: false, at, s: 0 })
+    }
     // In the cellar a warning never brings the servants downstairs. An
     // explicit arrival fact puts them on stage even when no walk is told.
     if (staffHere) for (const e of entrances) {
@@ -992,12 +1006,12 @@ export function StagePlay(props: {
         const staged = entrances.find((e) => e.cast === cast)
         const pace = staged?.pace ?? (b.kind === "action" ? b.enters?.pace : undefined)
         return cast && b.kind === "action" && b.enters
-          ? [{ cast, from: staged?.from ?? (b.enters.from as string | [number, number]), when: "", shot: staged?.shot, speed: entrancePace(pace) ?? PACE.walk, sneak: pace === "sneak", here, at, s: sentenceOf(p.text, b.text) }]
+          ? [{ cast, from: staged?.from ?? (b.enters.from as string | [number, number]), via: staged?.via, when: "", shot: staged?.shot, speed: entrancePace(pace) ?? PACE.walk, sneak: pace === "sneak", here, at, s: sentenceOf(p.text, b.text) }]
           : []
       })
     )
     return [...authored.filter((e) => !told.some((t) => t.cast === e.cast)), ...told]
-  }, [stage, text, paragraphs, castOf, turn?.characters, cellar, staffHere, staffBeat, staffArriving])
+  }, [stage, text, paragraphs, castOf, turn?.characters, cellar, staffHere, staffBeat, staffArriving, hall, rising, sceneId, introText])
   const arriving = cues.find((e) => reached(e.at, e.s))
   // Who the game has taken out of this encounter, by cast id: the dead and those who fled. A round is built without
   // them, so each character's last appearance in the encounter says how they left.
@@ -1035,9 +1049,10 @@ export function StagePlay(props: {
       }
     // The drake shown here can be Eamon's likeness of a beast lost at the docks.
     if (speechScene || (mansion && sceneId === "death-to-the-murderer")) out.delete("forest-drake")
+    if (hall && !risen) for (const id of wardens) out.set(id, "absent")
     if (cellar && !staffHere) for (const id of cellarStaff) out.set(id, "absent")
     return out
-  }, [stage, save, turn, shown, speechScene, mansion, sceneId, cellar, staffHere])
+  }, [stage, save, turn, shown, speechScene, mansion, sceneId, cellar, staffHere, hall, risen])
   // Someone who goes while the turn is being told leaves at the paragraph that came with the news: the first new one
   // that names them. Anyone already gone when the turn was opened is simply not there.
   const [leftAt, setLeftAt] = useState<Record<string, number>>({})
@@ -1178,6 +1193,9 @@ export function StagePlay(props: {
     // the object before it is handed over.
     if (closingNow) for (const b of shown.story) take(b)
     else paragraphs.forEach((p, at) => p.beats.forEach((b) => b.kind === "action" && !toCome(at, sentenceOf(p.text, b.text)) && (!b.object || at < paragraph || choreographerRef.current?.hasHandedOver(b)) && take(b)))
+    if (changes.split(",").includes("key-on-altar")) {
+      for (const [actor, object] of out) if (object === "key") out.delete(actor)
+    }
     // Carried lit torches/lanterns from worldObjects show in hand when that cast member isn't holding another story prop.
     for (const src of extractedLighting?.sources ?? []) {
       if (!src.handProp || !src.carrierId) continue

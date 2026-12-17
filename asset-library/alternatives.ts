@@ -94,6 +94,12 @@ export function alternativeFor(set: string): Choice | undefined {
       description: "The curtained court and the covered market",
       load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_BLACK_MARKET }),
     }
+  if (LOOKS[set]?.undercity)
+    return {
+      id: "original", label: "Original", currentLabel: "Codex 6", previousId: "codex-6",
+      description: "The Catacombs and Forgotten Temple",
+      load: async () => ({ look: (await import("./looks-earlier")).originalSet(set) }),
+    }
   if (LOOKS[set]?.mansion)
     return {
       id: "original",

@@ -218,7 +218,7 @@ test("the gate keeps first-name figures, Clan Conflict, the Dragonbone Inn, the 
     assert.match((await standing("final-confrontation", party)) ?? "", /Joran[\s\S]*the shadows behind the altar/)
     // The catacombs, reached from the mansion's grounds.
     assert.match((await standing("into-the-catacombs", party)) ?? "", /powder kegs[\s\S]*the end of the fuse/)
-    assert.match((await standing("through-the-labyrinth", party)) ?? "", /two forks[\s\S]*the crystal runes/)
+    assert.match((await standing("through-the-labyrinth", party)) ?? "", /west spur[\s\S]*center path[\s\S]*east spur[\s\S]*the crystal runes/)
     assert.match((await standing("the-sealed-door", party)) ?? "", /black iron door[\s\S]*the black iron door/)
     assert.match((await standing("big-empty", party)) ?? "", /grey dust[\s\S]*the archway at the far end/)
   } finally {
@@ -266,5 +266,33 @@ test("positions are on the turn's characters, staged afresh where a new encounte
     assert.ok(at("milos-radan"))
   } finally {
     run.close()
+  }
+})
+
+test("underground arrivals keep the chosen crossing through a save and put Joran only in the confrontation", async () => {
+  const { undergroundChanges } = await import("../src/catacombs")
+  for (const stair of [false, true]) {
+    const run = await setup()
+    try {
+      const store = run.store
+      store.state!.adventure.currentEncounterId = store.current().encounterId = "the-hunt-for-the-assassin"
+      store.save()
+      const route = ["into-the-catacombs", "through-the-labyrinth", "the-sealed-door", ...(stair ? [] : ["big-empty"]), "forgotten-temple", "final-confrontation"]
+      for (const id of route) {
+        await advance(store, id)
+        const turn = store.current()
+        assert.equal(turn.encounterId, id)
+        const floor = await encounterFloor(id)
+        assert.ok(floor)
+        assert.deepEqual(turn.characters.map(c => c.position), placeCharacters(turn.characters, floor).map(c => c.position), id)
+        assert.equal(turn.characters.some(c => c.id === "joran-antonov"), id === "final-confrontation")
+      }
+      run.reopen()
+      const turns = run.store.state!.turns
+      assert.deepEqual(turns.slice(1).map(t => t.encounterId), route)
+      for (const t of turns.slice(-2)) assert.equal(undergroundChanges(t, turns), stair ? "priest-stair" : "")
+    } finally {
+      run.close()
+    }
   }
 })

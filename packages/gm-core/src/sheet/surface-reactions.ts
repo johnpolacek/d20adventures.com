@@ -306,6 +306,8 @@ export function activeSurfaces(args: {
 
   // 1. Static set hazards (unless suppressed/transformed by a dynamic surface's `replacesId`).
   for (const hazard of args.floor?.hazards ?? []) {
+    // The powder train is cold before ignition and after a snuff or blast.
+    if (args.encounterId === "into-the-catacombs" && hazard.id === "fire-patch" && args.state?.traps?.["into-the-catacombs:fire-patch"] !== "detected") continue
     const region = surfaceFromSetHazard(hazard, args.encounterId)
     if (!replaced.has(region.id) && !replaced.has(hazard.id)) {
       out.push(region)

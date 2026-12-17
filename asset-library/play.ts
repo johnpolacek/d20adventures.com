@@ -322,6 +322,10 @@ export async function playedSet(setSpec: unknown, look: Look) {
     const { dressHideout } = await import("./alternatives/silverhand-hideout")
     dressHideout(set)
   }
+  if (look.undercity) {
+    set.materials = { ...set.materials, ...structuredClone(look.undercity.materials) }
+    ;(await import("./alternatives/catacombs")).undercity(set, look.undercity.room)
+  }
   if (look.mansion) {
     set.materials = { ...set.materials, ...structuredClone(look.mansion.materials) }
     ;(await import("./alternatives/mansion")).mansionInterior(set, look.mansion.room)
@@ -366,6 +370,10 @@ export async function playedSet(setSpec: unknown, look: Look) {
 export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Look, opts?: { tier?: TierName | "auto"; changes?: string[] }) {
   const set = await playedSet(setSpec, look)
   const staging = structuredClone(stagingSpec) as StagingLike
+  if (look.undercity) {
+    const shot = (await import("./alternatives/catacombs")).visitUndercity(set, look.undercity.room, staging.id, opts?.changes ?? [])
+    if (shot) staging.shot = shot
+  }
   if (look.watchhouse && opts?.changes?.includes("loose-drain-grate:found")) {
     const pallet = set.objects.find(o => o.id === "pallet")
     if (pallet?.at) pallet.at = [pallet.at[0], pallet.at[1] - 1.26]

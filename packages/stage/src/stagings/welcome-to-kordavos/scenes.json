@@ -951,7 +951,7 @@
     "set": "realm-of-myr/catacombs-labyrinth",
     "staging": "through-the-labyrinth",
     "location": "The catacombs",
-    "where": "A rough-hewn cave under the city where the tunnel splits into two forks of dripping stone, a cold mist drifting out of them. Crystal-set runes glow faintly blue in the walls. The party stands in the cave; Eamon studies the runes on the east wall while Lady Astrid looks down the left-hand fork. The right fork runs off into darkness; the left bends twice and ends at a blank, seamless wall.",
+    "where": "A rough-hewn cave under the city. A short west spur opens on the far left. The center path bends left twice to a blank, seamless wall. The east spur runs off into darkness on the right. Eamon studies the crystal runes on the east wall.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -969,7 +969,7 @@
     "set": "realm-of-myr/catacombs-sealed-door",
     "staging": "the-sealed-door",
     "location": "The catacombs",
-    "where": "At the end of the left-hand tunnel the seamless wall has become a massive black iron door in a carved stone frame, glowing sigils pulsing on its face, frost on the floor before it. Eamon stands at the door; Lady Astrid is a step behind with her sword drawn. The party stands in the tunnel behind them.",
+    "where": "At the end of the winding center path the seamless wall has become a massive black iron door in a carved stone frame, glowing sigils pulsing on its face, frost on the floor before it. Eamon stands at the door; Lady Astrid is a step behind with her sword drawn. The party stands in the tunnel behind them.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -987,7 +987,7 @@
     "set": "realm-of-myr/catacombs-hall",
     "staging": "big-empty",
     "location": "The catacombs",
-    "where": "Beyond the iron door, a vast cavern whose roof is lost in the dark, its floor deep in fine grey dust. A single narrow archway glows blue at the far end. Lady Astrid has stepped out into the middle of the hall; Eamon stays back by the door with the party just inside it. The ancient dead lie hidden under the dust until they rise.",
+    "where": "Beyond the iron door, a vast cavern whose roof is lost in the dark, its floor deep in fine grey dust. A fallen colonnade skirts the left wall. A single narrow archway glows blue at the far end. Lady Astrid has stepped out into the middle of the hall; Eamon stays back by the door with the party just inside it. The ancient dead lie hidden under the dust until they rise.",
     "party": [
       "branka-stoneveil",
       "1749159962941",

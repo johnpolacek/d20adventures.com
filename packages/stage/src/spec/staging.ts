@@ -169,6 +169,7 @@ export const stagingSpecSchema = z
             cast: idName,
             when: z.string().min(3).max(120).optional(),
             from: z.union([idName, vec2]).optional(),
+            via: z.array(z.union([idName, vec2])).max(8).optional(),
             shot: idName.optional(),
             pace: z.enum(["prowl", "stroll", "walk", "hurry", "sneak"]).optional(),
           })

@@ -1,8 +1,31 @@
-import type { HazardRuntimeState } from "../sheet/hazards-state"
+import { emptyHazardState, type HazardRuntimeState, type TrapStatus } from "../sheet/hazards-state"
+
+// A lit fuse is a visible trap. Keep the floor's fire patch in sync even
+// when the round no longer repeats the scene fact, or a later save is loaded.
+export function settleFuse(encounter: string, state: HazardRuntimeState | undefined, facts: readonly { id: string }[]) {
+  if (encounter !== "into-the-catacombs") return state
+  const key = encounter + ":fire-patch"
+  const current = state?.traps?.[key]
+  if (current === "disarmed" || current === "sprung") return state
+  const has = (id: string) => facts.some(f => f.id === id)
+  const status: TrapStatus | undefined = has("powder-blast") ? "sprung" : has("fuse-out") ? "disarmed" : has("fuse-burning") ? "detected" : undefined
+  if (!status || status === current) return state
+  return { ...(state ?? emptyHazardState()), traps: { ...state?.traps, [key]: status } }
+}
 
 // A turn can be replayed long after a room was searched. Store only visible
 // changes in this encounter, never the adventure's undiscovered hazards.
 export function roomChanges(encounter: string, state?: Partial<HazardRuntimeState>) {
+  if (encounter === "into-the-catacombs") {
+    const trap = state?.traps?.[encounter + ":fire-patch"]
+    if (!trap || trap === "hidden") return {}
+    return { roomChanges: [trap === "disarmed" ? "fuse-out" : trap === "sprung" ? "powder-blast" : "fuse-burning"] }
+  }
+  if (encounter === "through-the-labyrinth" || encounter === "the-sealed-door") {
+    const id = encounter === "through-the-labyrinth" ? "shifting-tunnel-fork" : "ley-line-seal"
+    const progress = state?.puzzles?.[encounter + ":" + id]
+    return progress && progress.status !== "unsolved" ? { roomChanges: [id + ":" + progress.status] } : {}
+  }
   if (encounter !== "kordavos-watchhouse-cell" && encounter !== "the-wine-cellar" && encounter !== "thaddeus-blackthorns-private-chambers") return {}
   const changes: string[] = []
   const prefix = encounter + ":"

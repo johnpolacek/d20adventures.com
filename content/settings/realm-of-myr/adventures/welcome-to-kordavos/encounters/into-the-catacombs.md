@@ -48,6 +48,7 @@ This is a "Ticking Clock" encounter. The primary goal is to stop the explosion.
 - **Disarming:** A character can use an action to make a **DC 15 Sleight of Hand** or **Arcana** check to snuff the fuse. Using water or *Mage Hand* can also work creatively.
 
 **Holding the clock:**
+Record the settled scene fact `fuse-burning` only when the fuse catches. Replace it with `fuse-out` when snuffed or `powder-blast` on detonation. Keep the settled outcome even if the tender falls.
 - The fuse burns for 3 full rounds. Only a successful check or a clear creative answer snuffs it. Killing or driving off the cultist who tends it does not.
 - Once snuffed, the fuse stays out. The saboteurs have no flint or spare fuse to relight it, and no one narrates it hissing again.
 - Eamon helps only after a hero has tried the fuse. He never snuffs it first.

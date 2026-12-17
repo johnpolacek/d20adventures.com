@@ -1859,6 +1859,7 @@
       ],
       "label": "the bend in the left-hand tunnel"
     },
+    "sigils": { "at": [-5.4, -19.1], "label": "the ley-line sigils" },
     "wall": {
       "at": [
         -4.48,

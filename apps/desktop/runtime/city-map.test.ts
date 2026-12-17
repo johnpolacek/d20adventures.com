@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
-import { cityContext, withCityContext } from "@d20/gm-core/citymap"
+import { cityContext, trailPoints, withCityContext } from "@d20/gm-core/citymap"
 import type { Packs } from "./game"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
@@ -50,4 +50,16 @@ test("the GM is told Covert Cargo's pier is three miles up the river from Kordav
   const pier = cityContext(cargo.cityMap!, cargo.artifacts.encounters, "the-shipment") ?? ""
   assert.match(pier, /Here: The Forest Pier\./)
   assert.match(pier, /Kordavos, west, about 3 miles/)
+})
+
+test("the map draws the priest's stair only for a direct descent", () => {
+  const map = pack.cityMap!
+  const door = "sealed-door", temple = "forgotten-temple"
+  assert.deepEqual(trailPoints(map, [door], true), [[610, 500]])
+  assert.deepEqual(trailPoints(map, [door, "big-empty", temple], true), [[610, 500], [545, 555], [470, 600]])
+  assert.deepEqual(trailPoints(map, [door, temple], true), [[610, 500], [535, 487], [465, 533], [470, 600]])
+  // The GM knows both authored exits. The temple should not assume which one the party used.
+  const context = cityContext(map, pack.artifacts.encounters, temple) ?? ""
+  assert.match(context, /Keep to the route the party took/)
+  assert.doesNotMatch(context, /Back up the tunnel: The Big Empty/)
 })

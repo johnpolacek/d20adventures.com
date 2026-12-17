@@ -29,7 +29,7 @@ hotspots:
     label: "Pulsing Ley-Line Sigils"
     prompt: "Stabilize the pulsing ley-line feedback radiating from the runes beside the door"
     note: "Arcana DC 15 steadies the arcane feedback while Eamon unravels the ward."
-    at: [3.6, 1.8]
+    at: [-5.4, -19.1]
     radius: 1.6
     height: 1.8
 npcs:
@@ -83,7 +83,7 @@ Instead of Eamon doing it alone, have the party assist him.
 - **Athletics**: To physically brace the shifting stone frame.
 - **Persuasion/Intimidation**: To keep Eamon focused as the psychic weight of the door pushes back.
 
-The doorway holds no trap.
+The doorway holds no trap. When the priest-latch opens, record the settled scene fact `priest-stair`. Keep the iron door closed on that route.
 
 Each check is DC 15. One check per hero per round. Eamon makes no check of his own.
 

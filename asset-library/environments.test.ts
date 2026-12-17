@@ -655,3 +655,92 @@ test("the watchhouse keeps the party inside the bars and reveals the drain only 
       if (typeof file === "string" && file.startsWith("/stage/")) assert.ok(existsSync("public" + file), file)
   }
 })
+
+test("Kordavos underground uses one fork and one altar, preserving original hazards and cameras", async () => {
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  const forks = []
+  for (const id of ["catacombs-powder", "catacombs-labyrinth", "catacombs-sealed-door", "catacombs-hall", "forgotten-temple"]) {
+    const key = "realm-of-myr/" + id
+    const { look } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+    const base = await SETS[key]()
+    const original = parseSet(base)
+    const set = parseSet(await playedSet(base, look))
+    assert.deepEqual(set.shots, original.shots)
+    assert.deepEqual(set.marks, original.marks)
+    assert.ok(set.rooms[0].probe?.reflections)
+    assert.ok(set.rooms[0].spots?.length)
+    const { footprints } = buildSetGeometry(set, createStubLibrary(set.materials))
+    assert.ok(footprints.length > 10)
+    assert.deepEqual(extractSetHazards(set), extractSetHazards(original))
+    if (id.endsWith("labyrinth") || id.endsWith("door")) {
+      const bores = set.objects.filter((p) => p.type === "bore")
+      assert.equal(bores.length, 4)
+      forks.push({ bores, seed: set.seed, cave: set.objects.find((p) => p.type === "cave") })
+    }
+    assert.deepEqual(parseSet(await playedSet(base, (await alternativeFor(key)!.load()).look)), original)
+  }
+  assert.deepEqual(forks[0], forks[1])
+})
+
+test("Kordavos underground keeps the priest stair and its camera out of the sealed approach", async () => {
+  const { LOOKS } = await import("./looks")
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  const key = "realm-of-myr/catacombs-sealed-door"
+  const base = await SETS[key]()
+  const staging = await STAGINGS["welcome-to-kordavos/the-sealed-door"]()
+  for (const changes of [[], ["priest-stair"], ["ley-line-seal:failed"], ["ley-line-seal:solved"]]) {
+    const visit = await builtPlay(base, staging, LOOKS[key], { changes })
+    const set = parseSet(visit.set)
+    const stair = changes.includes("priest-stair")
+    assert.equal(
+      set.objects.some((p) => p.id === "priestStair"),
+      stair
+    )
+    assert.equal(visit.staging.shot, stair ? "stair" : "door")
+    assert.equal(!!set.shots.stair, stair)
+    buildSetGeometry(set, createStubLibrary(set.materials))
+  }
+})
+
+test("Kordavos underground restores the fuse, maze, stair and offering from each turn without mutating the room", async () => {
+  const { parseSet } = await import("@d20/stage/spec/build")
+  async function visit(id: string, changes: string[] = []) {
+    const staging = (await STAGINGS["welcome-to-kordavos/" + id]()) as StagingSpecInput
+    const base = await SETS[staging.set]()
+    const result = await builtPlay(base, staging, playedLook(staging.set)!, { changes })
+    return { room: parseSet(result.set), staging: result.staging as StagingSpecInput }
+  }
+  for (const state of ["unlit", "fuse-burning", "fuse-out", "powder-blast", "fuse-burning"]) {
+    const { room } = await visit("into-the-catacombs", [state])
+    assert.equal(
+      room.objects.some((o) => o.material === "ember"),
+      state === "fuse-burning"
+    )
+    assert.equal(
+      room.objects.some((o) => o.type === "box" && o.material === "ashlar" && o.at?.[1] === 0 && o.at?.[2] === 19),
+      state === "powder-blast"
+    )
+  }
+  const maze = await visit("through-the-labyrinth", ["shifting-tunnel-fork:solved"])
+  assert.equal(maze.staging.shot, "wall")
+  assert.equal(maze.room.crowd?.groups.length ?? 0, 0)
+  const empty = await visit("forgotten-temple")
+  const bypass = await visit("forgotten-temple", ["priest-stair"])
+  const final = await visit("final-confrontation")
+  const placed = await visit("final-confrontation", ["key-on-altar"])
+  assert.equal(empty.room.shots.landing, undefined)
+  assert.ok(bypass.room.shots.landing)
+  assert.deepEqual(empty.room.objects, final.room.objects)
+  assert.equal(
+    empty.staging.cast.some((c) => c.id === "joran-antonov"),
+    false
+  )
+  assert.equal(
+    final.staging.cast.some((c) => c.id === "joran-antonov"),
+    true
+  )
+  assert.equal(placed.room.objects.length, final.room.objects.length + 3)
+  assert.deepEqual((await visit("forgotten-temple")).room, empty.room)
+})

@@ -2,7 +2,7 @@
   "encounterId": "big-empty",
   "set": "realm-of-myr/catacombs-hall",
   "location": "The catacombs",
-  "where": "Beyond the iron door, a vast cavern whose roof is lost in the dark, its floor deep in fine grey dust. A single narrow archway glows blue at the far end. Lady Astrid has stepped out into the middle of the hall; Eamon stays back by the door with the party just inside it. The ancient dead lie hidden under the dust until they rise.",
+  "where": "Beyond the iron door, a vast cavern whose roof is lost in the dark, its floor deep in fine grey dust. A fallen colonnade skirts the left wall. A single narrow archway glows blue at the far end. Lady Astrid has stepped out into the middle of the hall; Eamon stays back by the door with the party just inside it. The ancient dead lie hidden under the dust until they rise.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -1.6, "z": 9.4 },
     { "id": "1749159962941", "name": "Lyra Silvanus", "x": -0.4, "z": 9.8 },

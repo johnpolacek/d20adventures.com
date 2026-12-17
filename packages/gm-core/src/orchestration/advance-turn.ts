@@ -19,6 +19,7 @@ import { isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/diff
 import { activeHotspots, hasActiveFoe, modeOf, nextModeContinuing } from "../sheet/encounter-mode"
 import { focusOn } from "../sheet/focus"
 import { awardHazardLoot, type HazardCharacter, hazardsWords, passiveScan } from "../sheet/hazards"
+import { settleFuse } from "../story/room-changes"
 import { revealedHotspotIds } from "../sheet/hazards-state"
 import { awardRoleplayInspiration, roleplayInspirationAwardSchema } from "../sheet/heroic-inspiration"
 import { noticeBeats, noticedOnArrival } from "../sheet/hiding"
@@ -383,6 +384,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       const beforeRound = isTransition && rest ? restedCharacters.filter((character) => !character.fled) : restedCharacters
       // Within the encounter, as the round ends, lasting spells and ground hazards do what they do at a turn's end or start
       // (Acid Arrow's burn, Spirit Guardians, fire/acid surfaces, timed surface decay), told after the round's story.
+      const settledHazards = settleFuse(turn.encounterId, adventure.hazards, nextSceneFacts)
       const turned = isTransition
         ? undefined
         : roundTurns({
@@ -391,7 +393,7 @@ export function createAdvanceTurn(ports: GmPorts) {
             roll: rollDie,
             rules: resolveDeathRules(artifacts.manifest.playerDeath, adventure.difficulty),
             floor,
-            hazards: adventure.hazards,
+            hazards: settledHazards,
             encounterId: turn.encounterId,
           })
       if (turned) nextWorldState = recordDeaths(nextWorldState, turned.characters, turn.encounterId, currentTurnOrder)
@@ -502,7 +504,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         characters = granted.characters as unknown as TurnCharacter[]
         scannedLootBeats.push(...granted.beats)
       }
-      const baseHazards = turned?.hazards ?? adventure.hazards
+      const baseHazards = turned?.hazards ?? settledHazards
       const nextHazards =
         scanned && (scanned.foundSecrets.length > 0 || scanned.detectedTraps.length > 0 || baseHazards) ? scanned.state : baseHazards
       // Advance elapsed adventure time (combat round 6s, exploration turn 60s, transition 10m, rest 1h/8h),

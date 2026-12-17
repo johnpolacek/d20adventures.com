@@ -4,7 +4,7 @@
 // Drawn from the setting's map file, showing only the places the party has reached, joined by the trail between them.
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { type Box, boxAround, type CityMap, centroid, districtBox, frameBox, type MapShape, type Point, placeAt, placeName } from "@d20/gm-core/citymap"
+import { type Box, boxAround, type CityMap, centroid, districtBox, frameBox, type MapShape, type Point, placeAt, placeName, trailPoints } from "@d20/gm-core/citymap"
 import { Button } from "../button"
 import { Presence, Swap } from "../presence"
 import { prefersReducedMotion } from "../motion"
@@ -77,10 +77,7 @@ export function CityMapView({
       .map((id, i) => [t.path[i], id])
       .filter(([a, b]) => visited.has(a) && visited.has(b))
   )
-  const steps = trail
-    .filter((id) => !below || byId[id]?.below)
-    .map((id) => placeAt(map, id))
-    .filter((p): p is Point => p !== null)
+  const steps = trailPoints(map, trail, below)
   const herePoint = placeAt(map, here)
   const clip = useId()
   const art = map.art

@@ -708,3 +708,15 @@ test("a cast member hidden before arrival can leave on the same set", () => {
   assert.ok(!onStage.has("owlbear"))
   c.dispose()
 })
+
+test("an entrance visits each waypoint before reaching its mark", async () => {
+  const { stage, moved } = mockStage()
+  const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
+  try {
+    c.sync(baseSnapshot({ cues: [{ cast: "owlbear", from: "trees", via: [[6, 7], [6, 5]], speed: 2.4, sneak: false, here: false, at: 0, s: 0 }] }))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    assert.deepEqual(moved.map(m => m.to), [[6, 7], [6, 5], [4, 4]])
+  } finally {
+    c.dispose()
+  }
+})

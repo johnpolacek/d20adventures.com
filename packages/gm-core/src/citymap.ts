@@ -58,8 +58,24 @@ export interface CityMap {
   landmarks: MapLandmark[]
   tunnels: Array<{ id: string; path: string[] }>
   // The tunnels under the city, drawn on their own: their name and the box their painting covers.
-  underground?: { name: string; box: Box }
+  underground?: {
+    name: string
+    box: Box
+    // Draw a bypass only when consecutive visits record that crossing.
+    bypasses?: Array<{ from: string; to: string; via: Point[] }>
+  }
   art?: { outer?: MapArt; underground?: MapArt; districts: Record<string, MapArt> }
+}
+
+export function trailPoints(map: CityMap, trail: string[], below = false): Point[] {
+  const underground = new Set(map.landmarks.filter(l => l.below).map(l => l.id))
+  return trail.flatMap((id, i) => {
+    if (below && !underground.has(id)) return []
+    const point = placeAt(map, id)
+    if (!point) return []
+    const crossing = map.underground?.bypasses?.find(b => b.from === trail[i - 1] && b.to === id)
+    return [...(crossing?.via ?? []), point]
+  })
 }
 
 // A place's spot: a landmark, a district's middle, or the middle of a road.
@@ -142,7 +158,9 @@ export function cityContext(map: CityMap, encounters: Encounters, encounterId: s
       const i = tunnel.path.indexOf(place)
       const back = tunnel.path[i - 1]
       const on = tunnel.path[i + 1]
-      if (back) lines.push(`- Back up the tunnel: ${placeName(map, back)}.`)
+      const alternate = map.underground?.bypasses?.some(b => b.to === place)
+      if (back && alternate) lines.push(`- The main tunnel leads back toward ${placeName(map, back)}. Keep to the route the party took.`)
+      else if (back) lines.push(`- Back up the tunnel: ${placeName(map, back)}.`)
       if (on) lines.push(`- On down the tunnel: ${placeName(map, on)}.`)
     }
   } else {
