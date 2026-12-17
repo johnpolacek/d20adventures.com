@@ -40,9 +40,9 @@ hotspots:
     height: 1.6
   - id: "brazier"
     kind: "place"
-    label: "Oskar & Waiting Travelers"
-    prompt: "Talk to Oskar Venn, the spice trader grumbling beside the gate brazier"
-    note: "Oskar Venn, a stout grey-bearded spice trader of the Saffron Road, and other travelers waiting since dawn mutter about festival surety law, the three-mark fee, and Blackthorn favoritism. Oskar chats readily and nudges lone travelers to introduce themselves and stand surety together."
+    label: "Waiting Travelers"
+    prompt: "Listen to the spice trader and travelers grumbling beside the gate brazier"
+    note: "Oskar Venn, a stout grey-bearded spice trader of the Saffron Road waiting in line behind the heroes, and other travelers waiting since dawn mutter about festival surety law, the three-mark fee, and Blackthorn favoritism."
     at: [3.9, 12.9]
     radius: 1.6
     height: 1.8
@@ -82,9 +82,7 @@ variants:
 
 {hero: 1749307435667} A halfling in a patchwork waistcoat works the line, trading a joke for every rumor.
 
-{place: ledger} Up at the table, a guard turns back a family three marks short of the fee. Wagons in Blackthorn colors roll past the whole line, waved through without a glance. A peddler who walks up to the table is marched back to the end of the line.
-
-{place: lineBack} Behind the lone travelers, a stout, grey-bearded spice trader in a plum doublet and brown travelling coat grumbles that he has stood here since dawn, then gives them an appraising grin: "Oskar Venn, Saffron Road spices. My guild writ covers my own carts, friends, not extra heads — and that sergeant won't budge on the surety law. If you lot came alone, you'd best introduce yourselves and agree on a company before you reach his table, unless you fancy sleeping outside the walls."
+{place: ledger} Up at the table, a guard turns back a family three marks short of the fee. Wagons in Blackthorn colors roll past the whole line, waved through without a glance. A peddler who walks up to the table is marched back to the end of the line. Behind the strangers in the line, a stout, grey-bearded spice trader in a plum doublet and brown travelling coat grumbles that he has stood here since dawn.
 
 The line will not move for a while. The only company is each other.
 
@@ -98,7 +96,7 @@ This scene is where the heroes meet, before anyone at the gate asks them anythin
 
 **Between the heroes.** Each hero shows something the others can notice and ask about: Branka's sigil, Milos's compass-star, Thalbern's river mud, Lyra's soaked books, Poppen's questions. Any other hero shows the detail their own paragraph in the intro gives. When one hero asks another about it, leave the answer to that hero. Never answer for them. A hero with no paragraph in the intro is shown the first time the story turns to them, with one detail of how they look.
 
-**Oskar Venn, icebreaker in the line.** Standing directly behind the heroes is Oskar Venn, a stout, grey-bearded spice trader of the Saffron Road (plum quilted doublet, brown travelling coat). He has waited since dawn and knows the South Gate routine by heart. His guild writ covers only himself and his carts, so he cannot stand surety for the heroes — instead he warmly breaks the ice and nudges the lone strangers in front of him to meet one another before they reach Garlan's table. If a hero talks to him, hangs back, or only watches the line, Oskar can chime in briefly in narration to answer them and steer the talk toward another hero nearby (noticing a visible detail like a sigil, soaked book, or road-mudded boots without speaking for that hero or revealing anything unseen). Keep him brief and secondary: he opens doors between the heroes, never joins their company, never chooses their company name, and never takes charge. Asked directly about the Blackthorn wagons, answer in narration: he grumbles that Blackthorn wheels have rolled past uninspected since dawn on orders from above, and has no idea what is under their lashed tarps.
+**Oskar Venn, icebreaker in the line (only if needed).** Standing in line behind the heroes is Oskar Venn, a stout, grey-bearded spice trader of the Saffron Road (plum quilted doublet, brown travelling coat). He has waited since dawn and holds a Saffron Road merchant-guild writ that covers only himself and his carts, so he cannot stand surety for the heroes. At the start of the scene he stays back in his place in line and lets the heroes strike up talk on their own. **Only if the party is not forming** — heroes are keeping to themselves, talking past one another, or staying aloof instead of banding together — have Oskar Venn step forward from the line behind them (naming "Oskar Venn" in narration) and warmly interject by assuming they are already an adventuring company together (e.g., mistaking them for a travelling company headed for the Festival, asking who is keeping their ledger or what their company is called) to break the ice and get them talking to each other. If a hero addresses him directly, he steps up and answers briefly in narration as Oskar Venn, notes his guild writ covers only his own carts, and steers them back toward the other lone travelers. Keep him brief and secondary: he never joins their company, never chooses their company name, and never takes charge. Asked directly about the Blackthorn wagons, answer in narration: he grumbles that Blackthorn wheels have rolled past uninspected since dawn on orders from above, and has no idea what is under their lashed tarps.
 
 **Things in the line to talk about.**
 - The family turned back three marks short. A hero may pay for them, and the family thanks them as it passes.

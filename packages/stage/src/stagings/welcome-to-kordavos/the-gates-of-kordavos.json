@@ -137,7 +137,7 @@
       "cast": [
         {
           "members": ["oskar"],
-          "position": 3
+          "position": 1
         }
       ]
     }
