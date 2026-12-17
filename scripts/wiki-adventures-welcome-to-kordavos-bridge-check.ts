@@ -188,14 +188,14 @@ function main() {
     ["morning-at-the-dragonbone", "realm-of-myr-dragonbone-inn-morning.json", ["frontDoor", "bar", "window", "hearth", "backroomDoor", "stairs"]],
     ["the-old-grand-library", "realm-of-myr-old-grand-library.json", ["readingTable", "stacks", "archiveDoor", "archiveTable", "cabinet", "globe", "entrance"]],
     ["the-silver-serpent-tavern", "realm-of-myr-silver-serpent-tavern.json", ["bar", "dockworkers", "seaMap", "quay", "door"]],
-    ["arrival-at-the-docks", "realm-of-myr-kordavos-docks.json", ["quay", "cargo", "gangway", "warehouse14"]],
+    ["arrival-at-the-docks", "realm-of-myr-kordavos-docks.json", ["quay", "cargo", "gangway", "warehouse14", "street"]],
     ["the-aftermath", "realm-of-myr-kordavos-docks-wrecked.json", ["deck", "cargo", "gangway"]],
     ["an-invitation", "realm-of-myr-kordavos-docks-wrecked.json", ["quay", "street"]],
     ["welcome-to-the-lower-districts", "realm-of-myr-kordavos-lower-districts.json", ["stall", "alleyMouth", "cart"]],
     ["beset-by-street-urchins", "realm-of-myr-kordavos-lower-districts.json", ["cart", "stall", "alleyMouth", "archway"]],
     ["finding-the-black-market", "realm-of-myr-kordavos-lower-districts.json", ["serpent", "sign", "stall", "archway"]],
     ["the-entrance-to-the-black-market", "realm-of-myr-kordavos-black-market.json", ["court", "doorway"]],
-    ["labyrinthine-stalls", "realm-of-myr-kordavos-black-market.json", ["grendar", "blades", "curios", "elven", "auction"]],
+    ["labyrinthine-stalls", "realm-of-myr-kordavos-black-market.json", ["grendar", "blades", "curios", "elven", "auction", "eastLane"]],
     ["the-auction-begins", "realm-of-myr-black-market-auction.json", ["lectern", "backRow", "frontRow"]],
     ["a-relic-of-old-valkara", "realm-of-myr-black-market-auction-relic.json", ["lectern", "backRow", "frontRow"]],
     ["the-winning-bid", "realm-of-myr-black-market-auction-sold.json", ["lectern", "sideExit"]],
@@ -244,6 +244,37 @@ function main() {
       assert.ok(placeIds.has(h.id), `${encounterId} hotspot "${h.id}" is missing from ${setPlanFile} places`)
     }
   }
+
+  // Multi-destination physical doors keep both targets while allowed and collapse cleanly when filtered to one.
+  for (const [encounterId, hotspotId, targets] of [
+    ["morning-at-the-dragonbone", "frontDoor", ["the-old-grand-library", "the-silver-serpent-tavern"]],
+    ["the-old-grand-library", "entrance", ["the-silver-serpent-tavern", "arrival-at-the-docks"]],
+    ["face-to-face-with-silverhand", "door", ["the-ambush", "entry-to-the-ball"]],
+    ["the-sealed-door", "wall", ["big-empty", "forgotten-temple"]],
+  ] as const) {
+    const enc = artifacts.encounters[encounterId]
+    const allOpen = activeHotspots(enc.hotspots, enc.transitions).find((h) => h.id === hotspotId)
+    assert.equal(allOpen?.to, targets.join(" or "), `${encounterId}.${hotspotId} should expose both legal exits`)
+    const secondOnly = activeHotspots(enc.hotspots, [{ toEncounterId: targets[1] }]).find((h) => h.id === hotspotId)
+    assert.equal(secondOnly?.to, targets[1], `${encounterId}.${hotspotId} should collapse to the sole allowed exit`)
+  }
+
+  // Watchhouse cell binds cellDoor as a named exit to the Dragonbone Inn while drainGrate stays hidden until found.
+  const watchhouse = artifacts.encounters["kordavos-watchhouse-cell"]
+  assert.ok(watchhouse, "missing kordavos-watchhouse-cell encounter")
+  const cellBefore = activeHotspots(watchhouse.hotspots, watchhouse.transitions)
+  assert.deepEqual(
+    cellBefore.map((h) => [h.id, h.kind, h.to]),
+    [["cellDoor", "exit", "the-dragonbone-inn"]]
+  )
+  const cellAfter = activeHotspots(watchhouse.hotspots, watchhouse.transitions, { flags: { "watchhouse.foundDrain": true } }, new Set(["drainGrate"]))
+  assert.deepEqual(
+    cellAfter.map((h) => [h.id, h.kind, h.to]),
+    [
+      ["cellDoor", "exit", "the-dragonbone-inn"],
+      ["drainGrate", "exit", "welcome-to-the-lower-districts"],
+    ]
+  )
 
   // Pilot merchants across Kordavos: validate stock, SRD auto-pricing, fixed-price locks, and buy/sell/haggle.
   const expectedMerchants: ReadonlyArray<{ encounterId: string; merchantId: string; npcId: string; fixedPrice: boolean }> = [

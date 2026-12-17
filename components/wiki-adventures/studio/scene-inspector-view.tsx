@@ -431,7 +431,7 @@ export function SceneInspectorView({
                           </div>
                           <div className="mt-1 text-xs text-(--up-muted)">“{hs.prompt}”</div>
                           {hs.note && <div className="mt-1 text-[11px] leading-4 text-(--up-faint)">{hs.note}</div>}
-                          {hs.to && <div className="mt-1 font-mono text-[10px] text-(--up-accent)">→ {hs.to}</div>}
+                          {hs.to && <div className="mt-1 font-mono text-[10px] text-(--up-accent)">→ {Array.isArray(hs.to) ? hs.to.join(" / ") : hs.to}</div>}
                         </button>
                       )
                     })}

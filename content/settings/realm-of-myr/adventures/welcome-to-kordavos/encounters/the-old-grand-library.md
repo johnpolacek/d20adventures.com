@@ -66,10 +66,12 @@ hotspots:
     height: 1.8
   - id: "entrance"
     kind: "exit"
-    label: "Leave for the Silver Serpent"
-    prompt: "Thank Sister Danica and head out toward the Silver Serpent Tavern"
-    note: "Exits the Old Grand Library toward the tavern where Joran was headed."
-    to: "the-silver-serpent-tavern"
+    label: "Leave the Library"
+    prompt: "Thank Sister Danica and head out toward the Silver Serpent Tavern or the Kordavos Docks"
+    note: "Exits the Old Grand Library — head to the Silver Serpent Tavern where Joran was bound (the-silver-serpent-tavern), or straight down to the Kordavos Docks (arrival-at-the-docks)."
+    to:
+      - "the-silver-serpent-tavern"
+      - "arrival-at-the-docks"
     at: [0.0, 8.6]
     radius: 2.0
     height: 2.4

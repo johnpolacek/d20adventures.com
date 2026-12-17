@@ -24,10 +24,11 @@ hotspots:
     radius: 2.0
     height: 1.8
   - id: "alleyMouth"
-    kind: "place"
+    kind: "exit"
     label: "Shadowed Alley Mouth"
-    prompt: "Peer down the narrow shadowed alley branching off the main street"
-    note: "Crooked tenements lean overhead; hooded figures watch passersby from the doorways."
+    prompt: "Push deeper into the crowded Lower Districts lane past the shadowed alley mouth"
+    note: "Crooked tenements lean overhead as the street narrows into the bustling alley where halfling urchins weave through the crowd."
+    to: "beset-by-street-urchins"
     at: [-3.6, -7.5]
     radius: 1.8
     height: 2.2

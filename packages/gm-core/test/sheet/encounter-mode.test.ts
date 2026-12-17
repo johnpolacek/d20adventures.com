@@ -387,3 +387,24 @@ test("in parallel exploration an answered or expired reaction resumes its NPC's 
   // While a reaction holds the turn, no hero can start a new beat in Open Spotlight either.
   assert.equal(canActInTurn({ mode: "exploration", characters, reaction: { ...offer, status: "offered" } }, "poppen", "open"), undefined)
 })
+
+test("activeHotspots filters multi-destination exits against legal transitions and flattens to a single string", () => {
+  const spots = [
+    { id: "frontDoor", kind: "exit" as const, label: "Front Door", prompt: "Step outside", to: ["library", "tavern"] },
+    { id: "hearth", kind: "prop" as const, label: "Hearth", prompt: "Inspect hearth" },
+  ]
+  const both = activeHotspots(spots, [{ toEncounterId: "library" }, { toEncounterId: "tavern" }])
+  assert.deepEqual(both.map((h) => [h.id, h.to]), [
+    ["frontDoor", "library or tavern"],
+    ["hearth", undefined],
+  ])
+
+  const onlyOne = activeHotspots(spots, [{ toEncounterId: "tavern" }])
+  assert.deepEqual(onlyOne.map((h) => [h.id, h.to]), [
+    ["frontDoor", "tavern"],
+    ["hearth", undefined],
+  ])
+
+  const noneAllowed = activeHotspots(spots, [{ toEncounterId: "docks" }])
+  assert.deepEqual(noneAllowed.map((h) => h.id), ["hearth"])
+})

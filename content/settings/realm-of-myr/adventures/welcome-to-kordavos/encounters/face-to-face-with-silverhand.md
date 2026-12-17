@@ -43,9 +43,11 @@ hotspots:
   - id: "door"
     kind: "exit"
     label: "Hideout Door"
-    prompt: "Wrap up the meeting and step out into the night lanes"
-    note: "Varchk sees the party out into the dark lanes toward the Dragonbone Inn."
-    to: "the-ambush"
+    prompt: "Wrap up the meeting and step out through the hideout door into the night"
+    note: "Varchk sees the party out — into the dark lanes toward the Dragonbone Inn (the-ambush), or safely on toward Blackthorn Manor (entry-to-the-ball) if you earned Silverhand's trust."
+    to:
+      - "the-ambush"
+      - "entry-to-the-ball"
     at: [-1.4, -0.8]
     radius: 1.6
     height: 2.3

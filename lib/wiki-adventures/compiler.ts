@@ -113,7 +113,7 @@ const commonFrontmatterSchema = z.object({
         label: z.string().min(1).max(80),
         prompt: z.string().min(1).max(200),
         note: z.string().max(400).optional(),
-        to: z.string().min(1).optional(),
+        to: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]).optional(),
         at: z.tuple([z.number(), z.number()]).optional(),
         radius: z.number().positive().max(20).optional(),
         height: z.number().positive().max(20).optional(),

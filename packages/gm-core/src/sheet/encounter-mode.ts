@@ -45,22 +45,40 @@ export type ActiveHotspot = {
   height?: number
 }
 
+export type AuthoredHotspot = Omit<ActiveHotspot, "to"> & {
+  to?: string | readonly string[]
+  hidden?: true
+  requires?: WorldCondition
+  focus?: true
+}
+
 /**
  * Filters an encounter's authored hotspots to those currently clickable: omits hidden clues, unmet world-state gates, and
- * disallowed exits. Whether one is a focus moment stays with the encounter (../sheet/focus).
+ * disallowed exits. Multi-destination doors (`to: string[]`) stay clickable while at least one destination is allowed,
+ * collapsing to a single `to` string when only one remains so Convex and stage payloads stay flat. Whether one is a
+ * focus moment stays with the encounter (../sheet/focus).
  */
 export function activeHotspots(
-  hotspots: readonly (ActiveHotspot & { hidden?: true; requires?: WorldCondition; focus?: true })[] | undefined,
+  hotspots: readonly AuthoredHotspot[] | undefined,
   allowedTransitions?: readonly { toEncounterId: string }[],
   worldState?: Partial<WorldState>,
   revealedIds?: ReadonlySet<string>
 ): ActiveHotspot[] {
   if (!hotspots?.length) return []
   const exits = allowedTransitions ? new Set(allowedTransitions.map((t) => t.toEncounterId)) : null
-  return hotspots.flatMap(({ hidden, requires, focus: _focus, ...spot }) => {
+  return hotspots.flatMap(({ hidden, requires, focus: _focus, to, ...spot }) => {
     if (hidden && !revealedIds?.has(spot.id)) return []
     if (requires && !evaluateCondition(worldState, requires)) return []
-    if (spot.kind === "exit" && spot.to && exits && !exits.has(spot.to)) return []
+    if (spot.kind === "exit" && to !== undefined) {
+      const targets = Array.isArray(to) ? to : [to]
+      const allowed = exits ? targets.filter((t) => exits.has(t)) : targets
+      if (!allowed.length) return []
+      return [{ ...spot, to: allowed.length === 1 ? allowed[0] : allowed.join(" or ") }]
+    }
+    if (to !== undefined) {
+      const joined = Array.isArray(to) ? to.join(" or ") : to
+      return [{ ...spot, to: joined }]
+    }
     return [spot]
   })
 }

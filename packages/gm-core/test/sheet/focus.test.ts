@@ -41,6 +41,11 @@ test("focusOn names a present NPC, an active hotspot or a way out, and keeps the
 test("an exit hotspot marked focus marks the way out it leads to", () => {
   const ways = focusWays([{ toEncounterId: "festival" }, { toEncounterId: "docks" }], { hotspots: [{ kind: "exit", to: "festival", focus: true }, { kind: "exit", to: "docks" }] })
   assert.deepEqual(ways, [{ toEncounterId: "festival", focus: true }, { toEncounterId: "docks" }])
+
+  const multi = focusWays([{ toEncounterId: "library" }, { toEncounterId: "tavern" }, { toEncounterId: "docks" }], {
+    hotspots: [{ kind: "exit", to: ["library", "tavern"], focus: true }],
+  })
+  assert.deepEqual(multi, [{ toEncounterId: "library", focus: true }, { toEncounterId: "tavern", focus: true }, { toEncounterId: "docks" }])
 })
 
 test("a focus moment gathers until every hero is in, then stays on the turn without gathering", () => {

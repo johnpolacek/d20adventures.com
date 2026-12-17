@@ -47,6 +47,15 @@ hotspots:
     at: [-18.6, 10.0]
     radius: 2.4
     height: 2.6
+  - id: "street"
+    kind: "exit"
+    label: "Back to the Silver Serpent"
+    prompt: "Step off the quay toward the dockside street to regroup at the Silver Serpent Tavern"
+    note: "Withdraws from the docks before approaching Warehouse 14 to ask around or regroup at the Silver Serpent Tavern."
+    to: "the-silver-serpent-tavern"
+    at: [10.5, 21.0]
+    radius: 2.4
+    height: 2.2
 variants:
   - when:
       flag: { id: "oathStone.reachedKordavos", equals: false }

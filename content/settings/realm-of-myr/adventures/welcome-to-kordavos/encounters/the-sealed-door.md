@@ -16,9 +16,11 @@ hotspots:
   - id: "wall"
     kind: "exit"
     label: "Warded Black-Iron Door"
-    prompt: "Assist Eamon in breaking the ley-line seal on the black-iron sanctum door"
-    note: "Skill challenge (DC 15 Arcana, Athletics, or Persuasion/Intimidation; 3 successes before 2 failures) to break the seal cleanly without alerting the undead beyond."
-    to: "big-empty"
+    prompt: "Assist Eamon in breaking the ley-line seal on the black-iron door, or inspect its carved relief for another latch"
+    note: "Breaking the ley-line seal (DC 15 Arcana, Athletics, or Persuasion/Intimidation; 3 successes before 2 failures) opens the way to big-empty; deciphering the hidden Valtor priest-latch behind the relief (Arcana/History DC 13 or Cleric/Wizard Acolyte/Sage option) opens a quiet service stair straight into forgotten-temple."
+    to:
+      - "big-empty"
+      - "forgotten-temple"
     at: [-4.48, -20.24]
     radius: 2.2
     height: 2.8

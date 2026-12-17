@@ -17,10 +17,11 @@ settableFlags: ["watchhouse.foundDrain"]
 factionEffects: ["city-watch"]
 hotspots:
   - id: "cellDoor"
-    kind: "prop"
+    kind: "exit"
     label: "Iron Cell Door"
-    prompt: "Examine the heavy iron-barred cell door and its brass tumbler lock"
-    note: "A sturdy watchhouse lock (Thieves' Tools DC 15, or opened silently with Captain Toma Kral's cell key)."
+    prompt: "Examine the iron-barred cell door, bargain with Captain Toma Kral for release, or test its brass tumbler lock"
+    note: "Paying bail, talking Toma Kral down, picking the watchhouse lock (Thieves' Tools DC 15), or using Toma's cell key gets the party back out toward the Dragonbone Inn."
+    to: "the-dragonbone-inn"
   - id: "drainGrate"
     kind: "exit"
     label: "Loose Sewer Drain Grate"

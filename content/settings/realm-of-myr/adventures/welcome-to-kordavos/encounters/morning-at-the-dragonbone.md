@@ -19,6 +19,9 @@ hotspots:
     label: "Front Door — Into Kordavos"
     prompt: "Head out the front door toward the Old Grand Library or the Silver Serpent Tavern"
     note: "The oak front door stands ajar in the dawn sun, opening onto Kordavos — choose whether to head first to the Old Grand Library (the-old-grand-library) or the Silver Serpent Tavern by the docks (the-silver-serpent-tavern)."
+    to:
+      - "the-old-grand-library"
+      - "the-silver-serpent-tavern"
     at: [0.6, 5.0]
     radius: 1.2
     height: 2.3

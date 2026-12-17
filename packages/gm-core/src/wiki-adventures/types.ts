@@ -156,8 +156,8 @@ export type RuntimeHotspot = {
   prompt: string
   // Short description handed to the GM so narration agrees with what is clickable on stage.
   note?: string
-  // For exits: the destination encounter id, shown only when a transition to it is allowed.
-  to?: string
+  // For exits: one or more destination encounter ids, shown only while at least one transition is allowed.
+  to?: string | string[]
   // Optional world-space [x, z] in metres when not anchored to a set mark of the same id.
   at?: [number, number]
   // Optional hit radius and height in metres for 3D raycasting / label height.

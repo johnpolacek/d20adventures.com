@@ -80,7 +80,14 @@ export function focusOn(
 }
 
 /** An encounter's ways out, each marked `focus` when it or the exit hotspot that leads to it is. */
-export function focusWays<W extends { toEncounterId: string; focus?: true }>(ways: readonly W[], encounter: { hotspots?: readonly { kind: string; to?: string; focus?: true }[] }): W[] {
-  const exits = new Set((encounter.hotspots ?? []).filter((spot) => spot.kind === "exit" && spot.focus && spot.to).map((spot) => spot.to))
+export function focusWays<W extends { toEncounterId: string; focus?: true }>(
+  ways: readonly W[],
+  encounter: { hotspots?: readonly { kind: string; to?: string | readonly string[]; focus?: true }[] }
+): W[] {
+  const exits = new Set<string>()
+  for (const spot of encounter.hotspots ?? []) {
+    if (spot.kind !== "exit" || !spot.focus || !spot.to) continue
+    for (const target of Array.isArray(spot.to) ? spot.to : [spot.to]) exits.add(target)
+  }
   return ways.map((way) => (exits.has(way.toEncounterId) && !way.focus ? { ...way, focus: true as const } : way))
 }

@@ -56,6 +56,15 @@ hotspots:
     at: [0.0, -33.8]
     radius: 2.2
     height: 2.5
+  - id: "eastLane"
+    kind: "exit"
+    label: "Curtained Side Passage"
+    prompt: "Weave through the quiet east passage to slip behind the auction curtain via a broker's favor or stealth"
+    note: "Persuasion or Stealth DC 13 slips behind the velvet auction curtain just as the Valkaran relic is unveiled."
+    to: "a-relic-of-old-valkara"
+    at: [4.0, -11.45]
+    radius: 2.0
+    height: 2.4
 npcs:
   - id: "grendel-one-eye"
     side: "none"
