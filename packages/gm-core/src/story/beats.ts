@@ -22,8 +22,8 @@ export type StorySound = (typeof SOUNDS)[number]
 export type Ready = (typeof READIES)[number]
 
 // Which step of the game wrote a beat, and for whom: an encounter's intro, a hero's reply, a roll and its outcome, an
-// NPC's turn, or the end of a round.
-export type StoryStep = "intro" | "reply" | "roll" | "npc" | "round"
+// NPC's turn, unprompted party banter, or the end of a round.
+export type StoryStep = "intro" | "reply" | "roll" | "npc" | "round" | "banter"
 export interface StoryBy {
   step: StoryStep
   character?: string
@@ -127,7 +127,7 @@ export const moveBeats = (by: StoryBy, character: string, walked: readonly { x: 
     : []
 
 const id = z.string().min(1).max(80)
-const by = z.object({ step: z.enum(["intro", "reply", "roll", "npc", "round"]), character: id.optional() })
+const by = z.object({ step: z.enum(["intro", "reply", "roll", "npc", "round", "banter"]), character: id.optional() })
 const harmSchema = z.array(
   z.object({ target: id, kind: z.enum(["damage", "healing"]), dice: z.array(z.number()), sides: z.number().optional(), bonus: z.number(), type: z.string().optional(), amount: z.number() })
 )

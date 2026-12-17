@@ -573,13 +573,13 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Approval and Banter",
-        note: "Engine-owned companion approval scores (-100 to 100 across Hostile / Wary / Neutral / Warm / Devoted bands) update through bounded per-turn patches (±10), show in the Quest Journal UI, shape companion dialogue tone, and trigger departure at or below -75.",
+        note: "Engine-owned companion approval scores (-100 to 100 across Hostile / Wary / Neutral / Warm / Devoted bands) update through bounded per-turn patches (±10), show in the Quest Journal UI, shape companion dialogue tone, trigger departure at or below -75, and drive unprompted exploration party banter (with cooldowns, pair rotation, and stranger-name safety) that feeds player suggestion chips without ever writing for human heroes.",
         milestones: [
           yes("The player can see each companion’s approval"),
           yes("Each companion keeps an approval score", 3),
           yes("Companions react to choices by their approval", 3),
           yes("A companion leaves at low approval", 3),
-          no("Party members talk among themselves unprompted", 8),
+          yes("Party members talk among themselves unprompted", 8),
         ],
       },
       {

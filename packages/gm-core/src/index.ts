@@ -19,6 +19,7 @@ import { createNarrativeGenerationService } from "./services/narrative-generatio
 import { createNpcTurnBranchService } from "./services/npc-turn-branch-service"
 import { createNpcTurnGenerationService } from "./services/npc-turn-generation-service"
 import { createNpcTurnService } from "./services/npc-turn-service"
+import { createPartyBanterService } from "./services/party-banter-service"
 import { createRollRequirementService } from "./services/roll-requirement-service"
 
 export type * from "./ports"
@@ -34,6 +35,7 @@ export function createGmCore(ports: GmPorts) {
     ...createNpcTurnBranchService(ports),
     ...createNpcTurnGenerationService(ports),
     ...createNpcTurnService(ports),
+    ...createPartyBanterService(ports),
     ...createRollRequirementService(ports),
     ...createGenerateAppearanceBackgroundAction(ports),
     ...createGenerateAttributesAction(ports),

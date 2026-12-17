@@ -19,6 +19,7 @@ import { isHumanPc, isOpenSpotlight, isParallelExploration, pendingHumanPcs, spo
 import { isFocusGathering } from "@d20/gm-core/sheet/focus"
 import { hitDiceOffered } from "@d20/gm-core/sheet/rest"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
+import { planPartyBanter } from "@d20/gm-core/story/banter"
 import { waitsOnAnswer } from "@d20/gm-core/story/turn"
 import { applyCharacterUpdates } from "../runtime/characters"
 import { adventureList, type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
@@ -350,6 +351,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     const scripted = (id?: string) => !!id && party.includes(id) && !ai.has(id)
     const chain = chainOf(plan)
     const hitDiceTaken = new Set<string>()
+    const banteredTurns = new Set<string>()
     let stage = plan
     let at = 0
     if (seedSaveOpt) {
@@ -453,7 +455,10 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
         }
       }
       let command: GameCommand
-      if (actor && scripted(actor.id) && actor.rollRequired && actor.rollResult === undefined) command = rollFor(stage, actor, turn)
+      if (!banteredTurns.has(turn._id) && planPartyBanter({ turn, worldState: state.adventure.worldState })) {
+        banteredTurns.add(turn._id)
+        command = { kind: "banter", turnId: turn._id }
+      } else if (actor && scripted(actor.id) && actor.rollRequired && actor.rollResult === undefined) command = rollFor(stage, actor, turn)
       else if (actor && scripted(actor.id) && !actor.hasReplied) command = await replyFor(stage, actor, turn)
       else if (turn.reaction && turn.reaction.answer === undefined) command = { kind: "react", turnId: turn._id, characterId: turn.reaction.offer.to, take: false }
       else command = { kind: "continue", turnId: turn._id }

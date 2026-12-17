@@ -11,6 +11,8 @@ export interface StoryCast {
   down?: boolean
   // Marked silent by the encounter: never speaks aloud. Any spoken line beat given to them is dropped.
   silent?: boolean
+  // AI-controlled party member: allowed to speak in unprompted party banter while human PCs are strictly never spoken for.
+  ai?: boolean
 }
 export interface StoryPlace {
   id: string
@@ -58,8 +60,12 @@ export function findPlace(scene: StoryScene, value: string | undefined): StoryPl
 }
 
 const isHero = (c: StoryCast | undefined) => c?.type === "pc"
-// A hero speaks only in their own reply. Any other step that gives a hero words is writing for the player.
-const maySpeak = (speaker: StoryCast, by: StoryBy) => !speaker.down && !speaker.silent && (!isHero(speaker) || (by.step === "reply" && by.character === speaker.id))
+// A human hero speaks only in their own reply. Any other step that gives a human hero words is writing for the player.
+// AI-controlled party members and non-PC companions may also speak during unprompted party banter.
+const maySpeak = (speaker: StoryCast, by: StoryBy) =>
+  !speaker.down &&
+  !speaker.silent &&
+  (!isHero(speaker) || (by.step === "reply" && by.character === speaker.id) || (by.step === "banter" && Boolean(speaker.ai)))
 
 // Spoken words without their quote marks. A line cut from before its speech tag ("We have a problem," she says) ends
 // on a full stop.

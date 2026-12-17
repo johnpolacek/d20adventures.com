@@ -6,7 +6,7 @@ const oneOf = <T extends string>(values: readonly [T, ...T[]]) => v.union(...val
 // A turn's story as labelled beats, as the GM core writes it (packages/gm-core/src/story/beats.ts).
 // `for` is the hero an NPC answers in parallel exploration, and `focus` the focus moment a beat belongs to.
 const by = v.object({
-  step: v.union(v.literal("intro"), v.literal("reply"), v.literal("roll"), v.literal("npc"), v.literal("round")),
+  step: v.union(v.literal("intro"), v.literal("reply"), v.literal("roll"), v.literal("npc"), v.literal("round"), v.literal("banter")),
   character: v.optional(v.string()),
   for: v.optional(v.string()),
   focus: v.optional(v.string()),
@@ -157,6 +157,16 @@ export const worldStateValidator = v.object({
     )
   ),
   inspirationAwards: v.optional(v.record(v.string(), v.array(v.string()))),
+  banterHistory: v.optional(
+    v.array(
+      v.object({
+        encounterId: v.string(),
+        turnOrder: v.number(),
+        speakers: v.array(v.string()),
+        topic: v.optional(v.string()),
+      })
+    )
+  ),
 })
 
 // A reaction offered to a player's hero mid-NPC turn (packages/gm-core/src/sheet/reactions.ts).

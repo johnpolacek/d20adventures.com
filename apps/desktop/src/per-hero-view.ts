@@ -56,7 +56,7 @@ export function isRelevantParagraph(
   if (inCombat) return true
   return beats.some((b) => {
     const priv = isBeatPrivate(b)
-    if (b.by.step === "intro" || b.by.step === "round" || !!b.by.focus) {
+    if (b.by.step === "intro" || b.by.step === "round" || b.by.step === "banter" || !!b.by.focus) {
       if (!priv) return true
       return namedIn(b).some((id) => mine.has(id))
     }

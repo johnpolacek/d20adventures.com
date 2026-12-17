@@ -148,6 +148,8 @@ export const commandSchema = z.discriminatedUnion("kind", [
   // Ends a hero's turn with no reply. Nothing is written into the story and the GM is not asked.
   z.object({ kind: z.literal("skip"), turnId: z.string(), characterId: z.string() }),
   z.object({ kind: z.literal("continue"), turnId: z.string() }),
+  // Unprompted party banter between present AI/recruited companions on arrival in an exploration scene.
+  z.object({ kind: z.literal("banter"), turnId: z.string() }),
   // A player's answer to a reaction offered to their hero, and their standing orders for when no answer comes.
   z.object({ kind: z.literal("react"), turnId: z.string(), characterId: z.string(), take: z.boolean() }),
   z.object({ kind: z.literal("orders"), turnId: z.string(), characterId: z.string(), orders: standingOrdersSchema }),
@@ -507,6 +509,10 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
     if (command.kind === "summonCommand") {
       const res = await core.commandSummon({ turnId: turn._id, summonId: command.summonId, command: command.command })
       if (!res.ok) throw new Error(res.reason)
+      return store.state
+    }
+    if (command.kind === "banter") {
+      await core.runPartyBanter({ turnId: turn._id })
       return store.state
     }
     const spotlight = store.state?.adventure.spotlight

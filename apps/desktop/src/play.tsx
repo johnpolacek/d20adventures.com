@@ -799,6 +799,13 @@ export function DesktopGame() {
         if (hosting) void act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "continue" } }))
         else void invoke({ kind: "continue", turnId }, "writing")
       }}
+      onBanter={
+        hosting
+          ? undefined
+          : async (turnId) => {
+              await invoke({ kind: "banter", turnId }, "writing")
+            }
+      }
       onEscape={onEscape}
       onError={onError}
       onStage={setStageState}

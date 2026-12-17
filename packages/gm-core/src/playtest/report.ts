@@ -345,7 +345,7 @@ export function detectSilentTurns(turns: readonly TurnRecord[]): SilentTurnFault
   for (const t of turns) {
     const reply = t.story.find((b) => b.kind === "reply")
     if (!reply || reply.kind !== "reply") continue
-    const hasOutcome = t.story.some((b) => b.kind !== "reply" && b.by.step !== "intro")
+    const hasOutcome = t.story.some((b) => b.kind !== "reply" && b.by.step !== "intro" && b.by.step !== "banter")
     if (!hasOutcome) {
       out.push({
         turn: t.order ?? 0,

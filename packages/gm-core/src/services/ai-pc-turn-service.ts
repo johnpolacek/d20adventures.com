@@ -173,7 +173,7 @@ For each suggestion give:
 
 Constraints:
 - Respond to what is happening now in the narrative. Name the people and things the character acts on.
-- When someone in the recent narrative just spoke to ${character.name} or asked them a question, answer that person directly.
+- When someone in the recent narrative just spoke to ${character.name} or asked them a question, answer that person directly. When traveling companions nearby just traded remarks or banter, one of the 3 choices may naturally chime in on what they said (never assuming a reply from them), while the other choices explore or act elsewhere in the scene.
 - Use only abilities, spells, skills, and equipment the character has. Spend or offer only coin the character has.
 - Heal or tend only someone the saved character state shows hurt, and claim no wound the character does not have.
 - Show concrete actions that others in the scene could observe.

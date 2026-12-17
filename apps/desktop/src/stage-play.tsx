@@ -17,6 +17,7 @@ import type { LevelUpChoices } from "@d20/gm-core/sheet/level-up"
 import type { RespecChoices } from "@d20/gm-core/sheet/respec"
 import type { SummonCommand } from "@d20/gm-core/sheet/summoned"
 import { metres } from "@d20/gm-core/sheet/space"
+import { planPartyBanter } from "@d20/gm-core/story/banter"
 import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
 import { heroEpiloguesOf } from "@d20/gm-core/story/epilogue"
 import { nameOf, rollSentence, storyNames, storyParagraphs } from "@d20/gm-core/story/render"
@@ -252,6 +253,8 @@ export function StagePlay(props: {
   // Replies offered on a hero's turn, which fill the reply box. Without it none are offered.
   onSuggest?: (turnId: string, characterId: string) => Promise<CardSuggestion[]>
   onContinue?: (turnId: string) => void
+  // Unprompted companion banter fired quietly after an exploration intro renders.
+  onBanter?: (turnId: string) => Promise<void>
   // A player's answer to a reaction offered to their hero in the middle of an NPC's turn. Without it the offer shows
   // who is deciding, with no buttons. Resolves to whether it was taken.
   onReact?: (turnId: string, characterId: string, take: boolean) => Promise<boolean>
@@ -1850,6 +1853,33 @@ export function StagePlay(props: {
     props.onRespec && latest && !inFight(latest) && respecHeroId
       ? latest.characters.find((c) => c.id === respecHeroId && c.type === "pc" && c.sheet && props.controls(c))
       : undefined
+  // Unprompted party banter: fires once per eligible exploration arrival behind the intro narration so companions
+  // naturally trade remarks before the player takes their turn, and refreshes suggestions afterward.
+  const banterRef = useRef(props.onBanter)
+  banterRef.current = props.onBanter
+  const banteredTurns = useRef(new Set<string>())
+  const [banterInFlight, setBanterInFlight] = useState<string | null>(null)
+  const banterEligibleTurnId = useMemo(() => {
+    if (!props.onBanter || past || ended || props.overlay || !latest || latest !== turn) return null
+    if (banteredTurns.current.has(latest._id)) return null
+    const planned = planPartyBanter({ turn: latest, worldState: save?.adventure.worldState })
+    return planned ? latest._id : null
+  }, [props.onBanter, past, ended, props.overlay, latest, turn, save?.adventure.worldState])
+  useEffect(() => {
+    if (!banterEligibleTurnId || !banterRef.current || banteredTurns.current.has(banterEligibleTurnId)) return
+    banteredTurns.current.add(banterEligibleTurnId)
+    let live = true
+    setBanterInFlight(banterEligibleTurnId)
+    void Promise.resolve(banterRef.current(banterEligibleTurnId))
+      .catch(() => {})
+      .finally(() => {
+        if (live) setBanterInFlight((cur) => (cur === banterEligibleTurnId ? null : cur))
+      })
+    return () => {
+      live = false
+    }
+  }, [banterEligibleTurnId])
+
   // Suggested replies are asked for once per hero's turn, as soon as it comes up with the game on screen, so they are
   // often there once the narration has been read. A request that fails twice offers none.
   const suggestRef = useRef(props.onSuggest)
@@ -1858,7 +1888,9 @@ export function StagePlay(props: {
   const [offered, setOffered] = useState<{ key: string; list: CardSuggestion[] } | null>(null)
   const holdTurn = turn?._id
   const holdActor = cardActor?.id
-  const holdKey = props.onSuggest && holdTurn && holdActor && !rr && !ended && !props.overlay ? `${holdTurn}:${holdActor}` : null
+  const banterCount = turn?.story.filter((b) => b.by.step === "banter").length ?? 0
+  const banterWaiting = Boolean(holdTurn && (banterInFlight === holdTurn || banterEligibleTurnId === holdTurn))
+  const holdKey = props.onSuggest && holdTurn && holdActor && !rr && !ended && !props.overlay && !banterWaiting ? `${holdTurn}:${holdActor}:${banterCount}` : null
   useEffect(() => {
     if (!holdKey || !holdTurn || !holdActor) return
     let live = true

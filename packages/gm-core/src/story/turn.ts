@@ -16,7 +16,7 @@ import { characterStory, nameOf, type StoryNames, storyNames, storyParagraphs, s
 type StoryTurn = {
   encounterId: string
   story: StoryBeat[]
-  characters: readonly { id: string; name: string; type?: string; gender?: string; hitPoints?: number; healthPercent?: number; silent?: boolean }[]
+  characters: readonly { id: string; name: string; type?: string; controlledBy?: string; gender?: string; hitPoints?: number; healthPercent?: number; silent?: boolean }[]
 }
 
 /**
@@ -43,6 +43,7 @@ export async function sceneFor(ports: GmPorts, turn: Omit<StoryTurn, "story">): 
       ...(c.gender ? { gender: c.gender } : {}),
       ...(isDown(c) ? { down: true } : {}),
       ...(c.silent ? { silent: true } : {}),
+      ...(c.controlledBy === "ai" ? { ai: true } : {}),
     })),
     ...(places?.length ? { places } : {}),
   }

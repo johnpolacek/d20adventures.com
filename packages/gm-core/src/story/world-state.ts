@@ -47,6 +47,13 @@ export type NpcGoalEntry = {
   updatedAtEncounterId?: string
 }
 
+export type BanterHistoryEntry = {
+  encounterId: string
+  turnOrder: number
+  speakers: string[]
+  topic?: string
+}
+
 export type WorldState = {
   /** Engine-observed NPC deaths keyed by canonical NPC sheet id (e.g. "npcs-1749181492795", "thaddeus-blackthorn"). */
   deadNpcs: Record<string, DeadNpcRecord>
@@ -66,6 +73,8 @@ export type WorldState = {
   npcGoals?: Record<string, NpcGoalEntry>
   /** Per-encounter roleplay Heroic Inspiration awards tracker (max 1 per hero per encounter, Phase 3.2). */
   inspirationAwards?: Record<string, string[]>
+  /** Unprompted party banter exchanges already played, for cooldowns and topic variety. */
+  banterHistory?: BanterHistoryEntry[]
 }
 
 export type WorldFlagDecl = {
@@ -198,6 +207,16 @@ export const worldStateSchema = z.object({
     )
     .optional(),
   inspirationAwards: z.record(z.string(), z.array(z.string())).optional(),
+  banterHistory: z
+    .array(
+      z.object({
+        encounterId: z.string().min(1),
+        turnOrder: z.number().int().min(0),
+        speakers: z.array(z.string().min(1)).min(1),
+        topic: z.string().optional(),
+      })
+    )
+    .optional(),
 })
 
 export const worldConditionSchema: z.ZodType<WorldCondition> = z.lazy(() =>
@@ -240,6 +259,7 @@ export function normalizeWorldState(raw?: Partial<WorldState> | null): WorldStat
     ...(raw.campTalks?.length ? { campTalks: [...raw.campTalks] } : {}),
     ...(raw.npcGoals && Object.keys(raw.npcGoals).length ? { npcGoals: { ...raw.npcGoals } } : {}),
     ...(raw.inspirationAwards && Object.keys(raw.inspirationAwards).length ? { inspirationAwards: { ...raw.inspirationAwards } } : {}),
+    ...(raw.banterHistory?.length ? { banterHistory: raw.banterHistory.map((b) => ({ ...b, speakers: [...b.speakers] })) } : {}),
   }
 }
 
@@ -254,7 +274,8 @@ export function isWorldStateEmpty(state?: Partial<WorldState> | null): boolean {
     Object.keys(state.approval ?? {}).length === 0 &&
     (state.campTalks?.length ?? 0) === 0 &&
     Object.keys(state.npcGoals ?? {}).length === 0 &&
-    Object.keys(state.inspirationAwards ?? {}).length === 0
+    Object.keys(state.inspirationAwards ?? {}).length === 0 &&
+    (state.banterHistory?.length ?? 0) === 0
   )
 }
 
@@ -491,6 +512,14 @@ export function mergeWorldState(
   const campTalks = [...(a.campTalks ?? []), ...(b.campTalks ?? [])]
   const npcGoals = { ...(a.npcGoals ?? {}), ...(b.npcGoals ?? {}) }
   const inspirationAwards = { ...(a.inspirationAwards ?? {}), ...(b.inspirationAwards ?? {}) }
+  const seenBanter = new Set<string>()
+  const banterHistory: BanterHistoryEntry[] = []
+  for (const entry of [...(a.banterHistory ?? []), ...(b.banterHistory ?? [])]) {
+    const key = `${entry.encounterId}:${entry.turnOrder}`
+    if (seenBanter.has(key)) continue
+    seenBanter.add(key)
+    banterHistory.push({ ...entry, speakers: [...entry.speakers] })
+  }
   return {
     // Preserve earlier death records first.
     deadNpcs: { ...b.deadNpcs, ...a.deadNpcs },
@@ -502,6 +531,7 @@ export function mergeWorldState(
     ...(campTalks.length ? { campTalks } : {}),
     ...(Object.keys(npcGoals).length ? { npcGoals } : {}),
     ...(Object.keys(inspirationAwards).length ? { inspirationAwards } : {}),
+    ...(banterHistory.length ? { banterHistory } : {}),
   }
 }
 
