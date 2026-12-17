@@ -8,6 +8,7 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 
 | Place and reviewed version | Last scores out of 10 | Next work |
 | --- | --- | --- |
+| [Face-to-Face with Silverhand](#face-to-face-with-silverhand-17-december-2026), Codex 6 | Unscored | Keep the light on the guard and near end of the table below the candle. Recheck with matched paintings. |
 | [The Ambush](#the-ambush-17-december-2026), Codex 6 | Unscored | Soften the reflection on the near parapet. Check both archers when their figures are ready. |
 | [Shadowing Silverhand](#silverhands-trail-16-december-2026), Codex 6 | Unscored | Break up the gutter reflection at the crossing. Check the scout and guards again when they have figures. |
 | [The Hideout](#silverhands-trail-16-december-2026), Codex 6 | Unscored | Compare the lantern spill and paving against matched paintings. Vary the size and shape of the stones near the door. |
@@ -22,6 +23,25 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 | [Silver Serpent Tavern](kordavos-waterfront.md), Codex 6 | Bar 6.2, hall 6.3 | Vary floor wear. Improve the brass, candle pools, serpent relief and shadows under boots and posts. |
 
 The Gates used an isometric rubric. The two square scenes now use the same rubric, each with its own cast and painted viewpoints. These scores guide the next review of each place. They measure different things across places.
+
+## Face-to-Face with Silverhand, 17 December 2026
+
+[Codex 6](/settings/realm-of-myr/assets?env=silverhand-hideout&view=stage&scene=welcome-to-kordavos/face-to-face-with-silverhand&look=codex-6&shot=room) plays inside the warehouse. Press B for [Original](/settings/realm-of-myr/assets?env=silverhand-hideout&view=stage&scene=welcome-to-kordavos/face-to-face-with-silverhand&look=original&shot=room). The waterfront exterior has its own look. Four party figures enter the room. Silverhand and Varchk retain their illustrated cards.
+
+The encounter illustration guided the light on the silver fingers, the small candle and the blue shadows. The seated captain wears a hood in the game. The illustration uses a different pose and camera, so all six views remain unscored.
+
+- **Room and table.** The entry lamp lights the party from behind. Light through shutter gaps crosses the empty chairs and meets the candle reflection on the oak. Reducing the lantern bloom and darkening the sailcloth helped the captain stand out.
+- **Silverhand.** The auction's closed leather case rests on its brass caps. The whiskey bottle has a continuous shoulder, open mouth and loose cork. The candle picks out both objects. Keep the silver hand cool when adjusting this light.
+- **Crates and guard.** Iron straps and bolts break up the stack under the shutter. One knee brace diverted Varchk's camera. Clearing the rear bay restored its original angle. The second pass left Varchk and Lyra too dark in three views. Redirecting two lights brought both above the visibility threshold.
+
+The final pass won all four blind comparisons against the first lighting pass and against Original. Preservation passed on all four. The guard and the near end of the table still compete with the candle. Check those highlights against matched paintings next.
+
+All 57 sight lines cleared. The same 35 of 60 straight walks cleared in both builds. Each camera used ten lights including three shadow spots and a probe with bounce and reflections. The verifier skips the cropped body in Varchk’s portrait. His face and armor were checked in the render.
+
+| Pass | Slowest Balanced FPS | Slowest High FPS | Peak calls | Peak triangles | Lowest cast light |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Game | 50.4 room | 39.9 room | 65 | 0.11M | 56 |
+| Motion | 58.9 room | 45.3 room | 92 | 0.25M | 55 |
 
 ## The Ambush, 17 December 2026
 

@@ -658,20 +658,22 @@ export const ORIGINAL_BLACK_MARKET: Look = {
   shots: LOOKS["realm-of-myr/kordavos-black-market"].shots,
 }
 
-function originalStreet(key: string): Look {
+function originalSet(key: string, box?: string): Look {
   const { params, open, shots } = LOOKS[key]
   return {
     buildId: "original",
     play: false,
-    params: { paint: "0", isowhole: "1", isohaze: "1", isobox: params.isobox },
+    params: { paint: "0", isowhole: "1", isohaze: "1", isobox: box ?? params.isobox },
     open, shots,
   }
 }
 
+export const ORIGINAL_HIDEOUT = originalSet("realm-of-myr/silverhand-hideout", "-3.2,-11,3.2,0")
+
 export const ORIGINAL_NIGHT_STREETS = {
-  "realm-of-myr/kordavos-ambush-lanes": originalStreet("realm-of-myr/kordavos-ambush-lanes"),
-  "realm-of-myr/kordavos-night-lanes": originalStreet("realm-of-myr/kordavos-night-lanes"),
-  "realm-of-myr/kordavos-waterfront": originalStreet("realm-of-myr/kordavos-waterfront"),
+  "realm-of-myr/kordavos-ambush-lanes": originalSet("realm-of-myr/kordavos-ambush-lanes"),
+  "realm-of-myr/kordavos-night-lanes": originalSet("realm-of-myr/kordavos-night-lanes"),
+  "realm-of-myr/kordavos-waterfront": originalSet("realm-of-myr/kordavos-waterfront"),
 }
 
 export const ORIGINAL_LOWER_DISTRICTS: Look = {

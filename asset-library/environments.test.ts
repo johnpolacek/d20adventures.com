@@ -54,19 +54,20 @@ test("the played Silver Serpent preserves the original tavern layout", async () 
   assert.deepEqual(base, saved)
 })
 
-test("Kordavos night scenes preserve the route, cast, weather and original look", async () => {
+test("Kordavos waterfront and alley scenes preserve the route, cast, weather and original look", async () => {
   const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
   const { createStubLibrary } = await import("@d20/stage/materials/library")
   const layout = (set: ReturnType<typeof parseSet>) => {
     const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
     return { footprints, anchors, marks: set.marks, shots: set.shots, camera: set.camera, paths: set.paths, crowd: set.crowd }
   }
-  for (const [suffix, scene, opening, fog, ambience] of [
-    ["ambush-lanes", "the-ambush", "lanes", 0.03, ["night", "wind"]],
-    ["night-lanes", "shadowing-silverhand", "lanes", 0.03, ["night", "wind"]],
-    ["waterfront", "the-hideout", "waterfront", 0.05, ["river", "night"]],
+  for (const [place, scene, opening, fog, ambience] of [
+    ["silverhand-hideout", "face-to-face-with-silverhand", "room", 0.024, ["hearth", "drip"]],
+    ["kordavos-ambush-lanes", "the-ambush", "lanes", 0.03, ["night", "wind"]],
+    ["kordavos-night-lanes", "shadowing-silverhand", "lanes", 0.03, ["night", "wind"]],
+    ["kordavos-waterfront", "the-hideout", "waterfront", 0.05, ["river", "night"]],
   ] as const) {
-    const key = `realm-of-myr/kordavos-${suffix}`
+    const key = `realm-of-myr/${place}`
     const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
     const base = await SETS[key]()
     const saved = structuredClone(base)
@@ -81,7 +82,21 @@ test("Kordavos night scenes preserve the route, cast, weather and original look"
     assert.deepEqual(layout(set), layout(before))
     assert.equal(set.atmosphere.fog.density, fog)
     assert.deepEqual(set.ambience, ambience)
-    if (suffix === "waterfront") {
+    if (place === "silverhand-hideout") {
+      assert.equal(before.rooms.length, 0)
+      const [room] = set.rooms
+      assert.equal(room.spots?.length, 3)
+      assert.ok(room.probe?.reflections)
+      assert.ok(room.lights.length + (room.spots?.length ?? 0) + 1 <= 10)
+      const furniture = (s: typeof set) => s.objects
+        .filter(p => ["chair", "table", "crate", "lantern"].includes(p.type))
+        .map(({ type, at, yaw }) => ({ type, at, yaw }))
+      assert.deepEqual(furniture(set), furniture(before))
+      assert.ok(set.objects.some(p => p.type === "beam" && p.material === "leatherRed"))
+      assert.ok(set.objects.some(p => p.type === "lathe" && p.material === "whiskey"))
+      assert.deepEqual(set.objects.find(p => p.material === "cork")?.at, before.objects.find(p => p.material === "cork")?.at)
+    }
+    if (place === "kordavos-waterfront") {
       assert.equal(before.materials.rustIron.type, "metal")
       assert.equal(set.materials.rustIron.type, "image")
       const positions = (type: string, material?: string) => set.objects
@@ -98,7 +113,7 @@ test("Kordavos night scenes preserve the route, cast, weather and original look"
     assert.deepEqual(played.shots, staging.shots)
     assert.deepEqual(cast(played), cast(staging))
     assert.deepEqual(played.exits, staging.exits)
-    if (suffix === "ambush-lanes") {
+    if (place === "kordavos-ambush-lanes") {
       const shafts = (s: typeof set) => s.objects.filter(p => p.type === "beam" && p.material === "arrowShaft")
       assert.equal(shafts(set).length, 2)
       assert.deepEqual(shafts(set), shafts(before))

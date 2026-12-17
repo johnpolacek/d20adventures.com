@@ -22,6 +22,7 @@ export interface Look {
   blackMarket?: Record<string, MaterialSpec>
   lowerDistricts?: Record<string, MaterialSpec>
   nightLanes?: boolean
+  silverhandHideout?: Record<string, MaterialSpec>
   ambushLanes?: boolean
   waterfront?: { rustIron: MaterialSpec }
   harvestSquare?: Record<string, MaterialSpec>
@@ -987,6 +988,62 @@ export const LOOKS: Record<string, Look> = {
       crossing: { iso: "7.59,-1.26,13.62,56", isoat: "-0.8,-26,1.9" },
       sideAlley: { iso: "-90,-0.92,12.4,56", isoat: "14,-6,1.8" },
       bridge: { iso: "2.45,-9.72,14.22,58", isoat: "0,-46,4" },
+    },
+  },
+  "realm-of-myr/silverhand-hideout": {
+    buildId: "codex-6",
+    play: true,
+    tint: NIGHT_PARTY,
+    params: {
+      paint: "0", isowhole: "1", isohaze: "1",
+      isolight: "1.17", isofill: "0", isovignette: "0.32", figenv: "0.64",
+      figrim: "94d2dd,0.28", dof: "off", bloom: "on",
+    },
+    atmosphere: {
+      sun: { intensity: 0 }, hemisphere: { intensity: 0 },
+      fog: { color: "#233641", density: 0.024, start: 4 }, glow: "#ffc479",
+    },
+    roomLights: [interiorLighting({
+      fixtures: [
+        // The entry lamp washes the party. Light leaking through the boards crosses the captain's chair.
+        { kind: "overhead", at: [-0.6, 1.79, -1.02], target: [0.2, 0.68, -3.8], intensity: 7, distance: 6, color: "#ffbe7e" },
+        { kind: "wall", at: [-2.96, 2.04, -7.7], target: [0.3, 0.95, -8.58], intensity: 24, distance: 6, color: "#77dbf0" },
+        { kind: "wall", at: [0.69, 1.8, -10.36], target: [0.58, 1.42, -11], intensity: 1.1, distance: 2.5, color: "#ffae51" },
+      ],
+      lights: [
+        { at: [-0.12, 1.02, -7.64], color: "#ffb659", intensity: 0.56, distance: 2.5 },
+        { at: [1.83, 1.52, -8.68], color: "#ffc68b", intensity: 4.4, distance: 3.2 },
+        { at: [0.69, 2.04, -7.58], color: "#56cfe4", intensity: 7.6, distance: 4.2 },
+        { at: [1.67, 1.65, -4.36], color: "#7dbbcc", intensity: 6.3, distance: 5.6 },
+        { at: [-1.47, 1.64, -1.8], color: "#98d2ed", intensity: 4.4, distance: 5.3 },
+        { at: [-0.48, 1.58, -4.52], color: "#ffc788", intensity: 5.1, distance: 4.2 },
+      ],
+      bounce: 0.74,
+    })],
+    silverhandHideout: {
+      timber: { type: "painted", map: "/stage/textures/wood-hewn.jpg", tint: "#977555", size: [0.36, 1.54], plank: [0, 40], wear: 1.75, relief: 0.024 },
+      table: { type: "painted", map: "/stage/textures/wood-hewn.jpg", tint: "#af855b", size: [0.48, 1.5], plank: [0.25, 4.4], wear: 1.92, relief: 0.022, roughness: 0.65, clearcoat: 0.35, clearcoatRoughness: 0.35 },
+      crate: { type: "painted", map: "/stage/textures/crate-oak.jpg", tint: "#c29a75", size: [0.65, 1.1], plank: [0.18, 1.3], nails: 0.8, relief: 0.025 },
+      crateDark: { type: "painted", map: "/stage/textures/wood-hewn.jpg", tint: "#825e41", size: [0.36, 1.1], plank: [0, 40], wear: 1.65, relief: 0.019 },
+      leatherRed: { type: "image", map: "/stage/textures/rust-coarse.jpg", tint: "#90482e", size: [0.24, 0.24], roughness: 0.58, shade: true },
+    },
+    surfaces: {
+      deck: { tint: "#99826d", grime: 0.88, nails: 0.83, wear: 1.7, relief: 0.038 },
+      weatherboard: { tint: "#9e907f", grime: 0.94, wear: 1.65, relief: 0.035 },
+      ceilingBoards: { grime: 1.1, tint: "#716453" },
+      whiskey: { color: "#301707", roughness: 0.13 },
+      windowLit: { emissive: "#9de5ff", emissiveIntensity: 1.25 },
+      flame: { emissive: "#ffc176", emissiveIntensity: 1.8 },
+      lamp: { emissive: "#ffbc5e", emissiveIntensity: 2.8 },
+      candleFlame: { emissive: "#ffcc74", emissiveIntensity: 6.5 },
+      brass: { color: "#b58a52", metalness: 0.79, roughness: 0.35 },
+      linen: { map: "/stage/textures/sail-canvas.jpg", color: "#403f3a", amp: 0.01 },
+    },
+    open: "room",
+    shots: {
+      room: { iso: "3.62,4.33,7.94,44", isoat: "0,-8.6,1" },
+      table: { iso: "-16.70,12.16,4.27,50", isoat: "0.3,-7.4,0.8" },
+      crates: { iso: "-128.29,5.90,4.87,54", isoat: "2.8,-3,1" },
     },
   },
   "realm-of-myr/kordavos-ambush-lanes": {

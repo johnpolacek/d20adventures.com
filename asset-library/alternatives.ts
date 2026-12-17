@@ -94,6 +94,15 @@ export function alternativeFor(set: string): Choice | undefined {
       description: "The curtained court and the covered market",
       load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_BLACK_MARKET }),
     }
+  if (set === "realm-of-myr/silverhand-hideout")
+    return {
+      id: "original",
+      label: "Original",
+      currentLabel: "Codex 6",
+      previousId: "codex-6",
+      description: "The candlelit meeting inside Silverhand's warehouse",
+      load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_HIDEOUT }),
+    }
   if (set === "realm-of-myr/kordavos-ambush-lanes" || set === "realm-of-myr/kordavos-night-lanes" || set === "realm-of-myr/kordavos-waterfront")
     return {
       id: "original",
