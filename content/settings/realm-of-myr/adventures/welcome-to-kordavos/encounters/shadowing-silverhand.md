@@ -10,16 +10,66 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "lower-districts"
 landmark: "kordavos/lower-districts"
+mode: "exploration"
 lighting: "dark"
 roundBudget: 3
+hotspots:
+  - id: "doorway"
+    kind: "place"
+    label: "Dark Doorway"
+    prompt: "Slip into the shadowed doorway to stay out of sight as Silverhand's scouts glance back"
+    note: "Deep timber doorway shadows offering cover for a quiet tail (Stealth DC 14)."
+    at: [-2.5, 2.6]
+    radius: 1.6
+    height: 2.2
+  - id: "sideAlley"
+    kind: "place"
+    label: "East Side Alley"
+    prompt: "Duck down the narrow east side alley to parallel Silverhand's group unseen"
+    note: "A dim side lane branching off before the crossing, useful for flanking or staying out of Kaeleth's line of sight (Stealth DC 14)."
+    at: [6.5, -6.0]
+    radius: 1.8
+    height: 2.2
+  - id: "crossing"
+    kind: "exit"
+    label: "The Crossing (Parley)"
+    prompt: "Step out into the lantern-lit crossing to hail Silverhand openly and request a parley"
+    note: "Kaeleth watches the trail from this corner; stepping out openly to parley (Persuasion DC 13) skips straight to speaking with Silverhand, while pushing past draws Varchk."
+    to: "face-to-face-with-silverhand"
+    at: [0.0, -22.0]
+    radius: 2.0
+    height: 2.2
+  - id: "eastAlley"
+    kind: "place"
+    label: "Cross-Lane Shadows"
+    prompt: "Pause at the shadowed corner of the east cross-lane to read the guards' movements"
+    note: "Varchk and Kaeleth watch the crossing closely; pushing too close earns a stern warning before blows are struck."
+    at: [9.0, -22.0]
+    radius: 1.8
+    height: 2.2
+  - id: "beyond"
+    kind: "exit"
+    label: "Archway Toward the Docks"
+    prompt: "Keep trailing Silverhand's entourage under the bridge-house archway toward the waterfront"
+    note: "The night trail runs beyond the crossing toward the misty docks and Silverhand's warehouse hideout."
+    to: "the-hideout"
+    at: [0.0, -54.0]
+    radius: 2.2
+    height: 2.6
 npcs:
   - id: "silverhand"
+    side: "none"
+    waits: true
     behavior: "Cunning, enigmatic, and stealthy. Silverhand is always two steps ahead, calculating his movements precisely to avoid detection."
   - id: "aldith"
+    side: "none"
     behavior: "Varchk, Silverhand's half-orc bodyguard. Walks a step behind his master, stoic and loyal, and turns back to block an alley against anyone he catches following. Never repeats a passive glaring or blocking turn: once he has warned the heroes, if they press on he closes in with a second guard to force them back while Silverhand slips away."
   - id: "kaelen"
+    side: "none"
     behavior: "Kaeleth, Silverhand's scout and a mage. Drops back at each corner to watch the trail for followers, and slips word to Silverhand when she spots one."
   - id: "silverhand-representative"
+    side: "none"
+    waits: true
     behavior: "Walks just behind Silverhand, clutching the map case. Flees with it at the first sign of trouble."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726462025424"
 ---

@@ -10,10 +10,45 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
+mode: "exploration"
 lighting: "dark"
 roundBudget: 2
+hotspots:
+  - id: "grate"
+    kind: "prop"
+    label: "Sealed Drainage Grate"
+    prompt: "Inspect the ivy-choked iron drainage grate pulsing with Valkaran runes"
+    note: "Sealed tight by mortal Valkaran warding script reading 'Shut to all but the Cowl' — resists force and picks until Eamon arrives to unravel it."
+    at: [22.4, -9.4]
+    radius: 2.0
+    height: 1.8
+  - id: "balconyBelow"
+    kind: "place"
+    label: "Balcony Drop & Rope"
+    prompt: "Check the rope hanging from the ballroom balcony down into the moonlit garden"
+    note: "Guards above haul the rope up once the party is down and keep every inner stair and mansion door sealed."
+    at: [16.4, -13.6]
+    radius: 1.8
+    height: 2.2
+  - id: "garden"
+    kind: "place"
+    label: "Moonlit Garden Hedges"
+    prompt: "Search the gravel paths and cypress hedges for cloak scraps or tracks left by the assassin"
+    note: "Survival or Investigation DC 13 traces the assassin's hurried path straight across the flower beds to the east-wall grate."
+    at: [18.0, 0.0]
+    radius: 2.0
+    height: 1.8
+  - id: "gates"
+    kind: "place"
+    label: "Locked Garden Gates"
+    prompt: "Check the iron service gate along the high walled perimeter of the garden"
+    note: "Already barred for the ball; the assassin never reached the festival streets and fled beneath the drain grate instead."
+    at: [-6.0, 20.6]
+    radius: 2.0
+    height: 2.4
 npcs:
   - id: "covenant-assassin"
+    leavesInIntro: true
     behavior: "Already through the grate and gone when the scene opens. Takes no turn and is not seen again."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726797856154"
 ---

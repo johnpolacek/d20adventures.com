@@ -10,16 +10,53 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
+mode: "exploration"
 lighting: "bright"
 roundBudget: 1
+hotspots:
+  - id: "stage"
+    kind: "place"
+    label: "Thaddeus's Stage"
+    prompt: "Watch Lord Thaddeus Blackthorn address the ballroom from the raised stage"
+    note: "Thaddeus speaks triumphantly on the dais while Eamon stands close by; pushing onto the stage draws household guards."
+    at: [0.0, -19.8]
+    radius: 2.2
+    height: 2.8
+  - id: "cage"
+    kind: "prop"
+    label: "Caged Forest Drake"
+    prompt: "Study the iron-caged Forest Drake unveiled behind the red curtain"
+    note: "Locked and watched by Blackthorn household guards (or an intricate illusion woven by Eamon if the drake was lost or slain at the docks)."
+    at: [-3.4, -20.6]
+    radius: 2.0
+    height: 3.2
+  - id: "balconyDoor"
+    kind: "place"
+    label: "Balcony Curtains"
+    prompt: "Edge toward the east balcony doors and curtains to watch the rafters and exits"
+    note: "Stealth DC 13 lets a watchful hero position near the east terrace doors as applause swells across the hall."
+    at: [8.0, -8.0]
+    radius: 1.8
+    height: 2.4
+  - id: "entrance"
+    kind: "place"
+    label: "Grand Ballroom Doors"
+    prompt: "Watch Seraphina Valtor slip quietly out through the guarded ballroom doors"
+    note: "Household guards hold the doors while Thaddeus speaks; Seraphina slips out once as the curtain draws back."
+    at: [0.0, 6.6]
+    radius: 2.0
+    height: 2.4
 npcs:
   - id: "thaddeus-blackthorn"
+    side: "none"
     behavior: "Proud and triumphant on the stage. Gives his speech and unveils the Forest Drake, basking in the crowd's awe. Astrid is his sister and their parents are long dead."
     limits:
       - "Admits nothing about the Key, the crate, Mikhail Antonov or his house's past."
   - id: "eamon"
+    side: "none"
     behavior: "Stands near the stage with the Blackthorn household. If the Forest Drake was lost or killed, conjures a lifelike illusion of it when the curtain draws back."
   - id: "seraphina-valtor"
+    side: "none"
     silent: true
     behavior: "Stands at the back of the crowd and does not applaud. Slips out through the side doors once, as the curtain draws back."
     limits:

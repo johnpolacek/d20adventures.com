@@ -10,10 +10,47 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
+mode: "exploration"
 lighting: "bright"
 roundBudget: 2
+hotspots:
+  - id: "stage"
+    kind: "place"
+    label: "Fallen Thaddeus"
+    prompt: "Rush up onto the stage to Thaddeus Blackthorn's side before the poison claims him"
+    note: "Thaddeus gasps for Astrid and dies at round 1's end (nothing saves him); a hero at his side in round 1 may lift his black-iron onyx key unseen (Sleight of Hand DC 10) before Astrid arrives."
+    at: [0.0, -19.8]
+    radius: 2.2
+    height: 2.8
+  - id: "balconyDoor"
+    kind: "exit"
+    label: "Balcony Doors"
+    prompt: "Cut through the open glazed doors to the east balcony ahead of the panicking crowd"
+    note: "Stealth or Acrobatics DC 13 keeps eyes on the assassin's drop into the dark walled garden below."
+    to: "the-chase"
+    at: [8.0, -8.0]
+    radius: 1.8
+    height: 2.4
+  - id: "balcony"
+    kind: "exit"
+    label: "Swinging Rope on the Balcony"
+    prompt: "Race onto the moonlit balcony and follow the assassin's rope down into the garden"
+    note: "The assassin is already down among the hedges; climbing the rope leads straight into the garden chase."
+    to: "the-chase"
+    at: [10.9, -8.0]
+    radius: 1.8
+    height: 2.2
+  - id: "entrance"
+    kind: "place"
+    label: "Barred Mansion Doors"
+    prompt: "Check the grand ballroom doors as Blackthorn guards lock down the house"
+    note: "House guards bar every inner door and stair into the mansion and urge the party out to the garden."
+    at: [0.0, 6.6]
+    radius: 2.0
+    height: 2.4
 npcs:
   - id: "covenant-assassin"
+    leavesInIntro: true
     behavior: "Strikes once with a poisoned blade, then goes over the balcony by rope and is gone into the dark garden. Takes no further turn and is not seen again in this scene."
   - id: "thaddeus-blackthorn"
     side: "none"
@@ -21,6 +58,20 @@ npcs:
     limits:
       - "Nothing saves him."
       - "Confesses nothing about Mikhail Antonov or the Key."
+pockets:
+  - id: "thaddeus-onyx-key"
+    npcId: "thaddeus-blackthorn"
+    name: "Thaddeus's Onyx Key"
+    kind: "pack"
+    packEntry:
+      id: "thaddeus-onyx-key"
+      kind: "custom"
+      name: "Thaddeus's Onyx Key"
+      description: "A faintly enchanted black-iron key with an onyx head lifted from Lord Thaddeus's belt — opens his desk and the cellar vault."
+      valueCp: 500
+    dc: 10
+    severity: "petty"
+    note: "Hangs at Thaddeus's belt during round 1 before Lady Astrid claims it from his body."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726789587556"
 ---
 

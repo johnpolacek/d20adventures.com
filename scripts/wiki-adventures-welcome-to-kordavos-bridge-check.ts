@@ -26,10 +26,10 @@ function main() {
   // Reasons a created hero may have come to Kordavos, offered in the hero creator.
   assert.equal(artifacts.manifest.heroHooks?.length, 9)
   assert.match(artifacts.manifest.heroHooks?.[0] ?? "", /^Bringing an offering to the Church of Valkara/)
-  assert.equal(Object.keys(artifacts.encounters).length, 49)
-  assert.equal(Object.keys(artifacts.characterSheets.npcs).length, 54)
+  assert.equal(Object.keys(artifacts.encounters).length, 50)
+  assert.equal(Object.keys(artifacts.characterSheets.npcs).length, 55)
   assert.equal(Object.keys(artifacts.characterSheets.premadeCharacters).length, 9)
-  assert.equal(artifacts.graph.encounterTransitions.length, 62)
+  assert.equal(artifacts.graph.encounterTransitions.length, 77)
   // The heroes wait in the line, then meet Garlan at its front, then enter the festival. Caught anywhere in the
   // mansion's rooms, or back in the hall, they are taken to the ballroom for the speech.
   for (const [from, to] of [
@@ -159,13 +159,17 @@ function main() {
     ["the-aftermath", "realm-of-myr-kordavos-docks-wrecked.json", ["deck", "cargo", "gangway"]],
     ["an-invitation", "realm-of-myr-kordavos-docks-wrecked.json", ["quay", "street"]],
     ["welcome-to-the-lower-districts", "realm-of-myr-kordavos-lower-districts.json", ["stall", "alleyMouth", "cart"]],
+    ["beset-by-street-urchins", "realm-of-myr-kordavos-lower-districts.json", ["cart", "stall", "alleyMouth", "archway"]],
     ["finding-the-black-market", "realm-of-myr-kordavos-lower-districts.json", ["serpent", "sign", "stall", "archway"]],
     ["the-entrance-to-the-black-market", "realm-of-myr-kordavos-black-market.json", ["court", "doorway"]],
     ["labyrinthine-stalls", "realm-of-myr-kordavos-black-market.json", ["grendar", "blades", "curios", "elven", "auction"]],
     ["the-auction-begins", "realm-of-myr-black-market-auction.json", ["lectern", "backRow", "frontRow"]],
     ["a-relic-of-old-valkara", "realm-of-myr-black-market-auction-relic.json", ["lectern", "backRow", "frontRow"]],
     ["the-winning-bid", "realm-of-myr-black-market-auction-sold.json", ["lectern", "sideExit"]],
+    ["shadowing-silverhand", "realm-of-myr-kordavos-night-lanes.json", ["doorway", "sideAlley", "crossing", "eastAlley", "beyond"]],
+    ["the-hideout", "realm-of-myr-kordavos-waterfront.json", ["shadows", "crates", "quay", "door", "lane"]],
     ["face-to-face-with-silverhand", "realm-of-myr-silverhand-hideout.json", ["table", "chairs", "crates", "door"]],
+    ["the-ambush", "realm-of-myr-kordavos-ambush-lanes.json", ["arrowDoor", "doorway", "sideAlley", "beyond"]],
     ["entry-to-the-ball", "realm-of-myr-blackthorn-grounds.json", ["gates", "garden", "doors"]],
     ["inside-the-ball", "realm-of-myr-blackthorn-ballroom.json", ["tables", "gems", "floor"]],
     ["the-blackthorns", "realm-of-myr-blackthorn-ballroom.json", ["floor", "gems", "tables"]],
@@ -176,6 +180,9 @@ function main() {
     ["the-lavish-corridor", "realm-of-myr-blackthorn-corridor.json", ["thaddeusDoor", "astridDoor", "corridor"]],
     ["thaddeus-blackthorns-private-chambers", "realm-of-myr-blackthorn-study.json", ["desk", "cabinet", "shelves", "tapestry", "door"]],
     ["the-wine-cellar", "realm-of-myr-blackthorn-wine-cellar.json", ["farRack", "eastCasks", "westCasks", "stair"]],
+    ["the-speech", "realm-of-myr-blackthorn-ballroom-drake.json", ["stage", "cage", "balconyDoor", "entrance"]],
+    ["death-to-the-murderer", "realm-of-myr-blackthorn-ballroom-drake.json", ["stage", "balconyDoor", "balcony", "entrance"]],
+    ["the-chase", "realm-of-myr-blackthorn-grounds.json", ["grate", "balconyBelow", "garden", "gates"]],
     ["the-hunt-for-the-assassin", "realm-of-myr-blackthorn-grounds.json", ["garden", "grate"]],
     ["through-the-labyrinth", "realm-of-myr-catacombs-labyrinth.json", ["runes", "junction", "wall"]],
     ["the-sealed-door", "realm-of-myr-catacombs-sealed-door.json", ["wall", "runes"]],

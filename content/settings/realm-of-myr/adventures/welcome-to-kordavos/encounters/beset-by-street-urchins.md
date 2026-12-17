@@ -10,8 +10,44 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "lower-districts"
 landmark: "kordavos/lower-districts"
+mode: "exploration"
 lighting: "dim"
 roundBudget: 2
+hotspots:
+  - id: "cart"
+    kind: "prop"
+    label: "Crates & Handcart"
+    prompt: "Watch the overturned handcart and stacked crates crowding the alley bottleneck"
+    note: "Finn and Mara tip crates and barrels across the lane to slow pursuers (Athletics or Acrobatics DC 15 to keep up)."
+    at: [1.0, -5.0]
+    radius: 1.6
+    height: 1.5
+  - id: "stall"
+    kind: "place"
+    label: "Crowded Street Stall"
+    prompt: "Scan the jostling vendors and bystanders pressing past the street stall"
+    note: "The crowded bottleneck gives Mara cover to attempt her lift while bystanders shrug and hurry off if asked about the Black Market."
+    at: [-0.4, -26.0]
+    radius: 2.0
+    height: 1.8
+  - id: "alleyMouth"
+    kind: "exit"
+    label: "Side Alley Chase"
+    prompt: "Dash into the narrow side alley after the halfling urchins and deeper into the Lower Districts"
+    note: "Leads on into the maze of Lower Districts alleys once the lift is caught, recovered, or lost."
+    to: "finding-the-black-market"
+    at: [-3.6, -7.5]
+    radius: 1.8
+    height: 2.2
+  - id: "archway"
+    kind: "exit"
+    label: "Urchins' Shortcut"
+    prompt: "Follow Finn and Mara through the dark alley archway straight toward the Black Market door"
+    note: "If the party wins over or tips Finn and Mara (Persuasion DC 12 or Rogue cant), the urchins guide them straight to the curtained Black Market entrance."
+    to: "the-entrance-to-the-black-market"
+    at: [-24.6, -7.5]
+    radius: 2.2
+    height: 2.6
 npcs:
   - id: "finn-swiftfoot"
     side: "none"

@@ -10,15 +10,53 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "ambush-lane"
 landmark: "kordavos/ambush-lane"
+mode: "exploration"
 lighting: "dim"
 roundBudget: 3
+hotspots:
+  - id: "arrowDoor"
+    kind: "prop"
+    label: "Arrow-Pinned Door"
+    prompt: "Inspect the black-fletched warning arrow sunk into the shop door beside us"
+    note: "Plain uncrested black fletching meant to intimidate, not kill; the booming voice uses Thaumaturgy while hooded archers watch from the roofs."
+    at: [-2.3, -1.2]
+    radius: 1.5
+    height: 2.2
+  - id: "doorway"
+    kind: "place"
+    label: "Dark Doorway"
+    prompt: "Duck into the recessed doorway out of the rooftop archers' sightlines"
+    note: "Offers quick shelter from the parapets while answering the voice or waiting for the shadows to melt away."
+    at: [-2.5, 2.6]
+    radius: 1.6
+    height: 2.2
+  - id: "sideAlley"
+    kind: "place"
+    label: "Side Cellarway"
+    prompt: "Slip quietly into the shadowed side lane to move past the rooftop sightlines"
+    note: "Stealth DC 14 slips clear of the rooftop watch without trading arrows; once the voice stops, the archers vanish cleanly."
+    at: [6.5, -6.0]
+    radius: 1.8
+    height: 2.2
+  - id: "beyond"
+    kind: "exit"
+    label: "Toward the Dragonbone Inn"
+    prompt: "Head on through the archway back to the Dragonbone Inn to rest and gather masks for the ball"
+    note: "Bram waits up at the inn with an attic trunk of costumes and masks that fit every hero before setting out for Blackthorn Mansion."
+    to: "entry-to-the-ball"
+    at: [0.0, -54.0]
+    radius: 2.2
+    height: 2.6
 npcs:
   - id: "cowl-archer"
+    side: "none"
     behavior: "Cold, calculating, and merciless. Looses the warning arrows from the rooftops, then withdraws with the others when the voice falls silent, and does not come back this night."
   - id: "liora"
+    side: "none"
     behavior: "Stoic, deadly, and fiercely loyal to The Cowl. Watches from the rooftops while the voice speaks, then melts away with the others and does not come back this night."
   - id: "bram"
     side: "none"
+    waits: true
     behavior: "Waits up at the Dragonbone Inn and appears only once the adventurers are back inside. Worried for them, urges sleep before the Blackthorns' ball, and offers the attic trunk of forgotten costumes and masks."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726580775048"
 ---
