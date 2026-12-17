@@ -1,7 +1,7 @@
 ---
 title: "Iterate Faster on Your Game’s AI Art with an Asset Library"
 date: 2026-11-22
-description: "How an asset library made iterating on AI-generated characters and places faster: every version on one card, the same pictures every time, a blind judge, and every place built live in the browser."
+description: "Iterating faster on AI-generated 3D characters and sets with versioned cards, fixed camera shots, a blind judge, and live browser builds."
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/asset-library/gates-arrival.webp"
 draft: true
 header: /images/updates/iterate-faster-on-ai-art-with-an-asset-library.webp

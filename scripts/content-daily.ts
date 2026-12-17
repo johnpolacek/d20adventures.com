@@ -63,7 +63,7 @@ Rules:
 
 Return only a JSON object:
 {
-  "description": one sentence naming the day's biggest changes, for the post's description,
+  "description": one short sentence naming only the 2 to 4 biggest changes (100 to 145 characters, hard max 155 so it fits cleanly in two lines inside the header engraving),
   "intro": one or two sentences opening the post: the day's biggest change and why it matters,
   "changes": [{"group": "Stage and Camera" | "Sound" | "GM and Rules" | "Play" | "Website" | "Tools" | another short group name, "items": [...]}],
   "thread": [2 to 5 X posts, each under 260 characters: the first carries the day's best change on its own, each after it one more change worth a post, and the last ends with the link https://d20adventures.com/updates/shipped-${day}],

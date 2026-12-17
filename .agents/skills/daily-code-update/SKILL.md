@@ -54,16 +54,18 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
   ---
   title: "Update MM-DD-YYYY"
   date: YYYY-MM-DD
-  description: "One-sentence summary of the day's highlights."
+  description: "Short one-sentence summary of the top 2–4 ships (100–145 chars, hard max 155)."
   image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/update-MM-DD-YYYY/<hero>.webp"
   header: /images/updates/update-MM-DD-YYYY.webp
   ---
   ```
+- Keep `description` tight: **100–145 characters, hard max 155 characters** (enforced by `pnpm updates:check`). Name only the day's top 2–4 ships so it wraps cleanly to two balanced lines in the open center of the title-page engraving without crowding the side illustrations. Never cram every commit group into a run-on list.
 - Open with:
   `Changes pushed to [D20 Adventures](https://d20adventures.com) since [Update <prev>](/updates/update-<prev>), covering N commits ([full diff on Github](https://github.com/johnpolacek/d20adventures.com/compare/<start>...<end>)).`
 - Embed screenshots as raw HTML `<img>` tags on their own paragraphs with real measured `width` and `height` and plain descriptive `alt` text pointing to `https://d20-public.s3.us-east-1.amazonaws.com/images/updates/update-MM-DD-YYYY/<file>.webp`.
 - Close with relevant live links to `d20adventures.com` (the pages shipped or updated that day, like `/settings/realm-of-myr/assets?tab=props`, `/assets`, `/ui`, `/playtest`) and `d20bench.com` whenever the update touches D20 Bench, alongside Github and `[D20Adventures.com](https://d20adventures.com)`.
-- Run a quick verification script checking:
+- Run `pnpm updates:check` and a quick verification script checking:
+  - `description` is present and `<= 155` characters.
   - Zero em dashes, zero semicolons in prose, zero straight quotes/apostrophes in prose, zero `#` headings, zero banned words, zero sentence-initial `And` / `That is`.
   - Every linked GitHub blob path exists locally.
   - Every `<img>` width/height matches the actual WebP dimensions.

@@ -1,7 +1,7 @@
 ---
 title: "Add Real-Time Voice to Your Game’s AI-Generated Text"
 date: 2026-11-26
-description: "How D20 Adventures priced text-to-speech against one real game, picked Kokoro by ear, and runs it free on the player’s own machine in the desktop app and the browser."
+description: "How D20 Adventures priced text-to-speech on a real game, picked Kokoro by ear, and runs it free locally in the desktop app and browser."
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/add-real-time-voice-to-your-games-ai-generated-text/story-box.webp"
 header: /images/updates/add-real-time-voice-to-your-games-ai-generated-text.webp
 draft: true

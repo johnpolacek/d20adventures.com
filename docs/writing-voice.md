@@ -22,7 +22,7 @@ Read it in full before drafting and run its self-check. The rules below are only
 - **Links.** A bare domain for the site itself, always capitalized as `[D20Adventures.com]` (never all lowercase). Always end `/updates` posts with relevant live links to `d20adventures.com` (the specific pages shipped or changed) or `d20bench.com` when the update touches D20 Bench (John, 2026-12-06).
 - **Images and video.** Raw HTML `<img>`, never markdown `![]()`: `<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/<post>/name.webp" alt="Plain description" width="1600" height="883" />` with the real measured dimensions. Video is a YouTube `youtube-nocookie.com` iframe.
 - **Code.** Filename as an italic line above the fence: `*lib/updates.ts*`.
-- **Frontmatter.** `title`, `date` (YYYY-MM-DD, the post shows from that day, Chicago time), `description` (a written one-sentence summary), `image` (full bucket URL), and `draft: true` while it isn’t ready. Frontmatter values keep straight quotes.
+- **Frontmatter.** `title`, `date` (YYYY-MM-DD, the post shows from that day, Chicago time), `description` (one short sentence naming only the 2–4 biggest highlights, target 100–145 characters, hard max 155 so it sits cleanly in two lines inside the title engraving; enforced by `pnpm updates:check`), `image` (full bucket URL), and `draft: true` while it isn’t ready. Frontmatter values keep straight quotes.
 
 ## Patterns that work
 
@@ -36,6 +36,7 @@ What John's own posts show works, added each time he finishes one. `pnpm content
 - **Honest about what's open.** Say what we are doing, and that we are still figuring it out. Each item names what is unsolved or untested, and the post doesn't claim a choice is settled before play has shown it (John, 2026-11-25: “i like the idea of saying what we are doing but also being honest that we are still figuring it out”).
 - **BG3 is the reason.** Baldur's Gate 3 is the bar for D20 Adventures' rules choices. Full book rules, and suggestions that offer only what works, are both “to be like BG3”, so a post can give that as the why (John, 2026-11-25, on why full rules and on the Speak with Animals suggestion: “full rules is to be like BG3”, “same”).
 - **Short post titles.** The post's own title stays short. “Trying to Train an AI Game Master on 5E Rules” replaced “Trying to Keep an AI Game Master Inside the Rules with Claude Opus and a 5E Rules Engine” (John, 2026-11-25: “The title is too long”). The long title is for the queue, not the post.
+- **Short header intros.** Keep frontmatter `description` to one short sentence (100–145 characters, hard max 155) naming only the 2–4 biggest highlights so it wraps cleanly to two lines in the open center of the header engraving without crowding the illustrations (John, 2026-12-17: “these update intros are way too long... they should fit nicely in the space”).
 
 ## Short and long titles
 

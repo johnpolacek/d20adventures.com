@@ -6,7 +6,7 @@ Commit to `main` when the work is done and nothing about it is in question. Do n
 
 Each finishes in under 30 seconds. There is no root lint script. Run the checks your change touches before committing, and state which checks ran. `.github/workflows/ci.yml` runs the fast suite automatically on PRs and pushes to `main`.
 
-- `pnpm typecheck`: root `tsc`, after deleting stale `.next/types`, `icons:check` (fails when /ui's Icon Set misses an icon a page draws), and `vercel:guard` (enforces Vercel Fluid CPU / route handler / `proxy.ts` rules). Use it rather than `npx tsc` at the root.
+- `pnpm typecheck`: root `tsc`, after deleting stale `.next/types`, `icons:check` (fails when /ui's Icon Set misses an icon a page draws), `updates:check` (keeps `/updates` frontmatter `description` intros under 155 characters), and `vercel:guard` (enforces Vercel Fluid CPU / route handler / `proxy.ts` rules). Use it rather than `npx tsc` at the root.
 
 - `pnpm test:gm-core`: game master core and its server adapter, plus `tsc` on `convex/` and the regex check (`scripts/regex-check.ts`).
 - `pnpm --filter @d20/gm-core test` and `check`: the rules tests in `packages/gm-core/test/sheet`, and its typecheck.

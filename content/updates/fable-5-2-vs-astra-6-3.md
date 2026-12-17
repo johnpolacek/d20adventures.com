@@ -2,7 +2,7 @@
 title: "Fable 5.2 vs Astra 6.3 for 3D Game Assets"
 date: 2026-12-13
 draft: true
-description: "Putting GPT-6.3 Astra head to head against Claude Fable 5.2 on two 3D game environments and a rigged character for D20 Adventures, with the prompts and live before-and-after comparisons."
+description: "GPT-6.3 Astra vs. Claude Fable 5.2 on two 3D environments and a rigged character for D20 Adventures, with prompts and live comparisons."
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth-astra.webp"
 header: /images/updates/fable-5-2-vs-astra-6-3.webp
 ---
