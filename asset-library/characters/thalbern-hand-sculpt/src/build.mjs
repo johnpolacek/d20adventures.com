@@ -47,9 +47,15 @@ for (const [lod, row] of figure.lods.entries()) {
   for (const key of maps) save(key + ".webp", mat["get" + key + "Texture"]().getImage())
   const attrs = [hand, ...hand.listTargets()].flatMap((part, i) => part.listSemantics().map((k) => [i + k, part.getAttribute(k)]))
   for (const [key, attr] of attrs) save(key, attr.getArray())
+  // The skin from the cuff to the hand atlas still uses the body map.
+  const body = mesh.listPrimitives()[0]
+  for (const key of ["POSITION", "NORMAL", "COLOR_0"]) save("body" + key, body.getAttribute(key).getArray())
+  save("bodyIndex", Uint32Array.from(body.getIndices().getArray()))
   const index = hand.getIndices()
   save("index", Uint32Array.from(index.getArray()))
   execFileSync(process.argv[2], ["src/sculpt.py", String(lod)], { stdio: "inherit" })
+  body.getAttribute("COLOR_0").setArray(load("newBodyColor", Uint8Array))
+  body.getAttribute("NORMAL").setArray(load("newBodyNormal", Int16Array))
   for (const [key, attr] of attrs) {
     attr.setArray(load("new" + key, attr.getArray().constructor))
     assert.equal(attr.getCount(), hand.getAttribute("JOINTS_0").getCount())

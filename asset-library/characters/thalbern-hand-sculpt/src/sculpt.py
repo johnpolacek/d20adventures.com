@@ -81,9 +81,6 @@ def sculpt(p, tri, curves, lod, side):
     rolled = smooth(p, tri, blend * (0.40 if not lod else 0.11), 4)
     lines, f, t, along, into, wide, u, v = finger_frame(p, rolled, curves)
     radius = np.array([12.6, 10.5, 11.0, 10.5, 8.5])[f]
-    # Fill the thin proximal shaft, tapering back to the original tip.
-    fuller = (f == 3) * (step(122, 140, y) * 0.6 if lod else 1)
-    radius += fuller * (1.24 * step(2.65, 1.32, t) + 0.25 * step(3.9, 2, t))
     scale = finger_profile(u, v, t, radius)
     radial = u[:, None] * wide + v[:, None] * into
     roll = step(0.22, 1.1, t) * np.where(f == 3, 0.94, 0.76)
@@ -91,7 +88,7 @@ def sculpt(p, tri, curves, lod, side):
     # A little more space on the outside of the ring finger and a graduated
     # resting curl. These offsets disappear in the fitted grip shapes.
     shift = np.array([0, -2, 1.5, 5.8, 2.4])[f] * step(0.06, 1.45, t)
-    shaped[:, 0] += shift + fuller * (0 if lod else 1.15) * step(0, 1, t) * step(3.8, 2, t)
+    shaped[:, 0] += shift
     # Rotate pads with the fingertips about the two distal knuckles.
     # Ease each bend independently to keep the idle silhouette staggered.
     for joint, angles in [(2.78, [0, -17, -15, -13, -12]), (1.78, [0, -21, -16, -11, -11])]:
@@ -118,6 +115,42 @@ def apply(mat, p):
     return np.einsum("ijk,ik->ij", mat, p)
 
 
+def dorsum(p):
+    # Broad surface behind the knuckles. Exclude the palm and thumb.
+    x, y, z = p.T
+    return step(46, 64, y) * step(118, 90, y) * step(9, -3, z) * step(55, 42, abs(x + 5))
+
+
+def wrist_tint(p):
+    # The body atlas has two baked shadows from the left cuff, even
+    # after lighting is removed. Lift them in linear vertex color on
+    # both sides of the UV split. Leave the shared atlas intact.
+    x, y, z = p.T
+    inner = np.exp(-((x + 14 + 0.21 * (y - 31)) / 4.4) ** 2)
+    outer = np.exp(-((x + 39 + 0.22 * (y - 31)) / 4.8) ** 2)
+    mask = step(28, 44, y) * step(77, 54, y) * step(3, -6, z) * step(-40, -27, z)
+    return (mask * (inner + 1.2 * outer))[:, None] * [60, 73, 70]
+
+
+def soften_back(p, n):
+    # Average across the metacarpals, including the skin band which
+    # shares the body texture. Preserve the broad arch, knuckles and rim.
+    x, y, z = p.T
+    falloff = step(29, 46, y) * step(114, 86, y) * step(8, -4, z) * step(57, 40, abs(x + 3))
+    falloff *= step(-41, -30, z) * step(0.05, -0.48, n[:, 2])
+    samples = np.flatnonzero(falloff > 0)
+    # Collapse UV copies before fitting the broad shading surface.
+    _, first = np.unique(p[samples], axis=0, return_index=True)
+    src = samples[first]
+    result = n.copy()
+    for i in samples:
+        d = (p[src] - p[i]) / [15, 7, 12]
+        w = np.exp(-0.5 * (d * d).sum(1))
+        avg = unit(np.average(n[src], axis=0, weights=w))
+        result[i] = unit(n[i] + 0.87 * falloff[i] * (avg - n[i]))
+    return result
+
+
 def build(lod):
     path = "work/" + str(lod)
 
@@ -136,10 +169,12 @@ def build(lod):
     side = (world[:, 0] < 0).astype(int)
     local = np.empty_like(pos)
     frames = []
+    bases = []
     for s, h in enumerate([9, 28]):
         y = unit(bind[h + 7, :3, 3] - bind[h, :3, 3])
         z = unit(np.cross(y, bind[h + 4, :3, 3] - bind[h + 13, :3, 3]))
         axes = np.stack([np.cross(z, y), y, -z if s else z], axis=1)
+        bases.append(axes)
         frames.append(axes.T @ matrix[:3, :3] * 1000)
         mask = side == s
         local[mask] = (world[mask] - bind[h, :3, 3]) @ axes * 1000
@@ -238,6 +273,35 @@ def build(lod):
     out = packed[rev] / 32767
     normal = unit(extend(source) * (1 - amount) + amount * normals(out[first], faces)[rev])
     normal[fixed] = extend(source)[fixed]
+    # A normal-only pass keeps the original sculpt's shape and contact.
+    body = read("bodyPOSITION") / 32767.0
+    body_world = body @ matrix[:3, :3].T + matrix[:3, 3]
+    referenced = np.zeros(len(body), bool)
+    referenced[read("bodyIndex", 3, "I")] = True
+    body_normals = read("bodyNORMAL").copy()
+    body_color = read("bodyCOLOR_0", 4, "B").astype(float)
+    hand_color = np.rint(extend(read("0COLOR_0", 4, "B")))
+    delta_normal = np.zeros_like(normal)
+    for s, h in enumerate([9, 28]):
+        frame = frames[s]
+        rot = frame / np.linalg.norm(frame[0])
+        local_body = (body_world - bind[h, :3, 3]) @ bases[s] * 1000
+        x, y, z = local_body.T
+        ids = np.flatnonzero(referenced & (y > 29) & (y < 114) & (abs(x) < 61) & (z < 8) & (z > -41))
+        hand = np.flatnonzero(sides == s)
+        points = np.vstack([local_body[ids], xyz[hand]])
+        if s == 0:
+            tint = wrist_tint(points)
+            body_color[ids, :3] += tint[:len(ids)]
+            hand_color[hand, :3] += tint[len(ids):]
+        ns = np.vstack([body_normals[ids] / 32767.0, normal[hand]]) @ rot.T
+        delta = (soften_back(points, ns) - ns) @ rot
+        body_normals[ids] = np.rint(body_normals[ids] + 32767 * delta[:len(ids)])
+        delta_normal[hand] = delta[len(ids):]
+    save("BodyNormal", body_normals, "h")
+    save("BodyColor", np.clip(np.rint(body_color), 0, 255), "B")
+    save("0COLOR_0", np.clip(np.rint(hand_color), 0, 255), "B")
+    normal += delta_normal
     save("0NORMAL", np.rint(normal * 32767), "h")
     save("0POSITION", packed[rev], "h")
     for k in range(1, 5):
@@ -263,6 +327,7 @@ def build(lod):
             solved = np.linalg.solve(linear, (goal - start)[:, :, None])[:, :, 0]
             delta[active] += (base - out + solved)[active]
             n = unit(np.linalg.solve(linear, normals(goal[first], faces)[rev, :, None])[:, :, 0])
+            n = unit(n + delta_normal)
             dn[active] = (n - normal)[active]
         save(key + "POSITION", delta)
         save(key + "NORMAL", dn)
@@ -323,10 +388,20 @@ def paint(path, tri, uv, local, surface, side, lod):
             path + "new" + key + ".webp", quality=96
         )
 
+    # Suppress the dark painted tracks that follow the scan's ridges.
+    back = dorsum(p)
+    for s in [0, 1]:
+        mask = (ids == s) & (back > 0)
+        tone = np.median(color[mask], axis=0)
+        # The little-finger side of the left hand has two deep stripes.
+        strength = 0.53 + 0.33 * (s == 0) * step(-9, -30, x[mask])
+        if s == 0:
+            strength = strength * step(54, 74, y[mask])
+        color[mask] += (strength * back[mask])[:, None] * (tone - color[mask])
     save("BaseColor", color)
     normal = np.array(Image.open(path + "Normal.webp").convert("RGB"), float)[valid] / 127.5 - 1
     normal[:, :2] *= (1 - 0.38 * fade * step(132, 98, y))[:, None]
-    normal[:, :2] *= (1 - patch)[:, None]
+    normal[:, :2] *= ((1 - patch) * (1 - 0.68 * back))[:, None]
     relief = 0.28 * nail - 0.11 * border
     dy, dx = np.gradient(pad((-0.25 * folds - 0.07 * border + 0.045 * grain + patch * relief) * fade))
     normal[:, :2] -= np.stack([dx[valid], dy[valid]], axis=1)

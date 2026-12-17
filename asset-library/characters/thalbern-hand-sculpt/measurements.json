@@ -10,14 +10,14 @@
     "matched": {
       "triangles": 3247,
       "stretch99": 2.106,
-      "shrinkPercent": 21.42,
+      "shrinkPercent": 21.22,
       "restPairs": 0,
       "newPairs": 243
     },
     "sculpt": {
       "triangles": 11479,
-      "stretch99": 2.398,
-      "shrinkPercent": 22.83,
+      "stretch99": 2.399,
+      "shrinkPercent": 22.62,
       "restPairs": 0,
       "newPairs": 503
     }
@@ -33,14 +33,14 @@
     "matched": {
       "triangles": 3520,
       "stretch99": 1.734,
-      "shrinkPercent": 27.07,
+      "shrinkPercent": 26.81,
       "restPairs": 0,
       "newPairs": 0
     },
     "sculpt": {
       "triangles": 12228,
-      "stretch99": 2.002,
-      "shrinkPercent": 28.42,
+      "stretch99": 2.004,
+      "shrinkPercent": 28.18,
       "restPairs": 0,
       "newPairs": 0
     }
@@ -56,14 +56,14 @@
     "matched": {
       "triangles": 3247,
       "stretch99": 2.106,
-      "shrinkPercent": 21.44,
+      "shrinkPercent": 21.24,
       "restPairs": 0,
       "newPairs": 249
     },
     "sculpt": {
       "triangles": 11479,
-      "stretch99": 2.398,
-      "shrinkPercent": 22.85,
+      "stretch99": 2.399,
+      "shrinkPercent": 22.64,
       "restPairs": 0,
       "newPairs": 510
     }
@@ -79,14 +79,14 @@
     "matched": {
       "triangles": 3520,
       "stretch99": 1.734,
-      "shrinkPercent": 27.16,
+      "shrinkPercent": 26.9,
       "restPairs": 0,
       "newPairs": 107
     },
     "sculpt": {
       "triangles": 12228,
-      "stretch99": 2.002,
-      "shrinkPercent": 28.51,
+      "stretch99": 2.004,
+      "shrinkPercent": 28.26,
       "restPairs": 0,
       "newPairs": 163
     }
@@ -102,14 +102,14 @@
     "matched": {
       "triangles": 3247,
       "stretch99": 2.106,
-      "shrinkPercent": 21.47,
+      "shrinkPercent": 21.28,
       "restPairs": 0,
       "newPairs": 343
     },
     "sculpt": {
       "triangles": 11479,
-      "stretch99": 2.398,
-      "shrinkPercent": 22.88,
+      "stretch99": 2.399,
+      "shrinkPercent": 22.67,
       "restPairs": 0,
       "newPairs": 672
     }
@@ -125,14 +125,14 @@
     "matched": {
       "triangles": 3520,
       "stretch99": 1.734,
-      "shrinkPercent": 27.29,
+      "shrinkPercent": 27.03,
       "restPairs": 0,
       "newPairs": 426
     },
     "sculpt": {
       "triangles": 12228,
-      "stretch99": 2.001,
-      "shrinkPercent": 28.61,
+      "stretch99": 2.002,
+      "shrinkPercent": 28.37,
       "restPairs": 0,
       "newPairs": 632
     }
@@ -148,14 +148,14 @@
     "matched": {
       "triangles": 3247,
       "stretch99": 2.106,
-      "shrinkPercent": 21.49,
+      "shrinkPercent": 21.29,
       "restPairs": 0,
       "newPairs": 336
     },
     "sculpt": {
       "triangles": 11479,
-      "stretch99": 2.398,
-      "shrinkPercent": 22.89,
+      "stretch99": 2.399,
+      "shrinkPercent": 22.69,
       "restPairs": 0,
       "newPairs": 659
     }
@@ -171,14 +171,14 @@
     "matched": {
       "triangles": 3520,
       "stretch99": 1.698,
-      "shrinkPercent": 26.61,
+      "shrinkPercent": 26.36,
       "restPairs": 0,
       "newPairs": 380
     },
     "sculpt": {
       "triangles": 12228,
-      "stretch99": 1.935,
-      "shrinkPercent": 28.14,
+      "stretch99": 1.938,
+      "shrinkPercent": 27.91,
       "restPairs": 0,
       "newPairs": 572
     }
@@ -194,14 +194,14 @@
     "matched": {
       "triangles": 3247,
       "stretch99": 2.106,
-      "shrinkPercent": 21.5,
+      "shrinkPercent": 21.31,
       "restPairs": 0,
       "newPairs": 341
     },
     "sculpt": {
       "triangles": 11479,
-      "stretch99": 2.398,
-      "shrinkPercent": 22.91,
+      "stretch99": 2.399,
+      "shrinkPercent": 22.7,
       "restPairs": 0,
       "newPairs": 668
     }
@@ -216,15 +216,15 @@
     },
     "matched": {
       "triangles": 3520,
-      "stretch99": 1.76,
-      "shrinkPercent": 25.8,
+      "stretch99": 1.756,
+      "shrinkPercent": 25.52,
       "restPairs": 0,
       "newPairs": 328
     },
     "sculpt": {
       "triangles": 12228,
       "stretch99": 1.92,
-      "shrinkPercent": 27.43,
+      "shrinkPercent": 27.2,
       "restPairs": 0,
       "newPairs": 511
     }
@@ -240,14 +240,14 @@
     "matched": {
       "triangles": 3247,
       "stretch99": 2.106,
-      "shrinkPercent": 21.52,
+      "shrinkPercent": 21.32,
       "restPairs": 0,
       "newPairs": 340
     },
     "sculpt": {
       "triangles": 11479,
-      "stretch99": 2.398,
-      "shrinkPercent": 22.92,
+      "stretch99": 2.399,
+      "shrinkPercent": 22.72,
       "restPairs": 0,
       "newPairs": 661
     }
@@ -263,14 +263,14 @@
     "matched": {
       "triangles": 3520,
       "stretch99": 1.808,
-      "shrinkPercent": 25.41,
+      "shrinkPercent": 25.13,
       "restPairs": 0,
       "newPairs": 314
     },
     "sculpt": {
       "triangles": 12228,
-      "stretch99": 2.026,
-      "shrinkPercent": 27.1,
+      "stretch99": 2.019,
+      "shrinkPercent": 26.85,
       "restPairs": 0,
       "newPairs": 508
     }
@@ -286,14 +286,14 @@
     "matched": {
       "triangles": 3247,
       "stretch99": 2.106,
-      "shrinkPercent": 21.36,
+      "shrinkPercent": 21.16,
       "restPairs": 0,
       "newPairs": 99
     },
     "sculpt": {
       "triangles": 11479,
-      "stretch99": 2.398,
-      "shrinkPercent": 22.77,
+      "stretch99": 2.399,
+      "shrinkPercent": 22.56,
       "restPairs": 0,
       "newPairs": 214
     }
@@ -309,14 +309,14 @@
     "matched": {
       "triangles": 3520,
       "stretch99": 1.734,
-      "shrinkPercent": 26.9,
+      "shrinkPercent": 26.64,
       "restPairs": 0,
       "newPairs": 0
     },
     "sculpt": {
       "triangles": 12228,
       "stretch99": 2.019,
-      "shrinkPercent": 28.25,
+      "shrinkPercent": 28.01,
       "restPairs": 0,
       "newPairs": 0
     }
@@ -331,15 +331,15 @@
     },
     "matched": {
       "triangles": 3247,
-      "stretch99": 1.666,
-      "shrinkPercent": 4.16,
+      "stretch99": 1.67,
+      "shrinkPercent": 4.12,
       "restPairs": 0,
       "newPairs": 0
     },
     "sculpt": {
       "triangles": 11479,
       "stretch99": 1.725,
-      "shrinkPercent": 3.9,
+      "shrinkPercent": 3.85,
       "restPairs": 0,
       "newPairs": 0
     }
@@ -354,15 +354,15 @@
     },
     "matched": {
       "triangles": 3520,
-      "stretch99": 1.754,
-      "shrinkPercent": 3.83,
+      "stretch99": 1.752,
+      "shrinkPercent": 3.76,
       "restPairs": 0,
       "newPairs": 184
     },
     "sculpt": {
       "triangles": 12228,
-      "stretch99": 1.794,
-      "shrinkPercent": 3.71,
+      "stretch99": 1.793,
+      "shrinkPercent": 3.66,
       "restPairs": 0,
       "newPairs": 264
     }
@@ -377,15 +377,15 @@
     },
     "matched": {
       "triangles": 3247,
-      "stretch99": 1.273,
-      "shrinkPercent": 2.14,
+      "stretch99": 1.277,
+      "shrinkPercent": 2.11,
       "restPairs": 0,
       "newPairs": 0
     },
     "sculpt": {
       "triangles": 11479,
       "stretch99": 1.324,
-      "shrinkPercent": 2.04,
+      "shrinkPercent": 2.01,
       "restPairs": 0,
       "newPairs": 0
     }
@@ -400,15 +400,15 @@
     },
     "matched": {
       "triangles": 3520,
-      "stretch99": 1.754,
-      "shrinkPercent": 4.97,
+      "stretch99": 1.752,
+      "shrinkPercent": 4.91,
       "restPairs": 0,
       "newPairs": 0
     },
     "sculpt": {
       "triangles": 12228,
-      "stretch99": 1.794,
-      "shrinkPercent": 4.84,
+      "stretch99": 1.793,
+      "shrinkPercent": 4.8,
       "restPairs": 0,
       "newPairs": 0
     }
@@ -424,14 +424,14 @@
     "matched": {
       "triangles": 376,
       "stretch99": 1.64,
-      "shrinkPercent": 15.2,
+      "shrinkPercent": 15.18,
       "restPairs": 0,
       "newPairs": 111
     },
     "sculpt": {
       "triangles": 376,
       "stretch99": 1.64,
-      "shrinkPercent": 15.2,
+      "shrinkPercent": 15.18,
       "restPairs": 0,
       "newPairs": 111
     }
@@ -447,14 +447,14 @@
     "matched": {
       "triangles": 372,
       "stretch99": 1.489,
-      "shrinkPercent": 28.14,
+      "shrinkPercent": 28.1,
       "restPairs": 0,
       "newPairs": 7
     },
     "sculpt": {
       "triangles": 372,
       "stretch99": 1.489,
-      "shrinkPercent": 28.14,
+      "shrinkPercent": 28.1,
       "restPairs": 0,
       "newPairs": 7
     }
@@ -470,14 +470,14 @@
     "matched": {
       "triangles": 376,
       "stretch99": 1.64,
-      "shrinkPercent": 15.21,
+      "shrinkPercent": 15.2,
       "restPairs": 0,
       "newPairs": 115
     },
     "sculpt": {
       "triangles": 376,
       "stretch99": 1.64,
-      "shrinkPercent": 15.21,
+      "shrinkPercent": 15.2,
       "restPairs": 0,
       "newPairs": 115
     }
@@ -493,14 +493,14 @@
     "matched": {
       "triangles": 372,
       "stretch99": 1.489,
-      "shrinkPercent": 28.2,
+      "shrinkPercent": 28.16,
       "restPairs": 0,
       "newPairs": 51
     },
     "sculpt": {
       "triangles": 372,
       "stretch99": 1.489,
-      "shrinkPercent": 28.2,
+      "shrinkPercent": 28.16,
       "restPairs": 0,
       "newPairs": 51
     }
@@ -516,14 +516,14 @@
     "matched": {
       "triangles": 376,
       "stretch99": 1.64,
-      "shrinkPercent": 15.22,
+      "shrinkPercent": 15.21,
       "restPairs": 0,
       "newPairs": 147
     },
     "sculpt": {
       "triangles": 376,
       "stretch99": 1.64,
-      "shrinkPercent": 15.22,
+      "shrinkPercent": 15.21,
       "restPairs": 0,
       "newPairs": 147
     }
@@ -539,14 +539,14 @@
     "matched": {
       "triangles": 372,
       "stretch99": 1.489,
-      "shrinkPercent": 28.21,
+      "shrinkPercent": 28.17,
       "restPairs": 0,
       "newPairs": 172
     },
     "sculpt": {
       "triangles": 372,
       "stretch99": 1.489,
-      "shrinkPercent": 28.21,
+      "shrinkPercent": 28.17,
       "restPairs": 0,
       "newPairs": 172
     }
@@ -562,14 +562,14 @@
     "matched": {
       "triangles": 376,
       "stretch99": 1.64,
-      "shrinkPercent": 15.24,
+      "shrinkPercent": 15.22,
       "restPairs": 0,
       "newPairs": 143
     },
     "sculpt": {
       "triangles": 376,
       "stretch99": 1.64,
-      "shrinkPercent": 15.24,
+      "shrinkPercent": 15.22,
       "restPairs": 0,
       "newPairs": 143
     }
@@ -585,14 +585,14 @@
     "matched": {
       "triangles": 372,
       "stretch99": 1.739,
-      "shrinkPercent": 27.73,
+      "shrinkPercent": 27.69,
       "restPairs": 0,
       "newPairs": 144
     },
     "sculpt": {
       "triangles": 372,
       "stretch99": 1.739,
-      "shrinkPercent": 27.73,
+      "shrinkPercent": 27.69,
       "restPairs": 0,
       "newPairs": 144
     }
@@ -608,14 +608,14 @@
     "matched": {
       "triangles": 376,
       "stretch99": 1.64,
-      "shrinkPercent": 15.26,
+      "shrinkPercent": 15.25,
       "restPairs": 0,
       "newPairs": 140
     },
     "sculpt": {
       "triangles": 376,
       "stretch99": 1.64,
-      "shrinkPercent": 15.26,
+      "shrinkPercent": 15.25,
       "restPairs": 0,
       "newPairs": 140
     }
@@ -630,15 +630,15 @@
     },
     "matched": {
       "triangles": 372,
-      "stretch99": 2.41,
-      "shrinkPercent": 26.7,
+      "stretch99": 2.427,
+      "shrinkPercent": 26.64,
       "restPairs": 0,
       "newPairs": 109
     },
     "sculpt": {
       "triangles": 372,
-      "stretch99": 2.41,
-      "shrinkPercent": 26.7,
+      "stretch99": 2.427,
+      "shrinkPercent": 26.64,
       "restPairs": 0,
       "newPairs": 109
     }
@@ -654,14 +654,14 @@
     "matched": {
       "triangles": 376,
       "stretch99": 1.64,
-      "shrinkPercent": 15.28,
+      "shrinkPercent": 15.26,
       "restPairs": 0,
       "newPairs": 140
     },
     "sculpt": {
       "triangles": 376,
       "stretch99": 1.64,
-      "shrinkPercent": 15.28,
+      "shrinkPercent": 15.26,
       "restPairs": 0,
       "newPairs": 140
     }
@@ -677,14 +677,14 @@
     "matched": {
       "triangles": 372,
       "stretch99": 2.784,
-      "shrinkPercent": 26.05,
+      "shrinkPercent": 25.99,
       "restPairs": 0,
       "newPairs": 120
     },
     "sculpt": {
       "triangles": 372,
       "stretch99": 2.784,
-      "shrinkPercent": 26.05,
+      "shrinkPercent": 25.99,
       "restPairs": 0,
       "newPairs": 120
     }
@@ -700,14 +700,14 @@
     "matched": {
       "triangles": 376,
       "stretch99": 1.641,
-      "shrinkPercent": 15.13,
+      "shrinkPercent": 15.11,
       "restPairs": 0,
       "newPairs": 48
     },
     "sculpt": {
       "triangles": 376,
       "stretch99": 1.641,
-      "shrinkPercent": 15.13,
+      "shrinkPercent": 15.11,
       "restPairs": 0,
       "newPairs": 48
     }
@@ -723,14 +723,14 @@
     "matched": {
       "triangles": 372,
       "stretch99": 1.489,
-      "shrinkPercent": 27.85,
+      "shrinkPercent": 27.81,
       "restPairs": 0,
       "newPairs": 7
     },
     "sculpt": {
       "triangles": 372,
       "stretch99": 1.489,
-      "shrinkPercent": 27.85,
+      "shrinkPercent": 27.81,
       "restPairs": 0,
       "newPairs": 7
     }
@@ -745,15 +745,15 @@
     },
     "matched": {
       "triangles": 376,
-      "stretch99": 1.481,
-      "shrinkPercent": 5.32,
+      "stretch99": 1.479,
+      "shrinkPercent": 5.31,
       "restPairs": 0,
       "newPairs": 7
     },
     "sculpt": {
       "triangles": 376,
-      "stretch99": 1.481,
-      "shrinkPercent": 5.32,
+      "stretch99": 1.479,
+      "shrinkPercent": 5.31,
       "restPairs": 0,
       "newPairs": 7
     }
@@ -769,14 +769,14 @@
     "matched": {
       "triangles": 372,
       "stretch99": 1.521,
-      "shrinkPercent": 6.47,
+      "shrinkPercent": 6.44,
       "restPairs": 0,
       "newPairs": 50
     },
     "sculpt": {
       "triangles": 372,
       "stretch99": 1.521,
-      "shrinkPercent": 6.47,
+      "shrinkPercent": 6.44,
       "restPairs": 0,
       "newPairs": 50
     }
@@ -791,15 +791,15 @@
     },
     "matched": {
       "triangles": 376,
-      "stretch99": 1.23,
-      "shrinkPercent": 2.96,
+      "stretch99": 1.227,
+      "shrinkPercent": 2.95,
       "restPairs": 0,
       "newPairs": 0
     },
     "sculpt": {
       "triangles": 376,
-      "stretch99": 1.23,
-      "shrinkPercent": 2.96,
+      "stretch99": 1.227,
+      "shrinkPercent": 2.95,
       "restPairs": 0,
       "newPairs": 0
     }
@@ -815,14 +815,14 @@
     "matched": {
       "triangles": 372,
       "stretch99": 1.52,
-      "shrinkPercent": 7.16,
+      "shrinkPercent": 7.13,
       "restPairs": 0,
       "newPairs": 3
     },
     "sculpt": {
       "triangles": 372,
       "stretch99": 1.52,
-      "shrinkPercent": 7.16,
+      "shrinkPercent": 7.13,
       "restPairs": 0,
       "newPairs": 3
     }
@@ -861,14 +861,14 @@
     "matched": {
       "triangles": 245,
       "stretch99": 1.329,
-      "shrinkPercent": 28.24,
+      "shrinkPercent": 28.18,
       "restPairs": 0,
       "newPairs": 8
     },
     "sculpt": {
       "triangles": 245,
       "stretch99": 1.329,
-      "shrinkPercent": 28.24,
+      "shrinkPercent": 28.18,
       "restPairs": 0,
       "newPairs": 8
     }
@@ -907,14 +907,14 @@
     "matched": {
       "triangles": 245,
       "stretch99": 1.329,
-      "shrinkPercent": 28.32,
+      "shrinkPercent": 28.25,
       "restPairs": 0,
       "newPairs": 37
     },
     "sculpt": {
       "triangles": 245,
       "stretch99": 1.329,
-      "shrinkPercent": 28.32,
+      "shrinkPercent": 28.25,
       "restPairs": 0,
       "newPairs": 37
     }
@@ -930,14 +930,14 @@
     "matched": {
       "triangles": 252,
       "stretch99": 1.547,
-      "shrinkPercent": 14.34,
+      "shrinkPercent": 14.33,
       "restPairs": 0,
       "newPairs": 106
     },
     "sculpt": {
       "triangles": 252,
       "stretch99": 1.547,
-      "shrinkPercent": 14.34,
+      "shrinkPercent": 14.33,
       "restPairs": 0,
       "newPairs": 106
     }
@@ -953,14 +953,14 @@
     "matched": {
       "triangles": 245,
       "stretch99": 1.329,
-      "shrinkPercent": 28.41,
+      "shrinkPercent": 28.35,
       "restPairs": 0,
       "newPairs": 104
     },
     "sculpt": {
       "triangles": 245,
       "stretch99": 1.329,
-      "shrinkPercent": 28.41,
+      "shrinkPercent": 28.35,
       "restPairs": 0,
       "newPairs": 104
     }
@@ -998,15 +998,15 @@
     },
     "matched": {
       "triangles": 245,
-      "stretch99": 1.246,
-      "shrinkPercent": 27.9,
+      "stretch99": 1.242,
+      "shrinkPercent": 27.84,
       "restPairs": 0,
       "newPairs": 98
     },
     "sculpt": {
       "triangles": 245,
-      "stretch99": 1.246,
-      "shrinkPercent": 27.9,
+      "stretch99": 1.242,
+      "shrinkPercent": 27.84,
       "restPairs": 0,
       "newPairs": 98
     }
@@ -1044,15 +1044,15 @@
     },
     "matched": {
       "triangles": 245,
-      "stretch99": 1.21,
-      "shrinkPercent": 26.74,
+      "stretch99": 1.206,
+      "shrinkPercent": 26.67,
       "restPairs": 0,
       "newPairs": 72
     },
     "sculpt": {
       "triangles": 245,
-      "stretch99": 1.21,
-      "shrinkPercent": 26.74,
+      "stretch99": 1.206,
+      "shrinkPercent": 26.67,
       "restPairs": 0,
       "newPairs": 72
     }
@@ -1090,15 +1090,15 @@
     },
     "matched": {
       "triangles": 245,
-      "stretch99": 1.212,
-      "shrinkPercent": 25.99,
+      "stretch99": 1.208,
+      "shrinkPercent": 25.91,
       "restPairs": 0,
       "newPairs": 75
     },
     "sculpt": {
       "triangles": 245,
-      "stretch99": 1.212,
-      "shrinkPercent": 25.99,
+      "stretch99": 1.208,
+      "shrinkPercent": 25.91,
       "restPairs": 0,
       "newPairs": 75
     }
@@ -1137,14 +1137,14 @@
     "matched": {
       "triangles": 245,
       "stretch99": 1.329,
-      "shrinkPercent": 27.92,
+      "shrinkPercent": 27.86,
       "restPairs": 0,
       "newPairs": 8
     },
     "sculpt": {
       "triangles": 245,
       "stretch99": 1.329,
-      "shrinkPercent": 27.92,
+      "shrinkPercent": 27.86,
       "restPairs": 0,
       "newPairs": 8
     }
@@ -1182,15 +1182,15 @@
     },
     "matched": {
       "triangles": 245,
-      "stretch99": 1.512,
-      "shrinkPercent": 7.0,
+      "stretch99": 1.513,
+      "shrinkPercent": 6.96,
       "restPairs": 0,
       "newPairs": 26
     },
     "sculpt": {
       "triangles": 245,
-      "stretch99": 1.512,
-      "shrinkPercent": 7.0,
+      "stretch99": 1.513,
+      "shrinkPercent": 6.96,
       "restPairs": 0,
       "newPairs": 26
     }
@@ -1205,14 +1205,14 @@
     },
     "matched": {
       "triangles": 252,
-      "stretch99": 1.207,
+      "stretch99": 1.206,
       "shrinkPercent": 3.36,
       "restPairs": 0,
       "newPairs": 0
     },
     "sculpt": {
       "triangles": 252,
-      "stretch99": 1.207,
+      "stretch99": 1.206,
       "shrinkPercent": 3.36,
       "restPairs": 0,
       "newPairs": 0
@@ -1228,15 +1228,15 @@
     },
     "matched": {
       "triangles": 245,
-      "stretch99": 1.512,
-      "shrinkPercent": 7.69,
+      "stretch99": 1.513,
+      "shrinkPercent": 7.66,
       "restPairs": 0,
       "newPairs": 0
     },
     "sculpt": {
       "triangles": 245,
-      "stretch99": 1.512,
-      "shrinkPercent": 7.69,
+      "stretch99": 1.513,
+      "shrinkPercent": 7.66,
       "restPairs": 0,
       "newPairs": 0
     }
