@@ -64,17 +64,15 @@ variants:
 
 ## Intro
 
-{place: gateArch} The adventurers approach the grand gates of Kordavos, hung with Asterian and Valkaran banners. Music from the Harvest Festival carries from beyond.
+{place: gateArch} Festival music carries past the banners of Kordavos, where a long line of travelers crawls toward the gate table.
 
-{place: ledger} First they must wait in a long line of travelers that snakes back from a table beneath the arch. It has barely moved in an hour.
+{place: sergeant} The sergeant bellows down the line: "Festival law! No one passes this gate alone. Enter as a company, and answer for one another inside."
 
-{place: sergeant} The sergeant stands and bellows down the line: "Festival law! No one passes this gate alone. Travelers enter as a company, every name written in the gate book together, and each of you answers for the others while you're in the city."
+{place: lineBack} Families and caravans close ranks, leaving the lone travelers standing together a few places back.
 
-{place: lineBack} Families and merchant trains close ranks. Those who came alone are left standing near one another, a few places back from the table.
+{hero: branka-stoneveil} A broad dwarf with copper braids stares up at the old gate-ward sigil over the arch—the same mark stamped on her battered breastplate.
 
-{hero: branka-stoneveil} A broad dwarf with copper braids stares up at the old gate-ward sigil over the arch. The same sigil is stamped on her battered breastplate.
-
-{hero: milos-radan} A grey-bearded priest in undyed robes, the bronze compass-star of the Church of Valkara at his chest, shares water with a weary pilgrim family.
+{hero: milos-radan} A grey-bearded priest in undyed robes, a bronze compass-star at his chest, shares water with a weary pilgrim family.
 
 {hero: thalbern} A lean, weathered man in a cloak of forest hues stands apart, longbow on his back, river mud on his boots.
 
@@ -82,9 +80,7 @@ variants:
 
 {hero: 1749307435667} A halfling in a patchwork waistcoat works the line, trading a joke for every rumor.
 
-{place: ledger} Up at the table, a guard turns back a family three marks short of the fee. Wagons in Blackthorn colors roll past the whole line, waved through without a glance. A peddler who walks up to the table is marched back to the end of the line. Behind the strangers in the line, a stout, grey-bearded spice trader in a plum doublet and brown travelling coat grumbles that he has stood here since dawn.
-
-The line will not move for a while. The only company is each other.
+{place: ledger} Blackthorn wagons roll past untouched while a guard turns back a family short of the fee. Behind them, a spice trader grumbles he has waited since dawn.
 
 ## GM Notes
 
@@ -92,7 +88,7 @@ This scene is where the heroes meet, before anyone at the gate asks them anythin
 
 **Festival law.** Last year's Festival ended in a brawl between the clans, so the governor revived an old Valkaran custom of surety. During the Festival no traveler enters alone. Travelers enter as a company, their names written together in the gate book, and each answers to the watch for what the others do in the city. Families and merchant trains already count as companies. The heroes each came alone, so they must choose each other or wait outside until the Festival ends. The Stoneveils kept this custom when they were the gate-wards, and Branka knows it as her great-grandfather's law.
 
-**The table is out of reach.** The sergeant at the table is Garlan Ironfist. He is too far up the line to hear the heroes or be heard, and calls no one up in this scene. Guards keep the line in order. Anyone who leaves their place to walk up to the table, or tries to slip past the arch, is marched back to the end of the line, as the peddler in the intro was. A hero who tries it is turned back the same way, in a sentence, and loses nothing else. Other heroes do not follow them up. They keep their places, so the one turned back rejoins them. A hero's business with the gate waits for the table.
+**The table is out of reach.** The sergeant at the table is Garlan Ironfist. He is too far up the line to hear the heroes or be heard, and calls no one up in this scene. Guards keep the line in order. Anyone who leaves their place to walk up to the table, or tries to slip past the arch, is marched back to the end of the line. A hero who tries it is turned back the same way, in a sentence, and loses nothing else. Other heroes do not follow them up. They keep their places, so the one turned back rejoins them. A hero's business with the gate waits for the table.
 
 **Between the heroes.** Each hero shows something the others can notice and ask about: Branka's sigil, Milos's compass-star, Thalbern's river mud, Lyra's soaked books, Poppen's questions. Any other hero shows the detail their own paragraph in the intro gives. When one hero asks another about it, leave the answer to that hero. Never answer for them. A hero with no paragraph in the intro is shown the first time the story turns to them, with one detail of how they look.
 

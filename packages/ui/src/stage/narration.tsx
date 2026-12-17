@@ -406,9 +406,9 @@ export function Narration({
         </div>
         <div className={cn("flex items-center justify-between gap-3", compact ? "mt-1.5" : "mt-3")}>
           {/* Long narrations get smaller dots, so the row stays one line beside the controls. */}
-          <div className={cn("flex min-w-0 flex-wrap", count > 10 ? "gap-[3px]" : "gap-1")} role="presentation">
+          <div className={cn("flex min-w-0 flex-wrap", count > 6 ? "gap-[3px]" : "gap-1")} role="presentation">
             {Array.from({ length: count }, (_, i) => (
-              <span key={i} className={cn("rounded-full transition-colors duration-150", count > 10 ? "h-1 w-1" : "h-1.5 w-1.5", i <= index ? "bg-accent" : "bg-foreground/20")} />
+              <span key={i} className={cn("rounded-full transition-colors duration-150", count > 6 ? "h-1 w-1" : "h-1.5 w-1.5", i <= index ? "bg-accent" : "bg-foreground/20")} />
             ))}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
