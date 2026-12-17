@@ -3,8 +3,11 @@ import type { FigurePolicy, HostFigureCapabilities, PortraitPolicy } from "@d20/
 import type { DifficultyMode } from "@d20/gm-core/sheet/difficulty"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { Button } from "@d20/ui/button"
+import { DieMark } from "@d20/ui/ledger/marks"
 import { Presence, Swap } from "@d20/ui/presence"
 import { Pill, panel } from "@d20/ui/stage/hud"
+import { Tip } from "@d20/ui/tooltip"
 import { cn } from "@/lib/utils"
 import type { HostedSummary } from "../../../lib/host/server"
 import type { AdventureInfo, CatalogInfo, GameCommand } from "../runtime/game"
@@ -616,7 +619,20 @@ export function DesktopGame() {
       }
       overlay={screen !== null || Boolean(hosting && !hostedView)}
       watchFromStart={hosting ? undefined : watchFromStart}
-      actions={<Pill onClick={goHome}>Home</Pill>}
+      actions={
+        <Tip label="Home">
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label="Home"
+            onClick={goHome}
+            className="h-9 w-9 text-foreground/85 drop-shadow-[0_1px_6px_#000] hover:text-white"
+          >
+            <DieMark className="h-5 w-5" />
+          </Button>
+        </Tip>
+      }
       chat={hosting ? hosted?.chat : undefined}
       onChat={hosting && hosted?.chat ? say : undefined}
       trailingActions={

@@ -75,8 +75,18 @@ export function pen(seed: number) {
 
 /** A drawing on a 24 grid: its bold strokes, and its hatching drawn lighter. */
 export const Ink = ({ drawing, className }: { drawing: Drawing; className?: string }) => (
-  <svg className={className ? `up-ink ${className}` : "up-ink"} viewBox="0 0 24 24" aria-hidden>
+  <svg
+    className={className ? `up-ink ${className}` : "up-ink"}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.5}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    overflow="visible"
+    aria-hidden
+  >
     <path d={drawing.bold} />
-    {drawing.faint && <path className="up-ink-faint" d={drawing.faint} />}
+    {drawing.faint && <path className="up-ink-faint" strokeWidth={1} opacity={0.65} d={drawing.faint} />}
   </svg>
 )
