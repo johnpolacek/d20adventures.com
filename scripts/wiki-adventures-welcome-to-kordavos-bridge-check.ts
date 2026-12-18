@@ -25,7 +25,7 @@ function main() {
   assert.equal(contentRef.planId, PLAN_ID)
   assert.equal(artifacts.validationReport.status, "passed")
   assert.equal(artifacts.manifest.startEncounterId, "the-gates-of-kordavos")
-  assert.deepEqual(artifacts.manifest.premadeCharacterIds, ["branka-stoneveil", "milos-radan", "thalbern", "1749159962941", "1749307435667"])
+  assert.deepEqual(artifacts.manifest.premadeCharacterIds, ["thalbern", "1749159962941", "1749307435667", "branka-stoneveil", "milos-radan"])
   // Reasons a created hero may have come to Kordavos, offered in the hero creator.
   assert.equal(artifacts.manifest.heroHooks?.length, 9)
   assert.match(artifacts.manifest.heroHooks?.[0] ?? "", /^Bringing an offering to the Church of Valkara/)

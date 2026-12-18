@@ -46,9 +46,9 @@ export type Pack = {
 export type Packs = Record<string, Pack>
 // The bundled adventures share no encounter ids, so one list of legal transitions serves every save.
 export const transitionsOf = (packs: Packs) => Object.values(packs).flatMap((p) => p.artifacts.graph.encounterTransitions)
-// The heroes a new game suggests, where it is not the first premades. Only current premades are suggested, so a hero
+// The heroes a new game suggests, where it is not every premade. Only current premades are suggested, so a hero
 // dropped from an adventure never holds an unseen seat.
-const PARTY: Record<string, string[]> = { "welcome-to-kordavos": ["branka-stoneveil", "milos-radan", "thalbern"] }
+const PARTY: Record<string, string[]> = { "welcome-to-kordavos": ["thalbern", "1749159962941", "1749307435667"] }
 const suggestedParty = (id: string, premadeIds: string[], max: number) => (PARTY[id]?.filter((cid) => premadeIds.includes(cid)) ?? premadeIds).slice(0, max)
 // What the new game screen offers for each adventure: its player range, premades, and the heroes it accepts.
 export const adventureList = (packs: Packs) =>

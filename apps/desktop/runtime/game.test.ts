@@ -233,7 +233,7 @@ test("reply storage and real roll services keep dice across failures and reject 
   const { store, path, cleanup } = setup()
   try {
     const run = game(store, packs, failLlm)
-    await run({ kind: "start", provider: "claude" })
+    await run({ kind: "start", provider: "claude", party: ["branka-stoneveil", "milos-radan", "thalbern"].map((id) => ({ id, ai: false })) })
     // The roll is Branka's, whatever the turn order: her bonus is worked out by hand below.
     const turn = store.current(),
       pc = turn.characters.find((c) => c.name === "Branka Stoneveil")!
@@ -281,7 +281,7 @@ test("reply storage and real roll services keep dice across failures and reject 
 test("a spell with nothing to throw is resolved as the reply is read: healed, told in the story, and its slot spent", async () => {
   const { store, cleanup } = setup()
   try {
-    await game(store, packs, failLlm)({ kind: "start", provider: "claude" })
+    await game(store, packs, failLlm)({ kind: "start", provider: "claude", party: ["branka-stoneveil", "milos-radan", "thalbern"].map((id) => ({ id, ai: false })) })
     const turn = store.current()
     const milos = turn.characters.find((c) => c.name.startsWith("Milos"))!
     const branka = turn.characters.find((c) => c.name.startsWith("Branka"))!

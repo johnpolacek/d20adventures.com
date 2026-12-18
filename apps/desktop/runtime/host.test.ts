@@ -40,7 +40,7 @@ const failLlm: Llm = {
 async function hosted() {
   const dir = mkdtempSync(join(tmpdir(), "d20-host-test-"))
   const store = new LocalStore(join(dir, "save.sqlite"), packs["welcome-to-kordavos"].artifacts.graph.encounterTransitions)
-  await game(store, packs, failLlm)({ kind: "start", provider: "claude" })
+  await game(store, packs, failLlm)({ kind: "start", provider: "claude", party: ["branka-stoneveil", "milos-radan", "thalbern"].map((id) => ({ id, ai: false })) })
   const turn = store.current()
   const pc = turn.characters.find((c) => c.type === "pc")!
   // The guest acts first, and the rest of the round is done.

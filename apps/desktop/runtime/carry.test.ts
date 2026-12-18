@@ -35,23 +35,27 @@ test("continuing the story keeps the heroes who can go on, on the seats they had
   assert.deepEqual(openingParty(info("covert-cargo"), []), [you(LYRA), you(POPPEN), you(THALBERN)])
   assert.deepEqual(openingParty(info("covert-cargo"), [], []), [you(LYRA), you(POPPEN), you(THALBERN)])
 
+  // Welcome to Kordavos opens on the heroes of the earlier adventures, with Branka and Milos offered after them.
+  assert.deepEqual(openingParty(info("welcome-to-kordavos"), []), [you(THALBERN), you(LYRA), you(POPPEN)])
+  assert.deepEqual(info("welcome-to-kordavos").premades.map((p) => p.id), [THALBERN, LYRA, POPPEN, "branka-stoneveil", "milos-radan"])
+
   // The Midnight Summons into Covert Cargo: Thalbern stays the player's, and the others join on the AI.
   assert.deepEqual(openingParty(info("covert-cargo"), [], [you(THALBERN)]), [you(THALBERN), ai(LYRA), ai(POPPEN)])
 
   // Covert Cargo into The Road: the Road takes Covert Cargo's heroes beside the player's own, so all three go on.
   assert.deepEqual(openingParty(info("the-road-to-kordavos"), [], [you(LYRA), you(POPPEN), ai(THALBERN)]), [you(LYRA), you(POPPEN), ai(THALBERN)])
 
-  // The Road into Welcome to Kordavos: the player's own heroes go on, and the authored companions fill the party.
+  // The Road into Welcome to Kordavos: the player's own heroes go on, and the suggested premades fill the party.
   const roster = [
     { id: "hero-a", race: "Elf", archetype: "Wizard" },
     { id: "hero-b", race: "Dwarf", archetype: "Cleric" },
     { id: "hero-c", race: "Dragonborn", archetype: "Fighter" },
     { id: "hero-d", race: "Kenku", archetype: "Fighter" },
   ]
-  assert.deepEqual(openingParty(info("welcome-to-kordavos"), roster, [you("hero-a")]), [you("hero-a"), ai("branka-stoneveil"), ai("milos-radan")])
-  assert.deepEqual(openingParty(info("welcome-to-kordavos"), roster, [ai("hero-b"), you("hero-a")]), [ai("hero-b"), you("hero-a"), ai("branka-stoneveil")])
+  assert.deepEqual(openingParty(info("welcome-to-kordavos"), roster, [you("hero-a")]), [you("hero-a"), ai(THALBERN), ai(LYRA)])
+  assert.deepEqual(openingParty(info("welcome-to-kordavos"), roster, [ai("hero-b"), you("hero-a")]), [ai("hero-b"), you("hero-a"), ai(THALBERN)])
   // All 11 rules species (including Dragonborn) can carry on into Welcome to Kordavos.
-  assert.deepEqual(openingParty(info("welcome-to-kordavos"), roster, [you("hero-c")]), [you("hero-c"), ai("branka-stoneveil"), ai("milos-radan")])
+  assert.deepEqual(openingParty(info("welcome-to-kordavos"), roster, [you("hero-c")]), [you("hero-c"), ai(THALBERN), ai(LYRA)])
   // A hero the adventure does not accept, or one no longer in the roster, stays behind.
   assert.deepEqual(openingParty(info("welcome-to-kordavos"), roster, [you("hero-d"), ai("hero-gone")]), openingParty(info("welcome-to-kordavos"), roster))
   // The three from the pier can go straight on too, and a party the AI ran gives its first hero to the player.
@@ -68,9 +72,9 @@ test("a hero made on the party screen is the player's, and the hero they had goe
     davos.map((c) => c.who),
     ["you", "you", "you"]
   )
-  assert.deepEqual(seatCreated(davos, "hero-a", 5), [seat("branka-stoneveil", "ai"), ...davos.slice(1), seat("hero-a", "you")])
+  assert.deepEqual(seatCreated(davos, "hero-a", 5), [seat(THALBERN, "ai"), ...davos.slice(1), seat("hero-a", "you")])
   // A full party: the new hero takes the player's seat.
-  const full = [...davos, seat(LYRA, "ai"), seat(POPPEN, "ai")]
+  const full = [...davos, seat("branka-stoneveil", "ai"), seat("milos-radan", "ai")]
   assert.deepEqual(seatCreated(full, "hero-a", 5), [seat("hero-a", "you"), ...full.slice(1)])
   // An invited game has no AI heroes, so the player's old hero leaves.
   const invited = [seat("branka-stoneveil", "you"), seat(LYRA, "invite"), seat("open-1", "invite", true)]

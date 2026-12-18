@@ -10,11 +10,11 @@ maxPlayers: 5
 strangers: true
 heroHookPrompt: "Why They Came to Kordavos"
 premadeCharacters:
-  - "branka-stoneveil"
-  - "milos-radan"
   - "thalbern"
   - "1749159962941"
   - "1749307435667"
+  - "branka-stoneveil"
+  - "milos-radan"
 availableCharacterOptions:
   races: ["Human", "Elf", "Dwarf", "Half-Elf", "Halfling", "Gnome", "Half-Orc"]
   archetypes: ["Fighter", "Barbarian", "Rogue", "Wizard", "Sorcerer", "Cleric", "Paladin", "Bard", "Ranger", "Monk", "Druid", "Warlock"]

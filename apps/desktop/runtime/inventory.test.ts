@@ -21,7 +21,7 @@ test("desktop inventory command equips, swaps, transfers to Party Pack, and pers
   const dir = mkdtempSync(join(tmpdir(), "d20-inv-"))
   const store = new LocalStore(join(dir, "save.db"), transitionsOf(packs))
   try {
-    await game(store, packs, noLlm)({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos" })
+    await game(store, packs, noLlm)({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos", party: ["branka-stoneveil", "milos-radan", "thalbern"].map((id) => ({ id, ai: false })) })
     const turn = store.current()
     const branka = turn.characters.find((c) => c.id === "branka-stoneveil")!
     assert.ok(branka.sheet)
@@ -130,7 +130,7 @@ test("desktop trade command executes buy, fixed-price lock, haggle, and sell aga
   const dir = mkdtempSync(join(tmpdir(), "d20-trade-"))
   const store = new LocalStore(join(dir, "save.db"), transitionsOf(packs))
   try {
-    await game(store, packs, noLlm)({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos" })
+    await game(store, packs, noLlm)({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos", party: ["branka-stoneveil", "milos-radan", "thalbern"].map((id) => ({ id, ai: false })) })
     // Move the active encounter to the-harvest-festival (Karim fixed-price + Liora haggleable).
     const turn = store.current()
     turn.encounterId = "the-harvest-festival"

@@ -20,7 +20,7 @@ async function setup() {
   const dir = mkdtempSync(join(tmpdir(), "d20-scenes-"))
   const path = join(dir, "save.sqlite")
   let store = new LocalStore(path, pack.artifacts.graph.encounterTransitions)
-  await game(store, packs, { generateText: unused, generateObject: unused })({ kind: "start", provider: "claude" })
+  await game(store, packs, { generateText: unused, generateObject: unused })({ kind: "start", provider: "claude", party: ["branka-stoneveil", "milos-radan", "thalbern"].map((id) => ({ id, ai: false })) })
   return {
     get store() {
       return store

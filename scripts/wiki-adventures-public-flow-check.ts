@@ -41,7 +41,7 @@ const EXPECTATIONS: Expectation[] = [
     party: [3, 5],
     start: "the-gates-of-kordavos",
     // Both premades AND custom-character options: premades serve as AI companions.
-    premadeIds: ["branka-stoneveil", "milos-radan", "thalbern", "1749159962941", "1749307435667"],
+    premadeIds: ["thalbern", "1749159962941", "1749307435667", "branka-stoneveil", "milos-radan"],
     hasOptions: true,
   },
 ]

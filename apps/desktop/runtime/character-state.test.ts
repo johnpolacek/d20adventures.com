@@ -27,7 +27,7 @@ async function setup() {
   const dir = mkdtempSync(join(tmpdir(), "d20-character-state-"))
   const path = join(dir, "save.sqlite")
   let store = new LocalStore(path, pack.artifacts.graph.encounterTransitions)
-  await game(store, packs, offline)({ kind: "start", provider: "claude" })
+  await game(store, packs, offline)({ kind: "start", provider: "claude", party: ["branka-stoneveil", "milos-radan", "thalbern"].map((id) => ({ id, ai: false })) })
   // Past the line, to Garlan's table, so the scene has an NPC.
   await advance(store, {}, "the-front-of-the-line")
   const pc = store.current().characters.find((c) => c.name.startsWith("Milos"))!
