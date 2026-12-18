@@ -19,7 +19,7 @@ Run `pnpm assets:playback` to repeat the Chrome check. All 31 figures loaded at 
 
 - Nine figures gained missing motion on the existing exports. The 27 updated GLBs live outside git and need asset sync before release. Clip checks passed. Mesh checks found folds on all nine, and weight checks flagged Borina and Oskar. The original mesh and skin data match the updated exports. Revisit Poppen’s sliding crouch.
 - Walking follows the sampled ground height. Two-legged figures adjust their legs on uneven ground. Tests cover a flight in both directions, a slope and a split stance. Review Blackthorn in play for clipping and sliding, then check four-legged figures.
-- [Equipment and weapon previews](../asset-library/README.md#equipment) now cover the stock cast. Five armor cuts fit over existing clothes. Check for clipping in extreme poses, especially around rigid accessories. Verify equipment changes across guest reconnect and replay in a full encounter before closing the milestone.
+- [Equipment and weapon previews](../asset-library/README.md#equipment) now cover the stock cast. Keep wearable layers in the library until the original clothing can be replaced cleanly. The trial armor obscured Thalbern’s sculpted chest and doubled his belt. Verify equipment changes across guest reconnect and replay in a full encounter before closing the milestone.
 
 ## Starting point, 2026-12-17
 

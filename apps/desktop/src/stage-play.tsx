@@ -793,7 +793,7 @@ export function StagePlay(props: {
     if (!stage) return
     for (const c of shown?.characters ?? []) {
       const id = castOf(c.id)
-      if (id && c.sheet) stage.models.equip(id, stageEquipment(c.sheet, c.equipment))
+      if (id && c.sheet) stage.models.equip(id, stageEquipment(c.sheet))
     }
   }, [stage, shown?.characters, castOf])
   const speakerLine = paragraphs[paragraph]?.beats.find((b) => b.kind === "line")

@@ -2,7 +2,7 @@ import * as THREE from "three"
 import type { Floor } from "../surface"
 import { fitFeet } from "./feet"
 import { Face, type FaceFit, type SpeechPose } from "./face"
-import { outfit } from "./outfit"
+import type { outfit } from "./outfit"
 import { handleTool, type Implement } from "./tools"
 import { rigFor } from "./ik"
 import type { ShotTargets } from "./shot"
@@ -242,6 +242,8 @@ export class Models {
   private reflection: THREE.Texture | null = null
   private readonly reflective = new Set<Mat>()
   private disposed = false
+  // Only the equipment preview fits extra clothing over the model at bind time.
+  previewOutfit?: typeof outfit
   subjects: string[] = []
   speech?: { id: string; sample: () => SpeechPose | undefined }
   speaking = new Map<string, number>()
@@ -417,7 +419,7 @@ export class Models {
     // The weapons its moves need, seated in its hands at rest and hidden till a move shows them. A figure that brings
     // its own clips and has fingers holds them in a closed hand (hold.ts).
     const hands = !rigged && fingered(root)
-    const clothes = hands ? outfit(root) : undefined
+    const clothes = hands ? this.previewOutfit?.(root) : undefined
     const grasps = hands ? { L: grasp(root, "L", GRASPED), R: grasp(root, "R", GRASPED) } : null
     const armed =
       rigged && bind

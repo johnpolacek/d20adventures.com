@@ -12,7 +12,7 @@ import { nextPoseTick } from "@d20/stage/three-kit"
 import { served } from "@d20/stage/served"
 import { Button } from "@d20/ui/button"
 import { implementsById, type Implement } from "@d20/stage/figures/tools"
-import { armors, type Armor } from "@d20/stage/figures/outfit"
+import { armors, outfit, type Armor } from "@d20/stage/figures/outfit"
 import { EquipmentControls, costume, loadout } from "./equipment-controls"
 import type { Figure } from "../types"
 
@@ -125,6 +125,7 @@ export function WeaponRoom({ params, home, files, equipment = false }: {
     const cast: CastMember[] = []
     const standees = new Standees(cast, shared, 1)
     const models = new Models(cast, shared, standees, renderer, false)
+    if (equipment) models.previewOutfit = outfit
     const id = hero.id
     const folder = files + "/" + id
     let raf = 0

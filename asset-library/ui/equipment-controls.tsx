@@ -18,7 +18,7 @@ const slots = Object.keys(fields) as Field[]
 export type Loadout = { [F in Field]: string }
 export const equipmentCount = [armors, shields, cloaks, amulets, implementsById, relics].reduce((n, list) => n + Object.keys(list).length, 2)
 export function loadout(params: Record<string, string | undefined>): Loadout {
-  const defaults = { armor: "breastplate", back: "pack", guard: "", cloak: "", amulet: "", magic: "", tool: "potion" }
+  const defaults = { armor: "", back: "", guard: "", cloak: "", amulet: "", magic: "", tool: "potion" }
   return Object.fromEntries(slots.map(key => {
     const value = params[key]
     return [key, value === undefined ? defaults[key] : Object.hasOwn(fields[key][1], value) ? value : ""]
@@ -68,6 +68,6 @@ export function EquipmentControls({ kit, item, update, unarmed, onBack, original
       <Button variant="plain" className="up-chip" onClick={() => update({ armor: "", back: "", guard: "", cloak: "", amulet: "", tool: "", magic: "" }, "")}>Clear gear</Button>
       <Button variant="plain" className="up-chip" onClick={() => update(loadout({}), "longsword")}>Defaults</Button>
     </div>
-    <p className="up-kit-note">{originalQuiver ? "The original clothes, belt gear and quiver stay on the figure." : "The original clothing stays on the figure."}</p>
+    <p className="up-kit-note">{originalQuiver ? "Armor and back gear are previews only. Thalbern already wears armor and a quiver." : "Wearable previews layer over the original clothing. In play, the original outfit stays visible."}</p>
   </div>
 }

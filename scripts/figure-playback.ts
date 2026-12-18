@@ -1,5 +1,5 @@
 // Browser side of pnpm assets:playback. Use the same animation mixer and shaders as play.
-import { armors, amulets, cloaks, shields } from "../packages/stage/src/figures/outfit"
+import { armors, amulets, cloaks, outfit as previewOutfit, shields } from "../packages/stage/src/figures/outfit"
 import { relics } from "../packages/stage/src/figures/relics"
 import { implementsById, useTime, type Implement } from "../packages/stage/src/figures/tools"
 import { SkinnedMesh } from "three"
@@ -28,6 +28,7 @@ window.playFigure = async (id, person, arms, outfit) => {
   const shared = createShared()
   const standees = new Standees([actor], shared, 1)
   const models = new Models([actor], shared, standees, renderer)
+  if (outfit) models.previewOutfit = previewOutfit
   const scene = new Scene()
   scene.add(models.group, new HemisphereLight(0xfff5ed, 0xddddff, 1.8))
   const camera = new PerspectiveCamera(32, 1, 0.01, 60)
@@ -44,6 +45,7 @@ window.playFigure = async (id, person, arms, outfit) => {
     await models.enable(true)
     const m = models.items.get(id)
     if (!m) throw Error(`${id} fell back to a card`)
+    if (!outfit && m.outfit) throw Error(id + " loaded preview clothing in play")
     if (motion.face) {
       models.setGaze(id, { x: 0.7, y: 1.6, z: 2.7 })
       models.speech = { id, sample: () => ({ open: 0.7, round: 0.2 }) }

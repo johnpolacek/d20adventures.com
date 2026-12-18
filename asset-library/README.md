@@ -40,7 +40,7 @@ Open [Equipment](/settings/realm-of-myr/assets?tab=equipment). Choose a hero and
 
 Try [Lyra reading a spellbook](/settings/realm-of-myr/assets?tab=equipment&hero=lyra-scholar&gear=none&armor=&back=&guard=&pose=use&tool=book) or [Branka with the Holy Avenger](/settings/realm-of-myr/assets?tab=equipment&hero=branka-hi3d&gear=longsword&armor=breastplate&guard=heater&magic=holy-avenger&cloak=cloak-of-protection&pose=attack).
 
-Stage measures the original clothed body at load and fits a separate layer to its spine weights. The base clothing and fused accessories remain. Thalbern already carries a quiver. The preview uses the same rigs and item poses as gameplay. The desktop reads equipped gear and active magic from the sheet. A story action with `object.use` plays the item's motion, independent of the rule that spends a charge or consumes a potion. Showing and handing over objects still use the hand-off poses.
+Armor, packs, quivers, cloaks and amulets are experimental previews only. Choose them explicitly in Equipment. They fit over the original clothing and may obscure details or double up on belts and armor. In play, heroes keep their original outfits. The desktop reads weapons, shields and their active magic from the sheet and uses the same item poses as the preview. A story action with `object.use` plays the item's motion, independent of the rule that spends a charge or consumes a potion. Showing and handing over objects still use the hand-off poses.
 
 Run `pnpm assets:playback --equipment --weapons` to sample the stock cast through equipment changes, walking, attacks, falls, tool grips and cleanup. Inspect close fits from the side and back in the library. The checks do not measure every possible cloth intersection.
 
