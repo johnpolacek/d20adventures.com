@@ -24,6 +24,7 @@ const SITES = {
   gemini: "https://ai.google.dev/gemini-api/docs/image-generation",
   nanoBanana3: "https://cloud.google.com/blog/topics/developers-practitioners/devs-guide-to-nano-banana-3",
   gltf: "https://gltf-transform.dev",
+  gnm: "https://github.com/google/GNM",
   hi3d: "https://hi3d.ai",
   hi3dFal: "https://fal.ai/models/hitem3d/hi3d/v3.0/multi-view-to-3d",
   hyper3d: "https://hyper3d.ai",
@@ -85,7 +86,7 @@ const FIGURE_LANES: Lane[] = [
       ["Brief", "By hand"],
       ["Pose Sheet", <><Ext to="nanoBanana3">Nano Banana 3</Ext> via gemini-api</>],
       ["Joints", <><Ext to="mediapipe">MediaPipe</Ext> Pose</>],
-      ["Close Face", <><Ext to="mediapipe">MediaPipe</Ext> FaceMesh</>],
+      ["Close Face", <><Ext to="gnm">GNM</Ext> GLR</>],
     ],
   },
   {
@@ -398,7 +399,7 @@ export default function PipelinePage() {
               title="Joints and a Close Face"
               cost="Free (Subscription)"
               stamps={[
-                ["Tool", <><Ext to="mediapipe">MediaPipe</Ext> Pose and FaceMesh</>],
+                ["Tool", <><Ext to="mediapipe">MediaPipe</Ext> Pose and <Ext to="gnm">GNM</Ext> GLR</>],
                 ["Files", "pipeline/joints.py, pipeline/face.py"],
                 ["Writes", "joints.json, joints.jpg, face.png"],
               ]}

@@ -83,8 +83,8 @@ interface Brief extends BuildNotes {
   variantOf?: string
 }
 
-// MediaPipe 0.10.14, which the joints and faces are read with, is gone from PyPI. Its wheel, repacked from uv's cache,
-// is kept in ~/.cache/d20-wheels on this Mac, and uv finds it there.
+// MediaPipe 0.10.14, which the full-body joints are still read with (joints.py), is gone from PyPI. Its wheel,
+// repacked from uv's cache, is kept in ~/.cache/d20-wheels on this Mac, and uv finds it there.
 const WHEELS = `${homedir()}/.cache/d20-wheels`
 if (existsSync(WHEELS)) process.env.UV_FIND_LINKS = WHEELS
 const args = process.argv.slice(2)
@@ -310,7 +310,22 @@ async function build(b: Brief) {
       await writeFile(`${dir}/joints.json`, await readFile(`${baseDir}/joints.json`))
       if (made(dir, "apose-face.png", "face")) say("face", "kept")
       else {
-        const python = (mode: string) => run(`face ${mode}`, "uv", ["run", "--quiet", "--python", "3.12", "--with", "mediapipe==0.10.14", "--with", "numpy", "asset-library/pipeline/face.py", mode, dir])
+        const python = (mode: string) =>
+          run(`face ${mode}`, "uv", [
+            "run",
+            "--quiet",
+            "--python",
+            "3.12",
+            "--with",
+            "ai-edge-litert",
+            "--with",
+            "opencv-python-headless",
+            "--with",
+            "numpy",
+            "asset-library/pipeline/face.py",
+            mode,
+            dir,
+          ])
         python("crop")
         const refs = [await jpeg(await sharp(`${dir}/head-crop.png`).toBuffer(), 1536)]
         const cardFront = b.card?.front && existsSync(`public${b.card.front}`) ? `public${b.card.front}` : null
@@ -360,7 +375,22 @@ async function build(b: Brief) {
   if (b.face === "close") {
     if (made(dir, "apose-face.png", "face")) say("face", "kept")
     else {
-      const python = (mode: string) => run(`face ${mode}`, "uv", ["run", "--quiet", "--python", "3.12", "--with", "mediapipe==0.10.14", "--with", "numpy", "asset-library/pipeline/face.py", mode, dir])
+      const python = (mode: string) =>
+          run(`face ${mode}`, "uv", [
+            "run",
+            "--quiet",
+            "--python",
+            "3.12",
+            "--with",
+            "ai-edge-litert",
+            "--with",
+            "opencv-python-headless",
+            "--with",
+            "numpy",
+            "asset-library/pipeline/face.py",
+            mode,
+            dir,
+          ])
       python("crop")
       await writeFile(`${dir}/face.png`, await paintImage(`character face ${b.id}`, facePrompt, [await jpeg(await sharp(`${dir}/head-crop.png`).toBuffer(), 1536)], "square 1:1"))
       say("face", `painted close and fitted: ${JSON.stringify(last(python("warp"), "FACE"))}`)
@@ -392,7 +422,24 @@ async function build(b: Brief) {
     say("rig", `${bad ? "LOOK AT rig.json: " : ""}${report?.weights?.solve} solve, ${report?.lods?.map((l) => `${l.triangles} tris ${l.megabytes} MB`).join(", ")}`)
     // A face painted close is fitted to the model's own face, which the rig has just drawn out, and rigged again.
     if (b.face === "close" && existsSync(`${dir}/apose-face.png`) && existsSync(`${dir}/head-own.png`)) {
-      const fit = last(run("face fit", "uv", ["run", "--quiet", "--python", "3.12", "--with", "mediapipe==0.10.14", "--with", "numpy", "asset-library/pipeline/face.py", "fit", dir]), "FACE")
+      const fit = last(
+        run("face fit", "uv", [
+          "run",
+          "--quiet",
+          "--python",
+          "3.12",
+          "--with",
+          "ai-edge-litert",
+          "--with",
+          "opencv-python-headless",
+          "--with",
+          "numpy",
+          "asset-library/pipeline/face.py",
+          "fit",
+          dir,
+        ]),
+        "FACE"
+      )
       if (fit?.fitted) run("rig", BLENDER, ["-b", "-P", "asset-library/pipeline/rig.py", "--", `${dir}/source.glb`, `${dir}/joints.json`, dir, "."])
       say("face", `fitted to the model's own: ${JSON.stringify(fit)}`)
     }
