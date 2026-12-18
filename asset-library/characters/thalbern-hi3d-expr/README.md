@@ -1,6 +1,8 @@
 # Thalbern, GNM expression trial
 
-[Open Smile at Idle 0.60 s](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hi3d-expr&compare=1&view=face&lod=0&clip=Idle&at=0.6&expression=smile). Press **B** to switch between GNM expressions and the current Hand sculpt at the same moment and camera. Choose **Off** for neutral.
+[Open neutral](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hi3d-expr&compare=1&view=face&lod=0&clip=Idle&at=0.6) or [watch him talk](http://localhost:3000/settings/realm-of-myr/assets?id=thalbern&v=thalbern-hi3d-expr&compare=1&view=face&lod=0&clip=Idle&at=0.6&expression=talk). Choose **Pause speech**, then press **B** to see the same syllable on the other version. **Replay line** starts over. **Neutral** restores the original expression.
+
+The viewer loops a silent sample of the game's jaw and rounding signals. The [local side-by-side video](proof/Thalbern-talking.mp4) uses the macOS Daniel voice for timing. It repeats the line from the front and at 38 degrees, then shows the mouth at half speed. The two neutral frames matched byte for byte. The trial moves the chin more, but the painted upper lip stretches on wide vowels.
 
 [Neutral, blink, smile, anger and surprise](expressions.webp) · [Wince, jaw, funnel and brow](speech.webp)
 
@@ -52,6 +54,8 @@ pnpm exec tsx verify.mjs
 shasum -a 256 -c original.sha256
 # With the local website running on port 3000
 node review.mjs && node plates.mjs
+# Optional local comparison with macOS say and ffmpeg
+pnpm exec tsx talking.mjs
 node benchmark.mjs
 node benchmark.mjs --high --reverse
 ```

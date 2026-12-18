@@ -11,6 +11,7 @@
 //     empty, as the stage shows it or as an isometric cut-away, with a camera the visitor moves.
 // Sounds open nowhere: each card plays its takes in place, one sound at a time.
 
+import { sampleTalk, talkDuration } from "./speech-preview"
 import { useVfxSwitch } from "./vfx-switch"
 import { CAMERA_KEYS_HINT, CAMERA_KEYS_HINT_NO_LR_ARROWS } from "@d20/stage/kit/camera-keys"
 import { TIER_NAMES, type TierName } from "@d20/stage/quality"
@@ -189,11 +190,20 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
   const [loading, setLoading] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
   const [figureRev, setFigureRev] = useState(0)
-  const [expression, setExpression] = useState<Expression | null>(
-    params.expression && Object.hasOwn(EXPRESSIONS, params.expression) ? params.expression as Expression : null
+  const [expression, setExpression] = useState<Expression | "talk" | null>(
+    params.expression === "talk" ? "talk" : params.expression && Object.hasOwn(EXPRESSIONS, params.expression) ? params.expression as Expression : null
   )
-  const preview = useRef(expression)
-  preview.current = expression
+  // Keep speech independent of the body clip. Pause the clock while B loads
+  // the other version so a held syllable survives the switch.
+  const talkTime = useRef(0)
+  const [talkPaused, setTalkPaused] = useState(false)
+  const preview = useRef({ expression, paused: false })
+  preview.current = { expression, paused: loading || talkPaused }
+  const playLine = () => {
+    talkTime.current = 0
+    setTalkPaused(false)
+    setExpression("talk")
+  }
   // Both tuners start closed so normal views and captures stay clean.
   const [poseOpen, setPoseOpen] = useState(false)
   const [rig, setRig] = useState<Rig | null>(null)
@@ -282,8 +292,13 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
       r.tuner?.rewind()
       r.face?.before()
       r.armed?.before()
-      r.mixer?.update(Math.min(0.1, (now - last) / 1000))
-      r.face?.preview(preview.current)
+      const dt = Math.min(0.1, (now - last) / 1000)
+      r.mixer?.update(dt)
+      const { expression, paused } = preview.current
+      if (expression === "talk" && r.face) {
+        if (!paused) talkTime.current = (talkTime.current + dt) % talkDuration
+        r.face.preview(sampleTalk(talkTime.current))
+      } else if (expression !== "talk") r.face?.preview(expression)
       // A staff is let fall as its bearer goes down: the game says how far down, and here the fall's own clip does.
       const standing = r.action?.getClip().name === "Fall" ? Math.max(0, 1 - r.action.time / 0.5) : 1
       r.carried?.update(standing)
@@ -748,13 +763,26 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
         {figure.motion?.face && lod < 2 && (
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Expression preview">
             <span className="w-10 opacity-60">{room.current?.face?.hasExpressions ? "Morph" : "Shader"}</span>
-            <Button variant="plain" className={pill(!expression)} aria-pressed={!expression} onClick={() => setExpression(null)}>Off</Button>
+            <Button variant="plain" className={pill(!expression)} aria-pressed={!expression} onClick={() => setExpression(null)}>
+              Neutral
+            </Button>
+            <Button variant="plain" className={pill(expression === "talk")} aria-pressed={expression === "talk"} onClick={playLine}>
+              {expression === "talk" ? "Replay line" : "Talk"}
+            </Button>
+            {expression === "talk" && (
+              <Button variant="plain" className={pill(talkPaused)} onClick={() => setTalkPaused(!talkPaused)}>
+                {talkPaused ? "Resume speech" : "Pause speech"}
+              </Button>
+            )}
             {(Object.keys(EXPRESSIONS) as Expression[]).map(name => (
               <Button key={name} variant="plain" className={pill(expression === name)} aria-pressed={expression === name}
                 onClick={() => setExpression(expression === name ? null : name)}>
                 {named(name.replace(/([A-Z])/g, " $1"))}
               </Button>
             ))}
+            {expression === "talk" && (
+              <span className="w-full text-3xs opacity-80">Silent speech loop{comparing ? " · Pause and press B to compare the same syllable." : ""}</span>
+            )}
             {expression === "smile" && !room.current?.face?.hasExpressions && (
               <span className="text-3xs opacity-80">The shader uses neutral for Smile.</span>
             )}

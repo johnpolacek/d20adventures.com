@@ -43,7 +43,7 @@ try {
     }
     const side = id === trial ? "morph" : "shader"
     for (const pose of poses) {
-      const button = page.getByRole("group", { name: "Expression preview" }).getByRole("button", { name: pose, exact: true })
+      const button = page.getByRole("group", { name: "Expression preview" }).getByRole("button", { name: pose === "Off" ? "Neutral" : pose, exact: true })
       if ((await button.getAttribute("aria-pressed")) !== "true") await button.click()
       for (const yaw of [0, 38]) {
         const data = await page.evaluate(

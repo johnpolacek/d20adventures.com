@@ -77,8 +77,13 @@ export class Face {
   }
 
   // Used by the library after the mixer, including while the clip is paused.
-  preview(expression: Expression | null) {
+  preview(expression: Expression | (SpeechPose & { blink: number }) | null) {
     this.gaze.set(0, 0)
+    if (expression && typeof expression === "object") {
+      this.pose.set(expression.open, expression.round, expression.blink, 0.55 * expression.open)
+      this.applyPose(true)
+      return
+    }
     if (expression) this.pose.fromArray(EXPRESSIONS[expression])
     else this.pose.set(0, 0, 0, 0)
     this.applyPose(expression !== null, expression)
