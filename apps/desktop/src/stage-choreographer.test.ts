@@ -725,3 +725,65 @@ test("an entrance visits each waypoint before reaching its mark", async () => {
     c.dispose()
   }
 })
+
+test("authored opening holds on distant shot during preview, pushes in when narration starts, and replays cleanly", () => {
+  const { stage, shotsCalled } = mockStage()
+  Object.assign(stage.staging as object, {
+    shot: "opening",
+    opening: { from: "approach", to: "arrival", duration: 6500, ease: "glide" },
+  })
+  Object.assign(stage.shots as object, {
+    approach: { position: [1.5, 11.5, 146], target: [0, 26, 0], fov: 60, label: "Approach" },
+    arrival: { position: [-0.8, 3.2, 24.5], target: [0.6, 2.2, 11.5], fov: 52, label: "Arrival" },
+  })
+  const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
+  try {
+    // Constructor frames opening.from immediately.
+    assert.equal(shotsCalled.length, 1)
+    assert.equal(shotsCalled[0].which, "approach")
+    assert.equal((shotsCalled[0].opts as { instant?: boolean })?.instant, true)
+
+    const openingPlan = { moment: { kind: "establish" as const, party: ["branka"] }, side: 1 as const, variant: 0 }
+
+    // Preview while narrator warms up: stays on approach instead of cutting to close establish.
+    c.sync(baseSnapshot({ started: false, heard: -1, paragraph: 0, openingAt: 0, plan: openingPlan }))
+    assert.equal(c.camera.phase, "preview")
+    assert.equal(shotsCalled.at(-1)?.which, "approach")
+    assert.equal((shotsCalled.at(-1)?.opts as { instant?: boolean })?.instant, true)
+
+    // Narration starts: ensures camera starts at approach then smoothly pushes in to arrival.
+    const beforeStart = shotsCalled.length
+    c.sync(baseSnapshot({ started: true, heard: 0, paragraph: 0, openingAt: 0, plan: openingPlan }))
+    assert.equal(c.camera.phase, "paragraph")
+    assert.equal(shotsCalled.length, beforeStart + 2)
+    assert.equal(shotsCalled[beforeStart].which, "approach")
+    assert.equal((shotsCalled[beforeStart].opts as { instant?: boolean })?.instant, true)
+    assert.equal(shotsCalled[beforeStart + 1].which, "arrival")
+    assert.equal((shotsCalled[beforeStart + 1].opts as { instant?: boolean })?.instant, false)
+    assert.equal((shotsCalled[beforeStart + 1].opts as { duration?: number })?.duration, 6500)
+    assert.equal((shotsCalled[beforeStart + 1].opts as { ease?: string })?.ease, "glide")
+
+    // Mid-paragraph sentence updates do not interrupt the push-in.
+    const duringPush = shotsCalled.length
+    c.sync(baseSnapshot({ started: true, heard: 1, paragraph: 0, openingAt: 0, plan: openingPlan }))
+    assert.equal(shotsCalled.length, duringPush)
+
+    // Advancing to paragraph 1 frames paragraph 1 normally.
+    c.sync(baseSnapshot({ started: true, heard: 0, paragraph: 1, openingAt: 0, plan: null, beatsView: { subject: "owlbear" } }))
+    assert.equal(shotsCalled.length, duringPush + 1)
+    assert.equal((shotsCalled.at(-1)?.which as { subject?: string })?.subject, "owlbear")
+
+    // Replay resets back to approach during preview, then replays the push-in when narration starts.
+    c.replayTurn("t1")
+    c.sync(baseSnapshot({ started: false, heard: -1, paragraph: 0, openingAt: 0, plan: openingPlan }))
+    assert.equal(shotsCalled.at(-1)?.which, "approach")
+    const beforeReplayStart = shotsCalled.length
+    c.sync(baseSnapshot({ started: true, heard: 0, paragraph: 0, openingAt: 0, plan: openingPlan }))
+    assert.equal(shotsCalled.length, beforeReplayStart + 2)
+    assert.equal(shotsCalled[beforeReplayStart].which, "approach")
+    assert.equal(shotsCalled[beforeReplayStart + 1].which, "arrival")
+    assert.equal((shotsCalled[beforeReplayStart + 1].opts as { instant?: boolean })?.instant, false)
+  } finally {
+    c.dispose()
+  }
+})

@@ -848,7 +848,7 @@ export class Stage {
           zoom: (factor) => this.zoomTripod(factor),
         })
     } else if (this.painted) this.orbit()
-    const first = this.staging?.shot ?? Object.keys(this.shots)[0]
+    const first = this.staging?.opening?.from ?? this.staging?.shot ?? Object.keys(this.shots)[0]
     if (first) this.shot(first, { instant: true })
     if (this.o.dress) {
       const off = await this.o.dress(this)

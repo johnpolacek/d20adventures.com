@@ -821,7 +821,7 @@ export function StagePlay(props: {
   const speaking = voiced.status === "waiting" || voiced.status === "speaking"
   const touring = (tour.open || gating) && !hidden && !props.overlay
   const heard = touring || voiced.status === "waiting" ? -1 : voiced.status === "speaking" ? voiced.sentence : Number.POSITIVE_INFINITY
-  const started = heard >= 0
+  const started = heard >= 0 && !props.overlay && !sceneWaits
   // Whether the reader has reached a cue at sentence `s` of paragraph `at`, or has still to.
   const reached = (at: number, s: number) => reading && paragraph === at && heard >= s
   const toCome = (at: number, s: number) => reading && at >= 0 && (paragraph < at || (paragraph === at && heard < s))

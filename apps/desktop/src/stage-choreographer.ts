@@ -390,6 +390,8 @@ export class StageChoreographer {
   private pendingJump: { turnId: string; where: "start" | "end" } | null = null
   private pendingReframeTurnId: string | null = null
   private pendingReplayTurnId: string | null = null
+  private replayOpeningTurnId: string | null = null
+  private openingFramedAt: string | null = null
   private lastPositionTurnId: string | null = null
   private lastPositionParagraph = -1
 
@@ -430,8 +432,9 @@ export class StageChoreographer {
       listenLagMs: opts?.timers?.listenLagMs ?? LISTEN_LAG,
     }
     for (const loop of stage.loops.values()) loop.paused = true
-    callbacks.logShot?.(opts?.initialTurnId, -1, `new stage, opening ${stage.staging?.shot ?? "none"}`, true)
-    if (stage.staging?.shot) stage.shot(stage.staging.shot, { instant: true })
+    const initialShot = stage.staging?.opening?.from ?? stage.staging?.shot
+    callbacks.logShot?.(opts?.initialTurnId, -1, `new stage, opening ${initialShot ?? "none"}`, true)
+    if (initialShot) stage.shot(initialShot, { instant: true })
     callbacks.onActiveShotChange(stage.activeShot)
     this.unsubShot = stage.onShotChange((shot) => {
       if (!this.disposed) callbacks.onActiveShotChange(shot)
@@ -454,18 +457,23 @@ export class StageChoreographer {
   requestRoundJump(turnId: string, where: "start" | "end") {
     this.pendingJump = { turnId, where }
     this.pendingReframeTurnId = turnId
+    this.openingFramedAt = null
+    this.replayOpeningTurnId = where === "start" ? turnId : null
     this.resetFacings()
   }
 
   /** Clears the cached paragraph shot signature so replaying the turn plays its opening take again. */
   clearReplayShot() {
     this.lastShotSig = null
+    this.openingFramedAt = null
   }
 
   /** Resets shot deduplication, in-flight effects, and played effects/sounds for `turnId` so replay runs them again. */
   replayTurn(turnId: string) {
     this.lastShotSig = null
+    this.openingFramedAt = null
     this.pendingReplayTurnId = turnId
+    this.replayOpeningTurnId = turnId
     this.resetFacings()
     const prefix = `${turnId}:`
     for (const key of this.played) if (key.startsWith(prefix)) this.played.delete(key)
@@ -1072,6 +1080,7 @@ export class StageChoreographer {
     if (!snap.reading) {
       this.cancelEstablishHold()
       this.lastShotSig = null
+      this.openingFramedAt = null
       const partnerId = snap.actorCastId ? this.desiredFacings.get(snap.actorCastId)?.partner : undefined
       const actorKey = this.actorFrameKey(snap)
       if (actorKey !== this.lastActorFrameKey) {
@@ -1094,8 +1103,19 @@ export class StageChoreographer {
     }
     this.lastActorFrameKey = null
 
+    const opening = this.stage.staging?.opening
+    const openingFrom = opening ? (opening.from ?? this.stage.staging?.shot) : undefined
     const preview = !snap.started
-    if (preview && (this.hasFramedLive || this.cameraPhase.phase === "preview")) return
+    const replayingOpening = this.replayOpeningTurnId !== null && this.replayOpeningTurnId === snap.turnId
+    if (preview) {
+      if (replayingOpening && snap.paragraph === snap.openingAt && openingFrom) {
+        this.stage.shot(openingFrom, { instant: true })
+        this.cameraPhase = { phase: "preview" }
+        return
+      }
+      if (this.hasFramedLive || this.cameraPhase.phase === "preview") return
+    }
+    if (replayingOpening && !preview) this.replayOpeningTurnId = null
 
     let cut = !this.hasFramedLive
     if (preview) this.cameraPhase = { phase: "preview" }
@@ -1168,6 +1188,49 @@ export class StageChoreographer {
       }
       const shot = shotFor(this.stage, view, current.heroes)
       if (shot) runShot(current, shot, null, isCut, isPreview, "pair" in view ? view.pair : [])
+    }
+
+    // Authored opening push-in: hold on the distant `from` shot during preview, then start from `from` and glide
+    // smoothly into `to` (or the opening paragraph's establishing shot) as soon as narration starts.
+    if (opening && openingFrom && snap.paragraph === snap.openingAt && !snap.departing?.shot && !snap.arriving?.shot) {
+      if (preview) {
+        runShot(snap, openingFrom, null, true, true)
+        return
+      }
+      if (cut || replayingOpening) {
+        this.stage.shot(openingFrom, { instant: true })
+        const take = opening.to ? null : snap.plan ? compose(snap.plan, composeCtx()) : null
+        const destShot: StagingShot | string | null =
+          opening.to ??
+          (take
+            ? (({ orbit: _o, sweep: _s, ...rest }) => rest as StagingShot)(take.shot)
+            : snap.beatsView
+              ? shotFor(this.stage, snap.beatsView, snap.heroes)
+              : null)
+        if (destShot) {
+          this.openingFramedAt = hereKey
+          const openingTake: Take = {
+            shot: typeof destShot === "string" ? (this.stage.shots[destShot] as StagingShot) : destShot,
+            follow: take?.follow ?? [],
+            cut: false,
+            duration: opening.duration ?? 6500,
+            ease: opening.ease ?? "glide",
+            move: take?.move ?? SETTLE,
+            label: take?.label ?? "opening push-in",
+          }
+          runShot(snap, destShot, openingTake, false, false)
+          return
+        }
+      }
+      if (
+        this.openingFramedAt === hereKey &&
+        this.cameraPhase.phase === "paragraph" &&
+        this.cameraPhase.turnId === snap.turnId &&
+        this.cameraPhase.paragraph === snap.paragraph &&
+        this.lastShotSig !== null
+      ) {
+        return
+      }
     }
 
     if ((cut || preview) && snap.paragraph === snap.openingAt && snap.plan?.moment.kind !== "establish" && !snap.departing?.shot && !snap.arriving?.shot) {

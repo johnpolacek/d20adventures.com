@@ -157,6 +157,18 @@ export const stagingSpecSchema = z
       )
       .default({}),
     shot: idName.optional(),
+    // An authored opening move as the encounter's narration begins: the camera starts on `from` (defaulting to
+    // `shot`) before narration starts and on replay, then glides smoothly to `to` (or to the opening paragraph's
+    // establishing framing when `to` is omitted) over `duration` ms once the opening paragraph starts.
+    opening: z
+      .object({
+        from: idName.optional(),
+        to: idName.optional(),
+        duration: num(500, 30000).default(6500),
+        ease: z.enum(["glide", "snap", "drift"]).default("glide"),
+      })
+      .strict()
+      .optional(),
     // On a painted set, false shows the set as built, with its own crowd art: for a staging whose views the set's
     // paintings do not reach yet (`pnpm stage:check` lists them).
     painted: z.boolean().default(true),

@@ -401,6 +401,8 @@ async function main() {
     const cast = resolveCast(set, staging)
     const shots = resolveShots(set, staging, cast)
     if (staging.shot && !shots[staging.shot]) throw new Error(`staging ${key}: unknown opening shot ${staging.shot}`)
+    if (staging.opening?.from && !shots[staging.opening.from]) throw new Error(`staging ${key}: unknown opening.from shot ${staging.opening.from}`)
+    if (staging.opening?.to && !shots[staging.opening.to]) throw new Error(`staging ${key}: unknown opening.to shot ${staging.opening.to}`)
     for (const e of staging.entrances) if (e.shot && !shots[e.shot]) throw new Error(`staging ${key}: unknown entrance shot ${e.shot}`)
     for (const e of staging.exits) if (e.shot && !shots[e.shot]) throw new Error(`staging ${key}: unknown exit shot ${e.shot}`)
     checkExits(key, staging.exits, set.marks, footprints, doors, cast)

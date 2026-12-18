@@ -19,7 +19,14 @@ type Shot = { subject?: string; subjects?: string[]; label?: string }
 export interface Scene {
   // `painted`: the set is shown as photographs, unless its staging says `painted: false`.
   set: { title: string; marks: Record<string, { at: number[]; label?: string }>; painted?: object }
-  staging: { cast: CastMember[]; shots?: Record<string, Shot>; loops?: Record<string, { party?: { members: string[] } }>; shot?: string; painted?: boolean }
+  staging: {
+    cast: CastMember[]
+    shots?: Record<string, Shot>
+    loops?: Record<string, { party?: { members: string[] } }>
+    shot?: string
+    opening?: { from?: string; to?: string; duration?: number; ease?: "glide" | "snap" | "drift" }
+    painted?: boolean
+  }
   // The HUD's place name, and the opening line of the GM's map staging.
   location: string
   where: string
@@ -144,6 +151,8 @@ export function partyScene(
   const cut = (key: string) => {
     delete staging.shots![key]
     if (staging.shot === key) staging.shot = undefined
+    if (staging.opening?.from === key) staging.opening.from = undefined
+    if (staging.opening?.to === key) staging.opening.to = undefined
   }
   for (const [key, shot] of Object.entries(staging.shots ?? {})) {
     if (shot.subjects) {
