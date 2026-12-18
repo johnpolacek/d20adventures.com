@@ -10,12 +10,40 @@ settingId: "realm-of-myr"
 adventureId: "covert-cargo"
 location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
+mode: "exploration"
 lighting: "dim"
 roundBudget: 3
 onEnter:
   setFlags:
     oathStone.reachedKordavos: true
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/the-escape/26311198-03c5-4f40-9a79-e75e9c48c524.png?t=1749675141542"
+hotspots:
+  - id: "bank"
+    kind: "place"
+    label: "Mist-Shrouded Pier Below"
+    prompt: "Peer back down the wooded slope toward the riverbank and watch for pursuit"
+    note: "The tug has cast off downstream into the mist toward Kordavos; no foes follow up the bank."
+    at: [-2.4, 9.4]
+    radius: 2.2
+    height: 2.0
+  - id: "trail"
+    kind: "exit"
+    label: "Up to the Marquis Road"
+    prompt: "Cut west along the forest trail to join the Marquis Road toward Kordavos"
+    note: "Climbs out of the river hollow toward the Marquis Road and Kordavos's South Gate."
+    to: "return-to-the-city"
+    at: [-4.6, 20.0]
+    radius: 2.2
+    height: 2.2
+  - id: "woods"
+    kind: "exit"
+    label: "Melt Into the Woods"
+    prompt: "Leave the road to Kordavos behind and slip deeper into the Valkarr woods"
+    note: "Goes into hiding beneath the pines, abandoning the trail of the stolen shipment."
+    to: "the-end"
+    at: [-12.0, 38.0]
+    radius: 2.4
+    height: 2.4
 ---
 
 ## GM Notes

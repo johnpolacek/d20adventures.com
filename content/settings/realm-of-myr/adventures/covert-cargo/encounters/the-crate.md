@@ -10,6 +10,7 @@ settingId: "realm-of-myr"
 adventureId: "covert-cargo"
 location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
+mode: "exploration"
 lighting: "dim"
 roundBudget: 4
 onEnter:
@@ -31,6 +32,32 @@ secrets:
         copper: 1000
     summary: "Wedged beneath the wax seal is a folded Blackthorn shipping tally ('Warehouse 14, Kordavos Quay — Account of T.B. Do not open') and a tucked pouch of 10 gp in Blackthorn silver."
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/the-crate/a3a863a9-dca9-48da-b3fe-e8c4ad90af3a.png?t=1749674703995"
+hotspots:
+  - id: "crate"
+    kind: "prop"
+    label: "Iron-Chained Crate"
+    prompt: "Inspect the iron-banded crate, its heavy padlock, and the black wax seal"
+    note: "Bound in heavy iron chains with a padlock (Thieves' Tools DC 15 or Athletics DC 15); hides a Blackthorn shipping tally beneath the wax seal and holds the 500-pound Valkaran oath stone."
+    at: [5.2, -1.3]
+    radius: 1.4
+    height: 1.3
+  - id: "helm"
+    kind: "prop"
+    label: "Cabin Lockers & Helm"
+    prompt: "Search the shadowed cabin lockers and boat gear around the helm"
+    note: "Coiled rope, crowbars, and deck gear useful for prying at the crate's timbers or checking for smugglers' papers."
+    at: [6.2, 1.15]
+    radius: 1.3
+    height: 1.5
+  - id: "cabinDoor"
+    kind: "exit"
+    label: "Up to the Marquis Road"
+    prompt: "Leave the riverboat and head up through the woods to join the Marquis Road toward Kordavos"
+    note: "Steps off the tug and pier onto the wooded trail west toward the Marquis Road and Kordavos's South Gate."
+    to: "return-to-the-city"
+    at: [5.2, 3.35]
+    radius: 1.5
+    height: 2.1
 ---
 
 ## Intro

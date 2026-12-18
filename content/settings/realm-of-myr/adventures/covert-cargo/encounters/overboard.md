@@ -10,11 +10,39 @@ settingId: "realm-of-myr"
 adventureId: "covert-cargo"
 location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
+mode: "exploration"
 lighting: "dim"
 revive: true
 onEnter:
   setFlags:
     oathStone.reachedKordavos: true
+hotspots:
+  - id: "pierEnd"
+    kind: "prop"
+    label: "Empty Gangway & Lantern"
+    prompt: "Look out from the end of the empty gangway where the pier lantern swings over the mist"
+    note: "Severed mooring lines trail into the dark current; the tug has already drifted downstream toward Kordavos's docks."
+    at: [2.85, 5.6]
+    radius: 1.8
+    height: 1.8
+  - id: "trail"
+    kind: "exit"
+    label: "Trail to the Marquis Road"
+    prompt: "Climb the bank trail through the woods toward the Marquis Road and Kordavos"
+    note: "The wooded bank trail leading three miles west to join the Marquis Road and Kordavos's South Gate."
+    to: "return-to-the-city"
+    at: [-4.6, 20.0]
+    radius: 2.2
+    height: 2.2
+  - id: "woods"
+    kind: "exit"
+    label: "Deeper Into the Woods"
+    prompt: "Turn away from the road to Kordavos and slip into the dark Valkarr woods"
+    note: "Abandons the pursuit of the riverboat and melts back into the forest."
+    to: "the-end"
+    at: [-12.0, 38.0]
+    radius: 2.4
+    height: 2.4
 ---
 
 ## Intro

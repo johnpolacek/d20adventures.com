@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { conditionWords } from "@d20/gm-core/sheet/conditions"
 import { killed, withDamage } from "@d20/gm-core/sheet/death"
+import { activeHotspots, modeOf } from "@d20/gm-core/sheet/encounter-mode"
 import { pendingRescue } from "@d20/gm-core/wiki-adventures/player-safety"
 import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt } from "@d20/gm-core/wiki-adventures/runtime-context"
 import { buildLocalWikiTurnCharacters, isLocalWikiAdventure, isLocalWikiFinalEncounter, loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
@@ -38,7 +39,7 @@ async function main() {
   assert.deepEqual(artifacts.manifest.premadeCharacterIds, ["1749159962941", "1749307435667", "thalbern"])
   assert.deepEqual([artifacts.manifest.minPlayers, artifacts.manifest.maxPlayers], [3, 3])
   assert.equal(Object.keys(artifacts.encounters).length, 10)
-  assert.equal(Object.keys(artifacts.characterSheets.npcs).length, 5)
+  assert.equal(Object.keys(artifacts.characterSheets.npcs).length, 4)
   assert.equal(Object.keys(artifacts.characterSheets.premadeCharacters).length, 3)
   assert.equal(artifacts.characterSheets.premadeCharacters.thalbern.sheet.name, "Thalbern")
   assert.equal(
@@ -78,7 +79,7 @@ async function main() {
   // The two watchers stay strangers until a check passes, in every encounter at the pier.
   for (const id of ["the-shipment", "the-transaction", "the-fake", "the-disturbance", "battle-on-the-boat"])
     assert.match(artifacts.encounters[id].sections.gmNotes ?? "", /Perception check, DC 15/, id)
-  assert.match(artifacts.encounters["the-shipment"].sections.intro ?? "", /Neither knows of the third watcher/)
+  assert.match(artifacts.encounters["the-shipment"].sections.intro ?? "", /No one has seen him\./)
   const hurt = (hitPoints: number, dead?: true) => [
     { type: "pc", hitPoints, ...(dead ? { dead } : {}) },
     { type: "pc", hitPoints: 6 },
@@ -172,6 +173,35 @@ async function main() {
   )
   assert.deepEqual([killed(lyra, artifacts.manifest).dead, conditionWords(killed(lyra, artifacts.manifest)).includes("Unconscious")], [undefined, true])
   assert.equal(killed(lyra, {}).dead, true, "other adventures keep their deaths")
+
+  // Aftermath exploration scenes anchor every authored hotspot and exit to a real set place.
+  const aftermathSuites: ReadonlyArray<readonly [encounterId: string, setPlanFile: string, expectedHotspots: readonly string[]]> = [
+    ["the-crate", "realm-of-myr-mordava-river-pier.json", ["crate", "helm", "cabinDoor"]],
+    ["overboard", "realm-of-myr-mordava-river-pier-empty.json", ["pierEnd", "trail", "woods"]],
+    ["the-escape", "realm-of-myr-mordava-river-pier.json", ["bank", "trail", "woods"]],
+  ]
+  for (const [encounterId, setPlanFile, expectedIds] of aftermathSuites) {
+    const encounter = artifacts.encounters[encounterId]
+    assert.ok(encounter, `missing encounter ${encounterId}`)
+    assert.equal(encounter.mode, "exploration", `${encounterId} should author mode: exploration`)
+    const turnChars = buildLocalWikiTurnCharacters({
+      artifacts,
+      encounter,
+      players: [{ userId: "user_test", characterId: "1749159962941" }],
+    })
+    assert.equal(modeOf({ characters: turnChars }), "exploration", `${encounterId} should stay in exploration mode`)
+    const active = activeHotspots(encounter.hotspots, encounter.transitions)
+    assert.deepEqual(
+      active.map((h) => h.id),
+      expectedIds,
+      `${encounterId} active hotspots mismatch`
+    )
+    const setPlan = JSON.parse(readFileSync(`packages/stage/src/plans/sets/${setPlanFile}`, "utf8")) as { places: Array<{ id: string }> }
+    const placeIds = new Set(setPlan.places.map((p) => p.id))
+    for (const h of active) {
+      assert.ok(placeIds.has(h.id), `${encounterId} hotspot "${h.id}" is missing from ${setPlanFile} places`)
+    }
+  }
 
   console.log("Covert Cargo playthrough bridge checks passed")
 }

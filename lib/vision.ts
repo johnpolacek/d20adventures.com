@@ -90,7 +90,7 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Places to Explore",
-        note: "A map of where the party has been, one hub to wander, clickable scenes starting in The Road to Kordavos, and an optional off-path place in every adventure.",
+        note: "A map of where the party has been, one hub to wander, clickable props and named exits across every exploration scene in all four adventures, and an optional off-path place in every adventure.",
         milestones: [
           yes("A map of the places the party has reached", 3),
           yes("A hub with 3 or more rooms to visit in any order"),
@@ -99,7 +99,7 @@ export const visionThemes: VisionTheme[] = [
           yes("Optional places off the main path in every adventure", 3),
           no("At least 3 hubs across the campaign", 3),
           yes("Doors, chests, levers and books the engine tracks: open, loot, lock, read", 8),
-          no("Clickable hotspots and named exits in every exploration scene", 8),
+          yes("Clickable hotspots and named exits in every exploration scene", 8),
         ],
       },
       {
