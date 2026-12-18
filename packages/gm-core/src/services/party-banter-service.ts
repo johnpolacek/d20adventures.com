@@ -93,6 +93,7 @@ ${modeDirection}
 CRITICAL RULES:
 - ONLY the listed Banter Speakers may act or speak (${speakers.map((s) => `"${s.id}"`).join(", ")}).
 - NEVER write a spoken line, reaction, gesture, or action for any Human-Controlled Hero (${humans.map((h) => h.name).join(", ") || "none"}). Leave the human hero's reaction completely to the player.
+- Always set "to" (and "alsoTo" if addressing more than one) on every line and action beat so the stage turns speakers and listeners to face each other.
 - Keep it concise and natural: 1 short sentence per spoken line, no speeches, no exposition dumps, no em dashes or semicolons.
 - Ground every detail strictly in what the Scene Narrative shows. Do NOT invent new NPCs, items, doors, events, or outcomes, do NOT trigger rolls, and do NOT move the party on or resolve the scene.
 - If a speaker has NOT heard another character's name (see UNHEARD NAMES below), they MUST NOT use that name — refer to them by a visible detail or role (e.g. "priest", "dwarf", "friend", "scholar", the compass-star, the gate-ward sigil, the soaked book).

@@ -10,6 +10,7 @@ import { type FigureCondition, FigureConditions } from "./conditions"
 import { type Armed, arm } from "./fight"
 import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } from "./gaits"
 import { bindDistanceSkin, useDistantSkin } from "./distance"
+import { computeGazeAngles, createGazeRig, eyeHeight, type GazeAngles, type GazeRig, type GazeTarget } from "./gaze"
 import { loadModel } from "./gltf"
 import { createHairUniforms, meshHasHairAttributes, patchHairShader } from "./hair"
 import { carry, fingered, type Grasp, grasp, BOW_NOCK_TIME, wield } from "./hold"
@@ -137,6 +138,7 @@ interface Model {
   seat: THREE.AnimationAction | null
   // The crouch (clips.ts), laid over the rest, and how far into it the figure is, 0 standing to 1 low.
   crouch: THREE.AnimationAction | null
+  gaze: GazeRig | null
   skins: ReturnType<typeof bindDistanceSkin>
   lowT: number
   // The move it is making, once through, and the way it turns to make it.
@@ -228,6 +230,8 @@ export class Models {
   lodRevision = 0
   // The weapon each cast member keeps ready, for a figure that loads after it was asked.
   private readied = new Map<string, "bow" | "blade">()
+  // Procedural eye-contact gaze target per cast member, surviving async model loads.
+  private gazes = new Map<string, GazeTarget>()
   constructor(
     private cast: CastMember[],
     private shared: SharedUniforms,
@@ -246,6 +250,10 @@ export class Models {
     if (model) model.conditions.set(conditions)
     else if (conditions.length) this.pendingConditions.set(id, conditions)
     else this.pendingConditions.delete(id)
+  }
+  setGaze(id: string, target: GazeTarget | null) {
+    if (target) this.gazes.set(id, target)
+    else this.gazes.delete(id)
   }
   get triangles() {
     let n = 0
@@ -357,6 +365,7 @@ export class Models {
     for (const name of given.hide ?? []) root.getObjectByName(name)?.removeFromParent()
     // Measured on the figure as it was modelled, before anything poses it.
     rigFor(root)
+    const gaze = createGazeRig(root, Boolean(cast.seated))
     const low = postureClip(root, "crouched")
     const seated = cast.seated ? postureClip(root, "seated") : null
     // A rigged figure with no clips of its own plays the written ones, which are measured on it as it was modelled.
@@ -518,6 +527,7 @@ export class Models {
       walk,
       gaits,
       crouch,
+      gaze,
       seat,
       skins,
       lowT: this.standees.low.has(cast.id) ? 1 : 0,
@@ -759,6 +769,7 @@ export class Models {
     for (const m of this.items.values()) {
       m.yaw = null
       m.side = null
+      m.gaze?.reset()
     }
   }
   // With motion off the figure holds its pose, and a fall or a rise is put at its end. A flash still fades.
@@ -869,6 +880,7 @@ export class Models {
         m.shown = showing
       }
       m.armed?.before()
+      m.gaze?.before()
       m.mixer.update(step)
       m.carried?.update(1 - f)
       if (m.move) {
@@ -893,6 +905,23 @@ export class Models {
       else if (m.aim !== null) want = m.aim
       m.yaw = m.yaw === null || !motion ? want : m.yaw + wrap(want - m.yaw) * (1 - Math.exp(-dt * 4.5))
       m.root.rotation.set(m.fall ? 0 : -(m.fallT / length) * (Math.PI / 2 - 0.04), m.yaw, 0, "YXZ")
+      if (m.gaze) {
+        const g = this.gazes.get(c.id)
+        let angles: GazeAngles | null = null
+        if (g && standing > 0.01) {
+          let pt: { x: number; y: number; z: number } | null = null
+          if ("castId" in g) {
+            const t = this.cast.find((o) => o.id === g.castId)
+            if (t && !this.standees.offstage.has(t.id) && !this.standees.down.has(t.id)) pt = { x: t.x, y: eyeHeight(t), z: t.z }
+          } else {
+            pt = g
+          }
+          if (pt) {
+            angles = computeGazeAngles({ x: c.x, y: eyeHeight(c), z: c.z, yaw: m.yaw }, pt, { seated: Boolean(m.seat || c.seated) })
+          }
+        }
+        m.gaze.after(dt, motion, angles, standing)
+      }
       const shown = !this.standees.offstage.has(c.id)
       m.conditions.update(step, shown && m.fallT === 0, m.lowT)
       m.root.visible = shown

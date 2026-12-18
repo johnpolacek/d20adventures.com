@@ -1356,7 +1356,16 @@ export function StagePlay(props: {
     if (!stage || stageRef.current !== stage) return
     stage.setStoryLighting(stageStoryLighting)
   }, [stage, stageRef, stageStoryLighting])
-  // Sync all stage choreography (entrances, exits, hero falls, weapons/props/FX, strolls, engine walks, camera) in one pass.
+  // Earlier turns' beats in the encounter currently on screen, so conversational facing stays deterministic across rounds.
+  const earlierBeats = useMemo(() => {
+    if (!shown || !save) return [] as StoryBeat[]
+    const cutoff = turn?.order ?? shown.order ?? 0
+    return save.turns
+      .filter((t) => t.encounterId === shown.encounterId && (t.order ?? 0) < cutoff)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      .flatMap((t) => t.story)
+  }, [save?.turns, shown?.encounterId, shown?.order, turn?.order])
+  // Sync all stage choreography (entrances, exits, hero falls, weapons/props/FX, strolls, engine walks, facing, camera) in one pass.
   // Wait for SYNC_STORY to catch up when new paragraphs or a new turn arrive, so stale `reading` / `paragraph` state
   // never moves cast to post-beat spots on the frame before reading starts and then walks them backward while waiting on
   // narration.
@@ -1380,6 +1389,8 @@ export function StagePlay(props: {
       heroes: heroCastIds,
       text,
       paragraphs,
+      earlierBeats,
+      sentenceAt: sentenceOf,
       beatsView: followOverride && followedCastId ? { subject: followedCastId } : (beats[paragraph]?.view ?? null),
       lead: followOverride ? undefined : lead,
       plan: followOverride ? null : (plans[paragraph] ?? null),
@@ -1417,6 +1428,7 @@ export function StagePlay(props: {
     heroCastIds,
     text,
     paragraphs,
+    earlierBeats,
     beats,
     lead,
     planKey,

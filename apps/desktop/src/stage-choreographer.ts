@@ -8,6 +8,7 @@ import { compose, speakerShot, type ComposeContext, type Take } from "@d20/stage
 type PlannedTake = Parameters<typeof compose>[0]
 import type { StagingShot } from "@d20/stage/spec/staging"
 import { castIdFor } from "./scenes"
+import { type CastFacingGoal, conversationalActorShot, facingGoalKey, resolveCastFacings } from "./stage-facing"
 
 // Explicit stage choreography controller owned per Stage instance.
 // Consolidates entrances, exits/falls, hero-down falls, weapons/props/FX/sounds,
@@ -22,6 +23,8 @@ export const FALL_DELAY = 1500
 export const ESTABLISH_HOLD = 4000
 /** How long a focus moment's shot keeps the camera before the paragraph may frame again: the length of its move. */
 export const FOCUS_HOLD = 2600
+/** Brief human reaction lag before a listener turns to face a speaker during live reading. */
+export const LISTEN_LAG = 180
 const SETTLE = { push: 0.07, rise: 0.12, seconds: 9 }
 
 export type Aim = { pair: [string, string] } | { place: string } | { subject: string }
@@ -145,6 +148,10 @@ export type ChoreographySnapshot = {
   heroes: string[]
   text: string[]
   paragraphs: ChoreographyParagraph[]
+  /** Earlier turns' beats in the same encounter, for deterministic facing across rounds. */
+  earlierBeats?: readonly StoryBeat[]
+  /** Resolves the sentence index of a beat's text within its paragraph, for beat-timed turning. */
+  sentenceAt?: (paragraphText: string, beatText: string) => number
   beatsView: View
   lead: string | undefined
   plan: PlannedTake | null
@@ -195,6 +202,8 @@ export type ChoreographerStage = Pick<
   | "clearEffects"
   | "effect"
   | "faceCast"
+  | "lookCast"
+  | "sameRoom"
   | "isDown"
   | "isLow"
   | "isOnStage"
@@ -395,13 +404,22 @@ export class StageChoreographer {
   private lastInHand: string | null = null
   private lastTurnRing: string | null | undefined = undefined
 
+  private desiredFacings = new Map<string, CastFacingGoal>()
+  private appliedFacingKeys = new Map<string, string>()
+  private storyFacedIds = new Set<string>()
+  private facingTimers = new Map<string, AbortController>()
+  private facingEncounterKey: string | null = null
+  private lastFacingTurnId: string | undefined = undefined
+  private lastFacingParagraph = -1
+  private forceInstantFacing = false
+
   private latest: ChoreographySnapshot | null = null
-  private timers: { establishMs: number; revealMs: number; fallMs: number; fxSettleMs: number; focusMs: number }
+  private timers: { establishMs: number; revealMs: number; fallMs: number; fxSettleMs: number; focusMs: number; listenLagMs: number }
 
   constructor(
     private readonly stage: ChoreographerStage,
     private readonly callbacks: ChoreographerCallbacks,
-    opts?: { initialTurnId?: string; timers?: Partial<{ establishMs: number; revealMs: number; fallMs: number; fxSettleMs: number; focusMs: number }> }
+    opts?: { initialTurnId?: string; timers?: Partial<{ establishMs: number; revealMs: number; fallMs: number; fxSettleMs: number; focusMs: number; listenLagMs: number }> }
   ) {
     this.timers = {
       establishMs: opts?.timers?.establishMs ?? ESTABLISH_HOLD,
@@ -409,6 +427,7 @@ export class StageChoreographer {
       fallMs: opts?.timers?.fallMs ?? FALL_DELAY,
       fxSettleMs: opts?.timers?.fxSettleMs ?? 2600,
       focusMs: opts?.timers?.focusMs ?? FOCUS_HOLD,
+      listenLagMs: opts?.timers?.listenLagMs ?? LISTEN_LAG,
     }
     for (const loop of stage.loops.values()) loop.paused = true
     callbacks.logShot?.(opts?.initialTurnId, -1, `new stage, opening ${stage.staging?.shot ?? "none"}`, true)
@@ -435,6 +454,7 @@ export class StageChoreographer {
   requestRoundJump(turnId: string, where: "start" | "end") {
     this.pendingJump = { turnId, where }
     this.pendingReframeTurnId = turnId
+    this.resetFacings()
   }
 
   /** Clears the cached paragraph shot signature so replaying the turn plays its opening take again. */
@@ -446,6 +466,7 @@ export class StageChoreographer {
   replayTurn(turnId: string) {
     this.lastShotSig = null
     this.pendingReplayTurnId = turnId
+    this.resetFacings()
     const prefix = `${turnId}:`
     for (const key of this.played) if (key.startsWith(prefix)) this.played.delete(key)
     this.handedOver = new WeakSet<StoryBeat>()
@@ -492,6 +513,7 @@ export class StageChoreographer {
     this.syncHeroDown(snap)
     this.syncStrolls(snap)
     this.syncPositions(snap)
+    this.syncFacing(snap)
     this.syncCamera(snap)
     this.syncEffects(snap)
   }
@@ -503,6 +525,11 @@ export class StageChoreographer {
     this.cancelEstablishHold()
     this.fxAbort?.abort()
     this.fxAbort = null
+    for (const abort of this.facingTimers.values()) abort.abort()
+    this.facingTimers.clear()
+    this.desiredFacings.clear()
+    this.appliedFacingKeys.clear()
+    this.storyFacedIds.clear()
     for (const state of this.actors.values()) {
       if (state.kind !== "idle") state.abort.abort()
     }
@@ -628,7 +655,12 @@ export class StageChoreographer {
             await this.stage.moveCast(e.cast, point, { speed: e.speed, pace: e.sneak ? "sneak" : undefined })
           }
           if (abort.signal.aborted || this.disposed) return
-          this.stage.faceCast(e.cast, home.facing)
+          const desired = this.desiredFacings.get(e.cast)
+          if (desired?.fromStory) this.applyFacingGoal(e.cast, desired, facingGoalKey(desired))
+          else {
+            this.stage.faceCast(e.cast, home.facing)
+            this.stage.lookCast(e.cast, null)
+          }
           this.endProwl(key)
           if (this.actors.get(e.cast)?.kind === "entering") {
             this.actors.set(e.cast, { kind: "idle", atKey: this.atKeyOf(e.cast) })
@@ -773,6 +805,7 @@ export class StageChoreographer {
           }
           if (!abort.signal.aborted && !this.disposed && this.actors.get(w.cast)?.kind === "strolling") {
             this.actors.set(w.cast, { kind: "idle", atKey: this.atKeyOf(w.cast) })
+            this.applyDesiredFacing(w.cast)
           }
         })()
       } else if (!this.strolled.has(w.cast)) {
@@ -884,6 +917,7 @@ export class StageChoreographer {
         }
         if (this.actors.get(id)?.kind === "walking") {
           this.actors.set(id, { kind: "idle", atKey: key })
+          this.applyDesiredFacing(id)
         }
       })().catch((error) => this.callbacks.onError(`Could not draw the move: ${String(error)}`))
     }
@@ -897,6 +931,124 @@ export class StageChoreographer {
     }
   }
 
+  private resetFacings() {
+    for (const abort of this.facingTimers.values()) abort.abort()
+    this.facingTimers.clear()
+    for (const id of this.storyFacedIds) this.appliedFacingKeys.delete(id)
+    this.forceInstantFacing = true
+  }
+
+  private cancelFacingTimer(id: string) {
+    const prev = this.facingTimers.get(id)
+    if (prev) {
+      prev.abort()
+      this.facingTimers.delete(id)
+    }
+  }
+
+  private applyFacingGoal(id: string, goal: CastFacingGoal, key: string) {
+    this.cancelFacingTimer(id)
+    this.appliedFacingKeys.set(id, key)
+    if (goal.fromStory) this.storyFacedIds.add(id)
+    else this.storyFacedIds.delete(id)
+    if (goal.body !== null) this.stage.faceCast(id, goal.body)
+    this.stage.lookCast(id, goal.gaze)
+  }
+
+  private applyDesiredFacing(id: string) {
+    if (this.disposed || !this.stage.isOnStage(id) || this.stage.isDown(id)) return
+    const goal = this.desiredFacings.get(id)
+    if (!goal || !goal.fromStory) return
+    this.applyFacingGoal(id, goal, facingGoalKey(goal))
+  }
+
+  private syncFacing(snap: ChoreographySnapshot) {
+    const encounter = snap.shown ? `${snap.shown.adventureId}:${snap.shown.encounterId}` : null
+    const fresh = encounter !== this.facingEncounterKey
+    if (fresh) {
+      this.facingEncounterKey = encounter
+      this.lastFacingTurnId = undefined
+      this.lastFacingParagraph = -1
+      this.resetFacings()
+    }
+    const rewound =
+      snap.reading &&
+      snap.turnId !== undefined &&
+      snap.turnId === this.lastFacingTurnId &&
+      snap.paragraph < this.lastFacingParagraph
+    if (snap.reading && snap.turnId !== undefined) {
+      this.lastFacingTurnId = snap.turnId
+      this.lastFacingParagraph = snap.paragraph
+    }
+    const instant = fresh || rewound || this.forceInstantFacing || !snap.reading
+    this.forceInstantFacing = false
+
+    const hiddenCastIds = new Set<string>()
+    for (const c of snap.shown?.characters ?? []) {
+      if (isHidden(c as never)) {
+        const cid = castIdFor(this.stage.cast, c)
+        if (cid) hiddenCastIds.add(cid)
+      }
+    }
+
+    const goals = resolveCastFacings({
+      cast: this.stage.cast,
+      earlierBeats: snap.earlierBeats,
+      paragraphs: snap.paragraphs,
+      reading: snap.reading,
+      paragraph: snap.paragraph,
+      heard: snap.heard,
+      sentenceAt: snap.sentenceAt,
+      castOf: snap.castOf,
+      isOnStage: (id) => this.stage.isOnStage(id),
+      isDown: (id) => this.stage.isDown(id),
+      isHiddenCast: (id) => hiddenCastIds.has(id),
+      sameRoom: (a, b) => this.stage.sameRoom(a, b),
+      hasMark: (id) => id in this.stage.set.marks,
+    })
+    this.desiredFacings = goals
+
+    for (const [id, goal] of goals) {
+      if (!this.stage.isOnStage(id) || this.stage.isDown(id)) {
+        this.cancelFacingTimer(id)
+        this.stage.lookCast(id, null)
+        continue
+      }
+      if (this.actorState(id).kind !== "idle") {
+        this.cancelFacingTimer(id)
+        continue
+      }
+      const key = facingGoalKey(goal)
+      if (this.appliedFacingKeys.get(id) === key) continue
+      // Don't overwrite initial staging facing on the first idle frame if no story beat has turned this actor yet.
+      if (!goal.fromStory && !this.storyFacedIds.has(id)) {
+        this.appliedFacingKeys.set(id, key)
+        continue
+      }
+      const lag = !instant && goal.fromStory && goal.isListener ? this.timers.listenLagMs : 0
+      if (lag <= 0) {
+        this.applyFacingGoal(id, goal, key)
+      } else {
+        this.cancelFacingTimer(id)
+        const abort = new AbortController()
+        this.facingTimers.set(id, abort)
+        void waitAbortable(lag, abort.signal).then((ok) => {
+          if (this.facingTimers.get(id) === abort) this.facingTimers.delete(id)
+          if (!ok || this.disposed || this.actorState(id).kind !== "idle") return
+          const latestGoal = this.desiredFacings.get(id)
+          if (!latestGoal || facingGoalKey(latestGoal) !== key) return
+          if (!this.stage.isOnStage(id) || this.stage.isDown(id)) return
+          this.applyFacingGoal(id, latestGoal, key)
+        })
+      }
+    }
+  }
+
+  private actorFrameKey(snap: ChoreographySnapshot): string {
+    const partnerId = snap.actorCastId ? this.desiredFacings.get(snap.actorCastId)?.partner : undefined
+    return `${snap.actorId ?? ""}:${partnerId ?? ""}:${snap.reading}:${snap.holding}`
+  }
+
   private syncCamera(snap: ChoreographySnapshot) {
     // A focus moment that starts, or turns to a new target, pulls every player's camera to one shot, out of an orbit
     // of their own and off their hero alike. They may look around again after it.
@@ -908,7 +1060,7 @@ export class StageChoreographer {
         this.stage.shot(shot, { duration: FOCUS_HOLD, move: SETTLE })
         this.cameraPhase = { phase: "focus", focusKey: snap.focus.key, at: `${snap.turnId}:${snap.paragraph}`, until: Date.now() + this.timers.focusMs }
         this.lastShotSig = null
-        if (!snap.reading) this.lastActorFrameKey = `${snap.actorId ?? ""}:${snap.reading}:${snap.holding}`
+        if (!snap.reading) this.lastActorFrameKey = this.actorFrameKey(snap)
         return
       }
     }
@@ -920,15 +1072,21 @@ export class StageChoreographer {
     if (!snap.reading) {
       this.cancelEstablishHold()
       this.lastShotSig = null
-      const actorKey = `${snap.actorId ?? ""}:${snap.reading}:${snap.holding}`
+      const partnerId = snap.actorCastId ? this.desiredFacings.get(snap.actorCastId)?.partner : undefined
+      const actorKey = this.actorFrameKey(snap)
       if (actorKey !== this.lastActorFrameKey) {
         this.lastActorFrameKey = actorKey
         if (snap.actorCastId && !snap.holding) {
-          const h = this.stage.cast.find((c) => c.id === snap.actorCastId)?.height ?? 1.7
-          this.stage.shot(
-            { subject: snap.actorCastId, distance: Math.min(3.6, Math.max(2.4, h * 1.9)), angle: 18, height: h * 0.9 + 0.15, lookHeight: h * 0.62, fov: 45, orbit: 1.5, sweep: 8 },
-            { move: { push: 0.04, seconds: 10 } }
-          )
+          const pairShot = partnerId ? conversationalActorShot(this.stage, snap.actorCastId, partnerId) : null
+          if (pairShot && partnerId) {
+            this.stage.shot(pairShot, { follow: [snap.actorCastId, partnerId], move: { push: 0.04, seconds: 10 } })
+          } else {
+            const h = this.stage.cast.find((c) => c.id === snap.actorCastId)?.height ?? 1.7
+            this.stage.shot(
+              { subject: snap.actorCastId, distance: Math.min(3.6, Math.max(2.4, h * 1.9)), angle: 18, height: h * 0.9 + 0.15, lookHeight: h * 0.62, fov: 45, orbit: 1.5, sweep: 8 },
+              { move: { push: 0.04, seconds: 10 } }
+            )
+          }
           this.cameraPhase = { phase: "actor", actorId: snap.actorCastId }
         }
       }

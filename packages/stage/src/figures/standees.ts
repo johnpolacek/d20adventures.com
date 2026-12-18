@@ -25,6 +25,8 @@ export interface CastMember {
   x: number
   z: number
   ry: number
+  // The staging's initial facing, kept so group views (`relative: "facing"`) and rewinds remember where the cast started.
+  homeRy?: number
   walking: boolean
   // How fast they walk, in metres a second, while they do: a figure's steps keep time with it.
   gait?: number

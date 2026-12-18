@@ -30,7 +30,7 @@ export function resolveCast(set: SetSpec, staging: StagingSpec | null): CastMemb
       const t = Array.isArray(f) ? { x: f[0], z: f[1] } : (place.get(f) ?? where(f))
       ry = Math.atan2(t.x - p.x, t.z - p.z)
     }
-    return { id: c.id, name: c.name, role: c.role, height: c.height, art: c.art, figure: c.figure, x: p.x, z: p.z, ry, walking: false, walk: 0, stride: 0, down: c.down, y: c.y, voice: c.voice, ...(c.seated ? { seated: true } : {}), ...(c.still ? { still: true } : {}) }
+    return { id: c.id, name: c.name, role: c.role, height: c.height, art: c.art, figure: c.figure, x: p.x, z: p.z, ry, homeRy: ry, walking: false, walk: 0, stride: 0, down: c.down, y: c.y, voice: c.voice, ...(c.seated ? { seated: true } : {}), ...(c.still ? { still: true } : {}) }
   })
 }
 
@@ -65,6 +65,22 @@ export function frameShot(s: StagingShot, cast: CastMember[]): ResolvedShot {
         const c = need(id)
         fx += Math.sin(c.ry)
         fz += Math.cos(c.ry)
+      }
+      // When subjects turn to face one another in conversation, their facing vectors cancel out:
+      // fall back to their staging home facing so group views (Party, establishing) never flip.
+      if (s.subjects.length > 1 && Math.hypot(fx, fz) < s.subjects.length * 0.35) {
+        let hx = 0
+        let hz = 0
+        for (const id of s.subjects) {
+          const c = need(id)
+          const h = c.homeRy ?? c.ry
+          hx += Math.sin(h)
+          hz += Math.cos(h)
+        }
+        if (Math.hypot(hx, hz) > 1e-4) {
+          fx = hx
+          fz = hz
+        }
       }
       const a = Math.atan2(fx, fz)
       const rot = (v: [number, number, number]): [number, number, number] => [x + v[0] * Math.cos(a) + v[2] * Math.sin(a), y + v[1], z - v[0] * Math.sin(a) + v[2] * Math.cos(a)]

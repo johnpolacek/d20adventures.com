@@ -1887,8 +1887,33 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (typeof to === "number") c.ry = THREE.MathUtils.degToRad(to)
     else {
       const p = this.point(to)
-      c.ry = Math.atan2(p.x - c.x, p.z - c.z)
+      if (Math.hypot(p.x - c.x, p.z - c.z) > 1e-4) c.ry = Math.atan2(p.x - c.x, p.z - c.z)
     }
+  }
+  // Aim a figure's procedural head/neck/chest gaze at another cast member, a mark, a point, or null to relax to neutral.
+  lookCast(id: string, to: string | [number, number] | [number, number, number] | null) {
+    const c = this.member(id)
+    if (to === null) {
+      this.models.setGaze(id, null)
+      return
+    }
+    if (typeof to === "string" && this.cast.some((m) => m.id === to)) {
+      this.models.setGaze(id, to === id ? null : { castId: to })
+      return
+    }
+    if (Array.isArray(to) && to.length === 3) {
+      this.models.setGaze(id, { x: to[0], y: to[1], z: to[2] })
+      return
+    }
+    const p = this.point(to as string | [number, number])
+    this.models.setGaze(id, { x: p.x, y: (c.y ?? 0) + c.height * 0.9, z: p.z })
+  }
+  // Whether two cast members occupy the same enclosing room (or both stand outdoors).
+  sameRoom(a: string, b: string) {
+    if (!this.set.rooms?.length) return true
+    const ca = this.member(a)
+    const cb = this.member(b)
+    return roomContaining(this.set.rooms, [ca]) === roomContaining(this.set.rooms, [cb])
   }
   // Replace the ongoing effects on a figure. They survive shot changes and clearEffects().
   setConditions(id: string, conditions: readonly FigureCondition[]) {

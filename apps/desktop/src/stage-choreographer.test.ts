@@ -23,6 +23,7 @@ function mockStage() {
   const shotsCalled: { which: unknown; opts?: unknown }[] = []
   const placed: { id: string; at: unknown }[] = []
   const faced: { id: string; to: unknown }[] = []
+  const looked: { id: string; to: unknown }[] = []
   const moved: { id: string; to: [number, number] }[] = []
   const sounds: { cue: string; actor?: string }[] = []
   const effects: { kind: string; from: string; to?: unknown; element?: string }[] = []
@@ -63,6 +64,10 @@ function mockStage() {
     faceCast: (id, to) => {
       faced.push({ id, to })
     },
+    lookCast: (id, to) => {
+      looked.push({ id, to })
+    },
+    sameRoom: () => true,
     isDown: (id) => down.has(id),
     isLow: (id) => low.has(id),
     isOnStage: (id) => onStage.has(id),
@@ -126,7 +131,7 @@ function mockStage() {
     },
   }
 
-  return { stage, shotsCalled, placed, faced, moved, sounds, effects, getClearedEffects: () => clearedEffects, turnRings, weapons, onStage, down, listeners }
+  return { stage, shotsCalled, placed, faced, looked, moved, sounds, effects, getClearedEffects: () => clearedEffects, turnRings, weapons, onStage, down, listeners }
 }
 
 function baseSnapshot(overrides: Partial<ChoreographySnapshot> = {}): ChoreographySnapshot {
