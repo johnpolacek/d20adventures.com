@@ -249,3 +249,24 @@ test("kneeling can accompany a gesture, releases on interruption and respects oc
   assert.equal(body.kneeling, 0)
   assert.deepEqual(rig.snapshot(), rest)
 })
+
+test("seeking a gesture keeps the stance and reproduces a paused frame", () => {
+  const rig = figure(true)
+  const body = new BodyLanguage(rig, {})
+  const rest = rig.snapshot()
+  body.set({ posture: "kneel", gesture: "examine" })
+  function frame(time: number) {
+    body.before()
+    body.sample(time)
+    body.after()
+    assert.equal(body.kneeling, 1)
+    return rig.snapshot()
+  }
+  const posed = frame(0.6)
+  assert.notDeepEqual(frame(0), posed)
+  assert.notDeepEqual(frame(body.gestureDuration), posed)
+  assert.deepEqual(frame(0.6), posed)
+  assert.deepEqual(frame(0.6), posed)
+  body.before()
+  assert.deepEqual(rig.snapshot(), rest)
+})

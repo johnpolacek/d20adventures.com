@@ -93,6 +93,23 @@ export class BodyLanguage {
     this.previous = undefined
   }
 
+  private get nativeGesture() {
+    const { gesture, posture } = this.cue
+    return !posture && (gesture === "talk" || gesture === "greet" || gesture === "pray") ? this.clips[gesture] : undefined
+  }
+
+  get gestureDuration() {
+    const { gesture } = this.cue
+    return gesture ? this.nativeGesture?.getClip().duration || gestures[gesture].seconds : 0
+  }
+
+  // The library holds the stance while its gesture loops or is scrubbed in either direction.
+  sample(time: number) {
+    this.elapsed = 0
+    this.strength = 1
+    return this.advance(time, true, true, true, true)
+  }
+
   // Returns the share of idle used by a native gesture.
   advance(dt: number, enabled: boolean, freeHands: boolean, upright: boolean, standing: boolean) {
     this.action?.setEffectiveWeight(0)
@@ -113,7 +130,7 @@ export class BodyLanguage {
     this.arms = freeHands
     const move: Gesture | undefined = gesture && gestures[gesture]
     if (!move) return 0
-    const native = freeHands && upright && standing && !posture && (gesture === "talk" || gesture === "greet" || gesture === "pray") ? this.clips[gesture] : undefined
+    const native = freeHands && upright && standing ? this.nativeGesture : undefined
     const duration = native?.getClip().duration || move.seconds
     const t = this.elapsed / duration
     if (t >= 1) return 0

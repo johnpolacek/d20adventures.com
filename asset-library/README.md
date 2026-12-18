@@ -30,6 +30,8 @@ Models, sheets and check pictures are too heavy for git and are left out by `ass
 
 ## Body language
 
+Open [Thalbern in the Asset Library](/settings/realm-of-myr/assets?id=thalbern&lod=1&clip=Idle&posture=kneel&gesture=examine&at=0.6). Under Clip, choose a Posture and a Gesture. The figure holds the posture as the gesture loops. Pause or step through it with the arrow keys. Copy the address to share that frame. Select a clip to clear both choices.
+
 Open [The Shipment](/dev/stage?staging=covert-cargo/the-shipment&look=play). In Body language, choose a figure, posture and gesture, then Play pose. Try Thalbern with kneel and examine. A gesture plays once. Reset pose releases the stance.
 
 An authored action or line can include either cue or both, as in `{actor: thalbern, posture: kneel, gesture: examine}` or `{speaker: Reinhard, to: 1749159962941, gesture: nod}`. Use the names in `packages/gm-core/src/story/beats.ts`. The GM uses the same fields. Cues last at most through the paragraph. They never move a character on the map or apply a condition.

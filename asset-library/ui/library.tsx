@@ -15,6 +15,8 @@ import { sampleTalk, talkDuration } from "./speech-preview"
 import { useVfxSwitch } from "./vfx-switch"
 import { CAMERA_KEYS_HINT, CAMERA_KEYS_HINT_NO_LR_ARROWS } from "@d20/stage/kit/camera-keys"
 import { TIER_NAMES, type TierName } from "@d20/stage/quality"
+import { gestureNames, postureNames, type BodyCue } from "@d20/stage/figures/body-language"
+import { bodyPreview } from "./body-preview"
 import { EXPRESSIONS, Face, type Expression } from "@d20/stage/figures/face"
 import { type Armed, arm } from "@d20/stage/figures/fight"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
@@ -111,6 +113,7 @@ const rigger = (f: Figure) => {
 const versionsOf = (c: Character) => c.versions ?? (c.figure ? [c.figure] : [])
 // ── A figure in a lit room ──
 interface Room extends PoseRoom {
+  body?: ReturnType<typeof bodyPreview>
   face?: Face
   renderer: THREE.WebGLRenderer
   scene: THREE.Scene
@@ -133,6 +136,27 @@ interface Room extends PoseRoom {
   socketBaseline: { pos: THREE.Vector3; quat: THREE.Quaternion; scale: THREE.Vector3 } | null
   // The camera moved by the keys held, each frame.
   move?: (dt: number) => void
+}
+
+function selectAnimation(r: Room, next: THREE.AnimationClip, cue: BodyCue, paused: boolean, at?: number) {
+  if (!r.mixer) return
+  r.armed?.before()
+  r.body?.stop()
+  let action: THREE.AnimationAction
+  if (r.body && (cue.gesture || cue.posture)) {
+    action = r.body.play(cue)
+  } else {
+    if (paused) r.mixer.stopAllAction()
+    action = r.mixer.clipAction(next).reset().play()
+    action.setEffectiveTimeScale(isIdleClip(next.name) ? DEFAULT_IDLE_PACE : 1)
+    if (!paused && r.action && r.action !== action && r.action.getMixer() === r.mixer) r.action.crossFadeTo(action, 0.2, false)
+  }
+  r.action = action
+  const duration = action.getClip().duration
+  // A newly chosen gesture should be visible even when playback is paused.
+  action.time = Math.min(at ?? (paused && cue.gesture ? duration * 0.4 : 0), Math.max(0, duration - 1e-4))
+  action.paused = paused
+  r.armed?.show(next.name)
 }
 
 function discard(root: THREE.Object3D) {
@@ -176,9 +200,15 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     [figure.clips, figure.rig.weights]
   )
   const [preferredClip, setClip] = useState(params.clip ?? clips[0] ?? "")
-  const clip = clips.includes(preferredClip) ? preferredClip : (clips[0] ?? "")
-  const requested = useRef(clip)
-  requested.current = clip
+  const [cue, setCue] = useState<BodyCue>(() => ({
+    posture: postureNames.find(name => name === params.posture),
+    gesture: gestureNames.find(name => name === params.gesture),
+  }))
+  const idle = figure.motion?.idle ?? "Idle"
+  const wanted = (cue.gesture || cue.posture) && clips.includes(idle) ? idle : preferredClip
+  const clip = clips.includes(wanted) ? wanted : (clips[0] ?? "")
+  const requested = useRef({ clip, cue })
+  requested.current = { clip, cue }
   const [turning, setTurning] = useState(params.turn === "1")
   // The moment a clip is held at, in seconds, or null while it plays. The address keeps it: `at=1.2`.
   const [held, setHeld] = useState<number | null>(params.at ? Number(params.at) || 0 : null)
@@ -293,7 +323,8 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
       r.face?.before()
       r.armed?.before()
       const dt = Math.min(0.1, (now - last) / 1000)
-      r.mixer?.update(dt)
+      if (r.body) r.body.update(dt)
+      else r.mixer?.update(dt)
       const { expression, paused } = preview.current
       if (expression === "talk" && r.face) {
         if (!paused) talkTime.current = (talkTime.current + dt) % talkDuration
@@ -410,6 +441,9 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
         setRig(adapter.complete ? adapter : null)
         r.mixer = new THREE.AnimationMixer(root)
         r.clips = gltf.animations.length ? gltf.animations : isRigged(root) ? figureClips(root, tall) : []
+        const standing = r.clips.find(c => c.name === idle)
+        const beast = figure.motion?.moves?.melee === "Claw" || figure.clips.some(c => c === "Claw" || c === "Rend")
+        r.body = adapter.complete && standing && !beast ? bodyPreview(adapter, r.clips, standing, r.mixer) : undefined
         // What it holds, stood beside it once its height is known: a staff is taller than its bearer.
         r.carried = isRigged(root) ? holdProps(root, box.min.y) : null
         r.armed?.dispose()
@@ -417,14 +451,8 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
         // A staff in a hand with fingers, stood after the weapons are seated: they want the hand as it was modelled.
         if (!isRigged(root) && fingered(root)) r.carried = carry(root, box.min.y)
         r.action = null
-        const next = r.clips.find((c) => c.name === requested.current) ?? r.clips[0]
-        if (next) {
-          r.action = r.mixer.clipAction(next).play()
-          r.action.setEffectiveTimeScale(isIdleClip(next.name) ? DEFAULT_IDLE_PACE : 1)
-          r.action.time = Math.min(at, Math.max(0, next.duration - 1e-4))
-          r.action.paused = holding.current !== null
-          r.armed?.show(next.name)
-        }
+        const next = r.clips.find((c) => c.name === requested.current.clip) ?? r.clips[0]
+        if (next) selectAnimation(r, next, requested.current.cue, holding.current !== null, at)
         if (!r.framed && comparing && params.view === "face") {
           r.mixer.update(0)
           frameFigure(r, figure.height, true, faceFrame)
@@ -464,23 +492,20 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
 
   useEffect(() => {
     const r = room.current
-    const next = r?.clips.find((c) => c.name === preferredClip)
+    const next = r?.clips.find((c) => c.name === clip)
     if (!r?.mixer || !next) return
-    r.armed?.before()
-    if (holding.current !== null) r.mixer.stopAllAction()
-    const action = r.mixer.clipAction(next).reset().play()
-    action.setEffectiveTimeScale(isIdleClip(next.name) ? DEFAULT_IDLE_PACE : 1)
-    if (holding.current === null && r.action && r.action !== action) r.action.crossFadeTo(action, 0.2, false)
-    r.action = action
-    r.armed?.show(preferredClip)
+    selectAnimation(r, next, cue, holding.current !== null)
     // Keep the tuned built-in weapon visible if Socket mode is actively editing it.
     if (r.socketObj && !r.socketOwned) r.socketObj.visible = true
-    // A held figure stays held, at the start of the clip it is given.
-    if (holding.current !== null) {
-      action.paused = true
-      setHeld(0)
-    }
-  }, [preferredClip])
+    if (holding.current !== null) setHeld(r.action?.time ?? 0)
+  }, [clip, cue])
+
+  const choosePose = (next: BodyCue) => {
+    setPoseOpen(false)
+    setSocketOpen(false)
+    setClip(idle)
+    setCue(next)
+  }
 
   // The clip held at a moment, or let go. A step past either end comes round to the other.
   const hold = useCallback((to: (time: number, long: number) => number) => {
@@ -734,22 +759,25 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     if (comparing && params.compare === "1") q.set("compare", "1")
     if (tone.aces) q.set("tone", "aces")
     if (hair.before) q.set("hair", "before")
+    if (cue.posture) q.set("posture", cue.posture)
+    if (cue.gesture) q.set("gesture", cue.gesture)
     if (expression) q.set("expression", expression)
     if (params.view === "face") q.set("view", "face")
     if (turning) q.set("turn", "1")
     if (held !== null) q.set("at", String(held))
     history.replaceState(null, "", `${config.home}?${q}`)
-  }, [address.id, address.v, lod, clip, turning, held, config.home, comparing, params.compare, tone.aces, hair.before, expression, params.view])
+  }, [address.id, address.v, lod, clip, cue, turning, held, config.home, comparing, params.compare, tone.aces, hair.before, expression, params.view])
 
   const level = figure.lods[lod]
+  const hasPoses = !!room.current?.body
   return (
     <>
       <div ref={host} className="up-lib-dark absolute inset-0" hidden={unavailable} />
       {poseOpen && rig && !loading && held !== null && room.current && (
-        <PoseTuner key={`${figureRev}/${clip}/${held}`} room={room.current} rig={rig} figure={figure.id} clip={clip} time={held} />
+        <PoseTuner key={`${figureRev}/${clip}/${held}`} room={room.current} rig={rig} figure={figure.id} clip={room.current.action?.getClip().name ?? clip} time={held} />
       )}
       {unavailable && <div role="alert" className="absolute inset-0 grid place-items-center">This model is unavailable. Select another version.</div>}
-      <div className={`absolute top-3 left-3 ${PANEL}${comparing ? " min-[900px]:w-[min(338px,26vw)]" : ""}`}>
+      <div className={`absolute top-3 left-3 ${PANEL}${comparing || hasPoses ? " min-[900px]:w-[min(338px,26vw)]" : ""}`}>
         <div className="flex items-center gap-1">
           <span className="w-10 opacity-60">Detail</span>
           {figure.lods.map((l, i) => (
@@ -802,7 +830,13 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
         <div className="flex items-center gap-1">
           <span className="w-10 opacity-60">Clip</span>
           {clips.map((c) => (
-            <button key={c} type="button" className={pill(c === clip)} onClick={() => setClip(c)}>
+            <button key={c} type="button" className={pill(c === clip)} onClick={() => {
+              if (cue.gesture || cue.posture) {
+                setPoseOpen(false)
+                setCue({})
+              }
+              setClip(c)
+            }}>
               {c}
             </button>
           ))}
@@ -824,10 +858,34 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
               }
               setPoseOpen(!poseOpen)
             }}>
-              Pose
+              Edit pose
             </Button>
           )}
         </div>
+        {hasPoses && (
+          <>
+            <div className="flex items-center gap-1" role="group" aria-label="Posture">
+              <span className="opacity-60">Posture</span>
+              <button type="button" className={pill(!cue.posture)} aria-pressed={!cue.posture} onClick={() => choosePose({ gesture: cue.gesture })}>Stand</button>
+              {postureNames.map(posture => (
+                <button key={posture} type="button" className={pill(cue.posture === posture)} aria-pressed={cue.posture === posture}
+                  onClick={() => choosePose({ ...cue, posture: cue.posture === posture ? undefined : posture })}>
+                  {named(posture)}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1" role="group" aria-label="Gesture">
+              <span className="opacity-60">Gesture</span>
+              <button type="button" className={pill(!cue.gesture)} aria-pressed={!cue.gesture} onClick={() => choosePose({ posture: cue.posture })}>None</button>
+              {gestureNames.map(gesture => (
+                <button key={gesture} type="button" className={pill(cue.gesture === gesture)} aria-pressed={cue.gesture === gesture}
+                  onClick={() => choosePose({ ...cue, gesture: cue.gesture === gesture ? undefined : gesture })}>
+                  {named(gesture)}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <div className="flex items-center gap-1">
           <span className="w-10 opacity-60">Time</span>
           <button type="button" aria-label="Back a frame" className={pill(false)} onClick={() => step(-1)}>
