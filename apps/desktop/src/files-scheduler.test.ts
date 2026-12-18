@@ -140,3 +140,25 @@ test("fillIn pauses while foreground loadScene runs and resumes immediately when
   await Promise.all([fg, bg])
   assert.deepEqual(order, ["fg-a.glb", "bg-a.glb"])
 })
+
+test("fillIn remembers failed background paths so encounter switches do not re-fetch the same 404s", async () => {
+  const scheduler = new DownloadScheduler()
+  const fetched: string[][] = []
+  const transport: DownloadTransport = {
+    plan: async () => ({
+      need: [],
+      rest: [
+        { path: "missing-a.glb", bytes: 100 },
+        { path: "missing-b.glb", bytes: 100 },
+      ],
+    }),
+    fetch: async (_adv, files) => {
+      fetched.push(files.map((f) => f.path))
+      return { done: [], failed: files.map((f) => f.path) }
+    },
+  }
+
+  await scheduler.fillIn("adv-1", transport, { batchBytes: 500 })
+  await scheduler.fillIn("adv-1", transport, { batchBytes: 500 })
+  assert.deepEqual(fetched, [["missing-a.glb", "missing-b.glb"]])
+})

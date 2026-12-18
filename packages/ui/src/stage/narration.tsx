@@ -293,7 +293,7 @@ export function Narration({
         duration: 0.18,
         ease: "power2.out",
         overwrite: "auto",
-        clearProps: hidden ? undefined : "opacity,visibility",
+        ...(hidden ? {} : { clearProps: "opacity,visibility" }),
       })
       return () => {
         tween.kill()

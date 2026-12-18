@@ -223,7 +223,19 @@ export function partyFor(pack: Pack, choices: PartyChoice[], roster: Hero[], kep
   for (const choice of choices) {
     if (m.premadeCharacterIds.includes(choice.id)) {
       const premade = pack.artifacts.characterSheets.premadeCharacters[choice.id]?.sheet
-      if (premade && kept[choice.id]) sheets[choice.id] = { ...premade, sheet: kept[choice.id].sheet }
+      if (premade && kept[choice.id]) {
+        const saved = kept[choice.id].sheet
+        const base = premade.sheet
+        sheets[choice.id] = {
+          ...premade,
+          sheet: {
+            ...saved,
+            ...(saved.copper === undefined && base?.copper !== undefined ? { copper: base.copper } : {}),
+            ...(saved.stock === undefined && base?.stock !== undefined ? { stock: base.stock } : {}),
+            ...(saved.pack === undefined && base?.pack !== undefined ? { pack: base.pack } : {}),
+          },
+        }
+      }
       continue
     }
     const hero = roster.find((h) => h.id === choice.id)

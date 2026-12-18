@@ -17,7 +17,7 @@ import { defaultFigure, figuresFor, STOCK_FIGURES } from "../src/figures"
 import { castIdFor, partyScene, portraitFor, SCENES } from "./scenes-node"
 import { encounterFloor } from "./floor"
 import { commandSchema, game, type Packs, transitionsOf } from "./game"
-import { type Hero, heroCommand, heroCommandSchema } from "./heroes"
+import { type Hero, heroCommand, heroCommandSchema, partyFor } from "./heroes"
 import { LocalStore } from "./store"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
@@ -608,4 +608,24 @@ test("mid-campaign respec command rebuilds a hero outside combat and refuses dur
   } finally {
     cleanup()
   }
+})
+
+test("partyFor backfills missing copper, stock, and pack from premade sheet when hydrating an older kept sheet", () => {
+  const pack = packs["welcome-to-kordavos"]
+  const base = pack.artifacts.characterSheets.premadeCharacters.thalbern.sheet.sheet
+  assert.ok(base && base.copper && base.copper > 0)
+  assert.ok(base.stock?.carried?.arrows)
+  const { copper: _c, stock: _s, ...legacy } = base
+  const legacyParty = partyFor(pack, [{ id: "thalbern", ai: false }, { id: "1749159962941", ai: false }, { id: "1749307435667", ai: false }], [], {
+    thalbern: { sheet: { ...legacy, level: 2 } },
+  })
+  assert.equal(legacyParty.sheets.thalbern.sheet?.level, 2)
+  assert.equal(legacyParty.sheets.thalbern.sheet?.copper, base.copper)
+  assert.deepEqual(legacyParty.sheets.thalbern.sheet?.stock, base.stock)
+
+  // Explicit zero copper (spent all coin) is preserved rather than overwritten.
+  const brokeParty = partyFor(pack, [{ id: "thalbern", ai: false }, { id: "1749159962941", ai: false }, { id: "1749307435667", ai: false }], [], {
+    thalbern: { sheet: { ...legacy, level: 2, copper: 0 } },
+  })
+  assert.equal(brokeParty.sheets.thalbern.sheet?.copper, 0)
 })

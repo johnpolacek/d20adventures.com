@@ -50,6 +50,7 @@ export class DownloadScheduler {
   private backgroundQueue: QueuedTask<unknown>[] = []
   private idleWaiters: (() => void)[] = []
   private backgroundRunning = new Set<string>()
+  private failedBackground = new Map<string, Set<string>>()
 
   /** Schedules a single download unit. Foreground tasks always preempt background tasks. */
   enqueue<T>(priority: SchedulerPriority, run: () => Promise<T>, signal?: AbortSignal): Promise<T | undefined> {
@@ -130,6 +131,11 @@ export class DownloadScheduler {
   async fillIn(adventureId: string, transport: DownloadTransport, opts?: { batchBytes?: number }): Promise<void> {
     if (this.backgroundRunning.has(adventureId)) return
     this.backgroundRunning.add(adventureId)
+    let failed = this.failedBackground.get(adventureId)
+    if (!failed) {
+      failed = new Set()
+      this.failedBackground.set(adventureId, failed)
+    }
     try {
       for (;;) {
         if (this.activeForeground > 0) {
@@ -138,9 +144,11 @@ export class DownloadScheduler {
         }
         const plan = await transport.plan(adventureId)
         if (this.activeForeground > 0) continue
-        const next = batchFiles(plan.rest, opts?.batchBytes)[0]
+        const pending = plan.rest.filter((f) => !failed.has(f.path))
+        const next = batchFiles(pending, opts?.batchBytes)[0]
         if (!next) return
         const res = await this.enqueue("background", () => transport.fetch(adventureId, next))
+        for (const p of res?.failed ?? []) failed.add(p)
         // Nothing came: offline, or the host is down. Try again later, not in a loop.
         if (!res?.done.length) return
       }

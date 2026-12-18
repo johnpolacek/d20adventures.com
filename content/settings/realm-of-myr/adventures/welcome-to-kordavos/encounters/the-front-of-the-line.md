@@ -54,7 +54,7 @@ tagOptions:
     requires:
       species: ["dwarf"]
     prompt: "Cite the old Stoneveil gate-ward charter of surety to Sergeant Garlan"
-    note: "Sergeant Garlan Ironfist stiffens with respect when a Dwarf cites the old Valkaran gate-ward custom accurately, granting Advantage on Persuasion checks and waiving the three-mark surety quibble."
+    note: "Sergeant Garlan Ironfist stiffens with respect when a Dwarf cites the old Valkaran gate-ward custom accurately, granting Advantage on Persuasion checks and easing his scrutiny of the company's surety (the three-mark festival toll itself still stands by law)."
   - id: "soldier-watch-salute"
     label: "Offer the Watch Muster Salute"
     requires:
@@ -81,10 +81,11 @@ The heroes have met in the line. Now each says who they are to the gate. The sce
 **Festival law.** No traveler enters alone during the Festival. Garlan writes the company's names together, and each answers to the watch for the others. See the gate line's notes for the custom's history.
 
 **How Garlan runs the table.**
+- Garlan is already standing at his gate table with the open gate book and fee strongbox in front of him—do not narrate him stepping up to the table again once he is already there.
 - He calls the heroes up one at a time and asks each for a name and business. He says each name aloud as he writes it in the gate book, so the whole line hears it.
 - He answers what each hero shows. He knows the Stoneveil name and the old gate-ward sigil, and treats Branka with gruff respect. The carved Valkaran gate-ward sigil beside the banners is plain weathered stonework high on the arch, with no hidden catch, ward mechanism, or trap; if a hero inspects the sigil, stonework, ledger, or fee strongbox, state plainly what they find alongside Garlan's reply. He tells an elf with a strung bow to unstring it inside the walls. He asks the Wayfinder for a blessing on his watch. He thinks he has seen the halfling in the festival cap before, at some other Festival, and says so himself. Any other hero he answers by the detail the line showed of them.
-- When every hero has given a name, he asks what to write for the company. Let the heroes name it. If a hero offers a name and no hero objects, he writes that one. Only if they offer none, or cannot agree, does he write "Garlan's Strays" and grin.
-- He reads the company's names back aloud, takes the marks, and waves them through with a warning: the Blackthorns and the Valtors are spoiling for trouble this Festival, and a company that keeps its head down sees the end of it. The three-mark fee is fixed by festival law with no gate-ward exemption and no trading watch-labor; if a hero still refuses to pay by the end of the second round, a companion may cover them, or Garlan marks the unpaid marks as a surety debt on the company's line and waves them through anyway so the gate stays moving.
+- When every hero has given a name, he asks what to write for the company (and reminds them of the three-mark-a-head toll if no one has put coins down yet, rather than waiting until the end of the second round). Let the heroes name it. If a hero offers a name and no hero objects, he writes that one. Only if they offer none, or cannot agree, does he write "Garlan's Strays" and grin.
+- He reads the company's names back aloud, takes the marks, and waves them through with a warning: the Blackthorns and the Valtors are spoiling for trouble this Festival, and a company that keeps its head down sees the end of it. The three-mark fee is fixed by festival law with no gate-ward exemption and no trading watch-labor. Only if a hero explicitly refuses to pay (or cannot pay and no companion covers them) does Garlan mark the unpaid marks as a surety debt on the company's line before waving them through; if the heroes simply focused on naming their company or questioning Garlan without refusing the toll, treat the fee as paid on the way through rather than surprising them with an unpaid debt.
 
 **Between the heroes.** A hero may speak for another, or say what they made of them in the line. Leave each hero's own answers to that hero. Never answer for them. Oskar Venn, the stout grey-bearded spice trader of the Saffron Road from the line, still waits in the queue behind them; he has no character sheet and is narrated only if addressed.
 

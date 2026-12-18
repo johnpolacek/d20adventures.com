@@ -1202,11 +1202,13 @@ export function StagePlay(props: {
         : null,
     [save?.adventure.clock, save?.adventure.worldObjects, shown?.encounterId, shown?.characters]
   )
-  // An object kept in hand, as the scroll case Aelar takes from Silas: whatever each cast member was last handed in this
-  // encounter, or last held up themselves, till they put it away (ready: away), read as far as `readied` reads. The
-  // giver's hand is empty after, and so is every hand in a new encounter.
+  // An object kept in hand, as the scroll case Aelar takes from Silas: handed-over items and carried story/light props
+  // stay in hand till put away (ready: away) or the encounter ends. Transient solo implements (books, scrolls, potions,
+  // tools, instruments, coins) are shown briefly by `stage.prop` during the beat and then lowered so characters don't
+  // stay stuck holding an open book while talking.
   const inHand = (() => {
     if (!shown) return ""
+    const KEPT_SOLO = new Set<ObjectKind>(["scrollcase", "letter", "map", "key", "relic", "lantern", "torch"])
     const out = new Map<string, ObjectKind>()
     const take = (b: StoryBeat) => {
       if (b.kind === "feature" && b.drank) {
@@ -1223,9 +1225,12 @@ export function StagePlay(props: {
         return
       }
       const to = castOf(b.object.to)
-      if (actor && to && actor !== to) out.delete(actor)
-      const holder = to ?? actor
-      if (holder) out.set(holder, b.object.kind)
+      if (actor && to && actor !== to) {
+        out.delete(actor)
+        out.set(to, b.object.kind)
+        return
+      }
+      if (actor && KEPT_SOLO.has(b.object.kind)) out.set(actor, b.object.kind)
     }
     const earlier = (save?.turns ?? []).filter((t) => t.encounterId === shown.encounterId && (t.order ?? 0) < (shown.order ?? 0))
     for (const t of earlier.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))) for (const b of t.story) take(b)

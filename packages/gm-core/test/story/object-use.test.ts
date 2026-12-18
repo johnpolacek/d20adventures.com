@@ -17,6 +17,16 @@ test("using an object in front of another hero does not hand it to them or keep 
   assert.equal(held.get("b")?.object, undefined)
   const show = cleanStory(storyOutputSchema.parse([{ ...action, to: undefined, useObject: false, text: "Ada shows a potion." }]), scene, by)
   assert.equal(encounterHands([{ story: show }, { story: beats }]).get("a")?.object, undefined)
-  const handoff = cleanStory(storyOutputSchema.parse([{ ...action, text: "Ada passes the lute.", object: "lute", useObject: false }]), scene, by)
+  // Facing or bowing to someone while holding or closing a book does not hand it to them without handObject: true.
+  const bow = cleanStory(storyOutputSchema.parse([{ kind: "action", who: "a", to: "b", text: "Ada closes her damp book and bows to Ben.", object: "book", useObject: false }]), scene, by)
+  assert.ok(bow[0].kind === "action")
+  assert.deepEqual(bow[0].object, { kind: "book" })
+  assert.equal(encounterHands([{ story: bow }]).get("b")?.object, undefined)
+  // Putting something away (ready: "away") suppresses taking it out as an object on the same beat.
+  const stow = cleanStory(storyOutputSchema.parse([{ kind: "action", who: "a", to: "b", text: "Ada closes her book and tucks it away.", object: "book", ready: "away" }]), scene, by)
+  assert.ok(stow[0].kind === "action")
+  assert.equal(stow[0].object, undefined)
+  assert.equal(stow[0].ready, "away")
+  const handoff = cleanStory(storyOutputSchema.parse([{ ...action, text: "Ada passes the lute.", object: "lute", useObject: false, handObject: true }]), scene, by)
   assert.equal(encounterHands([{ story: handoff }]).get("b")?.object, "lute")
 })

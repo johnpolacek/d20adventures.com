@@ -159,7 +159,7 @@ export function StageHud({
         duration: 0.22,
         ease: "power2.out",
         overwrite: "auto",
-        clearProps: hidden ? undefined : "opacity,visibility",
+        ...(hidden ? {} : { clearProps: "opacity,visibility" }),
       })
       return () => {
         tween.kill()
