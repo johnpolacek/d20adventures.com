@@ -1,0 +1,71 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import type { Stage } from "@d20/stage"
+import { FIGURES, STAGINGS } from "@d20/stage/sets"
+import { stagingSpecSchema } from "@d20/stage/spec/staging"
+import { PerspectiveCamera, Vector3 } from "three"
+import { castPreview, combatOutcome, combatScene, combatScenes } from "./combat"
+import { effectCard, spellCoverage } from "./effects"
+import { playedLook } from "./play"
+import { fitPair } from "./ui/combat-scene"
+
+test("the phone camera keeps both figures and the space above them in frame", () => {
+  const scene = combatScene("stones")
+  const camera = new PerspectiveCamera(52, 390 / 660, 0.1, 100)
+  camera.position.set(0, 1.75, 5.25)
+  camera.lookAt(0, 1.35, 0)
+  const castAt = (id: string) => ({ x: id === scene.caster ? -2.75 : 2.75, y: 0, z: 0, ry: 0, height: 1.82 })
+  fitPair({ camera, castAt }, scene)
+  for (const id of [scene.caster, scene.target]) {
+    const { x, height } = castAt(id)
+    for (const y of [0, height + 0.8]) {
+      const point = new Vector3(x, y, 0).project(camera)
+      assert.ok(Math.abs(point.x) < 0.9 && Math.abs(point.y) <= 1, id)
+    }
+  }
+})
+
+test("every combat preview pairs two shipped figures in a playable encounter", async () => {
+  for (const scene of combatScenes) {
+    const staging = stagingSpecSchema.parse(await STAGINGS[scene.staging]())
+    const look = playedLook(staging.set)
+    assert.ok(look, staging.set)
+    const figures = await FIGURES[scene.staging.split("/")[0]]()
+    assert.notEqual(scene.caster, scene.target)
+    for (const id of [scene.caster, scene.target]) {
+      assert.ok(
+        staging.cast.some((m) => m.id === id),
+        id
+      )
+      assert.ok(look.figures?.[id] ?? figures[id], id)
+    }
+  }
+  assert.equal(combatScene("unknown"), combatScenes[0])
+  assert.equal(combatOutcome("unknown"), "hit")
+})
+
+test("all combat previews send the game's spell signature to Stage, including individual darts", async () => {
+  const casts: Parameters<Stage["effect"]>[] = []
+  const stage = {
+    effect: async (...args: Parameters<Stage["effect"]>) => {
+      casts.push(args)
+    },
+  }
+  for (const { id, card } of spellCoverage) {
+    assert.ok(card?.signature, id)
+    await castPreview(stage, card, "caster", "target", "hit")
+    const [kind, actor, target, element, opts] = casts.at(-1)!
+    assert.deepEqual([kind, actor, target, element], [card.kind, "caster", "target", card.element])
+    assert.equal(opts?.signature, card.signature)
+    assert.equal(opts?.using, card.name)
+    assert.deepEqual(opts?.darts, id === "magic-missile" ? ["target", "target", "target"] : undefined)
+  }
+  assert.equal(casts.length, spellCoverage.length)
+  const ray = effectCard(undefined, "ray-of-frost")!
+  await castPreview(stage, ray, "target", "caster", "miss")
+  assert.deepEqual(casts.at(-1)?.slice(1, 3), ["target", "caster"])
+  assert.equal(casts.at(-1)?.[4]?.miss, true)
+  await castPreview(stage, ray, "caster", "target", "crit")
+  assert.equal(casts.at(-1)?.[4]?.outcome, "crit")
+  assert.equal(casts.at(-1)?.[4]?.miss, false)
+})

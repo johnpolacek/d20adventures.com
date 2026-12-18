@@ -1,6 +1,7 @@
 // Resolves an Asset Library URL's query parameters to the specific place, character, prop or picture being shared,
 // for both the page's Open Graph metadata and the 1200x630 share-card image route (/og/assets).
 
+import { combatOutcome, combatQuery, combatScene } from "./combat"
 import { effectCard, effectElement, effectImage, effectQuery } from "./effects"
 import type { Character, Figure, Library } from "./types"
 
@@ -46,11 +47,13 @@ export function resolveAssetShare(library: Library, raw: ShareParams): AssetShar
   const home = `/settings/${library.setting}/assets`
   const card = effectCard(one(raw.effect), one(raw.spell))
   if (card) {
-    const element = effectElement(card, one(raw.element))
+    const combat = card.spell && one(raw.view) === "combat" ? combatScene(one(raw.scene)) : null
+    const element = combat ? card.element : effectElement(card, one(raw.element))
+    const query = combat ? combatQuery(card, combat, one(raw.swap) === "1", combatOutcome(one(raw.outcome))) : effectQuery(card, element)
     return {
-      title: `${card.name} · ${named(element ?? "steel")} Effect`,
+      title: combat ? `${card.name} · ${combat.name}` : `${card.name} · ${named(element ?? "steel")} Effect`,
       description: card.description,
-      path: `${home}?${effectQuery(card, element)}`,
+      path: `${home}?${query}`,
       imagePath: effectImage(card),
       ogImagePath: effectImage(card),
       alt: card.name,

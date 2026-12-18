@@ -13,7 +13,7 @@ import { useVfxSwitch } from "./vfx-switch"
 import { useToneMapping } from "./tone-mapping"
 
 const pill = (on: boolean) => `up-lib-pill${on ? " is-on" : ""}`
-const tiers = [
+export const effectTiers = [
   ["ultra", "Ultra"],
   ["high", "High"],
   ["balanced", "Medium"],
@@ -143,6 +143,27 @@ export function SpellCoverage({
   )
 }
 
+// A preview can play samples without changing the visitor's saved mute choice.
+export function usePreviewSound() {
+  const [sound, setSound] = useState(false)
+  const restoreMute = useRef(false)
+  useEffect(() => () => {
+    if (restoreMute.current) setSoundOn(false)
+  }, [])
+  const toggleSound = () => {
+    if (!sound) {
+      restoreMute.current = !soundOn()
+      if (restoreMute.current) setSoundOn(true)
+      audio()
+    } else if (restoreMute.current) {
+      setSoundOn(false)
+      restoreMute.current = false
+    }
+    setSound(!sound)
+  }
+  return { sound, toggleSound }
+}
+
 export function EffectsRoom({
   card,
   home,
@@ -162,12 +183,11 @@ export function EffectsRoom({
   const room = useRef<ReturnType<typeof createEffectsScene> | null>(null)
   const [element, setElement] = useState(() => effectElement(card, params.element))
   const { beforeVfx, controls: vfxControls } = useVfxSwitch(params.vfx)
-  const [tier, setTier] = useState<TierName>(tiers.find(([value]) => value === params.tier)?.[0] ?? "high")
+  const [tier, setTier] = useState<TierName>(effectTiers.find(([value]) => value === params.tier)?.[0] ?? "high")
   const [self, setSelf] = useState(params.target === "self")
   const [shot, setShot] = useState<Shot | undefined>(params.shot === "knife" || params.shot === "stone" ? params.shot : undefined)
   const [loop, setLoop] = useState(false)
-  const [sound, setSound] = useState(false)
-  const restoreMute = useRef(false)
+  const { sound, toggleSound } = usePreviewSound()
   const [error, setError] = useState("")
   const { kind } = card
   const canSelf = ["inspect", "sense", "aura", "sparkles", "mist", "burst"].includes(kind)
@@ -189,7 +209,6 @@ export function EffectsRoom({
     return () => {
       room.current = null
       scene.dispose()
-      if (restoreMute.current) setSoundOn(false)
     }
   }, [propsFiles])
   const tone = useToneMapping(room)
@@ -217,17 +236,7 @@ export function EffectsRoom({
             variant="plain"
             className={pill(sound)}
             aria-pressed={sound}
-            onClick={() => {
-              if (!sound) {
-                restoreMute.current = !soundOn()
-                if (restoreMute.current) setSoundOn(true)
-                audio()
-              } else if (restoreMute.current) {
-                setSoundOn(false)
-                restoreMute.current = false
-              }
-              setSound(!sound)
-            }}
+            onClick={toggleSound}
           >
             {sound ? "Mute" : "Sound"}
           </Button>
@@ -261,7 +270,7 @@ export function EffectsRoom({
         )}
         <div className="flex items-center gap-1" role="group" aria-label="Quality">
           <span className="w-10 opacity-60">Quality</span>
-          {tiers.map(([value, label]) => (
+          {effectTiers.map(([value, label]) => (
             <Button key={value} variant="plain" className={pill(tier === value)} aria-pressed={tier === value} onClick={() => setTier(value)}>
               {label}
             </Button>

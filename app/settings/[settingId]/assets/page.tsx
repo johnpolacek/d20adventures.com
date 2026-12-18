@@ -1,5 +1,6 @@
 // The asset library: /settings/realm-of-myr/assets, the same link in the workspace and on the site.
 //
+//   ?spell=ray-of-frost&view=combat&scene=stones -> cast between two figures in a played encounter
 //   ?tab=effects&group=spells&coverage=missing -> spells without a visual
 //   ?tab=effects&effect=sense&element=arcane -> replay a spell in the Effects Room
 //   ?tab=characters                           -> the party, then every character
@@ -26,7 +27,7 @@ import { LedgerShell } from "@/components/layout/ledger-page"
 import { share } from "@/lib/share"
 import "./assets.css"
 
-// Keep the rules engine on the server. Only the coverage filter needs the list of attack spells.
+// Keep the rules engine on the server. Only send the attack spell ids for the coverage filter and combat preview.
 const attackSpellIds = spells.filter(attacksWhenCast).map((spell) => spell.id)
 
 const LIBRARY_BANNER = {

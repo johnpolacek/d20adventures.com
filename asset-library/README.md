@@ -28,6 +28,12 @@ Written 2026-11-14, brought up to date 2026-11-15, the second time after The Mid
 
 Models, sheets and check pictures are too heavy for git and are left out by `asset-library/.gitignore`. A character's brief, joints, reports and thumbnail are kept.
 
+## Combat preview
+
+Open **Effects** and choose **Combat preview**, or choose **Combat** while viewing a spell. Pick an encounter at the Old Standing Stones, in the riverboat cabin or on the Valkarr Forest Trail. Each uses a fixed pair of characters from the game. **Swap** reverses who casts the spell.
+
+Use **Cast** or the space bar to replay a spell. The arrows step through the filtered spells. For spell attacks, compare a hit, miss or critical hit. Copy the address to share the spell, scene, direction, result and quality. Previews use the game's animations and effects without rolling dice or changing a saved game.
+
 ## Sharing it
 
 Anyone with the link can open the library: `https://d20adventures.com/settings/realm-of-myr/assets`. It is left out of search.

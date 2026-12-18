@@ -236,3 +236,13 @@ test("renderAssetCard produces 1200x630 JPEG cards across cover, studio, and aut
     assert.equal(meta.height, CARD_HEIGHT, `${rel} height`)
   }
 })
+
+test("a shared combat spell keeps its encounter, direction and attack result", () => {
+  const res = resolveAssetShare(LIBRARY, { spell: "ray-of-frost", view: "combat", scene: "cabin", swap: "1", outcome: "miss" })
+  assert.ok(res)
+  assert.equal(res.title, "Ray of Frost · Riverboat cabin")
+  const query = new URLSearchParams(res.path.split("?")[1])
+  assert.deepEqual(Object.fromEntries(query), { tab: "effects", effect: "beam", element: "frost", spell: "ray-of-frost", view: "combat", scene: "cabin", swap: "1", outcome: "miss" })
+  assert.equal(res.imagePath, "/effects/ray-of-frost.webp")
+  assert.doesNotMatch(resolveAssetShare(LIBRARY, { effect: "arrow", view: "combat" })!.path, /combat/)
+})

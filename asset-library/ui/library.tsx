@@ -39,6 +39,7 @@ import { hasIso } from "../scene"
 import type { Character, Figure, Library, Picture, Place, Prop, Sound } from "../types"
 import { effectCard, effectCards, effectGroups, matchesEffect, spellCoverage, type EffectCard } from "../effects"
 import { coverageFilter, filterCoverage, EffectTile, EffectsRoom, SpellCoverage } from "./effects-room"
+import { CombatRoom } from "./combat-room"
 import { PropRoom } from "./prop-room"
 import { attachOrbitKeys } from "./orbit-keys"
 import { type Nav, Scene } from "./scene"
@@ -1525,7 +1526,9 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
   const back = useRef(0)
   // The controls panels start open on a wide screen. On a smaller one they stay hidden so the 3D takes center stage,
   // unless the link asks for a look other than the place's own. A button shows and hides them.
+  const [combat, setCombat] = useState(params.view === "combat")
   const [controlsOpen, setControlsOpen] = useState(() => {
+    if (params.view === "combat" && params.spell) return true
     const env = params.env ?? ""
     return params.compare === "1" || (!!params.look && !!alternativeFor(env) && libraryLook(env, params.look) !== libraryLook(env))
   })
@@ -1537,7 +1540,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
   const [expanded, setExpanded] = useState(false)
   const view = (o: NonNullable<typeof open>) => {
     left.current = window.scrollY
-    setControlsOpen(roomy())
+    setControlsOpen(roomy() || (combat && "effect" in o && !!o.effect.spell))
     setOpen(o)
   }
   const close = useCallback((where = left.current) => {
@@ -1644,6 +1647,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
   const spellSequence = group === "spells"
     ? filterCoverage(matchingSpells, coverage, attackSpellIds).flatMap(s => s.card ?? [])
     : sections.flatMap(g => shownEffects.filter(c => c.group === g && c.spell))
+  const preview = spellSequence.find((card) => card.spell === "ray-of-frost") ?? spellSequence[0]
   const total = tab === "effects" ? shownEffects.length : tab === "characters" ? shownCharacters.length : tab === "environments" ? shownPlaces.length : tab === "props" ? shownProps.length : tab === "sounds" ? shownSounds.length : shownPictures.length
   const groupName = (g: string) => (tab === "effects" || tab === "props" || tab === "images" || tab === "sounds" ? g : g === "heroes" ? "Player Heroes" : g === "unused" ? "Not in a Scene" : named(g))
   // An adventure's places in the order the story reaches them, a run for each chapter.
@@ -1779,6 +1783,19 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                   <button type="button" className="up-chip" aria-pressed={group === "all"} onClick={() => pick("all")}>
                     All · {total}
                   </button>
+                  {tab === "effects" && preview && (
+                    <button
+                      type="button"
+                      className="up-btn is-xs"
+                      onClick={() => {
+                        view({ effect: preview })
+                        setCombat(true)
+                        setControlsOpen(true)
+                      }}
+                    >
+                      Combat preview
+                    </button>
+                  )}
                   {tab === "effects" && (
                     <button type="button" className="up-chip" aria-pressed={group === "spells"} onClick={() => pick("spells")}>
                       Spell coverage · {matchingSpells.length}
@@ -1807,8 +1824,24 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                 <CharacterView character={open.character} params={asked} />
               ) : "place" in open ? (
                 <PlaceView place={open.place} params={asked} />
+              ) : "effect" in open && open.effect.spell && combat ? (
+                <CombatRoom
+                  sequence={spellSequence}
+                  choose={effect => setOpen({ effect })}
+                  card={open.effect}
+                  home={config.home}
+                  params={asked}
+                  attack={attackSpellIds.includes(open.effect.spell)}
+                />
               ) : "effect" in open ? (
-                <EffectsRoom sequence={spellSequence} choose={effect => setOpen({ effect })} card={open.effect} home={config.home} propsFiles={propsFiles} params={asked} />
+                <EffectsRoom
+                  sequence={spellSequence}
+                  choose={effect => setOpen({ effect })}
+                  card={open.effect}
+                  home={config.home}
+                  propsFiles={propsFiles}
+                  params={asked.spell && asked.spell !== open.effect.spell ? {} : asked}
+                />
               ) : "prop" in open ? (
                 <PropRoom prop={open.prop} home={config.home} propsFiles={propsFiles} params={asked} />
               ) : (
@@ -1825,6 +1858,18 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                   </div>
                 </div>
                 <div className="up-lib-float-right">
+                  {"effect" in open && open.effect.spell && (
+                    <button
+                      type="button"
+                      className="up-lib-float-btn"
+                      onClick={() => {
+                        setCombat(!combat)
+                        setControlsOpen(!combat || roomy())
+                      }}
+                    >
+                      {combat ? "Studio" : "Combat"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={`up-lib-float-btn${controlsOpen ? " is-on" : ""}`}
