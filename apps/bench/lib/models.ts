@@ -11,6 +11,7 @@ export const colors: Record<string, string> = {
   grok: "#2c625d",
   "grok-fast": "#6b9f97",
   "gemini-neon": "#2e4a70",
+  "gemini-helium": "#4f6b92",
   "gemini-hydrogen": "#7189b2",
   "gemini-3.5-flash-lite": "#9bb0cf",
   "deepseek-v4.1-flash": "#6e4f8c",

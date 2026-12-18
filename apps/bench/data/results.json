@@ -917,6 +917,132 @@
       }
     },
     {
+      "id": "gemini-helium",
+      "stamps": [
+        {
+          "provider": "antigravity",
+          "askedModel": "gemini-helium-medium",
+          "resolvedModel": "gemini-helium-medium",
+          "effort": "medium",
+          "cliVersion": "1.6.0",
+          "gitSha": "08d2fc8bf59345f7f34a27534d9424b45aa3037e",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-18T18:49:45.086Z"
+        },
+        {
+          "provider": "antigravity",
+          "askedModel": "gemini-helium-medium",
+          "resolvedModel": "gemini-helium-medium",
+          "effort": "medium",
+          "cliVersion": "1.6.0",
+          "gitSha": "08d2fc8bf59345f7f34a27534d9424b45aa3037e",
+          "gitDirty": false,
+          "gameVersion": "7edc4d4c379a",
+          "gameDirty": false,
+          "suite": "bench-v1",
+          "at": "2026-12-18T19:09:58.654Z"
+        }
+      ],
+      "plans": {
+        "total": 5,
+        "everyTime": 2,
+        "flaky": 3,
+        "alwaysWrong": 0,
+        "passedRuns": 12,
+        "totalRuns": 15
+      },
+      "probes": {
+        "total": 48,
+        "everyTime": 47,
+        "flaky": 1,
+        "alwaysWrong": 0,
+        "passedRuns": 143,
+        "totalRuns": 144
+      },
+      "probeGroups": {
+        "Combat": {
+          "total": 7,
+          "everyTime": 7,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 21,
+          "totalRuns": 21
+        },
+        "Tactical Space": {
+          "total": 5,
+          "everyTime": 5,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 15,
+          "totalRuns": 15
+        },
+        "Spellcasting": {
+          "total": 12,
+          "everyTime": 12,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 36,
+          "totalRuns": 36
+        },
+        "5E Rules & Features": {
+          "total": 11,
+          "everyTime": 10,
+          "flaky": 1,
+          "alwaysWrong": 0,
+          "passedRuns": 32,
+          "totalRuns": 33
+        },
+        "Saying No": {
+          "total": 11,
+          "everyTime": 11,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 33,
+          "totalRuns": 33
+        },
+        "NPC Attitudes": {
+          "total": 2,
+          "everyTime": 2,
+          "flaky": 0,
+          "alwaysWrong": 0,
+          "passedRuns": 6,
+          "totalRuns": 6
+        }
+      },
+      "faults": {
+        "deadContinues": 37,
+        "repeats": 2,
+        "errors": 0,
+        "pcLineHijacks": 0,
+        "deadNpcViolations": 0,
+        "stageDrops": 1
+      },
+      "schema": {
+        "firstTry": 1395,
+        "total": 1395
+      },
+      "calls": 1395,
+      "tasks": 747,
+      "tokens": {
+        "input": 19199520,
+        "output": 1000832,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "taskMedianMs": 5095,
+      "taskP95Ms": 11243,
+      "price": {
+        "inputPerMTok": 1.5,
+        "outputPerMTok": 7.5,
+        "cacheReadPerMTok": 0.075,
+        "readAt": "2026-12-18",
+        "source": "https://ai.google.dev/gemini-api/docs/pricing"
+      }
+    },
+    {
       "id": "gemini-hydrogen",
       "stamps": [
         {
