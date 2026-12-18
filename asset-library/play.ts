@@ -322,6 +322,10 @@ export async function playedSet(setSpec: unknown, look: Look) {
     const { dressHideout } = await import("./alternatives/silverhand-hideout")
     dressHideout(set)
   }
+  if (look.grandSquare) {
+    set.materials = { ...set.materials, ...structuredClone(look.grandSquare) }
+    ;(await import("./alternatives/grand-square")).dressGrandSquare(set)
+  }
   if (look.undercity) {
     set.materials = { ...set.materials, ...structuredClone(look.undercity.materials) }
     ;(await import("./alternatives/catacombs")).undercity(set, look.undercity.room)

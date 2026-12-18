@@ -592,12 +592,12 @@ export const visionThemes: VisionTheme[] = [
     features: [
       {
         name: "3D Environments",
-        note: "41 sets cover 33 places. 10 are in their finished look.",
+        note: "All 42 sets across four adventures play in their finished look.",
         milestones: [
           yes("Every encounter of every adventure has a 3D scene", 8),
           no("A steady 60 frames a second on an M1 or better", 3),
           yes("Light that changes with the story: torches, spells, time of day", 3),
-          no("Every set in its finished look (10 of 41)", 8),
+          yes("Every set in its finished look (42 of 42)", 8),
         ],
       },
       {

@@ -744,3 +744,41 @@ test("Kordavos underground restores the fuse, maze, stair and offering from each
   assert.equal(placed.room.objects.length, final.room.objects.length + 3)
   assert.deepEqual((await visit("forgotten-temple")).room, empty.room)
 })
+
+test("the two Grand Square endings keep the crowd, balcony, bier and cameras on their authored marks", async () => {
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  const layout = (s: ReturnType<typeof parseSet>) => {
+    const { footprints, anchors } = buildSetGeometry(s, createStubLibrary(s.materials))
+    return { footprints, anchors, camera: s.camera, shots: s.shots, marks: s.marks, crowd: s.crowd, ambience: s.ambience }
+  }
+  for (const [variant, scene] of [["dawn", "the-new-dawn"], ["funeral", "vengeance-of-the-blackthorn"]]) {
+    const key = "realm-of-myr/kordavos-square-" + variant
+    const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+    const raw = await SETS[key]()
+    const saved = structuredClone(raw)
+    const staging = await STAGINGS["welcome-to-kordavos/" + scene]() as StagingSpecInput
+    assert.equal(staging.set, key)
+    const built = await builtPlay(raw, staging, look, { tier: "balanced" })
+    const stage = built.staging as StagingSpecInput
+    const marks = (s: StagingSpecInput) => s.cast.map(({ id, at, y, facing }) => ({ id, at, y, facing }))
+    assert.deepEqual(marks(stage), marks(staging))
+    assert.equal(stage.shot, "square")
+    assert.deepEqual(stage.shots, staging.shots)
+    const set = parseSet(built.set)
+    assert.deepEqual(layout(set), layout(parseSet(saved)))
+    assert.deepEqual(parseSet(await playedSet(raw, original)), parseSet(saved))
+    assert.deepEqual(raw, saved)
+    assert.equal(set.materials.cobbles.type, "image")
+    const dawn = variant === "dawn"
+    assert.equal(set.atmosphere.grade, dawn ? "warm" : "neutral")
+    assert.equal(set.objects.filter(p => p.type === "banner" && p.material === (dawn ? "bannerValkaran" : "bannerBlack")).length, 10)
+    assert.equal(set.objects.filter(p => p.type === "candleStand").length, dawn ? 0 : 4)
+    assert.equal(!!set.materials.pall, !dawn)
+    for (const spec of Object.values(look.grandSquare!)) {
+      for (const path of Object.values(spec)) {
+        if (typeof path === "string" && path.startsWith("/stage/")) assert.ok(existsSync(`public${path}`), path)
+      }
+    }
+  }
+})

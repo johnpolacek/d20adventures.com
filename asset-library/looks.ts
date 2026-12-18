@@ -30,6 +30,7 @@ export interface Look {
   blackthorn?: { lid: string; hemp: string; materials: Record<string, MaterialSpec> }
   ambushLanes?: boolean
   waterfront?: { rustIron: MaterialSpec }
+  grandSquare?: Record<string, MaterialSpec>
   harvestSquare?: Record<string, MaterialSpec>
   silverSerpent?: boolean
   kordavosDocks?: { granite: string }
@@ -368,7 +369,59 @@ function undercity(room: NonNullable<Look["undercity"]>["room"], box: string, is
   }
 }
 
+// The Grand Square is up in the Asterian Quarter. Only the paving and
+// lime render come from the market. Keep the balcony and the ceremonial aisle.
+function grandSquare(ending: "dawn" | "funeral"): Look {
+  const dawn = ending === "dawn"
+  const { ground, plaster, plasterB } = SQUARE_DRESS.harvestSquare!
+  return {
+    buildId: "codex-6",
+    play: true,
+    params: {
+      paint: "0", isowhole: "1", isohaze: "1", isobox: "-14,-36,14,1",
+      isolight: "1.05", figenv: "0.52", bloom: "on",
+    },
+    grandSquare: {
+      cobbles: ground, plaster, plasterB,
+      ...(dawn ? {
+        bannerValkaran: { type: "cloth", heraldry: "valkaran", color: "#ffffff", amp: 0.18, shadow: true },
+      } : {
+        bannerBlack: { type: "cloth", map: "/stage/textures/market-jacquard.jpg", color: "#252336", amp: 0.08, shadow: true },
+        pall: { type: "cloth", map: "/stage/textures/market-jacquard.jpg", color: "#292433", amp: 0, shadow: true },
+        coffin: { type: "image", map: "/stage/textures/veneer-oak.jpg", size: [1.2, 0.7], tint: "#67372c", roughness: 0.38 },
+      }),
+    },
+    surfaces: {
+      ashlar: { a: "#c3b8a7", b: "#e0d7c6", c: "#b9b4ab", grime: 0.68, relief: 0.018 },
+      ashlarTrim: { a: "#ebe1cf", b: "#ccc1ac", c: "#e0d6c4", grime: 0.42 },
+      gilt: { color: "#e1ac51", metalness: 0.67, roughness: 0.34 },
+    },
+    atmosphere: dawn ? {
+      sun: { direction: [0.32, 0.4, 0.86], color: "#ffbf7b", intensity: 4.2 },
+      hemisphere: { sky: "#bcd1ec", ground: "#bd8567", intensity: 0.82 },
+      sky: { horizon: "#ffd19c", mid: "#e9bdb0", zenith: "#738dc7" },
+      fog: { color: "#ffcd9b", density: 0.009, start: 15 },
+    } : {
+      sun: { direction: [-0.42, 0.86, 0.55], color: "#e0eafa", intensity: 2.55 },
+      hemisphere: { sky: "#c5d3ed", ground: "#817374", intensity: 0.86 },
+      sky: { horizon: "#bcc5cd", mid: "#8092aa", zenith: "#526582", gain: 0.72 },
+      fog: { color: "#a5b7ca", density: 0.011, start: 14 },
+      grade: "neutral", fill: { color: "#e2ebff" },
+    },
+    open: "square",
+    shots: {
+      square: { iso: "-2,-4,35,54", isoat: "0,-32,4.2" },
+      play: { iso: "-8,29,27,50", isoat: "0,-17,2" },
+      ...(dawn
+        ? { balcony: { iso: "9,-24,9,46", isoat: "0,-35.5,5.6" } }
+        : { bier: { iso: "24,11,8,48", isoat: "0,-24,1.4" } }),
+    },
+  }
+}
+
 export const LOOKS: Record<string, Look> = {
+  "realm-of-myr/kordavos-square-dawn": grandSquare("dawn"),
+  "realm-of-myr/kordavos-square-funeral": grandSquare("funeral"),
   "realm-of-myr/catacombs-powder": undercity("powder", "-7,-24,7,26", "12,16,7,58", "0,0,1.1"),
   "realm-of-myr/catacombs-labyrinth": undercity("labyrinth", "-10,-24,10,22", "-12,15,5,64", "0,0,1.2"),
   "realm-of-myr/catacombs-sealed-door": undercity("seal", "-10,-24,10,22", "-38,13,4,52", "-4.4,-20.3,1.3"),

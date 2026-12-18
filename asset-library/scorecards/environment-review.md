@@ -8,6 +8,7 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 
 | Place and reviewed version | Last scores out of 10 | Next work |
 | --- | --- | --- |
+| [Grand Square](#grand-square-17-december-2026), Codex 6 | Unscored | Check the rail glare behind Joran’s hand and the funeral candle glow against matched paintings. Recheck the speakers when their figures are ready. |
 | [Catacombs and Forgotten Temple](#catacombs-and-forgotten-temple-17-december-2026), Codex 6 | Unscored | Give the listening crystals depth, weather the hall walls and replace the illustrated cast, especially Joran holding the Key. |
 | [Kordavos Watchhouse Cell](#kordavos-watchhouse-cell-17-december-2026), Codex 6.1 | Cell 6.0, captain 5.1 | Cast stronger bar shadows across broken reflections. Give Kral a distinct head and armor. |
 | [Blackthorn Mansion](#blackthorn-mansion-interiors-17-december-2026), Masquerade | 6.0 to 8.3, mean 7.37 | Give the balcony a deeper skyline. Refit chair studs, paper edges, barrel seams and the cellar lintel. |
@@ -26,6 +27,30 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 | [Silver Serpent Tavern](kordavos-waterfront.md), Codex 6 | Bar 6.2, hall 6.3 | Vary floor wear. Improve the brass, candle pools, serpent relief and shadows under boots and posts. |
 
 The Gates used an isometric rubric. The two square scenes now use the same rubric, each with its own cast and painted viewpoints. These scores guide the next review of each place. They measure different things across places.
+
+## Grand Square, 17 December 2026
+
+[Openings, balcony and bier](kordavos-endings.jpg) · [All 11 cameras, original through played](kordavos-endings-cameras.jpg)
+
+| Encounter | Played | Earlier |
+| --- | --- | --- |
+| 47. The New Dawn | [Codex 6](/settings/realm-of-myr/assets?env=kordavos-square-dawn&view=stage&scene=welcome-to-kordavos/the-new-dawn&look=current) | [Original](/settings/realm-of-myr/assets?env=kordavos-square-dawn&view=stage&scene=welcome-to-kordavos/the-new-dawn&look=original) |
+| 48. Vengeance of the Blackthorn | [Codex 6](/settings/realm-of-myr/assets?env=kordavos-square-funeral&view=stage&scene=welcome-to-kordavos/vengeance-of-the-blackthorn&look=current) | [Original](/settings/realm-of-myr/assets?env=kordavos-square-funeral&view=stage&scene=welcome-to-kordavos/vengeance-of-the-blackthorn&look=original) |
+
+The Grand Square shares Harvest Square’s setts and lime render. The fanlights, gables and iron balcony face the same crowd marks in both endings. Dawn picks out the Valkaran banners and Joran’s raised Key. Cold daylight and four candle stands frame Astrid and the gilded bier at the funeral.
+
+The first pass left the paving slabs fighting for the same surface. Recessing the flags and trimming the approach cleared the party views. The door rings now have mounts and the pall clears the lid. All 11 views passed preservation and won the blind comparison with Original. A final repair carried two chimney shafts up to their caps in the crowd reverse. That view won its repeat comparison and passed preservation. No matched paintings were commissioned. All views remain unscored against painted targets.
+
+Chrome at device scale 2, with the cast and adaptive resolution. The still run used ordinary play. The motion run used the preview of the same build, with a repeat of the repaired crowd view. Light is the lowest measured cast value. Both openings keep the four party figures. Joran, Seraphina and Astrid use illustrated cards.
+
+| Tier | Slowest camera | FPS | Peak calls | Peak triangles | Light |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Balanced, still | Funeral square | 46.0 | 71 | 0.23M | 103 |
+| High, still | Dawn square | 38.1 | 76 | 0.23M | 103 |
+| Balanced, motion | Dawn crowd | 49.6 | 84 | 0.31M | 102 |
+| High, motion | Dawn square | 31.4 | 89 | 0.31M | 103 |
+
+Both looks kept the camera position, aim and lens through eight switches in Stage and Isometric. All 86 sight lines were clear. The solid bier still blocks direct walks through it. The four packages contain 42 distinct played sets, including the Riverfront in The Road to Kordavos, which carries its own plan.
 
 ## Catacombs and Forgotten Temple, 17 December 2026
 
