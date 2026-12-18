@@ -114,7 +114,8 @@
   "opening": {
     "from": "ramparts",
     "to": "gate",
-    "duration": 6500,
+    "hold": 2500,
+    "duration": 5500,
     "ease": "glide"
   },
   "loops": {

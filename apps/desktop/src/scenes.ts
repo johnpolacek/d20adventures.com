@@ -24,7 +24,7 @@ export interface Scene {
     shots?: Record<string, Shot>
     loops?: Record<string, { party?: { members: string[] } }>
     shot?: string
-    opening?: { from?: string; to?: string; duration?: number; ease?: "glide" | "snap" | "drift" }
+    opening?: { from?: string; to?: string; hold?: number; duration?: number; ease?: "glide" | "snap" | "drift" }
     painted?: boolean
   }
   // The HUD's place name, and the opening line of the GM's map staging.

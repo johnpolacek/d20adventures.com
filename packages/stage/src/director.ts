@@ -324,8 +324,8 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
         target: [0, 1.2, 5 * k],
         relative: "facing",
         fov: k === 1 ? 52 : Math.min(70, (2 * Math.atan(Math.tan(26 * DEG) / k)) / DEG),
-        orbit: side * -4,
-        sweep: 90,
+        orbit: side * -2.2,
+        sweep: 45,
       })
       const sees = ctx.sees
       const people = party.map((id) => byId.get(id)!)
@@ -338,9 +338,9 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
       const found = tries.find(seen)
       if (!found) return null
       return take(found, "establishing", {
-        duration: 3200,
-        ease: "drift",
-        move: { push: 0.12, rise: -0.6, seconds: 9 },
+        duration: 4800,
+        ease: "glide",
+        move: { push: 0.1, rise: -0.4, seconds: 9 },
       })
     }
     case "line": {

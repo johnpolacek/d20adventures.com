@@ -726,63 +726,108 @@ test("an entrance visits each waypoint before reaching its mark", async () => {
   }
 })
 
-test("authored opening holds on distant shot during preview, pushes in when narration starts, and replays cleanly", () => {
+test("authored opening pauses on wide shot while reading begins, then slowly transitions and replays cleanly", async () => {
   const { stage, shotsCalled } = mockStage()
   Object.assign(stage.staging as object, {
-    shot: "opening",
-    opening: { from: "approach", to: "arrival", duration: 6500, ease: "glide" },
+    shot: "gate",
+    opening: { from: "ramparts", to: "gate", hold: 2500, duration: 5500, ease: "glide" },
   })
   Object.assign(stage.shots as object, {
-    approach: { position: [1.5, 11.5, 146], target: [0, 26, 0], fov: 60, label: "Approach" },
-    arrival: { position: [-0.8, 3.2, 24.5], target: [0.6, 2.2, 11.5], fov: 52, label: "Arrival" },
+    ramparts: { position: [-54, 70, 22], target: [-4, 4, 40], fov: 62, label: "Ramparts" },
+    gate: { position: [4, 2.6, 86], target: [0, 44, 0], fov: 72, label: "The gate" },
   })
-  const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
+  const c = new StageChoreographer(
+    stage,
+    { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} },
+    { timers: { establishMs: 20, revealMs: 10, fallMs: 10, fxSettleMs: 10 } }
+  )
+  const phase = () => c.camera.phase
   try {
     // Constructor frames opening.from immediately.
     assert.equal(shotsCalled.length, 1)
-    assert.equal(shotsCalled[0].which, "approach")
+    assert.equal(shotsCalled[0].which, "ramparts")
     assert.equal((shotsCalled[0].opts as { instant?: boolean })?.instant, true)
 
     const openingPlan = { moment: { kind: "establish" as const, party: ["branka"] }, side: 1 as const, variant: 0 }
 
-    // Preview while narrator warms up: stays on approach instead of cutting to close establish.
+    // Preview while narrator warms up: stays on ramparts instead of cutting away.
     c.sync(baseSnapshot({ started: false, heard: -1, paragraph: 0, openingAt: 0, plan: openingPlan }))
-    assert.equal(c.camera.phase, "preview")
-    assert.equal(shotsCalled.at(-1)?.which, "approach")
+    assert.equal(phase(), "preview")
+    assert.equal(shotsCalled.at(-1)?.which, "ramparts")
     assert.equal((shotsCalled.at(-1)?.opts as { instant?: boolean })?.instant, true)
 
-    // Narration starts: ensures camera starts at approach then smoothly pushes in to arrival.
+    // Narration starts: pauses on ramparts in establish_hold while opening text reads.
     const beforeStart = shotsCalled.length
     c.sync(baseSnapshot({ started: true, heard: 0, paragraph: 0, openingAt: 0, plan: openingPlan }))
-    assert.equal(c.camera.phase, "paragraph")
-    assert.equal(shotsCalled.length, beforeStart + 2)
-    assert.equal(shotsCalled[beforeStart].which, "approach")
+    assert.equal(phase(), "establish_hold")
+    assert.equal(shotsCalled.length, beforeStart + 1)
+    assert.equal(shotsCalled[beforeStart].which, "ramparts")
     assert.equal((shotsCalled[beforeStart].opts as { instant?: boolean })?.instant, true)
-    assert.equal(shotsCalled[beforeStart + 1].which, "arrival")
+
+    // Mid-hold sentence ticks do not cut the pause short.
+    c.sync(baseSnapshot({ started: true, heard: 1, paragraph: 0, openingAt: 0, plan: openingPlan }))
+    assert.equal(phase(), "establish_hold")
+    assert.equal(shotsCalled.length, beforeStart + 1)
+
+    // Once hold elapses, slowly transitions to gate.
+    await new Promise((r) => setTimeout(r, 35))
+    assert.equal(phase(), "paragraph")
+    assert.equal(shotsCalled.length, beforeStart + 2)
+    assert.equal(shotsCalled[beforeStart + 1].which, "gate")
     assert.equal((shotsCalled[beforeStart + 1].opts as { instant?: boolean })?.instant, false)
-    assert.equal((shotsCalled[beforeStart + 1].opts as { duration?: number })?.duration, 6500)
+    assert.equal((shotsCalled[beforeStart + 1].opts as { duration?: number })?.duration, 5500)
     assert.equal((shotsCalled[beforeStart + 1].opts as { ease?: string })?.ease, "glide")
 
-    // Mid-paragraph sentence updates do not interrupt the push-in.
-    const duringPush = shotsCalled.length
-    c.sync(baseSnapshot({ started: true, heard: 1, paragraph: 0, openingAt: 0, plan: openingPlan }))
-    assert.equal(shotsCalled.length, duringPush)
+    // Further sentence updates on paragraph 0 do not interrupt the transition.
+    const duringGlide = shotsCalled.length
+    c.sync(baseSnapshot({ started: true, heard: 2, paragraph: 0, openingAt: 0, plan: openingPlan }))
+    assert.equal(shotsCalled.length, duringGlide)
 
     // Advancing to paragraph 1 frames paragraph 1 normally.
     c.sync(baseSnapshot({ started: true, heard: 0, paragraph: 1, openingAt: 0, plan: null, beatsView: { subject: "owlbear" } }))
-    assert.equal(shotsCalled.length, duringPush + 1)
+    assert.equal(shotsCalled.length, duringGlide + 1)
     assert.equal((shotsCalled.at(-1)?.which as { subject?: string })?.subject, "owlbear")
 
-    // Replay resets back to approach during preview, then replays the push-in when narration starts.
+    // Replay resets back to ramparts, pauses, then transitions to gate again.
     c.replayTurn("t1")
     c.sync(baseSnapshot({ started: false, heard: -1, paragraph: 0, openingAt: 0, plan: openingPlan }))
-    assert.equal(shotsCalled.at(-1)?.which, "approach")
+    assert.equal(shotsCalled.at(-1)?.which, "ramparts")
     const beforeReplayStart = shotsCalled.length
     c.sync(baseSnapshot({ started: true, heard: 0, paragraph: 0, openingAt: 0, plan: openingPlan }))
-    assert.equal(shotsCalled.length, beforeReplayStart + 2)
-    assert.equal(shotsCalled[beforeReplayStart].which, "approach")
-    assert.equal(shotsCalled[beforeReplayStart + 1].which, "arrival")
+    assert.equal(phase(), "establish_hold")
+    assert.equal(shotsCalled[beforeReplayStart].which, "ramparts")
+    await new Promise((r) => setTimeout(r, 35))
+    assert.equal(phase(), "paragraph")
+    assert.equal(shotsCalled[beforeReplayStart + 1].which, "gate")
     assert.equal((shotsCalled[beforeReplayStart + 1].opts as { instant?: boolean })?.instant, false)
+  } finally {
+    c.dispose()
+  }
+})
+
+test("standard encounters open and pause on their wide staging shot before slowly moving into the establishing view", async () => {
+  const { stage, shotsCalled } = mockStage()
+  const c = new StageChoreographer(
+    stage,
+    { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} },
+    { timers: { establishMs: 20, revealMs: 10, fallMs: 10, fxSettleMs: 10 } }
+  )
+  const phase = () => c.camera.phase
+  const openingPlan = { moment: { kind: "establish" as const, party: ["branka"] }, side: 1 as const, variant: 0 }
+  try {
+    // Live start on opening paragraph pauses on the wide staging shot ("opening"), not an immediate close cut.
+    c.sync(baseSnapshot({ started: true, heard: 0, paragraph: 0, openingAt: 0, plan: openingPlan }))
+    assert.equal(phase(), "establish_hold")
+    assert.equal(shotsCalled.at(-1)?.which, "opening")
+    assert.equal((shotsCalled.at(-1)?.opts as { instant?: boolean })?.instant, true)
+
+    // After the pause, smoothly moves/orbits into the director's establishing view.
+    await new Promise((r) => setTimeout(r, 35))
+    assert.equal(phase(), "paragraph")
+    const move = shotsCalled.at(-1)!
+    assert.equal(typeof move.which, "object")
+    assert.equal((move.opts as { instant?: boolean })?.instant, false)
+    assert.ok(((move.opts as { duration?: number })?.duration ?? 0) >= 4500)
   } finally {
     c.dispose()
   }

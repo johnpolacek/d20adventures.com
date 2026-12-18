@@ -236,6 +236,7 @@
       ]
     ],
     "patch": {
+      "shot": "checkpoint",
       "opening": null,
       "loops": {
         "gate-line": {

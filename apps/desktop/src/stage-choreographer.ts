@@ -20,7 +20,9 @@ export const STROLL = 0.6
 export const PROWL = 0.5
 export const REVEAL_BEAT = 1400
 export const FALL_DELAY = 1500
-export const ESTABLISH_HOLD = 4000
+export const ESTABLISH_HOLD = 2500
+/** Minimum duration (ms) for the slow cinematic transition out of an encounter's wide opening shot. */
+export const OPENING_TRANSITION_MS = 4500
 /** How long a focus moment's shot keeps the camera before the paragraph may frame again: the length of its move. */
 export const FOCUS_HOLD = 2600
 /** Brief human reaction lag before a listener turns to face a speaker during live reading. */
@@ -416,6 +418,7 @@ export class StageChoreographer {
   private forceInstantFacing = false
 
   private latest: ChoreographySnapshot | null = null
+  private customEstablishMs: boolean
   private timers: { establishMs: number; revealMs: number; fallMs: number; fxSettleMs: number; focusMs: number; listenLagMs: number }
 
   constructor(
@@ -423,6 +426,7 @@ export class StageChoreographer {
     private readonly callbacks: ChoreographerCallbacks,
     opts?: { initialTurnId?: string; timers?: Partial<{ establishMs: number; revealMs: number; fallMs: number; fxSettleMs: number; focusMs: number; listenLagMs: number }> }
   ) {
+    this.customEstablishMs = opts?.timers?.establishMs !== undefined
     this.timers = {
       establishMs: opts?.timers?.establishMs ?? ESTABLISH_HOLD,
       revealMs: opts?.timers?.revealMs ?? REVEAL_BEAT,
@@ -457,6 +461,7 @@ export class StageChoreographer {
   requestRoundJump(turnId: string, where: "start" | "end") {
     this.pendingJump = { turnId, where }
     this.pendingReframeTurnId = turnId
+    this.cancelEstablishHold()
     this.openingFramedAt = null
     this.replayOpeningTurnId = where === "start" ? turnId : null
     this.resetFacings()
@@ -471,6 +476,7 @@ export class StageChoreographer {
   /** Resets shot deduplication, in-flight effects, and played effects/sounds for `turnId` so replay runs them again. */
   replayTurn(turnId: string) {
     this.lastShotSig = null
+    this.cancelEstablishHold()
     this.openingFramedAt = null
     this.pendingReplayTurnId = turnId
     this.replayOpeningTurnId = turnId
@@ -1104,12 +1110,12 @@ export class StageChoreographer {
     this.lastActorFrameKey = null
 
     const opening = this.stage.staging?.opening
-    const openingFrom = opening ? (opening.from ?? this.stage.staging?.shot) : undefined
+    const wideOpening = opening?.from ?? this.stage.staging?.shot
     const preview = !snap.started
     const replayingOpening = this.replayOpeningTurnId !== null && this.replayOpeningTurnId === snap.turnId
     if (preview) {
-      if (replayingOpening && snap.paragraph === snap.openingAt && openingFrom) {
-        this.stage.shot(openingFrom, { instant: true })
+      if (replayingOpening && snap.paragraph === snap.openingAt && wideOpening) {
+        this.stage.shot(wideOpening, { instant: true })
         this.cameraPhase = { phase: "preview" }
         return
       }
@@ -1140,7 +1146,8 @@ export class StageChoreographer {
       take: Take | null,
       isCut: boolean,
       isPreview: boolean,
-      follow: string[] = take?.follow ?? []
+      follow: string[] = take?.follow ?? [],
+      minDuration = 0
     ) => {
       if (isPreview) {
         this.stage.shot(take ? which : alive(which, current.paragraph), { instant: true })
@@ -1158,8 +1165,8 @@ export class StageChoreographer {
       this.stage.shot(take ? which : alive(which, current.paragraph), {
         instant: isCut || !!take?.cut,
         follow,
-        duration: take?.duration ?? 2600,
-        ease: take?.ease,
+        duration: Math.max(take?.duration ?? 2600, minDuration),
+        ease: take?.ease ?? (minDuration > 0 ? "glide" : undefined),
         move: take ? take.move : SETTLE,
         impact: take?.impact,
         light: take?.light,
@@ -1169,91 +1176,93 @@ export class StageChoreographer {
       this.cameraPhase = { phase: "paragraph", turnId: current.turnId, paragraph: current.paragraph, sig }
     }
 
-    const frameParagraph = (current: ChoreographySnapshot, isCut: boolean, isPreview: boolean, didArrive: boolean) => {
-      const take = current.plan ? compose(current.plan, composeCtx()) : null
-      if (current.departing?.shot) return runShot(current, current.departing.shot, take, isCut, isPreview)
-      if (current.arriving?.shot && !(take && current.arriving.speed <= PROWL)) return runShot(current, current.arriving.shot, take, isCut, isPreview)
-      if (take) return runShot(current, take.shot, take, isCut, isPreview)
+    const frameParagraph = (current: ChoreographySnapshot, isCut: boolean, isPreview: boolean, didArrive: boolean, minDuration = 0) => {
+      const rawTake = current.plan ? compose(current.plan, composeCtx()) : null
+      const take =
+        rawTake && minDuration > 0
+          ? { ...rawTake, cut: false, duration: Math.max(rawTake.duration, minDuration), ease: rawTake.ease === "snap" ? ("glide" as const) : rawTake.ease }
+          : rawTake
+      if (current.departing?.shot) return runShot(current, current.departing.shot, take, isCut, isPreview, undefined, minDuration)
+      if (current.arriving?.shot && !(take && current.arriving.speed <= PROWL)) return runShot(current, current.arriving.shot, take, isCut, isPreview, undefined, minDuration)
+      if (take) return runShot(current, take.shot, take, isCut, isPreview, undefined, minDuration)
       if (current.lead) {
         const shot = { distance: 5, angle: 18, height: 1.7, lookHeight: 1.1, fov: 45 }
         const leader = this.stage.cast.find((c) => c.id === current.lead)
-        return runShot(current, leader ? speakerShot(leader, shot) : { subject: current.lead, ...shot }, null, isCut, isPreview)
+        return runShot(current, leader ? speakerShot(leader, shot) : { subject: current.lead, ...shot }, null, isCut, isPreview, [], minDuration)
       }
       const view = current.beatsView
       if (!view) {
-        if (didArrive && this.stage.staging?.shot) return runShot(current, this.stage.staging.shot, null, isCut, isPreview)
+        if (didArrive && this.stage.staging?.shot) return runShot(current, this.stage.staging.shot, null, isCut, isPreview, [], minDuration)
         if (!isPreview && !isCut) this.stage.circleOn(current.paragraph % 2 ? -3 : 3, 12)
         if (!isPreview) this.cameraPhase = { phase: "paragraph", turnId: current.turnId, paragraph: current.paragraph, sig: this.lastShotSig }
         return
       }
       const shot = shotFor(this.stage, view, current.heroes)
-      if (shot) runShot(current, shot, null, isCut, isPreview, "pair" in view ? view.pair : [])
+      if (shot) runShot(current, shot, null, isCut, isPreview, "pair" in view ? view.pair : [], minDuration)
     }
 
-    // Authored opening push-in: hold on the distant `from` shot during preview, then start from `from` and glide
-    // smoothly into `to` (or the opening paragraph's establishing shot) as soon as narration starts.
-    if (opening && openingFrom && snap.paragraph === snap.openingAt && !snap.departing?.shot && !snap.arriving?.shot) {
-      if (preview) {
-        runShot(snap, openingFrom, null, true, true)
-        return
-      }
-      if (cut || replayingOpening) {
-        this.stage.shot(openingFrom, { instant: true })
-        const take = opening.to ? null : snap.plan ? compose(snap.plan, composeCtx()) : null
-        const destShot: StagingShot | string | null =
-          opening.to ??
-          (take
-            ? (({ orbit: _o, sweep: _s, ...rest }) => rest as StagingShot)(take.shot)
-            : snap.beatsView
-              ? shotFor(this.stage, snap.beatsView, snap.heroes)
-              : null)
-        if (destShot) {
-          this.openingFramedAt = hereKey
-          const openingTake: Take = {
-            shot: typeof destShot === "string" ? (this.stage.shots[destShot] as StagingShot) : destShot,
-            follow: take?.follow ?? [],
-            cut: false,
-            duration: opening.duration ?? 6500,
-            ease: opening.ease ?? "glide",
-            move: take?.move ?? SETTLE,
-            label: take?.label ?? "opening push-in",
-          }
-          runShot(snap, destShot, openingTake, false, false)
+    // Universal wide opening cadence: open and pause on the scene's wide shot (`opening.from ?? staging.shot`) while
+    // the opening narration begins reading, then slowly transition/orbit into `opening.to` or the opening paragraph's
+    // framing (or gently orbit the wide shot if there is no closer framing).
+    if ((cut || preview || replayingOpening) && snap.paragraph === snap.openingAt && !snap.departing?.shot && !snap.arriving?.shot) {
+      const party = snap.heroes.filter((id) => this.stage.isOnStage(id))
+      const fallbackWide = !wideOpening && party.length ? compose({ moment: { kind: "establish", party }, side: snap.plan?.side ?? 1, variant: 0 }, composeCtx()) : null
+      const startShot = wideOpening ?? fallbackWide?.shot
+      if (startShot) {
+        this.stage.shot(startShot, { instant: true })
+        if (preview) {
+          this.cameraPhase = { phase: "preview" }
           return
         }
-      }
-      if (
-        this.openingFramedAt === hereKey &&
-        this.cameraPhase.phase === "paragraph" &&
-        this.cameraPhase.turnId === snap.turnId &&
-        this.cameraPhase.paragraph === snap.paragraph &&
-        this.lastShotSig !== null
-      ) {
-        return
-      }
-    }
-
-    if ((cut || preview) && snap.paragraph === snap.openingAt && snap.plan?.moment.kind !== "establish" && !snap.departing?.shot && !snap.arriving?.shot) {
-      const party = snap.heroes.filter((id) => this.stage.isOnStage(id))
-      const wide = party.length ? compose({ moment: { kind: "establish", party }, side: snap.plan?.side ?? 1, variant: 0 }, composeCtx()) : null
-      const opening = wide?.shot ?? this.stage.staging?.shot
-      if (opening) {
-        runShot(snap, opening, wide, cut, preview)
-        this.stage.circleOn((snap.plan?.side ?? 1) * -4, 90)
-        if (preview) return
-        cut = false
         this.cancelEstablishHold()
-        const until = Date.now() + this.timers.establishMs
+        const holdMs = this.customEstablishMs ? this.timers.establishMs : (opening?.hold ?? this.timers.establishMs)
+        const until = Date.now() + holdMs
         this.cameraPhase = { phase: "establish_hold", at: hereKey, until }
         const abort = new AbortController()
         this.establishAbort = abort
-        void waitAbortable(this.timers.establishMs, abort.signal).then((ok) => {
+        void waitAbortable(holdMs, abort.signal).then((ok) => {
           if (!ok || this.disposed || !this.latest?.reading) return
           this.establishAbort = null
-          frameParagraph(this.latest, false, false, false)
+          const cur = this.latest
+          const curKey = `${cur.turnId}:${cur.paragraph}`
+          if (curKey !== hereKey) {
+            frameParagraph(cur, false, false, false)
+            return
+          }
+          if (opening?.to) {
+            this.openingFramedAt = hereKey
+            const openingTake: Take = {
+              shot: this.stage.shots[opening.to] as StagingShot,
+              follow: [],
+              cut: false,
+              duration: opening.duration ?? 5500,
+              ease: opening.ease ?? "glide",
+              move: SETTLE,
+              label: "opening transition",
+            }
+            runShot(cur, opening.to, openingTake, false, false)
+            return
+          }
+          this.openingFramedAt = hereKey
+          const beforeSig = this.lastShotSig
+          frameParagraph(cur, false, false, false, opening?.duration ?? OPENING_TRANSITION_MS)
+          if (this.lastShotSig === beforeSig) {
+            this.stage.circleOn((cur.plan?.side ?? 1) * -2, 36)
+            this.cameraPhase = { phase: "paragraph", turnId: cur.turnId, paragraph: cur.paragraph, sig: this.lastShotSig }
+          }
         })
         return
       }
+    }
+
+    if (
+      this.openingFramedAt === hereKey &&
+      this.cameraPhase.phase === "paragraph" &&
+      this.cameraPhase.turnId === snap.turnId &&
+      this.cameraPhase.paragraph === snap.paragraph &&
+      this.lastShotSig !== null
+    ) {
+      return
     }
 
     if (this.cameraPhase.phase === "establish_hold") {

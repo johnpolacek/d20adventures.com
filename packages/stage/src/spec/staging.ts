@@ -157,14 +157,15 @@ export const stagingSpecSchema = z
       )
       .default({}),
     shot: idName.optional(),
-    // An authored opening move as the encounter's narration begins: the camera starts on `from` (defaulting to
-    // `shot`) before narration starts and on replay, then glides smoothly to `to` (or to the opening paragraph's
-    // establishing framing when `to` is omitted) over `duration` ms once the opening paragraph starts.
+    // An authored opening sequence as the encounter's narration begins: the camera opens and pauses on `from`
+    // (defaulting to `shot`) while the opening reads, then slowly glides/orbits to `to` (or to the opening
+    // paragraph's framing when `to` is omitted) over `duration` ms.
     opening: z
       .object({
         from: idName.optional(),
         to: idName.optional(),
-        duration: num(500, 30000).default(6500),
+        hold: num(0, 10000).optional(),
+        duration: num(500, 30000).default(5500),
         ease: z.enum(["glide", "snap", "drift"]).default("glide"),
       })
       .strict()
