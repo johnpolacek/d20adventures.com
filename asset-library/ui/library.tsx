@@ -14,6 +14,7 @@
 import { useVfxSwitch } from "./vfx-switch"
 import { CAMERA_KEYS_HINT, CAMERA_KEYS_HINT_NO_LR_ARROWS } from "@d20/stage/kit/camera-keys"
 import { TIER_NAMES, type TierName } from "@d20/stage/quality"
+import { EXPRESSIONS, Face, type Expression } from "@d20/stage/figures/face"
 import { type Armed, arm } from "@d20/stage/figures/fight"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
 import { DEFAULT_IDLE_PACE, isIdleClip } from "@d20/stage/figures/idle"
@@ -109,6 +110,7 @@ const rigger = (f: Figure) => {
 const versionsOf = (c: Character) => c.versions ?? (c.figure ? [c.figure] : [])
 // ── A figure in a lit room ──
 interface Room extends PoseRoom {
+  face?: Face
   renderer: THREE.WebGLRenderer
   scene: THREE.Scene
   floor: THREE.Mesh<THREE.CircleGeometry>
@@ -187,6 +189,11 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
   const [loading, setLoading] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
   const [figureRev, setFigureRev] = useState(0)
+  const [expression, setExpression] = useState<Expression | null>(
+    params.expression && Object.hasOwn(EXPRESSIONS, params.expression) ? params.expression as Expression : null
+  )
+  const preview = useRef(expression)
+  preview.current = expression
   // Both tuners start closed so normal views and captures stay clean.
   const [poseOpen, setPoseOpen] = useState(false)
   const [rig, setRig] = useState<Rig | null>(null)
@@ -273,8 +280,10 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
       raf = requestAnimationFrame(tick)
       if (document.hidden) return void (last = now)
       r.tuner?.rewind()
+      r.face?.before()
       r.armed?.before()
       r.mixer?.update(Math.min(0.1, (now - last) / 1000))
+      r.face?.preview(preview.current)
       // A staff is let fall as its bearer goes down: the game says how far down, and here the fall's own clip does.
       const standing = r.action?.getClip().name === "Fall" ? Math.max(0, 1 - r.action.time / 0.5) : 1
       r.carried?.update(standing)
@@ -373,6 +382,15 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
         root.position.y = -box.min.y
         r.scene.add(root)
         r.figure = root
+        const face = figure.motion?.face && lod < 2 ? new Face(root, figure.id, figure.motion.face) : undefined
+        if (face) {
+          root.updateMatrixWorld(true)
+          face.prepare(root)
+          root.traverse((o) => {
+            if (o instanceof THREE.Mesh) face.patch(o)
+          })
+        }
+        r.face = face
         const adapter = rigFor(root)
         setRig(adapter.complete ? adapter : null)
         r.mixer = new THREE.AnimationMixer(root)
@@ -701,10 +719,12 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     if (comparing && params.compare === "1") q.set("compare", "1")
     if (tone.aces) q.set("tone", "aces")
     if (hair.before) q.set("hair", "before")
+    if (expression) q.set("expression", expression)
+    if (params.view === "face") q.set("view", "face")
     if (turning) q.set("turn", "1")
     if (held !== null) q.set("at", String(held))
     history.replaceState(null, "", `${config.home}?${q}`)
-  }, [address.id, address.v, lod, clip, turning, held, config.home, comparing, params.compare, tone.aces, hair.before])
+  }, [address.id, address.v, lod, clip, turning, held, config.home, comparing, params.compare, tone.aces, hair.before, expression, params.view])
 
   const level = figure.lods[lod]
   return (
@@ -725,6 +745,21 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
         </div>
         {tone.controls}
         {hair.controls}
+        {figure.motion?.face && lod < 2 && (
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Expression preview">
+            <span className="w-10 opacity-60">{room.current?.face?.hasExpressions ? "Morph" : "Shader"}</span>
+            <Button variant="plain" className={pill(!expression)} aria-pressed={!expression} onClick={() => setExpression(null)}>Off</Button>
+            {(Object.keys(EXPRESSIONS) as Expression[]).map(name => (
+              <Button key={name} variant="plain" className={pill(expression === name)} aria-pressed={expression === name}
+                onClick={() => setExpression(expression === name ? null : name)}>
+                {named(name.replace(/([A-Z])/g, " $1"))}
+              </Button>
+            ))}
+            {expression === "smile" && !room.current?.face?.hasExpressions && (
+              <span className="text-3xs opacity-80">The shader uses neutral for Smile.</span>
+            )}
+          </div>
+        )}
         {comparing && (
           <div className="flex items-center gap-1">
             <span className="w-10 opacity-60">View</span>

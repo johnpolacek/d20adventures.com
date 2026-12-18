@@ -10,6 +10,21 @@ export interface FaceFit {
 }
 
 export interface SpeechPose { open: number; round: number }
+// Closest available shader controls for a fixed A/B pose (open, round, blink, brow).
+// The shader has no smile control. Its comparison is the neutral face.
+export const EXPRESSIONS = {
+  blink: [0, 0, 1, 0],
+  smile: [0, 0, 0, 0],
+  angry: [0, 0, 0, -1],
+  surprise: [0.75, 0, 0, 1],
+  wince: [0, 0, 0.65, -0.65],
+  jawOpen: [1, 0, 0, 0],
+  mouthFunnel: [0, 1, 0, 0],
+  browLift: [0, 0, 0, 1],
+} as const
+export type Expression = keyof typeof EXPRESSIONS
+const names = Object.keys(EXPRESSIONS) as Expression[]
+
 export function blinkAt(seconds: number, seed: number) {
   // One blink in each window, with enough room between adjacent windows.
   const cycle = Math.floor(seconds / 4.3)
@@ -20,6 +35,11 @@ export function blinkAt(seconds: number, seed: number) {
 export class Face {
   readonly pose = new THREE.Vector4() // open, round, blink, brow
   readonly gaze = new THREE.Vector2()
+  private card?: THREE.SkinnedMesh
+  private morphMM = new THREE.Matrix3()
+  private blinkLimit = 1
+  private previewing = false
+  get hasExpressions() { return !!this.card }
   private time = 0
   private seed: number
   private head: THREE.Vector3
@@ -53,13 +73,45 @@ export class Face {
     const blink = idle ? blinkAt(this.time, this.seed) : 0
     const open = (voice?.open ?? 0) * weight
     this.pose.set(open, (voice?.round ?? 0) * weight, blink, weight * (0.22 * Math.sin(t * 2) + 0.55 * open))
+    this.applyPose(idle)
+  }
+
+  // Used by the library after the mixer, including while the clip is paused.
+  preview(expression: Expression | null) {
+    this.gaze.set(0, 0)
+    if (expression) this.pose.fromArray(EXPRESSIONS[expression])
+    else this.pose.set(0, 0, 0, 0)
+    this.applyPose(expression !== null, expression)
+  }
+
+  private applyPose(idle: boolean, preview?: Expression | null) {
+    const blink = this.pose.z
+    if (this.card) {
+      const slots = this.card.morphTargetDictionary!
+      const weights = this.card.morphTargetInfluences!
+      if (preview !== undefined) {
+        this.previewing = true
+        for (const name of names) weights[slots[name]] = Number(name === preview)
+      } else {
+        if (this.previewing) {
+          for (const name of names) weights[slots[name]] = 0
+          this.previewing = false
+        }
+        weights[slots.blink] = blink
+        weights[slots.jawOpen] = this.pose.x
+        weights[slots.mouthFunnel] = this.pose.y
+        weights[slots.browLift] = this.pose.w
+      }
+    }
     // Authored hit, aim and fall tracks keep control outside idle.
     if (this.lids.length === 3 && idle) {
       this.lids.forEach((lid, i) => this.authored[i].copy(lid.position))
       this.blinking = true
-      this.lids[0].position.set(0, -0.022 * blink, 0.007 * Math.sin(Math.PI * blink))
-      this.lids[1].position.set(0, 0, 0.022 * blink)
-      this.lids[2].position.set(0, 0, -0.022 * blink)
+      // Some quantized lid rigs intersect just before full travel.
+      const travel = Math.min(blink, this.blinkLimit)
+      this.lids[0].position.set(0, -0.022 * travel, 0.007 * Math.sin(Math.PI * travel))
+      this.lids[1].position.set(0, 0, 0.022 * travel)
+      this.lids[2].position.set(0, 0, -0.022 * travel)
     }
   }
 
@@ -68,6 +120,20 @@ export class Face {
   prepare(root: THREE.Object3D) {
     root.traverse(mesh => {
       if (!(mesh instanceof THREE.SkinnedMesh) || Array.isArray(mesh.material) || !["eye", "face-card"].includes(mesh.material.name)) return
+      // All-or-nothing so a hand corrective or partial target set never disables the shader.
+      if (mesh.material.name === "face-card" && mesh.morphTargetInfluences &&
+          names.every(name => mesh.morphTargetDictionary?.[name] !== undefined)) {
+        this.card = mesh
+        const limit = mesh.userData.blinkLimit
+        if (typeof limit === "number" && limit > 0 && limit <= 1) this.blinkLimit = limit
+        // Morph deltas precede skinning. Include the normalization scale baked
+        // into the inverse bind matrices when placing the painted mouth gap.
+        const head = mesh.skeleton.bones.findIndex(b => b.name === "Head" || b.name === "mixamorigHead")
+        if (head >= 0) {
+          const bind = mesh.skeleton.bones[head].matrixWorld.clone().multiply(mesh.skeleton.boneInverses[head]).multiply(mesh.bindMatrix)
+          this.morphMM.setFromMatrix4(bind).multiplyScalar(1000)
+        }
+      }
       const pos = mesh.geometry.attributes.position
       const local = new THREE.Vector3()
       const mm = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3)
@@ -88,7 +154,8 @@ export class Face {
     const key = mat.customProgramCacheKey()
     const eye = mat.name === "eye"
     const painted = !this.lids.length
-    mat.customProgramCacheKey = () => key + "/face/" + eye + "/" + painted
+    const morphed = mesh === this.card
+    mat.customProgramCacheKey = () => key + "/face/" + eye + "/" + painted + "/" + morphed
     mat.onBeforeCompile = (s, renderer) => {
       old(s, renderer)
       const [cx, y, sep, w, h] = this.fit.eyes
@@ -119,10 +186,17 @@ export class Face {
         float brow = 1.0 - smoothstep(0.2, 1.25, length(vec2(e.x * 0.65, e.y - eyes.w) / eyes.w));
         vec3 delta = vec3(-d.x * 0.22 * facePose.y, -0.36 * lower * facePose.x, 0.11 * facePose.y - 0.06 * lower * facePose.x) * lip.z * jaw;
         delta.y += 2.4 * brow * facePose.w;
-        ${eye ? "delta = vec3(0.0);" : ""}
+        ${eye || morphed ? "delta = vec3(0.0);" : ""}
         transformed += faceBasis * delta;
         vFace = p + delta.xy;
       `)
+      if (morphed) {
+        s.uniforms.morphMM = { value: this.morphMM }
+        s.vertexShader = "uniform mat3 morphMM;\n" + s.vertexShader.replace("#include <morphtarget_vertex>", `
+          #include <morphtarget_vertex>
+          vFace += (morphMM * (transformed - position)).xy;
+        `)
+      }
       s.fragmentShader = common + s.fragmentShader.replace("#include <map_fragment>", `
         #include <map_fragment>
         #ifdef USE_MAP

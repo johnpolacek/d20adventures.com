@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { Group } from "three"
-import { Face, blinkAt } from "./face"
+import { BufferGeometry, Float32BufferAttribute, Group, MeshBasicMaterial, Skeleton, SkinnedMesh } from "three"
+import { EXPRESSIONS, Face, blinkAt } from "./face"
 
 test("idle blinks vary across actors and stop on a fallen figure", () => {
   const samples = (seed: number) => Array.from({ length: 600 }, (_, i) => blinkAt(i / 60, seed))
@@ -14,4 +14,45 @@ test("idle blinks vary across actors and stop on a fallen figure", () => {
   assert.equal(face.pose.x, 0.7)
   face.update(1, null, undefined, 0, false)
   assert.ok(face.pose.length() === 0 && face.gaze.length() < 0.001)
+})
+
+function fittedCard(names: string[]) {
+  const root = new Group()
+  const geometry = new BufferGeometry()
+  geometry.setAttribute("position", new Float32BufferAttribute([], 3))
+  geometry.morphAttributes.position = names.map(name => {
+    const attribute = new Float32BufferAttribute([], 3)
+    attribute.name = name
+    return attribute
+  })
+  const mesh = new SkinnedMesh(geometry, new MeshBasicMaterial())
+  mesh.material.name = "face-card"
+  mesh.bind(new Skeleton([]))
+  root.add(mesh)
+  const face = new Face(root, "actor", { mouth: [0, 0, 24], eyes: [0, 60, 60, 15, 5] })
+  face.prepare(root)
+  return { face, weights: mesh.morphTargetInfluences! }
+}
+
+test("named face slots follow speech and reset after preview without disturbing other targets", () => {
+  const names = ["Curl.L", ...Object.keys(EXPRESSIONS).reverse()]
+  const { face, weights } = fittedCard(names)
+  assert(face.hasExpressions)
+  weights[0] = 0.3
+  face.preview("smile")
+  assert.equal(weights[names.indexOf("smile")], 1)
+  face.update(0.1, null, { open: 0.7, round: 0.4 }, 1, false)
+  assert.equal(weights[names.indexOf("smile")], 0)
+  assert.equal(weights[names.indexOf("jawOpen")], 0.7)
+  assert.equal(weights[names.indexOf("mouthFunnel")], 0.4)
+  face.preview(null)
+  assert.deepEqual(weights, names.map((_, i) => i === 0 ? 0.3 : 0))
+})
+
+test("a partial target set leaves the shader and authored slots in control", () => {
+  const { face, weights } = fittedCard(["jawOpen", "Curl.L"])
+  assert(!face.hasExpressions)
+  face.preview("jawOpen")
+  assert.equal(face.pose.x, 1)
+  assert.deepEqual(weights, [0, 0])
 })
