@@ -952,7 +952,7 @@ async function roundEndStanding() {
 // turns on is in the notes it is read by. One that strikes in exploration starts the fight, as a player's strike does.
 async function companionTurn() {
   const branka = JSON.parse(readFileSync("content/settings/realm-of-myr/adventures/welcome-to-kordavos/characters/branka-stoneveil.json", "utf8")).sheet
-  const setup = (reading: object) => {
+  const setup = (reading: object, { human = true } = {}) => {
     const game = memoryGame()
     const prompts: string[] = []
     const varied = clone(runtime)
@@ -961,7 +961,10 @@ async function companionTurn() {
     game.records.get("fixture-adventure").worldState = { flags: { "gate-shut": true }, factions: {}, attitudes: {}, deadNpcs: {} }
     const turn = game.records.get("turn-1")
     turn.mode = "exploration"
+    const mira = turn.characters.find((c: { id: string }) => c.id === "mira")
     turn.characters = [
+      // The human hero who leads the party. Without one, the AI heroes play on their own.
+      ...(human ? [{ ...mira, isComplete: true, hasReplied: true }] : []),
       { id: "branka", name: "Branka", type: "pc", userId: "fixture-player", controlledBy: "ai", sheet: branka, hitPoints: 12, initiative: 20, isComplete: false, hasReplied: false },
       { id: "bandit", name: "Bandit", type: "npc", statBlock: "bandit", hitPoints: 11, initiative: 5, isComplete: true, hasReplied: true },
     ]
@@ -978,6 +981,12 @@ async function companionTurn() {
   await createGmCore(unaddressed.game.ports).processNpcTurnsAfterCurrent("turn-1")
   assert.equal(unaddressed.prompts.length, 0, "an unaddressed AI companion stays quiet in exploration")
   assert.equal(unaddressed.game.records.get("turn-1").characters.find((c: { id: string }) => c.id === "branka")?.isComplete, true)
+
+  // In an all-AI party (Watch Mode), nobody else can act, so the AI hero does, and leads rather than taking a back seat.
+  const watched = setup({ check: "none" }, { human: false })
+  await createGmCore(watched.game.ports).processNpcTurnsAfterCurrent("turn-1")
+  assert.ok(watched.prompts.length > 0, "an AI hero acts in an all-AI party")
+  assert.ok(!watched.prompts.some((prompt) => prompt.includes("Take a back seat")), "an AI hero in an all-AI party leads")
 
   // When addressed in exploration, the AI companion responds with a back-seat prompt and reads its move against the world's variant.
   const quiet = setup({ check: "none" })
