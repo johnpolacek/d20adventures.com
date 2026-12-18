@@ -48,6 +48,7 @@ export function toPCTemplate(obj: unknown): PCTemplate | null {
     archetype: typeof o.archetype === "string" ? o.archetype : "",
     race: typeof o.race === "string" ? o.race : "",
     gender: typeof o.gender === "string" ? o.gender : undefined,
+    voice: typeof o.voice === "string" ? o.voice : undefined,
     appearance: typeof o.appearance === "string" ? o.appearance : "",
     personality: typeof o.personality === "string" ? o.personality : undefined,
     background: typeof o.background === "string" ? o.background : undefined,

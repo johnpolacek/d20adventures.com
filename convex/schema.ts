@@ -371,6 +371,8 @@ export default defineSchema({
         statBlock: v.optional(v.string()),
         image: v.optional(v.string()),
         gender: v.optional(v.string()),
+        // Optional Kokoro TTS voice id authored on an NPC/premade or chosen for a hero.
+        voice: v.optional(v.string()),
         // The people of Myr a hero comes from, by id (packages/gm-core/src/character/peoples.ts).
         people: v.optional(v.string()),
         race: v.optional(v.string()),

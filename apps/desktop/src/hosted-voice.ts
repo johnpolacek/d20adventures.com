@@ -33,7 +33,7 @@ function readAloud(turn: Turn, narratorVoice: NarratorVoice) {
     const line = p.beats.find((b) => b.kind === "line")
     const speaker =
       line?.kind === "line"
-        ? (castVoices.get(line.speaker) ?? voiceForCharacter({ characterId: line.speaker, narratorVoice, castVoices }))
+        ? (castVoices.get(line.speaker) ?? voiceForCharacter({ characterId: line.speaker, narratorVoice }))
         : undefined
     return [{ text: p.text, speaker }]
   })

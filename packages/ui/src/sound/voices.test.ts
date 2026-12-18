@@ -86,60 +86,39 @@ test("voiceForCharacter respects gender and pronoun inference", () => {
   assert.equal(voiceById(maleVoice)?.gender, "male")
 })
 
-test("voiceForCharacter avoids collisions with castVoices", () => {
-  const narratorVoice: KokoroVoiceId = "bf_emma"
-  const first = voiceForCharacter({ characterId: "npc-one", gender: "male", narratorVoice })
-  // Force a collision by marking `first` as already taken by another character in castVoices.
-  const second = voiceForCharacter({
-    characterId: "npc-one",
-    gender: "male",
-    narratorVoice,
-    castVoices: { "other-npc": first },
-  })
-  assert.notEqual(second, first)
-  assert.equal(voiceById(second)?.gender, "male")
+test("assignCastVoices keeps every character's voice stable regardless of who else is in the cast", () => {
+  const hero = { id: "thalbern", name: "Thalbern", gender: "male", archetype: "Ranger", race: "Human" }
+  const solo = assignCastVoices([hero], "bf_emma").get("thalbern")
+  assert.equal(solo, voiceForCharacter({ characterId: hero.id, name: hero.name, gender: hero.gender, archetype: hero.archetype, race: hero.race, narratorVoice: "bf_emma" }))
 
-  // Array form of castVoices also avoids taken voices.
-  const third = voiceForCharacter({
-    characterId: "npc-one",
-    gender: "male",
-    narratorVoice,
-    castVoices: [first, second],
-  })
-  assert.notEqual(third, first)
-  assert.notEqual(third, second)
-})
-
-test("assignCastVoices gives every character in a multi-speaker cast a distinct, order-independent voice", () => {
-  const cast = [
-    { id: "garlan", name: "Captain Garlan", gender: "male", archetype: "Fighter" },
-    { id: "osric", name: "Magistrate Osric", gender: "male", archetype: "Wizard" },
-    { id: "brennan", name: "Brennan", gender: "male", archetype: "Rogue" },
-    { id: "torin", name: "Torin", gender: "male", archetype: "Cleric" },
-    { id: "elara", name: "Elara", gender: "female", archetype: "Wizard" },
-    { id: "mira", name: "Mira", gender: "female", archetype: "Rogue" },
-    { id: "branka", name: "Branka", gender: "female", archetype: "Fighter", voice: "bf_isabella" },
+  // Adding other characters — even ones with the same voice or earlier alphabetical ids — must not shift the voice.
+  const crowd = [
+    { id: "1749307435667", name: "Poppen Quickfoot", gender: "male", archetype: "Rogue", race: "Halfling" },
+    { id: "garlan-ironfist", name: "Garlan Ironfist", gender: "male", archetype: "Fighter", race: "Human" },
+    { id: "a-explicit", name: "Explicit", gender: "male", voice: solo },
+    hero,
   ]
-  const forward = assignCastVoices(cast, "bf_emma")
-  const reversed = assignCastVoices([...cast].reverse(), "bf_emma")
-
-  assert.deepEqual([...forward.entries()], [...reversed.entries()])
-  assert.equal(forward.get("branka"), "bf_isabella")
-  // All 7 characters get distinct voices, and none uses the narrator voice.
-  const used = new Set(forward.values())
-  assert.equal(used.size, cast.length)
-  assert.equal(used.has("bf_emma"), false)
+  const withCrowd = assignCastVoices(crowd, "bf_emma")
+  const reversed = assignCastVoices([...crowd].reverse(), "bf_emma")
+  assert.equal(withCrowd.get("thalbern"), solo)
+  assert.equal(reversed.get("thalbern"), solo)
+  assert.equal(withCrowd.get("a-explicit"), solo)
 })
 
-test("assignCastVoices wraps cleanly when cast exceeds available voices of a gender", () => {
+test("assignCastVoices resolves explicit and auto voices cleanly across a crowd", () => {
   const maleCount = CASTABLE_VOICES.filter((v) => v.gender === "male").length
-  const crowd = Array.from({ length: maleCount + 4 }, (_, i) => ({
-    id: `guard-${i}`,
-    gender: "male",
-  }))
+  const crowd = [
+    { id: "branka", name: "Branka", gender: "female", archetype: "Fighter", voice: "bf_isabella" },
+    ...Array.from({ length: maleCount + 4 }, (_, i) => ({
+      id: `guard-${i}`,
+      gender: "male",
+    })),
+  ]
   const assigned = assignCastVoices(crowd, "bm_george")
   assert.equal(assigned.size, crowd.length)
-  for (const voice of assigned.values()) {
+  assert.equal(assigned.get("branka"), "bf_isabella")
+  for (const [id, voice] of assigned.entries()) {
+    if (id === "branka") continue
     assert.ok(isKokoroVoice(voice))
     assert.equal(voiceById(voice)?.gender, "male")
     assert.notEqual(voice, "bm_george")

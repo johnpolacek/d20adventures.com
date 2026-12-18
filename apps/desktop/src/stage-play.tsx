@@ -778,7 +778,6 @@ export function StagePlay(props: {
       background: fallback?.background,
       explicitVoice: fallback?.voice,
       narratorVoice,
-      castVoices,
     })
   }
   // The cast member who plays a character in the turn, by the character's id.

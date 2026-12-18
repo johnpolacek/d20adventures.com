@@ -123,8 +123,6 @@ function preferredTonesFor(archetype: string | undefined): readonly VoiceTone[] 
   return []
 }
 
-export type CastVoiceMap = ReadonlyMap<string, KokoroVoiceId> | Readonly<Record<string, KokoroVoiceId>> | readonly KokoroVoiceId[]
-
 export interface VoiceForCharacterInput {
   characterId?: string
   name?: string
@@ -136,38 +134,18 @@ export interface VoiceForCharacterInput {
   background?: string
   explicitVoice?: string
   narratorVoice?: KokoroVoiceId
-  castVoices?: CastVoiceMap
-}
-
-function readCastVoices(castVoices: CastVoiceMap | undefined, characterId: string | undefined): { existing?: KokoroVoiceId; taken: Set<KokoroVoiceId> } {
-  const taken = new Set<KokoroVoiceId>()
-  if (!castVoices) return { taken }
-  if (Array.isArray(castVoices)) {
-    for (const v of castVoices) if (isKokoroVoice(v)) taken.add(v)
-    return { taken }
-  }
-  const entries: Iterable<[string, KokoroVoiceId]> = castVoices instanceof Map ? castVoices.entries() : Object.entries(castVoices)
-  let existing: KokoroVoiceId | undefined
-  for (const [id, v] of entries) {
-    if (!isKokoroVoice(v)) continue
-    if (characterId && id === characterId) existing = v
-    else taken.add(v)
-  }
-  return { existing, taken }
 }
 
 /**
- * Resolves a deterministic, collision-minimized Kokoro voice for a speaking character:
+ * Resolves a deterministic Kokoro voice for a speaking character:
  * 1. Explicit authored or player-chosen `explicitVoice` if valid.
- * 2. Existing voice already assigned to `characterId` in `castVoices` (if provided as a map/record and not equal to `narratorVoice`).
- * 3. Deterministic hash-selected Kokoro voice from the gender- and accent-matched pool (excluding `narratorVoice`),
- *    preferring archetype-fitting tones and avoiding voices already held in `castVoices`.
+ * 2. Deterministic hash-selected Kokoro voice from the gender- and accent-matched pool (excluding `narratorVoice`),
+ *    preferring archetype-fitting tones.
+ *
+ * Independent of who else is in the scene or party so a character keeps the same voice across turns and adventures.
  */
 export function voiceForCharacter(input: VoiceForCharacterInput): KokoroVoiceId {
   if (isKokoroVoice(input.explicitVoice)) return input.explicitVoice
-
-  const { existing, taken } = readCastVoices(input.castVoices, input.characterId)
-  if (existing && existing !== input.narratorVoice) return existing
 
   const gender = parseVoiceGender(input)
   const accent = voiceAccentFor(input.race)
@@ -187,20 +165,11 @@ export function voiceForCharacter(input: VoiceForCharacterInput): KokoroVoiceId 
   if (tones.length) {
     const preferred = pool.filter((v) => v.tags.some((t) => tones.includes(t)))
     if (preferred.length) {
-      const start = hash % preferred.length
-      for (let i = 0; i < preferred.length; i++) {
-        const candidate = preferred[(start + i) % preferred.length]
-        if (!taken.has(candidate.id)) return candidate.id
-      }
+      return preferred[hash % preferred.length].id
     }
   }
 
-  const start = hash % pool.length
-  for (let i = 0; i < pool.length; i++) {
-    const candidate = pool[(start + i) % pool.length]
-    if (!taken.has(candidate.id)) return candidate.id
-  }
-  return pool[start].id
+  return pool[hash % pool.length].id
 }
 
 export interface CastVoiceCharacter {
@@ -216,41 +185,28 @@ export interface CastVoiceCharacter {
 }
 
 /**
- * Assigns a deterministic, collision-minimized voice map for a cast of characters.
- * Order-independent (sorts by `id`), reserves explicit voices first so auto-assigned
- * speakers never collide with authored or player-picked voices, and avoids `narratorVoice`.
+ * Resolves each character's own deterministic Kokoro voice for a cast.
+ * Every character is resolved independently so their voice never shifts when other characters enter or leave a scene or adventure.
  */
 export function assignCastVoices(characters: readonly CastVoiceCharacter[], narratorVoice?: KokoroVoiceId): Map<string, KokoroVoiceId> {
   const assigned = new Map<string, KokoroVoiceId>()
-  const unique = new Map<string, CastVoiceCharacter>()
   for (const c of characters) {
-    if (!unique.has(c.id)) unique.set(c.id, c)
-  }
-  const sorted = [...unique.values()].sort((a, b) => a.id.localeCompare(b.id))
-
-  // Pass 1: Lock explicit authored or player-chosen voices first.
-  for (const c of sorted) {
-    if (isKokoroVoice(c.voice)) assigned.set(c.id, c.voice)
-  }
-
-  // Pass 2: Assign deterministic voices to the remaining cast, minimizing collisions.
-  for (const c of sorted) {
     if (assigned.has(c.id)) continue
-    const v = voiceForCharacter({
-      characterId: c.id,
-      name: c.name,
-      gender: c.gender,
-      archetype: c.archetype,
-      race: c.race,
-      appearance: c.appearance,
-      personality: c.personality,
-      background: c.background,
-      explicitVoice: c.voice,
-      narratorVoice,
-      castVoices: assigned,
-    })
-    assigned.set(c.id, v)
+    assigned.set(
+      c.id,
+      voiceForCharacter({
+        characterId: c.id,
+        name: c.name,
+        gender: c.gender,
+        archetype: c.archetype,
+        race: c.race,
+        appearance: c.appearance,
+        personality: c.personality,
+        background: c.background,
+        explicitVoice: c.voice,
+        narratorVoice,
+      })
+    )
   }
-
   return assigned
 }
