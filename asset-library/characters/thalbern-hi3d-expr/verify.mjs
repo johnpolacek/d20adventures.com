@@ -81,6 +81,22 @@ for (const lod of [0, 1]) {
   // Verify shared positions against the other actual primitives, independently
   // of the pipeline's topological boundary test.
   const key = (p, i) => [p.getX(i), p.getY(i), p.getZ(i)].join(",")
+  // The original deforms in the vertex shader. Its brow must stay attached
+  // to the separate lid, even at full lift and across duplicated UVs.
+  const shader = new Face(base.scene, "thalbern", fit)
+  shader.prepare(base.scene)
+  assert(!shader.hasExpressions)
+  const lidPos = base.parts.lid.geometry.attributes.position
+  const rim = new Set(Array.from({ length: lidPos.count }, (_, i) => key(lidPos, i)))
+  const { position, facePoint } = base.parts["face-card"].geometry.attributes
+  let pinned = 0
+  for (let i = 0; i < position.count; i++) {
+    if (!rim.has(key(position, i))) continue
+    assert.equal(facePoint.getW(i), 0, file + " brow separates from lid")
+    pinned++
+  }
+  assert(pinned > 0)
+  console.log(file, pinned, "shader brow vertices pinned to lids")
   const shared = new Set()
   const positions = card.geometry.attributes.position
   const keys = new Set(Array.from({ length: positions.count }, (_, i) => key(positions, i)))

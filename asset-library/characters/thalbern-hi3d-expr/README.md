@@ -29,6 +29,7 @@ The card moves to a sibling on the same skin so the animated hand and elbow trac
 | lod0.ktx2.glb | 39,788,952 | 39,828,836 | 39,884 |
 | lod1.ktx2.glb | 8,255,572 | 8,291,336 | 35,764 |
 
+- The original shader could lift the brow away from the eyelid during speech. It now pins all 69 shared lid vertices at LOD0 and 58 at LOD1. The brow regains full movement 8 mm from the lid. Neutral frames matched the earlier render byte for byte.
 - All original index and attribute arrays matched. All 400 and 279 boundary entries had zero displacement, including every shared position with adjacent parts (366 and 225 distinct points).
 - The original rig crossed the eyes near full closure. The trial limits generated lid travel to 92%, leaving a thin slit. Authored lid tracks stay intact. No face, eye or lid crossings were detected for neutral, the eight poses or 21 blink samples during speech on either LOD. The test excludes touching endpoints and does not exhaust every clip and blend.
 - All 162 pick distances agreed with Three's exact skinned raycast within 0.001 mm. B preserved clip time, expression and camera.

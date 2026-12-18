@@ -123,8 +123,12 @@ export class Face {
   // Call before sampling the first pose. The attributes belong only to the
   // small face and eye primitives, never to the full body.
   prepare(root: THREE.Object3D) {
+    const lidMeshes: THREE.SkinnedMesh[] = []
+    const cards: THREE.BufferAttribute[] = []
     root.traverse(mesh => {
-      if (!(mesh instanceof THREE.SkinnedMesh) || Array.isArray(mesh.material) || !["eye", "face-card"].includes(mesh.material.name)) return
+      if (!(mesh instanceof THREE.SkinnedMesh) || Array.isArray(mesh.material)) return
+      if (mesh.material.name === "lid") lidMeshes.push(mesh)
+      if (!["eye", "face-card"].includes(mesh.material.name)) return
       // All-or-nothing so a hand corrective or partial target set never disables the shader.
       if (mesh.material.name === "face-card" && mesh.morphTargetInfluences &&
           names.every(name => mesh.morphTargetDictionary?.[name] !== undefined)) {
@@ -141,14 +145,38 @@ export class Face {
       }
       const pos = mesh.geometry.attributes.position
       const local = new THREE.Vector3()
-      const mm = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3)
+      const mm = new THREE.BufferAttribute(new Float32Array(pos.count * 4), 4)
       for (let i = 0; i < pos.count; i++) {
         mesh.getVertexPosition(i, local).applyMatrix4(mesh.matrixWorld).sub(this.head).multiplyScalar(1000)
-        mm.setXYZ(i, local.x, local.y, local.z)
+        mm.setXYZW(i, local.x, local.y, local.z, 1)
       }
+      if (mesh.material.name === "face-card" && mesh !== this.card) cards.push(mm)
       mesh.geometry.setAttribute("facePoint", mm)
       mesh.geometry.userData.faceBasis = new THREE.Matrix3().setFromMatrix4(mesh.matrixWorld).invert().multiplyScalar(0.001)
     })
+
+    // The brow and the separately skinned lid share a rim. Pin both copies
+    // together and ease the shader lift back in over 8 mm of forehead.
+    // Morph targets already have this falloff baked into their deltas.
+    if (!cards.length || !lidMeshes.length) return
+    const fadeMM = 8
+    const lids: THREE.Vector3[] = []
+    for (const mesh of lidMeshes) {
+      for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+        lids.push(mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld).sub(this.head).multiplyScalar(1000))
+      }
+    }
+    const bounds = new THREE.Box3().setFromPoints(lids).expandByScalar(fadeMM)
+    const point = new THREE.Vector3()
+    for (const mm of cards) {
+      for (let i = 0; i < mm.count; i++) {
+        point.fromBufferAttribute(mm, i)
+        if (!bounds.containsPoint(point)) continue
+        let distanceSq = fadeMM * fadeMM
+        for (const lid of lids) distanceSq = Math.min(distanceSq, point.distanceToSquared(lid))
+        mm.setW(i, THREE.MathUtils.smoothstep(Math.sqrt(distanceSq), 0.1, fadeMM))
+      }
+    }
   }
 
   patch(mesh: THREE.Mesh) {
@@ -181,7 +209,7 @@ export class Face {
           return v;
         }
       `
-      s.vertexShader = common + "attribute vec3 facePoint; uniform mat3 faceBasis;\n" + s.vertexShader.replace("#include <begin_vertex>", `
+      s.vertexShader = common + "attribute vec4 facePoint; uniform mat3 faceBasis;\n" + s.vertexShader.replace("#include <begin_vertex>", `
         #include <begin_vertex>
         vec2 p = facePoint.xy;
         vec2 d = (p - lip.xy) / lip.z;
@@ -190,7 +218,7 @@ export class Face {
         float lower = 1.0 - smoothstep(-0.18, 0.10, d.y);
         float brow = 1.0 - smoothstep(0.2, 1.25, length(vec2(e.x * 0.65, e.y - eyes.w) / eyes.w));
         vec3 delta = vec3(-d.x * 0.22 * facePose.y, -0.36 * lower * facePose.x, 0.11 * facePose.y - 0.06 * lower * facePose.x) * lip.z * jaw;
-        delta.y += 2.4 * brow * facePose.w;
+        delta.y += 2.4 * brow * facePoint.w * facePose.w;
         ${eye || morphed ? "delta = vec3(0.0);" : ""}
         transformed += faceBasis * delta;
         vFace = p + delta.xy;

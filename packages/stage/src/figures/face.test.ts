@@ -73,3 +73,25 @@ test("speech preview clears a smile, matches the shader and returns to neutral",
   assert(trial.weights.every(w => w === 0))
   assert.equal(trial.face.pose.length(), 0)
 })
+
+test("shader brows stay pinned to the lid rim and regain movement away from it", () => {
+  const root = new Group()
+  function part(name: string, heights: number[]) {
+    const geometry = new BufferGeometry()
+    geometry.setAttribute("position", new Float32BufferAttribute(heights.flatMap(y => [0, y, 0]), 3))
+    const mesh = new SkinnedMesh(geometry, new MeshBasicMaterial())
+    mesh.material.name = name
+    mesh.getVertexPosition = (i, target) => target.fromBufferAttribute(geometry.attributes.position, i)
+    root.add(mesh)
+    return geometry
+  }
+  const card = part("face-card", [0.07, 0.07, 0.074, 0.08])
+  part("lid", [0.07])
+  const face = new Face(root, "actor", { mouth: [0, 0, 24], eyes: [0, 60, 60, 15, 5] })
+  face.prepare(root)
+  const points = card.attributes.facePoint
+  assert.equal(points.getW(0), 0)
+  assert.equal(points.getW(1), 0)
+  assert.ok(points.getW(2) > 0 && points.getW(2) < 1)
+  assert.equal(points.getW(3), 1)
+})
