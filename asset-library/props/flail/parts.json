@@ -1,0 +1,332 @@
+{
+  "id": "flail",
+  "name": "Flail",
+  "kind": "Weapons",
+  "bounds_m": {
+    "width": 0.05,
+    "depth": 0.05,
+    "height": 0.54
+  },
+  "budget": {
+    "tris": 4900
+  },
+  "checks": {
+    "origin_mode": "grip",
+    "origin_xy_tol_m": 0.14,
+    "bounds_tol_m": 0.02,
+    "strict_zfight": true
+  },
+  "bake": {
+    "size": 1024,
+    "samples": 4,
+    "margin_px": 8,
+    "uv_margin_px": 3,
+    "lod1_ratio": 0.52
+  },
+  "materials": {
+    "hilt_steel": {
+      "group": "D20_Wear_Steel",
+      "inputs": {
+        "Base Color": [
+          0.15,
+          0.16,
+          0.18
+        ],
+        "Edge Color": [
+          0.64,
+          0.67,
+          0.72
+        ],
+        "Patina Color": [
+          0.04,
+          0.042,
+          0.046
+        ],
+        "Wear": 0.82,
+        "Patina": 0.7,
+        "Roughness": 0.34,
+        "Seed": 9.1
+      }
+    },
+    "grip_leather": {
+      "group": "D20_Wear_Leather",
+      "inputs": {
+        "Base Color": [
+          0.062,
+          0.024,
+          0.011
+        ],
+        "Edge Color": [
+          0.19,
+          0.09,
+          0.04
+        ],
+        "Crevice Color": [
+          0.011,
+          0.005,
+          0.003
+        ],
+        "Scale": 150.0,
+        "Wear": 0.76,
+        "Grime": 0.82,
+        "Seed": 5.3
+      }
+    },
+    "ash": {
+      "group": "D20_Wear_Wood"
+    },
+    "brass": {
+      "group": "D20_Wear_Steel",
+      "inputs": {
+        "Base Color": [
+          0.5,
+          0.27,
+          0.07
+        ],
+        "Edge Color": [
+          0.96,
+          0.68,
+          0.29
+        ],
+        "Roughness": 0.34,
+        "Patina": 0.31
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "grip",
+      "material": "grip_leather",
+      "parent": "origin",
+      "profile_cm": [
+        [
+          -8,
+          1.39,
+          1.39
+        ],
+        [
+          8,
+          1.39,
+          1.39
+        ]
+      ],
+      "sides": 12,
+      "ribs": 32
+    },
+    {
+      "id": "core",
+      "material": "ash",
+      "parent": "grip",
+      "profile_cm": [
+        [
+          -12,
+          1.16,
+          1.16
+        ],
+        [
+          -11.2,
+          1.36,
+          1.36
+        ],
+        [
+          -8,
+          1.29,
+          1.29
+        ],
+        [
+          8,
+          1.29,
+          1.29
+        ],
+        [
+          38.35,
+          1.48,
+          1.48
+        ],
+        [
+          39,
+          1.27,
+          1.27
+        ]
+      ]
+    },
+    {
+      "id": "heel",
+      "material": "brass",
+      "parent": "grip",
+      "profile_cm": [
+        [
+          -8.8,
+          1.47,
+          1.47
+        ],
+        [
+          -8.55,
+          1.73,
+          1.73
+        ],
+        [
+          -7.45,
+          1.73,
+          1.73
+        ],
+        [
+          -7.2,
+          1.47,
+          1.47
+        ]
+      ]
+    },
+    {
+      "id": "binding",
+      "material": "brass",
+      "parent": "grip",
+      "profile_cm": [
+        [
+          7.2,
+          1.47,
+          1.47
+        ],
+        [
+          7.45,
+          1.73,
+          1.73
+        ],
+        [
+          8.55,
+          1.73,
+          1.73
+        ],
+        [
+          8.8,
+          1.47,
+          1.47
+        ]
+      ]
+    },
+    {
+      "id": "butt",
+      "material": "hilt_steel",
+      "parent": "core",
+      "profile_cm": [
+        [
+          -14,
+          0.8,
+          0.8
+        ],
+        [
+          -13,
+          1.85,
+          1.85
+        ],
+        [
+          -11,
+          1.8,
+          1.8
+        ],
+        [
+          -10.3,
+          1.45,
+          1.45
+        ]
+      ],
+      "sides": 10
+    },
+    {
+      "id": "socket",
+      "material": "hilt_steel",
+      "parent": "core",
+      "profile_cm": [
+        [
+          29,
+          1.62,
+          1.62
+        ],
+        [
+          29.6,
+          1.92,
+          1.92
+        ],
+        [
+          30,
+          1.6,
+          1.6
+        ],
+        [
+          36,
+          1.83,
+          1.83
+        ],
+        [
+          37,
+          2.04,
+          2.04
+        ],
+        [
+          40,
+          1.86,
+          1.86
+        ],
+        [
+          40.7,
+          1.42,
+          1.42
+        ]
+      ]
+    },
+    {
+      "id": "inlay",
+      "material": "brass",
+      "parent": "socket",
+      "profile_cm": [
+        [
+          33,
+          1.8,
+          1.8
+        ],
+        [
+          33.3,
+          1.93,
+          1.93
+        ],
+        [
+          34,
+          1.93,
+          1.93
+        ],
+        [
+          34.3,
+          1.8,
+          1.8
+        ]
+      ]
+    },
+    {
+      "id": "cap",
+      "material": "brass",
+      "parent": "socket",
+      "profile_cm": [
+        [
+          38.6,
+          1.92,
+          1.92
+        ],
+        [
+          40,
+          2.3,
+          2.3
+        ],
+        [
+          41.4,
+          1.8,
+          1.8
+        ],
+        [
+          42,
+          0.8,
+          0.8
+        ]
+      ]
+    }
+  ]
+}

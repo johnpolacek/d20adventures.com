@@ -484,6 +484,11 @@ export default function PipelinePage() {
                 When he readies his bow, <a href={`${LIBRARY}?id=thalbern&clip=Bow%20Idle`}>Bow Idle</a> keeps an arrow nocked while he breathes.
               </p>
               <p>
+                Try the <a href={`${LIBRARY}?tab=weapons`}>weapons</a> on any stock hero. We build the rigid pieces in Blender with the center of the grip at the origin.
+                The game fits the pose to the length of each arm. For a two-handed swing, it checks where the second palm meets the handle.
+                Run <code>pnpm assets:playback --weapons</code> to check the grips and play each attack through its recovery.
+              </p>
+              <p>
                 In <a href={`${LIBRARY}?id=poppen-hi3d-bright&clip=Sneak`}>Poppen’s sneak</a>, the deep crouch stretched his throat when he looked up.
                 We eased the forward lean and tucked his head into his collar so he can look ahead from a low crouch.
               </p>

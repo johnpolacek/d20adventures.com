@@ -15,6 +15,7 @@ export interface HandGear {
   shield?: boolean
 }
 export interface Armed {
+  present?: (frame: import("./weapon-poses").WeaponFrame) => void
   equip?: (gear: HandGear) => void
   alignShield?: () => void
   weapons: Map<string, Weapon>

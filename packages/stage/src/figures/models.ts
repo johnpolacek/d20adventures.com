@@ -22,6 +22,7 @@ import { prepareFigurePicking } from "./picking"
 import { holdProps } from "./props"
 import { reachArm } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
+import { isWeapon, rangedWeapon, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
 import type { MoveKind } from "./uses"
 
 // A cast member as a rigged, animated glTF figure in place of their standee (the `figures` flag, one figure so far: an
@@ -135,6 +136,11 @@ interface Model {
   idle: THREE.AnimationAction | null
   bowIdle: THREE.AnimationAction | null
   bowT: number
+  swordIdle: THREE.AnimationAction | null
+  readyId?: WeaponId
+  readyWeight: number
+  stowing?: WeaponId
+  stowed?: boolean
   hit: THREE.AnimationAction | null
   fall: THREE.AnimationAction | null
   walk: THREE.AnimationAction | null
@@ -149,7 +155,7 @@ interface Model {
   skins: ReturnType<typeof bindDistanceSkin>
   lowT: number
   // The move it is making, once through, and the way it turns to make it.
-  move: { clip: string; action: THREE.AnimationAction; t: number; held?: boolean; fromBowIdle?: boolean } | null
+  move: { weapon?: WeaponId; land?: number; clip: string; action: THREE.AnimationAction; t: number; held?: boolean; fromBowIdle?: boolean } | null
   aim: number | null
   // The move whose weapon it keeps in hand between moves, as an arrow nocked or a sword drawn, and the move whose
   // weapon shows now.
@@ -160,7 +166,7 @@ interface Model {
   // The weapons its moves put in its hands, and its arms put where a move needs them (fight.ts).
   armed: Armed | null
   // What it holds, bent to its hand after each frame's clip.
-  carried: { update: (weight?: number) => void; dispose: () => void } | null
+  carried: { prop?: THREE.Object3D; update: (weight?: number) => void; dispose: () => void } | null
   // An object in its hand, given or being given (hold), and how far its arm is out to give it: 0 at its side, 1 held out.
   given: Given | null
   // Where a hand with fingers holds what it is given, each side, or null for a hand that is one bone.
@@ -238,7 +244,7 @@ export class Models {
   lodRevision = 0
   // The weapon each cast member keeps ready, for a figure that loads after it was asked.
   private gear = new Map<string, HandGear>()
-  private readied = new Map<string, "bow" | "blade">()
+  private readied = new Map<string, "bow" | "blade" | WeaponId>()
   // Procedural eye-contact gaze target per cast member, surviving async model loads.
   private gazes = new Map<string, GazeTarget>()
   constructor(
@@ -263,7 +269,12 @@ export class Models {
   }
   equip(id: string, gear: HandGear) {
     this.gear.set(id, gear)
-    this.items.get(id)?.armed?.equip?.(gear)
+    const m = this.items.get(id)
+    m?.armed?.equip?.(gear)
+    if (m && this.readied.has(id)) {
+      const previous = this.readied.get(id)!
+      this.ready(id, isWeapon(previous) && !gear.weapons?.includes(previous) ? null : previous)
+    }
   }
   setGaze(id: string, target: GazeTarget | null) {
     if (target) this.gazes.set(id, target)
@@ -444,13 +455,15 @@ export class Models {
       bowIdle.setEffectiveWeight(0).setEffectiveTimeScale(timing.pace)
       bowIdle.time = timing.phase * bowIdle.getClip().duration
     }
+    const swordIdle = hands ? action("Sword Idle", false) : null
+    swordIdle?.setEffectiveWeight(0).setEffectiveTimeScale(timing.pace)
     const hit = action(spec.hit, true)
     const fall = action(spec.fall, true)
     const walk = action(spec.walk, false)
     const actions = new Map<string, THREE.AnimationAction>()
     // Every written move, for a rigged figure: its own fight moves pick among them, and a roar is asked for by name.
     // A figure with clips of its own has whichever of those names it brings.
-    for (const clip of [...Object.values(spec.moves ?? {}), ...MOVE_NAMES, "Block", "Reel", "Sidestep"]) {
+    for (const clip of [...Object.values(spec.moves ?? {}), ...MOVE_NAMES, "Stab", "Throw", "Sling", "Block", "Reel", "Sidestep"]) {
       const a = clip && !actions.has(clip) ? action(clip, true) : null
       if (clip && a) actions.set(clip, a)
     }
@@ -541,6 +554,8 @@ export class Models {
       idle,
       bowIdle,
       bowT: 0,
+      swordIdle,
+      readyWeight: 0,
       hit,
       fall,
       walk,
@@ -575,7 +590,7 @@ export class Models {
     })
     conditions.set(this.pendingConditions.get(cast.id) ?? [])
     this.pendingConditions.delete(cast.id)
-    this.ready(cast.id, this.readied.get(cast.id) ?? null)
+    if (this.readied.has(cast.id)) this.ready(cast.id, this.readied.get(cast.id)!)
   }
   // Seconds between a figure's footfalls as it moves at `gait` metres a second: half the cycle of the gait it moves
   // in most, at the rate that gait plays. Null for one with no walk of its own.
@@ -608,6 +623,31 @@ export class Models {
     }
     return null
   }
+  stopAction(id: string) {
+    const model = this.items.get(id)
+    if (!model?.move) return
+    model.move.action.setEffectiveWeight(0)
+    model.move = null
+    model.aim = null
+  }
+  // The weapon picked for this blow wins over the order of the sheet. Keep keyed
+  // attacks where available. The other moves use a timed action and the shared arm solver.
+  attackWith(id: string, weapon: WeaponId, thrown = false, toward?: { x: number; z: number }) {
+    const m = this.items.get(id)
+    if (!m?.armed?.present) return null
+    const { clip, land, duration } = weaponMove(weapon, thrown)
+    if (!m.actions.has(clip)) {
+      const a = m.mixer.clipAction(new THREE.AnimationClip(clip, duration, []))
+      a.paused = true
+      m.actions.set(clip, a.setEffectiveWeight(0).play())
+    }
+    if (this.act(id, clip, toward) === null || !m.move) return null
+    const impact = m.spec.lands?.[clip] ?? land
+    m.move.weapon = weapon
+    m.move.land = impact
+    this.ready(id, clip === "Throw" ? null : weapon)
+    return impact
+  }
   // Plays a move once, turned toward `toward` while it plays. Resolves to the seconds until it lands (clips.ts
   // STRIKE), or null when the figure is not standing, or has no such clip.
   act(id: string, clip: string, toward?: { x: number; z: number }) {
@@ -635,7 +675,7 @@ export class Models {
     const m = this.on ? this.items.get(id) : undefined
     if (!m || this.standees.down.has(id) || this.standees.offstage.has(id)) return false
     // The right hand, or the left while a blade is kept ready in the right.
-    const side = this.readied.get(id) === "blade" ? "L" : "R"
+    const side = this.readied.get(id) === "blade" || (m.readyId && WEAPONS[m.readyId] !== "bow") ? "L" : "R"
     const arm = armBones(m.root, side)
     if (!arm) return false
     // Switching hands opens the previous hand's fingers so they do not stay clenched on air.
@@ -725,11 +765,22 @@ export class Models {
   }
   // Keep a weapon in hand between moves, the bow its shot uses or the blade its cut does, or put it away. False when
   // the figure has no move that wields it.
-  ready(id: string, what: "bow" | "blade" | null) {
+  ready(id: string, what: "bow" | "blade" | WeaponId | null) {
     if (what) this.readied.set(id, what)
     else this.readied.delete(id)
     const m = this.items.get(id)
     if (!m) return false
+    const gear = this.gear.get(id)?.weapons
+    if (gear?.length === 0 && (what === "blade" || what === "bow")) what = null
+    m.stowed = !what && (!!m.readyId || !!m.stowed)
+    const selected = what && isWeapon(what) ? what : what ? gear?.filter(isWeapon).find(w => rangedWeapon(w) === (what === "bow")) : undefined
+    if (!what && m.readyId) m.stowing = m.readyId
+    if (what) m.stowing = undefined
+    m.readyId = m.armed?.present ? selected : undefined
+    if (m.readyId) {
+      m.ready = weaponGripClip(m.readyId, false)
+      return true
+    }
     const clip = what ? m.spec.moves?.[what === "bow" ? "ranged" : "melee"] : undefined
     m.ready = what === "bow" && m.bowIdle ? "Bow Idle" : clip && m.actions.has(clip) ? clip : null
     return !what || !!m.ready
@@ -836,9 +887,7 @@ export class Models {
         const d = mv.action.getClip().duration
         if (!mv.held) mv.t += step
         if (!mv.held && (mv.t >= d || down || !motion)) {
-          mv.action.setEffectiveWeight(0)
-          m.move = null
-          m.aim = null
+          this.stopAction(c.id)
         } else {
           v = mv.held ? 1 : Math.min(1, mv.t / 0.12, (d - mv.t) / 0.18)
           // Skip picking up the arrow if it is already nocked. Rejoin the
@@ -853,11 +902,17 @@ export class Models {
       // A readied bow replaces only the standing share. A shot plays once
       // over it, then returns to the same stance until the story puts it away.
       const standing = (1 - f) * (1 - h) * (1 - v) * (1 - w)
-      const readyBow = m.ready === "Bow Idle" && !down ? 1 : 0
+      const readyBow = m.bowIdle && m.ready === "Bow Idle" && !down ? 1 : 0
       m.bowT = motion ? THREE.MathUtils.clamp(readyBow, m.bowT - dt * 4, m.bowT + dt * 4) : readyBow
       const bowWeight = standing * THREE.MathUtils.smoothstep(m.bowT, 0, 1)
       m.bowIdle?.setEffectiveWeight(bowWeight)
-      m.idle?.setEffectiveWeight(standing - bowWeight)
+      const draw = m.readyId && !down ? 1 : 0
+      m.readyWeight = motion ? THREE.MathUtils.clamp(draw, m.readyWeight - dt * 4, m.readyWeight + dt * 4) : draw
+      if (!m.readyWeight || down) m.stowing = undefined
+      const blade = m.readyId ?? m.stowing
+      const swordWeight = m.swordIdle && blade && WEAPONS[blade] === "cut" ? (standing - bowWeight) * m.readyWeight : 0
+      m.swordIdle?.setEffectiveWeight(swordWeight)
+      m.idle?.setEffectiveWeight(standing - bowWeight - swordWeight + (mv && !mv.action.getClip().tracks.length ? v * (1 - h) * (1 - f) : 0))
       const speed = c.gait ?? STRIDE
       const shares = gaitShares(
         m.gaits.map((g) => g.gait),
@@ -895,7 +950,8 @@ export class Models {
       // The weapon the move needs shows while it plays, and one kept ready stays in hand after, standing, walking or
       // low, until the figure falls.
       const kept = !m.move && !down ? m.ready : null
-      const showing = m.move?.clip ?? kept
+      const hand = m.move ? m.move.weapon : !down ? blade : undefined
+      const showing = hand ? weaponGripClip(hand, !!m.move) : m.move?.clip ?? kept
       if (showing !== m.shown) {
         m.armed?.show(showing)
         m.shown = showing
@@ -905,8 +961,19 @@ export class Models {
       m.armed?.before()
       m.gaze?.before()
       m.mixer.update(step)
-      m.carried?.update(1 - f)
-      if (m.move) {
+      // Staves planted beside a caster must release the wrist during a weapon move.
+      const carry = !m.carried?.prop || (!hand && !m.stowed && (!this.gear.has(c.id) || !!this.gear.get(c.id)?.weapons?.includes("quarterstaff")))
+      if (m.carried?.prop) m.carried.prop.visible = carry
+      if (carry) m.carried?.update(1 - f)
+      if (hand && m.armed?.present) {
+        const active = m.move
+        m.armed.present({
+          id: hand, clip: active?.clip ?? "Ready", time: active?.action.time ?? 0,
+          land: active?.land ?? 0, duration: active?.action.getClip().duration ?? 0,
+          weight: (1 - h) * Math.max(m.readyWeight, v), shield: !!this.gear.get(c.id)?.shield,
+          keyed: !!active?.action.getClip().tracks.length,
+        })
+      } else if (m.move) {
         const { clip, action, fromBowIdle } = m.move
         const weight = fromBowIdle && action.time < 1 ? v + bowWeight : v
         m.armed?.after(clip, action.time, weight, undefined, fromBowIdle)

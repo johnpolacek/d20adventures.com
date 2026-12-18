@@ -1,3 +1,4 @@
+import type { WeaponId } from "@d20/stage/figures/armory"
 import { spellDirection, spellSignature } from "@d20/gm-core/story/spell-visual"
 import { isHidden } from "@d20/gm-core/sheet/conditions"
 import { metres } from "@d20/gm-core/sheet/space"
@@ -610,10 +611,10 @@ export class StageChoreographer {
   private syncEquipment(readied: string, inHand: string) {
     if (this.lastReadied !== readied) {
       this.lastReadied = readied
-      const kept = new Map<string, Ready>(readied ? JSON.parse(readied) : [])
+      const kept = new Map<string, Ready | WeaponId>(readied ? JSON.parse(readied) : [])
       for (const c of this.stage.cast) {
         const what = kept.get(c.id)
-        this.stage.readyWeapon(c.id, what === "bow" || what === "blade" ? what : null)
+        this.stage.readyWeapon(c.id, what && what !== "away" ? what : null)
       }
     }
     if (this.lastInHand !== inHand) {

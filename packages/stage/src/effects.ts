@@ -1,3 +1,4 @@
+import { weaponOutline } from "./figures/weapon-model"
 import { disposePropObject } from "./hand-props"
 import * as THREE from "three"
 import { weaponTrace, type WeaponStyle } from "./weapon-traces"
@@ -42,7 +43,7 @@ export const ELEMENTS = ["fire", "frost", "lightning", "radiant", "nature", "sha
 export const PROP_KINDS = ["scroll", "scrollcase", "letter", "map", "pouch", "coin", "key", "relic", "lantern", "torch", "blade", "bow", "potion", "book", "gem", "pack"] as const
 export type EffectKind = (typeof EFFECT_KINDS)[number]
 // What flies where an arrow would: a stone from a sling, or a thrown knife.
-export type Shot = "stone" | "knife"
+export type Shot = "stone" | "knife" | "handaxe" | "javelin" | "spear"
 export type Element = (typeof ELEMENTS)[number]
 export type PropKind = (typeof PROP_KINDS)[number]
 // Sounds a story asks for by name, with nothing seen: a door, a lid, a body into water, wood split, a rope parting.
@@ -496,6 +497,11 @@ export class Effects {
       const streak = new THREE.Sprite(this.glow(element ? color : "#fff4dc", element ? 0.9 : 0.25))
       streak.scale.set(0.18, 0.18, 1)
       body.add(stone, streak)
+    } else if (kind !== "knife") {
+      const projectile = weaponOutline(kind)
+      projectile.rotation.x = Math.PI / 2
+      if (kind === "handaxe") projectile.name = "spin"
+      body.add(projectile)
     } else {
       // A knife turning end over end as it flies: a short bright blade on a dark grip, spun about its width.
       const spin = new THREE.Group()
@@ -531,7 +537,7 @@ export class Effects {
     return flight.then((outcome) => {
       if (outcome === "cancelled") return
       to.contact?.()
-      this.host.event?.({ type: "effect", kind: "arrow", element, phase: "land", struck: !!to.id, ...this.soundPosition(to.at), ...(kind === "stone" || kind === "knife" ? { shot: kind } : {}) })
+      this.host.event?.({ type: "effect", kind: "arrow", element, phase: "land", struck: !!to.id, ...this.soundPosition(to.at), ...(kind !== "arrow" ? { shot: kind } : {}) })
       return this.impact(to, element, kind === "arrow" ? 0.6 : 0.5)
     })
   }

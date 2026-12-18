@@ -1,0 +1,166 @@
+{
+  "id": "mace",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 2092,
+  "tri_budget": 4900,
+  "bounds_m": {
+    "actual": [
+      0.1356,
+      0.1356,
+      0.66
+    ],
+    "expected": [
+      0.14,
+      0.14,
+      0.65
+    ],
+    "delta": [
+      0.0044,
+      0.0044,
+      0.01
+    ]
+  },
+  "origin": {
+    "center_x": 0,
+    "center_y": 0,
+    "base_z": -0.15
+  },
+  "max_part_gap_mm": 0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "grip",
+      "parent": "origin",
+      "material": "grip_leather",
+      "tris": 788,
+      "size_cm": [
+        3.1,
+        3.1,
+        16
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "core",
+      "parent": "grip",
+      "material": "ash",
+      "tris": 188,
+      "size_cm": [
+        3,
+        3,
+        62
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "heel",
+      "parent": "grip",
+      "material": "brass",
+      "tris": 124,
+      "size_cm": [
+        3.5,
+        3.5,
+        1.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "binding",
+      "parent": "grip",
+      "material": "brass",
+      "tris": 124,
+      "size_cm": [
+        3.5,
+        3.5,
+        1.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "butt",
+      "parent": "core",
+      "material": "hilt_steel",
+      "tris": 76,
+      "size_cm": [
+        3.7,
+        3.5,
+        3.7
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "socket",
+      "parent": "core",
+      "material": "hilt_steel",
+      "tris": 220,
+      "size_cm": [
+        4.1,
+        4.1,
+        11.7
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "inlay",
+      "parent": "socket",
+      "material": "brass",
+      "tris": 124,
+      "size_cm": [
+        3.9,
+        3.9,
+        1.3
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "flanges",
+      "parent": "socket",
+      "material": "blade_steel",
+      "tris": 448,
+      "size_cm": [
+        13.6,
+        13.6,
+        11.5
+      ],
+      "gap_mm": 0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "uv_coverage_pct": 42.4,
+      "uv_overlap_pct": 0,
+      "uv_oob_pct": 0,
+      "uv_zero_area_faces": 0
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 2092,
+      "bytes": 405912
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 1086,
+      "bytes": 109272
+    }
+  },
+  "preview": "preview.png"
+}

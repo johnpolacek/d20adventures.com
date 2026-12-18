@@ -28,6 +28,12 @@ Written 2026-11-14, brought up to date 2026-11-15, the second time after The Mid
 
 Models, sheets and check pictures are too heavy for git and are left out by `asset-library/.gitignore`. A character's brief, joints, reports and thumbnail are kept.
 
+## Weapons
+
+Open [Weapons](/settings/realm-of-myr/assets?tab=weapons) to switch stock heroes and weapons in the gameplay renderer. Choose Ready, Attack, Throw or Stow. Drag to orbit and scroll to zoom. Freeze impact stops a strike at contact. Freeze release stops just before the weapon or ammunition leaves the hand. The URL keeps the hero, weapon, shield and action. In combat opens the selected attack in a staged encounter with the scene’s own cast.
+
+The sheet IDs in `packages/stage/src/figures/armory.ts` select the model and move. Rigid weapons use the shared Blender builder in `props/weapon_kit.py`. Each profile in `parts.json` lists height, two radii, optional lateral offset in centimetres and optional tilt in degrees. The flail’s chain and head move independently of its baked handle. Run `pnpm assets:playback --weapons` to check all stock heroes, including grip alignment on two-handed strikes, release timing, recovery and stow.
+
 ## Combat preview
 
 Choose **Combat preview** under **Effects**, or **Combat** on a spell card. Choose the Old Standing Stones, the riverboat cabin or the Valkarr Forest Trail. **Swap** reverses the roles. **Cast** or the space bar repeats the action. The arrows step through filtered spells.
@@ -35,7 +41,7 @@ Choose **Combat preview** under **Effects**, or **Combat** on a spell card. Choo
 - Try **Shield** on the caster. **Dismiss** clears a lasting effect. In play the spell ends when the game says it does.
 - Pick **Fireball** and tap the ground to aim. Drag to orbit. **Reset view** restores the camera and the default aim.
 - Choose **Magic Missile** and **Split darts** to hit Reinhard and Silas in the cabin. The preview brings Silas in from the doorway so all three people fit.
-- Select **Weapons** to try nine attacks. The figures close the distance for melee. In combat each figure uses its available moves and equipment.
+- Select **Weapons** to try the attacks. The figures close the distance for melee. In combat each figure uses its available moves and equipment.
 - For attacks, compare **Hit**, **Miss**, **Critical**, **Block** and **Fall**. **Cinematic** follows shots and adjusts the lens for blasts and critical hits. Turn it off for a fixed comparison. Reduced motion starts with a fixed camera and waits for a manual cast.
 
 Copy the address to share the setup, including aim and camera mode. The preview uses the game's animations and effects without rolling dice or changing a saved game.

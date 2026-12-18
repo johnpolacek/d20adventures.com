@@ -1,5 +1,6 @@
 // Browser side of pnpm assets:playback. Use the same animation mixer and shaders as play.
-import { HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from "three"
+import { weaponIds, throwable, WEAPONS, BAKED_WEAPONS } from "../packages/stage/src/figures/armory"
+import { Vector3, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from "three"
 import { Models, type FigureSpec } from "../packages/stage/src/figures/models"
 import { Standees, type CastMember } from "../packages/stage/src/figures/standees"
 import { createShared } from "../packages/stage/src/materials/atmosphere"
@@ -7,13 +8,13 @@ import { nextPoseTick } from "../packages/stage/src/three-kit"
 
 declare global {
   interface Window {
-    playFigure: (id: string, person: boolean) => Promise<void>
+    playFigure: (id: string, person: boolean, arms: boolean) => Promise<void>
   }
 }
 
 const renderer = new WebGLRenderer()
 renderer.setSize(320, 320)
-window.playFigure = async (id, person) => {
+window.playFigure = async (id, person, arms) => {
   const dir = `/asset-library/characters/${id}`
   const { height, motion } = await (await fetch(dir + "/figure.json")).json()
   const actor: CastMember = {
@@ -72,6 +73,56 @@ window.playFigure = async (id, person) => {
       step(Math.floor(60 * at))
       step(Math.ceil(60 * (duration - at)) + 12)
       if (m.move) throw Error(`${id} did not recover from ${clip}`)
+    }
+    if (arms) {
+      const tick = (dt: number) => {
+        nextPoseTick()
+        models.update(dt, true, camera)
+      }
+      for (const item of weaponIds) {
+        const tag = id + "/" + item
+        models.equip(id, { weapons: [item] })
+        models.ready(id, item)
+        tick(0.32)
+        const key = WEAPONS[item] === "bow" ? "bow" : item === "dagger" || item === "sling" ? item : "sword"
+        const prop = m.armed?.weapons.get(key)?.group
+        if (!prop?.visible || m.readyId !== item || m.carried?.prop?.visible) throw Error(tag + " failed ready")
+        if (BAKED_WEAPONS.some(w => w === item)) {
+          const baked = prop.getObjectByName("weapon:" + item)
+          for (let i = 0; i < 100 && !baked?.userData.baked; i++) await new Promise(resolve => setTimeout(resolve, 20))
+          if (!baked?.userData.baked) throw Error(tag + " failed to load its prop")
+        }
+        const measure = (when: string) => {
+          if (!["greataxe", "greatsword", "spear", "quarterstaff"].includes(item)) return
+          const support = m.root.getObjectByName("support:grip")!
+          const point = prop.worldToLocal(support.getWorldPosition(new Vector3()))
+          // The support socket must stay on the shaft throughout windup and recovery.
+          const mm = Math.hypot(point.x, point.z) * 1000
+          if (!(mm <= 10)) throw Error(tag + " at " + when + ": support grip off by " + mm.toFixed(1) + " mm")
+        }
+        measure("ready")
+        for (const thrown of throwable(item) ? [false, true] : [false]) {
+          const at = models.attackWith(id, item, thrown)
+          if (!at || !m.move || m.move.weapon !== item) throw Error(tag + " failed attack")
+          const duration = m.move.action.getClip().duration
+          if (duration <= at) throw Error(tag + " ends before impact")
+          const times = [at * 0.55, at - 0.01, at + 0.01, duration - 0.05]
+          if (!thrown && ["greataxe", "greatsword", "spear", "quarterstaff"].includes(item)) {
+            for (let frame = 1; frame < 24; frame++) times.push(duration * frame / 24)
+          }
+          for (const time of times.sort((a, b) => a - b)) {
+            tick(time - m.move.t)
+            if (!thrown) measure(String(time))
+            const pos = prop.getWorldPosition(new Vector3())
+            if (!Number.isFinite(pos.length()) || prop.visible !== (!thrown || time < at)) throw Error(tag + " lost grip or release")
+          }
+          tick(0.35)
+          if (m.move || (!thrown && !prop.visible)) throw Error(tag + " failed recovery")
+        }
+        models.ready(id, null)
+        tick(0.32)
+        if (prop.visible && prop.parent?.name !== "BowStow") throw Error(tag + " failed stow")
+      }
     }
     models.hit(id, "#ffaaff")
     step(12)

@@ -1,3 +1,4 @@
+import { attackWeapon, throwable, type WeaponId } from "./figures/armory"
 import { MagicLayer, type LastingMagic } from "./lasting-magic"
 import { CombatCamera } from "./combat-camera"
 import type { WeaponStyle } from "./weapon-traces"
@@ -2822,7 +2823,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const kinds = movesFor(signature && (kind === "impact" || kind === "slash") ? "bolt" : kind, using)
     const move = this.models.moveFor(from, kinds)
     const toward = typeof to === "string" ? (this.cast.some((c) => c.id === to) ? this.castAt(to) : undefined) : to ? this.point(to) : undefined
-    const lands = move ? this.models.act(from, move, toward) : null
+    const item = WEAPON_MOVES.includes(kinds[0]) ? attackWeapon(using) : undefined
+    const thrown = item && kind === "arrow" && throwable(item)
+    const lands = (item ? this.models.attackWith(from, item, thrown, toward) : null) ?? (move ? this.models.act(from, move, toward) : null)
     if (WEAPON_MOVES.includes(kinds[0])) this.body(from, "strike")
     if (lands && kind !== "sense" && kind !== "inspect") {
       const ok = await this.effectTimers.wait(lands)
@@ -2838,7 +2841,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const crit = !miss && outcome === "crit" && typeof to === "string" && to !== from
     if (crit) this.reeling.set(to, from)
     // A figure that casts a sling lets fly a stone where an arrow would fly, and one that throws, a knife.
-    const shot = using === "Sling" || (move !== null && SLUNG[move] !== undefined) ? "stone" : kinds[0] === "throw" ? "knife" : undefined
+    const shot: Shot | undefined = thrown && (item === "spear" || item === "javelin" || item === "handaxe") ? item
+      : item === "sling" || (!item && move !== null && SLUNG[move] !== undefined) ? "stone" : kinds[0] === "throw" ? "knife" : undefined
     const weapon: WeaponStyle | undefined = !WEAPON_MOVES.includes(kinds[0]) ? undefined : move === "Claw" || using === "Claw" ? "claw"
       : kind === "impact" && kinds[0] === "melee" ? "blunt" : kinds[0]
     const contact = (end: EffectEnd) => {
@@ -2877,7 +2881,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
   // Keep a weapon in a figure's hand between its moves, as an arrow nocked or a sword drawn, or put it away. A card
   // shows nothing of it.
-  readyWeapon(id: string, what: "bow" | "blade" | null) {
+  readyWeapon(id: string, what: "bow" | "blade" | WeaponId | null) {
     return this.models.ready(id, what)
   }
   // A figure's move by its clip's name, such as a roar, turned toward a cast member or a place. Resolves to the seconds

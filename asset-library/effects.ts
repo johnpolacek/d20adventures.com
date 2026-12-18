@@ -1,3 +1,4 @@
+import { weaponIds, weaponName, throwable, rangedWeapon } from "@d20/stage/figures/armory"
 import { EFFECT_KINDS, ELEMENTS, type EffectKind, type Element } from "@d20/gm-core/story/beats"
 import { spellSignature } from "@d20/gm-core/story/spell-visual"
 import { spells } from "@d20/srd/spells"
@@ -81,9 +82,10 @@ export function effectImage(card: EffectCard) {
 }
 
 export const weaponCards: EffectCard[] = [
-  ["longsword", "Longsword", "slash"], ["rapier", "Rapier", "slash"], ["greataxe", "Greataxe", "slash"],
-  ["warhammer", "Warhammer", "impact"], ["quarterstaff", "Quarterstaff", "impact"], ["longbow", "Longbow", "arrow"],
-  ["sling", "Sling", "arrow"], ["dagger", "Thrown dagger", "arrow"], ["claw", "Claw", "slash"],
+  ...weaponIds.map(id => [id === "dagger" ? "stab" : id, weaponName(id),
+    rangedWeapon(id) ? "arrow" : ["quarterstaff", "warhammer", "flail", "mace"].includes(id) ? "impact" : "slash"]),
+  ...weaponIds.filter(throwable).map(id => [id === "dagger" ? "dagger" : "throw-" + id, "Thrown " + id, "arrow"]),
+  ["rapier", "Rapier", "slash"], ["claw", "Claw", "slash"],
 ].map(([weapon, name, kind]) => ({ ...variants.find(c => c.kind === kind)!, name, weapon }))
 
 export function effectCard(effect?: string, spell?: string, weapon?: string): EffectCard | undefined {

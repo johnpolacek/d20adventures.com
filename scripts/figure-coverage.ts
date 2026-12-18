@@ -124,15 +124,16 @@ async function playback() {
       if (!path) return route.fulfill({ contentType: "text/html", body: "<body></body>" })
       if (/^asset-library\/characters\/[a-z0-9-]+\/(figure\.json|lod[012](\.ktx2)?\.glb)$/.test(path)) return route.fulfill({ path })
       if (/^stage\/basis\/basis_transcoder\.(js|wasm)$/.test(path)) return route.fulfill({ path: "public/" + path })
-      if (path === "asset-library/props/arming-sword/lod0.glb") return route.fulfill({ path })
+      if (/^asset-library\/props\/[a-z0-9-]+\/lod0\.glb$/.test(path)) return route.fulfill({ path })
       return route.abort()
     })
     await page.goto("http://localhost/")
     await page.addScriptTag({ content: bundle.outputFiles[0].text })
-    for (const { id, person } of models) {
-      await page.evaluate(({ id, person }) => window.playFigure(id, person), { id, person })
+    for (const { id, person, stock } of models) {
+      const arms = process.argv.includes("--weapons") && stock
+      await page.evaluate(({ id, person, arms }) => window.playFigure(id, person, arms), { id, person, arms })
       if (errors.length) throw Error(`${id}: ${errors.join("\n")}`)
-      console.log("PASS", id)
+      console.log("PASS", id, arms ? "including weapons" : "")
     }
   } finally {
     await browser.close()

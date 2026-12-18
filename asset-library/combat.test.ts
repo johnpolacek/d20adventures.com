@@ -1,4 +1,8 @@
 import { spellDirection } from "@d20/gm-core/story/spell-visual"
+import { backgrounds } from "@d20/srd/backgrounds"
+import { classes } from "@d20/srd/classes"
+import { equipmentById } from "@d20/srd/equipment"
+import { attackWeapon, isWeapon, throwable, weaponIds } from "@d20/stage/figures/armory"
 import assert from "node:assert/strict"
 import test from "node:test"
 import type { Stage } from "@d20/stage"
@@ -6,9 +10,29 @@ import { FIGURES, STAGINGS } from "@d20/stage/sets"
 import { stagingSpecSchema } from "@d20/stage/spec/staging"
 import { PerspectiveCamera, Vector3 } from "three"
 import { castPreview, combatOutcome, combatScene, combatScenes, secondTarget } from "./combat"
-import { effectCard, spellCoverage } from "./effects"
+import { effectCard, spellCoverage, weaponCards } from "./effects"
 import { playedLook } from "./play"
 import { fitPair } from "./ui/combat-scene"
+
+test("each starter weapon has a grip and every supported attack has a matching combat preview", () => {
+  const options = [...classes.flatMap(c => c.startingEquipment), ...backgrounds.flatMap(b => b.equipment)]
+  const starters = new Set<string>()
+  for (const { item } of options.flatMap(option => option.items ?? [])) {
+    const entry = item && equipmentById.get(item)
+    if (!entry) continue
+    if (entry.kind === "weapon") starters.add(entry.id)
+    if (entry.kind === "focus" && entry.alsoQuarterstaff) starters.add("quarterstaff")
+  }
+  assert.equal(starters.size, 15)
+  for (const id of starters) assert.ok(isWeapon(id), id)
+  for (const id of weaponIds) {
+    const cards = weaponCards.filter(c => attackWeapon(c.name) === id)
+    assert.equal(cards.length, throwable(id) ? 2 : 1, id)
+    if (throwable(id)) assert.equal(cards.filter(c => c.kind === "arrow").length, 1, id)
+  }
+  assert.equal(attackWeapon("Spiritual Weapon"), undefined)
+  assert.equal(attackWeapon("Longsword +1"), "longsword")
+})
 
 test("the phone camera keeps both figures and the space above them in frame", () => {
   const scene = combatScene("stones")

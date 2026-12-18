@@ -11,7 +11,10 @@ import type { Armed } from "./fight"
 import { rigFor, type ClipPose, type Pose } from "./ik"
 import { poseShot, SHOT, shotPhase, type ShotTargets } from "./shot"
 import { heldBy, staff, wayThrough } from "./props"
-import { hafted, roundShield, sword as armingSword, bow as longbow, dagger as daggerOf, disposeWeaponGroup, sling as slingOf, type Weapon } from "./weapons"
+import { gripModel } from "./weapon-model"
+import { isWeapon, twoHanded, WEAPONS, type WeaponId } from "./armory"
+import { poseWeapon } from "./weapon-poses"
+import { roundShield, sword as armingSword, bow as longbow, dagger as daggerOf, disposeWeaponGroup, sling as slingOf, type Weapon } from "./weapons"
 
 // The clips a weapon shows in, beside the game's own two: the library's other sword clips, a sling's cast, and a
 // dagger's thrust and throw.
@@ -225,6 +228,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
   const wrist = bow?.group.parent
   const gripAt = bow?.group.position.clone()
   const string = bow && strings.get(bow)
+  let hasBow = true
   function carryBow(inHand: boolean) {
     if (!socket || !bow || !wrist || !gripAt || !string) return
     const g = bow.group
@@ -238,7 +242,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       g.quaternion.identity()
       string.update(null, 0)
     }
-    g.visible = true
+    g.visible = inHand || hasBow
   }
   carryBow(false)
   const at = (name: string) => bones.get(name)?.getWorldPosition(new THREE.Vector3()) ?? null
@@ -358,19 +362,39 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
   }
   let replacement: THREE.Group | undefined
   let shield: THREE.Group | undefined
-  let equipped: string | undefined
+  const support = grasp(root, "L", 0.015)
+  if (support) support.seat.name = "support:grip"
+  // The rig's snapshot covers the limbs. Preserve the little joints too on clips
+  // with no finger tracks, or the empty hand keeps the last weapon's curl.
+  const fingers = [hands.L, hands.R].flatMap(h => h?.joints.map(j => ({ bone: j.bone, saved: new THREE.Quaternion() })) ?? [])
+  let savedGrip = false
+  const originalScale = sword?.scale.clone()
+  const bowScale = bow?.group.scale.clone()
+  let equipped: WeaponId | undefined
   let wearingShield = false
   let shown: Weapon | null = null
-  const equip: NonNullable<Armed["equip"]> = gear => {
-    const item = gear.weapons ? gear.weapons.find(id => id === "warhammer" || id === "quarterstaff") : swingWeapon
+  const select = (item?: WeaponId) => {
     if (item !== equipped && sword) {
       if (replacement) disposeWeaponGroup(replacement)
-      replacement = item ? hafted(item) : undefined
+      replacement = item ? gripModel(item) : undefined
+      if (originalScale) {
+        sword.scale.copy(originalScale)
+        if (item === "shortsword") sword.scale.y *= 0.72
+      }
+      if (bow && bowScale) {
+        bow.group.scale.copy(bowScale)
+        if (item === "shortbow") bow.group.scale.y *= 0.74
+      }
       sword.userData.replaced = !!replacement
       if (replacement) sword.add(replacement)
       for (const child of sword.children) child.visible = !replacement || child === replacement
       equipped = item
     }
+  }
+  const equip: NonNullable<Armed["equip"]> = gear => {
+    select(gear.weapons ? gear.weapons.find(isWeapon) : swingWeapon)
+    hasBow = !gear.weapons || gear.weapons.some(id => id === "longbow" || id === "shortbow")
+    if (socket && bow && shown !== bow) bow.group.visible = hasBow
     wearingShield = !!gear.shield
     if (wearingShield && !shield && hands.L) {
       shield = roundShield()
@@ -382,6 +406,32 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
   return {
     weapons,
     equip,
+    present(frame) {
+      const { id, clip, time, land, weight } = frame
+      const archery = WEAPONS[id] === "bow"
+      const key = archery ? "bow" : id === "dagger" || id === "sling" ? id : "sword"
+      const w = weapons.get(key)
+      const h = hands[archery ? "L" : "R"]
+      if (!w || !h) return
+      select(id)
+      if (shield) shield.visible = wearingShield && !twoHanded(id)
+      previous = rig.snapshot()
+      for (const { bone, saved } of fingers) saved.copy(bone.quaternion)
+      savedGrip = true
+      w.group.visible = clip !== "Throw" || time < land
+      if (archery) {
+        if (!posedShot) grip(h, grips.get(key)!)
+        const idle = !land
+        const low = idle ? 1 : 1 - THREE.MathUtils.smoothstep(time, BOW_NOCK_TIME, 1)
+        shoot(w, idle ? BOW_NOCK_TIME : time, LOOSED, weight, undefined, low)
+        return
+      }
+      const both = poseWeapon(rig, w.group, support?.seat, frame)
+      if (both) support?.close(weight)
+      if (w.group.visible) grip(h, grips.get(key)!)
+      else close(h, GRIP, 0.18)
+      if (key === "sling") whirl(w, !land || time < land)
+    },
     alignShield() {
       if (!shield?.visible || !hands.L) return
       // The forearm supports the shield even when the hand rolls palm up.
@@ -407,6 +457,8 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
     },
     before: () => {
       if (previous) rig.restore(previous)
+      if (savedGrip) for (const { bone, saved } of fingers) bone.quaternion.copy(saved)
+      savedGrip = false
       previous = undefined
     },
     after: (clip, t, weight, pose, fromBowIdle) => {
@@ -443,7 +495,9 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       if (weapon.what === "sling") whirl(weapon, true)
     },
     dispose: () => {
+      support?.seat.removeFromParent()
       shieldSocket.removeFromParent()
+      if (replacement) disposeWeaponGroup(replacement)
       if (shield) disposeWeaponGroup(shield)
       for (const w of weapons.values()) w.dispose()
     },

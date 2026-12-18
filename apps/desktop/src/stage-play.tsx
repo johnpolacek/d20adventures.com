@@ -1,3 +1,4 @@
+import { attackWeapon, isWeapon, rangedWeapon, throwable, type WeaponId } from "@d20/stage/figures/armory"
 import { stageEffects } from "./stage-effects"
 import { activeMagic, syncFigureConditions } from "./stage-conditions"
 import { Heading } from "@d20/ui/typography/heading"
@@ -1162,15 +1163,27 @@ export function StagePlay(props: {
   // empty, and so does a new encounter.
   const readied = (() => {
     if (!shown) return ""
-    const out = new Map<string, Ready>()
+    const out = new Map<string, Ready | WeaponId>()
     const take = (b: StoryBeat) => {
-      const id = b.kind === "action" && b.ready ? castOf(b.actor) : undefined
-      if (id && b.kind === "action" && b.ready) out.set(id, b.ready)
+      if (b.kind === "roll" && b.attack && !b.spell) {
+        const id = castOf(b.character)
+        const item = attackWeapon(b.check)
+        if (id && item) out.set(id, b.attack.strike === "arrow" && throwable(item) ? "away" : item)
+      }
+      if (b.kind !== "action" || !b.ready) return
+      const id = castOf(b.actor)
+      if (!id) return
+      const last = out.get(id)
+      if (last && isWeapon(last) && b.ready !== "away" && rangedWeapon(last) === (b.ready === "bow")) return
+      out.set(id, b.ready)
     }
     const earlier = (save?.turns ?? []).filter((t) => t.encounterId === shown.encounterId && (t.order ?? 0) < (shown.order ?? 0))
     for (const t of earlier.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))) for (const b of t.story) take(b)
     if (closingNow) for (const b of shown.story) take(b)
-    else paragraphs.forEach((p, at) => p.beats.forEach((b) => b.kind === "action" && !toCome(at, sentenceOf(p.text, b.text)) && take(b)))
+    else paragraphs.forEach((p, at) => p.beats.forEach((b) => {
+      if (b.kind === "action" && !toCome(at, sentenceOf(p.text, b.text))) take(b)
+      if (b.kind === "roll" && !toCome(at, 0)) take(b)
+    }))
     return JSON.stringify([...out])
   })()
   // Bumped by StageChoreographer when an object hand-off begins so `inHand` reflects the receiver holding it.

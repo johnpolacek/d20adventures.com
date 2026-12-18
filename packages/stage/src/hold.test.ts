@@ -209,3 +209,39 @@ test("sheet gear replaces a sword, frees the shield hand for a bow and supports 
   armed.dispose()
   assert.equal(root.getObjectByName("weapon:shield"), undefined)
 })
+
+test("a rig without attack clips switches grips, frees the support hand, and lets go on release", () => {
+  const { root, leftHand } = makeMixamoRig()
+  root.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, 0.3), new THREE.MeshStandardMaterial()))
+  const actor = { id: "hero", height: 1.8, x: 0, z: 0, ry: 0, walk: 0 }
+  const stage = new Models([], {} as never, { down: new Set(), offstage: new Set(), low: new Set() } as never)
+  const camera = new THREE.PerspectiveCamera()
+  const tick = (dt: number) => stage.update(dt, true, camera)
+  const animations = ["Idle", "Walk"].map(name => new THREE.AnimationClip(name, 2, []))
+  stage["make"](actor as never, { model: "", idle: "Idle", walk: "Walk" }, { scene: root, animations }, null)
+  stage["on"] = true
+  const model = stage.items.get(actor.id)!
+  const prop = model.armed!.weapons.get("sword")!.group
+  stage.equip(actor.id, { weapons: ["mace", "greatsword", "spear"], shield: true })
+  stage.ready(actor.id, "blade")
+  tick(0.3)
+  const shield = leftHand.getObjectByName("weapon:shield")!
+  assert.ok(prop.getObjectByName("weapon:mace")?.visible && shield.visible)
+  stage.ready(actor.id, "greatsword")
+  tick(0.3)
+  assert.equal(prop.getObjectByName("weapon:mace"), undefined)
+  assert.ok(prop.getObjectByName("weapon:greatsword")?.visible && !shield.visible)
+  stage.attackWith(actor.id, "spear")
+  tick(1.3)
+  assert.equal(model.readyId, "spear")
+  assert.ok(prop.getObjectByName("weapon:spear")?.visible && shield.visible)
+  const release = stage.attackWith(actor.id, "spear", true)!
+  tick(release - 0.01)
+  assert.ok(prop.visible)
+  tick(0.02)
+  assert.equal(prop.visible, false)
+  tick(1.2)
+  assert.equal(model.readyId, undefined)
+  assert.equal(prop.visible, false)
+  stage.dispose()
+})

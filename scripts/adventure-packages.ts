@@ -28,6 +28,7 @@ import { dirname, join, resolve } from "node:path"
 import { makePack } from "@d20/gm-core/packs"
 import { figureFolder, HOUSE as HOUSE_OWNER, refOf } from "@d20/stage/figures/ref"
 import { emptyJoran, storyProps } from "@/asset-library/kordavos-props"
+import { BAKED_WEAPONS } from "@d20/stage/figures/armory"
 import { HERO_PROPS } from "@/asset-library/hero-props"
 import { cityMapFor } from "@/lib/citymap"
 import { CATALOG } from "@/lib/store/catalog"
@@ -148,7 +149,7 @@ async function gather(id: string, settingId: string) {
   // Hero hard-surface props (asset-library/props/<id>/) used by any set in this adventure.
   // Sized from report.json (which stays in git even when heavy GLBs are pruned), and downloaded on
   // demand from the shared asset host alongside figures (apps/desktop/runtime/files.ts).
-  const propTypes = new Set<string>()
+  const propTypes = new Set<string>(["arming-sword", ...BAKED_WEAPONS])
   collectHeroProps(Object.values(sets), propTypes)
   const props: Record<string, string> = {}
   const propFiles: Record<string, { bytes: number }> = {}

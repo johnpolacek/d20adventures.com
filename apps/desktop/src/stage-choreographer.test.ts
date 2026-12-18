@@ -886,7 +886,7 @@ test("a spell attack uses its rules visual and target once, even with a differen
 })
 
 test("a weapon roll plays once and drops the defeated figure at contact", async () => {
-  const { stage, down } = mockStage()
+  const { stage, down, weapons } = mockStage()
   const calls: Parameters<typeof stage.effect>[] = []
   stage.effect = async (...args) => { calls.push(args) }
   const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
@@ -898,12 +898,14 @@ test("a weapon roll plays once and drops the defeated figure at contact", async 
   const staged = stageEffects(paragraphs, undefined, () => 0)
   const exits = new Map([["owlbear", { run: false, speed: 2.4, at: 0, s: 0 }]])
   try {
-    const snap = baseSnapshot({ staged, paragraphs, exits, castOf: id => id })
+    const snap = baseSnapshot({ staged, paragraphs, exits, castOf: id => id, readied: JSON.stringify([["branka", "longbow"]]) })
     c.sync(snap)
     c.sync(snap)
     await new Promise(resolve => setTimeout(resolve, 0))
     assert.equal(calls.length, 1)
     assert.deepEqual(calls[0].slice(0, 3), ["arrow", "branka", "owlbear"])
+    assert.equal(calls[0][4]?.using, "Longbow")
+    assert.deepEqual(weapons.filter(w => w.id === "branka"), [{ id: "branka", weapon: "longbow" }])
     assert.equal(calls[0][4]?.outcome, "crit")
     assert.ok(!down.has("owlbear"))
     calls[0][4]?.onContact?.("owlbear")
