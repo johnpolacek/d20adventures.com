@@ -15,6 +15,7 @@ export default async function AdminFeedbackPage() {
   const rows = await listFeedback()
   const users = await clerkClient.users.getUserList({ userId: [...new Set(rows.map((row) => row.userId))], limit: 100 }).catch(() => null)
   const names = new Map(users?.data.map((user) => [user.id, user.primaryEmailAddress?.emailAddress ?? user.username ?? user.id]))
+  const emails = new Map(users?.data.flatMap((user) => (user.primaryEmailAddress ? [[user.id, user.primaryEmailAddress.emailAddress] as const] : [])))
 
   return (
     <>
@@ -24,7 +25,13 @@ export default async function AdminFeedbackPage() {
           <li key={row.id} className={`up-panel up-panel-body ${index < 40 ? "enter-rise" : ""}`} style={{ "--i": Math.min(index, 8) } as CSSProperties}>
             <div className="up-small flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>{new Date(row.createdAt).toLocaleString("en-US", { timeZone: "America/Chicago" })}</span>
-              <span>{names.get(row.userId) ?? row.userId}</span>
+              {emails.has(row.userId) ? (
+                <a href={`mailto:${emails.get(row.userId)}?subject=${encodeURIComponent("Your D20 Adventures feedback")}`} className="underline underline-offset-2 hover:opacity-80">
+                  {emails.get(row.userId)}
+                </a>
+              ) : (
+                <span>{names.get(row.userId) ?? row.userId}</span>
+              )}
               <span className="up-pill capitalize">{row.source}</span>
               <span className="up-pill capitalize">{row.kind}</span>
               {row.rating !== undefined && <span className="tracking-wider" style={{ color: "var(--up-warn)" }}>{"★".repeat(row.rating) + "☆".repeat(Math.max(0, 5 - row.rating))}</span>}
