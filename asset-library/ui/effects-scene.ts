@@ -1,3 +1,4 @@
+import type { SpellSignature } from "@d20/stage/spell-traces"
 import { Effects, type EffectKind, type Element, type Shot } from "@d20/stage/effects"
 import { gltfLoader } from "@d20/stage/figures/gltf"
 import { TIERS, type TierName } from "@d20/stage/quality"
@@ -10,6 +11,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { attachOrbitKeys } from "./orbit-keys"
 
 export interface Preview {
+  signature?: SpellSignature
   kind: EffectKind
   darts?: number
   element?: Element
@@ -38,7 +40,7 @@ function discard(root: THREE.Object3D) {
   for (const g of geometry) g.dispose()
 }
 
-export function createEffectsScene(host: HTMLElement, propsFiles: string, report: (error: string) => void) {
+export function createEffectsScene(host: HTMLElement, propsFiles: string, report: (error: string) => void, manual = false) {
   const renderer = new THREE.WebGLRenderer()
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
@@ -50,7 +52,7 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
   const camera = new THREE.PerspectiveCamera(36, 1, 0.08, 50)
   camera.position.set(0.62, 2.45, 4.96)
   const controls = new OrbitControls(camera, renderer.domElement)
-  controls.target.set(0, 0.78, 0)
+  controls.target.set(0.22, 1.02, 0)
   controls.minDistance = 0.7
   controls.maxDistance = 12
   controls.maxPolarAngle = Math.PI * 0.49
@@ -141,10 +143,10 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
     elapsed = 0
     const { kind, self, element, shot } = state
     if (state.darts) void effects.magicMissile(from, Array(state.darts).fill(target), element)
-    else void effects.play(kind, from, self ? undefined : target, element, shot)
+    else void effects.play(kind, from, self ? undefined : target, element, shot, state.signature)
     dirty = true
   }
-  void gltfLoader()
+  const loaded = gltfLoader()
     .then((loader) => loader.loadAsync(served(`${propsFiles}/strongbox/lod1.glb`)))
     .then(({ scene: model }) => {
       if (disposed) return discard(model)
@@ -161,6 +163,7 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
     .catch(() => {
       if (!disposed) {
         ready = true
+        if (!reduced.matches) replay()
         report("The crate could not load. A brass ring marks the target.")
       }
     })
@@ -174,7 +177,7 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
     pipeline.setSize(w, h, ratio)
     effects.setViewportHeight(h * ratio)
     camera.aspect = w / h
-    camera.fov = (2 * Math.atan(Math.tan(Math.PI / 10) * Math.max(1, 1.5 / camera.aspect)) * 180) / Math.PI
+    camera.fov = (2 * Math.atan(Math.tan(Math.PI / 9) * Math.max(1, 1.5 / camera.aspect)) * 180) / Math.PI
     camera.updateProjectionMatrix()
     dirty = true
   }
@@ -198,17 +201,27 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
     if (document.hidden) return
     if (orbitKeys.move(dt)) dirty = true
     controls.update()
+    advance(dt)
+  }
+  // The thumbnail camera steps the same clock, drawing only the selected frames.
+  function advance(dt: number, draw = true) {
     elapsed += dt
     if (state?.loop && ready && elapsed >= 2.65) replay()
     if (!dirty && !effects.hasActive() && !pipeline.impact.isActive()) return
     dirty = false
     effects.update(dt)
     pipeline.impact.update(dt, camera)
+    if (!draw) {
+      dirty = true
+      return
+    }
     pipeline.render()
     effects.warmed()
   }
-  frame = requestAnimationFrame(tick)
+  if (!manual) frame = requestAnimationFrame(tick)
   return {
+    loaded,
+    advance,
     renderer,
     replay,
     configure(next: Preview) {
@@ -227,6 +240,8 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
       dirty = true
       if (
         !prev ||
+        prev.kind !== next.kind ||
+        prev.signature !== next.signature ||
         prev.darts !== next.darts ||
         prev.beforeVfx !== next.beforeVfx ||
         prev.element !== next.element ||

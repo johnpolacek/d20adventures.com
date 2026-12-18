@@ -26,7 +26,7 @@ import { LedgerShell } from "@/components/layout/ledger-page"
 import { share } from "@/lib/share"
 import "./assets.css"
 
-// Keep the rules engine on the server. Attack rolls take their visuals from actions in play.
+// Keep the rules engine on the server. Only the coverage filter needs the list of attack spells.
 const attackSpellIds = spells.filter(attacksWhenCast).map((spell) => spell.id)
 
 const LIBRARY_BANNER = {

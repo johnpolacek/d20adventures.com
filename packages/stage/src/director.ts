@@ -165,7 +165,7 @@ export interface ComposeContext {
 
 const DEG = Math.PI / 180
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
-const fovFor = (half: number, far: number) => clamp((2 * Math.atan(half / Math.max(0.5, far))) / DEG, 18, 70)
+const fovFor = (half: number, far: number, max = 70) => clamp((2 * Math.atan(half / Math.max(0.5, far))) / DEG, 18, max)
 // Someone much taller than a person, to be looked up at: a beast, an ogre, a drake.
 const big = (c: Pick<CastMember, "height" | "voice">) => c.height >= 2.3 || c.voice === "beast"
 
@@ -257,7 +257,7 @@ function overShoulder(from: CastMember, to: CastMember, side: number, ctx: Compo
 // Side on to two people, both in the picture: the line between them runs across the frame.
 // Indoors the wide spot can be through a wall: the other side, then nearer with a wider lens, takes the first spot
 // with nothing solid between it and either of them.
-function profile(a: CastMember, b: CastMember, side: number, lift = 0, ctx?: ComposeContext): StagingShot {
+function profile(a: CastMember, b: CastMember, side: number, ctx?: ComposeContext, spell = false): StagingShot {
   const d = Math.hypot(b.x - a.x, b.z - a.z)
   const mx = (a.x + b.x) / 2
   const mz = (a.z + b.z) / 2
@@ -267,11 +267,12 @@ function profile(a: CastMember, b: CastMember, side: number, lift = 0, ctx?: Com
   const tall = Math.max(a.height, b.height)
   // No farther off than a set's camera can usually stand: a lens that has to be wider is wider.
   const off = Math.min(7.5, Math.max(3.2, d * 0.85 + 2.2 + tall * 0.4))
-  const half = (d / 2 + 1 + tall * 0.2) / 1.6
+  // A spell needs room for the circle at the feet and the seal above the head.
+  const half = Math.max((d / 2 + 1 + tall * 0.2) / 1.6, spell ? tall / 2 + 0.68 : 0)
   const shot = (s: number, o: number): { position: [number, number, number]; target: [number, number, number]; fov: number } => ({
-    position: [mx - dz * o * s, my + 1.45 + lift, mz + dx * o * s],
-    target: [mx, my + Math.min(1.2, tall * 0.55), mz],
-    fov: fovFor(half, o),
+    position: [mx - dz * o * s, my + (spell ? 1.75 : 1.45), mz + dx * o * s],
+    target: [mx, my + Math.min(1.2, tall * 0.55) + (spell ? 0.35 : 0), mz],
+    fov: fovFor(half, o, spell ? 88 : 70),
   })
   const clear = ctx?.clear
   const sees = ctx?.sees
@@ -284,7 +285,9 @@ function profile(a: CastMember, b: CastMember, side: number, lift = 0, ctx?: Com
     if (sees && !sees(cand, tall, [a, b])) continue
     return cand
   }
-  return shot(side, off)
+  // In a tight cabin clearView pulls the lens inside. Start with the near lens
+  // so the move still fits the spell and both figures.
+  return shot(side, spell ? Math.min(off, 1.8) : off)
 }
 
 const apart = (a: CastMember, b: CastMember) => Math.hypot(b.x - a.x, b.z - a.z)
@@ -294,7 +297,7 @@ function twoShot(actor: CastMember, target: CastMember, side: number, variant: n
   const forward = () => overShoulder(actor, target, side, ctx, tight)
   const reverse = () => overShoulder(target, actor, -side, ctx, false)
   const [first, second] = variant % 2 === 0 ? [forward, reverse] : [reverse, forward]
-  return first() ?? second() ?? (apart(actor, target) < 7 ? profile(actor, target, side, 0, ctx) : (on(target, "medium", side) as StagingShot))
+  return first() ?? second() ?? (apart(actor, target) < 7 ? profile(actor, target, side, ctx) : (on(target, "medium", side) as StagingShot))
 }
 
 // An entrance walked for at least this many seconds is a prowl, shot as one long move.
@@ -395,7 +398,7 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
       }
       if (m.outcome === "miss" || m.outcome === "fumble")
         // Side on, so the dodge reads across the frame, when they stand close enough to share it.
-        return take(apart(actor, target) < 7 ? profile(actor, target, s, 0, ctx) : twoShot(actor, target, s, 1, ctx, false), m.outcome === "fumble" ? "fumble" : "miss", {
+        return take(apart(actor, target) < 7 ? profile(actor, target, s, ctx) : twoShot(actor, target, s, 1, ctx, false), m.outcome === "fumble" ? "fumble" : "miss", {
           duration: 1100,
           ease: "snap",
           follow,
@@ -444,7 +447,7 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
           move: { push: 0.1, rise: 0.3, seconds: 5 },
           impact: { shake: hard ? 0.8 : 0.45, punch: hard ? 0.5 : 0.2, on: "land" },
         })
-      return take(apart(actor, target) < 7 ? profile(actor, target, s, 0.3, ctx) : twoShot(actor, target, s, v, ctx, false), "spell across", {
+      return take(apart(actor, target) < 7 ? profile(actor, target, s, ctx, true) : twoShot(actor, target, s, v, ctx, false), "spell across", {
         duration: 1000,
         ease: "snap",
         follow: [actor.id, target.id],

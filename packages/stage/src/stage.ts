@@ -1,3 +1,4 @@
+import type { SpellSignature } from "./spell-traces"
 import * as THREE from "three"
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
@@ -2752,7 +2753,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const c = this.member(id)
     const at = new THREE.Vector3()
     const source = () => at.set(c.x, (c.y ?? 0) + c.height * 0.62, c.z)
-    return { at: source(), id, floor: c.y ?? 0, source: track ? source : undefined }
+    return { at: source(), id, floor: c.y ?? 0, height: c.height, source: track ? source : undefined }
   }
   private endOf(ref: string | [number, number]): EffectEnd {
     if (typeof ref === "string" && this.cast.some((c) => c.id === ref)) return this.chest(ref)
@@ -2771,7 +2772,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     from: string,
     to?: string | [number, number],
     element?: Element,
-    { miss = false, outcome, using, darts }: { miss?: boolean; outcome?: "crit" | "fumble"; using?: string; darts?: string[] } = {}
+    { miss = false, outcome, using, darts, signature }: { miss?: boolean; outcome?: "crit" | "fumble"; using?: string; darts?: string[]; signature?: SpellSignature } = {}
   ): Promise<void> {
     if (!this.motion) return
     const gen = this.effectGen
@@ -2795,7 +2796,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (crit) this.reeling.set(to, from)
     // A figure that casts a sling lets fly a stone where an arrow would fly, and one that throws, a knife.
     const shot = move !== null && SLUNG[move] !== undefined ? "stone" : kinds[0] === "throw" ? "knife" : undefined
-    await this.fire(kind, from, to, element, { miss, shot, cast: move !== null && !WEAPON_MOVES.includes(kinds[0]), darts })
+    await this.fire(kind, from, to, element, { miss, shot, cast: move !== null && !WEAPON_MOVES.includes(kinds[0]), darts, signature })
     if (crit) this.reeling.delete(to)
     if (this.effectGen !== gen || this.lifecycle.isDisposed) return
     const stumble = miss && outcome === "fumble" ? this.models.moveFor(from, "stumble") : null
@@ -2815,7 +2816,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
   private fire(
     kind: EffectKind, from: string, to: string | [number, number] | undefined, element: Element | undefined,
-    { miss, shot, cast, darts }: { miss: boolean; shot?: Shot; cast: boolean; darts?: string[] }
+    { miss, shot, cast, darts, signature }: { miss: boolean; shot?: Shot; cast: boolean; darts?: string[]; signature?: SpellSignature }
   ): Promise<void> {
     // A spell a figure has just cast flies from the hand it cast with.
     const aim = to === undefined ? undefined : this.endOf(to).at
@@ -2839,7 +2840,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
           .setY((end.floor ?? 0) + (end.at.y - (end.floor ?? 0)) * 0.8),
       }
     }
-    return this.effects.play(kind, start, end, element, shot)
+    return this.effects.play(kind, start, end, element, shot, signature)
   }
   // An object in a cast member's hand, handed to another when there is a receiver. As a film shows it, with no flight
   // through the air: the giver holds it out, the camera cuts to the receiver with it in their hand, and they bring it

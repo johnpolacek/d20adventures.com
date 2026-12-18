@@ -17,6 +17,7 @@ Written 2026-11-14, brought up to date 2026-11-15, the second time after The Mid
 | What a figure holds | `packages/stage/src/figures/props.ts`, re-exported by `asset-library/props.ts` | yes |
 | A look played in the game | `asset-library/play.ts`. Who stands as which figure: `packages/stage/src/stagings/<adventure>/figures.json`. How each moves: `motion` in its `figure.json` | yes |
 | Modelled trees for a look | `asset-library/trees.ts`, files in `public/stage/trees` | yes |
+| Spell effects | `packages/gm-core/src/story/spell-visual.ts`, `packages/stage/src/spell-traces.ts`, `public/effects/`. [Review and capture instructions](scorecards/spell-effects.md) | yes |
 | Scorecards | `asset-library/scorecards/` | yes |
 | The page | `asset-library/ui/library.tsx`, shown at `/settings/<setting>/assets` | yes |
 | What the page lists | `asset-library/library.ts` | yes |

@@ -31,6 +31,7 @@
  */
 
 import * as THREE from "three"
+import { warmSpellTraces } from "./spell-traces"
 import { RestingGroup } from "./three-kit"
 import type { Element } from "./effects"
 import type { TierName } from "./quality"
@@ -2420,7 +2421,8 @@ export function createSpellWarmup(): WarmupPack {
   const dart = createDart(p)
   dart.mesh.scale.setScalar(0)
   dart.mesh.frustumCulled = false
-  group.add(dart.mesh)
+  const traces = warmSpellTraces()
+  group.add(dart.mesh, traces)
   lance.mesh.scale.setScalar(0.0001)
   lance.mesh.position.set(0, -100, 0)
   lance.mesh.frustumCulled = false
@@ -2445,6 +2447,8 @@ export function createSpellWarmup(): WarmupPack {
       slash.dispose()
       lance.dispose()
       dart.dispose()
+      traces.geometry.dispose()
+      traces.material.dispose()
       warmupRefs = Math.max(0, warmupRefs - 1)
       if (warmupRefs === 0) {
         sharedBoltGeo?.dispose()

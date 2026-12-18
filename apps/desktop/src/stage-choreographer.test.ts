@@ -832,3 +832,55 @@ test("standard encounters open and pause on their wide staging shot before slowl
     c.dispose()
   }
 })
+
+test("a spell attack uses its rules visual and target once, even with a different effect in the reply or result", () => {
+  const by = { step: "roll", character: "lyra" } as const
+  const roll = {
+    kind: "roll",
+    by,
+    character: "lyra",
+    name: "Lyra",
+    check: "Ray of Frost",
+    spell: "Ray of Frost",
+    attack: { target: "guard" },
+    natural: 1,
+    total: 4,
+    dc: 14,
+    success: false,
+  } as const
+  const action = { kind: "action", actor: "lyra", text: "A spell.", effect: { kind: "bolt", element: "fire" }, by } as const
+  const reply = { ...action, by: { ...by, step: "reply" } } as const
+  for (const beats of [[roll], [reply, roll], [reply, roll, action], [roll, action]]) {
+    const staged = stageEffects(
+      beats.map((beat) => ({ text: "", beats: [beat] })),
+      { _id: "turn", characters: [] },
+      () => 0
+    )
+    const effects = [...staged.values()].flat()
+    assert.equal(effects.length, 1)
+    const [fx] = effects
+    assert.deepEqual(fx.beat.effect, { kind: "beam", element: "frost" })
+    assert.equal(fx.key, "turn:0:fx")
+    assert.equal(fx.spell, "ray-of-frost")
+    assert.equal(fx.beat.target, "guard")
+    assert.equal(fx.miss, true)
+    assert.equal(fx.outcome, "fumble")
+  }
+  const rays = ["one", "two", "three"].map((target) => ({ ...roll, spell: "Scorching Ray", attack: { target } }))
+  const staged = stageEffects(
+    rays.map((beat) => ({ text: "", beats: [beat] })),
+    undefined,
+    () => 0
+  )
+  assert.deepEqual(
+    [...staged.values()].flat().map((fx) => [fx.spell, fx.beat.target]),
+    rays.map((r) => ["scorching-ray", r.attack.target])
+  )
+  for (const beat of [
+    { ...roll, attack: undefined },
+    { ...roll, spell: undefined },
+    { ...roll, spell: "Unlisted" },
+  ]) {
+    assert.equal(stageEffects([{ text: "", beats: [beat] }], undefined, () => 0).size, 0)
+  }
+})

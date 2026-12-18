@@ -31,6 +31,7 @@ export function EffectTile({ card, onClick }: { card: EffectCard; onClick: () =>
         <span className="up-lib-card-sub capitalize">
           {swatch(card.element)}
           {card.element ?? "Steel"} · {card.spell ? card.kind : card.group}
+          {card.spell && (card.level ? ` · Level ${card.level}` : " · Cantrip")}
         </span>
         <span className="up-lib-card-sub up-lib-fx-description mt-1">{card.description}</span>
       </span>
@@ -40,15 +41,17 @@ export function EffectTile({ card, onClick }: { card: EffectCard; onClick: () =>
 
 const filters = {
   all: "All spells",
-  explicit: "By spell",
-  default: "Default",
+  explicit: "Authored",
   missing: "Missing",
   attack: "Attack rolls",
-  unfeatured: "No preset",
 }
 export type CoverageFilter = keyof typeof filters
 export function coverageFilter(value?: string): CoverageFilter {
   return value && Object.hasOwn(filters, value) ? (value as CoverageFilter) : "all"
+}
+
+export function filterCoverage(results: typeof spellCoverage, key: CoverageFilter, attackSpellIds: string[]) {
+  return results.filter((s) => key === "all" || (key === "attack" ? attackSpellIds.includes(s.id) : s.mapping === key))
 }
 
 export function SpellCoverage({
@@ -66,8 +69,7 @@ export function SpellCoverage({
   select: (filter: CoverageFilter) => void
   preview: (card: EffectCard) => void
 }) {
-  const rows = (key: CoverageFilter) =>
-    results.filter((s) => key === "all" || (key === "attack" ? attackSpellIds.includes(s.id) : key === "unfeatured" ? !s.featured : s.mapping === key))
+  const rows = (key: CoverageFilter) => filterCoverage(results, key, attackSpellIds)
   const visible = rows(filter)
   return (
     <section>
@@ -79,13 +81,6 @@ export function SpellCoverage({
           </Button>
         ))}
       </div>
-      <p className="up-meta mt-3">
-        {filter === "attack"
-          ? "Attack rolls use the action’s effect in play. These previews show the spell lookup."
-          : filter === "unfeatured"
-            ? "These spells have no featured card in the gallery."
-            : "Some spells have an effect chosen by name. The rest use a default based on healing, damage or school."}
-      </p>
       {visible.length === 0 ? (
         <p className="up-meta mt-5" role="status">
           {filter === "missing" && !searching ? "Every SRD spell has a visual mapping." : "No spells match these filters."}
@@ -100,14 +95,14 @@ export function SpellCoverage({
                 <th>Effect</th>
                 <th className="hidden sm:table-cell">Mapping</th>
                 <th className="hidden lg:table-cell">In play</th>
-                <th className="hidden lg:table-cell">Preset</th>
+                <th className="hidden lg:table-cell">Motion</th>
                 <th>
                   <span className="sr-only">Preview</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {visible.map(({ id, name, school, level, card, mapping, featured }) => (
+              {visible.map(({ id, name, school, level, card, mapping }) => (
                 <tr key={id}>
                   <td>
                     <strong>{name}</strong>
@@ -130,7 +125,7 @@ export function SpellCoverage({
                   </td>
                   <td className="hidden sm:table-cell">{filters[mapping]}</td>
                   <td className="hidden lg:table-cell">{attackSpellIds.includes(id) ? "Attack roll" : "Cast"}</td>
-                  <td className="hidden lg:table-cell">{featured ? "Yes" : "No"}</td>
+                  <td className="hidden capitalize lg:table-cell">{card?.signature?.motion}</td>
                   <td>
                     {card && (
                       <Button variant="plain" className="up-btn is-xs" aria-label={`Preview ${name}`} onClick={() => preview(card)}>
@@ -153,9 +148,11 @@ export function EffectsRoom({
   home,
   propsFiles,
   params,
-  attack,
+  sequence,
+  choose,
 }: {
-  attack: boolean
+  sequence: EffectCard[]
+  choose: (card: EffectCard) => void
   card: EffectCard
   home: string
   propsFiles: string
@@ -175,7 +172,14 @@ export function EffectsRoom({
   const { kind } = card
   const canSelf = ["inspect", "sense", "aura", "sparkles", "mist", "burst"].includes(kind)
   const base = effectCards.find((c) => !c.spell && c.kind === kind)!
-  const examples = spellCoverage
+  const index = sequence.indexOf(card)
+  const step = (offset: number) => {
+    const next = sequence[(index + offset + sequence.length) % sequence.length]
+    setElement(next.element)
+    setSelf(false)
+    choose(next)
+  }
+  const examples = card.spell ? [] : spellCoverage
     .filter((s) => s.id !== card.spell && s.card?.kind === kind && s.card.element === element && s.card.darts === card.darts)
     .slice(0, 6)
     .map((s) => s.name)
@@ -196,7 +200,7 @@ export function EffectsRoom({
     if (self && canSelf) query.set("target", "self")
     if (shot && kind === "arrow") query.set("shot", shot)
     history.replaceState(null, "", `${home}?${query}`)
-    room.current?.configure({ kind, darts: card.darts, element, tier, beforeVfx, self: canSelf && self, shot, loop, sound })
+    room.current?.configure({ kind, signature: card.signature, darts: card.darts, element, tier, beforeVfx, self: canSelf && self, shot, loop, sound })
   }, [card, home, beforeVfx, kind, canSelf, self, shot, tier, element, loop, sound, tone.aces])
   return (
     <>
@@ -274,9 +278,15 @@ export function EffectsRoom({
       <div className="up-lib-panel absolute right-3 w-64">
         <div className="up-lib-title">{card.name}</div>
         <div>{card.description}</div>
-        {attack && <div>Attack rolls use the effect from the action in play. This preview uses the spell lookup.</div>}
+        {index >= 0 && sequence.length > 1 && (
+          <div className="flex items-center justify-between gap-1">
+            <Button variant="plain" className="up-btn is-xs" onClick={() => step(-1)}>Previous</Button>
+            <span className="tabular-nums">{index + 1} / {sequence.length}</span>
+            <Button variant="plain" className="up-btn is-xs" onClick={() => step(1)}>Next</Button>
+          </div>
+        )}
         {error && <div role="alert">{error}</div>}
-        {examples.length > 0 && <div className="opacity-75">Other spells with this effect include {examples.join(", ")}.</div>}
+        {examples.length > 0 && <div className="opacity-75">Spells using this base effect include {examples.join(", ")}.</div>}
       </div>
     </>
   )

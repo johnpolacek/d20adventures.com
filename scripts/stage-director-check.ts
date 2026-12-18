@@ -140,6 +140,19 @@ check("a spell across a cabin keeps the camera inside its walls", () => {
   const t = compose(plan!, { cast, clear: (_from, at) => Math.abs(at.x) < 2 })
   assert.ok(t && "position" in t.shot && Math.abs(t.shot.position[0]) < 2)
 })
+check("a spell in a cabin keeps the seal in view when the walls rule out every side shot", () => {
+  const [plan] = planTakes([{ kind: "spell", actor: "hero", target: "foe", outcome: "hit" }], "t")
+  const t = compose(plan!, { cast: [member("hero", 0, 0, 0), member("foe", 0, 1.7, Math.PI, 1.92)], sees: () => false })
+  assert.ok(t && "position" in t.shot)
+  const { position, target, fov } = t.shot
+  assert.ok(Math.abs(position[0]) <= 1.8)
+  const lens = new THREE.PerspectiveCamera(fov, 1.6, 0.1, 50)
+  lens.position.set(...position)
+  lens.lookAt(...target)
+  lens.updateMatrixWorld()
+  const seal = new THREE.Vector3(0, 1.92 + 0.35 + 0.33, 1.7).project(lens)
+  assert.ok(Math.abs(seal.x) < 1 && Math.abs(seal.y) < 1)
+})
 check("a spell at a mark frames the caster and the crate from a clear side", () => {
   const [plan] = planTakes([{ kind: "spell", actor: "lyra", point: [5.2, -1.3], outcome: "hit" }], "pier")
   const t = compose(plan!, {

@@ -19,7 +19,7 @@ export interface MomentContext {
   arriving: (paragraph: number) => { cast: string; from: readonly [number, number]; home: readonly [number, number]; speed?: number } | undefined
   // The effects the host plays in this paragraph, by cast id: an attack in a hero's reply plays after the roll that
   // decides it, so often a paragraph later than the words.
-  effects: (paragraph: number) => { actor: string; target?: string; point?: [number, number]; spell?: string; kind: EffectKind; miss: boolean }[]
+  effects: (paragraph: number) => { actor: string; target?: string; point?: [number, number]; spell?: string; kind: EffectKind; miss: boolean; outcome?: "crit" | "fumble" }[]
   // The heroes' cast members, for the view that opens an encounter.
   party: string[]
 }
@@ -84,7 +84,7 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
         const roll = lastRollByActor.get(fx.actor)
         const outcome: Outcome = fx.miss ? (roll?.natural === 1 ? "fumble" : "miss") : roll?.attack?.critical ? "crit" : "hit"
         const { actor, target, kind } = fx
-        if (fx.spell) return { kind: "spell", actor, target, point: fx.point, outcome: "hit" }
+        if (fx.spell) return { kind: "spell", actor, target, point: fx.point, outcome: fx.outcome ?? (fx.miss ? "miss" : "hit") }
         if (target && (kind === "slash" || kind === "impact" || kind === "arrow")) return { kind: "strike", actor, target, outcome, ranged: kind === "arrow" }
         if (target && (kind === "bolt" || kind === "beam")) return { kind: "spell", actor, target, outcome }
         return { kind: "spell", actor, target, area: true, outcome }

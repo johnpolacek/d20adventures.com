@@ -37,8 +37,8 @@ import { EARLIER_LOOKS } from "../looks-earlier"
 import { paintedDays } from "../paintings"
 import { hasIso } from "../scene"
 import type { Character, Figure, Library, Picture, Place, Prop, Sound } from "../types"
-import { effectCard, effectCards, effectGroups, spellCoverage, type EffectCard } from "../effects"
-import { coverageFilter, EffectTile, EffectsRoom, SpellCoverage } from "./effects-room"
+import { effectCard, effectCards, effectGroups, matchesEffect, spellCoverage, type EffectCard } from "../effects"
+import { coverageFilter, filterCoverage, EffectTile, EffectsRoom, SpellCoverage } from "./effects-room"
 import { PropRoom } from "./prop-room"
 import { attachOrbitKeys } from "./orbit-keys"
 import { type Nav, Scene } from "./scene"
@@ -1623,8 +1623,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
   const shownCharacters = characters.filter((c) => (!only || c.figure) && (!words || `${c.name} ${c.role} ${c.id} ${versionsOf(c).map((f) => `${f.id} ${f.source.generator}`).join(" ")}`.toLowerCase().includes(words)))
   const shownPlaces = places.filter((p) => (!only || p.variants.some((v) => hasIso(v.key, v.room))) && (!words || `${p.title} ${p.variants.map((v) => v.key).join(" ")}`.toLowerCase().includes(words)))
   const matchingSpells = tab === "effects" ? spellCoverage.filter((s) => s.keywords.includes(words)) : []
-  const match = group === "all" && words && matchingSpells.length === 1 && !matchingSpells[0].featured ? matchingSpells[0].card : undefined
-  const shownEffects = effectCards.filter((c) => !words || [c.name, c.kind, c.element, c.spell, c.group, ...c.examples].join(" ").toLowerCase().includes(words))
+  const shownEffects = tab === "effects" ? effectCards.filter(c => matchesEffect(c, words)) : []
   const shownProps = props.filter((p) => !words || `${p.name} ${p.id} ${p.kind} ${p.notes ?? ""} ${p.builder ?? ""}`.toLowerCase().includes(words))
   const shownPictures = pictures.filter((p) => !words || `${p.title} ${p.kind} ${p.of ?? ""}`.toLowerCase().includes(words))
   const shownSounds = sounds.filter((s) => !words || `${s.id} ${s.kind} ${s.use ?? ""} ${s.source?.name ?? ""}`.toLowerCase().includes(words))
@@ -1642,6 +1641,9 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
   // What a tab files its cards under: an adventure for characters and places, a kind for props, pictures and sounds.
   const filed = tab === "effects" ? effectGroups : tab === "props" ? propKinds : tab === "images" ? kinds : tab === "sounds" ? soundKinds : groups
   const sections = filed.filter((g) => (group === "all" || group === g) && inGroup(g) > 0)
+  const spellSequence = group === "spells"
+    ? filterCoverage(matchingSpells, coverage, attackSpellIds).flatMap(s => s.card ?? [])
+    : sections.flatMap(g => shownEffects.filter(c => c.group === g && c.spell))
   const total = tab === "effects" ? shownEffects.length : tab === "characters" ? shownCharacters.length : tab === "environments" ? shownPlaces.length : tab === "props" ? shownProps.length : tab === "sounds" ? shownSounds.length : shownPictures.length
   const groupName = (g: string) => (tab === "effects" || tab === "props" || tab === "images" || tab === "sounds" ? g : g === "heroes" ? "Player Heroes" : g === "unused" ? "Not in a Scene" : named(g))
   // An adventure's places in the order the story reaches them, a run for each chapter.
@@ -1806,7 +1808,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
               ) : "place" in open ? (
                 <PlaceView place={open.place} params={asked} />
               ) : "effect" in open ? (
-                <EffectsRoom attack={attackSpellIds.includes(open.effect.spell ?? "")} card={open.effect} home={config.home} propsFiles={propsFiles} params={asked} />
+                <EffectsRoom sequence={spellSequence} choose={effect => setOpen({ effect })} card={open.effect} home={config.home} propsFiles={propsFiles} params={asked} />
               ) : "prop" in open ? (
                 <PropRoom prop={open.prop} home={config.home} propsFiles={propsFiles} params={asked} />
               ) : (
@@ -1877,14 +1879,6 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
 
           {tab === "effects" && group === "spells" && (
             <SpellCoverage results={matchingSpells} searching={!!words} attackSpellIds={attackSpellIds} filter={coverage} select={setCoverage} preview={(effect) => view({ effect })} />
-          )}
-          {match && (
-            <section>
-              <h2 className="up-label">Matching spell</h2>
-              <button type="button" className="up-btn" onClick={() => view({ effect: match })}>
-                Preview {match.name} · {match.element} {match.kind}
-              </button>
-            </section>
           )}
           {sections.map((g) => (
             <section key={g}>

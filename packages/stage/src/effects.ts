@@ -25,6 +25,7 @@ import {
   type ShardSeed,
   type WarmupPack,
 } from "./spell-vfx"
+import { boltWake, spellTraces, type SpellSignature } from "./spell-traces"
 import type { Surface } from "./surface"
 import type { OpticalImpactPulse } from "./render/impact-pass"
 
@@ -67,6 +68,8 @@ export interface EffectEnd {
   hand?: boolean
   source?: () => THREE.Vector3 | null
   floor?: number
+  // A cast member’s height above the floor, so a seal can clear their face.
+  height?: number
 }
 // What the effects do, for a host that sounds them: an effect starting, a missile landing (`struck` when it lands on
 // someone), an object taken in hand, a sound the story names (`near`: how far from the camera, in metres, when it
@@ -293,9 +296,28 @@ export class Effects {
 
   // ── Effects ──
   // `shot`: what an arrow's flight carries instead, a stone from a sling or a thrown knife (stage.ts).
-  async play(kind: EffectKind, from: EffectEnd, to: EffectEnd | undefined, element?: Element, shot?: Shot): Promise<void> {
+  async play(kind: EffectKind, from: EffectEnd, to: EffectEnd | undefined, element?: Element, shot?: Shot, signature?: SpellSignature): Promise<void> {
+    if (this.disposed) return
+    const base = this.playBase(kind, from, to, element, shot, signature)
+    if (!signature || signature.motion === "scan" || signature.motion === "darts") return base
+    const target = { ...(to ?? from), floor: to?.floor ?? from.floor ?? 0 }
+    const traces = spellTraces(signature, from, target, element ?? "arcane", this.host.camera, this.tier === "mobile")
+    const delay = kind === "bolt" ? Math.max(0.22, from.at.distanceTo(target.at) / 14.5) : kind === "beam" ? 0.15 : 0
+    const duration = kind === "burst" || kind === "slash" || kind === "impact" ? 1.05 : kind === "mist" ? 2.2 : 1.65
+    const wake = kind === "bolt" ? boltWake(from, target, element ?? "arcane", delay) : undefined
+    const ink = this.add(delay + duration, wake ? [traces.root, wake.mesh] : [traces.root], (t) => {
+      wake?.update(t * (delay + duration))
+      const age = (t * (delay + duration) - delay) / duration
+      traces.root.visible = age > 0
+      if (traces.root.visible) traces.update(Math.min(1, age))
+    })
+    await Promise.all([base, ink])
+  }
+
+  private async playBase(kind: EffectKind, from: EffectEnd, to: EffectEnd | undefined, element: Element | undefined, shot: Shot | undefined, signature?: SpellSignature): Promise<void> {
     if (this.disposed) return
     const target = { ...(to ?? from), floor: to?.floor ?? from.floor ?? 0 }
+    const stone = element === "nature" && signature?.mark === "mountain"
     const flies = kind === "arrow" ? shot : undefined
     const panAt = kind === "arrow" || kind === "bolt" || kind === "aura" || kind === "sparkles" ? from.at : target.at
     this.host.event?.({ type: "effect", kind, element, phase: "start", struck: !!target.id, ...this.soundPosition(panAt), ...(flies ? { shot: flies } : {}) })
@@ -314,10 +336,12 @@ export class Effects {
         await this.beam(from, target, element)
         return
       case "burst":
-        await this.burst(target, element)
+        if (stone) await this.impact(target, undefined, 1.3, "#ffd28c")
+        else await this.burst(target, element)
         return
       case "aura":
-        await this.aura(target, element)
+        if (stone) await this.impact(target, undefined, 0.75, "#ffd28c")
+        else await this.aura(target, element, !!signature)
         return
       case "sparkles":
         await this.sparkles(target, element)
@@ -329,7 +353,7 @@ export class Effects {
         await this.impact(target, element)
         return
       case "mist":
-        await this.mist(target, element)
+        await this.mist(target, element, !!signature)
         return
     }
   }
@@ -1521,7 +1545,7 @@ export class Effects {
   }
 
   // Elemental aura: clockwise procedural ground sigil, Fresnel streaming energy veil, and orbiting GPU motes.
-  private aura(at: EffectEnd, element?: Element) {
+  private aura(at: EffectEnd, element?: Element, signed = false) {
     const el: Element = element ?? "radiant"
     const pal = paletteOf(el)
     const color = effectColor(element, "radiant")
@@ -1622,7 +1646,7 @@ export class Effects {
           rot: s * 0.55,
           heat: 0.85,
         })
-        veil.update(s, k * pulse)
+        veil.update(s, k * pulse * (signed ? 0.2 : 1))
         cloud.update(s, { alpha: fade(t, 0.1, 0.72), viewportH: this.viewportH })
 
         if (auraArc) {
@@ -1814,8 +1838,7 @@ export class Effects {
 
   // Hit & finishing-blow burst (adapted from The Lost Storm death-bursts.ts + ground-light.ts, MIT):
   // directional debris spray + rising wisps/embers + expanding organic ground glow ring + flash light.
-  private impact(at: EffectEnd, element?: Element, scale = 1) {
-    const color = effectColor(element, "steel")
+  private impact(at: EffectEnd, element?: Element, scale = 1, flash = effectColor(element, "blood")) {
     const center = at.at.clone()
     const D = 0.85
     const disposers: (() => void)[] = []
@@ -1914,7 +1937,7 @@ export class Effects {
       disposers.push(() => part.dispose())
     }
 
-    if (at.id) this.host.hit(at.id, element ? color : COLORS.blood, scale)
+    if (at.id) this.host.hit(at.id, flash, scale)
     this.host.impact?.({
       worldPos: center,
       duration: 0.42,
@@ -1944,7 +1967,7 @@ export class Effects {
   }
 
   // Elemental mist: noise-eroded volumetric puffs (premultiplied so shadow/smoke actually darken) + elemental accents.
-  private mist(at: EffectEnd, element?: Element) {
+  private mist(at: EffectEnd, element?: Element, signed = false) {
     const pal = element ? paletteOf(element) : FOG_PALETTE
     const color = element ? effectColor(element) : "#c9ccd2"
     const D = 2.5
@@ -2006,7 +2029,7 @@ export class Effects {
       curl: 0.35,
       emissive: element === "shadow" ? 1.45 : element ? 1.5 : 0.6,
       useFireRamp: element === "fire",
-      puffOpacity: element === "shadow" ? 0.64 : darkMist ? 0.58 : element === "frost" ? 0.5 : 0.44,
+      puffOpacity: signed ? 0.19 : element === "shadow" ? 0.64 : darkMist ? 0.58 : element === "frost" ? 0.5 : 0.44,
       smokeDarken: darkMist,
       renderOrder: 7,
     })

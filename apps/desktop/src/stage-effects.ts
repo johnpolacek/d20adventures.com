@@ -1,5 +1,5 @@
 import type { ActionBeat, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
-import { spellVisualEffect } from "@d20/gm-core/story/spell-visual"
+import { rolledSpellId, spellVisualEffect } from "@d20/gm-core/story/spell-visual"
 import type { StagedEffectEntry } from "./stage-choreographer"
 
 // What labelled paragraphs do on stage: effects and objects, each played once when its paragraph is first read.
@@ -22,13 +22,13 @@ export function stageEffects(
   const outcomeOf = (roll: RollBeat) => (roll.success && roll.attack?.critical ? "crit" : !roll.success && roll.natural === 1 ? "fumble" : undefined)
   // Where a beat's effect plays, whether it misses, and what the actor's own roll made it with (a weapon or a
   // spell, which picks the figure's move): undefined when it does not play yet, or not at all.
-  const effectAt = (beat: Extract<StoryBeat, { kind: "action" }>, at: number, i: number): (Pick<Entry, "miss" | "outcome" | "using"> & { at: number }) | undefined => {
+  const effectAt = (beat: Extract<StoryBeat, { kind: "action" }>, at: number, i: number): (Pick<Entry, "miss" | "outcome" | "using"> & { at: number; roll?: RollBeat }) | undefined => {
     let j = i - 1
     while (j >= 0 && same(all[j].beat, beat) && all[j].beat.kind !== "roll") j--
     const before = j >= 0 && same(all[j].beat, beat) ? all[j].beat : undefined
     if (before?.kind === "roll")
       return before.character === beat.actor
-        ? { at, miss: !before.success, outcome: outcomeOf(before), using: before.spell ?? before.check }
+        ? { at, miss: !before.success, outcome: outcomeOf(before), roll: before, using: before.spell ?? before.check }
         : { at, miss: before.character === beat.target && before.success }
     if (beat.by.step !== "reply") return { at, miss: false }
     let k = i + 1
@@ -54,7 +54,7 @@ export function stageEffects(
         const o = all[m].beat
         if (o.kind === "action" && o.actor === beat.actor && o.effect) return undefined
       }
-      return { at: all[k + 1]?.at ?? all[k].at, miss: !roll.success, outcome: outcomeOf(roll), using: roll.spell ?? roll.check }
+      return { at: all[k + 1]?.at ?? all[k].at, miss: !roll.success, outcome: outcomeOf(roll), roll, using: roll.spell ?? roll.check }
     }
     // A roll the player has still to make decides it later.
     if (k >= all.length && turn?.characters.find((c) => c.id === beat.actor)?.rollRequired) return undefined
@@ -62,11 +62,17 @@ export function stageEffects(
   }
   // Prefer the resolved cast. Reuse a matching reply's key if it played before the result arrived.
   // A different hero can answer in between. A new reply or attack by this hero ends the match.
+  const attacks = new Map<RollBeat, number>()
   const pending = new Map<string, number>()
   const replies = new Map<number, number>()
   const replaced = new Set<number>()
   for (const [i, { beat }] of all.entries()) {
-    if (beat.kind === "reply" || (beat.kind === "roll" && beat.attack)) pending.delete(beat.character)
+    if (beat.kind === "roll" && beat.attack) {
+      // A late action and a roll-only preview refer to the same cast.
+      attacks.set(beat, pending.get(beat.character) ?? i)
+      pending.delete(beat.character)
+    }
+    if (beat.kind === "reply") pending.delete(beat.character)
     if (beat.kind === "action" && beat.by.step === "reply" && beat.effect && !["arrow", "slash", "impact"].includes(beat.effect.kind)) pending.set(beat.actor, i)
     if (beat.kind !== "feature" || !spellVisualEffect(beat.spell)) continue
     const reply = pending.get(beat.character)
@@ -75,6 +81,9 @@ export function stageEffects(
     replies.set(i, reply)
     replaced.add(reply)
   }
+  // A spell attack is recorded once per ray, including misses. Prefer the action’s
+  // sentence for timing but use the rules roll for the target and the spell.
+  const shown = new Set<RollBeat>()
   for (const [i, { beat, at }] of all.entries()) {
     const key = `${turn?._id}:${i}`
     if (beat.kind === "feature") {
@@ -91,7 +100,29 @@ export function stageEffects(
     if (beat.kind !== "action") continue
     if (beat.object) add(at, at, { key: `${key}:own`, beat, effect: false, miss: false })
     const fx = beat.effect && !replaced.has(i) ? effectAt(beat, at, i) : undefined
-    if (fx) add(fx.at, at, { key: `${key}:fx`, beat, effect: true, miss: fx.miss, outcome: fx.outcome, using: fx.using })
+    if (!fx) continue
+    const roll = fx.roll
+    const spell = roll?.attack ? rolledSpellId(roll.spell) : undefined
+    const effect = spellVisualEffect(spell)
+    let action = beat
+    if (roll?.attack && effect) {
+      if (shown.has(roll)) continue
+      shown.add(roll)
+      action = { ...beat, effect, target: roll.attack.target }
+    }
+    const index = spell && roll ? attacks.get(roll) ?? i : i
+    add(fx.at, at, { key: `${turn?._id}:${index}:fx`, beat: action, spell, effect: true, miss: fx.miss, outcome: fx.outcome, using: fx.using })
+  }
+  // A terse outcome or a multi-ray cast may have no action for a given roll.
+  for (const [i, { beat, at }] of all.entries()) {
+    if (beat.kind !== "roll" || !beat.attack || shown.has(beat)) continue
+    const spell = rolledSpellId(beat.spell)
+    const effect = spellVisualEffect(spell)
+    if (!effect) continue
+    const action: ActionBeat = { kind: "action", by: beat.by, actor: beat.character, target: beat.attack.target, text: beat.check, effect }
+    const next = all[i + 1]
+    const playAt = next && same(next.beat, beat) && next.beat.kind !== "roll" ? next.at : at
+    add(playAt, at, { key: `${turn?._id}:${attacks.get(beat)}:fx`, beat: action, spell, effect: true, miss: !beat.success, outcome: outcomeOf(beat), using: beat.spell })
   }
   return out
 }

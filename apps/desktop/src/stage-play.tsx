@@ -1272,9 +1272,9 @@ export function StagePlay(props: {
         return e && from && home ? { cast: e.cast, from, home, speed: e.speed } : undefined
       },
       effects: (i) =>
-        (staged.get(i) ?? []).flatMap(({ beat, effect, miss, place, spell }) => {
+        (staged.get(i) ?? []).flatMap(({ beat, effect, miss, outcome, place, spell }) => {
           const actor = castOf(beat.actor)
-          return effect && beat.effect && actor ? [{ actor, target: castOf(beat.target), point: spot(place), spell, kind: beat.effect.kind, miss }] : []
+          return effect && beat.effect && actor ? [{ actor, target: castOf(beat.target), point: spot(place), spell, kind: beat.effect.kind, miss, outcome }] : []
         }),
       party: heroCastIds.filter((id) => stage.isOnStage(id)),
     })

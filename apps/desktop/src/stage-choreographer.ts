@@ -1,3 +1,4 @@
+import { spellSignature } from "@d20/gm-core/story/spell-visual"
 import { isHidden } from "@d20/gm-core/sheet/conditions"
 import { metres } from "@d20/gm-core/sheet/space"
 import type { ObjectKind, Ready, StoryBeat } from "@d20/gm-core/story/beats"
@@ -1306,7 +1307,7 @@ export class StageChoreographer {
     if (!here || !snap.turnId || !this.fxAbort) return
     const signal = this.fxAbort.signal
 
-    for (const { key, beat: b, place, darts, effect, miss, outcome, using, s } of snap.staged.get(snap.paragraph) ?? []) {
+    for (const { key, beat: b, place, darts, spell, effect, miss, outcome, using, s } of snap.staged.get(snap.paragraph) ?? []) {
       if (this.played.has(key) || snap.heard < s) continue
       const actor = snap.castOf(b.actor)
       if (!actor || !this.stage.isOnStage(actor)) continue
@@ -1316,7 +1317,7 @@ export class StageChoreographer {
       const propTo = b.object ? snap.castOf(b.object.to) : undefined
       void Promise.race([this.stage.shotSettled(), waitAbortable(this.timers.fxSettleMs, signal)]).then(() => {
         if (signal.aborted || this.disposed || this.showingKey !== here) return
-        if (effect && b.effect) void this.stage.effect(b.effect.kind, actor, target, b.effect.element, { miss, outcome, using, darts: dartTargets })
+        if (effect && b.effect) void this.stage.effect(b.effect.kind, actor, target, b.effect.element, { miss, outcome, using, darts: dartTargets, signature: spellSignature(spell) })
         else if (b.object) {
           void this.stage.prop(b.object.kind, actor, propTo)
           this.handedOver.add(b)
