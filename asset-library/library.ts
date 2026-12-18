@@ -18,6 +18,7 @@ import { SETS, STAGINGS } from "@d20/stage/sets"
 import { LOOKS } from "./looks"
 import { castFigures } from "./cast"
 import { EARLIER_PAINTINGS } from "./paintings"
+import { attachSpeakers } from "./voices"
 import { gatherSounds } from "./sounds"
 import type { Character, Environment, Figure, Library, Picture, Place, Prop } from "./types"
 
@@ -329,6 +330,7 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = []): 
     })
   }
 
+  await attachSpeakers(root, setting, characters, adventures)
   const groups = [...adventures, HEROES, UNUSED].filter((g) => characters.some((c) => c.group === g) || places.some((p) => p.groups.includes(g)))
   return { setting, settingName: "The Realm of Myr", characters, places, groups, pictures, kinds, sounds: await gatherSounds(pub), props }
 }

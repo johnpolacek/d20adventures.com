@@ -34,6 +34,8 @@ export interface Figure {
   plays?: string[]
 }
 export interface Character {
+  // Voice casting belongs to the character across every figure and trial.
+  speaker?: import("@d20/ui/sound/voices").CastVoiceCharacter
   id: string
   name: string
   role: string

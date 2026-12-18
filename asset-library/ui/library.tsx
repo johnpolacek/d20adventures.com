@@ -11,7 +11,9 @@
 //     empty, as the stage shows it or as an isometric cut-away, with a camera the visitor moves.
 // Sounds open nowhere: each card plays its takes in place, one sound at a time.
 
-import { sampleTalk, talkDuration } from "./speech-preview"
+import { useNarratorVoice } from "@d20/ui/sound/use-narrator"
+import { assignCastVoices, voiceById, type KokoroVoiceId } from "@d20/ui/sound/voices"
+import { sampleTalk, talkSource } from "./speech-preview"
 import { useVfxSwitch } from "./vfx-switch"
 import { CAMERA_KEYS_HINT, CAMERA_KEYS_HINT_NO_LR_ARROWS } from "@d20/stage/kit/camera-keys"
 import { TIER_NAMES, type TierName } from "@d20/stage/quality"
@@ -183,7 +185,7 @@ function frameFigure(r: Room | null, height: number, close: boolean, frame?: Fig
 }
 
 // `address` is the character it is a figure of, and the figure itself when it is not the one that stands for them now.
-function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFrame?: Figure["faceFrame"]; comparing: boolean; figure: Figure; address: { id: string; v?: string }; params: Params }) {
+function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { voice?: KokoroVoiceId; faceFrame?: Figure["faceFrame"]; comparing: boolean; figure: Figure; address: { id: string; v?: string }; params: Params }) {
   const config = useContext(Config)
   const host = useRef<HTMLDivElement>(null)
   const room = useRef<Room | null>(null)
@@ -211,7 +213,9 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
   requested.current = { clip, cue }
   const [turning, setTurning] = useState(params.turn === "1")
   // The moment a clip is held at, in seconds, or null while it plays. The address keeps it: `at=1.2`.
-  const [held, setHeld] = useState<number | null>(params.at ? Number(params.at) || 0 : null)
+  // A shared Talk link waits for a gesture before starting audible playback.
+  const talkLink = params.expression === "talk" && !!voice
+  const [held, setHeld] = useState<number | null>(params.at ? Number(params.at) || 0 : talkLink ? 0 : null)
   const holding = useRef(held)
   holding.current = held
   const scrub = useRef<HTMLInputElement>(null)
@@ -221,19 +225,14 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
   const [unavailable, setUnavailable] = useState(false)
   const [figureRev, setFigureRev] = useState(0)
   const [expression, setExpression] = useState<Expression | "talk" | null>(
-    params.expression === "talk" ? "talk" : params.expression && Object.hasOwn(EXPRESSIONS, params.expression) ? params.expression as Expression : null
+    talkLink ? "talk" : params.expression && Object.hasOwn(EXPRESSIONS, params.expression) ? params.expression as Expression : null
   )
-  // Keep speech independent of the body clip. Pause the clock while B loads
-  // the other version so a held syllable survives the switch.
-  const talkTime = useRef(0)
-  const [talkPaused, setTalkPaused] = useState(false)
-  const preview = useRef({ expression, paused: false })
-  preview.current = { expression, paused: loading || talkPaused }
-  const playLine = () => {
-    talkTime.current = 0
-    setTalkPaused(false)
-    setExpression("talk")
-  }
+  const audio = useRef<HTMLAudioElement>(null)
+  const [started, setStarted] = useState(false)
+  const [voiceError, setVoiceError] = useState(false)
+  const preview = useRef({ expression, voice })
+  preview.current = { expression, voice }
+  const hasFace = !!figure.motion?.face && lod < 2
   // Both tuners start closed so normal views and captures stay clean.
   const [poseOpen, setPoseOpen] = useState(false)
   const [rig, setRig] = useState<Rig | null>(null)
@@ -325,11 +324,10 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
       const dt = Math.min(0.1, (now - last) / 1000)
       if (r.body) r.body.update(dt)
       else r.mixer?.update(dt)
-      const { expression, paused } = preview.current
-      if (expression === "talk" && r.face) {
-        if (!paused) talkTime.current = (talkTime.current + dt) % talkDuration
-        r.face.preview(sampleTalk(talkTime.current))
-      } else if (expression !== "talk") r.face?.preview(expression)
+      const { expression, voice } = preview.current
+      if (expression === "talk") {
+        if (voice && audio.current) r.face?.preview(sampleTalk(voice, audio.current.currentTime))
+      } else r.face?.preview(expression)
       // A staff is let fall as its bearer goes down: the game says how far down, and here the fall's own clip does.
       const standing = r.action?.getClip().name === "Fall" ? Math.max(0, 1 - r.action.time / 0.5) : 1
       r.carried?.update(standing)
@@ -509,21 +507,65 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
 
   // The clip held at a moment, or let go. A step past either end comes round to the other.
   const hold = useCallback((to: (time: number, long: number) => number) => {
+    audio.current?.pause()
     const action = room.current?.action
-    if (!action) return
+    if (!action) return setHeld(0)
     const long = action.getClip().duration
     const time = to(action.time, long)
     action.paused = true
     action.time = long ? Math.min(long - 1e-4, ((time % long) + long) % long) : 0
     setHeld(Math.round(action.time * 1000) / 1000)
   }, [])
-  const toggle = useCallback(() => {
+  const play = useCallback(() => {
     const action = room.current?.action
-    if (!action) return
-    if (!action.paused) return hold((time) => time)
-    action.paused = false
+    if (action) action.paused = false
     setPoseOpen(false)
     setHeld(null)
+  }, [])
+  const toggle = useCallback(() => {
+    if (holding.current === null) hold((time) => time)
+    else play()
+  }, [hold, play])
+  const playLine = () => {
+    if (audio.current) audio.current.currentTime = 0
+    setExpression("talk")
+    play()
+  }
+
+  // One transport for the body and the voice. B keeps this element and its
+  // playhead, pausing only while the replacement figure loads.
+  useEffect(() => {
+    const line = audio.current
+    if (!line) return
+    if (expression !== "talk") {
+      line.currentTime = 0
+      setStarted(false)
+      setVoiceError(false)
+      return
+    }
+    if (held !== null || loading || unavailable) return
+    let active = true
+    setVoiceError(false)
+    line.play()
+      .then(() => {
+        if (active) setStarted(true)
+      })
+      .catch(() => {
+        if (!active) return
+        hold((time) => time)
+        setVoiceError(true)
+      })
+    return () => {
+      active = false
+      line.pause()
+    }
+  }, [expression, held, loading, unavailable, voice, hold])
+  useEffect(() => {
+    const hide = () => {
+      if (document.hidden && preview.current.expression === "talk") hold((time) => time)
+    }
+    document.addEventListener("visibilitychange", hide)
+    return () => document.removeEventListener("visibilitychange", hide)
   }, [hold])
   const step = useCallback((frames: number) => hold((time) => time + frames / FRAMES), [hold])
   // K or Space holds and lets go. The arrows, or comma and full stop, step a frame, and ten with Shift.
@@ -531,8 +573,9 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
     const key = (e: KeyboardEvent) => {
       const on = (e.target as HTMLElement).tagName
       if (e.metaKey || e.ctrlKey || e.altKey || ["INPUT", "TEXTAREA", "SELECT"].includes(on)) return
-      if (e.key === "k" || (e.key === " " && on !== "BUTTON")) toggle()
-      else if (e.key === "ArrowRight" || e.key === "." || e.key === ">") step(e.shiftKey ? 10 : 1)
+      if (e.key === "k" || (e.key === " " && on !== "BUTTON")) {
+        if (!e.repeat) toggle()
+      } else if (e.key === "ArrowRight" || e.key === "." || e.key === ">") step(e.shiftKey ? 10 : 1)
       else if (e.key === "ArrowLeft" || e.key === "," || e.key === "<") step(e.shiftKey ? -10 : -1)
       else return
       e.preventDefault()
@@ -772,6 +815,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
   const hasPoses = !!room.current?.body
   return (
     <>
+      {voice && <audio ref={audio} preload="none" loop src={talkSource(voice)} />}
       <div ref={host} className="up-lib-dark absolute inset-0" hidden={unavailable} />
       {poseOpen && rig && !loading && held !== null && room.current && (
         <PoseTuner key={`${figureRev}/${clip}/${held}`} room={room.current} rig={rig} figure={figure.id} clip={room.current.action?.getClip().name ?? clip} time={held} />
@@ -788,28 +832,38 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
         </div>
         {tone.controls}
         {hair.controls}
-        {figure.motion?.face && lod < 2 && (
+        {(hasFace || voice) && (
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Expression preview">
-            <span className="w-10 opacity-60">{room.current?.face?.hasExpressions ? "Morph" : "Shader"}</span>
-            <Button variant="plain" className={pill(!expression)} aria-pressed={!expression} onClick={() => setExpression(null)}>
-              Neutral
-            </Button>
-            <Button variant="plain" className={pill(expression === "talk")} aria-pressed={expression === "talk"} onClick={playLine}>
-              {expression === "talk" ? "Replay line" : "Talk"}
-            </Button>
-            {expression === "talk" && (
-              <Button variant="plain" className={pill(talkPaused)} onClick={() => setTalkPaused(!talkPaused)}>
-                {talkPaused ? "Resume speech" : "Pause speech"}
+            <span className="w-10 opacity-60">{hasFace ? room.current?.face?.hasExpressions ? "Morph" : "Shader" : "Voice"}</span>
+            {(hasFace || expression === "talk") && (
+              <Button variant="plain" className={pill(!expression)} aria-pressed={!expression} onClick={() => setExpression(null)}>
+                {hasFace ? "Neutral" : "Stop"}
               </Button>
             )}
-            {(Object.keys(EXPRESSIONS) as Expression[]).map(name => (
+            {voice && (
+              <Button variant="plain" className={pill(expression === "talk")} aria-pressed={expression === "talk"}
+                onClick={(e) => {
+                  if (e.detail) e.currentTarget.blur()
+                  playLine()
+                }}>
+                {started ? "Replay line" : "Play line"}
+              </Button>
+            )}
+            {expression === "talk" && started && (
+              <Button variant="plain" className={pill(held !== null)} onClick={toggle}>
+                {held !== null ? "Resume speech" : "Pause speech"}
+              </Button>
+            )}
+            {hasFace && (Object.keys(EXPRESSIONS) as Expression[]).map(name => (
               <Button key={name} variant="plain" className={pill(expression === name)} aria-pressed={expression === name}
                 onClick={() => setExpression(expression === name ? null : name)}>
                 {named(name.replace(/([A-Z])/g, " $1"))}
               </Button>
             ))}
             {expression === "talk" && (
-              <span className="w-full text-3xs opacity-80">Silent speech loop{comparing ? " · Pause and press B to compare the same syllable." : ""}</span>
+              <span className="w-full text-3xs opacity-80">
+                {voiceError ? "Could not play the voice. Try again." : !hasFace ? "Audio only at this detail." : comparing ? "Pause and press B to compare the same syllable." : "The line repeats until paused."}
+              </span>
             )}
             {expression === "smile" && !room.current?.face?.hasExpressions && (
               <span className="text-3xs opacity-80">The shader uses neutral for Smile.</span>
@@ -1049,6 +1103,9 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
 // ── A character: the figure that stands for them now, any earlier one, or their card ──
 function CharacterView({ character, params }: { character: Character; params: Params }) {
   const config = useContext(Config)
+  const narrator = useNarratorVoice() ?? "bf_emma"
+  const { speaker } = character
+  const voice = speaker && assignCastVoices([speaker], narrator).get(speaker.id)
   const all = versionsOf(character)
   // The address names a figure by `v`, or by `id` when it is a figure's own and not the character's.
   const [first] = useState(() => all.find((f) => f.id === params.v) ?? (params.id !== character.id ? all.find((f) => f.id === params.id) : undefined) ?? character.figure)
@@ -1088,6 +1145,7 @@ function CharacterView({ character, params }: { character: Character; params: Pa
       {as === "figure" && figure ? (
         <FigureRoom
           key={character.id}
+          voice={voice}
           comparing={comparing}
           faceFrame={character.figure?.faceFrame}
           figure={figure}
@@ -1107,6 +1165,12 @@ function CharacterView({ character, params }: { character: Character; params: Pa
       <div className={`absolute top-3 right-3 max-h-[calc(100%-1.5rem)] w-[290px] overflow-y-auto ${PANEL}`}>
         <div className="up-lib-title">{named(character.name)}</div>
         <div className="opacity-70">{named(character.role)}</div>
+        {voice && (
+          <div>
+            Voice · {voiceById(voice)?.label}
+            {as === "card" && <audio className="mt-1 h-8 w-full" controls preload="none" src={talkSource(voice)} />}
+          </div>
+        )}
         {figure && (
           <div className="flex items-center gap-1">
             <button type="button" className={pill(as === "figure")} onClick={() => setAs("figure")}>
@@ -1944,7 +2008,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
           {open && (
             <div className="relative min-h-0 flex-1 overflow-hidden">
               {"character" in open ? (
-                <CharacterView character={open.character} params={asked} />
+                <CharacterView key={open.character.id} character={open.character} params={asked} />
               ) : "place" in open ? (
                 <PlaceView place={open.place} params={asked} />
               ) : "effect" in open && (open.effect.spell || open.effect.weapon) && combat ? (

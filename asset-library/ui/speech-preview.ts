@@ -1,34 +1,14 @@
-// "Keep your voice down. Two more riders are coming through the woods."
-// Jaw opening and rounding in percent, sampled at 30 Hz from the narrator's
-// speechTrack. Only the motion ships with the viewer. No voice request or audio.
-const track = [
-  [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0],
-  [0, 0], [0, 0], [0, 0], [0, 0], [3, 0], [8, 3], [45, 29], [57, 34], [53, 32], [27, 22],
-  [2, 2], [5, 4], [53, 39], [77, 54], [82, 51], [70, 42], [39, 29], [20, 17], [14, 12], [34, 24],
-  [83, 44], [88, 46], [80, 42], [67, 38], [68, 42], [41, 23], [28, 0], [24, 0], [5, 0], [0, 0],
-  [4, 3], [40, 22], [60, 25], [44, 12], [32, 9], [20, 6], [18, 5], [12, 4], [8, 3], [5, 3],
-  [3, 2], [2, 2], [2, 1], [1, 1], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0],
-  [0, 0], [0, 0], [0, 0], [10, 0], [18, 3], [70, 48], [86, 59], [79, 58], [68, 53], [57, 48],
-  [57, 49], [76, 53], [89, 52], [87, 51], [82, 49], [79, 47], [49, 35], [46, 33], [69, 35], [73, 30],
-  [61, 27], [58, 33], [40, 30], [44, 28], [80, 44], [81, 45], [53, 34], [27, 14], [31, 17], [62, 34],
-  [75, 33], [78, 26], [60, 27], [8, 7], [0, 0], [6, 0], [10, 0], [46, 29], [71, 27], [61, 30],
-  [45, 37], [57, 41], [70, 39], [50, 35], [43, 36], [40, 34], [16, 14], [8, 0], [7, 0], [8, 2],
-  [55, 39], [90, 60], [79, 59], [55, 43], [26, 21], [67, 40], [87, 50], [61, 43], [43, 36], [56, 35],
-  [56, 28], [46, 26], [32, 17], [27, 14], [10, 7], [2, 1], [1, 1], [2, 0], [10, 0], [14, 0],
-  [16, 0], [13, 0], [11, 0], [2, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0],
-  [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0],
-  [0, 0], [0, 0], [0, 0], [0, 0],
-]
+import type { KokoroVoiceId } from "@d20/ui/sound/voices"
+import tracks from "./voice-tracks.json"
 
-export const talkDuration = track.length / 30
+// Interleaved jaw opening and rounding in percent at 60 Hz, made from the
+// corresponding MP3 by pipeline/voice-previews.ts. The audio is the clock.
+export const talkSource = (voice: KokoroVoiceId) => `/voice-previews/${voice}.mp3`
+export const talkDuration = (voice: KokoroVoiceId) => tracks[voice].length / 120
 
-export function sampleTalk(seconds: number) {
-  const frame = (seconds * 30) % track.length
-  const i = Math.floor(frame)
-  const a = track[i]
-  const b = track[(i + 1) % track.length]
-  const mix = (k: number) => (a[k] + (b[k] - a[k]) * (frame - i)) / 100
-  // One blink in the pause. Both versions get the exact same pose.
-  const blink = Math.max(0, 1 - Math.abs(frame - 56) / 3)
-  return { open: mix(0), round: mix(1), blink }
+export function sampleTalk(voice: KokoroVoiceId, seconds: number) {
+  const track = tracks[voice]
+  const i = Math.floor(seconds * 60) * 2
+  const blink = Math.max(0, 1 - Math.abs(seconds - 1.65) / 0.1)
+  return { open: (track[i] ?? 0) / 100, round: (track[i + 1] ?? 0) / 100, blink }
 }
