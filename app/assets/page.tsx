@@ -477,6 +477,10 @@ export default function PipelinePage() {
                 and sprint are measured so the stage can pick a gait by speed. Last, headless <Ext to="blender">Blender</Ext> paints the close face onto the head and takes the shine off everything that is not metal.
               </p>
               <p>
+                When Reinhard nods to Lyra, the story gives him a gesture. A figure can also take a posture, like kneeling to examine tracks.
+                The game fits these movements to each figure’s skeleton and uses the figure’s own greeting, talking or prayer clip when it can.
+              </p>
+              <p>
                 To add missing clips to a finished figure, we run <code>pnpm assets:pilot &lt;id&gt; --add-clips</code>. It keeps the painted skin and the hand work.
                 We check every level of detail with <code>pnpm assets:coverage</code>, then play the gaits and combat moves in Chrome with <code>pnpm assets:playback</code>.
               </p>

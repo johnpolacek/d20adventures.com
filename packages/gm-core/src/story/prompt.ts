@@ -1,4 +1,4 @@
-import { EFFECT_KINDS, ELEMENTS, OBJECT_KINDS, SOUNDS } from "./beats"
+import { EFFECT_KINDS, ELEMENTS, GESTURES, OBJECT_KINDS, POSTURES, SOUNDS } from "./beats"
 import type { StoryScene } from "./clean"
 
 const EFFECTS: Record<(typeof EFFECT_KINDS)[number], string> = {
@@ -64,6 +64,7 @@ export function storyRules(scene: StoryScene): string {
   return `Write the story as "beats", a list in the order things happen:
 - narration: the scene or an outcome, in the narrator's voice.${places ? ' "place": the id of a place it shows.' : ""}
 - action: one character doing something. "who": their id. "to": the id of whoever it is aimed at (including another hero when looking at, nodding to, or addressing them), and "alsoTo": ids of any other characters also aimed at.${places ? ' "from": the id of the place they come from, only when they enter the scene. "pace": how they move when they come in or move about the scene: walk, hurry for a run, sprint for running all out, or sneak. Give it only on an action that covers ground, as sprint for one who sprints away; leave it out when they hold still, crouch in place or stay where they are.' : ""} "effect" and "element": what an attack or spell looks like, if anything visible happens. "object": something they show, use or hand over. Set "useObject" to true when the actor uses it themselves, such as drinking a potion, reading a book or scroll, picking a lock or playing a lute. This only shows an action already happening in the story. "ready": a weapon they take in hand and keep ready, as an arrow nocked or a sword drawn: bow or blade, or away when they sheathe or sling it or put away something they hold (as a scrollcase tucked into a coat). Leave it out for an attack, which shows its own weapon.
+- On actions and lines, use optional "gesture" and "posture" only for visible body language already happening in that beat. A nod to someone takes "gesture": "nod" and their id in "to". Examining tracks on one knee takes "posture": "kneel" and "gesture": "examine". Leave both out for ordinary speech, attacks and things merely discussed. Never invent a hero's reaction.
 - "sound", on a narration or action: only when its text says one of these happens: a door opens, closes or creaks, a chest's lid opens, someone goes into water, wood is split or prised open, a rope is cut.
 - line: words one character says aloud. "text" holds only the spoken words, with no quote marks. "who": the speaker. "to": whom they speak to (always set when addressing another hero or NPC), and "alsoTo": ids of any other characters also spoken to. "delivery": how, in a word or two.
 An action or line that no one else present could see or hear, such as someone hidden acting unseen, a note slipped across, or an explicit whisper meant to be kept from others out of earshot, has "private": true. Only its actor or speaker and whoever it is aimed at know of it. Leave it out for anything said or done in the open, including people speaking quietly or low while standing together in the same huddle.
@@ -74,6 +75,8 @@ Characters, by id: ${cast}.${places ? `\nPlaces, by id: ${places}.` : ""}
 Effects: ${EFFECT_KINDS.map((k) => `${k} (${EFFECTS[k]})`).join(", ")}.
 Elements: ${ELEMENTS.join(", ")}, or none for a weapon.
 Objects: ${OBJECT_KINDS.join(", ")}.
+Gestures: ${GESTURES.join(", ")}.
+Postures: ${POSTURES.join(", ")}.
 Sounds: ${SOUNDS.join(", ")}.
 Use only these ids and words. Leave a field out rather than invent one.`
 }

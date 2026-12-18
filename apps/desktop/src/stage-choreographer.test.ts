@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import type { FeatureBeat } from "@d20/gm-core/story/beats"
-import { EFFECT_KINDS as storyKinds } from "@d20/gm-core/story/beats"
+import { gestureNames, postureNames } from "@d20/stage/figures/body-language"
+import { EFFECT_KINDS as storyKinds, GESTURES, POSTURES } from "@d20/gm-core/story/beats"
 import { EFFECT_KINDS as stageKinds } from "@d20/stage/effects"
 import { stageEffects } from "./stage-effects"
 import { storyMoments } from "./moments"
@@ -55,6 +56,7 @@ function mockStage() {
     shots: { opening: { position: [0, 2, 6], target: [0, 1, 0], fov: 45, label: "Opening" } } as never,
     castAt: (id) => cast.find((c) => c.id === id) as never,
     circleOn: () => {},
+    bodyCue: () => {},
     clearEffects: () => {
       clearedEffects++
     },
@@ -931,4 +933,36 @@ test("the potion feature animates its drinker once even when the story describes
   assert.equal(staged.length, 1)
   assert.equal(staged[0].beat.actor, "lyra")
   assert.deepEqual(staged[0].beat.object, { kind: "potion", use: true })
+})
+
+test("the stage implements every story gesture and posture", () => {
+  assert.deepEqual(gestureNames, GESTURES)
+  assert.deepEqual(postureNames, POSTURES)
+})
+
+test("body cues follow their sentence, replay once and clear on skip and disposal", () => {
+  const { stage } = mockStage()
+  const calls: Parameters<ChoreographerStage["bodyCue"]>[] = []
+  stage.bodyCue = (...args) => { calls.push(args) }
+  const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
+  const snap = baseSnapshot({
+    paragraphs: [{ text: "Look. There!", beats: [
+      { kind: "action", by: { step: "intro" }, text: "Look.", actor: "branka", gesture: "point", posture: "kneel" },
+      { kind: "line", by: { step: "intro" }, text: "There!", speaker: "branka" },
+    ] }, { text: "", beats: [] }],
+    sentenceAt: () => 1, heard: 0,
+  })
+  c.sync(snap)
+  assert.equal(calls.length, 0)
+  snap.heard = 1
+  c.sync(snap)
+  c.sync(snap)
+  const point = ["branka", { gesture: "point", posture: "kneel" }]
+  assert.deepEqual(calls, [point])
+  c.sync({ ...snap, paragraph: 1 })
+  c.sync(snap)
+  c.replayTurn("t1")
+  c.sync(snap)
+  c.dispose()
+  assert.deepEqual(calls, [point, ["branka", null], point, ["branka", null], point, ["branka", null]])
 })

@@ -98,7 +98,7 @@ A river boat bound for Kordavos lies moored at a hidden pier on the Mordava.
 
 {actor: 1749307435667, private: true} He watched from his hiding spot as the professional crew boarded the ship. They guarded something worth stealing.
 
-{actor: thalbern, private: true} Below the stern, Thalbern kneels in a thicket, longbow across his knee. The druid Wollandora sent him after relics stolen from the elven vaults, and told him to watch this pier. The boat she saw is here. No one has seen him.
+{actor: thalbern, private: true, posture: kneel} Below the stern, Thalbern kneels in a thicket, longbow across his knee. The druid Wollandora sent him after relics stolen from the elven vaults, and told him to watch this pier. The boat she saw is here. No one has seen him.
 
 {actor: Aelar Moonglimmer} The cabin door opens. A tall elf in dark clothes steps out. A second elf, a spearman, watches from the stern.
 
@@ -116,7 +116,7 @@ A river boat bound for Kordavos lies moored at a hidden pier on the Mordava.
 
 {speaker: Aelar Moonglimmer, to: Silas} The shipment is ready for your specialist's inspection.
 
-{actor: Reinhard, target: 1749159962941} Reinhard nods at Lyra.
+{actor: Reinhard, target: 1749159962941, gesture: nod} Reinhard nods at Lyra.
 
 {speaker: Reinhard, to: 1749159962941, delivery: eager} Ok, let's get on with it then.
 

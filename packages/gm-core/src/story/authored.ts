@@ -7,7 +7,7 @@ import { nameOf, type StoryNames } from "./render"
 //   {actor: owlbear, from: treeLine, pace: hurry} The Owlbear crashes out of the undergrowth.
 //   {speaker: wollandora, to: owlbear} That's enough, beast of the wood!
 //   {place: stones} The ancient Standing Stones rise around Thalbern.
-//   {actor: thalbern, private: true} Thalbern kneels unseen in the thicket below the stern.
+//   {actor: thalbern, posture: kneel, private: true} Thalbern kneels unseen in the thicket below the stern.
 //   {hero: branka-stoneveil} A broad dwarf with copper braids stares up at the old sigil over the arch.
 //   {actor: lyra, sound: splash} Lyra goes over the rail into the black water.
 //
@@ -28,6 +28,8 @@ const KEYS: Record<string, keyof StoryOutput[number]> = {
   element: "element",
   object: "object",
   ready: "ready",
+  gesture: "gesture",
+  posture: "posture",
   sound: "sound",
   delivery: "delivery",
   private: "private",

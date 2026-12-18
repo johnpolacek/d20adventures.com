@@ -35,7 +35,7 @@ The hold doors burst outward. A massive **Forest Drake** emerges, mossy green an
 
 {speaker: astrid-blackthorn, delivery: shouting to the fleeing crew} Keep it contained! If that beast reaches the Lower Districts, it’ll be a massacre!
 
-{actor: astrid-blackthorn} She spots the adventurers and waves them over.
+{actor: astrid-blackthorn, gesture: beckon} She spots the adventurers and waves them over.
 
 {speaker: astrid-blackthorn} You! If you can fight, help me!
 

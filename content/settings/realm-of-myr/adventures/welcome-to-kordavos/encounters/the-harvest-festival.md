@@ -175,7 +175,7 @@ Beyond the gates, the Valkaran Harvest Festival fills the streets with stalls, j
 
 {place: gameStall} "Come, try your luck!" a vendor shouts, waving at a game of chance with small trinkets and toys for prizes.
 
-{actor: madam-zephyra} At another stall, the veiled fortune teller Madam Zephyra peers into a crystal ball.
+{actor: madam-zephyra, posture: lean-in} At another stall, the veiled fortune teller Madam Zephyra peers into a crystal ball.
 
 {speaker: madam-zephyra, delivery: whispering with a mysterious smile} I see great things in your future.
 

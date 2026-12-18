@@ -81,7 +81,7 @@ The hideout is dim and low, its walls lined with crates of illicit goods.
 
 {speaker: Silverhand} I don’t like being followed. I like being interrupted even less.
 
-{actor: Silverhand} He gestures at the empty chairs. It is a command.
+{actor: Silverhand, gesture: point} He gestures at the empty chairs. It is a command.
 
 {speaker: Silverhand} Sit. You’ve gone through a lot of trouble to find me, but let’s be clear.
 

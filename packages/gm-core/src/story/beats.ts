@@ -14,6 +14,15 @@ export const SOUNDS = ["door-open", "door-close", "door-creak", "chest", "splash
 // A weapon a character takes in hand and keeps there, as an arrow nocked or a sword drawn, or puts away again.
 export const READIES = ["bow", "blade", "away"] as const
 
+// Visible for this beat only. Neither cue changes position, equipment or rules.
+export const GESTURES = [
+  "talk", "greet", "nod", "shake-head", "shrug", "point", "beckon", "halt",
+  "present", "plead", "pray", "cheer", "surrender", "flinch", "threaten", "salute",
+  "listen", "ponder", "search", "examine", "reach", "lift", "push", "pull",
+] as const
+export const POSTURES = ["kneel", "lean-in", "recoil", "slouch", "proud", "wary", "mourn", "bow"] as const
+export type BodyCue = { gesture?: (typeof GESTURES)[number]; posture?: (typeof POSTURES)[number] }
+
 export type Pace = (typeof PACES)[number]
 export type EffectKind = (typeof EFFECT_KINDS)[number]
 export type Element = (typeof ELEMENTS)[number]
@@ -52,7 +61,7 @@ export interface StoryObject {
 export type NarrationBeat = { kind: "narration"; by: StoryBy; text: string; place?: string; sound?: StorySound }
 // A private action or line is seen or heard only by its actor or speaker and whoever it is aimed at, such as a whisper
 // or a hidden watcher moving unseen.
-export type ActionBeat = {
+export type ActionBeat = BodyCue & {
   kind: "action"
   by: StoryBy
   text: string
@@ -71,7 +80,7 @@ export type ActionBeat = {
   private?: true
 }
 // Spoken words only, with no quote marks.
-export type LineBeat = { kind: "line"; by: StoryBy; text: string; speaker: string; to?: string; alsoTo?: string[]; delivery?: string; private?: true }
+export type LineBeat = BodyCue & { kind: "line"; by: StoryBy; text: string; speaker: string; to?: string; alsoTo?: string[]; delivery?: string; private?: true }
 export type RollBeat = {
   kind: "roll"
   by: StoryBy
@@ -133,9 +142,11 @@ const harmSchema = z.array(
   z.object({ target: id, kind: z.enum(["damage", "healing"]), dice: z.array(z.number()), sides: z.number().optional(), bonus: z.number(), type: z.string().optional(), amount: z.number() })
 )
 // The stored shape, for stores that check what they keep.
+const bodyCue = { gesture: z.enum(GESTURES).optional(), posture: z.enum(POSTURES).optional() }
 export const storyBeatSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("narration"), by, text: z.string(), place: id.optional(), sound: z.enum(SOUNDS).optional() }),
   z.object({
+    ...bodyCue,
     kind: z.literal("action"),
     by,
     text: z.string(),
@@ -150,7 +161,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     sound: z.enum(SOUNDS).optional(),
     private: z.literal(true).optional(),
   }),
-  z.object({ kind: z.literal("line"), by, text: z.string(), speaker: id, to: id.optional(), alsoTo: z.array(id).optional(), delivery: z.string().max(60).optional(), private: z.literal(true).optional() }),
+  z.object({ ...bodyCue, kind: z.literal("line"), by, text: z.string(), speaker: id, to: id.optional(), alsoTo: z.array(id).optional(), delivery: z.string().max(60).optional(), private: z.literal(true).optional() }),
   z.object({
     kind: z.literal("roll"),
     by,
@@ -206,6 +217,8 @@ export const storyOutputSchema = z
       element: menu(ELEMENTS, "action with an effect: its element, if magical"),
       object: menu(OBJECT_KINDS, "action: an object the actor shows, uses or hands over, if any"),
       useObject: z.boolean().optional().catch(undefined).describe("action: true only when the actor uses the object themselves"),
+      gesture: menu(GESTURES, "action or line: a visible gesture already being made in this beat, if any"),
+      posture: menu(POSTURES, "action or line: a visible stance for this beat, if any. Can accompany a gesture"),
       ready: menu(READIES, "action: a weapon the actor takes in hand and keeps ready, or away when they put it away or put away something they hold"),
       sound: menu(SOUNDS, "narration and action: a sound it makes that is not an attack or spell, only when the text says it happens: a door opening, closing or creaking, a chest's lid, someone falling into water, wood splitting, a rope cut"),
       delivery: z.string().optional().describe("line: how it is said, in one or two words, such as quietly or with a growl"),

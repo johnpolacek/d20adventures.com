@@ -96,7 +96,7 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
     stats.stageDrops++
     drops.push(reason)
   }
-  const line = (speaker: StoryCast, text: string, to?: StoryCast, alsoTo?: string[], delivery?: string, hidden?: boolean) => {
+  const line = (speaker: StoryCast, text: string, to?: StoryCast, alsoTo?: string[], delivery?: string, hidden?: boolean, cue?: StoryOutput[number]) => {
     const words = unquote(sanitizeUserVisibleProse(text))
     if (!words) return
     if (!maySpeak(speaker, by)) {
@@ -110,6 +110,8 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
     if (extras?.length) beat.alsoTo = extras
     const how = delivery?.trim().replace(/[.,]+$/, "")
     if (how && how.length <= 40) beat.delivery = how
+    if (cue?.gesture) beat.gesture = cue.gesture
+    if (cue?.posture) beat.posture = cue.posture
     if (hidden) beat.private = true
     beats.push(beat)
   }
@@ -142,7 +144,7 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
         drop(`silent speaker "${who.id}"`)
         continue
       }
-      if (who && !who.down) line(who, text, to, alsoTo, out.delivery, out.private)
+      if (who && !who.down) line(who, text, to, alsoTo, out.delivery, out.private, out)
       else {
         if (who?.down) drop(`down speaker "${who.id}"`)
         said(`"${unquote(text)}"`)
@@ -163,6 +165,8 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
       // How they move within the scene, when they do: the engine moves them, and this is how the stage plays it.
       else if (out.pace) action.pace = out.pace
       if (out.effect) action.effect = { kind: out.effect, ...(out.element ? { element: out.element } : {}) }
+      if (out.gesture) action.gesture = out.gesture
+      if (out.posture) action.posture = out.posture
       if (out.ready) action.ready = out.ready
       if (out.object) action.object = { kind: out.object, ...(out.useObject ? { use: true } : action.target ? { to: action.target } : {}) }
       if (out.sound) action.sound = out.sound

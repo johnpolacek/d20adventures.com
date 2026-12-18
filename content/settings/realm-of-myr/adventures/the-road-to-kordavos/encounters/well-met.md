@@ -102,11 +102,11 @@ variants:
 
 {hero: 1749159962941} A young scholar in gold-trimmed blue robes sits on the shrine wall, smoothing the damp, river-misted pages of a travel-worn book.
 
-{hero: 1749307435667} A halfling in a patchwork waistcoat asks everyone at the spring for news from the city.
+{hero: 1749307435667, gesture: talk} A halfling in a patchwork waistcoat asks everyone at the spring for news from the city.
 
 {actor: Dmitri Volkov} A caravan rolls up, two covered wagons marked with a black wolf's head, guards alongside. At its head rides a white-haired man with a keen, smiling face. He reins in at the shrine.
 
-{speaker: Dmitri Volkov} Well met, travellers! Bound for Kordavos and the Festival, every one of you, or I'm no judge of faces. Walk a while with us, and the miles go quicker.
+{speaker: Dmitri Volkov, gesture: greet} Well met, travellers! Bound for Kordavos and the Festival, every one of you, or I'm no judge of faces. Walk a while with us, and the miles go quicker.
 
 ## GM Notes
 

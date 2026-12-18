@@ -68,7 +68,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726779752897"
 
 In the grand ballroom, the guests wait eagerly.
 
-{actor: thaddeus-blackthorn} Thaddeus Blackthorn stands on the stage and raises his hand. The room falls silent.
+{actor: thaddeus-blackthorn, gesture: halt} Thaddeus Blackthorn stands on the stage and raises his hand. The room falls silent.
 
 {speaker: thaddeus-blackthorn, delivery: booming with practiced ease} Ladies and gentlemen. We stand on the brink of greatness. A new era of prosperity awaits those bold enough to embrace it. Those who align themselves with the Blackthorns and the Margrave will find opportunity and wealth.
 
@@ -76,7 +76,7 @@ In the grand ballroom, the guests wait eagerly.
 
 {speaker: thaddeus-blackthorn} But those who cling to outdated traditions will be left behind. The future belongs to those who dare to seize it.
 
-{actor: thaddeus-blackthorn} Thaddeus gestures, and a curtain is drawn back to reveal a caged Forest Drake, its green scales shimmering.
+{actor: thaddeus-blackthorn, gesture: present} Thaddeus gestures, and a curtain is drawn back to reveal a caged Forest Drake, its green scales shimmering.
 
 {speaker: thaddeus-blackthorn, delivery: announcing} Behold, a symbol of the new alliances we've forged with the elves of the Valkarr Forest. Together, we will unlock the ancient secrets of the wilds and bring forth untold riches and power!
 

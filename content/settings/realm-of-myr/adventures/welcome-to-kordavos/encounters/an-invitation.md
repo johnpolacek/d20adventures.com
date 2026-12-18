@@ -49,7 +49,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726361535587"
 
 {speaker: astrid-blackthorn} A token of my gratitude, and an opportunity. Rumor speaks of a 'Covenant' in the Lower Districts, and I suspect they are tied to the sabotage here. While we prepare for the ball, perhaps your... unique talents could learn what the common folk whisper in the shadows.
 
-{actor: astrid-blackthorn} She nods.
+{actor: astrid-blackthorn, gesture: nod} She nods.
 
 {speaker: astrid-blackthorn} Come to the mansion at sunset on the festival's final day. Until then, stay sharp. Kordavos is rarely this loud without a reason.
 

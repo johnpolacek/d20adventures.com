@@ -97,7 +97,7 @@ Inside, towering shelves of rare texts climb toward the ceiling. The air smells 
 
 {speaker: sister-danica, delivery: soft with soothing authority} Welcome to the Grand Library. I am Sister Danica, a cleric of Thyra, the Wayfinder. You appear to be travelers in search of something beyond the ordinary. If you seek knowledge, I would be honored to assist you.
 
-{actor: sister-danica} She gestures to a nearby table.
+{actor: sister-danica, gesture: present} She gestures to a nearby table.
 
 {speaker: sister-danica} The library holds many secrets, some ancient, some untamed. Let us explore the answers together.
 

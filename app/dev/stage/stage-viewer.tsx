@@ -4,6 +4,7 @@
 // quality switches and render stats. three.js loads inside the effect, so nothing WebGL touches the server bundle.
 
 import type { Element, FigureCondition, Flags, PropKind, Stage, StageStats, StoryLightSource, TierName } from "@d20/stage"
+import { GESTURES as gestureNames, POSTURES as postureNames, type BodyCue } from "@d20/gm-core/story/beats"
 import { compose, type Moment, planTakes } from "@d20/stage/director"
 import { useEffect, useRef, useState } from "react"
 import { effectSound } from "@d20/ui/sound/fx"
@@ -30,6 +31,34 @@ const pill = (on: boolean) => `rounded border px-1.5 py-0.5 ${on ? "border-[#f2c
 const pick = "rounded border border-[#e6c89640] bg-[#0e0a06] px-1 text-[#e9dcc3]"
 
 const CONDITIONS: FigureCondition[] = ["poisoned", "burning", "frozen", "invisible", "blessed", "stunned", "petrified"]
+
+function BodyPreview({ stage }: { stage: Stage }) {
+  const figures = stage.cast.filter(c => stage.isOnStage(c.id) && stage.models.active(c.id) && stage.models.items.get(c.id)?.body)
+  const [subject, choose] = useState("")
+  const [gesture, setGesture] = useState<BodyCue["gesture"]>("nod")
+  const [posture, setPosture] = useState<BodyCue["posture"]>()
+  const id = figures.find(c => c.id === subject)?.id ?? figures[0]?.id
+  useEffect(() => () => { if (id) stage.bodyCue(id, null) }, [stage, id])
+  if (!id) return null
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <span>Body language</span>
+      <select aria-label="Actor" className={pick} value={id} onChange={e => choose(e.target.value)}>
+        {figures.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+      <select aria-label="Posture" className={pick} value={posture ?? ""} onChange={e => setPosture(postureNames.find(p => p === e.target.value))}>
+        <option value="">neutral</option>
+        {postureNames.map(p => <option key={p}>{p}</option>)}
+      </select>
+      <select aria-label="Gesture" className={pick} value={gesture ?? ""} onChange={e => setGesture(gestureNames.find(g => g === e.target.value))}>
+        <option value="">no gesture</option>
+        {gestureNames.map(g => <option key={g}>{g}</option>)}
+      </select>
+      <Button variant="plain" className={pill(false)} disabled={!stage.motion} onClick={() => stage.bodyCue(id, { gesture, posture })}>Play pose</Button>
+      <Button variant="plain" className={pill(false)} onClick={() => stage.bodyCue(id, null)}>Reset pose</Button>
+    </div>
+  )
+}
 
 function ConditionPreview({ stage, demo }: { stage: Stage; demo: boolean }) {
   const figures = stage.cast.filter((c) => stage.models.active(c.id) && stage.isOnStage(c.id))
@@ -455,6 +484,7 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
             </select>
             {stats?.take && <span className="self-center opacity-60">{stats.take}</span>}
           </div>
+          <BodyPreview stage={stage} />
           <ConditionPreview stage={stage} demo={params.conditions === "on"} />
           <StoryLightingPreview stage={stage} initialHour={params.hour} initialLight={params.light} />
           <details

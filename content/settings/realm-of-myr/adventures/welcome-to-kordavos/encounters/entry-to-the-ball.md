@@ -75,7 +75,7 @@ Guests in lavish costumes climb the grand staircase. At its foot stand two guard
 
 {actor: Barok Redbeard} One guard steps forward. It is Barok, his beard trimmed, his posture straighter.
 
-{actor: Barok Redbeard} His eyes narrow in recognition, but he says nothing of their last meeting. He raises a gloved hand.
+{actor: Barok Redbeard, gesture: greet} His eyes narrow in recognition, but he says nothing of their last meeting. He raises a gloved hand.
 
 {speaker: Barok Redbeard, delivery: restrained grunt} Invitation.
 

@@ -28,6 +28,14 @@ Written 2026-11-14, brought up to date 2026-11-15, the second time after The Mid
 
 Models, sheets and check pictures are too heavy for git and are left out by `asset-library/.gitignore`. A character's brief, joints, reports and thumbnail are kept.
 
+## Body language
+
+Open [The Shipment](/dev/stage?staging=covert-cargo/the-shipment&look=play). In Body language, choose a figure, posture and gesture, then Play pose. Try Thalbern with kneel and examine. A gesture plays once. Reset pose releases the stance.
+
+An authored action or line can include either cue or both, as in `{actor: thalbern, posture: kneel, gesture: examine}` or `{speaker: Reinhard, to: 1749159962941, gesture: nod}`. Use the names in `packages/gm-core/src/story/beats.ts`. The GM uses the same fields. Cues last at most through the paragraph. They never move a character on the map or apply a condition.
+
+The renderer uses a figure’s Talk, Greet or Pray clip when it can replace standing idle. Otherwise `packages/stage/src/figures/body-language.ts` moves the head, torso and arms on the existing rig. Attacks, falls and hand props take priority. Cards and beasts skip these cues.
+
 ## Weapons
 
 Open [Weapons](/settings/realm-of-myr/assets?tab=weapons) to switch stock heroes and weapons in the gameplay renderer. Choose Ready, Attack, Throw or Stow. Drag to orbit and scroll to zoom. Freeze impact stops a strike at contact. Freeze release stops just before the weapon or ammunition leaves the hand. The URL keeps the hero, weapon, shield and action. In combat opens the selected attack in a staged encounter with the scene’s own cast.

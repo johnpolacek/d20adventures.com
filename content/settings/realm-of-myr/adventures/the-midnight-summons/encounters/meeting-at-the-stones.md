@@ -61,7 +61,7 @@ tagOptions:
 
 {place: stones} Moonlight silvers the ancient Standing Stones.
 
-{speaker: wollandora, to: thalbern, delivery: soft} Thalbern. The forest is grateful you are here.
+{speaker: wollandora, to: thalbern, delivery: soft, gesture: greet} Thalbern. The forest is grateful you are here.
 
 {actor: wollandora, target: thalbern} The elf's green eyes are kind, but troubled.
 

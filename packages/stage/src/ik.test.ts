@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { Bone, Euler, Group, Object3D, Quaternion, Vector3 } from "three"
 import { DEG, V } from "./kit/geometry"
+import { BodyLanguage, gestureNames, postureNames } from "./figures/body-language"
 import { fitFeet } from "./figures/feet"
 import { arm } from "./figures/fight"
 import { wield } from "./figures/hold"
@@ -208,4 +209,43 @@ test("2,000 deterministic drags and twists keep all four chains inside limits", 
     else rig.turn(h, (random() - 0.5) * 600, (random() - 0.5) * 600)
     for (const c of rig.limbs.values()) bounds(c)
   }
+})
+
+test("body cues animate both skeletons without accumulating any joint changes", () => {
+  for (const mixamo of [true, false]) {
+    const rig = figure(mixamo)
+    const body = new BodyLanguage(rig, {})
+    const rest = rig.snapshot()
+    for (const cue of [...gestureNames.map(gesture => ({ gesture })), ...postureNames.map(posture => ({ posture }))]) {
+      body.set(cue)
+      body.advance(0.32, true, true, true, true)
+      body.after()
+      const posed = rig.snapshot()
+      assert.notDeepEqual(posed, rest, JSON.stringify(cue))
+      for (const rotation of Object.values(posed.rotations)) assert.ok(Math.abs(Math.hypot(...rotation) - 1) < 1e-5)
+      body.before()
+      assert.deepEqual(rig.snapshot(), rest)
+    }
+  }
+})
+
+test("kneeling can accompany a gesture, releases on interruption and respects occupied hands", () => {
+  const rig = figure(true)
+  const body = new BodyLanguage(rig, {})
+  const rest = rig.snapshot()
+  body.set({ gesture: "point", posture: "kneel" })
+  body.advance(0.4, true, false, true, true)
+  body.after()
+  assert.equal(body.kneeling, 1)
+  const arm = rig.limbs.get("armR")!.upper
+  assert.deepEqual(arm.quaternion.toArray(), rest.rotations[arm.name])
+  body.before()
+  body.advance(0.1, true, true, true, true)
+  body.after()
+  assert.notDeepEqual(arm.quaternion.toArray(), rest.rotations[arm.name])
+  body.before()
+  body.advance(0, false, true, true, true)
+  body.after()
+  assert.equal(body.kneeling, 0)
+  assert.deepEqual(rig.snapshot(), rest)
 })

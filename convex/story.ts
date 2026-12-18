@@ -1,5 +1,5 @@
 import { v } from "convex/values"
-import { EFFECT_KINDS, ELEMENTS, OBJECT_KINDS, PACES, READIES, SOUNDS } from "../packages/gm-core/src/story/beats"
+import { EFFECT_KINDS, ELEMENTS, GESTURES, OBJECT_KINDS, PACES, POSTURES, READIES, SOUNDS } from "../packages/gm-core/src/story/beats"
 
 const oneOf = <T extends string>(values: readonly [T, ...T[]]) => v.union(...values.map((value) => v.literal(value)))
 
@@ -22,10 +22,12 @@ const harm = v.array(
     amount: v.number(),
   })
 )
+const bodyCue = { gesture: v.optional(oneOf(GESTURES)), posture: v.optional(oneOf(POSTURES)) }
 export const storyValidator = v.array(
   v.union(
     v.object({ kind: v.literal("narration"), by, text: v.string(), place: v.optional(v.string()), sound: v.optional(oneOf(SOUNDS)) }),
     v.object({
+      ...bodyCue,
       kind: v.literal("action"),
       by,
       text: v.string(),
@@ -40,7 +42,7 @@ export const storyValidator = v.array(
       sound: v.optional(oneOf(SOUNDS)),
       private: v.optional(v.literal(true)),
     }),
-    v.object({ kind: v.literal("line"), by, text: v.string(), speaker: v.string(), to: v.optional(v.string()), alsoTo: v.optional(v.array(v.string())), delivery: v.optional(v.string()), private: v.optional(v.literal(true)) }),
+    v.object({ ...bodyCue, kind: v.literal("line"), by, text: v.string(), speaker: v.string(), to: v.optional(v.string()), alsoTo: v.optional(v.array(v.string())), delivery: v.optional(v.string()), private: v.optional(v.literal(true)) }),
     v.object({
       kind: v.literal("roll"),
       by,

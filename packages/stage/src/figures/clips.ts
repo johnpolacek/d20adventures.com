@@ -451,6 +451,17 @@ const CROUCH: Record<string, Q> = {
   shinR: about(X, 118),
   footR: about(X, -45),
 }
+// Leave arms free for an independent gesture. Left foot forward, right shin behind.
+const KNEEL: Record<string, Q> = {
+  thighL: turn(about(Z, 6), about(X, -88)),
+  shinL: about(X, 92),
+  footL: about(X, -4),
+  thighR: turn(about(Z, -6), about(X, 3)),
+  shinR: about(X, 86),
+  footR: about(X, -30),
+}
+// Robed staff bearers rest on both knees so the hem stays down.
+const BOTH_KNEES = { ...KNEEL, thighL: turn(about(Z, 6), about(X, 3)), shinL: KNEEL.shinR, footL: KNEEL.footR }
 // Seated at a desk. Keep the hips over the stool and let the boots reach forward.
 const SEATED: Record<string, Q> = {
   spine: about(X, 7),
@@ -488,9 +499,9 @@ const PARTS: Record<string, string[][]> = {
 // A held pose for one figure, as it stands modelled: an additive clip (each turn is laid over the pose under it, and the
 // hips are lowered by as much as the bent legs are shorter), or null for a figure without legs to bend. Read from the
 // model before anything poses it.
-export function postureClip(root: THREE.Object3D, posture: "seated" | "crouched"): THREE.AnimationClip | null {
+export function postureClip(root: THREE.Object3D, posture: "seated" | "crouched" | "kneeling" | "both-knees"): THREE.AnimationClip | null {
   const seated = posture === "seated"
-  const pose = seated ? SEATED : CROUCH
+  const pose: Record<string, Q> = seated ? SEATED : posture === "both-knees" ? BOTH_KNEES : posture === "kneeling" ? KNEEL : CROUCH
   root.updateMatrixWorld(true)
   const which = PARTS.hips.findIndex(([hips], i) => !!root.getObjectByName(hips) && !!root.getObjectByName(PARTS.thighL[i][0]))
   if (which < 0) return null
@@ -521,7 +532,8 @@ export function postureClip(root: THREE.Object3D, posture: "seated" | "crouched"
   })
   if (hips?.parent && legs.length) {
     const drop = Math.min(...legs.map((l) => l.rest)) - Math.max(...legs.map((l) => l.down))
-    const back = seated ? 0 : legs.reduce((n, l) => n + l.ahead, 0) / legs.length
+    // When both knees bear the weight, the shins extend behind the mark.
+    const back = seated || posture === "both-knees" ? 0 : legs.reduce((n, l) => n + l.ahead, 0) / legs.length
     const from = at(hips)
     const to = from.clone().add(new THREE.Vector3(0, -Math.max(0, drop), -back))
     const inverse = hips.parent.matrixWorld.clone().invert()
@@ -529,7 +541,7 @@ export function postureClip(root: THREE.Object3D, posture: "seated" | "crouched"
     tracks.push(new THREE.VectorKeyframeTrack(`${hips.name}.position`, [0, 1], [...d.toArray(), ...d.toArray()]))
   }
   if (!tracks.length) return null
-  return new THREE.AnimationClip(seated ? "Seated" : "Crouch", 1, tracks, THREE.AdditiveAnimationBlendMode)
+  return new THREE.AnimationClip(seated ? "Seated" : posture === "crouched" ? "Crouch" : "Kneel", 1, tracks, THREE.AdditiveAnimationBlendMode)
 }
 
 // Whether a loaded model carries the shared skeleton.

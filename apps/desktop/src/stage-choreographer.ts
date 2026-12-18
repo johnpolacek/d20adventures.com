@@ -2,7 +2,7 @@ import type { WeaponId } from "@d20/stage/figures/armory"
 import { spellDirection, spellSignature } from "@d20/gm-core/story/spell-visual"
 import { isHidden } from "@d20/gm-core/sheet/conditions"
 import { metres } from "@d20/gm-core/sheet/space"
-import type { ObjectKind, Ready, StoryBeat } from "@d20/gm-core/story/beats"
+import type { BodyCue, ObjectKind, Ready, StoryBeat } from "@d20/gm-core/story/beats"
 import { isDead, isDown } from "@d20/gm-core/utils/turn-actors"
 import type { SoundCue, Stage } from "@d20/stage"
 import { compose, speakerShot, type ComposeContext, type Take } from "@d20/stage/director"
@@ -223,6 +223,7 @@ export type ChoreographerStage = Pick<
   | "point"
   | "prop"
   | "reach"
+  | "bodyCue"
   | "readyWeapon"
   | "route"
   | "sees"
@@ -406,6 +407,7 @@ export class StageChoreographer {
 
   private played = new Set<string>()
   private handedOver = new WeakSet<StoryBeat>()
+  private bodyKeys = new Map<string, string>()
   private showingKey = ""
   private showingTurnId = ""
   private showingParagraph = -1
@@ -490,6 +492,7 @@ export class StageChoreographer {
     this.resetFacings()
     const prefix = `${turnId}:`
     for (const key of this.played) if (key.startsWith(prefix)) this.played.delete(key)
+    this.syncBodyCues()
     this.handedOver = new WeakSet<StoryBeat>()
     this.fxAbort?.abort()
     this.fxAbort = null
@@ -535,6 +538,7 @@ export class StageChoreographer {
     this.syncStrolls(snap)
     this.syncPositions(snap)
     this.syncFacing(snap)
+    this.syncBodyCues(snap)
     this.syncCamera(snap)
     this.syncEffects(snap)
   }
@@ -542,6 +546,7 @@ export class StageChoreographer {
   dispose() {
     if (this.disposed) return
     this.disposed = true
+    this.syncBodyCues()
     this.unsubShot()
     this.cancelEstablishHold()
     this.fxAbort?.abort()
@@ -1304,6 +1309,34 @@ export class StageChoreographer {
     }
 
     frameParagraph(snap, cut, preview, arrived)
+  }
+
+  // Derive each actor's latest visible cue at the narrator's sentence. Repeated
+  // snapshots must not restart a gesture. Skips and rewinds discard stale poses.
+  private syncBodyCues(snap?: ChoreographySnapshot) {
+    const next = new Map<string, { key: string; cue: BodyCue }>()
+    const p = snap?.reading && snap.started && snap.turnId ? snap.paragraphs[snap.paragraph] : undefined
+    if (snap && p) p.beats.forEach((beat, i) => {
+      if (beat.kind !== "action" && beat.kind !== "line") return
+      if ((snap.sentenceAt?.(p.text, beat.text) ?? 0) > snap.heard) return
+      const id = snap.castOf(beat.kind === "line" ? beat.speaker : beat.actor)
+      if (!id || !this.stage.isOnStage(id) || this.stage.isDown(id)) return
+      // The renderer joins an action and its speaker's next line. Uncued
+      // dialogue must not erase the action when the whole paragraph appears.
+      if (!beat.gesture && !beat.posture) return
+      const gesture = beat.gesture
+      const posture = beat.posture ?? next.get(id)?.cue.posture
+      const key = JSON.stringify([snap.turnId, snap.paragraph, i, gesture, posture])
+      next.set(id, { key, cue: { gesture, posture } })
+    })
+    for (const id of this.bodyKeys.keys()) if (!next.has(id)) {
+      this.stage.bodyCue(id, null)
+      this.bodyKeys.delete(id)
+    }
+    for (const [id, { key, cue }] of next) if (key !== this.bodyKeys.get(id)) {
+      this.stage.bodyCue(id, cue)
+      this.bodyKeys.set(id, key)
+    }
   }
 
   private syncEffects(snap: ChoreographySnapshot) {

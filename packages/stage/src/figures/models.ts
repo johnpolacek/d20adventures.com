@@ -4,6 +4,7 @@ import { fitFeet } from "./feet"
 import { Face, type FaceFit, type SpeechPose } from "./face"
 import type { outfit } from "./outfit"
 import { handleTool, type Implement } from "./tools"
+import { BodyLanguage, type BodyCue } from "./body-language"
 import { rigFor } from "./ik"
 import type { ShotTargets } from "./shot"
 import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
@@ -21,7 +22,7 @@ import { createHairUniforms, meshHasHairAttributes, patchHairShader } from "./ha
 import { carry, fingered, type Grasp, grasp, BOW_NOCK_TIME, wield } from "./hold"
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
 import { prepareFigurePicking } from "./picking"
-import { holdProps } from "./props"
+import { heldBy, holdProps } from "./props"
 import { reachArm } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
 import { isWeapon, rangedWeapon, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
@@ -153,6 +154,8 @@ interface Model {
   seat: THREE.AnimationAction | null
   // The crouch (clips.ts), laid over the rest, and how far into it the figure is, 0 standing to 1 low.
   crouch: THREE.AnimationAction | null
+  kneel: THREE.AnimationAction | null
+  body?: BodyLanguage
   feet?: ReturnType<typeof fitFeet>
   face?: Face
   gaze: GazeRig | null
@@ -251,7 +254,17 @@ export class Models {
   // The weapon each cast member keeps ready, for a figure that loads after it was asked.
   private gear = new Map<string, HandGear>()
   private readied = new Map<string, "bow" | "blade" | WeaponId>()
-  // Procedural eye-contact gaze target per cast member, surviving async model loads.
+  // Body cues and eye contact survive asynchronous model loads.
+  private cues = new Map<string, BodyCue>()
+  bodyCue(id: string, cue: BodyCue | null) {
+    if (cue) this.cues.set(id, cue)
+    else this.cues.delete(id)
+    this.items.get(id)?.body?.set(cue)
+  }
+  kneeling(id: string) {
+    const m = this.items.get(id)
+    return !!m?.body?.low && !!m.kneel && !m.seat && !m.cast.walking
+  }
   private gazes = new Map<string, GazeTarget>()
   constructor(
     private cast: CastMember[],
@@ -396,7 +409,10 @@ export class Models {
     const root = gltf.scene
     for (const name of given.hide ?? []) root.getObjectByName(name)?.removeFromParent()
     // Measured on the figure as it was modelled, before anything poses it.
-    rigFor(root)
+    const rig = rigFor(root)
+    const humanoid = cast.voice !== "beast" && rig.complete && given.moves?.melee !== "Claw"
+    const staffHand = humanoid ? heldBy(root)?.hand : undefined
+    const knee = humanoid ? postureClip(root, staffHand ? "both-knees" : "kneeling") : null
     const face = given.face ? new Face(root, cast.id, given.face) : undefined
     face?.prepare(root)
     const gaze = createGazeRig(root, Boolean(cast.seated))
@@ -448,6 +464,13 @@ export class Models {
       a.setEffectiveWeight(held ? 0 : 1)
       return a
     }
+    const body = humanoid ? new BodyLanguage(rig, {
+      talk: action("Talk", true) ?? undefined,
+      greet: action("Greet", true) ?? undefined,
+      pray: action("Pray", true) ?? undefined,
+    }, staffHand) : undefined
+    body?.set(this.cues.get(cast.id) ?? null)
+    const kneel = knee ? mixer.clipAction(knee).play().setEffectiveWeight(0) : null
     const idle = action(spec.idle, false)
     const timing = idleTiming(cast.id, {
       index: slot.index,
@@ -569,6 +592,8 @@ export class Models {
       walk,
       gaits,
       crouch,
+      kneel,
+      body,
       gaze,
       face,
       feet: this.floor ? fitFeet(rigFor(root), this.floor) : undefined,
@@ -944,7 +969,11 @@ export class Models {
       const blade = m.readyId ?? m.stowing
       const swordWeight = !m.tool && m.swordIdle && blade && WEAPONS[blade] === "cut" ? (standing - bowWeight) * m.readyWeight : 0
       m.swordIdle?.setEffectiveWeight(swordWeight)
-      m.idle?.setEffectiveWeight(standing - bowWeight - swordWeight + (mv && !mv.action.getClip().tracks.length ? v * (1 - h) * (1 - f) : 0))
+      const available = motion && !down && !m.fallT && !h && !m.move && !this.standees.offstage.has(c.id)
+      const freeHands = !m.tool && !m.given && !m.ready && !blade && !this.gear.get(c.id)?.shield
+      const upright = !m.seat && !c.walking && !w
+      const native = m.body?.advance(step, available, freeHands, upright, !m.lowT && !this.standees.low.has(c.id)) ?? 0
+      m.idle?.setEffectiveWeight(standing - native - bowWeight - swordWeight + (mv && !mv.action.getClip().tracks.length ? v * (1 - h) * (1 - f) : 0))
       const speed = c.gait ?? STRIDE
       const shares = gaitShares(
         m.gaits.map((g) => g.gait),
@@ -978,7 +1007,9 @@ export class Models {
           m.seat = null
         } else m.seat.setEffectiveWeight(standing * (1 - m.lowT))
       }
-      m.crouch?.setEffectiveWeight((1 - f) * THREE.MathUtils.smootherstep(m.lowT, 0, 1))
+      const kneeling = m.body?.kneeling ?? 0
+      m.kneel?.setEffectiveWeight(kneeling)
+      m.crouch?.setEffectiveWeight((1 - kneeling) * (1 - f) * THREE.MathUtils.smootherstep(m.lowT, 0, 1))
       // The weapon the move needs shows while it plays, and one kept ready stays in hand after, standing, walking or
       // low, until the figure falls.
       const kept = !m.tool && !m.move && !down ? m.ready : null
@@ -992,7 +1023,9 @@ export class Models {
       m.feet?.before()
       m.armed?.before()
       m.gaze?.before()
+      m.body?.before()
       m.mixer.update(step)
+      m.body?.after()
       // Staves planted beside a caster must release the wrist during a weapon move.
       const carry = !m.carried?.prop || (!m.tool && !hand && !m.stowed && (!this.gear.has(c.id) || !!this.gear.get(c.id)?.weapons?.includes("quarterstaff")))
       if (m.carried?.prop) m.carried.prop.visible = carry
@@ -1049,7 +1082,7 @@ export class Models {
         }
       }
       const shown = !this.standees.offstage.has(c.id)
-      m.feet?.update(c.y ?? 0, step, shown && !m.seat && !m.lowT && !down && !m.fallT && !m.move && !h && !skins?.distant && motion)
+      m.feet?.update(c.y ?? 0, step, shown && !m.seat && !m.lowT && !kneeling && !down && !m.fallT && !m.move && !h && !skins?.distant && motion)
       if (m.tool) {
         m.armed?.hideShield?.()
         if (!m.tool.update(step)) this.tool(c.id, null)

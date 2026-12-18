@@ -118,6 +118,34 @@ function hand(bones: Map<string, THREE.Object3D>, side: "L" | "R"): Hand | null 
   return { wrist, along, across, palm, knuckle: at(middle), joints, fingers }
 }
 
+// Measure in bind pose. A pointing hand extends its index and closes the other
+// fingers. Restore the sampled clip, including unkeyed joints, on the next tick.
+export function pointingHand(bones: Map<string, THREE.Object3D>, side: "L" | "R") {
+  const h = hand(bones, side)
+  if (!h) return
+  const joints = h.joints.map(j => {
+    const curled = h.fingers.get(j.finger)?.curled[j.step - 1] ?? 0
+    const bend = j.thumb ? THUMB[j.step - 1] * 0.5 : j.finger === "Index" ? 0 : GRIP[j.step - 1]
+    const angle = THREE.MathUtils.clamp(bend - curled, -40, 95)
+    const target = j.rest.clone().multiply(new THREE.Quaternion().setFromAxisAngle(j.about, THREE.MathUtils.degToRad(angle)))
+    return { bone: j.bone, target, saved: new THREE.Quaternion() }
+  })
+  let posed = false
+  return {
+    apply(weight: number) {
+      for (const { bone, saved, target } of joints) {
+        saved.copy(bone.quaternion)
+        bone.quaternion.slerp(target, weight)
+      }
+      posed = true
+    },
+    restore() {
+      if (posed) for (const { bone, saved } of joints) bone.quaternion.copy(saved)
+      posed = false
+    },
+  }
+}
+
 // A hand's fingers closed by a share of the angles given, over whatever the clip left them at.
 function close(h: Hand, fingers: number[], share: number) {
   const turn = new THREE.Quaternion()

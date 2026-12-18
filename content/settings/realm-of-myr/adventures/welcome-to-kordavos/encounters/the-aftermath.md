@@ -55,7 +55,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726360716968"
 
 The dust settles over shattered crates and torn sails. Dockworkers creep from hiding.
 
-{actor: astrid-blackthorn} The ranger sheathes her blade, wipes drake blood from her cheek, and gives a stiff nod. Up close she is plainly noble.
+{actor: astrid-blackthorn, gesture: nod} The ranger sheathes her blade, wipes drake blood from her cheek, and gives a stiff nod. Up close she is plainly noble.
 
 {speaker: astrid-blackthorn, delivery: her poise returning} I am Lady Astrid Blackthorn. It seems I am in your debt. Few in this city would run toward a drake while everyone else ran away. Well met.
 

@@ -57,11 +57,11 @@ Two masked figures approach through the crowd, an elegant woman and a tall man i
 
 {speaker: seraphina-valtor, delivery: smooth and deliberate} Good evening. I am Seraphina Valtor, and this is Bishop Nicolai Petrov.
 
-{actor: seraphina-valtor} She nods, and the bishop inclines his head.
+{actor: seraphina-valtor, gesture: nod} She nods, and the bishop inclines his head.
 
 {speaker: seraphina-valtor} It seems you are not the typical guests here.
 
-{actor: seraphina-valtor} She gestures at the opulent ballroom.
+{actor: seraphina-valtor, gesture: present} She gestures at the opulent ballroom.
 
 {speaker: seraphina-valtor} Such grandeur on display, while so many of our people suffer... It’s an unfortunate contrast, don’t you think?
 

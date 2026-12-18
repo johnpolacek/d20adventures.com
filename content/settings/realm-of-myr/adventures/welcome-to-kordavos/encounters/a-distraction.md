@@ -59,7 +59,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726622649291"
 
 {actor: aelindor} The grand doors open. A tall, ethereal elf strides in, silver-haired, in robes of green and silver, an ornately carved lyre on his back.
 
-{actor: aelindor, target: astrid-blackthorn} Aelindor nods to Astrid and faces the crowd.
+{actor: aelindor, target: astrid-blackthorn, gesture: nod} Aelindor nods to Astrid and faces the crowd.
 
 {speaker: aelindor, delivery: smooth as flowing water} It is an honor to stand before you. Tonight I share a song of my people, the Song of the Eldertree. It speaks of the forest’s eternal wisdom and the bond between our people and this land.
 

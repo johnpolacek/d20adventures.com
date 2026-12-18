@@ -20,6 +20,7 @@ import type { FigureCondition } from "./figures/conditions"
 import { Crowd } from "./figures/crowd"
 import type { Pace } from "./figures/gaits"
 import { releaseTranscoder } from "./figures/gltf"
+import type { BodyCue } from "./figures/body-language"
 import { Models } from "./figures/models"
 import { movesFor, WEAPON_MOVES } from "./figures/uses"
 import { type CastMember, Standees } from "./figures/standees"
@@ -2094,11 +2095,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.shot(which, { follow, duration, ease, move, take, planted })
   }
   // A cast member as the sight test sees them: where they stand and how much of them there is to hide.
-  private seenAs = (m: CastMember) => ({ x: m.x, z: m.z, y: m.y, height: this.isLow(m.id) ? m.height * LOW : m.height, down: this.isDown(m.id) })
+  private seenAs = (m: CastMember) => ({ x: m.x, z: m.z, y: m.y, height: this.isLow(m.id) || this.models.kneeling(m.id) ? m.height * LOW : m.height, down: this.isDown(m.id) })
   // A shot on one person, brought down with them when they crouch. Every shot on someone is sized for them standing, so
   // a close-up of Thalbern hidden behind cover looked level over the top of his head, at where his face would be.
   private crouched(s: StagingShot): StagingShot {
-    if (!("subject" in s) || !this.isLow(s.subject)) return s
+    if (!("subject" in s) || (!this.isLow(s.subject) && !this.models.kneeling(s.subject))) return s
     return { ...s, height: s.height * LOW, lookHeight: s.lookHeight * LOW }
   }
   // Whether a lens sees a figure of a height at each spot with nothing solid in the way, as a shot that sees someone
@@ -2879,6 +2880,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (this.effectGen !== gen || this.lifecycle.isDisposed) return
     const stumble = miss && outcome === "fumble" ? this.models.moveFor(from, "stumble") : null
     if (stumble) this.models.act(from, stumble, toward)
+  }
+  bodyCue(id: string, cue: BodyCue | null) {
+    this.models.bodyCue(id, this.motion ? cue : null)
   }
   // Keep a weapon in a figure's hand between its moves, as an arrow nocked or a sword drawn, or put it away. A card
   // shows nothing of it.
