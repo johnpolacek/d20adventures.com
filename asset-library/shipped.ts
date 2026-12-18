@@ -12,13 +12,7 @@
 // What the game is told of a character's figure, beside where its model is (packages/stage/src/figures/models.ts).
 // A figure rig.py rigged plays the written clips (packages/stage/src/figures/clips.ts), so its moves alone are named.
 // A figure with clips of its own names every one it plays, and when its blows land.
-export interface Plays {
-  idle?: string
-  walk?: string
-  hit?: string
-  fall?: string
-  // The moves it makes in a fight, by the clip each plays.
-  moves?: { melee?: string; ranged?: string; dodge?: string }
-  // When each of its own clips lands, in seconds: a written clip's is in clips.ts STRIKE.
-  lands?: Record<string, number>
-}
+export type Plays = Pick<
+  import("@d20/stage/figures/models").FigureSpec,
+  "idle" | "walk" | "hit" | "fall" | "moves" | "gaits" | "lands" | "swingWeapon" | "face"
+>

@@ -476,6 +476,10 @@ export default function PipelinePage() {
                 and sprint are measured so the stage can pick a gait by speed. Last, headless <Ext to="blender">Blender</Ext> paints the close face onto the head and takes the shine off everything that is not metal.
               </p>
               <p>
+                To add missing clips to a finished figure, we run <code>pnpm assets:pilot &lt;id&gt; --add-clips</code>. It keeps the painted skin and the hand work.
+                We check every level of detail with <code>pnpm assets:coverage</code>, then play the gaits and combat moves in Chrome with <code>pnpm assets:playback</code>.
+              </p>
+              <p>
                 We mark hard pieces of gear so each one follows a single bone. Thalbern’s scabbard used to bend with his thigh. Now it swings from his belt, and his quiver follows his back.
                 When he readies his bow, <a href={`${LIBRARY}?id=thalbern&clip=Bow%20Idle`}>Bow Idle</a> keeps an arrow nocked while he breathes.
               </p>

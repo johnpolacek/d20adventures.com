@@ -65,7 +65,20 @@
         "clip": "Sprint",
         "speed": 6.25
       }
-    }
+    },
+    "moves": {
+      "melee": "Swing",
+      "staff": "Swing",
+      "cast": "Cast",
+      "dodge": "Sidestep",
+      "reel": "Reel",
+      "stumble": "Stumble"
+    },
+    "lands": {
+      "Swing": 0.4,
+      "Cast": 0.65
+    },
+    "swingWeapon": "quarterstaff"
   },
   "lods": [
     {

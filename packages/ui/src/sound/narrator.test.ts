@@ -391,3 +391,23 @@ test("createSpeaking pans quoted dialogue via StereoPannerNode while keeping nar
   assert.equal(gains[1].disconnected, true)
   assert.equal(panners[0].disconnected, true)
 })
+
+test("the mouth follows only audible dialogue, even with the same voice for both parts", async () => {
+  const mock = createMockRuntime(async () => ({ audio: Float32Array.from({ length: 24000 }, (_, i) => i < 12000 ? 0.18 * Math.sin(i / 12) : 0), rate: 24000 }))
+  const speech = createSpeaking('Lyra whispers, "Wait."', "bf_emma", mock.runtime, undefined, "bf_emma")!
+  await new Promise(resolve => setTimeout(resolve, 10))
+  mock.advanceTime(0.25)
+  assert.equal(speech.mouth?.(), undefined)
+  mock.advanceTime(1)
+  assert.ok((speech.mouth?.()?.open ?? 0) > 0.5)
+  speech.pause()
+  mock.advanceTime(3)
+  assert.equal(speech.mouth?.(), undefined)
+  speech.resume()
+  mock.advanceTime(0.1)
+  assert.ok((speech.mouth?.()?.open ?? 0) > 0.5)
+  mock.advanceTime(0.4)
+  assert.equal(speech.mouth?.()?.open, 0)
+  speech.stop()
+  assert.equal(speech.mouth?.(), undefined)
+})

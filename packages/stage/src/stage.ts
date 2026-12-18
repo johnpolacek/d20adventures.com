@@ -642,7 +642,7 @@ export class Stage {
     this.cast = resolveCast(set, staging)
     this.standees = new Standees(this.cast, this.shared, maxAnisotropy)
     this.world.add(this.standees.group)
-    this.models = new Models(this.cast, this.shared, this.standees, renderer, this.flags.optimized !== false)
+    this.models = new Models(this.cast, this.shared, this.standees, renderer, this.flags.optimized !== false, this.floor)
     this.world.add(this.models.group)
     this.world.add(this.hotspotGroup)
     this.effects = new Effects({
@@ -1820,6 +1820,12 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (!c) throw new Error(`unknown cast member "${id}"`)
     return c
   }
+  private stepTo(c: CastMember, x: number, z: number) {
+    if (c.figure && this.floor) c.y = this.floor.follow(c.x, c.z, c.y ?? 0, x, z)
+    c.x = x
+    c.z = z
+  }
+
   // Walk a cast member to a mark or point, facing the way they go, stopping `stop` metres short (beside someone rather
   // than on them), in the gait for `pace` and `speed` (figures/gaits.ts). Resolves on arrival.
   moveCast(id: string, to: string | [number, number], { speed = 1.1, stop = 0, pace }: { speed?: number; stop?: number; pace?: Pace } = {}) {
@@ -1833,8 +1839,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.moves.get(id)?.resolve()
     this.moves.delete(id)
     if (!this.motion) {
-      c.x = p.x
-      c.z = p.z
+      this.stepTo(c, p.x, p.z)
       return Promise.resolve()
     }
     // No card is seen to walk (see PEOPLE_STILL).
@@ -1852,8 +1857,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       const timer = setTimeout(() => {
         const m = this.moves.get(id)
         if (!m) return
-        c.x = m.tx
-        c.z = m.tz
+        this.stepTo(c, m.tx, m.tz)
         c.walking = false
         this.moves.delete(id)
         m.resolve()
@@ -1874,8 +1878,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   finishMoves() {
     for (const [id, m] of this.moves) {
       const c = this.member(id)
-      c.x = m.tx
-      c.z = m.tz
+      this.stepTo(c, m.tx, m.tz)
       c.walking = false
       m.resolve()
     }
@@ -1982,8 +1985,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const p = this.point(at)
     this.moves.get(id)?.resolve()
     this.moves.delete(id)
-    c.x = p.x
-    c.z = p.z
+    this.stepTo(c, p.x, p.z)
     c.walking = false
     this.cameOn.delete(id)
     this.sinking.delete(id)
@@ -2001,8 +2003,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       if (!ok || this.moves.get(id) !== m) return
       // They end facing the way they went, as a walk leaves them.
       if (Math.hypot(m.tx - c.x, m.tz - c.z) > 0.02) c.ry = Math.atan2(m.tx - c.x, m.tz - c.z)
-      c.x = m.tx
-      c.z = m.tz
+      this.stepTo(c, m.tx, m.tz)
       this.moves.delete(id)
       m.resolve()
     })
@@ -2128,8 +2129,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       const dz = m.tz - c.z
       const dist = Math.hypot(dx, dz)
       if (dist < 0.02) {
-        c.x = m.tx
-        c.z = m.tz
+        this.stepTo(c, m.tx, m.tz)
         c.walking = false
         m.resolve()
         this.moves.delete(id)
@@ -2138,8 +2138,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         continue
       }
       const step = Math.min(dist, m.speed * dt)
-      c.x += (dx / dist) * step
-      c.z += (dz / dist) * step
+      this.stepTo(c, c.x + (dx / dist) * step, c.z + (dz / dist) * step)
       c.ry = Math.atan2(dx, dz)
       c.walking = true
       c.gait = m.speed

@@ -17,11 +17,23 @@
   "face": "close",
   "gloss": 0.5,
   "borrowed": {
+    "Sneak": "ual1:Crouch_Fwd_Loop",
+    "Run": "ual1:Jog_Fwd_Loop",
+    "Sprint": { "from": "m2m/sprint", "loop": true },
+    "Sidestep": "m2m/dodge-left",
+    "Punch": "m2m/punch-cross",
+    "Cast": "ual1:Spell_Simple_Enter > ual1:Spell_Simple_Shoot > ual1:Spell_Simple_Exit",
     "Idle": "m2m/sitting-idle",
     "Stand Idle": "ual1:Idle_Loop",
     "Talk": "m2m/sitting-talking",
     "Walk": "ual1:Walk_Loop",
     "Hit": "ual1:Hit_Chest",
     "Fall": "ual1:Death01"
+  },
+  "chin": {
+    "Sneak": 40
+  },
+  "bob": {
+    "Run": 0.3
   }
 }

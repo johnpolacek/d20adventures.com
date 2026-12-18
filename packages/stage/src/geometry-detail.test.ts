@@ -117,3 +117,27 @@ test("a narrow lens protects faces and both skins track the same posed bone", ()
   assert.equal(pair.far[0].skeleton.bones[0].rotation.x, 0.5)
   assert.equal(pair.far[0].visible, false)
 })
+
+test("step height follows a flight both ways, never snapping onto the balcony above", () => {
+  const mat = new THREE.MeshBasicMaterial()
+  mat.name = "oak"
+  const batch = new Batch(false)
+  for (let i = 0; i < 12; i++) batch.add(new THREE.BoxGeometry(2, 0.1, 0.32), mat, M4(0, i * 0.18 - 0.05, i * 0.32))
+  batch.add(new THREE.BoxGeometry(2, 0.1, 4), mat, M4(0, 3, 1.6))
+  const floor = new Floor(batch.flush(new THREE.Group()), { oak: { type: "wood" } as MaterialSpec })
+  const top = floor.follow(0, 0, 0, 0, 3.52)
+  assert.ok(Math.abs(top - 1.98) < 1e-5)
+  assert.ok(Math.abs(floor.follow(0, 3.52, top, 0, 0)) < 1e-5)
+  assert.equal(floor.sample(0, 0, 1), null)
+  assert.equal(floor.follow(10, 0, 1, 10, 3.52), 1)
+})
+
+test("a sloped floor reports its upward normal and height", () => {
+  const mat = new THREE.MeshBasicMaterial()
+  mat.name = "stone"
+  const ramp = new THREE.Mesh(new THREE.PlaneGeometry(3, 4).rotateX(-Math.PI / 2 + 0.25), mat)
+  const floor = new Floor([ramp], { stone: { type: "rock" } as MaterialSpec })
+  const hit = floor.sample(0, 0.5, 0)!
+  assert.ok(Math.abs(hit.y + 0.5 * Math.tan(0.25)) < 1e-5)
+  assert.ok(hit.normal.distanceTo(new THREE.Vector3(0, Math.cos(0.25), Math.sin(0.25))) < 1e-5)
+})

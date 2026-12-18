@@ -22,11 +22,15 @@
   "clips": [
     "Idle",
     "Walk",
+    "Talk",
+    "Greet",
     "Sidestep",
     "Hit",
     "Fall",
-    "Talk",
-    "Greet"
+    "Sneak",
+    "Run",
+    "Sprint",
+    "Punch"
   ],
   "motion": {
     "idle": "Idle",
@@ -34,29 +38,48 @@
     "hit": "Hit",
     "fall": "Fall",
     "gaits": {
+      "sneak": {
+        "clip": "Sneak",
+        "speed": 0.5
+      },
       "walk": {
         "clip": "Walk",
         "speed": 0.9
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 6.21
+      },
+      "sprint": {
+        "clip": "Sprint",
+        "speed": 6.01
       }
+    },
+    "moves": {
+      "melee": "Punch",
+      "dodge": "Sidestep"
+    },
+    "lands": {
+      "Punch": 0.32
     }
   },
   "lods": [
     {
       "file": "lod0.glb",
       "triangles": 197852,
-      "megabytes": 3.1,
+      "megabytes": 3.34,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
       "triangles": 19996,
-      "megabytes": 0.65,
+      "megabytes": 0.77,
       "texture": 1024
     },
     {
       "file": "lod2.glb",
       "triangles": 6000,
-      "megabytes": 0.39,
+      "megabytes": 0.5,
       "texture": 512
     }
   ]

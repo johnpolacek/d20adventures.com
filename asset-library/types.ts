@@ -1,6 +1,7 @@
 // What the asset library holds, as its pages read it.
 
 export interface Figure {
+  motion?: import("./shipped").Plays
   id: string
   // The cast ids its character goes by, and whether it is one of the party.
   cast?: string[]

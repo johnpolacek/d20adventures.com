@@ -83,7 +83,22 @@ export class Floor {
 
   /** What is under a point whose feet are at `y`: the highest floor from just over the feet to a little below them. Bare earth where there is none. */
   at(x: number, z: number, y = 0): Surface {
-    let best: Surface = "earth"
+    return this.sample(x, z, y, 0.35, 1.2)?.surface ?? "earth"
+  }
+
+  // Sample the path even when skipping animation. A jump straight to the
+  // destination can miss a whole flight or choose the floor above a tunnel.
+  follow(x: number, z: number, y: number, tx: number, tz: number) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(tx - x, tz - z) / 0.12))
+    for (let i = 1; i <= steps; i++) {
+      const hit = this.sample(x + (tx - x) * i / steps, z + (tz - z) * i / steps, y)
+      if (hit) y = hit.y
+    }
+    return y
+  }
+
+  sample(x: number, z: number, y: number, up = 0.26, down = 0.26) {
+    let best: Tri | undefined
     let top = -Infinity
     const look = (list: readonly Tri[] | undefined) => {
       if (!list) return
@@ -94,13 +109,18 @@ export class Floor {
         const v = ((t.cz - t.az) * (x - t.cx) + (t.ax - t.cx) * (z - t.cz)) / d
         if (u < 0 || v < 0 || u + v > 1) continue
         const h = u * t.ay + v * t.by + (1 - u - v) * t.cy
-        if (h > y + 0.35 || h < y - 1.2 || h < top) continue
+        if (h > y + up || h < y - down || h < top) continue
         top = h
-        best = t.surface
+        best = t
       }
     }
     look(this.cells.get(key(Math.floor(x), Math.floor(z))))
     look(this.wide)
-    return best
+    if (!best) return null
+    const t: Tri = best
+    const a = new THREE.Vector3(t.bx - t.ax, t.by - t.ay, t.bz - t.az)
+    const normal = a.cross(new THREE.Vector3(t.cx - t.ax, t.cy - t.ay, t.cz - t.az)).normalize()
+    if (normal.y < 0) normal.negate()
+    return { surface: t.surface, y: top, normal }
   }
 }

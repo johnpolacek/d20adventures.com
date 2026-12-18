@@ -38,6 +38,7 @@
     "hit": "Hit",
     "fall": "Fall",
     "moves": {
+      "cast": "Cast",
       "dodge": "Sidestep"
     },
     "gaits": {
@@ -57,6 +58,9 @@
         "clip": "Sprint",
         "speed": 5.5
       }
+    },
+    "lands": {
+      "Cast": 0.65
     }
   },
   "lods": [

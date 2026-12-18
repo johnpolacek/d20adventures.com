@@ -25,6 +25,8 @@ const packed = new Set([
   "props/barrel/lod1",
 ])
 
+export const hasPackedModel = (key: string) => packed.has(key)
+
 export function releaseTranscoder(renderer: THREE.WebGLRenderer) {
   transcoders.get(renderer)?.dispose()
   transcoders.delete(renderer)
@@ -51,7 +53,7 @@ export async function gltfLoader(renderer?: THREE.WebGLRenderer): Promise<GLTFLo
 
 export async function loadModel(url: string, renderer?: THREE.WebGLRenderer) {
   const key = url.match(/\/asset-library\/(.+)\.glb$/)?.[1]
-  const useBasis = renderer && key && packed.has(key) && ["WEBGL_compressed_texture_astc", "EXT_texture_compression_bptc",
+  const useBasis = renderer && key && hasPackedModel(key) && ["WEBGL_compressed_texture_astc", "EXT_texture_compression_bptc",
     "WEBGL_compressed_texture_etc", "WEBGL_compressed_texture_s3tc"].some(name => renderer.extensions.has(name))
   const loader = await gltfLoader(useBasis ? renderer : undefined)
   const model = useBasis ? await loadPacked(loader, url).catch(() => loader.loadAsync(url)) : await loader.loadAsync(url)

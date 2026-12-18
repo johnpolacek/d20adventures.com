@@ -786,6 +786,13 @@ export function StagePlay(props: {
     },
     [stage, turn?.characters, before?.characters]
   )
+  useEffect(() => {
+    if (!stage) return
+    for (const c of shown?.characters ?? []) {
+      const id = castOf(c.id)
+      if (id && c.sheet) stage.models.equip(id, { weapons: c.sheet.weapons ?? [], shield: c.sheet.shield })
+    }
+  }, [stage, shown?.characters, castOf])
   const speakerLine = paragraphs[paragraph]?.beats.find((b) => b.kind === "line")
   const speakerCastId = speakerLine?.kind === "line" ? castOf(speakerLine.speaker) : undefined
   const voiced = useNarrator({
@@ -799,6 +806,14 @@ export function StagePlay(props: {
     on: reading && !hidden && !props.overlay && !sceneWaits,
     paused: paused || tour.open,
   })
+  useEffect(() => {
+    if (!stage || !speakerCastId) return
+    const speech = { id: speakerCastId, sample: voiced.mouth }
+    stage.models.speech = speech
+    return () => {
+      if (stage.models.speech === speech) stage.models.speech = undefined
+    }
+  }, [stage, speakerCastId, voiced.mouth])
   // What the stage shows keeps time with the narrator. A paragraph read aloud plays nothing until its first words are
   // heard, and a cue tied to a later sentence ("the cabin door opened") waits for that sentence. `heard` is the sentence
   // being heard in the paragraph on screen: -1 before the first, and all of them when nothing is read aloud. While the

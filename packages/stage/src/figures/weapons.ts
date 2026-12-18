@@ -90,6 +90,40 @@ function wrapped(long: number, radius: number) {
   return new THREE.Mesh(new THREE.LatheGeometry(points, 14), leather())
 }
 
+// These share the sword grip. Keep the striking head on the thumb side.
+export function hafted(what: "warhammer" | "quarterstaff") {
+  const group = new THREE.Group()
+  group.name = "weapon:" + what
+  const hammer = what === "warhammer"
+  const shaft = new THREE.CylinderGeometry(0.016, 0.014, hammer ? 0.64 : 1.58, 14)
+  group.add(new THREE.Mesh(shaft.translate(0, hammer ? 0.175 : 0.14, 0), wood()), wrapped(0.23, 0.016))
+  const bronze = new THREE.MeshStandardMaterial({ color: "#b79452", metalness: 0.68, roughness: 0.45 })
+  for (const y of hammer ? [-0.14, -0.11, 0.12, 0.39, 0.49] : [-0.64, -0.59, 0.87, 0.92]) {
+    group.add(new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.018, 14).translate(0, y, 0), bronze))
+  }
+  if (hammer) {
+    const head = new THREE.MeshStandardMaterial({ color: "#8c8990", metalness: 0.65, roughness: 0.4 })
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.075, 0.18).translate(0, 0.443, 0), head))
+    for (const side of [-1, 1]) {
+      const cap = new THREE.CylinderGeometry(0.061, 0.04, 0.064, 8).rotateX(side * Math.PI / 2)
+      group.add(new THREE.Mesh(cap.translate(0, 0.443, side * 0.115), head))
+    }
+  }
+  return group
+}
+
+export function roundShield() {
+  const group = new THREE.Group()
+  group.name = "weapon:shield"
+  const rim = new THREE.MeshStandardMaterial({ color: "#b4a582", metalness: 0.63, roughness: 0.46 })
+  const plate = new THREE.MeshStandardMaterial({ color: "#4a505a", metalness: 0.55, roughness: 0.56 })
+  group.add(new THREE.Mesh(new THREE.CylinderGeometry(0.283, 0.28, 0.028, 32).rotateX(Math.PI / 2), plate))
+  group.add(new THREE.Mesh(new THREE.TorusGeometry(0.278, 0.013, 8, 32), rim))
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 10).scale(1, 1, 0.74), rim))
+  group.add(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.007, 6, 24).translate(0, 0, 0.015), rim))
+  return group
+}
+
 // An arming sword along +y from the middle of its grip: a wrapped grip, a guard across +x that rises a little to its
 // ends, a blade of six faces with a flat down its middle that draws in to a point, and a wheel pommel.
 export function sword() {
@@ -147,6 +181,7 @@ export function sword() {
   void loadHeroSword().then((template) => {
     if (!template || g.userData.disposed) return
     const inst = template.clone(true)
+    inst.visible = !g.userData.replaced
     g.add(inst)
     disposeWeaponGroup(fallback)
     g.rest()

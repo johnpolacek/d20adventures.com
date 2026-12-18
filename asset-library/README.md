@@ -528,6 +528,10 @@ A beast on four legs has a route of its own since 2026-11-24: `"stance": "four"`
 
 ## Clips
 
+To add a borrowed clip to a finished figure, edit its `borrowed` recipe in `character.json` and run `pnpm assets:pilot <id> --add-clips`. This retargets missing clips onto the existing exports, including any packed siblings. It measures gaits again and preserves the painted mesh, rig and existing clips. To deliberately replace one clip, also pass `--replace-clip=Walk` with its name. Check the result in the library.
+
+Run `pnpm assets:coverage` to check the local exports against the adventure cast and stock choices. Add `--json` for individual cards, encounters, unassigned roles and unused clips. Run `pnpm assets:playback` to play each model at level 1 through the Stage mixer in Chrome. Both commands need the local library. Neither calls a generator.
+
 `asset-library/clips.ts` holds Idle, Walk and Hit. They are written as turns per bone, not recorded, and no character owns them. The skeleton has one bone to a hand and a generated figure's fingers come straight and spread, so `relaxHands` bends them in the mesh once, when a figure loads: curled a little toward the palm and drawn together, with the hand brought into line with the forearm. The files on disk are not changed.
 
 - A clip reads two things from the figure: how far out its arms were modelled, so standing arms hang the same on everyone, and where its hips rest.
@@ -539,7 +543,7 @@ A beast on four legs has a route of its own since 2026-11-24: `"stance": "four"`
 The owner, 2026-11-16, of the owlbear fight: Thalbern should use his sword or bow, or roll out of the way. The moves are in the same file: Swing, Shoot, Dodge, Claw and Roar, and every rigged figure carries all five.
 
 - The game plays them (`packages/stage/src/figures/models.ts`, `act`). When the story's action has an `arrow`, the attacker plays its ranged move. A `slash` or an `impact` plays its melee move. It turns to face the target, and the effect starts as the move lands (`STRIKE` in `clips.ts`). A figure that the attack misses plays its dodge. `stage.act(id, "Roar")` plays any move by name. Nothing calls Roar on its own yet.
-- Which move a character makes is `motion` in its `figure.json`, which a rebuild keeps: Thalbern cuts, shoots and dodges, the owlbear claws, and Wollandora dodges. A figure with clips of its own (the pilot's) names there every clip it plays, and when each blow `lands`.
+- Which move a character makes is `motion` in its `figure.json`, which a rebuild keeps: Thalbern cuts, shoots and dodges, the owlbear claws, and Wollandora casts and dodges. A figure with clips of its own (the pilot's) names there every clip it plays, and when each blow `lands`.
 - His weapons are part of his mesh, a bow slung on his back and blades in their sheaths, and cannot be drawn. So `weapons.ts` builds a sword and a bow in code and puts them in his hand only while Swing or Shoot plays. The ones on his back stay where they are.
 - Turns written per bone did not hold a bow up or bring a hand to the jaw: the bow lay along the arm and the drawing hand went above the head. So, as with Wollandora's staff, the arms in Shoot and Swing are solved to points after the clip. In Shoot the bow arm reaches straight out at the target and the drawing hand comes to the jaw. In Swing the hand goes over and behind the shoulder, then forward and down. The bow is stood upright in the world and the blade pointed, whatever the hand is doing. The rest of the body, the legs, the twist and the lunge, is the clip's.
 - The hands are not closed on the sword or the bow. They were modelled open.

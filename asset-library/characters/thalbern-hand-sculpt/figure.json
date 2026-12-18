@@ -44,6 +44,7 @@
     "Bow Idle"
   ],
   "motion": {
+    "face": { "mouth": [2,25,27], "eyes": [2,97,62,14,4] },
     "idle": "Idle",
     "walk": "Walk",
     "hit": "Hit",

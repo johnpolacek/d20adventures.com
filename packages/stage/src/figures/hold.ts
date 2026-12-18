@@ -11,7 +11,7 @@ import type { Armed } from "./fight"
 import { rigFor, type ClipPose, type Pose } from "./ik"
 import { poseShot, SHOT, shotPhase, type ShotTargets } from "./shot"
 import { heldBy, staff, wayThrough } from "./props"
-import { sword as armingSword, bow as longbow, dagger as daggerOf, disposeWeaponGroup, sling as slingOf, type Weapon } from "./weapons"
+import { hafted, roundShield, sword as armingSword, bow as longbow, dagger as daggerOf, disposeWeaponGroup, sling as slingOf, type Weapon } from "./weapons"
 
 // The clips a weapon shows in, beside the game's own two: the library's other sword clips, a sling's cast, and a
 // dagger's thrust and throw.
@@ -170,7 +170,7 @@ function grip(h: Hand, turns: Map<string, [number, number, number]>) {
 }
 
 // Call with the figure at rest, before any clip has moved it.
-export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>): Armed {
+export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swingWeapon?: "warhammer" | "quarterstaff"): Armed {
   const rig = rigFor(root)
   let previous: Pose | undefined
   root.updateWorldMatrix(true, true)
@@ -346,9 +346,53 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>): Arm
     p.lay(weapon.group.worldToLocal(p.at.clone()), loaded)
   }
 
+  // The motion owns the hand pose. The sheet owns what is fitted to it.
+  const sword = weapons.get("sword")?.group
+  const shieldSocket = new THREE.Group()
+  if (hands.L) {
+    const h = hands.L
+    const outward = h.palm.clone().negate()
+    shieldSocket.position.copy(h.knuckle).addScaledVector(outward, 0.11).addScaledVector(h.along, -0.14)
+    shieldSocket.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), outward)
+    h.wrist.attach(shieldSocket)
+  }
+  let replacement: THREE.Group | undefined
+  let shield: THREE.Group | undefined
+  let equipped: string | undefined
+  let wearingShield = false
   let shown: Weapon | null = null
+  const equip: NonNullable<Armed["equip"]> = gear => {
+    const item = gear.weapons ? gear.weapons.find(id => id === "warhammer" || id === "quarterstaff") : swingWeapon
+    if (item !== equipped && sword) {
+      if (replacement) disposeWeaponGroup(replacement)
+      replacement = item ? hafted(item) : undefined
+      sword.userData.replaced = !!replacement
+      if (replacement) sword.add(replacement)
+      for (const child of sword.children) child.visible = !replacement || child === replacement
+      equipped = item
+    }
+    wearingShield = !!gear.shield
+    if (wearingShield && !shield && hands.L) {
+      shield = roundShield()
+      shieldSocket.add(shield)
+    }
+    if (shield) shield.visible = wearingShield && shown !== bow
+  }
+  equip({})
   return {
     weapons,
+    equip,
+    alignShield() {
+      if (!shield?.visible || !hands.L) return
+      // The forearm supports the shield even when the hand rolls palm up.
+      const q = root.getWorldQuaternion(new THREE.Quaternion())
+      const normal = new THREE.Vector3(0.8, 0, 0.6).applyQuaternion(q)
+      const arm = hands.L.wrist.parent!
+      const center = hands.L.wrist.getWorldPosition(new THREE.Vector3()).lerp(arm.getWorldPosition(new THREE.Vector3()), 0.42)
+      shieldSocket.position.copy(hands.L.wrist.worldToLocal(center.addScaledVector(normal, 0.13)))
+      shieldSocket.quaternion.copy(hands.L.wrist.getWorldQuaternion(q).invert())
+        .multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal))
+    },
     show: (clip) => {
       const need = clip ? holds(clip) : undefined
       shown = need ? (weapons.get(need.what) ?? null) : null
@@ -356,6 +400,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>): Arm
       aimed = null
       for (const w of weapons.values()) w.group.visible = w === shown
       carryBow(shown === bow)
+      if (shield) shield.visible = wearingShield && shown !== bow
       // A sling put away hangs straight when it is next taken up.
       for (const [w, p] of pouches) if (w !== shown) p.at = null
       return shown
@@ -398,6 +443,8 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>): Arm
       if (weapon.what === "sling") whirl(weapon, true)
     },
     dispose: () => {
+      shieldSocket.removeFromParent()
+      if (shield) disposeWeaponGroup(shield)
       for (const w of weapons.values()) w.dispose()
     },
   }

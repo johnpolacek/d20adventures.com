@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { Bone, Euler, Group, Object3D, Quaternion, Vector3 } from "three"
 import { DEG, V } from "./kit/geometry"
+import { fitFeet } from "./figures/feet"
 import { arm } from "./figures/fight"
 import { wield } from "./figures/hold"
 import { applyPose, HANDLES, poseDelta, rigFor, type Chain } from "./figures/ik"
@@ -60,6 +61,23 @@ function figure(mixamo: boolean) {
   root.userData.hands = { palm }
   return rigFor(root)
 }
+
+test("a split stance bends only the higher leg and leaves no correction on the next clip", () => {
+  const rig = figure(true)
+  const l = rig.limbs.get("legL")!, r = rig.limbs.get("legR")!
+  const left = at(l.end), right = at(r.end)
+  const fit = fitFeet(rig, { sample: x => ({ y: x > 0 ? 0.15 : 0, normal: V(0, 1, 0), surface: "stone" }) })!
+  fit.update(0, 1 / 60, true)
+  assert.ok(Math.abs(at(l.end).y - left.y - 0.15) < 0.005)
+  assert.ok(at(r.end).distanceTo(right) < 1e-5)
+  fit.before()
+  assert.ok(at(l.end).distanceTo(left) < 1e-5)
+  fit.update(0.15, 1 / 60, true)
+  assert.ok(rig.root.position.y < 0)
+  fit.before()
+  fit.update(0.15, 1 / 60, false)
+  assert.equal(rig.root.position.y, 0)
+})
 
 function bounds(c: Chain) {
   const [a, b, end] = c.read()

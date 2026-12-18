@@ -186,3 +186,26 @@ test("ready before load loops Bow Idle between shots, yields to walking and ends
   assert.equal(model.idle!.getEffectiveWeight(), 1)
   stage.dispose()
 })
+
+test("sheet gear replaces a sword, frees the shield hand for a bow and supports unequipping", () => {
+  const { root, leftHand } = makeMixamoRig()
+  const armed = wield(root, undefined, "warhammer")
+  const sword = armed.show("Swing")!.group
+  assert.equal(sword.getObjectByName("weapon:warhammer")?.visible, true)
+  armed.equip!({ weapons: ["quarterstaff"], shield: true })
+  armed.alignShield!()
+  assert.equal(sword.getObjectByName("weapon:warhammer"), undefined)
+  assert.equal(sword.getObjectByName("weapon:quarterstaff")?.visible, true)
+  assert.equal(sword.getObjectByName("weapon:sword:fallback")?.visible, false)
+  const shield = leftHand.getObjectByName("weapon:shield")!
+  assert.equal(shield.visible, true)
+  armed.show("Shoot")
+  assert.equal(shield.visible, false)
+  armed.show(null)
+  assert.equal(shield.visible, true)
+  armed.equip!({ weapons: ["longsword"] })
+  assert.equal(shield.visible, false)
+  assert.equal(sword.getObjectByName("weapon:sword:fallback")?.visible, true)
+  armed.dispose()
+  assert.equal(root.getObjectByName("weapon:shield"), undefined)
+})

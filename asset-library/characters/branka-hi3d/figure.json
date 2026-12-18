@@ -65,7 +65,18 @@
         "clip": "Sprint",
         "speed": 4.37
       }
-    }
+    },
+    "moves": {
+      "melee": "Swing",
+      "heavy": "Swing",
+      "dodge": "Sidestep",
+      "reel": "Reel",
+      "stumble": "Stumble"
+    },
+    "lands": {
+      "Swing": 0.4
+    },
+    "swingWeapon": "warhammer"
   },
   "lods": [
     {

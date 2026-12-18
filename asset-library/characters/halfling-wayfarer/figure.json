@@ -55,6 +55,18 @@
         "clip": "Sprint",
         "speed": 3.01
       }
+    },
+    "moves": {
+      "melee": "Stab",
+      "ranged": "Sling",
+      "throw": "Throw",
+      "stab": "Stab",
+      "dodge": "Sidestep"
+    },
+    "lands": {
+      "Stab": 0.6,
+      "Throw": 0.42,
+      "Sling": 0.38
     }
   },
   "lods": [

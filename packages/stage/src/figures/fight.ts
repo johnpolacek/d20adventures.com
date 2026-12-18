@@ -10,7 +10,13 @@ import { poseShot, shotPhase, type ShotTargets } from "./shot"
 import { DRAW, IN_HAND, swinging } from "./clips"
 import { bowAim, heldBow, pointAlong, reachArm, standUpright, turnHandTo, type Weapon, weaponIn } from "./weapons"
 
+export interface HandGear {
+  weapons?: readonly string[]
+  shield?: boolean
+}
 export interface Armed {
+  equip?: (gear: HandGear) => void
+  alignShield?: () => void
   weapons: Map<string, Weapon>
   // The weapon a move needs, or none: shows it, and hides any other that is not held through a hand.
   show: (clip: string | null) => Weapon | null

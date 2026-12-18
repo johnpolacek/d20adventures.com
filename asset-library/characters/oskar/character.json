@@ -16,5 +16,27 @@
   "recolor": [
     { "hue": [325, 358], "minSat": 0.3, "tint": "#642f52", "strength": 0.72, "light": 1.06 },
     { "hue": [43, 85], "minSat": 0.1, "tint": "#555534", "strength": 0.65, "light": 1.05 }
-  ]
+  ],
+  "chin": {
+    "Sneak": 40
+  },
+  "bob": {
+    "Run": 0.3
+  },
+  "borrowed": {
+    "Idle": "ual1:Idle_Loop",
+    "Walk": "ual1:Walk_Loop",
+    "Talk": "m2m/idle-talking",
+    "Greet": {
+      "from": "m2m/greeting",
+      "armScale": 0.85
+    },
+    "Hit": "ual1:Hit_Chest",
+    "Fall": "ual1:Death01",
+    "Sneak": "ual1:Crouch_Fwd_Loop",
+    "Run": "ual1:Jog_Fwd_Loop",
+    "Sprint": { "from": "m2m/sprint", "loop": true },
+    "Sidestep": "m2m/dodge-left",
+    "Punch": "m2m/punch-cross"
+  }
 }

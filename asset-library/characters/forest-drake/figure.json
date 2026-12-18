@@ -53,5 +53,17 @@
     "lift": 0.035,
     "forward": 0.36,
     "distance": 1.65
+  },
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Stunned",
+    "fall": "Fall",
+    "moves": {
+      "melee": "Rend"
+    },
+    "lands": {
+      "Rend": 0.55
+    }
   }
 }

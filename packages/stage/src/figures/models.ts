@@ -1,4 +1,7 @@
 import * as THREE from "three"
+import type { Floor } from "../surface"
+import { fitFeet } from "./feet"
+import { Face, type FaceFit, type SpeechPose } from "./face"
 import { rigFor } from "./ik"
 import type { ShotTargets } from "./shot"
 import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
@@ -7,7 +10,7 @@ import type { MaskSource } from "../render/character-mask"
 import { poseOncePerTick, quietBones, RestingGroup } from "../three-kit"
 import { figureClips, isRigged, MOVE_NAMES, postureClip, STRIKE } from "./clips"
 import { type FigureCondition, FigureConditions } from "./conditions"
-import { type Armed, arm } from "./fight"
+import { type Armed, type HandGear, arm } from "./fight"
 import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } from "./gaits"
 import { bindDistanceSkin, useDistantSkin } from "./distance"
 import { computeGazeAngles, createGazeRig, eyeHeight, type GazeAngles, type GazeRig, type GazeTarget } from "./gaze"
@@ -35,6 +38,8 @@ import type { MoveKind } from "./uses"
 // swipe, a dodge, turned toward whoever it is aimed at, with the sword or bow the move needs in its hand (weapons.ts).
 
 export interface FigureSpec {
+  face?: FaceFit
+  swingWeapon?: "warhammer" | "quarterstaff"
   // Optional adjustments to the default Shoot targets in shot.ts.
   shot?: Partial<ShotTargets>
   model: string
@@ -138,6 +143,8 @@ interface Model {
   seat: THREE.AnimationAction | null
   // The crouch (clips.ts), laid over the rest, and how far into it the figure is, 0 standing to 1 low.
   crouch: THREE.AnimationAction | null
+  feet?: ReturnType<typeof fitFeet>
+  face?: Face
   gaze: GazeRig | null
   skins: ReturnType<typeof bindDistanceSkin>
   lowT: number
@@ -226,9 +233,11 @@ export class Models {
   private readonly reflective = new Set<Mat>()
   private disposed = false
   subjects: string[] = []
+  speech?: { id: string; sample: () => SpeechPose | undefined }
   speaking = new Map<string, number>()
   lodRevision = 0
   // The weapon each cast member keeps ready, for a figure that loads after it was asked.
+  private gear = new Map<string, HandGear>()
   private readied = new Map<string, "bow" | "blade">()
   // Procedural eye-contact gaze target per cast member, surviving async model loads.
   private gazes = new Map<string, GazeTarget>()
@@ -237,7 +246,8 @@ export class Models {
     private shared: SharedUniforms,
     private standees: Standees,
     private renderer?: THREE.WebGLRenderer,
-    private optimized = true
+    private optimized = true,
+    private floor?: Floor
   ) {
     this.group.name = "models"
   }
@@ -250,6 +260,10 @@ export class Models {
     if (model) model.conditions.set(conditions)
     else if (conditions.length) this.pendingConditions.set(id, conditions)
     else this.pendingConditions.delete(id)
+  }
+  equip(id: string, gear: HandGear) {
+    this.gear.set(id, gear)
+    this.items.get(id)?.armed?.equip?.(gear)
   }
   setGaze(id: string, target: GazeTarget | null) {
     if (target) this.gazes.set(id, target)
@@ -365,6 +379,8 @@ export class Models {
     for (const name of given.hide ?? []) root.getObjectByName(name)?.removeFromParent()
     // Measured on the figure as it was modelled, before anything poses it.
     rigFor(root)
+    const face = given.face ? new Face(root, cast.id, given.face) : undefined
+    face?.prepare(root)
     const gaze = createGazeRig(root, Boolean(cast.seated))
     const low = postureClip(root, "crouched")
     const seated = cast.seated ? postureClip(root, "seated") : null
@@ -395,12 +411,14 @@ export class Models {
             spec.shot
           )
         : hands
-          ? wield(root, spec.shot)
+          ? wield(root, spec.shot, spec.swingWeapon)
           : null
     // A staff, for a figure with fingers whose skeleton says it carries one: stood before its materials are made too,
     // and after its weapons are seated, which want the hand as it was modelled.
     const staff = hands ? carry(root, new THREE.Box3().setFromObject(root, true).min.y) : null
     if (staff) carried = staff
+    const gear = this.gear.get(cast.id)
+    if (gear) armed?.equip?.(gear)
     const mixer = new THREE.AnimationMixer(root)
     const action = (name: string | undefined, held: boolean) => {
       const clip = name ? THREE.AnimationClip.findByName(animations, name) : null
@@ -483,6 +501,7 @@ export class Models {
         disposed.add(src)
       }
       o.material = materials.get(key) as Mat
+      face?.patch(o)
       triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3
       meshes.push(o)
     })
@@ -528,6 +547,8 @@ export class Models {
       gaits,
       crouch,
       gaze,
+      face,
+      feet: this.floor ? fitFeet(rigFor(root), this.floor) : undefined,
       seat,
       skins,
       lowT: this.standees.low.has(cast.id) ? 1 : 0,
@@ -879,6 +900,8 @@ export class Models {
         m.armed?.show(showing)
         m.shown = showing
       }
+      m.face?.before()
+      m.feet?.before()
       m.armed?.before()
       m.gaze?.before()
       m.mixer.update(step)
@@ -921,8 +944,14 @@ export class Models {
           }
         }
         m.gaze.after(dt, motion, angles, standing)
+        if (m.face) {
+          const voice = motion && this.speech?.id === c.id && !this.standees.offstage.has(c.id) ? this.speech.sample() : undefined
+          m.face.update(step, angles, voice, down || !motion ? 0 : (1 - h) * (1 - f), motion && !down && standing > 0.98)
+        }
       }
       const shown = !this.standees.offstage.has(c.id)
+      m.feet?.update(c.y ?? 0, step, shown && !m.seat && !m.lowT && !down && !m.fallT && !m.move && !h && !skins?.distant && motion)
+      m.armed?.alignShield?.()
       m.conditions.update(step, shown && m.fallT === 0, m.lowT)
       m.root.visible = shown
       m.holder.visible = shown

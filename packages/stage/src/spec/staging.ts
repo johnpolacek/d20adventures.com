@@ -39,6 +39,11 @@ const castMember = z
       .object({
         model: assetUrl,
         farModel: assetUrl.optional(),
+        swingWeapon: z.enum(["warhammer", "quarterstaff"]).optional(),
+        face: z.object({
+          mouth: z.tuple([num(-200, 200), num(-200, 300), num(1, 100)]),
+          eyes: z.tuple([num(-200, 200), num(-200, 300), num(1, 200), num(1, 100), num(1, 100)]),
+        }).strict().optional(),
         idle: z.string().max(80).optional(),
         hit: z.string().max(80).optional(),
         fall: z.string().max(80).optional(),
@@ -63,7 +68,7 @@ const castMember = z
     facing: facing.default(0),
     // Lying where they fell when the scene opens (a body left by an earlier encounter).
     down: z.boolean().optional(),
-    // Standing this many metres up, on something raised: a roof, a balcony, a wall walk. Walks keep the height.
+    // Standing this many metres up, on something raised: a roof, a balcony, a wall walk. Walks follow the floor from this level.
     y: num(0, 60).optional(),
     // What they sound like when no person: a beast growls as it comes on and strikes, and cries out when struck.
     voice: z.enum(["beast"]).optional(),

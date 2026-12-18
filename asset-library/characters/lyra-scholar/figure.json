@@ -35,6 +35,7 @@
     "Area"
   ],
   "motion": {
+    "face": { "mouth": [2.5,42.5,22.5], "eyes": [2.5,99,60,15,5.2] },
     "idle": "Idle",
     "walk": "Walk",
     "hit": "Hit",

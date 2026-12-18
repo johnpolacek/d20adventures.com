@@ -649,7 +649,7 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Expressive Faces",
-        note: "Sharp painted faces on the 3D figures. They don’t move yet.",
+        note: "Thalbern, Lyra and Poppen blink, glance at the speaker and move their mouths with the voice.",
         milestones: [
           yes("Detailed faces on the 3D figures", 3),
           no("Blinks and idle life in the face", 3),

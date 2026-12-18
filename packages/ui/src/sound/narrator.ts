@@ -1,5 +1,6 @@
 "use client"
 
+import { speechTrack } from "./speech-pose"
 import { audio, bus, duck } from "./engine"
 import type { Pronunciations } from "./pronunciations"
 import { onSoundSetting } from "./settings"
@@ -36,7 +37,7 @@ export function voiceFor(narrator: KokoroVoiceId, speaker: SpeakerVoice): Kokoro
 // narrator's. Each piece keeps the place of its sentence in sentences(text) and whether it is spoken dialogue.
 function pieces(text: string, voice: KokoroVoiceId, speaker: SpeakerVoice): { text: string; voice: KokoroVoiceId; sentence: number; spoken: boolean }[] {
   const said = voiceFor(voice, speaker)
-  if (said === voice) return sentences(text).map((t, sentence) => ({ text: t, voice, sentence, spoken: Boolean(speaker) && /["“”]/.test(t) }))
+  if (!speaker) return sentences(text).map((t, sentence) => ({ text: t, voice, sentence, spoken: false }))
   const out: { text: string; voice: KokoroVoiceId; sentence: number; spoken: boolean }[] = []
   let quoted = false
   for (const [sentence, s] of sentences(text).entries()) {
@@ -358,7 +359,7 @@ export type SpeakPhase =
   | { kind: "stalling" }
   | { kind: "stopped" }
 
-export type Speaking = { done: Promise<boolean>; stop: () => void; pause: () => void; resume: () => void; progress: () => number; phase?: () => SpeakPhase }
+export type Speaking = { mouth?: () => { open: number; round: number } | undefined; done: Promise<boolean>; stop: () => void; pause: () => void; resume: () => void; progress: () => number; phase?: () => SpeakPhase }
 
 // Halfband 2x windowed-sinc upsampler (Blackman window, 16 taps per odd sample). Kokoro outputs 24 kHz PCM while
 // macOS/WebKit runs AudioContext at 48 kHz; WebKit's AudioBufferSourceNode linearly interpolates mismatched rates,
@@ -442,7 +443,7 @@ export function createSpeaking(
   const total = lines.reduce((n, p) => n + p.text.length, 0)
   // Each piece's place on the paragraph's own clock, which stands still while paused. `base` is when that clock read
   // zero on the context's, and `phase.heldAt` is where it stopped when paused.
-  type Piece = { buffer: AudioBuffer; start: number; weight: number; sentence: number; first: boolean; spoken: boolean; src?: AudioBufferSourceNode }
+  type Piece = { mouth?: ReturnType<typeof speechTrack>; buffer: AudioBuffer; start: number; weight: number; sentence: number; first: boolean; spoken: boolean; src?: AudioBufferSourceNode }
   const placed: Piece[] = []
   let base = c.currentTime + 0.05
   let phase: SpeakPhase = { kind: "buffering" }
@@ -629,6 +630,7 @@ export function createSpeaking(
         const buffer = c.createBuffer(1, samples.length, rate)
         buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0)
         const p: Piece = { buffer, start: Math.max(at, now()), weight: lines[i].text.length, sentence: lines[i].sentence, first: lines[i - 1]?.sentence !== lines[i].sentence, spoken: lines[i].spoken }
+        if (p.spoken) p.mouth = speechTrack(samples, rate)
         at = p.start + buffer.duration
         placed[i] = p
         if (!isPaused()) play(p)
@@ -665,7 +667,13 @@ export function createSpeaking(
     for (const p of placed) if (p) got += p.weight * Math.min(1, Math.max(0, (t - p.start) / p.buffer.duration))
     return total ? Math.min(1, got / total) : 0
   }
-  return { done, stop, pause, resume, progress, phase: () => phase }
+  const mouth = () => {
+    if (phase.kind !== "playing") return
+    const t = now()
+    const p = placed.find(p => p?.src && p.spoken && t >= p.start && t < p.start + p.buffer.duration)
+    return p?.mouth?.(t - p.start)
+  }
+  return { done, stop, pause, resume, progress, mouth, phase: () => phase }
 }
 
 // Reads a paragraph aloud on the voice bus. Null when there is no sound to play it on. `onSentence` is told as each

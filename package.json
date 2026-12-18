@@ -74,6 +74,8 @@
     "assets:weights": "tsx asset-library/pipeline/weightcheck.ts",
     "assets:weapons": "tsx asset-library/pipeline/weaponcheck.ts",
     "assets:mesh": "tsx asset-library/pipeline/meshcheck.ts",
+    "assets:coverage": "tsx scripts/figure-coverage.ts",
+    "assets:playback": "node scripts/heavy-lock.mjs playwright -- tsx scripts/figure-coverage.ts --play",
     "assets:clips": "tsx asset-library/pipeline/clipcheck.ts",
     "assets:parts": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx asset-library/pipeline/parts.ts",
     "assets:sync": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx asset-library/pipeline/sync.ts",

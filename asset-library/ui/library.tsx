@@ -377,7 +377,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame }: { faceFra
         // What it holds, stood beside it once its height is known: a staff is taller than its bearer.
         r.carried = isRigged(root) ? holdProps(root, box.min.y) : null
         r.armed?.dispose()
-        r.armed = isRigged(root) ? arm(root, MOVE_NAMES, tall) : fingered(root) ? wield(root) : null
+        r.armed = isRigged(root) ? arm(root, MOVE_NAMES, tall) : fingered(root) ? wield(root, undefined, figure.motion?.swingWeapon) : null
         // A staff in a hand with fingers, stood after the weapons are seated: they want the hand as it was modelled.
         if (!isRigged(root) && fingered(root)) r.carried = carry(root, box.min.y)
         r.action = null

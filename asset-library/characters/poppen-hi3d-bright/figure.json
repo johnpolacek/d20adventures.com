@@ -36,6 +36,7 @@
     "Throw"
   ],
   "motion": {
+    "face": { "mouth": [2.5,36,28], "eyes": [1,80,55,13,5.7] },
     "idle": "Idle",
     "walk": "Walk",
     "hit": "Hit",

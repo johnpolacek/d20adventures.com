@@ -3139,6 +3139,51 @@ async function idolModel(image: string): Promise<RodinAnswer & IdolAnswer> {
   return { ...answer, model_mesh: answer.game_glb }
 }
 
+// Add new library clips to the installed exports. Keep the existing skin, textures,
+// authored gestures and corrective animation. No generation or reduction pass.
+async function addClips(brief: Brief) {
+  const file = `${dir}/figure.json`
+  const figure = JSON.parse(await readFile(file, "utf8"))
+  const io = await gltfIO()
+  const writes = new Map<string, Uint8Array>()
+  for (const lod of figure.lods) {
+    const path = `${dir}/${lod.file}`
+    for (const model of [path, path.replace(/\.glb$/, ".ktx2.glb")]) {
+      if (!existsSync(model) && model !== path) continue
+      const doc = await io.read(model)
+      const before = inspectDetail(doc)
+      const replace = args.find(a => a.startsWith("--replace-clip="))?.split("=")[1]
+      if (replace && !brief.borrowed?.[replace]) throw new Error(`No recipe for ${replace}`)
+      const missing = Object.fromEntries(Object.entries(brief.borrowed ?? {}).filter(([name]) => name === replace || !before.clips.includes(name)))
+      const old = replace && doc.getRoot().listAnimations().find(a => a.getName() === replace)
+      if (old) {
+        for (const channel of old.listChannels()) channel.dispose()
+        for (const sampler of old.listSamplers()) sampler.dispose()
+        old.dispose()
+      }
+      if (!Object.keys(missing).length) continue
+      const added = await borrow(doc, missing, brief.robed ? { robed: true } : {})
+      for (const name of added) {
+        if (brief.chin?.[name]) chin(doc, name, brief.chin[name])
+        if (brief.bob?.[name]) bob(doc, name, brief.bob[name])
+      }
+      const bytes = await io.writeBinary(doc)
+      const checked = await io.readBinary(bytes)
+      checkDetail(inspectDetail(checked), before, [...figure.clips, ...Object.keys(missing)])
+      if (lod.file === "lod0.glb" && model === path) {
+        figure.clips = checked.getRoot().listAnimations().map(a => a.getName())
+        figure.motion.gaits = measureGaits(checked, brief.height, figure.motion.walk)
+        say("gaits", JSON.stringify(figure.motion.gaits))
+      }
+      if (model === path) lod.megabytes = Math.round(bytes.length / 1e4) / 100
+      writes.set(model, bytes)
+    }
+  }
+  for (const [path, bytes] of writes) await writeFile(path, bytes)
+  if (writes.size) await writeFile(file, JSON.stringify(figure, null, 2) + "\n")
+  say("clips", `${writes.size} exports updated`)
+}
+
 async function main() {
   if (!id) throw new Error("Name a character: pnpm assets:pilot <id>")
   const rawBrief = await kept<Brief>(`${dir}/character.json`)
@@ -3225,6 +3270,7 @@ async function main() {
   const baseBrief = rawBrief.variantOf ? await kept<Record<string, unknown>>(`asset-library/characters/${rawBrief.variantOf}/character.json`) : null
   if (rawBrief.variantOf && !baseBrief) throw new Error(`No base brief at asset-library/characters/${rawBrief.variantOf}/character.json`)
   const brief = baseBrief ? inheritBrief(rawBrief as Brief & Record<string, unknown>, baseBrief) : rawBrief
+  if (args.includes("--add-clips")) return addClips(brief)
   const sheet = `${home(brief)}/apose-front.png`
   if (!existsSync(sheet)) throw new Error(`No sheet: run pnpm assets ${brief.variantOf ?? brief.body ?? id} first, and look at ${home(brief)}/sheet.png`)
   // The day its model was made is kept through every time it is put together again: a trial's is its rig's.

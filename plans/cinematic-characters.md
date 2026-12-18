@@ -2,6 +2,25 @@
 
 Finish the nine open character milestones in [Cinematic Graphics](../lib/vision.ts#L604). Start with the cast already in play. Prove the face and equipment work on a few different bodies before making the rest of the cast.
 
+## First implementation, 2026-12-17
+
+[Watch Thalbern and Lyra speak](../lab/stage-art/results/cinematic-dialogue.mp4). This is a close-up test with the Stage figures and local Kokoro voices. It uses a studio background and two test lines. The desktop player now drives mouth opening and rounding from each spoken audio chunk. Thalbern, Lyra and Poppen have fitted eyes, brows and mouths. Lip closures for specific speech sounds and a modeled mouth interior are still open.
+
+Run `pnpm assets:coverage` against the local asset library. Add `--json` for each role, encounter, card, figure and clip. The four adventures use 26 models. Including the 23 stock choices gives 31 distinct models and 99 exports. A role below is one character sheet or a staged extra within an adventure. The public character count uses a different measure.
+
+| Adventure | Sheets mapped | Extras mapped |
+| --- | ---: | ---: |
+| Welcome to Kordavos | 8 of 64 | 1 of 51 |
+| The Midnight Summons | 3 of 3 | None |
+| Covert Cargo | 7 of 7 | None |
+| The Road to Kordavos | 7 of 7 | 7 of 7 |
+
+Run `pnpm assets:playback` to repeat the Chrome check. All 31 figures loaded at level 1, all 25 people played the four gaits, and 100 mapped moves played and recovered. All 25 people have a dodge. The drake and owlbear attack. The four horses can take a hit and fall. This checks playback and timing bounds. Check individual story actions and contact on screen next.
+
+- Nine figures gained missing motion on the existing exports. The 27 updated GLBs live outside git and need asset sync before release. Clip checks passed. Mesh checks found folds on all nine, and weight checks flagged Borina and Oskar. The original mesh and skin data match the updated exports. Revisit Poppen’s sliding crouch.
+- Walking follows the sampled ground height. Two-legged figures adjust their legs on uneven ground. Tests cover a flight in both directions, a slope and a split stance. Review Blackthorn in play for clipping and sliding, then check four-legged figures.
+- Reviewed Branka’s hammer, Milos’s staff and a forearm shield in the Stage renderer. Armor and other weapon combinations still need fitting. Verify swaps and replay in a full encounter before closing the milestone.
+
 ## Starting point, 2026-12-17
 
 The four adventure [cast maps](../packages/stage/src/stagings) reference 26 distinct models, 20 people and six beasts. I compared their local `figure.json` files with the animation tracks in all 78 regular GLBs at levels 0, 1 and 2. These counts measure available assets. Playback still needs checking.
@@ -16,7 +35,7 @@ The vision counts **23 of 150 characters**. A character can appear in multiple a
 
 ## First playable change
 
-- [ ] Make a coverage report from the compiled adventure rosters, staged cast, figure overrides and stock heroes. Match aliases to character identities. List missing models, card fallbacks, missing clips and usable clips that the game never selects. Check each detail level, including optimized files used in play. Keep individual character rows even when they share a model.
+- [x] Make a coverage report from the compiled adventure rosters, staged cast, figure overrides and stock heroes. Match aliases to character identities. List missing models, card fallbacks, missing clips and usable clips that the game never selects. Check each detail level, including optimized files used in play. Keep individual character rows even when they share a model.
 - [ ] Start with Branka and Milos. Both have Swing, Shoot, Sidestep and Cast clips. Map only the moves their actual abilities and weapons need. Play a hit and a miss through the game's action path. Verify the right weapon, impact timing, reaction and return to idle.
 - [ ] Give caravan guard A the three missing gaits and map the existing Swing and Sidestep. Compare the two guards at the same speed. Check the result in a played scene before applying the recipe to the others.
 

@@ -116,7 +116,7 @@ export function useNarratorSetup(): NarratorSetup {
 export type NarratorStatus = "off" | "waiting" | "speaking" | "done"
 export type Narrated = { status: NarratorStatus; sentence: number }
 // How much of the paragraph on screen has been heard, 0 to 1.
-export type Heard = Narrated & { progress: () => number }
+export type Heard = Narrated & { mouth: NonNullable<Speaking["mouth"]>; progress: () => number }
 
 // Reads the paragraph on screen aloud, and readies the next one. "waiting" until its first words are heard, as a
 // sentence can take a moment to make, then "speaking" with the sentence being heard, by its place in sentences(text),
@@ -155,6 +155,7 @@ export function useNarrator({
   const reading = useRef<{ key: string; speaking: Speaking } | null>(null)
   const keyRef = useRef(key)
   keyRef.current = key
+  const [mouth] = useState(() => () => reading.current?.key === keyRef.current ? reading.current.speaking.mouth?.() : undefined)
   const [progress] = useState(() => () => (reading.current?.key === keyRef.current ? reading.current.speaking.progress() : 0))
 
   useEffect(() => {
@@ -197,7 +198,7 @@ export function useNarrator({
     else reading.current?.speaking.resume()
   }, [paused])
 
-  if (heard.key === key) return { status: heard.status, sentence: heard.sentence, progress }
+  if (heard.key === key) return { status: heard.status, sentence: heard.sentence, progress, mouth }
   // A new paragraph, before the effect above has started reading it: waiting, so nothing is shown ahead of the words.
-  return { status: on && voice && text && ready ? "waiting" : "off", sentence: -1, progress }
+  return { status: on && voice && text && ready ? "waiting" : "off", sentence: -1, progress, mouth }
 }
