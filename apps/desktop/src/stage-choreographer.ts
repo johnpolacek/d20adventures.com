@@ -1368,7 +1368,7 @@ export class StageChoreographer {
             })
           }
         } else if (b.object) {
-          void this.stage.prop(b.object.kind, actor, propTo)
+          void this.stage.prop(b.object.kind, actor, propTo, b.object.use)
           this.handedOver.add(b)
           this.callbacks.onHandedOver()
         }

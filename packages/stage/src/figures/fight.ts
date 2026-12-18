@@ -4,19 +4,21 @@
 // lengths of the arm (reachArm). The game's figures (models.ts) and the asset library's page both use it, so the page
 // shows what the game plays.
 
+import type { Outfit } from "./outfit"
 import * as THREE from "three"
 import { rigFor, type ClipPose, type Pose } from "./ik"
 import { poseShot, shotPhase, type ShotTargets } from "./shot"
 import { DRAW, IN_HAND, swinging } from "./clips"
 import { bowAim, heldBow, pointAlong, reachArm, standUpright, turnHandTo, type Weapon, weaponIn } from "./weapons"
 
-export interface HandGear {
+export interface HandGear extends Outfit {
   weapons?: readonly string[]
   shield?: boolean
 }
 export interface Armed {
   present?: (frame: import("./weapon-poses").WeaponFrame) => void
   equip?: (gear: HandGear) => void
+  hideShield?: () => void
   alignShield?: () => void
   weapons: Map<string, Weapon>
   // The weapon a move needs, or none: shows it, and hides any other that is not held through a hand.

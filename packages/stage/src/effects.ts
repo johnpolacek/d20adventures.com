@@ -1,3 +1,4 @@
+import { implementModel, isImplement } from "./figures/tools"
 import { weaponOutline } from "./figures/weapon-model"
 import { disposePropObject } from "./hand-props"
 import * as THREE from "three"
@@ -40,7 +41,7 @@ import type { OpticalImpactPulse } from "./render/impact-pass"
 
 export const EFFECT_KINDS = ["arrow", "bolt", "beam", "burst", "aura", "sparkles", "slash", "impact", "mist", "sense", "inspect"] as const
 export const ELEMENTS = ["fire", "frost", "lightning", "radiant", "nature", "shadow", "arcane"] as const
-export const PROP_KINDS = ["scroll", "scrollcase", "letter", "map", "pouch", "coin", "key", "relic", "lantern", "torch", "blade", "bow", "potion", "book", "gem", "pack"] as const
+export const PROP_KINDS = ["scroll", "scrollcase", "letter", "map", "pouch", "coin", "key", "relic", "lantern", "torch", "blade", "bow", "potion", "book", "gem", "pack", "holy-symbol", "thieves-tools", "rope", "lute", "flute", "orb", "wand"] as const
 export type EffectKind = (typeof EFFECT_KINDS)[number]
 // What flies where an arrow would: a stone from a sling, or a thrown knife.
 export type Shot = "stone" | "knife" | "handaxe" | "javelin" | "spear"
@@ -2170,6 +2171,12 @@ export function propMesh(kind: PropKind, template?: THREE.Object3D): THREE.Objec
     g.add(template.clone())
     return g
   }
+  if (isImplement(kind)) {
+    const item = implementModel(kind)
+    item.scale.setScalar(1 / 0.45)
+    g.add(item)
+    return g
+  }
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
     const mesh = new THREE.Mesh(geo, m)
     mesh.position.set(x, y, z)
@@ -2177,11 +2184,6 @@ export function propMesh(kind: PropKind, template?: THREE.Object3D): THREE.Objec
     return mesh
   }
   switch (kind) {
-    case "scroll": {
-      add(new THREE.CylinderGeometry(0.06, 0.06, 0.42, 14), mat(PARCHMENT)).rotation.z = Math.PI / 2
-      for (const x of [-0.23, 0.23]) add(new THREE.CylinderGeometry(0.025, 0.025, 0.06, 8), mat("#4a3020"), x).rotation.z = Math.PI / 2
-      break
-    }
     case "scrollcase": {
       // A leather tube with brass bands, its cap held shut by a black wax seal across the seam.
       const brass = mat("#b08a3a", { metal: 0.8, rough: 0.35 })
@@ -2238,15 +2240,6 @@ export function propMesh(kind: PropKind, template?: THREE.Object3D): THREE.Objec
       add(new THREE.BoxGeometry(0.004, s * 2, 0.004), mat("#e8e0d0"), -Math.cos(Math.PI * 0.375) * 0.42 + 0.02, 0)
       break
     }
-    case "potion":
-      add(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshStandardMaterial({ color: "#c0303a", roughness: 0.15, transparent: true, opacity: 0.85, emissive: "#5a0a10", emissiveIntensity: 0.6 }))
-      add(new THREE.CylinderGeometry(0.03, 0.035, 0.08, 10), mat("#cfe3e8", { rough: 0.2 }), 0, 0.11)
-      add(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 10), mat("#8a6a3a"), 0, 0.16)
-      break
-    case "book":
-      add(new THREE.BoxGeometry(0.26, 0.34, 0.07), mat("#5a2e22"))
-      add(new THREE.BoxGeometry(0.24, 0.32, 0.072), mat(PARCHMENT), 0.012)
-      break
     case "gem":
       add(new THREE.IcosahedronGeometry(0.08), mat("#7fe3ff", { glow: "#2aa8d8", rough: 0.1 }))
       break

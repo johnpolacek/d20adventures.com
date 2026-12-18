@@ -51,6 +51,7 @@ export async function useBonus(args: {
             character: args.actorId,
             name: used.use.name,
             text: used.use.fact,
+            ...(used.use.drank ? { drank: true as const } : {}),
             ...(used.use.target ? { target: used.use.target } : {}),
             ...(used.use.harm ? { harm: used.use.harm } : {}),
           },

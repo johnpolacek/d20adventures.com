@@ -34,6 +34,16 @@ Open [Weapons](/settings/realm-of-myr/assets?tab=weapons) to switch stock heroes
 
 The sheet IDs in `packages/stage/src/figures/armory.ts` select the model and move. Rigid weapons use the shared Blender builder in `props/weapon_kit.py`. Each profile in `parts.json` lists height, two radii, optional lateral offset in centimetres and optional tilt in degrees. The flail’s chain and head move independently of its baked handle. Run `pnpm assets:playback --weapons` to check all stock heroes, including grip alignment on two-handed strikes, release timing, recovery and stow.
 
+## Equipment
+
+Open [Equipment](/settings/realm-of-myr/assets?tab=equipment). Choose a hero and fit armor, a shield, a weapon, a pack or quiver, a cloak and an amulet. Back view turns the figure around. Reset view returns to the front. Walk, Attack and Fall show the same outfit in motion. Choose a hand item, then Hold or Use. A named enchanted weapon selects its matching base. Clear gear removes the added layers. Copy the URL to share the setup.
+
+Try [Lyra reading a spellbook](/settings/realm-of-myr/assets?tab=equipment&hero=lyra-scholar&gear=none&armor=&back=&guard=&pose=use&tool=book) or [Branka with the Holy Avenger](/settings/realm-of-myr/assets?tab=equipment&hero=branka-hi3d&gear=longsword&armor=breastplate&guard=heater&magic=holy-avenger&cloak=cloak-of-protection&pose=attack).
+
+Stage measures the original clothed body at load and fits a separate layer to its spine weights. The base clothing and fused accessories remain. Thalbern already carries a quiver. The preview uses the same rigs and item poses as gameplay. The desktop reads equipped gear and active magic from the sheet. A story action with `object.use` plays the item's motion, independent of the rule that spends a charge or consumes a potion. Showing and handing over objects still use the hand-off poses.
+
+Run `pnpm assets:playback --equipment --weapons` to sample the stock cast through equipment changes, walking, attacks, falls, tool grips and cleanup. Inspect close fits from the side and back in the library. The checks do not measure every possible cloth intersection.
+
 ## Combat preview
 
 Choose **Combat preview** under **Effects**, or **Combat** on a spell card. Choose the Old Standing Stones, the riverboat cabin or the Valkarr Forest Trail. **Swap** reverses the roles. **Cast** or the space bar repeats the action. The arrows step through filtered spells.

@@ -61,6 +61,8 @@ test("a potion given to an ally at 0 hit points brings them back up, and a great
   const fallen = pc("lyra", lyra, 0)
   // 1, 1, 2 and 1, and 4: 9, of which 6 fit. Lyra is up again at 6 of 6.
   const given = useBonusAction({ characters: [giver, fallen], actorId: "branka", feature: "potion-of-healing-greater", target: "lyra", roll: falls(1, 1, 2, 1) })
+  assert.equal(given.use?.drank, true)
+  assert.equal(given.use?.target, "lyra")
   assert.equal(given.use?.fact, "Branka gives Lyra a Potion of Healing (greater), and Lyra drinks it and regains 6 hit points, now 6 of 6.")
   assert.equal(given.characters[1].hitPoints, 6)
   assert.equal(given.characters[0].sheet?.items, undefined)

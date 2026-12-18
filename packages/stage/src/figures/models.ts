@@ -2,6 +2,8 @@ import * as THREE from "three"
 import type { Floor } from "../surface"
 import { fitFeet } from "./feet"
 import { Face, type FaceFit, type SpeechPose } from "./face"
+import { outfit } from "./outfit"
+import { handleTool, type Implement } from "./tools"
 import { rigFor } from "./ik"
 import type { ShotTargets } from "./shot"
 import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
@@ -137,6 +139,8 @@ interface Model {
   bowIdle: THREE.AnimationAction | null
   bowT: number
   swordIdle: THREE.AnimationAction | null
+  outfit?: ReturnType<typeof outfit>
+  tool?: ReturnType<typeof handleTool>
   readyId?: WeaponId
   readyWeight: number
   stowing?: WeaponId
@@ -271,6 +275,7 @@ export class Models {
     this.gear.set(id, gear)
     const m = this.items.get(id)
     m?.armed?.equip?.(gear)
+    m?.outfit?.equip(gear)
     if (m && this.readied.has(id)) {
       const previous = this.readied.get(id)!
       this.ready(id, isWeapon(previous) && !gear.weapons?.includes(previous) ? null : previous)
@@ -412,6 +417,7 @@ export class Models {
     // The weapons its moves need, seated in its hands at rest and hidden till a move shows them. A figure that brings
     // its own clips and has fingers holds them in a closed hand (hold.ts).
     const hands = !rigged && fingered(root)
+    const clothes = hands ? outfit(root) : undefined
     const grasps = hands ? { L: grasp(root, "L", GRASPED), R: grasp(root, "R", GRASPED) } : null
     const armed =
       rigged && bind
@@ -429,7 +435,6 @@ export class Models {
     const staff = hands ? carry(root, new THREE.Box3().setFromObject(root, true).min.y) : null
     if (staff) carried = staff
     const gear = this.gear.get(cast.id)
-    if (gear) armed?.equip?.(gear)
     const mixer = new THREE.AnimationMixer(root)
     const action = (name: string | undefined, held: boolean) => {
       const clip = name ? THREE.AnimationClip.findByName(animations, name) : null
@@ -555,6 +560,7 @@ export class Models {
       bowIdle,
       bowT: 0,
       swordIdle,
+      outfit: clothes,
       readyWeight: 0,
       hit,
       fall,
@@ -588,6 +594,12 @@ export class Models {
       glow: mats.map((m) => m.emissive.clone()),
       triangles,
     })
+    // Fit removable pieces after the base mesh pass. Replacing a slot must
+    // never dispose a material owned by the figure or change its measured height.
+    if (gear) {
+      armed?.equip?.(gear)
+      clothes?.equip(gear)
+    }
     conditions.set(this.pendingConditions.get(cast.id) ?? [])
     this.pendingConditions.delete(cast.id)
     if (this.readied.has(cast.id)) this.ready(cast.id, this.readied.get(cast.id)!)
@@ -623,6 +635,20 @@ export class Models {
     }
     return null
   }
+  tool(id: string, kind: Implement | null, use = false) {
+    const m = this.items.get(id)
+    if (!m?.grasps) return false
+    if (m.tool) {
+      m.tool.dispose()
+      m.tool = undefined
+      m.armed?.show(m.shown)
+    }
+    if (!kind) return true
+    if (this.standees.down.has(id) || this.standees.offstage.has(id)) return false
+    this.stopAction(id)
+    m.tool = handleTool(m.root, m.grasps, kind, use)
+    return !!m.tool
+  }
   stopAction(id: string) {
     const model = this.items.get(id)
     if (!model?.move) return
@@ -655,6 +681,7 @@ export class Models {
     if (!m || this.standees.down.has(id) || this.standees.offstage.has(id)) return null
     const action = m.actions.get(clip)
     if (!action) return null
+    if (m.tool) this.tool(id, null)
     if (m.move && m.move.action !== action) m.move.action.setEffectiveWeight(0)
     m.move = { clip, action, t: 0, fromBowIdle: clip === "Shoot" && m.shown === "Bow Idle" && (m.bowIdle?.getEffectiveWeight() ?? 0) > 0.5 }
     const c = m.cast
@@ -674,6 +701,7 @@ export class Models {
   hold(id: string, item: THREE.Object3D, out: boolean, instant = false) {
     const m = this.on ? this.items.get(id) : undefined
     if (!m || this.standees.down.has(id) || this.standees.offstage.has(id)) return false
+    if (m.tool) this.tool(id, null)
     // The right hand, or the left while a blade is kept ready in the right.
     const side = this.readied.get(id) === "blade" || (m.readyId && WEAPONS[m.readyId] !== "bow") ? "L" : "R"
     const arm = armBones(m.root, side)
@@ -869,6 +897,8 @@ export class Models {
       }
       const c = m.cast
       const down = this.standees.down.has(c.id)
+      if (m.tool && (down || !motion)) this.tool(c.id, null)
+      m.tool?.before()
       const length = m.fall?.getClip().duration ?? 1
       if (!motion) m.fallT = down ? length : 0
       else m.fallT = THREE.MathUtils.clamp(m.fallT + (down ? step : -step * 1.4), 0, length)
@@ -902,7 +932,7 @@ export class Models {
       // A readied bow replaces only the standing share. A shot plays once
       // over it, then returns to the same stance until the story puts it away.
       const standing = (1 - f) * (1 - h) * (1 - v) * (1 - w)
-      const readyBow = m.bowIdle && m.ready === "Bow Idle" && !down ? 1 : 0
+      const readyBow = !m.tool && m.bowIdle && m.ready === "Bow Idle" && !down ? 1 : 0
       m.bowT = motion ? THREE.MathUtils.clamp(readyBow, m.bowT - dt * 4, m.bowT + dt * 4) : readyBow
       const bowWeight = standing * THREE.MathUtils.smoothstep(m.bowT, 0, 1)
       m.bowIdle?.setEffectiveWeight(bowWeight)
@@ -910,7 +940,7 @@ export class Models {
       m.readyWeight = motion ? THREE.MathUtils.clamp(draw, m.readyWeight - dt * 4, m.readyWeight + dt * 4) : draw
       if (!m.readyWeight || down) m.stowing = undefined
       const blade = m.readyId ?? m.stowing
-      const swordWeight = m.swordIdle && blade && WEAPONS[blade] === "cut" ? (standing - bowWeight) * m.readyWeight : 0
+      const swordWeight = !m.tool && m.swordIdle && blade && WEAPONS[blade] === "cut" ? (standing - bowWeight) * m.readyWeight : 0
       m.swordIdle?.setEffectiveWeight(swordWeight)
       m.idle?.setEffectiveWeight(standing - bowWeight - swordWeight + (mv && !mv.action.getClip().tracks.length ? v * (1 - h) * (1 - f) : 0))
       const speed = c.gait ?? STRIDE
@@ -949,8 +979,8 @@ export class Models {
       m.crouch?.setEffectiveWeight((1 - f) * THREE.MathUtils.smootherstep(m.lowT, 0, 1))
       // The weapon the move needs shows while it plays, and one kept ready stays in hand after, standing, walking or
       // low, until the figure falls.
-      const kept = !m.move && !down ? m.ready : null
-      const hand = m.move ? m.move.weapon : !down ? blade : undefined
+      const kept = !m.tool && !m.move && !down ? m.ready : null
+      const hand = m.tool ? undefined : m.move ? m.move.weapon : !down ? blade : undefined
       const showing = hand ? weaponGripClip(hand, !!m.move) : m.move?.clip ?? kept
       if (showing !== m.shown) {
         m.armed?.show(showing)
@@ -962,7 +992,7 @@ export class Models {
       m.gaze?.before()
       m.mixer.update(step)
       // Staves planted beside a caster must release the wrist during a weapon move.
-      const carry = !m.carried?.prop || (!hand && !m.stowed && (!this.gear.has(c.id) || !!this.gear.get(c.id)?.weapons?.includes("quarterstaff")))
+      const carry = !m.carried?.prop || (!m.tool && !hand && !m.stowed && (!this.gear.has(c.id) || !!this.gear.get(c.id)?.weapons?.includes("quarterstaff")))
       if (m.carried?.prop) m.carried.prop.visible = carry
       if (carry) m.carried?.update(1 - f)
       if (hand && m.armed?.present) {
@@ -1018,13 +1048,17 @@ export class Models {
       }
       const shown = !this.standees.offstage.has(c.id)
       m.feet?.update(c.y ?? 0, step, shown && !m.seat && !m.lowT && !down && !m.fallT && !m.move && !h && !skins?.distant && motion)
-      m.armed?.alignShield?.()
+      if (m.tool) {
+        m.armed?.hideShield?.()
+        if (!m.tool.update(step)) this.tool(c.id, null)
+      } else m.armed?.alignShield?.()
       m.conditions.update(step, shown && m.fallT === 0, m.lowT)
       m.root.visible = shown
       m.holder.visible = shown
       if (shown) m.holder.wake()
       else m.holder.rest()
-      if (m.given) this.holding(m, motion ? dt : 1)
+      if (m.given?.item) m.given.item.visible = !m.tool && shown
+      if (m.given && !m.tool) this.holding(m, motion ? dt : 1)
       const flash = this.hits.get(c.id)
       const gain = this.gains.get(c.id)
       if (flash || gain || this.released.has(c.id)) {
@@ -1056,6 +1090,8 @@ export class Models {
     for (const m of this.items.values()) {
       m.conditions.set([])
       m.mixer.stopAllAction()
+      m.tool?.dispose()
+      m.outfit?.dispose()
       m.carried?.dispose()
       m.armed?.dispose()
       if (m.given?.item) disposePropObject(m.given.item)

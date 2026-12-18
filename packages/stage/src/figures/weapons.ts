@@ -43,14 +43,19 @@ function loadHeroSword(): Promise<THREE.Object3D | null> {
 }
 
 export function disposeWeaponGroup(g: THREE.Object3D) {
+  const maps = new Set<THREE.Texture>()
   g.userData.disposed = true
   g.removeFromParent()
   g.traverse((m) => {
     if ((m instanceof THREE.Mesh || m instanceof THREE.Line) && !m.userData.sharedAsset) {
       m.geometry.dispose()
-      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) mat.dispose()
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+        if (mat.map?.isDataTexture) maps.add(mat.map)
+        mat.dispose()
+      }
     }
   })
+  for (const map of maps) map.dispose()
 }
 
 const steel = () => new THREE.MeshStandardMaterial({ color: "#d9dce1", metalness: 1, roughness: 0.2 })

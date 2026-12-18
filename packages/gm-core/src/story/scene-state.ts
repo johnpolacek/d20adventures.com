@@ -144,6 +144,7 @@ export function encounterHands(sceneTurns: readonly { story: readonly StoryBeat[
   for (const turn of sceneTurns) {
     for (const beat of turn.story) {
       if (!visible(beat)) continue
+      if (beat.kind === "feature" && beat.drank && hands.get(beat.character)?.object === "potion") delete get(beat.character).object
       if (beat.kind === "action") {
         if (beat.ready === "away") {
           const state = get(beat.actor)
@@ -159,7 +160,10 @@ export function encounterHands(sceneTurns: readonly { story: readonly StoryBeat[
           }
           delete state.stowed
         }
-        if (beat.object) {
+        if (beat.object?.use && beat.object.kind === "potion" && hands.get(beat.actor)?.object === "potion") {
+          delete get(beat.actor).object
+        }
+        if (beat.object && !beat.object.use) {
           const to = beat.object.to
           if (to && to !== beat.actor) {
             const giver = hands.get(beat.actor)

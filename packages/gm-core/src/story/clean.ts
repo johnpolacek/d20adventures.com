@@ -164,7 +164,7 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
       else if (out.pace) action.pace = out.pace
       if (out.effect) action.effect = { kind: out.effect, ...(out.element ? { element: out.element } : {}) }
       if (out.ready) action.ready = out.ready
-      if (out.object) action.object = { kind: out.object, ...(action.target ? { to: action.target } : {}) }
+      if (out.object) action.object = { kind: out.object, ...(out.useObject ? { use: true } : action.target ? { to: action.target } : {}) }
       if (out.sound) action.sound = out.sound
       if (out.private) action.private = true
       if (rest && /\w/.test(rest)) beats.push(action)

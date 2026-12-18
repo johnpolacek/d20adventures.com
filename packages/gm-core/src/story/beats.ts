@@ -7,7 +7,7 @@ import { z } from "zod"
 export const PACES = ["walk", "hurry", "sprint", "sneak"] as const
 export const EFFECT_KINDS = ["arrow", "bolt", "beam", "burst", "aura", "sparkles", "slash", "impact", "mist", "sense", "inspect"] as const
 export const ELEMENTS = ["fire", "frost", "lightning", "radiant", "nature", "shadow", "arcane"] as const
-export const OBJECT_KINDS = ["scroll", "scrollcase", "letter", "map", "pouch", "coin", "key", "relic", "lantern", "torch", "blade", "bow", "potion", "book", "gem", "pack"] as const
+export const OBJECT_KINDS = ["scroll", "scrollcase", "letter", "map", "pouch", "coin", "key", "relic", "lantern", "torch", "blade", "bow", "potion", "book", "gem", "pack", "holy-symbol", "thieves-tools", "rope", "lute", "flute", "orb", "wand"] as const
 // Sounds a beat can make that nothing on stage shows: a door, a chest's lid, someone going into water, wood split open,
 // a rope cut through. The stage's SOUND_CUES, which gm-core cannot import.
 export const SOUNDS = ["door-open", "door-close", "door-creak", "chest", "splash", "crack", "rope"] as const
@@ -45,6 +45,7 @@ export interface StoryEffect {
 // An object in the actor's hand, passed to someone when it has a receiver.
 export interface StoryObject {
   kind: ObjectKind
+  use?: boolean
   to?: string
 }
 
@@ -108,7 +109,7 @@ export type RollBeat = {
 // Action (Second Wind, Bardic Inspiration), or a spell cast that asks for no spell attack (Magic Missile, Healing
 // Word, a spell its targets save against, a utility spell). `text` says it in a sentence, for every reader that knows
 // no more of it. `harm` is what it hurt or healed, with the dice.
-export type FeatureBeat = { kind: "feature"; by: StoryBy; character: string; name: string; text: string; target?: string; spell?: string; place?: string; point?: { x: number; y: number }; targets?: string[]; harm?: RollBeat["harm"] }
+export type FeatureBeat = { kind: "feature"; drank?: true; by: StoryBy; character: string; name: string; text: string; target?: string; spell?: string; place?: string; point?: { x: number; y: number }; targets?: string[]; harm?: RollBeat["harm"] }
 // The player's own words, before the GM wrote them into the story.
 export type ReplyBeat = { kind: "reply"; by: StoryBy; character: string; text: string }
 // A walk the engine made, with no words: where the character stood, then each point of the path to where they
@@ -143,7 +144,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     alsoTo: z.array(id).optional(),
     enters: z.object({ from: id, pace: z.enum(PACES).optional() }).optional(),
     effect: z.object({ kind: z.enum(EFFECT_KINDS), element: z.enum(ELEMENTS).optional() }).optional(),
-    object: z.object({ kind: z.enum(OBJECT_KINDS), to: id.optional() }).optional(),
+    object: z.object({ kind: z.enum(OBJECT_KINDS), use: z.boolean().optional(), to: id.optional() }).optional(),
     ready: z.enum(READIES).optional(),
     pace: z.enum(PACES).optional(),
     sound: z.enum(SOUNDS).optional(),
@@ -182,7 +183,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     deathSave: z.object({ successes: z.number(), failures: z.number(), fate: z.enum(["revived", "stable", "dead"]).optional() }).optional(),
   }),
   z.object({ kind: z.literal("reply"), by, character: id, text: z.string() }),
-  z.object({ kind: z.literal("feature"), by, character: id, name: z.string(), text: z.string(), target: id.optional(), spell: id.optional(), place: id.optional(), point: z.object({ x: z.number(), y: z.number() }).optional(), targets: z.array(id).optional(), harm: harmSchema.optional() }),
+  z.object({ kind: z.literal("feature"), drank: z.literal(true).optional(), by, character: id, name: z.string(), text: z.string(), target: id.optional(), spell: id.optional(), place: id.optional(), point: z.object({ x: z.number(), y: z.number() }).optional(), targets: z.array(id).optional(), harm: harmSchema.optional() }),
   z.object({ kind: z.literal("move"), by, character: id, path: z.array(z.object({ x: z.number(), y: z.number() })).min(2), teleport: z.literal(true).optional(), pace: z.enum(PACES).optional() }),
 ])
 export const storySchema = z.array(storyBeatSchema)
@@ -203,7 +204,8 @@ export const storyOutputSchema = z
       pace: menu(PACES, "action: how the actor moves, when they come in or move about the scene"),
       effect: menu(EFFECT_KINDS, "action: the visible effect of an attack or spell, if any"),
       element: menu(ELEMENTS, "action with an effect: its element, if magical"),
-      object: menu(OBJECT_KINDS, "action: an object the actor shows or hands over, if any"),
+      object: menu(OBJECT_KINDS, "action: an object the actor shows, uses or hands over, if any"),
+      useObject: z.boolean().optional().catch(undefined).describe("action: true only when the actor uses the object themselves"),
       ready: menu(READIES, "action: a weapon the actor takes in hand and keeps ready, or away when they put it away or put away something they hold"),
       sound: menu(SOUNDS, "narration and action: a sound it makes that is not an attack or spell, only when the text says it happens: a door opening, closing or creaking, a chest's lid, someone falling into water, wood splitting, a rope cut"),
       delivery: z.string().optional().describe("line: how it is said, in one or two words, such as quietly or with a growl"),

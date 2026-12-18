@@ -84,10 +84,18 @@ export function stageEffects(
   }
   // A spell attack is recorded once per ray, including misses. Prefer the action’s
   // sentence for timing but use the rules roll for the target and the spell.
+  // The rules know who actually drank, including when another hero gave the potion.
+  // Suppress the matching narrated drink when the feature already plays it.
+  const drinks = new Set(all.flatMap(({ beat }) => beat.kind === "feature" && beat.drank ? [beat.target ?? beat.character] : []))
   const shown = new Set<RollBeat>()
   for (const [i, { beat, at }] of all.entries()) {
     const key = `${turn?._id}:${i}`
     if (beat.kind === "feature") {
+      if (beat.drank) {
+        const action: ActionBeat = { kind: "action", by: beat.by, actor: beat.target ?? beat.character, text: beat.text, object: { kind: "potion", use: true } }
+        add(at, at, { key: key + ":drink", beat: action, effect: false, miss: false })
+        continue
+      }
       const effect = spellVisualEffect(beat.spell)
       if (!effect) continue
       // The caster alone sees a sensed object's echo at a hosted table.
@@ -110,7 +118,7 @@ export function stageEffects(
       continue
     }
     if (beat.kind !== "action") continue
-    if (beat.object) add(at, at, { key: `${key}:own`, beat, effect: false, miss: false })
+    if (beat.object && !(beat.object.use && beat.object.kind === "potion" && drinks.has(beat.actor))) add(at, at, { key: `${key}:own`, beat, effect: false, miss: false })
     const fx = beat.effect && !replaced.has(i) ? effectAt(beat, at, i) : undefined
     if (!fx) continue
     const roll = fx.roll

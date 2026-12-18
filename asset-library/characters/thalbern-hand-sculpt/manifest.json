@@ -320,9 +320,10 @@
       },
       {
         "id": "vestment",
-        "supported": false,
-        "asset": null,
-        "socket": null
+        "supported": true,
+        "asset": "packages/stage/src/figures/outfit.ts",
+        "export": "outfit",
+        "socket": "skeleton"
       },
       {
         "id": "gloves",
@@ -344,15 +345,17 @@
       },
       {
         "id": "main-hand",
-        "supported": false,
-        "asset": null,
-        "socket": null
+        "supported": true,
+        "asset": "packages/stage/src/figures/hold.ts",
+        "export": "wield",
+        "socket": "right-hand"
       },
       {
         "id": "offhand",
-        "supported": false,
-        "asset": null,
-        "socket": null
+        "supported": true,
+        "asset": "packages/stage/src/figures/hold.ts",
+        "export": "wield",
+        "socket": "left-hand"
       },
       {
         "id": "back-ranged",
@@ -362,7 +365,8 @@
         "socket": "BowStow"
       }
     ],
-    "note": "The stage moves one bow between the BowStow socket and the left hand. The quiver and belt gear stay on the skin."
+    "inspectorRoute": "/settings/realm-of-myr/assets?tab=equipment&hero=thalbern-hand-sculpt",
+    "note": "Armor fits over the original clothing. The stage moves one bow between the BowStow socket and the left hand. The quiver and belt gear stay on the skin."
   },
   "collision": {
     "navigation": {

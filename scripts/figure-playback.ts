@@ -1,4 +1,8 @@
 // Browser side of pnpm assets:playback. Use the same animation mixer and shaders as play.
+import { armors, amulets, cloaks, shields } from "../packages/stage/src/figures/outfit"
+import { relics } from "../packages/stage/src/figures/relics"
+import { implementsById, useTime, type Implement } from "../packages/stage/src/figures/tools"
+import { SkinnedMesh } from "three"
 import { weaponIds, throwable, WEAPONS, BAKED_WEAPONS } from "../packages/stage/src/figures/armory"
 import { Vector3, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from "three"
 import { Models, type FigureSpec } from "../packages/stage/src/figures/models"
@@ -8,13 +12,13 @@ import { nextPoseTick } from "../packages/stage/src/three-kit"
 
 declare global {
   interface Window {
-    playFigure: (id: string, person: boolean, arms: boolean) => Promise<void>
+    playFigure: (id: string, person: boolean, arms: boolean, outfit: boolean) => Promise<void>
   }
 }
 
 const renderer = new WebGLRenderer()
 renderer.setSize(320, 320)
-window.playFigure = async (id, person, arms) => {
+window.playFigure = async (id, person, arms, outfit) => {
   const dir = `/asset-library/characters/${id}`
   const { height, motion } = await (await fetch(dir + "/figure.json")).json()
   const actor: CastMember = {
@@ -123,6 +127,77 @@ window.playFigure = async (id, person, arms) => {
         tick(0.32)
         if (prop.visible && prop.parent?.name !== "BowStow") throw Error(tag + " failed stow")
       }
+    }
+    if (outfit) {
+      const tick = (dt: number) => {
+        nextPoseTick()
+        models.update(dt, true, camera)
+        scene.updateMatrixWorld(true)
+      }
+      const slot = (name: string) => m.root.getObjectByName(name)
+      const check = (when: string) => {
+        for (const name of ["armor", "cloak", "amulet", "pack"]) {
+          const group = slot("outfit:" + name)
+          if (!group?.visible) throw Error([id, when, name, "missing"].join(" "))
+          group.traverse(o => {
+            if (!(o instanceof SkinnedMesh)) return
+            const pos = new Vector3()
+            for (let i = 0; i < o.geometry.attributes.position.count; i += 71) {
+              o.getVertexPosition(i, pos).applyMatrix4(o.matrixWorld)
+              if (!(pos.length() < height * 2)) throw Error([id, when, name, "invalid skin"].join(" "))
+            }
+          })
+        }
+      }
+      const pick = <T extends object>(table: T, n: number) => Object.keys(table)[n % Object.keys(table).length] as keyof T
+      for (const [n, armor] of Object.keys(armors).entries()) {
+        const relic = pick(relics, n)
+        const weapon = relics[relic].weapon
+        models.equip(id, { armor, cloak: pick(cloaks, n), amulet: pick(amulets, n), back: "both", shield: true,
+          shieldStyle: pick(shields, n), enchanted: { [armor]: "runes", [weapon]: relic, shield: "runes" }, weapons: [weapon] })
+        models.ready(id, weapon)
+        tick(0.35)
+        check(armor)
+        if (!slot("magic:" + relic) || !slot("weapon:shield")) throw Error(id + " missing enchantment or shield")
+        if (!!slot("outfit:quiver") === !!slot("BowStow")) throw Error(id + " missing or duplicate quiver")
+        actor.walk = 1
+        actor.walking = true
+        tick(0.3)
+        check("walk")
+        actor.walk = 0
+        actor.walking = false
+        const land = models.attackWith(id, weapon)
+        if (!land) throw Error(id + " could not attack with " + relic)
+        tick(land)
+        check("strike")
+        tick(3)
+        standees.down.add(id)
+        tick(0.6)
+        check("fall")
+        standees.down.delete(id)
+        tick(2)
+      }
+      for (const kind of Object.keys(implementsById) as Implement[]) {
+        for (const use of [false, true]) {
+          if (!models.tool(id, kind, use)) throw Error(id + " could not handle " + kind)
+          for (const dt of [0.25, 0.6, 0.5, 0.8]) {
+            tick(dt)
+            const tool = slot("tool:" + kind)
+            if (!tool?.visible || slot("weapon:shield")?.visible) throw Error(id + " hand conflict " + kind)
+            const palm = slot("graspR")!.getWorldPosition(new Vector3())
+            if (!(palm.distanceTo(tool.getWorldPosition(new Vector3())) < (kind === "lute" ? 0.07 : 0.003))) throw Error(id + " lost " + kind)
+          }
+          if (use) {
+            tick(useTime - 2.15 + 0.1)
+            if (m.tool || slot("tool:" + kind)) throw Error(id + " did not put away " + kind)
+          }
+        }
+      }
+      step(2)
+      models.equip(id, { weapons: [] })
+      models.ready(id, null)
+      tick(0.4)
+      if (slot("outfit")?.children.length || slot("outfit:socket")?.children.length || slot("weapon:shield")?.visible) throw Error(id + " failed unequip")
     }
     models.hit(id, "#ffaaff")
     step(12)

@@ -1,4 +1,5 @@
 import { attackWeapon, isWeapon, rangedWeapon, throwable, type WeaponId } from "@d20/stage/figures/armory"
+import { stageEquipment } from "./stage-equipment"
 import { stageEffects } from "./stage-effects"
 import { activeMagic, syncFigureConditions } from "./stage-conditions"
 import { Heading } from "@d20/ui/typography/heading"
@@ -792,7 +793,7 @@ export function StagePlay(props: {
     if (!stage) return
     for (const c of shown?.characters ?? []) {
       const id = castOf(c.id)
-      if (id && c.sheet) stage.models.equip(id, { weapons: c.sheet.weapons ?? [], shield: c.sheet.shield })
+      if (id && c.sheet) stage.models.equip(id, stageEquipment(c.sheet, c.equipment))
     }
   }, [stage, shown?.characters, castOf])
   const speakerLine = paragraphs[paragraph]?.beats.find((b) => b.kind === "line")
@@ -1209,11 +1210,19 @@ export function StagePlay(props: {
     if (!shown) return ""
     const out = new Map<string, ObjectKind>()
     const take = (b: StoryBeat) => {
+      if (b.kind === "feature" && b.drank) {
+        const holder = castOf(b.character)
+        if (holder && out.get(holder) === "potion") out.delete(holder)
+      }
       if (b.kind !== "action") return
       const actor = castOf(b.actor)
       // Put away, as a letter tucked into a coat, or a weapon sheathed: the hand is empty.
       if (b.ready === "away" && actor) out.delete(actor)
       if (!b.object) return
+      if (b.object.use) {
+        if (actor && b.object.kind === "potion" && out.get(actor) === "potion") out.delete(actor)
+        return
+      }
       const to = castOf(b.object.to)
       if (actor && to && actor !== to) out.delete(actor)
       const holder = to ?? actor
@@ -1224,7 +1233,10 @@ export function StagePlay(props: {
     // In the paragraph being read, a hand-off counts once the stage has begun to play it, so the receiver does not hold
     // the object before it is handed over.
     if (closingNow) for (const b of shown.story) take(b)
-    else paragraphs.forEach((p, at) => p.beats.forEach((b) => b.kind === "action" && !toCome(at, sentenceOf(p.text, b.text)) && (!b.object || at < paragraph || choreographerRef.current?.hasHandedOver(b)) && take(b)))
+    else paragraphs.forEach((p, at) => p.beats.forEach((b) => {
+      if (b.kind === "feature" && b.drank && !toCome(at, 0)) take(b)
+      if (b.kind === "action" && !toCome(at, sentenceOf(p.text, b.text)) && (!b.object || at < paragraph || choreographerRef.current?.hasHandedOver(b))) take(b)
+    }))
     if (changes.split(",").includes("key-on-altar")) {
       for (const [actor, object] of out) if (object === "key") out.delete(actor)
     }

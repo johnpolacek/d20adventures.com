@@ -11,10 +11,14 @@ import { createShared } from "@d20/stage/materials/atmosphere"
 import { nextPoseTick } from "@d20/stage/three-kit"
 import { served } from "@d20/stage/served"
 import { Button } from "@d20/ui/button"
+import { implementsById, type Implement } from "@d20/stage/figures/tools"
+import { armors, type Armor } from "@d20/stage/figures/outfit"
+import { EquipmentControls, costume, loadout } from "./equipment-controls"
 import type { Figure } from "../types"
 
 const heroes = STOCK_3D_FIGURES
-type Mode = "Ready" | "Attack" | "Throw" | "Stow"
+type Mode = "Idle" | "Walk" | "Fall" | "Hold" | "Use" | "Ready" | "Attack" | "Throw" | "Stow"
+const equipmentModes: Mode[] = ["Idle", "Walk", "Attack", "Fall", "Hold", "Use"]
 const modes: Mode[] = ["Ready", "Attack", "Throw", "Stow"]
 const groups: [string, WeaponId[]][] = [
   ["Blades", ["shortsword", "longsword", "greatsword", "scimitar", "dagger", "sickle"]],
@@ -24,15 +28,21 @@ const groups: [string, WeaponId[]][] = [
 ]
 export const weaponCount = weaponIds.length
 
-export function WeaponRoom({ params, home, files }: {
+export function WeaponRoom({ params, home, files, equipment = false }: {
+  equipment?: boolean
   params: Record<string, string | undefined>
   home: string
   files: string
 }) {
   const host = useRef<HTMLDivElement>(null)
   const [hero, setHero] = useState(heroes.find(h => h.id === params.hero) ?? heroes[0])
-  const [item, setItem] = useState<WeaponId>(params.gear && isWeapon(params.gear) ? params.gear : "greataxe")
-  const [mode, setMode] = useState<Mode>(modes.find(m => m.toLowerCase() === params.pose && (m !== "Throw" || throwable(item))) ?? "Ready")
+  const [kit, setKit] = useState(() => loadout(params))
+  const [unarmed, setUnarmed] = useState(equipment && params.gear === "none")
+  const available = equipment ? equipmentModes : modes
+  const rest = equipment ? "Idle" : "Ready"
+  const [item, setItem] = useState<WeaponId>(params.gear && isWeapon(params.gear) ? params.gear : equipment ? "longsword" : "greataxe")
+  const [mode, setMode] = useState<Mode>(available.find(m => m.toLowerCase() === params.pose && (m !== "Throw" || throwable(item)) &&
+    (m !== "Attack" || !unarmed) && ((m !== "Hold" && m !== "Use") || kit.tool)) ?? rest)
   const [shield, setShield] = useState(params.shield === "1")
   const [slow, setSlow] = useState(false)
   const [paused, setPaused] = useState(false)
@@ -40,16 +50,19 @@ export function WeaponRoom({ params, home, files }: {
   const [status, setStatus] = useState("Loading figure…")
   const [replay, setReplay] = useState(0)
   const [retry, setRetry] = useState(0)
-  const shieldOn = shield && !twoHanded(item)
-  const control = useRef({ item, mode, shieldOn, slow, paused, loop, replay })
+  const shieldOn = (equipment ? !!kit.guard : shield) && (unarmed || !twoHanded(item))
+  const tool = kit.tool as Implement
+  const using = mode === "Hold" || mode === "Use"
+  const turn = useRef<(back?: boolean) => void>(() => {})
+  const control = useRef({ item, mode, shieldOn, slow, paused, loop, replay, kit, unarmed })
   const reset = useRef<() => void>(() => {})
   const seek = useRef(false)
   useEffect(() => {
-    control.current = { item, mode, shieldOn, slow, paused, loop, replay }
-    const query = new URLSearchParams({ tab: "weapons", hero: hero.id, gear: item, pose: mode.toLowerCase() })
-    if (shieldOn) query.set("shield", "1")
+    control.current = { item, mode, shieldOn, slow, paused, loop, replay, kit, unarmed }
+    const query = new URLSearchParams({ tab: equipment ? "equipment" : "weapons", hero: hero.id, gear: unarmed ? "none" : item, pose: mode.toLowerCase(), ...(equipment ? kit : {}) })
+    if (!equipment && shieldOn) query.set("shield", "1")
     history.replaceState(null, "", home + "?" + query)
-  }, [hero, item, mode, shieldOn, slow, paused, loop, replay, home])
+  }, [hero, item, mode, shieldOn, slow, paused, loop, replay, home, equipment, kit, unarmed])
 
   useEffect(() => {
     const div = host.current!
@@ -84,9 +97,18 @@ export function WeaponRoom({ params, home, files }: {
     orbit.addEventListener("start", () => { manual = true })
     reset.current = () => {
       manual = false
-      orbit.target.set(0, h * 0.56, 0)
+      orbit.target.set(0, h * (equipment ? 0.59 : 0.56), 0)
       camera.position.copy(orbit.target).add(new THREE.Vector3(0.42, 0.09, 1).multiplyScalar(Math.max(h * 2.3, h * 1.3 + 2.05, 3.1 / camera.aspect)))
       orbit.update()
+    }
+    turn.current = (back = false) => {
+      reset.current()
+      if (back) {
+        camera.position.x *= -1
+        camera.position.z *= -1
+        orbit.update()
+        manual = true
+      }
     }
     const resize = () => {
       const w = Math.max(div.clientWidth, 1), height = Math.max(div.clientHeight, 1)
@@ -130,16 +152,32 @@ export function WeaponRoom({ params, home, files }: {
         const c = control.current
         const dt = c.paused || document.hidden ? 0 : Math.min(0.1, (now - last) / 1000) * (c.slow ? 0.35 : 1)
         last = now
-        const signature = [c.item, c.shieldOn, c.mode, c.replay].join("/")
+        const signature = [c.item, c.shieldOn, c.mode, c.replay, c.unarmed, ...Object.values(c.kit)].join("/")
         const strike = c.mode === "Attack" || c.mode === "Throw"
         const changed = previous !== signature
         if (changed) {
           previous = signature
           attacking = false
           models.stopAction(id)
-          models.equip(id, { weapons: c.mode === "Stow" ? [] : [c.item], shield: c.shieldOn })
-          models.ready(id, c.mode === "Stow" ? null : c.item)
+          models.tool(id, null)
+          standees.down.delete(id)
+          model.fallT = 0
+          cast[0].walk = c.mode === "Walk" ? 1 : 0
+          cast[0].walking = c.mode === "Walk"
+          const empty = c.mode === "Stow" || c.unarmed
+          models.equip(id, { ...(equipment ? costume(c.kit, c.item) : {}), weapons: empty ? [] : [c.item], shield: c.shieldOn })
+          models.ready(id, empty ? null : c.item)
+          if (c.mode === "Fall") standees.down.add(id)
+          if (c.mode === "Hold" || c.mode === "Use") models.tool(id, c.kit.tool as Implement, c.mode === "Use")
           wait = seek.current ? 0 : 0.35
+        }
+        if (c.mode === "Use" && !model.tool) {
+          if (!c.loop) setMode("Hold")
+          else models.tool(id, c.kit.tool as Implement, true)
+        }
+        if (c.mode === "Fall" && c.loop && model.fallT >= (model.fall?.getClip().duration ?? 1)) {
+          wait -= dt
+          if (wait <= 0) { model.fallT = 0; wait = 0.9 }
         }
         if (!model.move && strike) {
           wait -= dt
@@ -162,9 +200,9 @@ export function WeaponRoom({ params, home, files }: {
         if (attacking && !model.move) {
           attacking = false
           if (c.mode === "Throw") models.ready(id, c.item)
-          if (!c.loop) setMode("Ready")
+          if (!c.loop) setMode(rest)
         }
-        div.dataset.pose = model.move?.clip ?? (model.readyId ? "Ready" : "Stowed")
+        div.dataset.pose = model.move?.clip ?? (equipment ? c.mode : model.readyId ? "Ready" : "Stowed")
         div.dataset.weapon = model.move?.weapon ?? model.readyId ?? ""
         orbit.update()
         renderer.render(scene, camera)
@@ -187,7 +225,7 @@ export function WeaponRoom({ params, home, files }: {
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [hero, files, retry])
+  }, [hero, files, retry, equipment, rest])
 
   const choose = (id: WeaponId) => {
     setItem(id)
@@ -197,8 +235,9 @@ export function WeaponRoom({ params, home, files }: {
   }
   const action = weaponMove(item, mode === "Throw")
   const preview = mode === "Throw" ? (item === "dagger" ? "dagger" : "throw-" + item) : item === "dagger" ? "stab" : item
+  const title = using ? implementsById[tool][0] : equipment ? armors[kit.armor as Armor] ?? "Original clothing" : weaponName(item)
   return (
-    <section className="up-armory up-desk" aria-label="Weapon preview">
+    <section className={"up-armory up-desk" + (equipment ? " is-equipment" : "")} aria-label={equipment ? "Equipment preview" : "Weapon preview"}>
       <aside>
         <select className="up-field w-full" aria-label="Hero" value={hero.id} onChange={e => {
           setHero(heroes.find(h => h.id === e.target.value)!)
@@ -206,6 +245,15 @@ export function WeaponRoom({ params, home, files }: {
         }}>
           {heroes.map(h => <option key={h.id} value={h.id}>{h.name} · {h.role}</option>)}
         </select>
+        {equipment ? <EquipmentControls kit={kit} item={item} unarmed={unarmed} originalQuiver={hero.id === "thalbern-hand-sculpt"}
+          onBack={() => turn.current(true)} update={(next, weapon, held) => {
+            setKit(next)
+            setUnarmed(!weapon)
+            if (weapon) setItem(weapon)
+            setMode(held ? "Hold" : "Idle")
+            setPaused(false)
+            turn.current()
+          }} /> : <>
         <select className="up-field w-full md:hidden" aria-label="Weapon" value={item} onChange={e => choose(e.target.value as WeaponId)}>
           {groups.map(([title, list]) => <optgroup key={title} label={title}>{list.map(id => <option key={id} value={id}>{weaponName(id)}</option>)}</optgroup>)}
         </select>
@@ -215,36 +263,39 @@ export function WeaponRoom({ params, home, files }: {
             <div className="up-chips">{list.map(id => <Button key={id} variant="plain" className="up-chip" aria-pressed={item === id} onClick={() => choose(id)}>{weaponName(id)}</Button>)}</div>
           </div>)}
         </div>
+        </>}
       </aside>
       <div className="up-armory-stage">
-        <div ref={host} className="up-armory-canvas" aria-label={hero.name + " with " + weaponName(item)} />
+        <div ref={host} className="up-armory-canvas" aria-label={hero.name + " with " + title} />
         {status && <div role="status" className="up-armory-loading">{status}
           {status.startsWith("Couldn") && <Button variant="plain" className="up-btn is-xs" onClick={() => setRetry(x => x + 1)}>Retry</Button>}
         </div>}
         <div className="up-armory-caption">
-          <strong>{weaponName(item)}</strong>
-          <span>{hero.name} · {mode === "Attack" || mode === "Throw" ? action.clip : mode}</span>
+          <strong>{title}</strong>
+          <span>{hero.name} · {mode === "Attack" || mode === "Throw" ? action.clip : mode === "Use" ? implementsById[tool][1] : mode}</span>
         </div>
         <div className="up-armory-credit">Figure generated by Hi3D</div>
       </div>
       <div className="up-armory-actions">
         <div className="flex flex-wrap gap-2">
-          {modes.filter(m => m !== "Throw" || throwable(item)).map(m => <Button key={m} variant="plain" aria-pressed={mode === m}
+          {available.filter(m => m !== "Throw" || throwable(item)).map(m => <Button key={m} variant="plain"
+            disabled={(m === "Attack" && unarmed) || ((m === "Hold" || m === "Use") && !tool)} aria-pressed={mode === m}
             className={mode === m ? "up-btn is-primary" : "up-btn"} onClick={() => { setMode(m); setPaused(false); setReplay(n => n + 1) }}>{m}</Button>)}
         </div>
         <div className="up-chips">
+          {equipment ? <Button variant="plain" className="up-chip" onClick={() => turn.current(true)}>Back view</Button> : <>
           <Button variant="plain" className="up-chip" aria-pressed={shieldOn} disabled={twoHanded(item)} onClick={() => { setShield(!shield); setPaused(false) }}>Shield</Button>
           <Button variant="plain" className="up-chip" disabled={!!status} onClick={() => {
             seek.current = true
             if (mode !== "Throw") setMode("Attack")
             setPaused(true)
             setReplay(n => n + 1)
-          }}>{mode === "Throw" || rangedWeapon(item) ? "Freeze release" : "Freeze impact"}</Button>
+          }}>{mode === "Throw" || rangedWeapon(item) ? "Freeze release" : "Freeze impact"}</Button></>}
           <Button variant="plain" className="up-chip" aria-pressed={loop} onClick={() => setLoop(!loop)}>Loop</Button>
           <Button variant="plain" className="up-chip" aria-pressed={slow} onClick={() => setSlow(!slow)}>Slow</Button>
           <Button variant="plain" className="up-chip" onClick={() => setPaused(!paused)}>{paused ? "Play" : "Pause"}</Button>
           <Button variant="plain" className="up-chip" onClick={() => reset.current()}>Reset view</Button>
-          <a className="up-chip" title="See this move with the forest encounter cast" href={home + "?tab=effects&view=combat&scene=forest&weapon=" + preview}>In combat ↗</a>
+          {!equipment && <a className="up-chip" title="See this move with the forest encounter cast" href={home + "?tab=effects&view=combat&scene=forest&weapon=" + preview}>In combat ↗</a>}
         </div>
       </div>
     </section>

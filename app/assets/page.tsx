@@ -489,6 +489,11 @@ export default function PipelinePage() {
                 Run <code>pnpm assets:playback --weapons</code> to check the grips and play each attack through its recovery.
               </p>
               <p>
+                In the <a href={`${LIBRARY}?tab=equipment`}>equipment room</a>, try the same breastplate on Branka and Lyra.
+                The game measures each figure over its clothes and uses the way its spine bends to fit the armor and trim.
+                Turn the figure around to see the pack or cloak. Choose a spellbook and press Use to see both hands find the covers.
+              </p>
+              <p>
                 In <a href={`${LIBRARY}?id=poppen-hi3d-bright&clip=Sneak`}>Poppen’s sneak</a>, the deep crouch stretched his throat when he looked up.
                 We eased the forward lean and tucked his head into his collar so he can look ahead from a low crouch.
               </p>

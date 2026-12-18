@@ -35,7 +35,7 @@ export const storyValidator = v.array(
       enters: v.optional(v.object({ from: v.string(), pace: v.optional(oneOf(PACES)) })),
       pace: v.optional(oneOf(PACES)),
       effect: v.optional(v.object({ kind: oneOf(EFFECT_KINDS), element: v.optional(oneOf(ELEMENTS)) })),
-      object: v.optional(v.object({ kind: oneOf(OBJECT_KINDS), to: v.optional(v.string()) })),
+      object: v.optional(v.object({ kind: oneOf(OBJECT_KINDS), use: v.optional(v.boolean()), to: v.optional(v.string()) })),
       ready: v.optional(oneOf(READIES)),
       sound: v.optional(oneOf(SOUNDS)),
       private: v.optional(v.literal(true)),
@@ -82,7 +82,7 @@ export const storyValidator = v.array(
     }),
     v.object({ kind: v.literal("reply"), by, character: v.string(), text: v.string() }),
     // A class feature used with a Bonus Action, which the engine applied.
-    v.object({ kind: v.literal("feature"), by, character: v.string(), name: v.string(), text: v.string(), target: v.optional(v.string()), spell: v.optional(v.string()), place: v.optional(v.string()), point: v.optional(v.object({ x: v.number(), y: v.number() })), targets: v.optional(v.array(v.string())), harm: v.optional(harm) }),
+    v.object({ kind: v.literal("feature"), drank: v.optional(v.literal(true)), by, character: v.string(), name: v.string(), text: v.string(), target: v.optional(v.string()), spell: v.optional(v.string()), place: v.optional(v.string()), point: v.optional(v.object({ x: v.number(), y: v.number() })), targets: v.optional(v.array(v.string())), harm: v.optional(harm) }),
     // A walk the engine made: where the character stood, then the path to where they stopped, in feet.
     v.object({ kind: v.literal("move"), by, character: v.string(), path: v.array(v.object({ x: v.number(), y: v.number() })), teleport: v.optional(v.literal(true)), pace: v.optional(oneOf(PACES)) })
   )

@@ -397,7 +397,7 @@ export type BonusAction = {
 }
 
 /** A Bonus Action used, for the story: who it went to, the hit points it moved, and what happened in words. */
-export type FeatureUse = { feature: string; name: string; target?: string; harm?: Harm[]; fact: string }
+export type FeatureUse = { feature: string; drank?: true; name: string; target?: string; harm?: Harm[]; fact: string }
 
 /** A Bonus Action a class feature gives. */
 export type BonusActionRule = {

@@ -14,6 +14,7 @@ import { heldBy, staff, wayThrough } from "./props"
 import { gripModel } from "./weapon-model"
 import { isWeapon, twoHanded, WEAPONS, type WeaponId } from "./armory"
 import { poseWeapon } from "./weapon-poses"
+import { enchantment, heraldicShield } from "./relics"
 import { roundShield, sword as armingSword, bow as longbow, dagger as daggerOf, disposeWeaponGroup, sling as slingOf, type Weapon } from "./weapons"
 
 // The clips a weapon shows in, beside the game's own two: the library's other sword clips, a sling's cast, and a
@@ -371,6 +372,9 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
   const originalScale = sword?.scale.clone()
   const bowScale = bow?.group.scale.clone()
   let equipped: WeaponId | undefined
+  let enchant: THREE.Group | undefined
+  let effects: Record<string, string> | undefined
+  let enchantKey = "", shieldKey = ""
   let wearingShield = false
   let shown: Weapon | null = null
   const select = (item?: WeaponId) => {
@@ -390,14 +394,30 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       for (const child of sword.children) child.visible = !replacement || child === replacement
       equipped = item
     }
+    const id = item && effects?.[item]
+    const key = id ? item + "/" + id : ""
+    if (key !== enchantKey) {
+      if (enchant) disposeWeaponGroup(enchant)
+      enchantKey = key
+      enchant = id && item ? enchantment(item, id) : undefined
+      if (enchant && item) {
+        const socket = WEAPONS[item] === "bow" ? "bow" : item === "sling" || item === "dagger" ? item : "sword"
+        weapons.get(socket)?.group.add(enchant)
+      }
+    }
   }
   const equip: NonNullable<Armed["equip"]> = gear => {
+    effects = gear.enchanted
     select(gear.weapons ? gear.weapons.find(isWeapon) : swingWeapon)
     hasBow = !gear.weapons || gear.weapons.some(id => id === "longbow" || id === "shortbow")
     if (socket && bow && shown !== bow) bow.group.visible = hasBow
     wearingShield = !!gear.shield
-    if (wearingShield && !shield && hands.L) {
-      shield = roundShield()
+    const style = gear.shieldStyle ?? "round"
+    const key = style + "/" + !!effects?.shield
+    if (wearingShield && shieldKey !== key && hands.L) {
+      if (shield) disposeWeaponGroup(shield)
+      shieldKey = key
+      shield = style === "round" && !effects?.shield ? roundShield() : heraldicShield(style, !!effects?.shield)
       shieldSocket.add(shield)
     }
     if (shield) shield.visible = wearingShield && shown !== bow
@@ -432,6 +452,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       else close(h, GRIP, 0.18)
       if (key === "sling") whirl(w, !land || time < land)
     },
+    hideShield() { if (shield) shield.visible = false },
     alignShield() {
       if (!shield?.visible || !hands.L) return
       // The forearm supports the shield even when the hand rolls palm up.
@@ -439,7 +460,10 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       const normal = new THREE.Vector3(0.8, 0, 0.6).applyQuaternion(q)
       const arm = hands.L.wrist.parent!
       const center = hands.L.wrist.getWorldPosition(new THREE.Vector3()).lerp(arm.getWorldPosition(new THREE.Vector3()), 0.42)
-      shieldSocket.position.copy(hands.L.wrist.worldToLocal(center.addScaledVector(normal, 0.13)))
+      // Keep the entire fist behind the face, even with the wrist bent forward.
+      const tip = support?.seat.getWorldPosition(new THREE.Vector3()) ?? hands.L.wrist.getWorldPosition(new THREE.Vector3())
+      const clearance = Math.max(0.13, tip.sub(center).dot(normal) + 0.085)
+      shieldSocket.position.copy(hands.L.wrist.worldToLocal(center.addScaledVector(normal, clearance)))
       shieldSocket.quaternion.copy(hands.L.wrist.getWorldQuaternion(q).invert())
         .multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal))
     },

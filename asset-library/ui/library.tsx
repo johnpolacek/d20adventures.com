@@ -39,6 +39,7 @@ import { hasIso } from "../scene"
 import type { Character, Figure, Library, Picture, Place, Prop, Sound } from "../types"
 import { effectCard, effectCards, effectGroups, matchesEffect, spellCoverage, type EffectCard } from "../effects"
 import { coverageFilter, filterCoverage, EffectTile, EffectsRoom, SpellCoverage } from "./effects-room"
+import { equipmentCount } from "./equipment-controls"
 import { WeaponRoom, weaponCount } from "./weapon-room"
 import { CombatRoom } from "./combat-room"
 import { PropRoom } from "./prop-room"
@@ -67,7 +68,7 @@ const Config = createContext<LibraryConfig & { figures: Record<string, string>; 
 type Params = Record<string, string | undefined>
 type Tab = typeof TABS[number]
 // The tabs in the order they are shown: the library opens on the first.
-const TABS = ["environments", "characters", "weapons", "props", "effects", "images", "sounds"] as const
+const TABS = ["environments", "characters", "weapons", "equipment", "props", "effects", "images", "sounds"] as const
 
 // A toggle in a panel over an asset, and the panel itself (library.css).
 const pill = (on: boolean) => `up-lib-pill${on ? " is-on" : ""}`
@@ -1613,7 +1614,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
   }, [open, bare, controlsOpen, expanded, close])
 
   useEffect(() => {
-    if (open || tab === "weapons") return
+    if (open || tab === "weapons" || tab === "equipment") return
     const p = new URLSearchParams()
     if (tab !== TABS[0]) p.set("tab", tab)
     if (group !== "all") p.set("group", group)
@@ -1751,12 +1752,12 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                 <div role="tablist" aria-label="Assets" className="up-tabs order-3 w-full md:order-2 md:w-auto">
                   {TABS.map((t) => (
                     <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => (t === tab && open ? close() : show(t))}>
-                      {t === "weapons" ? "Weapons" : t === "characters" ? "Characters" : t === "environments" ? "Places" : t === "effects" ? "Effects" : t === "props" ? "Props" : t === "sounds" ? "Sounds" : "Images"}
-                      <span className="up-count">{t === "weapons" ? weaponCount : t === "characters" ? characters.length : t === "environments" ? places.length : t === "effects" ? effectCards.length : t === "props" ? props.length : t === "sounds" ? sounds.length : pictures.length}</span>
+                      {t === "equipment" ? "Equipment" : t === "weapons" ? "Weapons" : t === "characters" ? "Characters" : t === "environments" ? "Places" : t === "effects" ? "Effects" : t === "props" ? "Props" : t === "sounds" ? "Sounds" : "Images"}
+                      <span className="up-count">{t === "equipment" ? equipmentCount : t === "weapons" ? weaponCount : t === "characters" ? characters.length : t === "environments" ? places.length : t === "effects" ? effectCards.length : t === "props" ? props.length : t === "sounds" ? sounds.length : pictures.length}</span>
                     </button>
                   ))}
                 </div>
-                {tab !== "weapons" && <input
+                {tab !== "weapons" && tab !== "equipment" && <input
                   value={q}
                   onChange={(e) => {
                     setQ(e.target.value)
@@ -1767,7 +1768,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                   className="up-field order-2 min-w-0 flex-1 md:order-3 md:ml-auto md:max-w-56 lg:!w-56 lg:flex-none"
                 />}
               </div>
-              {tab === "weapons" ? null : shown ? (
+              {tab === "weapons" || tab === "equipment" ? null : shown ? (
                 <div className="up-lib-crumbs">
                   <button type="button" className="up-btn is-xs" onClick={() => close()}>
                     ← Back
@@ -1896,7 +1897,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
           )}
         </div>
 
-        {tab === "weapons" ? <WeaponRoom home={config.home} files={config.files} params={asked} /> : <div className={open ? "hidden" : "up-desk pb-16"}>
+        {tab === "weapons" || tab === "equipment" ? <WeaponRoom key={tab} equipment={tab === "equipment"} home={config.home} files={config.files} params={asked} /> : <div className={open ? "hidden" : "up-desk pb-16"}>
           {whole && tab === TABS[0] && (
             <header className="up-desk-head !mb-0">
               <div>

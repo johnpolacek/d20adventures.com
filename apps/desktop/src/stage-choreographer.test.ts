@@ -922,3 +922,13 @@ test("Fireball uses the chosen floor point and only reacts on creatures that too
   assert.ok(fx.point![0] > 9 && fx.point![1] < 0)
   assert.deepEqual(fx.victims, ["one"])
 })
+
+test("the potion feature animates its drinker once even when the story describes the drink too", () => {
+  const feature: FeatureBeat = { kind: "feature", by: { step: "roll" }, character: "branka", name: "Potion of Healing",
+    text: "Branka gives Lyra the potion.", drank: true, target: "lyra" }
+  const narrated = { kind: "action", actor: "lyra", by: { step: "reply" }, text: "Lyra drinks.", object: { kind: "potion", use: true } } as const
+  const staged = stageEffects([{ text: "", beats: [narrated, feature] }], undefined, () => 0).get(0)!
+  assert.equal(staged.length, 1)
+  assert.equal(staged[0].beat.actor, "lyra")
+  assert.deepEqual(staged[0].beat.object, { kind: "potion", use: true })
+})

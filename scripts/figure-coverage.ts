@@ -131,9 +131,10 @@ async function playback() {
     await page.addScriptTag({ content: bundle.outputFiles[0].text })
     for (const { id, person, stock } of models) {
       const arms = process.argv.includes("--weapons") && stock
-      await page.evaluate(({ id, person, arms }) => window.playFigure(id, person, arms), { id, person, arms })
+      const outfit = process.argv.includes("--equipment") && stock
+      await page.evaluate(({ id, person, arms, outfit }) => window.playFigure(id, person, arms, outfit), { id, person, arms, outfit })
       if (errors.length) throw Error(`${id}: ${errors.join("\n")}`)
-      console.log("PASS", id, arms ? "including weapons" : "")
+      console.log("PASS", id, arms ? "including weapons" : "", outfit ? "including equipment" : "")
     }
   } finally {
     await browser.close()

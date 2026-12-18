@@ -204,7 +204,7 @@ export function drinkPotion(args: { characters: Featured[]; actor: Featured; act
   const changed = self ? [after] : [after, giver]
   return {
     characters: characters.map((character) => changed.find((other) => other.id === character.id) ?? character),
-    use: { feature: action.id, name, target: drinker.id, ...(harm ? { harm } : {}), fact },
+    use: { feature: action.id, name, drank: true, target: drinker.id, ...(harm ? { harm } : {}), fact },
   }
 }
 

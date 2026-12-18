@@ -1,3 +1,4 @@
+import { isImplement } from "./figures/tools"
 import { attackWeapon, throwable, type WeaponId } from "./figures/armory"
 import { MagicLayer, type LastingMagic } from "./lasting-magic"
 import { CombatCamera } from "./combat-camera"
@@ -2933,11 +2934,12 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   // in. The cut hides the moment the hands meet. Held up with no receiver, it is shown and brought down. Whoever ends
   // up with it keeps it at their side if the host says they keep it (keepObject), and puts it away if not. Someone shown
   // as a card has no hand, so the object is shown beside them (effects.ts).
-  prop(kind: PropKind, holder: string, receiver?: string): Promise<void> {
+  prop(kind: PropKind, holder: string, receiver?: string, use = false): Promise<void> {
     if (!this.motion) return Promise.resolve()
     // Ensure cast ids are valid before starting the hand-off.
     this.member(holder)
     if (receiver) this.member(receiver)
+    if (use && !receiver && isImplement(kind) && this.models.tool(holder, kind, true)) return Promise.resolve()
     return this.handProps.prop(kind, holder, receiver)
   }
   // What a cast member keeps in hand, at their side, till the host says otherwise: what they were last handed in the
