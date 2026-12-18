@@ -4,11 +4,10 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import type { CSSProperties } from "react"
 import { getAdventuresForUser } from "@/app/_actions/adventure"
-import { getPracticeReportsForUser } from "@/app/_actions/adventure-reports"
 import { getUserCharacters } from "@/lib/heroes/user-characters"
 import FullPageImage from "@/components/layout/fullpage-image"
 import { textShadowSpreadLight } from "@d20/ui/typography/styles"
-import { Button, buttonClassName, buttonStyle } from "@d20/ui/button"
+import { buttonClassName, buttonStyle } from "@d20/ui/button"
 import Image from "@d20/ui/native-image"
 import { pictureAt } from "@/lib/images"
 import { loadAdventurePlanForRuntime } from "@/lib/wiki-adventures/plan-view"
@@ -43,7 +42,6 @@ export default async function PlayerProfilePage(props: { params: Promise<{ usern
 
   // Fetch the user's adventures
   const adventures = await getAdventuresForUser()
-  const practiceReports = await getPracticeReportsForUser(20)
 
   // Fetch adventure plan images for each adventure (cache by planId)
   const planImageCache: Record<string, string> = {}
@@ -127,33 +125,6 @@ export default async function PlayerProfilePage(props: { params: Promise<{ usern
                 </div>
               ) : (
                 <div className="text-center text-white/60 italic">You are not part of any adventures yet.</div>
-              )}
-            </div>
-
-            <div className="mt-16">
-              <Heading variant="h2" className="mb-8 w-full text-center" style={textShadowSpreadLight}>
-                Practice Reports
-              </Heading>
-              {practiceReports.length > 0 ? (
-                <div className="max-w-4xl mx-auto space-y-3">
-                  {practiceReports.map((report, i) => (
-                    <div key={report.id} className="enter-rise rounded-lg border border-white/20 bg-black/50 p-4" style={{ "--i": Math.min(i, 8) } as CSSProperties}>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="font-display text-lg text-accent-200">{report.adventureTitle}</div>
-                        <div className="text-xs font-mono text-white/70">{new Date(report.createdAt).toLocaleString()}</div>
-                      </div>
-                      <div className="text-sm text-white/70 mt-1">
-                        {report.findingsCount} findings • {report.status}
-                      </div>
-                      {report.summary ? <p className="text-sm text-white/85 mt-2 line-clamp-3">{report.summary}</p> : null}
-                      <div className="mt-3">
-                        <Button variant="outline" size="sm" render={<Link href={`/settings/${report.settingId}/${report.planId}/${report.adventureId}`} />}>Open Run</Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center text-white/60 italic">No practice reports yet.</div>
               )}
             </div>
           </>
