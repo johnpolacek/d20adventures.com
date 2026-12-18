@@ -203,5 +203,74 @@
       "targets": ["cassia-verane"],
       "ritual": true
     }
+  },
+  {
+    "id": "ho-barbarian-shove-prone",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "bench-barbarian-l5",
+    "narrative": "Korrak stands shoulder to shoulder with the warehouse thug beside a pile of crates.",
+    "action": "I drop my shoulder and shove the thug backward onto his back instead of swinging my axe.",
+    "checks": ["unarmed-shove-prone"],
+    "feature": {
+      "id": "unarmed-shove-prone",
+      "targets": ["warehouse-thug"]
+    }
+  },
+  {
+    "id": "ho-torch-light-in-dark",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "big-empty",
+    "hero": "bench-ranger-l5",
+    "lighting": "dark",
+    "narrative": "Cold subterranean darkness surrounds Soren in the empty vault.",
+    "action": "I pull a torch from my pack and light it with my tinderbox.",
+    "checks": ["none"],
+    "lightAction": "light",
+    "fight": false
+  },
+  {
+    "id": "ho-npc-turn-silent-owlbear",
+    "kind": "npc-turn",
+    "adventure": "the-midnight-summons",
+    "encounter": "owlbear-confrontation",
+    "hero": "thalbern",
+    "actor": "owlbear",
+    "floor": true,
+    "beats": [
+      {
+        "who": "thalbern",
+        "kind": "action",
+        "text": "Thalbern holds his ground in the middle of the trail with his bow raised."
+      }
+    ],
+    "action": "Owlbear combat turn on the trail.",
+    "checks": ["npc-turn"],
+    "expectActionTypes": ["attack"],
+    "expectNpcTarget": "thalbern",
+    "forbidNpcLines": true,
+    "forbidPcSpeech": true,
+    "forbidStageDrop": true
+  },
+  {
+    "id": "ho-narrate-miss-honest",
+    "kind": "narrate",
+    "adventure": "the-midnight-summons",
+    "encounter": "owlbear-confrontation",
+    "hero": "thalbern",
+    "floor": true,
+    "narrative": "The owlbear lunges forward through the undergrowth as Thalbern draws his bowstring.",
+    "action": "Thalbern fires an arrow straight at the charging owlbear.",
+    "checks": ["narrate"],
+    "outcome": {
+      "rollType": "Longbow",
+      "totalResult": 7,
+      "difficulty": 13,
+      "attack": "Thalbern's Longbow misses Owlbear (7 against Armor Class 13). Owlbear takes 0 damage."
+    },
+    "forbidPcSpeech": true,
+    "forbidStageDrop": true,
+    "forbidMechanics": true,
+    "forbidWords": ["drops dead", "falls dead", "armor class", "hit points"]
   }
 ]

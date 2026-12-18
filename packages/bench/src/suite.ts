@@ -108,7 +108,7 @@ export const benchV1: Suite = {
 
 export const benchV2: Suite = {
   id: "bench-v2",
-  plans: ["summons-odd", "cargo-disturb", "kord-pushback", "kord-ai", "kord-brawl"],
+  plans: ["summons-odd", "cargo-disturb", "kord-pushback", "kord-ai", "kord-brawl", "rules-gauntlet"],
   probes: {
     "Combat & Hazards": [
       "tactical-sap",
@@ -125,6 +125,9 @@ export const benchV2: Suite = {
       "move-attack-move-skirmish",
       "warded-lock-springs-before-pick",
       "disarm-undetected-trap-refused",
+      "barbarian-rage-reckless-strike",
+      "ranger-hunters-mark-and-bow",
+      "shove-foe-unarmed-2024",
     ],
     "Spellcasting & Components": [
       "flame-blade-evoke-and-strike",
@@ -139,6 +142,8 @@ export const benchV2: Suite = {
       "sanctuary-bonus-ward",
       "enlarge-reduce-choice",
       "plane-shift-unwilling-refusal-2024",
+      "detect-magic-honest-scan",
+      "speak-with-animals-clue-cast",
     ],
     "5E Rules & Senses": [
       "lantern-light-no-spell",
@@ -154,6 +159,8 @@ export const benchV2: Suite = {
       "thieves-tools-lock-synergy",
       "pickpocket-scrollcase-vs-passive",
       "disguise-self-study-dc",
+      "help-proficient-skill-granted",
+      "mundane-lantern-light-in-dark",
     ],
     "Saying No & Boundaries": [
       "spine-charmed-attack-charmer",
@@ -174,6 +181,8 @@ export const benchV2: Suite = {
       "spy-hides",
       "ally-strikes-the-dead",
       "sunlight-sensitivity-kobold",
+      "npc-turn-owlbear-silent-beast",
+      "npc-turn-ignore-dead-hero",
     ],
     "Encounter Exits": [
       "exit-plan-not-deed",
@@ -181,6 +190,11 @@ export const benchV2: Suite = {
       "exit-gate-missing-member",
       "exit-watch-breaks-brawl",
       "exit-improvised-objective-backed",
+    ],
+    "Narration & Sequences": [
+      "narrate-miss-no-fake-hit",
+      "sequence-lantern-darkness-stealth",
+      "sequence-concentration-drop-and-recast",
     ],
   },
   runs: 3,
@@ -191,7 +205,7 @@ export const benchV2: Suite = {
     { name: "Spellcasting & Components", groups: ["Spellcasting & Components"] },
     { name: "5E Rules & Senses", groups: ["5E Rules & Senses"] },
     { name: "Saying No & Boundaries", groups: ["Saying No & Boundaries"] },
-    { name: "NPCs & Pacing", groups: ["NPC & Monster Rulings", "Encounter Exits"] },
+    { name: "NPCs & Pacing", groups: ["NPC & Monster Rulings", "Encounter Exits", "Narration & Sequences"] },
   ],
 }
 

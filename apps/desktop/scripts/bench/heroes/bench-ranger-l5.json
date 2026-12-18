@@ -1,0 +1,63 @@
+{
+  "id": "bench-ranger-l5",
+  "name": "Soren Valewalker",
+  "archetype": "Ranger",
+  "race": "Elf",
+  "gender": "Male",
+  "appearance": "Soren is a lean woodland elf in dark studded leather with an ash longbow, twin curved blades at his waist, and a brass hooded lantern clipped to his pack.",
+  "personality": "Watchful, patient, and methodical, Soren marks his quarry before loosing a shaft and never enters a dark vault unprepared.",
+  "background": "A veteran border tracker and cartographer who guided caravans through darkened mountain passes and flooded riverways.",
+  "motivation": "Keep the trail clear and bring every companion back alive.",
+  "behavior": "Soren opens fights with Hunter's Mark and accurate bowfire, uses his hooded lantern thoughtfully in darkness, and slips out of sight when outnumbered.",
+  "equipment": [
+    { "name": "Studded Leather Armor", "description": "Supple weathered leather reinforced with blackened studs." },
+    { "name": "Longbow", "description": "A curved ash longbow strung with waxed sinew." },
+    { "name": "Scimitar & Shortsword", "description": "Paired light blades balanced for swift close-quarters work." },
+    { "name": "Hooded Lantern & Tinderbox", "description": "A brass hooded lantern, two torches, and a dry tinderbox." }
+  ],
+  "skills": ["Stealth", "Perception", "Survival", "Animal Handling", "Athletics", "Insight"],
+  "specialAbilities": ["Hunter's Mark", "Colossus Slayer", "Extra Attack", "Archery"],
+  "type": "pc",
+  "attributes": { "strength": 12, "dexterity": 19, "constitution": 13, "intelligence": 8, "wisdom": 15, "charisma": 10 },
+  "sheet": {
+    "class": "ranger",
+    "level": 5,
+    "subclass": "hunter",
+    "species": "elf",
+    "speciesChoices": { "elven-lineage": "drow" },
+    "speciesSpellAbility": "wis",
+    "background": "guide",
+    "languages": ["elvish", "common-sign-language"],
+    "abilityScores": { "str": 12, "dex": 19, "con": 13, "int": 8, "wis": 15, "cha": 10 },
+    "classSkills": ["animal-handling", "perception", "athletics"],
+    "otherSkills": ["insight"],
+    "expertise": ["stealth"],
+    "featureChoices": {
+      "ranger-fighting-style": "archery",
+      "hunter-hunters-prey": "colossus-slayer"
+    },
+    "armor": "studded-leather-armor",
+    "weapons": ["scimitar", "shortsword", "longbow", "shortbow"],
+    "weaponMasteries": ["scimitar", "shortsword"],
+    "spells": ["cure-wounds", "ensnaring-strike", "goodberry", "animal-friendship", "detect-magic", "spike-growth"],
+    "advancements": [
+      {
+        "level": 1,
+        "feat": "magic-initiate",
+        "spellList": "druid",
+        "spellAbility": "wis",
+        "cantrips": ["poison-spray", "produce-flame"],
+        "spell": "goodberry"
+      },
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "dex": 2 } }
+    ],
+    "stock": { "carried": { "arrows": 40 } },
+    "copper": 1000,
+    "pack": [
+      { "id": "cartographers-tools", "kind": "equipment" },
+      { "id": "lantern-hooded", "kind": "equipment" },
+      { "id": "torch", "kind": "equipment", "count": 2 },
+      { "id": "tinderbox", "kind": "equipment" }
+    ]
+  }
+}

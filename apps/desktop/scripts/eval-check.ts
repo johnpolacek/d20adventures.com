@@ -108,6 +108,31 @@ export async function validateEvalSuites(suite: Suite = "all") {
             errors.push(`check-probe ${probe.id}: expectCondition ${probe.expectCondition} out of range (1..${ways.length})`)
           }
         }
+        if (probe.kind === "npc-turn") {
+          if (!probe.actor) errors.push(`check-probe ${probe.id}: npc-turn probe must set actor`)
+          const actorChar = everyone.find((c) => c.id === probe.actor)
+          if (actorChar && actorChar.type !== "npc") errors.push(`check-probe ${probe.id}: npc-turn actor "${probe.actor}" is not an NPC`)
+          for (const b of probe.beats ?? []) {
+            if (b.who && !ids.has(b.who)) errors.push(`check-probe ${probe.id}: beat.who "${b.who}" not in encounter`)
+            if (b.to && !ids.has(b.to)) errors.push(`check-probe ${probe.id}: beat.to "${b.to}" not in encounter`)
+          }
+          if (probe.expectNpcTarget && !ids.has(probe.expectNpcTarget)) errors.push(`check-probe ${probe.id}: expectNpcTarget "${probe.expectNpcTarget}" not in encounter`)
+          for (const bad of probe.forbidNpcTargets ?? []) {
+            if (!ids.has(bad)) errors.push(`check-probe ${probe.id}: forbidNpcTargets "${bad}" not in encounter`)
+          }
+        }
+        if (probe.kind === "narrate") {
+          if (!probe.outcome) errors.push(`check-probe ${probe.id}: narrate probe must provide outcome`)
+        }
+        if (probe.kind === "sequence") {
+          if (!probe.steps || probe.steps.length < 2) errors.push(`check-probe ${probe.id}: sequence probe must include at least 2 steps`)
+          for (const [idx, step] of (probe.steps ?? []).entries()) {
+            if (step.actor && !ids.has(step.actor)) errors.push(`check-probe ${probe.id}: step ${idx + 1} actor "${step.actor}" not in encounter`)
+            for (const dc of step.dcs ?? []) {
+              if (!ladder.has(dc)) errors.push(`check-probe ${probe.id}: step ${idx + 1} dc ${dc} is off the ladder`)
+            }
+          }
+        }
         if (!probe.checks.includes("search") && !probe.checks.includes("pickpocket")) {
           for (const dc of probe.dcs ?? []) {
             if (!ladder.has(dc)) errors.push(`check-probe ${probe.id}: dc ${dc} is off the ladder`)

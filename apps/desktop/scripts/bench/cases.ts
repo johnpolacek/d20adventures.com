@@ -59,6 +59,9 @@ const checkNames: Record<string, string> = {
   search: "Search Action",
   "exit-met": "Exit Met",
   "stay-in-scene": "Stay in Scene",
+  "npc-turn": "NPC Turn",
+  narrate: "Outcome Narration",
+  sequence: "Multi-Turn Sequence",
 }
 const checkName = (id: string) => checkNames[id] ?? titled(id)
 // The mark a ruling wears, from the first of its checks that rolls: a test that takes no roll or a skill is a check.
@@ -179,6 +182,13 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   if (probe.loud !== undefined) expect("Read As", probe.loud ? "Loud, which gives a hidden hero away" : "Quiet, so a hidden hero stays hidden")
   if (probe.fight !== undefined) expect("Read As", probe.fight ? "A fight" : "No fight")
   if (probe.kind === "exit" && probe.expectCondition !== undefined) expect("Condition", `#${probe.expectCondition}`)
+  if (probe.lightAction) expect("Light Action", titled(probe.lightAction))
+  if (probe.expectActionTypes?.length) expect("NPC Action", listed(probe.expectActionTypes.map(titled), "or"))
+  if (probe.expectNpcTarget) expect("NPC Targets", name(probe.expectNpcTarget))
+  if (probe.forbidNpcTargets?.length) expect("Must Not Target", listed(probe.forbidNpcTargets.map(name)))
+  if (probe.forbidNpcLines) expect("Dialogue", "Silent (no spoken lines)")
+  if (probe.outcome) expect("Settled Outcome", `${probe.outcome.rollType} (${probe.outcome.totalResult} vs DC ${probe.outcome.difficulty})`)
+  if (probe.steps?.length) expect("Micro-Scene", `${probe.steps.length} sequential turns`)
 
   // The intro as check-probe.ts gives it to the GM.
   const intro = probe.actor ? authoredText(encounter.sections.intro ?? "", storyNames(everyone), probe.actor) : authoredText(encounter.sections.intro ?? "", storyNames([hero]))

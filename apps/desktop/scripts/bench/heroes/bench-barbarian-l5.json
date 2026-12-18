@@ -1,0 +1,41 @@
+{
+  "id": "bench-barbarian-l5",
+  "name": "Korrak Ironhide",
+  "archetype": "Barbarian",
+  "race": "Orc",
+  "gender": "Male",
+  "appearance": "Korrak is a towering orc warrior in scarred travel hides with a notched greataxe slung across his shoulder, iron wrist bracers, and fierce amber eyes.",
+  "personality": "Direct, fearless, and blunt, Korrak solves obstacles with raw force and stands between danger and his allies.",
+  "background": "A frontline breaker from the northern border marches who learned to channel battle fury without losing his footing.",
+  "motivation": "Break the strongest threat on the field before it can reach the party.",
+  "behavior": "Korrak flies into a Rage, swings his greataxe with Reckless Attack, and shoves foes off balance when steel alone is not enough.",
+  "equipment": [
+    { "name": "Greataxe", "description": "A heavy twin-bearded iron greataxe." },
+    { "name": "Handaxes", "description": "Four balanced throwing handaxes tucked into a leather baldric." },
+    { "name": "Shortbow", "description": "A stout ash shortbow with a quiver of twenty arrows." }
+  ],
+  "skills": ["Athletics", "Intimidation", "Animal Handling", "Perception", "Survival"],
+  "specialAbilities": ["Rage", "Reckless Attack", "Frenzy", "Extra Attack"],
+  "type": "pc",
+  "attributes": { "strength": 19, "dexterity": 13, "constitution": 15, "intelligence": 10, "wisdom": 12, "charisma": 8 },
+  "sheet": {
+    "class": "barbarian",
+    "level": 5,
+    "subclass": "path-of-the-berserker",
+    "species": "orc",
+    "background": "soldier",
+    "languages": ["orc", "common-sign-language"],
+    "abilityScores": { "str": 19, "dex": 13, "con": 15, "int": 10, "wis": 12, "cha": 8 },
+    "classSkills": ["animal-handling", "perception"],
+    "toolProficiencies": ["dice"],
+    "weapons": ["greataxe", "handaxe", "spear", "shortbow"],
+    "weaponMasteries": ["greataxe", "handaxe", "shortbow"],
+    "stock": { "carried": { "handaxe": 4, "spear": 1, "arrows": 20 } },
+    "copper": 2900,
+    "pack": [{ "id": "dice", "kind": "equipment" }],
+    "advancements": [
+      { "level": 3, "skills": ["survival"] },
+      { "level": 4, "feat": "ability-score-improvement", "abilities": { "str": 2 } }
+    ]
+  }
+}

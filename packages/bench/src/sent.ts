@@ -97,6 +97,44 @@ export function outlineSent(text: string): Sent {
     return { chars: text.length, sections, action: lastLine, schema }
   }
 
+  // NPC turn generation calls (npc-turn-generation-service.ts) outline into context, NPC details, and rules.
+  const npcAt = prompt.indexOf("determine the most logical action for **")
+  if (npcAt >= 0) {
+    const body = prompt.trim()
+    const detailsAt = body.indexOf("NPC Details:") >= 0 ? body.indexOf("NPC Details:") : body.indexOf("**NPC")
+    const rulesAt = body.indexOf("CRITICAL:")
+    const sections: SentSection[] = []
+    const firstEnd = detailsAt > 0 ? detailsAt : rulesAt > 0 ? rulesAt : body.length
+    sections.push(section("Scene & Round Context", true, body.slice(0, firstEnd).trim()))
+    if (detailsAt > 0 && rulesAt > detailsAt) {
+      sections.push(section("NPC Details", true, body.slice(detailsAt, rulesAt).trim()))
+    }
+    if (rulesAt > 0) {
+      sections.push(section("The GM’s Job", false, body.slice(rulesAt).trim()))
+    }
+    const nameMatch = prompt.slice(npcAt).match(/determine the most logical action for \*\*([^*]+)\*\*/)
+    const action = nameMatch ? `Determine ${nameMatch[1]}'s turn action.` : "Determine the NPC's turn action."
+    return { chars: text.length, sections, action, schema }
+  }
+
+  // Roll outcome narration calls (adventure-roll-result-service.ts) outline into context, instructions, outcome, and rules.
+  const outcomeCtxAt = prompt.indexOf("Context:\n")
+  const outcomeNotesAt = prompt.indexOf("\nEncounter Instructions:\n")
+  if (outcomeCtxAt >= 0 && outcomeNotesAt > outcomeCtxAt && prompt.lastIndexOf("\nAction: ") < 0) {
+    const body = prompt.trim()
+    const rulesAt = body.indexOf("\nCRITICAL:", outcomeNotesAt)
+    const sections: SentSection[] = [
+      section("Context", true, body.slice(outcomeCtxAt + "Context:\n".length, outcomeNotesAt).trim()),
+      section("Encounter Instructions", true, body.slice(outcomeNotesAt + "\nEncounter Instructions:\n".length, rulesAt > outcomeNotesAt ? rulesAt : body.length).trim()),
+    ]
+    if (rulesAt > outcomeNotesAt) {
+      sections.push(section("Settled Outcome & Rules", false, body.slice(rulesAt).trim()))
+    }
+    const actMatch = body.match(/Player Action:\s*([^\n]+)/)
+    const action = actMatch ? actMatch[1].trim() : "Narrate the settled roll outcome."
+    return { chars: text.length, sections, action, schema }
+  }
+
   const acted = prompt.lastIndexOf("\nAction: ")
   if (acted < 0) throw new Error("no action in the call")
   const action = prompt

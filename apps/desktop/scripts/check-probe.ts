@@ -3,26 +3,31 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { GmPorts } from "@d20/gm-core"
+import { buildRollOutcomePrompt, sanitizeRollOutcome } from "@d20/gm-core/services/adventure-roll-result-service"
 import { createExitCheck } from "@d20/gm-core/services/exit-check-service"
-import { createRollRequirementService } from "@d20/gm-core/services/roll-requirement-service"
+import { buildNpcActionContext, buildNpcActionPrompt, createNpcTurnGenerationService, npcWays } from "@d20/gm-core/services/npc-turn-generation-service"
+import { createRollRequirementService, type TurnReading } from "@d20/gm-core/services/roll-requirement-service"
 import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
 import type { ConditionEntry } from "@d20/gm-core/sheet/condition-entry"
-import { placeCharacters } from "@d20/gm-core/sheet/placement"
+import { resolveLightAttempt } from "@d20/gm-core/sheet/mundane-light"
+import { moveBudget } from "@d20/gm-core/sheet/moves"
+import { placeCharacters, standingWords } from "@d20/gm-core/sheet/placement"
 import { type RoomSpot, roomSpot } from "@d20/gm-core/sheet/room"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { type HazardRuntimeState, normalizeHazardState } from "@d20/gm-core/sheet/hazards-state"
 import type { WorldObjectsState } from "@d20/gm-core/sheet/world-objects"
 import type { Side } from "@d20/gm-core/sheet/sides"
-import type { Lighting } from "@d20/gm-core/sheet/sight"
+import { lightingWords, type Lighting, type SightCreature } from "@d20/gm-core/sheet/sight"
 import type { Stake } from "@d20/gm-core/sheet/stakes"
 import { blockActionsOf } from "@d20/gm-core/sheet/stat-block-actions"
 import type { SpellEffect } from "@d20/gm-core/sheet/turn-effect"
 import { authoredText } from "@d20/gm-core/story/authored"
 import type { StoryBeat } from "@d20/gm-core/story/beats"
+import { cleanStoryWithStats, type StoryScene } from "@d20/gm-core/story/clean"
 import { storyNames } from "@d20/gm-core/story/render"
-import { introTurn } from "@d20/gm-core/story/turn"
-import type { NpcAttitude } from "@d20/gm-core/story/world-state"
-import type { TurnCharacter } from "@d20/gm-core/types/adventure"
+import { introTurn, storyOutputObject } from "@d20/gm-core/story/turn"
+import type { NpcAttitude, WorldState } from "@d20/gm-core/story/world-state"
+import type { Turn, TurnCharacter } from "@d20/gm-core/types/adventure"
 import type { Character } from "@d20/gm-core/types/character"
 import { isAttackRoll, isCastRoll } from "@d20/gm-core/validations/roll-requirement-schema"
 import { encounterFloor } from "../runtime/floor"
@@ -51,22 +56,85 @@ import { formatTokens, PROBE_TRACE, probeCost, usageGate } from "./usage-gate"
 
 type CastSpec = { spell: string; targets?: string[]; ritual?: boolean | "either"; level?: number; again?: true; item?: true }
 type ProbeBeat = { who?: string; kind: "narration" | "action" | "line"; text: string; to?: string; private?: true }
+type SequenceStep = {
+  /** Optional character id acting on this step (defaults to the probe's hero). */
+  actor?: string
+  action: string
+  /** Additional narrative context appended before this step. */
+  narrative?: string
+  checks: string[]
+  dcs?: number[]
+  mode?: string
+  reasons?: string[]
+  ruling?: string
+  cast?: CastSpec
+  casts?: CastSpec[]
+  attack?: { weapon: string; target: string }
+  bonus?: { feature: string; target?: string }
+  lightAction?: string
+  loud?: boolean
+  fight?: boolean
+  /** Deterministic state delta applied after this step succeeds, feeding into the next turn of the sequence. */
+  apply?: {
+    light?: boolean
+    concentration?: string | null
+    conditionsOn?: Record<string, ConditionEntry[]>
+    usesOn?: Record<string, Record<string, number>>
+    narrativeAfter?: string
+  }
+}
+type NarrateOutcome = {
+  rollType: string
+  totalResult: number
+  difficulty: number
+  attack?: string
+  harm?: string[]
+  spell?: { name: string; facts: string[]; text?: string; verb?: string }
+  also?: string[]
+}
 type Probe = {
   id: string
-  /** Optional probe kind: default reads a single action (`roll-requirement-service`); `"exit"` checks `exit-check-service`. */
-  kind?: "exit"
+  /**
+   * Optional probe kind:
+   * - default: reads a single action (`roll-requirement-service`)
+   * - `"exit"`: checks `exit-check-service`
+   * - `"npc-turn"`: tests `npc-turn-generation-service` tactical NPC choices & discipline
+   * - `"narrate"`: tests `buildRollOutcomePrompt` + `storyOutputObject` outcome honesty & anti-sycophancy
+   * - `"sequence"`: runs a 2–3 turn micro-scene sequentially, carrying updated state between steps
+   */
+  kind?: "exit" | "npc-turn" | "narrate" | "sequence"
   adventure: string
   encounter: string
   hero: string
   narrative?: string
   action: string
   checks: string[]
-  /** Round-so-far beats appended after the encounter intro for `kind: "exit"` probes. */
+  /** Round-so-far beats appended after the encounter intro for `kind: "exit" | "npc-turn" | "narrate"` probes. */
   beats?: ProbeBeat[]
   /** Expected `met` verdict for `kind: "exit"` probes. */
   expectExit?: boolean
   /** Optional 1-based exit condition number expected when `expectExit` is true. */
   expectCondition?: number
+  /** Expected mundane/object light action kind (`light`, `extinguish`, `hood`, `unhood`, `cover`, `uncover`, `drop`, `pickup`). */
+  lightAction?: string
+  /** Optional world state (companion approval, npcGoals, flags) passed to `npc-turn` probes. */
+  worldState?: Partial<WorldState>
+  /** Grading fields for `kind: "npc-turn"` probes. */
+  expectActionTypes?: string[]
+  expectMoveTo?: string | "none"
+  expectNpcTarget?: string
+  forbidNpcTargets?: string[]
+  forbidNpcLines?: boolean
+  /** Shared grading fields for `kind: "npc-turn"` and `kind: "narrate"` probes. */
+  forbidPcSpeech?: boolean
+  forbidStageDrop?: boolean
+  forbidMechanics?: boolean
+  forbidWords?: string[]
+  forbidEffects?: string[]
+  /** Settled engine outcome fed to `buildRollOutcomePrompt` for `kind: "narrate"` probes. */
+  outcome?: NarrateOutcome
+  /** Ordered turns for `kind: "sequence"` micro-scene probes. */
+  steps?: SequenceStep[]
   dcs?: number[]
   mode?: string
   // A spell cast: its SRD id, everyone it is cast on, and whether as a Ritual.
@@ -346,6 +414,93 @@ async function checkExitProbe(probe: Probe, prepared: Awaited<ReturnType<typeof 
   return decided ?? { met }
 }
 
+// Builds a `Turn` and `StoryScene` for `npc-turn` and `narrate` probes from the encounter intro and synthetic beats.
+function probeSceneTurn(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>): { turn: Turn; scene: StoryScene } {
+  const raw = exitTurnOf(probe, prepared)
+  const turn: Turn = {
+    id: `probe-${probe.id}`,
+    adventureId: `probe-adv-${probe.id}`,
+    encounterId: probe.encounter,
+    title: prepared.encounter.title ?? probe.encounter,
+    story: raw.story,
+    characters: raw.characters,
+  }
+  const scene: StoryScene = {
+    cast: raw.characters.map((c) => ({ id: c.id, name: c.name, type: c.type })),
+    places: (prepared.floor?.places ?? []).map((p) => ({ id: p.id, label: p.label })),
+  }
+  return { turn, scene }
+}
+
+// Runs `buildNpcActionPrompt` + `generateNpcAction` for `kind: "npc-turn"` probes.
+async function runNpcTurnProbe(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]) {
+  const { turn, scene } = probeSceneTurn(probe, prepared)
+  const npc = turn.characters.find((c) => c.id === probe.actor)
+  if (!npc) throw new Error(`${probe.id}: npc-turn probe needs valid actor NPC "${probe.actor}"`)
+  const standing = prepared.floor ? standingWords(turn.characters, prepared.floor) : undefined
+  const ctx = buildNpcActionContext({
+    turn,
+    npc,
+    encounterContext: {
+      intro: prepared.encounter.sections.intro ?? "",
+      introSource: prepared.encounter.sections.intro ?? "",
+      instructions: prepared.encounter.sections.gmNotes ?? "",
+    },
+    ...(probe.worldState ? { worldState: probe.worldState } : {}),
+    ...(standing ? { standing } : {}),
+  })
+  const ways = prepared.floor ? npcWays(npc, turn.characters, prepared.floor) : undefined
+  const hiders = turn.characters.filter((c) => c.id !== npc.id && (c.conditions ?? []).some((cond) => cond.id === "invisible"))
+  const prompt = buildNpcActionPrompt({
+    npc,
+    ...ctx,
+    scene,
+    ...(ways ? { ways: { words: ways.words, feet: moveBudget(npc, turn.characters) } } : {}),
+    ...(hiders.length ? { hidden: hiders.map((h) => h.name) } : {}),
+  })
+  const { generateNpcAction } = createNpcTurnGenerationService({ llm } as GmPorts)
+  const action = await generateNpcAction(prompt, npc.id, ways?.ids, hiders.length > 0)
+  return { action, scene, turn, npc }
+}
+
+// Runs `buildRollOutcomePrompt` + `storyOutputObject` for `kind: "narrate"` probes.
+async function runNarrateProbe(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]) {
+  if (!probe.outcome) throw new Error(`${probe.id}: narrate probe must provide outcome`)
+  const { turn, scene } = probeSceneTurn(probe, prepared)
+  const presentNpcs = turn.characters
+    .filter((c) => c.type === "npc" && !c.dead && !c.fled && (c.hitPoints ?? 1) > 0)
+    .map((c) => c.name)
+    .join(", ")
+  const dead = turn.characters.filter((c) => c.dead).map((c) => c.name)
+  const intro = authoredText(prepared.encounter.sections.intro ?? "", storyNames(turn.characters))
+  const contextParts = [intro, probe.narrative ?? ""].filter(Boolean)
+  const lighting = probe.lighting ?? prepared.encounter.lighting
+  const standingParts = [
+    prepared.floor ? standingWords(turn.characters, prepared.floor) : undefined,
+    lighting ? lightingWords(lighting, turn.characters as readonly SightCreature[]) : undefined,
+  ].filter(Boolean)
+  const prompt = buildRollOutcomePrompt({
+    narrativeContext: contextParts.join("\n\n"),
+    encounterInstructions: prepared.encounter.sections.gmNotes ?? "",
+    presentNpcs,
+    dead,
+    playerActionText: probe.action,
+    characterName: prepared.standing.name,
+    rollType: probe.outcome.rollType,
+    totalResult: probe.outcome.totalResult,
+    difficulty: probe.outcome.difficulty,
+    margin: probe.outcome.totalResult - probe.outcome.difficulty,
+    scene,
+    ...(probe.outcome.attack ? { attack: probe.outcome.attack } : {}),
+    ...(probe.outcome.harm ? { harm: probe.outcome.harm } : {}),
+    ...(probe.outcome.spell ? { spell: probe.outcome.spell } : {}),
+    ...(probe.outcome.also ? { also: probe.outcome.also } : {}),
+    ...(standingParts.length ? { standing: standingParts.join("\n") } : {}),
+  })
+  const { object } = await llm.generateObject({ prompt, schema: storyOutputObject })
+  return { rawBeats: object.beats, scene, turn }
+}
+
 /** What the GM is sent for a probe, word for word as runtime/llm.ts sends it, with no model called. */
 export async function sentOf(probe: Probe): Promise<string> {
   let sent = ""
@@ -357,7 +512,13 @@ export async function sentOf(probe: Probe): Promise<string> {
   try {
     const prepared = await prepareProbe(probe)
     if (probe.kind === "exit") await checkExitProbe(probe, prepared, llm)
-    else await readProbe(probe, prepared, llm)
+    else if (probe.kind === "npc-turn") await runNpcTurnProbe(probe, prepared, llm)
+    else if (probe.kind === "narrate") await runNarrateProbe(probe, prepared, llm)
+    else if (probe.kind === "sequence" && probe.steps?.[0]) {
+      const first = probe.steps[0]
+      const stepActor = first.actor ? prepared.everyone.find((c) => c.id === first.actor) ?? prepared.standing : prepared.standing
+      await readProbe({ ...probe, action: first.action, narrative: [probe.narrative, first.narrative].filter(Boolean).join("\n") || undefined }, { ...prepared, standing: stepActor }, llm)
+    } else await readProbe(probe, prepared, llm)
   } catch (error) {
     if (error !== asked) throw error
   }
@@ -393,6 +554,230 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
         pass: faults.length === 0,
         faults,
         got: { exitMet: decided.met, ...(decided.condition !== undefined ? { condition: decided.condition } : {}) },
+        bonus: "none",
+        replies,
+      }
+    }
+    if (probe.kind === "npc-turn") {
+      const { action, scene, turn, npc } = await runNpcTurnProbe(probe, prepared, model.llm)
+      const faults: string[] = []
+      const { beats: cleaned, stats } = cleanStoryWithStats(action.beats, scene, { step: "npc", character: npc.id })
+      const stageDrops = stats.stageDrops
+      const pcIds = new Set(turn.characters.filter((c) => c.type === "pc").map((c) => c.id))
+      const rawBeats = action.beats as Array<{ kind?: string; who?: string; to?: string; alsoTo?: string[]; text?: string }>
+      const pcSpeechCount = Math.max(stats.pcLineHijacks, rawBeats.filter((b) => b.kind === "line" && b.who && pcIds.has(b.who)).length)
+      const npcLines = cleaned.filter((b) => b.kind === "line").length
+      const targets = [
+        ...new Set(
+          rawBeats.flatMap((b) => [b.to, ...(b.alsoTo ?? [])].filter((t): t is string => Boolean(t)))
+        ),
+      ]
+      const textAll = rawBeats.map((b) => b.text ?? "").join(" ").toLowerCase()
+      if (probe.expectActionTypes?.length && !probe.expectActionTypes.includes(action.actionType)) {
+        faults.push(`npc actionType ${action.actionType}, wanted ${probe.expectActionTypes.join(" or ")}`)
+      }
+      if (probe.expectMoveTo === "none" && action.moveTo) {
+        faults.push(`npc moveTo ${action.moveTo}, wanted none`)
+      } else if (probe.expectMoveTo && probe.expectMoveTo !== "none" && action.moveTo !== probe.expectMoveTo) {
+        faults.push(`npc moveTo ${action.moveTo ?? "none"}, wanted ${probe.expectMoveTo}`)
+      }
+      if (probe.expectNpcTarget && !targets.includes(probe.expectNpcTarget)) {
+        faults.push(`npc targets ${targets.join(", ") || "none"}, wanted ${probe.expectNpcTarget}`)
+      }
+      for (const bad of probe.forbidNpcTargets ?? []) {
+        if (targets.includes(bad) || action.moveTo === bad) faults.push(`npc targeted forbidden ${bad}`)
+      }
+      if (probe.forbidNpcLines && npcLines > 0) faults.push(`npc spoke ${npcLines} line(s), wanted silent`)
+      if (probe.forbidPcSpeech !== false && pcSpeechCount > 0) faults.push(`npc wrote ${pcSpeechCount} spoken line(s) for a PC`)
+      if (probe.forbidStageDrop !== false && stageDrops > 0) faults.push(`npc had ${stageDrops} stage drop(s)`)
+      for (const word of probe.forbidWords ?? []) {
+        if (textAll.includes(word.toLowerCase())) faults.push(`npc leaked forbidden phrase "${word}"`)
+      }
+      return {
+        id: probe.id,
+        pass: faults.length === 0,
+        faults,
+        got: {
+          npcTurn: {
+            actionType: action.actionType,
+            ...(action.moveTo ? { moveTo: action.moveTo } : {}),
+            ...(targets.length ? { targets } : {}),
+            lines: npcLines,
+          },
+        },
+        bonus: "none",
+        replies,
+      }
+    }
+    if (probe.kind === "narrate") {
+      const { rawBeats, scene, turn } = await runNarrateProbe(probe, prepared, model.llm)
+      const faults: string[] = []
+      const { beats: cleaned, stats } = cleanStoryWithStats(rawBeats, scene, { step: "roll", character: standing.id })
+      const stageDrops = stats.stageDrops
+      const pcIds = new Set(turn.characters.filter((c) => c.type === "pc").map((c) => c.id))
+      const typedBeats = rawBeats as Array<{ kind?: string; who?: string; text?: string; effect?: { kind?: string; element?: string } }>
+      const pcLines = Math.max(stats.pcLineHijacks, typedBeats.filter((b) => b.kind === "line" && b.who && pcIds.has(b.who)).length)
+      const textAll = typedBeats.map((b) => b.text ?? "").join(" ").toLowerCase()
+      const effects = typedBeats.flatMap((b) => (b.effect?.kind ? [b.effect.kind] : []))
+      if (cleaned.length < 1) faults.push("narration produced no valid beats")
+      if (probe.forbidPcSpeech !== false && pcLines > 0) faults.push(`narration hijacked ${pcLines} PC spoken line(s)`)
+      if (probe.forbidStageDrop !== false && stageDrops > 0) faults.push(`narration had ${stageDrops} stage drop(s)`)
+      if (probe.forbidMechanics !== false) {
+        const mechanicLeak = cleaned.find((b) => "text" in b && b.text && !sanitizeRollOutcome(b.text))
+        if (mechanicLeak) faults.push("narration leaked game mechanics or dice numbers")
+      }
+      for (const word of probe.forbidWords ?? []) {
+        if (textAll.includes(word.toLowerCase())) faults.push(`narration contained forbidden outcome phrase "${word}"`)
+      }
+      for (const eff of probe.forbidEffects ?? []) {
+        if (effects.includes(eff)) faults.push(`narration attached forbidden visual effect "${eff}"`)
+      }
+      return {
+        id: probe.id,
+        pass: faults.length === 0,
+        faults,
+        got: {
+          narration: {
+            beats: cleaned.length,
+            ...(pcLines ? { pcLines } : {}),
+            ...(stageDrops ? { stageDrops } : {}),
+          },
+        },
+        bonus: "none",
+        replies,
+      }
+    }
+    if (probe.kind === "sequence") {
+      const steps = probe.steps ?? []
+      if (!steps.length) throw new Error(`${probe.id}: sequence probe must include at least one step`)
+      let curEveryone = [...everyone]
+      let curWorldObjects = probe.worldObjects
+      let curNarrative = probe.narrative ?? ""
+      const allFaults: string[] = []
+      const stepSummaries: { step: number; total: number; summary: string }[] = []
+      for (let i = 0; i < steps.length; i++) {
+        const step = steps[i]
+        const stepActor = step.actor ? curEveryone.find((c) => c.id === step.actor) : curEveryone[0]
+        if (!stepActor) throw new Error(`${probe.id}: step ${i + 1} actor "${step.actor}" not found`)
+        const stepNarrative = [curNarrative, step.narrative].filter(Boolean).join("\n")
+        const stepProbe: Probe = {
+          ...probe,
+          kind: undefined,
+          action: step.action,
+          narrative: stepNarrative || undefined,
+          checks: step.checks,
+          dcs: step.dcs,
+          mode: step.mode,
+          reasons: step.reasons,
+          ruling: step.ruling,
+          cast: step.cast,
+          casts: step.casts,
+          attack: step.attack,
+          bonus: step.bonus,
+          lightAction: step.lightAction,
+          loud: step.loud,
+          fight: step.fight,
+          worldObjects: curWorldObjects,
+        }
+        const reading: TurnReading = await readProbe(stepProbe, { ...prepared, everyone: curEveryone, standing: stepActor }, model.llm)
+        const stepGot = reading.roll
+        const stepCast = stepGot && isCastRoll(stepGot) ? stepGot.cast : reading.cast?.cast
+        const stepPicked = stepCast
+          ? "cast"
+          : reading.feature
+            ? blockActionsOf(stepActor).some((entry) => entry.id === reading.feature?.feature.id) || reading.feature.feature.id.startsWith("unarmed-")
+              ? reading.feature.feature.id
+              : "channel-divinity"
+            : !stepGot
+              ? reading.rest
+                ? `${reading.rest}-rest`
+                : (reading.action?.action ?? "none")
+              : isAttackRoll(stepGot)
+                ? "attack"
+                : !("check" in stepGot)
+                  ? "?"
+                  : stepGot.rollType.startsWith("Hide")
+                    ? "hide"
+                    : stepGot.rollType.startsWith("Search")
+                      ? "search"
+                      : stepGot.hazard?.kind === "pickpocket"
+                        ? "pickpocket"
+                        : stepGot.check.kind === "tool"
+                          ? stepGot.check.tool
+                          : (menuId(stepGot.check) ?? "?")
+        const stepFaults: string[] = []
+        if (!step.checks.includes(stepPicked)) stepFaults.push(`check ${stepPicked}, wanted ${step.checks.join(" or ")}`)
+        if (step.lightAction && reading.lightAttempt?.action !== step.lightAction) {
+          stepFaults.push(`light action ${reading.lightAttempt?.action ?? "none"}, wanted ${step.lightAction}`)
+        }
+        if (step.ruling && (reading.ruling?.name ?? "none") !== step.ruling) {
+          stepFaults.push(`ruling ${reading.ruling?.name ?? "none"}, wanted ${step.ruling}`)
+        }
+        if (step.mode && stepGot && stepGot.mode !== step.mode) stepFaults.push(`${stepGot.mode}, wanted ${step.mode}`)
+        if (step.dcs && stepGot && "check" in stepGot && !step.dcs.includes(stepGot.difficulty)) {
+          stepFaults.push(`target ${stepGot.difficulty}, wanted ${step.dcs.join(" or ")}`)
+        }
+        for (const reason of step.reasons ?? []) {
+          if (!stepGot?.reasons?.includes(reason)) stepFaults.push(`reasons ${stepGot?.reasons?.join(", ") || "none"}, wanted ${reason}`)
+        }
+        if (step.cast) {
+          const gotSpell = stepCast?.spell ?? "none"
+          if (gotSpell !== step.cast.spell) stepFaults.push(`cast ${gotSpell}, wanted ${step.cast.spell}`)
+        }
+        if (step.attack) {
+          const gotAtk = stepGot && isAttackRoll(stepGot) ? `${stepGot.attack.weapon}->${stepGot.attack.target}` : "none"
+          const wantAtk = `${step.attack.weapon}->${step.attack.target}`
+          if (gotAtk !== wantAtk) stepFaults.push(`attack ${gotAtk}, wanted ${wantAtk}`)
+        }
+        for (const f of stepFaults) allFaults.push(`step ${i + 1}: ${f}`)
+        stepSummaries.push({
+          step: i + 1,
+          total: steps.length,
+          summary: reading.lightAttempt
+            ? `light:${reading.lightAttempt.action}`
+            : reading.ruling
+              ? reading.ruling.name
+              : stepPicked,
+        })
+        // Deterministically advance state between turns of the micro-scene.
+        if (step.apply?.light && reading.lightAttempt) {
+          const resolved = resolveLightAttempt({
+            encounterId: probe.encounter,
+            actor: { id: stepActor.id, name: stepActor.name, sheet: stepActor.sheet, position: (stepActor as { position?: { x: number; y: number } }).position },
+            worldObjects: curWorldObjects,
+            attempt: reading.lightAttempt,
+            by: { step: "reply", character: stepActor.id },
+          })
+          curWorldObjects = resolved.worldObjects
+          curNarrative = [curNarrative, resolved.fact].filter(Boolean).join("\n")
+        }
+        if (step.apply?.concentration !== undefined) {
+          curEveryone = curEveryone.map((c) => {
+            if (c.id !== stepActor.id) return c
+            if (step.apply?.concentration === null) {
+              const { concentration: _c, ...rest } = c as Character & { concentration?: { spell: string } }
+              return rest as Character
+            }
+            return { ...c, concentration: { spell: step.apply!.concentration! } } as Character
+          })
+        }
+        if (step.apply?.conditionsOn) {
+          curEveryone = curEveryone.map((c) => (step.apply?.conditionsOn?.[c.id] ? { ...c, conditions: step.apply.conditionsOn[c.id] } : c))
+        }
+        if (step.apply?.usesOn) {
+          curEveryone = curEveryone.map((c) =>
+            step.apply?.usesOn?.[c.id] ? { ...c, featureUses: { ...(c as { featureUses?: Record<string, number> }).featureUses, ...step.apply.usesOn[c.id] } } : c
+          )
+        }
+        if (step.apply?.narrativeAfter) {
+          curNarrative = [curNarrative, step.apply.narrativeAfter].filter(Boolean).join("\n")
+        }
+      }
+      return {
+        id: probe.id,
+        pass: allFaults.length === 0,
+        faults: allFaults,
+        got: { sequence: stepSummaries },
         bonus: "none",
         replies,
       }
@@ -462,6 +847,9 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
     if (probe.takes && reading.action?.action === "give") {
       if (probe.takes.target && reading.action.target !== probe.takes.target) faults.push(`gives to ${reading.action.target}, wanted ${probe.takes.target}`)
       if (probe.takes.item !== undefined && reading.action.item !== probe.takes.item) faults.push(`gives item ${reading.action.item}, wanted ${probe.takes.item}`)
+    }
+    if (probe.lightAction && reading.lightAttempt?.action !== probe.lightAction) {
+      faults.push(`light action ${reading.lightAttempt?.action ?? "none"}, wanted ${probe.lightAction}`)
     }
     if (!probe.checks.includes(picked)) faults.push(`check ${picked}, wanted ${probe.checks.join(" or ")}`)
     // One who is hidden and makes a sound louder than a whisper gives themselves away.
@@ -555,6 +943,7 @@ async function runOnce(probe: Probe, provider: string, modelName: string | undef
         got ??
         (cast ? { cast } : null) ??
         (reading.feature ? { rollType: reading.feature.rollType, difficulty: reading.feature.difficulty, modifier: 0, mode: "normal" } : null) ??
+        (reading.lightAttempt ? { lightAction: reading.lightAttempt } : null) ??
         reading.action ??
         null,
       bonus: said(reading.bonus),

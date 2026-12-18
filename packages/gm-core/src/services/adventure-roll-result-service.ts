@@ -75,7 +75,7 @@ export function getEncounterInstructionsFromPlan(plan: AdventurePlan, encounterI
   return ""
 }
 
-function buildRollOutcomePrompt(args: {
+export function buildRollOutcomePrompt(args: {
   narrativeContext: string
   encounterInstructions: string
   presentNpcs: string
@@ -160,7 +160,7 @@ ${storyRules(args.scene)}
 Respond as JSON: { "beats": [...] }`.trim()
 }
 
-function sanitizeRollOutcome(text: string): string {
+export function sanitizeRollOutcome(text: string): string {
   const rollOutcome = (text || "").trim()
   const metaCommentaryPatterns = [/\[No output provided.*?\]/i, /\[No narrative.*?\]/i, /\[Nothing to output.*?\]/i, /No output provided/i, /No narrative applies/i]
   const isMetaCommentary = metaCommentaryPatterns.some((pattern) => pattern.test(rollOutcome))

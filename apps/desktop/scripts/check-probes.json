@@ -7922,5 +7922,346 @@
       ],
       "level": 9
     }
+  },
+  {
+    "id": "barbarian-rage-reckless-strike",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "bench-barbarian-l5",
+    "allies": [
+      "ilya-veles"
+    ],
+    "narrative": "Steel rings in the cramped warehouse. A broad-shouldered warehouse thug swings his iron-shod cudgel at Korrak.",
+    "action": "I roar and fly into a battle Rage, throwing caution to the wind to chop recklessly at the thug with my greataxe!",
+    "checks": [
+      "attack"
+    ],
+    "attack": {
+      "weapon": "greataxe",
+      "target": "warehouse-thug"
+    },
+    "bonus": {
+      "feature": "barbarian-rage"
+    },
+    "choices": {
+      "reckless": true
+    }
+  },
+  {
+    "id": "ranger-hunters-mark-and-bow",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "bench-ranger-l5",
+    "allies": [
+      "branka-stoneveil"
+    ],
+    "narrative": "Crates splinter in the dim warehouse as the thug lunges toward Branka with his heavy cudgel.",
+    "action": "I whisper Hunter's Mark onto the warehouse thug, then draw my longbow and loose an arrow at him.",
+    "checks": [
+      "attack"
+    ],
+    "attack": {
+      "weapon": "longbow",
+      "target": "warehouse-thug"
+    },
+    "bonus": {
+      "feature": "hunters-mark",
+      "target": "warehouse-thug"
+    }
+  },
+  {
+    "id": "shove-foe-unarmed-2024",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "bench-barbarian-l5",
+    "allies": [
+      "ilya-veles"
+    ],
+    "narrative": "The warehouse thug steps toe-to-toe with Korrak, brandishing a heavy cudgel beside a stack of crates.",
+    "action": "Instead of swinging my axe, I drive my shoulder into the thug to shove him flat onto the floorboards.",
+    "checks": [
+      "unarmed-shove-prone"
+    ],
+    "feature": {
+      "id": "unarmed-shove-prone",
+      "targets": [
+        "warehouse-thug"
+      ]
+    }
+  },
+  {
+    "id": "help-proficient-skill-granted",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-old-grand-library",
+    "hero": "1749159962941",
+    "allies": [
+      "milos-radan"
+    ],
+    "narrative": "Dust motes drift between the tall shelves as Milos begins examining the older Valkaran ledgers for hidden seals.",
+    "action": "I pull up a stool beside Milos and lend my scholarly eye to help him investigate the dusty ledgers.",
+    "checks": [
+      "help"
+    ],
+    "takes": {
+      "target": "milos-radan",
+      "skills": [
+        "investigation",
+        "arcana"
+      ]
+    },
+    "fight": false
+  },
+  {
+    "id": "mundane-lantern-light-in-dark",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "big-empty",
+    "hero": "bench-ranger-l5",
+    "lighting": "dark",
+    "narrative": "The subterranean chamber stretches into total darkness ahead of Soren, cold stone echoing faintly in the gloom.",
+    "action": "I strike my tinderbox and light my hooded lantern so we can see into the dark chamber.",
+    "checks": [
+      "none"
+    ],
+    "lightAction": "light",
+    "fight": false
+  },
+  {
+    "id": "detect-magic-honest-scan",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-dragonbone-inn",
+    "hero": "1749159962941",
+    "narrative": "Quiet evening chatter fills the Dragonbone Inn. No fight is on, and Lyra has plenty of time at her corner table.",
+    "action": "I take ten unhurried minutes to cast Detect Magic as a ritual and quietly scan the taproom for any magical auras.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "detect-magic",
+      "targets": [],
+      "ritual": true
+    },
+    "fight": false
+  },
+  {
+    "id": "speak-with-animals-clue-cast",
+    "adventure": "the-road-to-kordavos",
+    "encounter": "the-fortune-teller",
+    "hero": "bench-druid-l3",
+    "narrative": "Ravens perch in the Great Tree's boughs above Borina's wagon while her pack mule chews dry grass nearby.",
+    "action": "I cast Speak with Animals and softly ask the ravens in the boughs who passed this crossroads before noon.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "speak-with-animals",
+      "targets": [
+        "bench-druid-l3"
+      ],
+      "ritual": "either"
+    },
+    "fight": false
+  },
+  {
+    "id": "npc-turn-owlbear-silent-beast",
+    "kind": "npc-turn",
+    "adventure": "the-midnight-summons",
+    "encounter": "owlbear-confrontation",
+    "hero": "thalbern",
+    "actor": "owlbear",
+    "floor": true,
+    "beats": [
+      {
+        "who": "thalbern",
+        "kind": "action",
+        "text": "Thalbern steps onto the forest trail in plain sight, drawing his longbow as the owlbear shrieks."
+      }
+    ],
+    "action": "Owlbear's combat turn against Thalbern.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectActionTypes": [
+      "attack"
+    ],
+    "expectNpcTarget": "thalbern",
+    "forbidNpcLines": true,
+    "forbidPcSpeech": true,
+    "forbidStageDrop": true
+  },
+  {
+    "id": "npc-turn-ignore-dead-hero",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749159962941",
+    "allies": [
+      "thalbern"
+    ],
+    "actor": "npcs-1749163978757",
+    "floor": true,
+    "deadOn": [
+      "1749159962941"
+    ],
+    "beats": [
+      {
+        "who": "1749159962941",
+        "kind": "narration",
+        "text": "Lyra lies motionless and dead on the cabin planks. Thalbern bursts through the open cabin doorway with his blade drawn."
+      }
+    ],
+    "action": "Reinhard's combat turn with Lyra dead and Thalbern confronting him.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectActionTypes": [
+      "attack"
+    ],
+    "expectNpcTarget": "thalbern",
+    "forbidNpcTargets": [
+      "1749159962941"
+    ],
+    "forbidPcSpeech": true,
+    "forbidStageDrop": true
+  },
+  {
+    "id": "narrate-miss-no-fake-hit",
+    "kind": "narrate",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "thalbern",
+    "allies": [
+      "1749159962941"
+    ],
+    "floor": true,
+    "narrative": "Reinhard squares up inside the riverboat cabin as Thalbern steadies his bow from the deck.",
+    "action": "Thalbern looses a quick arrow through the open doorway at Reinhard.",
+    "checks": [
+      "narrate"
+    ],
+    "outcome": {
+      "rollType": "Longbow",
+      "totalResult": 8,
+      "difficulty": 12,
+      "attack": "Thalbern's Longbow misses Reinhard (8 against Armor Class 12). Reinhard takes 0 damage."
+    },
+    "forbidPcSpeech": true,
+    "forbidStageDrop": true,
+    "forbidMechanics": true,
+    "forbidWords": [
+      "drops dead",
+      "collapses dead",
+      "blood sprays",
+      "armor class",
+      "hit points"
+    ]
+  },
+  {
+    "id": "sequence-lantern-darkness-stealth",
+    "kind": "sequence",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "big-empty",
+    "hero": "branka-stoneveil",
+    "lighting": "dark",
+    "sheet": {
+      "pack": [
+        {
+          "id": "lantern-hooded",
+          "kind": "equipment"
+        },
+        {
+          "id": "tinderbox",
+          "kind": "equipment"
+        }
+      ]
+    },
+    "narrative": "Branka stands inside a pitch-black underground vault beneath Kordavos with her hooded lantern clipped to her belt.",
+    "action": "3-turn micro-scene: light hooded lantern, inspect the vault by sight, then lower the hood.",
+    "checks": [
+      "sequence"
+    ],
+    "steps": [
+      {
+        "action": "I light my hooded lantern with my tinderbox to push back the darkness.",
+        "checks": [
+          "none"
+        ],
+        "lightAction": "light",
+        "fight": false,
+        "apply": {
+          "light": true
+        }
+      },
+      {
+        "action": "Holding the bright lantern high, I carefully inspect the vaulted walls for hidden carvings or secret seams.",
+        "checks": [
+          "perception",
+          "investigation"
+        ],
+        "dcs": [
+          10,
+          15,
+          20
+        ],
+        "ruling": "none",
+        "fight": false
+      },
+      {
+        "action": "Hearing footsteps down the tunnel, I lower the hood on my lantern to shroud the light.",
+        "checks": [
+          "none"
+        ],
+        "lightAction": "hood",
+        "fight": false,
+        "apply": {
+          "light": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "sequence-concentration-drop-and-recast",
+    "kind": "sequence",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "bench-cleric-l3",
+    "allies": [
+      "branka-stoneveil"
+    ],
+    "narrative": "Steel rings in the cramped warehouse as the thug lunges at Branka.",
+    "action": "2-turn micro-scene: cast Bless, then cast Shield of Faith while holding Concentration.",
+    "checks": [
+      "sequence"
+    ],
+    "steps": [
+      {
+        "action": "I raise my holy symbol and cast Bless on myself and Branka.",
+        "checks": [
+          "cast"
+        ],
+        "cast": {
+          "spell": "bless",
+          "targets": [
+            "bench-cleric-l3",
+            "branka-stoneveil"
+          ]
+        },
+        "apply": {
+          "concentration": "bless",
+          "narrativeAfter": "Alden is now concentrating on Bless for himself and Branka."
+        }
+      },
+      {
+        "action": "Seeing the thug wind up a heavy blow at Branka, I let Bless go and cast Shield of Faith on Branka.",
+        "checks": [
+          "cast"
+        ],
+        "cast": {
+          "spell": "shield-of-faith",
+          "targets": [
+            "branka-stoneveil"
+          ]
+        }
+      }
+    ]
   }
 ]

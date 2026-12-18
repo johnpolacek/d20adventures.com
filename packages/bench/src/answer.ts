@@ -27,6 +27,18 @@ export const gradedProbeKeys = [
   "fight",
   "expectExit",
   "expectCondition",
+  "lightAction",
+  "expectActionTypes",
+  "expectMoveTo",
+  "expectNpcTarget",
+  "forbidNpcTargets",
+  "forbidNpcLines",
+  "forbidPcSpeech",
+  "forbidStageDrop",
+  "forbidMechanics",
+  "forbidWords",
+  "forbidEffects",
+  "steps",
 ] as const
 
 /** A probe's grading fields alone, in the order the probe gives them. */
@@ -54,7 +66,7 @@ const first = (answer: Answer, keys: string[]) => keys.find((k) => k in answer)
  * ruled, and omit `bonus: "none"` when the test neither expected a Bonus Action nor received one.
  */
 function shownAnswer(check: Record<string, unknown>, answer: Answer): Answer {
-  const base = first(answer, ["rollType", "cast", "action", "roll", "exitMet"]) ? answer : { roll: null, ...answer }
+  const base = first(answer, ["rollType", "cast", "action", "roll", "exitMet", "lightAction", "npcTurn", "narration", "sequence"]) ? answer : { roll: null, ...answer }
   if ("bonus" in check || base.bonus !== "none") return base
   const { bonus: _, ...rest } = base
   return rest
@@ -81,6 +93,18 @@ export function gradedFields(check: Record<string, unknown>, answer: Answer): Se
     ruling: [first(answer, ["ruling", "space"])],
     expectExit: ["exitMet"],
     expectCondition: ["condition"],
+    lightAction: ["lightAction"],
+    expectActionTypes: ["npcTurn"],
+    expectMoveTo: ["npcTurn"],
+    expectNpcTarget: ["npcTurn"],
+    forbidNpcTargets: ["npcTurn"],
+    forbidNpcLines: ["npcTurn"],
+    forbidPcSpeech: [first(answer, ["npcTurn", "narration"])],
+    forbidStageDrop: [first(answer, ["npcTurn", "narration"])],
+    forbidMechanics: ["narration"],
+    forbidWords: [first(answer, ["npcTurn", "narration"])],
+    forbidEffects: ["narration"],
+    steps: ["sequence"],
   }
   for (const key of Object.keys(check)) for (const field of to[key] ?? []) if (field) fields.add(field)
   return new Set([...fields].filter((f) => f in answer))
@@ -116,6 +140,10 @@ const rules: Rule[] = [
   { opens: /^feature /, field: () => undefined, label: "Feature" },
   { opens: /^exit /, field: () => "exitMet", label: "Exit Met" },
   { opens: /^condition /, field: () => "condition", label: "Condition" },
+  { opens: /^light action /, field: () => "lightAction", label: "Light Action" },
+  { opens: /^npc /, field: () => "npcTurn", label: "NPC Turn" },
+  { opens: /^narration /, field: () => "narration", label: "Narration" },
+  { opens: /^step \d+: /, field: () => "sequence", label: "Sequence" },
 ]
 
 /** A fault as a row of a page's table: what it is about, what the run ruled and what the test wanted. */
