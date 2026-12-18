@@ -48,6 +48,17 @@ export async function spendHitPointDice(args: { turnId: Id<"turns">; characterId
   return createServerCore().spendHitPointDice({ turnId: args.turnId, characterId: args.characterId, count })
 }
 
+// Prepared spells a player swaps for their hero after a Long Rest (or Wizard Memorize Spell after a Short Rest). Zero LLM calls.
+export async function prepareRestSpells(args: { turnId: Id<"turns">; characterId: string; spells: string[]; classId?: string }) {
+  await refuseHostedTurn(args.turnId)
+  return createServerCore().prepareRestSpells({
+    turnId: args.turnId,
+    characterId: args.characterId,
+    spells: args.spells.slice(0, 40),
+    ...(args.classId ? { classId: args.classId } : {}),
+  })
+}
+
 // Deterministic equip/swap/attune/transfer action. Zero LLM calls, works on both local-hosted and website tables.
 export async function applyInventoryAction(args: { turnId: Id<"turns">; characterId: string; action: unknown }) {
   return createServerCore().applyInventoryAction({ ...args, action: inventoryActionSchema.parse(args.action) })

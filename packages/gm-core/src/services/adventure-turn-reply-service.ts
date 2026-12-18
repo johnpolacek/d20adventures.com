@@ -9,6 +9,7 @@ import { type ActiveHotspot, activeHotspots, type EncounterMode, type ModeCharac
 import { bonusDisengages } from "../sheet/features"
 import { type HazardCharacter } from "../sheet/hazards"
 import { type EncounterHazards, type HazardRuntimeState, revealedHotspotIds } from "../sheet/hazards-state"
+import { resolveLightAttempt } from "../sheet/mundane-light"
 import { resolvePropAttempt } from "../sheet/props"
 import { resolvePuzzleAttempt } from "../sheet/puzzles"
 import { heard } from "../sheet/hiding"
@@ -191,8 +192,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
    * turn is lost.
    */
   async function applyReading(args: { turnId: string; characterId: string; reading: TurnReading; rules?: DeathRules; lighting?: Lighting }): Promise<{ fell?: true }> {
-    const { action, bonus, spendsBonus, move, moveAfter, ruling, rest, choices, loud, dropConcentration, autoUnlock, puzzleAttempt, propAttempt } = args.reading
-    if (!action && !bonus && !spendsBonus && !move && !moveAfter && !ruling && !rest && !choices && !loud && !dropConcentration && !autoUnlock && !puzzleAttempt && !propAttempt) return {}
+    const { action, bonus, spendsBonus, move, moveAfter, ruling, rest, choices, loud, dropConcentration, autoUnlock, puzzleAttempt, propAttempt, lightAttempt } = args.reading
+    if (!action && !bonus && !spendsBonus && !move && !moveAfter && !ruling && !rest && !choices && !loud && !dropConcentration && !autoUnlock && !puzzleAttempt && !propAttempt && !lightAttempt) return {}
     const turn = await ports.store.getTurn({ turnId: args.turnId })
     if (!turn) throw new Error("Turn not found")
     // The move comes first: the hero stands where it took them before anything else of the turn is resolved. Those
@@ -281,8 +282,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     const taken = action ? takeAction(characters, args.characterId, action) : undefined
     if (taken) characters = taken.characters
     // Track Action / Bonus Action spend in combat on the turn slot.
-    const spentActionInCombat = args.reading.fight !== false && !!taken?.fact
-    const spentBonusInCombat = args.reading.fight !== false && !!(spendsBonus || used?.fact || used?.beats.length)
+    const spentActionInCombat = args.reading.fight !== false && !!(taken?.fact || lightAttempt?.spendsAction)
+    const spentBonusInCombat = args.reading.fight !== false && !!(spendsBonus || used?.fact || used?.beats.length || lightAttempt?.spendsBonus)
     if (spentActionInCombat || spentBonusInCombat) {
       characters = characters.map((character) =>
         character.id === args.characterId
@@ -403,15 +404,39 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         }
       }
     }
-    if (!used?.beats.length && !taken?.fact && !move && !afterBeats.length && !spendsBonus && !effectiveRuling && !resting && !choices && !noise?.text && !droppedConc?.ended && !autoUnlock && !puzzleBeats.length) return {}
+    // Resolve mundane/object light interaction against persisted worldObjects.
+    let lightBeats: StoryBeat[] = []
+    let lightWorldObjects: WorldObjectsState | undefined
+    if (lightAttempt) {
+      const advForLight = restAdventure ?? (await ports.store.getAdventure({ adventureId: turn.adventureId }))
+      const actorForLight = characters.find((c) => c.id === args.characterId)
+      if (actorForLight) {
+        const resolvedLight = resolveLightAttempt({
+          encounterId: turn.encounterId,
+          actor: {
+            id: actorForLight.id,
+            name: actorForLight.name,
+            sheet: actorForLight.sheet,
+            position: actorForLight.position,
+          },
+          worldObjects: restedWorldObjects ?? advForLight?.worldObjects,
+          attempt: lightAttempt,
+          by: { step: "reply", character: args.characterId },
+        })
+        lightWorldObjects = resolvedLight.worldObjects
+        lightBeats = [resolvedLight.beat]
+      }
+    }
+    if (!used?.beats.length && !taken?.fact && !move && !afterBeats.length && !spendsBonus && !effectiveRuling && !resting && !choices && !noise?.text && !droppedConc?.ended && !autoUnlock && !puzzleBeats.length && !lightBeats.length) return {}
     // What the rules of space would not allow is told as an entry of its own, so the story does not keep an attack that was never made.
     const ruled: StoryBeat[] = effectiveRuling ? [{ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: effectiveRuling.name, text: effectiveRuling.text }] : []
     const unlocked: StoryBeat[] = autoUnlock ? [autoUnlock.beat] : []
     const feature: StoryBeat[] = used?.beats ?? []
-    const told = [...leaving, ...chose, ...feature, ...afterBeats, ...ruled, ...unlocked, ...puzzleBeats, ...restBeats]
+    const told = [...leaving, ...chose, ...feature, ...afterBeats, ...ruled, ...unlocked, ...puzzleBeats, ...lightBeats, ...restBeats]
     // Merged, never written whole, so a beat another hero committed meanwhile is kept (../story/merge-turn).
     await ports.store.mergeTurn({ turnId: args.turnId, appendStory: told, patchCharacters: diffCharacters(turn.characters as TurnCharacter[], characters), updatedAt: Date.now() })
-    if (autoUnlock || puzzleHazards || restedClock) {
+    const nextWorldObjects = lightWorldObjects ?? restedWorldObjects
+    if (autoUnlock || puzzleHazards || restedClock || nextWorldObjects) {
       const adv = autoUnlock || puzzleHazards ? await ports.store.getAdventure({ adventureId: turn.adventureId }) : restAdventure
       const worldEffects = puzzleWorldEffects ?? autoUnlock?.worldEffects
       const nextWorld = worldEffects ? applyWorldEffects(adv?.worldState, worldEffects) : undefined
@@ -422,7 +447,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
           ...(nextHazards ? { hazards: nextHazards } : {}),
           ...(nextWorld ? { worldState: nextWorld } : {}),
           ...(restedClock ? { clock: restedClock } : {}),
-          ...(restedWorldObjects ? { worldObjects: restedWorldObjects } : {}),
+          ...(nextWorldObjects ? { worldObjects: nextWorldObjects } : {}),
           updatedAt: Date.now(),
         },
       })

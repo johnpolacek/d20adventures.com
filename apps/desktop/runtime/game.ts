@@ -158,6 +158,8 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("respec"), turnId: z.string(), characterId: z.string(), choices: respecChoicesSchema }),
   // Hit Point Dice a player spends as a Short Rest ends: as many as they chose, or the engine's own count with none given.
   z.object({ kind: z.literal("hitDice"), turnId: z.string(), characterId: z.string(), count: z.number().int().min(0).max(20).optional() }),
+  // Prepared spells a player swaps after a Long Rest (or Wizard Memorize Spell after a Short Rest). Zero LLM calls.
+  z.object({ kind: z.literal("prepareSpells"), turnId: z.string(), characterId: z.string(), spells: z.array(z.string().min(1).max(80)).max(40), classId: z.string().min(1).max(80).optional() }),
   // Deterministic inventory mutation (equip/swap/attune/transfer), zero LLM calls.
   z.object({ kind: z.literal("inventory"), turnId: z.string(), characterId: z.string(), action: inventoryActionSchema }),
   // Deterministic merchant trade (buy/sell/haggle), zero LLM calls.
@@ -483,6 +485,11 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
     }
     if (command.kind === "hitDice") {
       const res = await core.spendHitPointDice({ turnId: turn._id, characterId: command.characterId, count: command.count })
+      if (!res.ok) throw new Error(res.reason)
+      return store.state
+    }
+    if (command.kind === "prepareSpells") {
+      const res = await core.prepareRestSpells({ turnId: turn._id, characterId: command.characterId, spells: command.spells, classId: command.classId })
       if (!res.ok) throw new Error(res.reason)
       return store.state
     }

@@ -181,6 +181,8 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("orders"), characterId: id, orders: standingOrdersSchema }),
       // Hit Point Dice a player spends for their own hero as a Short Rest ends, rolled on the website at once.
       z.object({ kind: z.literal("hitDice"), characterId: id, count: z.number().int().min(0).max(20).optional() }),
+      // Prepared spells a player swaps after a Short or Long Rest, saved on the website at once.
+      z.object({ kind: z.literal("prepareSpells"), characterId: id, spells: z.array(id).max(40), classId: id.optional() }),
       // A seated listener's vote/nudge on another player's non-private conversation, saved on the website at once.
       z.object({
         kind: z.literal("vote"),

@@ -74,7 +74,10 @@ export function heroMove(args: {
     modes: classConcentrationModes,
     d20: rollD20,
   })
-  const beats: StoryBeat[] = [...moveBeats(by, moverId, went.walked, move.teleport, move.dash ? "hurry" : undefined)]
+  const beats: StoryBeat[] = [
+    ...moveBeats(by, moverId, went.walked, move.teleport, move.dash ? "hurry" : undefined),
+    ...(went.dragged ?? []).flatMap((drag) => moveBeats(by, drag.id, drag.path)),
+  ]
   const facts: string[] = []
   const names = storyNames(characters)
   for (const made of went.attacks) {

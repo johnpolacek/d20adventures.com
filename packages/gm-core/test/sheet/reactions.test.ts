@@ -27,6 +27,7 @@ import {
   withShield,
 } from "../../src/sheet/reactions"
 import { attackRequirement } from "../../src/sheet/attack-roll"
+import { moveBudget } from "../../src/sheet/moves"
 import { floorFromMetres, type FloorPlanInMetres } from "../../src/sheet/placement"
 import type { Sheet } from "../../src/sheet/sheet"
 import { combatStatsOf } from "../../src/sheet/stat-block"
@@ -371,7 +372,64 @@ test("moving while grappling drags the grappled creature along without drawing a
   assert.equal(went.attacks.length, 0)
   assert.deepEqual(find(went.characters, "reinhard").position, { x: 15, y: 0 })
   assert.deepEqual(find(went.characters, "lyra").position, { x: 10, y: 0 })
+  assert.deepEqual(went.dragged, [{ id: "lyra", path: [{ x: 4, y: 0 }, { x: 10, y: 0 }] }])
   assert.equal(find(went.characters, "lyra").conditions?.some((c) => c.id === "grappled" && c.source === "reinhard"), true)
+})
+
+test("SRD 5.2.1 grapple drag: Tiny targets do not halve a Small grappler's Speed, and dragging into hazards triggers areasForced", () => {
+  const poppenSheet = (JSON.parse(readFileSync(new URL("../../../../content/settings/realm-of-myr/adventures/covert-cargo/characters/1749307435667.json", import.meta.url), "utf8")) as { sheet: Sheet }).sheet
+  const poppen: Character = { id: "poppen", name: "Poppen", type: "pc", sheet: poppenSheet, hitPoints: 9, position: { x: 0, y: 0 } }
+  const rat: Character = {
+    id: "rat",
+    name: "Rat",
+    type: "npc",
+    statBlock: "rat",
+    hitPoints: 1,
+    position: { x: 5, y: 0 },
+    conditions: [{ id: "grappled", source: "poppen", attack: "unarmed-strike" }],
+  }
+  const banditHeld: Character = {
+    id: "bandit",
+    name: "Bandit",
+    type: "npc",
+    statBlock: "bandit",
+    hitPoints: 11,
+    position: { x: 5, y: 0 },
+    conditions: [{ id: "grappled", source: "poppen", attack: "unarmed-strike" }],
+  }
+  // Poppen (Small, Speed 30) dragging a Tiny Rat keeps full 30 ft Speed; dragging a Medium Bandit halves Speed to 15 ft.
+  assert.equal(moveBudget(poppen, [rat]), 30)
+  assert.equal(moveBudget(poppen, [banditHeld]), 15)
+
+  // Dragging a grappled foe across an active Spike Growth area deals forced-movement piercing damage to the dragged target.
+  const caster: Character = {
+    ...thalbern,
+    id: "druid",
+    name: "Druid",
+    position: { x: -20, y: 0 },
+    spellEffects: [{ spell: "spike-growth", by: "druid", at: { x: 10, y: 0 }, dc: 13 }],
+  }
+  const grappler: Character = { id: "reinhard", name: "Reinhard", type: "npc", statBlock: "tough", hitPoints: 32, position: { x: 0, y: 0 } }
+  const victim: Character = {
+    id: "victim",
+    name: "Victim",
+    type: "npc",
+    statBlock: "bandit",
+    hitPoints: 20,
+    position: { x: 4, y: 0 },
+    conditions: [{ id: "grappled", source: "reinhard", attack: "unarmed-strike" }],
+  }
+  const dragged = moveWithReactions({
+    characters: [caster, grappler, victim],
+    moverId: "reinhard",
+    path: [{ x: 15, y: 0 }],
+    ask: () => true,
+    d20: () => 10,
+    roll: () => 2,
+  })
+  const afterVictim = dragged.characters.find((c) => c.id === "victim")!
+  assert.ok((afterVictim.hitPoints ?? 20) < 20, "dragging a grappled creature through Spike Growth deals damage")
+  assert.ok(dragged.told.some((entry) => entry.character === "victim" && entry.spell === "Spike Growth"))
 })
 
 test("Opportunity Attacks and melee swings do not pass through solid walls or cabin window sills", () => {

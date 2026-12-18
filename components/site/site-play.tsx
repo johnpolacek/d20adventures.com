@@ -2,7 +2,7 @@
 
 import { useQuery } from "convex/react"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { answerReaction, applyInventoryAction, applyTradeAction, levelUpHero, processPlayerReply, resolvePlayerRollResult, setStandingOrders, spendHitPointDice, toggleRollAssist } from "@/app/_actions/adventure"
+import { answerReaction, applyInventoryAction, applyTradeAction, levelUpHero, prepareRestSpells, processPlayerReply, resolvePlayerRollResult, setStandingOrders, spendHitPointDice, toggleRollAssist } from "@/app/_actions/adventure"
 import { deferOrSkipTurn } from "@/app/_actions/defer-turn"
 import { continueSiteTurn, suggestSiteReplies } from "@/app/_actions/site-play"
 import { hostedSave } from "@/apps/desktop/src/hosted"
@@ -188,6 +188,7 @@ export function SitePlay({
       onReact={readOnly ? undefined : (turnId, characterId, take) => act(() => answerReaction({ turnId: turn(turnId), characterId, take }))}
       onOrders={readOnly ? undefined : (turnId, characterId, orders) => quiet(async () => (await setStandingOrders({ turnId: turn(turnId), characterId, orders: orders as Record<string, string> }), { ok: true }))}
       onHitDice={readOnly ? undefined : (turnId, characterId, count) => quiet(() => spendHitPointDice({ turnId: turn(turnId), characterId, count }))}
+      onPrepareSpells={readOnly ? undefined : (turnId, characterId, spells, classId) => quiet(() => prepareRestSpells({ turnId: turn(turnId), characterId, spells, classId }))}
       onLevel={
         readOnly
           ? undefined

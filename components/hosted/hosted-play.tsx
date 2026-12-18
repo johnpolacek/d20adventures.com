@@ -257,6 +257,19 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
               }
             }
       }
+      onPrepareSpells={
+        readOnly
+          ? undefined
+          : async (turnId, characterId, spells, classId) => {
+              try {
+                await queueHostedAction({ turnId: turnId as Id<"turns">, kind: "prepareSpells", characterId, spells, ...(classId ? { classId } : {}) })
+                return true
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "The prepared spells were not saved.")
+                return false
+              }
+            }
+      }
       viewerUserId={state?.userId}
       votes={table?.votes}
       publicSuggestions={table?.publicSuggestions}

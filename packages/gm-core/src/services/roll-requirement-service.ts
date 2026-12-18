@@ -65,6 +65,14 @@ import { evaluatePuzzleAction, type PuzzleAttempt } from "../sheet/puzzles"
 import { carriedToolsOf, carriesTool, isToolId, toolById, toolPromptLines } from "../sheet/tools"
 import { actionIds } from "../sheet/turn-effect"
 import { hasNickPairing, offHandWeaponsFor, usesNick } from "../sheet/two-weapon"
+import {
+  activeLightObjectsOf,
+  carriedLightGearOf,
+  evaluateLightAction,
+  LIGHT_ACTION_KINDS,
+  type LightActionKind,
+  type LightAttempt,
+} from "../sheet/mundane-light"
 import { type WorldObjectsState, worldObjectsPromptLines } from "../sheet/world-objects"
 import type { StoryBeat } from "../story/beats"
 import { type CrimeRuntimeState, crimeNote } from "../story/crime-state"
@@ -253,6 +261,8 @@ export type TurnReading = {
   puzzleAttempt?: PuzzleAttempt
   /** An engine-tracked interactive prop action (open/close/loot/lock/unlock/pull/read) resolved deterministically. */
   propAttempt?: PropAttempt
+  /** An engine-tracked mundane or object light action (light/extinguish/hood/unhood/cover/uncover/drop/pickup). */
+  lightAttempt?: LightAttempt
 }
 
 // How a spell that stays on the floor is put, for the read's list of spells: a wall across the way to the one named, or
@@ -601,6 +611,18 @@ export function createRollRequirementService(ports: GmPorts) {
     const lightingLine = lighting || hasLightMagic ? lightingWords(lighting, options?.present as readonly SightCreature[] | undefined) : undefined
     const worldObjLines = options?.encounterId ? worldObjectsPromptLines(options.worldObjects, options.encounterId, options.nowSeconds ?? 0) : []
     const worldObjBlock = worldObjLines.length ? `Active World Objects:\n${worldObjLines.join("\n")}\n` : ""
+    const carriedLights = carriedLightGearOf(character.sheet)
+    const sceneLightObjects = options?.encounterId ? activeLightObjectsOf(options.worldObjects, options.encounterId) : []
+    const lightPromptBlock =
+      carriedLights.length || sceneLightObjects.length
+        ? `   - LIGHT SOURCES (mundane & object lights, resolved by the engine with no roll):${
+            carriedLights.length ? ` Carried light gear: ${carriedLights.map((g) => `${g.id} (${g.name})`).join(", ")}.` : ""
+          }${
+            sceneLightObjects.length
+              ? ` Scene light objects: ${sceneLightObjects.map((o) => `${o.id} (${o.name}${o.lit === false ? ", extinguished" : o.covered ? ", covered/hooded" : ", lit"})`).join(", ")}.`
+              : ""
+          } When the character lights a carried torch/lantern/lamp/candle, lowers/raises a hooded lantern's hood, extinguishes, covers/uncovers, drops, or picks up a light source, set "lightAction" ("light", "extinguish", "hood", "unhood", "cover", "uncover", "drop", "pickup") along with "lightItem" (for "light") or "lightObject" (for an existing light object), and set "check" to "none" unless they also take another check/action.\n`
+        : ""
     const contextLines = [
       `Name: ${character.name}`,
       `Archetype: ${character.archetype}`,
@@ -708,7 +730,7 @@ ${
     ? `   - RESTS: when the party stops to rest and the scene is safe for it, "check" is "short-rest" (about an hour: binding wounds, catching breath) or "long-rest" (a night's sleep, in a safe place, when the story has the night to spare). The whole party rests, and the game gives back what a rest gives. Never during a fight or a chase, with danger at hand, with something pressing that will not wait, or within 16 hours of finishing a previous Long Rest (SRD 5.2.1: a creature can't start another Long Rest until 16 hours after its last one ended): then "check" is "none".
 `
     : ""
-}   - ACTIONS OF A FIGHT, only while a fight is on and only when it is the whole of what the character does this turn:
+}${lightPromptBlock}   - ACTIONS OF A FIGHT, only while a fight is on and only when it is the whole of what the character does this turn:
      "hide": they get out of sight to strike or slip away unseen, in a fight or out of one: a player who says they hide is "hide". The game rolls stealth for it and sets its difficulty, so give none.
 ${hiders.length ? `     "search": someone hides from the character now: ${hiders.map((other) => `${other.id} (${other.name})`).join(", ")}. When the character looks, listens, sniffs or hunts about for them, or for whatever they heard, "check" is "search". It is then never "none" or "perception": looking for one who hides is no passive watching, and point 4 does not apply. The game rolls Perception against the hider's Stealth and sets its difficulty, so give none.\n` : ""}${isHidden(character) ? `     The character is hidden now. "loud" is true when this turn they speak above a whisper, call out, shout or make a noise others here would hear, which gives them away. Whispering, signalling by hand, keeping still and moving quietly are not loud.\n` : ""}${lostSenses.length ? `     The character is ${lostSenses.map((sense) => (sense === "sight" ? "Blinded (cannot see)" : "Deafened (cannot hear)")).join(" and ")}. When their move is an ability check that requires ${lostSenses.join(" or ")}, set "requires" to ${lostSenses.map((sense) => `"${sense}"`).join(" or ")}: the game automatically fails it. Leave "requires" out for saving throws or checks that rely on other senses.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "heavily" ? `     The character is in darkness or heavy obscurement they cannot see through. When their move is an ability check that relies on sight (and they are not illuminating the area with a lit lantern, torch, or light spell), set "requires" to "sight": the game automatically fails it. Leave "requires" out for saving throws, checks using a lit light source, or checks relying on hearing or touch.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "lightly" ? `     The character sees this area as Dim Light (Lightly Obscured). When their move is a Wisdom (Perception) check that relies on sight, set "requires" to "sight": the game applies Disadvantage automatically. Leave "requires" out for checks that rely on hearing or other senses. Dim Light does NOT grant Advantage on Stealth checks (it only penalizes sight-based Perception).\n` : ""}${character.concentration?.spell ? `     The character is currently concentrating on ${spellById.get(character.concentration.spell)?.name ?? character.concentration.spell}. Set "dropConcentration" to true when they explicitly let go of, stop, or drop concentration on that spell (even if they also cast a non-concentration spell or take another action).\n` : ""}     "dodge": they give the turn to avoiding blows. "dash": they give it to covering ground. "disengage": they give it to backing out of reach safely without provoking Opportunity Attacks (including backing away while guarding or protecting themselves with a weapon or staff). "ready": they hold an attack, Action spell, or move until a trigger ("approaches", "attacks", "casts", "acts"), setting "readyKind" and "readyTrigger" (plus "weapon" or "spell" and optional "target"). None of these is rolled.
      "help": they give the turn to aiding an ally, in a fight or out of one, and nothing is rolled. To aid an ally's next attack, "target" is the id of the enemy. To aid an ally's next check, "target" is the ally's id and "helps" is the skill's id.
@@ -1052,6 +1074,24 @@ Action: "${action}"
           .boolean()
           .optional()
           .describe("True when the character explicitly lets go of, stops, or drops Concentration on their currently held spell")
+      if (carriedLights.length || sceneLightObjects.length) {
+        chosen.lightAction = z
+          .enum(LIGHT_ACTION_KINDS)
+          .optional()
+          .describe('When lighting, extinguishing, hooding/unhooding, covering/uncovering, dropping, or picking up a light source: the action kind. Omit otherwise')
+        if (carriedLights.length) {
+          chosen.lightItem = z
+            .enum(carriedLights.map((g) => g.id) as [string, ...string[]])
+            .optional()
+            .describe('For lightAction "light": the carried light gear id (e.g. "torch", "lantern-hooded")')
+        }
+        if (sceneLightObjects.length) {
+          chosen.lightObject = z
+            .enum(sceneLightObjects.map((o) => o.id) as [string, ...string[]])
+            .optional()
+            .describe('For lightAction on an active/tracked light object: its object id')
+        }
+      }
       const places = [...new Set([...(floor?.places ?? []), ...(options?.hotspots ?? [])].map((p) => p.id))]
       const schema = rollPickSchema.extend({
         ...(places.length && knownSpells.length
@@ -1128,7 +1168,7 @@ Action: "${action}"
       }
       const quickChoice = quick ? choiceFor(quick.spell) : undefined
       // What the reading carries beside its roll: a Bonus Action, the move, and a ruling of space.
-      const also: Pick<TurnReading, "bonus" | "spendsBonus" | "move" | "moveAfter" | "ruling" | "choices" | "loud" | "dropConcentration" | "fight" | "named"> = used
+      const also: Pick<TurnReading, "bonus" | "spendsBonus" | "move" | "moveAfter" | "ruling" | "choices" | "loud" | "dropConcentration" | "fight" | "named" | "lightAttempt"> = used
         ? { bonus: { feature: used.id, ...(used.targeted && pick.bonusTarget ? { target: pick.bonusTarget } : {}) } }
         : quick
           ? {
@@ -1155,6 +1195,34 @@ Action: "${action}"
             ? pick.fight !== true && pick.check !== "attack"
             : pick.fight === false && pick.check !== "attack"
       if (outOfFight) also.fight = false
+      // Mundane or object light interaction (torch, hooded lantern, lamp, candle, or Light/Darkness/Daylight object).
+      const pickedLightAction =
+        typeof pick.lightAction === "string" && (LIGHT_ACTION_KINDS as readonly string[]).includes(pick.lightAction)
+          ? (pick.lightAction as LightActionKind)
+          : undefined
+      if (pickedLightAction && self) {
+        const lightEval = evaluateLightAction({
+          encounterId: options?.encounterId ?? "",
+          actor: { id: self, name: character.name, sheet: character.sheet, position: mover?.position },
+          worldObjects: options?.worldObjects,
+          action: pickedLightAction,
+          itemId: typeof pick.lightItem === "string" ? pick.lightItem.trim() : undefined,
+          objectId: typeof pick.lightObject === "string" ? pick.lightObject.trim() : undefined,
+          inFight: !outOfFight,
+          actionUsed,
+          bonusActionUsed: bonusActionUsed || Boolean(also.bonus),
+        })
+        if (lightEval.kind === "ruling") {
+          also.ruling = lightEval.ruling
+          if (pick.check === "none") {
+            console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: lightEval.ruling.name })
+            return { roll: null, ...also }
+          }
+        } else {
+          also.lightAttempt = lightEval.attempt
+          if (lightEval.attempt.spendsBonus) also.spendsBonus = true
+        }
+      }
       // The move, made before the action: to the place or the one named, or away from one. With Dash the whole turn is
       // movement. An attack in melee may close with its target instead, which is settled where the attack is.
       // When the player picked an exact destination or aimed a spell on the tactical floor map, decode it directly.
@@ -1954,7 +2022,7 @@ Action: "${action}"
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: `${failedSense.toLowerCase()} check` })
         return { roll: null, ...also }
       }
-      const failedSight = sightFailedBy(character as SightCreature, check, requires, options?.present as readonly SightCreature[] | undefined, lighting)
+      const failedSight = sightFailedBy(character as SightCreature, check, requires, options?.present as readonly SightCreature[] | undefined, lighting, options?.worldObjects)
       if (failedSight) {
         also.ruling = { name: failedSight, text: `${character.name ?? "They"} cannot see in ${failedSight.toLowerCase()}, so the ${checkName(check)} check fails automatically.` }
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: `${failedSight.toLowerCase()} sight check` })
@@ -2021,7 +2089,7 @@ Action: "${action}"
         ...sheetModes(character, check),
         ...classCheckModes(character, check),
         ...checkModesFrom(character, check, options?.present, lighting),
-        ...sightCheckModes(character as SightCreature, check, requires, options?.present as readonly SightCreature[] | undefined, lighting),
+        ...sightCheckModes(character as SightCreature, check, requires, options?.present as readonly SightCreature[] | undefined, lighting, options?.worldObjects),
         ...(self ? checkModesFromActions({ ...character, id: self }, check, options?.present) : []),
         ...saveModesFor(character, check, against),
         ...influenceModesForCheck(check, {

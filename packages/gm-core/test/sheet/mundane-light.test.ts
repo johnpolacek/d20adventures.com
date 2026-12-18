@@ -1,15 +1,22 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import "../../src/sheet/spells"
+import { createRollRequirementService } from "../../src/services/roll-requirement-service"
 import {
+  activeLightObjectsOf,
+  carriedLightGearOf,
   castObjectLightSpell,
   dropLightObject,
+  evaluateLightAction,
   extinguishMundaneSource,
   lightMundaneSource,
   pickupLightObject,
+  resolveLightAttempt,
   setLanternHood,
 } from "../../src/sheet/mundane-light"
-import { canSee, canSeeEthereal, lightAt, obscurementBetween, seesInvisible, type SightCreature } from "../../src/sheet/sight"
+import type { Sheet } from "../../src/sheet/sheet"
+import { canSee, canSeeEthereal, lightAt, obscurementBetween, seesInvisible, sightCheckModes, sightFailedBy, type SightCreature } from "../../src/sheet/sight"
 import { advanceWorldObjectsTime, emptyWorldObjects, setWorldObjectCovered } from "../../src/sheet/world-objects"
 
 const human = (id: string, x: number, y = 0, extra: Partial<SightCreature> = {}): SightCreature => ({
@@ -98,4 +105,78 @@ test("magic item light/smoke integrations (Lantern of Revealing, Eversmoking Bot
   const seer = human("seer", 0, 0, { spellEffects: [{ spell: "see-invisibility", by: "seer" }] })
   assert.equal(canSeeEthereal(seer), true)
   assert.equal(canSeeEthereal(human("plain", 0, 0)), false)
+})
+
+test("carried mundane light actions evaluate action economy, resolve into worldObjects, and clear darkness for sight checks", async () => {
+  const baseSheet = (JSON.parse(readFileSync(new URL("../../../../content/settings/realm-of-myr/adventures/the-midnight-summons/characters/thalbern.json", import.meta.url), "utf8")) as { sheet: Sheet }).sheet
+  const sheet: Sheet = {
+    ...baseSheet,
+    pack: [
+      { id: "torch", kind: "equipment", count: 2 },
+      { id: "lantern-hooded", kind: "equipment", count: 1 },
+    ],
+  }
+  const carried = carriedLightGearOf(sheet)
+  assert.deepEqual(
+    carried.map((item) => item.id),
+    ["torch", "lantern-hooded"]
+  )
+
+  const actor = { id: "branka", name: "Branka", type: "pc", sheet, position: { x: 0, y: 0 } }
+  // Without a Tinderbox, lighting a lantern in combat spends the hero's Action.
+  const litEval = evaluateLightAction({ encounterId: "crypt", actor, action: "light", itemId: "lantern-hooded", inFight: true })
+  assert.equal(litEval.kind, "light-attempt")
+  if (litEval.kind !== "light-attempt") return
+  assert.equal(litEval.attempt.spendsAction, true)
+  assert.equal(litEval.attempt.spendsBonus, undefined)
+
+  // With a Tinderbox, lighting takes a Bonus Action instead.
+  const tinderActor = { ...actor, sheet: { ...sheet, pack: [...(sheet.pack ?? []), { id: "tinderbox", kind: "equipment" as const, count: 1 }] } }
+  const tinderEval = evaluateLightAction({ encounterId: "crypt", actor: tinderActor, action: "light", itemId: "torch", inFight: true })
+  assert.equal(tinderEval.kind, "light-attempt")
+  if (tinderEval.kind === "light-attempt") assert.equal(tinderEval.attempt.spendsBonus, true)
+
+  // Already spent Action blocks lighting without Tinderbox.
+  const blocked = evaluateLightAction({ encounterId: "crypt", actor, action: "light", itemId: "torch", inFight: true, actionUsed: true })
+  assert.equal(blocked.kind, "ruling")
+
+  // Before lighting, sight check in Darkness fails automatically; after resolving lightAttempt, it succeeds cleanly.
+  const perception = { kind: "skill" as const, skill: "perception" as const }
+  assert.equal(sightFailedBy(actor as SightCreature, perception, "sight", [actor as SightCreature], "dark", emptyWorldObjects()), "Darkness")
+  const resolved = resolveLightAttempt({
+    encounterId: "crypt",
+    actor,
+    worldObjects: emptyWorldObjects(),
+    attempt: litEval.attempt,
+    by: { step: "reply", character: "branka" },
+  })
+  assert.equal(activeLightObjectsOf(resolved.worldObjects, "crypt").length, 1)
+  assert.equal(sightFailedBy(actor as SightCreature, perception, "sight", [actor as SightCreature], "dark", resolved.worldObjects), undefined)
+  assert.deepEqual(sightCheckModes(actor as SightCreature, perception, "sight", [actor as SightCreature], "dark", resolved.worldObjects), [])
+
+  // Lowering the hood of the hooded lantern takes a Bonus Action and drops surrounding light to 5-ft Dim Light.
+  const hoodEval = evaluateLightAction({ encounterId: "crypt", actor, worldObjects: resolved.worldObjects, action: "hood", inFight: true })
+  assert.equal(hoodEval.kind, "light-attempt")
+  if (hoodEval.kind !== "light-attempt") return
+  assert.equal(hoodEval.attempt.spendsBonus, true)
+  const hooded = resolveLightAttempt({
+    encounterId: "crypt",
+    actor,
+    worldObjects: resolved.worldObjects,
+    attempt: hoodEval.attempt,
+    by: { step: "reply", character: "branka" },
+  })
+  assert.equal(sightCheckModes(actor as SightCreature, perception, "sight", [actor as SightCreature], "dark", hooded.worldObjects).length, 1)
+
+  // RollRequirementService wires lightAction cleanly from a read pick into TurnReading.lightAttempt.
+  const ports = { llm: { generateObject: async () => ({ object: { check: "none", fight: false, lightAction: "light", lightItem: "lantern-hooded" } }) } } as never
+  const reading = await createRollRequirementService(ports).readAction("Branka lights her hooded lantern.", actor as never, {
+    present: [actor] as never,
+    encounterId: "crypt",
+    lighting: "dark",
+    worldObjects: emptyWorldObjects(),
+  })
+  assert.equal(reading.roll, null)
+  assert.equal(reading.lightAttempt?.action, "light")
+  assert.equal(reading.lightAttempt?.itemId, "lantern-hooded")
 })

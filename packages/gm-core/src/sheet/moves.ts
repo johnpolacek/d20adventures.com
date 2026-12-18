@@ -74,18 +74,16 @@ type Other = Standing & { id: string; conditions?: readonly { id: string; source
 
 const SIZE_RANK: Record<Size, number> = { Tiny: 0, Small: 1, Medium: 2, Large: 3, Huge: 4, Gargantuan: 5 }
 
-/** SRD 5.2.1: Moving a Grappled creature halves the grappler's Speed unless the creature is two or more sizes smaller. */
+/** SRD 5.2.1 (p. 183): Moving a Grappled creature halves the grappler's Speed unless the creature is Tiny or two or more sizes smaller. */
 function isDraggingHeavy(mover: Mover, others: readonly Other[]): boolean {
   if (!mover.id) return false
   const moverRank = SIZE_RANK[sizeOf(mover)]
-  return others.some(
-    (other) =>
-      other.id !== mover.id &&
-      !other.dead &&
-      !other.fled &&
-      (other.conditions ?? []).some((entry) => entry.id === "grappled" && entry.source === mover.id) &&
-      moverRank - SIZE_RANK[sizeOf(other)] < 2
-  )
+  return others.some((other) => {
+    if (other.id === mover.id || other.dead || other.fled) return false
+    if (!(other.conditions ?? []).some((entry) => entry.id === "grappled" && entry.source === mover.id)) return false
+    const otherSize = sizeOf(other)
+    return otherSize !== "Tiny" && moverRank - SIZE_RANK[otherSize] < 2
+  })
 }
 
 // To the hundredth of a foot, with no -0 from a point worked out by sine and cosine.

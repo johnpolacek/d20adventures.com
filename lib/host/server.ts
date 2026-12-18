@@ -9,7 +9,7 @@ import { hostedStandingOrders } from "@d20/gm-core/host/orders"
 import { hostOnline, hostSeenOnline } from "@d20/gm-core/host/table"
 import { inCombat, type ModeCharacter, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { isDown, isDying } from "@d20/gm-core/utils/turn-actors"
-import { spendOfferedHitDice } from "@d20/gm-core/sheet/rest"
+import { applyOfferedRestSpells, spendOfferedHitDice } from "@d20/gm-core/sheet/rest"
 import { rollDie } from "@d20/gm-core/utils/game-utils"
 import {
   attuneItem,
@@ -669,6 +669,8 @@ export type HostedAction =
   | { turnId: string; kind: "orders"; characterId: string; orders: unknown }
   // Hit Point Dice a player spends for their own hero as a Short Rest ends, rolled at once with zero LLM calls.
   | { turnId: string; kind: "hitDice"; characterId: string; count?: number }
+  // Prepared spells a player swaps for their own hero after a Short or Long Rest, applied at once with zero LLM calls.
+  | { turnId: string; kind: "prepareSpells"; characterId: string; spells: string[]; classId?: string }
   // A seated listener's vote/nudge on another player's non-private conversation (zero LLM calls).
   | { turnId: string; kind: "vote"; speakerId: string; stance?: VoteStance; nudge?: string; suggestionIndex?: number; suggestionLabel?: string }
   | { turnId: string; kind: "clearVote"; speakerId: string }
@@ -690,6 +692,9 @@ export async function queueAction(adventure: Doc<"adventures">, userId: string, 
   }
   if (action.kind === "hitDice") {
     return applyHostedHitDice(adventure, userId, action)
+  }
+  if (action.kind === "prepareSpells") {
+    return applyHostedPrepareSpells(adventure, userId, action)
   }
   if (action.kind === "vote") {
     const speakerId = typeof action.speakerId === "string" ? action.speakerId.trim() : ""
@@ -846,6 +851,43 @@ export async function applyHostedHitDice(
     })
   }
   return { ok: true, spent: spent.spent, regained: spent.regained, left: spent.left }
+}
+
+/**
+ * Updates a player's prepared spells after a Long Rest (or Wizard Memorize Spell after a Short Rest) on a hosted table,
+ * directly against Convex and `serverStore.keepHero`. Zero LLM calls.
+ */
+export async function applyHostedPrepareSpells(
+  adventure: Doc<"adventures">,
+  userId: string,
+  input: { turnId: string; characterId: string; spells: string[]; classId?: string }
+): Promise<{ ok: true; added: string[]; removed: string[] }> {
+  const turn = await convex.query(api.adventure.getTurnById, { turnId: input.turnId as Id<"turns"> }).catch(() => null)
+  if (!turn || turn.adventureId !== adventure._id) throw new HostError(404, "Turn not found.")
+  if (!Array.isArray(input.spells) || input.spells.length > 40 || input.spells.some((id) => typeof id !== "string" || !id.trim())) {
+    throw new HostError(400, "Invalid prepared spell selection.")
+  }
+  const was = assertPlayerCharacterControl(userId, turn, input.characterId)
+  const applied = applyOfferedRestSpells(
+    { mode: turn.mode, story: turn.story, characters: turn.characters as unknown as TurnCharacter[] },
+    input.characterId,
+    input.spells,
+    input.classId
+  )
+  if ("problem" in applied) throw new HostError(409, applied.problem)
+  if (applied.beat) {
+    await commitGear({
+      adventureId: adventure._id,
+      turnId: turn._id,
+      patchCharacters: [{ id: was.id, character: applied.character }],
+      appendStory: [applied.beat],
+      expected: { characters: [{ id: was.id, character: was }] },
+    })
+    if (applied.character.sheet) {
+      await serverStore.keepHero({ adventureId: adventure._id, characterId: was.id, sheet: applied.character.sheet })
+    }
+  }
+  return { ok: true, added: applied.added, removed: applied.removed }
 }
 
 /**

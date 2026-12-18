@@ -61,6 +61,7 @@ import { type CardCharacter, type CardListenable, type CardMode, type CardRoll, 
 import { StageHotspots, type StageLabelItem } from "@d20/ui/stage/stage-hotspots"
 import { ReactionCard, useExpired } from "@d20/ui/stage/reaction-card"
 import { HitDiceCard, useHitDiceOffer } from "@d20/ui/stage/hit-dice-card"
+import { PrepareSpellsCard, useRestSpellsOffer } from "@d20/ui/stage/prepare-spells-card"
 import { SummonCommandBar, useSummonCommandOptions } from "@d20/ui/stage/summon-command-bar"
 import { heroReactions, type StandingOrders } from "@d20/ui/stage/reaction-view"
 import { prefersReducedMotion } from "@d20/ui/motion"
@@ -267,6 +268,8 @@ export function StagePlay(props: {
   // Hit Point Dice a player spends for their own hero as a Short Rest ends: `count` of them, or with none the engine's
   // own choice. Without it no dice are offered on the stage.
   onHitDice?: (turnId: string, characterId: string, count?: number) => Promise<boolean>
+  // Prepared spells a player swaps for their own hero after a Long Rest (or Wizard Memorize Spell after a Short Rest).
+  onPrepareSpells?: (turnId: string, characterId: string, spells: string[], classId?: string) => Promise<boolean>
   // A player's choices for the level a finished adventure owes their hero. Resolves to what stopped the level, or
   // nothing when it was taken. Without it no level is offered.
   onLevel?: (turnId: string, characterId: string, choices: LevelUpChoices) => Promise<string | undefined>
@@ -2202,6 +2205,17 @@ export function StagePlay(props: {
     if (ok) setHitDiceSeen((seen) => (seen.spent.includes(hitDiceKey) ? seen : { ...seen, spent: [...seen.spent, hitDiceKey] }))
     return ok
   }
+  const restSpells = useRestSpellsOffer(props.onPrepareSpells && latest ? latest : undefined, myLatestHeroes)
+  const restSpellsKey = restSpells && latest ? `${latest._id}:${restSpells.heroId}:${restSpells.rest}:${restSpells.classId}` : null
+  const [restSpellsDismissed, setRestSpellsDismissed] = useState<string[]>([])
+  const restSpellsHero = restSpells && latest?.characters.find((c) => c.id === restSpells.heroId)
+  const restSpellsShown = Boolean(
+    restSpells && restSpellsKey && restSpellsHero && !restSpellsDismissed.includes(restSpellsKey) && !hitDiceShown && !busy && turn === latest && !reading && !offerShown
+  )
+  const saveRestSpells = async (spells: string[], classId: string) => {
+    if (!latest || !restSpells || !props.onPrepareSpells) return false
+    return props.onPrepareSpells(latest._id, restSpells.heroId, spells, classId)
+  }
   canClickToActRef.current = Boolean(mode?.kind === "hold" && cardActor && !busy && !reading && !past && !ended)
   const reply = async (value: string) => {
     if (!turn || !actor) return
@@ -2925,6 +2939,20 @@ export function StagePlay(props: {
                 className={`absolute left-1/2 z-raised -translate-x-1/2 ${compact ? "top-16 w-[min(430px,calc(100%-24px))]" : "top-28 w-[min(520px,calc(100%-40px))]"}`}
                 onSpend={(count) => spendHitDice(count)}
                 onDismiss={() => setHitDiceSeen((seen) => ({ ...seen, dismissed: [...seen.dismissed, hitDiceKey] }))}
+              />
+            )}
+          </Presence>
+          <Presence show={on && restSpellsShown && !tips.tip && !asking} motion="rise" asChild>
+            {restSpells && restSpellsKey && restSpellsHero && (
+              <PrepareSpellsCard
+                key={restSpellsKey}
+                hero={restSpellsHero.name}
+                portrait={portrait(restSpellsHero)}
+                offer={restSpells}
+                compact={compact}
+                className={`absolute left-1/2 z-raised -translate-x-1/2 ${compact ? "top-16 w-[min(460px,calc(100%-24px))]" : "top-28 w-[min(560px,calc(100%-40px))]"}`}
+                onSave={(spells, classId) => saveRestSpells(spells, classId)}
+                onDismiss={() => setRestSpellsDismissed((seen) => (seen.includes(restSpellsKey) ? seen : [...seen, restSpellsKey]))}
               />
             )}
           </Presence>

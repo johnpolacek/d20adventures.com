@@ -2,7 +2,7 @@ import { classFeatureById } from "./house-subclasses"
 import { classById } from "@d20/srd/classes"
 import { monsterById } from "@d20/srd/monsters"
 import type { Recharge } from "@d20/srd/schema/common"
-import { spellById } from "@d20/srd/spells"
+import { spellById, spells as allSrdSpells } from "@d20/srd/spells"
 import type { Master } from "../types/character"
 import { isDead } from "../utils/turn-actors"
 import { turnEffectsAtEncounterEnd } from "./actions"
@@ -628,4 +628,247 @@ export function memorizeSpell(sheet: Sheet, out: string, into: string): { sheet:
   const swapped: Sheet = { ...sheet, spells: prepared.map((id) => (id === out ? into : id)) }
   const faults = sheetProblems(swapped)
   return faults.length ? { problem: faults.join("; ") } : { sheet: swapped }
+}
+
+const PREPARED_SPELLS_BEAT = "Prepared Spells"
+const MEMORIZE_SPELL_BEAT = "Memorize Spell"
+
+// SRD 5.2.1 Changing Your Prepared Spells:
+// - Cleric (p. 35), Druid (p. 40), Wizard (p. 78): replace any prepared spells on a Long Rest (Wizard from spellbook).
+// - Paladin (p. 55), Ranger (p. 59): replace 1 prepared spell on a Long Rest.
+// - Wizard Memorize Spell (level 5, p. 79): replace 1 prepared spell from spellbook on a Short Rest.
+// - Bard, Sorcerer, Warlock: replace spells only on level-up, not on a rest.
+const LONG_REST_SWAP_ALL = new Set(["cleric", "druid", "wizard"])
+const LONG_REST_SWAP_ONE = new Set(["paladin", "ranger"])
+
+/** What a rest offers a prepared caster: the class, swap cap, current prepared list, always-prepared spells, and eligible choices. */
+export type RestSpellOffer = {
+  rest: RestKind
+  classId: string
+  className: string
+  /** Maximum number of prepared spells that may be swapped out on this rest. */
+  maxSwaps: number
+  /** Currently prepared swappable spells. */
+  prepared: string[]
+  /** Spells always prepared by class/subclass/species features (shown for context, never swapped out). */
+  alwaysPrepared: string[]
+  /** Eligible spells (level 1..highest slot level for this class, excluding always-prepared spells) that may be prepared. */
+  available: string[]
+}
+
+function highestClassSlotLevel(classId: string, level: number): number {
+  const row = classById.get(classId)?.levels[level - 1]
+  const slots = row?.spellSlots
+  if (!slots) return 0
+  let highest = 0
+  for (let i = 0; i < slots.length; i++) {
+    if ((slots[i] ?? 0) > 0) highest = i + 1
+  }
+  return highest
+}
+
+/**
+ * Every class on `sheet` that may change prepared spells when `kind` rest finishes (SRD 5.2.1).
+ * Returns offers only when the class has prepared spells and at least one alternative spell is available to swap in.
+ */
+export function restSpellOptions(sheet: Sheet, kind: RestKind, classId?: string): RestSpellOffer[] {
+  const derived = deriveSheet(sheet)
+  const entries =
+    sheet.classes && sheet.classes.length > 0
+      ? sheet.classes.map((entry) => ({ id: entry.id, level: entry.level, spells: entry.spells }))
+      : [{ id: sheet.class, level: sheet.level, spells: sheet.spells }]
+  const perClass = Boolean(sheet.classes && sheet.classes.length > 1 && sheet.classes.some((entry) => entry.spells !== undefined))
+  const flatSwappable = new Set(sheet.spells ?? [])
+  const perClassSwappable = new Set(entries.flatMap((entry) => entry.spells ?? []))
+  const allSwappable = perClass ? perClassSwappable : flatSwappable
+  const alwaysPrepared = derived.preparedSpells.filter((id) => !allSwappable.has(id))
+  const alwaysSet = new Set(alwaysPrepared)
+
+  const offers: RestSpellOffer[] = []
+  for (const entry of entries) {
+    if (classId && entry.id !== classId) continue
+    const cls = classById.get(entry.id)
+    if (!cls?.spellcasting) continue
+    const isShortMemorize = kind === "short" && entry.id === "wizard" && derived.classFeatures.includes("wizard-memorize-spell")
+    const isLongAll = kind === "long" && LONG_REST_SWAP_ALL.has(entry.id)
+    const isLongOne = kind === "long" && LONG_REST_SWAP_ONE.has(entry.id)
+    if (!isShortMemorize && !isLongAll && !isLongOne) continue
+
+    const highest = highestClassSlotLevel(entry.id, entry.level)
+    if (highest < 1) continue
+
+    const rawPrepared = perClass
+      ? (entry.spells ?? [])
+      : entries.length === 1
+        ? (sheet.spells ?? [])
+        : (sheet.spells ?? []).filter((id) => {
+            const spell = spellById.get(id)
+            if (!spell || spell.level < 1 || spell.level > highest) return false
+            if (cls.spellcasting?.ritualFromSpellbook) return (sheet.spellbook ?? []).includes(id)
+            return spell.classes.includes(entry.id)
+          })
+    if (rawPrepared.length === 0) continue
+
+    const available = cls.spellcasting.ritualFromSpellbook
+      ? (sheet.spellbook ?? []).filter((id) => {
+          const spell = spellById.get(id)
+          return Boolean(spell && spell.level >= 1 && spell.level <= highest && !alwaysSet.has(id))
+        })
+      : allSrdSpells
+          .filter((spell) => spell.level >= 1 && spell.level <= highest && spell.classes.includes(entry.id) && !alwaysSet.has(spell.id))
+          .map((spell) => spell.id)
+
+    const preparedSet = new Set(rawPrepared)
+    const hasAlternative = available.some((id) => !preparedSet.has(id))
+    if (!hasAlternative) continue
+
+    offers.push({
+      rest: kind,
+      classId: entry.id,
+      className: cls.name,
+      maxSwaps: isLongAll ? rawPrepared.length : 1,
+      prepared: [...rawPrepared],
+      alwaysPrepared,
+      available: [...new Set(available)].sort((a, b) => {
+        const sa = spellById.get(a)
+        const sb = spellById.get(b)
+        const levelDiff = (sa?.level ?? 0) - (sb?.level ?? 0)
+        return levelDiff !== 0 ? levelDiff : (sa?.name ?? a).localeCompare(sb?.name ?? b)
+      }),
+    })
+  }
+  return offers
+}
+
+/**
+ * Apply a new prepared spell list for a hero finishing a Short or Long Rest (SRD 5.2.1).
+ * Validates exact count, eligible list/spellbook, swap cap (1 for Paladin/Ranger/Memorize Spell), and `sheetProblems`.
+ */
+export function prepareSpellsOnRest(
+  sheet: Sheet,
+  kind: RestKind,
+  spells: readonly string[],
+  classId?: string
+): { sheet: Sheet; added: string[]; removed: string[]; classId: string; className: string } | { problem: string } {
+  const offer = restSpellOptions(sheet, kind, classId)[0]
+  if (!offer) {
+    return {
+      problem:
+        kind === "short"
+          ? "Only a Wizard of level 5 or higher can swap a prepared spell on a Short Rest (Memorize Spell)."
+          : "This hero cannot change prepared spells on a Long Rest.",
+    }
+  }
+  const unique = [...new Set(spells)]
+  if (unique.length !== spells.length) return { problem: "A prepared spell cannot be listed twice." }
+  if (unique.length !== offer.prepared.length) {
+    return { problem: `${offer.className} prepares ${offer.prepared.length} spell${offer.prepared.length === 1 ? "" : "s"}, not ${unique.length}.` }
+  }
+  const availableSet = new Set(offer.available)
+  for (const id of unique) {
+    if (!availableSet.has(id)) {
+      const name = spellById.get(id)?.name ?? id
+      return { problem: `${name} is not available to prepare for ${offer.className}.` }
+    }
+  }
+  const oldSet = new Set(offer.prepared)
+  const nextSet = new Set(unique)
+  const removed = offer.prepared.filter((id) => !nextSet.has(id))
+  const added = unique.filter((id) => !oldSet.has(id))
+  if (removed.length > offer.maxSwaps) {
+    return {
+      problem:
+        kind === "short"
+          ? "Memorize Spell replaces at most 1 prepared spell on a Short Rest."
+          : `${offer.className} can replace at most ${offer.maxSwaps} prepared spell${offer.maxSwaps === 1 ? "" : "s"} on a Long Rest.`,
+    }
+  }
+  if (added.length === 0 && removed.length === 0) {
+    return { sheet, added: [], removed: [], classId: offer.classId, className: offer.className }
+  }
+
+  let updated: Sheet
+  const perClass = Boolean(sheet.classes && sheet.classes.length > 1 && sheet.classes.some((entry) => entry.spells !== undefined))
+  if (perClass && sheet.classes) {
+    updated = {
+      ...sheet,
+      classes: sheet.classes.map((entry) => (entry.id === offer.classId ? { ...entry, spells: unique } : entry)),
+    }
+  } else if (sheet.classes && sheet.classes.length > 1) {
+    // Multiclass flat `sheet.spells`: replace only this class's removed spells with its added spells.
+    const removedSet = new Set(removed)
+    const kept = (sheet.spells ?? []).filter((id) => !removedSet.has(id))
+    updated = { ...sheet, spells: [...kept, ...added] }
+  } else {
+    updated = { ...sheet, spells: unique }
+  }
+
+  const faults = sheetProblems(updated)
+  if (faults.length) return { problem: faults.join("; ") }
+  return { sheet: updated, added, removed, classId: offer.classId, className: offer.className }
+}
+
+/**
+ * Whether a Short or Long Rest on this turn offers `heroId` a prepared-spell change (Long Rest for Cleric/Druid/Wizard/Paladin/Ranger,
+ * or Short Rest for a Wizard with Memorize Spell). Cleared once the hero submits a change or combat begins.
+ */
+export function restSpellsOffered<T extends RestHero>(turn: RestTurn<T>, heroId: string): RestSpellOffer | undefined {
+  const hero = turn.characters.find((character) => character.id === heroId)
+  if (!hero || hero.type !== "pc" || hero.controlledBy === "ai" || unrested(hero) || !hero.sheet) return undefined
+  if (inCombat({ mode: turn.mode, characters: turn.characters })) return undefined
+  const story = turn.story ?? []
+  const hasLong = story.some((beat) => beat.kind === "feature" && beat.character === heroId && beat.name === restName("long"))
+  const hasShort = story.some((beat) => beat.kind === "feature" && beat.character === heroId && beat.name === restName("short"))
+  if (hasLong && !story.some((beat) => beat.kind === "feature" && beat.character === heroId && beat.name === PREPARED_SPELLS_BEAT)) {
+    const offer = restSpellOptions(hero.sheet, "long")[0]
+    if (offer) return offer
+  }
+  if (hasShort && !story.some((beat) => beat.kind === "feature" && beat.character === heroId && beat.name === MEMORIZE_SPELL_BEAT)) {
+    const offer = restSpellOptions(hero.sheet, "short")[0]
+    if (offer) return offer
+  }
+  return undefined
+}
+
+/**
+ * Apply a player's chosen prepared spells offered after a Short or Long Rest (`restSpellsOffered`).
+ * Returns the updated hero and a StoryBeat when spells changed, or a `{ problem }` when refused.
+ */
+export function applyOfferedRestSpells<T extends RestHero>(
+  turn: RestTurn<T>,
+  heroId: string,
+  spells: readonly string[],
+  classId?: string
+):
+  | { problem: string }
+  | {
+      character: T
+      added: string[]
+      removed: string[]
+      beat?: { kind: "feature"; by: { step: "reply"; character: string }; character: string; name: string; text: string }
+    } {
+  const hero = turn.characters.find((character) => character.id === heroId)
+  if (!hero || !hero.sheet) return { problem: "That hero is not here." }
+  const offered = restSpellsOffered(turn, heroId)
+  if (!offered) {
+    return { problem: `${hero.name ?? "This hero"} cannot swap prepared spells right now. Prepared spells change when a rest finishes.` }
+  }
+  const applied = prepareSpellsOnRest(hero.sheet, offered.rest, spells, classId ?? offered.classId)
+  if ("problem" in applied) return applied
+  if (!applied.added.length && !applied.removed.length) {
+    return { character: hero, added: [], removed: [] }
+  }
+  const spellName = (id: string) => spellById.get(id)?.name ?? id
+  const who = hero.name ?? "The hero"
+  const beatName = offered.rest === "short" ? MEMORIZE_SPELL_BEAT : PREPARED_SPELLS_BEAT
+  const text =
+    applied.added.length === 1 && applied.removed.length === 1
+      ? `${who} prepares ${spellName(applied.added[0])} in place of ${spellName(applied.removed[0])}.`
+      : `${who} updates their prepared spells: prepares ${applied.added.map(spellName).join(", ")} in place of ${applied.removed.map(spellName).join(", ")}.`
+  return {
+    character: { ...hero, sheet: applied.sheet },
+    added: applied.added,
+    removed: applied.removed,
+    beat: { kind: "feature", by: { step: "reply", character: heroId }, character: heroId, name: beatName, text },
+  }
 }

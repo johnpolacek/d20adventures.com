@@ -730,6 +730,21 @@ export function DesktopGame() {
         const res = await invoke({ kind: "hitDice", turnId, characterId, ...(count === undefined ? {} : { count }) }, "quiet")
         return Boolean(res && !res.error)
       }}
+      onPrepareSpells={async (turnId, characterId, spells, classId) => {
+        if (hosting) {
+          const res = await host({
+            kind: "hostAct",
+            adventureId: hosting,
+            turnId,
+            action: { kind: "prepareSpells", characterId, spells, ...(classId ? { classId } : {}) },
+          })
+          if (res.state) setHosted(res.state)
+          if (res.error) setError(res.error)
+          return !res.error
+        }
+        const res = await invoke({ kind: "prepareSpells", turnId, characterId, spells, ...(classId ? { classId } : {}) }, "quiet")
+        return Boolean(res && !res.error)
+      }}
       viewerUserId={hosting ? hosted?.userId : undefined}
       votes={hosting ? hosted?.votes : undefined}
       publicSuggestions={hosting ? hosted?.publicSuggestions : undefined}

@@ -65,7 +65,7 @@ const INVOCATIONS = "warlock-eldritch-invocations"
 const DEVILS_SIGHT_RANGE = 120
 const DARKVISION_SPELL_RANGE = 150
 const TRUE_SEEING_RANGE = 120
-const LIGHT_PACK_IDS = new Set(["torch", "hooded-lantern", "bullseye-lantern", "lamp", "candle"])
+const LIGHT_PACK_IDS = new Set(["torch", "hooded-lantern", "lantern-hooded", "bullseye-lantern", "lantern-bullseye", "lamp", "candle"])
 
 const hasConditionId = (character: { conditions?: readonly ConditionEntry[] }, id: "blinded" | "invisible"): boolean => !!character.conditions?.some((entry) => entry.id === id)
 
@@ -529,12 +529,13 @@ export function sightFailedBy(
   check: Check,
   requires: SenseRequirement | undefined,
   present: readonly SightCreature[] = [],
-  lighting: Lighting = DEFAULT_LIGHTING
+  lighting: Lighting = DEFAULT_LIGHTING,
+  worldObjects?: WorldObjectsState
 ): string | undefined {
   if (requires !== "sight" || check.kind === "save") return undefined
   const everyone = present.length ? present : [character]
-  if (obscurementAround(character, everyone, lighting) !== "heavily") return undefined
-  const spot = lightAt(character.position, everyone, lighting)
+  if (obscurementAround(character, everyone, lighting, worldObjects) !== "heavily") return undefined
+  const spot = lightAt(character.position, everyone, lighting, worldObjects)
   if (spot === "magical-dark") return "Magical Darkness"
   if (spot === "dark") return "Darkness"
   return "Heavily Obscured"
@@ -549,13 +550,14 @@ export function sightCheckModes(
   check: Check,
   requires: SenseRequirement | undefined,
   present: readonly SightCreature[] = [],
-  lighting: Lighting = DEFAULT_LIGHTING
+  lighting: Lighting = DEFAULT_LIGHTING,
+  worldObjects?: WorldObjectsState
 ): ModeSource[] {
   if (check.kind !== "skill" || check.skill !== "perception" || requires !== "sight") return []
   const everyone = present.length ? present : [character]
-  const level = obscurementAround(character, everyone, lighting)
+  const level = obscurementAround(character, everyone, lighting, worldObjects)
   if (level === "lightly") return [{ mode: "disadvantage", from: "Dim Light" }]
-  if (level === "heavily") return [{ mode: "disadvantage", from: lightAt(character.position, everyone, lighting) === "magical-dark" ? "Magical Darkness" : "Darkness" }]
+  if (level === "heavily") return [{ mode: "disadvantage", from: lightAt(character.position, everyone, lighting, worldObjects) === "magical-dark" ? "Magical Darkness" : "Darkness" }]
   return []
 }
 

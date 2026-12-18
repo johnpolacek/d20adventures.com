@@ -1,9 +1,12 @@
+import type { StoryBeat, StoryBy } from "../story/beats"
+import type { Sheet } from "./sheet"
 import { SECONDS_PER_HOUR } from "./time"
 import {
   emptyWorldObjects,
   findWorldObject,
   setWorldObjectCovered,
   upsertWorldObject,
+  worldObjectsInEncounter,
   type ObjectLightAura,
   type WorldObject,
   type WorldObjectsState,
@@ -220,5 +223,229 @@ export function castObjectLightSpell(args: {
     state: upsertWorldObject(state, obj),
     object: obj,
     fact: `${args.spellId} illuminates ${args.objectName}${args.carrierId ? "" : " on the ground"}.`,
+  }
+}
+
+export const LIGHT_ACTION_KINDS = ["light", "extinguish", "hood", "unhood", "cover", "uncover", "drop", "pickup"] as const
+export type LightActionKind = (typeof LIGHT_ACTION_KINDS)[number]
+
+export type LightAttempt = {
+  action: LightActionKind
+  itemId?: string
+  objectId?: string
+  spendsAction?: true
+  spendsBonus?: true
+}
+
+export type CarriedLightGear = {
+  /** Pack equipment id (e.g. "torch", "lantern-hooded"). */
+  id: string
+  kind: MundaneLightKind
+  name: string
+}
+
+/** Mundane light gear carried in a hero's pack (`sheet.pack`). */
+export function carriedLightGearOf(sheet: Sheet | undefined): CarriedLightGear[] {
+  if (!sheet?.pack?.length) return []
+  const seen = new Set<MundaneLightKind>()
+  const out: CarriedLightGear[] = []
+  for (const entry of sheet.pack) {
+    if ((entry.kind ?? "equipment") !== "equipment" || (entry.count ?? 1) <= 0) continue
+    const kind = resolveMundaneLightKind(entry.id)
+    if (!kind || seen.has(kind)) continue
+    seen.add(kind)
+    out.push({ id: entry.id, kind, name: MUNDANE_LIGHT_PROFILES[kind].name })
+  }
+  return out
+}
+
+/** Whether a hero carries a Tinderbox (SRD 5.2.1 p. 99: lighting a candle/lamp/lantern/torch takes a Bonus Action). */
+export function hasTinderbox(sheet: Sheet | undefined): boolean {
+  return Boolean(sheet?.pack?.some((entry) => (entry.kind ?? "equipment") === "equipment" && entry.id === "tinderbox" && (entry.count ?? 1) > 0))
+}
+
+/** Tracked light objects present in an encounter (carried by anyone or placed on the floor). */
+export function activeLightObjectsOf(state: WorldObjectsState | undefined, encounterId: string): WorldObject[] {
+  return worldObjectsInEncounter(state, encounterId).filter((obj) => obj.kind === "light-object")
+}
+
+export type LightActionActor = {
+  id: string
+  name: string
+  sheet?: Sheet
+  position?: { x: number; y: number; z?: number }
+}
+
+/**
+ * Evaluate a player's mundane/object light interaction (light, extinguish, hood/unhood, cover/uncover, drop, pickup)
+ * against carried gear, scene light objects, and SRD 5.2.1 combat action economy.
+ */
+export function evaluateLightAction(args: {
+  encounterId: string
+  actor: LightActionActor
+  worldObjects?: WorldObjectsState
+  action: LightActionKind
+  itemId?: string
+  objectId?: string
+  inFight?: boolean
+  actionUsed?: boolean
+  bonusActionUsed?: boolean
+}): { kind: "light-attempt"; attempt: LightAttempt } | { kind: "ruling"; ruling: { name: string; text: string } } {
+  const { encounterId, actor, worldObjects, action, inFight, actionUsed, bonusActionUsed } = args
+  const carried = carriedLightGearOf(actor.sheet)
+  const sceneLights = activeLightObjectsOf(worldObjects, encounterId)
+  const myLights = sceneLights.filter((obj) => obj.carrierId === actor.id)
+
+  const checkBonus = () =>
+    inFight && bonusActionUsed
+      ? { kind: "ruling" as const, ruling: { name: "Bonus Action Already Used", text: `${actor.name} has already used their Bonus Action this turn.` } }
+      : undefined
+  const checkAction = () =>
+    inFight && actionUsed
+      ? { kind: "ruling" as const, ruling: { name: "Action Already Used", text: `${actor.name} has already used their Action this turn.` } }
+      : undefined
+
+  if (action === "light") {
+    const chosen = args.itemId
+      ? carried.find((item) => item.id === args.itemId || item.kind === resolveMundaneLightKind(args.itemId ?? ""))
+      : carried.length === 1
+        ? carried[0]
+        : carried[0]
+    if (!chosen) {
+      return {
+        kind: "ruling",
+        ruling: { name: "No Light Source", text: `${actor.name} does not carry a torch, lantern, lamp, or candle to light.` },
+      }
+    }
+    const usesBonus = hasTinderbox(actor.sheet)
+    const blocked = usesBonus ? checkBonus() : checkAction()
+    if (blocked) return blocked
+    return {
+      kind: "light-attempt",
+      attempt: {
+        action: "light",
+        itemId: chosen.id,
+        ...(inFight ? (usesBonus ? { spendsBonus: true as const } : { spendsAction: true as const }) : {}),
+      },
+    }
+  }
+
+  // Locate target light object for extinguish / hood / unhood / cover / uncover / drop / pickup.
+  const pickObject = (): WorldObject | undefined => {
+    if (args.objectId) return sceneLights.find((obj) => obj.id === args.objectId)
+    if (action === "pickup") return sceneLights.find((obj) => !obj.carrierId && Boolean(obj.at))
+    if (action === "hood" || action === "unhood") {
+      return myLights.find((obj) => obj.sourceId === "hooded-lantern") ?? sceneLights.find((obj) => obj.sourceId === "hooded-lantern")
+    }
+    if (action === "extinguish" || action === "drop") {
+      return myLights.find((obj) => obj.lit !== false) ?? myLights[0]
+    }
+    // cover / uncover
+    return myLights[0] ?? sceneLights[0]
+  }
+
+  const target = pickObject()
+  if (!target) {
+    return {
+      kind: "ruling",
+      ruling: {
+        name: "No Active Light",
+        text:
+          action === "hood" || action === "unhood"
+            ? `${actor.name} does not have a lit hooded lantern here.`
+            : action === "pickup"
+              ? `There is no light source on the ground here to pick up.`
+              : `${actor.name} has no active light source here to ${action}.`,
+      },
+    }
+  }
+
+  if (action === "hood" || action === "unhood") {
+    const blocked = checkBonus()
+    if (blocked) return blocked
+    return {
+      kind: "light-attempt",
+      attempt: { action, objectId: target.id, ...(inFight ? { spendsBonus: true as const } : {}) },
+    }
+  }
+
+  if (action === "drop") {
+    return { kind: "light-attempt", attempt: { action, objectId: target.id } }
+  }
+
+  // extinguish / cover / uncover / pickup take Utilize (Action) in combat.
+  const blocked = checkAction()
+  if (blocked) return blocked
+  return {
+    kind: "light-attempt",
+    attempt: { action, objectId: target.id, ...(inFight ? { spendsAction: true as const } : {}) },
+  }
+}
+
+/** Resolve a validated `LightAttempt` against `worldObjects` and build its StoryBeat. */
+export function resolveLightAttempt(args: {
+  encounterId: string
+  actor: LightActionActor
+  worldObjects?: WorldObjectsState
+  attempt: LightAttempt
+  by: StoryBy
+}): { worldObjects: WorldObjectsState; beat: StoryBeat; fact: string } {
+  const { encounterId, actor, worldObjects, attempt, by } = args
+  let res: { state: WorldObjectsState; fact: string }
+  let label = "Light"
+  switch (attempt.action) {
+    case "light": {
+      const out = lightMundaneSource({
+        state: worldObjects,
+        encounterId,
+        actorId: actor.id,
+        equipmentId: attempt.itemId ?? "torch",
+      })
+      res = { state: out.state, fact: `${actor.name}: ${out.fact}` }
+      label = "Light Source"
+      break
+    }
+    case "extinguish": {
+      res = extinguishMundaneSource(worldObjects, attempt.objectId ?? "")
+      label = "Extinguish Light"
+      break
+    }
+    case "hood": {
+      res = setLanternHood(worldObjects, attempt.objectId ?? "", true)
+      label = "Lower Lantern Hood"
+      break
+    }
+    case "unhood": {
+      res = setLanternHood(worldObjects, attempt.objectId ?? "", false)
+      label = "Raise Lantern Hood"
+      break
+    }
+    case "cover": {
+      const out = setWorldObjectCovered(worldObjects, attempt.objectId ?? "", true)
+      res = { state: out.state, fact: out.fact ?? `${actor.name} covers the light.` }
+      label = "Cover Light"
+      break
+    }
+    case "uncover": {
+      const out = setWorldObjectCovered(worldObjects, attempt.objectId ?? "", false)
+      res = { state: out.state, fact: out.fact ?? `${actor.name} uncovers the light.` }
+      label = "Uncover Light"
+      break
+    }
+    case "drop": {
+      res = dropLightObject(worldObjects, attempt.objectId ?? "", actor.position ?? { x: 0, y: 0 })
+      label = "Drop Light"
+      break
+    }
+    case "pickup": {
+      res = pickupLightObject(worldObjects, attempt.objectId ?? "", actor.id)
+      label = "Pick Up Light"
+      break
+    }
+  }
+  return {
+    worldObjects: res.state,
+    fact: res.fact,
+    beat: { kind: "feature", by, character: actor.id, name: label, text: res.fact },
   }
 }

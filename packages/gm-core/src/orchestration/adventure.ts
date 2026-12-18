@@ -36,7 +36,7 @@ import { standingOrdersSchema } from "../sheet/reactions"
 import type { StandingOrders } from "../sheet/turn-effect"
 import { type Focus, focusWays, isFocusGathering, startFocus } from "../sheet/focus"
 import { slotOf } from "../sheet/turn-slot"
-import { spendOfferedHitDice } from "../sheet/rest"
+import { applyOfferedRestSpells, spendOfferedHitDice } from "../sheet/rest"
 import { resolveSummonCommand, type SummonCommand, summonCommandSchema } from "../sheet/summoned"
 import { spendOnThrow } from "../sheet/heroic-inspiration"
 import { type AppliedRollAssist, applyRollAssist, availableRollAssists, removeRollAssist } from "../sheet/roll-assist"
@@ -712,6 +712,38 @@ export function createAdventure(ports: GmPorts) {
     })
   }
 
+  // A player changes their hero's prepared spells after a Long Rest (or Wizard Memorize Spell after a Short Rest).
+  // Validates against SRD 5.2.1 rules, updates the turn and persists the hero sheet for future adventures. Zero LLM calls.
+  async function prepareRestSpells({ turnId, characterId, spells, classId }: { turnId: string; characterId: string; spells: readonly string[]; classId?: string }) {
+    const userId = await ports.identity()
+    if (!userId) throw new Error("Unauthorized")
+    const { turn } = await assertAdventureAccessByTurn(userId, turnId)
+    assertPlayerCharacterControl(userId, turn, characterId)
+    const applied = await commit(turnId, async () => {
+      const latest = (await ports.store.getTurn({ turnId })) ?? turn
+      const res = applyOfferedRestSpells(
+        { mode: latest.mode, story: latest.story, characters: latest.characters as TurnCharacter[] },
+        characterId,
+        spells,
+        classId
+      )
+      if ("problem" in res) return { ok: false as const, reason: res.problem }
+      if (res.beat) {
+        await ports.store.mergeTurn({
+          turnId,
+          patchCharacters: [{ id: characterId, character: res.character }],
+          appendStory: [res.beat],
+          updatedAt: Date.now(),
+        })
+      }
+      return { ok: true as const, added: res.added, removed: res.removed, sheet: res.character.sheet }
+    })
+    if (applied.ok && applied.sheet && (applied.added.length > 0 || applied.removed.length > 0)) {
+      await ports.store.keepHero({ adventureId: turn.adventureId, characterId, sheet: applied.sheet })
+    }
+    return applied.ok ? { ok: true as const, added: applied.added, removed: applied.removed } : applied
+  }
+
   // A player takes a level their hero is owed, with their own choices for it. The engine checks them: what stops the
   // level comes back as `problems`, and nothing is written. The levelled sheet is kept as the hero's own, for the
   // adventures to come.
@@ -1114,6 +1146,7 @@ export function createAdventure(ports: GmPorts) {
     answerReaction,
     setStandingOrders,
     spendHitPointDice,
+    prepareRestSpells,
     levelUpHero,
     applyInventoryAction,
     applyTradeAction,

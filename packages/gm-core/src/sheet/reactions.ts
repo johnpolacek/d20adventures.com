@@ -52,7 +52,7 @@ import { floorInPlay } from "./floor-areas"
 import { areEnemies } from "./sides"
 import { attackReach, between, type Cover, coverBetween, type Floor, feetBetween, moveToward, opportunityAttackers, type Point, placedOf, pushed, type Standing, sizeOf, solidWallBetween, speedOf, stopShortFor, type Watcher, within } from "./space"
 import { cannotOpportunityAttackBySpell, cannotReactBySpell, endConcentration, sanctuaryWardOf, settleConcentration, withSpellEffect } from "./spell-effects"
-import { areasWalked, type RoundFact } from "./spell-rounds"
+import { areasForced, areasWalked, type RoundFact } from "./spell-rounds"
 import { type CastCost, castCost, castSpell, rollSave, spellsOf, withCastSpent } from "./spells"
 import { combatStatsOf } from "./stat-block"
 import { type Order, orderSchema, type ReactionId, reactionIds, type SpellEffect, type StandingOrders, type TurnEffect } from "./turn-effect"
@@ -1175,7 +1175,7 @@ export function moveWithReactions<T extends InPlay>(args: {
   roll: (sides: number) => number
   rules?: DeathRules
   lighting?: Lighting
-}): { characters: T[]; attacks: OpportunityAttackMade[]; stopped: boolean; told: RoundFact[]; walked: Point[]; hazards?: HazardRuntimeState } {
+}): { characters: T[]; attacks: OpportunityAttackMade[]; stopped: boolean; told: RoundFact[]; walked: Point[]; dragged?: { id: string; path: Point[] }[]; hazards?: HazardRuntimeState } {
   let characters = [...args.characters]
   let hazards: HazardRuntimeState | undefined
   let currentHazards: Partial<HazardRuntimeState> | undefined = args.hazards
@@ -1195,6 +1195,18 @@ export function moveWithReactions<T extends InPlay>(args: {
             (character.conditions ?? []).some((entry) => entry.id === "grappled" && entry.source === args.moverId)
         )
         .map((character) => character.id)
+  const dragTrails = new Map<string, Point[]>(
+    draggedIds.flatMap((id) => {
+      const pos = characters.find((c) => c.id === id)?.position
+      return pos ? ([[id, [pos]]] as const) : []
+    })
+  )
+  const draggedResult = (): { id: string; path: Point[] }[] | undefined => {
+    const out = [...dragTrails.entries()]
+      .filter(([, path]) => path.length > 1)
+      .map(([id, path]) => ({ id, path }))
+    return out.length ? out : undefined
+  }
   // Where the mover stood, then each point it reached: the story's record of the walk (../story/beats `MoveBeat`).
   const trail: Point[] = []
   for (const to of args.path) {
@@ -1223,7 +1235,10 @@ export function moveWithReactions<T extends InPlay>(args: {
       })
       characters = made.characters.map((character) => (character.id === attacker.id ? withReaction(character) : character))
       attacks.push({ attacker: attacker.id, blow: made.blow, reactions: made.reactions })
-      if (isDown(made.target)) return { characters, attacks, stopped: true, told, walked: trail, ...(hazards ? { hazards } : {}) }
+      if (isDown(made.target)) {
+        const dragged = draggedResult()
+        return { characters, attacks, stopped: true, told, walked: trail, ...(dragged ? { dragged } : {}), ...(hazards ? { hazards } : {}) }
+      }
     }
     // The step, through the areas and ground hazards that stay on the floor.
     const walked = areasWalked({
@@ -1248,18 +1263,41 @@ export function moveWithReactions<T extends InPlay>(args: {
     }
     const reached = moverNow().position
     if (reached) trail.push(reached)
-    if (isDown(moverNow())) return { characters, attacks, stopped: true, told, walked: trail, ...(hazards ? { hazards } : {}) }
+    if (isDown(moverNow())) {
+      const dragged = draggedResult()
+      return { characters, attacks, stopped: true, told, walked: trail, ...(dragged ? { dragged } : {}), ...(hazards ? { hazards } : {}) }
+    }
     if (reached && draggedIds.length) {
       const gap = between(reached, from)
       if (gap > 1e-6) {
         const moverSize = sizeOf(moverNow())
+        const beforeDrag = characters
         characters = characters.map((character) => {
           if (!draggedIds.includes(character.id) || !character.position) return character
           if (!(character.conditions ?? []).some((entry) => entry.id === "grappled" && entry.source === args.moverId)) return character
           const short = stopShortFor(moverSize, sizeOf(character))
           const at = gap <= short ? { ...from } : moveToward(reached, from, short).at
-          return { ...character, position: { x: Math.round(at.x * 100) / 100 + 0, y: Math.round(at.y * 100) / 100 + 0 } }
+          const nextPos = { x: Math.round(at.x * 100) / 100 + 0, y: Math.round(at.y * 100) / 100 + 0 }
+          const path = dragTrails.get(character.id)
+          if (path) path.push(nextPos)
+          return { ...character, position: nextPos }
         })
+        const draggedAreas = areasForced({
+          before: beforeDrag,
+          after: characters,
+          d20: args.d20,
+          roll: args.roll,
+          rules: args.rules,
+          floor: args.floor,
+          hazards: currentHazards,
+          encounterId: args.encounterId,
+        })
+        characters = draggedAreas.characters
+        told.push(...draggedAreas.told)
+        if (draggedAreas.hazards) {
+          hazards = draggedAreas.hazards
+          currentHazards = draggedAreas.hazards
+        }
       }
     }
   }
@@ -1282,6 +1320,7 @@ export function moveWithReactions<T extends InPlay>(args: {
     moverId: args.moverId,
     ask: (id, to, from, matters, text) => args.ask({ id, to, from, matters }, text),
   })
+  const dragged = draggedResult()
   return {
     characters: movedMonsters.characters as unknown as T[],
     attacks,
@@ -1292,6 +1331,7 @@ export function moveWithReactions<T extends InPlay>(args: {
       ...movedMonsters.reactions.map((r) => ({ character: r.by, spell: r.name, text: r.text })),
     ],
     walked: trail,
+    ...(dragged ? { dragged } : {}),
     ...(hazards ? { hazards } : {}),
   }
 }

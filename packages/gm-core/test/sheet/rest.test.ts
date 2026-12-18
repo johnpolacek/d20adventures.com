@@ -5,7 +5,9 @@ import { arcaneRecoveryOf } from "../../src/sheet/classes/wizard"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
 import { exhaustionOf } from "../../src/sheet/conditions"
 import { isStable, stable } from "../../src/sheet/death"
+import { raisedTo } from "../../src/sheet/milestone"
 import {
+  applyOfferedRestSpells,
   featureRecharge,
   hasLongRestBeat,
   hitDiceLeft,
@@ -15,7 +17,10 @@ import {
   partyRest,
   passHours,
   playersChooseHitDice,
+  prepareSpellsOnRest,
   restRefused,
+  restSpellOptions,
+  restSpellsOffered,
   shortRest,
   spendHitDice,
   spendOfferedHitDice,
@@ -300,4 +305,66 @@ test("Hit Point Dice are offered after a Short Rest beat, and refused in a fight
   for (const refused of [{ ...turn, mode: "combat" as const }, { ...turn, story: [] }, { ...turn, characters: [{ ...hurt, controlledBy: "ai" as const }] }]) {
     assert.ok("problem" in spendOfferedHitDice(refused, "thalbern", 1, falls(6)))
   }
+})
+
+test("SRD 5.2.1 prepared spell swapping on Long Rest (Cleric, Ranger, Wizard) and Short Rest (Wizard Memorize Spell)", () => {
+  // Milos (level 1 Cleric): may replace ANY prepared Cleric spells on a Long Rest, none on a Short Rest.
+  const milosSheet = sheet("welcome-to-kordavos/characters/milos-radan.json", 1)
+  const milosLong = restSpellOptions(milosSheet, "long")[0]
+  assert.ok(milosLong)
+  assert.equal(milosLong.classId, "cleric")
+  assert.equal(milosLong.maxSwaps, milosLong.prepared.length)
+  assert.equal(restSpellOptions(milosSheet, "short").length, 0)
+  const milosReplacement = milosLong.available.filter((id) => !milosLong.prepared.includes(id)).slice(0, 2)
+  assert.equal(milosReplacement.length, 2)
+  const milosNext = [...milosLong.prepared.slice(0, -2), ...milosReplacement]
+  const milosApplied = prepareSpellsOnRest(milosSheet, "long", milosNext)
+  assert.ok("sheet" in milosApplied)
+  if ("sheet" in milosApplied) assert.deepEqual(milosApplied.added, milosReplacement)
+
+  // Thalbern (level 1 Ranger): SRD 5.2.1 p. 59 lets a Ranger swap at most 1 prepared spell on a Long Rest.
+  const rangerSheet = sheet("the-midnight-summons/characters/thalbern.json", 1)
+  const rangerLong = restSpellOptions(rangerSheet, "long")[0]
+  assert.ok(rangerLong)
+  assert.equal(rangerLong.classId, "ranger")
+  assert.equal(rangerLong.maxSwaps, 1)
+  const rangerNew = rangerLong.available.filter((id) => !rangerLong.prepared.includes(id)).slice(0, 2)
+  assert.ok("sheet" in prepareSpellsOnRest(rangerSheet, "long", [rangerLong.prepared[0], rangerNew[0]]))
+  const tooMany = prepareSpellsOnRest(rangerSheet, "long", rangerNew)
+  assert.ok("problem" in tooMany)
+
+  // Lyra (Wizard): swaps any prepared spells from her spellbook on Long Rest, rejects spells outside her spellbook.
+  const lyraSheet = sheet("covert-cargo/characters/1749159962941.json", 1)
+  const lyraLong = restSpellOptions(lyraSheet, "long")[0]
+  assert.ok(lyraLong)
+  assert.equal(lyraLong.maxSwaps, lyraLong.prepared.length)
+  assert.ok(lyraLong.available.every((id) => (lyraSheet.spellbook ?? []).includes(id)))
+  const outsideBook = prepareSpellsOnRest(lyraSheet, "long", [...lyraLong.prepared.slice(0, -1), "shield"])
+  assert.ok("problem" in outsideBook)
+
+  // Level 5 Wizard: Memorize Spell offers swapping at most 1 spell from spellbook on a Short Rest.
+  const lyra5Sheet = raisedTo({ id: "lyra", name: "Lyra", type: "pc", controlledBy: "ai", sheet: lyraSheet, hitPoints: 6 }, 5).sheet!
+  const lyraShort = restSpellOptions(lyra5Sheet, "short")[0]
+  assert.ok(lyraShort)
+  assert.equal(lyraShort.maxSwaps, 1)
+  const intoSpell = lyraShort.available.find((id) => !lyraShort.prepared.includes(id))!
+  assert.ok(intoSpell)
+  const lyra5: Character = { id: "lyra", name: "Lyra", type: "pc", sheet: lyra5Sheet, hitPoints: 22 }
+  const shortTurn = { mode: "exploration" as const, story: [{ kind: "feature", name: "Short Rest", character: "lyra" }], characters: [lyra5] }
+  assert.ok(restSpellsOffered(shortTurn, "lyra"))
+  assert.equal(restSpellsOffered({ ...shortTurn, mode: "combat" }, "lyra"), undefined)
+  const memorized = applyOfferedRestSpells(shortTurn, "lyra", [...lyraShort.prepared.slice(0, -1), intoSpell])
+  assert.ok(!("problem" in memorized))
+  if (!("problem" in memorized)) {
+    assert.equal(memorized.beat?.name, "Memorize Spell")
+    assert.ok(memorized.character.sheet?.spells?.includes(intoSpell))
+    // Once Memorize Spell is recorded on this turn, it is not offered a second time on the same Short Rest.
+    const afterTurn = { ...shortTurn, story: [...shortTurn.story, memorized.beat!], characters: [memorized.character] }
+    assert.equal(restSpellsOffered(afterTurn, "lyra"), undefined)
+  }
+
+  // Bard (Ilya) and Fighter (Branka): cannot swap prepared spells on a Long Rest (SRD 5.2.1 Bard swaps on level-up only).
+  const ilyaSheet = sheet("welcome-to-kordavos/characters/ilya-veles.json", 1)
+  assert.equal(restSpellOptions(ilyaSheet, "long").length, 0)
+  assert.equal(restSpellOptions(branka.sheet!, "long").length, 0)
 })
