@@ -2,15 +2,15 @@
 name: daily-code-update
 description: >-
   Publish a daily D20 Adventures build update post (`content/updates/update-MM-DD-YYYY.md`)
-  from the previous day's git commits (excluding today), with verified GitHub and external
-  links, a custom 2172x724 sepia pen-and-ink header engraving, live Playwright screenshots
-  synced to S3, git commit/push, and X + Bluesky draft threads saved in Buffer for review.
-  Use when asked to publish yesterday's or a given day's daily code update.
+  covering every git commit since the last commit included in the previous update (regardless
+  of date), with verified GitHub and external links, a custom 2172x724 sepia pen-and-ink
+  header engraving, live Playwright screenshots synced to S3, git commit/push, and X + Bluesky
+  draft threads saved in Buffer for review. Use when asked to publish a daily code update.
 ---
 
 # Daily Code Update Workflow
 
-Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) for a completed Chicago calendar day (default: **yesterday**, never including commits from today), plus a matching Buffer **draft** thread on X and Bluesky for John to review.
+Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) covering every commit after the last commit included in the previous update post (regardless of date), plus a matching Buffer **draft** thread on X and Bluesky for John to review.
 
 ## Required Reading First
 
@@ -20,12 +20,12 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
 
 ## Step 1: Identify the Exact Commit Range
 
-- Target day defaults to **yesterday** in `America/Chicago` (`YYYY-MM-DD`, filename slug `update-MM-DD-YYYY.md`, title `Update MM-DD-YYYY`).
-- Find the last commit already covered by the previous update post (`content/updates/update-*.md` or `gameplay-*.md`), or start at `00:00:00` Chicago time of the target day.
-- End strictly before `00:00:00` Chicago time of the next day (`--before="<next-day> 00:00:00 -0600"` or `-0500` during CDT) so **zero commits from today** leak in.
+- Find the last commit SHA (`<prev-end-sha>`) already covered by the previous update post (`content/updates/update-*.md`, from its GitHub compare URL).
+- Encompass **every commit after `<prev-end-sha>` up to `HEAD`** regardless of date or midnight boundary so no commit is ever skipped or stranded between updates.
+- Name the post using the date of the latest commit covered (or the date John asks for): `YYYY-MM-DD`, filename slug `update-MM-DD-YYYY.md`, title `Update MM-DD-YYYY`.
 - Run:
   ```sh
-  git log <prev-end-sha>..HEAD --before="<next-day> 00:00:00 <tz>" --reverse --format="%h | %ci | %s"
+  git log <prev-end-sha>..HEAD --reverse --format="%h | %ci | %s"
   ```
 - Confirm both boundary SHAs are on `origin/main` (`git branch -r --contains <sha>`) so the GitHub compare link (`https://github.com/johnpolacek/d20adventures.com/compare/<start>...<end>`) resolves cleanly.
 - Group the commits into 4–6 plain-language bold categories (e.g., `**GM and Rules**`, `**Stage and Visuals**`, `**Desktop App and Site**`), matching `content/updates/update-11-30-2026.md`.
