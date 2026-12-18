@@ -88,7 +88,7 @@ export type RollBeat = {
   image?: string
   // An attack roll: who was attacked, whether a 20 made it a Critical Hit, the damage dice as they fell, and what the
   // target lost after its defenses. `dc` is then the target's Armor Class.
-  attack?: { target: string; critical?: true; damage?: { type: string; dice: number[]; sides?: number; bonus: number; total: number }[]; taken?: number }
+  attack?: { target: string; strike?: "arrow" | "slash" | "impact"; critical?: true; damage?: { type: string; dice: number[]; sides?: number; bonus: number; total: number }[]; taken?: number }
   // What a check or save hurt or healed: the dice as they fell and what each target lost or regained.
   harm?: { target: string; kind: "damage" | "healing"; dice: number[]; sides?: number; bonus: number; type?: string; amount: number }[]
   // The conditions a check or save gave, or ended, and for whom.
@@ -108,7 +108,7 @@ export type RollBeat = {
 // Action (Second Wind, Bardic Inspiration), or a spell cast that asks for no spell attack (Magic Missile, Healing
 // Word, a spell its targets save against, a utility spell). `text` says it in a sentence, for every reader that knows
 // no more of it. `harm` is what it hurt or healed, with the dice.
-export type FeatureBeat = { kind: "feature"; by: StoryBy; character: string; name: string; text: string; target?: string; spell?: string; place?: string; harm?: RollBeat["harm"] }
+export type FeatureBeat = { kind: "feature"; by: StoryBy; character: string; name: string; text: string; target?: string; spell?: string; place?: string; point?: { x: number; y: number }; targets?: string[]; harm?: RollBeat["harm"] }
 // The player's own words, before the GM wrote them into the story.
 export type ReplyBeat = { kind: "reply"; by: StoryBy; character: string; text: string }
 // A walk the engine made, with no words: where the character stood, then each point of the path to where they
@@ -167,6 +167,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     attack: z
       .object({
         target: id,
+        strike: z.enum(["arrow", "slash", "impact"]).optional(),
         critical: z.literal(true).optional(),
         damage: z.array(z.object({ type: z.string(), dice: z.array(z.number()), sides: z.number().optional(), bonus: z.number(), total: z.number() })).optional(),
         taken: z.number().optional(),
@@ -181,7 +182,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     deathSave: z.object({ successes: z.number(), failures: z.number(), fate: z.enum(["revived", "stable", "dead"]).optional() }).optional(),
   }),
   z.object({ kind: z.literal("reply"), by, character: id, text: z.string() }),
-  z.object({ kind: z.literal("feature"), by, character: id, name: z.string(), text: z.string(), target: id.optional(), spell: id.optional(), place: id.optional(), harm: harmSchema.optional() }),
+  z.object({ kind: z.literal("feature"), by, character: id, name: z.string(), text: z.string(), target: id.optional(), spell: id.optional(), place: id.optional(), point: z.object({ x: z.number(), y: z.number() }).optional(), targets: z.array(id).optional(), harm: harmSchema.optional() }),
   z.object({ kind: z.literal("move"), by, character: id, path: z.array(z.object({ x: z.number(), y: z.number() })).min(2), teleport: z.literal(true).optional(), pace: z.enum(PACES).optional() }),
 ])
 export const storySchema = z.array(storyBeatSchema)

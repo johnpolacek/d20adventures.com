@@ -59,6 +59,7 @@ export const storyValidator = v.array(
       attack: v.optional(
         v.object({
           target: v.string(),
+          strike: v.optional(v.union(v.literal("arrow"), v.literal("slash"), v.literal("impact"))),
           critical: v.optional(v.literal(true)),
           damage: v.optional(v.array(v.object({ type: v.string(), dice: v.array(v.number()), sides: v.optional(v.number()), bonus: v.number(), total: v.number() }))),
           taken: v.optional(v.number()),
@@ -81,7 +82,7 @@ export const storyValidator = v.array(
     }),
     v.object({ kind: v.literal("reply"), by, character: v.string(), text: v.string() }),
     // A class feature used with a Bonus Action, which the engine applied.
-    v.object({ kind: v.literal("feature"), by, character: v.string(), name: v.string(), text: v.string(), target: v.optional(v.string()), spell: v.optional(v.string()), place: v.optional(v.string()), harm: v.optional(harm) }),
+    v.object({ kind: v.literal("feature"), by, character: v.string(), name: v.string(), text: v.string(), target: v.optional(v.string()), spell: v.optional(v.string()), place: v.optional(v.string()), point: v.optional(v.object({ x: v.number(), y: v.number() })), targets: v.optional(v.array(v.string())), harm: v.optional(harm) }),
     // A walk the engine made: where the character stood, then the path to where they stopped, in feet.
     v.object({ kind: v.literal("move"), by, character: v.string(), path: v.array(v.object({ x: v.number(), y: v.number() })), teleport: v.optional(v.literal(true)), pace: v.optional(oneOf(PACES)) })
   )

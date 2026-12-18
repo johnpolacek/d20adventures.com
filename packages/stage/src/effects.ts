@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { weaponTrace, type WeaponStyle } from "./weapon-traces"
 import type { TierName } from "./quality"
 import {
   createAuraVeil,
@@ -66,6 +67,9 @@ export interface EffectEnd {
   id?: string
   // At a figure's hand, as it casts, and not its chest: a ray starts there and not out in front of it.
   hand?: boolean
+  track?: (point: THREE.Vector3) => void
+  contact?: () => void
+  weapon?: WeaponStyle
   source?: () => THREE.Vector3 | null
   floor?: number
   // A cast member’s height above the floor, so a seal can clear their face.
@@ -299,6 +303,11 @@ export class Effects {
   async play(kind: EffectKind, from: EffectEnd, to: EffectEnd | undefined, element?: Element, shot?: Shot, signature?: SpellSignature): Promise<void> {
     if (this.disposed) return
     const base = this.playBase(kind, from, to, element, shot, signature)
+    if (from.weapon && to && kind !== "arrow") {
+      const trace = weaponTrace(from.weapon, from, to)
+      await Promise.all([base, this.add(0.46, [trace.mesh], t => trace.update(t))])
+      return
+    }
     if (!signature || signature.motion === "scan" || signature.motion === "darts") return base
     const target = { ...(to ?? from), floor: to?.floor ?? from.floor ?? 0 }
     const traces = spellTraces(signature, from, target, element ?? "arcane", this.host.camera, this.tier === "mobile")
@@ -317,6 +326,7 @@ export class Effects {
   private async playBase(kind: EffectKind, from: EffectEnd, to: EffectEnd | undefined, element: Element | undefined, shot: Shot | undefined, signature?: SpellSignature): Promise<void> {
     if (this.disposed) return
     const target = { ...(to ?? from), floor: to?.floor ?? from.floor ?? 0 }
+    if (kind !== "arrow" && kind !== "bolt" && kind !== "beam" && kind !== "slash") target.contact?.()
     const stone = element === "nature" && signature?.mark === "mountain"
     const flies = kind === "arrow" ? shot : undefined
     const panAt = kind === "arrow" || kind === "bolt" || kind === "aura" || kind === "sparkles" ? from.at : target.at
@@ -347,7 +357,10 @@ export class Effects {
         await this.sparkles(target, element)
         return
       case "slash":
-        await this.slash(target, element)
+        if (from.weapon === "stab" || from.weapon === "claw" || from.weapon === "heavy") {
+          target.contact?.()
+          await this.impact(target, element, from.weapon === "heavy" ? 1.22 : 0.56)
+        } else await this.slash(target, element)
         return
       case "impact":
         await this.impact(target, element)
@@ -499,8 +512,14 @@ export class Effects {
     const spin = body.getObjectByName("spin")
     const p = new THREE.Vector3()
     const ahead = new THREE.Vector3()
+    const trail = from.weapon ? weaponTrace(from.weapon, from, to, kind === "arrow" ? undefined : kind) : null
+    if (trail) body.add(trail.mesh)
+    trail?.mesh.position.set(0, 0, 0)
+    trail?.mesh.rotation.set(0, 0, 0)
     const flight = this.add(Math.max(0.2, d / speed), objects, (t) => {
+      trail?.update(t)
       pointAt(t, p)
+      from.track?.(p)
       body.position.copy(p)
       pointAt(Math.min(1, t + 0.02), ahead)
       if (ahead.distanceToSquared(p) > 1e-6) body.lookAt(ahead)
@@ -509,6 +528,7 @@ export class Effects {
     })
     return flight.then((outcome) => {
       if (outcome === "cancelled") return
+      to.contact?.()
       this.host.event?.({ type: "effect", kind: "arrow", element, phase: "land", struck: !!to.id, ...this.soundPosition(to.at), ...(kind === "stone" || kind === "knife" ? { shot: kind } : {}) })
       return this.impact(to, element, kind === "arrow" ? 0.6 : 0.5)
     })
@@ -570,6 +590,7 @@ export class Effects {
         if (!landed) at.copy(target.source?.() ?? target.at)
         pop.update({ time: s, progress: impact, intensity: s < arrival ? 0 : 1.8 })
         if (!landed && s >= arrival) {
+          target.contact?.()
           if (target.id) this.host.hit(target.id, pal.light, 0.75)
           this.host.event?.({ type: "effect", kind: "bolt", element, phase: "land", struck: !!target.id, ...this.soundPosition(at) })
         }
@@ -580,6 +601,7 @@ export class Effects {
         const u = THREE.MathUtils.clamp((s - release - delay) / (flight - delay), 0, 1)
         const t = progress(u)
         const p = pointAt(t, head.mesh.position)
+        if (head === darts[0].head && s <= arrival) from.track?.(p)
         // The derivative of the same quadratic the ribbon draws, including the final turn into the mark.
         ahead.subVectors(end, start).addScaledVector(bend, 4 * (1 - 2 * t)).add(p)
         head.mesh.lookAt(ahead)
@@ -765,6 +787,7 @@ export class Effects {
       (t, _dt, self) => {
         const s = t * D
         pointAt(t, p)
+        from.track?.(p)
         headOrb.mesh.position.copy(p)
         headOrb.update({ time: s, progress: t, intensity: 1.65 * (1 - 0.15 * t) })
 
@@ -823,6 +846,7 @@ export class Effects {
     return flight.then((outcome) => {
       if (outcome === "cancelled") return
       this.host.event?.({ type: "effect", kind: "bolt", element, phase: "land", struck: !!to.id, ...this.soundPosition(to.at) })
+      to.contact?.()
       return this.burst(to, element, 0.62)
     })
   }
@@ -1126,6 +1150,7 @@ export class Effects {
         if (!struck && head >= 1) {
           struck = true
           if (!this.beforeVfx) this.host.impact?.({ worldPos: b, duration: 0.32, shockwave: 0.18, flash: 0.12, chroma: 0.0016, colorB: pal.core })
+          to.contact?.()
           if (to.id) this.host.hit(to.id, color, 0.9)
         }
       },
@@ -1807,6 +1832,11 @@ export class Effects {
   }
 
   // Sweeping tapered blade slash (adapted from The Lost Storm effect-shapes.ts slashMesh, MIT).
+  deflect(from: EffectEnd, at: EffectEnd) {
+    const sparks = weaponTrace("block", from, at)
+    return this.add(0.46, [sparks.mesh], t => sparks.update(t))
+  }
+
   private slash(at: EffectEnd, element?: Element) {
     const color = effectColor(element, "steel")
     const arc = createSlashArc(color, { reach: 0.92 })
@@ -1828,6 +1858,7 @@ export class Effects {
         this.lamp(self, at.at, color, 1.8 * (1 - t))
         if (!struck && t > 0.35) {
           struck = true
+          at.contact?.()
           if (at.id && !this.beforeVfx) this.host.impact?.({ worldPos: at.at, duration: 0.23, shockwave: 0.14, flash: 0.08, chroma: 0.0012, colorB: color })
           if (at.id) this.host.hit(at.id, element ? color : COLORS.blood, 1)
         }

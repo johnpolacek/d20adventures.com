@@ -77,3 +77,13 @@ test("every SRD spell resolves to a known visual and element", () => {
     assert.ok(!effect.element || ELEMENTS.includes(effect.element), id)
   }
 })
+
+test("the story preserves an empty aiming point, separate from everyone caught in the blast", () => {
+  const [beat] = castBeats({ step: "roll" }, { id: "lyra", name: "Lyra" }, spellById.get("fireball")!, {
+    characters: [], targets: ["one", "two"], harm: [], conditions: [], facts: [], saves: [],
+  }, {}, "casts", undefined, { aim: { x: 56, y: 2 } })
+  assert.equal(beat.kind, "feature")
+  assert.deepEqual(beat.point, { x: 56, y: 2 })
+  assert.deepEqual(beat.targets, ["one", "two"])
+  assert.deepEqual(storyBeatSchema.parse(beat), beat)
+})

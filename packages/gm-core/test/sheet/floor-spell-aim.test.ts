@@ -219,6 +219,8 @@ test("aimed spell targets encode/decode cleanly and resolve exact coordinates in
   // castInSpace resolves Fireball at the exact empty coordinate (56, 0) with no named creature, sparing ally at (30, 0).
   const cast = castInSpace({ spell: fireball, caster: lyra, everyone, named: [], floor: open, aimAt: decoded?.at })
   assert.equal(cast.measured, true)
+  assert.deepEqual(cast.aim, { x: 56, y: 0 })
+  assert.equal(cast.at, undefined)
   assert.equal(cast.problem, undefined)
   assert.deepEqual(cast.targets, ["foeA", "foeB"])
 

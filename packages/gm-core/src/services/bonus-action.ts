@@ -129,7 +129,7 @@ export async function useBonus(args: {
   })
   return {
     characters: kept.characters,
-    beats: [...quickBeats, ...reacted, ...castBeats(args.by, actor, spell, cast, args.names), ...kept.saves.map((save) => concentrationBeat(args.by, save, args.names))],
+    beats: [...quickBeats, ...reacted, ...castBeats(args.by, actor, spell, cast, args.names, "casts", undefined, spaced), ...kept.saves.map((save) => concentrationBeat(args.by, save, args.names))],
     fact: [...(priced ? [priced.fact] : []), `${actor.name} casts ${spell.name} as a Bonus Action.`, ...cast.facts, ...paidFacts].join(" "),
   }
 }

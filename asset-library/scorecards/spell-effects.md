@@ -2,7 +2,7 @@
 
 All 339 SRD spells have an authored cast and a playable card in **Asset Library → Effects**. Previously 14 had explicit directions and 325 used a rule based on damage, healing or school. The 11 base effects are still available separately.
 
-A spell combines a base effect, palette, movement, drawing and stroke count. Magic Missile, Detect Magic and Identify keep their dedicated travel animations. The art shows the instant of casting. A wall, a summoned creature or a change of form is represented by a brief effect. The spell rules govern what persists.
+A spell combines a base effect, palette, movement, drawing and stroke count. Magic Missile, Detect Magic and Identify keep their dedicated travel animations. The studio cards show the instant of casting. [Combat preview](../README.md#combat-preview) also shows lasting walls, wards, fields and summoning marks. In play the rules decide when each one ends. Summons use a floating spell emblem, including when no figure is available.
 
 ## Visual review
 

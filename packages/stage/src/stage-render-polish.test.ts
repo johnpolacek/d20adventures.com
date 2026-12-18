@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import * as THREE from "three"
+import { CombatCamera } from "./combat-camera"
 import { stereoPan } from "./effects"
 import { disposePropObject } from "./hand-props"
 import { createRand } from "./kit/rng"
@@ -685,7 +686,7 @@ test("jolts decay with trauma squared, add smooth roll and restore the lens even
   const shared = createShared()
   const poses: THREE.Quaternion[] = []
   const stage = Object.assign(Object.create(Stage.prototype), {
-    motion: true, camera, shared, cam: {}, roll: 0, jolts: [], scratchQ: new THREE.Quaternion(),
+    motion: true, camera, shared, cam: {}, combatCamera: new CombatCamera(), roll: 0, jolts: [], scratchQ: new THREE.Quaternion(),
     render: () => { poses.push(camera.quaternion.clone()) },
   })
   stage.jolt(1, 0.5)

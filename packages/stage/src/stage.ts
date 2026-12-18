@@ -1,3 +1,6 @@
+import { MagicLayer, type LastingMagic } from "./lasting-magic"
+import { CombatCamera } from "./combat-camera"
+import type { WeaponStyle } from "./weapon-traces"
 import type { SpellSignature } from "./spell-traces"
 import * as THREE from "three"
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js"
@@ -8,7 +11,7 @@ import { type ActiveTakeMove, CameraController } from "./camera-controller"
 import { ScreenCurtain } from "./curtain"
 import { HandPropCoordinator } from "./hand-props"
 import { pickInspectShot } from "./inspect-view"
-import { type BodyAct, type EffectEnd, type EffectEvent, type EffectKind, Effects, type Element, type PropKind, propMesh, type Shot, type SoundCue, stereoPan } from "./effects"
+import { type BodyAct, type EffectEnd, type EffectEvent, type EffectKind, effectColor, Effects, type Element, type PropKind, propMesh, type Shot, type SoundCue, stereoPan } from "./effects"
 import type { CrowdLibrary, CrowdLibraryMeta } from "./figures/cards"
 import { SLUNG } from "./figures/clips"
 import type { FigureCondition } from "./figures/conditions"
@@ -253,6 +256,20 @@ export class Stage {
   // Cast members as rigged 3D figures, in place of their standees while the `figures` flag is on.
   readonly models: Models
   readonly effects: Effects
+  private readonly magic: MagicLayer
+  private readonly combatCamera = new CombatCamera()
+  private orbiting = false
+  setMagic(spells: readonly LastingMagic[]) {
+    if (!this.lifecycle.isDisposed) this.magic.sync(spells)
+  }
+  private effectFloor(x: number, z: number) {
+    let near = Infinity, height = 0
+    for (const member of this.cast) {
+      const d = Math.hypot(member.x - x, member.z - z)
+      if (d < near) { near = d; height = member.y ?? 0 }
+    }
+    return this.floor.sample(x, z, height, 0.6, 1.5)?.y ?? height
+  }
   readonly cast: CastMember[]
   controls: OrbitControls | null = null
   readonly sun: THREE.DirectionalLight
@@ -660,7 +677,8 @@ export class Stage {
       impact: (pulse) => this.pipeline?.impact.trigger(pulse),
       camera: this.camera,
     })
-    this.effects.group.add(this.models.plumes)
+    this.magic = new MagicLayer(id => this.isOnStage(id) ? this.castAt(id) : undefined, (x, z) => this.effectFloor(x, z))
+    this.effects.group.add(this.models.plumes, this.magic.group)
     this.world.add(this.effects.group)
     if (!PEOPLE_STILL) this.shadowCache.addMovingRoot(this.crowd.group)
     this.shadowCache.setStaticHooks(
@@ -720,7 +738,7 @@ export class Stage {
       this.sky.onBeforeRender = () => { if (timer.active === "scene") timer.switchTo("sky") }
       this.sky.onAfterRender = () => { if (timer.active === "sky") timer.switchTo("scene") }
     }
-    this.pipeline.attachVfx(this.effects.group, () => this.effects.hasActive() || this.models.plumes.children.length > 0)
+    this.pipeline.attachVfx(this.effects.group, () => this.effects.hasActive() || this.magic.group.children.length > 0 || this.models.plumes.children.length > 0)
     for (const mesh of this.statics) {
       if ((mesh.material as THREE.Material).userData.vfxSoftDepth) this.pipeline.softSet.push(mesh)
     }
@@ -798,9 +816,12 @@ export class Stage {
     c.rotateSpeed = 0.5
     c.zoomSpeed = 0.8
     c.addEventListener("start", () => {
+      this.orbiting = true
+      this.combatCamera.clear()
       this.cam.onOrbitStart()
       c.minPolarAngle = 0
     })
+    c.addEventListener("end", () => { this.orbiting = false })
     this.controls = c
   }
 
@@ -1651,6 +1672,12 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       kick += j.punch * PUNCH_ZOOM * (t < PUNCH_RISE ? t / PUNCH_RISE : Math.exp(-(t - PUNCH_RISE) / (LEGACY_DECAY * 0.8)))
     }
     this.jolts.length = write
+    if (this.motion && !this.cam.tripod && !this.orbiting) {
+      this.combatCamera.step(dt, this.camera)
+      yaw += this.combatCamera.yaw
+      pitch += this.combatCamera.pitch
+      kick += this.combatCamera.kick
+    } else this.combatCamera.clear()
     if (!roll && !yaw && !pitch && !kick) return this.render()
     this.scratchQ.copy(this.camera.quaternion)
     const zoom = this.camera.zoom
@@ -2442,6 +2469,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.effectTimers.tick(held)
       this.effects.update(held)
     }
+    this.magic.update(this.motion ? held : 0, this.camera)
     this.pipeline.impact.reducedMotion = !this.motion || this.tier === "mobile"
     this.scenery?.update(this.motion ? dt : 0)
     this.pipeline.impact.update(this.motion ? held : 0, this.camera)
@@ -2715,10 +2743,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   private hoverHalo: { mesh: THREE.Mesh; texture: THREE.CanvasTexture; mat: THREE.MeshBasicMaterial } | null = null
   // The cast member under a canvas point (CSS px), if any.
   // The ground point under a canvas point (CSS px), on the y = 0 plane.
-  groundAt(x: number, y: number) {
+  groundAt(x: number, y: number, floor = 0) {
     const ndc = new THREE.Vector2((x / this.canvas.clientWidth) * 2 - 1, -(y / this.canvas.clientHeight) * 2 + 1)
     this.ray.setFromCamera(ndc, this.camera)
-    const hit = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3())
+    const hit = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -floor), new THREE.Vector3())
     return hit && hit.distanceTo(this.camera.position) < 400 ? { x: hit.x, z: hit.z } : null
   }
   // How far a cast member can walk toward a point in a straight line: stops at the first solid footprint or at `budget`
@@ -2758,7 +2786,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   private endOf(ref: string | [number, number]): EffectEnd {
     if (typeof ref === "string" && this.cast.some((c) => c.id === ref)) return this.chest(ref)
     const p = this.point(ref)
-    return { at: new THREE.Vector3(p.x, 1, p.z) }
+    const floor = this.effectFloor(p.x, p.z)
+    return { at: new THREE.Vector3(p.x, floor + 1, p.z), floor }
   }
   // An attack or spell from one cast member at another, or at a place, or about themselves with no target. A miss lands
   // beside the target and strikes nobody. Resolves when it has played. With motion off it does not play.
@@ -2772,11 +2801,23 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     from: string,
     to?: string | [number, number],
     element?: Element,
-    { miss = false, outcome, using, darts, signature }: { miss?: boolean; outcome?: "crit" | "fumble"; using?: string; darts?: string[]; signature?: SpellSignature } = {}
+    { miss = false, outcome, using, darts, signature, blocked, cinematic = true, onContact, onRelease, victims, gentle }: {
+      miss?: boolean
+      outcome?: "crit" | "fumble"
+      using?: string
+      darts?: string[]
+      signature?: SpellSignature
+      blocked?: boolean
+      cinematic?: boolean
+      onContact?: (id: string) => void
+      onRelease?: () => void
+      victims?: string[]
+      gentle?: boolean
+    } = {}
   ): Promise<void> {
     if (!this.motion) return
     const gen = this.effectGen
-    const kinds = movesFor(kind, using)
+    const kinds = movesFor(signature && (kind === "impact" || kind === "slash") ? "bolt" : kind, using)
     const move = this.models.moveFor(from, kinds)
     const toward = typeof to === "string" ? (this.cast.some((c) => c.id === to) ? this.castAt(to) : undefined) : to ? this.point(to) : undefined
     const lands = move ? this.models.act(from, move, toward) : null
@@ -2785,18 +2826,48 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       const ok = await this.effectTimers.wait(lands)
       if (!ok || this.effectGen !== gen || this.lifecycle.isDisposed) return
     }
-    if (miss && typeof to === "string") {
-      const dodge = this.models.moveFor(to, "dodge")
-      if (dodge) {
-        this.models.act(to, dodge, this.castAt(from))
-        this.body(to, "dodge")
-      }
+    if (miss && typeof to === "string" && to !== from) {
+      const toward = this.castAt(from)
+      const dodge = this.models.moveFor(to, "dodge") ?? "Sidestep"
+      if (blocked) {
+        if (this.models.act(to, "Block", toward) === null) this.models.hit(to, "#a9dfff", 0.3)
+      } else if (this.models.act(to, dodge, toward) !== null) this.body(to, "dodge")
     }
     const crit = !miss && outcome === "crit" && typeof to === "string" && to !== from
     if (crit) this.reeling.set(to, from)
     // A figure that casts a sling lets fly a stone where an arrow would fly, and one that throws, a knife.
-    const shot = move !== null && SLUNG[move] !== undefined ? "stone" : kinds[0] === "throw" ? "knife" : undefined
-    await this.fire(kind, from, to, element, { miss, shot, cast: move !== null && !WEAPON_MOVES.includes(kinds[0]), darts, signature })
+    const shot = using === "Sling" || (move !== null && SLUNG[move] !== undefined) ? "stone" : kinds[0] === "throw" ? "knife" : undefined
+    const weapon: WeaponStyle | undefined = !WEAPON_MOVES.includes(kinds[0]) ? undefined : move === "Claw" || using === "Claw" ? "claw"
+      : kind === "impact" && kinds[0] === "melee" ? "blunt" : kinds[0]
+    const contact = (end: EffectEnd) => {
+      if (miss && blocked) {
+        void this.effects.deflect(this.chest(from), end)
+        if (cinematic) this.jolt(0.16, 0.12)
+        return
+      }
+      if (cinematic && (crit || kind === "burst")) {
+        this.combatCamera.follow(end.at, crit ? "crit" : "blast")
+        if (crit && !this.waiting) {
+          this.jolt(0.38, 0.34)
+          this.hold(0.075)
+          this.slow = Math.min(0.36, SLOW.max)
+        }
+      }
+      if (miss) return
+      if (end.id) onContact?.(end.id)
+      for (const id of victims ?? []) {
+        if (id === end.id || !this.isOnStage(id)) continue
+        this.hit(id, effectColor(element), 0.85)
+        this.body(id, "struck")
+        onContact?.(id)
+      }
+      if (victims?.length) this.landed()
+    }
+    onRelease?.()
+    await this.fire(kind, from, to, element, {
+      miss, shot, cast: move !== null && !weapon, darts, signature, weapon, contact, blocked, gentle,
+      track: cinematic ? point => this.combatCamera.follow(point, "flight") : undefined,
+    })
     if (crit) this.reeling.delete(to)
     if (this.effectGen !== gen || this.lifecycle.isDisposed) return
     const stumble = miss && outcome === "fumble" ? this.models.moveFor(from, "stumble") : null
@@ -2816,19 +2887,25 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
   private fire(
     kind: EffectKind, from: string, to: string | [number, number] | undefined, element: Element | undefined,
-    { miss, shot, cast, darts, signature }: { miss: boolean; shot?: Shot; cast: boolean; darts?: string[]; signature?: SpellSignature }
+    { miss, shot, cast, darts, signature, weapon, track, contact, blocked, gentle }: {
+      miss: boolean; shot?: Shot; cast: boolean; darts?: string[]; signature?: SpellSignature
+      weapon?: WeaponStyle; track?: EffectEnd["track"]; contact: (end: EffectEnd) => void; blocked?: boolean; gentle?: boolean
+    }
   ): Promise<void> {
     // A spell a figure has just cast flies from the hand it cast with.
     const aim = to === undefined ? undefined : this.endOf(to).at
-    const hand = cast && aim && (kind === "bolt" || kind === "beam") ? this.models.handAt(from, aim) : null
+    const hand = aim && ((cast && (kind === "bolt" || kind === "beam")) || kind === "arrow") ? this.models.handAt(from, aim) : null
     const start: EffectEnd = hand ? { at: hand, id: from, hand: true, floor: this.member(from).y ?? 0 } : this.chest(from)
+    start.weapon = weapon
+    start.track = track
     if (darts) {
       const marks = darts.filter((id) => this.isOnStage(id)).map((id) => this.chest(id, true))
+      for (const mark of marks) mark.contact = () => contact(mark)
       return this.effects.magicMissile(start, marks, element)
     }
     if (cast && (kind === "sense" || kind === "inspect")) start.source = () => this.models.handAt(from, aim ?? start.at)
     let end = to === undefined ? undefined : this.endOf(to)
-    if (end && miss) {
+    if (end && miss && !blocked) {
       const away = end.at.clone().sub(start.at).setY(0)
       const side = new THREE.Vector3(away.z, 0, -away.x).normalize()
       end = {
@@ -2840,7 +2917,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
           .setY((end.floor ?? 0) + (end.at.y - (end.floor ?? 0)) * 0.8),
       }
     }
-    return this.effects.play(kind, start, end, element, shot, signature)
+    const target = end ?? this.chest(from)
+    if (blocked || gentle || (to === undefined && signature !== undefined)) target.id = undefined
+    target.contact = () => contact(target)
+    return this.effects.play(kind, start, target, element, shot, signature)
   }
   // An object in a cast member's hand, handed to another when there is a receiver. As a film shows it, with no flight
   // through the air: the giver holds it out, the camera cuts to the receiver with it in their hand, and they bring it
@@ -2879,16 +2959,17 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   hit(id: string, color = "#ff5a3c", strength = 1) {
     if (!this.models.active(id)) return this.standees.hit(id, color, strength)
     const from = this.reeling.get(id)
-    const reel = from ? this.models.moveFor(id, "reel") : null
     this.reeling.delete(id)
-    this.models.hit(id, color, strength, !reel)
-    if (reel && from) this.models.act(id, reel, this.castAt(from))
+    const reeled = from && this.models.act(id, this.models.moveFor(id, "reel") ?? "Reel", this.castAt(from)) !== null
+    this.models.hit(id, color, from ? 1.4 : strength, !reeled)
   }
   clearEffects() {
     this.effectGen++
     this.effectTimers.clear()
     this.reeling.clear()
-    this.slow = 0
+    this.slow = this.stop = 0
+    this.combatCamera.clear()
+    this.jolts.length = 0
     this.effects.clear()
     this.pipeline.impact.reset()
   }
@@ -3126,6 +3207,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.crowd.dispose()
     this.standees.dispose()
     this.models.dispose()
+    this.magic.sync([])
     this.effects.dispose()
     this.coinMesh?.geometry.dispose()
     this.materials.dispose()

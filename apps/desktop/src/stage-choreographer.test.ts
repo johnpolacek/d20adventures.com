@@ -884,3 +884,39 @@ test("a spell attack uses its rules visual and target once, even with a differen
     assert.equal(stageEffects([{ text: "", beats: [beat] }], undefined, () => 0).size, 0)
   }
 })
+
+test("a weapon roll plays once and drops the defeated figure at contact", async () => {
+  const { stage, down } = mockStage()
+  const calls: Parameters<typeof stage.effect>[] = []
+  stage.effect = async (...args) => { calls.push(args) }
+  const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
+  const roll = {
+    kind: "roll", by: { step: "roll" }, character: "branka", name: "Branka", check: "Longbow", total: 22, natural: 20, dc: 12,
+    success: true, attack: { target: "owlbear", strike: "arrow", critical: true },
+  } as const
+  const paragraphs = [{ text: "", beats: [roll] }]
+  const staged = stageEffects(paragraphs, undefined, () => 0)
+  const exits = new Map([["owlbear", { run: false, speed: 2.4, at: 0, s: 0 }]])
+  try {
+    const snap = baseSnapshot({ staged, paragraphs, exits, castOf: id => id })
+    c.sync(snap)
+    c.sync(snap)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    assert.equal(calls.length, 1)
+    assert.deepEqual(calls[0].slice(0, 3), ["arrow", "branka", "owlbear"])
+    assert.equal(calls[0][4]?.outcome, "crit")
+    assert.ok(!down.has("owlbear"))
+    calls[0][4]?.onContact?.("owlbear")
+    assert.ok(down.has("owlbear"))
+  } finally { c.dispose() }
+})
+
+test("Fireball uses the chosen floor point and only reacts on creatures that took damage", () => {
+  const feature: FeatureBeat = { kind: "feature", by: { step: "roll" }, character: "lyra", name: "Fireball", spell: "fireball",
+    text: "Flames rise.", point: { x: 30, y: -5 }, targets: ["one", "two"],
+    harm: ["one", "two"].map((target, i) => ({ target, amount: i ? 0 : 4, kind: "damage", dice: [], bonus: 0 })) }
+  const fx = stageEffects([{ text: "", beats: [feature] }], undefined, () => 0).get(0)![0]
+  assert.equal(fx.beat.target, undefined)
+  assert.ok(fx.point![0] > 9 && fx.point![1] < 0)
+  assert.deepEqual(fx.victims, ["one"])
+})

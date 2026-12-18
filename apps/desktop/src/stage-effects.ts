@@ -1,5 +1,6 @@
 import type { ActionBeat, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
-import { rolledSpellId, spellVisualEffect } from "@d20/gm-core/story/spell-visual"
+import { metres } from "@d20/gm-core/sheet/space"
+import { rolledSpellId, spellDirection, spellVisualEffect } from "@d20/gm-core/story/spell-visual"
 import type { StagedEffectEntry } from "./stage-choreographer"
 
 // What labelled paragraphs do on stage: effects and objects, each played once when its paragraph is first read.
@@ -93,8 +94,19 @@ export function stageEffects(
       const place = effect.kind === "sense" && viewers && !viewers.has(beat.character) ? undefined : beat.place
       // Magic Missile records one damage roll per dart, in order. A split cast has no single target to frame.
       const darts = beat.spell === "magic-missile" ? beat.harm?.map((roll) => roll.target) ?? (beat.target ? [beat.target, beat.target, beat.target] : []) : undefined
-      const action: ActionBeat = { kind: "action", by: beat.by, actor: beat.character, text: beat.text, target: beat.target ?? darts?.[0], effect }
-      add(at, at, { key: `${turn?._id}:${replies.get(i) ?? i}:fx`, beat: action, place, spell: beat.spell, darts, effect: true, miss: false, using: beat.name })
+      const direction = spellDirection(beat.spell)
+      const point: [number, number] | undefined = beat.point && (effect.kind !== "sense" || !viewers || viewers.has(beat.character))
+        ? [metres(beat.point.x), metres(beat.point.y)] : undefined
+      const targets = beat.targets ?? (beat.target ? [beat.target] : [])
+      const target = direction?.aim === "self" || point ? undefined : darts?.[0] ?? targets[0]
+      const action: ActionBeat = { kind: "action", by: beat.by, actor: beat.character, text: beat.text, target, effect }
+      const victims = new Set((beat.harm ?? []).filter(h => h.kind === "damage" && h.amount > 0).map(h => h.target))
+      for (let n = i + 1; n < all.length; n++) {
+        const save = all[n].beat
+        if (save.kind !== "roll" || save.attack || save.concentration || rolledSpellId(save.spell) !== beat.spell) break
+        for (const h of save.harm ?? []) if (h.kind === "damage" && h.amount > 0) victims.add(h.target)
+      }
+      add(at, at, { key: `${turn?._id}:${replies.get(i) ?? i}:fx`, beat: action, place, point, targets, victims: [...victims], spell: beat.spell, darts, effect: true, miss: false, using: beat.name })
       continue
     }
     if (beat.kind !== "action") continue
@@ -105,24 +117,30 @@ export function stageEffects(
     const spell = roll?.attack ? rolledSpellId(roll.spell) : undefined
     const effect = spellVisualEffect(spell)
     let action = beat
+    if (roll?.attack && !roll.spell) {
+      if (shown.has(roll)) continue
+      shown.add(roll)
+      const kind = beat.effect?.kind === "arrow" ? "arrow" : roll.attack.strike
+      action = { ...beat, target: roll.attack.target, effect: kind ? { ...beat.effect, kind } : beat.effect }
+    }
     if (roll?.attack && effect) {
       if (shown.has(roll)) continue
       shown.add(roll)
       action = { ...beat, effect, target: roll.attack.target }
     }
-    const index = spell && roll ? attacks.get(roll) ?? i : i
+    const index = roll?.attack ? attacks.get(roll) ?? i : i
     add(fx.at, at, { key: `${turn?._id}:${index}:fx`, beat: action, spell, effect: true, miss: fx.miss, outcome: fx.outcome, using: fx.using })
   }
   // A terse outcome or a multi-ray cast may have no action for a given roll.
   for (const [i, { beat, at }] of all.entries()) {
     if (beat.kind !== "roll" || !beat.attack || shown.has(beat)) continue
     const spell = rolledSpellId(beat.spell)
-    const effect = spellVisualEffect(spell)
+    const effect = spellVisualEffect(spell) ?? (!beat.spell && beat.attack.strike ? { kind: beat.attack.strike } : undefined)
     if (!effect) continue
     const action: ActionBeat = { kind: "action", by: beat.by, actor: beat.character, target: beat.attack.target, text: beat.check, effect }
     const next = all[i + 1]
     const playAt = next && same(next.beat, beat) && next.beat.kind !== "roll" ? next.at : at
-    add(playAt, at, { key: `${turn?._id}:${attacks.get(beat)}:fx`, beat: action, spell, effect: true, miss: !beat.success, outcome: outcomeOf(beat), using: beat.spell })
+    add(playAt, at, { key: `${turn?._id}:${attacks.get(beat)}:fx`, beat: action, spell, effect: true, miss: !beat.success, outcome: outcomeOf(beat), using: beat.spell ?? beat.check })
   }
   return out
 }

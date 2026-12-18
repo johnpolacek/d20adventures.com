@@ -638,3 +638,10 @@ body:has(.up-lib-open:is(.is-bare, .is-expanded)) [data-site-header] {
     min-width: 54px;
   }
 }
+.up-combat-options {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+.up-combat-play {
+  flex-wrap: wrap;
+}

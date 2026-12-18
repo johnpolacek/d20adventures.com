@@ -14,6 +14,8 @@ export type CastInSpace = {
   cover: Record<string, "half" | "three-quarters">
   /** Whether an area was measured: the spell then takes everyone in it, however many. */
   measured: boolean
+  /** Centre of the cast for playback, independent of any lasting floor effect. */
+  aim?: Point
   /** Why no one can be cast on, for the story: "Out Of Range". */
   problem?: { name: string; text: string }
   /** Where a spell whose area stays on the floor is put (./spell-rules `stays`): its point, and a wall's other end. */
@@ -124,7 +126,7 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
         const chosen = caught.filter((other) => args.named.includes(other.id))
         return { targets: [caster.id, ...reached(from, chosen, "point").map((target) => target.id)], cover, measured: true }
       }
-      return { targets: reached(from, caught, "point").map((target) => target.id), cover, measured: true }
+      return { targets: reached(from, caught, "point").map((target) => target.id), cover, measured: true, ...(directed && toward ? { aim: toward } : {}) }
     }
     // An area at a range, centred on an explicitly aimed point on the floor, or on the one named (or each of the first
     // named where the spell makes several, ./spell-rules `areas`). A centre out of range or past total cover makes no
@@ -145,7 +147,7 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
       const chosen = area.selective && args.named.length ? inside.filter((other) => args.named.includes(other.id)) : inside
       const hit = reached({ at: centre, size: "Tiny" }, chosen, "point").map((target) => target.id)
       const put = stays ? { at: stays.overhead && !held ? from.at : centre } : {}
-      return { targets: hit, cover, measured: true, ...put }
+      return { targets: hit, cover, measured: true, aim: centre, ...put }
     }
     // One that harms and saves no one (Fog Cloud, Darkness, Silence) may be put where the caster stands when no one is
     // named: Lyra "casts Fog Cloud to fill the cabin" was refused for naming no one. One that harms or saves still needs
@@ -173,7 +175,7 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
     // One that stays on the floor stands where it is put, or over its caster (Call Lightning's cloud), and used again it
     // moves to where it is put now.
     const put = stays ? { at: stays.overhead && !held ? from.at : clear[0].at } : {}
-    return { targets: [...taken], cover, measured: true, ...put }
+    return { targets: [...taken], cover, measured: true, aim: clear[0].at, ...put }
   }
 
   // A spell on those named: each within its range, or the caster's touch, and not behind total cover. A melee spell

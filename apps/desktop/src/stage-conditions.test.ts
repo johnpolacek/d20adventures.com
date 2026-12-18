@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { figureConditions, syncFigureConditions } from "./stage-conditions"
+import { activeMagic, figureConditions, syncFigureConditions } from "./stage-conditions"
 
 const hero = { id: "pc", name: "Lyra Silvanus" }
 
@@ -33,4 +33,18 @@ test("a new snapshot replaces and clears all marks, also for a cast member match
   assert.deepEqual(marks.get("lyra"), ["petrified", "stunned"])
   syncFigureConditions(stage, [])
   assert.deepEqual(marks.get("lyra"), [])
+})
+
+test("a ward follows the recipient, a wall stays on the floor, a dismissed summon leaves", () => {
+  const cast = [{ id: "lyra" }]
+  const ward = { spell: "shield", by: hero.id, expiresAtSeconds: 6 }
+  const wall = { spell: "wall-of-fire", by: hero.id, at: { x: 0, y: 0 }, to: { x: 30, y: 0 } }
+  const dragon = { id: "spirit", name: "Dragon", position: { x: 15, y: 5 }, master: { id: hero.id, spell: "summon-dragon", summoned: true as const } }
+  const active = activeMagic(cast, [{ ...hero, spellEffects: [ward, wall] }, dragon])
+  assert.deepEqual(active.map(e => e.kind), ["summon", "ward", "wall"])
+  assert.equal(active[1].bearer, "lyra")
+  assert.deepEqual(active[2].at, [0, 0])
+  assert.ok(active[2].to![0] > 9)
+  assert.deepEqual(activeMagic(cast, [{ ...hero, spellEffects: [ward] }, { ...dragon, master: { ...dragon.master, dismissed: true } }], 6), [])
+  assert.deepEqual(activeMagic(cast, [{ ...hero, conditions: [{ id: "invisible" }], spellEffects: [ward] }]), [])
 })

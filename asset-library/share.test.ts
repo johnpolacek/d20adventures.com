@@ -246,3 +246,19 @@ test("a shared combat spell keeps its encounter, direction and attack result", (
   assert.equal(res.imagePath, "/effects/ray-of-frost.webp")
   assert.doesNotMatch(resolveAssetShare(LIBRARY, { effect: "arrow", view: "combat" })!.path, /combat/)
 })
+
+test("combat links preserve point, split, fixed camera and weapon results only where applicable", () => {
+  const params = (fields: Record<string, string>) =>
+    new URLSearchParams(resolveAssetShare(LIBRARY, { ...fields, view: "combat" })!.path.split("?")[1])
+  const burst = params({ spell: "fireball", aim: "3.2,-1.5", camera: "fixed", tier: "mobile", split: "1" })
+  assert.equal(burst.get("aim"), "3.20,-1.50")
+  assert.equal(burst.get("camera"), "fixed")
+  assert.equal(burst.get("tier"), "mobile")
+  assert.equal(burst.has("split"), false)
+  assert.equal(params({ spell: "fireball", aim: "0,Infinity" }).has("aim"), false)
+  assert.equal(params({ spell: "magic-missile", scene: "cabin", split: "1" }).get("split"), "1")
+  const shot = params({ weapon: "longbow", outcome: "fall" })
+  assert.equal(shot.get("weapon"), "longbow")
+  assert.equal(shot.get("outcome"), "fall")
+  assert.equal(shot.get("effect"), "arrow")
+})

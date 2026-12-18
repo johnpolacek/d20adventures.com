@@ -366,3 +366,29 @@ const byName = new Map(spells.map(({ name, id }) => [name, id]))
 export function rolledSpellId(spell?: string) {
   return spell ? byName.get(spell) ?? (spellById.has(spell) ? spell : undefined) : undefined
 }
+
+// Where to stage a cast when the rules do not give an explicit point or mark.
+// A self-originating attack still needs its victim, unlike a ward.
+const aimed = new Set(["divine-smite", "searing-smite", "shining-smite", "true-strike", "vampiric-touch", "ensnaring-strike", "produce-flame", "eyebite"])
+const summons = new Set([
+  "summon-dragon", "giant-insect", "animate-objects", "animate-dead", "conjure-animals", "conjure-celestial", "conjure-elemental", "conjure-fey",
+  "conjure-minor-elementals", "conjure-woodland-beings", "find-familiar", "find-steed",
+  "guardian-of-faith", "spiritual-weapon", "arcane-sword", "arcane-hand", "spirit-guardians", "unseen-servant",
+])
+const wards = new Set(["globe-of-invulnerability", "resilient-sphere", "tiny-hut", "antilife-shell", "antimagic-field", "protection-from-energy", "protection-from-evil-and-good"])
+export function spellDirection(id?: string) {
+  const spell = id && spellById.get(id)
+  const cue = spellSignature(id)
+  if (!spell || !cue) return
+  const { range } = spell
+  const wall = cue.motion === "wall"
+  const summon = summons.has(spell.id)
+  const ward = wards.has(spell.id) || cue.mark === "shield" || cue.motion === "dome"
+  const origin = range.kind === "self" && !aimed.has(spell.id)
+  const directed = origin && (range.area?.shape === "cone" || range.area?.shape === "line" || range.area?.shape === "cube")
+  const aim: "darts" | "direction" | "self" | "point" | "creature" = cue.motion === "darts" ? "darts" : directed ? "direction" : origin ? "self"
+    : wall || range.area || summon ? "point" : "creature"
+  const lingering: "wall" | "ward" | "field" | "summon" | undefined = wall ? "wall" : summon ? "summon" : spell.duration.kind === "instantaneous" ? undefined
+    : ward ? "ward" : range.area || ["black-tentacles", "grease", "darkness", "entangle"].includes(spell.id) ? "field" : undefined
+  return { aim, lingering, harmful: !!spell.damage?.length, radius: range.area?.size } as const
+}

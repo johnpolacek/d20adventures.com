@@ -359,7 +359,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       const outcome = cleanStoryMetered(outcomeResult.beats, args.scene, npcStep(args.npc), ports.meter)
       beatsToAppend = [
         ...reacted,
-        ...(cast ? castBeats(npcStep(args.npc), args.npc, spell, cast, names, "casts", casting.cast.place) : []),
+        ...(cast ? castBeats(npcStep(args.npc), args.npc, spell, cast, names, "casts", casting.cast.place, casting.cast) : []),
         ...forced.told.map((fact): StoryBeat => ({ kind: "feature", by: npcStep(args.npc), character: fact.character, name: fact.spell, text: fact.text })),
         ...kept.saves.map((save) => concentrationBeat(npcStep(args.npc), save, names)),
         ...then.beats,

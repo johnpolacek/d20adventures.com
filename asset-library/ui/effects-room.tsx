@@ -185,7 +185,7 @@ export function EffectsRoom({
   const { beforeVfx, controls: vfxControls } = useVfxSwitch(params.vfx)
   const [tier, setTier] = useState<TierName>(effectTiers.find(([value]) => value === params.tier)?.[0] ?? "high")
   const [self, setSelf] = useState(params.target === "self")
-  const [shot, setShot] = useState<Shot | undefined>(params.shot === "knife" || params.shot === "stone" ? params.shot : undefined)
+  const [shot, setShot] = useState<Shot | undefined>(card.weapon === "sling" ? "stone" : card.weapon === "dagger" ? "knife" : params.shot === "knife" || params.shot === "stone" ? params.shot : undefined)
   const [loop, setLoop] = useState(false)
   const { sound, toggleSound } = usePreviewSound()
   const [error, setError] = useState("")

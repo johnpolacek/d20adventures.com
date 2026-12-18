@@ -1501,7 +1501,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
   const soundKinds = [...new Set(sounds.map((s) => s.kind))]
   const kinds = library.kinds ?? []
   const [open, setOpen] = useState<{ character: Character } | { place: Place } | { prop: Prop } | { picture: Picture } | { effect: EffectCard } | null>(() => {
-    const effect = effectCard(params.effect, params.spell)
+    const effect = effectCard(params.effect, params.spell, params.weapon)
     if (effect) return { effect }
     const prop = params.prop ? props.find((p) => p.id === params.prop) : undefined
     if (prop) return { prop }
@@ -1528,7 +1528,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
   // unless the link asks for a look other than the place's own. A button shows and hides them.
   const [combat, setCombat] = useState(params.view === "combat")
   const [controlsOpen, setControlsOpen] = useState(() => {
-    if (params.view === "combat" && params.spell) return true
+    if (params.view === "combat" && (params.spell || params.weapon)) return true
     const env = params.env ?? ""
     return params.compare === "1" || (!!params.look && !!alternativeFor(env) && libraryLook(env, params.look) !== libraryLook(env))
   })
@@ -1540,7 +1540,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
   const [expanded, setExpanded] = useState(false)
   const view = (o: NonNullable<typeof open>) => {
     left.current = window.scrollY
-    setControlsOpen(roomy() || (combat && "effect" in o && !!o.effect.spell))
+    setControlsOpen(roomy() || (combat && "effect" in o && !!(o.effect.spell || o.effect.weapon)))
     setOpen(o)
   }
   const close = useCallback((where = left.current) => {
@@ -1824,14 +1824,14 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                 <CharacterView character={open.character} params={asked} />
               ) : "place" in open ? (
                 <PlaceView place={open.place} params={asked} />
-              ) : "effect" in open && open.effect.spell && combat ? (
+              ) : "effect" in open && (open.effect.spell || open.effect.weapon) && combat ? (
                 <CombatRoom
                   sequence={spellSequence}
                   choose={effect => setOpen({ effect })}
                   card={open.effect}
                   home={config.home}
                   params={asked}
-                  attack={attackSpellIds.includes(open.effect.spell)}
+                  attack={!!open.effect.weapon || attackSpellIds.includes(open.effect.spell ?? "")}
                 />
               ) : "effect" in open ? (
                 <EffectsRoom
@@ -1858,7 +1858,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                   </div>
                 </div>
                 <div className="up-lib-float-right">
-                  {"effect" in open && open.effect.spell && (
+                  {"effect" in open && (open.effect.spell || open.effect.weapon) && (
                     <button
                       type="button"
                       className="up-lib-float-btn"

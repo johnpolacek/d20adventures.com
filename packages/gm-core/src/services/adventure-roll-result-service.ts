@@ -403,7 +403,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
               return { ...character, sheet: spent.sheet }
             })
           }
-          rolls = [...reacted, ...castBeats(by, args.character, spell, cast, names, "casts", required.cast.place), ...rebukeReactions]
+          rolls = [...reacted, ...castBeats(by, args.character, spell, cast, names, "casts", required.cast.place, required.cast), ...rebukeReactions]
           spellCast = { name: spell.name, facts: [...(answered?.facts ?? []), ...scrollFacts, ...cast.facts, ...paidFacts, ...materialFacts, ...rebukeFacts], ...(isEngineSpell(spell) ? {} : { text: spell.description }) }
           struckIds = required.cast.targets
           const thrown = cast.attack?.roll

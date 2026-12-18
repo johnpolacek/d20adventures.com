@@ -1,6 +1,7 @@
 // Stageview: the painted 3D encounter stage..
 
 export { DEFAULT_FLAGS, type Flags, TIER_NAMES, TIERS, type TierName } from "./quality"
+export type { LastingMagic } from "./lasting-magic"
 export type { BodyAct, BodyEvent, EffectEvent, EffectKind, Element, PropKind, SoundCue, Voice } from "./effects"
 export { SOUND_CUES } from "./effects"
 export type { FigureCondition } from "./figures/conditions"

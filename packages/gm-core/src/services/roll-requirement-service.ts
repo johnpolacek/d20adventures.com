@@ -1413,6 +1413,7 @@ Action: "${action}"
           ...(spaced && Object.keys(spaced.cover).length ? { cover: spaced.cover } : {}),
           ...(spaced?.measured ? { measured: true as const } : {}),
           // Where an area that stays on the floor is put (../sheet/spell-space).
+          ...(spaced?.aim ? { aim: spaced.aim } : {}),
           ...(spaced?.at ? { at: spaced.at } : {}),
           ...(spaced?.to ? { to: spaced.to } : {}),
           ...(paid?.cost.kind === "ritual" ? { ritual: true as const } : {}),

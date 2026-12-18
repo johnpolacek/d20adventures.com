@@ -99,6 +99,7 @@ export const introTurn = (intro: string, scene: StoryScene): { story: StoryBeat[
 // A resolved attack as the story keeps it: the roll against Armor Class, and on a hit the damage dice and what was lost.
 export function attackBeat(by: StoryBy, roller: { id: string; name: string; image?: string }, target: string, blow: Strike): RollBeat {
   const { roll } = blow
+  const strike = blow.attack.kind === "ranged" ? "arrow" : blow.attack.damage[0]?.type === "bludgeoning" ? "impact" : "slash"
   return {
     kind: "roll",
     by,
@@ -112,7 +113,7 @@ export function attackBeat(by: StoryBy, roller: { id: string; name: string; imag
     dc: roll.armorClass,
     success: roll.hit,
     ...(roller.image ? { image: roller.image } : {}),
-    attack: { target, ...(roll.critical ? { critical: true as const } : {}), ...(blow.damage ? { damage: blow.damage.parts, taken: blow.taken } : {}) },
+    attack: { target, strike, ...(roll.critical ? { critical: true as const } : {}), ...(blow.damage ? { damage: blow.damage.parts, taken: blow.taken } : {}) },
     ...(blow.inspired !== undefined ? { inspired: blow.inspired } : {}),
     ...(roll.adds?.length ? { adds: roll.adds } : {}),
     ...(blow.conditions?.length ? { conditions: blow.conditions } : {}),
@@ -137,7 +138,8 @@ export function castBeats(
   cast: Cast<{ id: string; name: string; image?: string }>,
   names: StoryNames,
   verb = "casts",
-  place?: string
+  place?: string,
+  floor?: { aim?: { x: number; y: number }; at?: { x: number; y: number }; to?: { x: number; y: number } } | null
 ): StoryBeat[] {
   const beats: StoryBeat[] = []
   // Each spell attack the spell made: one, or each of Scorching Ray's rays in turn.
@@ -177,6 +179,9 @@ export function castBeats(
     const rule = spell.id ? spellRule(spell.id) : undefined
     const casterAura = Boolean(rule?.held?.byCaster && !cast.saves.length && !cast.conditions.length && !cast.harm.length && !spell.damage?.length && !spell.healing)
     const on = casterAura || (cast.targets.length === 1 && cast.targets[0] === caster.id) ? [] : cast.targets
+    const point = floor?.at && floor.to
+      ? { x: (floor.at.x + floor.to.x) / 2, y: (floor.at.y + floor.to.y) / 2 }
+      : floor?.aim ?? floor?.at
     const direct = rest.filter((harm) => !saved.has(harm.target))
     beats.push({
       kind: "feature",
@@ -187,6 +192,8 @@ export function castBeats(
       ...(place ? { place } : {}),
       text: `${caster.name} ${verb} ${spell.name}${on.length ? ` on ${listed(on.map((id) => nameOf(names, id)))}` : ""}.`,
       ...(on.length === 1 ? { target: on[0] } : {}),
+      ...(spell.id && on.length > 1 ? { targets: on } : {}),
+      ...(point ? { point: { x: point.x, y: point.y } } : {}),
       ...(direct.length ? { harm: direct } : {}),
     })
   }

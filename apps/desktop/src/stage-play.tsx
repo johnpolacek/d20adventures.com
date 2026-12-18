@@ -1,5 +1,5 @@
 import { stageEffects } from "./stage-effects"
-import { syncFigureConditions } from "./stage-conditions"
+import { activeMagic, syncFigureConditions } from "./stage-conditions"
 import { Heading } from "@d20/ui/typography/heading"
 import { activeConversationTarget, type ConversationVote, isHeroConversationPrivate, type PublicSuggestionChip, VOTE_STANCE_LABELS, type VoteStance } from "@d20/gm-core/host/conversation-votes"
 import { beatPrivateTo, type HostedJobLike, privateAudienceLabel } from "@d20/gm-core/host/private-view"
@@ -859,7 +859,7 @@ export function StagePlay(props: {
           b.kind === "roll"
             ? [b.attack?.target, ...(b.harm ?? []).map((h) => h.target), ...(b.conditions ?? []).map((c) => c.target), b.deathSave ? b.character : undefined]
             : b.kind === "feature"
-              ? [b.target, ...(b.harm ?? []).map((h) => h.target)]
+              ? [b.character, b.target, ...(b.targets ?? []), ...(b.harm ?? []).map((h) => h.target)]
               : b.kind === "action" && b.effect
                 ? [b.target]
                 : []
@@ -875,8 +875,11 @@ export function StagePlay(props: {
   })
   const toldSheets = useSheetViews(toldCharacters)
   useEffect(() => {
-    if (stage) syncFigureConditions(stage, toldCharacters)
-  }, [stage, toldCharacters])
+    if (stage) {
+      syncFigureConditions(stage, toldCharacters)
+      stage.setMagic(activeMagic(stage.cast, toldCharacters, save?.adventure.clock?.seconds))
+    }
+  }, [stage, toldCharacters, save?.adventure.clock?.seconds])
   // A creature examined, as the story has told them so far, with the odds of the hero to act: whoever's turn it is
   // where this player plays them, or else the first of their heroes still up.
   const examiner =
@@ -1272,9 +1275,9 @@ export function StagePlay(props: {
         return e && from && home ? { cast: e.cast, from, home, speed: e.speed } : undefined
       },
       effects: (i) =>
-        (staged.get(i) ?? []).flatMap(({ beat, effect, miss, outcome, place, spell }) => {
+        (staged.get(i) ?? []).flatMap(({ beat, effect, miss, outcome, place, point, spell }) => {
           const actor = castOf(beat.actor)
-          return effect && beat.effect && actor ? [{ actor, target: castOf(beat.target), point: spot(place), spell, kind: beat.effect.kind, miss, outcome }] : []
+          return effect && beat.effect && actor ? [{ actor, target: castOf(beat.target), point: spot(place) ?? point, spell, kind: beat.effect.kind, miss, outcome }] : []
         }),
       party: heroCastIds.filter((id) => stage.isOnStage(id)),
     })

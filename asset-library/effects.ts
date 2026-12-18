@@ -18,6 +18,7 @@ export type EffectCard = {
   level?: number
   signature?: ReturnType<typeof spellSignature>
   spell?: string
+  weapon?: string
   darts?: number
   element?: Element
   examples: string[]
@@ -79,8 +80,14 @@ export function effectImage(card: EffectCard) {
   return `/effects/${card.spell ?? card.kind}.webp`
 }
 
-export function effectCard(effect?: string, spell?: string) {
-  return (spell && bySpell.get(spell)?.card) || variants.find((c) => c.kind === effect)
+export const weaponCards: EffectCard[] = [
+  ["longsword", "Longsword", "slash"], ["rapier", "Rapier", "slash"], ["greataxe", "Greataxe", "slash"],
+  ["warhammer", "Warhammer", "impact"], ["quarterstaff", "Quarterstaff", "impact"], ["longbow", "Longbow", "arrow"],
+  ["sling", "Sling", "arrow"], ["dagger", "Thrown dagger", "arrow"], ["claw", "Claw", "slash"],
+].map(([weapon, name, kind]) => ({ ...variants.find(c => c.kind === kind)!, name, weapon }))
+
+export function effectCard(effect?: string, spell?: string, weapon?: string): EffectCard | undefined {
+  return weaponCards.find(c => c.weapon === weapon) ?? (spell ? bySpell.get(spell)?.card : undefined) ?? variants.find(c => c.kind === effect)
 }
 
 export function effectElement(card: EffectCard, value?: string) {
@@ -90,5 +97,6 @@ export function effectElement(card: EffectCard, value?: string) {
 export function effectQuery(card: EffectCard, element?: Element) {
   const p = new URLSearchParams({ tab: "effects", effect: card.kind, element: element ?? "steel" })
   if (card.spell) p.set("spell", card.spell)
+  if (card.weapon) p.set("weapon", card.weapon)
   return p
 }

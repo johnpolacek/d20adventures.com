@@ -109,7 +109,7 @@ const fragmentShader = `
 
 // Compile all strokes in a layer into one indexed mesh. No allocations or path
 // rebuilding during playback. Only transforms and the three scalar uniforms change.
-class Strokes {
+export class Strokes {
   private positions: number[] = []
   private tangents: number[] = []
   private colors: number[] = []

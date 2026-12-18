@@ -1,10 +1,11 @@
+import { spellDirection } from "@d20/gm-core/story/spell-visual"
 import assert from "node:assert/strict"
 import test from "node:test"
 import type { Stage } from "@d20/stage"
 import { FIGURES, STAGINGS } from "@d20/stage/sets"
 import { stagingSpecSchema } from "@d20/stage/spec/staging"
 import { PerspectiveCamera, Vector3 } from "three"
-import { castPreview, combatOutcome, combatScene, combatScenes } from "./combat"
+import { castPreview, combatOutcome, combatScene, combatScenes, secondTarget } from "./combat"
 import { effectCard, spellCoverage } from "./effects"
 import { playedLook } from "./play"
 import { fitPair } from "./ui/combat-scene"
@@ -55,7 +56,7 @@ test("all combat previews send the game's spell signature to Stage, including in
     assert.ok(card?.signature, id)
     await castPreview(stage, card, "caster", "target", "hit")
     const [kind, actor, target, element, opts] = casts.at(-1)!
-    assert.deepEqual([kind, actor, target, element], [card.kind, "caster", "target", card.element])
+    assert.deepEqual([kind, actor, target, element], [card.kind, "caster", spellDirection(id)?.aim === "self" ? undefined : "target", card.element])
     assert.equal(opts?.signature, card.signature)
     assert.equal(opts?.using, card.name)
     assert.deepEqual(opts?.darts, id === "magic-missile" ? ["target", "target", "target"] : undefined)
@@ -68,4 +69,16 @@ test("all combat previews send the game's spell signature to Stage, including in
   await castPreview(stage, ray, "caster", "target", "crit")
   assert.equal(casts.at(-1)?.[4]?.outcome, "crit")
   assert.equal(casts.at(-1)?.[4]?.miss, false)
+})
+
+test("combat casts can use a point, split a volley or block a strike", async () => {
+  const calls: Parameters<Stage["effect"]>[] = []
+  const stage = { effect: async (...args: Parameters<Stage["effect"]>) => { calls.push(args) } }
+  await castPreview(stage, effectCard(undefined, "fireball")!, "a", "b", "hit", { point: [1, 3] })
+  await castPreview(stage, effectCard(undefined, "magic-missile")!, "a", "b", "hit", { split: true })
+  await castPreview(stage, effectCard(undefined, undefined, "longsword")!, "a", "b", "block")
+  assert.deepEqual(calls[0][2], [1, 3])
+  assert.deepEqual(calls[1][4]?.darts, ["b", secondTarget, "b"])
+  assert.equal(calls[2][4]?.blocked, true)
+  assert.equal(calls[2][4]?.miss, true)
 })

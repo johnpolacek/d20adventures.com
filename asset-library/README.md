@@ -30,9 +30,15 @@ Models, sheets and check pictures are too heavy for git and are left out by `ass
 
 ## Combat preview
 
-Open **Effects** and choose **Combat preview**, or choose **Combat** while viewing a spell. Pick an encounter at the Old Standing Stones, in the riverboat cabin or on the Valkarr Forest Trail. Each uses a fixed pair of characters from the game. **Swap** reverses who casts the spell.
+Choose **Combat preview** under **Effects**, or **Combat** on a spell card. Choose the Old Standing Stones, the riverboat cabin or the Valkarr Forest Trail. **Swap** reverses the roles. **Cast** or the space bar repeats the action. The arrows step through filtered spells.
 
-Use **Cast** or the space bar to replay a spell. The arrows step through the filtered spells. For spell attacks, compare a hit, miss or critical hit. Copy the address to share the spell, scene, direction, result and quality. Previews use the game's animations and effects without rolling dice or changing a saved game.
+- Try **Shield** on the caster. **Dismiss** clears a lasting effect. In play the spell ends when the game says it does.
+- Pick **Fireball** and tap the ground to aim. Drag to orbit. **Reset view** restores the camera and the default aim.
+- Choose **Magic Missile** and **Split darts** to hit Reinhard and Silas in the cabin. The preview brings Silas in from the doorway so all three people fit.
+- Select **Weapons** to try nine attacks. The figures close the distance for melee. In combat each figure uses its available moves and equipment.
+- For attacks, compare **Hit**, **Miss**, **Critical**, **Block** and **Fall**. **Cinematic** follows shots and adjusts the lens for blasts and critical hits. Turn it off for a fixed comparison. Reduced motion starts with a fixed camera and waits for a manual cast.
+
+Copy the address to share the setup, including aim and camera mode. The preview uses the game's animations and effects without rolling dice or changing a saved game.
 
 ## Sharing it
 

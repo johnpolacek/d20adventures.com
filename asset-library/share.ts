@@ -1,7 +1,7 @@
 // Resolves an Asset Library URL's query parameters to the specific place, character, prop or picture being shared,
 // for both the page's Open Graph metadata and the 1200x630 share-card image route (/og/assets).
 
-import { combatOutcome, combatQuery, combatScene } from "./combat"
+import { combatOutcome, combatQuery, combatScene, readAim } from "./combat"
 import { effectCard, effectElement, effectImage, effectQuery } from "./effects"
 import type { Character, Figure, Library } from "./types"
 
@@ -45,11 +45,13 @@ function buildQuery(entries: [string, string | undefined][]): string {
 
 export function resolveAssetShare(library: Library, raw: ShareParams): AssetShare | null {
   const home = `/settings/${library.setting}/assets`
-  const card = effectCard(one(raw.effect), one(raw.spell))
+  const card = effectCard(one(raw.effect), one(raw.spell), one(raw.weapon))
   if (card) {
-    const combat = card.spell && one(raw.view) === "combat" ? combatScene(one(raw.scene)) : null
+    const combat = (card.spell || card.weapon) && one(raw.view) === "combat" ? combatScene(one(raw.scene)) : null
     const element = combat ? card.element : effectElement(card, one(raw.element))
-    const query = combat ? combatQuery(card, combat, one(raw.swap) === "1", combatOutcome(one(raw.outcome))) : effectQuery(card, element)
+    const query = combat ? combatQuery(card, combat, one(raw.swap) === "1", combatOutcome(one(raw.outcome)), {
+      split: one(raw.split) === "1", fixed: one(raw.camera) === "fixed", aim: readAim(one(raw.aim)), tier: one(raw.tier),
+    }) : effectQuery(card, element)
     return {
       title: combat ? `${card.name} · ${combat.name}` : `${card.name} · ${named(element ?? "steel")} Effect`,
       description: card.description,

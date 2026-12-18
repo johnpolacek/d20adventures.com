@@ -1,4 +1,4 @@
-import { spellSignature } from "@d20/gm-core/story/spell-visual"
+import { spellDirection, spellSignature } from "@d20/gm-core/story/spell-visual"
 import { isHidden } from "@d20/gm-core/sheet/conditions"
 import { metres } from "@d20/gm-core/sheet/space"
 import type { ObjectKind, Ready, StoryBeat } from "@d20/gm-core/story/beats"
@@ -97,6 +97,9 @@ export type SpotInfo = {
 
 export type StagedEffectEntry = {
   place?: string
+  point?: [number, number]
+  victims?: string[]
+  targets?: string[]
   spell?: string
   darts?: string[]
   key: string
@@ -119,6 +122,8 @@ export type ChoreographyCharacter = {
   id: string
   name: string
   type: "pc" | "npc"
+  sheet?: { shield?: boolean }
+  spellEffects?: readonly { spell: string }[]
   hitPoints?: number
   maxHitPoints?: number
   dead?: boolean
@@ -688,6 +693,29 @@ export class StageChoreographer {
     }
   }
 
+  // A landing can resolve the fall before the fallback timer. The timer still
+  // handles off-screen deaths, missing clips and paragraphs without an attack.
+  private fallDelay(snap: ChoreographySnapshot, id: string) {
+    // A longbow's draw alone can take 1.5 s, before the arrow flies.
+    const attack = snap.staged.get(snap.paragraph)?.some(e => !e.miss && e.effect &&
+      [e.beat.target, ...(e.victims ?? []), ...(e.darts ?? [])].some(who => who && snap.castOf(who) === id))
+    return attack ? this.timers.fallMs + this.timers.fxSettleMs + 1800 : this.timers.fallMs
+  }
+
+  private fallOnContact(id: string, snap: ChoreographySnapshot) {
+    const state = this.actors.get(id)
+    if (state?.kind === "falling") {
+      state.abort.abort()
+      this.stage.setDown(id, true, false, snap.exits.get(id)?.lands)
+      this.actors.set(id, { kind: "idle", atKey: this.atKeyOf(id) })
+    }
+    if (this.heroFalls.has(id)) {
+      this.heroFalls.get(id)?.abort()
+      this.heroFalls.delete(id)
+      this.stage.setDown(id, true)
+    }
+  }
+
   private syncExits(snap: ChoreographySnapshot) {
     // Cancel any falling timer for cast members no longer in exits.
     for (const [id, state] of this.actors) {
@@ -709,7 +737,7 @@ export class StageChoreographer {
         } else if (!this.stage.isDown(id) && this.actors.get(id)?.kind !== "falling") {
           const abort = new AbortController()
           this.setActor(id, { kind: "falling", atKey: this.atKeyOf(id), abort })
-          void waitAbortable(this.timers.fallMs, abort.signal).then((ok) => {
+          void waitAbortable(this.fallDelay(snap, id), abort.signal).then((ok) => {
             if (!ok || this.disposed) return
             this.stage.setDown(id, true, false, e.lands)
             if (this.actors.get(id)?.kind === "falling") {
@@ -775,7 +803,7 @@ export class StageChoreographer {
           if (!this.heroFalls.has(id)) {
             const abort = new AbortController()
             this.heroFalls.set(id, abort)
-            void waitAbortable(this.timers.fallMs, abort.signal).then((ok) => {
+            void waitAbortable(this.fallDelay(snap, id), abort.signal).then((ok) => {
               if (this.heroFalls.get(id) === abort) this.heroFalls.delete(id)
               if (ok && !this.disposed) this.stage.setDown(id, true)
             })
@@ -1307,18 +1335,38 @@ export class StageChoreographer {
     if (!here || !snap.turnId || !this.fxAbort) return
     const signal = this.fxAbort.signal
 
-    for (const { key, beat: b, place, darts, spell, effect, miss, outcome, using, s } of snap.staged.get(snap.paragraph) ?? []) {
+    for (const { key, beat: b, place, point, targets, victims, darts, spell, effect, miss, outcome, using, s } of snap.staged.get(snap.paragraph) ?? []) {
       if (this.played.has(key) || snap.heard < s) continue
       const actor = snap.castOf(b.actor)
       if (!actor || !this.stage.isOnStage(actor)) continue
       this.played.add(key)
       const dartTargets = darts?.flatMap((id) => snap.castOf(id) ?? [])
-      const target = dartTargets?.[0] ?? (place ? this.stage.set.marks[place]?.at : undefined) ?? snap.castOf(b.target)
+      const direction = spellDirection(spell)
+      const members = (ids?: string[]) => [...new Set(ids?.flatMap(id => snap.castOf(id) ?? []))]
+      const mark = (place ? this.stage.set.marks[place]?.at : undefined) ?? point
+      const target = dartTargets?.[0] ?? mark ?? snap.castOf(b.target)
+      const affected = members(victims)
+      const defender = snap.shown?.characters.find(c => c.id === b.target)
+      const blocked = miss && !!(defender?.sheet?.shield || defender?.spellEffects?.some(e => e.spell === "shield"))
       const propTo = b.object ? snap.castOf(b.object.to) : undefined
       void Promise.race([this.stage.shotSettled(), waitAbortable(this.timers.fxSettleMs, signal)]).then(() => {
         if (signal.aborted || this.disposed || this.showingKey !== here) return
-        if (effect && b.effect) void this.stage.effect(b.effect.kind, actor, target, b.effect.element, { miss, outcome, using, darts: dartTargets, signature: spellSignature(spell) })
-        else if (b.object) {
+        if (effect && b.effect) {
+          const fx = b.effect
+          const multiple = direction?.aim === "creature" && !mark && (targets?.length ?? 0) > 1
+          const aims = multiple ? members(targets) : [target]
+          for (const to of aims) {
+            void this.stage.effect(fx.kind, actor, to, fx.element, {
+              miss, outcome, using, darts: dartTargets, signature: spellSignature(spell), blocked,
+              victims: !multiple && !dartTargets ? affected : undefined,
+              gentle: !!direction && !direction.harmful && !affected.length && !outcome,
+              cinematic: this.cameraPhase.phase !== "manual",
+              onContact: id => {
+                if (!signal.aborted && !this.disposed) this.fallOnContact(id, snap)
+              },
+            })
+          }
+        } else if (b.object) {
           void this.stage.prop(b.object.kind, actor, propTo)
           this.handedOver.add(b)
           this.callbacks.onHandedOver()
