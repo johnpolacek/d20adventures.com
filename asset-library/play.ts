@@ -17,6 +17,7 @@ import { iso, isoLamps } from "./iso"
 import { LOOKS, type Look } from "./looks"
 import { figureFolder } from "@d20/stage/figures/ref"
 import type { Plays } from "./shipped"
+import { prepareStoryProps, showOffering, standStoryProps } from "./kordavos-props"
 import { markBuiltProps, standProps } from "./hero-props"
 import { containsTree, markBuiltTrees, standTrees } from "./trees"
 
@@ -398,6 +399,9 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
   staging.painted = false
   const q = lookParams(look)
   if (look.trees) markBuiltTrees(set)
+  showOffering(set, staging, opts?.changes ?? [])
+  const story = prepareStoryProps(set, staging.id, opts?.changes ?? [])
+  if (story.places.some(p => p.id === "oath-stone")) staging.shot = "oathStone"
   const props = markBuiltProps(set)
   const cast = staging.cast ?? []
   const adventure = staging.id?.split("/")[0]
@@ -458,9 +462,10 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
     async dress(stage: Stage) {
       const lit = lightLook(stage, q, true, { keyShadow: !lowTier })
       const solid = (stage as unknown as { footprints: unknown }).footprints
-      const [wood, heroProps] = await Promise.all([
+      const [wood, heroProps, removeStory] = await Promise.all([
         look.trees ? standTrees(stage, solid, set, look.trees) : null,
         props.length ? standProps(stage, props, { env }) : null,
+        Object.keys(story.models).length ? standStoryProps(stage, story) : null,
       ])
       const removeForest = look.valkarr ? await (await import("./alternatives/valkarr-forest-trail")).dress(stage, look.valkarr) : null
       const removeStones = look.standingStones
@@ -493,6 +498,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
         removeForest?.()
         lit.dispose()
         wood?.stop()
+        removeStory?.()
         heroProps?.stop()
       }
     },

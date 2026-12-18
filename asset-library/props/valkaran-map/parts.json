@@ -1,0 +1,57 @@
+{
+  "id": "valkaran-map",
+  "name": "Valkaran forest chart",
+  "source": "python",
+  "bounds_m": {
+    "width": 0.644,
+    "depth": 0.44,
+    "height": 0.036
+  },
+  "budget": {
+    "tris": 7000
+  },
+  "checks": {
+    "max_gap_mm": 0.5,
+    "bounds_tol_m": 0.005,
+    "strict_zfight": true,
+    "zfight_eps_m": 0.00012
+  },
+  "bake": {
+    "size": 1024,
+    "samples": 8,
+    "margin_px": 6,
+    "uv_margin_px": 3,
+    "lod1_ratio": 0.62
+  },
+  "materials": {
+    "parchment": {
+      "group": "D20_Wear_Leather",
+      "inputs": {
+        "Base Color": [
+          0.79,
+          0.596,
+          0.324
+        ],
+        "Edge Color": [
+          0.96,
+          0.81,
+          0.53
+        ],
+        "Grime": 0.33,
+        "Scale": 175
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "chart",
+      "parent": "ground",
+      "material": "parchment",
+      "width": 0.644,
+      "depth": 0.44,
+      "thick": 0.002,
+      "curl": 0.017,
+      "texture": "relic-map.jpg"
+    }
+  ]
+}

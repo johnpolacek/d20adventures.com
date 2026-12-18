@@ -1,0 +1,231 @@
+{
+  "id": "antonov-journal-open",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 4824,
+  "tri_budget": 7000,
+  "bounds_m": {
+    "actual": [
+      0.49,
+      0.32,
+      0.0546
+    ],
+    "expected": [
+      0.49,
+      0.32,
+      0.055
+    ],
+    "delta": [
+      0,
+      0,
+      0.0004
+    ]
+  },
+  "origin": {
+    "center_x": 0,
+    "center_y": 0,
+    "base_z": 0
+  },
+  "max_part_gap_mm": 0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "binding",
+      "parent": "ground",
+      "material": "cover",
+      "tris": 108,
+      "size_cm": [
+        49,
+        32,
+        1.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "left",
+      "parent": "binding",
+      "material": "pages",
+      "tris": 108,
+      "size_cm": [
+        22.9,
+        30.6,
+        4.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "left0",
+      "parent": "left",
+      "material": "pages",
+      "tris": 108,
+      "size_cm": [
+        23.2,
+        30.8,
+        0.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "left1",
+      "parent": "left",
+      "material": "pages",
+      "tris": 108,
+      "size_cm": [
+        23.2,
+        30.8,
+        0.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "left2",
+      "parent": "left",
+      "material": "pages",
+      "tris": 108,
+      "size_cm": [
+        23.2,
+        30.8,
+        0.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "right",
+      "parent": "binding",
+      "material": "pages",
+      "tris": 108,
+      "size_cm": [
+        22.9,
+        30.6,
+        4.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "right0",
+      "parent": "right",
+      "material": "pages",
+      "tris": 108,
+      "size_cm": [
+        23.2,
+        30.8,
+        0.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "right1",
+      "parent": "right",
+      "material": "pages",
+      "tris": 108,
+      "size_cm": [
+        23.2,
+        30.8,
+        0.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "right2",
+      "parent": "right",
+      "material": "pages",
+      "tris": 108,
+      "size_cm": [
+        23.2,
+        30.8,
+        0.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "key",
+      "parent": "left",
+      "material": "ink",
+      "tris": 756,
+      "size_cm": [
+        7.4,
+        21.3,
+        0.3
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "star",
+      "parent": "right",
+      "material": "ink",
+      "tris": 960,
+      "size_cm": [
+        14.1,
+        14.1,
+        0.3
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "notesleft",
+      "parent": "left",
+      "material": "ink",
+      "tris": 468,
+      "size_cm": [
+        16.6,
+        1.8,
+        0.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "notesright",
+      "parent": "right",
+      "material": "ink",
+      "tris": 1668,
+      "size_cm": [
+        17.2,
+        7.8,
+        0.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "uv_coverage_pct": 73.8,
+      "uv_overlap_pct": 0,
+      "uv_oob_pct": 0,
+      "uv_zero_area_faces": 0
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 4824,
+      "bytes": 493300
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 2888,
+      "bytes": 133084
+    }
+  },
+  "preview": "preview.png"
+}

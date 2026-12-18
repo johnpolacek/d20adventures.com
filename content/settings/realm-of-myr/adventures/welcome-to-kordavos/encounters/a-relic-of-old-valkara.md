@@ -70,7 +70,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726455771790"
 
 {speaker: auctioneer} This map leads to an item of unknown origin. Lost, forgotten, and waiting to be found. A mystery hidden in the wilds for centuries.
 
-{actor: auctioneer, object: map} Before anyone can study the route, he returns it to its case.
+{actor: auctioneer, object: scrollcase} Before anyone can study the route, he returns it to its case.
 
 {speaker: auctioneer, delivery: slyly} Now, let’s see who dares to take the first bid.
 

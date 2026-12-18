@@ -49,11 +49,17 @@ for (const [name, cfg] of Object.entries(spec.materials)) materials[name] = mate
 
 function build(p) {
   const verts = [], faces = []
-  const n = p.sides, count = p.repeat || 1
+  // Extrude an outline or a rectangular blank through the same loops as turned parts.
+  const [w, d, h] = p.size || []
+  const outline = p.outline || (p.size && [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]])
+  const depth = p.thick || h
+  const [ox, oy, oz] = p.at || [0,0,0]
+  const [sx, sy, sz] = p.stretch || [1,1,1]
+  const n = outline?.length || p.sides, count = p.repeat || 1
   const profile = p.rows ? Array.from({ length: p.rows - 1 }, (_, i) => {
     const a = PI * (i + 1) / p.rows
     return [-p.radius * cos(a), p.radius * sin(a)]
-  }) : p.profile
+  }) : p.profile || [[-depth/2,1],[depth/2,1]]
   for (const dz of p.copies || [0]) {
     for (let i = 0; i < count; i++) {
       // Clockwise as seen from above, matching +Z forward after glTF export.
@@ -62,11 +68,11 @@ function build(p) {
       const loops = profile.map(([h, r, offset = 0]) => {
         const z = h + (p.heights && h > .02 ? p.heights[i] : 0)
         return Array.from({ length: n }, (_, j) => {
-          const x = offset + r * cos(tau * j / n)
-          const y = r * sin(tau * j / n)
-          const v = y * cos(tilt) - z * sin(tilt)
-          return verts.push([x * cos(angle) - v * sin(angle), x * sin(angle) + v * cos(angle),
-            (p.center || 0) + dz + y * sin(tilt) + z * cos(tilt)]) - 1
+          const x = sx * (outline ? outline[j][0] : offset + r * cos(tau * j / n))
+          const y = sy * (outline ? outline[j][1] : r * sin(tau * j / n))
+          const v = y * cos(tilt) - sz * z * sin(tilt)
+          return verts.push([ox + x * cos(angle) - v * sin(angle), oy + x * sin(angle) + v * cos(angle),
+            oz + (p.center || 0) + dz + y * sin(tilt) + sz * z * cos(tilt)]) - 1
         })
       })
       if (p.ring) loops.push(loops[0])
@@ -86,6 +92,13 @@ function build(p) {
   const ob = D.objects.new(p.id, mesh)
   C.collection.objects.link(ob)
   mesh.materials.append(materials[p.material])
+  if (p.bevel) {
+    C.view_layer.objects.active = ob
+    const edge = ob.modifiers.new("Worn edges", "BEVEL")
+    edge.width = p.bevel
+    edge.segments = 2
+    bpy.ops.object.modifier_apply({modifier: edge.name})
+  }
   mesh.shade_smooth()
   mesh.set_sharp_from_angle({angle: .8})
   const mod = ob.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL")
@@ -100,7 +113,7 @@ function aim(data, xyz) {
   const obj = D.objects.new(data.name, data)
   C.collection.objects.link(obj)
   obj.location = xyz
-  obj.rotation_euler = Vector([0, 0, height / 2]).sub(obj.location).to_track_quat("-Z", "Y").to_euler()
+  obj.rotation_euler = Vector([0, 0, spec.checks.origin_mode === "grip" ? 0 : height / 2]).sub(obj.location).to_track_quat("-Z", "Y").to_euler()
   return obj
 }
 for (const [name, pos] of [["Front", [0,-5,1.1]], ["Side", [5,0,1.1]], ["Hero", [3,-4,2.2]]]) {

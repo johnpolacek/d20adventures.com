@@ -1,0 +1,244 @@
+{
+  "id": "antonov-journal",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 1772,
+  "tri_budget": 7000,
+  "bounds_m": {
+    "actual": [
+      0.26,
+      0.32,
+      0.0764
+    ],
+    "expected": [
+      0.261,
+      0.32,
+      0.078
+    ],
+    "delta": [
+      0.001,
+      0,
+      0.0016
+    ]
+  },
+  "origin": {
+    "center_x": -0.005,
+    "center_y": 0,
+    "base_z": -0.001
+  },
+  "max_part_gap_mm": 0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "back",
+      "parent": "ground",
+      "material": "cover",
+      "tris": 108,
+      "size_cm": [
+        25,
+        32,
+        1
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "leaves",
+      "parent": "back",
+      "material": "pages",
+      "tris": 108,
+      "size_cm": [
+        23.7,
+        30.5,
+        5.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "cover",
+      "parent": "leaves",
+      "material": "cover",
+      "tris": 108,
+      "size_cm": [
+        25,
+        32,
+        1
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "spine",
+      "parent": "back",
+      "material": "cover",
+      "tris": 108,
+      "size_cm": [
+        2.4,
+        31.8,
+        7
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "tooling",
+      "parent": "cover",
+      "material": "gilt",
+      "tris": 224,
+      "size_cm": [
+        19.4,
+        27.8,
+        0.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "band0",
+      "parent": "spine",
+      "material": "gilt",
+      "tris": 108,
+      "size_cm": [
+        3,
+        0.9,
+        7.5
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "band1",
+      "parent": "spine",
+      "material": "gilt",
+      "tris": 108,
+      "size_cm": [
+        3,
+        0.9,
+        7.5
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "band2",
+      "parent": "spine",
+      "material": "gilt",
+      "tris": 108,
+      "size_cm": [
+        3,
+        0.9,
+        7.5
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "band3",
+      "parent": "spine",
+      "material": "gilt",
+      "tris": 108,
+      "size_cm": [
+        3,
+        0.9,
+        7.5
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "initials",
+      "parent": "cover",
+      "material": "gilt",
+      "tris": 252,
+      "size_cm": [
+        11.6,
+        4.7,
+        0.5
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "deckle0",
+      "parent": "leaves",
+      "material": "pages",
+      "tris": 108,
+      "size_cm": [
+        23.9,
+        30.8,
+        0.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "deckle1",
+      "parent": "leaves",
+      "material": "pages",
+      "tris": 108,
+      "size_cm": [
+        23.9,
+        30.8,
+        0.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "deckle2",
+      "parent": "leaves",
+      "material": "pages",
+      "tris": 108,
+      "size_cm": [
+        23.9,
+        30.8,
+        0.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "deckle3",
+      "parent": "leaves",
+      "material": "pages",
+      "tris": 108,
+      "size_cm": [
+        23.9,
+        30.8,
+        0.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "uv_coverage_pct": 73,
+      "uv_overlap_pct": 0,
+      "uv_oob_pct": 0,
+      "uv_zero_area_faces": 0
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 1772,
+      "bytes": 393380
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 1098,
+      "bytes": 86160
+    }
+  },
+  "preview": "preview.png"
+}

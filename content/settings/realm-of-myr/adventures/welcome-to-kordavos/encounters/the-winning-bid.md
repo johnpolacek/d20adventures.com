@@ -54,9 +54,9 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726458036467"
 
 {speaker: auctioneer, delivery: enthusiasm faltering} Sold! To the gentleman in black!
 
-{actor: auctioneer, object: map} The auctioneer hands over the case holding the ancient map.
+{actor: auctioneer, object: scrollcase} The auctioneer hands over the case holding the ancient map.
 
-{actor: silverhand-representative, object: map} Silverhand’s representative takes it and slips toward the side exit.
+{actor: silverhand-representative, object: scrollcase} Silverhand’s representative takes it and slips toward the side exit.
 
 {actor: silverhand} Silverhand rises, pulls his hood low, and follows with his two silent guards toward the Lower Districts.
 

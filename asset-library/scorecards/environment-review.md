@@ -2,6 +2,10 @@
 
 Aim for **8/10 in every judged view** and a pass on each critical visual feature. The strongest playable build goes into the game. Record the [comparison and verification](../../.agents/skills/stage-dream-loop/SKILL.md#verify-the-build) separately from the visual target. Keep the last measured scores attached to the version that earned them.
 
+## Welcome to Kordavos story props, 18 December 2026
+
+[Six in-game views](kordavos-story-props.jpg) from the Balanced renderer. The padlock reveals the Oath Stone only if the shipment arrived. The journal appears when the shelf moves. Its open model shows the Key and the star. The auction case keeps its chain at the lectern and travels to Silverhand’s table. Joran lowers his empty hand when he gives up the Key.
+
 ## Next art passes
 
 The square’s new paving passed in both scenes. Start the next pass at the gate and the houses behind the clans. Recheck the same views after a change. Keep a row open until all its views and critical features meet the target.
@@ -92,7 +96,7 @@ A scripted desktop test starts at the hunt, follows both legal paths through the
 
 Stage plans, geometry, director, package checks, Asset Library tests, desktop, Stage and GM core unit tests and typechecks passed. The GM replay differs at the earlier Oskar Venn gate prompt. The remaining GM checks, server adapter and Convex typecheck passed separately. Map validation still reports stale Dawn and Valkarr Woods references and an outdated encounter index.
 
-The rooms connect by camera cuts. Direct walk checks still encounter walls around bends and the dais. The story controls the fuse timing and the opening of the seal. The snuff and detonation are settled states. The four saboteurs, Astrid, Eamon, the dead and Joran use illustrated fallbacks. Joran’s portrait still shows the raised Key after placement. Replace it with a rigged figure and removable prop. Check combat cover around the low pillar footprints, the full choice matrix, hosted join, and a live narrated playthrough separately.
+The rooms connect by camera cuts. Direct walk checks still encounter walls around bends and the dais. The story controls the fuse timing and the opening of the seal. The snuff and detonation are settled states. The four saboteurs, Astrid, Eamon, the dead and Joran use illustrated fallbacks. Joran now switches to an empty-handed card after placement or transfer. The Key on the altar is a separate model. A rigged Joran is still outstanding. Check combat cover around the low pillar footprints, the full choice matrix, hosted join, and a live narrated playthrough separately.
 
 ## Kordavos Watchhouse Cell, 17 December 2026
 

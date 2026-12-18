@@ -16,6 +16,10 @@ export function settleFuse(encounter: string, state: HazardRuntimeState | undefi
 // A turn can be replayed long after a room was searched. Store only visible
 // changes in this encounter, never the adventure's undiscovered hazards.
 export function roomChanges(encounter: string, state?: Partial<HazardRuntimeState>) {
+  if (encounter === "mystery-cargo") {
+    const lock = state?.locks?.["mystery-cargo:chained-crate-padlock"]
+    return lock && lock !== "locked" ? { roomChanges: ["chained-crate-padlock:" + lock] } : {}
+  }
   if (encounter === "into-the-catacombs") {
     const trap = state?.traps?.[encounter + ":fire-patch"]
     if (!trap || trap === "hidden") return {}

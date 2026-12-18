@@ -27,6 +27,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, join, resolve } from "node:path"
 import { makePack } from "@d20/gm-core/packs"
 import { figureFolder, HOUSE as HOUSE_OWNER, refOf } from "@d20/stage/figures/ref"
+import { emptyJoran, storyProps } from "@/asset-library/kordavos-props"
 import { HERO_PROPS } from "@/asset-library/hero-props"
 import { cityMapFor } from "@/lib/citymap"
 import { CATALOG } from "@/lib/store/catalog"
@@ -151,12 +152,14 @@ async function gather(id: string, settingId: string) {
   collectHeroProps(Object.values(sets), propTypes)
   const props: Record<string, string> = {}
   const propFiles: Record<string, { bytes: number }> = {}
-  const propPath = (type: string) => {
+  const sceneModels = (encounter: string) => id === "welcome-to-kordavos" ? Object.values(storyProps[encounter] ?? {}) : []
+  const storyModels = new Set(Object.keys(scenes).flatMap(sceneModels))
+  const propPath = (type: string, lod = "lod0") => {
     const def = HERO_PROPS[type]
-    return `asset-library/props/${def.id}/${def.file ?? "lod0.glb"}`
+    return `asset-library/props/${def?.id ?? type}/${def?.file ?? lod + ".glb"}`
   }
-  for (const type of [...propTypes].sort()) {
-    const def = HERO_PROPS[type]
+  for (const type of [...new Set([...propTypes, ...storyModels])].sort()) {
+    const def = HERO_PROPS[type] ?? { id: type }
     const reportFile = join(ROOT, "asset-library/props", def.id, "report.json")
     if (!existsSync(reportFile)) {
       missing.push(`prop ${def.id}`)
@@ -166,6 +169,11 @@ async function gather(id: string, settingId: string) {
     props[def.id] = sha(body)
     const report = JSON.parse(body.toString("utf8")) as {
       export?: { lod0?: { file?: string; bytes?: number }; lod1?: { file?: string; bytes?: number } }
+    }
+    if (storyModels.has(type)) {
+      const bytes = report.export?.lod1?.bytes
+      if (bytes) propFiles[propPath(type, "lod1")] = { bytes }
+      else missing.push(`prop ${type}/lod1.glb`)
     }
     const fileName = def.file ?? "lod0.glb"
     const entry = [report.export?.lod0, report.export?.lod1].find((e) => e?.file === fileName)
@@ -245,6 +253,10 @@ async function gather(id: string, settingId: string) {
     const sceneProps = new Set<string>()
     collectHeroProps(setsOf.map((s) => sets[s]), sceneProps)
     for (const type of sceneProps) want.add(propPath(type))
+    if (id === "welcome-to-kordavos" && encounter === "final-confrontation") {
+      for (const card of Object.values(emptyJoran)) want.add(card.slice(1))
+    }
+    for (const model of sceneModels(encounter)) want.add(propPath(model, "lod1"))
     for (const c of sceneCast) {
       if (npcs[c.id]) want.add(npcs[c.id].slice(1))
       if (cards[c.id]) want.add(cards[c.id].slice(1))

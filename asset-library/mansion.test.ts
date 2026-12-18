@@ -50,7 +50,7 @@ test("Masquerade preserves the house, every opening, and the secrets on a closed
     if (scene.set.endsWith("ballroom")) assert.ok(!closed.objects.some(o => o.type === "cage"))
     if (id.endsWith("the-rangers-quarters")) {
       const door = await visit(["ranger-door-open"], "quarters")
-      const niche = await visit(changes, "quarters")
+      const niche = await visit(changes, "journal")
       assert.ok(door.shots.quarters)
       assert.ok(niche.objects.length > door.objects.length)
     }

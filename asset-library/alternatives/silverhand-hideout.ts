@@ -1,3 +1,4 @@
+import { reserveProp } from "../kordavos-props"
 import type { ObjectSpec } from "@d20/stage/spec/set"
 import type { LookSet } from "../play"
 
@@ -50,6 +51,7 @@ export function dressHideout(set: LookSet) {
 
   // The closed auction lot, with its leather tube and two brass end caps.
   // Lay it across the grain at Silverhand's left, clear of the flame.
+  const first = parts.length
   const tube = (material: string, left: number, right: number, radius: number) => {
     parts.push({ type: "beam", from: [left, 0.84, -8.045], to: [right, 0.84, -8.045], radius, segments: 32, material })
   }
@@ -67,6 +69,7 @@ export function dressHideout(set: LookSet) {
     tube("leatherRed", x - 0.018, x + 0.018, 0.059)
     box("brass", x, 0.854, -7.993, 0.032, 0.023, 0.012)
   }
+  reserveProp(set, first, "valkaran-case")
   // Raised rim on the candle dish and a brass socket for the wax.
   parts.push({ type: "torus", material: "iron", at: [-0.12, 0.797, -7.65], radius: 0.068, tube: 0.01, pitch: 90 })
   parts.push({ type: "cylinder", material: "brass", at: [-0.12, 0.794, -7.65], radius: [0.039, 0.026], height: 0.029 })

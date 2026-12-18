@@ -1,3 +1,4 @@
+import { reserveProp } from "../kordavos-props"
 import { interiorLighting } from "@d20/stage/interior-lighting"
 import type { MaterialSpec, ObjectSpec } from "@d20/stage/spec/set"
 import type { LookSet } from "../play"
@@ -455,8 +456,10 @@ export function showDiscovery(set: LookSet, room: string, scene: string | undefi
     }
   }
   const book = (x: number, y: number, z: number, read: boolean) => {
+    const first = parts.length
     box("jet", x, y, z, 0.34, 0.085, 0.27)
-    box("bronze", x, y + 0.027, z + 0.135, 0.05, 0.033, 0.017)
+    box(room === "corridor" ? "jet" : "bronze", x, y + 0.027, z + 0.135, 0.05, 0.033, 0.017)
+    if (room === "study" || room === "corridor") reserveProp(set, first, room === "study" ? "blackthorn-ledger" : "antonov-journal")
     if (read) {
       for (const side of [-1, 1]) box("lime", x + 0.155 * side, y + 0.09, z, 0.29, 0.024, 0.25)
     }
@@ -521,6 +524,12 @@ export function showDiscovery(set: LookSet, room: string, scene: string | undefi
     }
     if (found) {
       box("walnut", 0, 1.04, -34.51, 1.38, 0.09, 0.48)
+      // The corridor camera and room lights normally stop at the closed doorway.
+      const camera = (set as LookSet & { camera: { min: Point } }).camera
+      camera.min[2] = -34
+      const interior = set.rooms![0] as { box: number[] }
+      interior.box[2] = -35
+      view.shots.journal = { position: [0.1, 1.59, -33.9], target: [0, 1.17, -34.47], fov: 36, label: "Mikhail’s journal" }
       book(0, 1.13, -34.47, false)
       lamp([-0.5, 1.13, -34.42])
     }
@@ -601,7 +610,7 @@ export function showDiscovery(set: LookSet, room: string, scene: string | undefi
     }
   }
   // The desktop opens a rebuilt scene on its staging's first camera.
-  if (view.shots.quarters) return "quarters"
+  if (view.shots.quarters) return has("ranger-niche-open") ? "journal" : "quarters"
   if (view.shots.cot) return "cot"
   if (room === "study" && open("mahogany-desk-drawer")) return "desk"
   if (room === "wine-cellar") return "farRack"

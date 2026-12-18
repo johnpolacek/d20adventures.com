@@ -1,0 +1,166 @@
+{
+  "id": "key-of-ilmarin",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 2888,
+  "tri_budget": 7000,
+  "bounds_m": {
+    "actual": [
+      0.1093,
+      0.036,
+      0.4123
+    ],
+    "expected": [
+      0.107,
+      0.036,
+      0.412
+    ],
+    "delta": [
+      0.0023,
+      0,
+      0.0003
+    ]
+  },
+  "origin": {
+    "center_x": 0,
+    "center_y": 0,
+    "base_z": -0.2273
+  },
+  "max_part_gap_mm": 0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "shaft",
+      "parent": "origin",
+      "material": "brass",
+      "tris": 380,
+      "size_cm": [
+        2.6,
+        2.6,
+        25.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "collars",
+      "parent": "shaft",
+      "material": "gold",
+      "tris": 752,
+      "size_cm": [
+        3,
+        3,
+        24
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "pin",
+      "parent": "shaft",
+      "material": "brass",
+      "tris": 124,
+      "size_cm": [
+        2.2,
+        2.2,
+        6.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "wards",
+      "parent": "pin",
+      "material": "brass",
+      "tris": 388,
+      "size_cm": [
+        4.7,
+        1.4,
+        5.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "bow",
+      "parent": "shaft",
+      "material": "brass",
+      "tris": 512,
+      "size_cm": [
+        10.9,
+        1.7,
+        9.5
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "fillet",
+      "parent": "bow",
+      "material": "gold",
+      "tris": 512,
+      "size_cm": [
+        9.4,
+        0.4,
+        8.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "bezel",
+      "parent": "bow",
+      "material": "gold",
+      "tris": 124,
+      "size_cm": [
+        4.4,
+        2.4,
+        5.5
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "sapphire",
+      "parent": "bezel",
+      "material": "blue",
+      "tris": 96,
+      "size_cm": [
+        3.6,
+        3.6,
+        4.3
+      ],
+      "gap_mm": 0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "uv_coverage_pct": 48.8,
+      "uv_overlap_pct": 0.11,
+      "uv_oob_pct": 0,
+      "uv_zero_area_faces": 0
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 2888,
+      "bytes": 294396
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 1790,
+      "bytes": 102716
+    }
+  },
+  "preview": "preview.png"
+}

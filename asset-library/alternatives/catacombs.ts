@@ -1,3 +1,4 @@
+import { reserveProp } from "../kordavos-props"
 import { interiorLighting } from "@d20/stage/interior-lighting"
 import type { ObjectSpec } from "@d20/stage/spec/set"
 import type { LookSet } from "../play"
@@ -546,9 +547,11 @@ export function visitUndercity(set: LookSet, room: Room, id: string | undefined,
       const light = set.rooms![0] as { exposure: number }
       light.exposure = 0.84
       if (changed("key-on-altar")) {
+        const first = set.objects.length
         ring("brassEdge", [0, 1.82, -17.58], 0.061, 0.014, 0, 90)
         rod("brassEdge", [0.05, 1.82, -17.58], [0.3, 1.82, -17.58], 0.014)
         rod("brassEdge", [0.27, 1.82, -17.58], [0.27, 1.82, -17.51], 0.018)
+        reserveProp(set, first, "key-of-ilmarin")
       }
     }
   }

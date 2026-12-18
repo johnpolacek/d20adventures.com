@@ -278,6 +278,7 @@ export class Stage {
   readonly painted: Painted | null = null
   private readonly cam = new CameraController()
   private readonly curtain: ScreenCurtain
+  readonly propModels = new Map<PropKind, THREE.Object3D>()
   private readonly handProps: HandPropCoordinator
   private look: LookControls | null = null
   private cameraKeys: CameraKeyTracker | null = null
@@ -430,7 +431,7 @@ export class Stage {
     this.canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:none"
     this.curtain = new ScreenCurtain(this.canvas)
     this.handProps = new HandPropCoordinator({
-      createProp: (kind) => propMesh(kind),
+      createProp: (kind) => propMesh(kind, this.propModels.get(kind)),
       facePair: (holder, receiver) => {
         this.faceCast(holder, receiver)
         this.faceCast(receiver, holder)
@@ -664,6 +665,7 @@ export class Stage {
     this.world.add(this.models.group)
     this.world.add(this.hotspotGroup)
     this.effects = new Effects({
+      propModels: this.propModels,
       hit: (id, color, strength) => {
         this.hit(id, color, strength)
         this.body(id, "struck")

@@ -222,3 +222,22 @@ test("HandPropCoordinator passes the holder id to announce for spatial prop cues
     { kind: "pouch", handed: true, holder: "poppen" },
   ])
 })
+
+test("a borrowed prop survives a failed hand attachment and the next handoff", async () => {
+  const { propMesh } = await import("./effects")
+  const template = new THREE.Group()
+  const geometry = new THREE.BoxGeometry()
+  const material = new THREE.MeshStandardMaterial()
+  let released = 0
+  geometry.addEventListener("dispose", () => released++)
+  material.addEventListener("dispose", () => released++)
+  template.add(new THREE.Mesh(geometry, material))
+  const first = propMesh("key", template)
+  const second = propMesh("key", template)
+  assert.notEqual(first.children[0], second.children[0])
+  disposePropObject(first)
+  disposePropObject(second)
+  assert.equal(released, 0)
+  disposePropObject(template)
+  assert.equal(released, 2)
+})

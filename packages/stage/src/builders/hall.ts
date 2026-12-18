@@ -396,10 +396,10 @@ function fittings(F: Frame, M: BuildCtx["M"], w: number, top: number) {
 
 function chainedCase(F: Frame, M: BuildCtx["M"], top: number) {
   const tube = new Frame(F.b, M4(-0.05, top + 0.019, 0.275, 0, 1, 1, 1, 0, Math.PI / 2))
-  tube.cyl(M.leather, 0, -0.248, 0, 0.016, 0.016, 0.496, 32)
+  tube.cyl(M.tube, 0, -0.248, 0, 0.016, 0.016, 0.496, 32)
   for (const s of [-1, 1]) {
-    for (const y of [0.16, 0.181, 0.224]) tube.cyl(M.brass, 0, s * y - 0.005, 0, 0.018, 0.018, 0.01, 32)
-    tube.cyl(M.brass, 0, s * 0.25 - 0.019, 0, 0.019, 0.019, 0.038, 32)
+    for (const y of [0.16, 0.181, 0.224]) tube.cyl(M.caps, 0, s * y - 0.005, 0, 0.018, 0.018, 0.01, 32)
+    tube.cyl(M.caps, 0, s * 0.25 - 0.019, 0, 0.019, 0.019, 0.038, 32)
   }
   F.geo(M.brass, G("hall-eye", () => new THREE.TorusGeometry(0.011, 0.003, 8, 18)), M4(-0.26, top + 0.019, 0.302, Math.PI / 2))
   F.sphere(M.brass, -0.46, top, 0.276, 0.016)
@@ -485,6 +485,8 @@ export const lectern = defineBuilder(
     map: "relicMap",
     paper: "paper",
     leather: "leatherRed",
+    tube: "leatherRed",
+    caps: "brass",
     cushion: "velvet",
     steel: "steel",
     gold: "gilt",

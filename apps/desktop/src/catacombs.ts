@@ -29,7 +29,21 @@ export function undergroundChanges(shown: Turn | undefined, turns: readonly Turn
     case "final-confrontation": {
       const past = turns.filter((t) => t.order <= shown.order && t.encounterId !== "forgotten-temple" && t.encounterId !== "final-confrontation")
       const from = past.reduce<Turn | undefined>((last, t) => (!last || t.order > last.order ? t : last), undefined)
-      return [from?.encounterId === "the-sealed-door" && "priest-stair", has("key-on-altar") && "key-on-altar"].filter(Boolean).join(",")
+      // Once a hero picks it up the altar clears, but the painted Key must not return to Joran.
+      let key = ""
+      if (shown.encounterId === "final-confrontation") {
+        const history = turns.filter(t => t.encounterId === shown.encounterId && t.order <= shown.order).sort((a, b) => a.order - b.order)
+        for (const turn of history) {
+          for (const beat of turn.story ?? []) {
+            if (beat.kind !== "action" || beat.object?.kind !== "key") continue
+            const holder = beat.object.to ?? beat.actor
+            if (holder) key = holder === "joran-antonov" ? "" : "key-transferred"
+          }
+          if (turn.sceneFacts?.some(f => f.id === "key-on-altar")) key = "key-transferred"
+        }
+        if (has("key-on-altar")) key = "key-on-altar"
+      }
+      return [from?.encounterId === "the-sealed-door" && "priest-stair", key].filter(Boolean).join(",")
     }
     default:
       return ""

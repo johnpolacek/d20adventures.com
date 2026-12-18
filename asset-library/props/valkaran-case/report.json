@@ -1,0 +1,179 @@
+{
+  "id": "valkaran-case",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 2236,
+  "tri_budget": 7000,
+  "bounds_m": {
+    "actual": [
+      0.59,
+      0.12,
+      0.12
+    ],
+    "expected": [
+      0.59,
+      0.12,
+      0.12
+    ],
+    "delta": [
+      0,
+      0,
+      0
+    ]
+  },
+  "origin": {
+    "center_x": 0,
+    "center_y": 0,
+    "base_z": 0
+  },
+  "max_part_gap_mm": 0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "tube",
+      "parent": "cap0",
+      "material": "oxblood",
+      "tris": 252,
+      "size_cm": [
+        56,
+        11,
+        11
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "cap0",
+      "parent": "ground",
+      "material": "brass",
+      "tris": 380,
+      "size_cm": [
+        5.8,
+        12,
+        12
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "cap1",
+      "parent": "ground",
+      "material": "brass",
+      "tris": 380,
+      "size_cm": [
+        5.8,
+        12,
+        12
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "band0",
+      "parent": "tube",
+      "material": "gilt",
+      "tris": 252,
+      "size_cm": [
+        1.2,
+        11.6,
+        11.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "band1",
+      "parent": "tube",
+      "material": "gilt",
+      "tris": 252,
+      "size_cm": [
+        1.2,
+        11.6,
+        11.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "band2",
+      "parent": "tube",
+      "material": "gilt",
+      "tris": 252,
+      "size_cm": [
+        1.2,
+        11.6,
+        11.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "band3",
+      "parent": "tube",
+      "material": "gilt",
+      "tris": 252,
+      "size_cm": [
+        1.2,
+        11.6,
+        11.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "strap",
+      "parent": "tube",
+      "material": "brass",
+      "tris": 108,
+      "size_cm": [
+        47.5,
+        0.5,
+        1.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "lock",
+      "parent": "strap",
+      "material": "gilt",
+      "tris": 108,
+      "size_cm": [
+        4.2,
+        1,
+        4.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "uv_coverage_pct": 68.7,
+      "uv_overlap_pct": 0,
+      "uv_oob_pct": 0,
+      "uv_zero_area_faces": 0
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 2236,
+      "bytes": 302580
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 1386,
+      "bytes": 91904
+    }
+  },
+  "preview": "preview.png"
+}

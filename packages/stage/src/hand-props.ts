@@ -4,6 +4,8 @@ import type { PropKind } from "./effects"
 /** Removes a temporary prop group from the scene graph and disposes its geometries, materials, and textures once each. */
 export function disposePropObject(obj: THREE.Object3D): void {
   obj.removeFromParent()
+  // The stage owns the shared model and releases it when the scene closes.
+  if (obj.userData.borrowedProp) return
   const geometries = new Set<THREE.BufferGeometry>()
   const materials = new Set<THREE.Material>()
   const textures = new Set<THREE.Texture>()

@@ -1,0 +1,343 @@
+{
+  "id": "valkaran-case",
+  "name": "Valkaran map case",
+  "source": "python",
+  "bounds_m": {
+    "width": 0.59,
+    "depth": 0.12,
+    "height": 0.12
+  },
+  "budget": {
+    "tris": 7000
+  },
+  "checks": {
+    "max_gap_mm": 0.5,
+    "bounds_tol_m": 0.005,
+    "strict_zfight": true,
+    "zfight_eps_m": 0.00012
+  },
+  "bake": {
+    "size": 1024,
+    "samples": 8,
+    "margin_px": 6,
+    "uv_margin_px": 3,
+    "lod1_ratio": 0.62
+  },
+  "materials": {
+    "oxblood": {
+      "group": "D20_Wear_Leather",
+      "inputs": {
+        "Base Color": [
+          0.179,
+          0.044,
+          0.014
+        ],
+        "Edge Color": [
+          0.515,
+          0.196,
+          0.055
+        ],
+        "Grime": 0.33,
+        "Scale": 175
+      }
+    },
+    "brass": {
+      "group": "D20_Wear_Steel",
+      "inputs": {
+        "Base Color": [
+          0.58,
+          0.276,
+          0.065
+        ],
+        "Edge Color": [
+          1,
+          0.68,
+          0.24
+        ],
+        "Patina Color": [
+          0.078,
+          0.088,
+          0.055
+        ],
+        "Patina": 0.48,
+        "Roughness": 0.28
+      }
+    },
+    "gilt": {
+      "group": "D20_Wear_Steel",
+      "inputs": {
+        "Base Color": [
+          0.88,
+          0.53,
+          0.18
+        ],
+        "Edge Color": [
+          1,
+          0.8,
+          0.4
+        ],
+        "Patina": 0.19
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "tube",
+      "parent": "cap0",
+      "material": "oxblood",
+      "profile": [
+        [
+          -0.28,
+          0.051
+        ],
+        [
+          -0.275,
+          0.055
+        ],
+        [
+          0.275,
+          0.055
+        ],
+        [
+          0.28,
+          0.051
+        ]
+      ],
+      "at": [
+        0,
+        0,
+        0.06
+      ],
+      "sides": 32,
+      "alongX": true
+    },
+    {
+      "id": "cap0",
+      "parent": "ground",
+      "material": "brass",
+      "profile": [
+        [
+          -0.295,
+          0.038
+        ],
+        [
+          -0.287,
+          0.044
+        ],
+        [
+          -0.287,
+          0.056
+        ],
+        [
+          -0.281,
+          0.06
+        ],
+        [
+          -0.24,
+          0.06
+        ],
+        [
+          -0.237,
+          0.052
+        ]
+      ],
+      "at": [
+        0,
+        0,
+        0.06
+      ],
+      "sides": 32,
+      "alongX": true
+    },
+    {
+      "id": "cap1",
+      "parent": "ground",
+      "material": "brass",
+      "profile": [
+        [
+          0.237,
+          0.052
+        ],
+        [
+          0.24,
+          0.06
+        ],
+        [
+          0.281,
+          0.06
+        ],
+        [
+          0.287,
+          0.056
+        ],
+        [
+          0.287,
+          0.044
+        ],
+        [
+          0.295,
+          0.038
+        ]
+      ],
+      "at": [
+        0,
+        0,
+        0.06
+      ],
+      "sides": 32,
+      "alongX": true
+    },
+    {
+      "id": "band0",
+      "parent": "tube",
+      "material": "gilt",
+      "profile": [
+        [
+          -0.006,
+          0.054
+        ],
+        [
+          -0.004,
+          0.058
+        ],
+        [
+          0.004,
+          0.058
+        ],
+        [
+          0.006,
+          0.054
+        ]
+      ],
+      "at": [
+        -0.222,
+        0,
+        0.06
+      ],
+      "sides": 32,
+      "alongX": true
+    },
+    {
+      "id": "band1",
+      "parent": "tube",
+      "material": "gilt",
+      "profile": [
+        [
+          -0.006,
+          0.054
+        ],
+        [
+          -0.004,
+          0.058
+        ],
+        [
+          0.004,
+          0.058
+        ],
+        [
+          0.006,
+          0.054
+        ]
+      ],
+      "at": [
+        -0.19,
+        0,
+        0.06
+      ],
+      "sides": 32,
+      "alongX": true
+    },
+    {
+      "id": "band2",
+      "parent": "tube",
+      "material": "gilt",
+      "profile": [
+        [
+          -0.006,
+          0.054
+        ],
+        [
+          -0.004,
+          0.058
+        ],
+        [
+          0.004,
+          0.058
+        ],
+        [
+          0.006,
+          0.054
+        ]
+      ],
+      "at": [
+        0.19,
+        0,
+        0.06
+      ],
+      "sides": 32,
+      "alongX": true
+    },
+    {
+      "id": "band3",
+      "parent": "tube",
+      "material": "gilt",
+      "profile": [
+        [
+          -0.006,
+          0.054
+        ],
+        [
+          -0.004,
+          0.058
+        ],
+        [
+          0.004,
+          0.058
+        ],
+        [
+          0.006,
+          0.054
+        ]
+      ],
+      "at": [
+        0.222,
+        0,
+        0.06
+      ],
+      "sides": 32,
+      "alongX": true
+    },
+    {
+      "id": "strap",
+      "parent": "tube",
+      "material": "brass",
+      "at": [
+        0,
+        -0.054,
+        0.06
+      ],
+      "size": [
+        0.475,
+        0.005,
+        0.012
+      ],
+      "bevel": 0.0015
+    },
+    {
+      "id": "lock",
+      "parent": "strap",
+      "material": "gilt",
+      "at": [
+        0.209,
+        -0.055,
+        0.06
+      ],
+      "size": [
+        0.042,
+        0.01,
+        0.044
+      ],
+      "bevel": 0.004
+    }
+  ]
+}

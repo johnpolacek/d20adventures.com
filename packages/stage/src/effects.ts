@@ -1,3 +1,4 @@
+import { disposePropObject } from "./hand-props"
 import * as THREE from "three"
 import { weaponTrace, type WeaponStyle } from "./weapon-traces"
 import type { TierName } from "./quality"
@@ -120,6 +121,7 @@ export interface BodyEvent {
   surface: Surface
 }
 export interface EffectHost {
+  propModels?: ReadonlyMap<PropKind, THREE.Object3D>
   // A cast member struck: a flash of colour on their card and a shake.
   hit(id: string, color: string, strength: number): void
   event?(e: EffectEvent): void
@@ -2124,7 +2126,7 @@ export class Effects {
   // then beside the receiver from `handed` seconds, as the camera cuts between the two (stage.ts, prop).
   prop(kind: PropKind, holder: EffectEnd, receiver?: EffectEnd, handed = 1.6): Promise<void> {
     this.announce(kind, !!receiver, holder.at)
-    const item = propMesh(kind)
+    const item = propMesh(kind, this.host.propModels?.get(kind))
     const hand = (end: EffectEnd, out: THREE.Vector3) => {
       const toCam = this.host.camera.position.clone().sub(end.at).setY(0).normalize()
       const side = new THREE.Vector3(toCam.z, 0, -toCam.x)
@@ -2136,11 +2138,12 @@ export class Effects {
     const lit = kind === "lantern" || kind === "torch"
     return this.add(seconds, [item], (t, _dt, self) => {
       item.position.copy(t * seconds < handed ? a : b)
+      if (item.userData.borrowedProp) item.quaternion.copy(this.host.camera.quaternion)
       const k = fade(t, 0.06, 0.9)
       item.scale.setScalar(k)
       item.visible = k > 0.02
       if (lit) this.lamp(self, item.position, "#ffb35c", 1.8 * k)
-    }).then(() => {})
+    }, () => disposePropObject(item)).then(() => {})
   }
   // An object taken in hand or handed over, for the host to sound.
   announce(kind: PropKind, passed: boolean, at?: THREE.Vector3) {
@@ -2154,8 +2157,13 @@ const PARCHMENT = "#e9dab4"
 const LEATHER = "#6e4a2e"
 
 // Each object at a size that reads beside a figure: about half again its real size.
-export function propMesh(kind: PropKind): THREE.Object3D {
+export function propMesh(kind: PropKind, template?: THREE.Object3D): THREE.Object3D {
   const g = new THREE.Group()
+  if (template) {
+    g.userData.borrowedProp = true
+    g.add(template.clone())
+    return g
+  }
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
     const mesh = new THREE.Mesh(geo, m)
     mesh.position.set(x, y, z)

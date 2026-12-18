@@ -53,3 +53,13 @@ test("Public puzzle snapshots and the powder clock are scoped to the turn on scr
     ["unlit", "fuse-burning", "fuse-out"]
   )
 })
+
+test("Taking the Key off the altar does not put it back in Joran’s hand on replay", () => {
+  const start = scene(1, "final-confrontation")
+  const placed = scene(2, "final-confrontation", "key-on-altar")
+  const taken = scene(3, "final-confrontation")
+  const history = [start, placed, taken]
+  assert.equal(undergroundChanges(start, history), "")
+  assert.equal(undergroundChanges(placed, history), "key-on-altar")
+  assert.equal(undergroundChanges(taken, history), "key-transferred")
+})

@@ -1,0 +1,75 @@
+{
+  "id": "valkaran-map",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 332,
+  "tri_budget": 7000,
+  "bounds_m": {
+    "actual": [
+      0.644,
+      0.44,
+      0.034
+    ],
+    "expected": [
+      0.644,
+      0.44,
+      0.036
+    ],
+    "delta": [
+      0,
+      0,
+      0.002
+    ]
+  },
+  "origin": {
+    "center_x": 0,
+    "center_y": 0,
+    "base_z": 0
+  },
+  "max_part_gap_mm": 0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "chart",
+      "parent": "ground",
+      "material": "parchment",
+      "tris": 332,
+      "size_cm": [
+        64.4,
+        44,
+        3.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "uv_coverage_pct": 55.3,
+      "uv_overlap_pct": 0,
+      "uv_oob_pct": 0,
+      "uv_zero_area_faces": 0
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 332,
+      "bytes": 353016
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 204,
+      "bytes": 76176
+    }
+  },
+  "preview": "preview.png"
+}

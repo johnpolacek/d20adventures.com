@@ -41,3 +41,16 @@ test("the watchhouse pallet covers the drain on turns before discovery", () => {
   assert.equal(mansionChanges(found, [before, found]), "loose-drain-grate:found")
   assert.equal(mansionChanges(before, [before, found]), "")
 })
+
+test("Warehouse 14 shows the Oath Stone only after the padlock gives way", () => {
+  const encounterId = "mystery-cargo"
+  const turn = (order: number, status: "locked" | "unlocked" | "broken") => ({
+    encounterId, order, ...roomChanges(encounterId, { locks: { "mystery-cargo:chained-crate-padlock": status } }),
+  })
+  const before = turn(1, "locked")
+  for (const status of ["unlocked", "broken"] as const) {
+    const after = turn(2, status)
+    assert.equal(mansionChanges(before, [before, after]), "")
+    assert.equal(mansionChanges(after, [before, after]), "chained-crate-padlock:" + status)
+  }
+})

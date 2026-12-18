@@ -72,6 +72,19 @@ Registered in `.mcp.json` as `blender` via `pnpm props:mcp:server` (GPL-3.0-or-l
 | `<id>/report.json` | Measured output from the last build (bounds, tri counts, gaps in mm, GLB sizes) | yes |
 | `wear-library.blend`, `swatches.png`, `<id>/*.glb`, `<id>/preview.png`, `<id>/maps/` | Heavy generated outputs | ignored |
 
+## Welcome to Kordavos
+
+The Key and Oath Stone use the Baku workflow below with `id=key-of-ilmarin` or `id=oath-stone`. The paper and leather props share `kordavos.py`. The chart uses the auction’s existing `relic-map.jpg`. Rebuild all eight models from the repo root.
+
+```sh
+for id in key-of-ilmarin oath-stone valkaran-map valkaran-case antonov-journal antonov-journal-open blackthorn-ledger blackthorn-invitation
+do
+  pnpm props:build "$id" --check && pnpm props:build "$id" || break
+done
+```
+
+[In-game views](../scorecards/kordavos-story-props.jpg). The scene list in `asset-library/kordavos-props.ts` also supplies the desktop package.
+
 ## Baku example for the Old Grand Library
 
 The globe and candle-stand use Baku 0.6.0 source scenes. The shorter three-taper variant is candle-stand-archive. Run `pnpm props:build globe` (or either stand id) with stock Blender to check, bake and pack the saved scene. No Baku daemon is needed for this step. Keep the original stage flames. The crowns use the same radius, angles and taper heights as the builder.

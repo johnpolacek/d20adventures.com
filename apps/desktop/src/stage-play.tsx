@@ -545,7 +545,8 @@ export function StagePlay(props: {
   const rising = hall && !alreadyAwake && awake(shown)
   const risen = rising || alreadyAwake
   const displayed = searching ? previous : shown
-  const changes = mansion
+  const lostCargo = mansion && (sceneId === "mystery-cargo" || sceneId === "arrival-at-the-docks") && save?.adventure.worldState?.flags?.["oathStone.reachedKordavos"] === false
+  const changes = lostCargo ? "crate-lost" : mansion
     ? undergroundChanges(displayed, save?.turns ?? [], closingNow ? turn?.encounterId : undefined) || mansionChanges(displayed, save?.turns ?? [])
     : ""
   const specs = useMemo(() => {
