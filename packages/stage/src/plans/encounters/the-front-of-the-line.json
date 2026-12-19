@@ -9,7 +9,12 @@
     { "id": "1749159962941", "name": "Lyra Silvanus", "x": 0.22, "z": 12.8 },
     { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 0.82, "z": 13.65 },
     { "id": "milos", "name": "Milos Radan", "x": -0.4, "z": 13.65 },
-    { "id": "oskar", "name": "Oskar Venn", "x": 0.8, "z": 16.2 }
+    { "id": "oskar", "name": "Oskar Venn", "x": 0.8, "z": 16.2 },
+    { "id": "guard", "name": "City Watch Guard", "x": -2.65, "z": 10.75 },
+    { "id": "gate-guard-barrier", "name": "City Watch Guard", "x": 3.2, "z": 10.35 },
+    { "id": "gate-guard-west", "name": "City Watch Guard", "x": -4.6, "z": 10.35 },
+    { "id": "gate-guard-cart-a", "name": "City Watch Guard", "x": 4.7, "z": 14.5 },
+    { "id": "gate-guard-cart-b", "name": "City Watch Guard", "x": 8.25, "z": 13 }
   ],
   "party": [{ "id": "branka", "x": 1.42, "z": 12.8 }, { "id": "1749159962941", "x": 0.22, "z": 12.8 }, { "id": "1749307435667", "x": 0.82, "z": 13.65 }, { "id": "milos", "x": -0.4, "z": 13.65 }],
   "spare": [{ "x": 0.82, "z": 14.5 }]

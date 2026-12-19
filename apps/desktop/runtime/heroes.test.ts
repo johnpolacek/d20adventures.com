@@ -429,7 +429,7 @@ test("the party fills a scene's slots: premades keep theirs, created heroes take
   const cast = (id: string) => staging.cast.find((m) => m.id === id)!
   assert.deepEqual(
     staging.cast.map((m) => m.id),
-    ["garlan", "branka", milos.id, vex.id, "wrenna-faelendar", "oskar", last.id]
+    ["garlan", "branka", milos.id, vex.id, "wrenna-faelendar", "oskar", "guard", "gate-guard-barrier", "gate-guard-west", "gate-guard-cart-a", "gate-guard-cart-b", last.id]
   )
   assert.equal(cast(milos.id).at, "front2")
   assert.deepEqual(cast(milos.id).art, STOCK_FIGURES["dwarf-a"].art)

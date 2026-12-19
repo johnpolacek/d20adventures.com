@@ -83,6 +83,71 @@
       "at": "lineBack",
       "facing": 180,
       "still": true
+    },
+    {
+      "id": "guard",
+      "name": "City Watch Guard",
+      "role": "Kordavos gate watch",
+      "height": 1.84,
+      "art": {
+        "front": "/stage/fixtures/stock/guard-front.webp",
+        "back": "/stage/fixtures/stock/guard-back.webp"
+      },
+      "at": [-2.65, 10.75],
+      "facing": 22,
+      "still": true
+    },
+    {
+      "id": "gate-guard-barrier",
+      "name": "City Watch Guard",
+      "role": "Kordavos gate watch",
+      "height": 1.8,
+      "art": {
+        "front": "/stage/fixtures/stock/guard-front.webp",
+        "back": "/stage/fixtures/stock/guard-back.webp"
+      },
+      "at": [3.2, 10.35],
+      "facing": -17.2,
+      "still": true
+    },
+    {
+      "id": "gate-guard-west",
+      "name": "City Watch Guard",
+      "role": "Kordavos gate watch",
+      "height": 1.82,
+      "art": {
+        "front": "/stage/fixtures/stock/guard-front.webp",
+        "back": "/stage/fixtures/stock/guard-back.webp"
+      },
+      "at": [-4.6, 10.35],
+      "facing": 11.5,
+      "still": true
+    },
+    {
+      "id": "gate-guard-cart-a",
+      "name": "City Watch Guard",
+      "role": "Kordavos gate watch",
+      "height": 1.78,
+      "art": {
+        "front": "/stage/fixtures/stock/guard-front.webp",
+        "back": "/stage/fixtures/stock/guard-back.webp"
+      },
+      "at": [4.7, 14.5],
+      "facing": 155,
+      "still": true
+    },
+    {
+      "id": "gate-guard-cart-b",
+      "name": "City Watch Guard",
+      "role": "Kordavos gate watch",
+      "height": 1.79,
+      "art": {
+        "front": "/stage/fixtures/stock/guard-front.webp",
+        "back": "/stage/fixtures/stock/guard-back.webp"
+      },
+      "at": [8.25, 13],
+      "facing": -105,
+      "still": true
     }
   ],
   "shots": {

@@ -2795,32 +2795,6 @@
         "type": "points",
         "people": [
           {
-            "kind": "soldier",
-            "at": [-0.8, 10.05],
-            "yaw": 0,
-            "scale": 1.02
-          },
-          {
-            "kind": "soldier",
-            "at": [3.2, 9.9],
-            "yaw": -17.2
-          },
-          {
-            "kind": "knight",
-            "at": [-4.6, 9.9],
-            "yaw": 11.5
-          },
-          {
-            "kind": "soldier",
-            "at": [7.3, 13.3],
-            "yaw": -137.5
-          },
-          {
-            "kind": "soldier",
-            "at": [5.1, 13.2],
-            "yaw": 131.8
-          },
-          {
             "kind": "merchant",
             "at": [6.6, 14.3],
             "yaw": -166.2

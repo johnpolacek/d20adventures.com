@@ -2,7 +2,13 @@
   "id": "guard",
   "name": "Guard",
   "role": "Guard archetype: city watch, house guards",
-  "cast": [],
+  "cast": [
+    "guard",
+    "gate-guard-barrier",
+    "gate-guard-west",
+    "gate-guard-cart-a",
+    "gate-guard-cart-b"
+  ],
   "party": false,
   "height": 1.8,
   "card": {

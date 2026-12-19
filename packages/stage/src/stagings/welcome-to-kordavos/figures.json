@@ -12,5 +12,10 @@
   "oskar": "oskar",
   "queue-pilgrim": "sister-mira",
   "queue-townsman": "townsman",
-  "queue-teamster": "teamster-tunic"
+  "queue-teamster": "teamster-tunic",
+  "guard": "guard",
+  "gate-guard-barrier": "guard",
+  "gate-guard-west": "guard",
+  "gate-guard-cart-a": "guard",
+  "gate-guard-cart-b": "guard"
 }
