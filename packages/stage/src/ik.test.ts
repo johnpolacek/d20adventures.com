@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { Bone, Euler, Group, Object3D, Quaternion, Vector3 } from "three"
+import { AnimationClip, AnimationMixer, Bone, Euler, Group, Object3D, Quaternion, QuaternionKeyframeTrack, Vector3 } from "three"
 import { DEG, V } from "./kit/geometry"
-import { BodyLanguage, gestureNames, postureNames } from "./figures/body-language"
+import { authoredBodyClips, BodyLanguage } from "./figures/body-language"
 import { fitFeet } from "./figures/feet"
 import { arm } from "./figures/fight"
 import { wield } from "./figures/hold"
@@ -211,62 +211,63 @@ test("2,000 deterministic drags and twists keep all four chains inside limits", 
   }
 })
 
-test("body cues animate both skeletons without accumulating any joint changes", () => {
-  for (const mixamo of [true, false]) {
-    const rig = figure(mixamo)
-    const body = new BodyLanguage(rig, {})
-    const rest = rig.snapshot()
-    for (const cue of [...gestureNames.map(gesture => ({ gesture })), ...postureNames.map(posture => ({ posture }))]) {
-      body.set(cue)
-      body.advance(0.32, true, true, true, true)
-      body.after()
-      const posed = rig.snapshot()
-      assert.notDeepEqual(posed, rest, JSON.stringify(cue))
-      for (const rotation of Object.values(posed.rotations)) assert.ok(Math.abs(Math.hypot(...rotation) - 1) < 1e-5)
-      body.before()
-      assert.deepEqual(rig.snapshot(), rest)
-    }
-  }
-})
-
-test("kneeling can accompany a gesture, releases on interruption and respects occupied hands", () => {
+test("body cues play only authored GLB clips and never bend bones procedurally", () => {
   const rig = figure(true)
-  const body = new BodyLanguage(rig, {})
-  const rest = rig.snapshot()
-  body.set({ gesture: "point", posture: "kneel" })
-  body.advance(0.4, true, false, true, true)
-  body.after()
-  assert.equal(body.kneeling, 1)
-  const arm = rig.limbs.get("armR")!.upper
-  assert.deepEqual(arm.quaternion.toArray(), rest.rotations[arm.name])
-  body.before()
-  body.advance(0.1, true, true, true, true)
-  body.after()
-  assert.notDeepEqual(arm.quaternion.toArray(), rest.rotations[arm.name])
-  body.before()
-  body.advance(0, false, true, true, true)
-  body.after()
-  assert.equal(body.kneeling, 0)
-  assert.deepEqual(rig.snapshot(), rest)
-})
+  const mixer = new AnimationMixer(rig.root)
+  const talkClip = new AnimationClip("Talk", 2.0, [])
+  const leanInClip = new AnimationClip("Lean In", 1.5, [])
+  const kneelClip = new AnimationClip("Kneel", 1.2, [])
+  const clips = authoredBodyClips([talkClip, leanInClip, kneelClip], mixer)
+  assert.ok(clips.talk && clips["lean-in"] && clips.kneel)
+  assert.equal(clips.point, undefined)
 
-test("seeking a gesture keeps the stance and reproduces a paused frame", () => {
-  const rig = figure(true)
-  const body = new BodyLanguage(rig, {})
+  const body = new BodyLanguage(clips)
   const rest = rig.snapshot()
-  body.set({ posture: "kneel", gesture: "examine" })
-  function frame(time: number) {
-    body.before()
-    body.sample(time)
+
+  // Unauthored cues leave bones untouched and return 0 idle share.
+  for (const cue of [{ gesture: "point" as const }, { posture: "wary" as const }, { gesture: "shrug" as const }]) {
+    body.set(cue)
+    assert.equal(body.advance(0.32, true, true, true, true), 0)
     body.after()
-    assert.equal(body.kneeling, 1)
-    return rig.snapshot()
+    assert.deepEqual(rig.snapshot(), rest)
+    body.before()
   }
-  const posed = frame(0.6)
-  assert.notDeepEqual(frame(0), posed)
-  assert.notDeepEqual(frame(body.gestureDuration), posed)
-  assert.deepEqual(frame(0.6), posed)
-  assert.deepEqual(frame(0.6), posed)
-  body.before()
+
+  // Authored gesture clip takes over idle weight smoothly and yields when hands are occupied or interrupted.
+  body.set({ gesture: "talk" })
+  const talkWeight = body.advance(0.4, true, true, true, true)
+  assert.ok(talkWeight > 0.5)
+  assert.equal(clips.talk.getEffectiveWeight(), talkWeight)
+  assert.equal(body.advance(0.1, true, false, true, true), 0)
+  assert.equal(clips.talk.getEffectiveWeight(), 0)
+
+  // Authored posture clip (including Kneel) loops cleanly and releases on interruption.
+  body.set({ posture: "kneel" })
+  const kneelWeight = body.advance(0.4, true, true, true, true)
+  assert.equal(kneelWeight, 1)
+  assert.equal(body.kneeling, 1)
+  assert.equal(body.low, true)
+  assert.equal(body.advance(0, false, true, true, true), 0)
+  assert.equal(body.kneeling, 0)
+  assert.equal(body.low, false)
+  assert.equal(clips.kneel.getEffectiveWeight(), 0)
   assert.deepEqual(rig.snapshot(), rest)
+})
+
+test("seeking an authored gesture clip reproduces exact clip time and weight", () => {
+  const rig = figure(true)
+  const mixer = new AnimationMixer(rig.root)
+  const greetClip = new AnimationClip("Greet", 1.8, [
+    new QuaternionKeyframeTrack("Head.quaternion", [0, 1.8], [0, 0, 0, 1, 0, 0.2, 0, 0.98]),
+  ])
+  const clips = authoredBodyClips([greetClip], mixer)
+  const body = new BodyLanguage(clips)
+  body.set({ gesture: "greet" })
+  const w1 = body.sample(0.6)
+  const t1 = clips.greet!.time
+  assert.ok(w1 > 0.9)
+  assert.equal(t1, 0.6)
+  assert.equal(body.sample(0.6), w1)
+  assert.equal(clips.greet!.time, t1)
+  assert.equal(body.sample(body.gestureDuration), 0)
 })

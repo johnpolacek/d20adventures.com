@@ -918,26 +918,30 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
         </div>
         {hasPoses && (
           <>
-            <div className="flex items-center gap-1" role="group" aria-label="Posture">
-              <span className="opacity-60">Posture</span>
-              <button type="button" className={pill(!cue.posture)} aria-pressed={!cue.posture} onClick={() => choosePose({ gesture: cue.gesture })}>Stand</button>
-              {postureNames.map(posture => (
-                <button key={posture} type="button" className={pill(cue.posture === posture)} aria-pressed={cue.posture === posture}
-                  onClick={() => choosePose({ ...cue, posture: cue.posture === posture ? undefined : posture })}>
-                  {named(posture)}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-1" role="group" aria-label="Gesture">
-              <span className="opacity-60">Gesture</span>
-              <button type="button" className={pill(!cue.gesture)} aria-pressed={!cue.gesture} onClick={() => choosePose({ posture: cue.posture })}>None</button>
-              {gestureNames.map(gesture => (
-                <button key={gesture} type="button" className={pill(cue.gesture === gesture)} aria-pressed={cue.gesture === gesture}
-                  onClick={() => choosePose({ ...cue, gesture: cue.gesture === gesture ? undefined : gesture })}>
-                  {named(gesture)}
-                </button>
-              ))}
-            </div>
+            {!!room.current?.body?.postures.length && (
+              <div className="flex items-center gap-1" role="group" aria-label="Posture">
+                <span className="opacity-60">Posture</span>
+                <button type="button" className={pill(!cue.posture)} aria-pressed={!cue.posture} onClick={() => choosePose({ gesture: cue.gesture })}>Stand</button>
+                {room.current.body.postures.map(posture => (
+                  <button key={posture} type="button" className={pill(cue.posture === posture)} aria-pressed={cue.posture === posture}
+                    onClick={() => choosePose({ ...cue, posture: cue.posture === posture ? undefined : posture })}>
+                    {named(posture)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {!!room.current?.body?.gestures.length && (
+              <div className="flex items-center gap-1" role="group" aria-label="Gesture">
+                <span className="opacity-60">Gesture</span>
+                <button type="button" className={pill(!cue.gesture)} aria-pressed={!cue.gesture} onClick={() => choosePose({ posture: cue.posture })}>None</button>
+                {room.current.body.gestures.map(gesture => (
+                  <button key={gesture} type="button" className={pill(cue.gesture === gesture)} aria-pressed={cue.gesture === gesture}
+                    onClick={() => choosePose({ ...cue, gesture: cue.gesture === gesture ? undefined : gesture })}>
+                    {named(gesture)}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
         <div className="flex items-center gap-1">

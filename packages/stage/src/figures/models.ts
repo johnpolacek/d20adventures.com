@@ -4,7 +4,7 @@ import { fitFeet } from "./feet"
 import { Face, type FaceFit, type SpeechPose } from "./face"
 import type { outfit } from "./outfit"
 import { handleTool, type Implement } from "./tools"
-import { BodyLanguage, type BodyCue } from "./body-language"
+import { authoredBodyClips, BodyLanguage, type BodyCue } from "./body-language"
 import { rigFor } from "./ik"
 import type { ShotTargets } from "./shot"
 import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
@@ -22,7 +22,7 @@ import { createHairUniforms, meshHasHairAttributes, patchHairShader } from "./ha
 import { carry, fingered, type Grasp, grasp, BOW_NOCK_TIME, wield } from "./hold"
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
 import { prepareFigurePicking } from "./picking"
-import { heldBy, holdProps } from "./props"
+import { holdProps } from "./props"
 import { reachArm } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
 import { isWeapon, rangedWeapon, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
@@ -152,9 +152,10 @@ interface Model {
   // Its gaits, the walk among them, each with the speed its clip was made for and its share now.
   gaits: { gait: Gait; action: THREE.AnimationAction; speed: number; share: number }[]
   seat: THREE.AnimationAction | null
-  // The crouch (clips.ts), laid over the rest, and how far into it the figure is, 0 standing to 1 low.
+  seatAdditive: boolean
+  // Authored Crouch clip when present, else procedural postureClip fallback.
   crouch: THREE.AnimationAction | null
-  kneel: THREE.AnimationAction | null
+  crouchAdditive: boolean
   body?: BodyLanguage
   feet?: ReturnType<typeof fitFeet>
   face?: Face
@@ -263,7 +264,7 @@ export class Models {
   }
   kneeling(id: string) {
     const m = this.items.get(id)
-    return !!m?.body?.low && !!m.kneel && !m.seat && !m.cast.walking
+    return !!m?.body?.low && !m.seat && !m.cast.walking
   }
   private gazes = new Map<string, GazeTarget>()
   constructor(
@@ -411,13 +412,9 @@ export class Models {
     // Measured on the figure as it was modelled, before anything poses it.
     const rig = rigFor(root)
     const humanoid = cast.voice !== "beast" && rig.complete && given.moves?.melee !== "Claw"
-    const staffHand = humanoid ? heldBy(root)?.hand : undefined
-    const knee = humanoid ? postureClip(root, staffHand ? "both-knees" : "kneeling") : null
     const face = given.face ? new Face(root, cast.id, given.face) : undefined
     face?.prepare(root)
     const gaze = createGazeRig(root, Boolean(cast.seated))
-    const low = postureClip(root, "crouched")
-    const seated = cast.seated ? postureClip(root, "seated") : null
     // A rigged figure with no clips of its own plays the written ones, which are measured on it as it was modelled.
     const rigged = !gltf.animations.length && isRigged(root)
     let animations = gltf.animations
@@ -432,6 +429,10 @@ export class Models {
       // Stood beside it before its materials are made, so the prop is lit as the figure is.
       carried = holdProps(root, bind.min.y)
     }
+    const authoredCrouch = THREE.AnimationClip.findByName(animations, "Crouch")
+    const authoredSeated = cast.seated ? THREE.AnimationClip.findByName(animations, "Seated") : null
+    const low = authoredCrouch ?? postureClip(root, "crouched")
+    const seated = cast.seated ? (authoredSeated ?? postureClip(root, "seated")) : null
     // The weapons its moves need, seated in its hands at rest and hidden till a move shows them. A figure that brings
     // its own clips and has fingers holds them in a closed hand (hold.ts).
     const hands = !rigged && fingered(root)
@@ -464,13 +465,8 @@ export class Models {
       a.setEffectiveWeight(held ? 0 : 1)
       return a
     }
-    const body = humanoid ? new BodyLanguage(rig, {
-      talk: action("Talk", true) ?? undefined,
-      greet: action("Greet", true) ?? undefined,
-      pray: action("Pray", true) ?? undefined,
-    }, staffHand) : undefined
+    const body = humanoid ? new BodyLanguage(authoredBodyClips(animations, mixer)) : undefined
     body?.set(this.cues.get(cast.id) ?? null)
-    const kneel = knee ? mixer.clipAction(knee).play().setEffectiveWeight(0) : null
     const idle = action(spec.idle, false)
     const timing = idleTiming(cast.id, {
       index: slot.index,
@@ -504,8 +500,10 @@ export class Models {
     }
     if (walk && !gaits.some((g) => g.gait === "walk")) gaits.push({ gait: "walk", action: walk, speed: STRIDE, share: 0 })
     for (const g of gaits) g.action.setEffectiveWeight(0)
-    const crouch = low ? mixer.clipAction(low, undefined, THREE.AdditiveAnimationBlendMode) : null
-    const seat = seated ? mixer.clipAction(seated).play() : null
+    const crouchAdditive = !authoredCrouch
+    const seatAdditive = !authoredSeated
+    const crouch = low ? mixer.clipAction(low, undefined, crouchAdditive ? THREE.AdditiveAnimationBlendMode : THREE.NormalAnimationBlendMode) : null
+    const seat = seated ? mixer.clipAction(seated, undefined, seatAdditive ? THREE.AdditiveAnimationBlendMode : THREE.NormalAnimationBlendMode).play() : null
     crouch?.play()
     crouch?.setEffectiveWeight(0)
     mixer.update(0)
@@ -592,12 +590,13 @@ export class Models {
       walk,
       gaits,
       crouch,
-      kneel,
+      crouchAdditive,
       body,
       gaze,
       face,
       feet: this.floor ? fitFeet(rigFor(root), this.floor) : undefined,
       seat,
+      seatAdditive,
       skins,
       lowT: this.standees.low.has(cast.id) ? 1 : 0,
       carried,
@@ -683,22 +682,25 @@ export class Models {
     model.move = null
     model.aim = null
   }
-  // The weapon picked for this blow wins over the order of the sheet. Keep keyed
-  // attacks where available. The other moves use a timed action and the shared arm solver.
+  // The weapon picked for this blow wins over the order of the sheet. Use authored
+  // clips only, falling back to the nearest authored attack clip when a specialized
+  // clip has not been created yet.
   attackWith(id: string, weapon: WeaponId, thrown = false, toward?: { x: number; z: number }) {
     const m = this.items.get(id)
     if (!m?.armed?.present) return null
     const { clip, land, duration } = weaponMove(weapon, thrown)
-    if (!m.actions.has(clip)) {
-      const a = m.mixer.clipAction(new THREE.AnimationClip(clip, duration, []))
+    const fallback = thrown ? "Throw" : WEAPONS[weapon] === "bow" ? "Shoot" : "Swing"
+    const chosen = m.actions.has(clip) ? clip : m.actions.has(fallback) ? fallback : clip
+    if (!m.actions.has(chosen)) {
+      const a = m.mixer.clipAction(new THREE.AnimationClip(chosen, duration, []))
       a.paused = true
-      m.actions.set(clip, a.setEffectiveWeight(0).play())
+      m.actions.set(chosen, a.setEffectiveWeight(0).play())
     }
-    if (this.act(id, clip, toward) === null || !m.move) return null
-    const impact = m.spec.lands?.[clip] ?? land
+    if (this.act(id, chosen, toward) === null || !m.move) return null
+    const impact = m.spec.lands?.[chosen] ?? STRIKE[chosen] ?? land
     m.move.weapon = weapon
     m.move.land = impact
-    this.ready(id, clip === "Throw" ? null : weapon)
+    this.ready(id, chosen === "Throw" ? null : weapon)
     return impact
   }
   // Plays a move once, turned toward `toward` while it plays. Resolves to the seconds until it lands (clips.ts
@@ -973,7 +975,23 @@ export class Models {
       const freeHands = !m.tool && !m.given && !m.ready && !blade && !this.gear.get(c.id)?.shield
       const upright = !m.seat && !c.walking && !w
       const native = m.body?.advance(step, available, freeHands, upright, !m.lowT && !this.standees.low.has(c.id)) ?? 0
-      m.idle?.setEffectiveWeight(standing - native - bowWeight - swordWeight + (mv && !mv.action.getClip().tracks.length ? v * (1 - h) * (1 - f) : 0))
+      const lowWant = this.standees.low.has(c.id) && !down && !c.walking ? 1 - c.walk : 0
+      m.lowT = motion ? THREE.MathUtils.clamp(m.lowT + THREE.MathUtils.clamp(lowWant - m.lowT, -dt * 3, dt * 1.8), 0, 1) : lowWant
+      const kneeling = m.body?.kneeling ?? 0
+      const crouchWeight = (1 - kneeling) * (1 - f) * THREE.MathUtils.smootherstep(m.lowT, 0, 1)
+      let seatWeight = 0
+      if (m.seat) {
+        if (c.walking) {
+          m.seat.stop()
+          m.seat = null
+        } else {
+          seatWeight = standing * (1 - m.lowT)
+          m.seat.setEffectiveWeight(seatWeight)
+        }
+      }
+      m.crouch?.setEffectiveWeight(crouchWeight)
+      const fullPosture = (m.crouch && !m.crouchAdditive ? crouchWeight : 0) + (m.seat && !m.seatAdditive ? seatWeight : 0)
+      m.idle?.setEffectiveWeight(Math.max(0, standing - native - bowWeight - swordWeight - fullPosture) + (mv && !mv.action.getClip().tracks.length ? v * (1 - h) * (1 - f) : 0))
       const speed = c.gait ?? STRIDE
       const shares = gaitShares(
         m.gaits.map((g) => g.gait),
@@ -997,19 +1015,6 @@ export class Models {
         m.fall.time = m.fallT
         m.fall.setEffectiveWeight(f)
       }
-      // Low, as someone hidden keeps, once they have stopped walking: a walk to cover is walked upright, then they sink.
-      // They come up quicker than they go down.
-      const lowWant = this.standees.low.has(c.id) && !down && !c.walking ? 1 - c.walk : 0
-      m.lowT = motion ? THREE.MathUtils.clamp(m.lowT + THREE.MathUtils.clamp(lowWant - m.lowT, -dt * 3, dt * 1.8), 0, 1) : lowWant
-      if (m.seat) {
-        if (c.walking) {
-          m.seat.stop()
-          m.seat = null
-        } else m.seat.setEffectiveWeight(standing * (1 - m.lowT))
-      }
-      const kneeling = m.body?.kneeling ?? 0
-      m.kneel?.setEffectiveWeight(kneeling)
-      m.crouch?.setEffectiveWeight((1 - kneeling) * (1 - f) * THREE.MathUtils.smootherstep(m.lowT, 0, 1))
       // The weapon the move needs shows while it plays, and one kept ready stays in hand after, standing, walking or
       // low, until the figure falls.
       const kept = !m.tool && !m.move && !down ? m.ready : null
@@ -1064,8 +1069,11 @@ export class Models {
       m.root.rotation.set(m.fall ? 0 : -(m.fallT / length) * (Math.PI / 2 - 0.04), m.yaw, 0, "YXZ")
       if (m.gaze) {
         const g = this.gazes.get(c.id)
+        // Only layer conversational head/neck gaze when unarmed and calm (standing or seated),
+        // keeping Bow Idle, Sword Idle, and combat poses purely on their authored animations.
+        const calm = standing * (1 - THREE.MathUtils.smoothstep(m.bowT, 0, 1)) * (1 - m.readyWeight)
         let angles: GazeAngles | null = null
-        if (g && standing > 0.01) {
+        if (g && calm > 0.01) {
           let pt: { x: number; y: number; z: number } | null = null
           if ("castId" in g) {
             const t = this.cast.find((o) => o.id === g.castId)
@@ -1077,7 +1085,7 @@ export class Models {
             angles = computeGazeAngles({ x: c.x, y: eyeHeight(c), z: c.z, yaw: m.yaw }, pt, { seated: Boolean(m.seat || c.seated) })
           }
         }
-        m.gaze.after(dt, motion, angles, standing)
+        m.gaze.after(dt, motion, angles, calm)
         if (m.face) {
           const voice = motion && this.speech?.id === c.id && !this.standees.offstage.has(c.id) ? this.speech.sample() : undefined
           m.face.update(step, angles, voice, down || !motion ? 0 : (1 - h) * (1 - f), motion && !down && standing > 0.98)

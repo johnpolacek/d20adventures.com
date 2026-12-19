@@ -13,7 +13,6 @@ import { poseShot, SHOT, shotPhase, type ShotTargets } from "./shot"
 import { heldBy, staff, wayThrough } from "./props"
 import { gripModel } from "./weapon-model"
 import { isWeapon, twoHanded, WEAPONS, type WeaponId } from "./armory"
-import { poseWeapon } from "./weapon-poses"
 import { enchantment, heraldicShield } from "./relics"
 import { roundShield, sword as armingSword, bow as longbow, dagger as daggerOf, disposeWeaponGroup, sling as slingOf, type Weapon } from "./weapons"
 
@@ -474,8 +473,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
         shoot(w, idle ? BOW_NOCK_TIME : time, LOOSED, weight, undefined, low)
         return
       }
-      const both = poseWeapon(rig, w.group, support?.seat, frame)
-      if (both) support?.close(weight)
+      // Keep authored weapon clips untouched; only close fingers around the hilt and animate sling cords.
       if (w.group.visible) grip(h, grips.get(key)!)
       else close(h, GRIP, 0.18)
       if (key === "sling") whirl(w, !land || time < land)

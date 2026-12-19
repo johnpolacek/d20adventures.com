@@ -245,3 +245,50 @@ test("a rig without attack clips switches grips, frees the support hand, and let
   assert.equal(prop.visible, false)
   stage.dispose()
 })
+
+test("gaze stays active during calm conversation and yields when a weapon is readied; authored Crouch replaces Idle", () => {
+  const { root } = makeMixamoRig()
+  const spine2 = root.getObjectByName("Spine2")!
+  const neck = new THREE.Bone()
+  neck.name = "Neck"
+  neck.position.set(0, 0.15, 0)
+  spine2.add(neck)
+  const head = new THREE.Bone()
+  head.name = "Head"
+  head.position.set(0, 0.12, 0)
+  neck.add(head)
+  root.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, 0.3), new THREE.MeshStandardMaterial()))
+
+  const actor = { id: "ranger", height: 1.8, x: 0, z: 0, ry: 0, walk: 0 }
+  const low = new Set<string>()
+  const stage = new Models([actor as never], {} as never, { down: new Set(), offstage: new Set(), low } as never)
+  const camera = new THREE.PerspectiveCamera()
+  const animations = ["Idle", "Walk", "Shoot", "Bow Idle", "Swing", "Crouch"].map((name) => new THREE.AnimationClip(name, 2, []))
+  stage["make"](actor as never, { model: "", idle: "Idle", walk: "Walk", moves: { ranged: "Shoot", melee: "Swing" } }, { scene: root, animations }, null)
+  stage["on"] = true
+
+  const model = stage.items.get(actor.id)!
+  const restHead = head.quaternion.clone()
+  stage.setGaze(actor.id, { x: 1.5, y: 2.8, z: 2.0 })
+  stage.update(0.5, false, camera)
+  assert.ok(head.quaternion.angleTo(restHead) > 0.08, "unarmed conversation turns head toward gaze target")
+
+  // Readying bow suppresses GazeRig so Bow Idle stays strictly on its authored clip.
+  stage.ready(actor.id, "bow")
+  stage.update(0.5, false, camera)
+  assert.ok(head.quaternion.angleTo(restHead) < 1e-4, "readied bow zeroes GazeRig bone rotation")
+  stage.ready(actor.id, null)
+
+  // Authored Crouch clip plays in normal blend mode and replaces Idle weight.
+  assert.equal(model.crouchAdditive, false)
+  low.add(actor.id)
+  stage.update(0.5, false, camera)
+  assert.equal(model.crouch!.getEffectiveWeight(), 1)
+  assert.equal(model.idle!.getEffectiveWeight(), 0)
+  low.delete(actor.id)
+
+  // Missing weapon-specific clip (e.g. Thrust for spear) falls back to authored Swing clip.
+  stage.attackWith(actor.id, "spear")
+  assert.equal(model.move?.clip, "Swing")
+  stage.dispose()
+})
