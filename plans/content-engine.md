@@ -21,6 +21,18 @@ The engine plans, drafts, listens and organizes. John approves and posts every w
 - Reddit posts and all replies are copied and pasted by hand.
 - X is read through John’s signed-in Chrome only when he asks, in a live Claude session, never on a timer. X’s terms ban automated access, so it waits until Bluesky and Reddit listening work.
 
+## Player posts from daily updates
+
+The daily update skill prepares one separate X draft for players alongside the two recap threads. The command-line workflow (`pnpm content:daily`) uses the same model call as the recap and saves the standalone draft in `content/queue/player-YYYY-MM-DD.md`. It can reuse the dated update’s screenshots and alt text when that article exists. Reruns keep any existing player draft. Both paths use the standalone rules in [the voice guide](../docs/writing-voice.md#social-posts). Use one path per update. John decides what goes live.
+
+### Two-week reach experiment
+
+- Pin one short gameplay clip on John’s X profile. Give visitors a reason to follow, such as seeing what happens when their suggestions meet the AI Game Master. Include the [free solo demo](https://d20adventures.com/settings/realm-of-myr/the-midnight-summons).
+- Use up to three existing X slots each week for the strongest player drafts. Try a choice people can answer, an unexpected consequence and something they can try in the browser. Leave the full build log on the site. Keep the recap drafts available.
+- When a reply suggests a good move, try it in the next normal playtest. Reply with the result and use the clip for the next update. If there are no replies, use a real move from that playtest.
+- At the start and end, note the follower count. Compare net new followers with the preceding two weeks if available. Compare views and replies from players on the six posts with the previous six recaps after the same time live. Use follows per post if available. Account-wide growth alone can’t tell which post earned a follow.
+- Keep the format that brings in followers or gets people to play. If views rise but follows stay flat, change the pinned clip and reason to follow. If few people see the posts, try the strongest existing clip in one relevant RPG community that allows it. Check its rules first.
+
 ## Schedule it feeds
 
 From the 2026 schedule John pasted, starting at the low end:

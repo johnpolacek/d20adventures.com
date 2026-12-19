@@ -7,6 +7,7 @@
 //
 // payload.json shape:
 //   {
+//     "player": { "text": "...", "image": "https://...", "alt": "..." },
 //     "twitter": [{ "text": "...", "image": "https://...", "alt": "..." }, ...],
 //     "bluesky": [{ "text": "...", "image": "https://...", "alt": "..." }, ...]
 //   }
@@ -27,6 +28,16 @@ if (!file) {
 }
 
 const payload = JSON.parse(await readFile(file, "utf8"))
+// The optional player post is a separate draft, never a reply to the recap.
+if (payload.player != null) {
+  const { text, image, alt } = payload.player
+  if (typeof text !== "string" || !text.trim() || text.length >= 280 || /^---$/m.test(text)) {
+    throw new Error("player must be one standalone X post under 280 characters")
+  }
+  if (image && (!image.startsWith("https://") || !alt?.trim())) {
+    throw new Error("player image needs an uploaded HTTPS URL and alt text")
+  }
+}
 
 async function gql(query, variables = {}) {
   const res = await fetch(BUFFER_API_URL, {
@@ -102,6 +113,7 @@ async function createDraft(service, items) {
 }
 
 const results = {}
+if (payload.player) results.player = await createDraft("twitter", [payload.player])
 if (payload.twitter) results.twitter = await createDraft("twitter", payload.twitter)
 if (payload.bluesky) results.bluesky = await createDraft("bluesky", payload.bluesky)
 

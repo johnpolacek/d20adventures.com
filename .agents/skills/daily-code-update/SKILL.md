@@ -5,7 +5,7 @@ description: >-
   covering every git commit since the last commit included in the previous update (regardless
   of date), with verified GitHub and external links, a custom 2172x724 sepia pen-and-ink
   header engraving, live Playwright screenshots synced to S3, git commit/push, and X + Bluesky
-  draft threads saved in Buffer for review. Use when asked to publish a daily code update.
+  draft threads plus a standalone player post for X saved in Buffer for review. Use when asked to publish a daily code update.
 ---
 
 # Daily Code Update Workflow
@@ -79,7 +79,13 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
 2. Stage **only** your new post and image files, commit, pull with `git pull --rebase --autostash`, and push to `origin main`.
 3. Do **not** run `pnpm deploy:site` automatically — remind John to run `! pnpm deploy:site` when ready to publish the update to production.
 
-## Step 6: Save X and Bluesky Thread Drafts in Buffer
+## Step 6: Draft one standalone X post for players
+
+- In this same writing pass, follow the standalone post rules in `docs/writing-voice.md`. Pick one moment from the update that makes sense to a first-time reader. Use different copy from the recap. Check the last few updates so the same moment doesn’t lead twice.
+- Prefer an existing short clip that shows the choice and result. Watch the cut and give John the local file to attach, keeping its path out of the copy and Buffer payload. Otherwise use one of the inspected screenshots with its exact uploaded URL and alt text. Check any link before including it. Never send readers to a broken page.
+- Include the standalone as a separate top-level `player` object in the payload below, e.g. `"player": { "text": "...", "image": "https://...", "alt": "..." }`. Omit image and alt for a clip or text alone. Omit the object on a day without a player story. Don’t run another model or record anything for this.
+
+## Step 7: Save the drafts in Buffer
 
 - Draft a concise 3–4 post thread in John's voice (`voice.md` Social threads + `docs/writing-voice.md`):
   - Lead with the commit count and biggest 1–2 concrete ships, keeping the timeframe unspecified (never say "today" or "yesterday").
@@ -92,4 +98,4 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
   node --env-file=/Users/johnpolacek/Projects/johnpolacek-com-nextjs/.env.local \
     .agents/skills/daily-code-update/scripts/buffer-draft.mjs <draft-payload.json>
   ```
-- Report the Buffer draft IDs (X and Bluesky) and the exact draft copy back to John for review.
+- Lead the handoff with the single player post, its media and draft ID (or the reason for skipping). Flag any clip that still needs attaching. Then report both recap thread IDs and the exact copy for review. If Buffer is unavailable, still deliver the copy and media locally.

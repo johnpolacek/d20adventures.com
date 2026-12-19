@@ -52,6 +52,9 @@ The first one, before and after:
 
 ## Social posts
 
+- **One standalone X post for players with each daily update.** Pick the one thing a stranger who plays RPGs would want to try or show a friend. Open on a choice, surprise or visible change. Show what happened or ask what they’d try. Give people a reason to come back for the next D20 Adventures scene. Skip commit counts, lists of features, technical details and generic requests to follow. Keep it under 280 characters, separate from the recap thread.
+- Use evidence from the update. Never make up dialogue, a playthrough, a roll, a result or John’s reaction. A hypothetical move is a question. Pair it with one matching gameplay clip or screenshot already in hand. Use text alone if no visual fits. If there’s no player story, skip this draft and say why.
+
 - Social posts go to X and Bluesky, the same thread on each (John, 2026-11-25).
 - The rhythm (John, 2026-11-30): every morning, a recap post of the previous day’s work goes up on `/updates` and to X. An article thread goes out in the afternoon only when an article is ready, and John posts those by hand. A day with no ready article skips the thread.
 - A thread for an `/updates` post follows the post, with its pictures. One post per section, in order, each carrying that section’s image, and the last post links the writeup. John, 2026-11-21: “i was expecting the x post to match the content of the update and use the same images.”

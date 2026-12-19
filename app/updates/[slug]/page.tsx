@@ -3,7 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { CopyLinkButton, PostBody } from "@/components/updates/post-body"
 import { PostContents } from "@/components/updates/post-contents"
-import { TitlePage, Tally } from "@/components/updates/title-page"
+import { FollowUpdates, TitlePage, Tally } from "@/components/updates/title-page"
 import { formatPostDate, getPost, getPosts, renderPost } from "@/lib/updates"
 
 // Rebuilt at most hourly, so a post dated today appears within the hour of midnight, Chicago time, with no deploy.
@@ -97,6 +97,9 @@ export default async function UpdatePage({ params }: { params: Promise<{ slug: s
             </details>
           )}
           <PostBody className="up-prose" html={html} />
+          <div className="up-prose">
+            <FollowUpdates />
+          </div>
           {(older || newer) && (
             <nav className="ul-next" aria-label="More Updates">
               {older && (

@@ -1,6 +1,6 @@
 /**
  * The daily shipped post: what changed in one Chicago day, from that day's commits, as a draft on /updates and an
- * X thread in the content queue, with the checked @handles of every tool and person it names.
+ * X thread in the content queue, plus one unscheduled player post when there's a story to show.
  *
  *   pnpm content:daily                    today
  *   pnpm content:daily --day 2026-11-28   that day
@@ -25,8 +25,12 @@ type Draft = {
   intro: string
   changes: { group: string; items: string[] }[]
   thread: string[]
+  player?: { text: string; picture: number | null } | null
+  skipReason?: string
   unlisted: string[]
 }
+
+type Picture = { image: string; alt: string }
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`)
@@ -50,10 +54,21 @@ function us(day: string): string {
   return `${m}-${d}-${y}`
 }
 
-function prompt(day: string, commits: string): string {
+// If the illustrated update already exists, only offer its real screenshots. The model picks by number.
+export function pictures(markdown: string): Picture[] {
+  const result: Picture[] = []
+  for (const [tag] of markdown.matchAll(/<img\s[^>]+>/g)) {
+    const image = tag.match(/\bsrc="(https:\/\/d20-public\.s3\.us-east-1\.amazonaws\.com\/images\/updates\/[^"]+)"/)?.[1]
+    const alt = tag.match(/\balt="([^"]+)"/)?.[1].trim()
+    if (image && alt) result.push({ image, alt })
+  }
+  return result
+}
+
+function prompt(day: string, commits: string, images: Picture[]): string {
   return `${CONTEXT}
 
-Below are every commit John shipped on ${day}. Write the day's shipped post for /updates, and an X thread for it.
+Here are John's commits on ${day}. Write the day's shipped post for /updates, its X thread and one separate player post using the standalone rules below.
 
 Rules:
 - Changes people outside the project notice: how the game looks, sounds, plays, reads, how the game master behaves, the website, the desktop app, and the tools and assets other builders could use. Skip tests, refactors, renames, docs and agent notes, deploy plumbing, and the content pipeline itself.
@@ -67,6 +82,8 @@ Return only a JSON object:
   "intro": one or two sentences opening the post: the day's biggest change and why it matters,
   "changes": [{"group": "Stage and Camera" | "Sound" | "GM and Rules" | "Play" | "Website" | "Tools" | another short group name, "items": [...]}],
   "thread": [2 to 5 X posts, each under 260 characters: the first carries the day's best change on its own, each after it one more change worth a post, and the last ends with the link https://d20adventures.com/updates/shipped-${day}],
+  "player": {"text": standalone X copy under 260 characters, "picture": matching screenshot number or null} or null if nothing for players,
+  "skipReason": one short reason if player is null,
   "unlisted": [names of tools, products, companies or people the thread names that are not in this list: ${HANDLES.map((h) => h.name).join(", ")}]
 }
 
@@ -77,6 +94,9 @@ ${titleGuide()}
 
 How John writes short posts:
 ${voiceGuide()}
+
+Available screenshots for the player post:
+${images.map(({ alt }, i) => `${i + 1}. ${alt}`).join("\n") || "None. Use null for picture."}
 
 Commits:
 ${scrub(commits)}`
@@ -115,17 +135,17 @@ ${changes}
 `
 }
 
-function queueItem(day: string, draft: Draft, thread: string[], commits: string[]): QueueItem {
+function queueItem(day: string, thread: string[], commits: string[], standalone = false): QueueItem {
   return {
-    slug: `shipped-${day}`,
-    title: `Shipped ${us(day)}`,
+    slug: standalone ? `player-${day}` : `shipped-${day}`,
+    title: standalone ? `For players ${us(day)}` : `Shipped ${us(day)}`,
     longTitle: "",
     status: "draft",
     rank: 1,
     tier: 1,
     score: 0,
     scores: { hook: 0, payoff: 0, spread: 0 },
-    audience: "both",
+    audience: standalone ? "players" : "both",
     formats: ["x"],
     asset: "",
     mined: today(),
@@ -133,12 +153,21 @@ function queueItem(day: string, draft: Draft, thread: string[], commits: string[
     sessions: [],
     post: `shipped-${day}`,
     posted: {},
-    schedule: { X: nextDay(day) },
+    schedule: standalone ? {} : { X: nextDay(day) },
     sections: [
-      { name: "Point", body: `What shipped on ${day}.` },
+      { name: "Point", body: standalone ? "One standalone X post for players." : `What shipped on ${day}.` },
       { name: "X", body: thread.join("\n\n---\n\n") },
     ],
   }
+}
+
+export function playerItem(day: string, player: Draft["player"], images: Picture[], hashes: string[]): QueueItem | undefined {
+  if (!player || typeof player.text !== "string" || !player.text.trim()) return
+  const [text] = tagThread([player.text.trim()])
+  if (text.length >= 280 || /^(---|## |\[(image|alt): )/m.test(text)) return
+  const picture = typeof player.picture === "number" ? images[player.picture - 1] : undefined
+  const body = picture ? `${text}\n[image: ${picture.image}]\n[alt: ${picture.alt}]` : text
+  return { ...queueItem(day, [body], hashes, true), asset: picture?.image ?? "" }
 }
 
 async function main() {
@@ -149,16 +178,31 @@ async function main() {
   if (!hashes.length) return console.log(`no commits on ${day}`)
   console.log(`${hashes.length} commits on ${day}`)
 
-  const draft = parseObject(await claude(prompt(day, commits)))
+  const illustrated = path.join(UPDATES, `update-${us(day)}.md`)
+  const images = fs.existsSync(illustrated) ? pictures(fs.readFileSync(illustrated, "utf8")) : []
+  const draft = parseObject(await claude(prompt(day, commits, images)))
   const thread = tagThread(draft.thread)
   const post = postMarkdown(day, draft)
+  const recap = queueItem(day, thread, hashes)
+  const player = playerItem(day, draft.player, images, hashes)
+  if (player && fs.existsSync(illustrated)) player.post = `update-${us(day)}`
+  if (!player) console.log("Player post skipped:", draft.skipReason || "Missing or invalid standalone copy")
 
   if (DRY) {
     console.log(`${post}\n## X\n\n${thread.join("\n\n---\n\n")}`)
+    if (player) console.log(`\n## Standalone X for players\n\n${player.sections.find((s) => s.name === "X")?.body}`)
   } else {
     fs.writeFileSync(path.join(UPDATES, `shipped-${day}.md`), post)
-    writeItem(queueItem(day, draft, thread, hashes))
+    writeItem(recap)
     console.log(`content/updates/shipped-${day}.md and content/queue/shipped-${day}.md`)
+    if (player) {
+      const file = `content/queue/${player.slug}.md`
+      if (fs.existsSync(path.join(REPO, file))) console.log(`Kept existing ${file}`)
+      else {
+        writeItem(player)
+        console.log(file)
+      }
+    }
     await syncQueue()
   }
   if (draft.unlisted?.length) {

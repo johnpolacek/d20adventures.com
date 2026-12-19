@@ -4,6 +4,15 @@ import type { RenderedPost } from "@/lib/updates"
 import "@/app/vision/vision.css"
 import "@/app/updates/look.css"
 
+export function FollowUpdates() {
+  return (
+    <p>
+      Follow <a href="https://x.com/johnpolacek">John on X</a> for gameplay clips or{" "}
+      <a href="/updates/rss.xml">subscribe to D20 Adventures by RSS</a>.
+    </p>
+  )
+}
+
 /**
  * A title page across the full width, over a pen and ink engraving, dressed as /vision is (app/updates/look.css). The
  * art fills the header from its top edge, and the dark look dims its paper to dusk. `post` sets it for a post's title. The

@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { share } from "@/lib/share"
 import { formatPostDate, getPosts, renderPost, type Update } from "@/lib/updates"
-import { TitlePage, Tally } from "@/components/updates/title-page"
+import { FollowUpdates, TitlePage, Tally } from "@/components/updates/title-page"
 
 // Rebuilt at most hourly, so a post dated today appears within the hour of midnight, Chicago time, with no deploy.
 export const revalidate = 3600
@@ -41,6 +41,9 @@ export default async function UpdatesPage() {
     <>
       <Header />
       <div className="vn-wrap is-edge">
+        <div className="vn-outro vn-intro">
+          <FollowUpdates />
+        </div>
         <ul className="ul-bands">
           {posts.map((post, i) => (
             <li key={post.slug} className={`ul-band${i === 0 ? " is-lead" : ""}`}>
@@ -60,7 +63,7 @@ export default async function UpdatesPage() {
         </ul>
         <div className="vn-outro">
           <p>
-            Follow along by <a href="/updates/rss.xml">RSS</a>, or see how far along it all is on the <a href="/vision">Vision</a> page.
+            See how far along it all is on the <a href="/vision">Vision</a> page.
           </p>
         </div>
       </div>
