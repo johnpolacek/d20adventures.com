@@ -8,7 +8,7 @@ import { diceStreams, rollD20, setDiceSource } from "@d20/gm-core/utils/game-uti
 import { replaying } from "@d20/gm-core/sheet/dice"
 import { hazardKey } from "@d20/gm-core/sheet/hazards-state"
 import { reserveCall } from "../../runtime/llm"
-import { adjudicatePlaytest, checkExpectWorld, setOpeningInitiative } from "../eval-reliability"
+import { adjudicatePlaytest, checkExpectWorld, type FoeLine, lineForFoe, setOpeningInitiative } from "../eval-reliability"
 import { finished, preserveAttempt } from "./resume"
 
 test("a replay reproduces NPC rolls and damage, isolating extra dice by encounter and command", () => {
@@ -164,6 +164,23 @@ test("the capstone checks the casting refusal and vault in the same fight", asyn
   assert.equal(checkExpectWorld({}, plan.expectWorld, turns as never).length, 1)
   turns[0].story = []
   assert.equal(checkExpectWorld({}, plan.expectWorld, turns as never, vault).length, 1)
+})
+
+test("Cargo stops sending attacks when the two boatmen are out of the fight", async () => {
+  const { loadRecordSuite } = await import("../eval-suites")
+  const plan = loadRecordSuite<{ lines: Record<string, Record<string, (string | FoeLine)[]>> }>("playtest-plans.json", "bench-v2")["cargo-disturb"]
+  const lines = plan.lines["battle-on-the-boat"]
+  const reinhard = { type: "npc", id: "npcs-1749163978757", name: "Reinhard", hitPoints: 8 }
+  const silas = { type: "npc", id: "npcs-1749181492795", name: "Silas", hitPoints: 4 }
+  const lyra = { type: "pc", id: "1749159962941", name: "Lyra", hitPoints: 0 }
+  const reply = (who: string, ...characters: object[]) => lineForFoe(lines[who].at(-1) as FoeLine, [lyra, ...characters] as never)
+  assert.equal(reply("thalbern", silas, reinhard), "Thalbern shoots Reinhard.")
+  assert.equal(reply("thalbern", { ...reinhard, dead: true }, silas), "Thalbern shoots Silas.")
+  assert.equal(reply("1749307435667", { ...silas, yielded: true }, reinhard), "Poppen throws a dagger at Reinhard.")
+  for (const who of Object.keys(lines)) {
+    assert.match(reply(who), /crate/)
+    assert.equal(reply(who, { ...silas, hitPoints: 0 }, { ...reinhard, fled: true }), reply(who))
+  }
 })
 
 test("a crate stays in the action text and cannot be a character recipient", async () => {

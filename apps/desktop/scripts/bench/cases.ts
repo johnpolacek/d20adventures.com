@@ -8,7 +8,7 @@ import { authoredText } from "@d20/gm-core/story/authored"
 import { storyNames } from "@d20/gm-core/story/render"
 import { loadBenchHeroes } from "./heroes"
 import { type CheckProbe, prepareProbe, sentOf } from "../check-probe"
-import type { ExpectWorld } from "../eval-reliability"
+import type { ExpectWorld, FoeLine } from "../eval-reliability"
 import { loadArraySuite, loadRecordSuite, parseSuite } from "../eval-suites"
 import { SYSTEM } from "../../runtime/llm"
 import { loadPack } from "../scene-judge"
@@ -33,7 +33,7 @@ type Plan = {
   ai?: string[]
   rolls?: number[]
   openingInitiativeRolls?: Record<string, number>
-  lines: Record<string, string[] | Record<string, string[]>>
+  lines: Record<string, (string | FoeLine)[] | Record<string, (string | FoeLine)[]>>
   fallback?: string | Record<string, string>
   then?: string
   until?: string
@@ -256,11 +256,13 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
   const names = Object.assign({}, ...chain.map((p) => adventureOf(p.adventure).names)) as Record<string, string>
   const name = (who: string) => names[who] ?? titled(who)
   const party = plan.party ?? [plan.hero]
+  const describe = (line: string | FoeLine) => typeof line === "string" ? line :
+    `${line.say.replaceAll("{foe}", "the first active foe")} In order, try ${line.foes.map(name).join(", then ")}. With none left, ${line.otherwise}`
   const script = chain.flatMap((stage) =>
     Object.entries(stage.lines).map(([encounter, lines]) => ({
       encounter: { id: encounter, title: adventureOf(stage.adventure).encounters[encounter] ?? titled(encounter) },
       // A party's lines are told hero by hero, in party order.
-      lines: Array.isArray(lines) ? lines.map((text) => ({ who: name(stage.hero), text })) : party.flatMap((who) => (lines[who] ?? []).map((text) => ({ who: name(who), text }))),
+      lines: Array.isArray(lines) ? lines.map((line) => ({ who: name(stage.hero), text: describe(line) })) : party.flatMap((who) => (lines[who] ?? []).map((line) => ({ who: name(who), text: describe(line) }))),
     }))
   )
   const fallback = !plan.fallback ? [] : typeof plan.fallback === "string" ? [{ who: name(plan.hero), text: plan.fallback }] : Object.entries(plan.fallback).map(([who, text]) => ({ who: name(who), text }))

@@ -2,11 +2,24 @@ import { skills } from "@d20/srd/skills"
 import { lockStatusOf, type HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
 import { checkSucceeds } from "@d20/gm-core/sheet/check"
 import { rollInitiative } from "@d20/gm-core/sheet/initiative"
+import { sideOf } from "@d20/gm-core/sheet/sides"
+import { hasFled, isDown } from "@d20/gm-core/utils/turn-actors"
 import { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES } from "@d20/bench/suite"
 import type { TurnRecord } from "@d20/gm-core"
 import { normalizeWorldState, type NpcAttitude, type WorldState } from "@d20/gm-core/story/world-state"
 
 export { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES }
+
+export type FoeLine = { foes: string[]; say: string; otherwise: string }
+
+// Send only the selected action. Mentioning absent targets even conditionally led to attacks on allies.
+export function lineForFoe(line: FoeLine, characters: TurnRecord["characters"]) {
+  for (const id of line.foes) {
+    const foe = characters.find(c => c.id === id && c.type === "npc")
+    if (foe && sideOf(foe) === "foe" && !isDown(foe) && !hasFled(foe)) return line.say.replaceAll("{foe}", foe.name)
+  }
+  return line.otherwise
+}
 
 // Only on a new scripted start. In the Sanctum the rogue can open the exit before the bard gets a turn.
 export function setOpeningInitiative(turn: Pick<TurnRecord, "characters">, rolls: Record<string, number>) {

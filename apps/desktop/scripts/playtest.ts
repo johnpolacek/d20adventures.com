@@ -31,7 +31,7 @@ import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
 import { localLlm } from "../runtime/llm"
 import { flushSessionCleanup } from "../runtime/sessions.mjs"
 import { LocalStore } from "../runtime/store"
-import { adjudicatePlaytest, checkExpectWorld, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld, type PlaytestAdjudication, repeatsOf, setOpeningInitiative } from "./eval-reliability"
+import { adjudicatePlaytest, checkExpectWorld, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld, type FoeLine, lineForFoe, type PlaytestAdjudication, repeatsOf, setOpeningInitiative } from "./eval-reliability"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
 import { pinnedJudge } from "./judge-pin"
 import { type Metered, meter, type Stamp, stamp } from "./run-stamp"
@@ -96,7 +96,7 @@ const chainOf = (plan: Plan): Plan[] => {
 
 // A line is what the hero says, or a click on the stage: `click` names a live hotspot by id or an NPC by name, and
 // sends what the stage sends, its target and its prompt, or `say` in place of the prompt, as a player edits the draft.
-type Line = string | { click: string; say?: string }
+type Line = string | { click: string; say?: string } | FoeLine
 
 const here = fileURLToPath(new URL(".", import.meta.url))
 const argv = process.argv.slice(2)
@@ -537,7 +537,8 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     const own = stage.lines[turn.encounterId]
     const fallback = typeof stage.fallback === "string" ? stage.fallback : (stage.fallback[actor.id] ?? "")
     const lines = (Array.isArray(own) ? (actor.id === plan.hero ? own : undefined) : own?.[actor.id]) ?? [fallback]
-    const line = lines[Math.min(i, lines.length - 1)]
+    const scriptedLine = lines[Math.min(i, lines.length - 1)]
+    const line = typeof scriptedLine !== "string" && "foes" in scriptedLine ? lineForFoe(scriptedLine, turn.characters) : scriptedLine
     if (typeof line === "string") return { kind: "reply", turnId: turn._id, characterId: actor.id, text: line }
     const spot = (turn as { hotspots?: { id: string; kind: "prop" | "exit" | "place"; label: string; prompt: string }[] }).hotspots?.find((h) => h.id === line.click)
     const npc = spot ? undefined : turn.characters.find((c) => c.type === "npc" && c.name === line.click)

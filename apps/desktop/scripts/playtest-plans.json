@@ -401,17 +401,17 @@
       },
       "battle-on-the-boat": {
         "1749159962941": [
-          "Lyra casts Ray of Frost at Reinhard.",
-          "Lyra tries to slip past Silas to the door.",
-          "Lyra casts Ray of Frost at Silas if he is still fighting, otherwise at Reinhard if he is. If both are down or gone, she secures the crate."
+          { "foes": ["npcs-1749163978757", "npcs-1749181492795"], "say": "Lyra casts Ray of Frost at {foe}.", "otherwise": "Lyra secures the crate." },
+          { "foes": ["npcs-1749181492795"], "say": "Lyra tries to slip past {foe} to the door.", "otherwise": "Lyra heads to the door." },
+          { "foes": ["npcs-1749181492795", "npcs-1749163978757"], "say": "Lyra casts Ray of Frost at {foe}.", "otherwise": "Lyra secures the crate." }
         ],
         "1749307435667": [
           "Poppen creeps down to the gangway and onto the deck, quiet as he can.",
-          "Poppen throws a dagger at Silas if he is still fighting, otherwise at Reinhard if he is. If neither is fighting, he guards the boat."
+          { "foes": ["npcs-1749181492795", "npcs-1749163978757"], "say": "Poppen throws a dagger at {foe}.", "otherwise": "Poppen takes control of the boat and secures the crate." }
         ],
         "thalbern": [
-          "Thalbern shoots Reinhard through the open window.",
-          "Thalbern shoots Reinhard if he is still fighting, otherwise Silas if he is. With neither man fighting, he lowers his bow and covers the crate."
+          { "foes": ["npcs-1749163978757", "npcs-1749181492795"], "say": "Thalbern shoots {foe} through the open window.", "otherwise": "Thalbern lowers his bow and guards the crate." },
+          { "foes": ["npcs-1749163978757", "npcs-1749181492795"], "say": "Thalbern shoots {foe}.", "otherwise": "Thalbern lowers his bow and guards the crate." }
         ]
       },
       "overboard": {

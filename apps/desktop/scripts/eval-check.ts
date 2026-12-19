@@ -7,7 +7,7 @@ import { sheetSchema } from "@d20/gm-core/sheet/sheet"
 import { isValidFlagValue, NPC_ATTITUDES, worldStateSchema, type WorldState } from "@d20/gm-core/story/world-state"
 import { loadBenchHeroes } from "./bench/heroes"
 import { type CheckProbe, prepareProbe } from "./check-probe"
-import type { ExpectWorld } from "./eval-reliability"
+import type { ExpectWorld, FoeLine } from "./eval-reliability"
 import { loadArraySuite, loadRecordSuite, parseSuite, type Suite } from "./eval-suites"
 import { LABELS } from "./judge-pin"
 import { loadPack, readSave } from "./scene-judge"
@@ -43,7 +43,7 @@ type PlaytestPlan = {
   lines: Record<string, PlanLine[] | Record<string, PlanLine[]>>
   expectWorld?: ExpectWorld
 }
-type PlanLine = string | { click: string; say?: string }
+type PlanLine = string | { click: string; say?: string } | FoeLine
 
 const ladder = new Set<number>(Object.values(DIFFICULTY_CLASSES))
 
@@ -278,7 +278,7 @@ export async function validateEvalSuites(suite: Suite = "all") {
           }
         }
         for (const encId of Object.keys(plan.lines)) {
-          const encounter = pack.artifacts.encounters[encId] as { hotspots?: { id: string }[] } | undefined
+          const encounter = pack.artifacts.encounters[encId]
           if (!encounter) {
             errors.push(`playtest-plan ${id}: unknown encounter "${encId}" in ${plan.adventure}`)
             continue
@@ -287,9 +287,16 @@ export async function validateEvalSuites(suite: Suite = "all") {
           // (no space) are checked here.
           const own = plan.lines[encId]
           const all = Array.isArray(own) ? own : Object.values(own).flat()
-          for (const line of all)
-            if (typeof line !== "string" && !line.click.includes(" ") && !encounter.hotspots?.some((h) => h.id === line.click))
+          for (const line of all) {
+            if (typeof line === "string") continue
+            if ("foes" in line) {
+              if (!line.foes.length || !line.say.includes("{foe}") || !line.otherwise.trim()) errors.push(`playtest-plan ${id}: incomplete foe choice in ${encId}`)
+              for (const foe of line.foes) {
+                if (!encounter.npcRefs.some(n => n.id === foe && !n.side)) errors.push(`playtest-plan ${id}: unknown foe "${foe}" in ${encId}`)
+              }
+            } else if (!line.click.includes(" ") && !encounter.hotspots?.some((h) => h.id === line.click))
               errors.push(`playtest-plan ${id}: click on unknown hotspot "${line.click}" in ${encId}`)
+          }
         }
       } catch (error) {
         errors.push(`playtest-plan ${id}: ${error instanceof Error ? error.message : String(error)}`)
