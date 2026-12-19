@@ -115,7 +115,7 @@ import {
 import { useSceneFiles } from "./files"
 import { ListenBanner, ListenStrip, ListenVoteCard } from "./listen-controls"
 import { isRelevantParagraph, listenableHeroes, perHeroView, resolveCameraActor } from "./per-hero-view"
-import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, type PerAdventure, readJournal, replyKey } from "./stage-play-state"
+import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, partyMenu, type PerAdventure, readJournal, replyKey } from "./stage-play-state"
 import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
 import { awake, undergroundChanges, wardens } from "./catacombs"
@@ -1989,12 +1989,15 @@ export function StagePlay(props: {
     },
     [stage]
   )
-  const party = (turn?.characters ?? [])
-    .filter((c) => c.type === "pc")
-    .map((c) => {
-      const standing = standingOf(c, sheets[c.id])
-      return { id: c.id, name: c.name, level: c.sheet?.level, role: `${c.race} ${c.archetype}${c.controlledBy === "ai" ? " · AI" : ""}`, portrait: portrait(c), ...(standing ? { standing } : {}) }
-    })
+  const roster = partyMenu(turn?.characters ?? [], save?.adventure.worldState)
+  const soloOpen = Boolean(roster.solo && cardId === roster.solo.id)
+  const members = roster.members.map((c) => {
+    const standing = standingOf(c, sheets[c.id])
+    const role = `${c.race} ${c.archetype}${c.type === "npc" || c.controlledBy === "ai" ? " · AI" : ""}`
+    return { id: c.id, type: c.type, name: c.name, level: c.sheet?.level, role, portrait: portrait(c), standing }
+  })
+  // The action card only switches between heroes with seats.
+  const party = members.filter((c) => c.type === "pc")
   // A hero the player plays down to a quarter of their hit points, or down, reddens the picture's edges.
   const danger = (turn?.characters ?? []).some((c) => c.type === "pc" && c.controlledBy !== "ai" && props.controls(c) && !isDead(c) && (isDown(c) || (c.healthPercent ?? 100) <= 25))
   // Heroes the AI plays take their turns like NPCs, through Continue.
@@ -2580,15 +2583,21 @@ export function StagePlay(props: {
           )}
           {party.length > 0 && (
             <Pill
-              active={partyOpen}
+              active={partyOpen || soloOpen}
               variant={packHasContents ? "primary" : "outline"}
               onClick={() => {
+                if (roster.solo) {
+                  setOpen(null)
+                  if (soloOpen) setCardId(null)
+                  else openSheet(roster.solo.id)
+                  return
+                }
                 setCardId(null)
                 setExamineId(null)
                 setOpen(partyOpen && !card && !examineInfo ? null : "party")
               }}
             >
-              Party
+              {roster.label}
             </Pill>
           )}
           {props.onTrade && props.merchants && props.merchants.length > 0 && !liveFighting && !closingNow && (
@@ -3123,7 +3132,7 @@ export function StagePlay(props: {
               onName={latest && props.onNameParty?.bind(null, latest._id)}
               tab={open === "pack" ? "pack" : "party"}
               onTab={setOpen}
-              party={party}
+              party={members}
               onSheet={openSheet}
               pack={save.adventure.partyPack}
               heroes={packHeroes}

@@ -1,6 +1,19 @@
 // Decisions StagePlay makes about its own state, kept pure so they can be tested apart from React.
 
+import type { WorldState } from "@d20/gm-core/story/world-state"
+
 export type Panel = "journal" | "chat" | "settings" | "map" | "floor" | "feedback" | "party" | "pack" | "merchant" | "shortcuts"
+
+// AI heroes have seats just like human heroes. An NPC only joins the roster through recruitment.
+export function partyMenu<T extends { id: string; type?: string }>(characters: readonly T[], world?: Partial<WorldState>) {
+  const members = characters.filter((c) => {
+    if (c.type === "pc") return true
+    const companion = world?.companions?.[c.id]
+    return c.type === "npc" && companion?.active && !companion.departed && !world?.deadNpcs?.[c.id]
+  })
+  const solo = members.length === 1 && members[0].type === "pc" ? members[0] : undefined
+  return { members, solo, label: solo ? "Hero" : "Party" }
+}
 
 /**
  * What a reply being written belongs to: the round in play and the hero who acts in it. A past round read again never

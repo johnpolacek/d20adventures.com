@@ -1,6 +1,21 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { forAdventure, journalSeen, journalUnread, livePanel, readJournal, replyKey } from "./stage-play-state"
+import { forAdventure, journalSeen, journalUnread, livePanel, partyMenu, readJournal, replyKey } from "./stage-play-state"
+
+test("Hero goes straight to the lone hero, and another hero or a traveling companion makes it Party", () => {
+  const hero = { id: "thalbern", type: "pc" }
+  const npc = { id: "scout", type: "npc", side: "party" }
+  const solo = { label: "Hero", solo: hero, members: [hero] }
+  assert.deepEqual(partyMenu([npc, hero]), solo)
+  for (const controlledBy of ["ai", "human"]) {
+    const other = { id: "branka", type: "pc", controlledBy }
+    assert.deepEqual(partyMenu([hero, other, npc]), { label: "Party", solo: undefined, members: [hero, other] })
+  }
+  const scout = { id: npc.id, name: "Scout", active: true, joinedAtEncounterId: "gate" }
+  assert.deepEqual(partyMenu([hero, npc], { companions: { scout } }), { label: "Party", solo: undefined, members: [hero, npc] })
+  assert.deepEqual(partyMenu([hero, npc], { companions: { scout: { ...scout, active: false } } }), solo)
+  assert.deepEqual(partyMenu([hero, npc], { companions: { scout: { ...scout, departed: true } } }), solo)
+})
 
 test("a reply's draft is keyed to the round in play, not a past round being read", () => {
   type T = { _id: string; actor: string }
