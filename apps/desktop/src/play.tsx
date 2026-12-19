@@ -52,8 +52,7 @@ import { HostedSeatsDrawer } from "./hosted-seats-drawer"
 import { useHostedVoice } from "./hosted-voice"
 import { type Locked, NewGame } from "./new-game"
 import { PROD_SITE_URL, siteHostLabel } from "./site"
-import { AdventuresPage, CharactersPage, type Page, HostingPage } from "./pages"
-import { PlaytestPage } from "./playtest-page"
+import { AdventuresPage, CharactersPage, type Page, SettingsPage } from "./pages"
 import {
   CommandQueue,
   type CommandMode,
@@ -444,7 +443,7 @@ export function DesktopGame() {
     refreshCapabilities()
   }, [inLobby, refreshCapabilities])
   useEffect(() => {
-    if (screen === "hosting" || screen === "new") refreshCapabilities()
+    if (screen === "settings" || screen === "new") refreshCapabilities()
   }, [screen, refreshCapabilities])
   // The host worker reads the key as it starts, so one waiting in a lobby starts again to use it.
   const saveFalKey = async (key: string) => {
@@ -576,10 +575,10 @@ export function DesktopGame() {
     setReturnRoute(null)
     setUserRoute({ kind: "menu", page: "home" })
   }
-  const openHostingFromGame = () => {
+  const openSettingsFromGame = () => {
     if (route.kind === "hosted") setReturnRoute({ kind: "hosted", adventureId: route.adventureId })
     else if (route.kind === "local_play") setReturnRoute({ kind: "local_play" })
-    setUserRoute({ kind: "menu", page: "hosting" })
+    setUserRoute({ kind: "menu", page: "settings" })
   }
   const returnToGame = () => {
     const dest = returnRoute
@@ -612,8 +611,8 @@ export function DesktopGame() {
   }
   const activeStageProvider = !hosting && save ? save.provider : provider
   const activeStageModel = !hosting && save ? save.model : pickedModel
-  const hostingPageProvider = returnRoute?.kind === "local_play" && save ? save.provider : provider
-  const hostingPageModel = returnRoute?.kind === "local_play" && save ? save.model : pickedModel
+  const settingsPageProvider = returnRoute?.kind === "local_play" && save ? save.provider : provider
+  const settingsPageModel = returnRoute?.kind === "local_play" && save ? save.model : pickedModel
   // Where the story goes after a finished local adventure: the next adventure's party setup, with its heroes.
   const nextId = !hosting && save?.adventure.status === "completed" ? adventures.find((a) => a.id === save.adventure.planId)?.next : null
   const nextUp = nextId ? (adventures.find((a) => a.id === nextId) ?? locked.find((a) => a.id === nextId)) : undefined
@@ -662,7 +661,7 @@ export function DesktopGame() {
   useHostedVoice(hosting, hostedView?.turns[0])
   // Escape steps back: party setup to Adventures, a page to the title screen, then into play.
   const onEscape = useCallback(() => {
-    if (routeRef.current.kind === "menu" && routeRef.current.page === "hosting" && returnRouteRef.current) {
+    if (routeRef.current.kind === "menu" && routeRef.current.page === "settings" && returnRouteRef.current) {
       const dest = returnRouteRef.current
       setReturnRoute(null)
       setUserRoute(dest)
@@ -733,7 +732,7 @@ export function DesktopGame() {
           disabled={switchingGm}
           status={hosting ? gmLabel : undefined}
           onProvider={(p, m) => void switchGm(p, m)}
-          onOpenHosting={openHostingFromGame}
+          onOpenSettings={openSettingsFromGame}
         />
       }
       feedbackGate={acct.state && acct.state.linked !== true ? <FeedbackLink account={acct} /> : undefined}
@@ -940,7 +939,7 @@ export function DesktopGame() {
                 pickedModel={pickedModel}
                 disabled={switchingGm}
                 onProvider={(p, m) => void switchGm(p, m)}
-                onOpenHosting={openHostingFromGame}
+                onOpenSettings={openSettingsFromGame}
               />
             }
             devSite={
@@ -1039,12 +1038,12 @@ export function DesktopGame() {
                         onDelete={(hero) => void invoke({ kind: "deleteHero", id: hero.id })}
                       />
                     )}
-                    {screen === "hosting" && (
-                      <HostingPage
+                    {screen === "settings" && (
+                      <SettingsPage
                         providers={providers}
                         models={models}
-                        provider={hostingPageProvider}
-                        pickedModel={hostingPageModel}
+                        provider={settingsPageProvider}
+                        pickedModel={settingsPageModel}
                         onProvider={(p, m) => void switchGm(p, m)}
                         returnToGame={
                           returnRoute
@@ -1081,19 +1080,10 @@ export function DesktopGame() {
                         }
                       />
                     )}
-                    {screen === "playtest" && (
-                      <PlaytestPage
-                        adventures={adventures}
-                        providers={providers}
-                        provider={provider}
-                        pickedModel={pickedModel}
-                        onRefreshAdventures={() => void invoke({ kind: "load" })}
-                      />
-                    )}
                     {screen === "new" && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 text-center">
                         {!providers.length && (
-                          <p>Install Claude Code, Codex, Grok, Antigravity, or OpenCode — or start LM Studio / Ollama or add an OpenAI-compatible endpoint under Hosting.</p>
+                          <p>Install Claude Code, Codex, Grok, Antigravity, or OpenCode — or start LM Studio / Ollama or add an OpenAI-compatible endpoint under Settings.</p>
                         )}
                         {adventures.length > 0 && (
                           <NewGame

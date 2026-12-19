@@ -8,10 +8,9 @@ import type { Page } from "./pages"
 
 // The Characters page holds the heroes the hero creator makes.
 const PAGES = [
-  ["adventures", "Adventures"],
+  ["adventures", "Play"],
   ["characters", "Characters"],
-  ["hosting", "Hosting"],
-  ["playtest", "Playtest"],
+  ["settings", "Settings"],
 ] as const
 
 // The website's parchment header, on every screen outside play: the logo goes home, then the pages, the account and

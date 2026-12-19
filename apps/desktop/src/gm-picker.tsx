@@ -282,15 +282,15 @@ function OtherGroups({
 }
 
 // Which CLI or endpoint runs the GM, organized by D20 Bench performance (GM Intelligence, turn speed, and cost).
-// Used in party setup, Scene Settings, Hosted Lobby, and Hosting settings.
+// Used in party setup, Scene Settings, Hosted Lobby, and Settings.
 export function GameMasterPicker(props: {
   providers: string[]
   models: Record<string, GmModel>
   provider: string
   pickedModel?: string
   onProvider: (p: string, model?: string) => void
-  onOpenHosting?: () => void
-  /** "bar" for NewGame/Hosting/Lobby; "scene" for the Scene Settings HUD panel. */
+  onOpenSettings?: () => void
+  /** "bar" for NewGame/Settings/Lobby; "scene" for the Scene Settings HUD panel. */
   variant?: "bar" | "scene"
   disabled?: boolean
   status?: string
@@ -317,7 +317,7 @@ export function GameMasterPicker(props: {
     }
   }, [open, currentInOther])
 
-  if (variant === "bar" && !props.providers.length && !props.onOpenHosting) return null
+  if (variant === "bar" && !props.providers.length && !props.onOpenSettings) return null
 
   const selectChoice = (c: GmChoice) => {
     props.onProvider(c.provider, c.model)
@@ -418,17 +418,17 @@ export function GameMasterPicker(props: {
         <span className="font-mono text-4xs uppercase tracking-label text-white/45">
           {organized.hasBenchmarked ? `Ranked by D20 Bench · ${organized.suite}` : "Need a local server or API key?"}
         </span>
-        {props.onOpenHosting && (
+        {props.onOpenSettings && (
           <Button
             variant="outline"
             size="xs"
             type="button"
             onClick={() => {
               setOpen(false)
-              props.onOpenHosting?.()
+              props.onOpenSettings?.()
             }}
           >
-            AI &amp; Hosting settings
+            Settings
           </Button>
         )}
       </div>
@@ -467,9 +467,9 @@ export function GameMasterPicker(props: {
               <span className="truncate">{props.providers.length ? label : "None detected"}</span>
             </Pill>
           )}
-          {props.onOpenHosting && (
-            <Pill disabled={props.disabled} onClick={props.onOpenHosting}>
-              Hosting
+          {props.onOpenSettings && (
+            <Pill disabled={props.disabled} onClick={props.onOpenSettings}>
+              App Settings
             </Pill>
           )}
         </div>
@@ -509,9 +509,9 @@ export function GameMasterPicker(props: {
           {dialogContent}
         </Dialog>
       )}
-      {props.onOpenHosting && choices.length <= 1 && (
-        <Button variant="outline" size="xs" type="button" disabled={props.disabled} onClick={props.onOpenHosting}>
-          Hosting settings
+      {props.onOpenSettings && choices.length <= 1 && (
+        <Button variant="outline" size="xs" type="button" disabled={props.disabled} onClick={props.onOpenSettings}>
+          Settings
         </Button>
       )}
     </div>

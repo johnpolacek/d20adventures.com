@@ -326,13 +326,13 @@ export function formatHttpError(provider, baseUrl, status, bodyText, { hasApiKey
   if (status === 401 || status === 403) {
     if (!hasApiKey) {
       return makeEndpointError(
-        `Authentication required at ${baseUrl} (HTTP ${status})${suffix}. Add a valid API key in Hosting → Local & Custom AI.`,
+        `Authentication required at ${baseUrl} (HTTP ${status})${suffix}. Add a valid API key in Settings → Local & Custom AI.`,
         "auth_error",
         { fatal: true, status }
       )
     }
     return makeEndpointError(
-      `API key rejected by ${baseUrl} (HTTP ${status})${suffix}. Check your API key in Hosting → Local & Custom AI.`,
+      `API key rejected by ${baseUrl} (HTTP ${status})${suffix}. Check your API key in Settings → Local & Custom AI.`,
       "auth_error",
       { fatal: true, status }
     )

@@ -32,7 +32,7 @@ import type { Realm } from "./realm"
 // The pages behind the title screen, in the website's look: its image header with the d20 painting, amber section
 // plates, and black ringed cards in a grid.
 
-export type Page = "adventures" | "characters" | "hosting" | "playtest"
+export type Page = "adventures" | "characters" | "settings"
 
 // A card's place in a row that comes in one after another.
 const nth = (i: number) => ({ "--i": Math.min(i, 8) }) as CSSProperties
@@ -660,7 +660,7 @@ function NoHeroes(props: { busy: boolean; canCreate: boolean; onCreate: () => vo
       <Button variant="epic" disabled={props.busy || !props.canCreate} onClick={props.onCreate}>
         Create New Character
       </Button>
-      {!props.canCreate && <p className="text-sm text-white/60">Install Claude Code, Codex, Grok, Antigravity, or OpenCode — or start LM Studio / Ollama or add an OpenAI-compatible endpoint under Hosting.</p>}
+      {!props.canCreate && <p className="text-sm text-white/60">Install Claude Code, Codex, Grok, Antigravity, or OpenCode — or start LM Studio / Ollama or add an OpenAI-compatible endpoint under Settings.</p>}
     </section>
   )
 }
@@ -686,7 +686,7 @@ export function CharactersPage(props: {
           <Button variant="epic" disabled={props.busy || !props.canCreate} onClick={props.onCreate}>
             Create New Character
           </Button>
-          {!props.canCreate && <p className="text-sm text-white/70">Install Claude Code, Codex, Grok, Antigravity, or OpenCode — or start LM Studio / Ollama or add an OpenAI-compatible endpoint under Hosting.</p>}
+          {!props.canCreate && <p className="text-sm text-white/70">Install Claude Code, Codex, Grok, Antigravity, or OpenCode — or start LM Studio / Ollama or add an OpenAI-compatible endpoint under Settings.</p>}
         </div>
       )}
       {rows.length > 0 && (
@@ -778,7 +778,7 @@ function validateEndpointDraftUrl(raw: string): string | null {
   }
 }
 
-export function HostingPage(props: {
+export function SettingsPage(props: {
   providers?: string[]
   models?: Record<string, GmModel>
   provider?: string
@@ -947,7 +947,7 @@ export function HostingPage(props: {
     return <p className="font-sans text-xs text-red-300">{result.error ?? "Connection test failed."}</p>
   }
   return (
-    <PageShell title="Hosting">
+    <PageShell title="Settings">
       {props.returnToGame && (
         <div className="mx-auto mb-6 flex max-w-3xl justify-center">
           <Button variant="primary" size="sm" type="button" onClick={props.returnToGame.onReturn}>

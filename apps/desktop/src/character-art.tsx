@@ -42,7 +42,7 @@ function needs(caps?: HostFigureCapabilities | null) {
     portrait: caps.painter.available ? undefined : "Install Grok or Codex to paint guests' heroes.",
     figure:
       !blender && !fal
-        ? "Install Blender and add a fal API key in Hosting for Fast Render and Game Ready."
+        ? "Install Blender and add a fal API key in Settings for Fast Render and Game Ready."
         : !blender
           ? "Install Blender for Fast Render and Game Ready."
           : !fal
@@ -177,7 +177,7 @@ export function CharacterArtPicker(props: {
               active={isActive(p)}
               aria-pressed={isActive(p)}
               disabled={props.disabled || !supported}
-              title={supported ? meta.summary : "Add a fal API key and Blender in Hosting to make 3D figures."}
+              title={supported ? meta.summary : "Add a fal API key and Blender in Settings to make 3D figures."}
               className="px-2.5 py-1 font-sans text-2xs"
               onClick={() => props.onFigure(p)}
             >

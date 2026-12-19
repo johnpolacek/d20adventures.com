@@ -352,7 +352,7 @@ function FigurePicker({
                       </Button>
                     </div>
                   ) : (
-                    <div className="font-sans text-3xs text-white/45">Install Blender (see Hosting) to unlock.</div>
+                    <div className="font-sans text-3xs text-white/45">Install Blender (see Settings) to unlock.</div>
                   )}
                 </div>
                 <div className="space-y-1.5 rounded-lg border border-white/10 bg-white/[0.025] p-2.5">
@@ -412,10 +412,10 @@ function FigurePicker({
                   ) : (
                     <div className="font-sans text-3xs text-white/45">
                       {!capabilities?.blender.available && !capabilities?.fal.configured
-                        ? "Needs Blender and a fal API key in Hosting."
+                        ? "Needs Blender and a fal API key in Settings."
                         : !capabilities?.blender.available
-                          ? "Install Blender (see Hosting) to rig sculpts."
-                          : "Add your fal API key in Hosting to unlock."}
+                          ? "Install Blender (see Settings) to rig sculpts."
+                          : "Add your fal API key in Settings to unlock."}
                     </div>
                   )}
                 </div>
@@ -731,7 +731,7 @@ export function HostedLobby(props: {
   // Where guests choose first, the heroes nobody chose that go to AI. The rest are the host's.
   onStart: (ais?: string[]) => void
   onHome: () => void
-  // Host-only Game Master picker and Hosting settings shortcut.
+  // Host-only Game Master picker and Settings shortcut.
   gameMaster?: ReactNode
   // Dev builds only: lets the host switch between localhost and d20adventures.com from the lobby.
   devSite?: {
