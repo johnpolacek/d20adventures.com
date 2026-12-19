@@ -220,56 +220,14 @@ function Waiting({ account: a }: { account: Account }) {
 
 // In the header: the linked account's picture, as the website's user button, which opens the account menu with who
 // is linked and Unlink. When offline, shows an Offline menu with Retry and Unlink so a brief disconnect never prompts
-// linking the same computer again. Otherwise Link account. In development builds, a site pill beside it always names
-// the active website (localhost or d20adventures.com) and lets the developer switch before or after linking.
+// linking the same computer again. Otherwise Link account.
 export function AccountBadge({ account: a }: { account: Account }) {
   const state = a.ready && !a.gated ? a.state : null
   const view = state?.linked === true ? "linked" : state?.linked === "offline" ? "offline" : "unlinked"
   const otherSite = a.local ? PROD_SITE_URL : a.localSite
   const switchLabel = `Switch to ${siteHostLabel(otherSite)}`
   return (
-    <div className="flex items-center gap-2.5">
-      {a.ready && a.canSwitchSite ? (
-        <Menu>
-          <MenuTrigger
-            aria-label={`Website: ${siteHostLabel(a.site)}`}
-            title={`Connected to ${a.site} — click to switch`}
-            className="inline-flex items-center gap-1 rounded border border-accent-950/35 bg-accent-950/10 px-2 py-0.5 font-mono text-4xs uppercase tracking-label text-accent-950/85 transition-colors hover:bg-accent-950/20"
-          >
-            <span>{a.local ? siteHostLabel(a.site) : "live site"}</span>
-            <span aria-hidden="true" className="opacity-65">
-              ▾
-            </span>
-          </MenuTrigger>
-          <MenuContent align="end" className={cn(cardVariants({ variant: "frame" }), "w-72 p-3")}>
-            <p className="px-1 font-mono text-3xs uppercase tracking-label text-zinc-400">Website (Dev)</p>
-            <p className="mt-1 truncate px-1 text-sm text-white">{siteHostLabel(a.site)}</p>
-            <p className="mt-1 px-1 font-sans text-xs text-zinc-400">
-              {a.local
-                ? "Local dev database — invite links only work on this computer."
-                : "Live d20adventures.com — friends can join, local web edits will not show."}
-            </p>
-            <MenuItem
-              className={buttonClassName("outline", "sm", "mt-3 w-full justify-center data-highlighted:bg-action-950/90")}
-              disabled={a.busy}
-              onSelect={() => void a.switchSite(otherSite)}
-            >
-              {switchLabel}
-            </MenuItem>
-          </MenuContent>
-        </Menu>
-      ) : (
-        a.ready &&
-        a.local && (
-          <span
-            title={`Connected to ${a.site}`}
-            className="rounded border border-accent-950/30 bg-accent-950/10 px-1.5 py-0.5 font-mono text-4xs uppercase tracking-label text-accent-950/80"
-          >
-            {siteHostLabel(a.site)}
-          </span>
-        )
-      )}
-      <Presence show={Boolean(state)} motion="fade" className="flex items-center">
+    <Presence show={Boolean(state)} motion="fade" className="flex items-center">
         {state && (
           <Swap id={view} className="flex items-center">
             {state.linked === true ? (
@@ -333,8 +291,7 @@ export function AccountBadge({ account: a }: { account: Account }) {
             )}
           </Swap>
         )}
-      </Presence>
-    </div>
+    </Presence>
   )
 }
 
@@ -342,7 +299,7 @@ export function AccountBadge({ account: a }: { account: Account }) {
 export function AccountNotice({ account: a }: { account: Account }) {
   const on = a.ready && !a.gated
   return (
-    <div className="absolute top-4 right-8 z-raised flex flex-col items-end gap-2">
+    <div className="absolute top-4 right-4 z-raised flex flex-col items-end gap-2">
       <Presence show={on && Boolean(a.link)} motion="drop" asChild>
         <div className={cn(cardVariants({ variant: "frame" }), "w-80 p-5 text-center")}>
           <Waiting account={a} />
