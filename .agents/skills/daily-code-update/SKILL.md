@@ -99,3 +99,9 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
     .agents/skills/daily-code-update/scripts/buffer-draft.mjs <draft-payload.json>
   ```
 - Lead the handoff with the single player post, its media and draft ID (or the reason for skipping). Flag any clip that still needs attaching. Then report both recap thread IDs and the exact copy for review. If Buffer is unavailable, still deliver the copy and media locally.
+
+## Step 8: Find a conversation for the update
+
+Check the latest private `content/queue/scout/YYYY-MM-DD.md` brief. If none exists from the past seven days, use [D20 Scout](../d20-scout/SKILL.md) in this session for one public Reddit search relevant to the update. Check the original thread and rules. Save a dated result even if nothing fits to avoid repeat searches. Skip this step if search is unavailable. Leave X and signed-in browsing for live requests from John.
+
+Include at most one fresh, relevant link and suggested reply from the brief. Recheck that the invitation is still open and John hasn't already replied. Skip stale or previously surfaced suggestions. Never publish a comment or send a reply.

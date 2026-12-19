@@ -75,12 +75,12 @@ What spreads here: rules gotchas and AI GM mistakes, cost tables, funny visual f
    - Ideas can be merged into one update post.
 4. **Week planner.** `pnpm content:plan` fills the schedule’s slots from the ranked queue and writes `content/queue/week-<date>.json`. The queue page gets a Week view.
 5. **Drafter.** `pnpm content:draft <slug>` fills an idea’s X, Bluesky and Reddit sections from the voice guide, its “Social threads” part above all. Status becomes drafted, and John approves.
-6. **Listener.** `pnpm content:listen` writes one file per conversation to `content/inbox/`, synced like the queue.
+6. **Listener.** [D20 Scout](../.agents/skills/d20-scout/SKILL.md) runs on request and keeps dated local briefs in `content/queue/scout/`. The daily update skill checks for a Reddit opportunity once a week during update generation. The ideas below for a separate `pnpm content:listen` and inbox are still proposals.
    - Bluesky: replies, mentions and quotes, plus a few searches, with an app password.
    - Reddit: new posts in the subs below, plus searches, from the public JSON.
    - Claude scores each one on whether it is worth joining and drafts an answer.
    - An Inbox tab on the queue page: the thread, the draft, Open, Copy, Replied, Skip.
-7. **X reader.** A project skill for a live Claude session that reads notifications and 2 or 3 searches through Claude in Chrome, slowly, into `content/inbox/`.
+7. **X reader.** Ask D20 Scout to check X in a live session.
 8. **Buffer button.** Send to Buffer on approved X and Bluesky drafts.
    - Buffer’s GraphQL API, one key on the free plan, 3,000 requests per 30 days.
    - Pictures go by public URL, so an asset is in the public bucket first.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "D20 Scout"
+  short_description: "Find live conversations for D20 Adventures"
+  default_prompt: "Use $d20-scout to find the best D20 replies on X, Bluesky and Reddit, and one place that welcomes a creator post."
