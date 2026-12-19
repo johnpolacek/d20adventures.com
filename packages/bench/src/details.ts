@@ -59,6 +59,7 @@ export const planCaseSchema = z.object({
   party: z.array(z.object({ id: z.string(), name: z.string(), ai: z.boolean() })).min(1),
   /** The d20 results the scripted heroes roll, in order. */
   rolls: z.array(z.number()),
+  openingInitiativeRolls: z.record(z.string(), z.number().int().min(1).max(20)).optional(),
   script: z.array(z.object({ encounter: named, lines: z.array(spoken) })),
   /** What a hero does once their lines for an encounter run out. */
   fallback: z.array(spoken),

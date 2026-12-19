@@ -34,6 +34,7 @@ type SceneProbe = {
 
 type PlaytestPlan = {
   startAt?: string
+  openingInitiativeRolls?: Record<string, number>
   adventure: string
   hero: string
   party?: string[]
@@ -223,6 +224,10 @@ export async function validateEvalSuites(suite: Suite = "all") {
       try {
         const pack = getPack(plan.adventure)
         if (plan.startAt && !pack.artifacts.encounters[plan.startAt]) errors.push(`playtest-plan ${id}: unknown start "${plan.startAt}"`)
+        for (const [who, die] of Object.entries(plan.openingInitiativeRolls ?? {})) {
+          if (!(plan.party ?? [plan.hero]).includes(who) || !Number.isInteger(die) || die < 1 || die > 20)
+            errors.push(`playtest-plan ${id}: invalid opening initiative roll for ${who}: ${die}`)
+        }
         const settingId = pack.artifacts.manifest.settingId || "realm-of-myr"
         const charPath = (hero: string) => join(here, `../../../content/settings/${settingId}/adventures/${plan.adventure}/characters/${hero}.json`)
         const hasHero = (hero: string) => existsSync(charPath(hero)) || Boolean(pack.artifacts.characterSheets.premadeCharacters[hero])

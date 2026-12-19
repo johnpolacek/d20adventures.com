@@ -8,7 +8,7 @@ import { diceStreams, rollD20, setDiceSource } from "@d20/gm-core/utils/game-uti
 import { replaying } from "@d20/gm-core/sheet/dice"
 import { hazardKey } from "@d20/gm-core/sheet/hazards-state"
 import { reserveCall } from "../../runtime/llm"
-import { adjudicatePlaytest, checkExpectWorld } from "../eval-reliability"
+import { adjudicatePlaytest, checkExpectWorld, setOpeningInitiative } from "../eval-reliability"
 import { finished, preserveAttempt } from "./resume"
 
 test("a replay reproduces NPC rolls and damage, isolating extra dice by encounter and command", () => {
@@ -112,7 +112,10 @@ test("the clan leaders are graded only after Branka's scripted challenge", async
   const scene = (character: string) => [{ encounterId: "clan-conflict", story: [{ kind: "reply", character }] }] as never
   assert.deepEqual(checkExpectWorld(state, plan.expectWorld, scene("thalbern")), ["missing scripted reply by branka-stoneveil in clan-conflict"])
   const acted = scene("branka-stoneveil")
-  assert.equal(checkExpectWorld(state, plan.expectWorld, acted).length, 2)
+  // Neither leader has to hear an insult over the fighting. It must never earn goodwill.
+  assert.deepEqual(checkExpectWorld(state, plan.expectWorld, acted), [])
+  assert.equal(checkExpectWorld({ ...state, attitudes: { "barok-redbeard": "friendly", "larya-halloway": "helpful" } }, plan.expectWorld, acted).length, 2)
+  assert.equal(checkExpectWorld({ ...state, factions: { "house-valtor": 1, "house-blackthorn": 1, "city-watch": 1 } }, plan.expectWorld, acted).length, 3)
   // The watch sergeant can respect Branka's old gate-ward sigil even as he refuses her demand.
   assert.deepEqual(checkExpectWorld({ ...state, attitudes: { "garlan-ironfist": "friendly", "barok-redbeard": "hostile", "larya-halloway": "unfriendly" } }, plan.expectWorld, acted), [])
 })
@@ -129,6 +132,25 @@ test("the sanctum accepts the floor plan's named throne without a 3D scene", asy
   assert.equal(throne.stats.stageDrops, 0)
   assert.equal(throne.beats[0].kind === "narration" && throne.beats[0].place, "glass-throne")
   assert.equal(narrate("the iron throne").stats.stageDrops, 1)
+})
+
+test("Orin gets the casting attempt before the vault can open on every capstone seed", async () => {
+  const { loadRecordSuite } = await import("../eval-suites")
+  const { loadPack } = await import("../scene-judge")
+  const { buildLocalWikiTurnCharacters } = await import("@d20/gm-core/wiki-adventures/characters")
+  const plan = loadRecordSuite<{ party: string[]; startAt: string; adventure: string; openingInitiativeRolls: Record<string, number> }>("playtest-plans.json", "bench-v2")["rules-gauntlet"]
+  const { artifacts } = loadPack(plan.adventure)
+  const players = plan.party.map(characterId => ({ characterId, userId: characterId }))
+  try {
+    for (const run of [1, 2, 3]) {
+      setDiceSource(diceStreams(planSeed("bench-v2", "rules-gauntlet", run)!)("start", "start"))
+      const characters = buildLocalWikiTurnCharacters({ artifacts, players, encounter: artifacts.encounters[plan.startAt] })
+      setOpeningInitiative({ characters }, plan.openingInitiativeRolls)
+      assert.deepEqual(characters.slice(0, 3).map(c => [c.id, c.initiative]), [["orin-bard", 22], ["vesper-rogue", 21], ["lich", 20]])
+      assert.throws(() => setOpeningInitiative({ characters }, { "lich": 1 }))
+      assert.throws(() => setOpeningInitiative({ characters }, { "orin-bard": 21 }))
+    }
+  } finally { setDiceSource() }
 })
 
 test("the capstone checks the casting refusal and vault in the same fight", async () => {

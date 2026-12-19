@@ -61,7 +61,11 @@ export default async function Playthrough({ params }: Props) {
         </Plaque>
         <div className="b-case-side">
           <Plaque title="The Dice">
-            <p>Every d20 a scripted hero rolls is fixed, in this order, so each model meets the same luck.</p>
+            {c.openingInitiativeRolls && (
+              <p>Opening initiative uses fixed d20 rolls before bonuses. {Object.entries(c.openingInitiativeRolls)
+                .map(([id, roll]) => `${c.party.find(hero => hero.id === id)?.name.split(" ")[0] ?? id} rolls ${roll}`).join(", ")}.</p>
+            )}
+            <p>The script supplies these d20 rolls in order and repeats the list as needed.</p>
             <p className="b-dice">
               {c.rolls.map((n, i) => (
                 <span key={i}>{n}</span>

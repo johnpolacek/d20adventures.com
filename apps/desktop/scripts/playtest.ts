@@ -31,7 +31,7 @@ import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
 import { localLlm } from "../runtime/llm"
 import { flushSessionCleanup } from "../runtime/sessions.mjs"
 import { LocalStore } from "../runtime/store"
-import { adjudicatePlaytest, checkExpectWorld, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld, type PlaytestAdjudication, repeatsOf } from "./eval-reliability"
+import { adjudicatePlaytest, checkExpectWorld, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld, type PlaytestAdjudication, repeatsOf, setOpeningInitiative } from "./eval-reliability"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
 import { pinnedJudge } from "./judge-pin"
 import { type Metered, meter, type Stamp, stamp } from "./run-stamp"
@@ -79,6 +79,7 @@ type Plan = {
   spotlight?: "open" | "order"
   // Start fresh at a specific encounter, with no history or rewards from earlier scenes.
   startAt?: string
+  openingInitiativeRolls?: Record<string, number>
   // End-of-run worldState invariants graded deterministically against store.state.adventure.worldState.
   expectWorld?: ExpectWorld
 }
@@ -397,6 +398,10 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
         }
       }
       await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), ...(difficultyOpt ? { difficulty: difficultyOpt } : {}), adventure: plan.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })) })
+      if (plan.openingInitiativeRolls) {
+        setOpeningInitiative(store.current(), plan.openingInitiativeRolls)
+        store.save()
+      }
     }
     if (plan.spotlight && store.state) {
       store.state.adventure.spotlight = plan.spotlight

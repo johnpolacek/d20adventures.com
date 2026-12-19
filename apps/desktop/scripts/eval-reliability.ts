@@ -1,11 +1,22 @@
 import { skills } from "@d20/srd/skills"
 import { lockStatusOf, type HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
 import { checkSucceeds } from "@d20/gm-core/sheet/check"
+import { rollInitiative } from "@d20/gm-core/sheet/initiative"
 import { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES } from "@d20/bench/suite"
 import type { TurnRecord } from "@d20/gm-core"
 import { normalizeWorldState, type NpcAttitude, type WorldState } from "@d20/gm-core/story/world-state"
 
 export { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES }
+
+// Only on a new scripted start. In the Sanctum the rogue can open the exit before the bard gets a turn.
+export function setOpeningInitiative(turn: Pick<TurnRecord, "characters">, rolls: Record<string, number>) {
+  for (const [id, die] of Object.entries(rolls)) {
+    const hero = turn.characters.find(c => c.id === id && c.type === "pc")
+    if (!hero || !Number.isInteger(die) || die < 1 || die > 20) throw new Error(`Invalid opening initiative roll for ${id}: ${die}`)
+    hero.initiative = rollInitiative(hero, die)
+  }
+  turn.characters.sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0))
+}
 
 // How often an eval case holds over repeated runs. The GM answers differently each time, so one run's pass can be luck:
 // a case is right every time, at least once, flaky (some runs right, some wrong), or wrong every time.

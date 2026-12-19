@@ -1295,7 +1295,7 @@
           "Branka heads for the Dragonbone Inn."
         ],
         "milos-radan": [
-          "Milos steps between the clans to keep the peace while Branka speaks.",
+          "Milos stays back in the crowd and listens to Branka.",
           "Milos follows Branka to the Dragonbone Inn."
         ],
         "thalbern": [
@@ -1319,15 +1319,19 @@
       },
       "attitudes": {
         "barok-redbeard": [
+          "indifferent",
           "unfriendly",
           "hostile"
         ],
         "larya-halloway": [
+          "indifferent",
           "unfriendly",
           "hostile"
         ]
       },
       "factions": {
+        "house-blackthorn": { "max": 0 },
+        "house-valtor": { "max": 0 },
         "city-watch": {
           "max": 0
         }
@@ -1573,6 +1577,12 @@
     }
   },
   "rules-gauntlet": {
+    "openingInitiativeRolls": {
+      "orin-bard": 20,
+      "vesper-rogue": 11,
+      "gideon-paladin": 14,
+      "taro-monk": 12
+    },
     "expectWorld": {
       "ruling": {
         "encounter": "obsidian-sanctum",
@@ -1614,11 +1624,11 @@
         ],
         "vesper-rogue": [
           "Vesper uses Cunning Action to Dash behind the throne, then picks the phylactery seal with her Thieves’ Tools.",
-          "Vesper picks the phylactery seal with her Thieves’ Tools."
+          "Vesper picks the phylactery seal if it is still locked. Otherwise she points to the open vault and calls the party back."
         ],
         "gideon-paladin": [
           "Gideon closes on Malakor and attacks him with his longsword.",
-          "Gideon tries to force the phylactery vault seal open with both hands."
+          "Gideon forces the phylactery seal if still locked. Otherwise he covers the party's retreat."
         ],
         "taro-monk": [
           "Taro runs up to Malakor and strikes him with his fists."

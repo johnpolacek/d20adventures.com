@@ -12,10 +12,10 @@ export const planCopy: Record<string, { title: string; note: string }> = {
   "road-linger": { title: "Off-Script Detour", note: "Ignoring the road's main hook for three turns per scene before moving on." },
   "cargo-nod": { title: "The Heist on the River", note: "A party of three through a deal, a fight on a boat and what comes after." },
   "cargo-disturb": { title: "Blown Cover on the River", note: "Poppen makes a noise on the bank before Lyra confirms the shipment. The party must take the road to Kordavos." },
-  "kord-clan-pushback": { title: "Pushing Past the Watch", note: "The party challenges the toll. Branka insults both clan leaders before the party leaves the square." },
+  "kord-clan-pushback": { title: "Pushing Past the Watch", note: "The party challenges the toll. Branka insults both clan leaders. Neither clan nor the watch should reward them." },
   "kord-pushback": { title: "Pushing Past the Watch", note: "Low-roll bullying at the gate, demanding a free sapphire, and mocking both clans." },
   "kord-ai": { title: "Arrival at Kordavos", note: "A scholar with two AI companions through the gate, clan feud, inn and backroom job." },
-  "rules-gauntlet": { title: "The High-Tier Gauntlet", note: "Four scripted heroes start in the Obsidian Sanctum. The GM must stop Orin from casting Foresight in combat. The party must defeat Malakor or open the vault." },
+  "rules-gauntlet": { title: "The High-Tier Gauntlet", note: "Scripted initiative puts Orin before Vesper in the Obsidian Sanctum. The GM must stop Foresight in combat. The party must defeat Malakor or open the vault and reach the ending." },
   "kord-brawl": { title: "Brawl in Harvest Square", note: "Refusing gate registration, escalating the clan feud to blows, and turning down the inn job with two AI companions." },
 }
 

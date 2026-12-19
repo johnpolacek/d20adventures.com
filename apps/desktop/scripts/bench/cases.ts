@@ -32,6 +32,7 @@ type Plan = {
   party?: string[]
   ai?: string[]
   rolls?: number[]
+  openingInitiativeRolls?: Record<string, number>
   lines: Record<string, string[] | Record<string, string[]>>
   fallback?: string | Record<string, string>
   then?: string
@@ -290,6 +291,7 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
     adventures: chain.map((p) => ({ id: p.adventure, title: adventureOf(p.adventure).title })),
     party: party.map((who) => ({ id: who, name: name(who), ai: (plan.ai ?? []).includes(who) })),
     rolls: plan.rolls ?? [],
+    ...(plan.openingInitiativeRolls ? { openingInitiativeRolls: plan.openingInitiativeRolls } : {}),
     script,
     fallback,
     ...(last.until ? { until: { id: last.until, title: adventureOf(last.adventure).encounters[last.until] ?? titled(last.until) } } : {}),
