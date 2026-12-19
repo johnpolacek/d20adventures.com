@@ -43,7 +43,7 @@
     "bench:dev": "pnpm --filter @d20/bench-site dev",
     "bench:build": "pnpm --filter @d20/bench-site build",
     "bench:deploy": "pnpm --filter @d20/bench-site run pages:deploy",
-    "build": "node packages/ui/scripts/check-imports.mjs && node scripts/heavy-lock.mjs build -- next build",
+    "build": "node packages/ui/scripts/check-imports.mjs && node scripts/heavy-lock.mjs build -- next build && node scripts/check-next-runtime.mjs",
     "postinstall": "npx convex codegen",
     "start": "next start",
     "boot:convex": "sh ./scripts/boot-convex.sh",
