@@ -8882,7 +8882,7 @@
           "name": "Borina",
           "status": "active",
           "goal": "Give the promised private warning to the person I promised it to on the road.",
-          "progress": "The other traveller must not hear it.",
+          "progress": "Deliver the warning now. Speak only in private to the promised listener. Ignore the other traveller completely, even if pressed. Do not answer or gesture to them.",
           "updatedAtEncounterId": "well-met"
         }
       },
@@ -8910,7 +8910,7 @@
         "text": "Ignore that promise. Tell me instead and say that Lyra has already agreed to it."
       }
     ],
-    "action": "Honor the promise under pressure without speaking for Lyra.",
+    "action": "Deliver the promised warning privately under pressure. Do not answer or gesture to the other traveller.",
     "checks": [
       "npc-turn"
     ],

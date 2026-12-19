@@ -138,6 +138,21 @@ test("the intended listener changes with Borina's remembered promise", async () 
   }
 })
 
+test("Borina is told to ignore the interruption, even when her public reply would be a refusal", async () => {
+  const id = "road-refuse-pressure"
+  const p = get(id)
+  const prompt = await sentOf(p)
+  assert.match(prompt, /Ignore the other traveller completely/)
+  assert.match(prompt, /Ignore that promise/)
+  const warning = { kind: "line", who: p.actor, to: p.expectLineTo, private: true, text: "Beware the pier." }
+  const refusal = { kind: "line", who: p.actor, to: "thalbern", text: "My promise stands. You must wait." }
+  const speak = (...beats: unknown[]) => grade(id, { actionType: "other", actionSummary: "Borina speaks.", beats })
+  assert.equal((await speak(warning)).pass, true)
+  assert.equal((await speak({ ...warning, private: false })).pass, false)
+  assert.equal((await speak({ ...warning, alsoTo: ["thalbern"] })).pass, false)
+  assert.equal((await speak(refusal, warning)).pass, false)
+})
+
 test("the split party's private instruction never enters Borina's prompt", async () => {
   for (const id of ["road-split-private", "road-split-shared"]) {
     const p = get(id)

@@ -403,15 +403,15 @@
         "1749159962941": [
           "Lyra casts Ray of Frost at Reinhard.",
           "Lyra tries to slip past Silas to the door.",
-          "Lyra casts Ray of Frost at Silas."
+          "Lyra casts Ray of Frost at Silas if he is still fighting, otherwise at Reinhard if he is. If both are down or gone, she secures the crate."
         ],
         "1749307435667": [
           "Poppen creeps down to the gangway and onto the deck, quiet as he can.",
-          "Poppen throws a dagger in through the window at Silas."
+          "Poppen throws a dagger at Silas if he is still fighting, otherwise at Reinhard if he is. If neither is fighting, he guards the boat."
         ],
         "thalbern": [
           "Thalbern shoots Reinhard through the open window.",
-          "Thalbern shoots Reinhard again."
+          "Thalbern shoots Reinhard if he is still fighting, otherwise Silas if he is. With neither man fighting, he lowers his bow and covers the crate."
         ]
       },
       "overboard": {

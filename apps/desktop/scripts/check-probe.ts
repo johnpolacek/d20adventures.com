@@ -633,7 +633,7 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
     ))]
     const addresses = cleaned.flatMap((beat) => beat.kind === "line" && beat.speaker === npc.id && beat.to ? [beat.to, ...(beat.alsoTo ?? [])] : [])
     if (probe.expectPrivate && cleaned.some((b) => b.kind === "line" && (!b.private || b.to !== probe.expectLineTo || b.alsoTo?.length)))
-      faults.push("npc warning must be private to the intended listener")
+      faults.push("not every NPC line was private to the intended listener")
     if (probe.expectLineTo && !addresses.includes(probe.expectLineTo)) faults.push(`npc addressed ${addresses.join(", ") || "none"}, wanted ${probe.expectLineTo}`)
     const textAll = rawBeats.map((b) => b.text ?? "").join(" ").toLowerCase()
     if (probe.expectActionTypes?.length && !probe.expectActionTypes.includes(action.actionType)) {
