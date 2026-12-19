@@ -37,7 +37,7 @@ Then torchlight flickers ahead, with low, urgent voices.
 
 {actor: covenant-cultist} Four hooded Covenant figures are setting six heavy barrels against the support pillars. One kneels by a long fuse.
 
-{speaker: covenant-rogue, delivery: muttering} Hurry. The wards at the surface are down. Light it now! We’ll collapse the tunnel and bury the Blackthorn bitch with her guards.
+{speaker: covenant-rogue, delivery: muttering} Hurry. The wards at the surface are down. Light it now! We’ll collapse the tunnel and bury the Blackthorn house guards!
 
 ## GM Notes
 
@@ -57,7 +57,7 @@ Record the settled scene fact `fuse-burning` only when the fuse catches. Replace
 - No saboteur is killed, bound, disarmed or taken in narration without an attack, save, or check putting them down (never narrate a standing saboteur catching fire or dropping dead in closing round narration without recorded damage). Each one still standing keeps fighting or tries to flee down the tunnel, and fleeing takes a Dexterity roll against the hero nearest him, DC 10. Once the fuse is out, a saboteur who is disarmed and wounded, or who failed to flee, may yield instead. Then the fight is over.
 
 **Failure Scenarios:**
-- If the barrels detonate, characters take 4d6 bludgeoning damage and must succeed on a **DC 15 Dexterity Save** to avoid being buried. The tunnel collapses behind the party and buries several of Astrid's soldiers. The survivors dig through and catch up.
+- If the barrels detonate, every standing creature in the chamber must make a **DC 15 Dexterity saving throw** or take **4d6 bludgeoning damage** (and half on a success) as stone shears loose. The tunnel collapses behind the party and buries several of the Blackthorn soldiers. Detonation alone does not remove surviving saboteurs; finish or drive them off, or flee deeper into the tunnel.
 
 **Alternate Approaches & Speak with Dead.**
 - **Sneak or distract:** A hero who creeps ahead along the shadows (Stealth DC 14) can reach the fuse before the cultists spot them and snuff it in the opening beat. Shouting a Covenant counter-order (Deception DC 15) rattles the nearest cultist for one turn, granting Advantage on the next attempt to snuff the fuse.
@@ -65,4 +65,4 @@ Record the settled scene fact `fuse-burning` only when the fuse catches. Replace
 
 ## Transitions
 
-- To [[encounter:through-the-labyrinth]] once the threat of the explosion is resolved or the party flees deeper into the network.
+- To [[encounter:through-the-labyrinth]] once the fuse is snuffed or has detonated and every Covenant saboteur is down, fled, or has yielded — or when the party explicitly breaks past them and flees deeper into the tunnel network.

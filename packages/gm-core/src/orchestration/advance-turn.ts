@@ -14,7 +14,7 @@ import {
   getSectionAndSceneContext,
 } from "../services/advance-turn-prompt-service"
 import { afterFight } from "../sheet/ammunition"
-import { atRoundStart, isStable, revived } from "../sheet/death"
+import { atRoundStart, isStable, revived, stable } from "../sheet/death"
 import { isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
 import { activeHotspots, hasActiveFoe, modeOf, nextModeContinuing } from "../sheet/encounter-mode"
 import { focusOn } from "../sheet/focus"
@@ -51,7 +51,7 @@ import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import { mapConvexTurnToTurn, rollD20, rollDie } from "../utils/game-utils"
 import { dropPlayerPrompt } from "../utils/narrative-utils"
-import { isDead, isDown } from "../utils/turn-actors"
+import { isDead, isDown, isDying } from "../utils/turn-actors"
 import { validateAdventurePatch } from "../wiki-adventures/adventure-patch"
 import { buildLocalWikiTurnCharacters, isLocalWikiFinalEncounter } from "../wiki-adventures/characters"
 import { rescuedCharacters } from "../wiki-adventures/player-safety"
@@ -406,13 +406,37 @@ export function createAdvanceTurn(ports: GmPorts) {
       const foesStand = roundEnded.some((character) => sideOf(character) === "foe" && !isDead(character) && !character.fled && !isDown(character))
       const nextFoesStand = hasActiveFoe(rescued)
       const livingHeroesAfter = rescued.filter((character) => character.type === "pc" && !isDead(character))
+      const recoveredBeats: StoryBeat[] = []
+      // When leaving a cleared location for a different location while at least one conscious hero travels with the
+      // party, bind any still-dying PC's wounds before setting out so 6-second combat Death Saves never bleed into a
+      // new district or travel scene.
+      const leavingLocation =
+        isTransition &&
+        !foesStand &&
+        !nextFoesStand &&
+        Boolean(nextEncounter.locationId) &&
+        nextEncounter.locationId !== currentEncounter?.locationId &&
+        livingHeroesAfter.some((character) => !isDown(character))
+      const tended = leavingLocation
+        ? rescued.map((character) => {
+            if (character.type !== "pc" || !isDying(character)) return character
+            recoveredBeats.push({
+              kind: "feature",
+              by: { step: "round", character: character.id },
+              character: character.id,
+              name: "Stabilized",
+              text: `Before moving on, the party binds ${character.name}'s wounds; ${character.name} is Stable.`,
+            })
+            return stable(character)
+          })
+        : rescued
+      const livingHeroesTended = tended.filter((character) => character.type === "pc" && !isDead(character))
       // SRD 5.2.1 (p. 29): "A Stable creature that isn't healed regains 1 Hit Point after 1d4 hours."
       // When every living hero is Stable at 0 hit points and no active foes remain (so no hero could take a turn), pass
       // 1d4 hours and wake them at 1 hit point rather than soft-locking the adventure.
-      const stableRecoveryHours = !foesStand && !nextFoesStand && livingHeroesAfter.length > 0 && livingHeroesAfter.every(isStable) ? rollDie(4) : 0
-      const recoveredBeats: StoryBeat[] = []
+      const stableRecoveryHours = !foesStand && !nextFoesStand && livingHeroesTended.length > 0 && livingHeroesTended.every(isStable) ? rollDie(4) : 0
       const awake = stableRecoveryHours
-        ? rescued.map((character) => {
+        ? tended.map((character) => {
             if (character.type !== "pc" || !isStable(character)) return character
             recoveredBeats.push({
               kind: "feature",
@@ -423,7 +447,7 @@ export function createAdvanceTurn(ports: GmPorts) {
             })
             return revived(character, 1)
           })
-        : rescued
+        : tended
       // A poison coating whose minute has run dries as the next round opens (../sheet/poisons).
       const reopened = awake
         .map(atRoundStart)

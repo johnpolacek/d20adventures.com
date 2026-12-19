@@ -208,3 +208,18 @@ test("a Troll down at 0 hit points struck with Fire stays down with its Regenera
   const struck = strike({ attacker: pc("branka"), target: troll, weapon: "warhammer", dice: [15], roll: falls(4, 1, 2, 2) })
   assert.deepEqual([struck.hitPoints.after, struck.target.dead, struck.target.turnEffects], [0, undefined, undefined])
 })
+
+test("Out Of Reach ruling uses singular '1 foot' when moving 1 foot", () => {
+  const zealot = npc("zealot", "cultist", at(0))
+  const hero = pc("thalbern", at(10))
+  const res = attackRequirement({
+    character: zealot,
+    target: hero,
+    attack: attacksOf(zealot)[0]!,
+    present: [zealot, hero],
+    floor,
+    moved: 1,
+  })
+  assert.ok("ruling" in res)
+  assert.match(res.ruling.text, /moves 1 foot and is 10 feet from/)
+})

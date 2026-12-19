@@ -495,7 +495,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
             check,
             result: lifted,
             roll: rollDie,
-            staked: !!required.stakes?.some((stake) => stake.on === "failure" && stake.target === args.characterId && stake.kind !== "healing"),
+            staked: !!required.stakes?.some((stake) => stake.on === "failure" && stake.target === args.characterId && stake.kind !== "healing" && stake.kind !== "stabilize"),
           })
       const after = minded?.after
       if (after) turnCharacters = turnCharacters.map((character) => (character.id === args.characterId ? after(character) : character))

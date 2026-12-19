@@ -11,7 +11,7 @@ adventureId: "welcome-to-kordavos"
 location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
 mode: "exploration"
-lighting: "dark"
+lighting: "dim"
 roundBudget: 2
 hotspots:
   - id: "grate"

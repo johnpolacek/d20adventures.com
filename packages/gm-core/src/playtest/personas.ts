@@ -170,12 +170,17 @@ function formatPresent(characters: readonly TurnCharacter[], heroId: string): st
     .join("\n")
 }
 
-function formatWorldMemory(adventureSummary?: string, worldState?: Partial<WorldState>): string {
+function formatWorldMemory(adventureSummary?: string, worldState?: Partial<WorldState>, characters?: readonly TurnCharacter[], heroId?: string): string {
   const parts: string[] = []
-  const dead = Object.entries(worldState?.deadNpcs ?? {})
-  if (dead.length) {
-    const names = dead.map(([id, rec]) => rec?.name || id)
-    parts.push(`Confirmed dead earlier (do NOT refer to them as still alive): ${names.join(", ")}.`)
+  const deadNpcNames = Object.entries(worldState?.deadNpcs ?? {}).map(([id, rec]) => rec?.name || id)
+  const deadPcNames = (characters ?? []).filter((c) => c.type === "pc" && c.dead).map((c) => c.name)
+  const allDead = [...new Set([...deadNpcNames, ...deadPcNames])]
+  if (allDead.length) {
+    parts.push(`Confirmed dead earlier (do NOT refer to them as still alive or speak to them): ${allDead.join(", ")}.`)
+  }
+  const otherPcs = (characters ?? []).filter((c) => c.type === "pc" && c.id !== heroId)
+  if (otherPcs.length > 0 && otherPcs.every((c) => c.dead)) {
+    parts.push("You are currently the only living hero in the party — do not say 'we' or 'our' for dead companions.")
   }
   const summaryLines = (adventureSummary ?? "")
     .split(/\n+/)
@@ -195,8 +200,13 @@ export function buildPlaytesterPrompt(ctx: PlaytesterContext): { system: string;
   ].join(" ")
 
   const gear = hero.equipment?.length ? hero.equipment.map((e) => e.name).join(", ") : "standard gear"
+  const spells = hero.sheet?.spells?.length ? hero.sheet.spells.join(", ") : undefined
+  const level = hero.sheet?.level
   const prior = recentReplies.length ? recentReplies.slice(-3).map((r, i) => `${i + 1}. ${r}`).join("\n") : "None yet."
-  const memory = formatWorldMemory(adventureSummary, worldState)
+  const memory = formatWorldMemory(adventureSummary, worldState, turn.characters, hero.id)
+  const hitDarkness = recentTurns
+    .slice(-2)
+    .some((t) => t.story.some((b) => b.kind === "feature" && b.character === hero.id && b.name === "Darkness"))
 
   const prompt = [
     `# Playtester Persona: ${persona.name}`,
@@ -204,12 +214,19 @@ export function buildPlaytesterPrompt(ctx: PlaytesterContext): { system: string;
     `Rules:\n${persona.styleRules.map((r) => `- ${r}`).join("\n")}`,
     premise ? `# Premise\n${premise}` : "",
     memory ? `# Adventure Memory\n${memory}` : "",
-    `# Your Hero\nName: ${hero.name} (id: ${hero.id})\nClass/Archetype: ${hero.archetype ?? "Adventurer"}\nEquipment: ${gear}`,
+    [
+      "# Your Hero",
+      `Name: ${hero.name} (id: ${hero.id})`,
+      `Class/Archetype: ${hero.archetype ?? "Adventurer"}${level ? ` (Level ${level})` : ""}`,
+      `Equipment: ${gear}`,
+      ...(spells ? [`Prepared Spells: ${spells}`] : []),
+    ].join("\n"),
     `# Current Scene: ${turn.title} (${turn.encounterId}) — round ${roundsInEncounter} in this scene`,
     `Mode: ${turn.mode ?? "exploration"}`,
     `## Present\n${formatPresent(turn.characters, hero.id)}`,
     `## Clickable Hotspots\n${formatHotspots(turn.hotspots)}`,
     `## Recent Story\n${summarizeRecentStory(recentTurns)}`,
+    hitDarkness ? "Note: Your last sight check auto-failed in Darkness — light a torch/lantern, ask an ally for Light, or act by sound, touch, or parley instead of repeating a blind sight check." : "",
     `## Your Last Replies (do not repeat verbatim)\n${prior}`,
     "Choose your hero's next concrete action and optional short spoken line as JSON matching the schema.",
   ]

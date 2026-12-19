@@ -11,6 +11,11 @@ adventureId: "welcome-to-kordavos"
 location: "the-big-empty"
 landmark: "kordavos/big-empty"
 lighting: "dark"
+variants:
+  - when:
+      dead: "astrid-blackthorn"
+    intro: |
+      {speaker: eamon, delivery: uneasy} Wait... look at the dust. There are no footprints leading to that archway. Only scuff marks beneath the dust.
 npcs:
   - id: "astrid-blackthorn"
     side: "party"

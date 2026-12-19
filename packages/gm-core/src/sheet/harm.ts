@@ -2,7 +2,8 @@ import type { ConditionId } from "@d20/srd"
 import { damageTaken, defensesOf, rollDamage } from "./attack"
 import type { Roller } from "./check"
 import { conditionName, exhaustionOf, withCondition, withoutCondition } from "./conditions"
-import { afterHarm, type DeathRules, enduredWords, type Fate, killed, wardedWords, withDamage, withHealing } from "./death"
+import { isDying } from "../utils/turn-actors"
+import { afterHarm, type DeathRules, type DeathSaves, enduredWords, type Fate, killed, stable, wardedWords, withDamage, withHealing } from "./death"
 import { hitPointsOf } from "./hit-points"
 import { typesTaken } from "./monster-traits"
 import { applySpellDamageReduction } from "./spell-effects"
@@ -14,7 +15,7 @@ export type Harm = { target: string; kind: "damage" | "healing"; dice: number[];
 /** A condition a roll gave someone, or ended for them, as the story keeps it. */
 export type ConditionChange = { target: string; condition: ConditionId; ends?: true }
 
-type Harmed = Roller & { id: string; name: string; type: string; hitPoints?: number; healthPercent?: number; dead?: true; fled?: true; isComplete?: boolean }
+type Harmed = Roller & { id: string; name: string; type: string; hitPoints?: number; healthPercent?: number; dead?: true; fled?: true; isComplete?: boolean; deathSaves?: DeathSaves }
 
 // How a character stands after harm or healing, in words for the game master.
 function standing(character: Harmed, fate: Fate | undefined): string {
@@ -79,6 +80,13 @@ export function applyStakes<T extends Harmed>(args: {
           ? `${target.name} gains a level of Exhaustion, now ${given.level}.${dies ? ` ${standing(target, args.rules?.playerDeath === false && target.type === "pc" ? "stable" : "dies")}` : ""}`
           : `${target.name} is now ${name}.`
       )
+      continue
+    }
+    if (stake.kind === "stabilize") {
+      if (!isDying(target)) continue
+      const stabilized = stable(target)
+      put(stabilized)
+      facts.push(`${target.name} is stabilized. ${standing(stabilized, "stable")}`)
       continue
     }
     const rolled = rollDamage([{ dice: stake.dice, type: stake.type ?? "bludgeoning" }], args.roll)

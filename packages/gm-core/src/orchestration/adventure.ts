@@ -244,7 +244,17 @@ export function createAdventure(ports: GmPorts) {
     // record a brief factual move beat so their movement is visible in the story.
     const movedShort: StoryBeat[] =
       primary.kind === "ruling" && reading.move && reading.move.feet > 0
-        ? [{ kind: "action", by: { step: "reply", character: characterId }, actor: characterId, text: `${characterPerformingAction.name} moves ${reading.move.feet} feet forward, coming up short.` }]
+        ? [
+            {
+              kind: "action",
+              by: { step: "reply", character: characterId },
+              actor: characterId,
+              text:
+                primary.ruling.name === "Out Of Reach" || primary.ruling.name === "Out Of Range"
+                  ? `${characterPerformingAction.name} moves ${reading.move.feet} ${reading.move.feet === 1 ? "foot" : "feet"} forward, coming up short.`
+                  : `${characterPerformingAction.name} moves ${reading.move.feet} ${reading.move.feet === 1 ? "foot" : "feet"}.`,
+            },
+          ]
         : []
     const visibleStory = primary.kind === "ruling" ? [...story.filter((b) => b.kind !== "action"), ...movedShort] : primary.kind === "cast" ? withoutCastEffect(story, characterId) : story
     const replyBeats: StoryBeat[] = [

@@ -87,7 +87,7 @@ export function attackRequirement(ask: AttackAsk): { roll: RequiredAttack } | { 
   const armorClass = combatStatsOf(target)?.armorClass
   if (armorClass === undefined) throw new Error(`${target.name} has no sheet or stat block to attack.`)
   const others = ask.present.filter((other) => other.id !== character.id && !isDead(other) && !hasFled(other))
-  const moved = ask.moved ? ` moves ${ask.moved} feet and` : ""
+  const moved = ask.moved ? ` moves ${ask.moved} ${ask.moved === 1 ? "foot" : "feet"} and` : ""
   const feet = floor ? feetBetween(character, target) : undefined
   const band =
     feet === undefined
@@ -95,8 +95,9 @@ export function attackRequirement(ask: AttackAsk): { roll: RequiredAttack } | { 
       : attackReach({ distance: feet, reach: attack.reach, range: ask.throws === false && attack.reach !== undefined ? undefined : attack.range })
   if (band === "out" && feet !== undefined) {
     const what = attack.range && attack.reach === undefined ? "Range" : "Reach"
+    const rounded = Math.round(feet)
     return {
-      ruling: { name: `Out Of ${what}`, text: `${character.name}${moved} is ${Math.round(feet)} feet from ${target.name}, out of ${what.toLowerCase()} with ${attack.name}. The attack is not made.` },
+      ruling: { name: `Out Of ${what}`, text: `${character.name}${moved} is ${rounded} ${rounded === 1 ? "foot" : "feet"} from ${target.name}, out of ${what.toLowerCase()} with ${attack.name}. The attack is not made.` },
     }
   }
   // A hero with no ammunition left, or no thrown weapon in hand or within 5 feet, cannot make it (./ammunition).

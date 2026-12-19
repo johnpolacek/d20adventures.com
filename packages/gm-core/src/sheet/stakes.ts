@@ -42,7 +42,14 @@ export const stakeSchema = z.union([
     /** The id of who the condition comes from: the charmer, the source of fear, the grappler. */
     source: z.string().optional(),
   }),
+  z.object({
+    on,
+    target: z.string(),
+    /** Stabilize a dying creature at 0 hit points (SRD 5.2.1: DC 10 Wisdom (Medicine) check). */
+    kind: z.literal("stabilize"),
+  }),
 ])
 export type Stake = z.infer<typeof stakeSchema>
 export type HarmStake = Extract<Stake, { dice: string }>
 export type ConditionStake = Extract<Stake, { kind: "condition" }>
+export type StabilizeStake = Extract<Stake, { kind: "stabilize" }>

@@ -67,3 +67,22 @@ test("healing restores hit points up to the maximum and wakes one who is down", 
   // A stake on someone who is not here is dropped.
   assert.deepEqual(applyStakes({ characters: [thalbern], stakes: [stake("always", "nobody", "damage", "1d4")], outcome: "success", roll: falls() }).harm, [])
 })
+
+test("stabilize stake stabilizes a dying PC on success and ignores dead or conscious targets", () => {
+  const dying = { ...thalbern, hitPoints: 0, healthPercent: 0, deathSaves: { successes: 1, failures: 2 } }
+  const stab: Stake = { on: "success", target: "thalbern", kind: "stabilize" }
+  // Failure leaves them dying.
+  const missed = applyStakes({ characters: [dying], stakes: [stab], outcome: "failure", roll: falls() })
+  assert.equal(missed.characters[0].deathSaves?.stable, undefined)
+  assert.deepEqual(missed.facts, [])
+  // Success stabilizes them at 0 HP so they are no longer dying.
+  const saved = applyStakes({ characters: [dying], stakes: [stab], outcome: "success", roll: falls() })
+  assert.equal(saved.characters[0].hitPoints, 0)
+  assert.equal(saved.characters[0].deathSaves?.stable, true)
+  assert.deepEqual(saved.facts, ["Thalbern is stabilized. Thalbern is Unconscious and Stable, out of the fight."])
+  // Dead PC is not revived by stabilize.
+  const deadPc = { ...thalbern, hitPoints: 0, healthPercent: 0, dead: true as const }
+  const stillDead = applyStakes({ characters: [deadPc], stakes: [stab], outcome: "success", roll: falls() })
+  assert.equal(stillDead.characters[0].dead, true)
+  assert.deepEqual(stillDead.facts, [])
+})

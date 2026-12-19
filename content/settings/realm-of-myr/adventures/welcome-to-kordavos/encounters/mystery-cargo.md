@@ -70,7 +70,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726351294262"
 
 ## Intro
 
-Following Loric’s directions, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.
+Following the directions from the quay, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.
 
 {actor: Alaric Fleyven} Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw heavy iron-bound maces from beneath their coats.
 

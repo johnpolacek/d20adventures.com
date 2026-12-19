@@ -81,6 +81,8 @@ If players spend time investigating the runes (**DC 15 Investigation**), they re
 
 Once, unprompted, Eamon says that the oldest line of stones runs north, toward the Valtor chapel in the old quarter. He does not guess why.
 
+**Detect Magic.** Casting *Detect Magic* here reveals faint **Divination** auras pulsing along the crystal transmission stones, **Illusion** magic rippling across the shifting corridor walls ahead, and a strong **Abjuration** ward humming from the seamless gateway deeper in the maze.
+
 **Finding the Way:**
 Eamon can track the "core center of power" with his magic, but he needs the party's protection as the tunnel walls themselves begin to shift slightly, an illusory defense mechanism.
 

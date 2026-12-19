@@ -80,7 +80,7 @@ import { heroIdentityTags } from "../story/identity-tags"
 import type { TurnCharacter } from "../types/adventure"
 import { influenceRollMode, type NpcAttitude, type WorldStateEffects } from "../story/world-state"
 import type { Character } from "../types/character"
-import { hasFled, isAway, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
+import { hasFled, isAway, isDead, isDown, isDying, isIncapacitated } from "../utils/turn-actors"
 import type { ChosenRoll, FreedMove, MoveAfter, RequiredCast, RequiredFeature } from "../validations/roll-requirement-schema"
 import { tryDecideRollPick } from "./roll-requirement-decider"
 
@@ -166,7 +166,7 @@ const rollPickSchema = z.object({
       z.object({
         on: z.enum(["success", "failure", "always"]).describe("The outcome of this roll that does it"),
         target: z.string().max(80).describe("The id of who it happens to: someone from Who Is Here, or the character's own id"),
-        kind: z.enum(["damage", "healing", "condition", "end-condition"]),
+        kind: z.enum(["damage", "healing", "condition", "end-condition", "stabilize"]),
         size: z.enum(harmSizes).optional().describe("For damage and healing: how much, by name. The game rolls its dice"),
         dice: z.string().max(12).optional().describe('Dice the encounter instructions print for it, as printed: "4d6". They replace the size'),
         type: z.string().max(20).optional().describe("For damage: its type, such as fire, poison, bludgeoning or psychic"),
@@ -183,7 +183,7 @@ const rollPickSchema = z.object({
 
 // Someone the roller could attack: anyone else in the scene who is still up.
 type Present = Pick<TurnCharacter, "id" | "name"> &
-  Partial<Pick<TurnCharacter, "type" | "sheet" | "hitPoints" | "healthPercent" | "dead" | "fled" | "conditions" | "turnEffects" | "spellEffects" | "isComplete" | "actionUsed" | "bonusActionUsed" | "movementUsed" | "position" | "shape">> & {
+  Partial<Pick<TurnCharacter, "type" | "sheet" | "hitPoints" | "healthPercent" | "dead" | "fled" | "conditions" | "turnEffects" | "spellEffects" | "isComplete" | "actionUsed" | "bonusActionUsed" | "movementUsed" | "position" | "shape" | "deathSaves">> & {
     statBlock?: string
     side?: Side
   }
@@ -835,6 +835,7 @@ ${
    - An act that hurts someone when it works: on "success", target them, kind "damage".
    - A save or a check against a hazard that hurts when it fails (a trap, a fall, poison, fire): on "failure", target the character's own id, kind "damage". When the damage is from falling, also set "cause": "fall" so Feather Fall can react to it.
    - A skill that heals: on "success", target who is healed, kind "healing". A potion is never a check: one the character has is among Their Bonus Actions, and one that is not there is not drunk.
+   - Stabilizing a dying creature at 0 hit points (Wisdom (Medicine), DC 10 / "easy"): on "success", target the dying creature, kind "stabilize" (no size or dice).
    - "size" is light, moderate, heavy or severe, and the game rolls its dice. A scratch is light, a solid blow is moderate, a bad fall or a strong blast is heavy, and severe is rare. When the encounter instructions print dice for it (4d6), put them in "dice" as printed and leave "size" out.
    - "target" is an id from Who Is Here, or the character's own id${self ? `, ${self}` : ""}. Damage takes a "type": fire, cold, poison, psychic, bludgeoning and so on.
    - An attack takes no "harm": its weapon sets the damage. Never use damage for fear, shame, a threat, or a fight not yet joined.
@@ -2050,6 +2051,9 @@ Action: "${action}"
           const source = CONDITION_RULES[condition.data].source ? from : undefined
           return [{ on: entry.on, target: entry.target, kind: "condition", condition: condition.data, ...(entry.span ? { span: entry.span } : {}), ...(source ? { source } : {}) }]
         }
+        if (entry.kind === "stabilize") {
+          return [{ on: entry.on, target: entry.target, kind: "stabilize" }]
+        }
         if (entry.kind !== "damage" && entry.kind !== "healing") return []
         const printed = printedDiceSchema.safeParse(entry.dice?.trim())
         const dice = printed.success ? printed.data : entry.size ? HARM_DICE[entry.size] : undefined
@@ -2066,7 +2070,21 @@ Action: "${action}"
           },
         ]
       })
-      const stakes = hazardStakes ?? hiding?.stakes ?? (seeking ? [] : picks)
+      let stakes = hazardStakes ?? hiding?.stakes ?? (seeking ? [] : picks)
+      // SRD 5.2.1 (Stabilizing a Creature): a Wisdom (Medicine) check targeting a dying creature stabilizes it on DC 10
+      // success, even if the model omitted the explicit `harm: [{ kind: "stabilize" }]` stake.
+      if (check.kind === "skill" && check.skill === "medicine" && !stakes.some((s) => s.kind === "stabilize")) {
+        const dyingPresent = (options?.present ?? []).filter((other) => other.id !== self && other.type && isDying(other as Present & { type: string }))
+        const dyingTarget =
+          (pick.target ? dyingPresent.find((other) => named(pick.target!, other.name, other.id)) : undefined) ??
+          (pick.moveTo ? dyingPresent.find((other) => named(pick.moveTo!, other.name, other.id)) : undefined) ??
+          (options?.target?.kind === "npc" ? dyingPresent.find((other) => other.id === options.target?.id) : undefined) ??
+          (dyingPresent.length === 1 && difficulty === 10 && stakes.length === 0 ? dyingPresent[0] : undefined)
+        if (dyingTarget) {
+          difficulty = 10
+          stakes = [...stakes, { on: "success", target: dyingTarget.id, kind: "stabilize" }]
+        }
+      }
       // Breaking free of a grapple is a Strength (Athletics) or Dexterity (Acrobatics) check, as the action, against the
       // grapple's escape DC (../sheet/hit-riders `escapeFrom`). Its success ends the Grappled condition.
       const freeing = stakes.some((stake) => stake.kind === "condition" && stake.ends && stake.condition === "grappled" && stake.target === self && stake.on === "success")

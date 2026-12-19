@@ -57,7 +57,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726623933022"
 
 A dim hallway stretches ahead, and the noise of the ball fades behind.
 
-It ends at two stairways. On the left, a spiral staircase rises to the family rooms and the master's wing. On the right, narrow steps descend toward the cellars.
+It ends at a stair hall with three ways out: on the left, a spiral staircase rises to the family rooms; on the right, an upper stair climbs to the master's wing; and beside the landing, narrow stone steps descend toward the cellars.
 
 ## GM Notes
 

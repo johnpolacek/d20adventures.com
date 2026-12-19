@@ -11,7 +11,7 @@ adventureId: "welcome-to-kordavos"
 location: "silverhand-hideout"
 landmark: "kordavos/silverhand-hideout"
 mode: "exploration"
-lighting: "dark"
+lighting: "dim"
 roundBudget: 2
 hotspots:
   - id: "shadows"

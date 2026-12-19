@@ -210,6 +210,46 @@ describe("playtest personas", () => {
     assert.match(prompt.prompt, /Confirmed dead earlier.*Thaddeus Blackthorn, Astrid Blackthorn/)
     assert.match(prompt.prompt, /Thaddeus Blackthorn was slain during his speech\./)
   })
+
+  it("exposes prepared spells, dead PCs, solo-hero guidance, and Darkness recovery hint in playtester prompt", () => {
+    const hero = {
+      id: "thalbern",
+      name: "Thalbern",
+      type: "pc" as const,
+      archetype: "Ranger",
+      equipment: [{ name: "Longbow" }],
+      sheet: { level: 3, spells: ["cure-wounds", "goodberry"] },
+    }
+    const turn = makeTurn(65, "gate", {
+      characters: [
+        hero as never,
+        { id: "lyra", name: "Lyra Silvanus", type: "pc", dead: true, hitPoints: 0 } as never,
+        { id: "poppen", name: "Poppen Quickfoot", type: "pc", dead: true, hitPoints: 0 } as never,
+      ],
+      story: [
+        {
+          kind: "feature",
+          by: { step: "reply", character: "thalbern" },
+          character: "thalbern",
+          name: "Darkness",
+          text: "Thalbern cannot see in darkness, so the Investigation check fails automatically.",
+        } as never,
+      ],
+    })
+    const prompt = buildPlaytesterPrompt({
+      persona: getPlaytestPersona("faithful"),
+      hero: turn.characters[0],
+      turn,
+      recentTurns: [turn],
+      roundsInEncounter: 2,
+      recentReplies: [],
+    })
+    assert.match(prompt.prompt, /Ranger \(Level 3\)/)
+    assert.match(prompt.prompt, /Prepared Spells: cure-wounds, goodberry/)
+    assert.match(prompt.prompt, /Confirmed dead earlier.*Lyra Silvanus, Poppen Quickfoot/)
+    assert.match(prompt.prompt, /only living hero in the party/)
+    assert.match(prompt.prompt, /auto-failed in Darkness/)
+  })
 })
 
 describe("playtest report & triage", () => {
