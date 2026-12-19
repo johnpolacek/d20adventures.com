@@ -5,6 +5,7 @@
 
 import { useEffect, useRef } from "react"
 import { cn, type MotionProps } from "../utils"
+import { ABOVE_GAP_PX, type BubbleSide, pickBubbleSide, shouldPlaceBubbleAbove } from "./stage-dialogue-layout"
 
 export type Anchor = () => { x: number; y: number; visible: boolean; distance: number; ppm?: number } | null
 // The set behind the bubbles, drawn small (Stage.thumbnail), so a band can take its colours from what it covers.
@@ -34,7 +35,7 @@ export interface Bubble {
   named: boolean
 }
 
-type Side = "" | "l" | "r"
+type Side = BubbleSide
 
 // The wash: a band-sized SVG mask, a horizontal fade broken up by cloudy noise so the ends bloom like watercolour.
 // Drawn at the band's real size, so the texture never stretches. Beside a face, the end toward the speaker stays solid.
@@ -130,12 +131,18 @@ function BubbleView({ bubble, compact, moving, backdrop }: { bubble: Bubble; com
     let still: number | null = null
     let shown = false
     let masked = ""
+    // Remember the bubble's unscaled height in above-head layout (`side === ""`). Side layout drops
+    // one wash padding to 22px, which lets text wrap onto fewer lines and shrink `offsetHeight`;
+    // testing the side height against `SAFE_TOP` would otherwise flip back and forth every frame.
+    let measuredFor = ""
+    let aboveHeight = 0
+    let curSide: Side | null = null
     const wash = () => {
       const el = ref.current
       const band = paint.current
       if (!el || !band) return
       const side = (el.dataset.side ?? "") as Side
-      const key = `${band.offsetWidth}x${band.offsetHeight}${side}`
+      const key = `${layout.current ? "c" : "w"}:${band.offsetWidth}x${band.offsetHeight}${side}`
       if (key === masked || !band.offsetWidth) return
       masked = key
       const m = washMask(band.offsetWidth, band.offsetHeight, (layout.current ? WASH.compact : WASH.wide).fade, side, (current.current.key % 97) + 3)
@@ -158,26 +165,53 @@ function BubbleView({ bubble, compact, moving, backdrop }: { bubble: Bubble; com
       el.style.transitionDuration = `${on ? FADE_IN_MS : FADE_OUT_MS}ms`
       el.style.opacity = on ? "1" : "0"
       if (!on) shown = false
-      if (!seen) return
+      if (!seen) {
+        curSide = null
+        return
+      }
+      const sig = `${layout.current ? 1 : 0}:${current.current.text}`
+      if (sig !== measuredFor || aboveHeight <= 0) {
+        if ((el.dataset.side ?? "") !== "") el.dataset.side = ""
+        const h0 = el.offsetHeight
+        if (h0 > 0) {
+          aboveHeight = h0
+          measuredFor = sig
+          curSide = null
+        }
+      }
       const scale = bubbleScale(speakerPx)
-      const h = el.offsetHeight * scale
-      const w = el.offsetWidth * scale
       const safe = layout.current ? SAFE_TOP.compact : SAFE_TOP.wide
-      if (p.y - 8 - h >= safe) {
-        el.dataset.side = ""
+      const above = shouldPlaceBubbleAbove({
+        y: p.y,
+        safeTop: safe,
+        scale,
+        aboveOffsetHeight: aboveHeight || el.offsetHeight,
+        currentSide: curSide,
+      })
+      if (above) {
+        if ((el.dataset.side ?? "") !== "") el.dataset.side = ""
+        curSide = ""
+        const h0 = el.offsetHeight
+        if (h0 > 0) aboveHeight = h0
         el.style.transformOrigin = "bottom center"
-        el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, calc(-100% - 12px)) scale(${scale.toFixed(3)})`
+        el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, calc(-100% - ${ABOVE_GAP_PX}px)) scale(${scale.toFixed(3)})`
       } else {
         // Beside the face, clear of the head however large the shot draws it, its solid end toward the speaker.
+        // Ensure side padding is active before reading dimensions so width, height and alignment match side layout.
+        if (el.dataset.side !== "l" && el.dataset.side !== "r") el.dataset.side = "r"
+        const sideOffsetW = el.offsetWidth
+        const sideOffsetH = el.offsetHeight
         const room = el.parentElement?.clientWidth ?? window.innerWidth
         const ppm = p.ppm ?? 1600 / p.distance
         const gap = Math.max(32, ppm * 0.2)
-        const right = p.x + gap + w < room - 16
+        const nextSide = pickBubbleSide({ x: p.x, roomWidth: room, scale, ppm, sideOffsetWidth: sideOffsetW, currentSide: curSide })
+        if (el.dataset.side !== nextSide) el.dataset.side = nextSide
+        curSide = nextSide
+        const right = nextSide === "r"
         const face = p.y + ppm * 0.22
-        const top = Math.max(safe, face - h * 0.5)
-        el.dataset.side = right ? "r" : "l"
+        const top = Math.max(safe, face - sideOffsetH * scale * 0.5)
         el.style.transformOrigin = right ? "top left" : "top right"
-        const x = right ? p.x + gap : p.x - gap - el.offsetWidth
+        const x = right ? p.x + gap : p.x - gap - sideOffsetW
         el.style.transform = `translate(${x.toFixed(1)}px, ${top.toFixed(1)}px) scale(${scale.toFixed(3)})`
       }
       wash()
