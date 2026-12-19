@@ -61,3 +61,28 @@ test("Midnight Summons keeps the original owlbear available for matched comparis
     assert.equal(resolveAssetShare(library, { id: "owlbear", v: v.id })?.imagePath, `/asset-library/characters/${v.id}/thumb.webp`)
   }
 })
+
+test("local workspace exposes character reference art for browsing while published builds omit it", async () => {
+  const folder = "asset-library/characters"
+  const local = await buildLibrary()
+  const trials = []
+  for (const id of await readdir(folder)) if (await trialParent(`${folder}/${id}`)) trials.push(id)
+  const published = await buildLibrary(process.cwd(), trials, { published: true })
+
+  const guard = local.characters.find((c) => c.id === "guard")
+  assert.ok(guard)
+  assert.equal(guard.figure, null)
+  assert.deepEqual(
+    guard.references?.map((r) => r.file),
+    ["sheet.png", "apose-front.png", "apose-back.png", "face.png"]
+  )
+  assert.ok(local.kinds.includes("Reference Art"))
+  assert.equal(
+    local.pictures.filter((p) => p.kind === "Reference Art" && p.of === "guard").length,
+    4
+  )
+
+  assert.equal(published.characters.find((c) => c.id === "guard"), undefined)
+  assert.ok(!published.characters.some((c) => c.references?.length))
+  assert.ok(!published.kinds.includes("Reference Art"))
+})

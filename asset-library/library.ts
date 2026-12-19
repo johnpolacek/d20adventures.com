@@ -20,7 +20,7 @@ import { castFigures } from "./cast"
 import { EARLIER_PAINTINGS } from "./paintings"
 import { attachSpeakers } from "./voices"
 import { gatherSounds } from "./sounds"
-import type { Character, Environment, Figure, Library, Picture, Place, Prop } from "./types"
+import type { Character, Environment, Figure, Library, Picture, Place, Prop, ReferenceArt, Sound } from "./types"
 
 interface SetSpec {
   title: string
@@ -75,6 +75,20 @@ async function told(root: string, setting: string, staging: string): Promise<{ o
 
 const HEROES = "heroes"
 const UNUSED = "unused"
+const REFERENCE_FILES: readonly { file: string; label: string }[] = [
+  { file: "sheet.png", label: "Pose Sheet" },
+  { file: "apose-front.png", label: "A-Pose Front" },
+  { file: "apose-back.png", label: "A-Pose Back" },
+  { file: "face.png", label: "Face" },
+]
+
+function referenceArt(shelf: string, id: string): ReferenceArt[] {
+  return REFERENCE_FILES.filter(({ file }) => existsSync(path.join(shelf, id, file))).map(({ file, label }) => ({
+    label,
+    file,
+    src: `/asset-library/characters/${id}/${file}`,
+  }))
+}
 
 // A new sculpt can be a local trial without borrowing another model's body.
 // Keep the local history and the publishing filter in agreement.
@@ -84,21 +98,29 @@ export async function trialParent(folder: string): Promise<string | undefined> {
 }
 
 // `leave` names characters left off the shelf: what is published leaves out a figure tried and not kept (sync.ts).
-export async function buildLibrary(root = process.cwd(), leave: string[] = []): Promise<Library> {
+export async function buildLibrary(root = process.cwd(), leave: string[] = [], options: { published?: boolean } = {}): Promise<Library> {
   const pub = path.join(root, "public")
+  const published = options.published ?? leave.length > 0
 
   // Every figure on the shelf. One tried on another's model (its brief's `body`) is a trial of that figure, and what
   // its name says in brackets is what was tried: "Thalbern (Rodin pilot, shell skinning)".
   const shelved: Figure[] = []
   const shelf = path.join(root, "asset-library/characters")
-  for (const id of (await readdir(shelf).catch(() => [] as string[])).sort()) {
+  const shelfIds = (await readdir(shelf).catch(() => [] as string[])).sort()
+  const shelfTrials = new Set<string>()
+  for (const id of shelfIds) {
+    const trial = await trialParent(path.join(shelf, id))
+    if (trial) shelfTrials.add(id)
     const text = leave.includes(id) ? null : await readFile(path.join(shelf, id, "figure.json"), "utf8").catch(() => null)
     if (!text) continue
     const figure = JSON.parse(text) as Figure
-    const trial = await trialParent(path.join(shelf, id))
     const said = /^(.*?)\s*\((.*)\)$/.exec(figure.name)
     if (said) Object.assign(figure, { name: said[1], note: said[2] })
     if (trial) figure.trial = trial
+    if (!published) {
+      const refs = referenceArt(shelf, id)
+      if (refs.length) figure.references = refs
+    }
     shelved.push(figure)
   }
   // A character's figures are kept together: those that share a cast id, and the trials of each. Branka is `branka`
@@ -178,6 +200,41 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = []): 
       figure,
       versions: all,
     })
+  }
+  // In the local workspace, attach reference art (sheet, A-pose front/back, face) to every character that has it on
+  // disk, and list briefs whose reference art is ready even before their 3D figure is sculpted.
+  if (!published) {
+    for (const person of people.values()) {
+      const fromVersions = [person.figure, ...(person.versions ?? [])].find((f) => f?.references?.length)?.references
+      if (fromVersions?.length) person.references = fromVersions
+    }
+    for (const id of shelfIds) {
+      if (leave.includes(id) || shelfTrials.has(id) || existsSync(path.join(shelf, id, "figure.json"))) continue
+      const refs = referenceArt(shelf, id)
+      if (!refs.length) continue
+      const briefRaw = await readFile(path.join(shelf, id, "character.json"), "utf8").catch(() => null)
+      if (!briefRaw) continue
+      const brief = JSON.parse(briefRaw) as { name?: string; role?: string; height?: number; cast?: string[]; card?: { front?: string; back?: string } }
+      const existing = [id, ...(brief.cast ?? [])].map((castId) => people.get(castId)).find(Boolean)
+      if (existing) {
+        if (!existing.references?.length) existing.references = refs
+        continue
+      }
+      const cardFront = brief.card?.front && existsSync(path.join(pub, brief.card.front.replace(/^\//, ""))) ? brief.card.front : null
+      const cardBack = brief.card?.back && existsSync(path.join(pub, brief.card.back.replace(/^\//, ""))) ? brief.card.back : null
+      people.set(id, {
+        id,
+        name: brief.name ?? words(id),
+        role: brief.role ?? "",
+        height: brief.height ?? 0,
+        group: UNUSED,
+        front: cardFront ?? refs.find((r) => r.file === "apose-front.png")?.src ?? refs[0].src,
+        back: cardBack ?? refs.find((r) => r.file === "apose-back.png")?.src ?? null,
+        scenes: 0,
+        figure: null,
+        references: refs,
+      })
+    }
   }
   const looks = (await readdir(path.join(pub, "stage/heroes")).catch(() => [] as string[])).filter((f) => f.endsWith("-front.webp")).map((f) => f.replace("-front.webp", ""))
   for (const id of looks.sort())
@@ -273,6 +330,18 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = []): 
       })),
     ...(await under(pub, "images/app/backgrounds")).map((src) => ({ src, title: words(path.basename(src)), kind: "Backgrounds" })),
   ]
+  if (!published) {
+    for (const id of shelfIds) {
+      if (leave.includes(id) || shelfTrials.has(id)) continue
+      const refs = referenceArt(shelf, id)
+      if (!refs.length) continue
+      const brief = JSON.parse(await readFile(path.join(shelf, id, "character.json"), "utf8").catch(() => "{}")) as { name?: string }
+      const title = brief.name ?? words(id)
+      for (const ref of refs) {
+        pictures.push({ src: ref.src, title: `${title}: ${ref.label}`, kind: "Reference Art", of: id })
+      }
+    }
+  }
   const kinds = [...new Set(pictures.map((p) => p.kind))]
 
   // Hard-surface hero props built in headless Blender (asset-library/props/<id>/).

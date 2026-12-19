@@ -61,7 +61,7 @@ async function main() {
     if (await trialParent(`${ROOT}/${id}`)) trials.push(id)
   }
   for (const id of named) if (!all.includes(id) || trials.includes(id)) throw new Error(`${id} is ${all.includes(id) ? "a local trial and is not published" : "no character"}`)
-  const library = await buildLibrary(process.cwd(), trials)
+  const library = await buildLibrary(process.cwd(), trials, { published: true })
   if (!dry) await writeFile("asset-library/library.json", `${JSON.stringify(library)}\n`)
   let files = 0
   let bytes = 0

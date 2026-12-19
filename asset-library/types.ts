@@ -1,5 +1,11 @@
 // What the asset library holds, as its pages read it.
 
+export interface ReferenceArt {
+  label: string
+  file: string
+  src: string
+}
+
 export interface Figure {
   motion?: import("./shipped").Plays
   id: string
@@ -32,6 +38,8 @@ export interface Figure {
   note?: string
   // and the adventures whose played scenes stand this figure (play.ts).
   plays?: string[]
+  // Workspace-only reference art (sheet, A-pose front/back, face), omitted from published library.json.
+  references?: ReferenceArt[]
 }
 export interface Character {
   // Voice casting belongs to the character across every figure and trial.
@@ -49,6 +57,8 @@ export interface Character {
   figure: Figure | null
   // Every figure made of them, that one first, then the earlier ones by the day they were made, then the trials.
   versions?: Figure[]
+  // Workspace-only reference art (sheet, A-pose front/back, face), omitted from published library.json.
+  references?: ReferenceArt[]
 }
 export interface Environment {
   key: string

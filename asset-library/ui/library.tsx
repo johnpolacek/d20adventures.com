@@ -1100,7 +1100,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
   )
 }
 
-// ── A character: the figure that stands for them now, any earlier one, or their card ──
+// ── A character: the figure that stands for them now, any earlier one, their card, or local reference art ──
 function CharacterView({ character, params }: { character: Character; params: Params }) {
   const config = useContext(Config)
   const narrator = useNarratorVoice() ?? "bf_emma"
@@ -1110,7 +1110,18 @@ function CharacterView({ character, params }: { character: Character; params: Pa
   // The address names a figure by `v`, or by `id` when it is a figure's own and not the character's.
   const [first] = useState(() => all.find((f) => f.id === params.v) ?? (params.id !== character.id ? all.find((f) => f.id === params.id) : undefined) ?? character.figure)
   const [figure, setFigure] = useState(first)
-  const [as, setAs] = useState(figure && params.as !== "card" ? "figure" : "card")
+  const references = figure?.references?.length ? figure.references : (character.references ?? [])
+  const [as, setAs] = useState<"figure" | "card" | "reference">(() =>
+    params.as === "reference" && references.length
+      ? "reference"
+      : figure && params.as !== "card"
+        ? "figure"
+        : !figure && references.length && params.as !== "card"
+          ? "reference"
+          : "card"
+  )
+  const [refFile, setRefFile] = useState<string | null>(() => (params.ref && references.some((r) => r.file === params.ref) ? params.ref : null))
+  const activeRef = references.find((r) => r.file === refFile) ?? null
   const current = character.figure
   // The index may have made a fresh copy of the current figure in
   // versions. Use IDs throughout, including on a JSON round trip.
@@ -1139,7 +1150,8 @@ function CharacterView({ character, params }: { character: Character; params: Pa
   }, [comparing, current, other])
   useEffect(() => {
     if (as === "card") history.replaceState(null, "", `${config.home}?id=${character.id}&as=card`)
-  }, [as, character, config.home])
+    else if (as === "reference") history.replaceState(null, "", `${config.home}?id=${character.id}&as=reference${activeRef ? `&ref=${encodeURIComponent(activeRef.file)}` : ""}`)
+  }, [as, activeRef, character, config.home])
   return (
     <>
       {as === "figure" && figure ? (
@@ -1152,6 +1164,28 @@ function CharacterView({ character, params }: { character: Character; params: Pa
           address={{ id: character.id, v: figure.id === character.figure?.id ? undefined : figure.id }}
           params={params}
         />
+      ) : as === "reference" && references.length > 0 ? (
+        activeRef ? (
+          <div className="up-lib-ref-stage">
+            <img src={activeRef.src} alt={`${named(character.name)} — ${activeRef.label}`} className="h-full w-full cursor-zoom-out object-contain" onClick={() => setRefFile(null)} />
+          </div>
+        ) : (
+          <div className="up-lib-ref-stage is-grid">
+            <div className="up-lib-ref-grid">
+              {references.map((ref) => (
+                <button key={ref.src} type="button" onClick={() => setRefFile(ref.file)} className="up-card text-left">
+                  <span className="up-lib-ref-frame block">
+                    <img src={ref.src} alt={`${named(character.name)} — ${ref.label}`} loading="lazy" />
+                  </span>
+                  <span className="up-card-body block">
+                    <span className="up-lib-card-name">{ref.label}</span>
+                    <span className="up-lib-card-sub font-mono">{ref.file}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )
       ) : (
         <div className="absolute inset-0 flex items-center justify-center gap-10 p-10">
           {[character.front, character.back].map(
@@ -1168,23 +1202,49 @@ function CharacterView({ character, params }: { character: Character; params: Pa
         {voice && (
           <div>
             Voice · {voiceById(voice)?.label}
-            {as === "card" && <audio className="mt-1 h-8 w-full" controls preload="none" src={talkSource(voice)} />}
+            {as !== "figure" && <audio className="mt-1 h-8 w-full" controls preload="none" src={talkSource(voice)} />}
           </div>
         )}
-        {figure && (
-          <div className="flex items-center gap-1">
-            <button type="button" className={pill(as === "figure")} onClick={() => setAs("figure")}>
-              Figure
-            </button>
+        {(figure || references.length > 0) && (
+          <div className="flex flex-wrap items-center gap-1">
+            {figure && (
+              <button type="button" className={pill(as === "figure")} onClick={() => setAs("figure")}>
+                Figure
+              </button>
+            )}
             <button type="button" className={pill(as === "card")} onClick={() => setAs("card")}>
               Card
             </button>
+            {references.length > 0 && (
+              <button type="button" className={pill(as === "reference")} onClick={() => setAs("reference")}>
+                Reference · {references.length}
+              </button>
+            )}
           </div>
         )}
         <div className="font-mono text-4xs opacity-75">
           {character.height ? `${character.height} m · ` : ""}
-          {scenes(character.scenes).toLowerCase()} · {figure ? "3D figure" : "card only"}
+          {scenes(character.scenes).toLowerCase()} · {figure ? "3D figure" : references.length ? "reference art" : "card only"}
         </div>
+        {as === "reference" && references.length > 0 && (
+          <div className="space-y-1.5 pt-1">
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Reference sheets">
+              <button type="button" className={pill(!activeRef)} onClick={() => setRefFile(null)}>
+                All
+              </button>
+              {references.map((ref) => (
+                <button key={ref.file} type="button" className={pill(activeRef?.file === ref.file)} onClick={() => setRefFile(ref.file)}>
+                  {ref.label}
+                </button>
+              ))}
+            </div>
+            {activeRef && (
+              <a href={activeRef.src} target="_blank" rel="noreferrer" className={`inline-block ${pill(false)}`}>
+                Open Original
+              </a>
+            )}
+          </div>
+        )}
         {comparing && current && other && (
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Compare versions">
             <span className="mr-1 opacity-70">Compare · B</span>
@@ -1673,6 +1733,7 @@ const SHAPES: Record<string, [number, string]> = {
   Portraits: [112, "aspect-[5/6]"],
   "Set Paintings": [240, "aspect-[3/2]"],
   Backgrounds: [240, "aspect-[16/9]"],
+  "Reference Art": [180, "aspect-[4/5]"],
 }
 
 // ── The library ──
@@ -2131,7 +2192,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                         <span className="up-card-art up-lib-portrait block">
                           <img src={c.front} alt="" loading="lazy" />
                         </span>
-                        {c.figure && <span className="up-pill is-accent up-lib-tag">3D</span>}
+                        {c.figure ? <span className="up-pill is-accent up-lib-tag">3D</span> : c.references?.length ? <span className="up-pill up-lib-tag">Ref</span> : null}
                         <span className="up-card-body block">
                           <span className="up-lib-card-name">{named(c.name)}</span>
                           <span className="up-lib-card-sub">{named(c.role)}</span>
@@ -2193,7 +2254,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                         onClick={() => view({ picture: p })}
                         className="up-card text-left"
                       >
-                        <img src={p.src} alt="" loading="lazy" decoding="async" className={`${(SHAPES[g] ?? [0, "aspect-[3/2]"])[1]} w-full bg-[var(--up-raise)] object-cover`} />
+                        <img src={p.src} alt="" loading="lazy" decoding="async" className={`${(SHAPES[g] ?? [0, "aspect-[3/2]"])[1]} w-full bg-[var(--up-raise)] ${g === "Reference Art" ? "object-contain p-1.5" : "object-cover"}`} />
                         <span className="up-card-body block">
                           <span className="up-lib-card-name">{named(p.title)}</span>
                           <span className="up-lib-card-sub">

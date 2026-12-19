@@ -122,7 +122,7 @@ export function resolveAssetShare(library: Library, raw: ShareParams): AssetShar
     if (character) {
       const all = versionsOf(character)
       const figure = (version ? all.find((f) => f.id === version) : undefined) ?? (id && id !== character.id ? all.find((f) => f.id === id) : undefined) ?? character.figure
-      const asCard = !figure || as === "card"
+      const asCard = !figure || as === "card" || as === "reference"
       const charName = named(character.name)
       const role = named(figure?.role ?? character.role)
       const imagePath = !asCard && figure ? `/asset-library/characters/${figure.id}/${figure.thumb ?? figure.front}` : character.front || null
