@@ -868,6 +868,11 @@ export function DesktopGame() {
               return res ? (res.error ?? undefined) : "The hero could not be rebuilt."
             }
       }
+      onNameParty={async (turnId, name) => {
+        if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "nameParty", name } }))
+        const res = await invoke({ kind: "nameParty", turnId, name }, "quiet")
+        return Boolean(res && !res.error)
+      }}
       onInventory={async (turnId, characterId, action) => {
         if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "inventory", characterId, action } }))
         const res = await invoke({ kind: "inventory", turnId, characterId, action }, "quiet")

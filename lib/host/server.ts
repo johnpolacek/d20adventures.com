@@ -659,6 +659,7 @@ export type HostedAction =
   | { turnId: string; kind: "react"; characterId: string; take: boolean }
   // Replies the host's GM offers for the player's hero. It changes nothing in the game.
   | { turnId: string; kind: "suggest"; characterId: string }
+  | { turnId: string; kind: "nameParty"; name: string }
   // Deterministic inventory mutation (equip/swap/attune/transfer), executed immediately with zero LLM calls.
   | { turnId: string; kind: "inventory"; characterId: string; action: InventoryAction }
   // Deterministic merchant trade (buy/sell/haggle), executed immediately with zero LLM calls.
@@ -678,6 +679,9 @@ export type HostedAction =
 /** Queues a player's action for the host's GM, or applies deterministic gear/trade commands atomically in Convex. */
 export async function queueAction(adventure: Doc<"adventures">, userId: string, action: HostedAction) {
   if (!adventure.host) throw new HostError(400, "This game is not hosted.")
+  if (action.kind === "nameParty") {
+    return convex.mutation(api.adventure.nameParty, { adventureId: adventure._id, userId, name: action.name })
+  }
   if (action.kind === "inventory") {
     return applyHostedInventory(adventure, userId, action)
   }

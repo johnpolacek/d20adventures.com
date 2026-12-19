@@ -348,6 +348,78 @@ test("skip ends the hero's turn with nothing written and no AI, and only for the
     cleanup()
   }
 })
+test("party names persist without a roll or a GM call, including an explicit clear", async () => {
+  const { store, path, cleanup } = setup()
+  try {
+    const run = game(store, packs, failLlm)
+    await run({ kind: "start", provider: "claude" })
+    const turnId = store.current()._id
+    const rename = (name: string) => run({ kind: "nameParty", turnId, name })
+    for (const name of ["  The Lantern Keepers  ", "Garlan's Strays", ""]) {
+      await rename(name)
+      const reopened = new LocalStore(path)
+      try {
+        assert.equal(reopened.state!.adventure.partyName, name.trim())
+        assert.equal(reopened.current()._id, turnId)
+      } finally {
+        reopened.close()
+      }
+    }
+    await assert.rejects(() => rename("Two\nlines"))
+    await assert.rejects(() => rename("x".repeat(61)))
+  } finally {
+    cleanup()
+  }
+})
+
+test("only the heroes' choice on leaving the gate names the party", async () => {
+  for (const { choice, manual, expected } of [
+    { choice: "The Lantern Keepers", expected: "The Lantern Keepers" },
+    { choice: undefined, expected: undefined },
+    { choice: "x".repeat(61), expected: undefined },
+    { choice: "A stale choice", manual: "The Silver Road", expected: "The Silver Road" },
+    { choice: "A stale choice", manual: "", expected: "" },
+  ]) {
+    const { store, cleanup } = setup()
+    try {
+      await game(store, packs, failLlm)({ kind: "start", provider: "codex" })
+      const advance = async (nextEncounterId: string, chosenPartyName?: string) => {
+        const turn = store.current()
+        for (const c of turn.characters) c.isComplete = c.hasReplied = true
+        store.save()
+        let prompt = ""
+        const model: Llm = {
+          ...failLlm,
+          generateObject: async ({ schema, prompt: text }) => {
+            prompt = text
+            if (manual !== undefined && nextEncounterId === "the-harvest-festival") {
+              await game(store, packs, failLlm)({ kind: "nameParty", turnId: turn._id, name: manual })
+            }
+            return { object: schema.parse({
+              nextEncounterId,
+              chosenPartyName,
+              beats: [{ kind: "narration", text: chosenPartyName ? "Garlan turns the page." : "Garlan writes Garlan's Strays in his book." }],
+              adventurePatch: {},
+            }) }
+          },
+        }
+        await game(store, packs, model)({ kind: "continue", turnId: turn._id })
+        assert.equal(store.current().encounterId, nextEncounterId)
+        return prompt
+      }
+      assert.doesNotMatch(await advance("the-front-of-the-line", "Too Early"), /chosenPartyName/)
+      assert.equal(store.state!.adventure.partyName, undefined)
+      assert.match(await advance("the-harvest-festival", choice), /chosenPartyName/)
+      assert.equal(store.state!.adventure.partyName, expected)
+      if (choice === "The Lantern Keepers") {
+        assert.match(await advance("the-harvest-festival"), /Current party name .*The Lantern Keepers/)
+      }
+    } finally {
+      cleanup()
+    }
+  }
+})
+
 test("real core advances through authored graph and atomically retains state across restart", async () => {
   const { store, path, cleanup } = setup()
   try {

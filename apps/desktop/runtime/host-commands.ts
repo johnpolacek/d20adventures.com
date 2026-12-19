@@ -1,6 +1,7 @@
 import type { AdventureRecord, TurnRecord } from "@d20/gm-core"
 import { type ConversationVote, MAX_VOTE_NUDGE_LENGTH, MAX_VOTE_SUGGESTION_LABEL_LENGTH, type PublicSuggestionChip, VOTE_STANCES } from "@d20/gm-core/host/conversation-votes"
 import { FIGURE_POLICIES, PORTRAIT_POLICIES, type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile, type HostFigureCapabilities, resolveStock3DId, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
+import { partyNameSchema } from "@d20/gm-core/story/party-name"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
@@ -171,6 +172,7 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("react"), characterId: id, take: z.boolean() }),
       // Replies the host's GM offers for the hero's turn. They come back on the job, by the id returned here.
       z.object({ kind: z.literal("suggest"), characterId: id }),
+      z.object({ kind: z.literal("nameParty"), name: partyNameSchema }),
       // Deterministic inventory mutation (equip/swap/attune/transfer), zero LLM calls.
       z.object({ kind: z.literal("inventory"), characterId: id, action: inventoryActionSchema }),
       // Deterministic merchant trade (buy/sell/haggle), zero LLM calls.

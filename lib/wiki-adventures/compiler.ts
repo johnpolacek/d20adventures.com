@@ -146,6 +146,7 @@ const commonFrontmatterSchema = z.object({
       })
     )
     .optional(),
+  partyNaming: z.boolean().optional(),
   roundBudget: z.number().int().positive().optional(),
   // The party takes this rest as the encounter opens: the night before the ball, an hour at the inn.
   rest: z.enum(["short", "long"]).optional(),
@@ -340,6 +341,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
           }
         : {}),
       ...(frontmatter.tagOptions?.length ? { tagOptions: frontmatter.tagOptions } : {}),
+      ...(frontmatter.partyNaming ? { partyNaming: true } : {}),
       roundBudget: frontmatter.roundBudget,
       rest: frontmatter.rest,
       ...(frontmatter.revive ? { revive: true as const } : {}),

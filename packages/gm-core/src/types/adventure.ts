@@ -33,6 +33,7 @@ export interface Adventure {
   // Auto-narration toggle for initial render; live pause detail arrives via
   // the turn-audio manifest (the adventure doc is not a live subscription).
   storyview?: { autoEnabled: boolean }
+  partyName?: string
   partyPack?: PartyPack
   merchants?: Record<string, MerchantRuntimeState>
   hazards?: HazardRuntimeState

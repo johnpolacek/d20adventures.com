@@ -27,6 +27,7 @@ import type { StoryBeat } from "../story/beats"
 import type { CrimeRuntimeState } from "../story/crime-state"
 import { type StoryNames, storyNames } from "../story/render"
 import { turnScript } from "../story/turn"
+import { partyNameNote } from "../story/party-name"
 import { activeVariants, applyWorldEffects, evaluateCondition, type WorldState, type WorldStateEffects } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
@@ -115,6 +116,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     adventure: {
       settingId: string
       planId: string
+      partyName?: string
       worldState?: WorldState
       hazards?: HazardRuntimeState
       crime?: CrimeRuntimeState
@@ -164,7 +166,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     const recentLongRest = hasLongRestBeat(encounterTurns) || (longRestCooldown !== undefined && !longRestCooldown.allowed)
     const attitudes = args.adventure.worldState?.attitudes
     return readAction(actionToAnalyze, args.characterPerformingAction as Character, {
-      encounterInstructions,
+      encounterInstructions: [encounterInstructions, partyNameNote(args.adventure.partyName)].filter(Boolean).join("\n\n"),
       narrativeContext: recentTurnNarratives || turnScript(args.turn),
       encounterIntro,
       present: args.turn.characters,

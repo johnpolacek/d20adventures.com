@@ -6,6 +6,7 @@ import { type ActionSuggestion, recentHeroMoves, suggestActions, suggestionNarra
 import { activeHotspots, canActInTurn, isHumanOwnedSummon, isOpenSpotlight, modeOf, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { difficultyModeSchema, difficultyOf } from "@d20/gm-core/sheet/difficulty"
 import { pullIn } from "@d20/gm-core/sheet/focus"
+import { partyNameSchema } from "@d20/gm-core/story/party-name"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { type MerchantDef, tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { crimeCommandSchema } from "@d20/gm-core/story/crime-state"
@@ -160,6 +161,7 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("hitDice"), turnId: z.string(), characterId: z.string(), count: z.number().int().min(0).max(20).optional() }),
   // Prepared spells a player swaps after a Long Rest (or Wizard Memorize Spell after a Short Rest). Zero LLM calls.
   z.object({ kind: z.literal("prepareSpells"), turnId: z.string(), characterId: z.string(), spells: z.array(z.string().min(1).max(80)).max(40), classId: z.string().min(1).max(80).optional() }),
+  z.object({ kind: z.literal("nameParty"), turnId: z.string(), name: partyNameSchema }),
   // Deterministic inventory mutation (equip/swap/attune/transfer), zero LLM calls.
   z.object({ kind: z.literal("inventory"), turnId: z.string(), characterId: z.string(), action: inventoryActionSchema }),
   // Deterministic merchant trade (buy/sell/haggle), zero LLM calls.
@@ -444,6 +446,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
           ...(honour ? { honour } : {}),
           ...(met.length ? { knowledge: met } : {}),
           ...(initialWorldState && !isWorldStateEmpty(initialWorldState) ? { worldState: initialWorldState } : {}),
+          ...(last?.partyName ? { partyName: last.partyName } : {}),
           ...(initialPartyPack && !isPartyPackEmpty(initialPartyPack) ? { partyPack: initialPartyPack } : {}),
           ...(Object.keys(party.arrivals).length ? { arrivals: party.arrivals } : {}),
         },
@@ -468,6 +471,11 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
     }
     const turn = store.turn(command.turnId)
     const { core, autonomous } = createInvocation()
+    if (command.kind === "nameParty") {
+      store.state!.adventure.partyName = command.name
+      store.save()
+      return store.state
+    }
     if (command.kind === "level") {
       // The level a finished adventure owes the hero, with the player's choices for it.
       const taken = await core.levelUpHero({ turnId: turn._id, characterId: command.characterId, choices: command.choices })

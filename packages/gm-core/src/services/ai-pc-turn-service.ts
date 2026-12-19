@@ -395,6 +395,7 @@ export function createAiPcTurnService(ports: GmPorts) {
       settingId: string
       planId: string
       knowledge?: KnownFact[]
+      partyName?: string
       worldState?: WorldState
       hazards?: HazardRuntimeState
       crime?: CrimeRuntimeState
@@ -455,6 +456,7 @@ export function createAiPcTurnService(ports: GmPorts) {
         adventure: {
           settingId: adventure.settingId,
           planId: adventure.planId,
+          partyName: liveAdv?.partyName ?? adventure.partyName,
           worldState: currentWorldState,
           hazards: currentHazards,
           crime: currentCrime,

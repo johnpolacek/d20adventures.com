@@ -204,6 +204,8 @@ export type RuntimeEncounter = {
   hotspots?: RuntimeHotspot[]
   // Authored class/species/background-gated options (filtered strictly so ineligible heroes never see them).
   tagOptions?: RuntimeTagOption[]
+  // On leaving this scene the heroes may choose their first party name.
+  partyNaming?: boolean
   // Rounds the scene should take before the round-end GM is pressed toward a way out. See wiki-adventures/runtime-context.ts.
   roundBudget?: number
   // A rest the party takes as the encounter opens, the first time they come to it.

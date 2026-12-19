@@ -84,6 +84,7 @@ import {
   Package as PenPackage,
   Palette as PenPalette,
   PanelLeftClose as PenPanelLeftClose,
+  Pencil as PenPencil,
   Pin as PenPin,
   Play as PenPlay,
   Plus as PenPlus,
@@ -149,6 +150,7 @@ import { D20Icon, LockIcon } from "@d20/ui/icons"
 import { LedgerTradeChart } from "@d20/ui/ledger/trade-chart"
 import { cn } from "@/lib/utils"
 import { JournalDemo } from "./journal-demo"
+import { PartyDemo } from "./party-demo"
 import { headerImage } from "@/lib/images"
 import { LedgerShell } from "@/components/layout/ledger-page"
 
@@ -1209,6 +1211,7 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "Package", Icon: PenPackage, where: ["Shared"] },
   { name: "Palette", Icon: PenPalette, where: ["Site"] },
   { name: "PanelLeftClose", Icon: PenPanelLeftClose, where: ["Site"] },
+  { name: "Pencil", Icon: PenPencil, where: ["Shared"] },
   { name: "Pin", Icon: PenPin, where: ["Site"] },
   { name: "Play", Icon: PenPlay, where: ["Site", "App"] },
   { name: "Plus", Icon: PenPlus, where: ["Site", "Shared"] },
@@ -1341,6 +1344,7 @@ const tiles: Tile[] = [
   { name: "Faces", full: true, demo: <FacesDemo /> },
   { name: "Typography", full: true, demo: <TypographyDemo /> },
   { name: "Narration", full: true, demo: <NarrationDemo /> },
+  { name: "Party", full: true, demo: <PartyDemo /> },
   { name: "Quest Journal & Lore Book", full: true, demo: <JournalDemo /> },
   { name: "Examine", full: true, demo: <ExamineDemo /> },
   { name: "Stage Moments", full: true, demo: <MomentsDemo /> },

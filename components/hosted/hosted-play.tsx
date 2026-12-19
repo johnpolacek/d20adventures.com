@@ -114,7 +114,8 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
     }
   }, [work?.failed])
   const act = async (action: Parameters<typeof queueHostedAction>[0]) => {
-    setMutation({ kind: "acting" })
+    const immediate = action.kind === "nameParty" || action.kind === "inventory"
+    if (!immediate) setMutation({ kind: "acting" })
     setError(null)
     try {
       await queueHostedAction(action)
@@ -123,7 +124,7 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
       setError(e instanceof Error ? e.message : "The action was not sent.")
       return false
     } finally {
-      setMutation({ kind: "idle" })
+      if (!immediate) setMutation({ kind: "idle" })
     }
   }
   // A line in the table chat. The answer is the chat with the line in it, shown without waiting for the table.
@@ -230,6 +231,8 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
       onContinue={readOnly ? undefined : (turnId) => void act({ turnId: turnId as Id<"turns">, kind: "continue" })}
       onReact={readOnly ? undefined : (turnId, characterId, take) => act({ turnId: turnId as Id<"turns">, kind: "react", characterId, take })}
       // Kept on the website at once: it queues nothing for the host's GM, so it does not mark the table busy.
+      onNameParty={readOnly ? undefined : (turnId, name) => act({ turnId: turnId as Id<"turns">, kind: "nameParty", name })}
+      onInventory={readOnly ? undefined : (turnId, characterId, action) => act({ turnId: turnId as Id<"turns">, kind: "inventory", characterId, action })}
       onOrders={
         readOnly
           ? undefined

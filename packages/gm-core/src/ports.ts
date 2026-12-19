@@ -93,6 +93,7 @@ export type AdventureRecord = {
   knowledge?: KnownFact[]
   // Engine-owned deterministic world state (dead NPCs, declared flags, factions, NPC attitudes): see story/world-state.ts.
   worldState?: WorldState
+  partyName?: string
   // Shared party purse, spare gear, and overflow magic items kept per adventure: see sheet/party-pack.ts.
   partyPack?: PartyPack
   // Per-adventure merchant stock, buyback, and haggle state keyed by merchant id: see sheet/party-pack.ts.
@@ -148,6 +149,7 @@ export type WikiTurnCommit = Omit<NewTurn, "encounterId"> & {
   knowledge?: KnownFact[]
   // Updated deterministic world state to merge into the adventure's.
   worldState?: WorldState
+  partyName?: string
   // Updated shared Party Pack (overflow loot & party coin) to store on the adventure.
   partyPack?: PartyPack
   // Updated lock/trap/secret/stolen state to store on the adventure.

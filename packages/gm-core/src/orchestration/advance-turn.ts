@@ -46,6 +46,7 @@ import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
 import { beatsField, roundBeats, sceneFor, storyProse, turnScript, waitsOnAnswer } from "../story/turn"
+import { partyNameSchema } from "../story/party-name"
 import { activeVariants, applyIntroVariants, applyWorldEffects, applyWorldStatePatch, evaluateCondition, isWorldStateEmpty, recordDeaths } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
@@ -71,6 +72,7 @@ const focusField = { focus: z.string().optional().catch(undefined) }
 const wikiEncounterProgressionSchema = z.object({
   nextEncounterId: z.string(),
   ...beatsField,
+  chosenPartyName: partyNameSchema.optional().catch(undefined),
   ...learnedField,
   ...sceneFactsField,
   adventurePatch: z.unknown().optional(),
@@ -181,6 +183,7 @@ export function createAdvanceTurn(ports: GmPorts) {
             characters: row.characters as TurnCharacter[],
           })),
           knowledge: adventure.knowledge,
+          partyName: adventure.partyName,
           worldState: adventure.worldState,
           arrivals: adventure.arrivals,
           openThreads: adventure.openThreads,
@@ -204,6 +207,7 @@ export function createAdvanceTurn(ports: GmPorts) {
           ? {
               nextEncounterId: quiet.nextEncounterId,
               beats: [],
+              chosenPartyName: undefined,
               knowledge: quiet.knowledge,
               adventurePatch: quietPatch,
               focus: quiet.focus,
@@ -611,6 +615,9 @@ export function createAdvanceTurn(ports: GmPorts) {
         generatedBy: { promptVersion: `wiki-${definition.promptSlug}-advance-v1`, contextHash: contentRef.contentHash },
         isFinalEncounter,
         knowledge,
+        ...(isTransition && packet.session.partyNaming && llmResult.chosenPartyName
+          ? { partyName: llmResult.chosenPartyName }
+          : {}),
         ...(!isWorldStateEmpty(nextWorldState) ? { worldState: nextWorldState } : {}),
         ...(!isPartyPackEmpty(nextPartyPack) || adventure.partyPack ? { partyPack: nextPartyPack } : {}),
         ...(nextHazards ? { hazards: nextHazards } : {}),

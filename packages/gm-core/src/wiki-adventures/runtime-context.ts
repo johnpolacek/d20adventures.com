@@ -13,6 +13,7 @@ import { lastStep, storyNames, storyText } from "../story/render"
 import { sceneFactsPromptNote, sceneStateNote, sceneTurnsOf } from "../story/scene-state"
 import { focusNote, focusWays, heldWays } from "../sheet/focus"
 import { turnScript } from "../story/turn"
+import { partyNameNote, PARTY_NAME_LIMIT } from "../story/party-name"
 import { activeVariants, applyIntroVariants, evaluateCondition, type WorldState, worldStateNote, worldStatePatchPromptNote } from "../story/world-state"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import { CONTINUITY_RULE, KNOWLEDGE_RULE } from "../utils/narrative-utils"
@@ -38,6 +39,7 @@ export type RuntimeSessionSnapshot = {
   // What each character knows: see story/knowledge.ts.
   knowledge?: KnownFact[]
   // Engine-owned deterministic world state: dead NPCs, flags, factions, attitudes.
+  partyName?: string
   worldState?: WorldState
   // Paragraphs that show created heroes in the start encounter's intro, by hero id.
   arrivals?: Record<string, string>
@@ -94,6 +96,8 @@ export type LlmGameplayContextPacket = {
     sceneState?: string
     // Engine-owned world state facts (dead NPCs, settled flags, factions, attitudes).
     worldState?: string
+    // Only an authored naming scene can supply a name, and only until the players set or clear it.
+    partyNaming?: boolean
     // Round-end structured world-state mutation contract when the encounter declares settableFlags/factionEffects.
     worldStateContract?: string
     // Structured hero identity tags (species, class, subclass, background, origin/goals) for reactivity.
@@ -265,7 +269,9 @@ export function assembleGameplayContextPacket(args: {
         includeIds: true,
         includeFirstHit: false,
       }),
+      ...(currentEncounter.partyNaming && args.session.partyName === undefined ? { partyNaming: true } : {}),
       worldState: [
+        partyNameNote(args.session.partyName),
         worldStateNote(args.session.worldState, {
           npcNames,
           relevantNpcIds: Object.keys(npcNames),
@@ -544,13 +550,13 @@ Respond in JSON:
   "sceneFacts"?: [{ "id": string, "text": string }],
   "clearSceneFacts"?: string[]
 }`
-      : `${packet.session.worldStateContract ? `\n${packet.session.worldStateContract}\n` : ""}${scene ? `\n${storyRules(scene)}\n` : ""}
+      : `${packet.session.worldStateContract ? `\n${packet.session.worldStateContract}\n` : ""}${scene ? `\n${storyRules(scene)}\n` : ""}${packet.session.partyNaming ? `\nOnly when leaving this scene, return "chosenPartyName" with the exact company name the heroes agreed to (up to ${PARTY_NAME_LIMIT} characters). Omit for disagreement, no choice, or a name assigned by an NPC.\n` : ""}
 Respond in JSON:
 {
   "nextEncounterId": string,
   "beats": [...],
   "knowledge": [...],
-  "adventurePatch": object,
+  "adventurePatch": object,${packet.session.partyNaming ? `\n  "chosenPartyName"?: string,` : ""}
   "focus"?: string,
   "yields"?: string[],
   "awardInspiration"?: { "heroId": string, "trait": string, "reason": string, "passToHeroId"?: string, "begged"?: boolean },

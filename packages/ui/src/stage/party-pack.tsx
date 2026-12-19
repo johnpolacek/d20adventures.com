@@ -1,18 +1,16 @@
 "use client"
 
-// Shared Party Pack drawer: lists shared coin, overflow magic items, and party gear with one-click Take/Deposit
-// actions. Plain React shared by desktop and hosted web, with zero Next/Clerk/Convex imports.
+// The Inventory tab of the Party panel. Only heroes the player controls can move gear and coin.
 
 import { formatCopper } from "@d20/gm-core/sheet/coins"
 import { packEntryName, type TransferOp } from "@d20/gm-core/sheet/inventory"
 import { itemName } from "@d20/gm-core/sheet/items"
 import { normalizePartyPack, packEntryCount, type PartyPack } from "@d20/gm-core/sheet/party-pack"
 import type { OwnedItem } from "@d20/gm-core/sheet/sheet"
-import { CoinsIcon, PackageIcon, XIcon } from "../pen-icons"
+import { CoinsIcon } from "../pen-icons"
 import { useEffect, useState } from "react"
-import { Button } from "../button"
-import { cn, entrance, firstWord, type MotionProps } from "../utils"
-import { eyebrow, panel, Pill } from "./hud"
+import { cn, firstWord } from "../utils"
+import { eyebrow, Pill } from "./hud"
 
 export interface PartyPackHero {
   id: string
@@ -21,22 +19,15 @@ export interface PartyPackHero {
   controlled: boolean
 }
 
-export function PartyPackPanel({
+export function PartyPackContents({
   pack,
   heroes,
   initialHeroId,
-  compact = false,
-  onClose,
   onTransfer,
-  className,
-  style,
-  onAnimationEnd,
-}: MotionProps & {
+}: {
   pack?: Partial<PartyPack> | null
   heroes: readonly PartyPackHero[]
   initialHeroId?: string
-  compact?: boolean
-  onClose: () => void
   onTransfer?: (characterId: string, op: TransferOp) => Promise<void> | void
 }) {
   const normalized = normalizePartyPack(pack)
@@ -66,32 +57,8 @@ export function PartyPackPanel({
   }
 
   return (
-    <section
-      className={cn(
-        panel,
-        "absolute z-panel overflow-y-auto overscroll-contain px-6 pt-6 pb-5",
-        compact ? "top-12 right-3 bottom-12 w-[min(360px,calc(100%-1.5rem))]" : "top-24 right-3 sm:right-10 max-h-[calc(100%-230px)] w-[min(360px,calc(100%-1.5rem))]",
-        entrance("enter-right", className)
-      )}
-      style={style}
-      onAnimationEnd={onAnimationEnd}
-    >
-      <Button
-        variant="plain"
-        type="button"
-        onClick={onClose}
-        aria-label="Close Party Pack"
-        className="absolute top-0 right-0 z-10 grid size-6 place-items-center text-muted-foreground transition-[color,scale] duration-150 ease-snap hover:text-foreground active:scale-90"
-      >
-        <XIcon aria-hidden="true" className="size-4" />
-      </Button>
-
-      <div className="flex items-center gap-2">
-        <PackageIcon aria-hidden="true" className="size-4 text-accent" />
-        <span className={eyebrow}>Shared Inventory</span>
-      </div>
-      <h2 className="mt-1 mb-3 font-display text-xl font-normal leading-tight">Party Pack</h2>
-
+    <>
+      <h3 className="mb-3 font-display text-lg">Party Pack</h3>
       {controlled.length > 0 && (
         <div className="mb-4">
           <div className={cn(eyebrow, "mb-1.5 text-muted-foreground")}>Active Hero</div>
@@ -203,6 +170,6 @@ export function PartyPackPanel({
           </ul>
         )}
       </div>
-    </section>
+    </>
   )
 }

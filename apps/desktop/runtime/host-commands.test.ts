@@ -210,6 +210,17 @@ const table = {
   ],
 } as unknown as Parameters<typeof hostedStandingOrders>[1]
 
+test("hostAct sends a party rename or clear without a GM job", async () => {
+  for (const name of ["The Lantern Keepers", ""]) {
+    const command = hostCommandSchema.parse({ kind: "hostAct", adventureId: "adventure0001", turnId: "turn0001", action: { kind: "nameParty", name }, token: "t" })
+    const { sent, fetchImpl } = site((s) => Response.json(s.method === "POST" ? {} : { adventure: { partyName: name } }))
+    const res = (await hostCommand(command, "https://site.test", () => [], fetchImpl)) as { jobId?: string; error?: string }
+    assert.equal(res.error, undefined)
+    assert.equal(res.jobId, undefined)
+    assert.deepEqual(sent[0].body, { op: "queue", turnId: "turn0001", kind: "nameParty", name })
+  }
+})
+
 test("hostAct carries the host's own standing orders to the website, and queues no job", async () => {
   const command = hostCommandSchema.parse({ kind: "hostAct", adventureId: "adventure0001", turnId: "turn0001", action: { kind: "orders", characterId: "mira", orders: { "opportunity-attack": "never" } }, token: "t" })
   const { sent, fetchImpl } = site((s) => (s.method === "POST" ? Response.json({}) : Response.json({ turn: null })))

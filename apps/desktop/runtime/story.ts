@@ -21,6 +21,7 @@ export type Chapter = {
   known?: { text: string; knownBy: string[] }[]
   // Engine-owned world state carried forward (dead NPCs, carryToNext flags, faction standing, NPC attitudes).
   worldState?: WorldState
+  partyName?: string
   // Shared party pack carried forward from the end of this chapter.
   partyPack?: PartyPack
 }
@@ -71,6 +72,7 @@ export function chapterOf(save: Save, worldFlags?: Record<string, WorldFlagDecl>
     open: open.slice(-THREADS).map((t) => clip([t.title, t.text].filter(Boolean).join(": "), THREAD)),
     ...(known.length ? { known } : {}),
     ...(!isWorldStateEmpty(carried) ? { worldState: carried } : {}),
+    ...(save.adventure.partyName ? { partyName: save.adventure.partyName } : {}),
     ...(carriedPack ? { partyPack: carriedPack } : {}),
   }
 }

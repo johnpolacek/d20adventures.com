@@ -1,4 +1,6 @@
 import { ConvexError, v } from "convex/values"
+import { userCanAccessAdventure } from "../packages/gm-core/src/can-access"
+import { partyNameSchema } from "../packages/gm-core/src/story/party-name"
 import { joinHeldSeat } from "../packages/gm-core/src/host/seating"
 import { slotOf, transitionTurnSlot, withSlot } from "../packages/gm-core/src/sheet/turn-slot"
 import { mergeKnowledge } from "../packages/gm-core/src/story/knowledge"
@@ -91,6 +93,7 @@ export const createAdventure = serverMutation({
       openThreads: [],
       resolvedThreadIds: [],
       ...(seededWorldState ? { worldState: seededWorldState } : {}),
+      ...(parent?.partyName ? { partyName: parent.partyName } : {}),
       ...(seededPartyPack ? { partyPack: seededPartyPack } : {}),
       title: args.title,
       createdAt: now,
@@ -302,6 +305,7 @@ export const createAdventureWithFirstTurn = serverMutation({
       openThreads: [],
       resolvedThreadIds: [],
       ...(seededWorldState ? { worldState: seededWorldState } : {}),
+      ...(parent?.partyName ? { partyName: parent.partyName } : {}),
       ...(seededPartyPack ? { partyPack: seededPartyPack } : {}),
       createdAt: now,
       updatedAt: now,
@@ -512,6 +516,7 @@ export const commitWikiTurnAdvance = serverMutation({
     knowledge: v.optional(knowledgeValidator),
     // Engine-owned world state updates to merge into the adventure's.
     worldState: v.optional(worldStateValidator),
+    partyName: v.optional(v.string()),
     // Shared Party Pack updated with overflow loot / coin.
     partyPack: v.optional(partyPackValidator),
     // Engine-tracked locks, traps, secrets, and stolen pockets.
@@ -603,6 +608,8 @@ export const commitWikiTurnAdvance = serverMutation({
       resolvedThreadIds,
       ...(args.knowledge?.length ? { knowledge: mergeKnowledge(adventure.knowledge, args.knowledge) } : {}),
       ...(args.worldState ? { worldState: mergeWorldState(adventure.worldState, args.worldState) } : {}),
+      // A choice at the gate never overwrites a player edit made while the GM was working.
+      ...(adventure.partyName === undefined && args.partyName ? { partyName: partyNameSchema.parse(args.partyName) } : {}),
       ...(args.partyPack ? { partyPack: args.partyPack } : {}),
       ...(args.hazards ? { hazards: args.hazards } : {}),
       ...(args.crime ? { crime: args.crime } : {}),
@@ -791,6 +798,16 @@ export const getAdventureLobbyData = serverQuery({
       playerIds: adventure.playerIds || [],
       updatedAt: adventure.updatedAt,
     }
+  },
+})
+
+export const nameParty = serverMutation({
+  args: { adventureId: v.id("adventures"), userId: v.string(), name: v.string() },
+  handler: async (ctx, { adventureId, userId, name }) => {
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure || !userCanAccessAdventure(userId, adventure)) throw new ConvexError("You are not in this party.")
+    await ctx.db.patch(adventureId, { partyName: partyNameSchema.parse(name), updatedAt: Date.now() })
+    return { ok: true }
   },
 })
 

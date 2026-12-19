@@ -40,7 +40,7 @@ import { EncounterTitle } from "@d20/ui/stage/encounter-title"
 import { InitiativeReveal } from "@d20/ui/stage/initiative-reveal"
 import { LevelGained } from "@d20/ui/stage/level-gained"
 import { MerchantSheet } from "@d20/ui/stage/merchant-sheet"
-import { PartyPackPanel } from "@d20/ui/stage/party-pack"
+import { PartyPanel } from "@d20/ui/stage/party-panel"
 import { CityMapInset, CityMapPanel } from "@d20/ui/stage/city-map"
 import { NARRATOR_VOICES, type SpeakerVoice, sentenceOf, setNarratorNames, setNarratorVoice, toggleNarrator, voiceIsHosts, warmNarrator } from "@d20/ui/sound/narrator"
 import { setSoundOn, soundOn, VOLUME_KINDS } from "@d20/ui/sound/settings"
@@ -59,7 +59,7 @@ import { RespecHero } from "@d20/ui/heroes/respec-hero"
 import { Narration } from "@d20/ui/stage/narration"
 import { NarratorOffer, NarratorStatus, narratorStatusText } from "@d20/ui/stage/narrator-setup"
 import type { UnworkableSpell } from "@d20/gm-core/sheet/creature-gated-spells"
-import { type CardCharacter, type CardListenable, type CardMode, type CardRoll, type CardRollExtra, type CardSuggestion, type CardTarget, type CardVote, PromptCard } from "@d20/ui/stage/prompt-card"
+import { type CardListenable, type CardMode, type CardRoll, type CardRollExtra, type CardSuggestion, type CardTarget, type CardVote, PromptCard } from "@d20/ui/stage/prompt-card"
 import { StageHotspots, type StageLabelItem } from "@d20/ui/stage/stage-hotspots"
 import { ReactionCard, useExpired } from "@d20/ui/stage/reaction-card"
 import { HitDiceCard, useHitDiceOffer } from "@d20/ui/stage/hit-dice-card"
@@ -279,6 +279,7 @@ export function StagePlay(props: {
   onLevel?: (turnId: string, characterId: string, choices: LevelUpChoices) => Promise<string | undefined>
   // Rebuilds a player-controlled hero outside combat while preserving level, coin, magic items, pack, and story.
   onRespec?: (turnId: string, characterId: string, choices: RespecChoices) => Promise<string | undefined>
+  onNameParty?: (turnId: string, name: string) => Promise<boolean>
   // Deterministic inventory mutation (equip/swap/attune/transfer), zero LLM calls.
   onInventory?: (turnId: string, characterId: string, action: InventoryAction) => Promise<boolean>
   // Authored merchants present in the current encounter, and deterministic trade handler (zero LLM calls).
@@ -388,6 +389,8 @@ export function StagePlay(props: {
     if (next !== journalRead) setJournalReadFor({ adventureId, value: next })
   }, [journalLoaded, journalKey, journalViewing, adventureId, journalRead])
   const journalNew = journalUnread(journalNow, journalRead)
+  const [packHeroId, setPackHeroId] = useState<string>()
+  const partyOpen = open === "party" || open === "pack"
   const [cardId, setCardId] = useState<string | null>(null)
   // The creature examined (ExamineCard). Its sheet is one button further, and the two never share the screen.
   const [examineId, setExamineId] = useState<string | null>(null)
@@ -1930,6 +1933,10 @@ export function StagePlay(props: {
           setHidden((h) => !h)
           return
         case "toggle-panel":
+          if (action.panel === "pack") {
+            setCardId(null)
+            setExamineId(null)
+          }
           setOpen((prev) => (prev === action.panel ? null : action.panel))
           return
         case "shot": {
@@ -1982,11 +1989,11 @@ export function StagePlay(props: {
     },
     [stage]
   )
-  const party: CardCharacter[] = (turn?.characters ?? [])
+  const party = (turn?.characters ?? [])
     .filter((c) => c.type === "pc")
     .map((c) => {
       const standing = standingOf(c, sheets[c.id])
-      return { id: c.id, name: c.name, role: `${c.race} ${c.archetype}${c.controlledBy === "ai" ? " · AI" : ""}`, portrait: portrait(c), ...(standing ? { standing } : {}) }
+      return { id: c.id, name: c.name, level: c.sheet?.level, role: `${c.race} ${c.archetype}${c.controlledBy === "ai" ? " · AI" : ""}`, portrait: portrait(c), ...(standing ? { standing } : {}) }
     })
   // A hero the player plays down to a quarter of their hit points, or down, reddens the picture's edges.
   const danger = (turn?.characters ?? []).some((c) => c.type === "pc" && c.controlledBy !== "ai" && props.controls(c) && !isDead(c) && (isDown(c) || (c.healthPercent ?? 100) <= 25))
@@ -2447,7 +2454,7 @@ export function StagePlay(props: {
   shortcutsRef.current = {
     hidden,
     hasMap: Boolean(city),
-    hasPack: Boolean(props.onInventory),
+    hasPack: party.length > 0,
     reading: Boolean(on && reading && !opening && !sceneWaits),
     auto,
     paused: paused || tour.open,
@@ -2571,9 +2578,17 @@ export function StagePlay(props: {
               Map
             </Pill>
           )}
-          {props.onInventory && (
-            <Pill active={open === "pack"} variant={packHasContents ? "primary" : "outline"} onClick={() => setOpen(open === "pack" ? null : "pack")}>
-              Inventory
+          {party.length > 0 && (
+            <Pill
+              active={partyOpen}
+              variant={packHasContents ? "primary" : "outline"}
+              onClick={() => {
+                setCardId(null)
+                setExamineId(null)
+                setOpen(partyOpen && !card && !examineInfo ? null : "party")
+              }}
+            >
+              Party
             </Pill>
           )}
           {props.onTrade && props.merchants && props.merchants.length > 0 && !liveFighting && !closingNow && (
@@ -3101,11 +3116,18 @@ export function StagePlay(props: {
             },
             onClose: () => setOpen(null),
           })}
-          <Presence show={on && open === "pack" && Boolean(props.onInventory)} motion="right" asChild>
-            <PartyPackPanel
+          <Presence show={on && partyOpen && !card && !examineInfo} motion="right" asChild>
+            <PartyPanel
+              key={save.adventure._id}
+              name={save.adventure.partyName}
+              onName={latest && props.onNameParty?.bind(null, latest._id)}
+              tab={open === "pack" ? "pack" : "party"}
+              onTab={setOpen}
+              party={party}
+              onSheet={openSheet}
               pack={save.adventure.partyPack}
               heroes={packHeroes}
-              initialHeroId={cardCharacter?.type === "pc" ? cardCharacter.id : undefined}
+              initialHeroId={packHeroId}
               compact={compact}
               onClose={() => setOpen(null)}
               onTransfer={
@@ -3155,7 +3177,11 @@ export function StagePlay(props: {
                       }
                     : undefined
                 }
-                onOpenPartyPack={props.onInventory ? () => setOpen("pack") : undefined}
+                onOpenPartyPack={() => {
+                  setPackHeroId(cardCharacter?.id)
+                  setCardId(null)
+                  setOpen("pack")
+                }}
                 onBrowseMerchant={
                   props.onTrade
                     ? (id) => {

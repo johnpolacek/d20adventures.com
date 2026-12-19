@@ -109,6 +109,7 @@ export default defineSchema({
     knowledge: v.optional(knowledgeValidator),
     // Deterministic world state (dead NPCs, declared flags, factions, NPC attitudes). See packages/gm-core/src/story/world-state.ts.
     worldState: v.optional(worldStateValidator),
+    partyName: v.optional(v.string()),
     // Shared party purse, spare gear, and overflow magic items. See packages/gm-core/src/sheet/party-pack.ts.
     partyPack: v.optional(partyPackValidator),
     // Per-adventure merchant stock, buyback, and haggle state. See packages/gm-core/src/sheet/party-pack.ts.

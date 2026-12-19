@@ -612,6 +612,7 @@ export class LocalStore implements Store, Roster {
     a.adventureSummaryMarkdown = [a.adventureSummaryMarkdown, patch.summaryDelta].filter(Boolean).join("\n\n")
     if (args.knowledge?.length) a.knowledge = mergeKnowledge(a.knowledge, args.knowledge)
     if (args.worldState) a.worldState = mergeWorldState(a.worldState, args.worldState)
+    if (args.partyName && a.partyName === undefined) a.partyName = args.partyName
     if (args.partyPack) a.partyPack = structuredClone(args.partyPack)
     if (args.hazards) a.hazards = structuredClone(args.hazards)
     if (args.crime) a.crime = structuredClone(args.crime)

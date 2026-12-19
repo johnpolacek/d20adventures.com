@@ -8,7 +8,7 @@ import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
 import { api } from "@/convex/_generated/api"
 import type { Doc, Id } from "@/convex/_generated/dataModel"
-import { assertAdventureAccess } from "@/lib/adventure-access"
+import { assertAdventureAccess, assertAdventureAccessByTurn } from "@/lib/adventure-access"
 import { convex } from "@/lib/convex/server"
 import { createServerCore } from "@/lib/gm-server/core"
 import { refuseHostedTurn } from "@/lib/host/guard"
@@ -57,6 +57,12 @@ export async function prepareRestSpells(args: { turnId: Id<"turns">; characterId
     spells: args.spells.slice(0, 40),
     ...(args.classId ? { classId: args.classId } : {}),
   })
+}
+
+export async function nameParty(turnId: Id<"turns">, name: string) {
+  const { userId } = await auth()
+  const { adventure } = await assertAdventureAccessByTurn(userId, turnId)
+  return convex.mutation(api.adventure.nameParty, { adventureId: adventure._id, userId: userId!, name })
 }
 
 // Deterministic equip/swap/attune/transfer action. Zero LLM calls, works on both local-hosted and website tables.
