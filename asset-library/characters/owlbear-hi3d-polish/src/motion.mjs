@@ -1,5 +1,5 @@
 import { posed, mul } from "../../../pipeline/pose.ts"
-import { qmix, qinv, qmul } from "../../../pipeline/quat.ts"
+import { qmix, qinv, qmul, qturn } from "../../../pipeline/quat.ts"
 const at = (a, i) => a.getElement(i, [])
 export function condition(clip) {
   const name = clip.getName(),
@@ -154,6 +154,44 @@ export function limit(clip) {
       const t = i / 30
       const amount = plant ? 0.84 : paw ? 0.42 : 0.28 * Math.exp(-(((t - 0.87) / (name === "Claw" ? 0.48 : 0.28)) ** 2))
       out.setElement(i, qmix(at(out, i), target, amount))
+    }
+  }
+}
+
+// Broad shoulders and thick haunches need more lateral arm clearance in the walk cycles
+// so the forearms and claws stay clear of the thighs through the full stride.
+export function splay(clip, leftDeg, rightDeg) {
+  const rotations = new Map(
+    clip
+      .listChannels()
+      .filter((c) => c.getTargetPath() === "rotation")
+      .map((c) => [c.getTargetNode(), c.getSampler().getOutput()]),
+  )
+  const byName = Object.fromEntries([...rotations.keys()].map((b) => [b.getName(), b]))
+  const world = (b, i) =>
+    b ? qmul(world(b.getParentNode(), i), rotations.has(b) ? at(rotations.get(b), i) : b.getRotation()) : [0, 0, 0, 1]
+  const spine = byName.Spine2 ?? byName.Hips
+  for (const [side, deg] of [
+    ["Left", leftDeg],
+    ["Right", rightDeg],
+  ]) {
+    if (!deg) continue
+    const sign = side === "Left" ? 1 : -1
+    const halfAngle = 0.5 * ((deg * Math.PI) / 180) * sign
+    const arm = byName[side + "Arm"]
+    const half = byName[side + "ArmHalf"]
+    const armOut = rotations.get(arm)
+    const halfOut = rotations.get(half)
+    if (!armOut) continue
+    for (let i = 0; i < armOut.getCount(); i++) {
+      const fwd = qturn(world(spine, i), [0, 0, 1])
+      const s = Math.sin(halfAngle)
+      const turn = [fwd[0] * s, fwd[1] * s, fwd[2] * s, Math.cos(halfAngle)]
+      const parent = world(arm.getParentNode(), i)
+      const delta = qmul(qinv(parent), qmul(turn, parent))
+      const next = qmul(delta, at(armOut, i))
+      armOut.setElement(i, next)
+      if (halfOut) halfOut.setElement(i, qmix(arm.getRotation(), next, 0.5))
     }
   }
 }

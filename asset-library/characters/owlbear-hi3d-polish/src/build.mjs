@@ -1,7 +1,7 @@
 import { measureGaits } from "../../../pipeline/gait.ts"
 import { fit } from "./fit.mjs"
 import { clearance } from "./clearance.mjs"
-import { condition, floor, adjust, stride, limit } from "./motion.mjs"
+import { condition, floor, adjust, stride, limit, splay } from "./motion.mjs"
 import fs from "node:fs"
 import sharp from "sharp"
 import { KHRMaterialsSpecular } from "@gltf-transform/extensions"
@@ -17,7 +17,7 @@ Object.assign(figure, {
   compareLabel: "Polished",
   faceFrame: { lift: 0.17, forward: 0.22, distance: 2.35 },
 })
-figure.source.built = "2026-12-12"
+figure.source.built = "2026-12-19"
 function sculpt({ pos, p, values }, l) {
   const joints = values("JOINTS_0"),
     weights = values("WEIGHTS_0")
@@ -176,7 +176,12 @@ for (const [l, meta] of [...figure.lods.entries()].reverse()) {
   for (const clip of m.root.listAnimations()) {
     limit(clip)
     condition(clip)
-    if (clip.getName() === "Walk Heavy") stride(clip)
+    if (clip.getName() === "Walk Heavy") {
+      stride(clip)
+      splay(clip, 15, 24)
+    } else if (clip.getName() === "Walk") {
+      splay(clip, 22, 20)
+    }
   }
   fit(m, l)
   if (!l) clearance(m.doc, m.p)
