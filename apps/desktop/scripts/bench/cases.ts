@@ -111,6 +111,7 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   const sheet = hero.sheet as { class?: string; level?: number } | undefined
 
   const setup: string[] = []
+  if (probe.encounterMode) setup.push(`The turn starts in ${probe.encounterMode} mode.`)
   for (const item of hero.sheet?.pack ?? []) {
     if (item.kind === "custom" && item.valueCp) setup.push(`${hero.name} carries ${item.name} worth ${item.valueCp / 100} GP.`)
   }

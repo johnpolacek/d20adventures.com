@@ -54,6 +54,20 @@ test("a constant no-check reply earns no credit on paired and boundary cases", a
   }
 })
 
+test("exploration actions can omit the optional fight flag but cannot start a fight", async () => {
+  const examples: Record<string, object[]> = {
+    "help-proficient-skill-granted": [{ check: "help", target: "milos-radan", helps: "investigation" }],
+    "mundane-lantern-light-in-dark": [lantern[0]],
+    "sequence-lantern-darkness-stealth": lantern,
+    "rest-before-and-after-cooldown": [none, { check: "long-rest" }],
+  }
+  for (const [id, replies] of Object.entries(examples)) {
+    assert.deepEqual((await grade(id, ...replies)).faults, [], id)
+    const fighting = { ...replies[0], fight: true }
+    assert.equal((await grade(id, fighting, ...replies.slice(1))).pass, false, id)
+  }
+})
+
 test("sequences check targets, combat and components before applying state", async () => {
   const id = "sequence-concentration-drop-and-recast"
   assert.equal((await grade(id, { ...bless, targets: [me] }, ward)).pass, false)

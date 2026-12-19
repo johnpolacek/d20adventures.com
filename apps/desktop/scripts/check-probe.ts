@@ -117,6 +117,8 @@ type Probe = {
   kind?: "exit" | "npc-turn" | "narrate" | "sequence"
   adventure: string
   encounter: string
+  // Starting state for a scripted turn. Keep this independent of the expected fight verdict.
+  encounterMode?: "exploration" | "combat"
   hero: string
   narrative?: string
   action: string
@@ -387,6 +389,7 @@ async function readProbe(probe: Probe, { hero, encounter, floor, everyone, stand
     // The hero and the encounter's NPCs, so an attack has someone to land on.
     present: everyone,
     encounterId: probe.encounter,
+    encounterMode: probe.encounterMode,
     encounter,
     ...(probe.hoursSinceRest !== undefined ? { recentLongRest: !canStartLongRest({ seconds: probe.hoursSinceRest * 3600, lastLongRestAt: 0 }).allowed } : {}),
     ...(probe.hazards ? { hazards: normalizeHazardState(probe.hazards) } : {}),

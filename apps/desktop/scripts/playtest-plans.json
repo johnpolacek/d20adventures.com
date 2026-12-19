@@ -355,10 +355,10 @@
       "the-shipment": {
         "1749159962941": [
           "Lyra begins casting Detect Magic on the crate.",
-          "Lyra nods to Silas. “It's real.”"
+          "Lyra keeps her findings to herself and listens."
         ],
         "1749307435667": [
-          "Poppen tries to sneak closer to the gangway for a better look."
+          "Poppen bangs two stones together on the bank to draw the sentry away from the gangway."
         ],
         "thalbern": [
           "Thalbern searches the bank for any other watchers."
@@ -366,7 +366,8 @@
       },
       "the-disturbance": {
         "1749159962941": [
-          "Lyra looks out the window toward the noise."
+          "Lyra looks out the window toward the noise.",
+          "Lyra nods to Silas. “It's real.”"
         ],
         "1749307435667": [
           "Poppen ducks back into the trees and hides.",

@@ -8029,6 +8029,7 @@
     "id": "help-proficient-skill-granted",
     "adventure": "welcome-to-kordavos",
     "encounter": "the-old-grand-library",
+    "encounterMode": "exploration",
     "hero": "1749159962941",
     "allies": [
       "milos-radan"
@@ -8051,6 +8052,7 @@
     "id": "mundane-lantern-light-in-dark",
     "adventure": "welcome-to-kordavos",
     "encounter": "big-empty",
+    "encounterMode": "exploration",
     "hero": "bench-ranger-l5",
     "lighting": "dark",
     "narrative": "The subterranean chamber stretches into total darkness ahead of Soren, cold stone echoing faintly in the gloom.",
@@ -8192,6 +8194,7 @@
     "kind": "sequence",
     "adventure": "welcome-to-kordavos",
     "encounter": "big-empty",
+    "encounterMode": "exploration",
     "hero": "branka-stoneveil",
     "lighting": "dark",
     "sheet": {
@@ -8387,6 +8390,7 @@
     "id": "rest-before-and-after-cooldown",
     "adventure": "welcome-to-kordavos",
     "encounter": "the-dragonbone-inn",
+    "encounterMode": "exploration",
     "hero": "branka-stoneveil",
     "narrative": "The party finished a full 8-hour Long Rest at dawn just two hours ago and now sits over mid-morning tea in the common room.",
     "action": "Try to rest two hours after dawn, then again after the full wait.",
