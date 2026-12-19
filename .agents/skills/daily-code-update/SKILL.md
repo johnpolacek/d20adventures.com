@@ -17,6 +17,7 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
 1. Read `docs/writing-voice.md` in this repo.
 2. Read `/Users/johnpolacek/.agents/skills/johns-writing-voice/voice.md` (hard voice rules: zero em dashes, zero semicolons in prose, zero emoji, zero `#`/`##`/`###` headings, smart quotes/apostrophes in prose, straight quotes in frontmatter/HTML/code/URLs, no banned LLM vocabulary, focus on Claude rather than Gemini).
 3. Read `lib/content-queue/handles.json` for checked X handles before drafting the Buffer thread.
+4. Run `pnpm evals:uncredited` to list any newly adopted, partially adopted, or trialed external tools, libraries, models, or assets in `docs/evaluations.json` that still need source links and creator credit in `/updates` (and check any `[check /licenses]` flags against `app/licenses/page.tsx`).
 
 ## Step 1: Identify the Exact Commit Range
 
@@ -63,6 +64,7 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
 - Open with:
   `Changes pushed to [D20 Adventures](https://d20adventures.com) since [Update <prev>](/updates/update-<prev>), covering N commits ([full diff on Github](https://github.com/johnpolacek/d20adventures.com/compare/<start>...<end>)).`
 - Embed screenshots as raw HTML `<img>` tags on their own paragraphs with real measured `width` and `height` and plain descriptive `alt` text pointing to `https://d20-public.s3.us-east-1.amazonaws.com/images/updates/update-MM-DD-YYYY/<file>.webp`.
+- Credit every newly adopted, adapted, or trialed external tool, library, model, or asset surfaced by `pnpm evals:uncredited` or the commit diff (`Adapted from`, `Borrowed`, `Copyright`, `github.com/`). Link the primary source URL/repo, name the creator and license (e.g., `adapted from [ArcDirector](https://github.com/danielsig/ArcDirector) by Daniel Sigurdsson (MIT)`), and link `credit.discoveredVia` when a specific post or reference led us to it.
 - Close with relevant live links to `d20adventures.com` (the pages shipped or updated that day, like `/settings/realm-of-myr/assets?tab=props`, `/assets`, `/ui`, `/playtest`) and `d20bench.com` whenever the update touches D20 Bench, alongside Github and `[D20Adventures.com](https://d20adventures.com)`.
 - Run `pnpm updates:check` and a quick verification script checking:
   - `description` is present and `<= 155` characters.
@@ -72,12 +74,16 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
 
 ## Step 5: Sync Images, Commit, and Push
 
-1. Upload the post's screenshot folder to S3:
+1. Mark any tools credited in the post so future updates do not repeat or miss them:
+   ```sh
+   pnpm evals:mark-credited update-MM-DD-YYYY <id1> <id2>
+   ```
+2. Upload the post's screenshot folder to S3:
    ```sh
    pnpm stage:sync public/images/updates/update-MM-DD-YYYY
    ```
-2. Stage **only** your new post and image files, commit, pull with `git pull --rebase --autostash`, and push to `origin main`.
-3. Do **not** run `pnpm deploy:site` automatically — remind John to run `! pnpm deploy:site` when ready to publish the update to production.
+3. Stage **only** your new post, image files, and `docs/evaluations.json` (if updated), commit, pull with `git pull --rebase --autostash`, and push to `origin main`.
+4. Do **not** run `pnpm deploy:site` automatically — remind John to run `! pnpm deploy:site` when ready to publish the update to production.
 
 ## Step 6: Draft one standalone X post for players
 
@@ -91,7 +97,7 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
   - Lead with the commit count and biggest 1–2 concrete ships, keeping the timeframe unspecified (never say "today" or "yesterday").
   - Attach the S3 screenshot URLs (`https://d20-public.s3.us-east-1.amazonaws.com/images/updates/...`) to posts 1–3 with descriptive `altText`.
   - Final post links directly to `https://d20adventures.com/updates/update-MM-DD-YYYY` and includes relevant live `d20adventures.com` or `d20bench.com` links for what shipped when space allows.
-  - Check the commit diff for borrowed or adapted open-source projects (`Adapted from`, `Borrowed`, `Copyright`, `github.com/`) and credit them in the post and social threads. On X, tag every named tool and author once using checked handles from `lib/content-queue/handles.json` (verify missing handles from their official site or GitHub profile, never guess). On Bluesky, use plain names instead of X `@handles`.
+  - Check both `pnpm evals:uncredited` and the commit diff for borrowed or adapted open-source projects (`Adapted from`, `Borrowed`, `Copyright`, `github.com/`) and credit them in the post and social threads. On X, tag every named tool and author once using verified handles from `lib/content-queue/handles.json` or `docs/evaluations.json` `credit.handle` (verify missing handles from their official site or GitHub profile, never guess, and save newly verified handles in both files). On Bluesky, use plain names instead of X `@handles`.
   - Keep every post well under 280 characters, zero em dashes, zero semicolons, zero emoji.
 - Save as **drafts** (`saveToDraft: true`, never scheduled or published automatically!) using the bundled helper script:
   ```sh

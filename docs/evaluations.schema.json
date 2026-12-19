@@ -61,7 +61,8 @@
           "adoptedParts",
           "whereUsed",
           "tags",
-          "sources"
+          "sources",
+          "credit"
         ],
         "additionalProperties": false,
         "properties": {
@@ -241,6 +242,64 @@
                   }
                 }
               ]
+            }
+          },
+          "credit": {
+            "type": "object",
+            "required": [
+              "author",
+              "handle",
+              "discoveredVia",
+              "attribution",
+              "updateCredit",
+              "creditedInUpdates",
+              "creditedOnLicenses"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "author": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "handle": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^@[A-Za-z0-9_]+$"
+              },
+              "discoveredVia": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "attribution": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "updateCredit": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "credited",
+                  "not_applicable"
+                ]
+              },
+              "creditedInUpdates": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "creditedOnLicenses": {
+                "type": "boolean"
+              }
             }
           }
         }

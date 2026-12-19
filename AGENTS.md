@@ -6,7 +6,7 @@ Commit to `main` when the work is done and nothing about it is in question. Do n
 
 Each finishes in under 30 seconds. There is no root lint script. Run the checks your change touches before committing, and state which checks ran. `.github/workflows/ci.yml` runs the fast suite automatically on PRs and pushes to `main`.
 
-- `pnpm typecheck`: root `tsc`, after deleting stale `.next/types`, `icons:check` (fails when /ui's Icon Set misses an icon a page draws), `updates:check` (keeps `/updates` frontmatter `description` intros under 155 characters), and `vercel:guard` (enforces Vercel Fluid CPU / route handler / `proxy.ts` rules). Use it rather than `npx tsc` at the root.
+- `pnpm typecheck`: root `tsc`, after deleting stale `.next/types`, `icons:check` (fails when /ui's Icon Set misses an icon a page draws), `updates:check` (keeps `/updates` frontmatter `description` intros under 155 characters), `evals:check` (validates `docs/evaluations.json`), and `vercel:guard` (enforces Vercel Fluid CPU / route handler / `proxy.ts` rules). Use it rather than `npx tsc` at the root.
 
 - `pnpm test:gm-core`: game master core and its server adapter, plus `tsc` on `convex/` and the regex check (`scripts/regex-check.ts`).
 - `pnpm --filter @d20/gm-core test` and `check`: the rules tests in `packages/gm-core/test/sheet`, and its typecheck.
@@ -32,7 +32,7 @@ Each finishes in under 30 seconds. There is no root lint script. Run the checks 
 - Shared components in `packages/ui`: `packages/ui/AGENTS.md`.
 - New Hi3D figures with human hands follow the [hand finishing and review process](asset-library/pipeline/hero-hands.md) before casting.
 - A change to how figures or sets are made (a new maker, step, check, budget or cost): `/assets` (`app/assets/page.tsx`) tells the public how, so change it too.
-- Evaluating a new external tool, library, model, MCP server, skill, or GitHub repo: check `docs/evaluations.json` first to see if it was already evaluated, and add or update its entry (matching `docs/evaluations.schema.json`) once decided.
+- Evaluating a new external tool, library, model, MCP server, skill, or GitHub repo: follow `.agents/skills/evaluate-tool/SKILL.md` (`pnpm evals:lookup <query>` against `docs/evaluations.json` first, evaluate against D20's gates, record verdict + source/credit metadata, and run `pnpm evals:check --fix-counts`). Newly adopted/adapted sources are automatically surfaced to `daily-code-update` via `pnpm evals:uncredited`.
 
 ## Where to Look
 
