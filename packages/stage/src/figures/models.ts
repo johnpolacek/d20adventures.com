@@ -1019,10 +1019,12 @@ export class Models {
         m.armed?.show(showing)
         m.shown = showing
       }
-      m.face?.before()
+      // Unwind post-mixer passes in reverse (LIFO) order of application (body -> armed -> gaze -> face -> feet).
+      // armed snapshots all rig joints (including Spine2/Neck/Head) before gaze runs, so gaze must unwind before armed.
       m.feet?.before()
-      m.armed?.before()
+      m.face?.before()
       m.gaze?.before()
+      m.armed?.before()
       m.body?.before()
       m.mixer.update(step)
       m.body?.after()

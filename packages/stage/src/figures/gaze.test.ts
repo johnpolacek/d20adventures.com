@@ -69,3 +69,46 @@ test("GazeRig layers Mixamo/rig.py head/neck/chest rotation without accumulating
   rig.after(0.016, false, null, 1)
   assert.ok(head.quaternion.angleTo(initialHeadQ) < 1e-5, "clearing gaze restores exact bind pose")
 })
+
+test("GazeRig paired with a snapshot/restore pass on a constant mixer track never accumulates head spin", () => {
+  const root = new THREE.Group()
+  const spine = new THREE.Bone()
+  spine.name = "Spine2"
+  const neck = new THREE.Bone()
+  neck.name = "Neck"
+  const head = new THREE.Bone()
+  head.name = "Head"
+  root.add(spine)
+  spine.add(neck)
+  neck.add(head)
+
+  const gaze = createGazeRig(root, false)
+  assert.ok(gaze)
+
+  // Constant-keyframe clip (like Bow Idle's Head track): Three's mixer skips writing after frame 1.
+  const clipQ = new THREE.Quaternion(-0.0938, 0.126, -0.0187, 0.9874).normalize()
+  const clip = new THREE.AnimationClip("Bow Idle", 2.5, [
+    new THREE.QuaternionKeyframeTrack("Head.quaternion", [0, 2.5], [...clipQ.toArray(), ...clipQ.toArray()]),
+  ])
+  const mixer = new THREE.AnimationMixer(root)
+  mixer.clipAction(clip).play()
+
+  // Simulate looking up at a tall owlbear while an armed pass snapshots/restores Head each frame.
+  const target = { yaw: 0, pitch: -20 * DEG }
+  let armedSnapshot: THREE.Quaternion | null = null
+  let expectedAfterFirst: THREE.Quaternion | null = null
+
+  for (let frame = 0; frame < 60; frame++) {
+    // LIFO unwind: gaze before armed.
+    gaze.before()
+    if (armedSnapshot) head.quaternion.copy(armedSnapshot)
+    mixer.update(1 / 30)
+    armedSnapshot = head.quaternion.clone()
+    gaze.after(1 / 30, false, target, 1)
+    if (frame === 0) expectedAfterFirst = head.quaternion.clone()
+    assert.ok(
+      head.quaternion.angleTo(expectedAfterFirst!) < 1e-4,
+      `frame ${frame}: head drifted by ${(head.quaternion.angleTo(expectedAfterFirst!) / DEG).toFixed(2)}deg`
+    )
+  }
+})

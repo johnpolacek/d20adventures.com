@@ -70,7 +70,7 @@ interface GazeBone {
   restInv: THREE.Quaternion
   yawShare: number
   pitchShare: number
-  lastDeltaInv: THREE.Quaternion
+  saved: THREE.Quaternion
 }
 
 const BONE_PARTS: ReadonlyArray<{
@@ -101,10 +101,10 @@ export class GazeRig {
     this.bones = bones
   }
 
-  /** Restores bone quaternions from the previous frame's gaze delta so non-animated/still bones never drift. */
+  /** Restores bone quaternions from before the previous frame's gaze pass so unchanged mixer tracks never drift. */
   before() {
     if (!this.applied) return
-    for (const b of this.bones) b.bone.quaternion.multiply(b.lastDeltaInv)
+    for (const b of this.bones) b.bone.quaternion.copy(b.saved)
     this.applied = false
   }
 
@@ -132,6 +132,7 @@ export class GazeRig {
       return
     }
     for (const b of this.bones) {
+      b.saved.copy(b.bone.quaternion)
       const y = this.curYaw * b.yawShare
       const p = this.curPitch * b.pitchShare
       this.qYaw.setFromAxisAngle(Y_AXIS, y)
@@ -140,7 +141,6 @@ export class GazeRig {
       // Conjugate character-space turn into this bone's bind-pose frame (matches clips.ts postureClip).
       this.qLocal.copy(b.restInv).multiply(this.qChar).multiply(b.rest)
       b.bone.quaternion.multiply(this.qLocal)
-      b.lastDeltaInv.copy(this.qLocal).invert()
     }
     this.applied = true
   }
@@ -176,7 +176,7 @@ export function createGazeRig(root: THREE.Object3D, seated = false): GazeRig | n
       restInv: rest.clone().invert(),
       yawShare: f.yaw / totalYaw,
       pitchShare: f.pitch / totalPitch,
-      lastDeltaInv: new THREE.Quaternion(),
+      saved: new THREE.Quaternion(),
     }
   })
   return new GazeRig(bones)
