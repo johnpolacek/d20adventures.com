@@ -591,6 +591,7 @@ export class LocalStore implements Store, Roster {
       story: args.story,
       characters,
       order: args.order,
+      previousClockSeconds: state.adventure.clock?.seconds ?? 0,
       ...(args.mode ? { mode: args.mode } : {}),
       ...(args.hotspots?.length ? { hotspots: args.hotspots } : {}),
       ...(args.focus ? { focus: args.focus } : {}),

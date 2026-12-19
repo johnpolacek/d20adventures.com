@@ -316,6 +316,7 @@ export default defineSchema({
     adventureId: v.id("adventures"),
     encounterId: v.string(),
     title: v.string(),
+    previousClockSeconds: v.optional(v.number()),
     // Explicit encounter mode: "exploration" (narrative time, Open Spotlight) or "combat" (strict initiative).
     mode: v.optional(v.union(v.literal("exploration"), v.literal("combat"))),
     // Active clickable hotspots on this encounter's stage (non-hidden props, places, and allowed exits).

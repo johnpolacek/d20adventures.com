@@ -1,6 +1,25 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { forAdventure, journalSeen, journalUnread, livePanel, partyMenu, readJournal, replyKey } from "./stage-play-state"
+import { forAdventure, journalSeen, journalUnread, livePanel, partyMenu, readJournal, replyKey, stageSeconds } from "./stage-play-state"
+
+test("the closing lines at the stones keep the clock from before the overnight rest, even on replay", () => {
+  const talk = { _id: "t4", order: 4, previousClockSeconds: 1320 }
+  const stones = { _id: "t5", order: 5, previousClockSeconds: 1380 }
+  const home = { _id: "t6", order: 6, previousClockSeconds: 1440 }
+  const turns = [home, stones, talk]
+  assert.equal(stageSeconds([talk, stones], stones, stones._id, 1440), 1440)
+  assert.equal(stageSeconds(turns, stones, home._id, 30900), 1440)
+  assert.equal(stageSeconds(turns, talk, home._id, 30900), 1380)
+  assert.equal(stageSeconds(turns, home, home._id, 30900), 30900)
+})
+
+test("older saves use the authored sky for past scenes and keep the live clock", () => {
+  const stones = { _id: "t5", order: 5 }
+  const home = { _id: "t6", order: 6 }
+  const turns = [stones, home]
+  assert.equal(stageSeconds(turns, stones, home._id, 30900), 0)
+  assert.equal(stageSeconds(turns, home, home._id, 30900), 30900)
+})
 
 test("Hero goes straight to the lone hero, and another hero or a traveling companion makes it Party", () => {
   const hero = { id: "thalbern", type: "pc" }

@@ -117,7 +117,7 @@ import { requestSuggestions, type SuggestionResult } from "./suggestions"
 import { GM_USAGE_LIMIT } from "../runtime/usage-limit.mjs"
 import { ListenBanner, ListenStrip, ListenVoteCard } from "./listen-controls"
 import { isRelevantParagraph, listenableHeroes, perHeroView, resolveCameraActor } from "./per-hero-view"
-import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, partyMenu, type PerAdventure, readJournal, replyKey } from "./stage-play-state"
+import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, partyMenu, type PerAdventure, readJournal, replyKey, stageSeconds } from "./stage-play-state"
 import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
 import { awake, undergroundChanges, wardens } from "./catacombs"
@@ -452,6 +452,7 @@ export function StagePlay(props: {
   const newTurn = turn !== undefined && playback.seen.turnId !== turn._id
   const closingNow = closing > 0 && (newTurn ? true : reading && paragraph < closing)
   const shown = closingNow ? before : turn
+  const shownSeconds = save && shown ? stageSeconds(save.turns, shown, save.adventure.currentTurnId, save.adventure.clock?.seconds ?? 0) : 0
   // With no save, the stage shows the fallback encounter. Encounters without an authored scene play in story view.
   // In a game the scene holds the actual party, keyed by value so a reloaded save does not rebuild the stage. Each round
   // lists its characters by initiative, so the party is keyed in a fixed order: a new round neither rebuilds the stage
@@ -927,9 +928,9 @@ export function StagePlay(props: {
   useEffect(() => {
     if (stage) {
       syncFigureConditions(stage, toldCharacters)
-      stage.setMagic(activeMagic(stage.cast, toldCharacters, save?.adventure.clock?.seconds))
+      stage.setMagic(activeMagic(stage.cast, toldCharacters, shownSeconds))
     }
-  }, [stage, toldCharacters, save?.adventure.clock?.seconds])
+  }, [stage, toldCharacters, shownSeconds])
   // A creature examined, as the story has told them so far, with the odds of the hero to act: whoever's turn it is
   // where this player plays them, or else the first of their heroes still up.
   const examiner =
@@ -1242,13 +1243,13 @@ export function StagePlay(props: {
     () =>
       save && shown
         ? extractStoryLighting({
-            clock: save.adventure.clock,
+            clock: { seconds: shownSeconds },
             worldObjects: save.adventure.worldObjects,
             encounterId: shown.encounterId,
             characters: shown.characters,
           })
         : null,
-    [save?.adventure.clock, save?.adventure.worldObjects, shown?.encounterId, shown?.characters]
+    [shownSeconds, save?.adventure.worldObjects, shown?.encounterId, shown?.characters]
   )
   // An object kept in hand, as the scroll case Aelar takes from Silas: handed-over items and carried story/light props
   // stay in hand till put away (ready: away) or the encounter ends. Transient solo implements (books, scrolls, potions,

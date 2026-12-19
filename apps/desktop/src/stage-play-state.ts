@@ -1,6 +1,17 @@
 // Decisions StagePlay makes about its own state, kept pure so they can be tested apart from React.
 
+import type { TurnRecord } from "@d20/gm-core"
 import type { WorldState } from "@d20/gm-core/story/world-state"
+
+type TimedTurn = Pick<TurnRecord, "_id" | "order" | "previousClockSeconds">
+
+// The new turn may still be narrating the old scene. Keep the clock that was
+// on screen until the cut, including when replaying that scene much later.
+export function stageSeconds(turns: readonly TimedTurn[], shown: TimedTurn, currentTurnId: string, seconds: number) {
+  if (shown._id === currentTurnId) return seconds
+  // Old saves lack a snapshot. Fall back to the set's authored light.
+  return turns.find(t => t.order === shown.order + 1)?.previousClockSeconds ?? 0
+}
 
 export type Panel = "journal" | "chat" | "settings" | "map" | "floor" | "feedback" | "party" | "pack" | "merchant" | "shortcuts"
 

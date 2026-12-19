@@ -574,6 +574,7 @@ export const commitWikiTurnAdvance = serverMutation({
       story: args.story,
       characters: args.characters,
       order: args.order,
+      previousClockSeconds: adventure.clock?.seconds ?? 0,
       ...(args.mode ? { mode: args.mode } : {}),
       ...(args.hotspots?.length ? { hotspots: args.hotspots } : {}),
       ...(args.focus ? { focus: args.focus } : {}),

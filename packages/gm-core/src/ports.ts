@@ -66,6 +66,8 @@ export type TurnRecord = {
   story: StoryBeat[]
   characters: TurnCharacter[]
   order: number
+  // Time on the previous turn, before this turn's travel, rest or recovery.
+  previousClockSeconds?: number
   mode?: EncounterMode
   hotspots?: ActiveHotspot[]
   isFinalEncounter?: boolean

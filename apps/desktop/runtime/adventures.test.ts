@@ -141,7 +141,9 @@ test("the real core plays The Midnight Summons through the owlbear to its ending
     assert.equal(store.current().encounterId, "timely-rescue")
     staged("timely-rescue")
     assert.deepEqual([thalbern().hitPoints, conditionWords(thalbern()).includes("Unconscious"), thalbern().deathSaves, thalbern().rollRequired], [1, false, undefined, undefined])
+    let atStones = 0
     for (const next of ["meeting-at-the-stones", "preparing-for-the-city"]) {
+      if (next === "preparing-for-the-city") atStones = store.state!.adventure.clock!.seconds
       everyoneDone()
       await game(store, packs, gm(next))({ kind: "continue", turnId: store.current()._id })
       assert.equal(store.current().encounterId, next)
@@ -158,6 +160,8 @@ test("the real core plays The Midnight Summons through the owlbear to its ending
     await assert.rejects(() => game(store, packs, offline)({ kind: "continue", turnId: store.current()._id }), /complete/)
     const reopened = new LocalStore(path)
     assert.equal(reopened.state!.adventure.status, "completed")
+    assert.equal(reopened.current().previousClockSeconds, atStones)
+    assert.ok(reopened.state!.adventure.clock!.seconds - atStones >= 8 * 3600)
     reopened.db.close()
   } finally {
     store.close()
