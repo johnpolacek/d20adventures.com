@@ -12,7 +12,7 @@ Show a solo player coming up with a plan, typing it in their own words and findi
 
 ## First cut
 
-Aim for 50 seconds in widescreen for the homepage and YouTube. Record everything from a new game in the current browser build. Use the game's narrator, forest sounds and dice. Caption the spoken lines. No separate voiceover or music needed for the first cut.
+Aim for 50 seconds in widescreen for the homepage and YouTube. Record everything from a new game in the current browser build. Use the game's narrator, score, forest sounds and dice. Caption the spoken lines.
 
 | Time | Picture | Sound and words |
 | --- | --- | --- |

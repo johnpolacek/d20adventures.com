@@ -546,6 +546,7 @@ function OptionDemo() {
         <span className={siteLabel}>Volume, on the stage</span>
         <div className="flex max-w-72 flex-col gap-1">
           <VolumeSlider kind="voice" />
+          <VolumeSlider kind="music" />
           <VolumeSlider kind="background" disabled />
         </div>
       </div>

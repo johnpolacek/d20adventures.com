@@ -1,0 +1,52 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { stageScore } from "./stage-score"
+
+const hero = { id: "thalbern", type: "pc", hitPoints: 11 }
+const bear = { id: "owlbear", type: "npc", hitPoints: 59 }
+const intro = { kind: "narration", by: { step: "intro" }, text: "The forest." } as const
+const opening: Parameters<typeof stageScore>[0] = {
+  plan: "the-midnight-summons", scene: "broken-silence", characters: [hero], combat: false,
+  paragraphs: [{ beats: [intro] }, { beats: [{ ...intro, place: "treeLine", sound: "crack" }] }],
+  reading: true, paragraph: 0, heard: 0,
+}
+
+test("the branch cuts the opening at the first spoken word, including on replay", () => {
+  assert.equal(stageScore(opening), "valkarr")
+  assert.equal(stageScore({ ...opening, paragraph: 1, heard: -1 }), "valkarr")
+  assert.equal(stageScore({ ...opening, paragraph: 1 }), null)
+  assert.equal(stageScore({ ...opening, reading: false }), null)
+  assert.equal(stageScore({ ...opening, paragraphs: [] }), null)
+  assert.equal(stageScore({ ...opening, plan: "covert-cargo" }), null)
+})
+
+test("the search stays quiet in initiative until Thalbern is discovered", () => {
+  const search = { ...opening, scene: "the-owlbear-prowls", combat: true, characters: [hero, bear] }
+  assert.equal(stageScore({ ...search, characters: [{ ...hero, conditions: [{ id: "invisible" }] }, bear] }), "prowl")
+  assert.equal(stageScore(search), "owlbear")
+  assert.equal(stageScore({ ...search, scene: "owlbear-confrontation" }), "owlbear")
+  assert.equal(stageScore({ ...search, characters: [hero, { ...bear, fled: true }] }), null)
+  assert.equal(stageScore({ ...search, scene: "timely-rescue" }), "wollandora")
+})
+
+test("the stones give way to the conversation and both paths reprise the opening", () => {
+  const meeting = { ...opening, scene: "meeting-at-the-stones" }
+  assert.equal(stageScore(meeting), "stones")
+  assert.equal(stageScore({ ...meeting, reading: false }), "wollandora")
+  assert.equal(stageScore({ ...meeting, paragraphs: [] }), "wollandora")
+  for (const scene of ["preparing-for-the-city", "back-home"]) {
+    assert.equal(stageScore({ ...meeting, scene }), "departure")
+  }
+})
+
+test("the same tune carries to the checkpoint, then the square has its own dance until the quarrel", () => {
+  const score = (scene: string) => stageScore({ ...opening, plan: "welcome-to-kordavos", scene })
+  assert.equal(score("the-gates-of-kordavos"), "south-gate")
+  assert.equal(score("the-front-of-the-line"), "south-gate")
+  assert.equal(score("the-harvest-festival"), "harvest")
+  const shout = { ...opening, plan: "welcome-to-kordavos", scene: "the-harvest-festival", closingTo: "clan-conflict" }
+  assert.equal(stageScore({ ...shout, heard: -1 }), "harvest")
+  assert.equal(stageScore(shout), null)
+  assert.equal(score("clan-conflict"), null)
+  assert.equal(score("broken-silence"), null)
+})

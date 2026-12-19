@@ -25,7 +25,7 @@ export type Milestone = { text: string; done: boolean; size: Size }
 export type VisionFeature = { name: string; note: string; milestones: Milestone[] }
 export type VisionTheme = { id: string; name: string; why: string; features: VisionFeature[] }
 
-export const visionUpdated = "2026-12-17"
+export const visionUpdated = "2026-12-19"
 
 const yes = (text: string, size: Size = 1): Milestone => ({ text, done: true, size })
 const no = (text: string, size: Size = 1): Milestone => ({ text, done: false, size })
@@ -627,13 +627,14 @@ export const visionThemes: VisionTheme[] = [
       },
       {
         name: "Sound and Ambience",
-        note: "Cues for every effect, and ambience on every set. No music.",
+        note: "The score follows Thalbern through the woods. In Kordavos, you can hear the festival from outside the gates.",
         milestones: [
           yes("A sound for every stage effect", 3),
           yes("An ambience bed on every set", 3),
           no("Mixed and approved by ear"),
           yes("Sound placed left and right, or in 3D", 3),
-          no("A musical score for exploring, fights and themes", 8),
+          yes("Music for exploration, combat and recurring themes in The Midnight Summons", 3),
+          no("A score for every adventure", 8),
         ],
       },
       {

@@ -22,12 +22,11 @@ export function onSoundSetting(listener: (on: boolean) => void) {
 }
 
 // The player's own level for each kind of sound, 0 to 100, kept beside the switch. 70 is the game's mix as made, and
-// 100 is about twice as loud. Each starts where John set them by ear in Covert Cargo's forest. Voice is the narrator and the cast; Effects are blows, spells, steps and dice; Background
-// is the place's beds.
-export type VolumeKind = "voice" | "effects" | "background"
-export const VOLUME_KINDS: readonly VolumeKind[] = ["voice", "effects", "background"]
+// 100 is about twice as loud. Background controls the place's ambience independently of the score.
+export type VolumeKind = "voice" | "effects" | "background" | "music"
+export const VOLUME_KINDS: readonly VolumeKind[] = ["voice", "effects", "background", "music"]
 export const VOLUME_DEFAULT = 70
-const STARTS: Record<VolumeKind, number> = { voice: 50, effects: 85, background: 75 }
+const STARTS: Record<VolumeKind, number> = { voice: 50, effects: 85, background: 75, music: 60 }
 const volumeListeners = new Set<(kind: VolumeKind, value: number) => void>()
 const volumeKey = (kind: VolumeKind) => `d20.volume.${kind}`
 

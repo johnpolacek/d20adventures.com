@@ -32,7 +32,15 @@ const USES: Record<string, string> = {
   "d20-roll": "The die rolled",
   hearth: "A fire in the room",
   crowd: "A crowd about",
-  festival: "Festival music drifting through the South Gate of Kordavos",
+  valkarr: "Thalbern follows the trail through the Valkarr woods",
+  prowl: "The owlbear searches for Thalbern",
+  owlbear: "The owlbear attacks",
+  stones: "The Old Standing Stones in moonlight",
+  wollandora: "Wollandora rescues Thalbern or speaks at the stones",
+  departure: "Thalbern sets out for the river pier",
+  "south-gate": "Festival music heard from outside the South Gate of Kordavos",
+  harvest: "Merrick and the musicians play for dancers in Harvest Square",
+  festival: "Through the Banners, the original South Gate dance",
   wind: "Wind outside",
   night: "Crickets at night",
   birds: "Birds by day",
@@ -82,6 +90,7 @@ export async function gatherSounds(pub: string): Promise<Sound[]> {
     ["", "Dice"],
     ["fx", "Effects"],
     ["ambience", "Ambience"],
+    ["music", "Music"],
   ]
   const sounds: Sound[] = []
   for (const [folder, kind] of folders) {

@@ -47,6 +47,8 @@ import { setSoundOn, soundOn, VOLUME_KINDS } from "@d20/ui/sound/settings"
 import { withCharacters } from "@d20/ui/sound/pronunciations"
 import { useNarrator, useNarratorSetup, useNarratorVoice } from "@d20/ui/sound/use-narrator"
 import { assignCastVoices, voiceForCharacter } from "@d20/ui/sound/voices"
+import { stageScore } from "./stage-score"
+import { useMusic } from "@d20/ui/sound/music"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
 import { IconButton, Pill, panel, StageHud, useCompact } from "@d20/ui/stage/hud"
@@ -881,6 +883,18 @@ export function StagePlay(props: {
     return then ?? c
   })
   const toldSheets = useSheetViews(toldCharacters)
+  const score = stageScore({
+    plan,
+    scene: sceneId,
+    closingTo: closingNow && !newTurn && paragraph === closing - 1 ? turn?.encounterId : undefined,
+    characters: toldCharacters,
+    combat: combatMode,
+    paragraphs,
+    reading,
+    paragraph,
+    heard,
+  })
+  useMusic(!shown || props.overlay || touring || sceneWaits ? null : score)
   useEffect(() => {
     if (stage) {
       syncFigureConditions(stage, toldCharacters)

@@ -8,6 +8,8 @@ import { duck } from "@d20/ui/sound/engine"
 import { rattle, type Verdict, verdict } from "@d20/ui/sound/dice"
 import { effectSound, preloadFx } from "@d20/ui/sound/fx"
 import { criticalMoment, encounterTitleOpen, initiativeCard, initiativeLock, initiativeOpen, levelGainedLand, levelGainedOpen } from "@d20/ui/sound/moments"
+import { MUSIC, type MusicCue, useMusic } from "@d20/ui/sound/music"
+import { VolumeSlider } from "@d20/ui/stage/volume"
 import { setSoundOn, soundOn } from "@d20/ui/sound/settings"
 import { useEffect, useRef, useState } from "react"
 
@@ -43,6 +45,8 @@ function fire(kind: (typeof KINDS)[number], element: (typeof ELEMENTS)[number], 
 }
 
 export function SoundLab() {
+  const [cue, setCue] = useState<MusicCue | null>(null)
+  useMusic(cue)
   const [on, setOn] = useState(true)
   const [element, setElement] = useState<(typeof ELEMENTS)[number]>(undefined)
   const [pan, setPan] = useState(0)
@@ -78,6 +82,15 @@ export function SoundLab() {
           {on ? "On" : "Off"}
         </Button>
       </div>
+      <div className={row}>
+        <span className={head}>Score</span>
+        {(Object.keys(MUSIC) as MusicCue[]).map((track) => (
+          <Button key={track} variant="outline" active={cue === track} onClick={() => setCue(cue === track ? null : track)}>
+            {track}
+          </Button>
+        ))}
+      </div>
+      <VolumeSlider kind="music" disabled={!on} className="max-w-sm" />
       <div className={row}>
         <span className={head}>Dice</span>
         <Button

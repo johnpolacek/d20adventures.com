@@ -2,12 +2,24 @@
 
 `scripts/sound-assets.ts` builds the CC0 effects and ambience from the OpenGameArt packs below and sets their levels.
 
+## Adventure scores (`music`)
+
+Kevin MacLeod (incompetech.com), [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
+Patch converted the original MP3s to Ogg Vorbis. We excerpted, levelled, faded and re-encoded them as stereo MP3s.
+The prowl, battle, conversation and Kordavos cuts crossfade into themselves for looping. We softened the high frequencies and narrowed the stereo field outside the gate. Credits are also in each MP3.
+
+- `valkarr`, `departure`: "Ascending the Vale" by Kevin MacLeod (CC BY 4.0), https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600064
+- `prowl`: "Satiate - only strings" by Kevin MacLeod (CC BY 4.0), https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200056
+- `owlbear`: "Stoneworld Battle" by Kevin MacLeod (CC BY 4.0), https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100352
+- `stones`, `wollandora`: "Shores of Avalon" by Kevin MacLeod (CC BY 4.0), https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100633
+- `south-gate`: "The Britons" by Kevin MacLeod (CC BY 4.0), https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2600004
+- `harvest`: "Minstrel Guild" by Kevin MacLeod (CC BY 4.0), https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200098
+
 ## Original music
 
 - `festival`: "Through the Banners", D20 Adventures
 
-`scripts/festival.py` scores and renders this 64-bar dance in D Dorian for the first two scenes of Welcome to
-Kordavos. The last 2.5 seconds repeat the opening so the ambience crossfade lands on the beat.
+`scripts/festival.py` scores and renders this 64-bar dance in D Dorian originally used at the South Gate. It remains in the sound library. The last 2.5 seconds repeat the opening so the ambience crossfade lands on the beat.
 
 ## Effects (`fx`)
 

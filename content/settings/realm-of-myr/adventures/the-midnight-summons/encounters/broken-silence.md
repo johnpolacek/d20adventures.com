@@ -22,7 +22,7 @@ This evening a red squirrel brought him a note from Wollandora, an elven druid a
 
 {actor: thalbern, place: trailNorth, pace: sneak} Midnight is near. Thalbern moves quietly through the dark undergrowth.
 
-{place: treeLine} A sharp crack breaks the hush. Something large has stepped on a branch.
+{place: treeLine, sound: crack} A sharp crack breaks the hush. Something large has stepped on a branch.
 
 ## GM Notes
 

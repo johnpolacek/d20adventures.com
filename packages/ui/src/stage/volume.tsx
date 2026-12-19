@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 import { onVolume, setVolume, volume, type VolumeKind } from "../sound/settings"
 import { cn } from "../utils"
 
-const LABELS: Record<VolumeKind, string> = { voice: "Voice", effects: "Effects", background: "Background" }
+const LABELS: Record<VolumeKind, string> = { voice: "Voice", effects: "Effects", background: "Background", music: "Music" }
 
 // One of the player's sound levels, 0 to 100, on the stage's settings panel. It sets the level as it is dragged, so the
 // sound is heard changing, and it follows the same level moved anywhere else.

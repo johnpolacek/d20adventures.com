@@ -12,12 +12,11 @@ Goal: one sound system in `@d20/ui`, heard the same in the website and the deskt
 ## Owner decisions, 2026-11-19
 
 - Sources: a mix. CC0 recordings first, made sounds to fill gaps.
-- No music.
 - No footsteps.
 
 ## Where it lives
 
-- `@d20/ui/sound/engine`: one context, a master at 0.45, buses `ui`, `dice`, `fx`, `ambience`, `voice`. Wakes on the first press or key. Suspends when sound is off or the tab is hidden. `play` rotates takes, `whoosh` makes air from noise.
+- `@d20/ui/sound/engine`: one context, a master at 0.45, buses `ui`, `dice`, `fx`, `ambience`, `music`, `voice`. Wakes on the first press or key. Suspends when sound is off or the tab is hidden. `play` rotates takes, `whoosh` makes air from noise.
 - Crowding, in `engine.ts`: each bus caps the sounds playing at once (`VOICES`), a cue repeated within 35 ms is staggered, one that would wait past 120 ms is dropped, and a sound too quiet to hear never plays. After Brushwild (kevintngo/procedural-rpg, MIT).
 - `@d20/ui/sound/settings`: the `d20.sound` key, with listeners.
 - `@d20/ui/sound/dice`: the dice sound, moved unchanged onto the engine.
@@ -36,6 +35,17 @@ Goal: one sound system in `@d20/ui`, heard the same in the website and the deskt
 4. Ambience. Done 2026-11-19. Thirteen beds: hearth, crowd, wind, night, birds, river, dawn, dungeon, drip, hull, rain, roof-rain, storm. All 41 sets have beds. Levels halved 2026-11-20 at the owner’s ask. Silent under the home screen and its pages, which the owner asked for.
 5. Voice. Partly done 2026-11-21. `sound/narrator.ts` reads the story aloud with Kokoro on the `voice` bus. The website joined 2026-11-25: `sound/narrator-web.ts` runs Kokoro in a worker on the graphics card, the full fp32 model (about 330 MB, once), about five times faster than speech on a Mac in Chrome. The processor kept only pace, and the smaller models sounded duller. Browsers without WebGPU get no narrator. The web game plays on the stage (`components/site/site-play.tsx`), which holds this narrator and reads as the desktop app does. The stage keeps time with it 2026-11-23: a paragraph's camera, entrances, walks, exits and effects wait for its first words, and a cue tied to a later sentence, or a spoken line, waits for that sentence. Ambience ducks under it 2026-11-23: `duck()` in `engine.ts` dips the ambience bus to 0.7 (about 3 dB down), settling over 0.8 s from the first words, holds 1.5 s past the last, then eases back over 2.5 s. A paragraph that starts within the hold keeps the dip, so sentences and paragraphs ride through as one. The four numbers are `DUCK` in `engine.ts`, to tune by ear on `/dev/sound` (Duck row: hold, a 4 s line, two paragraphs a second apart). Rebalanced 2026-12-15, when the beds were lost under the narrator: the dip went from half to 0.7, the narrator's `LIFT` from 1.8 to 1.3, and every bed in `ambience.ts` up by 1.6. The player sets Voice, Effects and Background, 0 to 100 (`volume()` in `settings.ts`, 70 is the mix as made). They start at Voice 50, Effects 85 and Background 75, John's levels by ear. They live in the stage's Scene Settings.
 6. UI cues, if wanted. At most a soft cue for "your turn" and a card opening.
+
+## Music, 2026-12-19
+
+The Midnight Summons has six cues. The opening theme falls away when the narrator reaches the snapping branch. The owlbear gets searching strings while Thalbern is hidden, even in initiative, and battle music when they fight. The stones introduce Wollandora's theme. A quieter variation plays under her conversation and at the rescue. Both endings reprise the opening theme.
+
+In Welcome to Kordavos a distant dance plays outside the South Gate and at the front of the line. The musicians play a brighter dance in Harvest Square. It stops as the clan quarrel interrupts the festival.
+
+- `apps/desktop/src/stage-score.ts` follows the scene, story beats and characters on screen in both players. Other adventures keep their existing sound.
+- `@d20/ui/sound/music` plays one cue across turns, fades between cues and releases decoded audio when it ends. Search, combat, conversation and both dances loop. The other cues play once.
+- Scene Settings saves Music separately from Background, starting at 60. Speech lowers the score to 45% of its current level. The master Sound switch covers both.
+- Preview the cues and test speech ducking on `/dev/sound`. Credits and edits are in `public/stage/sounds/SOURCES.md`.
 
 ## Checked
 

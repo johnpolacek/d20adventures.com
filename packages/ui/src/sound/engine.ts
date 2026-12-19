@@ -12,11 +12,12 @@ import { VoicePool } from "./voice-pool"
 // Browsers start audio only once the player has touched the page, so the first press anywhere wakes it. Turning sound
 // off, or leaving the tab, suspends the context: nothing plays and loops hold where they are.
 
-export type Bus = "ui" | "dice" | "fx" | "ambience" | "voice"
+export const BUSES = ["ui", "dice", "fx", "ambience", "music", "voice"] as const
+export type Bus = (typeof BUSES)[number]
 const MASTER = 0.45
-const LEVELS: Record<Bus, number> = { ui: 1, dice: 1, fx: 1, ambience: 1, voice: 1 }
+const LEVELS: Record<Bus, number> = { ui: 1, dice: 1, fx: 1, ambience: 1, music: 1, voice: 1 }
 // Which of the player's volumes each bus answers to (settings.ts).
-const KIND: Record<Bus, VolumeKind> = { ui: "effects", dice: "effects", fx: "effects", ambience: "background", voice: "voice" }
+const KIND: Record<Bus, VolumeKind> = { ui: "effects", dice: "effects", fx: "effects", ambience: "background", music: "music", voice: "voice" }
 const level = (name: Bus) => LEVELS[name] * volumeGain(volume(KIND[name]))
 
 let context: AudioContext | null = null
@@ -36,9 +37,9 @@ function create() {
   master = c.createGain()
   master.gain.value = MASTER
   master.connect(c.destination)
-  for (const name of Object.keys(LEVELS) as Bus[]) {
+  for (const name of BUSES) {
     const g = c.createGain()
-    g.gain.value = level(name) * (name === "ambience" && holds > 0 ? DUCK.depth : 1)
+    g.gain.value = mixedLevel(name)
     g.connect(master)
     buses.set(name, g)
   }
@@ -146,7 +147,7 @@ export function audioSnapshot() {
   const c = context
   const busGains: Partial<Record<Bus, number>> = {}
   const voiceCounts: Partial<Record<Bus, number>> = {}
-  for (const name of Object.keys(LEVELS) as Bus[]) {
+  for (const name of BUSES) {
     const g = buses.get(name)
     if (g) busGains[name] = g.gain.value
     voiceCounts[name] = pool.count(name)
@@ -159,7 +160,7 @@ export function audioSnapshot() {
     outputLatency: c && typeof c.outputLatency === "number" ? c.outputLatency : undefined,
     holds,
     soundOn: soundOn(),
-    volumes: { voice: volume("voice"), effects: volume("effects"), background: volume("background") },
+    volumes: { voice: volume("voice"), effects: volume("effects"), background: volume("background"), music: volume("music") },
     busGains,
     voiceCounts,
   }
@@ -200,12 +201,13 @@ if (typeof window !== "undefined") {
 }
 
 // ── Ducking ──
-// The ambience dips under the narrator and comes back after the last words. Each hold is one voice speaking: the bed
+// The ambience and score dip under the narrator and come back after the last words. Each hold is one voice speaking: the bed
 // dips when the first begins and rises only once none has spoken for HOLD, so the gaps between sentences and between
 // paragraphs ride through without the bed pumping. Tune these by ear on /dev/sound.
 export const DUCK = {
   // The ambience's level under the voice, of its own: 0.7 is about 3 dB down, so the place is still heard beneath it.
   depth: 0.7,
+  musicDepth: 0.45,
   // Seconds to settle down, from the first words.
   dip: 0.8,
   // Seconds of quiet after the last words before the bed rises.
@@ -215,10 +217,14 @@ export const DUCK = {
 }
 let holds = 0
 let rising: ReturnType<typeof setTimeout> | null = null
-// Glides the ambience bus to `to`, reaching most of the way in `seconds`, from wherever it is now.
-function glide(to: number, seconds: number) {
+function mixedLevel(name: Bus) {
+  const depth = name === "ambience" ? DUCK.depth : name === "music" ? DUCK.musicDepth : 1
+  return level(name) * (holds || rising ? depth : 1)
+}
+
+function glide(name: Bus, seconds: number) {
   const c = context
-  const g = buses.get("ambience")?.gain
+  const g = buses.get(name)?.gain
   if (!c || !g) return
   const t = c.currentTime
   if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t)
@@ -226,13 +232,16 @@ function glide(to: number, seconds: number) {
     g.cancelScheduledValues(t)
     g.setValueAtTime(g.value, t)
   }
-  g.setTargetAtTime(to, t, seconds / 3)
+  g.setTargetAtTime(mixedLevel(name), t, seconds / 3)
 }
 // Holds the ambience down while a voice speaks. Call the returned release when it stops: more than once is harmless.
 export function duck(): () => void {
   if (rising) clearTimeout(rising)
   rising = null
-  if (holds++ === 0) glide(level("ambience") * DUCK.depth, DUCK.dip)
+  if (holds++ === 0) {
+    glide("ambience", DUCK.dip)
+    glide("music", DUCK.dip)
+  }
   let held = true
   return () => {
     if (!held) return
@@ -240,7 +249,10 @@ export function duck(): () => void {
     if (--holds > 0) return
     rising = setTimeout(() => {
       rising = null
-      if (holds === 0) glide(level("ambience"), DUCK.ramp)
+      if (holds === 0) {
+        glide("ambience", DUCK.ramp)
+        glide("music", DUCK.ramp)
+      }
     }, DUCK.hold * 1000)
   }
 }
@@ -248,33 +260,25 @@ export function duck(): () => void {
 // A volume moved: its buses follow within a moment, the ambience still under the voice if it is speaking.
 onVolume((kind, value) => {
   audioDiag("setting.volume", { kind, value, gain: volumeGain(value) })
-  const c = context
-  if (!c) return
-  for (const name of Object.keys(KIND) as Bus[]) {
-    if (KIND[name] !== kind) continue
-    if (name === "ambience") {
-      glide(level(name) * (holds > 0 ? DUCK.depth : 1), 0.15)
-      continue
-    }
-    const g = buses.get(name)?.gain
-    if (!g) continue
-    g.cancelScheduledValues(c.currentTime)
-    g.setTargetAtTime(level(name), c.currentTime, 0.05)
+  for (const name of BUSES) {
+    if (KIND[name] === kind) glide(name, 0.15)
   }
 })
 
 // ── Files ──
+// Long tracks use this directly so only the playing score stays decoded.
+export async function decode(c: AudioContext, url: string, signal?: AbortSignal) {
+  const response = await fetch(served(url), { signal })
+  if (!response.ok) throw new Error(`${url}: ${response.status}`)
+  return c.decodeAudioData(await response.arrayBuffer())
+}
+
 const buffers = new Map<string, Promise<AudioBuffer>>()
 // A decoded file, fetched once. A failed load tries again next time.
 export function load(c: AudioContext, url: string) {
   let b = buffers.get(url)
   if (!b) {
-    b = fetch(served(url))
-      .then((r) => {
-        if (!r.ok) throw new Error(`${url}: ${r.status}`)
-        return r.arrayBuffer()
-      })
-      .then((data) => c.decodeAudioData(data))
+    b = decode(c, url)
     b.catch((err) => {
       buffers.delete(url)
       audioDiag("load.error", { url, error: err instanceof Error ? err.message : String(err) })
@@ -299,7 +303,7 @@ export function nextTake(urls: string[]) {
 // active voice instead of dropping a strike or spell. The same cue fired twice in a moment is staggered a little rather
 // than stacked, and one that would have to wait too long is dropped. A sound too quiet to hear takes no voice.
 // After Brushwild's audio (kevintngo/procedural-rpg, MIT).
-const VOICES: Record<Bus, number> = { ui: 8, dice: 12, fx: 16, ambience: 8, voice: 4 }
+const VOICES: Record<Bus, number> = { ui: 8, dice: 12, fx: 16, ambience: 8, music: 2, voice: 4 }
 // Seconds kept between two starts of one cue, and the longest a repeat may wait for its turn.
 const REPEAT_GAP = 0.035
 const MAX_STAGGER = 0.12

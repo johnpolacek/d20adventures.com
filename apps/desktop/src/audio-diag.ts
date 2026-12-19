@@ -1,6 +1,6 @@
 import { ambienceSnapshot } from "@d20/ui/sound/ambience"
 import { audioDiag, formatAudioDiag, setAudioDiagSink } from "@d20/ui/sound/diag"
-import { audioSnapshot, bus, current, type Bus } from "@d20/ui/sound/engine"
+import { audioSnapshot, bus, BUSES, current, type Bus } from "@d20/ui/sound/engine"
 import { narratorSnapshot } from "@d20/ui/sound/narrator"
 import { soundOn, volume } from "@d20/ui/sound/settings"
 
@@ -8,7 +8,6 @@ import { soundOn, volume } from "@d20/ui/sound/settings"
 // Captures AudioContext state transitions, bus silence outages, audio clock stalls/drift, main-thread hitches,
 // ambience loop misses, FX drops, and narrator IPC/synthesis delays or failures.
 
-const BUSES: readonly Bus[] = ["ui", "dice", "fx", "ambience", "voice"]
 const TICK_MS = 500
 const SOUNDING_THRESHOLD = 0.0005
 const SILENCE_THRESHOLD = 0.0002
@@ -27,6 +26,7 @@ export function installAudioDiag() {
     volVoice: volume("voice"),
     volFx: volume("effects"),
     volBg: volume("background"),
+    volMusic: volume("music"),
     narratorVoice: narratorSnapshot().voice ?? "off",
   })
 
@@ -71,7 +71,7 @@ export function installAudioDiag() {
     const audioDt = nowAudio - prevAudioTime
     const state: string = c.state
 
-    const peaks: Record<Bus, number> = { ui: 0, dice: 0, fx: 0, ambience: 0, voice: 0 }
+    const peaks: Record<Bus, number> = { ui: 0, dice: 0, fx: 0, ambience: 0, music: 0, voice: 0 }
     const sounding: string[] = []
     for (const name of BUSES) {
       const tap = taps.get(name)

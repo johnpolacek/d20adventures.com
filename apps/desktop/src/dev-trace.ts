@@ -1,4 +1,4 @@
-import { bus, current, type Bus } from "@d20/ui/sound/engine"
+import { bus, BUSES, current, type Bus } from "@d20/ui/sound/engine"
 
 // Development only, when the dev server starts with VITE_D20_TRACE=1: what can't be heard or watched from outside the
 // window goes to apps/desktop/.logs/window.log beside its errors. Each half second, the AudioContext's state and which
@@ -6,8 +6,6 @@ import { bus, current, type Bus } from "@d20/ui/sound/engine"
 // longest frame.
 export const traceLine = (text: string) => void (import.meta.env.DEV && import.meta.env.VITE_D20_TRACE && send(text))
 const send = (text: string) => void fetch("/__d20-log", { method: "POST", body: `${new Date().toISOString()} trace ${text}\n` }).catch(() => undefined)
-
-const BUSES: Bus[] = ["ui", "dice", "fx", "ambience", "voice"]
 
 export function installDevTrace() {
   let tapped: AudioContext | null = null
