@@ -32,6 +32,7 @@ const USES: Record<string, string> = {
   "d20-roll": "The die rolled",
   hearth: "A fire in the room",
   crowd: "A crowd about",
+  festival: "Festival music drifting through the South Gate of Kordavos",
   wind: "Wind outside",
   night: "Crickets at night",
   birds: "Birds by day",

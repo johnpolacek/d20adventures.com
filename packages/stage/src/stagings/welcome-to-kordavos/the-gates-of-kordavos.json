@@ -3,6 +3,7 @@
   "version": 1,
   "id": "welcome-to-kordavos/the-gates-of-kordavos",
   "set": "realm-of-myr/kordavos-south-gate",
+  "ambience": ["crowd", "wind", "festival"],
   "cast": [
     {
       "id": "garlan",

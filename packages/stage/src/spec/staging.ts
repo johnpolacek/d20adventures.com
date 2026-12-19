@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { deg, idName, num, size, vec2, vec3 } from "../builders/types"
 import { MOVE_KINDS } from "../figures/uses"
+import { ambienceSchema } from "./set"
 
 // Staging spec v1 (`d20.stage.staging`), minimal for phase 2: which set, who stands where, and the shots that frame
 // them. Scripts, ambient loops and beats come later (Stageview phases 3–4).
@@ -112,6 +113,8 @@ export const stagingSpecSchema = z
     version: z.literal(1),
     id: z.string().regex(/^[a-z0-9][a-z0-9/-]{0,159}$/),
     set: z.string().regex(/^[a-z0-9][a-z0-9/-]{0,159}$/),
+    // Override the set's usual sounds for this encounter.
+    ambience: ambienceSchema,
     cast: z.array(castMember).max(24),
     shots: z.record(idName, stagingShot).default({}),
     // Who works each of the set's loops, the party's place in it, and what gets said.

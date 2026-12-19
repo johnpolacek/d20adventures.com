@@ -12,6 +12,7 @@ import { soundOn } from "./settings"
 const BEDS: Record<AmbienceBed, number> = {
   hearth: 0.176,
   crowd: 0.112,
+  festival: 0.16,
   wind: 0.16,
   night: 0.128,
   birds: 0.144,

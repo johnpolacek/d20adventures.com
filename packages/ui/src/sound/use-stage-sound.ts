@@ -20,14 +20,14 @@ export function useStageSound(stage: Stage | null, on = true) {
   useEffect(() => {
     if (!stage || !on) return
     preloadFx()
-    const initial = stage.set.ambience ?? []
+    const initial = stage.staging?.ambience ?? stage.set.ambience ?? []
     setAmbience(initial)
     const space = reverbSpaceFor(initial)
     setReverb(space)
-    // A room with beds of its own is heard while the camera is in it, the set's again once it leaves.
+    // A room with beds of its own takes over until the camera leaves.
     const off = stage.listen((e) => {
       if (e.type === "room") {
-        const beds = (e.ambience ?? stage.set.ambience ?? []) as AmbienceBed[]
+        const beds = (e.ambience ?? initial) as AmbienceBed[]
         setAmbience(beds)
         setReverb(reverbSpaceFor(beds))
       } else if (e.type === "place") setAmbienceMix(nearWater(e.water))

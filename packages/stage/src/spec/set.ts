@@ -379,8 +379,9 @@ const paintedSet = z
   .strict()
 
 // The sound a set plays under everything, up to three beds at once. The stage only names them: the UI plays them.
-export const AMBIENCE_BEDS = ["hearth", "crowd", "wind", "night", "birds", "river", "dawn", "dungeon", "drip", "rain", "roof-rain", "storm", "hull"] as const
+export const AMBIENCE_BEDS = ["hearth", "crowd", "wind", "night", "birds", "river", "dawn", "dungeon", "drip", "rain", "roof-rain", "storm", "hull", "festival"] as const
 export type AmbienceBed = (typeof AMBIENCE_BEDS)[number]
+export const ambienceSchema = z.array(z.enum(AMBIENCE_BEDS)).max(3).optional()
 
 export const setSpecSchema = z
   .object({
@@ -391,7 +392,7 @@ export const setSpecSchema = z
     locationId: slug,
     title: z.string().min(1).max(120),
     seed: z.number().int().min(0).max(4294967295),
-    ambience: z.array(z.enum(AMBIENCE_BEDS)).max(3).optional(),
+    ambience: ambienceSchema,
     atmosphere: z
       .object({
         sun: z
@@ -480,7 +481,7 @@ export const setSpecSchema = z
             spots,
             probe: z.object({ intensity: num(0, 4).default(0.5), reflections: z.boolean().default(true) }).strict().optional(),
             // The beds heard while the camera is in the room, in place of the set's.
-            ambience: z.array(z.enum(AMBIENCE_BEDS)).max(3).optional(),
+            ambience: ambienceSchema,
           })
           .strict()
       )

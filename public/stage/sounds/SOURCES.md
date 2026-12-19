@@ -1,7 +1,13 @@
 # Sound sources
 
-Every file in `fx` and `ambience` is CC0 (public domain), from OpenGameArt. `scripts/sound-assets.ts` builds them from
-the packs below, unpacked into one folder, and sets their levels.
+`scripts/sound-assets.ts` builds the CC0 effects and ambience from the OpenGameArt packs below and sets their levels.
+
+## Original music
+
+- `festival`: "Through the Banners", D20 Adventures
+
+`scripts/festival.py` scores and renders this 64-bar dance in D Dorian for the first two scenes of Welcome to
+Kordavos. The last 2.5 seconds repeat the opening so the ambience crossfade lands on the beat.
 
 ## Effects (`fx`)
 
