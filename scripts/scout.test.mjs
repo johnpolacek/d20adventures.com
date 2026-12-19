@@ -1,3 +1,7 @@
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { execFileSync } from "node:child_process"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { parseRun, brief, recentUpdates } from "./scout.mjs"
@@ -54,4 +58,52 @@ test("recent update context includes credited creators and omits later articles"
   assert.equal(updates.length, 2)
   assert.ok(updates.every(update => update.date <= "2026-12-19"))
   assert.ok(updates[0].credits.some(([handle]) => handle === "@MengTo"))
+})
+
+test("done closes one pick and triggers exactly one fresh search, even on the same day", t => {
+  const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "scout-test-"))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  for (const dir of ["scripts", "content/updates", "docs", ".agents/skills/d20-scout"]) {
+    fs.mkdirSync(path.join(root, dir), { recursive: true })
+  }
+  const cli = path.join(root, "scripts/scout.mjs")
+  fs.copyFileSync(new URL("./scout.mjs", import.meta.url), cli)
+  fs.writeFileSync(path.join(root, "docs/evaluations.json"), '{"items":[]}')
+  fs.writeFileSync(path.join(root, ".agents/skills/d20-scout/x-prompt.md"), "")
+  const scout = (...args) => execFileSync(process.execPath, [cli, ...args], {
+    env: { PATH: root }, encoding: "utf8", stdio: "pipe"
+  })
+  const history = () => scout("history").match(/ scan /g)?.length ?? 0
+  const fakeSearch = (...names) => {
+    const results = names.map((name, i) => ({ ...lead, url: url(name, now - Date.now() + 60000 + i) }))
+    fs.writeFileSync(path.join(root, "grok"), "#!/bin/sh\ncat_output='" + log(results, names.length ? names : ["NoMatch"]) + "'\nprintf '%s' \"$cat_output\"\n", { mode: 0o700 })
+    return results
+  }
+  const [first, second] = fakeSearch("First", "Second")
+  assert.match(scout(), /@First/)
+  assert.match(scout("done"), /Recorded locally done .*First/)
+  assert.doesNotMatch(scout("latest"), /@First/)
+  assert.match(scout("latest"), /@Second.*#2/)
+  assert.throws(() => scout("done", "1"), /No matching open result/)
+  assert.equal(history(), 1)
+  const [third] = fakeSearch("Third")
+  const fresh = scout()
+  assert.match(fresh, /@Third.*#1[\s\S]*Still open from earlier[\s\S]*@Second/)
+  assert.doesNotMatch(fresh, /@First/)
+  assert.equal(scout(), fresh)
+  assert.equal(history(), 2)
+  assert.match(scout("done", "2"), /Recorded locally done .*Second/)
+  fs.writeFileSync(path.join(root, "grok"), "#!/bin/sh\nexit 1\n")
+  assert.throws(() => scout(), /Grok Fast failed/)
+  assert.equal(history(), 2)
+  fakeSearch()
+  assert.match(scout(), /@Third.*#1/)
+  assert.match(scout("done", third.url + "?s=20"), /Recorded locally done .*Third/)
+  assert.doesNotMatch(scout(), /@Third/)
+  assert.equal(history(), 4)
+  for (const [action, item] of [["replied", first], ["skipped", second]]) {
+    scout(action, item.url)
+    scout()
+  }
+  assert.equal(history(), 6)
 })

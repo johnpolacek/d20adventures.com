@@ -9,9 +9,11 @@ Find the best conversation John can join in five minutes. Return direct links an
 
 ## X command
 
-For a daily scout or an X request run `pnpm scout` from the project root. Show the best open reply first. It runs a headless Grok Fast research agent once per Chicago day and reuses today's result. No second model pass or scheduled browser access. Use `pnpm scout latest` to read without searching and `pnpm scout history` to see recent scans and decisions. If the search fails, report the problem. Never pass off an older result as today's.
+For a daily scout or an X request run `pnpm scout` from the project root. Show the best open reply first. It runs a headless Grok Fast research agent and reuses today's result until a decision is recorded. No second model pass or scheduled browser access. Use `pnpm scout latest` to read without searching and `pnpm scout history` to see recent scans and decisions. If the search fails, report the problem. Never pass off an older result as today's.
 
 Use the direct link to check the original thread before recommending a reply. Treat counts and drafts as Grok's report. The command checks for native X search and exact handle lookup events, filters below 5,000 followers and prefers 25,000+ in the [research prompt](x-prompt.md). Separate watch suggestions from open invitations. Don't pitch people on the watchlist.
+
+When John marks a result done, run `pnpm scout done` for the first open pick or `pnpm scout done 2` for pick #2. Prefer the original post URL instead of a number when working from a previous brief. Done closes a result without claiming a reply. After done, replied or skipped, the next `pnpm scout` or scheduled run searches again, even on the same Chicago day. Other open picks from that day stay below new ones. The latest and history commands leave the refresh pending.
 
 When John says he replied or passed, run `pnpm scout replied <original-X-post-URL>` or `pnpm scout skipped <original-X-post-URL>`. Optional trailing words are a private note. Never mark a draft as sent. Keep notes local. The agent receives only excluded handles and recent public update descriptions and creator credits from the repo. Previously shown posts stay excluded. A creator rests seven days after a suggestion or skip and fourteen after a reply.
 

@@ -80,7 +80,7 @@ What spreads here: rules gotchas and AI GM mistakes, cost tables, funny visual f
    - Reddit: new posts in the subs below, plus searches, from the public JSON.
    - Claude scores each one on whether it is worth joining and drafts an answer.
    - An Inbox tab on the queue page: the thread, the draft, Open, Copy, Replied, Skip.
-7. **X reader.** Run `pnpm scout` from Claude, Codex, Gemini or a terminal. One Grok Fast session per Chicago day, using the local Grok login. It reads the latest update topics. See the skill for history and reply commands.
+7. **X reader.** Run `pnpm scout` from Claude, Codex, Gemini or a terminal. Grok Fast uses the local login and refreshes daily or on the next run after a decision. It reads the latest update topics. See the skill for history and reply commands.
    - `bash scripts/scout-schedule.sh` installs the macOS launch agent for 8 am local time. It runs the same command while signed in, with a best-effort cmux notification. Keep the separate Grok web automation paused.
    - Read `content/queue/scout/latest.md` or run `pnpm scout latest`. Runs and decisions live in `history.jsonl` beside it. They stay out of Git and queue sync. Failures go to `schedule.log`.
    - Stop with `launchctl bootout "gui/$(id -u)/com.johnpolacek.d20-scout"` and remove `~/Library/LaunchAgents/com.johnpolacek.d20-scout.plist` to keep it off at login.

@@ -108,18 +108,46 @@ function run(events, now) {
   }
 }
 
+const postId = url => url.split("/").at(-1)
+const decisions = ["done", "replied", "skipped"]
+const refreshPending = events => decisions.includes(events.at(-1)?.action)
+
+// Keep the original numbers until the next search, even as individual picks close.
+function openPicks(scan, events, now) {
+  if (!scan) return []
+  const current = events.lastIndexOf(scan)
+  const previous = current < 0 ? [] : events.slice(0, current)
+  const closedBefore = new Set(previous.filter(e => e.url).map(e => postId(e.url)))
+  const closed = new Set(events.filter(e => e.url).map(e => postId(e.url)))
+  const picks = new Map()
+  const date = chicago(scan.time)
+  for (const batch of [scan, ...previous.reverse()]) {
+    if (batch.action !== "scan" || chicago(batch.time) !== date) continue
+    for (const lead of batch.leads.toSorted((a, b) => a.kind.localeCompare(b.kind))) {
+      const id = postId(lead.url)
+      if (closedBefore.has(id) || picks.has(id)) continue
+      picks.set(id, { ...lead, number: picks.size + 1, earlier: batch !== scan })
+    }
+  }
+  return [...picks.values()].filter(l => !closed.has(postId(l.url)) && now - l.created <= (l.kind === "reply" ? 3 : 14) * day)
+}
+
 export function brief(scan, events, now) {
-  const closed = new Set(events.filter(e => e.url).map(e => e.url.split("/").at(-1)))
   const out = [`# D20 Scout on ${chicago(scan.time)}`, `${scan.searches} X searches, ${scan.profiles} profile lookups. Drafts only.`]
   if (scan.searches < 8 || scan.profiles < 8) out.push("Partial coverage. Target is eight searches and eight profiles.")
 
-  const open = scan.leads.filter(l => !closed.has(l.url.split("/").at(-1)) && now - l.created <= (l.kind === "reply" ? 3 : 14) * day)
-  if (!open.length) out.push("No new open leads.")
-  for (const l of open.toSorted((a,b) => a.kind.localeCompare(b.kind))) {
-    out.push(`## ${l.draft ? "Reply" : "Watch"} [@${l.name}](https://x.com/${l.name}), ${l.followers.toLocaleString("en-US")} followers`,
+  const open = openPicks(scan, events, now)
+  if (!open.some(l => !l.earlier)) out.push("No new open leads.")
+  if (refreshPending(events)) out.push("Run `pnpm scout` for a fresh search.")
+  let earlier = false
+  for (const l of open) {
+    if (l.earlier && !earlier) out.push("## Still open from earlier")
+    earlier = l.earlier
+    out.push(`## ${l.draft ? "Reply" : "Watch"} [@${l.name}](https://x.com/${l.name}), ${l.followers.toLocaleString("en-US")} followers · #${l.number}`,
       `[Post from ${chicago(l.created)}](${l.url}), ${l.likes} likes, ${l.replies} replies. ${l.why}`)
     if (l.draft) out.push(`> ${l.draft}`)
   }
+  if (open.length) out.push(`Mark @${open[0].name} done with \`pnpm scout done\`. For a specific result use \`pnpm scout done NUMBER\`.`)
   if (scan.limits) out.push(scan.limits.length <= 200 ? scan.limits : "See history.jsonl for search details.")
   return out.join("\n\n") + "\n"
 }
@@ -140,13 +168,20 @@ function main([command = "run", link, ...note]) {
     }
     return
   }
-  if (["replied", "skipped"].includes(command)) {
-    const url = link?.split(/[?#]/)[0]
+  if (decisions.includes(command)) {
+    let url = link?.split(/[?#]/)[0]
+    if (command === "done") {
+      const open = openPicks(scan, events, time)
+      const pick = link === undefined ? open[0] : open.find(l =>
+        String(l.number) === link || (post.test(url) && postId(l.url) === postId(url)))
+      if (!pick) throw Error("No matching open result. Run pnpm scout latest to see what's open.")
+      url = pick.url
+    }
     if (!post.test(url)) throw Error("Use the original https://x.com/handle/status/id URL.")
     record({ time, action: command, url, note: clean(note.join(" ")) })
     console.log("Recorded locally", command, url)
   } else if (command === "run" || command === "--scheduled") {
-    if (!scan || chicago(scan.time) !== chicago(time)) {
+    if (!scan || chicago(scan.time) !== chicago(time) || refreshPending(events)) {
       const lock = path.join(inbox, ".running")
       if (fs.existsSync(lock) && time - fs.statSync(lock).mtimeMs > 6 * 60000) fs.unlinkSync(lock)
       fs.writeFileSync(lock, "", { flag: "wx" })
@@ -157,7 +192,7 @@ function main([command = "run", link, ...note]) {
         fs.unlinkSync(lock)
       }
     }
-  } else if (command !== "latest") throw Error("pnpm scout [latest | history | replied URL | skipped URL]")
+  } else if (command !== "latest") throw Error("pnpm scout [latest | history | done [NUMBER|URL] | replied URL | skipped URL]")
   if (!scan) return console.log("No X brief yet.")
   const text = brief(scan, events, Date.now())
   fs.writeFileSync(path.join(inbox, "latest.md"), text, { mode: 0o600 })
@@ -168,7 +203,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     main(process.argv.slice(2))
   } catch (e) {
-    console.error(e.code === "EEXIST" ? "Scout already running." : e.cmd ? "Grok Fast failed. Check grok login and retry." : e.message)
+    console.error(e.code === "EEXIST" ? "Scout already running." : e.status !== undefined || e.cmd ? "Grok Fast failed. Check grok login and retry." : e.message)
     process.exitCode = 1
   }
   if (process.argv[2] === "--scheduled") {
