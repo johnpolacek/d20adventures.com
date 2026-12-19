@@ -18,7 +18,7 @@ const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encodi
 // Read at run time, not imported, so esbuild cannot see them. scene-probes.json is omitted: bench suites never read it.
 const dataPaths = ["content/settings", "apps/desktop/scripts/playtest-plans.json", "apps/desktop/scripts/check-probes.json", "apps/desktop/scripts/bench/heroes"]
 // scene-judge.ts loads the adventure compiler through createRequire, which esbuild does not follow, so it is an entry too.
-const entries = [resolve(here, "playtest.ts"), resolve(here, "check-probe.ts"), resolve(root, "lib/wiki-adventures/local-runtime.ts")]
+const entries = [resolve(here, "playtest-sweep.ts"), resolve(here, "bench/results.ts"), resolve(here, "playtest.ts"), resolve(here, "check-probe.ts"), resolve(root, "lib/wiki-adventures/local-runtime.ts")]
 
 let cached: string[] | undefined
 /** The repo paths that make up the game, sorted. */

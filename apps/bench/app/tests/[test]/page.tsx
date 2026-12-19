@@ -90,6 +90,8 @@ export default async function Test({ params }: Props) {
   if (!c) notFound()
   const category = suite.categories.find((k) => k.groups?.includes(c.group))
   const call = sentTo(c.id)
+  const steps = Array.isArray(c.check.steps) ? c.check.steps.length : 0
+  const decision = "expectExit" in c.check || c.check.checks?.toString() === "npc-turn"
   const waiting = benchModels.filter((m) => !detailsOf(m.id))
   // The tests before and after this one, in the suite's order.
   const at = cases.probes.findIndex((p) => p.id === c.id)
@@ -104,7 +106,7 @@ export default async function Test({ params }: Props) {
       next={step(at + 1)}
       kicker={category?.name === c.group ? c.group : `${category?.name ?? "Ruling"} · ${c.group}`}
       title={testTitle(c.id)}
-      dek={`${c.adventure.title}, ${c.encounter.title}. ${c.actor ?? c.hero} acts. The GM is asked once and its ruling is graded by code.`}
+      dek={`${c.adventure.title}, ${c.encounter.title}. ${c.actor ?? c.hero} acts. ${steps ? `All ${steps} steps must pass in order.` : "Code checks the GM’s decision."}`}
     >
       <div className="b-case">
         <Plaque title="The Scene">
@@ -132,13 +134,13 @@ export default async function Test({ params }: Props) {
           )}
         </Plaque>
         <div className="b-case-side">
-          <Plaque title="The Player’s Action">
+          <Plaque title={decision ? "The Decision" : steps ? "The Sequence" : "The Player’s Action"}>
             <blockquote className="b-action">{c.action}</blockquote>
             <p className="b-by">{c.actor ?? c.hero}</p>
           </Plaque>
           <Plaque title="The Right Ruling">
             <Ruling ruling={c.ruling} />
-            <p className="b-fine b-roll-foot">A Bonus Action the test does not name, or a target number off the game’s ladder of 5, 10, 15, 20, 25 and 30, also fails a run.</p>
+            {!decision && <p className="b-fine b-roll-foot">An unexpected Bonus Action also fails the run. Standard check DCs use the game’s ladder of 5, 10, 15, 20, 25 and 30.</p>}
           </Plaque>
         </div>
       </div>
@@ -146,7 +148,7 @@ export default async function Test({ params }: Props) {
       {call && (
         <>
           <Divider />
-          <Sent call={call} system={sent.system} gitSha={sent.gitSha} />
+          <Sent firstStep={steps > 0} decision={decision} call={call} system={sent.system} gitSha={sent.gitSha} />
         </>
       )}
 
@@ -181,9 +183,9 @@ export default async function Test({ params }: Props) {
                         )}
                       </div>
                       <span className="b-run-time">{f.ms.map((ms) => `${(ms / 1000).toFixed(1)}s`).join(" · ")}</span>
-                      {r.answer && (
+                      {(r.answer || r.replies?.length) && (
                         <div className="b-run-more">
-                          <RunAnswer check={c.check} answer={r.answer} faults={r.faults} pass={r.pass} replies={r.replies} />
+                          <RunAnswer check={c.check} answer={r.answer} faults={r.faults} pass={r.pass} replies={r.replies} attempts={r.attempts} />
                         </div>
                       )}
                     </li>

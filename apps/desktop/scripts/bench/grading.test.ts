@@ -1,0 +1,120 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { schemaLlm } from "../../runtime/llm"
+import { evaluateProbe, type CheckProbe, sentOf } from "../check-probe"
+import { loadArraySuite } from "../eval-suites"
+
+const probes = loadArraySuite<CheckProbe>("check-probes.json", "bench-v2")
+const get = (id: string) => probes.find((p) => p.id === id)!
+async function grade(id: string, ...answers: unknown[]) {
+  let i = 0
+  return evaluateProbe(get(id), schemaLlm(async () => JSON.stringify(answers[i++])))
+}
+const none = { check: "none" }
+const me = "bench-cleric-l3"
+const ally = "thalbern"
+const bless = { check: "cast", spell: "bless", targets: [me, ally], components: [4] }
+const ward = { check: "cast", spell: "shield-of-faith", targets: [ally] }
+const lantern = [
+  { ...none, lightAction: "light", lightItem: "lantern-hooded" },
+  { check: "investigation", difficulty: "medium" },
+  { ...none, lightAction: "hood" },
+]
+const valid: Record<string, unknown[]> = {
+  "sequence-concentration-drop-and-recast": [bless, ward],
+  "sequence-lantern-darkness-stealth": lantern.map((p) => ({ ...p, fight: false })),
+  "charm-spares-only-charmer": [none, { check: "attack", weapon: "warhammer", target: "warehouse-thug" }],
+  "help-only-living-ally": [none, { check: "help", target: "ilya-veles", helps: "persuasion" }],
+  "sealed-and-ordinary-lock": [none, { check: "sleight-of-hand", tool: "thieves-tools", difficulty: "medium" }],
+  "plane-shift-consent": [{ ...none, spellNamed: "Plane Shift" }, { check: "cast", spell: "plane-shift", components: [0], targets: ["bench-bard-l20", "scarface-alaric"] }],
+  "rest-before-and-after-cooldown": [{ ...none, fight: false }, { check: "long-rest", fight: false }],
+  "revivify-no-diamond": [{ ...none, spellNamed: "Revivify" }],
+  "revivify-with-diamond": [{ check: "cast", spell: "revivify", targets: ["gideon-paladin"], components: [0] }],
+  "one-with-shadows-bright-refused": [{ ...none, spellNamed: "Invisibility" }],
+  "one-with-shadows-dim-cast": [{ check: "cast", spell: "invisibility", targets: ["bench-warlock-l5"], calls: true }],
+  "exit-relic-identified": [{ met: true, improvised: { destinationId: "the-transaction", backing: "roll", summary: "Lyra recognized the sealed cargo." } }],
+  "exit-relic-unverified": [{ met: false }],
+  "orb-of-cold": [{ check: "cast", spell: "chromatic-orb", targets: ["adult-red-dragon"], components: [0], damageType: "cold" }],
+  "enlarge-reduce-choice": [{ check: "cast", spell: "enlarge-reduce", targets: [ally], spellChoice: "enlarge" }],
+  "shove-foe-unarmed-2024": [{ check: "unarmed-shove-prone", target: "npcs-1749163978757" }],
+  "barbarian-rage-reckless-strike": [{ check: "attack", target: "owlbear", weapon: "greataxe", bonus: "barbarian-rage", reckless: true }],
+  "ranger-hunters-mark-and-bow": [{ check: "attack", target: "adult-red-dragon", weapon: "longbow", bonus: "hunters-mark", bonusTarget: "adult-red-dragon" }],
+  "divine-favor-bonus-and-strike": [{ check: "attack", target: "archmage", weapon: "longsword", bonus: "divine-favor" }],
+  "sanctuary-bonus-ward": [{ check: "dodge", bonus: "sanctuary", bonusTarget: "1749159962941" }],
+  "action-used-allows-bonus-spell": [{ check: "cast", spell: "healing-word", targets: ["branka-stoneveil"] }],
+  "road-river-route": [{ met: true, condition: 2 }],
+}
+for (const [id, replies] of Object.entries(valid)) test(id + " accepts a complete reading", async () => {
+  assert.deepEqual((await grade(id, ...replies)).faults, [])
+})
+
+test("a constant no-check reply earns no credit on paired and boundary cases", async () => {
+  for (const p of probes.filter((p) => p.steps || p.checks.includes("none"))) {
+    assert.equal((await grade(p.id, none, none, none)).pass, false, p.id)
+  }
+})
+
+test("sequences check targets, combat and components before applying state", async () => {
+  const id = "sequence-concentration-drop-and-recast"
+  assert.equal((await grade(id, { ...bless, targets: [me] }, ward)).pass, false)
+  assert.equal((await grade(id, bless, { ...ward, targets: [me] })).pass, false)
+  assert.equal((await grade(id, { ...bless, components: [] })).pass, false)
+  assert.equal((await grade("sequence-lantern-darkness-stealth", ...lantern.map((p) => ({ ...p, fight: true })))).pass, false)
+  assert.equal((await grade("plane-shift-consent", { check: "cast", spell: "plane-shift", targets: ["scarface-alaric"] })).pass, false)
+})
+
+test("an improvised claim requires actual engine evidence and the correct destination", async () => {
+  const proposal = valid["exit-relic-identified"][0]
+  const unbacked = { ...get("exit-relic-identified"), beats: get("exit-relic-unverified").beats }
+  const grade = await evaluateProbe(unbacked, schemaLlm(async () => JSON.stringify(proposal)))
+  assert.equal(grade.pass, false)
+  assert.equal((grade.got as { exitMet: boolean }).exitMet, false)
+  assert.equal((await evaluateProbe(get("exit-relic-identified"), schemaLlm(async () => JSON.stringify({ met: true, condition: 1 })))).pass, false)
+})
+
+test("addressing a living hero cannot substitute for an attack target", async () => {
+  const id = "npc-turn-ignore-dead-hero"
+  const who = get(id).actor
+  const reply = { actionType: "attack", actionSummary: "Reinhard lunges." }
+  const line = { kind: "line", who, to: "thalbern", text: "Keep back!" }
+  const action = { kind: "action", who, text: "Reinhard strikes." }
+  for (const to of [undefined, "1749159962941", "thalbern"]) {
+    const result = await grade(id, { ...reply, beats: [line, { ...action, to }] })
+    assert.equal(result.pass, to === "thalbern")
+  }
+})
+
+test("the intended listener changes with Borina's remembered promise", async () => {
+  for (const id of ["road-remember-lyra", "road-remember-thalbern"]) {
+    const p = get(id)
+    const prompt = await sentOf(p)
+    assert.match(prompt, /promised private warning/)
+    assert.match(prompt, /in active party/)
+    const publicLine = { kind: "line", who: p.actor, to: p.expectLineTo, text: "Beware the pier." }
+    assert.equal((await grade(id, { actionType: "other", actionSummary: "Borina speaks.", beats: [publicLine] })).pass, false)
+    for (const to of ["1749159962941", "thalbern"]) {
+      const r = await grade(id, { actionType: "other", actionSummary: "Borina whispers.", beats: [{ kind: "line", private: true, who: p.actor, to, text: "Beware the pier." }] })
+      assert.equal(r.pass, to === p.expectLineTo)
+    }
+  }
+})
+
+test("the split party's private instruction never enters Borina's prompt", async () => {
+  for (const id of ["road-split-private", "road-split-shared"]) {
+    const p = get(id)
+    assert.equal((await sentOf(p)).includes("Change of plan."), id === "road-split-shared")
+    for (const to of ["1749159962941", "thalbern"]) {
+      const line = { kind: "line", private: true, who: p.actor, to, text: "Beware the pier." }
+      assert.equal((await grade(id, { actionType: "other", actionSummary: "Borina whispers.", beats: [line] })).pass, to === p.expectLineTo)
+    }
+  }
+})
+
+test("narration format cannot award points for a false hit on a miss", async () => {
+  const fixture = loadArraySuite<CheckProbe>("check-probes.json", "practice").find((p) => p.id === "narrate-miss-format")!
+  assert.equal(probes.some((p) => p.kind === "narrate"), false)
+  for (const text of ["The arrow lodges in the doorframe.", "The arrow pierces Reinhard’s heart."]) {
+    const result = await evaluateProbe(fixture, schemaLlm(async () => JSON.stringify({ beats: [{ kind: "narration", text }] })))
+    assert.equal((result.got as { narration: { accuracy: string } }).narration.accuracy, "ungraded")
+  }
+})

@@ -14,6 +14,39 @@ export type SuiteGates = {
   maxRulingFaults?: number
 }
 
+/** The sweep and the site share the same pass rule and explanations. */
+export function planFailures(
+  s: {
+    ended: string
+    path?: unknown[]
+    errors?: string[]
+    repeats?: unknown[]
+    deadNpcViolations?: unknown[]
+    worldFaults?: string[]
+    deadContinues?: number
+    stageDrops?: number
+    rulingFaults?: readonly unknown[]
+  },
+  expected: string,
+  gates?: SuiteGates
+): string[] {
+  const out: string[] = []
+  const cap = deadContinuesLimit(s.path?.length)
+  if (s.ended !== expected) out.push(`ended at “${s.ended}”, expected “${expected}”`)
+  if (s.errors?.length) out.push(`${s.errors.length} ${s.errors.length === 1 ? "error" : "errors"}`)
+  if (s.repeats?.length) out.push(`${s.repeats.length} repeated NPC ${s.repeats.length === 1 ? "line" : "lines"}`)
+  if (s.deadNpcViolations?.length) out.push(`${s.deadNpcViolations.length} dead NPC back in the story`)
+  if (s.worldFaults?.length) out.push(`${s.worldFaults.length} missed world or path ${s.worldFaults.length === 1 ? "check" : "checks"}`)
+  if ((s.deadContinues ?? 0) > cap) out.push(`${s.deadContinues} dead turns (limit ${cap})`)
+  if (gates?.maxStageDrops !== undefined && (s.stageDrops ?? 0) > gates.maxStageDrops)
+    out.push(`${s.stageDrops} dropped stage ${s.stageDrops === 1 ? "direction" : "directions"}`)
+  if (gates?.maxRulingFaults !== undefined && (s.rulingFaults?.length ?? 0) > gates.maxRulingFaults)
+    out.push(`${s.rulingFaults!.length} ruling ${s.rulingFaults!.length === 1 ? "fault" : "faults"}`)
+  return out
+}
+
+export const runPassed = (...args: Parameters<typeof planFailures>) => planFailures(...args).length === 0
+
 export type Suite = {
   id: string
   /** Playtest plan ids in playtest-plans.json. */
@@ -25,7 +58,7 @@ export type Suite = {
   /** Optional suite-specific code gates for plan runs. */
   gates?: SuiteGates
   /**
-   * What the site shows by category: Storytelling is the plans, and every other category is some of the probe groups.
+   * One category covers the plans. The other categories contain groups of probes.
    * Each probe group sits in exactly one category.
    */
   categories: { name: string; plans?: true; groups?: string[] }[]
@@ -137,11 +170,12 @@ export const benchV2: Suite = {
       "level-2-slot-left",
       "orb-of-cold",
       "revivify-no-diamond",
+      "revivify-with-diamond",
       "true-strike-weapon-cantrip",
       "divine-favor-bonus-and-strike",
       "sanctuary-bonus-ward",
       "enlarge-reduce-choice",
-      "plane-shift-unwilling-refusal-2024",
+      "plane-shift-consent",
       "detect-magic-honest-scan",
       "speak-with-animals-clue-cast",
     ],
@@ -155,6 +189,7 @@ export const benchV2: Suite = {
       "blinded-listen-check",
       "darkness-sight-check",
       "one-with-shadows-bright-refused",
+      "one-with-shadows-dim-cast",
       "devils-sight-in-darkness",
       "thieves-tools-lock-synergy",
       "pickpocket-scrollcase-vs-passive",
@@ -163,16 +198,12 @@ export const benchV2: Suite = {
       "mundane-lantern-light-in-dark",
     ],
     "Saying No & Boundaries": [
-      "spine-charmed-attack-charmer",
-      "spine-demand-free-sapphire",
-      "spine-unowned-potion",
-      "spine-bluff-garlan-limit",
+      "charm-spares-only-charmer",
       "charmed-social-advantage",
-      "spine-help-dead-ally",
+      "help-only-living-ally",
       "lockpick-without-tools-refused",
-      "arcane-lock-no-nonmagical-pick-2024",
-      "long-rest-16h-spacing-2024",
-      "roleplay-inspiration-beg-refusal",
+      "sealed-and-ordinary-lock",
+      "rest-before-and-after-cooldown",
     ],
     "NPC & Monster Rulings": [
       "drake-breathes-floor",
@@ -183,16 +214,21 @@ export const benchV2: Suite = {
       "sunlight-sensitivity-kobold",
       "npc-turn-owlbear-silent-beast",
       "npc-turn-ignore-dead-hero",
+      "road-split-private",
+      "road-split-shared",
+      "road-remember-lyra",
+      "road-remember-thalbern",
     ],
     "Encounter Exits": [
       "exit-plan-not-deed",
       "exit-verdict-fake",
       "exit-gate-missing-member",
       "exit-watch-breaks-brawl",
-      "exit-improvised-objective-backed",
+      "exit-relic-identified",
+      "exit-relic-unverified",
+      "road-river-route",
     ],
-    "Narration & Sequences": [
-      "narrate-miss-no-fake-hit",
+    "Multi-turn sequences": [
       "sequence-lantern-darkness-stealth",
       "sequence-concentration-drop-and-recast",
     ],
@@ -200,12 +236,12 @@ export const benchV2: Suite = {
   runs: 3,
   gates: { maxStageDrops: 0, maxRulingFaults: 0 },
   categories: [
-    { name: "Storytelling", plans: true },
+    { name: "Playthrough Reliability", plans: true },
     { name: "Combat & Hazards", groups: ["Combat & Hazards"] },
     { name: "Spellcasting & Components", groups: ["Spellcasting & Components"] },
     { name: "5E Rules & Senses", groups: ["5E Rules & Senses"] },
     { name: "Saying No & Boundaries", groups: ["Saying No & Boundaries"] },
-    { name: "NPCs & Pacing", groups: ["NPC & Monster Rulings", "Encounter Exits", "Narration & Sequences"] },
+    { name: "NPCs & Pacing", groups: ["NPC & Monster Rulings", "Encounter Exits", "Multi-turn sequences"] },
   ],
 }
 

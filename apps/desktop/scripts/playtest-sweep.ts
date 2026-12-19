@@ -233,13 +233,13 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       const kept = recorded(join(dir, "adventure.sqlite"))
       const repeats = kept.turns && !ends[plan]?.then ? repeatsOf(kept.turns) : (s.repeats ?? [])
       card.repeats += repeats.length
-      const worldFaults = kept.hasSave && ends[plan]?.expectWorld ? checkExpectWorld(kept.worldState, ends[plan].expectWorld) : (s.worldFaults ?? [])
+      const worldFaults = kept.hasSave && ends[plan]?.expectWorld ? checkExpectWorld(kept.worldState, ends[plan].expectWorld, kept.turns) : (s.worldFaults ?? [])
+      if (gates?.maxRulingFaults !== undefined && !kept.turns?.length) worldFaults.push("No saved turns to verify rulings")
       card.worldFaults += worldFaults.length
       const adjudication = adjudicatePlaytest(kept.turns ?? [], {
         worldFaults,
-        pcLineHijacks: s.pcLineHijacks,
-        stageDrops: s.stageDrops,
-        gateStageDrops: gates?.maxStageDrops === 0,
+        // The stage gate is independent. Discarded PC dialogue remains telemetry.
+        pcLineHijacks: gates ? undefined : s.pcLineHijacks,
       })
       card.rulingFaults += adjudication.rulingFaultCount
       card.errors += s.errors?.length ?? 0
@@ -288,7 +288,9 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
           ? new Set(stamps.map((x) => String(canonicalGame(x.gameVersion)))).size > 1
           : new Set(stamps.map((x) => String(x[k]))).size > 1
     // Commits may differ when the game did not: a run's game version is what must match (game-version.ts).
-    const mixed = (["provider", "askedModel", "cliVersion", "gameVersion", "gameDirty", "suite"] as const).filter(differ)
+    const mixed: string[] = (["provider", "askedModel", "cliVersion", "gameVersion", "gameDirty", "suite"] as const).filter(differ)
+    if (gates && stamps.length !== plans.length * runs) mixed.push("missing stamp")
+    if (gates && (differ("resolvedModel") || differ("effort"))) mixed.push("resolved model or effort")
     const commits = [...new Set(stamps.map((x) => x.gitSha))]
     card.stamp = {
       ...stamps[0],

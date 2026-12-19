@@ -43,20 +43,25 @@ export default async function Model({ params }: Props) {
   const tokens = tokensPerTask(row)
   const stamp = row.stamps[0]
   const figures: [string, string, string][] = [
-    ["GM Intelligence", String(Math.round(score(row))), "of 100 (per-run pass rate)"],
+    ["GM Intelligence", String(score(row)), "of 100 (per-run pass rate)"],
     [
       "Playthroughs",
       row.plans.totalRuns !== undefined ? `${row.plans.passedRuns} of ${row.plans.totalRuns}` : `${row.plans.everyTime} of ${row.plans.total}`,
       `${row.plans.everyTime} every run, ${row.plans.flaky} on some, ${row.plans.alwaysWrong} never`,
     ],
     [
-      "Rulings",
+      "Ruling accuracy",
       row.probes.totalRuns !== undefined ? `${row.probes.passedRuns} of ${row.probes.totalRuns}` : `${row.probes.everyTime} of ${row.probes.total}`,
       `${row.probes.everyTime} every run, ${row.probes.flaky} on some, ${row.probes.alwaysWrong} never`,
     ],
     ["Time per Task", `${(row.taskMedianMs / 1000).toFixed(1)}s`, `median, ${(row.taskP95Ms / 1000).toFixed(1)}s at the 95th percentile`],
     ["Cost per Task", cost == null ? "–" : `${(cost * 100).toFixed(1)}¢`, tokens == null ? "tokens not reported" : `${tokens.toLocaleString("en-US")} tokens a task`],
-    ["Valid on the First Try", `${row.schema.firstTry} of ${row.schema.total}`, "structured answers"],
+    [
+      "Valid on the First Try",
+      `${row.schema.firstTry} of ${row.schema.total}`,
+      row.schema.recovered === undefined ? "structured answers" :
+        `${row.schema.total + row.schema.recovered + row.schema.exhausted!} attempts, ${row.schema.recovered} fixed on retry, ${row.schema.exhausted} failed twice`,
+    ],
   ]
   return (
     <Sheet
@@ -95,7 +100,7 @@ export default async function Model({ params }: Props) {
                       </td>
                       <td className="b-list-runs">
                         {runs.map((r, i) => (
-                          <Link key={i} href={href.run(id, m.id, i + 1)} prefetch={false} className={r.pass ? "is-pass" : "is-fail"} title={r.pass ? "Passed" : `Failed on ${failures(r).join(" and ")}`}>
+                          <Link key={i} href={href.run(id, m.id, i + 1)} prefetch={false} className={r.pass ? "is-pass" : "is-fail"} title={r.pass ? "Passed" : `Failed on ${failures(r, id).join(" and ")}`}>
                             Run {i + 1}
                           </Link>
                         ))}

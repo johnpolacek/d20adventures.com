@@ -5,8 +5,9 @@ import { join } from "node:path"
 import { test } from "node:test"
 import { benchModels, benchV1, benchV2, categoryScore, priceSchema, probeIds, score } from "@d20/bench"
 import type { TurnRecord } from "@d20/gm-core"
-import { repeatsOf, runPassed } from "../eval-reliability"
-import { agree, merge, modelDetails, modelResult } from "./results"
+import { checkExpectWorld, repeatsOf, runPassed } from "../eval-reliability"
+import { meter, sumMetered } from "../run-stamp"
+import { agree, merge, modelDetails, modelResult, probeTaskTimes } from "./results"
 
 const sha = "0123456789abcdef0123456789abcdef01234567"
 const game = "0123456789ab"
@@ -27,22 +28,22 @@ const stamp = (over: Record<string, unknown> = {}) => ({
 const metered = { calls: 10, reported: 10, tokens: { input: 1000, output: 200, cacheRead: 0, cacheWrite: 0 }, schema: { firstTry: 9, total: 10 }, models: ["claude-haiku-5-5"], efforts: ["medium"] }
 
 // A sweep and probe file as playtest-sweep and check-probe write them: the first plan and probe wrong once.
-function fixture(card: Record<string, unknown> = {}, probes: Record<string, unknown> = {}) {
+function fixture(card: Record<string, unknown> = {}, probes: Record<string, unknown> = {}, suite = benchV1) {
   const dir = mkdtempSync(join(tmpdir(), "bench-results-"))
   for (let r = 1; r <= 3; r++)
-    for (const plan of benchV1.plans) {
+    for (const plan of suite.plans) {
       mkdirSync(join(dir, `run${r}`, plan), { recursive: true })
       writeFileSync(join(dir, `run${r}`, plan, "summary.json"), JSON.stringify({ plan, ended: "completed", taskMs: [1000 * r, 2000 * r], deadContinues: 1, path: [{ encounter: "broken-silence", rounds: 1 }] }))
       writeFileSync(join(dir, `run${r}`, plan, "log.txt"), ">> start [0.0s, 1 beats]\n\n=== TURN 1 broken-silence\n[narration:intro] A sharp crack breaks the hush. @treeLine\n   (hero 100% health)\n>> continue [3.3s, 0 beats]\n")
     }
   // The first plan fails its first run, as the scorecard's tallies say.
-  const planCount = benchV1.plans.length
-  const each = benchV1.plans.flatMap((plan, i) => [1, 2, 3].map((run) => ({ plan, run, ended: "completed", pass: !(i === 0 && run === 1), minutes: 2, deadNpcViolations: [] })))
+  const planCount = suite.plans.length
+  const each = suite.plans.flatMap((plan, i) => [1, 2, 3].map((run) => ({ plan, run, ended: "completed", pass: !(i === 0 && run === 1), minutes: 2, deadNpcViolations: [] })))
   writeFileSync(
     join(dir, "scorecard.json"),
-    JSON.stringify({ label: "t", suite: "bench-v1", runs: 3, plans: benchV1.plans, everyTime: planCount - 1, flaky: 1, alwaysFail: 0, deadContinues: 1, repeats: 0, errors: 0, pcLineHijacks: 2, deadNpcViolations: 0, stageDrops: 3, stamp: stamp(), metered, each, ...card })
+    JSON.stringify({ label: "t", suite: suite.id, runs: 3, plans: suite.plans, everyTime: planCount - 1, flaky: 1, alwaysFail: 0, deadContinues: 1, repeats: 0, errors: 0, pcLineHijacks: 2, deadNpcViolations: 0, stageDrops: 3, stamp: stamp({ suite: suite.id }), metered, each, ...card })
   )
-  const ids = probeIds(benchV1)
+  const ids = probeIds(suite)
   // The first probe is wrong on its second run, and each run keeps its own ruling.
   const list = ids.map((id, i) => ({
     id,
@@ -50,7 +51,7 @@ function fixture(card: Record<string, unknown> = {}, probes: Record<string, unkn
     runs: 3,
     each: [{ ms: [500, 500] }, { ms: [1500] }, { ms: [2000] }].map((e, r) => ({ ...e, pass: !(i === 0 && r === 1), faults: i === 0 && r === 1 ? ["check none, wanted perception"] : [], ruling: i === 0 && r === 1 ? "no roll" : "Perception DC 10, bonus 3" })),
   }))
-  writeFileSync(join(dir, "probes.json"), JSON.stringify({ suite: "bench-v1", runs: 3, stamp: stamp(), metered, probes: list, ...probes }))
+  writeFileSync(join(dir, "probes.json"), JSON.stringify({ suite: suite.id, runs: 3, stamp: stamp({ suite: suite.id }), metered, probes: list, ...probes }))
   return { card: join(dir, "scorecard.json"), probes: join(dir, "probes.json") }
 }
 
@@ -214,4 +215,58 @@ test("runPassed enforces bench-v2 stageDrops gate without changing bench-v1", ()
   assert.equal(runPassed(base, "completed", benchV1.gates), true)
   assert.equal(runPassed(base, "completed", benchV2.gates), false)
   assert.equal(runPassed({ ...base, stageDrops: 0 }, "completed", benchV2.gates), true)
+})
+
+test("a sequence retries one task, then records a separate task", () => {
+  const attempts = [{ step: 1, attempt: 0 }, { step: 1, attempt: 1 }, { step: 2, attempt: 0 }]
+  assert.deepEqual(probeTaskTimes({ attempts, ms: [400, 200, 700] }), [600, 700])
+  assert.deepEqual(probeTaskTimes({ ms: [400, 200] }), [600])
+})
+
+test("reaching the end cannot substitute for visiting the requested branch", () => {
+  const want = { visited: ["the-disturbance"] }
+  assert.equal(checkExpectWorld({}, want, [{ encounterId: "the-fake" }]).length, 1)
+  assert.deepEqual(checkExpectWorld({}, want, [{ encounterId: "the-disturbance" }]), [])
+})
+
+test("v2 exports proof and rejects mixed, incomplete or interrupted runs", () => {
+  const f = fixture({}, {}, benchV2)
+  const card = JSON.parse(readFileSync(f.card, "utf8"))
+  const probes = JSON.parse(readFileSync(f.probes, "utf8"))
+  const fault = { kind: "invalid-roll-range", turn: 4, encounterId: "square", detail: "Rolled 25" }
+  for (const e of card.each) e.adjudication = { checkedTurns: 5, rulingFaults: e.pass ? [] : [fault] }
+  for (const p of probes.probes) for (const e of p.each) {
+    e.attempts = e.ms.map((_: number, attempt: number) => ({ step: 1, attempt }))
+    e.replies = e.ms.map(() => ({}))
+  }
+  const readRow = () => {
+    writeFileSync(f.card, JSON.stringify(card))
+    writeFileSync(f.probes, JSON.stringify(probes))
+    return modelResult("claude-haiku", f.card, f.probes).row
+  }
+  const row = readRow()
+  assert.equal(row.faults.rulingFaults, 1)
+  const details = modelDetails(row.id, f.card, f.probes)
+  agree(row, details)
+  assert.deepEqual(details.plans[benchV2.plans[0]][0].rulingFaults, [fault])
+  assert.deepEqual(details.probes[probes.probes[0].id][0].attempts, probes.probes[0].each[0].attempts)
+  probes.stamp.resolvedModel = "another"
+  assert.throws(readRow, /resolved model/)
+  probes.stamp.resolvedModel = card.stamp.resolvedModel
+  probes.probes[0].each[0].faults = ["eval cap reached"]
+  assert.throws(readRow, /budget/)
+  probes.probes[0].each.pop()
+  assert.throws(readRow, /incomplete/)
+  card.each[0] = card.each[1]
+  assert.throws(readRow, /duplicate plan/)
+})
+
+test("each schema outcome counts once and retry totals survive a sweep", () => {
+  const a = meter()
+  a.onSchema(true)
+  a.onSchema(false, "recovered")
+  const b = meter()
+  b.onSchema(false, "exhausted")
+  assert.deepEqual(a.report().schema, { firstTry: 1, total: 2, recovered: 1, exhausted: 0 })
+  assert.deepEqual(sumMetered([a.report(), b.report()]).schema, { firstTry: 1, total: 3, recovered: 1, exhausted: 1 })
 })

@@ -167,7 +167,7 @@ export default async function VersionSnapshotPage({ params }: Props) {
       <Plaque title="Pass Rules & Model Stamps">
         <ul>
           <li>
-            Playthroughs must reach their authored ending with 0 errors, 0 repeated NPC lines, 0 dead-NPC resurrections, and at most{" "}
+            Playthroughs must reach the required checkpoint or ending with 0 errors, 0 repeated NPC lines, 0 dead-NPC resurrections, and at most{" "}
             {DEAD_CONTINUES_PER_ENCOUNTER} stalled turns per encounter (minimum {MAX_DEAD_CONTINUES}).
           </li>
           {suite.gates?.maxStageDrops !== undefined && (
@@ -176,7 +176,8 @@ export default async function VersionSnapshotPage({ params }: Props) {
               run.
             </li>
           )}
-          <li>Every declared world-state assertion holds (flags, NPC attitudes, faction standing).</li>
+          {suite.gates?.maxRulingFaults !== undefined && <li>At most {suite.gates.maxRulingFaults} ruling faults per run.</li>}
+          <li>All required encounters and world facts verified.</li>
         </ul>
         {!results.sample && results.models.length > 0 && (
           <>

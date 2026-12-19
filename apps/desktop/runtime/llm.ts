@@ -43,7 +43,7 @@ export function limiter(max: number) {
 // `effort` overrides the app's effort, for evals that compare levels. `onCall` hears each answered call's time, tokens,
 // and the model and effort the CLI reports it ran. `onSchema` hears whether each structured answer passed on its first try.
 export type CallMeter = (call: { ms: number; usage?: Tokens; model?: string; effort?: string }) => void
-export type SchemaMeter = (firstTry: boolean) => void
+export type SchemaMeter = (firstTry: boolean, retry?: "recovered" | "exhausted") => void
 
 // A run's live cap: `D20_EVAL_CAP` ("tokens=2000000,calls=500") over `D20_EVAL_SPEND`, a file every process of the run
 // adds each call to. A call past the cap is refused before it is sent. A provider that reports no tokens is capped by
@@ -198,7 +198,7 @@ function trace(file: string, prompt: string, ms: number, usage?: Tokens, model?:
 }
 
 // Each reply the model sent to a schema call, as text, with its attempt: 0, or 1 for the one that corrects it.
-export type ReplyMeter = (text: string, attempt: number) => void
+export type ReplyMeter = (text: string, attempt: number, prompt: string) => void
 
 export function schemaLlm(
   ask: (prompt: string, options?: AskOptions) => Promise<string>,
@@ -224,7 +224,7 @@ export function schemaLlm(
         const text = await ask(`${system ?? ""}\n${prompt}\nReturn only a JSON value matching this schema:\n${JSON.stringify(jsonSchema)}${correction}`, {
           jsonSchema: jsonSchema as Record<string, unknown>,
         })
-        onReply?.(text, attempt)
+        onReply?.(text, attempt, prompt)
         try {
           const candidates = extractJsonCandidates(text)
           if (!candidates.length) throw new SyntaxError("Response did not contain valid JSON.")
@@ -234,7 +234,7 @@ export function schemaLlm(
               const parsed = effective.parse(value)
               if (advancement) validatePatch?.(desktopPatchSchema.parse((parsed as { adventurePatch?: unknown }).adventurePatch ?? {}))
               const object = schema.parse(parsed)
-              onSchema?.(attempt === 0)
+              onSchema?.(attempt === 0, attempt ? "recovered" : undefined)
               return { object }
             } catch (candidateError) {
               lastValidationError ??= candidateError
@@ -242,8 +242,10 @@ export function schemaLlm(
           }
           throw lastValidationError
         } catch (error) {
-          if (attempt === 0) onSchema?.(false)
-          if (attempt === 1) throw new Error("The GM returned an invalid response twice. Your saved progress is intact. Retry the action.")
+          if (attempt === 1) {
+            onSchema?.(false, "exhausted")
+            throw new Error("The GM returned an invalid response twice. Your saved progress is intact. Retry the action.")
+          }
           // Each call is a new conversation, so the answer that failed is quoted for the model to correct.
           correction = `\nYour previous response was:\n${text.slice(0, 6000)}\nIt failed validation: ${String(error).slice(0, 1800)}. Correct it.`
         }

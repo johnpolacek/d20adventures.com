@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { benchModels } from "./models"
-import type { Tally } from "./results"
+import { score, type Tally } from "./results"
 import { probeIds, suites } from "./suite"
 
 // The proof behind a score: what each test asks, and what every run of it did. The site builds a page for each model,
@@ -93,7 +93,8 @@ export const probeRunSchema = z.object({
   ruling: z.string().nullable(),
   /** The structured ruling the engine read from the model, with its Bonus Action and any move. Null where none was kept. */
   answer: z.record(z.string(), z.unknown()).nullable().optional(),
-  /** What the model sent back, as JSON where it parsed: one reply, or two where the first failed the schema. */
+  /** Parallel to replies. A step starts at one, a schema attempt at zero. */
+  attempts: z.array(z.object({ step: z.number().int().positive(), attempt: z.number().int().nonnegative(), prompt: z.string().optional() })).optional(),
   replies: z.array(z.unknown()).min(1).optional(),
   ms: z.number().nonnegative(),
 })
@@ -142,6 +143,8 @@ export const planRunSchema = z.object({
   worldFaults: z.array(z.string()),
   pcLineHijacks: z.number().int().nonnegative(),
   stageDrops: z.number().int().nonnegative(),
+  stageDropDetails: z.array(z.string()).optional(),
+  rulingFaults: z.array(z.object({ kind: z.string(), turn: z.number(), encounterId: z.string(), detail: z.string() })).optional(),
   /** What the game ruled out of a hero's move: a spell they do not know, an attack out of reach. */
   rulings: z.array(z.object({ turn: z.number(), who: z.string(), name: z.string(), text: z.string() })),
   transcript: z.array(transcriptEntrySchema),
@@ -160,6 +163,12 @@ export const detailsSchema = z
     const suite = suites[d.suite]
     if (!suite) return ctx.addIssue({ code: "custom", path: ["suite"], message: `unknown suite ${d.suite}` })
     if (!benchModels.some((b) => b.id === d.model)) ctx.addIssue({ code: "custom", path: ["model"], message: `unknown model ${d.model}` })
+    for (const [id, runs] of Object.entries(d.probes)) {
+      for (const [i, run] of runs.entries()) {
+        if (run.attempts && run.attempts.length !== (run.replies?.length ?? 0))
+          ctx.addIssue({ code: "custom", path: ["probes", id, i], message: "attempts must match replies" })
+      }
+    }
     const whole = (have: string[], want: string[]) => have.length === want.length && want.every((id) => have.includes(id))
     if (!whole(Object.keys(d.plans), suite.plans)) ctx.addIssue({ code: "custom", path: ["plans"], message: `not ${suite.id}'s plans` })
     if (!whole(Object.keys(d.probes), probeIds(suite))) ctx.addIssue({ code: "custom", path: ["probes"], message: `not ${suite.id}'s probes` })
@@ -180,4 +189,62 @@ export function tallyOfRuns(cases: { pass: boolean }[][]): Tally {
   const totalRuns = cases.reduce((n, runs) => n + runs.length, 0)
   const passedRuns = cases.reduce((n, runs) => n + runs.filter((r) => r.pass).length, 0)
   return { total: cases.length, everyTime, flaky: cases.length - everyTime - alwaysWrong, alwaysWrong, passedRuns, totalRuns }
+}
+
+type Outcomes = Record<string, { pass: boolean }[]>
+type PanelRow = { model: string; plans: Outcomes; probes: Outcomes }
+
+/** Drop the same plan, including all its repeats, for every model. Tied scores share a rank. */
+export function planSensitivity(panel: PanelRow[]) {
+  const plans = Object.keys(panel[0]?.plans ?? {})
+  if (plans.length < 2) return []
+  const rows = panel.map((model) => {
+    const probes = tallyOfRuns(Object.values(model.probes))
+    const scores = plans.map((omit) => score({
+      probes,
+      plans: tallyOfRuns(plans.filter((id) => id !== omit).map((id) => model.plans[id])),
+    }))
+    return { model: model.model, probes, plans: tallyOfRuns(Object.values(model.plans)), scores }
+  })
+  return rows.map(({ model, probes, plans, scores }) => {
+    const ranks = scores.map((v, i) => 1 + rows.filter((r) => r.scores[i] > v).length)
+    return { model, probes, plans, low: Math.min(...scores), high: Math.max(...scores), best: Math.min(...ranks), worst: Math.max(...ranks) }
+  })
+}
+
+export function replyLabel(run: Pick<ProbeRun, "attempts" | "replies">, index: number) {
+  const call = run.attempts?.[index]
+  if (!call) return run.replies && run.replies.length > 1 ? `Raw Model JSON · Reply ${index + 1}` : "Raw Model JSON"
+  const retry = call.attempt ? ` · Schema retry ${call.attempt}` : ""
+  return `Raw Model JSON${call.prompt || run.attempts?.some((a) => a.step > 1) ? ` · Step ${call.step}` : ""}${retry}`
+}
+
+/** Paired bootstrap of the score difference. Draw cases within each half, then repeats within each model and case. */
+export function pairedGap(a: PanelRow, b: PanelRow) {
+  // A fixed seed keeps identical data stable across static builds.
+  let seed = 42
+  const index = (n: number) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return Math.floor((seed / 4294967296) * n)
+  }
+  function draw(runs: { pass: boolean }[]) {
+    let passes = 0
+    for (let i = 0; i < runs.length; i++) if (runs[index(runs.length)].pass) passes++
+    return passes / runs.length
+  }
+  function half(left: Outcomes, right: Outcomes) {
+    const ids = Object.keys(left).sort()
+    return () => {
+      let delta = 0
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[index(ids.length)]
+        delta += draw(left[id]) - draw(right[id])
+      }
+      return 50 * delta / ids.length
+    }
+  }
+  const plans = half(a.plans, b.plans)
+  const probes = half(a.probes, b.probes)
+  const gaps = Array.from({ length: 2000 }, () => plans() + probes()).sort((x, y) => x - y)
+  return { low: Math.round(gaps[50] * 10) / 10, high: Math.round(gaps[1949] * 10) / 10 }
 }

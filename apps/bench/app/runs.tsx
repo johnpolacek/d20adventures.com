@@ -1,18 +1,19 @@
-import { deadContinuesLimit, type PlanRun } from "@d20/bench"
-import { encounterTitle, named, nameOf } from "@/lib/details"
+import { deadContinuesLimit, planFailures, type PlanRun } from "@d20/bench"
+import { encounterTitle, named, nameOf, planCase, suite } from "@/lib/details"
 
-/** Why a run failed, in the pass rule's own terms: where it ended, errors, a repeated NPC line, a dead NPC back, a world fact missed, or too many dead turns. */
-export function failures(run: PlanRun): string[] {
-  const out: string[] = []
-  if (run.pass) return out
-  const deadCap = deadContinuesLimit(run.path.length)
-  if (run.errors.length) out.push(`${run.errors.length} ${run.errors.length === 1 ? "error" : "errors"}`)
-  if (run.repeats.length) out.push(`${run.repeats.length} repeated NPC ${run.repeats.length === 1 ? "line" : "lines"}`)
-  if (run.deadNpcViolations.length) out.push(`${run.deadNpcViolations.length} dead NPC back in the story`)
-  if (run.worldFaults.length) out.push(`${run.worldFaults.length} world ${run.worldFaults.length === 1 ? "fact" : "facts"} missed`)
-  if (run.deadContinues > deadCap) out.push(`${run.deadContinues} dead turns (limit ${deadCap})`)
-  if (!out.length) out.push(`ended at “${run.ended}”, not where its script should`)
-  return out
+export function failures(run: PlanRun, plan: string): string[] {
+  const until = planCase(plan)?.until
+  const reasons = planFailures(run, until ? `reached ${until.id}` : "completed", suite.gates)
+  return reasons.length ? reasons : ["no recorded reason"]
+}
+
+export function SuiteRules() {
+  return (
+    <>
+      {suite.gates?.maxStageDrops !== undefined && <li>At most {suite.gates.maxStageDrops} dropped stage directions or unknown speakers</li>}
+      {suite.gates?.maxRulingFaults !== undefined && <li>At most {suite.gates.maxRulingFaults} ruling faults, including invalid dice and actions after death</li>}
+    </>
+  )
 }
 
 /** How a run ended, as a reader says it. */
@@ -20,6 +21,7 @@ export const endedWords = (ended: string) => (ended === "completed" ? "Reached t
 
 /** Every fault the code checks found in a run, the ones that fail it first. */
 export function Faults({ run }: { run: PlanRun }) {
+  const stageFailed = run.stageDrops > (suite.gates?.maxStageDrops ?? Infinity)
   return (
     <dl className="b-fault-list">
       {run.errors.map((e) => (
@@ -66,10 +68,21 @@ export function Faults({ run }: { run: PlanRun }) {
           <dd>{run.pcLineHijacks}, dropped by the game before the player saw them. Counted, not failed.</dd>
         </div>
       )}
+      {run.rulingFaults?.filter((f) => f.kind !== "world-fault" || !run.worldFaults.length).map((f, i) => (
+        <div key={i} className="is-bad">
+          <dt>Ruling Fault</dt>
+          <dd>{f.turn > 0 && `Turn ${f.turn} in ${encounterTitle(f.encounterId)}. `}{named(f.detail)}</dd>
+        </div>
+      ))}
       {run.stageDrops > 0 && (
-        <div className="is-warn">
+        <div className={stageFailed ? "is-bad" : "is-warn"}>
           <dt>Bad Stage Directions</dt>
-          <dd>{run.stageDrops}, dropped by the game. Counted, not failed.</dd>
+          <dd>
+            {run.stageDrops} dropped by the game. {stageFailed ? "Over the suite limit." : "Counted only."}
+            {run.stageDropDetails?.map((text, i) => (
+              <p key={i}><strong>{text.includes("] unknown place ") ? "Place" : "Actor or addressee"}</strong> {named(text)}</p>
+            ))}
+          </dd>
         </div>
       )}
     </dl>

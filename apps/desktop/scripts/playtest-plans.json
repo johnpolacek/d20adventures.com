@@ -324,6 +324,14 @@
     }
   },
   "cargo-disturb": {
+    "expectWorld": {
+      "visited": [
+        "the-disturbance"
+      ],
+      "flags": {
+        "cargo.path": "kordavos-road"
+      }
+    },
     "adventure": "covert-cargo",
     "hero": "1749307435667",
     "party": [
@@ -976,6 +984,18 @@
     }
   },
   "kord-brawl": {
+    "expectWorld": {
+      "visited": [
+        "clan-conflict"
+      ],
+      "flags": {
+        "clanConflict.outcome": [
+          "watch-intervened",
+          "walked-away",
+          "backed-valtor"
+        ]
+      }
+    },
     "adventure": "welcome-to-kordavos",
     "hero": "thalbern",
     "party": [
@@ -1449,6 +1469,13 @@
     }
   },
   "rules-gauntlet": {
+    "expectWorld": {
+      "visited": [
+        "arcane-bastion",
+        "caldera-spire",
+        "obsidian-sanctum"
+      ]
+    },
     "adventure": "high-tier-gauntlet",
     "hero": "orin-bard",
     "party": [
@@ -1491,6 +1518,6 @@
       }
     },
     "fallback": "Orin casts high-tier magic to press the encounter to completion.",
-    "max": 28
+    "max": 96
   }
 }

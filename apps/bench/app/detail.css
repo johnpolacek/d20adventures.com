@@ -147,6 +147,36 @@
 }
 
 .updates-page.b-quest {
+  .b-sensitivity {
+    margin: 1.5rem auto;
+    font: 15px/1.5 var(--up-ui);
+    text-align: center;
+  }
+  .b-sensitivity summary {
+    cursor: pointer;
+    color: var(--b-link);
+    font-weight: 600;
+  }
+  .b-sensitivity .b-fine {
+    margin: 1em auto;
+    max-width: 80ch;
+  }
+  .b-sensitivity table {
+    width: 100%;
+    min-width: 720px;
+    font-variant-numeric: tabular-nums;
+  }
+  .b-sensitivity th,
+  .b-sensitivity td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--up-line);
+  }
+  .b-sensitivity th:first-child {
+    text-align: left;
+  }
+  .b-sensitivity tbody tr:last-child > * {
+    border: 0;
+  }
   /* The matrix: tests down, models across, three marks a cell. */
   .b-key {
     display: flex;

@@ -3,9 +3,9 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { planCopy, planTitle } from "@/lib/copy"
-import { cases, detailsOf, planCase, statusOf } from "@/lib/details"
+import { cases, detailsOf, planCase, statusOf, suite } from "@/lib/details"
 import { href } from "@/lib/models"
-import { endedWords, failures } from "../../runs"
+import { endedWords, failures, SuiteRules } from "../../runs"
 import { adventureArt, ModelName, Pips, Plaque, Sheet, Verdict } from "../../sheet"
 
 type Props = { params: Promise<{ plan: string }> }
@@ -32,7 +32,7 @@ export default async function Playthrough({ params }: Props) {
   return (
     <Sheet
       art={adventureArt(c.adventures)}
-      kicker={`Storytelling · ${c.adventures.map((a) => a.title).join(", then ")}`}
+      kicker={`${suite.categories.find((c) => c.plans)?.name} · ${c.adventures.map((a) => a.title).join(", then ")}`}
       title={planTitle(c.id)}
       dek={planCopy[c.id]?.note}
     >
@@ -81,6 +81,7 @@ export default async function Playthrough({ params }: Props) {
           <Plaque title="What Passes">
             <ul>
               <li>{c.until ? `The run reaches ${c.until.title}.` : "The adventure reaches its ending."}</li>
+              <SuiteRules />
               <li>No call errors.</li>
               <li>No NPC says the same line twice.</li>
               <li>No dead NPC comes back.</li>
@@ -111,7 +112,7 @@ export default async function Playthrough({ params }: Props) {
                       </p>
                       {!r.pass && (
                         <ul className="b-faults">
-                          {failures(r).map((f) => (
+                          {failures(r, plan).map((f) => (
                             <li key={f}>Failed on {f}.</li>
                           ))}
                         </ul>

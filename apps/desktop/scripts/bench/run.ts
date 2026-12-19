@@ -7,9 +7,9 @@ import { benchModels, modelEffort, suites } from "@d20/bench"
 // Runs one model on a D20 Bench suite: its plans as a playtest sweep, then its check probes, each with the provider,
 // model, effort and runs the bench names, then the results script (plans/bench.md).
 //   pnpm --dir apps/desktop bench:run --model claude-haiku [--suite bench-v1] [--runs 3] [--jobs 4] [--budget 3m]
-//     [--max-calls n] [--only plans|probes] [--dry-run] [--yes] [--trial]
+//     [--max-calls n] [--only plans|probes] [--dry-run] [--yes] [--trial] [--into directory/results.json]
 // The sweep and the probes each print their usage gate and ask first, as every eval does. --yes answers them.
-// Fewer --runs than the suite's makes a trial: its row goes to .logs/bench/trial-results.json, never to the site.
+// Fewer --runs than the suite's makes a trial: its row goes to .logs/bench/trials/<suite>/results.json, never to the site.
 // --dry-run prints the commands and validates the probes with zero model calls.
 
 const here = fileURLToPath(new URL(".", import.meta.url))
@@ -49,6 +49,7 @@ const resultsArgs = [
   "--probes",
   probesOut,
   ...(existsSync(priceFile) ? ["--price", priceFile] : []),
+  ...pass("--into"),
   ...(trial ? ["--trial"] : []),
 ]
 

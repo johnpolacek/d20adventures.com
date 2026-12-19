@@ -38,7 +38,7 @@ export function rulingOf(g: { got: unknown; bonus?: string; space?: string; stop
       : got?.npcTurn
         ? `NPC ${got.npcTurn.actionType}${got.npcTurn.moveTo ? ` → ${got.npcTurn.moveTo}` : ""}${got.npcTurn.targets?.length ? ` on ${got.npcTurn.targets.join(", ")}` : ""}${got.npcTurn.lines ? ` (${got.npcTurn.lines} line${got.npcTurn.lines === 1 ? "" : "s"})` : ""}`
         : got?.narration
-          ? `narrated ${got.narration.beats} beat${got.narration.beats === 1 ? "" : "s"}${got.narration.pcLines ? `, ${got.narration.pcLines} PC line${got.narration.pcLines === 1 ? "" : "s"}` : ""}${got.narration.stageDrops ? `, ${got.narration.stageDrops} stage drop${got.narration.stageDrops === 1 ? "" : "s"}` : ""}`
+          ? `format only, accuracy ungraded, narrated ${got.narration.beats} beat${got.narration.beats === 1 ? "" : "s"}${got.narration.pcLines ? `, ${got.narration.pcLines} PC line${got.narration.pcLines === 1 ? "" : "s"}` : ""}${got.narration.stageDrops ? `, ${got.narration.stageDrops} stage drop${got.narration.stageDrops === 1 ? "" : "s"}` : ""}`
           : got?.lightAction
             ? `light ${got.lightAction.action}${got.lightAction.itemId ? ` (${got.lightAction.itemId})` : ""}`
             : got?.exitMet !== undefined
@@ -49,7 +49,7 @@ export function rulingOf(g: { got: unknown; bonus?: string; space?: string; stop
                 ? `cast ${got.cast.spell}${got.cast.ritual ? " as a ritual" : ""}${got.cast.level ? ` with a level ${got.cast.level} slot` : ""} on ${got.cast.targets.join(", ") || "no one"}${got.rollType ? `, spell attack against AC ${got.difficulty}, bonus ${got.modifier}${how(got)}` : ", no roll"}`
                 : got?.action
                   ? `${got.action}${got.target ? ` for ${got.target}` : ""}${got.skill ? ` with ${got.skill}` : ""}, no roll`
-                  : got
+                  : got?.rollType
                     ? `${got.rollType} ${got.attack ? `on ${got.attack.target}, AC` : "DC"} ${got.difficulty}, bonus ${got.modifier}${how(got)}${got.stakes?.length ? `, stakes: ${got.stakes.map((stake) => `${"dice" in stake ? `${stake.dice} ` : ""}${staked(stake)}`).join("; ")}` : ""}`
                     : "no roll"
   return `${pick}${g.bonus && g.bonus !== "none" ? `, bonus action: ${g.bonus}` : ""}${g.space ? `, ${g.space}` : g.stoppedBy ? `, ${g.stoppedBy}` : ""}`

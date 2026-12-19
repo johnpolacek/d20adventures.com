@@ -1,17 +1,16 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { benchModels, casesSchema, type Details, detailsSchema, sentFileSchema, suites, type Tally, tallyOfRuns } from "@d20/bench"
-import casesRaw from "../data/cases.json"
-import { results } from "./results"
+import { dataDir, results } from "./results"
 
 // The proof behind the scores, checked at build time like the results: what each test asks (data/cases.json) and what
 // every run of it did (data/details/<model id>.json). A build fails when a row has no details, when details have no
 // row, or when the two tally differently, so a score never links to runs that do not add up to it.
 
-export const cases = casesSchema.parse(casesRaw)
+export const cases = casesSchema.parse(JSON.parse(readFileSync(join(dataDir, "cases.json"), "utf8")))
 export const suite = suites[results.suite]
 
-const dir = join(process.cwd(), "data/details")
+const dir = join(dataDir, "details")
 const read = (file: string) => detailsSchema.parse(JSON.parse(readFileSync(join(dir, file), "utf8")))
 const byModel = new Map<string, Details>(
   !results.sample && existsSync(dir)
@@ -38,6 +37,16 @@ for (const row of results.models) {
   const d = byModel.get(row.id)
   if (!d) throw new Error(`${row.id} has a row and no data/details/${row.id}.json. Run bench:results for it`)
   if (d.suite !== results.suite) throw new Error(`${row.id}'s details are ${d.suite}'s and the results ${results.suite}'s`)
+  if (suite.gates) {
+    const runs = Object.values(d.plans).flat()
+    if (runs.some((r) => !r.rulingFaults) || runs.reduce((n, r) => n + (r.rulingFaults?.length ?? 0), 0) !== row.faults.rulingFaults)
+      throw new Error(`${row.id} needs matching ruling evidence`)
+    if (Object.values(d.plans).some((p) => p.length !== suite.runs) || Object.values(d.probes).some((p) => p.length !== suite.runs))
+      throw new Error(`${row.id} needs ${suite.runs} runs of every test`)
+    for (const [name, ids] of Object.entries(suite.probes)) {
+      if (!same(tallyOfRuns(ids.map((id) => d.probes[id])), row.probeGroups[name])) throw new Error(`${row.id} has inconsistent ${name} totals`)
+    }
+  }
   if (!same(tallyOfRuns(Object.values(d.plans)), row.plans) || !same(tallyOfRuns(Object.values(d.probes)), row.probes)) throw new Error(`${row.id}'s runs do not tally to its row`)
 }
 for (const id of byModel.keys()) if (!results.models.some((m) => m.id === id)) throw new Error(`data/details/${id}.json has no row in the results`)
@@ -50,7 +59,7 @@ export const ran = benchModels.filter((m) => byModel.has(m.id))
 export const probeCase = (id: string) => cases.probes.find((p) => p.id === id)
 
 // What the GM is sent for each probe (data/sent.json), read with fs rather than imported, since its schemas are long.
-export const sent = sentFileSchema.parse(JSON.parse(readFileSync(join(process.cwd(), "data/sent.json"), "utf8")))
+export const sent = sentFileSchema.parse(JSON.parse(readFileSync(join(dataDir, "sent.json"), "utf8")))
 if (sent.suite !== cases.suite) throw new Error(`data/sent.json is ${sent.suite}'s and data/cases.json ${cases.suite}'s. Run bench:cases`)
 export const sentTo = (id: string) => sent.probes[id]
 export const planCase = (id: string) => cases.plans.find((p) => p.id === id)

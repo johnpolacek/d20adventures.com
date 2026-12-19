@@ -143,6 +143,9 @@ test("schemaLlm recovers structured JSON from think tags, fenced blocks, prose, 
     system: "Be concise.",
   })
   assert.deepEqual(out.object, { requiresRoll: true, dc: 14 })
+  assert.deepEqual(schemaResults, [false])
+  const broken = schemaLlm(async () => "{}", undefined, true, (ok) => schemaResults.push(ok))
+  await assert.rejects(broken.generateObject({ prompt: "test", schema: z.object({ ok: z.boolean() }) }))
   assert.deepEqual(schemaResults, [false, false])
   assert.equal(calls, 2)
 

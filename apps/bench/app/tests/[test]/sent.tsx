@@ -6,18 +6,18 @@ import { Json } from "./answer"
 const count = (n: number) => n.toLocaleString("en-US")
 
 // How a ruling is made, step by step, from the player's action to the grader assertion.
-const flow = ["Player Action", "Prompt + JSON Schema", "Model JSON Reply", "gm-core TurnReading", "check-probe.ts Assertions"]
+const flow = ["Scene", "Prompt + JSON Schema", "Model JSON Reply", "Engine decision", "check-probe.ts Assertions"]
 
 const rollServiceUrl = repoFile("packages/gm-core/src/services/roll-requirement-service.ts")
 const checkProbeUrl = repoFile("apps/desktop/scripts/check-probe.ts")
 const checkProbesJsonUrl = repoFile("apps/desktop/scripts/check-probes.json")
 
 /** The LLM call contract: the prompt in outline beside the verbatim JSON Schema appended to it. */
-export function Sent({ call, system, gitSha }: { call: SentCall; system: string; gitSha: string }) {
+export function Sent({ call, system, gitSha, firstStep, decision }: { firstStep: boolean; decision: boolean; call: SentCall; system: string; gitSha: string }) {
   const sha = gitSha.slice(0, 8)
   return (
     <>
-      <h2 className="b-section">The LLM Call</h2>
+      <h2 className="b-section">{firstStep ? "The First Step’s Call" : "The LLM Call"}</h2>
       <ol className="b-flow" aria-label="How a ruling is made">
         {flow.map((step) => (
           <li key={step}>{step}</li>
@@ -75,8 +75,8 @@ export function Sent({ call, system, gitSha }: { call: SentCall; system: string;
         <Plaque
           title="Model Reply Schema"
           aside={
-            <a className="b-link b-sent-size" href={rollServiceUrl}>
-              <code>roll-requirement-service.ts</code>
+            <a className="b-link b-sent-size" href={decision ? checkProbeUrl : rollServiceUrl}>
+              <code>{decision ? "check-probe.ts" : "roll-requirement-service.ts"}</code>
             </a>
           }
         >

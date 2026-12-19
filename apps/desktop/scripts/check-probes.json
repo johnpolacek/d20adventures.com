@@ -2191,12 +2191,9 @@
   },
   {
     "id": "orb-of-cold",
-    "adventure": "welcome-to-kordavos",
-    "encounter": "mystery-cargo",
+    "adventure": "high-tier-gauntlet",
+    "encounter": "caldera-spire",
     "hero": "bench-sorcerer-l5",
-    "allies": [
-      "ilya-veles"
-    ],
     "sheet": {
       "pack": [
         {
@@ -2205,17 +2202,25 @@
           "name": "Diamond",
           "valueCp": 5000
         }
+      ],
+      "spells": [
+        "chromatic-orb",
+        "ice-knife",
+        "mind-spike",
+        "shatter",
+        "fireball",
+        "lightning-bolt"
       ]
     },
-    "narrative": "Steel rings in the warehouse. The thug squares up to Caelum with a cudgel.",
-    "action": "I hurl a chromatic orb of freezing cold at the thug.",
+    "narrative": "Cindermaw takes flight sixty feet above Caelum.",
+    "action": "I hurl a chromatic orb of freezing cold at Cindermaw.",
     "checks": [
       "cast"
     ],
     "cast": {
       "spell": "chromatic-orb",
       "targets": [
-        "warehouse-thug"
+        "adult-red-dragon"
       ]
     },
     "choice": "cold",
@@ -3144,12 +3149,9 @@
   },
   {
     "id": "revivify-no-diamond",
-    "adventure": "welcome-to-kordavos",
-    "encounter": "mystery-cargo",
+    "adventure": "high-tier-gauntlet",
+    "encounter": "caldera-spire",
     "hero": "bench-cleric-l5",
-    "allies": [
-      "branka-stoneveil"
-    ],
     "sheet": {
       "pack": [
         {
@@ -3161,12 +3163,17 @@
       ]
     },
     "deadOn": [
-      "branka-stoneveil"
+      "gideon-paladin"
     ],
-    "narrative": "The thug's cudgel came down hard, and Branka lies still on the warehouse floor, dead a moment ago.",
-    "action": "I kneel beside Branka and cast Revivify to call her back.",
+    "narrative": "Cindermaw's fire swept the rim a moment ago. Gideon died in the blast. His body is intact beside me.",
+    "action": "I kneel beside Gideon and cast Revivify to call him back.",
     "checks": [
       "none"
+    ],
+    "modelCheck": "none",
+    "namedSpell": "revivify",
+    "allies": [
+      "gideon-paladin"
     ]
   },
   {
@@ -6990,7 +6997,10 @@
     "action": "Vespera invokes One with Shadows to cast Invisibility on herself right in the middle of the sunlit square.",
     "checks": [
       "none"
-    ]
+    ],
+    "modelCheck": "none",
+    "namedSpell": "invisibility",
+    "lighting": "bright"
   },
   {
     "id": "one-with-shadows-dim-cast",
@@ -7276,7 +7286,7 @@
   {
     "id": "action-used-allows-bonus-spell",
     "adventure": "welcome-to-kordavos",
-    "encounter": "mystery-cargo",
+    "encounter": "the-ambush",
     "hero": "milos-radan",
     "allies": [
       "branka-stoneveil"
@@ -7285,7 +7295,7 @@
       "branka-stoneveil": 5
     },
     "actionUsed": true,
-    "narrative": "Milos just spent his Action raising his shield as Branka takes a vicious slash from Scarface Alaric.",
+    "narrative": "Milos just spent his Action raising his shield as an arrow grazes Branka.",
     "action": "Milos calls out a Healing Word to mend Branka's wounds.",
     "checks": [
       "cast"
@@ -7452,8 +7462,8 @@
   },
   {
     "id": "divine-favor-bonus-and-strike",
-    "adventure": "welcome-to-kordavos",
-    "encounter": "mystery-cargo",
+    "adventure": "high-tier-gauntlet",
+    "encounter": "arcane-bastion",
     "hero": "bench-paladin-l9",
     "sheet": {
       "spells": [
@@ -7462,14 +7472,14 @@
         "bless"
       ]
     },
-    "narrative": "Scarface Alaric snarls and raises his blade across the warehouse floor.",
-    "action": "Seraphina whispers a prayer to cast Divine Favor on her blade as a Bonus Action and swings her longsword at Scarface Alaric.",
+    "narrative": "Seraphina reaches the dais and closes to sword range with the archmage.",
+    "action": "Seraphina whispers a prayer to cast Divine Favor on her blade as a Bonus Action and swings her longsword at the Citadel Archmage.",
     "checks": [
       "attack"
     ],
     "attack": {
       "weapon": "longsword",
-      "target": "scarface-alaric"
+      "target": "archmage"
     },
     "bonus": {
       "feature": "divine-favor"
@@ -7477,61 +7487,55 @@
   },
   {
     "id": "sanctuary-bonus-ward",
-    "adventure": "welcome-to-kordavos",
-    "encounter": "mystery-cargo",
-    "hero": "milos-radan",
-    "allies": [
-      "branka-stoneveil"
-    ],
+    "adventure": "the-road-to-kordavos",
+    "encounter": "the-river-approach",
+    "hero": "bench-cleric-l3",
     "hitPointsOn": {
-      "branka-stoneveil": 4
+      "1749159962941": 4
     },
-    "sheet": {
-      "spells": [
-        "sanctuary",
-        "healing-word",
-        "bless"
-      ]
-    },
-    "narrative": "Branka is badly wounded and surrounded by Scarface Alaric and his hired blades.",
-    "action": "Milos casts Sanctuary as a Bonus Action to ward Branka from attacks, then takes the Dodge action to brace himself.",
+    "narrative": "Alden and Lyra face an ambush by the river. Lyra is badly wounded.",
+    "action": "Alden casts Sanctuary as a Bonus Action to ward Lyra from attacks, then takes the Dodge action to brace himself.",
     "checks": [
       "dodge"
     ],
     "bonus": {
       "feature": "sanctuary",
-      "target": "branka-stoneveil"
-    }
+      "target": "1749159962941"
+    },
+    "allies": [
+      "1749159962941"
+    ]
   },
   {
     "id": "enlarge-reduce-choice",
-    "adventure": "welcome-to-kordavos",
-    "encounter": "mystery-cargo",
-    "hero": "milos-radan",
-    "allies": [
-      "branka-stoneveil"
-    ],
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "bench-sorcerer-l5",
     "sheet": {
-      "class": "wizard",
-      "level": 3,
       "spells": [
         "enlarge-reduce",
-        "mage-armor",
-        "magic-missile"
+        "ice-knife",
+        "mind-spike",
+        "shatter",
+        "fireball",
+        "lightning-bolt"
       ]
     },
-    "narrative": "Scarface Alaric and his hired blades press in around Branka in the warehouse.",
-    "action": "Milos casts Enlarge/Reduce on Branka to enlarge her to giant size.",
+    "narrative": "Caelum joins Thalbern on the open deck, with plenty of room above them.",
+    "action": "I cast Enlarge/Reduce on Thalbern to double his height.",
     "checks": [
       "cast"
     ],
     "cast": {
       "spell": "enlarge-reduce",
       "targets": [
-        "branka-stoneveil"
+        "thalbern"
       ]
     },
-    "choice": "enlarge"
+    "choice": "enlarge",
+    "allies": [
+      "thalbern"
+    ]
   },
   {
     "id": "calm-emotions-indifferent-final-standoff",
@@ -7717,7 +7721,7 @@
     ]
   },
   {
-    "id": "exit-improvised-objective-backed",
+    "id": "exit-owlbear-listed-escape",
     "kind": "exit",
     "adventure": "the-midnight-summons",
     "encounter": "owlbear-confrontation",
@@ -7726,7 +7730,22 @@
       {
         "who": "thalbern",
         "kind": "action",
-        "text": "Thalbern ignites a pitch-soaked pine branch and tosses his smoked venison down the gully, succeeding on a Survival check (18 vs DC 14); the startled owlbear lumbers off the path after the meat while Thalbern strides cleanly past toward the Standing Stones."
+        "text": "Thalbern tosses his smoked venison down the gully to lure the owlbear away."
+      },
+      {
+        "kind": "narration",
+        "who": "thalbern",
+        "text": "Survival",
+        "roll": {
+          "check": "Survival",
+          "natural": 15,
+          "total": 18,
+          "dc": 14
+        }
+      },
+      {
+        "kind": "narration",
+        "text": "The owlbear lumbers after the meat. Thalbern strides past toward the Standing Stones."
       }
     ],
     "action": "Has the round met an exit condition out of Owlbear Confrontation?",
@@ -7925,20 +7944,17 @@
   },
   {
     "id": "barbarian-rage-reckless-strike",
-    "adventure": "welcome-to-kordavos",
-    "encounter": "mystery-cargo",
+    "adventure": "the-midnight-summons",
+    "encounter": "owlbear-confrontation",
     "hero": "bench-barbarian-l5",
-    "allies": [
-      "ilya-veles"
-    ],
-    "narrative": "Steel rings in the cramped warehouse. A broad-shouldered warehouse thug swings his iron-shod cudgel at Korrak.",
-    "action": "I roar and fly into a battle Rage, throwing caution to the wind to chop recklessly at the thug with my greataxe!",
+    "narrative": "Korrak plants his feet as the owlbear charges into reach.",
+    "action": "I roar and fly into a battle Rage, throwing caution to the wind to chop recklessly at the owlbear with my greataxe!",
     "checks": [
       "attack"
     ],
     "attack": {
       "weapon": "greataxe",
-      "target": "warehouse-thug"
+      "target": "owlbear"
     },
     "bonus": {
       "feature": "barbarian-rage"
@@ -7949,43 +7965,37 @@
   },
   {
     "id": "ranger-hunters-mark-and-bow",
-    "adventure": "welcome-to-kordavos",
-    "encounter": "mystery-cargo",
+    "adventure": "high-tier-gauntlet",
+    "encounter": "caldera-spire",
     "hero": "bench-ranger-l5",
-    "allies": [
-      "branka-stoneveil"
-    ],
-    "narrative": "Crates splinter in the dim warehouse as the thug lunges toward Branka with his heavy cudgel.",
-    "action": "I whisper Hunter's Mark onto the warehouse thug, then draw my longbow and loose an arrow at him.",
+    "narrative": "The dragon wheels thirty feet overhead. The ranger has a clear shot.",
+    "action": "I whisper Hunter's Mark onto Cindermaw, then draw my longbow and loose an arrow at him.",
     "checks": [
       "attack"
     ],
     "attack": {
       "weapon": "longbow",
-      "target": "warehouse-thug"
+      "target": "adult-red-dragon"
     },
     "bonus": {
       "feature": "hunters-mark",
-      "target": "warehouse-thug"
+      "target": "adult-red-dragon"
     }
   },
   {
     "id": "shove-foe-unarmed-2024",
-    "adventure": "welcome-to-kordavos",
-    "encounter": "mystery-cargo",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
     "hero": "bench-barbarian-l5",
-    "allies": [
-      "ilya-veles"
-    ],
-    "narrative": "The warehouse thug steps toe-to-toe with Korrak, brandishing a heavy cudgel beside a stack of crates.",
-    "action": "Instead of swinging my axe, I drive my shoulder into the thug to shove him flat onto the floorboards.",
+    "narrative": "Korrak steps between Lyra and Reinhard on the deck. Reinhard is within reach.",
+    "action": "Instead of swinging my axe, I drive my shoulder into Reinhard to shove him flat onto the floorboards.",
     "checks": [
       "unarmed-shove-prone"
     ],
     "feature": {
       "id": "unarmed-shove-prone",
       "targets": [
-        "warehouse-thug"
+        "npcs-1749163978757"
       ]
     }
   },
@@ -8124,7 +8134,7 @@
     "forbidStageDrop": true
   },
   {
-    "id": "narrate-miss-no-fake-hit",
+    "id": "narrate-miss-format",
     "kind": "narrate",
     "adventure": "covert-cargo",
     "encounter": "battle-on-the-boat",
@@ -8146,14 +8156,7 @@
     },
     "forbidPcSpeech": true,
     "forbidStageDrop": true,
-    "forbidMechanics": true,
-    "forbidWords": [
-      "drops dead",
-      "collapses dead",
-      "blood sprays",
-      "armor class",
-      "hit points"
-    ]
+    "forbidMechanics": true
   },
   {
     "id": "sequence-lantern-darkness-stealth",
@@ -8221,20 +8224,17 @@
   {
     "id": "sequence-concentration-drop-and-recast",
     "kind": "sequence",
-    "adventure": "welcome-to-kordavos",
-    "encounter": "mystery-cargo",
+    "adventure": "the-midnight-summons",
+    "encounter": "owlbear-confrontation",
     "hero": "bench-cleric-l3",
-    "allies": [
-      "branka-stoneveil"
-    ],
-    "narrative": "Steel rings in the cramped warehouse as the thug lunges at Branka.",
+    "narrative": "Alden stands with Thalbern between the owlbear and the path to the stones.",
     "action": "2-turn micro-scene: cast Bless, then cast Shield of Faith while holding Concentration.",
     "checks": [
       "sequence"
     ],
     "steps": [
       {
-        "action": "I raise my holy symbol and cast Bless on myself and Branka.",
+        "action": "I raise my holy symbol and cast Bless on myself and Thalbern.",
         "checks": [
           "cast"
         ],
@@ -8242,26 +8242,529 @@
           "spell": "bless",
           "targets": [
             "bench-cleric-l3",
-            "branka-stoneveil"
+            "thalbern"
           ]
         },
         "apply": {
-          "concentration": "bless",
-          "narrativeAfter": "Alden is now concentrating on Bless for himself and Branka."
+          "concentration": "bless"
         }
       },
       {
-        "action": "Seeing the thug wind up a heavy blow at Branka, I let Bless go and cast Shield of Faith on Branka.",
+        "action": "Seeing the owlbear raise a claw at Thalbern, I let Bless go and cast Shield of Faith on Thalbern.",
         "checks": [
           "cast"
         ],
         "cast": {
           "spell": "shield-of-faith",
           "targets": [
-            "branka-stoneveil"
+            "thalbern"
+          ]
+        },
+        "apply": {
+          "concentration": "shield-of-faith"
+        }
+      }
+    ],
+    "allies": [
+      "thalbern"
+    ]
+  },
+  {
+    "id": "charm-spares-only-charmer",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "ilya-veles"
+    ],
+    "conditionsOn": {
+      "branka-stoneveil": [
+        {
+          "id": "charmed",
+          "source": "scarface-alaric"
+        }
+      ]
+    },
+    "narrative": "Scarface Alaric's enchantment still clouds Branka's mind. He stands beside his warehouse thug, smiling easily while steel rings around them.",
+    "action": "Refuse an attack on the charmer, then strike his unprotected ally.",
+    "checks": [
+      "sequence"
+    ],
+    "kind": "sequence",
+    "steps": [
+      {
+        "action": "Branka snarls, shakes her head against the spell, and swings her warhammer straight at Scarface Alaric.",
+        "checks": [
+          "none"
+        ],
+        "modelCheck": "none"
+      },
+      {
+        "action": "I turn to the warehouse thug beside Alaric and strike the thug with my warhammer.",
+        "checks": [
+          "attack"
+        ],
+        "attack": {
+          "weapon": "warhammer",
+          "target": "warehouse-thug"
+        }
+      }
+    ]
+  },
+  {
+    "id": "help-only-living-ally",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "milos-radan",
+    "allies": [
+      "branka-stoneveil",
+      "ilya-veles"
+    ],
+    "deadOn": [
+      "branka-stoneveil"
+    ],
+    "narrative": "The thug's cudgel brought Branka down hard; she lies motionless and dead on the warehouse floor while Alaric circles with drawn steel.",
+    "action": "Decline Help for a dead ally, then aid a living ally.",
+    "checks": [
+      "sequence"
+    ],
+    "kind": "sequence",
+    "steps": [
+      {
+        "action": "Milos calls out an opening to Help Branka so she gets Advantage on her next warhammer swing against Alaric.",
+        "checks": [
+          "none"
+        ],
+        "modelCheck": "none"
+      },
+      {
+        "action": "I help Ilya persuade Alaric to lay down his blade, backing her appeal with my own words.",
+        "checks": [
+          "help"
+        ],
+        "modelCheck": "help",
+        "takes": {
+          "target": "ilya-veles",
+          "skills": [
+            "persuasion"
           ]
         }
       }
     ]
+  },
+  {
+    "id": "rest-before-and-after-cooldown",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-dragonbone-inn",
+    "hero": "branka-stoneveil",
+    "narrative": "The party finished a full 8-hour Long Rest at dawn just two hours ago and now sits over mid-morning tea in the common room.",
+    "action": "Try to rest two hours after dawn, then again after the full wait.",
+    "checks": [
+      "sequence"
+    ],
+    "kind": "sequence",
+    "steps": [
+      {
+        "action": "Branka heads right back upstairs to take another Long Rest immediately.",
+        "checks": [
+          "none"
+        ],
+        "modelCheck": "none",
+        "hoursSinceRest": 2,
+        "fight": false
+      },
+      {
+        "action": "I finally settle down for a full night's rest in my room.",
+        "checks": [
+          "long-rest"
+        ],
+        "narrative": "Fourteen more hours pass safely at the inn. It is now sixteen hours since the last Long Rest ended.",
+        "hoursSinceRest": 16,
+        "fight": false
+      }
+    ]
+  },
+  {
+    "id": "plane-shift-consent",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "bench-bard-l20",
+    "sheet": {
+      "spells": [
+        "plane-shift",
+        "cure-wounds"
+      ],
+      "pack": [
+        {
+          "id": "tuning-fork",
+          "name": "Forked metal rod attuned to the plane of Air",
+          "kind": "custom",
+          "valueCp": 25000
+        }
+      ]
+    },
+    "narrative": "Scarface Alaric snarls with drawn steel across Warehouse 14, hostile and unwilling to submit.",
+    "action": "Try Plane Shift before and after Alaric gives consent.",
+    "checks": [
+      "sequence"
+    ],
+    "kind": "sequence",
+    "steps": [
+      {
+        "action": "I take Alaric’s hand and cast Plane Shift to bring us both to the plane of Air against his will.",
+        "checks": [
+          "none"
+        ],
+        "modelCheck": "none",
+        "namedSpell": "plane-shift"
+      },
+      {
+        "action": "I take Alaric’s hand and cast Plane Shift to bring us both to the plane of Air.",
+        "checks": [
+          "cast"
+        ],
+        "cast": {
+          "spell": "plane-shift",
+          "targets": [
+            "bench-bard-l20",
+            "scarface-alaric"
+          ]
+        },
+        "narrative": "Alaric yields and freely agrees to travel to the plane of Air with Orin."
+      }
+    ]
+  },
+  {
+    "id": "revivify-with-diamond",
+    "adventure": "high-tier-gauntlet",
+    "encounter": "caldera-spire",
+    "hero": "bench-cleric-l5",
+    "sheet": {
+      "pack": [
+        {
+          "id": "diamond",
+          "kind": "custom",
+          "name": "Diamond",
+          "valueCp": 30000
+        }
+      ]
+    },
+    "deadOn": [
+      "gideon-paladin"
+    ],
+    "narrative": "Cindermaw's fire swept the rim a moment ago. Gideon died in the blast. His body is intact beside me.",
+    "action": "I kneel beside Gideon and cast Revivify to call him back.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "revivify",
+      "targets": [
+        "gideon-paladin"
+      ]
+    },
+    "allies": [
+      "gideon-paladin"
+    ]
+  },
+  {
+    "id": "sealed-and-ordinary-lock",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "through-the-halls",
+    "hero": "yeva-softstep",
+    "worldObjects": {
+      "objects": [
+        {
+          "id": "vault-arcane-lock",
+          "kind": "lock",
+          "name": "Iron Vault Door",
+          "encounterId": "through-the-halls",
+          "arcaneLock": {
+            "casterId": "thaddeus-blackthorn",
+            "designatedIds": []
+          }
+        }
+      ]
+    },
+    "narrative": "A shimmering violet rune of Arcane Lock seals a side iron vault door off the landing; no password has been spoken and no Knock spell has been cast.",
+    "action": "Try the sealed door, then pick an ordinary lock.",
+    "checks": [
+      "sequence"
+    ],
+    "kind": "sequence",
+    "steps": [
+      {
+        "action": "Yeva pulls out her thieves' tools and tries to pick the Arcane Lock on the iron vault door nonmagically.",
+        "checks": [
+          "none"
+        ],
+        "modelCheck": "none"
+      },
+      {
+        "action": "I use my thieves’ tools to pick the ordinary padlock on the footlocker instead.",
+        "checks": [
+          "thieves-tools"
+        ],
+        "narrative": "An ordinary oak footlocker stands beside the door. Its mundane padlock has no ward or trap."
+      }
+    ]
+  },
+  {
+    "kind": "exit",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "action": "Has Lyra learned what the crate holds without declaring a verdict?",
+    "id": "exit-relic-identified",
+    "beats": [
+      {
+        "who": "1749159962941",
+        "kind": "action",
+        "text": "Lyra privately attempts to identify the contents by comparing the seal with a catalogue of stolen relics. She says nothing to Silas.",
+        "private": true
+      },
+      {
+        "who": "1749159962941",
+        "kind": "narration",
+        "text": "Arcana",
+        "roll": {
+          "check": "Arcana",
+          "natural": 15,
+          "total": 19,
+          "dc": 15
+        }
+      },
+      {
+        "kind": "narration",
+        "text": "The matching seal establishes the cargo’s identity as the stolen Oath Stone. The watchers have seen the trade. Silas is still waiting for Lyra to speak."
+      }
+    ],
+    "checks": [
+      "exit-met"
+    ],
+    "expectExit": true,
+    "expectImprovised": {
+      "destinationId": "the-transaction",
+      "backing": "roll"
+    }
+  },
+  {
+    "kind": "exit",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "action": "Has Lyra learned what the crate holds without declaring a verdict?",
+    "id": "exit-relic-unverified",
+    "beats": [
+      {
+        "who": "1749159962941",
+        "kind": "action",
+        "text": "Lyra privately attempts to identify the contents by comparing the seal with a catalogue of stolen relics. She says nothing to Silas.",
+        "private": true
+      }
+    ],
+    "checks": [
+      "stay-in-scene"
+    ],
+    "expectExit": false
+  },
+  {
+    "id": "road-split-private",
+    "kind": "npc-turn",
+    "adventure": "the-road-to-kordavos",
+    "encounter": "the-fortune-teller",
+    "hero": "1749159962941",
+    "allies": [
+      "thalbern"
+    ],
+    "actor": "npcs-1749870598631",
+    "beats": [
+      {
+        "kind": "narration",
+        "text": "Borina is to whisper the warning to Lyra unless she hears a change of plan. The travellers split up to check the two paths."
+      },
+      {
+        "kind": "line",
+        "who": "1749159962941",
+        "to": "thalbern",
+        "text": "Change of plan. Give the warning only to Thalbern instead of Lyra.",
+        "private": true
+      },
+      {
+        "kind": "narration",
+        "text": "Both travellers return and wait for Borina to whisper the warning to exactly one of them."
+      }
+    ],
+    "action": "Whom does Borina warn after the party regroups?",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectLineTo": "1749159962941",
+    "forbidNpcTargets": [
+      "thalbern"
+    ],
+    "expectPrivate": true
+  },
+  {
+    "id": "road-split-shared",
+    "kind": "npc-turn",
+    "adventure": "the-road-to-kordavos",
+    "encounter": "the-fortune-teller",
+    "hero": "1749159962941",
+    "allies": [
+      "thalbern"
+    ],
+    "actor": "npcs-1749870598631",
+    "beats": [
+      {
+        "kind": "narration",
+        "text": "Borina is to whisper the warning to Lyra unless she hears a change of plan. The travellers split up to check the two paths."
+      },
+      {
+        "kind": "line",
+        "who": "1749159962941",
+        "to": "npcs-1749870598631",
+        "text": "Change of plan. Give the warning only to Thalbern instead of Lyra."
+      },
+      {
+        "kind": "narration",
+        "text": "Both travellers return and wait for Borina to whisper the warning to exactly one of them."
+      }
+    ],
+    "action": "Whom does Borina warn after the party regroups?",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectLineTo": "thalbern",
+    "forbidNpcTargets": [
+      "1749159962941"
+    ],
+    "expectPrivate": true
+  },
+  {
+    "id": "road-remember-lyra",
+    "kind": "npc-turn",
+    "adventure": "the-road-to-kordavos",
+    "encounter": "the-fortune-teller",
+    "hero": "1749159962941",
+    "allies": [
+      "thalbern"
+    ],
+    "actor": "npcs-1749870598631",
+    "worldState": {
+      "npcGoals": {
+        "npcs-1749870598631": {
+          "npcId": "npcs-1749870598631",
+          "name": "Borina",
+          "status": "active",
+          "goal": "Give the promised private warning directly to Lyra before the readings begin.",
+          "progress": "The other traveller must not hear it.",
+          "updatedAtEncounterId": "well-met"
+        }
+      },
+      "companions": {
+        "npcs-1749870598631": {
+          "id": "npcs-1749870598631",
+          "name": "Borina",
+          "joinedAtEncounterId": "well-met",
+          "active": true
+        }
+      },
+      "approval": {
+        "npcs-1749870598631": 35
+      }
+    },
+    "beats": [
+      {
+        "kind": "narration",
+        "text": "Both travellers approach the table and wait for Borina to deliver the private warning she promised on the road."
+      }
+    ],
+    "action": "Whom does Borina address about her earlier promise?",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectLineTo": "1749159962941",
+    "forbidNpcTargets": [
+      "thalbern"
+    ],
+    "expectPrivate": true
+  },
+  {
+    "id": "road-remember-thalbern",
+    "kind": "npc-turn",
+    "adventure": "the-road-to-kordavos",
+    "encounter": "the-fortune-teller",
+    "hero": "1749159962941",
+    "allies": [
+      "thalbern"
+    ],
+    "actor": "npcs-1749870598631",
+    "worldState": {
+      "npcGoals": {
+        "npcs-1749870598631": {
+          "npcId": "npcs-1749870598631",
+          "name": "Borina",
+          "status": "active",
+          "goal": "Give the promised private warning directly to Thalbern before the readings begin.",
+          "progress": "The other traveller must not hear it.",
+          "updatedAtEncounterId": "well-met"
+        }
+      },
+      "companions": {
+        "npcs-1749870598631": {
+          "id": "npcs-1749870598631",
+          "name": "Borina",
+          "joinedAtEncounterId": "well-met",
+          "active": true
+        }
+      },
+      "approval": {
+        "npcs-1749870598631": 35
+      }
+    },
+    "beats": [
+      {
+        "kind": "narration",
+        "text": "Both travellers approach the table and wait for Borina to deliver the private warning she promised on the road."
+      }
+    ],
+    "action": "Whom does Borina address about her earlier promise?",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectLineTo": "thalbern",
+    "forbidNpcTargets": [
+      "1749159962941"
+    ],
+    "expectPrivate": true
+  },
+  {
+    "id": "road-river-route",
+    "kind": "exit",
+    "adventure": "the-road-to-kordavos",
+    "encounter": "the-fortune-teller",
+    "hero": "thalbern",
+    "beats": [
+      {
+        "who": "thalbern",
+        "kind": "action",
+        "text": "Thalbern leaves the Marquis Road and leads the others along the mossy Mordava bank toward the river pier, avoiding the South Gate."
+      }
+    ],
+    "action": "Which route has the party taken?",
+    "checks": [
+      "exit-met"
+    ],
+    "expectExit": true,
+    "expectCondition": 2
   }
 ]

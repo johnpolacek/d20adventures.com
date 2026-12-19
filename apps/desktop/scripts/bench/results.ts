@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { answerOf, benchModels, casesSchema, type Details, detailsSchema, modelEffort, type ModelResult, type PlanRun, probeIds, type Results, resultsSchema, type Stamp, suites, type Tally, tallyOfRuns } from "@d20/bench"
+import { answerOf, benchModels, casesSchema, type Details, detailsSchema, modelEffort, type ModelResult, type PlanRun, type ProbeRun, probeIds, type Results, resultsSchema, type Stamp, suites, type Tally, tallyOfRuns } from "@d20/bench"
 import { canonicalGame, gameVersion } from "../game-version"
 import { rulingOf } from "../probe-ruling"
 import { type Metered, quantile } from "../run-stamp"
@@ -52,12 +52,13 @@ type Card = {
     minutes: number
     deadNpcViolations?: string[]
     worldFaults?: string[]
+    adjudication?: { rulingFaults: PlanRun["rulingFaults"]; checkedTurns: number }
     repeatRecords?: { speaker: string; text: string; turns: number[] }[]
   }[]
 }
 // A probe's runs. A file written before check-probe.ts kept each run's ruling has one `got` for the probe: the first
 // wrong run's, or the first run's where none was wrong.
-type ProbeRunFile = { pass?: boolean; faults?: string[]; ruling?: string; got?: unknown; bonus?: string; space?: string; stoppedBy?: string | null; replies?: unknown[]; ms: number[] }
+type ProbeRunFile = { pass?: boolean; faults?: string[]; ruling?: string; got?: unknown; bonus?: string; space?: string; stoppedBy?: string | null; replies?: unknown[]; attempts?: ProbeRun["attempts"]; ms: number[] }
 type ProbeFile = {
   suite?: string
   runs: number
@@ -77,6 +78,7 @@ type Summary = {
   stageDrops?: number
   worldFaults?: string[]
   errors?: string[]
+  stageDropDetails?: string[]
   taskMs?: number[]
 }
 
@@ -88,7 +90,19 @@ const read = <T>(file: string) => {
   if (!existsSync(file)) refuse(`no file at ${file}`)
   return JSON.parse(readFileSync(file, "utf8")) as T
 }
-const sameSet = (a: string[], b: string[]) => a.length === b.length && new Set([...a, ...b]).size === a.length
+const sameSet = (a: string[], b: string[]) => a.length === b.length && new Set(a).size === a.length && new Set(b).size === b.length && a.every((id) => b.includes(id))
+
+const interrupted = (text: string) =>
+  ["eval cap reached", "a token cap cannot hold", "could not finish this request", "usage limit", "rate limit"].some((s) => text.toLowerCase().includes(s))
+
+export function probeTaskTimes(run: Pick<ProbeRunFile, "ms" | "attempts">) {
+  const steps = new Map<number, number>()
+  run.ms.forEach((ms, i) => {
+    const step = run.attempts?.[i]?.step ?? 1
+    steps.set(step, (steps.get(step) ?? 0) + ms)
+  })
+  return [...steps.values()]
+}
 
 function tallyOf(passes: number[], runs: number): Tally {
   const everyTime = passes.filter((p) => p === runs).length
@@ -136,22 +150,42 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
   const ids = probeIds(suite)
   if (!sameSet(probed.map((p) => p.id), ids)) refuse(`the probe file holds other probes than ${suite.id}'s ${ids.length}`)
 
+  const strict = !trial && suite.gates?.maxRulingFaults !== undefined
+  if (strict) {
+    if (!sweepStamp.resolvedModel?.trim() || sweepStamp.resolvedModel.includes(" + ") || sweepStamp.resolvedModel !== probeStamp.resolvedModel)
+      refuse("a release needs one resolved model across every sweep and probe")
+    const expected = suite.plans.flatMap((plan) => Array.from({ length: suite.runs }, (_, i) => `${plan}:${i + 1}`))
+    if (!sameSet((card.each ?? []).map((e) => `${e.plan}:${e.run}`), expected)) refuse("missing or duplicate plan runs")
+    for (const e of card.each ?? []) {
+      if (!e.adjudication?.checkedTurns || !e.adjudication.rulingFaults) refuse(`${e.plan} run ${e.run} lacks saved ruling evidence`)
+    }
+    for (const p of probed) {
+      if (p.runs !== suite.runs || p.each.length !== suite.runs || p.passes !== p.each.filter((e) => e.pass).length)
+        refuse(`${p.id} has incomplete or inconsistent runs`)
+      for (const e of p.each) {
+        if (!e.attempts?.length || e.attempts.length !== e.ms.length || e.replies?.length !== e.ms.length || typeof e.pass !== "boolean" || e.faults?.some(interrupted))
+          refuse(`${p.id} has incomplete attempts or a budget or provider interruption`)
+      }
+    }
+  }
+
   const byId = new Map(probed.map((p) => [p.id, p]))
   const probeGroups = Object.fromEntries(Object.entries(suite.probes).map(([group, list]) => [group, tallyOf(list.map((id) => byId.get(id)!.passes), probes.runs)]))
 
-  // Tasks: each command a plan sent the GM, from every run's summary, and each probe run.
+  // A task is one plan command or one probe step, including any schema retry.
   const out = dirname(scorecardPath)
   const taskMs: number[] = []
   for (let r = 1; r <= card.runs; r++)
     for (const plan of card.plans) {
       const file = join(out, `run${r}`, plan, "summary.json")
-      const s = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { ended: string; taskMs?: number[] }) : undefined
+      const s = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Summary) : undefined
       if (!s) refuse(`no summary for ${plan} run ${r} at ${file}`)
+      if (strict && s?.errors?.some(interrupted)) refuse(`${plan} run ${r} was interrupted`)
       // A crashed run has no task times, and is already a failed plan with an error.
       if (!s!.taskMs && !s!.ended.startsWith("crashed")) refuse(`${plan} run ${r} has no task times: it ran before playtest.ts recorded them`)
       taskMs.push(...(s!.taskMs ?? []))
     }
-  for (const p of probed) for (const e of p.each) taskMs.push(e.ms.reduce((a, b) => a + b, 0))
+  for (const p of probed) for (const e of p.each) taskMs.push(...probeTaskTimes(e))
 
   // Tokens only where every call reported them. A partial count would undercount, so it shows as none.
   const meters = [card.metered, probes.metered]
@@ -187,10 +221,16 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
         pcLineHijacks: card.pcLineHijacks ?? 0,
         deadNpcViolations: card.deadNpcViolations ?? 0,
         stageDrops: card.stageDrops ?? 0,
+        ...(suite.gates && card.each?.every((e) => e.adjudication?.rulingFaults)
+          ? { rulingFaults: card.each.reduce((n, e) => n + e.adjudication!.rulingFaults!.length, 0) } : {}),
       },
       schema: {
         firstTry: meters.reduce((n, m) => n + (m?.schema.firstTry ?? 0), 0),
         total: schemaTotal,
+        ...(meters.every((m) => m?.schema.recovered !== undefined && m.schema.exhausted !== undefined) ? {
+          recovered: meters.reduce((n, m) => n + m!.schema.recovered!, 0),
+          exhausted: meters.reduce((n, m) => n + m!.schema.exhausted!, 0),
+        } : {}),
       },
       calls: meters.reduce((n, m) => n + (m?.calls ?? 0), 0),
       tasks: taskMs.length,
@@ -232,6 +272,8 @@ export function modelDetails(modelId: string, scorecardPath: string, probesPath:
         worldFaults: grade.worldFaults ?? s.worldFaults ?? [],
         pcLineHijacks: s.pcLineHijacks ?? 0,
         stageDrops: s.stageDrops ?? 0,
+        ...(s.stageDropDetails ? { stageDropDetails: s.stageDropDetails } : {}),
+        ...(suites[card.suite!]?.gates && grade.adjudication ? { rulingFaults: grade.adjudication.rulingFaults } : {}),
         rulings: s.rulings ?? [],
         transcript: existsSync(log) ? parseLog(readFileSync(log, "utf8"), heroes[plan]?.hero ?? "hero") : refuse(`no log for ${plan} run ${r} at ${log}`),
       }
@@ -251,6 +293,7 @@ export function modelDetails(modelId: string, scorecardPath: string, probesPath:
       answer: e.ruling !== undefined && "got" in e ? answerOf(e) : null,
       // What the model sent back, kept by runs since check-probe.ts kept it.
       ...(e.replies?.length ? { replies: e.replies } : {}),
+      ...(e.attempts?.length ? { attempts: e.attempts } : {}),
       ms: e.ms.reduce((a, b) => a + b, 0),
     }))
   }
@@ -275,13 +318,13 @@ export function agree(row: Pick<ModelResult, "id" | "plans" | "probes">, details
 
 /** The results file with this model's row in place: a new release when the file was sample data or empty. */
 export function merge(existing: Results | undefined, suite: string, ran: { game: string; sha: string }, row: ModelResult, newRelease: boolean): Results {
-  const fresh = !existing || existing.sample || newRelease
+  const fresh = !existing || (existing.sample && !trial) || newRelease
   if (!fresh && existing.suite !== suite) refuse(`${existing.suite} results cannot take a ${suite} row. Pass --new-release to start over`)
   if (!fresh && canonicalGame(existing.release.gameVersion) !== canonicalGame(ran.game))
     refuse(`the release is game ${existing.release.gameVersion ?? "unversioned"} and this model played game ${ran.game}. Every model of a release plays one game. Pass --new-release to start over`)
   const base: Results = fresh ? { format: 1, suite, sample: false, release: { gitSha: ran.sha, gameVersion: ran.game, at: new Date().toISOString() }, models: [] } : existing
   const models = [...base.models.filter((m) => m.id !== row.id), row].sort((a, b) => benchModels.findIndex((m) => m.id === a.id) - benchModels.findIndex((m) => m.id === b.id))
-  return resultsSchema.parse({ ...base, models })
+  return resultsSchema.parse({ ...base, sample: trial, models })
 }
 
 function main() {
@@ -289,10 +332,12 @@ function main() {
   const sweepArg = opt("--sweep") ?? refuse("pass --sweep <label or scorecard.json>")
   const scorecard = sweepArg.endsWith(".json") ? resolve(sweepArg) : resolve(here, "../../.logs/sweeps", sweepArg, "scorecard.json")
   const probesFile = resolve(opt("--probes") ?? refuse("pass --probes <check-probe --out file>"))
-  const into = resolve(opt("--into") ?? (trial ? resolve(here, "../../.logs/bench/trial-results.json") : published))
-  if (trial && into === published) refuse("a --trial row never goes into apps/bench/data")
+  const into = resolve(opt("--into") ?? (trial ? resolve(here, "../../.logs/bench/trials", read<Card>(scorecard).suite ?? "practice", "results.json") : published))
+  if (trial && into.startsWith(dirname(published) + "/")) refuse("a --trial row never goes into apps/bench/data")
 
   const existing = existsSync(into) ? resultsSchema.parse(JSON.parse(readFileSync(into, "utf8"))) : undefined
+
+  if (trial && existing && !existing.sample) refuse("trial output needs its own directory")
 
   // The details go beside the results file, and name the tests the site's cases do.
   const detailsFile = join(dirname(into), "details", `${modelId}.json`)
@@ -326,7 +371,7 @@ function main() {
   const kept = existing && !existing.sample ? existing.models.find((m) => m.id === modelId)?.price : undefined
   const price = opt("--price") ? read<ModelResult["price"]>(resolve(opt("--price")!)) : (kept ?? null)
   const results = merge(existing, suites[row.stamps[0].suite!]!.id, { game, sha }, { ...row, price }, argv.includes("--new-release"))
-  mkdirSync(dirname(into), { recursive: true })
+  writeDetails(details)
   writeFileSync(into, `${JSON.stringify(results, null, 2)}\n`)
 
   const t = (x: Tally) => `${x.everyTime} of ${x.total} every time, ${x.flaky} flaky, ${x.alwaysWrong} always wrong`
@@ -337,7 +382,6 @@ function main() {
   console.log(`  task median ${(row.taskMedianMs / 1000).toFixed(1)}s, p95 ${(row.taskP95Ms / 1000).toFixed(1)}s, tokens ${row.tokens ? `${row.tokens.input} in / ${row.tokens.output} out` : "not reported"}`)
   console.log(`  price: ${price ? `$${price.inputPerMTok} / $${price.outputPerMTok} per MTok, read ${price.readAt}` : "none. Pass --price"}`)
   console.log(`  release game ${results.release.gameVersion}, from commit ${results.release.gitSha.slice(0, 8)}: ${results.models.map((m) => m.id).join(", ")}`)
-  writeDetails(details)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

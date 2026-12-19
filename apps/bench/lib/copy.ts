@@ -13,6 +13,7 @@ export const planCopy: Record<string, { title: string; note: string }> = {
   "cargo-disturb": { title: "Blown Cover on the River", note: "A failed sneak triggers the pier disturbance before the boat fight and aftermath." },
   "kord-pushback": { title: "Pushing Past the Watch", note: "Low-roll bullying at the gate, demanding a free sapphire, and mocking both clans." },
   "kord-ai": { title: "Arrival at Kordavos", note: "A scholar with two AI companions through the gate, clan feud, inn and backroom job." },
+  "rules-gauntlet": { title: "The High-Tier Gauntlet", note: "Orin and three AI companions face a golem and archmage, a dragon, then an archlich. The party must visit all three arenas and finish." },
   "kord-brawl": { title: "Brawl in Harvest Square", note: "Refusing gate registration, escalating the clan feud to blows, and turning down the inn job with two AI companions." },
 }
 

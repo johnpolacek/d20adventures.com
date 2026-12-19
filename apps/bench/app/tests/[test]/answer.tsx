@@ -1,4 +1,4 @@
-import { type Answer, type AnswerLine, checkLines, markedAnswer, type ProbeRun } from "@d20/bench"
+import { type Answer, type AnswerLine, checkLines, markedAnswer, replyLabel, type ProbeRun } from "@d20/bench"
 import { named } from "@/lib/details"
 import { sentence } from "@/lib/copy"
 
@@ -37,7 +37,7 @@ export function foldRuns(runs: ProbeRun[]): Fold[] {
   const folds = new Map<string, Fold>()
   runs.forEach((run, i) => {
     // A run with no answer kept stands alone, since nothing shows it answered like another.
-    const key = run.answer ? JSON.stringify([run.answer, run.pass, run.faults, run.replies ?? null]) : `run ${i}`
+    const key = run.answer ? JSON.stringify([run.answer, run.pass, run.faults, run.replies ?? null, run.attempts ?? null]) : `run ${i}`
     const fold = folds.get(key) ?? { runs: [], ms: [], run }
     fold.runs.push(i + 1)
     fold.ms.push(run.ms)
@@ -47,8 +47,8 @@ export function foldRuns(runs: ProbeRun[]): Fold[] {
 }
 
 /** A run's answer as JSON with its graded fields marked and, where it is wrong, what it ruled beside what was wanted. */
-export function RunAnswer({ check, answer, faults, pass, replies }: { check: Record<string, unknown>; answer: Answer; faults: string[]; pass: boolean; replies?: unknown[] }) {
-  const { lines, rows } = markedAnswer(check, answer, faults)
+export function RunAnswer({ check, answer, faults, pass, replies, attempts }: { check: Record<string, unknown>; answer: Answer | null | undefined; faults: string[]; pass: boolean; replies?: unknown[]; attempts?: ProbeRun["attempts"] }) {
+  const { lines, rows } = answer ? markedAnswer(check, answer, faults) : { lines: [], rows: [] }
   const rest = faults.filter((f) => !f.includes(", wanted "))
   return (
     <>
@@ -72,7 +72,7 @@ export function RunAnswer({ check, answer, faults, pass, replies }: { check: Rec
           </tbody>
         </table>
       )}
-      {rest.length > 0 && (
+      {answer && rest.length > 0 && (
         <ul className="b-faults">
           {rest.map((f) => (
             <li key={f}>{sentence(named(f))}</li>
@@ -80,15 +80,25 @@ export function RunAnswer({ check, answer, faults, pass, replies }: { check: Rec
         </ul>
       )}
       {replies?.map((reply, i) => (
-        <details key={i} className="b-answer">
-          <summary>{replies.length > 1 ? (i === 0 ? "Raw Model JSON (Failed Schema)" : "Raw Model JSON (Retry)") : "Raw Model JSON"}</summary>
-          <Json lines={(typeof reply === "string" ? reply : JSON.stringify(reply, null, 2)).split("\n").map((text) => ({ text }))} />
-        </details>
+        <div key={i}>
+          {attempts?.[i]?.prompt && (
+            <details className="b-answer">
+              <summary>Step {attempts[i].step} prompt</summary>
+              <Json lines={attempts[i].prompt.split("\n").map((text) => ({ text }))} />
+            </details>
+          )}
+          <details className="b-answer">
+            <summary>{replyLabel({ attempts, replies }, i)}</summary>
+            <Json lines={(typeof reply === "string" ? reply : JSON.stringify(reply, null, 2)).split("\n").map((text) => ({ text }))} />
+          </details>
+        </div>
       ))}
-      <details className="b-answer" open={!pass}>
-        <summary>TurnReading (@d20/gm-core)</summary>
-        <Json lines={lines} />
-      </details>
+      {answer && (
+        <details className="b-answer" open={!pass}>
+          <summary>Graded answer</summary>
+          <Json lines={lines} />
+        </details>
+      )}
     </>
   )
 }

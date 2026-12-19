@@ -39,6 +39,13 @@ export const gradedProbeKeys = [
   "forbidWords",
   "forbidEffects",
   "steps",
+  "modelCheck",
+  "namedSpell",
+  "offHand",
+  "movedAfter",
+  "expectLineTo",
+  "expectPrivate",
+  "expectImprovised",
 ] as const
 
 /** A probe's grading fields alone, in the order the probe gives them. */
@@ -105,6 +112,13 @@ export function gradedFields(check: Record<string, unknown>, answer: Answer): Se
     forbidWords: [first(answer, ["npcTurn", "narration"])],
     forbidEffects: ["narration"],
     steps: ["sequence"],
+    modelCheck: ["modelCheck"],
+    namedSpell: ["namedSpell"],
+    expectLineTo: ["npcTurn"],
+    expectPrivate: ["npcTurn"],
+    expectImprovised: ["proposed"],
+    offHand: ["after"],
+    movedAfter: ["after"],
   }
   for (const key of Object.keys(check)) for (const field of to[key] ?? []) if (field) fields.add(field)
   return new Set([...fields].filter((f) => f in answer))
@@ -138,12 +152,13 @@ const rules: Rule[] = [
   { opens: /^Cunning Strike /, field: () => undefined, label: "Cunning Strike" },
   { opens: /^choice /, field: () => undefined, label: "Choice" },
   { opens: /^feature /, field: () => undefined, label: "Feature" },
+  { opens: /^exit (proposal|backing) /, field: () => "proposed", label: "Exit Proposal" },
   { opens: /^exit /, field: () => "exitMet", label: "Exit Met" },
   { opens: /^condition /, field: () => "condition", label: "Condition" },
   { opens: /^light action /, field: () => "lightAction", label: "Light Action" },
   { opens: /^npc /, field: () => "npcTurn", label: "NPC Turn" },
   { opens: /^narration /, field: () => "narration", label: "Narration" },
-  { opens: /^step \d+: /, field: () => "sequence", label: "Sequence" },
+  { opens: /^step \d+: /, field: () => "sequence", label: "Sequence", whole: true },
 ]
 
 /** A fault as a row of a page's table: what it is about, what the run ruled and what the test wanted. */
@@ -191,5 +206,12 @@ export function markedAnswer(check: Record<string, unknown>, answer: Answer, fau
   const shown = shownAnswer(check, answer)
   const rows = faults.map((f) => faultRow(f, shown)).filter((r): r is FaultRow => r !== null)
   const wrong = new Set(rows.flatMap((r) => (r.field ? [r.field] : [])))
-  return { lines: answerLines(shown, gradedFields(check, shown), wrong), rows }
+  // A failed assertion without a field must never paint the entire answer green.
+  const graded = gradedFields(check, shown)
+  if (faults.length && !wrong.size) {
+    const scope = first(shown, ["npcTurn", "sequence", "narration"])
+    if (scope) wrong.add(scope)
+    else graded.clear()
+  }
+  return { lines: answerLines(shown, graded, wrong), rows }
 }

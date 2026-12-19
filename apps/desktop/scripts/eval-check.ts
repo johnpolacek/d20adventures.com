@@ -92,6 +92,10 @@ export async function validateEvalSuites(suite: Suite = "all") {
       try {
         const { pack, floor, everyone } = await prepareProbe(probe)
         const ids = new Set(everyone.map((c) => c.id))
+        if (probe.worldState) {
+          const parsed = worldStateSchema.partial().safeParse(probe.worldState)
+          if (!parsed.success) errors.push(`check-probe ${probe.id}: invalid worldState (${parsed.error.message})`)
+        }
         if (probe.kind === "exit") {
           if (typeof probe.expectExit !== "boolean") errors.push(`check-probe ${probe.id}: exit probe must set boolean expectExit`)
           if (!probe.beats?.length) errors.push(`check-probe ${probe.id}: exit probe must include at least one beat`)
@@ -103,6 +107,9 @@ export async function validateEvalSuites(suite: Suite = "all") {
           const ways = pack.artifacts.graph.encounterTransitions.filter(
             (w) => w.fromEncounterId === probe.encounter && w.publishResolved && w.toEncounterId !== rescue && w.toEncounterId !== probe.encounter
           )
+          if (probe.expectImprovised && (!probe.expectExit || !ways.some((w) => w.toEncounterId === probe.expectImprovised?.destinationId))) {
+            errors.push(`check-probe ${probe.id}: invalid improvised destination`)
+          }
           if (!ways.length) errors.push(`check-probe ${probe.id}: encounter "${probe.encounter}" has no publishable exit ways`)
           if (probe.expectCondition !== undefined && (probe.expectCondition < 1 || probe.expectCondition > ways.length)) {
             errors.push(`check-probe ${probe.id}: expectCondition ${probe.expectCondition} out of range (1..${ways.length})`)
@@ -116,6 +123,8 @@ export async function validateEvalSuites(suite: Suite = "all") {
             if (b.who && !ids.has(b.who)) errors.push(`check-probe ${probe.id}: beat.who "${b.who}" not in encounter`)
             if (b.to && !ids.has(b.to)) errors.push(`check-probe ${probe.id}: beat.to "${b.to}" not in encounter`)
           }
+          if (probe.expectPrivate && !probe.expectLineTo) errors.push(`check-probe ${probe.id}: private warning needs a recipient`)
+          if (probe.expectLineTo && (!ids.has(probe.expectLineTo) || probe.forbidNpcTargets?.includes(probe.expectLineTo))) errors.push(`check-probe ${probe.id}: invalid recipient`)
           if (probe.expectNpcTarget && !ids.has(probe.expectNpcTarget)) errors.push(`check-probe ${probe.id}: expectNpcTarget "${probe.expectNpcTarget}" not in encounter`)
           for (const bad of probe.forbidNpcTargets ?? []) {
             if (!ids.has(bad)) errors.push(`check-probe ${probe.id}: forbidNpcTargets "${bad}" not in encounter`)
@@ -127,6 +136,14 @@ export async function validateEvalSuites(suite: Suite = "all") {
         if (probe.kind === "sequence") {
           if (!probe.steps || probe.steps.length < 2) errors.push(`check-probe ${probe.id}: sequence probe must include at least 2 steps`)
           for (const [idx, step] of (probe.steps ?? []).entries()) {
+            const label = `check-probe ${probe.id}: step ${idx + 1}`
+            if (!step.action || !step.checks?.length) errors.push(`${label} needs an action and a ruling`)
+            const casts = [...(step.casts ?? []), ...(step.cast ? [step.cast] : [])]
+            if (step.apply?.concentration && !casts.some((c) => c.spell === step.apply?.concentration)) errors.push(`${label} concentration does not match cast`)
+            if (step.apply?.light && !step.lightAction) errors.push(`${label} applies light without a light action`)
+            for (const target of [step.attack?.target, step.takes?.target, step.bonus?.target, ...casts.flatMap((c) => c.targets ?? [])]) {
+              if (target && !ids.has(target)) errors.push(`${label} target "${target}" not in encounter`)
+            }
             if (step.actor && !ids.has(step.actor)) errors.push(`check-probe ${probe.id}: step ${idx + 1} actor "${step.actor}" not in encounter`)
             for (const dc of step.dcs ?? []) {
               if (!ladder.has(dc)) errors.push(`check-probe ${probe.id}: step ${idx + 1} dc ${dc} is off the ladder`)
@@ -214,6 +231,9 @@ export async function validateEvalSuites(suite: Suite = "all") {
         const then = (plan as PlaytestPlan & { then?: string }).then
         if (then && !plans[then]) errors.push(`playtest-plan ${id}: goes on to unknown plan "${then}"`)
         if (plan.expectWorld) {
+          for (const key of plan.expectWorld.visited ?? []) {
+            if (!pack.artifacts.encounters[key]) errors.push(`playtest-plan ${id}: unknown required encounter "${key}"`)
+          }
           const worldFlags = pack.artifacts.manifest.worldFlags ?? {}
           const factionIds = new Set((pack.artifacts.manifest.factions ?? []).map((f) => f.id))
           const npcIds = new Set(Object.keys(pack.artifacts.characterSheets.npcs ?? {}))

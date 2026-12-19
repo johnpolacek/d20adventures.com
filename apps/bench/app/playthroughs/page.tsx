@@ -6,12 +6,13 @@ import { cases, suite } from "@/lib/details"
 import { href, repoFile } from "@/lib/models"
 import { results } from "@/lib/results"
 import { Matrix } from "../matrix"
+import { SuiteRules } from "../runs"
 import { Divider } from "../ornaments"
 import { adventureArt, Sheet } from "../sheet"
 
 export const metadata: Metadata = {
   title: "Scripted Playthroughs",
-  description: "Full D20 Adventures playthroughs with scripted hero lines and fixed d20 rolls, run across AI models and graded in code.",
+  description: "Scripted D20 Adventures playthroughs with scripted hero lines and fixed d20 rolls, run across AI models and graded in code.",
 }
 
 const partyLine = (party: { ai?: boolean }[]) => {
@@ -26,9 +27,9 @@ export default function Playthroughs() {
   return (
     <Sheet
       art={adventureArt(cases.plans[0].adventures)}
-      kicker={`Suite ${results.suite} · Storytelling`}
+      kicker={`Suite ${results.suite} · ${suite.categories.find((c) => c.plans)?.name}`}
       title="Scripted Playthroughs"
-      dek={`${cases.plans.length} full adventures, each run ${suite.runs} times per model with scripted hero lines and fixed d20 rolls so every model meets the same luck.`}
+      dek={`${cases.plans.length} plans, each run ${suite.runs} times per model with scripted hero lines and fixed d20 rolls so every model meets the same luck.`}
     >
       <div className="b-cards">
         {cases.plans.map((p) => (
@@ -54,14 +55,15 @@ export default function Playthroughs() {
         <section className="b-board b-card">
           <header>
             <h3>What Counts as a Pass</h3>
-            <p>A run reaches its ending with</p>
+            <p>A run reaches its checkpoint or ending with</p>
           </header>
           <ul className="b-card-links is-rule">
             <li>0 errors</li>
             <li>0 repeated NPC lines</li>
             <li>0 dead-NPC resurrections</li>
             <li>At most {DEAD_CONTINUES_PER_ENCOUNTER} stalled turns per encounter (minimum {MAX_DEAD_CONTINUES})</li>
-            <li>Every expected world-state fact held</li>
+            <li>All required encounters and world facts verified</li>
+            <SuiteRules />
           </ul>
         </section>
       </div>

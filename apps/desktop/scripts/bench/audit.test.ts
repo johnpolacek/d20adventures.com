@@ -3,6 +3,7 @@ import test from "node:test"
 import { auditSuiteDetails, formatAuditReport, type ModelDetailsFile } from "./audit"
 
 test("auditSuiteDetails identifies saturated, impossible, flaky, and top separator probes plus plan telemetry", () => {
+  const fault = { kind: "invalid-roll-range", turn: 2, encounterId: "square", detail: "Invalid die" }
   const files: ModelDetailsFile[] = [
     {
       suite: "bench-v2",
@@ -10,11 +11,11 @@ test("auditSuiteDetails identifies saturated, impossible, flaky, and top separat
       probes: {
         "tactical-sap": [{ pass: true }, { pass: true }, { pass: true }],
         "barbarian-rage-reckless-strike": [{ pass: true }, { pass: true }, { pass: true }],
-        "narrate-miss-no-fake-hit": [{ pass: false }, { pass: false }, { pass: false }],
+        "road-river-route": [{ pass: false }, { pass: false }, { pass: false }],
       },
       plans: {
-        "kord-pushback": [{ pass: true, stageDrops: 0, rulingFaults: 0, pcLineHijacks: 0, deadNpcViolations: 0 }],
-        "rules-gauntlet": [{ pass: true, stageDrops: 0, rulingFaults: 0, pcLineHijacks: 1, deadNpcViolations: 0 }],
+        "kord-pushback": [{ pass: true, stageDrops: 0, rulingFaults: [], pcLineHijacks: 0, deadNpcViolations: [] }],
+        "rules-gauntlet": [{ pass: true, stageDrops: 0, rulingFaults: [], pcLineHijacks: 1, deadNpcViolations: [] }],
       },
     },
     {
@@ -23,24 +24,26 @@ test("auditSuiteDetails identifies saturated, impossible, flaky, and top separat
       probes: {
         "tactical-sap": [{ pass: true }, { pass: true }, { pass: true }],
         "barbarian-rage-reckless-strike": [{ pass: true }, { pass: false }, { pass: false }],
-        "narrate-miss-no-fake-hit": [{ pass: false }, { pass: false }, { pass: false }],
+        "road-river-route": [{ pass: false }, { pass: false }, { pass: false }],
       },
       plans: {
-        "kord-pushback": [{ pass: false, stageDrops: 2, rulingFaults: 1, pcLineHijacks: 0, deadNpcViolations: 0 }],
-        "rules-gauntlet": [{ pass: false, stageDrops: 3, rulingFaults: 2, pcLineHijacks: 2, deadNpcViolations: 1 }],
+        "kord-pushback": [{ pass: false, stageDrops: 2, rulingFaults: [fault], pcLineHijacks: 0, deadNpcViolations: [] }],
+        "rules-gauntlet": [{ pass: false, stageDrops: 3, rulingFaults: [fault, fault], pcLineHijacks: 2, deadNpcViolations: ["turn 1"] }],
       },
     },
   ]
 
+  assert.equal(auditSuiteDetails("bench-v2", files).probes.saturated.length, 0)
+  files.push({ model: "model-third", suite: "bench-v2", probes: files[0].probes })
   const report = auditSuiteDetails("bench-v2", files)
-  assert.equal(report.models.length, 2)
+  assert.equal(report.models.length, 3)
   assert.deepEqual(
     report.probes.saturated.map((p) => p.id),
     ["tactical-sap"]
   )
   assert.deepEqual(
     report.probes.impossible.map((p) => p.id),
-    ["narrate-miss-no-fake-hit"]
+    ["road-river-route"]
   )
   assert.deepEqual(
     report.probes.separators.map((p) => p.id),
@@ -56,6 +59,6 @@ test("auditSuiteDetails identifies saturated, impossible, flaky, and top separat
   })
   const text = formatAuditReport(report)
   assert.match(text, /Saturated probes \(prune candidates\): tactical-sap/)
-  assert.match(text, /0% pass probes \(inspect for bugs\): narrate-miss-no-fake-hit/)
+  assert.match(text, /0% pass probes \(inspect for bugs\): road-river-route/)
   assert.match(text, /pcLineHijacks=3/)
 })

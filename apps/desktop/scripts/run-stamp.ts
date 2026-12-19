@@ -35,7 +35,7 @@ export type Metered = {
   medianMs?: number
   p95Ms?: number
   // Structured answers that passed their schema on the first try, of all structured answers.
-  schema: { firstTry: number; total: number }
+  schema: { firstTry: number; total: number; recovered?: number; exhausted?: number }
   models: string[]
   efforts: string[]
 }
@@ -47,7 +47,7 @@ export const quantile = (values: number[], q: number) => {
 }
 
 export function meter() {
-  const m: Metered = { calls: 0, reported: 0, tokens: null, ms: [], schema: { firstTry: 0, total: 0 }, models: [], efforts: [] }
+  const m: Metered = { calls: 0, reported: 0, tokens: null, ms: [], schema: { firstTry: 0, total: 0, recovered: 0, exhausted: 0 }, models: [], efforts: [] }
   const onCall: CallMeter = ({ ms, usage, model, effort }) => {
     m.calls++
     m.ms.push(ms)
@@ -61,9 +61,10 @@ export function meter() {
     t.cacheRead += usage.cache_read_input_tokens ?? 0
     t.cacheWrite += usage.cache_creation_input_tokens ?? 0
   }
-  const onSchema: SchemaMeter = (firstTry) => {
+  const onSchema: SchemaMeter = (firstTry, retry) => {
     m.schema.total++
     if (firstTry) m.schema.firstTry++
+    if (retry) m.schema[retry] = (m.schema[retry] ?? 0) + 1
   }
   const report = (): Metered => ({ ...m, medianMs: quantile(m.ms, 0.5), p95Ms: quantile(m.ms, 0.95) })
   return { onCall, onSchema, report }
@@ -71,7 +72,7 @@ export function meter() {
 
 /** Sums the meters of several runs into one. */
 export function sumMetered(all: (Metered | undefined)[]): Metered {
-  const out: Metered = { calls: 0, reported: 0, tokens: null, ms: [], schema: { firstTry: 0, total: 0 }, models: [], efforts: [] }
+  const out: Metered = { calls: 0, reported: 0, tokens: null, ms: [], schema: { firstTry: 0, total: 0, recovered: 0, exhausted: 0 }, models: [], efforts: [] }
   for (const m of all) {
     if (!m) continue
     out.calls += m.calls
@@ -79,6 +80,11 @@ export function sumMetered(all: (Metered | undefined)[]): Metered {
     out.ms.push(...m.ms)
     out.schema.firstTry += m.schema.firstTry
     out.schema.total += m.schema.total
+    for (const field of ["recovered", "exhausted"] as const) {
+      const n = m.schema[field]
+      if (n === undefined) delete out.schema[field]
+      else if (out.schema[field] !== undefined) out.schema[field] += n
+    }
     for (const x of m.models) if (!out.models.includes(x)) out.models.push(x)
     for (const x of m.efforts) if (!out.efforts.includes(x)) out.efforts.push(x)
     if (m.tokens) {

@@ -1,4 +1,4 @@
-import { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES, type SuiteGates } from "@d20/bench/suite"
+import { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES } from "@d20/bench/suite"
 import type { TurnRecord } from "@d20/gm-core"
 import { normalizeWorldState, type NpcAttitude, type WorldState } from "@d20/gm-core/story/world-state"
 
@@ -41,34 +41,11 @@ export function expectedEnd(plan: string, plans: Record<string, PlanEnd>): strin
   return "completed"
 }
 
-// A run is right when it ended where its plan should, with no errors, repeated lines, resurrected dead NPCs,
-// world-state faults, excessive dead continues (> deadContinuesLimit(path.length)), or suite-gated stageDrops / rulingFaults.
-export const runPassed = (
-  s: {
-    ended: string
-    path?: unknown[]
-    errors?: string[]
-    repeats?: unknown[]
-    deadNpcViolations?: unknown[]
-    worldFaults?: string[]
-    deadContinues?: number
-    stageDrops?: number
-    rulingFaults?: readonly unknown[]
-  },
-  expected: string,
-  gates?: SuiteGates
-) =>
-  s.ended === expected &&
-  !s.errors?.length &&
-  !s.repeats?.length &&
-  !s.deadNpcViolations?.length &&
-  !s.worldFaults?.length &&
-  (s.deadContinues ?? 0) <= deadContinuesLimit(s.path?.length) &&
-  (gates?.maxStageDrops === undefined || (s.stageDrops ?? 0) <= gates.maxStageDrops) &&
-  (gates?.maxRulingFaults === undefined || (s.rulingFaults?.length ?? 0) <= gates.maxRulingFaults)
+export { runPassed } from "@d20/bench/suite"
 
 export type ExpectWorldFlag = boolean | string | number
 export type ExpectWorld = {
+  visited?: string[]
   deadNpcs?: string[]
   flags?: Record<string, ExpectWorldFlag | ExpectWorldFlag[]>
   factions?: Record<string, { min?: number; max?: number }>
@@ -176,10 +153,13 @@ export function deadNpcViolationsOf(turns: readonly TurnRecord[]): DeadNpcViolat
 }
 
 /** Checks end-of-run `worldState` against a playtest plan's declared `expectWorld` assertions. */
-export function checkExpectWorld(worldState: Partial<WorldState> | undefined, expect?: ExpectWorld): string[] {
+export function checkExpectWorld(worldState: Partial<WorldState> | undefined, expect?: ExpectWorld, turns: readonly Pick<TurnRecord, "encounterId">[] = []): string[] {
   if (!expect) return []
   const ws = normalizeWorldState(worldState)
   const faults: string[] = []
+  for (const id of expect.visited ?? []) {
+    if (!turns.some((t) => t.encounterId === id)) faults.push(`skipped required encounter "${id}"`)
+  }
   for (const npcId of expect.deadNpcs ?? []) {
     if (!ws.deadNpcs[npcId]) faults.push(`deadNpc "${npcId}" not recorded in worldState.deadNpcs`)
   }

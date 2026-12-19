@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { probeIds, suites } from "@d20/bench"
+import { detailsSchema, type PlanRun, probeIds, suites } from "@d20/bench"
 
 // Calibration & anti-saturation audit for D20 Bench runs (`plans/bench-v2.md`).
 // Inspects per-model detail JSON files (zero model calls) and surfaces:
@@ -15,14 +15,7 @@ import { probeIds, suites } from "@d20/bench"
 //   pnpm --dir apps/desktop bench:audit [--suite bench-v2] [--dir ../../apps/bench/data/details]
 
 export type ProbeRunDetail = { pass: boolean }
-export type PlanRunDetail = {
-  pass?: boolean
-  status?: string
-  stageDrops?: number
-  rulingFaults?: number
-  pcLineHijacks?: number
-  deadNpcViolations?: number
-}
+export type PlanRunDetail = Pick<PlanRun, "pass"> & Partial<Pick<PlanRun, "stageDrops" | "rulingFaults" | "pcLineHijacks" | "deadNpcViolations">>
 export type ModelDetailsFile = {
   suite?: string
   model?: string
@@ -38,6 +31,7 @@ export type ItemAudit = {
   flakyModels: number
   minModelRate: number
   maxModelRate: number
+  complete: boolean
   spread: number
 }
 
@@ -59,7 +53,7 @@ export type SuiteAuditReport = {
     separators: ItemAudit[]
     telemetry: {
       stageDrops: number
-      rulingFaults: number
+      rulingFaults: number | null
       pcLineHijacks: number
       deadNpcViolations: number
     }
@@ -68,6 +62,7 @@ export type SuiteAuditReport = {
 
 function summarizeItems(
   ids: readonly string[],
+  repeats: number,
   models: readonly { name: string; map: Record<string, { pass: boolean }[]> }[]
 ): ItemAudit[] {
   const out: ItemAudit[] = []
@@ -78,8 +73,10 @@ function summarizeItems(
     let minRate = 1
     let maxRate = 0
     let seenModels = 0
+    let complete = models.length >= 3
     for (const model of models) {
       const list = model.map[id]
+      if (list?.length !== repeats) complete = false
       if (!list?.length) continue
       seenModels++
       const mPass = list.filter((r) => r.pass).length
@@ -99,6 +96,7 @@ function summarizeItems(
       flakyModels,
       minModelRate: minRate,
       maxModelRate: maxRate,
+      complete,
       spread: maxRate - minRate,
     })
   }
@@ -113,31 +111,26 @@ export function auditSuiteDetails(suiteId: string, files: readonly ModelDetailsF
   const modelNames = matching.map((f, idx) => f.model ?? `model-${idx + 1}`)
 
   const probeStats = summarizeItems(
-    probeIds(suite),
+    probeIds(suite), suite.runs,
     matching.map((f, idx) => ({ name: modelNames[idx], map: f.probes ?? {} }))
   )
 
   const planStats = summarizeItems(
-    suite.plans,
-    matching.map((f, idx) => ({
-      name: modelNames[idx],
-      map: Object.fromEntries(
-        Object.entries(f.plans ?? {}).map(([planId, runs]) => [
-          planId,
-          runs.map((r) => ({ pass: r.pass ?? r.status === "completed" })),
-        ])
-      ),
-    }))
+    suite.plans, suite.runs,
+    matching.map((f, idx) => ({ name: modelNames[idx], map: f.plans ?? {} }))
   )
 
-  const telemetry = { stageDrops: 0, rulingFaults: 0, pcLineHijacks: 0, deadNpcViolations: 0 }
+  if (new Set(modelNames).size !== modelNames.length) throw new Error("Duplicate model in calibration panel")
+  const telemetry: SuiteAuditReport["plans"]["telemetry"] = { stageDrops: 0, rulingFaults: 0, pcLineHijacks: 0, deadNpcViolations: 0 }
+  if (!planStats.length) telemetry.rulingFaults = null
   for (const f of matching) {
     for (const planId of suite.plans) {
       for (const run of f.plans?.[planId] ?? []) {
         telemetry.stageDrops += run.stageDrops ?? 0
-        telemetry.rulingFaults += run.rulingFaults ?? 0
+        if (!run.rulingFaults) telemetry.rulingFaults = null
+        else if (telemetry.rulingFaults !== null) telemetry.rulingFaults += run.rulingFaults.length
         telemetry.pcLineHijacks += run.pcLineHijacks ?? 0
-        telemetry.deadNpcViolations += run.deadNpcViolations ?? 0
+        telemetry.deadNpcViolations += run.deadNpcViolations?.length ?? 0
       }
     }
   }
@@ -148,16 +141,16 @@ export function auditSuiteDetails(suiteId: string, files: readonly ModelDetailsF
     probes: {
       total: probeIds(suite).length,
       evaluated: probeStats.length,
-      saturated: probeStats.filter((p) => p.runs > 0 && p.passes === p.runs),
-      impossible: probeStats.filter((p) => p.runs > 0 && p.passes === 0),
-      separators: [...probeStats].filter((p) => p.spread > 0).sort((a, b) => b.spread - a.spread || a.passRate - b.passRate),
+      saturated: probeStats.filter((p) => p.complete && p.passes === p.runs),
+      impossible: probeStats.filter((p) => p.complete && p.passes === 0),
+      separators: [...probeStats].filter((p) => p.complete && p.spread > 0).sort((a, b) => b.spread - a.spread || a.passRate - b.passRate),
       flaky: [...probeStats].filter((p) => p.flakyModels > 0).sort((a, b) => b.flakyModels - a.flakyModels),
     },
     plans: {
       total: suite.plans.length,
       evaluated: planStats.length,
-      saturated: planStats.filter((p) => p.runs > 0 && p.passes === p.runs),
-      separators: [...planStats].filter((p) => p.spread > 0).sort((a, b) => b.spread - a.spread || a.passRate - b.passRate),
+      saturated: planStats.filter((p) => p.complete && p.passes === p.runs),
+      separators: [...planStats].filter((p) => p.complete && p.spread > 0).sort((a, b) => b.spread - a.spread || a.passRate - b.passRate),
       telemetry,
     },
   }
@@ -167,7 +160,8 @@ export function formatAuditReport(report: SuiteAuditReport): string {
   const pct = (r: number) => `${Math.round(r * 100)}%`
   const lines = [
     `D20 Bench Calibration Audit (${report.suite}) — ${report.models.length} model(s): ${report.models.join(", ") || "none"}`,
-    `Probes: ${report.probes.evaluated}/${report.probes.total} evaluated | ${report.probes.saturated.length} saturated (100%) | ${report.probes.impossible.length} impossible (0%) | ${report.probes.flaky.length} flaky`,
+    `Saturation, zero-pass and separator lists require at least 3 distinct models and all ${suites[report.suite].runs} runs per model.`,
+    `Probes: ${report.probes.evaluated}/${report.probes.total} evaluated | ${report.probes.saturated.length} saturated (100%) | ${report.probes.impossible.length} with no passes | ${report.probes.flaky.length} flaky`,
   ]
   if (report.probes.saturated.length) {
     lines.push(`  Saturated probes (prune candidates): ${report.probes.saturated.map((p) => p.id).join(", ")}`)
@@ -184,7 +178,7 @@ export function formatAuditReport(report: SuiteAuditReport): string {
     )
   }
   lines.push(
-    `Plans: ${report.plans.evaluated}/${report.plans.total} evaluated | ${report.plans.saturated.length} saturated | telemetry: stageDrops=${report.plans.telemetry.stageDrops}, rulingFaults=${report.plans.telemetry.rulingFaults}, pcLineHijacks=${report.plans.telemetry.pcLineHijacks}, deadNpcViolations=${report.plans.telemetry.deadNpcViolations}`
+    `Plans: ${report.plans.evaluated}/${report.plans.total} evaluated | ${report.plans.saturated.length} saturated | telemetry: stageDrops=${report.plans.telemetry.stageDrops}, rulingFaults=${report.plans.telemetry.rulingFaults ?? "unavailable"}, pcLineHijacks=${report.plans.telemetry.pcLineHijacks}, deadNpcViolations=${report.plans.telemetry.deadNpcViolations}`
   )
   return lines.join("\n")
 }
@@ -200,7 +194,7 @@ function main() {
     ? readdirSync(dir)
         .filter((f) => f.endsWith(".json"))
         .sort()
-        .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as ModelDetailsFile)
+        .map((f) => detailsSchema.parse(JSON.parse(readFileSync(join(dir, f), "utf8"))))
     : []
   const report = auditSuiteDetails(suiteId, files)
   console.log(formatAuditReport(report))

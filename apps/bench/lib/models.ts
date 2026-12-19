@@ -47,7 +47,7 @@ export const href = {
   playthroughs: "/playthroughs",
   tests: "/tests",
   matrix: "/#tests",
-  category: (name: string) => (name === "Storytelling" ? "/playthroughs" : `/tests#${categorySlugs[name] ?? ""}`),
+  category: (name: string) => (name === "Storytelling" || name === "Playthrough Reliability" ? "/playthroughs" : `/tests#${categorySlugs[name] ?? ""}`),
   test: (id: string, model?: string) => `/tests/${id}${model ? `#${model}` : ""}`,
   plan: (id: string, model?: string) => `/playthroughs/${id}${model ? `#${model}` : ""}`,
   run: (plan: string, model: string, run: number) => `/playthroughs/${plan}/${model}/${run}`,

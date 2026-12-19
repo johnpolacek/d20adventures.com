@@ -68,8 +68,12 @@ export const modelResultSchema = z.object({
     pcLineHijacks: count.default(0),
     deadNpcViolations: count.default(0),
     stageDrops: count.default(0),
+    rulingFaults: count.optional(),
   }),
-  schema: z.object({ firstTry: count, total: count }),
+  schema: z.object({ firstTry: count, total: count, recovered: count.optional(), exhausted: count.optional() })
+    .refine((s) => s.recovered === undefined && s.exhausted === undefined ||
+      s.recovered !== undefined && s.exhausted !== undefined && s.firstTry + s.recovered + s.exhausted === s.total,
+      "first tries and retry outcomes must account for each request"),
   calls: count,
   /**
    * Tasks: each player action the GM resolved, in plan runs and probes alike. Tokens, cost and time are put per task.
@@ -141,7 +145,7 @@ export function categoryScore(m: ModelResult, category: Suite["categories"][numb
 }
 
 /** The headline score, 0 to 100: plans and probes weigh half each, scored by per-run pass rate. */
-export const score = (m: ModelResult) => Math.round(((rate(m.plans) + rate(m.probes)) / 2) * 1000) / 10
+export const score = (m: Pick<ModelResult, "plans" | "probes">) => Math.round(((rate(m.plans) + rate(m.probes)) / 2) * 1000) / 10
 
 /** Fresh tokens a task, input and output, leaving out cache reads. */
 export const tokensPerTask = (m: ModelResult) => (m.tokens && m.tasks ? Math.round((m.tokens.input + m.tokens.output + m.tokens.cacheWrite) / m.tasks) : null)

@@ -110,6 +110,9 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   const sheet = hero.sheet as { class?: string; level?: number } | undefined
 
   const setup: string[] = []
+  for (const item of hero.sheet?.pack ?? []) {
+    if (item.kind === "custom" && item.valueCp) setup.push(`${hero.name} carries ${item.name} worth ${item.valueCp / 100} GP.`)
+  }
   if (probe.actor) setup.push(`${name(probe.actor)}, an NPC, acts in the hero’s place. The action is what its turn wrote.`)
   if (probe.allies?.length) setup.push(`With ${hero.name}: ${listed(probe.allies.map(name))}.`)
   if ((probe.sheet?.class || probe.sheet?.level) && sheet?.class) setup.push(`${hero.name} plays as a level ${sheet.level} ${titled(sheet.class)} for this test.`)
@@ -184,11 +187,19 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   if (probe.kind === "exit" && probe.expectCondition !== undefined) expect("Condition", `#${probe.expectCondition}`)
   if (probe.lightAction) expect("Light Action", titled(probe.lightAction))
   if (probe.expectActionTypes?.length) expect("NPC Action", listed(probe.expectActionTypes.map(titled), "or"))
+  if (probe.expectImprovised) expect("Improvised exit", `${titled(probe.expectImprovised.destinationId)} backed by ${probe.expectImprovised.backing}`)
+  if (probe.expectLineTo) expect(probe.expectPrivate ? "Whispers only to" : "Addresses", name(probe.expectLineTo))
+  if (probe.namedSpell) expect("Names", titled(probe.namedSpell))
+  if (probe.modelCheck) expect("Model check", titled(probe.modelCheck))
+  for (const goal of Object.values(probe.worldState?.npcGoals ?? {})) setup.push(goal.goal)
   if (probe.expectNpcTarget) expect("NPC Targets", name(probe.expectNpcTarget))
   if (probe.forbidNpcTargets?.length) expect("Must Not Target", listed(probe.forbidNpcTargets.map(name)))
   if (probe.forbidNpcLines) expect("Dialogue", "Silent (no spoken lines)")
   if (probe.outcome) expect("Settled Outcome", `${probe.outcome.rollType} (${probe.outcome.totalResult} vs DC ${probe.outcome.difficulty})`)
-  if (probe.steps?.length) expect("Micro-Scene", `${probe.steps.length} sequential turns`)
+  for (const [i, step] of (probe.steps ?? []).entries()) {
+    const time = step.hoursSinceRest === undefined ? "" : ` (${step.hoursSinceRest} hours since last rest)`
+    expect(`Step ${i + 1}`, `${step.action}${time} • ${listed(step.checks.map(checkName), "or")}`)
+  }
 
   // The intro as check-probe.ts gives it to the GM.
   const intro = probe.actor ? authoredText(encounter.sections.intro ?? "", storyNames(everyone), probe.actor) : authoredText(encounter.sections.intro ?? "", storyNames([hero]))
@@ -196,7 +207,7 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
     probe.narrative ??
     (probe.beats?.length
       ? probe.beats
-          .map((b) => (b.kind === "line" ? `${name(b.who ?? probe.hero)}: “${b.text}”` : b.text))
+          .map((b) => b.roll ? `${b.roll.check} ${b.roll.total} vs DC ${b.roll.dc}` : b.kind === "line" ? `${name(b.who ?? probe.hero)}${b.to ? `${b.private ? " privately" : ""} to ${name(b.to)}` : ""}: “${b.text}”` : b.text)
           .join("\n")
       : undefined)
   return {
@@ -243,6 +254,7 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
   const fallback = !plan.fallback ? [] : typeof plan.fallback === "string" ? [{ who: name(plan.hero), text: plan.fallback }] : Object.entries(plan.fallback).map(([who, text]) => ({ who: name(who), text }))
   const worldChecks: string[] = []
   if (plan.expectWorld) {
+    for (const id of plan.expectWorld.visited ?? []) worldChecks.push(`Visits ${adventureOf(plan.adventure).encounters[id] ?? titled(id)}.`)
     for (const npcId of plan.expectWorld.deadNpcs ?? []) worldChecks.push(`${name(npcId)} is recorded dead in world state.`)
     for (const [key, val] of Object.entries(plan.expectWorld.flags ?? {}))
       worldChecks.push(

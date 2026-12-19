@@ -7,6 +7,7 @@ import { archivedReleases } from "@/lib/archive"
 import { cases, detailsOf, suite } from "@/lib/details"
 import { href, REPO, repoCommit, repoFile } from "@/lib/models"
 import { results } from "@/lib/results"
+import { SuiteRules } from "../runs"
 import { Divider } from "../ornaments"
 import { ModelName, Plaque, Sheet } from "../sheet"
 
@@ -124,7 +125,7 @@ export default function Versions() {
             </Link>{" "}
             across four real adventures ({adventures.join(", ")}) with{" "}
             <Link className="b-link" href={href.tests}>
-              {probeCount} single-turn ruling probes
+              {probeCount} ruling probes
             </Link>{" "}
             across {probeCategories.map((c) => c.name).join(", ")}.
           </p>
@@ -146,16 +147,17 @@ export default function Versions() {
           <div>
             <h3>Playthrough Pass Rules</h3>
             <ul>
-              <li>Reaches its authored ending with 0 errors and 0 repeated NPC lines</li>
+              <li>Reaches the required checkpoint or ending with 0 errors and 0 repeated NPC lines</li>
               <li>0 dead-NPC resurrections across chapters</li>
               <li>
                 At most {DEAD_CONTINUES_PER_ENCOUNTER} stalled turns per encounter (minimum {MAX_DEAD_CONTINUES})
               </li>
-              <li>Every declared world-state assertion holds (NPC attitudes and faction standing)</li>
+              <li>All required encounters and world facts verified</li>
+              <SuiteRules />
             </ul>
             <p className="b-fine">
-              Telemetry only in <code>{results.suite}</code>: lines put in a human hero’s mouth (<code>pcLineHijacks</code>) and dropped stage
-              directions (<code>stageDrops</code>) are recorded on each run without failing it yet.
+              Discarded hero dialogue is counted separately.
+              {suite.gates?.maxStageDrops === undefined && " Dropped stage directions also count only as telemetry."}
             </p>
           </div>
           <div>
@@ -259,50 +261,52 @@ export default function Versions() {
       )}
 
       <Divider />
-      <h2 className="b-section">Planned for Future Versions</h2>
-      <p className="b-section-dek">
-        <code>bench-v2</code> ({benchV2.plans.length} playthroughs and {probeIds(benchV2).length} probes) is designed in the repo and will freeze
-        once <code>{results.suite}</code> runs wrap up.
-      </p>
-      <div className="b-cards">
-        <Card title="Tighter Code Gates" icon={<ShieldMark />} note="bench-v2 · promoting v1 telemetry">
-          <p className="b-card-note">
-            <code>{results.suite}</code> records <code>stageDrops</code> (invalid places, speakers, or stage directions) as telemetry without failing
-            runs. In <code>bench-v2</code>, <code>stageDrops === 0</code> becomes a pass/fail gate alongside dead-NPC and world-state assertions.
+      {results.suite !== benchV2.id && (
+        <>
+          <h2 className="b-section">Planned for Future Versions</h2>
+          <p className="b-section-dek">
+            <code>bench-v2</code> ({benchV2.plans.length} playthroughs and {probeIds(benchV2).length} probes) is in development. Calibration comes before the suite freezes.
           </p>
-          <ul className="b-card-links is-rule">
-            <li>Zero invalid stage directions or unknown-speaker beats (stageDrops)</li>
-            <li>Dedicated SRD 5.2.1 bench test heroes (no reskinned L1 premades)</li>
-            <li>Explicit off-floor engine ruling capture beside Raw Model JSON</li>
-          </ul>
-        </Card>
+          <div className="b-cards">
+            <Card title="Tighter Code Gates" icon={<ShieldMark />} note="bench-v2 · promoting v1 telemetry">
+              <p className="b-card-note">
+                <code>{results.suite}</code> records <code>stageDrops</code> (invalid places, speakers, or stage directions) as telemetry without failing
+                runs. In <code>bench-v2</code>, <code>stageDrops === 0</code> and zero ruling faults are required.
+              </p>
+              <ul className="b-card-links is-rule">
+                <li>Zero invalid stage directions or unknown-speaker beats (stageDrops)</li>
+                <li>Dedicated SRD 5.2.1 bench test heroes (no reskinned L1 premades)</li>
+                <li>Explicit off-floor engine ruling capture beside Raw Model JSON</li>
+              </ul>
+            </Card>
 
-        <Card title="Broader GM Duties" icon={<SwordsMark />} note={`bench-v2 · ${probeIds(benchV2).length} non-overlapping probes`}>
-          <p className="b-card-note">
-            <code>bench-v2</code> retires all 24 unanimous <code>bench-v1</code> passes and consolidates duplicate clusters to test wider GM duties
-            across <code>@d20/gm-core</code>.
-          </p>
-          <ul className="b-card-links is-rule">
-            <li>NPC &amp; monster turn rulings (Forest Drake breath, Owlbear Search, Cunning Action)</li>
-            <li>Encounter exit-check probes testing exit-check-service.ts directly</li>
-            <li>Costly spell materials, Blinded/Deafened auto-fail, traps &amp; blown-stealth plans</li>
-          </ul>
-        </Card>
+            <Card title="Broader GM Duties" icon={<SwordsMark />} note={`bench-v2 · ${probeIds(benchV2).length} probes`}>
+              <p className="b-card-note">
+                The new suite covers more adventures and checks how a ruling changes when one fact changes.
+              </p>
+              <ul className="b-card-links is-rule">
+                <li>NPC &amp; monster turn rulings (Forest Drake breath, Owlbear Search, Cunning Action)</li>
+                <li>Encounter exit-check probes testing exit-check-service.ts directly</li>
+                <li>Paired refusals and legal actions, companion memory and private instructions</li>
+              </ul>
+            </Card>
 
-        <Card title="Story Quality Judge" icon={<WandMark />} note="bench-v2+ · calibrated LLM judge">
-          <p className="b-card-note">
-            Code can verify rulings and world state, but not whether narration stays faithful, avoids sycophancy, or keeps secrets. A 7-question scene
-            judge is already in the repo and will join a future version only after clearing every fairness bar.
-          </p>
-          <ul className="b-card-links is-rule">
-            <li>7 questions: exits, notes, continuity, stalling, sycophancy, PC agency, leaks</li>
-            <li>≥80% catches and passes per question, human-checked across model families</li>
-            <li>Verified agreement from a second model family before publishing</li>
-          </ul>
-        </Card>
-      </div>
+            <Card title="Story Quality Judge" icon={<WandMark />} note="bench-v2+ · calibrated LLM judge">
+              <p className="b-card-note">
+                Code can verify rulings and world state, but not whether narration stays faithful, avoids sycophancy, or keeps secrets. A 7-question scene
+                judge is already in the repo and will join a future version only after clearing every fairness bar.
+              </p>
+              <ul className="b-card-links is-rule">
+                <li>7 questions: exits, notes, continuity, stalling, sycophancy, PC agency, leaks</li>
+                <li>≥80% catches and passes per question, human-checked across model families</li>
+                <li>Verified agreement from a second model family before publishing</li>
+              </ul>
+            </Card>
+          </div>
 
-      <Divider />
+          <Divider />
+        </>
+      )}
       <Plaque title="How Versioning Works">
         <div className="b-columns">
           <p>
@@ -314,7 +318,7 @@ export default function Versions() {
             untouched; any change to the game, a probe, a plan, or a pass rule changes the version and starts a new release.
           </p>
           <p>
-            <strong>No mixing scores across suites.</strong> When <code>bench-v2</code> ships, its leaderboard starts clean and every past version
+            <strong>No mixing scores across suites.</strong> Each release starts with a fresh leaderboard. Every past version
             stays archived on this page with its stamps and source links intact. For full details on how tests are sourced and graded, see{" "}
             <Link className="b-link" href={href.method}>
               How It Works

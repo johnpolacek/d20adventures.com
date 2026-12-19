@@ -115,7 +115,7 @@ export default async function Run({ params }: Props) {
       art={adventureArt(c.adventures)}
       kicker={<ModelName id={m.id} name={m.name} />}
       title={`${planTitle(plan)}, Run ${n}`}
-      dek={`${c.adventures.map((a) => a.title).join(", then ")}. ${run.pass ? "Passed" : `Failed on ${failures(run).join(" and ")}`}. ${endedWords(run.ended)} in ${run.minutes.toFixed(1)} minutes.`}
+      dek={`${c.adventures.map((a) => a.title).join(", then ")}. ${run.pass ? "Passed" : `Failed on ${failures(run, plan).join(" and ")}`}. ${endedWords(run.ended)} in ${run.minutes.toFixed(1)} minutes.`}
     >
       <nav className="b-run-tabs" aria-label="Runs">
         {runs.map((r, i) => (

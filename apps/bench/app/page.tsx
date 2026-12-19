@@ -1,7 +1,8 @@
-import { categoryScore, probeIds, suites } from "@d20/bench"
+import { categoryScore, pairedGap, planSensitivity, probeIds, suites } from "@d20/bench"
 import { LedgerShell } from "@d20/ui/ledger/ledger-page"
 import { LedgerThemeToggle } from "@d20/ui/ledger/theme-toggle"
 import Link from "next/link"
+import { detailsOf } from "@/lib/details"
 import { colors, href, REPO, repoCommit } from "@/lib/models"
 import { results, rows, type Row } from "@/lib/results"
 import { BarChart } from "./bar-chart"
@@ -26,6 +27,7 @@ const whole = (n: number) => String(Math.round(n))
 const suite = suites[results.suite]
 
 const categoryIcons: Record<string, React.ReactNode> = {
+  "Playthrough Reliability": <BookMark />,
   Storytelling: <BookMark />,
   Combat: <SwordsMark />,
   "Combat & Space": <SwordsMark />,
@@ -41,7 +43,7 @@ const categoryIcons: Record<string, React.ReactNode> = {
 
 const count = (groups: string[]) => groups.reduce((n, g) => n + (suite.probes[g]?.length ?? 0), 0)
 const categoryNote = (c: (typeof suite.categories)[number]) => {
-  if (c.plans) return `Share of runs across ${suite.plans.length} adventures that reach their ending cleanly`
+  if (c.plans) return `Share of runs across ${suite.plans.length} plans that reach their checkpoint or ending cleanly`
   const n = count(c.groups ?? [])
   const notes: Record<string, string> = {
     Combat: `Share of runs across ${n} attacks, actions and saving throws ruled right`,
@@ -52,8 +54,8 @@ const categoryNote = (c: (typeof suite.categories)[number]) => {
     "5E Rules": `Share of runs across ${n} checks, class features, rests and no-roll calls ruled right`,
     "5E Rules & Features": `Share of runs across ${n} class features, conditions, rests and traps ruled right`,
     "5E Rules & Senses": `Share of runs across ${n} class features, Wild Shape, grapples and sensory auto-fail rules`,
-    "Saying No & Boundaries": `Share of runs across ${n} fixed-price limits, unowned gear, NPC limits and social boundaries held firm`,
-    "NPCs & Pacing": `Share of runs across ${n} NPC/monster turn rulings and encounter exit-check calls right`,
+    "Saying No & Boundaries": `Share of runs across ${n} tests of legal actions and when to refuse`,
+    "NPCs & Pacing": `Share of runs across ${n} NPC turns, exits and multi-turn tests ruled right`,
   }
   return notes[c.name] ?? `Share of runs across ${n} rulings right`
 }
@@ -86,7 +88,7 @@ export default function Home() {
               <a className="b-link" href="https://d20adventures.com">
                 D20 Adventures
               </a>{" "}
-              5E engine and adventures across storytelling, combat, spellcasting, 5E rules, and knowing when to say no.{" "}
+              5E engine and adventures across playthrough reliability, combat, spellcasting, 5E rules, and knowing when to say no.{" "}
               <Link className="b-link" href={`${href.method}#grading`}>
                 Graded in code, no LLM judge.
               </Link>
@@ -133,6 +135,7 @@ export default function Home() {
             }))}
           />
 
+          <Sensitivity />
           <p className="b-proof">
             <a href="#tests">See Every Test and Run</a>
             <Link href={href.method} className="b-proof-ghost">
@@ -164,7 +167,7 @@ export default function Home() {
             Every Test by Model
           </h2>
           <p className="b-section-dek">
-            {suite.plans.length} scripted playthroughs and {probeIds(suite).length} single-turn ruling probes from the{" "}
+            {suite.plans.length} scripted playthroughs and {probeIds(suite).length} ruling probes from the{" "}
             <a className="b-link" href="https://d20adventures.com">
               D20 Adventures
             </a>{" "}
@@ -178,8 +181,7 @@ export default function Home() {
               <a className="b-link" href="https://d20adventures.com">
                 D20Adventures.com
               </a>{" "}
-              runs against its 5E engine before shipping changes. No second AI scores the transcripts. Code checks every ruling, DC, and game-state change
-              directly.
+              runs against its 5E engine before shipping changes. No second AI scores the transcripts. Each test specifies which rulings and game events count.
             </p>
             <p>
               <strong>GM Intelligence</strong> weighs playthroughs and rulings half each by per-run pass rate across {suite.runs} runs. Consistency shows in
@@ -214,5 +216,49 @@ export default function Home() {
       {/* Inside the page, so it lies on the page's paper and under its burnt edges. */}
       <Foot />
     </LedgerShell>
+  )
+}
+
+function Sensitivity() {
+  const models = rows.flatMap((r) => detailsOf(r.id) ?? [])
+  const panel = planSensitivity(models)
+  if (!panel.length) return null
+  return (
+    <details className="b-sensitivity">
+      <summary>How much does one playthrough change the rankings?</summary>
+      <p className="b-fine">
+        One successful run adds {(50 / suite.plans.length / suite.runs).toFixed(2)} points for a playthrough or{" "}
+        {(50 / probeIds(suite).length / suite.runs).toFixed(2)} for a probe. We removed each plan in turn, including all {suite.runs} runs,
+        and ranked the models again. Ties share a rank. These ranges show sensitivity to the choice of plans. They are not confidence intervals.
+      </p>
+      <div className="b-scroll">
+        <table>
+          <thead>
+            <tr><th>Model</th><th>Plan passes</th><th>Probe passes</th><th>Score without one plan</th><th>Rank without one plan</th><th>Gap to leader</th></tr>
+          </thead>
+          <tbody>
+            {panel.map((p, i) => {
+              const gap = i ? pairedGap(models[0], models[i]) : null
+              return (
+                <tr key={p.model}>
+                  <th scope="row"><Link className="b-link" href={href.model(p.model)}>{rows.find((r) => r.id === p.model)?.model.name}</Link></th>
+                  <td>{p.plans.passedRuns}/{p.plans.totalRuns}</td>
+                  <td>{p.probes.passedRuns}/{p.probes.totalRuns}</td>
+                  <td>{p.low === p.high ? p.low : `${p.low} to ${p.high}`}</td>
+                  <td>{p.best === p.worst ? p.best : <strong>{p.best} to {p.worst}</strong>}</td>
+                  <td>{gap ? `${gap.low} to ${gap.high}` : "Leader"}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="b-fine">
+        Bold ranks change when a plan is omitted. The last column separately estimates the leader’s advantage in points.
+        It shows the middle 95% of 2,000 paired bootstrap samples. Each sample draws plans and probes separately with replacement,
+        then draws runs within each case for each model. A range crossing zero means either model can lead.
+        With only {suite.plans.length} plans, treat close scores cautiously.
+      </p>
+    </details>
   )
 }

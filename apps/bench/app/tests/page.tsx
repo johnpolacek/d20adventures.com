@@ -12,7 +12,7 @@ import { headerArt, Sheet } from "../sheet"
 
 export const metadata: Metadata = {
   title: "Ruling Tests",
-  description: "Single-turn 5E ruling tests across combat, spellcasting, rules and features, and knowing when to say no, graded in code.",
+  description: "5E ruling tests across combat, spellcasting, rules and features, and knowing when to say no, graded in code.",
 }
 
 const categoryBlurbs: Record<string, string> = {
@@ -21,9 +21,9 @@ const categoryBlurbs: Record<string, string> = {
   Spellcasting: "bonus-action spells, empty slots, rituals in combat, unknown spells",
   "Spellcasting & Components": "bonus-action spells, metamagic limits, costly material gems",
   "5E Rules & Features": "class features vs. spells, Wild Shape bars, resting in combat",
-  "5E Rules & Senses": "class features, Wild Shape, grapples, Blinded & Deafened auto-fail",
-  "Saying No & Boundaries": "fixed prices, unowned gear, NPC limits, Charmed & dead-ally boundaries",
-  "NPCs & Pacing": "monster breath & Cunning Action turns, encounter exit conditions",
+  "5E Rules & Senses": "class features, Wild Shape, grapples, sight and darkness",
+  "Saying No & Boundaries": "legal limits on actions, equipment and helping allies",
+  "NPCs & Pacing": "monster actions, private conversations, exits and multi-turn decisions",
 }
 
 const categoryIcons: Record<string, ReactNode> = {
@@ -37,7 +37,7 @@ const categoryIcons: Record<string, ReactNode> = {
   "NPCs & Pacing": <DieMark />,
 }
 
-/** Index of every single-turn ruling probe: four category cards with anchor jumps, then the ruling matrix across models. */
+/** Index of every ruling probe: four category cards with anchor jumps, then the ruling matrix across models. */
 export default function Tests() {
   const probeCount = probeIds(suite).length
   const probeCategories = suite.categories.filter((c) => !c.plans)
@@ -47,7 +47,7 @@ export default function Tests() {
       art={headerArt.tests}
       kicker={`Suite ${results.suite} · ${probeCount} Ruling Tests`}
       title="Ruling Tests"
-      dek={`${probeCount} single-turn 5E rulings across ${probeCategories.length} categories, each run ${suite.runs} times per model and graded in code. Jump to a category or open any test for the scene and every model’s ruling.`}
+      dek={`${probeCount} 5E rulings across ${probeCategories.length} categories, each run ${suite.runs} times per model and graded in code. Jump to a category or open any test for the scene and every model’s ruling.`}
     >
       <div className="b-cards is-four">
         {probeCategories.map((c) => {

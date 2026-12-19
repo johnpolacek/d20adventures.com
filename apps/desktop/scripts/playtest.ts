@@ -401,7 +401,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
           break
         }
         // Check the finished chapter's world invariants before moving on to the next adventure.
-        if (stage.expectWorld) worldFaults.push(...checkExpectWorld(state.adventure.worldState, stage.expectWorld))
+        if (stage.expectWorld) worldFaults.push(...checkExpectWorld(state.adventure.worldState, stage.expectWorld, store.state!.turns))
         // The story goes on: the next adventure starts from this ending.
         stage = chain[++at]
         finalStage = stage
@@ -547,7 +547,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     k.n++
     k.maxMs = Math.max(k.maxMs, c.ms)
   }
-  if (finalStage.expectWorld) worldFaults.push(...checkExpectWorld(store.state?.adventure.worldState, finalStage.expectWorld))
+  if (finalStage.expectWorld) worldFaults.push(...checkExpectWorld(store.state?.adventure.worldState, finalStage.expectWorld, store.state?.turns))
   const deadNpcViolations = deadNpcViolationsOf(turns)
   const deadContinues = calls.filter((c) => c.kind === "continue" && !c.error && c.beats === 0 && !c.offer && c.roundEnded && !c.quietWait).length
   const finalPack = packs[finalStage.adventure]

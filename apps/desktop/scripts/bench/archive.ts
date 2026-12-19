@@ -5,13 +5,13 @@ import { resultsSchema } from "@d20/bench"
 
 // Archives the active D20 Bench release in `apps/bench/data/` into `apps/bench/data/archive/<suiteId>/` so `/versions/<suiteId>`
 // keeps its frozen leaderboard permanently browsable when the next suite version takes over `/` (plans/bench-v2.md).
-//   pnpm --dir apps/desktop bench:archive [--force] [--with-details]
+//   pnpm --dir apps/desktop bench:archive [--force] [--without-details]
 
 const here = fileURLToPath(new URL(".", import.meta.url))
 const dataDir = resolve(here, "../../../bench/data")
 const argv = process.argv.slice(2)
 const force = argv.includes("--force")
-const withDetails = argv.includes("--with-details")
+const withDetails = !argv.includes("--without-details")
 
 const resultsFile = join(dataDir, "results.json")
 if (!existsSync(resultsFile)) throw new Error(`No active results.json at ${resultsFile}`)

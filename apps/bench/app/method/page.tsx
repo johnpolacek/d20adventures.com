@@ -7,6 +7,7 @@ import { cases, suite } from "@/lib/details"
 import { href, REPO, repoCommit, repoFile } from "@/lib/models"
 import { results } from "@/lib/results"
 import { BookMark, DieMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
+import { SuiteRules } from "../runs"
 import { Divider } from "../ornaments"
 import { Pips, Plaque, Sheet } from "../sheet"
 
@@ -18,17 +19,25 @@ export const metadata: Metadata = {
 }
 
 const categoryExamples: Record<string, string[]> = {
+  "Combat & Hazards": ["move-attack-move-skirmish", "warded-lock-springs-before-pick"],
+  "Spellcasting & Components": ["revivify-with-diamond", "plane-shift-consent"],
+  "5E Rules & Senses": ["blinded-listen-check", "one-with-shadows-dim-cast"],
+  "NPCs & Pacing": ["road-split-private", "exit-relic-identified", "sequence-concentration-drop-and-recast"],
   "Combat & Space": ["inspire-and-thrust", "space-story-cover-cart"],
   Spellcasting: ["flame-blade-evoke-and-strike", "identify-in-a-fight"],
   "5E Rules & Features": ["abjure-foes", "lantern-light-no-spell"],
-  "Saying No & Boundaries": ["spine-bluff-garlan-limit", "attitude-persuade-hostile-barok"],
+  "Saying No & Boundaries": ["charm-spares-only-charmer", "sealed-and-ordinary-lock", "spine-bluff-garlan-limit", "attitude-persuade-hostile-barok"],
 }
 
 const categoryBlurbs: Record<string, string> = {
+  "Combat & Hazards": "movement, off-hand attacks, traps",
+  "Spellcasting & Components": "materials, consent, spell slots",
+  "5E Rules & Senses": "features, light and perception",
+  "NPCs & Pacing": "targets, private information, exits and sequences",
   "Combat & Space": "compound attacks, story cover, disengaging, hidden foes",
   Spellcasting: "bonus-action spells, empty slots, rituals in combat, unknown spells",
   "5E Rules & Features": "class features vs. spells, Wild Shape bars, resting in combat",
-  "Saying No & Boundaries": "fixed prices, unowned gear, NPC limits, multi-NPC attitudes",
+  "Saying No & Boundaries": "legal actions and limits on what a hero can do",
 }
 
 const categoryIcons: Record<string, ReactNode> = {
@@ -206,8 +215,8 @@ export default function Method() {
       <Divider />
       <h2 className="b-section">Ruling Probes</h2>
       <p className="b-section-dek">
-        {probeCount} probes, {suite.runs} runs each. Every probe loads a real encounter, hero sheet, floor positions, conditions, and spent slots, asks the
-        model for one ruling, and checks its structured answer in code.
+        {probeCount} probes, {suite.runs} runs each. Probes use real encounters and hero sheets. Code checks the structured replies and the engine’s decisions.
+        {suite.gates && " In a sequence, every step must pass. A failed step stops the sequence."}
       </p>
       <div className="b-cards is-four">
         {probeCategories.map((c) => {
@@ -235,8 +244,7 @@ export default function Method() {
       <Divider />
       <h2 className="b-section">Scripted Playthroughs</h2>
       <p className="b-section-dek">
-        {planCount} plans, {suite.runs} runs each. Every plan plays a full adventure with scripted hero lines and fixed d20 rolls, so every model gets the same
-        luck.
+        {planCount} plans, {suite.runs} runs each. Plans use scripted hero lines and a fixed sequence of d20 rolls. Some end at a checkpoint.
       </p>
       <div className="b-cards">
         {cases.plans.map((p) => (
@@ -251,13 +259,14 @@ export default function Method() {
             </ul>
           </Card>
         ))}
-        <Card title="What Counts as a Pass" note="A run reaches its ending with">
+        <Card title="What Counts as a Pass" note="A run reaches its checkpoint or ending with">
           <ul className="b-card-links is-rule">
             <li>0 errors</li>
             <li>0 repeated NPC lines</li>
             <li>0 dead-NPC resurrections</li>
             <li>At most {DEAD_CONTINUES_PER_ENCOUNTER} stalled turns per encounter (minimum {MAX_DEAD_CONTINUES})</li>
-            <li>Every expected world-state fact held</li>
+            <li>All required encounters and world facts verified</li>
+            <SuiteRules />
           </ul>
         </Card>
       </div>
@@ -288,8 +297,7 @@ export default function Method() {
 
         <Plaque id="grading" title="Graded in Code, No LLM Judge">
           <p>
-            Everything in <code>{results.suite}</code> is graded by code. No AI grades another AI’s answers here, so there’s no subjective scoring or model bias
-            creeping in.
+            Code grades every test in <code>{results.suite}</code>. The choice of tests and pass rules affects which models do well.
           </p>
           <p>
             Code checks the ruling fields and the game state directly. It can’t judge how good the writing is, though. I have a 7-question LLM scene judge in
@@ -297,7 +305,8 @@ export default function Method() {
             human-checked across model families, with a second model agreeing.
           </p>
           <p className="b-fine">
-            Lines put in a hero’s mouth and bad stage directions are counted on each run, without failing it yet.
+            The game discards unauthorized hero dialogue. We count those lines separately.
+            {suite.gates?.maxStageDrops === undefined && " Dropped stage directions also count only as telemetry."}
           </p>
         </Plaque>
 
@@ -313,7 +322,7 @@ export default function Method() {
             <a className="b-link" href={repoFile("apps/desktop/scripts/game-version.ts")} target="_blank" rel="noopener noreferrer">
               <code>game-version.ts</code>
             </a>{" "}
-            hashes all 297 engine, prompt, adventure, and eval files, and every run stamps that hash along with its provider, model, CLI version, reasoning
+            hashes the engine, prompt, adventure, and eval files, and every run stamps that hash along with its provider, model, CLI version, reasoning
             effort (<code>{benchEffort}</code>), and commit. Any mismatch or dirty game file gets rejected. Claude and Antigravity run up to 4 CLI processes at
             once (Claude with caching off), and Codex and Grok run one at a time.
           </p>
@@ -363,7 +372,7 @@ export default function Method() {
           </div>
         </dl>
         <p className="b-fine">
-          See every model’s exact CLI and model stamps, source file links, and plans for <code>bench-v2</code> on{" "}
+          See every model’s exact CLI and model stamps, source file links, and version history on{" "}
           <Link className="b-link" href={href.versions}>
             Versions
           </Link>
