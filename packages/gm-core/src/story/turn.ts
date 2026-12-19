@@ -32,9 +32,13 @@ export function waitsOnAnswer(story: readonly StoryBeat[]): boolean {
 export const beatsField = { beats: storyOutputSchema }
 export const storyOutputObject = z.object(beatsField)
 
-// The scene a step writes for: the turn's characters, and the set's named places when the game has a 3D scene.
+// A plan-only encounter still names places in the spatial prompt. Accept those same labels in story beats.
 export async function sceneFor(ports: GmPorts, turn: Omit<StoryTurn, "story">): Promise<StoryScene> {
-  const places = (await ports.content.places?.(turn.encounterId).catch(() => undefined)) ?? undefined
+  let places = await ports.content.places?.(turn.encounterId).catch(() => undefined)
+  if (!places?.length) {
+    const floor = await ports.content.floor?.(turn.encounterId).catch(() => undefined)
+    places = floor?.places.map(({ id, label }) => ({ id, label }))
+  }
   return {
     cast: turn.characters.map((c) => ({
       id: c.id,

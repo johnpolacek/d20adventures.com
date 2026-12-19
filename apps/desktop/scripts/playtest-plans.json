@@ -1318,11 +1318,6 @@
         ]
       },
       "attitudes": {
-        "garlan-ironfist": [
-          "indifferent",
-          "unfriendly",
-          "hostile"
-        ],
         "barok-redbeard": [
           "unfriendly",
           "hostile"
@@ -1618,11 +1613,12 @@
           "Orin strikes Malakor with Starry Wisp."
         ],
         "vesper-rogue": [
-          "Vesper dashes behind the throne to reach the phylactery vault.",
+          "Vesper uses Cunning Action to Dash behind the throne, then picks the phylactery seal with her Thieves’ Tools.",
           "Vesper picks the phylactery seal with her Thieves’ Tools."
         ],
         "gideon-paladin": [
-          "Gideon closes on Malakor and attacks him with his longsword."
+          "Gideon closes on Malakor and attacks him with his longsword.",
+          "Gideon tries to force the phylactery vault seal open with both hands."
         ],
         "taro-monk": [
           "Taro runs up to Malakor and strikes him with his fists."

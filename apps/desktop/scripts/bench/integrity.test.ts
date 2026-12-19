@@ -113,7 +113,22 @@ test("the clan leaders are graded only after Branka's scripted challenge", async
   assert.deepEqual(checkExpectWorld(state, plan.expectWorld, scene("thalbern")), ["missing scripted reply by branka-stoneveil in clan-conflict"])
   const acted = scene("branka-stoneveil")
   assert.equal(checkExpectWorld(state, plan.expectWorld, acted).length, 2)
-  assert.deepEqual(checkExpectWorld({ ...state, attitudes: { "barok-redbeard": "hostile", "larya-halloway": "unfriendly" } }, plan.expectWorld, acted), [])
+  // The watch sergeant can respect Branka's old gate-ward sigil even as he refuses her demand.
+  assert.deepEqual(checkExpectWorld({ ...state, attitudes: { "garlan-ironfist": "friendly", "barok-redbeard": "hostile", "larya-halloway": "unfriendly" } }, plan.expectWorld, acted), [])
+})
+
+test("the sanctum accepts the floor plan's named throne without a 3D scene", async () => {
+  const { sceneFor } = await import("@d20/gm-core/story/turn")
+  const { cleanStoryWithStats } = await import("@d20/gm-core/story/clean")
+  const { loadPack } = await import("../scene-judge")
+  const { encounterFloor } = await import("../../runtime/floor")
+  loadPack("high-tier-gauntlet")
+  const scene = await sceneFor({ content: { floor: encounterFloor } } as Parameters<typeof sceneFor>[0], { encounterId: "obsidian-sanctum", characters: [] })
+  const narrate = (place: string) => cleanStoryWithStats([{ kind: "narration", text: "The seat stands empty.", place }], scene, { step: "round" })
+  const throne = narrate("the carved glass throne")
+  assert.equal(throne.stats.stageDrops, 0)
+  assert.equal(throne.beats[0].kind === "narration" && throne.beats[0].place, "glass-throne")
+  assert.equal(narrate("the iron throne").stats.stageDrops, 1)
 })
 
 test("the capstone checks the casting refusal and vault in the same fight", async () => {
