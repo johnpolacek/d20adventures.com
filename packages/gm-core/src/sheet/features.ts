@@ -4,8 +4,8 @@ import { deriveSheet } from "./derive"
 import { featureUseCount } from "./feature-rules"
 import { classFeatureById } from "./house-subclasses"
 import { isHold, resolveHold } from "./holds"
-import { potionRule } from "./item-spend"
-import { potionActionsOf } from "./item-use"
+import { drinkPotion, potionRule } from "./item-spend"
+import { aidPotions, potionActionsOf } from "./item-use"
 import { blockBonusActions, blockBonusRule, resolveBlockAction } from "./stat-block-actions"
 import type { Inspiration } from "./turn-effect"
 
@@ -80,6 +80,11 @@ export function useBonusAction<T extends Featured>(args: {
 }): { characters: T[]; use?: FeatureUse } {
   const characters = [...args.characters]
   const actor = characters.find((character) => character.id === args.actorId)
+  const patient = characters.find((c) => c.id === args.target)
+  if (actor && patient) {
+    const aid = aidPotions(actor, patient).find((entry) => entry.id === args.feature)
+    if (aid && usable(aid)) return drinkPotion({ characters, actor, action: aid, target: patient.id, roll: args.roll }) as { characters: T[]; use?: FeatureUse }
+  }
   const action = actor && bonusActionsOf(actor).find((entry) => entry.id === args.feature)
   const rule = actor && bonusRuleFor(actor, action?.id)
   if (!actor || !action || !rule || !usable(action)) return { characters }

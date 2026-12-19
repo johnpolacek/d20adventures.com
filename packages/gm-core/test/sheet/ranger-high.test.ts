@@ -1,3 +1,4 @@
+import { weaponSpellBeats } from "../../src/story/turn"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { afterRoll } from "../../src/sheet/actions"
@@ -219,6 +220,9 @@ test("Ensnaring Strike rides a weapon's hit: a Strength save or Restrained, the 
   const hero = find(caught.characters as Hero[], "sylas")
   assert.deepEqual([bandit.hitPoints, bandit.conditions?.map((entry) => [entry.id, entry.spell])], [3, [["restrained", "ensnaring-strike"]]])
   assert.deepEqual([hero.spellSlots, hero.concentration], [[1], { spell: "ensnaring-strike" }])
+  const beats = weaponSpellBeats({ step: "roll", character: hero.id }, hero, bandit, caught.blow)
+  assert.ok(beats[0].kind === "feature" && beats[0].spell === "ensnaring-strike")
+  assert.ok(beats[1].kind === "roll" && beats[1].character === "bandit" && beats[1].check === "Strength Saving Throw" && beats[1].total === 5 && !beats[1].success)
   // As the round turns it takes 1d6 Piercing, a 2: 1 left.
   const burnt = spellsAtRoundEnd({ characters: caught.characters as Hero[], d20: () => 10, roll: () => 2 })
   assert.equal(find(burnt.characters as Hero[], "bandit").hitPoints, 1)
@@ -246,5 +250,6 @@ test("Ensnaring Strike rides a weapon's hit: a Strength save or Restrained, the 
     ask: never,
     choices: { ensnare: "ensnaring-strike" },
   })
+  assert.deepEqual(weaponSpellBeats({ step: "roll", character: hero.id }, hero, bandit, wide.blow), [])
   assert.equal(find(wide.characters as Hero[], "sylas").spellSlots, undefined)
 })

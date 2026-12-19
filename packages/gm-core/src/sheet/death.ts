@@ -21,7 +21,7 @@ import type { SpellEffect, TurnEffect } from "./turn-effect"
 import { applySlotEvent, slotOf, type TurnSlotFlags, withSlot } from "./turn-slot"
 
 /** A hero's Death Saving Throws while at 0 hit points: three successes make them Stable, three failures kill. */
-export type DeathSaves = { successes: number; failures: number; stable?: true }
+export type DeathSaves = { successes: number; failures: number; stable?: true; wakeAtSeconds?: number }
 
 /** The adventure's rule that bears on death: with `playerDeath: false` a hero never dies, and is left Stable instead. */
 export type DeathRules = { playerDeath?: boolean }

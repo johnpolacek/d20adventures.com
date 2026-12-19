@@ -12,6 +12,7 @@ import { swapWildShapeForm, wildShapeSwapOptions } from "./classes/wild-shape"
 import type { ConditionEntry } from "./condition-entry"
 import { conditionsAtEncounterEnd, exhaustionOf, withoutCondition } from "./conditions"
 import { inCombat, type ModeCharacter } from "./encounter-mode"
+import { SECONDS_PER_HOUR } from "./time"
 import { type DeathSaves, isStable, revived, withHealing } from "./death"
 import { casterOf, deriveSheet, sheetProblems } from "./derive"
 import { type DifficultyMode, shortRestDifficultyBonusHp } from "./difficulty"
@@ -275,20 +276,28 @@ function coatingsDried<T extends Rester>(character: T): T {
 
 /**
  * SRD 5.2.1 (p. 29): "A Stable creature that isn't healed regains 1 Hit Point after 1d4 hours."
- * Rolls 1d4 hours needed; if `hours` elapsed meets or exceeds the roll, wakes the Stable hero at 1 hit point.
+ * Roll once per stabilization. A saved deadline survives intervening rounds, travel and short rests.
  */
 export function wakeStable<T extends Rester>(
   character: T,
   hours: number,
-  roll: (sides: number) => number = () => 1
+  roll: (sides: number) => number = () => 1,
+  startSeconds = 0
 ): { character: T; woke: boolean; hoursNeeded?: number; facts: string[] } {
   if (!isStable(character)) return { character, woke: false, facts: [] }
   const name = character.name ?? "The character"
-  const hoursNeeded = roll(4)
-  if (!Number.isInteger(hoursNeeded) || hoursNeeded < 1 || hoursNeeded > 4) throw new Error(`${hoursNeeded} is not a d4 roll.`)
-  if (hours < hoursNeeded) {
+  const saves = character.deathSaves!
+  let wakeAtSeconds = saves.wakeAtSeconds
+  if (wakeAtSeconds === undefined) {
+    const delay = roll(4)
+    if (!Number.isInteger(delay) || delay < 1 || delay > 4) throw new Error(`${delay} is not a d4 roll.`)
+    wakeAtSeconds = startSeconds + delay * SECONDS_PER_HOUR
+  }
+  const remaining = Math.max(0, wakeAtSeconds - startSeconds)
+  const hoursNeeded = Math.ceil(remaining / SECONDS_PER_HOUR)
+  if (hours * SECONDS_PER_HOUR < remaining) {
     return {
-      character,
+      character: { ...character, deathSaves: { ...saves, wakeAtSeconds } },
       woke: false,
       hoursNeeded,
       facts: [`${name} remains Stable at 0 hit points (needs ${hoursNeeded} hours to regain 1 hit point).`],
@@ -393,9 +402,9 @@ function unrested(character: Rester): string | undefined {
  * Thalbern, a level 1 Ranger with Constitution 13 (+1) at 3 of 11, is 8 short, more than a d10's 5.5: a 9 and his +1
  * make 10, back to 11, "Thalbern spends 1 Hit Point Die and regains 8 hit points, now 11 of 11."
  */
-export function shortRest<T extends Rester>(character: T, options: { roll: (sides: number) => number; hitDice?: number; difficulty?: DifficultyMode }): RestResult<T> {
+export function shortRest<T extends Rester>(character: T, options: { roll: (sides: number) => number; hitDice?: number; difficulty?: DifficultyMode; startSeconds?: number }): RestResult<T> {
   if (isStable(character)) {
-    const woken = wakeStable(coatingsDried(character), 1, options.roll)
+    const woken = wakeStable(coatingsDried(character), 1, options.roll, options.startSeconds)
     return { character: woken.character, facts: woken.facts }
   }
   const refused = unrested(character)
@@ -509,10 +518,10 @@ export function shortRest<T extends Rester>(character: T, options: { roll: (side
  */
 export function longRest<T extends Rester>(
   character: T,
-  options: { roll?: (sides: number) => number; wildShapeSwap?: { out: string; into: string } } = {}
+  options: { roll?: (sides: number) => number; startSeconds?: number; wildShapeSwap?: { out: string; into: string } } = {}
 ): RestResult<T> {
   if (isStable(character)) {
-    const woken = wakeStable(coatingsDried(character), 8, options.roll ?? (() => 1))
+    const woken = wakeStable(coatingsDried(character), 8, options.roll, options.startSeconds)
     return { character: woken.character, facts: woken.facts }
   }
   const refused = unrested(character)
@@ -574,7 +583,7 @@ export function partyRest<T extends Rester & { id: string; master?: Master; fled
   characters: readonly T[],
   kind: RestKind,
   roll: (sides: number) => number,
-  options: { wildShapeSwaps?: Record<string, { out: string; into: string }>; hitDiceToSpend?: Readonly<Record<string, number>>; difficulty?: DifficultyMode } = {}
+  options: { startSeconds?: number; wildShapeSwaps?: Record<string, { out: string; into: string }>; hitDiceToSpend?: Readonly<Record<string, number>>; difficulty?: DifficultyMode } = {}
 ): { characters: T[]; rested: { id: string; facts: string[] }[] } {
   const rested: { id: string; facts: string[] }[] = []
   const finishedLong = new Set<string>()
@@ -582,8 +591,8 @@ export function partyRest<T extends Rester & { id: string; master?: Master; fled
     if (character.type !== "pc") return character
     const result =
       kind === "long"
-        ? longRest(character, { roll, wildShapeSwap: options.wildShapeSwaps?.[character.id] })
-        : shortRest(character, { roll, hitDice: options.hitDiceToSpend?.[character.id], difficulty: options.difficulty })
+        ? longRest(character, { roll, startSeconds: options.startSeconds, wildShapeSwap: options.wildShapeSwaps?.[character.id] })
+        : shortRest(character, { roll, startSeconds: options.startSeconds, hitDice: options.hitDiceToSpend?.[character.id], difficulty: options.difficulty })
     if (kind === "long" && !unrested(character)) finishedLong.add(character.id)
     rested.push({ id: character.id, facts: result.facts })
     return result.character

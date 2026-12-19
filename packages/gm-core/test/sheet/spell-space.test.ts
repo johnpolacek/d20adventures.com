@@ -48,6 +48,12 @@ test("a spell does not pass total cover, and lesser cover is kept for the roll",
   const crate = (top: number, across = 4): Solid => ({ kind: "rect", x: 40, y: 0, halfWidth: 2, halfDepth: across / 2, turn: 0, top })
   const shot = (top: number, across?: number) =>
     castInSpace({ spell: spell("ray-of-frost"), caster: lyra, everyone: [lyra, who("bandit", 50)], named: ["bandit"], floor: { solids: [crate(top, across)], doors: [] } })
+  const breath = (saveAbility: string) => castInSpace({
+    spell: { name: "Breath", range: { kind: "feet", distance: 60 }, saveAbility }, caster: lyra,
+    everyone: [lyra, who("bandit", 50)], named: ["bandit"], floor: { solids: [crate(4)], doors: [] },
+  })
+  assert.deepEqual(breath("con").cover, {})
+  assert.deepEqual(breath("dex").cover, { bandit: "half" })
   assert.deepEqual(shot(6).cover, { bandit: "three-quarters" })
   assert.equal(shot(6, 10).problem?.name, "Total Cover")
   assert.deepEqual(shot(4), { targets: ["bandit"], cover: { bandit: "half" }, measured: false })

@@ -126,7 +126,7 @@ export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
   }
 }
 
-type Placeable = { id: string; name: string; type?: string; position?: Point; master?: { id: string; summonerId?: string; side?: "party" | "foe" | "none"; summoned?: true; dismissed?: true } }
+type Placeable = { dead?: boolean; id: string; name: string; type?: string; position?: Point; master?: { id: string; summonerId?: string; side?: "party" | "foe" | "none"; summoned?: true; dismissed?: true } }
 
 // The staged cast member who stands for a character: by id, or by first name where an older staging names its cast so.
 const stagedFor = (cast: readonly Staged[], character: Placeable): Staged | undefined =>
@@ -147,7 +147,7 @@ const stagedFor = (cast: readonly Staged[], character: Placeable): Staged | unde
 export function placeCharacters<T extends Placeable>(characters: readonly T[], floor: EncounterFloor, before?: { staged: ReadonlyMap<string, Point>; standing: ReadonlyMap<string, Point> }): T[] {
   const free = [...floor.party]
   const placed = new Map<string, Point>()
-  const heroes = characters.filter((character) => character.type === "pc")
+  const heroes = characters.filter((character) => character.type === "pc" && !character.dead)
   const unseated = heroes.filter((hero) => {
     const own = stagedFor(floor.cast, hero)
     const slot = own ? free.findIndex((entry) => entry.id === own.id) : -1
@@ -196,7 +196,7 @@ export function placeCharacters<T extends Placeable>(characters: readonly T[], f
   const claimed: Point[] = []
   return characters.map((character) => {
     const { position: _, ...rest } = character
-    if (character.master?.dismissed) return rest as T
+    if (character.master?.dismissed || (character.type === "pc" && character.dead)) return rest as T
     const staged = placed.get(character.id)
     const stood = before?.standing.get(character.id)
     const isPartyBound = character.type === "pc" || Boolean(character.master?.summoned && character.master.side === "party")

@@ -17,7 +17,7 @@ hotspots:
   - id: "grate"
     kind: "prop"
     label: "Sealed Drainage Grate"
-    prompt: "Inspect the ivy-choked iron drainage grate pulsing with Valkaran runes"
+    prompt: "Inspect the ivy-choked iron drainage grate"
     note: "Sealed tight by mortal Valkaran warding script reading 'Shut to all but the Cowl' — resists force and picks until Eamon arrives to unravel it."
     at: [22.4, -9.4]
     radius: 2.0

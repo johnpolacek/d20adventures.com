@@ -3,11 +3,12 @@ import { readFileSync } from "node:fs"
 import { activeHotspots, castHotspots, modeOf } from "@d20/gm-core/sheet/encounter-mode"
 import { applyHaggleRoll, basePriceCpOf, buyItem, merchantProblems, merchantView, sellItem } from "@d20/gm-core/sheet/merchants"
 import { withDamage } from "@d20/gm-core/sheet/death"
+import { resolvePropAttempt } from "@d20/gm-core/sheet/props"
 import { giveLoot } from "@d20/gm-core/sheet/loot"
 import { carriesIlmarin, emptyPartyPack } from "@d20/gm-core/sheet/party-pack"
 import { authoredStory } from "@d20/gm-core/story/authored"
 import { cleanStory } from "@d20/gm-core/story/clean"
-import { activeVariants, evaluateCondition, type WorldState } from "@d20/gm-core/story/world-state"
+import { activeVariants, applyIntroVariants, evaluateCondition, type WorldState } from "@d20/gm-core/story/world-state"
 import { buildLocalWikiTurnCharacters, isLocalWikiAdventure, isLocalWikiFinalEncounter, loadLocalWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 import type { TurnCharacter } from "@/types/adventure"
 
@@ -67,12 +68,19 @@ function main() {
       deadNpcs: dead ? { [dead]: { atEncounterId: "clan-conflict", round: 1 } } : {},
       attitudes: {}, factions: {}, flags: {},
     }
-    const { skipNpcs } = activeVariants(worldState, encounter.variants)
+    const { skipNpcs, intro: extra } = activeVariants(worldState, encounter.variants)
     const cast = buildLocalWikiTurnCharacters({ artifacts, encounter, players: [], worldState, skipNpcs })
-    const intro = authoredStory(encounter.sections.intro ?? "", { cast }, new Set(Object.keys(worldState.deadNpcs)))
+    const intro = authoredStory(applyIntroVariants(encounter.sections.intro ?? "", extra), { cast }, new Set(Object.keys(worldState.deadNpcs)))
     const beats = cleanStory(intro, { cast }, { step: "intro" })
     return { cast, text: beats.flatMap((b) => "text" in b ? [b.text] : []).join(" ") }
   }
+  for (const id of ["the-aftermath", "an-invitation", "the-blackthorns", "a-distraction", "death-to-the-murderer", "the-hunt-for-the-assassin", "into-the-catacombs", "through-the-labyrinth", "the-sealed-door", "forgotten-temple"]) {
+    const legacy = grounds(id, "astrid-blackthorn")
+    assert.ok(!legacy.cast.some((c) => c.id === "astrid-blackthorn"), id)
+    if (id !== "the-aftermath") assert.ok(!legacy.text.includes("Astrid"), id + ": " + legacy.text)
+  }
+  assert.ok(grounds("an-invitation", "astrid-blackthorn").text.includes("steward"))
+  assert.ok(grounds("the-blackthorns", "astrid-blackthorn").text.includes("Thaddeus Blackthorn beckons"))
   const door = grounds("entry-to-the-ball", "barok-redbeard")
   assert.ok(door.cast.some((c) => c.id === "door-guard"))
   assert.ok(!door.cast.some((c) => c.id === "barok-redbeard"))
@@ -174,6 +182,24 @@ function main() {
   assert.equal(saved.character.fled, true)
   assert.equal(saved.character.hitPoints, 1)
   assert.equal(withDamage(atSanctum, 999).character.dead, true)
+
+  const chambers = artifacts.encounters["thaddeus-blackthorns-private-chambers"]
+  assert.ok(!chambers.loot?.some((item) => item.base === "longsword"))
+  const takeSword = {
+    encounterId: chambers.id, encounter: chambers, actorId: savedCharacter.id, characters,
+    attempt: { propId: "sword-case", action: "loot" as const }, by: { step: "reply" as const, character: savedCharacter.id },
+    d20: () => 1, roll: () => 1,
+  }
+  const opened = resolvePropAttempt({ ...takeSword, attempt: { ...takeSword.attempt, action: "open" } })
+  assert.equal(opened.loot.length, 0)
+  const claimed = resolvePropAttempt({ ...takeSword, state: opened.state })
+  assert.ok(claimed.facts.some((line) => line.includes("Longsword +1")))
+  assert.equal(resolvePropAttempt({ ...takeSword, state: claimed.state }).loot.length, 0)
+  assert.equal(artifacts.encounters["entry-to-the-ball"].preRestHours, 4)
+  assert.equal(artifacts.encounters["the-ambush"].npcRefs.some((c) => c.id === "bram"), false)
+  assert.equal(artifacts.encounters["through-the-labyrinth"].puzzles?.[0].maxAttempts, 2)
+  assert.equal(artifacts.encounters["the-hunt-for-the-assassin"].roundBudget, 2)
+  assert.equal(grounds("through-the-labyrinth").text.split("Valtor chapel").length, 2)
 
   const fees = artifacts.encounters["inside-the-ball"].loot ?? []
   for (const [fee, copper] of [["declined", 0], ["accepted", 20000], ["raised", 30000]] as const) {

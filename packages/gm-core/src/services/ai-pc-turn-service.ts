@@ -16,6 +16,7 @@ import { type KnownFact, knowledgeNote } from "../story/knowledge"
 import type { CrimeRuntimeState } from "../story/crime-state"
 import type { WorldState } from "../story/world-state"
 import type { EncounterHazards, HazardRuntimeState } from "../sheet/hazards-state"
+import { aidPotions } from "../sheet/item-use"
 import { type NamesHeard, namesHeard, unheardNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { characterStory, privateTo, scriptLine, storyNames } from "../story/render"
@@ -73,12 +74,14 @@ Constraints:
 - Read the narrative to identify what the character is expected to do, then describe them actively taking that action.
 - When someone in the recent narrative has just spoken to the character or asked them something, such as their name or where they came from, answer that first, in the character's voice.
 ${paceRule}
+${exploration ? "" : `- Disengage before leaving an active enemy's reach to avoid an Opportunity Attack. Use Cunning Action if available.
+- Hide only when out of enemy sight and heavily obscured or behind three-quarters or total cover.`}
 - Open no way out of the scene yourself. Do not search for, propose or lead the party toward a hidden passage, stair, tunnel, trail, fleeing figure or place that the recent narrative has not set before them now. A lead from earlier rounds stays behind unless the narrative brings it back. When a search or chase has found nothing, drop it and turn back to what the scene offers.
 - A hero played by a person leads the party. When they have made a choice for it, such as which side to take, which way to go or what deal to strike, back it. The character may voice a doubt, but does not act against the choice or take the prize for themselves. Backing a side means helping it get what it wants: not staying its blade, not pleading for its rival, and not asking that the prize go to anyone but whom the person named. A choice made in an earlier round stands until that hero changes it, and it outranks the character's own sympathies.
 - When the moment calls for a magical or special ability, describe the character casting the spell or invoking the power with visible effects. Do not repeat a spell, trick or question the character has already used in the recent narrative unless something has changed.
 - Show concrete actions that others in the scene could observe.
 - Act only on people and things the Recent Narrative or the list of others present shows. Do not invent anyone or anything to act on, and state no fact the narrative has not shown, such as who made a mark or what it means.
-- Spend only coin and gear the character has. Do not claim wealth, items or backing the character does not have.
+- Spend only coin and gear the character has, except to administer a downed ally’s own listed healing potion to them.
 - Heal or tend only someone the saved character state shows hurt.
 - Do not restate character traits, equipment, or special abilities unless they are directly relevant in this moment.
 - Focus on what is happening now; avoid listing capabilities or background info.
@@ -114,10 +117,14 @@ const knownBlock = (knowledge: KnownFact[] | undefined, character: TurnCharacter
 
 // The others in the scene. With `heard`, a hero whose name the character has not heard is marked so.
 function buildSceneRoster(characters: TurnCharacter[], selfId: string, heard?: NamesHeard): string {
+  const self = characters.find((c) => c.id === selfId)
   return characters
     .filter((c) => c.id !== selfId && !hasFled(c) && !isDead(c))
     .map((c) => {
-      if (isDown(c)) return `${c.name} (down)`
+      if (isDown(c)) {
+        const potion = self && aidPotions(self, c)[0]
+        return potion ? `${c.name} (down, carries ${potion.name}. Prioritize moving beside them and administering their own potion as a Bonus Action.)` : `${c.name} (down)`
+      }
       const hurt = typeof c.healthPercent === "number" && c.healthPercent < 50 ? ", badly wounded" : ""
       const led = c.type === "pc" && c.controlledBy !== "ai" ? " (a hero played by a person)" : ""
       const unheard = heard && c.type === "pc" && !heard(selfId, c.id) ? " (a stranger, name not yet heard)" : ""

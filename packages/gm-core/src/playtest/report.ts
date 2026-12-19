@@ -1,3 +1,6 @@
+import { aiCompanionShouldAct } from "../sheet/encounter-mode"
+import { waitsOnAnswer } from "../story/turn"
+import { isAiControlledPc, takesTurn } from "../utils/turn-actors"
 import type { TurnRecord } from "../ports"
 import type { StoryCleanStats } from "../story/clean"
 import { normalizeWorldState, type WorldState } from "../story/world-state"
@@ -457,6 +460,21 @@ function classifyJudgeFinding(finding: JudgeFindingInput, contentGap: string | n
   }
 }
 
+export type ContinueLocation = { encounterId: string; turn: number }
+
+/** Capture the source before the runtime mutates the save. Quiet companions still need the host to advance. */
+export function continueLocation(turn: TurnRecord, previous?: TurnRecord): ContinueLocation | undefined {
+  if (waitsOnAnswer(turn.story)) return undefined
+  const pending = turn.characters.filter((c) => !c.isComplete && takesTurn(c))
+  if (turn.mode === "exploration" && pending.length && pending.every((companion) =>
+    isAiControlledPc(companion) && !aiCompanionShouldAct({
+      companion, turn,
+      storySince: previous?.encounterId === turn.encounterId ? [...previous.story, ...turn.story] : turn.story,
+    })
+  )) return undefined
+  return { encounterId: turn.encounterId, turn: turn.order }
+}
+
 export interface BuildReportInput {
   runId: string
   adventureId: string
@@ -466,7 +484,8 @@ export interface BuildReportInput {
   personaId: PlaytestPersonaId | "scripted"
   ended: string
   cleanStats?: StoryCleanStats & { drops?: string[] }
-  deadContinues?: number
+  deadContinues?: ContinueLocation[]
+  plannedLimit?: boolean
   errors?: string[]
   judged?: readonly JudgeRoundInput[]
   createdAt?: number
@@ -561,16 +580,15 @@ export function buildPlaytestReport(input: BuildReportInput): PlaytestReport {
     })
   }
 
-  if ((input.deadContinues ?? 0) > 0) {
+  for (const location of input.deadContinues ?? []) {
     findings.push({
       id: nextId(),
       bucket: "engine-schema",
-      severity: (input.deadContinues ?? 0) >= 2 ? "major" : "minor",
+      severity: "minor",
       source: "deterministic",
       kind: "dead-continue",
-      encounterId: turns.at(-1)?.encounterId ?? input.artifacts.manifest.startEncounterId,
-      turn: turns.at(-1)?.order,
-      summary: `${input.deadContinues} continue step(s) ended a round with zero story beats.`,
+      ...location,
+      summary: "A continue ended the round with zero story beats.",
       suggestedAction: "Check round-progression and NPC turn gating so empty rounds do not silently advance without narration.",
     })
   }
@@ -632,16 +650,17 @@ export function buildPlaytestReport(input: BuildReportInput): PlaytestReport {
 
   if (input.ended === "step limit") {
     const last = turns.at(-1)
+    const planned = input.plannedLimit && !stalled.some((st) => st.encounterId === last?.encounterId)
     findings.push({
       id: nextId(),
       bucket: "adventure-content",
-      severity: "blocker",
+      severity: planned ? "minor" : "blocker",
       source: "deterministic",
       kind: "step-limit",
       encounterId: last?.encounterId ?? input.artifacts.manifest.startEncounterId,
       turn: last?.order,
-      summary: `Run hit the step limit in "${last?.title ?? "unknown encounter"}" without finishing the adventure.`,
-      suggestedAction: "Verify the encounter has an achievable transition condition and clear GM escalation.",
+      summary: planned ? "Reached the requested chunk limit." : `Run hit the step limit in "${last?.title ?? "unknown encounter"}" without finishing the adventure.`,
+      suggestedAction: planned ? "Resume from this save." : "Verify the encounter has an achievable transition condition and clear GM escalation.",
     })
   }
 
@@ -746,7 +765,7 @@ export function buildPlaytestReport(input: BuildReportInput): PlaytestReport {
       pcLineHijacks: input.cleanStats?.pcLineHijacks ?? 0,
       stageDrops: input.cleanStats?.stageDrops ?? 0,
       repeats: repeats.length,
-      deadContinues: input.deadContinues ?? 0,
+      deadContinues: input.deadContinues?.length ?? 0,
       errors: realErrors.length,
       offRailsRounds,
       judgedRounds: judged.filter((j) => Boolean(j.verdict)).length,

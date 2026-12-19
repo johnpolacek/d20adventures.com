@@ -15,6 +15,7 @@ import { type ConditionEntry, conditionSpans } from "../sheet/condition-entry"
 import { costlyMaterial, packSpends, payMaterial, valuableWords } from "../sheet/costly-materials"
 import { type Afflicted, CONDITION_RULES, cannotAttack, checkModesFrom, conditionWords, isCharmedBy, isHidden, lostSensesOf, type ModeSource, type SenseRequirement, senseFailedBy, senseRequirements, socialSkills } from "../sheet/conditions"
 import { type ActiveHotspot, castHotspots, type EncounterMode, type ReplyTarget } from "../sheet/encounter-mode"
+import { aidPotions } from "../sheet/item-use"
 import { bonusActionsOf, bonusDisengages, bonusRuleFor, usable } from "../sheet/features"
 import { found, type Hider, hiddenFrom, searchRoll } from "../sheet/hiding"
 import { chargedFeet, escapeFrom, strengthAndProficiency } from "../sheet/hit-riders"
@@ -497,7 +498,8 @@ export function createRollRequirementService(ports: GmPorts) {
     const conditions = conditionWords(character)
     const form = shapeOf(character)
     const attacks = attacksOf(character)
-    const bonusActions = bonusActionUsed ? [] : bonusActionsOf(character).filter(usable)
+    const aid = bonusActionUsed ? [] : others.flatMap((other) => aidPotions(character, other).map((entry) => ({ ...entry, patient: other.id })))
+    const bonusActions = bonusActionUsed ? [] : [...bonusActionsOf(character), ...aid].filter(usable)
     // The attacks the hero has once a Bonus Action that changes them is taken (Wild Shape's form), by its id.
     const becoming = bonusActions.flatMap((entry) => {
       const becomes = bonusRuleFor(character, entry.id)?.becomes
@@ -758,7 +760,7 @@ ${hiders.length ? `     "search": someone hides from the character now: ${hiders
      "help": they give the turn to aiding an ally, in a fight or out of one, and nothing is rolled. To aid an ally's next attack, "target" is the id of the enemy. To aid an ally's next check, "target" is the ally's id and "helps" is the skill's id.
 ${holdOptions.map((id) => `     "${id}": ${HOLD_LINES[id]}, taken as the whole action with no roll of theirs. "target" is the id of who, from Who Is Here. Putting an enemy in a hold or shoving one is never a strength check or an attack, and the game sets the difficulty.\n`).join("")}${freeable.length ? `     "escape": they give the turn to pulling off a creature attached to them or to an ally beside them, and nothing is rolled. "target" is the id of who is freed: ${freeable.map((other) => other.id).join(" or ")}.\n` : ""}${givable.length ? `     "give": they give the turn to handing one of their magic items to a hero beside them to keep, in a fight or out of one, and nothing is rolled. "target" is the id of who takes it: ${takers.map((other) => other.id).join(" or ")}. "gives" is the item's id: ${givable.map((item) => `${item.id} (${item.name})`).join(", ")}. A potion given for an ally to drink now is its Bonus Action, not "give".\n` : ""}     Sneaking past or after someone is "stealth", not "hide". Avoiding one hazard is a save, not "dodge". Running somewhere outside a fight is "none".
    - BONUS ACTIONS: beside the action above, the character may use one of their own Bonus Actions in the same turn. Set "bonus" to its id only when their words plainly use it, and leave it out otherwise. One given to someone else takes "bonusTarget", that ally's id.
-     Their Bonus Actions: ${
+${aid.map((a) => `     To administer ${a.patient}'s own healing potion, use bonus "${a.id}" with bonusTarget "${a.patient}" and move beside them. This is never "give" or a Medicine check.\n`).join("")}     Their Bonus Actions: ${
        [
          ...bonusActions.map(
            (entry) =>
@@ -1168,7 +1170,8 @@ Action: "${action}"
         return values === true ? (given === true ? true : undefined) : values.find((value) => value === given)
       }
       // A Bonus Action is the roller's own, with a use left. One the game master makes up is dropped.
-      const used = bonusActions.find((entry) => entry.id === pick.bonus?.trim())
+      const used = bonusActions.find((entry) => entry.id === pick.bonus?.trim() && (!("patient" in entry) || entry.patient === pick.bonusTarget))
+      const patient = aid.find((a) => a.id === used?.id && a.patient === pick.bonusTarget)?.patient
       // A spell cast with a Bonus Action, beside the action. Only one spell a turn takes a slot, so beside a cast it is dropped.
       // A spell held and used again spends no slot, so it may go beside a cast.
       const isPicked = (spell: { id: string; name: string }) => spell.id === pick.bonus?.trim() || spell.name.toLowerCase() === pick.bonus?.trim().toLowerCase()
@@ -1277,7 +1280,7 @@ Action: "${action}"
         ? { at: pickedPoint }
         : clickedExtra && !pick.moveAway && !pick.moveSpot
           ? { to: clickedExtra.id }
-          : { to: pick.moveTo?.trim() || clickedMove || undefined, away: pick.moveAway?.trim() || undefined, feet: pick.moveFeet, ...(pick.moveSpot ? { spot: pick.moveSpot } : {}) }
+          : { to: pick.moveTo?.trim() || clickedMove || patient, away: pick.moveAway?.trim() || undefined, feet: pick.moveFeet, ...(pick.moveSpot ? { spot: pick.moveSpot } : {}) }
       if (outOfFight && extras.some((e) => e.id === ask.to)) also.approached = ask.to
       // Dash, as the action or with a Bonus Action that moves as one (Cunning Action).
       const usedRule = bonusRuleFor(character, used?.id)
@@ -1801,7 +1804,7 @@ Action: "${action}"
           ? { kind: block.range === undefined ? ("self" as const) : ("feet" as const), ...(block.range === undefined ? {} : { distance: block.range }), area: block.area }
           : { kind: "feet" as const, distance: block.range }
         const stood = withMove(character, also.move)
-        const spaced = mover && floor ? castInSpace({ spell: { name: block.name, range }, caster: { ...stood, id: mover.id }, everyone, named: chosen, floor }) : undefined
+        const spaced = mover && floor ? castInSpace({ spell: { name: block.name, range, saveAbility: block.ability }, caster: { ...stood, id: mover.id }, everyone, named: chosen, floor }) : undefined
         if (spaced?.problem) {
           also.ruling = spaced.problem
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })

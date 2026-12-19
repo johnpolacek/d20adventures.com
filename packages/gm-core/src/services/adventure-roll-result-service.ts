@@ -1,3 +1,5 @@
+import { z } from "zod"
+import { sideOf } from "../sheet/sides"
 import { type CrimeCharacter, recordWitnessedCrime, resolvePickpocketAfterRoll } from "../sheet/crime"
 import { awardHazardLoot, type HazardCharacter, type HazardRef, hazardsAfterRoll, hazardsAfterSpell } from "../sheet/hazards"
 import type { EncounterHazards, HazardRuntimeState } from "../sheet/hazards-state"
@@ -52,7 +54,7 @@ import { namesHeard, namesNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
 import { type SceneFact, sceneStateNote } from "../story/scene-state"
-import { reactionBeat, attackBeat, castAnswerBeats, castBeats, concentrationBeat, rollBeat, sceneFor, storyOutputObject, withoutCastEffect, withStory } from "../story/turn"
+import { reactionBeat, attackBeat, weaponSpellBeats, castAnswerBeats, castBeats, concentrationBeat, rollBeat, sceneFor, storyOutputObject, withoutCastEffect, withStory } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import { d20sFor, rollD20, rollDie } from "../utils/game-utils"
@@ -451,7 +453,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
       )
       if (die && made.blow.inspired !== undefined) spendDie = (character) => die.spend(character, made.blow.roll.hit)
       turnCharacters = made.characters.map((character) => (character.id === required.attack.target ? afterHarm(character) : character))
-      rolls = [...made.reactions.map((taken) => reactionBeat(by, taken)), attackBeat(by, args.character, target.id, blow)]
+      rolls = [...made.reactions.map((taken) => reactionBeat(by, taken)), attackBeat(by, args.character, target.id, blow), ...weaponSpellBeats(by, args.character, target, blow)]
       struckIds = [target.id]
       numbers = { natural: blow.roll.natural, bonus: blow.roll.bonus, total: blow.roll.total, against: blow.roll.armorClass, success: blow.roll.hit }
     } else {
@@ -933,6 +935,10 @@ export function createAdventureRollResultService(ports: GmPorts) {
       .join(", ")
     const deadNames = turnCharacters.filter((character) => isDead(character) && !struckIds.includes(character.id)).map((character) => character.name)
 
+    const social = "check" in required && required.check.kind === "skill" && (required.check.skill === "intimidation" || required.check.skill === "persuasion")
+    const canYield = social && numbers.success
+      ? turnCharacters.filter((c) => c.type === "npc" && sideOf(c) === "foe" && !isDown(c) && !hasFled(c))
+      : []
     const rollOutcomePrompt = buildRollOutcomePrompt({
       narrativeContext,
       encounterInstructions: gmNotesWithRules(args, args.encounterInstructions) ?? "",
@@ -980,7 +986,15 @@ export function createAdventureRollResultService(ports: GmPorts) {
     })
 
     try {
-      const { object } = await generateObject({ prompt: rollOutcomePrompt, schema: storyOutputObject })
+      const schema = canYield.length ? storyOutputObject.extend({ yields: z.array(z.string()).optional() }) : storyOutputObject
+      const prompt = canYield.length
+        ? `${rollOutcomePrompt}\nIf this success makes a foe surrender now, include their id in "yields". Only a surrender allowed by the encounter and shown in these beats counts. Eligible foes: ${canYield.map((c) => `${c.id} (${c.name})`).join(", ")}.`
+        : rollOutcomePrompt
+      const { object } = await generateObject({ prompt, schema })
+      if ("yields" in object && Array.isArray(object.yields)) {
+        const yielded = new Set(object.yields)
+        turnCharacters = turnCharacters.map((c) => canYield.includes(c) && yielded.has(c.id) ? { ...c, yielded: true as const } : c)
+      }
       const outcome = cleanStoryMetered(object.beats, scene, by, ports.meter).filter((b) => !("text" in b) || sanitizeRollOutcome(b.text))
       const stagedCast = rolls.some((beat) => beat.kind === "feature" && beat.spell && beat.character === args.characterId)
       added = [...rolls, ...(stagedCast ? withoutCastEffect(outcome, args.characterId) : outcome)]

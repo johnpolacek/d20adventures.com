@@ -2,7 +2,7 @@
 moduleOrder: 13
 sceneTitle: "The Docks"
 sectionTitle: "The Investigation"
-objective: "Learn what Lady Astrid Blackthorn knows of the sabotage on the docks."
+objective: "Find out how the cage was sabotaged on the docks."
 id: "the-aftermath"
 type: "encounter"
 level: 3
@@ -41,6 +41,10 @@ hotspots:
     at: [6.0, 0.9]
     radius: 2.0
     height: 1.8
+variants:
+  - when: { dead: "astrid-blackthorn" }
+    gmNotes: "Astrid is dead. Petra shows the party the melted bars and mentions the Covenant. Dock hands summon the watch."
+    intro: "Petra points to the cage. Acid has eaten through the bars. Dock hands cover Lady Astrid Blackthorn’s body."
 npcs:
   - id: "astrid-blackthorn"
     retreatOnDefeat: true
@@ -90,8 +94,6 @@ Astrid is impressed and sees the players as useful tools or allies. She will ask
 **On the quay.** A pair of men in the crowd are already asking, word for word, “How many of our children will they risk for a trick at a rich man's party?” If challenged they slip away. Petra points out that the ranger stayed to protect the dockhands. Let the heroes weigh both things.
 
 **Pace.** Two rounds. In the second round, or sooner if the heroes start to leave, Astrid draws out her invitation. She does not draw it in the first round. Close the scene then. A hero who refuses Astrid or the invitation here is answered in the next scene.
-
-**If Astrid fell fighting the drake.** If Lady Astrid Blackthorn is recorded dead in world state, Petra shows the acid-melted cage bars to the heroes directly instead of calling to Astrid, identifies the fallen noblewoman as Lady Astrid Blackthorn, and mentions whispers of a secret Covenant stirring trouble in the Lower Districts while dock hands summon House Blackthorn's watch.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Question Lady Astrid and Petra Velan plainly about the sabotage and who ordered the crate onto Kordavos's docks. **Sneak:** Hang back among the shattered timbers (Stealth DC 12) to pocket a splintered shipping seal before stepping into the lantern light. **Fight:** The dock crisis is over and watch patrols are arriving; picking a fight with Astrid or Petra destroys a crucial ally.
 

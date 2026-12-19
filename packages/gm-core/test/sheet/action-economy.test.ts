@@ -1,5 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { buildNpcActionContext, buildNpcActionPrompt, buildNpcOutcomePrompt } from "../../src/services/npc-turn-generation-service"
+import { createAiPcTurnService } from "../../src/services/ai-pc-turn-service"
+import { useBonusAction } from "../../src/sheet/features"
 import type { GmPorts } from "../../src/ports"
 import { createRollRequirementService } from "../../src/services/roll-requirement-service"
 import { autoCreate, type CreationPick, createSheet } from "../../src/sheet/create"
@@ -149,4 +152,47 @@ test("Refusing a known 1-minute+ spell with check: none and spellNamed still emi
     present: [caster],
   })
   assert.equal(peaceful.ruling, undefined)
+})
+
+test("a companion or allied NPC can administer only the fallen hero's own healing potion within reach", async () => {
+  const patient = { ...makeHero("fighter", "branka", "Branka"), hitPoints: 0, healthPercent: 0, position: { x: 0, y: 0 } }
+  patient.sheet.items = [{ id: "potions-of-healing", variant: "Potion of Healing (greater)" }]
+  const companion = { ...makeHero("cleric", "milos", "Milos"), controlledBy: "ai" as const, position: { x: 4, y: 0 } }
+  const ally = { ...bandit(), side: "party" as const, position: { x: 4, y: 0 } }
+  const feature = "administer-potion-of-healing-greater"
+  for (const actor of [companion, ally]) {
+    const present = [actor, patient]
+    const { service, prompts } = makeService({ check: "none", bonus: feature, bonusTarget: patient.id })
+    const reading = await service.readAction("I give Branka her own potion.", actor, { present })
+    assert.ok(prompts[0].includes(feature))
+    assert.deepEqual(reading.bonus, { feature, target: patient.id })
+    const use = (who: TurnCharacter, target: TurnCharacter) => useBonusAction({ characters: [who, target], actorId: who.id, feature, target: target.id, roll: () => 1 })
+    const done = use(actor, patient)
+    assert.equal(done.characters[1].hitPoints, 8)
+    assert.equal(done.characters[1].sheet?.items, undefined)
+    assert.deepEqual(done.characters[0], actor)
+    assert.equal(use({ ...actor, position: { x: 10, y: 0 } }, patient).use, undefined)
+    assert.equal(use(actor, { ...patient, dead: true }).use, undefined)
+    assert.equal(use(actor, { ...patient, hitPoints: 1, healthPercent: 10 }).use, undefined)
+    assert.equal(use(bandit(), patient).use, undefined)
+  }
+  const turn = { id: "test", encounterId: "alley", title: "Alley", adventureId: "test", story: [], characters: [ally, patient] }
+  const ctx = buildNpcActionContext({ turn, npc: ally })
+  const npcPrompt = buildNpcActionPrompt({ ...ctx, npc: ally, scene: { cast: [ally, patient] } })
+  assert.ok(npcPrompt.includes("Potion of Healing (greater)"))
+  assert.ok(!npcPrompt.includes("should be ignored"))
+  const prompts: string[] = []
+  const ports = { llm: { generateObject: async ({ prompt }: { prompt: string }) => {
+    prompts.push(prompt)
+    return { object: { beats: [{ kind: "action", who: companion.id, text: "Milos approaches." }] } }
+  } }, content: { loadPlan: async () => undefined, isWikiAdventure: () => false, loadWikiRuntime: async () => undefined } } as unknown as GmPorts
+  await createAiPcTurnService(ports).generateAiPcIntent({ character: companion, allCharacters: [companion, patient], narrative: "", scene: { cast: [companion, patient] } })
+  for (const phrase of ["Disengage", "Hide only", "Potion of Healing (greater)"]) assert.ok(prompts[0].includes(phrase))
+})
+
+test("NPC narration distinguishes measured breath targets from the intended targets", () => {
+  const people = [makeHero("cleric", "milos", "Milos"), makeHero("fighter", "branka", "Branka")]
+  const prompt = buildNpcOutcomePrompt({ contextString: "", npcDetails: "", playerCharacters: people, npcName: "Drake", actionSummary: "Breathes on both heroes.",
+    rollType: "Poison Breath", result: 0, difficulty: 11, success: true, scene: { cast: people }, spell: { name: "Poison Breath", targets: ["Milos"], facts: [] } })
+  assert.ok(prompt.includes("in the effect: Milos. Outside the effect: Branka."))
 })

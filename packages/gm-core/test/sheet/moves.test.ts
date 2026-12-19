@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
+import { castInSpace } from "../../src/sheet/spell-space"
+import { spellById } from "../../src/sheet/spells"
 import { mayHide, takeMove } from "../../src/sheet/moves"
 import { type EncounterFloor, type FloorPlanInMetres, floorFromMetres } from "../../src/sheet/placement"
 import type { Sheet } from "../../src/sheet/sheet"
@@ -215,4 +217,17 @@ test("at the Mordava pier, reeds, treeline and thicket hide a watcher so Poppen 
   assert.ok(named && between(named.at, place(floor, "reeds")) < 0.5, "Hide naming reeds must land in reeds, not on the boat's bow")
   const nearest = takeMove({ floor, mover: poppen, others: [fighter], hide: { from: ["fighter"] } })
   assert.ok(nearest && between(nearest.at, place(floor, "reeds")) < 0.5, "Hide with no named place from pier must pick nearer reeds over bow")
+})
+
+test("walking up to an elevated target keeps the end of the path within touch range", () => {
+  const floor = floorFromMetres({ ...plan("sets/realm-of-myr-blackthorn-ballroom-drake.json"), ...plan("encounters/death-to-the-murderer.json") })
+  const mover = { ...thalbern(floor), position: { x: -11.15, y: -67.59 } }
+  const id = "thaddeus-blackthorn"
+  const target = { id, name: "Thaddeus", type: "npc", position: floor.cast.find((c) => c.id === id)!.at }
+  const moved = takeMove({ floor, mover, others: [target], ask: { to: target.id }, close: { target: target.id, reach: 5 } })
+  assert.ok(moved && moved.at.z)
+  const caster = { ...mover, position: moved.at }
+  const cast = castInSpace({ spell: spellById.get("cure-wounds")!, caster, everyone: [caster, target], named: [id], floor })
+  assert.deepEqual(cast.targets, [id])
+  assert.deepEqual(moved.path.at(-1), moved.at)
 })

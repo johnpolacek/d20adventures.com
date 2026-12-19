@@ -60,12 +60,6 @@ npcs:
   - id: "liora"
     side: "none"
     behavior: "Stoic, deadly, and fiercely loyal to The Cowl. Watches from the rooftops while the voice speaks, then melts away with the others and does not come back this night."
-  - id: "bram"
-    side: "none"
-    waits: true
-    behavior: "Waits up at the Dragonbone Inn and appears only once the adventurers are back inside. Worried for them, urges sleep before the Blackthorns' ball, and offers the attic trunk of forgotten costumes and masks."
-    limits:
-      - "Never appears or speaks in the moonlit ambush alley; waits inside the Dragonbone Inn until the party leaves the lane and steps through its door."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726580775048"
 ---
 

@@ -30,6 +30,9 @@ hotspots:
     at: [0.0, -14.2]
     radius: 2.2
     height: 2.0
+variants:
+  - when: { dead: "astrid-blackthorn" }
+    gmNotes: "Astrid is dead. Eamon identifies Old Valkara and translates the runes."
 npcs:
   - id: "astrid-blackthorn"
     retreatOnDefeat: true
@@ -37,7 +40,7 @@ npcs:
     behavior: "Awed and wary, blade still drawn. Wants whoever killed her brother."
   - id: "eamon"
     side: "party"
-    behavior: "Fascinated by the silver runes. Reads the story of the Key of Ilmarin if asked."
+    behavior: "Fascinated by the silver runes. Translates the surviving text aloud if asked, automatically, with no roll. The missing line cannot be read."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726955916736"
 ---
 
@@ -54,6 +57,8 @@ At the center stands an empty altar. Silver runes tell of the "Key of Ilmarin," 
 Then, from an alcove behind the altar, a low, bitter laugh breaks the silence.
 
 ## GM Notes
+
+Eamon translates the silver runes for the party automatically. No Arcana check or other roll is needed. The chiselled line is lost.
 
 This room serves as the threshold to the final encounter. The ripples of heat and the silver runes indicate the powerful artifacts that were once kept here. The laughter belongs to Joran, who has already reached the sanctum. He stands in a narrow alcove in the wall behind the altar, where the starlight does not reach. The alcove is never found empty. As soon as anyone approaches the altar, calls to him or looks behind it, the scene ends and Final Confrontation begins with Joran stepping out. Do not play Joran in this scene: no NPC turn shows him or speaks for him.
 

@@ -6,6 +6,7 @@ import {
   applyEncounterPatch,
   buildPlaytesterPrompt,
   buildPlaytestReport,
+  continueLocation,
   decidePlaytesterTurn,
   detectDeadNpcViolations,
   detectRepeatedNpcLines,
@@ -385,7 +386,7 @@ describe("playtest report & triage", () => {
       turns: [t1, t2, t3, t4],
       personaId: "tactician",
       ended: "completed",
-      deadContinues: 2,
+      deadContinues: [{ encounterId: "gate", turn: 1 }, { encounterId: "square", turn: 3 }],
     })
     assert.equal(report.metrics.unappliedDamage, 1)
     assert.equal(report.metrics.silentTurns, 1)
@@ -394,7 +395,8 @@ describe("playtest report & triage", () => {
     assert.ok(kinds.has("unapplied-damage"))
     assert.ok(kinds.has("silent-turn"))
     assert.ok(kinds.has("repeated-refused-action"))
-    assert.ok(kinds.has("dead-continue"))
+    assert.equal(report.metrics.deadContinues, 2)
+    assert.deepEqual(report.findings.filter((f) => f.kind === "dead-continue").map((f) => [f.encounterId, f.turn]), [["gate", 1], ["square", 3]])
 
     // Budget cap stops are not counted as game runtime-error blockers
     const capReport = buildPlaytestReport({
@@ -473,4 +475,36 @@ describe("encounter patch contract", () => {
     assert.equal(proposal.preview.changes.length, 1)
     assert.equal(proposal.preview.changes[0].field, "gmNotes")
   })
+})
+
+it("marks only planned, non-stalled chunk limits as minor and skips quiet companion waits", () => {
+  const turn = makeTurn(6, "gate", { mode: "exploration" })
+  const limit = (n: number, plannedLimit: boolean) => buildPlaytestReport({
+    runId: "chunk", adventureId: "test", artifacts: mockArtifacts(), personaId: "faithful", ended: "step limit", plannedLimit,
+    turns: Array.from({ length: n }, (_, i) => makeTurn(i + 1, "gate")),
+  }).findings.find((f) => f.kind === "step-limit")?.severity
+  assert.equal(limit(1, true), "minor")
+  assert.equal(limit(1, false), "blocker")
+  assert.equal(limit(8, true), "blocker")
+  assert.deepEqual(continueLocation(turn), { encounterId: "gate", turn: 6 })
+  const hero = turn.characters[0]
+  turn.characters = [{ ...hero, isComplete: true }, { ...hero, id: "companion", controlledBy: "ai" } as typeof hero]
+  assert.equal(continueLocation(turn), undefined)
+  turn.story.push({ kind: "line", by: { step: "reply", character: hero.id }, speaker: hero.id, to: "companion", text: "Help!" })
+  assert.equal(continueLocation(turn)?.turn, 6)
+})
+
+it("hides NPC names in the roster and speaker labels until a visible introduction, and resolves anonymous targets", async () => {
+  const turn = makeTurn(1, "gate")
+  const npc = turn.characters[1]
+  npc.id = "garlan-guard"
+  npc.archetype = "Guard"
+  turn.story = [{ kind: "line", speaker: npc.id, by: { step: "npc", character: npc.id }, text: "Halt!" }]
+  const ctx = { persona: getPlaytestPersona("faithful"), hero: turn.characters[0], turn, recentTurns: [turn], roundsInEncounter: 1, recentReplies: [] }
+  const { prompt } = buildPlaytesterPrompt(ctx)
+  assert.ok(prompt.includes("Guard") && !prompt.includes("Garlan") && !prompt.includes(npc.id))
+  const result = await decidePlaytesterTurn({ generateObject: async () => ({ object: { action: "I nod.", intent: "Talk", targetId: "npc-2" } }) as never }, ctx)
+  assert.equal(result.target?.id, npc.id)
+  turn.story.push({ kind: "narration", by: { step: "round" }, text: "The guard introduces himself as Garlan." })
+  assert.ok(buildPlaytesterPrompt(ctx).prompt.includes("Garlan (id: garlan-guard"))
 })

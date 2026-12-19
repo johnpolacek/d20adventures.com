@@ -233,7 +233,7 @@ test("the gate keeps first-name figures, Clan Conflict, the Dragonbone Inn, the 
       ["mystery-cargo", ["scarface-alaric", "warehouse-thug"], /Warehouse 14[\s\S]*the chained crate/],
       ["the-beast-escapes", ["astrid-blackthorn", "forest-drake"], /drake[\s\S]*the gangway/],
       ["the-aftermath", ["astrid-blackthorn", "petra-velan"], /burst open[\s\S]*the cargo hatch/],
-      ["an-invitation", ["astrid-blackthorn"], /invitation[\s\S]*the quay/],
+      ["an-invitation", ["astrid-blackthorn"], /near the gangway[\s\S]*the quay/],
       ["welcome-to-the-lower-districts", [], /Lower Districts[\s\S]*the archway under the bridge-house/],
       ["beset-by-street-urchins", ["finn-swiftfoot", "mara-redleaf"], /urchins[\s\S]*the mouth of the side alley/],
       ["finding-the-black-market", [], /crooked dagger[\s\S]*the carved sign in the paving/],
@@ -260,7 +260,7 @@ test("the gate keeps first-name figures, Clan Conflict, the Dragonbone Inn, the 
       ["shadowing-silverhand", ["aldith", "kaelen", "silverhand", "silverhand-representative"], 4, /old lanes[\s\S]*the archway under the bridge-house/],
       ["the-hideout", ["aldith", "kaelen"], 2, /abandoned warehouse[\s\S]*the hideout's door/],
       ["face-to-face-with-silverhand", ["silverhand"], 1, /back room[\s\S]*Silverhand's end of the table/],
-      ["the-ambush", ["bram", "cowl-archer", "liora"], 2, /parapets overlooking the lane[\s\S]*the door with the arrow in it[\s\S]*Cowled Assassin, 39 feet up/],
+      ["the-ambush", ["cowl-archer", "liora"], 2, /parapets overlooking the lane[\s\S]*the door with the arrow in it[\s\S]*Cowled Assassin, 39 feet up/],
     ] as const) {
       await advance(run.store, encounter)
       const here = run.store.current()
@@ -279,6 +279,11 @@ test("the gate keeps first-name figures, Clan Conflict, the Dragonbone Inn, the 
     assert.equal(sceneFor("no-such-encounter"), undefined)
     assert.equal(await standing("no-such-encounter", party), undefined)
     for (const pc of party.filter((c) => c.type === "pc")) assert.ok(portraitFor(undefined, pc))
+    // The floor stays true for a save in which Astrid died. Only the live cast can put her here.
+    for (const id of ["the-aftermath", "an-invitation", "the-blackthorns", "a-distraction", "the-hunt-for-the-assassin", "into-the-catacombs", "the-sealed-door", "big-empty", "forgotten-temple", "the-dust-settles", "vengeance-of-the-blackthorn"]) {
+      const floor = await encounterFloor(id)
+      assert.ok(floor?.where && !floor.where.includes("Astrid"), id)
+    }
     // The endings in the great square, reached only through the final choice.
     assert.match((await standing("the-new-dawn", party)) ?? "", /Key of Ilmarin[\s\S]*the balcony/)
     assert.match((await standing("vengeance-of-the-blackthorn", party)) ?? "", /coffin[\s\S]*the bier/)
@@ -287,7 +292,7 @@ test("the gate keeps first-name figures, Clan Conflict, the Dragonbone Inn, the 
     for (const [encounter, where] of [
       ["entry-to-the-ball", /grand staircase[\s\S]*the foot of the grand staircase/],
       ["inside-the-ball", /masquerade[\s\S]*the grand doors/],
-      ["the-blackthorns", /Lady Astrid[\s\S]*the middle of the ballroom/],
+      ["the-blackthorns", /Lord Thaddeus[\s\S]*the middle of the ballroom/],
       ["the-lady-and-the-bishop", /Seraphina[\s\S]*the window by the colonnade/],
       ["a-distraction", /Aelindor[\s\S]*the foot of the stage/],
       ["the-speech", /drake[\s\S]*the curtained cage/],

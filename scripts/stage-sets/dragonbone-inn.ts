@@ -516,8 +516,8 @@ staging(
   "visitors"
 )
 
-// Morning at the Dragonbone: dawn through the street windows, the party at the table under them turned toward the street
-// door, Bram at the bar, one farmer at breakfast. Elara comes in by the door.
+// Dawn through the street windows, Bram at the bar, one farmer at breakfast.
+// The party faces Elara as she walks in from the street to their table.
 const MORNING_PARTY: [string, V2][] = [
   ["branka-stoneveil", [-3.4, 2.85]],
   ["cassia-verane", [-2.75, 2.45]],
@@ -528,9 +528,9 @@ staging(
   "morning-at-the-dragonbone",
   "dragonbone-inn-morning",
   [
-    ...party(MORNING_PARTY, [0.3, 3.4]),
-    bram([-0.8, -2.3], [0.3, 3.4]),
-    member("elara", "Elara Antonov", "Courier", 1.65, "elara", [0.3, 3.4], [-0.8, -2.3]),
+    ...party(MORNING_PARTY, [-1.85, 3.85]),
+    bram([-0.8, -2.3], [-1.85, 3.85]),
+    member("elara", "Elara Antonov", "Courier", 1.65, "elara", [-1.85, 3.85], [-2.6, 2.7]),
     seated("farmer", "An old farmer", [-1.65, -0.42], [-1.65, 0.4]),
   ],
   {

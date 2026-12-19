@@ -2,7 +2,7 @@
   "encounterId": "the-hunt-for-the-assassin",
   "set": "realm-of-myr/blackthorn-grounds",
   "location": "The Blackthorn mansion",
-  "where": "The mansion's walled garden by moonlight: gravel paths, flower beds, ivy thick on the east wall. By the wall an old drain grate is set in the paving, runes faintly glowing on its frame. Lady Astrid, now in ranger's leathers, has led the party here; Eamon kneels at the grate working on its seal; two Blackthorn guards hold lanterns.",
+  "where": "The mansion's walled garden by moonlight: gravel paths, flower beds, ivy thick on the east wall. By the wall an old drain grate is set in the paving, its etched frame dark. Two Blackthorn guards hold lanterns beside the open grate.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": 19.2, "z": -7 },
     { "id": "1749159962941", "name": "Lyra Silvanus", "x": 20, "z": -6.2 },

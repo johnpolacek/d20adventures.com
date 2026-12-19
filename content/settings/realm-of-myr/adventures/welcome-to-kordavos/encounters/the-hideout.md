@@ -82,6 +82,8 @@ If all else fails, combat is an option, though they would not likely succeed. Va
 
 Or another option is to assume Silverhand is aware he was followed and wants to meet this crew of adventurers to find out more about them, with his bodyguards not far away.
 
+**Keep the party together.** If a hero is unconscious, Varchk helps carry them in with their companions. Neither guard orders a wounded hero left in the lane.
+
 **An escort.** If Kaeleth led the party here, she has a word with Varchk at the door and he waves them in at once.
 
 **Pace.** Silverhand knows he was followed and wants to see who follows him. If the party has not got inside by the end of the second round, his voice calls from within, "Enough. Bring them in," and Varchk waves them through the door.

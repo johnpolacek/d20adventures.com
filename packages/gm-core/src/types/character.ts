@@ -102,7 +102,7 @@ export const baseCharacterSchema = z.object({
   healthPercent: z.number().min(0).max(100).optional(),
   // A hero at 0 hit points who is not dead: their Death Saving Throws so far, and whether they are Stable. Only the
   // engine writes them, through ../sheet/death.
-  deathSaves: z.object({ successes: z.number().int().min(0).max(3), failures: z.number().int().min(0).max(3), stable: z.literal(true).optional() }).optional(),
+  deathSaves: z.object({ successes: z.number().int().min(0).max(3), failures: z.number().int().min(0).max(3), stable: z.literal(true).optional(), wakeAtSeconds: z.number().nonnegative().optional() }).optional(),
   // The SRD conditions the character bears. Only the engine writes them, through ../sheet/conditions.
   conditions: z.array(conditionEntrySchema).optional(),
   // What an action of a turn has left on the character: Dodging, or an ally's Help. Only the engine writes it,

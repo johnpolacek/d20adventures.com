@@ -500,7 +500,7 @@ export function settleCampLongRest<T extends Parameters<typeof partyRest>[0][num
   }
   const clocked = advanceRestClock(args.clock, "long")
 
-  const rest = partyRest(args.characters, "long", args.roll)
+  const rest = partyRest(args.characters, "long", args.roll, { startSeconds: args.clock?.seconds })
   const worldState = syncRecruitedCompanionVitals(args.worldState, rest.characters as Array<{ id: string; hitPoints?: number }>)
   return { ok: true, rest, clock: clocked.clock, worldState }
 }

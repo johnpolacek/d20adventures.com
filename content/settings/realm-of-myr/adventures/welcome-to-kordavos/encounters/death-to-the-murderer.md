@@ -18,7 +18,7 @@ hotspots:
     kind: "place"
     label: "Fallen Thaddeus"
     prompt: "Rush up onto the stage to Thaddeus Blackthorn's side before the poison claims him"
-    note: "Thaddeus gasps for Astrid and dies at round 1's end (nothing saves him); a hero at his side in round 1 may lift his black-iron onyx key unseen (Sleight of Hand DC 10) before Astrid arrives."
+    note: "Thaddeus gasps for help and dies at round 1's end (nothing saves him); a hero at his side in round 1 may lift his black-iron onyx key unseen (Sleight of Hand DC 10) before Astrid arrives."
     at: [0.0, -19.8]
     radius: 2.2
     height: 2.8
@@ -48,13 +48,16 @@ hotspots:
     at: [0.0, 6.6]
     radius: 2.0
     height: 2.4
+variants:
+  - when: { dead: "astrid-blackthorn" }
+    gmNotes: "Astrid is dead. Thaddeus asks for the house guard instead of his sister. A guard kneels beside him and takes the key unless a hero already lifted it."
 npcs:
   - id: "covenant-assassin"
     leavesInIntro: true
     behavior: "Strikes once with a poisoned blade, then goes over the balcony by rope and is gone into the dark garden. Takes no further turn and is not seen again in this scene."
   - id: "thaddeus-blackthorn"
     side: "none"
-    behavior: "Poisoned and dying. Gasps a few words to whoever reaches him, then dies. His last words call for his sister Astrid."
+    behavior: "Poisoned and dying. Gasps a few words to whoever reaches him, then dies. Calls for his sister Astrid if she lives, otherwise for the guard."
     limits:
       - "Nothing saves him."
       - "Confesses nothing about Mikhail Antonov or the Key."
@@ -71,7 +74,7 @@ pockets:
       valueCp: 500
     dc: 10
     severity: "petty"
-    note: "Hangs at Thaddeus's belt during round 1 before Lady Astrid claims it from his body."
+    note: "Hangs at Thaddeus's belt during round 1 before his household claims it."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726789587556"
 ---
 
@@ -97,11 +100,11 @@ The balcony overlooks the walled Blackthorn garden, not the street. The assassin
 
 Nothing in this scene catches, slows or wounds him. A spell or blow aimed after him finds only the swinging rope and dark hedges. A hero who climbs down lands in an empty garden, and the chase begins there.
 
-Thaddeus's key hangs at his belt: black iron with an onyx head, faintly enchanted. It opens his desk and the basement vault. A hero at his side in the first round may take it unseen with a DC 10 Sleight of Hand check. Otherwise Astrid takes it from his belt when she reaches him and keeps it in her closed hand. No one takes it from her.
+Thaddeus's key hangs at his belt: black iron with an onyx head, faintly enchanted. It opens his desk and the basement vault. A hero at his side in the first round may take it unseen with a DC 10 Sleight of Hand check. Otherwise Astrid, or a guard if she is dead, takes it from his belt and keeps it safe.
 
 The blade was coated with a fast grey poison: the wound blackens at its edges and grey threads spread under the skin. A hero who studies it learns no more than that, and no name or maker.
 
-Thaddeus speaks once, asking for Astrid, and then dies. He speaks no line after his death, and Astrid's name when she arrives is said by narration or a guest, not by him. Thaddeus dies at the end of the first round. Healing, spells and potions slow nothing. Astrid kneels at his side as he dies, and house guards close every stair and door into the house. No one gets back upstairs or down to the cellar tonight, so the key opens nothing during the ball.
+Thaddeus speaks once, asking for Astrid if she lives or for the guard if she died, and then falls silent. Thaddeus dies at the end of the first round. Healing, spells and potions slow nothing. Astrid or a guard kneels at his side as he dies, and house guards close every stair and door into the house. No one gets back upstairs or down to the cellar tonight, so the key opens nothing during the ball.
 
 The blade avenges Mikhail. Only the sanctuary reveals the killer's face and Astrid's part. The journal shows motive alone. Even Speak with Dead gets only what Thaddeus would volunteer. He names his onyx key's two locks and calls Mikhail a meddler. No confession, no claim to know where the missing journal lies.
 

@@ -236,7 +236,7 @@ export const ranger: ClassRules = {
       damage: ({ attacker, weapon, choices, turnOf }) => {
         const picked = ensnareOf(choices?.ensnare)
         if (!picked || !weapon || usedThisTurn(attacker, ENSNARE, turnOf) || !ensnareCost(attacker as Payer, picked)) return undefined
-        return { name: picked.spell.name, damage: { amount: 0, type: weapon.damage.type }, once: ENSNARE }
+        return { name: picked.spell.name, spell: picked.spell.id, damage: { amount: 0, type: weapon.damage.type }, once: ENSNARE }
       },
       // "As you hit the target, grasping vines appear on it, and it makes a Strength saving throw. A Large or larger
       // creature has Advantage on this save. On a failed save, the target has the Restrained condition until the spell ends."

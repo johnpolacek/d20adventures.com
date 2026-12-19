@@ -809,7 +809,7 @@ export function walkOver(
   swim?: Swim
 ): { at: Point; used: number; blocked: boolean } {
   const gap = between(from, to)
-  const along = (d: number): Point => (gap === 0 ? { ...from } : { x: from.x + ((to.x - from.x) * d) / gap, y: from.y + ((to.y - from.y) * d) / gap })
+  const along = (d: number): Point => moveToward(from, to, d).at
   let first = Number.POSITIVE_INFINITY
   const over: { from: number; to: number; height: number }[] = []
   for (const solid of solids) {
@@ -1107,9 +1107,12 @@ export function walk(
   let way = routeThrough(floor, from, goal, climb, wading)
   if (short) {
     const free = (point: Point) => !solidAt(floor.solids, point) && !(wading?.shut && inWater(water, point) && !onIce(point)) && clear(point, to) && others.every((other) => between(other, to) < 1e-6 || between(other, point) >= BASE_REACH - 1e-6)
+    // Rotate the direct approach at its elevation so every alternative is also in reach in 3D.
+    const direct = moveToward(to, from, short).at
+    const radius = Math.hypot(direct.x - to.x, direct.y - to.y)
     const spots = [
-      moveToward(to, from, short).at,
-      ...Array.from({ length: 12 }, (_, index) => ({ x: to.x + Math.sin((index * Math.PI) / 6) * short, y: to.y + Math.cos((index * Math.PI) / 6) * short })),
+      direct,
+      ...Array.from({ length: 12 }, (_, index) => ({ ...direct, x: to.x + Math.sin((index * Math.PI) / 6) * radius, y: to.y + Math.cos((index * Math.PI) / 6) * radius })),
     ].filter(free)
     const ways = spots.flatMap((spot) => {
       const found = routeThrough(floor, from, spot, climb, wading)

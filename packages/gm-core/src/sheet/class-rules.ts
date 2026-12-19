@@ -609,7 +609,7 @@ export type ReactionRule = {
 export type DamageAnswer = (args: { characters: Featured[]; melee: boolean; roll: (sides: number) => number }) => { characters: Featured[]; reaction?: Reacted }
 
 /** Damage a feature adds to a hit, and the once-a-turn mark it uses (`TurnEffectRule`). */
-export type Extra = { name: string; damage: DamagePart; once?: string }
+export type Extra = { spell?: string; name: string; damage: DamagePart; once?: string }
 
 /** What a hit rule reads: the attack, its roll, who stands beside the target, and what the attacker chose. */
 export type HitArgs = {

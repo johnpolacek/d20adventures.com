@@ -62,23 +62,24 @@ const standingWords = (character: Featured) => {
  * its damage, and its save is told. Any other is drunk and told from its text. One the hero does not have, or one given
  * to someone dead or out of reach, is not drunk.
  */
-export function drinkPotion(args: { characters: Featured[]; actor: Featured; action: BonusAction; target?: string; roll: (sides: number) => number }): {
+export function drinkPotion(args: { characters: Featured[]; actor: Featured; action: BonusAction & { potion?: string }; target?: string; roll: (sides: number) => number }): {
   characters: Featured[]
   use?: FeatureUse
 } {
   const { characters, actor, action } = args
-  const sheet = actor.sheet
-  const index = (sheet?.items ?? []).findIndex((owned) => menuId(owned) === action.id && isDrunk(magicItemById.get(owned.id)))
   const drinker = drinkerOf(actor, characters, args.target)
-  if (!sheet || index < 0 || !drinker) return { characters }
+  const owner = action.potion ? drinker : actor
+  const sheet = owner?.sheet
+  const index = (sheet?.items ?? []).findIndex((owned) => menuId(owned) === (action.potion ?? action.id) && isDrunk(magicItemById.get(owned.id)))
+  if (!owner || !sheet || index < 0 || !drinker) return { characters }
   const owned = (sheet.items ?? [])[index]
   const found = itemOf(owned)
   if (!found) return { characters }
   const name = itemName(owned)
-  const giver: Featured = { ...actor, sheet: withOneUsed(sheet, index) }
-  const self = drinker.id === actor.id
+  const giver: Featured = { ...owner, sheet: withOneUsed(sheet, index) }
+  const self = drinker.id === owner.id
   let after: Featured = self ? giver : drinker
-  const who = self ? `${actor.name} drinks ${article(name)} ${name}` : `${actor.name} gives ${drinker.name} ${article(name)} ${name}, and ${drinker.name} drinks it`
+  const who = action.potion ? `${actor.name} administers ${drinker.name}’s own ${name}. ${drinker.name} drinks it` : self ? `${actor.name} drinks ${article(name)} ${name}` : `${actor.name} gives ${drinker.name} ${article(name)} ${name}, and ${drinker.name} drinks it`
   const effect = potionEffect(owned)
   let harm: Harm[] | undefined
   let fact: string

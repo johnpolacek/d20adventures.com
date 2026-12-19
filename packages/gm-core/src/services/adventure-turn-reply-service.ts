@@ -331,7 +331,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     const effectiveRest = restGuard ? undefined : rest
     const effectiveRuling = ruling ?? restGuard
     // On a Short Rest each player chooses their own hero's Hit Point Dice as it ends (../sheet/rest `hitDiceOffered`).
-    const resting = effectiveRest ? partyRest(characters, effectiveRest, rollDie, { hitDiceToSpend: playersChooseHitDice(characters), difficulty: restAdventure?.difficulty }) : undefined
+    const resting = effectiveRest ? partyRest(characters, effectiveRest, rollDie, { startSeconds: restAdventure?.clock?.seconds, hitDiceToSpend: playersChooseHitDice(characters), difficulty: restAdventure?.difficulty }) : undefined
     const prevClockSeconds = restAdventure?.clock?.seconds ?? 0
     const restedClock = resting && effectiveRest ? advanceRestClock(restAdventure?.clock, effectiveRest).clock : undefined
     const restedWorldObjects =

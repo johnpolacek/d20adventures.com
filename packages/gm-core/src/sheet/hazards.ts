@@ -1,4 +1,5 @@
 import { type AbilityId, type ConditionId, conditionIdSchema, type DamageTypeId, damageTypeIdSchema } from "@d20/srd"
+import { itemName } from "./items"
 import { carriesIlmarin } from "./party-pack"
 import type { StoryBeat, StoryBy } from "../story/beats"
 import type { WorldStateEffects } from "../story/world-state"
@@ -260,7 +261,7 @@ export function awardHazardLoot<T extends HazardCharacter>(args: {
         ...(entry.base ? { base: entry.base } : {}),
       }
       sheet = { ...sheet, items: [...(sheet.items ?? []), item] }
-      const text = `${recipient.name} claims ${entry.id}.`
+      const text = `${recipient.name} claims ${itemName(item)}.`
       facts.push(text)
       beats.push({ kind: "feature", by: args.by, character: recipient.id, name: "Loot", text })
     }

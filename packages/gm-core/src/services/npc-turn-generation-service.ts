@@ -5,6 +5,7 @@ import { hitPointWords } from "../sheet/hit-points"
 import { boundWords } from "../sheet/masters"
 import { moveBudget } from "../sheet/moves"
 import type { EncounterFloor } from "../sheet/placement"
+import { aidPotions } from "../sheet/item-use"
 import { sidesWords } from "../sheet/sides"
 import { between, feetBetween } from "../sheet/space"
 import { spellWords } from "../sheet/spells"
@@ -239,6 +240,11 @@ export function buildNpcActionPrompt(args: {
 }): string {
   const hidden = args.hidden?.length ? args.hidden : undefined
   const hiders = hidden ? (hidden.length > 1 ? `${hidden.slice(0, -1).join(", ")} and ${hidden[hidden.length - 1]}` : hidden[0]) : ""
+  const patients = args.deadPlayerCharacters.flatMap((hero) => {
+    const potion = aidPotions(args.npc, hero)[0]
+    return potion ? [{ hero, potion }] : []
+  })
+  const unavailable = args.deadPlayerCharacters.filter((c) => !patients.some(({ hero }) => hero.id === c.id))
   const targetable = args.alivePlayerCharacters.filter((character) => !hidden?.includes(character.name))
   return `You are the DM for a tabletop RPG. Given the following context, decide what action the NPC should take this turn. Be creative and act as a real DM would. Write the action as a few short beats.
 
@@ -251,7 +257,7 @@ You are the DM. Your SOLE responsibility right now is to decide the action for O
 
 **THE CURRENT NPC IS: ${args.npc.name}** (ID: ${args.npc.id}, Type: ${args.npc.type})
 
-CRITICAL: When the NPC attacks or uses equipment, you MUST use ONLY the weapons and items listed in their Equipment above. Do NOT invent or reference weapons they don't have.
+CRITICAL: When the NPC attacks or uses equipment, you MUST use ONLY the weapons and items listed in their Equipment above. Do NOT invent or reference weapons they don't have.${patients.length ? " You may also administer a fallen ally's own healing potion as listed below." : ""}
 ${statBlockLines(args.npc).length ? "\nCRITICAL: The NPC's Stat Block lines above are what it can do this turn, beside its Equipment. One of its stat block's actions that is not listed there is not ready, and is not used.\n" : ""}
 CRITICAL: When the NPC casts spells, they may ONLY use spells marked as "Available" in their Spells list above. Spells marked as "Used (unavailable this encounter)" have already been cast and CANNOT be used again until the next encounter. If the NPC has no available spells, they must use physical actions or equipment instead.
 
@@ -261,7 +267,7 @@ CRITICAL: The NPC Behavior is binding, line by line. If it says the NPC says not
 
 CRITICAL: The Encounter Instructions bind the NPC too. What they say does not happen, or that the NPC does not know, say or give, holds. The NPC gives no clue, location, secret, confession or reveal the instructions do not provide, and states no fact the story has not shown, such as who else is after something. Prices, bids, sums and counts stay as the story has said them, and an item already sold or given away is not offered again.
 ${args.noteRules ? `\n${args.noteRules}\n` : ""}
-**CRITICAL: Dead or unconscious player characters (at 0 hit points) cannot act and should be ignored. Do NOT target them with attacks or actions. Focus only on active, conscious player characters. If a character is dead or unconscious, the NPC should acknowledge this in their beats but not attempt to interact with them.**
+${patients.length ? patients.map(({ hero, potion }) => `Unaided, ${hero.name} (${hero.id}) lies unconscious. When safe, move beside them and administer their own ${potion.name} as a Bonus Action. Use actionType "skill" and describe the attempt. Never attack a fallen hero.`).join("\n") : "**CRITICAL: Dead or unconscious player characters (at 0 hit points) cannot act and should be ignored. Do NOT target them with attacks or actions. Focus only on active, conscious player characters. If a character is dead or unconscious, the NPC should acknowledge this in their beats but not attempt to interact with them.**"}
 
 **IMPORTANT: Before deciding the NPC's action, carefully review the 'Recent Narrative' to understand what has ALREADY happened. If a player character has already completed a task (like casting a spell, detecting magic, or performing an action), the NPC should react to that completed action appropriately. Do NOT ask the player to do something they have already done. Instead, the NPC should respond to what has been completed or ask for the next step in the process.**
 
@@ -322,7 +328,7 @@ ${
 If the NPC's action involves giving items to a player character, include an "effects" array. Each object in "effects" should have a "targetId" (the ID of the character receiving items) and an "equipmentToAdd" array listing the items ({name: string, description?: string}).
 
 Targetable Player Characters (alive and conscious): ${targetable.length || !hidden ? `${targetable.map((character) => character.name).join(", ")} (IDs: ${targetable.map((character) => character.id).join(", ")})` : "none it has found"}
-${args.deadPlayerCharacters.length > 0 ? `\n\nIMPORTANT: The following player characters are DEAD or UNCONSCIOUS and should NOT be targeted: ${args.deadPlayerCharacters.map((character) => `${character.name} (${isDead(character) ? "Dead" : "Unconscious"})`).join(", ")}. The NPC should acknowledge their condition but not attempt to interact with them.` : ""}
+${unavailable.length > 0 ? `\n\nIMPORTANT: The following player characters are DEAD or UNCONSCIOUS and should NOT be targeted: ${unavailable.map((character) => `${character.name} (${isDead(character) ? "Dead" : "Unconscious"})`).join(", ")}. The NPC should acknowledge their condition but not attempt to interact with them.` : ""}
 
 ${storyRules(args.scene)}
 
@@ -353,7 +359,7 @@ export function buildNpcOutcomePrompt(args: {
   // A spell the NPC cast, already resolved by the engine: its name, what it did in plain words, and for a utility
   // spell its own text, which binds what it can do. A stat block's action it used (a breath) is told the same way,
   // with the verb "uses".
-  spell?: { name: string; facts: string[]; text?: string; verb?: string }
+  spell?: { name: string; facts: string[]; text?: string; verb?: string; targets?: string[] }
 }): string {
   const playerCharacterNames = args.playerCharacters.map((character) => character.name)
   const playerCharacterDetails = args.playerCharacters
@@ -405,6 +411,7 @@ ${args.success ? "" : `${FAILED_ROLL_RULE}\n\n`}Hit points and conditions are th
 NPC: ${args.npcName}
 Player Characters: ${playerCharacterNames.join(", ")}
 Action: ${args.actionSummary}
+${args.spell?.targets ? `The measured targets override the intended action. Only these are in the effect: ${args.spell.targets.join(", ") || "none"}. Outside the effect: ${args.playerCharacters.filter((c) => !args.spell?.targets?.includes(c.name)).map((c) => c.name).join(", ") || "none"}. Do not describe the effect touching anyone outside it.` : ""}
 ${
   args.spell
     ? `${args.npcName} ${args.spell.verb ?? "casts"} ${args.spell.name}.${

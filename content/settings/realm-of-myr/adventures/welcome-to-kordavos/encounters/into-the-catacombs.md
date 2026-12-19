@@ -11,6 +11,9 @@ adventureId: "welcome-to-kordavos"
 location: "powder-chamber"
 landmark: "kordavos/powder-chamber"
 lighting: "dim"
+variants:
+  - when: { dead: "astrid-blackthorn" }
+    gmNotes: "Astrid is dead. Eamon leads the descent. The surviving guards follow his orders."
 npcs:
   - id: "astrid-blackthorn"
     retreatOnDefeat: true

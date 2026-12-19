@@ -1097,7 +1097,7 @@ export function StagePlay(props: {
         const id = castIdFor(stage.cast, c)
         if (!id) continue
         // A hero who is dying or Stable stays on the stage, down.
-        if (isDead(c)) out.set(id, "dead")
+        if (isDead(c)) out.set(id, c.type === "pc" && !c.position ? "absent" : "dead")
         else if (hasFled(c)) out.set(id, "fled")
         else out.delete(id)
       }

@@ -368,3 +368,17 @@ test("SRD 5.2.1 prepared spell swapping on Long Rest (Cleric, Ranger, Wizard) an
   assert.equal(restSpellOptions(ilyaSheet, "long").length, 0)
   assert.equal(restSpellOptions(branka.sheet!, "long").length, 0)
 })
+
+test("Stable recovery uses one deadline across travel and rests, and only a full rest after waking restores resources", () => {
+  const hero = stable({ ...thalbern, id: "thalbern", hitPoints: 0, hitDiceUsed: 1, spellSlots: [1] })
+  const scheduled = wakeStable(hero, 0, falls(4), 100).character
+  const early = partyRest([scheduled], "short", falls(1), { startSeconds: 100 }).characters[0]
+  assert.equal(early.hitPoints, 0)
+  assert.equal(wakeStable(early, 0, falls(1), 14499).woke, false)
+  const awake = wakeStable(early, 0, falls(1), 14500)
+  assert.equal(awake.character.hitPoints, 1)
+  const rested = partyRest([awake.character], "long", falls(1), { startSeconds: 14500 }).characters[0]
+  assert.equal(rested.healthPercent, 100)
+  assert.equal(hitDiceLeft(rested), hitDiceLeft(thalbern))
+  assert.deepEqual(slotsLeft(rested), slotsLeft(thalbern))
+})

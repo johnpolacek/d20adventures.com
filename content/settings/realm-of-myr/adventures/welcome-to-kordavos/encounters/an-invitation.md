@@ -2,7 +2,7 @@
 moduleOrder: 14
 sceneTitle: "The Docks"
 sectionTitle: "The Investigation"
-objective: "Weigh Lady Astrid’s invitation and her request to learn about the Covenant."
+objective: "Weigh the Blackthorns’ invitation and decide how to investigate the Covenant."
 id: "an-invitation"
 type: "encounter"
 title: "An Invitation"
@@ -32,6 +32,10 @@ hotspots:
     at: [10.5, 21.0]
     radius: 2.4
     height: 2.2
+variants:
+  - when: { dead: "astrid-blackthorn" }
+    gmNotes: "Astrid is dead. A steward asks the party to investigate the Covenant before the ball."
+    intro: "A Blackthorn steward hands the party a black-wax invitation from Thaddeus to the masquerade on the last night of the festival."
 npcs:
   - id: "astrid-blackthorn"
     retreatOnDefeat: true
@@ -59,8 +63,6 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726361535587"
 This marks the end of the initial investigation. The players now have a goal (The Masquerade) but also a lead (The Lower Districts/Covenant). This is the perfect time for the players to head toward the Black Market to follow up on the Silverhand lead.
 
 **What Astrid knows.** Of the Covenant, only the whispers: cowled folk, the Lower Districts, and the sabotage. She does not know where they meet. She asks outsiders because no one in the Lower Districts talks to a Blackthorn.
-
-**If Astrid died at the docks.** If Astrid Blackthorn is dead (from fighting the Forest Drake), never narrate her alive or speaking here. Instead, a solemn Blackthorn steward in dark livery approaches the party on the quay, presents Thaddeus Blackthorn's black-wax Masquerade Ball invitation in gratitude for their stand on the docks, and asks them quietly to learn what the Lower Districts whisper about the "Covenant" before the festival's final evening.
 
 **Pace.** One round. Close the scene at its end, with the party setting off into the city together.
 

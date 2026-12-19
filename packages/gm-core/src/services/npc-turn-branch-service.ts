@@ -355,7 +355,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
           difficulty: casting.difficulty,
           success: thrown ? thrown.hit : !answered?.countered,
           scene: args.scene,
-          spell: { name: spell.name, facts, ...(cast && !isEngineSpell(spell) ? { text: spell.description } : {}) },
+          spell: { name: spell.name, facts, ...(casting.cast.measured ? { targets: casting.cast.targets.map((id) => names[id] ?? id) } : {}), ...(cast && !isEngineSpell(spell) ? { text: spell.description } : {}) },
         }),
         args.npc.id
       )
@@ -582,7 +582,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
           difficulty: featureRoll.difficulty,
           success: !used.problem,
           scene: args.scene,
-          spell: { name: used.name, facts, verb: "uses" },
+          spell: { name: used.name, facts, verb: "uses", targets: featureRoll.feature.targets.map((id) => names[id] ?? id) },
         }),
         args.npc.id
       )

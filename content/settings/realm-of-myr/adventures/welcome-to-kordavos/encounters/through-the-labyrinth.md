@@ -12,6 +12,7 @@ location: "labyrinth"
 landmark: "kordavos/labyrinth"
 mode: "exploration"
 lighting: "dark"
+roundBudget: 4
 hotspots:
   - id: "runes"
     kind: "prop"
@@ -38,6 +39,9 @@ hotspots:
     at: [-4.48, -20.24]
     radius: 2.2
     height: 2.6
+variants:
+  - when: { dead: "astrid-blackthorn" }
+    gmNotes: "Astrid is dead. Eamon directs the guards to the side passages and follows the hum with the heroes."
 npcs:
   - id: "astrid-blackthorn"
     retreatOnDefeat: true
@@ -54,6 +58,8 @@ puzzles:
     dc: 15
     skills: ["investigation", "arcana", "perception"]
     requiredSuccesses: 2
+    maxAttempts: 2
+    failureSummary: "The party loses time doubling back. Eamon pins down the hum and leads everyone to the seamless wall. No further check is needed to reach it."
     hint: "The shifting walls are harmless illusions that pass through shields and hands like smoke; track the real masonry or the ley-line hum."
     summary: "The party pierces the illusory maze and reaches the seamless humming stone wall of the Covenant gateway."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726950403113"
@@ -71,7 +77,7 @@ Past the barrels, the tunnel splits into a maze of identical forks. A faint, pul
 
 {actor: eamon} Eamon runs his fingers over faint crystal-set runes.
 
-{speaker: eamon, delivery: whispering} These aren’t just markings. They’re transmission stones. The Covenant has been using these tunnels to eavesdrop on the noble estates above. Look at the angle. This one is directly beneath the City Council chambers.
+{speaker: eamon, delivery: whispering} These aren’t just markings. They’re transmission stones. The Covenant has been using these tunnels to eavesdrop on the noble estates above. Look at the angle. This one is directly beneath the City Council chambers. The oldest line runs north, toward the Valtor chapel in the old quarter.
 
 Ahead, the center passage twists into shifting corridors as the hum swells, hiding the seamless gateway somewhere deeper within.
 
@@ -80,7 +86,7 @@ Ahead, the center passage twists into shifting corridors as the hum swells, hidi
 **The Surveillance Network:**
 If players spend time investigating the runes (**DC 15 Investigation**), they realize the Covenant has been manipulating the city's politics for years, not just months. This adds weight to the final choice: the Covenant isn't just a religious sect; they are a deep-state intelligence agency for the Valtors.
 
-Once, unprompted, Eamon says that the oldest line of stones runs north, toward the Valtor chapel in the old quarter. He does not guess why.
+Eamon has already given the chapel clue in the opening. He never repeats it. If asked why the stones run north, he does not know.
 
 **Detect Magic.** Casting *Detect Magic* here reveals faint **Divination** auras pulsing along the crystal transmission stones, **Illusion** magic rippling across the shifting corridor walls ahead, and a strong **Abjuration** ward humming from the seamless gateway deeper in the maze.
 
@@ -88,8 +94,8 @@ Once, unprompted, Eamon says that the oldest line of stones runs north, toward t
 Eamon can track the "core center of power" with his magic, but he needs the party's protection as the tunnel walls themselves begin to shift slightly, an illusory defense mechanism.
 
 - The shifting walls are illusion. They do no harm and pass through shields and hands like smoke, but they hide the true tunnel and pull Eamon off his trail.
-- Each round, a hero can keep him on it with a roll: Investigation or Arcana DC 15 to see through the illusion, or Perception DC 15 to follow the true wall by touch or chalk. Two successes bring the party to the seamless wall.
-- The seamless wall is the gateway. Force does not move it. Arcana or Investigation DC 15 finds its seam. If the party's check fails on that round, the seam stays completely hidden until the round ends; Eamon finds it only on the following round.
+- Each round, a hero can keep him on it with a roll: Investigation or Arcana DC 15 to see through the illusion, or Perception DC 15 to follow the true wall by touch or chalk. Two successes bring the party to the seamless wall. After two failed checks or at the end of round three, Eamon follows the hum to the wall without another roll.
+- The seamless wall is the gateway. Force does not move it. Arcana or Investigation DC 15 finds its seam. If the party's check fails on that round, Eamon finds it on the next round. By the end of round four he traces the seam and opens the way regardless of earlier rolls. Move to the Sealed Door then.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Consult with Eamon and Astrid on the old Valtor masonry symbols (History or Survival DC 13) to choose the true tunnel. **Sneak:** Move silently along the damp flagstones (Stealth DC 13) to stay ahead of any patrols in the side tunnels. **Fight:** No foes block the main fork; keep blades ready for what lies past the sealed door.
 

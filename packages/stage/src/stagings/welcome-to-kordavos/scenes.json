@@ -508,7 +508,7 @@
     "set": "realm-of-myr/kordavos-docks-wrecked",
     "staging": "the-aftermath",
     "location": "Kordavos docks",
-    "where": "The dust settling on the Kordavos quay: the quay is strewn with smashed crates and loose planks, the Star of Faelendar's main course hangs torn, and her cargo hatch amidships has burst open on the iron cage below, its bars eaten through. Lady Astrid stands with the party near the gangway. Petra calls from the ship's deck beside the burst hatch.",
+    "where": "The dust settling on the Kordavos quay: the quay is strewn with smashed crates and loose planks, the Star of Faelendar's main course hangs torn, and her cargo hatch amidships has burst open on the iron cage below, its bars eaten through. The party stands near the gangway. Petra calls from the ship's deck beside the burst hatch.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -526,7 +526,7 @@
     "set": "realm-of-myr/kordavos-docks-wrecked",
     "staging": "an-invitation",
     "location": "Kordavos docks",
-    "where": "The Kordavos quay after the drake: the quay is strewn with smashed crates and loose planks, the Star of Faelendar's main course hangs torn, and her cargo hatch amidships has burst open on the iron cage below, its bars eaten through. Lady Astrid faces the party near the gangway with a sealed invitation.",
+    "where": "The Kordavos quay after the drake: the quay is strewn with smashed crates and loose planks, the Star of Faelendar's main course hangs torn, and her cargo hatch amidships has burst open on the iron cage below, its bars eaten through. The party gathers near the gangway.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -778,7 +778,7 @@
     "set": "realm-of-myr/blackthorn-ballroom",
     "staging": "the-blackthorns",
     "location": "The Blackthorn ballroom",
-    "where": "The middle of the ballroom floor among masked guests, under the chandeliers. Lady Astrid Blackthorn, in a gold mask and a black gown with a golden wrap, has crossed the floor to the party; Lord Thaddeus holds court a few paces off.",
+    "where": "The middle of the ballroom floor among masked guests, under the chandeliers. Lord Thaddeus holds court a few paces off.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -814,7 +814,7 @@
     "set": "realm-of-myr/blackthorn-ballroom",
     "staging": "a-distraction",
     "location": "The Blackthorn ballroom",
-    "where": "The ballroom with every eye on the floor. Lady Astrid stands at the foot of the stage addressing the guests; the elf bard Aelindor comes in by the grand doors and plays his lyre in the middle of the floor. The party stands in the crowd on the west side, near the colonnade and the way out of the hall.",
+    "where": "The ballroom with every eye on the floor. The elf bard Aelindor comes in by the grand doors and plays his lyre in the middle of the floor. The party stands in the crowd on the west side, near the colonnade and the way out of the hall.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -958,7 +958,7 @@
     "set": "realm-of-myr/blackthorn-grounds",
     "staging": "the-hunt-for-the-assassin",
     "location": "The Blackthorn mansion",
-    "where": "The mansion's walled garden by moonlight: gravel paths, flower beds, ivy thick on the east wall. By the wall an old drain grate is set in the paving, runes faintly glowing on its frame. Lady Astrid, now in ranger's leathers, has led the party here; Eamon kneels at the grate working on its seal; two Blackthorn guards hold lanterns.",
+    "where": "The mansion's walled garden by moonlight: gravel paths, flower beds, ivy thick on the east wall. By the wall an old drain grate is set in the paving, its etched frame dark. Two Blackthorn guards hold lanterns beside the open grate.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -1012,7 +1012,7 @@
     "set": "realm-of-myr/catacombs-powder",
     "staging": "into-the-catacombs",
     "location": "The catacombs",
-    "where": "Deep under Kordavos: a long tunnel of old laid stone, torches on its walls, runs down into a cave chamber held up by four rough stone pillars. Four hooded Covenant agents are setting powder kegs against the pillars, and a long fuse snakes across the floor from keg to keg to a cultist by the far tunnel mouth. The party stands in the tunnel just before the chamber with Lady Astrid and Eamon at its front; Astrid's soldiers come behind. The tunnel goes on beyond the chamber into the dark.",
+    "where": "Deep under Kordavos: a long tunnel of old laid stone, torches on its walls, runs down into a cave chamber held up by four rough stone pillars. Four hooded Covenant agents are setting powder kegs against the pillars, and a long fuse snakes across the floor from keg to keg to a cultist by the far tunnel mouth. The party stands in the tunnel just before the chamber. Blackthorn soldiers follow. The tunnel goes on beyond the chamber into the dark.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -1048,7 +1048,7 @@
     "set": "realm-of-myr/catacombs-sealed-door",
     "staging": "the-sealed-door",
     "location": "The catacombs",
-    "where": "At the end of the winding center path the seamless wall has become a massive black iron door in a carved stone frame, glowing sigils pulsing on its face, frost on the floor before it. Eamon stands at the door; Lady Astrid is a step behind with her sword drawn. The party stands in the tunnel behind them.",
+    "where": "At the end of the winding center path the seamless wall has become a massive black iron door in a carved stone frame, glowing sigils pulsing on its face, frost on the floor before it. The party stands in the tunnel facing the door.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -1066,7 +1066,7 @@
     "set": "realm-of-myr/catacombs-hall",
     "staging": "big-empty",
     "location": "The catacombs",
-    "where": "Beyond the iron door, a vast cavern whose roof is lost in the dark, its floor deep in fine grey dust. A fallen colonnade skirts the left wall. A single narrow archway glows blue at the far end. Lady Astrid has stepped out into the middle of the hall; Eamon stays back by the door with the party just inside it. The ancient dead lie hidden under the dust until they rise.",
+    "where": "Beyond the iron door, a vast cavern whose roof is lost in the dark, its floor deep in fine grey dust. A fallen colonnade skirts the left wall. A single narrow archway glows blue at the far end. The party stands just inside the door. The ancient dead lie hidden under the dust until they rise.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -1084,7 +1084,7 @@
     "set": "realm-of-myr/forgotten-temple",
     "staging": "forgotten-temple",
     "location": "The forgotten temple",
-    "where": "Through the narrow archway, a hidden cathedral of Old Valkara: walls of white marble glowing with a faint inner starlight, pillars carved as ancient oaks branching up into a vault painted with the constellations of a lost sky. At its centre, on a stepped dais in a ring of silver runes, an empty altar, the air above it rippling. Shadows lie behind the altar. The party has just come through the archway with Lady Astrid and Eamon.",
+    "where": "Through the narrow archway, a hidden cathedral of Old Valkara: walls of white marble glowing with a faint inner starlight, pillars carved as ancient oaks branching up into a vault painted with the constellations of a lost sky. At its centre, on a stepped dais in a ring of silver runes, an empty altar, the air above it rippling. Shadows lie behind the altar. The party has just come through the archway.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -1182,7 +1182,7 @@
     "set": "realm-of-myr/kordavos-square-funeral",
     "staging": "vengeance-of-the-blackthorn",
     "location": "The great square",
-    "where": "Midday in the great square of Kordavos under black banners. Thaddeus Blackthorn's coffin lies on a draped bier before the great stone house, tall candles at its corners. Asterian soldiers line an aisle from the bier back to the street, knights stand before the house, and the city crowds in behind them. Lady Astrid stands at the coffin's foot facing the square. The party stands in the aisle.",
+    "where": "Midday in the great square of Kordavos under black banners. Thaddeus Blackthorn's coffin lies on a draped bier before the great stone house, tall candles at its corners. Asterian soldiers line an aisle from the bier back to the street, knights stand before the house, and the city crowds in behind them. The party stands in the aisle.",
     "party": [
       "branka-stoneveil",
       "1749159962941",

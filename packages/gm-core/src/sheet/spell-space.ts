@@ -34,7 +34,7 @@ export type CastInSpace = {
  * Burning Hands, a 15-foot cone, aimed at a Bandit 10 feet off, catches the Bandit and the ally standing beside him.
  */
 /** What falls where a spell would that is no spell: a stat block's breath, by its name and where it reaches (./stat-block-actions). */
-export type Aimed = { name: string; range: Spell["range"]; attack?: undefined }
+export type Aimed = { name: string; range: Spell["range"]; attack?: undefined; saveAbility?: string }
 
 const FEET_IN_A_MILE = 5280
 
@@ -67,6 +67,7 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
   const named = args.named.flatMap((id) => placed.find((other) => other.id === id) ?? [])
   const range = spell.range
   const cover: CastInSpace["cover"] = {}
+  const usesCover = "level" in spell ? spell.attack || spell.saves?.some((save) => save.ability === "dex") : spell.saveAbility === "dex"
   // Cover from where the spell comes to each it falls on. Total cover keeps them out of it.
   const reached = (origin: Placed, found: readonly (typeof placed)[number][], spread: "space" | "point" = "space") =>
     found.filter((target) => {
@@ -74,7 +75,7 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
       const inTheWay = placed.filter((other) => other.id !== target.id && other.id !== caster.id)
       const had: Cover = coverBetween(floor.solids, origin, target, inTheWay, spread)
       if (had === "total") return false
-      if (had !== "none") cover[target.id] = had
+      if (usesCover && had !== "none") cover[target.id] = had
       return true
     })
   const none = (name: string, text: string): CastInSpace => ({ targets: [], cover: {}, measured: true, problem: { name, text } })

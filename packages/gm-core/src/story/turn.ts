@@ -1,3 +1,4 @@
+import { spellById } from "@d20/srd/spells"
 import { z } from "zod"
 import type { GmPorts } from "../ports"
 import type { Strike } from "../sheet/attack"
@@ -122,6 +123,19 @@ export function attackBeat(by: StoryBy, roller: { id: string; name: string; imag
     ...(roll.adds?.length ? { adds: roll.adds } : {}),
     ...(blow.conditions?.length ? { conditions: blow.conditions } : {}),
   }
+}
+
+export function weaponSpellBeats(by: StoryBy, caster: { id: string; name: string }, target: { id: string; name: string }, blow: Strike): StoryBeat[] {
+  const beats: StoryBeat[] = []
+  for (const id of blow.spells ?? []) {
+    const spell = spellById.get(id)
+    if (!spell) continue
+    beats.push({ kind: "feature", by, character: caster.id, name: spell.name, spell: id, target: target.id, text: `${caster.name} casts ${spell.name} on ${target.name}.` })
+    const save = blow.riders?.find((rider) => rider.id === id)?.save
+    const ability = spell.saves?.[0]?.ability
+    if (save && ability) beats.push(rollBeat(by, target, `${ABILITY_NAMES[ability]} Saving Throw`, save))
+  }
+  return beats
 }
 
 // Names as a sentence lists them: "Branka", "Branka and Milos", "Branka, Milos and Thalbern".

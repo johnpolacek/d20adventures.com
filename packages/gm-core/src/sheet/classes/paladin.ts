@@ -487,7 +487,7 @@ export const paladin: ClassRules = {
         const picked = smiteOf(choices?.smite)
         if (!picked || !meleeWeapon(attack) || usedThisTurn(attacker, SMITE_MARK, turnOf) || !target) return undefined
         const paid = smiteCost(attacker as Payer, picked)
-        return paid ? { name: picked.spell.name, damage: smiteDamage(picked.spell, paid.slot, target), once: SMITE_MARK } : undefined
+        return paid ? { name: picked.spell.name, spell: picked.spell.id, damage: smiteDamage(picked.spell, paid.slot, target), once: SMITE_MARK } : undefined
       },
       // A Searing Smite's burn, and a Shining Smite's light, on a target the hit left standing.
       after: ({ target, added, choices }) => {

@@ -153,7 +153,7 @@ Each scene's GM notes hold its secrets. Who leads the Covenant, who serves it an
 
 The heroes come to the gates of Kordavos alone on a fresh start. Each is on their own business and they have never met. They do not know each other's names, errands or pasts, only what they can see of each other in the line. That changes only as the story shows them talking, introducing themselves or hearing a name said aloud.
 
-Heroes who come on together from the adventure just before this one, as the story so far tells, already know each other and arrive together. Those who took the river barge start inside the city on the eastern quay. They never signed the gate book or incurred a toll or watch debt.
+Heroes who come on together from the adventure just before this one, as the story so far tells, already know each other and arrive together.
 
 Garlan and the city guard know none of the heroes.
 

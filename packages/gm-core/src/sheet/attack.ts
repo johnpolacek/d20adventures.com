@@ -577,6 +577,8 @@ export type Strike = {
   attack: Attack
   /** Class features and feats that added to this hit: "Sneak Attack", "Savage Attacker". */
   features?: string[]
+  /** Spells actually paid for on this hit, even if the target dropped before saving. */
+  spells?: string[]
   roll: AttackResult
   /** The damage dice as they fell, on a hit. */
   damage?: DamageRoll
@@ -1177,6 +1179,7 @@ export function landBlow<T extends Target>(
   return {
     attack,
     ...(names.length ? { features: names } : {}),
+    ...(features.some((f) => f.spell) ? { spells: features.flatMap((f) => f.spell ?? []) } : {}),
     roll,
     damage,
     taken: totalTaken,

@@ -14,6 +14,8 @@ roundBudget: 2
 mode: "exploration"
 lighting: "bright"
 variants:
+  - when: { dead: "astrid-blackthorn" }
+    gmNotes: "Astrid is dead. The house steward announces Aelindor. A house guard watches the stairs."
   - when:
       any:
         - dead: "forest-drake"

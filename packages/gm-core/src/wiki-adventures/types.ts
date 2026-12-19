@@ -211,6 +211,8 @@ export type RuntimeEncounter = {
   roundBudget?: number
   // A rest the party takes as the encounter opens, the first time they come to it.
   rest?: "short" | "long"
+  /** Additional safe downtime before the party starts its rest. */
+  preRestHours?: number
   // A hero down but not dead comes to at 1 hit point as the encounter opens, as on entering the adventure's rescue.
   revive?: true
   // A milestone: the level the party is raised to as they come to the encounter the first time (../sheet/milestone).

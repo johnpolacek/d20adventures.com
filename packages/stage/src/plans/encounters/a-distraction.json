@@ -2,7 +2,7 @@
   "encounterId": "a-distraction",
   "set": "realm-of-myr/blackthorn-ballroom",
   "location": "The Blackthorn ballroom",
-  "where": "The ballroom with every eye on the floor. Lady Astrid stands at the foot of the stage addressing the guests; the elf bard Aelindor comes in by the grand doors and plays his lyre in the middle of the floor. The party stands in the crowd on the west side, near the colonnade and the way out of the hall.",
+  "where": "The ballroom with every eye on the floor. The elf bard Aelindor comes in by the grand doors and plays his lyre in the middle of the floor. The party stands in the crowd on the west side, near the colonnade and the way out of the hall.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -3.4, "z": -9.2 },
     { "id": "1749159962941", "name": "Lyra Silvanus", "x": -2.5, "z": -9.8 },

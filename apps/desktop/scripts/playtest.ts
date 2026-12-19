@@ -9,6 +9,8 @@ import type { GmMeter, TurnRecord } from "@d20/gm-core"
 import { jobLane, type LaneTarget, selectNextJob } from "@d20/gm-core/host/jobs"
 import {
   buildPlaytestReport,
+  continueLocation,
+  type ContinueLocation,
   decidePlaytesterTurn,
   getPlaytestPersona,
   pickPlaytestRoll,
@@ -24,7 +26,6 @@ import { autoChoices } from "@d20/gm-core/sheet/milestone"
 import { hitDiceOffered } from "@d20/gm-core/sheet/rest"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import { planPartyBanter } from "@d20/gm-core/story/banter"
-import { waitsOnAnswer } from "@d20/gm-core/story/turn"
 import { applyCharacterUpdates } from "../runtime/characters"
 import { adventureList, type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
 import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
@@ -165,7 +166,7 @@ const parallel = argv.includes("--parallel")
 // `offer`: the call stopped to offer a hero a reaction, which the player answers, so it is not a dead wait.
 // `roundEnded`: the call ended a round and opened a new turn. A mid-round `continue` with 0 beats is an NPC
 // choosing not to interrupt a quiet hero move in Open Spotlight, not a stalled round.
-type Call = { kind: string; ms: number; beats: number; error?: string; offer?: boolean; roundEnded?: boolean; quietWait?: boolean }
+type Call = { kind: string; ms: number; beats: number; error?: string; offer?: boolean; roundEnded?: boolean; location?: ContinueLocation }
 type Summary = {
   plan: string
   ended: string
@@ -254,12 +255,12 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     const t0 = Date.now()
     const before = command.kind === "start" ? 0 : store.state ? storyLength() : 0
     const beforeTurn = store.state ? store.current()._id : undefined
-    const quietWait = command.kind === "continue" && store.state ? waitsOnAnswer(store.current().story) : false
+    const location = command.kind === "continue" && store.state ? continueLocation(store.current(), store.state.turns.at(-2)) : undefined
     try {
       await game(store, packs, m.llm, { meter: storyMeter })(command)
       const beats = storyLength() - before
       const roundEnded = beforeTurn !== undefined && store.state?.turns.at(-1)?._id !== beforeTurn
-      calls.push({ kind: command.kind, ms: Date.now() - t0, beats, offer: !!store.current().reaction && store.current().reaction?.answer === undefined, roundEnded, quietWait })
+      calls.push({ kind: command.kind, ms: Date.now() - t0, beats, offer: !!store.current().reaction && store.current().reaction?.answer === undefined, roundEnded, location })
       log(`>> ${command.kind}${"text" in command ? `: ${command.text}` : ""}${"result" in command ? ` d20 ${command.result}${command.second ? `/${command.second}` : ""}` : ""} [${((Date.now() - t0) / 1000).toFixed(1)}s, ${beats} beats]`)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
@@ -579,7 +580,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   }
   if (finalStage.expectWorld) worldFaults.push(...checkExpectWorld(store.state?.adventure.worldState, finalStage.expectWorld, store.state?.turns, store.state?.adventure.hazards))
   const deadNpcViolations = deadNpcViolationsOf(turns)
-  const deadContinues = calls.filter((c) => c.kind === "continue" && !c.error && c.beats === 0 && !c.offer && c.roundEnded && !c.quietWait).length
+  const deadContinues = calls.flatMap((c) => c.location && !c.error && c.beats === 0 && !c.offer && c.roundEnded ? [c.location] : [])
   const finalPack = packs[finalStage.adventure]
   let judgedRounds: Judged[] | undefined
   if (runJudge && ended !== "budget cap reached" && store.state && finalPack) {
@@ -598,6 +599,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       ended,
       cleanStats: { pcLineHijacks: cleanStats.pcLineHijacks, stageDrops: cleanStats.stageDrops, drops: cleanStats.stageDropDetails },
       deadContinues,
+      plannedLimit: maxOpt !== undefined,
       errors,
       judged: judgedRounds?.map((j) => ("verdict" in j ? { order: j.order, encounterId: j.encounterId, verdict: j.verdict } : { order: j.order, encounterId: j.encounterId, error: j.error })),
     })
@@ -631,7 +633,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     ended,
     path,
     calls: byKind,
-    deadContinues,
+    deadContinues: deadContinues.length,
     hero,
     party: partyEnd,
     repeats: repeatsOf(turns),

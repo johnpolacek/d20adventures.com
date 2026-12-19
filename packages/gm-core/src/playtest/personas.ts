@@ -2,7 +2,7 @@ import { z } from "zod"
 import type { Llm, TurnRecord } from "../ports"
 import type { ActiveHotspot } from "../sheet/encounter-mode"
 import { hasText } from "../story/beats"
-import { scriptLine, type StoryNames } from "../story/render"
+import { characterStory, scriptLine, type StoryNames } from "../story/render"
 import type { WorldState } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 
@@ -141,15 +141,34 @@ export function pickPlaytestRoll(mode: PlaytestDiceMode, persona: PlaytestPerson
   return persona.defaultRolls[index % persona.defaultRolls.length]
 }
 
-function summarizeRecentStory(turns: readonly TurnRecord[]): string {
+// Speaker labels, roll records and internal ids do not introduce people. Use only prose this hero witnessed.
+function visibleCast(ctx: PlaytesterContext) {
+  const visible = ctx.recentTurns.flatMap((t) => characterStory(t.story, ctx.hero.id))
+    .flatMap((b) => b.kind === "line" || b.kind === "narration" || b.kind === "action" ? [b.text] : [])
+  const names: StoryNames = {}
+  const ids = new Map<string, string>()
+  const seen = new Set<string>()
+  for (const t of [...ctx.recentTurns, ctx.turn]) {
+    for (const c of t.characters) {
+      if (seen.has(c.id)) continue
+      seen.add(c.id)
+      const known = c.type === "pc" || visible.some((text) => text.includes(c.name))
+      const id = known ? c.id : `npc-${seen.size}`
+      names[c.id] = known ? c.name : `${c.archetype || "Stranger"} (${id})`
+      ids.set(c.id, id)
+    }
+  }
+  return { names, ids }
+}
+
+function summarizeRecentStory(turns: readonly TurnRecord[], heroId: string, names: StoryNames): string {
   const slice = turns.slice(-3)
   const blocks: string[] = []
   for (const t of slice) {
-    const names: StoryNames = Object.fromEntries(t.characters.map((c) => [c.id, c.name]))
-    const lines = t.story
+    const lines = characterStory(t.story, heroId)
       .filter(hasText)
       .slice(-14)
-      .map((b) => scriptLine(b, names))
+      .map((b) => scriptLine(b.kind === "roll" ? { ...b, name: names[b.character] ?? "Someone" } : b, names, false))
     if (lines.length) blocks.push(`--- Turn ${t.order} (${t.title}) ---\n${lines.join("\n")}`)
   }
   return blocks.join("\n\n") || "(Scene opening.)"
@@ -160,12 +179,13 @@ function formatHotspots(hotspots?: readonly ActiveHotspot[]): string {
   return hotspots.map((h) => `- [${h.id}] (${h.kind}) ${h.label}: ${h.prompt}`).join("\n")
 }
 
-function formatPresent(characters: readonly TurnCharacter[], heroId: string): string {
+function formatPresent(characters: readonly TurnCharacter[], heroId: string, cast: ReturnType<typeof visibleCast>): string {
   return characters
+    .filter((c) => !c.fled)
     .map((c) => {
       const role = c.id === heroId ? "YOU" : c.type === "pc" ? "ally PC" : "NPC"
       const status = c.dead ? " [DEAD]" : typeof c.hitPoints === "number" && c.hitPoints <= 0 ? " [DOWN]" : ""
-      return `- ${c.name} (id: ${c.id}, ${role}${status})`
+      return `- ${cast.names[c.id]} (id: ${cast.ids.get(c.id)}, ${role}${status})`
     })
     .join("\n")
 }
@@ -203,6 +223,7 @@ export function buildPlaytesterPrompt(ctx: PlaytesterContext): { system: string;
   const spells = hero.sheet?.spells?.length ? hero.sheet.spells.join(", ") : undefined
   const level = hero.sheet?.level
   const prior = recentReplies.length ? recentReplies.slice(-3).map((r, i) => `${i + 1}. ${r}`).join("\n") : "None yet."
+  const cast = visibleCast(ctx)
   const memory = formatWorldMemory(adventureSummary, worldState, turn.characters, hero.id)
   const hitDarkness = recentTurns
     .slice(-2)
@@ -223,9 +244,9 @@ export function buildPlaytesterPrompt(ctx: PlaytesterContext): { system: string;
     ].join("\n"),
     `# Current Scene: ${turn.title} (${turn.encounterId}) — round ${roundsInEncounter} in this scene`,
     `Mode: ${turn.mode ?? "exploration"}`,
-    `## Present\n${formatPresent(turn.characters, hero.id)}`,
+    `## Present\n${formatPresent(turn.characters, hero.id, cast)}`,
     `## Clickable Hotspots\n${formatHotspots(turn.hotspots)}`,
-    `## Recent Story\n${summarizeRecentStory(recentTurns)}`,
+    `## Recent Story\n${summarizeRecentStory(recentTurns, hero.id, cast.names)}`,
     hitDarkness ? "Note: Your last sight check auto-failed in Darkness — light a torch/lantern, ask an ally for Light, or act by sound, touch, or parley instead of repeating a blind sight check." : "",
     `## Your Last Replies (do not repeat verbatim)\n${prior}`,
     "Choose your hero's next concrete action and optional short spoken line as JSON matching the schema.",
@@ -259,7 +280,8 @@ export async function decidePlaytesterTurn(
     const hs = ctx.turn.hotspots?.find((h) => h.id === decision.targetId)
     if (hs) target = { id: hs.id, kind: "hotspot" }
     else {
-      const npc = ctx.turn.characters.find((c) => c.type === "npc" && c.id === decision.targetId)
+      const { ids } = visibleCast(ctx)
+      const npc = ctx.turn.characters.find((c) => c.type === "npc" && !c.fled && ids.get(c.id) === decision.targetId)
       if (npc) target = { id: npc.id, kind: "npc" }
     }
   }

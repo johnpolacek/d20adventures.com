@@ -87,7 +87,7 @@ function isDraggingHeavy(mover: Mover, others: readonly Other[]): boolean {
 }
 
 // To the hundredth of a foot, with no -0 from a point worked out by sine and cosine.
-const rounded = (point: Point): Point => ({ x: Math.round(point.x * 100) / 100 + 0, y: Math.round(point.y * 100) / 100 + 0 })
+const rounded = (point: Point): Point => ({ x: Math.round(point.x * 100) / 100 + 0, y: Math.round(point.y * 100) / 100 + 0, ...(point.z ? { z: Math.round(point.z * 100) / 100 } : {}) })
 
 // Static set fire fixtures (braziers, hearths) are skirted during voluntary walks so approaching a named
 // landmark beside a brazier stands safely at its edge instead of stepping onto the coals. Forced moves,

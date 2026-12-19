@@ -1,4 +1,6 @@
 import type { AbilityId, ConditionId, DamageTypeId } from "@d20/srd"
+import { isDown, hasFled } from "../utils/turn-actors"
+import { sameSide, type Sided } from "./sides"
 import { magicItemById } from "@d20/srd/magic-items"
 import type { ItemSpell, MagicItem } from "@d20/srd/schema/magic-items"
 import type { Spell } from "@d20/srd/schema/spells"
@@ -194,6 +196,15 @@ export function potionActionsOf(character: { sheet?: Sheet }): BonusAction[] {
     if (!sheet || !isDrunk(magicItemById.get(owned.id)) || !isActive(sheet, owned) || seen.has(id)) return []
     seen.add(id)
     return [{ id, name: itemName(owned), uses: countOf(owned), left: countOf(owned), targeted: true }]
+  })
+}
+
+/** An ally may administer a fallen hero's own healing potion to that hero only. */
+export function aidPotions(actor: Sided, patient: Sided & { sheet?: Sheet; dead?: true; fled?: true; hitPoints?: number; healthPercent?: number }) {
+  if (actor.id === patient.id || patient.type !== "pc" || patient.dead || hasFled(patient) || !isDown(patient) || !sameSide(actor, patient)) return []
+  return potionActionsOf(patient).flatMap((action) => {
+    const item = patient.sheet?.items?.find((entry) => menuId(entry) === action.id)
+    return item && potionEffect(item).kind === "healing" ? [{ ...action, id: `administer-${action.id}`, potion: action.id }] : []
   })
 }
 

@@ -12,6 +12,7 @@ adventureId: "welcome-to-kordavos"
 location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
 roundBudget: 2
+preRestHours: 4
 rest: long
 mode: "exploration"
 lighting: "dim"

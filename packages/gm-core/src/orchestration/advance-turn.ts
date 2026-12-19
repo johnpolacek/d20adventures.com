@@ -16,7 +16,7 @@ import {
   getSectionAndSceneContext,
 } from "../services/advance-turn-prompt-service"
 import { afterFight } from "../sheet/ammunition"
-import { atRoundStart, isStable, revived, stable } from "../sheet/death"
+import { atRoundStart, isStable, stable } from "../sheet/death"
 import { isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
 import { activeHotspots, hasActiveFoe, modeOf, nextModeContinuing } from "../sheet/encounter-mode"
 import { focusOn } from "../sheet/focus"
@@ -33,7 +33,7 @@ import { lightingWords } from "../sheet/sight"
 import { applyApprovalPatch, approvalPatchItemSchema, syncRecruitedCompanionVitals } from "../story/companions"
 import { crimeNote } from "../story/crime-state"
 import { expireCoatings } from "../sheet/poisons"
-import { partyRest, playersChooseHitDice, restName } from "../sheet/rest"
+import { partyRest, playersChooseHitDice, restName, wakeStable } from "../sheet/rest"
 import { sideOf } from "../sheet/sides"
 import { roundTurns } from "../sheet/spell-rounds"
 import { expireSummonsOnLongRest } from "../sheet/summoned"
@@ -374,13 +374,52 @@ export function createAdvanceTurn(ports: GmPorts) {
       const positions = (characters: readonly TurnCharacter[]) => new Map(characters.flatMap((character) => (character.position ? [[character.id, character.position] as const] : [])))
       const stayed =
         floor && floorNow && sameSet ? { staged: positions(placeCharacters(turn.characters as TurnCharacter[], floorNow)), standing: positions(turn.characters as TurnCharacter[]) } : undefined
-      const standing = floor ? placeCharacters(nextCharacters, floor, stayed) : isTransition ? nextCharacters.map(({ position: _, ...rest }) => rest as TurnCharacter) : nextCharacters
+      const arriving = floor ? placeCharacters(nextCharacters, floor, stayed) : isTransition ? nextCharacters.map(({ position: _, ...rest }) => rest as TurnCharacter) : nextCharacters
       const returning = allTurns.some((row) => row.encounterId === nextEncounter.id)
+      const livingHeroesAfter = arriving.filter((character) => character.type === "pc" && !isDead(character))
+      const recoveredBeats: StoryBeat[] = []
+      // When leaving a cleared location for a different location while at least one conscious hero travels with the
+      // party, bind any still-dying PC's wounds before setting out so 6-second combat Death Saves never bleed into a
+      // new district or travel scene.
+      const leavingLocation =
+        isTransition &&
+        !hasActiveFoe(marked(turn.characters as TurnCharacter[])) &&
+        !hasActiveFoe(arriving) &&
+        Boolean(nextEncounter.locationId) &&
+        nextEncounter.locationId !== currentEncounter?.locationId &&
+        livingHeroesAfter.some((character) => !isDown(character))
+      const tended = leavingLocation
+        ? arriving.map((character) => {
+            if (character.type !== "pc" || !isDying(character)) return character
+            recoveredBeats.push({
+              kind: "feature",
+              by: { step: "round", character: character.id },
+              character: character.id,
+              name: "Stabilized",
+              text: `Before moving on, the party binds ${character.name}'s wounds; ${character.name} is Stable.`,
+            })
+            return stable(character)
+          })
+        : arriving
+      const prevSeconds = adventure.clock?.seconds ?? 0
+      const recover = (character: TurnCharacter, seconds: number): TurnCharacter => {
+        if (character.type !== "pc" || !isStable(character)) return character
+        const result = wakeStable(character, (seconds - prevSeconds) / SECONDS_PER_HOUR, rollDie, prevSeconds)
+        if (result.woke) recoveredBeats.push({
+          kind: "feature", by: { step: "round", character: character.id }, character: character.id,
+          name: "Recovered", text: `${character.name} regains consciousness with 1 hit point.`,
+        })
+        return result.character
+      }
+      // Travel and authored downtime precede the rest. Only heroes awake at its start get the benefits.
+      const travel = advanceTransitionClock(advanceRoundClock(adventure.clock, false).clock).clock
+      const arrivalClock = !returning && nextEncounter.preRestHours ? advanceClock(travel, nextEncounter.preRestHours * SECONDS_PER_HOUR).clock : travel
+      const standing = isTransition ? tended.map((c) => recover(c, arrivalClock.seconds)) : tended
       // A rest the adventure marks on the encounter is taken as it opens, the first time the party comes to it, and
       // told before its intro: what each hero regained.
       const rest =
         isTransition && !returning && nextEncounter.rest
-          ? partyRest(standing, nextEncounter.rest, rollDie, { hitDiceToSpend: playersChooseHitDice(standing), difficulty: adventure.difficulty })
+          ? partyRest(standing, nextEncounter.rest, rollDie, { startSeconds: arrivalClock.seconds, hitDiceToSpend: playersChooseHitDice(standing), difficulty: adventure.difficulty })
           : undefined
       const longRestedIds =
         rest && nextEncounter.rest === "long"
@@ -423,54 +462,21 @@ export function createAdvanceTurn(ports: GmPorts) {
       const roundEnded = marked(turn.characters as TurnCharacter[]).map((character) => turned?.characters.find((after) => after.id === character.id) ?? character)
       const foesStand = roundEnded.some((character) => sideOf(character) === "foe" && !isDead(character) && !character.fled && !isDown(character))
       const nextFoesStand = hasActiveFoe(rescued)
-      const livingHeroesAfter = rescued.filter((character) => character.type === "pc" && !isDead(character))
-      const recoveredBeats: StoryBeat[] = []
-      // When leaving a cleared location for a different location while at least one conscious hero travels with the
-      // party, bind any still-dying PC's wounds before setting out so 6-second combat Death Saves never bleed into a
-      // new district or travel scene.
-      const leavingLocation =
-        isTransition &&
-        !foesStand &&
-        !nextFoesStand &&
-        Boolean(nextEncounter.locationId) &&
-        nextEncounter.locationId !== currentEncounter?.locationId &&
-        livingHeroesAfter.some((character) => !isDown(character))
-      const tended = leavingLocation
-        ? rescued.map((character) => {
-            if (character.type !== "pc" || !isDying(character)) return character
-            recoveredBeats.push({
-              kind: "feature",
-              by: { step: "round", character: character.id },
-              character: character.id,
-              name: "Stabilized",
-              text: `Before moving on, the party binds ${character.name}'s wounds; ${character.name} is Stable.`,
-            })
-            return stable(character)
-          })
-        : rescued
-      const livingHeroesTended = tended.filter((character) => character.type === "pc" && !isDead(character))
-      // SRD 5.2.1 (p. 29): "A Stable creature that isn't healed regains 1 Hit Point after 1d4 hours."
-      // When every living hero is Stable at 0 hit points and no active foes remain (so no hero could take a turn), pass
-      // 1d4 hours and wake them at 1 hit point rather than soft-locking the adventure.
-      const stableRecoveryHours = !foesStand && !nextFoesStand && livingHeroesTended.length > 0 && livingHeroesTended.every(isStable) ? rollDie(4) : 0
-      const awake = stableRecoveryHours
-        ? tended.map((character) => {
-            if (character.type !== "pc" || !isStable(character)) return character
-            recoveredBeats.push({
-              kind: "feature",
-              by: { step: "round", character: character.id },
-              character: character.id,
-              name: "Recovered",
-              text: `${character.name} regains consciousness after ${stableRecoveryHours} ${stableRecoveryHours === 1 ? "hour" : "hours"} and wakes with 1 hit point.`,
-            })
-            return revived(character, 1)
-          })
-        : tended
+      const stillFighting = !isTransition && nextModeContinuing(turn, roundEnded) === "combat"
+      const elapsed = isTransition ? arrivalClock : advanceRoundClock(adventure.clock, stillFighting).clock
+      const clock = rest && nextEncounter.rest ? advanceRestClock(elapsed, nextEncounter.rest).clock : elapsed
+      // Only skip time when no one can act. Each Stable hero has their own deadline.
+      const scheduled = isTransition ? rescued : rescued.map((c) => recover(c, clock.seconds))
+      const living = scheduled.filter((c) => c.type === "pc" && !isDead(c))
+      const waitUntil = !foesStand && !nextFoesStand && living.length && living.every(isStable)
+        ? Math.min(...living.map((c) => c.deathSaves!.wakeAtSeconds!))
+        : clock.seconds
+      const nextClock = waitUntil > clock.seconds ? advanceClock(clock, waitUntil - clock.seconds).clock : clock
+      const awake = nextClock === clock ? scheduled : scheduled.map((c) => recover(c, nextClock.seconds))
       // A poison coating whose minute has run dries as the next round opens (../sheet/poisons).
       const reopened = awake
         .map(atRoundStart)
         .map((character) => (character.sheet?.coated ? { ...character, sheet: expireCoatings(character.sheet, currentTurnOrder + 1) } : character))
-      const stillFighting = !isTransition && nextModeContinuing(turn, roundEnded) === "combat"
       const fought = reopened.map((character): { character: TurnCharacter; told?: string } =>
         character.type === "pc" && !stillFighting && (!foesStand || isTransition) ? afterFight(character, !foesStand) : { character }
       )
@@ -549,14 +555,6 @@ export function createAdvanceTurn(ports: GmPorts) {
       const baseHazards = turned?.hazards ?? settledHazards
       const nextHazards =
         scanned && (scanned.foundSecrets.length > 0 || scanned.detectedTraps.length > 0 || baseHazards) ? scanned.state : baseHazards
-      // Advance elapsed adventure time (combat round 6s, exploration turn 60s, transition 10m, rest 1h/8h),
-      // tick mundane light burn times / world-object expirations, and expire timed spell effects.
-      const prevSeconds = adventure.clock?.seconds ?? 0
-      const roundClocked = advanceRoundClock(adventure.clock, stillFighting)
-      const transitionClocked = isTransition ? advanceTransitionClock(roundClocked.clock) : roundClocked
-      const restClocked = rest && nextEncounter.rest ? advanceRestClock(transitionClocked.clock, nextEncounter.rest) : transitionClocked
-      const recoveredClocked = stableRecoveryHours ? advanceClock(restClocked.clock, stableRecoveryHours * SECONDS_PER_HOUR) : restClocked
-      const nextClock = recoveredClocked.clock
       const deltaSeconds = nextClock.seconds - prevSeconds
       const timedEffects = expireTimedSpellEffects(characters, nextClock.seconds)
       characters = timedEffects.characters

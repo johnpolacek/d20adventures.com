@@ -40,8 +40,11 @@ hotspots:
     radius: 2.0
     height: 1.5
 variants:
+  - when: { dead: "astrid-blackthorn" }
+    gmNotes: "Astrid is dead. Thaddeus greets the party himself and makes his offer."
+    intro: "Thaddeus Blackthorn beckons the party over from the edge of the dance floor."
   - when:
-      flag: { id: "drake.astridImpressed", equals: true }
+      all: [{ alive: "astrid-blackthorn" }, { flag: { id: "drake.astridImpressed", equals: true } }]
     gmNotes: "**Impressed Astrid at the Docks (active world state):** Astrid personally vouches for the party's nerve against the Forest Drake, so Thaddeus opens by praising their steel before pitching his alliance."
   - when:
       factionMin: { id: "house-blackthorn", min: 15 }

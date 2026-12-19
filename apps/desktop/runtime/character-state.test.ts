@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 import type { Llm } from "@d20/gm-core"
 import { conditionWords, withCondition } from "@d20/gm-core/sheet/conditions"
-import { killed, withDamage, withHealing, withHitPointsBy } from "@d20/gm-core/sheet/death"
+import { stable, killed, withDamage, withHealing, withHitPointsBy } from "@d20/gm-core/sheet/death"
 import { longRest } from "@d20/gm-core/sheet/rest"
 import { adventurePatchSchema } from "@d20/gm-core/wiki-adventures/adventure-patch"
 import { z } from "zod"
@@ -188,6 +188,13 @@ test("real turns transfer items, apply conditions/spell use, preserve history an
     // What the core changed on the way in is kept: a Long Rest as the encounter opens brings the hero back to full, where
     // the remembered 6 of the last turn used to win and the rest was told but lost.
     const hurt = byId(t.store, t.pc.id)
+    const dying = { ...hurt, hitPoints: 0, healthPercent: 0, deathSaves: { successes: 2, failures: 0 } }
+    for (const next of [stable(dying), killed(dying)]) {
+      const saved = nextCharacterState({ current: [dying], next: [next], remembered: {}, updates: [], encounterChanged: true })
+      assert.equal(saved.characters[0].isComplete, true)
+      assert.deepEqual(saved.characterStates[hurt.id].deathSaves, next.deathSaves)
+      assert.equal(saved.characters[0].dead, next.dead)
+    }
     const rested = longRest(hurt).character
     assert.ok(rested.hitPoints! > hurt.hitPoints!)
     const after = nextCharacterState({ current: [hurt], next: [rested], remembered: { [hurt.id]: characterState(hurt) }, updates: [], encounterChanged: true }).characters[0]
@@ -547,5 +554,51 @@ test("Open Spotlight skips deck NPCs on private hidden beats and passes Previous
   } finally {
     store.close()
     rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("one Stable hero wakes by the adventure clock with conscious companions, even after reloading", async () => {
+  const t = await setup()
+  try {
+    const id = t.pc.id
+    setCharacter(t.store, id, stable)
+    const start = t.store.state!.adventure.clock?.seconds ?? 0
+    await advance(t.store, {})
+    t.reopen()
+    const deadline = byId(t.store, id).deathSaves?.wakeAtSeconds
+    assert.ok(deadline && deadline >= start + 3600 && deadline <= start + 14400)
+    assert.equal(byId(t.store, id).hitPoints, 0)
+    assert.equal(byId(t.store, id).rollRequired, undefined)
+    t.store.state!.adventure.clock = { seconds: deadline - 60 }
+    await advance(t.store, {})
+    const awake = byId(t.store, id)
+    assert.equal(awake.hitPoints, 1)
+    assert.equal(awake.deathSaves, undefined)
+    assert.equal(awake.isComplete, false)
+  } finally {
+    t.close()
+  }
+})
+
+test("the downtime before the ball lets a Stable hero wake and take the full Long Rest", async () => {
+  const t = await setup()
+  try {
+    const id = t.pc.id
+    t.store.current().encounterId = "the-ambush"
+    const start = t.store.state!.adventure.clock?.seconds ?? 0
+    setCharacter(t.store, id, (c) => ({
+      ...stable(c), hitDiceUsed: 1, deathSaves: { successes: 0, failures: 0, stable: true, wakeAtSeconds: start + 4 * 3600 },
+    }))
+    await advance(t.store, {}, "entry-to-the-ball")
+    t.reopen()
+    assert.equal(t.store.current().encounterId, "entry-to-the-ball")
+    assert.ok(t.store.state!.adventure.clock!.seconds >= start + 12 * 3600)
+    const rested = byId(t.store, id)
+    assert.equal(rested.healthPercent, 100)
+    assert.equal(rested.deathSaves, undefined)
+    assert.equal(rested.hitDiceUsed ?? 0, 0)
+    assert.equal(rested.spellSlots?.[0] ?? 0, 0)
+  } finally {
+    t.close()
   }
 })

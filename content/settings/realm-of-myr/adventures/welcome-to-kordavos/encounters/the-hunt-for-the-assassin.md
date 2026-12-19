@@ -2,7 +2,7 @@
 moduleOrder: 40
 sceneTitle: "Into the Underground"
 sectionTitle: "The Covenant of The Cowl"
-objective: "Follow Lady Astrid through the grate after her brother’s killer."
+objective: "Follow the assassin’s trail down the stairs beneath the grate."
 id: "the-hunt-for-the-assassin"
 type: "encounter"
 level: 5
@@ -11,6 +11,7 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "drain-grate"
 landmark: "kordavos/drain-grate"
+roundBudget: 2
 mode: "exploration"
 lighting: "dim"
 factionEffects: ["house-blackthorn"]
@@ -32,6 +33,9 @@ hotspots:
     at: [22.4, -9.4]
     radius: 2.0
     height: 2.0
+variants:
+  - when: { dead: "astrid-blackthorn" }
+    gmNotes: "Astrid is dead. Eamon leads the guards, distributes the greater potions and offers the reward for the house."
 npcs:
   - id: "astrid-blackthorn"
     retreatOnDefeat: true
@@ -39,7 +43,7 @@ npcs:
     behavior: "Cold fury. Leads the hunt and pushes the party on. Offers 500 gold each and a Blackthorn favor if they bargain."
   - id: "eamon"
     side: "party"
-    behavior: "Focused and quiet. Unravels the ward on the grate and warns that the Cowl will feel it break."
+    behavior: "Focused and quiet. Has opened the grate and given his warning. Never repeats it. Leads the party down."
 loot:
   - id: "potions-of-healing"
     variant: "Potion of Healing (greater)"
@@ -68,13 +72,13 @@ A handful of Blackthorn house guards follow with lanterns and drawn swords.
 
 The grate grinds open.
 
+{speaker: eamon} The Cowl likely felt the seal break. They know we’re coming.
+
 {speaker: astrid-blackthorn} We hunt together.
 
 ## GM Notes
 
 Astrid is driven by cold fury. If the players negotiate for a higher reward, she offers at once 500 gold per person, paid when they climb back out, plus a favor from the Blackthorn family in the future. She carries no purse to pay it here. As the hunt goes down the stair she hands each hero a greater Potion of Healing from the Blackthorn stores, her reward begun.
-
-**If Astrid died at the docks.** Never narrate Astrid alive or speaking here. Instead, Eamon steps forward at the head of the grieving Blackthorn house guards, breaks the ward on the drainage grate himself, hands out the greater Potions of Healing from House Blackthorn's stores, and offers the 500 gold reward on the house's behalf so the party descends cleanly into the catacombs.
 
 **What they know.** Astrid knows no names in the Covenant and does not know who waits below. She says so. Eamon is a wizard as well as a scholar. The Blackthorns hired him to judge Valkaran relics, and he kept his spellcraft quiet at the inn because a mild scholar hears more. He says no more of himself than that.
 
@@ -83,11 +87,7 @@ Astrid is driven by cold fury. If the players negotiate for a higher reward, she
 **The Grate:**
 The entrance is a hidden egress point. The mechanism is disguised as a water drain but reveals a well-maintained stone staircase once the magic is dispelled. The stair carries no trap and no other magic.
 
-### Unsealing the Entrance
-
-Eamon steps forward, his fingers weaving through the air. The sound of his voice echoes faintly off the stone walls as a shimmer of blue energy ripples across the sealed grate. A moment later, a sharp, metallic click reverberates through the air. Behind him, Astrid’s remaining loyal soldiers stand at attention, their faces etched with grief and resolve.
-
-The warded seal fades, leaving the grate unprotected. Eamon glances at the party, his expression tense. "It’s done. But be warned: the Cowl likely felt the seal break. They know we're coming."
+The grate is already open. Eamon gave his warning in the opening and does not repeat it. Allow one round to inspect the garden or bargain. By the end of the second round, Eamon leads the party down the stairs.
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the garden owls or Blackthorn hounds whining by the yew hedge, they report that *"the bitter green poison scent plunged straight down the iron grate"* and add that *"four more hooded scents hurried below before the bell, hauling heavy casks that smell of black powder and pitch"* — warning the party of the explosives waiting in the Powder Chamber.
 

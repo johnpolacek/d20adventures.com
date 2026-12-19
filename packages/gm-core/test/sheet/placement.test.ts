@@ -207,3 +207,12 @@ test("raised rooftop cast preserve elevation z in feet and standingWords reports
   assert.match(words, /Cowled Assassin, 39 feet up, above the door with the arrow in it:/)
   assert.match(words, /Cowled Assassin 4[0-9]/)
 })
+
+test("a dead hero takes no spot on a new floor, while a living casualty can still be reached", () => {
+  const at = { x: 2, y: 0 }
+  const hero = { id: "a", name: "A", type: "pc", position: at, hitPoints: 0 }
+  const floor = { party: [{ id: "b", at }], cast: [], places: [], solids: [], spare: [], doors: [] }
+  const [dead, down] = placeCharacters([{ ...hero, dead: true }, { ...hero, id: "b" }], floor)
+  assert.equal(dead.position, undefined)
+  assert.deepEqual(down.position, at)
+})

@@ -6,6 +6,8 @@ import { makePack } from "@d20/gm-core/packs"
 import {
   applyEncounterPatch,
   buildPlaytestReport,
+  continueLocation,
+  type ContinueLocation,
   decidePlaytesterTurn,
   encounterPatchSchema,
   getPlaytestPersona,
@@ -265,10 +267,10 @@ async function runHeadlessLoop(opts: {
   playerLlm: Llm
   stopWhenLeavesEncounter?: string
   maxRoundsInEncounter?: number
-}): Promise<{ ended: string; deadContinues: number; errors: string[]; cleanStats: { pcLineHijacks: number; stageDrops: number; drops: string[] } }> {
+}): Promise<{ ended: string; deadContinues: ContinueLocation[]; errors: string[]; cleanStats: { pcLineHijacks: number; stageDrops: number; drops: string[] } }> {
   const { store, packs, adventureId, persona, diceMode, maxSteps, heroId, gmLlm, playerLlm } = opts
   const errors: string[] = []
-  let deadContinues = 0
+  const deadContinues: ContinueLocation[] = []
   let rolled = 0
   const recentReplies: string[] = []
   const encounterRounds: Record<string, number> = {}
@@ -346,6 +348,7 @@ async function runHeadlessLoop(opts: {
       command = { kind: "continue", turnId: turn._id }
     }
 
+    const location = command.kind === "continue" ? continueLocation(turn, state.turns.at(-2)) : undefined
     const beforeBeats = storyLen()
     const beforeTurnId = turn._id
     try {
@@ -353,7 +356,7 @@ async function runHeadlessLoop(opts: {
       const afterBeats = storyLen() - beforeBeats
       const roundEnded = store.state?.turns.at(-1)?._id !== beforeTurnId
       if (roundEnded && opts.stopWhenLeavesEncounter && turn.encounterId === opts.stopWhenLeavesEncounter) targetEncounterTurns++
-      if (command.kind === "continue" && afterBeats === 0 && !store.current().reaction && roundEnded) deadContinues++
+      if (location && afterBeats === 0 && !store.current().reaction && roundEnded) deadContinues.push(location)
       if (store.state?.adventure.status === "completed") {
         ended = "completed"
         break
@@ -460,6 +463,7 @@ export async function playtestCommand(command: PlaytestCommand, deps: PlaytestDe
         ended: loop.ended,
         cleanStats: loop.cleanStats,
         deadContinues: loop.deadContinues,
+        plannedLimit: command.maxTurns !== undefined,
         errors: loop.errors,
         judged,
       })

@@ -8,6 +8,8 @@ import { gzipSync } from "node:zlib"
 import type { GmMeter, Llm, TurnRecord } from "@d20/gm-core"
 import {
   buildPlaytestReport,
+  continueLocation,
+  type ContinueLocation,
   decidePlaytesterTurn,
   getPlaytestPersona,
   pickPlaytestRoll,
@@ -589,7 +591,7 @@ export async function retestPatchedEncounter(input: RetestEncounterInput): Promi
   const playerLlm = input.playerLlm ?? playerHandle!.llm
 
   const errors: string[] = []
-  let deadContinues = 0
+  const deadContinues: ContinueLocation[] = []
   let rolled = 0
   const recentReplies: string[] = []
   const cleanStats = { pcLineHijacks: 0, stageDrops: 0, drops: [] as string[] }
@@ -694,6 +696,7 @@ export async function retestPatchedEncounter(input: RetestEncounterInput): Promi
         command = { kind: "continue", turnId: turn._id }
       }
 
+      const location = command.kind === "continue" ? continueLocation(turn, store.state?.turns.at(-2)) : undefined
       const beforeBeats = storyLen()
       const beforeTurnId = turn._id
       try {
@@ -701,7 +704,7 @@ export async function retestPatchedEncounter(input: RetestEncounterInput): Promi
         const afterBeats = storyLen() - beforeBeats
         const roundEnded = store.state?.turns.at(-1)?._id !== beforeTurnId
         if (roundEnded && turn.encounterId === input.encounterId) targetEncounterTurns++
-        if (command.kind === "continue" && afterBeats === 0 && !store.current().reaction && roundEnded) deadContinues++
+        if (location && afterBeats === 0 && !store.current().reaction && roundEnded) deadContinues.push(location)
       } catch (err) {
         errors.push(`${command.kind}: ${err instanceof Error ? err.message : String(err)}`)
         store.reload()

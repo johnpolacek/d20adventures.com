@@ -32,6 +32,9 @@ hotspots:
     at: [-5.4, -19.1]
     radius: 1.6
     height: 1.8
+variants:
+  - when: { dead: "astrid-blackthorn" }
+    gmNotes: "Astrid is dead. Eamon leads the party through the door once it opens."
 npcs:
   - id: "astrid-blackthorn"
     retreatOnDefeat: true
