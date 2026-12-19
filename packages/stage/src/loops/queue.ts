@@ -138,7 +138,7 @@ export class QueueLoop {
     if (this.partyEnts.length) placed.push({ position: party?.position ?? 0, group: { members: this.partyEnts, party: true } })
     for (const p of placed.sort((a, b) => a.position - b.position)) this.groups.splice(Math.min(p.position, this.groups.length), 0, p.group)
     this.layout(true)
-    this.poseAll()
+    this.poseAll(true)
   }
 
   get partyPosition() {
@@ -204,10 +204,13 @@ export class QueueLoop {
     e.route = [[px + this.rand(-jx, jx), pz + this.rand(-jz, jz)]]
     e.phase = "parking"
   }
-  private poseAll() {
+  private poseAll(initial = false) {
     const front = this.groups[0]
     for (const g of this.groups)
       for (const e of g.members) {
+        // A stationary extra already has an authored spot in the encounter plan. Party size
+        // changes the length of the queue, but must not move a conversation target at load.
+        if (initial && e.cast?.still) continue
         const p = this.path.at(e.d)
         const x = p.x - p.dz * e.lat
         const z = p.z + p.dx * e.lat

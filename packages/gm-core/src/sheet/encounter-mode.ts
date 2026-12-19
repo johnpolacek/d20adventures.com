@@ -45,6 +45,16 @@ export type ActiveHotspot = {
   height?: number
 }
 
+// A place with no coordinates or set mark can name an extra by its exact staging id.
+// Only these visible figures can be addressed without a character sheet.
+export function castHotspots(
+  hotspots: readonly ActiveHotspot[] | undefined,
+  cast: readonly { id: string }[],
+  hasMark: (id: string) => boolean
+): ActiveHotspot[] {
+  return (hotspots ?? []).filter((h) => h.kind === "place" && !h.at && !hasMark(h.id) && cast.some((c) => c.id === h.id))
+}
+
 export type AuthoredHotspot = Omit<ActiveHotspot, "to"> & {
   to?: string | readonly string[]
   hidden?: true

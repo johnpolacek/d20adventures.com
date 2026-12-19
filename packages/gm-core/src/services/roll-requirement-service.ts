@@ -12,7 +12,7 @@ import { type ChoiceRule, choiceRules, classBonusCast, classCastingBar, classChe
 import { type ConditionEntry, conditionSpans } from "../sheet/condition-entry"
 import { costlyMaterial, packSpends, payMaterial, valuableWords } from "../sheet/costly-materials"
 import { type Afflicted, CONDITION_RULES, cannotAttack, checkModesFrom, conditionWords, isCharmedBy, isHidden, lostSensesOf, type ModeSource, type SenseRequirement, senseFailedBy, senseRequirements, socialSkills } from "../sheet/conditions"
-import type { ActiveHotspot, EncounterMode, ReplyTarget } from "../sheet/encounter-mode"
+import { type ActiveHotspot, castHotspots, type EncounterMode, type ReplyTarget } from "../sheet/encounter-mode"
 import { bonusActionsOf, bonusDisengages, bonusRuleFor, usable } from "../sheet/features"
 import { found, type Hider, hiddenFrom, searchRoll } from "../sheet/hiding"
 import { chargedFeet, escapeFrom, strengthAndProficiency } from "../sheet/hit-riders"
@@ -238,6 +238,8 @@ export type TurnReading = {
   spendsBonus?: true
   /** Where the move took the roller before they acted, and the feet it used. */
   move?: Moved
+  /** A staged extra approached during exploration, for reply beats without a listener. */
+  approached?: string
   /** Move-Attack-Move: deferred movement taken after the action/attacks finish, using remaining Speed. */
   moveAfter?: MoveAfter
   /** A rest the party takes, which the hero's turn is given to. */
@@ -438,6 +440,13 @@ export function createRollRequirementService(ports: GmPorts) {
     const floor = options?.floor
     const mover = self && floor && character.position ? { ...character, id: self } : undefined
     const others = (options?.present ?? []).filter((other) => other.id !== self && !isDead(other) && !hasFled(other))
+    // The movement solver can approach a staged bystander without making them a combat target.
+    const extras = floor
+      ? castHotspots(options?.hotspots, floor.cast, (id) => floor.places.some((p) => p.id === id))
+          .filter((h) => !options?.present?.some((c) => c.id === h.id))
+          .map((h) => ({ id: h.id, name: h.label, position: floor.cast.find((c) => c.id === h.id)!.at }))
+      : []
+    const onFloor = extras.length ? [...others, ...extras] : others
     // Who hides from the roller (../sheet/hiding): looking for them is the Search action, a Perception check against
     // the hider's Stealth total.
     const seeker = self ? ({ ...character, id: self } as Hider) : undefined
@@ -866,7 +875,7 @@ ${leapers.length ? `   - ${leapers.join(" and ")} ${leapers.length > 1 ? "telepo
    - The game reads cover from the walls and furniture of the place. Set "cover" only for something the story put between the two that the place does not hold.
      Where Things Are, from where the character stands:
      Places: ${floor.places.map((place) => `${place.id} (${place.label}, ${Math.round(Math.hypot(place.at.x - (mover.position?.x ?? 0), place.at.y - (mover.position?.y ?? 0)))} feet away)`).join(", ") || "none named"}.
-     Everyone here: ${others.flatMap((other) => (other.position ? [`${other.id} (${[other.name, formWord(other), feetAway(other)].filter(Boolean).join(", ")})`] : [])).join(", ") || "no one"}.
+     ${extras.length ? `Bystanders you can approach with "moveTo": ${extras.map((e) => `${e.id} (${e.name})`).join(", ")}. Use their id, never a nearby place.\n     ` : ""}Everyone here: ${others.flatMap((other) => (other.position ? [`${other.id} (${[other.name, formWord(other), feetAway(other)].filter(Boolean).join(", ")})`] : [])).join(", ") || "no one"}.
 
 `
     : ""
@@ -1107,7 +1116,7 @@ Action: "${action}"
         // Where they may go: the floor's named places and the others on it.
         ...(mover && floor
           ? {
-              moveTo: menu("moveTo", [...floor.places.map((place) => place.id), ...others.flatMap((other) => (other.position ? [other.id] : []))]),
+              moveTo: menu("moveTo", [...floor.places.map((place) => place.id), ...onFloor.flatMap((other) => (other.position ? [other.id] : []))]),
               moveAway: menu(
                 "moveAway",
                 others.flatMap((other) => (other.position ? [other.id] : []))
@@ -1171,7 +1180,7 @@ Action: "${action}"
       }
       const quickChoice = quick ? choiceFor(quick.spell) : undefined
       // What the reading carries beside its roll: a Bonus Action, the move, and a ruling of space.
-      const also: Pick<TurnReading, "bonus" | "spendsBonus" | "move" | "moveAfter" | "ruling" | "choices" | "loud" | "dropConcentration" | "fight" | "named" | "lightAttempt"> = used
+      const also: Pick<TurnReading, "approached" | "bonus" | "spendsBonus" | "move" | "moveAfter" | "ruling" | "choices" | "loud" | "dropConcentration" | "fight" | "named" | "lightAttempt"> = used
         ? { bonus: { feature: used.id, ...(used.targeted && pick.bonusTarget ? { target: pick.bonusTarget } : {}) } }
         : quick
           ? {
@@ -1232,6 +1241,7 @@ Action: "${action}"
       const pickedPoint = options?.target?.kind === "place" ? decodeMoveTarget(options.target.id) : undefined
       const aimedSpell = options?.target?.kind === "place" ? decodeSpellAimTarget(options.target.id) : undefined
       // When the player clicked a stage hotspot or NPC out of combat and the model left moveTo blank, walk there.
+      const clickedExtra = outOfFight && options?.target?.kind === "place" && extras.find((e) => e.id === options.target?.id)
       const clickedMove =
         !pickedPoint &&
         !aimedSpell &&
@@ -1244,7 +1254,10 @@ Action: "${action}"
           : undefined
       const ask: MoveAsk = pickedPoint
         ? { at: pickedPoint }
-        : { to: pick.moveTo?.trim() || clickedMove || undefined, away: pick.moveAway?.trim() || undefined, feet: pick.moveFeet, ...(pick.moveSpot ? { spot: pick.moveSpot } : {}) }
+        : clickedExtra && !pick.moveAway && !pick.moveSpot
+          ? { to: clickedExtra.id }
+          : { to: pick.moveTo?.trim() || clickedMove || undefined, away: pick.moveAway?.trim() || undefined, feet: pick.moveFeet, ...(pick.moveSpot ? { spot: pick.moveSpot } : {}) }
+      if (outOfFight && extras.some((e) => e.id === ask.to)) also.approached = ask.to
       // Dash, as the action or with a Bonus Action that moves as one (Cunning Action).
       const usedRule = bonusRuleFor(character, used?.id)
       const dash = (pick.check === "dash" && !actionUsed) || !!usedRule?.dash
@@ -1283,7 +1296,7 @@ Action: "${action}"
                 sees: !!leap.sees,
                 lighting,
               })
-            : takeMove({ floor, mover, others, ask, dash, close, ...(extra ? { extra } : {}), ...(hide ? { hide } : {}), lighting })
+            : takeMove({ floor, mover, others: onFloor, ask, dash, close, ...(extra ? { extra } : {}), ...(hide ? { hide } : {}), lighting })
           : undefined
       const moved = (move: Moved | undefined) => {
         if (move) also.move = move

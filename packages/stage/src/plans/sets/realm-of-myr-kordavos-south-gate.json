@@ -803,7 +803,7 @@
     { "kind": "rect", "x": -5.7, "z": -87.2, "hw": 0.6, "hd": 0.6, "ry": 0, "height": 5.95 },
     { "kind": "rect", "x": -5.7, "z": -81.8, "hw": 0.6, "hd": 0.6, "ry": 0, "height": 4.95 },
     { "kind": "rect", "x": -4.3, "z": -81.45, "hw": 0.8, "hd": 0.4, "ry": 0, "height": 0.25 },
-    { "kind": "rect", "x": -0.9, "z": 10.7, "hw": 1.4, "hd": 0.6, "ry": 0, "height": 0.94 },
+    { "kind": "rect", "x": -0.9, "z": 11.65, "hw": 1.4, "hd": 0.6, "ry": 0, "height": 0.94 },
     { "kind": "rect", "x": 0, "z": -84.5, "hw": 5.5, "hd": 2.6, "ry": 0, "height": 0.75 },
     { "kind": "rect", "x": 3.65, "z": 32.5, "hw": 1.1, "hd": 1.9, "ry": 3.089, "height": 2.1 },
     { "kind": "rect", "x": 3.75, "z": 97, "hw": 1.1, "hd": 2.3, "ry": -3.107, "height": 2.507 },
@@ -975,10 +975,10 @@
     { "id": "brazier", "label": "the brazier", "x": 3.9, "z": 12.4 },
     { "id": "cart", "label": "the handcart being searched", "x": 5, "z": 13.3 },
     { "id": "gateArch", "label": "the great arch, into the city", "x": 1.4, "z": 1 },
-    { "id": "ledger", "label": "the sergeant's table, with the ledger and the strongbox", "x": -0.9, "z": 11.6 },
+    { "id": "ledger", "label": "the visitor side of the gate book, open on the table beside the strongbox", "x": -1.45, "z": 12.5 },
     { "id": "lineBack", "label": "back in the line", "x": 0.8, "z": 16.2 },
     { "id": "queueHead", "label": "the front of the line", "x": 0.8, "z": 12.8 },
-    { "id": "sergeant", "label": "the sergeant's post", "x": 2.3, "z": 11.1 }
+    { "id": "sergeant", "label": "the sergeant's post", "x": -1.45, "z": 10.85 }
   ],
   "hazards": [{ "id": "brazier", "kind": "fire", "label": "burning brazier", "shape": "circle", "x": 3.9, "z": 11.6, "r": 1 }]
 }

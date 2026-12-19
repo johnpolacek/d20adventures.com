@@ -812,7 +812,7 @@
     {
       "type": "ledgerTable",
       "id": "sergeants-table",
-      "at": [-0.9, 10.7]
+      "at": [-0.9, 11.65]
     },
     {
       "type": "brazier",
@@ -2946,7 +2946,7 @@
   },
   "marks": {
     "sergeant": {
-      "at": [2.3, 11.1],
+      "at": [-1.45, 10.85],
       "label": "the sergeant's post"
     },
     "queueHead": {
@@ -2970,9 +2970,12 @@
       "at": [1.3, 9.6],
       "label": "the gap in the barrier"
     },
+    "gateBook": {
+      "at": [-1.45, 11.7]
+    },
     "ledger": {
-      "at": [-0.9, 11.6],
-      "label": "the sergeant's table, with the ledger and the strongbox"
+      "at": [-1.45, 12.5],
+      "label": "the visitor side of the gate book, open on the table beside the strongbox"
     },
     "brazier": {
       "at": [3.9, 12.4],
@@ -3006,7 +3009,7 @@
       "crowd": "gate-queue",
       "path": "queue",
       "station": "sergeant",
-      "counter": [-0.05, 1.1, 10.75],
+      "counter": [-0.05, 1.1, 11.7],
       "pass": [[1.2, 9.6], [1.4, 1]],
       "passEnd": [-4, -85, 6, -85],
       "castEnd": [-2, -36],
@@ -3038,8 +3041,8 @@
       "label": "The line"
     },
     "checkpoint": {
-      "position": [-3.4, 2.85, 14.6],
-      "target": [2.2, 1.65, 11.1],
+      "position": [-4.3, 3.05, 15.2],
+      "target": [-0.25, 1.1, 12.15],
       "fov": 50,
       "label": "The checkpoint"
     },

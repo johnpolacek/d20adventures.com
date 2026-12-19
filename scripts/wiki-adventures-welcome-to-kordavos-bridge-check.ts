@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import { activeHotspots, modeOf } from "@d20/gm-core/sheet/encounter-mode"
+import { activeHotspots, castHotspots, modeOf } from "@d20/gm-core/sheet/encounter-mode"
 import { applyHaggleRoll, basePriceCpOf, buyItem, merchantProblems, merchantView, sellItem } from "@d20/gm-core/sheet/merchants"
 import { emptyPartyPack } from "@d20/gm-core/sheet/party-pack"
 import { authoredStory } from "@d20/gm-core/story/authored"
@@ -177,10 +177,10 @@ function main() {
   )
 
   // Exploration suites across all major Kordavos hubs: every encounter starts in exploration mode,
-  // stays in exploration mode across non-hostile/allied NPCs, and anchors every authored hotspot to a real set place.
+  // stays in exploration mode across non-hostile/allied NPCs, and anchors every authored hotspot to a real set mark or cast member.
   const explorationSuites: ReadonlyArray<readonly [encounterId: string, setPlanFile: string, expectedHotspots: readonly string[]]> = [
-    ["the-gates-of-kordavos", "realm-of-myr-kordavos-south-gate.json", ["banner", "cart", "ledger", "brazier"]],
-    ["the-front-of-the-line", "realm-of-myr-kordavos-south-gate.json", ["ledger", "banner", "gateArch"]],
+    ["the-gates-of-kordavos", "realm-of-myr-kordavos-south-gate.json", ["banner", "cart", "brazier", "oskar", "gateBook"]],
+    ["the-front-of-the-line", "realm-of-myr-kordavos-south-gate.json", ["oskar", "ledger", "banner", "gateArch"]],
     ["the-harvest-festival", "realm-of-myr-kordavos-harvest-square.json", ["jewelStall", "spiceStall", "fortuneTent", "fireRing", "musicStage", "gameStall", "foodStalls"]],
     ["clan-conflict", "realm-of-myr-kordavos-harvest-square-conflict.json", ["barokSide", "laryaSide", "gateStreet", "square"]],
     ["the-dragonbone-inn", "realm-of-myr-dragonbone-inn.json", ["hearth", "bar", "bard", "darkCorner", "backroomDoor", "kitchen", "stairs", "frontDoor"]],
@@ -241,8 +241,11 @@ function main() {
     )
     const setPlan = JSON.parse(readFileSync(`packages/stage/src/plans/sets/${setPlanFile}`, "utf8")) as { places: Array<{ id: string }> }
     const placeIds = new Set(setPlan.places.map((p) => p.id))
+    const plan = JSON.parse(readFileSync(`packages/stage/src/plans/encounters/${encounterId}.json`, "utf8"))
+    const extras = castHotspots(active, plan.cast, (id) => placeIds.has(id))
+    const set = JSON.parse(readFileSync(`packages/stage/src/sets/${plan.set}.json`, "utf8"))
     for (const h of active) {
-      assert.ok(placeIds.has(h.id), `${encounterId} hotspot "${h.id}" is missing from ${setPlanFile} places`)
+      assert.ok(placeIds.has(h.id) || set.marks[h.id] || extras.includes(h), `${encounterId} hotspot "${h.id}" has no mark or cast member`)
     }
   }
 

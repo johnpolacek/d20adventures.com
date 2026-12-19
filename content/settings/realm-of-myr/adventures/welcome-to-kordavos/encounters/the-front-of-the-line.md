@@ -15,13 +15,18 @@ mode: "exploration"
 lighting: "sunlight"
 factionEffects: ["city-watch"]
 hotspots:
+  - id: "oskar"
+    kind: "place"
+    label: "Spice Trader"
+    prompt: "Turn back and ask the grey-bearded spice trader about the Blackthorn wagons"
+    note: "Oskar Venn is the grey-bearded spice trader immediately behind the party in line. He has waited since dawn."
   - id: "ledger"
     kind: "prop"
     label: "The Gate Book"
     prompt: "Step up to Garlan's table and look at the open gate ledger"
     note: "The thick watch ledger where Festival companies register their names together under surety law."
-    at: [-0.9, 11.6]
-    radius: 1.4
+    at: [-1.45, 11.7]
+    radius: 0.46
     height: 1.4
   - id: "banner"
     kind: "prop"
@@ -81,7 +86,7 @@ The heroes have met in the line. Now each says who they are to the gate. The sce
 **Festival law.** No traveler enters alone during the Festival. Garlan writes the company's names together, and each answers to the watch for the others. See the gate line's notes for the custom's history.
 
 **How Garlan runs the table.**
-- Garlan is already standing at his gate table with the open gate book and fee strongbox in front of him—do not narrate him stepping up to the table again once he is already there.
+- Garlan stays at his post behind his gate table with the open gate book and fee strongbox in front of him. He can write and take payment without moving to the visitor side.
 - He calls the heroes up one at a time and asks each for a name and business. He says each name aloud as he writes it in the gate book, so the whole line hears it.
 - He answers what each hero shows. He knows the Stoneveil name and the old gate-ward sigil, and treats Branka with gruff respect. The carved Valkaran gate-ward sigil beside the banners is plain weathered stonework high on the arch, with no hidden catch, ward mechanism, or trap; if a hero inspects the sigil, stonework, ledger, or fee strongbox, state plainly what they find alongside Garlan's reply. He tells an elf with a strung bow to unstring it inside the walls. He asks the Wayfinder for a blessing on his watch. He thinks he has seen the halfling in the festival cap before, at some other Festival, and says so himself. Any other hero he answers by the detail the line showed of them.
 - When every hero has given a name, he asks what to write for the company (and reminds them of the three-mark-a-head toll if no one has put coins down yet, rather than waiting until the end of the second round). Let the heroes name it. If a hero offers a name and no hero objects, he writes that one. Only if they offer none, or cannot agree, does he write "Garlan's Strays" and grin.

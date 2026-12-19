@@ -1,6 +1,6 @@
 import type { GmPorts } from "../ports"
 import { isHidden } from "../sheet/conditions"
-import type { ReplyTarget } from "../sheet/encounter-mode"
+import { type ActiveHotspot, castHotspots, type ReplyTarget } from "../sheet/encounter-mode"
 import { spotWords } from "../sheet/placement"
 import { spellWords } from "../sheet/spells"
 import type { StoryBeat } from "../story/beats"
@@ -17,7 +17,7 @@ export function createNarrativeGenerationService(ports: GmPorts) {
   async function writeReply(args: {
     character: TurnCharacter
     playerInput: string
-    turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[] }
+    turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[]; hotspots?: readonly ActiveHotspot[] }
     target?: ReplyTarget
     unheard?: string
   }): Promise<StoryBeat[]> {
@@ -40,6 +40,10 @@ export function createNarrativeGenerationService(ports: GmPorts) {
     // Where the hero stands, so a bare "waits" is not told in the wrong place: Thalbern, hidden in a thicket on the bank,
     // "waits where he stands in the cabin".
     const floor = await Promise.resolve(ports.content.floor?.(args.turn.encounterId)).catch(() => undefined)
+    const extras = floor && castHotspots(args.turn.hotspots, floor.cast, (id) => floor.places.some((p) => p.id === id))
+    if (extras?.length) {
+      scene.cast = [...scene.cast, ...extras.filter((h) => !scene.cast.some((c) => c.id === h.id)).map((h) => ({ id: h.id, name: h.label }))]
+    }
     const where = floor ? spotWords(character, floor) : undefined
     const hiddenOthers = args.turn.characters
       .filter((c) => c.id !== character.id && isHidden(c))
@@ -57,7 +61,7 @@ ${context}
 
 The player's words for ${character.name}: """${playerInput.slice(0, 2000)}"""${
       target
-        ? `\nThe player clicked on stage: ${target.kind} "${target.id}" (${target.label}).${target.kind === "npc" ? ` Use "to": "${target.id}" when ${character.name} addresses or approaches them. Do NOT put "${target.label}" (or their first name) inside spoken dialogue unless that name was already spoken aloud in the Recent story above — if they have not introduced themselves yet, speak without naming them.` : ""}`
+        ? `\nThe player clicked on stage: ${target.kind} "${target.id}" (${target.label}).${target.kind === "npc" || extras?.some((h) => h.id === target.id) ? ` Use "to": "${target.id}" when ${character.name} addresses or approaches them. Do NOT put "${target.label}" (or their first name) inside spoken dialogue unless that name was already spoken aloud in the Recent story above — if they have not introduced themselves yet, speak without naming them.` : ""}`
         : ""
     }
 

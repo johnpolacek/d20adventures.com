@@ -160,8 +160,8 @@
     },
     "twoshot": {
       "subjects": ["garlan", "branka", "1749159962941"],
-      "offset": [-1.11, 1.55, -2.33],
-      "target": [0.49, 1.2, -0.03],
+      "offset": [-4.4, 2.1, 1.25],
+      "target": [-0.35, 1.18, -0.03],
       "fov": 46,
       "label": "Two-shot"
     },

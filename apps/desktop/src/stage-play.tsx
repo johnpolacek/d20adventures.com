@@ -7,7 +7,7 @@ import { activeConversationTarget, type ConversationVote, isHeroConversationPriv
 import { beatPrivateTo, type HostedJobLike, privateAudienceLabel } from "@d20/gm-core/host/private-view"
 import { hostWatches, type SeatedAdventure } from "@d20/gm-core/host/seating"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
-import { canCommandSummon, inCombat, isHumanOwnedSummon, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { canCommandSummon, castHotspots, inCombat, isHumanOwnedSummon, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import type { MoveDestination } from "@d20/gm-core/sheet/floor-move"
 import type { SpellAimDestination } from "@d20/gm-core/sheet/floor-spell-aim"
 import type { InventoryAction } from "@d20/gm-core/sheet/inventory"
@@ -787,13 +787,18 @@ export function StagePlay(props: {
       narratorVoice,
     })
   }
+  // Extras use their real figure for picking and facing, without a second hit area on the floor.
+  const extras = useMemo(
+    () => stage ? castHotspots(turn?.hotspots, stage.cast, (id) => !!stage.set.marks[id]) : [],
+    [turn?.hotspots, stage]
+  )
   // The cast member who plays a character in the turn, by the character's id.
   const castOf = useCallback(
     (id: string | undefined) => {
       const c = id ? (turn?.characters.find((c) => c.id === id) ?? before?.characters.find((c) => c.id === id)) : undefined
-      return stage && c ? castIdFor(stage.cast, c) : undefined
+      return stage && c ? castIdFor(stage.cast, c) : extras.find((h) => h.id === id)?.id
     },
-    [stage, turn?.characters, before?.characters]
+    [stage, turn?.characters, before?.characters, extras]
   )
   useEffect(() => {
     if (!stage) return
@@ -1615,6 +1620,9 @@ export function StagePlay(props: {
       prompt: h.prompt,
       anchor: () => stage.projectHotspot(h.id),
     }))
+    for (const h of extras) {
+      items.push({ key: `cast:${h.id}`, id: h.id, kind: "npc", label: h.label, prompt: h.prompt, anchor: () => stage.project(h.id) })
+    }
     for (const c of turn.characters) {
       if (c.type !== "npc" || isDead(c) || hasFled(c)) continue
       const sid = castIdFor(stage.cast, c)
@@ -1629,7 +1637,7 @@ export function StagePlay(props: {
       })
     }
     return items
-  }, [stage, turn, stageHotspots, covered, cellar, staffHere])
+  }, [stage, turn, stageHotspots, extras, covered, cellar, staffHere])
   useEffect(() => {
     setRevealPinned(false)
   }, [shown?.encounterId])
@@ -1753,11 +1761,15 @@ export function StagePlay(props: {
   const canClickToActRef = useRef(false)
   const applyStageClick = useCallback(
     (picked: PickedTarget) => {
-      if (picked.kind === "hotspot") {
-        const spot = stageHotspots.find((h) => h.id === picked.id)
+      const extra = picked.kind === "cast" && extras.find((h) => h.id === picked.id)
+      if (picked.kind === "hotspot" || extra) {
+        const spot = extra || stageHotspots.find((h) => h.id === picked.id)
         if (!spot) return
-        const viewId = stage?.shotForHotspot(spot.id)
-        if (viewId) choreographerRef.current?.selectShot(viewId)
+        if (extra) choreographerRef.current?.focusCharacter(extra.id, extra.id)
+        else {
+          const viewId = stage?.shotForHotspot(spot.id)
+          if (viewId) choreographerRef.current?.selectShot(viewId)
+        }
         if (canClickToActRef.current) {
           setReplyTarget({ id: spot.id, kind: spot.kind, label: spot.label })
           setDraft(spot.prompt)
@@ -1775,7 +1787,7 @@ export function StagePlay(props: {
       }
       focus(picked.id)
     },
-    [stage, stageHotspots, focus]
+    [stage, stageHotspots, extras, focus]
   )
   useEffect(() => {
     const el = containerRef.current

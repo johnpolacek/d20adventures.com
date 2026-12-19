@@ -4,7 +4,11 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import type { Llm } from "@d20/gm-core"
+import { castHotspots } from "@d20/gm-core/sheet/encounter-mode"
 import { placeCharacters, standingWords } from "@d20/gm-core/sheet/placement"
+import { between, FEET_PER_METRE, solidAt } from "@d20/gm-core/sheet/space"
+import { storyParagraphs } from "@d20/gm-core/story/render"
+import { resolveCastFacings } from "../src/stage-facing"
 import { castIdFor, partyScene, portraitFor, SCENES, sceneFor } from "./scenes-node"
 import { encounterFloor } from "./floor"
 import { game, type Packs } from "./game"
@@ -16,11 +20,11 @@ console.log = console.warn = console.error = () => {}
 const unused = async (): Promise<never> => {
   throw new Error("Unexpected model request")
 }
-async function setup() {
+async function setup(party = ["branka-stoneveil", "milos-radan", "thalbern"]) {
   const dir = mkdtempSync(join(tmpdir(), "d20-scenes-"))
   const path = join(dir, "save.sqlite")
   let store = new LocalStore(path, pack.artifacts.graph.encounterTransitions)
-  await game(store, packs, { generateText: unused, generateObject: unused })({ kind: "start", provider: "claude", party: ["branka-stoneveil", "milos-radan", "thalbern"].map((id) => ({ id, ai: false })) })
+  await game(store, packs, { generateText: unused, generateObject: unused })({ kind: "start", provider: "claude", party: party.map((id) => ({ id, ai: false })) })
   return {
     get store() {
       return store
@@ -59,6 +63,91 @@ async function standing(encounter: string, characters: Characters) {
   const floor = await encounterFloor(encounter)
   return floor && standingWords(placeCharacters(characters, floor), floor)
 }
+
+test("Poppen approaches and addresses the spice trader behind him, even if a clicked reply names the wrong destination", async () => {
+  const poppen = "1749307435667"
+  for (const clicked of [false, true]) {
+    const run = await setup([poppen, "thalbern", "1749159962941"])
+    try {
+      const turn = run.store.current()
+      const floor = (await encounterFloor(turn.encounterId))!
+      const extras = castHotspots(turn.hotspots, floor.cast, (id) => floor.places.some((p) => p.id === id))
+      assert.deepEqual(extras.map((h) => h.id), ["oskar"])
+      const trader = floor.cast.find((c) => c.id === "oskar")!.at
+      const wagoner = floor.cast.find((c) => c.id === "queue-teamster")!.at
+      const before = turn.characters.find((c) => c.id === poppen)!.position!
+      assert.ok(wagoner.y < before.y && before.y < trader.y)
+      const prompts: string[] = []
+      const llm: Llm = {
+        generateText: unused,
+        async generateObject({ schema, prompt }) {
+          prompts.push(prompt)
+          const to = clicked ? undefined : "oskar"
+          const beats = [
+            { kind: "action", who: poppen, to, pace: "walk", text: "Poppen sidles over to the grumbling spice trader." },
+            { kind: "line", who: poppen, to, text: "What do they haul?" },
+          ]
+          return { object: schema.parse(prompt.includes("A player has written") ? { beats } : { check: "none", moveTo: clicked ? "queueHead" : "oskar", fight: false }) }
+        },
+      }
+      await game(run.store, packs, llm)({
+        kind: "reply",
+        characterId: poppen,
+        turnId: turn._id,
+        text: 'Poppen sidles over to the grumbling spice trader. "What do they haul?"',
+        ...(clicked ? { target: { kind: "place", id: "oskar", label: "Spice Trader" } } : {}),
+      })
+      assert.ok(prompts.some((p) => p.includes("oskar: Spice Trader")))
+      assert.ok(prompts.some((p) => p.includes("oskar (Spice Trader)")))
+      const result = run.store.current()
+      const after = result.characters.find((c) => c.id === poppen)!.position!
+      assert.ok(after.y > before.y && between(after, trader) < between(after, wagoner))
+      assert.ok(Math.abs(between(after, trader) - 5) < 0.02, "stops beside Oskar")
+      const beats = result.story.filter((b) => b.by.step === "reply")
+      assert.ok(beats.some((b) => b.kind === "action" && b.target === "oskar"))
+      assert.ok(beats.some((b) => b.kind === "line" && b.to === "oskar"))
+      const goals = resolveCastFacings({
+        cast: floor.cast.map(({ id, at }) => ({ id, x: at.x / FEET_PER_METRE, z: at.y / FEET_PER_METRE, ry: 0, height: 1.7 })),
+        paragraphs: storyParagraphs(beats),
+        reading: false,
+        paragraph: 0,
+        heard: 0,
+        castOf: (id) => id && (id === poppen || extras.some((h) => h.id === id)) ? id : undefined,
+        isOnStage: () => true,
+        isDown: () => false,
+        isHiddenCast: () => false,
+        sameRoom: () => true,
+      })
+      assert.equal(goals.get(poppen)?.gaze, "oskar")
+      assert.equal(goals.get("oskar")?.gaze, poppen)
+      assert.ok(!goals.get("queue-teamster")?.fromStory)
+    } finally {
+      run.close()
+    }
+  }
+})
+
+test("the gate book is marked on the pages, with Garlan and the visitor on opposite sides", async () => {
+  for (const id of ["the-gates-of-kordavos", "the-front-of-the-line"]) {
+    const floor = (await encounterFloor(id))!
+    const book = pack.artifacts.encounters[id].hotspots!.find((h) => h.label === "The Gate Book")!
+    const pages = book.at ?? SCENES[id].set.marks[book.id].at
+    // Only the visitor at the front should automatically walk to a clicked destination.
+    assert.equal(floor.places.some((p) => p.id === book.id), id === "the-front-of-the-line")
+    const table = floor.solids.find((s) => s.kind === "rect" && Math.abs(s.halfWidth / FEET_PER_METRE - 1.4) < 0.001 && Math.abs(s.x / FEET_PER_METRE + 0.9) < 0.001)!
+    // The open pages are offset from the centre of ledgerTable in builders/checkpoint.ts.
+    assert.ok(Math.abs(pages[0] - (table.x / FEET_PER_METRE - 0.55)) < 0.01)
+    assert.ok(Math.abs(pages[1] - (table.y / FEET_PER_METRE + 0.05)) < 0.01)
+    const visitor = floor.places.find((p) => p.id === "ledger")!.at
+    const sergeant = floor.cast.find((c) => c.id === "garlan")!.at
+    assert.ok(sergeant.y < table.y && table.y < visitor.y)
+    for (const at of [sergeant, visitor]) {
+      assert.ok(!solidAt(floor.solids, at))
+      assert.ok(Math.abs(at.x / FEET_PER_METRE - pages[0]) < 0.01)
+      assert.ok(Math.abs(at.y / FEET_PER_METRE - pages[1]) < 1)
+    }
+  }
+})
 
 test("the whole party starts on the Blackthorn balcony, including the spare spot", () => {
   const balcony = sceneFor("the-chase")!
@@ -171,7 +260,7 @@ test("the gate keeps first-name figures, Clan Conflict, the Dragonbone Inn, the 
       ["shadowing-silverhand", ["aldith", "kaelen", "silverhand", "silverhand-representative"], 4, /old lanes[\s\S]*the archway under the bridge-house/],
       ["the-hideout", ["aldith", "kaelen"], 2, /abandoned warehouse[\s\S]*the hideout's door/],
       ["face-to-face-with-silverhand", ["silverhand"], 1, /back room[\s\S]*Silverhand's end of the table/],
-      ["the-ambush", ["bram", "cowl-archer", "liora"], 2, /hooded archer[\s\S]*the door with the arrow in it/],
+      ["the-ambush", ["bram", "cowl-archer", "liora"], 2, /parapets overlooking the lane[\s\S]*the door with the arrow in it[\s\S]*Cowled Assassin, 39 feet up/],
     ] as const) {
       await advance(run.store, encounter)
       const here = run.store.current()
@@ -215,7 +304,8 @@ test("the gate keeps first-name figures, Clan Conflict, the Dragonbone Inn, the 
     assert.match((await standing("the-wine-cellar", party)) ?? "", /barrel vault[\s\S]*the rack on the far wall/)
     // The forgotten temple.
     assert.match((await standing("forgotten-temple", party)) ?? "", /oaks[\s\S]*the altar/)
-    assert.match((await standing("final-confrontation", party)) ?? "", /Joran[\s\S]*the shadows behind the altar/)
+    assert.match((await standing("final-confrontation", party)) ?? "", /empty marble altar[\s\S]*the shadows behind the altar/)
+    assert.equal((await encounterFloor("final-confrontation"))?.cast.find((c) => c.id === "joran-antonov")?.name, "Joran Antonov")
     // The catacombs, reached from the mansion's grounds.
     assert.match((await standing("into-the-catacombs", party)) ?? "", /powder kegs[\s\S]*the end of the fuse/)
     assert.match((await standing("through-the-labyrinth", party)) ?? "", /west spur[\s\S]*center path[\s\S]*east spur[\s\S]*the crystal runes/)

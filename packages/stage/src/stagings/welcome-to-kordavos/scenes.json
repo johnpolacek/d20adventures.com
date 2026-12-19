@@ -3,7 +3,7 @@
     "set": "realm-of-myr/kordavos-south-gate",
     "staging": "the-gates-of-kordavos",
     "location": "Kordavos checkpoint",
-    "where": "The party waits in the line outside the gate of Kordavos, two groups back from the sergeant's table.",
+    "where": "The party waits in the line outside the gate of Kordavos, two groups back from the sergeant's table. The wagoner is ahead of the party. Oskar Venn, the spice trader, is immediately behind them.",
     "party": [
       "branka",
       "1749159962941",
@@ -259,17 +259,6 @@
           ]
         }
       },
-      "walks": [
-        {
-          "cast": "oskar",
-          "when": "Oskar",
-          "from": [
-            -0.44,
-            19.51
-          ],
-          "pace": "stroll"
-        }
-      ],
       "shots": {
         "twoshot": null,
         "close": null
@@ -293,8 +282,8 @@
         17.25
       ],
       "oskar": [
-        -0.15,
-        18.45
+        -0.44,
+        19.51
       ]
     }
   },

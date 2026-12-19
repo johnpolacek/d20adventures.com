@@ -59,6 +59,7 @@ test("QueueLoop seats paired front-of-line cast side-by-side facing forward with
     { id: "p2", name: "Townsman", role: "", height: 1.74, art: { front: "" }, x: 0, z: 0, ry: 0, walking: false, walk: 0, stride: 0 },
     { id: "p3", name: "Wagoner", role: "", height: 1.76, art: { front: "" }, x: 0, z: 0, ry: 0, walking: false, walk: 0, stride: 0 },
     { id: "hero", name: "Hero", role: "", height: 1.7, art: { front: "" }, x: 0, z: 0, ry: 0, walking: false, walk: 0, stride: 0 },
+    { id: "oskar", name: "Oskar", role: "", height: 1.7, art: { front: "" }, x: -0.44, z: 19.51, ry: Math.PI, walking: false, walk: 0, stride: 0, still: true },
   ]
   const loop = new QueueLoop(
     {
@@ -83,6 +84,7 @@ test("QueueLoop seats paired front-of-line cast side-by-side facing forward with
       cast: [
         { members: ["p1", "p2"], position: 0, lateral: [-0.36, 0.36], pair: 2 },
         { members: ["p3"], position: 1 },
+        { members: ["oskar"], position: 3 },
       ],
       lines: { next: [], question: [], replies: [], fees: [] },
     },
@@ -91,7 +93,8 @@ test("QueueLoop seats paired front-of-line cast side-by-side facing forward with
     { crowdPose: () => {}, say: () => {}, cue: () => {}, coin: () => {} },
     createRand(1)
   )
-  assert.equal(loop.groups.length, 3)
+  assert.equal(loop.groups.length, 4)
+  assert.deepEqual([cast[5].x, cast[5].z], [-0.44, 19.51], "a shorter party leaves the stationary trader on his mark")
   // Paired cast at position 0 stand side by side at z = 12.8 facing forward (-z, ry = PI).
   assert.ok(Math.abs(cast[1].z - 12.8) < 1e-3)
   assert.ok(Math.abs(cast[2].z - 12.8) < 1e-3)

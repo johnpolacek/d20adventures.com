@@ -236,7 +236,16 @@ export function createAdventure(ports: GmPorts) {
     const focusAtStart = turn.focus?.id
     const gathering = isFocusGathering(turn.focus, turn.characters as TurnCharacter[])
     const read = (narrativeAction: string) => readTurnReply({ turn, adventure, characterPerformingAction, narrativeAction, originalPlayerInput, target })
-    const [story, reading] = await Promise.all([writing, originalPlayerInput?.trim() ? read(originalPlayerInput) : Promise.resolve(writing).then((beats) => read(storyProse(beats)))])
+    const [written, reading] = await Promise.all([writing, originalPlayerInput?.trim() ? read(originalPlayerInput) : Promise.resolve(writing).then((beats) => read(storyProse(beats)))])
+    // Movement and speech are read in parallel. Keep an explicit addressee, even when the
+    // hero walks to one person and speaks to another.
+    const story = reading.approached && !written.some((b) => (b.kind === "line" && b.to) || (b.kind === "action" && b.target))
+      ? written.map((b) => {
+          if (b.kind === "line" && b.speaker === characterId) return { ...b, to: reading.approached }
+          if (b.kind === "action" && b.actor === characterId && b.pace) return { ...b, target: reading.approached }
+          return b
+        })
+      : written
     const primary = primaryReadingOf(reading)
     // When the engine refuses the hero's action (e.g. Out Of Reach, Out Of Range, Action Already Used), drop the
     // parallel writeReply action prose that narrated the refused strike/cast as happening — keep spoken lines and let
