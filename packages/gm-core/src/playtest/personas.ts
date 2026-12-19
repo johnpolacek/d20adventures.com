@@ -3,6 +3,7 @@ import type { Llm, TurnRecord } from "../ports"
 import type { ActiveHotspot } from "../sheet/encounter-mode"
 import { hasText } from "../story/beats"
 import { scriptLine, type StoryNames } from "../story/render"
+import type { WorldState } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 
 export const PLAYTEST_PERSONA_IDS = ["faithful", "munchkin", "staller", "sneak", "tactician"] as const
@@ -120,6 +121,10 @@ export interface PlaytesterContext {
   roundsInEncounter: number
   recentReplies: readonly string[]
   premise?: string
+  /** Long-term story recap so multi-act playtesters do not forget earlier major events. */
+  adventureSummary?: string
+  /** Current world state (used to remind the playtester of confirmed NPC deaths and resolved flags). */
+  worldState?: Partial<WorldState>
 }
 
 /** Deterministic or randomized d20 sequence selector for playtest runs. */
@@ -165,8 +170,24 @@ function formatPresent(characters: readonly TurnCharacter[], heroId: string): st
     .join("\n")
 }
 
+function formatWorldMemory(adventureSummary?: string, worldState?: Partial<WorldState>): string {
+  const parts: string[] = []
+  const dead = Object.entries(worldState?.deadNpcs ?? {})
+  if (dead.length) {
+    const names = dead.map(([id, rec]) => rec?.name || id)
+    parts.push(`Confirmed dead earlier (do NOT refer to them as still alive): ${names.join(", ")}.`)
+  }
+  const summaryLines = (adventureSummary ?? "")
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(-8)
+  if (summaryLines.length) parts.push(summaryLines.join("\n"))
+  return parts.join("\n\n")
+}
+
 export function buildPlaytesterPrompt(ctx: PlaytesterContext): { system: string; prompt: string } {
-  const { persona, hero, turn, recentTurns, roundsInEncounter, recentReplies, premise } = ctx
+  const { persona, hero, turn, recentTurns, roundsInEncounter, recentReplies, premise, adventureSummary, worldState } = ctx
   const system = [
     "You are an automated QA playtester playing a tabletop RPG hero in D20 Adventures.",
     "You describe ONLY what your hero attempts to do or say. The GM resolves all outcomes, rolls, and NPC reactions.",
@@ -175,12 +196,14 @@ export function buildPlaytesterPrompt(ctx: PlaytesterContext): { system: string;
 
   const gear = hero.equipment?.length ? hero.equipment.map((e) => e.name).join(", ") : "standard gear"
   const prior = recentReplies.length ? recentReplies.slice(-3).map((r, i) => `${i + 1}. ${r}`).join("\n") : "None yet."
+  const memory = formatWorldMemory(adventureSummary, worldState)
 
   const prompt = [
     `# Playtester Persona: ${persona.name}`,
     `Goal: ${persona.goal}`,
     `Rules:\n${persona.styleRules.map((r) => `- ${r}`).join("\n")}`,
     premise ? `# Premise\n${premise}` : "",
+    memory ? `# Adventure Memory\n${memory}` : "",
     `# Your Hero\nName: ${hero.name} (id: ${hero.id})\nClass/Archetype: ${hero.archetype ?? "Adventurer"}\nEquipment: ${gear}`,
     `# Current Scene: ${turn.title} (${turn.encounterId}) — round ${roundsInEncounter} in this scene`,
     `Mode: ${turn.mode ?? "exploration"}`,

@@ -299,14 +299,22 @@ export function followingRoll(args: { character: InScene; made: RequiredRoll; pr
       }
     }
     if (!made.after) return undefined
-    // The best of some attacks at a target, as the roll for it: no Disadvantage over Disadvantage, then the most damage, then the longest reach.
+    // The best of some attacks at a target, as the roll for it: no Disadvantage over Disadvantage, avoid ranged in close
+    // combat when modes tie (e.g. both Disadvantage in darkness), then the most damage, then the longest reach.
+    const closeRanged = (roll: RequiredAttack) => (roll.reasons?.includes("Enemy Within 5 Feet") ? 1 : 0)
     const best = (from: readonly Attack[], target: InScene, rest: After, extra?: { offHand?: boolean; nick?: boolean }): RequiredAttack | undefined =>
       from
         .flatMap((entry) => {
           const roll = asked(entry, target, rest, extra)
           return roll ? [{ entry, roll }] : []
         })
-        .sort((a, b) => MODE_RANK[b.roll.mode] - MODE_RANK[a.roll.mode] || averageDamage(b.entry) - averageDamage(a.entry) || (b.entry.reach ?? 0) - (a.entry.reach ?? 0))[0]?.roll
+        .sort(
+          (a, b) =>
+            MODE_RANK[b.roll.mode] - MODE_RANK[a.roll.mode] ||
+            closeRanged(a.roll) - closeRanged(b.roll) ||
+            averageDamage(b.entry) - averageDamage(a.entry) ||
+            (b.entry.reach ?? 0) - (a.entry.reach ?? 0)
+        )[0]?.roll
     // The next attack of an action or a Multiattack: the same target while it stands in reach, or the nearest enemy in reach.
     const onward = (from: readonly Attack[], rest: After, extra?: { offHand?: boolean; nick?: boolean }): RequiredAttack | undefined => {
       const reached = (other: InScene) => best(from, other, {}, extra) !== undefined

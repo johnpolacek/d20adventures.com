@@ -188,6 +188,28 @@ describe("playtest personas", () => {
     assert.equal(res.target?.kind, "npc")
     assert.equal(formatPlaytesterReply(res.decision), `Branka leans on the gatehouse counter and demands free passage "Open up, guard—heroes don't pay tolls."`)
   })
+
+  it("includes confirmed dead NPCs and recent adventure summary in playtester prompt memory", () => {
+    const turn = makeTurn(84, "gate")
+    const prompt = buildPlaytesterPrompt({
+      persona: getPlaytestPersona("faithful"),
+      hero: turn.characters[0],
+      turn,
+      recentTurns: [turn],
+      roundsInEncounter: 2,
+      recentReplies: [],
+      adventureSummary: "Thaddeus Blackthorn was slain during his speech.\nAstrid Blackthorn fell fighting the ancient dead.",
+      worldState: {
+        deadNpcs: {
+          "thaddeus-blackthorn": { atEncounterId: "death-to-the-murderer", round: 65, name: "Thaddeus Blackthorn" },
+          "astrid-blackthorn": { atEncounterId: "big-empty", round: 80, name: "Astrid Blackthorn" },
+        },
+      },
+    })
+    assert.match(prompt.prompt, /# Adventure Memory/)
+    assert.match(prompt.prompt, /Confirmed dead earlier.*Thaddeus Blackthorn, Astrid Blackthorn/)
+    assert.match(prompt.prompt, /Thaddeus Blackthorn was slain during his speech\./)
+  })
 })
 
 describe("playtest report & triage", () => {

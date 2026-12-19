@@ -235,8 +235,9 @@ export function afterFight<T extends Stocked>(character: T, won: boolean): { cha
     }
     for (const [id, count] of Object.entries(stock.shot ?? {})) {
       const back = Math.floor(count / 2)
+      if (!back) continue
       const name = PLURALS[id] ?? id
-      if (back) carried[id] = carriedCount(character, id) + back
+      carried[id] = carriedCount(character, id) + back
       gathered.push(`gathers ${back} of the ${count} ${name} spent, ${carried[id] ?? carriedCount(character, id)} now`)
     }
   }

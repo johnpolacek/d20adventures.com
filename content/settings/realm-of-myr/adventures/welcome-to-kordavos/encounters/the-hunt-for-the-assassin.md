@@ -77,6 +77,8 @@ Astrid is driven by cold fury. If the players negotiate for a higher reward, she
 
 **What they know.** Astrid knows no names in the Covenant and does not know who waits below. She says so. Eamon is a wizard as well as a scholar. The Blackthorns hired him to judge Valkaran relics, and he kept his spellcraft quiet at the inn because a mild scholar hears more. He says no more of himself than that.
 
+**The discarded glove.** The assassin's glove is plain black-dyed leather with unmarked stitching and no crest or maker's mark; its fingertips are stained dark green and reek of bitter nightshade poison, showing only that the killer fled straight toward the iron grate.
+
 **The Grate:**
 The entrance is a hidden egress point. The mechanism is disguised as a water drain but reveals a well-maintained stone staircase once the magic is dispelled. The stair carries no trap and no other magic.
 

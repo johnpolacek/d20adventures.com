@@ -2,7 +2,7 @@
   "encounterId": "final-confrontation",
   "set": "realm-of-myr/forgotten-temple",
   "location": "The forgotten temple",
-  "where": "The hidden cathedral under its vault of stars, before the empty altar in its ring of silver runes. Joran Antonov, in the robes of the Covenant with the hood thrown back, has stepped out from the shadows behind the altar and stands before it, the Key of Ilmarin raised. The party faces him across the nave, Lady Astrid on their left with her sword, Eamon on their right.",
+  "where": "The hidden cathedral under its vault of stars, before the empty marble altar in its ring of silver runes. An arched passage opens behind the nave, and shadowed alcoves flank the altar.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -1.6, "z": -11.4 },
     { "id": "1749159962941", "name": "Lyra Silvanus", "x": -0.5, "z": -11 },

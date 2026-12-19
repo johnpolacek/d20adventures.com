@@ -17,6 +17,8 @@ import {
 import { difficultyModeSchema, type DifficultyMode } from "@d20/gm-core/sheet/difficulty"
 import { isHumanPc, isOpenSpotlight, isParallelExploration, pendingHumanPcs, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { isFocusGathering } from "@d20/gm-core/sheet/focus"
+import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
+import { autoChoices } from "@d20/gm-core/sheet/milestone"
 import { hitDiceOffered } from "@d20/gm-core/sheet/rest"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import { planPartyBanter } from "@d20/gm-core/story/banter"
@@ -435,6 +437,17 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
         await step({ kind: "hitDice", turnId: turn._id, characterId: rester })
         continue
       }
+      // Adaptive persona runs (or explicit --auto-level) take owed milestone levels out of combat so the hero does not
+      // stay Level 1 while AI companions auto-level through multi-act adventures.
+      const shouldAutoLevel = (Boolean(persona) || argv.includes("--auto-level")) && !argv.includes("--no-auto-level")
+      const leveller =
+        shouldAutoLevel && !inFight(turn as Parameters<typeof inFight>[0])
+          ? turn.characters.find((c) => scripted(c.id) && levelOwed(c as Parameters<typeof levelOwed>[0]) && c.sheet)
+          : undefined
+      if (leveller?.sheet) {
+        await step({ kind: "level", turnId: turn._id, characterId: leveller.id, choices: autoChoices(leveller.sheet) })
+        continue
+      }
       // Parallel exploration: every scripted hero ready to act or roll sends at once, as players at a hosted table do.
       if (parallel && isParallelExploration(turn, state.adventure.spotlight) && !turn.reaction) {
         const ready = turn.characters.filter((c) => scripted(c.id) && isHumanPc(c) && (slotOf(c).phase === "awaiting_roll" || slotOf(c).phase === "pending"))
@@ -497,6 +510,8 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
         roundsInEncounter: encounterRounds[turn.encounterId],
         recentReplies,
         premise: pack?.artifacts.manifest.premise,
+        adventureSummary: store.state?.adventure.adventureSummaryMarkdown,
+        worldState: store.state?.adventure.worldState,
       })
       recentReplies.push(text)
       log(`   persona[${persona.id}] (${decision.intent}): ${text}`)
@@ -740,6 +755,8 @@ async function main() {
     ...(difficultyOpt ? ["--difficulty", difficultyOpt] : []),
     ...(opt("--dice") ? ["--dice", diceMode] : []),
     ...(runJudge ? ["--judge"] : []),
+    ...(argv.includes("--auto-level") ? ["--auto-level"] : []),
+    ...(argv.includes("--no-auto-level") ? ["--no-auto-level"] : []),
   ]
   await Promise.all(
     Array.from({ length: jobs }, async () => {

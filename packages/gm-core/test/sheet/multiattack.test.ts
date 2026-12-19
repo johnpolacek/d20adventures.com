@@ -106,6 +106,22 @@ test("the five Multiattacks in play make the attacks the SRD says", () => {
   assert.deepEqual(turn("guard-captain", "javelin", branka30), ["javelin at branka", "javelin at branka"])
   // Scout, 30 feet off: two Longbow shots.
   assert.deepEqual(turn("scout", "longbow", branka30), ["longbow at branka", "longbow at branka"])
+  // Scout in darkness, 5 feet off: both Shortsword and Longbow have Disadvantage from Unseen, so the follow-up stays on
+  // Shortsword rather than firing a Longbow at close range for its higher average die.
+  const darkScout = npc("astrid", "scout", { ...at(0), side: "party" })
+  const darkFoe = npc("undead", "skeleton", { ...at(5), side: "foe" })
+  const firstDark = attackRequirement({
+    character: darkScout,
+    target: darkFoe,
+    attack: attacksOf(darkScout).find((entry) => entry.id === "shortsword")!,
+    present: [darkScout, darkFoe],
+    floor,
+    lighting: "dark",
+    after: attackAfter(darkScout, { weapon: "shortsword" }),
+  })
+  assert.ok("roll" in firstDark && firstDark.roll.mode === "disadvantage")
+  const secondDark = followingRoll({ character: darkScout, made: firstDark.roll, present: [darkScout, darkFoe], floor, lighting: "dark" })
+  assert.ok(secondDark && "attack" in secondDark && secondDark.attack?.weapon === "shortsword")
 })
 
 test("a Bandit Captain's two Scimitars take Branka from 14 to 2", () => {

@@ -46,6 +46,13 @@ variants:
   - when:
       flag: { id: "silverhand.deal", equals: "allied" }
     gmNotes: "**Allied with Silverhand (active world state):** If the party mentions Silverhand's account of 'Lev' stealing the Key off the quay, Joran admits with a wry smile that he played the Raskovs to get the Key back into Valkaran hands."
+  - when:
+      dead: "astrid-blackthorn"
+    intro: |
+      {speaker: joran-antonov} I am the Champion of the Covenant of the Cowl. We answer to Seraphina Valtor and the old clans, and tonight we answered Thaddeus.
+
+      {speaker: joran-antonov} Where is Astrid? House Blackthorn has stolen enough from this land. My father died for this truth, and I will see it restored.
+    gmNotes: "**Astrid Blackthorn Died Earlier (active world state):** Astrid fell before reaching the sanctum and is not here. Joran addresses the party and Eamon directly; when told Astrid is dead, he says grimly that his father's killer has met her end. Eamon stands alone for House Blackthorn, shaken by Astrid's death: if the party sides with Joran, Eamon speaks up in grief and either contests the Key briefly or withdraws up the tunnel; if the party sides with House Blackthorn, Eamon receives the Key and carries it up to House Blackthorn's surviving captains."
 npcs:
   - id: "joran-antonov"
     side: "none"
@@ -103,5 +110,5 @@ The scene ends when the adventurers make their choice plain, by word or by deed:
 ## Transitions
 
 - To [[encounter:the-new-dawn]] when the adventurers side with Joran and the Covenant, Astrid's attempt to take the Key by force has failed (or she is already dead or unable to intervene), and Joran or a hero standing with him carries the Key out for the Covenant and Valkara, or when every hero is dead and Joran is left standing with the Key.
-- To [[encounter:vengeance-of-the-blackthorn]] when the adventurers side with Astrid and House Blackthorn, taking the Key from Joran or defeating him (if Astrid died earlier, Eamon receives the Key on House Blackthorn's behalf and carries it up to Lord Thaddeus), or when Astrid or Eamon takes the Key from heroes who kept it, or when every hero is dead and Astrid or Eamon is left standing with the Key.
+- To [[encounter:vengeance-of-the-blackthorn]] when the adventurers side with Astrid and House Blackthorn, taking the Key from Joran or defeating him (if Astrid died earlier, Eamon receives the Key on House Blackthorn's behalf and carries it up to House Blackthorn's surviving captains), or when Astrid or Eamon takes the Key from heroes who kept it, or when every hero is dead and Astrid or Eamon is left standing with the Key.
 - To [[encounter:the-dust-settles]] when the adventurers refuse both sides and give the Key to the Church of Valkara or put it out of either faction's reach.

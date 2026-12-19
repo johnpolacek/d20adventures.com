@@ -1025,7 +1025,7 @@
     "set": "realm-of-myr/forgotten-temple",
     "staging": "final-confrontation",
     "location": "The forgotten temple",
-    "where": "The hidden cathedral under its vault of stars, before the empty altar in its ring of silver runes. Joran Antonov, in the robes of the Covenant with the hood thrown back, has stepped out from the shadows behind the altar and stands before it, the Key of Ilmarin raised. The party faces him across the nave, Lady Astrid on their left with her sword, Eamon on their right.",
+    "where": "The hidden cathedral under its vault of stars, before the empty marble altar in its ring of silver runes. An arched passage opens behind the nave, and shadowed alcoves flank the altar.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -1043,7 +1043,7 @@
     "set": "realm-of-myr/kordavos-ambush-lanes",
     "staging": "the-ambush",
     "location": "Kordavos lanes",
-    "where": "Late night in the narrow lanes on the way back to the Dragonbone Inn. Two flat-roofed stone houses stand over the street, taller than the timber houses round them. A hooded archer stands at the parapet of each, one on the west roof beside the party and one on the east roof further up the street. An arrow is stuck in the door of the west house beside the party, another in the wall ahead. The party is in the street between the two houses, heading back toward the inn.",
+    "where": "Late night in the narrow lanes on the way back to the Dragonbone Inn. Two flat-roofed stone houses stand over the street, taller than the timber houses round them, with parapets overlooking the lane and a recessed shop doorway and side cellarway below. An arrow is stuck in the door of the west house, another in the wall ahead.",
     "party": [
       "branka-stoneveil",
       "1749159962941",

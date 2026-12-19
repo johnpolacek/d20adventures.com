@@ -131,4 +131,11 @@ test("after a fight won, thrown weapons are picked up and half the ammunition sp
   assert.equal(fled.told, undefined)
   // Nothing spent, nothing told.
   assert.equal(afterFight(thalbern, true).character, thalbern)
+  // A single shot recovers 0 (half of 1 rounded down): do not emit a noisy "gathers 0 of the 1" beat.
+  const oneShot = afterFight(withAttackSpent(thalbern, "longbow"), true)
+  assert.equal(carriedCount(oneShot.character, "arrows"), 19)
+  assert.equal(oneShot.told, undefined)
+  // One thrown dagger plus one arrow spent mentions only the dagger picked up.
+  const daggerAndShot = afterFight(withAttackSpent(withAttackSpent({ ...poppen, position: at(0) }, "dagger", { thrown: true, landsAt: at(15) }), "sling"), true)
+  assert.equal(daggerAndShot.told, "After the fight, Poppen Quickfoot picks up the Dagger thrown.")
 })

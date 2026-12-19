@@ -70,7 +70,7 @@ Inside, the room exudes a rustic elegance, a blend of Blackthorn wealth and her 
 
 A smaller door in the back leads to a private study, where the faint scent of old leather and ink lingers in the air. On the desk, a few open books rest alongside a locked chest. A hunting bow is propped against the wall, and on the shelves, there are tomes and scrolls detailing elven lore and forest creatures.
 
-A DC 15 Investigation or Perception check in the study finds the hidden compartment. The locked chest opens with thieves' tools at DC 10 and holds spare bowstrings, a whetstone and a purse of 20 gold, nothing of the Key.
+A DC 15 Investigation or Perception check in the study finds the hidden compartment. The scattered desk papers are hunting maps of the Valkarr Forest and estate supply ledgers with nothing on the Key; the open books in the study are Old Valkaran clan histories and forest herbals with marginal notes in Astrid's hand, holding no direct secret beyond pointing a careful eye toward the carved bookcase. The locked chest opens with thieves' tools at DC 10 and holds spare bowstrings, a whetstone and a purse of 20 gold, nothing of the Key.
 
 ### The Hidden Compartment
 
@@ -86,7 +86,7 @@ This is the very journal that Joran had been desperately searching for, believed
 
 This journal represents both the culmination of Mikhail’s life’s work and the key to unraveling the truth behind his death—a truth the adventurers now hold in their hands.
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Call out softly to check that Astrid's quarters are empty before entering; no one answers inside. **Sneak:** Pick the carved door quietly (Thieves' Tools DC 13) and search the desk without leaving papers out of place (Stealth DC 12). **Fight:** Forcing or smashing the carved door opens it loudly and risks drawing guards from `the-lavish-corridor`.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Call out softly to check that Astrid's quarters are empty before entering; no one answers inside. **Sneak:** Pick the carved door quietly (Thieves' Tools DC 15) and search the desk without leaving papers out of place (Stealth DC 12). **Fight:** Forcing the carved door (Strength DC 15) opens it with a crack lost under the music below; no guard comes up while the party works the door.
 
 ## Transitions
 

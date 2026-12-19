@@ -99,7 +99,9 @@ A murmur ripples through the crowd, but no one dares to speak. The weight of the
 - The standing bid is the last one called. It never falls back to an earlier figure.
 - The heroes carry no such sums. A purse holds tens of gold, not thousands, and no hero has a pouch or note worth thousands. A hero who bids must show the coin, and the auctioneer refuses a bid they cannot show. A bluffed bid only makes the representative top it.
 
-**The map.** Neither the map nor its case carries any magic. Detect Magic finds nothing on them. The case stays shut until the lot is paid for. The auctioneer refuses any call to open it or let the room inspect it, and no hero sees more than the faded forest trails glimpsed at the unveiling.
+**The map.** Neither the map nor its case carries any magic. Detect Magic finds nothing on them. The closed leather case bears plain brass clasps with no runes, crest, or maker's mark on the outside. The case stays shut until the lot is paid for. The auctioneer refuses any call to open it or let the room inspect it, and no hero sees more than the faded forest trails glimpsed at the unveiling.
+
+**Silverhand's escort.** Two quiet guards in dark coats flank Silverhand near the rear aisle; once the gavel falls in the next scene, they escort him and his representative out through the back exit toward the docks.
 
 **Objections.** The house names no sources and no buyers. A hero who calls the map stolen, or demands the sale stop, gets dry laughter from the room and the auctioneer's "Sit, or bid." The sale goes on.
 

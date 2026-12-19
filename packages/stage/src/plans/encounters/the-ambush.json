@@ -2,7 +2,7 @@
   "encounterId": "the-ambush",
   "set": "realm-of-myr/kordavos-ambush-lanes",
   "location": "Kordavos lanes",
-  "where": "Late night in the narrow lanes on the way back to the Dragonbone Inn. Two flat-roofed stone houses stand over the street, taller than the timber houses round them. A hooded archer stands at the parapet of each, one on the west roof beside the party and one on the east roof further up the street. An arrow is stuck in the door of the west house beside the party, another in the wall ahead. The party is in the street between the two houses, heading back toward the inn.",
+  "where": "Late night in the narrow lanes on the way back to the Dragonbone Inn. Two flat-roofed stone houses stand over the street, taller than the timber houses round them, with parapets overlooking the lane and a recessed shop doorway and side cellarway below. An arrow is stuck in the door of the west house, another in the wall ahead.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -0.9, "z": -6.4 },
     { "id": "1749159962941", "name": "Lyra Silvanus", "x": 0.3, "z": -5.8 },

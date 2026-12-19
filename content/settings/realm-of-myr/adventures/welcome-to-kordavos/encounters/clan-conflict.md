@@ -110,7 +110,7 @@ Barok and his group have embraced the Asterian way of life and the Blackthorns p
 - Intimidation: DC 15 for Barok, who fears losing face before his crew. DC 20 for Larya, who keeps a cold head.
 - A bluff that the watch is near: Deception DC 15 for Barok, DC 20 for Larya. It works like Intimidation.
 - Insight DC 10 shows what each fears: Barok, looking weak before his crew. Larya, the Valtors shamed at their own Festival.
-- A check that fails by 5 or more pushes that side a step toward blows. Weapons are drawn, then the first blow falls.
+- A check that fails by 5 or more pushes that side a step toward blows: on the first failure by 5 or more, weapons are drawn (record the settled fact `weapons-drawn`); on a second failure by 5 or more once `weapons-drawn` is set (even in the same round), the first blow falls immediately and brings the city watch at the end of that round.
 - A spell or trick that holds the two sides apart counts as a success against the side it stops, with no check.
 - Once blows fall, a hero may pull or trip one brawler out of the fight: Athletics or Acrobatics DC 15. It stops that one brawler and no more. Only the watch or both leaders standing down ends a brawl.
 - A success stands down only the leader it was aimed at. The other stands down with it only if the winning offer already gives them all they asked for. Once a leader has yielded to a successful check, they stay yielded — do not have them stall, refuse a fair compromise they already accepted, or walk their word back on a later turn.
@@ -120,7 +120,7 @@ Barok and his group have embraced the Asterian way of life and the Blackthorns p
 
 **Favor.** Whatever the heroes did, each leader remembers it. A hero who sided with one side gains that clan's favor and the other's grudge. A fair settlement earns grudging respect from both.
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Mediate between Barok Redbeard and Larya Halloway (Persuasion or Intimidation DC 14) to settle the square peacefully before the watch wades in. **Sneak:** Slip along the awning edge of the festival square (Stealth DC 12) to bypass the quarrel and head straight to the Dragonbone Inn. **Fight:** Throwing punches or drawing steel escalates the brawl; refusing to yield when the watch arrives lands the party in `kordavos-watchhouse-cell`.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Mediate between Barok Redbeard and Larya Halloway (Persuasion DC 15 with a fair offer, DC 20 without; Intimidation DC 15 for Barok, DC 20 for Larya) to settle the square peacefully before the watch wades in. **Sneak:** Slip along the awning edge of the festival square (Stealth DC 12) to bypass the quarrel and head straight to the Dragonbone Inn. **Fight:** Throwing punches or drawing steel escalates the brawl; refusing to yield when the watch arrives lands the party in `kordavos-watchhouse-cell`.
 
 ## Transitions
 
