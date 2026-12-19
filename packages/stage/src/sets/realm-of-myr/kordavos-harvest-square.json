@@ -1560,19 +1560,19 @@
       "position": [0, 3, 41.8],
       "target": [0, 8, -15],
       "fov": 64,
-      "label": "From the Gate"
+      "label": "Gate"
     },
     "square": {
       "position": [1.5, 4.4, 28.5],
       "target": [-1, 1.9, -6],
       "fov": 54,
-      "label": "The square"
+      "label": "Square"
     },
     "stage": {
       "position": [-6.5, 2.4, -3.8],
       "target": [-0.5, 1.5, -15.5],
       "fov": 50,
-      "label": "Music stage"
+      "label": "Stage"
     },
     "overview": {
       "position": [-21, 30, 26],
@@ -1586,7 +1586,7 @@
     "points": {
       "square": {
         "position": [1.5, 4.4, 28.5],
-        "label": "The square",
+        "label": "Square",
         "paintings": [
           {
             "map": "/stage/paintings/kordavos-harvest-square/square.webp",
@@ -1598,7 +1598,7 @@
       },
       "stage": {
         "position": [-6.5, 2.4, -3.8],
-        "label": "Music stage",
+        "label": "Stage",
         "paintings": [
           {
             "map": "/stage/paintings/kordavos-harvest-square/stage.webp",

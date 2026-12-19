@@ -224,22 +224,6 @@ export function scaleFeet(viewWidth: number): number {
 
 export const between = (a: FloorPoint, b: FloorPoint): number => Math.hypot(b.x - a.x, b.y - a.y)
 
-const SMALL_WORDS = new Set(["a", "an", "and", "at", "by", "for", "from", "in", "into", "of", "on", "the", "to", "toward", "towards", "with"])
-
-/** "the bushes at the treeline" reads "The Bushes at the Treeline". */
-export function titleCase(text: string): string {
-  return text
-    .split(" ")
-    .map((word, index) => {
-      if (index > 0 && SMALL_WORDS.has(word.toLowerCase())) return word.toLowerCase()
-      return word
-        .split("-")
-        .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : part))
-        .join("-")
-    })
-    .join(" ")
-}
-
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   if (!parts.length) return "?"

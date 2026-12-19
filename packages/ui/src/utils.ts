@@ -17,6 +17,22 @@ export function entrance(enter: string, className?: string) {
 /** The style that makes a part with an `enter-*` class wait its turn in a row or list. */
 export const staggered = (index: number) => ({ "--i": Math.min(index, 8) }) as CSSProperties
 
+const SMALL_WORDS = new Set(["a", "an", "and", "at", "by", "for", "from", "in", "into", "of", "on", "the", "to", "toward", "towards", "with"])
+
+/** "the bushes at the treeline" reads "The Bushes at the Treeline". */
+export function titleCase(text: string): string {
+  return text
+    .split(" ")
+    .map((word, index) => {
+      if (index > 0 && SMALL_WORDS.has(word.toLowerCase())) return word.toLowerCase()
+      return word
+        .split("-")
+        .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : part))
+        .join("-")
+    })
+    .join(" ")
+}
+
 const NAME_SUFFIX = /^(?:jr\.?|sr\.?|ii|iii|iv|v|phd|md|esq\.?)$/i
 const graphemeSegmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null
 

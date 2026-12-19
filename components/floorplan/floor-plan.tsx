@@ -35,6 +35,7 @@ import type { Aimed } from "@d20/gm-core/sheet/spell-space"
 import type { Spell } from "@d20/srd/schema/spells"
 import { Button } from "@d20/ui/button"
 import { AlertTriangle, Check, Compass, MapPin, Wand2, X } from "@d20/ui/pen-icons"
+import { titleCase } from "@d20/ui/utils"
 import { memo, useEffect, useId, useMemo, useRef, useState } from "react"
 import { pictureAt } from "@/lib/images"
 import { cn } from "@/lib/utils"
@@ -55,7 +56,6 @@ import {
   reachableOutlinePath,
   rectDegrees,
   scaleFeet,
-  titleCase,
   type ViewBox,
   viewBoxFor,
 } from "./view"

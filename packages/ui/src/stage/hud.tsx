@@ -10,7 +10,7 @@ import { Button, type ButtonProps } from "../button"
 import { gsap, prefersReducedMotion, useGSAP } from "../motion"
 import { Presence } from "../presence"
 import { Tip } from "../tooltip"
-import { cn } from "../utils"
+import { cn, titleCase } from "../utils"
 import { stageMotion } from "./stage-motion"
 
 function useMedia(query: string) {
@@ -99,6 +99,97 @@ export interface HudView {
   label: string
 }
 
+type PerspectiveProps = {
+  views: HudView[]
+  activeView: string | null
+  onView: (id: string) => void
+  compact?: boolean
+}
+
+function Perspectives({ views, activeView, onView, compact }: PerspectiveProps) {
+  const container = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const row = useRef<HTMLDivElement>(null)
+  const [overflow, setOverflow] = useState(false)
+  const [atStart, setAtStart] = useState(true)
+  const [atEnd, setAtEnd] = useState(false)
+
+  function measureEdges() {
+    const el = scroller.current!
+    setAtStart(el.scrollLeft <= 1)
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 1)
+  }
+
+  useLayoutEffect(() => {
+    // Measure the space before subtracting the arrows so they disappear as soon as all views fit.
+    const measure = () => {
+      setOverflow(row.current!.offsetWidth > container.current!.clientWidth)
+      measureEdges()
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(container.current!)
+    observer.observe(row.current!)
+    observer.observe(scroller.current!)
+    measure()
+    return () => observer.disconnect()
+  }, [])
+
+  useLayoutEffect(() => {
+    if (overflow) row.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" })
+  }, [activeView, overflow])
+
+  function arrow(back: boolean) {
+    return (
+      <Button
+        variant="plain"
+        type="button"
+        aria-label={back ? "Scroll views left" : "Scroll views right"}
+        disabled={back ? atStart : atEnd}
+        onClick={() => {
+          const el = scroller.current!
+          el.scrollBy({ left: (back ? -1 : 1) * el.clientWidth * 0.85, behavior: prefersReducedMotion() ? "instant" : "smooth" })
+        }}
+        className={cn("grid shrink-0 place-items-center rounded-hud text-accent hover:bg-white/5 disabled:opacity-30", compact ? "size-7" : "size-8")}
+      >
+        <Chevron className={cn("translate-y-0", back && "rotate-180")} />
+      </Button>
+    )
+  }
+
+  return (
+    <div ref={container} data-tour="views" className="flex min-w-0 items-center">
+      {overflow && arrow(true)}
+      <div
+        ref={scroller}
+        onScroll={measureEdges}
+        className="min-w-0 scroll-px-5 overflow-x-auto [scrollbar-width:none]"
+        style={{ maskImage: overflow ? `linear-gradient(to right, ${atStart ? "black" : "transparent, black 22px"}, ${atEnd ? "black" : "black calc(100% - 22px), transparent"})` : undefined }}
+      >
+        <div ref={row} className="flex w-max gap-1 p-0.5">
+          {views.map((v, i) => (
+            <Button
+              variant="plain"
+              key={v.id}
+              type="button"
+              aria-pressed={activeView === v.id}
+              onClick={() => onView(v.id)}
+              className={cn(
+                "flex shrink-0 items-center rounded-hud border whitespace-nowrap transition-[color,background-color,border-color,scale] duration-150 ease-snap active:scale-[0.97]",
+                compact ? "gap-2 px-2 py-1 text-4xs" : views.length > 6 ? "gap-1.5 px-1.5 py-2.5 text-3xs" : "gap-2.5 px-4 py-3 text-3xs",
+                activeView === v.id ? "stage-navy border-primary/50 text-[#fbe7c9]" : "border-transparent text-[#bfc5b9] hover:bg-white/5 hover:text-white"
+              )}
+            >
+              <small className={cn("text-4xs", activeView === v.id ? "text-accent" : "text-[#a6a58c]")}>{String(i + 1).padStart(2, "0")}</small>
+              {titleCase(v.label)}
+            </Button>
+          ))}
+        </div>
+      </div>
+      {overflow && arrow(false)}
+    </div>
+  )
+}
+
 export function StageHud({
   containerRef,
   title,
@@ -115,23 +206,19 @@ export function StageHud({
   map,
   danger,
   children,
-}: {
+}: PerspectiveProps & {
   // A hero the player plays is low or dying: the picture's edges redden.
   danger?: boolean
   containerRef: RefObject<HTMLDivElement | null>
   title: { eyebrow: string; text: string }
   // The name of the place, under the map.
   location: { name: string; status?: string; hidden?: boolean }
-  views: HudView[]
-  activeView: string | null
-  onView: (id: string) => void
   actions?: ReactNode
   // Control anchored at bottom-left of the perspective bar (e.g. Journal).
   bottomLeft?: ReactNode
   // Control placed immediately to the left of the first perspective (e.g. rewind turn).
   beforeViews?: ReactNode
   hidden?: boolean
-  compact?: boolean
   // Shown where the stage would be when there is none, such as story view's painting.
   backdrop?: ReactNode
   // A small map at the right end of the perspective bar, standing a little over its rule. Without one a compass.
@@ -207,7 +294,7 @@ export function StageHud({
           <div aria-hidden="true" className={cn("stage-rule pointer-events-none absolute inset-x-0 h-px opacity-60", compact ? "bottom-11" : "bottom-24")} />
         </Presence>
         {!compact && (
-          <aside className={cn("absolute right-10 bottom-2.5 flex flex-col items-center gap-1.5 transition-opacity duration-200 ease-snap", location.hidden && "pointer-events-none opacity-0")}>
+          <aside className={cn("absolute right-10 bottom-2.5 flex flex-col items-center gap-1.5 transition-opacity duration-200 ease-snap max-md:right-4", map && "z-1", location.hidden && "pointer-events-none opacity-0")}>
             {map ?? (
               <svg viewBox="0 0 60 60" aria-hidden="true" className="h-12 w-12 fill-none stroke-accent" strokeWidth=".8">
                 <circle cx="30" cy="30" r="23" opacity=".4" />
@@ -225,7 +312,7 @@ export function StageHud({
         <Presence show={views.length > 0 || Boolean(bottomLeft) || Boolean(beforeViews)} motion="rise" asChild>
           <nav
             className={cn(
-              "absolute flex items-center justify-between",
+              "absolute flex items-center justify-between max-md:inset-x-4",
               compact ? "right-4 bottom-0 left-4 h-11 gap-2" : views.length > 6 ? "right-10 bottom-0 left-10 h-24 gap-3" : "right-10 bottom-0 left-10 h-24 gap-6"
             )}
             aria-label="Perspectives"
@@ -240,36 +327,10 @@ export function StageHud({
             {(beforeViews || views.length > 0) && (
               <div className="flex min-w-0 items-center gap-1">
                 {beforeViews && <div className="flex shrink-0 items-center">{beforeViews}</div>}
-                {views.length > 0 && (
-                  <div
-                    data-tour="views"
-                    className={cn(
-                      "flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]",
-                      !compact && views.length > 6 && "pr-7 [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]"
-                    )}
-                  >
-                    {views.map((v, i) => (
-                      <Button
-                        variant="plain"
-                        key={v.id}
-                        type="button"
-                        aria-pressed={activeView === v.id}
-                        onClick={() => onView(v.id)}
-                        className={cn(
-                          "flex shrink-0 items-center rounded-hud border whitespace-nowrap transition-[color,background-color,border-color,scale] duration-150 ease-snap active:scale-[0.97]",
-                          compact ? "gap-2 px-2 py-1 text-4xs" : views.length > 6 ? "gap-2 px-2.5 py-2.5 text-3xs" : "gap-2.5 px-4 py-3 text-3xs",
-                          activeView === v.id ? "stage-navy border-primary/50 text-[#fbe7c9]" : "border-transparent text-[#bfc5b9] hover:bg-white/5 hover:text-white"
-                        )}
-                      >
-                        <small className={cn("text-4xs", activeView === v.id ? "text-accent" : "text-[#a6a58c]")}>{String(i + 1).padStart(2, "0")}</small>
-                        {v.label}
-                      </Button>
-                    ))}
-                  </div>
-                )}
+                {views.length > 0 && <Perspectives views={views} activeView={activeView} onView={onView} compact={compact} />}
               </div>
             )}
-            {/* Room for the map and the place's name at the right end. */}
+            {/* Reserve the map's space here. The map itself sits above this nav to receive clicks. */}
             {!compact && <div className={cn("flex-1", map ? "min-w-[216px] shrink-0" : "hidden lg:block")} />}
           </nav>
         </Presence>

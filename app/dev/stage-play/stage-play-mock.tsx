@@ -99,7 +99,7 @@ export function StagePlayMock({ start: first, journal }: { start: number; journa
   const scenes = useScenes("repo")
   if (!scenes) return null
   return (
-    <div className="fixed inset-0">
+    <div className="fixed inset-0 z-screen">
       <StagePlay
         save={current}
         journal={journal}
