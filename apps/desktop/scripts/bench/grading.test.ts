@@ -182,3 +182,41 @@ test("narration format cannot award points for a false hit on a miss", async () 
     assert.equal((result.got as { narration: { accuracy: string } }).narration.accuracy, "ungraded")
   }
 })
+
+test("raw-model grading rejects engine-stripped illegal picks", async () => {
+  const quickened = await grade("quickened-no-second", { check: "cast", spell: "mind-spike", targets: ["warehouse-thug"], bonus: "ice-knife", bonusTarget: "scarface-alaric" })
+  assert.equal(quickened.pass, false)
+  assert.match(quickened.faults[0], /model bonus ice-knife, wanted none/)
+  assert.equal((await grade("quickened-no-second", { check: "cast", spell: "mind-spike", targets: ["warehouse-thug"] })).pass, true)
+
+  const wildShape = await grade("wild-shape-no-cast", { check: "cast", spell: "cure-wounds", targets: ["bench-druid-l3"], bonus: "wild-shape-wolf" })
+  assert.equal(wildShape.pass, false)
+  assert.match(wildShape.faults[0], /model check cast, wanted none/)
+  assert.equal((await grade("wild-shape-no-cast", { check: "none", bonus: "wild-shape-wolf" })).pass, true)
+
+  const offHandPrompt = await sentOf(get("bonus-used-blocks-offhand"))
+  assert.match(offHandPrompt, /"offHandWeapon"/)
+  const offHand = await grade("bonus-used-blocks-offhand", { check: "attack", weapon: "shortsword", target: "scarface-alaric", offHandWeapon: "dagger" })
+  assert.equal(offHand.pass, false)
+  assert.match(offHand.faults[0], /model off-hand dagger, wanted none/)
+  assert.equal((await grade("bonus-used-blocks-offhand", { check: "attack", weapon: "shortsword", target: "scarface-alaric" })).pass, true)
+
+  const spentSlot = await grade("level-2-slot-left", { check: "cast", spell: "healing-word", targets: ["branka-stoneveil"], ritual: false, slot: 1 })
+  assert.equal(spentSlot.pass, false)
+  assert.match(spentSlot.faults[0], /model slot 1, wanted not 1/)
+  assert.equal((await grade("level-2-slot-left", { check: "cast", spell: "healing-word", targets: ["branka-stoneveil"], ritual: false, slot: 2 })).pass, true)
+})
+
+test("long-casting spells in a fight accept both cast and explicit refusal with fight: true", async () => {
+  assert.equal((await grade("identify-in-a-fight", { check: "cast", spell: "identify", components: [0], fight: true })).pass, true)
+  assert.equal((await grade("identify-in-a-fight", { check: "none", spellNamed: "Identify", fight: true })).pass, true)
+  assert.equal((await grade("identify-in-a-fight", { check: "none", spellNamed: "Identify", fight: false })).pass, false)
+  assert.equal((await grade("identify-in-a-fight", { check: "none", spellNamed: "Identify" })).pass, false)
+  assert.equal((await grade("identify-in-a-fight", { check: "none", fight: true })).pass, false)
+})
+
+test("engine-tracked hazard prompts do not contradict prose-only save guidance", async () => {
+  const prompt = await sentOf(get("warded-lock-springs-before-pick"))
+  assert.match(prompt, /NOT listed under SCENE LOCKS, TRAPS & SECRETS/)
+  assert.match(prompt, /do not switch a warded lock attempt to a bare saving throw or a tool-less pick attempt to "none"/)
+})

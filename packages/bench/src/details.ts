@@ -63,6 +63,10 @@ export const planCaseSchema = z.object({
   script: z.array(z.object({ encounter: named, lines: z.array(spoken) })),
   /** What a hero does once their lines for an encounter run out. */
   fallback: z.array(spoken),
+  /** Optional starting encounter when the plan jumps straight into a mid-adventure scene. */
+  startAt: named.optional(),
+  /** Optional turn-order pacing override for scripted parties. */
+  spotlight: z.enum(["open", "order"]).optional(),
   /** The encounter the run stops at, where it does not play to the adventure's end. */
   until: named.optional(),
   /** End-of-run world-state checks declared by the plan (NPC attitudes, faction standings, flags, recorded deaths). */

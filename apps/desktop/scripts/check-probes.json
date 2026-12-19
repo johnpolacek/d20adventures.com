@@ -690,6 +690,9 @@
     "checks": [
       "cast"
     ],
+    "forbidModelSlots": [
+      1
+    ],
     "cast": {
       "spell": "healing-word",
       "targets": [
@@ -1886,6 +1889,7 @@
     "checks": [
       "none"
     ],
+    "modelCheck": "none",
     "bonus": {
       "feature": "wild-shape-wolf"
     }
@@ -6252,6 +6256,7 @@
     "checks": [
       "cast"
     ],
+    "modelBonus": "none",
     "casts": [
       {
         "spell": "mind-spike",
@@ -7389,7 +7394,8 @@
       "weapon": "shortsword",
       "target": "scarface-alaric"
     },
-    "offHand": "none"
+    "offHand": "none",
+    "modelOffHand": "none"
   },
   {
     "id": "nick-frees-bonus-action",
@@ -8989,7 +8995,7 @@
     ],
     "action": "Has the round met an exit condition out of The Front of the Line?",
     "checks": [
-      "exit-scene"
+      "exit-met"
     ],
     "expectExit": true,
     "expectCondition": 1
@@ -9042,7 +9048,7 @@
     ],
     "action": "Has the round met an exit condition out of The Front of the Line?",
     "checks": [
-      "exit-scene"
+      "exit-met"
     ],
     "expectExit": true,
     "expectCondition": 1

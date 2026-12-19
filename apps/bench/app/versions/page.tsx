@@ -120,11 +120,11 @@ export default function Versions() {
         <h3>What’s in {results.suite}</h3>
         <div className="b-columns">
           <p>
-            <code>{results.suite}</code> is the first public D20 Bench release: strictly code-checked, with no LLM judge. It pairs{" "}
+            <code>{results.suite}</code> {results.suite === "bench-v1" ? "is the first public D20 Bench release" : "is a frozen D20 Bench release"}: strictly code-checked, with no LLM judge. It pairs{" "}
             <Link className="b-link" href={href.playthroughs}>
               {planCount} scripted playthroughs
             </Link>{" "}
-            across four real adventures ({adventures.join(", ")}) with{" "}
+            across {adventures.length} real adventures ({adventures.join(", ")}) with{" "}
             <Link className="b-link" href={href.tests}>
               {probeCount} ruling probes
             </Link>{" "}

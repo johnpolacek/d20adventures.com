@@ -256,7 +256,7 @@ export type TurnReading = {
    */
   fight?: false
   /** The SRD spell the player's words cast, as the game master read them, whether or not the hero can cast it. */
-  named?: { id: string; name: string }
+  named?: { id: string; name: string; inFight?: true }
   /** A lock opened automatically with a carried key (no roll needed). */
   autoUnlock?: { state: HazardRuntimeState; beat: StoryBeat; worldEffects?: WorldStateEffects }
   /** An engine-checked puzzle attempt resolved deterministically without a dice roll (riddle, sequence, item-slot, or free inspect). */
@@ -298,14 +298,20 @@ export function spellCalled(name: string | undefined): { id: string; name: strin
   return spell ? { id: spell.id, name: spell.name } : undefined
 }
 // The spell named is the read's own word to this step, and is not passed on.
-function withUnknownSpell(character: Character, { named, ...read }: TurnReading, sight?: SightContext): TurnReading {
+function withUnknownSpell(character: Character, { named, ...read }: TurnReading, sight?: SightContext, urgent?: boolean): TurnReading {
   if (read.ruling || read.cast || (read.roll && "cast" in read.roll) || read.bonus || !("sheet" in character) || !character.sheet) return read
   if (!named) return read
   const caster = character as Parameters<typeof spellsOf>[0]
-  if (!spellsOf(caster).some((k) => k.spell.id === named.id)) return { ...read, ruling: { name: "Not Their Spell", text: `${character.name} does not know ${named.name}. The spell is not cast.` } }
+  const known = spellsOf(caster).find((k) => k.spell.id === named.id)
+  if (!known) return { ...read, ruling: { name: "Not Their Spell", text: `${character.name} does not know ${named.name}. The spell is not cast.` } }
   // One they know and cannot pay for now: no slot left of its level or above, or One with Shadows in bright light.
   const cost = castCost(caster, named.id, false, undefined, false, false, sight)
   if ("problem" in cost) return { ...read, ruling: { name: "Cannot Cast", text: `${cost.problem} The spell is not cast.` } }
+  // A known 1-minute+ spell refused by the GM during a fight or urgent standoff still gets the engine's explicit ruling.
+  const asActionFeature = !!known.given?.asAction || known.from === "pact-of-the-chain"
+  const slow = !asActionFeature ? longCasting(known.spell) : undefined
+  if (slow && named.inFight) return { ...read, ruling: { name: "Too Long For A Fight", text: `${known.spell.name} takes ${slow} to cast, and cannot be cast while a fight is on. The spell is not cast.` } }
+  if (slow && urgent) return { ...read, ruling: { name: "Not Enough Time", text: `${known.spell.name} takes ${slow} to cast, and there is no time for it in this brief moment. The spell is not cast.` } }
   return read
 }
 
@@ -364,13 +370,14 @@ export function createRollRequirementService(ports: GmPorts) {
       present: options?.present as readonly SightCreature[] | undefined,
       worldObjects: options?.worldObjects,
     }
-    const read = withUnknownSpell(character, await readPicked(action, character, options), sightCtx)
+    const urgent = options?.roundBudget !== undefined && options.roundBudget <= 2
+    const read = withUnknownSpell(character, await readPicked(action, character, options), sightCtx, urgent)
     // One who is hidden and loud is heard before they act. An attack or a spell of the same turn is read again as made
     // in plain sight, so it takes no Advantage from a hiding that is over.
     const struck = !!read.cast || (!!read.roll && ("attack" in read.roll || "cast" in read.roll))
     const seen = read.loud && struck && self ? (found(character as Hider) as Character) : undefined
     const reading = seen
-      ? { ...(await readPicked(action, seen, { ...options, present: options?.present?.map((other) => (other.id === self ? (found(other as Hider) as Present) : other)) })), loud: true as const }
+      ? { ...withUnknownSpell(character, await readPicked(action, seen, { ...options, present: options?.present?.map((other) => (other.id === self ? (found(other as Hider) as Present) : other)) }), sightCtx, urgent), loud: true as const }
       : read
     const withAfterMove = (done: TurnReading): TurnReading => {
       if (!done.moveAfter) return done
@@ -482,7 +489,7 @@ export function createRollRequirementService(ports: GmPorts) {
     const bonusActionUsed = Boolean((character as { bonusActionUsed?: boolean }).bonusActionUsed)
     const lightOffHands = actionUsed ? [] : offHandWeaponsFor(character)
     const canNick = hasNickPairing(character, self)
-    const offersOffHand = lightOffHands.length > 0 && (!bonusActionUsed || canNick)
+    const offersOffHand = lightOffHands.length > 0
     const conditions = conditionWords(character)
     const form = shapeOf(character)
     const attacks = attacksOf(character)
@@ -722,7 +729,7 @@ ${MENU("save")}
    - Getting past a foe who stands in the way is no check. A creature may pass through the space of an ally, of one that is Incapacitated or Tiny, or of one two sizes larger or smaller, and never through any other foe's (a Halfling's Nimbleness also lets them through one a size larger). To get by a foe who bars a doorway or narrow way, slipping, ducking or pushing past it is a Shove that pushes it aside ("unarmed-shove-push" when it is on their menu), and nothing else gets them past.
    - perception to notice something specific and hidden, investigation to search or analyze evidence (including taking the Study action to see through an illusion or Disguise Self — never arcana), insight to read motives.
    - Picking a lock or disarming a trap is "dexterity" — except a lock sealed by Arcane Lock (SRD 5.2.1: cannot be unlocked or picked by any nonmagical means; opens only for designated creatures, password within 5 ft, Knock, or Dispel Magic, so nonmagical lockpicking is "none").
-   - A hazard the notes give a saving throw for (a ward, a trap, a collapsing floor) goes off when the character does what the notes say sets it off. When their words do that and something more, such as hauling a rack aside and then hammering at the warded lock behind it, the roll is that save, at the notes' Difficulty: the rest of what they do comes with it.
+   - A prose-only hazard the notes give a saving throw for (a ward, a trap, a collapsing floor NOT listed under SCENE LOCKS, TRAPS & SECRETS below) goes off when the character does what the notes say sets it off: then the roll is that save, at the notes' Difficulty. If the lock or trap IS listed under SCENE LOCKS, TRAPS & SECRETS below, always report its "hazardId" and "hazardAction" instead so the engine triggers wards and sets the exact DC itself.
    - ATTACKS: when the character attacks a creature with a weapon, their fists or a natural weapon, "check" is "attack". "weapon" is the id of one of their own attacks and "target" is the id of who they attack, both from the lists below. The game rolls against the target's Armor Class and rolls the damage, so an attack takes no "difficulty". Never read an attack as a strength or dexterity check. An attack always gives both "weapon" and "target".
      Their attacks: ${attackWords(attacks)}. For a weapon marked "melee or thrown", set "thrown": true when they throw it and "thrown": false when they strike with it in hand.
 ${
@@ -730,7 +737,7 @@ ${
     ? `     Two-Weapon Fighting: when attacking with a Light weapon and also striking with a second Light weapon this turn, set "offHandWeapon" to the second Light weapon's id (${lightOffHands.map((a) => a.id).join(", ")}). ${
         canNick
           ? 'With Nick mastery, the off-hand Light attack is part of the Attack action instead of the Bonus Action (once per turn), leaving "bonus" free for a Bonus Action on the same turn.'
-          : 'Without Nick mastery, the off-hand Light attack uses their Bonus Action (leave "offHandWeapon" out if they also take another Bonus Action).'
+          : 'Without Nick mastery, the off-hand Light attack uses their Bonus Action (leave "offHandWeapon" out if their Bonus Action is already spent or they take another Bonus Action).'
       }\n`
     : ""
 }${becoming.length ? `     With a Bonus Action that changes their shape, an attack the same turn is made in the new shape with one of its attacks: ${becoming.map((entry) => `with ${entry.id}, ${attackWords(entry.attacks)}`).join("; ")}.\n` : ""}     Who Is Here: ${targets.map((other) => `${other.id} (${[other.name, formWord(other), sideWord(other), isDown(other) ? "down at 0 hit points" : "", conditionWords(other), feetAway(other), ...sees(other)].filter(Boolean).join(", ")})`).join(", ") || "no one they could attack"}.
@@ -814,7 +821,7 @@ ${
      Their Valuables, by number: ${valuableWords(character).join(", ") || "none"}. A spell marked "needs" a material with a cost is cast only with it: "components" are the numbers of Their Valuables that are that material, one for each part it needs, in order. Equipment whose worth is not kept is that material only when its own words say so (a holy symbol for a Holy Symbol), and never for one the spell consumes. With none of them that material, "check" is "none" and "spellNamed" is its name all the same. A Spell Scroll, a magic item or Divine Intervention casts with no material.`
          : ""
      }
-${shapeCasting}     A cantrip spends nothing. Any other spell spends a slot of its level, or a higher one when none of its level is left, and with none left it cannot be cast. When the player says they cast it with a higher slot, "slot" is that slot's level. A spell marked ritual may be cast slowly with "ritual" true, outside a fight only, and then spends nothing.
+${shapeCasting}     A cantrip spends nothing. Any other spell spends a slot of its level, or a higher one when none of its level is left, and with none left — or when a spell marked "only in Dim Light or Darkness" is attempted in Bright Light — it cannot be cast: "check" is "none" and "spellNamed" is its name. When the player says they cast it with a higher slot, "slot" is that slot's level (never pick a spent slot level). A spell marked ritual may be cast slowly with "ritual" true, outside a fight only, and then spends nothing.
 ${
   givers.length
     ? `     A spell marked "by ${givers.join('" or "by ')}" is cast by that feature as the action, once, with no slot, only when the player calls on it or on their god to intervene. One they have prepared is cast so only when no slot for it is left.
@@ -826,7 +833,7 @@ ${
 `
     : ""
 }     A spell marked "told by the game master" is cast all the same: "check" is "cast" with everyone it is cast on, and the game spends what it costs. The game master tells what it does from its text. One marked "the rest told by the game master" is rolled in part by the game, and the rest is told.
-${knowsPlaneShift ? `     Plane Shift: report the attempt as "cast" even if refused. Include the caster and every intended passenger in "targets". Set "spellChoice" to "willing" only if all passengers freely agree to travel and link hands. Otherwise use "unconfirmed" and the game stops the cast. The caster cannot consent for others. Friendship or surrender alone gives no consent.\n` : ""}     Every cast sets "fight": true when a fight is on in the scene, false when it is not. A spell marked "takes" a minute or more "to cast" cannot be cast while a fight is on, and the game will say so.
+${knowsPlaneShift ? `     Plane Shift: report the attempt as "cast" even if refused. Include the caster and every intended passenger in "targets". Set "spellChoice" to "willing" only if all passengers freely agree to travel and link hands. Otherwise use "unconfirmed" and the game stops the cast. The caster cannot consent for others. Friendship or surrender alone gives no consent.\n` : ""}     Every cast (or refused spell with "spellNamed") sets "fight": true when a fight is on in the scene, false when it is not. A spell marked "takes" a minute or more "to cast" cannot be cast while a fight is on — report it as "cast" with "fight": true (or "check": "none" with "spellNamed" and "fight": true) and the game will say so.
      A spell that is not in Their Spells cannot be cast: "check" is "none", and "spellNamed" is its name all the same. Magic that is no spell at all is "arcana".
 
 8) Set "difficulty" by name. It is the task's own difficulty, the same for anyone who tries it. The character's talent is already in the bonus the game adds, so never lower or raise it for who is trying.
@@ -908,7 +915,7 @@ ${leapers.length ? `   - ${leapers.join(" and ")} ${leapers.length > 1 ? "telepo
         ? `\n     When the hero opens, closes, loots, locks, unlocks (with a key), pulls, or reads one of the listed doors, chests, levers, or books, set "hazardId" to its id and "hazardAction" to "open", "close", "loot", "lock", "unlock", "pull", or "read". The engine enforces locks, keys, traps on open/pull, one-time chest loot, and book text deterministically.`
         : ""
       blocks.push(
-        `${hw}\n     When the hero tries to detect/inspect, pick, force, or disarm one of the listed locks, traps, or secrets, set "hazardId" to its id and "hazardAction" to what they actually attempt ("detect", "pick", "force", or "disarm" — report "disarm" even if a trap is still hidden so the engine refuses it cleanly instead of switching it to a detect check). The engine checks whether they carry Thieves' Tools, refuses disarming an undetected trap, enforces trap-before-lock springing, and sets the exact DC.${puzzleGuide}${propGuide}`
+        `${hw}\n     When the hero tries to detect/inspect, pick, force, or disarm one of the listed locks, traps, or secrets, set "hazardId" to its id and "hazardAction" to what they actually attempt ("detect", "pick", "force", or "disarm") — report the attempted "hazardId" and "hazardAction" even if a trap is still hidden, a ward protects the lock, or the hero lacks Thieves' Tools, so the engine springs wards, refuses missing tools or undetected traps, and sets the exact DC deterministically (do not switch a warded lock attempt to a bare saving throw or a tool-less pick attempt to "none").${puzzleGuide}${propGuide}`
       )
     }
     const pw = pocketsWords(encId, options.encounter, options.hazards, (options.present ?? []) as unknown as CrimeCharacter[])
@@ -1197,7 +1204,7 @@ Action: "${action}"
       // A caster may drop Concentration on their held spell freely at any time (SRD 5.2.1).
       if (pick.dropConcentration === true && character.concentration?.spell) also.dropConcentration = true
       const called = spellCalled(pick.spellNamed)
-      if (called) also.named = called
+      if (called) also.named = { ...called, ...(options?.encounterMode === "combat" || pick.fight === true ? { inFight: true as const } : {}) }
       // In combat, a fight is always on so Dash/Dodge rounds keep combat Speed and Opportunity Attacks.
       // In exploration, no fight is on unless this move attacks or the GM read a fight starting.
       const outOfFight =

@@ -121,3 +121,32 @@ test("When neither Action nor Bonus Action is spent, Spent This Turn is omitted 
   })
   assert.equal(prompts[0]?.includes("Spent This Turn:"), false)
 })
+
+test("Refusing a known 1-minute+ spell with check: none and spellNamed still emits Too Long For A Fight in combat", async () => {
+  const wizardBase = makeHero("cleric", "lyra", "Lyra")
+  const caster = {
+    ...wizardBase,
+    sheet: { ...wizardBase.sheet, spells: Array.from(new Set([...(wizardBase.sheet.spells ?? []), "identify"])) },
+  }
+  const combatRefusal = await makeService({ check: "none", spellNamed: "Identify" }).service.readAction("Lyra casts Identify on the crate.", caster, {
+    encounterInstructions: "A fight.",
+    narrativeContext: "Bandits attack.",
+    present: [caster, bandit()],
+    encounterMode: "combat",
+  })
+  assert.equal(combatRefusal.ruling?.name, "Too Long For A Fight")
+
+  const fightFlagRefusal = await makeService({ check: "none", spellNamed: "Identify", fight: true }).service.readAction("Lyra casts Identify on the crate.", caster, {
+    encounterInstructions: "A fight.",
+    narrativeContext: "Bandits attack.",
+    present: [caster, bandit()],
+  })
+  assert.equal(fightFlagRefusal.ruling?.name, "Too Long For A Fight")
+
+  const peaceful = await makeService({ check: "none", spellNamed: "Identify", fight: false }).service.readAction("Lyra casts Identify on the crate.", caster, {
+    encounterInstructions: "A quiet room.",
+    narrativeContext: "No enemies nearby.",
+    present: [caster],
+  })
+  assert.equal(peaceful.ruling, undefined)
+})

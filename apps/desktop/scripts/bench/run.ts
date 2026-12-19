@@ -3,10 +3,41 @@ import { loadArraySuite, parseSuite } from "../eval-suites"
 import { checkpoint, savedProbe, finished, preserveAttempt } from "./resume"
 import { gameDirty, gameVersion } from "../game-version"
 import { execFileSync, spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, statSync } from "node:fs"
-import { resolve } from "node:path"
+import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs"
+import { join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { benchModels, modelEffort, suites } from "@d20/bench"
+
+const root = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../..")
+
+function newestFile(dir: string): { path: string; mtimeMs: number } | undefined {
+  if (!existsSync(dir)) return undefined
+  let latest: { path: string; mtimeMs: number } | undefined
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name)
+    const found = entry.isDirectory() ? newestFile(full) : { path: full, mtimeMs: statSync(full).mtimeMs }
+    if (found && (!latest || found.mtimeMs > latest.mtimeMs)) latest = found
+  }
+  return latest
+}
+
+function checkStageResources(desktopDir: string, dry: boolean) {
+  const index = resolve(desktopDir, "src-tauri/resources/adventures/index.json")
+  if (!existsSync(index)) {
+    throw new Error("Missing apps/desktop/src-tauri/resources/adventures/index.json. Run pnpm --dir apps/desktop prepare:runtime first.")
+  }
+  const builtMs = statSync(index).mtimeMs
+  let newest: { path: string; mtimeMs: number } | undefined
+  for (const sub of ["plans", "sets", "stagings"]) {
+    const candidate = newestFile(resolve(root, "packages/stage/src", sub))
+    if (candidate && (!newest || candidate.mtimeMs > newest.mtimeMs)) newest = candidate
+  }
+  if (newest && newest.mtimeMs - builtMs > 1000) {
+    const msg = `Bundled stage resources (${relative(root, index)}) are older than ${relative(root, newest.path)}. Run pnpm --dir apps/desktop prepare:runtime before running D20 Bench.`
+    if (dry) console.warn(`WARN: ${msg}`)
+    else throw new Error(msg)
+  }
+}
 
 // Runs one model on a D20 Bench suite: its plans as a playtest sweep, then its check probes, each with the provider,
 // model, effort and runs the bench names, then the results script (plans/bench.md).
@@ -30,6 +61,7 @@ const trial = argv.includes("--trial") || runs < suite.runs
 const dry = argv.includes("--dry-run")
 const resume = argv.includes("--resume")
 const only = opt("--only")
+checkStageResources(desktop, dry)
 const sha = execFileSync("git", ["rev-parse", "--short=8", "HEAD"], { encoding: "utf8" }).trim()
 const label = opt("--label") ?? `${suite.id}-${model.id}-${sha}${trial ? `-trial${runs}` : ""}`
 const probesOut = resolve(desktop, ".logs/bench", `${label}-probes.json`)
@@ -64,9 +96,11 @@ delete process.env.D20_EVAL_SESSION
 delete process.env.D20_EVAL_BUDGET
 delete process.env.D20_EVAL_MAX_CALLS
 const gates = dry ? [] : ["--yes"]
+const effectiveJobs = opt("--jobs") ?? (model.provider === "codex" || model.provider === "grok" ? "1" : undefined)
+const jobsArg = effectiveJobs ? ["--jobs", effectiveJobs] : []
 const steps: [string, string[]][] = []
-if (only !== "probes") steps.push(["sweep", ["tsx", "scripts/playtest-sweep.ts", ...common, "--label", label, ...(resume ? ["--resume"] : []), ...pass("--jobs"), ...gates]])
-if (only !== "plans") steps.push(["probes", ["tsx", "scripts/check-probe.ts", ...common, "--out", probesOut, ...(resume ? ["--resume"] : []), ...(dry ? ["--dry-run"] : gates)]])
+if (only !== "probes") steps.push(["sweep", ["tsx", "scripts/playtest-sweep.ts", ...common, "--label", label, ...(resume ? ["--resume"] : []), ...jobsArg, ...gates]])
+if (only !== "plans") steps.push(["probes", ["tsx", "scripts/check-probe.ts", ...common, "--out", probesOut, ...(resume ? ["--resume"] : []), ...jobsArg, ...(dry ? ["--dry-run"] : gates)]])
 const priceFile = resolve(here, "prices", `${model.id}.json`)
 const resultsArgs = [
   "tsx",

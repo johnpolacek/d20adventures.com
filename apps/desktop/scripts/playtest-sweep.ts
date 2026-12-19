@@ -403,7 +403,8 @@ async function main() {
   const plans = names.length ? names : (benchSuiteOf(suite)?.plans ?? all)
   for (const p of plans) if (!all.includes(p)) throw new Error(`No plan ${p} in ${suite} suite. Plans: ${all.join(", ")}`)
   const runs = Number(opt("--runs") ?? 2)
-  const jobs = Math.max(1, Math.min(4, Number(opt("--jobs") ?? 4)))
+  const defaultJobs = provider === "codex" || provider === "grok" ? 1 : 4
+  const jobs = Math.max(1, Math.min(4, Number(opt("--jobs") ?? defaultJobs)))
   const resume = argv.includes("--resume")
   const hypothesis = opt("--hypothesis")
   const expectRaw = optAll(argv, "--expect")

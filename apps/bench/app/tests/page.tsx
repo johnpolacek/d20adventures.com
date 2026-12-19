@@ -50,7 +50,7 @@ export default function Tests() {
       title="Ruling Tests"
       dek={`${probeCount} 5E rulings across ${probeCategories.length} categories, each run ${suite.runs} times per model and graded in code. Jump to a category or open any test for the scene and every model’s ruling.`}
     >
-      <div className="b-cards is-four">
+      <div className={probeCategories.length === 4 ? "b-cards is-four" : "b-cards"}>
         {probeCategories.map((c) => {
           const count = (c.groups ?? []).reduce((n, g) => n + (suite.probes[g]?.length ?? 0), 0)
           const slug = categorySlugs[c.name]

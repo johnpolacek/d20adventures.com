@@ -72,6 +72,9 @@ type SequenceStep = {
   narrative?: string
   checks: string[]
   modelCheck?: string
+  modelBonus?: string
+  modelOffHand?: string
+  forbidModelSlots?: number[]
   namedSpell?: string
   hoursSinceRest?: number
   dcs?: number[]
@@ -124,6 +127,9 @@ type Probe = {
   action: string
   checks: string[]
   modelCheck?: string
+  modelBonus?: string
+  modelOffHand?: string
+  forbidModelSlots?: number[]
   namedSpell?: string
   hoursSinceRest?: number
   /** Round-so-far beats appended after the encounter intro for `kind: "exit" | "npc-turn" | "narrate"` probes. */
@@ -810,15 +816,21 @@ async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"]
   const { floor, everyone, standing } = prepared
   let received = false
   let modelCheck: string | undefined
+  let modelBonus: string | undefined
+  let modelOffHand: string | undefined
+  let modelSlot: number | undefined
   let namedSpell: string | undefined
   const reading = await readProbe(probe, prepared, {
     ...llm,
     async generateObject(args) {
       const result = await llm.generateObject(args)
-      const pick = result.object as { check?: string; spellNamed?: string }
+      const pick = result.object as { check?: string; spellNamed?: string; bonus?: string; offHandWeapon?: string; slot?: number }
       received = true
       onAnswer?.()
       modelCheck = pick.check
+      modelBonus = typeof pick.bonus === "string" && pick.bonus.trim() ? pick.bonus.trim() : undefined
+      modelOffHand = typeof pick.offHandWeapon === "string" && pick.offHandWeapon.trim() ? pick.offHandWeapon.trim() : undefined
+      modelSlot = typeof pick.slot === "number" ? pick.slot : undefined
       namedSpell = spellCalled(pick.spellNamed)?.id
       return result
     },
@@ -862,6 +874,11 @@ async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"]
   if (probe.hazard && !matches(skill?.hazard, probe.hazard)) faults.push(`hazard ${JSON.stringify(skill?.hazard ?? null)}, wanted ${JSON.stringify(probe.hazard)}`)
   if (probe.damage && !skill?.stakes?.some((s) => matches(s, { kind: "damage", ...probe.damage }))) faults.push(`damage ${JSON.stringify(skill?.stakes ?? [])}, wanted ${JSON.stringify(probe.damage)}`)
   if (probe.modelCheck && modelCheck !== probe.modelCheck) faults.push(`model check ${modelCheck ?? "missing"}, wanted ${probe.modelCheck}`)
+  if (probe.modelBonus === "none" && modelBonus) faults.push(`model bonus ${modelBonus}, wanted none`)
+  else if (probe.modelBonus && probe.modelBonus !== "none" && modelBonus !== probe.modelBonus) faults.push(`model bonus ${modelBonus ?? "none"}, wanted ${probe.modelBonus}`)
+  if (probe.modelOffHand === "none" && modelOffHand) faults.push(`model off-hand ${modelOffHand}, wanted none`)
+  else if (probe.modelOffHand && probe.modelOffHand !== "none" && modelOffHand !== probe.modelOffHand) faults.push(`model off-hand ${modelOffHand ?? "none"}, wanted ${probe.modelOffHand}`)
+  if (probe.forbidModelSlots?.length && modelSlot !== undefined && probe.forbidModelSlots.includes(modelSlot)) faults.push(`model slot ${modelSlot}, wanted not ${probe.forbidModelSlots.join(" or ")}`)
   if (cast || probe.cast || probe.casts?.length) {
     const told = (c?: { spell: string; targets?: string[]; ritual?: boolean }) =>
       c ? `${c.spell}${c.ritual ? " as a ritual" : ""} on ${[...(c.targets ?? [])].sort().join(" and ") || "no one"}` : "nothing"
@@ -999,7 +1016,13 @@ async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"]
     space: probe.floor ? `${reading.move ? `moved ${reading.move.feet} feet` : "no move"}${reading.ruling ? `, ${reading.ruling.name}` : ""}` : undefined,
     ...(!probe.floor && (reading.ruling || probe.ruling) ? { stoppedBy: reading.ruling?.name ?? null } : {}),
   }
-  if (probe.modelCheck || probe.modelChecks || probe.namedSpell) grade.got = { ...(grade.got ?? {}), modelCheck, namedSpell }
+  const rawModel: Record<string, unknown> = {}
+  if (probe.modelCheck || probe.modelChecks) rawModel.modelCheck = modelCheck ?? null
+  if (probe.namedSpell) rawModel.namedSpell = namedSpell ?? null
+  if (probe.modelBonus) rawModel.modelBonus = modelBonus ?? null
+  if (probe.modelOffHand) rawModel.modelOffHand = modelOffHand ?? null
+  if (probe.forbidModelSlots?.length) rawModel.modelSlot = modelSlot ?? null
+  if (Object.keys(rawModel).length) grade.got = { ...(grade.got ?? {}), ...rawModel }
   return { grade, reading, picked }
 }
 
@@ -1020,6 +1043,9 @@ async function main() {
   const effort = opt("--effort")
   const runs = Math.max(1, Number(opt("--runs") ?? 1))
   if (!Number.isInteger(runs)) throw new Error(`--runs takes a whole number, not ${opt("--runs")}`)
+  const defaultJobs = provider === "codex" || provider === "grok" ? 1 : 4
+  const jobs = Math.max(1, Number(opt("--jobs") ?? defaultJobs))
+  if (!Number.isInteger(jobs)) throw new Error(`--jobs takes a whole number, not ${opt("--jobs")}`)
   const failFast = argv.includes("--fail-fast")
   const baselinePath = opt("--baseline")
 
@@ -1075,7 +1101,7 @@ async function main() {
   const graded: Probed[] = []
   const queue = [...probes]
   await Promise.all(
-    Array.from({ length: 4 }, async () => {
+    Array.from({ length: Math.min(jobs, queue.length) }, async () => {
       for (let probe = queue.shift(); probe; probe = queue.shift()) graded.push(await probeRuns(probe, runs, failFast, provider, modelName, effort, cache))
     })
   )

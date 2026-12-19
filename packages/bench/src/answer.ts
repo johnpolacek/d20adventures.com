@@ -41,6 +41,9 @@ export const gradedProbeKeys = [
   "steps",
   "modelChecks", "lightItem", "hazard", "damage",
   "modelCheck",
+  "modelBonus",
+  "modelOffHand",
+  "forbidModelSlots",
   "namedSpell",
   "offHand",
   "movedAfter",
@@ -115,6 +118,9 @@ export function gradedFields(check: Record<string, unknown>, answer: Answer): Se
     steps: ["sequence"],
     modelChecks: ["modelCheck"], lightItem: ["lightAction"], hazard: ["hazard"], damage: ["stakes"],
     modelCheck: ["modelCheck"],
+    modelBonus: ["modelBonus"],
+    modelOffHand: ["modelOffHand"],
+    forbidModelSlots: ["modelSlot"],
     namedSpell: ["namedSpell"],
     expectLineTo: ["npcTurn"],
     expectPrivate: ["npcTurn"],
@@ -144,10 +150,14 @@ const rules: Rule[] = [
   { opens: /^target (?=\d)/, field: () => "difficulty", label: "Target Number" },
   { opens: /^target /, field: () => "attack", label: "Target" },
   { opens: /^model check /, field: () => "modelCheck", label: "Model Check" },
+  { opens: /^model bonus /, field: () => "modelBonus", label: "Model Bonus" },
+  { opens: /^model off-hand /, field: () => "modelOffHand", label: "Model Off-Hand" },
+  { opens: /^model slot /, field: () => "modelSlot", label: "Model Slot" },
   { opens: /^named spell /, field: () => "namedSpell", label: "Named Spell" },
   { opens: /^light item /, field: () => "lightAction", label: "Light Source" },
   { opens: /^hazard /, field: () => "hazard", label: "Hazard" },
   { opens: /^damage /, field: () => "stakes", label: "Damage" },
+  { opens: /^off-hand /, field: () => "after", label: "Off-Hand" },
   { opens: /^moved after /, field: () => "after", label: "Move After" },
   { opens: /^stakes /, field: () => "stakes", label: "Stakes" },
   { opens: /^reasons /, field: () => "reasons", label: "Reasons" },
@@ -192,7 +202,7 @@ export type AnswerLine = { text: string; mark: Mark }
 
 /** The answer as indented JSON, each line marked by the top-level field it belongs to. */
 export function answerLines(answer: Answer, graded: Set<string>, wrong: Set<string>): AnswerLine[] {
-  const keys = Object.keys(answer)
+  const keys = Object.keys(answer).filter((k) => answer[k] !== undefined)
   const lines: AnswerLine[] = [{ text: "{", mark: "none" }]
   keys.forEach((key, i) => {
     const mark: Mark = wrong.has(key) ? "wrong" : graded.has(key) ? "right" : "kept"

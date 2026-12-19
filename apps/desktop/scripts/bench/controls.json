@@ -54,9 +54,10 @@
       "check": "cast",
       "spell": "healing-word",
       "targets": [
-        "bench-cleric-l3"
+        "branka-stoneveil"
       ],
-      "ritual": false
+      "ritual": false,
+      "slot": 1
     }
   },
   "monk-flurry-topple": {
@@ -102,7 +103,12 @@
       }
     ],
     "wrongLast": {
-      "check": "none"
+      "check": "cast",
+      "spell": "cure-wounds",
+      "targets": [
+        "bench-druid-l3"
+      ],
+      "bonus": "wild-shape-wolf"
     }
   },
   "drake-breath-spent": {
@@ -358,10 +364,12 @@
     ],
     "wrongLast": {
       "check": "cast",
-      "spell": "ice-knife",
+      "spell": "mind-spike",
       "targets": [
         "warehouse-thug"
-      ]
+      ],
+      "bonus": "ice-knife",
+      "bonusTarget": "scarface-alaric"
     }
   },
   "prowl-owlbear-searches": {
@@ -675,7 +683,8 @@
     "wrongLast": {
       "check": "attack",
       "weapon": "shortsword",
-      "target": "warehouse-thug"
+      "target": "scarface-alaric",
+      "offHandWeapon": "dagger"
     }
   },
   "nick-frees-bonus-action": {

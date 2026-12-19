@@ -1,16 +1,26 @@
 // The runtime's scenes, read from the adventure packages beside it: resources/adventures/<id>/stage, which
 // scripts/build-runtime.ts writes. Importing this loads them, so the GM knows each set's named places.
 import { existsSync, readdirSync, readFileSync } from "node:fs"
-import { join } from "node:path"
+import { dirname, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 import { type AdventureStage, addScenes, type SceneEntry, sceneFiles } from "../src/scenes"
 
 export * from "../src/scenes"
 
-// Bundled, the runtime sits in resources beside adventures/. Run from source (tests, tsx, from apps/desktop), it reads
-// the same folder.
+// Bundled, the runtime sits in resources beside adventures/. Run from source (tests, tsx, or bundled eval scripts from
+// any working directory), resolve src-tauri/resources/adventures relative to this file before falling back to cwd.
 export function stageRoot() {
   const beside = typeof __dirname !== "undefined" ? join(__dirname, "adventures") : ""
-  return beside && existsSync(beside) ? beside : join(process.cwd(), "src-tauri/resources/adventures")
+  if (beside && existsSync(beside)) return beside
+  const fromModule =
+    typeof import.meta !== "undefined" && typeof import.meta.url === "string"
+      ? resolve(dirname(fileURLToPath(import.meta.url)), "../src-tauri/resources/adventures")
+      : ""
+  if (fromModule && existsSync(fromModule)) return fromModule
+  const fromCwd = join(process.cwd(), "src-tauri/resources/adventures")
+  if (existsSync(fromCwd)) return fromCwd
+  const fromRepo = join(process.cwd(), "apps/desktop/src-tauri/resources/adventures")
+  return existsSync(fromRepo) ? fromRepo : fromCwd
 }
 
 const read = (file: string) => JSON.parse(readFileSync(file, "utf8")) as unknown

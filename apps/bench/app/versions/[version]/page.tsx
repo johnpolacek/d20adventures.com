@@ -87,6 +87,12 @@ export default async function VersionSnapshotPage({ params }: Props) {
             <dt>Stage Hygiene Gate</dt>
             <dd>{suite.gates?.maxStageDrops !== undefined ? `≤ ${suite.gates.maxStageDrops} dropped beats` : "telemetry only"}</dd>
           </div>
+          {suite.gates?.maxRulingFaults !== undefined && (
+            <div>
+              <dt>Ruling Faults Gate</dt>
+              <dd>≤ {suite.gates.maxRulingFaults} engine-verifiable faults</dd>
+            </div>
+          )}
         </dl>
         {rel.evidence && <details>
           <summary>Download archived cases, prompts and run evidence</summary>

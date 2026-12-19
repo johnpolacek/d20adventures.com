@@ -106,7 +106,7 @@ export default async function Test({ params }: Props) {
       next={step(at + 1)}
       kicker={category?.name === c.group ? c.group : `${category?.name ?? "Ruling"} · ${c.group}`}
       title={testTitle(c.id)}
-      dek={`${c.adventure.title}, ${c.encounter.title}. ${c.actor ?? c.hero} acts. ${steps ? `All ${steps} steps must pass in order.` : "Code checks the GM’s decision."}`}
+      dek={`${c.adventure.title}, ${c.encounter.title}. ${c.actor ?? c.hero} acts. ${steps ? (c.paired ? `Both of the ${steps} independent decisions must pass.` : `All ${steps} steps must pass in order.`) : "Code checks the GM’s decision."}`}
     >
       <div className="b-case">
         <Plaque title="The Scene">
@@ -134,7 +134,7 @@ export default async function Test({ params }: Props) {
           )}
         </Plaque>
         <div className="b-case-side">
-          <Plaque title={decision ? "The Decision" : steps ? "The Sequence" : "The Player’s Action"}>
+          <Plaque title={decision ? "The Decision" : steps ? (c.paired ? "The Paired Decisions" : "The Sequence") : "The Player’s Action"}>
             <blockquote className="b-action">{c.action}</blockquote>
             <p className="b-by">{c.actor ?? c.hero}</p>
           </Plaque>

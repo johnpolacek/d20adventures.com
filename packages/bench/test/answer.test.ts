@@ -75,3 +75,21 @@ test("an exit-check probe renders and grades exitMet and condition without roll:
   assert.deepEqual(fail.rows, [{ label: "Exit Met", field: "exitMet", got: "met", wanted: "not met" }])
   assert.equal(fail.lines.find((l) => l.text.trimStart().startsWith('"exitMet"'))?.mark, "wrong")
 })
+
+test("undefined answer values do not crash and raw-model grading fields mark their lines", () => {
+  const safe = markedAnswer({ checks: ["none"], namedSpell: "revivify" }, { roll: null, modelCheck: "none", namedSpell: undefined }, [])
+  assert.equal(safe.lines.some((l) => l.text.includes('"namedSpell"')), false)
+
+  const probe = checkOf({ id: "sample", checks: ["cast"], modelBonus: "none", modelOffHand: "none", forbidModelSlots: [1] })
+  assert.deepEqual(Object.keys(probe), ["checks", "modelBonus", "modelOffHand", "forbidModelSlots"])
+  const marked = markedAnswer(probe, { cast: { spell: "mind-spike" }, modelBonus: "ice-knife", modelOffHand: "dagger", modelSlot: 1 }, [
+    "model bonus ice-knife, wanted none",
+    "model off-hand dagger, wanted none",
+    "model slot 1, wanted not 1",
+  ])
+  const mark = (start: string) => marked.lines.find((l) => l.text.trimStart().startsWith(start))?.mark
+  assert.equal(mark('"modelBonus"'), "wrong")
+  assert.equal(mark('"modelOffHand"'), "wrong")
+  assert.equal(mark('"modelSlot"'), "wrong")
+  assert.deepEqual(marked.rows.map((r) => r.label), ["Model Bonus", "Model Off-Hand", "Model Slot"])
+})

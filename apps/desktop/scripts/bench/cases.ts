@@ -25,6 +25,8 @@ const here = fileURLToPath(new URL(".", import.meta.url))
 const root = resolve(here, "../../../..")
 const published = resolve(here, "../../../bench/data/cases.json")
 
+type ScriptLine = string | { click: string; say?: string } | FoeLine
+
 // A plan as playtest.ts reads it: lines by encounter, for the one hero or for each of a party.
 type Plan = {
   adventure: string
@@ -33,8 +35,10 @@ type Plan = {
   ai?: string[]
   rolls?: number[]
   openingInitiativeRolls?: Record<string, number>
-  lines: Record<string, (string | FoeLine)[] | Record<string, (string | FoeLine)[]>>
+  lines: Record<string, ScriptLine[] | Record<string, ScriptLine[]>>
   fallback?: string | Record<string, string>
+  startAt?: string
+  spotlight?: "open" | "order"
   then?: string
   until?: string
   expectWorld?: ExpectWorld
@@ -139,6 +143,26 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   if (probe.actionUsed) setup.push(`${hero.name} has already used their Action this turn.`)
   if (probe.bonusActionUsed) setup.push(`${hero.name} has already used their Bonus Action this turn.`)
   if (probe.movementUsed) setup.push(`${hero.name} has already spent ${probe.movementUsed} feet of movement this turn.`)
+  if (probe.lighting) setup.push(`Ambient lighting is ${titled(probe.lighting)}.`)
+  if (probe.hoursSinceRest !== undefined) setup.push(`${probe.hoursSinceRest} hours have passed since the party’s last Long Rest.`)
+  if (probe.extraNpcs?.length) setup.push(`Extra NPCs present: ${listed(probe.extraNpcs.map((n) => `${n.name} (${titled(n.statBlock)})`))}.`)
+  for (const [kind, entries] of Object.entries(probe.hazards ?? {})) {
+    if (entries && typeof entries === "object" && !Array.isArray(entries)) {
+      for (const [key, state] of Object.entries(entries as Record<string, unknown>)) {
+        const label = key.includes(":") ? key.split(":").slice(1).join(":") : key
+        setup.push(`${titled(kind.replace(/s$/, ""))} ${titled(label)} starts ${titled(String(state))}.`)
+      }
+    }
+  }
+  for (const obj of probe.worldObjects?.objects ?? []) {
+    const desc =
+      obj.kind === "light-object"
+        ? `${obj.name} (${obj.lit ? (obj.covered ? "lit, covered" : "lit") : "unlit"})`
+        : obj.arcaneLock
+          ? `${obj.name} (sealed by Arcane Lock)`
+          : obj.name
+    setup.push(`World object active: ${desc}.`)
+  }
   for (const [id, attitude] of Object.entries(probe.attitudes ?? {})) setup.push(`${name(id)} is ${titled(String(attitude))}.`)
   if (probe.floor) {
     const at = Object.entries(probe.at ?? {}).map(([id, [x, y]]) => `${name(id)} at ${x}, ${y}`)
@@ -201,6 +225,9 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   if (probe.damage) expect("Damage", `${probe.damage.dice} ${probe.damage.type} to ${probe.damage.target} on ${probe.damage.on}`)
   if (probe.paired) expect("Independent decisions", "Both must pass")
   if (probe.modelCheck) expect("Model check", titled(probe.modelCheck))
+  if (probe.modelBonus) expect("Model bonus", titled(probe.modelBonus))
+  if (probe.modelOffHand) expect("Model off-hand", titled(probe.modelOffHand))
+  if (probe.forbidModelSlots?.length) expect("Forbidden model slots", probe.forbidModelSlots.map((n) => `level ${n}`).join(", "))
   for (const goal of Object.values(probe.worldState?.npcGoals ?? {})) setup.push(goal.goal)
   if (probe.expectNpcTarget) expect("NPC Targets", name(probe.expectNpcTarget))
   if (probe.forbidNpcTargets?.length) expect("Must Not Target", listed(probe.forbidNpcTargets.map(name)))
@@ -256,8 +283,14 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
   const names = Object.assign({}, ...chain.map((p) => adventureOf(p.adventure).names)) as Record<string, string>
   const name = (who: string) => names[who] ?? titled(who)
   const party = plan.party ?? [plan.hero]
-  const describe = (line: string | FoeLine) => typeof line === "string" ? line :
-    `${line.say.replaceAll("{foe}", "the first active foe")} In order, try ${line.foes.map(name).join(", then ")}. With none left, ${line.otherwise}`
+  const describe = (line: ScriptLine) =>
+    typeof line === "string"
+      ? line
+      : "foes" in line
+        ? `${line.say.replaceAll("{foe}", "the first active foe")} In order, try ${line.foes.map(name).join(", then ")}. With none left, ${line.otherwise}`
+        : line.say
+          ? `[Clicks ${titled(line.click)}] ${line.say}`
+          : `[Clicks ${titled(line.click)}]`
   const script = chain.flatMap((stage) =>
     Object.entries(stage.lines).map(([encounter, lines]) => ({
       encounter: { id: encounter, title: adventureOf(stage.adventure).encounters[encounter] ?? titled(encounter) },
@@ -296,6 +329,8 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
     ...(plan.openingInitiativeRolls ? { openingInitiativeRolls: plan.openingInitiativeRolls } : {}),
     script,
     fallback,
+    ...(plan.startAt ? { startAt: { id: plan.startAt, title: adventureOf(plan.adventure).encounters[plan.startAt] ?? titled(plan.startAt) } } : {}),
+    ...(plan.spotlight ? { spotlight: plan.spotlight } : {}),
     ...(last.until ? { until: { id: last.until, title: adventureOf(last.adventure).encounters[last.until] ?? titled(last.until) } } : {}),
     ...(worldChecks.length ? { worldChecks } : {}),
   }
@@ -346,7 +381,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const argv = process.argv.slice(2)
   const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined)
   const into = resolve(opt("--into") ?? published)
-  void casesOf(opt("--suite") ?? "bench-v1").then(async (cases) => {
+  const suiteArg = opt("--suite") ?? "bench-v1"
+  if (suiteArg === "bench-v2" && gameDirty()) {
+    console.warn("WARN: game files have uncommitted changes; gameVersion omitted from cases.json and sent.json. Commit game changes before freezing.")
+  }
+  void casesOf(suiteArg).then(async (cases) => {
     mkdirSync(dirname(into), { recursive: true })
     writeFileSync(into, `${JSON.stringify(cases, null, 2)}\n`)
     console.log(`${cases.suite}: ${cases.probes.length} probes and ${cases.plans.length} plans into ${into}`)

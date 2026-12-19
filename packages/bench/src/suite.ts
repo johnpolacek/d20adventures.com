@@ -265,8 +265,7 @@ export const probeIds = (suite: Suite) => Object.values(suite.probes).flat()
 export const planSeed = (suite: string, plan: string, run: number) => suite === "bench-v2" ? `${suite}/${plan}/${run}` : undefined
 
 export const interrupted = (message: string) =>
-  /eval cap reached|budget cap reached|a token cap cannot hold|could not finish this request|usage limit|rate limit|not installed/i.test(message)
-    && !/\(timeout_|turn_timeout/i.test(message)
+  /eval cap reached|budget cap reached|a token cap cannot hold|could not finish this request|usage limit|rate limit|not installed|timed out|request_timeout|turn_timeout|\(timeout_/i.test(message)
 
 export function runStatus(run?: { ended: string; errors?: string[]; metered?: { calls: number } }) {
   if (!run?.ended || run.ended === "no summary" || run.ended.startsWith("crashed")) return "missing"

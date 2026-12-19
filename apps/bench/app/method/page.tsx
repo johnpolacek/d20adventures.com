@@ -43,9 +43,13 @@ const categoryBlurbs: Record<string, string> = {
 
 const categoryIcons: Record<string, ReactNode> = {
   "Combat & Space": <SwordsMark />,
+  "Combat & Hazards": <SwordsMark />,
   Spellcasting: <WandMark />,
+  "Spellcasting & Components": <WandMark />,
   "5E Rules & Features": <ScalesMark />,
+  "5E Rules & Senses": <ScalesMark />,
   "Saying No & Boundaries": <ShieldMark />,
+  "NPCs & Pacing": <DieMark />,
 }
 
 /** A card with its name on a ribbon, as the leaderboard's lists have: one for each ruling category and each playthrough. */
@@ -219,7 +223,7 @@ export default function Method() {
         {probeCount} probes, {suite.runs} runs each. Probes use real encounters and hero sheets. Code checks the structured replies and the engine’s decisions.
         {suite.gates && " In a sequence, every step must pass. Independent pairs always run both sides. A failed prerequisite stops a dependent sequence."}
       </p>
-      <div className="b-cards is-four">
+      <div className={probeCategories.length === 4 ? "b-cards is-four" : "b-cards"}>
         {probeCategories.map((c) => {
           const count = (c.groups ?? []).reduce((n, g) => n + (suite.probes[g]?.length ?? 0), 0)
           const examples = (categoryExamples[c.name] ?? []).filter((id) => probeIds(suite).includes(id))
@@ -325,7 +329,7 @@ export default function Method() {
               <code>game-version.ts</code>
             </a>{" "}
             hashes the engine, prompt, adventure, and eval files, and every run stamps that hash along with its provider, model, CLI version, reasoning
-            effort for that model, and commit. Any mismatch or dirty game file gets rejected. Claude and Antigravity run up to 4 CLI processes at
+            effort for that model, and commit. Any mismatch or dirty game file gets rejected. Claude, Antigravity, and OpenCode run up to 4 CLI processes at
             once (Claude with caching off), and Codex and Grok run one at a time.
           </p>
         </Plaque>

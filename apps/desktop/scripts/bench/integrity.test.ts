@@ -205,3 +205,23 @@ test("a crate stays in the action text and cannot be a character recipient", asy
   assert.equal(cleanStoryWithStats([action], scene, by).stats.stageDrops, 0)
   assert.deepEqual(cleanStoryWithStats([{ ...action, to: "crate" }], scene, by).stats.drops, ['unknown to "crate"'])
 })
+
+test("all provider timeouts count as interrupted and gamePaths covers stage floor plans and stagings", async () => {
+  const { interrupted } = await import("@d20/bench/suite")
+  const { gamePaths } = await import("../game-version")
+  for (const msg of [
+    "claude could not finish this request (request_timeout).",
+    "antigravity could not finish this request (request_timeout).",
+    "codex could not finish this request (turn_timeout).",
+    "opencode could not finish this request (timeout_session/prompt).",
+    "grok could not finish this request (timeout_chat).",
+    "LM Studio at http://localhost:1234 timed out.",
+  ]) {
+    assert.equal(interrupted(msg), true, msg)
+    assert.equal(runStatus({ ended: "stopped on errors", errors: [msg], metered: { calls: 4 } }), "interrupted", msg)
+  }
+  const paths = gamePaths()
+  for (const dir of ["packages/stage/src/plans", "packages/stage/src/sets", "packages/stage/src/stagings"]) {
+    assert.ok(paths.includes(dir), `missing ${dir} in gamePaths()`)
+  }
+})

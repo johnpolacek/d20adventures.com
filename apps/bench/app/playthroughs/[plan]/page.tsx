@@ -40,8 +40,9 @@ export default async function Playthrough({ params }: Props) {
         <Plaque title="The Script">
           <p>
             A script plays {listed(scripted.map((p) => p.name))}
-            {ai.length > 0 && `, and the model plays ${listed(ai.map((p) => p.name))} as well as the game master`}. In each encounter {scripted.length > 1 ? "each hero sends their" : "the hero sends these"} lines in
-            order, one a turn, and the model runs everything else: the world, the NPCs and the rules.
+            {ai.length > 0 && `, and the model plays ${listed(ai.map((p) => p.name))} as well as the game master`}.
+            {c.startAt && ` The run starts directly at ${c.startAt.title}.`} In each encounter {scripted.length > 1 ? "each hero sends their" : "the hero sends these"} lines in
+            order, one a turn{c.spotlight === "order" ? " (with party members acting in turn order)" : ""}, and the model runs everything else: the world, the NPCs and the rules.
           </p>
           <ol className="b-script">
             {c.script.map((s) => (
