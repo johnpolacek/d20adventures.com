@@ -9,6 +9,28 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/*": ["./content/settings/realm-of-myr/**/*"],
   },
+  // Studio and dev helpers call fs on process.cwd(), which otherwise pulls repo-wide
+  // art, desktop, bench, lab, and static public folders into Vercel Serverless Functions.
+  outputFileTracingExcludes: {
+    "/*": [
+      "./asset-library/characters/**/*",
+      "./asset-library/comparisons/**/*",
+      "./asset-library/moves/**/*",
+      "./asset-library/pipeline/**/*",
+      "./asset-library/props/**/*",
+      "./asset-library/scorecards/**/*",
+      "./apps/bench/**/*",
+      "./apps/desktop/**/*",
+      "./build/**/*",
+      "./content/queue/**/*",
+      "./design/**/*",
+      "./lab/**/*",
+      "./plans/**/*",
+      "./public/**/*",
+      "./scripts/**/*",
+      "./.agents/**/*",
+    ],
+  },
   poweredByHeader: false,
   // Extend Next.js's built-in HTML-limited bots list with Bluesky Cardyb, Telegram, Mastodon, and Meta's newer
   // crawler so async generateMetadata always lands in <head> rather than streaming into <body>.
