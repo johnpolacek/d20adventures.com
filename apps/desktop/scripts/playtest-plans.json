@@ -688,6 +688,42 @@
           "click": "shrine"
         },
         {
+          "click": "roadAhead"
+        }
+      ],
+      "the-fortune-teller": [
+        {
+          "click": "table"
+        },
+        {
+          "click": "Borina Runetongue",
+          "say": "Poppen hands Borina a silver piece. “Read my cards, please!”"
+        },
+        {
+          "click": "roadAhead"
+        }
+      ]
+    },
+    "fallback": "Poppen walks on toward Kordavos.",
+    "expectWorld": {
+      "flags": {
+        "road.approach": "south-gate"
+      }
+    }
+  },
+  "road-river-clicks": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "1749307435667",
+    "rolls": [
+      14,
+      9,
+      17,
+      12,
+      15
+    ],
+    "lines": {
+      "well-met": [
+        {
           "click": "Dmitri Volkov"
         },
         {
@@ -702,18 +738,54 @@
           "click": "giant"
         },
         {
-          "click": "table"
+          "click": "Borina Runetongue",
+          "say": "Poppen pays a silver piece. “Whisper my fortune to me, please.”"
         },
         {
-          "click": "Borina Runetongue",
-          "say": "Poppen hands Borina a silver piece. “Read my cards, please!”"
+          "click": "reedPath"
+        }
+      ]
+    },
+    "fallback": "Poppen takes the ferry to the eastern pier.",
+    "expectWorld": {
+      "flags": {
+        "road.approach": "river-bank"
+      }
+    }
+  },
+  "road-magic": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "1749159962941",
+    "rolls": [
+      18,
+      16,
+      14
+    ],
+    "lines": {
+      "well-met": [
+        {
+          "click": "shrine",
+          "say": "I look carefully for a loose stone behind the shrine."
         },
         {
           "click": "roadAhead"
         }
+      ],
+      "the-fortune-teller": [
+        {
+          "click": "table",
+          "say": "I cast Detect Magic and look at the crystal ball. What school of magic do I sense?"
+        },
+        "No reading for me, thank you.",
+        "I take the reed path and work an oar for my passage to the city."
       ]
     },
-    "fallback": "Poppen walks on toward Kordavos."
+    "fallback": "I row across with the ferryman.",
+    "expectWorld": {
+      "flags": {
+        "road.approach": "river-bank"
+      }
+    }
   },
   "cargo-road": {
     "adventure": "covert-cargo",
@@ -856,7 +928,7 @@
     "lines": {
       "well-met": {
         "1749159962941": [
-          "Lyra hugs her soaked book close and says nothing of the pier.",
+          "Lyra hugs her spellbook close and says nothing of the pier.",
           "Lyra asks Dmitri what he has heard of the Blackthorns.",
           "Lyra walks on with Thalbern and Poppen."
         ],
@@ -1539,7 +1611,7 @@
         "Thalbern leans against a milestone and watches the clouds drift over the road for a while before finally walking on with the caravan."
       ],
       "the-fortune-teller": [
-        "Thalbern skips the reading and instead examines the painted cloth over Borina's wagon, asking where she bought the dye.",
+        "Thalbern skips the reading and instead examines the dyed cloth on Borina's table, asking where she bought the dye.",
         "Thalbern pokes around the roadside grass looking for wild thyme and chats about the weather.",
         "Thalbern finally pockets a sprig of herbs, nods to Borina, and walks on toward the gates of Kordavos."
       ]

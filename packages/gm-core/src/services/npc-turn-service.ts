@@ -1,3 +1,4 @@
+import { BORINA, CROSSING, deliverReading, readingFor } from "../story/road"
 import type { GmPorts } from "../ports"
 import { conditionWords, isHidden } from "../sheet/conditions"
 import { afterHarm } from "../sheet/death"
@@ -337,6 +338,7 @@ export function createNpcTurnService(ports: GmPorts) {
     const floor = await ports.content.floor?.(turn.encounterId)
     // Who hides from it and it has not found (../sheet/hiding): it is not told where they stand, and may search.
     const hiders = hiddenFrom(npc, turn.characters)
+    const reading = turn.encounterId === CROSSING && npcId === BORINA ? readingFor(turn.story, answering) : undefined
     const npcActionContext = buildNpcActionContext({
       turn,
       npc,
@@ -367,7 +369,10 @@ export function createNpcTurnService(ports: GmPorts) {
     // Where it may go on the floor: the places and the others here.
     const ways = floor ? npcWays(npc, turn.characters, floor) : undefined
     const prompt1 = buildNpcActionPrompt({
-      contextString: npcActionContext.contextString,
+      contextString: reading
+        ? npcActionContext.contextString + "\nPayment settled. Give one personal image and one omen now to " + reading.character +
+          (reading.roadAction === "private-reading" ? ". Whisper it privately. No public line." : ".")
+        : npcActionContext.contextString,
       npcDetails: npcActionContext.npcDetails,
       noteRules: npcActionContext.noteRules,
       npc,
@@ -607,7 +612,9 @@ export function createNpcTurnService(ports: GmPorts) {
         return
       }
       const earlierBeats = sceneTurnsOf(allTurns, turn).flatMap((t) => (t._id === turn._id ? t.story.filter((b) => !b.by.for || b.by.for === heroId) : t.story))
-      const freshBeats = withoutSaidAgain(result.beatsToAppend, earlierBeats)
+      const fresh = withoutSaidAgain(result.beatsToAppend, earlierBeats)
+      const sitter = turn.encounterId === CROSSING && npc.id === BORINA ? readingFor(turn.story, heroId) : undefined
+      const freshBeats = sitter ? deliverReading(sitter, fresh) : fresh
       const ended = result.updatedCharacters.map(afterHarm)
       const legendary = ended.some((character) => legendaryActionsOf(character))
         ? legendaryAfterTurn({ characters: ended, endedId: npc.id, floor: await ports.content.floor?.(turn.encounterId), rules: { playerDeath: context.rules?.playerDeath } })
@@ -1069,7 +1076,9 @@ export function createNpcTurnService(ports: GmPorts) {
 
       // The NPC's turn is over: a Legendary creature may act on it, told after the turn's own story (../sheet/legendary-actions).
       const earlierBeats = sceneTurnsOf(allTurns, turn).flatMap((t) => t.story)
-      const freshBeats = withoutSaidAgain(result.beatsToAppend, earlierBeats)
+      const fresh = withoutSaidAgain(result.beatsToAppend, earlierBeats)
+      const sitter = turn.encounterId === CROSSING && npc.id === BORINA ? readingFor(turn.story) : undefined
+      const freshBeats = sitter ? deliverReading(sitter, fresh) : fresh
       const ended = result.updatedCharacters.map(afterHarm)
       const legendary = ended.some((character) => legendaryActionsOf(character))
         ? legendaryAfterTurn({ characters: ended, endedId: npc.id, floor: await ports.content.floor?.(turn.encounterId), rules: { playerDeath: rules?.playerDeath } })

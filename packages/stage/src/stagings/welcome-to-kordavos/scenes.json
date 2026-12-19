@@ -1,4 +1,12 @@
 {
+  "the-eastern-quay": {
+    "set": "realm-of-myr/kordavos-riverfront",
+    "staging": "the-eastern-quay",
+    "location": "Eastern Quay",
+    "where": "Inside Kordavos at the river landing. Beyond the porters the road climbs to Harvest Square.",
+    "party": ["hero-1", "hero-2", "hero-3"],
+    "spare": [[-2.2, 10.2], [-4.4, 10.7]]
+  },
   "the-gates-of-kordavos": {
     "set": "realm-of-myr/kordavos-south-gate",
     "staging": "the-gates-of-kordavos",

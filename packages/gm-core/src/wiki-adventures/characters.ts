@@ -1,3 +1,4 @@
+import { pierMemory } from "../story/road"
 import { monsterById } from "@d20/srd/monsters"
 import { spellById } from "@d20/srd/spells"
 import { atInitiative } from "../sheet/class-rules"
@@ -56,8 +57,15 @@ export function buildLocalWikiTurnCharacters(args: {
     // player's saved copy of a premade hero may predate the rules: it keeps its own state and takes the adventure's
     // rules sheet for that hero.
     const rules = carried?.sheet ?? sheet.sheet ?? (args.artifacts.characterSheets.premadeCharacters[sheet.id] ?? args.artifacts.characterSheets.premadeCharacters[id])?.sheet.sheet
+    const plan = args.artifacts.manifest.adventureId
+    // A hosted premade may still have its old chapter's biography on disk.
+    const local = (plan === "the-road-to-kordavos" || plan === "welcome-to-kordavos")
+      ? args.artifacts.characterSheets.premadeCharacters[id]?.sheet
+      : undefined
+    const memory = local ? pierMemory(id, args.worldState?.flags) : ""
     const hero = {
       ...sheet,
+      ...(local?.background ? { background: [local.background, memory].filter(Boolean).join(" ") } : {}),
       ...(rules ? { sheet: rules } : {}),
       id: sheet.id,
       type: "pc" as const,

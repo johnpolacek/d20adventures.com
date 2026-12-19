@@ -45,6 +45,7 @@ export const SETS: Record<string, () => Promise<unknown>> = {
 }
 export const STAGINGS: Record<string, () => Promise<unknown>> = {
   "welcome-to-kordavos/kordavos-watchhouse-cell": () => import("../stagings/welcome-to-kordavos/kordavos-watchhouse-cell.json").then((m) => m.default),
+  "welcome-to-kordavos/the-eastern-quay": () => import("../stagings/welcome-to-kordavos/the-eastern-quay.json").then((m) => m.default),
   "welcome-to-kordavos/the-gates-of-kordavos": () => import("../stagings/welcome-to-kordavos/the-gates-of-kordavos.json").then((m) => m.default),
   "welcome-to-kordavos/the-harvest-festival": () => import("../stagings/welcome-to-kordavos/the-harvest-festival.json").then((m) => m.default),
   "welcome-to-kordavos/clan-conflict": () => import("../stagings/welcome-to-kordavos/clan-conflict.json").then((m) => m.default),

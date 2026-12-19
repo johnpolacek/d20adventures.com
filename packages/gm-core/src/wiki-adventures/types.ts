@@ -205,6 +205,7 @@ export type RuntimeEncounter = {
   // Authored class/species/background-gated options (filtered strictly so ineligible heroes never see them).
   tagOptions?: RuntimeTagOption[]
   // On leaving this scene the heroes may choose their first party name.
+  startWhen?: WorldCondition
   partyNaming?: boolean
   // Rounds the scene should take before the round-end GM is pressed toward a way out. See wiki-adventures/runtime-context.ts.
   roundBudget?: number

@@ -146,6 +146,7 @@ const commonFrontmatterSchema = z.object({
       })
     )
     .optional(),
+  startWhen: worldConditionSchema.optional(),
   partyNaming: z.boolean().optional(),
   roundBudget: z.number().int().positive().optional(),
   // The party takes this rest as the encounter opens: the night before the ball, an hour at the inn.
@@ -341,6 +342,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
           }
         : {}),
       ...(frontmatter.tagOptions?.length ? { tagOptions: frontmatter.tagOptions } : {}),
+      ...(frontmatter.startWhen ? { startWhen: frontmatter.startWhen } : {}),
       ...(frontmatter.partyNaming ? { partyNaming: true } : {}),
       roundBudget: frontmatter.roundBudget,
       rest: frontmatter.rest,
@@ -388,7 +390,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
   for (const encounter of Object.values(runtimeEncounters)) {
     if (!encounter.level) continue
     const problem =
-      encounter.id === adventure?.startEncounter
+      encounter.startWhen || encounter.id === adventure?.startEncounter
         ? "the adventure opens here and never enters it, so the adventure's own level is the one to raise"
         : encounter.level <= (adventure?.level ?? 1)
           ? `the adventure is played at level ${adventure?.level ?? 1}, so level ${encounter.level} raises no one`
@@ -412,7 +414,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
     for (const entry of authored) {
       const read = lootSchema.safeParse(entry)
       const problems = read.success
-        ? lootProblems(read.data, { isStart: encounter.id === adventure?.startEncounter, transitions: encounter.transitions })
+        ? lootProblems(read.data, { isStart: !!encounter.startWhen || encounter.id === adventure?.startEncounter, transitions: encounter.transitions })
         : [read.error.issues.map((issue) => `${issue.path.join(".") || "entry"} ${issue.message}`).join(", ")]
       for (const problem of problems)
         findings.push({
@@ -999,6 +1001,7 @@ function validateWorldStateReferences(
         pushError(encounter, `factionEffects references undeclared faction "${factionId}". Declare it in adventure.md factions.`)
       }
     }
+    checkCondition(encounter, encounter.startWhen, "startWhen")
     for (const variant of encounter.variants ?? []) {
       checkCondition(encounter, variant.when, "variant.when")
     }

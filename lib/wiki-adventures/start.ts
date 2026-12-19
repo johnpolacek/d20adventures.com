@@ -1,10 +1,12 @@
+import { activeHotspots } from "@d20/gm-core/sheet/encounter-mode"
+import { openingEncounter } from "@d20/gm-core/wiki-adventures/active-encounter"
 import { playableHero, withArrival } from "@d20/gm-core/character/hero-draft"
 import { carryHostedHeroCharacters } from "@d20/gm-core/host/continuation"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { withArrivals } from "@d20/gm-core/story/authored"
 import { namesMetBefore } from "@d20/gm-core/story/names"
 import { introTurn } from "@d20/gm-core/story/turn"
-import { activeVariants, applyIntroVariants, applyWorldEffects, isWorldStateEmpty } from "@d20/gm-core/story/world-state"
+import { evaluateCondition, activeVariants, applyIntroVariants, applyWorldEffects, isWorldStateEmpty } from "@d20/gm-core/story/world-state"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { after } from "next/server"
 import { api } from "@/convex/_generated/api"
@@ -28,7 +30,7 @@ export async function startWikiAdventure(
   }
 ) {
   const { definition, artifacts, contentRef } = await loadWikiAdventureRuntime(adventure.settingId, adventure.planId)
-  const firstEncounter = artifacts.encounters[artifacts.manifest.startEncounterId]
+  const firstEncounter = openingEncounter(artifacts, adventure.worldState)
   if (!firstEncounter) throw new Error(`${adventure.planId} start encounter is missing from compiled wiki artifacts`)
   let initialWorldState = adventure.worldState
   if (firstEncounter.onEnter) {
@@ -59,13 +61,16 @@ export async function startWikiAdventure(
           characters.filter((c) => c.type === "pc")
         )
       : []
+  const hotspots = activeHotspots(firstEncounter.hotspots, firstEncounter.transitions.filter(t => evaluateCondition(initialWorldState, t.requires)), initialWorldState)
   const turnId = await convex.mutation(api.adventure.createTurn, {
     adventureId: adventure._id,
     encounterId: firstEncounter.id,
     title: firstEncounter.title,
+    ...(firstEncounter.mode ? { mode: firstEncounter.mode } : {}),
+    ...(hotspots.length ? { hotspots } : {}),
     ...introTurn(
-      applyIntroVariants(withArrivals(firstEncounter.sections.intro ?? firstEncounter.sections.body ?? "", arrivals), startVariants.intro),
-      { cast: characters }
+      applyIntroVariants(withArrivals(firstEncounter.sections.intro ?? firstEncounter.sections.body ?? "", firstEncounter.startWhen ? {} : arrivals), startVariants.intro),
+      { cast: characters, places: floor?.places }
     ),
     characters,
     order: 1,

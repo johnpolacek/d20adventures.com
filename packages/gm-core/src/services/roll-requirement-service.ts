@@ -1,3 +1,5 @@
+import { ROAD_ACTIONS, type RoadAction } from "../story/beats"
+import { CROSSING } from "../story/road"
 import { conditionIdSchema, conditionIds, damageTypeIdSchema, skillIdSchema } from "@d20/srd"
 import { abilityById } from "@d20/srd/abilities"
 import { spellById } from "@d20/srd/spells"
@@ -240,6 +242,7 @@ export type TurnReading = {
   move?: Moved
   /** A staged extra approached during exploration, for reply beats without a listener. */
   approached?: string
+  roadAction?: RoadAction
   /** Move-Attack-Move: deferred movement taken after the action/attacks finish, using remaining Speed. */
   moveAfter?: MoveAfter
   /** A rest the party takes, which the hero's turn is given to. */
@@ -686,8 +689,9 @@ export function createRollRequirementService(ports: GmPorts) {
       `${worldObjBlock}` +
       `${narrativeContext ? `Recent Narrative Context:\n${narrativeContext}\n` : ""}`
 
+    const atOak = options?.encounterId === CROSSING && options.encounterMode !== "combat"
     const prompt = `
-${encounterContext}
+${atOak ? 'Return roadAction for this hero’s current action only. Use "reading" for explicitly buying a reading for oneself, "private-reading" for buying a whispered one, "gate" for setting off for the South Gate, "river" for taking the ferry trail, "row" for choosing to work an oar instead of paying the ferry fare. Use "stay" for all other actions, including asking the fare, inspecting, watching, declining or asking about a card. Never infer departure from a reading. None of these needs a roll.' : ""}${encounterContext}
 ${characterContext}
 
 You are a Dungeon Master adjudicating whether a dice roll is needed. You pick the check, how hard it is, and whether the moment helps or hinders. The game adds the character's bonus and rolls the dice, so never work out a number yourself.
@@ -1111,6 +1115,7 @@ Action: "${action}"
         }
       }
       const places = [...new Set([...(floor?.places ?? []), ...(options?.hotspots ?? [])].map((p) => p.id))]
+      if (atOak) chosen.roadAction = z.enum(ROAD_ACTIONS).describe("Always give this hero’s choice at the oak. Use stay for anything else.").catch("stay")
       const schema = rollPickSchema.extend({
         ...(places.length && knownSpells.length
           ? { spellPlace: z.enum(places).optional().describe('For "cast" aimed at a named place or object, its id. Omit for a creature or self.') }
@@ -1142,7 +1147,7 @@ Action: "${action}"
           ? schema
           : schema.omit({ moveTo: true, moveAway: true, moveSpot: true, moveFeet: true, moveAfterTo: true, moveAfterAway: true, moveAfterSpot: true, moveAfterFeet: true, cover: true })
       ) as unknown as typeof rollPickSchema
-      const decided = ports.decider
+      const decided = ports.decider && !atOak
         ? await tryDecideRollPick({
             decider: ports.decider,
             prompt,
@@ -1187,7 +1192,7 @@ Action: "${action}"
       }
       const quickChoice = quick ? choiceFor(quick.spell) : undefined
       // What the reading carries beside its roll: a Bonus Action, the move, and a ruling of space.
-      const also: Pick<TurnReading, "approached" | "bonus" | "spendsBonus" | "move" | "moveAfter" | "ruling" | "choices" | "loud" | "dropConcentration" | "fight" | "named" | "lightAttempt"> = used
+      const also: Pick<TurnReading, "roadAction" | "approached" | "bonus" | "spendsBonus" | "move" | "moveAfter" | "ruling" | "choices" | "loud" | "dropConcentration" | "fight" | "named" | "lightAttempt"> = used
         ? { bonus: { feature: used.id, ...(used.targeted && pick.bonusTarget ? { target: pick.bonusTarget } : {}) } }
         : quick
           ? {
@@ -1199,6 +1204,11 @@ Action: "${action}"
               },
             }
           : {}
+      if (atOak && pick.check === "none" && !pick.fight) {
+        const exit = options.target?.kind === "exit" ? options.target.id : undefined
+        const choice = ROAD_ACTIONS.find(action => action === pick.roadAction)
+        also.roadAction = exit === "reedPath" ? (choice === "row" ? "row" : "river") : exit === "roadAhead" ? "gate" : choice ?? "stay"
+      }
       // One who is hidden and makes a sound louder than a whisper gives themselves away.
       if (pick.loud === true && isHidden(character)) also.loud = true
       // A caster may drop Concentration on their held spell freely at any time (SRD 5.2.1).

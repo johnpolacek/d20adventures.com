@@ -171,7 +171,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725044853455"
 
 ## Intro
 
-Beyond the gates, the Valkaran Harvest Festival fills the streets with stalls, jugglers and fire-eaters, and the smell of roasted meat and spiced wine.
+The Valkaran Harvest Festival fills the streets with stalls, jugglers and fire-eaters, and the smell of roasted meat and spiced wine.
 
 {place: gameStall} "Come, try your luck!" a vendor shouts, waving at a game of chance with small trinkets and toys for prizes.
 
@@ -179,11 +179,11 @@ Beyond the gates, the Valkaran Harvest Festival fills the streets with stalls, j
 
 {speaker: madam-zephyra, delivery: whispering with a mysterious smile} I see great things in your future.
 
-{place: musicStage} On a stage in the square, musicians play Valkaran tunes and dancers invite onlookers to join in.
+{place: musicStage} A musician picks out the first bars of a harvest dance. The whole square sings the next line.
 
 ## GM Notes
 
-- The heroes met at the gate and came through as one company, each answering to the watch for the others. This is their first free hour together. Let them learn about each other here: where each is from, what brought them to Kordavos, what they make of the city. A hero who has not heard another's name may ask it now.
+- Companies registered at the gate answer to the watch for each other. A party from the eastern quay has no such obligation and owes no toll. This is their first free hour together. Let them learn about each other here: where each is from, what brought them to Kordavos, what they make of the city. A hero who has not heard another's name may ask it now.
 - **Pace.** Two rounds. Keep the rounds short: the heroes lead, and the vendors answer.
 - **The vendors wait to be addressed.** Each vendor or performer acts only on a turn when a hero has spoken to them or come to their stall. Otherwise they skip the turn with nothing told. No vendor calls to the heroes unasked after the intro. No one repeats an offer, a riddle or a question, and no one asks a name they have already heard.
 - Use these talks to show the tension between the Valkaran natives and the Asterian Empire.
@@ -191,7 +191,7 @@ Beyond the gates, the Valkaran Harvest Festival fills the streets with stalls, j
 - **Liora (Spice Merchant)**: A traditionalist who grumbles about how Asterians are diluting Valkaran culture.
 - **Madam Zephyra**: Gives cryptic hints about "keys to forgotten rooms" or "shadows beneath the mansion" to foreshadow later scenes. Her two riddles are in her behavior. Each is told once.
 - **Finnian (Fire-Eater)** (`fireRing`): Performs beside the iron brazier and dares one volunteer to hold a lit torch steady while he leaps and breathes flame (Dexterity or Performance DC 10 earns cheers from the crowd; a miss singes a sleeve for good-natured laughter, no damage).
-- **Merrick (Musician)** (`musicStage`): Plays lively Valkaran airs from the stage and invites a hero to dance or name a tune.
+- **Merrick (Musician)** (`musicStage`): Plays the harvest dance Elaraen practiced at the wayside shrine. Travellers from the road may recognize it. He plays from the stage and invites a hero to dance or name a tune.
 - **Game of Chance (`gameStall`) & Food Stalls (`foodStalls`)**: A spin of the wooden prize wheel costs 1 copper (a quick sleight or luck roll wins a painted wooden trinket or festival ribbon, never magic items). Food stalls sell skewered roast meat and spiced wine for 2 copper each; the booth keepers grumble about clan tensions at the square's edge.
 - **The interruption.** At the end of the second round, a furious shout from the edge of the square cuts across the music, and the crowd turns toward it. Tell it in a sentence or two. That ends the scene.
 - **Speak with Animals.** If a hero casts *Speak with Animals* and questions the square's pigeons or stray festival hounds, they report that *"the red-bearded sellswords near the harvest altar are spoiling for a shove"* and add that *"quiet watchers in undyed grey cloaks smelling of wet cellar stone"* are studying the crowds from the side alleys.

@@ -18,8 +18,8 @@ onEnter:
 
 ## Intro
 
-The gates of Kordavos come into view, hung with Asterian and Valkaran banners. Festival music carries from beyond.
+{place: gateArch} The towers of Kordavos rise above the road. A fiddle takes up the tune from the spring. This time a dozen voices finish it.
 
-At the checkpoint a long line waits. The guard takes three marks a head and asks each traveler's business.
+{place: lineBack} The line winds past the stalls. Far ahead a guard calls for three marks a head. A Blackthorn wagon rolls straight past him.
 
 The story continues in Welcome to Kordavos.

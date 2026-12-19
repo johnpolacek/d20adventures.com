@@ -305,7 +305,7 @@ export function assembleGameplayContextPacket(args: {
           sceneRound(args.session.allTurns, currentEncounter.id, args.session.currentTurnOrder),
           firstHitRound(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder)
         ),
-        openTransitions.length ? scenePace(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder, currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET) : "",
+        openTransitions.length && currentEncounter.id !== "the-fortune-teller" ? scenePace(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder, currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET) : "",
       ]
         .filter(Boolean)
         .join("\n"),

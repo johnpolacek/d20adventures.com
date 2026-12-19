@@ -8094,7 +8094,7 @@
     "adventure": "the-road-to-kordavos",
     "encounter": "the-fortune-teller",
     "hero": "bench-druid-l3",
-    "narrative": "Ravens perch in the Great Tree's boughs above Borina's wagon while her pack mule chews dry grass nearby.",
+    "narrative": "Ravens perch in the Great Tree's boughs above Borina's table while her pack mule chews dry grass nearby.",
     "action": "I cast Speak with Animals and softly ask the ravens in the boughs who passed this crossroads before noon.",
     "checks": [
       "cast"

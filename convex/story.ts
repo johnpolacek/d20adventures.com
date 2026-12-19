@@ -1,5 +1,5 @@
 import { v } from "convex/values"
-import { EFFECT_KINDS, ELEMENTS, GESTURES, OBJECT_KINDS, PACES, POSTURES, READIES, SOUNDS } from "../packages/gm-core/src/story/beats"
+import { EFFECT_KINDS, ELEMENTS, GESTURES, OBJECT_KINDS, PACES, POSTURES, READIES, ROAD_ACTIONS, SOUNDS } from "../packages/gm-core/src/story/beats"
 
 const oneOf = <T extends string>(values: readonly [T, ...T[]]) => v.union(...values.map((value) => v.literal(value)))
 
@@ -82,7 +82,7 @@ export const storyValidator = v.array(
       // A Death Saving Throw: the saves once it was made, and how it ended the hero's dying.
       deathSave: v.optional(v.object({ successes: v.number(), failures: v.number(), fate: v.optional(v.union(v.literal("revived"), v.literal("stable"), v.literal("dead"))) })),
     }),
-    v.object({ kind: v.literal("reply"), by, character: v.string(), text: v.string() }),
+    v.object({ kind: v.literal("reply"), roadAction: v.optional(oneOf(ROAD_ACTIONS)), by, character: v.string(), text: v.string() }),
     // A class feature used with a Bonus Action, which the engine applied.
     v.object({ kind: v.literal("feature"), stolenObject: v.optional(oneOf(OBJECT_KINDS)), drank: v.optional(v.literal(true)), by, character: v.string(), name: v.string(), text: v.string(), target: v.optional(v.string()), spell: v.optional(v.string()), place: v.optional(v.string()), point: v.optional(v.object({ x: v.number(), y: v.number() })), targets: v.optional(v.array(v.string())), harm: v.optional(harm) }),
     // A walk the engine made: where the character stood, then the path to where they stopped, in feet.

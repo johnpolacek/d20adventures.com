@@ -19,6 +19,8 @@ export const MUSIC = {
   kordavos: { level: 0.4, loop: true },
   "south-gate": { level: 0.13, loop: true },
   harvest: { level: 0.19, loop: true },
+  "harvest-rehearsal": { level: 0.10, loop: false },
+  "harvest-distant": { level: 0.052, loop: false },
 }
 export type MusicCue = keyof typeof MUSIC
 
@@ -55,14 +57,21 @@ export function useMusic(cue: MusicCue | null, opening?: { id?: string; leadIn: 
         const c = current() ?? (lead || cue === "kordavos" ? audio() : null)
         if (!soundOn() || c?.state !== "running") return
         started = true
-        const buffer = await decode(c, `/stage/sounds/music/${cue}.mp3`, signal)
+        const reprise = cue === "harvest-rehearsal" || cue === "harvest-distant"
+        const buffer = await decode(c, `/stage/sounds/music/${reprise ? "harvest" : cue}.mp3`, signal)
         if (signal.aborted) return
         const source = c.createBufferSource()
         const gain = c.createGain()
         const { level, loop } = MUSIC[cue]
         source.buffer = buffer
         source.loop = loop
-        source.connect(gain).connect(bus("music"))
+        if (cue === "harvest-distant") {
+          const distance = c.createBiquadFilter()
+          distance.type = "lowpass"
+          distance.frequency.value = 920
+          source.connect(distance).connect(gain)
+        } else source.connect(gain)
+        gain.connect(bus("music"))
         const t = c.currentTime
         gain.gain.setValueAtTime(0, t)
         if (lead) {
@@ -92,7 +101,11 @@ export function useMusic(cue: MusicCue | null, opening?: { id?: string; leadIn: 
           gain.disconnect()
           fadeOut = undefined
         }
-        source.start()
+        if (reprise) {
+          gain.gain.setValueAtTime(level, t + 8)
+          gain.gain.linearRampToValueAtTime(0, t + 10)
+          source.start(0, 0, 10)
+        } else source.start()
         audioDiag("music.start", { cue, loop, level, t, leadIn: lead && OPENING.end })
         fadeOut = () => {
           const t = c.currentTime

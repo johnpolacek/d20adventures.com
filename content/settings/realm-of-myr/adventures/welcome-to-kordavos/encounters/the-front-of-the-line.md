@@ -77,7 +77,7 @@ tagOptions:
 
 ## GM Notes
 
-The heroes have met in the line. Now each says who they are to the gate. The scene succeeds when every hero has given a name, the heroes are written in the gate book as one company, and they go through the gate together. Garlan runs the table, but the scene belongs to the heroes. Let them vouch for each other with what they learned in the line.
+The heroes met on the road or in the line. If they already have a company name, invite them to confirm it and keep it. Now each says who they are to the gate. The scene succeeds when every hero has given a name, the heroes are written in the gate book as one company, and they go through the gate together. Garlan runs the table, but the scene belongs to the heroes. Let them vouch for each other with what they learned in the line.
 
 **Pace.** Two rounds at most. The heroes have already chosen each other, so Garlan does not make them wait on him. Once every hero has given a name, he asks what to write for the company.
 - A round ends with every name given, and the question not yet asked: the round's end has Garlan ask it, and the scene stays one more round for the heroes to answer.

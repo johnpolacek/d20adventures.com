@@ -51,6 +51,13 @@ export function prepareStoryProps(set: LookSet, scene: string | undefined, chang
   const shots = (set as LookSet & { shots: Record<string, object> }).shots
   const parts = set.objects as ObjectSpec[]
   const has = (id: string) => changes.includes(id)
+  if (scene === "the-road-to-kordavos/well-met" && has("shrine-offering-hollow:found")) {
+    const stone = parts.find(part => part.id === "offering-stone")
+    if (stone) {
+      stone.at = [-5.92, 0.015, -4.5]
+      parts.push({ type: "box", at: [-5.68, 0.013, -4.15], size: [0.48, 0.018, 0.34], material: "rut" })
+    }
+  }
   const pier = scene === "covert-cargo/the-crate"
   const opened = pier && (has("crate-iron-lock:unlocked") || has("crate-iron-lock:broken"))
   const tally = pier && has("crate-shipping-tally:found")

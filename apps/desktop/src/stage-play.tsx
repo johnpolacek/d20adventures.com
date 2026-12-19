@@ -551,6 +551,7 @@ export function StagePlay(props: {
   const cellar = mansion && sceneId === "the-wine-cellar"
   const speechScene = mansion && sceneId === "the-speech"
   const pierCrate = sceneId === "the-crate" && adventureOf(sceneId)?.split("/").at(-1) === "covert-cargo"
+  const shrine = sceneId === "well-met"
   const previous = (mansion || pierCrate) && shown ? save?.turns.find(t => t.order === shown.order - 1 && t.encounterId === sceneId) : undefined
   const staffHere = cellar && staffPresent(shown)
   const staffArriving = staffHere && !staffPresent(previous)
@@ -570,7 +571,7 @@ export function StagePlay(props: {
     t.encounterId === sceneId && t.order < ((closingNow ? turn : displayed)?.order ?? 0) &&
     t.roomChanges?.some(c => c === "crate-iron-lock:unlocked" || c === "crate-iron-lock:broken")
   )
-  const changes = lostCargo ? "crate-lost" : pierCrate ? [...(pierChanges ?? []), ...(openedEarlier ? ["crate-settled"] : [])].join(",") : mansion
+  const changes = shrine ? (closingNow ? turn : displayed)?.roomChanges?.join(",") ?? "" : lostCargo ? "crate-lost" : pierCrate ? [...(pierChanges ?? []), ...(openedEarlier ? ["crate-settled"] : [])].join(",") : mansion
     ? undergroundChanges(displayed, save?.turns ?? [], closingNow ? turn?.encounterId : undefined) || mansionChanges(displayed, save?.turns ?? [])
     : ""
   const specs = useMemo(() => {

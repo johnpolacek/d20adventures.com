@@ -264,6 +264,7 @@ test("heroes who come on together from The Road to Kordavos already know each ot
     })
     // Down the road past the fortune teller, and on to the gates.
     for (const nextEncounterId of ["the-fortune-teller", "the-gates-ahead"]) {
+      if (nextEncounterId === "the-gates-ahead") store.current().story.push({ kind: "reply", by: { step: "reply", character: sera }, character: sera, text: "Take the road.", roadAction: "gate" })
       for (const c of store.current().characters) Object.assign(c, { hasReplied: true, isComplete: true })
       store.save()
       const road: Llm = {

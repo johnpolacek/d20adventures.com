@@ -2,7 +2,7 @@
 moduleOrder: 2
 sceneTitle: "The Marquis Road"
 sectionTitle: ""
-objective: "Have your fortune read, or press on toward the gates of Kordavos."
+objective: "Choose the South Gate or the river ferry. Borina offers readings for one silver piece."
 id: "the-fortune-teller"
 type: "encounter"
 title: "The Fortune Teller"
@@ -28,10 +28,17 @@ hotspots:
     height: 3.0
   - id: "roadAhead"
     kind: "exit"
-    label: "On to the South Gate"
+    label: "Join the gate line"
     prompt: "Walk on down the Marquis Road toward the gates of Kordavos"
     to: "the-gates-ahead"
     radius: 2.4
+  - id: "reedPath"
+    kind: "exit"
+    label: "Follow the reeds"
+    prompt: "Take the reed path to the river and pay one silver piece for our whole party to cross without signing the gate book"
+    note: "The ferry costs one silver piece for the party. A traveller short of money can work the oar."
+    to: "the-river-approach"
+    radius: 1.6
 npcs:
   - id: "npcs-1749870598631"
     side: "none"
@@ -49,15 +56,21 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/the-r
 
 {speaker: Borina Runetongue} Paths entwine on the road to Kordavos, travelers!
 
-{actor: Borina Runetongue} She beckons.
+{actor: Borina Runetongue, gesture: beckon} She beckons.
 
-{speaker: Borina Runetongue} Some lead to fortune, others to ruin. Fate whispers to those who listen. For a price, of course.
+{speaker: Borina Runetongue} One silver for a reading. A word in your ear if you like.
+
+{place: giant} Beyond the oak, muddy bootprints lead off the road. Somewhere below, an oar knocks against wood.
+
+{place: reedPath} A board by the reeds reads, "Ferry to the city. One silver for the lot of you, or take a turn at the oar. No names asked."
 
 ## GM Notes
 
-Her readings are vague but true. Whatever else she tells them, she may see three things waiting in Kordavos: a stone that holds a promise, a key that opens every door, and a friend's face under a cowl. She does not know what they mean. Inspecting her tools shows worn quartz and hand-painted vellum tarot cards with no marked edges or sleight-of-hand tricks — *Detect Magic* reveals a faint, authentic Divination aura over the crystal ball. Asked about the Great Tree, Borina says it is an ancient Valkaran oak centuries older than the Asterian road. Inspecting the mossy reed footpath behind the tree shows muddy barge-hand bootprints sloping down toward the dark Mordava water, with no snares or hidden stashes.
+The traveller chooses whether to sit and, separately, which road to take. Looking, declining, paying, listening and getting a reading all leave both exits open. Never depart until the party chooses a route. If they disagree or someone wants a reading, wait. The game asks once at round three if they are still undecided. Let them talk. No deadline.
 
-A reading costs a silver piece. She reads each hero who sits down on their own, from their face and their cards, and touches on what brought them to the road without saying it outright: a hero's own past and errand, as their sheet tells it. She also reads paths that run together, and may tell the heroes that theirs have crossed for a reason. She knows nothing of any hero beyond what she sees and what her cards show.
+Each paid reading gets one concrete image from that sitter's past and just one omen. For Lyra try the blue star between two brass rings. Hint at the sitter's own story without naming it. Save the other omens for other sitters. Never address a bystander instead. Whisper a requested private reading only to the sitter. Answer a question about an earlier card freely. Never repeat the sales pitch or read for a hero who lacks the silver. The game settles payments. Her readings are vague but true. Choose just one of these images for each sitter: a stone that holds a promise, a key that opens every door, or a friend's face under a cowl. She does not know what they mean. Inspecting her tools shows worn quartz and hand-painted vellum tarot cards with no marked edges or sleight-of-hand tricks — *Detect Magic* reveals a faint, authentic Divination aura over the crystal ball. Asked about the Great Tree, Borina says it is an ancient Valkaran oak centuries older than the Asterian road. Inspecting the mossy reed footpath behind the tree shows muddy barge-hand bootprints sloping down toward the dark Mordava water, with no snares or hidden stashes.
+
+A reading costs a silver piece. She reads each hero who sits down on their own, from their face and their cards, and touches on what brought them to the road without saying it outright: a hero's own past and errand, as their sheet tells it. She knows nothing of any hero beyond what she sees and what her cards show.
 
 A hero who does not want a reading may simply listen, or talk with the others while she reads.
 
@@ -67,9 +80,9 @@ A hero who does not want a reading may simply listen, or talk with the others wh
 
 **Speak with Dead.** Half-buried among the gnarled roots behind the Great Tree lies an unmarked mossy skull of an old road-courier. If a hero casts *Speak with Dead* on the remains, it whispers up to five spare answers: *"Carried Drakovan ledgers before they took the Blackthorn name"*, *"The old families hid their oaths beneath Kordavos"*, *"Never trust sealed crates off the Mordava"*, and *"The dwarf woman's cards never lie, though she knows not what they mean."*
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Sit at Borina's lantern-lit wagon for a reading or bargain for road rumors about Kordavos's gates and river watch. **Sneak:** Circle behind the wagon quietly (Stealth DC 13) to confirm she travels alone with no highwaymen lurking in the pines. **Fight:** Borina is an unarmed seer; threatening or attacking her gains nothing, forfeits her warnings, and sends the party straight down the road.
+Borina works at the carpeted table. The cloth is dyed with madder. If threatened she draws back and puts away the cards. Both paths remain open.
 
 ## Transitions
 
-- To [[encounter:the-gates-ahead]] when After the players have their fortune read or if they decide not to have their fortune read.
-- To [[encounter:the-river-approach]] when the players deliberately leave the Marquis Road to follow the mossy Mordava river bank trail toward Kordavos's river pier, bypassing the South Gate checkpoint and City Watch ledger.
+- To [[encounter:the-gates-ahead]] when the party chooses to walk on to the South Gate together.
+- To [[encounter:the-river-approach]] when the party chooses to take the reed path to the river ferry together.

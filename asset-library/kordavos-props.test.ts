@@ -10,7 +10,8 @@ import { builtPlay, playedLook } from "./play"
 import { emptyJoran, storyProps } from "./kordavos-props"
 
 async function visit(encounter: string, ...changes: string[]) {
-  const staging = (await STAGINGS[(encounter === "the-crate" ? "covert-cargo/" : "welcome-to-kordavos/") + encounter]()) as StagingSpecInput
+  const adventure = encounter === "well-met" ? "the-road-to-kordavos" : encounter === "the-crate" ? "covert-cargo" : "welcome-to-kordavos"
+  const staging = (await STAGINGS[adventure + "/" + encounter]()) as StagingSpecInput
   const result = await builtPlay(await SETS[staging.set](), staging, playedLook(staging.set)!, { changes })
   const room = parseSet(result.set)
   const art = (result.staging as StagingSpecInput).cast.find((c) => c.id === "joran-antonov")?.art
@@ -106,4 +107,13 @@ test("the two gestures in the Shipment intro play on the actual cast", async t =
     const action = clips[(cue.gesture ?? cue.posture)!]
     assert.ok(action?.getClip().tracks.length, cue.who)
   }
+})
+
+test("the shrine stone is lifted only in the discovered room, including after a replay", async () => {
+  const stone = async (...changes: string[]) => (await visit("well-met", ...changes)).room.objects.find(p => p.id === "offering-stone")
+  const closed = await stone()
+  const found = await stone("shrine-offering-hollow:found")
+  assert.ok(closed?.type === "box" && found?.type === "box")
+  assert.notDeepEqual(found.at, closed.at)
+  assert.deepEqual(await stone(), closed)
 })

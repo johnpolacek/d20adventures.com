@@ -1,3 +1,4 @@
+import { openingEncounter } from "@d20/gm-core/wiki-adventures/active-encounter"
 import { randomUUID } from "node:crypto"
 import { expandedCharacterOptions } from "@d20/gm-core/character/hero-make"
 import { type Content, createGmCore, type GmMeter, type Llm } from "@d20/gm-core"
@@ -367,7 +368,6 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       if (store.state && !command.replace) throw new Error("An adventure is already saved. Continue it.")
       const plan = command.adventure ?? "welcome-to-kordavos"
       const { artifacts } = packFor(plan)
-      const encounter = artifacts.encounters[artifacts.manifest.startEncounterId]
       const id = randomUUID(),
         turnId = randomUUID()
       const choices = command.party ?? suggestedParty(plan, artifacts.manifest.premadeCharacterIds, artifacts.manifest.premadeCharacterIds.length).map((id) => ({ id, ai: false }))
@@ -384,6 +384,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       const prevManifest = before ? packs[before.adventure.planId]?.artifacts.manifest : undefined
       const story = storyInto(plan, before, prevManifest?.nextAdventureId, prevManifest?.worldFlags)
       let initialWorldState = seedWorldStateFromChapters(story)
+      const encounter = openingEncounter(artifacts, initialWorldState)
       if (encounter.onEnter) {
         initialWorldState = applyWorldEffects(initialWorldState, encounter.onEnter)
       }
@@ -459,7 +460,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
             mode: encounter.mode ?? modeOf({ characters }),
             ...(startHotspots.length ? { hotspots: startHotspots } : {}),
             ...introTurn(
-              applyIntroVariants(withArrivals(encounter.sections.intro ?? "", party.arrivals), startVariants.intro),
+              applyIntroVariants(withArrivals(encounter.sections.intro ?? "", encounter.startWhen ? {} : party.arrivals), startVariants.intro),
               { cast: characters, places: scenePlaces(encounter.id) }
             ),
             characters,

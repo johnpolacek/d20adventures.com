@@ -263,6 +263,7 @@ test("WorldState flags and dead NPCs carry from Covert Cargo through The Road to
     assert.equal(store.state!.adventure.worldState?.flags["oathStone.reachedKordavos"], false)
     assert.ok(store.state!.adventure.worldState?.deadNpcs[silas.id])
     await step("the-fortune-teller")
+    store.current().story.push({ kind: "reply", character: h, by: { step: "reply", character: h }, text: "Up the road.", roadAction: "gate" })
     await step("the-gates-ahead")
     assert.equal(store.state!.adventure.status, "completed")
 

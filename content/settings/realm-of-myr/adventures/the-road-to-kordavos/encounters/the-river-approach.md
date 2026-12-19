@@ -18,11 +18,11 @@ onEnter:
 
 ## Intro
 
-Leaving the crowded Marquis Road behind, the party follows the reed-lined Mordava bank trail beneath the willow shade until Kordavos's pale sea walls rise ahead.
+{place: ships} Leaving the crowded Marquis Road behind, the party follows the reed-lined Mordava bank trail beneath the willow shade until Kordavos's pale sea walls rise ahead.
 
-Where the river widens past the south ramparts into the harbor, a salt-bleached river barge glides alongside the eastern timber pier. The ferryman pockets a quiet silver piece without asking a single name and nods toward the foggy waterfront steps.
+Where the river widens past the south ramparts into the harbor, a salt-bleached river barge glides alongside the eastern timber pier. The ferryman unships his oar without asking a single name and nods toward the foggy waterfront steps.
 
-No watch sergeant logs their arrival, no three-mark toll is demanded, and the distant festival music sounds faint beneath the creak of cranes and the cries of harbor gulls. The heroes step onto Kordavos's stones uncounted, watching the warehouses with sharp eyes.
+{place: quay} Faint across the water comes the tune from the spring. The heroes step ashore inside the walls. No gate toll. No names in the watch book.
 
 The story continues in Welcome to Kordavos.
 

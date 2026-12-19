@@ -18,6 +18,7 @@ export function settleFuse(encounter: string, state: HazardRuntimeState | undefi
 export function roomChanges(encounter: string, state?: Partial<HazardRuntimeState>, from?: string) {
   // The finale starts with the previous scene’s closing paragraphs. An unlock
   // and departure can share a round. Leave the earlier turn’s snapshot intact.
+  if (from === "well-met" && encounter === "the-fortune-teller") encounter = from
   if (from === "the-crate" && (encounter === "return-to-the-city" || encounter === "the-end")) encounter = from
   if (encounter === "mystery-cargo") {
     const lock = state?.locks?.["mystery-cargo:chained-crate-padlock"]
@@ -33,7 +34,7 @@ export function roomChanges(encounter: string, state?: Partial<HazardRuntimeStat
     const progress = state?.puzzles?.[encounter + ":" + id]
     return progress && progress.status !== "unsolved" ? { roomChanges: [id + ":" + progress.status] } : {}
   }
-  if (encounter !== "the-crate" && encounter !== "kordavos-watchhouse-cell" && encounter !== "the-wine-cellar" && encounter !== "thaddeus-blackthorns-private-chambers") return {}
+  if (encounter !== "well-met" && encounter !== "the-crate" && encounter !== "kordavos-watchhouse-cell" && encounter !== "the-wine-cellar" && encounter !== "thaddeus-blackthorns-private-chambers") return {}
   const changes: string[] = []
   const prefix = encounter + ":"
   for (const [key, found] of Object.entries(state?.secrets ?? {}))

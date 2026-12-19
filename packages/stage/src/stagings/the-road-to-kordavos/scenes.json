@@ -24,13 +24,8 @@
     "party": [
       "hero-1",
       "hero-2",
-      "hero-3"
-    ],
-    "spare": [
-      [
-        -2.9,
-        0.6
-      ]
+      "hero-3",
+      "hero-4"
     ]
   },
   "the-gates-ahead": {

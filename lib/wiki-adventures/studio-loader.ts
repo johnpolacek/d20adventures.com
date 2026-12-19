@@ -577,7 +577,8 @@ export function loadStudioAdventureModel(
 
   if (startId && artifacts.encounters[startId]) {
     depthById.set(startId, 0)
-    const queue: string[] = [startId]
+    const queue = [startId, ...Object.values(artifacts.encounters).filter(e => e.startWhen).map(e => e.id)]
+    for (const id of queue) depthById.set(id, 0)
     while (queue.length > 0) {
       const current = queue.shift()!
       const currentDepth = depthById.get(current) ?? 0

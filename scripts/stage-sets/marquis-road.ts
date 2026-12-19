@@ -20,19 +20,20 @@ function write(path: string, data: unknown) {
 const art = (dir: string, name: string) => ({ front: `${dir}/${name}-front.webp`, back: `${dir}/${name}-back.webp`, portrait: `${dir}/${name}-portrait.jpg` })
 type Facing = string | V2 | number
 const member = (id: string, name: string, role: string, height: number, file: string, at: V2, facing: Facing) => ({ id, name, role, height, art: art(ART, file), at, facing })
-// The party: this adventure has no premades, so stock heroes hold the places the app gives the player's own heroes.
+// Stock figures hold the places the app gives the player’s heroes.
 const HEROES: [string, string, number][] = [
   ["hero-1", "human-a", 1.8],
   ["hero-2", "elf-b", 1.76],
   ["hero-3", "dwarf-a", 1.4],
+  ["hero-4", "human-b", 1.72],
 ]
 const party = (spots: V2[], facing: Facing) =>
   spots.map((at, i) => {
     const [id, figure, height] = HEROES[i]
     return { id, name: `Traveller ${i + 1}`, role: "Hero", height, art: art("/stage/heroes", figure), at, facing }
   })
-const partyShot = (offset: [number, number, number], label = "Party", fov = 54) => ({
-  subjects: HEROES.map(([id]) => id),
+const partyShot = (offset: [number, number, number], label = "Party", fov = 54, count = 3) => ({
+  subjects: HEROES.slice(0, count).map(([id]) => id),
   offset,
   target: [0, 1.2, 0],
   relative: "world",
@@ -52,7 +53,7 @@ const BORINA = "npcs-1749870598631"
 // ── Well Met: the Marquis Road in the hill woods ──
 // Kordavos lies on up the road (-z). Dmitri's caravan comes up it from behind the camera's end, Dmitri riding at its
 // head, two covered wagons with his house's mark, pack horses at the tail and guards alongside. The party has stopped
-// at a wayside shrine on the west verge, where Sister Mira rests. Elaraen sits out the heat by the milestone across the
+// at a wayside shrine on the west verge, where Sister Mira rests. Elaraen stands by the milestone across the
 // road. The caravan draws level with them.
 const HILL_ROAD: V2[] = [
   [1.5, 34],
@@ -80,6 +81,7 @@ function hillRoad() {
   const objects: Obj[] = [
     ...WAGONS.map(([x, z]) => ({ type: "wagon", at: [x, z], yaw: 180 })),
     { type: "shrine", at: SHRINE, yaw: 75 },
+    { type: "box", id: "offering-stone", at: [-5.68, 0.012, -4.15], size: [0.56, 0.09, 0.42], material: "shrineStone" },
     // A milestone on the east verge: so many leagues to Kordavos.
     { type: "standingStone", at: [3.4, -9], height: 1.0, width: 0.5, depth: 0.32, lean: 3, materials: { stone: "shrineStone" } },
     { type: "log", at: [-6.4, 3.5], yaw: 20, length: 4.5, r: 0.32 },
@@ -131,7 +133,7 @@ function hillRoad() {
     })
   )
   const cast = [
-    member(DMITRI, "Dmitri Volkov", "Merchant of the Volkov trading house", 2.6, "dmitri-mounted", [0.1, 2.2], [-1.8, -1.6]),
+    member(DMITRI, "Dmitri Volkov", "Merchant of the Volkov trading house", 1.8, "dmitri-mounted", [0.1, 2.2], [-1.8, -1.6]),
     member(ELARAEN, "Elaraen Whisperwind", "Half-elf bard", 1.8, "elaraen", [3.0, -6.3], [-1.5, -1.5]),
     member(MIRA, "Sister Mira", "Cleric of Valkara", 1.7, "sister-mira", [-3.9, -2.6], [0.4, -4]),
     member("caravan-guard-a", "Caravan guard", "Volkov house guard", 1.82, "caravan-guard-a", [2.3, 7.6], [6, -4]),
@@ -149,7 +151,7 @@ function hillRoad() {
     cast,
     {
       party: partyShot([2.6, 1.7, -4.6]),
-      dmitri: shotOn(DMITRI, 4.4, 18, 1.5, 2.1, "Dmitri", 46),
+      dmitri: shotOn(DMITRI, 3, 18, 1.55, 1.45, "Dmitri", 44),
       elaraen: shotOn(ELARAEN, 3.0, -20, 1.6, 1.5, "Elaraen"),
       mira: shotOn(MIRA, 3.0, 25, 1.55, 1.4, "Mira"),
     },
@@ -173,9 +175,10 @@ const BUSY_ROAD: V2[] = [
 const TABLE: V2 = [-5.2, -1.6]
 // Either side of the line from the table to the road, so the close views of her table stay clear.
 const FORTUNE_SPOTS: V2[] = [
-  [-3.6, -3.1],
-  [-3.6, 0.0],
-  [-2.8, -3.7],
+  [-3.25, -2.48],
+  [-3.25, -0.72],
+  [-3.15, -3.62],
+  [-3.15, 0.42],
 ]
 function busyRoad() {
   const giants: [number, number, number, number][] = [
@@ -190,6 +193,16 @@ function busyRoad() {
   ]
   const objects: Obj[] = [
     ...giants.map(([x, z, h, girth]) => ({ type: "tree", at: [x, z], kind: "ancient", height: h, girth: girth * 0.85, lean: 3, footMoss: "rootMoss", near: true })),
+    // The track bends behind the oak. Two impressions per boot leave a gap at the arch.
+    { type: "trail", id: "ferry-track", points: [[-1.9, 3], [-5.6, 2.5], [-9.8, 3.1], [-14, 1], [-21, 0]], width: 1.05, material: "rut" },
+    ...Array.from({ length: 11 }, (_, i) => {
+      const x = -3.4 - i * 0.57
+      const z = 2.5 + (i % 2 ? 0.12 : -0.12) + Math.abs(x + 5.6) * 0.14
+      return [
+        { type: "box", at: [x, 0.032, z], yaw: 7, size: [0.15, 0.01, 0.098], material: "litterC" },
+        { type: "box", at: [x + 0.15, 0.032, z - 0.02], yaw: 7, size: [0.078, 0.01, 0.084], material: "litterC" },
+      ]
+    }).flat(),
     // Low, so she sits at it as in the painting, her arms on the carpet.
     { type: "fortuneTable", at: TABLE, yaw: 90, height: 0.56 },
     // The carpet she sits on, and a crate of her trinkets with a lantern hung on an iron pole by her shoulder.
@@ -315,6 +328,7 @@ function busyRoad() {
       },
       marks: {
         table: { at: [-4.1, -1.6], label: "Borina's table" },
+        reedPath: { at: [-5.7, 2.45], label: "the reed path to the river ferry" },
         roadAhead: { at: [1.0, -24], label: "the road on to Kordavos" },
         roadBack: { at: [0.6, 22], label: "the road back" },
         farVerge: { at: [3.6, -2], label: "the far side of the road" },
@@ -323,29 +337,31 @@ function busyRoad() {
       shots: {
         fortune: { position: [-2.6, 1.05, -1.65], target: [-5.6, 0.92, -1.6], fov: 42, label: "The fortune teller" },
         road: { position: [0.8, 1.7, 16], target: [0.4, 2.4, -40], fov: 55, label: "The road" },
+        reeds: { position: [-2.25, 1.45, 3.32], target: [-6.25, 0.14, 2.56], fov: 49, label: "Ferry trail" },
         ball: { position: [-3.6, 1.0, -1.75], target: [-5.2, 0.72, -1.6], fov: 40, label: "The crystal ball" },
       },
     })
   )
-  const cast = [member(BORINA, "Borina Runetongue", "Dwarf fortune teller", 1.2, "borina", [TABLE[0] - 0.52, TABLE[1]], [0, TABLE[1]]), ...party(FORTUNE_SPOTS, BORINA)]
+  const cast = [{ ...member(BORINA, "Borina Runetongue", "Dwarf fortune teller", 1.2, "borina", [TABLE[0] - 0.52, TABLE[1]], [0, TABLE[1]]), seated: true }, ...party(FORTUNE_SPOTS, BORINA)]
   staging(
     "the-fortune-teller",
     "marquis-road-fortune",
     cast,
     {
-      party: partyShot([1.8, 1.6, 2.6]),
+      party: partyShot([-3.22, 2.05, 0.09], "Party", 65, FORTUNE_SPOTS.length),
       borina: shotOn(BORINA, 2.4, 0, 1.25, 0.95, "Borina", 44),
     },
-    "fortune"
+    "fortune",
+    { opening: { from: "borina", to: "ball", duration: 3200, ease: "glide" } }
   )
 }
 
 // ── The Gates Ahead: the road before the south gate ──
 // The gate set from out on the road, where the party comes over the last rise and joins the end of the line.
 const GATE_SPOTS: V2[] = [
-  [1.6, 80.6],
-  [3.0, 81.2],
-  [2.3, 79.6],
+  [-1.5, 130.3],
+  [-0.1, 131.1],
+  [-0.9, 129.4],
 ]
 function gatesAhead() {
   staging(
@@ -356,7 +372,7 @@ function gatesAhead() {
       // From behind them, the gate ahead beyond their shoulders.
       party: partyShot([1.8, 1.9, 4.6], "Party", 58),
     },
-    "gate"
+    "queue"
   )
 }
 

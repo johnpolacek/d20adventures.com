@@ -29,15 +29,16 @@ function main() {
   // Reasons a created hero may have come to Kordavos, offered in the hero creator.
   assert.equal(artifacts.manifest.heroHooks?.length, 9)
   assert.match(artifacts.manifest.heroHooks?.[0] ?? "", /^Bringing an offering to the Church of Valkara/)
-  assert.equal(Object.keys(artifacts.encounters).length, 50)
+  assert.equal(Object.keys(artifacts.encounters).length, 51)
   assert.equal(Object.keys(artifacts.characterSheets.npcs).length, 55)
   assert.equal(Object.keys(artifacts.characterSheets.premadeCharacters).length, 9)
-  assert.equal(artifacts.graph.encounterTransitions.length, 77)
+  assert.equal(artifacts.graph.encounterTransitions.length, 78)
   // The heroes wait in the line, then meet Garlan at its front, then enter the festival. Caught anywhere in the
   // mansion's rooms, or back in the hall, they are taken to the ballroom for the speech.
   for (const [from, to] of [
     ["the-gates-of-kordavos", "the-front-of-the-line"],
     ["the-front-of-the-line", "the-harvest-festival"],
+    ["the-eastern-quay", "the-harvest-festival"],
     ["entry-to-the-ball", "inside-the-ball"],
     ["death-to-the-murderer", "the-chase"],
     ["the-chase", "the-hunt-for-the-assassin"],

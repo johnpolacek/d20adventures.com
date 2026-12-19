@@ -21,7 +21,8 @@
       "facing": [
         0,
         -1.6
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "hero-1",
@@ -34,8 +35,8 @@
         "portrait": "/stage/heroes/human-a-portrait.jpg"
       },
       "at": [
-        -3.6,
-        -3.1
+        -3.25,
+        -2.48
       ],
       "facing": "npcs-1749870598631"
     },
@@ -50,8 +51,8 @@
         "portrait": "/stage/heroes/elf-b-portrait.jpg"
       },
       "at": [
-        -3.6,
-        0
+        -3.25,
+        -0.72
       ],
       "facing": "npcs-1749870598631"
     },
@@ -66,8 +67,24 @@
         "portrait": "/stage/heroes/dwarf-a-portrait.jpg"
       },
       "at": [
-        -2.8,
-        -3.7
+        -3.15,
+        -3.62
+      ],
+      "facing": "npcs-1749870598631"
+    },
+    {
+      "id": "hero-4",
+      "name": "Traveller 4",
+      "role": "Hero",
+      "height": 1.72,
+      "art": {
+        "front": "/stage/heroes/human-b-front.webp",
+        "back": "/stage/heroes/human-b-back.webp",
+        "portrait": "/stage/heroes/human-b-portrait.jpg"
+      },
+      "at": [
+        -3.15,
+        0.42
       ],
       "facing": "npcs-1749870598631"
     }
@@ -77,12 +94,13 @@
       "subjects": [
         "hero-1",
         "hero-2",
-        "hero-3"
+        "hero-3",
+        "hero-4"
       ],
       "offset": [
-        1.8,
-        1.6,
-        2.6
+        -3.22,
+        2.05,
+        0.09
       ],
       "target": [
         0,
@@ -90,7 +108,7 @@
         0
       ],
       "relative": "world",
-      "fov": 54,
+      "fov": 65,
       "label": "Party"
     },
     "borina": {
@@ -103,5 +121,11 @@
       "label": "Borina"
     }
   },
-  "shot": "fortune"
+  "shot": "fortune",
+  "opening": {
+    "from": "borina",
+    "to": "ball",
+    "duration": 3200,
+    "ease": "glide"
+  }
 }

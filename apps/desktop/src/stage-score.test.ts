@@ -87,3 +87,13 @@ test("the deal turns on the door, goes quiet for the splash and reprises the sto
   assert.equal(stageScore({ ...docks, roomChanges: ["chained-crate-padlock:broken"] }), "six-vows")
   assert.equal(stageScore({ ...docks, roomChanges: ["crate-lost"] }), null)
 })
+
+test("the harvest tune starts with the lute, then reaches the gate and the distant ferry", () => {
+  const road = { ...opening, plan: "the-road-to-kordavos", scene: "well-met" }
+  road.paragraphs = [{ beats: [intro] }, { beats: [{ by: intro.by, kind: "action", actor: "elaraen", object: { kind: "lute" }, text: "He plays." }] }]
+  assert.equal(stageScore(road), null)
+  assert.equal(stageScore({ ...road, paragraph: 1 }), "harvest-rehearsal")
+  assert.equal(stageScore({ ...road, scene: "the-fortune-teller" }), null)
+  assert.equal(stageScore({ ...road, scene: "the-gates-ahead" }), "harvest")
+  assert.equal(stageScore({ ...road, scene: "the-river-approach" }), "harvest-distant")
+})

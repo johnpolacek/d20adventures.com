@@ -120,7 +120,9 @@ export type RollBeat = {
 // no more of it. `harm` is what it hurt or healed, with the dice.
 export type FeatureBeat = { kind: "feature"; stolenObject?: ObjectKind; drank?: true; by: StoryBy; character: string; name: string; text: string; target?: string; spell?: string; place?: string; point?: { x: number; y: number }; targets?: string[]; harm?: RollBeat["harm"] }
 // The player's own words, before the GM wrote them into the story.
-export type ReplyBeat = { kind: "reply"; by: StoryBy; character: string; text: string }
+export const ROAD_ACTIONS = ["reading", "private-reading", "gate", "river", "row", "stay"] as const
+export type RoadAction = (typeof ROAD_ACTIONS)[number]
+export type ReplyBeat = { kind: "reply"; roadAction?: RoadAction; by: StoryBy; character: string; text: string }
 // A walk the engine made, with no words: where the character stood, then each point of the path to where they
 // stopped, in the engine's feet. The stage walks them at the paragraph it reads in, and sets a teleport down there. The
 // story is read in order, so the stage knows where everyone stood as each paragraph happened. `pace` is a hurry for a
@@ -193,7 +195,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     concentration: z.literal(true).optional(),
     deathSave: z.object({ successes: z.number(), failures: z.number(), fate: z.enum(["revived", "stable", "dead"]).optional() }).optional(),
   }),
-  z.object({ kind: z.literal("reply"), by, character: id, text: z.string() }),
+  z.object({ kind: z.literal("reply"), roadAction: z.enum(ROAD_ACTIONS).optional(), by, character: id, text: z.string() }),
   z.object({ kind: z.literal("feature"), stolenObject: z.enum(OBJECT_KINDS).optional(), drank: z.literal(true).optional(), by, character: id, name: z.string(), text: z.string(), target: id.optional(), spell: id.optional(), place: id.optional(), point: z.object({ x: z.number(), y: z.number() }).optional(), targets: z.array(id).optional(), harm: harmSchema.optional() }),
   z.object({ kind: z.literal("move"), by, character: id, path: z.array(z.object({ x: z.number(), y: z.number() })).min(2), teleport: z.literal(true).optional(), pace: z.enum(PACES).optional() }),
 ])

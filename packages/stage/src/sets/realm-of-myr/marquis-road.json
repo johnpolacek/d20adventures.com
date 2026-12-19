@@ -6,7 +6,10 @@
   "locationId": "marquis-road",
   "title": "The Marquis Road",
   "seed": 3101,
-  "ambience": ["wind", "birds"],
+  "ambience": [
+    "wind",
+    "birds"
+  ],
   "atmosphere": {
     "sun": {
       "direction": [
@@ -543,6 +546,21 @@
         -4.2
       ],
       "yaw": 75
+    },
+    {
+      "type": "box",
+      "id": "offering-stone",
+      "at": [
+        -5.68,
+        0.012,
+        -4.15
+      ],
+      "size": [
+        0.56,
+        0.09,
+        0.42
+      ],
+      "material": "shrineStone"
     },
     {
       "type": "standingStone",

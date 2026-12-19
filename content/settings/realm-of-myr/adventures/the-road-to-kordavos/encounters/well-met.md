@@ -29,7 +29,12 @@ hotspots:
     kind: "prop"
     label: "Milestone"
     prompt: "Read the road milestone"
-    note: "A weathered stone beside the Marquis Road marking the last day's walk to Kordavos."
+    note: "A weathered stone beside the Marquis Road marking three miles to Kordavos."
+  - id: "teamster"
+    kind: "place"
+    label: "Teamster"
+    prompt: "Ask the teamster how to get into the city"
+    note: "The driver knows a path by the great oak where a ferryman takes a silver piece for the whole party. Tell it briefly in narration."
   - id: "roadAhead"
     kind: "exit"
     label: "Road to Kordavos"
@@ -39,15 +44,17 @@ hotspots:
 npcs:
   - id: "npcs-1749870310278"
     side: "none"
-    behavior: "Dmitri, ever the entrepreneur, is quick to engage with fellow travelers, perhaps noting your equipment or inquiring about your destination with a charming smile and a firm handshake.\n\n\"Well met, travelers!\" he might call out, his voice smooth and clear above the sounds of the road. \"A fine journey to Kordavos, wouldn't you agree? Especially with the Harvest Festival just upon us. A grand time for all, and for merchants like myself, a bustling market!\".\nHe might then steer the conversation towards business or the general state of affairs in the March of Davos. \"Rumors are certainly abundant as of late,\" Dmitri might muse, adjusting a glove. \"Especially about the shifting tides in Kordavos. Some of the older families, steeped in tradition, find themselves at odds with those embracing the new ways, aligning with the Asterian Empire. It makes for... interesting market fluctuations, shall we say\".\n\nIf the players express interest in opportunities or recent events, Dmitri could lean in conspiratorially, his eyes glinting with a shrewd intelligence. \"Indeed, there are whispers of unusual opportunities for those with the right connections and a daring spirit. Certain 'rare goods' and 'artifacts' have been making their way through less conventional channels lately. A few high-value shipments have been 'disrupted,' causing quite a stir amongst the city's elite. It seems some shadowy figures are growing bolder, seeking to profit from the underlying tensions\""
+    behavior: "Dmitri points out the wolf on his wagon. The watch counts every sack of his pepper but waves Blackthorn carts straight through. Ask a traveller what they would put on such a cart. Leave room for the answer."
     initialInitiative: 0
   - id: "npcs-1749870658664"
     side: "none"
-    behavior: "Excited about performing at the Harvest Festival. Happy to talk."
+    behavior: "Try the opening bars of the harvest dance. Ask who knows the next line. If asked why the watch is so strict, tell how last year's clan brawl broke up the dance."
     initialInitiative: 0
   - id: "npcs-1749870721240"
     side: "none"
-    behavior: "Road weary but happy to share her faith with anyone."
+    behavior: "Explain that festival law makes travellers answer for each other. Ask whom they would stand surety for. Leave the decision to them."
+    limits:
+      - "Keep the hollow secret until a hero discovers it. On that discovery, have Mira touch the lifted stone and say, 'Leave a coin if you can. Take one if you need it.' Say it once."
     initialInitiative: 0
 loot:
   - id: "potions-of-healing"
@@ -78,7 +85,7 @@ variants:
         id: "cargo.path"
         equals: "kordavos-road"
     intro: "Having marched straight out of the woods onto the Marquis Road at sunrise, the pier survivors walk openly beside the shrine, watching every passing merchant banner for Blackthorn colors."
-    gmNotes: "The heroes who came from Covert Cargo marched straight out onto the Marquis Road at sunrise with a clear plan to enter through the South Gate and investigate the docks. They arrive in good order and stride openly alongside Dmitri's caravan."
+    gmNotes: "The heroes who came from Covert Cargo marched straight out onto the Marquis Road at sunrise to investigate the docks. They have yet to choose how to enter the city. They arrive in good order and stride openly alongside Dmitri's caravan."
   - when:
       flag:
         id: "cargo.path"
@@ -92,6 +99,7 @@ variants:
     gmNotes: "The heroes took the boat. The shipment stayed at the pier. The carters heard shouting and bowshots."
   - when:
       flag: "cargo.lyraWet"
+    intro: "{hero: 1749159962941, object: book} A drop of river water runs from the spine of the scholar's book."
     gmNotes: "Lyra went into the river. Her spellbook survived, damp at the edges. The carters saw the splash."
   - when:
       flag: { id: "cargo.outcome", equals: "escaped" }
@@ -103,13 +111,13 @@ variants:
 
 ## Intro
 
-{actor: Sister Mira} Morning on the Marquis Road, the last day's walk to Kordavos. At a wayside shrine, a priestess in worn leather over plain robes rests on the step, the silver symbol of Valkara at her throat.
+{actor: Sister Mira} Morning on the Marquis Road, three miles from Kordavos. At a wayside shrine, a priestess in worn leather over plain robes rests on the step, the silver symbol of Valkara at her throat.
 
-{actor: Elaraen Whisperwind} Across the road, a half-elf sits on a milestone, practicing a festival song on his lute.
+{actor: Elaraen Whisperwind, object: lute} Across the road, a half-elf stands by the milestone. He plays the first few bars of a harvest dance on his lute and waits for someone to finish the tune.
 
 {hero: thalbern} A lean, weathered man in a cloak of forest hues drinks at the shrine's spring, a longbow on his back and river mud on his boots.
 
-{hero: 1749159962941} A young scholar in gold-trimmed blue robes sits on the shrine wall, smoothing the damp, river-misted pages of a travel-worn book.
+{hero: 1749159962941, object: book, gesture: examine} A young scholar in gold-trimmed blue robes smooths a creased page in a travel-worn book.
 
 {hero: 1749307435667, gesture: talk} A halfling in a patchwork waistcoat asks everyone at the spring for news from the city.
 
@@ -119,13 +127,13 @@ variants:
 
 ## GM Notes
 
-This scene is where the heroes meet. Give them room to talk to each other, and to Dmitri, Elaraen and Sister Mira. No one here is in charge of them, and nothing here threatens them. The caravan walks on toward the city at an easy pace, and anyone may walk with it.
+This scene is where the heroes meet. Give them room to talk to each other, and to Dmitri, Elaraen and Sister Mira. No one here is in charge of them, and nothing here threatens them. The caravan walks on toward the city at an easy pace, and anyone may walk with it. Let one traveller answer at a time. The teamster answers only if approached, in narration. His ferry advice costs nothing.
 
-**Between the heroes.** Each hero shows something the others can notice and ask about: Thalbern's river mud, Lyra's damp travel-worn book, Poppen's questions. Any other hero shows the detail their own paragraph in the intro gives. A hero with no paragraph in the intro is shown the first time the story turns to them, with one detail of how they look. When one hero asks another about themselves, leave the answer to that hero. Never answer for them. Heroes who came on together from the adventure before this one already walk together.
+**Between the heroes.** Each hero shows something the others can notice and ask about: Thalbern's river mud, Lyra's travel-worn book, Poppen's questions. Any other hero shows the detail their own paragraph in the intro gives. A hero with no paragraph in the intro is shown the first time the story turns to them, with one detail of how they look. When one hero asks another about themselves, leave the answer to that hero. Never answer for them. Heroes who came on together from the adventure before this one already walk together.
 
 **What the travellers know.** Each knows only what any traveller hears, and is glad to share it with anyone who asks or listens.
 
-- Dmitri trades in spices and fine cloth, and knows the city's money. His wagons carry the painted black wolf's head of the Volkov trading house; heavy canvas lashed down with tarred rope hides bolted spice crates and a single iron-bound strongbox (nothing stolen or hidden inside). Across the road, the weathered stone milestone reads *"KORDAVOS — XII MILES"* in faded Asterian script with nothing buried around its base. Kordavos is the capital of the March of Davos, ruled for the Asterian Empire by its governor, though the March was Valkaran long before the Empire came. Three clans hold the city. The Blackthorns took up Asterian customs and grew rich on them. The Raskovs are smugglers and opportunists, and do well whoever rules. The Valtors keep the old Valkaran ways and stand close to the Church. The old families and those who side with the Empire are at odds, and that moves prices.
+- Dmitri trades in spices and fine cloth, and knows the city's money. His wagons carry the painted black wolf's head of the Volkov trading house; heavy canvas lashed down with tarred rope hides bolted spice crates and a single iron-bound strongbox (nothing stolen or hidden inside). Across the road, the weathered stone milestone reads *"KORDAVOS III MILES"* in faded Asterian script with nothing buried around its base. Kordavos is the capital of the March of Davos, ruled for the Asterian Empire by its governor, though the March was Valkaran long before the Empire came. Three clans hold the city. The Blackthorns took up Asterian customs and grew rich on them. The Raskovs are smugglers and opportunists, and do well whoever rules. The Valtors keep the old Valkaran ways and stand close to the Church. The old families and those who side with the Empire are at odds, and that moves prices.
 - Elaraen is going to play at the Festival and wants an audience to try his songs on. He knows the old songs of Valkara and its First Clans, and he knows the city's inns, the Dragonbone Inn best of all, for its odd patrons and its stories. Last year's Festival ended in a brawl between the clans, and he has heard the city watch means to be strict this year.
 - Sister Mira has ministered to the frontier settlements for years and is going back to the Church of Valkara's temple in the city to report and resupply. The Festival gives thanks to Valkara for the harvest, and the faithful bring offerings for its rites. She will pray with a hero, tend a hurt or bless a journey, and speaks plainly of hard winters on the frontier.
 

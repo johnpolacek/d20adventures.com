@@ -54,5 +54,6 @@
       "label": "Party"
     }
   },
-  "shot": "city"
+  "shot": "city",
+  "opening": { "from": "quay", "to": "city", "duration": 4500, "ease": "glide" }
 }

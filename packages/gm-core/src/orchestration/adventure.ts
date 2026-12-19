@@ -1,3 +1,4 @@
+import { BORINA, paidReading, READING_PRICE } from "../story/road"
 import { activeEncounter } from "../wiki-adventures/active-encounter"
 import { assertGearControl, assertPlayerCharacterControl, createAdventureAccess } from "../access"
 import type { GmPorts, TurnLocks } from "../ports"
@@ -267,9 +268,21 @@ export function createAdventure(ports: GmPorts) {
           ]
         : []
     const visibleStory = primary.kind === "ruling" ? [...story.filter((b) => b.kind !== "action"), ...movedShort] : primary.kind === "cast" ? withoutCastEffect(story, characterId) : story
+    const by = { step: "reply" as const, character: characterId }
+    const choice = primary.kind === "none" ? reading.roadAction : undefined
+    const refused = paidReading(choice) && (characterPerformingAction.sheet?.copper ?? 0) < READING_PRICE
+    const roadAction = refused ? "stay" : choice
     const replyBeats: StoryBeat[] = [
-      ...(originalPlayerInput ? [{ kind: "reply" as const, by: { step: "reply" as const, character: characterId }, character: characterId, text: originalPlayerInput }] : []),
-      ...visibleStory,
+      ...(originalPlayerInput || roadAction ? [{ kind: "reply" as const, by, character: characterId, text: originalPlayerInput || storyProse(story), ...(roadAction ? { roadAction } : {}) }] : []),
+      ...(refused ? [] : paidReading(roadAction) ? visibleStory.map(b => {
+        if (b.kind === "line" && b.speaker === characterId && !b.to) return { ...b, to: BORINA }
+        if (b.kind === "action" && b.actor === characterId && !b.target) return { ...b, target: BORINA }
+        return b
+      }) : visibleStory),
+      ...(refused || paidReading(roadAction) ? [{
+        kind: "feature" as const, by, character: characterId, name: "Card reading",
+        text: refused ? "There is not enough silver for a reading. Both paths are open." : characterPerformingAction.name + " pays Borina one silver piece.",
+      }] : []),
     ]
     // With `playerDeath: false` (or Story difficulty) a blow the hero draws as they move leaves them Stable instead of dead.
     const rules = resolveDeathRules((await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId))?.playerDeath, adventure.difficulty)

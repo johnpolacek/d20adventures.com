@@ -1,3 +1,4 @@
+import { CROSSING, roadDeparture } from "../story/road"
 import { activeEncounter } from "../wiki-adventures/active-encounter"
 import { z } from "zod"
 import { createAdventureAccess } from "../access"
@@ -203,7 +204,7 @@ export function createAdvanceTurn(ports: GmPorts) {
           : quiet?.summary
             ? { summaryDelta: quiet.summary }
             : {}
-      const llmResult =
+      const proposed =
         quiet && quiet.nextEncounterId === turn.encounterId
           ? {
               nextEncounterId: quiet.nextEncounterId,
@@ -216,6 +217,14 @@ export function createAdvanceTurn(ports: GmPorts) {
               clearSceneFacts: quiet.clearSceneFacts,
             }
           : (await generateObject({ prompt: buildWikiEncounterProgressionPrompt(packet, scene), schema: wikiEncounterProgressionSchema })).object
+      // A reading is never permission to travel. Keep typed votes across rounds and
+      // settle the single fare in the same atomic commit as the destination.
+      const fork = turn.encounterId === CROSSING && modeOf(turn) === "exploration" && !packet.graph.rescue
+        ? roadDeparture(allTurns, turn.characters)
+        : undefined
+      const llmResult = fork && (proposed.nextEncounterId !== fork.next || fork.next !== CROSSING)
+        ? { ...proposed, nextEncounterId: fork.next, beats: [], adventurePatch: {}, focus: undefined, sceneFacts: undefined }
+        : proposed
       const told = tellRound(
         withoutSaidAgain(
           cleanStoryMetered(llmResult.beats, scene, { step: "round" }, ports.meter),
@@ -353,6 +362,10 @@ export function createAdvanceTurn(ports: GmPorts) {
             .filter((character) => !isDead(character) && !character.fled)
             // Initiative was rolled as the encounter began. Every round keeps that order.
             .sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0))
+      if (fork?.payer && isTransition && nextEncounter.id === fork.next) {
+        const payer = nextCharacters.find(c => c.id === fork.payer)
+        if (payer?.sheet) payer.sheet = { ...payer.sheet, copper: (payer.sheet.copper ?? 0) - fork.price }
+      }
       // Entering the rescue encounter, or one marked `revive`, brings every hero who is down but not dead back to 1 hit
       // point. Then a dying hero's turn is their Death Saving Throw.
       const rescuing = isTransition && (artifacts.manifest.rescue?.encounterId === nextEncounter.id || !!nextEncounter.revive)
@@ -578,6 +591,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       const roundEnd = transition.kind === "continue" && waitsOnAnswer(turn.story) ? [] : told
       const story = [
         ...roundEnd,
+        ...(fork && (fork.next === CROSSING || isTransition) ? fork.beats : []),
         ...(turned ? roundBeats(turned, storyNames(turn.characters)) : []),
         ...lootBeats("round", leaving),
         ...inspirationBeats,

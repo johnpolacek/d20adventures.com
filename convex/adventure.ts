@@ -1,3 +1,4 @@
+import { readingDebit } from "../packages/gm-core/src/story/road"
 import { ConvexError, v } from "convex/values"
 import { userCanAccessAdventure } from "../packages/gm-core/src/can-access"
 import { partyNameSchema } from "../packages/gm-core/src/story/party-name"
@@ -364,7 +365,12 @@ export const submitReply = serverMutation({
     const story = [...turn.story, ...args.story]
 
     // Use rollRequirement from args, do not call AI here!
-    const updatedCharacters = turn.characters.map((c) => (c.id === args.characterId ? withSlot(c, nextSlot) : c))
+    const copper = readingDebit(turn.encounterId, character.id, args.story, character.sheet?.copper)
+    const updatedCharacters = turn.characters.map(c => {
+      if (c.id !== args.characterId) return c
+      const paid = copper !== undefined && c.sheet ? { ...c, sheet: { ...c.sheet, copper } } : c
+      return withSlot(paid, nextSlot)
+    })
 
     await ctx.db.patch(args.turnId, {
       story,

@@ -30,7 +30,7 @@ worldFlags:
     type: "boolean"
     carryToNext: true
     journal:
-      "true": "The tally under the wax seal names Warehouse 14 on Kordavos Quay and the account of T.B."
+      "true": "A shipping tally was recovered at the hidden pier. Ask the travellers who read it."
   road.approach:
     type: "enum"
     values: ["south-gate", "river-bank"]
@@ -131,9 +131,9 @@ Each scene's GM notes hold its secrets. Who leads the Covenant, who serves it an
 
 ## Premise
 
-The heroes come to the gates of Kordavos alone, each on their own business, and have never met. They do not know each other's names, errands or pasts, only what they can see of each other in the line. That changes only as the story shows them talking, introducing themselves or hearing a name said aloud.
+The heroes come to the gates of Kordavos alone on a fresh start. Each is on their own business and they have never met. They do not know each other's names, errands or pasts, only what they can see of each other in the line. That changes only as the story shows them talking, introducing themselves or hearing a name said aloud.
 
-Heroes who come on together from the adventure just before this one, as the story so far tells, already know each other and arrive together.
+Heroes who come on together from the adventure just before this one, as the story so far tells, already know each other and arrive together. Those who took the ferry begin inside the city on the eastern quay. They never signed the gate book.
 
 Garlan and the city guard know none of the heroes.
 

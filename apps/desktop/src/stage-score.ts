@@ -43,6 +43,15 @@ export function stageScore({ plan, scene, roomChanges, closingTo, characters, co
     const lock = scene === "the-crate" ? "crate-iron-lock" : "chained-crate-padlock"
     return roomChanges?.some(c => c === lock + ":unlocked" || c === lock + ":broken") ? "six-vows" : null
   }
+  if (adventure === "the-road-to-kordavos") {
+    if (scene === "the-gates-ahead") return "harvest"
+    if (scene === "the-river-approach") return "harvest-distant"
+    if (scene === "well-met" && intro) {
+      const lute = paragraphs.findIndex(p => p.beats.some(b => b.kind === "action" && b.by.step === "intro" && b.object?.kind === "lute"))
+      if (lute >= 0 && paragraph >= lute) return "harvest-rehearsal"
+    }
+    return null
+  }
   if (adventure === "covert-cargo") {
     if (scene === "battle-on-the-boat") {
       const door = paragraphs.findIndex(p => p.beats.some(b => b.by.step === "intro" && b.kind === "action" && b.sound === "door-close"))
@@ -52,6 +61,7 @@ export function stageScore({ plan, scene, roomChanges, closingTo, characters, co
     return ["the-shipment", "the-fake", "the-disturbance", "the-transaction"].includes(scene) ? "mordava" : null
   }
   if (adventure === "welcome-to-kordavos") {
+    if (scene === "the-eastern-quay") return "mordava"
     if (scene === "the-gates-of-kordavos" || scene === "the-front-of-the-line") return "south-gate"
     // The last paragraph of the round is the interruption, still shown in the square.
     if (scene === "the-harvest-festival") return closingTo === "clan-conflict" && heard >= 0 ? null : "harvest"

@@ -92,6 +92,7 @@ test("Lyra, Poppen and Thalbern can be played in Welcome to Kordavos, and stand 
   const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
   try {
     await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos", party: [you(THALBERN), ai(LYRA), ai(POPPEN)] })
+    assert.equal(store.current().encounterId, "the-gates-of-kordavos")
     // A round lists its characters in turn order, which the dice set.
     const pcs = store.current().characters.filter((c) => c.type === "pc")
     const pc = (id: string) => pcs.find((c) => c.id === id)!
@@ -101,9 +102,9 @@ test("Lyra, Poppen and Thalbern can be played in Welcome to Kordavos, and stand 
       ["Thalbern", "you"],
     ])
     // Each sheet says why they have come into the city.
-    assert.match(pc(THALBERN).background ?? "", /He has come to the city gates after it\./)
-    assert.match(pc(LYRA).background ?? "", /thrown in the river/)
-    assert.match(pc(POPPEN).background ?? "", /carried off downriver to Kordavos/)
+    assert.match(pc(THALBERN).background ?? "", /going to Kordavos to find the buyers/)
+    assert.match(pc(LYRA).background ?? "", /boarded a tug at the hidden pier/)
+    assert.match(pc(POPPEN).background ?? "", /caught sight of a chained crate/)
     const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id)
     assert.deepEqual(partyOf(store.state!).sort(byId), [you(THALBERN), ai(LYRA), ai(POPPEN)].sort(byId))
 
@@ -193,6 +194,15 @@ test("each ending opens the next adventure differently across all three Realm of
         })
         const openingText = (store.current().story ?? []).map((b) => ("text" in b ? b.text : "")).join("\n")
         assert.match(openingText, ending.expects, `${chain.from} (${String(ending.value)}) -> ${chain.to}`)
+        if (chain.flagId === "road.approach") {
+          const river = ending.value === "river-bank"
+          assert.equal(store.current().encounterId, river ? "the-eastern-quay" : "the-gates-of-kordavos")
+          if (river) {
+            assert.doesNotMatch(openingText, /gate|toll|Garlan|ledger|register/i)
+            assert.deepEqual(store.current().hotspots?.map(h => h.id), ["quay", "road"])
+            assert.ok(store.current().characters.every(c => c.type === "pc" && c.position))
+          }
+        }
         intros.push(openingText)
       } finally {
         store.close()
@@ -200,5 +210,33 @@ test("each ending opens the next adventure differently across all three Realm of
       }
     }
     assert.notEqual(intros[0], intros[1], `${chain.from} endings must produce distinct ${chain.to} intros`)
+  }
+})
+
+test("the party carries what happened at the pier into the Road, without putting the tally in every biography", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "d20-pier-memories-"))
+  const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+  try {
+    const play = game(store, packs, offline)
+    const party = [you(LYRA), ai(THALBERN), ai(POPPEN)]
+    for (const outcome of ["held-boat", "overboard", "escaped"]) {
+      await play({ kind: "start", provider: "antigravity", adventure: "covert-cargo", party, replace: true })
+      const prior = structuredClone(store.state!)
+      prior.adventure.status = "completed"
+      prior.adventure.worldState = {
+        deadNpcs: {}, factions: {}, attitudes: {},
+        flags: { "cargo.outcome": outcome, "cargo.lyraWet": outcome === "overboard", "oathStone.reachedKordavos": outcome !== "held-boat", "cargo.tally": outcome === "held-boat" },
+      }
+      store.replace(prior)
+      await play({ kind: "start", provider: "antigravity", adventure: "the-road-to-kordavos", party, replace: true, continues: true })
+      const past = (id: string) => store.current().characters.find(c => c.id === id)?.background ?? ""
+      assert.match(past(LYRA), outcome === "overboard" ? /still wet/ : /spellbook dry/)
+      for (const id of [THALBERN, POPPEN]) assert.match(past(id), outcome === "held-boat" ? /stayed behind/ : /crate downriver/)
+      assert.doesNotMatch(party.map(c => past(c.id)).join(" "), /Warehouse 14|T\.B\./)
+      assert.equal(store.state!.adventure.worldState?.flags["cargo.tally"], outcome === "held-boat")
+    }
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
   }
 })

@@ -221,7 +221,7 @@ export type HostedJob = {
 // A hosted game as the website keeps it, and who is asking, so the play view knows which heroes are theirs. A
 // website from before table chat sends no chat.
 export type HostedState = {
-  adventure: AdventureRecord & { status?: string; currentTurnId?: string }
+  adventure: AdventureRecord & { status?: string; currentTurnId?: string; currentEncounterId?: string }
   turn: TurnRecord | null
   jobs: HostedJob[]
   votes?: ConversationVote[]

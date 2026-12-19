@@ -1,0 +1,13 @@
+{
+  "encounterId": "the-eastern-quay",
+  "set": "realm-of-myr/kordavos-riverfront",
+  "location": "Eastern Quay",
+  "where": "Inside Kordavos at the river landing. Beyond the porters the road climbs to Harvest Square.",
+  "cast": [
+    { "id": "hero-1", "name": "Traveller 1", "x": -3.6, "z": 8.5 },
+    { "id": "hero-2", "name": "Traveller 2", "x": -2.7, "z": 9.6 },
+    { "id": "hero-3", "name": "Traveller 3", "x": -4.6, "z": 9.7 }
+  ],
+  "party": [{ "id": "hero-1", "x": -3.6, "z": 8.5 }, { "id": "hero-2", "x": -2.7, "z": 9.6 }, { "id": "hero-3", "x": -4.6, "z": 9.7 }],
+  "spare": [{ "x": -2.2, "z": 10.2 }, { "x": -4.4, "z": 10.7 }]
+}

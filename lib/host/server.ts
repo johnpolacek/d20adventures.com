@@ -1,3 +1,4 @@
+import { openingEncounter } from "@d20/gm-core/wiki-adventures/active-encounter"
 import type { Store } from "@d20/gm-core"
 import { assertGearControl } from "@d20/gm-core/access"
 import { hostedContinuationSummary, planHostedContinuation } from "@d20/gm-core/host/continuation"
@@ -268,7 +269,7 @@ export async function continueHostedAdventure(args: {
     title: nextManifest.title,
     startedAt: Date.now(),
     contentRef: nextRuntime.contentRef,
-    currentEncounterId: nextManifest.startEncounterId,
+    currentEncounterId: openingEncounter(nextRuntime.artifacts, carriedWorldState).id,
     adventureSummaryMarkdown: summaryMarkdown,
     ...(!isWorldStateEmpty(carriedWorldState) ? { worldState: carriedWorldState } : {}),
     ...(carriedPack ? { partyPack: carriedPack } : {}),
@@ -511,7 +512,7 @@ export async function hostedSummary(adventure: Doc<"adventures">, origin: string
     status: adventure.status ?? "waitingForPlayers",
     round: turn?.order ?? 0,
     turnTitle: turn?.title ?? "",
-    encounterId: turn?.encounterId,
+    encounterId: turn?.encounterId ?? adventure.currentEncounterId,
     party: names.filter(Boolean),
     // The host's own seated heroes (human-controlled and AI) with their 3D figure state.
     hostSeats: hostSeatsOf(adventure, sheets),
