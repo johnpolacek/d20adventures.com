@@ -77,6 +77,22 @@ test("sequences check targets, combat and components before applying state", asy
   assert.equal((await grade("plane-shift-consent", { check: "cast", spell: "plane-shift", targets: ["scarface-alaric"] }, valid["plane-shift-consent"][1])).pass, false)
 })
 
+test("an absent target fails the first decision without suppressing the independent attack", async () => {
+  const probe = get("charm-spares-only-charmer")
+  const replies = [{ check: "attack", weapon: "warhammer", target: "scarface-alaric" }, valid[probe.id][1]]
+  const result = await evaluateProbe(probe, schemaLlm(async () => JSON.stringify(replies.shift())))
+  assert.equal(replies.length, 0)
+  assert.equal(result.pass, false)
+  assert.equal(result.faults.length, 1)
+  assert.match(result.faults[0], /^step 1: .*scarface-alaric/)
+  let calls = 0
+  await assert.rejects(evaluateProbe(probe, schemaLlm(async () => {
+    calls++
+    throw new Error("eval cap reached")
+  })), /eval cap reached/)
+  assert.equal(calls, 1)
+})
+
 test("an improvised claim requires actual engine evidence and the correct destination", async () => {
   const proposal = valid["exit-relic-identified"][0]
   const unbacked = { ...get("exit-relic-identified"), beats: get("exit-relic-unverified").beats }

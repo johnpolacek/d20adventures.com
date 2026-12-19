@@ -352,7 +352,7 @@ async function probeRuns(probe: Probe, runs: number, failFast: boolean, provider
   const done: Run[] = []
   for (let i = 0; i < runs; i++) {
     const path = cache && checkpoint(cache.path, probe.id, i)
-    const saved = cache?.resume && path ? savedProbe<Run>(path, cache.stamp) : undefined
+    const saved = cache?.resume && path ? savedProbe<Run>(path, cache.stamp, probe) : undefined
     const one = saved ?? await run(probe, provider, modelName, effort)
     if (!saved && cache && path) saveProbe(path, cache.stamp, one)
     if (cache && one.faults.some(interrupted)) throw new Error(`${probe.id} interrupted. Resume with the same label. ${one.faults.join(", ")}`)
@@ -726,11 +726,15 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
       onStep?.(i + 1)
       const stepProbe: Probe = { ...probe, ...step, kind: undefined, actor: step.actor, narrative: stepNarrative, worldObjects: curWorldObjects }
       let result: Awaited<ReturnType<typeof gradeAction>>
+      let answered = false
       try {
-        result = await gradeAction(stepProbe, { ...prepared, everyone: curEveryone, standing: stepActor }, llm)
+        result = await gradeAction(stepProbe, { ...prepared, everyone: curEveryone, standing: stepActor }, llm, () => { answered = true })
       } catch (error) {
-        if (!String(error).includes("invalid response twice")) throw error
-        const fault = `step ${i + 1}: invalid response twice`
+        // The engine can reject a structured action, e.g. an attack on an absent target.
+        // Preserve that fault and still ask the independent control. Provider errors must stop the run.
+        const invalid = String(error).includes("invalid response twice")
+        if (interrupted(String(error)) || (!invalid && !(probe.paired && answered))) throw error
+        const fault = `step ${i + 1}: ${invalid ? "invalid response twice" : String(error)}`
         allFaults.push(fault)
         stepSummaries.push({ step: i + 1, total: steps.length, summary: "invalid response", faults: [fault] })
         if (probe.paired) continue
@@ -802,7 +806,7 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
   return (await gradeAction(probe, prepared, llm)).grade
 }
 
-async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"]) {
+async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"], onAnswer?: () => void) {
   const { floor, everyone, standing } = prepared
   let received = false
   let modelCheck: string | undefined
@@ -813,6 +817,7 @@ async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"]
       const result = await llm.generateObject(args)
       const pick = result.object as { check?: string; spellNamed?: string }
       received = true
+      onAnswer?.()
       modelCheck = pick.check
       namedSpell = spellCalled(pick.spellNamed)?.id
       return result
@@ -1038,7 +1043,7 @@ async function main() {
     stamp: { provider, askedModel: modelName, effort, suite, gameVersion: gameVersion(), gameDirty: gameDirty() },
   } : undefined
   const asks = probes.reduce((n, p) => {
-    const needed = Array.from({ length: runs }, (_, i) => i).filter(i => !cache?.resume || !savedProbe(checkpoint(cache.path, p.id, i), cache.stamp))
+    const needed = Array.from({ length: runs }, (_, i) => i).filter(i => !cache?.resume || !savedProbe(checkpoint(cache.path, p.id, i), cache.stamp, p))
     return n + needed.length * (p.steps?.length ?? 1)
   }, 0)
   if (dryRun) {

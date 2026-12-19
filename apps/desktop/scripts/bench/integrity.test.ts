@@ -77,12 +77,18 @@ test("probe checkpoints retain scored answers, skip outages and never cross game
   t.after(() => rmSync(dir, { recursive: true }))
   const path = checkpoint(join(dir, "out"), "example", 1)
   const stamp = { gameVersion: "0123456789ab", gameDirty: false }
-  const run = { pass: false, faults: ["wrong"], metered: { calls: 1 }, attempts: [{ step: 1, attempt: 0 }] }
+  const probe = { id: "example" }
+  const run = { id: probe.id, pass: false, faults: ["wrong"], metered: { calls: 1 }, attempts: [{ step: 1, attempt: 0 }], replies: [{}], ms: [10] }
   saveProbe(path, stamp, run)
-  assert.deepEqual(savedProbe(path, stamp), run)
-  assert.equal(savedProbe(path, { ...stamp, gameVersion: "other" }), undefined)
+  assert.deepEqual(savedProbe(path, stamp, probe), run)
+  assert.equal(savedProbe(path, { ...stamp, gameVersion: "other" }, probe), undefined)
+  assert.equal(savedProbe(path, stamp, { id: "other" }), undefined)
+  assert.equal(savedProbe(path, stamp, { ...probe, steps: [{}, {}], paired: true }), undefined)
+  assert.deepEqual(savedProbe(path, stamp, { ...probe, steps: [{}, {}] }), run)
+  saveProbe(path, stamp, { ...run, replies: [] })
+  assert.equal(savedProbe(path, stamp, probe), undefined)
   saveProbe(path, stamp, { ...run, faults: ["budget cap reached"] })
-  assert.equal(savedProbe(path, stamp), undefined)
+  assert.equal(savedProbe(path, stamp, probe), undefined)
 })
 
 test("a paired control still gets its second answer after two malformed replies", async () => {

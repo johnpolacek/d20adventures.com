@@ -47,8 +47,8 @@ const costs = planCosts(suite.plans)
 const known = jobs.flatMap(job => costs.get(job.plan) ?? [])
 const missing = [...new Set(jobs.filter(job => !costs.get(job.plan)).map(job => job.plan))]
 const probeStamp = { ...expected, gameDirty: resume && suite.id === "bench-v2" ? gameDirty() : undefined }
-const count = only === "plans" ? 0 : loadArraySuite<{ id: string; steps?: unknown[] }>("check-probes.json", parseSuite(suite.id)).reduce((n, p) => {
-  const needed = Array.from({ length: runs }, (_, i) => i).filter(i => !resume || !savedProbe(checkpoint(probesOut, p.id, i), probeStamp))
+const count = only === "plans" ? 0 : loadArraySuite<{ id: string; steps?: unknown[]; paired?: boolean }>("check-probes.json", parseSuite(suite.id)).reduce((n, p) => {
+  const needed = Array.from({ length: runs }, (_, i) => i).filter(i => !resume || !savedProbe(checkpoint(probesOut, p.id, i), probeStamp, p))
   return n + needed.length * (p.steps?.length ?? 1)
 }, 0)
 const unit = probeCost(effort)

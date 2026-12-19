@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
 import { basename, dirname, join } from "node:path"
-import { interrupted, planSeed, runStatus } from "@d20/bench/suite"
+import { planSeed, runStatus } from "@d20/bench/suite"
+import { completeAttempts } from "@d20/bench/proof"
 import type { Stamp } from "../run-stamp"
 
 export function finished(out: string, suite: string, job: { plan: string; run: number }, expected: Partial<Stamp>) {
@@ -26,11 +27,13 @@ export function checkpoint(path: string, id: string, repetition: number) {
   return join(path + ".runs", `${encodeURIComponent(id)}.${repetition}.json`)
 }
 
-export function savedProbe<T>(path: string, expected: Partial<Stamp>) {
+export function savedProbe<T>(path: string, expected: Partial<Stamp>, probe: { id: string; steps?: unknown[]; paired?: boolean }) {
   if (!existsSync(path) || !expected.gameVersion || expected.gameDirty) return
   const saved = JSON.parse(readFileSync(path, "utf8"))
   if (saved.stamp?.gameDirty || !Object.entries(expected).every(([k, v]) => saved.stamp?.[k] === v)) return
-  if (!saved.run?.metered || saved.run.faults.some(interrupted) || !saved.run.attempts?.length) return
+  const run = saved.run
+  if (!run?.metered || run.id !== probe.id || !Array.isArray(run.faults) || run.ms?.length !== run.attempts?.length ||
+      !completeAttempts(run, probe.steps?.length ?? 1, probe.paired)) return
   return saved.run as T
 }
 
