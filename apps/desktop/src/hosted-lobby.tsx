@@ -12,7 +12,7 @@ import {
 } from "@d20/gm-core/host/figures"
 import { served } from "@d20/stage/served"
 import { Heading } from "@d20/ui/typography/heading"
-import { useEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import { textShadow } from "@d20/ui/typography/styles"
 import { Button, buttonClassName, Option } from "@d20/ui/button"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@d20/ui/collapsible"
@@ -731,6 +731,8 @@ export function HostedLobby(props: {
   // Where guests choose first, the heroes nobody chose that go to AI. The rest are the host's.
   onStart: (ais?: string[]) => void
   onHome: () => void
+  // Host-only Game Master picker and Hosting settings shortcut.
+  gameMaster?: ReactNode
   // Dev builds only: lets the host switch between localhost and d20adventures.com from the lobby.
   devSite?: {
     otherLabel: string
@@ -792,6 +794,8 @@ export function HostedLobby(props: {
               {props.summary.title}
             </Heading>
           </div>
+
+          {props.gameMaster && <div className={wellClass}>{props.gameMaster}</div>}
 
           {hasInvite && (
             <div className={wellClass}>

@@ -43,6 +43,7 @@ import { partyOf } from "./carry"
 import { sendFeedback } from "./feedback"
 import type { FigureArt } from "./figures"
 import { FullscreenButton } from "./fullscreen"
+import { GameMasterPicker } from "./gm-picker"
 import { HeroCreator, type HeroIdea, type HeroMaking } from "./hero-creator"
 import { Home } from "./home"
 import { hostedArt, hostedFigures, hostedPending, hostedSave, hostedWork, myHeroIds, useHostedSuggest } from "./hosted"
@@ -71,7 +72,18 @@ export function DesktopGame() {
   const [journal, setJournal] = useState<JournalData | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [providers, setProviders] = useState<string[]>([])
-  const [provider, setProvider] = useState("claude")
+  const [provider, setProvider] = useState(() => {
+    try {
+      return localStorage.getItem("gm-provider") || "claude"
+    } catch {
+      return "claude"
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem("gm-provider", provider)
+    } catch {}
+  }, [provider])
   // Per-provider model picked for the GM (Claude alias or Antigravity slug). Kept between launches.
   const [pickedModels, setPickedModels] = useState<Record<string, string>>(() => {
     try {
@@ -104,7 +116,12 @@ export function DesktopGame() {
   const pickedModel = providerOptions?.length && rawPickedModel && !providerOptions.some((o) => o.value === rawPickedModel) ? undefined : rawPickedModel
   const pickGm = (p: string, model?: string) => {
     setProvider(p)
-    if (model) setPickedModels((cur) => ({ ...cur, [p]: model }))
+    setPickedModels((cur) => {
+      const next = { ...cur }
+      if (model) next[p] = model
+      else delete next[p]
+      return next
+    })
   }
   const askedModels = useRef(new Set<string>())
   useEffect(() => {
@@ -157,7 +174,13 @@ export function DesktopGame() {
   const [error, setError] = useState<string | null>(null)
   // Explicit user route behind account/boot resolution (AppRoute: booting | gate | menu | setup | local_play | hosted).
   const [userRoute, setUserRoute] = useState<UserRoute>({ kind: "menu", page: "home" })
-  const navigate = (page: Page | "home") => setUserRoute({ kind: "menu", page })
+  const [returnRoute, setReturnRoute] = useState<{ kind: "local_play" } | { kind: "hosted"; adventureId: string } | null>(null)
+  const returnRouteRef = useRef(returnRoute)
+  returnRouteRef.current = returnRoute
+  const navigate = (page: Page | "home") => {
+    setReturnRoute(null)
+    setUserRoute({ kind: "menu", page })
+  }
   const chosen = adventures.find((a) => a.id === adventure)
   const [stageState, setStageState] = useState<{ waiting: boolean; progress: number | null; error: string | null }>({ waiting: false, progress: null, error: null })
   const stageError = stageState.error
@@ -218,6 +241,7 @@ export function DesktopGame() {
       setHosted(null)
       setHostedList([])
       setWorker(null)
+      setReturnRoute(null)
       setUserRoute((cur) => (cur.kind === "hosted" ? { kind: "menu", page: "adventures" } : cur))
     },
   })
@@ -236,6 +260,7 @@ export function DesktopGame() {
   useEffect(() => {
     if (acct.gated) {
       setHosted(null)
+      setReturnRoute(null)
       setUserRoute({ kind: "menu", page: "home" })
     }
   }, [acct.gated])
@@ -548,8 +573,47 @@ export function DesktopGame() {
   })
   const goHome = () => {
     setHosted(null)
+    setReturnRoute(null)
     setUserRoute({ kind: "menu", page: "home" })
   }
+  const openHostingFromGame = () => {
+    if (route.kind === "hosted") setReturnRoute({ kind: "hosted", adventureId: route.adventureId })
+    else if (route.kind === "local_play") setReturnRoute({ kind: "local_play" })
+    setUserRoute({ kind: "menu", page: "hosting" })
+  }
+  const returnToGame = () => {
+    const dest = returnRoute
+    setReturnRoute(null)
+    if (dest) setUserRoute(dest)
+  }
+  const [switchingGm, setSwitchingGm] = useState(false)
+  const switchGm = async (nextProvider: string, nextModel?: string) => {
+    pickGm(nextProvider, nextModel)
+    setError(null)
+    setSwitchingGm(true)
+    try {
+      const hostedId =
+        hosting ??
+        (returnRoute?.kind === "hosted"
+          ? returnRoute.adventureId
+          : worker?.adventureId && worker.event?.type !== "stopped"
+            ? worker.adventureId
+            : null)
+      if (hostedId) {
+        await hostStart(hostedId, nextProvider, nextModel).catch((e) => setError(String(e)))
+        if (hosting) pollRef.current?.wake()
+      }
+      if (!hosting && returnRoute?.kind !== "hosted" && save) {
+        await invoke({ kind: "setProvider", provider: nextProvider as "claude", ...(nextModel ? { model: nextModel } : {}) }, "quiet")
+      }
+    } finally {
+      setSwitchingGm(false)
+    }
+  }
+  const activeStageProvider = !hosting && save ? save.provider : provider
+  const activeStageModel = !hosting && save ? save.model : pickedModel
+  const hostingPageProvider = returnRoute?.kind === "local_play" && save ? save.provider : provider
+  const hostingPageModel = returnRoute?.kind === "local_play" && save ? save.model : pickedModel
   // Where the story goes after a finished local adventure: the next adventure's party setup, with its heroes.
   const nextId = !hosting && save?.adventure.status === "completed" ? adventures.find((a) => a.id === save.adventure.planId)?.next : null
   const nextUp = nextId ? (adventures.find((a) => a.id === nextId) ?? locked.find((a) => a.id === nextId)) : undefined
@@ -598,6 +662,12 @@ export function DesktopGame() {
   useHostedVoice(hosting, hostedView?.turns[0])
   // Escape steps back: party setup to Adventures, a page to the title screen, then into play.
   const onEscape = useCallback(() => {
+    if (routeRef.current.kind === "menu" && routeRef.current.page === "hosting" && returnRouteRef.current) {
+      const dest = returnRouteRef.current
+      setReturnRoute(null)
+      setUserRoute(dest)
+      return
+    }
     const next = escapeUserRoute(routeRef.current, Boolean(saveRef.current))
     if (next) setUserRoute(next)
   }, [])
@@ -652,6 +722,19 @@ export function DesktopGame() {
           )}
           <FullscreenButton />
         </div>
+      }
+      hostSettings={
+        <GameMasterPicker
+          variant="scene"
+          providers={providers}
+          models={models}
+          provider={activeStageProvider}
+          pickedModel={activeStageModel}
+          disabled={switchingGm}
+          status={hosting ? gmLabel : undefined}
+          onProvider={(p, m) => void switchGm(p, m)}
+          onOpenHosting={openHostingFromGame}
+        />
       }
       feedbackGate={acct.state && acct.state.linked !== true ? <FeedbackLink account={acct} /> : undefined}
       onFeedback={hosting ? (draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "host" } }) : sendFeedback}
@@ -849,6 +932,17 @@ export function DesktopGame() {
             onSaveFalKey={saveFalKey}
             onStart={(ais) => void act(() => host({ kind: "hostStart", adventureId: hosting, ais }))}
             onHome={goHome}
+            gameMaster={
+              <GameMasterPicker
+                providers={providers}
+                models={models}
+                provider={provider}
+                pickedModel={pickedModel}
+                disabled={switchingGm}
+                onProvider={(p, m) => void switchGm(p, m)}
+                onOpenHosting={openHostingFromGame}
+              />
+            }
             devSite={
               acct.canSwitchSite
                 ? {
@@ -948,6 +1042,23 @@ export function DesktopGame() {
                     {screen === "hosting" && (
                       <HostingPage
                         providers={providers}
+                        models={models}
+                        provider={hostingPageProvider}
+                        pickedModel={hostingPageModel}
+                        onProvider={(p, m) => void switchGm(p, m)}
+                        returnToGame={
+                          returnRoute
+                            ? {
+                                label:
+                                  returnRoute.kind === "hosted"
+                                    ? hosted && !hosted.turn
+                                      ? "Back to lobby"
+                                      : "Back to table"
+                                    : "Back to adventure",
+                                onReturn: returnToGame,
+                              }
+                            : undefined
+                        }
                         capabilities={capabilities}
                         openaiConfig={openaiConfig}
                         onSaveOpenAiConfig={saveOpenAi}

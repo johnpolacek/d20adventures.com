@@ -1215,7 +1215,7 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "RotateCw", Icon: PenRotateCw, where: ["Site"] },
   { name: "Save", Icon: PenSave, where: ["Site"] },
   { name: "ScrollText", Icon: PenScrollText, where: ["Site", "Shared"] },
-  { name: "Search", Icon: PenSearch, where: ["Site", "Shared", "Dev"] },
+  { name: "Search", Icon: PenSearch, where: ["Site", "App", "Shared", "Dev"] },
   { name: "Shield", Icon: PenShield, where: ["Site", "App", "Shared", "Dev"] },
   { name: "ShieldAlert", Icon: PenShieldAlert, where: ["Site", "Shared"] },
   { name: "ShieldCheck", Icon: PenShieldCheck, where: ["Site", "Shared"] },

@@ -174,6 +174,14 @@ export const commandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("loadCheckpoint"), id: z.string().min(1).max(100) }),
   z.object({ kind: z.literal("rewindToTurn"), turnId: z.string().min(1).max(100) }),
   z.object({ kind: z.literal("deleteCheckpoint"), id: z.string().min(1).max(100) }),
+  // Switches the GM provider/model on the active local save. Zero LLM calls.
+  z
+    .object({
+      kind: z.literal("setProvider"),
+      provider: z.enum(desktopProviders),
+      model: gmModelSchema,
+    })
+    .superRefine(checkProviderModel),
 ])
 export type GameCommand = z.infer<typeof commandSchema>
 
@@ -347,6 +355,10 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
     }
     if (command.kind === "deleteCheckpoint") {
       store.deleteCheckpoint(command.id)
+      return store.state
+    }
+    if (command.kind === "setProvider") {
+      store.setProvider(command.provider, command.model)
       return store.state
     }
     if (command.kind === "start") {

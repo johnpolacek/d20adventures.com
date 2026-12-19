@@ -17,23 +17,11 @@ import type { GmModel } from "./bridge"
 import { joinAs, openingParty, type Seat, seatCreated } from "./carry"
 import { CharacterArtButton } from "./character-art"
 import { type FigureArt, STOCK_FIGURES } from "./figures"
+import { GameMasterPicker } from "./gm-picker"
 import { useLeaving } from "@d20/ui/leaving"
 import { portraitFor } from "./scenes"
 
 type Pick = { id: string; name: string; race: string; archetype: string; portrait?: string; hero?: Hero }
-// The small controls over a roster hero's card.
-// A text-only control: the quiet way out beside the main action.
-// A CLI or local/HTTP provider by name, until its model is known and when it will not say.
-const CLI: Record<string, string> = {
-  claude: "Claude",
-  codex: "Codex",
-  grok: "Grok",
-  antigravity: "Antigravity",
-  opencode: "OpenCode",
-  lmstudio: "LM Studio",
-  ollama: "Ollama",
-  openai: "OpenAI-Compatible",
-}
 // An adventure for sale that this app cannot play yet. Owned ones are downloading, or failed to.
 export type Locked = CatalogInfo & { owned: boolean; failed: boolean }
 
@@ -550,7 +538,7 @@ export function NewGame(props: {
             <StageLoading progress={props.stageProgress ?? null} className="bg-black px-3" />
           </Presence>
         </div>
-        <GameMaster providers={props.providers} models={props.models} provider={props.provider} pickedModel={props.pickedModel} onProvider={props.onProvider} />
+        <GameMasterPicker providers={props.providers} models={props.models} provider={props.provider} pickedModel={props.pickedModel} onProvider={props.onProvider} />
         {!hosting && <DifficultyPicker difficulty={difficulty} onDifficulty={setDifficulty} />}
         <Presence show={open > 0} motion="fade">
           <CharacterArtButton
@@ -744,69 +732,6 @@ function DifficultyPicker(props: { difficulty: DifficultyMode; onDifficulty: (mo
           </fieldset>
         </DialogContent>
       </Dialog>
-    </div>
-  )
-}
-
-// Which CLI or endpoint runs the GM, each named by the model it runs and its effort. Providers that expose model
-// options list each model they offer. One choice is stated, not chosen.
-function GameMaster(props: { providers: string[]; models: Record<string, GmModel>; provider: string; pickedModel?: string; onProvider: (p: string, model?: string) => void }) {
-  const [open, setOpen] = useState(false)
-  if (!props.providers.length) return null
-  type Choice = { key: string; provider: string; model?: string; name: string; effort?: string; source?: string }
-  const choices = props.providers.flatMap((p): Choice[] => {
-    const effort = props.models[p]?.effort
-    const source = props.models[p]?.source
-    const options = props.models[p]?.options
-    if (options?.length) return options.map((o) => ({ key: `${p}:${o.value}`, provider: p, model: o.value, name: o.name, effort, source }))
-    return [{ key: p, provider: p, model: undefined, name: props.models[p]?.name ?? CLI[p] ?? p, effort, source }]
-  })
-  // Before a pick, a provider with options defaults to the model its CLI reports as active/default.
-  const providerDefault = props.models[props.provider]?.options?.find((o) => o.name === props.models[props.provider]?.name)?.value
-  const current = choices.find((c) => c.provider === props.provider && (!c.model || c.model === (props.pickedModel ?? providerDefault))) ?? choices.find((c) => c.provider === props.provider)
-  const line = (c: Choice) => (
-    <>
-      <span className="truncate">{c.name}</span>
-      {c.effort && <span className="shrink-0 text-sm text-white/60">{c.effort} effort</span>}
-      {(c.provider === "opencode" || c.provider === "lmstudio" || c.provider === "ollama" || c.provider === "openai") && c.model && (
-        <span className="ml-auto shrink-0 font-mono text-3xs uppercase tracking-label text-white/50">{c.source ?? CLI[c.provider]}</span>
-      )}
-    </>
-  )
-  return (
-    <div className="flex items-center gap-3">
-      <span className={siteLabel}>Game Master</span>
-      {choices.length === 1 ? (
-        <span className="text-base">{choices[0].name}</span>
-      ) : (
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger aria-label="Game Master" className={buttonClassName("outline", "sm", "h-auto gap-2 py-2 text-base shadow-none")}>
-            {current?.name ?? "Choose"}
-          </DialogTrigger>
-          <DialogContent className="max-h-[84vh] overflow-y-auto sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Game Master</DialogTitle>
-              <DialogDescription>The AI that runs this adventure: it tells the story and plays everyone else.</DialogDescription>
-            </DialogHeader>
-            <fieldset className="grid gap-1.5" aria-label="Game Master">
-              {choices.map((c) => (
-                <Option
-                  key={c.key}
-                  active={c.key === current?.key}
-                  aria-pressed={c.key === current?.key}
-                  className="flex items-baseline justify-start gap-2 px-3 py-2 text-left text-base"
-                  onClick={() => {
-                    props.onProvider(c.provider, c.model)
-                    setOpen(false)
-                  }}
-                >
-                  {line(c)}
-                </Option>
-              ))}
-            </fieldset>
-          </DialogContent>
-        </Dialog>
-      )}
     </div>
   )
 }

@@ -246,6 +246,8 @@ export function StagePlay(props: {
   // Header buttons before Journal and Scene settings, and after them.
   actions?: ReactNode
   trailingActions?: ReactNode
+  // Host-only controls shown inside Scene Settings (e.g. switching the local or hosted GM provider/model).
+  hostSettings?: ReactNode
   // Each resolves to whether the action was accepted.
   onReply: (turnId: string, characterId: string, text: string, target?: ReplyTarget) => Promise<boolean>
   // Ends a hero's turn with no reply. Without it the card has no Skip button.
@@ -3184,8 +3186,9 @@ export function StagePlay(props: {
             )}
           </Presence>
           <Presence show={on && open === "settings"} motion="drop" asChild>
-            <section className={`${panel} absolute right-10 top-24 z-panel w-72 p-6`}>
-              <Heading variant="h2" className="mb-4">Scene Settings</Heading>
+            <section className={`${panel} absolute right-10 top-24 z-panel max-h-[calc(100vh-7rem)] w-80 overflow-y-auto p-6`}>
+              <Heading variant="h3" as="h2" className="mb-4 whitespace-nowrap">Scene Settings</Heading>
+              {props.hostSettings}
               <Heading variant="h6" as="h3" className="mb-2 text-muted-foreground">Story</Heading>
               <div className="mb-4 flex gap-2">
                 <Pill active={!auto} onClick={() => setAuto(false)}>

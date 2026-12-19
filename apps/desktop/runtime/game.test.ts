@@ -453,3 +453,37 @@ test("overlapping commands isolate inferenceFailure per invocation", async () =>
     cleanup()
   }
 })
+test("setProvider switches the active save's GM provider and model without LLM calls", async () => {
+  const { store, path, cleanup } = setup()
+  try {
+    const unused = async () => {
+      throw new Error("should not call LLM")
+    }
+    const run = game(store, packs, { generateText: unused, generateObject: unused })
+    await assert.rejects(() => run({ kind: "setProvider", provider: "codex" }), /No adventure is saved/)
+
+    await run({ kind: "start", provider: "claude", model: "opus" })
+    assert.equal(store.state!.provider, "claude")
+    assert.equal(store.state!.model, "opus")
+
+    await run({ kind: "setProvider", provider: "ollama", model: "qwen3:14b" })
+    assert.equal(store.state!.provider, "ollama")
+    assert.equal(store.state!.model, "qwen3:14b")
+
+    // Switching to a provider without an explicit model clears the previous model override.
+    await run({ kind: "setProvider", provider: "codex" })
+    assert.equal(store.state!.provider, "codex")
+    assert.equal(store.state!.model, undefined)
+
+    // Persisted in SQLite across reopen.
+    const reopened = new LocalStore(path)
+    assert.equal(reopened.state!.provider, "codex")
+    assert.equal(reopened.state!.model, undefined)
+    reopened.db.close()
+
+    // Invalid model slug for a strict provider is rejected.
+    await assert.rejects(() => run({ kind: "setProvider", provider: "claude", model: "bad/model:slug" }))
+  } finally {
+    cleanup()
+  }
+})

@@ -173,6 +173,13 @@ export class LocalStore implements Store, Roster {
   save() {
     this.db.prepare("INSERT OR REPLACE INTO save VALUES(1, ?)").run(JSON.stringify(this.state))
   }
+  setProvider(provider: string, model?: string) {
+    if (!this.state) throw new Error("No adventure is saved.")
+    this.state.provider = provider
+    if (model) this.state.model = model
+    else delete this.state.model
+    this.save()
+  }
   // Starting over: the current adventure moves to the archive in the same transaction that saves the new one.
   replace(next: Save) {
     this.db.exec("BEGIN IMMEDIATE")

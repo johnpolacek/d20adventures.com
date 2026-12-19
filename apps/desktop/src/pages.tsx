@@ -17,7 +17,8 @@ import type { HostedSummary } from "../../../lib/host/server"
 import type { AdventureInfo } from "../runtime/game"
 import type { Hero } from "../runtime/heroes"
 import type { SaveSummary } from "../runtime/store"
-import type { HttpProviderTestResult, OpenAiConfigInfo } from "./bridge"
+import type { GmModel, HttpProviderTestResult, OpenAiConfigInfo } from "./bridge"
+import { GameMasterPicker } from "./gm-picker"
 import { PROD_SITE_URL, siteHostLabel } from "./site"
 import { type FigureArt, STOCK_FIGURES } from "./figures"
 import { fittingModel, gpuMemory, LOCAL_GM_TIERS } from "./gpu-memory"
@@ -779,6 +780,11 @@ function validateEndpointDraftUrl(raw: string): string | null {
 
 export function HostingPage(props: {
   providers?: string[]
+  models?: Record<string, GmModel>
+  provider?: string
+  pickedModel?: string
+  onProvider?: (p: string, model?: string) => void
+  returnToGame?: { label: string; onReturn: () => void }
   capabilities?: HostFigureCapabilities | null
   openaiConfig?: OpenAiConfigInfo | null
   onSaveOpenAiConfig?: (baseUrl: string, apiKey?: string, model?: string) => Promise<void>
@@ -942,6 +948,32 @@ export function HostingPage(props: {
   }
   return (
     <PageShell title="Hosting">
+      {props.returnToGame && (
+        <div className="mx-auto mb-6 flex max-w-3xl justify-center">
+          <Button variant="primary" size="sm" type="button" onClick={props.returnToGame.onReturn}>
+            {props.returnToGame.label}
+          </Button>
+        </div>
+      )}
+      {props.onProvider && props.provider && (
+        <section className="mx-auto mb-10 max-w-3xl">
+          <SectionDivider>Game Master</SectionDivider>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/55 p-5">
+            <div className="min-w-0">
+              <GameMasterPicker
+                providers={props.providers ?? []}
+                models={props.models ?? {}}
+                provider={props.provider}
+                pickedModel={props.pickedModel}
+                onProvider={props.onProvider}
+              />
+              <p className="mt-2 font-sans text-xs text-white/60">
+                Switch anytime — your active adventure or hosted table immediately uses the selected Game Master.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
       {props.site && (
         <section className="mx-auto mb-10 max-w-3xl">
           <SectionDivider>Website (Dev)</SectionDivider>
