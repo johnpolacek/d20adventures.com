@@ -203,13 +203,13 @@ export function organizeGmChoices(
   const bestOverall = fastSmart[0] ?? balancedInstalled[0] ?? pool[0]
   if (bestOverall) {
     if (fastSmart.length > 0) {
-      take(bestOverall, "Best Overall", "Top GM intelligence with fast turns")
+      take(bestOverall, "Best Overall", "Top intelligence & fast turns")
     } else if (balancedInstalled.length > 0) {
-      take(bestOverall, "Best Overall", "Strongest balance of quality and speed installed")
+      take(bestOverall, "Best Overall", "Best balance of quality & speed")
     } else if (bestOverall.bench.score >= 90 && isSlowGm(bestOverall.bench)) {
-      take(bestOverall, "Highest Score", "Top D20 Bench score, with slower turns")
+      take(bestOverall, "Highest Score", "Top bench score, slower turns")
     } else {
-      take(bestOverall, "Best Installed", "Highest D20 Bench score available here")
+      take(bestOverall, "Best Installed", "Highest D20 Bench score here")
     }
   }
 
@@ -229,14 +229,14 @@ export function organizeGmChoices(
       .sort((a, b) => a.bench.medianSec - b.bench.medianSec || b.bench.score - a.bench.score)[0]
     if (fastBalanced) {
       const faster = fastBalanced.bench.medianSec < bestOverall.bench.medianSec - 0.3
-      take(fastBalanced, "Fast & Balanced", faster ? "Fastest top-tier turns at lower cost" : "Strong GM quality at lower cost")
+      take(fastBalanced, "Fast & Balanced", faster ? "Fastest turns at lower cost" : "Strong GM quality at lower cost")
     }
   }
 
   // 3. Additional top-left frontier pick (score >= 88 and <= 6s, e.g. Gemini Helium beside Claude).
   const fastFrontier = pool.find((c) => !pickedIds.has(c.bench.id) && c.bench.score >= 88 && c.bench.medianSec <= 6)
   if (fastFrontier) {
-    take(fastFrontier, "Fast & Smart", "High GM intelligence with snappy turns")
+    take(fastFrontier, "Fast & Smart", "High intelligence & snappy turns")
   }
 
   // 4. Best Value: low-cost powerhouse (score >= 80, <= 2¢/task, <= 10s).
@@ -251,7 +251,7 @@ export function organizeGmChoices(
       return bEff - aEff || a.bench.medianSec - b.bench.medianSec
     })
   if (valueCandidates[0]) {
-    take(valueCandidates[0], "Best Value", "Strong GM score at a fraction of the cost")
+    take(valueCandidates[0], "Best Value", "Strong GM at a fraction of the cost")
   }
 
   // 5. Highest Score: surface a slower #1 intelligence leader (e.g. Grok 4.7 or Gemini 4 Neon) if it beats Best Overall by >= 1.5 pts.
@@ -261,7 +261,7 @@ export function organizeGmChoices(
       take(
         highestScore,
         "Highest Score",
-        isSlowGm(highestScore.bench) ? "Top D20 Bench score, with slower turns" : "Highest D20 Bench score installed"
+        isSlowGm(highestScore.bench) ? "Top bench score, slower turns" : "Highest D20 Bench score here"
       )
     }
   }

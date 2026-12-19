@@ -103,7 +103,7 @@ function providerMeta(choice: GmChoice): string {
 
 function BenchColumnsHeader() {
   return (
-    <div className={cn(STATS_GRID, "pr-1 font-mono text-4xs uppercase tracking-label text-white/45")}>
+    <div className={cn(STATS_GRID, "pr-3.5 font-mono text-4xs uppercase tracking-label text-white/45")}>
       <Tip label="GM Intelligence (0–100) on D20 Bench: 5E rules rulings and full playthroughs.">
         <span className="cursor-help justify-self-end border-b border-dotted border-white/25">Score</span>
       </Tip>
@@ -164,9 +164,8 @@ function RecommendedRow({ choice, active, onSelect }: { choice: OrganizedChoice;
             </span>
           )}
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs leading-snug">
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-sans text-2xs leading-snug">
           {choice.reason && <span className="text-white/70">{choice.reason}</span>}
-          {choice.reason && <span aria-hidden="true" className="text-white/30">·</span>}
           <span className="text-white/45">{providerMeta(choice)}</span>
         </div>
       </div>
@@ -326,7 +325,7 @@ export function GameMasterPicker(props: {
   }
 
   const dialogContent = (
-    <DialogContent className="flex max-h-[84vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+    <DialogContent className="flex max-h-[84vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
       <DialogHeader className="border-b border-white/10 px-6 pt-6 pb-4">
         <DialogTitle>Game Master</DialogTitle>
         <DialogDescription>The AI that runs this adventure: it tells the story and plays everyone else.</DialogDescription>
