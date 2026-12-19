@@ -6,7 +6,7 @@ Steps marked **Person step** are theirs alone. At each one, stop, tell them what
 
 ## 1. Agree on the game
 
-Ask how many friends will play and which adventure, unless they said. Seats count every hero: each friend's, the host's if the host plays, and any the AI plays. The host can also just watch.
+Ask whether they want to play solo or with friends (and how many), and which adventure, unless they said. Seats count every hero: each friend's, the host's if the host plays, and any the AI plays. The host can also just watch.
 
 - The Midnight Summons: 1 hero. Solo, or one friend plays and the host watches.
 - The Road to Kordavos: 1 to 4 heroes.

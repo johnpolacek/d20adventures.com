@@ -90,12 +90,10 @@ Tell me about D20 Adventures and explain how it works.
 Read https://d20adventures.com/about and the README at https://github.com/johnpolacek/d20adventures.com. Explain what the game is, how the AI Game Master runs it, what adventures there are, and how playing solo differs from playing with friends. Then answer my questions.
 ```
 
-To run an adventure on your own computer, solo or with friends:
+To host an adventure on your own computer, solo or with friends:
 
 ```prompt Play
-Help me run an adventure in D20 Adventures on this computer.
-
-Follow https://d20adventures.com/host.md. Fetch the raw file so you read all of it. First ask whether I want to play solo or host friends who join from their browser.
+Help me host an adventure from D20 Adventures on this computer. Fetch and read: https://d20adventures.com/host.md
 ```
 
 

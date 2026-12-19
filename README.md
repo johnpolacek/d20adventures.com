@@ -9,9 +9,7 @@ Paste one of these into Claude Code, Codex or another coding agent.
 Host your own game on your computer with the desktop app, by yourself or with friends who join from the web:
 
 ```text
-Help me host my own game in D20 Adventures on this computer. I can play by myself or with friends who join from the web.
-
-Follow https://d20adventures.com/host.md. Fetch the raw file so you read all of it.
+Help me host an adventure from D20 Adventures on this computer. Fetch and read: https://d20adventures.com/host.md
 ```
 
 Set up local development:
