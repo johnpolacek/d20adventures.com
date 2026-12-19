@@ -84,7 +84,7 @@ export function roadDeparture(turns: readonly { encounterId: string; order: numb
   const path = (id: string) => votes.get(id) === "row" ? "river" : votes.get(id)
   const route = path(voters[0]?.id)
   if ((route !== "gate" && route !== "river") || !voters.every(c => path(c.id) === route)) {
-    return { next: CROSSING, beats: rounds.length === 3 ? [{ kind: "narration", by: { step: "round" }, text: "Which way will you go together, up the road or down to the ferry?" } as StoryBeat] : [] }
+    return { next: CROSSING, beats: rounds.length === 3 ? [{ kind: "narration", by: { step: "round" }, text: "Are you ready to walk on together?" } as StoryBeat] : [] }
   }
   if (route === "gate") return { next: "the-gates-ahead", beats: [] }
   // A party that can pay settles one fare at departure, in order of their offers.

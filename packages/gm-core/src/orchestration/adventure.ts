@@ -281,7 +281,7 @@ export function createAdventure(ports: GmPorts) {
       }) : visibleStory),
       ...(refused || paidReading(roadAction) ? [{
         kind: "feature" as const, by, character: characterId, name: "Card reading",
-        text: refused ? "There is not enough silver for a reading. Both paths are open." : characterPerformingAction.name + " pays Borina one silver piece.",
+        text: refused ? "There is not enough silver for a reading." : characterPerformingAction.name + " pays Borina one silver piece.",
       }] : []),
     ]
     // With `playerDeath: false` (or Story difficulty) a blow the hero draws as they move leaves them Stable instead of dead.

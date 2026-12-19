@@ -37,7 +37,13 @@ function main() {
   const exits = (id: string) => artifacts.encounters[id].transitions.map(t => t.toEncounterId).sort()
   assert.deepEqual(exits("well-met"), ["the-fortune-teller"])
   assert.deepEqual(exits("the-fortune-teller"), ["the-gates-ahead", "the-river-approach"])
-  assert.deepEqual(artifacts.encounters["the-fortune-teller"].hotspots?.filter(h => h.kind === "exit").map(h => h.to).sort(), exits("the-fortune-teller"))
+  const oak = artifacts.encounters["the-fortune-teller"]
+  assert.deepEqual(oak.hotspots?.filter(h => h.kind === "exit").map(h => h.to), ["the-gates-ahead"])
+  const publicText = [artifacts.manifest.premise, ...["well-met", "the-fortune-teller"].flatMap(id => {
+    const scene = artifacts.encounters[id]
+    return [scene.sections.intro, scene.objective, JSON.stringify(scene.hotspots)]
+  })].join(" ")
+  assert.doesNotMatch(publicText, /ferr(?:y|yman)|reed path|reedPath|river trail|bootprints|\boar\b|both paths|second exit/i)
   assert.equal(isLocalWikiFinalEncounter(artifacts, "the-river-approach"), true)
   assert.equal(isLocalWikiFinalEncounter(artifacts, "the-gates-ahead"), true)
   assert.equal(isLocalWikiFinalEncounter(artifacts, "well-met"), false)

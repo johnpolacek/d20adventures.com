@@ -481,7 +481,6 @@
   "places": [
     { "id": "farVerge", "label": "the far side of the road", "x": 3.6, "z": -2 },
     { "id": "giant", "label": "the great tree", "x": -6, "z": 3.4 },
-    { "id": "reedPath", "label": "the reed path to the river ferry", "x": -5.7, "z": 2.45 },
     { "id": "roadAhead", "label": "the road on to Kordavos", "x": 1, "z": -24 },
     { "id": "roadBack", "label": "the road back", "x": 0.6, "z": 22 },
     { "id": "table", "label": "Borina's table", "x": -4.1, "z": -1.6 }

@@ -62,7 +62,7 @@ Travellers from across the Realm of Myr travel to the March of Davos, seeking th
 
 ## Premise
 
-This is a prelude. The heroes meet on the Marquis Road, three miles from Kordavos, and hear something of the city before they choose between the South Gate and the ferry. There is no fight on the road and nothing here is meant to harm them. Its people are good company and know only what any traveller hears.
+This is a prelude. The heroes meet on the Marquis Road, three miles from Kordavos, and hear something of the city as they walk toward the South Gate. There is no fight on the road and nothing here is meant to harm them. Its people are good company and know only what any traveller hears.
 
 The heroes travel alone, each on their own business, and have never met. They do not know each other's names, errands or pasts, only what they can see of each other on the road. That changes only as the story shows them talking, introducing themselves or hearing a name said aloud.
 

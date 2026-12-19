@@ -1,3 +1,4 @@
+import { activeVariants } from "@d20/gm-core/story/world-state"
 import { questJournal } from "@d20/gm-core/story/journal-book"
 import assert from "node:assert/strict"
 import { mkdtempSync, readFileSync, rmSync } from "node:fs"
@@ -56,6 +57,9 @@ test("every Road to Kordavos encounter has a 3D scene, created heroes take the t
     if (!where[encounter.id]) continue
     const floor = await encounterFloor(encounter.id)
     assert.ok(floor, encounter.id)
+    if (encounter.id === "the-fortune-teller") {
+      assert.doesNotMatch(JSON.stringify(floor.places), /reedPath|ferry|river trail/i)
+    }
     const placed: { id: string; type?: string; name: string; position?: { x: number; y: number } }[] = placeCharacters(characters, floor)
     assert.ok(
       placed.every((c) => c.position),
@@ -195,7 +199,7 @@ test("Road to Kordavos runs exploration Open Spotlight with clickable hotspots, 
     assert.equal(store.current().mode, "exploration")
     assert.deepEqual(
       (store.current().hotspots ?? []).map((h) => h.id),
-      ["table", "giant", "roadAhead", "reedPath"]
+      ["table", "giant", "roadAhead"]
     )
 
     // 3. Attacking in an exploration scene snaps into combat and preserves the other PCs' Round 1 turns.
@@ -259,7 +263,7 @@ for (const route of ["gate", "river"] as const) {
       store.state!.adventure.partyName = "The Stargazers"
       await finish()
       assert.equal(store.current().encounterId, "the-fortune-teller")
-      assert.deepEqual(store.current().hotspots?.filter(h => h.kind === "exit").map(h => h.id), ["roadAhead", "reedPath"])
+      assert.deepEqual(store.current().hotspots?.filter(h => h.kind === "exit").map(h => h.id), ["roadAhead"])
       // A mistaken GM suggestion must never cut a reading short or choose the route.
       destination = route === "gate" ? "the-river-approach" : "the-gates-ahead"
       assert.ok(store.current().story.some(b => b.kind === "action" && b.actor === borina && b.gesture === "beckon"))
@@ -285,8 +289,9 @@ for (const route of ["gate", "river"] as const) {
         await advance()
         assert.equal(store.current().encounterId, "the-fortune-teller")
       }
-      choice = route === "gate" ? "gate" : "stay"
-      await play({ kind: "reply", turnId: store.current()._id, characterId: lyra, text: route === "gate" ? "I walk up to the gate." : "Follow the reeds.", ...(route === "river" ? { target: { kind: "exit" as const, id: "reedPath", label: "Follow the reeds" } } : {}) })
+      assert.doesNotMatch(JSON.stringify(store.state!.turns.map(t => [t.story, t.hotspots])), /ferry|reedPath|both paths|bootprints|river trail/i)
+      choice = route
+      await play({ kind: "reply", turnId: store.current()._id, characterId: lyra, text: route === "gate" ? "I walk up to the gate." : "I follow the hidden track and take the boat." })
       await advance()
       const balance = route === "gate" ? 3 : purse - 30
       assert.equal(store.current().encounterId, route === "gate" ? "the-gates-ahead" : "the-river-approach")
@@ -301,6 +306,10 @@ for (const route of ["gate", "river"] as const) {
       assert.equal(store.state!.adventure.partyName, "The Stargazers")
       assert.equal(hero().sheet?.copper, balance)
       const welcome = packs["welcome-to-kordavos"]
+      assert.doesNotMatch(welcome.artifacts.manifest.premise ?? "", /ferry|eastern quay/i)
+      const festival = welcome.artifacts.encounters["the-harvest-festival"]
+      const notes = activeVariants(store.state!.adventure.worldState, festival.variants).gmNotes
+      assert.equal(notes.some(note => note.includes("eastern quay")), route === "river")
       const journal = questJournal(welcome, { turns: store.state!.turns, worldState: store.state!.adventure.worldState })
       assert.match(journal.objective?.text ?? "", route === "gate" ? /vouch/ : /quay/)
       assert.equal(welcome.artifacts.encounters[store.current().encounterId].landmarkId, route === "gate" ? "kordavos/south-gate" : "kordavos/river-pier")
@@ -325,14 +334,16 @@ test("every click in both solo plans reaches a live target before departure", as
       await game(store, packs, { generateText: unused, generateObject: unused })({
         kind: "start", provider: "antigravity", adventure: plan.adventure, party: [{ id: plan.hero, ai: false }],
       })
-      for (const [encounter, clicks] of Object.entries(plan.lines) as [string, { click: string; say?: string }[]][]) {
-        for (const { click, say } of clicks) {
+      for (const [encounter, clicks] of Object.entries(plan.lines) as [string, (string | { click: string; say?: string })[]][]) {
+        for (const step of clicks) {
+          const { click, say } = typeof step === "string" ? { click: undefined, say: step } : step
           const turn = store.current()
           assert.equal(turn.encounterId, encounter, id + " left too early for " + click)
           const spot = turn.hotspots?.find(h => h.id === click)
           const npc = turn.characters.find(c => c.type === "npc" && c.name === click)
           const target = spot ? { kind: spot.kind, id: spot.id, label: spot.label } : npc && { kind: "npc" as const, id: npc.id, label: npc.name }
-          assert.ok(target, click)
+          if (click) assert.ok(target, click)
+          else assert.equal(id, "road-river-clicks")
           const pay = click === "Borina Runetongue"
           const nextEncounterId = encounter === "well-met" && click === "roadAhead" ? "the-fortune-teller" : encounter
           const play = game(store, packs, {
@@ -343,8 +354,8 @@ test("every click in both solo plans reaches a live target before departure", as
               if ("actionType" in shape) return { object: schema.parse({ actionType: "skip", actionSummary: "Watches.", beats: [] }) }
               if ("met" in shape) return { object: schema.parse({ met: false }) }
               if ("check" in shape) {
-                assert.ok(prompt.includes('Player clicked on stage: ' + target.kind + ' "' + target.id + '"'))
-                return { object: schema.parse({ check: "none", fight: false, roadAction: pay ? id === "road-clicks" ? "reading" : "private-reading" : "stay" }) }
+                if (target) assert.ok(prompt.includes('Player clicked on stage: ' + target.kind + ' "' + target.id + '"'))
+                return { object: schema.parse({ check: "none", fight: false, roadAction: !target ? "river" : pay ? id === "road-clicks" ? "reading" : "private-reading" : "stay" }) }
               }
               if ("beats" in shape) return { object: schema.parse({ beats: [{ kind: "action", who: plan.hero, target: npc?.id, text: say ?? spot?.prompt ?? "Greets the merchant." }] }) }
               throw new Error("Unexpected model request " + Object.keys(shape).join(","))

@@ -34,7 +34,7 @@ hotspots:
     kind: "place"
     label: "Teamster"
     prompt: "Ask the teamster how to get into the city"
-    note: "The driver knows a path by the great oak where a ferryman takes a silver piece for the whole party. Tell it briefly in narration."
+    note: "The driver points up the Marquis Road to the South Gate and warns that the festival queue gets longer by the hour."
   - id: "roadAhead"
     kind: "exit"
     label: "Road to Kordavos"
@@ -85,7 +85,7 @@ variants:
         id: "cargo.path"
         equals: "kordavos-road"
     intro: "Having marched straight out of the woods onto the Marquis Road at sunrise, the pier survivors walk openly beside the shrine, watching every passing merchant banner for Blackthorn colors."
-    gmNotes: "The heroes who came from Covert Cargo marched straight out onto the Marquis Road at sunrise to investigate the docks. They have yet to choose how to enter the city. They arrive in good order and stride openly alongside Dmitri's caravan."
+    gmNotes: "The heroes who came from Covert Cargo marched straight out onto the Marquis Road at sunrise to investigate the docks. They arrive in good order and stride openly alongside Dmitri's caravan."
   - when:
       flag:
         id: "cargo.path"
@@ -127,7 +127,7 @@ variants:
 
 ## GM Notes
 
-This scene is where the heroes meet. Give them room to talk to each other, and to Dmitri, Elaraen and Sister Mira. No one here is in charge of them, and nothing here threatens them. The caravan walks on toward the city at an easy pace, and anyone may walk with it. Let one traveller answer at a time. The teamster answers only if approached, in narration. His ferry advice costs nothing.
+This scene is where the heroes meet. Give them room to talk to each other, and to Dmitri, Elaraen and Sister Mira. No one here is in charge of them, and nothing here threatens them. The caravan walks on toward the city at an easy pace, and anyone may walk with it. Let one traveller answer at a time. The teamster answers only if approached, in narration.
 
 **Between the heroes.** Each hero shows something the others can notice and ask about: Thalbern's river mud, Lyra's travel-worn book, Poppen's questions. Any other hero shows the detail their own paragraph in the intro gives. A hero with no paragraph in the intro is shown the first time the story turns to them, with one detail of how they look. When one hero asks another about themselves, leave the answer to that hero. Never answer for them. Heroes who came on together from the adventure before this one already walk together.
 

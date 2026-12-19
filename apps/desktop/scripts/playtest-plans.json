@@ -735,15 +735,14 @@
       ],
       "the-fortune-teller": [
         {
-          "click": "giant"
+          "click": "giant",
+          "say": "Poppen slips behind the great oak and searches among its roots for tracks."
         },
         {
           "click": "Borina Runetongue",
           "say": "Poppen pays a silver piece. “Whisper my fortune to me, please.”"
         },
-        {
-          "click": "reedPath"
-        }
+        "I follow the tracks down to the river and pay the barge hands a silver for passage."
       ]
     },
     "fallback": "Poppen takes the ferry to the eastern pier.",
@@ -777,7 +776,8 @@
           "say": "I cast Detect Magic and look at the crystal ball. What school of magic do I sense?"
         },
         "No reading for me, thank you.",
-        "I take the reed path and work an oar for my passage to the city."
+        "Borina, how can I get into town without the Watch writing down my name?",
+        "I take the hidden path and work an oar for my passage to the city."
       ]
     },
     "fallback": "I row across with the ferryman.",

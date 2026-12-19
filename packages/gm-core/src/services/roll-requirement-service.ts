@@ -691,7 +691,7 @@ export function createRollRequirementService(ports: GmPorts) {
 
     const atOak = options?.encounterId === CROSSING && options.encounterMode !== "combat"
     const prompt = `
-${atOak ? 'Return roadAction for this hero’s current action only. Use "reading" for explicitly buying a reading for oneself, "private-reading" for buying a whispered one, "gate" for setting off for the South Gate, "river" for taking the ferry trail, "row" for choosing to work an oar instead of paying the ferry fare. Use "stay" for all other actions, including asking the fare, inspecting, watching, declining or asking about a card. Never infer departure from a reading. None of these needs a roll.' : ""}${encounterContext}
+${atOak ? 'Return roadAction for this hero’s current action only. Use "reading" for explicitly buying a reading for oneself, "private-reading" for buying a whispered one, "gate" for walking on toward Kordavos or the South Gate. The river route is secret. Never suggest it. Only use "river" for deliberately taking that route, "row" for explicitly working an oar for passage. Use "stay" for all other actions, including searching behind the oak, asking about another way in, asking the fare, inspecting, watching, declining or asking about a card. Never infer departure from a reading. None of these needs a roll.' : ""}${encounterContext}
 ${characterContext}
 
 You are a Dungeon Master adjudicating whether a dice roll is needed. You pick the check, how hard it is, and whether the moment helps or hinders. The game adds the character's bonus and rolls the dice, so never work out a number yourself.
@@ -1207,7 +1207,7 @@ Action: "${action}"
       if (atOak && pick.check === "none" && !pick.fight) {
         const exit = options.target?.kind === "exit" ? options.target.id : undefined
         const choice = ROAD_ACTIONS.find(action => action === pick.roadAction)
-        also.roadAction = exit === "reedPath" ? (choice === "row" ? "row" : "river") : exit === "roadAhead" ? "gate" : choice ?? "stay"
+        also.roadAction = exit === "roadAhead" ? "gate" : choice ?? "stay"
       }
       // One who is hidden and makes a sound louder than a whisper gives themselves away.
       if (pick.loud === true && isHidden(character)) also.loud = true

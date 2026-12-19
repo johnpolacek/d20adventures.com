@@ -193,16 +193,6 @@ function busyRoad() {
   ]
   const objects: Obj[] = [
     ...giants.map(([x, z, h, girth]) => ({ type: "tree", at: [x, z], kind: "ancient", height: h, girth: girth * 0.85, lean: 3, footMoss: "rootMoss", near: true })),
-    // The track bends behind the oak. Two impressions per boot leave a gap at the arch.
-    { type: "trail", id: "ferry-track", points: [[-1.9, 3], [-5.6, 2.5], [-9.8, 3.1], [-14, 1], [-21, 0]], width: 1.05, material: "rut" },
-    ...Array.from({ length: 11 }, (_, i) => {
-      const x = -3.4 - i * 0.57
-      const z = 2.5 + (i % 2 ? 0.12 : -0.12) + Math.abs(x + 5.6) * 0.14
-      return [
-        { type: "box", at: [x, 0.032, z], yaw: 7, size: [0.15, 0.01, 0.098], material: "litterC" },
-        { type: "box", at: [x + 0.15, 0.032, z - 0.02], yaw: 7, size: [0.078, 0.01, 0.084], material: "litterC" },
-      ]
-    }).flat(),
     // Low, so she sits at it as in the painting, her arms on the carpet.
     { type: "fortuneTable", at: TABLE, yaw: 90, height: 0.56 },
     // The carpet she sits on, and a crate of her trinkets with a lantern hung on an iron pole by her shoulder.
@@ -328,7 +318,6 @@ function busyRoad() {
       },
       marks: {
         table: { at: [-4.1, -1.6], label: "Borina's table" },
-        reedPath: { at: [-5.7, 2.45], label: "the reed path to the river ferry" },
         roadAhead: { at: [1.0, -24], label: "the road on to Kordavos" },
         roadBack: { at: [0.6, 22], label: "the road back" },
         farVerge: { at: [3.6, -2], label: "the far side of the road" },
@@ -337,7 +326,6 @@ function busyRoad() {
       shots: {
         fortune: { position: [-2.6, 1.05, -1.65], target: [-5.6, 0.92, -1.6], fov: 42, label: "The fortune teller" },
         road: { position: [0.8, 1.7, 16], target: [0.4, 2.4, -40], fov: 55, label: "The road" },
-        reeds: { position: [-2.25, 1.45, 3.32], target: [-6.25, 0.14, 2.56], fov: 49, label: "Ferry trail" },
         ball: { position: [-3.6, 1.0, -1.75], target: [-5.2, 0.72, -1.6], fov: 40, label: "The crystal ball" },
       },
     })

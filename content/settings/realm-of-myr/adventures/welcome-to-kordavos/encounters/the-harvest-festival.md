@@ -13,6 +13,12 @@ landmark: "kordavos/harvest-square"
 roundBudget: 2
 mode: "exploration"
 lighting: "sunlight"
+variants:
+  - when:
+      flag:
+        id: "road.approach"
+        equals: "river-bank"
+    gmNotes: "This party arrived at the eastern quay. They never signed the gate book, owe no toll and have no obligation to the watch."
 hotspots:
   - id: "jewelStall"
     kind: "prop"
@@ -183,7 +189,7 @@ The Valkaran Harvest Festival fills the streets with stalls, jugglers and fire-e
 
 ## GM Notes
 
-- Companies registered at the gate answer to the watch for each other. A party from the eastern quay has no such obligation and owes no toll. This is their first free hour together. Let them learn about each other here: where each is from, what brought them to Kordavos, what they make of the city. A hero who has not heard another's name may ask it now.
+- Companies registered at the gate answer to the watch for each other. This is their first free hour together. Let them learn about each other here: where each is from, what brought them to Kordavos, what they make of the city. A hero who has not heard another's name may ask it now.
 - **Pace.** Two rounds. Keep the rounds short: the heroes lead, and the vendors answer.
 - **The vendors wait to be addressed.** Each vendor or performer acts only on a turn when a hero has spoken to them or come to their stall. Otherwise they skip the turn with nothing told. No vendor calls to the heroes unasked after the intro. No one repeats an offer, a riddle or a question, and no one asks a name they have already heard.
 - Use these talks to show the tension between the Valkaran natives and the Asterian Empire.
