@@ -43,7 +43,8 @@ import { partyOf } from "./carry"
 import { sendFeedback } from "./feedback"
 import type { FigureArt } from "./figures"
 import { FullscreenButton } from "./fullscreen"
-import { GameMasterPicker } from "./gm-picker"
+import { claudeWindowLimited, isUsageLimit } from "../runtime/usage-limit.mjs"
+import { GameMasterPicker, gmDisplayLabel } from "./gm-picker"
 import { HeroCreator, type HeroIdea, type HeroMaking } from "./hero-creator"
 import { Home } from "./home"
 import { hostedArt, hostedFigures, hostedPending, hostedSave, hostedWork, myHeroIds, useHostedSuggest } from "./hosted"
@@ -587,7 +588,6 @@ export function DesktopGame() {
   }
   const [switchingGm, setSwitchingGm] = useState(false)
   const switchGm = async (nextProvider: string, nextModel?: string) => {
-    pickGm(nextProvider, nextModel)
     setError(null)
     setSwitchingGm(true)
     try {
@@ -599,18 +599,34 @@ export function DesktopGame() {
             ? worker.adventureId
             : null)
       if (hostedId) {
-        await hostStart(hostedId, nextProvider, nextModel).catch((e) => setError(String(e)))
+        await hostStart(hostedId, nextProvider, nextModel)
         if (hosting) pollRef.current?.wake()
       }
       if (!hosting && returnRoute?.kind !== "hosted" && save) {
-        await invoke({ kind: "setProvider", provider: nextProvider as "claude", ...(nextModel ? { model: nextModel } : {}) }, "quiet")
+        const res = await invoke({ kind: "setProvider", provider: nextProvider as "claude", ...(nextModel ? { model: nextModel } : {}) }, "quiet")
+        if (!res || res.error) return
       }
+      pickGm(nextProvider, nextModel)
+    } catch (e) {
+      setError(String(e))
     } finally {
       setSwitchingGm(false)
     }
   }
   const activeStageProvider = !hosting && save ? save.provider : provider
   const activeStageModel = !hosting && save ? save.model : pickedModel
+  const gmPicker = {
+    providers,
+    models,
+    provider: activeStageProvider,
+    pickedModel: activeStageModel,
+    disabled: switchingGm,
+    onProvider: switchGm,
+    onOpenSettings: openSettingsFromGame,
+  }
+  const switchModel = (limit?: string) => (
+    <GameMasterPicker variant="retry" {...gmPicker} providers={claudeWindowLimited(limit) ? providers.filter((p) => p !== "claude") : providers} />
+  )
   const settingsPageProvider = returnRoute?.kind === "local_play" && save ? save.provider : provider
   const settingsPageModel = returnRoute?.kind === "local_play" && save ? save.model : pickedModel
   // Where the story goes after a finished local adventure: the next adventure's party setup, with its heroes.
@@ -722,19 +738,13 @@ export function DesktopGame() {
           <FullscreenButton />
         </div>
       }
-      hostSettings={
-        <GameMasterPicker
-          variant="scene"
-          providers={providers}
-          models={models}
-          provider={activeStageProvider}
-          pickedModel={activeStageModel}
-          disabled={switchingGm}
-          status={hosting ? gmLabel : undefined}
-          onProvider={(p, m) => void switchGm(p, m)}
-          onOpenSettings={openSettingsFromGame}
-        />
-      }
+      hostSettings={<GameMasterPicker variant="scene" {...gmPicker} status={hosting ? gmLabel : undefined} />}
+      suggestionGm={{
+        key: JSON.stringify([activeStageProvider, activeStageModel]),
+        label: gmDisplayLabel(providers, models, activeStageProvider, activeStageModel),
+        picker: switchModel,
+        switching: switchingGm,
+      }}
       feedbackGate={acct.state && acct.state.linked !== true ? <FeedbackLink account={acct} /> : undefined}
       onFeedback={hosting ? (draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "host" } }) : sendFeedback}
       endActions={
@@ -762,7 +772,7 @@ export function DesktopGame() {
         const res = await invoke({ kind: "skip", turnId, characterId })
         return Boolean(res && !res.error)
       }}
-      onSuggest={hosting ? suggestHosted : async (turnId, characterId) => (await suggest(turnId, characterId)).suggestions ?? []}
+      onSuggest={hosting ? suggestHosted : suggest}
       onRoll={async (turnId, characterId, result, second, rerolled, extra) => {
         if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "roll", characterId, result, second, rerolled } }))
         const res = await invoke({
@@ -1165,9 +1175,13 @@ export function DesktopGame() {
       <Presence show={Boolean(error || stageError)} motion="drop" asChild>
         <div role="alert" className={`${panel} absolute left-1/2 top-28 z-alert w-[min(600px,90vw)] -translate-x-1/2 p-4 text-sm`}>
           <p>{error ?? stageError}</p>
-          <Pill className="mt-3" disabled={working} onClick={() => void invoke({ kind: "load" })}>
-            Reload saved state
-          </Pill>
+          {error && isUsageLimit(error) && !screen ? (
+            switchModel(error)
+          ) : (
+            <Pill className="mt-3" disabled={working} onClick={() => void invoke({ kind: "load" })}>
+              Reload saved state
+            </Pill>
+          )}
           <Pill className="ml-3" onClick={() => setError(null)}>
             Dismiss
           </Pill>

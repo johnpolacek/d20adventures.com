@@ -7,6 +7,7 @@ import test from "node:test"
 import { z } from "zod"
 import { accountCommand } from "./account"
 import { limiter, localLlm, schemaLlm } from "./llm"
+import { UsageLimitError } from "./usage-limit.mjs"
 
 type MockServer = {
   baseUrl: string
@@ -423,6 +424,31 @@ test("end-to-end OpenAI-compatible endpoint with API key stored in dataDir runs 
     }
   } finally {
     rmSync(dataDir, { recursive: true, force: true })
+    await server.close()
+  }
+})
+
+test("an HTTP 429 stops both endpoint and GM session retries", async () => {
+  let hits = 0
+  const server = await startMockServer((_req, res) => {
+    hits++
+    res.writeHead(429)
+    res.end("Rate limit reached")
+  })
+  const env = { D20_LMSTUDIO_URL: server.baseUrl, D20_OLLAMA_URL: server.baseUrl }
+  try {
+    // LM Studio checks its model catalog first. Ollama goes straight to chat.
+    for (const provider of ["lmstudio", "ollama"]) {
+      const handle = localLlm(provider, process.cwd(), undefined, true, "test", false, { env })
+      hits = 0
+      try {
+        await assert.rejects(handle.llm.generateText({ prompt: "Hello" }), UsageLimitError)
+        assert.equal(hits, 1)
+      } finally {
+        handle.close()
+      }
+    }
+  } finally {
     await server.close()
   }
 })

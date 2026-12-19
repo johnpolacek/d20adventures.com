@@ -3,6 +3,7 @@ import { accessSync, constants, readFileSync, realpathSync, writeFileSync } from
 import { homedir } from "node:os"
 import { delimiter, dirname, isAbsolute, join } from "node:path"
 import { createInterface } from "node:readline"
+import { reportsUsageLimit, UsageLimitError } from "./usage-limit.mjs"
 
 export const providers = ["claude", "codex", "antigravity", "grok", "opencode"]
 // A provider whose executable goes by another name.
@@ -238,12 +239,16 @@ export class ClaudeSession {
     }
     // The plan's usage window, which Claude reports with each call. A playtest or a probe run reads it to say what is
     // left before it starts (scripts/usage-gate.ts). Written only where D20_LIMIT_FILE asks for it.
-    if (event.type === "rate_limit_event" && event.rate_limit_info && process.env.D20_LIMIT_FILE) {
-      try {
-        writeFileSync(process.env.D20_LIMIT_FILE, `${JSON.stringify({ at: Date.now(), ...event.rate_limit_info })}\n`)
-      } catch {}
+    if (event.type === "rate_limit_event" && event.rate_limit_info) {
+      if (process.env.D20_LIMIT_FILE) {
+        try {
+          writeFileSync(process.env.D20_LIMIT_FILE, `${JSON.stringify({ at: Date.now(), ...event.rate_limit_info })}\n`)
+        } catch {}
+      }
+      if (event.rate_limit_info.status === "rejected" && !event.rate_limit_info.isUsingOverage) this.limit = new UsageLimitError(event.rate_limit_info)
       return
     }
+    if (event.type === "assistant" && event.error === "rate_limit") this.limit ??= new UsageLimitError()
     if (event.type === "control_response" && this.pending) {
       const pending = this.pending
       this.pending = null
@@ -268,6 +273,10 @@ export class ClaudeSession {
       const pending = this.pending
       this.pending = null
       clearTimeout(pending.timer)
+      if (this.limit || (event.is_error && reportsUsageLimit(event.result))) {
+        pending.reject(this.limit ?? new UsageLimitError())
+        return
+      }
       pending.resolve({
         text: typeof event.result === "string" ? event.result : "",
         failed: Boolean(event.is_error),
@@ -281,7 +290,7 @@ export class ClaudeSession {
     this.failure ??= reason
     if (this.pending) {
       clearTimeout(this.pending.timer)
-      this.pending.reject(new Error(this.failure))
+      this.pending.reject(this.limit ?? new Error(this.failure))
       this.pending = null
     }
     this.close()

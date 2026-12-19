@@ -6,7 +6,7 @@
 // the end of the encounter.
 
 import { ArrowUp, ArrowUpRight, Compass, Eye, MessageSquare, X } from "../pen-icons"
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react"
+import { type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react"
 import { Button } from "../button"
 import { gsap, prefersReducedMotion } from "../motion"
 import { Presence, Swap } from "../presence"
@@ -108,13 +108,13 @@ export interface CardListenable {
   label?: string
   listening?: boolean
 }
-// `suggestions` are chips over the reply box that fill it in, blank while they are being written. `suggestion` is
+// `suggestions` are chips over the reply box, placeholders while loading, or a notice if they failed. `suggestion` is
 // the demo's one scripted reply, behind its Suggest button.
 // A roll's `made` is its d20s once it is made (two with Advantage or Disadvantage), and `resolving` says the GM is still
 // answering it. `result` is the engine's answer once it is in: the verdict as the rules read it, and what the roll did.
 // A thinking card's `who` is the NPC or AI hero the GM is playing, shown with their portrait, by the name to call them.
 export type CardMode =
-  | { kind: "hold"; prompt: string; suggestion?: string; suggestions?: CardSuggestion[] | "loading" }
+  | { kind: "hold"; prompt: string; suggestion?: string; suggestions?: CardSuggestion[] | "loading" | { notice: ReactNode } }
   | { kind: "roll"; roll: CardRoll; prompt?: string; made?: number[]; resolving?: boolean; result?: RollView }
   | { kind: "thinking"; note?: string; who?: CardCharacter }
   | { kind: "done"; next: string }
@@ -838,7 +838,7 @@ export function PromptCard({
   const row = useRef<HTMLDivElement>(null)
   const rowHeight = useRef<number | null>(null)
   const suggestions = mode.kind === "hold" ? mode.suggestions : undefined
-  const rowKey = suggestions === "loading" ? "loading" : (suggestions?.map((s) => s.text).join("\n") ?? "")
+  const rowKey = Array.isArray(suggestions) ? suggestions.map((s) => s.text).join("\n") : typeof suggestions === "object" ? "notice" : (suggestions ?? "")
   // Pills that come with the card rise in one after another. Pills that take the place of others are tweened below.
   const first = useRef<string | null>(rowKey)
   if (rowHeight.current === null) first.current = rowKey
@@ -890,9 +890,9 @@ export function PromptCard({
           >
             {mode.prompt}
           </p>
-          {mode.suggestions && mode.suggestions.length > 0 && (
+          {suggestions && (!Array.isArray(suggestions) || suggestions.length > 0) && (
             <div ref={row} className={cn("flex flex-wrap justify-center", compact ? "mb-1.5 gap-1" : "mb-3 gap-2")}>
-              {mode.suggestions === "loading"
+              {suggestions === "loading"
                 ? // Three pills the size of real ones, each with a faint bar where its words will go, pulsing in turn.
                   [0, 1, 2].map((i) => (
                     <span
@@ -906,7 +906,7 @@ export function PromptCard({
                       &nbsp;
                     </span>
                   ))
-                : mode.suggestions.map((s, i) => {
+                : !Array.isArray(suggestions) ? suggestions.notice : suggestions.map((s, i) => {
                     const chipVotes = (votes ?? []).filter((v) => v.suggestionIndex === i)
                     return (
                       <Tip key={s.text} label={chipVotes.length ? `${s.text} (${chipVotes.map((v) => v.voterName.split(" ")[0]).join(", ")})` : s.text}>

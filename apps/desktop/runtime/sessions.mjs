@@ -5,6 +5,7 @@ import { createInterface } from "node:readline"
 import { ClaudeSession, efforts, launch, locate, minimalEnv, runBounded, stop } from "./cli.mjs"
 import { isHttpProvider, OpenAiCompatibleSession } from "./openai-compatible.mjs"
 import { RpcPeer } from "./rpc.mjs"
+import { reportsUsageLimit, UsageLimitError } from "./usage-limit.mjs"
 
 // A call's tokens in the shape Claude reports, from what each CLI reports. Fresh input leaves out what was read from the
 // cache. Undefined where a CLI reports none, so a call that reported nothing is never counted as free.
@@ -57,6 +58,11 @@ export class CodexSession {
         const waiting = this.waiting
         this.waiting = null
         clearTimeout(waiting.timer)
+        const error = params.turn.error
+        if (error?.codexErrorInfo === "usageLimitExceeded" || reportsUsageLimit(error?.message)) {
+          waiting.reject(new UsageLimitError())
+          return
+        }
         const final = this.messages.filter((m) => m.phase === "final_answer")
         waiting.resolve({ text: (final.length ? final : this.messages).map((m) => m.text).join("\n"), failed: params.turn.status !== "completed", providerTurns: 1, usage: normalizeUsage(this.usage) })
       }
@@ -358,6 +364,7 @@ export class AcpSession {
     for (const [configId, value] of Object.entries(this.asked)) {
       if (!value || this.config?.[configId] === value) continue
       const set = await this.peer.request("session/set_config_option", { sessionId: this.id, configId, value }).catch((error) => {
+        if (error instanceof UsageLimitError) throw error
         throw new Error(`${this.provider} refused ${configId} "${value}" (${error.message})`)
       })
       this.configured(set?.configOptions)
@@ -623,6 +630,7 @@ class AntigravitySession {
       const pending = this.pending
       this.pending = null
       clearTimeout(pending.timer)
+      if (event.result?.status !== "SUCCESS" && reportsUsageLimit(event.result?.response)) return pending.reject(new UsageLimitError())
       pending.resolve({ text: event.result?.response ?? "", failed: event.result?.status !== "SUCCESS", providerTurns: event.result?.num_turns ?? null, usage: normalizeUsage(event.result?.usage) })
     }
   }

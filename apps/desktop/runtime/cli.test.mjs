@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { delimiter, dirname } from "node:path"
 import test from "node:test"
 import { ClaudeSession, claudeArgs, claudeArgsAt, efforts, gate, minimalEnv, providers } from "./cli.mjs"
+import { claudeWindowLimited, GM_USAGE_LIMIT, UsageLimitError } from "./usage-limit.mjs"
 import { AcpSession, CodexSession, createSession, flushSessionCleanup, opencodeLockdown, parseAntigravityModels, setAntigravityCleaner, sweepOpencodeData } from "./sessions.mjs"
 
 test("CLI environment excludes credential variables and parent agent context", () => {
@@ -41,6 +42,36 @@ test("stream rejects incomplete capability evidence, loaded plugins and tool att
     session.consume(JSON.stringify(ok))
     assert.equal(session.lockdownVerified, true)
   }
+})
+
+test("Claude reports a rejected window even outside evals, without leaking the provider's reply", async () => {
+  function reply(events) {
+    const session = Object.create(ClaudeSession.prototype)
+    session.lockdownVerified = true
+    return new Promise((resolve, reject) => {
+      session.pending = { resolve, reject }
+      for (const event of events) session.consume(JSON.stringify(event))
+    })
+  }
+  const limit = (status) => ({ type: "rate_limit_event", rate_limit_info: { status } })
+  const failure = { type: "result", is_error: true, result: "Private details" }
+  for (const events of [
+    [limit("rejected"), failure],
+    [{ type: "assistant", error: "rate_limit" }, failure],
+    [{ ...failure, result: "You've hit your limit · resets at 4pm" }],
+  ]) {
+    await assert.rejects(reply(events), (e) => e instanceof UsageLimitError && e.fatal && e.message === GM_USAGE_LIMIT)
+  }
+  const resetsAt = Math.floor(Date.now() / 1000) + 3600
+  const window = { type: "rate_limit_event", rate_limit_info: { status: "rejected", rateLimitType: "five_hour", resetsAt } }
+  await assert.rejects(reply([window, { type: "assistant", error: "rate_limit" }, failure]), (e) => {
+    assert.ok(claudeWindowLimited(e.message))
+    assert.ok(e.message.includes(new Date(resetsAt * 1000).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })))
+    return true
+  })
+  const ok = await reply([limit("allowed_warning"), { type: "result", result: "The guard reached his usage limit." }])
+  assert.equal(ok.failed, false)
+  assert.equal((await reply([{ ...failure, result: "Output token limit exceeded" }])).failed, true)
 })
 
 test("ClaudeSession preserves root failure reason when close fires", () => {

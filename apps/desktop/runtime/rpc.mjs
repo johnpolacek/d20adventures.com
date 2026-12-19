@@ -1,5 +1,6 @@
 import { createInterface } from "node:readline"
 import { launch, minimalEnv, stop } from "./cli.mjs"
+import { reportsUsageLimit, UsageLimitError } from "./usage-limit.mjs"
 
 // Protocol metadata and generated game text only. No configuration/auth reads,
 // raw stderr persistence, or proxy access to the host filesystem/terminal.
@@ -72,6 +73,7 @@ export class RpcPeer {
       // Keep protocol errors separate from account/configuration notification
       // payloads. URLs and credential-shaped strings are redacted from summaries.
       const raw = String(message.error.message ?? "")
+      if (message.error.code === 429 || reportsUsageLimit(raw)) return pending.reject(new UsageLimitError())
       this.lastError = {
         method: pending.method,
         code: message.error.code,
@@ -84,11 +86,9 @@ export class RpcPeer {
         ? "authentication"
         : /model/i.test(raw)
           ? "model"
-          : /quota|limit|429/i.test(raw)
-            ? "quota"
-            : /param|invalid/i.test(raw)
-              ? "parameters"
-              : "server"
+          : /param|invalid/i.test(raw)
+            ? "parameters"
+            : "server"
       pending.reject(new Error(`rpc_${category}_${message.error.code}`))
     } else pending.resolve(message.result ?? {})
   }

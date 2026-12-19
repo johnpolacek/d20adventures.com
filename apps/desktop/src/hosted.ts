@@ -97,20 +97,23 @@ type Suggestions = NonNullable<HostedJob["suggestions"]>
  * its id, and the replies come with a later poll of the game. None are offered if the job fails or takes too long.
  */
 export function useHostedSuggest(state: Hosted | null, queue: (turnId: string, characterId: string) => Promise<string | undefined>) {
-  const waiting = useRef(new Map<string, (list: Suggestions) => void>())
+  const waiting = useRef(new Map<string, (list: Suggestions, error?: string) => void>())
   const queueRef = useRef(queue)
   queueRef.current = queue
   useEffect(() => {
-    for (const job of state?.jobs ?? []) if (job.status === "done" || job.status === "failed") waiting.current.get(job._id)?.(job.suggestions ?? [])
+    for (const job of state?.jobs ?? []) {
+      if (job.status === "done" || job.status === "failed") waiting.current.get(job._id)?.(job.suggestions ?? [], job.error)
+    }
   }, [state])
   return useCallback(async (turnId: string, characterId: string) => {
     const jobId = await queueRef.current(turnId, characterId)
     if (!jobId) return []
-    return new Promise<Suggestions>((resolve) => {
-      const done = (list: Suggestions) => {
+    return new Promise<Suggestions>((resolve, reject) => {
+      const done = (list: Suggestions, error?: string) => {
         clearTimeout(timer)
         waiting.current.delete(jobId)
-        resolve(list)
+        if (error) reject(new Error(error))
+        else resolve(list)
       }
       const timer = setTimeout(() => done([]), 60_000)
       waiting.current.set(jobId, done)

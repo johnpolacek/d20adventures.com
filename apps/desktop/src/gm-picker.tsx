@@ -290,8 +290,8 @@ export function GameMasterPicker(props: {
   pickedModel?: string
   onProvider: (p: string, model?: string) => void
   onOpenSettings?: () => void
-  /** "bar" for NewGame/Settings/Lobby; "scene" for the Scene Settings HUD panel. */
-  variant?: "bar" | "scene"
+  /** "bar" for NewGame/Settings/Lobby, "scene" for the HUD, "retry" for a failed GM request. */
+  variant?: "bar" | "scene" | "retry"
   disabled?: boolean
   status?: string
 }) {
@@ -434,6 +434,20 @@ export function GameMasterPicker(props: {
       </div>
     </DialogContent>
   )
+
+  if (variant === "retry") {
+    if (!choices.some((c) => c.key !== current?.key)) {
+      return <Pill disabled={props.disabled} onClick={props.onOpenSettings}>App Settings</Pill>
+    }
+    return (
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger disabled={props.disabled} className={buttonClassName("outline", "xs")}>
+          Switch model
+        </DialogTrigger>
+        {dialogContent}
+      </Dialog>
+    )
+  }
 
   if (variant === "scene") {
     return (

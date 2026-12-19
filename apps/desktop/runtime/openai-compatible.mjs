@@ -23,6 +23,7 @@
 
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
+import { UsageLimitError } from "./usage-limit.mjs"
 
 export const HTTP_PROVIDERS = ["lmstudio", "ollama", "openai"]
 export const DEFAULT_LMSTUDIO_URL = "http://127.0.0.1:1234/v1"
@@ -321,6 +322,7 @@ function extractServerErrorMessage(raw) {
 }
 
 export function formatHttpError(provider, baseUrl, status, bodyText, { hasApiKey = false, modelId } = {}) {
+  if (status === 429) return new UsageLimitError()
   const detail = extractServerErrorMessage(bodyText)
   const suffix = detail ? ` (${detail})` : ""
   if (status === 401 || status === 403) {
@@ -448,6 +450,7 @@ export async function inspectModelCatalog(baseUrl, { timeoutMs = 4000, headers =
   for (const url of urls) {
     try {
       const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(timeoutMs) })
+      if (res.status === 429) return { ok: false, code: "http_error", status: 429, baseUrl: cleanBase, models: [], chatModels: [], error: new UsageLimitError() }
       if (res.status === 401 || res.status === 403) {
         const errText = await res.text().catch(() => "")
         authFailure = formatHttpError(provider, cleanBase, res.status, errText, { hasApiKey })
@@ -842,7 +845,7 @@ export function normalizeOpenAiUsage(raw) {
 }
 
 function shouldRetryStatus(status) {
-  return status === 429 || status === 502 || status === 503 || status === 504
+  return status === 502 || status === 503 || status === 504
 }
 
 function isContextOverflow(text) {
@@ -1027,22 +1030,26 @@ export class OpenAiCompatibleSession {
     }
     const run = (async () => {
       try {
-        const list = await fetchModelCatalog(this.endpoint.baseUrl, {
+        const catalog = await inspectModelCatalog(this.endpoint.baseUrl, {
           timeoutMs: 4000,
           headers: this.headers(),
           fetch: this.fetchImpl,
           provider: "lmstudio",
         })
-        const match = list.find((m) => m.id === modelId || modelIDsMatch(m.id, modelId))
+        if (catalog.error instanceof UsageLimitError) throw catalog.error
+        const match = catalog.models.find((m) => m.id === modelId || modelIDsMatch(m.id, modelId))
         if (match?.instances?.some((inst) => loadConfigFits(inst.config, {}))) return
         const loadUrl = `${rootUrlOf(this.endpoint.baseUrl)}/api/v1/models/load`
-        await this.fetchImpl(loadUrl, {
+        const loaded = await this.fetchImpl(loadUrl, {
           method: "POST",
           headers: this.headers(),
           body: JSON.stringify({ model: modelId, flash_attention: true, offload_kv_cache_to_gpu: true }),
           signal: AbortSignal.timeout(30_000),
-        }).catch(() => {})
-      } catch {}
+        })
+        if (loaded.status === 429) throw new UsageLimitError()
+      } catch (error) {
+        if (error instanceof UsageLimitError) throw error
+      }
     })()
     jitGate.set(key, run)
     try {
@@ -1121,7 +1128,7 @@ export class OpenAiCompatibleSession {
             hasApiKey: Boolean(this.endpoint.apiKey),
             modelId,
           })
-          if (res.status === 401 || res.status === 403) throw lastError
+          if (res.status === 401 || res.status === 403 || res.status === 429) throw lastError
           if (this.streamSupported && this.includeStreamOptions && (res.status === 400 || res.status === 422) && /stream_options/i.test(errText)) {
             this.includeStreamOptions = false
             adaptations++

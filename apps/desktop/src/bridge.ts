@@ -31,8 +31,11 @@ export type GameResponse = {
 }
 export const send = (command: GameCommand | HeroCommand) => invoke<GameResponse>("game_command", { command })
 // Replies offered on a hero's turn. Rust runs it outside the game lock, so it never holds up an action.
-export const suggest = (turnId: string, characterId: string) =>
-  invoke<{ suggestions?: { label: string; text: string }[]; error?: string }>("suggest_command", { command: { kind: "suggest", turnId, characterId } })
+export async function suggest(turnId: string, characterId: string) {
+  const result = await invoke<{ suggestions?: { label: string; text: string }[]; error?: string }>("suggest_command", { command: { kind: "suggest", turnId, characterId } })
+  if (result.error) throw new Error(result.error)
+  return result.suggestions ?? []
+}
 // Creator playtester commands: run isolated persona playthroughs, propose encounter diffs, and re-test patched scenes.
 export const playtest = (command: PlaytestCommand) => invoke<PlaytestResponse>("playtest_command", { command })
 // The model a CLI runs as the GM, and its effort. Rust runs it outside the game lock too.

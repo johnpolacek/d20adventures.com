@@ -113,6 +113,8 @@ import {
   type View,
 } from "./stage-choreographer"
 import { useSceneFiles } from "./files"
+import { requestSuggestions, type SuggestionResult } from "./suggestions"
+import { GM_USAGE_LIMIT } from "../runtime/usage-limit.mjs"
 import { ListenBanner, ListenStrip, ListenVoteCard } from "./listen-controls"
 import { isRelevantParagraph, listenableHeroes, perHeroView, resolveCameraActor } from "./per-hero-view"
 import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, partyMenu, type PerAdventure, readJournal, replyKey } from "./stage-play-state"
@@ -261,6 +263,8 @@ export function StagePlay(props: {
   onAssist?: (turnId: string, characterId: string, assistId: string, remove?: boolean) => Promise<boolean>
   // Replies offered on a hero's turn, which fill the reply box. Without it none are offered.
   onSuggest?: (turnId: string, characterId: string) => Promise<CardSuggestion[]>
+  // Only the desktop player running the GM can change its model.
+  suggestionGm?: { key: string; label: string; picker: (limit?: string) => ReactNode; switching: boolean }
   onContinue?: (turnId: string) => void
   // Unprompted companion banter fired quietly after an exploration intro renders.
   onBanter?: (turnId: string) => Promise<void>
@@ -2058,24 +2062,21 @@ export function StagePlay(props: {
   useEffect(() => {
     if (!banterEligibleTurnId || !banterRef.current || banteredTurns.current.has(banterEligibleTurnId)) return
     banteredTurns.current.add(banterEligibleTurnId)
-    let live = true
     setBanterInFlight(banterEligibleTurnId)
     void Promise.resolve(banterRef.current(banterEligibleTurnId))
       .catch(() => {})
       .finally(() => {
-        if (live) setBanterInFlight((cur) => (cur === banterEligibleTurnId ? null : cur))
+        setBanterInFlight((cur) => (cur === banterEligibleTurnId ? null : cur))
       })
-    return () => {
-      live = false
-    }
   }, [banterEligibleTurnId])
 
-  // Suggested replies are asked for once per hero's turn, as soon as it comes up with the game on screen, so they are
-  // often there once the narration has been read. A request that fails twice offers none.
+  // Prefetch while the narration plays. A new GM gets a fresh cache, even when switching back to a previous model.
   const suggestRef = useRef(props.onSuggest)
   suggestRef.current = props.onSuggest
-  const asked = useRef(new Map<string, Promise<CardSuggestion[]>>())
-  const [offered, setOffered] = useState<{ key: string; list: CardSuggestion[] } | null>(null)
+  const gm = props.suggestionGm
+  const asked = useMemo(() => new Map<string, Promise<SuggestionResult>>(), [save?.adventure._id, gm?.key])
+  const [offered, setOffered] = useState<{ key: string; cache: typeof asked; result: SuggestionResult } | null>(null)
+  const [retry, setRetry] = useState(0)
   const holdTurn = turn?._id
   const holdActor = cardActor?.id
   const banterCount = turn?.story.filter((b) => b.by.step === "banter").length ?? 0
@@ -2084,18 +2085,17 @@ export function StagePlay(props: {
   useEffect(() => {
     if (!holdKey || !holdTurn || !holdActor) return
     let live = true
-    const ask = () => (suggestRef.current?.(holdTurn, holdActor) ?? Promise.resolve([])).catch(() => [] as CardSuggestion[])
-    let request = asked.current.get(holdKey)
+    let request = asked.get(holdKey)
     if (!request) {
-      // One that comes back empty is asked once more.
-      request = ask().then((list) => (list.length > 0 ? list : ask()))
-      asked.current.set(holdKey, request)
+      const ask = suggestRef.current!
+      request = requestSuggestions(() => ask(holdTurn, holdActor))
+      asked.set(holdKey, request)
     }
-    void request.then((list) => live && setOffered({ key: holdKey, list }))
+    void request.then((result) => live && setOffered({ key: holdKey, cache: asked, result }))
     return () => {
       live = false
     }
-  }, [holdKey, holdTurn, holdActor])
+  }, [holdKey, holdTurn, holdActor, asked, retry])
   // The hero's spells with no one here to work on (Speak with Animals before an Owlbear), so a reply that names one asks
   // first. The rules are loaded only when a hero's turn comes up.
   const [unworkable, setUnworkable] = useState<{ key: string; list: UnworkableSpell[] } | null>(null)
@@ -2151,7 +2151,32 @@ export function StagePlay(props: {
       },
     }
   }
-  else if (cardActor) mode = { kind: "hold", prompt: `What does ${cardActor.name.split(" ")[0]} do?`, suggestions: holdKey ? (offered?.key === holdKey ? offered.list : "loading") : undefined }
+  else if (cardActor) {
+    const result = offered?.key === holdKey && offered.cache === asked ? offered.result : undefined
+    mode = { kind: "hold", prompt: `What does ${cardActor.name.split(" ")[0]} do?` }
+    if (Array.isArray(result)) mode.suggestions = result
+    else if (holdKey && !result) mode.suggestions = "loading"
+    else if (holdKey && gm && result) {
+      const retrySuggestions = () => {
+        asked.delete(holdKey)
+        setOffered(null)
+        setRetry((n) => n + 1)
+      }
+      mode.suggestions = {
+        notice: (
+          <>
+            <p role="status" className="w-full text-xs text-foreground/85">
+              {result.limit === GM_USAGE_LIMIT ? `${gm.label} reached its usage limit.` : (result.limit ?? "The Game Master couldn’t suggest a move.")}
+            </p>
+            {gm.picker(result.limit)}
+            <Pill disabled={gm.switching} onClick={retrySuggestions}>
+              Retry suggestions
+            </Pill>
+          </>
+        ),
+      }
+    }
+  }
   // What Continue would run: an NPC's or AI hero's turn, or the end of the round, in the turn the game is on, which
   // may be a round ahead of the screen. Each is tried once on its own. Played on its own, the next one is written while
   // the story before it is read, or while a roll's answer waits on the card. The end of a round is written ahead only
