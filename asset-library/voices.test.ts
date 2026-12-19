@@ -23,6 +23,7 @@ test("the library uses the same sheets and voices as play, including early cast 
     }
   }
   assert.equal(characters.find(c => c.id === "thalbern")?.speaker?.voice, "am_onyx")
+  assert.equal(characters.find(c => c.id === "poppen")?.speaker?.voice, "am_eric")
   assert.equal(characters.find(c => c.id === "draft-horse-1")?.speaker, undefined)
 })
 
