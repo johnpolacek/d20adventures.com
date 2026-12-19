@@ -16,6 +16,7 @@
   "party": true,
   "face": "close",
   "maker": "hi3d",
+  "hair": false,
   "gloss": 0.5,
   "borrowed": {
     "Idle": "ual1:Idle_Loop",

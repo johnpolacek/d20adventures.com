@@ -501,6 +501,7 @@ export default function PipelinePage() {
               <p>
                 In <a href={`${LIBRARY}?id=poppen-hi3d-bright&clip=Sneak`}>Poppen’s sneak</a>, the deep crouch stretched his throat when he looked up.
                 We eased the forward lean and tucked his head into his collar so he can look ahead from a low crouch.
+                We also tapered his neck and collar below the jaw before making the three levels of detail.
               </p>
               <p>
                 A borrowed shot can leave the drawing hand short of the cheek. The stage fits the shot to each archer’s arms and keeps the string on the fingers.

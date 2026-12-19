@@ -3313,6 +3313,11 @@ async function main() {
     const h = await bakeHair(prepared, typeof brief.hair === "object" ? brief.hair : undefined)
     if (h) say("hair", `${h.style} hair, ${h.hairVerts} / ${h.totalVerts} verts baked`)
   }
+  if (id === "poppen-hi3d-bright") {
+    prepared = prepared ?? (await readUnpacked(await gltfIO(), `${dir}/lod0.glb`))
+    const { shapeNeck } = await import("../characters/poppen-hi3d-bright/neck")
+    shapeNeck(prepared)
+  }
   if (brief.splitRobe) {
     prepared = prepared ?? (await readUnpacked(await gltfIO(), `${dir}/lod0.glb`))
     splitRobe(prepared)
