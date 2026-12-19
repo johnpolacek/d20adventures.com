@@ -53,6 +53,8 @@ For a new comparison, use [the same build in both renderers](../../../asset-libr
 
 Pick one to three of the staging's own shots for scoring. Include the opening and a difficult reverse or close-up. Every round captures the same shots at the same tier and size. List the remaining cameras and encounters as preservation checks. Watch each important move, especially the first frame that reveals a threat.
 
+Save a short route through the hardest reveal and one control shot outside the intended change. For a shared rendering change, use a different encounter that exercises the same renderer. Record staging, build, cast, camera sequence, move duration, light, tier, viewport and seed where available. Keep the round 0 control for the entire loop so gradual drift stays visible.
+
 Check the pixel dimensions of each PNG against its target before cropping. Dynamic resolution can change them even at device scale 2. For matched art captures, use `stage.setFlags({ dynamicResolution: false, dpr })` with the target's pixel width divided by the stage's CSS width. Reload with the ordinary tier settings for performance checks.
 
 ## 2. Capture round 0 and paint the target
@@ -81,7 +83,7 @@ node --import tsx lab/stage-art/repaint.ts drift "$NAME-r0-$SHOT" "$NAME-target-
 ## 3. A round
 
 1. Build toward the target: models, materials, textures, light, dressing. Sets are in `packages/stage/src/sets`, their parts in `builders`, `kit` and `materials`. Look for textures, models and skies on Poly Haven first, as `packages/stage/AGENTS.md` says. For a model worth generating, see “Asset library” in `lab/stage-art/README.md`. Keep each round focused on one or two targeted gaps so regressions are easy to isolate.
-2. Run the checks above.
+2. Run the checks above. Replay the route and control with the same settings. Compare the frames around the reveal and watch at normal speed. Check who is visible, when the light changes and how the move performs with ordinary resolution settings. Treat an unexplained control regression as a preservation failure. Keep this evidence separate from the blind art score.
 3. Capture again as `--name="$NAME-r1"` and so on, with the same flags. Inspect every camera and speaker view with the cast. Replay cuts and moves in story order. Look for repetition, flat surfaces, false scale, distracting motion and anything that gives away a reveal. Use `--glide=from,to,ms` with a distinct capture name to inspect a transition.
 4. Cut three crops per shot, the same rectangles from the live frame and the target: the nearest surface, the main prop, a light (covering the shot's critical features). Check the two pictures are the same size first.
 5. Hand them to the judge, plus the pairwise and preservation gates against `best`.
@@ -143,13 +145,15 @@ A `no` blocks promoting the round to `best` until the regression is fixed or rev
 
 - The visual target is met when every shot scores at least 8/10 (or the owner's target) and every critical feature passes. Track this separately from which version plays.
 - Promote to `best`: only when the pairwise check is `BETTER` (or on round 0) and preservation is `yes`. If pairwise is `WORSE`, revert the round's changes before starting the next round rather than stacking fixes on a regression.
-- Stalling: two rounds in a row fail to earn a `BETTER` pairwise verdict, or the best total has not risen a full point in two rounds, or the judge named the same gap twice. Stop tuning and make one large change: rebuild the model, relight the set, replace the textures.
+- Stalling occurs when two rounds in a row fail to earn a `BETTER` pairwise verdict, the best total has not risen a full point in two rounds, or the judge named the same gap twice. Stop tuning. State a likely cause and what would disprove it. Isolate one layer, such as the loaded mesh, depth, shadows or exposure. Use the result to choose one larger change. Remove diagnostic overrides before comparing again.
 - Stalled: the large change did not produce a `BETTER` verdict or raise the score. Stop and show the owner the target, the best frame and the gaps.
 - Five rounds short of the bar, unless the owner set another limit: stop and report.
 - A higher score never pays for broken gameplay, a failed technical check, a preservation failure or a broken budget.
 - A score rise under half a point without a `BETTER` pairwise verdict is noise, not progress. On the barge the score moved 0.3 between rounds with no clear cause.
 
 Past the bar, if the owner wants more, paint a new target from the current plate and loop again.
+
+The control scene and diagnostic approach draw on [Meng To's Alderford review](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/aaa-realism-persistence/references/review.md), [MIT](../d20-combat-effects/LICENSE).
 
 ## Verify the build
 

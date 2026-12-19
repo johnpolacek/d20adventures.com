@@ -73,6 +73,18 @@ Treat a monster as one authored combat actor, not a player wardrobe.
 - Keep visual animation separate from authoritative attack volumes, damage timing, AI state, and navigation.
 - Test every attack at its authored range, facing, contact window, interruption, death, and cleanup boundary.
 
+## Check contacts in D20
+
+For an existing figure, start with its shipped id, clip, equipment and `figure.json` motion settings. Reproduce the bad frame in [Equipment](../../../asset-library/README.md#equipment) or [Combat preview](../../../asset-library/README.md#combat-preview). Check the same move in its encounter. Keep the original camera and add a low side view.
+
+- **Feet.** For humanoids, run `pnpm assets:legs thalbern-hi3d "Idle,Walk"` with the actual id and clips. Check gait speed against `packages/stage/src/figures/gaits.ts` before changing the pose. Preserve its run and sprint rate limits. Track heel, ball and toe against the supporting tread while loaded. Release the anchor at lift. Measure slip in the support's coordinates on moving ground.
+- **Hands.** Compare `pnpm assets:arms thalbern-hi3d Shoot` with the same command plus `--played` for a fingered archer. Inspect the palm, handle and tip together at guard, full reach and recovery. Set the primary hand and weapon roll before solving the supporting hand. Check the grip through a turn and an interrupted swing. For a hit that lands early, follow [combat effects](../d20-combat-effects/SKILL.md).
+- **Creatures.** For a quadruped's pounce, look for hind leg compression, push and forepaw landing. For a spider, stagger diagonal groups and keep planted pads fixed through a turn. For a flier, match lift to the downstroke and check the transition from hover to landing or fall. Trace individual contacts on the production rig. The humanoid checks assume paired limbs.
+
+For a stubborn drift, record the worst frame and the maximum and 95th percentile error by limb and phase. Separate support from swing. Compare the error in centimeters and pixels at play size. Retest a start, stop and reversal at different frame rates and across one long frame.
+
+Contact review adapted from [Meng To's Character Rig](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/character-rig/references/motion.md), [MIT](LICENSE).
+
 ## Build the catalog lab
 
 Create both surfaces:
