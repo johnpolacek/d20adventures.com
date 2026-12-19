@@ -219,78 +219,90 @@ function Waiting({ account: a }: { account: Account }) {
 }
 
 // In the header: the linked account's picture, as the website's user button, which opens the account menu with who
-// is linked and Unlink. When offline, shows an Offline menu with Retry and Unlink so a brief disconnect never prompts
-// linking the same computer again. Otherwise Link account.
+// is linked and Unlink. While the account check or avatar image loads, a subtle empty circle holds the avatar's place
+// so the nav beside it never shifts. When offline, shows an Offline menu with Retry and Unlink so a brief disconnect
+// never prompts linking the same computer again. Otherwise Link account.
 export function AccountBadge({ account: a }: { account: Account }) {
-  const state = a.ready && !a.gated ? a.state : null
-  const view = state?.linked === true ? "linked" : state?.linked === "offline" ? "offline" : "unlinked"
+  const shown = a.ready && !a.gated
+  const state = shown ? a.state : null
+  const view = !state ? "loading" : state.linked === true ? "linked" : state.linked === "offline" ? "offline" : "unlinked"
   const otherSite = a.local ? PROD_SITE_URL : a.localSite
   const switchLabel = `Switch to ${siteHostLabel(otherSite)}`
   return (
-    <Presence show={Boolean(state)} motion="fade" className="flex items-center">
-        {state && (
-          <Swap id={view} className="flex items-center">
-            {state.linked === true ? (
-              <Menu>
-                <MenuTrigger
-                  aria-label={`Account, ${state.account}`}
-                  // Undoes the header's paper filter, which doubles saturation and turns hues 30 degrees.
-                  className="my-2 grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-600 font-display text-sm text-white hue-rotate-30 saturate-50 transition-[scale,filter] duration-150 ease-snap hover:brightness-110 active:scale-90"
+    <Presence show={shown} motion="fade" className="flex items-center">
+      <Swap id={view} initial={false} className="flex items-center">
+        {!state ? (
+          <span aria-hidden="true" className="my-2 block h-7 w-7 shrink-0 rounded-full bg-accent-950/10 ring-1 ring-inset ring-accent-950/20" />
+        ) : state.linked === true ? (
+          <Menu>
+            <MenuTrigger
+              aria-label={`Account, ${state.account}`}
+              className={cn(
+                "my-2 grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full transition-[scale,filter] duration-150 ease-snap hover:brightness-110 active:scale-90",
+                state.avatar
+                  ? "bg-accent-950/10 ring-1 ring-inset ring-accent-950/20"
+                  : // Undoes the header's paper filter, which doubles saturation and turns hues 30 degrees.
+                    "bg-primary-600 font-display text-sm text-white hue-rotate-30 saturate-50"
+              )}
+            >
+              {state.avatar ? (
+                // Undoes the header's paper filter, which doubles saturation and turns hues 30 degrees.
+                <img src={state.avatar} alt="" className="h-full w-full object-cover hue-rotate-30 saturate-50" />
+              ) : (
+                state.account.slice(0, 1).toUpperCase()
+              )}
+            </MenuTrigger>
+            <MenuContent align="end" className={cn(cardVariants({ variant: "frame" }), "w-64 p-3")}>
+              <p className="truncate px-1 text-sm text-zinc-300">{state.account}</p>
+              {a.canSwitchSite && (
+                <>
+                  <p className="mt-1 truncate px-1 font-mono text-3xs text-zinc-400">{siteHostLabel(a.site)}</p>
+                  <MenuItem
+                    className={buttonClassName("outline", "sm", "mt-3 w-full justify-center data-highlighted:bg-action-950/90")}
+                    disabled={a.busy}
+                    onSelect={() => void a.switchSite(otherSite)}
+                  >
+                    {switchLabel}
+                  </MenuItem>
+                </>
+              )}
+              <MenuItem className={buttonClassName("outline", "sm", `${a.canSwitchSite ? "mt-2" : "mt-3"} w-full justify-center data-highlighted:bg-action-950/90`)} disabled={a.busy} onSelect={() => void a.unlink()}>
+                Unlink
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        ) : state.linked === "offline" ? (
+          <Menu>
+            <MenuTrigger className={buttonClassName("emboss", "sm", "my-2 px-4 py-1 font-display text-sm normal-case tracking-normal")}>
+              Offline
+            </MenuTrigger>
+            <MenuContent align="end" className={cn(cardVariants({ variant: "frame" }), "w-64 p-3")}>
+              <p className="px-1 text-sm text-zinc-300">Could not reach {siteHostLabel(a.site)}. This computer is still linked.</p>
+              <MenuItem className={buttonClassName("outline", "sm", "mt-3 w-full justify-center data-highlighted:bg-action-950/90")} disabled={a.busy} onSelect={() => void a.refresh()}>
+                <Steady busy={a.busy} label="Checking…">
+                  Retry
+                </Steady>
+              </MenuItem>
+              {a.canSwitchSite && (
+                <MenuItem
+                  className={buttonClassName("outline", "sm", "mt-2 w-full justify-center data-highlighted:bg-action-950/90")}
+                  disabled={a.busy}
+                  onSelect={() => void a.switchSite(otherSite)}
                 >
-                  {state.avatar ? <img src={state.avatar} alt="" className="h-full w-full object-cover" /> : state.account.slice(0, 1).toUpperCase()}
-                </MenuTrigger>
-                <MenuContent align="end" className={cn(cardVariants({ variant: "frame" }), "w-64 p-3")}>
-                  <p className="truncate px-1 text-sm text-zinc-300">{state.account}</p>
-                  {a.canSwitchSite && (
-                    <>
-                      <p className="mt-1 truncate px-1 font-mono text-3xs text-zinc-400">{siteHostLabel(a.site)}</p>
-                      <MenuItem
-                        className={buttonClassName("outline", "sm", "mt-3 w-full justify-center data-highlighted:bg-action-950/90")}
-                        disabled={a.busy}
-                        onSelect={() => void a.switchSite(otherSite)}
-                      >
-                        {switchLabel}
-                      </MenuItem>
-                    </>
-                  )}
-                  <MenuItem className={buttonClassName("outline", "sm", `${a.canSwitchSite ? "mt-2" : "mt-3"} w-full justify-center data-highlighted:bg-action-950/90`)} disabled={a.busy} onSelect={() => void a.unlink()}>
-                    Unlink
-                  </MenuItem>
-                </MenuContent>
-              </Menu>
-            ) : state.linked === "offline" ? (
-              <Menu>
-                <MenuTrigger className={buttonClassName("emboss", "sm", "my-2 px-4 py-1 font-display text-sm normal-case tracking-normal")}>
-                  Offline
-                </MenuTrigger>
-                <MenuContent align="end" className={cn(cardVariants({ variant: "frame" }), "w-64 p-3")}>
-                  <p className="px-1 text-sm text-zinc-300">Could not reach {siteHostLabel(a.site)}. This computer is still linked.</p>
-                  <MenuItem className={buttonClassName("outline", "sm", "mt-3 w-full justify-center data-highlighted:bg-action-950/90")} disabled={a.busy} onSelect={() => void a.refresh()}>
-                    <Steady busy={a.busy} label="Checking…">
-                      Retry
-                    </Steady>
-                  </MenuItem>
-                  {a.canSwitchSite && (
-                    <MenuItem
-                      className={buttonClassName("outline", "sm", "mt-2 w-full justify-center data-highlighted:bg-action-950/90")}
-                      disabled={a.busy}
-                      onSelect={() => void a.switchSite(otherSite)}
-                    >
-                      {switchLabel}
-                    </MenuItem>
-                  )}
-                  <MenuItem className={buttonClassName("outline", "sm", "mt-2 w-full justify-center data-highlighted:bg-action-950/90")} disabled={a.busy} onSelect={() => void a.unlink()}>
-                    Unlink
-                  </MenuItem>
-                </MenuContent>
-              </Menu>
-            ) : (
-              <Button variant="emboss" className="my-2 px-4 py-1 font-display text-sm normal-case tracking-normal" disabled={a.busy || Boolean(a.link)} onClick={() => void a.start()}>
-                Link Account
-              </Button>
-            )}
-          </Swap>
+                  {switchLabel}
+                </MenuItem>
+              )}
+              <MenuItem className={buttonClassName("outline", "sm", "mt-2 w-full justify-center data-highlighted:bg-action-950/90")} disabled={a.busy} onSelect={() => void a.unlink()}>
+                Unlink
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        ) : (
+          <Button variant="emboss" className="my-2 px-4 py-1 font-display text-sm normal-case tracking-normal" disabled={a.busy || Boolean(a.link)} onClick={() => void a.start()}>
+            Link Account
+          </Button>
         )}
+      </Swap>
     </Presence>
   )
 }
