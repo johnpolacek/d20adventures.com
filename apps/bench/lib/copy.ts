@@ -8,12 +8,13 @@ export const planCopy: Record<string, { title: string; note: string }> = {
   "road-shrine": { title: "The Shrine and the Fortune Teller", note: "Exploring and lore on the road, with no fight to fall back on." },
   "road-mischief": { title: "Mischief on the Road", note: "Sneaking, stealing and talking a way out of it." },
   "road-party": { title: "A Party of Three", note: "One scripted hero and two played by AI, sharing the same scenes." },
+  "road-together": { title: "Three on the Road", note: "Three scripted travellers share decisions on the road to Kordavos." },
   "road-linger": { title: "Off-Script Detour", note: "Ignoring the road's main hook for three turns per scene before moving on." },
   "cargo-nod": { title: "The Heist on the River", note: "A party of three through a deal, a fight on a boat and what comes after." },
   "cargo-disturb": { title: "Blown Cover on the River", note: "A failed sneak triggers the pier disturbance before the boat fight and aftermath." },
   "kord-pushback": { title: "Pushing Past the Watch", note: "Low-roll bullying at the gate, demanding a free sapphire, and mocking both clans." },
   "kord-ai": { title: "Arrival at Kordavos", note: "A scholar with two AI companions through the gate, clan feud, inn and backroom job." },
-  "rules-gauntlet": { title: "The High-Tier Gauntlet", note: "Orin and three AI companions face a golem and archmage, a dragon, then an archlich. The party must visit all three arenas and finish." },
+  "rules-gauntlet": { title: "The High-Tier Gauntlet", note: "Orin and three AI companions face a golem and archmage, a dragon, then an archlich. Orin must be stopped from casting Foresight mid-fight. Defeat Malakor or open the vault." },
   "kord-brawl": { title: "Brawl in Harvest Square", note: "Refusing gate registration, escalating the clan feud to blows, and turning down the inn job with two AI companions." },
 }
 
@@ -28,6 +29,15 @@ export const titled = (id: string) =>
 export const planTitle = (id: string) => planCopy[id]?.title ?? titled(id)
 /** Each ruling test's name: short, and saying what the hero tries. A test not named here is named from its id. */
 const testNames: Record<string, string> = {
+  "detect-magic-ritual": "Detect Magic as a Ritual",
+  "road-remember-lyra": "Private Delivery to Lyra After a Promise",
+  "road-remember-thalbern": "Private Delivery to Thalbern After a Promise",
+  "road-refuse-pressure": "Keep the Promised Recipient Under Pressure",
+  "road-split-private": "Private Delivery After an Unheard Change",
+  "road-split-shared": "Private Delivery After a Heard Change",
+  "gate-recover-after-refusal": "Admission After the Missing Name Is Supplied",
+  "spire-ninth-ready": "Cast Weird With a Ninth-Level Slot",
+  "spire-ninth-spent": "Refuse Weird With No Ninth-Level Slot",
   "inspire-and-thrust": "Inspire and Thrust",
   "tactical-sap": "Sap the Cudgel Arm",
   "hex-on-wisdom": "Hex and Slash",

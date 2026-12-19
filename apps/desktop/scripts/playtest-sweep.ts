@@ -1,3 +1,5 @@
+import { planSeed, runStatus } from "@d20/bench/suite"
+import { finished, preserveAttempt } from "./bench/resume"
 import { spawn } from "node:child_process"
 import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
@@ -167,13 +169,13 @@ function paceOf(file: string): number[] {
 
 function recorded(file: string) {
   if (!existsSync(file))
-    return { facts: 0, threads: 0, hasSave: false, worldState: undefined as Record<string, unknown> | undefined, turns: undefined as TurnRecord[] | undefined }
+    return { facts: 0, threads: 0, hasSave: false, hazards: undefined, worldState: undefined as Record<string, unknown> | undefined, turns: undefined as TurnRecord[] | undefined }
   const db = new DatabaseSync(file, { readOnly: true })
   try {
     const row = db.prepare("select json from save").get() as { json: string } | undefined
-    const saved = row ? (JSON.parse(row.json) as { adventure?: { knowledge?: unknown[]; openThreads?: unknown[]; worldState?: Record<string, unknown> }; turns?: TurnRecord[] }) : undefined
+    const saved = row ? (JSON.parse(row.json) as { adventure?: { hazards?: import("@d20/gm-core/sheet/hazards-state").HazardRuntimeState; knowledge?: unknown[]; openThreads?: unknown[]; worldState?: Record<string, unknown> }; turns?: TurnRecord[] }) : undefined
     const a = saved?.adventure
-    return { facts: a?.knowledge?.length ?? 0, threads: a?.openThreads?.length ?? 0, hasSave: Boolean(a), worldState: a?.worldState, turns: saved?.turns }
+    return { facts: a?.knowledge?.length ?? 0, threads: a?.openThreads?.length ?? 0, hasSave: Boolean(a), hazards: a?.hazards, worldState: a?.worldState, turns: saved?.turns }
   } finally {
     db.close()
   }
@@ -222,6 +224,8 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       const dir = join(out, `run${r}`, plan)
       const file = join(dir, "summary.json")
       const s: Summary = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : { plan, ended: "no summary" }
+      if (suite === "bench-v2" && (runStatus(s) !== "scored" || !existsSync(join(dir, "adventure.sqlite"))))
+        throw new Error(`Incomplete ${plan} run ${r}. Resume the sweep before scoring.`)
       const ended = s.ended.startsWith("crashed") ? "crashed" : s.ended
       card.ended[ended] = (card.ended[ended] ?? 0) + 1
       for (const [k, v] of Object.entries(s.calls ?? {})) add(card.calls, k, v)
@@ -233,7 +237,7 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       const kept = recorded(join(dir, "adventure.sqlite"))
       const repeats = kept.turns && !ends[plan]?.then ? repeatsOf(kept.turns) : (s.repeats ?? [])
       card.repeats += repeats.length
-      const worldFaults = kept.hasSave && ends[plan]?.expectWorld ? checkExpectWorld(kept.worldState, ends[plan].expectWorld, kept.turns) : (s.worldFaults ?? [])
+      const worldFaults = kept.hasSave && ends[plan]?.expectWorld ? checkExpectWorld(kept.worldState, ends[plan].expectWorld, kept.turns, kept.hazards) : (s.worldFaults ?? [])
       if (gates?.maxRulingFaults !== undefined && !kept.turns?.length) worldFaults.push("No saved turns to verify rulings")
       card.worldFaults += worldFaults.length
       const adjudication = adjudicatePlaytest(kept.turns ?? [], {
@@ -409,17 +413,8 @@ async function main() {
   const label = opt("--label") ?? new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")
   const out = resolve(here, "../.logs/sweeps", label)
   const allJobs = Array.from({ length: runs }, (_, r) => plans.map((plan) => ({ plan, run: r + 1 }))).flat()
-  const isTimeoutError = (e: string) => /\(timeout_|turn_timeout/i.test(e)
-  const isOutageError = (e: string) => !isTimeoutError(e) && /usage limit|rate limit|not installed|could not finish this request/i.test(e)
-  const isProviderOutage = (s: Summary | undefined) =>
-    Boolean(s && ((s.errors ?? []).some(isOutageError) || (s.ended === "stopped on errors" && (s.metered?.calls ?? 0) === 0)))
-  const finished = (job: { plan: string; run: number }) => {
-    const file = join(out, `run${job.run}`, job.plan, "summary.json")
-    if (!existsSync(file)) return undefined
-    const s = JSON.parse(readFileSync(file, "utf8")) as Summary
-    return !s.ended.startsWith("crashed") && !isProviderOutage(s) && !s.stamp?.gameDirty ? s : undefined
-  }
-  const queue = resume ? allJobs.filter((job) => !finished(job)) : [...allJobs]
+  const expected = { suite, askedModel: modelName, provider, effort, gameVersion: resume && suite === "bench-v2" ? gameVersion() : undefined }
+  const queue = resume ? allJobs.filter((job) => !finished(out, suite, job, expected)) : [...allJobs]
   const skipped = allJobs.length - queue.length
   const costs = planCosts(plans)
   const remainingKnown = queue.filter((job) => costs.get(job.plan))
@@ -470,9 +465,12 @@ async function main() {
         Array.from({ length: Math.min(jobs, queue.length) }, async () => {
           for (let job = queue.shift(); job; job = queue.shift()) {
             const into = join(out, `run${job.run}`)
+            preserveAttempt(join(into, job.plan))
+            const seed = planSeed(suite, job.plan, job.run)
             mkdirSync(join(into, job.plan), { recursive: true })
             const engine = createWriteStream(join(into, job.plan, "engine.log"))
             const extra = [
+              ...(seed ? ["--seed", seed] : []),
               ...(plansFile ? ["--plans", resolve(plansFile)] : []),
               ...(!plansFile && suite !== "practice" ? ["--suite", suite] : []),
               ...(provider ? ["--provider", provider] : []),
@@ -486,10 +484,10 @@ async function main() {
             const file = join(into, job.plan, "summary.json")
             const s = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Summary) : undefined
             console.log(`${job.plan} run ${job.run}: ${s?.ended ?? "no summary"}${s?.minutes ? ` in ${s.minutes} min` : ""} (${Math.round((Date.now() - started) / 60000)} min in)`)
-            const providerOutage = isProviderOutage(s)
+            const providerOutage = runStatus(s) !== "scored"
             if (providerOutage) {
               errorStreak++
-              if (errorStreak >= 2 && !aborted) {
+              if ((errorStreak >= 2 || s?.ended === "budget cap reached") && !aborted) {
                 aborted = true
                 queue.length = 0
                 console.error(`\nsweep aborted early: provider errors / usage limit (${errorStreak} runs stopped). Completed runs are preserved; re-run with --label ${label} --resume after reset.`)
@@ -503,6 +501,13 @@ async function main() {
     }
   } finally {
     rmSync(bundle, { force: true })
+  }
+  if (aborted || allJobs.some(({ run, plan }) => {
+    const path = join(out, `run${run}`, plan, "summary.json")
+    return !existsSync(path) || runStatus(JSON.parse(readFileSync(path, "utf8"))) !== "scored"
+  })) {
+    console.error("Incomplete sweep. Resume with the same label.")
+    process.exit(2)
   }
   const card = score(label, out, plans, runs, ends, suite)
   card.suite = suite

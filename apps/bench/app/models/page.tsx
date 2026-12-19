@@ -1,4 +1,4 @@
-import { benchEffort, benchModels } from "@d20/bench"
+import { benchModels } from "@d20/bench"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { href } from "@/lib/models"
@@ -23,7 +23,7 @@ export default function Models() {
       art={headerArt.models}
       kicker={`Suite ${results.suite} · ${benchModels.length} Models`}
       title="Models"
-      dek={`All ${benchModels.length} models in D20 Bench, run at ${benchEffort} reasoning effort on the same frozen game version. Open any model for its full scorecard, rulings, and playthrough transcripts.`}
+      dek={`D20 Bench runs each model on the same frozen game version. Each scorecard shows the recorded reasoning effort. Open any model for its full scorecard, rulings, and playthrough transcripts.`}
     >
       <div className="b-cards">
         {ordered.map((m) => {
@@ -54,7 +54,7 @@ export default function Models() {
                     <span className="b-seal is-gold">{Math.round(row.score)}</span> GM Intelligence (of 100)
                   </p>
                   <p className="b-card-note">
-                    {planSummary} · {probeSummary}
+                    {row.stamps[0].effort ?? "default"} effort · {planSummary} · {probeSummary}
                     {row.taskMedianMs > 0 && ` · ${(row.taskMedianMs / 1000).toFixed(1)}s median`}
                     {row.costPerTask != null && ` · ${cents(row.costPerTask * 100)} / task`}
                   </p>

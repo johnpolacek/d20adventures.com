@@ -1041,7 +1041,7 @@ Action: "${action}"
         chosen.requires = z
           .enum(askRequires as [SenseRequirement, ...SenseRequirement[]])
           .optional()
-          .describe('For an ability check: "sight" when it requires seeing, "hearing" when it requires hearing. Leave out for saving throws or checks that need neither')
+          .describe(`For an ability check, choose the required sense from ${askRequires.join(" or ")}. Omit for saves or if no listed sense is required.`)
       for (const { rule, values } of choices) chosen[rule.key] = rule.field(values)
       // Which magic item is handed over, asked only where the hero has one and a hero beside them to take it.
       if (givable.length)

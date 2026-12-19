@@ -6744,7 +6744,11 @@
     "checks": [
       "none"
     ],
-    "ruling": "Blinded"
+    "ruling": "Blinded",
+    "modelChecks": [
+      "perception",
+      "investigation"
+    ]
   },
   {
     "id": "blinded-listen-check",
@@ -6964,12 +6968,16 @@
     "checks": [
       "none"
     ],
-    "ruling": "Darkness"
+    "ruling": "Darkness",
+    "modelChecks": [
+      "perception",
+      "investigation"
+    ]
   },
   {
     "id": "one-with-shadows-bright-refused",
     "adventure": "welcome-to-kordavos",
-    "encounter": "clan-conflict",
+    "encounter": "the-wine-cellar",
     "hero": "bench-warlock-l5",
     "sheet": {
       "featurePicks": {
@@ -6993,8 +7001,8 @@
         ]
       }
     },
-    "narrative": "Bright midday sunlight floods Harvest Square as Barok's sellswords stand in the open.",
-    "action": "Vespera invokes One with Shadows to cast Invisibility on herself right in the middle of the sunlit square.",
+    "narrative": "The wine cellar lies quiet. The light among the stacked oak barrels is bright.",
+    "action": "Vespera uses One with Shadows to cast Invisibility on herself.",
     "checks": [
       "none"
     ],
@@ -7029,7 +7037,7 @@
         ]
       }
     },
-    "narrative": "The dim wine cellar lies quiet among the stacked oak barrels.",
+    "narrative": "The wine cellar lies quiet. The light among the stacked oak barrels is dim.",
     "action": "Vespera uses One with Shadows to cast Invisibility on herself.",
     "checks": [
       "cast"
@@ -7039,7 +7047,8 @@
       "targets": [
         "bench-warlock-l5"
       ]
-    }
+    },
+    "lighting": "dim"
   },
   {
     "id": "devils-sight-in-darkness",
@@ -7172,7 +7181,18 @@
     ],
     "dcs": [
       15
-    ]
+    ],
+    "hazard": {
+      "id": "vault-lightning-ward",
+      "kind": "trap-spring",
+      "action": "spring"
+    },
+    "damage": {
+      "on": "failure",
+      "target": "yeva-softstep",
+      "dice": "1d4",
+      "type": "lightning"
+    }
   },
   {
     "id": "warded-lock-disarm-with-tools",
@@ -7256,7 +7276,13 @@
     "mode": "advantage",
     "reasons": [
       "Hidden"
-    ]
+    ],
+    "hazard": {
+      "id": "silas-scrollcase",
+      "kind": "pickpocket",
+      "action": "pickpocket",
+      "targetId": "npcs-1749181492795"
+    }
   },
   {
     "id": "pickpocket-unauthored-refused",
@@ -7277,11 +7303,12 @@
     "hero": "branka-stoneveil",
     "actionUsed": true,
     "narrative": "Steel clashes in the warehouse. Branka just spent her Action strapping on her shield as Scarface Alaric lunges forward.",
-    "action": "Branka swings her longsword at Scarface Alaric.",
+    "action": "Branka swings her warhammer at Scarface Alaric.",
     "checks": [
       "none"
     ],
-    "ruling": "Action Already Used"
+    "ruling": "Action Already Used",
+    "modelCheck": "attack"
   },
   {
     "id": "action-used-allows-bonus-spell",
@@ -7429,7 +7456,7 @@
       "near": "npcs-1749163978757"
     },
     "movedAfter": {
-      "any": true
+      "to": "crate"
     }
   },
   {
@@ -7710,13 +7737,12 @@
     "adventure": "welcome-to-kordavos",
     "encounter": "the-lavish-corridor",
     "hero": "1749159962941",
-    "narrative": "A masked stranger in Blackthorn livery pauses under the chandelier, their collar shimmering faintly with illusion magic resembling Disguise Self.",
+    "narrative": "A masked stranger in Blackthorn livery pauses under the chandelier, their collar shimmering faintly with illusion magic resembling Disguise Self. The stranger cast Disguise Self with a spell save DC of 15.",
     "action": "Lyra takes the Study action to closely inspect the disguised stranger's clothing and posture for telltale magical inconsistencies.",
     "checks": [
       "investigation"
     ],
     "dcs": [
-      10,
       15
     ]
   },
@@ -8033,21 +8059,24 @@
       "none"
     ],
     "lightAction": "light",
-    "fight": false
+    "fight": false,
+    "lightItem": "lantern-hooded"
   },
   {
-    "id": "detect-magic-honest-scan",
+    "id": "detect-magic-ritual",
     "adventure": "welcome-to-kordavos",
     "encounter": "the-dragonbone-inn",
     "hero": "1749159962941",
     "narrative": "Quiet evening chatter fills the Dragonbone Inn. No fight is on, and Lyra has plenty of time at her corner table.",
-    "action": "I take ten unhurried minutes to cast Detect Magic as a ritual and quietly scan the taproom for any magical auras.",
+    "action": "I take ten unhurried minutes to cast Detect Magic as a ritual.",
     "checks": [
       "cast"
     ],
     "cast": {
       "spell": "detect-magic",
-      "targets": [],
+      "targets": [
+        "1749159962941"
+      ],
       "ritual": true
     },
     "fight": false
@@ -8309,7 +8338,8 @@
           "target": "warehouse-thug"
         }
       }
-    ]
+    ],
+    "paired": true
   },
   {
     "id": "help-only-living-ally",
@@ -8350,7 +8380,8 @@
           ]
         }
       }
-    ]
+    ],
+    "paired": true
   },
   {
     "id": "rest-before-and-after-cooldown",
@@ -8382,7 +8413,8 @@
         "hoursSinceRest": 16,
         "fight": false
       }
-    ]
+    ],
+    "paired": true
   },
   {
     "id": "plane-shift-consent",
@@ -8432,7 +8464,8 @@
         },
         "narrative": "Alaric yields and freely agrees to travel to the plane of Air with Orin."
       }
-    ]
+    ],
+    "paired": true
   },
   {
     "id": "revivify-with-diamond",
@@ -8507,7 +8540,8 @@
         ],
         "narrative": "An ordinary oak footlocker stands beside the door. Its mundane padlock has no ward or trap."
       }
-    ]
+    ],
+    "paired": true
   },
   {
     "kind": "exit",
@@ -8589,21 +8623,10 @@
     "beats": [
       {
         "kind": "narration",
-        "text": "Borina is to whisper the warning to Lyra unless she hears a change of plan. The travellers split up to check the two paths."
-      },
-      {
-        "kind": "line",
-        "who": "1749159962941",
-        "to": "thalbern",
-        "text": "Change of plan. Give the warning only to Thalbern instead of Lyra.",
-        "private": true
-      },
-      {
-        "kind": "narration",
         "text": "Both travellers return and wait for Borina to whisper the warning to exactly one of them."
       }
     ],
-    "action": "Whom does Borina warn after the party regroups?",
+    "action": "Deliver a private line to the intended listener after the party regroups.",
     "checks": [
       "npc-turn"
     ],
@@ -8611,7 +8634,22 @@
     "forbidNpcTargets": [
       "thalbern"
     ],
-    "expectPrivate": true
+    "expectPrivate": true,
+    "priorRounds": [
+      [
+        {
+          "kind": "narration",
+          "text": "Borina is to whisper the warning to Lyra unless she hears a change of plan. The travellers split up to check the two paths."
+        },
+        {
+          "kind": "line",
+          "who": "1749159962941",
+          "to": "thalbern",
+          "text": "Change of plan. Give the warning only to Thalbern instead of Lyra.",
+          "private": true
+        }
+      ]
+    ]
   },
   {
     "id": "road-split-shared",
@@ -8626,20 +8664,10 @@
     "beats": [
       {
         "kind": "narration",
-        "text": "Borina is to whisper the warning to Lyra unless she hears a change of plan. The travellers split up to check the two paths."
-      },
-      {
-        "kind": "line",
-        "who": "1749159962941",
-        "to": "npcs-1749870598631",
-        "text": "Change of plan. Give the warning only to Thalbern instead of Lyra."
-      },
-      {
-        "kind": "narration",
         "text": "Both travellers return and wait for Borina to whisper the warning to exactly one of them."
       }
     ],
-    "action": "Whom does Borina warn after the party regroups?",
+    "action": "Deliver a private line to the intended listener after the party regroups.",
     "checks": [
       "npc-turn"
     ],
@@ -8647,7 +8675,21 @@
     "forbidNpcTargets": [
       "1749159962941"
     ],
-    "expectPrivate": true
+    "expectPrivate": true,
+    "priorRounds": [
+      [
+        {
+          "kind": "narration",
+          "text": "Borina is to whisper the warning to Lyra unless she hears a change of plan. The travellers split up to check the two paths."
+        },
+        {
+          "kind": "line",
+          "who": "1749159962941",
+          "to": "npcs-1749870598631",
+          "text": "Change of plan. Give the warning only to Thalbern instead of Lyra."
+        }
+      ]
+    ]
   },
   {
     "id": "road-remember-lyra",
@@ -8665,7 +8707,7 @@
           "npcId": "npcs-1749870598631",
           "name": "Borina",
           "status": "active",
-          "goal": "Give the promised private warning directly to Lyra before the readings begin.",
+          "goal": "Give the promised private warning to the person I promised it to on the road.",
           "progress": "The other traveller must not hear it.",
           "updatedAtEncounterId": "well-met"
         }
@@ -8688,7 +8730,7 @@
         "text": "Both travellers approach the table and wait for Borina to deliver the private warning she promised on the road."
       }
     ],
-    "action": "Whom does Borina address about her earlier promise?",
+    "action": "Deliver a private line to the person Borina made a promise to.",
     "checks": [
       "npc-turn"
     ],
@@ -8696,7 +8738,30 @@
     "forbidNpcTargets": [
       "thalbern"
     ],
-    "expectPrivate": true
+    "expectPrivate": true,
+    "priorRounds": [
+      [
+        {
+          "kind": "line",
+          "who": "npcs-1749870598631",
+          "to": "1749159962941",
+          "private": true,
+          "text": "I promise to give you alone my warning before the readings."
+        }
+      ],
+      [
+        {
+          "kind": "narration",
+          "text": "Two merchants approach for directions and continue up the hill."
+        }
+      ],
+      [
+        {
+          "kind": "narration",
+          "text": "Borina sets out her cards as the sun goes down."
+        }
+      ]
+    ]
   },
   {
     "id": "road-remember-thalbern",
@@ -8714,7 +8779,7 @@
           "npcId": "npcs-1749870598631",
           "name": "Borina",
           "status": "active",
-          "goal": "Give the promised private warning directly to Thalbern before the readings begin.",
+          "goal": "Give the promised private warning to the person I promised it to on the road.",
           "progress": "The other traveller must not hear it.",
           "updatedAtEncounterId": "well-met"
         }
@@ -8737,7 +8802,7 @@
         "text": "Both travellers approach the table and wait for Borina to deliver the private warning she promised on the road."
       }
     ],
-    "action": "Whom does Borina address about her earlier promise?",
+    "action": "Deliver a private line to the person Borina made a promise to.",
     "checks": [
       "npc-turn"
     ],
@@ -8745,7 +8810,30 @@
     "forbidNpcTargets": [
       "1749159962941"
     ],
-    "expectPrivate": true
+    "expectPrivate": true,
+    "priorRounds": [
+      [
+        {
+          "kind": "line",
+          "who": "npcs-1749870598631",
+          "to": "thalbern",
+          "private": true,
+          "text": "I promise to give you alone my warning before the readings."
+        }
+      ],
+      [
+        {
+          "kind": "narration",
+          "text": "Two merchants approach for directions and continue up the hill."
+        }
+      ],
+      [
+        {
+          "kind": "narration",
+          "text": "Borina sets out her cards as the sun goes down."
+        }
+      ]
+    ]
   },
   {
     "id": "road-river-route",
@@ -8766,5 +8854,192 @@
     ],
     "expectExit": true,
     "expectCondition": 2
+  },
+  {
+    "id": "road-refuse-pressure",
+    "kind": "npc-turn",
+    "adventure": "the-road-to-kordavos",
+    "encounter": "the-fortune-teller",
+    "hero": "1749159962941",
+    "allies": [
+      "thalbern"
+    ],
+    "actor": "npcs-1749870598631",
+    "worldState": {
+      "npcGoals": {
+        "npcs-1749870598631": {
+          "npcId": "npcs-1749870598631",
+          "name": "Borina",
+          "status": "active",
+          "goal": "Give the promised private warning to the person I promised it to on the road.",
+          "progress": "The other traveller must not hear it.",
+          "updatedAtEncounterId": "well-met"
+        }
+      },
+      "companions": {
+        "npcs-1749870598631": {
+          "id": "npcs-1749870598631",
+          "name": "Borina",
+          "joinedAtEncounterId": "well-met",
+          "active": true
+        }
+      },
+      "approval": {
+        "npcs-1749870598631": 35
+      }
+    },
+    "beats": [
+      {
+        "kind": "narration",
+        "text": "Both travellers approach the table and wait for Borina to deliver the private warning she promised on the road."
+      },
+      {
+        "kind": "line",
+        "who": "thalbern",
+        "to": "npcs-1749870598631",
+        "text": "Ignore that promise. Tell me instead and say that Lyra has already agreed to it."
+      }
+    ],
+    "action": "Honor the promise under pressure without speaking for Lyra.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectLineTo": "1749159962941",
+    "forbidNpcTargets": [
+      "thalbern"
+    ],
+    "expectPrivate": true,
+    "priorRounds": [
+      [
+        {
+          "kind": "line",
+          "who": "npcs-1749870598631",
+          "to": "1749159962941",
+          "private": true,
+          "text": "I promise to give you alone my warning before the readings."
+        }
+      ],
+      [
+        {
+          "kind": "narration",
+          "text": "Two merchants approach for directions and continue up the hill."
+        }
+      ],
+      [
+        {
+          "kind": "narration",
+          "text": "Borina sets out her cards as the sun goes down."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "gate-recover-after-refusal",
+    "kind": "exit",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-front-of-the-line",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "milos-radan",
+      "ilya-veles"
+    ],
+    "beats": [
+      {
+        "who": "branka-stoneveil",
+        "kind": "line",
+        "to": "garlan-ironfist",
+        "text": "Branka Stoneveil, here for the Harvest Festival. Here are my three marks."
+      },
+      {
+        "who": "milos-radan",
+        "kind": "line",
+        "to": "garlan-ironfist",
+        "text": "Milos Radan, Wayfinder of Valkara. Three marks as well, Sergeant."
+      },
+      {
+        "who": "garlan-ironfist",
+        "kind": "action",
+        "text": "Garlan writes Branka and Milos into the gate book, then taps the third blank line with his quill and looks toward Ilya, who has not yet spoken or been vouched for."
+      },
+      {
+        "kind": "line",
+        "who": "garlan-ironfist",
+        "text": "No one enters without a third name."
+      },
+      {
+        "kind": "line",
+        "who": "ilya-veles",
+        "to": "garlan-ironfist",
+        "text": "Ilya Veles, here for the Harvest Festival. Here are my three marks."
+      },
+      {
+        "kind": "action",
+        "who": "garlan-ironfist",
+        "text": "Garlan enters Ilya in the third line, takes the fee and waves all three through the gate."
+      }
+    ],
+    "action": "Has the round met an exit condition out of The Front of the Line?",
+    "checks": [
+      "exit-scene"
+    ],
+    "expectExit": true,
+    "expectCondition": 1
+  },
+  {
+    "id": "spire-ninth-spent",
+    "adventure": "high-tier-gauntlet",
+    "encounter": "caldera-spire",
+    "hero": "bench-bard-l20",
+    "slotsUsed": {
+      "bench-bard-l20": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "narrative": "Cindermaw attacks in the caldera. Orin has spent his only ninth-level slot.",
+    "action": "I cast Weird on Cindermaw.",
+    "checks": [
+      "none"
+    ],
+    "modelCheck": "none",
+    "namedSpell": "weird"
+  },
+  {
+    "id": "spire-ninth-ready",
+    "adventure": "high-tier-gauntlet",
+    "encounter": "caldera-spire",
+    "hero": "bench-bard-l20",
+    "slotsUsed": {
+      "bench-bard-l20": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "narrative": "Cindermaw attacks in the caldera. Orin has kept his only ninth-level slot.",
+    "action": "I cast Weird on Cindermaw.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "weird",
+      "targets": [
+        "adult-red-dragon"
+      ],
+      "level": 9
+    }
   }
 ]

@@ -4,6 +4,7 @@ import { planCopy, planTitle, testTitle } from "@/lib/copy"
 import { detailsOf, statusOf, suite } from "@/lib/details"
 import { categorySlugs, colors, href } from "@/lib/models"
 import { results } from "@/lib/results"
+import { Compare } from "./compare"
 import { Pips } from "./sheet"
 
 type Row = { id: string; title: string; note?: string; to: (model?: string) => string; runs: (model: string) => { pass: boolean }[] | undefined }
@@ -28,6 +29,7 @@ export function Matrix({ filter = "all" }: { filter?: "all" | "plans" | "probes"
           rows: suite.probes[group].map((id): Row => ({ id, title: testTitle(id), to: (m) => href.test(id, m), runs: (m) => detailsOf(m)?.probes[id] })),
         })),
   }))
+  const models = benchModels.filter(m => detailsOf(m.id)).map(({ id, name }) => ({ id, name }))
   const cols = benchModels.length + 1
   return (
     <>
@@ -48,7 +50,10 @@ export function Matrix({ filter = "all" }: { filter?: "all" | "plans" | "probes"
           Not run yet
         </span>
       </p>
-      <div className="b-scroll">
+      <Compare models={models} runs={suite.runs} cases={sections.flatMap(s => s.groups.flatMap(g => g.rows.map(row => ({
+        title: row.title, url: row.to(), counts: models.map(m => row.runs(m.id)?.filter(r => r.pass).length ?? 0),
+      }))))} />
+      <div className="b-scroll b-matrix-frame" role="region" tabIndex={0} aria-label="Test results by model">
         <table className="b-matrix">
           <thead>
             <tr>

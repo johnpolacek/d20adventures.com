@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { detailsSchema, type PlanRun, probeIds, suites } from "@d20/bench"
+import { checkPanel, reviewPanel } from "./panel"
+import { type Details, detailsSchema, type PlanRun, probeIds, suites } from "@d20/bench"
 
 // Calibration & anti-saturation audit for D20 Bench runs (`plans/bench-v2.md`).
 // Inspects per-model detail JSON files (zero model calls) and surfaces:
@@ -32,6 +33,8 @@ export type ItemAudit = {
   minModelRate: number
   maxModelRate: number
   complete: boolean
+  counts: Record<string, number>
+  repeated: boolean
   spread: number
 }
 
@@ -43,6 +46,7 @@ export type SuiteAuditReport = {
     evaluated: number
     saturated: ItemAudit[]
     impossible: ItemAudit[]
+    noisy: ItemAudit[]
     separators: ItemAudit[]
     flaky: ItemAudit[]
   }
@@ -50,6 +54,9 @@ export type SuiteAuditReport = {
     total: number
     evaluated: number
     saturated: ItemAudit[]
+    impossible: ItemAudit[]
+    flaky: ItemAudit[]
+    noisy: ItemAudit[]
     separators: ItemAudit[]
     telemetry: {
       stageDrops: number
@@ -67,6 +74,7 @@ function summarizeItems(
 ): ItemAudit[] {
   const out: ItemAudit[] = []
   for (const id of ids) {
+    const counts: Record<string, number> = {}
     let passes = 0
     let runs = 0
     let flakyModels = 0
@@ -80,6 +88,7 @@ function summarizeItems(
       if (!list?.length) continue
       seenModels++
       const mPass = list.filter((r) => r.pass).length
+      counts[model.name] = mPass
       const rate = mPass / list.length
       passes += mPass
       runs += list.length
@@ -97,6 +106,12 @@ function summarizeItems(
       minModelRate: minRate,
       maxModelRate: maxRate,
       complete,
+      counts,
+      // At least two paired wins with no reversals. This is descriptive, not a significance test.
+      repeated: complete && models.some(a => models.some(b => {
+        const diff = a.map[id].map((r, i) => Number(r.pass) - Number(b.map[id][i].pass))
+        return diff.every(n => n >= 0) && diff.filter(n => n > 0).length >= 2
+      })),
       spread: maxRate - minRate,
     })
   }
@@ -143,14 +158,18 @@ export function auditSuiteDetails(suiteId: string, files: readonly ModelDetailsF
       evaluated: probeStats.length,
       saturated: probeStats.filter((p) => p.complete && p.passes === p.runs),
       impossible: probeStats.filter((p) => p.complete && p.passes === 0),
-      separators: [...probeStats].filter((p) => p.complete && p.spread > 0).sort((a, b) => b.spread - a.spread || a.passRate - b.passRate),
+      noisy: probeStats.filter(p => p.complete && !p.repeated && p.flakyModels > 0),
+      separators: [...probeStats].filter((p) => p.repeated).sort((a, b) => b.spread - a.spread || a.passRate - b.passRate),
       flaky: [...probeStats].filter((p) => p.flakyModels > 0).sort((a, b) => b.flakyModels - a.flakyModels),
     },
     plans: {
       total: suite.plans.length,
       evaluated: planStats.length,
       saturated: planStats.filter((p) => p.complete && p.passes === p.runs),
-      separators: [...planStats].filter((p) => p.complete && p.spread > 0).sort((a, b) => b.spread - a.spread || a.passRate - b.passRate),
+      impossible: planStats.filter(p => p.complete && !p.passes),
+      flaky: planStats.filter(p => p.flakyModels > 0),
+      noisy: planStats.filter(p => p.complete && !p.repeated && p.flakyModels > 0),
+      separators: [...planStats].filter((p) => p.repeated).sort((a, b) => b.spread - a.spread || a.passRate - b.passRate),
       telemetry,
     },
   }
@@ -180,6 +199,11 @@ export function formatAuditReport(report: SuiteAuditReport): string {
   lines.push(
     `Plans: ${report.plans.evaluated}/${report.plans.total} evaluated | ${report.plans.saturated.length} saturated | telemetry: stageDrops=${report.plans.telemetry.stageDrops}, rulingFaults=${report.plans.telemetry.rulingFaults ?? "unavailable"}, pcLineHijacks=${report.plans.telemetry.pcLineHijacks}, deadNpcViolations=${report.plans.telemetry.deadNpcViolations}`
   )
+  lines.push("Repeated differences require two wins with no reversal. Counts follow the model order above. These are review candidates only.")
+  for (const [label, items] of Object.entries({ probes: report.probes, plans: report.plans })) {
+    for (const key of ["separators", "noisy", "impossible", "flaky"] as const)
+      lines.push(`${label} ${key} (${items[key].length}) ${items[key].map(p => `${p.id} [${report.models.map(m => p.counts[m] ?? "?").join(", ")}] ${p.flakyModels} mixed`).join(" · ")}`)
+  }
   return lines.join("\n")
 }
 
@@ -190,16 +214,26 @@ function main() {
   const here = fileURLToPath(new URL(".", import.meta.url))
   const defaultDir = resolve(here, "../../../../apps/bench/data/details")
   const dir = resolve(opt("--dir") ?? defaultDir)
-  const files: ModelDetailsFile[] = existsSync(dir)
+  const files: Details[] = existsSync(dir)
     ? readdirSync(dir)
         .filter((f) => f.endsWith(".json"))
         .sort()
         .map((f) => detailsSchema.parse(JSON.parse(readFileSync(join(dir, f), "utf8"))))
     : []
+  const sensitivity = argv.includes("--strict") ? checkPanel(suiteId, files, opt("--models")?.split(",") ?? [], resolve(dir, "..")) : undefined
   const report = auditSuiteDetails(suiteId, files)
+  const review = reviewPanel(files, suiteId)
+  if (argv.includes("--json")) return console.log(JSON.stringify({ report, sensitivity, review }, null, 2))
+  if (sensitivity) console.log(JSON.stringify(sensitivity))
+  if (report.models.length) console.log(JSON.stringify(review))
   console.log(formatAuditReport(report))
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
-  main()
+  try {
+    main()
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    process.exitCode = 1
+  }
 }

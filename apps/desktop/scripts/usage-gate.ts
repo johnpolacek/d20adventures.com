@@ -242,6 +242,7 @@ const cliOpt = (argv: readonly string[], key: string) => {
 }
 
 export type GateOptions = {
+  preview?: boolean
   hypothesis?: string
   expectations?: string[]
   budgetTokens?: number
@@ -275,7 +276,7 @@ export async function usageGate(
   const budgetTokens = budgetRaw ? parseTokenBudget(budgetRaw) : undefined
   const maxCallsRaw = options.maxCalls !== undefined ? String(options.maxCalls) : (cliOpt(argv, "--max-calls") ?? process.env.D20_EVAL_MAX_CALLS)
   const maxCalls = maxCallsRaw ? Number(maxCallsRaw) : undefined
-  if (maxCalls !== undefined && (!Number.isFinite(maxCalls) || maxCalls < 0)) throw new Error(`Invalid --max-calls "${maxCallsRaw}"`)
+  if (maxCalls !== undefined && (!Number.isSafeInteger(maxCalls) || maxCalls < 0)) throw new Error(`Invalid --max-calls "${maxCallsRaw}"`)
   const session = options.session ?? cliOpt(argv, "--session") ?? process.env.D20_EVAL_SESSION
   const hypothesis = options.hypothesis ?? cliOpt(argv, "--hypothesis")
   const expectations = options.expectations ?? optAll(argv, "--expect")
@@ -305,6 +306,7 @@ export async function usageGate(
     process.exit(3)
   }
 
+  if (options.preview) return
   const commitSession = () => {
     // A session's budget spans its runs, so this run may spend only what the session has left.
     const tokensLeft = budgetTokens ?? ledger?.budgetTokens

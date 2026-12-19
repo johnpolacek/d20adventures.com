@@ -1,8 +1,8 @@
-import { categoryScore, pairedGap, planSensitivity, probeIds, suites } from "@d20/bench"
+import { adventureSensitivity, costPerPlan, categoryScore, pairedGap, planSensitivity, probeIds, suites } from "@d20/bench"
 import { LedgerShell } from "@d20/ui/ledger/ledger-page"
 import { LedgerThemeToggle } from "@d20/ui/ledger/theme-toggle"
 import Link from "next/link"
-import { detailsOf } from "@/lib/details"
+import { cases, detailsOf } from "@/lib/details"
 import { colors, href, REPO, repoCommit } from "@/lib/models"
 import { results, rows, type Row } from "@/lib/results"
 import { BarChart } from "./bar-chart"
@@ -108,7 +108,7 @@ export default function Home() {
             <BarChart
               title="Time per Task"
               icon={<HourglassMark />}
-              note="Median seconds from a player’s action to the GM’s answer"
+              note="Median seconds across plan commands and probe steps"
               better="lower"
               tick={(n) => `${n}s`}
               bars={bars((r) => r.taskMedianMs / 1000, (n) => n.toFixed(1))}
@@ -116,13 +116,14 @@ export default function Home() {
             <BarChart
               title="Cost per Task"
               icon={<CoinMark />}
-              note="Cents per player action, at each model’s public price"
+              note="Cents per pooled command or probe step at list price"
               better="lower"
               tick={(n) => `${n}¢`}
               bars={bars((r) => (r.costPerTask == null ? null : r.costPerTask * 100), cents)}
             />
           </div>
 
+          <Sensitivity />
           <TradeChart
             points={rows.map((r) => ({
               id: r.id,
@@ -135,7 +136,6 @@ export default function Home() {
             }))}
           />
 
-          <Sensitivity />
           <p className="b-proof">
             <a href="#tests">See Every Test and Run</a>
             <Link href={href.method} className="b-proof-ghost">
@@ -188,8 +188,7 @@ export default function Home() {
               the pips and tallies.
             </p>
             <p>
-              <strong>A task</strong> is one player action from send to finished answer, priced at public list rates. Every model runs at medium reasoning
-              effort on the same frozen game version.{" "}
+              <strong>A task</strong> is a post-start command, including a roll or continue, or a probe step. Cost includes setup. Each row shows its recorded effort.{" "}
               <Link href={href.method} className="b-link">
                 How It Works →
               </Link>
@@ -222,31 +221,40 @@ export default function Home() {
 function Sensitivity() {
   const models = rows.flatMap((r) => detailsOf(r.id) ?? [])
   const panel = planSensitivity(models)
+  const byAdventure = adventureSensitivity(models, cases)
   if (!panel.length) return null
   return (
-    <details className="b-sensitivity">
-      <summary>How much does one playthrough change the rankings?</summary>
+    <section className="b-sensitivity">
+      <h2>How stable are the rankings?</h2>
       <p className="b-fine">
         One successful run adds {(50 / suite.plans.length / suite.runs).toFixed(2)} points for a playthrough or{" "}
         {(50 / probeIds(suite).length / suite.runs).toFixed(2)} for a probe. We removed each plan in turn, including all {suite.runs} runs,
-        and ranked the models again. Ties share a rank. These ranges show sensitivity to the choice of plans. They are not confidence intervals.
+        and separately removed each adventure with all its plans and probes. The rank columns show the range after each omission. Ties share a rank.
       </p>
-      <div className="b-scroll">
+      <div className="b-scroll" tabIndex={0} role="region" aria-label="Rank ranges and pass counts">
         <table>
           <thead>
-            <tr><th>Model</th><th>Plan passes</th><th>Probe passes</th><th>Score without one plan</th><th>Rank without one plan</th><th>Gap to leader</th></tr>
+            <tr><th>Model</th><th>Rank by plan</th><th>Rank by adventure</th><th>Plan passes</th><th>Probe passes</th><th>Gap to leader</th><th>Score by plan</th><th>Median reply</th><th>Cost per plan</th></tr>
           </thead>
           <tbody>
             {panel.map((p, i) => {
+              const a = byAdventure[i]
+              const row = rows.find(r => r.id === p.model)!
+              const cost = costPerPlan(row)
+              const times = Object.values(models[i].plans).flatMap(rs => rs.flatMap(r => r.transcript.flatMap(t => t.t === "command" && t.kind === "reply" ? [t.seconds] : []))).sort((x, y) => x - y)
+              const seconds = row.replyMedianMs != null ? row.replyMedianMs / 1000 : times[Math.floor(times.length / 2)]
               const gap = i ? pairedGap(models[0], models[i]) : null
               return (
                 <tr key={p.model}>
-                  <th scope="row"><Link className="b-link" href={href.model(p.model)}>{rows.find((r) => r.id === p.model)?.model.name}</Link></th>
+                  <th scope="row"><Link className="b-link" href={href.model(p.model)}>{row.model.name}</Link><small>{row.stamps[0].effort ?? "default"} effort</small></th>
+                  <td>{p.best === p.worst ? p.best : <strong>{p.best} to {p.worst}</strong>}</td>
+                  <td>{a.best === a.worst ? a.best : <strong>{a.best} to {a.worst}</strong>}</td>
                   <td>{p.plans.passedRuns}/{p.plans.totalRuns}</td>
                   <td>{p.probes.passedRuns}/{p.probes.totalRuns}</td>
-                  <td>{p.low === p.high ? p.low : `${p.low} to ${p.high}`}</td>
-                  <td>{p.best === p.worst ? p.best : <strong>{p.best} to {p.worst}</strong>}</td>
                   <td>{gap ? `${gap.low} to ${gap.high}` : "Leader"}</td>
+                  <td>{p.low === p.high ? p.low : `${p.low} to ${p.high}`}</td>
+                  <td>{seconds == null ? "Unavailable" : seconds.toFixed(1) + "s"}</td>
+                  <td>{cost == null ? "Unavailable" : "$" + cost.toFixed(2)}</td>
                 </tr>
               )
             })}
@@ -254,11 +262,23 @@ function Sensitivity() {
         </table>
       </div>
       <p className="b-fine">
-        Bold ranks change when a plan is omitted. The last column separately estimates the leader’s advantage in points.
+        Bold ranges flag rank changes. Reply times exclude rolls and continues. Older runs lack separate plan costs. The gap estimates the leader’s advantage in points.
         It shows the middle 95% of 2,000 paired bootstrap samples. Each sample draws plans and probes separately with replacement,
         then draws runs within each case for each model. A range crossing zero means either model can lead.
         With only {suite.plans.length} plans, treat close scores cautiously.
       </p>
-    </details>
+      <details>
+        <summary>See ranks after removing each adventure</summary>
+        <div className="b-scroll">
+          <table>
+            <thead><tr><th>Model</th>{byAdventure[0].omissions.map(({ adventure }) => <th key={adventure}>{adventure.replaceAll("-", " ")}</th>)}</tr></thead>
+            <tbody>{byAdventure.map(a => <tr key={a.model}>
+              <th>{rows.find(r => r.id === a.model)?.model.name}</th>
+              {a.omissions.map(o => <td key={o.adventure}>#{o.rank} ({o.score})</td>)}
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </details>
+    </section>
   )
 }

@@ -33,6 +33,7 @@ export const sentFileSchema = z
     format: z.literal(1),
     suite: z.string(),
     gitSha: z.string(),
+    gameVersion: z.string().optional(),
     /** The system prompt every call goes with. */
     system: z.string(),
     probes: z.record(z.string(), sentSchema),

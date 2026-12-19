@@ -29,12 +29,13 @@ export function rulingOf(g: { got: unknown; bonus?: string; space?: string; stop
     lightAction?: { action: string; itemId?: string; objectId?: string }
     npcTurn?: { actionType: string; moveTo?: string; targets?: string[]; lines?: number }
     narration?: { beats: number; pcLines?: number; stageDrops?: number }
+    unobserved?: number[]
     sequence?: { step: number; total: number; summary: string }[]
   } | null
   const how = (g: NonNullable<typeof got>) => (g.mode === "normal" ? "" : `, ${g.mode} (${g.reasons?.join(", ") ?? "no reason"})`)
   const pick =
     got?.sequence
-      ? got.sequence.map((s) => `${s.step}/${s.total}: ${s.summary}`).join(" | ")
+      ? [...got.sequence.map((s) => `${s.step}/${s.total}: ${s.summary}`), ...(got.unobserved ?? []).map(i => `step ${i} unobserved`)].join(" | ")
       : got?.npcTurn
         ? `NPC ${got.npcTurn.actionType}${got.npcTurn.moveTo ? ` → ${got.npcTurn.moveTo}` : ""}${got.npcTurn.targets?.length ? ` on ${got.npcTurn.targets.join(", ")}` : ""}${got.npcTurn.lines ? ` (${got.npcTurn.lines} line${got.npcTurn.lines === 1 ? "" : "s"})` : ""}`
         : got?.narration

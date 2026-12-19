@@ -1,3 +1,4 @@
+import { verifyProof } from "@d20/bench/proof"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { benchModels, casesSchema, type Details, detailsSchema, sentFileSchema, suites, type Tally, tallyOfRuns } from "@d20/bench"
@@ -61,6 +62,7 @@ export const probeCase = (id: string) => cases.probes.find((p) => p.id === id)
 // What the GM is sent for each probe (data/sent.json), read with fs rather than imported, since its schemas are long.
 export const sent = sentFileSchema.parse(JSON.parse(readFileSync(join(dataDir, "sent.json"), "utf8")))
 if (sent.suite !== cases.suite) throw new Error(`data/sent.json is ${sent.suite}'s and data/cases.json ${cases.suite}'s. Run bench:cases`)
+if (suite.id === "bench-v2" && !results.sample) for (const row of results.models) verifyProof(cases, sent, byModel.get(row.id)!, results.release.gameVersion, row.proof)
 export const sentTo = (id: string) => sent.probes[id]
 export const planCase = (id: string) => cases.plans.find((p) => p.id === id)
 

@@ -144,6 +144,8 @@ export default async function Run({ params }: Props) {
         <div className="b-case-side">
           <Plaque title={run.pass ? "Passed" : "Failed"}>
             <Faults run={run} />
+            {run.seed && <p>Dice seed <code>{run.seed}</code></p>}
+            {run.coverage && <p>{run.coverage.checkedRolls} rolls inspected. {run.coverage.checkedOutcomes} ordinary skill outcomes verified. {run.coverage.missingEvidence} rolls missing evidence.</p>}
           </Plaque>
           <Plaque title="The Path">
             <ol className="b-path">

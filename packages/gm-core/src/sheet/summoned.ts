@@ -1,3 +1,4 @@
+import { rollDie as engineDie } from "../utils/game-utils"
 import type { SkillId } from "@d20/srd"
 import { skillById } from "@d20/srd/skills"
 import { spellById } from "@d20/srd/spells"
@@ -661,8 +662,8 @@ export function resolveSummonCommand<T extends Joined>(args: {
   if (!summon || !meta) return { ok: false, problem: "That creature is not a commanded familiar or summon." }
 
   const by: StoryBy = { step: "npc", character: summon.id }
-  const d20 = args.d20 ?? (() => 1 + Math.floor(Math.random() * 20))
-  const roll = args.roll ?? ((sides: number) => 1 + Math.floor(Math.random() * sides))
+  const d20 = args.d20 ?? (() => engineDie(20))
+  const roll = args.roll ?? ((sides: number) => engineDie(sides))
   const finish = (characters: T[]) => characters.map((c) => (c.id === summon.id ? (withSlot(c, { phase: "complete" }) as T) : c))
   const featureBeat = (name: string, text: string, target?: string): StoryBeat => ({
     kind: "feature",

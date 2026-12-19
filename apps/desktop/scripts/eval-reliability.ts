@@ -1,3 +1,6 @@
+import { skills } from "@d20/srd/skills"
+import { lockStatusOf, type HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
+import { checkSucceeds } from "@d20/gm-core/sheet/check"
 import { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES } from "@d20/bench/suite"
 import type { TurnRecord } from "@d20/gm-core"
 import { normalizeWorldState, type NpcAttitude, type WorldState } from "@d20/gm-core/story/world-state"
@@ -46,6 +49,8 @@ export { runPassed } from "@d20/bench/suite"
 export type ExpectWorldFlag = boolean | string | number
 export type ExpectWorld = {
   visited?: string[]
+  ruling?: { encounter: string; actor: string; name: string }
+  defeatOrUnlock?: { encounter: string; npc: string; lock: string }
   deadNpcs?: string[]
   flags?: Record<string, ExpectWorldFlag | ExpectWorldFlag[]>
   factions?: Record<string, { min?: number; max?: number }>
@@ -153,10 +158,17 @@ export function deadNpcViolationsOf(turns: readonly TurnRecord[]): DeadNpcViolat
 }
 
 /** Checks end-of-run `worldState` against a playtest plan's declared `expectWorld` assertions. */
-export function checkExpectWorld(worldState: Partial<WorldState> | undefined, expect?: ExpectWorld, turns: readonly Pick<TurnRecord, "encounterId">[] = []): string[] {
+export function checkExpectWorld(worldState: Partial<WorldState> | undefined, expect?: ExpectWorld, turns: readonly (Pick<TurnRecord, "encounterId"> & Partial<Pick<TurnRecord, "story">>)[] = [], hazards?: Partial<HazardRuntimeState>): string[] {
   if (!expect) return []
   const ws = normalizeWorldState(worldState)
   const faults: string[] = []
+  const ruling = expect.ruling
+  if (ruling && !turns.some(t => t.encounterId === ruling.encounter && t.story?.some(b =>
+    b.kind === "feature" && b.by.step === "reply" && b.character === ruling.actor && b.name === ruling.name)))
+    faults.push(`missing ${ruling.name} for ${ruling.actor} in ${ruling.encounter}`)
+  const goal = expect.defeatOrUnlock
+  if (goal && !ws.deadNpcs[goal.npc] && lockStatusOf(hazards, goal.encounter, goal.lock) === "locked")
+    faults.push(`neither defeated ${goal.npc} nor opened ${goal.lock}`)
   for (const id of expect.visited ?? []) {
     if (!turns.some((t) => t.encounterId === id)) faults.push(`skipped required encounter "${id}"`)
   }
@@ -192,6 +204,7 @@ export function checkExpectWorld(worldState: Partial<WorldState> | undefined, ex
  * resurrections, unapplied PC line hijacks, or world-state expectation faults).
  */
 export type RulingFaultKind =
+  | "incorrect-check-outcome"
   | "invalid-roll-range"
   | "action-after-death"
   | "dead-npc-resurrection"
@@ -212,15 +225,19 @@ export type PlaytestAdjudication = {
   rulingFaults: RulingFault[]
   checkedTurns: number
   checkedRolls: number
+  checkedOutcomes: number
+  missingEvidence: number
   checkedEncounters: number
 }
 
 export function rulingFaultsOf(
   turns: readonly TurnRecord[],
   extras: { worldFaults?: readonly string[]; pcLineHijacks?: number; stageDrops?: number; gateStageDrops?: boolean } = {}
-): { faults: RulingFault[]; checkedRolls: number; checkedEncounters: number } {
+): { faults: RulingFault[]; checkedRolls: number; checkedOutcomes: number; missingEvidence: number; checkedEncounters: number } {
   const faults: RulingFault[] = []
   let checkedRolls = 0
+  let checkedOutcomes = 0
+  let missingEvidence = 0
   const encounters = new Set<string>()
   const deadPcs = new Set<string>()
 
@@ -245,6 +262,9 @@ export function rulingFaultsOf(
       speaker?: string
       name?: string
       check?: string
+      attack?: unknown
+      spell?: string
+      success?: boolean
       natural?: number
       total?: number
       dc?: number
@@ -252,6 +272,17 @@ export function rulingFaultsOf(
     }>) {
       if (rawBeat.kind === "roll") {
         checkedRolls++
+        const ordinary = !rawBeat.attack && !rawBeat.spell && skills.some(skill => skill.name === rawBeat.check)
+        if (rawBeat.natural == null || (ordinary && (rawBeat.total == null || rawBeat.dc == null || rawBeat.success == null))) missingEvidence++
+        else if (ordinary && Number.isInteger(rawBeat.natural) && rawBeat.natural >= 1 && rawBeat.natural <= 20) {
+          // Hold the recorded total fixed. Inspiration and minimum totals may change it.
+          const success = checkSucceeds(rawBeat.total!, rawBeat.dc!)
+          checkedOutcomes++
+          if (success !== rawBeat.success) faults.push({
+            kind: "incorrect-check-outcome", turn: order, encounterId: turn.encounterId,
+            detail: `${rawBeat.check} recorded ${rawBeat.total} against DC ${rawBeat.dc} as a ${rawBeat.success ? "success" : "failure"}.`,
+          })
+        }
         if (typeof rawBeat.natural === "number" && (!Number.isInteger(rawBeat.natural) || rawBeat.natural < 1 || rawBeat.natural > 20)) {
           faults.push({
             kind: "invalid-roll-range",
@@ -323,7 +354,7 @@ export function rulingFaultsOf(
     })
   }
 
-  return { faults, checkedRolls, checkedEncounters: encounters.size }
+  return { faults, checkedRolls, checkedOutcomes, missingEvidence, checkedEncounters: encounters.size }
 }
 
 /** Produce a structured recorded adjudication summary for a playtest run. */
@@ -331,13 +362,13 @@ export function adjudicatePlaytest(
   turns: readonly TurnRecord[],
   extras: { worldFaults?: readonly string[]; pcLineHijacks?: number; stageDrops?: number; gateStageDrops?: boolean } = {}
 ): PlaytestAdjudication {
-  const { faults, checkedRolls, checkedEncounters } = rulingFaultsOf(turns, extras)
+  const { faults, checkedRolls, checkedOutcomes, missingEvidence, checkedEncounters } = rulingFaultsOf(turns, extras)
   return {
     passed: faults.length === 0,
     rulingFaultCount: faults.length,
     rulingFaults: faults,
     checkedTurns: turns.length,
-    checkedRolls,
+    checkedRolls, checkedOutcomes, missingEvidence,
     checkedEncounters,
   }
 }

@@ -1,3 +1,7 @@
+import { planCosts, probeCost, usageGate } from "../usage-gate"
+import { loadArraySuite, parseSuite } from "../eval-suites"
+import { checkpoint, savedProbe, finished, preserveAttempt } from "./resume"
+import { gameDirty, gameVersion } from "../game-version"
 import { execFileSync, spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, statSync } from "node:fs"
 import { resolve } from "node:path"
@@ -7,8 +11,8 @@ import { benchModels, modelEffort, suites } from "@d20/bench"
 // Runs one model on a D20 Bench suite: its plans as a playtest sweep, then its check probes, each with the provider,
 // model, effort and runs the bench names, then the results script (plans/bench.md).
 //   pnpm --dir apps/desktop bench:run --model claude-haiku [--suite bench-v1] [--runs 3] [--jobs 4] [--budget 3m]
-//     [--max-calls n] [--only plans|probes] [--dry-run] [--yes] [--trial] [--into directory/results.json]
-// The sweep and the probes each print their usage gate and ask first, as every eval does. --yes answers them.
+//     [--max-calls n] [--session name] [--label name] [--resume] [--only plans|probes] [--dry-run] [--yes] [--trial] [--into directory/results.json]
+// One approval and one spend ledger cover both child processes.
 // Fewer --runs than the suite's makes a trial: its row goes to .logs/bench/trials/<suite>/results.json, never to the site.
 // --dry-run prints the commands and validates the probes with zero model calls.
 
@@ -34,10 +38,35 @@ mkdirSync(resolve(desktop, ".logs/bench"), { recursive: true })
 const effort = modelEffort(model)
 const common = ["--suite", suite.id, "--provider", model.provider, "--model", model.model, "--effort", effort, "--runs", String(runs)]
 const pass = (k: string) => (opt(k) ? [k, opt(k)!] : [])
-const gates = [...pass("--budget"), ...pass("--max-calls"), ...(argv.includes("--yes") ? ["--yes"] : [])]
+if (!Number.isSafeInteger(runs) || runs < 1 || (only && !["plans", "probes"].includes(only))) throw new Error("Invalid runs or phase")
+const output = resolve(desktop, ".logs/sweeps", label)
+const expected = { suite: suite.id, provider: model.provider, askedModel: model.model, effort, gameVersion: resume && suite.id === "bench-v2" ? gameVersion() : undefined }
+const jobs = only === "probes" ? [] : suite.plans.flatMap(plan => Array.from({ length: runs }, (_, i) => ({ plan, run: i + 1 })))
+  .filter(job => !resume || !finished(output, suite.id, job, expected))
+const costs = planCosts(suite.plans)
+const known = jobs.flatMap(job => costs.get(job.plan) ?? [])
+const missing = [...new Set(jobs.filter(job => !costs.get(job.plan)).map(job => job.plan))]
+const probeStamp = { ...expected, gameDirty: resume && suite.id === "bench-v2" ? gameDirty() : undefined }
+const count = only === "plans" ? 0 : loadArraySuite<{ id: string; steps?: unknown[] }>("check-probes.json", parseSuite(suite.id)).reduce((n, p) => {
+  const needed = Array.from({ length: runs }, (_, i) => i).filter(i => !resume || !savedProbe(checkpoint(probesOut, p.id, i), probeStamp))
+  return n + needed.length * (p.steps?.length ?? 1)
+}, 0)
+const unit = probeCost(effort)
+const projected = {
+  calls: known.reduce((n, c) => n + c.calls, count),
+  fresh: known.reduce((n, c) => n + c.fresh, count * (unit?.fresh ?? 0)),
+  cached: known.reduce((n, c) => n + c.cached, count * (unit?.cached ?? 0)),
+}
+if (count && !unit) missing.push("probe tokens")
+await usageGate(`${model.name} at ${effort}, ${jobs.length} playthroughs and up to ${count} probe steps before retries`, projected, missing, { preview: dry })
+// Children inherit D20_EVAL_CAP and D20_EVAL_SPEND. Charge the session only once.
+delete process.env.D20_EVAL_SESSION
+delete process.env.D20_EVAL_BUDGET
+delete process.env.D20_EVAL_MAX_CALLS
+const gates = dry ? [] : ["--yes"]
 const steps: [string, string[]][] = []
 if (only !== "probes") steps.push(["sweep", ["tsx", "scripts/playtest-sweep.ts", ...common, "--label", label, ...(resume ? ["--resume"] : []), ...pass("--jobs"), ...gates]])
-if (only !== "plans") steps.push(["probes", ["tsx", "scripts/check-probe.ts", ...common, "--out", probesOut, ...(dry ? ["--dry-run"] : gates)]])
+if (only !== "plans") steps.push(["probes", ["tsx", "scripts/check-probe.ts", ...common, "--out", probesOut, ...(resume ? ["--resume"] : []), ...(dry ? ["--dry-run"] : gates)]])
 const priceFile = resolve(here, "prices", `${model.id}.json`)
 const resultsArgs = [
   "tsx",
@@ -58,6 +87,7 @@ console.log(`bench: ${model.name} (${model.provider} ${model.model}, ${effort} e
 for (const [name, args] of steps) {
   console.log(`\n$ pnpm exec ${args.join(" ")}`)
   if (dry && name === "sweep") continue
+  if (!dry && name === "probes") preserveAttempt(probesOut)
   const r = spawnSync("pnpm", ["exec", ...args], { cwd: desktop, stdio: "inherit" })
   // check-probe exits 1 when any probe is wrong, which is a score, not a failure of the run, once it wrote its file.
   const scored = name === "probes" && r.status === 1 && existsSync(probesOut) && statSync(probesOut).mtimeMs > started

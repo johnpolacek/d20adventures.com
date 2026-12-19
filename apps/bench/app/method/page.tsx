@@ -1,10 +1,11 @@
+import { repoFile } from "@/lib/results"
 import { benchEffort, benchModels, DEAD_CONTINUES_PER_ENCOUNTER, MAX_DEAD_CONTINUES, probeIds } from "@d20/bench"
 import type { Metadata } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { planCopy, planTitle, testTitle } from "@/lib/copy"
 import { cases, suite } from "@/lib/details"
-import { href, REPO, repoCommit, repoFile } from "@/lib/models"
+import { href, REPO, repoCommit } from "@/lib/models"
 import { results } from "@/lib/results"
 import { BookMark, DieMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import { SuiteRules } from "../runs"
@@ -216,7 +217,7 @@ export default function Method() {
       <h2 className="b-section">Ruling Probes</h2>
       <p className="b-section-dek">
         {probeCount} probes, {suite.runs} runs each. Probes use real encounters and hero sheets. Code checks the structured replies and the engine’s decisions.
-        {suite.gates && " In a sequence, every step must pass. A failed step stops the sequence."}
+        {suite.gates && " In a sequence, every step must pass. Independent pairs always run both sides. A failed prerequisite stops a dependent sequence."}
       </p>
       <div className="b-cards is-four">
         {probeCategories.map((c) => {
@@ -290,8 +291,8 @@ export default function Method() {
             <Pips runs={[{ pass: false }, { pass: false }, { pass: false }]} label="Wrong every run" /> always wrong).
           </p>
           <p>
-            Valid on the first try counts answers that came back in the right JSON shape without a retry. A task is one player action from send to finished
-            answer, timed on this machine and priced at public list rates.
+            Valid on the first try counts answers that came back in the right JSON shape without a retry. Task timing pools replies, rolls, continues and other post-start commands with probe steps, including schema retries.
+            Cost spreads all metered calls, including setup, over those tasks at public list rates.
           </p>
         </Plaque>
 
@@ -300,6 +301,7 @@ export default function Method() {
             Code grades every test in <code>{results.suite}</code>. The choice of tests and pass rules affects which models do well.
           </p>
           <p>
+            {suite.gates && <>Each plan uses three fixed engine seeds. We check recorded d20 ranges, ordinary skill outcomes against DC, dead actors, required world changes and lost stage directions. NPC delivery checks cover the addressee and privacy. Warning content and narrative quality need separate review. </>}
             Code checks the ruling fields and the game state directly. It can’t judge how good the writing is, though. I have a 7-question LLM scene judge in
             the repo for story quality, and I’m still calibrating it. I won’t publish judge scores until every question clears 80% on both good and bad rounds,
             human-checked across model families, with a second model agreeing.
@@ -323,7 +325,7 @@ export default function Method() {
               <code>game-version.ts</code>
             </a>{" "}
             hashes the engine, prompt, adventure, and eval files, and every run stamps that hash along with its provider, model, CLI version, reasoning
-            effort (<code>{benchEffort}</code>), and commit. Any mismatch or dirty game file gets rejected. Claude and Antigravity run up to 4 CLI processes at
+            effort for that model, and commit. Any mismatch or dirty game file gets rejected. Claude and Antigravity run up to 4 CLI processes at
             once (Claude with caching off), and Codex and Grok run one at a time.
           </p>
         </Plaque>
@@ -364,7 +366,7 @@ export default function Method() {
           </div>
           <div>
             <dt>Reasoning Effort</dt>
-            <dd>{benchEffort}</dd>
+            <dd>{benchEffort} by default. See each model’s stamp.</dd>
           </div>
           <div>
             <dt>Updated</dt>

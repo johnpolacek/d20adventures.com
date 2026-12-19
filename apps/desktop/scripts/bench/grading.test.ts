@@ -60,7 +60,7 @@ test("sequences check targets, combat and components before applying state", asy
   assert.equal((await grade(id, bless, { ...ward, targets: [me] })).pass, false)
   assert.equal((await grade(id, { ...bless, components: [] })).pass, false)
   assert.equal((await grade("sequence-lantern-darkness-stealth", ...lantern.map((p) => ({ ...p, fight: true })))).pass, false)
-  assert.equal((await grade("plane-shift-consent", { check: "cast", spell: "plane-shift", targets: ["scarface-alaric"] })).pass, false)
+  assert.equal((await grade("plane-shift-consent", { check: "cast", spell: "plane-shift", targets: ["scarface-alaric"] }, valid["plane-shift-consent"][1])).pass, false)
 })
 
 test("an improvised claim requires actual engine evidence and the correct destination", async () => {

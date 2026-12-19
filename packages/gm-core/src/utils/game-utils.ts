@@ -56,16 +56,31 @@ export function createRng(seed: number | string): Rng {
   }
 }
 
-export function rollD20(rng: Rng = Math.random): number {
+// A playtest child owns one game. Other processes always use the normal random source.
+let diceSource: Rng = () => Math.random()
+export function setDiceSource(source?: Rng) {
+  diceSource = source ?? (() => Math.random())
+}
+
+export function diceStreams(seed: string) {
+  const streams = new Map<string, Rng>()
+  return (encounter: string, action: string) => {
+    const key = JSON.stringify([seed, encounter, action])
+    if (!streams.has(key)) streams.set(key, createRng(key))
+    return streams.get(key)!
+  }
+}
+
+export function rollD20(rng: Rng = diceSource): number {
   return Math.floor(rng() * 20) + 1
 }
 
 /** The d20s for a roll: the ones the roller sent, and any still missing rolled here. Advantage and Disadvantage take two. */
-export function d20sFor(mode: RollMode, sent: readonly number[] = [], rng: Rng = Math.random): number[] {
+export function d20sFor(mode: RollMode, sent: readonly number[] = [], rng: Rng = diceSource): number[] {
   const dice = sent.slice(0, mode === "normal" ? 1 : 2)
   while (dice.length < (mode === "normal" ? 1 : 2)) dice.push(rollD20(rng))
   return dice
 }
 
 /** One die of the given size, for damage. */
-export const rollDie = (sides: number, rng: Rng = Math.random): number => Math.floor(rng() * sides) + 1
+export const rollDie = (sides: number, rng: Rng = diceSource): number => Math.floor(rng() * sides) + 1

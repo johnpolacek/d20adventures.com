@@ -88,6 +88,10 @@ export default async function VersionSnapshotPage({ params }: Props) {
             <dd>{suite.gates?.maxStageDrops !== undefined ? `≤ ${suite.gates.maxStageDrops} dropped beats` : "telemetry only"}</dd>
           </div>
         </dl>
+        {rel.evidence && <details>
+          <summary>Download archived cases, prompts and run evidence</summary>
+          <ul>{rel.evidence.map(file => <li key={file}><a className="b-link" download href={`/evidence/${rel.id}/${file}`}>{file}</a></li>)}</ul>
+        </details>}
         {rel.current ? (
           <p className="b-fine">
             This is the active suite on the{" "}

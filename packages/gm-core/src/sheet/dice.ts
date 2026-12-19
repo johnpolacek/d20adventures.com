@@ -1,3 +1,4 @@
+import { rollDie as engineDie } from "../utils/game-utils"
 /**
  * Dice that remember what they rolled. A turn that stops to ask a player something is played again from its start when
  * the answer comes, and must roll the same dice it rolled the first time: `replaying` gives back the rolls kept, in
@@ -6,7 +7,7 @@
 export type Dice = { d20(): number; roll(sides: number): number; log: number[] }
 
 /** Dice that give back `kept` first, then roll with `fresh`, which takes a die's size. A d20 is a roll of 20. */
-export function replaying(kept: readonly number[] = [], fresh: (sides: number) => number = (sides) => Math.floor(Math.random() * sides) + 1): Dice {
+export function replaying(kept: readonly number[] = [], fresh: (sides: number) => number = (sides) => engineDie(sides)): Dice {
   const log: number[] = []
   const roll = (sides: number) => {
     const value = log.length < kept.length ? kept[log.length] : fresh(sides)

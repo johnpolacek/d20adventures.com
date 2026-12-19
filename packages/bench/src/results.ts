@@ -79,6 +79,9 @@ export const modelResultSchema = z.object({
    * Tasks: each player action the GM resolved, in plan runs and probes alike. Tokens, cost and time are put per task.
    */
   tasks: count,
+  proof: z.string().optional(),
+  replyMedianMs: z.number().nonnegative().optional(),
+  planTokens: z.object({ input: count, output: count, cacheRead: count, cacheWrite: count }).optional(),
   /** Null where the CLI reported no tokens. */
   tokens: z.object({ input: count, output: count, cacheRead: count, cacheWrite: count }).nullable(),
   /** Seconds from a player's action to the GM's finished answer, in milliseconds: the median task and the 95th percentile. */
@@ -157,4 +160,8 @@ export function costPerTask(m: ModelResult) {
   const p = m.price
   const dollars = ((input + cacheWrite) * p.inputPerMTok + output * p.outputPerMTok + cacheRead * (p.cacheReadPerMTok ?? p.inputPerMTok)) / 1e6
   return dollars / m.tasks
+}
+
+export function costPerPlan(m: ModelResult) {
+  return m.planTokens && m.plans.totalRuns ? costPerTask({ ...m, tokens: m.planTokens, tasks: m.plans.totalRuns }) : null
 }

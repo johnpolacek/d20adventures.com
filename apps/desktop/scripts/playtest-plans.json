@@ -1470,6 +1470,8 @@
   },
   "rules-gauntlet": {
     "expectWorld": {
+      "ruling": { "encounter": "caldera-spire", "actor": "orin-bard", "name": "Too Long For A Fight" },
+      "defeatOrUnlock": { "encounter": "obsidian-sanctum", "npc": "lich", "lock": "phylactery-seal" },
       "visited": [
         "arcane-bastion",
         "caldera-spire",
@@ -1513,7 +1515,7 @@
       "obsidian-sanctum": {
         "orin-bard": [
           "Orin calls down Meteor Swarm upon Archlich Malakor on the glass throne.",
-          "Orin casts Dispel Magic on the warded phylactery vault seal to finish the gauntlet."
+          "Orin attacks Malakor with Dissonant Whispers and calls on Vesper to pick the phylactery vault seal."
         ]
       }
     },

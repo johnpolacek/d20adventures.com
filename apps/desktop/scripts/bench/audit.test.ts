@@ -62,3 +62,21 @@ test("auditSuiteDetails identifies saturated, impossible, flaky, and top separat
   assert.match(text, /0% pass probes \(inspect for bugs\): road-river-route/)
   assert.match(text, /pcLineHijacks=3/)
 })
+
+test("a one-run difference stays in the noisy group", () => {
+  const files = [0, 1, 2].map((m) => ({
+    model: String(m), suite: "bench-v2",
+    probes: { "tactical-sap": [{ pass: true }, { pass: m > 0 }, { pass: false }] },
+    plans: { "road-together": Array.from({ length: 3 }, () => ({ pass: false })) },
+  }))
+  const report = auditSuiteDetails("bench-v2", files)
+  assert.deepEqual(report.probes.separators, [])
+  assert.deepEqual(report.probes.noisy[0].counts, { "0": 1, "1": 2, "2": 2 })
+  assert.equal(report.plans.impossible[0].id, "road-together")
+})
+
+test("strict panels reject incomplete or single-family selections", async () => {
+  const { checkPanel } = await import("./panel")
+  assert.throws(() => checkPanel("bench-v2", [], [], "."), /Strict calibration/)
+  assert.throws(() => checkPanel("bench-v2", [], ["claude-opus", "claude-haiku", "claude-sonnet"], "."), /Strict calibration/)
+})

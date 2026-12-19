@@ -1,3 +1,4 @@
+import { rollDie as engineDie } from "../utils/game-utils"
 import type { Size, SkillId } from "@d20/srd"
 import { spellById } from "@d20/srd/spells"
 import { z } from "zod"
@@ -382,7 +383,7 @@ export type ApplyRollAssistResult<T extends AssistCharacter = AssistCharacter, R
       fact: string
     }
 
-const defaultRollDie = (sides: number) => 1 + Math.floor(Math.random() * sides)
+const defaultRollDie = (sides: number) => engineDie(sides)
 
 /**
  * Apply a chosen teammate assist (`help:<id>`, `guidance:<id>`, `bardic-inspiration:held`, or `bardic-inspiration:<id>`)

@@ -16,6 +16,7 @@ const named = z.object({ id: z.string(), title: z.string() })
 export const probeCaseSchema = z.object({
   id: z.string(),
   group: z.string(),
+  paired: z.boolean().optional(),
   adventure: named,
   encounter: named,
   /** The hero who acts, by name. */
@@ -70,6 +71,7 @@ export const planCaseSchema = z.object({
 export const casesSchema = z
   .object({
     format: z.literal(1),
+    gameVersion: z.string().optional(),
     suite: z.string(),
     /** Every hero and NPC of the suite's adventures, id to name, for a transcript's speakers. */
     names: z.record(z.string(), z.string()),
@@ -133,6 +135,8 @@ export const transcriptEntrySchema = z.discriminatedUnion("t", [
 export const planRunSchema = z.object({
   pass: z.boolean(),
   ended: z.string(),
+  seed: z.string().optional(),
+  coverage: z.object({ checkedRolls: z.number(), checkedOutcomes: z.number(), missingEvidence: z.number() }).optional(),
   minutes: z.number().nonnegative(),
   path: z.array(z.object({ encounter: z.string(), rounds: z.number() })),
   /** Commands that brought back no story. */
@@ -153,9 +157,11 @@ export const planRunSchema = z.object({
 export const detailsSchema = z
   .object({
     format: z.literal(1),
+    gameVersion: z.string().optional(),
     suite: z.string(),
     /** An id from benchModels. */
     model: z.string(),
+    proof: z.string().optional(),
     probes: z.record(z.string(), z.array(probeRunSchema).min(1)),
     plans: z.record(z.string(), z.array(planRunSchema).min(1)),
   })
@@ -247,4 +253,25 @@ export function pairedGap(a: PanelRow, b: PanelRow) {
   const probes = half(a.probes, b.probes)
   const gaps = Array.from({ length: 2000 }, () => plans() + probes()).sort((x, y) => x - y)
   return { low: Math.round(gaps[50] * 10) / 10, high: Math.round(gaps[1949] * 10) / 10 }
+}
+
+/** Remove every case touching the same adventure, including multi-adventure plans. */
+export function adventureSensitivity(panel: PanelRow[], cases: Pick<Cases, "plans" | "probes">) {
+  const adventures = new Set([...cases.plans.flatMap(p => p.adventures.map(a => a.id)), ...cases.probes.map(p => p.adventure.id)])
+  const results: { adventure: string; scores: number[] }[] = []
+  for (const adventure of adventures) {
+    const plans = cases.plans.filter(p => !p.adventures.some(a => a.id === adventure))
+    const probes = cases.probes.filter(p => p.adventure.id !== adventure)
+    if (!plans.length || !probes.length) continue
+    const scores = panel.map(row => score({
+      plans: tallyOfRuns(plans.map(p => row.plans[p.id])),
+      probes: tallyOfRuns(probes.map(p => row.probes[p.id])),
+    }))
+    results.push({ adventure, scores })
+  }
+  return panel.map(({ model }, i) => {
+    const omissions = results.map(({ adventure, scores }) => ({ adventure, score: scores[i], rank: 1 + scores.filter(s => s > scores[i]).length }))
+    const ranks = omissions.map(o => o.rank)
+    return { model, omissions, best: Math.min(...ranks), worst: Math.max(...ranks) }
+  })
 }

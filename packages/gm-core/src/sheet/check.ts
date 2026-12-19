@@ -248,6 +248,8 @@ export type CheckResult = {
   adds?: { from: string; amount: number }[]
 }
 
+export const checkSucceeds = (total: number, dc: number, fails = false) => !fails && total >= dc
+
 /**
  * Resolve a check: the d20 plus the bonus against the target. Advantage keeps the higher of two dice and Disadvantage
  * the lower. A 20 or a 1 on the die has no special effect on a check or a save: only the total counts. `fails` is a
@@ -273,7 +275,7 @@ export function resolveCheck(args: {
   for (const die of dice) if (!Number.isInteger(die) || die < 1 || die > 20) throw new Error(`${die} is not a d20 roll.`)
   const natural = Math.max(args.least ?? 1, mode === "advantage" ? Math.max(...dice) : mode === "disadvantage" ? Math.min(...dice) : dice[0])
   const total = Math.max(args.leastTotal ?? 0, natural + args.bonus + (args.adds ?? []).reduce((sum, add) => sum + add.amount, 0))
-  return { dice, natural, bonus: args.bonus, total, dc: args.dc, success: !args.fails && total >= args.dc, mode, ...(args.adds?.length ? { adds: [...args.adds] } : {}) }
+  return { dice, natural, bonus: args.bonus, total, dc: args.dc, success: checkSucceeds(total, args.dc, args.fails), mode, ...(args.adds?.length ? { adds: [...args.adds] } : {}) }
 }
 
 export type { SkillId }

@@ -1,3 +1,5 @@
+import { diceStreams, setDiceSource } from "@d20/gm-core/utils/game-utils"
+import { runStatus } from "@d20/bench/suite"
 import { spawn } from "node:child_process"
 import { appendFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -96,7 +98,10 @@ type Line = string | { click: string; say?: string }
 const here = fileURLToPath(new URL(".", import.meta.url))
 const argv = process.argv.slice(2)
 const opt = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined)
+const seed = opt("--seed")
+const streams = seed ? diceStreams(seed) : undefined
 const valued = new Set([
+  "--seed",
   "--jobs",
   "--out",
   "--plans",
@@ -185,6 +190,7 @@ type Summary = {
   // Each task's time in ms: every command a player sent the GM after the start, from sending it to the GM's finished
   // answer. D20 Bench shows their median and p95.
   taskMs: number[]
+  replyMs: number[]
   // Phase 5.2 explicit zero-ruling-fault recorded adjudication.
   adjudication?: PlaytestAdjudication
   // Telemetry for newly wired Phase 1-4 systems exercised during the run.
@@ -241,6 +247,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   const recentReplies: string[] = []
   const encounterRounds: Record<string, number> = {}
   const step = async (command: GameCommand) => {
+    if (streams) setDiceSource(streams(store.state ? store.current().encounterId : "start", command.kind))
     const t0 = Date.now()
     const before = command.kind === "start" ? 0 : store.state ? storyLength() : 0
     const beforeTurn = store.state ? store.current()._id : undefined
@@ -403,7 +410,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
           break
         }
         // Check the finished chapter's world invariants before moving on to the next adventure.
-        if (stage.expectWorld) worldFaults.push(...checkExpectWorld(state.adventure.worldState, stage.expectWorld, store.state!.turns))
+        if (stage.expectWorld) worldFaults.push(...checkExpectWorld(state.adventure.worldState, stage.expectWorld, store.state!.turns, state.adventure.hazards))
         // The story goes on: the next adventure starts from this ending.
         stage = chain[++at]
         finalStage = stage
@@ -562,7 +569,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     k.n++
     k.maxMs = Math.max(k.maxMs, c.ms)
   }
-  if (finalStage.expectWorld) worldFaults.push(...checkExpectWorld(store.state?.adventure.worldState, finalStage.expectWorld, store.state?.turns))
+  if (finalStage.expectWorld) worldFaults.push(...checkExpectWorld(store.state?.adventure.worldState, finalStage.expectWorld, store.state?.turns, store.state?.adventure.hazards))
   const deadNpcViolations = deadNpcViolationsOf(turns)
   const deadContinues = calls.filter((c) => c.kind === "continue" && !c.error && c.beats === 0 && !c.offer && c.roundEnded && !c.quietWait).length
   const finalPack = packs[finalStage.adventure]
@@ -632,6 +639,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     worldFaults,
     errors,
     minutes: Math.round((Date.now() - started) / 6000) / 10,
+    replyMs: calls.filter((c) => c.kind === "reply").map((c) => c.ms),
     taskMs: calls.filter((c) => c.kind !== "start").map((c) => c.ms),
     adjudication,
     systems,
@@ -687,7 +695,7 @@ async function single(name: string, out: string) {
     (error) => ({ plan: name, ended: `crashed: ${error instanceof Error ? error.message : error}` }) as Summary
   )
   mkdirSync(join(out, name), { recursive: true })
-  writeFileSync(join(out, name, "summary.json"), JSON.stringify(summary, null, 2))
+  writeFileSync(join(out, name, "summary.json"), JSON.stringify({ ...summary, seed, status: runStatus(summary) }, null, 2))
 }
 
 function print(s: Summary) {
@@ -748,6 +756,7 @@ async function main() {
     ...(heroOpt ? ["--hero", heroOpt] : []),
     ...(maxOpt ? ["--max", String(maxOpt)] : []),
     ...(untilOpt ? ["--until", untilOpt] : []),
+    ...(seed ? ["--seed", seed] : []),
     ...(seedSaveOpt ? ["--seed-save", seedSaveOpt] : []),
     ...(partyOpt?.length ? ["--party", partyOpt.join(",")] : []),
     ...(aiOpt ? ["--ai", aiOpt.join(",")] : []),

@@ -27,6 +27,8 @@ import type { SpellEffect } from "@d20/gm-core/sheet/turn-effect"
 import { authoredText } from "@d20/gm-core/story/authored"
 import type { StoryBeat } from "@d20/gm-core/story/beats"
 import { cleanStoryWithStats, type StoryScene } from "@d20/gm-core/story/clean"
+import { npcPreviousRound } from "@d20/gm-core/services/npc-turn-service"
+import { privateFacts } from "@d20/gm-core/story/knowledge"
 import { storyNames } from "@d20/gm-core/story/render"
 import { introTurn, storyOutputObject } from "@d20/gm-core/story/turn"
 import type { NpcAttitude, WorldState } from "@d20/gm-core/story/world-state"
@@ -34,14 +36,17 @@ import type { Turn, TurnCharacter } from "@d20/gm-core/types/adventure"
 import type { Character } from "@d20/gm-core/types/character"
 import { isAttackRoll, isCastRoll } from "@d20/gm-core/validations/roll-requirement-schema"
 import { encounterFloor } from "../runtime/floor"
-import { type CallMeter, localLlm, schemaLlm } from "../runtime/llm"
+import { checkpoint, saveProbe, savedProbe } from "./bench/resume"
+import { gameDirty, gameVersion } from "./game-version"
+import { interrupted } from "@d20/bench/suite"
+import { localLlm, schemaLlm } from "../runtime/llm"
 import { flushSessionCleanup } from "../runtime/sessions.mjs"
 import { loadProbeHero } from "./bench/heroes"
 import { formatForecast, gradeForecast, optAll, parseExpectations } from "./eval-forecast"
 import { summarize } from "./eval-reliability"
 import { loadArraySuite, parseSuite } from "./eval-suites"
 import { rulingOf, staked } from "./probe-ruling"
-import { meter, stamp } from "./run-stamp"
+import { meter, stamp, sumMetered, type Metered, type Stamp } from "./run-stamp"
 import { loadPack } from "./scene-judge"
 import { formatTokens, PROBE_TRACE, probeCost, usageGate } from "./usage-gate"
 
@@ -148,6 +153,12 @@ type Probe = {
   outcome?: NarrateOutcome
   /** Ordered turns for `kind: "sequence"` micro-scene probes. */
   steps?: SequenceStep[]
+  paired?: boolean
+  priorRounds?: ProbeBeat[][]
+  modelChecks?: string[]
+  lightItem?: string
+  hazard?: { kind: string; id: string; action: string; targetId?: string }
+  damage?: { on: string; target: string; type: string; dice: string }
   dcs?: number[]
   mode?: string
   // A spell cast: its SRD id, everyone it is cast on, and whether as a Ritual.
@@ -242,7 +253,7 @@ type Attempt = { step: number; attempt: number; prompt?: string }
 type Prepared = Awaited<ReturnType<typeof prepareProbe>>
 type Graded = { id: string; pass: boolean; faults: string[]; got: unknown; bonus?: string; space?: string; stoppedBy?: string | null; replies?: unknown[]; attempts?: Attempt[]; error?: true }
 // One run of a probe, with what its calls took.
-type Run = Graded & { calls: number; ms: number[]; fresh: number; cached: number }
+type Run = Graded & { metered: Metered; calls: number; ms: number[]; fresh: number; cached: number }
 // A probe over all its runs. `pass` is every run passing, so --failed reruns flaky probes as well as failing ones.
 // Each run keeps its own ruling, in words (`ruling`) and as read (`got`), so a flaky probe shows what its wrong run
 // ruled and what its right runs did. The probe's own `got` is the first wrong run's, for the line the run prints.
@@ -323,27 +334,27 @@ const menuId = (check: { kind: string; skill?: string; ability?: string }) => {
 // An earlier --out file's probes: a stamped file lists them under `probes`, an older one is the bare list.
 const probesOf = (file: unknown) => (Array.isArray(file) ? file : ((file as { probes?: unknown[] }).probes ?? [])) as { id: string; pass: boolean }[]
 
-// Every call of the whole run, for its stamp: the model and effort the CLI reports, tokens and first-try schema passes.
-const runMeter = meter()
+type Checkpoints = { path: string; resume: boolean; stamp: Partial<Stamp> }
+const reports: Metered[] = []
 
-async function run(probe: Probe, provider: string, modelName?: string, effort?: string): Promise<Run> {
-  const meter = { calls: 0, ms: [] as number[], fresh: 0, cached: 0 }
-  const graded = await runOnce(probe, provider, modelName, effort, (call) => {
-    runMeter.onCall(call)
-    const { ms, usage } = call
-    meter.calls++
-    meter.ms.push(ms)
-    meter.fresh += (usage?.input_tokens ?? 0) + (usage?.cache_creation_input_tokens ?? 0) + (usage?.output_tokens ?? 0)
-    meter.cached += usage?.cache_read_input_tokens ?? 0
-  })
-  return { ...graded, ...meter }
+async function run(probe: Probe, provider: string, modelName: string | undefined, effort: string | undefined): Promise<Run> {
+  const counts = meter()
+  const graded = await runOnce(probe, provider, modelName, effort, counts)
+  const metered = counts.report()
+  const { input = 0, cacheWrite = 0, output = 0, cacheRead = 0 } = metered.tokens ?? {}
+  return { ...graded, metered, ms: metered.ms, calls: metered.calls, fresh: input + cacheWrite + output, cached: cacheRead }
 }
 
 // A probe asked k times, stopping at the first wrong run where only "every time" is wanted.
-async function probeRuns(probe: Probe, runs: number, failFast: boolean, provider: string, modelName?: string, effort?: string): Promise<Probed> {
+async function probeRuns(probe: Probe, runs: number, failFast: boolean, provider: string, modelName?: string, effort?: string, cache?: Checkpoints): Promise<Probed> {
   const done: Run[] = []
   for (let i = 0; i < runs; i++) {
-    const one = await run(probe, provider, modelName, effort)
+    const path = cache && checkpoint(cache.path, probe.id, i)
+    const saved = cache?.resume && path ? savedProbe<Run>(path, cache.stamp) : undefined
+    const one = saved ?? await run(probe, provider, modelName, effort)
+    if (!saved && cache && path) saveProbe(path, cache.stamp, one)
+    if (cache && one.faults.some(interrupted)) throw new Error(`${probe.id} interrupted. Resume with the same label. ${one.faults.join(", ")}`)
+    reports.push(one.metered)
     done.push(one)
     if (failFast && !one.pass) break
   }
@@ -455,7 +466,10 @@ async function runNpcTurnProbe(probe: Probe, prepared: Awaited<ReturnType<typeof
   const npc = turn.characters.find((c) => c.id === probe.actor)
   if (!npc) throw new Error(`${probe.id}: npc-turn probe needs valid actor NPC "${probe.actor}"`)
   const standing = prepared.floor ? standingWords(turn.characters, prepared.floor) : undefined
+  const prior = (probe.priorRounds ?? []).map((beats, order) => ({ ...exitTurnOf({ ...probe, beats }, prepared), order }))
   const ctx = buildNpcActionContext({
+    previousRound: npcPreviousRound(prior, { ...turn, order: prior.length }, npc.id),
+    knowledge: prior.flatMap((t) => privateFacts(t.story, storyNames(t.characters), t.order + 1)),
     turn,
     npc,
     encounterContext: {
@@ -552,13 +566,13 @@ const replyOf = (text: string): unknown => {
   }
 }
 
-async function runOnce(probe: Probe, provider: string, modelName: string | undefined, effort: string | undefined, onCall: CallMeter): Promise<Graded> {
+async function runOnce(probe: Probe, provider: string, modelName: string | undefined, effort: string | undefined, counts: ReturnType<typeof meter>): Promise<Graded> {
   const scratch = mkdtempSync(join(tmpdir(), "check-probe-"))
   const replies: unknown[] = []
   const attempts: Attempt[] = []
   let step = 1
   const model = localLlm(provider, scratch, undefined, true, modelName, false, {
-    effort, onCall, onSchema: runMeter.onSchema,
+    effort, onCall: counts.onCall, onSchema: counts.onSchema,
     onReply(text, attempt, prompt) {
       replies.push(replyOf(text))
       attempts.push({ step, attempt, ...(probe.kind === "sequence" && !attempt ? { prompt } : {}) })
@@ -708,13 +722,25 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
       const stepNarrative = [curNarrative, step.narrative].filter(Boolean).join("\n")
       onStep?.(i + 1)
       const stepProbe: Probe = { ...probe, ...step, kind: undefined, actor: step.actor, narrative: stepNarrative, worldObjects: curWorldObjects }
-      const { grade, reading, picked } = await gradeAction(stepProbe, { ...prepared, everyone: curEveryone, standing: stepActor }, llm)
+      let result: Awaited<ReturnType<typeof gradeAction>>
+      try {
+        result = await gradeAction(stepProbe, { ...prepared, everyone: curEveryone, standing: stepActor }, llm)
+      } catch (error) {
+        if (!String(error).includes("invalid response twice")) throw error
+        const fault = `step ${i + 1}: invalid response twice`
+        allFaults.push(fault)
+        stepSummaries.push({ step: i + 1, total: steps.length, summary: "invalid response", faults: [fault] })
+        if (probe.paired) continue
+        break
+      }
+      const { grade, reading, picked } = result
       const record = (fault: string) => allFaults.push(`step ${i + 1}: ${fault}`)
       grade.faults.forEach(record)
       stepSummaries.push({
         step: i + 1, total: steps.length, summary: reading.lightAttempt ? `light:${reading.lightAttempt.action}` : reading.ruling?.name ?? picked,
         answer: grade.got, bonus: grade.bonus, ruling: grade.stoppedBy, fight: reading.fight !== false, faults: grade.faults,
       })
+      if (probe.paired) continue
       if (!grade.pass) break
       // Deterministically advance state between turns of the micro-scene.
       if (step.apply?.light && reading.lightAttempt) {
@@ -766,7 +792,7 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
       id: probe.id,
       pass: allFaults.length === 0,
       faults: allFaults,
-      got: { sequence: stepSummaries },
+      got: { sequence: stepSummaries, unobserved: steps.slice(stepSummaries.length).map((_, i) => stepSummaries.length + i + 1) },
       bonus: "none",
     }
   }
@@ -821,6 +847,12 @@ async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"]
                     : (menuId(got.check) ?? "?")
   if (!received) faults.push("missing structured ruling")
   if (probe.namedSpell && namedSpell !== probe.namedSpell) faults.push("named spell " + (namedSpell ?? "none") + ", wanted " + probe.namedSpell)
+  if (probe.modelChecks && !probe.modelChecks.includes(modelCheck ?? "")) faults.push(`model check ${modelCheck ?? "missing"}, wanted ${probe.modelChecks.join(" or ")}`)
+  if (probe.lightItem && reading.lightAttempt?.itemId !== probe.lightItem) faults.push(`light item ${reading.lightAttempt?.itemId ?? "none"}, wanted ${probe.lightItem}`)
+  const skill = got && "check" in got ? got : undefined
+  const matches = (actual: unknown, expected: object) => Object.entries(expected).every(([key, value]) => (actual as Record<string, unknown> | undefined)?.[key] === value)
+  if (probe.hazard && !matches(skill?.hazard, probe.hazard)) faults.push(`hazard ${JSON.stringify(skill?.hazard ?? null)}, wanted ${JSON.stringify(probe.hazard)}`)
+  if (probe.damage && !skill?.stakes?.some((s) => matches(s, { kind: "damage", ...probe.damage }))) faults.push(`damage ${JSON.stringify(skill?.stakes ?? [])}, wanted ${JSON.stringify(probe.damage)}`)
   if (probe.modelCheck && modelCheck !== probe.modelCheck) faults.push(`model check ${modelCheck ?? "missing"}, wanted ${probe.modelCheck}`)
   if (cast || probe.cast || probe.casts?.length) {
     const told = (c?: { spell: string; targets?: string[]; ritual?: boolean }) =>
@@ -959,7 +991,7 @@ async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"]
     space: probe.floor ? `${reading.move ? `moved ${reading.move.feet} feet` : "no move"}${reading.ruling ? `, ${reading.ruling.name}` : ""}` : undefined,
     ...(!probe.floor && (reading.ruling || probe.ruling) ? { stoppedBy: reading.ruling?.name ?? null } : {}),
   }
-  if (probe.modelCheck || probe.namedSpell) grade.got = { ...(grade.got ?? {}), modelCheck, namedSpell }
+  if (probe.modelCheck || probe.modelChecks || probe.namedSpell) grade.got = { ...(grade.got ?? {}), modelCheck, namedSpell }
   return { grade, reading, picked }
 }
 
@@ -998,7 +1030,14 @@ async function main() {
     return true
   })
 
-  const asks = probes.reduce((n, p) => n + (p.steps?.length ?? 1), 0) * runs
+  const cache: Checkpoints | undefined = !blind && !dryRun && suite === "bench-v2" && opt("--out") ? {
+    path: resolve(opt("--out")!), resume: argv.includes("--resume"),
+    stamp: { provider, askedModel: modelName, effort, suite, gameVersion: gameVersion(), gameDirty: gameDirty() },
+  } : undefined
+  const asks = probes.reduce((n, p) => {
+    const needed = Array.from({ length: runs }, (_, i) => i).filter(i => !cache?.resume || !savedProbe(checkpoint(cache.path, p.id, i), cache.stamp))
+    return n + needed.length * (p.steps?.length ?? 1)
+  }, 0)
   if (dryRun) {
     const errors: string[] = []
     for (const probe of probes) {
@@ -1029,7 +1068,7 @@ async function main() {
   const queue = [...probes]
   await Promise.all(
     Array.from({ length: 4 }, async () => {
-      for (let probe = queue.shift(); probe; probe = queue.shift()) graded.push(await probeRuns(probe, runs, failFast, provider, modelName, effort))
+      for (let probe = queue.shift(); probe; probe = queue.shift()) graded.push(await probeRuns(probe, runs, failFast, provider, modelName, effort, cache))
     })
   )
   graded.sort((a, b) => all.findIndex((p) => p.id === a.id) - all.findIndex((p) => p.id === b.id))
@@ -1060,8 +1099,10 @@ async function main() {
   if (opt("--out")) {
     // A blind run writes only the counts, never which probes they were.
     // Stamped with what ran (run-stamp.ts), so a bench or a baseline compares only like with like.
-    const { ms: _ms, ...metered } = runMeter.report()
-    const meta = { suite, runs, ...(effort ? { effort } : {}), ...(modelName ? { model: modelName } : {}), stamp: await stamp({ provider, model: modelName, effort, suite }, runMeter.report()), metered }
+    const report = sumMetered(reports)
+    const { ms: _ms, ...metered } = report
+    if (cache && (cache.stamp.gameVersion !== gameVersion() || cache.stamp.gameDirty !== gameDirty())) throw new Error("Game changed during probes")
+    const meta = { suite, runs, ...(effort ? { effort } : {}), ...(modelName ? { model: modelName } : {}), stamp: await stamp({ provider, model: modelName, effort, suite }, report), metered }
     if (blind) writeFileSync(resolve(opt("--out")!), JSON.stringify({ ...meta, blind: true, ...summary }, null, 2))
     else writeFileSync(resolve(opt("--out")!), JSON.stringify({ ...meta, summary, probes: graded }, null, 2))
   }

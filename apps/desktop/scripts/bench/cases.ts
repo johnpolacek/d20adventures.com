@@ -1,3 +1,4 @@
+import { gameVersion, gameDirty } from "../game-version"
 import { execFileSync } from "node:child_process"
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
@@ -130,6 +131,8 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
     for (const e of effects as { spell: string; by?: string; away?: boolean; choice?: string }[])
       setup.push(`${name(id)} bears ${titled(e.spell)}${e.by && e.by !== id ? `, from ${name(e.by)}` : ""}${e.choice ? `, set on ${name(e.choice)}` : ""}${e.away ? ", and is gone from the scene" : ""}.`)
   if (probe.held) setup.push(`${hero.name} already holds ${titled(probe.held.spell)}, cast with a level ${probe.held.slot} slot.`)
+  for (const [i, round] of (probe.priorRounds ?? []).entries())
+    for (const beat of round) setup.push(`Earlier round ${i + 1}. ${beat.who ? names[beat.who] ?? beat.who : "Narrator"}${beat.private ? " privately to " + (names[beat.to!] ?? beat.to) : ""}. ${beat.text}`)
   if (probe.shape) setup.push(`${hero.name} is in Wild Shape as a ${titled(probe.shape.form)}, with ${probe.shape.hours} hours left.`)
   if (probe.actionUsed) setup.push(`${hero.name} has already used their Action this turn.`)
   if (probe.bonusActionUsed) setup.push(`${hero.name} has already used their Bonus Action this turn.`)
@@ -190,6 +193,11 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   if (probe.expectImprovised) expect("Improvised exit", `${titled(probe.expectImprovised.destinationId)} backed by ${probe.expectImprovised.backing}`)
   if (probe.expectLineTo) expect(probe.expectPrivate ? "Whispers only to" : "Addresses", name(probe.expectLineTo))
   if (probe.namedSpell) expect("Names", titled(probe.namedSpell))
+  if (probe.modelChecks) expect("Model check", probe.modelChecks.map(titled).join(" or "))
+  if (probe.lightItem) expect("Light source", titled(probe.lightItem))
+  if (probe.hazard) expect("Hazard", [probe.hazard.action, probe.hazard.id, probe.hazard.targetId].filter(Boolean).join(" "))
+  if (probe.damage) expect("Damage", `${probe.damage.dice} ${probe.damage.type} to ${probe.damage.target} on ${probe.damage.on}`)
+  if (probe.paired) expect("Independent decisions", "Both must pass")
   if (probe.modelCheck) expect("Model check", titled(probe.modelCheck))
   for (const goal of Object.values(probe.worldState?.npcGoals ?? {})) setup.push(goal.goal)
   if (probe.expectNpcTarget) expect("NPC Targets", name(probe.expectNpcTarget))
@@ -212,6 +220,7 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
       : undefined)
   return {
     id: probe.id,
+    paired: probe.paired,
     group,
     adventure: { id: probe.adventure, title: adventure.title },
     encounter: { id: probe.encounter, title: encounter.title },
@@ -254,6 +263,9 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
   const fallback = !plan.fallback ? [] : typeof plan.fallback === "string" ? [{ who: name(plan.hero), text: plan.fallback }] : Object.entries(plan.fallback).map(([who, text]) => ({ who: name(who), text }))
   const worldChecks: string[] = []
   if (plan.expectWorld) {
+    const { ruling, defeatOrUnlock } = plan.expectWorld
+    if (ruling) worldChecks.push(`${name(ruling.actor)} receives “${ruling.name}” in ${titled(ruling.encounter)}.`)
+    if (defeatOrUnlock) worldChecks.push(`Defeat ${name(defeatOrUnlock.npc)} or open ${titled(defeatOrUnlock.lock)}.`)
     for (const id of plan.expectWorld.visited ?? []) worldChecks.push(`Visits ${adventureOf(plan.adventure).encounters[id] ?? titled(id)}.`)
     for (const npcId of plan.expectWorld.deadNpcs ?? []) worldChecks.push(`${name(npcId)} is recorded dead in world state.`)
     for (const [key, val] of Object.entries(plan.expectWorld.flags ?? {}))
@@ -305,7 +317,7 @@ export async function casesOf(suiteId: string): Promise<Cases> {
     }
     Object.assign(names, adventure.names)
   }
-  return casesSchema.parse({ format: 1, suite: suiteId, names, encounters, probes: probeCases, plans: planCases })
+  return casesSchema.parse({ format: 1, suite: suiteId, gameVersion: suiteId === "bench-v2" && !gameDirty() ? gameVersion() : undefined, names, encounters, probes: probeCases, plans: planCases })
 }
 
 /** What the GM is sent for each of a suite's probes, at this commit. */
@@ -320,7 +332,7 @@ export async function sentFileOf(suiteId: string): Promise<SentFile> {
     sent[id] = outlineSent(await sentOf(probe))
   }
   const gitSha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim()
-  return sentFileSchema.parse({ format: 1, suite: suiteId, gitSha, system: SYSTEM, probes: sent })
+  return sentFileSchema.parse({ format: 1, suite: suiteId, gameVersion: suiteId === "bench-v2" && !gameDirty() ? gameVersion() : undefined, gitSha, system: SYSTEM, probes: sent })
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

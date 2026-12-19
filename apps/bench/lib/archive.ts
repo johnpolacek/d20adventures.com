@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { benchModels, costPerTask, type Results, resultsSchema, score, type Suite, suites, tokensPerTask } from "@d20/bench"
-import { results as currentResults, rows as currentRows, type Row } from "./results"
+import { dataDir, results as currentResults, rows as currentRows, type Row } from "./results"
 
 // Multi-version release registry: reads the active suite in `data/results.json` plus any archived suites saved under
 // `data/archive/<suiteId>/results.json`. Scores never mix across suites; each version keeps its own frozen leaderboard,
@@ -9,6 +9,7 @@ import { results as currentResults, rows as currentRows, type Row } from "./resu
 
 export type VersionSnapshot = {
   id: string
+  evidence?: string[]
   current: boolean
   results: Results
   suite: Suite
@@ -24,7 +25,7 @@ function toRows(data: Results): Row[] {
     .sort((a, b) => b.score - a.score || (a.costPerTask ?? Infinity) - (b.costPerTask ?? Infinity))
 }
 
-const archiveDir = join(process.cwd(), "data/archive")
+const archiveDir = join(dataDir, "archive")
 
 function loadArchived(): VersionSnapshot[] {
   if (!existsSync(archiveDir)) return []
@@ -40,7 +41,9 @@ function loadArchived(): VersionSnapshot[] {
     if (parsed.suite === currentResults.suite) continue
     const suite = suites[parsed.suite]
     if (!suite) throw new Error(`Archived suite ${parsed.suite} is missing from @d20/bench`)
-    out.push({ id: parsed.suite, current: false, results: parsed, suite, rows: toRows(parsed) })
+    const evidence = ["results.json", "sent.json", "cases.json", ...parsed.models.map(m => `details/${m.id}.json`)]
+      .filter(name => existsSync(join(archiveDir, entry.name, name)))
+    out.push({ id: parsed.suite, current: false, evidence, results: parsed, suite, rows: toRows(parsed) })
   }
   return out.sort((a, b) => b.results.release.at.localeCompare(a.results.release.at))
 }

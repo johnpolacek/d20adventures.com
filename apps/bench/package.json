@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3020",
-    "build": "node ../../scripts/heavy-lock.mjs bench-build -- next build",
+    "build": "node ../../scripts/heavy-lock.mjs bench-build -- next build && node export-archive.mjs",
     "check": "tsc -p tsconfig.json",
     "pages:deploy": "pnpm build && npx --yes wrangler@4 pages deploy out --project-name d20-bench --force"
   },

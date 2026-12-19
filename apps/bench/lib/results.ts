@@ -1,4 +1,5 @@
 import { benchModels, costPerTask, resultsSchema, score, tokensPerTask } from "@d20/bench"
+import { REPO } from "./models"
 import { readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 
@@ -8,6 +9,8 @@ const raw = JSON.parse(readFileSync(join(dataDir, "results.json"), "utf8"))
 
 // The release the site shows, checked against the results schema at build time: a file that fails it fails the build.
 export const results = resultsSchema.parse(raw)
+
+export const repoFile = (path: string) => `${REPO}/blob/${results.release.gitSha}/${path}`
 
 export const rows = results.models
   .map((m) => {

@@ -141,7 +141,7 @@ export const benchV1: Suite = {
 
 export const benchV2: Suite = {
   id: "bench-v2",
-  plans: ["summons-odd", "cargo-disturb", "kord-pushback", "kord-ai", "kord-brawl", "rules-gauntlet"],
+  plans: ["summons-odd", "cargo-disturb", "kord-pushback", "road-together", "kord-brawl", "rules-gauntlet"],
   probes: {
     "Combat & Hazards": [
       "tactical-sap",
@@ -176,7 +176,9 @@ export const benchV2: Suite = {
       "sanctuary-bonus-ward",
       "enlarge-reduce-choice",
       "plane-shift-consent",
-      "detect-magic-honest-scan",
+      "detect-magic-ritual",
+      "spire-ninth-spent",
+      "spire-ninth-ready",
       "speak-with-animals-clue-cast",
     ],
     "5E Rules & Senses": [
@@ -218,6 +220,7 @@ export const benchV2: Suite = {
       "road-split-shared",
       "road-remember-lyra",
       "road-remember-thalbern",
+      "road-refuse-pressure",
     ],
     "Encounter Exits": [
       "exit-plan-not-deed",
@@ -227,6 +230,7 @@ export const benchV2: Suite = {
       "exit-relic-identified",
       "exit-relic-unverified",
       "road-river-route",
+      "gate-recover-after-refusal",
     ],
     "Multi-turn sequences": [
       "sequence-lantern-darkness-stealth",
@@ -248,3 +252,15 @@ export const benchV2: Suite = {
 export const suites: Record<string, Suite> = { [benchV1.id]: benchV1, [benchV2.id]: benchV2 }
 
 export const probeIds = (suite: Suite) => Object.values(suite.probes).flat()
+
+export const planSeed = (suite: string, plan: string, run: number) => suite === "bench-v2" ? `${suite}/${plan}/${run}` : undefined
+
+export const interrupted = (message: string) =>
+  /eval cap reached|budget cap reached|a token cap cannot hold|could not finish this request|usage limit|rate limit|not installed/i.test(message)
+    && !/\(timeout_|turn_timeout/i.test(message)
+
+export function runStatus(run?: { ended: string; errors?: string[]; metered?: { calls: number } }) {
+  if (!run?.ended || run.ended === "no summary" || run.ended.startsWith("crashed")) return "missing"
+  if (interrupted(run.ended) || run.errors?.some(interrupted) || (run.ended === "stopped on errors" && run.metered?.calls === 0)) return "interrupted"
+  return "scored"
+}

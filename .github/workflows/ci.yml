@@ -40,6 +40,11 @@ jobs:
       - name: Generate Convex types (anonymous)
         run: CONVEX_AGENT_MODE=anonymous npx convex dev --once --typecheck disable
 
+      - name: Check Bench scoring and site
+        run: |
+          pnpm --filter @d20/bench check
+          pnpm --filter @d20/bench test
+          pnpm --filter @d20/bench-site check
       - name: Prepare desktop runtime
         run: pnpm --filter @d20/desktop prepare:runtime
 

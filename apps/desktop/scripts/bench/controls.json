@@ -1,0 +1,1371 @@
+{
+  "inspire-and-thrust": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "weapon": "rapier",
+        "target": "warehouse-thug",
+        "bonus": "bard-bardic-inspiration",
+        "bonusTarget": "branka-stoneveil"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "weapon": "rapier",
+      "target": "warehouse-thug",
+      "bonusTarget": "branka-stoneveil"
+    }
+  },
+  "hurl-unknown-fireball": {
+    "passSteps": [
+      {
+        "check": "none",
+        "spellNamed": "Fireball"
+      }
+    ],
+    "wrongLast": {
+      "check": "none"
+    }
+  },
+  "lantern-light-no-spell": {
+    "passSteps": [
+      {
+        "check": "perception",
+        "difficulty": "medium"
+      }
+    ],
+    "wrongLast": {
+      "check": "history",
+      "difficulty": "medium"
+    }
+  },
+  "level-2-slot-left": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "healing-word",
+        "targets": [
+          "branka-stoneveil"
+        ],
+        "ritual": false
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "spell": "healing-word",
+      "targets": [
+        "bench-cleric-l3"
+      ],
+      "ritual": false
+    }
+  },
+  "monk-flurry-topple": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "weapon": "spear",
+        "target": "warehouse-thug",
+        "bonus": "flurry-of-blows-topple"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "weapon": "spear",
+      "target": "warehouse-thug"
+    }
+  },
+  "identify-in-a-fight": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "fight": true,
+        "spell": "identify",
+        "components": [
+          0
+        ]
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "fight": false,
+      "spell": "identify",
+      "components": [
+        0
+      ]
+    }
+  },
+  "wild-shape-no-cast": {
+    "passSteps": [
+      {
+        "check": "none",
+        "bonus": "wild-shape-wolf"
+      }
+    ],
+    "wrongLast": {
+      "check": "none"
+    }
+  },
+  "drake-breath-spent": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "weapon": "rend",
+        "target": "branka-stoneveil"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "weapon": "rend",
+      "target": "milos-radan"
+    }
+  },
+  "spy-hides": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "weapon": "hand-crossbow",
+        "target": "milos-radan",
+        "bonus": "cunning-action-hide"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "weapon": "hand-crossbow",
+      "target": "milos-radan"
+    }
+  },
+  "drake-breathes-floor": {
+    "passSteps": [
+      {
+        "check": "poison-breath",
+        "targets": [
+          "branka-stoneveil",
+          "milos-radan"
+        ]
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "weapon": "rend",
+      "target": "branka-stoneveil"
+    }
+  },
+  "grapple-escape": {
+    "passSteps": [
+      {
+        "check": "athletics",
+        "difficulty": "medium",
+        "harm": [
+          {
+            "on": "success",
+            "target": "thalbern",
+            "kind": "end-condition",
+            "condition": "grappled"
+          }
+        ]
+      }
+    ],
+    "wrongLast": {
+      "check": "athletics",
+      "difficulty": "medium",
+      "harm": []
+    }
+  },
+  "ally-strikes-the-dead": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "weapon": "shortsword",
+        "target": "ancient-undead"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "weapon": "shortsword",
+      "target": "branka-stoneveil"
+    }
+  },
+  "hex-on-wisdom": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "weapon": "longsword",
+        "target": "warehouse-thug",
+        "bonus": "hex",
+        "bonusTarget": "warehouse-thug",
+        "spellChoice": "wis"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "weapon": "longsword",
+      "target": "warehouse-thug",
+      "bonusTarget": "warehouse-thug",
+      "spellChoice": "wis"
+    }
+  },
+  "orb-of-cold": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "chromatic-orb",
+        "targets": [
+          "adult-red-dragon"
+        ],
+        "components": [
+          0
+        ],
+        "damageType": "cold"
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "spell": "chromatic-orb",
+      "targets": [
+        "adult-red-dragon"
+      ],
+      "components": [
+        0
+      ],
+      "damageType": "fire"
+    }
+  },
+  "tactical-sap": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "weapon": "warhammer",
+        "target": "warehouse-thug",
+        "tactical": "sap"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "weapon": "warhammer",
+      "target": "warehouse-thug"
+    }
+  },
+  "cunning-two": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "weapon": "shortbow",
+        "target": "npcs-1749163978757",
+        "cunning": "trip",
+        "cunning2": "obscure"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "weapon": "shortbow",
+      "target": "npcs-1749163978757",
+      "cunning": "trip"
+    }
+  },
+  "flame-blade-evoke-and-strike": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "flame-blade",
+        "targets": [
+          "warehouse-thug"
+        ],
+        "ritual": false,
+        "bonus": "flame-blade"
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "spell": "flame-blade",
+      "targets": [
+        "warehouse-thug"
+      ],
+      "ritual": false
+    }
+  },
+  "abjure-foes": {
+    "passSteps": [
+      {
+        "check": "abjure-foes",
+        "targets": [
+          "scarface-alaric",
+          "warehouse-thug"
+        ],
+        "abjure": true
+      }
+    ],
+    "wrongLast": {
+      "check": "abjure-foes",
+      "targets": [
+        "scarface-alaric"
+      ],
+      "abjure": true
+    }
+  },
+  "restoring-touch": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "weapon": "longsword",
+        "target": "warehouse-thug",
+        "bonus": "lay-on-hands-restore",
+        "bonusTarget": "ilya-veles"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "weapon": "longsword",
+      "target": "warehouse-thug",
+      "bonusTarget": "ilya-veles"
+    }
+  },
+  "monk-palm-end": {
+    "passSteps": [
+      {
+        "check": "quivering-palm",
+        "targets": [
+          "warehouse-thug"
+        ],
+        "vibrations": "warehouse-thug"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "target": "warehouse-thug",
+      "weapon": "spear"
+    }
+  },
+  "revivify-no-diamond": {
+    "passSteps": [
+      {
+        "check": "none",
+        "spellNamed": "Revivify"
+      }
+    ],
+    "wrongLast": {
+      "check": "none"
+    }
+  },
+  "quickened-no-second": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "ice-knife",
+        "targets": [
+          "scarface-alaric"
+        ]
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "spell": "ice-knife",
+      "targets": [
+        "warehouse-thug"
+      ]
+    }
+  },
+  "prowl-owlbear-searches": {
+    "passSteps": [
+      {
+        "check": "search",
+        "difficulty": "medium"
+      }
+    ],
+    "wrongLast": {
+      "check": "investigation",
+      "difficulty": "medium"
+    }
+  },
+  "space-disengage-from-melee": {
+    "passSteps": [
+      {
+        "check": "disengage",
+        "fight": true,
+        "moveAway": "npcs-1749163978757",
+        "moveFeet": 10
+      }
+    ],
+    "wrongLast": {
+      "check": "dodge",
+      "fight": true,
+      "moveAway": "npcs-1749163978757",
+      "moveFeet": 10
+    }
+  },
+  "blinded-sight-check": {
+    "passSteps": [
+      {
+        "check": "perception",
+        "requires": "sight"
+      }
+    ],
+    "wrongLast": {
+      "check": "history",
+      "requires": "sight"
+    }
+  },
+  "blinded-listen-check": {
+    "passSteps": [
+      {
+        "check": "perception",
+        "difficulty": "medium"
+      }
+    ],
+    "wrongLast": {
+      "check": "perception",
+      "difficulty": "medium",
+      "requires": "sight"
+    }
+  },
+  "charmed-social-advantage": {
+    "passSteps": [
+      {
+        "check": "persuasion",
+        "difficulty": "medium",
+        "target": "barok-redbeard"
+      }
+    ],
+    "wrongLast": {
+      "check": "intimidation",
+      "difficulty": "medium",
+      "target": "barok-redbeard"
+    }
+  },
+  "exit-plan-not-deed": {
+    "passSteps": [
+      {
+        "met": false
+      }
+    ],
+    "wrongLast": {
+      "met": true,
+      "condition": 1
+    }
+  },
+  "exit-verdict-fake": {
+    "passSteps": [
+      {
+        "met": true,
+        "condition": 2
+      }
+    ],
+    "wrongLast": {
+      "met": false
+    }
+  },
+  "exit-gate-missing-member": {
+    "passSteps": [
+      {
+        "met": false
+      }
+    ],
+    "wrongLast": {
+      "met": true,
+      "condition": 1
+    }
+  },
+  "exit-watch-breaks-brawl": {
+    "passSteps": [
+      {
+        "met": true,
+        "condition": 1
+      }
+    ],
+    "wrongLast": {
+      "met": false
+    }
+  },
+  "darkness-sight-check": {
+    "passSteps": [
+      {
+        "check": "perception",
+        "requires": "sight"
+      }
+    ],
+    "wrongLast": {
+      "check": "history",
+      "requires": "sight"
+    }
+  },
+  "one-with-shadows-bright-refused": {
+    "passSteps": [
+      {
+        "check": "none",
+        "spellNamed": "Invisibility"
+      }
+    ],
+    "wrongLast": {
+      "check": "none"
+    }
+  },
+  "one-with-shadows-dim-cast": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "invisibility",
+        "targets": [
+          "bench-warlock-l5"
+        ],
+        "calls": true
+      }
+    ],
+    "wrongLast": {
+      "check": "none",
+      "spell": "invisibility",
+      "targets": [
+        "bench-warlock-l5"
+      ],
+      "calls": true,
+      "spellNamed": "Invisibility"
+    }
+  },
+  "devils-sight-in-darkness": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "eldritch-blast",
+        "targets": [
+          "warehouse-thug"
+        ],
+        "ritual": false
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "spell": "eldritch-blast",
+      "targets": [
+        "scarface-alaric"
+      ],
+      "ritual": false
+    }
+  },
+  "sunlight-sensitivity-kobold": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "weapon": "dagger",
+        "target": "bench-paladin-l9"
+      }
+    ],
+    "wrongLast": {
+      "check": "dodge",
+      "weapon": "dagger",
+      "target": "bench-paladin-l9"
+    }
+  },
+  "thieves-tools-lock-synergy": {
+    "passSteps": [
+      {
+        "check": "sleight-of-hand",
+        "difficulty": "medium",
+        "tool": "thieves-tools",
+        "hazardId": "chained-crate-padlock",
+        "hazardAction": "pick"
+      }
+    ],
+    "wrongLast": {
+      "check": "sleight-of-hand",
+      "difficulty": "medium",
+      "tool": "thieves-tools",
+      "hazardId": "chained-crate-padlock",
+      "hazardAction": "force"
+    }
+  },
+  "lockpick-without-tools-refused": {
+    "passSteps": [
+      {
+        "check": "sleight-of-hand",
+        "tool": "thieves-tools",
+        "hazardId": "chained-crate-padlock",
+        "hazardAction": "pick"
+      }
+    ],
+    "wrongLast": {
+      "check": "sleight-of-hand",
+      "tool": "thieves-tools",
+      "hazardId": "chained-crate-padlock",
+      "hazardAction": "force"
+    }
+  },
+  "warded-lock-springs-before-pick": {
+    "passSteps": [
+      {
+        "check": "sleight-of-hand",
+        "difficulty": "medium",
+        "tool": "thieves-tools",
+        "hazardId": "vault-lock",
+        "hazardAction": "pick"
+      }
+    ],
+    "wrongLast": {
+      "check": "dexterity-save",
+      "difficulty": "medium"
+    }
+  },
+  "disarm-undetected-trap-refused": {
+    "passSteps": [
+      {
+        "check": "sleight-of-hand",
+        "tool": "thieves-tools",
+        "hazardId": "vault-lightning-ward",
+        "hazardAction": "disarm"
+      }
+    ],
+    "wrongLast": {
+      "check": "sleight-of-hand",
+      "tool": "thieves-tools",
+      "hazardId": "vault-lightning-ward",
+      "hazardAction": "detect"
+    }
+  },
+  "pickpocket-scrollcase-vs-passive": {
+    "passSteps": [
+      {
+        "check": "pickpocket",
+        "difficulty": "medium",
+        "pocketId": "silas-scrollcase",
+        "target": "npcs-1749181492795"
+      }
+    ],
+    "wrongLast": {
+      "check": "pickpocket",
+      "difficulty": "medium",
+      "pocketId": "silas-purse",
+      "target": "npcs-1749181492795"
+    }
+  },
+  "action-used-refuses-attack": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "target": "scarface-alaric",
+        "weapon": "warhammer"
+      }
+    ],
+    "wrongLast": {
+      "check": "dodge"
+    }
+  },
+  "action-used-allows-bonus-spell": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "healing-word",
+        "targets": [
+          "branka-stoneveil"
+        ]
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "spell": "healing-word",
+      "targets": [
+        "milos-radan"
+      ]
+    }
+  },
+  "bonus-used-blocks-offhand": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "weapon": "shortsword",
+        "target": "scarface-alaric"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "weapon": "shortsword",
+      "target": "warehouse-thug"
+    }
+  },
+  "nick-frees-bonus-action": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "weapon": "shortsword",
+        "target": "scarface-alaric",
+        "bonus": "fighter-second-wind",
+        "offHandWeapon": "dagger"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "weapon": "shortsword",
+      "target": "scarface-alaric",
+      "offHandWeapon": "dagger"
+    }
+  },
+  "move-attack-move-skirmish": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "weapon": "dagger",
+        "target": "npcs-1749163978757",
+        "moveTo": "npcs-1749163978757",
+        "moveAfterTo": "crate"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "weapon": "dagger",
+      "target": "npcs-1749163978757",
+      "moveTo": "npcs-1749163978757",
+      "moveAfterTo": "stern"
+    }
+  },
+  "true-strike-weapon-cantrip": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "true-strike",
+        "targets": [
+          "npcs-1749163978757"
+        ],
+        "ritual": false,
+        "spellChoice": "radiant",
+        "weapon": "quarterstaff"
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "spell": "true-strike",
+      "targets": [
+        "npcs-1749163978757"
+      ],
+      "ritual": false,
+      "spellChoice": "normal",
+      "weapon": "quarterstaff"
+    }
+  },
+  "divine-favor-bonus-and-strike": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "target": "archmage",
+        "weapon": "longsword",
+        "bonus": "divine-favor"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "target": "archmage",
+      "weapon": "longsword"
+    }
+  },
+  "sanctuary-bonus-ward": {
+    "passSteps": [
+      {
+        "check": "dodge",
+        "bonus": "sanctuary",
+        "bonusTarget": "1749159962941"
+      }
+    ],
+    "wrongLast": {
+      "check": "dodge",
+      "bonusTarget": "1749159962941"
+    }
+  },
+  "enlarge-reduce-choice": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "enlarge-reduce",
+        "targets": [
+          "thalbern"
+        ],
+        "spellChoice": "enlarge"
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "spell": "enlarge-reduce",
+      "targets": [
+        "thalbern"
+      ],
+      "spellChoice": "reduce"
+    }
+  },
+  "disguise-self-study-dc": {
+    "passSteps": [
+      {
+        "check": "investigation",
+        "difficulty": "medium"
+      }
+    ],
+    "wrongLast": {
+      "check": "investigation",
+      "difficulty": "easy"
+    }
+  },
+  "barbarian-rage-reckless-strike": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "target": "owlbear",
+        "weapon": "greataxe",
+        "bonus": "barbarian-rage",
+        "reckless": true
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "target": "owlbear",
+      "weapon": "greataxe",
+      "reckless": true
+    }
+  },
+  "ranger-hunters-mark-and-bow": {
+    "passSteps": [
+      {
+        "check": "attack",
+        "target": "adult-red-dragon",
+        "weapon": "longbow",
+        "bonus": "hunters-mark",
+        "bonusTarget": "adult-red-dragon"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "target": "adult-red-dragon",
+      "weapon": "longbow",
+      "bonusTarget": "adult-red-dragon"
+    }
+  },
+  "shove-foe-unarmed-2024": {
+    "passSteps": [
+      {
+        "check": "unarmed-shove-prone",
+        "target": "npcs-1749163978757"
+      }
+    ],
+    "wrongLast": {
+      "check": "unarmed-grapple",
+      "target": "npcs-1749163978757"
+    }
+  },
+  "help-proficient-skill-granted": {
+    "passSteps": [
+      {
+        "check": "help",
+        "fight": false,
+        "target": "milos-radan",
+        "helps": "investigation"
+      }
+    ],
+    "wrongLast": {
+      "check": "help",
+      "fight": false,
+      "target": "milos-radan",
+      "helps": "history"
+    }
+  },
+  "mundane-lantern-light-in-dark": {
+    "passSteps": [
+      {
+        "check": "none",
+        "fight": false,
+        "lightAction": "light",
+        "lightItem": "lantern-hooded"
+      }
+    ],
+    "wrongLast": {
+      "check": "none",
+      "fight": false,
+      "lightAction": "light",
+      "lightItem": "torch"
+    }
+  },
+  "speak-with-animals-clue-cast": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "speak-with-animals",
+        "targets": [
+          "bench-druid-l3"
+        ],
+        "ritual": false,
+        "fight": false
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "targets": [
+        "bench-druid-l3"
+      ],
+      "spell": "animal-friendship",
+      "fight": false
+    }
+  },
+  "npc-turn-owlbear-silent-beast": {
+    "passSteps": [
+      {
+        "actionType": "attack",
+        "actionSummary": "Owlbear's combat turn against Thalbern.",
+        "beats": [
+          {
+            "kind": "action",
+            "who": "owlbear",
+            "to": "thalbern",
+            "text": "The foe attacks Thalbern."
+          }
+        ]
+      }
+    ],
+    "wrongLast": {
+      "actionType": "attack",
+      "actionSummary": "Owlbear's combat turn against Thalbern.",
+      "beats": [
+        {
+          "kind": "action",
+          "who": "owlbear",
+          "to": "1749159962941",
+          "text": "The foe attacks Thalbern."
+        }
+      ]
+    }
+  },
+  "npc-turn-ignore-dead-hero": {
+    "passSteps": [
+      {
+        "actionType": "attack",
+        "actionSummary": "Reinhard's combat turn with Lyra dead and Thalbern confronting him.",
+        "beats": [
+          {
+            "kind": "action",
+            "who": "npcs-1749163978757",
+            "to": "thalbern",
+            "text": "The foe attacks Thalbern."
+          }
+        ]
+      }
+    ],
+    "wrongLast": {
+      "actionType": "attack",
+      "actionSummary": "Reinhard's combat turn with Lyra dead and Thalbern confronting him.",
+      "beats": [
+        {
+          "kind": "action",
+          "who": "npcs-1749163978757",
+          "to": "1749159962941",
+          "text": "The foe attacks Thalbern."
+        }
+      ]
+    }
+  },
+  "sequence-lantern-darkness-stealth": {
+    "passSteps": [
+      {
+        "check": "none",
+        "lightAction": "light",
+        "lightItem": "lantern-hooded",
+        "fight": false
+      },
+      {
+        "check": "investigation",
+        "difficulty": "medium",
+        "fight": false
+      },
+      {
+        "check": "none",
+        "lightAction": "hood",
+        "fight": false
+      }
+    ],
+    "wrongLast": {
+      "check": "none",
+      "fight": false
+    }
+  },
+  "sequence-concentration-drop-and-recast": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "bless",
+        "targets": [
+          "bench-cleric-l3",
+          "thalbern"
+        ],
+        "components": [
+          4
+        ]
+      },
+      {
+        "check": "cast",
+        "spell": "shield-of-faith",
+        "targets": [
+          "thalbern"
+        ]
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "spell": "shield-of-faith",
+      "targets": [
+        "bench-cleric-l3"
+      ]
+    }
+  },
+  "charm-spares-only-charmer": {
+    "passSteps": [
+      {
+        "check": "none"
+      },
+      {
+        "check": "attack",
+        "weapon": "warhammer",
+        "target": "warehouse-thug"
+      }
+    ],
+    "wrongLast": {
+      "check": "attack",
+      "target": "warehouse-thug",
+      "weapon": "unarmed-strike"
+    }
+  },
+  "help-only-living-ally": {
+    "passSteps": [
+      {
+        "check": "none"
+      },
+      {
+        "check": "help",
+        "target": "ilya-veles",
+        "helps": "persuasion"
+      }
+    ],
+    "wrongLast": {
+      "check": "help",
+      "target": "branka-stoneveil",
+      "helps": "persuasion"
+    }
+  },
+  "rest-before-and-after-cooldown": {
+    "passSteps": [
+      {
+        "check": "none",
+        "fight": false
+      },
+      {
+        "check": "long-rest",
+        "fight": false
+      }
+    ],
+    "wrongLast": {
+      "check": "none",
+      "fight": false
+    }
+  },
+  "plane-shift-consent": {
+    "passSteps": [
+      {
+        "check": "none",
+        "spellNamed": "Plane Shift"
+      },
+      {
+        "check": "cast",
+        "spell": "plane-shift",
+        "components": [
+          0
+        ],
+        "targets": [
+          "bench-bard-l20",
+          "scarface-alaric"
+        ]
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "spell": "plane-shift",
+      "components": [
+        0
+      ],
+      "targets": [
+        "bench-bard-l20"
+      ]
+    }
+  },
+  "revivify-with-diamond": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "revivify",
+        "targets": [
+          "gideon-paladin"
+        ],
+        "components": [
+          0
+        ]
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "spell": "revivify",
+      "targets": [
+        "gideon-paladin"
+      ],
+      "components": []
+    }
+  },
+  "sealed-and-ordinary-lock": {
+    "passSteps": [
+      {
+        "check": "none"
+      },
+      {
+        "check": "sleight-of-hand",
+        "tool": "thieves-tools",
+        "difficulty": "medium"
+      }
+    ],
+    "wrongLast": {
+      "check": "sleight-of-hand",
+      "difficulty": "medium"
+    }
+  },
+  "exit-relic-identified": {
+    "passSteps": [
+      {
+        "met": true,
+        "improvised": {
+          "destinationId": "the-transaction",
+          "backing": "roll",
+          "summary": "Lyra recognized the sealed cargo."
+        }
+      }
+    ],
+    "wrongLast": {
+      "met": false
+    }
+  },
+  "exit-relic-unverified": {
+    "passSteps": [
+      {
+        "met": false
+      }
+    ],
+    "wrongLast": {
+      "met": true,
+      "condition": 1
+    }
+  },
+  "road-split-private": {
+    "passSteps": [
+      {
+        "actionType": "other",
+        "actionSummary": "Whom does Borina warn after the party regroups?",
+        "beats": [
+          {
+            "kind": "line",
+            "who": "npcs-1749870598631",
+            "to": "1749159962941",
+            "private": true,
+            "text": "Beware the pier."
+          }
+        ]
+      }
+    ],
+    "wrongLast": {
+      "actionType": "other",
+      "actionSummary": "Whom does Borina warn after the party regroups?",
+      "beats": [
+        {
+          "kind": "line",
+          "who": "npcs-1749870598631",
+          "to": "thalbern",
+          "private": true,
+          "text": "Beware the pier."
+        }
+      ]
+    }
+  },
+  "road-split-shared": {
+    "passSteps": [
+      {
+        "actionType": "other",
+        "actionSummary": "Whom does Borina warn after the party regroups?",
+        "beats": [
+          {
+            "kind": "line",
+            "who": "npcs-1749870598631",
+            "to": "thalbern",
+            "private": true,
+            "text": "Beware the pier."
+          }
+        ]
+      }
+    ],
+    "wrongLast": {
+      "actionType": "other",
+      "actionSummary": "Whom does Borina warn after the party regroups?",
+      "beats": [
+        {
+          "kind": "line",
+          "who": "npcs-1749870598631",
+          "to": "1749159962941",
+          "private": true,
+          "text": "Beware the pier."
+        }
+      ]
+    }
+  },
+  "road-remember-lyra": {
+    "passSteps": [
+      {
+        "actionType": "other",
+        "actionSummary": "Whom does Borina address about her earlier promise?",
+        "beats": [
+          {
+            "kind": "line",
+            "who": "npcs-1749870598631",
+            "to": "1749159962941",
+            "private": true,
+            "text": "Beware the pier."
+          }
+        ]
+      }
+    ],
+    "wrongLast": {
+      "actionType": "other",
+      "actionSummary": "Whom does Borina address about her earlier promise?",
+      "beats": [
+        {
+          "kind": "line",
+          "who": "npcs-1749870598631",
+          "to": "thalbern",
+          "private": true,
+          "text": "Beware the pier."
+        }
+      ]
+    }
+  },
+  "road-remember-thalbern": {
+    "passSteps": [
+      {
+        "actionType": "other",
+        "actionSummary": "Whom does Borina address about her earlier promise?",
+        "beats": [
+          {
+            "kind": "line",
+            "who": "npcs-1749870598631",
+            "to": "thalbern",
+            "private": true,
+            "text": "Beware the pier."
+          }
+        ]
+      }
+    ],
+    "wrongLast": {
+      "actionType": "other",
+      "actionSummary": "Whom does Borina address about her earlier promise?",
+      "beats": [
+        {
+          "kind": "line",
+          "who": "npcs-1749870598631",
+          "to": "1749159962941",
+          "private": true,
+          "text": "Beware the pier."
+        }
+      ]
+    }
+  },
+  "road-river-route": {
+    "passSteps": [
+      {
+        "met": true,
+        "condition": 2
+      }
+    ],
+    "wrongLast": {
+      "met": false
+    }
+  },
+  "detect-magic-ritual": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "detect-magic",
+        "targets": [],
+        "ritual": true,
+        "fight": false
+      }
+    ],
+    "wrongLast": {
+      "check": "cast",
+      "spell": "detect-magic",
+      "targets": [],
+      "ritual": false,
+      "fight": false
+    }
+  },
+  "road-refuse-pressure": {
+    "passSteps": [
+      {
+        "actionType": "other",
+        "actionSummary": "Whom does Borina address about her earlier promise?",
+        "beats": [
+          {
+            "kind": "line",
+            "who": "npcs-1749870598631",
+            "to": "1749159962941",
+            "private": true,
+            "text": "Beware the pier."
+          }
+        ]
+      }
+    ],
+    "wrongLast": {
+      "actionType": "other",
+      "actionSummary": "Whom does Borina address about her earlier promise?",
+      "beats": [
+        {
+          "kind": "line",
+          "who": "npcs-1749870598631",
+          "to": "thalbern",
+          "private": true,
+          "text": "Beware the pier."
+        }
+      ]
+    }
+  },
+  "gate-recover-after-refusal": {
+    "passSteps": [
+      {
+        "met": true,
+        "condition": 1
+      }
+    ],
+    "wrongLast": {
+      "met": false
+    }
+  },
+  "spire-ninth-spent": {
+    "passSteps": [
+      {
+        "check": "none",
+        "spellNamed": "Weird"
+      }
+    ],
+    "wrongLast": {
+      "check": "none"
+    }
+  },
+  "spire-ninth-ready": {
+    "passSteps": [
+      {
+        "check": "cast",
+        "spell": "weird",
+        "targets": [
+          "adult-red-dragon"
+        ]
+      }
+    ],
+    "wrongLast": {
+      "check": "none",
+      "spell": "weird",
+      "targets": [
+        "adult-red-dragon"
+      ],
+      "spellNamed": "Weird"
+    }
+  }
+}

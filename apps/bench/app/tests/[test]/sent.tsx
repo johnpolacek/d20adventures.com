@@ -1,5 +1,6 @@
+import { repoFile } from "@/lib/results"
 import { checkLines, type Sent as SentCall } from "@d20/bench"
-import { repoCommit, repoFile } from "@/lib/models"
+import { repoCommit } from "@/lib/models"
 import { Plaque } from "../../sheet"
 import { Json } from "./answer"
 

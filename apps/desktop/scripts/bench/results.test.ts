@@ -1,13 +1,14 @@
 import assert from "node:assert/strict"
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { planSeed } from "@d20/bench"
+import { dirname, join } from "node:path"
 import { test } from "node:test"
 import { benchModels, benchV1, benchV2, categoryScore, priceSchema, probeIds, score } from "@d20/bench"
 import type { TurnRecord } from "@d20/gm-core"
 import { checkExpectWorld, repeatsOf, runPassed } from "../eval-reliability"
 import { meter, sumMetered } from "../run-stamp"
-import { agree, merge, modelDetails, modelResult, probeTaskTimes } from "./results"
+import { stepsOf, agree, merge, modelDetails, modelResult, probeTaskTimes } from "./results"
 
 const sha = "0123456789abcdef0123456789abcdef01234567"
 const game = "0123456789ab"
@@ -33,7 +34,7 @@ function fixture(card: Record<string, unknown> = {}, probes: Record<string, unkn
   for (let r = 1; r <= 3; r++)
     for (const plan of suite.plans) {
       mkdirSync(join(dir, `run${r}`, plan), { recursive: true })
-      writeFileSync(join(dir, `run${r}`, plan, "summary.json"), JSON.stringify({ plan, ended: "completed", taskMs: [1000 * r, 2000 * r], deadContinues: 1, path: [{ encounter: "broken-silence", rounds: 1 }] }))
+      writeFileSync(join(dir, `run${r}`, plan, "summary.json"), JSON.stringify({ plan, seed: planSeed(suite.id, plan, r), ended: "completed", taskMs: [1000 * r, 2000 * r], deadContinues: 1, path: [{ encounter: "broken-silence", rounds: 1 }] }))
       writeFileSync(join(dir, `run${r}`, plan, "log.txt"), ">> start [0.0s, 1 beats]\n\n=== TURN 1 broken-silence\n[narration:intro] A sharp crack breaks the hush. @treeLine\n   (hero 100% health)\n>> continue [3.3s, 0 beats]\n")
     }
   // The first plan fails its first run, as the scorecard's tallies say.
@@ -236,7 +237,8 @@ test("v2 exports proof and rejects mixed, incomplete or interrupted runs", () =>
   const fault = { kind: "invalid-roll-range", turn: 4, encounterId: "square", detail: "Rolled 25" }
   for (const e of card.each) e.adjudication = { checkedTurns: 5, rulingFaults: e.pass ? [] : [fault] }
   for (const p of probes.probes) for (const e of p.each) {
-    e.attempts = e.ms.map((_: number, attempt: number) => ({ step: 1, attempt }))
+    if (stepsOf(p.id) > 1) e.ms = Array(stepsOf(p.id)).fill(500)
+    e.attempts = e.ms.map((_: number, i: number) => stepsOf(p.id) > 1 ? { step: i + 1, attempt: 0 } : { step: 1, attempt: i })
     e.replies = e.ms.map(() => ({}))
   }
   const readRow = () => {
@@ -250,6 +252,16 @@ test("v2 exports proof and rejects mixed, incomplete or interrupted runs", () =>
   agree(row, details)
   assert.deepEqual(details.plans[benchV2.plans[0]][0].rulingFaults, [fault])
   assert.deepEqual(details.probes[probes.probes[0].id][0].attempts, probes.probes[0].each[0].attempts)
+  const summary = join(dirname(f.card), "run1", benchV2.plans[0], "summary.json")
+  const original = readFileSync(summary, "utf8")
+  writeFileSync(summary, JSON.stringify({ ...JSON.parse(original), ended: "budget cap reached", errors: [] }))
+  assert.throws(readRow, /interrupted/)
+  writeFileSync(summary, original)
+  const seq = probes.probes.find((p: { id: string }) => stepsOf(p.id) > 1).each[0]
+  const kept = structuredClone(seq)
+  for (const list of [seq.ms, seq.attempts, seq.replies]) list.pop()
+  assert.throws(readRow, /incomplete attempts/)
+  Object.assign(seq, kept)
   probes.stamp.resolvedModel = "another"
   assert.throws(readRow, /resolved model/)
   probes.stamp.resolvedModel = card.stamp.resolvedModel

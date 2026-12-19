@@ -1,3 +1,4 @@
+import { repoFile } from "@/lib/results"
 import { benchEffort, benchModels, benchV2, DEAD_CONTINUES_PER_ENCOUNTER, MAX_DEAD_CONTINUES, probeIds } from "@d20/bench"
 import { BookMark, DieMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import type { Metadata } from "next"
@@ -5,7 +6,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { archivedReleases } from "@/lib/archive"
 import { cases, detailsOf, suite } from "@/lib/details"
-import { href, REPO, repoCommit, repoFile } from "@/lib/models"
+import { href, REPO, repoCommit } from "@/lib/models"
 import { results } from "@/lib/results"
 import { SuiteRules } from "../runs"
 import { Divider } from "../ornaments"
@@ -194,7 +195,7 @@ export default function Versions() {
                 the game fingerprint hash
               </li>
               <li>
-                <a className="b-link" href={`${REPO}/tree/main/packages/gm-core`} target="_blank" rel="noopener noreferrer">
+                <a className="b-link" href={`${REPO}/tree/${results.release.gitSha}/packages/gm-core`} target="_blank" rel="noopener noreferrer">
                   <code>packages/gm-core</code>
                 </a>{" "}
                 the 5E rules engine and GM core

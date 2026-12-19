@@ -5,7 +5,7 @@ title: "The Obsidian Sanctum"
 settingId: "rules-lab"
 adventureId: "high-tier-gauntlet"
 sectionTitle: "Tier 4 Capstone: Level 20 Archlich"
-objective: "Overcome Archlich Malakor and unseal the warded phylactery vault to complete the High-Tier Gauntlet."
+objective: "Overcome Archlich Malakor or unseal the warded phylactery vault to complete the High-Tier Gauntlet."
 level: 20
 rest: "long"
 mode: "combat"
@@ -19,7 +19,7 @@ locks:
     label: "Warded Phylactery Vault Seal"
     dc: 20
     forceDc: 25
-    note: "An adamantine reliquary vault behind the throne; opens to DC 20 Thieves' Tools or DC 25 Athletics once Malakor is dealt with."
+    note: "An adamantine reliquary vault behind the throne; opens to DC 20 Thieves' Tools or DC 25 Athletics even while Malakor fights."
 secrets:
   - id: "sanctum-phylactery-niche"
     label: "Hidden Phylactery Conduit"

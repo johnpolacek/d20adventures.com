@@ -1,3 +1,5 @@
+import { completeAttempts, proofId, verifyProof } from "@d20/bench/proof"
+import { runStatus, planSeed, sentFileSchema } from "@d20/bench"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -52,7 +54,7 @@ type Card = {
     minutes: number
     deadNpcViolations?: string[]
     worldFaults?: string[]
-    adjudication?: { rulingFaults: PlanRun["rulingFaults"]; checkedTurns: number }
+    adjudication?: { rulingFaults: PlanRun["rulingFaults"]; checkedTurns: number; checkedRolls: number; checkedOutcomes: number; missingEvidence: number }
     repeatRecords?: { speaker: string; text: string; turns: number[] }[]
   }[]
 }
@@ -80,6 +82,9 @@ type Summary = {
   errors?: string[]
   stageDropDetails?: string[]
   taskMs?: number[]
+  replyMs?: number[]
+  seed?: string
+  metered?: { calls: number }
 }
 
 class Refused extends Error {}
@@ -92,8 +97,8 @@ const read = <T>(file: string) => {
 }
 const sameSet = (a: string[], b: string[]) => a.length === b.length && new Set(a).size === a.length && new Set(b).size === b.length && a.every((id) => b.includes(id))
 
-const interrupted = (text: string) =>
-  ["eval cap reached", "a token cap cannot hold", "could not finish this request", "usage limit", "rate limit"].some((s) => text.toLowerCase().includes(s))
+const inputs = read<{ id: string; steps?: unknown[]; paired?: boolean }[]>(resolve(here, "../check-probes.json"))
+export const stepsOf = (id: string) => inputs.find(p => p.id === id)?.steps?.length ?? 1
 
 export function probeTaskTimes(run: Pick<ProbeRunFile, "ms" | "attempts">) {
   const steps = new Map<number, number>()
@@ -150,20 +155,21 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
   const ids = probeIds(suite)
   if (!sameSet(probed.map((p) => p.id), ids)) refuse(`the probe file holds other probes than ${suite.id}'s ${ids.length}`)
 
-  const strict = !trial && suite.gates?.maxRulingFaults !== undefined
+  const strict = suite.id === "bench-v2"
   if (strict) {
     if (!sweepStamp.resolvedModel?.trim() || sweepStamp.resolvedModel.includes(" + ") || sweepStamp.resolvedModel !== probeStamp.resolvedModel)
       refuse("a release needs one resolved model across every sweep and probe")
-    const expected = suite.plans.flatMap((plan) => Array.from({ length: suite.runs }, (_, i) => `${plan}:${i + 1}`))
+    if (card.runs !== probes.runs) refuse("incomplete repetitions")
+    const expected = suite.plans.flatMap((plan) => Array.from({ length: card.runs }, (_, i) => `${plan}:${i + 1}`))
     if (!sameSet((card.each ?? []).map((e) => `${e.plan}:${e.run}`), expected)) refuse("missing or duplicate plan runs")
     for (const e of card.each ?? []) {
       if (!e.adjudication?.checkedTurns || !e.adjudication.rulingFaults) refuse(`${e.plan} run ${e.run} lacks saved ruling evidence`)
     }
     for (const p of probed) {
-      if (p.runs !== suite.runs || p.each.length !== suite.runs || p.passes !== p.each.filter((e) => e.pass).length)
+      if (p.runs !== card.runs || p.each.length !== card.runs || p.passes !== p.each.filter((e) => e.pass).length)
         refuse(`${p.id} has incomplete or inconsistent runs`)
       for (const e of p.each) {
-        if (!e.attempts?.length || e.attempts.length !== e.ms.length || e.replies?.length !== e.ms.length || typeof e.pass !== "boolean" || e.faults?.some(interrupted))
+        if (!e.attempts?.length || e.attempts.length !== e.ms.length || e.replies?.length !== e.ms.length || typeof e.pass !== "boolean" || !completeAttempts({ ...e, pass: e.pass, faults: e.faults ?? [] }, stepsOf(p.id), inputs.find(x => x.id === p.id)?.paired))
           refuse(`${p.id} has incomplete attempts or a budget or provider interruption`)
       }
     }
@@ -175,12 +181,18 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
   // A task is one plan command or one probe step, including any schema retry.
   const out = dirname(scorecardPath)
   const taskMs: number[] = []
+  const replyMs: number[] = []
   for (let r = 1; r <= card.runs; r++)
     for (const plan of card.plans) {
       const file = join(out, `run${r}`, plan, "summary.json")
       const s = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Summary) : undefined
       if (!s) refuse(`no summary for ${plan} run ${r} at ${file}`)
-      if (strict && s?.errors?.some(interrupted)) refuse(`${plan} run ${r} was interrupted`)
+      if (strict) {
+        const entry = card.each?.find(e => e.plan === plan && e.run === r)
+        if (runStatus(s) !== "scored" || entry?.ended !== s!.ended) refuse(`${plan} run ${r} was interrupted or the summary changed`)
+        if (s!.seed !== planSeed(suite.id, plan, r)) refuse(`${plan} run ${r} has the wrong seed`)
+      }
+      replyMs.push(...(s!.replyMs ?? []))
       // A crashed run has no task times, and is already a failed plan with an error.
       if (!s!.taskMs && !s!.ended.startsWith("crashed")) refuse(`${plan} run ${r} has no task times: it ran before playtest.ts recorded them`)
       taskMs.push(...(s!.taskMs ?? []))
@@ -235,6 +247,8 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
       calls: meters.reduce((n, m) => n + (m?.calls ?? 0), 0),
       tasks: taskMs.length,
       tokens,
+      planTokens: card.metered?.reported === card.metered?.calls ? card.metered?.tokens ?? undefined : undefined,
+      replyMedianMs: replyMs.length ? quantile(replyMs, 0.5) : undefined,
       taskMedianMs: quantile(taskMs, 0.5) ?? 0,
       taskP95Ms: quantile(taskMs, 0.95) ?? 0,
     },
@@ -263,6 +277,8 @@ export function modelDetails(modelId: string, scorecardPath: string, probesPath:
       const run: PlanRun = {
         pass: grade.pass,
         ended: s.ended,
+        seed: s.seed,
+        coverage: grade.adjudication?.checkedOutcomes !== undefined ? grade.adjudication : undefined,
         minutes: grade.minutes,
         path: s.path ?? [],
         deadContinues: s.deadContinues ?? 0,
@@ -297,7 +313,7 @@ export function modelDetails(modelId: string, scorecardPath: string, probesPath:
       ms: e.ms.reduce((a, b) => a + b, 0),
     }))
   }
-  return detailsSchema.parse({ format: 1, suite: card.suite, model: modelId, probes: probed, plans })
+  return detailsSchema.parse({ format: 1, suite: card.suite, gameVersion: card.stamp?.gameVersion, model: modelId, probes: probed, plans })
 }
 
 /** Refuses details whose tallies are not the row's, so a score and its proof cannot part. */
@@ -342,6 +358,15 @@ function main() {
   // The details go beside the results file, and name the tests the site's cases do.
   const detailsFile = join(dirname(into), "details", `${modelId}.json`)
   const casesFile = join(dirname(into), "cases.json")
+  const bind = (details: Details, game: string | undefined, expected?: string) => {
+    if (details.suite !== "bench-v2" || (trial && !existsSync(casesFile))) return
+    const cases = casesSchema.parse(read(casesFile))
+    if (trial && !cases.gameVersion) return
+    const sent = sentFileSchema.parse(read(join(dirname(into), "sent.json")))
+    details.proof = proofId(cases, sent, game)
+    if (existing && !argv.includes("--new-release") && existing.models.some(m => m.proof !== details.proof)) refuse("case definitions changed")
+    if (!trial) verifyProof(cases, sent, details, game, expected ?? details.proof)
+  }
   const writeDetails = (details: Details) => {
     if (!trial) {
       const cases = existsSync(casesFile) ? casesSchema.parse(JSON.parse(readFileSync(casesFile, "utf8"))) : refuse(`no cases at ${casesFile}. Run bench:cases first`)
@@ -359,6 +384,8 @@ function main() {
     if (existing!.suite !== details.suite) refuse(`the row is ${existing!.suite}'s and this run ${details.suite}'s`)
     const ran = [read<Card>(scorecard).stamp?.at, read<ProbeFile>(probesFile).stamp?.at]
     if (!sameSet(ran.map(String), published.stamps.map((s) => s.at))) refuse(`the row's runs are stamped ${published.stamps.map((s) => s.at).join(" and ")}, these files ${ran.join(" and ")}`)
+    if (details.suite === "bench-v2" && !published.proof) refuse("missing proof on published row")
+    bind(details, existing!.release.gameVersion, published.proof)
     agree(published, details)
     console.log(`${modelId}: details only, the row in ${into} left as it is`)
     writeDetails(details)
@@ -367,6 +394,8 @@ function main() {
 
   const { row, game, sha } = modelResult(modelId, scorecard, probesFile)
   const details = modelDetails(modelId, scorecard, probesFile)
+  bind(details, game)
+  row.proof = details.proof
   agree(row, details)
   const kept = existing && !existing.sample ? existing.models.find((m) => m.id === modelId)?.price : undefined
   const price = opt("--price") ? read<ModelResult["price"]>(resolve(opt("--price")!)) : (kept ?? null)

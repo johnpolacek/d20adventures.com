@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readFileSync } from "node:fs"
+import { closeSync, openSync, appendFileSync, existsSync, readFileSync } from "node:fs"
 import type { Llm } from "@d20/gm-core"
 import { z } from "zod"
 import { createSession } from "./sessions.mjs"
@@ -62,13 +62,25 @@ function spent(file: string) {
   return { tokens: lines.reduce((sum, line) => sum + (Number(line) || 0), 0), calls: lines.length }
 }
 let unmetered = false
-function checkCap() {
+export function reserveCall() {
   const live = liveCap()
   if (!live) return
   if (unmetered && live.cap.calls === undefined) throw new Error("this provider reports no tokens, so a token cap cannot hold it. Cap it with --max-calls.")
   const { tokens, calls } = spent(live.file)
-  if (live.cap.calls !== undefined && calls >= live.cap.calls) throw new Error(`eval cap reached: ${calls} of ${live.cap.calls} calls`)
   if (live.cap.tokens !== undefined && tokens >= live.cap.tokens) throw new Error(`eval cap reached: ${tokens} of ${live.cap.tokens} fresh tokens`)
+  if (live.cap.calls !== undefined) {
+    // Exclusive creation reserves one slot even when several processes ask at once.
+    // Failed requests keep their slot. The spend file only advances after a reply.
+    for (let i = calls; i < live.cap.calls; i++) {
+      try {
+        closeSync(openSync(`${live.file}.call-${i}`, "wx"))
+        return
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error
+      }
+    }
+    throw new Error(`eval cap reached: ${live.cap.calls} of ${live.cap.calls} calls`)
+  }
 }
 function recordSpend(usage?: Tokens) {
   const live = liveCap()
@@ -139,7 +151,7 @@ export function localLlm(
     // A session that failed stays failed, so it is replaced and the request tried once more.
     for (let attempt = 0; !result; attempt++) {
       if (closed) throw new Error("closed")
-      checkCap()
+      reserveCall()
       const session = take()
       try {
         const started = Date.now()
