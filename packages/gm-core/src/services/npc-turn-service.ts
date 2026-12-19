@@ -27,6 +27,7 @@ import { ordered, type PendingReaction, REACTION_WAIT } from "../sheet/reactions
 import { ruledReading } from "../sheet/ruled-turns"
 import { applySlotEvent, slotOf } from "../sheet/turn-slot"
 import { withoutSaidAgain } from "../story/clean"
+import { activeVariants, type WorldState } from "../story/world-state"
 import { authoredText } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import { diffCharacters } from "../story/merge-turn"
@@ -235,7 +236,7 @@ export function createNpcTurnService(ports: GmPorts) {
   const asked = new Map<string, number>()
   const isLocalWikiAdventure = ports.content.isWikiAdventure.bind(ports.content)
   const loadWikiAdventureRuntime = ports.content.loadWikiRuntime.bind(ports.content)
-  async function resolveDmContext(settingId: string, planId: string, encounterId: string, names: StoryNames, difficulty?: DifficultyMode, partyName?: string): Promise<DmEncounterContext> {
+  async function resolveDmContext(settingId: string, planId: string, encounterId: string, names: StoryNames, difficulty?: DifficultyMode, partyName?: string, world?: Partial<WorldState>): Promise<DmEncounterContext> {
     if (isLocalWikiAdventure(settingId, planId)) {
       const { artifacts } = await loadWikiAdventureRuntime(settingId, planId)
       const encounter = artifacts.encounters[encounterId]
@@ -245,7 +246,7 @@ export function createNpcTurnService(ports: GmPorts) {
       const resolvedDeath = resolveDeathRules(artifacts.manifest.playerDeath, difficulty)
       const tacticalNote = difficultyTacticalNote(difficulty)
       const baseInstructions = encounter ? gmNotesWithRules({ ...artifacts.manifest, playerDeath: resolvedDeath.playerDeath }, encounter.sections.gmNotes) : undefined
-      const instructions = [baseInstructions, tacticalNote, partyNameNote(partyName)].filter(Boolean).join("\n\n") || undefined
+      const instructions = [baseInstructions, ...activeVariants(world, encounter?.variants).gmNotes, tacticalNote, partyNameNote(partyName)].filter(Boolean).join("\n\n") || undefined
       return {
         encounterContext: encounter
           ? {
@@ -552,7 +553,7 @@ export function createNpcTurnService(ports: GmPorts) {
     if (!first) return
     const adventure = await ports.store.getAdventure({ adventureId: first.adventureId })
     if (!adventure) return
-    const context = await resolveDmContext(adventure.settingId, adventure.planId, first.encounterId, storyNames(first.characters), adventure.difficulty, adventure.partyName)
+    const context = await resolveDmContext(adventure.settingId, adventure.planId, first.encounterId, storyNames(first.characters), adventure.difficulty, adventure.partyName, adventure.worldState)
     const allTurns = await ports.store.getTurns({ adventureId: first.adventureId })
     for (const npcId of npcIds) {
       const turn = await ports.store.getTurn({ turnId })
@@ -705,7 +706,8 @@ export function createNpcTurnService(ports: GmPorts) {
       turn.encounterId,
       storyNames(turn.characters),
       adventure.difficulty,
-      adventure.partyName
+      adventure.partyName,
+      adventure.worldState
     )
 
     console.log(

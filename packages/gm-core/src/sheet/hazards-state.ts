@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { OBJECT_KINDS } from "../story/beats"
 
 // Pure, Convex-safe (ES2021, zero @d20/srd imports) authored definitions and runtime state for
 // engine-tracked locks, traps, hidden secrets, puzzles, interactive props (doors/chests/levers/books),
@@ -299,6 +300,9 @@ export const propDefSchema = z.object({
 export type PropDef = z.infer<typeof propDefSchema>
 
 export const pocketItemDefSchema = z.object({
+  // Repeated appearances of the same item share its first encounter’s theft record.
+  sharedFrom: z.string().min(1).optional(),
+  heldObject: z.enum(OBJECT_KINDS).optional(),
   id: z.string().min(1).max(80),
   npcId: z.string().min(1),
   name: z.string().min(1).max(120),

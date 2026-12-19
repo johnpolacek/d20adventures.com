@@ -3,9 +3,9 @@ import { DEFAULT_IDLE_PACE } from "@d20/stage/figures/idle"
 import type { Rig } from "@d20/stage/figures/ik"
 import { AnimationClip, AnimationMixer, type AnimationAction } from "three"
 
-// Previews only authored gesture and posture clips shipped in the figure's GLB.
-export function bodyPreview(rig: Rig, clips: AnimationClip[], idle: AnimationClip, mixer: AnimationMixer) {
-  const actions = authoredBodyClips(clips, mixer)
+// Previews only authored gesture and posture clips available to the figure in play.
+export function bodyPreview(rig: Rig, clips: AnimationClip[], idle: AnimationClip, mixer: AnimationMixer, figure?: string) {
+  const actions = authoredBodyClips(clips, mixer, figure)
   const gestures = gestureNames.filter((name) => !!actions[name])
   const postures = postureNames.filter((name) => !!actions[name])
   if (!gestures.length && !postures.length) return undefined

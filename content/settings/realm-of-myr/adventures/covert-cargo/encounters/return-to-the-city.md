@@ -11,6 +11,16 @@ adventureId: "covert-cargo"
 location: "marquis-road"
 landmark: "valkarr-woods/marquis-road"
 lighting: "sunlight"
+variants:
+  - when:
+      flag: { id: "oathStone.reachedKordavos", equals: false }
+    intro: "The boat is still tied to the pier. Someone will have to tell the Blackthorns why their shipment never came."
+  - when:
+      flag: "oathStone.reachedKordavos"
+    intro: "Far below, a wake runs along the reeds. The tug has the current with it."
+  - when:
+      flag: "cargo.path"
+    intro: "The story continues in The Road to Kordavos."
 onEnter:
   setFlags:
     cargo.path: "kordavos-road"
@@ -23,8 +33,6 @@ Morning light breaks over the Valkarr woods as the three leave the hidden pier b
 
 {place: roadAhead} Ahead, the treeline opens onto the Marquis Road, already busy with wagons, pilgrims, and travelers bound for Kordavos and the Harvest Festival.
 
-There is no catching a riverboat once the Mordava current takes it downstream, and Kordavos's stone walls rise high and impenetrable above the river. The only way in is through the South Gate.
+Kordavos's stone walls rise high and impenetrable above the river. The only way in is through the South Gate.
 
-They step out onto the Marquis Road with a clear plan: enter Kordavos through the South Gate among the festival crowds, then make their way to the docks to investigate the Blackthorns and the relic.
-
-The story continues in The Road to Kordavos.
+They step out onto the Marquis Road with a clear plan: enter Kordavos through the South Gate among the festival crowds, then make their way to the docks to investigate the Blackthorns and their plans for the shipment.

@@ -482,6 +482,8 @@ test("the fight is written to end with Lyra in the river, on a pier the tug has 
     const asked = prompts.find((p) => p.includes("most likely")) ?? ""
     assert.match(asked, /throw her over the side into the river and cast off with the crate for Kordavos\. This is the most likely way the fight ends/)
     assert.equal(store.current().encounterId, "overboard")
+    assert.equal(store.state!.adventure.worldState?.flags["cargo.lyraWet"], true)
+    assert.equal(store.state!.adventure.worldState?.flags["cargo.outcome"], "overboard")
     assert.match(storyText(store.current().story), /Lyra plunges into the black, cold river/)
     assert.deepEqual(
       store.current().characters.map((c) => c.type),
@@ -503,6 +505,23 @@ test("the fight is written to end with Lyra in the river, on a pier the tug has 
     const where = standingWords(placed, floor) ?? ""
     assert.match(where, /- Lyra Silvanus, /)
     assert.doesNotMatch(where, /the tug's main cabin/)
+  })
+})
+
+test("fleeing on foot leads to the empty pier, a dry book and the woods", async () => {
+  await inTheBattle(async (store, play) => {
+    for (const nextEncounterId of ["the-escape", "the-end"]) {
+      for (const c of store.current().characters) c.hasReplied = c.isComplete = true
+      store.save()
+      await play(stubLlm(() => ({ nextEncounterId, beats: [{ kind: "narration", text: "They run." }], adventurePatch: {} })))
+      assert.equal(store.current().encounterId, nextEncounterId)
+    }
+    const flags = store.state!.adventure.worldState!.flags
+    assert.equal(flags["cargo.path"], "woods-hiding")
+    assert.equal(flags["cargo.outcome"], "escaped")
+    assert.equal(flags["oathStone.reachedKordavos"], true)
+    assert.notEqual(flags["cargo.lyraWet"], true)
+    assert.equal("crate" in sceneFor("the-escape")!.set.marks, false)
   })
 })
 

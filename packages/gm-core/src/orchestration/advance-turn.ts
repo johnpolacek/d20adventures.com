@@ -1,3 +1,4 @@
+import { activeEncounter } from "../wiki-adventures/active-encounter"
 import { z } from "zod"
 import { createAdventureAccess } from "../access"
 import type { GmPorts } from "../ports"
@@ -158,7 +159,7 @@ export function createAdvanceTurn(ports: GmPorts) {
 
     if (isLocalWikiAdventure(settingId, adventurePlanId)) {
       const { definition, artifacts, contentRef } = await loadWikiAdventureRuntime(settingId, adventurePlanId)
-      const encounterNow = artifacts.encounters[turn.encounterId]
+      const encounterNow = activeEncounter(artifacts.encounters[turn.encounterId], adventure.worldState)
       const lightLine = encounterNow?.lighting ? lightingWords(encounterNow.lighting, turn.characters as TurnCharacter[]) : undefined
       const hazardLine = encounterNow ? hazardsWords(turn.encounterId, encounterNow, adventure.hazards) : ""
       const crimeLine = crimeNote(adventure.crime, turn.encounterId, storyNames(turn.characters))
@@ -262,7 +263,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...(artifacts.manifest.strangers ? [...allTurns.filter((row) => row._id !== turnId), turn].flatMap((row) => heardNames(row.story, row.characters as TurnCharacter[])) : []),
       ]
       const currentEncounter = artifacts.encounters[turn.encounterId]
-      const nextEncounter = artifacts.encounters[transition.nextEncounterId]
+      const nextEncounter = activeEncounter(artifacts.encounters[transition.nextEncounterId], adventure.worldState)
       if (!nextEncounter) throw new Error(`Next encounter ${transition.nextEncounterId} missing from wiki artifacts`)
       const isTransition = transition.nextEncounterId !== turn.encounterId
       // The focus moment the next round opens on: the one the GM flags or the party gathers for, or the one still going.

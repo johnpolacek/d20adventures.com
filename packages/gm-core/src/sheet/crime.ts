@@ -69,7 +69,7 @@ export function activePocketsOf(
 ): PocketItemDef[] {
   if (!encounter?.pockets?.length) return []
   const liveNpcs = new Set(present.filter((c) => c.type === "npc" && !isDead(c) && !hasFled(c)).map((c) => c.id))
-  return encounter.pockets.filter((p) => liveNpcs.has(p.npcId) && !isPocketStolen(state, encounterId, p.id))
+  return encounter.pockets.filter((p) => liveNpcs.has(p.npcId) && !isPocketStolen(state, p.sharedFrom ?? encounterId, p.id))
 }
 
 /**
@@ -91,8 +91,7 @@ export function evaluatePickpocket(args: {
   const { encounterId, encounter, state, actor, targetId, pocketId, present, lighting } = args
   const active = activePocketsOf(encounterId, encounter, state, present)
   const pocket =
-    (pocketId ? active.find((p) => p.id === pocketId) : undefined) ??
-    (targetId ? active.find((p) => p.npcId === targetId) : undefined)
+    pocketId ? active.find((p) => p.id === pocketId && (!targetId || p.npcId === targetId)) : active.find((p) => p.npcId === targetId)
   if (!pocket) {
     const targetName = targetId ? (present.find((c) => c.id === targetId)?.name ?? "them") : "anyone here"
     return {
@@ -240,7 +239,7 @@ export function resolvePickpocketAfterRoll<T extends CrimeCharacter>(args: {
     return { characters, hazards, crime, worldState, worldEffects: {}, facts, beats }
   }
 
-  const key = hazardKey(args.encounterId, pocket.id)
+  const key = hazardKey(pocket.sharedFrom ?? args.encounterId, pocket.id)
   if (args.result.success && !hazards.stolen.includes(key)) {
     hazards.stolen.push(key)
     if (actor.sheet) {
@@ -254,7 +253,7 @@ export function resolvePickpocketAfterRoll<T extends CrimeCharacter>(args: {
     const gained = pocket.kind === "copper" && pocket.copper ? `${pocket.name} (${formatCopper(pocket.copper)})` : pocket.name
     const text = `${actor.name} lifts ${gained} from ${target.name} unnoticed by them.`
     facts.push(text)
-    beats.push({ kind: "feature", by: { step: "roll", character: actor.id }, character: actor.id, name: "Pickpocket", text, target: target.id })
+    beats.push({ kind: "feature", by: { step: "roll", character: actor.id }, character: actor.id, name: "Pickpocket", text, target: target.id, ...(pocket.heldObject ? { stolenObject: pocket.heldObject } : {}) })
   } else if (!args.result.success) {
     facts.push(`${actor.name} fails to lift ${pocket.name} from ${target.name}; ${target.name} catches their hand in the act!`)
   }

@@ -15,16 +15,19 @@ lighting: "dim"
 roundBudget: 4
 onEnter:
   setFlags:
+    cargo.outcome: "held-boat"
     oathStone.reachedKordavos: false
 locks:
   - id: "crate-iron-lock"
     label: "Iron-Banded Crate Padlock"
+    hotspotId: "crate"
     dc: 15
     forceDc: 15
     note: "A heavy iron padlock securing the chains around the Oath Stone crate; opens to Thieves' Tools DC 15 or Athletics DC 15."
 secrets:
   - id: "crate-shipping-tally"
     label: "Blackthorn Shipping Tally Under the Wax Seal"
+    revealsFlag: "cargo.tally"
     detectDc: 14
     detectSkills: ["investigation", "perception"]
     revealsLoot:
@@ -55,8 +58,16 @@ hotspots:
     prompt: "Leave the riverboat and head up through the woods to join the Marquis Road toward Kordavos"
     note: "Steps off the tug and pier onto the wooded trail west toward the Marquis Road and Kordavos's South Gate."
     to: "return-to-the-city"
-    at: [5.2, 3.35]
-    radius: 1.5
+    at: [4.5, 3.35]
+    radius: 0.72
+    height: 2.1
+  - id: "woods"
+    kind: "exit"
+    label: "Hide in the Valkarr Woods"
+    prompt: "Leave the boat and slip into the woods away from the road"
+    to: "the-end"
+    at: [5.95, 3.35]
+    radius: 0.72
     height: 2.1
 ---
 
@@ -66,7 +77,7 @@ hotspots:
 
 ## GM Notes
 
-The crate is bound in heavy iron chains secured by an iron padlock (Thieves' Tools DC 15 to pick, or Athletics DC 15 to force). Searching Silas's or Reinhard's bodies turns up only their weapons, a few silver coins, and a Blackthorn dock pass for Warehouse 14 — **neither carries a key** to the padlock, which was locked before loading. Once the padlock is picked or forced open, the chains fall away and the lid lifts off — or they can pry it open with equipment lying around the ship. Inside is the large heavy sitting stone. It cannot easily be moved as it weighs about 500 pounds. Though it is a powerful artifact for binding oaths, it is of no immediate use to Lyra or Poppen. Thalbern knows a Valkaran relic when he sees one: this is what Wollandora sent him to find, and it is far too heavy for the three of them to carry off. Any hero who has not yet met the others meets them here, as strangers with no names until they give them. Continue with this encounter until they have resolved what they wish to do, or close it cleanly at the end of the fourth round as daylight rises over the river and passing boatmen force them off the pier.
+The crate is bound in heavy iron chains secured by an iron padlock (Thieves' Tools DC 15 to pick, or Athletics DC 15 to force). Searching Silas's or Reinhard's bodies turns up only their weapons, a few silver coins, and a Blackthorn dock pass for Warehouse 14 — **neither carries a key** to the padlock, which was locked before loading. Once the padlock is picked or forced open, the chains fall away and the lid lifts off — or they can pry it open with equipment lying around the ship. Inside is the large heavy sitting stone. It cannot easily be moved as it weighs about 500 pounds. Though it is a powerful artifact for binding oaths, it is of no immediate use to Lyra or Poppen. Thalbern knows a Valkaran relic when he sees one: this is what Wollandora described, and it is far too heavy for the three of them to carry off. Any hero who has not yet met the others meets them here, as strangers with no names until they give them. Continue with this encounter until they have resolved what they wish to do, or close it cleanly at the end of the fourth round as daylight rises over the river and passing boatmen force them off the pier.
 
 It is just before dawn, and the light is coming up over the river, not going. Kordavos lies three miles west behind high, impenetrable stone walls — the only way into the city is to climb through the woods to join the Marquis Road and enter through the South Gate among the Harvest Festival crowds, then make their way to the docks to investigate the Blackthorns (or fetch help and a cart). The stone stays where it is, whatever they plan for it: once any of them sets out for the Marquis Road or Kordavos, for help, a cart or the Blackthorns, the scene is done.
 
@@ -81,4 +92,4 @@ It is just before dawn, and the light is coming up over the river, not going. Ko
 ## Transitions
 
 - To [[encounter:return-to-the-city]] when they decide to head for Kordavos, join the Marquis Road, enter through the South Gate, or any of them sets out for the city, or the fourth round ends with daylight rising over the river and no one willing to linger by the bodies.
-- To [[encounter:the-end]] when they decide to do anything other than go back, return, city or Kordavos.
+- To [[encounter:the-end]] when they abandon the pursuit, go into hiding or part ways.

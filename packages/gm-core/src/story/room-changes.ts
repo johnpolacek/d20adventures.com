@@ -15,7 +15,10 @@ export function settleFuse(encounter: string, state: HazardRuntimeState | undefi
 
 // A turn can be replayed long after a room was searched. Store only visible
 // changes in this encounter, never the adventure's undiscovered hazards.
-export function roomChanges(encounter: string, state?: Partial<HazardRuntimeState>) {
+export function roomChanges(encounter: string, state?: Partial<HazardRuntimeState>, from?: string) {
+  // The finale starts with the previous scene’s closing paragraphs. An unlock
+  // and departure can share a round. Leave the earlier turn’s snapshot intact.
+  if (from === "the-crate" && (encounter === "return-to-the-city" || encounter === "the-end")) encounter = from
   if (encounter === "mystery-cargo") {
     const lock = state?.locks?.["mystery-cargo:chained-crate-padlock"]
     return lock && lock !== "locked" ? { roomChanges: ["chained-crate-padlock:" + lock] } : {}
@@ -30,7 +33,7 @@ export function roomChanges(encounter: string, state?: Partial<HazardRuntimeStat
     const progress = state?.puzzles?.[encounter + ":" + id]
     return progress && progress.status !== "unsolved" ? { roomChanges: [id + ":" + progress.status] } : {}
   }
-  if (encounter !== "kordavos-watchhouse-cell" && encounter !== "the-wine-cellar" && encounter !== "thaddeus-blackthorns-private-chambers") return {}
+  if (encounter !== "the-crate" && encounter !== "kordavos-watchhouse-cell" && encounter !== "the-wine-cellar" && encounter !== "thaddeus-blackthorns-private-chambers") return {}
   const changes: string[] = []
   const prefix = encounter + ":"
   for (const [key, found] of Object.entries(state?.secrets ?? {}))

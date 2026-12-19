@@ -478,7 +478,7 @@ export default function PipelinePage() {
               </p>
               <p>
                 When Reinhard nods to Lyra, the story gives him a gesture. A figure can also take a posture, like kneeling to examine tracks.
-                The game fits these movements to each figure’s skeleton and uses the figure’s own greeting, talking or prayer clip when it can.
+                Reinhard’s nod has six keyframes. Thalbern’s kneel fits his legs and lowers his hips, leaving his arms free. Both play over the figure’s breathing.
               </p>
               <p>
                 To add missing clips to a finished figure, we run <code>pnpm assets:pilot &lt;id&gt; --add-clips</code>. It keeps the painted skin and the hand work.

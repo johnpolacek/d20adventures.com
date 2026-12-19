@@ -118,7 +118,7 @@ export type RollBeat = {
 // Action (Second Wind, Bardic Inspiration), or a spell cast that asks for no spell attack (Magic Missile, Healing
 // Word, a spell its targets save against, a utility spell). `text` says it in a sentence, for every reader that knows
 // no more of it. `harm` is what it hurt or healed, with the dice.
-export type FeatureBeat = { kind: "feature"; drank?: true; by: StoryBy; character: string; name: string; text: string; target?: string; spell?: string; place?: string; point?: { x: number; y: number }; targets?: string[]; harm?: RollBeat["harm"] }
+export type FeatureBeat = { kind: "feature"; stolenObject?: ObjectKind; drank?: true; by: StoryBy; character: string; name: string; text: string; target?: string; spell?: string; place?: string; point?: { x: number; y: number }; targets?: string[]; harm?: RollBeat["harm"] }
 // The player's own words, before the GM wrote them into the story.
 export type ReplyBeat = { kind: "reply"; by: StoryBy; character: string; text: string }
 // A walk the engine made, with no words: where the character stood, then each point of the path to where they
@@ -194,7 +194,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     deathSave: z.object({ successes: z.number(), failures: z.number(), fate: z.enum(["revived", "stable", "dead"]).optional() }).optional(),
   }),
   z.object({ kind: z.literal("reply"), by, character: id, text: z.string() }),
-  z.object({ kind: z.literal("feature"), drank: z.literal(true).optional(), by, character: id, name: z.string(), text: z.string(), target: id.optional(), spell: id.optional(), place: id.optional(), point: z.object({ x: z.number(), y: z.number() }).optional(), targets: z.array(id).optional(), harm: harmSchema.optional() }),
+  z.object({ kind: z.literal("feature"), stolenObject: z.enum(OBJECT_KINDS).optional(), drank: z.literal(true).optional(), by, character: id, name: z.string(), text: z.string(), target: id.optional(), spell: id.optional(), place: id.optional(), point: z.object({ x: z.number(), y: z.number() }).optional(), targets: z.array(id).optional(), harm: harmSchema.optional() }),
   z.object({ kind: z.literal("move"), by, character: id, path: z.array(z.object({ x: z.number(), y: z.number() })).min(2), teleport: z.literal(true).optional(), pace: z.enum(PACES).optional() }),
 ])
 export const storySchema = z.array(storyBeatSchema)

@@ -54,3 +54,18 @@ test("Warehouse 14 shows the Oath Stone only after the padlock gives way", () =>
     assert.equal(mansionChanges(after, [before, after]), "chained-crate-padlock:" + status)
   }
 })
+
+test("the pier snapshots only visible changes, including a last search on the way out", () => {
+  const locked = roomChanges("the-crate", { locks: { "the-crate:crate-iron-lock": "locked" } })
+  const secrets = { "the-crate:crate-shipping-tally": "found", "other:secret": "found" } as const
+  const found = roomChanges("the-crate", { secrets })
+  for (const status of ["unlocked", "broken"] as const) {
+    const state = { secrets, locks: { "the-crate:crate-iron-lock": status } }
+    const opened = roomChanges("the-crate", state)
+    assert.deepEqual(opened.roomChanges, ["crate-iron-lock:" + status, "crate-shipping-tally:found"])
+    for (const end of ["the-end", "return-to-the-city"]) assert.deepEqual(roomChanges(end, state, "the-crate"), opened)
+    assert.deepEqual(roomChanges("the-end", state, "the-escape"), {})
+  }
+  assert.deepEqual(locked, {})
+  assert.deepEqual(found.roomChanges, ["crate-shipping-tally:found"])
+})

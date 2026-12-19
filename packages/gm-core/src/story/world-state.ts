@@ -96,6 +96,7 @@ export type FactionDecl = {
 export type WorldCondition =
   | { flag: string | { id: string; equals: FlagValue } }
   | { notFlag: string }
+  | { not: WorldCondition }
   | { alive: string }
   | { dead: string }
   | { factionMin: { id: string; min: number } }
@@ -222,6 +223,7 @@ export const worldStateSchema = z.object({
 export const worldConditionSchema: z.ZodType<WorldCondition> = z.lazy(() =>
   z.union([
     z.object({ flag: z.union([z.string().min(1), z.object({ id: z.string().min(1), equals: flagValueSchema })]) }),
+    z.object({ not: worldConditionSchema }),
     z.object({ notFlag: z.string().min(1) }),
     z.object({ alive: z.string().min(1) }),
     z.object({ dead: z.string().min(1) }),
@@ -358,6 +360,7 @@ export function evaluateCondition(state: Partial<WorldState> | undefined, condit
     }
     return ws.flags[condition.flag.id] === condition.flag.equals
   }
+  if ("not" in condition) return !evaluateCondition(ws, condition.not)
   if ("notFlag" in condition) {
     const value = ws.flags[condition.notFlag]
     return value === undefined || value === false
@@ -641,6 +644,8 @@ export function worldConditionRefs(condition: WorldCondition): {
     if ("flag" in c) {
       if (typeof c.flag === "string") flags.push({ id: c.flag })
       else flags.push({ id: c.flag.id, equals: c.flag.equals })
+    } else if ("not" in c) {
+      walk(c.not)
     } else if ("notFlag" in c) {
       flags.push({ id: c.notFlag })
     } else if ("alive" in c) {

@@ -131,7 +131,7 @@ test("Covert Cargo opens with each hero's hide and errand known only to that her
     ],
     async (store) => {
       const gm = turnScript(store.current())
-      assert.match(gm, /Wollandora sent him [^\n]*\(private to Thalbern\)/)
+      assert.match(gm, /Wollandora spoke of relics [^\n]*\(private to Thalbern\)/)
       assert.match(gm, /Weeks of rumors [^\n]*\(private to Poppen Quickfoot\)/)
       // The premise says where each one is, and leaves their errands to their own sheets.
       const premise = packs["covert-cargo"].artifacts.manifest.premise ?? ""
@@ -141,7 +141,7 @@ test("Covert Cargo opens with each hero's hide and errand known only to that her
       assert.match(poppen, /Weeks of rumors/)
       assert.ok(!/Wollandora|third watcher|Her task: confirm by magic/.test(poppen), "Poppen reads nothing of Thalbern or Lyra's orders")
       const thalbern = await aiMove(store, THALBERN)
-      assert.match(thalbern, /Wollandora sent him/)
+      assert.match(thalbern, /Wollandora spoke of relics/)
       assert.ok(!/Weeks of rumors|Her task: confirm by magic/.test(thalbern), "Thalbern reads nothing of Poppen or Lyra's orders")
 
       // Lyra's player is offered replies from what Lyra knows.

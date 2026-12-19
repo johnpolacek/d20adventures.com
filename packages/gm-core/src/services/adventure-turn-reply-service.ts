@@ -1,3 +1,4 @@
+import { activeEncounter } from "../wiki-adventures/active-encounter"
 import { spellById } from "@d20/srd/spells"
 import type { GmPorts } from "../ports"
 import { diffCharacters } from "../story/merge-turn"
@@ -51,7 +52,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
   ): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[]; lighting?: Lighting; roundBudget?: number; encounter?: EncounterHazards }> {
     if (isLocalWikiAdventure(settingId, planId)) {
       const { artifacts } = await loadWikiAdventureRuntime(settingId, planId)
-      const encounter = artifacts.encounters[encounterId]
+      const encounter = activeEncounter(artifacts.encounters[encounterId], worldState)
       if (!encounter) {
         console.error("[processTurnReply] Wiki encounter not found for encounterId:", encounterId)
         throw new Error("Encounter not found")
@@ -363,7 +364,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       const adv = await ports.store.getAdventure({ adventureId: turn.adventureId })
       if (adv && isLocalWikiAdventure(adv.settingId, adv.planId)) {
         const { artifacts } = await loadWikiAdventureRuntime(adv.settingId, adv.planId)
-        const encounter = artifacts.encounters[turn.encounterId]
+        const encounter = activeEncounter(artifacts.encounters[turn.encounterId], adv.worldState)
         let curHazards = adv.hazards
         if (puzzleAttempt) {
           const resolved = resolvePuzzleAttempt({

@@ -21,6 +21,11 @@ export const storyProps: Record<string, Partial<Record<PropKind | "seat" | "jour
   "the-new-dawn": { key: "key-of-ilmarin" },
 }
 
+export function modelsForScene(adventure: string, encounter: string): typeof storyProps[string] {
+  if (adventure === "covert-cargo" && encounter === "the-crate") return { seat: "oath-stone" }
+  return adventure === "welcome-to-kordavos" ? storyProps[encounter] ?? {} : {}
+}
+
 type Point = [number, number, number]
 type Placement = { id: string; at: Point; rotation?: Point; scale?: Point }
 
@@ -40,11 +45,34 @@ function isolate(set: LookSet, part: ObjectSpec, id: string, role: string, mater
 
 export function prepareStoryProps(set: LookSet, scene: string | undefined, changes: readonly string[]) {
   const encounter = scene?.startsWith("welcome-to-kordavos/") ? scene.split("/")[1] : ""
-  const models = storyProps[encounter] ?? {}
+  const [adventure, name] = scene?.split("/") ?? []
+  const models = modelsForScene(adventure, name)
   const places: Placement[] = []
   const shots = (set as LookSet & { shots: Record<string, object> }).shots
   const parts = set.objects as ObjectSpec[]
   const has = (id: string) => changes.includes(id)
+  const pier = scene === "covert-cargo/the-crate"
+  const opened = pier && (has("crate-iron-lock:unlocked") || has("crate-iron-lock:broken"))
+  const tally = pier && has("crate-shipping-tally:found")
+  if (opened) {
+    const i = parts.findIndex(p => p.id === "shipment")
+    if (i < 0) throw new Error("Missing pier shipment")
+    // Leave the original walk boundary around the skids. The front board drops with the chains.
+    parts.splice(i, 1, { type: "box", id: "shipment", at: [5.2, 0, -1.3], size: [1.45, 0.09, 1.02], material: "crateOak", solid: true })
+    for (const x of [4.555, 5.845]) {
+      parts.push({ type: "box", at: [x, 0.09, -1.3], size: [0.06, 0.6, 0.92], material: "crateOak" })
+      for (const z of [-1.685, -0.915]) parts.push({ type: "box", at: [x, 0.09, z], size: [0.075, 0.61, 0.07], material: "crateIron" })
+    }
+    parts.push({ type: "box", at: [5.2, 0.09, -0.87], size: [1.23, 0.6, 0.06], material: "crateOak" })
+    const first = parts.length
+    parts.push(
+      { type: "box", at: [5.2, 0.09, -1.3], size: [0.73, 0.36, 0.6], material: "stone" },
+      { type: "box", at: [5.2, 0.45, -1.05], size: [0.67, 0.48, 0.16], material: "stone" }
+    )
+    reserveProp(set, first, "oath-stone")
+    places.push({ id: "oath-stone", at: [5.2, 0.09, -1.3], rotation: [0, Math.PI, 0], scale: [0.71, 0.71, 0.71] })
+    shots.oathStone = { position: [5.48, 1.48, -3.06], target: [5.2, 0.51, -1.3], fov: 46, label: "The Oath Stone" }
+  }
   if (encounter === "mystery-cargo" || encounter === "arrival-at-the-docks") {
     const crate = parts.find((p) => p.id === "chained-crate")
     if (crate && has("crate-lost")) parts.splice(parts.indexOf(crate), 1)
@@ -90,7 +118,7 @@ export function prepareStoryProps(set: LookSet, scene: string | undefined, chang
   }
   if (encounter === "final-confrontation" && models.key && has("key-on-altar"))
     places.push({ id: models.key, at: [0.16, 1.824, -17.58], rotation: [-Math.PI / 2, 0, -Math.PI / 2] })
-  return { models, places }
+  return { models, places, opened, tally, settled: has("crate-settled") }
 }
 
 // The original card has the Key painted into Joran’s raised hand.
@@ -170,6 +198,12 @@ export async function standStoryProps(stage: Stage, plan: ReturnType<typeof prep
       }
     })
   )
+  if (plan.opened || plan.tally) {
+    const { dressShipment } = await import("./shipment")
+    const cargo = dressShipment(stage, plan.opened, plan.tally, plan.settled)
+    group.add(cargo)
+    roots.push(cargo)
+  }
   stage.world.add(group)
   return () => {
     group.removeFromParent()

@@ -17,6 +17,18 @@ availableCharacterOptions:
   archetypes: ["Fighter", "Barbarian", "Rogue", "Wizard", "Sorcerer", "Cleric", "Paladin", "Bard", "Ranger", "Monk", "Druid", "Warlock"]
 nextAdventure: "welcome-to-kordavos"
 worldFlags:
+  cargo.outcome:
+    type: "enum"
+    values: ["held-boat", "overboard", "escaped"]
+    carryToNext: true
+  cargo.lyraWet:
+    type: "boolean"
+    carryToNext: true
+  cargo.tally:
+    type: "boolean"
+    carryToNext: true
+    journal:
+      "true": "The tally under the wax seal names Warehouse 14 on Kordavos Quay and the account of T.B."
   cargo.path:
     type: "enum"
     values: ["kordavos-road", "woods-hiding"]
@@ -29,7 +41,7 @@ worldFlags:
     carryToNext: true
     journal:
       "true": "The river boat carried the sealed crate on downstream toward Kordavos."
-      "false": "The sealed crate never left the hidden pier on the Mordava."
+      "false": "The crate never left the hidden pier on the Mordava."
   road.approach:
     type: "enum"
     values: ["south-gate", "river-bank"]

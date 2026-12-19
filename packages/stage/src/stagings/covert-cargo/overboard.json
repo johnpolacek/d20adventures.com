@@ -77,9 +77,9 @@
     },
     "thalbern": {
       "subject": "thalbern",
-      "distance": 2.8,
+      "distance": 1.55,
       "angle": 55,
-      "height": 1.6,
+      "height": 2.4,
       "lookHeight": 1.45,
       "fov": 44,
       "label": "Thalbern"

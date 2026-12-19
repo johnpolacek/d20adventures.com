@@ -29,6 +29,8 @@ npcs:
     initialInitiative: 0
 pockets:
   - id: "silas-scrollcase"
+    stolenFlag: "cargo.caseStolen"
+    heldObject: "scrollcase"
     npcId: "npcs-1749181492795"
     name: "Blackthorn Sealed Scrollcase"
     kind: "pack"
@@ -61,15 +63,22 @@ tagOptions:
     requires:
       class: ["ranger", "rogue"]
     prompt: "Study the mud along the pier pilings for how many boots came ashore and which way the elves' lookout went"
-    note: "A Ranger or Rogue reads the mud without a check: only two elves came down the trail, carrying no heavy gear, and a third set of small halfling prints crouches in the treeline above the gangway."
+    note: "A Ranger or Rogue reads the mud without a check: only two elves came down the trail, carrying no heavy gear, and the fresh prints lead back toward the trail. This reveals neither watcher. Finding a hidden stranger still takes Perception DC 15."
   - id: "sage-arcane-hum"
-    label: "Recognize Valkaran Ward-Seals"
+    label: "Trace the Valkaran Resonance"
     requires:
       class: ["wizard"]
       background: ["sage"]
-    prompt: "Listen to the faint resonance behind the iron-banded crate and study its stamped sigil"
-    note: "A Wizard with the Sage background recognizes the crate's muted hum as an ancient Valkaran relic-seal, not ordinary contraband — giving Advantage on Arcana or Investigation checks on the crate."
+    prompt: "Listen to the faint resonance behind the iron-banded crate and locate the source of the enchantment"
+    note: "A Wizard with the Sage background recognizes the resonance of an old Valkaran enchantment inside the ordinary, unwarded crate. This gives Advantage on Arcana or Investigation checks on the crate."
+transitionRules:
+  - to: "the-transaction"
+    requires:
+      notFlag: "cargo.caseStolen"
 variants:
+  - when:
+      flag: "cargo.caseStolen"
+    gmNotes: "The payment is missing. Silas cannot pay, even on a nod or at the deadline. He discovers the loss when he reaches for the case. Aelar refuses credit and withdraws with his guard when the men turn on Lyra. The thief keeps the case. Never repeat the theft or handover."
   - when:
       flag:
         id: "summons.pledgedToWollandora"
@@ -98,9 +107,9 @@ A river boat bound for Kordavos lies moored at a hidden pier on the Mordava.
 
 {actor: 1749307435667, private: true} He watched from his hiding spot as the professional crew boarded the ship. They guarded something worth stealing.
 
-{actor: thalbern, private: true, posture: kneel} Below the stern, Thalbern kneels in a thicket, longbow across his knee. The druid Wollandora sent him after relics stolen from the elven vaults, and told him to watch this pier. The boat she saw is here. No one has seen him.
+{actor: thalbern, private: true, posture: kneel} Below the stern, Thalbern kneels in a thicket, longbow across his knee. Wollandora spoke of relics stolen from the elven vaults. Here is the boat she described. No one has seen him.
 
-{actor: Aelar Moonglimmer} The cabin door opens. A tall elf in dark clothes steps out. A second elf, a spearman, watches from the stern.
+{actor: Aelar Moonglimmer, sound: door-open} The cabin door opens. A tall elf in dark clothes steps out. A second elf, a spearman, watches from the stern.
 
 {actor: Aelar Moonglimmer, target: Silas} The elf steps to the crate.
 
@@ -134,7 +143,7 @@ The crate sits inside the tug's lamplit main cabin, bound in heavy iron chains s
 
 Lyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then.
 
-Silas pays only on Lyra's word. Until she gives her verdict the scrollcase stays in his hands and the elves stay aboard. Once she gives it, true or false, the scene ends on her word. For the rest of the round Silas, Reinhard and Aelar only take it in: no one pays, argues, draws or leaves. What they do about it is told in the next scene, so do not tell it here.
+If Silas still has the case, he pays only on Lyra's word. Until she gives her verdict or someone steals the case, it stays in his hands and the elves stay aboard. If he reaches for a missing case, go straight to The Disturbance. Once she gives it, true or false, the scene ends on her word. For the rest of the round Silas, Reinhard and Aelar only take it in: no one pays, argues, draws or leaves. What they do about it is told in the next scene, so do not tell it here.
 
 Aelar's sentry, the spearman, keeps watch on deck from the stern. He is the one who may spot a watcher on the bank or at the rail, and if he does he turns his spear on him and calls a warning in Elvish. A watcher who creeps closer or comes aboard unseen stays unseen until he acts in the open or someone passes a check to spot him. A noise the sentries hear and turn toward is a disturbance, as much as a watcher seen.
 
@@ -146,12 +155,10 @@ Silas and Reinhard serve the Blackthorn family of Kordavos, who are buying the r
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the marsh frogs, bank rats, or a roosting river heron by the pier, the creatures report that *"quiet long-ears"* slid the heavy humming box aboard from a mossy upriver landing before moonset — and add that *"another two-legs"* is breathing softly in the brush further along the bank (hinting at the other hidden hero without naming them).
 
-Legacy runtime flag: skipInitialNpcTurns was true.
-
 **Approaches (Talk / Sneak / Fight):** **Talk:** Step forward to hail the pier crew or negotiate openly (Persuasion or Deception DC 14), triggering `the-disturbance` without immediate bloodshed. **Sneak:** Remain concealed in the treeline or bank thicket (Stealth DC 14) to observe the trade intact. **Fight:** Launching an ambush from cover immediately shatters the deal and pulls Silas and Reinhard into combat.
 
 ## Transitions
 
-- To [[encounter:the-transaction]] when If Lyra verbally confirms the magic properties of the shipment
+- To [[encounter:the-transaction]] when Lyra confirms the magic by words or a silent nod to Silas and Silas still has the payment.
 - To [[encounter:the-fake]] when Lyra says the shipment is fake or has no magical properties, whether or not it is true. Take this at once: Silas weighs her word in The Fake, not here.
-- To [[encounter:the-disturbance]] when Poppen or Thalbern causes a distraction, anyone aboard notices either of them, or a sentry hears a noise from the bank and turns toward it, or Lyra attacks Silas, Reinhard or the elves
+- To [[encounter:the-disturbance]] when Silas discovers the missing scrollcase, Poppen or Thalbern causes a distraction, anyone aboard notices either of them, or a sentry hears a noise from the bank and turns toward it, or Lyra attacks Silas, Reinhard or the elves

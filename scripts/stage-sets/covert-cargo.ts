@@ -1,7 +1,7 @@
 // Writes Covert Cargo's Stageview sets and stagings from the adventure's art:
 // the Mordava pier before dawn, the riverboat's cabin, the Kordavos riverfront and the old forest path.
 //
-//   pnpm exec tsx scripts/stage-sets/covert-cargo.ts && pnpm stage:check
+//   pnpm exec tsx scripts/stage-sets/covert-cargo.ts --stagings-only && pnpm stage:check
 //
 // The JSON it writes is what the app loads. Edit this file and rerun rather than editing the JSON by hand.
 
@@ -44,7 +44,10 @@ function clearAlong(pts: V2[], r: number, step = 1.6) {
   }
   return out
 }
+// The four sets have subsequent art passes. Leave them intact for casting and camera edits.
+const stagingsOnly = process.argv.includes("--stagings-only")
 function write(path: string, data: unknown) {
+  if (stagingsOnly && path.startsWith(SETS + "/")) return
   writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`)
 }
 const base = (id: string, locationId: string, title: string) => ({ format: "d20.stage.set", version: 1, id, settingId: "realm-of-myr", locationId, title })
@@ -658,7 +661,7 @@ function pierSet() {
   // His face peeking over the leaves, as in The Disturbance's art.
   const peeking = close("poppen", 2.2, 30, 1.15, 0.8)
   // From upstream along the bank, where a gap in the thicket shows him to the chest. Head on, the camera is in a bush.
-  const watching = close("thalbern", 2.8, 55, 1.6, 1.45)
+  const watching = close("thalbern", 1.55, 55, 2.4, 1.45)
   staging(
     "the-shipment",
     "mordava-river-pier",
@@ -675,7 +678,7 @@ function pierSet() {
     },
     "river",
     // Aelar is in his cabin until the narration opens its door.
-    { entrances: [{ cast: CAST.aelar.id, when: "cabin door opens", from: [4.02, -4.05], shot: "arrival" }] }
+    { opening: { from: "river", to: "boat", hold: 1300, duration: 3200, ease: "glide" }, entrances: [{ cast: CAST.aelar.id, when: "cabin door opens", from: [4.02, -4.05], shot: "arrival" }] }
   )
   staging(
     "the-transaction",
@@ -758,6 +761,7 @@ function pierSet() {
     // How the two leave when the game takes them out: Reinhard falls where the camera can see the floor, and Silas
     // runs for the bow.
     {
+      opening: { from: "cabin", to: "reinhard", hold: 570, duration: 1550, ease: "glide" },
       exits: [
         { cast: CAST.reinhard.id, lands: FELL, shot: "fall" },
         { cast: CAST.silas.id, to: "bow" },
@@ -792,8 +796,8 @@ function pierSet() {
   )
   staging(
     "the-escape",
-    "mordava-river-pier",
-    [on("lyra", [-4.4, 19.6], [-12, 38]), on("poppen", [-3.6, 21.0], [-12, 38]), on("thalbern", [-5.6, 18.4], [-12, 38])],
+    "mordava-river-pier-empty",
+    [on("lyra", [-4.4, 19.6], [-12, 38]), on("poppen", [-5.45, 20.35], [-12, 38]), on("thalbern", [-5.6, 18.4], [-12, 38])],
     {
       flight: { subjects: [CAST.lyra.id, CAST.poppen.id, CAST.thalbern.id], offset: [-3.5, 1.9, 6.5], target: [0, 1.1, 0], fov: 50, label: "The flight" },
       lyra: close("lyra", 3, 160),
@@ -1143,4 +1147,4 @@ mkdirSync(STAGINGS, { recursive: true })
 pierSet()
 riverfrontSet()
 forestSet()
-console.log("Wrote 4 sets and 10 stagings for Covert Cargo.")
+console.log(stagingsOnly ? "Wrote 10 stagings for Covert Cargo." : "Wrote 4 sets and 10 stagings for Covert Cargo.")

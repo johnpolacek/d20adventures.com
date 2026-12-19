@@ -144,6 +144,12 @@ export function encounterHands(sceneTurns: readonly { story: readonly StoryBeat[
   for (const turn of sceneTurns) {
     for (const beat of turn.story) {
       if (!visible(beat)) continue
+      if (beat.kind === "feature" && beat.stolenObject && beat.target) {
+        // The thief pockets it. Other onlookers see no deliberate handoff.
+        const owner = hands.get(beat.target)
+        if (owner?.object === beat.stolenObject) delete owner.object
+        if (owner?.stowed === beat.stolenObject) delete owner.stowed
+      }
       if (beat.kind === "feature" && beat.drank && hands.get(beat.character)?.object === "potion") delete get(beat.character).object
       if (beat.kind === "action") {
         if (beat.ready === "away") {

@@ -2,7 +2,7 @@
   "format": "d20.stage.staging",
   "version": 1,
   "id": "covert-cargo/the-escape",
-  "set": "realm-of-myr/mordava-river-pier",
+  "set": "realm-of-myr/mordava-river-pier-empty",
   "cast": [
     {
       "id": "lyra",
@@ -34,8 +34,8 @@
         "portrait": "/stage/fixtures/covert-cargo/poppen-portrait.jpg"
       },
       "at": [
-        -3.6,
-        21
+        -5.45,
+        20.35
       ],
       "facing": [
         -12,

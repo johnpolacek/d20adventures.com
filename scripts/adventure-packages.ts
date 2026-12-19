@@ -28,7 +28,7 @@ import { dirname, join, resolve } from "node:path"
 import { makePack } from "@d20/gm-core/packs"
 import type { CrowdFigures } from "@d20/stage/figures/crowd-figures"
 import { figureFolder, HOUSE as HOUSE_OWNER, refOf } from "@d20/stage/figures/ref"
-import { emptyJoran, storyProps } from "@/asset-library/kordavos-props"
+import { emptyJoran, modelsForScene } from "@/asset-library/kordavos-props"
 import { BAKED_WEAPONS } from "@d20/stage/figures/armory"
 import { HERO_PROPS } from "@/asset-library/hero-props"
 import { cityMapFor } from "@/lib/citymap"
@@ -163,7 +163,7 @@ async function gather(id: string, settingId: string) {
   collectHeroProps(Object.values(sets), propTypes)
   const props: Record<string, string> = {}
   const propFiles: Record<string, { bytes: number }> = {}
-  const sceneModels = (encounter: string) => id === "welcome-to-kordavos" ? Object.values(storyProps[encounter] ?? {}) : []
+  const sceneModels = (encounter: string) => Object.values(modelsForScene(id, encounter))
   const storyModels = new Set(Object.keys(scenes).flatMap(sceneModels))
   const propPath = (type: string, lod = "lod0") => {
     const def = HERO_PROPS[type]

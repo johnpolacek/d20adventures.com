@@ -441,7 +441,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
         r.clips = gltf.animations.length ? gltf.animations : isRigged(root) ? figureClips(root, tall) : []
         const standing = r.clips.find(c => c.name === idle)
         const beast = figure.motion?.moves?.melee === "Claw" || figure.clips.some(c => c === "Claw" || c === "Rend")
-        r.body = adapter.complete && standing && !beast ? bodyPreview(adapter, r.clips, standing, r.mixer) : undefined
+        r.body = adapter.complete && standing && !beast ? bodyPreview(adapter, r.clips, standing, r.mixer, figure.id) : undefined
         // What it holds, stood beside it once its height is known: a staff is taller than its bearer.
         r.carried = isRigged(root) ? holdProps(root, box.min.y) : null
         r.armed?.dispose()

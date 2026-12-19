@@ -62,3 +62,6 @@ Covert Cargo's sounds are earshot recipes (`earshot make --recipe`), each laid f
 over `waves/rocks` and `waves/sand`. The recipes are in `~/Desktop/d20-sound-sources/earshot/drafts/recipes`.
 
 The `d20-roll` takes predate this list.
+
+The Mordava, No Loose Ends and The Six Vows are original pieces for Covert Cargo.
+`scripts/cargo-score.py` synthesizes the bowed strings, plucked courses, drums and glass tones and encodes `mordava.mp3`, `betrayal.mp3` and `six-vows.mp3`. No recorded samples.

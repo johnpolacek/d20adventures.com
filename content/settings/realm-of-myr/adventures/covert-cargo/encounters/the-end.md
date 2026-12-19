@@ -11,6 +11,16 @@ adventureId: "covert-cargo"
 location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 lighting: "sunlight"
+variants:
+  - when:
+      flag: { id: "oathStone.reachedKordavos", equals: false }
+    intro: "The boat is still tied to the pier. Someone will have to tell the Blackthorns why their shipment never came."
+  - when:
+      flag: "oathStone.reachedKordavos"
+    intro: "Far below, a wake runs along the reeds. The tug has the current with it."
+  - when:
+      flag: "cargo.path"
+    intro: "The story continues in The Road to Kordavos."
 onEnter:
   setFlags:
     cargo.path: "woods-hiding"
@@ -19,8 +29,6 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 ## Intro
 
-What is done cannot be undone. Events are already in motion, and the only way is forward.
+They let the last wagon rattle past and take the narrow deer track into the Valkarr woods.
 
-No one catches a riverboat once the current takes it downstream, and Kordavos's stone walls rise high and impenetrable above the Mordava. Whatever was sold at the pier was bought for the city — and soon enough every trail out of the Valkarr woods turns back toward the Marquis Road, the South Gate, and the docks beyond.
-
-The story continues in The Road to Kordavos.
+By the time they circle back toward the Marquis Road, the morning crowds will have covered their tracks.

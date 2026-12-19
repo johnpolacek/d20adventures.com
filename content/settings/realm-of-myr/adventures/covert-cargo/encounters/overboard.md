@@ -15,6 +15,8 @@ lighting: "dim"
 revive: true
 onEnter:
   setFlags:
+    cargo.outcome: "overboard"
+    cargo.lyraWet: true
     oathStone.reachedKordavos: true
 hotspots:
   - id: "pierEnd"
@@ -65,7 +67,7 @@ Poppen and Thalbern each saw her go into the river from wherever they stood on t
 
 Thalbern carries herbs and clean linen. Dressing a wound restores no hit points, as SRD 5.2.1 has it: a Wisdom (Medicine) check, DC 10, stabilizes a hero at 0 hit points, and a failed one leaves the hero dying. Hit points come back only by magic, as Thalbern's Cure Wounds, or by a rest.
 
-Lyra knows the crate holds something powerfully enchanted, that the two men meant to silence her, and that the boat was bound for Kordavos. Thalbern knows a boat carrying relics from the elven vaults of the Valkarr woods has just gone downriver, and that the druid Wollandora sent him after them. Poppen knows only what he saw and overheard.
+Lyra knows what she learned from her own inspection, that the two men meant to silence her, and that the boat was bound for Kordavos. Thalbern knows a boat carrying relics from the elven vaults of the Valkarr woods has just gone downriver, and that Wollandora told him about them. Poppen knows only what he saw and overheard.
 
 Kordavos is three miles west through the forest, and its stone walls are high and impenetrable — there is no way over or past them from the riverbank, and no way to slip straight onto the docks from outside. The way forward is clear: head up from the pier through the woods to join the Marquis Road, enter Kordavos through the South Gate among the Harvest Festival crowds, and then make their way to the docks to investigate. Continue this encounter until the heroes settle on their plan and set out.
 

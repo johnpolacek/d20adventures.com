@@ -27,6 +27,7 @@ const KEYS: Record<string, keyof StoryOutput[number]> = {
   effect: "effect",
   element: "element",
   object: "object",
+  handobject: "handObject",
   ready: "ready",
   gesture: "gesture",
   posture: "posture",
@@ -48,7 +49,7 @@ export function authoredStory(text: string, scene?: StoryScene, deadIds?: Readon
       for (const pair of m[1].split(",")) {
         const [k, ...v] = pair.split(":")
         const key = k.trim().toLowerCase() === "hero" ? "who" : KEYS[k.trim().toLowerCase()]
-        if (key === "private") labels[key] = /^true$/i.test(v.join(":").trim())
+        if (key === "private" || key === "handObject") labels[key] = /^true$/i.test(v.join(":").trim())
         else if (key && v.length) labels[key] = v.join(":").trim()
       }
       if (scene && /\bhero\s*:/i.test(m[1]) && !findCharacter(scene, String(labels.who ?? ""))) return []

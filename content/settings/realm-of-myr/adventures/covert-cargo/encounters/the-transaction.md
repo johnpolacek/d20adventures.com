@@ -12,6 +12,9 @@ location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 lighting: "dim"
 roundBudget: 1
+onEnter:
+  setFlags:
+    cargo.paid: true
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Reinhard stays inside the cabin beside the crate and watches Lyra closely, waiting on Silas's word and saying little. He stops Lyra if she tries to bolt, but stays beside her inside rather than taking the doorway from Silas."
@@ -33,11 +36,11 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 ## Intro
 
-{actor: Silas, target: Aelar Moonglimmer, object: scrollcase} Silas holds out the sealed scrollcase to the elf.
+{actor: Silas, target: Aelar Moonglimmer, object: scrollcase, handObject: true} Silas hands the sealed scrollcase to the elf.
 
 {speaker: Silas, delivery: quiet and controlled} As agreed.
 
-{actor: Aelar Moonglimmer, target: Silas} Aelar takes it.
+{actor: Aelar Moonglimmer, target: Silas} Aelar checks the black wax.
 
 {speaker: Aelar Moonglimmer, to: Silas, delivery: quiet and controlled} The Circle is appreciative. They trust this partnership will prove fruitful for all involved.
 
@@ -55,10 +58,8 @@ Lyra's fee is to be paid in Kordavos once the job is done. If she asks after it,
 
 Poppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.
 
-Legacy runtime flag: skipInitialNpcTurns was true.
-
 **Approaches (Talk / Sneak / Fight):** **Talk:** Pressing Silas about Lyra's fee or questioning the scrollcase buys a tense exchange before the betrayal erupts. **Sneak:** Watchers on the bank stay unseen (Stealth DC 15) while edging closer to the gangway before blades come out. **Fight:** Striking first against Silas or Reinhard jumps straight into `battle-on-the-boat` on the heroes' terms.
 
 ## Transitions
 
-- To [[encounter:battle-on-the-boat]] when After this encounter, always transition immediately to the Battle on the Boat encounter.
+- To [[encounter:battle-on-the-boat]] when the single round after the handover ends.

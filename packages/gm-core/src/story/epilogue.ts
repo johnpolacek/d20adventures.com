@@ -130,25 +130,25 @@ const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: 
     },
     [LYRA]: {
       epithet: "Scholar Beyond the Library Walls",
-      text: "With river water drying in the pages of her spellbook, Lyra walks onto the Marquis Road knowing far more than Blackthorn gold ever paid her to keep quiet. What she felt inside that sealed crate will not wait in the dark.",
+      text: "Lyra turns back once at the crest of the hill. She has a question for the Blackthorns, and this time she means to set the fee.",
     },
     [POPPEN]: {
       epithet: "Opportunist Bound for the Festival",
-      text: "Poppen dusts the river mud off his patchwork waistcoat and falls into step toward the South Gate. A score that big does not vanish on a riverboat — it only gets richer once it reaches the city docks.",
+      text: "Poppen brushes the mud off his waistcoat. Somewhere in the Festival crowd a Blackthorn purse is waiting for him.",
     },
   },
   "the-end": {
     [THALBERN]: {
       epithet: "Shadow in the Valkarr Pines",
-      text: "Thalbern vanishes into the cold cedar shade before Blackthorn riders can sweep the bank. Every game trail out of the woods bends south toward Kordavos, and he means to reach the city before the crate disappears behind stone walls.",
+      text: "Thalbern slips into the cedar shade, keeping the sound of the road on his left until he is sure no one follows.",
     },
     [LYRA]: {
       epithet: "Fugitive of the Mordava Pier",
-      text: "Shivering in the pine shelter, Lyra salvages what dry pages remain of her notes on the Valkaran relic. Silas knows her face now, yet the answers she needs still wait behind Kordavos's South Gate.",
+      text: "Under the pines, Lyra opens her notebook and starts a fresh page. At the top she writes a single word, Blackthorn.",
     },
     [POPPEN]: {
       epithet: "Ghost of the Smugglers' Bank",
-      text: "Poppen slips through the brambles without leaving a bootprint behind, grinning despite the empty pockets. The boat beat him downriver, but a halfling who keeps off the road always finds a back way into the Festival.",
+      text: "Poppen finds a gap in the brambles just his size. Even a master purloiner knows when to lie low.",
     },
   },
   "the-gates-ahead": {
@@ -310,6 +310,13 @@ function customHeroEnding(hero: EpilogueHero, ctx: EndingContext): { epithet: st
 function deedTag(hero: EpilogueHero, ctx: EndingContext): string {
   const flags = ctx.worldState?.flags ?? {}
   const first = firstNameOf(hero.name)
+  if (ctx.planId === "covert-cargo") {
+    if (hero.id === LYRA && flags["cargo.lyraWet"] === true) return " She lays the damp leaves of her spellbook out to dry."
+    if (hero.id === LYRA && flags["cargo.outcome"] === "escaped") return " There are pine needles in her shoes from the dash up the bank."
+    if (hero.id === POPPEN && flags["cargo.caseStolen"] === true) return " He wonders how long it took Silas to miss that case."
+    if (hero.id === THALBERN && flags["oathStone.reachedKordavos"] === false) return " He marks the way back to the moored boat."
+    if (hero.id === THALBERN && flags["oathStone.reachedKordavos"] === true) return " He watches the tug disappear around the bend below."
+  }
   if (ctx.planId === "welcome-to-kordavos") {
     if (flags["drake.astridImpressed"] === true && ctx.endingEncounterId === "vengeance-of-the-blackthorn") {
       return ` Lady Astrid never forgot how ${first} stood fast against the Forest Drake on the docks.`

@@ -1,3 +1,4 @@
+import { activeEncounter } from "../wiki-adventures/active-encounter"
 import { assertGearControl, assertPlayerCharacterControl, createAdventureAccess } from "../access"
 import type { GmPorts, TurnLocks } from "../ports"
 import { createAdventureFirstTurnService } from "../services/adventure-first-turn-service"
@@ -59,11 +60,11 @@ export function createAdventure(ports: GmPorts) {
   const { writeReply } = createNarrativeGenerationService(ports)
   const { afterHeroTurn } = createLegendaryActionService(ports)
   const loadAdventurePlanForRuntime = ports.content.loadPlan.bind(ports.content)
-  const encounterFor = async (settingId: string, planId: string, encounterId: string): Promise<{ lighting?: Lighting; encounter?: EncounterHazards }> => {
+  const encounterFor = async (settingId: string, planId: string, encounterId: string, world?: import("../story/world-state").WorldState): Promise<{ lighting?: Lighting; encounter?: EncounterHazards }> => {
     if (!ports.content.isWikiAdventure(settingId, planId)) return {}
     const runtime = await ports.content.loadWikiRuntime(settingId, planId).catch(() => undefined)
     const enc = runtime?.artifacts.encounters[encounterId]
-    return { lighting: enc?.lighting, encounter: enc }
+    return { lighting: enc?.lighting, encounter: enc && activeEncounter(enc, world) }
   }
   const encounterLighting = async (settingId: string, planId: string, encounterId: string): Promise<Lighting | undefined> =>
     (await encounterFor(settingId, planId, encounterId)).lighting
@@ -434,7 +435,7 @@ export function createAdventure(ports: GmPorts) {
     const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId)
     if (!plan || !Array.isArray(plan.sections)) throw new Error("Adventure plan not found or invalid")
     const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
-    const { lighting, encounter } = await encounterFor(adventure.settingId, adventure.planId, turn.encounterId)
+    const { lighting, encounter } = await encounterFor(adventure.settingId, adventure.planId, turn.encounterId, adventure.worldState)
     const resolution = await resolvePlayerRollNarrativeAndCharacters({
       turn: {
         _id: turn._id,
@@ -600,7 +601,7 @@ export function createAdventure(ports: GmPorts) {
 
       // 4. Resolve narrative + character updates for the roll
       const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
-      const { lighting, encounter } = await encounterFor(adventure.settingId, adventure.planId, turn.encounterId)
+      const { lighting, encounter } = await encounterFor(adventure.settingId, adventure.planId, turn.encounterId, adventure.worldState)
       const rollResolution = await resolvePlayerRollNarrativeAndCharacters({
         turn: {
           _id: turn._id,

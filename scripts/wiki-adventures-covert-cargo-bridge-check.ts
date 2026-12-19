@@ -1,8 +1,14 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
+import { activePocketsOf, resolvePickpocketAfterRoll } from "@d20/gm-core/sheet/crime"
+import { encounterHands } from "@d20/gm-core/story/scene-state"
+import { introTurn } from "@d20/gm-core/story/turn"
+import { activeVariants, applyWorldEffects, carryWorldState, evaluateCondition } from "@d20/gm-core/story/world-state"
+import { activeEncounter } from "@d20/gm-core/wiki-adventures/active-encounter"
 import { conditionWords } from "@d20/gm-core/sheet/conditions"
 import { killed, withDamage } from "@d20/gm-core/sheet/death"
 import { activeHotspots, modeOf } from "@d20/gm-core/sheet/encounter-mode"
+import { evaluateHazardAction, hazardsAfterRoll } from "@d20/gm-core/sheet/hazards"
 import { pendingRescue } from "@d20/gm-core/wiki-adventures/player-safety"
 import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt } from "@d20/gm-core/wiki-adventures/runtime-context"
 import { buildLocalWikiTurnCharacters, isLocalWikiAdventure, isLocalWikiFinalEncounter, loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
@@ -102,6 +108,86 @@ async function main() {
   const reinhard = characters.find((character) => character.name === "Reinhard")
   const silas = characters.find((character) => character.name === "Silas")
   assert.ok(reinhard && silas, "Reinhard and Silas open the-shipment")
+  const scene = { cast: characters }
+  const offer = introTurn(firstEncounter.sections.intro!, scene)
+  const paid = introTurn(artifacts.encounters["the-transaction"].sections.intro!, scene)
+  const aelar = characters.find(c => c.name === "Aelar Moonglimmer")!
+  assert.equal(encounterHands([offer]).get(silas.id)?.object, "scrollcase")
+  const hands = encounterHands([offer, paid])
+  assert.equal(hands.get(silas.id)?.object, undefined)
+  assert.equal(hands.get(aelar.id)?.object, "scrollcase")
+  assert.equal(paid.story.filter(b => b.kind === "action" && b.object?.to === aelar.id).length, 1)
+
+  const fake = artifacts.encounters["the-fake"]
+  const theft = resolvePickpocketAfterRoll({
+    encounterId: firstEncounter.id, encounter: firstEncounter, characters, actorId: "1749307435667",
+    pocketId: "silas-scrollcase", result: { success: true, total: 30 },
+  })
+  assert.equal(theft.worldState.flags["cargo.caseStolen"], true)
+  assert.equal(theft.updatedHeroSheet?.pack?.filter(p => p.id === "blackthorn-scrollcase").length, 1)
+  assert.equal(encounterHands([offer, { story: theft.beats }]).get(silas.id)?.object, undefined)
+  assert.deepEqual(activePocketsOf(fake.id, fake, theft.hazards, characters).map(p => p.id), ["silas-purse"])
+  const purse = resolvePickpocketAfterRoll({
+    encounterId: fake.id, encounter: fake, characters: theft.characters, actorId: "1749307435667",
+    pocketId: "silas-purse", result: { success: true, total: 30 }, hazards: theft.hazards,
+  })
+  assert.deepEqual(activePocketsOf(firstEncounter.id, firstEncounter, purse.hazards, characters).map(p => p.id), ["reinhard-coin"])
+  for (const enc of [firstEncounter, fake, artifacts.encounters["the-disturbance"]]) {
+    const pay = enc.transitions.find(t => t.toEncounterId === "the-transaction")
+    assert.ok(pay)
+    assert.equal(evaluateCondition(undefined, pay.requires), true)
+    assert.equal(evaluateCondition(theft.worldState, pay.requires), false)
+    assert.match(activeVariants(theft.worldState, enc.variants).gmNotes.join(" "), /cannot pay/)
+  }
+  for (const pledge of [true, false, undefined]) {
+    const world = pledge === undefined ? undefined : { flags: { "summons.pledgedToWollandora": pledge } }
+    const intro = [firstEncounter.sections.intro, ...activeVariants(world, firstEncounter.variants).intro].join(" ")
+    assert.equal(intro.includes("ward-token"), pledge === true)
+    assert.equal(intro.includes("refused her summons"), pledge === false)
+  }
+  const crate = artifacts.encounters["the-crate"]
+  const search = {
+    encounter: crate, encounterId: crate.id, characters, rollerId: "1749307435667", d20: () => 10, roll: () => 1,
+  }
+  for (const action of ["pick", "force"]) {
+    const hazard = { kind: "lock" as const, id: "crate-iron-lock", action }
+    const miss = hazardsAfterRoll({ ...search, hazard, result: { success: false, total: 14 } })
+    assert.ok(!miss.state.locks["the-crate:crate-iron-lock"] || miss.state.locks["the-crate:crate-iron-lock"] === "locked")
+    const opened = hazardsAfterRoll({ ...search, hazard, state: miss.state, result: { success: true, total: 15 } })
+    assert.equal(opened.state.locks["the-crate:crate-iron-lock"], action === "pick" ? "unlocked" : "broken")
+    assert.equal(opened.state.secrets["the-crate:crate-shipping-tally"], undefined)
+  }
+  const tally = { kind: "secret" as const, id: "crate-shipping-tally", action: "detect" as const }
+  const found = hazardsAfterRoll({ ...search, hazard: tally, result: { success: true, total: 14 } })
+  assert.equal(found.worldEffects.setFlags?.["cargo.tally"], true)
+  assert.equal(found.loot.length, 1)
+  const repeat = evaluateHazardAction({
+    encounter: crate, encounterId: crate.id, state: found.state, hazardId: tally.id, action: tally.action,
+    character: characters.find(c => c.id === search.rollerId)!,
+  })
+  assert.equal(repeat?.kind === "ruling" && repeat.ruling.name, "Already Found")
+  const wetWin = applyWorldEffects({ flags: { "cargo.lyraWet": true } }, artifacts.encounters["the-crate"].onEnter!)
+  assert.equal(wetWin.flags["cargo.lyraWet"], true)
+  assert.equal(wetWin.flags["oathStone.reachedKordavos"], false)
+  const road = (await loadWikiAdventureRuntime(SETTING_ID, "the-road-to-kordavos")).artifacts
+  const cargoState = applyWorldEffects(wetWin, found.worldEffects)
+  const atShrine = carryWorldState(cargoState, artifacts.manifest.worldFlags)
+  const atDocks = carryWorldState(atShrine, road.manifest.worldFlags)
+  for (const world of [atShrine, atDocks]) {
+    assert.equal(world.flags["cargo.tally"], true)
+    assert.equal(world.flags["oathStone.reachedKordavos"], false)
+    assert.equal(world.flags["cargo.lyraWet"], true)
+    assert.equal(world.flags["cargo.outcome"], "held-boat")
+  }
+  const warehouse = (await loadWikiAdventureRuntime(SETTING_ID, "welcome-to-kordavos")).artifacts.encounters["mystery-cargo"]
+  for (const arrived of [false, true, undefined]) {
+    const world = arrived === undefined ? undefined : { flags: { "oathStone.reachedKordavos": arrived } }
+    const room = activeEncounter(warehouse, world)
+    const spots = activeHotspots(room.hotspots, room.transitions, world)
+    assert.ok(spots.some(h => h.id === "lockbox"))
+    assert.equal(spots.some(h => h.id === "chainedCrate"), arrived !== false)
+    assert.equal(room.locks?.some(l => l.id === "chained-crate-padlock"), arrived !== false)
+  }
   const onward = buildLocalWikiTurnCharacters({
     artifacts,
     encounter: artifacts.encounters["the-disturbance"],
@@ -176,9 +262,9 @@ async function main() {
 
   // Aftermath exploration scenes anchor every authored hotspot and exit to a real set place.
   const aftermathSuites: ReadonlyArray<readonly [encounterId: string, setPlanFile: string, expectedHotspots: readonly string[]]> = [
-    ["the-crate", "realm-of-myr-mordava-river-pier.json", ["crate", "helm", "cabinDoor"]],
+    ["the-crate", "realm-of-myr-mordava-river-pier.json", ["crate", "helm", "cabinDoor", "woods"]],
     ["overboard", "realm-of-myr-mordava-river-pier-empty.json", ["pierEnd", "trail", "woods"]],
-    ["the-escape", "realm-of-myr-mordava-river-pier.json", ["bank", "trail", "woods"]],
+    ["the-escape", "realm-of-myr-mordava-river-pier-empty.json", ["bank", "trail", "woods"]],
   ]
   for (const [encounterId, setPlanFile, expectedIds] of aftermathSuites) {
     const encounter = artifacts.encounters[encounterId]

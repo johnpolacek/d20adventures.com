@@ -69,3 +69,21 @@ test("after the opening the same tune carries to the checkpoint, then the square
   assert.equal(score("clan-conflict"), null)
   assert.equal(score("broken-silence"), null)
 })
+
+test("the deal turns on the door, goes quiet for the splash and reprises the stone in the warehouse", () => {
+  const trade = { ...opening, plan: "d20/covert-cargo", scene: "the-shipment", combat: true }
+  assert.equal(stageScore(trade), "mordava")
+  const fight = { ...trade, scene: "battle-on-the-boat", paragraphs: [{ beats: [intro] }, { beats: [
+    { ...intro, kind: "action", actor: "silas", sound: "door-close" } as const,
+  ] }] }
+  assert.equal(stageScore(fight), "mordava")
+  assert.equal(stageScore({ ...fight, paragraph: 1, heard: -1 }), "mordava")
+  assert.equal(stageScore({ ...fight, paragraph: 1 }), "betrayal")
+  assert.equal(stageScore({ ...fight, scene: "overboard" }), null)
+  const crate = { ...trade, scene: "the-crate" }
+  assert.equal(stageScore({ ...crate, roomChanges: ["crate-shipping-tally:found"] }), null)
+  assert.equal(stageScore({ ...crate, roomChanges: ["crate-iron-lock:unlocked"] }), "six-vows")
+  const docks = { ...trade, plan: "welcome-to-kordavos", scene: "mystery-cargo" }
+  assert.equal(stageScore({ ...docks, roomChanges: ["chained-crate-padlock:broken"] }), "six-vows")
+  assert.equal(stageScore({ ...docks, roomChanges: ["crate-lost"] }), null)
+})

@@ -549,7 +549,8 @@ export function StagePlay(props: {
   const mansion = adventureOf(sceneId)?.split("/").at(-1) === "welcome-to-kordavos"
   const cellar = mansion && sceneId === "the-wine-cellar"
   const speechScene = mansion && sceneId === "the-speech"
-  const previous = mansion && shown ? save?.turns.find(t => t.order === shown.order - 1 && t.encounterId === sceneId) : undefined
+  const pierCrate = sceneId === "the-crate" && adventureOf(sceneId)?.split("/").at(-1) === "covert-cargo"
+  const previous = (mansion || pierCrate) && shown ? save?.turns.find(t => t.order === shown.order - 1 && t.encounterId === sceneId) : undefined
   const staffHere = cellar && staffPresent(shown)
   const staffArriving = staffHere && !staffPresent(previous)
   const staffLeaving = cellar && staffPresent(previous) && shown?.sceneFacts?.some(f => f.id === "cellar-staff-gone")
@@ -562,7 +563,13 @@ export function StagePlay(props: {
   const risen = rising || alreadyAwake
   const displayed = searching ? previous : shown
   const lostCargo = mansion && (sceneId === "mystery-cargo" || sceneId === "arrival-at-the-docks") && save?.adventure.worldState?.flags?.["oathStone.reachedKordavos"] === false
-  const changes = lostCargo ? "crate-lost" : mansion
+  const pierChanges = pierCrate ? ((closingNow ? turn?.roomChanges : undefined) ?? displayed?.roomChanges) : undefined
+  // A later discovery rebuilds the room. The chains should only fall on the turn that opened it.
+  const openedEarlier = pierChanges?.includes("crate-shipping-tally:found") && save?.turns.some(t =>
+    t.encounterId === sceneId && t.order < ((closingNow ? turn : displayed)?.order ?? 0) &&
+    t.roomChanges?.some(c => c === "crate-iron-lock:unlocked" || c === "crate-iron-lock:broken")
+  )
+  const changes = lostCargo ? "crate-lost" : pierCrate ? [...(pierChanges ?? []), ...(openedEarlier ? ["crate-settled"] : [])].join(",") : mansion
     ? undergroundChanges(displayed, save?.turns ?? [], closingNow ? turn?.encounterId : undefined) || mansionChanges(displayed, save?.turns ?? [])
     : ""
   const specs = useMemo(() => {
@@ -902,6 +909,7 @@ export function StagePlay(props: {
   const score = stageScore({
     plan,
     scene: sceneId,
+    roomChanges: changes.split(","),
     closingTo: closingNow && !newTurn && paragraph === closing - 1 ? turn?.encounterId : undefined,
     characters: toldCharacters,
     combat: combatMode,
@@ -1251,6 +1259,10 @@ export function StagePlay(props: {
     const KEPT_SOLO = new Set<ObjectKind>(["scrollcase", "letter", "map", "key", "relic", "lantern", "torch"])
     const out = new Map<string, ObjectKind>()
     const take = (b: StoryBeat) => {
+      if (b.kind === "feature" && b.stolenObject) {
+        const owner = castOf(b.target)
+        if (owner && out.get(owner) === b.stolenObject) out.delete(owner)
+      }
       if (b.kind === "feature" && b.drank) {
         const holder = castOf(b.character)
         if (holder && out.get(holder) === "potion") out.delete(holder)
@@ -1278,7 +1290,7 @@ export function StagePlay(props: {
     // the object before it is handed over.
     if (closingNow) for (const b of shown.story) take(b)
     else paragraphs.forEach((p, at) => p.beats.forEach((b) => {
-      if (b.kind === "feature" && b.drank && !toCome(at, 0)) take(b)
+      if (b.kind === "feature" && (b.drank || b.stolenObject) && !toCome(at, 0)) take(b)
       if (b.kind === "action" && !toCome(at, sentenceOf(p.text, b.text)) && (!b.object || at < paragraph || choreographerRef.current?.hasHandedOver(b))) take(b)
     }))
     if (changes.split(",").includes("key-on-altar")) {

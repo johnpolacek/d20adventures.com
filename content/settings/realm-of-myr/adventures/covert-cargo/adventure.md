@@ -13,6 +13,22 @@ premadeCharacters:
 nextAdventure: "the-road-to-kordavos"
 playerDeath: false
 worldFlags:
+  cargo.caseStolen:
+    type: "boolean"
+  cargo.paid:
+    type: "boolean"
+  cargo.outcome:
+    type: "enum"
+    values: ["held-boat", "overboard", "escaped"]
+    carryToNext: true
+  cargo.lyraWet:
+    type: "boolean"
+    carryToNext: true
+  cargo.tally:
+    type: "boolean"
+    carryToNext: true
+    journal:
+      "true": "The tally under the wax seal names Warehouse 14 on Kordavos Quay and the account of T.B."
   summons.pledgedToWollandora:
     type: "boolean"
     carryToNext: true
@@ -24,7 +40,7 @@ worldFlags:
     carryToNext: true
     journal:
       "true": "The river boat carried the sealed crate on downstream toward Kordavos."
-      "false": "The sealed crate never left the hidden pier on the Mordava."
+      "false": "The crate never left the hidden pier on the Mordava."
   cargo.path:
     type: "enum"
     values: ["kordavos-road", "woods-hiding"]
@@ -41,13 +57,13 @@ Docked on a discreet pier on a quiet fork of the Mordava River just before dawn,
 
 ## Summary
 
-Three strangers come to a hidden pier before dawn. Lyra, a scholar, is aboard to examine a relic for the Blackthorn family. Poppen, a halfling who means to become a master purloiner, watches from the trees. Thalbern, a ranger, is on a mission from the elven druid Wollandora to find stolen Valkaran relics.
+Three strangers come to a hidden pier before dawn. Lyra, a scholar, is aboard to examine a relic for the Blackthorn family. Poppen, a halfling who means to become a master purloiner, watches from the trees. Thalbern, a ranger, has followed the elven druid Wollandora’s lead about stolen Valkaran relics.
 
 ## Premise
 
 Lyra, Poppen and Thalbern have never met and are not working together. Lyra came aboard with Silas and Reinhard, who hired her. She knows they serve the Blackthorn family of Kordavos. She does not know Poppen or Thalbern, their names, or that either is there.
 
-Poppen is alone and is here by chance. He is spying on the pier from the bushes at the treeline above the gangway. He knows nobody here, by name or by sight, and knows nothing of the deal, the crate or anyone's orders beyond what he sees and overhears.
+Poppen followed rumors to the pier alone. He is spying on the pier from the bushes at the treeline above the gangway. He knows nobody here, by name or by sight, and knows nothing of the deal, the crate or anyone's orders beyond what he sees and overhears.
 
 Thalbern is alone. He watches from a thicket on the bank below the stern, well away from Poppen's bushes. He knows nobody here, by name or by sight, and does not know what is in the crate or who is buying it.
 

@@ -89,7 +89,16 @@ variants:
       flag:
         id: "oathStone.reachedKordavos"
         equals: false
-    gmNotes: "In Covert Cargo the heroes defeated Silas and Reinhard aboard the boat and left the pier dry on foot (no one went overboard into the river). Lyra's book is travel-worn rather than river-soaked, and any pier gossip on the road speaks of shouting and arrows at the smugglers' pier before dawn rather than a woman going into the Mordava."
+    gmNotes: "The heroes took the boat. The shipment stayed at the pier. The carters heard shouting and bowshots."
+  - when:
+      flag: "cargo.lyraWet"
+    gmNotes: "Lyra went into the river. Her spellbook survived, damp at the edges. The carters saw the splash."
+  - when:
+      flag: { id: "cargo.outcome", equals: "escaped" }
+    gmNotes: "Lyra got away on foot. The carters saw the tug leave and someone running up the bank."
+  - when:
+      flag: "cargo.tally"
+    gmNotes: "The party found a Blackthorn tally for Warehouse 14 on Kordavos Quay. Only those told about the tally know what it says."
 ---
 
 ## Intro
@@ -122,7 +131,7 @@ This scene is where the heroes meet. Give them room to talk to each other, and t
 
 None of them knows anything of a secret order, of a key, or of a missing young man of the city, and none of them speaks of such things.
 
-**Road gossip,** which any of the three can pass on if the talk turns to news. Before dawn this morning, carters on the river trail saw a riverboat tied up at an old smugglers' pier on a quiet fork of the Mordava, three miles from the city. Elves were seen there. Unless the story so far says the heroes fought off the crew and walked away dry (in which case carters speak of shouting and bowshots at the pier rather than anyone going overboard), rumor adds that shouting broke out aboard and a woman went into the river before the boat cast off for Kordavos. Dmitri has also heard that relics of Old Valkara are changing hands in the city, and that the Blackthorn family is buying. None of them knows more than that. If the story so far tells of that night at the pier, the gossip follows what happened there, garbled as rumor is. A hero who was there may speak up or keep quiet. Leave it to them.
+**Road gossip,** which any of the three can pass on if the talk turns to news. Before dawn this morning, carters on the river trail saw a riverboat tied up at an old smugglers' pier on a quiet fork of the Mordava, three miles from the city. Elves were seen there. If the party came from the pier, tell only the events established by their story. Unless Lyra went into the river, no one reports a splash. For a standalone start the carters only heard a commotion. Dmitri has also heard that relics of Old Valkara are changing hands in the city, and that the Blackthorn family is buying. None of them knows more than that. If the story so far tells of that night at the pier, the gossip follows what happened there, garbled as rumor is. A hero who was there may speak up or keep quiet. Leave it to them.
 
 Before the caravan moves on, Dmitri offers a Potion of Healing to the company as a traveller's thanks for good company (let the engine's leave loot beat record which hero takes it — do not narrate handing it to a different named hero beforehand).
 

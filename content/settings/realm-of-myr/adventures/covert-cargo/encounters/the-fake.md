@@ -11,13 +11,21 @@ adventureId: "covert-cargo"
 location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 lighting: "dim"
+transitionRules:
+  - to: "the-transaction"
+    requires:
+      notFlag: "cargo.caseStolen"
+variants:
+  - when:
+      flag: "cargo.caseStolen"
+    gmNotes: "The payment is missing. Silas cannot pay, even on a nod or at the deadline. He discovers the loss when he reaches for the case. Aelar refuses credit and withdraws with his guard when the men turn on Lyra. The thief keeps the case. Never repeat the theft or handover."
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Reinhard will follow Silas’s lead and orders."
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749181492795"
-    behavior: "Silas will want to figure out who is telling lies - Lyra or Aelar. He will not attack the elves under any circumstances. If he is out of options, he will simply accept the shipment and complete the Transaction."
+    behavior: "Silas will want to figure out who is telling lies - Lyra or Aelar. He will not attack the elves under any circumstances. If he runs out of options, he pays only if he still has the case. Otherwise he turns on Lyra."
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749184389465"
@@ -26,6 +34,9 @@ npcs:
     initialInitiative: 0
 pockets:
   - id: "silas-scrollcase"
+    sharedFrom: "the-shipment"
+    stolenFlag: "cargo.caseStolen"
+    heldObject: "scrollcase"
     npcId: "npcs-1749181492795"
     name: "Blackthorn Sealed Scrollcase"
     kind: "pack"
@@ -38,6 +49,7 @@ pockets:
     dc: 16
     severity: "major"
   - id: "silas-purse"
+    sharedFrom: "the-shipment"
     npcId: "npcs-1749181492795"
     name: "Silas's Coin Purse"
     kind: "copper"
@@ -71,7 +83,7 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 Unless charmed, Silas will try to detect if Lyra is lying. Reinhard will do whatever Silas commands.
 
-The deal does not fall through. Silas wants the relic, and Aelar will not take the crate back or leave without his payment. However Silas comes to judge Lyra's word, in the end he pays and takes the crate, and that is The Transaction. No one walks off with the crate here. Inside the sealed crate is the relic, a large, heavy sitting stone of about 500 pounds, carved by the Valkarans. No one lifts it out or holds it up here: the crate stays shut. The payment is the sealed scrollcase, not coin. Once Silas says he will pay, the scene ends on his word: the handover and the elves' leaving are told in The Transaction, so do not tell them here.
+While Silas has the payment, the deal does not fall through. Silas wants the relic, and Aelar will not take the crate back or leave without his payment. However Silas comes to judge Lyra's word, in the end he pays and takes the crate, and that is The Transaction. No one walks off with the crate here. Inside the sealed crate is the relic, a large, heavy sitting stone of about 500 pounds, carved by the Valkarans. No one lifts it out or holds it up here: the crate stays shut. The payment is the sealed scrollcase, not coin. Once Silas says he will pay, the scene ends on his word: the handover and the elves' leaving are told in The Transaction, so do not tell them here.
 
 Poppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.
 
@@ -81,6 +93,6 @@ Aelar and his guard are here only to trade the crate. Once Silas hands over the 
 
 ## Transitions
 
-- To [[encounter:battle-on-the-boat]] when Lyra, Poppen, or Thalbern attack.
+- To [[encounter:battle-on-the-boat]] when anyone attacks or Silas discovers the stolen payment and turns on Lyra as the elves withdraw unpaid.
 - To [[encounter:the-escape]] when Lyra slips off the boat and flees into the dark woods on foot, abandoning the cabin standoff.
 - To [[encounter:the-transaction]] when Silas decides to go ahead and make the deal even if he isn't sure about the relic's authenticity.

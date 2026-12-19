@@ -7,6 +7,9 @@ import { onSoundSetting, onVolume, soundOn, volume } from "./settings"
 
 // Only cues that can outlast a player's decision have a loop cut into the recording.
 export const MUSIC = {
+  mordava: { level: 0.13, loop: true },
+  betrayal: { level: 0.21, loop: true },
+  "six-vows": { level: 0.23, loop: false },
   valkarr: { level: 0.21, loop: false },
   prowl: { level: 0.15, loop: true },
   owlbear: { level: 0.28, loop: true },
@@ -81,7 +84,7 @@ export function useMusic(cue: MusicCue | null, opening?: { id?: string; leadIn: 
             gain.gain.setValueAtTime(level, c.currentTime)
           }
         } else {
-          const attack = cue === "kordavos" ? 0.06 : cue === "owlbear" ? 0.45 : 1.5
+          const attack = cue === "kordavos" ? 0.06 : cue === "owlbear" || cue === "betrayal" ? 0.45 : 1.5
           gain.gain.linearRampToValueAtTime(level, t + attack)
         }
         source.onended = () => {
@@ -94,7 +97,7 @@ export function useMusic(cue: MusicCue | null, opening?: { id?: string; leadIn: 
         fadeOut = () => {
           const t = c.currentTime
           // Cut quickly for the branch and the shout interrupting the dance.
-          const fade = cue === "valkarr" || cue === "harvest" ? 0.2 : 1.6
+          const fade = cue === "valkarr" || cue === "harvest" || cue === "betrayal" || cue === "mordava" ? 0.2 : 1.6
           const end = c.state === "running" ? t + fade : t
           const from = gain.gain.value
           gain.gain.cancelScheduledValues(t)

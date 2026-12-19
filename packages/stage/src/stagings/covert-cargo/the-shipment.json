@@ -193,15 +193,22 @@
     },
     "thalbern": {
       "subject": "thalbern",
-      "distance": 2.8,
+      "distance": 1.55,
       "angle": 55,
-      "height": 1.6,
+      "height": 2.4,
       "lookHeight": 1.45,
       "fov": 44,
       "label": "Thalbern"
     }
   },
   "shot": "river",
+  "opening": {
+    "from": "river",
+    "to": "boat",
+    "hold": 1300,
+    "duration": 3200,
+    "ease": "glide"
+  },
   "entrances": [
     {
       "cast": "npcs-1749184389465",

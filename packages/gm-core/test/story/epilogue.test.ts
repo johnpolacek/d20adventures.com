@@ -92,3 +92,21 @@ test("heroEpiloguesOf handles custom adventures and empty parties gracefully", (
   assert.match(custom[0].text, /The Sunken Vault/)
   assert.match(custom[0].text, /Sunlight Above the Reef/)
 })
+
+test("Cargo separates the book, the boat and the path, including older saves", () => {
+  for (const endingEncounterId of ["the-end", "return-to-the-city"]) {
+    const ending = (flags: Record<string, boolean | string>) => heroEpiloguesOf({
+      planId: "covert-cargo", endingEncounterId, characters: [LYRA, THALBERN, POPPEN], worldState: { flags },
+    }).map(h => h.text)
+    const held = { "oathStone.reachedKordavos": false, "cargo.outcome": "held-boat" }
+    assert.doesNotMatch(ending(held)[0], /damp|dry/)
+    assert.match(ending(held)[1], /moored boat/)
+    assert.match(ending({ ...held, "cargo.lyraWet": true })[0], /damp/)
+    const ran = ending({ "oathStone.reachedKordavos": true, "cargo.outcome": "escaped" })
+    assert.match(ran[0], /pine needles/)
+    assert.doesNotMatch(ran[0], /damp|dry/)
+    assert.match(ran[1], /tug disappear/)
+    assert.doesNotMatch(ending({})[0], /damp|dry|pine needles/)
+    assert.match(ending({ "cargo.caseStolen": true })[2], /miss that case/)
+  }
+})
