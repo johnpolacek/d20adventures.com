@@ -12,11 +12,15 @@ import { narratorEngine } from "./bridge"
 import { DesktopGame } from "./play"
 import { loadStages } from "./stage-data"
 import { serveAppFiles } from "./files"
+import { installAudioDiag } from "./audio-diag"
 import { installDevLog } from "./dev-log"
 import "./style.css"
 // The app's narrator runs in Node. A browser tab in development keeps the browser's.
 if (isTauri()) setNarratorEngine(narratorEngine)
-if (import.meta.env.DEV) installDevLog()
+if (import.meta.env.DEV) {
+  installDevLog()
+  installAudioDiag()
+}
 if (import.meta.env.DEV && import.meta.env.VITE_D20_TRACE) void import("./dev-trace").then((m) => m.installDevTrace())
 // The scenes come from the app's adventure packages, so they are loaded before anything shows.
 // The stage's files come from the app's own file server (files.ts).

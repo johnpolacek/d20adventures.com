@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process"
-import { appendFileSync, createReadStream, mkdirSync, readFileSync, statSync } from "node:fs"
+import { appendFileSync, createReadStream, mkdirSync, readFileSync, renameSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { extname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -127,9 +127,23 @@ function figures() {
   }
 }
 
-// Development only: the window's errors and warnings (src/dev-log.ts), appended to .logs/window.log.
+// Development only: the window's errors and warnings (src/dev-log.ts), appended to .logs/window.log, and audio
+// diagnostics (src/audio-diag.ts), appended to .logs/audio.log (rotated past 2 MB).
+const AUDIO_LOG_MAX_BYTES = 2 * 1024 * 1024
 function windowLog() {
   const dir = fileURLToPath(new URL(".logs", import.meta.url))
+  const appendLog = (file, body, maxBytes) => {
+    mkdirSync(dir, { recursive: true })
+    const path = join(dir, file)
+    if (maxBytes) {
+      try {
+        if (statSync(path).size > maxBytes) renameSync(path, join(dir, file.replace(/\.log$/, ".prev.log")))
+      } catch {
+        // File does not exist yet.
+      }
+    }
+    appendFileSync(path, body.slice(0, 20000))
+  }
   return {
     name: "d20-desktop-window-log",
     apply: "serve",
@@ -138,8 +152,16 @@ function windowLog() {
         let body = ""
         req.on("data", (chunk) => (body += chunk))
         req.on("end", () => {
-          mkdirSync(dir, { recursive: true })
-          appendFileSync(join(dir, "window.log"), body.slice(0, 20000))
+          appendLog("window.log", body)
+          res.statusCode = 204
+          res.end()
+        })
+      })
+      server.middlewares.use("/__d20-audio-log", (req, res) => {
+        let body = ""
+        req.on("data", (chunk) => (body += chunk))
+        req.on("end", () => {
+          appendLog("audio.log", body, AUDIO_LOG_MAX_BYTES)
           res.statusCode = 204
           res.end()
         })

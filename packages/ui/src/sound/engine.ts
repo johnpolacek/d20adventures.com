@@ -1,6 +1,7 @@
 "use client"
 
 import { served } from "@d20/stage/served"
+import { audioDiag } from "./diag"
 import { buildImpulse, REVERB_PRESETS, type ReverbSpace } from "./reverb"
 import { onSoundSetting, onVolume, soundOn, volume, volumeGain, type VolumeKind } from "./settings"
 import { VoicePool } from "./voice-pool"
@@ -54,7 +55,27 @@ function create() {
     }
     applyReverb(c, desiredReverb, true)
   }
+  let lastState: string = c.state
+  audioDiag("ctx.create", {
+    state: c.state,
+    sampleRate: c.sampleRate,
+    baseLatency: typeof c.baseLatency === "number" ? c.baseLatency : undefined,
+    outputLatency: typeof c.outputLatency === "number" ? c.outputLatency : undefined,
+    vis: typeof document !== "undefined" ? document.visibilityState : undefined,
+    soundOn: soundOn(),
+  })
   c.onstatechange = () => {
+    const nextState: string = c.state
+    if (nextState !== lastState) {
+      audioDiag("ctx.state", {
+        from: lastState,
+        to: nextState,
+        t: c.currentTime,
+        vis: typeof document !== "undefined" ? document.visibilityState : undefined,
+        soundOn: soundOn(),
+      })
+      lastState = nextState
+    }
     if (c.state === "running") for (const l of running) l()
   }
   return c
@@ -107,13 +128,41 @@ export function audio(): AudioContext | null {
     context = create()
     flush(context)
   }
-  if (context.state === "suspended" && !hidden()) void context.resume()
+  if (context.state === "suspended" && !hidden()) {
+    void context.resume().catch((err) => {
+      audioDiag("ctx.resume-error", { source: "audio", state: context?.state, error: err instanceof Error ? err.message : String(err) })
+    })
+  } else if ((context.state as string) === "interrupted") {
+    audioDiag("ctx.interrupted", { source: "audio", t: context.currentTime, vis: typeof document !== "undefined" ? document.visibilityState : undefined })
+  }
   return context
 }
 // The context as it is, without waking it: for loops that wait for it to run.
 export const current = () => context
 export function bus(name: Bus): AudioNode {
   return buses.get(name)!
+}
+export function audioSnapshot() {
+  const c = context
+  const busGains: Partial<Record<Bus, number>> = {}
+  const voiceCounts: Partial<Record<Bus, number>> = {}
+  for (const name of Object.keys(LEVELS) as Bus[]) {
+    const g = buses.get(name)
+    if (g) busGains[name] = g.gain.value
+    voiceCounts[name] = pool.count(name)
+  }
+  return {
+    state: c ? (c.state as string) : "none",
+    t: c ? c.currentTime : undefined,
+    sampleRate: c?.sampleRate,
+    baseLatency: c && typeof c.baseLatency === "number" ? c.baseLatency : undefined,
+    outputLatency: c && typeof c.outputLatency === "number" ? c.outputLatency : undefined,
+    holds,
+    soundOn: soundOn(),
+    volumes: { voice: volume("voice"), effects: volume("effects"), background: volume("background") },
+    busGains,
+    voiceCounts,
+  }
 }
 // Called each time the context starts running: after the first touch, sound turned back on, or the tab shown again.
 export function onRunning(listener: () => void) {
@@ -127,12 +176,26 @@ if (typeof window !== "undefined") {
   window.addEventListener("keydown", wake, { once: true, capture: true })
   document.addEventListener("visibilitychange", () => {
     if (!context) return
-    if (hidden()) void context.suspend()
-    else if (soundOn()) void context.resume()
+    const isHidden = hidden()
+    const action = isHidden ? "suspend" : soundOn() ? "resume" : "noop"
+    audioDiag("ctx.visibility", { vis: document.visibilityState, state: context.state, soundOn: soundOn(), action, t: context.currentTime })
+    if (isHidden) {
+      void context.suspend().catch((err) => {
+        audioDiag("ctx.suspend-error", { source: "visibility", error: err instanceof Error ? err.message : String(err) })
+      })
+    } else if (soundOn()) {
+      void context.resume().catch((err) => {
+        audioDiag("ctx.resume-error", { source: "visibility", error: err instanceof Error ? err.message : String(err) })
+      })
+    }
   })
   onSoundSetting((on) => {
-    if (!on) void context?.suspend()
-    else audio()
+    audioDiag("setting.sound", { on, state: context?.state ?? "none", t: context?.currentTime })
+    if (!on) {
+      void context?.suspend().catch((err) => {
+        audioDiag("ctx.suspend-error", { source: "setting", error: err instanceof Error ? err.message : String(err) })
+      })
+    } else audio()
   })
 }
 
@@ -183,7 +246,8 @@ export function duck(): () => void {
 }
 
 // A volume moved: its buses follow within a moment, the ambience still under the voice if it is speaking.
-onVolume((kind) => {
+onVolume((kind, value) => {
+  audioDiag("setting.volume", { kind, value, gain: volumeGain(value) })
   const c = context
   if (!c) return
   for (const name of Object.keys(KIND) as Bus[]) {
@@ -211,7 +275,10 @@ export function load(c: AudioContext, url: string) {
         return r.arrayBuffer()
       })
       .then((data) => c.decodeAudioData(data))
-    b.catch(() => buffers.delete(url))
+    b.catch((err) => {
+      buffers.delete(url)
+      audioDiag("load.error", { url, error: err instanceof Error ? err.message : String(err) })
+    })
     buffers.set(url, b)
   }
   return b
@@ -243,6 +310,8 @@ const generations = new Map<Bus, number>()
 
 // Stop a preview, including scheduled notes and samples still decoding.
 export function stopBus(to: Bus) {
+  const active = pool.count(to)
+  if (active > 0) audioDiag("bus.stop", { bus: to, active, t: context?.currentTime })
   generations.set(to, (generations.get(to) ?? 0) + 1)
   pool.stop(to)
 }
@@ -303,10 +372,25 @@ export async function play(urls: string[], to: Bus, o: PlayOptions = {}) {
   const gain = o.gain ?? 1
   if (!(gain > QUIET)) return
   const generation = generations.get(to)
-  const buffer = await load(c, nextTake(urls)).catch(() => null)
-  if (!buffer || c.state !== "running" || generations.get(to) !== generation) return
+  const take = nextTake(urls)
+  const buffer = await load(c, take).catch(() => null)
+  if (!buffer) {
+    audioDiag("play.drop", { reason: "load-failed", bus: to, url: take })
+    return
+  }
+  if (c.state !== "running") {
+    audioDiag("play.drop", { reason: "ctx-not-running", bus: to, url: take, state: c.state })
+    return
+  }
+  if (generations.get(to) !== generation) {
+    audioDiag("play.drop", { reason: "bus-stopped", bus: to, url: take })
+    return
+  }
   const wait = stagger(c, urls[0], o.delay ?? 0)
-  if (wait === null) return
+  if (wait === null) {
+    audioDiag("play.drop", { reason: "stagger", bus: to, url: take })
+    return
+  }
   const src = c.createBufferSource()
   const g = c.createGain()
   const handle = pool.acquire({
@@ -316,7 +400,10 @@ export async function play(urls: string[], to: Bus, o: PlayOptions = {}) {
     now: c.currentTime,
     evict: () => fadeEvict(c, g, src),
   })
-  if (!handle) return
+  if (!handle) {
+    audioDiag("play.drop", { reason: "voice-cap", bus: to, url: take, active: pool.count(to), priority: o.priority ?? 0, gain })
+    return
+  }
   src.onended = handle.release
   src.buffer = buffer
   src.playbackRate.value = (o.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (o.vary ?? 0.04))

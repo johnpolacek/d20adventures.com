@@ -1,5 +1,6 @@
 import type { HeroConcept } from "@d20/gm-core/character/hero-draft"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
+import { audioDiag } from "@d20/ui/sound/diag"
 import type { NarratorEngine } from "@d20/ui/sound/narrator"
 import { invoke } from "@tauri-apps/api/core"
 import type { AccountCommand, AccountResponse } from "../runtime/account"
@@ -100,17 +101,43 @@ export const isFullscreen = () => invoke<boolean>("is_fullscreen")
 // The narrator's voice, made in Node beside the game (runtime/narrator-main.ts): several times faster than in the
 // webview. Audio comes back as 16-bit PCM. Pronunciations are cached and forwarded on speak so an idle-unloaded
 // narrator keeps the adventure's names after Rust restarts it.
-type NarratorReply = { ready?: boolean; audio?: string; rate?: number; error?: string }
+type NarratorReply = { ready?: boolean; audio?: string; rate?: number; error?: string; cold?: boolean; ms?: number }
 let narratorNames: Parameters<NonNullable<NarratorEngine["names"]>>[0] | null = null
 export const narratorEngine: NarratorEngine = {
   load: async () => {
-    const r = await invoke<NarratorReply>("narrator_command", { command: { kind: "load" } })
-    if (!r.ready) throw new Error(r.error ?? "The narrator did not load.")
+    const started = Date.now()
+    let r: NarratorReply
+    try {
+      r = await invoke<NarratorReply>("narrator_command", { command: { kind: "load" } })
+    } catch (err) {
+      audioDiag("narrator.ipc-error", { kind: "load", ipcMs: Date.now() - started, error: err instanceof Error ? err.message : String(err) })
+      throw err
+    }
+    const ipcMs = Date.now() - started
+    if (!r.ready) {
+      audioDiag("narrator.ipc-error", { kind: "load", ipcMs, error: r.error ?? "not-ready" })
+      throw new Error(r.error ?? "The narrator did not load.")
+    }
+    audioDiag("narrator.ipc-load", { ipcMs, cold: r.cold, workerMs: r.ms })
   },
   say: async (text, voice) => {
+    const started = Date.now()
     const command = narratorNames ? { kind: "speak", text, voice, names: narratorNames } : { kind: "speak", text, voice }
-    const r = await invoke<NarratorReply>("narrator_command", { command })
-    if (!r.audio || !r.rate) throw new Error(r.error ?? "The narrator said nothing.")
+    let r: NarratorReply
+    try {
+      r = await invoke<NarratorReply>("narrator_command", { command })
+    } catch (err) {
+      audioDiag("narrator.ipc-error", { kind: "speak", voice, chars: text.length, ipcMs: Date.now() - started, error: err instanceof Error ? err.message : String(err) })
+      throw err
+    }
+    const ipcMs = Date.now() - started
+    if (!r.audio || !r.rate) {
+      audioDiag("narrator.ipc-error", { kind: "speak", voice, chars: text.length, ipcMs, error: r.error ?? "empty-audio" })
+      throw new Error(r.error ?? "The narrator said nothing.")
+    }
+    if (r.cold || ipcMs > 2000) {
+      audioDiag("narrator.ipc-slow", { voice, chars: text.length, ipcMs, workerMs: r.ms, cold: r.cold })
+    }
     const bytes = Uint8Array.from(atob(r.audio), (c) => c.charCodeAt(0))
     const pcm = new Int16Array(bytes.buffer)
     const audio = new Float32Array(pcm.length)

@@ -99,11 +99,13 @@ async function main() {
         continue
       }
       if (input.names && typeof input.names === "object") names = input.names
+      const cold = model === null
+      const started = Date.now()
       const tts = await load()
-      if (input.kind === "load") reply({ ready: true })
+      if (input.kind === "load") reply({ ready: true, cold, ms: Date.now() - started })
       else {
         const out = await speak(tts, String(input.text), String(input.voice))
-        reply({ audio: pcm16(out.audio as Float32Array), rate: out.sampling_rate })
+        reply({ audio: pcm16(out.audio as Float32Array), rate: out.sampling_rate, cold, ms: Date.now() - started })
       }
     } catch (error) {
       reply({ error: error instanceof Error ? error.message : "The narrator failed." })

@@ -3,6 +3,7 @@
 import type { AmbienceBed, Stage } from "@d20/stage"
 import { useEffect } from "react"
 import { setAmbience, setAmbienceMix } from "./ambience"
+import { audioDiag } from "./diag"
 import { setReverb } from "./engine"
 import { effectSound, preloadFx } from "./fx"
 import { reverbSpaceFor } from "./reverb"
@@ -24,16 +25,20 @@ export function useStageSound(stage: Stage | null, on = true) {
     setAmbience(initial)
     const space = reverbSpaceFor(initial)
     setReverb(space)
+    audioDiag("stage.sound", { action: "mount", beds: initial, reverb: space })
     // A room with beds of its own takes over until the camera leaves.
     const off = stage.listen((e) => {
       if (e.type === "room") {
         const beds = (e.ambience ?? initial) as AmbienceBed[]
+        const nextSpace = reverbSpaceFor(beds)
+        audioDiag("stage.sound", { action: "room", beds, reverb: nextSpace })
         setAmbience(beds)
-        setReverb(reverbSpaceFor(beds))
+        setReverb(nextSpace)
       } else if (e.type === "place") setAmbienceMix(nearWater(e.water))
       else effectSound(e, space === "open" && stage.outdoors)
     })
     return () => {
+      audioDiag("stage.sound", { action: "unmount", beds: initial })
       off()
       setAmbienceMix({})
       setAmbience([])

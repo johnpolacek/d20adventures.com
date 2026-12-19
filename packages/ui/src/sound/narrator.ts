@@ -1,5 +1,6 @@
 "use client"
 
+import { audioDiag } from "./diag"
 import { speechTrack } from "./speech-pose"
 import { audio, bus, duck } from "./engine"
 import type { Pronunciations } from "./pronunciations"
@@ -166,6 +167,7 @@ let generation = 0
 export function setNarratorEngine(e: NarratorEngine | null): NarratorEngine | null {
   const prev = engine
   if (e === engine) return prev
+  audioDiag("narrator.engine", { prev: prev ? "set" : "none", next: e ? "set" : "none", prevState: state })
   engine = e
   generation++
   loadId++
@@ -214,17 +216,21 @@ function warm(): boolean {
   const gen = generation
   const id = ++loadId
   const current = engine
+  const loadStart = Date.now()
+  audioDiag("narrator.state", { to: "loading" })
   current.load().then(
     () => {
       if (gen !== generation || id !== loadId) return
       state = "ready"
+      audioDiag("narrator.state", { to: "ready", ms: Date.now() - loadStart })
       if (names && current.names) current.names(names).catch(() => {})
       for (const l of listeners) l()
     },
-    () => {
+    (err) => {
       if (gen !== generation || id !== loadId) return
       state = "failed"
       failure = "load"
+      audioDiag("narrator.state", { to: "failed", failure: "load", ms: Date.now() - loadStart, error: err instanceof Error ? err.message : String(err) })
       for (const l of listeners) l()
     }
   )
@@ -343,6 +349,7 @@ function failNarrator() {
   if (spokeOnce || state !== "ready") return
   state = "failed"
   failure = "stall"
+  audioDiag("narrator.state", { to: "failed", failure: "stall" })
   for (const l of listeners) l()
 }
 
@@ -410,6 +417,7 @@ export function clampVoicePan(pan: number | undefined): number {
 export interface SpeakRuntime {
   context: Pick<AudioContext, "currentTime" | "createGain" | "createBufferSource" | "createBuffer"> & {
     sampleRate?: number
+    state?: AudioContextState
     createStereoPanner?: () => StereoPannerNode
   }
   voiceBus: AudioNode
@@ -436,6 +444,14 @@ export function createSpeaking(
   const c = runtime.context
   const lateMs = runtime.lateMs ?? LATE_MS
   const stalledMs = runtime.stalledMs ?? STALLED_MS
+  const speakStart = Date.now()
+  audioDiag("narrator.speak-start", {
+    pieces: lines.length,
+    voice,
+    speaker: speaker ?? "none",
+    state: c.state,
+    t: c.currentTime,
+  })
   // Aborted once the paragraph is stopped, or once a stall being watched settles.
   const making = new AbortController()
   const made = lines.map((p) => runtime.synthesize(p.text, p.voice, making.signal))
@@ -517,7 +533,7 @@ export function createSpeaking(
     p.src = undefined
   }
   // Lets go of the sound and settles `done`. Stopped or stalling, nothing more is played.
-  const release = (next: { kind: "stopped" } | { kind: "stalling" }) => {
+  const release = (next: { kind: "stopped" } | { kind: "stalling" }, reason: string) => {
     phase = next
     if (next.kind === "stopped") making.abort()
     clearLate()
@@ -530,20 +546,32 @@ export function createSpeaking(
     speechPanner?.disconnect()
     unduck?.()
     unduck = null
+    audioDiag("narrator.stop", {
+      reason,
+      kind: next.kind,
+      heardAny,
+      skipped,
+      pieces: lines.length,
+      ms: Date.now() - speakStart,
+      t: c.currentTime,
+    })
     finish()
   }
   // A stall being watched is the narrator's to judge, not the paragraph's, so stopping the paragraph leaves it running.
-  const stop = () => {
+  const stopWith = (reason: string) => {
     if (phase.kind === "stopped" || phase.kind === "stalling") return
-    release({ kind: "stopped" })
+    release({ kind: "stopped" }, reason)
   }
+  const stop = () => stopWith("caller")
   const watchStall = (m: Promise<NarratorClip>) => {
-    release({ kind: "stalling" })
+    const watchStart = Date.now()
+    release({ kind: "stalling" }, "stalling")
     const settle = (stalled: boolean) => {
       if (phase.kind !== "stalling") return
       clearStalled()
       phase = { kind: "stopped" }
       making.abort()
+      audioDiag("narrator.stall-settled", { stalled, ms: Date.now() - watchStart })
       if (stalled) runtime.onStalled()
     }
     stalledTimer = setTimeout(() => {
@@ -559,7 +587,7 @@ export function createSpeaking(
   const ended = () => {
     if (isStopped() || phase.kind === "paused") return
     if (!placed.some((p) => p?.spoken && p.src)) stopPanTrack()
-    if (all && placed.every((p) => !p.src) && now() >= (placed.at(-1)?.start ?? 0) + (placed.at(-1)?.buffer.duration ?? 0) - 0.01) stop()
+    if (all && placed.every((p) => !p.src) && now() >= (placed.at(-1)?.start ?? 0) + (placed.at(-1)?.buffer.duration ?? 0) - 0.01) stopWith("ended")
   }
   const play = (p: Piece) => {
     if (isStopped() || phase.kind === "paused") return
@@ -585,7 +613,7 @@ export function createSpeaking(
     if (onSentence && p.first && offset === 0) heard.push(setTimeout(() => phase.kind !== "stopped" && onSentence(p.sentence), Math.max(0, (base + p.start - c.currentTime) * 1000)))
   }
   // Sound turned off mid-sentence holds the context, so the narration would never end: it stops instead.
-  const unsound = runtime.onSoundOff(stop)
+  const unsound = runtime.onSoundOff(() => stopWith("sound-off"))
   const done = new Promise<boolean>((resolve) => {
     finish = () => {
       unsound()
@@ -595,6 +623,7 @@ export function createSpeaking(
       let at = 0
       for (const [i, m] of made.entries()) {
         if (isStopped()) return
+        const pieceWaitStart = Date.now()
         const late = new Promise<"late" | "stopped">((r) => {
           cancelLate = () => r("stopped")
           const wait = () => {
@@ -607,7 +636,15 @@ export function createSpeaking(
           }
           wait()
         })
-        const clip = await Promise.race([m.catch(() => null), late])
+        let pieceError: string | null = null
+        const clip = await Promise.race([
+          m.catch((err) => {
+            pieceError = err instanceof Error ? err.message : String(err)
+            return null
+          }),
+          late,
+        ])
+        const waitMs = Date.now() - pieceWaitStart
         if (lateTimer !== null) {
           clearTimeout(lateTimer)
           lateTimer = null
@@ -615,10 +652,28 @@ export function createSpeaking(
         cancelLate = null
         if (isStopped() || clip === "stopped") return
         if (clip === "late") {
-          if (!heardAny && !runtime.hasSpokenOnce()) return watchStall(m)
+          const action = !heardAny && !runtime.hasSpokenOnce() ? "watchStall" : "break"
+          audioDiag("narrator.late", {
+            piece: i + 1,
+            of: lines.length,
+            voice: lines[i].voice,
+            lateMs,
+            waitMs,
+            heardAny,
+            spokenOnce: runtime.hasSpokenOnce(),
+            action,
+          })
+          if (action === "watchStall") return watchStall(m)
           break
         }
         if (!clip) {
+          audioDiag("narrator.piece-error", {
+            piece: i + 1,
+            of: lines.length,
+            voice: lines[i].voice,
+            ms: waitMs,
+            error: pieceError ?? "null-clip",
+          })
           skipped += lines[i].text.length
           continue
         }
@@ -629,7 +684,26 @@ export function createSpeaking(
         const rate = use2x ? clip.rate * 2 : clip.rate
         const buffer = c.createBuffer(1, samples.length, rate)
         buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0)
-        const p: Piece = { buffer, start: Math.max(at, now()), weight: lines[i].text.length, sentence: lines[i].sentence, first: lines[i - 1]?.sentence !== lines[i].sentence, spoken: lines[i].spoken }
+        const currentPos = now()
+        if (i > 0 && at > 0 && currentPos > at + 0.08) {
+          audioDiag("narrator.gap", {
+            piece: i + 1,
+            of: lines.length,
+            voice: lines[i].voice,
+            gapMs: Math.round((currentPos - at) * 1000),
+            waitMs,
+            t: c.currentTime,
+          })
+        } else if (waitMs > 2500) {
+          audioDiag("narrator.slow-synth", {
+            piece: i + 1,
+            of: lines.length,
+            voice: lines[i].voice,
+            waitMs,
+            durSec: buffer.duration,
+          })
+        }
+        const p: Piece = { buffer, start: Math.max(at, currentPos), weight: lines[i].text.length, sentence: lines[i].sentence, first: lines[i - 1]?.sentence !== lines[i].sentence, spoken: lines[i].spoken }
         if (p.spoken) p.mouth = speechTrack(samples, rate)
         at = p.start + buffer.duration
         placed[i] = p
@@ -639,13 +713,15 @@ export function createSpeaking(
       all = true
       // Pieces given up leave holes, so the list is closed up before the end is looked for.
       for (let i = placed.length - 1; i >= 0; i--) if (!placed[i]) placed.splice(i, 1)
-      if (!heardAny) return stop()
+      if (!heardAny) return stopWith("empty")
       ended()
     })()
   })
   const pause = () => {
     if (isStopped() || phase.kind === "paused") return
-    phase = { kind: "paused", heldAt: Math.max(0, now()) }
+    const heldAt = Math.max(0, now())
+    phase = { kind: "paused", heldAt }
+    audioDiag("narrator.pause", { heldAt, t: c.currentTime })
     stopPanTrack()
     heard.forEach(clearTimeout)
     heard.length = 0
@@ -655,6 +731,7 @@ export function createSpeaking(
   }
   const resume = () => {
     if (phase.kind !== "paused") return
+    audioDiag("narrator.resume", { heldAt: phase.heldAt, t: c.currentTime })
     base = c.currentTime + 0.05 - phase.heldAt
     phase = placed.some(Boolean) ? { kind: "playing" } : { kind: "buffering" }
     for (const p of placed) if (p) play(p)
@@ -676,6 +753,19 @@ export function createSpeaking(
   return { done, stop, pause, resume, progress, mouth, phase: () => phase }
 }
 
+const activeSpeakings = new Set<Speaking>()
+
+export function narratorSnapshot() {
+  return {
+    state,
+    failure,
+    voice: narratorVoice(),
+    spokeOnce,
+    active: activeSpeakings.size,
+    activePhases: [...activeSpeakings].map((s) => s.phase?.().kind ?? "unknown"),
+  }
+}
+
 // Reads a paragraph aloud on the voice bus. Null when there is no sound to play it on. `onSentence` is told as each
 // sentence is heard, by its place in sentences(text), so what the stage shows keeps time with the words. A speaker's
 // resolved Kokoro voice (or legacy gender cue) says their quoted words in their voice (voiceFor), panned left-right via
@@ -689,9 +779,12 @@ export function speak(
 ): Speaking | null {
   const c = audio()
   // A context still waking from the first touch, or held while the tab is hidden, plays the words once it runs.
-  if (!c || state !== "ready") return null
+  if (!c || state !== "ready") {
+    audioDiag("narrator.speak-blocked", { hasCtx: Boolean(c), ctxState: c?.state ?? "none", narratorState: state })
+    return null
+  }
   const gen = generation
-  return createSpeaking(
+  const sp = createSpeaking(
     text,
     voice,
     {
@@ -712,4 +805,9 @@ export function speak(
     speaker,
     pan
   )
+  if (sp) {
+    activeSpeakings.add(sp)
+    void sp.done.finally(() => activeSpeakings.delete(sp))
+  }
+  return sp
 }

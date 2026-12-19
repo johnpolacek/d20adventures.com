@@ -1,6 +1,7 @@
 "use client"
 
 import type { AmbienceBed } from "@d20/stage"
+import { audioDiag } from "./diag"
 import { audio, bus, current, load, onRunning } from "./engine"
 import { soundOn } from "./settings"
 
@@ -75,6 +76,22 @@ export class AmbienceController {
     return this.timer !== null
   }
 
+  snapshot() {
+    return {
+      wanted: [...this.wanted],
+      quietPending: this.quiet !== null,
+      hasTimer: this.timer !== null,
+      beds: this.playing.map((p) => ({
+        bed: p.bed,
+        status: p.status,
+        gain: p.gain.gain.value,
+        sources: p.sources.length,
+        next: p.next,
+        dur: p.buffer?.duration ?? null,
+      })),
+    }
+  }
+
   private level(bed: AmbienceBed): number {
     return BEDS[bed] * (this.mix[bed] ?? 1)
   }
@@ -95,6 +112,16 @@ export class AmbienceController {
     if (!c || c.state !== "running") return
     for (const p of this.playing) {
       if (p.status !== "playing" || !p.buffer) continue
+      if (p.next > 0 && p.next < c.currentTime) {
+        audioDiag("ambience.late", {
+          bed: p.bed,
+          lateSec: c.currentTime - p.next,
+          t: c.currentTime,
+          next: p.next,
+          sources: p.sources.length,
+          dur: p.buffer.duration,
+        })
+      }
       if (p.next < c.currentTime) p.next = c.currentTime + 0.05
       while (p.next < c.currentTime + 2) {
         const src = c.createBufferSource()
@@ -129,9 +156,14 @@ export class AmbienceController {
     const p: PlayingBed = { bed, status: "loading", gain, next: 0, sources: [], buffer: null }
     this.playing.push(p)
     this.syncTimer()
-    const buffer = await this.runtime.load(c, url(bed)).catch(() => null)
+    let loadError: string | null = null
+    const buffer = await this.runtime.load(c, url(bed)).catch((err) => {
+      loadError = err instanceof Error ? err.message : String(err)
+      return null
+    })
     if (p.status !== "loading") return
     if (!buffer) {
+      audioDiag("ambience.load-error", { bed, error: loadError ?? "unknown" })
       p.status = "disposed"
       p.gain.disconnect()
       this.playing = this.playing.filter((item) => item !== p)
@@ -140,6 +172,7 @@ export class AmbienceController {
     }
     p.buffer = buffer
     p.status = "playing"
+    audioDiag("ambience.start", { bed, dur: buffer.duration, level: this.level(bed), t: c.currentTime })
     this.tick()
   }
 
@@ -153,6 +186,7 @@ export class AmbienceController {
       return
     }
     const t = c.currentTime
+    audioDiag("ambience.end", { bed: p.bed, sources: p.sources.length, gain: p.gain.gain.value, t })
     p.gain.gain.cancelScheduledValues(t)
     p.gain.gain.setValueAtTime(p.gain.gain.value, t)
     p.gain.gain.linearRampToValueAtTime(0, t + this.fadeSeconds)
@@ -166,7 +200,12 @@ export class AmbienceController {
   // Acts only on a running context: before the first touch, or with sound off, the beds wait for onRunning.
   apply(): void {
     const c = this.runtime.current()
-    if (!c || c.state !== "running" || !this.runtime.soundOn()) return
+    if (!c || c.state !== "running" || !this.runtime.soundOn()) {
+      if (this.wanted.length > 0) {
+        audioDiag("ambience.apply-blocked", { wanted: this.wanted, state: c?.state ?? "none", soundOn: this.runtime.soundOn() })
+      }
+      return
+    }
     for (const p of this.playing) {
       if ((p.status === "loading" || p.status === "playing") && !this.wanted.includes(p.bed)) {
         this.end(p)
@@ -198,12 +237,22 @@ export class AmbienceController {
     if (this.quiet) clearTimeout(this.quiet)
     this.quiet = null
     const next = beds.filter((b) => b in BEDS).slice(0, 3)
+    const prevKey = this.wanted.join(",")
     if (next.length) {
       this.wanted = next
+      if (next.join(",") !== prevKey) {
+        audioDiag("ambience.beds", { from: prevKey || "none", to: next.join(","), state: this.runtime.current()?.state ?? "none" })
+      }
       return this.apply()
+    }
+    if (this.wanted.length > 0 || this.playing.length > 0) {
+      audioDiag("ambience.quiet-scheduled", { from: prevKey || "none", quietMs: this.quietMs })
     }
     this.quiet = setTimeout(() => {
       this.quiet = null
+      if (this.wanted.length > 0 || this.playing.length > 0) {
+        audioDiag("ambience.quiet", { from: this.wanted.join(",") || "none", playing: this.playing.map((p) => p.bed) })
+      }
       this.wanted = []
       this.apply()
     }, this.quietMs)
@@ -227,4 +276,8 @@ export function setAmbienceMix(next: Partial<Record<AmbienceBed, number>>) {
 
 export function setAmbience(beds: readonly AmbienceBed[]) {
   controller.setBeds(beds)
+}
+
+export function ambienceSnapshot() {
+  return controller.snapshot()
 }
