@@ -67,8 +67,6 @@ ditto -x -k "$TMP/$ASSET" "$TMP"
 osascript -e 'quit app "D20 Adventures"' >/dev/null 2>&1 || true
 rm -rf "$DEST/$APP"
 ditto "$TMP/$APP" "$DEST/$APP"
-# The app is not notarized by Apple, so clear any download flag before first launch.
-xattr -dr com.apple.quarantine "$DEST/$APP" 2>/dev/null || true
 
 echo "Installed to $DEST/$APP"
 # An agent's sandbox may not be allowed to open apps. The install still succeeded.

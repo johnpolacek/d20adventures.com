@@ -22,6 +22,8 @@ if [ "$(git branch --show-current)" != main ]; then
   echo "Releases are made from main." >&2
   exit 1
 fi
+# Confirm the Developer ID signing certificate is available before bumping or pushing.
+scripts/macos-sign-and-notarize.sh --check
 # The build here reads the working folder, so edits in progress would ship in the Apple Silicon app alone.
 CHANGED=$(git status --porcelain -- apps/desktop packages content lib public scripts)
 if [ -n "$CHANGED" ] && [ "$DIRTY" -eq 0 ]; then
@@ -65,10 +67,7 @@ git log --oneline origin/main..HEAD
 git push -q origin "$COMMIT:refs/heads/main"
 
 pnpm desktop:build
-# Apple Silicon refuses to run code with no signature at all, so make sure the free ad-hoc one is there.
-codesign --force --deep --sign - "$APP"
-rm -f "$ZIP"
-ditto -c -k --keepParent "$APP" "$ZIP"
+scripts/macos-sign-and-notarize.sh "$APP" "$ZIP"
 
 gh release create "$TAG" "$ZIP" --target "$COMMIT" --title "D20 Adventures $VERSION" --notes "Mac or Linux: curl -fsSL https://d20adventures.com/install.sh | sh
 Windows: irm https://d20adventures.com/install.ps1 | iex" --latest

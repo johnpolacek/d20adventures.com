@@ -67,16 +67,67 @@ jobs:
 
       - name: Package
         shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          set -eu
+          set -euo pipefail
           bundle="apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle"
           mkdir -p out
           case "${{ matrix.bundle }}" in
             app)
               app="$bundle/macos/D20 Adventures.app"
-              # Same free ad-hoc signature as the Apple Silicon build.
-              codesign --force --deep --sign - "$app"
-              ditto -c -k --keepParent "$app" "out/D20-Adventures-${{ matrix.name }}.zip"
+              zip="out/D20-Adventures-${{ matrix.name }}.zip"
+              if [[ -n "$APPLE_CERTIFICATE" ]]; then
+                for var in APPLE_CERTIFICATE_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER; do
+                  if [[ -z "${!var:-}" ]]; then
+                    echo "Missing GitHub secret: $var" >&2
+                    exit 1
+                  fi
+                done
+                KEYCHAIN="$RUNNER_TEMP/d20-signing.keychain-db"
+                KEYCHAIN_PASS=$(openssl rand -base64 24)
+                CERT_P12="$RUNNER_TEMP/certificate.p12"
+                API_KEY_P8="$RUNNER_TEMP/AuthKey.p8"
+                G2_CA="$RUNNER_TEMP/DeveloperIDG2CA.cer"
+                cleanup_signing() {
+                  rm -f "$CERT_P12" "$API_KEY_P8" "$G2_CA"
+                  security delete-keychain "$KEYCHAIN" >/dev/null 2>&1 || true
+                }
+                trap cleanup_signing EXIT
+                printf '%s' "$APPLE_CERTIFICATE" | base64 --decode >"$CERT_P12"
+                printf '%s' "$APPLE_API_KEY" | base64 --decode >"$API_KEY_P8"
+                curl -fsSL https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer -o "$G2_CA"
+                security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN"
+                security set-keychain-settings -lut 21600 "$KEYCHAIN"
+                security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN"
+                security import "$G2_CA" -k "$KEYCHAIN" -A
+                security import "$CERT_P12" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+                security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN"
+                EXISTING_KEYCHAINS=()
+                while IFS= read -r kc; do
+                  kc="${kc#\"}"
+                  kc="${kc%\"}"
+                  [[ -n "$kc" ]] && EXISTING_KEYCHAINS+=("$kc")
+                done < <(security list-keychains -d user | sed 's/^[[:space:]]*//')
+                security list-keychains -d user -s "$KEYCHAIN" ${EXISTING_KEYCHAINS[@]+"${EXISTING_KEYCHAINS[@]}"}
+                APPLE_KEYCHAIN_PATH="$KEYCHAIN" \
+                APPLE_API_KEY_PATH="$API_KEY_P8" \
+                APPLE_API_KEY_ID="$APPLE_API_KEY_ID" \
+                APPLE_API_ISSUER="$APPLE_API_ISSUER" \
+                  scripts/macos-sign-and-notarize.sh "$app" "$zip"
+              elif [[ -n "$RELEASE_TAG" ]]; then
+                echo "APPLE_CERTIFICATE secret is required to publish a signed macOS release." >&2
+                exit 1
+              else
+                echo "::warning::APPLE_CERTIFICATE not configured; falling back to ad-hoc signing for artifact build."
+                codesign --force --deep --sign - "$app"
+                ditto -c -k --keepParent "$app" "$zip"
+              fi
               ;;
             nsis)
               cp "$bundle"/nsis/*-setup.exe "out/D20-Adventures-${{ matrix.name }}-setup.exe"
