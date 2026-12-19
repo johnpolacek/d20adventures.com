@@ -19,7 +19,7 @@ The engine plans, drafts, listens and organizes. John approves and posts every w
 - No script calls a write endpoint on X, Bluesky or Reddit.
 - Buffer gets a post only when John presses Send to Buffer on an approved X or Bluesky draft. Approving alone sends nothing.
 - Reddit posts and all replies are copied and pasted by hand.
-- X is read through John’s signed-in Chrome only when he asks, in a live Claude session, never on a timer. X’s terms ban automated access, so it waits until Bluesky and Reddit listening work.
+- X research uses public posts and profiles through Grok Fast’s native X search. Signed-in browser checks are manual.
 
 ## Player posts from daily updates
 
@@ -75,12 +75,15 @@ What spreads here: rules gotchas and AI GM mistakes, cost tables, funny visual f
    - Ideas can be merged into one update post.
 4. **Week planner.** `pnpm content:plan` fills the schedule’s slots from the ranked queue and writes `content/queue/week-<date>.json`. The queue page gets a Week view.
 5. **Drafter.** `pnpm content:draft <slug>` fills an idea’s X, Bluesky and Reddit sections from the voice guide, its “Social threads” part above all. Status becomes drafted, and John approves.
-6. **Listener.** [D20 Scout](../.agents/skills/d20-scout/SKILL.md) runs on request and keeps dated local briefs in `content/queue/scout/`. The daily update skill checks for a Reddit opportunity once a week during update generation. The ideas below for a separate `pnpm content:listen` and inbox are still proposals.
+6. **Listener.** [D20 Scout](../.agents/skills/d20-scout/SKILL.md) keeps dated Reddit and Bluesky briefs in `content/queue/scout/`. The daily update skill checks for a Reddit opportunity once a week during update generation. The ideas below for a separate `pnpm content:listen` and inbox are still proposals.
    - Bluesky: replies, mentions and quotes, plus a few searches, with an app password.
    - Reddit: new posts in the subs below, plus searches, from the public JSON.
    - Claude scores each one on whether it is worth joining and drafts an answer.
    - An Inbox tab on the queue page: the thread, the draft, Open, Copy, Replied, Skip.
-7. **X reader.** Ask D20 Scout to check X in a live session.
+7. **X reader.** Run `pnpm scout` from Claude, Codex, Gemini or a terminal. One Grok Fast session per Chicago day, using the local Grok login. It reads the latest update topics. See the skill for history and reply commands.
+   - `bash scripts/scout-schedule.sh` installs the macOS launch agent for 8 am local time. It runs the same command while signed in, with a best-effort cmux notification. Keep the separate Grok web automation paused.
+   - Read `content/queue/scout/latest.md` or run `pnpm scout latest`. Runs and decisions live in `history.jsonl` beside it. They stay out of Git and queue sync. Failures go to `schedule.log`.
+   - Stop with `launchctl bootout "gui/$(id -u)/com.johnpolacek.d20-scout"` and remove `~/Library/LaunchAgents/com.johnpolacek.d20-scout.plist` to keep it off at login.
 8. **Buffer button.** Send to Buffer on approved X and Bluesky drafts.
    - Buffer’s GraphQL API, one key on the free plan, 3,000 requests per 30 days.
    - Pictures go by public URL, so an asset is in the public bucket first.

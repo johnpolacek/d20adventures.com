@@ -1,0 +1,180 @@
+import fs from "node:fs"
+import path from "node:path"
+import os from "node:os"
+import { execFileSync, spawnSync } from "node:child_process"
+import { fileURLToPath } from "node:url"
+
+const root = path.resolve(import.meta.dirname, "..")
+const inbox = path.join(root, "content/queue/scout")
+const file = path.join(inbox, "history.jsonl")
+const model = "grok-4.7-build-fast"
+const day = 86400000
+const chicago = time => new Date(time).toLocaleDateString("en-CA", { timeZone: "America/Chicago" })
+const lines = raw => raw.trim().split("\n").filter(Boolean).map(line => JSON.parse(line))
+const post = /^https:\/\/x\.com\/(\w{1,15})\/status\/(\d{18,20})$/
+const clean = text => typeof text === "string" ? text.replace(/[\x00-\x1f\x7f]/g, " ").trim() : ""
+
+function exclusions(events, now) {
+  const ids = new Set()
+  const handles = new Set(["johnpolacek"])
+  for (const event of events) {
+    for (const { url } of event.leads ?? [event]) {
+      const match = post.exec(url)
+      if (!match) continue
+      ids.add(match[2])
+      if (now - event.time < (event.action === "replied" ? 14 : 7) * day) handles.add(match[1].toLowerCase())
+    }
+  }
+  return { ids, handles }
+}
+
+// Count real tool events, not the model's estimate of search coverage.
+export function parseRun(raw, events, now) {
+  const stream = lines(raw)
+  const result = stream.find(e => e.type === "result")
+  if (stream.find(e => e.type === "system")?.model !== model || !result || result.is_error)
+    throw Error("Grok Fast did not finish. Check grok models and login.")
+  const queries = new Set()
+  const profiles = new Set()
+  for (const e of stream) {
+    if (e.type !== "tool_call" || e.subtype !== "completed") continue
+    const call = e.tool_call.function?.result?.success
+    if (!call?.name?.startsWith("x_")) continue
+    const q = JSON.parse(call.input).query?.trim().toLowerCase()
+    if (!q) continue
+    if (call.name === "x_keyword_search") queries.add(q)
+    if (call.name === "x_user_search") profiles.add(q.replace(/^@/, ""))
+  }
+  if (!queries.size || !profiles.size) throw Error("Missing native X search or profile lookups. No brief saved.")
+  const answer = result.result
+  const start = answer.search(/\{\s*"(limits|leads)"\s*:/)
+  if (start < 0) throw Error("Grok did not return a structured brief.")
+  const data = JSON.parse(answer.slice(start, answer.lastIndexOf("}") + 1))
+  const { ids, handles } = exclusions(events, now)
+  const leads = []
+  for (const item of data.leads) {
+    const { kind, url, followers, likes, replies } = item
+    const match = post.exec(url)
+    if (!match || !["reply", "watch"].includes(kind)) continue
+    const [, name, id] = match
+    const handle = name.toLowerCase()
+    if (ids.has(id) || handles.has(handle) || !profiles.has(handle)) continue
+    if (![followers, likes, replies].every(n => Number.isSafeInteger(n) && n >= 0) || followers < 5000) continue
+    const created = Number(BigInt(id) >> 22n) + 1288834974657
+    const reply = kind === "reply"
+    if (created > now || now - created > (reply ? 3 : 14) * day) continue
+    const why = clean(item.why)
+    const draft = reply ? clean(item.draft) : ""
+    if (!why || (reply && (!draft || draft.length >= 250))) continue
+    if (leads.filter(l => l.kind === kind).length >= (reply ? 3 : 2)) continue
+    leads.push({ kind, name, url, created, followers, likes, replies, why, draft })
+    handles.add(handle)
+    ids.add(id)
+  }
+  return { action: "scan", time: now, searches: queries.size, profiles: profiles.size, limits: clean(data.limits), leads }
+}
+
+export function recentUpdates(now) {
+  const dir = path.join(root, "content/updates")
+  const { items } = JSON.parse(fs.readFileSync(path.join(root, "docs/evaluations.json"), "utf8"))
+  const updates = []
+  for (const name of fs.readdirSync(dir)) {
+    if (!/^update-\d\d-\d\d-\d{4}\.md$/.test(name)) continue
+    const front = fs.readFileSync(path.join(dir, name), "utf8").split("---")[1] ?? ""
+    const date = front.match(/^date: (\d{4}-\d\d-\d\d)$/m)?.[1]
+    if (!date || date > chicago(now) || /^draft: true/m.test(front)) continue
+    const credits = items.filter(({ credit }) => credit.handle && credit.creditedInUpdates.includes(name.slice(0, -3)))
+      .map(item => [item.credit.handle, item.name])
+    updates.push({ date, description: front.match(/^description: (.*)/m)?.[1], credits })
+  }
+  return updates.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2)
+}
+
+function run(events, now) {
+  const prompt = fs.readFileSync(path.join(root, ".agents/skills/d20-scout/x-prompt.md"), "utf8")
+  const input = [prompt, "Today in Chicago: " + chicago(now), "Recent public updates: " + JSON.stringify(recentUpdates(now)),
+    "Exclude handles: " + [...exclusions(events, now).handles].join(", ")].join("\n")
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "d20-scout-"))
+  try {
+    const raw = execFileSync("grok", [
+      "--sandbox", "strict", "--no-memory", "--no-subagents", "--permission-mode", "dontAsk",
+      "--disallowed-tools", "run_terminal_cmd,read_file,list_dir,grep,write,search_replace,search_tool,CallMcpTool",
+      "--model", model, "--output-format", "stream-json", "--max-turns", "12", "-p", input
+    ], { cwd, encoding: "utf8", timeout: 300000, maxBuffer: 12e6, stdio: ["ignore", "pipe", "pipe"],
+      env: { HOME: os.homedir(), PATH: process.env.PATH, GROK_BACKEND_SEARCH: "1" } })
+    return parseRun(raw, events, Date.now())
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true })
+  }
+}
+
+export function brief(scan, events, now) {
+  const closed = new Set(events.filter(e => e.url).map(e => e.url.split("/").at(-1)))
+  const out = [`# D20 Scout on ${chicago(scan.time)}`, `${scan.searches} X searches, ${scan.profiles} profile lookups. Drafts only.`]
+  if (scan.searches < 8 || scan.profiles < 8) out.push("Partial coverage. Target is eight searches and eight profiles.")
+
+  const open = scan.leads.filter(l => !closed.has(l.url.split("/").at(-1)) && now - l.created <= (l.kind === "reply" ? 3 : 14) * day)
+  if (!open.length) out.push("No new open leads.")
+  for (const l of open.toSorted((a,b) => a.kind.localeCompare(b.kind))) {
+    out.push(`## ${l.draft ? "Reply" : "Watch"} [@${l.name}](https://x.com/${l.name}), ${l.followers.toLocaleString("en-US")} followers`,
+      `[Post from ${chicago(l.created)}](${l.url}), ${l.likes} likes, ${l.replies} replies. ${l.why}`)
+    if (l.draft) out.push(`> ${l.draft}`)
+  }
+  if (scan.limits) out.push(scan.limits.length <= 200 ? scan.limits : "See history.jsonl for search details.")
+  return out.join("\n\n") + "\n"
+}
+
+function main([command = "run", link, ...note]) {
+  fs.mkdirSync(inbox, { recursive: true, mode: 0o700 })
+  const events = fs.existsSync(file) ? lines(fs.readFileSync(file, "utf8")) : []
+  const time = Date.now()
+  let scan = events.findLast(e => e.action === "scan")
+  function record(event) {
+    fs.appendFileSync(file, JSON.stringify(event) + "\n", { mode: 0o600 })
+    events.push(event)
+  }
+  if (command === "history") {
+    for (const e of events.slice(-30)) {
+      const links = e.leads?.map(l => l.url).join(" ") || e.url || "No picks"
+      console.log(chicago(e.time), e.action, links, e.note ?? "")
+    }
+    return
+  }
+  if (["replied", "skipped"].includes(command)) {
+    const url = link?.split(/[?#]/)[0]
+    if (!post.test(url)) throw Error("Use the original https://x.com/handle/status/id URL.")
+    record({ time, action: command, url, note: clean(note.join(" ")) })
+    console.log("Recorded locally", command, url)
+  } else if (command === "run" || command === "--scheduled") {
+    if (!scan || chicago(scan.time) !== chicago(time)) {
+      const lock = path.join(inbox, ".running")
+      if (fs.existsSync(lock) && time - fs.statSync(lock).mtimeMs > 6 * 60000) fs.unlinkSync(lock)
+      fs.writeFileSync(lock, "", { flag: "wx" })
+      try {
+        scan = run(events, time)
+        record(scan)
+      } finally {
+        fs.unlinkSync(lock)
+      }
+    }
+  } else if (command !== "latest") throw Error("pnpm scout [latest | history | replied URL | skipped URL]")
+  if (!scan) return console.log("No X brief yet.")
+  const text = brief(scan, events, Date.now())
+  fs.writeFileSync(path.join(inbox, "latest.md"), text, { mode: 0o600 })
+  console.log(text)
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    main(process.argv.slice(2))
+  } catch (e) {
+    console.error(e.code === "EEXIST" ? "Scout already running." : e.cmd ? "Grok Fast failed. Check grok login and retry." : e.message)
+    process.exitCode = 1
+  }
+  if (process.argv[2] === "--scheduled") {
+    const best = !process.exitCode && fs.readFileSync(path.join(inbox, "latest.md"), "utf8").match(/^## (Reply|Watch) \[(@\w+)\]/m)
+    const body = process.exitCode ? "Search failed. Retry with pnpm scout."
+      : best ? best[1] + " " + best[2] + ". See pnpm scout." : "No new openings today."
+    spawnSync("cmux", ["notify", "--title", "D20 Scout", "--body", body], { timeout: 5000 })
+  }
+}

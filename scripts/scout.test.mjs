@@ -1,0 +1,57 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { parseRun, brief, recentUpdates } from "./scout.mjs"
+
+const now = Date.UTC(2026, 11, 19, 15)
+const day = 86400000
+const url = (name, age) => `https://x.com/${name}/status/${BigInt(now - age - 1288834974657) << 22n}`
+const lead = { kind: "reply", url: url("Maker", day), followers: 5000, replies: 4, likes: 10, why: "Question", draft: "Answer" }
+const tool = (name, query) => ({
+  type: "tool_call", subtype: "completed",
+  tool_call: { function: { result: { success: { name, input: JSON.stringify({ query }) } } } }
+})
+const log = (leads, profiles = ["maker"]) => [
+  { type: "system", model: "grok-4.7-build-fast" },
+  tool("x_keyword_search", "solo RPG"),
+  ...profiles.map(q => tool("x_user_search", q)),
+  { type: "result", result: "Summary\n" + JSON.stringify({ leads, limits: "" }, null, 2) }
+].map(e => JSON.stringify(e)).join("\n")
+
+test("requires real calls and exact profiles, counts, fresh URLs and one pick per person", () => {
+  assert.throws(() => parseRun(log([lead], []), [], now), /Missing native/)
+  const bad = [
+    { followers: 4999 }, { replies: null }, { url: url("Else", day) },
+    { url: url("Maker", day * 4) }, { url: url("Maker", -day) }, { url: "file:///tmp" }, { draft: "" }
+  ]
+  const scan = parseRun(log([...bad.map(fields => ({ ...lead, ...fields })), lead, lead]), [], now)
+  assert.equal(scan.leads.length, 1)
+  assert.equal(scan.leads[0].url, lead.url)
+  assert.match(brief(scan, [], now), /Answer/)
+  assert.doesNotMatch(brief(scan, [], now + day * 3), /Answer/)
+})
+
+test("watches allow older posts, without drafts", () => {
+  const watch = { ...lead, kind: "watch", url: url("Maker", 10 * day) }
+  const scan = parseRun(log([watch]), [], now)
+  assert.equal(scan.leads[0].draft, "")
+  assert.doesNotMatch(brief(scan, [], now + 5 * day), /Maker/)
+})
+
+test("prior suggestions, skips and confirmed replies use distinct cooldowns", () => {
+  const scan = parseRun(log([lead]), [], now)
+  const action = { action: "replied", url: lead.url, time: now }
+  const fresh = log([{ ...lead, url: url("MAKER", 1) }])
+  assert.doesNotMatch(brief(scan, [action], now), /Answer/)
+  assert.equal(parseRun(fresh, [scan], now).leads.length, 0)
+  const prior = { ...action, time: now - 8 * day }
+  assert.equal(parseRun(fresh, [prior], now).leads.length, 0)
+  assert.equal(parseRun(fresh, [{ ...prior, action: "skipped" }], now).leads.length, 1)
+  assert.equal(parseRun(log([lead]), [{ ...prior, time: now - 16 * day }], now).leads.length, 0)
+})
+
+test("recent update context includes credited creators and omits later articles", () => {
+  const updates = recentUpdates(now)
+  assert.equal(updates.length, 2)
+  assert.ok(updates.every(update => update.date <= "2026-12-19"))
+  assert.ok(updates[0].credits.some(([handle]) => handle === "@MengTo"))
+})
