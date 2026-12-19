@@ -18,6 +18,7 @@ import type { CrowdLibrary, CrowdLibraryMeta } from "./figures/cards"
 import { SLUNG } from "./figures/clips"
 import type { FigureCondition } from "./figures/conditions"
 import { Crowd } from "./figures/crowd"
+import { crowdLimits } from "./figures/crowd-figures"
 import type { Pace } from "./figures/gaits"
 import { releaseTranscoder } from "./figures/gltf"
 import type { BodyCue } from "./figures/body-language"
@@ -650,6 +651,7 @@ export class Stage {
 
     const maxAnisotropy = renderer.capabilities.getMaxAnisotropy()
     this.crowd = new Crowd({
+      figures: this.flags.crowdFigures,
       seeds: populateCrowd(set, built.footprints, built.anchors),
       rand: rand.fork("crowd"),
       camera: this.camera,
@@ -858,6 +860,7 @@ export class Stage {
       this.flags.crowd !== "procedural" ? this.crowd.whenAtlasSettled() : Promise.resolve(),
       paintings,
       this.flags.figures ? this.models.enable(true, signal) : Promise.resolve(),
+      this.crowd.models?.load(),
     ])
     if (signal.aborted) return
     if (this.painted && painted) {
@@ -2480,9 +2483,16 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.pipeline.impact.update(this.motion ? held : 0, this.camera)
     this.standees.update(held, this.camera)
     this.models.update(held, this.motion, this.camera)
-    this.crowd.updateLOD(this.camera, this.flags.shadowCache !== false && PEOPLE_STILL)
     // A fade takes a third of a second, or none with motion off.
     const occludeTarget = this.cam.tripod?.aim ?? this.controls?.target ?? this.camera.getWorldDirection(this.scratchA).multiplyScalar(6).add(this.camera.position)
+    const party = this.staging?.shots.party
+    const nearby = this.crowd.models ? {
+      party: this.cast.filter(c => party && "subjects" in party && party.subjects.includes(c.id) && !this.standees.offstage.has(c.id)),
+      focus: occludeTarget,
+      limit: this.flags.figures ? crowdLimits[this.tier] : 0,
+      dt: this.motion ? held : 0,
+    } : undefined
+    this.crowd.updateLOD(this.camera, this.flags.shadowCache !== false && PEOPLE_STILL, nearby)
     this.crowd.occlude(this.camera, occludeTarget, this.motion ? dt / 0.3 : 1)
     this.crowd.flush()
     this.rendered(dt)

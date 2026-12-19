@@ -301,7 +301,7 @@ const NOTES_NOV_29: Record<string, string> = {
 const SQUARE = "realm-of-myr/kordavos-harvest-square"
 const CONFLICT = "realm-of-myr/kordavos-harvest-square-conflict"
 export const ORIGINAL_SQUARES: Record<string, Look> = {
-  [SQUARE]: { ...LOOKS[SQUARE], ...ORIGINAL_SQUARE_DRESS, harvestSquare: undefined, buildId: "original" },
+  [SQUARE]: { ...LOOKS[SQUARE], ...ORIGINAL_SQUARE_DRESS, crowdFigures: undefined, harvestSquare: undefined, buildId: "original" },
   [CONFLICT]: { ...LOOKS[CONFLICT], ...ORIGINAL_SQUARE_DRESS, harvestSquare: undefined, buildId: "original" },
 }
 // The square's views until the gate stood at its back: it opened from the cobbles behind the party.

@@ -4,6 +4,7 @@ import { hash01 } from "../kit/rng"
 import type { SharedUniforms } from "../materials/atmosphere"
 import type { MaskCommon } from "../render/character-mask"
 import { CardLayer, type CardPerson, type CrowdLibrary } from "./cards"
+import { type CrowdFigures, CrowdModels } from "./crowd-figures"
 import { ACCENT, buildPawnGeometries, CLOTH, MILITARY, MILITARY_ACCENT, PAWN_KINDS, type PawnKind, pawnMaterial, TABARD } from "./pawns"
 
 export type CrowdMode = "procedural" | "cards" | "hybrid"
@@ -60,7 +61,7 @@ export interface CrowdPerson extends CardPerson {
   kind: PawnKind
   i: number
   card: boolean
-  vis: "pawn" | "card" | "none"
+  vis: "pawn" | "card" | "model" | "none"
   walker?: Walker
 }
 interface KindSlots {
@@ -75,6 +76,7 @@ interface KindSlots {
 type Person = CrowdPerson
 
 export interface CrowdOptions {
+  figures?: CrowdFigures
   seeds: PersonSeed[]
   rand: Rand
   camera: THREE.PerspectiveCamera
@@ -86,8 +88,8 @@ export interface CrowdOptions {
   signal?: AbortSignal
 }
 
-// The crowd: every person is drawn either as a procedural pawn (instanced per kind, 5-zone colours) or as an illustrated
-// card, never both. Pawn instances are kept compact (the visible ones first, mesh.count cuts off the rest) so hiding a pawn
+// The crowd: every person is drawn as a procedural pawn, an illustrated card or a nearby model, never more than one.
+// Pawn instances are kept compact (the visible ones first, mesh.count cuts off the rest) so hiding a pawn
 // removes its vertex cost too, not just its pixels.
 export class Crowd {
   group = new THREE.Group()
@@ -96,6 +98,7 @@ export class Crowd {
   groups = new Map<string, Person[]>()
   kinds = new Map<PawnKind, KindSlots>()
   cards: CardLayer | null
+  models?: CrowdModels
   mode: CrowdMode
   private near: number
   private far: number
@@ -187,6 +190,10 @@ export class Crowd {
       mesh.frustumCulled = false
       this.kinds.set(kind, { mesh, geo, iP, slot: list.slice(), active: n, dirty: false })
       this.group.add(mesh)
+    }
+    if (o.figures?.length) {
+      this.models = new CrowdModels(this.people, o.figures, o.shared)
+      this.group.add(this.models.group)
     }
     for (const walker of this.walkers) this.stepWalker(walker, 0)
 
@@ -295,7 +302,7 @@ export class Crowd {
     this.writePawnMatrix(K.mesh, p)
     K.dirty = true
   }
-  private setVis(p: Person, want: "pawn" | "card" | "none") {
+  private setVis(p: Person, want: Person["vis"]) {
     if (want === p.vis) return
     if (p.vis === "pawn") this.hidePawn(p)
     else if (p.vis === "card") this.cards!.remove(p)
@@ -334,10 +341,15 @@ export class Crowd {
   // Called once a frame after the camera has moved: swap only the people whose representation changed.
   // Hybrid: cards within the radius while the camera looks across the crowd; pawns beyond it or from steep views.
   // When `cull` is true, people outside the camera frustum are hidden from both pawn and card buffers (0 vertex cost).
-  updateLOD(camera: THREE.PerspectiveCamera, cull = true) {
+  updateLOD(camera: THREE.PerspectiveCamera, cull = true, nearby?: {
+    party: { x: number; z: number }[]
+    focus: THREE.Vector3
+    limit: number
+    dt: number
+  }) {
     const cards = this.cards
     const cardsReady = !!cards?.ready
-    if (cull) {
+    if (cull || this.models) {
       camera.updateMatrixWorld()
       this.projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       this.frustum.setFromProjectionMatrix(this.projScreen)
@@ -352,6 +364,14 @@ export class Crowd {
     const off = !cardsReady || this.mode === "procedural"
     const n2 = this.near * this.near
     const f2 = this.far * this.far
+    if (this.models && nearby) {
+      const focus = nearby.focus.distanceTo(cp) < 14 ? nearby.focus : null
+      const visible = (p: Person) => {
+        this.dir.set(p.x, p.y + 1.1, p.z)
+        return this.dir.distanceToSquared(cp) > 1.21 && this.frustum.containsPoint(this.dir)
+      }
+      this.models.update(nearby.party, focus, visible, off ? 0 : nearby.limit, nearby.dt)
+    }
     const planes = this.frustum.planes
     for (const p of this.people) {
       if (cull) {
@@ -369,6 +389,14 @@ export class Crowd {
           if (p.vis !== "none") this.setVis(p, "none")
           continue
         }
+      }
+      if (this.models?.active.has(p)) {
+        this.setVis(p, "model")
+        continue
+      }
+      if (this.models?.overlaps(p)) {
+        this.setVis(p, "none")
+        continue
       }
       let wantCard: boolean
       if (off) wantCard = false
@@ -398,7 +426,7 @@ export class Crowd {
     const len = Math.hypot(fx, fz)
     const close = len > 1.2 && len < 14 && c.y < 4
     for (const p of this.people) {
-      if (!p.card) continue
+      if (!p.card && p.vis !== "model") continue
       let want = 0
       if (close) {
         const px = p.x - c.x
@@ -417,8 +445,9 @@ export class Crowd {
       const now = want > was ? Math.min(want, was + step) : Math.max(want, was - step)
       if (now !== was) {
         p.cf = now
-        cards.fade(p)
+        if (p.card) cards.fade(p)
       }
+      if (p.vis === "model") this.models?.active.get(p)?.fade(now)
     }
   }
 
@@ -470,6 +499,7 @@ export class Crowd {
       }
     }
     this.matricesDirty = false
+    this.models?.updateShadows()
     this.cards?.flush()
   }
   dispose() {
@@ -477,5 +507,6 @@ export class Crowd {
     for (const K of this.kinds.values()) K.mesh.dispose()
     this.material.dispose()
     this.cards?.dispose()
+    this.models?.dispose()
   }
 }

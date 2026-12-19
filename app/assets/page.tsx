@@ -531,6 +531,10 @@ export default function PipelinePage() {
                 In a wide outdoor shot, faraway figures can use the light copy on the same moving skeleton. The camera keeps the closer copy for the people it follows.
               </p>
               <p>
+                At the Harvest Festival, seven figures play the crowd around the party. We vary their clothes, height and the timing of each idle pose.
+                The nearest people use the middle copy. A little farther out they use the light one. The rest of the square keeps its painted cards and simple pawns.
+              </p>
+              <p>
                 We also pack selected figures and props with KTX2. The browser can keep these textures compressed on the graphics chip. That saves memory but can add to the download.
                 The original files still work on devices without texture compression. Repeated barrels share a mesh in each room. Balanced and Mobile use the smaller bake.
               </p>

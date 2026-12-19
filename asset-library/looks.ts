@@ -7,6 +7,7 @@
 // gives itself wins over both. `materials` changes the set's materials for this view alone: the game's set is untouched.
 
 import { interiorLighting, type RoomLights } from "@d20/stage/interior-lighting"
+import type { CrowdFigures } from "@d20/stage/figures/crowd-figures"
 import type { MaterialSpec } from "@d20/stage/spec/set"
 import { finishes } from "./alternatives/mansion"
 import { harvestSquare } from "./alternatives/harvest-square"
@@ -45,6 +46,7 @@ export interface Look {
   // Cast members shown as figures from the library: a cast id, and the character (asset-library/characters) who stands
   // there. One whose figure is not built yet stays a card.
   figures?: Record<string, string>
+  crowdFigures?: CrowdFigures
   // How much of the rim light (`figrim`) each cast member takes, 1 if not named.
   rim?: Record<string, number>
   // A colour a cast member's figure is multiplied by, to darken a pale model for the place.
@@ -640,6 +642,16 @@ export const LOOKS: Record<string, Look> = {
   // and stands the real gate at its back.
   "realm-of-myr/kordavos-harvest-square": {
     play: true,
+    // Travellers from the gate mingle with shoppers and visiting halflings in the square.
+    crowdFigures: [
+      { id: "townsman", height: 1.74, kinds: ["traveler", "porter", "merchant"] },
+      { id: "teamster-tunic", height: 1.76, kinds: ["packer", "porter", "traveler"] },
+      { id: "merchant", height: 1.74, kinds: ["merchant", "packer"] },
+      { id: "sister-mira", height: 1.7, kinds: ["pilgrim", "woman"] },
+      { id: "borina", height: 1.38, kinds: ["woman", "pilgrim", "merchant"] },
+      { id: "elaraen", height: 1.8, kinds: ["traveler", "pilgrim"] },
+      { id: "halfling-wayfarer", height: 1.06, kinds: ["child"] },
+    ],
     params: {
       paint: "0",
       isobox: "-30,-30,30,36",

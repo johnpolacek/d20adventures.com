@@ -1,0 +1,251 @@
+import * as THREE from "three"
+import { clone } from "three/addons/utils/SkeletonUtils.js"
+import { disposePropObject } from "../hand-props"
+import { hash01 } from "../kit/rng"
+import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
+import { served } from "../served"
+import type { CrowdPerson } from "./crowd"
+import { loadModel } from "./gltf"
+import { idleTiming } from "./idle"
+import type { PawnKind } from "./pawns"
+import { figureFolder } from "./ref"
+import { contactTexture } from "./standees"
+
+export type CrowdFigures = { id: string; height: number; kinds: PawnKind[] }[]
+type Point = { x: number; z: number }
+type Body = { root: THREE.Group; idle: THREE.AnimationClip; floor: number; height: number }
+type Extra = { person: CrowdPerson; id: string; height: number; seed: number; distance: number }
+export const crowdLimits = { mobile: 6, balanced: 12, high: 16, ultra: 16 }
+const cloth = [0x995442, 0x457079, 0xa78045, 0x586743, 0x754662, 0x525b82]
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
+
+// Assign once, independent of shot, party movement and load order. Spread repeated faces apart.
+export function assignExtras(people: CrowdPerson[], figures: CrowdFigures) {
+  const extras: Extra[] = []
+  people.forEach((person, seed) => {
+    const choices = figures.filter(f => f.kinds.includes(person.kind))
+    if (!choices.length) return
+    let best = -1, pick = choices[0]
+    for (const [i, choice] of choices.entries()) {
+      let gap = 10
+      for (const other of extras) if (other.id === choice.id) gap = Math.min(gap, distance(person, other.person))
+      const score = gap + hash01(7 * seed + i)
+      if (score > best) {
+        pick = choice
+        best = score
+      }
+    }
+    extras.push({ person, id: pick.id, height: pick.height, seed, distance: Infinity })
+  })
+  return extras
+}
+
+export function nearbyExtras(extras: Extra[], party: Point[], focus: Point | null, visible: (p: CrowdPerson) => boolean, limit: number) {
+  if (!limit) return []
+  const candidates: Extra[] = []
+  for (const e of extras) {
+    const p = e.person
+    if (!visible(p) || p.walk) continue
+    let d = Infinity
+    for (const hero of party) d = Math.min(d, distance(p, hero))
+    if (d < 0.85) continue
+    // A close view can cut away to a stall before anyone walks to it.
+    if (focus) d = Math.min(d, distance(p, focus))
+    const staying = p.vis === "model"
+    if (d > (staying ? 12.6 : 12)) continue
+    e.distance = d
+    candidates.push(e)
+  }
+  const score = (e: Extra) => e.distance - (e.person.vis === "model" ? 0.5 : 0)
+  const chosen: Extra[] = []
+  const counts = new Map<string, number>()
+  for (const e of candidates.sort((a, b) => score(a) - score(b))) {
+    // The scattered crowd and the gate line can occupy the same patch of ground.
+    const n = counts.get(e.id) ?? 0
+    if (n >= 3 || chosen.some(c => distance(c.person, e.person) < (c.id === e.id ? 2.8 : 0.68))) continue
+    chosen.push(e)
+    counts.set(e.id, n + 1)
+    if (chosen.length === limit) break
+  }
+  return chosen
+}
+
+async function loadBody(id: string, level: number): Promise<Body> {
+  const { scene: root, animations } = await loadModel(served(`${figureFolder(id)}/lod${level}.glb`))
+  const idle = animations.find(c => c.name === "Idle")
+  if (!idle?.duration) {
+    disposePropObject(root)
+    throw new Error(`Missing Idle for ${id}`)
+  }
+  const mixer = new THREE.AnimationMixer(root)
+  mixer.clipAction(idle).play()
+  mixer.update(0)
+  root.updateMatrixWorld(true)
+  const box = new THREE.Box3().setFromObject(root, true)
+  mixer.uncacheRoot(root)
+  return { root, idle, floor: box.min.y, height: box.max.y - box.min.y }
+}
+
+// Geometry and maps belong to the source. A slot owns just its pose and clothes.
+class Slot {
+  root: THREE.Object3D
+  private mixer: THREE.AnimationMixer
+  private action: THREE.AnimationAction
+  private dye = new THREE.Color()
+  private fit = new THREE.Vector3()
+  private materials: THREE.Material[] = []
+  private seed = -1
+  private phase = 0
+  constructor(private body: Body, shared: SharedUniforms) {
+    this.root = clone(body.root)
+    this.mixer = new THREE.AnimationMixer(this.root)
+    this.action = this.mixer.clipAction(body.idle).play()
+    const dress = (src: THREE.Material) => {
+      const m = stageMaterial(src.clone(), shared, "crowd-cloth", shader => {
+        shader.uniforms.uDye = { value: this.dye }
+        shader.uniforms.uFit = { value: this.fit }
+        shader.vertexShader = "varying float vCrowdY;\n" + shader.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
+          vCrowdY = (modelMatrix * vec4(transformed, 1.)).y;`)
+        shader.fragmentShader = "varying float vCrowdY; uniform vec3 uDye, uFit;\n" + shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+          if (uFit.z > 0. && fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.00584)))) < uFit.z) discard;
+          float h = (vCrowdY - uFit.x) / uFit.y;
+          vec3 c = diffuseColor.rgb;
+          float fabric = smoothstep(.14,.32,h) * (1. - smoothstep(.72,.82,h));
+          float skin = step(c.b,c.g) * step(c.g,c.r) * smoothstep(.13,.32,c.r);
+          float luma = dot(c,vec3(.213,.715,.072));
+          diffuseColor.rgb = mix(c, uDye * (luma / dot(uDye,vec3(.213,.715,.072))), .73 * fabric * (1. - skin));`)
+      })
+      this.materials.push(m)
+      return m
+    }
+    this.root.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return
+      o.frustumCulled = false
+      o.receiveShadow = true
+      o.material = Array.isArray(o.material) ? o.material.map(dress) : dress(o.material)
+    })
+  }
+  pose(e: Extra, time: number) {
+    const p = e.person
+    const height = e.height * p.s
+    const scale = height / this.body.height
+    this.fit.set(p.y, height, p.cf ?? 0)
+    this.root.position.set(p.x, p.y - this.body.floor * scale, p.z)
+    this.root.rotation.y = p.ry
+    this.root.scale.setScalar(scale)
+    if (this.seed !== e.seed) {
+      this.seed = e.seed
+      this.dye.setHex(cloth[Math.floor(hash01(e.seed + 101) * cloth.length)])
+      const timing = idleTiming(String(e.seed), { duration: this.body.idle.duration })
+      this.action.timeScale = timing.pace
+      this.phase = timing.time
+    }
+    // Keep the same pose when the person changes detail or returns to view in a different slot.
+    this.action.time = (this.phase + time * this.action.timeScale) % this.body.idle.duration
+    this.mixer.update(0)
+  }
+  fade(amount: number) {
+    this.fit.z = amount
+    this.root.visible = amount < 1
+  }
+  dispose() {
+    this.root.removeFromParent()
+    this.root.traverse(o => { if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose() })
+    for (const m of this.materials) m.dispose()
+    this.mixer.uncacheRoot(this.root)
+  }
+}
+
+export class CrowdModels {
+  readonly group = new THREE.Group()
+  readonly active = new Map<CrowdPerson, Slot>()
+  private bodies = new Map<string, Body>()
+  private slots = new Map<Body, Slot[]>()
+  private extras: Extra[]
+  private disposed = false
+  private elapsed = 0
+  private party: Point[] = []
+  private shadowMatrix = new THREE.Matrix4()
+  private shadows = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0, alphaMap: contactTexture(), transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
+    Math.max(...Object.values(crowdLimits))
+  )
+  constructor(people: CrowdPerson[], figures: CrowdFigures, private shared: SharedUniforms) {
+    this.group.name = "crowd-figures"
+    this.shadows.count = 0
+    this.shadows.frustumCulled = false
+    this.group.add(this.shadows)
+    this.extras = assignExtras(people, figures)
+  }
+  async load() {
+    const ids = new Set(this.extras.map(e => e.id))
+    await Promise.all([...ids].flatMap(id => [1, 2].map(async level => {
+      try {
+        const body = await loadBody(id, level)
+        if (this.disposed) disposePropObject(body.root)
+        else this.bodies.set(`${id}/${level}`, body)
+      } catch {
+        // Keep the other detail level or the original crowd card.
+      }
+    })))
+    this.extras = this.extras.filter(e => this.bodies.has(e.id + "/1") || this.bodies.has(e.id + "/2"))
+  }
+  update(party: Point[], focus: Point | null, visible: (p: CrowdPerson) => boolean, limit: number, dt: number) {
+    this.elapsed += dt
+    this.party = limit ? party : []
+    const selected = nearbyExtras(this.extras, party, focus, visible, limit)
+    const used = new Map<Body, number>()
+    this.active.clear()
+    for (const e of selected) {
+      const level = e.distance <= 6 ? 1 : 2
+      const body = this.bodies.get(`${e.id}/${level}`) ?? this.bodies.get(`${e.id}/${3 - level}`)
+      if (!body) continue
+      const index = used.get(body) ?? 0
+      const pool = this.slots.get(body) ?? []
+      let slot = pool[index]
+      if (!slot) {
+        slot = new Slot(body, this.shared)
+        pool.push(slot)
+        this.slots.set(body, pool)
+      }
+      if (!slot.root.parent) this.group.add(slot.root)
+      slot.root.visible = true
+      slot.pose(e, this.elapsed)
+      used.set(body, index + 1)
+      this.active.set(e.person, slot)
+    }
+    for (const [body, pool] of this.slots) {
+      for (let i = used.get(body) ?? 0; i < pool.length; i++) pool[i].root.removeFromParent()
+    }
+  }
+  // A flat bystander must not cut through a hero or a model on a neighbouring mark.
+  overlaps(p: CrowdPerson) {
+    for (const c of this.party) if (distance(p, c) < 0.85) return true
+    for (const other of this.active.keys()) {
+      if (Math.abs(p.y - other.y) < 0.5 && distance(p, other) < 0.68) return true
+    }
+    return false
+  }
+  updateShadows() {
+    let index = 0
+    for (const p of this.active.keys()) {
+      const size = p.s * (1 - (p.cf ?? 0))
+      this.shadowMatrix.makeScale(size, 1, 0.8 * size).setPosition(p.x, p.y + 0.01, p.z)
+      this.shadows.setMatrixAt(index++, this.shadowMatrix)
+    }
+    this.shadows.count = index
+    this.shadows.instanceMatrix.needsUpdate = true
+  }
+  dispose() {
+    this.disposed = true
+    this.shadows.dispose()
+    this.shadows.geometry.dispose()
+    this.shadows.material.dispose()
+    for (const pool of this.slots.values()) for (const slot of pool) slot.dispose()
+    for (const body of this.bodies.values()) disposePropObject(body.root)
+    this.active.clear()
+    this.slots.clear()
+    this.bodies.clear()
+  }
+}

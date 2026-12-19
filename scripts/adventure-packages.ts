@@ -26,6 +26,7 @@ import { createHash } from "node:crypto"
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { makePack } from "@d20/gm-core/packs"
+import type { CrowdFigures } from "@d20/stage/figures/crowd-figures"
 import { figureFolder, HOUSE as HOUSE_OWNER, refOf } from "@d20/stage/figures/ref"
 import { emptyJoran, storyProps } from "@/asset-library/kordavos-props"
 import { BAKED_WEAPONS } from "@d20/stage/figures/armory"
@@ -103,7 +104,7 @@ async function gather(id: string, settingId: string) {
   const stagings: Record<string, unknown> = resolvedStage.stagings
   const scenes = resolvedStage.scenes
   for (const [encounter, scene] of Object.entries(scenes)) if (!stagings[scene.staging]) missing.push(`staging ${id}/${scene.staging} (scene ${encounter})`)
-  const looks = resolvedStage.looks as Record<string, { join?: Array<{ set: string }>; figures?: Record<string, string>; buildId?: string }>
+  const looks = resolvedStage.looks as Record<string, { join?: Array<{ set: string }>; figures?: Record<string, string>; crowdFigures?: CrowdFigures; buildId?: string }>
   const setIds = new Set([...Object.values(stagings).map((s) => (s as { set?: string }).set), ...Object.values(scenes).map((s) => s.set)].filter((s): s is string => !!s))
   for (const set of [...setIds]) for (const j of looks[set]?.join ?? []) setIds.add(j.set)
   const sets: Record<string, unknown> = {}
@@ -124,7 +125,9 @@ async function gather(id: string, settingId: string) {
 
   // Who stands as which figure: the adventure's own, and any a played look names.
   const cast = resolvedStage.figures
-  const figureIds = new Set([...Object.values(cast), ...Object.values(looks).flatMap((l) => Object.values(l.figures ?? {}))])
+  const extras = new Set(Object.values(looks).flatMap(l => (l.crowdFigures ?? []).map(f => f.id)))
+  const actors = new Set([...Object.values(cast), ...Object.values(looks).flatMap(l => Object.values(l.figures ?? {}))])
+  const figureIds = new Set([...actors, ...extras])
   const figures: Record<string, string> = {}
   // Who made each figure and on what terms, carried so a player's app can credit it (plans/adventure-packages.md, phase 6).
   const credits: Record<string, { owner: string; license: string; generator: string }> = {}
@@ -143,7 +146,14 @@ async function gather(id: string, settingId: string) {
     credits[refOf(f)] = { owner: figure.owner ?? HOUSE.owner, license: figure.license ?? HOUSE.license, generator: figure.source?.generator ?? "" }
     const lods = figure.lods ?? []
     figureFiles[`${figureFolder(f).slice(1)}/figure.json`] = { bytes: body.length }
-    for (const l of lods.filter((l) => l.file === "lod0.glb" || l.file === "lod1.glb")) figureFiles[`${figureFolder(f).slice(1)}/${l.file}`] = { bytes: Math.round(l.megabytes * 1e6) }
+    if (extras.has(f)) {
+      for (const file of ["lod1.glb", "lod2.glb"]) if (!lods.some(l => l.file === file)) missing.push(`crowd figure ${f}/${file}`)
+    }
+    for (const l of lods) {
+      if (l.file === "lod1.glb" || (actors.has(f) && l.file === "lod0.glb") || (extras.has(f) && l.file === "lod2.glb")) {
+        figureFiles[`${figureFolder(f).slice(1)}/${l.file}`] = { bytes: Math.round(l.megabytes * 1e6) }
+      }
+    }
   }
 
   // Hero hard-surface props (asset-library/props/<id>/) used by any set in this adventure.
@@ -251,6 +261,9 @@ async function gather(id: string, settingId: string) {
     const standing = [...castIds, ...premades].map((c) => looks[scene.set]?.figures?.[c] ?? cast[c]).filter((f): f is string => !!f)
     const detail = !live && standing.length <= 3 ? "lod0.glb" : "lod1.glb"
     for (const f of standing) for (const p of figurePaths(f).filter((p) => p.endsWith("figure.json") || p.endsWith(detail))) want.add(p)
+    for (const { id } of looks[scene.set]?.crowdFigures ?? []) {
+      for (const level of [1, 2]) want.add(`${figureFolder(id).slice(1)}/lod${level}.glb`)
+    }
     const sceneProps = new Set<string>()
     collectHeroProps(setsOf.map((s) => sets[s]), sceneProps)
     for (const type of sceneProps) want.add(propPath(type))

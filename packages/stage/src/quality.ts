@@ -1,3 +1,4 @@
+import type { CrowdFigures } from "./figures/crowd-figures"
 import type { CrowdMode } from "./figures/crowd"
 import type { AAMode } from "./render/pipeline"
 
@@ -32,6 +33,7 @@ export interface Flags {
   gpuProfile?: boolean
   roomCulling?: boolean
   crowd: CrowdMode
+  crowdFigures?: CrowdFigures
   paint: "uniform" | "depth"
   aa?: AAMode
   ao?: boolean

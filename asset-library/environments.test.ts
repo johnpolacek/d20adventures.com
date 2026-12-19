@@ -576,6 +576,15 @@ test("the festival and the standoff share their street without moving the crowd 
     }
     assert.deepEqual(look.harvestSquare, playedLook(square)?.harvestSquare)
     assert.equal(original.harvestSquare, undefined)
+    assert.equal(original.crowdFigures, undefined)
+    if (key === square) {
+      const staging = await STAGINGS["welcome-to-kordavos/the-harvest-festival"]()
+      const played = await builtPlay(base, staging, look, { tier: "balanced" })
+      assert.equal(played.flags.crowdFigures?.length, 7)
+      assert.equal((await builtPlay(base, {}, look)).flags.crowdFigures, undefined)
+    } else {
+      assert.equal(look.crowdFigures, undefined)
+    }
     assert.deepEqual(after.materials.table, before.materials.table)
     const stall = after.objects.find((part) => part.id === "karim-stall")
     assert.ok(stall?.trestle)
