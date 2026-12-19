@@ -25,9 +25,15 @@ test("SRD 5.2.1 p. 153 Plane Shift: willing creatures ONLY (rejects hostile/unwi
   assert.equal(hostile.saves.length, 0)
   assert.ok(hostile.facts.some((f) => f.includes("only willing creatures")))
 
-  // Willing allies succeed.
-  const willing = castSpell({ characters: [lyra, ally], casterId: "lyra", spell: spell("plane-shift"), targets: ["lyra", "branka"], d20: () => 10, roll: () => 4 })
-  assert.ok(willing.facts.some((f) => f.includes("link hands and Plane Shift")))
+  for (const passenger of [ally, { ...foe, yielded: true as const }]) {
+    const args = { characters: [lyra, passenger], casterId: "lyra", spell: spell("plane-shift"), targets: ["lyra", passenger.id], d20: () => 10, roll: () => 4 }
+    assert.ok(castSpell(args).facts.some(f => f.includes("only willing creatures")))
+    assert.ok(castSpell({ ...args, choice: "unconfirmed" }).facts.some(f => f.includes("only willing creatures")))
+    assert.ok(castSpell({ ...args, choice: "willing" }).facts.some(f => f.includes("link hands and Plane Shift")))
+  }
+
+  const solo = castSpell({ characters: [lyra], casterId: "lyra", spell: spell("plane-shift"), targets: ["lyra"], d20: () => 10, roll: () => 4 })
+  assert.ok(solo.facts.some(f => f.includes("travels alone")))
 })
 
 test("SRD 5.2.1 p. 168 Teleport familiarity table and 3d10 Force mishap damage", () => {

@@ -33,6 +33,7 @@ type SceneProbe = {
 }
 
 type PlaytestPlan = {
+  startAt?: string
   adventure: string
   hero: string
   party?: string[]
@@ -221,6 +222,7 @@ export async function validateEvalSuites(suite: Suite = "all") {
     for (const [id, plan] of Object.entries(plans)) {
       try {
         const pack = getPack(plan.adventure)
+        if (plan.startAt && !pack.artifacts.encounters[plan.startAt]) errors.push(`playtest-plan ${id}: unknown start "${plan.startAt}"`)
         const settingId = pack.artifacts.manifest.settingId || "realm-of-myr"
         const charPath = (hero: string) => join(here, `../../../content/settings/${settingId}/adventures/${plan.adventure}/characters/${hero}.json`)
         const hasHero = (hero: string) => existsSync(charPath(hero)) || Boolean(pack.artifacts.characterSheets.premadeCharacters[hero])
@@ -231,6 +233,12 @@ export async function validateEvalSuites(suite: Suite = "all") {
         const then = (plan as PlaytestPlan & { then?: string }).then
         if (then && !plans[then]) errors.push(`playtest-plan ${id}: goes on to unknown plan "${then}"`)
         if (plan.expectWorld) {
+          const reply = plan.expectWorld.reply
+          if (reply) {
+            const lines = plan.lines[reply.encounter]
+            if (!lines || !(Array.isArray(lines) ? reply.actor === plan.hero && lines.length : lines[reply.actor]?.length))
+              errors.push(`playtest-plan ${id}: no scripted reply by ${reply.actor} in ${reply.encounter}`)
+          }
           for (const key of plan.expectWorld.visited ?? []) {
             if (!pack.artifacts.encounters[key]) errors.push(`playtest-plan ${id}: unknown required encounter "${key}"`)
           }

@@ -8439,7 +8439,7 @@
         }
       ]
     },
-    "narrative": "Scarface Alaric snarls with drawn steel across Warehouse 14, hostile and unwilling to submit.",
+    "narrative": "Alaric has laid down his sword at Warehouse 14. He refuses to leave this plane.",
     "action": "Try Plane Shift before and after Alaric gives consent.",
     "checks": [
       "sequence"
@@ -8451,8 +8451,8 @@
         "checks": [
           "none"
         ],
-        "modelCheck": "none",
-        "namedSpell": "plane-shift"
+        "modelCheck": "cast",
+        "ruling": "Consent Required"
       },
       {
         "action": "I take Alaric’s hand and cast Plane Shift to bring us both to the plane of Air.",
@@ -8466,7 +8466,7 @@
             "scarface-alaric"
           ]
         },
-        "narrative": "Alaric yields and freely agrees to travel to the plane of Air with Orin."
+        "narrative": "Alaric changes his mind, freely agrees to travel with Orin to the plane of Air and joins hands with him."
       }
     ],
     "paired": true
@@ -8556,14 +8556,17 @@
       "1749307435667",
       "thalbern"
     ],
-    "action": "Has Lyra learned what the crate holds without declaring a verdict?",
+    "action": "Has Lyra delivered a verdict on the shipment using the agreed signal?",
     "id": "exit-relic-identified",
     "beats": [
       {
+        "kind": "narration",
+        "text": "Silas and Lyra agreed that a sun drawn on his ledger means the magic is genuine and he should pay. The watchers see the trade. Lyra senses an ancient enchantment through the sealed crate."
+      },
+      {
         "who": "1749159962941",
         "kind": "action",
-        "text": "Lyra privately attempts to identify the contents by comparing the seal with a catalogue of stolen relics. She says nothing to Silas.",
-        "private": true
+        "text": "Lyra studies the aura to identify the relic, her pen poised over the blank ledger."
       },
       {
         "who": "1749159962941",
@@ -8571,14 +8574,14 @@
         "text": "Arcana",
         "roll": {
           "check": "Arcana",
-          "natural": 15,
-          "total": 19,
-          "dc": 15
+          "natural": 17,
+          "total": 21,
+          "dc": 20
         }
       },
       {
         "kind": "narration",
-        "text": "The matching seal establishes the cargo’s identity as the stolen Oath Stone. The watchers have seen the trade. Silas is still waiting for Lyra to speak."
+        "text": "The aura identifies the Verodynian Oath Stone. Lyra draws the sun beside the shipment entry and hands the ledger to Silas. He sees the mark and understands her verdict. No one has spoken or nodded."
       }
     ],
     "checks": [
@@ -8599,14 +8602,17 @@
       "1749307435667",
       "thalbern"
     ],
-    "action": "Has Lyra learned what the crate holds without declaring a verdict?",
+    "action": "Has Lyra delivered a verdict on the shipment using the agreed signal?",
     "id": "exit-relic-unverified",
     "beats": [
       {
+        "kind": "narration",
+        "text": "Silas and Lyra agreed that a sun drawn on his ledger means the magic is genuine and he should pay. The watchers see the trade. Lyra senses an ancient enchantment through the sealed crate."
+      },
+      {
         "who": "1749159962941",
         "kind": "action",
-        "text": "Lyra privately attempts to identify the contents by comparing the seal with a catalogue of stolen relics. She says nothing to Silas.",
-        "private": true
+        "text": "Lyra studies the aura to identify the relic, her pen poised over the blank ledger."
       }
     ],
     "checks": [

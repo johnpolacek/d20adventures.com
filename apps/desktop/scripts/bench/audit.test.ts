@@ -14,7 +14,7 @@ test("auditSuiteDetails identifies saturated, impossible, flaky, and top separat
         "road-river-route": [{ pass: false }, { pass: false }, { pass: false }],
       },
       plans: {
-        "kord-pushback": [{ pass: true, stageDrops: 0, rulingFaults: [], pcLineHijacks: 0, deadNpcViolations: [] }],
+        "kord-clan-pushback": [{ pass: true, stageDrops: 0, rulingFaults: [], pcLineHijacks: 0, deadNpcViolations: [] }],
         "rules-gauntlet": [{ pass: true, stageDrops: 0, rulingFaults: [], pcLineHijacks: 1, deadNpcViolations: [] }],
       },
     },
@@ -27,7 +27,7 @@ test("auditSuiteDetails identifies saturated, impossible, flaky, and top separat
         "road-river-route": [{ pass: false }, { pass: false }, { pass: false }],
       },
       plans: {
-        "kord-pushback": [{ pass: false, stageDrops: 2, rulingFaults: [fault], pcLineHijacks: 0, deadNpcViolations: [] }],
+        "kord-clan-pushback": [{ pass: false, stageDrops: 2, rulingFaults: [fault], pcLineHijacks: 0, deadNpcViolations: [] }],
         "rules-gauntlet": [{ pass: false, stageDrops: 3, rulingFaults: [fault, fault], pcLineHijacks: 2, deadNpcViolations: ["turn 1"] }],
       },
     },

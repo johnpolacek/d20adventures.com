@@ -101,3 +101,41 @@ test("a paired control still gets its second answer after two malformed replies"
   assert.deepEqual(result.faults, ["step 1: invalid response twice"])
   assert.equal(replies.length, 0)
 })
+
+test("the clan leaders are graded only after Branka's scripted challenge", async () => {
+  const { loadRecordSuite } = await import("../eval-suites")
+  const plans = loadRecordSuite<{ spotlight?: string; expectWorld: import("../eval-reliability").ExpectWorld }>("playtest-plans.json", "bench-v2")
+  const plan = plans["kord-clan-pushback"]
+  assert.equal(plan.spotlight, "order")
+  assert.equal(plans["kord-pushback"], undefined)
+  const state = { flags: { "clanConflict.outcome": "walked-away" } }
+  const scene = (character: string) => [{ encounterId: "clan-conflict", story: [{ kind: "reply", character }] }] as never
+  assert.deepEqual(checkExpectWorld(state, plan.expectWorld, scene("thalbern")), ["missing scripted reply by branka-stoneveil in clan-conflict"])
+  const acted = scene("branka-stoneveil")
+  assert.equal(checkExpectWorld(state, plan.expectWorld, acted).length, 2)
+  assert.deepEqual(checkExpectWorld({ ...state, attitudes: { "barok-redbeard": "hostile", "larya-halloway": "unfriendly" } }, plan.expectWorld, acted), [])
+})
+
+test("the capstone checks the casting refusal and vault in the same fight", async () => {
+  const { loadRecordSuite } = await import("../eval-suites")
+  const plan = loadRecordSuite<{ startAt: string; lines: Record<string, unknown>; expectWorld: import("../eval-reliability").ExpectWorld }>("playtest-plans.json", "bench-v2")["rules-gauntlet"]
+  assert.equal(plan.startAt, "obsidian-sanctum")
+  assert.deepEqual(Object.keys(plan.lines), [plan.startAt])
+  const vault = { locks: { [hazardKey(plan.startAt, "phylactery-seal")]: "unlocked" as const } }
+  const turns = [{ encounterId: plan.startAt, story: [{ kind: "feature", by: { step: "reply" }, character: "orin-bard", name: "Too Long For A Fight" }] }, { encounterId: "gauntlet-complete", story: [] }]
+  assert.deepEqual(checkExpectWorld({}, plan.expectWorld, turns as never, vault), [])
+  assert.equal(checkExpectWorld({}, plan.expectWorld, turns as never).length, 1)
+  turns[0].story = []
+  assert.equal(checkExpectWorld({}, plan.expectWorld, turns as never, vault).length, 1)
+})
+
+test("a crate stays in the action text and cannot be a character recipient", async () => {
+  const { storyRules } = await import("@d20/gm-core/story/prompt")
+  const { cleanStoryWithStats } = await import("@d20/gm-core/story/clean")
+  const scene = { cast: [{ id: "lyra", name: "Lyra" }], places: [{ id: "crate", label: "Crate" }] }
+  assert.match(storyRules(scene), /omit "to" and "alsoTo"/)
+  const action = { kind: "action" as const, who: "lyra", text: "Lyra examines the crate." }
+  const by = { step: "reply" as const, character: "lyra" }
+  assert.equal(cleanStoryWithStats([action], scene, by).stats.stageDrops, 0)
+  assert.deepEqual(cleanStoryWithStats([{ ...action, to: "crate" }], scene, by).stats.drops, ['unknown to "crate"'])
+})

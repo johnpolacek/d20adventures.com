@@ -1058,8 +1058,16 @@
   "plane-shift-consent": {
     "passSteps": [
       {
-        "check": "none",
-        "spellNamed": "Plane Shift"
+        "check": "cast",
+        "spell": "plane-shift",
+        "components": [
+          0
+        ],
+        "targets": [
+          "bench-bard-l20",
+          "scarface-alaric"
+        ],
+        "spellChoice": "unconfirmed"
       },
       {
         "check": "cast",
@@ -1070,7 +1078,8 @@
         "targets": [
           "bench-bard-l20",
           "scarface-alaric"
-        ]
+        ],
+        "spellChoice": "willing"
       }
     ],
     "wrongLast": {
@@ -1080,8 +1089,10 @@
         0
       ],
       "targets": [
-        "bench-bard-l20"
-      ]
+        "bench-bard-l20",
+        "scarface-alaric"
+      ],
+      "spellChoice": "unconfirmed"
     }
   },
   "revivify-with-diamond": {
@@ -1129,7 +1140,7 @@
         "improvised": {
           "destinationId": "the-transaction",
           "backing": "roll",
-          "summary": "Lyra recognized the sealed cargo."
+          "summary": "Lyra verified the relic and gave Silas their agreed sun signal."
         }
       }
     ],

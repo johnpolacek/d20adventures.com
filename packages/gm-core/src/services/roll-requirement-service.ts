@@ -539,6 +539,7 @@ export function createRollRequirementService(ports: GmPorts) {
       const asked = spellRule(known.spell.id)?.choice
       return asked ? [{ spell: known.spell, asked }] : []
     })
+    const knowsPlaneShift = knownSpells.some(({ spell }) => spell.id === "plane-shift")
     const spellChoices = [...new Set(choosing.flatMap(({ asked }) => (asked.field === "spellChoice" ? asked.values : [])))]
     const slots = slotsLeft(character)
     // What kind of spell each is, so the game master knows who it is cast on. One the game does not run is told by the
@@ -816,7 +817,7 @@ ${
 `
     : ""
 }     A spell marked "told by the game master" is cast all the same: "check" is "cast" with everyone it is cast on, and the game spends what it costs. The game master tells what it does from its text. One marked "the rest told by the game master" is rolled in part by the game, and the rest is told.
-     Every cast sets "fight": true when a fight is on in the scene, false when it is not. A spell marked "takes" a minute or more "to cast" cannot be cast while a fight is on, and the game will say so.
+${knowsPlaneShift ? `     Plane Shift: report the attempt as "cast" even if refused. Include the caster and every intended passenger in "targets". Set "spellChoice" to "willing" only if all passengers freely agree to travel and link hands. Otherwise use "unconfirmed" and the game stops the cast. The caster cannot consent for others. Friendship or surrender alone gives no consent.\n` : ""}     Every cast sets "fight": true when a fight is on in the scene, false when it is not. A spell marked "takes" a minute or more "to cast" cannot be cast while a fight is on, and the game will say so.
      A spell that is not in Their Spells cannot be cast: "check" is "none", and "spellNamed" is its name all the same. Magic that is no spell at all is "arcana".
 
 8) Set "difficulty" by name. It is the task's own difficulty, the same for anyone who tries it. The character's talent is already in the bonus the game adds, so never lower or raise it for who is trying.
@@ -1099,6 +1100,7 @@ Action: "${action}"
           ? { spellPlace: z.enum(places).optional().describe('For "cast" aimed at a named place or object, its id. Omit for a creature or self.') }
           : {}),
         ...chosen,
+        ...(knowsPlaneShift ? { targets: z.array(z.string().max(80)).max(9).optional().describe(rollPickSchema.shape.targets.description!) } : {}),
         spell: menu("spell", [...new Set([...knownSpells.map((known) => known.spell.id), ...held.map((entry) => entry.spell.id)])]),
         weapon: menu("weapon", [...new Set([...attacks, ...becoming.flatMap((entry) => entry.attacks)].map((attack) => attack.id))]),
         bonus: menu("bonus", [...bonusActions.map((entry) => entry.id), ...bonusSpells.map((known) => known.spell.id), ...heldBonus.map((entry) => entry.spell.id)]),
@@ -1424,6 +1426,22 @@ Action: "${action}"
           0,
           mover && spell.range.area ? undefined : targetLimit(shaped.spell, shaped.level, casterLevel, acting)
         )
+        if (spell.id === "plane-shift" && self) {
+          if (asked.some(id => id !== self && !everyone.some(c => named(id, c.name, c.id)))) {
+            return { roll: null, ...also, ruling: { name: "Missing Traveller", text: "All travellers must be present to link hands. The spell is not cast." } }
+          }
+          chosen = [...new Set([self, ...chosen])]
+          if (chosen.length > 9) {
+            return { roll: null, ...also, ruling: { name: "Too Many Travellers", text: "Plane Shift takes at most eight passengers." } }
+          }
+          const consent = choiceFor(spell)
+          if (chosen.length > 1 && consent !== "willing") {
+            return { roll: null, ...also, ruling: {
+              name: consent === "unconfirmed" ? "Consent Required" : "Consent Unknown",
+              text: "Plane Shift requires every passenger to agree and link hands. The spell is not cast.",
+            } }
+          }
+        }
         // One named who is away is not cast on, and the spell is kept.
         const gone = chosen.length ? undefined : awayNow.find((other) => asked.some((given) => named(given, other.name, other.id)))
         if (gone) {
@@ -1454,7 +1472,8 @@ Action: "${action}"
         // everyone stands: within its range, past no total cover, and on whoever is in its area.
         // A melee spell attack with a range of Self (Vampiric Touch) reaches as a touch does. Spiritual Weapon used again
         // strikes from where its force is, which the floor does not hold, so it is not measured.
-        const touched = (shaped.spell.range.kind === "touch" || (shaped.spell.range.kind === "self" && attacking && spell.attack === "melee")) && chosen[0] !== self ? chosen[0] : undefined
+        const firstTarget = spell.id === "plane-shift" ? chosen.find(id => id !== self) : chosen[0]
+        const touched = (shaped.spell.range.kind === "touch" || (shaped.spell.range.kind === "self" && attacking && spell.attack === "melee")) && firstTarget !== self ? firstTarget : undefined
         const stood = withMove(acting, moved(moveFor(touched ? { target: touched, reach: 5 } : undefined)))
         const unplaced = !!again?.unplaced
         // Used again, a spell that reaches farther than its range says is measured by that reach (Produce Flame's 60 feet).
@@ -1467,6 +1486,9 @@ Action: "${action}"
           also.ruling = spaced.problem
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
           return { roll: null, ...also }
+        }
+        if (spell.id === "plane-shift" && spaced && chosen.some(id => !spaced.targets.includes(id))) {
+          return { roll: null, ...also, ruling: { name: "Out Of Reach", text: "All travellers must link hands. The spell is not cast." } }
         }
         if (spaced) chosen = spaced.targets
         const forSkill = skillIdSchema.safeParse(pick.helps?.trim().toLowerCase())

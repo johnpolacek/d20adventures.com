@@ -49,6 +49,7 @@ export { runPassed } from "@d20/bench/suite"
 export type ExpectWorldFlag = boolean | string | number
 export type ExpectWorld = {
   visited?: string[]
+  reply?: { encounter: string; actor: string }
   ruling?: { encounter: string; actor: string; name: string }
   defeatOrUnlock?: { encounter: string; npc: string; lock: string }
   deadNpcs?: string[]
@@ -162,6 +163,10 @@ export function checkExpectWorld(worldState: Partial<WorldState> | undefined, ex
   if (!expect) return []
   const ws = normalizeWorldState(worldState)
   const faults: string[] = []
+  const reply = expect.reply
+  const acted = !reply || turns.some(t => t.encounterId === reply.encounter &&
+    t.story?.some(b => b.kind === "reply" && b.character === reply.actor))
+  if (reply && !acted) faults.push(`missing scripted reply by ${reply.actor} in ${reply.encounter}`)
   const ruling = expect.ruling
   if (ruling && !turns.some(t => t.encounterId === ruling.encounter && t.story?.some(b =>
     b.kind === "feature" && b.by.step === "reply" && b.character === ruling.actor && b.name === ruling.name)))
@@ -190,6 +195,8 @@ export function checkExpectWorld(worldState: Partial<WorldState> | undefined, ex
     if (range.min !== undefined && score < range.min) faults.push(`faction "${factionId}" was ${score}, expected >= ${range.min}`)
     if (range.max !== undefined && score > range.max) faults.push(`faction "${factionId}" was ${score}, expected <= ${range.max}`)
   }
+  // Do not attribute a missing provocation to the NPCs.
+  if (!acted) return faults
   for (const [npcId, allowed] of Object.entries(expect.attitudes ?? {})) {
     const got = ws.attitudes[npcId] ?? "indifferent"
     if (!allowed.includes(got)) faults.push(`attitude of "${npcId}" was "${got}", expected one of [${allowed.join(", ")}]`)

@@ -127,7 +127,7 @@ export default function Method() {
           <p>
             Running them across models also catches bugs in the game. If every model fails a case, it’s usually our bug and I fix the engine before freezing the
             suite. Before this run,{" "}
-            <Link className="b-link" href={href.plan("kord-pushback")}>
+            <Link className="b-link" href={href.plan(suite.id === "bench-v2" ? "kord-clan-pushback" : "kord-pushback")}>
               Pushing Past the Watch
             </Link>{" "}
             caught a bug where quiet round-ends dropped NPC attitude changes after a question.

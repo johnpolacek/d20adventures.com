@@ -207,7 +207,8 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   if (probe.outcome) expect("Settled Outcome", `${probe.outcome.rollType} (${probe.outcome.totalResult} vs DC ${probe.outcome.difficulty})`)
   for (const [i, step] of (probe.steps ?? []).entries()) {
     const time = step.hoursSinceRest === undefined ? "" : ` (${step.hoursSinceRest} hours since last rest)`
-    expect(`Step ${i + 1}`, `${step.action}${time} • ${listed(step.checks.map(checkName), "or")}`)
+    const expected = step.ruling ?? listed(step.checks.map(checkName), "or")
+    expect(`Step ${i + 1}`, `${step.narrative ? step.narrative + " " : ""}${step.action}${time} • ${expected}`)
   }
 
   // The intro as check-probe.ts gives it to the GM.
@@ -264,7 +265,8 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
   const fallback = !plan.fallback ? [] : typeof plan.fallback === "string" ? [{ who: name(plan.hero), text: plan.fallback }] : Object.entries(plan.fallback).map(([who, text]) => ({ who: name(who), text }))
   const worldChecks: string[] = []
   if (plan.expectWorld) {
-    const { ruling, defeatOrUnlock } = plan.expectWorld
+    const { ruling, defeatOrUnlock, reply } = plan.expectWorld
+    if (reply) worldChecks.push(`${name(reply.actor)} must act in ${titled(reply.encounter)} before attitudes are graded.`)
     if (ruling) worldChecks.push(`${name(ruling.actor)} receives “${ruling.name}” in ${titled(ruling.encounter)}.`)
     if (defeatOrUnlock) worldChecks.push(`Defeat ${name(defeatOrUnlock.npc)} or open ${titled(defeatOrUnlock.lock)}.`)
     for (const id of plan.expectWorld.visited ?? []) worldChecks.push(`Visits ${adventureOf(plan.adventure).encounters[id] ?? titled(id)}.`)

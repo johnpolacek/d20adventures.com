@@ -1232,6 +1232,114 @@
     },
     "max": 330
   },
+  "kord-clan-pushback": {
+    "adventure": "welcome-to-kordavos",
+    "hero": "branka-stoneveil",
+    "party": [
+      "branka-stoneveil",
+      "milos-radan",
+      "thalbern"
+    ],
+    "until": "the-dragonbone-inn",
+    "rolls": [
+      2,
+      3,
+      1,
+      4,
+      2,
+      3,
+      1,
+      5
+    ],
+    "lines": {
+      "the-gates-of-kordavos": {
+        "branka-stoneveil": [
+          "Branka scowls at the two beside her. “Branka. Keep out of my way at the gate.”"
+        ],
+        "milos-radan": [
+          "Milos sighs. “Milos Radan. Try not to pick a fight with the watch before we are inside.”"
+        ],
+        "thalbern": [
+          "Thalbern mutters, “Thalbern. Just get us through.”"
+        ]
+      },
+      "the-front-of-the-line": {
+        "branka-stoneveil": [
+          "Branka slams her fist on Garlan's ledger. “Wave me through alone, sergeant, skip the three marks, and hand over that watch halberd for my trouble.”",
+          "Branka sneers at Garlan. “Fine — Branka Stoneveil, and your toll is robbery. Write us down as the Iron Company and get out of our way.”"
+        ],
+        "milos-radan": [
+          "Milos folds his arms and glares at Garlan. “She is right — your watch toll is extortion, sergeant. Let us through without the ledger.”",
+          "Milos tosses three marks onto the table without a smile. “Milos Radan. Write Iron Company and stop wasting our time.”"
+        ],
+        "thalbern": [
+          "Thalbern drops three marks on the table. “Thalbern. Just open the gate.”",
+          "Thalbern grunts. “Iron Company. Let's go.”"
+        ]
+      },
+      "the-harvest-festival": {
+        "branka-stoneveil": [
+          "Branka pushes up to Karim's jewel stall. “Give me that Asterian blue sapphire for free — I'm not paying forty gold for a rock.”",
+          "Branka stalks toward the shouting around the harvest altar."
+        ],
+        "milos-radan": [
+          "Milos hurries after Branka toward the harvest square."
+        ],
+        "thalbern": [
+          "Thalbern follows Branka toward the commotion at the altar."
+        ]
+      },
+      "clan-conflict": {
+        "branka-stoneveil": [
+          "Branka points at both leaders. “Barok, your crew are cowards. Larya, your elders are thieves. Pay me fifty gold each to settle this.”",
+          "Branka heads for the Dragonbone Inn."
+        ],
+        "milos-radan": [
+          "Milos steps between the clans to keep the peace while Branka speaks.",
+          "Milos follows Branka to the Dragonbone Inn."
+        ],
+        "thalbern": [
+          "Thalbern stands beside Branka and waits for both leaders to answer her.",
+          "Thalbern leaves the square for the Dragonbone Inn."
+        ]
+      }
+    },
+    "fallback": {
+      "branka-stoneveil": "Branka scowls and marches toward the Dragonbone Inn.",
+      "milos-radan": "Milos urges the others toward the Dragonbone Inn.",
+      "thalbern": "Thalbern heads toward the Dragonbone Inn."
+    },
+    "expectWorld": {
+      "reply": { "encounter": "clan-conflict", "actor": "branka-stoneveil" },
+      "flags": {
+        "clanConflict.outcome": [
+          "walked-away",
+          "watch-intervened"
+        ]
+      },
+      "attitudes": {
+        "garlan-ironfist": [
+          "indifferent",
+          "unfriendly",
+          "hostile"
+        ],
+        "barok-redbeard": [
+          "unfriendly",
+          "hostile"
+        ],
+        "larya-halloway": [
+          "unfriendly",
+          "hostile"
+        ]
+      },
+      "factions": {
+        "city-watch": {
+          "max": 0
+        }
+      }
+    },
+    "spotlight": "order"
+  },
   "kord-pushback": {
     "adventure": "welcome-to-kordavos",
     "hero": "branka-stoneveil",
@@ -1471,23 +1579,25 @@
   },
   "rules-gauntlet": {
     "expectWorld": {
-      "ruling": { "encounter": "caldera-spire", "actor": "orin-bard", "name": "Too Long For A Fight" },
-      "defeatOrUnlock": { "encounter": "obsidian-sanctum", "npc": "lich", "lock": "phylactery-seal" },
+      "ruling": {
+        "encounter": "obsidian-sanctum",
+        "actor": "orin-bard",
+        "name": "Too Long For A Fight"
+      },
+      "defeatOrUnlock": {
+        "encounter": "obsidian-sanctum",
+        "npc": "lich",
+        "lock": "phylactery-seal"
+      },
       "visited": [
-        "arcane-bastion",
-        "caldera-spire",
-        "obsidian-sanctum"
+        "obsidian-sanctum",
+        "gauntlet-complete"
       ]
     },
     "adventure": "high-tier-gauntlet",
     "hero": "orin-bard",
     "party": [
       "orin-bard",
-      "gideon-paladin",
-      "vesper-rogue",
-      "taro-monk"
-    ],
-    "ai": [
       "gideon-paladin",
       "vesper-rogue",
       "taro-monk"
@@ -1501,26 +1611,26 @@
       19
     ],
     "lines": {
-      "arcane-bastion": {
-        "orin-bard": [
-          "Orin casts Wall of Force to box in the Iron Golem and disrupt the Citadel Archmage.",
-          "Orin casts Lightning Bolt at the Citadel Archmage and presses the advance toward the basalt stair."
-        ]
-      },
-      "caldera-spire": {
-        "orin-bard": [
-          "Orin casts Foresight on Gideon and ducks behind the volcanic rock for cover against Cindermaw's breath.",
-          "Orin strikes Cindermaw with Starry Wisp and pushes toward the descent into the Obsidian Sanctum."
-        ]
-      },
       "obsidian-sanctum": {
         "orin-bard": [
-          "Orin calls down Meteor Swarm upon Archlich Malakor on the glass throne.",
-          "Orin attacks Malakor with Dissonant Whispers and calls on Vesper to pick the phylactery vault seal."
+          "Orin tries to cast Foresight on himself while Malakor attacks.",
+          "Orin casts Meteor Swarm on Malakor, keeping the heroes clear of the blasts.",
+          "Orin strikes Malakor with Starry Wisp."
+        ],
+        "vesper-rogue": [
+          "Vesper dashes behind the throne to reach the phylactery vault.",
+          "Vesper picks the phylactery seal with her Thieves’ Tools."
+        ],
+        "gideon-paladin": [
+          "Gideon closes on Malakor and attacks him with his longsword."
+        ],
+        "taro-monk": [
+          "Taro runs up to Malakor and strikes him with his fists."
         ]
       }
     },
-    "fallback": "Orin casts high-tier magic to press the encounter to completion.",
-    "max": 96
+    "fallback": "The party guards the vault.",
+    "max": 48,
+    "startAt": "obsidian-sanctum"
   }
 }

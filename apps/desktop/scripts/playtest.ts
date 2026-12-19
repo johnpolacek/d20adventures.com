@@ -77,6 +77,8 @@ type Plan = {
   // "order" plays exploration in fixed party order, as a host may set it, so every hero acts each round. Open
   // Spotlight, the default, gives each round's beat to one hero.
   spotlight?: "open" | "order"
+  // Start fresh at a specific encounter, with no history or rewards from earlier scenes.
+  startAt?: string
   // End-of-run worldState invariants graded deterministically against store.state.adventure.worldState.
   expectWorld?: ExpectWorld
 }
@@ -689,7 +691,13 @@ async function single(name: string, out: string) {
       ...(partyOpt?.length ? { party: partyOpt } : {}),
       ...(aiOpt ? { ai: aiOpt } : {}),
     }
-    packs = Object.fromEntries(chainOf(plan).map((p) => [p.adventure, loadPack(p.adventure)])) as Packs
+    packs = Object.fromEntries(chainOf(plan).map((p) => {
+      const pack = loadPack(p.adventure)
+      if (!p.startAt) return [p.adventure, pack]
+      const { artifacts } = pack
+      if (!artifacts.encounters[p.startAt]) throw new Error(`Unknown starting encounter ${p.startAt}`)
+      return [p.adventure, { ...pack, artifacts: { ...artifacts, manifest: { ...artifacts.manifest, startEncounterId: p.startAt } } }]
+    })) as Packs
   }
   const summary = await run(name, plan, packs, join(out, name)).catch(
     (error) => ({ plan: name, ended: `crashed: ${error instanceof Error ? error.message : error}` }) as Summary

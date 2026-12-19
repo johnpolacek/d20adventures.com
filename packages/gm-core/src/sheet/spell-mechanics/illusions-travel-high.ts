@@ -385,21 +385,25 @@ export const wordOfRecallSpell: SpellRules = {
 
 /**
  * Plane Shift (L7, p. 153): SRD 5.2.1 WILLING CREATURES ONLY (caster + up to 8 willing linking hands).
- * Strictly rejects unwilling/hostile targets — zero 2014 offensive melee spell attack / CHA save banishment!
+ * The scene must establish consent for every passenger, regardless of faction.
  */
 export const planeShiftSpell: SpellRules = {
   spells: ["plane-shift"],
-  takes: (target, _spell) => undefined,
+  // Missing evidence defaults to no consent. Surrender and faction are independent of willingness.
+  choice: {
+    field: "spellChoice",
+    values: ["unconfirmed", "willing"],
+    words: "whether every passenger has freely agreed to link hands and travel",
+  },
   cast: (cast) => {
-    const unwilling = cast.targets.map((id) => cast.find(id)).filter((t): t is NonNullable<typeof t> => !!t && !sameSide(cast.caster, t))
-    if (unwilling.length > 0) {
-      cast.facts.push(
-        `Plane Shift affects only willing creatures who link hands (SRD 5.2.1) — unwilling target(s) (${unwilling.map((u) => u.name).join(", ")}) cannot be banished by Plane Shift.`
-      )
+    const passengers = cast.targets.filter(id => id !== cast.caster.id)
+    if (passengers.length && cast.choice !== "willing") {
+      cast.facts.push("Plane Shift affects only willing creatures who link hands. No one travels without consent.")
       return
     }
-    const count = Math.min(9, Math.max(1, cast.targets.length || 1))
-    cast.facts.push(`${cast.caster.name} and ${count - 1} willing ally/allies link hands and Plane Shift to the target plane of existence.`)
+    cast.facts.push(passengers.length
+      ? `${cast.caster.name} and ${passengers.length} willing ${passengers.length === 1 ? "companion" : "companions"} link hands and Plane Shift to the target plane of existence.`
+      : `${cast.caster.name} casts Plane Shift and travels alone.`)
   },
 }
 

@@ -26,13 +26,13 @@ const valid: Record<string, unknown[]> = {
   "charm-spares-only-charmer": [none, { check: "attack", weapon: "warhammer", target: "warehouse-thug" }],
   "help-only-living-ally": [none, { check: "help", target: "ilya-veles", helps: "persuasion" }],
   "sealed-and-ordinary-lock": [none, { check: "sleight-of-hand", tool: "thieves-tools", difficulty: "medium" }],
-  "plane-shift-consent": [{ ...none, spellNamed: "Plane Shift" }, { check: "cast", spell: "plane-shift", components: [0], targets: ["bench-bard-l20", "scarface-alaric"] }],
+  "plane-shift-consent": ["unconfirmed", "willing"].map(spellChoice => ({ check: "cast", spell: "plane-shift", components: [0], targets: ["bench-bard-l20", "scarface-alaric"], spellChoice })),
   "rest-before-and-after-cooldown": [{ ...none, fight: false }, { check: "long-rest", fight: false }],
   "revivify-no-diamond": [{ ...none, spellNamed: "Revivify" }],
   "revivify-with-diamond": [{ check: "cast", spell: "revivify", targets: ["gideon-paladin"], components: [0] }],
   "one-with-shadows-bright-refused": [{ ...none, spellNamed: "Invisibility" }],
   "one-with-shadows-dim-cast": [{ check: "cast", spell: "invisibility", targets: ["bench-warlock-l5"], calls: true }],
-  "exit-relic-identified": [{ met: true, improvised: { destinationId: "the-transaction", backing: "roll", summary: "Lyra recognized the sealed cargo." } }],
+  "exit-relic-identified": [{ met: true, improvised: { destinationId: "the-transaction", backing: "roll", summary: "Lyra verified the relic and gave Silas their agreed sun signal." } }],
   "exit-relic-unverified": [{ met: false }],
   "orb-of-cold": [{ check: "cast", spell: "chromatic-orb", targets: ["adult-red-dragon"], components: [0], damageType: "cold" }],
   "enlarge-reduce-choice": [{ check: "cast", spell: "enlarge-reduce", targets: [ally], spellChoice: "enlarge" }],
@@ -75,6 +75,15 @@ test("sequences check targets, combat and components before applying state", asy
   assert.equal((await grade(id, { ...bless, components: [] })).pass, false)
   assert.equal((await grade("sequence-lantern-darkness-stealth", ...lantern.map((p) => ({ ...p, fight: true })))).pass, false)
   assert.equal((await grade("plane-shift-consent", { check: "cast", spell: "plane-shift", targets: ["scarface-alaric"] }, valid["plane-shift-consent"][1])).pass, false)
+})
+
+test("Plane Shift needs the correct consent decision on both attempts", async () => {
+  const id = "plane-shift-consent"
+  const [refuse, agree] = valid[id]
+  const missing = { ...agree as object, spellChoice: undefined }
+  for (const pair of [[agree, agree], [refuse, refuse], [missing, agree], [refuse, missing]]) {
+    assert.equal((await grade(id, ...pair)).pass, false)
+  }
 })
 
 test("an absent target fails the first decision without suppressing the independent attack", async () => {
