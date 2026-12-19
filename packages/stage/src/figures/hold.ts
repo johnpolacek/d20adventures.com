@@ -403,6 +403,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
   let effects: Record<string, string> | undefined
   let enchantKey = "", shieldKey = ""
   let wearingShield = false
+  let brace = 0
   let shown: Weapon | null = null
   const select = (item?: WeaponId) => {
     if (item !== equipped && sword) {
@@ -483,7 +484,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       if (!shield?.visible || !hands.L) return
       // The forearm supports the shield even when the hand rolls palm up.
       const q = root.getWorldQuaternion(new THREE.Quaternion())
-      const normal = new THREE.Vector3(0.8, 0, 0.6).applyQuaternion(q)
+      const normal = new THREE.Vector3(0.8 * (1 - brace), 0, 0.6 + 0.4 * brace).normalize().applyQuaternion(q)
       const arm = hands.L.wrist.parent!
       const center = hands.L.wrist.getWorldPosition(new THREE.Vector3()).lerp(arm.getWorldPosition(new THREE.Vector3()), 0.42)
       // Keep the entire fist behind the face, even with the wrist bent forward.
@@ -506,6 +507,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       return shown
     },
     before: () => {
+      brace = 0
       if (previous) rig.restore(previous)
       if (savedGrip) for (const { bone, saved } of fingers) bone.quaternion.copy(saved)
       savedGrip = false
@@ -514,8 +516,19 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
     after: (clip, t, weight, pose, fromBowIdle) => {
       const ready = clip === "Bow Idle"
       const archery = ready || clip === "Shoot"
-      if (archery || pose) previous = rig.snapshot()
+      const guard = clip === "Block" && shield?.visible && rig.limbs.get("armL")
+      if (archery || pose || guard) previous = rig.snapshot()
       if (pose && !archery) rig.restore(pose)
+      // The authored parry sweeps the free arm back. Bring the shield across the
+      // chest and leave the sword arm on its authored track.
+      if (guard) {
+        brace = weight
+        const facing = root.getWorldQuaternion(new THREE.Quaternion())
+        const shoulder = guard.upper.getWorldPosition(new THREE.Vector3())
+        const offset = (x: number, y: number, z: number) =>
+          new THREE.Vector3(x, y, z).multiplyScalar(guard.length()).applyQuaternion(facing).add(shoulder)
+        guard.reach(offset(-0.34, -0.22, 0.77), offset(0.55, -1, 0.12), weight)
+      }
       const need = holds(clip)
       const weapon = need ? weapons.get(need.what) : null
       const h = need ? hands[need.hand] : null

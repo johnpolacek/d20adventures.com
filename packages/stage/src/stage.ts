@@ -2812,7 +2812,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       using?: string
       darts?: string[]
       signature?: SpellSignature
-      blocked?: boolean
+      blocked?: boolean | "ward"
       cinematic?: boolean
       onContact?: (id: string) => void
       onRelease?: () => void
@@ -2836,9 +2836,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (miss && typeof to === "string" && to !== from) {
       const toward = this.castAt(from)
       const dodge = this.models.moveFor(to, "dodge") ?? "Sidestep"
-      if (blocked) {
-        if (this.models.act(to, "Block", toward) === null) this.models.hit(to, "#a9dfff", 0.3)
-      } else if (this.models.act(to, dodge, toward) !== null) this.body(to, "dodge")
+      if (blocked) this.models.act(to, "Block", toward)
+      else if (this.models.act(to, dodge, toward) !== null) this.body(to, "dodge")
     }
     const crit = !miss && outcome === "crit" && typeof to === "string" && to !== from
     if (crit) this.reeling.set(to, from)
@@ -2847,9 +2846,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       : item === "sling" || (!item && move !== null && SLUNG[move] !== undefined) ? "stone" : kinds[0] === "throw" ? "knife" : undefined
     const weapon: WeaponStyle | undefined = !WEAPON_MOVES.includes(kinds[0]) ? undefined : move === "Claw" || using === "Claw" ? "claw"
       : kind === "impact" && kinds[0] === "melee" ? "blunt" : kinds[0]
+    let deflection: Promise<unknown> | undefined
     const contact = (end: EffectEnd) => {
       if (miss && blocked) {
-        void this.effects.deflect(this.chest(from), end)
+        deflection = this.effects.deflect(this.chest(from), end, blocked === "ward")
         if (cinematic) this.jolt(0.16, 0.12)
         return
       }
@@ -2876,6 +2876,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       miss, shot, cast: move !== null && !weapon, darts, signature, weapon, contact, blocked, gentle,
       track: cinematic ? point => this.combatCamera.follow(point, "flight") : undefined,
     })
+    if (deflection) await deflection
     if (crit) this.reeling.delete(to)
     if (this.effectGen !== gen || this.lifecycle.isDisposed) return
     const stumble = miss && outcome === "fumble" ? this.models.moveFor(from, "stumble") : null
@@ -2900,7 +2901,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     kind: EffectKind, from: string, to: string | [number, number] | undefined, element: Element | undefined,
     { miss, shot, cast, darts, signature, weapon, track, contact, blocked, gentle }: {
       miss: boolean; shot?: Shot; cast: boolean; darts?: string[]; signature?: SpellSignature
-      weapon?: WeaponStyle; track?: EffectEnd["track"]; contact: (end: EffectEnd) => void; blocked?: boolean; gentle?: boolean
+      weapon?: WeaponStyle; track?: EffectEnd["track"]; contact: (end: EffectEnd) => void; blocked?: boolean | "ward"; gentle?: boolean
     }
   ): Promise<void> {
     // A spell a figure has just cast flies from the hand it cast with.
@@ -2929,6 +2930,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       }
     }
     const target = end ?? this.chest(from)
+    if (blocked) {
+      const towardAttacker = this.chest(from).at.sub(target.at).setY(0).normalize()
+      const reach = blocked === "ward" ? 0.84 * (target.height ?? 1.85) / 1.85 : 0.35
+      target.intercept = target.at.clone().addScaledVector(towardAttacker, reach)
+    }
     if (blocked || gentle || (to === undefined && signature !== undefined)) target.id = undefined
     target.contact = () => contact(target)
     return this.effects.play(kind, start, target, element, shot, signature)

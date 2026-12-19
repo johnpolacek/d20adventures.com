@@ -14,6 +14,7 @@ function encounter(t: TestContext) {
   const cues: [number, string, string, boolean][] = []
   const flashes: number[] = []
   const blocks: number[] = []
+  const wards: number[] = []
   const effects = new Effects({
     camera: new PerspectiveCamera(),
     hit: id => hits.push([frame, id]),
@@ -26,6 +27,7 @@ function encounter(t: TestContext) {
   const idle = [...effects.group.children]
   effects.group.addEventListener("childadded", ({ child }) => {
     if (child.name === "weapon:block") blocks.push(frame)
+    if (child.name === "ward:ripple") wards.push(frame)
   })
   const stage: Stage = Object.assign(Object.create(Stage.prototype), {
     effects, motion: true, lifecycle: { isDisposed: false },
@@ -50,7 +52,7 @@ function encounter(t: TestContext) {
     assert.equal(effects.light.intensity, 0)
     assert.deepEqual(effects.group.children, idle)
   }
-  return { stage, effects, options, advance, checkIdle, hits, contacts, cues, flashes, blocks }
+  return { stage, effects, options, advance, checkIdle, hits, contacts, cues, flashes, blocks, wards }
 }
 
 for (const outcome of ["hit", "miss", "block", "cancel"] as const) {
@@ -72,6 +74,7 @@ for (const outcome of ["hit", "miss", "block", "cancel"] as const) {
     assert.deepEqual(e.contacts, expected)
     assert.deepEqual(e.hits, expected)
     assert.deepEqual(e.blocks, outcome === "block" ? [arrival] : [])
+    assert.deepEqual(e.wards, [])
     assert.deepEqual(e.flashes, outcome === "cancel" ? [] : [arrival])
     assert.deepEqual(e.cues, outcome === "cancel"
       ? [[0, "bolt", "start", true]]
@@ -79,6 +82,47 @@ for (const outcome of ["hit", "miss", "block", "cancel"] as const) {
     e.checkIdle()
   })
 }
+
+test("Shield catches a bolt on its near side, then the ripple spreads around the bearer", async t => {
+  const e = encounter(t)
+  const done = e.stage.effect("bolt", "caster", "guard", "fire", {
+    ...e.options, miss: true, blocked: "ward", signature: { motion: "flight", mark: "flame", count: 4 },
+  })
+  await e.advance(17)
+  assert.deepEqual(e.wards, [17])
+  assert.deepEqual(e.blocks, [])
+  const front = e.effects.group.getObjectByName("ward:ripple")!
+  const echo = e.effects.group.getObjectByName("ward:echo")!
+  assert.ok(front.position.x > 3 && front.position.x < 3.3)
+  assert.equal(echo.visible, false)
+  const start = front.scale.x
+  await e.advance(10)
+  assert.ok(front.scale.x > start)
+  assert.ok(echo.visible && echo.scale.x < front.scale.x)
+  await e.advance(40)
+  await done
+  assert.deepEqual(e.cues, [[0, "bolt", "start", false], [17, "bolt", "land", false]])
+  assert.deepEqual(e.hits, [])
+  assert.deepEqual(e.contacts, [])
+  e.checkIdle()
+})
+
+test("interrupting a Shield block removes both waves and leaves the next attack alone", async t => {
+  const e = encounter(t)
+  const done = e.stage.effect("slash", "guard", "caster", undefined, { ...e.options, miss: true, blocked: "ward" })
+  await e.advance(12)
+  assert.deepEqual(e.wards, [9])
+  assert.ok(e.effects.group.getObjectByName("ward:ripple")!.position.x > 0)
+  e.effects.clear()
+  await done
+  e.checkIdle()
+  const next = e.stage.effect("slash", "guard", "caster", undefined, e.options)
+  await e.advance(60)
+  await next
+  assert.deepEqual(e.hits, [[21, "caster"]])
+  assert.deepEqual(e.wards, [9])
+  e.checkIdle()
+})
 
 test("a ground burst reacts only on the supplied victim, even beside another figure", async t => {
   const e = encounter(t)

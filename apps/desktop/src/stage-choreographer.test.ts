@@ -887,6 +887,30 @@ test("a spell attack uses its rules visual and target once, even with a differen
   }
 })
 
+test("Shield takes precedence over a carried shield only on a miss", async () => {
+  for (const [shield, spell, success, expected] of [
+    [false, false, false, false], [true, false, false, true], [false, true, false, "ward"],
+    [true, true, false, "ward"], [true, true, true, false],
+  ] as const) {
+    const { stage } = mockStage()
+    const calls: Parameters<typeof stage.effect>[] = []
+    stage.effect = async (...args) => { calls.push(args) }
+    const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
+    const roll = {
+      kind: "roll", by: { step: "roll" }, character: "branka", name: "Branka", check: "Longbow",
+      total: success ? 18 : 9, natural: success ? 15 : 6, dc: 12, success, attack: { target: "owlbear", strike: "arrow" },
+    } as const
+    const paragraphs = [{ text: "", beats: [roll] }]
+    const snap = baseSnapshot({ staged: stageEffects(paragraphs, undefined, () => 0), paragraphs, castOf: id => id })
+    snap.shown!.characters.push({ id: "owlbear", type: "npc", name: "Owlbear", sheet: { shield }, spellEffects: spell ? [{ spell: "shield" }] : [] })
+    try {
+      c.sync(snap)
+      await new Promise(resolve => setTimeout(resolve, 0))
+      assert.deepEqual(calls.map(call => call[4]?.blocked), [expected])
+    } finally { c.dispose() }
+  }
+})
+
 test("a weapon roll plays once and drops the defeated figure at contact", async () => {
   const { stage, down, weapons } = mockStage()
   const calls: Parameters<typeof stage.effect>[] = []

@@ -2,7 +2,7 @@ import { implementModel, isImplement } from "./figures/tools"
 import { weaponOutline } from "./figures/weapon-model"
 import { disposePropObject } from "./hand-props"
 import * as THREE from "three"
-import { weaponTrace, type WeaponStyle } from "./weapon-traces"
+import { wardRipple, weaponTrace, type WeaponStyle } from "./weapon-traces"
 import type { TierName } from "./quality"
 import {
   createAuraVeil,
@@ -68,6 +68,8 @@ export const effectColor = (element?: Element, fallback: keyof typeof COLORS = "
 export interface EffectEnd {
   at: THREE.Vector3
   id?: string
+  // Keep the original range for flight timing, but stop at the shield surface.
+  intercept?: THREE.Vector3
   // At a figure's hand, as it casts, and not its chest: a ray starts there and not out in front of it.
   hand?: boolean
   track?: (point: THREE.Vector3) => void
@@ -312,7 +314,7 @@ export class Effects {
       await Promise.all([base, this.add(0.46, [trace.mesh], t => trace.update(t))])
       return
     }
-    if (!signature || signature.motion === "scan" || signature.motion === "darts") return base
+    if (to?.intercept || !signature || signature.motion === "scan" || signature.motion === "darts") return base
     const target = { ...(to ?? from), floor: to?.floor ?? from.floor ?? 0 }
     const traces = spellTraces(signature, from, target, element ?? "arcane", this.host.camera, this.tier === "mobile")
     const delay = kind === "bolt" ? Math.max(0.22, from.at.distanceTo(target.at) / 14.5) : kind === "beam" ? 0.15 : 0
@@ -472,8 +474,8 @@ export class Effects {
   // Physical missiles: arrows, sling stones, and thrown knives.
   private missile(from: EffectEnd, to: EffectEnd, element: Element | undefined, kind: "arrow" | Shot) {
     const a = from.at.clone()
-    const b = to.at.clone()
-    const d = a.distanceTo(b)
+    const b = to.intercept ?? to.at
+    const d = a.distanceTo(to.at)
     const color = effectColor(element, "steel")
     const lift = d * 0.05
     const pointAt = (t: number, out: THREE.Vector3) => out.lerpVectors(a, b, t).setY(THREE.MathUtils.lerp(a.y, b.y, t) + Math.sin(Math.PI * t) * lift)
@@ -538,7 +540,7 @@ export class Effects {
     return flight.then((outcome) => {
       if (outcome === "cancelled") return
       to.contact?.()
-      this.host.event?.({ type: "effect", kind: "arrow", element, phase: "land", struck: !!to.id, ...this.soundPosition(to.at), ...(kind !== "arrow" ? { shot: kind } : {}) })
+      this.host.event?.({ type: "effect", kind: "arrow", element, phase: "land", struck: !!to.id, ...this.soundPosition(b), ...(kind !== "arrow" ? { shot: kind } : {}) })
       return this.impact(to, element, kind === "arrow" ? 0.6 : 0.5)
     })
   }
@@ -630,8 +632,8 @@ export class Effects {
     const el: Element = element ?? "arcane"
     const pal = paletteOf(el)
     const a = from.at.clone()
-    const b = to.at.clone()
-    const d = Math.max(0.2, a.distanceTo(b))
+    const b = to.intercept ?? to.at
+    const d = Math.max(0.2, a.distanceTo(to.at))
     const D = Math.max(0.22, d / 14.5)
     const lift = d * 0.055
     const pointAt = (t: number, out: THREE.Vector3) => out.lerpVectors(a, b, t).setY(THREE.MathUtils.lerp(a.y, b.y, t) + 4 * t * (1 - t) * lift)
@@ -854,8 +856,12 @@ export class Effects {
 
     return flight.then((outcome) => {
       if (outcome === "cancelled") return
-      this.host.event?.({ type: "effect", kind: "bolt", element, phase: "land", struck: !!to.id, ...this.soundPosition(to.at) })
+      this.host.event?.({ type: "effect", kind: "bolt", element, phase: "land", struck: !!to.id, ...this.soundPosition(b) })
       to.contact?.()
+      if (to.intercept) {
+        this.host.impact?.({ worldPos: b, duration: 0.2, shockwave: 0.1, flash: 0.08, chroma: 0.001, colorB: pal.core })
+        return
+      }
       return this.burst(to, element, 0.62)
     })
   }
@@ -873,7 +879,7 @@ export class Effects {
     const reach = flat.length()
     if (reach > 1e-4) flat.normalize()
     const a = from.at.clone().addScaledVector(flat, from.hand ? 0.05 : Math.min(0.3, reach * 0.2))
-    const b = to.at.clone().addScaledVector(flat, -Math.min(0.22, reach * 0.15))
+    const b = to.intercept ?? to.at.clone().addScaledVector(flat, -Math.min(0.22, reach * 0.15))
     const dir = b.clone().sub(a)
     const len = Math.max(0.2, dir.length())
     dir.normalize()
@@ -1840,20 +1846,25 @@ export class Effects {
     }
   }
 
-  // Sweeping tapered blade slash (adapted from The Lost Storm effect-shapes.ts slashMesh, MIT).
-  deflect(from: EffectEnd, at: EffectEnd) {
+  deflect(from: EffectEnd, at: EffectEnd, ward: boolean) {
+    if (ward) {
+      const ripple = wardRipple(from, at)
+      return this.add(0.62, ripple.waves, ripple.update)
+    }
     const sparks = weaponTrace("block", from, at)
     return this.add(0.46, [sparks.mesh], t => sparks.update(t))
   }
 
+  // Sweeping tapered blade slash (adapted from The Lost Storm effect-shapes.ts slashMesh, MIT).
   private slash(at: EffectEnd, element?: Element) {
     const color = effectColor(element, "steel")
     const arc = createSlashArc(color, { reach: 0.92 })
-    const toCam = this.host.camera.position.clone().sub(at.at).setY(0)
+    const center = at.intercept ?? at.at
+    const toCam = this.host.camera.position.clone().sub(center).setY(0)
     const yaw = toCam.lengthSq() > 1e-6 ? Math.atan2(toCam.x, toCam.z) : 0
     if (toCam.lengthSq() > 1e-6) toCam.normalize()
     // Positioned slightly above chest and tilted across the torso so the sweeping front edge cuts right through `at.at`.
-    arc.mesh.position.set(at.at.x - toCam.x * 0.08, at.at.y + 0.36, at.at.z - toCam.z * 0.08)
+    arc.mesh.position.set(center.x - toCam.x * 0.08, center.y + 0.36, center.z - toCam.z * 0.08)
     arc.mesh.rotation.set(0.62, yaw, -0.35, "YXZ")
     const D = 0.42
     let struck = false
@@ -1864,7 +1875,7 @@ export class Effects {
         const s = t * D
         arc.mesh.visible = s <= 0.38
         arc.update(Math.min(1, s / 0.36))
-        this.lamp(self, at.at, color, 1.8 * (1 - t))
+        this.lamp(self, center, color, 1.8 * (1 - t))
         if (!struck && t > 0.35) {
           struck = true
           at.contact?.()
@@ -1879,6 +1890,7 @@ export class Effects {
   // Hit & finishing-blow burst (adapted from The Lost Storm death-bursts.ts + ground-light.ts, MIT):
   // directional debris spray + rising wisps/embers + expanding organic ground glow ring + flash light.
   private impact(at: EffectEnd, element?: Element, scale = 1, flash = effectColor(element, "blood")) {
+    if (at.intercept) return
     const center = at.at.clone()
     const D = 0.85
     const disposers: (() => void)[] = []

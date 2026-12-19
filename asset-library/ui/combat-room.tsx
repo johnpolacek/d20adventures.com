@@ -124,6 +124,12 @@ export function CombatRoom({
   }, [live, scene, melee, split])
 
   useEffect(() => {
+    if (!live || outcome !== "block") return
+    live.stage.models.equip(target, { shield: true })
+    return () => live.stage.models.equip(target, {})
+  }, [live, target, outcome])
+
+  useEffect(() => {
     const previous = initialAim.current
     if (scene !== previous.scene || card !== previous.card || reverse !== previous.reverse) setAim(undefined)
     initialAim.current = { scene, card, reverse }
@@ -315,6 +321,7 @@ export function CombatRoom({
               <option value="miss">Miss</option>
               <option value="crit">Critical</option>
               <option value="block">Block</option>
+              <option value="ward">Shield spell</option>
               <option value="fall">Fall</option>
             </select>
           )}

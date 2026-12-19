@@ -10,7 +10,7 @@ export const combatScenes = [
 ] as const
 export type CombatScene = (typeof combatScenes)[number]
 export const combatScene = (id?: string) => combatScenes.find((s) => s.id === id) ?? combatScenes[0]
-export const combatOutcome = (outcome?: string) => (outcome === "crit" || outcome === "miss" || outcome === "block" || outcome === "fall" ? outcome : "hit")
+export const combatOutcome = (outcome?: string) => (outcome === "crit" || outcome === "miss" || outcome === "block" || outcome === "ward" || outcome === "fall" ? outcome : "hit")
 export type CombatOutcome = ReturnType<typeof combatOutcome>
 
 export function readAim(value?: string): AimPoint | undefined {
@@ -71,14 +71,14 @@ export function castPreview(
   const direction = spellDirection(card.spell)
   const to = direction?.aim === "self" ? undefined : options.point ?? target
   const darts = card.darts ? Array.from({ length: card.darts }, (_, i) => options.split && i % 2 ? secondTarget : target) : undefined
-  const miss = outcome === "miss" || outcome === "block"
+  const miss = outcome === "miss" || outcome === "block" || outcome === "ward"
   if (outcome === "fall") stage.setDown?.(target, false, true)
   return stage.effect(card.kind, caster, to, card.element, {
     signature: card.signature,
     using: card.name,
     darts,
     miss,
-    blocked: outcome === "block",
+    blocked: outcome === "ward" ? "ward" : outcome === "block",
     cinematic: options.cinematic,
     gentle: !!direction && !direction.harmful && outcome === "hit",
     outcome: outcome === "crit" ? "crit" : undefined,

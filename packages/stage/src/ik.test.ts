@@ -63,6 +63,23 @@ function figure(mixamo: boolean) {
   return rigFor(root)
 }
 
+test("a shield comes forward during Block and releases the arm on interruption", () => {
+  const rig = figure(true)
+  const armed = wield(rig.root)
+  const wrist = rig.limbs.get("armL")!.end
+  const start = at(wrist)
+  armed.equip!({ shield: true })
+  armed.show("Block")
+  armed.after("Block", 0.25, 1)
+  armed.alignShield!()
+  const shield = rig.root.getObjectByName("weapon:shield")!
+  assert.ok(at(shield).z > 0.32)
+  assert.ok(shield.getWorldDirection(V()).z > 0.98)
+  armed.before()
+  assert.ok(at(wrist).distanceTo(start) < 1e-5)
+  armed.dispose()
+})
+
 test("a split stance bends only the higher leg and leaves no correction on the next clip", () => {
   const rig = figure(true)
   const l = rig.limbs.get("legL")!, r = rig.limbs.get("legR")!

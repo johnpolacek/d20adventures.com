@@ -62,7 +62,7 @@ Choose **Combat preview** under **Effects**, or **Combat** on a spell card. Choo
 - Pick **Fireball** and tap the ground to aim. Drag to orbit. **Reset view** restores the camera and the default aim.
 - Choose **Magic Missile** and **Split darts** to hit Reinhard and Silas in the cabin. The preview brings Silas in from the doorway so all three people fit.
 - Select **Weapons** to try the attacks. The figures close the distance for melee. In combat each figure uses its available moves and equipment.
-- For attacks, compare **Hit**, **Miss**, **Critical**, **Block** and **Fall**. **Cinematic** follows shots and adjusts the lens for blasts and critical hits. Turn it off for a fixed comparison. Reduced motion starts with a fixed camera and waits for a manual cast.
+- For attacks, compare **Hit**, **Miss**, **Critical**, **Block**, **Shield spell** and **Fall**. **Block** throws sparks from a physical shield. **Shield spell** sends two ripples around the defender. **Cinematic** follows shots and adjusts the lens for blasts and critical hits. Turn it off for a fixed comparison. Reduced motion starts with a fixed camera and waits for a manual cast.
 
 Copy the address to share the setup, including aim and camera mode. The preview uses the game's animations and effects without rolling dice or changing a saved game.
 

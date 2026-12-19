@@ -1381,7 +1381,8 @@ export class StageChoreographer {
       const target = dartTargets?.[0] ?? mark ?? snap.castOf(b.target)
       const affected = members(victims)
       const defender = snap.shown?.characters.find(c => c.id === b.target)
-      const blocked = miss && !!(defender?.sheet?.shield || defender?.spellEffects?.some(e => e.spell === "shield"))
+      // The spell intercepts the blow outside a carried shield.
+      const blocked = miss && (defender?.spellEffects?.some(e => e.spell === "shield") ? "ward" : !!defender?.sheet?.shield)
       const propTo = b.object ? snap.castOf(b.object.to) : undefined
       void Promise.race([this.stage.shotSettled(), waitAbortable(this.timers.fxSettleMs, signal)]).then(() => {
         if (signal.aborted || this.disposed || this.showingKey !== here) return
