@@ -889,12 +889,13 @@ export function StagePlay(props: {
     closingTo: closingNow && !newTurn && paragraph === closing - 1 ? turn?.encounterId : undefined,
     characters: toldCharacters,
     combat: combatMode,
+    waiting: touring || sceneWaits,
     paragraphs,
     reading,
     paragraph,
     heard,
   })
-  useMusic(!shown || props.overlay || touring || sceneWaits ? null : score)
+  useMusic(!shown || props.overlay ? null : score)
   useEffect(() => {
     if (stage) {
       syncFigureConditions(stage, toldCharacters)

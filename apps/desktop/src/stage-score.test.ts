@@ -39,8 +39,17 @@ test("the stones give way to the conversation and both paths reprise the opening
   }
 })
 
-test("the same tune carries to the checkpoint, then the square has its own dance until the quarrel", () => {
-  const score = (scene: string) => stageScore({ ...opening, plan: "welcome-to-kordavos", scene })
+test("the Kordavos overture starts during loading and carries through the hero introductions", () => {
+  const gate = { ...opening, plan: "welcome-to-kordavos", scene: "the-gates-of-kordavos", heard: -1 }
+  assert.equal(stageScore({ ...gate, waiting: true }), "kordavos")
+  assert.equal(stageScore({ ...gate, paragraph: 1, heard: 0 }), "kordavos")
+  assert.equal(stageScore({ ...gate, reading: false }), "south-gate")
+  assert.equal(stageScore({ ...gate, paragraphs: [] }), "south-gate")
+  assert.equal(stageScore({ ...opening, waiting: true }), null)
+})
+
+test("after the opening the same tune carries to the checkpoint, then the square has its own dance until the quarrel", () => {
+  const score = (scene: string) => stageScore({ ...opening, plan: "welcome-to-kordavos", scene, reading: false })
   assert.equal(score("the-gates-of-kordavos"), "south-gate")
   assert.equal(score("the-front-of-the-line"), "south-gate")
   assert.equal(score("the-harvest-festival"), "harvest")

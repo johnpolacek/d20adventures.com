@@ -2,7 +2,7 @@
 
 import { useEffect } from "react"
 import { audioDiag } from "./diag"
-import { bus, current, decode, onRunning } from "./engine"
+import { audio, bus, current, decode, onRunning } from "./engine"
 import { soundOn } from "./settings"
 
 // Only cues that can outlast a player's decision have a loop cut into the recording.
@@ -13,6 +13,7 @@ export const MUSIC = {
   stones: { level: 0.26, loop: false },
   wollandora: { level: 0.16, loop: true },
   departure: { level: 0.25, loop: false },
+  kordavos: { level: 0.4, loop: true },
   "south-gate": { level: 0.13, loop: true },
   harvest: { level: 0.19, loop: true },
 }
@@ -28,7 +29,7 @@ export function useMusic(cue: MusicCue | null) {
     let started = false
     let fadeOut: (() => void) | undefined
     const start = async () => {
-      const c = current()
+      const c = current() ?? (cue === "kordavos" ? audio() : null)
       if (started || !soundOn() || c?.state !== "running") return
       started = true
       try {
@@ -41,7 +42,8 @@ export function useMusic(cue: MusicCue | null) {
         source.loop = loop
         source.connect(gain).connect(bus("music"))
         gain.gain.setValueAtTime(0, c.currentTime)
-        gain.gain.linearRampToValueAtTime(level, c.currentTime + (cue === "owlbear" ? 0.45 : 1.5))
+        const attack = cue === "kordavos" ? 0.06 : cue === "owlbear" ? 0.45 : 1.5
+        gain.gain.linearRampToValueAtTime(level, c.currentTime + attack)
         source.onended = () => {
           gain.disconnect()
           fadeOut = undefined

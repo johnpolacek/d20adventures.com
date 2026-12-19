@@ -9,6 +9,7 @@ type ScoreState = {
   closingTo?: string
   characters: readonly (ModeCharacter & Afflicted)[]
   combat: boolean
+  waiting?: boolean
   paragraphs: { beats: StoryBeat[] }[]
   reading: boolean
   paragraph: number
@@ -17,8 +18,13 @@ type ScoreState = {
 
 // Follow the scene and characters on screen, including on replay. Only authored intro beats
 // can mark the branch on the trail or the first view of the stones.
-export function stageScore({ plan, scene, closingTo, characters, combat, paragraphs, reading, paragraph, heard }: ScoreState): MusicCue | null {
+export function stageScore({ plan, scene, closingTo, characters, combat, waiting, paragraphs, reading, paragraph, heard }: ScoreState): MusicCue | null {
   const adventure = plan?.split("/").at(-1)
+  const intro = reading && paragraphs[paragraph]?.beats.some((b) => b.by.step === "intro")
+  // Start the overture while the city loads. The first-look tour and narrator setup can
+  // hold the camera, but should never postpone or restart this music.
+  if (adventure === "welcome-to-kordavos" && scene === "the-gates-of-kordavos" && intro) return "kordavos"
+  if (waiting) return null
   if (adventure === "welcome-to-kordavos") {
     if (scene === "the-gates-of-kordavos" || scene === "the-front-of-the-line") return "south-gate"
     // The last paragraph of the round is the interruption, still shown in the square.
@@ -42,7 +48,7 @@ export function stageScore({ plan, scene, closingTo, characters, combat, paragra
     case "timely-rescue":
       return "wollandora"
     case "meeting-at-the-stones":
-      return reading && paragraphs[paragraph]?.beats.some((b) => b.by.step === "intro") ? "stones" : "wollandora"
+      return intro ? "stones" : "wollandora"
     case "back-home":
     case "preparing-for-the-city":
       return "departure"

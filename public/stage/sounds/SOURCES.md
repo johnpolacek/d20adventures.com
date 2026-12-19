@@ -4,6 +4,10 @@
 
 ## Adventure scores (`music`)
 
+- `kordavos`: "Epic departure" by Of Far Different Nature (CC BY 4.0), https://opengameart.org/content/essentials-pack-for-fantasy-games-loop-box-3-orchestral-soundtracks-for-rpgs-and-adventures
+
+Patch added the credit to the Ogg file. We cut a 64-second loop, crossfaded its seam, adjusted the level and encoded a stereo MP3. [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
+
 Kevin MacLeod (incompetech.com), [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
 Patch converted the original MP3s to Ogg Vorbis. We excerpted, levelled, faded and re-encoded them as stereo MP3s.
 The prowl, battle, conversation and Kordavos cuts crossfade into themselves for looping. We softened the high frequencies and narrowed the stereo field outside the gate. Credits are also in each MP3.

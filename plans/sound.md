@@ -40,10 +40,10 @@ Goal: one sound system in `@d20/ui`, heard the same in the website and the deskt
 
 The Midnight Summons has six cues. The opening theme falls away when the narrator reaches the snapping branch. The owlbear gets searching strings while Thalbern is hidden, even in initiative, and battle music when they fight. The stones introduce Wollandora's theme. A quieter variation plays under her conversation and at the rescue. Both endings reprise the opening theme.
 
-In Welcome to Kordavos a distant dance plays outside the South Gate and at the front of the line. The musicians play a brighter dance in Harvest Square. It stops as the clan quarrel interrupts the festival.
+Welcome to Kordavos opens with an orchestral theme as soon as the game starts and the browser allows sound. It plays while the city loads and through the hero introductions. The distant festival dance takes over when the players can act and continues at the checkpoint. The musicians play a brighter dance in Harvest Square. It stops as the clan quarrel interrupts the festival.
 
 - `apps/desktop/src/stage-score.ts` follows the scene, story beats and characters on screen in both players. Other adventures keep their existing sound.
-- `@d20/ui/sound/music` plays one cue across turns, fades between cues and releases decoded audio when it ends. Search, combat, conversation and both dances loop. The other cues play once.
+- `@d20/ui/sound/music` plays one cue across turns, fades between cues and releases decoded audio when it ends. Search, combat, conversation, the Kordavos opening and both dances loop. The other cues play once.
 - Scene Settings saves Music separately from Background, starting at 60. Speech lowers the score to 45% of its current level. The master Sound switch covers both.
 - Preview the cues and test speech ducking on `/dev/sound`. Credits and edits are in `public/stage/sounds/SOURCES.md`.
 
