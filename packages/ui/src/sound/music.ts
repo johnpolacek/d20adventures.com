@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import { audioDiag } from "./diag"
 import { audio, bus, current, decode, onRunning } from "./engine"
-import { soundOn } from "./settings"
+import { onSoundSetting, onVolume, soundOn, volume } from "./settings"
 
 // Only cues that can outlast a player's decision have a loop cut into the recording.
 export const MUSIC = {
@@ -19,20 +19,39 @@ export const MUSIC = {
 }
 export type MusicCue = keyof typeof MUSIC
 
+// The first phrase of Ascending the Vale, in seconds from playback, not from loading the scene.
+const OPENING = { level: 0.56, hold: 4, end: 5.25 }
+
 // One cue per stretch of play. A suspended context holds the playhead. The next scene can
 // cancel even a still-decoding track, and a finished theme stays finished on tab return.
-export function useMusic(cue: MusicCue | null) {
+export function useMusic(cue: MusicCue | null, opening?: { id?: string; leadIn: boolean; onReady: () => void }) {
+  const openingId = cue === "valkarr" ? opening?.id : undefined
   useEffect(() => {
     if (!cue) return
     const controller = new AbortController()
     const { signal } = controller
     let started = false
     let fadeOut: (() => void) | undefined
+    // Sample the opening once per cue and game. Releasing the narrator must not restart the track.
+    let lead = cue === "valkarr" ? opening : undefined
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let settle: (() => void) | undefined
+    const release = () => {
+      if (!lead) return
+      clearTimeout(timer)
+      settle?.()
+      lead.onReady()
+      lead = undefined
+    }
+    if (lead && (!lead.leadIn || !soundOn() || !volume("music"))) release()
+    const offSound = lead && onSoundSetting((on) => { if (!on) release() })
+    const offVolume = lead && onVolume((kind, value) => { if (kind === "music" && !value) release() })
     const start = async () => {
-      const c = current() ?? (cue === "kordavos" ? audio() : null)
-      if (started || !soundOn() || c?.state !== "running") return
-      started = true
+      if (started) return
       try {
+        const c = current() ?? (lead || cue === "kordavos" ? audio() : null)
+        if (!soundOn() || c?.state !== "running") return
+        started = true
         const buffer = await decode(c, `/stage/sounds/music/${cue}.mp3`, signal)
         if (signal.aborted) return
         const source = c.createBufferSource()
@@ -41,15 +60,37 @@ export function useMusic(cue: MusicCue | null) {
         source.buffer = buffer
         source.loop = loop
         source.connect(gain).connect(bus("music"))
-        gain.gain.setValueAtTime(0, c.currentTime)
-        const attack = cue === "kordavos" ? 0.06 : cue === "owlbear" ? 0.45 : 1.5
-        gain.gain.linearRampToValueAtTime(level, c.currentTime + attack)
+        const t = c.currentTime
+        gain.gain.setValueAtTime(0, t)
+        if (lead) {
+          gain.gain.linearRampToValueAtTime(OPENING.level, t + 0.08)
+          gain.gain.setValueAtTime(OPENING.level, t + OPENING.hold)
+          gain.gain.linearRampToValueAtTime(level, t + OPENING.end)
+          clearTimeout(timer)
+          // Follow the playhead if the tab slept. Muting skips the rest of the swell.
+          let checkedAt = t
+          const finish = () => {
+            const left = t + OPENING.end - c.currentTime
+            if (left <= 0.02 || (!document.hidden && c.currentTime === checkedAt)) return release()
+            checkedAt = c.currentTime
+            timer = setTimeout(finish, left * 1000)
+          }
+          timer = setTimeout(finish, OPENING.end * 1000)
+          settle = () => {
+            gain.gain.cancelScheduledValues(c.currentTime)
+            gain.gain.setValueAtTime(level, c.currentTime)
+          }
+        } else {
+          const attack = cue === "kordavos" ? 0.06 : cue === "owlbear" ? 0.45 : 1.5
+          gain.gain.linearRampToValueAtTime(level, t + attack)
+        }
         source.onended = () => {
+          if (!signal.aborted) release()
           gain.disconnect()
           fadeOut = undefined
         }
         source.start()
-        audioDiag("music.start", { cue, loop, level, t: c.currentTime })
+        audioDiag("music.start", { cue, loop, level, t, leadIn: lead && OPENING.end })
         fadeOut = () => {
           const t = c.currentTime
           // Cut quickly for the branch and the shout interrupting the dance.
@@ -63,15 +104,23 @@ export function useMusic(cue: MusicCue | null) {
           audioDiag("music.end", { cue, t, end })
         }
       } catch (error) {
-        if (!signal.aborted) audioDiag("music.error", { cue, error: String(error) })
+        if (!signal.aborted) {
+          release()
+          audioDiag("music.error", { cue, error: String(error) })
+        }
       }
     }
     const off = onRunning(start)
     void start()
+    // Give the browser a moment to unlock and decode, excluding context creation.
+    if (lead) timer = setTimeout(release, started ? 2500 : 500)
     return () => {
+      clearTimeout(timer)
+      offSound?.()
+      offVolume?.()
       off()
       controller.abort()
       fadeOut?.()
     }
-  }, [cue])
+  }, [cue, openingId])
 }

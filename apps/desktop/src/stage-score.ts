@@ -16,6 +16,19 @@ type ScoreState = {
   heard: number
 }
 
+// Older saves have the place but no sound cue.
+function branchCrack(paragraphs: ScoreState["paragraphs"]) {
+  return paragraphs.findIndex((p) =>
+    p.beats.some((b) => b.by.step === "intro" && b.kind === "narration" && (b.sound === "crack" || b.place === "treeLine"))
+  )
+}
+
+// Only the first paragraph gets a musical lead-in. Stepping back into the
+// middle of the opening still plays the theme underneath the words.
+export function opensWithMusic({ plan, scene, paragraphs, paragraph, reading }: Pick<ScoreState, "plan" | "scene" | "paragraphs" | "paragraph" | "reading">) {
+  return reading && paragraph === 0 && scene === "broken-silence" && plan?.split("/").at(-1) === "the-midnight-summons" && branchCrack(paragraphs) > 0
+}
+
 // Follow the scene and characters on screen, including on replay. Only authored intro beats
 // can mark the branch on the trail or the first view of the stones.
 export function stageScore({ plan, scene, closingTo, characters, combat, waiting, paragraphs, reading, paragraph, heard }: ScoreState): MusicCue | null {
@@ -34,10 +47,7 @@ export function stageScore({ plan, scene, closingTo, characters, combat, waiting
   if (adventure !== "the-midnight-summons") return null
   switch (scene) {
     case "broken-silence": {
-      // Older saves have the place but no sound cue.
-      const crack = paragraphs.findIndex((p) =>
-        p.beats.some((b) => b.by.step === "intro" && b.kind === "narration" && (b.sound === "crack" || b.place === "treeLine"))
-      )
+      const crack = branchCrack(paragraphs)
       return reading && (paragraph < crack || (paragraph === crack && heard < 0)) ? "valkarr" : null
     }
     case "the-owlbear-prowls":

@@ -38,7 +38,7 @@ Goal: one sound system in `@d20/ui`, heard the same in the website and the deskt
 
 ## Music, 2026-12-19
 
-The Midnight Summons has six cues. The opening theme falls away when the narrator reaches the snapping branch. The owlbear gets searching strings while Thalbern is hidden, even in initiative, and battle music when they fight. The stones introduce Wollandora's theme. A quieter variation plays under her conversation and at the rescue. Both endings reprise the opening theme.
+The Midnight Summons has six cues. The forest opens with four seconds of the theme up front. It fades to its usual level over 1.25 seconds before the first words appear and the narrator starts. Muted or unavailable music skips the lead-in. The theme cuts off at the snapping branch. The owlbear gets searching strings while Thalbern is hidden, even in initiative, and battle music when they fight. The stones introduce Wollandora's theme. A quieter variation plays under her conversation and at the rescue. Both endings reprise the opening theme.
 
 Welcome to Kordavos opens with an orchestral theme as soon as the game starts and the browser allows sound. It plays while the city loads and through the hero introductions. The distant festival dance takes over when the players can act and continues at the checkpoint. The musicians play a brighter dance in Harvest Square. It stops as the clan quarrel interrupts the festival.
 

@@ -47,7 +47,7 @@ import { setSoundOn, soundOn, VOLUME_KINDS } from "@d20/ui/sound/settings"
 import { withCharacters } from "@d20/ui/sound/pronunciations"
 import { useNarrator, useNarratorSetup, useNarratorVoice } from "@d20/ui/sound/use-narrator"
 import { assignCastVoices, voiceForCharacter } from "@d20/ui/sound/voices"
-import { stageScore } from "./stage-score"
+import { opensWithMusic, stageScore } from "./stage-score"
 import { useMusic } from "@d20/ui/sound/music"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
@@ -816,6 +816,10 @@ export function StagePlay(props: {
   }, [stage, shown?.characters, castOf])
   const speakerLine = paragraphs[paragraph]?.beats.find((b) => b.kind === "line")
   const speakerCastId = speakerLine?.kind === "line" ? castOf(speakerLine.speaker) : undefined
+  // Let the voice prepare behind the wide shot. The tour still needs the story card on screen.
+  const [playedOpening, setPlayedOpening] = useState<string>()
+  const musicFirst = playedOpening !== turn?._id && opensWithMusic({ plan, scene: sceneId, paragraphs, paragraph, reading })
+  const storyWaits = sceneWaits || (musicFirst && !tour.open)
   const voiced = useNarrator({
     // A Replay reads the paragraph again even when it is the one already on screen.
     key: `${turn?._id}:${paragraph}:${replaySeq}`,
@@ -825,7 +829,7 @@ export function StagePlay(props: {
     nextSpeaker: nextParagraph < 0 ? undefined : speakerOf(nextParagraph),
     pan: stage ? () => (speakerCastId ? stage.panOf(speakerCastId) : 0) : undefined,
     on: reading && !hidden && !props.overlay && !sceneWaits,
-    paused: paused || tour.open,
+    paused: paused || tour.open || musicFirst,
   })
   useEffect(() => {
     if (!stage || !speakerCastId) return
@@ -841,7 +845,7 @@ export function StagePlay(props: {
   // first-look tour is on screen nothing has been heard: no one moves, no sound plays and the camera holds until it ends.
   const speaking = voiced.status === "waiting" || voiced.status === "speaking"
   const touring = (tour.open || gating) && !hidden && !props.overlay
-  const heard = touring || voiced.status === "waiting" ? -1 : voiced.status === "speaking" ? voiced.sentence : Number.POSITIVE_INFINITY
+  const heard = touring || musicFirst || voiced.status === "waiting" ? -1 : voiced.status === "speaking" ? voiced.sentence : Number.POSITIVE_INFINITY
   const started = heard >= 0 && !props.overlay && !sceneWaits
   // Whether the reader has reached a cue at sentence `s` of paragraph `at`, or has still to.
   const reached = (at: number, s: number) => reading && paragraph === at && heard >= s
@@ -907,7 +911,11 @@ export function StagePlay(props: {
     paragraph,
     heard,
   })
-  useMusic(!shown || props.overlay ? null : score)
+  useMusic(!shown || props.overlay ? null : score, {
+    id: turn?._id,
+    leadIn: musicFirst,
+    onReady: () => setPlayedOpening(turn?._id),
+  })
   useEffect(() => {
     if (stage) {
       syncFigureConditions(stage, toldCharacters)
@@ -1530,13 +1538,13 @@ export function StagePlay(props: {
   const divination = stage?.motion && staged.get(paragraph)?.some(({ beat }) => beat.effect?.kind === "sense" || beat.effect?.kind === "inspect")
   const minCastMs = divination ? (voiced.status === "done" ? 2200 : 3750) : 0
   useEffect(() => {
-    if (!auto || !reading || busy || sceneWaits || !text.length || speaking || paused || tour.open || prowling) return
+    if (!auto || !reading || busy || storyWaits || !text.length || speaking || paused || tour.open || prowling) return
     // A roll stays up until the die has landed and the verdict has had a moment. A paragraph read aloud moves on once
     // the narrator has finished.
     const seconds = voiced.status === "done" ? AFTER_VOICE_MS / 1000 : rollTime || readingSeconds(text[paragraph] ?? "")
     const timer = setTimeout(advance, Math.max(minCastMs, seconds * 1000))
     return () => clearTimeout(timer)
-  }, [auto, reading, busy, sceneWaits, text, rollTime, paragraph, speaking, voiced.status, paused, tour.open, prowling, minCastMs])
+  }, [auto, reading, busy, storyWaits, text, rollTime, paragraph, speaking, voiced.status, paused, tour.open, prowling, minCastMs])
   // Stepping through, Continue presses itself once the paragraph has had time to be read, or the narrator has read it.
   // Read aloud, it fills as the words are heard. A roll waits as it does in auto.
   const continueMs = busy || !text.length || speaking || prowling
@@ -2483,7 +2491,7 @@ export function StagePlay(props: {
     hidden,
     hasMap: Boolean(city),
     hasPack: party.length > 0,
-    reading: Boolean(on && reading && !opening && !sceneWaits),
+    reading: Boolean(on && reading && !opening && !storyWaits),
     auto,
     paused: paused || tour.open,
     canContinueRoll: Boolean(on && held && !props.busy),
@@ -2756,7 +2764,7 @@ export function StagePlay(props: {
           {/* The narration and the button that brings it back each have the place to themselves, so one leaves as the other comes. */}
           <div data-tour="story" className={`pointer-events-none absolute z-20 ${scene ? nook : "left-1/2 top-1/2 w-[min(680px,75vw)] -translate-x-1/2 -translate-y-1/2"}`}>
             {/* Down while the next scene's stage is built, so the new place is never read over a still of the last. */}
-            <Presence show={on && reading && !opening && !sceneWaits} motion="rise" asChild>
+            <Presence show={on && reading && !opening && !storyWaits} motion="rise" asChild>
               <Narration
                 heading={combatMode ? `Round ${combatRound} · ${shown?.title}` : (shown?.title ?? "")}
                 badge={paragraphBadge}

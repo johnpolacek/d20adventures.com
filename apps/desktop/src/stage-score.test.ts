@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { stageScore } from "./stage-score"
+import { opensWithMusic, stageScore } from "./stage-score"
 
 const hero = { id: "thalbern", type: "pc", hitPoints: 11 }
 const bear = { id: "owlbear", type: "npc", hitPoints: 59 }
@@ -10,6 +10,16 @@ const opening: Parameters<typeof stageScore>[0] = {
   paragraphs: [{ beats: [intro] }, { beats: [{ ...intro, place: "treeLine", sound: "crack" }] }],
   reading: true, paragraph: 0, heard: 0,
 }
+
+test("only the start of Broken Silence gives the music the first few seconds", () => {
+  assert.equal(opensWithMusic(opening), true)
+  assert.equal(opensWithMusic({ ...opening, plan: "d20/the-midnight-summons" }), true)
+  assert.equal(opensWithMusic({ ...opening, paragraph: 1 }), false)
+  assert.equal(opensWithMusic({ ...opening, reading: false }), false)
+  assert.equal(opensWithMusic({ ...opening, paragraphs: [{ beats: [intro] }] }), false)
+  assert.equal(opensWithMusic({ ...opening, scene: "meeting-at-the-stones" }), false)
+  assert.equal(opensWithMusic({ ...opening, plan: "covert-cargo" }), false)
+})
 
 test("the branch cuts the opening at the first spoken word, including on replay", () => {
   assert.equal(stageScore(opening), "valkarr")
