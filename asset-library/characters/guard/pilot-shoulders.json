@@ -1,0 +1,114 @@
+{
+  "id": "guard",
+  "hash": "f3847c4515940dcf11c6fc43a00dc18b1a8be50c1a98d2e7c335e02681db6867",
+  "result": {
+    "frames": 110,
+    "original": {
+      "meanStrain": 0.0650392547249794,
+      "p99Strain": 0.40899014472961426,
+      "areaLoss": 0.06057320907711983,
+      "worstStrain": 1.2423499822616577,
+      "cost": 0.1975734531879425
+    },
+    "candidates": [
+      {
+        "seed": 17,
+        "blends": [
+          {
+            "strength": 0.7,
+            "safe": false,
+            "cost": 0.20052973926067352,
+            "meanStrain": 0.06689830124378204,
+            "p99Strain": 0.41506966948509216,
+            "areaLoss": 0.05972810834646225,
+            "worstStrain": 1.258212685585022
+          },
+          {
+            "strength": 0.4,
+            "safe": false,
+            "cost": 0.19925297796726227,
+            "meanStrain": 0.06603006273508072,
+            "p99Strain": 0.412363201379776,
+            "areaLoss": 0.060264185070991516,
+            "worstStrain": 1.2502044439315796
+          },
+          {
+            "strength": 0.2,
+            "safe": false,
+            "cost": 0.1980324238538742,
+            "meanStrain": 0.06546793133020401,
+            "p99Strain": 0.4093115031719208,
+            "areaLoss": 0.06047336384654045,
+            "worstStrain": 1.2310670614242554
+          }
+        ]
+      },
+      {
+        "seed": 41,
+        "blends": [
+          {
+            "strength": 0.7,
+            "safe": false,
+            "cost": 0.1988004744052887,
+            "meanStrain": 0.06598646938800812,
+            "p99Strain": 0.4096313714981079,
+            "areaLoss": 0.06081223860383034,
+            "worstStrain": 1.2133922576904297
+          },
+          {
+            "strength": 0.4,
+            "safe": false,
+            "cost": 0.19786551594734192,
+            "meanStrain": 0.0654851496219635,
+            "p99Strain": 0.40804481506347656,
+            "areaLoss": 0.06073835864663124,
+            "worstStrain": 1.2118643522262573
+          },
+          {
+            "strength": 0.2,
+            "safe": true,
+            "cost": 0.1975965052843094,
+            "meanStrain": 0.06524411588907242,
+            "p99Strain": 0.4080897569656372,
+            "areaLoss": 0.06065995618700981,
+            "worstStrain": 1.222362756729126
+          }
+        ]
+      },
+      {
+        "seed": 83,
+        "blends": [
+          {
+            "strength": 0.7,
+            "safe": false,
+            "cost": 0.19812338054180145,
+            "meanStrain": 0.06619390845298767,
+            "p99Strain": 0.4063563048839569,
+            "areaLoss": 0.0606808103621006,
+            "worstStrain": 1.190476655960083
+          },
+          {
+            "strength": 0.4,
+            "safe": true,
+            "cost": 0.19763925671577454,
+            "meanStrain": 0.06564512848854065,
+            "p99Strain": 0.4066489338874817,
+            "areaLoss": 0.06066387519240379,
+            "worstStrain": 1.2013221979141235
+          },
+          {
+            "strength": 0.2,
+            "safe": true,
+            "cost": 0.19747494161128998,
+            "meanStrain": 0.0653209313750267,
+            "p99Strain": 0.407370388507843,
+            "areaLoss": 0.06062284857034683,
+            "worstStrain": 1.2195487022399902
+          }
+        ]
+      }
+    ],
+    "seed": null
+  },
+  "patch": "H4sIAAAAAAAAEwMAAAAAAAAAAAA="
+}

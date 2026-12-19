@@ -71,18 +71,19 @@ test("local workspace exposes character reference art for browsing while publish
 
   const guard = local.characters.find((c) => c.id === "guard")
   assert.ok(guard)
-  assert.equal(guard.figure, null)
+  assert.equal(guard.figure?.id, "guard")
   assert.deepEqual(
     guard.references?.map((r) => r.file),
     ["sheet.png", "apose-front.png", "apose-back.png", "face.png"]
   )
+  const unbuilt = local.characters.find((c) => !c.figure && c.references?.length)
+  assert.ok(unbuilt)
   assert.ok(local.kinds.includes("Reference Art"))
   assert.equal(
     local.pictures.filter((p) => p.kind === "Reference Art" && p.of === "guard").length,
     4
   )
 
-  assert.equal(published.characters.find((c) => c.id === "guard"), undefined)
   assert.ok(!published.characters.some((c) => c.references?.length))
   assert.ok(!published.kinds.includes("Reference Art"))
 })

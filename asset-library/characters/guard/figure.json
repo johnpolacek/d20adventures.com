@@ -1,0 +1,75 @@
+{
+  "id": "guard",
+  "name": "Guard",
+  "role": "Guard archetype: city watch, house guards",
+  "cast": [],
+  "party": false,
+  "height": 1.8,
+  "front": "front.webp",
+  "source": {
+    "generator": "Hi3D v3.0 on fal, rigged by Hyper3D",
+    "triangles": 197928,
+    "cost": 2.3,
+    "made": "2026-12-19",
+    "built": "2026-12-19"
+  },
+  "rig": {
+    "bones": 0,
+    "weights": "hyper3d"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Swing",
+    "Sidestep",
+    "Hit",
+    "Fall",
+    "Run",
+    "Talk",
+    "Sword Idle",
+    "Block"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.8
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.24
+      }
+    },
+    "moves": {
+      "melee": "Swing",
+      "dodge": "Sidestep"
+    },
+    "lands": {
+      "Swing": 0.4
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 197928,
+      "megabytes": 4.5,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 19982,
+      "megabytes": 0.94,
+      "texture": 1024
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 5998,
+      "megabytes": 0.51,
+      "texture": 512
+    }
+  ]
+}
