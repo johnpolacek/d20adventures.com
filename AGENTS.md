@@ -32,6 +32,7 @@ Each finishes in under 30 seconds. There is no root lint script. Run the checks 
 - Shared components in `packages/ui`: `packages/ui/AGENTS.md`.
 - New Hi3D figures with human hands follow the [hand finishing and review process](asset-library/pipeline/hero-hands.md) before casting.
 - A change to how figures or sets are made (a new maker, step, check, budget or cost): `/assets` (`app/assets/page.tsx`) tells the public how, so change it too.
+- Evaluating a new external tool, library, model, MCP server, skill, or GitHub repo: check `docs/evaluations.json` first to see if it was already evaluated, and add or update its entry (matching `docs/evaluations.schema.json`) once decided.
 
 ## Where to Look
 

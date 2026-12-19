@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://d20adventures.com/schemas/evaluations.schema.json",
+  "title": "D20 Adventures External Tool & Library Evaluations",
+  "type": "object",
+  "required": [
+    "version",
+    "updatedAt",
+    "description",
+    "coverage",
+    "statuses",
+    "categories",
+    "items"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "coverage": {
+      "type": "object"
+    },
+    "statuses": {
+      "type": "object"
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "aliases",
+          "category",
+          "kind",
+          "url",
+          "repo",
+          "license",
+          "cost",
+          "status",
+          "firstEvaluated",
+          "lastEvaluated",
+          "summary",
+          "verdict",
+          "adoptedParts",
+          "whereUsed",
+          "tags",
+          "sources"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "3d-generation",
+              "3d-rigging-motion",
+              "3d-mesh-retopo-uv",
+              "3d-blender-authoring",
+              "3d-rendering-vfx-stage",
+              "3d-trees-terrain-assets",
+              "ai-models-llms",
+              "ai-image-generation",
+              "ai-agents-dev-tooling",
+              "audio-voice-tts",
+              "ui-motion-design",
+              "game-engines-rpg-systems",
+              "web-infra-data-auth",
+              "skills-mcps-workflows"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "library",
+              "tool",
+              "model",
+              "service",
+              "mcp",
+              "skill",
+              "addon",
+              "asset-pack",
+              "engine",
+              "framework",
+              "spec-reference"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "license": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cost": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "adopted",
+              "partially_adopted",
+              "trialed",
+              "parked",
+              "rejected",
+              "superseded",
+              "reference_only"
+            ]
+          },
+          "firstEvaluated": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "lastEvaluated": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verdict": {
+            "type": "string",
+            "minLength": 1
+          },
+          "adoptedParts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "whereUsed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "cli",
+                    "sessionId",
+                    "title"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "cli": {
+                      "type": "string",
+                      "enum": [
+                        "antigravity",
+                        "claude",
+                        "codex"
+                      ]
+                    },
+                    "date": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "doc"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "doc": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
