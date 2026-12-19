@@ -1,3 +1,4 @@
+import { hiddenEntry } from "@d20/gm-core/sheet/conditions"
 import { hasFled, isDead } from "@d20/gm-core/utils/turn-actors"
 import { metres } from "@d20/gm-core/sheet/space"
 import { spellDirection, spellSignature } from "@d20/gm-core/story/spell-visual"
@@ -9,7 +10,7 @@ type Character = {
   name: string
   dead?: true
   fled?: true
-  conditions?: readonly { id: string; spell?: string }[]
+  conditions?: readonly { id: string; spell?: string; feature?: string }[]
   turnEffects?: readonly { id: string }[]
   position?: { x: number; y: number }
   master?: { id: string; spell: string; summoned?: true; dismissed?: true }
@@ -17,11 +18,18 @@ type Character = {
 }
 
 // Only marks borne by the character count. A caster concentrating on Bless may have blessed someone else.
+// Hiding uses the Invisible condition under SRD 5.2.1 without making the figure magically invisible,
+// so only invisibility from a spell or class feature wears the veil shader.
 export function figureConditions(c: Character): FigureCondition[] {
   if (isDead(c) || hasFled(c)) return []
   const marks = new Set<FigureCondition>()
-  for (const { id, spell } of c.conditions ?? []) {
-    if (id === "invisible" || id === "poisoned" || id === "stunned" || id === "petrified") marks.add(id)
+  for (const entry of c.conditions ?? []) {
+    const { id, spell } = entry
+    if (id === "invisible") {
+      if (!hiddenEntry(entry)) marks.add("invisible")
+    } else if (id === "poisoned" || id === "stunned" || id === "petrified") {
+      marks.add(id)
+    }
     if (id === "restrained" && spell === "freezing-sphere") marks.add("frozen")
   }
   if (c.turnEffects?.some((effect) => effect.id === "burning")) marks.add("burning")

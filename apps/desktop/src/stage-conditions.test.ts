@@ -13,8 +13,10 @@ test("marks belong to spell recipients, including only the burning side of Heat 
   assert.deepEqual(figureConditions({ ...hero, conditions: [{ id: "restrained", spell: "web" }] }), [])
 })
 
-test("revelation suppresses the veil and leaves other conditions in place", () => {
-  const c = { ...hero, conditions: [{ id: "invisible" }, { id: "poisoned" }, { id: "poisoned" }] }
+test("hiding wears no invisibility veil, while spells and features do and revelation clears it", () => {
+  assert.deepEqual(figureConditions({ ...hero, conditions: [{ id: "invisible" }] }), [])
+  assert.deepEqual(figureConditions({ ...hero, conditions: [{ id: "invisible", feature: "ranger-natures-veil" }] }), ["invisible"])
+  const c = { ...hero, conditions: [{ id: "invisible", spell: "invisibility" }, { id: "poisoned" }, { id: "poisoned" }] }
   assert.deepEqual(figureConditions(c), ["invisible", "poisoned"])
   assert.deepEqual(figureConditions({ ...c, spellEffects: [{ spell: "faerie-fire" }] }), ["poisoned"])
   assert.deepEqual(figureConditions({ ...c, dead: true }), [])
@@ -46,5 +48,6 @@ test("a ward follows the recipient, a wall stays on the floor, a dismissed summo
   assert.deepEqual(active[2].at, [0, 0])
   assert.ok(active[2].to![0] > 9)
   assert.deepEqual(activeMagic(cast, [{ ...hero, spellEffects: [ward] }, { ...dragon, master: { ...dragon.master, dismissed: true } }], 6), [])
-  assert.deepEqual(activeMagic(cast, [{ ...hero, conditions: [{ id: "invisible" }], spellEffects: [ward] }]), [])
+  assert.deepEqual(activeMagic(cast, [{ ...hero, conditions: [{ id: "invisible", spell: "invisibility" }], spellEffects: [ward] }]), [])
+  assert.equal(activeMagic(cast, [{ ...hero, conditions: [{ id: "invisible" }], spellEffects: [ward] }]).length, 1)
 })
