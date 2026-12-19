@@ -311,6 +311,9 @@ export function inferSetTimeOfDay(atmosphere: AtmosphereSpec): SetTimeBaseline {
   if (sunI <= 0 && skyGain <= 0.25 && moon <= 0) {
     return { skyLit: false, baseHour: 12, phase: "underground" }
   }
+  if (atmosphere.fixedHour !== undefined) {
+    return { skyLit: true, baseHour: atmosphere.fixedHour, phase: phaseOfHour(atmosphere.fixedHour) }
+  }
   if (moon > 0 || stars >= 0.3 || (grade === "neutral" && skyGain <= 0.75 && sunI < 2.2)) {
     return { skyLit: true, baseHour: 22.5, phase: "night" }
   }
@@ -428,7 +431,8 @@ export function evaluateStoryLighting(
   const baseSunTint = atmosphere.glow ? new THREE.Vector3(baseGlow.r, baseGlow.g, baseGlow.b).multiplyScalar(1.45) : new THREE.Vector3(1.45, 1.18, 0.86)
   const baseWarmth = (atmosphere.grade ?? "warm") === "warm" ? 1 : 0
 
-  const elapsedSeconds = Math.max(0, state?.clockSeconds ?? 0)
+  // A fixed scene still responds to carried lights, spells and explicit preview hours.
+  const elapsedSeconds = atmosphere.fixedHour === undefined ? Math.max(0, state?.clockSeconds ?? 0) : 0
   const explicitHour = state?.hourOfDay !== undefined ? wrapHour(state.hourOfDay) : undefined
   const rawSources = state?.sources ?? []
 

@@ -123,6 +123,22 @@ test("advancing adventure.clock shifts a daytime set through dusk into moonlit n
   assert.ok(dawn.warmth > 0.7)
 })
 
+test("a fixed hour preserves the authored light after a rest and still accepts story sources and preview hours", () => {
+  const morning = { ...makeDayAtmosphere(), fixedHour: 8 }
+  const elapsed = { clockSeconds: 9 * 3600 }
+  const afterRest = evaluateStoryLighting(morning, elapsed)
+  assert.deepEqual(afterRest, evaluateStoryLighting(morning, null))
+  assert.equal(afterRest.hour, 8)
+  assert.equal(afterRest.phase, "day")
+  const torch = evaluateStoryLighting(morning, {
+    ...elapsed,
+    sources: [{ id: "torch", kind: "torch", castId: "hero", brightMeters: 6, dimMeters: 12 }],
+  })
+  assert.equal(torch.hour, 8)
+  assert.equal(torch.localLights[0].kind, "torch")
+  assert.equal(evaluateStoryLighting(morning, { ...elapsed, hourOfDay: 23 }).phase, "night")
+})
+
 test("underground sets ignore clock time-of-day shifts but respond to torches, Light, Daylight, and Darkness", () => {
   const catacombs = makeUndergroundAtmosphere()
 

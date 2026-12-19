@@ -413,10 +413,17 @@ test("Astra at the Stones preserves the Fable encounter layout", async () => {
 })
 
 test("both endings at Thalbern’s home play the Astra cottage on the original layout", async () => {
+  const { parseSet } = await import("@d20/stage/spec/build")
+  const { evaluateStoryLighting } = await import("@d20/stage/story-lighting")
   const id = "realm-of-myr/thalberns-forest-home"
   const { look, original } = await comparedBuilds(id, "the-midnight-summons", "astra-6.3", "fable")
   assert.ok(look.forestHome)
-  for (const path of Object.values(look.forestHome)) assert.ok(path.startsWith("/stage/") && existsSync(`public${path}`), path)
+  const previous = earlierLook(id, "2026-12-19")
+  const { finish, ...maps } = look.forestHome
+  assert.equal(finish, "weathered")
+  assert.deepEqual(previous?.forestHome, maps)
+  assert.equal(previous?.atmosphere?.fixedHour, undefined)
+  for (const path of Object.values(maps)) assert.ok(path.startsWith("/stage/") && existsSync(`public${path}`), path)
   const base = await SETS[id]()
   const saved = structuredClone(base)
   const alternate = await playedSet(base, original)
@@ -426,6 +433,12 @@ test("both endings at Thalbern’s home play the Astra cottage on the original l
   for (const ending of ["back-home", "preparing-for-the-city"]) {
     const staging = await STAGINGS[`the-midnight-summons/${ending}`]()
     const play = await builtPlay(base, staging, look, { tier: "balanced" })
+    // Travel and a long rest are already on the adventure clock when the cottage opens.
+    const { atmosphere } = parseSet(play.set)
+    assert.equal(atmosphere.spots?.length, 3)
+    const morning = evaluateStoryLighting(atmosphere, { clockSeconds: 8 * 3600 + 40 * 60 })
+    assert.equal(morning.phase, "day")
+    assert.equal(morning.isIdentity, true)
     assert.deepEqual(play.cards, [])
     assert.deepEqual(
       play.staging.cast?.map((c) => c.id),

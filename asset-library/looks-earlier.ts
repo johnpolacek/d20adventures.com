@@ -616,9 +616,70 @@ const NOTES_DEC_15: Record<string, string> = {
   "realm-of-myr/old-standing-stones": "A wooded slope, mossy outcrops and ferns along the far bank of the river",
 }
 
+const BEFORE_DEC_19: Record<string, Look> = {
+  "realm-of-myr/thalberns-forest-home": {
+    play: true,
+    buildId: "astra-6.3",
+    forestHome: {
+      canvas: "/stage/textures/sail-canvas.jpg",
+      woods: "/stage/textures/home-woods.webp",
+      moss: "/stage/standing-stones/mossy_rock_baseColor.jpg",
+      stone: "/stage/textures/stone-field.jpg",
+      relief: "/stage/textures/stone-field-normal.jpg",
+      oak: "/stage/textures/wood-hewn.jpg",
+      grain: "/stage/textures/wood-hewn-normal.jpg",
+      foliage: "/stage/valkarr-forest-trail/woodland.png",
+    },
+    params: {
+      isobox: "-14,-14,14,22",
+      isowhole: "1",
+      isoclear: "0,14,7;0.5,22,8;2,30,8",
+      isohaze: "0.85",
+      isolight: "1.02,0.14",
+      isosky: "bed5e9",
+      isolamps: "1.05,2.35,-2.51,1.35,1.5,ffac53",
+      paint: "0",
+      bloom: "off",
+      figenv: "0.44",
+      figrim: "ffe6bd,0.31",
+      isovignette: "0.22",
+    },
+    shots: { wide: { iso: "-31,21,26,40", isoat: "0,-3,1.8" }, play: { iso: "17,28,22,32", isoat: "0,-1,1.4" } },
+    atmosphere: {
+      sun: { direction: [0.31, 0.525, 0.88], color: "#ffdfb1", intensity: 4.15, shadow: { left: -18, right: 18, top: 18, bottom: -18, near: 10, far: 420 } },
+      hemisphere: { sky: "#cfdef4", ground: "#605238", intensity: 0.72 },
+      fog: { start: 13, density: 0.008, color: "#58736e" },
+      grade: "neutral",
+      wind: 0.33,
+    },
+    materials: {
+      grass: { base: "#324329", tip: "#808f43", backlight: 0.34 },
+      ground: { grass: "#354621", grassDark: "#23341e", moss: "#455730", dry: "#716039", dirt: "#493a29", litterAmount: 0.63, relief: 1.2 },
+    },
+    trees: {
+      files: "/stage/trees",
+      near: [0, 0],
+      rings: [12, 27],
+      thin: [48, 0.4],
+      girth: [0.72, 0.91],
+      taller: 1.05,
+      tint: { "*": "#c7c999", bark: "#bcae97" },
+      beyond: { count: 200, from: 40, to: 90, height: [14, 26], leaves: 0.25 },
+      bark: { roots: true, moss: "#52552d" },
+      hero: { "front-oak": "oak4" },
+      kinds: { oak: 0.28, ash: 0.2, aspen: 0.15, pine: 0.32, dead: 0.05 },
+    },
+  },
+}
+
+const NOTES_DEC_19: Record<string, string> = {
+  "realm-of-myr/thalberns-forest-home": "Morning light through the canopy after Thalbern’s long rest",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-19", BEFORE_DEC_19, NOTES_DEC_19],
   ["2026-12-15", BEFORE_DEC_15, NOTES_DEC_15],
   ["2026-12-14", BEFORE_DEC_14, NOTES_DEC_14],
   ["2026-12-12", BEFORE_DEC_12, NOTES_DEC_12],

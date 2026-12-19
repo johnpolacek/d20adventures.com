@@ -448,6 +448,8 @@ export const setSpecSchema = z
         spots,
         environment: num(0, 3).default(0.32),
         exposure: num(0.1, 4).default(STAGE_EXPOSURE),
+        // A scripted time cut already accounts for elapsed adventure time. Keep the authored sun and sky.
+        fixedHour: z.number().min(0).lt(24).optional(),
         // The paint pass's colour grade: warm umber shadows and parchment highlights, or neutral for moonlight.
         grade: z.enum(["warm", "neutral"]).default("warm"),
         // A look can override individual fields via its atmosphere. Positive temperature warms,

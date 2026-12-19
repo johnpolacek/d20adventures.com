@@ -98,8 +98,12 @@ export function applyLook(set: LookSet, look: Look | undefined, q: Record<string
   }
   for (const [name, change] of Object.entries(look?.materials ?? {})) if (set.materials?.[name]) Object.assign(set.materials[name], change)
   applySurfaces(set, look)
-  for (const [name, change] of Object.entries(look?.atmosphere ?? {}))
-    if (set.atmosphere) set.atmosphere[name] = typeof change === "object" ? { ...(set.atmosphere[name] as object), ...change } : change
+  if (set.atmosphere) {
+    for (const [name, change] of Object.entries(look?.atmosphere ?? {})) {
+      // Light lists replace the set's list. Only named properties like sun and fog merge.
+      set.atmosphere[name] = typeof change === "object" && !Array.isArray(change) ? { ...(set.atmosphere[name] as object), ...change } : change
+    }
+  }
 }
 
 // The look's changes to the set's parts by id: null leaves one out.

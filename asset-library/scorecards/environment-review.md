@@ -2,6 +2,19 @@
 
 Aim for **8/10 in every judged view** and a pass on each critical visual feature. The strongest playable build goes into the game. Record the [comparison and verification](../../.agents/skills/stage-dream-loop/SKILL.md#verify-the-build) separately from the visual target. Keep the last measured scores attached to the version that earned them.
 
+## Thalbern’s Forest Home, 19 December 2026
+
+[Back Home](/settings/realm-of-myr/assets?env=thalberns-forest-home&view=stage&scene=the-midnight-summons/back-home&look=current&shot=home) and [Preparing for the City](/settings/realm-of-myr/assets?env=thalberns-forest-home&view=stage&scene=the-midnight-summons/preparing-for-the-city&look=current&shot=woods) play Astra 6.3 with the weathered finish. The previous look is dated 2026-12-19. Both endings already include the overnight rest. Check them with the story clock advanced eight hours. A preview with a fresh clock hid the bug.
+
+| View and target | First pass | Second | Third | Fourth | Played |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Cottage](/stage-lab/forest-home-astra-6.3-target-home.png) | 6.7 | 7.2 | 7.2 | 7.6 | 7.2 |
+| [Woods](/stage-lab/forest-home-astra-6.3-target-woods.png) | 5.9 | 6.4 | 6.6 | 7.2 | 6.8 |
+
+The fourth pass scored higher in isolation but lost the blind comparison to the third. Broad pools of light washed out the steps and drew the eye down the path. Narrower patches won the fifth pass against the third. The ranger, door and lamp, gear, canopy layers, path and cottage all passed. Porch and ranger close-up were checked for continuity only. Next, crease the canvas pack, break up the paving joints and roughen the foreground bark.
+
+Both endings passed all four cameras on Balanced and High. The slowest view was the High porch in Preparing for the City at 34.7 fps. Peak cost was 161 draws and 1.67 million triangles. Thalbern measured 96 to 109 against a minimum of 45.
+
 ## Welcome to Kordavos story props, 18 December 2026
 
 [Six in-game views](kordavos-story-props.jpg) from the Balanced renderer. The padlock reveals the Oath Stone only if the shipment arrived. The journal appears when the shelf moves. Its open model shows the Key and the star. The auction case keeps its chain at the lectern and travels to Silverhand’s table. Joran lowers his empty hand when he gives up the Key.

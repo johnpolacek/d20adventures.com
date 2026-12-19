@@ -12,7 +12,7 @@ const grey = (v: number): Tint => [v, v, v]
 
 // Coordinates follow the authored cottage in world space. Keep the original
 // solids for navigation, and batch the visible joinery by finish.
-function build() {
+function build(weathered: boolean) {
   const rand = createRand(1697)
   const stone = new Surface(),
     oak = new Surface(),
@@ -22,7 +22,8 @@ function build() {
     cloth = new Surface()
   const surfaces = { stone, oak, metal, glass, leaf, cloth }
   function box(s: Surface, at: Vec3, size: Vec3, color: Tint, r = 0.012, roll = 0, yaw = 0) {
-    const g = r ? new RoundedBoxGeometry(...size, s === cloth ? 4 : 1, r) : new THREE.BoxGeometry(...size)
+    const segments = s === cloth ? 4 : weathered && s === stone ? 2 : 1
+    const g = r ? new RoundedBoxGeometry(...size, segments, r) : new THREE.BoxGeometry(...size)
     const { uv, position: p, normal: n } = g.attributes
     const du = rand(),
       dv = rand()
@@ -34,11 +35,13 @@ function build() {
       const upright = s === oak && size[1] <= size[0]
       uv.setXY(i, du + (upright ? v : u) * 0.7, dv + (upright ? u : v) * 0.7)
       if (s === glass) uv.setXY(i, 0.5 + at[0] * 0.075 + u * 0.21, 0.5 + v * 0.27)
+      // Keep the sail's long panel seams off the small canvas pockets.
+      if (weathered && s === cloth) uv.setXY(i, 0.46 + 0.17 * u + 0.024 * v, 0.52 + 0.64 * v)
       if (s === cloth && r > 0.04) {
         const x = p.getX(i),
           y = p.getY(i),
           z = p.getZ(i)
-        const sag = 0.033 * Math.max(0, 1 - 12 * x * x)
+        const sag = (weathered ? 0.054 : 0.033) * Math.max(0, 1 - 12 * x * x)
         p.setXYZ(i, x + 0.009 * sin(29 * y + 13 * z), y - sag, z + 0.013 * cos(27 * x + 3 * y) + 0.008 * sin(57 * y + 17 * x))
       }
       if (s === stone && r > 0) {
@@ -46,6 +49,12 @@ function build() {
           y = p.getY(i),
           z = p.getZ(i)
         p.setXYZ(i, x + 0.012 * sin(7 * y + du * 15 + z), y + 0.012 * sin(9 * x + dv * 18 + z), z + 0.012 * cos(8 * y + 6 * x + du * 17))
+        // Knock back corners on the exposed face, leaving the bed of each stone intact.
+        if (weathered && z > 0) {
+          const edge = Math.max(Math.abs(x) * 2 / size[0], Math.abs(y) * 2 / size[1])
+          const chip = 0.013 * (1 + sin(41 * x + 26 * y + dv * 9)) * edge ** 6
+          p.setZ(i, p.getZ(i) - chip)
+        }
       }
     }
     s.append(
@@ -181,7 +190,7 @@ function build() {
     while (edge < end) {
       const gap = end - edge,
         w = gap < 0.67 ? gap : rand(0.33, 0.59)
-      const tone = rand(0.63, 0.99)
+      const tone = weathered ? rand(0.76, 1.48) : rand(0.63, 0.99)
       box(stone, [edge + w * 0.5, -0.038 + rand(0, 0.011), z], [w - 0.024, 0.106, 0.381], [tone, tone * 0.92, tone * 0.72], 0.032, 0, rand(-0.047, 0.047))
       edge += w
     }
@@ -214,7 +223,9 @@ function build() {
       const x = side * (1.23 + i * 0.135)
       const z = rand(-2.36, -1.68)
       if (side > 0 && x < 2.02) continue
-      for (let j = 0; j < 6; j++) leaf.spray(0, [x, 0, z], 0.5, rand(0.21, 0.52), j * 2.4, 0.25, 1)
+      // Short growth at the ranger's mark. Draw the same random heights so the rest of the wood stays put.
+      const scale = weathered && Math.hypot(x + 2.1, z + 1.6) < 0.8 ? 0.17 : 1
+      for (let j = 0; j < 6; j++) leaf.spray(0, [x, 0, z], 0.5 * scale, rand(0.21, 0.52) * scale, j * 2.4, 0.25 * scale, 1)
     }
   }
   for (let i = 0; i < 1350; i++) {
@@ -270,6 +281,7 @@ function build() {
 }
 
 export async function dress(stage: Stage, maps: NonNullable<Look["forestHome"]>) {
+  const weathered = maps.finish === "weathered"
   const loader = new THREE.TextureLoader()
   const [rock, normal, wood, grain, atlas, moss, canvas, woods] = await Promise.all(
     [maps.stone, maps.relief, maps.oak, maps.grain, maps.foliage, maps.moss, maps.canvas, maps.woods].map((path) => loader.loadAsync(served(path)))
@@ -287,6 +299,14 @@ export async function dress(stage: Stage, maps: NonNullable<Look["forestHome"]>)
     cloth: new THREE.MeshStandardMaterial({ map: canvas, bumpMap: canvas, bumpScale: 0.002, color: 0xbcc1bd, roughness: 0.97 }),
     leaf: new THREE.MeshStandardMaterial({ map: atlas, color: 0xa0b37a, alphaTest: 0.46, side: THREE.DoubleSide }),
   }
+  if (weathered) {
+    materials.stone.color.set(0xc7d1de)
+    materials.stone.normalScale.setScalar(1.75)
+    materials.oak.color.set(0xe2ded9)
+    materials.oak.normalScale.setScalar(1.4)
+    materials.cloth.bumpScale = 0.009
+    materials.metal.color.set(0x514b42)
+  }
   // Darken the fabric in the folds without changing the shared canvas map.
   materials.cloth.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -303,10 +323,11 @@ export async function dress(stage: Stage, maps: NonNullable<Look["forestHome"]>)
   // coverage per face with the stone UVs, keeping the scale in metres.
   materials.stone.onBeforeCompile = (shader) => {
     shader.uniforms.lichen = { value: moss }
+    shader.uniforms.lichenTint = { value: weathered ? new THREE.Color(0.43, 0.48, 0.36) : new THREE.Color(0.44, 0.61, 0.28) }
     shader.vertexShader =
       "varying float courseHeight;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ncourseHeight = position.y;")
     shader.fragmentShader =
-      "uniform sampler2D lichen; varying float courseHeight;\n" +
+      "uniform sampler2D lichen; uniform vec3 lichenTint; varying float courseHeight;\n" +
       shader.fragmentShader.replace(
         "#include <map_fragment>",
         `
@@ -315,7 +336,7 @@ export async function dress(stage: Stage, maps: NonNullable<Look["forestHome"]>)
        float low=1.0-smoothstep(.12,2.5,courseHeight);
        float cover=smoothstep(.03,.19,patchColor.g-patchColor.b+.085*low);
        diffuseColor.rgb*=.84+.24*patchColor.g;
-       diffuseColor.rgb=mix(diffuseColor.rgb,patchColor*vec3(.44,.61,.28),cover*.77);
+       diffuseColor.rgb=mix(diffuseColor.rgb,patchColor*lichenTint,cover*.77);
     `
       )
   }
@@ -328,7 +349,7 @@ export async function dress(stage: Stage, maps: NonNullable<Look["forestHome"]>)
       ) &&
       m.name.startsWith("static:")
   )
-  const surfaces = build()
+  const surfaces = build(weathered)
   for (const key of Object.keys(surfaces) as (keyof typeof surfaces)[]) {
     const geometry = surfaces[key].finish()
     const tint = geometry.getAttribute("tint")

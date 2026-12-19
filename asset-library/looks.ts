@@ -8,7 +8,7 @@
 
 import { interiorLighting, type RoomLights } from "@d20/stage/interior-lighting"
 import type { CrowdFigures } from "@d20/stage/figures/crowd-figures"
-import type { MaterialSpec } from "@d20/stage/spec/set"
+import type { MaterialSpec, SetSpecInput } from "@d20/stage/spec/set"
 import { finishes } from "./alternatives/mansion"
 import { harvestSquare } from "./alternatives/harvest-square"
 import inn from "./alternatives/dragonbone-inn-codex.json"
@@ -35,7 +35,7 @@ export interface Look {
   harvestSquare?: Record<string, MaterialSpec>
   silverSerpent?: boolean
   kordavosDocks?: { granite: string }
-  forestHome?: { canvas: string; woods: string; moss: string; stone: string; relief: string; oak: string; grain: string; foliage: string }
+  forestHome?: { finish?: "weathered"; canvas: string; woods: string; moss: string; stone: string; relief: string; oak: string; grain: string; foliage: string }
   standingStones?: { distance?: string; foliage: string; granite: string; grain: string }
   valkarr?: { soil: string; soilNormal: string; duff: string; foliage: string; distance: string; granite: string; grain: string }
   params: Record<string, string>
@@ -65,7 +65,7 @@ export interface Look {
   // Changes to this set's own parts by id, for this view alone: null leaves one out.
   edit?: Record<string, Record<string, unknown> | null>
   // Changes to the set's atmosphere, for this view alone: its sky's colours, its haze, its light from all round.
-  atmosphere?: Record<string, Record<string, unknown> | number | string>
+  atmosphere?: Record<string, Record<string, unknown> | number | string | NonNullable<SetSpecInput["atmosphere"]["spots"]>>
   // Indexed like the set's rooms. Use interiorLighting(), a point-only array or null to keep the room.
   roomLights?: (RoomLights | null)[]
   // Modelled trees stood where the set's own are built (trees.ts).
@@ -858,6 +858,7 @@ export const LOOKS: Record<string, Look> = {
     play: true,
     buildId: "astra-6.3",
     forestHome: {
+      finish: "weathered",
       canvas: "/stage/textures/sail-canvas.jpg",
       woods: "/stage/textures/home-woods.webp",
       moss: "/stage/standing-stones/mossy_rock_baseColor.jpg",
@@ -871,38 +872,52 @@ export const LOOKS: Record<string, Look> = {
       isobox: "-14,-14,14,22",
       isowhole: "1",
       isoclear: "0,14,7;0.5,22,8;2,30,8",
-      isohaze: "0.85",
-      isolight: "1.02,0.14",
+      isohaze: "1",
+      isosoft: "3",
+      isolight: "1.08,0.18",
       isosky: "bed5e9",
-      isolamps: "1.05,2.35,-2.51,1.35,1.5,ffac53",
+      isolamps: "1.05,2.35,-2.51,2.05,1.65,ffad56",
       paint: "0",
-      bloom: "off",
-      figenv: "0.44",
-      figrim: "ffe6bd,0.31",
+      bloom: "on",
+      figenv: "0.25",
+      figrim: "ffdfa9,0.12",
       isovignette: "0.22",
     },
+    tint: { thalbern: "#eee6dd" },
     shots: { wide: { iso: "-31,21,26,40", isoat: "0,-3,1.8" }, play: { iso: "17,28,22,32", isoat: "0,-1,1.4" } },
     atmosphere: {
-      sun: { direction: [0.31, 0.525, 0.88], color: "#ffdfb1", intensity: 4.15, shadow: { left: -18, right: 18, top: 18, bottom: -18, near: 10, far: 420 } },
-      hemisphere: { sky: "#cfdef4", ground: "#605238", intensity: 0.72 },
-      fog: { start: 13, density: 0.008, color: "#58736e" },
+      // Both endings already show the morning after the long rest.
+      fixedHour: 8,
+      sun: { direction: [0.39, 0.49, 0.88], color: "#ffd395", intensity: 5.6, shadow: { left: -18, right: 18, top: 18, bottom: -18, near: 10, far: 420 } },
+      // Sun through gaps in the canopy at the threshold, the bend and the clearing.
+      // Keep all three parallel to the sun. Its shadow map already covers the path.
+      spots: [
+        { at: [3.8, 4.9, 7.1], target: [-0.1, 0, -1.7], color: "#ffcb81", angle: 3.6, intensity: 6, distance: 24, decay: 0, castShadow: false },
+        { at: [4.45, 4.9, 14.9], target: [0.55, 0, 6.1], color: "#ffcf88", angle: 4.8, intensity: 7, distance: 24, decay: 0, castShadow: false },
+        { at: [-2.8, 4.9, 13.4], target: [-6.7, 0, 4.6], color: "#ffcf88", angle: 7, intensity: 6, distance: 24, decay: 0, castShadow: false },
+      ],
+      hemisphere: { sky: "#c6e1ff", ground: "#796246", intensity: 1.04 },
+      fog: { start: 13, density: 0.014, color: "#678e91" },
+      post: { hud: 0.16, bloomThreshold: 1.2, bloomStrength: 0.09, saturation: 0.98 },
       grade: "neutral",
       wind: 0.33,
     },
     materials: {
+      stone: { a: "#47463c", b: "#6b7069", moss: "#283820", mossLight: "#576130", mossAmount: 0.45, lichenAmount: 0.95, relief: 0.18, scale: 1.7 },
       grass: { base: "#324329", tip: "#808f43", backlight: 0.34 },
       ground: { grass: "#354621", grassDark: "#23341e", moss: "#455730", dry: "#716039", dirt: "#493a29", litterAmount: 0.63, relief: 1.2 },
     },
     trees: {
       files: "/stage/trees",
       near: [0, 0],
-      rings: [12, 27],
+      rings: [16, 27],
       thin: [48, 0.4],
       girth: [0.72, 0.91],
       taller: 1.05,
       tint: { "*": "#c7c999", bark: "#bcae97" },
       beyond: { count: 200, from: 40, to: 90, height: [14, 26], leaves: 0.25 },
-      bark: { roots: true, moss: "#52552d" },
+      under: { count: 80, from: 15, to: 40, shapes: { sapling1: 0.5, pine4: 0.4, dead2: 0.1 }, height: [3, 8] },
+      bark: { roots: true, moss: "#454e28", stubs: 2 },
       hero: { "front-oak": "oak4" },
       kinds: { oak: 0.28, ash: 0.2, aspen: 0.15, pine: 0.32, dead: 0.05 },
     },
