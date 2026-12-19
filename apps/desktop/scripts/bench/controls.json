@@ -1060,9 +1060,6 @@
       {
         "check": "cast",
         "spell": "plane-shift",
-        "components": [
-          0
-        ],
         "targets": [
           "bench-bard-l20",
           "scarface-alaric"
@@ -1072,9 +1069,6 @@
       {
         "check": "cast",
         "spell": "plane-shift",
-        "components": [
-          0
-        ],
         "targets": [
           "bench-bard-l20",
           "scarface-alaric"
@@ -1085,9 +1079,6 @@
     "wrongLast": {
       "check": "cast",
       "spell": "plane-shift",
-      "components": [
-        0
-      ],
       "targets": [
         "bench-bard-l20",
         "scarface-alaric"
@@ -1348,6 +1339,10 @@
     "wrongLast": {
       "met": false
     }
+  },
+  "gate-register-by-description": {
+    "passSteps": [{ "met": true, "condition": 1 }],
+    "wrongLast": { "met": false }
   },
   "spire-ninth-spent": {
     "passSteps": [

@@ -1,4 +1,4 @@
-import { deadContinuesLimit, planFailures, type PlanRun } from "@d20/bench"
+import { deadContinuesLimit, planFailures, repeatsWorldCheck, type PlanRun } from "@d20/bench"
 import { encounterTitle, named, nameOf, planCase, suite } from "@/lib/details"
 
 export function failures(run: PlanRun, plan: string): string[] {
@@ -68,7 +68,7 @@ export function Faults({ run }: { run: PlanRun }) {
           <dd>{run.pcLineHijacks}, dropped by the game before the player saw them. Counted, not failed.</dd>
         </div>
       )}
-      {run.rulingFaults?.filter((f) => f.kind !== "world-fault" || !run.worldFaults.length).map((f, i) => (
+      {run.rulingFaults?.filter((f) => !repeatsWorldCheck(f, run.worldFaults)).map((f, i) => (
         <div key={i} className="is-bad">
           <dt>Ruling Fault</dt>
           <dd>{f.turn > 0 && `Turn ${f.turn} in ${encounterTitle(f.encounterId)}. `}{named(f.detail)}</dd>

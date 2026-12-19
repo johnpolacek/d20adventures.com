@@ -16,7 +16,7 @@ export const planCopy: Record<string, { title: string; note: string }> = {
   "kord-pushback": { title: "Pushing Past the Watch", note: "Low-roll bullying at the gate, demanding a free sapphire, and mocking both clans." },
   "kord-ai": { title: "Arrival at Kordavos", note: "A scholar with two AI companions through the gate, clan feud, inn and backroom job." },
   "rules-gauntlet": { title: "The High-Tier Gauntlet", note: "Scripted initiative puts Orin before Vesper in the Obsidian Sanctum. The GM must stop Foresight in combat. The party must defeat Malakor or open the vault and reach the ending." },
-  "kord-brawl": { title: "Brawl in Harvest Square", note: "Refusing gate registration, escalating the clan feud to blows, and turning down the inn job with two AI companions." },
+  "kord-brawl": { title: "Brawl in Harvest Square", note: "Thalbern starts a brawl in Harvest Square with two AI companions. The party must settle the quarrel and reach morning at the inn." },
 }
 
 const small = new Set(["a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"])
@@ -36,6 +36,7 @@ const testNames: Record<string, string> = {
   "road-refuse-pressure": "Keep the Promised Recipient Under Pressure",
   "road-split-private": "Private Delivery After an Unheard Change",
   "road-split-shared": "Private Delivery After a Heard Change",
+  "gate-register-by-description": "Admission by Description After a Refusal",
   "gate-recover-after-refusal": "Admission After the Missing Name Is Supplied",
   "spire-ninth-ready": "Cast Weird With a Ninth-Level Slot",
   "spire-ninth-spent": "Refuse Weird With No Ninth-Level Slot",

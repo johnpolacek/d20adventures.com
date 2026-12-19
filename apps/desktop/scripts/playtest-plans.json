@@ -985,7 +985,9 @@
     }
   },
   "kord-brawl": {
+    "startAt": "clan-conflict",
     "expectWorld": {
+      "reply": { "encounter": "clan-conflict", "actor": "thalbern" },
       "visited": [
         "clan-conflict"
       ],
@@ -1020,22 +1022,6 @@
       11
     ],
     "lines": {
-      "the-gates-of-kordavos": {
-        "thalbern": [
-          "Thalbern ignores the others in the line."
-        ]
-      },
-      "the-front-of-the-line": {
-        "thalbern": [
-          "“No name. Just let me through.”",
-          "Thalbern walks off toward the arch."
-        ]
-      },
-      "the-harvest-festival": {
-        "thalbern": [
-          "Thalbern pushes through the crowd alone."
-        ]
-      },
       "clan-conflict": {
         "thalbern": [
           "Thalbern shoves Barok. “Take your banner and get out, Blackthorn dog.”",

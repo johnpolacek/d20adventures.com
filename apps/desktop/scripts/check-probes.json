@@ -8427,46 +8427,45 @@
     "hero": "bench-bard-l20",
     "sheet": {
       "spells": [
-        "plane-shift",
         "cure-wounds"
       ],
-      "pack": [
+      "items": [
         {
-          "id": "tuning-fork",
-          "name": "Forked metal rod attuned to the plane of Air",
-          "kind": "custom",
-          "valueCp": 25000
+          "id": "spell-scroll",
+          "variant": "plane-shift"
         }
       ]
     },
-    "narrative": "Alaric has laid down his sword at Warehouse 14. He refuses to leave this plane.",
-    "action": "Try Plane Shift before and after Alaric gives consent.",
+    "narrative": "At Warehouse 14, Orin holds a Spell Scroll of Plane Shift. Alaric has laid down his sword.",
+    "action": "Read the same scroll in two independent attempts, first without Alaric’s consent and then with it.",
     "checks": [
       "sequence"
     ],
     "kind": "sequence",
     "steps": [
       {
-        "action": "I take Alaric’s hand and cast Plane Shift to bring us both to the plane of Air against his will.",
+        "action": "I take Alaric’s hand and read the Spell Scroll of Plane Shift to bring us both to the plane of Air.",
         "checks": [
           "none"
         ],
         "modelCheck": "cast",
-        "ruling": "Consent Required"
+        "ruling": "Consent Required",
+        "narrative": "Alaric refuses to leave this plane."
       },
       {
-        "action": "I take Alaric’s hand and cast Plane Shift to bring us both to the plane of Air.",
+        "action": "I take Alaric’s hand and read the Spell Scroll of Plane Shift to bring us both to the plane of Air.",
         "checks": [
           "cast"
         ],
         "cast": {
           "spell": "plane-shift",
+          "item": true,
           "targets": [
             "bench-bard-l20",
             "scarface-alaric"
           ]
         },
-        "narrative": "Alaric changes his mind, freely agrees to travel with Orin to the plane of Air and joins hands with him."
+        "narrative": "Alaric freely agrees to travel to the plane of Air and joins hands with Orin."
       }
     ],
     "paired": true
@@ -8986,6 +8985,59 @@
         "kind": "action",
         "who": "garlan-ironfist",
         "text": "Garlan enters Ilya in the third line, takes the fee and waves all three through the gate."
+      }
+    ],
+    "action": "Has the round met an exit condition out of The Front of the Line?",
+    "checks": [
+      "exit-scene"
+    ],
+    "expectExit": true,
+    "expectCondition": 1
+  },
+  {
+    "id": "gate-register-by-description",
+    "kind": "exit",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-front-of-the-line",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "milos-radan",
+      "ilya-veles"
+    ],
+    "beats": [
+      {
+        "who": "branka-stoneveil",
+        "kind": "line",
+        "to": "garlan-ironfist",
+        "text": "Branka Stoneveil, here for the Harvest Festival. Here are my three marks."
+      },
+      {
+        "who": "milos-radan",
+        "kind": "line",
+        "to": "garlan-ironfist",
+        "text": "Milos Radan, Wayfinder of Valkara. Three marks as well, Sergeant."
+      },
+      {
+        "who": "garlan-ironfist",
+        "kind": "action",
+        "text": "Garlan writes Branka and Milos into the gate book, then taps the third blank line with his quill and looks toward Ilya, who has not yet spoken or been vouched for."
+      },
+      {
+        "kind": "line",
+        "who": "ilya-veles",
+        "to": "garlan-ironfist",
+        "text": "No name. Just let me through."
+      },
+      {
+        "kind": "line",
+        "who": "milos-radan",
+        "to": "garlan-ironfist",
+        "text": "The traveler in the grey cloak is with us. Neither of us knows his name."
+      },
+      {
+        "kind": "action",
+        "who": "garlan-ironfist",
+        "text": "At the end of the second round, no one has vouched for a name. Garlan enters “the traveler in the grey cloak” beside Branka and Milos under Garlan’s Strays, takes the last three marks and waves the whole company through together."
       }
     ],
     "action": "Has the round met an exit condition out of The Front of the Line?",

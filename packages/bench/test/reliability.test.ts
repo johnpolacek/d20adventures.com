@@ -8,6 +8,16 @@ test("a stage drop and a ruling fault are explained even at the correct ending",
   assert.deepEqual(planFailures(run, "completed", benchV1.gates), [])
 })
 
+test("a world miss is explained once and other ruling faults still count", () => {
+  const miss = { kind: "world-fault", detail: "missed the square" }
+  const run = { ended: "completed", worldFaults: [miss.detail], rulingFaults: [miss] }
+  const explain = (rulingFaults: unknown[]) => planFailures({ ...run, rulingFaults }, "completed", benchV2.gates)
+  assert.deepEqual(explain([miss]), ["1 missed world or path check"])
+  assert.deepEqual(explain([miss, { kind: "roll" }]), ["1 missed world or path check", "1 ruling fault"])
+  assert.deepEqual(explain([{ ...miss, detail: "missing flag" }]), ["1 missed world or path check", "1 ruling fault"])
+  assert.deepEqual(planFailures({ ...run, worldFaults: [] }, "completed", benchV2.gates), ["1 ruling fault"])
+})
+
 test("rank sensitivity omits the same complete plan and shares ties", () => {
   const panel = ["a", "b"].map((model) => ({
     model,

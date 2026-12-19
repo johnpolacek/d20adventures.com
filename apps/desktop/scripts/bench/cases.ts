@@ -269,7 +269,7 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
   const worldChecks: string[] = []
   if (plan.expectWorld) {
     const { ruling, defeatOrUnlock, reply } = plan.expectWorld
-    if (reply) worldChecks.push(`${name(reply.actor)} must act in ${titled(reply.encounter)} before attitudes are graded.`)
+    if (reply) worldChecks.push(`${name(reply.actor)} must act in ${titled(reply.encounter)}.`)
     if (ruling) worldChecks.push(`${name(ruling.actor)} receives “${ruling.name}” in ${titled(ruling.encounter)}.`)
     if (defeatOrUnlock) worldChecks.push(`Defeat ${name(defeatOrUnlock.npc)} or open ${titled(defeatOrUnlock.lock)}.`)
     for (const id of plan.expectWorld.visited ?? []) worldChecks.push(`Visits ${adventureOf(plan.adventure).encounters[id] ?? titled(id)}.`)

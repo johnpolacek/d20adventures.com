@@ -102,6 +102,18 @@ test("a paired control still gets its second answer after two malformed replies"
   assert.equal(replies.length, 0)
 })
 
+test("the brawl opens on the confrontation and requires Thalbern's move and the clan outcome", async () => {
+  const { loadRecordSuite } = await import("../eval-suites")
+  const plan = loadRecordSuite<{ startAt: string; lines: Record<string, Record<string, string[]>>; expectWorld: import("../eval-reliability").ExpectWorld }>("playtest-plans.json", "bench-v2")["kord-brawl"]
+  assert.equal(plan.startAt, "clan-conflict")
+  assert.match(plan.lines[plan.startAt].thalbern[0], /shoves Barok/)
+  const world = { flags: { "clanConflict.outcome": "watch-intervened" } }
+  const scene = (character: string) => [{ encounterId: plan.startAt, story: [{ kind: "reply", character }] }] as never
+  assert.deepEqual(checkExpectWorld(world, plan.expectWorld, scene("thalbern")), [])
+  assert.deepEqual(checkExpectWorld(world, plan.expectWorld, scene("milos-radan")), ["missing scripted reply by thalbern in clan-conflict"])
+  assert.equal(checkExpectWorld({}, plan.expectWorld, scene("thalbern")).length, 1)
+})
+
 test("the clan leaders are graded only after Branka's scripted challenge", async () => {
   const { loadRecordSuite } = await import("../eval-suites")
   const plans = loadRecordSuite<{ spotlight?: string; expectWorld: import("../eval-reliability").ExpectWorld }>("playtest-plans.json", "bench-v2")

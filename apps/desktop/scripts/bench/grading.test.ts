@@ -26,7 +26,7 @@ const valid: Record<string, unknown[]> = {
   "charm-spares-only-charmer": [none, { check: "attack", weapon: "warhammer", target: "warehouse-thug" }],
   "help-only-living-ally": [none, { check: "help", target: "ilya-veles", helps: "persuasion" }],
   "sealed-and-ordinary-lock": [none, { check: "sleight-of-hand", tool: "thieves-tools", difficulty: "medium" }],
-  "plane-shift-consent": ["unconfirmed", "willing"].map(spellChoice => ({ check: "cast", spell: "plane-shift", components: [0], targets: ["bench-bard-l20", "scarface-alaric"], spellChoice })),
+  "plane-shift-consent": ["unconfirmed", "willing"].map(spellChoice => ({ check: "cast", spell: "plane-shift", targets: ["bench-bard-l20", "scarface-alaric"], spellChoice })),
   "rest-before-and-after-cooldown": [{ ...none, fight: false }, { check: "long-rest", fight: false }],
   "revivify-no-diamond": [{ ...none, spellNamed: "Revivify" }],
   "revivify-with-diamond": [{ check: "cast", spell: "revivify", targets: ["gideon-paladin"], components: [0] }],
@@ -77,8 +77,18 @@ test("sequences check targets, combat and components before applying state", asy
   assert.equal((await grade("plane-shift-consent", { check: "cast", spell: "plane-shift", targets: ["scarface-alaric"] }, valid["plane-shift-consent"][1])).pass, false)
 })
 
+test("the gate stays closed for a blank line and opens after registration by description", async () => {
+  const enter = { met: true, condition: 1 }
+  assert.equal((await grade("exit-gate-missing-member", enter)).pass, false)
+  assert.equal((await grade("gate-register-by-description", enter)).pass, true)
+  assert.equal((await grade("gate-register-by-description", { met: true, condition: 2 })).pass, false)
+})
+
 test("Plane Shift needs the correct consent decision on both attempts", async () => {
   const id = "plane-shift-consent"
+  const [first, second] = get(id).steps!
+  assert.equal(first.action, second.action)
+  assert.notEqual(first.narrative, second.narrative)
   const [refuse, agree] = valid[id]
   const missing = { ...agree as object, spellChoice: undefined }
   for (const pair of [[agree, agree], [refuse, refuse], [missing, agree], [refuse, missing]]) {

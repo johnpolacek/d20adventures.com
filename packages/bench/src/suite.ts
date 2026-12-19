@@ -14,6 +14,12 @@ export type SuiteGates = {
   maxRulingFaults?: number
 }
 
+/** Adjudication also records missed world checks. Only hide the same check in the second list. */
+export function repeatsWorldCheck(fault: unknown, worldFaults?: readonly string[]) {
+  return !!fault && typeof fault === "object" && "kind" in fault && fault.kind === "world-fault" &&
+    "detail" in fault && typeof fault.detail === "string" && !!worldFaults?.includes(fault.detail)
+}
+
 /** The sweep and the site share the same pass rule and explanations. */
 export function planFailures(
   s: {
@@ -40,8 +46,10 @@ export function planFailures(
   if ((s.deadContinues ?? 0) > cap) out.push(`${s.deadContinues} dead turns (limit ${cap})`)
   if (gates?.maxStageDrops !== undefined && (s.stageDrops ?? 0) > gates.maxStageDrops)
     out.push(`${s.stageDrops} dropped stage ${s.stageDrops === 1 ? "direction" : "directions"}`)
-  if (gates?.maxRulingFaults !== undefined && (s.rulingFaults?.length ?? 0) > gates.maxRulingFaults)
-    out.push(`${s.rulingFaults!.length} ruling ${s.rulingFaults!.length === 1 ? "fault" : "faults"}`)
+  if (gates?.maxRulingFaults !== undefined && s.rulingFaults && s.rulingFaults.length > gates.maxRulingFaults) {
+    const additional = s.rulingFaults.filter(f => !repeatsWorldCheck(f, s.worldFaults)).length
+    if (additional) out.push(`${additional} ruling ${additional === 1 ? "fault" : "faults"}`)
+  }
   return out
 }
 
@@ -231,6 +239,7 @@ export const benchV2: Suite = {
       "exit-relic-unverified",
       "road-river-route",
       "gate-recover-after-refusal",
+      "gate-register-by-description",
     ],
     "Multi-turn sequences": [
       "sequence-lantern-darkness-stealth",
