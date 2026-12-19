@@ -32,7 +32,7 @@ Open the original post. Verify the date, handle, request, response context and p
 
 ## Deliver
 
-Put the best action first. For each lead give the permalink, who asked, why it fits, a reply in John's voice and any existing media to attach. Answer a question directly. Only include D20 when it helps or promotion is invited. Disclose authorship when recommending it. Verify product claims, destination links and any promised asset. Distinguish the free browser solo demo from desktop hosting. Never invent personal experience or imply a planned feature works.
+Put the best action first. For each lead give the permalink, who asked, why it fits, a reply in John's voice and, when showing D20 work, a verified link to a relevant Asset Library page or `/updates` post instead of an image attachment. Answer a question directly. Only include D20 or a link when it helps or promotion is invited. Disclose authorship when recommending it. Verify product claims, destination links and any promised asset. Distinguish the free browser solo demo from desktop hosting. Never invent personal experience or imply a planned feature works.
 
 If Reddit is in scope, include at most one ready-to-paste creator contribution with its destination and rules source. Use the space for a real question instead if promotion isn't welcome. Report missing access and return fewer leads when necessary.
 

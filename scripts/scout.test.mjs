@@ -53,11 +53,21 @@ test("prior suggestions, skips and confirmed replies use distinct cooldowns", ()
   assert.equal(parseRun(log([lead]), [{ ...prior, time: now - 16 * day }], now).leads.length, 0)
 })
 
-test("recent update context includes credited creators and omits later articles", () => {
+test("reply drafts count URLs as 23 characters on X", () => {
+  const assetUrl = "https://d20adventures.com/settings/realm-of-myr/assets?spell=fireball&view=combat&scene=stones"
+  const fits = `${"a".repeat(220)} ${assetUrl}`
+  const tooLong = `${"a".repeat(226)} ${assetUrl}`
+  assert.equal(parseRun(log([{ ...lead, draft: fits }]), [], now).leads.length, 1)
+  assert.equal(parseRun(log([{ ...lead, draft: tooLong }]), [], now).leads.length, 0)
+})
+
+test("recent update context includes credited creators, verified links and omits later articles", () => {
   const updates = recentUpdates(now)
   assert.equal(updates.length, 2)
   assert.ok(updates.every(update => update.date <= "2026-12-19"))
   assert.ok(updates[0].credits.some(([handle]) => handle === "@MengTo"))
+  assert.ok(updates[0].links.includes("https://d20adventures.com/updates/update-12-19-2026"))
+  assert.ok(updates[0].links.includes("https://d20adventures.com/settings/realm-of-myr/assets?spell=fireball&view=combat&scene=stones"))
 })
 
 test("done closes one pick and triggers exactly one fresh search, even on the same day", t => {

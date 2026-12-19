@@ -13,6 +13,7 @@ const chicago = time => new Date(time).toLocaleDateString("en-CA", { timeZone: "
 const lines = raw => raw.trim().split("\n").filter(Boolean).map(line => JSON.parse(line))
 const post = /^https:\/\/x\.com\/(\w{1,15})\/status\/(\d{18,20})$/
 const clean = text => typeof text === "string" ? text.replace(/[\x00-\x1f\x7f]/g, " ").trim() : ""
+const xLength = text => text.replace(/https?:\/\/\S+/g, "x".repeat(23)).length
 
 function exclusions(events, now) {
   const ids = new Set()
@@ -65,7 +66,7 @@ export function parseRun(raw, events, now) {
     if (created > now || now - created > (reply ? 3 : 14) * day) continue
     const why = clean(item.why)
     const draft = reply ? clean(item.draft) : ""
-    if (!why || (reply && (!draft || draft.length >= 250))) continue
+    if (!why || (reply && (!draft || xLength(draft) >= 250))) continue
     if (leads.filter(l => l.kind === kind).length >= (reply ? 3 : 2)) continue
     leads.push({ kind, name, url, created, followers, likes, replies, why, draft })
     handles.add(handle)
@@ -80,12 +81,19 @@ export function recentUpdates(now) {
   const updates = []
   for (const name of fs.readdirSync(dir)) {
     if (!/^update-\d\d-\d\d-\d{4}\.md$/.test(name)) continue
-    const front = fs.readFileSync(path.join(dir, name), "utf8").split("---")[1] ?? ""
+    const raw = fs.readFileSync(path.join(dir, name), "utf8")
+    const [, front = "", ...rest] = raw.split("---")
     const date = front.match(/^date: (\d{4}-\d\d-\d\d)$/m)?.[1]
     if (!date || date > chicago(now) || /^draft: true/m.test(front)) continue
-    const credits = items.filter(({ credit }) => credit.handle && credit.creditedInUpdates.includes(name.slice(0, -3)))
+    const slug = name.slice(0, -3)
+    const credits = items.filter(({ credit }) => credit.handle && credit.creditedInUpdates.includes(slug))
       .map(item => [item.credit.handle, item.name])
-    updates.push({ date, description: front.match(/^description: (.*)/m)?.[1], credits })
+    const body = rest.join("---").trim()
+    const tail = body.split(/\n\n+/).at(-1) ?? ""
+    const extract = text => (text.match(/https:\/\/(?:d20adventures\.com\/[^\s)"'>]+|d20bench\.com(?:\/[^\s)"'>]*)?)/g) ?? [])
+      .map(u => u.replace(/[.,;:!?]+$/, ""))
+    const links = [...new Set([`https://d20adventures.com/updates/${slug}`, ...extract(tail), ...extract(body)])].slice(0, 8)
+    updates.push({ date, description: front.match(/^description: (.*)/m)?.[1], links, credits })
   }
   return updates.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2)
 }
