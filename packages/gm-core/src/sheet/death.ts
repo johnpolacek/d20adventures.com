@@ -36,6 +36,7 @@ type Mortal = {
   healthPercent?: number
   dead?: true
   fled?: true
+  retreatOnDefeat?: true
   conditions?: readonly ConditionEntry[]
   turnEffects?: readonly TurnEffect[]
   spellEffects?: readonly SpellEffect[]
@@ -146,6 +147,10 @@ export function withDamage<T extends Mortal>(character: T, amount: number, optio
   }
   // A spell that wards against death (Death Ward): the first time they would drop to 0, they drop to 1, and it ends.
   const warded = current > 0 ? withDeathWardSpent(character) : undefined
+  // An escort can carry a defeated NPC out of this encounter. Spend a real Death Ward first, if present.
+  if (character.type === "npc" && character.retreatOnDefeat) {
+    return { character: { ...at(warded?.character ?? character, 1), fled: true }, fate: warded ? "warded" : undefined }
+  }
   if (warded) return { character: at(warded.character, 1), fate: "warded" }
   if (character.type !== "pc") return regenerationOf(character)?.diesAtTurnStart ? { character: at(character, 0) } : { character: killed(character), fate: "dies" }
   if (current > 0) {

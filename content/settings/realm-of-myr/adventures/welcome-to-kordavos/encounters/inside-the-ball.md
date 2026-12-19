@@ -38,6 +38,22 @@ hotspots:
     at: [0.0, -4.0]
     radius: 2.2
     height: 1.8
+loot:
+  - on: enter
+    copper: 20000
+    when: { flag: { id: "job.fee", equals: "accepted" } }
+  - on: enter
+    copper: 30000
+    when: { flag: { id: "job.fee", equals: "raised" } }
+variants:
+  - when:
+      flag: { id: "job.fee", equals: "accepted" }
+    intro: |
+      At a curtained window Eamon takes a quiet account of the search. He wears a black thorn on his collar. “Beric and I serve this house. Two hundred gold, as promised.” He slips a heavy purse into the company’s keeping.
+  - when:
+      flag: { id: "job.fee", equals: "raised" }
+    intro: |
+      Eamon draws the company behind a curtain to hear what came of the search. He wears a black thorn on his collar. “Beric said you'd hold me to three hundred. We both serve House Blackthorn.” He counts out three purses.
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726605687900"
 ---
 
@@ -54,6 +70,8 @@ If the characters listen or pass a perception check, they can hear whispers amon
 From behind elaborate masks, a few guests murmur in hushed tones, expressing quiet disapproval of the Blackthorns’ extravagance. "All this, while many in the city can barely afford bread," one voice whispers, her tone sharp with judgment. Another adds, "They’ve forgotten their roots... forsaking the people for Asterian opulence."
 
 Yet, not all share this sentiment. Other guests admire the Blackthorns' ambition and speak of their "forward-thinking" ways. "They know how to seize opportunity," says a man in a richly embroidered cloak. "In times like these, it’s visionaries like him who will secure the future of Kordavos."
+
+**The fee.** Eamon pays once for the company's report on the search, including a failed delivery upriver. No payment on a declined job. If asked, he has now seen Thaddeus's private order for Warehouse 14. He admits the main book misled him. Silverhand's theft from the *Star* was real. He knows nothing of the culprit. He slips away to join the household.
 
 **One round of mingling.** The party has one round to take in the hall, try the wine and listen to the guests. At the end of that round, a woman in a golden mask notices them and makes her way over through the crowd. That is Lady Astrid, and the next scene opens as she reaches them. Take the transition then, whatever the heroes are doing. The guests here are unnamed and speak no more than the lines above.
 

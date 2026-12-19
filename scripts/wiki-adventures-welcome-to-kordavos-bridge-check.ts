@@ -2,10 +2,12 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { activeHotspots, castHotspots, modeOf } from "@d20/gm-core/sheet/encounter-mode"
 import { applyHaggleRoll, basePriceCpOf, buyItem, merchantProblems, merchantView, sellItem } from "@d20/gm-core/sheet/merchants"
-import { emptyPartyPack } from "@d20/gm-core/sheet/party-pack"
+import { withDamage } from "@d20/gm-core/sheet/death"
+import { giveLoot } from "@d20/gm-core/sheet/loot"
+import { carriesIlmarin, emptyPartyPack } from "@d20/gm-core/sheet/party-pack"
 import { authoredStory } from "@d20/gm-core/story/authored"
 import { cleanStory } from "@d20/gm-core/story/clean"
-import { activeVariants, type WorldState } from "@d20/gm-core/story/world-state"
+import { activeVariants, evaluateCondition, type WorldState } from "@d20/gm-core/story/world-state"
 import { buildLocalWikiTurnCharacters, isLocalWikiAdventure, isLocalWikiFinalEncounter, loadLocalWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 import type { TurnCharacter } from "@/types/adventure"
 
@@ -29,10 +31,10 @@ function main() {
   // Reasons a created hero may have come to Kordavos, offered in the hero creator.
   assert.equal(artifacts.manifest.heroHooks?.length, 9)
   assert.match(artifacts.manifest.heroHooks?.[0] ?? "", /^Bringing an offering to the Church of Valkara/)
-  assert.equal(Object.keys(artifacts.encounters).length, 51)
+  assert.equal(Object.keys(artifacts.encounters).length, 52)
   assert.equal(Object.keys(artifacts.characterSheets.npcs).length, 55)
   assert.equal(Object.keys(artifacts.characterSheets.premadeCharacters).length, 9)
-  assert.equal(artifacts.graph.encounterTransitions.length, 78)
+  assert.equal(artifacts.graph.encounterTransitions.length, 77)
   // The heroes wait in the line, then meet Garlan at its front, then enter the festival. Caught anywhere in the
   // mansion's rooms, or back in the hall, they are taken to the ballroom for the speech.
   for (const [from, to] of [
@@ -83,9 +85,17 @@ function main() {
     assert.ok(!hunt.cast.some((c) => c.id === "covenant-assassin"))
     assert.match(hunt.text, /Eamon begins to unravel the seal.*The grate grinds open/)
   }
-  // The confrontation is played, and the party's choice leads to one of three endings.
+  // The confrontation is played, and the party's choice leads to one of four endings.
   assert.equal(isLocalWikiFinalEncounter(artifacts, "final-confrontation"), false)
-  for (const ending of ["the-new-dawn", "vengeance-of-the-blackthorn", "the-dust-settles"]) assert.equal(isLocalWikiFinalEncounter(artifacts, ending), true)
+  const endings = ["the-new-dawn", "vengeance-of-the-blackthorn", "the-dust-settles", "the-fugitives"]
+  const choices = artifacts.encounters["final-confrontation"].transitions
+  assert.deepEqual(choices.map(c => c.toEncounterId).sort(), [...endings].sort())
+  const truce = choices.find(c => c.toEncounterId === "the-dust-settles")
+  assert.ok(truce?.requires)
+  assert.ok(evaluateCondition({}, truce.requires))
+  for (const id of ["sister-danica", "joran-antonov"]) {
+    assert.equal(evaluateCondition({ deadNpcs: { [id]: { atEncounterId: "final-confrontation", round: 1 } } }, truce.requires), false)
+  }
   assert.equal(isLocalWikiFinalEncounter(artifacts, "the-gates-of-kordavos"), false)
 
   const savedCharacter: TurnCharacter = {
@@ -155,6 +165,30 @@ function main() {
     atTheTable.some((character) => character.id === "garlan-ironfist" && character.type === "npc"),
     true
   )
+
+  const atDocks = grounds("the-beast-escapes").cast.find(c => c.id === "astrid-blackthorn")
+  const atSanctum = grounds("final-confrontation").cast.find(c => c.id === "astrid-blackthorn")
+  assert.ok(atDocks && atSanctum)
+  const saved = withDamage(atDocks, 999)
+  assert.equal(saved.fate, "warded")
+  assert.equal(saved.character.fled, true)
+  assert.equal(saved.character.hitPoints, 1)
+  assert.equal(withDamage(atSanctum, 999).character.dead, true)
+
+  const fees = artifacts.encounters["inside-the-ball"].loot ?? []
+  for (const [fee, copper] of [["declined", 0], ["accepted", 20000], ["raised", 30000]] as const) {
+    assert.equal(giveLoot(characters, fees, undefined, { flags: { "job.fee": fee } }).partyPack.copper, copper)
+  }
+  for (const id of endings) {
+    assert.equal(isLocalWikiFinalEncounter(artifacts, id), true)
+    const ending = artifacts.encounters[id]
+    assert.equal(ending.onEnter?.setFlags?.["kordavos.ending"], id)
+    const reward = ending.loot ?? []
+    const first: ReturnType<typeof giveLoot<TurnCharacter>> = giveLoot(characters, reward, undefined, { flags: { "ilmarin.bearer": companion.id } })
+    const again: ReturnType<typeof giveLoot<TurnCharacter>> = giveLoot(first.characters, reward)
+    assert.deepEqual(again.characters.filter(carriesIlmarin).map(c => c.id), id === "the-fugitives" ? [companion.id] : [])
+    assert.equal(again.given.length, 0)
+  }
 
   // A character saved from the creator is filed under a slug of its name while
   // its sheet keeps an unrelated generated id, so it only resolves when the
@@ -250,11 +284,14 @@ function main() {
     }
   }
 
+  const hideout = artifacts.encounters["face-to-face-with-silverhand"]
+  assert.deepEqual(hideout.transitions.map(t => t.toEncounterId), ["the-ambush"])
+  assert.equal(activeHotspots(hideout.hotspots, hideout.transitions).find(h => h.id === "door")?.to, "the-ambush")
+
   // Multi-destination physical doors keep both targets while allowed and collapse cleanly when filtered to one.
   for (const [encounterId, hotspotId, targets] of [
     ["morning-at-the-dragonbone", "frontDoor", ["the-old-grand-library", "the-silver-serpent-tavern"]],
     ["the-old-grand-library", "entrance", ["the-silver-serpent-tavern", "arrival-at-the-docks"]],
-    ["face-to-face-with-silverhand", "door", ["the-ambush", "entry-to-the-ball"]],
     ["the-sealed-door", "wall", ["big-empty", "forgotten-temple"]],
   ] as const) {
     const enc = artifacts.encounters[encounterId]

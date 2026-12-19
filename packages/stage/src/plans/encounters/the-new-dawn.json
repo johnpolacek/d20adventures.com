@@ -2,7 +2,7 @@
   "encounterId": "the-new-dawn",
   "set": "realm-of-myr/kordavos-square-dawn",
   "location": "The great square",
-  "where": "Dawn in the great square of Kordavos, bells ringing, the old green banners of Valkara hung from every house. At the head of the square stands the great stone house with a balcony over its door: Joran Antonov stands on it with the Key of Ilmarin raised, Seraphina Valtor at his shoulder. The square below is full of Valkarans. The party stands among them in the middle of the square.",
+  "where": "Dawn in the great square of Kordavos, bells ringing, the old green banners of Valkara hung from every house. At the head of the square stands the great stone house with a balcony over its door: the Covenant displays the Key of Ilmarin beside Seraphina Valtor. The square below is full of Valkarans. The party stands among them in the middle of the square.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -1, "z": -11.6 },
     { "id": "1749159962941", "name": "Lyra Silvanus", "x": 0.1, "z": -12.2 },

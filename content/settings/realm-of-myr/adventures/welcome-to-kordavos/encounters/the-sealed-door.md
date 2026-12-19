@@ -34,6 +34,7 @@ hotspots:
     height: 1.8
 npcs:
   - id: "astrid-blackthorn"
+    retreatOnDefeat: true
     side: "party"
     behavior: "Grim and ready, sword in hand. Guards the party while the seal is broken."
   - id: "eamon"

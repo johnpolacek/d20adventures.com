@@ -13,6 +13,13 @@ landmark: "kordavos/blackthorn-mansion"
 roundBudget: 2
 mode: "exploration"
 lighting: "bright"
+variants:
+  - when:
+      any:
+        - dead: "forest-drake"
+        - flag: { id: "drake.outcome", equals: "dead" }
+        - flag: { id: "drake.outcome", equals: "free" }
+    gmNotes: "The guarded cage is empty. There is no sound or movement behind the curtain. Eamon will supply an illusion for the speech."
 hotspots:
   - id: "stage"
     kind: "place"
@@ -26,7 +33,7 @@ hotspots:
     kind: "prop"
     label: "Velvet-Draped Curtain"
     prompt: "Eye the tall velvet curtain guarded by two Blackthorn soldiers at the far side of the stage"
-    note: "A low rumble and scrape of claws echo behind it — Thaddeus's caged Forest Drake, closely watched by guards."
+    note: "Two guards watch the cage. Only a captured drake can be heard stirring behind the curtain."
     at: [-3.4, -20.6]
     radius: 2.0
     height: 2.6
@@ -41,6 +48,7 @@ hotspots:
     height: 2.4
 npcs:
   - id: "astrid-blackthorn"
+    retreatOnDefeat: true
     side: "none"
     behavior: "Gracious hostess on display. Introduces Aelindor, then works the room, glancing at the party now and then."
   - id: "aelindor"
@@ -69,13 +77,15 @@ It would make the perfect distraction for anyone wishing to slip away.
 
 ## GM Notes
 
-The song is long, but not endless. It gives time to search one or two rooms of the house with care, not all of them. Heroes who slip away go together, as one party. If Astrid sees them go, she lets them, says nothing now and keeps to her guests.
+The song is long, but not endless. It gives time to search one or two rooms of the house with care, not all of them. Heroes who slip away go together, as one party. If Astrid sees them go she gestures a guard after them. He loses them in the press.
 
 **The curtain.** At the far side of the ballroom a tall velvet curtain hides Thaddeus's surprise, the caged Forest Drake, which he unveils in his speech. Two house guards stand before it and turn every guest away with a polite word. No one gets behind it, opens it or works its lock before the speech, and a guest who tries is steered back into the crowd.
 
 **The song and the lyre.** The lyre is fine elven heartwood and carries no enchantment, and the song is plain music, no spell. Detect Magic finds nothing on either. Aelindor does not stop or pause for any guest.
 
 **Seraphina and the bishop** keep to the far side of the hall during the song, among Valtor friends. A hero who seeks them out gets a polite nod and nothing more.
+
+**If the drake was killed or escaped,** the covered cage stands empty until Eamon casts his illusion at the unveiling. No growl, movement or aura. Otherwise follow the notes below.
 
 **What the curtain shows from outside.** A tall shape the height of two men, and now and then a low rumble or the scrape of claws on iron. Detect Magic finds no magic behind it. Detect Evil and Good finds no fiend, undead or celestial there, only a living beast.
 

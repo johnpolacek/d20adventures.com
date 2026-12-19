@@ -40,6 +40,7 @@ hotspots:
     height: 2.6
 npcs:
   - id: "astrid-blackthorn"
+    retreatOnDefeat: true
     side: "party"
     behavior: "Driven and impatient. Sends her soldiers down the side spurs and presses on with the party."
   - id: "eamon"

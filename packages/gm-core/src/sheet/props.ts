@@ -1,3 +1,4 @@
+import { carriesIlmarin } from "./party-pack"
 import type { StoryBeat, StoryBy } from "../story/beats"
 import type { WorldStateEffects } from "../story/world-state"
 import { hasFled, isDead } from "../utils/turn-actors"
@@ -39,6 +40,7 @@ export type PropEvaluation =
 function carriesPropKey(character: { sheet?: Sheet }, encounter: EncounterHazards, prop: PropDef): boolean {
   const sheet = character.sheet
   if (!sheet) return false
+  if (carriesIlmarin(character)) return true
   const linkedLock = prop.lockId ? encounter.locks?.find((l) => l.id === prop.lockId) : undefined
   const keyPocket = prop.lockId ? encounter.pockets?.find((p) => p.kind === "key" && p.keyForLockId === prop.lockId) : undefined
   const keyIds = [prop.keyItemId, linkedLock?.keyItemId, keyPocket?.id].filter((id): id is string => Boolean(id))

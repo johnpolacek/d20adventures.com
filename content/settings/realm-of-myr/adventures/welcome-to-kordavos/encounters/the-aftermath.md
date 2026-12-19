@@ -43,6 +43,7 @@ hotspots:
     height: 1.8
 npcs:
   - id: "astrid-blackthorn"
+    retreatOnDefeat: true
     side: "none"
     behavior: "Composed and noble again after the fight. Grateful to the party, quietly furious at the sabotage, and sizing up how useful they could be."
   - id: "petra-velan"
@@ -55,7 +56,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726360716968"
 
 The dust settles over shattered crates and torn sails. Dockworkers creep from hiding.
 
-{actor: astrid-blackthorn, gesture: nod} The ranger sheathes her blade, wipes drake blood from her cheek, and gives a stiff nod. Up close she is plainly noble.
+{actor: astrid-blackthorn, gesture: nod} The ranger sheathes her blade, wipes soot from her cheek, and gives a stiff nod. Up close she is plainly noble.
 
 {speaker: astrid-blackthorn, delivery: her poise returning} I am Lady Astrid Blackthorn. It seems I am in your debt. Few in this city would run toward a drake while everyone else ran away. Well met.
 
@@ -78,13 +79,15 @@ Astrid is impressed and sees the players as useful tools or allies. She will ask
 **Information to share:**
 - If they mention the missing shipment, she confirms it was a Blackthorn delivery of "cultural artifacts." Where the pieces came from and who bought them is her brother Thaddeus's business, she says, and she says no more of it. Asked where to find Thaddeus, she says her brother keeps to Blackthorn Manor preparing for the masquerade ball and does not take unannounced visitors at the docks; she arranges no private meeting with him.
 - If they mention Silverhand, her jaw tightens. "The Raskovs are scavengers, but they usually aren't this bold."
-- She does not know Joran Antonov and has never heard his name.
+- She knows Mikhail’s son Joran by sight. She lies without hesitation. "Joran Antonov? Never heard the name." Insight DC 15 catches her looking at the speaker’s hands before she answers. Even pressed she sticks to it. Never give away the reason here.
 - She suspects a third party is trying to drive a wedge between the Blackthorns and their elven allies.
 - No one saw who poured the acid. The elven crew spent the night ashore at the festival and left the hold barred. The cage key never left the captain's belt. The saboteur is not found here. The acid was plain alchemist's acid. Detect Magic finds nothing on the cage, and no spell or check traces who poured it.
 - If the heroes carried the lockbox out of Warehouse 14 unopened, it opens with the key left in its lock, no roll. Inside are the manifest and the map from Warehouse 14's notes. Astrid sees the manifest and asks for it as Blackthorn property. She does not take it by force.
-- Asked whether she is the Lady that Warehouse 14's guards waited for, she says Blackthorn cargo is held for whoever the house sends, neither admits nor denies it, and turns the talk back to the saboteur.
+- Asked about the Lady who tried to buy a look inside the shed, she names Lady Yvanna Raskov, who runs the counting houses. "Her clerks have longer fingers than her thieves." Astrid did not divert the crate.
 - Asked who knew the drake was aboard, she says half the quay watched the cage loaded, and names no one.
 - If the heroes offer to hunt the saboteur, she always accepts, whatever else was said, and points them to the whispers of a Covenant in the Lower Districts.
+
+**On the quay.** A pair of men in the crowd are already asking, word for word, “How many of our children will they risk for a trick at a rich man's party?” If challenged they slip away. Petra points out that the ranger stayed to protect the dockhands. Let the heroes weigh both things.
 
 **Pace.** Two rounds. In the second round, or sooner if the heroes start to leave, Astrid draws out her invitation. She does not draw it in the first round. Close the scene then. A hero who refuses Astrid or the invitation here is answered in the next scene.
 

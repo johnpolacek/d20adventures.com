@@ -60,6 +60,7 @@ import { HARM_DICE, harmSizes, printedDiceSchema, type Stake } from "../sheet/st
 import { combatStatsOf } from "../sheet/stat-block"
 import { blockActionsOf, blockActionWords } from "../sheet/stat-block-actions"
 import { activePocketsOf, type CrimeCharacter, evaluatePickpocket, pocketsWords } from "../sheet/crime"
+import { carriesIlmarin } from "../sheet/party-pack"
 import { type HazardActionKind, type HazardCharacter, evaluateHazardAction, hazardsWords } from "../sheet/hazards"
 import { type DetectSkill, type EncounterHazards, type HazardRuntimeState, puzzleSkillSchema } from "../sheet/hazards-state"
 import { evaluatePropAction, type PropActionKind, type PropAttempt } from "../sheet/props"
@@ -908,6 +909,9 @@ ${leapers.length ? `   - ${leapers.join(" and ")} ${leapers.length > 1 ? "telepo
     )
   }
   if (options?.encounter) {
+    if (carriesIlmarin(character)) {
+      blocks.push('The hero holds the Key of Ilmarin. If they choose to touch and open or seal a door, lock or ward with it, no roll is needed. For a listed door or chest use its prop id. Otherwise use the listed lock id. Set hazardAction to "unlock" or "lock". Separate traps remain armed. Only witnesses can report its use.')
+    }
     const hw = hazardsWords(encId, options.encounter, options.hazards)
     if (hw) {
       const hasPuzzles = Boolean(options.encounter.puzzles?.length)
@@ -1018,7 +1022,7 @@ Action: "${action}"
           "force",
           "disarm",
           ...(hasPuzzles ? ["solve", "inspect"] : []),
-          ...(hasProps ? ["open", "close", "loot", "lock", "unlock", "pull", "read"] : []),
+          ...(hasProps ? ["open", "close", "loot", "lock", "unlock", "pull", "read"] : carriesIlmarin(character) ? ["lock", "unlock"] : []),
         ]
         chosen.hazardId = z
           .enum([...new Set(hazardIds)] as [string, ...string[]])
@@ -1934,7 +1938,7 @@ Action: "${action}"
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: evalResult.ruling.name })
           return { roll: null, ...also }
         }
-        if (evalResult?.kind === "auto-unlock") {
+        if (evalResult?.kind === "auto-unlock" || evalResult?.kind === "auto-lock") {
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, autoUnlock: evalResult.lock.id })
           return { roll: null, autoUnlock: { state: evalResult.state, beat: evalResult.beat, worldEffects: evalResult.worldEffects }, ...also }
         }

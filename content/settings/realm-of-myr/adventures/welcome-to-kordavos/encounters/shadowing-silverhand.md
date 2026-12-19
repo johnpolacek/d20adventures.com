@@ -88,7 +88,7 @@ If they just attack, other Silverhand bodyguards will appear quickly to defend h
 
 No one takes the map case in this scene. A hero who goes for it meets Varchk's shoulder while the representative runs ahead with it.
 
-Silverhand does not talk with the adventurers in this scene, and does not bring them along. He keeps walking. If they catch up with him or block his way, his guards close in and he slips off into the mist toward the docks. His meeting with them comes at his hideout, the next scene, where he lets them find him.
+Silverhand does not talk with the adventurers in this scene, and does not bring them along. He keeps walking. If they catch up with him or block his way, his guards close in and he slips off into the mist toward the docks. A successful open request for parley earns a nod and an escort straight to his table. His meeting with them comes at his hideout, the next scene, where he lets them find him.
 
 The party trails Silverhand together. A hero who goes ahead alone is turned back by a guard in the alley and falls in with the others again before the hideout.
 
@@ -101,4 +101,4 @@ Move on at the end of the third round at the latest, as the trail ends at the do
 ## Transitions
 
 - To [[encounter:the-hideout]] when the players successfully track the group to their destination, are confronted and Silverhand slips away toward the docks, or Kaeleth leads them there, by the end of the third round at the latest.
-- To [[encounter:face-to-face-with-silverhand]] when the party breaks cover to confront Silverhand openly in the alley and parley on the spot instead of trailing him to the warehouse.
+- To [[encounter:face-to-face-with-silverhand]] when the party breaks cover to confront Silverhand openly in the alley and wins a parley. His guards escort them straight to his warehouse table.

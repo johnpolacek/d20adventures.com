@@ -87,8 +87,8 @@ Through the crowd weaves a band of halfling urchins. A wide-eyed boy with messy 
 **The chase.** The halflings dash into a narrow alley, laughing, and knock over crates and barrels behind them. They split up into different side streets. A hero who keeps up, by an Athletics or Acrobatics check against DC 15 or a spell, corners one of them.
 
 **How it ends.** The scene settles it here. Nothing stolen reaches anyone later.
-- A cornered urchin hands the item back and begs off. They know nothing of the Black Market's whereabouts and say so. Bystanders asked the way shrug and hurry off.
-- If the thieves get clean away, the item is gone for good. A lost scroll case costs only Joran's sketches. The heroes still remember what Elara told them of the Key of Ilmarin.
+- A cornered urchin hands the item back and begs off. They pretend ignorance unless won over or tipped generously. Then they show the way, but do not know the passphrase. Bystanders asked the way shrug and hurry off.
+- If the thieves get clean away, the item is gone for good. A lost scroll case costs only Joran's sketches. The heroes still remember whatever they actually learned from Elara and the sketches.
 
 Move on once the item is caught, recovered, or lost, at the latest at the end of the second round.
 

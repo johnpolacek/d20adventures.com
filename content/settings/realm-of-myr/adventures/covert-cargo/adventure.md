@@ -15,6 +15,7 @@ playerDeath: false
 worldFlags:
   cargo.caseStolen:
     type: "boolean"
+    carryToNext: true
   cargo.paid:
     type: "boolean"
   cargo.outcome:

@@ -42,7 +42,7 @@ hotspots:
     kind: "exit"
     label: "Warehouse 14"
     prompt: "Head down the shadowed end of the quay toward Warehouse 14"
-    note: "Four too-alert men in dockhand clothes watch the shed door where the diverted shipment was taken."
+    note: "Four too-alert men in dockhand clothes watch the shed door where Blackthorn goods are held."
     to: "mystery-cargo"
     at: [-18.6, 10.0]
     radius: 2.4
@@ -66,7 +66,7 @@ npcs:
     behavior: "Gruff but fair. He’s a hard worker and expects the same from others. Deeply loyal to his friends."
     limits:
       - "Never sends the party away from the docks or toward the Lower Districts."
-      - "Never volunteers the diverted-shipment tale after a failed Persuasion or Intimidation check — a failed check keeps him tight-lipped until another hero succeeds, pays coin, or invokes Elara."
+      - "Never volunteers the river delivery details after a failed Persuasion or Intimidation check — a failed check keeps him tight-lipped until another hero succeeds, pays coin, or invokes Elara."
   - id: "tor-marros"
     side: "none"
     behavior: "Huge, slow-spoken dock hand. Backs Loric and bristles at anyone who pushes him."
@@ -94,12 +94,12 @@ The grizzled veteran is **Loric Windrider**. He is the foreman of this section o
 
 **Checks:**
 - **DC 10 Insight:** Players notice Loric is glancing nervously toward a smaller, guarded warehouse down the pier.
-- **DC 15 Persuasion:** Loric admits he saw a strange shipment from Faelendar (the elven settlement) being diverted to a private shed rather than the main Blackthorn warehouse.
-- **DC 10 Persuasion, or a few coins:** Loric mentions a river tug that came down the Mordava at first light yesterday, low in the water for a single chained crate. Two Blackthorn men brought it in, a big soldier and a lean, quiet one the others called Silas. That crate went to Warehouse 14 as well.
+- **DC 15 Persuasion:** Loric admits he saw Blackthorn men securing what remained of a shipment from the elven ship after a theft on the quay.
+- **DC 10 Persuasion, or a few coins:** Only if the river crate arrived, Loric mentions a river tug that came down the Mordava at first light yesterday, low in the water for a single chained crate. Two Blackthorn men brought it in, a big soldier and a lean, quiet one the others called Silas. Their sealed orders named Warehouse 14. Mention only surviving crew. This was a separate shipment.
 
 ### Loric's Tale
 
-Loric lowers his voice, leaning in. "That shipment you're asking about? It didn't go where it was supposed to. A few of the Blackthorn's 'specialists'—rough types, not regular dockhands—moved it to Warehouse 14. They seemed... anxious. Like they were hiding something more than just elven silk."
+Loric lowers his voice, leaning in. "That shipment you're asking about? Someone cut the seals on the elven goods. Right here on the quay. A few of the Blackthorn's 'specialists'—rough types, not regular dockhands—moved it to Warehouse 14. They seemed... anxious. Like they were hiding something more than just elven silk."
 
 He points a calloused finger toward an inconspicuous storage shed tucked away behind larger buildings. "They're still there. Watching. Best be careful."
 
@@ -108,7 +108,7 @@ He points a calloused finger toward an inconspicuous storage shed tucked away be
 - None of them know Joran Antonov.
 - Cowl-wearers have come round at night asking after the shipment. Loric sent them off.
 - No watch patrols this end of the quay.
-- **Inspecting stacked crates on the pier.** The crates stacked openly on the quay hold ordinary Faelendar trade goods (bolts of silk, dried herbs, sealed wine casks) with unbroken wax seals and no sign of prying; the diverted shipment is already locked inside Warehouse 14.
+- **Inspecting stacked crates on the pier.** The crates stacked openly on the quay hold ordinary Faelendar trade goods (bolts of silk, dried herbs, sealed wine casks) with unbroken wax seals and no sign of prying; the surviving cargo is already locked inside Warehouse 14.
 
 **Warehouse 14.** Four men in dockhand clothes idle by its door, too alert for dockhands. They are Alaric and his three blades. Nothing can be learned of the shed from outside. A hero who sneaks up or creates a distraction reaches the door with the rest of the party, and the watchers are met in the next scene. A hero who walks up to them openly, to talk or to threaten, brings the whole party to the door: close the scene at that round's end with no word from the watchers, who answer in the next scene.
 

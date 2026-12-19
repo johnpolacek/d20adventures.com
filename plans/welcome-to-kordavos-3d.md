@@ -410,6 +410,11 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - Figures from earlier: Bishop Nicolai, Seraphina Valtor, Lady Astrid Blackthorn, Sister Danica
 - [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-dust-settles&look=play`
 
-### 50. Kordavos Watchhouse Cell
+### 50. The Fugitives
+
+- The eastern quay before dawn, on the riverfront set. The company escapes aboard a Raskov barge.
+- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-fugitives&look=play`
+
+### 51. Kordavos Watchhouse Cell
 
 - [ ] No staging or scene yet. Needs both before a look.

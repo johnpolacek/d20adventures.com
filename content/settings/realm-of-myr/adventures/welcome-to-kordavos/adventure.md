@@ -44,14 +44,33 @@ worldFlags:
     journal:
       "true": "The river boat carried the sealed crate on downstream toward Kordavos."
       "false": "The crate never left the hidden pier on the Mordava."
-  kordavos.ending:
+  cargo.caseStolen:
+    type: "boolean"
+    carryToNext: true
+  job.fee:
     type: "enum"
-    values: ["the-new-dawn", "vengeance-of-the-blackthorn", "the-dust-settles"]
+    values: ["accepted", "raised", "declined"]
+  job.pierReport:
+    type: "boolean"
+  drake.outcome:
+    type: "enum"
+    values: ["captured", "dead", "free"]
+  mansion.mikhail:
+    type: "boolean"
     carryToNext: true
     journal:
-      the-new-dawn: "You stood with Joran, and Kordavos woke under the old banners of Valkara."
-      vengeance-of-the-blackthorn: "You stood with Lady Astrid, and House Blackthorn tightened its grip on Kordavos."
-      the-dust-settles: "You kept the Key of Ilmarin from both houses, and a cold truce holds in Kordavos."
+      "true": "Mikhail traced the stolen deeds to an archive beneath the treasury. His last entry mentions six seals and one door."
+  ilmarin.bearer:
+    type: "string"
+  kordavos.ending:
+    type: "enum"
+    values: ["the-new-dawn", "vengeance-of-the-blackthorn", "the-dust-settles", "the-fugitives"]
+    carryToNext: true
+    journal:
+      the-new-dawn: "Joran claimed the Key and Kordavos woke under the old banners of Valkara."
+      vengeance-of-the-blackthorn: "House Blackthorn took the Key and tightened its grip on Kordavos."
+      the-dust-settles: "Sister Danica holds the Key for the Church. The governor witnessed a truce between the houses."
+      the-fugitives: "We fled with the Key of Ilmarin. Both houses hunt us and the governor has issued warrants."
   clanConflict.outcome:
     type: "enum"
     values: ["compromise", "backed-blackthorn", "backed-valtor", "watch-intervened", "walked-away"]
@@ -77,6 +96,7 @@ worldFlags:
       party-won: "You won the Valkaran map at the Black Market auction."
       disrupted: "You caused a commotion during the bidding at the Black Market auction."
   silverhand.deal:
+    carryToNext: true
     type: "enum"
     values: ["allied", "hostile", "neutral"]
     journal:
@@ -117,23 +137,23 @@ The March of Davos is a wild and rugged frontier in the realm of Myr, where the 
 
 ## Summary
 
-The March of Davos, a wild frontier in the Realm of Myr, is a land of stark contrasts where the ancient ways of its native Valkaran people are constantly challenged by the expansionist Asterian Empire. Kordavos, the capital, is a trade hub full of political intrigue and forgotten magic. The heroes arrive during the annual Valkaran Harvest Festival and are drawn into the city's conflicts, first by a missing noble shipment of Valkaran relics, then by the search for Joran Antonov, a young man who vanished while looking into his father's death.
+The March of Davos, a wild frontier in the Realm of Myr, is a land of stark contrasts where the ancient ways of its native Valkaran people are constantly challenged by the expansionist Asterian Empire. Kordavos, the capital, is a trade hub full of political intrigue and forgotten magic. The heroes arrive during the annual Valkaran Harvest Festival and are drawn into the city's conflicts, first by a shipment missing from the books of a noble house, then by the search for Joran Antonov, a young man who vanished while looking into his father's death.
 
-Three rival clans hold Kordavos: the Blackthorns, who took up Asterian customs to gain wealth and power, the Raskovs, smugglers and opportunists, and the Valtors, traditionalists close to the Church of Valkara. A secret order, the Covenant of the Cowl, moves behind events. The trail runs through the Black Market and a Blackthorn masquerade ball to a final reckoning over the Key of Ilmarin, an artifact that can seal or open any door. What the heroes do with the Key decides the future of Kordavos.
+Three rival clans hold Kordavos: the Blackthorns, who took up Asterian customs to gain wealth and power, the Raskovs, smugglers and opportunists, and the Valtors, traditionalists close to the Church of Valkara. A secret order, the Covenant of the Cowl, moves behind events. The trail runs through the Black Market and a Blackthorn masquerade ball to a final reckoning over the Key of Ilmarin, an artifact that can seal or open any door. The Imperial treasury pays the watch. Whoever holds its payroll can keep the gates manned when the city changes hands. The governor keeps the vault behind Imperial wards. The Key can open them.
 
 Margrave Aeron Davos founded the March some twenty-five years ago and rules it still, but he is old and spends his days holding the northern border, far from the city. The Emperor's own governor runs Kordavos: its watch, its gates, its taxes and its Festival. The governor answers to Asteris, not to the Margrave, and watches him for the Emperor. No one in this adventure meets the Margrave. The Blackthorns court him from afar.
 
 Why the elves sell the relics is not learned in this adventure. The Circle, a hidden few of Faelendar, sold the Oath Stone to the Blackthorns, and no one in Kordavos knows why. Faelendar's elders and the druid Wollandora do not know the Circle is selling. Thaddeus thinks it trade among allies, Astrid calls it her brother's business, and Aelindor and the elven crew know nothing of any Circle. Wrenna knows only that relics are leaving the vaults. Asked why, each says what they believe and no more, and no one guesses at a reason aloud.
 
-The Oath Stone stays in Blackthorn hands. After Warehouse 14, House Blackthorn moves it under guard to a strongroom of its own by the river, not to the mansion, whichever way the adventure ends. No hero finds, moves or breaks it again in this adventure. If the story so far says the crate was lost at the pier, no one in Kordavos knows where it is.
+If the river crate arrived, the Oath Stone stays in Blackthorn hands. After Warehouse 14, House Blackthorn moves it under guard to a strongroom of its own by the river, not to the mansion, whichever way the adventure ends. No hero finds, moves or breaks it again in this adventure. If the story so far says the crate was lost at the pier, no one in Kordavos knows where it is.
 
-Each scene's GM notes hold its secrets. Who leads the Covenant, who serves it and who killed whom are told only in the scene whose notes give them. Until then, no one names them, hints at them or guesses them aloud.
+Each scene's GM notes hold its secrets. Who leads the Covenant, who serves it and who killed whom are told only in the scene whose notes give them. Until then no one gives those secrets away. Keep the deeper history of the Key and the motives of the Circle out of play.
 
 ## Premise
 
 The heroes come to the gates of Kordavos alone on a fresh start. Each is on their own business and they have never met. They do not know each other's names, errands or pasts, only what they can see of each other in the line. That changes only as the story shows them talking, introducing themselves or hearing a name said aloud.
 
-Heroes who come on together from the adventure just before this one, as the story so far tells, already know each other and arrive together.
+Heroes who come on together from the adventure just before this one, as the story so far tells, already know each other and arrive together. Those who took the river barge start inside the city on the eastern quay. They never signed the gate book or incurred a toll or watch debt.
 
 Garlan and the city guard know none of the heroes.
 
@@ -149,30 +169,26 @@ Garlan and the city guard know none of the heroes.
 - Hired to guard a merchant's wagon to the Festival, and paid off at the gates.
 - Passing through on the road north, and stopping for the Festival.
 
-## Aftermath: Potential Outcomes
+## Aftermath
 
-Based on the choices made during the Final Confrontation, the story of Welcome to Kordavos resolves in one of the following ways:
+The choice in the sanctuary decides who controls the Key. The Covenant has people in the watch ready to change sides if their wages are secure. The governor still commands the garrison. No one has won the March.
 
-### 1. The Valkaran Restoration (Siding with Joran/Covenant)
-- **Scene: The New Dawn**: The city of Kordavos wakes to find the Asterian banners replaced by the ancient symbols of Valkara. Joran stands at the balcony of the Blackthorn mansion, declaring the city's independence while Seraphina Valtor prepares for the political transition.
-- **Encounter: Securing the Gates**: The party must assist the Covenant in preventing a desperate escape by Asterian loyalists and Blackthorn mercenaries who are attempting to make off with the city's remaining treasury and several sensitive documents.
+### The New Dawn
 
-### 2. The Imperial Grip (Siding with Astrid/Blackthorns)
-- **Scene: Vengeance of the Blackthorn**: A somber, high-security state funeral for Thaddeus is held in the grand square. Lady Astrid, now officially the head of the house, makes a hard-line proclamation against 'insurgents' and 'the old ways,' tightening the Blackthorns' control over the March.
-- **Encounter: Rooting Out the Nest**: Astrid tasks the party with a surgical strike on a secret Valtor sanctuary to capture Seraphina and retrieve any remaining stolen artifacts, effectively ending the Covenant's visible influence.
+Joran or the surviving council uses the Key to reach the Imperial payroll. Seraphina calls in her promises, the watch opens the gates to the clans and the governor loses the city. The new council sends envoys north to dissuade the Margrave from marching.
 
-### 3. The Wayfinder’s Truce (Neutral/Church Intervention)
-- **Scene: The Dust Settles**: If the party chooses to neutralize the Key or hand it to the Church, Sister Danica and Bishop Nicolai (assuming his secret isn't out) broker a tense ceasefire. Kordavos enters a period of cold peace, with neither the Blackthorns nor the Valtors holding absolute sway.
-- **Encounter: The Silent Vigil**: During the peace negotiations at the Old Grand Library, extremists from both the Raskov and Valtor clans attempt a coordinated sabotage to restart the war. The party must act as neutral peacekeepers to prevent the city from descending into total anarchy.
+### Vengeance of the Blackthorn
 
-## Conclusion
+House Blackthorn seals the treasury for the governor. The watch stays loyal. The house seeks the Margrave's support as the raids on the Valtor chapels begin.
 
-The conclusion of Welcome to Kordavos marks a shifting tide in Kordavos. The resolution of the conflict over the "Key of Ilmarin" reshapes the power balance between the rival clans and determines the level of Asterian influence in the region. Regardless of the choice, the Key remains a central artifact of power, its true potential yet to be fully realized as the different factions retreat to plan their next moves.
+### The Dust Settles
 
-## Sequel Hooks: The Covenant of the Cowl
+Only an actual handover to Sister Danica earns the Church truce. The governor witnesses it. The envoys must bring its terms north for the Margrave's seal.
 
-The fallout of the confrontation leads directly into the next chapter of the saga:
+### The Fugitives
 
-- **The Resistance**: For parties that sided with the Blackthorns, they must now root out the remaining cells of the Covenant across the March and confront Seraphina Valtor directly.
-- **The Ascendance**: For parties that joined Joran, they are tasked with securing the artifacts mentioned in his father's journal to cement the Covenant's power and prepare for the total expulsion of Asterian influence.
-- **The Saga of the Oath**: Long ago the First Clans swore an oath on the Oath Stone to keep the Darkstave sealed, each pressing its seal. Kostrava the Oathbroken, whom the clans cast out, wants every seal broken. Her disciple Ithrandel bewitched the Circle of Faelendar, and the Drakovan seal is already hers. Next come the race for Verodyn's seal and the lost clan's seal beneath Blackcairn Tor. The plan is in `plans/terror-on-blackcairn-tor.md`.
+The heroes take the Key for themselves. Both houses pursue them. The governor signs warrants and the Raskovs see a chance to earn a favor. Beyond the city the heroes can seek the Margrave's protection.
+
+## Sequel Hooks
+
+Keep each ending's custody intact. The Key opens or seals a door, lock or ward on contact and intent, for any bearer. It needs no attunement or charges. It is unique. Witnesses can spread word of its use. Mikhail's journal points beneath the treasury. Leave the royal archives shut this chapter. The later revelations belong to the Saga of the Oath in `plans/terror-on-blackcairn-tor.md`.

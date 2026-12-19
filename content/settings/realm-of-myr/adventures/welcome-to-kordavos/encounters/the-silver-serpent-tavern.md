@@ -19,7 +19,7 @@ hotspots:
     kind: "place"
     label: "Harron's Bar"
     prompt: "Step up to the scarred bar and order a drink from Harron"
-    note: "Harron wipes glasses behind the bar; coin or a firm push gets him talking about Silverhand and the missing key."
+    note: "Harron wipes glasses behind the bar. Coin or a firm push gets him talking about Silverhand and Joran."
     at: [2.9, -2.8]
     radius: 1.8
     height: 1.5
@@ -76,14 +76,14 @@ Regardless of who the adventurers talk to, everyone in the establishment will be
 
 **What the room knows.** For coin or a hard push, Harron or the dockworkers give all of these at once, before the warning to move along. They know nothing more.
 - Joran Antonov was seen meeting Silverhand, a smuggler who works the Black Market in the Lower Districts.
-- A noble shipment went astray off the docks a day or two back. Folk say an old relic was missing from it, a key of some kind.
+- Someone cut open a noble house’s consignment off the elven ship a day or two back. Folk say an old relic was missing from it, a key of some kind.
 - Cowl-wearers have been sniffing round the docks at night, asking after that shipment. Nobody knows who they are.
 - The dock foreman, Loric Windrider, sees everything that comes off the boats. He drinks elsewhere.
 - **Carved sea map & Joran's coded pages.** The carved sea map on the wall is an old decorative timber chart of the Mordava estuary and coastal shipping lanes, with no hidden panel, scratches, or match to Joran's symbols. Shown Joran's coded pages, Harron squints at the marks, shakes his head, and pushes them back — he is a barkeep, not a scholar, and does not recognize them.
 
 **Leaving.** Once the party has the Silverhand lead or has given up on the room, close the scene at that round's end. If they have no lead by the end of the third round, a dockworker tells them to ask Loric at the docks.
 
-**Speak with Animals.** If a hero casts *Speak with Animals* and questions the wharf rats scuttling under the tavern floorboards, they squeak for a crust of bread that *"the man with the cold silver hand"* met a nervous ink-smelling youth at the back booth, and that *"the whistling foreman on the quay"* watched men haul a chained stone box into Shed Fourteen.
+**Speak with Animals.** If a hero casts *Speak with Animals* and questions the wharf rats scuttling under the tavern floorboards, they squeak for a crust of bread that *"the man with the cold silver hand"* met a nervous ink-smelling youth at the back booth, and, only if the tug arrived, that *"the whistling foreman on the quay"* watched men haul a chained stone box into Shed Fourteen.
 
 Legacy stages:
 

@@ -12,12 +12,15 @@ location: "star-of-faelendar"
 landmark: "kordavos/star-of-faelendar"
 lighting: "sunlight"
 roundBudget: 3
+settableFlags: ["drake.outcome"]
 npcs:
   - id: "forest-drake"
     behavior: "Confused and enraged. When its Poison Breath is ready and two or more of its foes stand before it, breathes on them. Otherwise rends the nearest. Takes to the warehouse roofs if pressed."
     limits:
       - "Uses Poison Breath only when two or more foes stand in its cone; against a single target, uses Rend instead."
   - id: "astrid-blackthorn"
+    retreatOnDefeat: true
+    deathWard: true
     side: "party"
     behavior: "Fights beside the party from range with her longbow and shields the fleeing dockworkers. Prefers to capture the drake alive."
     limits:
@@ -31,7 +34,7 @@ The adventurers rush from the warehouse. The elven ship *Star of Faelendar* rock
 
 The hold doors burst outward. A massive **Forest Drake** emerges, mossy green and bark-brown, its yellow eyes burning.
 
-{actor: astrid-blackthorn, object: blade} At the gangplank, a tall woman in leather armor draws a curved blade.
+{actor: astrid-blackthorn, object: blade} At the gangplank, a tall woman in leather armor draws a curved blade. A thorn of white enamel glints at her throat.
 
 {speaker: astrid-blackthorn, delivery: shouting to the fleeing crew} Keep it contained! If that beast reaches the Lower Districts, it’ll be a massacre!
 
@@ -61,6 +64,8 @@ This is a high-action combat encounter. The Forest Drake is confused and aggress
 **Pace.** Three rounds at most. Astrid's arrows and nets count like the heroes'. If the drake is not held or beaten down by the end of the third round, it tears free, beats up over the roofs and flies north toward the Valkarr Forest. That counts as driven off.
 
 **Astrid mid-fight.** Asked anything that is not about the drake, she says "Questions after." and answers nothing until the next scene.
+
+Record `drake.outcome` as `captured` if secured, `dead` if killed, or `free` if it escapes or is released. If the white thorn breaks, its Death Ward holds Astrid at one hit point and the guards pull her clear. No more actions for her this fight. Petra tends her on the quay.
 
 ### The Reveal
 

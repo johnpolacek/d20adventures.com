@@ -1138,7 +1138,7 @@
     "set": "realm-of-myr/kordavos-square-dawn",
     "staging": "the-new-dawn",
     "location": "The great square",
-    "where": "Dawn in the great square of Kordavos, bells ringing, the old green banners of Valkara hung from every house. At the head of the square stands the great stone house with a balcony over its door: Joran Antonov stands on it with the Key of Ilmarin raised, Seraphina Valtor at his shoulder. The square below is full of Valkarans. The party stands among them in the middle of the square.",
+    "where": "Dawn in the great square of Kordavos, bells ringing, the old green banners of Valkara hung from every house. At the head of the square stands the great stone house with a balcony over its door: the Covenant displays the Key of Ilmarin beside Seraphina Valtor. The square below is full of Valkarans. The party stands among them in the middle of the square.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -1152,11 +1152,19 @@
       ]
     ]
   },
+  "the-fugitives": {
+    "set": "realm-of-myr/kordavos-riverfront",
+    "staging": "the-fugitives",
+    "location": "Eastern Quay",
+    "where": "Before dawn on the eastern quay. Behind the party the postern is sealed. A Raskov barge waits to take the fugitives upriver.",
+    "party": ["hero-1", "hero-2", "hero-3"],
+    "spare": [[-2.2, 10.2], [-4.4, 10.7]]
+  },
   "the-dust-settles": {
     "set": "realm-of-myr/old-grand-library",
     "staging": "the-dust-settles",
     "location": "Old Grand Library",
-    "where": "The Old Grand Library, its bookcases two storeys high under the painted vault. At the reading table near the entrance Bishop Nicolai presides over the truce talks; Seraphina Valtor and Lady Astrid Blackthorn sit across the table from each other, and Sister Danica stands by. The party watches from under the dome.",
+    "where": "The Old Grand Library, its bookcases two storeys high under the painted vault. Sister Danica presides over the truce talks at the reading table. Bishop Nicolai stands aside. The governor has witnessed the terms between the houses. The party watches from under the dome.",
     "party": [
       "branka-stoneveil",
       "1749159962941",

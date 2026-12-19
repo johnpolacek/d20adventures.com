@@ -14,7 +14,7 @@ Goal: replace prose-only continuity with typed, engine-enforced world state — 
 - **A Campaign Across Adventures** (`lib/vision.ts`):
   - World state (who lived, what was delivered) carries over as facts (size 3)
 - **Multiple Endings** (`lib/vision.ts`):
-  - Each ending opens the next adventure differently (size 3) — directly powers *The Kingsgrave Siege* branching on *Welcome to Kordavos*'s three endings (`plans/terror-on-blackcairn-tor.md`).
+  - Each ending opens the next adventure differently (size 3) — directly powers *The Kingsgrave Siege* branching on *Welcome to Kordavos*'s four endings (`plans/terror-on-blackcairn-tor.md`).
 
 ## Architectural Constraints & Principles
 
@@ -78,7 +78,7 @@ worldFlags:
     carryToNext: true
   kordavos.ending:
     type: "enum"
-    values: ["the-new-dawn", "vengeance-of-the-blackthorn", "the-dust-settles"]
+    values: ["the-new-dawn", "vengeance-of-the-blackthorn", "the-dust-settles", "the-fugitives"]
     carryToNext: true
   clanConflict.outcome:
     type: "enum"

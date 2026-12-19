@@ -94,6 +94,7 @@ const ENCOUNTER_PLANS: Record<string, () => Promise<unknown>> = {
   "the-fake": () => import("./encounters/the-fake.json").then((m) => m.default),
   "the-fortune-teller": () => import("./encounters/the-fortune-teller.json").then((m) => m.default),
   "the-front-of-the-line": () => import("./encounters/the-front-of-the-line.json").then((m) => m.default),
+  "the-fugitives": () => import("./encounters/the-fugitives.json").then((m) => m.default),
   "the-gates-ahead": () => import("./encounters/the-gates-ahead.json").then((m) => m.default),
   "the-gates-of-kordavos": () => import("./encounters/the-gates-of-kordavos.json").then((m) => m.default),
   "the-harvest-festival": () => import("./encounters/the-harvest-festival.json").then((m) => m.default),

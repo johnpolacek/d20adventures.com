@@ -13,6 +13,7 @@ landmark: "kordavos/powder-chamber"
 lighting: "dim"
 npcs:
   - id: "astrid-blackthorn"
+    retreatOnDefeat: true
     side: "party"
     behavior: "Attacks the nearest saboteur with her sword each turn, with a roll. Leaves the fuse to others."
   - id: "eamon"
@@ -61,7 +62,7 @@ Record the settled scene fact `fuse-burning` only when the fuse catches. Replace
 
 **Alternate Approaches & Speak with Dead.**
 - **Sneak or distract:** A hero who creeps ahead along the shadows (Stealth DC 14) can reach the fuse before the cultists spot them and snuff it in the opening beat. Shouting a Covenant counter-order (Deception DC 15) rattles the nearest cultist for one turn, granting Advantage on the next attempt to snuff the fuse.
-- **Speak with Dead:** Any fallen Covenant saboteur questioned with *Speak with Dead* answers in hollow whispers (up to five terse replies): *"Joran waits beyond the labyrinth in the white marble sanctum"*, *"the powder was set to bury Astrid Blackthorn"*, and *"we broke the surface wards at dusk."*
+- **Speak with Dead:** Any fallen Covenant saboteur questioned with *Speak with Dead* answers in hollow whispers (up to five terse replies): *"our champion waits beyond the labyrinth in the white marble sanctum"*, *"the powder was set to bury Astrid Blackthorn"*, and *"our champion passed through the ward before you broke it."*
 
 ## Transitions
 

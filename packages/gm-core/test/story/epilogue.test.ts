@@ -17,7 +17,7 @@ const CUSTOM: EpilogueHero = {
 }
 const NPC: EpilogueHero = { id: "silas", name: "Silas", type: "npc", race: "Human", archetype: "Rogue" }
 
-test("heroEpiloguesOf produces distinct bespoke epilogues for every hero across all 9 Myr endings", () => {
+test("heroEpiloguesOf produces distinct bespoke epilogues for every hero across all 10 Myr endings", () => {
   const myrEndings = [
     { planId: "the-midnight-summons", id: "preparing-for-the-city", cast: [THALBERN] },
     { planId: "the-midnight-summons", id: "back-home", cast: [THALBERN] },
@@ -27,6 +27,7 @@ test("heroEpiloguesOf produces distinct bespoke epilogues for every hero across 
     { planId: "the-road-to-kordavos", id: "the-river-approach", cast: [THALBERN, LYRA, POPPEN] },
     { planId: "welcome-to-kordavos", id: "the-new-dawn", cast: [BRANKA, MILOS, THALBERN, LYRA, POPPEN] },
     { planId: "welcome-to-kordavos", id: "vengeance-of-the-blackthorn", cast: [BRANKA, MILOS, THALBERN, LYRA, POPPEN] },
+    { planId: "welcome-to-kordavos", id: "the-fugitives", cast: [BRANKA, MILOS, THALBERN, LYRA, POPPEN] },
     { planId: "welcome-to-kordavos", id: "the-dust-settles", cast: [BRANKA, MILOS, THALBERN, LYRA, POPPEN] },
   ]
 

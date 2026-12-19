@@ -58,6 +58,9 @@ hotspots:
     height: 2.3
 variants:
   - when:
+      flag: "cargo.caseStolen"
+    gmNotes: "The payment never reached Aelar. The ledger lists the Drakovan seal as missing in transit, never paid. Nobody here knows who has it."
+  - when:
       flag: { id: "oathStone.reachedKordavos", equals: false }
     gmNotes: "**Crate Lost Upriver (active world state):** In Thaddeus's black-leather ledger, the margin beside the Oath Stone entry reads: 'Lost at the pier. Find it.' instead of 'No loose ends. S.'"
 loot:
@@ -171,7 +174,7 @@ The records are precise, listing dates, shipments, and the exchange of valuable 
 
 Among the listed items, one particular entry stands out: "The Key of Ilmarin, acquired through negotiation, to be delivered in secret."
 
-A later entry reads: "The Oath Stone of the First Clans, bought of the Circle of Faelendar at the Mordava pier. Proven by an Asterian arcanist. Paid with the old Drakovan seal." Beside it, in a different hand: "No loose ends. S." If the story so far says the crate was lost at the pier, that note reads instead: "Lost at the pier. Find it." If the story so far tells that Lyra proved the crate, the entry also reads: "Arcanist's fee paid in full." She was never paid. The Blackthorns believe she was, and Silas kept it.
+A later entry reads: "The Oath Stone of the First Clans, bought of the Circle of Faelendar at the Mordava pier. Proven by an Asterian arcanist. Paid with the old Drakovan seal." If the payment case was stolen, replace “Paid with the old Drakovan seal” with “Drakovan seal missing in transit. Payment outstanding.” Beside it, in a different hand: "No loose ends. S." If the story so far says the crate was lost at the pier, that note reads instead: "Lost at the pier. Find it." If the story so far tells that Lyra proved the crate, the entry also reads: "Arcanist's fee paid in full." She was never paid. The Blackthorns believe she was, and Silas kept it.
 
 The ledger says nothing more of the Drakovan seal. Nothing in this scene tells what the seal is, why the elves wanted it, or who Drakovan was, and no one guesses at it aloud.
 

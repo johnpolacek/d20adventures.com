@@ -8,7 +8,8 @@ import { itemTrainsWith } from "./item-effects"
 import { article, countOf } from "./item-use"
 import { bonusesRun, endAttunement, entryProblems, itemName, itemProblems, prerequisiteProblem } from "./items"
 import { normalizePartyPack, type PartyPack } from "./party-pack"
-import type { OwnedItem, Sheet } from "./sheet"
+import { packEntrySchema, type OwnedItem, type Sheet } from "./sheet"
+import { evaluateCondition, worldConditionSchema, type WorldState } from "../story/world-state"
 
 /**
  * Loot: the magic items an adventure gives, by its own words, and the plain rule the engine gives them by. The game
@@ -26,6 +27,10 @@ export const LOOT_MOMENTS = ["enter", "leave"] as const
 
 export const lootSchema = z.strictObject({
   id: z.string().min(1).optional(),
+  when: worldConditionSchema.optional(),
+  // Unique story objects go to the named bearer, or the first surviving hero if no valid id was recorded.
+  packEntry: packEntrySchema.optional(),
+  recipientFlag: z.string().min(1).optional(),
   variant: z.string().min(1).optional(),
   base: z.string().min(1).optional(),
   count: z.number().int().min(2).optional(),
@@ -45,7 +50,11 @@ export type Loot = z.infer<typeof lootSchema>
  */
 export function lootProblems(loot: Loot, encounter: { isStart: boolean; transitions: readonly { toEncounterId: string }[] }): string[] {
   const problems: string[] = []
-  if (!loot.id && !loot.copper) {
+  if (loot.recipientFlag && !loot.packEntry) problems.push("a recipient flag requires a pack entry")
+  if (loot.packEntry && (loot.packEntry.kind !== "custom" || loot.packEntry.count || loot.id || loot.copper || loot.each)) {
+    problems.push("unique story loot must be a single custom pack entry")
+  }
+  if (!loot.id && !loot.copper && !loot.packEntry) {
     problems.push("loot must name a magic item id or a copper amount")
   }
   if (loot.id) {
@@ -161,13 +170,28 @@ export type LootGiven = { character: string; name: string; text: string }
 export function giveLoot<T extends Hero>(
   characters: readonly T[],
   loot: readonly Loot[],
-  partyPack?: Partial<PartyPack> | null
+  partyPack?: Partial<PartyPack> | null,
+  world?: Partial<WorldState>
 ): { characters: T[]; given: LootGiven[]; left: string[]; partyPack: PartyPack } {
   let party = [...characters]
   let pack = normalizePartyPack(partyPack)
   const given: LootGiven[] = []
   const left: string[] = []
   for (const entry of loot) {
+    if (!evaluateCondition(world, entry.when)) continue
+    if (entry.packEntry) {
+      const item = entry.packEntry
+      if (pack.gear.some(g => g.id === item.id) || party.some(c => c.sheet?.pack?.some(g => g.id === item.id))) continue
+      const bearer = entry.recipientFlag && world?.flags?.[entry.recipientFlag]
+      const living = party.filter(c => c.type === "pc" && c.sheet && !c.dead && !c.fled)
+      const hero = living.find(c => c.id === bearer) ?? living[0]
+      if (!hero?.sheet) continue
+      const sheet = { ...hero.sheet, pack: [...(hero.sheet.pack ?? []), item] }
+      party = party.map(c => c === hero ? { ...c, sheet } : c)
+      const name = item.name ?? item.id
+      given.push({ character: hero.id, name, text: `${hero.name} carries the ${name}. ${item.description ?? ""}`.trim() })
+      continue
+    }
     if (entry.copper && entry.copper > 0) {
       const living = party.filter((hero) => hero.type === "pc" && hero.sheet && !hero.dead && !hero.fled)
       if (entry.each && living.length > 0) {
@@ -186,7 +210,7 @@ export function giveLoot<T extends Hero>(
       }
     }
     if (!entry.id) continue
-    const { on: _on, to: _to, copper: _copper, count, each, ...rest } = entry
+    const { on: _on, to: _to, copper: _copper, when: _when, recipientFlag: _recipient, packEntry: _pack, count, each, ...rest } = entry
     const owned: OwnedItem = { ...rest, id: entry.id }
     const name = itemName(owned)
     const shares = new Map<string, number>()

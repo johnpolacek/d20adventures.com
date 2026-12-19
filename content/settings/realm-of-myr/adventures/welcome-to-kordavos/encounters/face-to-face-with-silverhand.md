@@ -44,10 +44,8 @@ hotspots:
     kind: "exit"
     label: "Hideout Door"
     prompt: "Wrap up the meeting and step out through the hideout door into the night"
-    note: "Varchk sees the party out — into the dark lanes toward the Dragonbone Inn (the-ambush), or safely on toward Blackthorn Manor (entry-to-the-ball) if you earned Silverhand's trust."
-    to:
-      - "the-ambush"
-      - "entry-to-the-ball"
+    note: "Varchk sees the party out toward the Dragonbone Inn. Silverhand warns trusted allies about the roofs."
+    to: "the-ambush"
     at: [-1.4, -0.8]
     radius: 1.6
     height: 2.3
@@ -97,13 +95,13 @@ This encounter could play itself out in a variety of ways.
 
 If the party was dragged in as captives, they come to in chairs at the table with Varchk behind them, unbound, and Silverhand talks to them all the same.
 
-Silverhand is an alias used by Kazimir Raskov, the head of the Raskov Clan’s smuggling operations. He was in fact behind the operation to steal the Blackthorn shipment at the docks. However, he was double crossed by one of his men who was secretly a member of an organization known as the Covenant of the Cowl. 
+Silverhand is an alias used by Kazimir Raskov, the head of the Raskov Clan’s smuggling operations. His clan head, Lady Yvanna Raskov, learned of two cargoes through her clerks. She wanted the Key to get past the governor’s treasury wards. She sent Silverhand after the elven shipment. Her clerk failed to buy entry to Warehouse 14. The river crate was never diverted. However, he was double crossed by one of his men who was secretly a member of an organization known as the Covenant of the Cowl.
 
 **Secret: the man who crossed him was Joran Antonov.** Some weeks ago Joran joined Silverhand's crew under a false name, Lev, to get at the shipment and the Key of Ilmarin in it. Silverhand never learned who he really was. Nothing in this scene tells the party, and no one here hints at it. The truth comes out only at the final confrontation.
 
 **What Silverhand tells, if asked:**
 - The man called himself Lev, a quiet young Valkaran he took on a few weeks ago. Good with locks and letters, and kept to himself. No one vouched for him. He walked in asking for work, kept his hood up, and Silverhand describes him no closer than that.
-- His crew opened the Blackthorn shipment on the quay for one piece, an old Valkaran key. Lev had it in his hands, and then he and the key were gone. The alarm went up, and the Blackthorns took back the rest of the cargo. He gives no warehouse or place for it. The key was old dark iron with worn runes he could not read.
+- Lady Yvanna sent him to take an old Valkaran key off the elven shipment. His crew cut the seals on the quay, helped themselves to silk and goblets and passed them to Vesk. Asked about the Lady, he names her and says she could empty the treasury with that key. Lev had it in his hands, and then he and the key were gone. The alarm went up, and the Blackthorns took back the rest of the cargo. He gives no warehouse or place for it. The key was old dark iron with worn runes he could not read.
 - He does not know where Lev went. His people have searched since and found nothing, and he believes the Cowl hides its own. He names no street, house, grate or tunnel, and nothing here leads anywhere but on to The Ambush.
 - Only word of Lev or the Cowl interests him. Maps, tunnels, cellars and services do not, and he says so. He gives each fact here once when asked and knows nothing past them. If asked how to bring word back to him once they find Lev, he says once: "Leave word with Varchk at this door, or don't trouble yourself — my people will find you."
 - He has never heard the name Joran Antonov. Told that Joran was seen meeting him, he shrugs: he meets many men, none by that name. He does not connect Joran with Lev.
@@ -118,6 +116,8 @@ Kazimir wishes to avoid any direct confrontation with the Covenant. His instinct
 
 **A hero who watched the pier.** If the story so far puts a hero at the Mordava pier, Silverhand wants to hear how the Blackthorns brought their crate in, and asks once. A hero who tells it well, Poppen above all, gets an offer of work with his crew after the Festival. He says so once and asks no answer tonight.
 
+**Deal.** For useful news of the Cowl or a credible agreement to bring word of Lev, set `silverhand.deal` to `allied`. He lowers his voice before they go. "You've been followed since the auction. Look up when you leave. Those aren't my people." A threat or a grab leaves him `hostile`. Otherwise set `neutral`. He neither arranged the ambush nor can he call it off. No escort beyond the door.
+
 **Ending the meeting.** Once the party has asked its questions, and by the end of the fourth round at the latest, Silverhand ends it once: "We're done. Varchk, see them out." Varchk walks them to the door, and the night air takes them back toward the inn.
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and listens to the wharf rats hiding beneath the contraband crates, they squeak that *"two armed blades crouch behind the stacks waiting for a nod"*, and that *"the quiet lockpick named Lev smelled of old parchment and tallow before he ran off with the dark iron key."*
@@ -127,4 +127,3 @@ Kazimir wishes to avoid any direct confrontation with the Covenant. His instinct
 ## Transitions
 
 - To [[encounter:the-ambush]] when Silverhand ends the meeting and the party leaves the hideout, by the end of the fourth round at the latest.
-- To [[encounter:entry-to-the-ball]] when the party earns Silverhand's genuine trust or cuts a clean deal without provoking his double-cross, so he calls off the rooftop ambush and lets them reach Blackthorn Manor unmolested.

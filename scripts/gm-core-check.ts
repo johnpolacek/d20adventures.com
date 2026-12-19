@@ -438,7 +438,7 @@ function npcTurnRules() {
   assert.equal(runtime.artifacts.encounters["a-relic-of-old-valkara"].npcRefs.find((ref) => ref.id === "silverhand")?.silent, true)
   assert.deepEqual(runtime.artifacts.encounters["arrival-at-the-docks"].npcRefs.find((ref) => ref.id === "loric-windrider")?.limits, [
     "Never sends the party away from the docks or toward the Lower Districts.",
-    "Never volunteers the diverted-shipment tale after a failed Persuasion or Intimidation check — a failed check keeps him tight-lipped until another hero succeeds, pays coin, or invokes Elara.",
+    "Never volunteers the river delivery details after a failed Persuasion or Intimidation check — a failed check keeps him tight-lipped until another hero succeeds, pays coin, or invokes Elara.",
   ])
   const facts = [{ id: "clue", text: "The key is below.", knownBy: ["milos"] }, ...Array.from({ length: 30 }, (_, i) => ({ id: `r${i}-private-1`, text: `Chatter ${i}.`, knownBy: ["milos"] }))]
   const ledger = ledgerNote(facts, { milos: "Milos" })

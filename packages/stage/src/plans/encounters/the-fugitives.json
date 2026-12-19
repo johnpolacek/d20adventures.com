@@ -1,0 +1,9 @@
+{
+  "encounterId": "the-fugitives",
+  "set": "realm-of-myr/kordavos-riverfront",
+  "location": "Eastern Quay",
+  "where": "Before dawn on the eastern quay. Behind the party the postern is sealed. A Raskov barge waits to take the fugitives upriver.",
+  "cast": [{ "id": "hero-1", "name": "Fugitive 1", "x": -3.6, "z": 8.5 }, { "id": "hero-2", "name": "Fugitive 2", "x": -2.7, "z": 9.6 }, { "id": "hero-3", "name": "Fugitive 3", "x": -4.6, "z": 9.7 }],
+  "party": [{ "id": "hero-1", "x": -3.6, "z": 8.5 }, { "id": "hero-2", "x": -2.7, "z": 9.6 }, { "id": "hero-3", "x": -4.6, "z": 9.7 }],
+  "spare": [{ "x": -2.2, "z": 10.2 }, { "x": -4.4, "z": 10.7 }]
+}

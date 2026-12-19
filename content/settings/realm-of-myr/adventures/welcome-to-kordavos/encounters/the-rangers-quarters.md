@@ -13,7 +13,7 @@ landmark: "kordavos/blackthorn-mansion"
 roundBudget: 3
 mode: "exploration"
 lighting: "dim"
-settableFlags: ["mansion.foundJournal"]
+settableFlags: ["mansion.mikhail"]
 hotspots:
   - id: "astridDoor"
     kind: "prop"
@@ -80,13 +80,17 @@ As the adventurers explore Astrid’s private study, they notice a faint draft c
 
 Inside the hidden compartment is a worn, leather-bound journal. Its edges are frayed, and the pages are filled with the meticulous handwriting of a scholar. The cover bears the initials "M.A." 
 
-The pages reveal sketches, historical notes, and cryptic clues tied to forgotten relics. It's now clear that Thaddeus ordered Mikhail's death and Astrid carried it out. She took this journal and hid it, even from her brother, to keep its knowledge for herself.
+The sketches match the stolen farms in the Drakovan records. Mikhail traced the original deeds to royal archives brought south from Verodyn and sealed beneath what is now the Imperial treasury. The last entry breaks off.
 
-This is the very journal that Joran had been desperately searching for, believed lost when his father was murdered. The journal contains Mikhail Antonov’s research on ancient Valkaran artifacts, most notably his detailed investigation into the Key of Ilmarin and its significance to Valkaran history.
+> The surveys agree. Someone moved the boundary stones after the ink was dry.
+>
+> Under the old rolls I found the same drawing again. Six seals. Six promises. One door.
+>
+> I thought the kings had hidden their greatest treasure. Now I fear they shut away their greatest mistake.
+>
+> I must speak with the elves.
 
-This journal represents both the culmination of Mikhail’s life’s work and the key to unraveling the truth behind his death—a truth the adventurers now hold in their hands.
-
-**Approaches (Talk / Sneak / Fight):** **Talk:** Call out softly to check that Astrid's quarters are empty before entering; no one answers inside. **Sneak:** Pick the carved door quietly (Thieves' Tools DC 15) and search the desk without leaving papers out of place (Stealth DC 12). **Fight:** Forcing the carved door (Strength DC 15) opens it with a crack lost under the music below; no guard comes up while the party works the door.
+Set `mansion.mikhail` true when they read the journal. The pages establish a motive. They name no killer, give no order for a murder and never name what the kings feared. Astrid hid the journal from Thaddeus to keep the research for herself. Joran has been searching for it. Distinguish his scrollcase of copied sketches from this original. Keep track of who actually takes the book.
 
 ## Transitions
 

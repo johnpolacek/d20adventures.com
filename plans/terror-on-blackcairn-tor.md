@@ -1,6 +1,6 @@
 # Terror on Blackcairn Tor, and the Saga of the Oath
 
-The plan for the adventures after Welcome to Kordavos, in the March of Davos. Myr is our own version of Mystara. Each adventure takes the shape of a classic module, with our own names, places, people and history. Nothing is built yet. The Breadcrumb note m:199 points here, and this file is the one to keep current.
+The plan for the adventures after Welcome to Kordavos, in the March of Davos. Myr is our own version of Mystara. Each adventure takes the shape of a classic module, with our own names, places, people and history. Welcome to Kordavos is playable. Chapters two through eight are planned. The Breadcrumb note m:199 points here, and this file is the one to keep current.
 
 ## The saga
 
@@ -75,33 +75,42 @@ Myr's lore already has them, in `content/settings/realm-of-myr/lore/faith.md` an
 - While any seal survives, the oath holds the Darkstave sealed and hidden. Each seal broken on the Oath Stone loosens it. When the last is broken, the stave wakes and calls to whoever seeks it, wherever it lies.
 - Living clans keep their seals as heirlooms. When a clan died out, its seal was buried with its founder.
 - Six clans swore:
-  - Drakovan, now House Blackthorn. Kept as an heirloom, then traded to the Circle in Kordavos without knowing what it was. Kostrava has it.
+  - Drakovan, now House Blackthorn. Normally traded to the Circle at the Mordava pier in ignorance of its power. Kostrava has it only if payment went through. If the case was stolen, follow its actual bearer.
   - The lost Blackcairn clan. Died out in the old war. Its seal lies in its founder's tomb beneath the tor. Terror on Blackcairn Tor.
   - Thalor's royal clan of Verodyn. Buried with the old kings in Verodyn's tombs. The Kingsgrave Siege.
-  - Antonov, Joran's family. Mikhail Antonov hid it after he learned of the Drakovan crimes. Joran may not know. Mikhail's journal, already in Kordavos, could hold the clue. The return to Kordavos.
+  - Antonov, Joran's family. Mikhail Antonov hid it after he learned of the Drakovan crimes. Joran knows about the lost deeds. Reading the journal alongside the royal registers reveals where Mikhail hid the signet. The return to Kordavos.
   - Valtor. A sacred relic in the Valtor chapel in Kordavos. Kordavos already says the oldest line of stones runs toward that chapel. The return to Kordavos.
   - Raskov. Sold off generations ago by a smuggler heir. The Master bought it, and it lies in his theocracy. The Temple of Death adventure.
 
 ## The Key of Ilmarin
 
-- Settled 2026-11-28. The Key seals or opens any door, lock or ward its bearer touches it to.
-- The clans warded the tombs where seals lie. The lost clan's tomb beneath the tor opens only to the Key, or to long and costly work. Verodyn's royal tombs are warded differently: they open for the blood of the kings.
-- When the last seal breaks, the Darkstave wakes in a hidden vault. That vault opens only to the Key.
-- The Key stays with whoever holds it after Kordavos. No one hands it to the heroes, and it is not stolen to move the plot. Kostrava's agents come for it in the return to Kordavos, and it matters again at the stave's vault.
-- Ithrandel lacks the Key at the tor, so he digs the long way, with the dead. That is why he needs time, and why the army's coming matters.
+The elves forged the Key of Ilmarin specifically to imprison the Darkstave after the old war. They swore never to make another. The craft died with them. It is unique and irreplaceable.
+
+The Stone binds the promise. The six clan signets sustain the concealment. Breaking the last seal on the Stone wakes the stave and reveals its vault. The Key alone can open or reseal that final door. Possessing it does not reveal the site, break the oath or command the dead. The clans divided custody for a reason.
+
+**At the table.** Any bearer can touch a door, lock or ward and will it open or sealed. No check, attunement, charges, class or bloodline restriction. Let it bypass a whole dungeon route. It grants no knowledge of the way, clears no rubble and defeats no guards. A witness can spread word of a public use. No automatic alarm, offscreen theft, forced handover or replacement copy. For new adventures model warded entrances as locks or doors, and keep the challenges of finding and reaching them separate.
+
+**What is learned when**
+
+1. In Kordavos the obvious prize is the Imperial payroll. Seraphina has spent years cultivating the watch. Joran wants the deeds as well. The royal archives are deeper, behind a separate door buried under later construction. No opening or name for the ancient danger here. Mikhail's last entry hints at it. He never learned its name.
+2. At Kingsgrave, carvings reveal the old war, Kostrava and the oath. The Kalev daughter's royal blood opens the tombs. A company carrying the Key can open them directly and can seal the doors during the last siege. The three captives still need rescuing. Let the party choose the order. Never force a blood sacrifice.
+3. At Blackcairn Tor, Ithrandel has no Key and the dead dig the long way. Heroes with it can reach the founder's tomb early and deny him the seal. They still face the heart stone, the bewitched Circle and the approaching army. Here they learn why the elves sold the relics.
+4. Back in Kordavos the archives reveal what the Key was made for. Both the Master and Kostrava need it. Follow actual custody into the desert, the Master's temple and the war. A renewed oath matters even if the heroes can seal any door.
+5. In the Mrak, a surviving oath keeps the vault hidden. If the seals fall, whoever holds the Key can open or reseal it. If the heroes lack it they must deal with the holder or contest it. Give the first adventure's decision its full weight.
 
 ## The Kingsgrave Siege, inspired by Night's Dark Terror
 
 - Named 2026-11-28. Kingsgrave is the burial valley of Verodyn, where the old kings lie. The adventure opens and closes with a siege.
 
-- Why the heroes ride north, settled 2026-11-28: as envoys to the Margrave at his border fort, with the Kalev steading on the road.
-  - After the New Dawn, Joran sends them to talk the Margrave out of marching on the free city.
-  - After Vengeance of the Blackthorn, Astrid sends them to win the old Margrave's favor, his heir still unnamed.
+- Why the heroes ride north, settled 2026-11-28: as envoys or fugitives bound for the Margrave at his border fort, with the Kalev steading on the road.
+  - After the New Dawn, Joran or the surviving council sends them to talk the Margrave out of marching on the free city.
+  - After Vengeance of the Blackthorn, Astrid or the surviving captains send them to win the old Margrave's favor, his heir still unnamed.
   - After the Dust Settles, the governor and the Church send the truce terms for the Margrave's seal.
+  - After The Fugitives, a Raskov barge takes them beyond the governor's patrols. They travel to the fort seeking sanctuary. Show a warrant at the steading. Aeron distrusts the governor enough to hear them. He can offer protection in exchange for service. He has no claim on the Key.
   - New players start as hired guards on a supply wagon bound for his fort.
 - The hook: a horse-breeding family keeps the Kalev steading, on the March's wild edge between the Valkarr Forest and the Northern Wilds, on the road to the Margrave's fort.
-- Night one, the siege: orcs attack the steading after dark, wave after wave. They do not loot. They drag people off alive. By dawn the family's eldest daughter and two farmhands are gone. The daughter is of the blood of Verodyn's kings and does not know it. That is why she was taken alive: the royal tombs open for that blood. The farmhands are only diggers.
-- The Margrave: his border riders reach the steading after the first night, and the heroes meet the Margrave himself at his fort. How he treats them depends on Kordavos: after the New Dawn they are rebels to him, after Vengeance of the Blackthorn he distrusts Astrid's hired hands, and after the Dust Settles he is wary but fair.
+- Night one, the siege: orcs attack the steading after dark, wave after wave. They do not loot. They drag people off alive. By dawn the family's eldest daughter and two farmhands are gone. The daughter is of the blood of Verodyn's kings and does not know it. That is why she was taken alive: the royal tombs open for that blood. The raiders have no Key. The farmhands are only diggers.
+- The Margrave: his border riders reach the steading after the first night, and the heroes meet the Margrave himself at his fort. How he treats them depends on Kordavos: after the New Dawn they are rebels to him, after Vengeance of the Blackthorn he distrusts Astrid's hired hands, after the Dust Settles he is wary but fair, and after The Fugitives he wants an account of the crime before he offers a bargain.
 - The chase: the tracks lead into hills no map shows clearly. The orcs hand their captives to slavers in grey cloaks, the Ashen Chain, Kostrava's agents, who gather living hands to dig. On the trail: river crossings, a burned village, ambushes, and a hermit who knows the old roads.
 - The hidden valley: mist and old wards hide Kingsgrave and the ruins of Verodyn, old Valkara's lost capital. The Ashen Chain have their captives digging through the rubble that buries the royal tombs, and mean to open the ward with the daughter's blood.
 - The tombs: the heroes free the captives and go down among the old kings. Undead guardians in ancient royal armor, traps from the age of the First Clans, and carvings that tell the true story of the old war and of Kostrava. In the deepest tomb lies the royal clan's seal.
@@ -126,7 +135,7 @@ Myr's lore already has them, in `content/settings/realm-of-myr/lore/faith.md` an
 - The Emperor's governor runs Kordavos and watches the Margrave for Asteris. The Margrave did not choose him.
 - The force sent to the tor is the Margrave's own, from the northern border.
 - After the Valkaran Restoration, that force is mustering to retake Kordavos when the orcs turn it north. The heroes may save the army that would end their revolution.
-- After the Imperial Grip, Astrid has the governor's ear. After the Wayfinder's Truce, the governor witnessed the ceasefire.
+- After the Imperial Grip, the Blackthorn leadership has the governor’s ear. After the Wayfinder's Truce, the governor witnessed the ceasefire.
 - Later: who follows the old Margrave. The Blackthorns, the Valtors and the Emperor each want to name the heir.
 
 ## Ithrandel
@@ -143,26 +152,39 @@ Myr's lore already has them, in `content/settings/realm-of-myr/lore/faith.md` an
 - From Rahasia: soul-holding stones, and bewitched foes the heroes should not kill.
 - Settled 2026-11-28: every black stone is cut from one heart stone in Ithrandel's temple on Blackcairn Tor. Breaking it frees the whole Circle at once, Aelar among them. It is the tor's second goal, beside the lost clan's seal.
 - The Circle carried the Key and the Oath Stone out of the vaults and sold them to House Blackthorn. The elves' wards kept Ithrandel from touching them in the vaults. In a merchant's strongroom they are easy to steal later, and the sale bought the Drakovan seal.
-- The Blackthorns paid with a sealed scrollcase holding the Drakovan seal. Drakovan was House Blackthorn's name before it took up Asterian ways.
+- The agreed payment was a sealed scrollcase holding the Drakovan seal. A stolen payment case leaves Aelar unpaid. Drakovan was House Blackthorn's name before it took up Asterian ways.
 
-## Set up in Welcome to Kordavos
+## What really happened in Kordavos
 
-- `adventure.md` Summary: why the elves sell is not learned there, what each NPC believes, and that the Oath Stone stays in a Blackthorn strongroom by the river, not at the mansion.
-- `adventure.md` Sequel Hooks: the hook toward this saga.
-- Thaddeus's ledger (`thaddeus-blackthorns-private-chambers.md`): the Oath Stone was “paid with the old Drakovan seal”, and the scene says no more.
-- Aelar's sheet (`content/settings/realm-of-myr/npcs/npcs-1749184389465.md`): the black stone at his throat.
-- Wrenna's backstory already says the relics are things the elves helped seal away.
+- Thaddeus kept Warehouse 14 off the main receiving books. Beric and Eamon mistook secrecy for theft. The tally predates departure. The Stone travelled separately from the Key. The heroes who took the job get their agreed 200 or 300 gold privately at the ball, in addition to earnest.
+- Lady Yvanna Raskov wanted treasury access. Her clerks learned of the cargoes and failed to bribe the warehouse guard. Her smuggling chief Kazimir, Silverhand, cut open the elven shipment. The Covenant learned his plan. Joran joined as Lev, betrayed Silverhand and took the Key. Silverhand can warn allies about the Covenant's archers. He cannot call them off.
+- Seraphina arranged the theft and the cage sabotage. She knowingly risked the Lower Districts to turn them against the Blackthorns. The ambush warns off potential house agents. At the ball she tests and recruits those who came anyway. She already knows who holds the Key.
+- Seraphina cultivated Mikhail's grieving son as a champion. She gave him the truth about his father's death, access to the household schedule, an escape route and a final nudge. She wanted Thaddeus dead without ordering it. Joran chose the moment and wielded the knife himself. Recognizing him in the ballroom, she left with Imperial witnesses for an alibi. Keep her intent ambiguous to players until the return.
+- Astrid recognized Mikhail's son and lied on the quay. Her white thorn carries Death Ward at the docks. Her escort withdraws her from a losing fight before the sanctuary. She can die in the final struggle. She admits killing Mikhail on Thaddeus's orders. The journal gives motive alone. Elara thought her brother needed rescuing. She learns what he did in every ending.
 
 ## Where Kordavos leaves the Key
 
-- The New Dawn: Joran Antonov and the Covenant of the Cowl.
-- Vengeance of the Blackthorn: Lady Astrid, at her throat.
-- The Dust Settles: the Church of Valkara, or the heroes themselves.
-- The Oath Stone is in the Blackthorn strongroom in every ending, unless the crate was lost at the Mordava pier.
+Carry `kordavos.ending`, `silverhand.deal`, `mansion.mikhail`, `cargo.caseStolen`, `oathStone.reachedKordavos`, deaths and inventory through intervening chapters. Wire the next adventure when Kingsgrave exists. Standalone parties have no Key by default.
+
+| Ending | Custody and consequences |
+| --- | --- |
+| `the-new-dawn` | Joran and the Covenant, or the council if he fell. Watch wages secured, gates held, governor displaced. |
+| `vengeance-of-the-blackthorn` | Astrid wears it, or the captains guard it if she fell. The governor keeps the watch. |
+| `the-dust-settles` | Sister Danica holds it for the Church. The governor witnesses the truce. Nicolai has no custody or deciding vote. A hearing for Mikhail is promised. |
+| `the-fugitives` | The surviving bearer carries `key-of-ilmarin` in their pack. Both houses hunt the party. Warrants remain active. Allies owe Silverhand a favor. Otherwise Lady Yvanna holds the debt. |
+
+Track the actual item after any transfer. Never assume that a change of chapter returns it to the party. If a bearer stays behind, account for their custody. The Oath Stone remains in the Blackthorn strongroom unless lost at the pier. Its arrival and the seal payment are independent. Aelar's black stone and Wrenna's knowledge of the vaults are early clues.
+
+## Return to Kordavos
+
+Beneath the governor's treasury, find the royal archives carried south when Verodyn fell. Compare the authentic deeds against Drakovan forgeries. Trace the Antonov signet through Mikhail's sketches. If the journal stayed in Astrid's quarters, recovering it becomes a lead. Follow the oldest transmission stones to the Valtor chapel. The six promises and the erased name in the records explain the vault. Kostrava carried the stave. She was never a seventh signatory.
+
+The governor's warrants complicate every public appearance for fugitives. Let the Raskovs call in the crossing debt. Other parties must negotiate access with the current holder, even if that means asking an old enemy. Play out any attempt by the Master's spies or Kostrava's agents to seize the Key.
+
+Let the heroes reconstruct Seraphina's part using household schedules, the two witnesses and the escape route. Elara wants to know who used her brother. If he survived he must face the possibility that someone counted on him choosing revenge. Whether Seraphina knew of Mikhail's murder in advance remains open.
 
 ## Still to decide
 
 - Ithrandel's and Kostrava's looks.
-- How each Kordavos ending changes the opening.
 - The premade heroes.
-- A name for the Desert Nomads adventure. One idea, kept from the siege names: Siege of the Shadow March.
+- A name for the Desert Nomads adventure. One idea, Siege of the Shadow March.

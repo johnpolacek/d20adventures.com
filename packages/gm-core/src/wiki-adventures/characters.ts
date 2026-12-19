@@ -138,12 +138,14 @@ export function buildLocalWikiTurnCharacters(args: {
     const was = args.existingNpcs?.find((npc) => npc.id === sheet.id)
     if (was && isDead(was)) continue
     // Its side, silent, waits, proactive flags, and limits belong to this encounter alone.
-    const { side: _, silent: _s, waits: _w, proactive: _p, limits: _l, difficulty: _d, honourBoss: _h, ...unsided } = sheet
+    const { side: _, silent: _s, waits: _w, proactive: _p, limits: _l, difficulty: _d, honourBoss: _h, retreatOnDefeat: _r, ...unsided } = sheet
     const candidateNpc = {
       ...unsided,
       id: sheet.id,
       type: "npc" as const,
       ...(npcRef.side ? { side: npcRef.side } : {}),
+      ...(npcRef.retreatOnDefeat ? { retreatOnDefeat: true as const } : {}),
+      ...(npcRef.deathWard ? { spellEffects: [{ spell: "death-ward", by: sheet.id }] } : {}),
       ...(npcRef.silent ? { silent: true as const } : {}),
       ...(npcRef.waits ? { waits: true as const } : {}),
       ...(npcRef.proactive ? { proactive: true as const } : {}),

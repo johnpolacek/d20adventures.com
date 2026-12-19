@@ -1,4 +1,5 @@
 import { type AbilityId, type ConditionId, conditionIdSchema, type DamageTypeId, damageTypeIdSchema } from "@d20/srd"
+import { carriesIlmarin } from "./party-pack"
 import type { StoryBeat, StoryBy } from "../story/beats"
 import type { WorldStateEffects } from "../story/world-state"
 import { isDead, isDown, isIncapacitated, hasFled } from "../utils/turn-actors"
@@ -78,7 +79,7 @@ export type HazardRef = {
 export type HazardEvaluation =
   | { kind: "ruling"; ruling: { name: string; text: string } }
   | {
-      kind: "auto-unlock"
+      kind: "auto-unlock" | "auto-lock"
       lock: LockDef
       state: HazardRuntimeState
       fact: string
@@ -296,12 +297,30 @@ export function evaluateHazardAction(args: {
   const lock = encounter.locks?.find((l) => l.id === hazardId)
   if (lock) {
     const status = lockStatusOf(state, encounterId, lock.id)
+    const ilmarin = carriesIlmarin(character)
+    if (ilmarin && action === "lock") {
+      if (status !== "unlocked") {
+        return { kind: "ruling", ruling: { name: "Cannot Seal", text: `${lock.label} is already ${status}.` } }
+      }
+      for (const prop of encounter.props ?? []) {
+        if (prop.lockId !== lock.id) continue
+        const key = hazardKey(encounterId, prop.id)
+        if (state.props?.[key]?.destroyed) return { kind: "ruling", ruling: { name: "Destroyed", text: `${prop.label} is destroyed.` } }
+        state.props = { ...state.props, [key]: { ...state.props?.[key], open: false, locked: true } }
+      }
+      state.locks[hazardKey(encounterId, lock.id)] = "locked"
+      const fact = `${actorName} seals ${lock.label} with the Key of Ilmarin.`
+      return {
+        kind: "auto-lock", lock, state, fact, loot: [],
+        beat: { kind: "feature", by: { step: "reply", character: character.id }, character: character.id, name: lock.label, text: fact },
+      }
+    }
     if (status !== "locked") {
       return { kind: "ruling", ruling: { name: "Already Open", text: `${lock.label} is already ${status}.` } }
     }
     // Check if hero carries a matching key (either lock.keyItemId or a stolen key pocket for this lock).
     const keyPocket = encounter.pockets?.find((p) => p.kind === "key" && p.keyForLockId === lock.id)
-    const hasKey = carriesKey(character, lock.keyItemId) || (keyPocket ? carriesKey(character, keyPocket.id) : false)
+    const hasKey = (ilmarin && (action === "unlock" || action === "open")) || carriesKey(character, lock.keyItemId) || (keyPocket ? carriesKey(character, keyPocket.id) : false)
     if (hasKey && action !== "force") {
       state.locks[hazardKey(encounterId, lock.id)] = "unlocked"
       const fact = `${actorName} unlocks ${lock.label} with the key — no roll needed.`

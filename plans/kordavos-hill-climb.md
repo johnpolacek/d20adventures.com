@@ -1,6 +1,6 @@
 # Welcome to Kordavos — Playtest Hill Climb Loop
 
-Living plan, scorecards, usage ledger, and bug log for the **Welcome to Kordavos** (`welcome-to-kordavos`, 51 encounters) playtest hill-climb loop using **Claude Opus 5.5 (`claude-opus-5-5`) at `medium` effort**.
+Living plan, scorecards, usage ledger, and bug log for the **Welcome to Kordavos** (`welcome-to-kordavos`, 52 encounters) playtest hill-climb loop using **Claude Opus 5.5 (`claude-opus-5-5`) at `medium` effort**.
 
 - **Opened:** 2026-12-13
 - **Model & Effort:** GM `claude` / `claude-opus-5-5` / `medium`; Scene Judge pinned `claude-opus-5-5` / `medium`; adaptive persona player `claude` / `low`
@@ -11,9 +11,11 @@ Living plan, scorecards, usage ledger, and bug log for the **Welcome to Kordavos
 
 ---
 
+The runs below covered the original three endings. The fourth ending, `the-fugitives`, still needs a live run. Start before the sanctuary, take the Key, escape both sides and verify the bearer and warrants at the river.
+
 ## Act Slicing & Checkpoints
 
-Welcome to Kordavos has 51 encounters and `minPlayers: 3` (`strangers: true`). Slicing it into 5 Acts with saved `adventure.sqlite` checkpoints (`apps/desktop/.logs/kordavos-climb/checkpoints/`) avoids burning Opus 5.5 calls replaying Day 1 every round and judges only newly played turns.
+Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). Slicing it into 5 Acts with saved `adventure.sqlite` checkpoints (`apps/desktop/.logs/kordavos-climb/checkpoints/`) avoids burning Opus 5.5 calls replaying Day 1 every round and judges only newly played turns.
 
 | Act | Boundary (`start` → `until`) | Encounters | Status | Saved Checkpoint |
 |---|---|---|---|---|
@@ -21,7 +23,7 @@ Welcome to Kordavos has 51 encounters and `minPlayers: 3` (`strangers: true`). S
 | **Act 2** | `morning-at-the-dragonbone` → `welcome-to-the-lower-districts` | 8–14 | **Climbed + Verified (R1 → Watched → R2 Verify)** | `checkpoints/act2-to-act3.sqlite` (Turn 28), `checkpoints/pre-warehouse14.sqlite` (Turn 17) |
 | **Act 3** | `welcome-to-the-lower-districts` → `entry-to-the-ball` | 15–26 (+50) | **Climbed & Verified (Act 3a 0 off-rails + Act 3b → `entry-to-the-ball`)** | `checkpoints/act3-hideout-clean.sqlite` (Turn 45), `checkpoints/act3-to-act4.sqlite` (Turn 51) |
 | **Act 4** | `entry-to-the-ball` → `into-the-catacombs` | 27–40 | **Climbed & Stress-Tested (`faithful` 0/19 off-rails + `sneak` 0/9 off-rails)** | `checkpoints/act4-to-act5.sqlite` (Turn 69) |
-| **Act 5** | `into-the-catacombs` → `completed` | 41–49 | **Completed & Re-Verified (Ending `the-dust-settles`; tail 0/7 off-rails)** | `checkpoints/act5-completed.sqlite` (Turn 83, `completed`) |
+| **Act 5** | `into-the-catacombs` → `completed` | 41–50 | **Completed & Re-Verified (Ending `the-dust-settles`; tail 0/7 off-rails)** | `checkpoints/act5-completed.sqlite` (Turn 83, `completed`) |
 
 ---
 
@@ -180,7 +182,7 @@ Welcome to Kordavos has 51 encounters and `minPlayers: 3` (`strangers: true`). S
 - **Budgets:** Hard ceiling at **+10% Claude weekly (`seven_day`: 20% → max 30%)** and **+10% Gemini weekly** (`five_hour` reset to 0% before Loop 3).
 - **Goals Achieved:**
   - **100% Welcome to Kordavos encounter coverage (51/51 visited, 0 unvisited):** Climbed all 8 previously unvisited branches (`the-old-grand-library`, `kordavos-watchhouse-cell`, `the-rangers-quarters`, `the-lavish-corridor`, `thaddeus-blackthorns-private-chambers`, `the-valtor-ossuary`, `the-new-dawn`, `vengeance-of-the-blackthorn`).
-  - **All 3 adventure endings completed and visually audited:** `the-dust-settles`, `the-new-dawn`, and `vengeance-of-the-blackthorn`.
+  - **All 3 original adventure endings completed and visually audited:** `the-dust-settles`, `the-new-dawn`, and `vengeance-of-the-blackthorn`.
   - **New hero classes exercised live:** Played **Poppen Quickfoot (Rogue)** + **Lyra Silvanus (Wizard)** + **Milos Radan (Cleric)** through Act 1 witnessed theft → `kordavos-watchhouse-cell` + live interactive lockpick turn with Thieves' Tools Advantage dice UI and `Guidance` assist.
   - **Practice `check:probe` suite hit 180/180 (100%):** Climbed from 176/178 → 178/178 (plus 2 new Loop 3 regression probes = 180/180).
 

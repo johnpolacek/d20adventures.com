@@ -195,6 +195,7 @@ export const npcSchema = baseCharacterSchema.extend({
   difficulty: difficultyModeSchema.optional(),
   // Set by the engine in Honour Mode when this boss/major foe gains deterministic Legendary Actions & Resistance.
   honourBoss: z.literal(true).optional(),
+  retreatOnDefeat: z.literal(true).optional(),
 })
 
 export type NPC = z.infer<typeof npcSchema>

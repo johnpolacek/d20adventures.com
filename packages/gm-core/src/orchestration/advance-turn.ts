@@ -514,8 +514,8 @@ export function createAdvanceTurn(ports: GmPorts) {
         if (raised.sheet && raised.sheet.level > character.sheet.level) companions.push(raised)
         return raised
       })
-      const leaving = giveLoot(levelled, due?.leaving ?? [], adventure.partyPack)
-      const entering = giveLoot(leaving.characters, due?.entering ?? [], leaving.partyPack)
+      const leaving = giveLoot(levelled, due?.leaving ?? [], adventure.partyPack, nextWorldState)
+      const entering = giveLoot(leaving.characters, due?.entering ?? [], leaving.partyPack, nextWorldState)
       const nextPartyPack = entering.partyPack
       // One who hid in the scene before is still hidden on the same set. Whoever the new encounter brings notices them
       // as it opens, where its Passive Perception meets their Stealth total (../sheet/hiding), told after the intro.

@@ -94,8 +94,9 @@ function heroStats(heroId: string, turns: readonly EpilogueTurn[]): { nat20s: nu
 function fallenEpilogue(hero: EpilogueHero, ctx: EndingContext): HeroEpilogue {
   const first = firstNameOf(hero.name)
   const byEnding: Record<string, string> = {
-    "the-new-dawn": `When the bells of Valkara ring over a free Kordavos, Joran speaks ${hero.name}'s name from the balcony beside the fallen of the Covenant. Candles burn in the Grand Square for the ${roleLabel(hero).toLowerCase()} who paid for the dawn.`,
-    "vengeance-of-the-blackthorn": `Beneath the black banners of House Blackthorn, ${hero.name} is counted among the dead of the inner sanctum. Lady Astrid sets a silver laurel at the stone steps — quiet payment for a ${roleLabel(hero).toLowerCase()} who did not walk out.`,
+    "the-new-dawn": `When the bells of Valkara ring over a free Kordavos, the council speaks ${hero.name}'s name from the balcony beside the fallen of the Covenant. Candles burn in the Grand Square for the ${roleLabel(hero).toLowerCase()} who paid for the dawn.`,
+    "vengeance-of-the-blackthorn": `Beneath the black banners of House Blackthorn, ${hero.name} is counted among the dead of the inner sanctum. A Blackthorn captain sets a silver laurel at the stone steps — quiet payment for a ${roleLabel(hero).toLowerCase()} who did not walk out.`,
+    "the-fugitives": `The warrants name ${hero.name} among the fugitives. At the Dragonbone, Bram keeps a candle burning for the ${roleLabel(hero).toLowerCase()} who never reached the barge.`,
     "the-dust-settles": `In the Old Grand Library, Sister Danica writes ${hero.name}'s name on the first page of the truce ledger. Both houses know the cold peace holding Kordavos was bought with ${first}'s life.`,
   }
   const text =
@@ -186,11 +187,11 @@ const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: 
     },
     [MILOS]: {
       epithet: "Shepherd of the Valkaran Dawn",
-      text: "Milos raises his bronze compass-star as the temple bells answer across the Grand Square. With the Key in Joran's hand and the old rites unchained, the frontier priest stays to mend a city that finally chose itself.",
+      text: "Milos raises his bronze compass-star as the temple bells answer across the Grand Square. With the Key in the council’s keeping and the old rites unchained, the frontier priest stays to mend a city that finally chose itself.",
     },
     [THALBERN]: {
       epithet: "Relic-Keeper of the Free March",
-      text: "Thalbern stands at the edge of the cheering square, already listening for the quiet of the Valkarr pines. Wollandora's warning has run its course; the stolen stone will not serve Asterian chains, and the ranger's bow can rest — for a season.",
+      text: "Thalbern stands at the edge of the cheering square, already listening for the quiet of the Valkarr pines. The city has changed hands. The elves who emptied the vaults are still out there. By dusk he is on the road to Wollandora.",
     },
     [LYRA]: {
       epithet: "Archivist of the Unsealed Covenant",
@@ -212,15 +213,37 @@ const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: 
     },
     [THALBERN]: {
       epithet: "Outsider in Blackthorn's City",
-      text: "Thalbern collects no laurel from Lady Astrid's funeral court. The Key hangs at a Blackthorn throat and Imperial spears line the riverfront; before the curfew bells finish tolling, the ranger slips back toward the timberline of the Valkarr.",
+      text: "Thalbern collects no laurel from the Blackthorn funeral court. House Blackthorn holds the Key and Imperial spears line the riverfront. Before the curfew bells finish tolling, the ranger slips back toward the timberline of the Valkarr.",
     },
     [LYRA]: {
       epithet: "Patroned Mage of House Blackthorn",
-      text: "Lady Astrid remembers who stood with her house when the sanctum burned, and the doors of the private archives stay open to Lyra by Blackthorn seal. Power and patronage come cleanly in Kordavos — so long as one never forgets who holds the Key.",
+      text: "House Blackthorn remembers who stood with it in the sanctum, and the doors of the private archives stay open to Lyra by Blackthorn seal. Power and patronage come cleanly in Kordavos — so long as one never forgets who holds the Key.",
     },
     [POPPEN]: {
       epithet: "Survivor of the Tightened Grip",
       text: "Poppen counts a heavy purse of Blackthorn silver beneath a harbor lantern while Imperial boots clatter on the cobbles above. Curfews make honest men poor and clever halflings wealthy, though even Poppen sleeps with one boot laced.",
+    },
+  },
+  "the-fugitives": {
+    [BRANKA]: {
+      epithet: "Outlaw of the South Gate",
+      text: "Branka sees her own face on a warrant beneath the gate her family once guarded. She takes the oar and pulls hard for the far bank.",
+    },
+    [MILOS]: {
+      epithet: "Wayfinder in Exile",
+      text: "Milos lights a candle for the dead before the barge slips away. On the north bank, a roadside shrine offers shelter until dawn.",
+    },
+    [THALBERN]: {
+      epithet: "Guide of the Wanted",
+      text: "Thalbern watches the lanterns of the watch sweep the reeds. He knows a trail from the landing to the border fort that no patrol rides.",
+    },
+    [LYRA]: {
+      epithet: "Scholar on the Run",
+      text: "Lyra draws the runes of the Key from memory in the bottom of the barge. The ink is still wet when a patrol hails them from shore.",
+    },
+    [POPPEN]: {
+      epithet: "A Debt on the River",
+      text: "Poppen reads the price on his head twice before folding the warrant away. He wonders how much the Raskovs will ask for the crossing.",
     },
   },
   "the-dust-settles": {
@@ -230,7 +253,7 @@ const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: 
     },
     [MILOS]: {
       epithet: "Witness to the Wayfinder's Truce",
-      text: "Milos stands beside Sister Danica and Bishop Nicolai as the rival houses sign their cold truce in the Old Grand Library. Peace in the March of Davos is always fragile, yet the Church of Valkara holds the balance steady one more year.",
+      text: "Milos stands beside Sister Danica as the governor witnesses the rival houses signing their cold truce in the Old Grand Library. Peace in the March of Davos is always fragile, yet the Church of Valkara holds the balance steady one more year.",
     },
     [THALBERN]: {
       epithet: "Watcher Between Rival Houses",
@@ -287,12 +310,17 @@ function customHeroEnding(hero: EpilogueHero, ctx: EndingContext): { epithet: st
     case "the-new-dawn":
       return {
         epithet: `Champion of the Valkaran Dawn${level}`,
-        text: `When Joran raises the Key of Ilmarin above the Grand Square, Kordavos remembers ${hero.name} among the ${role.toLowerCase()}s who broke the Asterian grip and gave the March back its old banners.`,
+        text: `When the council raises the Key of Ilmarin above the Grand Square, Kordavos remembers ${hero.name} among the ${role.toLowerCase()}s who broke the Asterian grip and gave the March back its old banners.`,
       }
     case "vengeance-of-the-blackthorn":
       return {
         epithet: `Hand of the Blackthorn Order${level}`,
-        text: `Beneath the black banners and Imperial curfews of Lady Astrid's rule, ${hero.name} walks Kordavos's cobbles with Blackthorn favor earned in blood — and a sharp awareness of what order costs.`,
+        text: `Beneath the black banners and Imperial curfews of Blackthorn rule, ${hero.name} walks Kordavos's cobbles with Blackthorn favor earned in blood — and a sharp awareness of what order costs.`,
+      }
+    case "the-fugitives":
+      return {
+        epithet: `Fugitive of Kordavos${level}`,
+        text: `With the Key of Ilmarin in the company's keeping, ${hero.name} slips upriver. The governor wants the ${role.toLowerCase()} in irons. The Margrave may offer sanctuary.`,
       }
     case "the-dust-settles":
       return {
@@ -318,7 +346,7 @@ function deedTag(hero: EpilogueHero, ctx: EndingContext): string {
     if (hero.id === THALBERN && flags["oathStone.reachedKordavos"] === true) return " He watches the tug disappear around the bend below."
   }
   if (ctx.planId === "welcome-to-kordavos") {
-    if (flags["drake.astridImpressed"] === true && ctx.endingEncounterId === "vengeance-of-the-blackthorn") {
+    if (!ctx.worldState?.deadNpcs?.["astrid-blackthorn"] && flags["drake.astridImpressed"] === true && ctx.endingEncounterId === "vengeance-of-the-blackthorn") {
       return ` Lady Astrid never forgot how ${first} stood fast against the Forest Drake on the docks.`
     }
     if (flags["silverhand.deal"] === "allied") {

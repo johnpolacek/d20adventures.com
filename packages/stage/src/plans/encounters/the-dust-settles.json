@@ -2,16 +2,16 @@
   "encounterId": "the-dust-settles",
   "set": "realm-of-myr/old-grand-library",
   "location": "Old Grand Library",
-  "where": "The Old Grand Library, its bookcases two storeys high under the painted vault. At the reading table near the entrance Bishop Nicolai presides over the truce talks; Seraphina Valtor and Lady Astrid Blackthorn sit across the table from each other, and Sister Danica stands by. The party watches from under the dome.",
+  "where": "The Old Grand Library, its bookcases two storeys high under the painted vault. Sister Danica presides over the truce talks at the reading table. Bishop Nicolai stands aside. The governor has witnessed the terms between the houses. The party watches from under the dome.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": 0.2, "z": 2.6 },
     { "id": "1749159962941", "name": "Lyra Silvanus", "x": 1.1, "z": 2.2 },
     { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 0.6, "z": 3.4 },
     { "id": "milos-radan", "name": "Milos Radan", "x": 1.6, "z": 3 },
-    { "id": "bishop-nicolai", "name": "Bishop Nicolai", "x": -0.85, "z": 5.6 },
+    { "id": "bishop-nicolai", "name": "Bishop Nicolai", "x": -1, "z": 6.6 },
     { "id": "seraphina-valtor", "name": "Seraphina Valtor", "x": -2.65, "z": 4.5 },
     { "id": "astrid-blackthorn", "name": "Lady Astrid Blackthorn", "x": -0.85, "z": 4.5 },
-    { "id": "sister-danica", "name": "Sister Danica", "x": -1, "z": 6.6 }
+    { "id": "sister-danica", "name": "Sister Danica", "x": -0.85, "z": 5.6 }
   ],
   "party": [{ "id": "branka-stoneveil", "x": 0.2, "z": 2.6 }, { "id": "1749159962941", "x": 1.1, "z": 2.2 }, { "id": "1749307435667", "x": 0.6, "z": 3.4 }, { "id": "milos-radan", "x": 1.6, "z": 3 }],
   "spare": [{ "x": 2.2, "z": 2.4 }]

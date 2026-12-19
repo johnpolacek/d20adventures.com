@@ -15,6 +15,11 @@ export type PackEntryData = {
   valueCp?: number
 }
 
+/** The one bearer can open or seal any lock, including a ward with no matching mundane key. */
+export function carriesIlmarin(character: { sheet?: { pack?: readonly PackEntryData[] } }): boolean {
+  return character.sheet?.pack?.some(entry => entry.kind === "custom" && entry.id === "key-of-ilmarin" && packEntryCount(entry) > 0) ?? false
+}
+
 export type OwnedItemData = {
   id: string
   variant?: string

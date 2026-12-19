@@ -34,6 +34,7 @@ hotspots:
     height: 2.0
 npcs:
   - id: "astrid-blackthorn"
+    retreatOnDefeat: true
     side: "party"
     behavior: "Cold fury. Leads the hunt and pushes the party on. Offers 500 gold each and a Blackthorn favor if they bargain."
   - id: "eamon"

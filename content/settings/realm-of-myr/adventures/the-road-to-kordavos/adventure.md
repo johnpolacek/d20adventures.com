@@ -17,6 +17,9 @@ availableCharacterOptions:
   archetypes: ["Fighter", "Barbarian", "Rogue", "Wizard", "Sorcerer", "Cleric", "Paladin", "Bard", "Ranger", "Monk", "Druid", "Warlock"]
 nextAdventure: "welcome-to-kordavos"
 worldFlags:
+  cargo.caseStolen:
+    type: "boolean"
+    carryToNext: true
   cargo.outcome:
     type: "enum"
     values: ["held-boat", "overboard", "escaped"]

@@ -1,5 +1,5 @@
 ---
-moduleOrder: 50
+moduleOrder: 51
 sceneTitle: "The Watchhouse Cell"
 sectionTitle: "The Lower Districts"
 objective: "Get out of the watchhouse cell, by fine, talk or wits."

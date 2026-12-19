@@ -51,7 +51,7 @@ variants:
     gmNotes: "The manifest bears the same T.B. account as the tally at the pier. If a hero compares them, confirm the match without another check."
   - when:
       flag: { id: "oathStone.reachedKordavos", equals: false }
-    gmNotes: "**Crate Lost Upriver (active world state):** The chained Oath Stone crate is NOT in Warehouse 14. Alaric says the Lady is in a fury over a crate lost upriver rather than Silas bringing it in, and the manifest lists the Oath Stone as due by river and not yet delivered."
+    gmNotes: "**Crate Lost Upriver (active world state):** The chained Oath Stone crate is NOT in Warehouse 14. Alaric says the house is in a fury over a crate lost upriver rather than Silas bringing it in, and the manifest lists the Oath Stone as due by river and not yet delivered."
 npcs:
   - id: "scarface-alaric"
     behavior: "Cautious and untrusting, fiercely protective of his crew and territory, has a sharp tongue and quick wit. Surrenders as soon as his hired muscle is down or he is reduced to 5 hit points or fewer."
@@ -96,13 +96,13 @@ This encounter is a combat-focused scene that transitions into a discovery phase
 - **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.
 - **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. 
 
-If Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo until "the Lady" came for it (he was never given an exact hour — only told she sends word once the square quiets), and was paid in Blackthorn silver. He has never heard of Joran Antonov and denies knowing him if asked. He was never told her name and does not know it, but some other 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his weapon again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.
+If Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo for House Blackthorn until its agent came for it (he was never given an exact hour — only told to expect word once the square quiets), and was paid in Blackthorn silver. He has never heard of Joran Antonov and denies knowing him if asked. A clerk offered him Raskov coin for a look inside, saying only that “the Lady” would pay. He refused. He never saw her. Some 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his weapon again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.
 
 ### The Discovery
 
 Once the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. If the shipment arrived, the chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.
 
-- **The Manifest:** Lists several artifacts from Old Valkara, including the "Key of Ilmarin" and the Oath Stone of the First Clans. The Key is missing.
+- **The Manifest:** Two entries under T.B. The river crate, the Oath Stone of the First Clans, was consigned directly to Warehouse 14. A separate shipment aboard the *Star of Faelendar* included the Key of Ilmarin. Its seal was cut on the quay and the Key is missing. A clerk has marked missing silk and goblets in the same column. The tally confirms the destination, never delivery by itself.
 - **Only if the shipment arrived.** If the crate is lost upriver, the bay is empty, there is no padlock or aura, and the following two details do not apply.
 - **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift. Its exterior shows wet river-rope scrapes, dark dock mud along the skids, and a broken wax shipping seal with the house crest scraped clean off — no name or destination is stamped on the wood. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, "brought by river, proven by an arcanist." A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one.
 - **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.
@@ -110,7 +110,7 @@ Once the thugs are dealt with, the players can search the warehouse. Among crate
 
 **Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.
 
-**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He is paid in Blackthorn silver and fears the Lady more.
+**Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He fears losing his Blackthorn pay.
 
 **Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes his thugs lower their maces. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once his hired muscle (`warehouse-thug`) is down, Alaric is outmatched and surrenders immediately on his next turn. No watch comes to a whistle or shout.
 
@@ -118,11 +118,10 @@ Once the thugs are dealt with, the players can search the warehouse. Among crate
 
 **Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.
 
-**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *"paid in Blackthorn silver to watch the shed for the Lady"*, *"hooded freaks watched the dock last night"*, and *"the elf ship is the Star of Faelendar."*
+**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *"paid in Blackthorn silver to watch the shed"*, *"hooded freaks watched the dock last night"*, and *"the elf ship is the Star of Faelendar."*
 
-**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Bluff Alaric's crew as Blackthorn inspectors or intimidate/persuade them into securing the outer crate and standing down (Deception, Persuasion, or Intimidation DC 15), preventing the beast's escape and moving cleanly to `the-aftermath`. **Sneak / Avoid Fight:** Slip through the side loading loft (Stealth DC 14) to inspect the manifest without waking the guards. **Fight:** Engaging Alaric and the warehouse thugs settles the room by steel, though the commotion cracks open the outer cage (`the-beast-escapes`).
+**Avoiding a fight.** Persuading Alaric to stand down saves the crew. No one at the shed can prevent the separate sabotage aboard ship.
 
 ## Transitions
 
 - To [[encounter:the-beast-escapes]] when the players head outside to investigate the crash, or the round after the crash ends.
-- To [[encounter:the-aftermath]] when the party talks, bribes, or intimidates Alaric's crew into standing down and securing the outer wagon crate before the beast can smash free, avoiding the dockside rampage altogether.

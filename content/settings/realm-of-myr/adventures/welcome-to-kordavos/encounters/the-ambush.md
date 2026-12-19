@@ -13,6 +13,12 @@ landmark: "kordavos/ambush-lane"
 mode: "exploration"
 lighting: "dim"
 roundBudget: 3
+variants:
+  - when:
+      flag: { id: "silverhand.deal", equals: "allied" }
+    intro: |
+      Silverhand's warning pays off. Against the chimney pots, the nearest archer is still in plain view, reaching for another shaft.
+    gmNotes: "They spotted her in time. Before the archers withdraw, allow cover without a roll or one attempt to mark, catch or disable one with Advantage. The warning never cancels the ambush."
 hotspots:
   - id: "arrowDoor"
     kind: "prop"
@@ -77,9 +83,11 @@ A low voice booms from all directions at once. "*You tread where you are not wel
 
 ## GM Notes
 
+**Orders.** These are Covenant archers. They have orders to frighten off possible Blackthorn investigators. Seraphina will judge for herself anyone who comes anyway. Give the heroes the first round to act before the archers slip away. A captured archer stays captured.
+
 **After the voice falls silent:**
 
-With that, the shadows on the roofs melt away, leaving only the cold wind in the alleys. The adventurers walk on to the Dragonbone Inn in heavy silence.
+With that, the remaining shadows on the roofs melt away, leaving only the cold wind in the alleys. The adventurers walk on to the Dragonbone Inn in heavy silence.
 
 At the inn, Bram is waiting up, his usual jovial face creased with concern. "You look like you've seen a ghost, or worse. Get some sleep. Tomorrow is the final day of the festival, and the Blackthorns don't like to be kept waiting for their grand ball. If you're going, I hope you've got your masks ready."
 

@@ -103,11 +103,7 @@ The blade was coated with a fast grey poison: the wound blackens at its edges an
 
 Thaddeus speaks once, asking for Astrid, and then dies. He speaks no line after his death, and Astrid's name when she arrives is said by narration or a guest, not by him. Thaddeus dies at the end of the first round. Healing, spells and potions slow nothing. Astrid kneels at his side as he dies, and house guards close every stair and door into the house. No one gets back upstairs or down to the cellar tonight, so the key opens nothing during the ball.
 
-The Covenant blames Thaddeus, who as head of the house ordered Mikhail's death. Astrid carried it out. The journal in her quarters reveals this, and Joran confronts her with it at the end.
-
-**Speak with Dead.** Thaddeus cannot be saved and speaks no living word after dying at the end of the first round. However, if a hero casts *Speak with Dead* on his corpse (in the quiet chaos before guards clear the floor), the dead mouth offers up to five cold, hollow answers: *"I ordered Mikhail silenced to hide the Valkaran relics"*, *"Astrid kept the ledger in her quarters"*, *"the onyx key opens my desk and the cellar vault"*, and *"the Cowl stole our brother's work."* He reveals nothing beyond what he knew in life.
-
-**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Rally the panicked guards or tend to fallen Thaddeus (Medicine or Persuasion DC 13) while letting the assassin leap to the balcony, moving straight into `the-chase` without trading blows in the ballroom. **Sneak / Avoid Fight:** Cut straight through the terrace doors ahead of the crowd (Stealth or Acrobatics DC 13) to keep eyes on the assassin's drop into the garden. **Fight:** Strike at the Covenant Assassin before they vault over the balcony rail.
+The blade avenges Mikhail. Only the sanctuary reveals the killer's face and Astrid's part. The journal shows motive alone. Even Speak with Dead gets only what Thaddeus would volunteer. He names his onyx key's two locks and calls Mikhail a meddler. No confession, no claim to know where the missing journal lies.
 
 ## Transitions
 

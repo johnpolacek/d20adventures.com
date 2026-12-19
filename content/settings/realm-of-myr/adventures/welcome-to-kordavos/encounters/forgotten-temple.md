@@ -32,6 +32,7 @@ hotspots:
     height: 2.0
 npcs:
   - id: "astrid-blackthorn"
+    retreatOnDefeat: true
     side: "party"
     behavior: "Awed and wary, blade still drawn. Wants whoever killed her brother."
   - id: "eamon"
@@ -48,9 +49,9 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726955916736"
 
 Beyond it, rough stone gives way to glowing white marble. Pillars carved as oaks rise to a ceiling painted with ancient stars.
 
-At the center stands an empty altar. Silver runes tell of the "Key of Ilmarin," a gift from the stars to the first High King of Valkara.
+At the center stands an empty altar. Silver runes tell of the "Key of Ilmarin," forged by elven hands beneath six signs. The last line has been chiselled away.
 
-Then, from an alcove behind the altar, a soft, familiar chuckle breaks the silence.
+Then, from an alcove behind the altar, a low, bitter laugh breaks the silence.
 
 ## GM Notes
 

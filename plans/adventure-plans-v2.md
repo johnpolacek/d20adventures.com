@@ -285,12 +285,12 @@ Once the Format, Compiler, and Studio are proven on *Welcome to Kordavos* and *C
 
 | Act | Story Beat (`plans/terror-on-blackcairn-tor.md`) | v2 Primitives Exercised |
 | :--- | :--- | :--- |
-| **Opening** | Four openings branching on `kordavos.ending` (`the-new-dawn`, `vengeance-of-the-blackthorn`, `the-dust-settles`, or standalone hired wagon guard) | Cross-adventure `WorldState` carryover + `variants` (zero prose conditionals) |
+| **Opening** | Five openings branching on `kordavos.ending` (`the-new-dawn`, `vengeance-of-the-blackthorn`, `the-dust-settles`, `the-fugitives` seeking sanctuary, or standalone hired wagon guard) | Cross-adventure `WorldState` carryover + `variants` (zero prose conditionals) |
 | **Act 1: Night One** | Multi-wave orc siege at the Kalev horse steading; eldest daughter & two farmhands dragged away alive | **Stateful Location** (`kalev-steading` dusk → night siege → dawn aftermath), **Clocks** (`night-one-dawn`, `palisade-breach`), **Waves**, destructible/barrable doors |
 | **Act 2: The Border Fort** | Meeting Margrave Aeron Davos; his attitude depends on `kordavos.ending`; resupplying & gathering border intelligence | **Hub Location** (`margrave-fort`), **Faction Standing & NPC Attitudes**, **Merchants** (quartermaster/smith), branching social **Approaches** |
 | **Act 3: The Northern Chase** | Tracking slavers (the Ashen Chain) into unmapped hills: river crossings, burned village, ambushes, and the old-road hermit | **Wilderness Map Travel** (`map.json`), optional off-path locations, `rumored` → `discovered` unlocking, Speak with Animals/Dead clues |
-| **Act 4: Kingsgrave & Verodyn** | Entering the mist-warded hidden valley, freeing captives, delving the royal tombs of the First Clans for the royal seal | **Stateful Objects & Traps** (Passive Perception, disarm, spring), **Secrets & Lore Carvings** revealing Kostrava's true history, class/species `special` approaches, Level 6 milestone |
-| **Act 5: The Last Siege** | Holding the tomb doors with freed captives against the Ashen Chain; two outcomes (seal won or lost), leading into *Terror on Blackcairn Tor* | Second **Wave/Clock Siege** with ally NPCs, stateful door defense, branching endings setting `kingsgrave.sealHolder` + `ithrandel.revealed` (`carryToNext: true`), Level 7 milestone |
+| **Act 4: Kingsgrave & Verodyn** | Entering the mist-warded hidden valley, freeing captives, delving the royal tombs for the royal seal by royal blood or the carried Key of Ilmarin | **Stateful Objects & Traps** (Passive Perception, disarm, spring), **Secrets & Lore Carvings** revealing Kostrava's true history, class/species `special` approaches, Level 6 milestone |
+| **Act 5: The Last Siege** | Holding or sealing the tomb doors with freed captives against the Ashen Chain; two outcomes (seal won or lost), leading into *Terror on Blackcairn Tor* | Second **Wave/Clock Siege** with ally NPCs, stateful door defense, branching endings setting `kingsgrave.sealHolder` + `ithrandel.revealed` (`carryToNext: true`), Level 7 milestone |
 
 ### Repeatable Agent + Studio Authoring Loop
 
@@ -361,4 +361,4 @@ Land small, independently verified commits on `main`:
 - `pnpm --filter @d20/ui check && pnpm --filter @d20/stage check`
 - `pnpm stage:plans:check && pnpm stage:director && pnpm packages:check`
 - `pnpm --dir apps/desktop eval:check`
-- Visual verification of `/admin/adventure-plans` across all 4 existing adventures (especially *Welcome to Kordavos*'s 49-encounter graph, Harvest Square/Dragonbone Inn floorplans & hotspots, and cast/figure matrix) before beginning *The Kingsgrave Siege*.
+- Visual verification of `/admin/adventure-plans` across all 4 existing adventures (especially *Welcome to Kordavos*'s 52-encounter graph, Harvest Square/Dragonbone Inn floorplans & hotspots, and cast/figure matrix) before beginning *The Kingsgrave Siege*.

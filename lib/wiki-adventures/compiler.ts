@@ -93,6 +93,8 @@ const commonFrontmatterSchema = z.object({
           focus: z.boolean().optional(),
           // True when this NPC appears in the encounter's intro beats and leaves immediately afterward (takes no turns and is absent from the live scene).
           leavesInIntro: z.boolean().optional(),
+          retreatOnDefeat: z.literal(true).optional(),
+          deathWard: z.literal(true).optional(),
           // Explicit hard limits for this NPC in this encounter, passed directly to prompts.
           limits: z.array(z.string().min(1)).optional(),
           initialInitiative: z.number().optional(),
@@ -999,6 +1001,12 @@ function validateWorldStateReferences(
     for (const factionId of encounter.factionEffects ?? []) {
       if (!declaredFactions.has(factionId)) {
         pushError(encounter, `factionEffects references undeclared faction "${factionId}". Declare it in adventure.md factions.`)
+      }
+    }
+    for (const loot of encounter.loot ?? []) {
+      checkCondition(encounter, loot.when, "loot.when")
+      if (loot.recipientFlag && declaredFlags[loot.recipientFlag]?.type !== "string") {
+        pushError(encounter, `loot.recipientFlag must name a string flag: "${loot.recipientFlag}".`)
       }
     }
     checkCondition(encounter, encounter.startWhen, "startWhen")

@@ -13,6 +13,14 @@ landmark: "kordavos/dragonbone-inn"
 roundBudget: 3
 mode: "exploration"
 lighting: "bright"
+settableFlags: ["job.fee", "job.pierReport"]
+loot:
+  - on: leave
+    copper: 1000
+    when: { any: [{ flag: { id: "job.fee", equals: "accepted" } }, { flag: { id: "job.fee", equals: "raised" } }] }
+  - on: leave
+    copper: 1000
+    when: { flag: "job.pierReport" }
 variants:
   - when:
       flag: { id: "oathStone.reachedKordavos", equals: false }
@@ -105,14 +113,14 @@ Evening at the Dragonbone Inn. Two locals eye the adventurers: Beric, a scarred 
 
 **The meeting.** Once the party agrees to talk — or heads through the backroom doorway (`backroomDoor`) to the backroom table (`backroom`) — Beric and Eamon lead them into the dim backroom with a sturdy table and mismatched chairs. If a hero's beat already describes following Beric and Eamon into the backroom, treat Beric and Eamon as already inside the backroom with them (never narrate either man crossing the common room afterward). There the two make their offer in these lines, each said once.
 
-Beric, low: "We've got a situation. A crate came down the Mordava on a river tug this morning, at first light. It never reached the warehouse it was bound for. The people I work for ain't pleased."
+Beric, low: "We've got a situation. A crate came down the Mordava on a river tug this morning, at first light. It never showed up at the main warehouse. The people I work for ain't pleased."
 
 Eamon: "It holds old pieces, the kind that cause a stir in the wrong hands. Find where it went and tell us. Quietly. And do not open it."
 
 **What they know.** These facts do not change. Beyond them, Beric and Eamon say they do not know.
 - One crate, iron-banded oak hung with chain, the size of a cart bed. It takes four strong men or a cart to move.
 - It came down the Mordava on a river tug at first light this morning and was unloaded at the river pier.
-- It was bound for a noble's warehouse on the quay, and never arrived. The pier hands say men with the right papers carted it off.
+- The main receiving book has no entry. They assumed it would go there. The pier hands say men with the right papers carted it off.
 - They do not know who moved it or where it is now.
 - Asked who sent it or whose warehouse it was bound for, they say they were not told. Asked what is inside, Eamon says "old pieces" and no more. They never say they know a thing and will not tell it.
 - The Silver Serpent Tavern by the docks is where dockhands drink and talk. Start there.
@@ -122,14 +130,16 @@ Eamon: "It holds old pieces, the kind that cause a stir in the wrong hands. Find
 **Who they are.**
 - **Beric Sonacus** works the river pier and knows the rough side of Kordavos. He speaks bluntly.
 - **Eamon Vellis** is a half-elf scholar, refined and calculating.
-- **Secret:** Both work for the Blackthorns, and neither will say so. The Blackthorns hired Eamon to prove the crate's contents genuine a second time once it reached the city, before Lord Thaddeus put it on display. Eamon knows the crate holds a carved stone seat of Old Valkara, and keeps it to himself. No roll makes him say it. A Persuasion or Insight check of DC 15 gets only "old Valkaran pieces, and valuable." Someone inside the house diverted the crate, and they hire outsiders because they do not know whom in the house to trust. Asked outright, they deny any tie to the Blackthorns. Insight DC 15 shows Beric means a noble house when he says "the people I work for."
-- **A hero who was at the pier.** If the story so far puts a hero at the Mordava pier, that hero knows this crate, and Beric and Eamon do not know it. A hero who tells them what they saw there, the tug, the Blackthorn men and the elves, earns ten gold more on the spot. Told that the arcanist at the pier lived, or meeting her, Eamon goes pale: he was told she was paid and gone. He says nothing more of it.
+- **Secret:** Both work for the Blackthorns, and neither will say so. The Blackthorns hired Eamon to prove the crate's contents genuine a second time once it reached the city, before Lord Thaddeus put it on display. Eamon knows the crate holds a carved stone seat of Old Valkara, and keeps it to himself. No roll makes him say it. A Persuasion or Insight check of DC 15 gets only "old Valkaran pieces, and valuable." Thaddeus kept the true destination off the main books. They suspect an inside theft and hire outsiders. Only if shown the pier tally do they learn Warehouse 14 was the intended destination. They still need confirmation of delivery. If the tug never came, replace every claim of unloading with the missed arrival. Asked outright, they deny any tie to the Blackthorns. Insight DC 15 shows Beric means a noble house when he says "the people I work for."
+- **A hero who was at the pier.** If the story so far puts a hero at the Mordava pier, that hero knows this crate, and Beric and Eamon do not know it. A hero who tells them what they saw there, the tug, the Blackthorn men and the elves, earns ten gold more on the spot for the company (set `job.pierReport` true once). Told that the arcanist at the pier lived, or meeting her, Eamon goes pale: he was told she was paid and gone. He says nothing more of it.
 
 **Bram's prices** from the common room still stand: a bed 2 silver a head with supper and breakfast, ale 2 copper. He does not haggle, and slides back short coin with the price said again.
 
+**Terms.** Record `job.fee` as `accepted` for 200 gold or `raised` for 300 on the successful negotiation if the company accepts. Record `declined` for refusal or no answer. The ten gold earnest is extra. Tell them to report the fate of the crate to Eamon at the Festival's closing ball, where he will settle the account. The company need only establish what happened, even if the crate never reached town.
+
 **Ending the night.** This scene closes the first day. Any hero may answer for the company, and AI heroes may accept or refuse without waiting on the others.
 - Once the heroes accept or refuse, close the scene at that round's end. Beric and Eamon leave, with the earnest left on the table if the heroes accepted. Bram calls the last bell, and the heroes go up to their beds and sleep through the night. They need not say they rest.
-- If they have not answered by the end of the third round, Eamon leaves the earnest on the table and says the offer stands until they find the crate. Then close the scene the same way.
+- If they have not answered by the end of the third round, Eamon takes back the purse and bids them good night. Then close the scene the same way.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Haggle with Beric and Eamon for pay, details on Joran's disappearance, or assurances of safety (Persuasion or Insight DC 13). **Sneak:** Slip out of the taproom unseen (Stealth DC 12) or eavesdrop from the next booth to hear them confer quietly before deciding. **Fight:** Starting a tavern brawl inside the Dragonbone Inn draws Bram and the watch; Beric and Eamon withdraw and leave the party without their backing.
 

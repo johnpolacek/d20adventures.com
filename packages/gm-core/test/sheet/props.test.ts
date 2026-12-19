@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { type HazardCharacter, hazardsWords } from "../../src/sheet/hazards"
+import { type HazardCharacter, evaluateHazardAction, hazardsWords } from "../../src/sheet/hazards"
 import {
   type EncounterHazards,
   emptyHazardState,
@@ -119,6 +119,25 @@ const vaultEncounter: EncounterHazards = {
 }
 
 describe("engine-tracked doors, chests, levers, and books", () => {
+  it("lets only the bearer use Ilmarin to open and reseal an arcane lock without spending the Key", () => {
+    const character = makeHero({ pack: [{ id: "key-of-ilmarin", kind: "custom", name: "Key of Ilmarin" }] })
+    const encounter = { ...vaultEncounter, locks: [{ ...vaultEncounter.locks![0], arcaneLock: true }] }
+    const args = { character, encounter, encounterId: encId, hazardId: "iron-door-lock" }
+    assert.notEqual(evaluateHazardAction({ ...args, character: makeHero(), action: "unlock" })?.kind, "auto-unlock")
+    assert.notEqual(evaluateHazardAction({ ...args, action: "detect" })?.kind, "auto-unlock")
+    const unlocked = evaluateHazardAction({ ...args, action: "unlock" })
+    assert(unlocked?.kind === "auto-unlock")
+    const sealed = evaluateHazardAction({ ...args, state: unlocked.state, action: "lock" })
+    assert(sealed?.kind === "auto-lock")
+    assert.equal(lockStatusOf(sealed.state, encId, args.hazardId), "locked")
+    assert.equal(sealed.worldEffects, undefined)
+    const door = evaluatePropAction({ ...args, state: sealed.state, propId: "iron-door", action: "open" })
+    assert(door?.kind === "prop-attempt")
+    const opened = resolvePropAttempt({ ...args, state: sealed.state, attempt: door.attempt, actorId: character.id, characters: [character], d20: () => 10, roll: () => 3, by })
+    assert.equal(propStateOf(opened.state, encId, encounter.props![0]).open, true)
+    assert.equal(opened.characters[0].sheet?.pack?.[0].id, "key-of-ilmarin")
+  })
+
   it("refuses opening a locked door without its key, then unlocks, opens, closes, and re-locks with key", () => {
     const noKeyHero = makeHero()
     const blocked = evaluatePropAction({

@@ -191,7 +191,7 @@ export type RuntimeEncounter = {
   objective?: string
   // `side`: the NPC's side in this encounter, "party" or "none" (a bystander). None is a foe (../sheet/sides).
   // `focus`: speaking to or acting on it pulls the whole party in (../sheet/focus). `silent`: never speaks aloud in this encounter (enforced in code). `proactive`: acts during exploration even when unaddressed. `leavesInIntro`: present only for the intro beats, then marked departed (`fled`). `limits`: hard rules passed directly to prompts.
-  npcRefs: Array<{ id: string; behavior?: string; silent?: true; waits?: true; proactive?: true; readsHeroes?: true; focus?: true; leavesInIntro?: true; limits?: string[]; initialInitiative?: number; side?: Side }>
+  npcRefs: Array<{ id: string; behavior?: string; silent?: true; waits?: true; proactive?: true; readsHeroes?: true; focus?: true; leavesInIntro?: true; retreatOnDefeat?: true; deathWard?: true; limits?: string[]; initialInitiative?: number; side?: Side }>
   sections: Record<string, string>
   summary?: string
   typedLinks: RuntimeLink[]

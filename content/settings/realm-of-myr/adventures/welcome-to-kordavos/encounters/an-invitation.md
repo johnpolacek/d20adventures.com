@@ -34,6 +34,7 @@ hotspots:
     height: 2.2
 npcs:
   - id: "astrid-blackthorn"
+    retreatOnDefeat: true
     side: "none"
     behavior: "Gracious but calculating. Gives the invitation and asks the party to learn what the Lower Districts whisper about the Covenant."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726361535587"
@@ -43,7 +44,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726361535587"
 
 {actor: astrid-blackthorn} Astrid draws a small envelope sealed with black wax and the Blackthorn crest.
 
-{speaker: astrid-blackthorn} You have proven yourselves capable and, more importantly, brave. My family hosts a Masquerade Ball at our estate later this week, for the 'elite' of Kordavos. I believe your presence would be useful, and perhaps rewarding for you.
+{speaker: astrid-blackthorn} You have proven yourselves capable and, more importantly, brave. My family hosts a Masquerade Ball at our estate tomorrow evening, for the 'elite' of Kordavos. I believe your presence would be useful, and perhaps rewarding for you.
 
 {actor: astrid-blackthorn, object: letter} She hands over the invitation.
 

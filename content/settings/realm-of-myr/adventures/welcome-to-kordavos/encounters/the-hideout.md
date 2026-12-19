@@ -51,7 +51,7 @@ hotspots:
     kind: "exit"
     label: "Back Up the Lane"
     prompt: "Fall back up the dark waterfront lane toward the city streets"
-    note: "If a loud alarm goes up outside the warehouse, Silverhand bolts out the rear toward a street ambush."
+    note: "If a loud alarm goes up outside the warehouse, Silverhand bolts out the rear. Cowl scouts follow the party from the lane."
     to: "the-ambush"
     at: [0.0, 4.0]
     radius: 2.0
@@ -89,4 +89,4 @@ Or another option is to assume Silverhand is aware he was followed and wants to 
 ## Transitions
 
 - To [[encounter:face-to-face-with-silverhand]] when the party gets inside the hideout, is dragged in as captives, or Silverhand has them brought in, by the end of the second round at the latest.
-- To [[encounter:the-ambush]] when the party raises a loud alarm outside the warehouse and Silverhand slips out the rear bolt-hole to spring his street ambush directly.
+- To [[encounter:the-ambush]] when the party raises a loud alarm outside the warehouse and Silverhand escapes out the back. As the heroes turn for the inn the Covenant follows them.

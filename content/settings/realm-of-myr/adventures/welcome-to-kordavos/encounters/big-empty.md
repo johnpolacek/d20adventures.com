@@ -18,6 +18,7 @@ variants:
       {speaker: eamon, delivery: uneasy} Wait... look at the dust. There are no footprints leading to that archway. Only scuff marks beneath the dust.
 npcs:
   - id: "astrid-blackthorn"
+    retreatOnDefeat: true
     side: "party"
     behavior: "Frustrated, then on guard. When the dead rise, attacks the nearest one with her sword every turn, with a roll, and cuts toward any hero who is hard pressed."
   - id: "eamon"

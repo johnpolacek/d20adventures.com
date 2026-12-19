@@ -13,25 +13,22 @@ lighting: "sunlight"
 onEnter:
   setFlags:
     kordavos.ending: "vengeance-of-the-blackthorn"
+variants:
+  - when: { alive: "astrid-blackthorn" }
+    intro: |
+      Three days later, beside her brother's coffin, Lady Astrid names the Covenant traitors. The Key of Ilmarin hangs at her throat. The new head of House Blackthorn wants envoys to win the Margrave's support.
+  - when: { dead: "astrid-blackthorn" }
+    intro: |
+      Two coffins lie beneath the black banners. The surviving Blackthorn captains keep the Key under guard and seek the Margrave's support.
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725044853455"
 ---
 
 ## Intro
 
-Three days later, Thaddeus Blackthorn is laid to rest beneath black banners in the grand square, watched by more Asterian soldiers than Kordavos has seen in a generation.
+The treasury wards close under Blackthorn guard. The governor pays the watch, sets curfews in the Lower Districts and sends soldiers into the Valtor chapels. Seraphina vanishes.
 
-Lady Astrid, now head of her house, names the Covenant of the Cowl murderers and traitors. The Key of Ilmarin hangs at her throat.
-
-Within the week the Valtor chapels are searched, curfews fall over the lower districts, and Seraphina Valtor vanishes.
-
-The March of Davos has chosen order. What it will cost is a story for another day.
+Outside the Dragonbone, Elara reads the watch account twice. Her brother put the knife in Thaddeus. She looks up at Bram. “Who will answer for my father?”
 
 ## GM Notes
 
-The adventurers sided with Astrid and House Blackthorn. This is the end of Welcome to Kordavos: the Imperial Grip.
-
-If every hero died in the inner sanctum, they are not here. Astrid took the Key from Joran, and the heroes are counted among the dead.
-
-## Authoring Notes
-
-Written for the playtest of 2026-10-20 from the adventure's Aftermath: The Imperial Grip.
+This ends Welcome to Kordavos. Keep the royal archives sealed. Only survivors can ride north.
