@@ -21,7 +21,9 @@ const nextConfig: NextConfig = {
       "./asset-library/scorecards/**/*",
       "./apps/bench/**/*",
       "./apps/desktop/**/*",
-      "./build/**/*",
+      // A blanket build exclusion also drops next/dist/build/adapter and breaks Vercel startup.
+      "./build/adventures/**/*",
+      "./build/*.mp3",
       "./content/queue/**/*",
       "./design/**/*",
       "./lab/**/*",
