@@ -81,7 +81,7 @@ Return only a JSON object:
   "description": one short sentence naming only the 2 to 4 biggest changes (100 to 145 characters, hard max 155 so it fits cleanly in two lines inside the header engraving),
   "intro": one or two sentences opening the post: the day's biggest change and why it matters,
   "changes": [{"group": "Stage and Camera" | "Sound" | "GM and Rules" | "Play" | "Website" | "Tools" | another short group name, "items": [...]}],
-  "thread": [2 to 5 X posts, each under 260 characters: the first carries the day's best change on its own with no link, each post after the first carries another change plus a relevant live link back to d20adventures.com or d20bench.com when relevant, and the last ends with the link https://d20adventures.com/updates/shipped-${day}],
+  "thread": [2 to 7 X posts, each under 260 characters: the first carries the day's best change on its own with no link, each post after the first adds a specific relevant live link (such as an Asset Library view, /ui, /assets or d20bench.com) only when one directly fits and never a bare top-level d20adventures.com link or another /updates post, and the last ends with the link https://d20adventures.com/updates/shipped-${day}],
   "player": {"text": standalone X copy under 260 characters, "picture": matching screenshot number or null} or null if nothing for players,
   "skipReason": one short reason if player is null,
   "unlisted": [names of tools, products, companies or people the thread names that are not in this list: ${HANDLES.map((h) => h.name).join(", ")}]

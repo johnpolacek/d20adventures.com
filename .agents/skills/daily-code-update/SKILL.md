@@ -95,8 +95,8 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
 
 - Draft a concise thread (typically 3–7 posts, scaled to the day's ships so each major change or playtest fix gets room to breathe) in John's voice (`voice.md` Social threads + `docs/writing-voice.md`):
   - Lead with the commit count and biggest 1–2 concrete ships, keeping the timeframe unspecified (never say "today" or "yesterday"). Keep post 1 free of links.
-  - Attach the S3 screenshot URLs (`https://d20-public.s3.us-east-1.amazonaws.com/images/updates/...`) to the matching posts with descriptive `altText`.
-  - Include a relevant live link back to `d20adventures.com` (the matching Asset Library view, showcase or page shipped) or `d20bench.com` on **every post after the first** whenever relevant.
+  - Attach a matching S3 screenshot URL (`https://d20-public.s3.us-east-1.amazonaws.com/images/updates/...`) with descriptive `altText` to **every post** in the thread.
+  - On posts after the first, include a link back to a specific relevant page (such as an Asset Library view, `/ui`, `/assets`, or `d20bench.com`) when one fits. Do **not** add bare top-level `d20adventures.com` links or links to a different `/updates` post just to put a link in a middle post.
   - Final post links directly to `https://d20adventures.com/updates/update-MM-DD-YYYY` and includes relevant live `d20adventures.com` or `d20bench.com` links for what shipped when space allows.
   - Check both `pnpm evals:uncredited` and the commit diff for borrowed or adapted open-source projects (`Adapted from`, `Borrowed`, `Copyright`, `github.com/`) and credit them in the post and social threads. On X, tag every named tool and author once using verified handles from `lib/content-queue/handles.json` or `docs/evaluations.json` `credit.handle` (verify missing handles from their official site or GitHub profile, never guess, and save newly verified handles in both files). On Bluesky, use plain names instead of X `@handles`.
   - Keep every post well under 280 characters, zero em dashes, zero semicolons, zero emoji.
