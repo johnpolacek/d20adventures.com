@@ -9,13 +9,13 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 296,
+    "totalEvaluatedItems": 297,
     "byStatus": {
       "adopted": 80,
       "partially_adopted": 45,
       "superseded": 8,
       "trialed": 4,
-      "parked": 32,
+      "parked": 33,
       "rejected": 111,
       "reference_only": 16
     },
@@ -29,7 +29,7 @@
       "ai-models-llms": 17,
       "ai-image-generation": 8,
       "ai-agents-dev-tooling": 26,
-      "audio-voice-tts": 19,
+      "audio-voice-tts": 20,
       "ui-motion-design": 12,
       "game-engines-rpg-systems": 12,
       "web-infra-data-auth": 15,
@@ -13187,6 +13187,58 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "mirli-soundbox",
+      "name": "Mirli (formerly Soundbox)",
+      "aliases": [
+        "mirli",
+        "soundbox",
+        "mirli-ai/soundbox",
+        "mirli.app"
+      ],
+      "category": "audio-voice-tts",
+      "kind": "tool",
+      "url": "https://github.com/mirli-ai/soundbox",
+      "repo": "mirli-ai/soundbox",
+      "license": "MIT (app code; model weights carry separate licenses — e.g. MIT for ACE-Step 1.5, Apache-2.0 for MiDashengLM-Gen/Kokoro, Stability AI Community <$1M for Stable Audio 3.0; trademark policy restricts Mirli name/logo on forks)",
+      "cost": "Free (local open-weight models via Apache-2.0 audio.cpp; optional BYO hosted keys)",
+      "status": "parked",
+      "firstEvaluated": "2026-12-20",
+      "lastEvaluated": "2026-12-20",
+      "summary": "MIT-licensed local Tauri + Fastify audio studio, HTTP API, and 49-tool MCP server wrapping audio.cpp (ggml) for open-weight SFX, music, TTS, voice cloning, and stem separation.",
+      "verdict": "Parked on 2026-12-20. D20 already covers SFX/ambience with CC0 packs + earshot + scripts/sound-assets.ts, runtime narration with in-app Kokoro-82M + Gemini 3.8 Flash-Lite TTS, and music with curated CC BY 4.0 tracks + procedural Python scores. Mirli's own docs mark Apple Silicon macOS as 'not yet confirmed with the main models on a Mac', nvidia-smi GPU detection is NVIDIA-only (returns empty on darwin), and running a resident Fastify/Tauri/audiocpp_server stack with 2.4-3.9 GB models (Stable Audio 3.0 SFX/Music 2.4 GB, MiDashengLM-Gen 3.4 GB, ACE-Step 1.5 Turbo 3.9 GB) crowds an 8 GB M3 Mac shared with dev servers and agents, while a 49-tool MCP bloats agent context. Revisit when tackling bespoke monster vocalizations (lib/vision.ts 'Monsters have sounds of their own') or original commercial scores — or borrow selectively instead: (1) standalone 0xShug0/audio.cpp CLI via Homebrew (Apache-2.0, one-shot Metal execution with no resident daemon) feeding scripts/sound-assets.ts, and/or (2) Mirli's MIT server/src/audio/qa.ts & meter.ts (BS.1770-4 LUFS, 4x oversampled true peak, flat-top clipping, DC offset, click & silence QA checks).",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "audio",
+        "sfx",
+        "music-generation",
+        "tts",
+        "voice-cloning",
+        "mcp",
+        "audio.cpp",
+        "stable-audio",
+        "ace-step",
+        "audio-qa"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-20",
+          "sessionId": "3788fd04-8564-4ff3-993c-7a602b010191",
+          "title": "Evaluate mirli-ai/soundbox (Mirli) local audio studio"
+        }
+      ],
+      "credit": {
+        "author": "mirli.ai (HamSanders)",
+        "handle": null,
+        "discoveredVia": null,
+        "attribution": "Mirli (MIT, mirli-ai/soundbox; model outputs governed by each model's license)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
