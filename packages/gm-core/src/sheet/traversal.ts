@@ -292,7 +292,7 @@ function projectLinkDynamicState(link: TraversalLink, ctx: EffectiveFloorContext
       state = lockSt === "broken" ? "broken" : "open"
     }
   }
-  if (link.propId && encounterId) {
+  if (link.propId && encounterId && state !== "hidden") {
     const propDef = ctx.encounter?.props?.find((p) => p.id === link.propId)
     if (propDef) {
       const st = propStateOf(ctx.hazards, encounterId, propDef)

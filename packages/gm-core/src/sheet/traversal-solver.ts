@@ -1459,6 +1459,8 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
       hasItem: args.hasItem,
       forbiddenLinkIds: excludeLinkId ? new Set([excludeLinkId]) : undefined,
       preferLinksOverRawClimb: true,
+      skipWindowShortcuts: true,
+      maxCost: Math.max(dashTotalBudget + 20, 80),
     })
     if (dryRoute) {
       const exec = executePlannedRoute(env, from, dryRoute, Number.POSITIVE_INFINITY, { crawling, allowSwim: false, flying })

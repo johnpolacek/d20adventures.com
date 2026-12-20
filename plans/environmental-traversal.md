@@ -1,7 +1,7 @@
 # Environmental Traversal System
 
 Opened: 2026-12-20.
-Status: **In Progress** — Phase 1 audit complete; implementing Milestones M1–M6 locally on `main`.
+Status: **Implemented & Verified** — Milestones M1–M6 complete and committed locally on `main`.
 
 ## Goal
 
@@ -150,21 +150,20 @@ Dynamic GM-adjudicated environmental creations/changes (stacked crates, swung ro
 - [x] Wrote authoring guide (`docs/environmental-traversal.md`) for future built-in and custom adventure creators.
 
 ### Milestone M6: Comprehensive Regression Tests & Verification (Phase 9)
-- [ ] Primary regression suite on `Battle on the Boat` (`packages/gm-core/test/sheet/battle-on-the-boat-traversal.test.ts`):
-  - Climb through open cabin window (all movement, no check, Action stays available -> attack Silas if in reach)
-  - Approach window from distance (can reach window, needs Dash to get through -> explain tradeoff & attack through window w/ half cover)
-  - Shoot through window with half cover
-  - Attack after climbing through when Action is already spent (clear refusal, no silent route substitution)
-  - Insufficient movement & explicit Dash tradeoff
-  - Explicit longer route through cabin door vs window
-  - Closed/blocked/locked window (pre-attempt revision without losing turn!)
-  - Different creature sizes (Small Halfling climbing waist-high rail, Large squeezing vs Tiny/Medium)
-  - Enemies threatening the route (OA warnings + interrupted move)
-  - NPCs attempting the same window/door traversal (Reinhard / Silas)
-  - Grappled hero escaping through window (`freedMove`)
-  - Revising an impossible action without losing a turn or spending resources
-  - Hidden information protection (unseen Poppen/Thalbern, hidden secrets/traps never leaked in previews or Ask the GM)
-  - Dynamic environment changes surviving turns & save/reload
-- [ ] Multi-adventure regression cases (watchhouse cell unlock, docks crane-to-roof climb, ambush rooftops, ballroom/chase balcony rope, submerged cistern, parapet ridge stairs/ladder).
-- [ ] Zero-model-call GM probe definitions (`apps/desktop/scripts/check-probes.json` validated via `pnpm --dir apps/desktop eval:check`), stage choreographer tests, and full check suite (`pnpm typecheck`, `pnpm test:gm-core`, `pnpm --filter @d20/gm-core test`, `pnpm --filter @d20/desktop test`, `pnpm --filter @d20/stage test`, `pnpm stage:plans:check`, `pnpm stage:check`, `pnpm packages:check`).
-- [ ] Present projected Claude usage before running any paid LLM probes (per usage gate policy).
+- [x] Primary regression suite on `Battle on the Boat` (`packages/gm-core/test/sheet/battle-on-the-boat-traversal.test.ts`, 14 tests):
+  - Climb through open cabin window (all movement, no check, Action stays available -> attack Silas if in reach; preview and execution agree)
+  - Approach window from treeline (explains Dash tradeoff, detects Sling ranged attack through open window, never advertises level-2 Cunning Action for level-1 Poppen)
+  - Shoot through open window with half cover from sill vs total cover behind solid aft bulkhead
+  - Attack after climbing through when Action is already spent (reports Action unavailable cleanly)
+  - Insufficient movement (< half speed) rejects explicit window climb without silently detouring through cabin door
+  - Explicit cabin door route barred by Silas (`guardBlockable: true`, even against Halfling Nimbleness) until Silas is moved/downed
+  - Closed/barred window rejects explicit climb cleanly without detouring
+  - Creature sizes (Small crawls freely under pier planks in `The Disturbance`, Medium squeezes at +1 ft/ft, Large rejected)
+  - Enemies threatening route (OA flagged when leaving reach, suppressed by Disengage)
+  - NPCs (`Reinhard`) using the same window traversal solver
+  - Grappled hero (`Lyra`) blocked at Speed 0 while Grappled, able to climb window once freed
+  - Revising an impossible action end-to-end through `createAdventure(...).processTurnReply` leaves `TurnSlot` `pending`, appends private advisory `FeatureBeat` (`private: true`), and spends zero resources
+  - Hidden information protection (unseen hidden enemies and `state: "hidden"` secret links never leak in previews, `tacticalMovementSummary`, or `askGM`)
+  - Creative GM adjudication (`validateCreativeTraversal` for `Ray of Frost` ice crossing + crate boarding plank, anti-unowned-gear rejection, persisting across JSON save/reload into `effectiveFloor` and `movementPreview`)
+- [x] Multi-adventure regression suite (`packages/gm-core/test/sheet/adventure-traversal-regression.test.ts`, 5 tests): Watchhouse Cell lock + hidden drain grate, The Chase 5.4m balcony rope vs drop, Docks Wrecked crate Athletics DC 10 climb (bypassed by Climb Speed), Wine Cellar hidden secret + lock precedence, and Rules Lab v2 `resolveFloorPlan` + `courtyard-hub` crate AC/HP.
+- [x] Full zero-model-call verification suite across `@d20/gm-core`, `@d20/stage`, `@d20/desktop`, `convex/`, `stage:plans:check` + `traversal:check`, `stage:director`, `packages:check`, `regex-check`, `test:store`, `eval:check`, and root `tsc`. Live paid Claude GM probes remain gated pending user approval of projected usage.

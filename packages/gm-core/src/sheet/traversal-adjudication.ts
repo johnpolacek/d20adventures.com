@@ -417,6 +417,7 @@ export function validateCreativeTraversal(args: {
       destination: toPt,
       constraint: { viaLinkId: link.id, routeIntent: "explicit" },
       fight,
+      skipAlternatives: true,
     })
     if (solved.blocked) {
       return { ok: false, revise: true, reason: solved.reason ?? `Cannot complete ${proposal.label} right now.` }
