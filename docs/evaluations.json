@@ -16502,9 +16502,10 @@
         "handle": "@Scenario_gg",
         "discoveredVia": "https://x.com/Scenario_gg/status/2117273548217524720",
         "attribution": "Adapted from scenario-labs/skills (MIT)",
-        "updateCredit": "pending",
+        "updateCredit": "credited",
         "creditedInUpdates": [
-          "update-11-27-2026"
+          "update-11-27-2026",
+          "update-12-20-2026"
         ],
         "creditedOnLicenses": true
       }
