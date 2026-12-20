@@ -4,19 +4,19 @@ import path from "node:path"
 import { execFileSync } from "node:child_process"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { parseRun, brief, recentUpdates } from "./scout.mjs"
+import { parseRun, brief, recentUpdates, recentCredits } from "./scout.mjs"
 
 const now = Date.UTC(2026, 11, 19, 15)
 const day = 86400000
 const url = (name, age) => `https://x.com/${name}/status/${BigInt(now - age - 1288834974657) << 22n}`
-const lead = { kind: "reply", url: url("Maker", day), followers: 5000, replies: 4, likes: 10, why: "Question", draft: "Answer" }
+const lead = { kind: "reply", url: url("Maker", day), followers: 1000, replies: 4, likes: 10, why: "Question", draft: "Answer" }
 const tool = (name, query) => ({
   type: "tool_call", subtype: "completed",
   tool_call: { function: { result: { success: { name, input: JSON.stringify({ query }) } } } }
 })
-const log = (leads, profiles = ["maker"]) => [
+const log = (leads, profiles = ["maker"], searches = ["solo RPG"]) => [
   { type: "system", model: "grok-4.7-build-fast" },
-  tool("x_keyword_search", "solo RPG"),
+  ...searches.map(q => tool("x_keyword_search", q)),
   ...profiles.map(q => tool("x_user_search", q)),
   { type: "result", result: "Summary\n" + JSON.stringify({ leads, limits: "" }, null, 2) }
 ].map(e => JSON.stringify(e)).join("\n")
@@ -24,7 +24,7 @@ const log = (leads, profiles = ["maker"]) => [
 test("requires real calls and exact profiles, counts, fresh URLs and one pick per person", () => {
   assert.throws(() => parseRun(log([lead], []), [], now), /Missing native/)
   const bad = [
-    { followers: 4999 }, { replies: null }, { url: url("Else", day) },
+    { followers: 999 }, { replies: null }, { url: url("Else", day) },
     { url: url("Maker", day * 4) }, { url: url("Maker", -day) }, { url: "file:///tmp" }, { draft: "" }
   ]
   const scan = parseRun(log([...bad.map(fields => ({ ...lead, ...fields })), lead, lead]), [], now)
@@ -61,13 +61,27 @@ test("reply drafts count URLs as 23 characters on X", () => {
   assert.equal(parseRun(log([{ ...lead, draft: tooLong }]), [], now).leads.length, 0)
 })
 
-test("recent update context includes credited creators, verified links and omits later articles", () => {
+test("recent update context includes credited creators, verified links and 14-day credits", () => {
   const updates = recentUpdates(now)
   assert.equal(updates.length, 2)
   assert.ok(updates.every(update => update.date <= "2026-12-19"))
   assert.ok(updates[0].credits.some(([handle]) => handle === "@MengTo"))
   assert.ok(updates[0].links.includes("https://d20adventures.com/updates/update-12-19-2026"))
   assert.ok(updates[0].links.includes("https://d20adventures.com/settings/realm-of-myr/assets?spell=fireball&view=combat&scene=stones"))
+  const credits = recentCredits(now)
+  assert.ok(credits.some(([handle, , link]) => handle === "@scottpetrovic" && link.endsWith("/updates/update-12-14-2026")))
+  assert.ok(credits.some(([handle]) => handle === "@zeuxcg"))
+})
+
+test("caps leads at five replies and three watch accounts", () => {
+  const names = Array.from({ length: 10 }, (_, i) => `Maker${i}`)
+  const items = [
+    ...names.slice(0, 6).map((name, i) => ({ ...lead, url: url(name, day + i) })),
+    ...names.slice(6).map((name, i) => ({ ...lead, kind: "watch", url: url(name, day * 5 + i) })),
+  ]
+  const scan = parseRun(log(items, names.map(n => n.toLowerCase())), [], now)
+  assert.equal(scan.leads.filter(l => l.kind === "reply").length, 5)
+  assert.equal(scan.leads.filter(l => l.kind === "watch").length, 3)
 })
 
 test("done closes one pick and triggers exactly one fresh search, even on the same day", t => {
@@ -116,4 +130,16 @@ test("done closes one pick and triggers exactly one fresh search, even on the sa
     scout()
   }
   assert.equal(history(), 6)
+  // Partial empty scan (fewer than 8 searches or profiles) retries on next run.
+  const partialOut = scout()
+  assert.match(partialOut, /Partial coverage/)
+  assert.match(partialOut, /Run `pnpm scout` for a fresh search\./)
+  assert.equal(history(), 7)
+  // Full empty scan (8+ searches and 8+ profiles) is cached for the day.
+  const eight = Array.from({ length: 8 }, (_, i) => `q${i}`)
+  fs.writeFileSync(path.join(root, "grok"), "#!/bin/sh\ncat_output='" + log([], eight, eight) + "'\nprintf '%s' \"$cat_output\"\n", { mode: 0o700 })
+  scout()
+  assert.equal(history(), 8)
+  scout()
+  assert.equal(history(), 8)
 })

@@ -60,14 +60,14 @@ export function parseRun(raw, events, now) {
     const [, name, id] = match
     const handle = name.toLowerCase()
     if (ids.has(id) || handles.has(handle) || !profiles.has(handle)) continue
-    if (![followers, likes, replies].every(n => Number.isSafeInteger(n) && n >= 0) || followers < 5000) continue
+    if (![followers, likes, replies].every(n => Number.isSafeInteger(n) && n >= 0) || followers < 1000) continue
     const created = Number(BigInt(id) >> 22n) + 1288834974657
     const reply = kind === "reply"
     if (created > now || now - created > (reply ? 3 : 14) * day) continue
     const why = clean(item.why)
     const draft = reply ? clean(item.draft) : ""
     if (!why || (reply && (!draft || xLength(draft) >= 250))) continue
-    if (leads.filter(l => l.kind === kind).length >= (reply ? 3 : 2)) continue
+    if (leads.filter(l => l.kind === kind).length >= (reply ? 5 : 3)) continue
     leads.push({ kind, name, url, created, followers, likes, replies, why, draft })
     handles.add(handle)
     ids.add(id)
@@ -98,9 +98,38 @@ export function recentUpdates(now) {
   return updates.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2)
 }
 
+export function recentCredits(now) {
+  const dir = path.join(root, "content/updates")
+  const { items } = JSON.parse(fs.readFileSync(path.join(root, "docs/evaluations.json"), "utf8"))
+  const cutoff = chicago(now - 14 * day)
+  const slugs = []
+  for (const name of fs.readdirSync(dir)) {
+    if (!/^update-\d\d-\d\d-\d{4}\.md$/.test(name)) continue
+    const front = fs.readFileSync(path.join(dir, name), "utf8").split("---")[1] ?? ""
+    const date = front.match(/^date: (\d{4}-\d\d-\d\d)$/m)?.[1]
+    if (!date || date > chicago(now) || date < cutoff || /^draft: true/m.test(front)) continue
+    slugs.push([date, name.slice(0, -3)])
+  }
+  slugs.sort((a, b) => b[0].localeCompare(a[0]))
+  const seen = new Set()
+  const out = []
+  for (const [, slug] of slugs) {
+    for (const item of items) {
+      const handle = item.credit?.handle
+      if (!handle || !item.credit.creditedInUpdates.includes(slug)) continue
+      const key = handle.toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push([handle, item.name, `https://d20adventures.com/updates/${slug}`])
+    }
+  }
+  return out
+}
+
 function run(events, now) {
   const prompt = fs.readFileSync(path.join(root, ".agents/skills/d20-scout/x-prompt.md"), "utf8")
   const input = [prompt, "Today in Chicago: " + chicago(now), "Recent public updates: " + JSON.stringify(recentUpdates(now)),
+    "Recent credited creators (14d): " + JSON.stringify(recentCredits(now)),
     "Exclude handles: " + [...exclusions(events, now).handles].join(", ")].join("\n")
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "d20-scout-"))
   try {
@@ -119,6 +148,7 @@ function run(events, now) {
 const postId = url => url.split("/").at(-1)
 const decisions = ["done", "replied", "skipped"]
 const refreshPending = events => decisions.includes(events.at(-1)?.action)
+const partialEmpty = scan => !!scan && !scan.leads.length && (scan.searches < 8 || scan.profiles < 8)
 
 // Keep the original numbers until the next search, even as individual picks close.
 function openPicks(scan, events, now) {
@@ -146,7 +176,7 @@ export function brief(scan, events, now) {
 
   const open = openPicks(scan, events, now)
   if (!open.some(l => !l.earlier)) out.push("No new open leads.")
-  if (refreshPending(events)) out.push("Run `pnpm scout` for a fresh search.")
+  if (refreshPending(events) || partialEmpty(scan)) out.push("Run `pnpm scout` for a fresh search.")
   let earlier = false
   for (const l of open) {
     if (l.earlier && !earlier) out.push("## Still open from earlier")
@@ -189,7 +219,7 @@ function main([command = "run", link, ...note]) {
     record({ time, action: command, url, note: clean(note.join(" ")) })
     console.log("Recorded locally", command, url)
   } else if (command === "run" || command === "--scheduled") {
-    if (!scan || chicago(scan.time) !== chicago(time) || refreshPending(events)) {
+    if (!scan || chicago(scan.time) !== chicago(time) || refreshPending(events) || partialEmpty(scan)) {
       const lock = path.join(inbox, ".running")
       if (fs.existsSync(lock) && time - fs.statSync(lock).mtimeMs > 6 * 60000) fs.unlinkSync(lock)
       fs.writeFileSync(lock, "", { flag: "wx" })
