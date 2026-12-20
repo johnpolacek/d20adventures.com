@@ -4081,13 +4081,13 @@
       "kind": "tool",
       "url": "https://github.com/azakhary/humanoit",
       "repo": "azakhary/humanoit",
-      "license": "MIT (code); Epic/MetaHuman EULA (character assets)",
+      "license": "MIT (code & Soft Porcelain v1 maps); Epic/MetaHuman EULA (character assets)",
       "cost": "Free",
       "status": "partially_adopted",
       "firstEvaluated": "2026-12-16",
-      "lastEvaluated": "2026-12-16",
+      "lastEvaluated": "2026-12-20",
       "summary": "Web-based 3D human character toolkit using MetaHuman-derived assets with MIT palm-crease relaxation (`folds.js`).",
-      "verdict": "Rejected its MetaHuman character/hand assets due to Epic EULA restrictions, but adapted its MIT `folds.js` palm-crease relaxation concept alongside a dedicated `hand-card` texture patch into `thalbern-hand-sculpt`, which was promoted to default Thalbern.",
+      "verdict": "Rejected its MetaHuman character/hand assets due to Epic EULA restrictions, but adapted its MIT `folds.js` palm-crease relaxation concept alongside a dedicated `hand-card` texture patch into `thalbern-hand-sculpt`, which was promoted to default Thalbern. Re-checked at v1.2.0 (2026-12-20): Godot/UE5 game rig exports and `meshoptimizer` LOD simplification landed, but exported models still carry Epic/MetaHuman template terms and modern streetwear presets remain a mismatch; `src/rig/optimize.js` (`expressionLocks`) is an additional MIT code reference.",
       "adoptedParts": [
         "MIT folds.js palm-crease relaxation concept for tightly curled finger grips (Curl.L / Curl.R)",
         "Dedicated hand-card close-up texture polish workflow"
@@ -4114,13 +4114,19 @@
           "date": "2026-12-16",
           "sessionId": "ffc50af8-c258-4e3a-adf7-4296ce49f9eb",
           "title": "Evaluating Humanoit GitHub Repository"
+        },
+        {
+          "cli": "antigravity",
+          "date": "2026-12-20",
+          "sessionId": "e6bfb8f4-f08c-44ce-84dd-769e707ce0fa",
+          "title": "Re-checking Humanoit v1.2.0 evaluation"
         }
       ],
       "credit": {
-        "author": "azakhary",
+        "author": "Avetis Zakharyan",
         "handle": null,
         "discoveredVia": null,
-        "attribution": null,
+        "attribution": "Humanoit (MIT code, Avetis Zakharyan)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
