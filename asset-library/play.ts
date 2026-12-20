@@ -345,6 +345,10 @@ export async function playedSet(setSpec: unknown, look: Look) {
   }
   if (look.ambushLanes) (await import("./alternatives/ambush-lanes")).dressAmbushLanes(set)
   if (look.nightLanes) (await import("./alternatives/night-lanes")).dressNightLanes(set)
+  if (look.riverfront) {
+    set.materials = { ...set.materials, ...structuredClone(look.riverfront) }
+    ;(await import("./alternatives/riverfront")).dressRiverfront(set)
+  }
   if (look.waterfront) {
     set.materials = { ...set.materials, ...structuredClone(look.waterfront) }
     const { dressWaterfront } = await import("./alternatives/waterfront")
@@ -379,6 +383,7 @@ export async function playedSet(setSpec: unknown, look: Look) {
 export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Look, opts?: { tier?: TierName | "auto"; changes?: string[] }) {
   const set = await playedSet(setSpec, look)
   const staging = structuredClone(stagingSpec) as StagingLike
+  if (look.riverfront) (await import("./alternatives/riverfront")).visitRiverfront(set, staging.id)
   if (look.undercity) {
     const shot = (await import("./alternatives/catacombs")).visitUndercity(set, look.undercity.room, staging.id, opts?.changes ?? [])
     if (shot) staging.shot = shot

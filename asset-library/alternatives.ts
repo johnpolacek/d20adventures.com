@@ -67,6 +67,12 @@ const forest: Choice = {
 }
 
 export function alternativeFor(set: string): Choice | undefined {
+  if (set === "realm-of-myr/kordavos-riverfront")
+    return {
+      id: "original", label: "Original", currentLabel: "Codex 6", previousId: "codex-6",
+      description: "The eastern quay and the river landing",
+      load: async () => ({ look: (await import("./looks-earlier")).earlierLook(set, "2026-12-19")! }),
+    }
   if (set === "realm-of-myr/kordavos-harvest-square" || set === "realm-of-myr/kordavos-harvest-square-conflict")
     return {
       id: "original",

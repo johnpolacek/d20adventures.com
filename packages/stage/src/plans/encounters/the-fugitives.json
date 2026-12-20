@@ -3,7 +3,17 @@
   "set": "realm-of-myr/kordavos-riverfront",
   "location": "Eastern Quay",
   "where": "Before dawn on the eastern quay. Behind the party the postern is sealed. A Raskov barge waits to take the fugitives upriver.",
-  "cast": [{ "id": "hero-1", "name": "Fugitive 1", "x": -3.6, "z": 8.5 }, { "id": "hero-2", "name": "Fugitive 2", "x": -2.7, "z": 9.6 }, { "id": "hero-3", "name": "Fugitive 3", "x": -4.6, "z": 9.7 }],
-  "party": [{ "id": "hero-1", "x": -3.6, "z": 8.5 }, { "id": "hero-2", "x": -2.7, "z": 9.6 }, { "id": "hero-3", "x": -4.6, "z": 9.7 }],
+  "cast": [
+    { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -3.6, "z": 8.5 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": -2.7, "z": 9.6 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": -4.6, "z": 9.7 },
+    { "id": "milos-radan", "name": "Milos Radan", "x": -1.65, "z": 9.55 }
+  ],
+  "party": [
+    { "id": "branka-stoneveil", "x": -3.6, "z": 8.5 },
+    { "id": "1749159962941", "x": -2.7, "z": 9.6 },
+    { "id": "1749307435667", "x": -4.6, "z": 9.7 },
+    { "id": "milos-radan", "x": -1.65, "z": 9.55 }
+  ],
   "spare": [{ "x": -2.2, "z": 10.2 }, { "x": -4.4, "z": 10.7 }]
 }

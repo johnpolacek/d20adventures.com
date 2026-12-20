@@ -617,6 +617,23 @@ const NOTES_DEC_15: Record<string, string> = {
 }
 
 const BEFORE_DEC_19: Record<string, Look> = {
+  "realm-of-myr/kordavos-riverfront": {
+    buildId: "original",
+    surfaces: {
+      paving: { wetness: 0.91, rain: 0.35 },
+      sail: { sheen: 0.4, sheenRoughness: 0.76, sheenColor: "#f8d9af" },
+      silt: { type: "decal", color: "#372f1e", opacity: 0.75, roughness: 0.35 },
+    },
+    decals: [
+      { material: "silt", at: [-4.68, 0, 5.15], size: [2.55, 1.12], yaw: 32 },
+      { material: "silt", at: [-5.9, 0, 8.5], size: [1.8, 4.2], yaw: 16 },
+      { material: "silt", at: [-3.5, 0, 11.3], size: [3.5, 1.4], yaw: -22 },
+      { material: "silt", at: [-6.6, 0, 2.3], size: [1.6, 5.6], yaw: 9 },
+    ],
+    play: true,
+    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", bloom: "on" },
+    shots: { wide: { iso: "20,25,50,30" } },
+  },
   "realm-of-myr/thalberns-forest-home": {
     play: true,
     buildId: "astra-6.3",
@@ -673,6 +690,7 @@ const BEFORE_DEC_19: Record<string, Look> = {
 }
 
 const NOTES_DEC_19: Record<string, string> = {
+  "realm-of-myr/kordavos-riverfront": "The eastern landing by day and the sealed postern before dawn",
   "realm-of-myr/thalberns-forest-home": "Morning light through the canopy after Thalbern’s long rest",
 }
 

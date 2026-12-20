@@ -4,7 +4,7 @@
     "staging": "the-eastern-quay",
     "location": "Eastern Quay",
     "where": "Inside Kordavos at the river landing. Beyond the porters the road climbs to Harvest Square.",
-    "party": ["hero-1", "hero-2", "hero-3"],
+    "party": ["branka-stoneveil", "1749159962941", "1749307435667", "milos-radan"],
     "spare": [[-2.2, 10.2], [-4.4, 10.7]]
   },
   "the-gates-of-kordavos": {
@@ -1157,7 +1157,7 @@
     "staging": "the-fugitives",
     "location": "Eastern Quay",
     "where": "Before dawn on the eastern quay. Behind the party the postern is sealed. A Raskov barge waits to take the fugitives upriver.",
-    "party": ["hero-1", "hero-2", "hero-3"],
+    "party": ["branka-stoneveil", "1749159962941", "1749307435667", "milos-radan"],
     "spare": [[-2.2, 10.2], [-4.4, 10.7]]
   },
   "the-dust-settles": {

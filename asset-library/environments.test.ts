@@ -549,7 +549,8 @@ test("the material pass preserves the Dec 14 layout, lights, cast and cameras", 
     const { surfaces, decals, ...before } = look
     assert.ok(surfaces)
     const dated = earlierLook(key, "2026-12-14")
-    assert.deepEqual(id === "old-standing-stones" ? { ...dated, buildId: "fable" } : dated, before)
+    const buildId = id === "old-standing-stones" ? "fable" : id === "kordavos-riverfront" ? "original" : undefined
+    assert.deepEqual(buildId ? { ...dated, buildId } : dated, before)
     const base = await SETS[key]()
     const was = await playedSet(base, before)
     const now = await playedSet(base, look)
@@ -800,6 +801,54 @@ test("the two Grand Square endings keep the crowd, balcony, bier and cameras on 
     for (const spec of Object.values(look.grandSquare!)) {
       for (const path of Object.values(spec)) {
         if (typeof path === "string" && path.startsWith("/stage/")) assert.ok(existsSync(`public${path}`), path)
+      }
+    }
+  }
+})
+
+test("the river approach, eastern quay and escape share clear paths but keep their own light and cargo", async () => {
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  const { reachOver } = await import("@d20/stage/spec/walk")
+  const key = "realm-of-myr/kordavos-riverfront"
+  const welcome = discoverAdventureStage("realm-of-myr", "welcome-to-kordavos")
+  const road = discoverAdventureStage("realm-of-myr", "the-road-to-kordavos")
+  const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+  assert.deepEqual(road.looks[key], look)
+  const base = await SETS[key]()
+  const previous = parseSet(await playedSet(base, original))
+  const planned = parseSet(await asPlayed(base))
+  const solids = (set: typeof planned) => buildSetGeometry(set, createStubLibrary(set.materials)).footprints
+  const footprints = solids(planned)
+  assert.equal(previous.objects.some(p => p.id === "sealed-postern"), false)
+  assert.deepEqual(planned.marks, previous.marks)
+  assert.deepEqual(planned.shots, previous.shots)
+  for (const [data, id] of [[welcome, "the-fugitives"], [road, "the-river-approach"], [welcome, "the-eastern-quay"]] as const) {
+    const staging = data.stagings[id] as StagingSpecInput
+    const play = await builtPlay(base, staging, look, { tier: "balanced" })
+    const set = parseSet(play.set)
+    const escape = id === "the-fugitives"
+    assert.deepEqual(solids(set), footprints)
+    assert.equal(set.atmosphere.grade, escape ? "neutral" : "warm")
+    assert.equal(set.atmosphere.lights.length > 0, escape)
+    assert.ok(set.objects.some(p => p.id === "sealed-postern"))
+    assert.equal(set.objects.some(p => p.id === "raskov-barge" && p.lit), escape)
+    assert.equal(set.objects.some(p => p.id === "blackthorn-seal"), id === "the-eastern-quay")
+    assert.equal(play.staging.shot, data === road ? "city" : "quay")
+    if (data === road) {
+      assert.deepEqual(staging.opening, { from: "quay", to: "city", duration: 4500, ease: "glide" })
+    } else {
+      const party = welcome.scenes["the-harvest-festival"].party
+      assert.deepEqual(data.scenes[id].party, party)
+      assert.deepEqual(staging.cast.map(c => c.id), party)
+      assert.deepEqual(Reflect.get(staging.shots!.party, "subjects"), party)
+      assert.deepEqual(play.cards, [])
+    }
+    for (const c of staging.cast) {
+      const [x, z] = c.at as number[]
+      for (const key of ["quay", "quayEdge", "ships", "road"]) {
+        const [tx, tz] = set.marks[key].at
+        assert.equal(reachOver(footprints, { x, z }, { x: tx, z: tz }, Infinity).blocked, false, c.id + " to " + key)
       }
     }
   }

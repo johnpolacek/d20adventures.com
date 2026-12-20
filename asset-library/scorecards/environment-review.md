@@ -2,6 +2,24 @@
 
 Aim for **8/10 in every judged view** and a pass on each critical visual feature. The strongest playable build goes into the game. Record the [comparison and verification](../../.agents/skills/stage-dream-loop/SKILL.md#verify-the-build) separately from the visual target. Keep the last measured scores attached to the version that earned them.
 
+## The Kordavos riverfront, 19 December 2026
+
+[The Eastern Quay](/settings/realm-of-myr/assets?env=kordavos-riverfront&scene=welcome-to-kordavos/the-eastern-quay&view=stage&look=current) and [The Fugitives](/settings/realm-of-myr/assets?env=kordavos-riverfront&scene=welcome-to-kordavos/the-fugitives&view=stage&look=current) play Codex 6. Press B for the original. The Road to Kordavos package uses the same landing in sunlight and keeps the glide from quay to city.
+
+The references are existing paintings of the [docks](/stage-lab/kordavos-docks-target-quay.png) and [river pier](/stage-lab/barge-target-pier.png). The compositions differ. These scores judge finish only. Rounds 1 and 2 tested the layout. Those rounds, the remaining views and the final roof and reverse view repairs are unscored.
+
+| Camera | Round 0 | Round 3 | Round 4 | Next fix |
+| --- | ---: | ---: | ---: | --- |
+| City by day | 4.7 | 6.2 | 6.1 | Bring out the keep through the haze and vary the tiled roofs. Canvas and crane passed. |
+| Eastern Quay | 5.0 | 5.5 | 6.5 | The shared wagon bench clips its canvas. Refine the sack and barrel grain. Paving and figures passed. |
+| Fugitives | 6.5 | 6.9 | 8.1 | Postern, lit barge and figures passed. Pick out the hull edges against the water. |
+
+Round 3 won all four blind comparisons with the original. Round 4 won all four against round 3. Replacing the masonry paving shifted the procedural roof tiles. Keeping the old paving on the stairs and using a separate material for the quay restored the pattern. Added the downriver warehouses behind the speakers. All four preservation checks passed after the repairs. The finished build won all four blind comparisons with the original.
+
+The road, both quay marks and the ships remain reachable from every party slot. The tower mark sits inside masonry as in the original. The four Welcome heroes use figures on both tiers. The Road test party used Lyra, Poppen and Thalbern.
+
+All 15 cameras passed with motion and cast. The slowest view was the Fugitives party on both tiers, 50.8 fps on Balanced and 28.1 on High. The River Approach quay peaked at 195 draws and 2.10 million triangles on High. The lowest cast light was 66 against a minimum of 45.
+
 ## Thalbern’s Forest Home, 19 December 2026
 
 [Back Home](/settings/realm-of-myr/assets?env=thalberns-forest-home&view=stage&scene=the-midnight-summons/back-home&look=current&shot=home) and [Preparing for the City](/settings/realm-of-myr/assets?env=thalberns-forest-home&view=stage&scene=the-midnight-summons/preparing-for-the-city&look=current&shot=woods) play Astra 6.3 with the weathered finish. The previous look is dated 2026-12-19. Both endings already include the overnight rest. Check them with the story clock advanced eight hours. A preview with a fresh clock hid the bug.

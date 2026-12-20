@@ -30,6 +30,7 @@ export interface Look {
   mansion?: { room: string; hemp: string; faces?: Record<string, string>; materials: Record<string, MaterialSpec> }
   blackthorn?: { lid: string; hemp: string; materials: Record<string, MaterialSpec> }
   ambushLanes?: boolean
+  riverfront?: Record<string, MaterialSpec>
   waterfront?: { rustIron: MaterialSpec }
   grandSquare?: Record<string, MaterialSpec>
   harvestSquare?: Record<string, MaterialSpec>
@@ -223,6 +224,62 @@ export function previewLook(key: string, id?: string) {
 }
 
 const varnish = { roughness: 0.63, clearcoat: 0.4, clearcoatRoughness: 0.27 }
+
+// The eastern landing. All its maps must travel in both adventure packages.
+const rock = "/stage/textures/stone-field"
+const rust = "/stage/textures/rust-coarse"
+const lime = "/stage/textures/plaster-lime"
+const plaster: MaterialSpec = {
+  type: "image", map: lime + ".jpg", normal: lime + "-normal.jpg", roughnessMap: lime + "-arm.jpg",
+  size: [4, 4], tint: "#f0d7b8", relief: 0.8, antiTile: true,
+}
+
+const riverfront: Look = {
+  buildId: "codex-6",
+  play: true,
+  params: {
+    paint: "0", isobox: "-22,-24,14,20", isowhole: "1", isohaze: "1", bloom: "on",
+    isosoft: "3", isovignette: "0.28", figrim: "ffdab4,0.25",
+  },
+  shots: { wide: { iso: "-32,27,46,38", isoat: "-5,3,3" } },
+  atmosphere: {
+    sun: {
+      direction: [-0.72, 0.46, 0.28], color: "#ffe0b4", intensity: 4.2, target: [-5, 0, 1],
+      shadow: { left: -32, right: 32, top: 32, bottom: -32, near: 10, far: 700 },
+    },
+    hemisphere: { sky: "#b8d6f4", ground: "#957861", intensity: 1.13 },
+    fog: { density: 0.005, color: "#dfd6c7", ground: { density: 0.023, level: -1.45, height: 1.65, start: 10 } },
+    sky: { horizon: "#ffe5c7", mid: "#83b8d9", zenith: "#38639a", clouds: 0.43 },
+  },
+  surfaces: {
+    water: { rain: 0, color: "#224957", mirror: 0.54, ripple: 0.5 },
+    sail: { map: "/stage/textures/sail-canvas.jpg", sheen: 0.4, sheenRoughness: 0.76, sheenColor: "#f8d9af" },
+    timber: { wear: 1.6, wetness: 0.35 },
+  },
+  riverfront: {
+    plaster, plasterB: { ...plaster, tint: "#d69f76" },
+    granite: {
+      type: "image", map: rock + ".jpg", normal: rock + "-normal.jpg", roughnessMap: rock + "-arm.jpg",
+      size: [2.6, 2.6], tint: "#aba69a", relief: 1.12, roughness: 0.88, antiTile: true,
+    },
+    rust: {
+      type: "image", map: rust + ".jpg", normal: rust + "-normal.jpg", roughnessMap: rust + "-arm.jpg",
+      size: [0.89, 0.89], tint: "#9e785f", relief: 1.15, metalness: 0.48, roughness: 0.71, antiTile: true,
+    },
+    ashlar: { ...plaster, tint: "#ac9c85", size: [1.28, 1.28], relief: 1.18 },
+    setts: {
+      type: "image", footstep: "stone", map: "/stage/textures/market-setts.jpg", normal: "/stage/textures/market-setts-normal.jpg",
+      roughnessMap: "/stage/textures/market-setts-arm.jpg", size: [2.74, 2.74], tint: "#ab9f96",
+      relief: 0.89, antiTile: 0.89, roughness: 0.68, clearcoat: 0.38, clearcoatRoughness: 0.31,
+    },
+    boards: {
+      type: "painted", map: "/stage/textures/boards-weathered.jpg", tint: "#ac977b", size: [0.42, 2.2],
+      plank: [0, 40], wear: 1.7, nails: 0.9, relief: 0.052, grime: 0.82, wetness: 0.46,
+    },
+    lamp: { type: "plain", color: "#ffc576", emissive: "#ff983c", emissiveIntensity: 1.25 },
+    cabin: { type: "plain", color: "#382f21", emissive: "#ffae51", emissiveIntensity: 0.12 },
+  },
+}
 
 // Keep the three lots in the authored sets. Only the light and finishes travel between them.
 const auctionHall: Look = {
@@ -941,22 +998,7 @@ export const LOOKS: Record<string, Look> = {
     trees: { ...PIER_TREES, rings: [6, 16], thin: [20, 0.15], without: [...(PIER_TREES.without ?? []), "oak1", "ash1"] },
     shots: { wide: { iso: "20,25,40,30", isoat: "5,0" } },
   },
-  "realm-of-myr/kordavos-riverfront": {
-    surfaces: {
-      paving: { wetness: 0.91, rain: 0.35 },
-      sail: { sheen: 0.4, sheenRoughness: 0.76, sheenColor: "#f8d9af" },
-      silt: { type: "decal", color: "#372f1e", opacity: 0.75, roughness: 0.35 },
-    },
-    decals: [
-      { material: "silt", at: [-4.68, 0, 5.15], size: [2.55, 1.12], yaw: 32 },
-      { material: "silt", at: [-5.9, 0, 8.5], size: [1.8, 4.2], yaw: 16 },
-      { material: "silt", at: [-3.5, 0, 11.3], size: [3.5, 1.4], yaw: -22 },
-      { material: "silt", at: [-6.6, 0, 2.3], size: [1.6, 5.6], yaw: 9 },
-    ],
-    play: true,
-    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", bloom: "on" },
-    shots: { wide: { iso: "20,25,50,30" } },
-  },
+  "realm-of-myr/kordavos-riverfront": riverfront,
   "realm-of-myr/old-forest-path": {
     play: true,
     params: { paint: "0", isobox: "-14,-14,14,14", isowhole: "1", isohaze: "1", bloom: "on" },
