@@ -37,6 +37,20 @@ const LIBRARY_BANNER = {
   alt: "Thirteen 3D figures from D20 Adventures, with the Owlbear at the center",
 } as const
 
+// A tab shared on its own shows what it holds, not the library's general banner.
+const TAB_SHARES: Record<string, { title: string; description: string; image: { url: string; width: number; height: number; alt: string } }> = {
+  effects: {
+    title: "Spell Effects",
+    description: "All 339 SRD spells as 3D effects you can cast in the browser.",
+    image: {
+      url: "/images/share/asset-library-effects.jpg",
+      width: 1200,
+      height: 630,
+      alt: "Twelve 3D spell effects from D20 Adventures, including Fireball, Chain Lightning and Cure Wounds",
+    },
+  },
+}
+
 type AssetsProps = {
   params: Promise<{ settingId: string }>
   searchParams: Promise<Record<string, string | string[] | undefined>>
@@ -61,6 +75,13 @@ export async function generateMetadata(props: AssetsProps): Promise<Metadata> {
   }
   const settingName = library?.setting === settingId ? library.settingName : "The Realm of Myr"
   const settingShort = settingName.replace(/^the\s+/i, "")
+  const tab = typeof searchParams.tab === "string" ? TAB_SHARES[searchParams.tab] : undefined
+  if (tab) {
+    return {
+      ...share({ title: `${tab.title} · Asset Library`, path: `${home}?tab=${searchParams.tab}`, description: tab.description, image: tab.image }),
+      robots: { index: false, follow: false },
+    }
+  }
   return {
     ...share({
       title: `Asset Library · ${settingName}`,
