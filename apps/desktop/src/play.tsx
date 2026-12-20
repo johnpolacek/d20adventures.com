@@ -67,6 +67,9 @@ import {
 import { useRealm } from "./realm"
 import { StagePlay } from "./stage-play"
 import { UpdateDialog, UpdatePill, useUpdateCheck } from "./update-notice"
+import { formatDiagnosticsForFeedback, getDiagnostics, subscribeDiagnostics } from "./diagnostics"
+import { usePlaytesting } from "./playtesting"
+import { PlaytestingOptInDialog } from "./playtesting-prompt"
 
 export function DesktopGame() {
   const [save, setSave] = useState<Save | null>(null)
@@ -184,10 +187,22 @@ export function DesktopGame() {
   }
   const chosen = adventures.find((a) => a.id === adventure)
   const [stageState, setStageState] = useState<{ waiting: boolean; progress: number | null; error: string | null }>({ waiting: false, progress: null, error: null })
-  const stageError = stageState.error
 
   const saveRef = useRef(save)
   saveRef.current = save
+
+  const telemetry = usePlaytesting()
+  const telemetryRef = useRef(telemetry)
+  telemetryRef.current = telemetry
+  const [diagCount, setDiagCount] = useState(() => getDiagnostics().length)
+  useEffect(() => subscribeDiagnostics((list) => setDiagCount(list.length)), [])
+  const currentStageSettings = useCallback(() => {
+    let playbackSpeed: "Normal" | "Relaxed" = "Relaxed"
+    try {
+      if (localStorage.getItem("d20.storySpeed") === "Normal") playbackSpeed = "Normal"
+    } catch {}
+    return { playbackSpeed, graphicsTier: "balanced" as const, stageMotion: true }
+  }, [])
 
   // Every command waits its turn behind the one running. A written turn shows the GM at work only once the story before
   // it has been read. A shown command asked while another is waiting or running is dropped, as a second click. A quiet
@@ -199,6 +214,9 @@ export function DesktopGame() {
         try {
           const res = await send(command)
           setSave(res.state)
+          if (res.state) {
+            telemetryRef.current.trackSaveChange(res.state, res.telemetry?.gmCalls)
+          }
           if (!res.state) setJournal(null)
           else if (res.journal !== undefined) setJournal(res.journal)
           if (res.adventures) {
@@ -293,6 +311,7 @@ export function DesktopGame() {
       })
     )?.state
     if (!next || next.adventure._id === save?.adventure._id) return
+    telemetryRef.current.beginSession({ save: next, launchKind: "start", mode: "solo", settings: currentStageSettings() })
     setCreated(null)
     setCarried(null)
     setUserRoute({ kind: "local_play" })
@@ -316,6 +335,9 @@ export function DesktopGame() {
   const resume = async (archiveId: number) => {
     const res = await invoke({ kind: "resume", archiveId })
     if (!res || res.error) return
+    if (res.state) {
+      telemetryRef.current.beginSession({ save: res.state, launchKind: "resume", mode: "solo", settings: currentStageSettings() })
+    }
     setUserRoute({ kind: "local_play" })
   }
   // A finished adventure replayed from its first round: the play screen takes it up once it shows.
@@ -580,6 +602,7 @@ export function DesktopGame() {
     return res.jobId
   })
   const goHome = () => {
+    telemetryRef.current.endSession("navigated_home")
     setHosted(null)
     setReturnRoute(null)
     setUserRoute({ kind: "menu", page: "home" })
@@ -615,6 +638,7 @@ export function DesktopGame() {
         if (!res || res.error) return
       }
       pickGm(nextProvider, nextModel)
+      telemetryRef.current.trackSettingsChange({ provider: nextProvider, ...(nextModel ? { model: nextModel } : {}) })
     } catch (e) {
       setError(String(e))
     } finally {
@@ -758,7 +782,32 @@ export function DesktopGame() {
         switching: switchingGm,
       }}
       feedbackGate={acct.state && acct.state.linked !== true ? <FeedbackLink account={acct} /> : undefined}
-      onFeedback={hosting ? (draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "host" } }) : sendFeedback}
+      playtestingSessionId={telemetry.preferences.statsAndDiagnostics ? telemetry.activeSessionId : null}
+      diagnosticsSummary={{
+        count: diagCount,
+        build: () =>
+          formatDiagnosticsForFeedback({
+            appVersion: telemetry.env.appVersion,
+            os: telemetry.env.os,
+            osVersion: telemetry.env.osVersion,
+            arch: telemetry.env.arch,
+            gpuRenderer: telemetry.env.gpuRenderer,
+            sessionId: telemetry.preferences.statsAndDiagnostics ? (telemetry.activeSessionId ?? undefined) : undefined,
+          }),
+      }}
+      onSettingsChanged={(settings) => telemetryRef.current.trackSettingsChange(settings)}
+      onFeedback={async (draft) => {
+        const enriched = hosting ? { ...draft, context: { ...draft.context, hosted: "host" } } : draft
+        const err = await sendFeedback(enriched)
+        if (!err && telemetryRef.current.preferences.statsAndDiagnostics) {
+          telemetryRef.current.trackFeedbackLinked({
+            feedbackId: `fb_${Date.now().toString(36)}`,
+            kind: draft.kind,
+            ...(draft.rating ? { rating: draft.rating } : {}),
+          })
+        }
+        return err
+      }}
       endActions={
         <>
           {nextUp && (
@@ -774,12 +823,27 @@ export function DesktopGame() {
           <Pill onClick={goHome}>Home</Pill>
         </>
       }
-      onReply={async (turnId, characterId, text, target) => {
+      onReply={async (turnId, characterId, text, target, inputSource) => {
+        const activeTurn = (hosting ? hostedView : save)?.turns.find((t) => t._id === turnId)
+        telemetryRef.current.trackAction({
+          turnOrder: activeTurn?.order ?? 0,
+          encounterId: activeTurn?.encounterId,
+          actionKind: "reply",
+          inputSource: inputSource ?? (target ? "hotspot" : "custom"),
+          isCombat: activeTurn?.mode === "combat",
+        })
         if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "reply", characterId, text, ...(target ? { target } : {}) } }))
         const res = await invoke({ kind: "reply", turnId, characterId, text, ...(target ? { target } : {}) })
         return Boolean(res && !res.error)
       }}
       onSkip={async (turnId, characterId) => {
+        const activeTurn = (hosting ? hostedView : save)?.turns.find((t) => t._id === turnId)
+        telemetryRef.current.trackAction({
+          turnOrder: activeTurn?.order ?? 0,
+          encounterId: activeTurn?.encounterId,
+          actionKind: "skip",
+          isCombat: activeTurn?.mode === "combat",
+        })
         if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "skip", characterId } }))
         const res = await invoke({ kind: "skip", turnId, characterId })
         return Boolean(res && !res.error)
@@ -787,6 +851,13 @@ export function DesktopGame() {
       onAsk={hosting ? askHosted : ask}
       onSuggest={hosting ? suggestHosted : suggest}
       onRoll={async (turnId, characterId, result, second, rerolled, extra) => {
+        const activeTurn = (hosting ? hostedView : save)?.turns.find((t) => t._id === turnId)
+        telemetryRef.current.trackAction({
+          turnOrder: activeTurn?.order ?? 0,
+          encounterId: activeTurn?.encounterId,
+          actionKind: "roll",
+          isCombat: activeTurn?.mode === "combat",
+        })
         if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "roll", characterId, result, second, rerolled } }))
         const res = await invoke({
           kind: "roll",
@@ -1026,7 +1097,19 @@ export function DesktopGame() {
                 {ready && (
                   <>
                     {screen === "home" && (
-                      <Home save={save} art={art} busy={working} next={nextUp?.title} onContinue={() => setUserRoute({ kind: "local_play" })} onWatch={() => watch()} onNext={continueStory} onBegin={() => setUserRoute({ kind: "menu", page: "adventures" })} />
+                      <Home
+                        save={save}
+                        art={art}
+                        busy={working}
+                        next={nextUp?.title}
+                        onContinue={() => {
+                          if (save) telemetryRef.current.beginSession({ save, launchKind: "resume", mode: "solo", settings: currentStageSettings() })
+                          setUserRoute({ kind: "local_play" })
+                        }}
+                        onWatch={() => watch()}
+                        onNext={continueStory}
+                        onBegin={() => setUserRoute({ kind: "menu", page: "adventures" })}
+                      />
                     )}
                     {screen === "adventures" && (
                       <AdventuresPage
@@ -1036,7 +1119,10 @@ export function DesktopGame() {
                         locked={locked}
                         listPrices={listPrices}
                         busy={working}
-                        onContinue={() => setUserRoute({ kind: "local_play" })}
+                        onContinue={() => {
+                          if (save) telemetryRef.current.beginSession({ save, launchKind: "resume", mode: "solo", settings: currentStageSettings() })
+                          setUserRoute({ kind: "local_play" })
+                        }}
                         onResume={(id) => void resume(id)}
                         onWatch={watch}
                         onRemove={(archiveId) => void invoke({ kind: "remove", archiveId })}
@@ -1095,6 +1181,7 @@ export function DesktopGame() {
                         onSaveFalKey={saveFalKey}
                         onClearFalKey={removeFalKey}
                         onRefreshCapabilities={refreshCapabilities}
+                        playtesting={telemetry}
                         site={
                           acct.canSwitchSite
                             ? {
@@ -1165,6 +1252,16 @@ export function DesktopGame() {
                 )}
               </Swap>
               <AccountNotice account={acct} />
+              <PlaytestingOptInDialog
+                open={ready && !autopilot && telemetry.needsPrompt && !updateOpen && (screen === "home" || screen === "adventures")}
+                saving={telemetry.savingPrefs}
+                onSave={({ statsAndDiagnostics, transcripts }) =>
+                  telemetry.updatePreferences({ statsAndDiagnostics, transcripts, markPrompted: true })
+                }
+                onDecline={() =>
+                  telemetry.updatePreferences({ statsAndDiagnostics: false, transcripts: false, markPrompted: true })
+                }
+              />
             </div>
           </div>
         )}
@@ -1185,9 +1282,9 @@ export function DesktopGame() {
           onClosed={() => setCreator((c) => (c && !c.open ? null : c))}
         />
       )}
-      <Presence show={Boolean(error || stageError)} motion="drop" asChild>
+      <Presence show={Boolean(error)} motion="drop" asChild>
         <div role="alert" className={`${panel} absolute left-1/2 top-28 z-alert w-[min(600px,90vw)] -translate-x-1/2 p-4 text-sm`}>
-          <p>{error ?? stageError}</p>
+          <p>{error}</p>
           {error && isUsageLimit(error) && !screen ? (
             switchModel(error)
           ) : (

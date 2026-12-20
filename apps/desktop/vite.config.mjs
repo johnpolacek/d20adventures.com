@@ -17,7 +17,11 @@ function preview() {
   const game = (command) =>
     new Promise((done, fail) => {
       mkdirSync(data, { recursive: true })
-      const child = spawn(process.execPath, [runtime, join(data, "adventure.sqlite")], { cwd: data, stdio: ["pipe", "pipe", "ignore"] })
+      const child = spawn(process.execPath, [runtime, join(data, "adventure.sqlite")], {
+        cwd: data,
+        env: { ...process.env, D20_SITE_URL: process.env.D20_SITE_URL ?? "http://localhost:3000" },
+        stdio: ["pipe", "pipe", "ignore"],
+      })
       let out = ""
       child.stdout.on("data", (chunk) => {
         out += chunk
@@ -64,6 +68,9 @@ function preview() {
       }
       return game({ kind: "checkUpdate" })
     }
+    if (cmd === "playtesting_command") {
+      return game(args.command)
+    }
     if (cmd === "openai_config_info") return { configured: false, baseUrl: null, model: null, hasApiKey: false }
     if (cmd === "account_info") return { required: Boolean(process.env.D20_REQUIRE_ACCOUNT), linked: false }
     if (cmd === "account_command") return { account: { linked: false } }
@@ -100,7 +107,19 @@ function preview() {
 // workspace lacks is sent on to the asset host, as an adventure's downloaded files would be. The Tauri window reads
 // the same through its d20:// files (src-tauri/src/files.rs). The built app is not touched.
 const ASSET_HOST = "https://d1dkwd3w4hheqw.cloudfront.net"
-const TYPES = { ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg" }
+const TYPES = {
+  ".webp": "image/webp",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".json": "application/json",
+  ".glb": "model/gltf-binary",
+  ".mp3": "audio/mpeg",
+  ".wasm": "application/wasm",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".ktx2": "image/ktx2",
+  ".hdr": "image/vnd.radiance",
+}
 function figures() {
   const repo = fileURLToPath(new URL("../..", import.meta.url))
   return {

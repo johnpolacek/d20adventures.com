@@ -11,8 +11,23 @@ import type { Hero, HeroCommand, HeroDraft } from "../runtime/heroes"
 import type { HostEvent } from "../runtime/host"
 import type { HostCommand, HostResponse } from "../runtime/host-commands"
 import type { PlaytestCommand, PlaytestResponse } from "../runtime/playtest"
+import type { PlaytestingCommand, PlaytestingResponse } from "../runtime/playtesting"
 import type { CheckpointSummary, Save, SaveSummary } from "../runtime/store"
 import type { UpdateCheckResult } from "../runtime/update"
+
+export type GameTelemetryCall = {
+  commandKind: "start" | "reply" | "roll" | "continue" | "suggest" | "ask" | "react" | "banter" | "other"
+  provider: string
+  model?: string
+  effort?: string
+  latencyMs: number
+  ok: boolean
+  retries: number
+  schemaRetries: number
+  timedOut: boolean
+  errorCode?: string
+}
+
 export type GameResponse = {
   state: Save | null
   // The save's journal, worked out by the runtime from the adventure's content (runtime/journal.ts).
@@ -28,6 +43,7 @@ export type GameResponse = {
   concept?: HeroConcept
   // Painted hero art as data URLs, by hero id.
   art?: Record<string, { front: string; back: string; portrait: string }>
+  telemetry?: { gmCalls: GameTelemetryCall[] }
   error?: string
 }
 export const send = (command: GameCommand | HeroCommand) => invoke<GameResponse>("game_command", { command })
@@ -56,6 +72,8 @@ export const openSite = (path: string) => invoke<void>("open_site", { path })
 export type { UpdateCheckResult }
 // Lightweight GitHub Releases update check. Runs in Node outside the game lock.
 export const checkUpdate = () => invoke<UpdateCheckResult>("check_update")
+// Opt-in playtesting & diagnostics queue, preferences, upload and self-service deletion. Runs outside the game lock.
+export const playtesting = (command: PlaytestingCommand) => invoke<PlaytestingResponse>("playtesting_command", { command })
 // Whether play needs a linked account, whether a token is stored, and which site this build talks to.
 // Answered by Rust without a network call.
 export type AccountInfo = {

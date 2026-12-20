@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BoxesIcon, PaletteIcon, ClipboardListIcon, Gamepad2Icon, HandCoinsIcon, HomeIcon, InboxIcon, MessageSquareIcon, UsersIcon } from "@d20/ui/pen-icons"
+import { Activity, BoxesIcon, PaletteIcon, ClipboardListIcon, Gamepad2Icon, HandCoinsIcon, HomeIcon, InboxIcon, MessageSquareIcon, UsersIcon } from "@d20/ui/pen-icons"
 import type { PenIcon } from "@d20/ui/pen-icon"
 
 type Item = { href: string; label: string; icon: PenIcon }
@@ -20,6 +20,7 @@ const groups = (local: boolean): Group[] => [
     label: "Play",
     items: [
       { href: "/admin/adventures", label: "Games", icon: Gamepad2Icon },
+      { href: "/admin/playtesting", label: "Playtesting", icon: Activity },
       { href: "/admin/users", label: "Players", icon: UsersIcon },
       { href: "/admin/feedback", label: "Feedback", icon: MessageSquareIcon },
       { href: "/admin/sponsors", label: "Sponsors", icon: HandCoinsIcon },

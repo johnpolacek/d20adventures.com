@@ -20,6 +20,8 @@ export const feedbackSchema = z
     broke: note.optional(),
     // Keys the upload route gave for this player's screenshots.
     screenshots: z.array(z.string().min(1).max(200)).max(MAX_SCREENSHOTS).default([]),
+    // Optional sanitized diagnostics bundle attached voluntarily by the player.
+    diagnostics: z.string().max(16_000, "Keep attached diagnostics under 16,000 characters.").optional(),
     // Where the player was: the adventure, encounter, turn and Game Master.
     context: z
       .record(z.string().max(40), z.string().max(300))
@@ -35,6 +37,7 @@ export type FeedbackDraft = {
   rating?: number
   bestMoment?: string
   broke?: string
+  diagnostics?: string
   files: File[]
   context: Record<string, string>
 }

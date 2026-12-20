@@ -10,6 +10,7 @@ import { type FeedbackDraft, MAX_SCREENSHOTS, SCREENSHOT_TYPES, screenshotProble
 import { FileInput, FileInputTrigger } from "../file-input"
 import { Label } from "../label"
 import { Presence, Swap } from "../presence"
+import { Switch } from "../switch"
 import { Textarea } from "../textarea"
 import { Tip } from "../tooltip"
 import { cn, entrance, type MotionProps } from "../utils"
@@ -83,6 +84,7 @@ export function EndingRating({ sent, onRate }: { sent: boolean; onRate: (rating:
 export function FeedbackPanel({
   start,
   context,
+  diagnosticsSummary,
   compact,
   gate,
   onSend,
@@ -94,6 +96,7 @@ export function FeedbackPanel({
 }: MotionProps & {
   start: FeedbackStart
   context: Record<string, string>
+  diagnosticsSummary?: { count: number; build: () => string }
   compact?: boolean
   gate?: ReactNode
   onSend: (draft: FeedbackDraft) => Promise<string | null>
@@ -105,6 +108,7 @@ export function FeedbackPanel({
   const [rating, setRating] = useState(start.rating ?? 0)
   const [bestMoment, setBestMoment] = useState("")
   const [broke, setBroke] = useState("")
+  const [attachDiagnostics, setAttachDiagnostics] = useState(false)
   const [shots, setShots] = useState<{ file: File; url: string }[]>([])
   const [state, setState] = useState<"writing" | "sending" | "sent">("writing")
   const [error, setError] = useState<string | null>(null)
@@ -148,6 +152,7 @@ export function FeedbackPanel({
       ...(ending && rating ? { rating } : {}),
       ...(bestMoment.trim() ? { bestMoment: bestMoment.trim() } : {}),
       ...(broke.trim() ? { broke: broke.trim() } : {}),
+      ...(attachDiagnostics && diagnosticsSummary ? { diagnostics: diagnosticsSummary.build() } : {}),
       files: shots.map((s) => s.file),
       context,
     })
@@ -246,6 +251,25 @@ export function FeedbackPanel({
                     </li>
                   ))}
                 </ul>
+              )}
+              {diagnosticsSummary && (
+                <div className="flex items-start justify-between gap-3 rounded-hud border border-foreground/15 bg-black/35 px-3 py-2">
+                  <div className="min-w-0">
+                    <p id="feedback-diag-label" className="font-sans text-xs font-medium text-foreground/90">
+                      Attach sanitized diagnostics ({diagnosticsSummary.count})
+                    </p>
+                    <p className="font-sans text-4xs text-muted-foreground">
+                      Recent sanitized errors &amp; system info. No API keys or file paths.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={attachDiagnostics}
+                    onCheckedChange={setAttachDiagnostics}
+                    disabled={state === "sending"}
+                    aria-labelledby="feedback-diag-label"
+                    className="mt-0.5 shrink-0"
+                  />
+                </div>
               )}
             </div>
 

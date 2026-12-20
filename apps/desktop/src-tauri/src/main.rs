@@ -429,6 +429,23 @@ async fn check_update(app: tauri::AppHandle) -> Result<Value, String> {
     )
     .await
 }
+// Opt-in playtesting & diagnostics command. Runs outside the game lock so telemetry never blocks play,
+// and keeps network requests inside Node while preserving the strict webview CSP.
+#[tauri::command]
+async fn playtesting_command(app: tauri::AppHandle, mut command: Value) -> Result<Value, String> {
+    let kind = command
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if !kind.starts_with("playtesting") {
+        return Err("Unknown playtesting action.".into());
+    }
+    let version = app.package_info().version.to_string();
+    if let Some(fields) = command.as_object_mut() {
+        fields.insert("currentVersion".into(), Value::String(version));
+    }
+    run_runtime(&app, &command).await
+}
 // Account actions only reach the website, so they skip the game lock. The stored token travels from Rust
 // to the runtime over stdin and back, and the webview never sees it.
 #[tauri::command]
@@ -960,6 +977,7 @@ fn main() {
             model_command,
             test_provider_command,
             check_update,
+            playtesting_command,
             account_command,
             host_command,
             host_start,

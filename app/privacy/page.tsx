@@ -19,7 +19,18 @@ const sections: LegalSection[] = [
           <strong>Games:</strong> your heroes, what you type, the story and any images you upload.
         </li>
         <li>
-          <strong>Messages:</strong> what you send through the contact form or feedback.
+          <strong>Messages:</strong> what you send through the contact form or feedback, plus sanitized technical diagnostics if you choose to attach them.
+        </li>
+        <li>
+          <strong>Optional desktop playtesting &amp; diagnostics (off by default):</strong> in the desktop app, you can opt in to two separate permissions without creating an account:
+          <ul>
+            <li>
+              <em>Gameplay statistics &amp; technical diagnostics:</em> random pseudonymous installation and session identifiers (not hardware fingerprints), app version, OS, architecture, GPU family, AI provider/model/effort, adventures and encounters reached, session durations, counts of rounds/actions/checks/combat, suggested vs. custom action counts, GM timing/errors, playback and graphics settings, and sanitized technical errors (such as WebAssembly, WebGL, asset loading, or provider failures). We never collect API keys, credentials, authentication tokens, raw provider requests, environment variables, private file paths, or complete saved games.
+            </li>
+            <li>
+              <em>Optional solo adventure transcripts:</em> only with separate explicit consent, structured story beats from solo desktop games (your typed actions, GM narration, NPC dialogue, dice rolls, outcomes, encounter transitions, and timing). <strong>Transcripts are not anonymous</strong> because your written actions may contain personal information. Multiplayer games and other players’ private content are excluded from transcript sharing.
+            </li>
+          </ul>
         </li>
         <li>
           <strong>Sponsorships:</strong> the display name, optional link or message, and payment confirmation if you sponsor the web demo. Card details go straight to our payment processor and aren’t stored by us.
@@ -37,7 +48,7 @@ const sections: LegalSection[] = [
         <ul>
           <li>To run the game and your account.</li>
           <li>To fix bugs and improve the adventures and the Game Master.</li>
-          <li>To test and evaluate the Game Master, including using saved game logs to debug issues and improve prompts and rules.</li>
+          <li>To test and evaluate the Game Master, including using saved website game logs and opt-in solo desktop transcripts to review issues, diagnose failures, and improve prompts and rules. Opt-in desktop transcripts are restricted to authorized D20 Adventures maintainers and are not automatically sent to external AI providers for evaluation.</li>
           <li>To send emails you asked for. Every email has an unsubscribe link.</li>
           <li>To keep the service safe and enforce the <Link href="/terms">Terms of Use</Link>.</li>
         </ul>
@@ -77,10 +88,17 @@ const sections: LegalSection[] = [
   {
     title: "Keeping and Deleting",
     body: (
-      <p>
-        We keep your data while your account is open. To see, fix, download or delete it, {contactUs}. Backups may take a while to clear, and
-        hosted game data saved on another player’s computer is controlled by that host. Where you live may give you more rights, and we’ll honor them.
-      </p>
+      <>
+        <p>
+          We keep account and website game data while your account is open. For optional desktop playtesting data, fine-grained session event timelines are kept up to 30 days, shared solo transcripts up to 90 days, and aggregated session summaries and technical error records up to 180 days.
+        </p>
+        <p>
+          You can turn off either desktop playtesting permission at any time in Settings (which immediately stops collection and clears unsent local queues for that permission) and use <strong>Delete my shared data</strong> in Settings to erase previously uploaded playtesting statistics, diagnostics, and transcripts for your installation without needing an account.
+        </p>
+        <p>
+          To see, fix, download or delete any other data, {contactUs}. Backups may take a while to clear, and hosted game data saved on another player’s computer is controlled by that host. Where you live may give you more rights, and we’ll honor them.
+        </p>
+      </>
     ),
   },
   {
@@ -105,7 +123,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="December 1, 2026"
+      updated="December 20, 2026"
       intro={<p>This covers the D20 Adventures website and desktop app: what we collect, why, and who sees it. It does not cover self-hosted instances run by other people.</p>}
       sections={sections}
     />

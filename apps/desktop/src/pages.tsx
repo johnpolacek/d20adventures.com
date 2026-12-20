@@ -22,6 +22,8 @@ import { GameMasterPicker } from "./gm-picker"
 import { PROD_SITE_URL, siteHostLabel } from "./site"
 import { type FigureArt, STOCK_FIGURES } from "./figures"
 import { fittingModel, gpuMemory, LOCAL_GM_TIERS } from "./gpu-memory"
+import type { PlaytestingHook } from "./playtesting"
+import { PlaytestingSettingsSection } from "./playtesting-settings"
 import { type RowMotion, useLeaving } from "@d20/ui/leaving"
 import { served } from "@d20/stage/served"
 import { portraitFor, sceneFor } from "./scenes"
@@ -794,6 +796,7 @@ export function SettingsPage(props: {
   onSaveFalKey?: (key: string) => Promise<void>
   onClearFalKey?: () => Promise<void>
   onRefreshCapabilities?: () => void
+  playtesting?: PlaytestingHook
   site?: {
     current: string
     local: boolean
@@ -1264,6 +1267,12 @@ export function SettingsPage(props: {
               {falError && <p className="font-sans text-xs text-red-300">{falError}</p>}
             </div>
           </div>
+        </section>
+      )}
+      {props.playtesting && (
+        <section className="mx-auto mb-10 max-w-3xl">
+          <SectionDivider>Playtesting &amp; Diagnostics</SectionDivider>
+          <PlaytestingSettingsSection playtesting={props.playtesting} />
         </section>
       )}
       <section>

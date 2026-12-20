@@ -63,6 +63,7 @@ const recordSchema = z.object({
   rating: z.number().optional(),
   bestMoment: z.string().optional(),
   broke: z.string().optional(),
+  diagnostics: z.string().optional(),
   screenshots: z.array(z.string()),
   context: z.record(z.string(), z.string()),
 })

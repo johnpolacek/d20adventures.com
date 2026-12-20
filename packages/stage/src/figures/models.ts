@@ -18,6 +18,7 @@ import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } 
 import { bindDistanceSkin, useDistantSkin } from "./distance"
 import { computeGazeAngles, createGazeRig, eyeHeight, type GazeAngles, type GazeRig, type GazeTarget } from "./gaze"
 import { loadModel } from "./gltf"
+import { emitStageDiagnostic, errorDetails } from "../diagnostics"
 import { createHairUniforms, meshHasHairAttributes, patchHairShader } from "./hair"
 import { carry, fingered, type Grasp, grasp, BOW_NOCK_TIME, wield } from "./hold"
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
@@ -352,6 +353,18 @@ export class Models {
         } catch (error) {
           if (!this.disposed && !signal?.aborted) {
             console.warn(`[stage] figure for ${c.id} failed, showing the standee`, error)
+            const details = errorDetails(error)
+            emitStageDiagnostic({
+              category: /wasm|webassembly/i.test(details.message) ? "wasm_init" : /meshopt/i.test(details.message) ? "meshopt_decode" : "missing_asset",
+              code: /wasm|webassembly/i.test(details.message) ? "WASM_INIT_FAILED" : "MISSING_MODEL",
+              severity: "warning",
+              source: "stage.models",
+              message: `Figure for ${c.id} failed (${details.message}); showing standee fallback`,
+              assetPath: c.figure?.model,
+              stack: details.stack,
+              recoverable: true,
+              context: { castId: c.id },
+            })
             void this.standees.loadIds([c.id], signal)
           }
         }

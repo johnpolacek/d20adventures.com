@@ -14,7 +14,25 @@ import { loadStages } from "./stage-data"
 import { serveAppFiles } from "./files"
 import { installAudioDiag } from "./audio-diag"
 import { installDevLog } from "./dev-log"
+import { installStageDiagnosticCapture, recordDiagnostic } from "./diagnostics"
 import "./style.css"
+installStageDiagnosticCapture()
+addEventListener("error", (e) => {
+  const err = e.error instanceof Error ? e.error : null
+  recordDiagnostic({
+    source: "window.error",
+    message: err ? `${err.name}: ${err.message}` : e.message || "Uncaught window error",
+    stack: err?.stack,
+  })
+})
+addEventListener("unhandledrejection", (e) => {
+  const err = e.reason instanceof Error ? e.reason : null
+  recordDiagnostic({
+    source: "unhandledrejection",
+    message: err ? `${err.name}: ${err.message}` : String(e.reason ?? "Unhandled promise rejection"),
+    stack: err?.stack,
+  })
+})
 // The app's narrator runs in Node. A browser tab in development keeps the browser's.
 if (isTauri()) setNarratorEngine(narratorEngine)
 if (import.meta.env.DEV) {

@@ -1,6 +1,7 @@
 import * as THREE from "three"
 import type { Rand } from "../kit/rng"
 import { served } from "../served"
+import { emitStageDiagnostic, errorDetails } from "../diagnostics"
 import type { MaterialSpec } from "../spec/set"
 import type { SharedUniforms } from "./atmosphere"
 import { bannerTexture } from "./heraldry"
@@ -47,8 +48,20 @@ class PaintedTextures {
             t.image = img
             t.needsUpdate = true
           })
-          .catch(() => {
-            if (!this.disposed && !this.signal?.aborted) console.warn(`[stage] texture failed: ${url}`)
+          .catch((err) => {
+            if (!this.disposed && !this.signal?.aborted) {
+              console.warn(`[stage] texture failed: ${url}`)
+              const details = errorDetails(err)
+              emitStageDiagnostic({
+                category: "missing_asset",
+                code: "MISSING_TEXTURE",
+                severity: "warning",
+                source: "stage.materials",
+                message: `Texture failed to load: ${details.message}`,
+                assetPath: url,
+                recoverable: true,
+              })
+            }
           })
       )
     }

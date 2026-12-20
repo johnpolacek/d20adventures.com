@@ -5,6 +5,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core"
 import { serveFrom } from "@d20/stage/served"
 import { useEffect, useState } from "react"
 import { DownloadScheduler, type DownloadTransport, type FetchResult, type FileEntry, type FilePlan } from "./files-scheduler"
+import { recordDiagnostic } from "./diagnostics"
 
 const command = <T>(command: Record<string, unknown>) => invoke<T>("files_command", { command })
 
@@ -49,9 +50,41 @@ export function useSceneFiles(adventureId: string | undefined, encounterId: stri
         transport,
         onProgress: (progress) => setState((s) => (s.ready ? s : { ready: false, progress })),
         onReady: () => setState({ ready: true, progress: null }),
+        onFailed: (paths) => {
+          for (const path of paths.slice(0, 6)) {
+            recordDiagnostic({
+              category: "asset_load",
+              code: "ASSET_FETCH_FAILED",
+              severity: "error",
+              source: "runtime.files",
+              message: `Failed to download or verify cached asset: ${path}`,
+              assetPath: path,
+              encounterId,
+              recoverable: true,
+              context: { adventure: adventureId, phase: "foreground" },
+            })
+          }
+        },
       })
       .then((completed) => {
-        if (completed && playing) void scheduler.fillIn(adventureId, transport)
+        if (completed && playing) {
+          void scheduler.fillIn(adventureId, transport, {
+            onFailed: (paths) => {
+              for (const path of paths.slice(0, 4)) {
+                recordDiagnostic({
+                  category: "asset_load",
+                  code: "ASSET_FETCH_FAILED",
+                  severity: "warning",
+                  source: "runtime.files",
+                  message: `Background asset fetch failed: ${path}`,
+                  assetPath: path,
+                  recoverable: true,
+                  context: { adventure: adventureId, phase: "background" },
+                })
+              }
+            },
+          })
+        }
       })
     return () => {
       abort.abort()

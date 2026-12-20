@@ -114,6 +114,8 @@ import {
 } from "./stage-choreographer"
 import { useSceneFiles } from "./files"
 import { requestSuggestions, type SuggestionResult } from "./suggestions"
+import { recordDiagnostic } from "./diagnostics"
+import type { GraphicsTier, InputSource, PlaybackSpeed } from "@d20/gm-core/telemetry"
 import { GM_USAGE_LIMIT } from "../runtime/usage-limit.mjs"
 import { ListenBanner, ListenStrip, ListenVoteCard } from "./listen-controls"
 import { isRelevantParagraph, listenableHeroes, perHeroView, resolveCameraActor } from "./per-hero-view"
@@ -262,7 +264,7 @@ export function StagePlay(props: {
   // Host-only controls shown inside Scene Settings (e.g. switching the local or hosted GM provider/model).
   hostSettings?: ReactNode
   // Each resolves to whether the action was accepted.
-  onReply: (turnId: string, characterId: string, text: string, target?: ReplyTarget) => Promise<boolean>
+  onReply: (turnId: string, characterId: string, text: string, target?: ReplyTarget, inputSource?: InputSource) => Promise<boolean>
   // Ends a hero's turn with no reply. Without it the card has no Skip button.
   onSkip?: (turnId: string, characterId: string) => Promise<boolean>
   // `result` is the first d20, and `second` the other of a roll with Advantage or Disadvantage. `rerolled` is the d20
@@ -351,6 +353,9 @@ export function StagePlay(props: {
   // Reports whether the scene is still loading, how much of its files have come down (null while unknown or while the
   // set is built), and any stage error, for setup screens and the error panel.
   onStage?: (state: { waiting: boolean; progress: number | null; error: string | null }) => void
+  onSettingsChanged?: (settings: { playbackSpeed?: PlaybackSpeed; graphicsTier?: GraphicsTier; stageMotion?: boolean }) => void
+  playtestingSessionId?: string | null
+  diagnosticsSummary?: { count: number; build: () => string }
   children?: ReactNode
 }) {
   const { save, art, busy } = props
@@ -422,6 +427,7 @@ export function StagePlay(props: {
     } catch {
       // The choice still applies to this session when storage is disabled.
     }
+    props.onSettingsChanged?.({ playbackSpeed: next })
   }
   const [sound, setSound] = useState(soundOn)
   // The first-look tour, the first time the game opens on this device. The story waits while it is up.
@@ -1578,6 +1584,17 @@ export function StagePlay(props: {
   useEffect(() => {
     onStage?.({ waiting: Boolean(scene && !stage && !stageError), progress: files.ready ? null : files.progress, error: stageError ?? null })
   }, [onStage, scene, stage, stageError, files.ready, files.progress])
+  useEffect(() => {
+    if (!stageError) return
+    recordDiagnostic({
+      source: "stage.build",
+      message: stageError,
+      encounterId: shown?.encounterId,
+      turnOrder: shown?.order,
+      graphicsTier: stage?.tier,
+      recoverable: true,
+    })
+  }, [stageError, shown?.encounterId, shown?.order, stage?.tier])
 
   const heldActorId = held?.actor.id
   useEffect(() => {
@@ -2339,7 +2356,19 @@ export function StagePlay(props: {
   canClickToActRef.current = Boolean(mode?.kind === "hold" && cardActor && !busy && !reading && !past && !ended)
   const reply = async (value: string) => {
     if (!turn || !actor) return
-    if (await props.onReply(turn._id, actor.id, value, replyTarget ?? undefined)) {
+    const trimmed = value.trim()
+    const offered = mode?.kind === "hold" && Array.isArray(mode.suggestions) ? mode.suggestions : []
+    const inputSource: InputSource = replyTarget
+      ? "hotspot"
+      : offered.some((s) => s.text.trim() === trimmed)
+        ? "suggested"
+        : offered.some((s) => {
+              const base = s.text.trim()
+              return base.length >= 12 && (trimmed.includes(base.slice(0, 12)) || base.includes(trimmed.slice(0, 12)))
+            })
+          ? "edited_suggestion"
+          : "custom"
+    if (await props.onReply(turn._id, actor.id, value, replyTarget ?? undefined, inputSource)) {
       setDraft("")
       setReplyTarget(null)
     }
@@ -3175,7 +3204,7 @@ export function StagePlay(props: {
             onMove: (destination) => {
               if (!turn || !actor) return
               setOpen(null)
-              void props.onReply(turn._id, actor.id, destination.text, destination.target).then((ok) => {
+              void props.onReply(turn._id, actor.id, destination.text, destination.target, "hotspot").then((ok) => {
                 if (ok) {
                   setDraft("")
                   setReplyTarget(null)
@@ -3190,7 +3219,7 @@ export function StagePlay(props: {
             onCastSpell: (destination) => {
               if (!turn || !actor) return
               setOpen(null)
-              void props.onReply(turn._id, actor.id, destination.text, destination.target).then((ok) => {
+              void props.onReply(turn._id, actor.id, destination.text, destination.target, "hotspot").then((ok) => {
                 if (ok) {
                   setDraft("")
                   setReplyTarget(null)
@@ -3317,7 +3346,9 @@ export function StagePlay(props: {
                   turn: shown?._id ?? "",
                   turnOrder: String(shown?.order ?? ""),
                   gm: [save.provider, save.model].filter(Boolean).join(" "),
+                  ...(props.playtestingSessionId ? { playtestingSessionId: props.playtestingSessionId } : {}),
                 }}
+                diagnosticsSummary={props.diagnosticsSummary}
                 compact={compact}
                 gate={props.feedbackGate}
                 onSend={props.onFeedback}
@@ -3349,6 +3380,7 @@ export function StagePlay(props: {
                     onClick={() => {
                       stage?.setTier(t)
                       bumpStageSettings((n) => n + 1)
+                      props.onSettingsChanged?.({ graphicsTier: t })
                     }}
                   >
                     {t}
@@ -3364,6 +3396,7 @@ export function StagePlay(props: {
                     if (stage) {
                       stage.motion = !stage.motion
                       bumpStageSettings((n) => n + 1)
+                      props.onSettingsChanged?.({ stageMotion: stage.motion })
                     }
                   }}
                 >

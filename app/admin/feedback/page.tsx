@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import type { CSSProperties } from "react"
 import { LedgerHead } from "@/components/layout/ledger-page"
 import { requireAdmin } from "@/lib/auth-utils"
@@ -58,13 +59,29 @@ export default async function AdminFeedbackPage() {
                 ))}
               </div>
             )}
+            {row.diagnostics && (
+              <details className="mt-3 rounded border p-2.5" style={{ borderColor: "var(--up-line)", background: "var(--up-code)" }}>
+                <summary className="up-small cursor-pointer select-none font-medium">Attached Sanitized Diagnostics</summary>
+                <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap font-mono text-xs" style={{ color: "var(--up-text)" }}>
+                  {row.diagnostics}
+                </pre>
+              </details>
+            )}
             <dl className="up-small mt-3 flex flex-wrap gap-x-4 gap-y-1 !text-xs">
               {Object.entries(row.context)
                 .filter(([, value]) => value)
                 .map(([key, value]) => (
                   <div key={key} className="flex gap-1">
                     <dt>{key}:</dt>
-                    <dd style={{ color: "var(--up-muted)" }}>{value}</dd>
+                    <dd style={{ color: "var(--up-muted)" }}>
+                      {key === "playtestingSessionId" ? (
+                        <Link href={`/admin/playtesting/${encodeURIComponent(value)}`} className="up-link font-mono">
+                          {value}
+                        </Link>
+                      ) : (
+                        value
+                      )}
+                    </dd>
                   </div>
                 ))}
             </dl>

@@ -2,6 +2,7 @@ import type * as THREE from "three"
 import { NoColorSpace } from "three"
 import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import type { KTX2Loader } from "three/addons/loaders/KTX2Loader.js"
+import { emitStageDiagnostic, errorDetails } from "../diagnostics"
 import { served } from "../served"
 
 const transcoders = new WeakMap<THREE.WebGLRenderer, KTX2Loader>()
@@ -37,7 +38,23 @@ export async function gltfLoader(renderer?: THREE.WebGLRenderer): Promise<GLTFLo
     import("three/addons/loaders/GLTFLoader.js"),
     import("three/addons/libs/meshopt_decoder.module.js"),
   ])
-  await MeshoptDecoder.ready
+  try {
+    await MeshoptDecoder.ready
+  } catch (error) {
+    const details = errorDetails(error)
+    const isWasm = /wasm|webassembly|csp|unsafe-eval/i.test(details.message)
+    emitStageDiagnostic({
+      category: isWasm ? "wasm_init" : "meshopt_decode",
+      code: isWasm ? "MESHOPT_WASM_INIT_FAILED" : "MESHOPT_INIT_FAILED",
+      severity: "error",
+      source: "stage.gltf.meshopt",
+      message: details.message,
+      stack: details.stack,
+      recoverable: false,
+      context: { hasWebAssembly: typeof WebAssembly !== "undefined" },
+    })
+    throw error
+  }
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   if (renderer) {
     const { KTX2Loader } = await import("three/addons/loaders/KTX2Loader.js")
@@ -56,7 +73,43 @@ export async function loadModel(url: string, renderer?: THREE.WebGLRenderer) {
   const useBasis = renderer && key && hasPackedModel(key) && ["WEBGL_compressed_texture_astc", "EXT_texture_compression_bptc",
     "WEBGL_compressed_texture_etc", "WEBGL_compressed_texture_s3tc"].some(name => renderer.extensions.has(name))
   const loader = await gltfLoader(useBasis ? renderer : undefined)
-  const model = useBasis ? await loadPacked(loader, url).catch(() => loader.loadAsync(url)) : await loader.loadAsync(url)
+  const model = useBasis
+    ? await loadPacked(loader, url).catch((error) => {
+        const details = errorDetails(error)
+        const isWasm = /wasm|webassembly|csp|unsafe-eval|mime/i.test(details.message)
+        emitStageDiagnostic({
+          category: isWasm ? "wasm_init" : "ktx2_decode",
+          code: isWasm
+            ? "KTX2_WASM_INIT_FAILED"
+            : details.message.includes("Incomplete KTX2")
+              ? "KTX2_INCOMPLETE_TEXTURES"
+              : "KTX2_TRANSCODE_FAILED",
+          severity: isWasm ? "error" : "warning",
+          source: "stage.gltf.ktx2",
+          message: details.message,
+          assetPath: url.replace(/\.glb$/, ".ktx2.glb"),
+          stack: details.stack,
+          recoverable: true,
+          context: { fallbackToPlainGlb: true, assetKey: key ?? "" },
+        })
+        return loader.loadAsync(url)
+      })
+    : await loader.loadAsync(url).catch((error) => {
+        const details = errorDetails(error)
+        const isMeshopt = /meshopt/i.test(details.message)
+        const isWasm = /wasm|webassembly/i.test(details.message)
+        emitStageDiagnostic({
+          category: isWasm ? "wasm_init" : isMeshopt ? "meshopt_decode" : "missing_asset",
+          code: isWasm ? "WASM_INIT_FAILED" : isMeshopt ? "MESHOPT_DECODE_FAILED" : "MISSING_MODEL",
+          severity: isWasm || isMeshopt ? "error" : "warning",
+          source: "stage.gltf.load",
+          message: details.message,
+          assetPath: url,
+          stack: details.stack,
+          recoverable: true,
+        })
+        throw error
+      })
   if (renderer) {
     const level = Math.min(4, renderer.capabilities.getMaxAnisotropy())
     model.scene.traverse(obj => {

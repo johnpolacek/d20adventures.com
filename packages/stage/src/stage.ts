@@ -11,6 +11,7 @@ import { backdrop } from "./backdrop"
 import type { Footprint } from "./builders/types"
 import { type ActiveTakeMove, CameraController } from "./camera-controller"
 import { ScreenCurtain } from "./curtain"
+import { emitStageDiagnostic, errorDetails } from "./diagnostics"
 import { HandPropCoordinator } from "./hand-props"
 import { pickInspectShot } from "./inspect-view"
 import { type BodyAct, type EffectEnd, type EffectEvent, type EffectKind, effectColor, Effects, type Element, type PropKind, propMesh, type Shot, type SoundCue, stereoPan } from "./effects"
@@ -406,6 +407,29 @@ export class Stage {
     this.lifecycle.setSuspended("hidden", document.visibilityState === "hidden")
     this.sync()
   }
+  private onContextLost = (event: Event) => {
+    event.preventDefault()
+    emitStageDiagnostic({
+      category: "webgl_context_loss",
+      code: "WEBGL_CONTEXT_LOST",
+      severity: "error",
+      source: "stage.webgl",
+      message: "WebGL rendering context lost on stage canvas",
+      recoverable: true,
+      context: { tier: this.tier },
+    })
+  }
+  private onContextRestored = () => {
+    emitStageDiagnostic({
+      category: "webgl_context_loss",
+      code: "WEBGL_CONTEXT_RESTORED",
+      severity: "warning",
+      source: "stage.webgl",
+      message: "WebGL rendering context restored on stage canvas",
+      recoverable: true,
+      context: { tier: this.tier },
+    })
+  }
   private readyResolve: (() => void) | null = null
   readonly firstFrame: Promise<void>
   private effectListeners = new Set<(e: EffectEvent) => void>()
@@ -462,6 +486,8 @@ export class Stage {
       },
     })
     o.container.appendChild(this.canvas)
+    this.canvas.addEventListener("webglcontextlost", this.onContextLost)
+    this.canvas.addEventListener("webglcontextrestored", this.onContextRestored)
     const renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: "high-performance" })
     this.renderer = renderer
     renderer.shadowMap.enabled = true
@@ -848,7 +874,18 @@ export class Stage {
       ? this.painted.load(this.renderer.capabilities.getMaxAnisotropy(), signal).then(
           () => !signal.aborted,
           (error) => {
-            if (!signal.aborted) console.warn("[stage] paintings failed, showing the set as built", error)
+            if (!signal.aborted) {
+              console.warn("[stage] paintings failed, showing the set as built", error)
+              const details = errorDetails(error)
+              emitStageDiagnostic({
+                category: "missing_asset",
+                code: "MISSING_PAINTING",
+                severity: "warning",
+                source: "stage.painted",
+                message: `Painted set failed (${details.message}); showing 3D set fallback`,
+                recoverable: true,
+              })
+            }
             return false
           }
         )
@@ -900,6 +937,19 @@ export class Stage {
     // `program.isReady()` error in its internal 10 ms setTimeout loop.
     await this.compileShaders(signal).catch(() => {})
     if (signal.aborted) return
+    const badPrograms = this.programErrors()
+    if (badPrograms.length > 0) {
+      const sample = badPrograms[0]
+      emitStageDiagnostic({
+        category: "webgl_context_loss",
+        code: "WEBGL_SHADER_PROGRAM_ERROR",
+        severity: "error",
+        source: "stage.webgl.shader",
+        message: `${badPrograms.length} WebGL shader program(s) failed to compile (${sample ?? "shader"})`,
+        recoverable: true,
+        context: { count: badPrograms.length, tier: this.tier },
+      })
+    }
     this.lifecycle.finishLoad()
     this.sync()
   }
@@ -3261,6 +3311,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.roomProbes?.dispose()
     this.steadyShadows.dispose()
     this.sun.shadow.map?.dispose()
+    this.canvas.removeEventListener("webglcontextlost", this.onContextLost)
+    this.canvas.removeEventListener("webglcontextrestored", this.onContextRestored)
     releaseTranscoder(this.renderer)
     this.renderer.dispose()
     this.renderer.forceContextLoss()

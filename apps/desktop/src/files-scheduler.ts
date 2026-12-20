@@ -86,6 +86,7 @@ export class DownloadScheduler {
     transport: DownloadTransport
     onProgress: (progress: number | null) => void
     onReady: () => void
+    onFailed?: (paths: string[]) => void
     showBarMs?: number
     batchBytes?: number
   }): Promise<boolean> {
@@ -105,8 +106,9 @@ export class DownloadScheduler {
 
       for (const batch of batchFiles(plan.need, opts.batchBytes)) {
         if (opts.signal.aborted) return false
-        await this.enqueue("foreground", () => opts.transport.fetch(opts.adventureId, batch), opts.signal)
+        const res = await this.enqueue("foreground", () => opts.transport.fetch(opts.adventureId, batch), opts.signal)
         if (opts.signal.aborted) return false
+        if (res?.failed?.length) opts.onFailed?.(res.failed)
         done += batch.reduce((n, f) => n + f.bytes, 0)
         const elapsed = Date.now() - started
         const expected = done > 0 ? (elapsed / done) * total : 0
@@ -128,7 +130,7 @@ export class DownloadScheduler {
    * Downloads remaining adventure files in background priority, one batch at a time.
    * Pauses event-driven while any foreground scene load is active (no 250ms busy-poll).
    */
-  async fillIn(adventureId: string, transport: DownloadTransport, opts?: { batchBytes?: number }): Promise<void> {
+  async fillIn(adventureId: string, transport: DownloadTransport, opts?: { batchBytes?: number; onFailed?: (paths: string[]) => void }): Promise<void> {
     if (this.backgroundRunning.has(adventureId)) return
     this.backgroundRunning.add(adventureId)
     let failed = this.failedBackground.get(adventureId)
@@ -148,6 +150,7 @@ export class DownloadScheduler {
         const next = batchFiles(pending, opts?.batchBytes)[0]
         if (!next) return
         const res = await this.enqueue("background", () => transport.fetch(adventureId, next))
+        if (res?.failed?.length) opts?.onFailed?.(res.failed)
         for (const p of res?.failed ?? []) failed.add(p)
         // Nothing came: offline, or the host is down. Try again later, not in a loop.
         if (!res?.done.length) return

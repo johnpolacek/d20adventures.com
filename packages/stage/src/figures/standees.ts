@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
 import type { MaskSource } from "../render/character-mask"
 import { served } from "../served"
+import { emitStageDiagnostic, errorDetails } from "../diagnostics"
 import type { Pace } from "./gaits"
 import type { FigureSpec } from "./models"
 
@@ -462,6 +463,17 @@ export class Standees {
           const [front, back] = await Promise.all([
             loadImage(s.cast.art.front).catch((err) => {
               console.warn(`[stage] standee failed for ${s.cast.id}`, err)
+              const details = errorDetails(err)
+              emitStageDiagnostic({
+                category: "missing_asset",
+                code: "MISSING_TEXTURE",
+                severity: "warning",
+                source: "stage.standees",
+                message: `Standee art failed for ${s.cast.id}: ${details.message}`,
+                assetPath: s.cast.art.front,
+                recoverable: true,
+                context: { castId: s.cast.id },
+              })
               return null
             }),
             s.cast.art.back ? loadImage(s.cast.art.back).catch(() => null) : Promise.resolve(null),

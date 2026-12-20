@@ -17,6 +17,7 @@ import { localLlm } from "./llm"
 import { gameJournal } from "./journal"
 import { loadPacks } from "./packs"
 import { playtestCommand, playtestCommandSchema } from "./playtest"
+import { playtestingCommand, playtestingCommandSchema } from "./playtesting"
 import { useCreator } from "./scenes-node"
 import { LocalStore, readSave } from "./store"
 import { checkUpdate } from "./update"
@@ -126,6 +127,13 @@ async function main() {
         process.stdout.write(`${JSON.stringify(await checkUpdate({ currentVersion }))}\n`)
         return
       }
+      // Opt-in playtesting & diagnostics queue, preferences, upload and self-service deletion. Runs outside the game lock.
+      if (typeof input?.kind === "string" && input.kind.startsWith("playtesting")) {
+        const site = (process.env.D20_SITE_URL ?? "https://d20adventures.com").replace(/\/$/, "")
+        const parsed = playtestingCommandSchema.parse(input)
+        process.stdout.write(`${JSON.stringify(await playtestingCommand(parsed, { dataDir: dirname(savePath), site }))}\n`)
+        return
+      }
       // Creator playtester commands run against isolated scratch saves under <dataDir>/playtests/ and local
       // creator/<id>/ packs, so they never lock or touch the player's active save.
       if (typeof input?.kind === "string" && input.kind.startsWith("playtest")) {
@@ -152,9 +160,41 @@ async function main() {
       // Both read a snapshot outside the action lock. Each question has its own short-lived GM session.
       if (input?.kind === "suggest" || input?.kind === "ask") {
         const save = readSave(savePath)
-        model = localLlm(save?.provider ?? "claude", scratch, undefined, true, save?.model, input.kind !== "ask", {
+        const suggestProvider = save?.provider ?? "claude"
+        const suggestCalls: Array<{
+          commandKind: "suggest" | "ask"
+          provider: string
+          model?: string
+          effort?: string
+          latencyMs: number
+          ok: boolean
+          retries: number
+          schemaRetries: number
+          timedOut: boolean
+          errorCode?: string
+        }> = []
+        let suggestSchemaRetries = 0
+        const suggestStart = Date.now()
+        model = localLlm(suggestProvider, scratch, undefined, true, save?.model, input.kind !== "ask", {
           dataDir: dirname(savePath),
           privateRequest: input.kind === "ask",
+          onCall: (call) => {
+            suggestCalls.push({
+              commandKind: input.kind === "ask" ? "ask" : "suggest",
+              provider: suggestProvider,
+              model: call.model ?? save?.model,
+              effort: call.effort,
+              latencyMs: Math.round(call.ms),
+              ok: true,
+              retries: 0,
+              schemaRetries: suggestSchemaRetries,
+              timedOut: false,
+            })
+            suggestSchemaRetries = 0
+          },
+          onSchema: (firstTry) => {
+            if (!firstTry) suggestSchemaRetries++
+          },
         })
         if (input.kind === "ask") {
           const turn = save?.turns.find((t) => t._id === input.turnId)
@@ -178,7 +218,24 @@ async function main() {
           return
         }
         const packs = await loadPacks(bundled, dirname(savePath))
-        process.stdout.write(`${JSON.stringify({ suggestions: await suggest(save, packs, model.llm, suggestCommandSchema.parse(input)) })}\n`)
+        try {
+          const suggestions = await suggest(save, packs, model.llm, suggestCommandSchema.parse(input))
+          process.stdout.write(`${JSON.stringify({ suggestions, telemetry: { gmCalls: suggestCalls } })}\n`)
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err)
+          suggestCalls.push({
+            commandKind: "suggest",
+            provider: suggestProvider,
+            model: save?.model,
+            latencyMs: Math.max(0, Date.now() - suggestStart),
+            ok: false,
+            retries: 0,
+            schemaRetries: suggestSchemaRetries,
+            timedOut: /timeout/i.test(msg),
+            errorCode: /timeout/i.test(msg) ? "GM_TIMEOUT" : /usage limit|429/i.test(msg) ? "GM_RATE_LIMIT" : "GM_PROVIDER_ERROR",
+          })
+          process.stdout.write(`${JSON.stringify({ error: msg, telemetry: { gmCalls: suggestCalls } })}\n`)
+        }
         return
       }
       const command = ["heroConcept", "heroDraft", "saveHero", "deleteHero", "paintHero", "art"].includes(input?.kind) ? heroCommandSchema.parse(input) : commandSchema.parse(input)
@@ -187,6 +244,29 @@ async function main() {
       store.acquire()
       const picked =
         "provider" in command ? { provider: command.provider, model: "model" in command ? command.model : undefined } : { provider: store.state?.provider ?? "claude", model: store.state?.model }
+      const gmCalls: Array<{
+        commandKind: "start" | "reply" | "roll" | "continue" | "suggest" | "ask" | "react" | "banter" | "other"
+        provider: string
+        model?: string
+        effort?: string
+        latencyMs: number
+        ok: boolean
+        retries: number
+        schemaRetries: number
+        timedOut: boolean
+        errorCode?: string
+      }> = []
+      const cmdKindRaw = "kind" in command ? command.kind : "other"
+      const gmCommandKind = (["start", "reply", "roll", "continue", "react", "banter"].includes(cmdKindRaw) ? cmdKindRaw : "other") as
+        | "start"
+        | "reply"
+        | "roll"
+        | "continue"
+        | "react"
+        | "banter"
+        | "other"
+      let pendingSchemaRetries = 0
+      const commandStartedAt = Date.now()
       model = localLlm(
         picked.provider,
         scratch,
@@ -196,12 +276,59 @@ async function main() {
         true,
         picked.model,
         true,
-        { dataDir: dirname(savePath) }
+        {
+          dataDir: dirname(savePath),
+          onCall: (call) => {
+            gmCalls.push({
+              commandKind: gmCommandKind,
+              provider: picked.provider,
+              model: call.model ?? picked.model,
+              effort: call.effort,
+              latencyMs: Math.round(call.ms),
+              ok: true,
+              retries: 0,
+              schemaRetries: pendingSchemaRetries,
+              timedOut: false,
+            })
+            pendingSchemaRetries = 0
+          },
+          onSchema: (firstTry) => {
+            if (!firstTry) pendingSchemaRetries++
+          },
+        }
       )
       let hero: { draft?: HeroDraft; concept?: unknown; art?: unknown } = {}
-      if ("kind" in command && ["heroConcept", "heroDraft", "saveHero", "deleteHero", "paintHero", "art"].includes(command.kind))
-        hero = await heroCommand(command as HeroCommand, store, packs, model.llm, { data: dirname(savePath), scratch })
-      else await game(store, packs, model.llm)(command as GameCommand)
+      try {
+        if ("kind" in command && ["heroConcept", "heroDraft", "saveHero", "deleteHero", "paintHero", "art"].includes(command.kind))
+          hero = await heroCommand(command as HeroCommand, store, packs, model.llm, { data: dirname(savePath), scratch })
+        else await game(store, packs, model.llm)(command as GameCommand)
+      } catch (cmdError) {
+        if (["start", "reply", "roll", "continue", "react", "banter"].includes(cmdKindRaw)) {
+          const msg = cmdError instanceof Error ? cmdError.message : String(cmdError)
+          gmCalls.push({
+            commandKind: gmCommandKind,
+            provider: picked.provider,
+            model: picked.model,
+            latencyMs: Math.max(0, Date.now() - commandStartedAt),
+            ok: false,
+            retries: /could not finish this request/i.test(msg) ? 1 : 0,
+            schemaRetries: pendingSchemaRetries,
+            timedOut: /timeout/i.test(msg),
+            errorCode: /timeout/i.test(msg)
+              ? "GM_TIMEOUT"
+              : /usage limit|429/i.test(msg)
+                ? "GM_RATE_LIMIT"
+                : /invalid response twice/i.test(msg)
+                  ? "GM_SCHEMA_EXHAUSTED"
+                  : "GM_PROVIDER_ERROR",
+          })
+          process.stdout.write(
+            `${JSON.stringify({ error: msg, state: store?.reload() ?? null, heroes: store?.heroes(), saves: store?.saves(), checkpoints: store?.listCheckpoints() ?? [], telemetry: { gmCalls } })}\n`
+          )
+          return
+        }
+        throw cmdError
+      }
       const state = store.state
       const cliProviders = ["claude", "codex", "grok", "antigravity", "opencode"].filter((name) => {
         try {
@@ -214,7 +341,7 @@ async function main() {
       const httpProviders = await probeHttpProviders({ dataDir: dirname(savePath) })
       const providers = [...cliProviders, ...httpProviders]
       process.stdout.write(
-        `${JSON.stringify({ state, journal: gameJournal(state, packs), providers, adventures: adventureList(packs), catalog, heroes: store.heroes(), saves: store.saves(), checkpoints: store.listCheckpoints(), options: creationOptions(packs), ...hero })}\n`
+        `${JSON.stringify({ state, journal: gameJournal(state, packs), providers, adventures: adventureList(packs), catalog, heroes: store.heroes(), saves: store.saves(), checkpoints: store.listCheckpoints(), options: creationOptions(packs), ...(gmCalls.length > 0 ? { telemetry: { gmCalls } } : {}), ...hero })}\n`
       )
     } catch (error) {
       process.stdout.write(
