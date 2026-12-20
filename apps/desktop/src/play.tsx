@@ -67,7 +67,7 @@ import {
 import { useRealm } from "./realm"
 import { StagePlay } from "./stage-play"
 import { UpdateDialog, UpdatePill, useUpdateCheck } from "./update-notice"
-import { formatDiagnosticsForFeedback, getDiagnostics, subscribeDiagnostics } from "./diagnostics"
+import { clearDiagnosticSceneContext, formatDiagnosticsForFeedback, getDiagnostics, setDiagnosticSceneContext, subscribeDiagnostics } from "./diagnostics"
 import { usePlaytesting } from "./playtesting"
 import { PlaytestingOptInDialog } from "./playtesting-prompt"
 
@@ -525,6 +525,18 @@ export function DesktopGame() {
       window.removeEventListener("keydown", stir)
     }
   }, [hosting])
+  useEffect(() => {
+    if (hosting && hosted) {
+      setDiagnosticSceneContext({
+        adventureId: hosted.adventure.planId,
+        encounterId: hosted.turn?.encounterId ?? hosted.adventure.currentEncounterId,
+        turnOrder: hosted.turn?.order,
+      })
+      return
+    }
+    if (!save) clearDiagnosticSceneContext()
+  }, [hosting, hosted?.adventure.planId, hosted?.adventure.currentEncounterId, hosted?.turn?.encounterId, hosted?.turn?.order, save])
+
   // In parallel exploration only the host's own heroes' actions hold up their box.
   const work = hosting && hosted ? hostedWork(hosted, myHeroIds(hosted.turn, hosted.userId)) : null
   useEffect(() => {

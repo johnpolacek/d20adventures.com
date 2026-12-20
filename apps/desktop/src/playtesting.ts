@@ -290,11 +290,15 @@ export function usePlaytesting(): PlaytestingHook {
 
   const prefsRef = useRef(preferences)
   prefsRef.current = preferences
+  const readyRef = useRef(false)
   const installIdRef = useRef(installationId)
   installIdRef.current = installationId
   const envRef = useRef(env)
   envRef.current = env
   const sessionRef = useRef<ActiveSessionTracker | null>(null)
+  const appDiagSessionIdRef = useRef<string | null>(null)
+  const appDiagSeqRef = useRef(0)
+  const bootDiagnosticsRef = useRef<DiagnosticEntry[]>([])
   const pendingEventsRef = useRef<PlaytestEvent[]>([])
   const gpuRef = useRef<string | undefined>(undefined)
 
@@ -305,6 +309,8 @@ export function usePlaytesting(): PlaytestingHook {
   }, [])
 
   const applyState = useCallback((res: PlaytestingStateResponse) => {
+    prefsRef.current = res.preferences
+    readyRef.current = true
     setPreferences(res.preferences)
     setInstallationId(res.installationId)
     setEnv(res.env)
@@ -371,38 +377,8 @@ export function usePlaytesting(): PlaytestingHook {
     }
   }, [pushToRuntime])
 
-  // Initial state load + crash recovery flush on startup.
-  useEffect(() => {
-    let live = true
-    void playtesting({
-      kind: "playtestingState",
-      ...(gpuRef.current ? { gpuRenderer: gpuRef.current } : {}),
-    })
-      .then((res) => {
-        if (!live || !res || !("preferences" in res)) return
-        applyState(res)
-        if ((res.preferences.statsAndDiagnostics && res.queue.pendingEvents > 0) || (res.preferences.transcripts && res.queue.pendingTranscripts > 0)) {
-          void playtesting({
-            kind: "playtestingFlush",
-            ...(gpuRef.current ? { gpuRenderer: gpuRef.current } : {}),
-          })
-            .then((flushed) => {
-              if (live && flushed && "queue" in flushed) setQueue(flushed.queue)
-            })
-            .catch(() => {})
-        }
-      })
-      .catch(() => {
-        if (live) setReady(true)
-      })
-    return () => {
-      live = false
-    }
-  }, [applyState])
-
-  // Forward local diagnostic buffer entries into opt-in telemetry ONLY when statsAndDiagnostics is ON.
-  useEffect(() => {
-    return registerDiagnosticSink((entry: DiagnosticEntry) => {
+  const forwardDiagnostic = useCallback(
+    (entry: DiagnosticEntry) => {
       const active = sessionRef.current
       if (active) {
         active.errorMarkers.push({
@@ -415,10 +391,23 @@ export function usePlaytesting(): PlaytestingHook {
         })
         if (active.errorMarkers.length > 100) active.errorMarkers.shift()
       }
-      if (!prefsRef.current.statsAndDiagnostics || !active) return
-      enqueue(
-        "technical_error",
-        {
+
+      // Hold early boot diagnostics in memory only until opt-in preferences load; discard immediately if opted out.
+      if (!readyRef.current) {
+        if (bootDiagnosticsRef.current.length < 50) bootDiagnosticsRef.current.push(entry)
+        return
+      }
+      if (!prefsRef.current.statsAndDiagnostics) return
+
+      const sessionId = active ? active.sessionId : (appDiagSessionIdRef.current ??= randomId("diag"))
+      const seq = active ? ++active.seq : ++appDiagSeqRef.current
+      pendingEventsRef.current.push({
+        eventId: randomId("ev"),
+        sessionId,
+        seq,
+        ts: entry.ts,
+        type: "technical_error",
+        data: {
           category: entry.category,
           code: entry.code,
           severity: entry.severity,
@@ -433,13 +422,64 @@ export function usePlaytesting(): PlaytestingHook {
           ...(entry.stack ? { stack: entry.stack } : {}),
           ...(entry.context ? { context: entry.context } : {}),
         },
-        entry.ts
-      )
-      if (entry.severity === "fatal" || entry.category === "wasm_init" || entry.category === "webgl_context_loss") {
+      })
+
+      const urgent =
+        !active ||
+        entry.severity === "fatal" ||
+        entry.category === "wasm_init" ||
+        entry.category === "meshopt_decode" ||
+        entry.category === "ktx2_decode" ||
+        entry.category === "webgl_context_loss" ||
+        pendingEventsRef.current.length >= 25
+      if (urgent) {
         pushToRuntime({ flush: true })
       }
+    },
+    [pushToRuntime]
+  )
+
+  // Initial state load + crash recovery flush on startup.
+  useEffect(() => {
+    let live = true
+    void playtesting({
+      kind: "playtestingState",
+      ...(gpuRef.current ? { gpuRenderer: gpuRef.current } : {}),
     })
-  }, [enqueue, pushToRuntime])
+      .then((res) => {
+        if (!live || !res || !("preferences" in res)) return
+        applyState(res)
+        const early = bootDiagnosticsRef.current.splice(0)
+        if (res.preferences.statsAndDiagnostics) {
+          for (const entry of early) forwardDiagnostic(entry)
+        }
+        if ((res.preferences.statsAndDiagnostics && res.queue.pendingEvents > 0) || (res.preferences.transcripts && res.queue.pendingTranscripts > 0)) {
+          void playtesting({
+            kind: "playtestingFlush",
+            ...(gpuRef.current ? { gpuRenderer: gpuRef.current } : {}),
+          })
+            .then((flushed) => {
+              if (live && flushed && "queue" in flushed) setQueue(flushed.queue)
+            })
+            .catch(() => {})
+        }
+      })
+      .catch(() => {
+        if (live) {
+          readyRef.current = true
+          bootDiagnosticsRef.current = []
+          setReady(true)
+        }
+      })
+    return () => {
+      live = false
+    }
+  }, [applyState, forwardDiagnostic])
+
+  // Forward local diagnostic buffer entries into opt-in telemetry ONLY when statsAndDiagnostics is ON.
+  useEffect(() => {
+    return registerDiagnosticSink(forwardDiagnostic)
+  }, [forwardDiagnostic])
 
   // Periodic background flush every 60s when opted in.
   useEffect(() => {
@@ -805,6 +845,9 @@ export function usePlaytesting(): PlaytestingHook {
     try {
       if (!next.statsAndDiagnostics) {
         pendingEventsRef.current = []
+        bootDiagnosticsRef.current = []
+        appDiagSessionIdRef.current = null
+        appDiagSeqRef.current = 0
       }
       const res = await playtesting({
         kind: "playtestingSetPrefs",
@@ -840,6 +883,9 @@ export function usePlaytesting(): PlaytestingHook {
     setDeleteMessage(null)
     try {
       pendingEventsRef.current = []
+      bootDiagnosticsRef.current = []
+      appDiagSessionIdRef.current = null
+      appDiagSeqRef.current = 0
       const res = await playtesting({ kind: "playtestingDeleteData", disableConsent: true })
       if (res && "state" in res) {
         applyState(res.state)

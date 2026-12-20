@@ -1,4 +1,5 @@
 import type { Stage } from "@d20/stage"
+import { emitStageDiagnostic, errorDetails } from "@d20/stage/diagnostics"
 import { loadModel } from "@d20/stage/figures/gltf"
 import { served } from "@d20/stage/served"
 import * as THREE from "three"
@@ -140,6 +141,17 @@ export async function installDrain(stage: Stage, file: string, hemp: string) {
     lid.traverse(m => { if (m instanceof THREE.Mesh) m.receiveShadow = true })
     hinge.add(lid)
   } catch (err) {
+    const details = errorDetails(err)
+    emitStageDiagnostic({
+      category: /wasm|webassembly/i.test(details.message) ? "wasm_init" : /meshopt/i.test(details.message) ? "meshopt_decode" : "asset_load",
+      code: "SET_PROP_FALLBACK",
+      severity: "warning",
+      source: "stage.set.blackthorn-drain",
+      message: details.message,
+      assetPath: file,
+      stack: details.stack,
+      recoverable: true,
+    })
     console.warn(`[blackthorn-drain] failed to load ${file}, using fallback grate:`, err)
     const fallback = new THREE.Mesh(
       new THREE.BoxGeometry(1.38, 0.06, 0.9),

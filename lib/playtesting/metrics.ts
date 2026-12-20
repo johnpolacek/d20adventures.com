@@ -251,24 +251,29 @@ function dayKey(ts: number): string {
   return new Date(ts).toISOString().slice(0, 10)
 }
 
+export function isDiagnosticOnlySession(session: Pick<PlaytestSessionRow, "sessionId">): boolean {
+  return session.sessionId.startsWith("diag_")
+}
+
 export function computePlaytestMetrics(
   allSessions: readonly PlaytestSessionRow[],
   allErrors: readonly PlaytestErrorRow[],
   filters: PlaytestFilters = {}
 ): PlaytestDashboardMetrics {
+  const allGameplaySessions = allSessions.filter((s) => !isDiagnosticOnlySession(s))
   const facets = {
-    adventures: [...new Set(allSessions.map((s) => s.adventureId).filter((v) => v && v !== "unknown"))].sort(),
+    adventures: [...new Set(allGameplaySessions.map((s) => s.adventureId).filter((v) => v && v !== "unknown"))].sort(),
     appVersions: [...new Set(allSessions.map((s) => s.appVersion).filter(Boolean))].sort().reverse(),
     platforms: [...new Set(allSessions.map((s) => platformKey(s.os, s.arch)).filter(Boolean))].sort(),
-    providers: [...new Set(allSessions.map((s) => s.provider).filter((v) => v && v !== "unknown"))].sort(),
-    models: [...new Set(allSessions.map((s) => s.model || "default").filter(Boolean))].sort(),
+    providers: [...new Set(allGameplaySessions.map((s) => s.provider).filter((v) => v && v !== "unknown"))].sort(),
+    models: [...new Set(allGameplaySessions.map((s) => s.model || "default").filter(Boolean))].sort(),
   }
 
   const sessionsMatchingFingerprint = filters.fingerprint
     ? new Set(allErrors.filter((e) => e.fingerprint === filters.fingerprint).map((e) => e.sessionId))
     : null
 
-  const sessions = allSessions.filter((s) => {
+  const matchedSessions = allSessions.filter((s) => {
     if (filters.adventure && s.adventureId !== filters.adventure) return false
     if (filters.appVersion && s.appVersion !== filters.appVersion) return false
     if (filters.platform && platformKey(s.os, s.arch) !== filters.platform && s.os !== filters.platform) return false
@@ -280,7 +285,12 @@ export function computePlaytestMetrics(
     return true
   })
 
-  const allowedSessionIds = new Set(sessions.map((s) => s.sessionId))
+  // Pre-session / app-shell diagnostic captures (`diag_*`) feed error rollups and can be inspected when filtering
+  // by errors or fingerprint, without distorting gameplay session counts, completion funnels, or GM stats.
+  const sessions = matchedSessions.filter((s) => !isDiagnosticOnlySession(s))
+  const listedSessions = filters.onlyErrors || filters.fingerprint ? matchedSessions : sessions
+
+  const allowedSessionIds = new Set(matchedSessions.map((s) => s.sessionId))
   const errors = allErrors.filter((e) => allowedSessionIds.has(e.sessionId))
 
   // KPIs
@@ -545,10 +555,23 @@ export function computePlaytestMetrics(
   }
   for (const e of errors) {
     const key = `${e.os}::${e.arch}::${e.appVersion}`
-    const row = platMap.get(key)
-    if (row) {
-      row.categoryCounts.set(e.category, (row.categoryCounts.get(e.category) ?? 0) + 1)
+    let row = platMap.get(key)
+    if (!row) {
+      row = {
+        os: e.os,
+        arch: e.arch,
+        appVersion: e.appVersion,
+        sessions: 0,
+        sessionsWithErrors: 0,
+        totalErrors: 0,
+        categoryCounts: new Map<string, number>(),
+      }
+      platMap.set(key, row)
     }
+    if (e.sessionId.startsWith("diag_")) {
+      row.totalErrors++
+    }
+    row.categoryCounts.set(e.category, (row.categoryCounts.get(e.category) ?? 0) + 1)
   }
   const byPlatformVersion = [...platMap.values()]
     .map((row) => {
@@ -689,6 +712,6 @@ export function computePlaytestMetrics(
       graphicsTiers: [...tierMap.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count),
       playbackSpeeds: [...speedMap.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count),
     },
-    sessions,
+    sessions: listedSessions,
   }
 }

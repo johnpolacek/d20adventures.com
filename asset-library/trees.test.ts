@@ -6,6 +6,7 @@ import { auditMeshes } from "@d20/stage/materials/pbr-reference"
 import * as THREE from "three"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
+import { onStageDiagnostic, type StageDiagnosticEvent } from "@d20/stage/diagnostics"
 import { extractTreeParts, standTrees } from "./trees"
 
 test("extractTreeParts preserves world bounds and normals on normalized Int16/Int8 quantized geometry", () => {
@@ -113,6 +114,8 @@ test("standTrees keeps built procedural trees visible when tree manifest or GLB 
   const origFetch = globalThis.fetch
   const origWarn = console.warn
   const warnings: unknown[] = []
+  const diagnostics: StageDiagnosticEvent[] = []
+  const unsub = onStageDiagnostic((ev) => diagnostics.push(ev))
   globalThis.fetch = (async () => new Response("Not Found", { status: 404 })) as typeof fetch
   console.warn = (...args: unknown[]) => warnings.push(args)
   try {
@@ -127,8 +130,13 @@ test("standTrees keeps built procedural trees visible when tree manifest or GLB 
     assert.equal(builtTrunk.visible, true, "built procedural trees must remain visible on fallback")
     assert.equal(scene.children.length, 0)
     assert.ok(warnings.length > 0, "failure should log a warning")
+    assert.ok(
+      diagnostics.some((d) => d.source === "stage.trees" && d.code === "TREE_LOAD_FAILED" && d.recoverable === true),
+      "tree fallback should emit a structured stage diagnostic"
+    )
     res.stop()
   } finally {
+    unsub()
     globalThis.fetch = origFetch
     console.warn = origWarn
     builtTrunk.geometry.dispose()

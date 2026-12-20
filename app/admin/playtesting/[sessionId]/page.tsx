@@ -88,11 +88,17 @@ export default async function AdminPlaytestSessionDetailPage(props: {
       </div>
 
       <LedgerHead
-        title={formatSlugTitle(session.adventureId)}
+        title={session.sessionId.startsWith("diag_") ? "Desktop Diagnostics" : formatSlugTitle(session.adventureId)}
         subtitle={
           <>
-            <span className={`up-pill ${statusTone[session.status]}`}>{formatSlugTitle(session.status)}</span>
-            <span className="up-pill">{session.launchKind === "resume" ? "Resumed Save" : "Fresh Start"}</span>
+            {session.sessionId.startsWith("diag_") ? (
+              <span className="up-pill is-warn">App Diagnostics</span>
+            ) : (
+              <>
+                <span className={`up-pill ${statusTone[session.status]}`}>{formatSlugTitle(session.status)}</span>
+                <span className="up-pill">{session.launchKind === "resume" ? "Resumed Save" : "Fresh Start"}</span>
+              </>
+            )}
             {session.isSynthetic && <span className="up-pill is-warn">Synthetic Test Session</span>}
             {session.mode === "hosted" && <span className="up-pill">Hosted</span>}
             {!session.hasStats && <span className="up-pill">Transcript-Only Consent</span>}

@@ -603,6 +603,7 @@ export function StagePlay(props: {
     : ""
   const [storyFallback, setStoryFallback] = useState(false)
   const [dismissedStageError, setDismissedStageError] = useState<string | null>(null)
+  const [copiedStageDiag, setCopiedStageDiag] = useState(false)
   const specs = useMemo(() => {
     if (!scene || !files.ready || storyFallback) return null
     const play = async () => {
@@ -631,9 +632,37 @@ export function StagePlay(props: {
     retryStage()
   }, [retryStage])
   const enterStoryFallback = useCallback(() => {
+    if (stageError) {
+      const kind = describeStageError(stageError).kind
+      recordDiagnostic({
+        category: kind === "wasm" ? "wasm_init" : kind === "webgl" ? "webgl_context_loss" : kind === "asset" ? "asset_load" : "runtime_exception",
+        code: "STAGE_STORY_VIEW_FALLBACK",
+        severity: "warning",
+        source: "stage.fallback",
+        message: `Player continued in Story View after 3D stage error: ${stageError}`,
+        encounterId: shown?.encounterId,
+        turnOrder: shown?.order,
+        recoverable: true,
+      })
+    }
     setStoryFallback(true)
     setDismissedStageError(null)
+  }, [stageError, shown?.encounterId, shown?.order])
+  const reportStageIssue = useCallback(() => {
+    setFeedbackStart({ kind: "general", attachDiagnostics: true })
+    setOpen("feedback")
   }, [])
+  const copyStageDiagnostics = useCallback(() => {
+    const summary = props.diagnosticsSummary?.build()
+    if (!summary) return
+    void navigator.clipboard
+      ?.writeText(summary)
+      .then(() => {
+        setCopiedStageDiag(true)
+        setTimeout(() => setCopiedStageDiag(false), 2500)
+      })
+      .catch(() => {})
+  }, [props.diagnosticsSummary])
   const stageBlocked = isStageErrorBlocking({
     hasSave: Boolean(save),
     overlay: Boolean(props.overlay),
@@ -3393,7 +3422,7 @@ export function StagePlay(props: {
             {props.onFeedback && (
               <FeedbackPanel
                 // A star on the closing panel reopens it as the ending's form.
-                key={`${feedbackStart.kind}:${feedbackStart.rating ?? 0}`}
+                key={`${feedbackStart.kind}:${feedbackStart.rating ?? 0}:${feedbackStart.attachDiagnostics ? 1 : 0}`}
                 start={feedbackStart}
                 context={{
                   adventure: save.adventure.title,
@@ -3553,6 +3582,16 @@ export function StagePlay(props: {
                 <Pill onClick={enterStoryFallback}>Continue in Story View</Pill>
               ) : (
                 <Pill onClick={() => setDismissedStageError(stageError)}>Dismiss</Pill>
+              )}
+              {save && props.onFeedback && (
+                <Pill variant="outline" onClick={reportStageIssue}>
+                  Report issue
+                </Pill>
+              )}
+              {props.diagnosticsSummary && (
+                <Pill variant="outline" onClick={copyStageDiagnostics}>
+                  {copiedStageDiag ? "Copied diagnostics" : "Copy diagnostics"}
+                </Pill>
               )}
             </div>
           </div>

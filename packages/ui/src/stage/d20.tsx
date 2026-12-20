@@ -7,6 +7,7 @@
 //   side (a true icosahedron tilted 20° toward the viewer, turned 22° and rolled 8° from face-on, through a 30° lens),
 //   with the corners rounded the way tumbled dice are; face-on, a d20 is a plain regular hexagon and reads as any die.
 
+import { emitStageDiagnostic, errorDetails } from "@d20/stage/diagnostics"
 import { served } from "@d20/stage/served"
 import { useEffect, useId, useRef, useState } from "react"
 import * as THREE from "three"
@@ -155,7 +156,17 @@ export function D20Solid({
     let renderer: THREE.WebGLRenderer
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
-    } catch {
+    } catch (err) {
+      const details = errorDetails(err)
+      emitStageDiagnostic({
+        category: "webgl_context_loss",
+        code: "D20_WEBGL_INIT_FAILED",
+        severity: "warning",
+        source: "ui.d20",
+        message: details.message,
+        stack: details.stack,
+        recoverable: true,
+      })
       setFallback(true)
       return
     }

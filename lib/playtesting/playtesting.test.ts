@@ -208,3 +208,93 @@ test("auth helpers, S3 key guards, and production collection feature flag enforc
   assert.ok(summary.includes("wasm_init"))
   assert.ok(summary.includes("WASM_CSP_BLOCKED"))
 })
+
+test("app-level diag_* diagnostic captures surface in error rollups without inflating gameplay session KPIs", () => {
+  const { sessions, errors } = bundlesToRows()
+  const ts = 1_760_500_000_000
+  const diagSession: PlaytestSessionRow = {
+    sessionId: "diag_title_screen_01",
+    installationId: "inst_title_crash",
+    saveId: "diag_title_screen_01",
+    isSynthetic: true,
+    launchKind: "start",
+    mode: "solo",
+    adventureId: "unknown",
+    settingId: "realm-of-myr",
+    status: "active",
+    appVersion: "0.1.8",
+    os: "win32",
+    arch: "x64",
+    provider: "unknown",
+    party: [],
+    startedAt: ts,
+    lastEventAt: ts,
+    durationMs: 0,
+    rounds: 0,
+    actionsCount: 0,
+    suggestedActions: 0,
+    editedSuggestions: 0,
+    customActions: 0,
+    hotspotActions: 0,
+    checksCount: 0,
+    checksPassed: 0,
+    combatEncounters: 0,
+    encounters: [],
+    gmCalls: 0,
+    gmFailures: 0,
+    gmRetries: 0,
+    gmSchemaRetries: 0,
+    gmTimeouts: 0,
+    gmTotalLatencyMs: 0,
+    gmLatencySample: [],
+    errorCount: 1,
+    fatalErrorCount: 0,
+    errorCategories: ["wasm_init"],
+    hasStats: true,
+    hasTranscript: false,
+    linkedFeedbackIds: [],
+  }
+  const diagError: PlaytestErrorRow = {
+    eventId: "ev_title_wasm_01",
+    sessionId: "diag_title_screen_01",
+    installationId: "inst_title_crash",
+    isSynthetic: true,
+    ts,
+    category: "wasm_init",
+    code: "WASM_CSP_BLOCKED",
+    severity: "error",
+    fingerprint: "wasm_init:title_csp_blocked",
+    message: "WebAssembly.instantiate blocked on Title Screen",
+    source: "stage.gltf.meshopt",
+    appVersion: "0.1.8",
+    os: "win32",
+    arch: "x64",
+    recoverable: true,
+  }
+
+  const metrics = computePlaytestMetrics([...sessions, diagSession], [...errors, diagError])
+  // Gameplay KPIs remain untouched
+  assert.equal(metrics.kpis.totalSessions, 7)
+  assert.equal(metrics.kpis.startedSessions, 6)
+  assert.equal(metrics.kpis.activeSessions, 0)
+  assert.equal(metrics.byAdventure.some((a) => a.adventureId === "unknown"), false)
+  assert.equal(metrics.byProviderModel.some((p) => p.provider === "unknown"), false)
+  assert.equal(metrics.sessions.some((s) => s.sessionId === "diag_title_screen_01"), false)
+
+  // Title-screen WASM error surfaces in topFailures and platform breakdown
+  const failure = metrics.topFailures.find((f) => f.fingerprint === "wasm_init:title_csp_blocked")
+  assert.ok(failure)
+  assert.equal(failure.count, 1)
+  assert.equal(failure.latestSessionId, "diag_title_screen_01")
+  const plat = metrics.byPlatformVersion.find((p) => p.appVersion === "0.1.8" && p.os === "win32")
+  assert.ok(plat)
+  assert.equal(plat.totalErrors, 1)
+  assert.equal(plat.topCategory, "wasm_init")
+
+  // Filtering by fingerprint or onlyErrors surfaces the diagnostic session so admins can click through
+  const byFp = computePlaytestMetrics([...sessions, diagSession], [...errors, diagError], {
+    fingerprint: "wasm_init:title_csp_blocked",
+  })
+  assert.equal(byFp.sessions.length, 1)
+  assert.equal(byFp.sessions[0]?.sessionId, "diag_title_screen_01")
+})

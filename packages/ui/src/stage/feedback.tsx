@@ -16,7 +16,7 @@ import { Tip } from "../tooltip"
 import { cn, entrance, type MotionProps } from "../utils"
 import { eyebrow, Pill, panel } from "./hud"
 
-export type FeedbackStart = { kind: FeedbackDraft["kind"]; rating?: number }
+export type FeedbackStart = { kind: FeedbackDraft["kind"]; rating?: number; attachDiagnostics?: boolean }
 
 /** The feedback button. The first-look tour (./tips) points it out. `visible` and `compact` are kept for callers. */
 export function FeedbackButton({ active, onClick }: { active: boolean; visible?: boolean; compact?: boolean; onClick: () => void }) {
@@ -108,7 +108,7 @@ export function FeedbackPanel({
   const [rating, setRating] = useState(start.rating ?? 0)
   const [bestMoment, setBestMoment] = useState("")
   const [broke, setBroke] = useState("")
-  const [attachDiagnostics, setAttachDiagnostics] = useState(false)
+  const [attachDiagnostics, setAttachDiagnostics] = useState(Boolean(start.attachDiagnostics))
   const [shots, setShots] = useState<{ file: File; url: string }[]>([])
   const [state, setState] = useState<"writing" | "sending" | "sent">("writing")
   const [error, setError] = useState<string | null>(null)

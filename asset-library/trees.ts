@@ -13,6 +13,7 @@
 // thicker than the tree it replaces and spreads roots, which no footprint knows: the camera asks the GPU what a view
 // really shows before it takes one (Stage.drawn). Models are drawn as instances, in three weights by how far they stand from where the scene is played.
 
+import { emitStageDiagnostic, errorDetails } from "@d20/stage/diagnostics"
 import { stageMaterial } from "@d20/stage/materials/atmosphere"
 import { leafLight } from "@d20/stage/materials/surfaces"
 import type { Stage } from "@d20/stage"
@@ -807,6 +808,20 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
   }
   } catch (err) {
     disposeBuilt()
+    const details = errorDetails(err)
+    const isWasm = /wasm|webassembly|csp|unsafe-eval/i.test(details.message)
+    const isMeshopt = /meshopt/i.test(details.message)
+    emitStageDiagnostic({
+      category: isWasm ? "wasm_init" : isMeshopt ? "meshopt_decode" : "asset_load",
+      code: isWasm ? "TREE_WASM_FAILED" : isMeshopt ? "TREE_MESHOPT_FAILED" : "TREE_LOAD_FAILED",
+      severity: "warning",
+      source: "stage.trees",
+      message: details.message,
+      assetPath: swap.files,
+      stack: details.stack,
+      recoverable: true,
+      context: { fallbackToProceduralTrees: true },
+    })
     console.warn(`[trees] failed to load tree models from ${swap.files}, keeping built trees:`, err)
     return { count: 0, shapes: 0, stop: () => {} }
   }
