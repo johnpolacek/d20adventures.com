@@ -31,6 +31,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ adve
     return NextResponse.json({
       adventure: filtered.adventure,
       turn: filtered.turn,
+      answers: await convex.query(api.hosting.ownAnswers, { secret: serverSecret(), adventureId: adventure._id, userId: device.userId }),
       jobs: filtered.jobs ?? [],
       votes: filterVotesForViewer(rawVotes, filtered.viewer, rawTurn),
       publicSuggestions: publicSuggestionsForViewer(adventure, rawTurn, rawJobs, filtered.viewer),

@@ -1,3 +1,4 @@
+import type { Ask } from "@d20/gm-core/ask"
 import { attackWeapon, isWeapon, rangedWeapon, throwable, type WeaponId } from "@d20/stage/figures/armory"
 import { stageEquipment } from "./stage-equipment"
 import { stageEffects } from "./stage-effects"
@@ -269,6 +270,8 @@ export function StagePlay(props: {
   onRoll: (turnId: string, characterId: string, result: number, second?: number, rerolled?: number, extra?: CardRollExtra) => Promise<boolean>
   // Toggle or apply a teammate roll assist (Help, Guidance, Bardic Inspiration) right on a pending roll. Zero LLM calls.
   onAssist?: (turnId: string, characterId: string, assistId: string, remove?: boolean) => Promise<boolean>
+  // A private question leaves the hero’s action draft and turn alone.
+  onAsk?: Ask
   // Replies offered on a hero's turn, which fill the reply box. Without it none are offered.
   onSuggest?: (turnId: string, characterId: string) => Promise<CardSuggestion[]>
   // Only the desktop player running the GM can change its model.
@@ -2915,6 +2918,7 @@ export function StagePlay(props: {
                 party={party}
                 compact={compact}
                 onReply={reply}
+                onAsk={props.onAsk && holdTurn && holdActor && !props.observing && !past ? request => props.onAsk!(holdTurn, holdActor, request) : undefined}
                 onReviewStory={journal.length ? () => {
                   setJournalTab("story")
                   setOpen("journal")

@@ -256,6 +256,14 @@ function ActionDemo() {
     <div className="stage-grain border-y border-roll-critical/30 bg-panel">
       <ActionDock
         actor={lyra}
+        onAsk={async request => {
+          if ("topic" in request) return {
+            movement: "You have 30 ft of movement left this turn.",
+            actions: "Your Action and Bonus Action are unspent. You could examine the seal or question Aelar.",
+            effects: "6 HP. You’re concentrating on Detect Magic.",
+          }[request.topic]
+          return "This is a sample ruling. To identify the school of magic on the seal, you could study its markings. An Arcana check might help."
+        }}
         party={[lyra]}
         compact={false}
         mode={{

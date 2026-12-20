@@ -87,6 +87,18 @@ async function main() {
       store: remoteStore(post),
       packs,
       llm: model.llm,
+      // No conversation reuse in either direction between an ask and gameplay.
+      privateModel: () => {
+        const cwd = mkdtempSync(join(scratch, "question-"))
+        const session = localLlm(start.provider, cwd, undefined, true, start.model, false, { dataDir: start.data, privateRequest: true })
+        return {
+          llm: session.llm,
+          close: () => {
+            session.close()
+            rmSync(cwd, { recursive: true, force: true })
+          },
+        }
+      },
       // Kept beside the host's own painted heroes too, since the app shows only local pictures.
       paint: async (hero) => {
         const name = painter(start.provider)

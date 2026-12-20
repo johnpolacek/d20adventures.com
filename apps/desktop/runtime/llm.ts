@@ -100,6 +100,7 @@ export function localLlm(
   prewarm = true,
   options: {
     effort?: string
+    privateRequest?: boolean
     onCall?: CallMeter
     onSchema?: SchemaMeter
     onReply?: ReplyMeter
@@ -159,7 +160,7 @@ export function localLlm(
         const usage = (answer as { usage?: Tokens }).usage
         const ms = Date.now() - started
         const ran = session as { model?: string; effort?: string }
-        if (process.env.D20_GM_TRACE) trace(process.env.D20_GM_TRACE, prompt, ms, usage, ran.model ?? model, ran.effort)
+        if (!options.privateRequest && process.env.D20_GM_TRACE) trace(process.env.D20_GM_TRACE, prompt, ms, usage, ran.model ?? model, ran.effort)
         recordSpend(usage)
         options.onCall?.({ ms, usage, model: ran.model, effort: ran.effort })
         if (answer.failed || !answer.text.trim()) throw new Error("failed")

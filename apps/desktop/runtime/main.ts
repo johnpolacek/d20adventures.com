@@ -1,3 +1,4 @@
+import { askGM } from "@d20/gm-core/services/ask-gm"
 import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { createInterface } from "node:readline"
@@ -16,7 +17,7 @@ import { gameJournal } from "./journal"
 import { loadPacks } from "./packs"
 import { playtestCommand, playtestCommandSchema } from "./playtest"
 import { useCreator } from "./scenes-node"
-import { LocalStore } from "./store"
+import { LocalStore, readSave } from "./store"
 import { checkUpdate } from "./update"
 
 // stdout is only the IPC reply. Existing core debugging must not expose game prompts.
@@ -147,12 +148,24 @@ async function main() {
         process.stdout.write(`${JSON.stringify(response)}\n`)
         return
       }
-      // Suggested replies read the save and write nothing. They take no lock, so they can run beside a game action.
-      if (input?.kind === "suggest") {
-        const reader = new LocalStore(savePath)
-        const save = reader.state
-        reader.db.close()
-        model = localLlm(save?.provider ?? "claude", scratch, undefined, true, save?.model, true, { dataDir: dirname(savePath) })
+      // Both read a snapshot outside the action lock. Each question has its own short-lived GM session.
+      if (input?.kind === "suggest" || input?.kind === "ask") {
+        const save = readSave(savePath)
+        model = localLlm(save?.provider ?? "claude", scratch, undefined, true, save?.model, input.kind !== "ask", {
+          dataDir: dirname(savePath),
+          privateRequest: input.kind === "ask",
+        })
+        if (input.kind === "ask") {
+          const turn = save?.turns.find((t) => t._id === input.turnId)
+          if (!save || !turn) throw new Error("This turn has ended.")
+          const previous = async () => save.turns.find((t) => t.order === turn.order - 1) ?? null
+          // Keep provider diagnostics, which can contain the question, out of native logs.
+          const answer = await askGM(model.llm, save.adventure, turn, input.characterId, input.request, undefined, previous).catch(() => {
+            throw new Error("The GM couldn’t answer this question.")
+          })
+          process.stdout.write(`${JSON.stringify({ answer })}\n`)
+          return
+        }
         const packs = await loadPacks(bundled, dirname(savePath))
         process.stdout.write(`${JSON.stringify({ suggestions: await suggest(save, packs, model.llm, suggestCommandSchema.parse(input)) })}\n`)
         return

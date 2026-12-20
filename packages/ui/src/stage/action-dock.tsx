@@ -1,5 +1,6 @@
 "use client"
 
+import { topics, type Question } from "@d20/gm-core/ask"
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react"
 import { Button } from "../button"
 import { ArrowUp, ArrowUpRight, BookOpen, ChevronDown, ChevronRight, Compass, Eye, MessageSquare, RotateCcw, Sparkles, X } from "../pen-icons"
@@ -23,7 +24,7 @@ function Heading({ children }: { children: ReactNode }) {
   )
 }
 
-function RecentStory({ lines, compact }: { lines: readonly RecentLine[]; compact: boolean }) {
+function RecentStory({ lines, compact, review }: { lines: readonly RecentLine[]; compact: boolean; review?: () => void }) {
   const log = useRef<HTMLDivElement>(null)
   const [earlier, setEarlier] = useState(false)
   const [away, setAway] = useState(false)
@@ -49,6 +50,11 @@ function RecentStory({ lines, compact }: { lines: readonly RecentLine[]; compact
           <BookOpen className="size-4" />
           Recent story
         </Heading>
+        {review && (
+          <Button type="button" variant="plain" onClick={review} className="text-2xs text-soft-foreground underline hover:text-accent">
+            Review story
+          </Button>
+        )}
         {(lines.length > 4 || away) && (
           <Button
             variant="plain"
@@ -188,9 +194,162 @@ function HeroRing({
   )
 }
 
+function Questions({ ask, close, compact, open }: { ask: NonNullable<PromptCardProps["onAsk"]>; close: () => void; compact: boolean; open: boolean }) {
+  const [draft, setDraft] = useState("")
+  const [history, setHistory] = useState<{ question: string; answer: string }[]>([])
+  const [pending, setPending] = useState("")
+  const [failed, setFailed] = useState<Question | null>(null)
+  const field = useRef<HTMLTextAreaElement>(null)
+  const latest = useRef<HTMLDivElement>(null)
+  const busy = useRef(false)
+  useLayoutEffect(() => {
+    if (open) field.current?.focus({ preventScroll: true })
+  }, [open])
+  useLayoutEffect(() => {
+    // Show the beginning of a long answer, keeping older exchanges above it.
+    const log = latest.current
+    if (!open || !log) return
+    const reveal = () => {
+      const row = log.lastElementChild
+      if (row instanceof HTMLElement) log.scrollTop = row.offsetTop
+    }
+    reveal()
+    window.addEventListener("resize", reveal)
+    return () => window.removeEventListener("resize", reveal)
+  }, [open, history, pending, failed])
+
+  const send = async (request: Question) => {
+    if (busy.current || ("question" in request && !request.question)) return
+    busy.current = true
+    const question = "topic" in request ? topics[request.topic] : request.question
+    setPending(question)
+    setFailed(null)
+    try {
+      const answer = await ask(request)
+      if (!answer.trim()) throw new Error()
+      setHistory((rows) => [...rows.slice(-11), { question, answer }])
+      if ("question" in request) setDraft((value) => (value.trim() === question ? "" : value))
+    } catch {
+      setFailed(request)
+    } finally {
+      busy.current = false
+      setPending("")
+    }
+  }
+  const submit = () => send({ question: draft.trim(), history: history.slice(-4) })
+  if (!open) return null
+  return (
+    <aside
+      aria-label="Private GM questions"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+          e.stopPropagation()
+          close()
+        }
+      }}
+      className={cn(
+        "min-w-0 self-center border-l border-roll-critical/30 text-left",
+        compact ? "w-[34%] pl-2 text-2xs" : "w-[32%] pl-[1.6vw] text-xs xl:text-sm"
+      )}
+    >
+      <div className="flex items-center gap-2 [&>h3]:flex-1">
+        <Heading>
+          <MessageSquare className="size-4" />
+          Ask the GM
+        </Heading>
+        <Button type="button" variant="plain" aria-label="Close Ask the GM" className="p-1 text-soft-foreground hover:text-accent" onClick={close}>
+          <X className="size-4" />
+        </Button>
+      </div>
+      <p className="mb-1.5 text-2xs text-soft-foreground">Private · Doesn’t use your turn</p>
+      <div
+        ref={latest}
+        role="log"
+        aria-label="Your questions and answers"
+        tabIndex={0}
+        className={cn(
+          "relative overflow-y-auto overscroll-contain space-y-2 [scrollbar-width:thin] [overflow-wrap:anywhere]",
+          compact ? "max-h-[20dvh]" : "max-h-[min(22dvh,13rem)]"
+        )}
+      >
+        {history.map(({ question, answer }, i) => (
+          <div key={i} className="space-y-1 pr-1">
+            <p className="font-medium text-accent">{question}</p>
+            <p className="font-serif leading-snug whitespace-pre-wrap text-foreground">{answer}</p>
+          </div>
+        ))}
+        {pending && (
+          <div role="status">
+            <p className="text-accent">{pending}</p>Checking with the GM…
+          </div>
+        )}
+        {failed && (
+          <div role="alert">
+            No answer yet.{" "}
+            <Button type="button" variant="plain" className="text-accent underline" onClick={() => send(failed)}>
+              Try again
+            </Button>
+          </div>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-1 py-1.5">
+        {(Object.keys(topics) as (keyof typeof topics)[]).map((topic) => (
+          <Button
+            key={topic}
+            variant="plain"
+            type="button"
+            disabled={!!pending}
+            onClick={() => send({ topic })}
+            className="rounded-hud border border-roll-critical/30 bg-black/25 px-2 py-1 text-2xs capitalize text-accent-soft hover:border-accent disabled:opacity-50"
+          >
+            {topic}
+          </Button>
+        ))}
+      </div>
+      <div className="flex items-end gap-1 rounded-hud border border-roll-critical/40 bg-black/60 p-1 focus-within:border-accent">
+        <Textarea
+          ref={field}
+          plain
+          rows={2}
+          maxLength={600}
+          value={draft}
+          aria-label="Private question"
+          placeholder={history.length ? "Ask a follow-up…" : "Would I need a check to…"}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              e.stopPropagation()
+              if (!e.repeat) void submit()
+            }
+          }}
+          className="min-w-0 flex-1 resize-none bg-transparent px-2 py-1 font-serif text-foreground placeholder:text-muted-foreground focus:outline-none"
+        />
+        <Button type="button" size="xs" disabled={!draft.trim() || !!pending} onClick={submit}>
+          Ask
+        </Button>
+      </div>
+    </aside>
+  )
+}
+
 type ActionProps = Pick<
   PromptCardProps,
-  "party" | "onPick" | "onListen" | "listenable" | "onReply" | "onReviewStory" | "onSkip" | "demo" | "draft" | "onDraft" | "target" | "onClearTarget" | "votes" | "unworkable"
+  | "party"
+  | "onPick"
+  | "onListen"
+  | "listenable"
+  | "onReply"
+  | "onAsk"
+  | "onReviewStory"
+  | "onSkip"
+  | "demo"
+  | "draft"
+  | "onDraft"
+  | "target"
+  | "onClearTarget"
+  | "votes"
+  | "unworkable"
 > & {
   actor: CardCharacter
   mode: Extract<CardMode, { kind: "hold" }>
@@ -203,6 +362,7 @@ export function ActionDock({
   party,
   compact,
   onReply,
+  onAsk,
   onReviewStory,
   onSkip,
   onPick,
@@ -216,6 +376,7 @@ export function ActionDock({
   demo,
   unworkable,
 }: ActionProps) {
+  const [questionsOpen, setQuestionsOpen] = useState(false)
   const [ownDraft, setOwnDraft] = useState("")
   const draft = onDraft ? (draftProp ?? "") : ownDraft
   const setDraft = onDraft ?? setOwnDraft
@@ -246,19 +407,19 @@ export function ActionDock({
         compact ? "gap-2 px-3 py-1.5" : "gap-[1.7vw] px-[2.5vw] py-3 xl:py-4"
       )}
     >
-      {!!recent?.length && <RecentStory lines={recent} compact={compact} />}
+      {!!recent?.length && <RecentStory lines={recent} compact={compact} review={questionsOpen ? onReviewStory : undefined} />}
       <div className="min-w-0 flex-1 self-center">
         <div className={cn("flex items-center gap-3", compact ? "mb-1.5" : "mb-2.5")}>
           <HeroRing party={party} actor={actor} compact={compact} onPick={onPick} listenable={listenable} onListen={onListen} />
           <h2
             className={cn(
               mode.prompt.length <= 60 ? "font-display text-accent" : "font-serif text-foreground",
-              compact ? "text-xs" : mode.prompt.length <= 60 ? "text-lg xl:text-xl" : "text-sm"
+              compact ? "text-xs" : mode.prompt.length <= 60 ? (questionsOpen ? "text-base xl:text-lg" : "text-lg xl:text-xl") : "text-sm"
             )}
           >
             {mode.prompt}
           </h2>
-          {onReviewStory && (
+          {onReviewStory && (!questionsOpen || !recent?.length) && (
             <Button
               variant="plain"
               type="button"
@@ -369,7 +530,18 @@ export function ActionDock({
               : "max-h-[min(31dvh,calc(9lh+26px))] min-h-[calc(4lh+26px)] px-4 py-2.5 text-sm [@media(min-width:1520px)_and_(min-height:900px)]:text-base"
           )}
         />
-        <div className={cn("flex items-center gap-2 text-xs text-soft-foreground", compact ? "mt-1" : "mt-2")}>
+        <div className={cn("flex flex-wrap items-center gap-2 text-xs text-soft-foreground", compact ? "mt-1" : "mt-2")}>
+          {onAsk && (
+            <Button
+              variant="plain"
+              type="button"
+              aria-expanded={questionsOpen}
+              onClick={() => setQuestionsOpen(!questionsOpen)}
+              className="inline-flex shrink-0 items-center gap-1.5 py-1 font-medium text-accent hover:text-accent-soft"
+            >
+              <MessageSquare className="size-4" /> Ask the GM
+            </Button>
+          )}
           {backup?.before && !demo ? (
             <Button
               variant="plain"
@@ -385,7 +557,7 @@ export function ActionDock({
               Restore draft
             </Button>
           ) : (
-            !demo && !compact && <span className="hidden text-2xs text-muted-foreground lg:inline">Ctrl / ⌘ + Enter to act</span>
+            !demo && !compact && <span className="hidden text-2xs text-muted-foreground 2xl:inline">Ctrl / ⌘ + Enter to act</span>
           )}
           <div className="ml-auto flex items-center gap-3">
             {mode.suggestion && (
@@ -437,7 +609,18 @@ export function ActionDock({
           )}
         </Presence>
       </div>
-      {suggestions && (!Array.isArray(suggestions) || suggestions.length > 0) && (
+      {onAsk && (
+        <Questions
+          ask={onAsk}
+          open={questionsOpen}
+          compact={compact}
+          close={() => {
+            setQuestionsOpen(false)
+            box.current?.focus({ preventScroll: true })
+          }}
+        />
+      )}
+      {!questionsOpen && suggestions && (!Array.isArray(suggestions) || suggestions.length > 0) && (
         <aside
           aria-label="Suggestions"
           className={cn("min-w-0 self-center border-l border-roll-critical/25 text-left", compact ? "w-[22%] pl-2" : "w-[20%] pl-[1.6vw]")}

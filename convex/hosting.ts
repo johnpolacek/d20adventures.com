@@ -18,7 +18,8 @@ import {
 } from "../packages/gm-core/src/host/seating"
 import { canActInTurn, inCombat, isOpenSpotlight, isParallelExploration, type ModeCharacter, spotlightActor } from "../packages/gm-core/src/sheet/encounter-mode"
 import type { Doc, Id } from "./_generated/dataModel"
-import { mutation, type MutationCtx, type QueryCtx, query } from "./_generated/server"
+import { internal } from "./_generated/api"
+import { internalMutation, mutation, type MutationCtx, type QueryCtx, query } from "./_generated/server"
 import { assertAdventureActiveForAdvance, hasEnded } from "./lib/adventureTransitions"
 import { requireServer } from "./serverSecret"
 
@@ -522,7 +523,7 @@ const seatTargetValidator = v.union(
   v.object({ kind: v.literal("guest"), userId: v.string() })
 )
 
-const HUMAN_JOB_KINDS = new Set(["reply", "roll", "skip", "suggest", "react"])
+const HUMAN_JOB_KINDS = new Set(["reply", "roll", "skip", "suggest", "ask", "react"])
 
 /**
  * Host-authorized mid-game (or lobby) seat transfer between Host, Guest user, and AI companion.
@@ -708,7 +709,7 @@ export const queueJob = mutation({
     secret: v.string(),
     adventureId: v.id("adventures"),
     turnId: v.id("turns"),
-    kind: v.union(v.literal("reply"), v.literal("roll"), v.literal("continue"), v.literal("suggest"), v.literal("skip"), v.literal("react")),
+    kind: v.union(v.literal("reply"), v.literal("roll"), v.literal("continue"), v.literal("suggest"), v.literal("ask"), v.literal("skip"), v.literal("react")),
     userId: v.string(),
     characterId: v.optional(v.string()),
     text: v.optional(v.string()),
@@ -744,6 +745,7 @@ export const queueJob = mutation({
         .collect(),
     ])
     const active = [...queued, ...running].find((j) => j.turnId === job.turnId && j.kind === job.kind && j.characterId === job.characterId)
+    if (job.kind === "ask" && active) throw new Error("Wait for the GM’s answer.")
     if (active) return active._id
     // A reply and a pass each take the hero's one beat: a second, before the first is played, is refused.
     if (beatOnItsWay([...queued, ...running], job)) throw new Error("This hero's beat is already on its way.")
@@ -771,7 +773,18 @@ export const queueJob = mutation({
       const cached = done.find((j) => j.turnId === job.turnId && j.kind === "suggest" && j.characterId === job.characterId)
       if (cached) return cached._id
     }
-    return await ctx.db.insert("gmJobs", { ...job, status: "queued", createdAt: Date.now() })
+    const jobId = await ctx.db.insert("gmJobs", { ...job, status: "queued", createdAt: Date.now() })
+    // Conversations live in the dock. Remove even unanswered requests if the host goes away.
+    if (job.kind === "ask") await ctx.scheduler.runAfter(10 * 60_000, internal.hosting.expireQuestion, { jobId })
+    return jobId
+  },
+})
+
+export const expireQuestion = internalMutation({
+  args: { jobId: v.id("gmJobs") },
+  handler: async (ctx, { jobId }) => {
+    const job = await ctx.db.get(jobId)
+    if (job?.kind === "ask") await ctx.db.delete(jobId)
   },
 })
 
@@ -1156,6 +1169,7 @@ export const finishJob = mutation({
     jobId: v.id("gmJobs"),
     userId: v.string(),
     error: v.optional(v.string()),
+    answer: v.optional(v.string()),
     suggestions: v.optional(v.array(v.object({ label: v.string(), text: v.string() }))),
     // A finished arrival job's arrival, kept for its hero until the game starts.
     arrival: v.optional(arrivalValidator),
@@ -1166,7 +1180,7 @@ export const finishJob = mutation({
     // A finished heroIdea job's story, where it asked for one.
     heroStory: v.optional(heroStoryValidator),
   },
-  handler: async (ctx, { secret, jobId, userId, error, suggestions, arrival, art, heroConcept, heroStory }) => {
+  handler: async (ctx, { secret, jobId, userId, error, answer, suggestions, arrival, art, heroConcept, heroStory }) => {
     requireServer(secret)
     const job = await ctx.db.get(jobId)
     if (!job) throw new Error("Job not found")
@@ -1187,6 +1201,7 @@ export const finishJob = mutation({
       status,
       error,
       finishedAt: Date.now(),
+      ...(job.kind === "ask" ? { text: undefined, answer: !error ? answer?.slice(0, 1800) : undefined } : {}),
       ...(job.kind === "suggest" && !error && suggestions ? { suggestions } : {}),
       ...(job.kind === "heroIdea" && !error && heroConcept ? { heroConcept } : {}),
       ...(job.kind === "heroIdea" && !error && heroStory ? { heroStory } : {}),
@@ -1195,11 +1210,31 @@ export const finishJob = mutation({
   },
 })
 
+// Private results use the authenticated viewer, never a character id or observer privileges.
+// Never expose question text, follow-ups or provider errors in the table payload.
+export async function answersOf(ctx: QueryCtx, adventureId: Id<"adventures">, userId: string) {
+  const game = await ctx.db.get(adventureId)
+  if (!game?.currentTurnId) return []
+  const jobs = await ctx.db.query("gmJobs")
+    .withIndex("by_private_answer", q => q.eq("adventureId", adventureId).eq("kind", "ask").eq("userId", userId).eq("turnId", game.currentTurnId))
+    .order("desc").take(10)
+  return jobs.map(({ _id, status, answer }) => ({ _id, status, answer }))
+}
+
+export const ownAnswers = query({
+  args: { secret: v.string(), adventureId: v.id("adventures"), userId: v.string() },
+  handler: async (ctx, { secret, adventureId, userId }) => {
+    requireServer(secret)
+    return answersOf(ctx, adventureId, userId)
+  },
+})
+
 /** The latest jobs for an adventure, so players can see what the host's GM is working on or why it failed. */
 export async function recentJobsOf(ctx: QueryCtx, adventureId: Id<"adventures">) {
   const jobs = await ctx.db
     .query("gmJobs")
     .withIndex("by_adventure", (q) => q.eq("adventureId", adventureId))
+    .filter(q => q.neq(q.field("kind"), "ask"))
     .order("desc")
     .take(10)
   return jobs.map(

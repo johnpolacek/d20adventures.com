@@ -35,6 +35,7 @@ import {
   send,
   setFalKey,
   setOpenAiConfig,
+  ask,
   suggest,
   testHttpProvider,
   toggleFullscreen,
@@ -47,7 +48,7 @@ import { claudeWindowLimited, isUsageLimit } from "../runtime/usage-limit.mjs"
 import { GameMasterPicker, gmDisplayLabel } from "./gm-picker"
 import { HeroCreator, type HeroIdea, type HeroMaking } from "./hero-creator"
 import { Home } from "./home"
-import { hostedArt, hostedFigures, hostedPending, hostedSave, hostedWork, myHeroIds, useHostedSuggest } from "./hosted"
+import { hostedArt, hostedFigures, hostedPending, hostedSave, hostedWork, myHeroIds, useHostedAsk, useHostedSuggest } from "./hosted"
 import { HostedLobby } from "./hosted-lobby"
 import { HostedSeatsDrawer } from "./hosted-seats-drawer"
 import { useHostedVoice } from "./hosted-voice"
@@ -562,6 +563,13 @@ export function DesktopGame() {
     if (res.error) setError(res.error)
     return !res.error
   }
+  // A private question leaves the hero’s action draft and turn alone.
+  const askHosted = useHostedAsk(hosting ? hosted : null, async (turnId, characterId, request) => {
+    if (!hosting) return undefined
+    const res = await host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "ask", characterId, request } })
+    pollRef.current?.wake()
+    return res.jobId
+  })
   // Suggested replies for the host's own hero. Asking does not mark the GM busy, as an action does.
   const suggestHosted = useHostedSuggest(hosting ? hosted : null, async (turnId, characterId) => {
     if (!hosting) return undefined
@@ -776,6 +784,7 @@ export function DesktopGame() {
         const res = await invoke({ kind: "skip", turnId, characterId })
         return Boolean(res && !res.error)
       }}
+      onAsk={hosting ? askHosted : ask}
       onSuggest={hosting ? suggestHosted : suggest}
       onRoll={async (turnId, characterId, result, second, rerolled, extra) => {
         if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "roll", characterId, result, second, rerolled } }))

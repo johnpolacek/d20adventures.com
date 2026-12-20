@@ -1,3 +1,4 @@
+import type { Ask } from "@d20/gm-core/ask"
 import type { HeroConcept } from "@d20/gm-core/character/hero-draft"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { audioDiag } from "@d20/ui/sound/diag"
@@ -30,6 +31,11 @@ export type GameResponse = {
   error?: string
 }
 export const send = (command: GameCommand | HeroCommand) => invoke<GameResponse>("game_command", { command })
+export const ask: Ask = async (turnId, characterId, request) => {
+  const result = await invoke<{ answer?: string }>("suggest_command", { command: { kind: "ask", turnId, characterId, request } })
+  if (!result.answer) throw new Error("The GM couldn’t answer.")
+  return result.answer
+}
 // Replies offered on a hero's turn. Rust runs it outside the game lock, so it never holds up an action.
 export async function suggest(turnId: string, characterId: string) {
   const result = await invoke<{ suggestions?: { label: string; text: string }[]; error?: string }>("suggest_command", { command: { kind: "suggest", turnId, characterId } })

@@ -60,7 +60,7 @@ type StyledPromptOptions = {
   system?: string
 }
 
-export function createServerLlm(billing: Billing = serverBilling) {
+export function createServerLlm(billing: Billing = serverBilling, options?: { privateRequest?: boolean }) {
   const chargeForUsageOrThrow = billing.chargeUsage.bind(billing)
   async function generateObject<T extends z.ZodTypeAny>({ prompt, schema, system }: StyledPromptOptions & { schema: T }): Promise<GenerateObjectReturn<T>> {
     let result: GenerateObjectReturn<T>
@@ -87,6 +87,8 @@ export function createServerLlm(billing: Billing = serverBilling) {
       result.object = sanitizeGeneratedStrings(result.object)
       return result
     } catch (error) {
+      // Provider errors and retry diagnostics can include the entire conversation.
+      if (options?.privateRequest) throw new Error("The GM couldn’t answer this question.")
       console.warn("generateObject failed. Error details:", error)
 
       if (isTokenChargeError(error) || isBudgetError(error)) {

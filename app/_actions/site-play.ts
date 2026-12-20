@@ -1,5 +1,7 @@
 "use server"
 
+import type { Question } from "@d20/gm-core/ask"
+import { askGM } from "@d20/gm-core/services/ask-gm"
 import { auth } from "@clerk/nextjs/server"
 import { canActInTurn } from "@d20/gm-core/sheet/encounter-mode"
 import { type ActionSuggestion, suggestActions } from "@d20/gm-core/services/ai-pc-turn-service"
@@ -9,6 +11,7 @@ import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { characterContext } from "@/apps/desktop/runtime/characters"
 import type { Id } from "@/convex/_generated/dataModel"
 import { assertAdventureAccessByTurn, assertPlayerCharacterControl } from "@/lib/adventure-access"
+import { serverStore } from "@/lib/gm-server/store"
 import { createServerCore } from "@/lib/gm-server/core"
 import { createServerLlm } from "@/lib/gm-server/llm"
 import { runSiteContinue, trackServerLlmErrors } from "@/lib/gm-server/site-continue"
@@ -60,5 +63,23 @@ export async function suggestSiteReplies(turnId: Id<"turns">, characterId: strin
     artifacts.manifest.premise,
     adventure.knowledge as KnownFact[] | undefined,
     artifacts.manifest.strangers ? { story } : undefined
+  )
+}
+
+// Private, read-only. The same authenticated, metered GM as the demo's suggested replies.
+export async function askSiteGM(turnId: Id<"turns">, characterId: string, request: Question) {
+  const { userId } = await auth()
+  if (!userId) throw new Error("Unauthorized")
+  const { adventure, turn } = await assertAdventureAccessByTurn(userId, turnId)
+  if (adventure.host) throw new Error("Ask the host’s GM.")
+  assertPlayerCharacterControl(userId, turn, characterId)
+  return askGM(
+    createServerLlm(undefined, { privateRequest: true }),
+    adventure,
+    { ...turn, story: turn.story ?? [], characters: turn.characters as TurnCharacter[], order: turn.order ?? 0 },
+    characterId,
+    request,
+    userId,
+    () => serverStore.getTurnByOrder({ adventureId: adventure._id, order: (turn.order ?? 0) - 1 })
   )
 }

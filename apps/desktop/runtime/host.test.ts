@@ -12,8 +12,9 @@ import { buildMidGameJoinCharacter, insertMidGameCharacter } from "@d20/gm-core/
 import { jobLane, selectNextJob } from "@d20/gm-core/host/jobs"
 import { isParallelExploration, type ModeCharacter } from "@d20/gm-core/sheet/encounter-mode"
 import { isFocusGathering } from "@d20/gm-core/sheet/focus"
-import { type HostEvent, type HostJob, type HostPost, type HostWorkerPhase, hostLoop, remoteStore, runHeroIdeaJob, selfRunning, TargetLockTable, turnLocks } from "./host"
-import { LocalStore } from "./store"
+import { type HostEvent, type HostJob, type HostPost, type HostWorkerPhase, hostLoop, remoteStore, runQuestion, runHeroIdeaJob, selfRunning, TargetLockTable, turnLocks } from "./host"
+import { askGM } from "@d20/gm-core/services/ask-gm"
+import { LocalStore, readSave } from "./store"
 
 // The first of a fake model's answers that the asked-for schema takes.
 const firstFit = <T extends z.ZodTypeAny>(schema: T, ...answers: unknown[]): z.infer<T> => {
@@ -1532,6 +1533,61 @@ test("hostLoop seldom asks for work while the followed queue is quiet, and soon 
       wait: async (ms) => void pauses.push(ms),
     })
     assert.deepEqual(pauses, [600_000, 20_000, 1500])
+  } finally {
+    cleanup()
+  }
+})
+
+test("a guest’s question runs in a separate session without a beat, public event, follow or save change", async () => {
+  const { store, turn, pc, adventureId, cleanup } = await hosted()
+  try {
+    const before = structuredClone(store.state)
+    const request = { question: "Could I bargain privately?", history: [] }
+    const ask = job({ adventureId, turnId: turn._id, kind: "ask", userId: "guest", characterId: pc.id, text: JSON.stringify(request) })
+    await assert.rejects(runQuestion({ ...ask, userId: "host" }, store, failLlm), /turn/)
+    const answers: unknown[] = []
+    const events: HostEvent[] = []
+    let closed = false
+    let claimed = false
+    const post: HostPost = async (_, body) => {
+      const command = body as { op: string }
+      if (command.op === "claim") {
+        claimed = true
+        return { job: ask }
+      }
+      answers.push(body)
+      return { ok: true }
+    }
+    await hostLoop({
+      adventureId, post, store, packs, llm: failLlm,
+      privateModel: () => ({
+        llm: {
+          generateText: failLlm.generateText,
+          generateObject: async ({ prompt, schema }) => {
+            assert.match(prompt, /bargain privately/)
+            return { object: firstFit(schema, { advice: "You could offer to trade.", reference: "none", check: "persuasion" }) }
+          },
+        },
+        close: () => { closed = true },
+      }),
+      emit: e => events.push(e),
+      stopped: () => claimed,
+      wait: async () => {},
+    })
+    assert.equal(closed, true)
+    assert.equal(answers.length, 1)
+    assert.match(JSON.stringify(answers), /You could offer to trade.*Persuasion/)
+    assert.doesNotMatch(JSON.stringify(answers), /bargain privately/)
+    assert.deepEqual(events, [])
+    assert.deepEqual(store.state, before)
+
+    const path = store.db.location()
+    assert.ok(path)
+    const bytes = readFileSync(path)
+    const local = readSave(path)!
+    const read = await askGM(failLlm, local.adventure, local.turns.find(t => t._id === turn._id)!, pc.id, { topic: "effects" })
+    assert.match(read, /HP/)
+    assert.deepEqual(readFileSync(path), bytes)
   } finally {
     cleanup()
   }

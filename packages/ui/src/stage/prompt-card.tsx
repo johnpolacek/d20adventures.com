@@ -5,6 +5,7 @@
 // calls for and how it came out while the GM answers it, the GM writing (with a changing line of what it is up to), and
 // the end of the encounter.
 
+import type { Question } from "@d20/gm-core/ask"
 import { X } from "../pen-icons"
 import { type ReactNode, useEffect, useReducer, useRef, useState } from "react"
 import { Button } from "../button"
@@ -650,6 +651,7 @@ export type PromptCardProps = MotionProps & {
   party: CardCharacter[]
   compact?: boolean
   onReply: (text: string) => void
+  onAsk?: (request: Question) => Promise<string>
   onReviewStory?: () => void
   // Ends the hero's turn with no reply. Without it there is no Skip button.
   onSkip?: () => void

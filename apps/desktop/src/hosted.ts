@@ -1,3 +1,4 @@
+import type { Ask } from "@d20/gm-core/ask"
 import { type HeroFigureRef, resolveHeroFigureMap } from "@d20/gm-core/host/figures"
 import { isParallelExploration, type ModeCharacter, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
 import { useCallback, useEffect, useRef } from "react"
@@ -12,6 +13,7 @@ type Hosted = {
   adventure: Record<string, unknown> & { _id: string; title: string; settingId: string; planId: string; ownerId: string; playerIds: string[]; status?: string }
   turn: (Save["turns"][number] & Record<string, unknown>) | null
   turns?: (Save["turns"][number] & Record<string, unknown>)[]
+  answers?: { _id: string; status: string; answer?: string }[]
   jobs: (Pick<HostedJob, "_id" | "turnId" | "kind" | "status" | "error" | "suggestions"> & Partial<Pick<HostedJob, "characterId" | "target">>)[]
 }
 
@@ -88,7 +90,7 @@ export function hostedWork(state: Hosted, mine?: ReadonlySet<string>) {
 
 /** Any GM job queued or under way, suggested replies included, which a poll of the game keeps pace with. */
 export function hostedPending(state: Hosted) {
-  return state.jobs.some((j) => j.status === "queued" || j.status === "running")
+  return state.answers?.some(a => a.status === "queued" || a.status === "running") || state.jobs.some((j) => j.status === "queued" || j.status === "running")
 }
 
 type Suggestions = NonNullable<HostedJob["suggestions"]>
@@ -119,4 +121,38 @@ export function useHostedSuggest(state: Hosted | null, queue: (turnId: string, c
       waiting.current.set(jobId, done)
     })
   }, [])
+}
+
+// Private answers arrive with this viewer’s snapshot, never via the shared job or chat list.
+// The snapshot may arrive before the queue call returns its id.
+export function useHostedAsk(state: Hosted | null, queue: (...args: Parameters<Ask>) => Promise<string | undefined>): Ask {
+  const waiting = useRef(new Map<string, (value?: string) => void>())
+  const latest = useRef(state)
+  const deliver = () => {
+    for (const result of latest.current?.answers ?? []) {
+      if (result.status === "done" || result.status === "failed") waiting.current.get(result._id)?.(result.answer)
+    }
+  }
+  useEffect(() => {
+    latest.current = state
+    deliver()
+  }, [state])
+  useEffect(() => () => {
+    for (const done of waiting.current.values()) done()
+  }, [state?.adventure._id, state?.turn?._id])
+  return async (...args) => {
+    const id = await queue(...args)
+    if (!id || latest.current?.turn?._id !== args[0]) throw new Error("Question unavailable.")
+    return new Promise<string>((resolve, reject) => {
+      const timer = setTimeout(() => done(), 90000)
+      const done = (answer?: string) => {
+        clearTimeout(timer)
+        waiting.current.delete(id)
+        if (answer) resolve(answer)
+        else reject(new Error("Question unavailable."))
+      }
+      waiting.current.set(id, done)
+      deliver()
+    })
+  }
 }

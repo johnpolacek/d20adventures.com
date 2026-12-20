@@ -1,3 +1,4 @@
+import { askGM } from "@d20/gm-core/services/ask-gm"
 import { type AdventureRecord, type Content, createGmCore, type GmMeter, type GmPorts, type Llm, type Store, type TurnLocks, type TurnRecord } from "@d20/gm-core"
 import { type Arrival, draftHeroConcept, draftHeroStory, type HeroConcept, type HeroRules, type HeroStory, writeArrival } from "@d20/gm-core/character/hero-draft"
 import { withCityContext } from "@d20/gm-core/citymap"
@@ -31,7 +32,7 @@ export type HostJob = {
   adventureId: string
   // None for an arrival job, which is written before the first turn.
   turnId?: string
-  kind: "reply" | "roll" | "continue" | "suggest" | "skip" | "arrival" | "paint" | "figure" | "react" | "heroIdea"
+  kind: "reply" | "roll" | "continue" | "suggest" | "ask" | "skip" | "arrival" | "paint" | "figure" | "react" | "heroIdea"
   userId: string
   characterId?: string
   // A reply's text, or the hook a created hero's player chose for an arrival job.
@@ -199,6 +200,7 @@ export const offerWaits = (turn: { reaction?: { answer?: boolean; expiresAt: num
  * its replies. With `locks`, beats in parallel exploration run side by side (../../plans/parallel-exploration.md).
  */
 export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: Llm, locks?: TurnLocks, meter?: GmMeter): Promise<ActionSuggestion[] | undefined> {
+  if (job.kind === "ask") throw new Error("Questions require a private GM.")
   // Some inherited web services recover failed inference with default prose or no roll. A hosted game must keep
   // its last good state instead, so a failed job can simply be retried.
   let inferenceFailure: unknown
@@ -395,12 +397,23 @@ const LIVE_PAUSE_MS = 20_000
 // missed, so a game left open costs next to nothing.
 const QUIET_PAUSE_MS = 10 * 60_000
 
+// A private job has no writer and does not enter the gameplay, follow or exit paths.
+export async function runQuestion(job: HostJob, store: Pick<Store, "getAdventure" | "getTurn" | "getTurnByOrder">, llm: Llm) {
+  if (job.kind !== "ask" || !job.turnId || !job.characterId || !job.text) throw new Error("Missing question.")
+  const game = await store.getAdventure({ adventureId: job.adventureId }) as (AdventureRecord & { currentTurnId?: string; status?: string }) | null
+  const turn = await store.getTurn({ turnId: job.turnId })
+  if (!game || !turn || turn.adventureId !== game._id) throw new Error("Turn not found.")
+  const previous = () => store.getTurnByOrder({ adventureId: game._id, order: turn.order - 1 })
+  return askGM(llm, game, turn, job.characterId, JSON.parse(job.text), job.userId, previous)
+}
+
 export async function hostLoop(opts: {
   adventureId: string
   post: HostPost
   store: Store
   packs: Packs
   llm: Llm
+  privateModel?: () => { llm: Llm; close: () => void }
   // Paints a guest's hero through the host's image CLI. It throws where there is none.
   paint?: (hero: PCTemplate) => Promise<Art>
   // Builds a guest hero's 3D figure (Blender variant or fal sculpt) on the slow background asset lane.
@@ -434,7 +447,7 @@ export async function hostLoop(opts: {
   }
   // A report the website missed is sent again. Finishing a job twice changes nothing, and a job left running holds
   // every later one for ten minutes.
-  const finish = async (jobId: string, report: { suggestions?: ActionSuggestion[]; arrival?: Arrival; heroConcept?: HeroConcept; heroStory?: HeroStory; painted?: boolean; error?: string }) => {
+  const finish = async (jobId: string, report: { answer?: string; suggestions?: ActionSuggestion[]; arrival?: Arrival; heroConcept?: HeroConcept; heroStory?: HeroStory; painted?: boolean; error?: string }) => {
     for (let attempt = 0; ; attempt++) {
       try {
         return await opts.post(jobs, { op: "finish", jobId, ...report })
@@ -613,8 +626,8 @@ export async function hostLoop(opts: {
   // side by side, and each runs here at once, holding its targets (`locks`). Those still running are `inFlight`.
   const locks = turnLocks()
   const inFlight = new Map<string, { kind: HostJob["kind"]; done: Promise<void> }>()
-  // Paints and figure builds on the slow lane, kept so stopping can wait for them.
-  const assets = new Set<Promise<void>>()
+  // Wait for private questions and asset builds before removing their scratch files.
+  const background = new Set<Promise<void>>()
   const gameplayInFlight = () => [...inFlight.values()].filter((j) => j.kind !== "suggest").length
   const wakers = new Set<() => void>()
   let externalWake = false
@@ -716,6 +729,21 @@ export async function hostLoop(opts: {
       return false
     }
   }
+  const answerQuestion = async (job: HostJob) => {
+    let session: ReturnType<NonNullable<typeof opts.privateModel>> | undefined
+    let result: { answer: string } | { error: string }
+    try {
+      session = opts.privateModel?.()
+      if (!session) throw new Error("No private GM.")
+      result = { answer: await runQuestion(job, opts.store, session.llm) }
+    } catch {
+      // Provider exceptions may contain the prompt. Never send them to the table or the host UI.
+      result = { error: "The GM couldn’t answer this question." }
+    } finally {
+      session?.close()
+    }
+    await finish(job._id, result).catch(() => {})
+  }
   // Runs one gameplay job, beside others in parallel exploration, and reports it.
   const runGameplay = async (job: HostJob) => {
     let result: { suggestions?: ActionSuggestion[] } | { error: string }
@@ -797,9 +825,14 @@ export async function hostLoop(opts: {
       continue
     }
     lastWork = Date.now()
+    if (job.kind === "ask") {
+      const task = answerQuestion(job).finally(() => background.delete(task))
+      background.add(task)
+      continue
+    }
     if (job.kind === "paint" || job.kind === "figure") {
-      const task = (job.kind === "paint" ? paintHero(job) : runFigure(job)).finally(() => assets.delete(task))
-      assets.add(task)
+      const task = (job.kind === "paint" ? paintHero(job) : runFigure(job)).finally(() => background.delete(task))
+      background.add(task)
       continue
     }
     const activeJob = { _id: job._id, kind: job.kind, characterId: job.characterId }
@@ -828,6 +861,6 @@ export async function hostLoop(opts: {
   // Stopping: the jobs still running finish their writes first, and a paint or figure build, told to stop by the same
   // signal, winds down before the caller removes the scratch folder it works in.
   await Promise.allSettled([...inFlight.values()].map((j) => j.done))
-  await Promise.allSettled([...assets])
+  await Promise.allSettled([...background])
   worker = transition({ phase: "stopping" })
 }

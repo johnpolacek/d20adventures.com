@@ -18,6 +18,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
       op?: string
       jobId?: string
       error?: string
+      answer?: unknown
       suggestions?: unknown
       arrival?: unknown
       heroConcept?: unknown
@@ -96,6 +97,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ adv
         jobId: body.jobId as Id<"gmJobs">,
         userId: device.userId,
         error: body.error?.slice(0, 500),
+        answer: typeof body.answer === "string" ? body.answer.trim().slice(0, 1800) : undefined,
         suggestions,
         ...(arrival ? { arrival } : {}),
         ...(art ? { art } : {}),

@@ -1,3 +1,6 @@
+import { questionSchema, type Question } from "@d20/gm-core/ask"
+import { askingHero } from "@d20/gm-core/services/ask-gm"
+import type { TurnRecord as AskTurn } from "@d20/gm-core"
 import { openingEncounter } from "@d20/gm-core/wiki-adventures/active-encounter"
 import type { Store } from "@d20/gm-core"
 import { assertGearControl } from "@d20/gm-core/access"
@@ -658,6 +661,8 @@ export type HostedAction =
   | { turnId: string; kind: "continue" }
   // A player's answer to a reaction offered to their hero in the middle of an NPC's turn.
   | { turnId: string; kind: "react"; characterId: string; take: boolean }
+  // A private question leaves the hero’s action draft and turn alone.
+  | { turnId: string; kind: "ask"; characterId: string; request: Question }
   // Replies the host's GM offers for the player's hero. It changes nothing in the game.
   | { turnId: string; kind: "suggest"; characterId: string }
   | { turnId: string; kind: "nameParty"; name: string }
@@ -752,6 +757,12 @@ export async function queueAction(adventure: Doc<"adventures">, userId: string, 
   const base = { secret: serverSecret(), adventureId: adventure._id, turnId: turn._id, userId }
   if (action.kind === "continue") return convex.mutation(api.hosting.queueJob, { ...base, kind: "continue" })
   assertPlayerCharacterControl(userId, turn, action.characterId)
+  if (action.kind === "ask") {
+    const request = questionSchema.safeParse(action.request)
+    if (!request.success) throw new HostError(400, "Ask a question of up to 600 characters.")
+    askingHero(adventure, turn as AskTurn, action.characterId, userId)
+    return convex.mutation(api.hosting.queueJob, { ...base, kind: "ask", characterId: action.characterId, text: JSON.stringify(request.data) })
+  }
   if (action.kind === "suggest") return convex.mutation(api.hosting.queueJob, { ...base, kind: "suggest", characterId: action.characterId })
   if (action.kind === "skip") return convex.mutation(api.hosting.queueJob, { ...base, kind: "skip", characterId: action.characterId })
   if (action.kind === "react") {

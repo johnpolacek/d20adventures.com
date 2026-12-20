@@ -250,7 +250,7 @@ export default defineSchema({
     // A react job is a player's answer to a reaction offered to their hero, `take` or not, and plays the turn on.
     // A heroIdea job asks the host's GM to generate a starting name and background for a new character in the lobby, or,
     // where its text holds a `story` request, to write the story of one whose rules are made.
-    kind: v.union(v.literal("reply"), v.literal("roll"), v.literal("continue"), v.literal("suggest"), v.literal("skip"), v.literal("arrival"), v.literal("paint"), v.literal("figure"), v.literal("react"), v.literal("heroIdea")),
+    kind: v.union(v.literal("reply"), v.literal("roll"), v.literal("continue"), v.literal("suggest"), v.literal("ask"), v.literal("skip"), v.literal("arrival"), v.literal("paint"), v.literal("figure"), v.literal("react"), v.literal("heroIdea")),
     // Who asked, and for which character. Continue jobs have no character.
     userId: v.string(),
     characterId: v.optional(v.string()),
@@ -269,6 +269,8 @@ export default defineSchema({
     // The d20 set aside when the player spent their hero's Heroic Inspiration on the throw.
     rerolled: v.optional(v.number()),
     take: v.optional(v.boolean()),
+    // An ask carries bounded JSON in text until completion. Its answer is returned only to userId.
+    answer: v.optional(v.string()),
     suggestions: v.optional(v.array(v.object({ label: v.string(), text: v.string() }))),
     heroConcept: v.optional(v.object({ name: v.string(), gender: v.optional(v.string()), background: v.string(), hook: v.optional(v.string()) })),
     heroStory: v.optional(v.object({ appearance: v.string(), personality: v.string(), background: v.string(), motivation: v.string(), behavior: v.string() })),
@@ -295,6 +297,7 @@ export default defineSchema({
     heartbeatAt: v.optional(v.number()),
     finishedAt: v.optional(v.number()),
   })
+    .index("by_private_answer", ["adventureId", "kind", "userId", "turnId"])
     .index("by_adventure_status", ["adventureId", "status"])
     .index("by_adventure", ["adventureId"]),
 

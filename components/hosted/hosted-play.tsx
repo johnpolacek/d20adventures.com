@@ -7,7 +7,7 @@ import { hostSeenOnline } from "@d20/gm-core/host/table"
 import { useQuery } from "convex/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { leaveHostedSeatAction, queueHostedAction, sendHostedChat } from "@/app/_actions/hosted"
-import { hostedArt, hostedSave, hostedWork, myHeroIds, useHostedSuggest } from "@/apps/desktop/src/hosted"
+import { hostedArt, hostedSave, hostedWork, myHeroIds, useHostedAsk, useHostedSuggest } from "@/apps/desktop/src/hosted"
 import { useScenes } from "@/apps/desktop/src/stage-data"
 import { StagePlay } from "@/apps/desktop/src/stage-play"
 import { Presence } from "@d20/ui/presence"
@@ -78,6 +78,7 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
             adventure: table.adventure as State["adventure"],
             turn: table.turn as State["turn"],
             turns: table.turns as State["turns"],
+            answers: table.answers,
             jobs: table.jobs as State["jobs"],
             chat: table.chat,
             userId: table.userId,
@@ -141,6 +142,7 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
     }
   }
   // The replies come with the table, once the host's GM has written them.
+  const ask = useHostedAsk(state, (turnId, characterId, request) => queueHostedAction({ turnId, kind: "ask", characterId, request }))
   const suggest = useHostedSuggest(state, (turnId, characterId) => queueHostedAction({ turnId, kind: "suggest", characterId }))
   const onError = useCallback((message: string) => setError(message), [])
   const save = state ? hostedSave(state) : null
@@ -226,6 +228,7 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
       }
       onReply={readOnly ? async () => false : (turnId, characterId, text, target) => act({ turnId: turnId as Id<"turns">, kind: "reply", characterId, text, ...(target ? { target } : {}) })}
       onSkip={readOnly ? undefined : (turnId, characterId) => act({ turnId: turnId as Id<"turns">, kind: "skip", characterId })}
+      onAsk={observing ? undefined : ask}
       onSuggest={readOnly ? undefined : suggest}
       onRoll={readOnly ? async () => false : (turnId, characterId, result, second, rerolled) => act({ turnId: turnId as Id<"turns">, kind: "roll", characterId, result, second, rerolled })}
       onContinue={readOnly ? undefined : (turnId) => void act({ turnId: turnId as Id<"turns">, kind: "continue" })}

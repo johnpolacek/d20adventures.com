@@ -115,6 +115,19 @@ export const summarize = (save: Save, archiveId?: number, playedAt?: number): Sa
   }
 }
 
+// Read-only helpers must not create tables, migrate archives, acquire a game lock or write a checkpoint.
+export function readSave(path: string): Save | null {
+  const db = new DatabaseSync(path, { readOnly: true })
+  try {
+    const row = db.prepare("SELECT json FROM save WHERE id=1").get() as { json: string } | undefined
+    const save = row ? JSON.parse(row.json) as Save : null
+    if (save && save.version !== 1) throw new Error("This save needs a newer version of D20 Adventures.")
+    return save
+  } finally {
+    db.close()
+  }
+}
+
 /** SQLite writes commit each milestone, including the natural die before inference. */
 export class LocalStore implements Store, Roster {
   db: DatabaseSync

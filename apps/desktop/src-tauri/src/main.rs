@@ -350,7 +350,7 @@ async fn suggest_command(app: tauri::AppHandle, command: Value) -> Result<Value,
         .get("kind")
         .and_then(Value::as_str)
         .unwrap_or_default();
-    if kind != "suggest" {
+    if kind != "suggest" && kind != "ask" {
         return Err("Unknown suggestion request.".into());
     }
     run_runtime(&app, &command).await

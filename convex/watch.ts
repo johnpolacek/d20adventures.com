@@ -4,7 +4,7 @@ import { filterVotesForViewer, publicSuggestionsForViewer } from "../packages/gm
 import { filterTableForViewer, filterTurnForViewer, viewerScope } from "../packages/gm-core/src/host/private-view"
 import { TABLE_CHAT_LINES, tableChatLine } from "../packages/gm-core/src/host/table"
 import { mutation, type QueryCtx, query } from "./_generated/server"
-import { recentJobsOf, recentVotesOf, touchHostPresence } from "./hosting"
+import { answersOf, recentJobsOf, recentVotesOf, touchHostPresence } from "./hosting"
 import { serverMutation } from "./serverSecret"
 
 // A player's browser watches its game live: the current turn of a game the site's GM runs (`turn`, or `siteTable` for its stage), or the whole table
@@ -125,6 +125,7 @@ export const hostedTable = query({
       adventure: filtered.adventure,
       turn: filtered.turn,
       turns,
+      answers: found.admin ? [] : await answersOf(ctx, adventure._id, userId),
       jobs: filtered.jobs ?? [],
       votes: filterVotesForViewer(rawVotes, filtered.viewer, rawTurn),
       publicSuggestions: publicSuggestionsForViewer(adventure, rawTurn, rawJobs, filtered.viewer),

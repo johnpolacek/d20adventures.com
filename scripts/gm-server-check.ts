@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs"
 import vm from "node:vm"
 import { transformSync } from "esbuild"
 import { z } from "zod"
+import { assertPlayerCharacterControl } from "../packages/gm-core/src/access"
+import { askGM } from "../packages/gm-core/src/services/ask-gm"
 import { composeSystemPrompt } from "../lib/ai/style"
 import { runSiteContinue, trackServerLlmErrors } from "../lib/gm-server/site-continue"
 import { sanitizeUserVisibleProse } from "../lib/utils/narrative-utils"
@@ -85,7 +87,7 @@ async function main() {
     assert.equal(this, billing.serverBilling, "billing adapter lost its receiver")
     return chargeUsage(...args)
   }
-  const adapter = load(
+  const llm = load(
     "lib/gm-server/llm.ts",
     {
       "@clerk/nextjs/server": { auth: async () => ({ userId: "test-user" }) },
@@ -97,7 +99,8 @@ async function main() {
       "./budget": budget,
     },
     delays
-  ).createServerLlm()
+  )
+  const adapter = llm.createServerLlm()
   const args = { prompt: "test", system: "extra rule", schema: z.object({ text: z.string(), characterId: z.string() }) }
   responses = [{ output: { text: "**Bold**", characterId: "literal-key" }, usage: { totalTokens: 17 } }]
   const result = await adapter.generateObject(args)
@@ -155,6 +158,53 @@ async function main() {
   ledger.sponsorRemainingUsd = 2
   responses = [{ text: "Sponsored.", output: { text: "Sponsored.", characterId: "pc" }, usage: { totalTokens: 5 } }]
   assert.equal((await adapter.generateText(args)).text, "Sponsored.")
+
+  // Exercise the demo server action with the real read-only service and budget adapter.
+  let viewer: string | null = null
+  const adventure = { status: "active", currentTurnId: "turn", host: false }
+  const turn = {
+    _id: "turn",
+    mode: "combat",
+    characters: [{ id: "pc", userId: "test-user", type: "pc", hitPoints: 12, healthPercent: 100, initiative: 20 }],
+    story: [{ kind: "narration", by: { step: "intro" }, text: "A rope hangs from the rail." }],
+  }
+  const { askSiteGM } = load(
+    "app/_actions/site-play.ts",
+    {
+      "@clerk/nextjs/server": { auth: async () => ({ userId: viewer }) },
+      "@d20/gm-core/services/ask-gm": { askGM },
+      "@/lib/adventure-access": { assertPlayerCharacterControl, assertAdventureAccessByTurn: async () => ({ adventure, turn }) },
+      "@/lib/gm-server/llm": llm,
+      "@d20/gm-core/sheet/encounter-mode": {},
+      "@d20/gm-core/services/ai-pc-turn-service": {},
+      "@d20/gm-core/story/turn": {},
+      "@/apps/desktop/runtime/characters": {},
+      "@/lib/gm-server/store": {},
+      "@/lib/gm-server/core": {},
+      "@/lib/gm-server/site-continue": {},
+      "@/lib/wiki-adventures/local-runtime": {},
+    },
+    delays
+  )
+  const beforeAsk = structuredClone(turn)
+  const requestCount = requests.length
+  const ask = () => askSiteGM("turn", "pc", { question: "Could I climb aboard?", history: [] })
+  await assert.rejects(ask(), /Unauthorized/)
+  viewer = "another-user"
+  await assert.rejects(ask(), /not authorized/)
+  viewer = "test-user"
+  adventure.host = true
+  await assert.rejects(ask(), /host/)
+  adventure.host = false
+  assert.match(await askSiteGM("turn", "pc", { topic: "effects" }), /12 HP/)
+  assert.equal(requests.length, requestCount)
+  responses = [{ output: { advice: "Try the rope.", reference: "none", check: "none" }, usage: { totalTokens: 8 } }]
+  assert.equal(await ask(), "Try the rope.")
+  assert.equal(charges.at(-1).tokensUsed, 8)
+  responses = [new Error("private provider diagnostic")]
+  await assert.rejects(ask(), { message: "The GM couldn’t answer this question." })
+  assert.equal(requests.length, requestCount + 2)
+  assert.deepEqual(turn, beforeAsk)
 
   // DeepSeek V4.1 Flash pricing: uncached input + cached input + output.
   assert.equal(budget.costOf("deepseek/deepseek-v4.1-flash", { inputTokens: 1_000_000, outputTokens: 1_000_000 }), 0.73)

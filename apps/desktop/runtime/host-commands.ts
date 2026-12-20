@@ -1,3 +1,4 @@
+import { questionSchema } from "@d20/gm-core/ask"
 import type { AdventureRecord, TurnRecord } from "@d20/gm-core"
 import { filterTurnForViewer, viewerScope } from "@d20/gm-core/host/private-view"
 import type { SeatedAdventure } from "@d20/gm-core/host/seating"
@@ -172,6 +173,7 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("continue") }),
       // A player's answer to a reaction offered to their hero.
       z.object({ kind: z.literal("react"), characterId: id, take: z.boolean() }),
+      z.object({ kind: z.literal("ask"), characterId: id, request: questionSchema }),
       // Replies the host's GM offers for the hero's turn. They come back on the job, by the id returned here.
       z.object({ kind: z.literal("suggest"), characterId: id }),
       z.object({ kind: z.literal("nameParty"), name: partyNameSchema }),
@@ -225,6 +227,7 @@ export type HostedJob = {
 export type HostedState = {
   adventure: AdventureRecord & { status?: string; currentTurnId?: string; currentEncounterId?: string }
   turn: TurnRecord | null
+  answers?: { _id: string; status: string; answer?: string }[]
   jobs: HostedJob[]
   votes?: ConversationVote[]
   publicSuggestions?: Record<string, PublicSuggestionChip[]>

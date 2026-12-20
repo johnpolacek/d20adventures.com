@@ -580,6 +580,8 @@ export function filterJobsForViewer<J extends HostedJobLike>(
   viewer: ViewerScope,
   turn?: TurnLike | null
 ): J[] {
+  // Questions have their own authenticated return path, even for observers.
+  jobs = jobs.filter(job => job.kind !== "ask")
   if (viewer.observer) return [...jobs]
   const idx = buildStoryPrivacyIndex(turn?.story ?? [], viewer.mine)
   const out: J[] = []

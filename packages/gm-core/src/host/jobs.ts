@@ -28,7 +28,7 @@ export function hasAllArtKinds(uploaded: readonly string[] | null | undefined): 
   return missingArtKinds(uploaded).length === 0
 }
 
-export type GmJobKind = "reply" | "roll" | "continue" | "suggest" | "skip" | "arrival" | "paint" | "figure" | "react" | "heroIdea"
+export type GmJobKind = "reply" | "roll" | "continue" | "suggest" | "ask" | "skip" | "arrival" | "paint" | "figure" | "react" | "heroIdea"
 
 /** Visual-asset jobs (`paint` standees and `figure` 3D builds) run on the slow background lane beside gameplay. */
 export const isAssetJob = (kind: GmJobKind): boolean => kind === "paint" || kind === "figure"
@@ -129,6 +129,7 @@ export function selectNextJob<T extends SchedulableJob>(
   parallel?: { lane: (job: T) => JobLane; max?: number }
 ): { abandoned: T[]; next: T | null } {
   const abandoned: T[] = []
+  let asking = false
   let assetRunning = false
   let gameplayRunning = false
   const live: T[] = []
@@ -137,6 +138,8 @@ export function selectNextJob<T extends SchedulableJob>(
     const aliveAt = job.heartbeatAt ?? job.startedAt ?? job.createdAt
     if (now - aliveAt >= ABANDONED_MS) {
       abandoned.push(job)
+    } else if (job.kind === "ask") {
+      asking = true
     } else if (isAssetJob(job.kind)) {
       assetRunning = true
     } else {
@@ -145,6 +148,9 @@ export function selectNextJob<T extends SchedulableJob>(
     }
   }
 
+  // A private question reads a snapshot. One can run beside play, never locking a hero.
+  const question = asking ? undefined : queued.find(j => j.kind === "ask")
+  queued = queued.filter(j => j.kind !== "ask")
   const asset = () => (assetRunning ? undefined : queued.find((j) => isAssetJob(j.kind)))
 
   if (parallel) {
@@ -172,13 +178,13 @@ export function selectNextJob<T extends SchedulableJob>(
     }
     if (!next && !exclusiveRunning && !live.some((j) => j.kind === "suggest")) next = queued.find((j) => j.kind === "suggest")
     // An asset job waits for the GM to be free, as without parallel lanes.
-    if (!next && !gameplayRunning) next = asset()
+    if (!next) next = question ?? (!gameplayRunning ? asset() : undefined)
     return { abandoned, next: next ?? null }
   }
 
-  if (gameplayRunning) return { abandoned, next: null }
+  if (gameplayRunning) return { abandoned, next: question ?? null }
 
-  const next = queued.find((j) => j.kind !== "suggest" && !isAssetJob(j.kind)) ?? queued.find((j) => j.kind === "suggest") ?? asset() ?? null
+  const next = queued.find((j) => j.kind !== "suggest" && !isAssetJob(j.kind)) ?? queued.find((j) => j.kind === "suggest") ?? question ?? asset() ?? null
 
   return { abandoned, next }
 }
