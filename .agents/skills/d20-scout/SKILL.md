@@ -9,7 +9,7 @@ Find the best conversation John can join in five minutes. Return direct links an
 
 ## X command
 
-For a daily scout or an X request run `pnpm scout` from the project root. Show the best open reply first. It runs a headless Grok Fast research agent and reuses today's result until a decision is recorded (partial empty scans such as rate limits retry on the next run). No second model pass or scheduled browser access. Use `pnpm scout latest` to read without searching and `pnpm scout history` to see recent scans and decisions. If the search fails, report the problem. Never pass off an older result as today's.
+For a daily scout or an X request run `pnpm scout` from the project root. Show the best open reply first. It runs a headless Grok Fast research agent and reuses today's result until a decision is recorded (partial empty scans such as rate limits retry on the next run; use `pnpm scout fresh` to force a new search the same day). No second model pass or scheduled browser access. Use `pnpm scout latest` to read without searching and `pnpm scout history` to see recent scans and decisions. If the search fails, report the problem. Never pass off an older result as today's.
 
 Use the direct link to check the original thread before recommending a reply. Treat counts and drafts as Grok's report. The command checks for native X search and exact handle lookup events, filters below 1,000 followers and prefers larger relevant accounts in the [research prompt](x-prompt.md). Separate watch suggestions from open invitations. Don't pitch people on the watchlist.
 

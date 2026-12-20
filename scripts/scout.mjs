@@ -53,26 +53,33 @@ export function parseRun(raw, events, now) {
   const data = JSON.parse(answer.slice(start, answer.lastIndexOf("}") + 1))
   const { ids, handles } = exclusions(events, now)
   const leads = []
+  const dropped = []
+  const drop = (url, reason) => dropped.push({ url: typeof url === "string" ? url : "", reason })
   for (const item of data.leads) {
     const { kind, url, followers, likes, replies } = item
     const match = post.exec(url)
-    if (!match || !["reply", "watch"].includes(kind)) continue
+    if (!match || !["reply", "watch"].includes(kind)) { drop(url, "invalid_url_or_kind"); continue }
     const [, name, id] = match
     const handle = name.toLowerCase()
-    if (ids.has(id) || handles.has(handle) || !profiles.has(handle)) continue
-    if (![followers, likes, replies].every(n => Number.isSafeInteger(n) && n >= 0) || followers < 1000) continue
+    if (ids.has(id)) { drop(url, "duplicate_post"); continue }
+    if (handles.has(handle)) { drop(url, "excluded_handle"); continue }
+    if (!profiles.has(handle)) { drop(url, "unverified_profile"); continue }
+    if (![followers, likes, replies].every(n => Number.isSafeInteger(n) && n >= 0) || followers < 1000) { drop(url, "low_followers_or_bad_counts"); continue }
     const created = Number(BigInt(id) >> 22n) + 1288834974657
     const reply = kind === "reply"
-    if (created > now || now - created > (reply ? 3 : 14) * day) continue
+    if (created > now || now - created > (reply ? 3 : 14) * day) { drop(url, "too_old_or_future"); continue }
     const why = clean(item.why)
     const draft = reply ? clean(item.draft) : ""
-    if (!why || (reply && (!draft || xLength(draft) >= 250))) continue
-    if (leads.filter(l => l.kind === kind).length >= (reply ? 5 : 3)) continue
+    if (!why || (reply && (!draft || xLength(draft) >= 250))) { drop(url, "bad_why_or_draft"); continue }
+    if (leads.filter(l => l.kind === kind).length >= (reply ? 5 : 3)) { drop(url, "over_cap"); continue }
     leads.push({ kind, name, url, created, followers, likes, replies, why, draft })
     handles.add(handle)
     ids.add(id)
   }
-  return { action: "scan", time: now, searches: queries.size, profiles: profiles.size, limits: clean(data.limits), leads }
+  return {
+    action: "scan", time: now, searches: queries.size, profiles: profiles.size, limits: clean(data.limits), leads,
+    ...(dropped.length ? { dropped } : {})
+  }
 }
 
 export function recentUpdates(now) {
@@ -218,8 +225,8 @@ function main([command = "run", link, ...note]) {
     if (!post.test(url)) throw Error("Use the original https://x.com/handle/status/id URL.")
     record({ time, action: command, url, note: clean(note.join(" ")) })
     console.log("Recorded locally", command, url)
-  } else if (command === "run" || command === "--scheduled") {
-    if (!scan || chicago(scan.time) !== chicago(time) || refreshPending(events) || partialEmpty(scan)) {
+  } else if (command === "run" || command === "fresh" || command === "--scheduled") {
+    if (command === "fresh" || !scan || chicago(scan.time) !== chicago(time) || refreshPending(events) || partialEmpty(scan)) {
       const lock = path.join(inbox, ".running")
       if (fs.existsSync(lock) && time - fs.statSync(lock).mtimeMs > 6 * 60000) fs.unlinkSync(lock)
       fs.writeFileSync(lock, "", { flag: "wx" })
@@ -230,7 +237,7 @@ function main([command = "run", link, ...note]) {
         fs.unlinkSync(lock)
       }
     }
-  } else if (command !== "latest") throw Error("pnpm scout [latest | history | done [NUMBER|URL] | replied URL | skipped URL]")
+  } else if (command !== "latest") throw Error("pnpm scout [latest | history | fresh | done [NUMBER|URL] | replied URL | skipped URL]")
   if (!scan) return console.log("No X brief yet.")
   const text = brief(scan, events, Date.now())
   fs.writeFileSync(path.join(inbox, "latest.md"), text, { mode: 0o600 })

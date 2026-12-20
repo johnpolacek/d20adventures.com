@@ -30,6 +30,10 @@ test("requires real calls and exact profiles, counts, fresh URLs and one pick pe
   const scan = parseRun(log([...bad.map(fields => ({ ...lead, ...fields })), lead, lead]), [], now)
   assert.equal(scan.leads.length, 1)
   assert.equal(scan.leads[0].url, lead.url)
+  assert.deepEqual(scan.dropped.map(d => d.reason), [
+    "low_followers_or_bad_counts", "low_followers_or_bad_counts", "unverified_profile",
+    "too_old_or_future", "too_old_or_future", "invalid_url_or_kind", "bad_why_or_draft", "duplicate_post"
+  ])
   assert.match(brief(scan, [], now), /Answer/)
   assert.doesNotMatch(brief(scan, [], now + day * 3), /Answer/)
 })
@@ -82,6 +86,7 @@ test("caps leads at five replies and three watch accounts", () => {
   const scan = parseRun(log(items, names.map(n => n.toLowerCase())), [], now)
   assert.equal(scan.leads.filter(l => l.kind === "reply").length, 5)
   assert.equal(scan.leads.filter(l => l.kind === "watch").length, 3)
+  assert.deepEqual(scan.dropped.map(d => d.reason), ["over_cap", "over_cap"])
 })
 
 test("done closes one pick and triggers exactly one fresh search, even on the same day", t => {
@@ -142,4 +147,7 @@ test("done closes one pick and triggers exactly one fresh search, even on the sa
   assert.equal(history(), 8)
   scout()
   assert.equal(history(), 8)
+  // Fresh forces a new scan even when today's full empty scan is cached.
+  scout("fresh")
+  assert.equal(history(), 9)
 })
