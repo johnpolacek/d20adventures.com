@@ -9,21 +9,21 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 295,
+    "totalEvaluatedItems": 296,
     "byStatus": {
       "adopted": 80,
       "partially_adopted": 45,
       "superseded": 8,
       "trialed": 4,
       "parked": 32,
-      "rejected": 110,
+      "rejected": 111,
       "reference_only": 16
     },
     "byCategory": {
       "3d-generation": 21,
       "3d-rigging-motion": 41,
       "3d-mesh-retopo-uv": 23,
-      "3d-blender-authoring": 32,
+      "3d-blender-authoring": 33,
       "3d-rendering-vfx-stage": 29,
       "3d-trees-terrain-assets": 18,
       "ai-models-llms": 17,
@@ -6400,6 +6400,55 @@
       "credit": {
         "author": "openscad",
         "handle": null,
+        "discoveredVia": null,
+        "attribution": null,
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "polymour",
+      "name": "Polymour",
+      "aliases": [
+        "xirtus/polymour",
+        "polymour-mcp",
+        "sex-3d",
+        "polyamour"
+      ],
+      "category": "3d-blender-authoring",
+      "kind": "tool",
+      "url": "https://github.com/xirtus/polymour",
+      "repo": "xirtus/polymour",
+      "license": "GPL-3.0-only",
+      "cost": "Free",
+      "status": "rejected",
+      "firstEvaluated": "2026-12-20",
+      "lastEvaluated": "2026-12-20",
+      "summary": "Pure-Rust 3D suite and native stdio MCP server (sex-3d / polymour-mcp, v0.1.0, mirrored from Xaebia/sexos) bundling half-edge modeling, CAD sketching, Voronoi fracture, quad remeshing, UV baking, and wgpu path tracing.",
+      "verdict": "Rejected: despite a lightweight macOS arm64 Rust binary (~4.2 MB) and Metal wgpu path-traced previews, its core glTF I/O only supports a single PNG baseColorTexture (no metallicRoughness/normal/occlusion textures, animations, WebP, Meshopt, or KTX2), its Blender 4.2 .blend writer is explicitly unverified against real Blender (while D20 runs Blender 5.3 + wear-library.blend), its quad_remesh uses a coarse <=64^3 global-grid Surface Nets pass and uv_pro only bakes per-vertex maps (no high-to-low cage or Cycles wear baking), the GUI app cannot build from this mirror (missing SexOS workspace crates), and GPL-3.0-only prevents selective code borrowing. Stock headless Blender 5.3 + Baku 0.7.2 + Blender Lab MCP + gltf-transform/meshoptimizer/xatlas already cover D20's hero-prop and character pipelines cleanly.",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "rust",
+        "blender-alternative",
+        "mcp",
+        "wgpu",
+        "cad",
+        "retopology",
+        "gpl"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-20",
+          "sessionId": "7797deeb-b3bc-41a1-8f30-7a331a96017e",
+          "title": "Evaluate xirtus/polymour"
+        }
+      ],
+      "credit": {
+        "author": "Andreas Xirtus",
+        "handle": "@andreasxirtus",
         "discoveredVia": null,
         "attribution": null,
         "updateCredit": "not_applicable",
