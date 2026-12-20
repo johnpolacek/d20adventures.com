@@ -1,7 +1,7 @@
 {
   "$schema": "./evaluations.schema.json",
   "version": 1,
-  "updatedAt": "2026-12-19",
+  "updatedAt": "2026-12-20",
   "description": "Comprehensive catalog of external tools, libraries, models, services, MCP servers, skills, and asset packs evaluated for D20 Adventures across Antigravity, Claude Code, Codex sessions, and repository records.",
   "coverage": {
     "antigravitySessionsScanned": 774,
@@ -9,13 +9,13 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 293,
+    "totalEvaluatedItems": 294,
     "byStatus": {
       "adopted": 80,
       "partially_adopted": 45,
       "superseded": 8,
       "trialed": 4,
-      "parked": 31,
+      "parked": 32,
       "rejected": 109,
       "reference_only": 16
     },
@@ -24,7 +24,7 @@
       "3d-rigging-motion": 40,
       "3d-mesh-retopo-uv": 23,
       "3d-blender-authoring": 32,
-      "3d-rendering-vfx-stage": 28,
+      "3d-rendering-vfx-stage": 29,
       "3d-trees-terrain-assets": 18,
       "ai-models-llms": 17,
       "ai-image-generation": 8,
@@ -7537,6 +7537,50 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "openember",
+      "name": "OpenEmber",
+      "aliases": [
+        "opencodepers/openember"
+      ],
+      "category": "3d-rendering-vfx-stage",
+      "kind": "tool",
+      "url": "https://github.com/opencodepers/openember",
+      "repo": "opencodepers/openember",
+      "license": "MIT",
+      "cost": "Free, local GPU rendering",
+      "status": "parked",
+      "firstEvaluated": "2026-12-20",
+      "lastEvaluated": "2026-12-20",
+      "summary": "Rust and wgpu fire and smoke simulator with a macOS arm64 build, Metal support and a CLI that exports PNG sprite sheets with JSON frame data.",
+      "verdict": "Revisit for the powder blast in plans/kordavos-catacombs.md. The room change adds rubble. A short baked dust plume could show the blast traveling toward the stair. Keep Stage's procedural smoke and fireballs for routine use. The upstream 16-frame plume_4x4_150 sample is fully opaque and takes 9 MiB decoded as RGBA8 before mipmaps. Test a smaller sheet with a separate matte against Stage particles from multiple camera angles before adding playback code. Save the .ember source and export settings locally. Ship only the result. Performance on the 8 GB M3 is unverified.",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "stage",
+        "fire",
+        "smoke",
+        "flipbook",
+        "vfx"
+      ],
+      "sources": [
+        {
+          "cli": "codex",
+          "date": "2026-12-20",
+          "sessionId": "01a294d6-d79d-7a93-af2e-e247dd395c93",
+          "title": "OpenEmber v0.24.0 for baked Stage effects"
+        }
+      ],
+      "credit": {
+        "author": "The OpenEmber authors (opencodepers)",
+        "handle": "@CudicGames",
+        "discoveredVia": null,
+        "attribution": "Copyright (c) 2026 The OpenEmber authors. Include the MIT license notice if distributing the software or substantial portions of it.",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
