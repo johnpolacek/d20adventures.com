@@ -26,6 +26,7 @@ import { DEFAULT_IDLE_PACE, isIdleClip } from "@d20/stage/figures/idle"
 import { rigFor, type Rig } from "@d20/stage/figures/ik"
 import { PoseTuner, type PoseRoom } from "./pose-tuner"
 import { Button } from "@d20/ui/button"
+import { gsap, prefersReducedMotion } from "@d20/ui/motion"
 import { ArrowLeft, Expand, Layers, Shrink, X } from "@d20/ui/pen-icons"
 import { type CSSProperties, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useHairShading } from "./hair-shading"
@@ -1788,6 +1789,45 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
   useLayoutEffect(() => {
     if (roomy()) setControlsOpen(true)
   }, [])
+  // Panels are set down under the scene and lifted away again: each rises in, then its rows land in order.
+  // Hiding plays the exit first and only then lets the CSS hide them.
+  const stageRef = useRef<HTMLDivElement>(null)
+  const hiding = useRef(false)
+  const panelsShown = () => [...(stageRef.current?.querySelectorAll<HTMLElement>(".up-lib-panel") ?? [])]
+  const hideControls = useCallback(() => {
+    const panels = panelsShown()
+    if (!panels.length || prefersReducedMotion()) return setControlsOpen(false)
+    if (hiding.current) return
+    hiding.current = true
+    gsap.killTweensOf(panels)
+    gsap.to(panels, {
+      y: 14,
+      autoAlpha: 0,
+      duration: 0.22,
+      ease: "power2.in",
+      stagger: 0.03,
+      onComplete: () => {
+        hiding.current = false
+        setControlsOpen(false)
+        gsap.set(panels, { clearProps: "transform,opacity,visibility" })
+      },
+    })
+  }, [])
+  const isOpen = !!open
+  useLayoutEffect(() => {
+    if (!controlsOpen || !isOpen || prefersReducedMotion()) return
+    const panels = panelsShown()
+    if (!panels.length) return
+    const rows = panels.flatMap((panel) => [...panel.querySelectorAll<HTMLElement>(":scope > *")])
+    const settle = { clearProps: "transform,opacity,visibility" }
+    const timeline = gsap
+      .timeline({ defaults: { ease: "power3.out" } })
+      .from(panels, { y: 18, autoAlpha: 0, duration: 0.45, stagger: 0.05, ...settle })
+      .from(rows, { y: 10, autoAlpha: 0, duration: 0.35, stagger: 0.025, ...settle }, 0.1)
+    return () => {
+      timeline.progress(1).kill()
+    }
+  }, [controlsOpen, isOpen])
   // Full-screen expansion on desktop hides the site header and library bar too (compact phones are always full-viewport).
   const [expanded, setExpanded] = useState(false)
   const view = (o: NonNullable<typeof open>) => {
@@ -1855,13 +1895,13 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return
       if (bare) setBare(false)
-      else if (controlsOpen && !roomy()) setControlsOpen(false)
+      else if (controlsOpen && !roomy()) hideControls()
       else if (expanded) setExpanded(false)
       else close()
     }
     window.addEventListener("keydown", key)
     return () => window.removeEventListener("keydown", key)
-  }, [open, bare, controlsOpen, expanded, close])
+  }, [open, bare, controlsOpen, expanded, close, hideControls])
 
   useEffect(() => {
     if (open || tab === "weapons" || tab === "equipment") return
@@ -1983,7 +2023,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
   return (
     <Config.Provider value={provided}>
       <div className="up-lib min-h-screen" style={top !== undefined ? ({ "--up-lib-top": `${top}px` } as CSSProperties) : undefined}>
-        <div className={open ? openClasses : "contents"}>
+        <div className={open ? openClasses : "contents"} ref={stageRef}>
           <div className={`up-lib-bar ${open ? "shrink-0" : "is-sticky"}`}>
             <div className="up-desk space-y-2">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:gap-x-6">
@@ -2084,6 +2124,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                   home={config.home}
                   params={asked}
                   attack={!!open.effect.weapon || attackSpellIds.includes(open.effect.spell ?? "")}
+                  onHide={hideControls}
                 />
               ) : "effect" in open ? (
                 <EffectsRoom
@@ -2127,7 +2168,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                     className={`up-lib-float-btn${controlsOpen ? " is-on" : ""}`}
                     aria-expanded={controlsOpen}
                     aria-label={controlsOpen ? "Hide controls" : "Show controls"}
-                    onClick={() => setControlsOpen((v) => !v)}
+                    onClick={() => (controlsOpen ? hideControls() : setControlsOpen(true))}
                   >
                     {controlsOpen ? <X className="size-3.5 shrink-0" /> : <Layers className="size-3.5 shrink-0" />}
                     <span>Controls{"character" in open && versionsOf(open.character).length > 1 ? ` · ${versionsOf(open.character).length} versions` : ""}</span>

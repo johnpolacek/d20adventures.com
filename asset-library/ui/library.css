@@ -612,6 +612,26 @@ body:has(.up-lib-open:is(.is-bare, .is-expanded)) [data-site-header] {
   border-radius: 0;
   background: var(--up-bg);
 }
+.up-lib-panel.up-combat-dock {
+  position: relative;
+}
+.up-combat-close {
+  position: absolute;
+  top: 8px;
+  right: max(10px, env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--up-line-strong);
+  border-radius: 999px;
+  background: var(--up-bg);
+  color: var(--up-strong);
+  cursor: pointer;
+}
+.up-combat-close:hover {
+  background: var(--up-slot);
+}
 .up-combat-dock > div {
   display: flex;
   align-items: center;
