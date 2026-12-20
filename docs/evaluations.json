@@ -16272,9 +16272,9 @@
       "cost": "Free",
       "status": "partially_adopted",
       "firstEvaluated": "2026-11-27",
-      "lastEvaluated": "2026-12-19",
-      "summary": "3D asset QA toolkit and reference repo by Scenario covering skin-weight and joint-pinch checks.",
-      "verdict": "Declined Scenario's paid MCP skills (redundant with direct fal.ai calls and adds vendor/licensing overhead), and instead adapted the MIT Blender rigging QA helpers directly into asset-library/pipeline/weightcheck.ts (unweighted verts, 4-bone drop, arm/leg weight leaks) and pinch.ts (joint collapse detection).",
+      "lastEvaluated": "2026-12-20",
+      "summary": "Agent skills repo by Scenario combining paid Scenario MCP media skills with 15 MIT-licensed Blender 5.2 expert skills (bx_*.py toolkits and references).",
+      "verdict": "Declined Scenario's paid MCP skills (redundant with direct fal.ai/Hi3D calls and adds vendor/licensing overhead) and declined installing the 15-skill Blender pack wholesale (assumes Scenario Blender Plugin MCP and conflicts with D20's prop_kit.py + Blender Lab + Baku workflow). Already adapted MIT rigging QA helpers into asset-library/pipeline/weightcheck.ts and pinch.ts. Fresh 2026-12-20 deep dive across all 15 MIT Blender skills identified four high-value selective-borrow targets (without installing skills): (1) scenario-blender-rigging bx_rig.py robust_weights (SIGGRAPH Asia 2023 weight inpainting) + garment_depth (posed penetration delta) for Milestone 8 wearable equipment, apply_pose_as_rest (preserves shape keys in Blender 5.x) + shape_report/split_shape_lr for Milestones 4/7/9; (2) scenario-blender-uv-baking bx_uvbake.py bake_sanity (normal/AO pixel QA), uv_qa (texel density px/m, angle stretch, pixel gap, sharp-not-seam), and res/128 packing margin for asset-library/props/prop_kit.py; (3) scenario-blender-export bx_export.py boundary seam-weld before LOD1 Decimate + glb_summary/round_trip checks for prop_kit.py; (4) scenario-blender-texturing-shading bx_materials.py PBR value_report math run directly on prop_kit.py's baked NumPy maps. Narrow reference-only value in expert (bpy-reliability.md, inward-face check, culling=True review), hard-surface (clamp_probe/shading_audit), retopology (triangulate_twisted/carve_rings), and geometry-nodes (check/world_bbox). Clean skips: animation (covered by clipcheck/legcheck/armcheck/gait), sculpting (Hi3D + face.py/hand_sculpt.py), hair (hair.ts mesh-2-hair attributes), lighting-rendering (Three.js Stage), blockout (Scenario video pass), previs-storyboard (Stage Director), and grease-pencil (2D).",
       "adoptedParts": [
         "Weight QA audit adapted from scenario-blender-rigging weight_report into asset-library/pipeline/weightcheck.ts",
         "Joint pinch/collapse ring audit adapted from deformation_report into asset-library/pipeline/pinch.ts"
@@ -16293,7 +16293,10 @@
         "skin-weights",
         "pinch-check",
         "3d-qa",
-        "rigging"
+        "rigging",
+        "blender",
+        "uv-baking",
+        "gltf-export"
       ],
       "sources": [
         {
@@ -16307,6 +16310,12 @@
           "date": "2026-12-03",
           "sessionId": "a46a753f-19c9-4cbe-98d4-6663ff72327b",
           "title": "3D asset pipeline ledger page"
+        },
+        {
+          "cli": "antigravity",
+          "date": "2026-12-20",
+          "sessionId": "15d0cdec-1ac9-4fac-8950-a9230b7af74e",
+          "title": "Deep dive on scenario-labs/skills Blender DCC skills"
         },
         {
           "doc": "app/assets/page.tsx"
