@@ -29,9 +29,13 @@ import {
   resolveChosenCast,
   shapedCast,
 } from "../sheet/class-rules"
-import { cannotMove, saveFailedBy } from "../sheet/conditions"
+import { cannotMove, saveFailedBy, withCondition } from "../sheet/conditions"
 import { costWhenCountered, reactionsToCast } from "../sheet/counterspell"
 import { afterHarm, thrownDeathSave } from "../sheet/death"
+import { resolveFall } from "../sheet/falling"
+import { settleFlight } from "../sheet/flight"
+import { normalizeHazardState } from "../sheet/hazards-state"
+import { upsertWorldObject } from "../sheet/world-objects"
 import { featureResolver, inspirationHelps, inspiredCheck } from "../sheet/features"
 import { applyStakes } from "../sheet/harm"
 import { hidingAfterRoll, noticeBeats } from "../sheet/hiding"
@@ -59,7 +63,7 @@ import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import { d20sFor, rollD20, rollDie } from "../utils/game-utils"
 import { CONTINUITY_RULE, FAILED_ROLL_RULE, KNOWLEDGE_RULE } from "../utils/narrative-utils"
-import { hasFled, isDead, isDown } from "../utils/turn-actors"
+import { hasFled, isDead, isDown, isHumanOwnedSummon, takesTurn } from "../utils/turn-actors"
 import { DEATH_SAVE, isAttackRoll, isCastRoll, isDeathSaveRoll, isFeatureRoll, type RequiredRoll } from "../validations/roll-requirement-schema"
 import { gmNotesWithRules } from "../wiki-adventures/player-safety"
 import { heroMove, heroMoveAfter } from "./hero-move"
@@ -105,10 +109,17 @@ export function buildRollOutcomePrompt(args: {
   standing?: string
   // Settled acts, weapons/objects in hand, and escalations in this scene (../story/scene-state).
   sceneState?: string
+  // Tail of the immediately preceding round on the same set, so roll narration never contradicts recent events.
+  previousRound?: string
+  // Living NPCs who still have their own upcoming turn to act/speak this round; leave their dialogue to their turn.
+  upcomingNpcs?: string[]
+  // True when the roll itself resolves a direct social check (Persuasion, Deception, Intimidation, Performance).
+  isSocialCheck?: boolean
 }): string {
+  const deferDialogue = Boolean(args.upcomingNpcs?.length) && !args.isSocialCheck
   return `
 Context:
-${args.narrativeContext}
+${args.previousRound ? `Previous Round (same scene, for continuity):\n${args.previousRound}\n\n` : ""}${args.narrativeContext}
 ${args.sceneState ? `\n${args.sceneState}\n` : ""}${args.ledger ? `\n${args.ledger}\n` : ""}
 Encounter Instructions:
 ${args.encounterInstructions}
@@ -143,8 +154,12 @@ ${
 }
 ${args.also?.length ? `\nThe game has also settled this, which holds as stated:\n${args.also.map((line) => `- ${line}`).join("\n")}\n` : ""}
   Guidelines:
-  - ALWAYS generate narrative if NPCs are present and the action relates to them (attacking, hiding from, avoiding, reacting to, interacting with, etc.). Actions that respond to NPC threats or presence should be narrated.
-  - Generate narrative for successful rolls that affect or respond to NPCs (e.g., successfully hiding from a monster, avoiding an attack, etc.).
+  - Narrate the immediate physical, sensory, or mechanical result of ${args.characterName}'s roll (what they perceive, accomplish, fail to conceal, or land, plus any immediate physical effect on the scene).
+  - ${
+    deferDialogue
+      ? `UPCOMING NPC TURNS THIS ROUND: ${args.upcomingNpcs!.join(", ")}. Do NOT put spoken dialogue ("line" beats), searches, threats, confrontations, or tactical decisions onto these NPCs inside this roll outcome — show at most a brief involuntary physical notice (a turned head, eyes narrowing, a hand tensing on a hilt) and leave their words, searches, and decisions for their own turns.`
+      : `Include a brief spoken NPC reaction ONLY when this roll directly resolves a social exchange or immediately requires an answer; otherwise prefer concise physical or environmental narration.`
+  }
   - Do not narrate speech or actions for player characters.
   - Return no beats only if the action is EXCLUSIVELY between player characters with no NPC involvement AND no environmental consequences.
   - Do not invent new objects, people, events, or details. Use only the encounter instructions/intro and established narrative. Someone or something the player's action names that is not established is not there. A position, state or fact the player's action assumes, such as where someone is, holds only if the story shows it. Tell the outcome against the scene as the story shows it.
@@ -153,7 +168,11 @@ ${args.also?.length ? `\nThe game has also settled this, which holds as stated:\
   - Only reference NPCs that are actually present (listed above).
   - ${KNOWLEDGE_RULE}
 
-Write the immediate outcome of the roll as beats: at most 2 short sentences of narration and action, 40 words in all. Say what the action did and where it leaves the characters. Do not describe the hero's action or its wind-up again, since the story has just told it, and do not describe again what the Context already describes. An NPC's spoken line is extra and brief (1 short sentence, around 20 words), and never one that NPC has already said in the Context, in the same or other words: Silas shouted \"Get her over the side, now!\" after one arrow and again after the next. Focus on how the NPC(s) react, perceive, or are affected by the action, or describe the environmental/atmospheric result of the successful roll. The hero's own attack already shows as an effect, so give effects only to what an NPC does.
+Write the immediate outcome of the roll as beats: at most 2 short sentences of narration and action, 40 words in all. Say what the action did and where it leaves the characters. Do not describe the hero's action or its wind-up again, since the story has just told it, and do not describe again what the Context already describes. ${
+    deferDialogue
+      ? `Leave spoken lines to each NPC's own turn: emit narration and brief physical action beats only (no "line" beats).`
+      : `An NPC's spoken line is optional and brief (1 short sentence, around 20 words), only when this roll directly calls for an immediate answer, and never one that NPC has already said in the Context, in the same or other words.`
+  } The hero's own attack already shows as an effect, so give effects only to what an NPC does.
 
 Write in third person PRESENT tense. Do not use semicolons. Never mention game mechanics, dice, or rules.
 
@@ -180,11 +199,12 @@ export function createAdventureRollResultService(ports: GmPorts) {
       characters: TurnCharacter[]
       adventureId: string
       order?: number
+      mode?: "exploration" | "combat"
       isFinalEncounter?: boolean
       sceneFacts?: SceneFact[]
     }
     // Consecutive turns of this encounter up to and including `turn`, for engine-derived scene state.
-    sceneTurns?: readonly { story: readonly StoryBeat[] }[]
+    sceneTurns?: readonly { story: readonly StoryBeat[]; characters?: readonly TurnCharacter[] }[]
     character: TurnCharacter & { rollRequired: RequiredRoll }
     characterId: string
     // The d20s the roller threw. Any the roll still needs are rolled here: two with Advantage or Disadvantage.
@@ -647,6 +667,117 @@ export function createAdventureRollResultService(ports: GmPorts) {
     })
     turnCharacters = held.characters
     rolls = [...rolls, ...held.saves.map((save) => concentrationBeat(by, save, storyNames(args.turn.characters)))]
+    // Airborne creatures knocked Prone, Incapacitated, 0 HP, or losing Concentration on Fly fall immediately (SRD 5.2.1).
+    const groundedFlight = settleFlight({
+      characters: turnCharacters as Parameters<typeof settleFlight>[0]["characters"],
+      floor,
+      roll: rollDie,
+      d20: rollD20,
+      rules,
+      ask: (offer) => ordered(turnCharacters.find((c) => c.id === offer.to)?.standingOrders, offer.id, offer.matters),
+      lighting: args.lighting,
+    })
+    if (groundedFlight.falls.length) {
+      turnCharacters = groundedFlight.characters as TurnCharacter[]
+      rolls = [
+        ...rolls,
+        ...groundedFlight.reactions.map((taken) => reactionBeat(by, taken)),
+        ...groundedFlight.facts.map((text): StoryBeat => ({ kind: "feature", by, character: args.characterId, name: "Fall", text })),
+      ]
+    }
+    // Risky traversal check resolution (authored link DC or GM-adjudicated creative traversal):
+    // - Success: executes traversal move and persists any approved environmental change (worldObject/surface).
+    // - Failure: preserves legitimate partial execution (attempted movement spent, optional Prone/Fall/Water consequence).
+    const traversalSpec = "check" in required ? required.traversal : undefined
+    const traversalFacts: string[] = [...groundedFlight.facts]
+    if (traversalSpec) {
+      if (numbers.success) {
+        if (traversalSpec.worldObject) {
+          nextWorldObjects = upsertWorldObject(nextWorldObjects, traversalSpec.worldObject)
+          worldObjectsChanged = true
+        }
+        if (traversalSpec.surface) {
+          const norm = normalizeHazardState(nextHazards)
+          nextHazards = {
+            ...norm,
+            surfaces: [...(norm.surfaces ?? []).filter((s) => s.id !== traversalSpec.surface!.id), traversalSpec.surface],
+          }
+          hazardsChanged = true
+        }
+        if (traversalSpec.fact) {
+          traversalFacts.push(traversalSpec.fact)
+          rolls = [...rolls, { kind: "feature", by, character: args.characterId, name: "Traversal", text: traversalSpec.fact }]
+        }
+        if (traversalSpec.move) {
+          const traversed = heroMove({
+            characters: turnCharacters,
+            moverId: args.characterId,
+            move: traversalSpec.move,
+            fight: traversalSpec.fight,
+            disengaged: traversalSpec.disengaged,
+            floor,
+            hazards: nextHazards,
+            encounterId: args.turn.encounterId,
+            by,
+            rules,
+            lighting: args.lighting,
+          })
+          turnCharacters = traversed.characters
+          rolls = [...rolls, ...traversed.beats]
+          traversalFacts.push(...traversed.facts)
+          if (traversed.hazards && JSON.stringify(traversed.hazards.surfaces ?? []) !== JSON.stringify(nextHazards?.surfaces ?? [])) {
+            nextHazards = traversed.hazards
+            hazardsChanged = true
+          }
+        }
+      } else {
+        // Failed risky traversal: spend attempted movement and apply legitimate onFail consequences (partial execution!).
+        const spentAttempt = traversalSpec.attemptFeet ?? Math.min(15, traversalSpec.move?.feet ?? 0)
+        if (spentAttempt > 0 && traversalSpec.fight !== false) {
+          turnCharacters = turnCharacters.map((c) =>
+            c.id === args.characterId
+              ? {
+                  ...c,
+                  ...(traversalSpec.entryAt && traversalSpec.onFail?.stopBefore !== false ? { position: traversalSpec.entryAt } : {}),
+                  movementUsed: (c.movementUsed ?? 0) + spentAttempt,
+                }
+              : c
+          )
+        }
+        const fail = traversalSpec.onFail
+        if (fail?.prone) {
+          turnCharacters = turnCharacters.map((c) =>
+            c.id === args.characterId ? withCondition(c, { id: "prone", span: "turn" }, { present: turnCharacters }).character : c
+          )
+          const note = `${args.character.name} fails the check for ${traversalSpec.label} and falls Prone.`
+          traversalFacts.push(note)
+          rolls = [...rolls, { kind: "feature", by, character: args.characterId, name: "Prone", text: note }]
+        }
+        if (fail?.fallFeet && fail.fallFeet > 0) {
+          const fellRes = resolveFall({
+            characters: turnCharacters as Parameters<typeof resolveFall>[0]["characters"],
+            fallingId: args.characterId,
+            feet: fail.fallFeet,
+            intoWater: fail.intoWater,
+            floor,
+            roll: rollDie,
+            d20: rollD20,
+            rules,
+            ask: (offer) => ordered(turnCharacters.find((c) => c.id === offer.to)?.standingOrders, offer.id, offer.matters),
+            lighting: args.lighting,
+            label: traversalSpec.label,
+          })
+          turnCharacters = fellRes.characters as TurnCharacter[]
+          if (fellRes.fact) {
+            traversalFacts.push(fellRes.fact)
+            rolls = [...rolls, { kind: "feature", by, character: args.characterId, name: "Fall", text: fellRes.fact }]
+          }
+          rolls = [...rolls, ...fellRes.reactions.map((taken) => reactionBeat(by, taken))]
+        } else if (fail?.note) {
+          traversalFacts.push(fail.note)
+        }
+      }
+    }
     // Free of the grapple, the roller makes the move their words asked for, with all a move draws: the one who held
     // them may strike as they leave his reach (./roll-requirement-service `freedMove`).
     const freeing = "check" in required ? required.free : undefined
@@ -936,11 +1067,39 @@ export function createAdventureRollResultService(ports: GmPorts) {
     const deadNames = turnCharacters.filter((character) => isDead(character) && !struckIds.includes(character.id)).map((character) => character.name)
 
     const social = "check" in required && required.check.kind === "skill" && (required.check.skill === "intimidation" || required.check.skill === "persuasion")
+    const isSocialCheck =
+      "check" in required &&
+      required.check.kind === "skill" &&
+      (required.check.skill === "persuasion" || required.check.skill === "deception" || required.check.skill === "intimidation" || required.check.skill === "performance")
+    const upcomingNpcs = isSocialCheck
+      ? []
+      : turnCharacters
+          .filter(
+            (character) =>
+              character.type === "npc" &&
+              !isHumanOwnedSummon(character, turnCharacters) &&
+              !isDown(character) &&
+              !hasFled(character) &&
+              !struckIds.includes(character.id) &&
+              takesTurn(character) &&
+              !(character as TurnCharacter & { silent?: true }).silent
+          )
+          .map((character) => character.name)
+    const prevTurn = args.sceneTurns && args.sceneTurns.length >= 2 ? args.sceneTurns[args.sceneTurns.length - 2] : undefined
+    const previousRound = prevTurn
+      ? storyText(prevTurn.story, prevTurn.characters ? storyNames(prevTurn.characters) : names)
+          .split("\n\n")
+          .slice(-4)
+          .join("\n\n")
+      : ""
     const canYield = social && numbers.success
       ? turnCharacters.filter((c) => c.type === "npc" && sideOf(c) === "foe" && !isDown(c) && !hasFled(c))
       : []
     const rollOutcomePrompt = buildRollOutcomePrompt({
       narrativeContext,
+      ...(previousRound ? { previousRound } : {}),
+      ...(upcomingNpcs.length ? { upcomingNpcs } : {}),
+      ...(isSocialCheck ? { isSocialCheck: true } : {}),
       encounterInstructions: gmNotesWithRules(args, args.encounterInstructions) ?? "",
       presentNpcs,
       cast: castLimitsNote(args.turn.characters),
@@ -958,6 +1117,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
       also: [
         ...forced.told.map((fact) => fact.text),
         ...held.facts,
+        ...traversalFacts,
         ...(freed && freeing ? [`Free of the grapple, ${args.character.name} moves ${Math.round(freeing.move.feet)} feet.`, ...freed.facts] : []),
         ...afterMoveFacts,
         ...hazardFacts,

@@ -3,6 +3,7 @@ import { checkBonus } from "../sheet/check"
 import { classConcentrationModes } from "../sheet/class-rules"
 import type { DeathRules } from "../sheet/death"
 import { afterHarm } from "../sheet/death"
+import { resolveFall } from "../sheet/falling"
 import type { HazardRuntimeState } from "../sheet/hazards-state"
 import type { Moved } from "../sheet/moves"
 import { takeMove } from "../sheet/moves"
@@ -62,11 +63,43 @@ export function heroMove(args: {
     lighting: args.lighting,
   })
   const mover = characters.find((character) => character.id === moverId)
-  // Track combat movement spent on this turn so Move-Attack-Move uses only remaining Speed.
-  const tracked =
+  // Track combat movement spent on this turn so Move-Attack-Move uses only remaining Speed,
+  // and record temporary SRD Squeezing turn effect when squeezing through a narrower opening.
+  let tracked =
     !move.teleport && move.feet > 0 && args.fight !== false
       ? went.characters.map((character) => (character.id === moverId ? { ...character, movementUsed: (character.movementUsed ?? 0) + move.feet } : character))
       : went.characters
+  if (move.squeezing) {
+    tracked = tracked.map((character) =>
+      character.id === moverId
+        ? {
+            ...character,
+            turnEffects: [...(character.turnEffects ?? []).filter((e) => e.id !== "squeezing"), { id: "squeezing", by: moverId, turns: 1 }],
+          }
+        : character
+    )
+  }
+  const fallBeats: StoryBeat[] = []
+  const fallFacts: string[] = []
+  if (move.fellFeet && move.fellFeet > 0 && !went.stopped) {
+    const fell = resolveFall({
+      characters: tracked as Parameters<typeof resolveFall>[0]["characters"],
+      fallingId: moverId,
+      feet: move.fellFeet,
+      floor: args.floor,
+      roll: rollDie,
+      d20: rollD20,
+      rules: args.rules,
+      ask: (offer) => ordered(tracked.find((c) => c.id === offer.to)?.standingOrders, offer.id, offer.matters),
+      lighting: args.lighting,
+    })
+    tracked = fell.characters as TurnCharacter[]
+    if (fell.fact) {
+      fallFacts.push(fell.fact)
+      fallBeats.push({ kind: "feature", by, character: moverId, name: "Fall", text: fell.fact })
+    }
+    fallBeats.push(...fell.reactions.map((taken) => reactionBeat(by, taken)))
+  }
   const kept = settleConcentration({
     before: characters,
     after: tracked.map(afterHarm),
@@ -75,10 +108,11 @@ export function heroMove(args: {
     d20: rollD20,
   })
   const beats: StoryBeat[] = [
-    ...moveBeats(by, moverId, went.walked, move.teleport, move.dash ? "hurry" : undefined),
+    ...moveBeats(by, moverId, went.walked, move.teleport, move.dash ? "hurry" : undefined, move.segments),
     ...(went.dragged ?? []).flatMap((drag) => moveBeats(by, drag.id, drag.path)),
+    ...fallBeats,
   ]
-  const facts: string[] = []
+  const facts: string[] = [...fallFacts]
   const names = storyNames(characters)
   for (const made of went.attacks) {
     const attacker = kept.characters.find((character) => character.id === made.attacker)

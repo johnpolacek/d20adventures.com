@@ -14,6 +14,7 @@ import {
   isParallelExploration,
   npcShouldAct,
   phaseActor,
+  type ReplyTargetKind,
   turnPhase,
   wasAddressed,
 } from "../sheet/encounter-mode"
@@ -22,6 +23,9 @@ import { rollInitiative, surprisedByAmbush } from "../sheet/initiative"
 import { legendaryActionsOf, withLegendaryActionsRegained } from "../sheet/legendary-actions"
 import { moveBudget, takeMove } from "../sheet/moves"
 import { standingWords } from "../sheet/placement"
+import { effectiveFloor } from "../sheet/traversal"
+import { tacticalMovementSummary } from "../sheet/traversal-preview"
+import type { TraversalCreature, TraversalMover } from "../sheet/traversal-solver"
 import { type Lighting, lightingWords } from "../sheet/sight"
 import { reactionPhaseOf } from "../sheet/reaction-state"
 import { ordered, type PendingReaction, REACTION_WAIT } from "../sheet/reactions"
@@ -34,7 +38,7 @@ import type { StoryBeat } from "../story/beats"
 import { diffCharacters } from "../story/merge-turn"
 import type { KnownFact } from "../story/knowledge"
 import { characterStory, type StoryNames, storyNames, storyText } from "../story/render"
-import { sceneStateNote, sceneTurnsOf } from "../story/scene-state"
+import { sameSetPredicate, sceneStateNote, sceneTurnsOf } from "../story/scene-state"
 import { sceneFor } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
@@ -49,7 +53,7 @@ import { legendaryAfterTurn } from "./legendary-action-service"
 import { createNpcTurnBranchService, handleSkipPassNpcTurn, leavesForGood, type NpcRollInfo, type NpcTurnBranchResult } from "./npc-turn-branch-service"
 import { buildDeadCharacterCompletion, buildNpcTurnUpdatePatch } from "./npc-turn-effects-service"
 import { partyNameNote } from "../story/party-name"
-import { buildNpcActionContext, buildNpcActionPrompt, createNpcTurnGenerationService, npcWays } from "./npc-turn-generation-service"
+import { buildNpcActionContext, buildNpcActionPrompt, createNpcTurnGenerationService, isNpcOwnBeat, npcWays } from "./npc-turn-generation-service"
 import { buildNpcInitiativeOrder, findEncounterInPlan, resolvePlanContextForEncounter } from "./npc-turn-intent-service"
 import { finalizeNpcTurnResponse } from "./npc-turn-postprocess-service"
 import { ReactionPending } from "./reaction-pending"
@@ -69,19 +73,28 @@ type DmEncounterContext = {
   rules?: SafetyRules
   // The adventure's heroes start as strangers.
   strangers?: boolean
+  // Matches encounters sharing the same continuous physical set (no rest or location change).
+  sameScene?: (encounterId: string) => boolean
 }
 
 // An NPC's own turns in the scene's last three rounds, as a script. An NPC read only the round in front of it, so Bram
 // said the same authored line two rounds running and Astrid tried the same failed Athletics four rounds in a row.
-export function npcEarlierTurns(turns: { order?: number; encounterId: string; story: StoryBeat[]; characters: unknown[] }[], current: { order?: number; encounterId: string }, npcId: string): string {
+// Includes beats where this NPC spoke or acted in roll outcomes and round-ends as well as its own NPC turns.
+export function npcEarlierTurns(
+  turns: { order?: number; encounterId: string; story: StoryBeat[]; characters: unknown[] }[],
+  current: { order?: number; encounterId: string },
+  npcId: string,
+  sameScene?: (encounterId: string) => boolean
+): string {
+  const belongs = sameScene ?? ((id: string) => id === current.encounterId)
   const earlier = turns.filter((t) => (t.order ?? 0) < (current.order ?? 0)).sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
-  const away = earlier.findIndex((t) => t.encounterId !== current.encounterId)
+  const away = earlier.findIndex((t) => !belongs(t.encounterId))
   return (away < 0 ? earlier : earlier.slice(0, away))
     .slice(0, 3)
     .reverse()
     .map((t) =>
       storyText(
-        t.story.filter((b) => b.by.step === "npc" && b.by.character === npcId),
+        t.story.filter((b) => isNpcOwnBeat(b, npcId)),
         storyNames(t.characters as TurnCharacter[])
       )
     )
@@ -89,20 +102,22 @@ export function npcEarlierTurns(turns: { order?: number; encounterId: string; st
     .join("\n\n")
 }
 
-// The immediately preceding round of this same encounter, as this NPC saw it (filtering out private beats it was not
-// in). Without this, an NPC acting early in a new round cannot see another NPC's cue (such as Silas's nod) from the
-// round before.
+// The immediately preceding round of this continuous scene, as this NPC saw it (filtering out private beats it was not
+// in). Without this, an NPC acting early in a new round (or just after a same-set beat transition) cannot see another
+// character's cue, accusation, or unresolved exchange from the round before.
 export function npcPreviousRound(
   turns: { order?: number; encounterId: string; story: StoryBeat[]; characters: unknown[] }[],
   current: { order?: number; encounterId: string },
-  npcId: string
+  npcId: string,
+  sameScene?: (encounterId: string) => boolean
 ): string {
+  const belongs = sameScene ?? ((id: string) => id === current.encounterId)
   const prev = turns
     .filter((t) => (t.order ?? 0) < (current.order ?? 0))
     .sort((a, b) => (b.order ?? 0) - (a.order ?? 0))[0]
-  if (!prev || prev.encounterId !== current.encounterId) return ""
+  if (!prev || !belongs(prev.encounterId)) return ""
   const text = storyText(characterStory(prev.story, npcId), storyNames(prev.characters as TurnCharacter[]))
-  return text ? text.split("\n\n").slice(-6).join("\n\n") : ""
+  return text ? text.split("\n\n").slice(-8).join("\n\n") : ""
 }
 
 // Where the beats still to be answered begin in an Open Spotlight round: after the last turn an NPC or AI companion
@@ -205,15 +220,18 @@ export function selectScopedNpcsForBeat(args: {
   held?: (npcId: string) => boolean
   // The NPC the hero clicked before sending, which the beat is addressed to whatever its words say.
   clicked?: string
+  // Kind of stage target clicked ("exit" skips unaddressed lead fallback so NPCs do not chase departing heroes).
+  clickedKind?: ReplyTargetKind
 }): string[] {
   const { characters, story, beat } = args
   const flag = (npc: TurnCharacter, key: "waits" | "silent" | "proactive") => !!(npc as TurnCharacter & Partial<Record<typeof key, true>>)[key]
   const active = characters.filter((c) => c.type === "npc" && !isHumanOwnedSummon(c, characters) && !isDead(c) && !hasFled(c) && !isDown(c) && takesTurn(c))
-  const spokeThisRound = (id: string) => story.some((b) => b.by.step === "npc" && b.by.character === id)
-  const addressed = active.filter((npc) => npc.id === args.clicked || wasAddressed(npc.id, beat))
+  const spokeThisRound = (id: string) => story.some((b) => isNpcOwnBeat(b, id))
+  const spokeInBeatRoll = (id: string) => beat.some((b) => b.by.step === "roll" && b.kind === "line" && b.speaker === id)
+  const addressed = active.filter((npc) => (npc.id === args.clicked || wasAddressed(npc.id, beat)) && (flag(npc, "proactive") || !spokeInBeatRoll(npc.id)))
   const proactive = active.filter((npc) => flag(npc, "proactive") && !spokeThisRound(npc.id) && !addressed.includes(npc))
   const chosen = [...addressed, ...proactive]
-  if (!chosen.length) {
+  if (!chosen.length && args.clickedKind !== "exit" && !beat.some((b) => b.by.step === "roll" && b.kind === "line" && Boolean(b.speaker))) {
     const rank = (npc: TurnCharacter) => [args.hadTurn?.(npc.id) ? 1 : 0, spokeThisRound(npc.id) ? 1 : 0, args.held?.(npc.id) ? 1 : 0]
     const lead = active
       .filter((npc) => !flag(npc, "waits") && !flag(npc, "silent") && !args.hiddenFromNpc?.(npc))
@@ -261,6 +279,7 @@ export function createNpcTurnService(ports: GmPorts) {
         adventureOverview: artifacts.manifest.summary || undefined,
         rules: { ...artifacts.manifest, playerDeath: resolvedDeath.playerDeath },
         strangers: artifacts.manifest.strangers,
+        sameScene: sameSetPredicate(artifacts.encounters, encounterId),
       }
     }
 
@@ -287,6 +306,7 @@ export function createNpcTurnService(ports: GmPorts) {
     strangers,
     earlier,
     previousRound,
+    worldState,
     sceneState,
     rules,
     resume,
@@ -307,6 +327,8 @@ export function createNpcTurnService(ports: GmPorts) {
     earlier?: string
     // The immediately preceding round of this scene as this NPC saw it.
     previousRound?: string
+    // Adventure world state (attitudes, companion approvals, cross-scene NPC goals).
+    worldState?: Partial<WorldState>
     // Settled state of this scene visible to this NPC (../story/scene-state).
     sceneState?: string
     // The adventure's rules: with `playerDeath: false` a hero the NPC would kill is left Stable instead.
@@ -335,9 +357,36 @@ export function createNpcTurnService(ports: GmPorts) {
 
     // NPC turn processing
 
-    const floor = await ports.content.floor?.(turn.encounterId)
+    const rawFloor = await ports.content.floor?.(turn.encounterId)
+    const advForFloor =
+      rawFloor && ports.store?.getAdventure
+        ? await ports.store.getAdventure({ adventureId: turn.adventureId }).catch(() => null)
+        : null
+    const floor = rawFloor
+      ? effectiveFloor(rawFloor, {
+          encounterId: turn.encounterId,
+          characters: turn.characters,
+          hazards: advForFloor?.hazards,
+          worldObjects: advForFloor?.worldObjects,
+          worldState: worldState ?? advForFloor?.worldState,
+          nowSeconds: advForFloor?.clock?.seconds,
+        })
+      : undefined
     // Who hides from it and it has not found (../sheet/hiding): it is not told where they stand, and may search.
     const hiders = hiddenFrom(npc, turn.characters)
+    const visibleToNpc = turn.characters.filter((character) => !hiders.includes(character))
+    const npcTactical = floor
+      ? tacticalMovementSummary({
+          floor,
+          mover: npc as TraversalMover,
+          characters: visibleToNpc as readonly TraversalCreature[],
+          fight: true,
+          lighting: encounterContext?.lighting,
+          hazards: advForFloor?.hazards,
+          encounterId: turn.encounterId,
+          respectVisibility: false, // already filtered by hiders
+        })
+      : undefined
     const reading = turn.encounterId === CROSSING && npcId === BORINA ? readingFor(turn.story, answering) : undefined
     const npcActionContext = buildNpcActionContext({
       turn,
@@ -350,16 +399,13 @@ export function createNpcTurnService(ports: GmPorts) {
       strangers,
       earlier,
       previousRound,
+      worldState,
       sceneState,
       answering,
       standing:
         [
-          floor
-            ? standingWords(
-                turn.characters.filter((character) => !hiders.includes(character)),
-                floor
-              )
-            : undefined,
+          floor ? standingWords(visibleToNpc, floor) : undefined,
+          npcTactical,
           encounterContext?.lighting ? lightingWords(encounterContext.lighting, turn.characters) : undefined,
         ]
           .filter(Boolean)
@@ -526,7 +572,7 @@ export function createNpcTurnService(ports: GmPorts) {
   }
 
   // Parallel exploration: the NPCs who answer this hero's beat as the turn now stands, zero model calls.
-  async function scopedNpcsFor(turnId: string, heroId: string, clicked?: string): Promise<string[]> {
+  async function scopedNpcsFor(turnId: string, heroId: string, clicked?: string, clickedKind?: ReplyTargetKind): Promise<string[]> {
     const turn = await ports.store.getTurn({ turnId })
     if (!turn) return []
     const characters = turn.characters as TurnCharacter[]
@@ -541,6 +587,7 @@ export function createNpcTurnService(ports: GmPorts) {
       hiddenFromNpc: (npc) => actingUnseenByNpc(beat, npc, characters) || (!!hero && hiddenFrom(npc, characters).some((h) => h.id === hero.id)),
       held: (id) => ports.locks?.held(characterKey(id)) ?? false,
       clicked,
+      clickedKind,
     })
   }
 
@@ -578,9 +625,10 @@ export function createNpcTurnService(ports: GmPorts) {
           adventureOverview: context.adventureOverview,
           knowledge: adventure.knowledge,
           strangers: context.strangers,
-          earlier: npcEarlierTurns(allTurns, turn, npc.id),
-          previousRound: npcPreviousRound(allTurns, turn, npc.id),
-          sceneState: sceneStateNote({ sceneTurns: sceneTurnsOf(allTurns, turn), characters, sceneFacts: turn.sceneFacts, viewer: npc.id, hiddenIds: scopedHidden }),
+          earlier: npcEarlierTurns(allTurns, turn, npc.id, context.sameScene),
+          previousRound: npcPreviousRound(allTurns, turn, npc.id, context.sameScene),
+          worldState: adventure.worldState,
+          sceneState: sceneStateNote({ sceneTurns: sceneTurnsOf(allTurns, turn, context.sameScene), characters, sceneFacts: turn.sceneFacts, viewer: npc.id, hiddenIds: scopedHidden }),
           rules: context.rules,
           firstTurn: !npcHadTurn(allTurns, turn, npc.id),
           answering: heroId,
@@ -611,7 +659,7 @@ export function createNpcTurnService(ports: GmPorts) {
         console.error("[LLM] Scoped NPC answer failed:", npc.name, error)
         return
       }
-      const earlierBeats = sceneTurnsOf(allTurns, turn).flatMap((t) => (t._id === turn._id ? t.story.filter((b) => !b.by.for || b.by.for === heroId) : t.story))
+      const earlierBeats = sceneTurnsOf(allTurns, turn, context.sameScene).flatMap((t) => (t._id === turn._id ? t.story.filter((b) => !b.by.for || b.by.for === heroId) : t.story))
       const fresh = withoutSaidAgain(result.beatsToAppend, earlierBeats)
       const sitter = turn.encounterId === CROSSING && npc.id === BORINA ? readingFor(turn.story, heroId) : undefined
       const freshBeats = sitter ? deliverReading(sitter, fresh) : fresh
@@ -707,7 +755,7 @@ export function createNpcTurnService(ports: GmPorts) {
       )
     )
 
-    const { encounterContext, sectionContext, sceneContext, adventureOverview, sectionTitle, sceneTitle, rules, strangers } = await resolveDmContext(
+    const { encounterContext, sectionContext, sceneContext, adventureOverview, sectionTitle, sceneTitle, rules, strangers, sameScene } = await resolveDmContext(
       adventure.settingId,
       adventure.planId,
       turn.encounterId,
@@ -968,10 +1016,12 @@ export function createNpcTurnService(ports: GmPorts) {
           answers: [...waiting.resume.answers, waitingPhase === "answered" ? (waiting.answer as boolean) : ordered(reactor?.standingOrders, waiting.offer.id, waiting.offer.matters)],
         })
 
-      // Since the NPC's last turn: the rest of the scene's last round, then this one. In Open Spotlight an NPC may answer
-      // several heroes' beats in one round, so a turn of its own this round starts the count again.
-      const prev = allTurns.find((t) => t.order === (turn!.order ?? 0) - 1 && t.encounterId === turn!.encounterId)
-      const lastOwn = (story: readonly StoryBeat[]) => story.map((b) => b.by.step === "npc" && b.by.character === npc.id).lastIndexOf(true)
+      // Since the NPC's last turn: the rest of the scene's last round (including same-set transitions), then this one.
+      // In Open Spotlight an NPC may answer several heroes' beats in one round, so a turn of its own this round starts
+      // the count again.
+      const belongs = sameScene ?? ((id: string) => id === turn!.encounterId)
+      const prev = allTurns.find((t) => t.order === (turn!.order ?? 0) - 1 && belongs(t.encounterId))
+      const lastOwn = (story: readonly StoryBeat[]) => story.map((b) => isNpcOwnBeat(b, npc.id)).lastIndexOf(true)
       const ownHere = lastOwn(turn.story)
       const since = ownHere >= 0 ? turn.story.slice(ownHere + 1) : [...(prev ? prev.story.slice(lastOwn(prev.story) + 1) : []), ...turn.story]
       // The beats this answer is for: in Open Spotlight, the current hero beat plus any NPC answers already given to it.
@@ -985,7 +1035,7 @@ export function createNpcTurnService(ports: GmPorts) {
           turn: { ...turn, story: beat },
           storySince: open ? beat : since,
           hadTurn: (id) => npcHadTurn(allTurns, turn!, id),
-          spokeThisRound: (id) => turn!.story.some((b) => b.by.step === "npc" && b.by.character === id),
+          spokeThisRound: (id) => turn!.story.some((b) => isNpcOwnBeat(b, id)),
           actingHiddenFromNpc: unseen,
         })
       ) {
@@ -1028,9 +1078,10 @@ export function createNpcTurnService(ports: GmPorts) {
           adventureOverview,
           knowledge: adventure.knowledge,
           strangers,
-          earlier: npcEarlierTurns(allTurns, turn, npc.id),
-          previousRound: npcPreviousRound(allTurns, turn, npc.id),
-          sceneState: sceneStateNote({ sceneTurns: sceneTurnsOf(allTurns, turn), characters, sceneFacts: turn.sceneFacts, viewer: npc.id, hiddenIds: hiddenForNpc }),
+          earlier: npcEarlierTurns(allTurns, turn, npc.id, sameScene),
+          previousRound: npcPreviousRound(allTurns, turn, npc.id, sameScene),
+          worldState: adventure.worldState,
+          sceneState: sceneStateNote({ sceneTurns: sceneTurnsOf(allTurns, turn, sameScene), characters, sceneFacts: turn.sceneFacts, viewer: npc.id, hiddenIds: hiddenForNpc }),
           rules,
           resume,
           firstTurn: !npcHadTurn(allTurns, turn, npc.id),
@@ -1075,7 +1126,7 @@ export function createNpcTurnService(ports: GmPorts) {
       )
 
       // The NPC's turn is over: a Legendary creature may act on it, told after the turn's own story (../sheet/legendary-actions).
-      const earlierBeats = sceneTurnsOf(allTurns, turn).flatMap((t) => t.story)
+      const earlierBeats = sceneTurnsOf(allTurns, turn, sameScene).flatMap((t) => t.story)
       const fresh = withoutSaidAgain(result.beatsToAppend, earlierBeats)
       const sitter = turn.encounterId === CROSSING && npc.id === BORINA ? readingFor(turn.story) : undefined
       const freshBeats = sitter ? deliverReading(sitter, fresh) : fresh

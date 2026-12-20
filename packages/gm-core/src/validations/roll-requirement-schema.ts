@@ -3,8 +3,11 @@ import { z } from "zod"
 import { checkSchema, rollModes } from "../sheet/check"
 import { ROOM_SPOTS } from "../sheet/room"
 import { stakeSchema } from "../sheet/stakes"
+import { moveSegmentSchema, traversalFailSpecSchema } from "../sheet/traversal-types"
+import { surfaceRegionSchema } from "../sheet/hazards-state"
+import { worldObjectSchema } from "../sheet/world-objects"
 
-const point = z.object({ x: z.number(), y: z.number() })
+const point = z.object({ x: z.number(), y: z.number(), z: z.number().optional() })
 
 /** Deferred post-action movement for Move-Attack-Move split movement (resolved after the final roll using remaining Speed). */
 export const moveAfterSchema = z.object({
@@ -124,6 +127,7 @@ export const rollRequirementSchema = z.union([
           at: point,
           feet: z.number(),
           path: z.array(point),
+          segments: z.array(moveSegmentSchema).optional(),
           dash: z.literal(true).optional(),
         }),
         fight: z.literal(false).optional().describe("No fight is on, as the game master read the scene: the move draws no Opportunity Attack"),
@@ -131,6 +135,36 @@ export const rollRequirementSchema = z.union([
       })
       .optional()
       .describe("Where the roller goes once the check frees them of the grapple on them, and how"),
+    /**
+     * Risky environmental traversal check (authored link DC or GM-adjudicated creative traversal):
+     * - On success: executes `move`, persists any `worldObject` / `surface` mutation, and records `fact`.
+     * - On failure: spends attempted movement (`attemptFeet`), stops at `entryAt` (if `onFail.stopBefore !== false`),
+     *   and applies legitimate failure consequences (`prone`, `fallFeet`, `intoWater`).
+     */
+    traversal: z
+      .object({
+        label: z.string(),
+        linkId: z.string().optional(),
+        move: z
+          .object({
+            at: point,
+            feet: z.number(),
+            path: z.array(point),
+            segments: z.array(moveSegmentSchema).optional(),
+            dash: z.literal(true).optional(),
+            squeezing: z.boolean().optional(),
+          })
+          .optional(),
+        entryAt: point.optional(),
+        attemptFeet: z.number().nonnegative().optional(),
+        fight: z.literal(false).optional(),
+        disengaged: z.literal(true).optional(),
+        onFail: traversalFailSpecSchema.optional(),
+        worldObject: worldObjectSchema.optional(),
+        surface: surfaceRegionSchema.optional(),
+        fact: z.string().optional(),
+      })
+      .optional(),
   }),
   z.object({
     attack: z.object({

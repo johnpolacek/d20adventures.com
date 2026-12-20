@@ -94,6 +94,8 @@ export const surfaceRegionSchema = z.object({
   encounterId: z.string().min(1).max(120).optional(),
   kind: surfaceKindSchema,
   shape: surfaceShapeSchema,
+  /** Elevation in feet when the surface lies on an upper level (omitted for ground floor). */
+  z: z.number().optional(),
   label: z.string().min(1).max(120),
   source: surfaceSourceSchema,
   permanent: z.boolean().optional(),

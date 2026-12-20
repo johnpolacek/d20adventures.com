@@ -3,6 +3,7 @@ import { spellById } from "@d20/srd/spells"
 import type { GmPorts } from "../ports"
 import { diffCharacters } from "../story/merge-turn"
 import { takeAction } from "../sheet/actions"
+import { withCondition, withoutCondition } from "../sheet/conditions"
 import type { DeathRules } from "../sheet/death"
 import { choiceRule, type Featured } from "../sheet/class-rules"
 import type { ConditionEntry } from "../sheet/condition-entry"
@@ -18,7 +19,11 @@ import { ordered } from "../sheet/reactions"
 import { hasLongRestBeat, partyRest, playersChooseHitDice, restName, restRefused } from "../sheet/rest"
 import { expireSummonsOnLongRest } from "../sheet/summoned"
 import { advanceRestClock, type AdventureClock, canStartLongRest } from "../sheet/time"
-import { advanceWorldObjectsTime, type WorldObjectsState } from "../sheet/world-objects"
+import { effectiveFloor } from "../sheet/traversal"
+import { advanceWorldObjectsTime, upsertWorldObject, type WorldObjectsState } from "../sheet/world-objects"
+import { normalizeHazardState } from "../sheet/hazards-state"
+import { resolveFreedomEscape } from "../sheet/spell-mechanics/escape-actions"
+import { speedOf } from "../sheet/space"
 import type { Sheet } from "../sheet/sheet"
 import type { Lighting } from "../sheet/sight"
 import { endConcentration } from "../sheet/spell-effects"
@@ -184,6 +189,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       ...(args.adventure.hazards ? { hazards: args.adventure.hazards } : {}),
       ...(args.adventure.crime ? { crime: args.adventure.crime } : {}),
       ...(args.adventure.worldObjects ? { worldObjects: args.adventure.worldObjects } : {}),
+      ...(args.adventure.worldState ? { worldState: args.adventure.worldState } : {}),
       ...(args.adventure.clock ? { nowSeconds: args.adventure.clock.seconds } : {}),
     })
   }
@@ -195,8 +201,47 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
    * turn is lost.
    */
   async function applyReading(args: { turnId: string; characterId: string; reading: TurnReading; rules?: DeathRules; lighting?: Lighting }): Promise<{ fell?: true }> {
-    const { action, bonus, spendsBonus, move, moveAfter, ruling, rest, choices, loud, dropConcentration, autoUnlock, puzzleAttempt, propAttempt, lightAttempt } = args.reading
-    if (!action && !bonus && !spendsBonus && !move && !moveAfter && !ruling && !rest && !choices && !loud && !dropConcentration && !autoUnlock && !puzzleAttempt && !propAttempt && !lightAttempt) return {}
+    const {
+      action,
+      bonus,
+      spendsBonus,
+      move,
+      moveAfter,
+      ruling,
+      rest,
+      choices,
+      loud,
+      dropConcentration,
+      autoUnlock,
+      puzzleAttempt,
+      propAttempt,
+      lightAttempt,
+      worldObjectUpsert,
+      surfaceAdd,
+      stanceChange,
+      freedomEscape,
+    } = args.reading
+    if (
+      !action &&
+      !bonus &&
+      !spendsBonus &&
+      !move &&
+      !moveAfter &&
+      !ruling &&
+      !rest &&
+      !choices &&
+      !loud &&
+      !dropConcentration &&
+      !autoUnlock &&
+      !puzzleAttempt &&
+      !propAttempt &&
+      !lightAttempt &&
+      !worldObjectUpsert &&
+      !surfaceAdd &&
+      !stanceChange &&
+      !freedomEscape
+    )
+      return {}
     const turn = await ports.store.getTurn({ turnId: args.turnId })
     if (!turn) throw new Error("Turn not found")
     // The move comes first: the hero stands where it took them before anything else of the turn is resolved. Those
@@ -227,9 +272,44 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       characters = applied.characters as TurnCharacter[]
       if (applied.told) chose.push({ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: applied.told.name, text: applied.told.text })
     }
+    // Freedom of Movement: spend 5 ft to slip free of nonmagical Grapple/Restraint before moving.
+    if (freedomEscape) {
+      const freed = resolveFreedomEscape({ characters: characters as Parameters<typeof resolveFreedomEscape>[0]["characters"], actorId: args.characterId })
+      if (freed.escaped) {
+        characters = freed.characters as TurnCharacter[]
+        for (const fact of freed.facts) {
+          chose.push({ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: "Freedom of Movement", text: fact })
+        }
+      }
+    }
+    // Voluntary Prone stance change (drop-prone costs 0 ft; standing up costs half Speed).
+    if (stanceChange === "drop-prone") {
+      characters = characters.map((c) => (c.id === args.characterId ? withCondition(c, { id: "prone", span: "turn" }, { present: characters }).character : c))
+      const actorName = characters.find((c) => c.id === args.characterId)?.name ?? "They"
+      chose.push({ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: "Prone", text: `${actorName} drops Prone.` })
+    } else if (stanceChange === "stand") {
+      const standing = characters.find((c) => c.id === args.characterId)
+      const half = standing ? Math.floor((speedOf(standing) ?? 0) / 2) : 0
+      if (standing && half > 0) {
+        characters = characters.map((c) =>
+          c.id === args.characterId ? { ...withoutCondition(c, "prone").character, movementUsed: (c.movementUsed ?? 0) + half } : c
+        )
+        chose.push({ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: "Stand Up", text: `${standing.name} stands up from Prone (spending ${half} feet of movement).` })
+      }
+    }
     if (move) {
-      const floorForMove = await ports.content.floor?.(turn.encounterId)
-      const advForMove = floorForMove ? await ports.store.getAdventure({ adventureId: turn.adventureId }) : undefined
+      const rawFloorForMove = await ports.content.floor?.(turn.encounterId)
+      const advForMove = rawFloorForMove ? await ports.store.getAdventure({ adventureId: turn.adventureId }) : undefined
+      const floorForMove = rawFloorForMove
+        ? effectiveFloor(rawFloorForMove, {
+            encounterId: turn.encounterId,
+            characters,
+            hazards: advForMove?.hazards,
+            worldObjects: advForMove?.worldObjects,
+            worldState: advForMove?.worldState,
+            nowSeconds: advForMove?.clock?.seconds,
+          })
+        : undefined
       const went = heroMove({
         characters,
         moverId: args.characterId,
@@ -430,7 +510,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         lightBeats = [resolvedLight.beat]
       }
     }
-    if (!used?.beats.length && !taken?.fact && !move && !afterBeats.length && !spendsBonus && !effectiveRuling && !resting && !choices && !noise?.text && !droppedConc?.ended && !autoUnlock && !puzzleBeats.length && !lightBeats.length) return {}
+    const traversalPersist = Boolean(worldObjectUpsert || surfaceAdd)
+    if (!used?.beats.length && !taken?.fact && !move && !afterBeats.length && !spendsBonus && !effectiveRuling && !resting && !choices && !noise?.text && !droppedConc?.ended && !autoUnlock && !puzzleBeats.length && !lightBeats.length && !chose.length && !traversalPersist) return {}
     // What the rules of space would not allow is told as an entry of its own, so the story does not keep an attack that was never made.
     const ruled: StoryBeat[] = effectiveRuling ? [{ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: effectiveRuling.name, text: effectiveRuling.text }] : []
     const unlocked: StoryBeat[] = autoUnlock ? [autoUnlock.beat] : []
@@ -438,12 +519,26 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     const told = [...leaving, ...chose, ...feature, ...afterBeats, ...ruled, ...unlocked, ...puzzleBeats, ...lightBeats, ...restBeats]
     // Merged, never written whole, so a beat another hero committed meanwhile is kept (../story/merge-turn).
     await ports.store.mergeTurn({ turnId: args.turnId, appendStory: told, patchCharacters: diffCharacters(turn.characters as TurnCharacter[], characters), updatedAt: Date.now() })
-    const nextWorldObjects = lightWorldObjects ?? restedWorldObjects
-    if (autoUnlock || puzzleHazards || restedClock || nextWorldObjects) {
+    let nextWorldObjects = lightWorldObjects ?? restedWorldObjects
+    let extraHazards: HazardRuntimeState | undefined
+    if (traversalPersist) {
+      const advForTrav = restAdventure ?? (await ports.store.getAdventure({ adventureId: turn.adventureId }))
+      if (worldObjectUpsert) {
+        nextWorldObjects = upsertWorldObject(nextWorldObjects ?? advForTrav?.worldObjects, worldObjectUpsert)
+      }
+      if (surfaceAdd) {
+        const norm = normalizeHazardState(puzzleHazards ?? autoUnlock?.state ?? advForTrav?.hazards)
+        extraHazards = {
+          ...norm,
+          surfaces: [...(norm.surfaces ?? []).filter((s) => s.id !== surfaceAdd.id), surfaceAdd],
+        }
+      }
+    }
+    if (autoUnlock || puzzleHazards || extraHazards || restedClock || nextWorldObjects) {
       const adv = autoUnlock || puzzleHazards ? await ports.store.getAdventure({ adventureId: turn.adventureId }) : restAdventure
       const worldEffects = puzzleWorldEffects ?? autoUnlock?.worldEffects
       const nextWorld = worldEffects ? applyWorldEffects(adv?.worldState, worldEffects) : undefined
-      const nextHazards = puzzleHazards ?? autoUnlock?.state
+      const nextHazards = extraHazards ?? puzzleHazards ?? autoUnlock?.state
       await ports.store.patchAdventure({
         adventureId: turn.adventureId,
         patch: {

@@ -5,7 +5,7 @@ import { abilityById } from "@d20/srd/abilities"
 import { spellById } from "@d20/srd/spells"
 import { z } from "zod"
 import type { GmPorts } from "../ports"
-import { checkModesFromActions, HIDE_DC, hideRoll, type TakenAction } from "../sheet/actions"
+import { checkModesFromActions, dazedBlocks, HIDE_DC, hideRoll, type TakenAction } from "../sheet/actions"
 import { stockWords } from "../sheet/ammunition"
 import { attacksOf } from "../sheet/attack"
 import { attackAfter, attackRequirement, followRule, type InScene } from "../sheet/attack-roll"
@@ -63,7 +63,7 @@ import { blockActionsOf, blockActionWords } from "../sheet/stat-block-actions"
 import { activePocketsOf, type CrimeCharacter, evaluatePickpocket, pocketsWords } from "../sheet/crime"
 import { carriesIlmarin } from "../sheet/party-pack"
 import { type HazardActionKind, type HazardCharacter, evaluateHazardAction, hazardsWords } from "../sheet/hazards"
-import { type DetectSkill, type EncounterHazards, type HazardRuntimeState, puzzleSkillSchema } from "../sheet/hazards-state"
+import { type DetectSkill, type EncounterHazards, type HazardRuntimeState, puzzleSkillSchema, type SurfaceRegion } from "../sheet/hazards-state"
 import { evaluatePropAction, type PropActionKind, type PropAttempt } from "../sheet/props"
 import { evaluatePuzzleAction, type PuzzleAttempt } from "../sheet/puzzles"
 import { carriedToolsOf, carriesTool, isToolId, toolById, toolPromptLines } from "../sheet/tools"
@@ -77,7 +77,23 @@ import {
   type LightActionKind,
   type LightAttempt,
 } from "../sheet/mundane-light"
-import { type WorldObjectsState, worldObjectsPromptLines } from "../sheet/world-objects"
+import { type WorldObject, type WorldObjectsState, worldObjectsPromptLines } from "../sheet/world-objects"
+import { resolveFreedomEscape } from "../sheet/spell-mechanics/escape-actions"
+import { effectiveFloor, visibleTraversalLinks } from "../sheet/traversal"
+import { creativeTraversalProposalSchema, validateCreativeTraversal } from "../sheet/traversal-adjudication"
+import { bonusDashFor, previewMovementAction } from "../sheet/traversal-preview"
+import { solveTraversal, type TraversalCreature, type TraversalMover } from "../sheet/traversal-solver"
+import {
+  type EncounterTraversalRule,
+  ROUTE_INTENTS,
+  type RouteConstraint,
+  type RouteIntent,
+  TRAVERSAL_KINDS,
+  TRAVERSAL_METHODS,
+  type TraversalKind,
+  type TraversalMethod,
+} from "../sheet/traversal-types"
+import type { WorldState } from "../story/world-state"
 import type { StoryBeat } from "../story/beats"
 import { type CrimeRuntimeState, crimeNote } from "../story/crime-state"
 import { heroIdentityTags } from "../story/identity-tags"
@@ -146,6 +162,30 @@ const rollPickSchema = z.object({
     .optional()
     .describe('A spot within a room they go to: a corner, against a wall, its far side or its middle. "moveTo" names the place whose room, left out for the room they are in'),
   moveFeet: z.number().min(0).max(240).optional().describe("How far they go, when they do not go the whole way: a step is 5, and backing off or edging toward something is 10"),
+  moveMethod: z
+    .enum(["walk", "climb", "vault", "jump", "drop", "crawl", "squeeze", "swim", "fly"])
+    .optional()
+    .describe("How the character traverses the environment when specified (e.g. 'climb' through a window or up a ladder, 'vault' a rail, 'jump' a gap, 'crawl' under furniture, 'swim' across water, 'fly' aloft)"),
+  moveVia: z
+    .string()
+    .max(80)
+    .optional()
+    .describe("Explicit environmental route or opening the player chose, by link id or kind (e.g. 'port-window-1', 'window', 'door', 'rope', 'ladder', 'crawlspace'). Preserve this even alongside an attack."),
+  routeIntent: z
+    .enum(ROUTE_INTENTS)
+    .optional()
+    .describe("'explicit' when the player committed to a specific route/method, 'conditional' when they asked 'if I can reach...', 'flexible' when they only stated a destination"),
+  wantsDash: z.boolean().optional().describe("True when the player explicitly asks to sprint or Dash (even if they also try to attack)"),
+  stanceChange: z
+    .enum(["stand", "drop-prone", "stay-prone"])
+    .optional()
+    .describe("Explicit posture change: 'drop-prone' to drop flat on the ground, 'stand' to rise from Prone, 'stay-prone' to crawl without standing"),
+  jumpKind: z.enum(["long", "high"]).optional().describe("For an explicit SRD Long Jump ('long') or High Jump ('high')"),
+  jumpRunning: z.boolean().optional().describe("For a jump: true if the character takes a 10-foot running start, false for a standing jump"),
+  altitude: z.number().min(0).max(240).optional().describe("Target height above the floor in feet when flying or ascending/descending"),
+  creativeTraversal: creativeTraversalProposalSchema
+    .optional()
+    .describe("ONLY when the player invents a creative environmental maneuver not already listed as a route (stacking crates, throwing a rope over a beam, ally boost, breaking floorboards, Mage Hand unlatching a window, freezing water)"),
   moveAfterTo: z
     .string()
     .max(80)
@@ -199,7 +239,7 @@ export type PrimaryReading =
   | { kind: "feature"; feature: RequiredFeature }
   | { kind: "rest"; rest: RestKind }
   | { kind: "action"; action: TakenAction }
-  | { kind: "ruling"; ruling: { name: string; text: string } }
+  | { kind: "ruling"; ruling: NonNullable<TurnReading["ruling"]> }
   | { kind: "none" }
 
 /** Derive the single primary outcome of a `TurnReading` with canonical precedence. */
@@ -250,7 +290,15 @@ export type TurnReading = {
   /** A rest the party takes, which the hero's turn is given to. */
   rest?: RestKind
   /** Something the move asked for that the rules of space do not allow, to be told in the story: an attack out of reach. */
-  ruling?: { name: string; text: string }
+  ruling?: { name: string; text: string; revise?: true; alternatives?: string[] }
+  /** Persistent dynamic traversal link or environmental modification created by validated creative adjudication. */
+  worldObjectUpsert?: WorldObject
+  /** Persistent ground surface (e.g. frozen ice bridge) created by validated creative adjudication. */
+  surfaceAdd?: SurfaceRegion
+  /** Voluntary Prone posture change ("drop-prone" | "stand" | "stay-prone"). */
+  stanceChange?: "stand" | "drop-prone" | "stay-prone"
+  /** True when Freedom of Movement spent 5 ft to escape a nonmagical Grapple/Restraint before moving. */
+  freedomEscape?: true
   /** One who is hidden made a sound louder than a whisper this turn, which gives them away (../sheet/hiding `heard`). */
   loud?: true
   /** The caster explicitly drops or lets go of Concentration on their held spell this turn (free, no action). */
@@ -347,13 +395,15 @@ export function createRollRequirementService(ports: GmPorts) {
     target?: ReplyTarget
     // Engine-tracked 5e 2024 SRD NPC attitudes keyed by NPC id (applied to Persuasion/Influence checks).
     attitudes?: Record<string, NpcAttitude>
-    // Authored encounter locks, traps, hidden secrets, and pickpocketable NPC pockets, plus current runtime state.
+    // Authored encounter locks, traps, hidden secrets, traversal rules, and pickpocketable NPC pockets, plus current runtime state.
     encounterId?: string
-    encounter?: EncounterHazards
+    encounter?: EncounterHazards & { traversal?: readonly EncounterTraversalRule[] }
     hazards?: HazardRuntimeState
     crime?: CrimeRuntimeState
-    // Engine-tracked persistent world objects (lit torches/lanterns, Arcane Locks, deployed structures, Mage Hand).
+    // Engine-tracked persistent world objects (lit torches/lanterns, Arcane Locks, deployed structures, Mage Hand, dynamic traversal links).
     worldObjects?: WorldObjectsState
+    // Engine-tracked world flags for dynamic traversal links and toggles.
+    worldState?: Pick<WorldState, "flags">
     // Current elapsed adventure clock in seconds for remaining burn/ward duration annotations.
     nowSeconds?: number
   }
@@ -448,8 +498,21 @@ export function createRollRequirementService(ports: GmPorts) {
     // again. Where no one is named, only one still standing is taken. One who is Charmed cannot attack the charmer, unless an aura makes the charm have no effect (Aura of Devotion).
     const targets = (options?.present ?? []).filter((other) => other.id !== self && !isDead(other) && !hasFled(other) && !cannotAttack(character, other, options?.present))
     const standing = targets.filter((other) => !isDown(other))
-    // Where the roller stands, when the encounter has a floor: who else is on it, and how far each is.
+    // Where the roller stands, when the encounter has a floor: project dynamic encounter traversal rules,
+    // locks/props/secrets, world flags, and worldObjects onto the floor so every check sees live geometry.
     const floor = options?.floor
+      ? effectiveFloor(options.floor, {
+          encounterId: options?.encounterId,
+          encounter: options?.encounter,
+          characters: options?.present,
+          hazards: options?.hazards,
+          worldObjects: options?.worldObjects,
+          worldState: options?.worldState,
+          nowSeconds: options?.nowSeconds,
+        })
+      : undefined
+    const visibleLinks = floor ? visibleTraversalLinks(floor) : []
+    const visibleViaChoices = [...new Set([...visibleLinks.map((l) => l.id), ...visibleLinks.map((l) => l.kind)])]
     const mover = self && floor && character.position ? { ...character, id: self } : undefined
     const others = (options?.present ?? []).filter((other) => other.id !== self && !isDead(other) && !hasFled(other))
     // The movement solver can approach a staged bystander without making them a combat target.
@@ -880,7 +943,11 @@ ${
    - An action that goes anywhere moves them, however short the way. Creeping to the edge of the cover they are in, or stepping up to a rail or a window, is "moveTo" what they come closer to, with "moveFeet" 5. Leave the move out only when they stay where they are.
    - They can move ${moveBudget(mover, others)} feet this turn, and twice that when the whole turn is "dash". When a character spends their whole turn rushing, climbing, or hurrying to reach someone or somewhere farther than ${moveBudget(mover, others)} feet away (with no attack, spell, or other action), set "check" to "dash" so they can cover twice their Speed.
    - When moving toward a named part of the scene (such as "the stern" or "the cabin door"), pick the place id that actually matches that direction from Where Things Are, never one in the opposite direction.
-   - A melee attack on someone out of reach closes with them by itself: it needs no "moveTo".
+   - A melee attack on someone out of reach closes with them by itself: it needs no "moveTo" UNLESS the player specified a route or traversal method (e.g. "climb through the window and attack Silas"), in which case set "moveVia" (to the opening id or kind such as "window" or "door"), "moveMethod" ("climb", "vault", "jump", "crawl", "swim", "fly"), and "routeIntent": "explicit". NEVER drop the player's stated route or silently substitute a different path.
+   - Distinguish "routeIntent": "explicit" when the player named a specific route/method ("I climb through the window and attack", "I go around to the door"), "conditional" when they asked conditionally ("if I can reach him through the window..."), and "flexible" when they only named a destination ("I run up to Silas").
+   - Set "wantsDash": true whenever the player explicitly asks to sprint or Dash (even alongside an attack, so the engine can explain any Dash-vs-Attack tradeoff honestly).
+   - For an explicit jump ("I jump the gap / leap onto the deck"), set "jumpKind" ("long" or "high") and "jumpRunning" (true with 10 ft run-up, false standing). For dropping flat or crawling without standing, set "stanceChange" ("drop-prone", "stay-prone", or "stand"). For flying to a height, set "altitude" in feet.
+   - CREATIVE TRAVERSAL: When the player invents a creative environmental maneuver not listed below (stacking crates, throwing a rope over a beam, ally boost, swinging from a chandelier, breaking floorboards, using Mage Hand to unlatch a window, freezing water), populate "creativeTraversal" with how the established environment is used. Do NOT invent openings through unbroken solid stone walls or grant unowned gear/spells — the engine validates inventory, spells, allies, geometry, and persists approved changes. Leave "checkSkill" as "none" for reasonable routine actions; require a check only for uncertain outcomes with real stakes.
    - Breaking free of a hold and then going somewhere still names where they go in "moveTo" or "moveAway": the game moves them once they are free.
    - Every turn that moves sets "fight": true when a fight is on in the scene, false when it is not. A scene of talk or trade is no fight, whoever stands near.
    - A "hide" goes into cover: when the action names a place they hide at, "moveTo" is that place. When it names none, leave it out and the game finds the nearest cover.
@@ -889,7 +956,7 @@ ${leapers.length ? `   - ${leapers.join(" and ")} ${leapers.length > 1 ? "telepo
    - The game reads cover from the walls and furniture of the place. Set "cover" only for something the story put between the two that the place does not hold.
      Where Things Are, from where the character stands:
      Places: ${floor.places.map((place) => `${place.id} (${place.label}, ${Math.round(Math.hypot(place.at.x - (mover.position?.x ?? 0), place.at.y - (mover.position?.y ?? 0)))} feet away)`).join(", ") || "none named"}.
-     ${extras.length ? `Bystanders you can approach with "moveTo": ${extras.map((e) => `${e.id} (${e.name})`).join(", ")}. Use their id, never a nearby place.\n     ` : ""}Everyone here: ${others.flatMap((other) => (other.position ? [`${other.id} (${[other.name, formWord(other), feetAway(other)].filter(Boolean).join(", ")})`] : [])).join(", ") || "no one"}.
+     ${visibleLinks.length ? `Traversable Routes (for "moveVia"): ${visibleLinks.map((l) => `${l.id} (${l.label}, ${l.kind}, ${l.state}, methods: ${l.methods.join("/")})`).join("; ")}.\n     ` : ""}${extras.length ? `Bystanders you can approach with "moveTo": ${extras.map((e) => `${e.id} (${e.name})`).join(", ")}. Use their id, never a nearby place.\n     ` : ""}Everyone here: ${others.flatMap((other) => (other.position ? [`${other.id} (${[other.name, formWord(other), feetAway(other)].filter(Boolean).join(", ")})`] : [])).join(", ") || "no one"}.
 
 `
     : ""
@@ -973,7 +1040,7 @@ Action: "${action}"
     try {
       // The roller's own attacks, spells and Bonus Actions are menus for this read: the game master takes an id off
       // the list. The site's model once made up a weapon id, and once wrote its thinking into one.
-      const menu = (key: "weapon" | "spell" | "bonus" | "moveTo" | "moveAway" | "moveAfterTo" | "moveAfterAway", ids: string[]) =>
+      const menu = (key: "weapon" | "spell" | "bonus" | "moveTo" | "moveAway" | "moveVia" | "moveAfterTo" | "moveAfterAway", ids: string[]) =>
         ids.length
           ? z
               .enum(ids as [string, ...string[]])
@@ -1131,7 +1198,7 @@ Action: "${action}"
         spell: menu("spell", [...new Set([...knownSpells.map((known) => known.spell.id), ...held.map((entry) => entry.spell.id)])]),
         weapon: menu("weapon", [...new Set([...attacks, ...becoming.flatMap((entry) => entry.attacks)].map((attack) => attack.id))]),
         bonus: menu("bonus", [...bonusActions.map((entry) => entry.id), ...bonusSpells.map((known) => known.spell.id), ...heldBonus.map((entry) => entry.spell.id)]),
-        // Where they may go: the floor's named places and the others on it.
+        // Where they may go: the floor's named places, others on it, and visible traversal links.
         ...(mover && floor
           ? {
               moveTo: menu("moveTo", [...floor.places.map((place) => place.id), ...onFloor.flatMap((other) => (other.position ? [other.id] : []))]),
@@ -1139,6 +1206,7 @@ Action: "${action}"
                 "moveAway",
                 others.flatMap((other) => (other.position ? [other.id] : []))
               ),
+              ...(visibleViaChoices.length ? { moveVia: menu("moveVia", visibleViaChoices) } : {}),
               moveAfterTo: menu("moveAfterTo", [...floor.places.map((place) => place.id), ...others.flatMap((other) => (other.position ? [other.id] : []))]),
               moveAfterAway: menu(
                 "moveAfterAway",
@@ -1151,7 +1219,26 @@ Action: "${action}"
       const asked = (
         mover && floor
           ? schema
-          : schema.omit({ moveTo: true, moveAway: true, moveSpot: true, moveFeet: true, moveAfterTo: true, moveAfterAway: true, moveAfterSpot: true, moveAfterFeet: true, cover: true })
+          : schema.omit({
+              moveTo: true,
+              moveAway: true,
+              moveSpot: true,
+              moveFeet: true,
+              moveMethod: true,
+              moveVia: true,
+              routeIntent: true,
+              wantsDash: true,
+              stanceChange: true,
+              jumpKind: true,
+              jumpRunning: true,
+              altitude: true,
+              creativeTraversal: true,
+              moveAfterTo: true,
+              moveAfterAway: true,
+              moveAfterSpot: true,
+              moveAfterFeet: true,
+              cover: true,
+            })
       ) as unknown as typeof rollPickSchema
       const decided = ports.decider && !atOak
         ? await tryDecideRollPick({
@@ -1199,7 +1286,26 @@ Action: "${action}"
       }
       const quickChoice = quick ? choiceFor(quick.spell) : undefined
       // What the reading carries beside its roll: a Bonus Action, the move, and a ruling of space.
-      const also: Pick<TurnReading, "roadAction" | "approached" | "bonus" | "spendsBonus" | "move" | "moveAfter" | "ruling" | "choices" | "loud" | "dropConcentration" | "fight" | "named" | "lightAttempt"> = used
+      const also: Pick<
+        TurnReading,
+        | "roadAction"
+        | "approached"
+        | "bonus"
+        | "spendsBonus"
+        | "move"
+        | "moveAfter"
+        | "ruling"
+        | "choices"
+        | "loud"
+        | "dropConcentration"
+        | "fight"
+        | "named"
+        | "lightAttempt"
+        | "worldObjectUpsert"
+        | "surfaceAdd"
+        | "stanceChange"
+        | "freedomEscape"
+      > = used
         ? { bonus: { feature: used.id, ...(used.targeted && pick.bonusTarget ? { target: pick.bonusTarget } : {}) } }
         : quick
           ? {
@@ -1276,15 +1382,166 @@ Action: "${action}"
         (floor?.places.some((p) => p.id === options.target!.id) || others.some((o) => o.id === options.target!.id))
           ? options.target.id
           : undefined
+      // Voluntary Prone stance change (drop-prone / stand / stay-prone).
+      if (pick.stanceChange) {
+        also.stanceChange = pick.stanceChange
+      }
+      // Freedom of Movement: if Grappled/Restrained by nonmagical means and moving, automatically spend 5 ft to slip free!
+      let activeMover = mover
+      if (mover && self && (pick.moveTo || pick.moveAway || pick.moveVia || pick.moveMethod || pickedPoint)) {
+        const freed = resolveFreedomEscape({ characters: [mover as Parameters<typeof resolveFreedomEscape>[0]["characters"][number]], actorId: self })
+        if (freed.escaped) {
+          activeMover = freed.characters[0] as typeof mover
+          also.freedomEscape = true
+        }
+      }
+      // Build structured RouteConstraint from explicit player route & traversal method intent (never silently dropped!).
+      const viaRaw = typeof pick.moveVia === "string" ? pick.moveVia.trim() : undefined
+      const matchedViaLink = viaRaw ? visibleLinks.find((l) => l.id === viaRaw) : undefined
+      const matchedViaKind =
+        !matchedViaLink && viaRaw && (TRAVERSAL_KINDS as readonly string[]).includes(viaRaw)
+          ? (viaRaw as TraversalKind)
+          : undefined
+      const pickedMethod =
+        typeof pick.moveMethod === "string" && (TRAVERSAL_METHODS as readonly string[]).includes(pick.moveMethod)
+          ? (pick.moveMethod as TraversalMethod)
+          : undefined
+      const hasExplicitConstraint = Boolean(matchedViaLink || matchedViaKind || (pickedMethod && pickedMethod !== "walk"))
+      const routeIntent: RouteIntent = pick.routeIntent ?? (hasExplicitConstraint ? "explicit" : "flexible")
+      // Dash, as the action or with a Bonus Action that moves as one (Cunning Action, Step of the Wind, Adrenaline Rush).
+      const usedRule = bonusRuleFor(character, used?.id)
+      const dash = (pick.check === "dash" && !actionUsed) || !!usedRule?.dash
+      const routeConstraint: RouteConstraint | undefined = hasExplicitConstraint
+        ? {
+            ...(matchedViaLink ? { viaLinkId: matchedViaLink.id } : {}),
+            ...(matchedViaKind ? { viaKind: matchedViaKind } : {}),
+            ...(pickedMethod ? { method: pickedMethod } : {}),
+            routeIntent,
+            ...(dash ? { allowDash: true } : {}),
+            ...(pickedMethod === "swim" ? { allowSwim: true } : {}),
+          }
+        : undefined
       const ask: MoveAsk = pickedPoint
         ? { at: pickedPoint }
         : clickedExtra && !pick.moveAway && !pick.moveSpot
           ? { to: clickedExtra.id }
-          : { to: pick.moveTo?.trim() || clickedMove || patient, away: pick.moveAway?.trim() || undefined, feet: pick.moveFeet, ...(pick.moveSpot ? { spot: pick.moveSpot } : {}) }
+          : {
+              to: pick.moveTo?.trim() || clickedMove || patient,
+              away: pick.moveAway?.trim() || undefined,
+              feet: pick.moveFeet,
+              ...(pick.moveSpot ? { spot: pick.moveSpot } : {}),
+              ...(pick.jumpKind ? { jump: pick.jumpKind, running: pick.jumpRunning } : {}),
+              ...(routeConstraint ? { constraint: routeConstraint } : {}),
+              ...(pick.stanceChange === "stay-prone" ? { crawling: true } : {}),
+              ...(pickedMethod === "fly" || pick.altitude !== undefined ? { flying: true, ...(pick.altitude !== undefined ? { altitude: pick.altitude } : {}) } : {}),
+            }
       if (outOfFight && extras.some((e) => e.id === ask.to)) also.approached = ask.to
-      // Dash, as the action or with a Bonus Action that moves as one (Cunning Action).
-      const usedRule = bonusRuleFor(character, used?.id)
-      const dash = (pick.check === "dash" && !actionUsed) || !!usedRule?.dash
+      // Dazed restriction (SRD 5.2.1 Rogue Devious Strikes: Daze / Paladin Abjure Foes): only one of move, action, or Bonus Action.
+      if (!outOfFight) {
+        const dazedAction = pick.check !== "none" ? dazedBlocks(character as Parameters<typeof dazedBlocks>[0], "action") : undefined
+        if (dazedAction) {
+          return { roll: null, ruling: { name: "Dazed", text: dazedAction, revise: true } }
+        }
+        if (also.bonus) {
+          const dazedBonus = dazedBlocks(character as Parameters<typeof dazedBlocks>[0], "bonus-action")
+          if (dazedBonus) delete also.bonus
+        }
+      }
+      // Creative GM adjudication for novel environmental movement (crates, rope, ally boost, Mage Hand, freezing water, breaking obstacles).
+      if (pick.creativeTraversal && activeMover && floor) {
+        const validated = validateCreativeTraversal({
+          proposal: pick.creativeTraversal,
+          encounterId: options?.encounterId ?? "",
+          floor,
+          mover: activeMover as TraversalMover,
+          characters: onFloor as readonly TraversalCreature[],
+          fight: !outOfFight,
+        })
+        if (!validated.ok) {
+          return {
+            roll: null,
+            ruling: {
+              name: "Traversal Blocked",
+              text: validated.reason,
+              revise: true,
+              ...(validated.alternatives ? { alternatives: validated.alternatives } : {}),
+            },
+          }
+        }
+        const extraMove = outOfFight ? 500 : usedRule?.moveBonus?.(character)
+        const floorWithLink = validated.link
+          ? { ...floor, links: [...(floor.links ?? []).filter((l) => l.id !== validated.link!.id), validated.link] }
+          : floor
+        const solvedCreative =
+          validated.link &&
+          activeMover.position &&
+          (validated.destination.x !== activeMover.position.x ||
+            validated.destination.y !== activeMover.position.y ||
+            (validated.destination.z ?? 0) !== (activeMover.position.z ?? 0))
+            ? solveTraversal({
+                floor: floorWithLink,
+                mover: activeMover as TraversalMover,
+                others: onFloor as readonly TraversalCreature[],
+                destination: validated.destination,
+                budget: moveBudget(activeMover, onFloor, dash) + (extraMove ?? 0),
+                constraint: { viaLinkId: validated.link.id, routeIntent: "explicit", ...(dash ? { allowDash: true } : {}) },
+                fight: !outOfFight,
+                lighting,
+                hazards: options?.hazards,
+                encounterId: options?.encounterId,
+              })
+            : undefined
+        if (validated.check) {
+          const skillCheck: Check =
+            validated.check.skill === "str" || validated.check.skill === "dex"
+              ? { kind: "ability", ability: validated.check.skill }
+              : { kind: "skill", skill: validated.check.skill }
+          const mod = classCheckBonus(character, skillCheck)
+          const rollRequirement: ChosenRoll = {
+            check: skillCheck,
+            rollType: `${checkName(skillCheck)} (${pick.creativeTraversal.label})`,
+            difficulty: validated.check.dc,
+            modifier: mod,
+            mode: "normal",
+            traversal: {
+              label: pick.creativeTraversal.label,
+              ...(validated.link ? { linkId: validated.link.id } : {}),
+              ...(solvedCreative && solvedCreative.path.length > 1
+                ? {
+                    move: {
+                      at: solvedCreative.endpoint,
+                      feet: Math.round(solvedCreative.cost),
+                      path: solvedCreative.path.slice(1),
+                      ...(solvedCreative.segments.length ? { segments: solvedCreative.segments } : {}),
+                      ...(dash ? { dash: true as const } : {}),
+                      ...(solvedCreative.squeezing ? { squeezing: true } : {}),
+                    },
+                  }
+                : {}),
+              ...(solvedCreative?.entryPoint ? { entryAt: solvedCreative.entryPoint, attemptFeet: Math.round(solvedCreative.entryCost ?? solvedCreative.cost) } : {}),
+              ...(outOfFight ? { fight: false as const } : {}),
+              ...(validated.link?.onFail ? { onFail: validated.link.onFail } : {}),
+              ...(validated.worldObject ? { worldObject: validated.worldObject } : {}),
+              ...(validated.surface ? { surface: validated.surface } : {}),
+              fact: validated.fact,
+            },
+          }
+          return { roll: rollRequirement, ...also }
+        }
+        if (validated.worldObject) also.worldObjectUpsert = validated.worldObject
+        if (validated.surface) also.surfaceAdd = validated.surface
+        if (solvedCreative && solvedCreative.ok && solvedCreative.path.length > 1) {
+          also.move = {
+            at: solvedCreative.endpoint,
+            feet: Math.round(solvedCreative.cost),
+            path: solvedCreative.path.slice(1),
+            ...(dash ? { dash: true as const } : {}),
+            ...(solvedCreative.segments.length ? { segments: solvedCreative.segments } : {}),
+            ...(solvedCreative.usedLinkIds.length ? { usedLinkIds: solvedCreative.usedLinkIds } : {}),
+            ...(solvedCreative.squeezing ? { squeezing: true } : {}),
+          }
+        }
+      }
       // A Bonus Action that moves the hero beside their Speed (Instinctive Pounce with a Rage entered).
       // Out of a fight there are no turns to walk in, as SRD 5.2.1 and BG3 have it: the hero goes where they say in the
       // scene. Thalbern, 39 feet down the bank from a bleeding Lyra after the fight, walked his 30 and was out of reach
@@ -1309,25 +1566,111 @@ Action: "${action}"
       // of sight of the enemies who stand on the floor and can look (../sheet/moves `coverToHide`).
       const hide = pick.check === "hide" ? { from: others.filter((other) => areEnemies(other, character) && !isDown(other) && !isIncapacitated(other)).map((other) => other.id) } : undefined
       const moveFor = (close?: { target: string; reach: number }) =>
-        mover && floor
+        activeMover && floor
           ? leaping && leap
             ? takeTeleport({
                 floor,
-                mover,
+                mover: activeMover,
                 others,
                 ask: aimedSpell && aimedSpell.spellId === leaping.id ? { at: aimedSpell.at } : ask,
                 feet: leap.feet ?? rangeFeet(leaping.range) ?? 0,
                 sees: !!leap.sees,
                 lighting,
               })
-            : takeMove({ floor, mover, others: onFloor, ask, dash, close, ...(extra ? { extra } : {}), ...(hide ? { hide } : {}), lighting })
+            : takeMove({ floor, mover: activeMover, others: onFloor, ask, dash, close, ...(extra ? { extra } : {}), ...(hide ? { hide } : {}), lighting, hazards: options?.hazards, encounterId: options?.encounterId })
           : undefined
       const moved = (move: Moved | undefined) => {
         if (move) also.move = move
         else delete also.move
         return move
       }
-      moved(moveFor())
+      // Route-preserving check for explicit/conditional route requests:
+      // never silently substitute another route and never spend resources on an impossible/unaffordable explicit route.
+      const isPcTurn = "type" in character && character.type === "pc"
+      const checkConstrainedRoute = (targetForAttack?: { id: string; reach?: number; weaponId?: string }) => {
+        if (!activeMover || !floor || !routeConstraint || outOfFight) return undefined
+        const targetActor = targetForAttack
+          ? onFloor.find((o) => o.id === targetForAttack.id)
+          : ask.to
+            ? onFloor.find((o) => o.id === ask.to)
+            : undefined
+        const destPlace = !targetActor && ask.to ? floor.places.find((p) => p.id === ask.to) : undefined
+        const destPoint = ask.at ?? targetActor?.position ?? destPlace?.at
+        if (!destPoint) return undefined
+        const prev = previewMovementAction({
+          floor,
+          mover: activeMover as TraversalMover,
+          characters: [activeMover as TraversalCreature, ...(onFloor as readonly TraversalCreature[])],
+          destination: destPoint,
+          ...(targetActor ? { targetId: targetActor.id } : {}),
+          ...(destPlace ? { placeId: destPlace.id } : {}),
+          constraint: routeConstraint,
+          followUp: targetForAttack ? "attack" : pick.check === "cast" ? "cast" : "none",
+          ...(targetForAttack?.weaponId ? { weaponId: targetForAttack.weaponId } : {}),
+          fight: !outOfFight,
+          disengaged: pick.check === "disengage" || bonusDisengages(character, used?.id, 0),
+          lighting,
+          hazards: options?.hazards,
+          encounterId: options?.encounterId,
+          respectVisibility: isPcTurn,
+        })
+        if (!prev.reachable && (routeConstraint.routeIntent === "explicit" || routeConstraint.routeIntent === "conditional")) {
+          return {
+            kind: "revise" as const,
+            ruling: {
+              name: prev.blocked ? "Route Blocked" : prev.requiresDash ? "Needs Dash" : "Out Of Reach",
+              text: prev.summary,
+              revise: true as const,
+              ...(prev.alternatives.length
+                ? { alternatives: prev.alternatives.map((a) => `${a.label} (${Math.round(a.costFeet)} ft${a.reachableWithoutDash ? "" : a.reachableWithDash ? ", needs Dash" : ", out of reach"})`) }
+                : {}),
+            },
+          }
+        }
+        if (prev.reachable && prev.checksRequired.length > 0) {
+          const req = prev.checksRequired[0]
+          const skillCheck: Check =
+            req.check.skill === "str" || req.check.skill === "dex"
+              ? { kind: "ability", ability: req.check.skill }
+              : { kind: "skill", skill: req.check.skill }
+          return {
+            kind: "check" as const,
+            roll: {
+              check: skillCheck,
+              rollType: `${checkName(skillCheck)} (${req.linkLabel})`,
+              difficulty: req.check.dc,
+              modifier: classCheckBonus(character, skillCheck),
+              mode: "normal" as const,
+              traversal: {
+                label: req.linkLabel,
+                linkId: req.linkId,
+                move: {
+                  at: prev.landingPoint,
+                  feet: Math.round(prev.movementCostFeet),
+                  path: prev.path.slice(1),
+                  ...(prev.segments.length ? { segments: prev.segments } : {}),
+                  ...(dash ? { dash: true as const } : {}),
+                },
+                ...(req.onFail ? { onFail: req.onFail } : {}),
+                ...(outOfFight ? { fight: false as const } : {}),
+              },
+            } satisfies ChosenRoll,
+          }
+        }
+        return undefined
+      }
+      if (!also.move) {
+        if (pick.check !== "attack" && pick.check !== "cast") {
+          const checked = checkConstrainedRoute()
+          if (checked?.kind === "revise") {
+            return { roll: null, ruling: checked.ruling }
+          }
+          if (checked?.kind === "check") {
+            return { roll: checked.roll, ...also }
+          }
+        }
+        moved(moveFor())
+      }
       // Move-Attack-Move: post-action movement intent (resolved after the action/final attack using remaining Speed).
       const afterTo = pick.moveAfterTo?.trim() || undefined
       const afterAway = pick.moveAfterAway?.trim() || undefined
@@ -1354,7 +1697,13 @@ Action: "${action}"
         const walked = takeMove({ floor, mover: loose, others, ask, dash, ...(extra ? { extra } : {}), lighting })
         if (!walked) return undefined
         return {
-          move: { at: walked.at, feet: walked.feet, path: walked.path, ...(walked.dash ? { dash: true as const } : {}) },
+          move: {
+            at: walked.at,
+            feet: walked.feet,
+            path: walked.path,
+            ...(walked.segments?.length ? { segments: walked.segments } : {}),
+            ...(walked.dash ? { dash: true as const } : {}),
+          },
           ...(also.fight === false ? { fight: false as const } : {}),
           ...(bonusDisengages(loose, used?.id, walked.feet) ? { disengaged: true as const } : {}),
         }
@@ -1370,13 +1719,19 @@ Action: "${action}"
           })
         )
       }
-      // Combat action economy: once a hero spent their Action this turn (e.g. Utilize to don/doff a Shield), refuse
-      // another Action while still allowing Movement and any unused Bonus Action (including Bonus Action spells).
+      // Combat action economy: once a hero spent their Action this turn (e.g. Utilize to don/doff a Shield or Help),
+      // refuse another Action with `revise: true` so they keep their remaining movement / Bonus Action instead of losing the turn!
       if (actionUsed && pick.check !== "none" && (pick.check !== "cast" || actionCastRefused)) {
+        const remFeet = activeMover ? moveBudget(activeMover, onFloor, false) : 0
+        const bonusLeft = !bonusActionUsed && bonusActions.length > 0
+        const hint = [remFeet > 0 ? `${remFeet} ft of movement` : "", bonusLeft ? "your Bonus Action" : ""].filter(Boolean).join(" and ")
         return {
           roll: null,
-          ...also,
-          ruling: { name: "Action Already Used", text: `${character.name} already used their Action this turn.` },
+          ruling: {
+            name: "Action Already Used",
+            text: `${character.name} already used their Action this turn.${hint ? ` You still have ${hint} available.` : ""}`,
+            ...(isPcTurn ? { revise: true as const } : {}),
+          },
         }
       }
       if (pick.check === "cast") {
@@ -1676,8 +2031,51 @@ Action: "${action}"
           apart !== undefined &&
           !ask.to &&
           !ask.away &&
+          !routeConstraint &&
           attackReach({ distance: apart, range: attack.range }) !== "out" &&
           attackReach({ distance: apart, reach: attack.reach }) === "out"
+        // Compound Dash + Attack check: if the player explicitly asked to sprint/Dash AND attack without a Bonus Action Dash,
+        // check whether normal movement reaches; if Dash is genuinely required, explain the Action tradeoff without consuming the turn!
+        if (!outOfFight && pick.wantsDash && !dash && activeMover && floor && attack.reach !== undefined && !throws) {
+          const bDash = bonusDashFor(activeMover as TraversalMover)
+          if (!bDash) {
+            const previewDash = previewMovementAction({
+              floor,
+              mover: activeMover as TraversalMover,
+              characters: [activeMover as TraversalCreature, ...(onFloor as readonly TraversalCreature[])],
+              targetId: target.id,
+              ...(routeConstraint ? { constraint: routeConstraint } : {}),
+              followUp: "attack",
+              weaponId: attack.id,
+              fight: true,
+              lighting,
+              hazards: options?.hazards,
+              encounterId: options?.encounterId,
+              respectVisibility: isPcTurn,
+            })
+            if (!previewDash.reachable && previewDash.requiresDash) {
+              return {
+                roll: null,
+                ruling: {
+                  name: "Needs Dash",
+                  text: `Reaching ${target.name} requires Dash (${Math.round(previewDash.fullCostFeet ?? 0)} ft vs ${Math.round(previewDash.remainingBeforeFeet)} ft remaining), which uses your Action and leaves no Action to attack.${previewDash.rangedAlternativeNote ? ` ${previewDash.rangedAlternativeNote}` : ""}`,
+                  ...(isPcTurn ? { revise: true as const } : {}),
+                  ...(previewDash.alternatives.length ? { alternatives: previewDash.alternatives.map((a) => `${a.label} (${Math.round(a.costFeet)} ft)`) } : {}),
+                },
+              }
+            }
+          }
+        }
+        // Constrained route (e.g. "climb through the window and attack Silas"): preserve the constraint strictly!
+        if (routeConstraint && attack.reach !== undefined && !throws) {
+          const checked = checkConstrainedRoute({ id: target.id, reach: attack.reach, weaponId: attack.id })
+          if (checked?.kind === "revise") {
+            return { roll: null, ruling: checked.ruling }
+          }
+          if (checked?.kind === "check") {
+            return { roll: checked.roll, ...also }
+          }
+        }
         const stood = withMove(acting, moved(moveFor(attack.reach !== undefined && !throws ? { target: target.id, reach: attack.reach } : undefined)))
         // A Bonus Action's Advantage on this attack (Steady Aim), for one who has not moved this turn when it is taken holding still.
         const aiming = !!usedRule?.attackModes && !(usedRule.still && also.move)

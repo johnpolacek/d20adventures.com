@@ -1,4 +1,12 @@
 import { v } from "convex/values"
+import {
+  TRAVERSAL_ANIMATIONS,
+  TRAVERSAL_CHECK_SKILLS,
+  TRAVERSAL_KINDS,
+  TRAVERSAL_METHODS,
+  TRAVERSAL_SIZES,
+  TRAVERSAL_STATES,
+} from "../packages/gm-core/src/sheet/traversal-types"
 import { EFFECT_KINDS, ELEMENTS, GESTURES, OBJECT_KINDS, PACES, POSTURES, READIES, ROAD_ACTIONS, SOUNDS } from "../packages/gm-core/src/story/beats"
 
 const oneOf = <T extends string>(values: readonly [T, ...T[]]) => v.union(...values.map((value) => v.literal(value)))
@@ -84,9 +92,43 @@ export const storyValidator = v.array(
     }),
     v.object({ kind: v.literal("reply"), roadAction: v.optional(oneOf(ROAD_ACTIONS)), by, character: v.string(), text: v.string() }),
     // A class feature used with a Bonus Action, which the engine applied.
-    v.object({ kind: v.literal("feature"), stolenObject: v.optional(oneOf(OBJECT_KINDS)), drank: v.optional(v.literal(true)), by, character: v.string(), name: v.string(), text: v.string(), target: v.optional(v.string()), spell: v.optional(v.string()), place: v.optional(v.string()), point: v.optional(v.object({ x: v.number(), y: v.number() })), targets: v.optional(v.array(v.string())), harm: v.optional(harm) }),
-    // A walk the engine made: where the character stood, then the path to where they stopped, in feet.
-    v.object({ kind: v.literal("move"), by, character: v.string(), path: v.array(v.object({ x: v.number(), y: v.number() })), teleport: v.optional(v.literal(true)), pace: v.optional(oneOf(PACES)) })
+    v.object({
+      kind: v.literal("feature"),
+      stolenObject: v.optional(oneOf(OBJECT_KINDS)),
+      drank: v.optional(v.literal(true)),
+      private: v.optional(v.literal(true)),
+      by,
+      character: v.string(),
+      name: v.string(),
+      text: v.string(),
+      target: v.optional(v.string()),
+      spell: v.optional(v.string()),
+      place: v.optional(v.string()),
+      point: v.optional(v.object({ x: v.number(), y: v.number(), z: v.optional(v.number()) })),
+      targets: v.optional(v.array(v.string())),
+      harm: v.optional(harm),
+    }),
+    // A walk the engine made: where the character stood, then the 3D path and per-leg traversal segments, in feet.
+    v.object({
+      kind: v.literal("move"),
+      by,
+      character: v.string(),
+      path: v.array(v.object({ x: v.number(), y: v.number(), z: v.optional(v.number()) })),
+      segments: v.optional(
+        v.array(
+          v.object({
+            fromIndex: v.number(),
+            toIndex: v.number(),
+            method: oneOf(TRAVERSAL_METHODS),
+            linkId: v.optional(v.string()),
+            animation: v.optional(oneOf(TRAVERSAL_ANIMATIONS)),
+            peakZ: v.optional(v.number()),
+          })
+        )
+      ),
+      teleport: v.optional(v.literal(true)),
+      pace: v.optional(oneOf(PACES)),
+    })
   )
 )
 
@@ -288,6 +330,7 @@ export const surfaceRegionValidator = v.object({
     v.literal("rubble")
   ),
   shape: surfaceShapeValidator,
+  z: v.optional(v.number()),
   label: v.string(),
   source: v.union(v.literal("set"), v.literal("spell"), v.literal("prop"), v.literal("flask"), v.literal("reaction")),
   permanent: v.optional(v.boolean()),
@@ -368,7 +411,8 @@ export const worldObjectValidator = v.object({
     v.literal("token"),
     v.literal("illusion"),
     v.literal("portal"),
-    v.literal("adhesive")
+    v.literal("adhesive"),
+    v.literal("traversal")
   ),
   name: v.string(),
   at: v.optional(v.object({ x: v.number(), y: v.number(), z: v.optional(v.number()) })),
@@ -451,6 +495,68 @@ export const worldObjectValidator = v.object({
       sensorMode: v.optional(v.union(v.literal("seeing"), v.literal("hearing"))),
       darkvisionFt: v.optional(v.number()),
       permanent: v.optional(v.boolean()),
+    })
+  ),
+  traversal: v.optional(
+    v.object({
+      id: v.string(),
+      label: v.string(),
+      kind: oneOf(TRAVERSAL_KINDS),
+      from: v.object({ x: v.number(), y: v.number(), z: v.optional(v.number()) }),
+      to: v.object({ x: v.number(), y: v.number(), z: v.optional(v.number()) }),
+      bidirectional: v.optional(v.boolean()),
+      height: v.optional(v.number()),
+      width: v.optional(v.number()),
+      depth: v.optional(v.number()),
+      clearance: v.optional(v.number()),
+      maxSize: v.optional(oneOf(TRAVERSAL_SIZES)),
+      methods: v.array(oneOf(TRAVERSAL_METHODS)),
+      cost: v.union(
+        v.object({ kind: v.literal("distance") }),
+        v.object({ kind: v.literal("climb") }),
+        v.object({ kind: v.literal("swim") }),
+        v.object({ kind: v.literal("difficult") }),
+        v.object({ kind: v.literal("crawl") }),
+        v.object({ kind: v.literal("jump") }),
+        v.object({ kind: v.literal("flat"), feet: v.number() }),
+        v.object({ kind: v.literal("all-movement") }),
+        v.object({ kind: v.literal("half-movement") })
+      ),
+      actionCost: v.optional(v.union(v.literal("none"), v.literal("action"), v.literal("bonus"), v.literal("free-object"))),
+      requiresAbility: v.optional(v.array(v.union(v.literal("climb-speed"), v.literal("swim-speed"), v.literal("fly"), v.literal("teleport")))),
+      requiresItem: v.optional(v.string()),
+      check: v.optional(
+        v.object({
+          skill: oneOf(TRAVERSAL_CHECK_SKILLS),
+          dc: v.number(),
+          onlyWhen: v.optional(
+            v.union(v.literal("always"), v.literal("no-climb-speed"), v.literal("no-swim-speed"), v.literal("squeezing"), v.literal("hurried"))
+          ),
+        })
+      ),
+      onFail: v.optional(
+        v.object({
+          stopBefore: v.optional(v.boolean()),
+          prone: v.optional(v.boolean()),
+          fallFeet: v.optional(v.number()),
+          intoWater: v.optional(v.boolean()),
+          harmDice: v.optional(v.string()),
+          harmType: v.optional(v.string()),
+          note: v.optional(v.string()),
+        })
+      ),
+      state: oneOf(TRAVERSAL_STATES),
+      lockId: v.optional(v.string()),
+      propId: v.optional(v.string()),
+      secretId: v.optional(v.string()),
+      flag: v.optional(v.string()),
+      absentWhenFlag: v.optional(v.string()),
+      guardBlockable: v.optional(v.boolean()),
+      cover: v.optional(v.union(v.literal("none"), v.literal("half"), v.literal("three-quarters"), v.literal("total"))),
+      blocksSightWhenClosed: v.optional(v.boolean()),
+      animation: v.optional(oneOf(TRAVERSAL_ANIMATIONS)),
+      source: v.optional(v.union(v.literal("geometry"), v.literal("authored"), v.literal("adjudicated"))),
+      note: v.optional(v.string()),
     })
   ),
   gluedTo: v.optional(v.string()),

@@ -29,7 +29,7 @@ import { isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/diff
 import type { EncounterHazards } from "../sheet/hazards-state"
 import { applyHaggleRoll, buyItem, haggleNatural, merchantRefusal, sellItem, type TradeAction, tradeActionSchema } from "../sheet/merchants"
 import { influenceRollMode } from "../story/world-state"
-import { sceneTurnsOf } from "../story/scene-state"
+import { sameSetPredicate, sceneTurnsOf } from "../story/scene-state"
 import type { LevelUpChoices } from "../sheet/level-up"
 import { inFight } from "../sheet/level-owed"
 import { levelOwed, takeLevel } from "../sheet/milestone"
@@ -61,11 +61,20 @@ export function createAdventure(ports: GmPorts) {
   const { writeReply } = createNarrativeGenerationService(ports)
   const { afterHeroTurn } = createLegendaryActionService(ports)
   const loadAdventurePlanForRuntime = ports.content.loadPlan.bind(ports.content)
-  const encounterFor = async (settingId: string, planId: string, encounterId: string, world?: import("../story/world-state").WorldState): Promise<{ lighting?: Lighting; encounter?: EncounterHazards }> => {
+  const encounterFor = async (
+    settingId: string,
+    planId: string,
+    encounterId: string,
+    world?: import("../story/world-state").WorldState
+  ): Promise<{ lighting?: Lighting; encounter?: EncounterHazards; sameScene?: (encounterId: string) => boolean }> => {
     if (!ports.content.isWikiAdventure(settingId, planId)) return {}
     const runtime = await ports.content.loadWikiRuntime(settingId, planId).catch(() => undefined)
     const enc = runtime?.artifacts.encounters[encounterId]
-    return { lighting: enc?.lighting, encounter: enc && activeEncounter(enc, world) }
+    return {
+      lighting: enc?.lighting,
+      encounter: enc && activeEncounter(enc, world),
+      sameScene: runtime ? sameSetPredicate(runtime.artifacts.encounters, encounterId) : undefined,
+    }
   }
   const encounterLighting = async (settingId: string, planId: string, encounterId: string): Promise<Lighting | undefined> =>
     (await encounterFor(settingId, planId, encounterId)).lighting
@@ -178,7 +187,7 @@ export function createAdventure(ports: GmPorts) {
       await processNpcTurnsAfterCurrent(turnId)
       return
     }
-    const npcIds = await scopedNpcsFor(turnId, heroId, clicked?.kind === "npc" ? clicked.id : undefined)
+    const npcIds = await scopedNpcsFor(turnId, heroId, clicked?.kind === "npc" ? clicked.id : undefined, clicked?.kind)
     const missing = npcIds.map(characterKey).filter((key) => !hold.keys.includes(key))
     let release = hold.release
     if (missing.length) {
@@ -249,6 +258,35 @@ export function createAdventure(ports: GmPorts) {
         })
       : written
     const primary = primaryReadingOf(reading)
+    // Pre-attempt refusal (`revise: true`): explicit/conditional route blocked, needs Dash while wanting to attack,
+    // or Action already spent — NEVER silently substitute another route, NEVER spend movement or resources, and NEVER
+    // end the hero's turn! Post a private advisory beat so the player sees the explanation + alternatives and can revise.
+    if (primary.kind === "ruling" && primary.ruling.revise) {
+      const altSuffix = primary.ruling.alternatives?.length ? ` Alternatives: ${primary.ruling.alternatives.join(" · ")}.` : ""
+      const advisory: StoryBeat = {
+        kind: "feature",
+        private: true,
+        by: { step: "reply", character: characterId },
+        character: characterId,
+        name: primary.ruling.name,
+        text: `${primary.ruling.text}${altSuffix}`,
+      }
+      await commit(turnId, async () => {
+        await ports.store.mergeTurn({
+          turnId,
+          appendStory: [advisory],
+          updatedAt: Date.now(),
+        })
+      })
+      return {
+        rollRequired: null,
+        revised: {
+          name: primary.ruling.name,
+          text: primary.ruling.text,
+          ...(primary.ruling.alternatives?.length ? { alternatives: primary.ruling.alternatives } : {}),
+        },
+      }
+    }
     // When the engine refuses the hero's action (e.g. Out Of Reach, Out Of Range, Action Already Used), drop the
     // parallel writeReply action prose that narrated the refused strike/cast as happening — keep spoken lines and let
     // the ruling beat tell what happened instead of contradicting it. If the hero still moved before coming up short,
@@ -448,7 +486,7 @@ export function createAdventure(ports: GmPorts) {
     const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId)
     if (!plan || !Array.isArray(plan.sections)) throw new Error("Adventure plan not found or invalid")
     const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
-    const { lighting, encounter } = await encounterFor(adventure.settingId, adventure.planId, turn.encounterId, adventure.worldState)
+    const { lighting, encounter, sameScene } = await encounterFor(adventure.settingId, adventure.planId, turn.encounterId, adventure.worldState)
     const resolution = await resolvePlayerRollNarrativeAndCharacters({
       turn: {
         _id: turn._id,
@@ -458,10 +496,11 @@ export function createAdventure(ports: GmPorts) {
         characters: turn.characters as TurnCharacter[],
         adventureId: turn.adventureId,
         order: turn.order,
+        mode: turn.mode,
         isFinalEncounter: turn.isFinalEncounter,
         sceneFacts: turn.sceneFacts,
       },
-      sceneTurns: sceneTurnsOf(allTurns, turn),
+      sceneTurns: sceneTurnsOf(allTurns, turn, sameScene),
       character: { ...character, rollRequired: cast },
       characterId,
       encounterInstructions: getEncounterInstructionsFromPlan(plan, turn.encounterId),
@@ -614,7 +653,7 @@ export function createAdventure(ports: GmPorts) {
 
       // 4. Resolve narrative + character updates for the roll
       const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
-      const { lighting, encounter } = await encounterFor(adventure.settingId, adventure.planId, turn.encounterId, adventure.worldState)
+      const { lighting, encounter, sameScene } = await encounterFor(adventure.settingId, adventure.planId, turn.encounterId, adventure.worldState)
       const rollResolution = await resolvePlayerRollNarrativeAndCharacters({
         turn: {
           _id: turn._id,
@@ -624,10 +663,11 @@ export function createAdventure(ports: GmPorts) {
           characters: rolling,
           adventureId: turn.adventureId,
           order: turn.order,
+          mode: turn.mode,
           isFinalEncounter: turn.isFinalEncounter,
           sceneFacts: turn.sceneFacts,
         },
-        sceneTurns: sceneTurnsOf(allTurns, turn),
+        sceneTurns: sceneTurnsOf(allTurns, turn, sameScene),
         character: character as TurnCharacter & { rollRequired: RequiredRoll },
         characterId,
         dice: second === undefined ? [result] : [result, second],

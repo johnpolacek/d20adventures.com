@@ -447,9 +447,9 @@ export default defineSchema({
               skill: v.optional(v.string()),
               choice: v.optional(v.string()),
               tally: v.optional(v.object({ passed: v.number(), failed: v.number() })),
-              // Where a spell's lasting area stands on the floor, and a wall's other end, in feet.
-              at: v.optional(v.object({ x: v.number(), y: v.number() })),
-              to: v.optional(v.object({ x: v.number(), y: v.number() })),
+              // Where a spell's lasting area stands on the floor, and a wall's other end, in feet (optional z for upper levels).
+              at: v.optional(v.object({ x: v.number(), y: v.number(), z: v.optional(v.number()) })),
+              to: v.optional(v.object({ x: v.number(), y: v.number(), z: v.optional(v.number()) })),
               // The one who bears it is out of play until it ends: a Banishment, a Maze.
               away: v.optional(v.literal(true)),
             })
@@ -773,4 +773,172 @@ export default defineSchema({
     ),
     createdAt: v.number(),
   }).index("by_plan_created", ["settingId", "adventurePlanId", "createdAt"]),
+
+  // Opt-in desktop playtesting installations (pseudonymous random IDs, never hardware fingerprints).
+  playtestInstallations: defineTable({
+    installationId: v.string(),
+    secretHash: v.string(),
+    isSynthetic: v.boolean(),
+    appVersion: v.string(),
+    os: v.string(),
+    osVersion: v.optional(v.string()),
+    arch: v.string(),
+    gpuRenderer: v.optional(v.string()),
+    firstSeenAt: v.number(),
+    lastSeenAt: v.number(),
+    sessionCount: v.number(),
+  })
+    .index("by_installation_id", ["installationId"])
+    .index("by_synthetic_last_seen", ["isSynthetic", "lastSeenAt"]),
+
+  // Pre-aggregated per-session statistics for the admin playtesting dashboard (real and synthetic kept separate).
+  playtestSessions: defineTable({
+    sessionId: v.string(),
+    installationId: v.string(),
+    saveId: v.string(),
+    isSynthetic: v.boolean(),
+    schemaVersion: v.number(),
+    launchKind: v.union(v.literal("start"), v.literal("resume")),
+    mode: v.union(v.literal("solo"), v.literal("hosted")),
+    adventureId: v.string(),
+    settingId: v.string(),
+    difficulty: v.optional(v.string()),
+    status: v.union(v.literal("active"), v.literal("completed"), v.literal("interrupted")),
+    endReason: v.optional(v.string()),
+    appVersion: v.string(),
+    os: v.string(),
+    osVersion: v.optional(v.string()),
+    arch: v.string(),
+    gpuRenderer: v.optional(v.string()),
+    provider: v.string(),
+    model: v.optional(v.string()),
+    effort: v.optional(v.string()),
+    playbackSpeed: v.optional(v.string()),
+    graphicsTier: v.optional(v.string()),
+    stageMotion: v.optional(v.boolean()),
+    party: v.array(
+      v.object({
+        premadeId: v.optional(v.string()),
+        isPremade: v.boolean(),
+        className: v.optional(v.string()),
+        species: v.optional(v.string()),
+        level: v.number(),
+        aiControlled: v.boolean(),
+      })
+    ),
+    startedAt: v.number(),
+    lastEventAt: v.number(),
+    endedAt: v.optional(v.number()),
+    durationMs: v.number(),
+    activeDurationMs: v.optional(v.number()),
+    rounds: v.number(),
+    actionsCount: v.number(),
+    suggestedActions: v.number(),
+    editedSuggestions: v.number(),
+    customActions: v.number(),
+    hotspotActions: v.number(),
+    checksCount: v.number(),
+    checksPassed: v.number(),
+    combatEncounters: v.number(),
+    encounters: v.array(
+      v.object({
+        encounterId: v.string(),
+        encounterTitle: v.optional(v.string()),
+        enteredAt: v.number(),
+        exitedAt: v.optional(v.number()),
+        durationMs: v.number(),
+        rounds: v.number(),
+        hadCombat: v.boolean(),
+        errorCount: v.number(),
+      })
+    ),
+    gmCalls: v.number(),
+    gmFailures: v.number(),
+    gmRetries: v.number(),
+    gmSchemaRetries: v.number(),
+    gmTimeouts: v.number(),
+    gmTotalLatencyMs: v.number(),
+    gmLatencySample: v.array(v.number()),
+    errorCount: v.number(),
+    fatalErrorCount: v.number(),
+    errorCategories: v.array(v.string()),
+    hasStats: v.boolean(),
+    hasTranscript: v.boolean(),
+    transcriptKey: v.optional(v.string()),
+    transcriptBytes: v.optional(v.number()),
+    transcriptRounds: v.optional(v.number()),
+    transcriptUploadedAt: v.optional(v.number()),
+    transcriptExpiresAt: v.optional(v.number()),
+    linkedFeedbackIds: v.array(v.string()),
+    expiresAt: v.number(),
+  })
+    .index("by_session_id", ["sessionId"])
+    .index("by_installation", ["installationId", "startedAt"])
+    .index("by_synthetic_started", ["isSynthetic", "startedAt"])
+    .index("by_expires", ["expiresAt"]),
+
+  // Deduplicated session timeline events (30-day retention).
+  playtestEvents: defineTable({
+    eventId: v.string(),
+    sessionId: v.string(),
+    installationId: v.string(),
+    isSynthetic: v.boolean(),
+    seq: v.number(),
+    ts: v.number(),
+    type: v.string(),
+    summary: v.string(),
+    encounterId: v.optional(v.string()),
+    turnOrder: v.optional(v.number()),
+    payloadJson: v.string(),
+    expiresAt: v.number(),
+  })
+    .index("by_event_id", ["eventId"])
+    .index("by_session_ts", ["sessionId", "ts"])
+    .index("by_installation", ["installationId"])
+    .index("by_synthetic", ["isSynthetic"])
+    .index("by_expires", ["expiresAt"]),
+
+  // Technical errors extracted for fast cross-session grouping and platform/version error rates (180-day retention).
+  playtestErrors: defineTable({
+    eventId: v.string(),
+    sessionId: v.string(),
+    installationId: v.string(),
+    isSynthetic: v.boolean(),
+    ts: v.number(),
+    category: v.string(),
+    code: v.string(),
+    severity: v.string(),
+    fingerprint: v.string(),
+    message: v.string(),
+    source: v.string(),
+    adventureId: v.optional(v.string()),
+    encounterId: v.optional(v.string()),
+    turnOrder: v.optional(v.number()),
+    assetPath: v.optional(v.string()),
+    appVersion: v.string(),
+    os: v.string(),
+    arch: v.string(),
+    provider: v.optional(v.string()),
+    model: v.optional(v.string()),
+    graphicsTier: v.optional(v.string()),
+    recoverable: v.boolean(),
+    stack: v.optional(v.string()),
+    contextJson: v.optional(v.string()),
+    expiresAt: v.number(),
+  })
+    .index("by_event_id", ["eventId"])
+    .index("by_session_ts", ["sessionId", "ts"])
+    .index("by_installation", ["installationId"])
+    .index("by_synthetic_ts", ["isSynthetic", "ts"])
+    .index("by_fingerprint", ["isSynthetic", "fingerprint", "ts"])
+    .index("by_expires", ["expiresAt"]),
+
+  // Sliding-window rate limit buckets for unauthenticated desktop ingestion.
+  playtestRateLimits: defineTable({
+    bucketKey: v.string(),
+    count: v.number(),
+    expiresAt: v.number(),
+  })
+    .index("by_bucket_key", ["bucketKey"])
+    .index("by_expires", ["expiresAt"]),
 })

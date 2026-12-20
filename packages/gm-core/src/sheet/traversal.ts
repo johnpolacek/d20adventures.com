@@ -201,7 +201,7 @@ export type EffectiveFloorContext = {
   characters?: readonly (Standing & { id?: string; spellEffects?: readonly import("./turn-effect").SpellEffect[] })[]
   hazards?: Partial<HazardRuntimeState>
   worldObjects?: WorldObjectsState
-  worldState?: Pick<WorldState, "flags">
+  worldState?: Partial<Pick<WorldState, "flags">>
   nowSeconds?: number
 }
 

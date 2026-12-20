@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { moveSegmentSchema, type MoveSegment } from "../sheet/traversal-types"
 
 // A turn's story: the beats the GM and the authored intros write, in order. Each beat says what it is and whose it
 // is, so a screen never guesses a speaker, a camera or an effect from the wording. Prose is a view of the story.
@@ -118,25 +119,67 @@ export type RollBeat = {
 // Action (Second Wind, Bardic Inspiration), or a spell cast that asks for no spell attack (Magic Missile, Healing
 // Word, a spell its targets save against, a utility spell). `text` says it in a sentence, for every reader that knows
 // no more of it. `harm` is what it hurt or healed, with the dice.
-export type FeatureBeat = { kind: "feature"; stolenObject?: ObjectKind; drank?: true; by: StoryBy; character: string; name: string; text: string; target?: string; spell?: string; place?: string; point?: { x: number; y: number }; targets?: string[]; harm?: RollBeat["harm"] }
+export type FeatureBeat = {
+  kind: "feature"
+  stolenObject?: ObjectKind
+  drank?: true
+  private?: true
+  by: StoryBy
+  character: string
+  name: string
+  text: string
+  target?: string
+  spell?: string
+  place?: string
+  point?: { x: number; y: number; z?: number }
+  targets?: string[]
+  harm?: RollBeat["harm"]
+}
 // The player's own words, before the GM wrote them into the story.
 export const ROAD_ACTIONS = ["reading", "private-reading", "gate", "river", "row", "stay"] as const
 export type RoadAction = (typeof ROAD_ACTIONS)[number]
 export type ReplyBeat = { kind: "reply"; roadAction?: RoadAction; by: StoryBy; character: string; text: string }
 // A walk the engine made, with no words: where the character stood, then each point of the path to where they
-// stopped, in the engine's feet. The stage walks them at the paragraph it reads in, and sets a teleport down there. The
-// story is read in order, so the stage knows where everyone stood as each paragraph happened. `pace` is a hurry for a
-// move with the Dash action, which the stage plays as a run. The story's own pace for the mover can take it further.
-export type MoveBeat = { kind: "move"; by: StoryBy; character: string; path: { x: number; y: number }[]; teleport?: true; pace?: Pace }
+// stopped, in the engine's feet (with optional elevation `z`). The stage walks them along this exact path and
+// uses optional `segments` to play traversal transitions (climb, vault, jump, drop, swim, crawl, fly).
+export type MoveBeat = {
+  kind: "move"
+  by: StoryBy
+  character: string
+  path: { x: number; y: number; z?: number }[]
+  segments?: MoveSegment[]
+  teleport?: true
+  pace?: Pace
+}
 export type StoryBeat = NarrationBeat | ActionBeat | LineBeat | RollBeat | ReplyBeat | FeatureBeat | MoveBeat
 // The beats with words, every kind but a move.
 export type TextBeat = Exclude<StoryBeat, MoveBeat>
 export const hasText = (beat: StoryBeat): beat is TextBeat => beat.kind !== "move"
 // The beat for a walk: where they stood, then each point reached. None for one that went nowhere.
-export const moveBeats = (by: StoryBy, character: string, walked: readonly { x: number; y: number }[], teleport?: boolean, pace?: Pace): MoveBeat[] =>
-  walked.length > 1 && walked.some((at) => at.x !== walked[0].x || at.y !== walked[0].y)
-    ? [{ kind: "move", by, character, path: walked.map(({ x, y }) => ({ x, y })), ...(teleport ? { teleport: true as const } : {}), ...(pace && !teleport ? { pace } : {}) }]
-    : []
+export const moveBeats = (
+  by: StoryBy,
+  character: string,
+  walked: readonly { x: number; y: number; z?: number }[],
+  teleport?: boolean,
+  pace?: Pace,
+  segments?: readonly MoveSegment[]
+): MoveBeat[] => {
+  if (walked.length <= 1 || !walked.some((at) => at.x !== walked[0].x || at.y !== walked[0].y || (at.z ?? 0) !== (walked[0].z ?? 0))) {
+    return []
+  }
+  const clipped = segments?.filter((seg) => seg.fromIndex >= 0 && seg.toIndex < walked.length && seg.toIndex > seg.fromIndex)
+  return [
+    {
+      kind: "move",
+      by,
+      character,
+      path: walked.map(({ x, y, z }) => (z !== undefined && Math.abs(z) > 0.01 ? { x, y, z } : { x, y })),
+      ...(clipped?.length && !teleport ? { segments: clipped } : {}),
+      ...(teleport ? { teleport: true as const } : {}),
+      ...(pace && !teleport ? { pace } : {}),
+    },
+  ]
+}
 
 const id = z.string().min(1).max(80)
 const by = z.object({ step: z.enum(["intro", "reply", "roll", "npc", "round", "banter"]), character: id.optional() })
@@ -196,8 +239,31 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     deathSave: z.object({ successes: z.number(), failures: z.number(), fate: z.enum(["revived", "stable", "dead"]).optional() }).optional(),
   }),
   z.object({ kind: z.literal("reply"), roadAction: z.enum(ROAD_ACTIONS).optional(), by, character: id, text: z.string() }),
-  z.object({ kind: z.literal("feature"), stolenObject: z.enum(OBJECT_KINDS).optional(), drank: z.literal(true).optional(), by, character: id, name: z.string(), text: z.string(), target: id.optional(), spell: id.optional(), place: id.optional(), point: z.object({ x: z.number(), y: z.number() }).optional(), targets: z.array(id).optional(), harm: harmSchema.optional() }),
-  z.object({ kind: z.literal("move"), by, character: id, path: z.array(z.object({ x: z.number(), y: z.number() })).min(2), teleport: z.literal(true).optional(), pace: z.enum(PACES).optional() }),
+  z.object({
+    kind: z.literal("feature"),
+    stolenObject: z.enum(OBJECT_KINDS).optional(),
+    drank: z.literal(true).optional(),
+    private: z.literal(true).optional(),
+    by,
+    character: id,
+    name: z.string(),
+    text: z.string(),
+    target: id.optional(),
+    spell: id.optional(),
+    place: id.optional(),
+    point: z.object({ x: z.number(), y: z.number(), z: z.number().optional() }).optional(),
+    targets: z.array(id).optional(),
+    harm: harmSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("move"),
+    by,
+    character: id,
+    path: z.array(z.object({ x: z.number(), y: z.number(), z: z.number().optional() })).min(2),
+    segments: z.array(moveSegmentSchema).optional(),
+    teleport: z.literal(true).optional(),
+    pace: z.enum(PACES).optional(),
+  }),
 ])
 export const storySchema = z.array(storyBeatSchema)
 

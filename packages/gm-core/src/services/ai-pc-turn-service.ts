@@ -25,6 +25,9 @@ import { characterScript, sceneFor, storyOutputObject, storyProse } from "../sto
 import type { TurnCharacter } from "../types/adventure"
 import { PLAYER_KNOWLEDGE_RULE } from "../utils/narrative-utils"
 import { standingWords } from "../sheet/placement"
+import { effectiveFloor } from "../sheet/traversal"
+import { tacticalMovementSummary } from "../sheet/traversal-preview"
+import { type TraversalCreature, type TraversalMover } from "../sheet/traversal-solver"
 import { type Lighting, lightingWords } from "../sheet/sight"
 import { hasFled, isAiControlledPc, isDead, isDown, isHumanPc, playsForMaster, takesTurn } from "../utils/turn-actors"
 import type { RequiredRoll } from "../validations/roll-requirement-schema"
@@ -303,10 +306,38 @@ export function createAiPcTurnService(ports: GmPorts) {
     const entry = runtime?.artifacts.encounters[encounterId]
     return { lighting: entry?.lighting, encounter: entry }
   }
-  const companionStanding = async (characters: TurnCharacter[], character: TurnCharacter, encounterId: string, lighting?: Lighting) => {
-    const floor = await Promise.resolve(ports.content.floor?.(encounterId)).catch(() => undefined)
+  const companionStanding = async (
+    characters: TurnCharacter[],
+    character: TurnCharacter,
+    encounterId: string,
+    lighting?: Lighting,
+    extra?: { encounter?: EncounterHazards; hazards?: HazardRuntimeState; worldObjects?: import("../sheet/world-objects").WorldObjectsState; worldState?: import("../story/world-state").WorldState; combat?: boolean }
+  ) => {
+    const rawFloor = await Promise.resolve(ports.content.floor?.(encounterId)).catch(() => undefined)
     const visible = characters.filter((other) => other.id === character.id || other.type === "npc")
-    const parts = [floor ? standingWords(visible, floor) : undefined, lighting ? lightingWords(lighting, visible) : undefined].filter(Boolean)
+    const floor = rawFloor
+      ? effectiveFloor(rawFloor, {
+          encounterId,
+          encounter: extra?.encounter,
+          characters: visible,
+          hazards: extra?.hazards,
+          worldObjects: extra?.worldObjects,
+          worldState: extra?.worldState,
+        })
+      : undefined
+    const tactical = floor
+      ? tacticalMovementSummary({
+          floor,
+          mover: character as TraversalMover,
+          characters: visible as readonly TraversalCreature[],
+          fight: extra?.combat,
+          lighting,
+          hazards: extra?.hazards,
+          encounterId,
+          respectVisibility: true,
+        })
+      : undefined
+    const parts = [floor ? standingWords(visible, floor) : undefined, tactical, lighting ? lightingWords(lighting, visible) : undefined].filter(Boolean)
     return parts.length ? parts.join("\n") : undefined
   }
   const generateObject = ports.llm.generateObject.bind(ports.llm)
@@ -445,7 +476,13 @@ export function createAiPcTurnService(ports: GmPorts) {
         knowledge: adventure.knowledge,
         heard: plan?.strangers ? namesHeard(adventure.knowledge, turn) : undefined,
         led: await leadsEarlier(turn as typeof turn & { characters: TurnCharacter[] }, characterId),
-        standing: await companionStanding(turn.characters as TurnCharacter[], character, turn.encounterId, lighting),
+        standing: await companionStanding(turn.characters as TurnCharacter[], character, turn.encounterId, lighting, {
+          encounter,
+          hazards: currentHazards,
+          worldObjects: liveAdv?.worldObjects,
+          worldState: currentWorldState,
+          combat: inCombat(turn),
+        }),
         exploration: !inCombat(turn) && !playsForMaster(character) && (turn.characters as TurnCharacter[]).some((c) => isHumanPc(c) && takesTurn(c)),
         sceneState: sceneStateNote({
           sceneTurns: sceneTurnsOf(allTurns, turn),

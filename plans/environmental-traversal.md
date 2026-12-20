@@ -111,16 +111,16 @@ Dynamic GM-adjudicated environmental creations/changes (stacked crates, swung ro
 - [x] Unit test suite (`packages/gm-core/test/sheet/traversal.test.ts` + existing `sheet` tests passing).
 
 ### Milestone M2: Route Preservation, Non-Destructive Revision & Creative GM Adjudication (Phases 3 & 4)
-- [ ] Extend `WorldObjectsState` (`packages/gm-core/src/sheet/world-objects.ts`) & `convex/schema.ts` / `convex/story.ts` with `kind: "traversal"` + `traversal` payload (for persistent GM-adjudicated links/changes) and 3D `z` + `segments` on `MoveBeat`, `FeatureBeat.private`, `FeatureBeat.point`, and `SurfaceRegion`.
-- [ ] Create `packages/gm-core/src/sheet/traversal-adjudication.ts`: deterministic engine validator for GM-proposed `creativeTraversal` (validates inventory/pack items, known spells & slots, nearby ally boost, wall solidity vs destructibility, legal landing spot, movement/action economy, and builds persistent `WorldObject` / `HazardRuntimeState` mutations).
-- [ ] Extend `rollPickSchema` and `readPicked` in `packages/gm-core/src/services/roll-requirement-service.ts` (zero new regex!):
+- [x] Extend `WorldObjectsState` (`packages/gm-core/src/sheet/world-objects.ts`) & `convex/schema.ts` / `convex/story.ts` with `kind: "traversal"` + `traversal` payload (for persistent GM-adjudicated links/changes) and 3D `z` + `segments` on `MoveBeat`, `FeatureBeat.private`, `FeatureBeat.point`, and `SurfaceRegion`.
+- [x] Create `packages/gm-core/src/sheet/traversal-adjudication.ts`: deterministic engine validator for GM-proposed `creativeTraversal` (validates inventory/pack items, known spells & slots, nearby ally boost, wall solidity vs destructibility, legal landing spot, movement/action economy, and builds persistent `WorldObject` / `HazardRuntimeState` mutations).
+- [x] Extend `rollPickSchema` and `readPicked` in `packages/gm-core/src/services/roll-requirement-service.ts` (zero new regex!):
   - Structured fields: `moveMethod`, `moveVia`, `routeIntent`, `wantsDash`, `stanceChange`, `jumpKind`, `jumpRunning`, `altitude`, `creativeTraversal`.
   - Preserve explicit route constraints on melee attack/cast/move; distinguish `explicit` vs `conditional` vs `flexible`.
   - Support compound actions (`climb through window + attack`) when Action remains available and target is in reach after traversal.
   - Pre-attempt refusals return `ruling: { name, text, revise: true, alternatives }` with zero movement/action spent; risky attempted checks (e.g., jump/climb roll) keep partial execution and failure consequences on `adventure-roll-result-service.ts`!
-- [ ] Update `packages/gm-core/src/orchestration/adventure.ts` (`processTurnReply`) so `ruling.revise === true` appends a private advisory `FeatureBeat` (`private: true`) and leaves the hero's `TurnSlot` `pending` (allowing immediate revision without losing their turn on Solo Desktop, Hosted Multiplayer, and Web Demo; AI companions retry cleanly).
-- [ ] Wire `NPC` and `AI companion` services (`npc-turn-generation-service.ts`, `npc-turn-service.ts`, `npc-turn-branch-service.ts`, `ai-pc-turn-service.ts`) to use routed distances and `TraversalLink`s (so NPCs can also climb windows, take stairs/ladders, and avoid futile wall-charges).
-- [ ] Run `pnpm test:gm-core` (including `regex-check.ts` and `convex/` typecheck).
+- [x] Update `packages/gm-core/src/orchestration/adventure.ts` (`processTurnReply`) so `ruling.revise === true` appends a private advisory `FeatureBeat` (`private: true`) and leaves the hero's `TurnSlot` `pending` (allowing immediate revision without losing their turn on Solo Desktop, Hosted Multiplayer, and Web Demo; AI companions retry cleanly).
+- [x] Wire `NPC` and `AI companion` services (`npc-turn-generation-service.ts`, `npc-turn-service.ts`, `npc-turn-branch-service.ts`, `ai-pc-turn-service.ts`) to use routed distances and `TraversalLink`s (so NPCs can also climb windows, take stairs/ladders, and avoid futile wall-charges).
+- [x] Run `pnpm test:gm-core` (including `regex-check.ts` and `convex/` typecheck).
 
 ### Milestone M3: Reusable Movement Preview & Player Feedback (Phase 6)
 - [ ] Create `packages/gm-core/src/sheet/traversal-preview.ts`: `previewMovementAction()` + `tacticalMovementSummary()` — read-only, uses `solveTraversal()`, strictly strips hidden enemies/traps/secrets/unknown hazards for `viewerId`, produces clear concise summaries and route alternatives.

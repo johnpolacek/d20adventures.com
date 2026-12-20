@@ -113,10 +113,23 @@ export async function tryDecideRollPick<T extends z.ZodObject<z.ZodRawShape>>(ar
   const escAns = answers.__escalate_complex__
   if (escAns?.type !== "noul" || escAns.noul >= FAST_PATH_MAX_ESCALATE) return undefined
 
-  // Any bonus action or floor movement escalates to the full LLM.
-  for (const complexKey of ["bonus", "moveTo", "moveAway", "moveSpot"] as const) {
+  // Any bonus action, floor movement, traversal constraint, stance change, jump, or creative maneuver escalates to the full LLM.
+  for (const complexKey of [
+    "bonus",
+    "moveTo",
+    "moveAway",
+    "moveSpot",
+    "moveVia",
+    "moveMethod",
+    "routeIntent",
+    "wantsDash",
+    "stanceChange",
+    "jumpKind",
+    "creativeTraversal",
+  ] as const) {
     const ans = answers[complexKey]
     if (ans?.type === "choice" && ans.choice !== "__none__") return undefined
+    if (ans?.type === "noul" && ans.noul >= CLASS_CHOICE_TRIGGER) return undefined
   }
 
   // Any triggered class-choice field (Action Surge, Reckless Attack, Cunning Strike, etc.) escalates to the full LLM.
