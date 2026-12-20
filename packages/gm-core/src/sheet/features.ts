@@ -6,6 +6,7 @@ import { classFeatureById } from "./house-subclasses"
 import { isHold, resolveHold } from "./holds"
 import { drinkPotion, potionRule } from "./item-spend"
 import { aidPotions, potionActionsOf } from "./item-use"
+import { adrenalineRushOf } from "./species-traits"
 import { blockBonusActions, blockBonusRule, resolveBlockAction } from "./stat-block-actions"
 import type { Inspiration } from "./turn-effect"
 
@@ -30,6 +31,47 @@ export const usable = (action: BonusAction): boolean => action.left === undefine
  * block that take an action of a turn (Cunning Action, Nimble Escape), an NPC's own or a Beast's a hero holds with Wild
  * Shape, whose game statistics are the Beast's (./stat-block-actions). A hero with no sheet has none.
  */
+const SPECIES_ADRENALINE_RUSH_ID = "species-adrenaline-rush"
+
+function speciesBonusActions(character: Pick<Featured, "featureUses"> & Holder): BonusAction[] {
+  const rush = adrenalineRushOf(character)
+  if (!rush) return []
+  const left = Math.max(0, rush.uses - (character.featureUses?.[rush.key] ?? 0))
+  return [{ id: SPECIES_ADRENALINE_RUSH_ID, name: rush.name, uses: rush.uses, left, targeted: false }]
+}
+
+function speciesBonusRule(character: Holder, id: string | undefined): BonusActionRule | undefined {
+  if (id !== SPECIES_ADRENALINE_RUSH_ID) return undefined
+  const rush = adrenalineRushOf(character)
+  if (!rush) return undefined
+  return {
+    id: SPECIES_ADRENALINE_RUSH_ID,
+    feature: rush.key,
+    name: rush.name,
+    dash: true,
+    use: ({ characters, actor }) => {
+      const used = (actor.featureUses?.[rush.key] ?? 0) + 1
+      const gained = rush.tempHp
+      const nextTemp = Math.max(actor.tempHitPoints ?? 0, gained)
+      const updated = {
+        ...actor,
+        featureUses: { ...(actor.featureUses ?? {}), [rush.key]: used },
+        ...(nextTemp > 0 ? { tempHitPoints: nextTemp } : {}),
+      }
+      const nextChars = characters.map((c) => (c.id === actor.id ? updated : c))
+      const tempText = gained > 0 ? ` and gains ${gained} Temporary Hit Points` : ""
+      return {
+        characters: nextChars,
+        use: {
+          feature: SPECIES_ADRENALINE_RUSH_ID,
+          name: rush.name,
+          fact: `${actor.name} uses Adrenaline Rush (Bonus Action) to Dash${tempText}.`,
+        },
+      }
+    },
+  }
+}
+
 export function bonusActionsOf(character: Pick<Featured, "featureUses" | "spellSlots"> & Holder): BonusAction[] {
   const block = blockBonusActions(character).map((entry) => entry.action)
   const sheet = character.sheet
@@ -46,12 +88,13 @@ export function bonusActionsOf(character: Pick<Featured, "featureUses" | "spellS
     const bought = left === 0 ? rule.buys?.(character) : undefined
     return [{ id: rule.id, name: rule.name ?? feature.name, uses, left, targeted, ...(bought ? { slot: bought } : {}) }]
   })
-  // The potions the hero has, each drunk or given as a Bonus Action (./item-use).
-  return [...own, ...block, ...potionActionsOf(character)]
+  // The potions the hero has, each drunk or given as a Bonus Action (./item-use), plus species traits (Orc Adrenaline Rush).
+  return [...own, ...speciesBonusActions(character), ...block, ...potionActionsOf(character)]
 }
 
-/** The rule of one of a character's Bonus Actions, by its id: its stat block's, a potion's, or a class's. */
-export const bonusRuleFor = (character: Holder, id: string | undefined): BonusActionRule | undefined => blockBonusRule(character, id) ?? potionRule(character, id) ?? bonusActionRule(id)
+/** The rule of one of a character's Bonus Actions, by its id: its stat block's, a potion's, a species trait's, or a class's. */
+export const bonusRuleFor = (character: Holder, id: string | undefined): BonusActionRule | undefined =>
+  blockBonusRule(character, id) ?? potionRule(character, id) ?? speciesBonusRule(character, id) ?? bonusActionRule(id)
 
 /**
  * How a feature used as the turn's action (`RequiredFeature`) is resolved, by its effect's id: a class's (Channel

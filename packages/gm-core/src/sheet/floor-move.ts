@@ -46,6 +46,9 @@ import {
 } from "./space"
 import { cannotOpportunityAttackBySpell } from "./spell-effects"
 import { activeSurfaces, frozenWaterShapes, surfaceRoughGround } from "./surface-reactions"
+import { linkGuardBlocker, linkUnavailableReason, normalizeFloorLinks, type GuardBlocker } from "./traversal"
+import { solveTraversal, type TraversalCheckRequired, type TraversalCreature, type TraversalMover } from "./traversal-solver"
+import type { MoveSegment, RouteConstraint } from "./traversal-types"
 import type { SpellEffect, TurnEffect } from "./turn-effect"
 
 /**
@@ -85,6 +88,12 @@ export type FloorMoveOptions = {
   hazards?: Partial<HazardRuntimeState>
   /** Encounter id used to filter dynamic surfaces when `hazards` is passed. */
   encounterId?: string
+  /** Optional explicit/conditional/flexible traversal route constraint. */
+  constraint?: RouteConstraint
+  /** Treat mover as crawling while Prone (+1 ft/ft). */
+  crawling?: boolean
+  /** Move via Fly Speed in 3D. */
+  flying?: boolean
 }
 
 export type ReachableCell = {
@@ -155,6 +164,22 @@ export type MovementPreview = {
   swimmingExtraCost: boolean
   /** True when the previewed path climbs over a low solid obstacle. */
   climbing: boolean
+  /** True when the previewed path crawls while Prone. */
+  crawling?: boolean
+  /** True when the previewed path squeezes through a narrower opening. */
+  squeezing?: boolean
+  /** True when the previewed path involves a jump. */
+  jumping?: boolean
+  /** True when the previewed path requires Dash to complete. */
+  needsDash?: boolean
+  /** Per-segment traversal metadata matching indices in `path`. */
+  segments?: MoveSegment[]
+  /** Traversal link IDs crossed along the previewed path. */
+  usedLinkIds?: string[]
+  /** Checks required to traverse links on the previewed path. */
+  checksRequired?: TraversalCheckRequired[]
+  /** Explanation when blocked or unaffordable. */
+  reason?: string
   /** Enemies who would trigger an Opportunity Attack along the previewed path. */
   opportunityAttackers: OpportunityThreat[]
 }
@@ -259,7 +284,23 @@ function buildMoveContext(floor: Floor, mover: FloorMover, creatures: readonly F
       : []
   )
   const ground = crowdGround(walker, crowd)
-  const allSolids = ground.solids.length ? [...playFloor.solids, ...ground.solids] : [...playFloor.solids]
+  const guardSolids: Solid[] = []
+  for (const link of normalizeFloorLinks(playFloor)) {
+    if (!linkGuardBlocker(link, mover, others as readonly GuardBlocker[])) continue
+    const dx = link.to.x - link.from.x
+    const dy = link.to.y - link.from.y
+    guardSolids.push({
+      id: `guard:${link.id}`,
+      kind: "rect",
+      x: (link.from.x + link.to.x) / 2,
+      y: (link.from.y + link.to.y) / 2,
+      halfWidth: 0.4,
+      halfDepth: Math.max(2, (link.width ?? 4) / 2),
+      turn: Math.atan2(-dy, dx),
+      climbable: false,
+    })
+  }
+  const allSolids = ground.solids.length || guardSolids.length ? [...playFloor.solids, ...ground.solids, ...guardSolids] : [...playFloor.solids]
   const allRough = ignoresRough ? [] : [...baseRough, ...ground.rough]
   const combinedFloor: Floor = ground.solids.length ? { ...playFloor, solids: allSolids } : playFloor
   const standing = others.flatMap((other) => (other.position ? [other.position] : []))
@@ -491,6 +532,21 @@ export function reachableArea(
     addEdge(idxA, idxB)
     connectToNearbyGrid(idxA, doorA)
     connectToNearbyGrid(idxB, doorB)
+  }
+  // Include usable TraversalLink portals (windows, gates, crawlspaces, ropes, stairs, etc.) on the same level.
+  for (const link of normalizeFloorLinks(ctx.playFloor)) {
+    if (link.kind === "door") continue
+    if (Math.abs((link.from.z ?? 0) - heightAt(ctx.from)) > 2.5 || Math.abs((link.to.z ?? 0) - heightAt(ctx.from)) > 2.5) continue
+    if (linkUnavailableReason(link, ctx.mover, ctx.others as readonly GuardBlocker[])) continue
+    if (between2D(ctx.from, link.from) > budget + margin && between2D(ctx.from, link.to) > budget + margin) continue
+    if (isBlockedPoint(link.from) || isBlockedPoint(link.to)) continue
+    const idxA = gridCount + extraPoints.length
+    extraPoints.push(link.from)
+    const idxB = gridCount + extraPoints.length
+    extraPoints.push(link.to)
+    addEdge(idxA, idxB)
+    connectToNearbyGrid(idxA, link.from)
+    connectToNearbyGrid(idxB, link.to)
   }
 
   const totalNodes = gridCount + extraPoints.length
@@ -981,6 +1037,61 @@ export function movementPreview(
   })
 
   if (!mover.position) return empty(true)
+  const hasExplicitLinksOrConstraint = Boolean(
+    floor.links?.length ||
+      floor.levels?.length ||
+      floor.connectors?.length ||
+      options?.constraint?.viaLinkId ||
+      options?.constraint?.viaKind ||
+      options?.constraint?.method ||
+      options?.crawling ||
+      options?.flying
+  )
+  if (hasExplicitLinksOrConstraint) {
+    const solved = solveTraversal({
+      floor,
+      mover: mover as TraversalMover,
+      others: creatures as readonly TraversalCreature[],
+      destination: dest,
+      budget,
+      ...(options?.constraint ? { constraint: options.constraint } : {}),
+      ...(options?.crawling ? { crawling: true } : {}),
+      ...(options?.flying ? { flying: true } : {}),
+      fight: options?.fight,
+      disengaged: options?.disengaged,
+      lighting: options?.lighting,
+      hazards: options?.hazards,
+      encounterId: options?.encounterId,
+    })
+    return {
+      from: solved.from,
+      destination: dest,
+      endpoint: solved.endpoint,
+      path: solved.path,
+      cost: solved.cost,
+      feet: Math.round(solved.cost),
+      straightFeet: solved.straightFeet,
+      ...(solved.fullCost !== undefined ? { fullCost: solved.fullCost } : {}),
+      remainingSpeed: round1(budget),
+      feetRemaining: solved.remainingAfter,
+      reachable: solved.reachable,
+      clamped: solved.clamped,
+      blocked: solved.blocked,
+      difficultTerrain: solved.difficultTerrain,
+      swimming: solved.swimming,
+      swimmingExtraCost: solved.swimmingExtraCost,
+      climbing: solved.climbing,
+      ...(solved.crawling ? { crawling: true } : {}),
+      ...(solved.squeezing ? { squeezing: true } : {}),
+      ...(solved.jumping ? { jumping: true } : {}),
+      ...(solved.needsDash ? { needsDash: true } : {}),
+      ...(solved.segments.length ? { segments: solved.segments } : {}),
+      ...(solved.usedLinkIds.length ? { usedLinkIds: solved.usedLinkIds } : {}),
+      ...(solved.checksRequired.length ? { checksRequired: solved.checksRequired } : {}),
+      ...(solved.reason ? { reason: solved.reason } : {}),
+      opportunityAttackers: solved.opportunityAttackers,
+    }
+  }
   const ctx = buildMoveContext(floor, mover, creatures, options)
   if (!ctx) return empty(true)
   if (between2D(ctx.from, dest) < 0.25) return empty(false)

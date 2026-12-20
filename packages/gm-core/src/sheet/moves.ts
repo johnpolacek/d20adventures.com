@@ -17,6 +17,7 @@ import {
   between,
   type Crowd,
   climbOf,
+  flySpeedOf,
   heightAt,
   heightOf,
   inWater,
@@ -39,6 +40,8 @@ import {
   walkOver,
 } from "./space"
 import { activeSurfaces, frozenWaterShapes, pointInSurface, surfaceRoughGround } from "./surface-reactions"
+import { solveTraversal, type TraversalCheckRequired, type TraversalCreature, type TraversalMover } from "./traversal-solver"
+import type { MoveSegment, RouteConstraint } from "./traversal-types"
 import type { TurnEffect } from "./turn-effect"
 
 /**
@@ -46,7 +49,23 @@ import type { TurnEffect } from "./turn-effect"
  * than some feet. With `spot` it goes to that spot of a room (./room `RoomSpot`): the room `to` names, or the one the
  * mover stands in, and as far from `away` as that spot goes.
  */
-export type MoveAsk = { to?: string; away?: string; feet?: number; spot?: RoomSpot; jump?: JumpKind; running?: boolean; at?: Point }
+export type MoveAsk = {
+  to?: string
+  away?: string
+  feet?: number
+  spot?: RoomSpot
+  jump?: JumpKind
+  running?: boolean
+  at?: Point
+  /** Explicit/conditional/flexible route & traversal method constraint. */
+  constraint?: RouteConstraint
+  /** Crawl while Prone (+1 ft/ft). */
+  crawling?: boolean
+  /** Move via Fly Speed in 3D. */
+  flying?: boolean
+  /** Target altitude in feet when flying. */
+  altitude?: number
+}
 
 /**
  * The spot of a room a move asks for, as a place to go to: in the room of the place or the one `to` names, else the
@@ -67,7 +86,19 @@ function spotPlace(floor: EncounterFloor, ask: MoveAsk, mover: Standing, others:
  * the last of them where it stands. `teleport`: it walked nothing, and its one point is where it landed (`takeTeleport`).
  */
 // `dash` marks a move made with the Dash action, which the stage plays as a run.
-export type Moved = { at: Point; feet: number; path: Point[]; teleport?: true; dash?: true }
+export type Moved = {
+  at: Point
+  feet: number
+  path: Point[]
+  teleport?: true
+  dash?: true
+  segments?: MoveSegment[]
+  usedLinkIds?: string[]
+  squeezing?: boolean
+  crawling?: boolean
+  fellFeet?: number
+  checksRequired?: TraversalCheckRequired[]
+}
 
 type Mover = Afflicted & Standing & { id?: string; turnEffects?: readonly TurnEffect[]; movementUsed?: number }
 type Other = Standing & { id: string; conditions?: readonly { id: string; source?: string }[]; dead?: true; fled?: true }
@@ -264,6 +295,85 @@ export function takeMove(args: {
       feet: jumped.movementCost,
       path: [rounded(jumped.at)],
       ...(args.dash ? { dash: true as const } : {}),
+    }
+  }
+  const useTraversalSolver = Boolean(
+    ask.constraint?.viaLinkId ||
+      ask.constraint?.viaKind ||
+      ask.constraint?.method ||
+      ask.crawling ||
+      ask.flying ||
+      ask.altitude !== undefined ||
+      floor.links?.length ||
+      floor.levels?.length ||
+      floor.connectors?.length
+  )
+  if (useTraversalSolver) {
+    let dest: Point | undefined
+    let stopShort = 0
+    let targetId: string | undefined
+    if (ask.at) {
+      dest = stepOutsideFire(ask.at, from, staticFires)
+    } else if (place) {
+      dest = stepOutsideFire(place.at, from, staticFires)
+    } else if (toward?.position) {
+      const reach = args.close && args.close.target === toward.id ? args.close.reach : 5
+      stopShort = stopShortFor(sizeOf(args.mover), sizeOf(toward), reach)
+      targetId = toward.id
+      dest = toward.position
+    } else if (fleeing?.position) {
+      dest = pushed(from, fleeing.position, budget)
+    } else if (ask.altitude !== undefined && flySpeedOf(args.mover) > 0) {
+      dest = { x: from.x, y: from.y, z: Math.max(0, ask.altitude) }
+    }
+    if (dest) {
+      if (ask.altitude !== undefined && flySpeedOf(args.mover) > 0) {
+        dest = { ...dest, z: Math.max(0, ask.altitude) }
+      }
+      const targetInFire = toward?.position ? staticFires.some((fire) => pointInSurface(padFireSolid(fire), toward.position!)) : false
+      const solverMover: TraversalMover = { ...(args.mover as TraversalMover), id: args.mover.id ?? "mover" }
+      const solved = solveTraversal({
+        floor: targetInFire ? floor : walkFloor,
+        mover: solverMover,
+        others: args.others as readonly TraversalCreature[],
+        destination: dest,
+        stopShort,
+        ...(targetId ? { targetId } : {}),
+        budget,
+        constraint: ask.constraint
+          ? {
+              ...ask.constraint,
+              ...(args.dash ? { allowDash: true } : {}),
+              ...(ask.at ? { allowSwim: ask.constraint.allowSwim ?? true } : {}),
+            }
+          : {
+              routeIntent: "flexible",
+              ...(args.dash ? { allowDash: true } : {}),
+              ...(ask.at ? { allowSwim: true } : {}),
+            },
+        ...(ask.crawling ? { crawling: true } : {}),
+        ...(ask.flying || ask.altitude !== undefined ? { flying: true } : {}),
+        lighting: args.lighting,
+        hazards: args.hazards,
+        encounterId: args.encounterId,
+      })
+      // Preserve explicit/conditional route constraints: never silently take a partial/different move when rejected.
+      if (ask.constraint && (ask.constraint.routeIntent === "explicit" || ask.constraint.routeIntent === "conditional") && !solved.ok) {
+        return undefined
+      }
+      if (solved.cost < 0.5 && solved.path.length <= 1) return undefined
+      return {
+        at: rounded(solved.endpoint),
+        feet: Math.round(solved.cost),
+        path: solved.path.slice(1).map(rounded),
+        ...(args.dash ? { dash: true as const } : {}),
+        ...(solved.segments.length ? { segments: solved.segments } : {}),
+        ...(solved.usedLinkIds.length ? { usedLinkIds: solved.usedLinkIds } : {}),
+        ...(solved.squeezing ? { squeezing: true } : {}),
+        ...(solved.crawling ? { crawling: true } : {}),
+        ...(solved.fellFeet > 0 ? { fellFeet: solved.fellFeet } : {}),
+        ...(solved.checksRequired.length ? { checksRequired: solved.checksRequired } : {}),
+      }
     }
   }
   let walked: ReturnType<typeof walk> | undefined

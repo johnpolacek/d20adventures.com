@@ -159,6 +159,7 @@ export function attackModesFromActions(attacker: Acting, target: Acting, present
   for (const effect of target.turnEffects ?? []) {
     if (!holds(effect, all)) continue
     if (effect.id === "dodging" && !cannotMove(target)) found.push({ mode: "disadvantage", from: `${target.name} Dodging` })
+    if (effect.id === "squeezing") found.push({ mode: "advantage", from: `${target.name} Squeezing` })
     const helper = all.find((character) => character.id === effect.by)
     if (effect.id === "distracted" && helper && helper.id !== attacker.id && sameSide(helper, attacker)) found.push({ mode: "advantage", from: `Help from ${helper.name}` })
     if (effect.id === "vexed" && effect.by === attacker.id) found.push({ mode: "advantage", from: "Vex" })
@@ -167,6 +168,7 @@ export function attackModesFromActions(attacker: Acting, target: Acting, present
   for (const effect of attacker.turnEffects ?? []) {
     if (!holds(effect, all)) continue
     if (effect.id === "sapped") found.push({ mode: "disadvantage", from: "Sap" })
+    if (effect.id === "squeezing") found.push({ mode: "disadvantage", from: "Squeezing" })
     found.push(...(turnEffectRule(effect.id)?.attacking?.(effect, attacker, target, attack) ?? []))
   }
   // A standing feature of either (Precise Hunter), plus monster turnEffects (War Cry, Weakening Breath, Cacophony, Darkmantle).
@@ -184,6 +186,7 @@ export function checkModesFromActions(character: Acting, check: Check, present?:
     if (effect.id === "helped" && check.kind === "skill" && check.skill === effect.skill)
       found.push({ mode: "advantage", from: `Help from ${all.find((other) => other.id === effect.by)?.name ?? "an ally"}` })
     if (effect.id === "dodging" && check.kind === "save" && check.ability === "dex" && !cannotMove(character)) found.push({ mode: "advantage", from: "Dodging" })
+    if (effect.id === "squeezing" && check.kind === "save" && check.ability === "dex") found.push({ mode: "disadvantage", from: "Squeezing" })
     found.push(...(turnEffectRule(effect.id)?.checking?.(effect, character, check) ?? []))
   }
   found.push(...checkModesFromMonsterEffects(character, check))

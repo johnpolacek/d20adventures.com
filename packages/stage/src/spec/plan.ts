@@ -12,8 +12,33 @@ export type Point = z.infer<typeof pointSchema>
 // over: a camera reads it, and a rectangle without one, and every circle, blocks its view. `height` is how high the thing
 // stands above the ground it is on, for judging cover; none is unknown.
 export const solidSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("rect"), x: z.number(), z: z.number(), hw: z.number(), hd: z.number(), ry: z.number(), top: z.number().optional(), height: z.number().optional() }).strict(),
-  z.object({ kind: z.literal("circle"), x: z.number(), z: z.number(), r: z.number(), height: z.number().optional() }).strict(),
+  z
+    .object({
+      id: z.string().optional(),
+      kind: z.literal("rect"),
+      x: z.number(),
+      z: z.number(),
+      hw: z.number(),
+      hd: z.number(),
+      ry: z.number(),
+      top: z.number().optional(),
+      height: z.number().optional(),
+      illusory: z.literal(true).optional(),
+      climbable: z.boolean().optional(),
+    })
+    .strict(),
+  z
+    .object({
+      id: z.string().optional(),
+      kind: z.literal("circle"),
+      x: z.number(),
+      z: z.number(),
+      r: z.number(),
+      height: z.number().optional(),
+      illusory: z.literal(true).optional(),
+      climbable: z.boolean().optional(),
+    })
+    .strict(),
 ])
 export type Solid = z.infer<typeof solidSchema>
 
@@ -60,8 +85,137 @@ export const levelConnectorSchema = z
   .strict()
 export type LevelConnector = z.infer<typeof levelConnectorSchema>
 
+export const point3Schema = z.object({ x: z.number(), z: z.number(), y: z.number().optional() }).strict()
+export type Point3 = z.infer<typeof point3Schema>
+
+export const traversalKindSchema = z.enum([
+  "door",
+  "gate",
+  "window",
+  "railing",
+  "barricade",
+  "ladder",
+  "rope",
+  "stairs",
+  "ramp",
+  "furniture",
+  "crawlspace",
+  "ledge",
+  "gap",
+  "water-edge",
+  "secret",
+  "improvised",
+])
+export type TraversalKind = z.infer<typeof traversalKindSchema>
+
+export const traversalMethodSchema = z.enum([
+  "walk",
+  "climb",
+  "vault",
+  "jump",
+  "drop",
+  "crawl",
+  "squeeze",
+  "swim",
+  "open",
+  "break",
+  "fly",
+  "teleport",
+])
+export type TraversalMethod = z.infer<typeof traversalMethodSchema>
+
+export const traversalCostSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("distance") }).strict(),
+  z.object({ kind: z.literal("climb") }).strict(),
+  z.object({ kind: z.literal("swim") }).strict(),
+  z.object({ kind: z.literal("difficult") }).strict(),
+  z.object({ kind: z.literal("crawl") }).strict(),
+  z.object({ kind: z.literal("jump") }).strict(),
+  z.object({ kind: z.literal("flat"), metres: z.number().nonnegative().optional(), feet: z.number().nonnegative().optional() }).strict(),
+  z.object({ kind: z.literal("all-movement") }).strict(),
+  z.object({ kind: z.literal("half-movement") }).strict(),
+])
+export type TraversalCost = z.infer<typeof traversalCostSchema>
+
+export const traversalCheckSchema = z
+  .object({
+    skill: z.enum(["athletics", "acrobatics", "stealth", "sleight-of-hand", "str", "dex"]),
+    dc: z.number().int().min(5).max(30),
+    onlyWhen: z.enum(["always", "no-climb-speed", "no-swim-speed", "squeezing", "hurried"]).optional(),
+  })
+  .strict()
+export type TraversalCheck = z.infer<typeof traversalCheckSchema>
+
+export const traversalFailSchema = z
+  .object({
+    stopBefore: z.boolean().optional(),
+    prone: z.boolean().optional(),
+    fallMetres: z.number().nonnegative().optional(),
+    fallFeet: z.number().nonnegative().optional(),
+    intoWater: z.boolean().optional(),
+    harmDice: z.string().optional(),
+    harmType: z.string().optional(),
+    note: z.string().optional(),
+  })
+  .strict()
+
+export const traversalStateSchema = z.enum(["open", "closed", "locked", "barred", "blocked", "broken", "hidden", "removed"])
+export type TraversalState = z.infer<typeof traversalStateSchema>
+
+export const traversalSizeSchema = z.enum(["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"])
+
+// Reusable traversal connection between two valid standable positions on opposite sides of an obstacle or elevation change, in metres.
+export const traversalLinkSchema = z
+  .object({
+    id: z.string(),
+    label: z.string(),
+    kind: traversalKindSchema,
+    from: point3Schema,
+    to: point3Schema,
+    bidirectional: z.boolean().optional(),
+    height: z.number().nonnegative().optional(),
+    width: z.number().positive().optional(),
+    depth: z.number().nonnegative().optional(),
+    clearance: z.number().positive().optional(),
+    maxSize: traversalSizeSchema.optional(),
+    methods: z.array(traversalMethodSchema).min(1),
+    cost: traversalCostSchema.optional(),
+    actionCost: z.enum(["none", "action", "bonus", "free-object"]).optional(),
+    requiresAbility: z.array(z.enum(["climb-speed", "swim-speed", "fly", "teleport"])).optional(),
+    requiresItem: z.string().optional(),
+    check: traversalCheckSchema.nullable().optional(),
+    onFail: traversalFailSchema.optional(),
+    state: traversalStateSchema.optional(),
+    lockId: z.string().optional(),
+    propId: z.string().optional(),
+    secretId: z.string().optional(),
+    flag: z.string().optional(),
+    absentWhenFlag: z.string().optional(),
+    guardBlockable: z.boolean().optional(),
+    cover: z.enum(["none", "half", "three-quarters", "total"]).optional(),
+    blocksSightWhenClosed: z.boolean().optional(),
+    animation: z.enum(["walk", "climb", "vault", "jump", "drop", "crawl", "squeeze", "swim", "fly", "door"]).optional(),
+    source: z.enum(["geometry", "authored", "adjudicated"]).optional(),
+    note: z.string().optional(),
+  })
+  .strict()
+export type PlanTraversalLink = z.infer<typeof traversalLinkSchema>
+
+// Drop-off / ledge / pit / rail-over-water zone in metres.
+export const planDropSchema = z
+  .object({
+    id: z.string().optional(),
+    shape: solidSchema,
+    height: z.number().positive(),
+    water: z.boolean().optional(),
+    label: z.string().optional(),
+  })
+  .strict()
+export type PlanDrop = z.infer<typeof planDropSchema>
+
 // A set: what is solid, its doorways as a point just inside and one just outside, its labelled marks, its water
-// when it has any to swim in, and its static ground hazards (fire, ice, rubble).
+// when it has any to swim in, its static ground hazards (fire, ice, rubble), elevated levels, vertical connectors,
+// traversable links (windows, railings, ropes, crawlspaces, gaps, doors), and drop-offs.
 export const setPlanSchema = z
   .object({
     id: z.string(),
@@ -72,9 +226,12 @@ export const setPlanSchema = z
     doors: z.array(z.tuple([pointSchema, pointSchema])),
     places: z.array(placeSchema),
     water: waterSchema.optional(),
+    waterDepth: z.number().positive().optional(),
     hazards: z.array(setHazardSchema).optional(),
     levels: z.array(floorLevelSchema).optional(),
     connectors: z.array(levelConnectorSchema).optional(),
+    links: z.array(traversalLinkSchema).optional(),
+    drops: z.array(planDropSchema).optional(),
   })
   .strict()
 export type SetPlan = z.infer<typeof setPlanSchema>
@@ -84,7 +241,7 @@ export const planCastSchema = z.object({ id: z.string(), name: z.string(), x: z.
 export type PlanCast = z.infer<typeof planCastSchema>
 
 // A party slot: the cast member whose place a hero takes, and where it stands. A premade hero keeps its own slot.
-export const partySlotSchema = z.object({ id: z.string(), x: z.number(), z: z.number() }).strict()
+export const partySlotSchema = z.object({ id: z.string(), x: z.number(), z: z.number(), raised: z.number().optional() }).strict()
 export type PartySlot = z.infer<typeof partySlotSchema>
 
 // An encounter on its set: where each of the cast starts, the party's slots in order, and spare spots for heroes beyond
@@ -111,9 +268,12 @@ export const floorPlanSchema = encounterPlanSchema
     doors: setPlanSchema.shape.doors,
     places: setPlanSchema.shape.places,
     water: waterSchema.optional(),
+    waterDepth: z.number().positive().optional(),
     hazards: z.array(setHazardSchema).optional(),
     levels: z.array(floorLevelSchema).optional(),
     connectors: z.array(levelConnectorSchema).optional(),
+    links: z.array(traversalLinkSchema).optional(),
+    drops: z.array(planDropSchema).optional(),
   })
   .strict()
 export type FloorPlan = z.infer<typeof floorPlanSchema>
@@ -133,8 +293,11 @@ export function joinPlan(encounter: EncounterPlan, set: SetPlan): FloorPlan {
     doors: set.doors,
     places: set.places,
     ...(set.water ? { water: set.water } : {}),
+    ...(set.waterDepth !== undefined ? { waterDepth: set.waterDepth } : {}),
     ...(set.hazards?.length ? { hazards: set.hazards } : {}),
     ...(set.levels?.length ? { levels: set.levels } : {}),
     ...(set.connectors?.length ? { connectors: set.connectors } : {}),
+    ...(set.links?.length ? { links: set.links } : {}),
+    ...(set.drops?.length ? { drops: set.drops } : {}),
   })
 }

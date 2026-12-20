@@ -1,7 +1,29 @@
 import { hasFled } from "../utils/turn-actors"
 import type { HazardRuntimeState, SurfaceRegion } from "./hazards-state"
-import { BASE_REACH, between, between2D, coverBetween, distance, FEET_PER_METRE, type Floor, type FloorLevel, inWater, type LevelConnector, type Point, placedOf, type SetHazard, type SetHazardKind, type Solid, solidAt, type Standing, standingRoom } from "./space"
+import {
+  BASE_REACH,
+  between,
+  between2D,
+  coverBetween,
+  distance,
+  type Drop,
+  FEET_PER_METRE,
+  type Floor,
+  type FloorLevel,
+  inWater,
+  type LevelConnector,
+  type Point,
+  placedOf,
+  type SetHazard,
+  type SetHazardKind,
+  type Solid,
+  solidAt,
+  type Standing,
+  standingRoom,
+} from "./space"
 import { activeSurfaces, surfacePromptLines } from "./surface-reactions"
+import { traversalPromptLines } from "./traversal"
+import type { TraversalAnimation, TraversalCheckSpec, TraversalDynamicState, TraversalFailSpec, TraversalKind, TraversalLink, TraversalMethod, TraversalSize } from "./traversal-types"
 
 /** A named place of the floor, which a character may walk to: "the gangway", "the cabin door". */
 export type Place = {
@@ -34,22 +56,82 @@ export type EncounterFloor = Floor & {
 
 type Metres = { x: number; z: number }
 
+type SolidInMetres = (({ kind: "rect"; hw: number; hd: number; ry: number } | { kind: "circle"; r: number }) &
+  Metres & { id?: string; height?: number; illusory?: true; climbable?: boolean })
+
+type TraversalCostInMetres =
+  | { kind: "distance" }
+  | { kind: "climb" }
+  | { kind: "swim" }
+  | { kind: "difficult" }
+  | { kind: "crawl" }
+  | { kind: "jump" }
+  | { kind: "flat"; metres?: number; feet?: number }
+  | { kind: "all-movement" }
+  | { kind: "half-movement" }
+
+export type TraversalLinkInMetres = {
+  id: string
+  label: string
+  kind: TraversalKind
+  from: Metres & { y?: number }
+  to: Metres & { y?: number }
+  bidirectional?: boolean
+  height?: number
+  width?: number
+  depth?: number
+  clearance?: number
+  maxSize?: TraversalSize
+  methods: readonly TraversalMethod[]
+  cost?: TraversalCostInMetres
+  actionCost?: "none" | "action" | "bonus" | "free-object"
+  requiresAbility?: readonly ("climb-speed" | "swim-speed" | "fly" | "teleport")[]
+  requiresItem?: string
+  check?: TraversalCheckSpec | null
+  onFail?: Omit<TraversalFailSpec, "fallFeet"> & { fallMetres?: number; fallFeet?: number }
+  state?: TraversalDynamicState
+  lockId?: string
+  propId?: string
+  secretId?: string
+  flag?: string
+  absentWhenFlag?: string
+  guardBlockable?: boolean
+  cover?: "none" | "half" | "three-quarters" | "total"
+  blocksSightWhenClosed?: boolean
+  animation?: TraversalAnimation
+  source?: "geometry" | "authored" | "adjudicated"
+  note?: string
+}
+
+export type DropInMetres = {
+  id?: string
+  shape: SolidInMetres
+  height: number
+  water?: boolean
+  label?: string
+}
+
 /**
  * A floor plan as the 3D stage authors it, in metres with x and z, read here by its shape alone: the engine imports
  * nothing of the stage.
  */
 export type FloorPlanInMetres = {
-  solids: readonly (({ kind: "rect"; hw: number; hd: number; ry: number } | { kind: "circle"; r: number }) & Metres & { height?: number })[]
+  solids: readonly SolidInMetres[]
   doors: readonly (readonly [Metres, Metres])[]
   places: readonly ({ id: string; label: string; obscured?: boolean } & Metres)[]
   /** Water to swim in, as rings read by the even-odd rule (the set's plan: `water`). */
   water?: readonly (readonly Metres[])[]
+  waterDepth?: number
   /** Static ground hazards extracted from the 3D set (fire, ice, rubble). */
   hazards?: readonly (({ shape: "rect"; hw: number; hd: number; ry: number } | { shape: "circle"; r: number }) & Metres & { id: string; kind: SetHazardKind; label: string })[]
   /** Elevated walkable surfaces (balconies, galleries, lofts) in metres. */
   levels?: readonly { id: string; label: string; elevation: number; polygon: readonly Metres[]; dropEdge?: true }[]
   /** Vertical connectors (stairs, ladders, ramps) in metres. */
   connectors?: readonly { id: string; kind: "stairs" | "ladder" | "ramp"; from: Metres & { y: number }; to: Metres & { y: number } }[]
+  /** Reusable traversal connections (windows, doors, rails, ropes, crawlspaces, gaps, ledges) in metres. */
+  links?: readonly TraversalLinkInMetres[]
+  /** Drop-offs / pits / gunwale edges in metres. */
+  drops?: readonly DropInMetres[]
   cast: readonly ({ id: string; name?: string; raised?: number } & Metres)[]
   party: readonly ({ id: string; raised?: number } & Metres)[]
   spare: readonly Metres[]
@@ -65,15 +147,29 @@ export function sameFloor(a?: Pick<EncounterFloor, "set" | "sameAs">, b?: Pick<E
   return !!rootA && rootA === rootB
 }
 
-const inFeet = (point: Metres & { raised?: number }): Point => ({
-  x: point.x * FEET_PER_METRE,
-  y: point.z * FEET_PER_METRE,
-  ...(point.raised && point.raised > 0 ? { z: point.raised * FEET_PER_METRE } : {}),
-})
+const inFeet = (point: Metres & { raised?: number; y?: number }): Point => {
+  const elev = point.raised ?? point.y
+  return {
+    x: point.x * FEET_PER_METRE,
+    y: point.z * FEET_PER_METRE,
+    ...(elev !== undefined && elev !== 0 ? { z: elev * FEET_PER_METRE } : {}),
+  }
+}
+
+const solidFromMetres = (solid: SolidInMetres): Solid => {
+  const extras = {
+    ...(solid.id ? { id: solid.id } : {}),
+    ...(solid.height !== undefined ? { top: solid.height * FEET_PER_METRE } : {}),
+    ...(solid.illusory ? { illusory: true as const } : {}),
+    ...(solid.climbable !== undefined ? { climbable: solid.climbable } : {}),
+  }
+  return solid.kind === "circle"
+    ? { kind: "circle", ...inFeet(solid), radius: solid.r * FEET_PER_METRE, ...extras }
+    : { kind: "rect", ...inFeet(solid), halfWidth: solid.hw * FEET_PER_METRE, halfDepth: solid.hd * FEET_PER_METRE, turn: solid.ry, ...extras }
+}
 
 /** A stage's floor plan in the engine's feet: a metre is 3.28084 feet, and the stage's z is the floor's y. */
 export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
-  const top = (solid: { height?: number }) => (solid.height === undefined ? {} : { top: solid.height * FEET_PER_METRE })
   const hazards: SetHazard[] | undefined = plan.hazards?.length
     ? plan.hazards.map((h) => ({
         id: h.id,
@@ -102,22 +198,83 @@ export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
         to: inFeet({ x: c.to.x, z: c.to.z, raised: c.to.y }),
       }))
     : undefined
+  const links: TraversalLink[] | undefined = plan.links?.length
+    ? plan.links.map((l): TraversalLink => {
+        const cost: TraversalLink["cost"] =
+          l.cost?.kind === "flat"
+            ? { kind: "flat", feet: l.cost.feet ?? (l.cost.metres !== undefined ? Math.round(l.cost.metres * FEET_PER_METRE * 10) / 10 : 5) }
+            : (l.cost ?? { kind: l.kind === "window" || l.kind === "ladder" || l.kind === "rope" || l.kind === "railing" ? "climb" : l.kind === "crawlspace" ? "crawl" : l.kind === "gap" ? "jump" : "distance" })
+        const onFail: TraversalLink["onFail"] = l.onFail
+          ? {
+              ...(l.onFail.stopBefore !== undefined ? { stopBefore: l.onFail.stopBefore } : {}),
+              ...(l.onFail.prone !== undefined ? { prone: l.onFail.prone } : {}),
+              ...(l.onFail.fallFeet !== undefined
+                ? { fallFeet: l.onFail.fallFeet }
+                : l.onFail.fallMetres !== undefined
+                  ? { fallFeet: Math.round(l.onFail.fallMetres * FEET_PER_METRE) }
+                  : {}),
+              ...(l.onFail.intoWater !== undefined ? { intoWater: l.onFail.intoWater } : {}),
+              ...(l.onFail.harmDice ? { harmDice: l.onFail.harmDice } : {}),
+              ...(l.onFail.harmType ? { harmType: l.onFail.harmType } : {}),
+              ...(l.onFail.note ? { note: l.onFail.note } : {}),
+            }
+          : undefined
+        return {
+          id: l.id,
+          label: l.label,
+          kind: l.kind,
+          from: inFeet(l.from),
+          to: inFeet(l.to),
+          ...(l.bidirectional !== undefined ? { bidirectional: l.bidirectional } : {}),
+          ...(l.height !== undefined ? { height: l.height * FEET_PER_METRE } : {}),
+          ...(l.width !== undefined ? { width: l.width * FEET_PER_METRE } : {}),
+          ...(l.depth !== undefined ? { depth: l.depth * FEET_PER_METRE } : {}),
+          ...(l.clearance !== undefined ? { clearance: l.clearance * FEET_PER_METRE } : {}),
+          ...(l.maxSize ? { maxSize: l.maxSize } : {}),
+          methods: [...l.methods],
+          cost,
+          ...(l.actionCost ? { actionCost: l.actionCost } : {}),
+          ...(l.requiresAbility ? { requiresAbility: [...l.requiresAbility] } : {}),
+          ...(l.requiresItem ? { requiresItem: l.requiresItem } : {}),
+          ...(l.check ? { check: l.check } : {}),
+          ...(onFail ? { onFail } : {}),
+          state: l.state ?? "open",
+          ...(l.lockId ? { lockId: l.lockId } : {}),
+          ...(l.propId ? { propId: l.propId } : {}),
+          ...(l.secretId ? { secretId: l.secretId } : {}),
+          ...(l.flag ? { flag: l.flag } : {}),
+          ...(l.absentWhenFlag ? { absentWhenFlag: l.absentWhenFlag } : {}),
+          ...(l.guardBlockable !== undefined ? { guardBlockable: l.guardBlockable } : {}),
+          ...(l.cover ? { cover: l.cover } : {}),
+          ...(l.blocksSightWhenClosed !== undefined ? { blocksSightWhenClosed: l.blocksSightWhenClosed } : {}),
+          ...(l.animation ? { animation: l.animation } : {}),
+          ...(l.source ? { source: l.source } : {}),
+          ...(l.note ? { note: l.note } : {}),
+        }
+      })
+    : undefined
+  const drops: Drop[] | undefined = plan.drops?.length
+    ? plan.drops.map((d) => ({
+        shape: solidFromMetres(d.shape),
+        feet: Math.round(d.height * FEET_PER_METRE),
+        ...(d.water ? { water: true } : {}),
+        ...(d.label ? { label: d.label } : {}),
+      }))
+    : undefined
   return {
-    solids: plan.solids.map(
-      (solid): Solid =>
-        solid.kind === "circle"
-          ? { kind: "circle", ...inFeet(solid), radius: solid.r * FEET_PER_METRE, ...top(solid) }
-          : { kind: "rect", ...inFeet(solid), halfWidth: solid.hw * FEET_PER_METRE, halfDepth: solid.hd * FEET_PER_METRE, turn: solid.ry, ...top(solid) }
-    ),
+    solids: plan.solids.map(solidFromMetres),
     doors: plan.doors.map(([inside, outside]) => [inFeet(inside), inFeet(outside)] as const),
     places: plan.places.map((place) => ({ id: place.id, label: place.label, at: inFeet(place), ...(place.obscured ? { obscured: true as const } : {}) })),
     cast: plan.cast.map((member) => ({ id: member.id, ...(member.name ? { name: member.name } : {}), at: inFeet(member) })),
     party: plan.party.map((slot) => ({ id: slot.id, at: inFeet(slot) })),
     spare: plan.spare.map(inFeet),
     ...(plan.water?.length ? { water: plan.water.map((ring) => ring.map(inFeet)) } : {}),
+    ...(plan.waterDepth !== undefined ? { waterDepth: plan.waterDepth * FEET_PER_METRE } : {}),
     ...(hazards ? { hazards } : {}),
     ...(levels ? { levels } : {}),
     ...(connectors ? { connectors } : {}),
+    ...(links ? { links } : {}),
+    ...(drops ? { drops } : {}),
     ...(plan.where ? { where: plan.where } : {}),
     ...(plan.set ? { set: plan.set } : {}),
     ...(plan.sameAs ? { sameAs: plan.sameAs } : {}),
@@ -254,7 +411,7 @@ export function standingWords(
     // Out of sight: something solid stands wholly between the two, so neither sees the other, as the rules read it for an attack.
     const others = here
       .filter((other) => other !== one)
-      .map((other) => `${other.name} ${Math.round(distance(one.at, other.at))}${coverBetween(floor.solids, one.at, other.at) === "total" ? " (out of sight)" : ""}`)
+      .map((other) => `${other.name} ${Math.round(distance(one.at, other.at))}${coverBetween(floor.solids, one.at, other.at, [], "space", floor.levels) === "total" ? " (out of sight)" : ""}`)
     return `- ${one.name}${spot(one.at.at)}${others.length ? `: ${others.join(", ")}` : ""}.`
   })
   const resolvedSurfaces =
@@ -268,9 +425,11 @@ export function standingWords(
         })
       : [])
   const groundLines = surfacePromptLines(floor, resolvedSurfaces, characters)
+  const linkLines = floor.links?.length || floor.connectors?.length ? traversalPromptLines(floor) : []
   return [
     floor.where,
     floor.places.length ? `Named places: ${floor.places.map((place) => place.label).join(", ")}.` : undefined,
+    linkLines.length ? `Traversable openings, passages and routes (use these exact ids when choosing a route):\n${linkLines.join("\n")}` : undefined,
     `Where everyone stands, and how many feet each of the others is from them. One marked out of sight has something solid wholly between the two: neither can see the other, nor shoot or cast at them:\n${lines.join("\n")}`,
     groundLines.length ? `Ground hazards and active surfaces (real floor geometry; do not invent others):\n${groundLines.join("\n")}` : undefined,
   ]

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { traversalLinkSchema } from "./traversal-types"
 
 /**
  * Persistent interactive world objects, containers, deployed structures, floor wards, and summoned utility tokens.
@@ -23,6 +24,7 @@ export const worldObjectKindSchema = z.enum([
   "illusion",
   "portal",
   "adhesive",
+  "traversal",
 ])
 export type WorldObjectKind = z.infer<typeof worldObjectKindSchema>
 
@@ -135,6 +137,7 @@ export const worldObjectSchema = z.object({
   structure: structureDataSchema.optional(),
   ward: wardDataSchema.optional(),
   token: tokenDataSchema.optional(),
+  traversal: traversalLinkSchema.optional(),
   gluedTo: z.string().min(1).max(120).optional(),
   note: z.string().max(400).optional(),
 })
@@ -400,6 +403,8 @@ export function worldObjectsPromptLines(state: WorldObjectsState | undefined, en
       lines.push(`- ${obj.name} (${loc}): ${obj.container.contentsWeightLb}/${obj.container.maxWeightLb} lb stored.`)
     } else if (obj.kind === "portal" || obj.kind === "adhesive") {
       lines.push(`- ${obj.name} (${loc})${obj.note ? `: ${obj.note}` : "."}`)
+    } else if (obj.kind === "traversal" && obj.traversal) {
+      lines.push(`- ${obj.name} (${obj.traversal.kind}, ${obj.traversal.state}): ${obj.traversal.label}${obj.note ? ` — ${obj.note}` : "."}`)
     }
   }
   return lines

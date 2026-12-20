@@ -7,6 +7,7 @@ import { deriveSheet } from "./derive"
 import { speciesById } from "./house-species"
 import { featureClimbSpeed, featureSpeed, featureSwimSpeed, spellClimbSpeed, spellFlySpeed, spellHover, spellJumpBonus, spellSizeDelta, spellSpeedBonus, spellSpeedMultiplier, spellSwimSpeed } from "./late-rules"
 import { shapeOf } from "./shape"
+import type { TraversalLink } from "./traversal-types"
 
 /**
  * Space: distance, reach, range, movement, Opportunity Attacks and areas of effect, by the SRD 5.2.1, as plain maths.
@@ -142,6 +143,109 @@ export type Bystander = Placed & { hostile: boolean; seesAttacker: boolean; inca
  */
 export const rangedInCloseCombat = (attacker: Placed, others: readonly Bystander[]): boolean =>
   others.some((other) => other.hostile && other.seesAttacker && !other.incapacitated && within(attacker, other, 5))
+
+/**
+ * Distinct SRD 5.2.1 movement speeds for a character (in feet): Walking, plus optional Climb, Swim, and Fly speeds
+ * (and Hover flag). Used for SRD 5.2.1 Speed Switching (p. 188): when switching movement types mid-turn, subtract the
+ * distance already moved from the new speed.
+ */
+export type CharacterSpeeds = {
+  walk: number
+  climb?: number
+  swim?: number
+  fly?: number
+  hover?: boolean
+}
+
+export function speedsOf(character: Roller): CharacterSpeeds {
+  const bonus = spellSpeedBonus(character)
+  const mult = spellSpeedMultiplier(character)
+  const scaled = (base: number) => Math.max(0, Math.floor((base + bonus) * mult))
+  const shape = shapeOf(character)
+  const spellFly = spellFlySpeed(character) ?? 0
+  const featFly = featureSpeed(character) ?? 0
+  const baseWalk = shape
+    ? shape.speed.walk
+    : character.sheet
+      ? deriveSheet(character.sheet).speed
+      : character.type === "npc"
+        ? (blockOf(character)?.speed.walk ?? 0)
+        : 0
+  const walk = baseWalk > 0 ? scaled(baseWalk) : 0
+  const rawClimb = shape
+    ? shape.speed.climb
+    : character.sheet
+      ? deriveSheet(character.sheet).speeds.climb
+      : character.type === "npc"
+        ? blockOf(character)?.speed.climb
+        : undefined
+  const climb =
+    rawClimb !== undefined
+      ? scaled(rawClimb)
+      : spellClimbSpeed(character) || featureClimbSpeed(character)
+        ? walk
+        : undefined
+  const rawSwim = shape
+    ? shape.speed.swim
+    : character.sheet
+      ? deriveSheet(character.sheet).speeds.swim
+      : character.type === "npc"
+        ? blockOf(character)?.speed.swim
+        : undefined
+  const swim =
+    rawSwim !== undefined
+      ? scaled(rawSwim)
+      : spellSwimSpeed(character) || featureSwimSpeed(character)
+        ? walk
+        : undefined
+  const rawFly = shape
+    ? shape.speed.fly
+    : character.sheet
+      ? (deriveSheet(character.sheet).speeds as { fly?: number }).fly
+      : character.type === "npc"
+        ? blockOf(character)?.speed.fly
+        : undefined
+  const fly = Math.max(rawFly ? scaled(rawFly) : 0, featFly, spellFly) || undefined
+  const hover = canHover(character) || undefined
+  return {
+    walk,
+    ...(climb !== undefined && climb > 0 ? { climb } : {}),
+    ...(swim !== undefined && swim > 0 ? { swim } : {}),
+    ...(fly !== undefined && fly > 0 ? { fly } : {}),
+    ...(hover ? { hover: true } : {}),
+  }
+}
+
+/**
+ * SRD 5.2.1 Using Different Speeds (p. 188):
+ * Remaining movement available when switching to `mode` after already spending `spentFeet` this turn.
+ * If the creature lacks a dedicated Climb or Swim Speed, falls back to its Walking Speed (at extra cost).
+ */
+export function remainingSpeedFor(
+  character: Afflicted & Roller,
+  mode: "walk" | "climb" | "swim" | "fly",
+  spentFeet: number,
+  options: { dash?: boolean; stands?: boolean; slowed?: boolean; halved?: boolean; reduced?: number } = {}
+): number {
+  const speeds = speedsOf(character)
+  const raw =
+    mode === "fly"
+      ? (speeds.fly ?? 0)
+      : mode === "climb"
+        ? (speeds.climb ?? speeds.walk)
+        : mode === "swim"
+          ? (speeds.swim ?? speeds.walk)
+          : speeds.walk
+  if (raw <= 0) return 0
+  const budget = movementBudget({
+    speed: raw,
+    cannotMove: cannotMove(character),
+    exhaustion: exhaustionOf(character),
+    jumpBonus: mode === "walk" ? spellJumpBonus(character) : 0,
+    ...options,
+  })
+  return Math.max(0, budget - Math.max(0, spentFeet))
+}
 
 /** A character's Speed in feet: a hero's from its sheet, an NPC's walking Speed from its stat block. A hero with no sheet has none. */
 export function speedOf(character: Roller): number | undefined {
@@ -365,9 +469,12 @@ export const caughtIn = <T extends { at: Point }>(area: AreaOfEffect, origin: Po
 /**
  * A solid thing on an encounter's floor, in feet: a wall, a crate, a table, a pillar. A rectangle is given by its
  * centre, half its width and depth, and how far it is turned. `top` is how high it stands. One with no top is a wall
- * to the ceiling.
+ * to the ceiling. `illusory` marks an illusory wall creatures pass straight through; `climbable` overrides default
+ * climbability; `id` allows dynamic encounter rules to reference or remove the solid.
  */
-export type Solid = { kind: "rect"; x: number; y: number; halfWidth: number; halfDepth: number; turn: number; top?: number } | { kind: "circle"; x: number; y: number; radius: number; top?: number }
+export type Solid =
+  | { id?: string; kind: "rect"; x: number; y: number; halfWidth: number; halfDepth: number; turn: number; top?: number; illusory?: true; climbable?: boolean }
+  | { id?: string; kind: "circle"; x: number; y: number; radius: number; top?: number; illusory?: true; climbable?: boolean }
 
 /**
  * Water deep enough to swim in, as rings of points in feet read by the even-odd rule: a point is in water when it is
@@ -406,16 +513,19 @@ export type LevelConnector = {
 /**
  * An encounter's floor: its solid things, its doorways as a point just inside and one just outside, its water to swim
  * in, its drop-offs/ledges, its static set hazards (fire, ice, rubble), its elevated levels and vertical connectors,
+ * its reusable traversal links (doors, windows, rails, ropes, ladders, crawlspaces, gaps, improvised routes),
  * and other points a way round may pass through, such as its named places.
  */
 export type Floor = {
   solids: readonly Solid[]
   doors: readonly (readonly [Point, Point])[]
   water?: Water
+  waterDepth?: number
   drops?: readonly Drop[]
   hazards?: readonly SetHazard[]
   levels?: readonly FloorLevel[]
   connectors?: readonly LevelConnector[]
+  links?: readonly TraversalLink[]
   waypoints?: readonly Point[]
 }
 
@@ -561,8 +671,9 @@ export function multiLevelMove(
   return { path: [from], feet: 0, fellFeet: 0 }
 }
 
-/** Whether a point lies inside a 2D/3D solid shape (respects `top` elevation if set). */
+/** Whether a point lies inside a 2D/3D solid shape (respects `top` elevation if set; illusory solids never physically block). */
 export const inSolid = (solid: Solid, point: Point): boolean => {
+  if (solid.illusory) return false
   if (solid.top !== undefined && (point.z ?? 0) >= solid.top) return false
   if (solid.kind === "circle") return between2D(solid, point) < solid.radius
   const dx = point.x - solid.x
@@ -600,6 +711,7 @@ const entersAt = (solid: Solid, from: Point, to: Point): number | undefined => s
  * touches its edge. A path from (−10, 0) to (10, 0) through a circle of radius 5 at the origin is inside from 0.25 to 0.75.
  */
 export function spanThrough(solid: Solid, from: Point, to: Point): readonly [number, number] | undefined {
+  if (solid.illusory) return undefined
   const EDGE = 1e-9
   if (solid.kind === "circle") {
     const dx = to.x - from.x
@@ -779,8 +891,18 @@ function roughWalk(rough: readonly Rough[], from: Point, to: Point, gap: number,
  */
 export type Climb = { height: number; speed?: boolean }
 
-/** Whether a walker climbs over a solid thing: one with a top no higher than they stand. A wall to the ceiling is never climbed. */
-const climbs = (solid: Solid, climb: Climb | undefined): boolean => !!climb && solid.top !== undefined && solid.top <= climb.height
+/**
+ * Whether a walker climbs over a low solid thing: one with a finite `top` no higher than the walker's climbable
+ * threshold (`climb.height`, with Small humanoids able to scale waist-high barriers up to 4 ft while Tiny creatures
+ * keep their 2 ft cap). Full-height walls (`top === undefined`) or solids marked `climbable: false` are never climbed
+ * by default; `climbable: true` permits climbing any finite-top solid.
+ */
+const climbs = (solid: Solid, climb: Climb | undefined): boolean => {
+  if (!climb || solid.illusory || solid.climbable === false) return false
+  if (solid.climbable === true) return solid.top !== undefined
+  const limit = climb.height >= 3.5 ? Math.max(climb.height, 4) : climb.height
+  return solid.top !== undefined && solid.top <= limit
+}
 
 /**
  * The feet it costs to climb over a solid thing of a height, crossing so many feet of its top: up, across and down.
