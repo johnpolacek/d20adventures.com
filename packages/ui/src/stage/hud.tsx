@@ -13,7 +13,7 @@ import { Tip } from "../tooltip"
 import { cn, titleCase } from "../utils"
 import { stageMotion } from "./stage-motion"
 
-function useMedia(query: string) {
+export function useMedia(query: string) {
   const [matches, setMatches] = useState(false)
   useEffect(() => {
     const mq = matchMedia(query)
@@ -200,6 +200,7 @@ export function StageHud({
   actions,
   bottomLeft,
   beforeViews,
+  docked,
   hidden,
   compact,
   backdrop,
@@ -218,6 +219,8 @@ export function StageHud({
   bottomLeft?: ReactNode
   // Control placed immediately to the left of the first perspective (e.g. rewind turn).
   beforeViews?: ReactNode
+  // Make room for the full-width action dock above the camera strip.
+  docked?: boolean
   hidden?: boolean
   // Shown where the stage would be when there is none, such as story view's painting.
   backdrop?: ReactNode
@@ -291,21 +294,30 @@ export function StageHud({
 
         {/* The rule over the perspective bar runs edge to edge. */}
         <Presence show={views.length > 0} motion="fade" asChild>
-          <div aria-hidden="true" className={cn("stage-rule pointer-events-none absolute inset-x-0 h-px opacity-60", compact ? "bottom-11" : "bottom-24")} />
+          <div aria-hidden="true" className={cn("stage-rule pointer-events-none absolute inset-x-0 h-px opacity-60", compact ? "bottom-11" : docked ? "bottom-14" : "bottom-24")} />
         </Presence>
         {!compact && (
-          <aside className={cn("absolute right-10 bottom-2.5 flex flex-col items-center gap-1.5 transition-opacity duration-200 ease-snap max-md:right-4", map && "z-1", location.hidden && "pointer-events-none opacity-0")}>
+          <aside
+            className={cn(
+              "absolute right-10 flex items-center gap-1.5 transition-opacity duration-200 ease-snap max-md:right-4",
+              docked ? "bottom-0 h-14 max-w-[210px] justify-end" : "bottom-2.5 flex-col",
+              map && "z-1",
+              location.hidden && "pointer-events-none opacity-0"
+            )}
+          >
             {map ?? (
-              <svg viewBox="0 0 60 60" aria-hidden="true" className="h-12 w-12 fill-none stroke-accent" strokeWidth=".8">
+              <svg viewBox="0 0 60 60" aria-hidden="true" className={cn("shrink-0 fill-none stroke-accent", docked ? "size-7" : "size-12")} strokeWidth=".8">
                 <circle cx="30" cy="30" r="23" opacity=".4" />
                 <path d="m30 1 4 25 25 4-25 4-4 25-4-25-25-4 25-4Z" />
                 <circle cx="30" cy="30" r="4" />
               </svg>
             )}
-            <div className="max-w-[200px] truncate text-4xs tracking-label text-soft-foreground uppercase [text-shadow:0_1px_6px_#000]">{location.name}</div>
-            <Presence show={Boolean(location.status)} motion="fade" asChild>
-              <div className="text-4xs tracking-wide text-[#e8c898] [text-shadow:0_1px_6px_#000]">{location.status}</div>
-            </Presence>
+            <div className={docked ? "min-w-0 flex-1 text-right" : "contents"}>
+              <div className="max-w-[200px] truncate text-4xs tracking-label text-soft-foreground uppercase [text-shadow:0_1px_6px_#000]">{location.name}</div>
+              <Presence show={Boolean(location.status)} motion="fade" asChild>
+                <div className="text-4xs tracking-wide text-[#e8c898] [text-shadow:0_1px_6px_#000]">{location.status}</div>
+              </Presence>
+            </div>
           </aside>
         )}
 
@@ -313,7 +325,8 @@ export function StageHud({
           <nav
             className={cn(
               "absolute flex items-center justify-between max-md:inset-x-4",
-              compact ? "right-4 bottom-0 left-4 h-11 gap-2" : views.length > 6 ? "right-10 bottom-0 left-10 h-24 gap-3" : "right-10 bottom-0 left-10 h-24 gap-6"
+              compact ? "inset-x-4 bottom-0 h-11 gap-2" : "inset-x-10 bottom-0",
+              !compact && (docked ? "h-14 gap-3" : views.length > 6 ? "h-24 gap-3" : "h-24 gap-6")
             )}
             aria-label="Perspectives"
           >
@@ -327,7 +340,7 @@ export function StageHud({
             {(beforeViews || views.length > 0) && (
               <div className="flex min-w-0 items-center gap-1">
                 {beforeViews && <div className="flex shrink-0 items-center">{beforeViews}</div>}
-                {views.length > 0 && <Perspectives views={views} activeView={activeView} onView={onView} compact={compact} />}
+                {views.length > 0 && <Perspectives views={views} activeView={activeView} onView={onView} compact={compact || docked} />}
               </div>
             )}
             {/* Reserve the map's space here. The map itself sits above this nav to receive clicks. */}

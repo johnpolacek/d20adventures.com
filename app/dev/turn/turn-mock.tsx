@@ -432,7 +432,7 @@ export function TurnMock() {
   const actorId = phase === "roll" ? (rolling?.actor ?? null) : phase === "hold" ? (hold?.actor ?? null) : null
   const actor = party.find((c) => c.id === actorId) ?? null
   let mode: CardMode | null = null
-  if (phase === "hold" && hold) mode = { kind: "hold", prompt: hold.prompt, suggestion: hold.suggestion }
+  if (phase === "hold" && hold) mode = { kind: "hold", prompt: hold.prompt, suggestion: hold.suggestion, recent: paragraphs.map((text) => ({ text })) }
   else if (phase === "roll" && rolling) mode = { kind: "roll", roll: { kind: "check", ...rolling.roll }, prompt: rolling.prompt }
   else if (phase === "thinking") mode = { kind: "thinking" }
   else if (phase === "done") mode = { kind: "done", next: "Next: The Harvest Festival" }
@@ -480,6 +480,8 @@ export function TurnMock() {
         stage?.shot(id)
       }}
       hidden={hideUi || phase === "title"}
+      docked={phase === "hold"}
+      beforeViews={phase === "hold" && <Pill className="shrink-0" onClick={replay}>Replay turn</Pill>}
       compact={compact}
       actions={
         <>
@@ -550,17 +552,6 @@ export function TurnMock() {
             step={stepMode}
             onContinue={advanceStep}
           />
-        </div>
-      )}
-      {!hideUi && phase === "hold" && (
-        <div className={cn("absolute z-20", compact ? "bottom-[52px] left-4" : "bottom-[84px] left-10")}>
-          <Pill className="fade-in flex items-center gap-2 rounded-full px-4" onClick={replay}>
-            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true" className="h-3 w-3">
-              <path d="M2.2 6a3.8 3.8 0 1 0 1.2-2.8" />
-              <path d="M2 1.4v2.4h2.4" />
-            </svg>
-            Replay turn
-          </Pill>
         </div>
       )}
       {!hideUi && plates.right && <Plate line={plates.right} compact={compact} />}

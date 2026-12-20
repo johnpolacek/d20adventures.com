@@ -8,6 +8,7 @@ export interface LabelViewport {
   width: number
   height: number
   compact?: boolean
+  dockHeight?: number
 }
 
 const MIN_X_GAP = 148
@@ -21,7 +22,7 @@ export function layoutStageLabels(points: readonly LabelPoint[], viewport: Label
   const { width, height, compact = false } = viewport
   const padX = compact ? 68 : 96
   const minY = compact ? 62 : 96
-  const maxY = Math.max(minY + 24, height - (compact ? 64 : 112))
+  const maxY = Math.max(minY + 24, height - Math.max(compact ? 64 : 112, viewport.dockHeight ?? 0))
   const maxX = Math.max(padX, width - padX)
   const yGap = compact ? 28 : MIN_Y_GAP
   const xGap = compact ? 116 : MIN_X_GAP

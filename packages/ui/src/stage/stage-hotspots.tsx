@@ -49,12 +49,14 @@ export function StageHotspots({
   hoveredKey,
   revealed,
   compact = false,
+  dockHeight = 0,
   onSelect,
 }: {
   items: readonly StageLabelItem[]
   hoveredKey: string | null
   revealed: boolean
   compact?: boolean
+  dockHeight?: number
   onSelect: (item: StageLabelItem) => void
 }) {
   const active = revealed ? items : hoveredKey ? items.filter((item) => item.key === hoveredKey) : []
@@ -88,7 +90,7 @@ export function StageHotspots({
       if (revealed && raw.length > 0) {
         const w = rootRef.current?.clientWidth || (typeof window !== "undefined" ? window.innerWidth : 1280)
         const h = rootRef.current?.clientHeight || (typeof window !== "undefined" ? window.innerHeight : 800)
-        const laid = layoutStageLabels(raw, { width: w, height: h, compact })
+        const laid = layoutStageLabels(raw, { width: w, height: h, compact, dockHeight })
         for (const r of raw) {
           const p = laid[r.key] ?? r
           next[r.key] = { x: p.x, y: p.y, visible: true }
@@ -103,7 +105,7 @@ export function StageHotspots({
     }
     tick()
     return () => cancelAnimationFrame(frame)
-  }, [revealed, hoveredKey, items, compact])
+  }, [revealed, hoveredKey, items, compact, dockHeight])
 
   if (!active.length) return null
 
@@ -164,7 +166,7 @@ export function StageHotspots({
         )
       })}
       {offscreenItems.length > 0 && (
-        <div
+        <div style={dockHeight ? { bottom: dockHeight + 8 } : undefined}
           className={cn(
             "pointer-events-none absolute flex flex-col items-end gap-1.5 overflow-y-auto",
             compact ? "top-12 right-4 max-h-[calc(100vh-112px)]" : "top-[78px] right-10 max-h-[calc(100vh-220px)]"

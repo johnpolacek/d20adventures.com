@@ -51,7 +51,7 @@ import { opensWithMusic, stageScore } from "./stage-score"
 import { useMusic } from "@d20/ui/sound/music"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
-import { IconButton, Pill, panel, StageHud, useCompact } from "@d20/ui/stage/hud"
+import { IconButton, Pill, panel, StageHud, useCompact, useMedia } from "@d20/ui/stage/hud"
 import { VolumeSlider } from "@d20/ui/stage/volume"
 import { type ChatLine, Journal, type JournalTab, type JournalTurn } from "@d20/ui/stage/journal"
 import { LevelUp } from "@d20/ui/stage/level-up"
@@ -117,7 +117,7 @@ import { requestSuggestions, type SuggestionResult } from "./suggestions"
 import { GM_USAGE_LIMIT } from "../runtime/usage-limit.mjs"
 import { ListenBanner, ListenStrip, ListenVoteCard } from "./listen-controls"
 import { isRelevantParagraph, listenableHeroes, perHeroView, resolveCameraActor } from "./per-hero-view"
-import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, partyMenu, type PerAdventure, readJournal, replyKey, stageSeconds } from "./stage-play-state"
+import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, partyMenu, type PerAdventure, readJournal, recentStory, replyKey, stageSeconds } from "./stage-play-state"
 import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
 import { awake, undergroundChanges, wardens } from "./catacombs"
@@ -2006,14 +2006,19 @@ export function StagePlay(props: {
     })
     return () => stage.setCameraKeys(null)
   }, [stage])
-  // Where the card leaves room to frame a shot. A tall card, a hero's reply, leaves the column beside it, and the
-  // stage frames its subject there, standing full height. A short card leaves the top of the screen.
+  // The action dock spans the stage. Keep labels and summon controls above its measured edge.
+  const smallOrder = useMedia("(max-height: 840px)")
+  const [dockHeight, setDockHeight] = useState(0)
   const onTop = useCallback(
-    (px: number, rect?: DOMRect) => {
-      if (px > innerHeight * 0.45 && rect && rect.left > innerWidth * 0.22) stage?.setInsets({ right: innerWidth - rect.left + 12, bottom: 0 })
+    (px: number, rect?: DOMRect, docked?: boolean) => {
+      setDockHeight(docked ? Math.ceil(px) : 0)
+      // Frame the cast between the turn order and the editor. On short screens
+      // leave at least half of the remaining picture for the actors.
+      if (docked) stage?.setInsets({ top: Math.min(smallOrder ? 116 : 172, (innerHeight - px) / 2), bottom: px })
+      else if (px > innerHeight * 0.45 && rect && rect.left > innerWidth * 0.22) stage?.setInsets({ right: innerWidth - rect.left + 12, bottom: 0 })
       else stage?.setInsets({ bottom: px > 0 ? px + 12 : 0 })
     },
-    [stage]
+    [stage, smallOrder]
   )
   const roster = partyMenu(turn?.characters ?? [], save?.adventure.worldState)
   const soloOpen = Boolean(roster.solo && cardId === roster.solo.id)
@@ -2134,6 +2139,26 @@ export function StagePlay(props: {
       live = false
     }
   }, [holdTurn, holdActor, holdCharacters])
+  // A new round can start without words. Look back into the same encounter, using
+  // that round's own cast and visibility, never the next round being written.
+  const recent = useMemo(() => {
+    if (!holdActor || !turn || reading) return []
+    const limit = 16
+    let lines = recentStory(paragraphs, relevant, closing)
+    if (roundBefore && roundBefore.encounterId === turn.encounterId && lines.length < limit) {
+      const prior = story(roundBefore)
+      const mine = new Set(roundBefore.characters.filter((c) => isHumanPc(c) && props.controls(c)).map((c) => c.id))
+      const scoped = perHeroView(isOpenSpotlight(roundBefore, spotlight), mine, roundBefore.characters.filter(isHumanPc).map((c) => c.id))
+      const mask = scoped ? prior.map((p) => isRelevantParagraph(p.beats, mine, inCombat(roundBefore))) : undefined
+      const previousScene = save?.turns.some((t) => t.order === (roundBefore.order ?? 0) - 1 && t.encounterId !== roundBefore.encounterId)
+      const start = previousScene ? prior.findIndex((p) => p.beats[0].by.step !== "round") : 0
+      if (start >= 0) lines = [...recentStory(prior, mask, start), ...lines]
+    }
+    return lines.slice(-limit).map(({ text, speaker }) => {
+      const c = speaker && (turn.characters.find((c) => c.id === speaker) ?? roundBefore?.characters.find((c) => c.id === speaker))
+      return { text, speaker: c ? { name: c.name, portrait: portraitFor(scene, c, figures, painted) } : undefined }
+    })
+  }, [holdActor, turn, reading, paragraphs, relevant, closing, roundBefore, save?.turns, props.controls, spotlight, scene, figures, painted])
   // The engine's answer to the roll on the card, once it is in: the roll beat after the story the roll was made on.
   const heldTurn = held ? save?.turns.find((t) => t._id === held.turnId) : undefined
   const answer = held && heldTurn?.story.slice(held.fromBeatCount).find((b): b is RollBeat => b.kind === "roll" && b.character === held.actor.id)
@@ -2175,7 +2200,7 @@ export function StagePlay(props: {
   }
   else if (cardActor) {
     const result = offered?.key === holdKey && offered.cache === asked ? offered.result : undefined
-    mode = { kind: "hold", prompt: `What does ${cardActor.name.split(" ")[0]} do?` }
+    mode = { kind: "hold", recent, prompt: `What does ${cardActor.name.split(" ")[0]} do?` }
     if (Array.isArray(result)) mode.suggestions = result
     else if (holdKey && !result) mode.suggestions = "loading"
     else if (holdKey && gm && result) {
@@ -2524,6 +2549,8 @@ export function StagePlay(props: {
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 2000)
   }, [stage, shown?.encounterId, save?.adventure.title])
+  const showPrompt = on && !ended && !opening && !levelStep && !levelHero && (!listeningHero || Boolean(held)) && Boolean(mode && ((!reading && taken) || busy || held))
+  const docked = showPrompt && mode?.kind === "hold"
   // Where the narration sits over a scene, and any contextual left-side pills.
   const nook = compact ? "bottom-[118px] left-8 w-[min(460px,45vw)]" : "bottom-[84px] left-8 w-[min(460px,35vw)]"
   const journalUnreadAny = journalNew.quests || journalNew.lore
@@ -2607,7 +2634,8 @@ export function StagePlay(props: {
         </Tip>
       }
       hidden={hidden || !save || props.overlay || gating}
-      map={city && <CityMapInset data-tour="map" className="h-[112px] w-[200px]" map={city.map} trail={city.trail} onOpen={() => setOpen(open === "map" ? null : "map")} />}
+      docked={docked}
+      map={city && <CityMapInset data-tour="map" className={docked ? "h-12 w-20" : "h-[112px] w-[200px]"} map={city.map} trail={city.trail} onOpen={() => setOpen(open === "map" ? null : "map")} />}
       compact={compact}
       danger={danger}
       actions={
@@ -2712,6 +2740,7 @@ export function StagePlay(props: {
         <>
           {on && stage && stageLabels.length > 0 && (
             <StageHotspots
+              dockHeight={dockHeight}
               items={stageLabels}
               hoveredKey={hoveredTarget ? `${hoveredTarget.kind}:${hoveredTarget.id}` : null}
               revealed={altHeld || revealPinned}
@@ -2770,7 +2799,7 @@ export function StagePlay(props: {
                       : spotlit?.name
               }
               passed={!combatMode || ended || spotlit !== actor ? undefined : passed || undefined}
-              compact={compact}
+              compact={compact || (docked && smallOrder)}
               onPick={props.observing ? pickObserverHero : focus}
               onExamine={examine}
             />
@@ -2814,7 +2843,7 @@ export function StagePlay(props: {
               />
             </Presence>
           </div>
-          <div className={`pointer-events-none absolute z-20 flex items-center gap-1.5 ${nook}`}>
+          <div className={`pointer-events-none absolute z-20 flex flex-wrap items-center gap-1.5 ${nook}`} style={dockHeight ? { bottom: dockHeight + 8 } : undefined}>
             <Presence show={on && !reading && !held && !past && Boolean(roundBefore && props.observing)} motion="rise" asChild>
               <div className="pointer-events-auto flex items-center gap-1.5">
                 {roundBefore && props.observing && (
@@ -2882,7 +2911,7 @@ export function StagePlay(props: {
               />
             )}
           </Presence>
-          <Presence show={on && !ended && !opening && !levelStep && !levelHero && (!listeningHero || Boolean(held)) && Boolean(mode && ((!reading && taken) || busy || held))} motion="rise" asChild>
+          <Presence show={showPrompt} motion="rise" asChild>
             {mode && (
               <PromptCard
                 key={`${turn?._id}:${(held?.actor ?? actor)?.id}:${mode.kind}:${tries}`}

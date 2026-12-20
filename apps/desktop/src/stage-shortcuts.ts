@@ -32,6 +32,7 @@ export type StageShortcutAction =
   | { kind: "leave-roll" }
 
 export const STAGE_SHORTCUTS: readonly { keys: string; label: string }[] = [
+  { keys: "Ctrl / ⌘ + Enter", label: "Send your action (Enter starts a new line)" },
   { keys: "Space", label: "Continue or pause narration" },
   { keys: "← / →", label: "Previous / next paragraph (while reading)" },
   { keys: "W A S D / Arrows", label: "Fly and strafe camera" },

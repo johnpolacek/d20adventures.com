@@ -40,3 +40,8 @@ test("layoutStageLabels clamps edge coordinates inside HUD margins", () => {
   const laid = layoutStageLabels([{ key: "edge", x: 10, y: 12 }], { width: 1280, height: 800 })
   assert.deepEqual(laid.edge, { x: 96, y: 96 })
 })
+
+test("a revealed stage label stays above the growing action dock", () => {
+  const placed = layoutStageLabels([{ key: "crate", x: 600, y: 670 }], { width: 1280, height: 720, dockHeight: 320 })
+  assert.deepEqual(placed.crate, { x: 600, y: 400 })
+})

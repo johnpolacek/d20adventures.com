@@ -1,6 +1,7 @@
+import { storyParagraphs } from "@d20/gm-core/story/render"
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { forAdventure, journalSeen, journalUnread, livePanel, partyMenu, readJournal, replyKey, stageSeconds } from "./stage-play-state"
+import { forAdventure, journalSeen, journalUnread, livePanel, partyMenu, readJournal, recentStory, replyKey, stageSeconds } from "./stage-play-state"
 
 test("the closing lines at the stones keep the clock from before the overnight rest, even on replay", () => {
   const talk = { _id: "t4", order: 4, previousClockSeconds: 1320 }
@@ -87,4 +88,24 @@ test("the journal's tabs are unread when a fact, objective or found entry is new
   // A new objective alone marks the quests.
   const moved = journalSeen({ quests: { objective: { title: "Square", text: "Settle it." }, facts: [{ id: "milestone:gate" }, { id: "flag:gate.paid" }] }, lore: [] })
   assert.equal(journalUnread(moved, read).quests, true)
+})
+
+test("the dock keeps the spoken exchange and final narration, excluding other scenes, raw replies and unrelated beats", () => {
+  const paragraphs = storyParagraphs([
+    { kind: "narration", by: { step: "round" }, text: "Back at the pier." },
+    { kind: "action", by: { step: "intro" }, actor: "silas", text: "Silas steps forward." },
+    { kind: "line", by: { step: "intro" }, speaker: "silas", text: "Well?" },
+    { kind: "line", by: { step: "intro" }, speaker: "silas", text: "Is it real?" },
+    { kind: "line", by: { step: "intro" }, speaker: "aelar", text: "The lid stays shut." },
+    { kind: "reply", by: { step: "reply", character: "poppen" }, character: "poppen", text: "I hide." },
+    { kind: "narration", by: { step: "round" }, text: "Only magic can tell." },
+    { kind: "line", by: { step: "npc", for: "poppen" }, speaker: "guard", text: "Who goes there?" },
+  ])
+  assert.deepEqual(recentStory(paragraphs, [true, true, true, true, true, false], 1), [
+    { text: "Silas steps forward.", speaker: undefined },
+    { text: '"Well? Is it real?"', speaker: "silas" },
+    { text: '"The lid stays shut."', speaker: "aelar" },
+    { text: "Only magic can tell.", speaker: undefined },
+  ])
+  assert.deepEqual(recentStory([], undefined), [])
 })

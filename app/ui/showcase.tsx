@@ -18,6 +18,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@d20/ui/avatar"
 import { Badge } from "@d20/ui/badge"
 import { Button, buttonClassName, type ButtonSize, type ButtonVariant, Option } from "@d20/ui/button"
 import { Pill } from "@d20/ui/stage/hud"
+import { ActionDock } from "@d20/ui/stage/action-dock"
+import { served } from "@/lib/served"
 import { VolumeSlider } from "@d20/ui/stage/volume"
 import { Gamepad2Icon, HomeIcon, UsersIcon, XIcon } from "@d20/ui/pen-icons"
 import { ExamineDemo } from "./examine-demo"
@@ -241,6 +243,44 @@ function TypographyDemo() {
           </span>
         </div>
       </div>
+    </div>
+  )
+}
+
+function ActionDemo() {
+  const portrait = (name: string) => served(`/stage/fixtures/covert-cargo/${name}-portrait.jpg`)
+  const lyra = { id: "lyra", name: "Lyra Silvanus", role: "Arcanist", portrait: portrait("lyra") }
+  const [draft, setDraft] = useState("")
+  const [played, setPlayed] = useState("")
+  return (
+    <div className="stage-grain border-y border-roll-critical/30 bg-panel">
+      <ActionDock
+        actor={lyra}
+        party={[lyra]}
+        compact={false}
+        mode={{
+          kind: "hold",
+          prompt: "What does Lyra do?",
+          recent: [
+            { speaker: { name: "Aelar", portrait: portrait("aelar") }, text: "“The shipment is ready for your specialist’s inspection.”" },
+            { speaker: { name: "Reinhard", portrait: portrait("reinhard") }, text: "“Ok, let’s get on with it then.”" },
+            { text: "The crate stays shut. Lyra must judge it by magic alone." },
+          ],
+          suggestions: [
+            { label: "Trace the magic", text: "I kneel beside the crate and cast Detect Magic. Can I tell whether the enchantment clings to the lock or to something inside?" },
+            { label: "Question Aelar", text: "“Before I stake my reputation on this, tell me what you expect me to find.” I look past Reinhard and wait for Aelar to answer." },
+            { label: "Study the seal", text: "While everyone watches the crate, I study the black wax on Silas’s scrollcase. Have I seen that mark at the Grand Library?" },
+          ],
+        }}
+        onPick={() => {}}
+        draft={draft}
+        onDraft={setDraft}
+        onReply={(text) => {
+          setPlayed(text)
+          setDraft("")
+        }}
+      />
+      {played && <p role="status" className="p-3 font-serif text-sm whitespace-pre-wrap wrap-anywhere">{played}</p>}
     </div>
   )
 }
@@ -1158,11 +1198,11 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "ArrowRight", Icon: PenArrowRight, where: ["Site", "App", "Dev"] },
   { name: "ArrowUp", Icon: PenArrowUp, where: ["App", "Shared", "Dev"] },
   { name: "ArrowUpRight", Icon: PenArrowUpRight, where: ["Shared"] },
-  { name: "BookOpen", Icon: PenBookOpen, where: ["App", "Dev"] },
+  { name: "BookOpen", Icon: PenBookOpen, where: ["App", "Shared", "Dev"] },
   { name: "BookText", Icon: PenBookText, where: ["Site"] },
   { name: "Box", Icon: PenBox, where: ["Site"] },
   { name: "Boxes", Icon: PenBoxes, where: ["Site"] },
-  { name: "Camera", Icon: PenCamera, where: ["Site"] },
+  { name: "Camera", Icon: PenCamera, where: ["Site", "Dev"] },
   { name: "Check", Icon: PenCheck, where: ["Site", "App", "Shared"] },
   { name: "CheckCircle", Icon: PenCheckCircle, where: ["Site"] },
   { name: "CheckCircle2", Icon: PenCheckCircle2, where: ["Site"] },
@@ -1184,7 +1224,7 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "Download", Icon: PenDownload, where: ["Site"] },
   { name: "Expand", Icon: PenExpand, where: ["Site", "App"] },
   { name: "ExternalLink", Icon: PenExternalLink, where: ["Site", "App"] },
-  { name: "Eye", Icon: PenEye, where: ["Site", "App", "Shared"] },
+  { name: "Eye", Icon: PenEye, where: ["Site", "App", "Shared", "Dev"] },
   { name: "FileCode2", Icon: PenFileCode2, where: ["Site"] },
   { name: "Flag", Icon: PenFlag, where: ["Site", "Shared"] },
   { name: "Gamepad2", Icon: PenGamepad2, where: ["Site"] },
@@ -1205,13 +1245,13 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "MapPin", Icon: PenMapPin, where: ["Site"] },
   { name: "Maximize2", Icon: PenMaximize2, where: ["Site"] },
   { name: "Menu", Icon: PenMenu, where: ["Site"] },
-  { name: "MessageSquare", Icon: PenMessageSquare, where: ["Site", "Shared"] },
+  { name: "MessageSquare", Icon: PenMessageSquare, where: ["Site", "Shared", "Dev"] },
   { name: "Minus", Icon: PenMinus, where: ["Shared"] },
   { name: "MoreHorizontal", Icon: PenMoreHorizontal, where: ["Shared"] },
   { name: "Package", Icon: PenPackage, where: ["Shared"] },
   { name: "Palette", Icon: PenPalette, where: ["Site"] },
   { name: "PanelLeftClose", Icon: PenPanelLeftClose, where: ["Site"] },
-  { name: "Pencil", Icon: PenPencil, where: ["Shared"] },
+  { name: "Pencil", Icon: PenPencil, where: ["Shared", "Dev"] },
   { name: "Pin", Icon: PenPin, where: ["Site"] },
   { name: "Play", Icon: PenPlay, where: ["Site", "App"] },
   { name: "Plus", Icon: PenPlus, where: ["Site", "Shared"] },
@@ -1236,7 +1276,7 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "User", Icon: PenUser, where: ["Site"] },
   { name: "UserRoundX", Icon: PenUserRoundX, where: ["Site"] },
   { name: "Users", Icon: PenUsers, where: ["Site", "Shared", "Dev"] },
-  { name: "Wand2", Icon: PenWand2, where: ["Site", "App"] },
+  { name: "Wand2", Icon: PenWand2, where: ["Site", "App", "Dev"] },
   { name: "X", Icon: PenX, where: ["Site", "App", "Shared", "Dev"] },
   { name: "XCircle", Icon: PenXCircle, where: ["Site"] },
   { name: "ZoomIn", Icon: PenZoomIn, where: ["Site"] },
@@ -1344,6 +1384,7 @@ const tiles: Tile[] = [
   { name: "Faces", full: true, demo: <FacesDemo /> },
   { name: "Typography", full: true, demo: <TypographyDemo /> },
   { name: "Narration", full: true, demo: <NarrationDemo /> },
+  { name: "Action Dock", full: true, demo: <ActionDemo /> },
   { name: "Party", full: true, demo: <PartyDemo /> },
   { name: "Quest Journal & Lore Book", full: true, demo: <JournalDemo /> },
   { name: "Examine", full: true, demo: <ExamineDemo /> },

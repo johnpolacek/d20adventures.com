@@ -1,18 +1,18 @@
 "use client"
 
-// The GM card: the prototype's "GM note", grown into the turn's input. It sits low and centred over the stage and changes
+// The turn prompt docks across the stage for a decision and centres a smaller card for rolls and other states. It changes
 // with the turn: whose turn it is and what the GM asks (with the party's portraits and a reply box), the dice roll the GM
 // calls for and how it came out while the GM answers it, the GM writing (with a changing line of what it is up to), and
 // the end of the encounter.
 
-import { ArrowUp, ArrowUpRight, Compass, Eye, MessageSquare, X } from "../pen-icons"
-import { type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react"
+import { X } from "../pen-icons"
+import { type ReactNode, useEffect, useReducer, useRef, useState } from "react"
 import { Button } from "../button"
-import { gsap, prefersReducedMotion } from "../motion"
+import { prefersReducedMotion } from "../motion"
 import { Presence, Swap } from "../presence"
-import { Textarea } from "../textarea"
+import { ActionDock } from "./action-dock"
 import { Tip } from "../tooltip"
-import { cn, entrance, type MotionProps, staggered } from "../utils"
+import { cn, entrance, type MotionProps } from "../utils"
 import { AutoRollFill, ButtonFill, useAutoRoll } from "./auto-roll"
 import { D20Solid } from "./d20"
 import { rattle } from "../sound/dice"
@@ -21,7 +21,7 @@ import type { RollPace } from "./roll-pace"
 import { contestReducer, initialContestPhase, type SingleDieState } from "./roll-phase"
 import { RollResult } from "./roll-result"
 import { type DeathSavesView, keptDie, modeName, type RollAsk, type RollKind, type RollMode, type RollView, thrownView } from "./roll-view"
-import { type Standing, standingWords } from "./standing"
+import type { Standing } from "./standing"
 
 export interface CardCharacter {
   id: string
@@ -108,13 +108,18 @@ export interface CardListenable {
   label?: string
   listening?: boolean
 }
-// `suggestions` are chips over the reply box, placeholders while loading, or a notice if they failed. `suggestion` is
+export interface RecentLine {
+  text: string
+  speaker?: { name: string; portrait?: string }
+}
+
+// `suggestions` are choices beside the reply box, placeholders while loading, or a notice if they failed. `suggestion` is
 // the demo's one scripted reply, behind its Suggest button.
 // A roll's `made` is its d20s once it is made (two with Advantage or Disadvantage), and `resolving` says the GM is still
 // answering it. `result` is the engine's answer once it is in: the verdict as the rules read it, and what the roll did.
 // A thinking card's `who` is the NPC or AI hero the GM is playing, shown with their portrait, by the name to call them.
 export type CardMode =
-  | { kind: "hold"; prompt: string; suggestion?: string; suggestions?: CardSuggestion[] | "loading" | { notice: ReactNode } }
+  | { kind: "hold"; prompt: string; recent?: readonly RecentLine[]; suggestion?: string; suggestions?: CardSuggestion[] | "loading" | { notice: ReactNode } }
   | { kind: "roll"; roll: CardRoll; prompt?: string; made?: number[]; resolving?: boolean; result?: RollView }
   | { kind: "thinking"; note?: string; who?: CardCharacter }
   | { kind: "done"; next: string }
@@ -191,92 +196,6 @@ function GmMusing({ note }: { note?: string }) {
 // The card's look: dark glass with a warm glow at the top, where the hero's portrait sits.
 const candlelit =
   "stage-grain rounded-xl border border-accent/20 bg-panel/[.97] shadow-[0_30px_60px_#000a,inset_0_1px_0_color-mix(in_srgb,var(--color-accent)_20%,transparent)] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-[radial-gradient(ellipse_60%_45%_at_50%_0,color-mix(in_srgb,var(--color-accent)_15%,transparent),transparent_70%)]"
-// A hero's choices: ghost pills in the serif.
-const choice =
-  "rounded-full border border-foreground/20 px-4 py-1.5 font-serif text-sm text-foreground/85 italic transition-[color,background-color,border-color,scale] duration-150 ease-snap hover:border-accent hover:bg-accent/10 hover:text-accent"
-
-// The hero whose turn it is, a gold ring breaking the card's top edge, with the rest of the party in smaller rings
-// beside it to switch to. In hosted Open Spotlight, other human heroes in active non-private exchanges carry a subtle
-// Listen In (ear) toggle on their portrait ring.
-function HeroRing({
-  party,
-  actor,
-  compact,
-  onPick,
-  listenable,
-  onListen,
-}: {
-  party: CardCharacter[]
-  actor: CardCharacter
-  compact: boolean
-  onPick: (id: string) => void
-  listenable?: Record<string, CardListenable>
-  onListen?: (id: string) => void
-}) {
-  const ring = (c: CardCharacter, big: boolean) => {
-    const canListen = !big && Boolean(onListen && listenable?.[c.id])
-    const listenInfo = canListen ? listenable?.[c.id] : undefined
-    const first = c.name.split(" ")[0]
-    const btn = (
-      <Button
-        variant="plain"
-        key={c.id}
-        type="button"
-        onClick={() => onPick(c.id)}
-        aria-label={c.standing ? `${c.name}, ${standingWords(c.standing)}` : c.name}
-        aria-current={big || undefined}
-        className={cn(
-          "m-0 shrink-0 overflow-hidden rounded-full bg-background transition-[opacity,scale] duration-150 ease-snap active:scale-95",
-          big ? "shadow-[0_0_0_2px_#000,0_0_0_3px_var(--color-accent),0_0_36px_color-mix(in_srgb,var(--color-accent)_27%,transparent)]" : "opacity-60 shadow-[0_0_0_2px_#000,0_0_0_3px_color-mix(in_srgb,var(--color-accent)_40%,transparent)] hover:opacity-90",
-          big ? (compact ? "h-11 w-11" : "h-[88px] w-[88px]") : compact ? "h-7 w-7" : "h-11 w-11"
-        )}
-      >
-        {c.portrait && (
-          <img src={c.portrait} alt="" className="block h-full w-full object-cover object-top [filter:sepia(.2)_saturate(.88)]" />
-        )}
-      </Button>
-    )
-    if (!canListen) return btn
-    return (
-      <div key={c.id} className="relative shrink-0">
-        {btn}
-        <Tip label={listenInfo?.listening ? `Listening to ${first}` : `Listen in on ${first}${listenInfo?.label ? ` · ${listenInfo.label}` : ""}`}>
-          <Button
-            variant="plain"
-            type="button"
-            aria-label={`Listen in on ${c.name}`}
-            aria-pressed={Boolean(listenInfo?.listening)}
-            onClick={(e) => {
-              e.stopPropagation()
-              onListen?.(c.id)
-            }}
-            className={cn(
-              "absolute -right-1 -bottom-1 grid place-items-center rounded-full border bg-panel/95 text-accent shadow-[0_2px_8px_#000c] transition-[transform,border-color,background-color] duration-150 ease-snap hover:scale-110 hover:border-accent hover:bg-accent/20 active:scale-95",
-              listenInfo?.listening ? "border-accent bg-accent/25" : "border-accent/55",
-              compact ? "h-4 w-4" : "h-5 w-5"
-            )}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={compact ? "h-2.5 w-2.5" : "h-3 w-3"}>
-              <path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0" />
-              <path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4" />
-            </svg>
-          </Button>
-        </Tip>
-      </div>
-    )
-  }
-  const at = party.findIndex((c) => c.id === actor.id)
-  const before = at < 0 ? [] : party.slice(0, at)
-  const after = at < 0 ? party : party.slice(at + 1)
-  return (
-    <div className={cn("absolute inset-x-0 flex items-center justify-center", compact ? "-top-6 gap-2" : "-top-11 gap-3")}>
-      {before.map((c) => ring(c, false))}
-      {ring(actor, true)}
-      {after.map((c) => ring(c, false))}
-    </div>
-  )
-}
-
 // A d20 in the stage's colours: a real 3D die with its numbers on its faces, which turns slowly until it is thrown,
 // then tumbles and comes to rest on its roll; it lands on `land` when given and reports the natural roll. The GM's die
 // rolls itself.
@@ -725,33 +644,7 @@ function ContestRoll({
   )
 }
 
-export function PromptCard({
-  mode,
-  actor,
-  party,
-  compact = false,
-  onReply,
-  onSkip,
-  onRoll,
-  onAssist,
-  onPick,
-  listenable,
-  onListen,
-  votes,
-  onContinue,
-  onTop,
-  draft: draftProp,
-  onDraft,
-  target,
-  onClearTarget,
-  forcedRoll,
-  rollPace,
-  demo = false,
-  unworkable,
-  className,
-  style,
-  onAnimationEnd,
-}: MotionProps & {
+export type PromptCardProps = MotionProps & {
   mode: CardMode
   actor: CardCharacter | null
   party: CardCharacter[]
@@ -773,7 +666,7 @@ export function PromptCard({
   // Leaves a roll once the GM has answered it. Without it the roll's card has no Continue button.
   onContinue?: () => void
   // The card's top edge, in px from the bottom of the screen, and its box (so the stage can frame shots around it).
-  onTop?: (px: number, rect?: DOMRect) => void
+  onTop?: (px: number, rect?: DOMRect, docked?: boolean) => void
   // The reply can be held by the caller (so it survives the card closing while the turn is replayed).
   draft?: string
   onDraft?: (text: string) => void
@@ -790,12 +683,12 @@ export function PromptCard({
   // The hero's spells with no one here to work on, each with why: "Speak with Animals works only on Beasts, and none is
   // here". A reply that names one asks first, so the player can keep the spell slot.
   unworkable?: readonly { spell: string; why: string }[]
-}) {
-  const [ownDraft, setOwnDraft] = useState("")
-  const draft = onDraft ? (draftProp ?? "") : ownDraft
-  const setDraft = onDraft ?? setOwnDraft
+}
+
+export function PromptCard({
+  mode, actor, compact = false, onRoll, onAssist, onContinue, onTop, forcedRoll, rollPace, className, style, onAnimationEnd, ...action
+}: PromptCardProps) {
   const ref = useRef<HTMLElement>(null)
-  const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
     const el = ref.current
     if (!el || !onTop) return
@@ -803,297 +696,35 @@ export function PromptCard({
     const report = () => {
       const rect = el.getBoundingClientRect()
       const moved = new DOMMatrixReadOnly(getComputedStyle(el).transform)
-      onTop(innerHeight - rect.top + moved.m42, new DOMRect(rect.x - moved.m41, rect.y - moved.m42, rect.width, rect.height))
+      onTop(innerHeight - rect.top + moved.m42, new DOMRect(rect.x - moved.m41, rect.y - moved.m42, rect.width, rect.height), mode.kind === "hold")
     }
     const ro = new ResizeObserver(report)
     ro.observe(el)
+    window.addEventListener("resize", report)
     report()
     const settled = (e: AnimationEvent) => e.target === el && report()
     el.addEventListener("animationend", settled)
     return () => {
       ro.disconnect()
+      window.removeEventListener("resize", report)
       el.removeEventListener("animationend", settled)
       onTop(0)
     }
-  }, [onTop])
-  const key = mode.kind === "hold" ? mode.prompt : mode.kind
-  // A new prompt clears the card's own draft.
-  useEffect(() => {
-    if (!onDraft) setOwnDraft("")
-  }, [key, onDraft])
-  // The spell a reply names that has no one here to work on, held until the player edits the reply or sends it anyway.
-  const [asking, setAsking] = useState<{ draft: string; why: string } | null>(null)
-  const warning = asking?.draft === draft ? asking.why : null
-  const send = (anyway = false) => {
-    const text = draft.trim()
-    if (!text) return
-    const said = text.toLowerCase()
-    const named = anyway ? undefined : unworkable?.find((entry) => said.includes(entry.spell.toLowerCase()))
-    if (named) return setAsking({ draft, why: named.why })
-    setAsking(null)
-    onReply(text)
-  }
-  // When the suggestions change, as when the loading pills give way to real ones that wrap to a second row, the row
-  // grows or shrinks to its new height and the new pills fade up, rather than the card jumping.
-  const row = useRef<HTMLDivElement>(null)
-  const rowHeight = useRef<number | null>(null)
-  const suggestions = mode.kind === "hold" ? mode.suggestions : undefined
-  const rowKey = Array.isArray(suggestions) ? suggestions.map((s) => s.text).join("\n") : typeof suggestions === "object" ? "notice" : (suggestions ?? "")
-  // Pills that come with the card rise in one after another. Pills that take the place of others are tweened below.
-  const first = useRef<string | null>(rowKey)
-  if (rowHeight.current === null) first.current = rowKey
-  else if (first.current !== rowKey) first.current = null
-  const rising = first.current === rowKey
-  useLayoutEffect(() => {
-    const el = row.current
-    if (!el) {
-      rowHeight.current = null
-      return
-    }
-    const from = rowHeight.current
-    const to = el.offsetHeight
-    rowHeight.current = to
-    if (from === null || prefersReducedMotion()) return
-    const tl = gsap.timeline()
-    if (from !== to) tl.fromTo(el, { height: from, overflow: "hidden" }, { height: to, duration: 0.2, ease: "power2.out", clearProps: "height,overflow" }, 0)
-    if (rowKey !== "loading") tl.from(el.children, { opacity: 0, y: 6, duration: 0.18, stagger: 0.03, ease: "power2.out", clearProps: "opacity,transform" }, 0.05)
-    return () => {
-      // Cut short by the next change: start that one from wherever this one got to. The new pills are in by now, so a
-      // finished tween leaves the height it measured, which an inline height still mid-tween would overrule.
-      if (tl.isActive()) rowHeight.current = el.offsetHeight
-      tl.kill()
-      gsap.set([el, ...el.children], { clearProps: "height,overflow,opacity,transform" })
-    }
-  }, [rowKey])
+  }, [onTop, compact, mode.kind])
   return (
     <section
       ref={ref}
       className={cn(
-        candlelit,
-        "absolute left-1/2 z-raised -translate-x-1/2 text-center",
-        compact ? "bottom-[50px] w-[min(430px,calc(100%-24px))] px-3 py-2" : "bottom-[118px] w-[min(520px,calc(100%-40px))] px-6 pt-4 pb-4",
-        mode.kind === "hold" && actor && (compact ? "pt-7" : "pt-[50px]"),
+        "absolute z-raised",
+        mode.kind === "hold"
+          ? cn("stage-grain inset-x-0 border-y border-roll-critical/30 bg-panel/95 shadow-float", compact ? "bottom-11" : "bottom-14")
+          : cn(candlelit, "left-1/2 -translate-x-1/2 text-center", compact ? "bottom-[50px] w-[min(430px,calc(100%-24px))] px-3 py-2" : "bottom-[118px] w-[min(520px,calc(100%-40px))] px-6 pt-4 pb-4"),
         entrance("enter-rise", className)
       )}
       style={style}
       onAnimationEnd={onAnimationEnd}
     >
-      {mode.kind === "hold" && actor && (
-        <>
-          <HeroRing party={party} actor={actor} compact={compact} onPick={onPick} listenable={listenable} onListen={onListen} />
-          {/* A short question reads well in the capitals of the display face. A longer ask from the GM stays in the serif. */}
-          <p
-            className={cn(
-              mode.prompt.length <= 60 ? "font-display text-accent [text-shadow:0_1px_6px_#000]" : "font-serif text-foreground",
-              compact ? "my-1 line-clamp-3 text-sm leading-snug" : cn("mb-4 leading-[1.35]", mode.prompt.length <= 60 ? "text-xl" : "text-base")
-            )}
-          >
-            {mode.prompt}
-          </p>
-          {suggestions && (!Array.isArray(suggestions) || suggestions.length > 0) && (
-            <div ref={row} className={cn("flex flex-wrap justify-center", compact ? "mb-1.5 gap-1" : "mb-3 gap-2")}>
-              {suggestions === "loading"
-                ? // Three pills the size of real ones, each with a faint bar where its words will go, pulsing in turn.
-                  [0, 1, 2].map((i) => (
-                    <span
-                      key={i}
-                      aria-hidden
-                      style={{ animationDelay: `${i * 200}ms` }}
-                      className={cn(choice, "flex w-[30%] animate-pulse items-center justify-center not-italic hover:border-foreground/20 hover:bg-transparent", compact && "px-3 py-0.5 text-2xs")}
-                    >
-                      &nbsp;
-                      <span className="h-[0.5em] w-2/3 rounded-full bg-foreground/15" />
-                      &nbsp;
-                    </span>
-                  ))
-                : !Array.isArray(suggestions) ? suggestions.notice : suggestions.map((s, i) => {
-                    const chipVotes = (votes ?? []).filter((v) => v.suggestionIndex === i)
-                    return (
-                      <Tip key={s.text} label={chipVotes.length ? `${s.text} (${chipVotes.map((v) => v.voterName.split(" ")[0]).join(", ")})` : s.text}>
-                        <Button
-                          variant="plain"
-                          type="button"
-                          className={cn(
-                            choice,
-                            "inline-flex max-w-full items-center gap-1.5 truncate active:scale-[0.97]",
-                            compact && "px-3 py-0.5 text-2xs",
-                            draft === s.text && "border-accent bg-accent/10 text-accent",
-                            chipVotes.length > 0 && "border-accent/55",
-                            rising && "enter-rise"
-                          )}
-                          style={rising ? staggered(i) : undefined}
-                          onClick={() => {
-                            setDraft(s.text)
-                            box.current?.focus()
-                          }}
-                        >
-                          <span className="truncate">{s.label}</span>
-                          {chipVotes.length > 0 && (
-                            <span className="shrink-0 rounded-full border border-accent/45 bg-accent/15 px-1.5 py-0.5 font-sans text-4xs leading-none font-semibold text-accent not-italic">
-                              {chipVotes.length}
-                            </span>
-                          )}
-                        </Button>
-                      </Tip>
-                    )
-                  })}
-            </div>
-          )}
-          {votes && votes.length > 0 && (
-            <div className={cn("flex flex-wrap items-center justify-center gap-1.5", compact ? "mb-1" : "mb-2")} aria-label="Teammate conversation votes">
-              {votes.map((v) => {
-                const first = v.voterName.split(" ")[0]
-                const summary = [v.stanceLabel, v.suggestionLabel ? `“${v.suggestionLabel}”` : undefined].filter(Boolean).join(" · ")
-                const content = (
-                  <>
-                    {v.voterPortrait && (
-                      <img src={v.voterPortrait} alt="" className="h-4 w-4 shrink-0 rounded-full object-cover object-top [filter:sepia(.2)_saturate(.88)]" />
-                    )}
-                    <span className="shrink-0 font-sans text-4xs font-medium tracking-wide text-accent uppercase">{first}</span>
-                    {summary && <span className="truncate font-sans text-4xs text-foreground/80">{summary}</span>}
-                    {v.nudge && <span className="truncate font-serif text-2xs text-foreground italic">“{v.nudge}”</span>}
-                  </>
-                )
-                if (v.nudge) {
-                  return (
-                    <Tip key={v.voterHeroId} label="Click to drop this nudge into your reply">
-                      <Button
-                        variant="plain"
-                        type="button"
-                        onClick={() => {
-                          setDraft(v.nudge!)
-                          box.current?.focus()
-                        }}
-                        className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 py-0.5 pr-2.5 pl-1 text-left transition-[border-color,background-color,scale] duration-150 ease-snap hover:border-accent hover:bg-accent/20 active:scale-[0.98]"
-                      >
-                        {content}
-                      </Button>
-                    </Tip>
-                  )
-                }
-                return (
-                  <span
-                    key={v.voterHeroId}
-                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-foreground/20 bg-black/45 py-0.5 pr-2.5 pl-1"
-                  >
-                    {content}
-                  </span>
-                )
-              })}
-            </div>
-          )}
-          {target && (
-            <div className={cn("flex items-center justify-start", compact ? "mb-1" : "mb-2")}>
-              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-accent/45 bg-accent/12 py-0.5 pr-1.5 pl-2.5 font-sans text-2xs tracking-wide text-accent shadow-[0_2px_10px_#0006]">
-                {target.kind === "exit" ? (
-                  <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-                ) : target.kind === "npc" ? (
-                  <MessageSquare className="h-3 w-3 shrink-0" aria-hidden="true" />
-                ) : target.kind === "place" ? (
-                  <Compass className="h-3 w-3 shrink-0" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-3 w-3 shrink-0" aria-hidden="true" />
-                )}
-                <span className="truncate">{target.label}</span>
-                {onClearTarget && (
-                  <Button
-                    variant="plain"
-                    type="button"
-                    aria-label={`Remove target ${target.label}`}
-                    onClick={() => {
-                      onClearTarget()
-                      box.current?.focus()
-                    }}
-                    className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-accent/75 transition-colors hover:bg-accent/20 hover:text-accent"
-                  >
-                    <X className="h-3 w-3" aria-hidden="true" />
-                  </Button>
-                )}
-              </span>
-            </div>
-          )}
-          <div className="relative flex items-end gap-2 rounded-[22px] border border-foreground/15 bg-black/55 p-1.5 pl-4 transition-[border-color,box-shadow] focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/35">
-            <Textarea
-              plain
-              ref={box}
-              value={draft}
-              onChange={(e) => {
-                const next = e.target.value
-                setDraft(next)
-                if (!next.trim() && target) onClearTarget?.()
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault()
-                  send()
-                }
-              }}
-              disabled={demo && !draft}
-              readOnly={demo}
-              rows={1}
-              placeholder={demo && !draft ? "" : `What does ${actor.name.split(" ")[0]} say and do?`}
-              className={cn(
-                "field-sizing-content block max-h-32 min-w-0 flex-1 resize-none self-center bg-transparent py-1.5 text-left font-serif text-foreground placeholder:text-muted-foreground/60 focus:outline-none disabled:cursor-not-allowed",
-                compact ? "text-xs" : "text-sm"
-              )}
-            />
-            <Button
-              variant="plain"
-              type="button"
-              aria-label="Send"
-              onClick={() => send()}
-              disabled={!draft.trim()}
-              className={cn(
-                "grid shrink-0 place-items-center rounded-full bg-accent text-black transition-[opacity,filter,scale] duration-150 ease-snap hover:brightness-110 enabled:active:scale-90 disabled:opacity-35",
-                compact ? "h-7 w-7" : "h-9 w-9"
-              )}
-            >
-              <ArrowUp className={compact ? "h-4 w-4" : "h-5 w-5"} strokeWidth={2.25} />
-            </Button>
-            <Presence show={demo && !draft} motion="fade" initial={false} asChild>
-              <div className="pointer-events-none absolute inset-0 grid place-items-center">
-                <span className={cn("font-sans font-medium tracking-label text-accent/90 uppercase [text-shadow:0_1px_4px_#000]", compact ? "text-4xs" : "text-3xs")}>
-                  Demo only · Click Suggest for a reply
-                </span>
-              </div>
-            </Presence>
-          </div>
-          <Presence show={Boolean(warning)} motion="rise" asChild>
-            {warning && (
-              <div role="alert" className={cn("rounded-lg border border-accent/30 bg-black/50 text-left font-serif text-foreground", compact ? "mt-1.5 px-3 py-2 text-2xs" : "mt-2.5 px-4 py-3 text-sm")}>
-                <p>
-                  {warning}. {actor.name.split(" ")[0]} would spend a spell slot for nothing.
-                </p>
-                <div className="mt-2 flex justify-end gap-2">
-                  <Pill
-                    onClick={() => {
-                      setAsking(null)
-                      box.current?.focus()
-                    }}
-                  >
-                    Edit Reply
-                  </Pill>
-                  <Pill onClick={() => send(true)}>Send Anyway</Pill>
-                </div>
-              </div>
-            )}
-          </Presence>
-          {(mode.suggestion || onSkip) && (
-            <div className={cn("flex items-center gap-2", compact ? "mt-1" : "mt-2")}>
-              {mode.suggestion && (
-                <Pill variant="ai" className="flex-1" onClick={() => mode.suggestion && setDraft(mode.suggestion)}>
-                  Suggest
-                </Pill>
-              )}
-              {onSkip && (
-                <Button variant="plain" type="button" onClick={onSkip} className="ml-auto px-2 font-sans text-3xs tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground">
-                  Skip
-                </Button>
-              )}
-            </div>
-          )}
-        </>
-      )}
+      {mode.kind === "hold" && actor && <ActionDock key={actor.id + mode.prompt} mode={mode} actor={actor} compact={compact} {...action} />}
       {mode.kind === "roll" &&
         actor &&
         (mode.roll.versus ? (

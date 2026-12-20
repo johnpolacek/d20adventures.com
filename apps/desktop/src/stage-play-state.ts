@@ -1,6 +1,7 @@
 // Decisions StagePlay makes about its own state, kept pure so they can be tested apart from React.
 
 import type { TurnRecord } from "@d20/gm-core"
+import { storyParagraphs, type StoryParagraph } from "@d20/gm-core/story/render"
 import type { WorldState } from "@d20/gm-core/story/world-state"
 
 type TimedTurn = Pick<TurnRecord, "_id" | "order" | "previousClockSeconds">
@@ -88,4 +89,23 @@ export function readJournal(read: JournalSeen | null, now: JournalSeen, viewing:
   if (viewing === "quests" && !same(read.quests, now.quests)) return { ...read, quests: now.quests }
   if (viewing === "lore" && !same(read.lore, now.lore)) return { ...read, lore: now.lore }
   return read
+}
+
+// The dock repeats the words Stage has already shown. Use the same paragraph mask
+// as playback, including when another player's parallel turn has just finished.
+export function recentStory(
+  paragraphs: readonly StoryParagraph[],
+  relevant?: readonly boolean[],
+  closing = 0
+) {
+  return paragraphs
+    .filter((p, i) => i >= closing && relevant?.[i] !== false && p.beats[0]?.kind !== "reply" && p.text.trim())
+    .flatMap(({ text, beats }) => {
+      const speaker = beats.find((b) => b.kind === "line")?.speaker
+      // Stage groups a gesture and its following quotation. Only label the spoken words.
+      if (speaker && beats[0].kind === "action") {
+        return [{ text: beats[0].text, speaker: undefined }, { text: storyParagraphs(beats.slice(1))[0].text, speaker }]
+      }
+      return [{ text, speaker }]
+    })
 }

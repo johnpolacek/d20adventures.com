@@ -391,7 +391,7 @@ export class Stage {
   get take(): string | null {
     return this.cam.take
   }
-  private insets = { right: 0, bottom: 0 }
+  private insets = { right: 0, top: 0, bottom: 0 }
   private raf = 0
   private last = 0
   private resolution = new DynamicResolution()
@@ -1711,7 +1711,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   private spot(): Spot {
     const w = Math.max(1, this.o.container.clientWidth)
     const h = Math.max(1, this.o.container.clientHeight)
-    return [-Math.min(this.insets.right, w) / w, Math.min(this.insets.bottom, h) / h]
+    return [-Math.min(this.insets.right, w) / w, (Math.min(this.insets.bottom, h) - Math.min(this.insets.top, h)) / h]
   }
   // Whether something solid stands between a point and what a shot looks at: 20 if so, as metres of the wrong place.
   private blocked(point: TripodPoint, target: readonly number[]) {
@@ -2201,8 +2201,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
 
   // UI laid over part of the canvas (a docked panel): shots compose in the uncovered area, and the scene continues
   // under the panel. Implemented as a camera view offset, so framing, picking and projection all agree.
-  setInsets(insets: { right?: number; bottom?: number }) {
-    this.insets = { right: Math.max(0, insets.right ?? 0), bottom: Math.max(0, insets.bottom ?? 0) }
+  setInsets(insets: { right?: number; top?: number; bottom?: number }) {
+    this.insets = { right: Math.max(0, insets.right ?? 0), top: Math.max(0, insets.top ?? 0), bottom: Math.max(0, insets.bottom ?? 0) }
     this.resize()
   }
   // A camera the player drags into a wall or a house is drawn back toward what it looks at until it stands clear, as a
@@ -2313,11 +2313,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const w = Math.max(1, this.o.container.clientWidth)
     const h = Math.max(1, this.o.container.clientHeight)
     const vw = Math.max(1, w - this.insets.right)
-    const vh = Math.max(1, h - this.insets.bottom)
+    const vh = Math.max(1, h - this.insets.top - this.insets.bottom)
     // A painted set's lens is the whole canvas, and a docked panel moves the subject by turning the camera (see spot).
     const whole = !!this.painted?.on
     this.camera.aspect = whole ? w / h : vw / vh
-    if (!whole && (vw !== w || vh !== h)) this.camera.setViewOffset(vw, vh, 0, 0, w, h)
+    if (!whole && (vw !== w || vh !== h)) this.camera.setViewOffset(vw, vh, 0, -this.insets.top, w, h)
     else this.camera.clearViewOffset()
     if (this.cam.tripod) this.refit()
     else if (!this.cam.transition && this.cam.activeFov) this.camera.fov = this.lens(this.cam.activeFov)
