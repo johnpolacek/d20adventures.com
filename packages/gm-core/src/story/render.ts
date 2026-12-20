@@ -7,6 +7,13 @@ export const storyNames = (characters: readonly { id: string; name: string }[]):
 
 const sameBy = (a: StoryBy, b: StoryBy) => a.step === b.step && a.character === b.character
 const who = (beat: StoryBeat) => (beat.kind === "action" ? beat.actor : beat.kind === "line" ? beat.speaker : undefined)
+const sameLineRecipients = (a: { to?: string; alsoTo?: readonly string[] }, b: { to?: string; alsoTo?: readonly string[] }) => {
+  if (a.to !== b.to) return false
+  const aAlso = a.alsoTo ?? []
+  const bAlso = b.alsoTo ?? []
+  if (aAlso.length !== bAlso.length) return false
+  return aAlso.every((id) => bAlso.includes(id))
+}
 
 // An attack is rolled against Armor Class and hits or misses. Anything else is rolled against a DC.
 const verdictOf = (r: RollBeat) => (r.attack ? (r.success ? (r.attack.critical ? "Critical Hit" : "Hit") : "Miss") : r.success ? "Success" : "Failure")
@@ -19,9 +26,10 @@ export interface StoryParagraph {
 }
 
 // The story as paragraphs to read: an action and what its actor then says read as one paragraph, as do one speaker's
-// lines in a row. Narration, rolls and replies each stand alone. A move has no words: it closes the paragraph before
-// it, so the stage walks the character as that paragraph is read, as the Owlbear does as it is told charging. One
-// before any words closes the first paragraph. A paragraph never opens with a move.
+// lines in a row to the same recipient(s). Lines addressed to different recipients stay separate so pivots remain
+// legible. Narration, rolls and replies each stand alone. A move has no words: it closes the paragraph before it, so
+// the stage walks the character as that paragraph is read, as the Owlbear does as it is told charging. One before any
+// words closes the first paragraph. A paragraph never opens with a move.
 export function storyParagraphs(story: readonly StoryBeat[]): StoryParagraph[] {
   const out: StoryBeat[][] = []
   let early: StoryBeat[] = []
@@ -33,7 +41,13 @@ export function storyParagraphs(story: readonly StoryBeat[]): StoryParagraph[] {
       continue
     }
     const prev = last?.[last.length - 1]
-    const joins = beat.kind === "line" && prev && (prev.kind === "action" || prev.kind === "line") && who(prev) === beat.speaker && sameBy(prev.by, beat.by)
+    const recipientMatches =
+      prev?.kind === "line" && beat.kind === "line"
+        ? sameLineRecipients(prev, beat)
+        : prev?.kind === "action" && beat.kind === "line"
+          ? !prev.target || !beat.to || prev.target === beat.to
+          : false
+    const joins = beat.kind === "line" && prev && (prev.kind === "action" || prev.kind === "line") && who(prev) === beat.speaker && sameBy(prev.by, beat.by) && recipientMatches
     if (joins) last.push(beat)
     else out.push([beat, ...early])
     early = []

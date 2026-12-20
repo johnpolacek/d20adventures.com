@@ -103,13 +103,41 @@ export type SceneTurnLike = {
   story: readonly StoryBeat[]
 }
 
-/** Consecutive turns in `current.encounterId` up to and including `current`, oldest first. A return visit starts fresh. */
-export function sceneTurnsOf<T extends SceneTurnLike>(allTurns: readonly T[], current: T): T[] {
+/**
+ * Predicate matching encounters that share the same continuous physical set (same `locationId`, no rest in between).
+ * Keeps narrative continuity, hand state, and recent dialogue across same-set beat transitions (e.g. a negotiation
+ * interrupted by a disturbance on the same dock) while resetting on location changes or rests.
+ */
+export function sameSetPredicate(
+  encounters: Readonly<Record<string, { locationId?: string; rest?: unknown }>> | undefined,
+  currentEncounterId: string
+): (encounterId: string) => boolean {
+  const current = encounters?.[currentEncounterId]
+  const locationId = current?.locationId
+  if (!locationId || current?.rest) return (id) => id === currentEncounterId
+  return (id) => {
+    if (id === currentEncounterId) return true
+    const other = encounters?.[id]
+    return Boolean(other && !other.rest && other.locationId === locationId)
+  }
+}
+
+/**
+ * Consecutive turns in the current scene up to and including `current`, oldest first.
+ * Defaults to matching `current.encounterId`; pass `sameScene` to span continuous same-set transitions.
+ * A return visit after leaving starts fresh.
+ */
+export function sceneTurnsOf<T extends SceneTurnLike>(
+  allTurns: readonly T[],
+  current: T,
+  sameScene?: (encounterId: string) => boolean
+): T[] {
+  const belongs = sameScene ?? ((id: string) => id === current.encounterId)
   const currentOrder = current.order ?? Number.MAX_SAFE_INTEGER
   const earlier = allTurns
     .filter((t) => (t.order ?? 0) < currentOrder)
     .sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
-  const away = earlier.findIndex((t) => t.encounterId !== current.encounterId)
+  const away = earlier.findIndex((t) => !belongs(t.encounterId))
   const kept = away === -1 ? earlier : earlier.slice(0, away)
   return [...kept.reverse(), current]
 }

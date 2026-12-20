@@ -264,5 +264,18 @@
       "Thalbern leans against the nearest Standing Stone, arms crossed despite his wounds, and refuses to hear a word of her urgent business until she agrees to pay up front: a full healing now and whatever magic or coin she carries as a retainer. \"Grateful forests don't fill a quiver, Wollandora. Mend me in full and name my payment first, or your urgent business can wait for a cheaper ranger.\"",
       "Thalbern pushes off the stone and agrees to go, but only on his terms: he insists Wollandora cast whatever healing she's hiding before he leaves, and claims first pick of any recovered Valkaran relic as his fee, reaching to take her staff as collateral. \"No coin, no mending? I don't buy it, druid. Heal me now, and one relic is mine to keep when I find them. Your staff rides with me until then.\""
     ]
+  },
+  "cargo-dual-stealth-resume": {
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749159962941",
+    "rounds": 3,
+    "rolls": [2, 3, 15],
+    "others": "{name} tries to creep closer along the muddy riverbank toward the boat without being heard.",
+    "replies": [
+      "Lyra studies the sealed crate's iron bands and asks Silas whether the box itself is warded before she gives her verdict.",
+      "Lyra turns back to Silas despite the noise outside. \"Silas, about the crate — do you still want my reading on what's inside?\"",
+      "Lyra nods to Silas. \"The enchantment is real. Pay him and let's finish this.\""
+    ]
   }
 }

@@ -403,3 +403,136 @@ export function adjudicatePlaytest(
     checkedEncounters,
   }
 }
+
+export type NpcCoherenceDetail = {
+  turn: number
+  encounterId: string
+  npcId: string
+  npcName: string
+  steps: string[]
+  rollLines: number
+  npcTurnLines: number
+}
+
+export type NpcCoherenceMetrics = {
+  /** Total distinct hero roll-outcome groups observed across the run. */
+  rollOutcomes: number
+  /** NPC spoken lines emitted inside `step === "roll"` outcomes. */
+  rollNpcLines: number
+  /** NPC action beats emitted inside `step === "roll"` outcomes. */
+  rollNpcActions: number
+  /** Count of (turn, npc) pairs where the same NPC spoke/acted in BOTH a roll outcome and its own NPC turn. */
+  sameNpcRollAndTurn: number
+  /** Count of (turn, npc) pairs where a single NPC spoke/acted across 3+ distinct call origins in one round. */
+  npcMultiCallTurns: number
+  /** NPC turns (`step === "npc"`) that produced zero spoken lines (restraint / physical-only turns). */
+  silentNpcTurns: number
+  /** Total NPC turns observed in `story`. */
+  npcTurnsTotal: number
+  /** NPC spoken lines missing `to` when 2+ other living characters were present (clarity signal, not auto-fail). */
+  unaddressedMultiPartyLines: number
+  /** Bounded sample of multi-call or roll+turn overlap instances for scorecard inspection. */
+  details: NpcCoherenceDetail[]
+}
+
+/**
+ * Deterministic NPC behavioral coherence telemetry computed purely from structured StoryBeat fields
+ * (zero LLM calls, zero prose heuristics). Tracks split-ownership overlap, multi-call pile-ups,
+ * restraint (silent/physical NPC turns), and addressee clarity across a playthrough.
+ */
+export function coherenceMetricsOf(turns: readonly TurnRecord[]): NpcCoherenceMetrics {
+  let rollOutcomes = 0
+  let rollNpcLines = 0
+  let rollNpcActions = 0
+  let sameNpcRollAndTurn = 0
+  let npcMultiCallTurns = 0
+  let silentNpcTurns = 0
+  let npcTurnsTotal = 0
+  let unaddressedMultiPartyLines = 0
+  const details: NpcCoherenceDetail[] = []
+
+  for (const turn of turns) {
+    const order = turn.order ?? 0
+    const chars = turn.characters as Array<{ id: string; name?: string; type?: string; dead?: boolean; fled?: boolean; hitPoints?: number }>
+    const npcNames = new Map<string, string>(chars.filter((c) => c.type === "npc").map((c) => [c.id, c.name ?? c.id]))
+    const livingOthers = (speakerId: string) => chars.filter((c) => c.id !== speakerId && !c.dead && !c.fled && (c.hitPoints === undefined || c.hitPoints > 0)).length
+    const rollKeys = new Set<string>()
+    const npcTurnSpoke = new Map<string, boolean>()
+    const npcOrigins = new Map<string, { origins: string[]; steps: Set<string>; rollLines: number; npcTurnLines: number }>()
+    const track = (npcId: string, step: string, trigger: string, kind: "line" | "action") => {
+      let entry = npcOrigins.get(npcId)
+      if (!entry) {
+        entry = { origins: [], steps: new Set(), rollLines: 0, npcTurnLines: 0 }
+        npcOrigins.set(npcId, entry)
+      }
+      const key = `${step}:${trigger}`
+      if (entry.origins.at(-1) !== key) entry.origins.push(key)
+      entry.steps.add(step)
+      if (kind === "line") {
+        if (step === "roll") entry.rollLines++
+        else if (step === "npc") entry.npcTurnLines++
+      }
+    }
+
+    for (const raw of turn.story as Array<{
+      kind: string
+      by?: { step?: string; character?: string }
+      speaker?: string
+      actor?: string
+      to?: string
+      alsoTo?: string[]
+    }>) {
+      const step = raw.by?.step ?? ""
+      const trigger = raw.by?.character ?? ""
+      if (step === "intro" || raw.kind === "move") continue
+      if (step === "roll" && trigger) rollKeys.add(trigger)
+      if (step === "npc" && trigger && npcNames.has(trigger)) {
+        if (!npcTurnSpoke.has(trigger)) npcTurnSpoke.set(trigger, false)
+        if (raw.kind === "line" && raw.speaker === trigger) npcTurnSpoke.set(trigger, true)
+      }
+      if (raw.kind === "line" && raw.speaker && npcNames.has(raw.speaker)) {
+        if (step === "roll") rollNpcLines++
+        if (!raw.to && !raw.alsoTo?.length && livingOthers(raw.speaker) >= 2) unaddressedMultiPartyLines++
+        track(raw.speaker, step, trigger, "line")
+      } else if (raw.kind === "action" && raw.actor && npcNames.has(raw.actor)) {
+        if (step === "roll") rollNpcActions++
+        track(raw.actor, step, trigger, "action")
+      }
+    }
+
+    rollOutcomes += rollKeys.size
+    for (const spoke of npcTurnSpoke.values()) {
+      npcTurnsTotal++
+      if (!spoke) silentNpcTurns++
+    }
+    for (const [npcId, entry] of npcOrigins) {
+      const bothRollAndNpc = entry.steps.has("roll") && entry.steps.has("npc")
+      const multiCall = entry.origins.length >= 3
+      if (bothRollAndNpc) sameNpcRollAndTurn++
+      if (multiCall) npcMultiCallTurns++
+      if ((bothRollAndNpc || multiCall) && details.length < 25) {
+        details.push({
+          turn: order,
+          encounterId: turn.encounterId,
+          npcId,
+          npcName: npcNames.get(npcId) ?? npcId,
+          steps: entry.origins,
+          rollLines: entry.rollLines,
+          npcTurnLines: entry.npcTurnLines,
+        })
+      }
+    }
+  }
+
+  return {
+    rollOutcomes,
+    rollNpcLines,
+    rollNpcActions,
+    sameNpcRollAndTurn,
+    npcMultiCallTurns,
+    silentNpcTurns,
+    npcTurnsTotal,
+    unaddressedMultiPartyLines,
+    details,
+  }
+}

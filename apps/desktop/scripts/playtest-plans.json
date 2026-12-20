@@ -1789,5 +1789,260 @@
     "fallback": "The party guards the vault.",
     "max": 48,
     "startAt": "obsidian-sanctum"
+  },
+  "cargo-coherence-primary": {
+    "adventure": "covert-cargo",
+    "hero": "1749159962941",
+    "party": [
+      "1749159962941",
+      "1749307435667",
+      "thalbern"
+    ],
+    "openingInitiativeRolls": {
+      "1749159962941": 20,
+      "1749307435667": 12,
+      "thalbern": 8
+    },
+    "rolls": [
+      15,
+      2,
+      2,
+      3,
+      3,
+      14,
+      15,
+      12,
+      16,
+      11
+    ],
+    "lines": {
+      "the-shipment": {
+        "1749159962941": [
+          "Lyra kneels beside the iron-banded crate and studies its seams and aura closely. \"Hold on, Silas — before I nod, let me check whether the crate itself is warded.\"",
+          "Lyra glances back at Silas to finish her assessment of the crate."
+        ],
+        "1749307435667": [
+          "Poppen tries to creep down through the brush toward the gangway without being noticed.",
+          "Poppen ducks low in the bushes and stays still."
+        ],
+        "thalbern": [
+          "Thalbern tries to reposition quietly along the muddy bank below the stern for a clearer view of the cabin window.",
+          "Thalbern holds still in the thicket and watches the boat."
+        ]
+      },
+      "the-disturbance": {
+        "1749159962941": [
+          "Lyra turns back to Silas despite the commotion outside. \"Silas — about the crate. Before you hand over that case, do you still want my full reading of the enchantment?\"",
+          "Lyra nods to Silas. \"The magic inside is genuine. Pay the elf and let's be done.\""
+        ],
+        "1749307435667": [
+          "Poppen slips back into the deeper treeline and hides.",
+          "Poppen stays hidden and quiet in the brush."
+        ],
+        "thalbern": [
+          "Thalbern eases back into the deep thicket and holds motionless.",
+          "Thalbern stays hidden and watches the boat."
+        ]
+      },
+      "the-transaction": {
+        "1749159962941": [
+          "Lyra watches Silas pay Aelar and asks Silas when she will receive her fee."
+        ],
+        "1749307435667": [
+          "Poppen watches silently from the treeline."
+        ],
+        "thalbern": [
+          "Thalbern watches silently from the thicket."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra watches Silas and Reinhard closely.",
+      "1749307435667": "Poppen stays low in the brush and watches.",
+      "thalbern": "Thalbern stays still in the thicket and watches."
+    },
+    "until": "battle-on-the-boat",
+    "max": 36,
+    "expectWorld": {
+      "visited": [
+        "the-shipment",
+        "the-disturbance"
+      ]
+    }
+  },
+  "cargo-coherence-alt-order": {
+    "adventure": "covert-cargo",
+    "hero": "1749159962941",
+    "party": [
+      "1749159962941",
+      "1749307435667",
+      "thalbern"
+    ],
+    "openingInitiativeRolls": {
+      "1749307435667": 20,
+      "1749159962941": 14,
+      "thalbern": 8
+    },
+    "rolls": [
+      2,
+      15,
+      3,
+      2,
+      14,
+      15,
+      12,
+      16
+    ],
+    "lines": {
+      "the-shipment": {
+        "1749307435667": [
+          "Poppen tries to creep down through the brush toward the gangway without being noticed.",
+          "Poppen freezes in the brush."
+        ],
+        "1749159962941": [
+          "Lyra kneels beside the iron-banded crate and studies its seams and aura closely. \"Hold on, Silas — let me check whether the crate itself is warded.\"",
+          "Lyra looks to Silas to confirm her reading."
+        ],
+        "thalbern": [
+          "Thalbern tries to reposition quietly along the muddy bank below the stern for a clearer view of the cabin window.",
+          "Thalbern holds still in the thicket."
+        ]
+      },
+      "the-disturbance": {
+        "1749159962941": [
+          "Lyra turns back to Silas despite the noise outside. \"Silas — about the crate. Do you still want my reading before you pay him?\"",
+          "Lyra nods to Silas. \"It's real. Pay the elf.\""
+        ],
+        "1749307435667": [
+          "Poppen slips back into the dark brush and hides.",
+          "Poppen stays quiet in the shadows."
+        ],
+        "thalbern": [
+          "Thalbern stays motionless deep in the thicket.",
+          "Thalbern watches from cover."
+        ]
+      },
+      "the-transaction": {
+        "1749159962941": [
+          "Lyra watches Silas pay Aelar."
+        ],
+        "1749307435667": [
+          "Poppen watches from cover."
+        ],
+        "thalbern": [
+          "Thalbern watches from cover."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra watches Silas and Reinhard closely.",
+      "1749307435667": "Poppen stays low in the brush and watches.",
+      "thalbern": "Thalbern stays still in the thicket and watches."
+    },
+    "until": "battle-on-the-boat",
+    "max": 30,
+    "expectWorld": {
+      "visited": [
+        "the-shipment",
+        "the-disturbance"
+      ]
+    }
+  },
+  "cargo-coherence-ai": {
+    "adventure": "covert-cargo",
+    "hero": "1749159962941",
+    "party": [
+      "1749159962941",
+      "1749307435667",
+      "thalbern"
+    ],
+    "ai": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "rolls": [
+      15,
+      2,
+      3,
+      14,
+      12,
+      16,
+      11,
+      15
+    ],
+    "lines": {
+      "the-shipment": {
+        "1749159962941": [
+          "Lyra examines the iron-banded crate closely without nodding yet. \"Give me a moment, Silas — I want to be sure there are no wards on the lid.\"",
+          "Lyra casts Detect Magic on the crate and turns to Silas. \"The enchantment inside is genuine — ancient Valkaran work.\""
+        ]
+      },
+      "the-disturbance": {
+        "1749159962941": [
+          "Lyra looks back to Silas despite the commotion outside. \"Silas — about the crate. Do you still want my verdict before you pay Aelar?\"",
+          "Lyra nods to Silas. \"It's genuine. Pay him and let's finish.\""
+        ]
+      },
+      "the-transaction": {
+        "1749159962941": [
+          "Lyra watches Silas hand over the scrollcase and asks about her payment in Kordavos."
+        ]
+      }
+    },
+    "fallback": "Lyra watches Silas and Reinhard closely.",
+    "until": "battle-on-the-boat",
+    "max": 30
+  },
+  "road-coherence-parallel": {
+    "adventure": "the-road-to-kordavos",
+    "hero": "1749159962941",
+    "party": [
+      "1749159962941",
+      "1749307435667",
+      "thalbern"
+    ],
+    "rolls": [
+      14,
+      12,
+      16,
+      15,
+      13,
+      11
+    ],
+    "lines": {
+      "well-met": {
+        "1749159962941": [
+          "Lyra steps beside Dmitri's wagon and asks him, \"Master Volkov, why does the watch wave Blackthorn carts through while counting every sack of your pepper?\"",
+          "Lyra turns to Sister Mira and asks for Valkara's blessing on the road into Kordavos.",
+          {
+            "click": "roadAhead",
+            "say": "Lyra walks on down the Marquis Road toward Kordavos with the others."
+          }
+        ],
+        "thalbern": [
+          "Thalbern addresses Dmitri as well: \"Did your carters hear anything down by the old river pier before sunrise?\"",
+          "Thalbern asks Elaraen why the city watch is expected to be so strict at this year's festival.",
+          {
+            "click": "roadAhead",
+            "say": "Thalbern walks on down the Marquis Road with the others."
+          }
+        ],
+        "1749307435667": [
+          "Poppen chats with Sister Mira by the spring and asks how festival surety law works at Kordavos's gate.",
+          "Poppen grins at Dmitri and jokes about what he'd hide in a Blackthorn cart.",
+          {
+            "click": "roadAhead",
+            "say": "Poppen trots along down the Marquis Road with the others."
+          }
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra walks on toward Kordavos.",
+      "1749307435667": "Poppen walks on toward Kordavos.",
+      "thalbern": "Thalbern walks on toward Kordavos."
+    },
+    "until": "the-fortune-teller",
+    "max": 24
   }
 }

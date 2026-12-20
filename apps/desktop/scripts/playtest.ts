@@ -32,7 +32,7 @@ import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
 import { localLlm } from "../runtime/llm"
 import { flushSessionCleanup } from "../runtime/sessions.mjs"
 import { LocalStore } from "../runtime/store"
-import { adjudicatePlaytest, checkExpectWorld, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld, type FoeLine, lineForFoe, type PlaytestAdjudication, repeatsOf, setOpeningInitiative } from "./eval-reliability"
+import { adjudicatePlaytest, checkExpectWorld, coherenceMetricsOf, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld, type FoeLine, lineForFoe, type NpcCoherenceMetrics, type PlaytestAdjudication, repeatsOf, setOpeningInitiative } from "./eval-reliability"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
 import { pinnedJudge } from "./judge-pin"
 import { type Metered, meter, type Stamp, stamp } from "./run-stamp"
@@ -197,6 +197,8 @@ type Summary = {
   replyMs: number[]
   // Phase 5.2 explicit zero-ruling-fault recorded adjudication.
   adjudication?: PlaytestAdjudication
+  // Deterministic NPC behavioral coherence telemetry from structured StoryBeat fields.
+  coherence?: NpcCoherenceMetrics
   // Telemetry for newly wired Phase 1-4 systems exercised during the run.
   systems?: {
     clockSeconds: number
@@ -610,6 +612,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     pcLineHijacks: cleanStats.pcLineHijacks,
     stageDrops: cleanStats.stageDrops,
   })
+  const coherence = coherenceMetricsOf(turns)
   const spellsCast = [
     ...new Set(
       turns.flatMap((t) =>
@@ -652,6 +655,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     replyMs: calls.filter((c) => c.kind === "reply").map((c) => c.ms),
     taskMs: calls.filter((c) => c.kind !== "start").map((c) => c.ms),
     adjudication,
+    coherence,
     systems,
     stamp: await stamp({ provider, model: modelName, effort, suite }, metering.report()),
     metered: metering.report(),
@@ -727,6 +731,12 @@ function print(s: Summary) {
     const a = s.adjudication
     console.log(`adjudication: ${a.passed ? "PASS" : "FAIL"} (${a.rulingFaultCount} ruling faults across ${a.checkedTurns} turns, ${a.checkedRolls} rolls, ${a.checkedEncounters} encounters)`)
     for (const f of a.rulingFaults) console.log(`  FAULT [${f.kind}] turn ${f.turn} (${f.encounterId}): ${f.detail}`)
+  }
+  if (s.coherence) {
+    const co = s.coherence
+    console.log(
+      `coherence: rollNpc=${co.rollNpcLines} lines / ${co.rollNpcActions} acts (${co.rollOutcomes} rolls), roll+turn overlap=${co.sameNpcRollAndTurn}, 3+-call NPC turns=${co.npcMultiCallTurns}, silent NPC turns=${co.silentNpcTurns}/${co.npcTurnsTotal}, unaddressed lines=${co.unaddressedMultiPartyLines}`
+    )
   }
   if (s.systems) {
     const sy = s.systems

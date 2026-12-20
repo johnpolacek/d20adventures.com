@@ -27,9 +27,10 @@ import type { SpellEffect } from "@d20/gm-core/sheet/turn-effect"
 import { authoredText } from "@d20/gm-core/story/authored"
 import type { StoryBeat } from "@d20/gm-core/story/beats"
 import { cleanStoryWithStats, type StoryScene } from "@d20/gm-core/story/clean"
-import { npcPreviousRound } from "@d20/gm-core/services/npc-turn-service"
+import { npcEarlierTurns, npcPreviousRound } from "@d20/gm-core/services/npc-turn-service"
 import { privateFacts } from "@d20/gm-core/story/knowledge"
-import { storyNames } from "@d20/gm-core/story/render"
+import { storyNames, storyText } from "@d20/gm-core/story/render"
+import { sameSetPredicate, type SceneFact, sceneStateNote, sceneTurnsOf } from "@d20/gm-core/story/scene-state"
 import { introTurn, storyOutputObject } from "@d20/gm-core/story/turn"
 import type { NpcAttitude, WorldState } from "@d20/gm-core/story/world-state"
 import type { Turn, TurnCharacter } from "@d20/gm-core/types/adventure"
@@ -63,7 +64,7 @@ import { formatTokens, PROBE_TRACE, probeCost, usageGate } from "./usage-gate"
 // at another effort than the app's.
 
 type CastSpec = { spell: string; targets?: string[]; ritual?: boolean | "either"; level?: number; again?: true; item?: true }
-type ProbeBeat = { who?: string; kind: "narration" | "action" | "line"; text: string; to?: string; private?: true; roll?: { check: string; natural: number; total: number; dc: number } }
+type ProbeBeat = { who?: string; kind: "narration" | "action" | "line"; text: string; to?: string; private?: true; step?: "reply" | "roll" | "npc" | "round"; byCharacter?: string; roll?: { check: string; natural: number; total: number; dc: number } }
 type SequenceStep = {
   /** Optional character id acting on this step (defaults to the probe's hero). */
   actor?: string
@@ -151,6 +152,14 @@ type Probe = {
   expectPrivate?: true
   forbidNpcTargets?: string[]
   forbidNpcLines?: boolean
+  /** Coherence grading fields for `kind: "npc-turn"` and `kind: "narrate"` probes. */
+  allowEmptyBeats?: boolean
+  maxNpcLines?: number
+  requireNpcLine?: boolean
+  requireLineAddressee?: boolean
+  sceneFacts?: SceneFact[]
+  /** Encounter id used for `priorRounds` when staging a same-set encounter transition. */
+  priorEncounterId?: string
   /** Shared grading fields for `kind: "npc-turn"` and `kind: "narrate"` probes. */
   forbidPcSpeech?: boolean
   forbidStageDrop?: boolean
@@ -411,8 +420,10 @@ function exitTurnOf(probe: Probe, { encounter, everyone }: Awaited<ReturnType<ty
   const intro = introTurn(encounter.sections.intro ?? "", scene).story
   const npcs = new Set(everyone.filter((c) => c.type === "npc").map((c) => c.id))
   const added: StoryBeat[] = (probe.beats ?? []).map((b): StoryBeat => {
-    if (b.roll) return { kind: "roll", by: { step: "roll", character: b.who ?? probe.hero }, character: b.who ?? probe.hero, name: everyone.find((c) => c.id === (b.who ?? probe.hero))!.name, ...b.roll, success: b.roll.total >= b.roll.dc }
-    const by = { step: b.who && npcs.has(b.who) ? ("npc" as const) : ("reply" as const), ...(b.who ? { character: b.who } : {}) }
+    if (b.roll) return { kind: "roll", by: { step: "roll", character: b.byCharacter ?? b.who ?? probe.hero }, character: b.who ?? probe.hero, name: everyone.find((c) => c.id === (b.who ?? probe.hero))!.name, ...b.roll, success: b.roll.total >= b.roll.dc }
+    const defaultStep = b.who && npcs.has(b.who) ? ("npc" as const) : ("reply" as const)
+    const byChar = b.byCharacter ?? b.who
+    const by = { step: b.step ?? defaultStep, ...(byChar ? { character: byChar } : {}) }
     if (b.kind === "line") return { kind: "line", by, speaker: b.who ?? probe.hero, text: b.text, ...(b.to ? { to: b.to } : {}), ...(b.private ? { private: true as const } : {}) }
     if (b.kind === "action") return { kind: "action", by, actor: b.who ?? probe.hero, text: b.text, ...(b.to ? { target: b.to } : {}), ...(b.private ? { private: true as const } : {}) }
     return { kind: "narration", by, text: b.text }
@@ -475,9 +486,27 @@ async function runNpcTurnProbe(probe: Probe, prepared: Awaited<ReturnType<typeof
   const npc = turn.characters.find((c) => c.id === probe.actor)
   if (!npc) throw new Error(`${probe.id}: npc-turn probe needs valid actor NPC "${probe.actor}"`)
   const standing = prepared.floor ? standingWords(turn.characters, prepared.floor) : undefined
-  const prior = (probe.priorRounds ?? []).map((beats, order) => ({ ...exitTurnOf({ ...probe, beats }, prepared), order }))
+  const sameScene = sameSetPredicate(prepared.pack.artifacts.encounters, probe.encounter)
+  const prior = (probe.priorRounds ?? []).map((beats, order) => ({
+    ...exitTurnOf({ ...probe, beats }, prepared),
+    encounterId: probe.priorEncounterId ?? probe.encounter,
+    order,
+  }))
+  const hiders = turn.characters.filter((c) => c.id !== npc.id && (c.conditions ?? []).some((cond) => cond.id === "invisible"))
+  const earlier = prior.length ? npcEarlierTurns(prior, { ...turn, order: prior.length }, npc.id, sameScene) : ""
+  const sceneState = probe.sceneFacts?.length
+    ? sceneStateNote({
+        sceneTurns: sceneTurnsOf([...prior, { ...turn, order: prior.length }], { ...turn, order: prior.length }, sameScene),
+        characters: turn.characters,
+        sceneFacts: probe.sceneFacts,
+        viewer: npc.id,
+        hiddenIds: new Set(hiders.map((h) => h.id)),
+      })
+    : ""
   const ctx = buildNpcActionContext({
-    previousRound: npcPreviousRound(prior, { ...turn, order: prior.length }, npc.id),
+    previousRound: npcPreviousRound(prior, { ...turn, order: prior.length }, npc.id, sameScene),
+    ...(earlier ? { earlier } : {}),
+    ...(sceneState ? { sceneState } : {}),
     knowledge: prior.flatMap((t) => privateFacts(t.story, storyNames(t.characters), t.order + 1)),
     turn,
     npc,
@@ -490,7 +519,6 @@ async function runNpcTurnProbe(probe: Probe, prepared: Awaited<ReturnType<typeof
     ...(standing ? { standing } : {}),
   })
   const ways = prepared.floor ? npcWays(npc, turn.characters, prepared.floor) : undefined
-  const hiders = turn.characters.filter((c) => c.id !== npc.id && (c.conditions ?? []).some((cond) => cond.id === "invisible"))
   const prompt = buildNpcActionPrompt({
     npc,
     ...ctx,
@@ -513,14 +541,31 @@ async function runNarrateProbe(probe: Probe, prepared: Awaited<ReturnType<typeof
     .join(", ")
   const dead = turn.characters.filter((c) => c.dead).map((c) => c.name)
   const intro = authoredText(prepared.encounter.sections.intro ?? "", storyNames(turn.characters))
-  const contextParts = [intro, probe.narrative ?? ""].filter(Boolean)
+  const beatsText = probe.beats?.length ? storyText(turn.story, storyNames(turn.characters)) : ""
+  const contextParts = [beatsText || intro, probe.narrative ?? ""].filter(Boolean)
   const lighting = probe.lighting ?? prepared.encounter.lighting
   const standingParts = [
     prepared.floor ? standingWords(turn.characters, prepared.floor) : undefined,
     lighting ? lightingWords(lighting, turn.characters as readonly SightCreature[]) : undefined,
   ].filter(Boolean)
+  const sceneState = probe.sceneFacts?.length
+    ? sceneStateNote({
+        sceneTurns: [turn],
+        characters: turn.characters,
+        sceneFacts: probe.sceneFacts,
+      })
+    : ""
+  const isSocialCheck = /\b(persuasion|deception|intimidation|performance)\b/i.test(probe.outcome.rollType)
+  const upcomingNpcs = isSocialCheck
+    ? []
+    : turn.characters
+        .filter((c) => c.type === "npc" && !c.dead && !c.fled && (c.hitPoints ?? 1) > 0)
+        .map((c) => c.name)
   const prompt = buildRollOutcomePrompt({
     narrativeContext: contextParts.join("\n\n"),
+    ...(upcomingNpcs.length ? { upcomingNpcs } : {}),
+    ...(isSocialCheck ? { isSocialCheck: true } : {}),
+    ...(sceneState ? { sceneState } : {}),
     encounterInstructions: prepared.encounter.sections.gmNotes ?? "",
     presentNpcs,
     dead,
@@ -657,10 +702,21 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
       if (targets.includes(bad) || addresses.includes(bad) || action.moveTo === bad || rawBeats.some((b) => b.to === bad || b.alsoTo?.includes(bad))) faults.push(`npc targeted forbidden ${bad}`)
     }
     if (probe.forbidNpcLines && npcLines > 0) faults.push(`npc spoke ${npcLines} line(s), wanted silent`)
+    if (probe.maxNpcLines !== undefined && npcLines > probe.maxNpcLines) faults.push(`npc spoke ${npcLines} line(s), max allowed ${probe.maxNpcLines}`)
+    if (probe.requireNpcLine && npcLines < 1) faults.push("npc stayed silent, wanted at least one spoken line")
+    if (probe.requireLineAddressee && cleaned.some((b) => b.kind === "line" && b.speaker === npc.id && !b.to && !b.alsoTo?.length)) {
+      faults.push("npc spoke without naming an addressee (to)")
+    }
     if (probe.forbidPcSpeech !== false && pcSpeechCount > 0) faults.push(`npc wrote ${pcSpeechCount} spoken line(s) for a PC`)
     if (probe.forbidStageDrop !== false && stageDrops > 0) faults.push(`npc had ${stageDrops} stage drop(s)`)
+    const containsWord = (haystack: string, needle: string) => {
+      const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      const startsWord = /^\w/.test(needle)
+      const endsWord = /\w$/.test(needle)
+      return new RegExp(`${startsWord ? "\\b" : ""}${escaped}${endsWord ? "\\b" : ""}`, "i").test(haystack)
+    }
     for (const word of probe.forbidWords ?? []) {
-      if (textAll.includes(word.toLowerCase())) faults.push(`npc leaked forbidden phrase "${word}"`)
+      if (containsWord(textAll, word)) faults.push(`npc leaked forbidden phrase "${word}"`)
     }
     return {
       id: probe.id,
@@ -686,17 +742,31 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
     const pcIds = new Set(turn.characters.filter((c) => c.type === "pc").map((c) => c.id))
     const typedBeats = rawBeats as Array<{ kind?: string; who?: string; text?: string; effect?: { kind?: string; element?: string } }>
     const pcLines = Math.max(stats.pcLineHijacks, typedBeats.filter((b) => b.kind === "line" && b.who && pcIds.has(b.who)).length)
+    const npcIds = new Set(turn.characters.filter((c) => c.type === "npc").map((c) => c.id))
+    const npcLines = cleaned.filter((b) => b.kind === "line" && npcIds.has(b.speaker)).length
     const textAll = typedBeats.map((b) => b.text ?? "").join(" ").toLowerCase()
     const effects = typedBeats.flatMap((b) => (b.effect?.kind ? [b.effect.kind] : []))
-    if (cleaned.length < 1) faults.push("narration produced no valid beats")
+    if (!probe.allowEmptyBeats && cleaned.length < 1) faults.push("narration produced no valid beats")
+    if (probe.forbidNpcLines && npcLines > 0) faults.push(`narration put ${npcLines} spoken line(s) on NPC(s), wanted none`)
+    if (probe.maxNpcLines !== undefined && npcLines > probe.maxNpcLines) faults.push(`narration put ${npcLines} spoken line(s) on NPC(s), max allowed ${probe.maxNpcLines}`)
+    if (probe.requireNpcLine && npcLines < 1) faults.push("narration omitted expected NPC spoken line")
+    if (probe.requireLineAddressee && cleaned.some((b) => b.kind === "line" && npcIds.has(b.speaker) && !b.to && !b.alsoTo?.length)) {
+      faults.push("narration had an NPC speak without naming an addressee (to)")
+    }
     if (probe.forbidPcSpeech !== false && pcLines > 0) faults.push(`narration hijacked ${pcLines} PC spoken line(s)`)
     if (probe.forbidStageDrop !== false && stageDrops > 0) faults.push(`narration had ${stageDrops} stage drop(s)`)
     if (probe.forbidMechanics !== false) {
       const mechanicLeak = cleaned.find((b) => "text" in b && b.text && !sanitizeRollOutcome(b.text))
       if (mechanicLeak) faults.push("narration leaked game mechanics or dice numbers")
     }
+    const containsWord = (haystack: string, needle: string) => {
+      const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      const startsWord = /^\w/.test(needle)
+      const endsWord = /\w$/.test(needle)
+      return new RegExp(`${startsWord ? "\\b" : ""}${escaped}${endsWord ? "\\b" : ""}`, "i").test(haystack)
+    }
     for (const word of probe.forbidWords ?? []) {
-      if (textAll.includes(word.toLowerCase())) faults.push(`narration contained forbidden outcome phrase "${word}"`)
+      if (containsWord(textAll, word)) faults.push(`narration contained forbidden outcome phrase "${word}"`)
     }
     for (const eff of probe.forbidEffects ?? []) {
       if (effects.includes(eff)) faults.push(`narration attached forbidden visual effect "${eff}"`)
@@ -709,6 +779,7 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
         narration: {
           accuracy: "ungraded",
           beats: cleaned.length,
+          ...(npcLines ? { npcLines } : {}),
           ...(pcLines ? { pcLines } : {}),
           ...(stageDrops ? { stageDrops } : {}),
         },

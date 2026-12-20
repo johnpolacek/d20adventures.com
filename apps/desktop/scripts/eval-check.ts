@@ -104,7 +104,20 @@ export async function validateEvalSuites(suite: Suite = "all") {
           for (const b of probe.beats ?? []) {
             if (b.who && !ids.has(b.who)) errors.push(`check-probe ${probe.id}: beat.who "${b.who}" not in encounter`)
             if (b.to && !ids.has(b.to)) errors.push(`check-probe ${probe.id}: beat.to "${b.to}" not in encounter`)
+            if (b.byCharacter && !ids.has(b.byCharacter)) errors.push(`check-probe ${probe.id}: beat.byCharacter "${b.byCharacter}" not in encounter`)
           }
+          for (const prior of probe.priorRounds ?? []) {
+            for (const b of prior) {
+              if (b.who && !ids.has(b.who)) errors.push(`check-probe ${probe.id}: priorRounds beat.who "${b.who}" not in encounter`)
+              if (b.to && !ids.has(b.to)) errors.push(`check-probe ${probe.id}: priorRounds beat.to "${b.to}" not in encounter`)
+              if (b.byCharacter && !ids.has(b.byCharacter)) errors.push(`check-probe ${probe.id}: priorRounds beat.byCharacter "${b.byCharacter}" not in encounter`)
+            }
+          }
+          if (probe.priorEncounterId && !pack.artifacts.encounters[probe.priorEncounterId]) {
+            errors.push(`check-probe ${probe.id}: priorEncounterId "${probe.priorEncounterId}" not in ${probe.adventure}`)
+          }
+          if (probe.maxNpcLines !== undefined && probe.maxNpcLines < 0) errors.push(`check-probe ${probe.id}: maxNpcLines must be >= 0`)
+          if (probe.forbidNpcLines && probe.requireNpcLine) errors.push(`check-probe ${probe.id}: forbidNpcLines and requireNpcLine conflict`)
           const rescue = pack.artifacts.manifest.rescue?.encounterId
           const ways = pack.artifacts.graph.encounterTransitions.filter(
             (w) => w.fromEncounterId === probe.encounter && w.publishResolved && w.toEncounterId !== rescue && w.toEncounterId !== probe.encounter
@@ -124,7 +137,20 @@ export async function validateEvalSuites(suite: Suite = "all") {
           for (const b of probe.beats ?? []) {
             if (b.who && !ids.has(b.who)) errors.push(`check-probe ${probe.id}: beat.who "${b.who}" not in encounter`)
             if (b.to && !ids.has(b.to)) errors.push(`check-probe ${probe.id}: beat.to "${b.to}" not in encounter`)
+            if (b.byCharacter && !ids.has(b.byCharacter)) errors.push(`check-probe ${probe.id}: beat.byCharacter "${b.byCharacter}" not in encounter`)
           }
+          for (const prior of probe.priorRounds ?? []) {
+            for (const b of prior) {
+              if (b.who && !ids.has(b.who)) errors.push(`check-probe ${probe.id}: priorRounds beat.who "${b.who}" not in encounter`)
+              if (b.to && !ids.has(b.to)) errors.push(`check-probe ${probe.id}: priorRounds beat.to "${b.to}" not in encounter`)
+              if (b.byCharacter && !ids.has(b.byCharacter)) errors.push(`check-probe ${probe.id}: priorRounds beat.byCharacter "${b.byCharacter}" not in encounter`)
+            }
+          }
+          if (probe.priorEncounterId && !pack.artifacts.encounters[probe.priorEncounterId]) {
+            errors.push(`check-probe ${probe.id}: priorEncounterId "${probe.priorEncounterId}" not in ${probe.adventure}`)
+          }
+          if (probe.maxNpcLines !== undefined && probe.maxNpcLines < 0) errors.push(`check-probe ${probe.id}: maxNpcLines must be >= 0`)
+          if (probe.forbidNpcLines && probe.requireNpcLine) errors.push(`check-probe ${probe.id}: forbidNpcLines and requireNpcLine conflict`)
           if (probe.expectPrivate && !probe.expectLineTo) errors.push(`check-probe ${probe.id}: private warning needs a recipient`)
           if (probe.expectLineTo && (!ids.has(probe.expectLineTo) || probe.forbidNpcTargets?.includes(probe.expectLineTo))) errors.push(`check-probe ${probe.id}: invalid recipient`)
           if (probe.expectNpcTarget && !ids.has(probe.expectNpcTarget)) errors.push(`check-probe ${probe.id}: expectNpcTarget "${probe.expectNpcTarget}" not in encounter`)
@@ -134,6 +160,13 @@ export async function validateEvalSuites(suite: Suite = "all") {
         }
         if (probe.kind === "narrate") {
           if (!probe.outcome) errors.push(`check-probe ${probe.id}: narrate probe must provide outcome`)
+          for (const b of probe.beats ?? []) {
+            if (b.who && !ids.has(b.who)) errors.push(`check-probe ${probe.id}: beat.who "${b.who}" not in encounter`)
+            if (b.to && !ids.has(b.to)) errors.push(`check-probe ${probe.id}: beat.to "${b.to}" not in encounter`)
+            if (b.byCharacter && !ids.has(b.byCharacter)) errors.push(`check-probe ${probe.id}: beat.byCharacter "${b.byCharacter}" not in encounter`)
+          }
+          if (probe.maxNpcLines !== undefined && probe.maxNpcLines < 0) errors.push(`check-probe ${probe.id}: maxNpcLines must be >= 0`)
+          if (probe.forbidNpcLines && probe.requireNpcLine) errors.push(`check-probe ${probe.id}: forbidNpcLines and requireNpcLine conflict`)
         }
         if (probe.kind === "sequence") {
           if (!probe.steps || probe.steps.length < 2) errors.push(`check-probe ${probe.id}: sequence probe must include at least 2 steps`)

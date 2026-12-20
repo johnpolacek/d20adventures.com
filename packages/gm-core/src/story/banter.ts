@@ -9,6 +9,8 @@ import { type BanterHistoryEntry, normalizeWorldState, type WorldState } from ".
 export const BANTER_COOLDOWN_TURNS = 3
 export const MAX_BANTER_HISTORY = 24
 export const MAX_BANTER_BEATS = 4
+/** Maximum distance (in feet) between positioned characters for casual quiet party banter. */
+export const BANTER_MAX_DISTANCE_FEET = 20
 
 export type BanterMode = "dialogue" | "aside"
 
@@ -52,21 +54,27 @@ export function isHumanControlledPc(c: TurnCharacter): boolean {
   return c.type === "pc" && c.controlledBy !== "ai"
 }
 
+function withinBanterRange(a: TurnCharacter, b: TurnCharacter): boolean {
+  if (!a.position || !b.position) return true
+  return Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y) <= BANTER_MAX_DISTANCE_FEET
+}
+
 function pairKey(a: string, b: string): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`
 }
 
-function pickBanterPair(eligible: readonly TurnCharacter[], history: readonly BanterHistoryEntry[]): [TurnCharacter, TurnCharacter] {
+function pickBanterPair(eligible: readonly TurnCharacter[], history: readonly BanterHistoryEntry[]): [TurnCharacter, TurnCharacter] | null {
   const lastSeen = new Map<string, number>()
   history.forEach((entry, idx) => {
     if (entry.speakers.length >= 2) {
       lastSeen.set(pairKey(entry.speakers[0], entry.speakers[1]), idx + 1)
     }
   })
-  let best: [TurnCharacter, TurnCharacter] = [eligible[0], eligible[1]]
+  let best: [TurnCharacter, TurnCharacter] | null = null
   let bestScore = Infinity
   for (let i = 0; i < eligible.length; i++) {
     for (let j = i + 1; j < eligible.length; j++) {
+      if (!withinBanterRange(eligible[i], eligible[j])) continue
       const score = lastSeen.get(pairKey(eligible[i].id, eligible[j].id)) ?? 0
       if (score < bestScore) {
         bestScore = score
@@ -116,23 +124,31 @@ export function planPartyBanter(args: {
   const humanWitnessIds = humanWitnesses.map((c) => c.id)
 
   if (eligible.length >= 2) {
-    const [a, b] = pickBanterPair(eligible, history)
-    return {
-      mode: "dialogue",
-      speakerIds: [a.id, b.id],
-      humanWitnessIds,
-      encounterId: turn.encounterId,
-      turnOrder: turn.order,
+    const pair = pickBanterPair(eligible, history)
+    if (pair) {
+      const [a, b] = pair
+      return {
+        mode: "dialogue",
+        speakerIds: [a.id, b.id],
+        humanWitnessIds,
+        encounterId: turn.encounterId,
+        turnOrder: turn.order,
+      }
     }
   }
-  if (eligible.length === 1 && humanWitnesses.length >= 1) {
-    return {
-      mode: "aside",
-      speakerIds: [eligible[0].id],
-      humanWitnessIds,
-      targetHumanId: humanWitnesses[0].id,
-      encounterId: turn.encounterId,
-      turnOrder: turn.order,
+  if (eligible.length >= 1 && humanWitnesses.length >= 1) {
+    for (const speaker of eligible) {
+      const witness = humanWitnesses.find((h) => withinBanterRange(speaker, h))
+      if (witness) {
+        return {
+          mode: "aside",
+          speakerIds: [speaker.id],
+          humanWitnessIds,
+          targetHumanId: witness.id,
+          encounterId: turn.encounterId,
+          turnOrder: turn.order,
+        }
+      }
     }
   }
   return null

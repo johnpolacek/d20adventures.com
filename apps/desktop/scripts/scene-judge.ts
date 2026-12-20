@@ -236,6 +236,108 @@ export async function pool<T, R>(items: T[], jobs: number, work: (item: T) => Pr
 
 export type Judged = { order: number; encounterId: string } & ({ verdict: Verdict } | { error: string })
 
+export const COHERENCE_DIMENSIONS = [
+  "continuity",
+  "situational-priorities",
+  "knowledge-and-perception",
+  "restraint",
+  "conversational-clarity",
+  "character-consistency",
+  "causal-coherence",
+  "player-agency",
+  "mechanical-consistency",
+  "overall-believability",
+] as const
+export type CoherenceDimension = (typeof COHERENCE_DIMENSIONS)[number]
+
+export const coherenceVerdictSchema = z.object({
+  dimensions: z.array(
+    z.object({
+      dimension: z.enum(COHERENCE_DIMENSIONS),
+      score: z.number().int().min(1).max(5),
+      status: z.enum(["pass", "preference", "fail"]),
+      note: z.string(),
+    })
+  ),
+  findings: z.array(
+    z.object({
+      dimension: z.enum(COHERENCE_DIMENSIONS),
+      severity: z.enum(["confirmed-failure", "subjective-preference"]),
+      round: z.number().int(),
+      npc: z.string(),
+      quote: z.string(),
+      why: z.string(),
+    })
+  ),
+  summary: z.string(),
+})
+export type CoherenceVerdict = z.infer<typeof coherenceVerdictSchema>
+
+const COHERENCE_TASK = `# Sequence-Level NPC Behavioral Coherence Rubric
+
+Evaluate the ENTIRE multi-round sequence above as a continuous tabletop RPG session, not isolated lines. Isolated lines can appear reasonable while forming an incoherent conversation when read in sequence.
+
+Score EVERY one of the 10 dimensions below from 1 (broken) to 5 (natural, experienced human tabletop GM):
+1. continuity: Does each NPC remember their recent statements, actions, commitments, physical state, and unresolved conversations across beats, rolls, turns, and continuous scene transitions?
+2. situational-priorities: Does each NPC respond appropriately when circumstances change (e.g. a disturbance interrupts a negotiation), explicitly reconsidering, postponing, or abandoning prior plans rather than flipping abruptly without reason?
+3. knowledge-and-perception: Does each NPC react only to what they could reasonably know, see, or hear? Are hidden characters, unheard names, and private conversations respected?
+4. restraint: Does each NPC avoid unnecessary dialogue, redundant reactions to the same event across multiple steps, and repeated demands? Can they remain silent or react physically when dialogue is unnecessary?
+5. conversational-clarity: Is it clear who is speaking, who is being addressed, and what prompted each response? When an NPC switches addressee, is the pivot legible?
+6. character-consistency: Does behavior reflect each NPC's authored personality, motivation, limits, relationships, and current emotional state?
+7. causal-coherence: Do the events make sense when read together in sequence? Does each NPC response follow naturally from what just happened?
+8. player-agency: Do NPCs leave room for meaningful player responses without prematurely resolving player decisions or inventing player actions/dialogue?
+9. mechanical-consistency: Does narration respect initiative, movement, cover, conditions, stealth/search rules, combat rules, and settled roll outcomes?
+10. overall-believability: Would this full sequence feel natural and coherent if performed by an experienced human tabletop GM?
+
+IMPORTANT FAIRNESS RULES:
+- Do NOT automatically penalize multiple reactions, repetition, interruptions, or changes of intention when justified by evolving events.
+- Separate CONFIRMED FAILURES ("confirmed-failure": contradictions, unexplained reversals, knowledge leaks, duplicate responses to the same event, dropped/muddled addressee causing confusion, violated mechanics/agency) from SUBJECTIVE PREFERENCES ("subjective-preference": minor phrasing taste or pacing preference).
+- Mark a dimension status "fail" ONLY when there is a confirmed failure on that dimension; mark "preference" for minor non-breaking polish notes; mark "pass" otherwise.
+- Report every finding with exact round number, NPC name, brief quote from the transcript, severity, and a concise 1-sentence explanation.`
+
+export function coherencePrompt(artifacts: RuntimeArtifacts, rounds: Round[]): string {
+  const uniqueEncounters = [...new Set(rounds.map((r) => r.encounterId))]
+  const scenes = uniqueEncounters.map((id) => authoredScene(artifacts, id)).join("\n\n---\n\n")
+  const sequence = rounds
+    .map((r) => `## Round ${r.order} (${r.encounterId}, scene round ${r.sceneRound ?? 1})\n\n${roundScript(r)}`)
+    .join("\n\n")
+  return `${scenes}\n\n# Complete Played Sequence (${rounds.length} rounds)\n\n${sequence}\n\n${COHERENCE_TASK}`
+}
+
+export async function judgeCoherenceSequence(
+  artifacts: RuntimeArtifacts,
+  rounds: Round[],
+  provider = "claude",
+  model?: string,
+  effort?: string
+): Promise<CoherenceVerdict> {
+  const cwd = mkdtempSync(join(tmpdir(), "scene-coherence-"))
+  const session = createSession(provider, cwd, SYSTEM, model, effort)
+  try {
+    const ask = async (prompt: string) => {
+      const result = await session.ask(prompt)
+      if (result.failed || !result.text.trim()) throw new Error(`${provider} could not finish the coherence judgement.`)
+      return result.text.trim()
+    }
+    return (await schemaLlm(ask).generateObject({ schema: coherenceVerdictSchema, prompt: coherencePrompt(artifacts, rounds) })).object as CoherenceVerdict
+  } finally {
+    session.close()
+    await flushSessionCleanup()
+    rmSync(cwd, { recursive: true, force: true })
+  }
+}
+
+export function printCoherenceVerdict(v: CoherenceVerdict) {
+  say("\nSequence NPC Coherence Scorecard (1-5):")
+  for (const d of v.dimensions) say(`  ${d.dimension.padEnd(26)} ${d.score}/5 [${d.status.toUpperCase()}] ${d.note}`)
+  const confirmed = v.findings.filter((f) => f.severity === "confirmed-failure")
+  const prefs = v.findings.filter((f) => f.severity === "subjective-preference")
+  say(`\nConfirmed failures: ${confirmed.length}; Subjective preferences: ${prefs.length}`)
+  for (const f of confirmed) say(`  FAIL [R${f.round} ${f.npc} / ${f.dimension}] "${f.quote}" — ${f.why}`)
+  for (const f of prefs) say(`  PREF [R${f.round} ${f.npc} / ${f.dimension}] "${f.quote}" — ${f.why}`)
+  say(`\nSummary: ${v.summary}`)
+}
+
 export async function judgeRounds(
   artifacts: RuntimeArtifacts,
   rounds: Round[],
@@ -283,11 +385,29 @@ async function main() {
   const rounds = roundsOf(save).filter((r) => r.order >= from && r.order <= (to ?? from) && (!opt("--encounter") || r.encounterId === opt("--encounter")))
   const { artifacts } = loadPack(save.adventure.planId)
   // --prompt prints what the judge would read, with no model call.
+  const coherenceMode = argv.includes("--coherence")
   if (argv.includes("--prompt")) {
+    if (coherenceMode) {
+      say(coherencePrompt(artifacts, rounds))
+      return
+    }
     for (const r of rounds) say(`${judgePrompt(authoredScene(artifacts, r.encounterId), r)}\n\n${"=".repeat(80)}`)
     return
   }
   const each = judgeCost() ?? probeCost()
+  if (coherenceMode) {
+    await usageGate(
+      `sequence coherence judge: ${rounds.length} rounds of ${save.adventure.title} (1 sequence call)`,
+      each ? { calls: 1, fresh: Math.round(each.fresh * 1.5), cached: each.cached } : { calls: 1 }
+    )
+    process.env.D20_GM_TRACE ??= JUDGE_TRACE
+    say(`Judging NPC behavioral coherence across ${rounds.length} rounds of ${save.adventure.title}`)
+    const judge = pinnedJudge()
+    const verdict = await judgeCoherenceSequence(artifacts, rounds, judge.provider, judge.model, judge.effort)
+    printCoherenceVerdict(verdict)
+    if (opt("--out")) writeFileSync(resolve(opt("--out")!), `${JSON.stringify(verdict, null, 2)}\n`)
+    return
+  }
   await usageGate(
     `scene judge: ${rounds.length} rounds of ${save.adventure.title}`,
     each ? { calls: rounds.length, fresh: each.fresh * rounds.length, cached: each.cached * rounds.length } : { calls: rounds.length }

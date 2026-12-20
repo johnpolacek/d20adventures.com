@@ -131,6 +131,8 @@ export type ModeTurn<C extends ModeCharacter = ModeCharacter> = {
 export type BeatLike = {
   kind: string
   by: { step: string; character?: string }
+  speaker?: string
+  actor?: string
   to?: string
   target?: string
   alsoTo?: readonly string[]
@@ -403,6 +405,11 @@ export function nextModeContinuing(turn: ModeTurn & { story?: readonly BeatLike[
   return "exploration"
 }
 
+/** True when a roll outcome already showed `npcId` physically reacting (e.g. head turning toward a snapped branch). */
+export function noticedInRoll(npcId: string, story: readonly BeatLike[]): boolean {
+  return story.some((b) => b.by.step === "roll" && b.kind === "action" && b.actor === npcId)
+}
+
 /** True when a player reply or roll beat spoke directly to or targeted `npcId`. */
 export function wasAddressed(npcId: string, story: readonly BeatLike[]): boolean {
   return story.some(
@@ -483,14 +490,35 @@ export function npcShouldAct<C extends ModeCharacter>(args: {
   if (isHumanOwnedSummon(npc, turn.characters)) return false
 
   // Exploration mode: reactive by default.
+  // If this NPC already delivered a spoken response to this beat inside a roll outcome, do not double-react immediately.
+  const spokeInRoll = (id: string) => storySince.some((b) => b.by.step === "roll" && b.kind === "line" && b.speaker === id)
+  if (spokeInRoll(npc.id) && !npc.proactive) return false
   if (npc.waits) return addressed
   if (npc.proactive) return true
   if (addressed) return true
+  // If a roll outcome physically showed this NPC noticing the event (without speaking yet), let this NPC follow up.
+  if (noticedInRoll(npc.id, storySince)) return true
 
-  // If another NPC was explicitly addressed, is proactive, or already spoke/acted on this turn, stay quiet.
+  // If another NPC was explicitly addressed, is proactive, noticed this roll physically, or already spoke/acted on this turn, stay quiet.
   const activeNpcs = turn.characters.filter((c) => c.type === "npc" && !isHumanOwnedSummon(c, turn.characters) && !isDead(c) && !hasFled(c) && !isDown(c))
-  if (activeNpcs.some((other) => other.id !== npc.id && (other.proactive || wasAddressed(other.id, storySince)))) return false
-  if (turn.story.some((b) => b.by.step === "npc" && b.by.character !== npc.id)) return false
+  if (
+    activeNpcs.some(
+      (other) =>
+        other.id !== npc.id &&
+        (other.proactive || wasAddressed(other.id, storySince) || (noticedInRoll(other.id, storySince) && !spokeInRoll(other.id)))
+    )
+  ) {
+    return false
+  }
+  if (
+    turn.story.some(
+      (b) =>
+        (b.by.step === "npc" && b.by.character !== npc.id) ||
+        (b.by.step === "roll" && b.kind === "line" && Boolean(b.speaker) && b.speaker !== npc.id)
+    )
+  ) {
+    return false
+  }
 
   // If the hero(es) who acted on this beat are hidden from this NPC, nobody noticed them.
   if (actingHiddenFromNpc) return false

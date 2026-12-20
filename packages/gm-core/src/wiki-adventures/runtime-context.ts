@@ -10,7 +10,7 @@ import { castLimitsNote } from "../story/limits"
 import { namesHeard, namesNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
-import { sceneFactsPromptNote, sceneStateNote, sceneTurnsOf } from "../story/scene-state"
+import { sameSetPredicate, sceneFactsPromptNote, sceneStateNote, sceneTurnsOf } from "../story/scene-state"
 import { focusNote, focusWays, heldWays } from "../sheet/focus"
 import { turnScript } from "../story/turn"
 import { partyNameNote, PARTY_NAME_LIMIT } from "../story/party-name"
@@ -259,11 +259,15 @@ export function assembleGameplayContextPacket(args: {
       currentRound: turnScript(args.session.currentTurn),
       ledger: ledgerNote(args.session.knowledge, names, true),
       sceneState: sceneStateNote({
-        sceneTurns: sceneTurnsOf(args.session.allTurns, {
-          encounterId: args.session.currentTurn.encounterId,
-          story: args.session.currentTurn.story,
-          order: args.session.currentTurnOrder,
-        }),
+        sceneTurns: sceneTurnsOf(
+          args.session.allTurns,
+          {
+            encounterId: args.session.currentTurn.encounterId,
+            story: args.session.currentTurn.story,
+            order: args.session.currentTurnOrder,
+          },
+          sameSetPredicate(args.artifacts.encounters, args.session.currentTurn.encounterId)
+        ),
         characters: liveCharacters,
         sceneFacts: args.session.currentTurn.sceneFacts,
         includeIds: true,
@@ -514,7 +518,7 @@ ${
    - Players have just read everything under 'This Round So Far'. Tell none of it again: no action, roll outcome, description or line of dialogue from this round or from recent turns, and no character repeats what they have already said.
    - A question waiting for a player's answer is not asked again, by anyone, in any words. The game asks the player.
    - If not transitioning: at most 3 short sentences and 50 words. Say what has changed and what the players now face. When nothing has changed, such as an NPC waiting on an answer, return no beats: [].
-   - If transitioning: at most 2 short sentences and 35 words. The target's intro, listed with its transition option, is shown to players straight after your narrative. Carry the story to where that intro begins and stop. Describe nothing the intro describes. When the round's own story has already reached where the target's intro begins, return no beats: [] so nothing is told twice.
+   - If transitioning: at most 2 short sentences and 35 words. The target's intro, listed with its transition option, is shown to players straight after your narrative. Carry the story to where that intro begins and stop. Describe nothing the intro describes. If a hero performed an unrolled check or inspection earlier this round whose plain factual result from the GM notes was never told yet, include that brief fact in 1 sentence before stopping at the intro. When the round's own story has already reached where the target's intro begins and no hero inspection remains unanswered, return no beats: [] so nothing is told twice.
    - An event the GM notes call for at this moment may take up to 5 sentences and 90 words.
    - Keep every fact the players need. Give one telling detail, not several, and cut any sentence that only adds mood.
    - No em dashes, en dashes or semicolons.

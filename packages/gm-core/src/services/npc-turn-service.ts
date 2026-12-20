@@ -12,6 +12,7 @@ import {
   isHumanPc,
   isOpenSpotlight,
   isParallelExploration,
+  noticedInRoll,
   npcShouldAct,
   phaseActor,
   type ReplyTargetKind,
@@ -228,7 +229,11 @@ export function selectScopedNpcsForBeat(args: {
   const active = characters.filter((c) => c.type === "npc" && !isHumanOwnedSummon(c, characters) && !isDead(c) && !hasFled(c) && !isDown(c) && takesTurn(c))
   const spokeThisRound = (id: string) => story.some((b) => isNpcOwnBeat(b, id))
   const spokeInBeatRoll = (id: string) => beat.some((b) => b.by.step === "roll" && b.kind === "line" && b.speaker === id)
-  const addressed = active.filter((npc) => (npc.id === args.clicked || wasAddressed(npc.id, beat)) && (flag(npc, "proactive") || !spokeInBeatRoll(npc.id)))
+  const addressed = active.filter(
+    (npc) =>
+      (npc.id === args.clicked || wasAddressed(npc.id, beat) || (!flag(npc, "waits") && noticedInRoll(npc.id, beat))) &&
+      (flag(npc, "proactive") || !spokeInBeatRoll(npc.id))
+  )
   const proactive = active.filter((npc) => flag(npc, "proactive") && !spokeThisRound(npc.id) && !addressed.includes(npc))
   const chosen = [...addressed, ...proactive]
   if (!chosen.length && args.clickedKind !== "exit" && !beat.some((b) => b.by.step === "roll" && b.kind === "line" && Boolean(b.speaker))) {

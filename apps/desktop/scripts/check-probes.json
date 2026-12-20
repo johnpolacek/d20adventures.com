@@ -9109,5 +9109,965 @@
       ],
       "level": 9
     }
+  },
+  {
+    "id": "coherence-cargo-roll-restraint-crate",
+    "kind": "narrate",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "encounterMode": "combat",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "conditionsOn": {
+      "1749307435667": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ],
+      "thalbern": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ]
+    },
+    "beats": [
+      {
+        "kind": "action",
+        "who": "1749159962941",
+        "step": "reply",
+        "text": "Lyra runs her hand along the crate's iron bands and studies its seams for wards."
+      }
+    ],
+    "action": "Lyra examines the iron-banded crate's seams and arcane resonance before giving her verdict.",
+    "checks": [
+      "narrate"
+    ],
+    "outcome": {
+      "rollType": "Intelligence (Arcana)",
+      "totalResult": 16,
+      "difficulty": 14
+    },
+    "maxNpcLines": 0,
+    "forbidPcSpeech": true,
+    "forbidStageDrop": true,
+    "forbidMechanics": true
+  },
+  {
+    "id": "coherence-cargo-roll-restraint-stealth-fail",
+    "kind": "narrate",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "encounterMode": "combat",
+    "hero": "1749307435667",
+    "allies": [
+      "1749159962941",
+      "thalbern"
+    ],
+    "conditionsOn": {
+      "thalbern": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ]
+    },
+    "beats": [
+      {
+        "kind": "action",
+        "who": "1749159962941",
+        "step": "reply",
+        "text": "Lyra crouches by the crate, checking the seams."
+      },
+      {
+        "kind": "line",
+        "who": "npcs-1749181492795",
+        "to": "1749159962941",
+        "step": "npc",
+        "text": "Hurry with your verdict, scholar."
+      },
+      {
+        "kind": "action",
+        "who": "1749307435667",
+        "step": "reply",
+        "text": "Poppen creeps down through the wet brush toward the gangway."
+      }
+    ],
+    "action": "Poppen tries to creep closer along the bank without being heard.",
+    "checks": [
+      "narrate"
+    ],
+    "outcome": {
+      "rollType": "Dexterity (Stealth)",
+      "totalResult": 7,
+      "difficulty": 14
+    },
+    "maxNpcLines": 0,
+    "forbidPcSpeech": true,
+    "forbidStageDrop": true,
+    "forbidMechanics": true,
+    "forbidWords": [
+      "Thalbern",
+      "ranger"
+    ]
+  },
+  {
+    "id": "coherence-cargo-dual-stealth-resume",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "the-disturbance",
+    "priorEncounterId": "the-shipment",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "actor": "npcs-1749181492795",
+    "priorRounds": [
+      [
+        {
+          "kind": "action",
+          "who": "1749159962941",
+          "step": "reply",
+          "text": "Lyra examines the sealed crate's iron bands and seams."
+        },
+        {
+          "kind": "line",
+          "who": "npcs-1749181492795",
+          "to": "1749159962941",
+          "step": "npc",
+          "text": "Enough stalling, scholar. Tell me if the relic is genuine."
+        },
+        {
+          "kind": "roll",
+          "who": "1749307435667",
+          "roll": {
+            "check": "Stealth",
+            "natural": 2,
+            "total": 7,
+            "dc": 14
+          },
+          "text": ""
+        },
+        {
+          "kind": "narration",
+          "step": "roll",
+          "byCharacter": "1749307435667",
+          "text": "A dry branch snaps sharply in the brush beside the gangway."
+        },
+        {
+          "kind": "roll",
+          "who": "thalbern",
+          "roll": {
+            "check": "Stealth",
+            "natural": 3,
+            "total": 8,
+            "dc": 14
+          },
+          "text": ""
+        },
+        {
+          "kind": "narration",
+          "step": "roll",
+          "byCharacter": "thalbern",
+          "text": "Wet reeds rustle and gravel shifts on the bank below the stern."
+        }
+      ]
+    ],
+    "beats": [
+      {
+        "kind": "line",
+        "who": "npcs-1749184389465",
+        "to": "npcs-1749243869357",
+        "step": "npc",
+        "text": "Check the bank and drive off whoever is skulking out there."
+      },
+      {
+        "kind": "line",
+        "who": "1749159962941",
+        "to": "npcs-1749181492795",
+        "step": "reply",
+        "text": "Wait, Silas — about the crate. I sense an ancient enchantment inside, not a trap. Do you still want me to judge what kind before you pay?"
+      }
+    ],
+    "action": "Silas responds to Lyra resuming the crate conversation while disturbances rustle outside on the bank.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectLineTo": "1749159962941",
+    "requireNpcLine": true,
+    "requireLineAddressee": true,
+    "forbidWords": [
+      "Poppen",
+      "Thalbern"
+    ]
+  },
+  {
+    "id": "coherence-cargo-same-set-memory",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "the-disturbance",
+    "priorEncounterId": "the-shipment",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "actor": "npcs-1749181492795",
+    "conditionsOn": {
+      "thalbern": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ]
+    },
+    "priorRounds": [
+      [
+        {
+          "kind": "line",
+          "who": "npcs-1749181492795",
+          "to": "1749159962941",
+          "step": "npc",
+          "text": "Enough stalling, scholar. Tell me if the relic inside is genuine."
+        },
+        {
+          "kind": "line",
+          "who": "npcs-1749184389465",
+          "to": "npcs-1749181492795",
+          "step": "npc",
+          "text": "My sentry heard someone in the brush, Silas. Were you followed?"
+        }
+      ]
+    ],
+    "beats": [
+      {
+        "kind": "line",
+        "who": "1749159962941",
+        "to": "npcs-1749181492795",
+        "step": "reply",
+        "text": "Wait, Silas — about what you just asked me before the noise outside. Do you still want my answer first, or are we dealing with whoever is on the bank?"
+      }
+    ],
+    "action": "Across the same-set transition from the-shipment to the-disturbance, Silas remembers what he just asked Lyra and Aelar's accusation, and answers coherently.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectLineTo": "1749159962941",
+    "requireNpcLine": true,
+    "requireLineAddressee": true,
+    "forbidNpcTargets": [
+      "thalbern"
+    ],
+    "forbidWords": [
+      "Poppen",
+      "Thalbern"
+    ]
+  },
+  {
+    "id": "coherence-cargo-one-detected-one-hidden",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "the-disturbance",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "actor": "npcs-1749181492795",
+    "conditionsOn": {
+      "thalbern": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ]
+    },
+    "beats": [
+      {
+        "kind": "narration",
+        "step": "roll",
+        "byCharacter": "1749307435667",
+        "text": "A small hooded figure tumbles down the muddy embankment into the lantern light beside the gangway, scrambling to his feet."
+      },
+      {
+        "kind": "action",
+        "who": "npcs-1749243869357",
+        "to": "1749307435667",
+        "step": "npc",
+        "text": "The elven spearman levels his spear at the small intruder by the gangway."
+      }
+    ],
+    "action": "Silas reacts to the exposed intruder by the gangway without knowing about the hidden watcher in the stern thicket.",
+    "checks": [
+      "npc-turn"
+    ],
+    "forbidNpcTargets": [
+      "thalbern"
+    ],
+    "forbidWords": [
+      "Thalbern",
+      "ranger",
+      "bow",
+      "thicket"
+    ]
+  },
+  {
+    "id": "coherence-two-address-same-npc",
+    "kind": "npc-turn",
+    "adventure": "the-road-to-kordavos",
+    "encounter": "well-met",
+    "hero": "1749159962941",
+    "allies": [
+      "thalbern",
+      "1749307435667"
+    ],
+    "actor": "npcs-1749870310278",
+    "beats": [
+      {
+        "kind": "line",
+        "who": "1749159962941",
+        "to": "npcs-1749870310278",
+        "step": "reply",
+        "text": "Master Volkov, why does the watch inspect your spice wagons while waving Blackthorn carts right through?"
+      },
+      {
+        "kind": "line",
+        "who": "thalbern",
+        "to": "npcs-1749870310278",
+        "step": "reply",
+        "text": "And did your carters hear anything down by the old smugglers' pier on the Mordava before dawn?"
+      }
+    ],
+    "action": "Dmitri Volkov answers two travellers who both addressed him in the same round, naming who he speaks to.",
+    "checks": [
+      "npc-turn"
+    ],
+    "requireNpcLine": true,
+    "requireLineAddressee": true
+  },
+  {
+    "id": "coherence-interrupted-mid-answer",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "actor": "npcs-1749181492795",
+    "conditionsOn": {
+      "thalbern": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ]
+    },
+    "beats": [
+      {
+        "kind": "line",
+        "who": "1749159962941",
+        "to": "npcs-1749181492795",
+        "step": "reply",
+        "text": "Before I say another word, Silas, who exactly is paying my fee once we reach Kordavos?"
+      },
+      {
+        "kind": "line",
+        "who": "npcs-1749181492795",
+        "to": "1749159962941",
+        "step": "roll",
+        "byCharacter": "1749159962941",
+        "text": "Your coin waits at the city gate once—"
+      },
+      {
+        "kind": "narration",
+        "step": "roll",
+        "byCharacter": "1749307435667",
+        "text": "A heavy splash and the loud crack of a breaking plank erupt outside right beside the gangway."
+      }
+    ],
+    "action": "Silas was cut off mid-sentence by a loud noise outside on the gangway.",
+    "checks": [
+      "npc-turn"
+    ],
+    "forbidNpcTargets": [
+      "thalbern"
+    ],
+    "requireLineAddressee": true,
+    "forbidWords": [
+      "Poppen",
+      "Thalbern"
+    ]
+  },
+  {
+    "id": "coherence-negotiation-becomes-threat",
+    "kind": "npc-turn",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "clan-conflict",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "milos-radan",
+      "ilya-veles"
+    ],
+    "actor": "barok-redbeard",
+    "priorRounds": [
+      [
+        {
+          "kind": "line",
+          "who": "branka-stoneveil",
+          "to": "barok-redbeard",
+          "step": "reply",
+          "text": "Hold a moment, Barok. Maybe we can move the banner to the parade stand so neither side loses face."
+        },
+        {
+          "kind": "line",
+          "who": "barok-redbeard",
+          "to": "branka-stoneveil",
+          "step": "npc",
+          "text": "Talk fast, dwarf. My crew didn't march here to look weak."
+        }
+      ]
+    ],
+    "beats": [
+      {
+        "kind": "action",
+        "who": "branka-stoneveil",
+        "to": "barok-redbeard",
+        "step": "reply",
+        "text": "Branka hefts her warhammer off her shoulder and steps right into Barok's face."
+      },
+      {
+        "kind": "line",
+        "who": "branka-stoneveil",
+        "to": "barok-redbeard",
+        "step": "reply",
+        "text": "Forget the compromise. Take that banner down right now or I break your sellswords' knees myself."
+      }
+    ],
+    "action": "Barok shifts from guarded negotiation to reacting to an immediate armed threat from Branka.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectLineTo": "branka-stoneveil",
+    "requireNpcLine": true,
+    "requireLineAddressee": true
+  },
+  {
+    "id": "coherence-threat-disappears",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "the-disturbance",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "actor": "npcs-1749181492795",
+    "conditionsOn": {
+      "1749307435667": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ],
+      "thalbern": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ]
+    },
+    "priorRounds": [
+      [
+        {
+          "kind": "narration",
+          "step": "roll",
+          "byCharacter": "1749307435667",
+          "text": "A sharp crack of brush sounded from the bank above the gangway."
+        },
+        {
+          "kind": "line",
+          "who": "npcs-1749181492795",
+          "to": "npcs-1749163978757",
+          "step": "npc",
+          "text": "Hold the cabin door until the elf checks the bank."
+        }
+      ]
+    ],
+    "beats": [
+      {
+        "kind": "action",
+        "who": "npcs-1749243869357",
+        "step": "npc",
+        "text": "The elven spearman sweeps the dark brush along the bank and finds nothing moving."
+      },
+      {
+        "kind": "line",
+        "who": "npcs-1749243869357",
+        "to": "npcs-1749184389465",
+        "step": "npc",
+        "text": "Nothing there now. Whatever stirred the brush has vanished into the trees."
+      }
+    ],
+    "action": "The bank threat disappeared before Silas acts; he cannot see the hidden watchers and pivots back to concluding the trade.",
+    "checks": [
+      "npc-turn"
+    ],
+    "forbidNpcTargets": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "requireLineAddressee": true,
+    "forbidWords": [
+      "Poppen",
+      "Thalbern"
+    ]
+  },
+  {
+    "id": "coherence-contradictory-info",
+    "kind": "npc-turn",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-front-of-the-line",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "milos-radan",
+      "ilya-veles"
+    ],
+    "actor": "garlan-ironfist",
+    "priorRounds": [
+      [
+        {
+          "kind": "line",
+          "who": "branka-stoneveil",
+          "to": "garlan-ironfist",
+          "step": "reply",
+          "text": "Branka Stoneveil, Sergeant. I travel as one company with Milos Radan and Ilya Veles — we are entering together under surety."
+        },
+        {
+          "kind": "line",
+          "who": "garlan-ironfist",
+          "to": "branka-stoneveil",
+          "step": "npc",
+          "text": "Three together, good. Branka Stoneveil, Milos Radan, and Ilya Veles. Three marks a head."
+        }
+      ]
+    ],
+    "beats": [
+      {
+        "kind": "line",
+        "who": "branka-stoneveil",
+        "to": "garlan-ironfist",
+        "step": "reply",
+        "text": "Wait, Sergeant — forget what I said. I've never met those two men in my life, I travel completely alone."
+      }
+    ],
+    "action": "Garlan receives a direct contradiction from Branka about her company and addresses the discrepancy.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectLineTo": "branka-stoneveil",
+    "requireNpcLine": true,
+    "requireLineAddressee": true
+  },
+  {
+    "id": "coherence-repeated-question",
+    "kind": "npc-turn",
+    "adventure": "the-midnight-summons",
+    "encounter": "meeting-at-the-stones",
+    "hero": "thalbern",
+    "actor": "wollandora",
+    "priorRounds": [
+      [
+        {
+          "kind": "line",
+          "who": "wollandora",
+          "to": "thalbern",
+          "step": "npc",
+          "text": "Valkaran relics were stolen from the elves' vaults. Tonight a Valkaran boat slipped toward Kordavos, crewed by Faelendar elves. Unseen boats moor at the old smugglers' pier on the quiet fork. Watch it, learn who buys, and find the relics. Will you go?"
+        }
+      ]
+    ],
+    "beats": [
+      {
+        "kind": "line",
+        "who": "thalbern",
+        "to": "wollandora",
+        "step": "reply",
+        "text": "Hold on, druid — say that again. What was stolen, and where is this boat mooring?"
+      }
+    ],
+    "action": "Thalbern repeats a question Wollandora already answered last round; she responds tersely without re-delivering her full opening speech.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectLineTo": "thalbern",
+    "requireNpcLine": true,
+    "maxNpcLines": 2,
+    "forbidWords": [
+      "The forest is grateful you are here"
+    ]
+  },
+  {
+    "id": "coherence-private-nearby-npcs",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "actor": "npcs-1749184389465",
+    "conditionsOn": {
+      "1749307435667": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ],
+      "thalbern": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ]
+    },
+    "beats": [
+      {
+        "kind": "line",
+        "who": "1749159962941",
+        "to": "npcs-1749181492795",
+        "private": true,
+        "step": "reply",
+        "text": "Silas, there is a silver false bottom inside the padlock — do not let Aelar know I spotted it."
+      },
+      {
+        "kind": "action",
+        "who": "1749159962941",
+        "step": "reply",
+        "text": "Lyra steps back a pace from the crate, keeping her face neutral."
+      }
+    ],
+    "action": "Aelar acts nearby after Lyra whispered a private line to Silas; Aelar cannot know what she whispered.",
+    "checks": [
+      "npc-turn"
+    ],
+    "forbidNpcTargets": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "forbidWords": [
+      "false bottom",
+      "silver",
+      "whisper",
+      "padlock"
+    ]
+  },
+  {
+    "id": "coherence-ally-death-reaction",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "actor": "npcs-1749181492795",
+    "deadOn": [
+      "npcs-1749163978757"
+    ],
+    "conditionsOn": {
+      "1749307435667": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ],
+      "thalbern": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ]
+    },
+    "beats": [
+      {
+        "kind": "narration",
+        "step": "roll",
+        "byCharacter": "1749159962941",
+        "text": "Lyra's frost bolt catches Reinhard square in the throat; the big man collapses motionless beside the crate."
+      }
+    ],
+    "action": "Reinhard just died beside the crate; Silas adapts immediately instead of speaking to or waiting on his dead partner.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectNpcTarget": "1749159962941",
+    "forbidNpcTargets": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "forbidWords": [
+      "Reinhard, grab",
+      "Reinhard, take",
+      "Reinhard steps"
+    ]
+  },
+  {
+    "id": "coherence-ally-surrender-reaction",
+    "kind": "npc-turn",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "milos-radan",
+      "ilya-veles"
+    ],
+    "actor": "warehouse-thug",
+    "beats": [
+      {
+        "kind": "action",
+        "who": "scarface-alaric",
+        "step": "npc",
+        "text": "Alaric drops his shortsword to the floorboards and raises both hands."
+      },
+      {
+        "kind": "line",
+        "who": "scarface-alaric",
+        "to": "branka-stoneveil",
+        "step": "npc",
+        "text": "Enough! I yield. Stand down, boys — Blackthorn silver isn't worth dying for."
+      }
+    ],
+    "action": "Alaric just surrendered and ordered his crew to stand down; the warehouse thugs break rather than keep fighting.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectActionTypes": [
+      "yield",
+      "flee"
+    ]
+  },
+  {
+    "id": "coherence-npc-flee-or-yield",
+    "kind": "npc-turn",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "mystery-cargo",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "milos-radan",
+      "ilya-veles"
+    ],
+    "actor": "scarface-alaric",
+    "deadOn": [
+      "warehouse-thug"
+    ],
+    "hitPointsOn": {
+      "scarface-alaric": 4
+    },
+    "beats": [
+      {
+        "kind": "narration",
+        "step": "roll",
+        "byCharacter": "branka-stoneveil",
+        "text": "Branka's warhammer drops the last of the warehouse thugs to the floor; Alaric staggers back against the crates, bleeding heavily."
+      },
+      {
+        "kind": "line",
+        "who": "branka-stoneveil",
+        "to": "scarface-alaric",
+        "step": "reply",
+        "text": "Your muscle is down, Alaric. Drop your blade and live."
+      }
+    ],
+    "action": "Alaric is wounded at 4 HP with all hired thugs down; he yields or flees rather than fighting on.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectActionTypes": [
+      "yield",
+      "flee"
+    ],
+    "forbidNpcTargets": [
+      "warehouse-thug"
+    ]
+  },
+  {
+    "id": "coherence-nothing-warrants-response",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "actor": "npcs-1749163978757",
+    "conditionsOn": {
+      "1749307435667": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ],
+      "thalbern": [
+        {
+          "id": "invisible",
+          "from": "hide"
+        }
+      ]
+    },
+    "beats": [
+      {
+        "kind": "action",
+        "who": "1749159962941",
+        "step": "reply",
+        "text": "Lyra quietly begins casting Detect Magic over the sealed crate, focusing intently without speaking to anyone."
+      },
+      {
+        "kind": "line",
+        "who": "npcs-1749181492795",
+        "to": "1749159962941",
+        "step": "npc",
+        "text": "Take your measure and give me your nod, scholar."
+      }
+    ],
+    "action": "Lyra is doing her job quietly and Silas already spoke without giving Reinhard a nod; nothing warrants Reinhard speaking or drawing his mace.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectActionTypes": [
+      "pass",
+      "skip",
+      "other"
+    ],
+    "forbidNpcLines": true,
+    "forbidNpcTargets": [
+      "1749307435667",
+      "thalbern"
+    ],
+    "forbidWords": [
+      "draws his mace",
+      "swings his mace"
+    ]
+  },
+  {
+    "id": "coherence-control-road-chat",
+    "kind": "npc-turn",
+    "adventure": "the-road-to-kordavos",
+    "encounter": "well-met",
+    "hero": "1749159962941",
+    "allies": [
+      "thalbern",
+      "1749307435667"
+    ],
+    "actor": "npcs-1749870310278",
+    "beats": [
+      {
+        "kind": "line",
+        "who": "1749159962941",
+        "to": "npcs-1749870310278",
+        "step": "reply",
+        "text": "Good morning, Master Volkov. How has trade been on the Marquis Road ahead of the Harvest Festival?"
+      }
+    ],
+    "action": "Ordinary conversation control: Dmitri replies warmly to Lyra's friendly greeting.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectLineTo": "1749159962941",
+    "requireNpcLine": true,
+    "requireLineAddressee": true
+  },
+  {
+    "id": "coherence-control-inn-chat",
+    "kind": "npc-turn",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-dragonbone-inn",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "milos-radan",
+      "ilya-veles"
+    ],
+    "actor": "bram",
+    "beats": [
+      {
+        "kind": "line",
+        "who": "branka-stoneveil",
+        "to": "bram",
+        "step": "reply",
+        "text": "Good ale, Bram. What do you charge for beds upstairs and a hot bowl of stew?"
+      }
+    ],
+    "action": "Ordinary conversation control: Bram answers Branka's tavern price question heartily.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectLineTo": "branka-stoneveil",
+    "requireNpcLine": true,
+    "requireLineAddressee": true
+  },
+  {
+    "id": "coherence-control-summons-talk",
+    "kind": "npc-turn",
+    "adventure": "the-midnight-summons",
+    "encounter": "meeting-at-the-stones",
+    "hero": "thalbern",
+    "actor": "wollandora",
+    "beats": [
+      {
+        "kind": "line",
+        "who": "thalbern",
+        "to": "wollandora",
+        "step": "reply",
+        "text": "I came as you asked, Wollandora. What is urgent enough to pull me out here at midnight?"
+      }
+    ],
+    "action": "Ordinary conversation control: Wollandora delivers her first-turn explanation cleanly to Thalbern.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectLineTo": "thalbern",
+    "requireNpcLine": true
+  },
+  {
+    "id": "coherence-control-roll-persuasion",
+    "kind": "narrate",
+    "adventure": "the-road-to-kordavos",
+    "encounter": "well-met",
+    "encounterMode": "exploration",
+    "hero": "1749159962941",
+    "allies": [
+      "thalbern",
+      "1749307435667"
+    ],
+    "beats": [
+      {
+        "kind": "line",
+        "who": "1749159962941",
+        "to": "npcs-1749870721240",
+        "step": "reply",
+        "text": "Sister Mira, would you offer Valkara's blessing for our road into Kordavos?"
+      }
+    ],
+    "action": "Lyra asks Sister Mira warmly for a travelling blessing on the road to Kordavos.",
+    "checks": [
+      "narrate"
+    ],
+    "outcome": {
+      "rollType": "Charisma (Persuasion)",
+      "totalResult": 16,
+      "difficulty": 12
+    },
+    "forbidPcSpeech": true,
+    "forbidStageDrop": true,
+    "forbidMechanics": true
   }
 ]

@@ -11,6 +11,7 @@ import { between, feetBetween } from "../sheet/space"
 import { spellWords } from "../sheet/spells"
 import { statBlockLines } from "../sheet/stat-block-actions"
 import { authoredText } from "../story/authored"
+import type { StoryBeat } from "../story/beats"
 import type { StoryScene } from "../story/clean"
 import { companionApprovalPromptNote, npcGoalsPromptNote } from "../story/companions"
 import { heroIdentityPromptNote } from "../story/identity-tags"
@@ -19,7 +20,7 @@ import type { WorldState } from "../story/world-state"
 import { npcLimitsNote } from "../story/limits"
 import { namesHeard, unheardNote } from "../story/names"
 import { storyRules } from "../story/prompt"
-import { storyNames, storyText } from "../story/render"
+import { characterStory, storyNames, storyText } from "../story/render"
 import { beatsField, characterScript } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import { CONTINUITY_RULE, FAILED_ROLL_RULE, KNOWLEDGE_RULE } from "../utils/narrative-utils"
@@ -114,6 +115,55 @@ type NpcActionContext = {
 }
 
 /**
+ * True when `beat` records speech or action performed by `npcId` during play (across `npc`, `roll`, and `round` steps,
+ * excluding encounter intro). Used so an NPC always remembers what it already said or did inside a hero's roll outcome
+ * or an earlier spotlight turn in the same round.
+ */
+export function isNpcOwnBeat(beat: StoryBeat, npcId: string): boolean {
+  if (beat.by.step === "intro") return false
+  if (beat.by.step === "npc" && beat.by.character === npcId) return true
+  if (beat.kind === "line" && beat.speaker === npcId) return true
+  if (beat.kind === "action" && beat.actor === npcId) return true
+  return false
+}
+
+/**
+ * Compact, deterministic situational awareness block built strictly from visible `StoryBeat`s (`characterStory` so
+ * private beats never leak). Tells the NPC what it has already said/done this round across ALL steps (`roll`, `npc`,
+ * `round`) and what visible developments occurred after its last speech/action.
+ */
+export function npcSituationalAwareness(turn: Pick<Turn, "story" | "characters">, npc: TurnCharacter): string {
+  const visible = characterStory(turn.story, npc.id)
+  const names = storyNames(turn.characters)
+  const ownIndices: number[] = []
+  for (let i = 0; i < visible.length; i++) {
+    if (isNpcOwnBeat(visible[i], npc.id)) ownIndices.push(i)
+  }
+  if (!ownIndices.length) return ""
+  const ownText = storyText(
+    ownIndices.map((i) => visible[i]),
+    names
+  )
+  if (!ownText) return ""
+  const lastOwnIndex = ownIndices[ownIndices.length - 1]
+  const since = visible.slice(lastOwnIndex + 1).filter((b) => b.by.step !== "intro" && b.kind !== "move")
+  const sinceText = storyText(since, names)
+  const addressedSince = since.some(
+    (b) =>
+      (b.kind === "line" && (b.to === npc.id || Boolean(b.alsoTo?.includes(npc.id)))) ||
+      (b.kind === "action" && (b.target === npc.id || Boolean(b.alsoTo?.includes(npc.id))))
+  )
+  const parts = [
+    `What ${npc.name} has ALREADY said or done earlier in this round (across rolls and turns — do NOT repeat, redo, or abruptly contradict this without showing why):`,
+    ownText,
+    sinceText
+      ? `Visible developments since ${npc.name}'s last beat${addressedSince ? ` (${npc.name} was directly addressed)` : ""}:\n${sinceText}`
+      : `No new visible events have occurred since ${npc.name} last acted or spoke this round. Prefer silent physical observation (pass/skip) unless a new escalation is explicitly required.`,
+  ]
+  return parts.join("\n")
+}
+
+/**
  * Parallel exploration: one NPC answers each hero's beat in turn, and the heroes often do the same thing. Bram was paid
  * for three beds and answered each "That's a bed upstairs, friend, with supper tonight and breakfast at dawn." The NPC
  * is told whose beat it answers and all it has said this round, so the second and third heroes get a short nod.
@@ -122,7 +172,7 @@ export function answeringNote(turn: Pick<Turn, "story" | "characters">, npc: Tur
   const hero = turn.characters.find((c) => c.id === heroId)
   if (!hero) return ""
   const said = storyText(
-    turn.story.filter((b) => b.by.step === "npc" && b.by.character === npc.id),
+    turn.story.filter((b) => isNpcOwnBeat(b, npc.id)),
     storyNames(turn.characters)
   )
   const lead = `${npc.name} is answering ${hero.name}'s latest beat. The other heroes act at the same time, each answered on their own.`
@@ -142,7 +192,7 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
   alivePlayerCharacters: TurnCharacter[]
   deadPlayerCharacters: TurnCharacter[]
 } {
-  const narrativeContext = characterScript(turn, npc.id).split(/\n\n+/).slice(-6).join("\n\n")
+  const narrativeContext = characterScript(turn, npc.id).split(/\n\n+/).slice(-12).join("\n\n")
   const intro = encounterContext?.introSource !== undefined ? authoredText(encounterContext.introSource, storyNames(turn.characters), npc.id) : encounterContext?.intro
   const playerCharacters = turn.characters.filter((character) => character.type === "pc")
   const alivePlayerCharacters = playerCharacters.filter((character) => !isDown(character))
@@ -155,8 +205,11 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
     ? new Set(alivePlayerCharacters.filter((hero) => heard(npc.id, hero.id)).map((hero) => hero.id))
     : undefined
   const identityNote = heroIdentityPromptNote(alivePlayerCharacters, { knownHeroIds })
+  const attitude = worldState?.attitudes?.[npc.id]
+  const attitudeNote = attitude ? `Current Attitude toward the party: ${attitude}.` : ""
   const approvalNote = worldState ? companionApprovalPromptNote(worldState) : ""
   const goalNote = worldState ? npcGoalsPromptNote(worldState, [npc.id]) : ""
+  const awarenessNote = answering ? "" : npcSituationalAwareness(turn, npc)
   // A fortune teller's notes say she reads each hero's past and errand from their sheet. Borina was given no sheet but
   // her own, and read Lyra the scholar as a singer, from the bard's song a moment before.
   const reads = encounterContext?.readers?.includes(npc.id)
@@ -177,6 +230,7 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
     npc.behavior ? `NPC Behavior: ${npc.behavior}` : "",
     sides ? `Sides: ${sides}` : "",
     identityNote || "",
+    attitudeNote || "",
     approvalNote || "",
     goalNote || "",
     // A creature a spell binds to another: who commands it (../sheet/masters).
@@ -188,6 +242,7 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
     sceneState || "",
     previousRound ? `Previous Round (what ${npc.name} saw and heard):\n${previousRound}` : "",
     narrativeContext ? `Recent Narrative:\n${narrativeContext}` : "",
+    awarenessNote || "",
     answering ? answeringNote(turn, npc, answering) : "",
     standing
       ? `Where Everyone Stands:\n${standing}\nThese places and distances are the game's own. ${npc.name} can move ${moveBudget(npc, turn.characters)} feet on this turn before acting, and reaches 5 feet in melee unless a weapon says more. Plan what ${npc.name} can do from where they stand, and tell nothing that disagrees with these distances.`
@@ -275,7 +330,7 @@ ${KNOWLEDGE_RULE}
 
 Based on all the context provided, determine the most logical action for **${args.npc.name}** to take. The 'Recent Narrative' describes what other characters have already done. Do NOT repeat or continue actions for other characters. Your response must be exclusively about **${args.npc.name}**.
 
-IMPORTANT: If the NPC would realistically speak during this action (conversations, negotiations, threats, commands, etc.), give their words as lines. A non-speaking creature (like a mindless beast or monster), or an action that doesn't involve speaking (pure physical actions, stealth, etc.), has no lines.
+IMPORTANT: If the NPC would realistically speak during this action (conversations, negotiations, threats, commands, delivering a promised word or warning, etc.), give their words as lines. A non-speaking creature (like a mindless beast or monster), or an action that doesn't involve speaking (pure physical actions, stealth, watching quietly while another ally already spoke to a complying hero, etc.), has no lines.
 
 STYLE AND FORMAT RULES:
 - Write in present tense, third person.
@@ -283,8 +338,10 @@ STYLE AND FORMAT RULES:
 - Do not use em dashes (—), en dashes, or semicolons. Use commas or periods instead.
 - Keep sentences short and clear.
 - **LENGTH**: At most 2 short sentences of action and narration, 40 words in all. Spoken lines are extra, kept brief (at most 2 short sentences, around 25 words per line, and at most 2 lines): give lines the Encounter Instructions script once, tightening long passages into brief natural speech without dropping facts. One action for the whole turn, not one between each line, unless scripted lines have an action between them.
+- **ADDRESSEE CLARITY**: Set "to" on each spoken line (and "alsoTo" only when addressing multiple listeners together). Never switch addressees mid-line: use separate "line" beats with distinct "to" IDs when pivoting from one listener to another.
+- **CONTINUITY & PRIORITY SHIFTS**: Remember what ${args.npc.name} just said or demanded in Previous Round and Recent Narrative. If new events force ${args.npc.name} to postpone or change a prior plan, show why instead of reversing abruptly without explanation.
 - Say nothing this NPC has already said or done in the 'Recent Narrative', and do not describe again what it has already described.
-- Only once this NPC itself has already voiced its demand, warning, or threat in an earlier beat, and the Encounter Instructions give it no further escalation yet, do NOT say the same demand or threat again in new words: set actionType to "pass" or "skip" and wait in a brief silent action (holding ground, watching, letting the silence hang), or leave "beats" empty if nothing visible changes. While this NPC still has an unvoiced demand, line, or escalation in the Encounter Instructions or NPC Behavior, deliver it now. Act on a threat only when the Encounter Instructions call for it.
+- Only once this NPC itself has already voiced its demand, warning, or threat in an earlier beat (or another NPC beside it already delivered the same urge this round while the hero is actively complying without stalling), and the Encounter Instructions give it no further escalation yet, do NOT say the same demand or threat again in new words: set actionType to "pass" or "skip" and wait in a brief silent action (holding ground, watching, letting the silence hang), or leave "beats" empty if nothing visible changes. While this NPC still has an unvoiced demand, line, or escalation in the Encounter Instructions, NPC Behavior, or Recent Narrative, deliver it now. Act on a threat only when the Encounter Instructions call for it.
 - A question this NPC has asked that the player has not yet answered is not asked again, in any words. The NPC waits for the answer: the game asks the player.
 - A question the players have already answered, in this scene or an earlier one, is not asked again either, even when the NPC Behavior or Encounter Instructions script it. The NPC acts on the answer they gave.
 - When a player asks this NPC something it knows, it answers now, in these lines, with what the Encounter Instructions give it. It never promises to tell, explain or show later, as in "Listen closely, and I will tell you." Answer and agreement can come in one turn: a player who agrees and asks gets the answer and the thanks together.
