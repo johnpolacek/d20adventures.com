@@ -9,6 +9,7 @@ import { setNarratorEngine } from "@d20/ui/sound/narrator"
 import { invoke, isTauri } from "@tauri-apps/api/core"
 import { createRoot } from "react-dom/client"
 import { narratorEngine } from "./bridge"
+import { DesktopErrorBoundary } from "./error-boundary"
 import { DesktopGame } from "./play"
 import { loadStages } from "./stage-data"
 import { serveAppFiles } from "./files"
@@ -42,7 +43,14 @@ if (import.meta.env.DEV) {
 if (import.meta.env.DEV && import.meta.env.VITE_D20_TRACE) void import("./dev-trace").then((m) => m.installDevTrace())
 // The scenes come from the app's adventure packages, so they are loaded before anything shows.
 // The stage's files come from the app's own file server (files.ts).
-const start = () => Promise.all([loadStages(), serveAppFiles()]).then(() => createRoot(document.getElementById("root")!).render(<DesktopGame />))
+const start = () =>
+  Promise.all([loadStages(), serveAppFiles()]).then(() =>
+    createRoot(document.getElementById("root")!).render(
+      <DesktopErrorBoundary>
+        <DesktopGame />
+      </DesktopErrorBoundary>
+    )
+  )
 // In a browser tab during development there is no Tauri, so the bridge goes to the dev server instead.
 if (import.meta.env.DEV && !isTauri()) void import("./preview").then((m) => m.installPreview()).then(start)
 else start()

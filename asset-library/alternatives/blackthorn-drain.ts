@@ -134,10 +134,21 @@ export async function installDrain(stage: Stage, file: string, hemp: string) {
   const hinge = new THREE.Group()
   hinge.name = "grate-hinge"
   hinge.position.set(24.5, 0.112, -9.4)
-  const lid = (await loadModel(served(file))).scene
-  lid.position.set(-0.7, -0.062, 0)
-  lid.traverse(m => { if (m instanceof THREE.Mesh) m.receiveShadow = true })
-  hinge.add(lid)
+  try {
+    const lid = (await loadModel(served(file))).scene
+    lid.position.set(-0.7, -0.062, 0)
+    lid.traverse(m => { if (m instanceof THREE.Mesh) m.receiveShadow = true })
+    hinge.add(lid)
+  } catch (err) {
+    console.warn(`[blackthorn-drain] failed to load ${file}, using fallback grate:`, err)
+    const fallback = new THREE.Mesh(
+      new THREE.BoxGeometry(1.38, 0.06, 0.9),
+      new THREE.MeshStandardMaterial({ color: 0x3a3b3e, metalness: 0.72, roughness: 0.45 })
+    )
+    fallback.position.set(-0.7, -0.03, 0)
+    fallback.receiveShadow = true
+    hinge.add(fallback)
+  }
   root.add(hinge)
   const rope = chase ? await escapeRope(hemp) : null
   if (rope) root.add(rope.group)

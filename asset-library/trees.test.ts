@@ -6,7 +6,7 @@ import { auditMeshes } from "@d20/stage/materials/pbr-reference"
 import * as THREE from "three"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
-import { extractTreeParts } from "./trees"
+import { extractTreeParts, standTrees } from "./trees"
 
 test("extractTreeParts preserves world bounds and normals on normalized Int16/Int8 quantized geometry", () => {
   const group = new THREE.Group()
@@ -94,5 +94,44 @@ test("ProcThreeTree bake decodes at the advertised scale and keeps complete card
       assert.ok(Math.abs(box.min.y) < 0.002, file)
       assert.ok(Math.abs(box.max.y / shape.height - 1) < (level ? 0.08 : 0.001), file)
     }
+  }
+})
+
+test("standTrees keeps built procedural trees visible when tree manifest or GLB decoding fails", async () => {
+  const world = new THREE.Group()
+  const scene = new THREE.Scene()
+  const builtTrunk = new THREE.Mesh(new THREE.BoxGeometry(1, 5, 1), new THREE.MeshBasicMaterial())
+  builtTrunk.name = "static:swapped-bark"
+  world.add(builtTrunk)
+
+  const fakeStage = {
+    world,
+    scene,
+    shared: {},
+  } as unknown as Parameters<typeof standTrees>[0]
+
+  const origFetch = globalThis.fetch
+  const origWarn = console.warn
+  const warnings: unknown[] = []
+  globalThis.fetch = (async () => new Response("Not Found", { status: 404 })) as typeof fetch
+  console.warn = (...args: unknown[]) => warnings.push(args)
+  try {
+    const res = await standTrees(
+      fakeStage,
+      [{ kind: "circle", x: 0, z: 0, r: 0.6, height: 10 }],
+      { objects: [] },
+      { files: "/stage/trees", kinds: { oak: 1 }, near: [0, 0], rings: [10, 20] }
+    )
+    assert.equal(res.count, 0)
+    assert.equal(res.shapes, 0)
+    assert.equal(builtTrunk.visible, true, "built procedural trees must remain visible on fallback")
+    assert.equal(scene.children.length, 0)
+    assert.ok(warnings.length > 0, "failure should log a warning")
+    res.stop()
+  } finally {
+    globalThis.fetch = origFetch
+    console.warn = origWarn
+    builtTrunk.geometry.dispose()
+    ;(builtTrunk.material as THREE.Material).dispose()
   }
 })

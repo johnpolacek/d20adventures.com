@@ -468,11 +468,21 @@ function loadTreeParts(url: string, loader: Awaited<ReturnType<typeof import("@d
 // Once the stage is built: the built trees go out of sight and a model stands on each one's footprint.
 export async function standTrees(stage: Stage, footprints: unknown, set: SetLike, swap: TreeSwap) {
   const { gltfLoader } = await import("@d20/stage/figures/gltf")
-  const loader = await gltfLoader()
-  const listed = (await loadTreeManifest(`${swap.files}/trees.json`)).filter((v) => !swap.without?.includes(v.name))
-  stage.world.traverse((m) => {
-    if (m.name.startsWith(`static:${OWN}`) && !swap.keep?.some((k) => m.name.startsWith(`static:${OWN}${k}`))) m.visible = false
-  })
+  const made: THREE.BufferGeometry[] = []
+  const materials = new Map<string, THREE.MeshStandardMaterial>()
+  const disposeBuilt = () => {
+    for (const geometry of made) geometry.dispose()
+    for (const material of materials.values()) {
+      for (const map of [material.map, material.normalMap, material.roughnessMap]) map?.dispose()
+      material.dispose()
+    }
+    made.length = 0
+    materials.clear()
+  }
+  try {
+    const loader = await gltfLoader()
+    const listed = (await loadTreeManifest(`${swap.files}/trees.json`)).filter((v) => !swap.without?.includes(v.name))
+    if (!listed.length) return { count: 0, shapes: 0, stop: () => {} }
   const away = (t: { x: number; z: number }) => Math.hypot(t.x - swap.near[0], t.z - swap.near[1])
   // A trunk is a round footprint as tall as a tree: a rock or a bush is round and low.
   const trunks = (footprints as Trunk[])
@@ -580,7 +590,6 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
   // The moon's way, from the stage's own light: its edge comes down the side of a trunk that faces it.
   const sun = (stage as unknown as { sun?: THREE.DirectionalLight }).sun
   const moon = sun ? sun.position.clone().sub(sun.target.position).normalize() : new THREE.Vector3(0, 0.7, -0.7)
-  const materials = new Map<string, THREE.MeshStandardMaterial>()
   const bark = (species: string) => {
     const had = materials.get(`bark:${species}`)
     if (had) return had
@@ -614,7 +623,6 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
 
   const group = new THREE.Group()
   group.name = "lab:trees"
-  const made: THREE.BufferGeometry[] = []
   const at = new THREE.Object3D()
   const tone = new THREE.Color()
   // What the trunks near enough to be looked at carry, once every shape is in: where each stands and how thick.
@@ -681,6 +689,10 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
   )
   if (swap.bark) dress(near)
   await Promise.all(painting)
+  // Hide the set's built procedural trees only after the replacement tree models succeeded.
+  stage.world.traverse((m) => {
+    if (m.name.startsWith(`static:${OWN}`) && !swap.keep?.some((k) => m.name.startsWith(`static:${OWN}${k}`))) m.visible = false
+  })
   stage.scene.add(group)
 
   // What a near trunk carries: roots at its foot, dead branches low on it, a broken limb hung on it or leant on it.
@@ -790,12 +802,13 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
     shapes: new Set([...stands.values()].map((s) => s.shape.name)).size,
     stop: () => {
       group.removeFromParent()
-      for (const geometry of made) geometry.dispose()
-      for (const material of materials.values()) {
-        for (const map of [material.map, material.normalMap, material.roughnessMap]) map?.dispose()
-        material.dispose()
-      }
+      disposeBuilt()
     },
+  }
+  } catch (err) {
+    disposeBuilt()
+    console.warn(`[trees] failed to load tree models from ${swap.files}, keeping built trees:`, err)
+    return { count: 0, shapes: 0, stop: () => {} }
   }
 }
 

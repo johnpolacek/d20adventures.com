@@ -124,7 +124,7 @@ export interface StageLine {
   text: string
   seconds: number
 }
-type Events = { line: StageLine; cue: string }
+type Events = { line: StageLine; cue: string; contextLost: { reason: string }; contextRestored: undefined }
 
 export async function defaultCrowdLibrary(id: string): Promise<CrowdLibrary | null> {
   const base = `/stage/crowd/${id}`
@@ -427,6 +427,9 @@ export class Stage {
   }
   private onContextLost = (event: Event) => {
     event.preventDefault()
+    if (this.lifecycle.isDisposed) return
+    this.lifecycle.setSuspended("contextLost", true)
+    this.sync()
     emitStageDiagnostic({
       category: "webgl_context_loss",
       code: "WEBGL_CONTEXT_LOST",
@@ -436,8 +439,13 @@ export class Stage {
       recoverable: true,
       context: { tier: this.tier },
     })
+    this.emit("contextLost", { reason: "WebGL graphics context lost." })
   }
   private onContextRestored = () => {
+    if (this.lifecycle.isDisposed) return
+    this.lifecycle.setSuspended("contextLost", false)
+    this.shadowCache.invalidate()
+    this.sync()
     emitStageDiagnostic({
       category: "webgl_context_loss",
       code: "WEBGL_CONTEXT_RESTORED",
@@ -447,6 +455,7 @@ export class Stage {
       recoverable: true,
       context: { tier: this.tier },
     })
+    this.emit("contextRestored", undefined)
   }
   private readyResolve: (() => void) | null = null
   readonly firstFrame: Promise<void>
@@ -503,11 +512,11 @@ export class Stage {
         return () => handle.cancel()
       },
     })
+    const renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: "high-performance" })
+    this.renderer = renderer
     o.container.appendChild(this.canvas)
     this.canvas.addEventListener("webglcontextlost", this.onContextLost)
     this.canvas.addEventListener("webglcontextrestored", this.onContextRestored)
-    const renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: "high-performance" })
-    this.renderer = renderer
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.info.autoReset = false

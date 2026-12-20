@@ -8,7 +8,7 @@
 //   with the corners rounded the way tumbled dice are; face-on, a d20 is a plain regular hexagon and reads as any die.
 
 import { served } from "@d20/stage/served"
-import { useEffect, useId, useRef } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import * as THREE from "three"
 import { prefersReducedMotion as still } from "../motion"
 
@@ -140,6 +140,7 @@ export function D20Solid({
   className?: string
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const [fallback, setFallback] = useState(false)
   const start = useRef<((face?: number) => void) | null>(null)
   const recolor = useRef<((tone: D20Tone | undefined) => void) | null>(null)
   const show = useRef<((face: number) => void) | null>(null)
@@ -151,7 +152,14 @@ export function D20Solid({
   useEffect(() => {
     const el = host.current
     if (!el) return
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    let renderer: THREE.WebGLRenderer
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    } catch {
+      setFallback(true)
+      return
+    }
+    setFallback(false)
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     renderer.setSize(size, size)
     renderer.domElement.style.display = "block"
@@ -353,5 +361,27 @@ export function D20Solid({
   useEffect(() => {
     drift.current?.(idle)
   }, [idle, size, seconds, numbered])
+  if (fallback) {
+    const ink = INKS[tone ?? "base"]
+    return (
+      <div
+        className={className}
+        style={{ width: size, height: size }}
+        aria-hidden={!numbered || undefined}
+      >
+        <div
+          className="grid h-full w-full place-items-center rounded-full border font-display font-semibold shadow-inner"
+          style={{
+            background: `radial-gradient(circle at 35% 30%, ${ink.light}, ${ink.dark})`,
+            borderColor: ink.bevel,
+            color: ink.number,
+            fontSize: Math.max(12, Math.round(size * 0.36)),
+          }}
+        >
+          {numbered ? (face ?? "20") : ""}
+        </div>
+      </div>
+    )
+  }
   return <div ref={host} className={className} style={{ width: size, height: size }} />
 }

@@ -86,6 +86,7 @@ import type { Save } from "../runtime/store"
 import { autopilot, logShot, useAutopilot } from "./autopilot"
 import { traceLine } from "./dev-trace"
 import { characterInfo } from "./character-info"
+import { describeStageError, isStageErrorBlocking, shouldShowDialoguePlate, shouldShowStoryBackdrop } from "./stage-error"
 import type { FigureArt } from "./figures"
 import { openingParagraph, storyMoments } from "./moments"
 import {
@@ -600,8 +601,10 @@ export function StagePlay(props: {
   const changes = shrine ? (closingNow ? turn : displayed)?.roomChanges?.join(",") ?? "" : lostCargo ? "crate-lost" : pierCrate ? [...(pierChanges ?? []), ...(openedEarlier ? ["crate-settled"] : [])].join(",") : mansion
     ? undergroundChanges(displayed, save?.turns ?? [], closingNow ? turn?.encounterId : undefined) || mansionChanges(displayed, save?.turns ?? [])
     : ""
+  const [storyFallback, setStoryFallback] = useState(false)
+  const [dismissedStageError, setDismissedStageError] = useState<string | null>(null)
   const specs = useMemo(() => {
-    if (!scene || !files.ready) return null
+    if (!scene || !files.ready || storyFallback) return null
     const play = async () => {
       const lib = await loadPlay()
       if (!changes) return lib
@@ -610,24 +613,59 @@ export function StagePlay(props: {
       return { playedLook: lib.playedLook, builtPlay }
     }
     return { set: scene.set, staging: scene.staging, tier: "balanced" as const, play }
-  }, [scene, files.ready, changes])
+  }, [scene, files.ready, changes, storyFallback])
   // The adventure the stage on screen was built for in a game. The title screen's scene belongs to none, so a game's
   // opening scene loads on black, not over the Gates of Kordavos. Within one adventure the last picture holds.
   const [builtFor, setBuiltFor] = useState<string | undefined>()
-  const { stage, stageRef, status: loading, error: stageError } = useStage(containerRef, specs, Boolean(scene) && builtFor !== undefined && builtFor === adventureOf(sceneId))
+  const { stage, stageRef, status: loading, error: stageError, retry: retryStage } = useStage(
+    containerRef,
+    specs,
+    Boolean(scene) && !storyFallback && builtFor !== undefined && builtFor === adventureOf(sceneId)
+  )
+  useEffect(() => {
+    if (!stageError) setDismissedStageError(null)
+  }, [stageError])
+  const retry3d = useCallback(() => {
+    setDismissedStageError(null)
+    setStoryFallback(false)
+    retryStage()
+  }, [retryStage])
+  const enterStoryFallback = useCallback(() => {
+    setStoryFallback(true)
+    setDismissedStageError(null)
+  }, [])
+  const stageBlocked = isStageErrorBlocking({
+    hasSave: Boolean(save),
+    overlay: Boolean(props.overlay),
+    stageError,
+    storyFallback,
+  })
+  const showStageBackdrop = shouldShowStoryBackdrop({
+    hasScene: Boolean(scene),
+    hasSave: Boolean(save),
+    stageError,
+    storyFallback,
+  })
+  const showDialoguePlate = shouldShowDialoguePlate({
+    hasScene: Boolean(scene),
+    hasStage: Boolean(stage),
+    stageError,
+    storyFallback,
+  })
+  const stageErrorSummary = stageError && !storyFallback && dismissedStageError !== stageError ? describeStageError(stageError) : null
   useEffect(() => {
     if (stage) setBuiltFor(save ? adventureOf(sceneId) : undefined)
   }, [stage])
   // The next scene still on its way: its files downloading, or its set being built. The story waits for it, so the
   // narration of a new place is never read over the last one.
   const gating = Boolean(save && scene) && (gate === "voice" || (gate === "open" && narration.offer !== "none"))
-  const sceneWaits = Boolean(scene && !stage && !stageError) || gating
+  const sceneWaits = Boolean(scene && !storyFallback && !stage && !stageError) || gating
   useEffect(() => {
     // A scene played with nothing to ask: the offer never comes up over it.
-    if (gate === "open" && stage && narration.offer === "none") setGate("passed")
+    if (gate === "open" && (stage || storyFallback || stageError) && narration.offer === "none") setGate("passed")
     // The voice has come, or was turned off while it was on its way.
     else if (gate === "voice" && (narration.phase === "ready" || narration.phase === "off")) setGate("passed")
-  }, [gate, stage, narration.offer, narration.phase])
+  }, [gate, stage, storyFallback, stageError, narration.offer, narration.phase])
   // Development only, with VITE_D20_TRACE: how long each scene change kept the story waiting for its stage.
   const waitedFrom = useRef<number | null>(null)
   useEffect(() => {
@@ -855,7 +893,7 @@ export function StagePlay(props: {
   const [playedOpening, setPlayedOpening] = useState<string>()
   const musicFirst = playedOpening !== turn?._id && opensWithMusic({ plan, scene: sceneId, paragraphs, paragraph, reading })
   const storyWaits = sceneWaits || (musicFirst && !tour.open)
-  const readingPaused = paused || tour.open || open === "journal"
+  const readingPaused = paused || tour.open || open === "journal" || stageBlocked
   const voiced = useNarrator({
     // A Replay reads the paragraph again even when it is the one already on screen.
     key: `${turn?._id}:${paragraph}:${replaySeq}`,
@@ -1585,12 +1623,16 @@ export function StagePlay(props: {
   const divination = stage?.motion && staged.get(paragraph)?.some(({ beat }) => beat.effect?.kind === "sense" || beat.effect?.kind === "inspect")
   const minCastMs = divination ? (voiced.status === "done" ? 2200 : 3750) : 0
   const { wpm, afterVoiceMs } = STORY_SPEEDS[speed]
-  const continueMs = busy || !text.length || speaking || prowling
+  const continueMs = busy || !text.length || speaking || prowling || stageBlocked
     ? undefined
     : Math.max(minCastMs, roll ? 5000 : voiced.status === "done" ? afterVoiceMs : Math.round(readingSeconds(text[paragraph] ?? "", wpm) * 1000))
   useEffect(() => {
-    onStage?.({ waiting: Boolean(scene && !stage && !stageError), progress: files.ready ? null : files.progress, error: stageError ?? null })
-  }, [onStage, scene, stage, stageError, files.ready, files.progress])
+    onStage?.({
+      waiting: Boolean(scene && !storyFallback && !stage && !stageError),
+      progress: files.ready ? null : files.progress,
+      error: storyFallback ? null : (stageError ?? null),
+    })
+  }, [onStage, scene, storyFallback, stage, stageError, files.ready, files.progress])
   useEffect(() => {
     if (!stageError) return
     recordDiagnostic({
@@ -2205,7 +2247,7 @@ export function StagePlay(props: {
   else if (busy) mode = reading ? null : playing(turn?._id, actor, aiActor, portrait)
   else if (props.writing) mode = reading ? null : playing(turn?._id, actor, aiActor, portrait)
   // An action waits for the next scene to be on screen.
-  else if (scene && !stage && !stageError) mode = { kind: "thinking", note: loading }
+  else if (scene && !storyFallback && !stage && !stageError) mode = { kind: "thinking", note: loading }
   else if (ended) mode = null
   else if (cardActor && rr) {
     const canAssist = Boolean(actor && turn && isHumanPc(actor) && props.controls(actor) && props.onAssist)
@@ -2288,7 +2330,7 @@ export function StagePlay(props: {
   const levelStep = Boolean(owed.length > 0 && !ended && !past && !busy && !held && !reading && taken && turn === latest && levelLater !== latest?._id)
   const ahead = Boolean(autoContinue && !props.writing && (!mode || (held && !props.busy)) && (next || latest === turn))
   const continueKey =
-    !past && !finished && !busy && !offerHolds && (ahead || (!unseen && !mode)) && !props.overlay && !levelStep && !levelHero && latest && !(next?.type === "pc" && !nextAi) && !nextSummonOwned
+    !past && !finished && !busy && !stageBlocked && !offerHolds && (ahead || (!unseen && !mode)) && !props.overlay && !levelStep && !levelHero && latest && !(next?.type === "pc" && !nextAi) && !nextSummonOwned
       ? `${latest._id}:${next?.id ?? "round"}${reaction ? `:${reaction.expiresAt}` : ""}`
       : null
   useEffect(() => {
@@ -2534,7 +2576,7 @@ export function StagePlay(props: {
   // A game's first stage, still being built on black. The story and the cards wait for it under Loading: put up over
   // the build, which holds the window up for seconds, the story card drew half laid out.
   // The offer of a narrator keeps it there too, over a stage that may be built already, until it is answered.
-  const opening = Boolean(save && scene && ((!stage && !stageError && builtFor !== adventureOf(sceneId)) || gating))
+  const opening = Boolean(save && scene && ((!storyFallback && !stage && !stageError && builtFor !== adventureOf(sceneId)) || gating))
   // The narrator on, with the sound it needs. The voice is the one last heard.
   const narratorOn = () => {
     if (!sound) {
@@ -2602,12 +2644,15 @@ export function StagePlay(props: {
     <StageHud
       containerRef={containerRef}
       backdrop={
-        !scene && save && shown ? (
+        showStageBackdrop && save && shown ? (
           <StoryArt src={served(`/stage/art/${save.adventure.planId}/${shown.encounterId}.webp`)} fallback={served(`/stage/covers/${save.adventure.planId}.jpg`)} />
         ) : undefined
       }
       title={{ eyebrow: (save?.adventure.title ?? "").toUpperCase(), text: shown?.title ?? "" }}
-      location={{ name: save ? (scene?.location ?? "Story View") : "", status: props.status }}
+      location={{
+        name: save ? (scene ? (storyFallback || stageError ? `${scene.location} · Story View` : scene.location) : "Story View") : "",
+        status: props.status,
+      }}
       views={stage ? Object.entries(stage.shots).map(([id, s]) => ({ id, label: s.label ?? id })) : []}
       activeView={activeShot}
       onView={(id) => choreographerRef.current?.selectShot(id)}
@@ -2675,6 +2720,11 @@ export function StagePlay(props: {
       actions={
         <>
           {props.actions}
+          {storyFallback && scene && (
+            <Pill variant="outline" onClick={retry3d}>
+              Retry 3D
+            </Pill>
+          )}
           {stage && stageLabels.length > 0 && (
             <Pill variant={revealPinned || altHeld ? "primary" : "outline"} aria-pressed={revealPinned || altHeld} onClick={toggleInspect}>
               Inspect
@@ -2750,7 +2800,7 @@ export function StagePlay(props: {
         </>
       }
     >
-      {scene && (!files.ready || opening) && (
+      {scene && !storyFallback && (!files.ready || opening) && (
         <SceneLoading progress={files.ready ? null : files.progress} ready={gating && files.ready && Boolean(stage || stageError)} cover={gating}>
           {gating && narration.offer !== "pending" && (
             <NarratorOffer
@@ -2793,7 +2843,7 @@ export function StagePlay(props: {
               bubbles={speech.map((l, i) => ({ key: paragraph * 100 + i, anchor: () => stage.project(l.cast.id), text: l.text, named: true }))}
             />
           )}
-          <Presence show={on && !scene && Boolean(voice)} motion="fade" asChild>
+          <Presence show={on && showDialoguePlate && Boolean(voice)} motion="fade" asChild>
             {voice && <Plate compact={compact} line={{ key: paragraph, side: "right", ...voice }} />}
           </Presence>
           {on && revealing && !opening && (
@@ -2839,7 +2889,7 @@ export function StagePlay(props: {
             />
           </Presence>
           {/* The narration and the button that brings it back each have the place to themselves, so one leaves as the other comes. */}
-          <div data-tour="story" className={`pointer-events-none absolute z-20 ${scene ? nook : "left-1/2 top-1/2 w-[min(680px,75vw)] -translate-x-1/2 -translate-y-1/2"}`}>
+          <div data-tour="story" className={`pointer-events-none absolute z-20 ${scene && !storyFallback && !stageError ? nook : "left-1/2 top-1/2 w-[min(680px,75vw)] -translate-x-1/2 -translate-y-1/2"}`}>
             {/* Down while the next scene's stage is built, so the new place is never read over a still of the last. */}
             <Presence show={on && reading && !opening && !storyWaits} motion="rise" asChild>
               <Narration
@@ -3485,6 +3535,29 @@ export function StagePlay(props: {
         </div>
       </Presence>
       {props.children}
+      <Presence show={Boolean(stageErrorSummary)} motion="drop" asChild>
+        {stageErrorSummary && (
+          <div
+            role="alert"
+            data-stage-error={stageErrorSummary.kind}
+            className={`${panel} absolute left-1/2 top-24 z-alert w-[min(560px,90vw)] -translate-x-1/2 p-4 text-sm`}
+          >
+            <p className="font-display text-base text-foreground">{stageErrorSummary.title}</p>
+            <p className="mt-1.5 leading-relaxed text-foreground/80">{stageErrorSummary.body}</p>
+            {stageErrorSummary.detail && <p className="mt-2 font-mono text-xs text-foreground/55">{stageErrorSummary.detail}</p>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Pill variant="primary" onClick={retry3d}>
+                Retry 3D stage
+              </Pill>
+              {save ? (
+                <Pill onClick={enterStoryFallback}>Continue in Story View</Pill>
+              ) : (
+                <Pill onClick={() => setDismissedStageError(stageError)}>Dismiss</Pill>
+              )}
+            </div>
+          </div>
+        )}
+      </Presence>
     </StageHud>
   )
 }

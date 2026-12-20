@@ -22,6 +22,8 @@ fn content_type(path: &Path) -> &'static str {
         "wav" => "audio/wav",
         "ktx2" => "image/ktx2",
         "hdr" => "image/vnd.radiance",
+        "wasm" => "application/wasm",
+        "js" | "mjs" => "text/javascript; charset=utf-8",
         _ => "application/octet-stream",
     }
 }
@@ -158,4 +160,19 @@ pub fn serve<R: Runtime>(app: AppHandle<R>, data: Option<PathBuf>) -> Result<Str
         }
     });
     Ok(format!("http://127.0.0.1:{port}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::content_type;
+    use std::path::Path;
+
+    #[test]
+    fn content_type_covers_wasm_js_and_stage_assets() {
+        assert_eq!(content_type(Path::new("basis_transcoder.wasm")), "application/wasm");
+        assert_eq!(content_type(Path::new("basis_transcoder.js")), "text/javascript; charset=utf-8");
+        assert_eq!(content_type(Path::new("worker.mjs")), "text/javascript; charset=utf-8");
+        assert_eq!(content_type(Path::new("lod1.ktx2")), "image/ktx2");
+        assert_eq!(content_type(Path::new("lod1.glb")), "model/gltf-binary");
+    }
 }

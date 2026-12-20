@@ -1,7 +1,7 @@
 "use client"
 
 import type { Flags, Stage, TierName } from "@d20/stage"
-import { type RefObject, useEffect, useRef, useState } from "react"
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 
 export type StageBuildState =
   | { kind: "idle" }
@@ -121,6 +121,8 @@ let building: Promise<unknown> = Promise.resolve()
 export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: StageOptions<L> | null, hold = false) {
   const stageRef = useRef<Stage | null>(null)
   const [state, setState] = useState<StageBuildState>({ kind: "idle" })
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => setAttempt((n) => n + 1), [])
   // The last picture of the stage being replaced, held over the container until the next one is built, dressed and
   // framed. Without it the scene change shows black, then the new set before its trees are planted and before the
   // play screen has put the camera where the scene opens.
@@ -143,6 +145,8 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
     }
     let cancelled = false
     let created: Stage | null = null
+    let offContextLost: (() => void) | null = null
+    let offContextRestored: (() => void) | null = null
     // A new set starts clean: no error or status left over from the one it replaces.
     const setProgress = (status: string) => {
       if (!cancelled) setState({ kind: "building", status })
@@ -181,6 +185,16 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
       }
       await created.firstFrame
       if (cancelled) return
+      const liveStage = created
+      offContextLost = liveStage.on("contextLost", ({ reason }) => {
+        if (cancelled) return
+        cover.current?.lift(false)
+        setState({ kind: "error", message: reason })
+      })
+      offContextRestored = liveStage.on("contextRestored", () => {
+        if (cancelled) return
+        setState({ kind: "ready", stage: liveStage })
+      })
       stageRef.current = created
       setState({ kind: "ready", stage: created })
       ;(window as unknown as { __stage?: Stage }).__stage = created
@@ -202,6 +216,8 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
     building = build
     return () => {
       cancelled = true
+      offContextLost?.()
+      offContextRestored?.()
       // Leave the stage's last picture up while the next one loads.
       if (created && !cover.current?.hasCover && el.isConnected) {
         try {
@@ -219,10 +235,10 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
       const w = window as unknown as { __stage?: Stage }
       if (w.__stage === created) delete w.__stage
     }
-  }, [container, opts])
+  }, [container, opts, attempt])
 
   const stage = state.kind === "ready" ? state.stage : null
   const status = state.kind === "building" ? state.status : "Loading"
   const error = state.kind === "error" ? state.message : null
-  return { stage, stageRef, status, error, state }
+  return { stage, stageRef, status, error, state, retry }
 }

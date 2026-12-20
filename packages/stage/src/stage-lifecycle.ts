@@ -1,7 +1,7 @@
 // Explicit lifecycle state machine for Stage: coordinates initialization, cancellable asset loading,
 // shader/frame warming, active rendering, multi-reason suspension, and terminal disposal.
 
-export type SuspendReason = "paused" | "offscreen" | "hidden"
+export type SuspendReason = "paused" | "offscreen" | "hidden" | "contextLost"
 
 export type StageLifecycle =
   | { kind: "initializing" }

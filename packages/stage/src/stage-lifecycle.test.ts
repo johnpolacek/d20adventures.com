@@ -109,6 +109,24 @@ test("StageLifecycleController honors suspend reasons recorded before load finis
   assert.equal(lc.shouldRun, true)
 })
 
+test("StageLifecycleController suspends and resumes cleanly on WebGL contextLost", () => {
+  const lc = new StageLifecycleController()
+  const kind = () => lc.state.kind
+  lc.beginLoad()
+  lc.finishLoad(0)
+  assert.equal(kind(), "active")
+  assert.equal(lc.shouldRun, true)
+
+  lc.setSuspended("contextLost", true)
+  assert.equal(kind(), "suspended")
+  assert.equal(lc.shouldRun, false)
+  assert.equal(lc.isReady, true)
+
+  lc.setSuspended("contextLost", false)
+  assert.equal(kind(), "active")
+  assert.equal(lc.shouldRun, true)
+})
+
 test("CardLayer transitions idle -> loading -> ready/failed and disposes late aborted textures", async () => {
   const camera = new THREE.PerspectiveCamera()
   const shared = createShared()
