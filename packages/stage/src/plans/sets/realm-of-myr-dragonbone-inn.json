@@ -61,6 +61,15 @@
     { "id": "window", "label": "the street windows", "x": -2.4, "z": 4.4 }
   ],
   "hazards": [{ "id": "hearth", "kind": "fire", "label": "blazing hearth", "shape": "rect", "x": -5.9, "z": -0.5, "hw": 0.9, "hd": 0.45, "ry": 1.571 }],
+  "levels": [
+    {
+      "id": "upper-landing",
+      "label": "Upper Inn Landing",
+      "elevation": 3.5,
+      "polygon": [{ "x": 4.8, "z": -4.6 }, { "x": 7.8, "z": -4.6 }, { "x": 7.8, "z": -2 }, { "x": 4.8, "z": -2 }],
+      "dropEdge": true
+    }
+  ],
   "connectors": [
     {
       "id": "stairs",

@@ -27,6 +27,17 @@ npcs:
       - "Keeps the tug tied while Lyra is aboard or another conscious hero aboard contests it."
       - "While barring the doorway, no one passes through his space without shoving him aside first."
     initialInitiative: 0
+traversal:
+  - matchKind: window
+    cost:
+      kind: all-movement
+    check: null
+    cover: half
+    note: "The main cabin's open, unglazed windows are wide enough to climb through from the side deck or inside, taking all of one's movement with no check."
+  - linkId: door-1
+    label: "Main Cabin Door"
+    guardBlockable: true
+    note: "Silas bars the main cabin doorway; no one passes through his space without shoving him aside first."
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/battle-on-the-boat/088f0e14-cd0f-4312-821b-fac650a518f6.png?t=1749324854329"
 ---
 

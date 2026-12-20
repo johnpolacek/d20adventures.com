@@ -702,5 +702,41 @@
       { "x": 40.4, "z": -2.5 }
     ]
   ],
-  "hazards": [{ "id": "wreckage", "kind": "rubble", "label": "splintered wreckage", "shape": "circle", "x": 12.84, "z": 6.08, "r": 4.5 }]
+  "waterDepth": 3,
+  "hazards": [{ "id": "wreckage", "kind": "rubble", "label": "splintered wreckage", "shape": "circle", "x": 12.84, "z": 6.08, "r": 4.5 }],
+  "levels": [
+    {
+      "id": "warehouse-14-roof",
+      "label": "Warehouse 14 Roof",
+      "elevation": 4.2,
+      "polygon": [{ "x": -29, "z": 5 }, { "x": -19.5, "z": 5 }, { "x": -19.5, "z": 15 }, { "x": -29, "z": 15 }],
+      "dropEdge": true
+    }
+  ],
+  "links": [
+    {
+      "id": "warehouse-crate-climb",
+      "label": "Stacked Cargo Crates to Warehouse 14 Roof",
+      "kind": "ledge",
+      "from": { "x": -18.2, "z": 12.2, "y": 0 },
+      "to": { "x": -22.6, "z": 10.4, "y": 4.2 },
+      "height": 4.2,
+      "methods": ["climb", "fly"],
+      "cost": { "kind": "climb" },
+      "check": { "skill": "athletics", "dc": 10, "onlyWhen": "no-climb-speed" },
+      "onFail": { "stopBefore": true, "prone": true, "note": "Crate stack shifts underfoot." },
+      "state": "open",
+      "animation": "climb",
+      "source": "authored"
+    }
+  ],
+  "drops": [
+    {
+      "id": "ship-cargo-hatch",
+      "shape": { "kind": "circle", "x": 16.2, "z": -6.8, "r": 1.1 },
+      "height": 3,
+      "water": false,
+      "label": "Burst Cargo Hold Hatch"
+    }
+  ]
 }

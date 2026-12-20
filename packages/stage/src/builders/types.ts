@@ -7,11 +7,25 @@ import type { Rand } from "../kit/rng"
 // `top`, when given, is the world height of something low (a crate) that a camera can see over. `height` is how high the
 // thing stands above the ground it is on, in metres, for judging cover; none is unknown.
 export type Footprint = { kind: "rect"; x: number; z: number; hw: number; hd: number; ry: number; top?: number; height?: number } | { kind: "circle"; x: number; z: number; r: number; height?: number }
+export interface AnchorMeta {
+  id?: string
+  label?: string
+  kind?: "door" | "window" | "gate" | "ladder" | "rope" | "stairs" | "crawlspace" | "ledge" | "gap"
+  /** Sill / obstacle height above the floor in metres. */
+  sill?: number
+  /** Clear opening width in metres. */
+  width?: number
+  /** Clear opening height in metres. */
+  height?: number
+  state?: "open" | "closed" | "locked"
+  cover?: "none" | "half" | "three-quarters" | "total"
+}
 export interface Anchor {
   tag: string
   x: number
   y: number
   z: number
+  meta?: AnchorMeta
 }
 
 // What a builder sees. Geometry goes into `b` in the object's local frame; `M` resolves material roles (a role is the
@@ -27,7 +41,7 @@ export interface BuildCtx {
   // when left out it is `top`.
   footprint: (x: number, z: number, hw: number, hd: number, ry?: number, top?: number, height?: number) => void
   circle: (x: number, z: number, r: number, height?: number) => void
-  anchor: (tag: string, x: number, y: number, z: number) => void
+  anchor: (tag: string, x: number, y: number, z: number, meta?: AnchorMeta) => void
   // Standalone meshes (not merged): the land ring, anything with its own attributes.
   addObject: (o: THREE.Object3D) => void
   // Layouts place child objects: `local` is the child's frame relative to this object's frame.

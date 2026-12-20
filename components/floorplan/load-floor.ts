@@ -2,7 +2,7 @@
 
 import { floorFromMetres } from "@d20/gm-core/sheet/placement"
 import { isLinkVisibleToPlayer, normalizeFloorLinks } from "@d20/gm-core/sheet/traversal"
-import { floorPlanFor } from "@d20/stage/plans/index"
+import { resolveFloorPlan } from "@/lib/gm-server/floor-plan"
 import type { FloorHazard, FloorPoint, FloorSolid, FloorView } from "./view"
 
 const round = (value: number) => Math.round(value * 100) / 100
@@ -29,7 +29,7 @@ const roundSolid = (
 
 /** An encounter's floor in feet, as plain data for the plan, or null when the encounter has no floor plan. */
 export async function loadFloorView(encounterId: string): Promise<FloorView | null> {
-  const plan = await floorPlanFor(encounterId)
+  const plan = await resolveFloorPlan(encounterId)
   if (!plan) return null
   const floor = floorFromMetres(plan)
   const solids = floor.solids.map(roundSolid)

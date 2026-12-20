@@ -135,6 +135,11 @@ props:
     kind: "door"
     hotspotId: "tapestry"
     note: "A narrow wooden door hidden behind the heavy wall tapestry, leading into Thaddeus's private study."
+traversal:
+  - linkId: tapestry-secret-door
+    secretId: tapestry-hidden-door
+    propId: private-study-door
+    note: "Hidden behind the heavy wall tapestry until discovered."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726695978966"
 ---
 

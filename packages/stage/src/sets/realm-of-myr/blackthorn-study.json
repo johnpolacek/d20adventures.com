@@ -6,7 +6,9 @@
   "locationId": "blackthorn-study",
   "title": "The Blackthorn mansion: Thaddeus's study",
   "seed": 3501,
-  "ambience": ["hearth"],
+  "ambience": [
+    "hearth"
+  ],
   "atmosphere": {
     "sun": {
       "direction": [
@@ -1846,8 +1848,32 @@
     }
   },
   "life": {
-    "embers": {"count": 17, "sources": [[4.14, 0.2, -3.6]], "span": 0.8, "height": 0.71, "color": "#ff9b43"},
-    "smoke": {"count": 9, "sources": [[4.14, 0.2, -3.6]], "span": 0.93, "height": 1.15, "opacity": 0.14},
+    "embers": {
+      "count": 17,
+      "sources": [
+        [
+          4.14,
+          0.2,
+          -3.6
+        ]
+      ],
+      "span": 0.8,
+      "height": 0.71,
+      "color": "#ff9b43"
+    },
+    "smoke": {
+      "count": 9,
+      "sources": [
+        [
+          4.14,
+          0.2,
+          -3.6
+        ]
+      ],
+      "span": 0.93,
+      "height": 1.15,
+      "opacity": 0.14
+    },
     "dust": {
       "count": 260,
       "box": [
@@ -1859,5 +1885,35 @@
         0
       ]
     }
+  },
+  "traversal": {
+    "links": [
+      {
+        "id": "tapestry-secret-door",
+        "label": "Hidden Door Behind the Wall Tapestry",
+        "kind": "secret",
+        "from": {
+          "x": 2.6,
+          "z": -6.6
+        },
+        "to": {
+          "x": 5.6,
+          "z": -6.6
+        },
+        "width": 0.9,
+        "clearance": 2,
+        "methods": [
+          "walk",
+          "open"
+        ],
+        "cost": {
+          "kind": "distance"
+        },
+        "state": "hidden",
+        "blocksSightWhenClosed": true,
+        "animation": "door",
+        "source": "authored"
+      }
+    ]
   }
 }

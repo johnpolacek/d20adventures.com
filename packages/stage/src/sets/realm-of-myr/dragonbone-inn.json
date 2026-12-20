@@ -6,13 +6,24 @@
   "locationId": "dragonbone-inn",
   "title": "The Dragonbone Inn",
   "seed": 5150,
-  "ambience": ["hearth", "crowd"],
+  "ambience": [
+    "hearth",
+    "crowd"
+  ],
   "atmosphere": {
     "sun": {
-      "direction": [-0.75, 0.12, 0.65],
+      "direction": [
+        -0.75,
+        0.12,
+        0.65
+      ],
       "color": "#ff9a6a",
       "intensity": 0.5,
-      "target": [0, 0, 0],
+      "target": [
+        0,
+        0,
+        0
+      ],
       "distance": 200,
       "shadow": {
         "left": -14,
@@ -57,15 +68,33 @@
   },
   "rooms": [
     {
-      "box": [-7, -0.5, -5, 7, 3.6, 5],
+      "box": [
+        -7,
+        -0.5,
+        -5,
+        7,
+        3.6,
+        5
+      ],
       "ambient": 0.05,
       "fill": 0.6,
       "exposure": 1.1,
-      "probe": { "intensity": 1.15, "reflections": true },
+      "probe": {
+        "intensity": 1.15,
+        "reflections": true
+      },
       "spots": [
         {
-          "at": [-5.12, 0.35, -0.98],
-          "target": [-6.02, 0.85, -0.32],
+          "at": [
+            -5.12,
+            0.35,
+            -0.98
+          ],
+          "target": [
+            -6.02,
+            0.85,
+            -0.32
+          ],
           "color": "#ffb870",
           "intensity": 24,
           "distance": 4.5,
@@ -77,8 +106,16 @@
           "map": "soft"
         },
         {
-          "at": [0.74, 2.36, 1.68],
-          "target": [0.1, 0, 1.2],
+          "at": [
+            0.74,
+            2.36,
+            1.68
+          ],
+          "target": [
+            0.1,
+            0,
+            1.2
+          ],
           "color": "#ffd09a",
           "intensity": 23,
           "shadowIntensity": 0.56,
@@ -90,8 +127,16 @@
           "shadowSize": 1024
         },
         {
-          "at": [6.42, 1.81, 4.12],
-          "target": [7, 1.58, 4.51],
+          "at": [
+            6.42,
+            1.81,
+            4.12
+          ],
+          "target": [
+            7,
+            1.58,
+            4.51
+          ],
           "color": "#ffad54",
           "intensity": 13,
           "distance": 2.3,
@@ -102,28 +147,103 @@
         }
       ],
       "lights": [
-        { "at": [-2.73, 2.22, 1.12], "color": "#ffd2a3", "intensity": 17, "distance": 6.4, "decay": 1.6 },
-        { "at": [3.68, 1.86, 0.28], "color": "#ffdaad", "intensity": 10, "distance": 3.15, "decay": 1.7 },
-        { "at": [1.45, 1.91, -3.08], "color": "#ffc588", "intensity": 15, "distance": 5.4, "decay": 1.7 },
-        { "at": [5.29, 1.48, 3.08], "color": "#ffd8a4", "intensity": 7.4, "distance": 3.92, "decay": 1.65 },
-        { "at": [-5.84, 0.4, -0.45], "color": "#ff9138", "intensity": 8, "distance": 2.75, "decay": 1.55 },
-        { "at": [-5.4, 1.53, -3.85], "color": "#ffbd76", "intensity": 5, "distance": 3.65, "decay": 1.6 }
+        {
+          "at": [
+            -2.73,
+            2.22,
+            1.12
+          ],
+          "color": "#ffd2a3",
+          "intensity": 17,
+          "distance": 6.4,
+          "decay": 1.6
+        },
+        {
+          "at": [
+            3.68,
+            1.86,
+            0.28
+          ],
+          "color": "#ffdaad",
+          "intensity": 10,
+          "distance": 3.15,
+          "decay": 1.7
+        },
+        {
+          "at": [
+            1.45,
+            1.91,
+            -3.08
+          ],
+          "color": "#ffc588",
+          "intensity": 15,
+          "distance": 5.4,
+          "decay": 1.7
+        },
+        {
+          "at": [
+            5.29,
+            1.48,
+            3.08
+          ],
+          "color": "#ffd8a4",
+          "intensity": 7.4,
+          "distance": 3.92,
+          "decay": 1.65
+        },
+        {
+          "at": [
+            -5.84,
+            0.4,
+            -0.45
+          ],
+          "color": "#ff9138",
+          "intensity": 8,
+          "distance": 2.75,
+          "decay": 1.55
+        },
+        {
+          "at": [
+            -5.4,
+            1.53,
+            -3.85
+          ],
+          "color": "#ffbd76",
+          "intensity": 5,
+          "distance": 3.65,
+          "decay": 1.6
+        }
       ]
     },
     {
-      "box": [2.8, -0.5, -8.6, 7, 3, -5.3],
+      "box": [
+        2.8,
+        -0.5,
+        -8.6,
+        7,
+        3,
+        -5.3
+      ],
       "ambient": 0.16,
       "fill": 2.2,
       "exposure": 1.15,
       "lights": [
         {
-          "at": [5, 1.3, -7],
+          "at": [
+            5,
+            1.3,
+            -7
+          ],
           "color": "#ffbc78",
           "intensity": 20,
           "distance": 5
         },
         {
-          "at": [3.6, 2.2, -5.9],
+          "at": [
+            3.6,
+            2.2,
+            -5.9
+          ],
           "color": "#ffb070",
           "intensity": 3,
           "distance": 4
@@ -134,8 +254,16 @@
   "camera": {
     "near": 0.1,
     "far": 300,
-    "min": [-6.85, 0.4, -8.45],
-    "max": [6.85, 3.35, 4.85],
+    "min": [
+      -6.85,
+      0.4,
+      -8.45
+    ],
+    "max": [
+      6.85,
+      3.35,
+      4.85
+    ],
     "maxDistance": 12
   },
   "materials": {
@@ -145,7 +273,10 @@
       "b": "#b08d6c",
       "c": "#8a7c70",
       "mortar": "#5d4636",
-      "block": [1.1, 0.8],
+      "block": [
+        1.1,
+        0.8
+      ],
       "stones": 0.36,
       "joint": 0.03,
       "relief": 0.045,
@@ -159,7 +290,10 @@
       "a": "#6a4a30",
       "b": "#7c5a3a",
       "c": "#5f4a3a",
-      "plank": [0.105, 1.4],
+      "plank": [
+        0.105,
+        1.4
+      ],
       "relief": 0.05,
       "variance": 0.45,
       "seed": 4.4
@@ -179,7 +313,10 @@
     "pottery": {
       "type": "image",
       "map": "/stage/textures/plaster-lime.jpg",
-      "size": [0.3, 0.3],
+      "size": [
+        0.3,
+        0.3
+      ],
       "tint": "#4e3020",
       "roughness": 0.8,
       "normal": "/stage/textures/plaster-lime-normal.jpg",
@@ -190,7 +327,10 @@
       "a": "#8a6a48",
       "b": "#9c7a52",
       "c": "#7a6a58",
-      "plank": [0.2, 1.2],
+      "plank": [
+        0.2,
+        1.2
+      ],
       "relief": 0.045,
       "variance": 0.4,
       "seed": 2.6
@@ -200,7 +340,10 @@
       "a": "#4a3526",
       "b": "#5a4230",
       "c": "#403830",
-      "plank": [0, 40],
+      "plank": [
+        0,
+        40
+      ],
       "relief": 0.03,
       "seed": 8.8
     },
@@ -217,7 +360,10 @@
       "a": "#a88462",
       "b": "#b8966e",
       "c": "#8f8070",
-      "block": [40, 40],
+      "block": [
+        40,
+        40
+      ],
       "grime": 1.3
     },
     "dark": {
@@ -225,7 +371,10 @@
       "a": "#6a4a3a",
       "b": "#7f624d",
       "c": "#5a5553",
-      "block": [2.4, 1.2],
+      "block": [
+        2.4,
+        1.2
+      ],
       "grime": 1.3,
       "relief": 0.08
     },
@@ -235,7 +384,10 @@
       "b": "#7a4a38",
       "c": "#4f4a48",
       "mortar": "#2c2320",
-      "block": [0.55, 0.34],
+      "block": [
+        0.55,
+        0.34
+      ],
       "joint": 0.035,
       "relief": 0.07,
       "grime": 0.7
@@ -255,7 +407,10 @@
     "innStone": {
       "type": "image",
       "map": "/stage/textures/stone-field.jpg",
-      "size": [0.8, 0.8],
+      "size": [
+        0.8,
+        0.8
+      ],
       "tint": "#9c8c7e",
       "roughness": 0.92,
       "normal": "/stage/textures/stone-field-normal.jpg",
@@ -265,7 +420,10 @@
     "innFlag": {
       "type": "image",
       "map": "/stage/textures/stone-field.jpg",
-      "size": [1.2, 1.2],
+      "size": [
+        1.2,
+        1.2
+      ],
       "tint": "#3e3833",
       "roughness": 0.95,
       "normal": "/stage/textures/stone-field-normal.jpg",
@@ -275,7 +433,10 @@
     "innMortar": {
       "type": "image",
       "map": "/stage/textures/plaster-lime.jpg",
-      "size": [1, 1],
+      "size": [
+        1,
+        1
+      ],
       "tint": "#4a4038",
       "roughness": 1,
       "normal": "/stage/textures/plaster-lime-normal.jpg",
@@ -284,7 +445,10 @@
     "innMantel": {
       "type": "image",
       "map": "/stage/textures/wood-hewn.jpg",
-      "size": [0.6, 1.4],
+      "size": [
+        0.6,
+        1.4
+      ],
       "tint": "#9a7658",
       "roughness": 0.85,
       "normal": "/stage/textures/wood-hewn-normal.jpg",
@@ -294,7 +458,10 @@
     "innBark": {
       "type": "image",
       "map": "/stage/textures/bark-oak.jpg",
-      "size": [0.5, 0.5],
+      "size": [
+        0.5,
+        0.5
+      ],
       "tint": "#9a8270",
       "roughness": 0.95,
       "normal": "/stage/textures/bark-oak-normal.jpg",
@@ -304,7 +471,10 @@
     "innEnd": {
       "type": "image",
       "map": "/stage/textures/wood-hewn.jpg",
-      "size": [0.3, 0.3],
+      "size": [
+        0.3,
+        0.3
+      ],
       "tint": "#c09468",
       "roughness": 0.9,
       "shade": true
@@ -312,7 +482,10 @@
     "jugDark": {
       "type": "image",
       "map": "/stage/textures/plaster-lime.jpg",
-      "size": [0.3, 0.3],
+      "size": [
+        0.3,
+        0.3
+      ],
       "tint": "#22150e",
       "roughness": 0.9,
       "normal": "/stage/textures/plaster-lime-normal.jpg",
@@ -321,14 +494,20 @@
     "settle": {
       "type": "image",
       "map": "/stage/textures/veneer-oak.jpg",
-      "size": [0.8, 0.8],
+      "size": [
+        0.8,
+        0.8
+      ],
       "tint": "#4a3424",
       "roughness": 0.42
     },
     "innShield": {
       "type": "image",
       "map": "/stage/textures/wood-hewn.jpg",
-      "size": [0.5, 0.9],
+      "size": [
+        0.5,
+        0.9
+      ],
       "tint": "#8a6448",
       "roughness": 0.85,
       "normal": "/stage/textures/wood-hewn-normal.jpg",
@@ -338,7 +517,10 @@
     "innSoot": {
       "type": "image",
       "map": "/stage/textures/stone-field.jpg",
-      "size": [0.6, 0.6],
+      "size": [
+        0.6,
+        0.6
+      ],
       "tint": "#1c1612",
       "roughness": 1,
       "normal": "/stage/textures/stone-field-normal.jpg",
@@ -354,8 +536,14 @@
       "type": "painted",
       "map": "/stage/textures/door-oak.jpg",
       "tint": "#d0b498",
-      "plank": [0.2, 2.4],
-      "size": [0.6, 1.8],
+      "plank": [
+        0.2,
+        2.4
+      ],
+      "size": [
+        0.6,
+        1.8
+      ],
       "relief": 0.1,
       "grime": 0.9
     },
@@ -369,7 +557,10 @@
     "innAsh": {
       "type": "image",
       "map": "/stage/textures/stone-field.jpg",
-      "size": [0.4, 0.4],
+      "size": [
+        0.4,
+        0.4
+      ],
       "tint": "#4a4440",
       "roughness": 1,
       "shade": true
@@ -377,7 +568,10 @@
     "innBone": {
       "type": "image",
       "map": "/stage/textures/stone-field.jpg",
-      "size": [0.35, 0.35],
+      "size": [
+        0.35,
+        0.35
+      ],
       "tint": "#ecdcbc",
       "roughness": 0.75,
       "normal": "/stage/textures/stone-field-normal.jpg",
@@ -393,8 +587,14 @@
       "type": "painted",
       "map": "/stage/textures/floor-worn.jpg",
       "tint": "#8c7e76",
-      "plank": [0.26, 3.2],
-      "size": [0.6, 1.8],
+      "plank": [
+        0.26,
+        3.2
+      ],
+      "size": [
+        0.6,
+        1.8
+      ],
       "relief": 0.03,
       "grime": 1.3,
       "nails": 0,
@@ -406,8 +606,14 @@
       "type": "painted",
       "map": "/stage/textures/timber-hold.jpg",
       "tint": "#574540",
-      "plank": [0, 40],
-      "size": [0.7, 2.2],
+      "plank": [
+        0,
+        40
+      ],
+      "size": [
+        0.7,
+        2.2
+      ],
       "relief": 0.1,
       "grime": 1.6,
       "variance": 0.25
@@ -416,8 +622,14 @@
       "type": "painted",
       "map": "/stage/textures/timber-hold.jpg",
       "tint": "#3e3028",
-      "plank": [0.2, 40],
-      "size": [0.7, 2.2],
+      "plank": [
+        0.2,
+        40
+      ],
+      "size": [
+        0.7,
+        2.2
+      ],
       "relief": 0.1,
       "grime": 1.5
     },
@@ -430,7 +642,10 @@
     "oak": {
       "type": "image",
       "map": "/stage/textures/wood-dark-planks.jpg",
-      "size": [3, 3],
+      "size": [
+        3,
+        3
+      ],
       "tint": "#d8ac84",
       "roughness": 0.7,
       "normal": "/stage/textures/wood-dark-planks-normal.jpg",
@@ -439,7 +654,10 @@
     "oakDark": {
       "type": "image",
       "map": "/stage/textures/wood-dark-planks.jpg",
-      "size": [3, 3],
+      "size": [
+        3,
+        3
+      ],
       "tint": "#a8805e",
       "roughness": 0.8,
       "normal": "/stage/textures/wood-dark-planks-normal.jpg",
@@ -448,7 +666,10 @@
     "panel": {
       "type": "image",
       "map": "/stage/textures/wood-dark-planks.jpg",
-      "size": [2, 2],
+      "size": [
+        2,
+        2
+      ],
       "tint": "#a07c5e",
       "roughness": 0.85,
       "normal": "/stage/textures/wood-dark-planks-normal.jpg",
@@ -458,8 +679,14 @@
       "type": "painted",
       "map": "/stage/textures/timber-hold.jpg",
       "tint": "#dcb88e",
-      "plank": [0.26, 40],
-      "size": [0.7, 2.2],
+      "plank": [
+        0.26,
+        40
+      ],
+      "size": [
+        0.7,
+        2.2
+      ],
       "relief": 0.08,
       "grime": 0.9,
       "variance": 0.35
@@ -468,15 +695,24 @@
       "type": "painted",
       "map": "/stage/textures/door-oak.jpg",
       "tint": "#ffffff",
-      "plank": [0, 12],
-      "size": [0.6, 1.8],
+      "plank": [
+        0,
+        12
+      ],
+      "size": [
+        0.6,
+        1.8
+      ],
       "relief": 0.14,
       "grime": 0.6
     },
     "plaster": {
       "type": "image",
       "map": "/stage/textures/plaster-lime.jpg",
-      "size": [3, 3],
+      "size": [
+        3,
+        3
+      ],
       "tint": "#6c6256",
       "roughness": 0.95,
       "normal": "/stage/textures/plaster-lime-normal.jpg",
@@ -551,7 +787,10 @@
     "settleWorn": {
       "type": "image",
       "map": "/stage/textures/wood-hewn.jpg",
-      "size": [0.9, 1.4],
+      "size": [
+        0.9,
+        1.4
+      ],
       "tint": "#9a6236",
       "roughness": 0.8,
       "normal": "/stage/textures/wood-hewn-normal.jpg",
@@ -565,7 +804,10 @@
     "innCauldron": {
       "type": "image",
       "map": "/stage/textures/plaster-lime.jpg",
-      "size": [2.5, 2.5],
+      "size": [
+        2.5,
+        2.5
+      ],
       "tint": "#1e1b19",
       "roughness": 0.95,
       "metalness": 1
@@ -656,27 +898,56 @@
   "objects": [
     {
       "type": "box",
-      "at": [0, -0.12, 6],
-      "size": [90, 0.1, 80],
+      "at": [
+        0,
+        -0.12,
+        6
+      ],
+      "size": [
+        90,
+        0.1,
+        80
+      ],
       "material": "ground"
     },
     {
       "type": "box",
-      "at": [0, -0.1, 0],
-      "size": [14.6, 0.1, 10.6],
+      "at": [
+        0,
+        -0.1,
+        0
+      ],
+      "size": [
+        14.6,
+        0.1,
+        10.6
+      ],
       "material": "floor"
     },
     {
       "type": "box",
-      "at": [4.9, -0.1, -6.95],
-      "size": [4.8, 0.1, 3.6],
+      "at": [
+        4.9,
+        -0.1,
+        -6.95
+      ],
+      "size": [
+        4.8,
+        0.1,
+        3.6
+      ],
       "material": "floor"
     },
     {
       "type": "wall",
       "glazing": "leaded",
-      "materials": { "quarry": "glassDeep" },
-      "at": [0, 5.15],
+      "materials": {
+        "quarry": "glassDeep"
+      },
+      "at": [
+        0,
+        5.15
+      ],
       "yaw": -180,
       "length": 14.6,
       "height": 3.5,
@@ -705,7 +976,10 @@
           "height": 1.3,
           "sill": 0.95,
           "kind": "window",
-          "panes": [2, 4]
+          "panes": [
+            2,
+            4
+          ]
         },
         {
           "at": 2.4,
@@ -713,7 +987,10 @@
           "height": 1.3,
           "sill": 0.95,
           "kind": "window",
-          "panes": [2, 4]
+          "panes": [
+            2,
+            4
+          ]
         },
         {
           "at": -3.2,
@@ -721,7 +998,10 @@
           "height": 1.3,
           "sill": 0.95,
           "kind": "window",
-          "panes": [2, 4]
+          "panes": [
+            2,
+            4
+          ]
         },
         {
           "at": -5.6,
@@ -729,13 +1009,19 @@
           "height": 1.3,
           "sill": 0.95,
           "kind": "window",
-          "panes": [2, 4]
+          "panes": [
+            2,
+            4
+          ]
         }
       ]
     },
     {
       "type": "wall",
-      "at": [0, -5.15],
+      "at": [
+        0,
+        -5.15
+      ],
       "yaw": 0,
       "length": 14.6,
       "height": 3.5,
@@ -767,8 +1053,13 @@
     {
       "type": "wall",
       "glazing": "leaded",
-      "materials": { "quarry": "glassDeep" },
-      "at": [7.15, 0],
+      "materials": {
+        "quarry": "glassDeep"
+      },
+      "at": [
+        7.15,
+        0
+      ],
       "yaw": -90,
       "length": 10,
       "height": 3.5,
@@ -786,15 +1077,23 @@
           "height": 1.2,
           "sill": 1,
           "kind": "window",
-          "panes": [2, 3]
+          "panes": [
+            2,
+            3
+          ]
         }
       ]
     },
     {
       "type": "wall",
       "glazing": "leaded",
-      "materials": { "quarry": "glassDeep" },
-      "at": [-7.15, 0],
+      "materials": {
+        "quarry": "glassDeep"
+      },
+      "at": [
+        -7.15,
+        0
+      ],
       "yaw": 90,
       "length": 10,
       "height": 3.5,
@@ -812,13 +1111,19 @@
           "height": 1.2,
           "sill": 1,
           "kind": "window",
-          "panes": [2, 3]
+          "panes": [
+            2,
+            3
+          ]
         }
       ]
     },
     {
       "type": "wall",
-      "at": [4.9, -8.75],
+      "at": [
+        4.9,
+        -8.75
+      ],
       "yaw": 0,
       "length": 4.8,
       "height": 2.9,
@@ -830,7 +1135,10 @@
     },
     {
       "type": "wall",
-      "at": [7.15, -6.95],
+      "at": [
+        7.15,
+        -6.95
+      ],
       "yaw": -90,
       "length": 3.3,
       "height": 2.9,
@@ -842,7 +1150,10 @@
     },
     {
       "type": "wall",
-      "at": [2.65, -6.95],
+      "at": [
+        2.65,
+        -6.95
+      ],
       "yaw": 90,
       "length": 3.3,
       "height": 2.9,
@@ -854,169 +1165,388 @@
     },
     {
       "type": "box",
-      "at": [-3.95, 0, -5.9],
-      "size": [1.4, 2.4, 1.2],
+      "at": [
+        -3.95,
+        0,
+        -5.9
+      ],
+      "size": [
+        1.4,
+        2.4,
+        1.2
+      ],
       "material": "void"
     },
     {
       "type": "box",
-      "at": [-0.73, 3.5, 0],
-      "size": [13.15, 0.12, 10.6],
+      "at": [
+        -0.73,
+        3.5,
+        0
+      ],
+      "size": [
+        13.15,
+        0.12,
+        10.6
+      ],
       "material": "ceiling"
     },
     {
       "type": "box",
-      "at": [6.57, 3.5, 2.05],
-      "size": [1.45, 0.12, 6.5],
+      "at": [
+        6.57,
+        3.5,
+        2.05
+      ],
+      "size": [
+        1.45,
+        0.12,
+        6.5
+      ],
       "material": "ceiling"
     },
     {
       "type": "box",
-      "at": [7.15, 3.5, -3.25],
-      "size": [0.3, 0.12, 4.1],
+      "at": [
+        7.15,
+        3.5,
+        -3.25
+      ],
+      "size": [
+        0.3,
+        0.12,
+        4.1
+      ],
       "material": "ceiling"
     },
     {
       "type": "box",
-      "at": [6.43, 3.5, -5.15],
-      "size": [1.15, 0.12, 0.3],
+      "at": [
+        6.43,
+        3.5,
+        -5.15
+      ],
+      "size": [
+        1.15,
+        0.12,
+        0.3
+      ],
       "material": "ceiling"
     },
     {
       "type": "box",
-      "at": [5.85, 3.5, -3.1],
-      "size": [0.1, 1.6, 3.9],
+      "at": [
+        5.85,
+        3.5,
+        -3.1
+      ],
+      "size": [
+        0.1,
+        1.6,
+        3.9
+      ],
       "material": "void"
     },
     {
       "type": "box",
-      "at": [7.02, 3.5, -3.1],
-      "size": [0.1, 1.6, 3.9],
+      "at": [
+        7.02,
+        3.5,
+        -3.1
+      ],
+      "size": [
+        0.1,
+        1.6,
+        3.9
+      ],
       "material": "void"
     },
     {
       "type": "box",
-      "at": [6.43, 3.5, -1.17],
-      "size": [1.2, 1.6, 0.1],
+      "at": [
+        6.43,
+        3.5,
+        -1.17
+      ],
+      "size": [
+        1.2,
+        1.6,
+        0.1
+      ],
       "material": "void"
     },
     {
       "type": "box",
-      "at": [6.43, 3.5, -5.03],
-      "size": [1.2, 1.6, 0.1],
+      "at": [
+        6.43,
+        3.5,
+        -5.03
+      ],
+      "size": [
+        1.2,
+        1.6,
+        0.1
+      ],
       "material": "void"
     },
     {
       "type": "box",
-      "at": [6.43, 5.1, -3.1],
-      "size": [1.3, 0.1, 4],
+      "at": [
+        6.43,
+        5.1,
+        -3.1
+      ],
+      "size": [
+        1.3,
+        0.1,
+        4
+      ],
       "material": "void"
     },
     {
       "type": "box",
-      "at": [-6, 3.2, 0],
-      "size": [0.28, 0.3, 10],
+      "at": [
+        -6,
+        3.2,
+        0
+      ],
+      "size": [
+        0.28,
+        0.3,
+        10
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [-4.3, 3.2, 0],
-      "size": [0.28, 0.3, 10],
+      "at": [
+        -4.3,
+        3.2,
+        0
+      ],
+      "size": [
+        0.28,
+        0.3,
+        10
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [-2.6, 3.2, 0],
-      "size": [0.28, 0.3, 10],
+      "at": [
+        -2.6,
+        3.2,
+        0
+      ],
+      "size": [
+        0.28,
+        0.3,
+        10
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [-0.9, 3.2, 0],
-      "size": [0.28, 0.3, 10],
+      "at": [
+        -0.9,
+        3.2,
+        0
+      ],
+      "size": [
+        0.28,
+        0.3,
+        10
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [0.8, 3.2, 0],
-      "size": [0.28, 0.3, 10],
+      "at": [
+        0.8,
+        3.2,
+        0
+      ],
+      "size": [
+        0.28,
+        0.3,
+        10
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [2.5, 3.2, 0],
-      "size": [0.28, 0.3, 10],
+      "at": [
+        2.5,
+        3.2,
+        0
+      ],
+      "size": [
+        0.28,
+        0.3,
+        10
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [4.2, 3.2, 0],
-      "size": [0.28, 0.3, 10],
+      "at": [
+        4.2,
+        3.2,
+        0
+      ],
+      "size": [
+        0.28,
+        0.3,
+        10
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [5.85, 3.2, 1.9],
-      "size": [0.28, 0.3, 6.2],
+      "at": [
+        5.85,
+        3.2,
+        1.9
+      ],
+      "size": [
+        0.28,
+        0.3,
+        6.2
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [-0.05, 3.36, -3.2],
-      "size": [11.8, 0.14, 0.12],
+      "at": [
+        -0.05,
+        3.36,
+        -3.2
+      ],
+      "size": [
+        11.8,
+        0.14,
+        0.12
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [-0.05, 3.36, -1.4],
-      "size": [11.8, 0.14, 0.12],
+      "at": [
+        -0.05,
+        3.36,
+        -1.4
+      ],
+      "size": [
+        11.8,
+        0.14,
+        0.12
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [-0.05, 3.36, 0.4],
-      "size": [11.8, 0.14, 0.12],
+      "at": [
+        -0.05,
+        3.36,
+        0.4
+      ],
+      "size": [
+        11.8,
+        0.14,
+        0.12
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [-0.05, 3.36, 2.2],
-      "size": [11.8, 0.14, 0.12],
+      "at": [
+        -0.05,
+        3.36,
+        2.2
+      ],
+      "size": [
+        11.8,
+        0.14,
+        0.12
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [-0.05, 3.36, 4],
-      "size": [11.8, 0.14, 0.12],
+      "at": [
+        -0.05,
+        3.36,
+        4
+      ],
+      "size": [
+        11.8,
+        0.14,
+        0.12
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [4.9, 2.9, -6.95],
-      "size": [4.8, 0.12, 3.6],
+      "at": [
+        4.9,
+        2.9,
+        -6.95
+      ],
+      "size": [
+        4.8,
+        0.12,
+        3.6
+      ],
       "material": "ceiling"
     },
     {
       "type": "box",
-      "at": [3.6, 2.6799999999999997, -6.95],
-      "size": [0.22, 0.22, 3.3],
+      "at": [
+        3.6,
+        2.6799999999999997,
+        -6.95
+      ],
+      "size": [
+        0.22,
+        0.22,
+        3.3
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [4.9, 2.6799999999999997, -6.95],
-      "size": [0.22, 0.22, 3.3],
+      "at": [
+        4.9,
+        2.6799999999999997,
+        -6.95
+      ],
+      "size": [
+        0.22,
+        0.22,
+        3.3
+      ],
       "material": "timber"
     },
     {
       "type": "box",
-      "at": [6.2, 2.6799999999999997, -6.95],
-      "size": [0.22, 0.22, 3.3],
+      "at": [
+        6.2,
+        2.6799999999999997,
+        -6.95
+      ],
+      "size": [
+        0.22,
+        0.22,
+        3.3
+      ],
       "material": "timber"
     },
     {
       "type": "house",
-      "at": [-10.5, 19.6],
+      "at": [
+        -10.5,
+        19.6
+      ],
       "yaw": 180,
       "w": 8.5,
       "d": 6,
@@ -1024,7 +1554,10 @@
     },
     {
       "type": "house",
-      "at": [-1.5, 20],
+      "at": [
+        -1.5,
+        20
+      ],
       "yaw": 180,
       "w": 8,
       "d": 6,
@@ -1032,7 +1565,10 @@
     },
     {
       "type": "house",
-      "at": [7.5, 19.5],
+      "at": [
+        7.5,
+        19.5
+      ],
       "yaw": 180,
       "w": 8.5,
       "d": 6,
@@ -1040,7 +1576,10 @@
     },
     {
       "type": "house",
-      "at": [16.5, 19.8],
+      "at": [
+        16.5,
+        19.8
+      ],
       "yaw": 180,
       "w": 8,
       "d": 6,
@@ -1048,7 +1587,10 @@
     },
     {
       "type": "house",
-      "at": [-15.5, 1],
+      "at": [
+        -15.5,
+        1
+      ],
       "yaw": 90,
       "w": 8,
       "d": 6,
@@ -1056,7 +1598,10 @@
     },
     {
       "type": "house",
-      "at": [15.5, 0],
+      "at": [
+        15.5,
+        0
+      ],
       "yaw": -90,
       "w": 8,
       "d": 6,
@@ -1065,33 +1610,53 @@
     {
       "type": "innHearth",
       "id": "hearth",
-      "at": [-6.1, -0.5],
+      "at": [
+        -6.1,
+        -0.5
+      ],
       "yaw": 90,
       "width": 3,
       "depth": 0.9,
       "height": 3.5,
       "fire": "blaze",
       "wood": "right",
-      "materials": { "pot": "innCauldron" }
+      "materials": {
+        "pot": "innCauldron"
+      }
     },
     {
       "type": "dragonSkull",
       "id": "dragonbone",
-      "at": [-6.19, 2.36, -0.5],
+      "at": [
+        -6.19,
+        2.36,
+        -0.5
+      ],
       "yaw": 90,
       "length": 1.1,
       "jaw": 18
     },
     {
       "type": "box",
-      "at": [-4.75, 0.005, -0.5],
-      "size": [1.3, 0.02, 1.9],
+      "at": [
+        -4.75,
+        0.005,
+        -0.5
+      ],
+      "size": [
+        1.3,
+        0.02,
+        1.9
+      ],
       "material": "rug"
     },
     {
       "type": "bar",
       "id": "bar",
-      "at": [-0.4, -3],
+      "at": [
+        -0.4,
+        -3
+      ],
       "length": 5.8,
       "back": 1.95,
       "gap": "left",
@@ -1103,7 +1668,10 @@
     },
     {
       "type": "stairs",
-      "at": [6.45, 1.4],
+      "at": [
+        6.45,
+        1.4
+      ],
       "width": 1,
       "rise": 3.5,
       "run": 4.8,
@@ -1115,30 +1683,45 @@
     },
     {
       "type": "barrel",
-      "at": [6.5, -2.3],
+      "at": [
+        6.5,
+        -2.3
+      ],
       "r": 0.32,
       "h": 0.9
     },
     {
       "type": "barrel",
-      "at": [6.45, -1.55],
+      "at": [
+        6.45,
+        -1.55
+      ],
       "r": 0.3,
       "h": 0.85
     },
     {
       "type": "crate",
-      "at": [6.45, -0.75],
+      "at": [
+        6.45,
+        -0.75
+      ],
       "yaw": 6,
       "size": 0.6
     },
     {
       "type": "sack",
-      "at": [6.4, 0],
+      "at": [
+        6.4,
+        0
+      ],
       "size": 0.55
     },
     {
       "type": "table",
-      "at": [-2.6, 0.4],
+      "at": [
+        -2.6,
+        0.4
+      ],
       "length": 2.4,
       "width": 0.85,
       "setting": 8,
@@ -1151,7 +1734,10 @@
     },
     {
       "type": "stool",
-      "at": [-3.4, 1.15],
+      "at": [
+        -3.4,
+        1.15
+      ],
       "materials": {
         "top": "oak",
         "seat": "oakDark"
@@ -1159,7 +1745,10 @@
     },
     {
       "type": "stool",
-      "at": [-2.2, 1.12],
+      "at": [
+        -2.2,
+        1.12
+      ],
       "materials": {
         "top": "oak",
         "seat": "oakDark"
@@ -1167,7 +1756,10 @@
     },
     {
       "type": "stool",
-      "at": [-3.2, -0.4],
+      "at": [
+        -3.2,
+        -0.4
+      ],
       "materials": {
         "top": "oak",
         "seat": "oakDark"
@@ -1175,7 +1767,10 @@
     },
     {
       "type": "table",
-      "at": [0.8, 1.8],
+      "at": [
+        0.8,
+        1.8
+      ],
       "kind": "round",
       "radius": 0.55,
       "setting": 5,
@@ -1186,7 +1781,10 @@
     },
     {
       "type": "stool",
-      "at": [0.05, 1.45],
+      "at": [
+        0.05,
+        1.45
+      ],
       "materials": {
         "top": "oak",
         "seat": "oakDark"
@@ -1194,7 +1792,10 @@
     },
     {
       "type": "stool",
-      "at": [0.55, 0.95],
+      "at": [
+        0.55,
+        0.95
+      ],
       "materials": {
         "top": "oak",
         "seat": "oakDark"
@@ -1202,7 +1803,10 @@
     },
     {
       "type": "table",
-      "at": [-2.6, 3.4],
+      "at": [
+        -2.6,
+        3.4
+      ],
       "kind": "round",
       "radius": 0.5,
       "setting": 4,
@@ -1214,7 +1818,10 @@
     },
     {
       "type": "stool",
-      "at": [-2.6, 4.2],
+      "at": [
+        -2.6,
+        4.2
+      ],
       "materials": {
         "top": "oak",
         "seat": "oakDark"
@@ -1222,7 +1829,10 @@
     },
     {
       "type": "stool",
-      "at": [-3.35, 3.9],
+      "at": [
+        -3.35,
+        3.9
+      ],
       "materials": {
         "top": "oak",
         "seat": "oakDark"
@@ -1231,7 +1841,10 @@
     {
       "type": "table",
       "id": "corner",
-      "at": [5.4, 3.3],
+      "at": [
+        5.4,
+        3.3
+      ],
       "length": 1.6,
       "width": 0.8,
       "setting": 6,
@@ -1244,7 +1857,10 @@
     {
       "type": "bench",
       "style": "slatted",
-      "at": [5.4, 4.6],
+      "at": [
+        5.4,
+        4.6
+      ],
       "yaw": 180,
       "length": 1.7,
       "back": 1.35,
@@ -1258,7 +1874,10 @@
     {
       "type": "bench",
       "style": "slatted",
-      "at": [6.55, 3.1],
+      "at": [
+        6.55,
+        3.1
+      ],
       "yaw": -90,
       "length": 1.5,
       "back": 1.35,
@@ -1271,7 +1890,10 @@
     },
     {
       "type": "table",
-      "at": [-5.4, -4],
+      "at": [
+        -5.4,
+        -4
+      ],
       "length": 1.1,
       "width": 0.7,
       "setting": 2,
@@ -1283,26 +1905,40 @@
     },
     {
       "type": "barrel",
-      "at": [-1.2, -1.6],
+      "at": [
+        -1.2,
+        -1.6
+      ],
       "r": 0.32,
       "h": 1
     },
     {
       "type": "cylinder",
-      "at": [-1.2, 1, -1.6],
+      "at": [
+        -1.2,
+        1,
+        -1.6
+      ],
       "radius": 0.42,
       "height": 0.05,
       "material": "oak"
     },
     {
       "type": "barrel",
-      "at": [3.4, -1.4],
+      "at": [
+        3.4,
+        -1.4
+      ],
       "r": 0.32,
       "h": 1
     },
     {
       "type": "cylinder",
-      "at": [3.4, 1, -1.4],
+      "at": [
+        3.4,
+        1,
+        -1.4
+      ],
       "radius": 0.42,
       "height": 0.05,
       "material": "oak"
@@ -1311,26 +1947,49 @@
       "type": "chandelier",
       "style": "forged",
       "halo": true,
-      "at": [-2.6, 3.2, 0.4],
+      "at": [
+        -2.6,
+        3.2,
+        0.4
+      ],
       "radius": 0.55,
       "candles": 8,
       "drop": 0.75,
-      "materials": { "timber": "wheelWood", "iron": "innIron", "flame": "candleFlameHot", "halo": "candleHalo", "candle": "candleWax" }
+      "materials": {
+        "timber": "wheelWood",
+        "iron": "innIron",
+        "flame": "candleFlameHot",
+        "halo": "candleHalo",
+        "candle": "candleWax"
+      }
     },
     {
       "type": "chandelier",
       "style": "forged",
       "halo": true,
-      "at": [0.8, 3.2, 1.8],
+      "at": [
+        0.8,
+        3.2,
+        1.8
+      ],
       "radius": 0.5,
       "candles": 7,
       "drop": 0.75,
-      "materials": { "timber": "wheelWood", "iron": "innIron", "flame": "candleFlameHot", "halo": "candleHalo", "candle": "candleWax" }
+      "materials": {
+        "timber": "wheelWood",
+        "iron": "innIron",
+        "flame": "candleFlameHot",
+        "halo": "candleHalo",
+        "candle": "candleWax"
+      }
     },
     {
       "type": "table",
       "id": "backroom",
-      "at": [5, -7],
+      "at": [
+        5,
+        -7
+      ],
       "length": 1.8,
       "width": 0.9,
       "setting": 2,
@@ -1341,7 +2000,10 @@
     },
     {
       "type": "chair",
-      "at": [4.3, -6.3],
+      "at": [
+        4.3,
+        -6.3
+      ],
       "yaw": 170,
       "materials": {
         "seat": "oakDark"
@@ -1349,7 +2011,10 @@
     },
     {
       "type": "chair",
-      "at": [5.6, -6.25],
+      "at": [
+        5.6,
+        -6.25
+      ],
       "yaw": 196,
       "materials": {
         "seat": "oak"
@@ -1357,7 +2022,10 @@
     },
     {
       "type": "chair",
-      "at": [4.5, -7.75],
+      "at": [
+        4.5,
+        -7.75
+      ],
       "yaw": 8,
       "materials": {
         "seat": "timber"
@@ -1365,7 +2033,10 @@
     },
     {
       "type": "stool",
-      "at": [5.7, -7.7],
+      "at": [
+        5.7,
+        -7.7
+      ],
       "materials": {
         "top": "oak",
         "seat": "oakDark"
@@ -1373,7 +2044,10 @@
     },
     {
       "type": "chair",
-      "at": [6.25, -7],
+      "at": [
+        6.25,
+        -7
+      ],
       "yaw": -100,
       "materials": {
         "seat": "oakDark"
@@ -1381,273 +2055,516 @@
     },
     {
       "type": "crate",
-      "at": [3.3, -8.1],
+      "at": [
+        3.3,
+        -8.1
+      ],
       "yaw": 10,
       "size": 0.7
     },
     {
       "type": "crate",
-      "at": [3.35, 0.7, -8.1],
+      "at": [
+        3.35,
+        0.7,
+        -8.1
+      ],
       "yaw": -6,
       "size": 0.5
     },
     {
       "type": "barrel",
-      "at": [6.6, -8.15],
+      "at": [
+        6.6,
+        -8.15
+      ],
       "r": 0.3,
       "h": 0.85
     },
     {
       "type": "sack",
-      "at": [3.2, -7.2],
+      "at": [
+        3.2,
+        -7.2
+      ],
       "size": 0.6
     },
     {
       "type": "box",
-      "at": [6.95, 1.2, -6.4],
-      "size": [0.3, 0.04, 1.6],
+      "at": [
+        6.95,
+        1.2,
+        -6.4
+      ],
+      "size": [
+        0.3,
+        0.04,
+        1.6
+      ],
       "material": "oak"
     },
     {
       "type": "box",
-      "at": [6.95, 1.75, -6.4],
-      "size": [0.3, 0.04, 1.6],
+      "at": [
+        6.95,
+        1.75,
+        -6.4
+      ],
+      "size": [
+        0.3,
+        0.04,
+        1.6
+      ],
       "material": "oak"
     },
     {
       "type": "cylinder",
-      "at": [6.95, 1.75, 4.2],
+      "at": [
+        6.95,
+        1.75,
+        4.2
+      ],
       "radius": 0.075,
       "height": 0.05,
       "material": "brass"
     },
     {
       "type": "cylinder",
-      "at": [6.95, 1.8, 4.2],
+      "at": [
+        6.95,
+        1.8,
+        4.2
+      ],
       "radius": 0.06,
       "height": 0.2,
       "material": "lampGlass"
     },
     {
       "type": "flame",
-      "at": [6.95, 1.84, 4.2],
+      "at": [
+        6.95,
+        1.84,
+        4.2
+      ],
       "size": 0.06,
       "glow": 0.32,
-      "materials": { "flame": "candleFlameHot" }
+      "materials": {
+        "flame": "candleFlameHot"
+      }
     },
     {
       "type": "beam",
-      "from": [7, 1.8, 4.25],
-      "to": [7, 2, 4.25],
+      "from": [
+        7,
+        1.8,
+        4.25
+      ],
+      "to": [
+        7,
+        2,
+        4.25
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "beam",
-      "from": [6.9, 1.8, 4.25],
-      "to": [6.9, 2, 4.25],
+      "from": [
+        6.9,
+        1.8,
+        4.25
+      ],
+      "to": [
+        6.9,
+        2,
+        4.25
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "beam",
-      "from": [6.9, 1.8, 4.15],
-      "to": [6.9, 2, 4.15],
+      "from": [
+        6.9,
+        1.8,
+        4.15
+      ],
+      "to": [
+        6.9,
+        2,
+        4.15
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "beam",
-      "from": [7, 1.8, 4.15],
-      "to": [7, 2, 4.15],
+      "from": [
+        7,
+        1.8,
+        4.15
+      ],
+      "to": [
+        7,
+        2,
+        4.15
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "cylinder",
-      "at": [6.95, 2, 4.2],
-      "radius": [0.085, 0.03],
+      "at": [
+        6.95,
+        2,
+        4.2
+      ],
+      "radius": [
+        0.085,
+        0.03
+      ],
       "height": 0.08,
       "material": "brass"
     },
     {
       "type": "torus",
-      "at": [6.95, 2.11, 4.2],
+      "at": [
+        6.95,
+        2.11,
+        4.2
+      ],
       "radius": 0.035,
       "tube": 0.01,
       "material": "iron"
     },
     {
       "type": "cylinder",
-      "at": [-0.4, 2.3, -3.15],
+      "at": [
+        -0.4,
+        2.3,
+        -3.15
+      ],
       "radius": 0.075,
       "height": 0.05,
       "material": "brass"
     },
     {
       "type": "cylinder",
-      "at": [-0.4, 2.3499999999999996, -3.15],
+      "at": [
+        -0.4,
+        2.3499999999999996,
+        -3.15
+      ],
       "radius": 0.06,
       "height": 0.2,
       "material": "lamp"
     },
     {
       "type": "beam",
-      "from": [-0.35, 2.3499999999999996, -3.1],
-      "to": [-0.35, 2.55, -3.1],
+      "from": [
+        -0.35,
+        2.3499999999999996,
+        -3.1
+      ],
+      "to": [
+        -0.35,
+        2.55,
+        -3.1
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "beam",
-      "from": [-0.45, 2.3499999999999996, -3.1],
-      "to": [-0.45, 2.55, -3.1],
+      "from": [
+        -0.45,
+        2.3499999999999996,
+        -3.1
+      ],
+      "to": [
+        -0.45,
+        2.55,
+        -3.1
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "beam",
-      "from": [-0.45, 2.3499999999999996, -3.2],
-      "to": [-0.45, 2.55, -3.2],
+      "from": [
+        -0.45,
+        2.3499999999999996,
+        -3.2
+      ],
+      "to": [
+        -0.45,
+        2.55,
+        -3.2
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "beam",
-      "from": [-0.35, 2.3499999999999996, -3.2],
-      "to": [-0.35, 2.55, -3.2],
+      "from": [
+        -0.35,
+        2.3499999999999996,
+        -3.2
+      ],
+      "to": [
+        -0.35,
+        2.55,
+        -3.2
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "cylinder",
-      "at": [-0.4, 2.55, -3.15],
-      "radius": [0.085, 0.03],
+      "at": [
+        -0.4,
+        2.55,
+        -3.15
+      ],
+      "radius": [
+        0.085,
+        0.03
+      ],
       "height": 0.08,
       "material": "brass"
     },
     {
       "type": "torus",
-      "at": [-0.4, 2.6599999999999997, -3.15],
+      "at": [
+        -0.4,
+        2.6599999999999997,
+        -3.15
+      ],
       "radius": 0.035,
       "tube": 0.01,
       "material": "iron"
     },
     {
       "type": "cylinder",
-      "at": [2.2, 2.3, -3.15],
+      "at": [
+        2.2,
+        2.3,
+        -3.15
+      ],
       "radius": 0.075,
       "height": 0.05,
       "material": "brass"
     },
     {
       "type": "cylinder",
-      "at": [2.2, 2.3499999999999996, -3.15],
+      "at": [
+        2.2,
+        2.3499999999999996,
+        -3.15
+      ],
       "radius": 0.06,
       "height": 0.2,
       "material": "lamp"
     },
     {
       "type": "beam",
-      "from": [2.25, 2.3499999999999996, -3.1],
-      "to": [2.25, 2.55, -3.1],
+      "from": [
+        2.25,
+        2.3499999999999996,
+        -3.1
+      ],
+      "to": [
+        2.25,
+        2.55,
+        -3.1
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "beam",
-      "from": [2.15, 2.3499999999999996, -3.1],
-      "to": [2.15, 2.55, -3.1],
+      "from": [
+        2.15,
+        2.3499999999999996,
+        -3.1
+      ],
+      "to": [
+        2.15,
+        2.55,
+        -3.1
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "beam",
-      "from": [2.15, 2.3499999999999996, -3.2],
-      "to": [2.15, 2.55, -3.2],
+      "from": [
+        2.15,
+        2.3499999999999996,
+        -3.2
+      ],
+      "to": [
+        2.15,
+        2.55,
+        -3.2
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "beam",
-      "from": [2.25, 2.3499999999999996, -3.2],
-      "to": [2.25, 2.55, -3.2],
+      "from": [
+        2.25,
+        2.3499999999999996,
+        -3.2
+      ],
+      "to": [
+        2.25,
+        2.55,
+        -3.2
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "cylinder",
-      "at": [2.2, 2.55, -3.15],
-      "radius": [0.085, 0.03],
+      "at": [
+        2.2,
+        2.55,
+        -3.15
+      ],
+      "radius": [
+        0.085,
+        0.03
+      ],
       "height": 0.08,
       "material": "brass"
     },
     {
       "type": "torus",
-      "at": [2.2, 2.6599999999999997, -3.15],
+      "at": [
+        2.2,
+        2.6599999999999997,
+        -3.15
+      ],
       "radius": 0.035,
       "tube": 0.01,
       "material": "iron"
     },
     {
       "type": "cylinder",
-      "at": [5, 0.76, -7],
+      "at": [
+        5,
+        0.76,
+        -7
+      ],
       "radius": 0.075,
       "height": 0.05,
       "material": "brass"
     },
     {
       "type": "cylinder",
-      "at": [5, 0.81, -7],
+      "at": [
+        5,
+        0.81,
+        -7
+      ],
       "radius": 0.06,
       "height": 0.2,
       "material": "lamp"
     },
     {
       "type": "beam",
-      "from": [5.05, 0.81, -6.95],
-      "to": [5.05, 1.01, -6.95],
+      "from": [
+        5.05,
+        0.81,
+        -6.95
+      ],
+      "to": [
+        5.05,
+        1.01,
+        -6.95
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "beam",
-      "from": [4.95, 0.81, -6.95],
-      "to": [4.95, 1.01, -6.95],
+      "from": [
+        4.95,
+        0.81,
+        -6.95
+      ],
+      "to": [
+        4.95,
+        1.01,
+        -6.95
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "beam",
-      "from": [4.95, 0.81, -7.05],
-      "to": [4.95, 1.01, -7.05],
+      "from": [
+        4.95,
+        0.81,
+        -7.05
+      ],
+      "to": [
+        4.95,
+        1.01,
+        -7.05
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "beam",
-      "from": [5.05, 0.81, -7.05],
-      "to": [5.05, 1.01, -7.05],
+      "from": [
+        5.05,
+        0.81,
+        -7.05
+      ],
+      "to": [
+        5.05,
+        1.01,
+        -7.05
+      ],
       "radius": 0.01,
       "material": "iron"
     },
     {
       "type": "cylinder",
-      "at": [5, 1.01, -7],
-      "radius": [0.085, 0.03],
+      "at": [
+        5,
+        1.01,
+        -7
+      ],
+      "radius": [
+        0.085,
+        0.03
+      ],
       "height": 0.08,
       "material": "brass"
     },
     {
       "type": "torus",
-      "at": [5, 1.12, -7],
+      "at": [
+        5,
+        1.12,
+        -7
+      ],
       "radius": 0.035,
       "tube": 0.01,
       "material": "iron"
     },
     {
       "type": "cylinder",
-      "at": [3.2, 2, -4.97],
+      "at": [
+        3.2,
+        2,
+        -4.97
+      ],
       "radius": 0.38,
       "height": 0.05,
       "pitch": 90,
@@ -1655,7 +2572,11 @@
     },
     {
       "type": "cylinder",
-      "at": [3.2, 2, -4.93],
+      "at": [
+        3.2,
+        2,
+        -4.93
+      ],
       "radius": 0.09,
       "height": 0.05,
       "pitch": 90,
@@ -1663,7 +2584,11 @@
     },
     {
       "type": "cylinder",
-      "at": [-6.97, 1.85, 2.6],
+      "at": [
+        -6.97,
+        1.85,
+        2.6
+      ],
       "radius": 0.36,
       "height": 0.05,
       "roll": 90,
@@ -1671,7 +2596,11 @@
     },
     {
       "type": "cylinder",
-      "at": [-6.93, 1.85, 2.6],
+      "at": [
+        -6.93,
+        1.85,
+        2.6
+      ],
       "radius": 0.08,
       "height": 0.05,
       "roll": 90,
@@ -1679,42 +2608,183 @@
     },
     {
       "type": "box",
-      "at": [-6.85, 1.62, -3.6],
-      "size": [0.28, 0.04, 1.6],
+      "at": [
+        -6.85,
+        1.62,
+        -3.6
+      ],
+      "size": [
+        0.28,
+        0.04,
+        1.6
+      ],
       "material": "oak"
     },
     {
       "type": "lathe",
-      "at": [-6.85, 1.64, -4.25],
-      "profile": [[0, 0], [0.05, 0], [0.06, 0.12], [0.03, 0.15], [0.03, 0.2]],
+      "at": [
+        -6.85,
+        1.64,
+        -4.25
+      ],
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0.05,
+          0
+        ],
+        [
+          0.06,
+          0.12
+        ],
+        [
+          0.03,
+          0.15
+        ],
+        [
+          0.03,
+          0.2
+        ]
+      ],
       "segments": 14,
       "material": "pewter"
     },
     {
       "type": "lathe",
-      "at": [-6.85, 1.64, -3.95],
-      "profile": [[0, 0], [0.06, 0], [0.09, 0.1], [0.07, 0.2], [0.035, 0.24], [0.04, 0.26]],
+      "at": [
+        -6.85,
+        1.64,
+        -3.95
+      ],
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0.06,
+          0
+        ],
+        [
+          0.09,
+          0.1
+        ],
+        [
+          0.07,
+          0.2
+        ],
+        [
+          0.035,
+          0.24
+        ],
+        [
+          0.04,
+          0.26
+        ]
+      ],
       "segments": 14,
       "material": "pottery"
     },
     {
       "type": "lathe",
-      "at": [-6.85, 1.64, -3.6],
-      "profile": [[0, 0], [0.05, 0], [0.06, 0.12], [0.03, 0.15], [0.03, 0.2]],
+      "at": [
+        -6.85,
+        1.64,
+        -3.6
+      ],
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0.05,
+          0
+        ],
+        [
+          0.06,
+          0.12
+        ],
+        [
+          0.03,
+          0.15
+        ],
+        [
+          0.03,
+          0.2
+        ]
+      ],
       "segments": 14,
       "material": "pewter"
     },
     {
       "type": "lathe",
-      "at": [-6.85, 1.64, -3.25],
-      "profile": [[0, 0], [0.06, 0], [0.09, 0.1], [0.07, 0.2], [0.035, 0.24], [0.04, 0.26]],
+      "at": [
+        -6.85,
+        1.64,
+        -3.25
+      ],
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0.06,
+          0
+        ],
+        [
+          0.09,
+          0.1
+        ],
+        [
+          0.07,
+          0.2
+        ],
+        [
+          0.035,
+          0.24
+        ],
+        [
+          0.04,
+          0.26
+        ]
+      ],
       "segments": 14,
       "material": "pottery"
     },
     {
       "type": "lathe",
-      "at": [-6.85, 1.64, -2.95],
-      "profile": [[0, 0], [0.05, 0], [0.06, 0.12], [0.03, 0.15], [0.03, 0.2]],
+      "at": [
+        -6.85,
+        1.64,
+        -2.95
+      ],
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0.05,
+          0
+        ],
+        [
+          0.06,
+          0.12
+        ],
+        [
+          0.03,
+          0.15
+        ],
+        [
+          0.03,
+          0.2
+        ]
+      ],
       "segments": 14,
       "material": "pewter"
     }
@@ -1727,47 +2797,74 @@
         "people": [
           {
             "kind": "merchant",
-            "at": [-2.2, -2.4],
+            "at": [
+              -2.2,
+              -2.4
+            ],
             "yaw": 180
           },
           {
             "kind": "traveler",
-            "at": [-1.45, -2.38],
+            "at": [
+              -1.45,
+              -2.38
+            ],
             "yaw": 165
           },
           {
             "kind": "soldier",
-            "at": [1.4, -2.42],
+            "at": [
+              1.4,
+              -2.42
+            ],
             "yaw": 200
           },
           {
             "kind": "woman",
-            "at": [-1.7, -1.2],
+            "at": [
+              -1.7,
+              -1.2
+            ],
             "yaw": 128
           },
           {
             "kind": "traveler",
-            "at": [-0.7, -1.15],
+            "at": [
+              -0.7,
+              -1.15
+            ],
             "yaw": -132
           },
           {
             "kind": "merchant",
-            "at": [-4.3, 1.6],
+            "at": [
+              -4.3,
+              1.6
+            ],
             "yaw": -40
           },
           {
             "kind": "woman",
-            "at": [-3.95, 2.45],
+            "at": [
+              -3.95,
+              2.45
+            ],
             "yaw": -96
           },
           {
             "kind": "traveler",
-            "at": [2.2, 0.6],
+            "at": [
+              2.2,
+              0.6
+            ],
             "yaw": 60
           },
           {
             "kind": "pilgrim",
-            "at": [-4.9, -2.3],
+            "at": [
+              -4.9,
+              -2.3
+            ],
             "yaw": 150
           }
         ]
@@ -1776,106 +2873,214 @@
   },
   "marks": {
     "hearth": {
-      "at": [-4.8, 1.3],
+      "at": [
+        -4.8,
+        1.3
+      ],
       "label": "the hearth"
     },
     "bar": {
-      "at": [-0.4, -2.45],
+      "at": [
+        -0.4,
+        -2.45
+      ],
       "label": "the bar"
     },
     "cornerTable": {
-      "at": [4.3, 2.5],
+      "at": [
+        4.3,
+        2.5
+      ],
       "label": "the corner table"
     },
     "frontDoor": {
-      "at": [0.6, 4.1],
+      "at": [
+        0.6,
+        4.1
+      ],
       "label": "the front door"
     },
     "street": {
-      "at": [0.6, 6.5],
+      "at": [
+        0.6,
+        6.5
+      ],
       "label": "the street outside the inn"
     },
     "stairs": {
-      "at": [6.1, 2.1],
+      "at": [
+        6.1,
+        2.1
+      ],
       "label": "the foot of the stairs"
     },
     "backroomDoor": {
-      "at": [4.1, -4.35],
+      "at": [
+        4.1,
+        -4.35
+      ],
       "label": "the backroom doorway"
     },
     "backroom": {
-      "at": [5, -6],
+      "at": [
+        5,
+        -6
+      ],
       "label": "the backroom"
     },
     "kitchen": {
-      "at": [-3.95, -4.35],
+      "at": [
+        -3.95,
+        -4.35
+      ],
       "label": "the kitchen doorway"
     },
     "bard": {
-      "at": [-4.6, 2.1],
+      "at": [
+        -4.6,
+        2.1
+      ],
       "label": "the bard by the fire"
     },
     "darkCorner": {
-      "at": [-4.6, -3.2],
+      "at": [
+        -4.6,
+        -3.2
+      ],
       "label": "the dark corner"
     },
     "window": {
-      "at": [-2.4, 4.4],
+      "at": [
+        -2.4,
+        4.4
+      ],
       "label": "the street windows"
     }
   },
   "shots": {
     "room": {
-      "position": [4.6, 1.95, 3.9],
-      "target": [-4, 1.25, -1.6],
+      "position": [
+        4.6,
+        1.95,
+        3.9
+      ],
+      "target": [
+        -4,
+        1.25,
+        -1.6
+      ],
       "fov": 58,
       "label": "The common room"
     },
     "hearth": {
-      "position": [-2.6, 1.55, 1.6],
-      "target": [-6.4, 1.85, -0.6],
+      "position": [
+        -2.6,
+        1.55,
+        1.6
+      ],
+      "target": [
+        -6.4,
+        1.85,
+        -0.6
+      ],
       "fov": 52,
       "label": "The hearth"
     },
     "skull": {
-      "position": [-3.9, 2.15, 0.9],
-      "target": [-6.1, 2.45, -0.5],
+      "position": [
+        -3.9,
+        2.15,
+        0.9
+      ],
+      "target": [
+        -6.1,
+        2.45,
+        -0.5
+      ],
       "fov": 44,
       "label": "The dragon's skull"
     },
     "bar": {
-      "position": [0.9, 1.65, 0.6],
-      "target": [-0.6, 1.3, -4.4],
+      "position": [
+        0.9,
+        1.65,
+        0.6
+      ],
+      "target": [
+        -0.6,
+        1.3,
+        -4.4
+      ],
       "fov": 54,
       "label": "The bar"
     },
     "table": {
-      "position": [3, 1.75, 0.8],
-      "target": [5.6, 1, 3.6],
+      "position": [
+        3,
+        1.75,
+        0.8
+      ],
+      "target": [
+        5.6,
+        1,
+        3.6
+      ],
       "fov": 52,
       "label": "The corner table"
     },
     "door": {
-      "position": [-1.6, 1.7, -0.6],
-      "target": [0.6, 1.3, 5],
+      "position": [
+        -1.6,
+        1.7,
+        -0.6
+      ],
+      "target": [
+        0.6,
+        1.3,
+        5
+      ],
       "fov": 52,
       "label": "The front door"
     },
     "stairs": {
-      "position": [2.4, 1.6, 3.6],
-      "target": [6.4, 2, -1.6],
+      "position": [
+        2.4,
+        1.6,
+        3.6
+      ],
+      "target": [
+        6.4,
+        2,
+        -1.6
+      ],
       "fov": 56,
       "label": "The stairs"
     },
     "backroom": {
-      "position": [3.25, 1.6, -5.65],
-      "target": [6.2, 0.8, -8.1],
+      "position": [
+        3.25,
+        1.6,
+        -5.65
+      ],
+      "target": [
+        6.2,
+        0.8,
+        -8.1
+      ],
       "fov": 62,
       "label": "The backroom"
     },
     "darkCorner": {
-      "position": [-2.9, 1.55, -1.6],
-      "target": [-5.8, 0.9, -4.2],
+      "position": [
+        -2.9,
+        1.55,
+        -1.6
+      ],
+      "target": [
+        -5.8,
+        0.9,
+        -4.2
+      ],
       "fov": 52,
       "label": "The dark corner"
     }
@@ -1886,160 +3091,284 @@
     "crowd": "realm-of-myr-photoreal",
     "points": {
       "room": {
-        "position": [4.6, 1.95, 3.9],
+        "position": [
+          4.6,
+          1.95,
+          3.9
+        ],
         "label": "The common room",
         "paintings": [
           {
             "map": "/stage/paintings/dragonbone-inn/room.webp",
-            "quaternion": [-0.030021, 0.47994, 0.016436, 0.876634],
+            "quaternion": [
+              -0.030021,
+              0.47994,
+              0.016436,
+              0.876634
+            ],
             "fov": 66,
             "aspect": 1.5
           }
         ]
       },
       "backroom": {
-        "position": [3.25, 1.6, -5.65],
+        "position": [
+          3.25,
+          1.6,
+          -5.65
+        ],
         "label": "The backroom",
         "paintings": [
           {
             "map": "/stage/paintings/dragonbone-inn/backroom.webp",
-            "quaternion": [-0.092926, -0.422666, -0.043619, 0.900453],
+            "quaternion": [
+              -0.092926,
+              -0.422666,
+              -0.043619,
+              0.900453
+            ],
             "fov": 70,
             "aspect": 1.5
           }
         ]
       },
       "front": {
-        "position": [0, 1.7, 4.2],
+        "position": [
+          0,
+          1.7,
+          4.2
+        ],
         "paintings": [
           {
             "map": "/stage/paintings/dragonbone-inn/front.webp",
-            "quaternion": [-0.047638, 0.047857, 0.002285, 0.997715],
+            "quaternion": [
+              -0.047638,
+              0.047857,
+              0.002285,
+              0.997715
+            ],
             "fov": 72,
             "aspect": 1.5
           },
           {
             "map": "/stage/paintings/dragonbone-inn/front-2.webp",
-            "quaternion": [-0.067231, 0.57561, 0.047567, 0.813566],
+            "quaternion": [
+              -0.067231,
+              0.57561,
+              0.047567,
+              0.813566
+            ],
             "fov": 64,
             "aspect": 1.5
           },
           {
             "map": "/stage/paintings/dragonbone-inn/front-3.webp",
-            "quaternion": [-0.038362, -0.574381, -0.026962, 0.817244],
+            "quaternion": [
+              -0.038362,
+              -0.574381,
+              -0.026962,
+              0.817244
+            ],
             "fov": 64,
             "aspect": 1.5
           }
         ]
       },
       "door": {
-        "position": [-1.6, 1.7, -0.6],
+        "position": [
+          -1.6,
+          1.7,
+          -0.6
+        ],
         "label": "The front door",
         "paintings": [
           {
             "map": "/stage/paintings/dragonbone-inn/door.webp",
-            "quaternion": [0.006175, 0.981994, 0.032607, -0.185973],
+            "quaternion": [
+              0.006175,
+              0.981994,
+              0.032607,
+              -0.185973
+            ],
             "fov": 64,
             "aspect": 1.5
           }
         ]
       },
       "table": {
-        "position": [2.8, 1.75, 1],
+        "position": [
+          2.8,
+          1.75,
+          1
+        ],
         "label": "The corner table",
         "paintings": [
           {
             "map": "/stage/paintings/dragonbone-inn/table.webp",
-            "quaternion": [0.036857, 0.926842, 0.0945, -0.361491],
+            "quaternion": [
+              0.036857,
+              0.926842,
+              0.0945,
+              -0.361491
+            ],
             "fov": 72,
             "aspect": 1.5
           },
           {
             "map": "/stage/paintings/dragonbone-inn/table-2.webp",
-            "quaternion": [-0.032412, -0.798462, -0.043161, 0.59962],
+            "quaternion": [
+              -0.032412,
+              -0.798462,
+              -0.043161,
+              0.59962
+            ],
             "fov": 66,
             "aspect": 1.5
           }
         ]
       },
       "stairs": {
-        "position": [2.4, 1.6, 3.6],
+        "position": [
+          2.4,
+          1.6,
+          3.6
+        ],
         "label": "The stairs",
         "paintings": [
           {
             "map": "/stage/paintings/dragonbone-inn/stairs.webp",
-            "quaternion": [0.028822, -0.321857, 0.009803, 0.946299],
+            "quaternion": [
+              0.028822,
+              -0.321857,
+              0.009803,
+              0.946299
+            ],
             "fov": 64,
             "aspect": 1.5
           },
           {
             "map": "/stage/paintings/dragonbone-inn/stairs-2.webp",
-            "quaternion": [-0.032294, -0.109059, -0.003545, 0.993504],
+            "quaternion": [
+              -0.032294,
+              -0.109059,
+              -0.003545,
+              0.993504
+            ],
             "fov": 60,
             "aspect": 1.5
           }
         ]
       },
       "corner": {
-        "position": [5.38, 1.72, 4.72],
+        "position": [
+          5.38,
+          1.72,
+          4.72
+        ],
         "paintings": [
           {
             "map": "/stage/paintings/dragonbone-inn/corner.webp",
-            "quaternion": [-0.052113, 0.068055, 0.00356, 0.996313],
+            "quaternion": [
+              -0.052113,
+              0.068055,
+              0.00356,
+              0.996313
+            ],
             "fov": 70,
             "aspect": 1.5
           }
         ]
       },
       "bar": {
-        "position": [0.9, 1.65, 0.6],
+        "position": [
+          0.9,
+          1.65,
+          0.6
+        ],
         "label": "The bar",
         "paintings": [
           {
             "map": "/stage/paintings/dragonbone-inn/bar.webp",
-            "quaternion": [-0.033113, 0.145132, 0.00486, 0.988846],
+            "quaternion": [
+              -0.033113,
+              0.145132,
+              0.00486,
+              0.988846
+            ],
             "fov": 62,
             "aspect": 1.5
           }
         ]
       },
       "hearth": {
-        "position": [-2.6, 1.55, 1.6],
+        "position": [
+          -2.6,
+          1.55,
+          1.6
+        ],
         "label": "The hearth",
         "paintings": [
           {
             "map": "/stage/paintings/dragonbone-inn/hearth.webp",
-            "quaternion": [0.029543, 0.499191, -0.017033, 0.865821],
+            "quaternion": [
+              0.029543,
+              0.499191,
+              -0.017033,
+              0.865821
+            ],
             "fov": 60,
             "aspect": 1.5
           },
           {
             "map": "/stage/paintings/dragonbone-inn/hearth-2.webp",
-            "quaternion": [-0.017976, 0.799641, 0.023968, 0.599731],
+            "quaternion": [
+              -0.017976,
+              0.799641,
+              0.023968,
+              0.599731
+            ],
             "fov": 60,
             "aspect": 1.5
           }
         ]
       },
       "skull": {
-        "position": [-3.9, 2.15, 0.9],
+        "position": [
+          -3.9,
+          2.15,
+          0.9
+        ],
         "label": "The dragon's skull",
         "paintings": [
           {
             "map": "/stage/paintings/dragonbone-inn/skull.webp",
-            "quaternion": [0.050176, 0.48042, -0.027544, 0.875169],
+            "quaternion": [
+              0.050176,
+              0.48042,
+              -0.027544,
+              0.875169
+            ],
             "fov": 52,
             "aspect": 1.5
           }
         ]
       },
       "darkCorner": {
-        "position": [-2.9, 1.55, -1.6],
+        "position": [
+          -2.9,
+          1.55,
+          -1.6
+        ],
         "label": "The dark corner",
         "paintings": [
           {
             "map": "/stage/paintings/dragonbone-inn/dark-corner.webp",
-            "quaternion": [-0.075411, 0.406317, 0.033672, 0.909992],
+            "quaternion": [
+              -0.075411,
+              0.406317,
+              0.033672,
+              0.909992
+            ],
             "fov": 62,
             "aspect": 1.5
           }
@@ -2048,7 +3377,59 @@
     }
   },
   "life": {
-    "embers": {"count": 64, "sources": [[-6.24, 0.32, -0.5]], "span": 1.18, "height": 1.12, "color": "#ff9b43"},
-    "smoke": {"count": 18, "sources": [[-6.24, 0.32, -0.5]], "span": 1.12, "height": 1.35, "opacity": 0.125}
+    "embers": {
+      "count": 64,
+      "sources": [
+        [
+          -6.24,
+          0.32,
+          -0.5
+        ]
+      ],
+      "span": 1.18,
+      "height": 1.12,
+      "color": "#ff9b43"
+    },
+    "smoke": {
+      "count": 18,
+      "sources": [
+        [
+          -6.24,
+          0.32,
+          -0.5
+        ]
+      ],
+      "span": 1.12,
+      "height": 1.35,
+      "opacity": 0.125
+    }
+  },
+  "traversal": {
+    "levels": [
+      {
+        "id": "upper-landing",
+        "label": "Upper Inn Landing",
+        "elevation": 3.5,
+        "polygon": [
+          {
+            "x": 4.8,
+            "z": -4.6
+          },
+          {
+            "x": 7.8,
+            "z": -4.6
+          },
+          {
+            "x": 7.8,
+            "z": -2
+          },
+          {
+            "x": 4.8,
+            "z": -2
+          }
+        ],
+        "dropEdge": true
+      }
+    ]
   }
 }

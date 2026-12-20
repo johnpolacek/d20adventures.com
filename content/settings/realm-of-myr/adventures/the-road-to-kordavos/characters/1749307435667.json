@@ -46,8 +46,7 @@
     "Halfling Nimbleness: Can move through the space of any creature that is of a size larger than him.",
     "Lucky: When he rolls a 1 on an attack roll, ability check, or saving throw, he can reroll the die and must use the new roll.",
     "Brave: Has advantage on saving throws against being frightened.",
-    "Sneak Attack: Deals extra damage when he has advantage on an attack roll or when an enemy is within 5 feet of an ally who isn't incapacitated.",
-    "Cunning Action: Can take a bonus action on each of his turns in combat to take the Dash, Disengage, or Hide action."
+    "Sneak Attack: Deals extra damage when he has advantage on an attack roll or when an enemy is within 5 feet of an ally who isn't incapacitated."
   ],
   "type": "pc",
   "attributes": {

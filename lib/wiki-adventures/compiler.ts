@@ -5,6 +5,7 @@ import { merchantDefSchema, merchantProblems } from "@d20/gm-core/sheet/merchant
 import { isToolId } from "@d20/gm-core/sheet/tools"
 import { SIDES } from "@d20/gm-core/sheet/sides"
 import { lightingSchema } from "@d20/gm-core/sheet/sight"
+import { encounterTraversalRuleSchema } from "@d20/gm-core/sheet/traversal-types"
 import { isStatBlock } from "@d20/gm-core/sheet/stat-block"
 import {
   encounterLeaveEffectSchema,
@@ -170,6 +171,8 @@ const commonFrontmatterSchema = z.object({
   puzzles: z.array(z.unknown()).optional(),
   props: z.array(z.unknown()).optional(),
   pockets: z.array(z.unknown()).optional(),
+  // Authored environmental traversal rules & overrides (windows, ropes, crawlspaces, ledges, guard-blocked doors).
+  traversal: z.array(z.unknown()).optional(),
   // Deterministic world-state mutations, allowlists, condition-gated variants, and per-transition rules.
   onEnter: worldStateEffectsSchema.optional(),
   onLeave: z.array(encounterLeaveEffectSchema).optional(),
@@ -360,6 +363,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.puzzles?.length ? { puzzles: frontmatter.puzzles.flatMap((entry) => puzzleDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.props?.length ? { props: frontmatter.props.flatMap((entry) => propDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.pockets?.length ? { pockets: frontmatter.pockets.flatMap((entry) => pocketItemDefSchema.safeParse(entry).data ?? []) } : {}),
+      ...(frontmatter.traversal?.length ? { traversal: frontmatter.traversal.flatMap((entry) => encounterTraversalRuleSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.onEnter ? { onEnter: frontmatter.onEnter } : {}),
       ...(frontmatter.onLeave?.length ? { onLeave: frontmatter.onLeave } : {}),
       ...(frontmatter.settableFlags?.length ? { settableFlags: frontmatter.settableFlags } : {}),
@@ -628,6 +632,38 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
           sourceId: encounter.id,
           sourceType: "encounter",
           message: `Pocket ${typeof (entry as { id?: unknown })?.id === "string" ? `"${(entry as { id: string }).id}"` : "entry"}: ${problem}.`,
+          aiFixable: false,
+        })
+    }
+    const traversalIds = new Set<string>()
+    const knownFlags = new Set(Object.keys(adventure?.worldFlags ?? {}))
+    const authoredTraversal = Array.isArray(file.frontmatter.traversal) ? (file.frontmatter.traversal as unknown[]) : []
+    for (const entry of authoredTraversal) {
+      const read = encounterTraversalRuleSchema.safeParse(entry)
+      const problems: string[] = read.success
+        ? [
+            ...(read.data.id && traversalIds.has(read.data.id) ? [`duplicate traversal rule id "${read.data.id}"`] : []),
+            ...(!read.data.linkId && !read.data.matchKind && (!read.data.from || !read.data.to || !read.data.kind)
+              ? [`new traversal rule must specify "from", "to", and "kind" (or target an existing link via "linkId" or "matchKind")`]
+              : []),
+            ...(read.data.lockId && !lockIds.has(read.data.lockId) ? [`references unknown lockId "${read.data.lockId}"`] : []),
+            ...(read.data.propId && !propIds.has(read.data.propId) ? [`references unknown propId "${read.data.propId}"`] : []),
+            ...(read.data.secretId && !secretIds.has(read.data.secretId) ? [`references unknown secretId "${read.data.secretId}"`] : []),
+            ...(read.data.flag && knownFlags.size > 0 && !knownFlags.has(read.data.flag) ? [`references undeclared worldFlag "${read.data.flag}"`] : []),
+            ...(read.data.absentWhenFlag && knownFlags.size > 0 && !knownFlags.has(read.data.absentWhenFlag)
+              ? [`references undeclared worldFlag "${read.data.absentWhenFlag}"`]
+              : []),
+          ]
+        : [read.error.issues.map((i) => `${i.path.join(".") || "traversal"} ${i.message}`).join(", ")]
+      if (read.success && read.data.id) traversalIds.add(read.data.id)
+      for (const problem of problems)
+        findings.push({
+          code: "traversal.invalid",
+          severity: "error",
+          sourcePath: encounter.sourcePath,
+          sourceId: encounter.id,
+          sourceType: "encounter",
+          message: `Traversal ${typeof (entry as { id?: unknown; linkId?: unknown })?.id === "string" ? `"${(entry as { id: string }).id}"` : typeof (entry as { linkId?: unknown })?.linkId === "string" ? `"${(entry as { linkId: string }).linkId}"` : "entry"}: ${problem}.`,
           aiFixable: false,
         })
     }

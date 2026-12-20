@@ -45,5 +45,50 @@
       "polygon": [{ "x": 11, "z": -18 }, { "x": 19, "z": -18 }, { "x": 19, "z": -15 }, { "x": 11, "z": -15 }],
       "dropEdge": true
     }
+  ],
+  "links": [
+    {
+      "id": "balcony-drop",
+      "label": "Jump or Drop from the Balcony",
+      "kind": "ledge",
+      "from": { "x": 15.6, "z": -15.5, "y": 5.4 },
+      "to": { "x": 16.4, "z": -13.6, "y": 0 },
+      "bidirectional": false,
+      "height": 5.4,
+      "methods": ["drop", "jump", "fly"],
+      "cost": { "kind": "distance" },
+      "state": "open",
+      "animation": "drop",
+      "source": "authored"
+    },
+    {
+      "id": "balcony-rope",
+      "label": "Balcony Hanging Rope",
+      "kind": "rope",
+      "from": { "x": 15.6, "z": -15.5, "y": 5.4 },
+      "to": { "x": 16.4, "z": -13.6, "y": 0 },
+      "height": 5.4,
+      "methods": ["climb"],
+      "cost": { "kind": "climb" },
+      "state": "open",
+      "animation": "climb",
+      "source": "authored",
+      "note": "Knotted rope hung from the upper gallery balustrade down to the garden walk."
+    },
+    {
+      "id": "catacomb-grate",
+      "label": "Garden Drainage Grate to the Catacombs",
+      "kind": "crawlspace",
+      "from": { "x": 22.4, "z": -9.4, "y": 0 },
+      "to": { "x": 23.2, "z": -9.4, "y": -1.8 },
+      "width": 0.9,
+      "clearance": 0.9,
+      "maxSize": "Medium",
+      "methods": ["crawl", "climb"],
+      "cost": { "kind": "crawl" },
+      "state": "closed",
+      "animation": "crawl",
+      "source": "authored"
+    }
   ]
 }

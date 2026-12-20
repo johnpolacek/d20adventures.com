@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path"
 import { createStubLibrary } from "@d20/stage/materials/library"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
-import { type EncounterPlan, encounterPlanSchema, type Point, type SetPlan, type Solid, setPlanSchema } from "@d20/stage/spec/plan"
+import { type EncounterPlan, encounterPlanSchema, type FloorLevel, type LevelConnector, type PlanDrop, type PlanTraversalLink, type Point, type SetPlan, type Solid, setPlanSchema } from "@d20/stage/spec/plan"
 import { resolveCast } from "@d20/stage/spec/resolve"
 import { stagingSpecSchema } from "@d20/stage/spec/staging"
 import { doorways, onFootprint } from "@d20/stage/spec/walk"
@@ -58,6 +58,42 @@ function stringify(v: unknown, indent = "", lead = 0, tail = 0): string {
 
 const bySolid = (a: Solid, b: Solid) => a.kind.localeCompare(b.kind) || a.x - b.x || a.z - b.z || stringify(a).localeCompare(stringify(b))
 
+function extractAnchorLinks(anchors: readonly { tag: string; x: number; y: number; z: number; meta?: { id?: string; label?: string; kind?: string; sill?: number; width?: number; height?: number; state?: "open" | "closed" | "locked"; cover?: "none" | "half" | "three-quarters" | "total" } }[]): PlanTraversalLink[] {
+  const out: PlanTraversalLink[] = []
+  const windows = anchors.filter((a) => a.tag === "window")
+  for (let i = 0; i + 1 < windows.length; i += 2) {
+    const a = windows[i]
+    const b = windows[i + 1]
+    const meta = a.meta ?? b.meta
+    const idx = Math.floor(i / 2) + 1
+    out.push({
+      id: meta?.id ?? `window-${idx}`,
+      label: meta?.label ?? `Window ${idx}`,
+      kind: "window",
+      from: { x: round(a.x), z: round(a.z), ...(Math.abs(a.y) > 0.01 ? { y: round(a.y) } : {}) },
+      to: { x: round(b.x), z: round(b.z), ...(Math.abs(b.y) > 0.01 ? { y: round(b.y) } : {}) },
+      ...(meta?.sill !== undefined ? { height: round(meta.sill) } : {}),
+      ...(meta?.width !== undefined ? { width: round(meta.width) } : {}),
+      ...(meta?.height !== undefined ? { clearance: round(meta.height) } : {}),
+      methods: ["climb", "vault"],
+      cost: { kind: "climb" },
+      state: meta?.state ?? "open",
+      cover: meta?.cover ?? "half",
+      animation: "climb",
+      source: "geometry",
+    })
+  }
+  return out
+}
+
+function mergeById<T extends { id: string }>(base: readonly T[], extra: readonly T[] | undefined): T[] {
+  if (!extra?.length) return [...base]
+  const map = new Map<string, T>()
+  for (const item of base) map.set(item.id, item)
+  for (const item of extra) map.set(item.id, item)
+  return [...map.values()]
+}
+
 function setPlan(raw: unknown, knownSetIds: ReadonlySet<string>) {
   const set = parseSet(raw)
   const built = buildSetGeometry(set, createStubLibrary(set.materials))
@@ -93,7 +129,12 @@ function setPlan(raw: unknown, knownSetIds: ReadonlySet<string>) {
     : [set.camera.min[0], set.camera.min[2], set.camera.max[0], set.camera.max[2]]
   const water = waterRings(built.batch.entries(), set.materials, box).map((ring) => ring.map(([x, z]) => pt(x, z)))
   const hazards = extractSetHazards(set)
-  const { levels, connectors } = extractSetLevels(set)
+  const extracted = extractSetLevels(set)
+  const levels: FloorLevel[] = mergeById(extracted.levels, set.traversal?.levels)
+  const connectors: LevelConnector[] = mergeById(extracted.connectors, set.traversal?.connectors)
+  const links: PlanTraversalLink[] = mergeById(extractAnchorLinks(built.anchors), set.traversal?.links).sort((a, b) => a.id.localeCompare(b.id))
+  const drops: PlanDrop[] = set.traversal?.drops ? [...set.traversal.drops] : []
+  const waterDepth = set.traversal?.waterDepth
   const plan: SetPlan = setPlanSchema.parse({
     id,
     ...(sameAs ? { sameAs } : {}),
@@ -102,9 +143,12 @@ function setPlan(raw: unknown, knownSetIds: ReadonlySet<string>) {
     doors,
     places,
     ...(water.length ? { water } : {}),
+    ...(waterDepth !== undefined ? { waterDepth: round(waterDepth) } : {}),
     ...(hazards.length ? { hazards } : {}),
     ...(levels.length ? { levels } : {}),
     ...(connectors.length ? { connectors } : {}),
+    ...(links.length ? { links } : {}),
+    ...(drops.length ? { drops } : {}),
   })
   // The exact footprints, for the checks below, so rounding cannot move anyone across an edge.
   return { set, plan, footprints: built.footprints }
@@ -152,7 +196,7 @@ async function main() {
       location: scene.location,
       where: scene.where,
       cast: cast.map((c) => ({ id: c.id, name: c.name, ...pt(c.x, c.z), raised: c.y ? round(c.y) : undefined })),
-      party: party.map((c) => ({ id: c.id, ...pt(c.x, c.z) })),
+      party: party.map((c) => ({ id: c.id, ...pt(c.x, c.z), ...(c.y ? { raised: round(c.y) } : {}) })),
       spare: (scene.spare ?? []).map(([x, z]) => pt(x, z)),
     })
     encounterSets.set(encounterId, sp.id)

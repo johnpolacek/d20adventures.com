@@ -164,5 +164,31 @@
       ],
       "dropEdge": true
     }
+  ],
+  "links": [
+    {
+      "id": "east-gallery-stairs",
+      "label": "East Gallery Stair",
+      "kind": "stairs",
+      "from": { "x": 6.6, "z": -2.2, "y": 0 },
+      "to": { "x": 9.1, "z": -2.2, "y": 4.3 },
+      "methods": ["walk"],
+      "cost": { "kind": "distance" },
+      "state": "open",
+      "animation": "walk",
+      "source": "authored"
+    },
+    {
+      "id": "west-gallery-stairs",
+      "label": "West Gallery Stair",
+      "kind": "stairs",
+      "from": { "x": -6.6, "z": -2.2, "y": 0 },
+      "to": { "x": -9.1, "z": -2.2, "y": 4.3 },
+      "methods": ["walk"],
+      "cost": { "kind": "distance" },
+      "state": "open",
+      "animation": "walk",
+      "source": "authored"
+    }
   ]
 }

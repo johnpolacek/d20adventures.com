@@ -69,5 +69,53 @@
     { "id": "sideAlley", "label": "the side alley", "x": 6.5, "z": -6 },
     { "id": "street", "label": "the street", "x": 0, "z": 8 },
     { "id": "westAlley", "label": "the west alley at the crossing", "x": -9, "z": -22 }
+  ],
+  "levels": [
+    {
+      "id": "east-rooftop",
+      "label": "East Alley Rooftop",
+      "elevation": 12,
+      "polygon": [{ "x": 2.8, "z": -18 }, { "x": 8.5, "z": -18 }, { "x": 8.5, "z": -6 }, { "x": 2.8, "z": -6 }],
+      "dropEdge": true
+    },
+    {
+      "id": "west-rooftop",
+      "label": "West Alley Rooftop",
+      "elevation": 12,
+      "polygon": [{ "x": -8.5, "z": -8 }, { "x": -2.8, "z": -8 }, { "x": -2.8, "z": 4 }, { "x": -8.5, "z": 4 }],
+      "dropEdge": true
+    }
+  ],
+  "links": [
+    {
+      "id": "east-roof-drainpipe",
+      "label": "East Alley Drainpipe & Timber Brackets",
+      "kind": "ledge",
+      "from": { "x": 2.2, "z": -12.2, "y": 0 },
+      "to": { "x": 3.5, "z": -12.2, "y": 12 },
+      "height": 12,
+      "methods": ["climb", "fly"],
+      "cost": { "kind": "climb" },
+      "check": { "skill": "athletics", "dc": 13, "onlyWhen": "no-climb-speed" },
+      "onFail": { "stopBefore": true, "prone": true, "note": "Loses handhold on the wet timber brackets." },
+      "state": "open",
+      "animation": "climb",
+      "source": "authored"
+    },
+    {
+      "id": "west-roof-drainpipe",
+      "label": "West Alley Drainpipe & Shutters",
+      "kind": "ledge",
+      "from": { "x": -2.2, "z": -1.4, "y": 0 },
+      "to": { "x": -3.5, "z": -1.4, "y": 12 },
+      "height": 12,
+      "methods": ["climb", "fly"],
+      "cost": { "kind": "climb" },
+      "check": { "skill": "athletics", "dc": 13, "onlyWhen": "no-climb-speed" },
+      "onFail": { "stopBefore": true, "prone": true, "note": "Slips back onto the cobblestones." },
+      "state": "open",
+      "animation": "climb",
+      "source": "authored"
+    }
   ]
 }

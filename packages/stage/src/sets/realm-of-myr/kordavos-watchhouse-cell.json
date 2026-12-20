@@ -11,10 +11,18 @@
   ],
   "atmosphere": {
     "sun": {
-      "direction": [0.2, 1, 0.1],
+      "direction": [
+        0.2,
+        1,
+        0.1
+      ],
       "color": "#2a2620",
       "intensity": 0,
-      "target": [0, 0, -5.5],
+      "target": [
+        0,
+        0,
+        -5.5
+      ],
       "distance": 60,
       "shadow": {
         "left": -20,
@@ -60,8 +68,16 @@
   "camera": {
     "near": 0.05,
     "far": 100,
-    "min": [-3.33, 0.28, -3.72],
-    "max": [3.33, 2.87, 5.18],
+    "min": [
+      -3.33,
+      0.28,
+      -3.72
+    ],
+    "max": [
+      3.33,
+      2.87,
+      5.18
+    ],
     "maxDistance": 10
   },
   "materials": {
@@ -70,7 +86,10 @@
       "a": "#6a4b33",
       "b": "#7e5b3e",
       "c": "#5a4a3c",
-      "plank": [0.19, 1.9],
+      "plank": [
+        0.19,
+        1.9
+      ],
       "relief": 0.045,
       "variance": 0.4,
       "seed": 11.2
@@ -79,7 +98,10 @@
       "type": "image",
       "map": "/stage/textures/rust-coarse.jpg",
       "normal": "/stage/textures/rust-coarse-normal.jpg",
-      "size": [0.62, 0.62],
+      "size": [
+        0.62,
+        0.62
+      ],
       "tint": "#807c7c",
       "roughness": 0.52,
       "metalness": 0.58
@@ -106,7 +128,10 @@
       "a": "#5c3c26",
       "b": "#6e4a30",
       "c": "#4a3222",
-      "plank": [0.11, 0.9],
+      "plank": [
+        0.11,
+        0.9
+      ],
       "relief": 0.05,
       "variance": 0.35,
       "seed": 23.4
@@ -121,7 +146,10 @@
       "type": "cloth",
       "color": "#ffffff",
       "heraldry": "city",
-      "tatters": [3, 0.08],
+      "tatters": [
+        3,
+        0.08
+      ],
       "amp": 0.4
     },
     "void": {
@@ -139,7 +167,10 @@
       "map": "/stage/textures/stone-field.jpg",
       "normal": "/stage/textures/stone-field-normal.jpg",
       "roughnessMap": "/stage/textures/stone-field-arm.jpg",
-      "size": [3.3, 3.3],
+      "size": [
+        3.3,
+        3.3
+      ],
       "tint": "#afb4bc",
       "relief": 1.18,
       "roughness": 0.86,
@@ -151,7 +182,10 @@
       "b": "#706d66",
       "c": "#96938e",
       "mortar": "#383b3b",
-      "block": [0.87, 0.52],
+      "block": [
+        0.87,
+        0.52
+      ],
       "relief": 0.04,
       "joint": 0.024,
       "grime": 0.63,
@@ -166,14 +200,20 @@
       "a": "#868280",
       "b": "#65656a",
       "c": "#807870",
-      "block": [0.57, 0.34],
+      "block": [
+        0.57,
+        0.34
+      ],
       "relief": 0.02,
       "grime": 0.55
     },
     "timber": {
       "type": "painted",
       "map": "/stage/textures/wood-hewn.jpg",
-      "size": [0.45, 2.5],
+      "size": [
+        0.45,
+        2.5
+      ],
       "tint": "#988477",
       "wear": 0.8
     },
@@ -209,83 +249,814 @@
     }
   },
   "objects": [
-    { "type": "box", "material": "ground", "at": [0, -0.2, 0.7], "size": [7.4, 0.2, 9.6] },
-    { "type": "box", "material": "timber", "at": [0, 3.45, 0.7], "size": [7.4, 0.18, 9.6] },
-    { "type": "box", "material": "stone", "at": [-3.75, 0, 0.7], "size": [0.3, 3.45, 9.5], "solid": true },
-    { "type": "box", "material": "granite", "at": [-3.57, 0, 0.7], "size": [0.13, 0.32, 9.4] },
-    { "type": "box", "material": "stone", "at": [3.75, 0, 0.7], "size": [0.3, 3.45, 9.5], "solid": true },
-    { "type": "box", "material": "granite", "at": [3.57, 0, 0.7], "size": [0.13, 0.32, 9.4] },
-    { "type": "box", "material": "stone", "at": [0, 0, -4.15], "size": [7.2, 3.45, 0.3], "solid": true },
-    { "type": "box", "material": "cold", "at": [-2.24, 2.01, -3.99], "size": [1.02, 0.81, 0.02] },
-    { "type": "box", "material": "granite", "at": [-2.83, 1.97, -3.93], "size": [0.16, 0.9, 0.23] },
-    { "type": "box", "material": "granite", "at": [-1.65, 1.97, -3.93], "size": [0.16, 0.9, 0.23] },
-    { "type": "box", "material": "granite", "at": [-2.24, 1.83, -3.9], "size": [1.48, 0.18, 0.23] },
-    { "type": "box", "material": "granite", "at": [-2.24, 2.82, -3.9], "size": [1.48, 0.18, 0.23] },
-    { "type": "box", "material": "iron", "at": [-2.64, 2, -3.93], "size": [0.04, 0.83, 0.05] },
-    { "type": "box", "material": "iron", "at": [-2.44, 2, -3.93], "size": [0.04, 0.83, 0.05] },
-    { "type": "box", "material": "iron", "at": [-2.24, 2, -3.93], "size": [0.04, 0.83, 0.05] },
-    { "type": "box", "material": "iron", "at": [-2.04, 2, -3.93], "size": [0.04, 0.83, 0.05] },
-    { "type": "box", "material": "iron", "at": [-1.84, 2, -3.93], "size": [0.04, 0.83, 0.05] },
-    { "type": "box", "material": "stone", "at": [0, 0, 5.55], "size": [7.2, 3.45, 0.3], "solid": true },
-    { "type": "box", "material": "cold", "at": [1.5, 2.01, 5.39], "size": [1.02, 0.81, 0.02] },
-    { "type": "box", "material": "granite", "at": [0.91, 1.97, 5.33], "size": [0.16, 0.9, 0.23] },
-    { "type": "box", "material": "granite", "at": [2.09, 1.97, 5.33], "size": [0.16, 0.9, 0.23] },
-    { "type": "box", "material": "granite", "at": [1.5, 1.83, 5.3], "size": [1.48, 0.18, 0.23] },
-    { "type": "box", "material": "granite", "at": [1.5, 2.82, 5.3], "size": [1.48, 0.18, 0.23] },
-    { "type": "box", "material": "iron", "at": [1.1, 2, 5.33], "size": [0.04, 0.83, 0.05] },
-    { "type": "box", "material": "iron", "at": [1.3, 2, 5.33], "size": [0.04, 0.83, 0.05] },
-    { "type": "box", "material": "iron", "at": [1.5, 2, 5.33], "size": [0.04, 0.83, 0.05] },
-    { "type": "box", "material": "iron", "at": [1.7, 2, 5.33], "size": [0.04, 0.83, 0.05] },
-    { "type": "box", "material": "iron", "at": [1.9, 2, 5.33], "size": [0.04, 0.83, 0.05] },
-    { "type": "box", "material": "timber", "at": [0, 3.2, -3.02], "size": [7.2, 0.25, 0.21] },
-    { "type": "box", "material": "granite", "at": [-3.46, 0, -3.02], "size": [0.3, 3.2, 0.48] },
-    { "type": "box", "material": "granite", "at": [-3.36, 2.96, -3.02], "size": [0.48, 0.24, 0.57] },
-    { "type": "box", "material": "timber", "at": [-3.07, 2.67, -3.02], "size": [0.17, 1.34, 0.19], "roll": -46 },
-    { "type": "box", "material": "granite", "at": [3.46, 0, -3.02], "size": [0.3, 3.2, 0.48] },
-    { "type": "box", "material": "granite", "at": [3.36, 2.96, -3.02], "size": [0.48, 0.24, 0.57] },
-    { "type": "box", "material": "timber", "at": [3.07, 2.67, -3.02], "size": [0.17, 1.34, 0.19], "roll": 46 },
-    { "type": "box", "material": "timber", "at": [0, 3.2, -0.55], "size": [7.2, 0.25, 0.21] },
-    { "type": "box", "material": "granite", "at": [-3.46, 0, -0.55], "size": [0.3, 3.2, 0.48] },
-    { "type": "box", "material": "granite", "at": [-3.36, 2.96, -0.55], "size": [0.48, 0.24, 0.57] },
-    { "type": "box", "material": "timber", "at": [-3.07, 2.67, -0.55], "size": [0.17, 1.34, 0.19], "roll": -46 },
-    { "type": "box", "material": "granite", "at": [3.46, 0, -0.55], "size": [0.3, 3.2, 0.48] },
-    { "type": "box", "material": "granite", "at": [3.36, 2.96, -0.55], "size": [0.48, 0.24, 0.57] },
-    { "type": "box", "material": "timber", "at": [3.07, 2.67, -0.55], "size": [0.17, 1.34, 0.19], "roll": 46 },
-    { "type": "box", "material": "timber", "at": [0, 3.2, 0.5], "size": [7.2, 0.25, 0.21] },
-    { "type": "box", "material": "granite", "at": [-3.36, 2.96, 0.5], "size": [0.48, 0.24, 0.57] },
-    { "type": "box", "material": "timber", "at": [-3.07, 2.67, 0.5], "size": [0.17, 1.34, 0.19], "roll": -46 },
-    { "type": "box", "material": "granite", "at": [3.36, 2.96, 0.5], "size": [0.48, 0.24, 0.57] },
-    { "type": "box", "material": "timber", "at": [3.07, 2.67, 0.5], "size": [0.17, 1.34, 0.19], "roll": 46 },
-    { "type": "box", "material": "timber", "at": [0, 3.2, 3.91], "size": [7.2, 0.25, 0.21] },
-    { "type": "box", "material": "granite", "at": [-3.46, 0, 3.91], "size": [0.3, 3.2, 0.48] },
-    { "type": "box", "material": "granite", "at": [-3.36, 2.96, 3.91], "size": [0.48, 0.24, 0.57] },
-    { "type": "box", "material": "timber", "at": [-3.07, 2.67, 3.91], "size": [0.17, 1.34, 0.19], "roll": -46 },
-    { "type": "box", "material": "granite", "at": [3.46, 0, 3.91], "size": [0.3, 3.2, 0.48] },
-    { "type": "box", "material": "granite", "at": [3.36, 2.96, 3.91], "size": [0.48, 0.24, 0.57] },
-    { "type": "box", "material": "timber", "at": [3.07, 2.67, 3.91], "size": [0.17, 1.34, 0.19], "roll": 46 },
+    {
+      "type": "box",
+      "material": "ground",
+      "at": [
+        0,
+        -0.2,
+        0.7
+      ],
+      "size": [
+        7.4,
+        0.2,
+        9.6
+      ]
+    },
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        0,
+        3.45,
+        0.7
+      ],
+      "size": [
+        7.4,
+        0.18,
+        9.6
+      ]
+    },
+    {
+      "type": "box",
+      "material": "stone",
+      "at": [
+        -3.75,
+        0,
+        0.7
+      ],
+      "size": [
+        0.3,
+        3.45,
+        9.5
+      ],
+      "solid": true
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        -3.57,
+        0,
+        0.7
+      ],
+      "size": [
+        0.13,
+        0.32,
+        9.4
+      ]
+    },
+    {
+      "type": "box",
+      "material": "stone",
+      "at": [
+        3.75,
+        0,
+        0.7
+      ],
+      "size": [
+        0.3,
+        3.45,
+        9.5
+      ],
+      "solid": true
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        3.57,
+        0,
+        0.7
+      ],
+      "size": [
+        0.13,
+        0.32,
+        9.4
+      ]
+    },
+    {
+      "type": "box",
+      "material": "stone",
+      "at": [
+        0,
+        0,
+        -4.15
+      ],
+      "size": [
+        7.2,
+        3.45,
+        0.3
+      ],
+      "solid": true
+    },
+    {
+      "type": "box",
+      "material": "cold",
+      "at": [
+        -2.24,
+        2.01,
+        -3.99
+      ],
+      "size": [
+        1.02,
+        0.81,
+        0.02
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        -2.83,
+        1.97,
+        -3.93
+      ],
+      "size": [
+        0.16,
+        0.9,
+        0.23
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        -1.65,
+        1.97,
+        -3.93
+      ],
+      "size": [
+        0.16,
+        0.9,
+        0.23
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        -2.24,
+        1.83,
+        -3.9
+      ],
+      "size": [
+        1.48,
+        0.18,
+        0.23
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        -2.24,
+        2.82,
+        -3.9
+      ],
+      "size": [
+        1.48,
+        0.18,
+        0.23
+      ]
+    },
+    {
+      "type": "box",
+      "material": "iron",
+      "at": [
+        -2.64,
+        2,
+        -3.93
+      ],
+      "size": [
+        0.04,
+        0.83,
+        0.05
+      ]
+    },
+    {
+      "type": "box",
+      "material": "iron",
+      "at": [
+        -2.44,
+        2,
+        -3.93
+      ],
+      "size": [
+        0.04,
+        0.83,
+        0.05
+      ]
+    },
+    {
+      "type": "box",
+      "material": "iron",
+      "at": [
+        -2.24,
+        2,
+        -3.93
+      ],
+      "size": [
+        0.04,
+        0.83,
+        0.05
+      ]
+    },
+    {
+      "type": "box",
+      "material": "iron",
+      "at": [
+        -2.04,
+        2,
+        -3.93
+      ],
+      "size": [
+        0.04,
+        0.83,
+        0.05
+      ]
+    },
+    {
+      "type": "box",
+      "material": "iron",
+      "at": [
+        -1.84,
+        2,
+        -3.93
+      ],
+      "size": [
+        0.04,
+        0.83,
+        0.05
+      ]
+    },
+    {
+      "type": "box",
+      "material": "stone",
+      "at": [
+        0,
+        0,
+        5.55
+      ],
+      "size": [
+        7.2,
+        3.45,
+        0.3
+      ],
+      "solid": true
+    },
+    {
+      "type": "box",
+      "material": "cold",
+      "at": [
+        1.5,
+        2.01,
+        5.39
+      ],
+      "size": [
+        1.02,
+        0.81,
+        0.02
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        0.91,
+        1.97,
+        5.33
+      ],
+      "size": [
+        0.16,
+        0.9,
+        0.23
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        2.09,
+        1.97,
+        5.33
+      ],
+      "size": [
+        0.16,
+        0.9,
+        0.23
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        1.5,
+        1.83,
+        5.3
+      ],
+      "size": [
+        1.48,
+        0.18,
+        0.23
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        1.5,
+        2.82,
+        5.3
+      ],
+      "size": [
+        1.48,
+        0.18,
+        0.23
+      ]
+    },
+    {
+      "type": "box",
+      "material": "iron",
+      "at": [
+        1.1,
+        2,
+        5.33
+      ],
+      "size": [
+        0.04,
+        0.83,
+        0.05
+      ]
+    },
+    {
+      "type": "box",
+      "material": "iron",
+      "at": [
+        1.3,
+        2,
+        5.33
+      ],
+      "size": [
+        0.04,
+        0.83,
+        0.05
+      ]
+    },
+    {
+      "type": "box",
+      "material": "iron",
+      "at": [
+        1.5,
+        2,
+        5.33
+      ],
+      "size": [
+        0.04,
+        0.83,
+        0.05
+      ]
+    },
+    {
+      "type": "box",
+      "material": "iron",
+      "at": [
+        1.7,
+        2,
+        5.33
+      ],
+      "size": [
+        0.04,
+        0.83,
+        0.05
+      ]
+    },
+    {
+      "type": "box",
+      "material": "iron",
+      "at": [
+        1.9,
+        2,
+        5.33
+      ],
+      "size": [
+        0.04,
+        0.83,
+        0.05
+      ]
+    },
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        0,
+        3.2,
+        -3.02
+      ],
+      "size": [
+        7.2,
+        0.25,
+        0.21
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        -3.46,
+        0,
+        -3.02
+      ],
+      "size": [
+        0.3,
+        3.2,
+        0.48
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        -3.36,
+        2.96,
+        -3.02
+      ],
+      "size": [
+        0.48,
+        0.24,
+        0.57
+      ]
+    },
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        -3.07,
+        2.67,
+        -3.02
+      ],
+      "size": [
+        0.17,
+        1.34,
+        0.19
+      ],
+      "roll": -46
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        3.46,
+        0,
+        -3.02
+      ],
+      "size": [
+        0.3,
+        3.2,
+        0.48
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        3.36,
+        2.96,
+        -3.02
+      ],
+      "size": [
+        0.48,
+        0.24,
+        0.57
+      ]
+    },
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        3.07,
+        2.67,
+        -3.02
+      ],
+      "size": [
+        0.17,
+        1.34,
+        0.19
+      ],
+      "roll": 46
+    },
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        0,
+        3.2,
+        -0.55
+      ],
+      "size": [
+        7.2,
+        0.25,
+        0.21
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        -3.46,
+        0,
+        -0.55
+      ],
+      "size": [
+        0.3,
+        3.2,
+        0.48
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        -3.36,
+        2.96,
+        -0.55
+      ],
+      "size": [
+        0.48,
+        0.24,
+        0.57
+      ]
+    },
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        -3.07,
+        2.67,
+        -0.55
+      ],
+      "size": [
+        0.17,
+        1.34,
+        0.19
+      ],
+      "roll": -46
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        3.46,
+        0,
+        -0.55
+      ],
+      "size": [
+        0.3,
+        3.2,
+        0.48
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        3.36,
+        2.96,
+        -0.55
+      ],
+      "size": [
+        0.48,
+        0.24,
+        0.57
+      ]
+    },
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        3.07,
+        2.67,
+        -0.55
+      ],
+      "size": [
+        0.17,
+        1.34,
+        0.19
+      ],
+      "roll": 46
+    },
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        0,
+        3.2,
+        0.5
+      ],
+      "size": [
+        7.2,
+        0.25,
+        0.21
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        -3.36,
+        2.96,
+        0.5
+      ],
+      "size": [
+        0.48,
+        0.24,
+        0.57
+      ]
+    },
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        -3.07,
+        2.67,
+        0.5
+      ],
+      "size": [
+        0.17,
+        1.34,
+        0.19
+      ],
+      "roll": -46
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        3.36,
+        2.96,
+        0.5
+      ],
+      "size": [
+        0.48,
+        0.24,
+        0.57
+      ]
+    },
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        3.07,
+        2.67,
+        0.5
+      ],
+      "size": [
+        0.17,
+        1.34,
+        0.19
+      ],
+      "roll": 46
+    },
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        0,
+        3.2,
+        3.91
+      ],
+      "size": [
+        7.2,
+        0.25,
+        0.21
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        -3.46,
+        0,
+        3.91
+      ],
+      "size": [
+        0.3,
+        3.2,
+        0.48
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        -3.36,
+        2.96,
+        3.91
+      ],
+      "size": [
+        0.48,
+        0.24,
+        0.57
+      ]
+    },
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        -3.07,
+        2.67,
+        3.91
+      ],
+      "size": [
+        0.17,
+        1.34,
+        0.19
+      ],
+      "roll": -46
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        3.46,
+        0,
+        3.91
+      ],
+      "size": [
+        0.3,
+        3.2,
+        0.48
+      ]
+    },
+    {
+      "type": "box",
+      "material": "granite",
+      "at": [
+        3.36,
+        2.96,
+        3.91
+      ],
+      "size": [
+        0.48,
+        0.24,
+        0.57
+      ]
+    },
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        3.07,
+        2.67,
+        3.91
+      ],
+      "size": [
+        0.17,
+        1.34,
+        0.19
+      ],
+      "roll": 46
+    },
     {
       "type": "cellBars",
-      "at": [0, -0.55],
+      "at": [
+        0,
+        -0.55
+      ],
       "id": "cellDoor"
     },
     {
       "type": "tallowLantern",
       "id": "lamp",
-      "at": [-0.48, 3.2, 0.5]
+      "at": [
+        -0.48,
+        3.2,
+        0.5
+      ]
     },
     {
       "type": "ledgerTable",
-      "at": [1.38, -1.87]
+      "at": [
+        1.38,
+        -1.87
+      ]
     },
     {
       "type": "stool",
-      "at": [0.83, -2.72],
+      "at": [
+        0.83,
+        -2.72
+      ],
       "height": 0.48,
       "radius": 0.235
     },
     {
       "type": "banner",
-      "at": [1.46, 3.1, -3.94],
+      "at": [
+        1.46,
+        3.1,
+        -3.94
+      ],
       "w": 1.02,
       "h": 1.81,
       "rod": false,
@@ -294,37 +1065,97 @@
     {
       "type": "strawPallet",
       "id": "pallet",
-      "at": [-2.84, 4.08]
+      "at": [
+        -2.84,
+        4.08
+      ]
     },
-    { "type": "box", "material": "timber", "at": [1.46, 3.05, -3.92], "size": [1.28, 0.085, 0.16] },
-    { "type": "box", "material": "void", "at": [-2.84, 0, 4.47], "size": [0.91, 0.01, 0.66], "id": "drainGrate" }
+    {
+      "type": "box",
+      "material": "timber",
+      "at": [
+        1.46,
+        3.05,
+        -3.92
+      ],
+      "size": [
+        1.28,
+        0.085,
+        0.16
+      ]
+    },
+    {
+      "type": "box",
+      "material": "void",
+      "at": [
+        -2.84,
+        0,
+        4.47
+      ],
+      "size": [
+        0.91,
+        0.01,
+        0.66
+      ],
+      "id": "drainGrate"
+    }
   ],
   "marks": {
     "cellDoor": {
-      "at": [-0.27, -0.1],
+      "at": [
+        -0.27,
+        -0.1
+      ],
       "label": "the brass lock on the barred door"
     },
     "drainGrate": {
-      "at": [-2.84, 4.47],
+      "at": [
+        -2.84,
+        4.47
+      ],
       "label": "the damp straw pallet"
     }
   },
   "shots": {
     "cell": {
-      "position": [-0.45, 1.6, 5.16],
-      "target": [0, 1.27, -0.72],
+      "position": [
+        -0.45,
+        1.6,
+        5.16
+      ],
+      "target": [
+        0,
+        1.27,
+        -0.72
+      ],
       "fov": 58,
       "label": "Inside the cell"
     },
     "lock": {
-      "position": [-1.07, 1.21, 0.78],
-      "target": [-0.32, 1.14, -0.55],
+      "position": [
+        -1.07,
+        1.21,
+        0.78
+      ],
+      "target": [
+        -0.32,
+        1.14,
+        -0.55
+      ],
       "fov": 39,
       "label": "The brass lock"
     },
     "pallet": {
-      "position": [-1.04, 1.44, 3.87],
-      "target": [-2.84, 0.2, 4.22],
+      "position": [
+        -1.04,
+        1.44,
+        3.87
+      ],
+      "target": [
+        -2.84,
+        0.2,
+        4.22
+      ],
       "fov": 50,
       "label": "The straw pallet"
     }
@@ -332,12 +1163,26 @@
   "life": {
     "dust": {
       "count": 155,
-      "box": [-3, 0.1, -3.9, 3, 3, 5]
+      "box": [
+        -3,
+        0.1,
+        -3.9,
+        3,
+        3,
+        5
+      ]
     }
   },
   "rooms": [
     {
-      "box": [-3.62, -0.25, -4.06, 3.62, 3.5, 5.45],
+      "box": [
+        -3.62,
+        -0.25,
+        -4.06,
+        3.62,
+        3.5,
+        5.45
+      ],
       "ambient": 0,
       "fill": 0,
       "probe": {
@@ -346,8 +1191,16 @@
       },
       "spots": [
         {
-          "at": [-0.48, 2.15, 0.51],
-          "target": [0, 0.35, 1.9],
+          "at": [
+            -0.48,
+            2.15,
+            0.51
+          ],
+          "target": [
+            0,
+            0.35,
+            1.9
+          ],
           "angle": 70,
           "castShadow": true,
           "shadowSize": 1024,
@@ -359,8 +1212,16 @@
           "distance": 5.8
         },
         {
-          "at": [-0.48, 2.22, 0.35],
-          "target": [0.78, 0.98, -2.42],
+          "at": [
+            -0.48,
+            2.22,
+            0.35
+          ],
+          "target": [
+            0.78,
+            0.98,
+            -2.42
+          ],
           "angle": 62,
           "castShadow": true,
           "shadowSize": 1024,
@@ -373,27 +1234,115 @@
         }
       ],
       "lights": [
-        { "at": [-2.17, 1.92, 3.55], "color": "#a1c1ee", "intensity": 1.95, "distance": 4.4 },
-        { "at": [0.15, 2.1, -1.6], "color": "#ffcd95", "intensity": 1.58, "distance": 3.1 },
         {
-          "at": [-0.48, 2.37, 0.54],
+          "at": [
+            -2.17,
+            1.92,
+            3.55
+          ],
+          "color": "#a1c1ee",
+          "intensity": 1.95,
+          "distance": 4.4
+        },
+        {
+          "at": [
+            0.15,
+            2.1,
+            -1.6
+          ],
+          "color": "#ffcd95",
+          "intensity": 1.58,
+          "distance": 3.1
+        },
+        {
+          "at": [
+            -0.48,
+            2.37,
+            0.54
+          ],
           "color": "#ffb361",
           "intensity": 3.2,
           "distance": 4.7
         },
         {
-          "at": [-2.24, 2.53, -3.6],
+          "at": [
+            -2.24,
+            2.53,
+            -3.6
+          ],
           "color": "#86b9ff",
           "intensity": 5,
           "distance": 5
         },
         {
-          "at": [1.5, 2.45, 4.9],
+          "at": [
+            1.5,
+            2.45,
+            4.9
+          ],
           "color": "#96bfff",
           "intensity": 6,
           "distance": 6.4
         }
       ]
     }
-  ]
+  ],
+  "traversal": {
+    "links": [
+      {
+        "id": "iron-cell-door",
+        "label": "Iron Cell Door",
+        "kind": "door",
+        "from": {
+          "x": -0.27,
+          "z": 0.3
+        },
+        "to": {
+          "x": -0.27,
+          "z": -1.3
+        },
+        "width": 0.9,
+        "clearance": 2.1,
+        "methods": [
+          "walk",
+          "open"
+        ],
+        "cost": {
+          "kind": "distance"
+        },
+        "actionCost": "free-object",
+        "state": "locked",
+        "cover": "half",
+        "animation": "door",
+        "source": "authored"
+      },
+      {
+        "id": "sewer-drain-grate",
+        "label": "Loose Sewer Drain Grate",
+        "kind": "crawlspace",
+        "from": {
+          "x": -2.84,
+          "z": 4.47
+        },
+        "to": {
+          "x": -2.84,
+          "z": 5.1,
+          "y": -1.5
+        },
+        "width": 0.65,
+        "clearance": 0.65,
+        "maxSize": "Small",
+        "methods": [
+          "crawl",
+          "squeeze"
+        ],
+        "cost": {
+          "kind": "crawl"
+        },
+        "state": "hidden",
+        "animation": "crawl",
+        "source": "authored"
+      }
+    ]
+  }
 }

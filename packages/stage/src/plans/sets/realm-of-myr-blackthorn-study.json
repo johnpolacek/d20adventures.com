@@ -25,5 +25,22 @@
     { "id": "tapestry", "label": "the tapestry", "x": 3.6, "z": -6.6 },
     { "id": "window", "label": "the window", "x": 1.6, "z": -7.5 }
   ],
-  "hazards": [{ "id": "hearth", "kind": "fire", "label": "hearth embers", "shape": "rect", "x": 4.28, "z": -3.6, "hw": 0.65, "hd": 0.45, "ry": -1.571 }]
+  "hazards": [{ "id": "hearth", "kind": "fire", "label": "hearth embers", "shape": "rect", "x": 4.28, "z": -3.6, "hw": 0.65, "hd": 0.45, "ry": -1.571 }],
+  "links": [
+    {
+      "id": "tapestry-secret-door",
+      "label": "Hidden Door Behind the Wall Tapestry",
+      "kind": "secret",
+      "from": { "x": 2.6, "z": -6.6 },
+      "to": { "x": 5.6, "z": -6.6 },
+      "width": 0.9,
+      "clearance": 2,
+      "methods": ["walk", "open"],
+      "cost": { "kind": "distance" },
+      "state": "hidden",
+      "blocksSightWhenClosed": true,
+      "animation": "door",
+      "source": "authored"
+    }
+  ]
 }

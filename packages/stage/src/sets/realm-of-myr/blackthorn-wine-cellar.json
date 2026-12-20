@@ -6,7 +6,10 @@
   "locationId": "blackthorn-wine-cellar",
   "title": "The Blackthorn wine cellar",
   "seed": 3602,
-  "ambience": ["drip", "dungeon"],
+  "ambience": [
+    "drip",
+    "dungeon"
+  ],
   "atmosphere": {
     "sun": {
       "direction": [
@@ -1725,8 +1728,42 @@
     }
   },
   "life": {
-    "embers": {"count": 28, "sources": [[-1.15, 2.31, 0.23], [1.15, 2.31, 0.23]], "span": 0.34, "height": 0.96, "color": "#ff9b43"},
-    "smoke": {"count": 14, "sources": [[-1.15, 2.31, 0.23], [1.15, 2.31, 0.23]], "span": 0.39, "height": 1.42, "opacity": 0.135},
+    "embers": {
+      "count": 28,
+      "sources": [
+        [
+          -1.15,
+          2.31,
+          0.23
+        ],
+        [
+          1.15,
+          2.31,
+          0.23
+        ]
+      ],
+      "span": 0.34,
+      "height": 0.96,
+      "color": "#ff9b43"
+    },
+    "smoke": {
+      "count": 14,
+      "sources": [
+        [
+          -1.15,
+          2.31,
+          0.23
+        ],
+        [
+          1.15,
+          2.31,
+          0.23
+        ]
+      ],
+      "span": 0.39,
+      "height": 1.42,
+      "opacity": 0.135
+    },
     "dust": {
       "count": 260,
       "box": [
@@ -1738,5 +1775,35 @@
         0
       ]
     }
+  },
+  "traversal": {
+    "links": [
+      {
+        "id": "sliding-wine-rack",
+        "label": "Secret Alcove Behind the Far Wine Rack",
+        "kind": "secret",
+        "from": {
+          "x": 0,
+          "z": -20.2
+        },
+        "to": {
+          "x": 0,
+          "z": -23
+        },
+        "width": 0.9,
+        "clearance": 2,
+        "methods": [
+          "walk",
+          "open"
+        ],
+        "cost": {
+          "kind": "distance"
+        },
+        "state": "hidden",
+        "blocksSightWhenClosed": true,
+        "animation": "door",
+        "source": "authored"
+      }
+    ]
   }
 }

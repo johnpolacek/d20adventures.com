@@ -16,8 +16,8 @@ props:
   - id: "iron-supply-crate"
     label: "320-lb Iron Supply Crate"
     kind: "chest"
-    ac: 19
-    hp: 40
+    armorClass: 19
+    hitPoints: 40
     note: "A bolted iron supply crate weighing 320 lb — above a STR 18 hero's 270 lb Carrying Capacity, requiring Push/Drag/Lift (Speed capped at 5 ft) unless shared or lightened."
 hotspots:
   - id: "cistern-stair"

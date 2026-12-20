@@ -6,7 +6,10 @@
   "locationId": "black-market-auction",
   "title": "The auction house, the relic on the lectern",
   "seed": 2020,
-  "ambience": ["crowd", "hearth"],
+  "ambience": [
+    "crowd",
+    "hearth"
+  ],
   "atmosphere": {
     "sun": {
       "direction": [
@@ -3046,5 +3049,57 @@
         8
       ]
     }
+  },
+  "traversal": {
+    "links": [
+      {
+        "id": "west-gallery-stairs",
+        "label": "West Gallery Stair",
+        "kind": "stairs",
+        "from": {
+          "x": -6.6,
+          "z": -2.2,
+          "y": 0
+        },
+        "to": {
+          "x": -9.1,
+          "z": -2.2,
+          "y": 4.3
+        },
+        "methods": [
+          "walk"
+        ],
+        "cost": {
+          "kind": "distance"
+        },
+        "state": "open",
+        "animation": "walk",
+        "source": "authored"
+      },
+      {
+        "id": "east-gallery-stairs",
+        "label": "East Gallery Stair",
+        "kind": "stairs",
+        "from": {
+          "x": 6.6,
+          "z": -2.2,
+          "y": 0
+        },
+        "to": {
+          "x": 9.1,
+          "z": -2.2,
+          "y": 4.3
+        },
+        "methods": [
+          "walk"
+        ],
+        "cost": {
+          "kind": "distance"
+        },
+        "state": "open",
+        "animation": "walk",
+        "source": "authored"
+      }
+    ]
   }
 }

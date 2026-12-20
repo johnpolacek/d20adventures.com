@@ -26051,5 +26051,24 @@
       "label": "The wooded bank"
     }
   },
-  "life": {}
+  "life": {},
+  "traversal": {
+    "waterDepth": 2.5,
+    "drops": [
+      {
+        "id": "pier-water-edge",
+        "label": "Pier Edge into the Mordava River",
+        "shape": {
+          "kind": "rect",
+          "x": 2.85,
+          "z": 5.6,
+          "hw": 0.4,
+          "hd": 2.2,
+          "ry": 0
+        },
+        "height": 1.5,
+        "water": true
+      }
+    ]
+  }
 }

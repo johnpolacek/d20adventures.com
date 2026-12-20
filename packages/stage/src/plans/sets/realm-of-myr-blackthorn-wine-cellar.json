@@ -44,5 +44,22 @@
     { "id": "stair", "label": "the foot of the stair", "x": 0, "z": 0.9 },
     { "id": "tasting", "label": "the tasting table", "x": 0.4, "z": -18.1 },
     { "id": "westCasks", "label": "behind the casks on the west side", "x": -1.5, "z": -11 }
+  ],
+  "links": [
+    {
+      "id": "sliding-wine-rack",
+      "label": "Secret Alcove Behind the Far Wine Rack",
+      "kind": "secret",
+      "from": { "x": 0, "z": -20.2 },
+      "to": { "x": 0, "z": -23 },
+      "width": 0.9,
+      "clearance": 2,
+      "methods": ["walk", "open"],
+      "cost": { "kind": "distance" },
+      "state": "hidden",
+      "blocksSightWhenClosed": true,
+      "animation": "door",
+      "source": "authored"
+    }
   ]
 }

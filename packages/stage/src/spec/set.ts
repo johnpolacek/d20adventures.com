@@ -3,6 +3,7 @@ import { coord, deg, matName, num, size, vec2, vec3 } from "../builders/types"
 import { PAWN_KINDS } from "../figures/pawns"
 import { STAGE_EXPOSURE } from "../render/exposure"
 import { HERALDRY } from "../materials/heraldry"
+import { floorLevelSchema, levelConnectorSchema, planDropSchema, traversalLinkSchema } from "./plan"
 
 // Set spec v1 (`d20.stage.set`): a location, authored once and reused across encounters. JSON only; the kit interprets
 // it through parametric builders (see ../builders). Metres, y up, the set faces +z; angles in degrees; colours as hex.
@@ -551,6 +552,18 @@ export const setSpecSchema = z
     // names it, and the engine may move characters to it. `obscured` says whoever stands at a labelled place is hard to
     // see at all, in thick growth or the like (the rules' Heavily Obscured): one may take the Hide action there.
     marks: z.record(name, z.object({ at: vec2, yaw: deg.optional(), label: z.string().max(80).optional(), obscured: z.literal(true).optional() }).strict()).default({}),
+    // Optional authored traversal geometry for elevated surfaces, links, drops, and water depth that primitive
+    // builders alone do not emit (rooftops, raised stages, hanging ropes, cell doors, grates, crawlspaces).
+    traversal: z
+      .object({
+        levels: z.array(floorLevelSchema).max(32).optional(),
+        connectors: z.array(levelConnectorSchema).max(64).optional(),
+        links: z.array(traversalLinkSchema).max(128).optional(),
+        drops: z.array(planDropSchema).max(64).optional(),
+        waterDepth: num(0.1, 50).optional(),
+      })
+      .strict()
+      .optional(),
     loops: z.array(queueLoopSpec).max(8).default([]),
     paths: z.record(name, z.array(vec2).min(2).max(256)).default({}),
     shots: z.record(name, shot),

@@ -129,9 +129,9 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
         const ground = p.y
         footprints.push({ kind: "circle", x: p.x, z: p.z, r, ...(height === undefined ? {} : { height: standing(frame, x, z, height, ground) }) })
       },
-      anchor: (tag, x, y, z) => {
+      anchor: (tag, x, y, z, meta) => {
         const p = toWorld(frame, x, y, z)
-        anchors.push({ tag, x: p.x, y: p.y, z: p.z })
+        anchors.push(meta ? { tag, x: p.x, y: p.y, z: p.z, meta } : { tag, x: p.x, y: p.y, z: p.z })
       },
       addObject: (obj) => {
         obj.applyMatrix4(frame)

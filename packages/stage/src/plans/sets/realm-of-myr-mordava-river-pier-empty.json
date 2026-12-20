@@ -890,5 +890,15 @@
       { "x": 3, "z": -65.5 },
       { "x": 3.5, "z": -65.5 }
     ]
+  ],
+  "waterDepth": 2.5,
+  "drops": [
+    {
+      "id": "pier-water-edge",
+      "shape": { "kind": "rect", "x": 2.85, "z": 5.6, "hw": 0.4, "hd": 2.2, "ry": 0 },
+      "height": 1.5,
+      "water": true,
+      "label": "Pier Edge into the Mordava River"
+    }
   ]
 }

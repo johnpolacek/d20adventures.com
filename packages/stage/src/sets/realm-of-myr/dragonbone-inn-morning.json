@@ -6,7 +6,10 @@
   "locationId": "dragonbone-inn",
   "title": "The Dragonbone Inn at dawn",
   "seed": 5150,
-  "ambience": ["hearth", "dawn"],
+  "ambience": [
+    "hearth",
+    "dawn"
+  ],
   "atmosphere": {
     "sun": {
       "direction": [
@@ -2886,7 +2889,59 @@
     }
   },
   "life": {
-    "embers": {"count": 12, "sources": [[-6.38, 0.18, -0.5]], "span": 0.86, "height": 0.56, "color": "#ff9b43"},
-    "smoke": {"count": 8, "sources": [[-6.38, 0.18, -0.5]], "span": 1.0, "height": 1.18, "opacity": 0.11}
+    "embers": {
+      "count": 12,
+      "sources": [
+        [
+          -6.38,
+          0.18,
+          -0.5
+        ]
+      ],
+      "span": 0.86,
+      "height": 0.56,
+      "color": "#ff9b43"
+    },
+    "smoke": {
+      "count": 8,
+      "sources": [
+        [
+          -6.38,
+          0.18,
+          -0.5
+        ]
+      ],
+      "span": 1,
+      "height": 1.18,
+      "opacity": 0.11
+    }
+  },
+  "traversal": {
+    "levels": [
+      {
+        "id": "upper-landing",
+        "label": "Upper Inn Landing",
+        "elevation": 3.5,
+        "polygon": [
+          {
+            "x": 4.8,
+            "z": -4.6
+          },
+          {
+            "x": 7.8,
+            "z": -4.6
+          },
+          {
+            "x": 7.8,
+            "z": -2
+          },
+          {
+            "x": 4.8,
+            "z": -2
+          }
+        ],
+        "dropEdge": true
+      }
+    ]
   }
 }

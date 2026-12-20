@@ -47,5 +47,28 @@
     { "id": "steps", "label": "the steps of the great house", "x": 0, "z": -32.6 },
     { "id": "street", "label": "the street into the square", "x": 0, "z": 8 },
     { "id": "west", "label": "the west side of the square", "x": -10, "z": -18 }
+  ],
+  "levels": [
+    {
+      "id": "hall-balcony",
+      "label": "Council Hall Balcony",
+      "elevation": 4.24,
+      "polygon": [{ "x": -6, "z": -38 }, { "x": 6, "z": -38 }, { "x": 6, "z": -33.8 }, { "x": -6, "z": -33.8 }],
+      "dropEdge": true
+    }
+  ],
+  "links": [
+    {
+      "id": "hall-grand-steps",
+      "label": "Council Hall Steps",
+      "kind": "stairs",
+      "from": { "x": 0, "z": -31, "y": 0 },
+      "to": { "x": 0, "z": -35.5, "y": 4.24 },
+      "methods": ["walk"],
+      "cost": { "kind": "distance" },
+      "state": "open",
+      "animation": "walk",
+      "source": "authored"
+    }
   ]
 }

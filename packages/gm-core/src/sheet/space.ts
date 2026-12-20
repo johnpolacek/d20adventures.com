@@ -1006,7 +1006,14 @@ const cornersOf = (solid: Solid): Point[] => {
  * walk goes round a deckhouse by the side deck and not the long way by the bank. The points to walk through, ending at
  * the goal. None when no way is clear. From the bank to the boat's saloon it goes by the gangway and the saloon door.
  */
-export function routeThrough(floor: Floor, from: Point, to: Point, climb?: Climb, swim?: Swim): Point[] | undefined {
+export function routeThrough(
+  floor: Floor,
+  from: Point,
+  to: Point,
+  climb?: Climb,
+  swim?: Swim,
+  opts?: { maxExpansions?: number; maxCost?: number }
+): Point[] | undefined {
   // Water that costs nothing to cross is no obstacle. Water they may not enter is a wall, and no way leads through it.
   const water = swim?.water.length && (swim.shut || !swim.speed) ? swim.water : undefined
   const wet = (a: Point, b: Point) => (water && swim ? openWaterSpans(swim, a, b) : [])
@@ -1073,13 +1080,18 @@ export function routeThrough(floor: Floor, from: Point, to: Point, climb?: Climb
     }
     return cost
   }
+  const maxExpansions = opts?.maxExpansions ?? 400
+  const maxCost = opts?.maxCost
   reached[0] = 0
+  let expansions = 0
   for (;;) {
     let at = -1
     for (let index = 0; index < nodes.length; index++)
       if (!done[index] && reached[index] < Number.POSITIVE_INFINITY && (at < 0 || reached[index] + between(nodes[index], to) < reached[at] + between(nodes[at], to))) at = index
     if (at < 0) return undefined
     if (at === goal) break
+    if (maxCost !== undefined && reached[at] + between(nodes[at], to) > maxCost + 1e-4) return undefined
+    if (++expansions > maxExpansions) return undefined
     done[at] = true
     const tried = new Set<number>()
     // What stands on the line on to the goal is gone round: what blocks it, and what it would climb.

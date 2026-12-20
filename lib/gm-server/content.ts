@@ -1,16 +1,16 @@
 import type { Content } from "@d20/gm-core"
 import { withCityContext } from "@d20/gm-core/citymap"
 import { floorFromMetres } from "@d20/gm-core/sheet/placement"
-import { floorPlanFor } from "@d20/stage/plans/index"
+import { resolveFloorPlan } from "./floor-plan"
 import { cityMapFor } from "@/lib/citymap"
 import { readJsonFromS3 } from "@/lib/s3-utils"
 import { isLocalWikiAdventure, loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 import { loadAdventurePlanForRuntime } from "@/lib/wiki-adventures/plan-view"
 import type { AdventurePlan } from "@/types/adventure-plan"
 
-// An encounter's floor in the engine's feet, from the plan generated from its 3D set.
+// An encounter's floor in the engine's feet, from the plan generated from its 3D set (or v2 adventure-local stage plans).
 export const encounterFloor = async (encounterId: string) => {
-  const plan = await floorPlanFor(encounterId)
+  const plan = await resolveFloorPlan(encounterId)
   return plan && floorFromMetres(plan)
 }
 

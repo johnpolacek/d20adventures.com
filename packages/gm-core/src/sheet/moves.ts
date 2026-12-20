@@ -344,11 +344,13 @@ export function takeMove(args: {
           ? {
               ...ask.constraint,
               ...(args.dash ? { allowDash: true } : {}),
+              ...(fleeing && ask.constraint.allowSwim === undefined && ask.constraint.method !== "swim" ? { allowSwim: false } : {}),
               ...(ask.at ? { allowSwim: ask.constraint.allowSwim ?? true } : {}),
             }
           : {
               routeIntent: "flexible",
               ...(args.dash ? { allowDash: true } : {}),
+              ...(fleeing ? { allowSwim: false } : {}),
               ...(ask.at ? { allowSwim: true } : {}),
             },
         ...(ask.crawling ? { crawling: true } : {}),

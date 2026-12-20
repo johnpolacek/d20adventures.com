@@ -601,6 +601,9 @@ export const riverboat = defineBuilder(
       // The walls, with real openings: the windows along the sides and one in each bow panel, and the doorway dead ahead.
       // Every other side window has its shutters closed.
       const walls: Vec2[] = [[hw, zs], ...outline(0).slice(2), [-hw, zs]]
+      let portWin = 0
+      let stbdWin = 0
+      let bowWin = 0
       for (let i = 0; i < walls.length - 1; i++) {
         const [ax, az] = walls[i]
         const [cx, cz] = walls[i + 1]
@@ -636,8 +639,43 @@ export const riverboat = defineBuilder(
         for (const q of opens) {
           if (q.door) continue
           const [wx, wz] = inAt(q.o, 0)
-          casement(wx, WY, wz, yaw, q.w, WH, M.pane, { pane: true, open: !p.glazed && !q.shut, shut: q.shut, shutters: "drop" })
-          inner(wx, WY, wz, yaw, q.w, WH, q.shut, !p.glazed && !q.shut)
+          const unglazedOpen = !p.glazed && !q.shut
+          casement(wx, WY, wz, yaw, q.w, WH, M.pane, { pane: true, open: unglazedOpen, shut: q.shut, shutters: "drop" })
+          inner(wx, WY, wz, yaw, q.w, WH, q.shut, unglazedOpen)
+          // Emit traversable window anchor pairs whenever the opening is wide enough for a creature to climb through.
+          if (q.w >= 0.55) {
+            const isPort = side && i === walls.length - 2
+            const isStbd = side && i === 0
+            const id = isPort ? `port-window-${++portWin}` : isStbd ? `starboard-window-${++stbdWin}` : `bow-window-${++bowWin}`
+            const label = isPort
+              ? `Port Cabin Window ${portWin}`
+              : isStbd
+                ? `Starboard Cabin Window ${stbdWin}`
+                : `Bow Cabin Window ${bowWin}`
+            // Outer anchor sits cleanly on the walkable side deck (midpoint between cabin wall and gunwale rail) or foredeck.
+            let outDist = 0.52
+            if (side) {
+              const st = at(Math.max(0.02, Math.min(0.97, (wz + L / 2) / L)))
+              const clearMid = (hw + 0.03 + (st.w - 0.16)) / 2
+              outDist = Math.max(0.16, clearMid - hw)
+            }
+            const [inX, inZ] = inAt(q.o, 0.55)
+            const [outX, outZ] = inAt(q.o, -outDist)
+            if (!ctx.blocked(inX, inZ) && !ctx.blocked(outX, outZ)) {
+              const meta = {
+                id,
+                label,
+                kind: "window" as const,
+                sill: q.y0,
+                width: q.w,
+                height: WH,
+                state: (unglazedOpen ? "open" : "closed") as "open" | "closed",
+                cover: "half" as const,
+              }
+              ctx.anchor("window", outX, 0, outZ, meta)
+              ctx.anchor("window", inX, 0, inZ, meta)
+            }
+          }
         }
       }
       // Along each side: ribs between the windows, a rail under them, and a skirting board.

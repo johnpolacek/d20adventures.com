@@ -68,6 +68,13 @@ secrets:
     revealsFlag: "watchhouse.foundDrain"
     revealsTransition: "welcome-to-the-lower-districts"
     summary: "Behind the damp straw pallet in the corner sits a rusted floor drain whose mortar has crumbled away, opening a tight culvert straight out into the Lower Districts."
+traversal:
+  - linkId: iron-cell-door
+    lockId: cell-door-lock
+    note: "Locked iron cell bars; unlocks via Thieves' Tools DC 15 or Captain Toma Kral's cell key."
+  - linkId: sewer-drain-grate
+    secretId: loose-drain-grate
+    note: "Hidden behind the straw pallet; Small heroes crawl freely while Medium heroes squeeze through."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726439333709"
 ---
 

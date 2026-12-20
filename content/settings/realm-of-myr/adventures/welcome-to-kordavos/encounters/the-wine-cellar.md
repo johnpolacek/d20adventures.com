@@ -144,6 +144,12 @@ pockets:
       valueCp: 500
     dc: 13
     severity: "petty"
+traversal:
+  - linkId: sliding-wine-rack
+    secretId: hidden-alcove-latch
+    propId: drakovan-vault-door
+    lockId: vault-lock
+    note: "Hidden behind the far wine rack until the bottle-latch is discovered and the Drakovan vault door is unlocked."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726777134645"
 ---
 

@@ -6,7 +6,10 @@
   "locationId": "catacombs-sealed-door",
   "title": "The catacombs: the sealed door",
   "seed": 4301,
-  "ambience": ["dungeon", "drip"],
+  "ambience": [
+    "dungeon",
+    "drip"
+  ],
   "atmosphere": {
     "sun": {
       "direction": [
@@ -1859,7 +1862,13 @@
       ],
       "label": "the bend in the left-hand tunnel"
     },
-    "sigils": { "at": [-5.4, -19.1], "label": "the ley-line sigils" },
+    "sigils": {
+      "at": [
+        -5.4,
+        -19.1
+      ],
+      "label": "the ley-line sigils"
+    },
     "wall": {
       "at": [
         -4.48,
@@ -1924,5 +1933,35 @@
         21
       ]
     }
+  },
+  "traversal": {
+    "links": [
+      {
+        "id": "warded-black-iron-door",
+        "label": "Warded Black-Iron Door",
+        "kind": "door",
+        "from": {
+          "x": -4.9,
+          "z": -19.2
+        },
+        "to": {
+          "x": -4,
+          "z": -21.5
+        },
+        "width": 1.2,
+        "clearance": 2.4,
+        "methods": [
+          "walk",
+          "open"
+        ],
+        "cost": {
+          "kind": "distance"
+        },
+        "state": "locked",
+        "blocksSightWhenClosed": true,
+        "animation": "door",
+        "source": "authored"
+      }
+    ]
   }
 }

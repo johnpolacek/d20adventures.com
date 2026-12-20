@@ -5,6 +5,7 @@ import type { Loot } from "../sheet/loot"
 import type { MerchantDef } from "../sheet/merchants"
 import type { Side } from "../sheet/sides"
 import type { Lighting } from "../sheet/sight"
+import type { EncounterTraversalRule } from "../sheet/traversal-types"
 import type { RuntimeTagOption, TagRequirement } from "../story/identity-tags"
 import type { KnownLore } from "../story/journal"
 import type { EncounterLeaveEffect, EncounterVariant, FactionDecl, WorldCondition, WorldFlagDecl, WorldStateEffects } from "../story/world-state"
@@ -40,6 +41,7 @@ export const validationFindingCodes = [
   "worldState.invalid",
   "hazard.invalid",
   "pocket.invalid",
+  "traversal.invalid",
 ] as const
 
 export type ValidationFindingCode = (typeof validationFindingCodes)[number]
@@ -228,6 +230,8 @@ export type RuntimeEncounter = {
   puzzles?: PuzzleDef[]
   props?: PropDef[]
   pockets?: PocketItemDef[]
+  // Authored environmental traversal rules & overrides (windows, doors, ropes, crawlspaces, ledges, guard-blocked doorways).
+  traversal?: EncounterTraversalRule[]
   // Deterministic world-state mutations on entering/leaving this encounter, closed allowlists for round-end GM patches,
   // and condition-gated scene variants (../story/world-state).
   onEnter?: WorldStateEffects

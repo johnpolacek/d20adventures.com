@@ -6,7 +6,10 @@
   "locationId": "kordavos-ambush-lanes",
   "title": "Kordavos: the ambush in the lanes",
   "seed": 2601,
-  "ambience": ["night", "wind"],
+  "ambience": [
+    "night",
+    "wind"
+  ],
   "atmosphere": {
     "sun": {
       "direction": [
@@ -2961,7 +2964,84 @@
     }
   },
   "life": {
-    "embers": {"count": 70, "sources": [[-2.6, 2.5, 8.0], [2.6, 2.5, 1.5], [-2.6, 2.5, -5.0], [-2.6, 2.5, -18.0], [2.6, 2.5, -24.5], [-2.6, 2.5, -31.0], [2.6, 2.5, -37.5], [-2.6, 2.5, -44.0], [2.6, 2.5, -50.5], [-2.6, 2.5, -57.0], [2.6, 2.5, -63.5], [-10.5, 2.4, -19.89], [10.5, 2.4, -23.08], [9.5, 2.4, -1.37]], "span": 0.37, "height": 0.69, "color": "#ff9b43"},
+    "embers": {
+      "count": 70,
+      "sources": [
+        [
+          -2.6,
+          2.5,
+          8
+        ],
+        [
+          2.6,
+          2.5,
+          1.5
+        ],
+        [
+          -2.6,
+          2.5,
+          -5
+        ],
+        [
+          -2.6,
+          2.5,
+          -18
+        ],
+        [
+          2.6,
+          2.5,
+          -24.5
+        ],
+        [
+          -2.6,
+          2.5,
+          -31
+        ],
+        [
+          2.6,
+          2.5,
+          -37.5
+        ],
+        [
+          -2.6,
+          2.5,
+          -44
+        ],
+        [
+          2.6,
+          2.5,
+          -50.5
+        ],
+        [
+          -2.6,
+          2.5,
+          -57
+        ],
+        [
+          2.6,
+          2.5,
+          -63.5
+        ],
+        [
+          -10.5,
+          2.4,
+          -19.89
+        ],
+        [
+          10.5,
+          2.4,
+          -23.08
+        ],
+        [
+          9.5,
+          2.4,
+          -1.37
+        ]
+      ],
+      "span": 0.37,
+      "height": 0.69,
+      "color": "#ff9b43"
+    },
     "dust": {
       "count": 360,
       "box": [
@@ -2973,5 +3053,131 @@
         14
       ]
     }
+  },
+  "traversal": {
+    "levels": [
+      {
+        "id": "east-rooftop",
+        "label": "East Alley Rooftop",
+        "elevation": 12,
+        "polygon": [
+          {
+            "x": 2.8,
+            "z": -18
+          },
+          {
+            "x": 8.5,
+            "z": -18
+          },
+          {
+            "x": 8.5,
+            "z": -6
+          },
+          {
+            "x": 2.8,
+            "z": -6
+          }
+        ],
+        "dropEdge": true
+      },
+      {
+        "id": "west-rooftop",
+        "label": "West Alley Rooftop",
+        "elevation": 12,
+        "polygon": [
+          {
+            "x": -8.5,
+            "z": -8
+          },
+          {
+            "x": -2.8,
+            "z": -8
+          },
+          {
+            "x": -2.8,
+            "z": 4
+          },
+          {
+            "x": -8.5,
+            "z": 4
+          }
+        ],
+        "dropEdge": true
+      }
+    ],
+    "links": [
+      {
+        "id": "east-roof-drainpipe",
+        "label": "East Alley Drainpipe & Timber Brackets",
+        "kind": "ledge",
+        "from": {
+          "x": 2.2,
+          "z": -12.2,
+          "y": 0
+        },
+        "to": {
+          "x": 3.5,
+          "z": -12.2,
+          "y": 12
+        },
+        "height": 12,
+        "methods": [
+          "climb",
+          "fly"
+        ],
+        "cost": {
+          "kind": "climb"
+        },
+        "check": {
+          "skill": "athletics",
+          "dc": 13,
+          "onlyWhen": "no-climb-speed"
+        },
+        "onFail": {
+          "stopBefore": true,
+          "prone": true,
+          "note": "Loses handhold on the wet timber brackets."
+        },
+        "state": "open",
+        "animation": "climb",
+        "source": "authored"
+      },
+      {
+        "id": "west-roof-drainpipe",
+        "label": "West Alley Drainpipe & Shutters",
+        "kind": "ledge",
+        "from": {
+          "x": -2.2,
+          "z": -1.4,
+          "y": 0
+        },
+        "to": {
+          "x": -3.5,
+          "z": -1.4,
+          "y": 12
+        },
+        "height": 12,
+        "methods": [
+          "climb",
+          "fly"
+        ],
+        "cost": {
+          "kind": "climb"
+        },
+        "check": {
+          "skill": "athletics",
+          "dc": 13,
+          "onlyWhen": "no-climb-speed"
+        },
+        "onFail": {
+          "stopBefore": true,
+          "prone": true,
+          "note": "Slips back onto the cobblestones."
+        },
+        "state": "open",
+        "animation": "climb",
+        "source": "authored"
+      }
+    ]
   }
 }

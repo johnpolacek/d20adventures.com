@@ -62,5 +62,40 @@
     { "id": "stage", "label": "the foot of the stage", "x": 0, "z": -19.8 },
     { "id": "tables", "label": "the banquet tables", "x": -5.6, "z": 1 },
     { "id": "window", "label": "the window by the colonnade", "x": 5, "z": -1.6 }
+  ],
+  "levels": [
+    {
+      "id": "ballroom-stage",
+      "label": "Raised Ballroom Dais",
+      "elevation": 0.9,
+      "polygon": [{ "x": -6.5, "z": -25.5 }, { "x": 6.5, "z": -25.5 }, { "x": 6.5, "z": -19.2 }, { "x": -6.5, "z": -19.2 }],
+      "dropEdge": true
+    }
+  ],
+  "links": [
+    {
+      "id": "stage-steps-center",
+      "label": "Ballroom Dais Steps",
+      "kind": "stairs",
+      "from": { "x": 0, "z": -18.2, "y": 0 },
+      "to": { "x": 0, "z": -21.2, "y": 0.9 },
+      "methods": ["walk"],
+      "cost": { "kind": "distance" },
+      "state": "open",
+      "animation": "walk",
+      "source": "authored"
+    },
+    {
+      "id": "stage-steps-east",
+      "label": "East Dais Steps",
+      "kind": "stairs",
+      "from": { "x": 3.2, "z": -18.2, "y": 0 },
+      "to": { "x": 3.2, "z": -21.2, "y": 0.9 },
+      "methods": ["walk"],
+      "cost": { "kind": "distance" },
+      "state": "open",
+      "animation": "walk",
+      "source": "authored"
+    }
   ]
 }

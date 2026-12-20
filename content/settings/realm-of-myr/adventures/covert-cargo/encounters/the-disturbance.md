@@ -45,6 +45,20 @@ tagOptions:
       species: ["halfling"]
     prompt: "Drop low beneath the damp pier joists where taller smugglers cannot easily follow"
     note: "A Halfling fits effortlessly under the low river-pier pilings, gaining Advantage on Stealth checks to reposition or slip past Silas and Reinhard unseen."
+traversal:
+  - id: pier-undercrawl
+    label: "Beneath the Pier Planks"
+    kind: crawlspace
+    from: reeds
+    to: pierEnd
+    maxSize: Small
+    methods: [crawl, squeeze]
+    cost:
+      kind: crawl
+    state: open
+    cover: three-quarters
+    animation: crawl
+    note: "Low pilings beneath the pier joists; a Small creature fits through easily while a Medium creature must squeeze."
 ---
 
 ## Intro
