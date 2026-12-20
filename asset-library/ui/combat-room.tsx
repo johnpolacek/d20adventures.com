@@ -3,6 +3,7 @@
 import { spellDirection } from "@d20/gm-core/story/spell-visual"
 import type { Stage, TierName } from "@d20/stage"
 import { Button } from "@d20/ui/button"
+import { gsap, prefersReducedMotion, useGSAP } from "@d20/ui/motion"
 import { stopBus } from "@d20/ui/sound/engine"
 import { effectSound } from "@d20/ui/sound/fx"
 import { useEffect, useEffectEvent, useRef, useState } from "react"
@@ -28,7 +29,26 @@ export function CombatRoom({
   attack: boolean
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const dock = useRef<HTMLDivElement>(null)
   const queue = useRef(Promise.resolve())
+  // The dock is set down under the scene: the panel rises, then each control lands in reading order.
+  useGSAP(
+    () => {
+      const panel = dock.current
+      if (!panel || prefersReducedMotion()) return
+      gsap
+        .timeline({ defaults: { ease: "power3.out" } })
+        .from(panel, { y: 18, autoAlpha: 0, duration: 0.5, clearProps: "transform,opacity,visibility" })
+        .from(panel.querySelectorAll(":scope > div > *"), {
+          y: 10,
+          autoAlpha: 0,
+          duration: 0.4,
+          stagger: 0.035,
+          clearProps: "transform,opacity,visibility",
+        }, 0.12)
+    },
+    { scope: dock }
+  )
   const [scene, setScene] = useState(() => combatScene(params.scene))
   const [reverse, setReverse] = useState(params.swap === "1")
   const [result, setResult] = useState<CombatOutcome>(() => combatOutcome(params.outcome))
@@ -234,7 +254,7 @@ export function CombatRoom({
           </div>
         )}
       </div>
-      <div className="up-lib-panel up-combat-dock">
+      <div className="up-lib-panel up-combat-dock" ref={dock}>
         <div className="up-combat-spell">
           <Button variant="plain" className="up-btn is-xs" aria-label={card.weapon ? "Previous weapon" : "Previous spell"} disabled={list.length < 2} onClick={() => step(-1)}>
             ←
