@@ -42,6 +42,28 @@ export function CombatRoom({
   const [retry, setRetry] = useState(0)
   const [loaded, setLoaded] = useState<{ stage: Stage; tier: TierName; reset: () => void; arrange: typeof import("./combat-scene").arrangePreview } | null>(null)
   const live = loaded?.stage.staging?.id === scene.staging && loaded.tier === tier ? loaded : null
+  // The dock floats over the bottom of the scene, so showing or hiding it never resizes the canvas (a resize clears
+  // the picture for a frame and refits the lens). The camera keeps its subjects above the dock's height instead.
+  const dock = useRef<HTMLDivElement>(null)
+  const docked = useRef(0)
+  useEffect(() => {
+    const panel = dock.current
+    if (!live || !panel) return
+    const fit = () => {
+      const height = panel.offsetHeight
+      if (!height || height === docked.current) return
+      docked.current = height
+      live.stage.setInsets({ bottom: height })
+      live.reset()
+    }
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(panel)
+    return () => {
+      watch.disconnect()
+      docked.current = 0
+    }
+  }, [live])
   const [loop, setLoop] = useState(false)
   const { sound, toggleSound } = usePreviewSound()
   const [replay, setReplay] = useState(0)
@@ -237,7 +259,7 @@ export function CombatRoom({
           </div>
         )}
       </div>
-      <div className="up-lib-panel up-combat-dock">
+      <div className="up-lib-panel up-combat-dock" ref={dock}>
         <button type="button" className="up-combat-close" aria-label="Hide controls" onClick={onHide}>
           <X className="size-3.5" />
         </button>

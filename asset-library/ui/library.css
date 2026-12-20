@@ -613,7 +613,11 @@ body:has(.up-lib-open:is(.is-bare, .is-expanded)) [data-site-header] {
   background: var(--up-bg);
 }
 .up-lib-panel.up-combat-dock {
-  position: relative;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
 }
 .up-combat-close {
   position: absolute;
