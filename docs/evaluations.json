@@ -9,19 +9,19 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 294,
+    "totalEvaluatedItems": 295,
     "byStatus": {
       "adopted": 80,
       "partially_adopted": 45,
       "superseded": 8,
       "trialed": 4,
       "parked": 32,
-      "rejected": 109,
+      "rejected": 110,
       "reference_only": 16
     },
     "byCategory": {
       "3d-generation": 21,
-      "3d-rigging-motion": 40,
+      "3d-rigging-motion": 41,
       "3d-mesh-retopo-uv": 23,
       "3d-blender-authoring": 32,
       "3d-rendering-vfx-stage": 29,
@@ -3503,6 +3503,55 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "unimate",
+      "name": "UniMate",
+      "aliases": [
+        "Friedrich-M/UniMate",
+        "Linzhan/UniMate",
+        "UniML3D"
+      ],
+      "category": "3d-rigging-motion",
+      "kind": "model",
+      "url": "https://github.com/Friedrich-M/UniMate",
+      "repo": "Friedrich-M/UniMate",
+      "license": "MIT (code); CC BY-NC 4.0 (pretrained checkpoints on Hugging Face); training datasets retain Truebones ZOO commercial, Mixamo non-redistributable, and mixed Objaverse-XL terms",
+      "cost": "Free non-commercial weights (requires NVIDIA CUDA GPU; ~1.2–3 GB VRAM for inference, 8x H100 ~35h to train)",
+      "status": "rejected",
+      "firstEvaluated": "2026-12-20",
+      "lastEvaluated": "2026-12-20",
+      "summary": "SIGGRAPH Asia 2026 text-conditioned flow-matching model (74.1M params + frozen flan-t5-base) generating 60-frame skeletal animations for diverse topologies (5–70 joints), plus zero-shot in-betweening, joint editing, and prompt chaining.",
+      "verdict": "Rejected for commercial game production: although the code is MIT, all released Hugging Face checkpoints are CC BY-NC 4.0 and trained on Truebones ZOO (alleged game-rip provenance), Mixamo (non-redistributable), and mixed-license Objaverse-XL, and author Linzhan Mou explicitly advises against shipping generated motions commercially (issues #4, #13). Also CUDA-only (no Apple Silicon/MPS support per issue #5), lacks a foot-contact model (sliding/hovering), caps clips at 60 frames (2 s) and 22 core joints for Mixamo (no fingers), and adds a brittle Python 3.10 + bpy 4.0 stack. D20 already covers humanoids via CC0 Quaternius UAL + Mesh2Motion in pure TypeScript and parks Apache-2.0 AnyMove / commercial NVIDIA Kimodo for bespoke future clips. Its MIT rule-based joint-name cleaning and facing-pair heuristics (`data_process/joint_annotation/`) remain a clean reference if arbitrary unseen skeletons are ever needed.",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "text-to-motion",
+        "flow-matching",
+        "non-commercial",
+        "cc-by-nc",
+        "cuda",
+        "beasts",
+        "arbitrary-skeletons",
+        "blender"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-20",
+          "sessionId": "1bbfc99d-d617-4e94-a8bc-925daeef3478",
+          "title": "Evaluating UniMate GitHub Repository"
+        }
+      ],
+      "credit": {
+        "author": "Linzhan Mou (Princeton / UC Berkeley / MIT / NTU)",
+        "handle": "@LinzhanMou",
+        "discoveredVia": null,
+        "attribution": "UniMate (MIT code, Linzhan Mou); checkpoints CC BY-NC 4.0 (non-commercial only)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
