@@ -244,6 +244,22 @@ secrets:
 
 - **NPCs keep explicit bounds & spell hooks:** `side`, `waits` / `proactive` / `silent`, `limits`, `knowledge` (what they know vs. will never reveal), `speakWithAnimals`, and `speakWithDead` — validated at compile time so no secret leaks early and no encounter silently lacks non-combat options.
 
+#### GM Improvisation (future setting)
+
+**Guided is the design target today.** The setting and the two broader modes below are proposals. Keep the current adventure format and save files working without a setting. Fix restrictions that undermine player choice in Guided before considering a wider scope for the GM.
+
+| Mode | What the GM can improvise | What the author supplies |
+| --- | --- | --- |
+| **Guided** (default) | Plausible ways to achieve an objective, dialogue and consequences within the scene. | Encounters, locations, available transitions and endings. |
+| **Flexible** | Additional NPCs, intermediate encounters and alternate routes using existing environments. | The destinations and endings those detours can reach. |
+| **Open** | Independent storylines, including the choice to leave the authored adventure entirely. | A starting world, its established facts and any continuing consequences. |
+
+In Guided, write the situation, stakes and real constraints. Treat `approaches` as examples. The [exit check](../packages/gm-core/src/services/exit-check-service.ts) already supports a creative solution backed by settled evidence and an open authored destination. Meeting the objective leaves any separate player decision to the player. Give parties an ending they can accept without committing to the sequel.
+
+For example, the weight of the Oath Stone makes moving it difficult. If the party secures a cart, resolve the loading attempt and preserve custody. Fetching a cart alone commits nobody to travel to Kordavos. If the adventure lacks an outcome for that choice, flag the gap for the author. See [the Covert Cargo revision](saga-of-the-oath.md#1-to-3-from-the-standing-stones-to-the-south-gate).
+
+If broader modes are added, choose one scope for the table and persist it with the game. Treat a missing value as Guided. Keep newly invented people, scenes and consequences in the save, separate from the adventure package. Across modes, the engine validates rules and state changes. Preserve character knowledge, hidden routes, prior choices and actual item custody through replay, reload and chapter changes.
+
 ### 6. Compiler Cross-Checks (`lib/wiki-adventures/compiler.ts`)
 
 Extend validation findings with structural adventure checks (surfaced in CLI and in the Studio's Health view):
