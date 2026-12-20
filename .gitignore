@@ -90,3 +90,7 @@ convex/_generated/
 
 # Amp orb portals
 .amp/portals/*
+
+# Python
+__pycache__/
+*.pyc
