@@ -40,7 +40,7 @@ Goal: rethink how adventures are structured, compiled, viewed, and built in D20 
 - **Inventory, Gear & Merchants (`plans/inventory-and-merchants.md`):** Coin, `PartyPack`, authored `merchants`, SRD auto-pricing, scrolls, and weapon poisons.
 - **Exploration (`plans/exploration.md`):** Explicit `exploration` vs. `combat` mode, Open Spotlight, clickable stage `hotspots`, and geometry-in-set / meaning-in-encounter split.
 - **Adventure Packages (`plans/adventure-packages.md`):** `owner/name` figure refs, package assembly, `packages:check`, and creator workspace decoupling.
-- **The Saga of the Oath (`plans/terror-on-blackcairn-tor.md`):** Story bible for *The Kingsgrave Siege* and the 8-adventure arc.
+- **[The Saga of the Oath](saga-of-the-oath.md)** covers *The Kingsgrave Siege* and the full eleven-adventure campaign.
 
 ## Architectural Constraints
 
@@ -283,7 +283,7 @@ Replace the current S3 chat editor ([admin-wiki-adventure-editor.tsx](file:///Us
 
 Once the Format, Compiler, and Studio are proven on *Welcome to Kordavos* and *Covert Cargo*, *The Kingsgrave Siege* becomes the first pure v2 adventure — exercising every single new primitive:
 
-| Act | Story Beat (`plans/terror-on-blackcairn-tor.md`) | v2 Primitives Exercised |
+| Act | Story Beat (`plans/saga-of-the-oath.md`) | v2 Primitives Exercised |
 | :--- | :--- | :--- |
 | **Opening** | Five openings branching on `kordavos.ending` (`the-new-dawn`, `vengeance-of-the-blackthorn`, `the-dust-settles`, `the-fugitives` seeking sanctuary, or standalone hired wagon guard) | Cross-adventure `WorldState` carryover + `variants` (zero prose conditionals) |
 | **Act 1: Night One** | Multi-wave orc siege at the Kalev horse steading; eldest daughter & two farmhands dragged away alive | **Stateful Location** (`kalev-steading` dusk → night siege → dawn aftermath), **Clocks** (`night-one-dawn`, `palisade-breach`), **Waves**, destructible/barrable doors |

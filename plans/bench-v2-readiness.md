@@ -185,7 +185,7 @@ Goal: Verify Tier 2, Tier 3, and Tier 4 rules in real playable encounters, stren
 
 - [x] **5.1 Playable Tier 2, Tier 3 & Tier 4 Encounters (Levels 5–20):**
   - Build and test real playable multi-turn encounters spanning all three high-level tiers — not just L5–7:
-    - **Tier 2 (L5–10):** Opening chapters of *The Kingsgrave Siege* ([terror-on-blackcairn-tor.md](./terror-on-blackcairn-tor.md)) or equivalent L5–9 multi-encounter arc.
+    - **Tier 2 (L5–10):** Opening chapters of *The Kingsgrave Siege* ([saga-of-the-oath.md](./saga-of-the-oath.md)) or equivalent L5–9 multi-encounter arc.
     - **Tier 3 (L11–16):** High-level tactical + exploration encounter exercising L6–8 spells, multiclass builds, Legendary Actions/Resistances, and 3D multi-level / underwater or mounted terrain.
     - **Tier 4 (L17–20):** Capstone encounter exercising L9 spells (`Wish`, `True Polymorph`, `Meteor Swarm`, `Foresight`), Tier 4 class capstones, and high-CR Legendary monsters.
   - Flip `Played above level 5 in an adventure` in `lib/vision.ts`.

@@ -14,7 +14,7 @@ Goal: replace prose-only continuity with typed, engine-enforced world state — 
 - **A Campaign Across Adventures** (`lib/vision.ts`):
   - World state (who lived, what was delivered) carries over as facts (size 3)
 - **Multiple Endings** (`lib/vision.ts`):
-  - Each ending opens the next adventure differently (size 3) — directly powers *The Kingsgrave Siege* branching on *Welcome to Kordavos*'s four endings (`plans/terror-on-blackcairn-tor.md`).
+  - Each ending opens the next adventure differently (size 3) — directly powers *The Kingsgrave Siege* branching on *Welcome to Kordavos*'s four endings (`plans/saga-of-the-oath.md`).
 
 ## Architectural Constraints & Principles
 
