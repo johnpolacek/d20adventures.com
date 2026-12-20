@@ -24,7 +24,7 @@ import { sendFeedback } from "@/lib/feedback/client"
 import type { HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
 import { FloorPlanOverlay } from "@/components/floorplan/floor-plan-panel"
 import { useLiveFloor } from "@/components/floorplan/use-live-floor"
-import type { FloorToken } from "@/components/floorplan/view"
+import { type FloorToken, floorFromView } from "@/components/floorplan/view"
 import { cn } from "@/lib/utils"
 
 // The narrator is the host's: their app says each sentence in the voice they chose and sends it to the website, and
@@ -176,6 +176,8 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
   const journal = useJournal(adventureId, state ? { turnId: state.turn?._id, worldState: state.adventure.worldState } : null)
   const [shownEncounterId, setShownEncounterId] = useState<string | undefined>()
   const liveFloor = useLiveFloor(null, shownEncounterId ?? save?.turns.at(-1)?.encounterId)
+  // The same floor in the rules' own shape, for the Tactics Lens of a fight.
+  const tacticsFloor = useMemo(() => (liveFloor ? { ...floorFromView(liveFloor), places: liveFloor.places } : null), [liveFloor])
   const liveHazards = (state?.adventure as { hazards?: Partial<HazardRuntimeState> } | undefined)?.hazards
   const nextHosted = state?.adventure.host as { nextAdventureId?: string; nextPlanTitle?: string } | undefined
   if (!scenes) return null
@@ -311,6 +313,7 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
       onFeedback={readOnly ? undefined : (draft) => sendFeedback({ ...draft, context: { ...draft.context, hosted: "guest", host: state?.adventure.ownerId ?? "" } })}
       onError={onError}
       onEncounterChange={setShownEncounterId}
+      floor={tacticsFloor}
       renderFloorPlan={
         liveFloor
           ? ({ characters, activeId, canMove, fight, onMove, onStageMove, onCastSpell, onStageSpell, onClose }) => (

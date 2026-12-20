@@ -2,7 +2,8 @@
 
 // Turn order across the top of the stage, as in Baldur's Gate 3: everyone in initiative order, whoever the story is
 // about larger and framed in gold. Whoever's turn the game waits on is lit in gold and carries a small brass marker,
-// also while the story of an earlier turn is still read. Clicking a portrait takes the camera to that character, and a
+// also while the story of an earlier turn is still read. A portrait lights with its figure when either is looked at
+// (`litId`, `onHover`). Clicking a portrait takes the camera to that character, and a
 // right-click, or the keyboard's menu key, examines them (./examine-card). A
 // hero's portrait carries their hit points as numbers with any Temporary Hit Points, a bar under it, and their Armor
 // Class on a shield. An NPC shows
@@ -104,6 +105,8 @@ export function TurnOrder({
   compact = false,
   onPick,
   onExamine,
+  litId = null,
+  onHover,
   className,
   style,
   onAnimationEnd,
@@ -119,6 +122,9 @@ export function TurnOrder({
   onPick: (id: string) => void
   // Examines a character: asked for with a right-click, where a click is the camera's.
   onExamine?: (id: string) => void
+  // Whoever is looked at on the stage, lit here too, and a portrait looked at here, to light them there.
+  litId?: string | null
+  onHover?: (id: string | null) => void
 }) {
   const labelled = order.find((c) => c.id === activeId)
   const chips = useChips(order)
@@ -197,6 +203,10 @@ export function TurnOrder({
                     variant="plain"
                     type="button"
                     onClick={() => onPick(c.id)}
+                    onPointerEnter={onHover ? () => onHover(c.id) : undefined}
+                    onPointerLeave={onHover ? () => onHover(null) : undefined}
+                    onFocus={onHover ? () => onHover(c.id) : undefined}
+                    onBlur={onHover ? () => onHover(null) : undefined}
                     onContextMenu={
                       onExamine
                         ? (e) => {
@@ -210,6 +220,7 @@ export function TurnOrder({
                     className={cn(
                       "relative overflow-hidden border bg-background p-[2px] shadow-[0_4px_14px_#0008] transition-[opacity,border-color,scale] duration-150 ease-snap active:scale-95",
                       active || turn ? "border-accent shadow-[0_0_0_2px_#1c1410,0_0_18px_#e3b67c55]" : "border-primary/50 opacity-75 hover:opacity-100",
+                      c.id === litId && "border-accent opacity-100 shadow-[0_0_0_2px_#1c1410,0_0_22px_#fcd34d99]",
                       s?.kind === "dead" && "grayscale",
                       compact ? (active ? "h-12 w-10" : "h-9 w-7") : active ? "h-[78px] w-[62px]" : "h-[58px] w-[46px]",
                       c.npc && !active && !turn && "border-[#8a4a3a]/70"

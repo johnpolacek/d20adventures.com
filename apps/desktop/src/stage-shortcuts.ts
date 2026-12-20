@@ -18,6 +18,8 @@ export interface ShortcutContext {
   paused: boolean
   canContinueRoll: boolean
   shotCount: number
+  /** A fight the Tactics Lens can read is on screen. */
+  fight?: boolean
 }
 
 export type StageShortcutAction =
@@ -30,6 +32,7 @@ export type StageShortcutAction =
   | { kind: "step-back" }
   | { kind: "step-next" }
   | { kind: "leave-roll" }
+  | { kind: "toggle-tactics" }
 
 export const STAGE_SHORTCUTS: readonly { keys: string; label: string }[] = [
   { keys: "Ctrl / ⌘ + Enter", label: "Send your action (Enter starts a new line)" },
@@ -42,6 +45,7 @@ export const STAGE_SHORTCUTS: readonly { keys: string; label: string }[] = [
   { keys: "Shift", label: "Move camera faster" },
   { keys: "1–9", label: "Switch camera view" },
   { keys: "Alt", label: "Hold to reveal stage labels" },
+  { keys: "T", label: "Tactics: distances, reach and cover (in a fight)" },
   { keys: "J", label: "Journal" },
   { keys: "M", label: "City map" },
   { keys: "I", label: "Inventory" },
@@ -81,6 +85,8 @@ export function resolveStageShortcut(ctx: ShortcutContext): StageShortcutAction 
     if (ctx.canContinueRoll) return { kind: "leave-roll" }
     return null
   }
+
+  if (lower === "t" && ctx.fight) return { kind: "toggle-tactics" }
 
   if (ctx.key === "ArrowLeft" && ctx.reading) return { kind: "step-back" }
   if (ctx.key === "ArrowRight" && ctx.reading) return { kind: "step-next" }

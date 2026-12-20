@@ -22,7 +22,7 @@ import { sendFeedback } from "@/lib/feedback/client"
 import type { HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
 import { FloorPlanOverlay } from "@/components/floorplan/floor-plan-panel"
 import { useLiveFloor } from "@/components/floorplan/use-live-floor"
-import type { FloorToken } from "@/components/floorplan/view"
+import { type FloorToken, floorFromView } from "@/components/floorplan/view"
 import { cn } from "@/lib/utils"
 
 // The voice is Kokoro on the player's graphics card (narrator-web.ts), a large download, so none is chosen until the
@@ -69,6 +69,8 @@ export function SitePlay({
   const journal = useJournal(adventureId, table ? { turnId: (table.turn as { _id?: string } | null)?._id, worldState: (table.adventure as { worldState?: unknown }).worldState } : null)
   const [shownEncounterId, setShownEncounterId] = useState<string | undefined>()
   const liveFloor = useLiveFloor(null, shownEncounterId ?? save?.turns.at(-1)?.encounterId)
+  // The same floor in the rules' own shape, for the Tactics Lens of a fight.
+  const tacticsFloor = useMemo(() => (liveFloor ? { ...floorFromView(liveFloor), places: liveFloor.places } : null), [liveFloor])
   const liveHazards = (table?.adventure as { hazards?: Partial<HazardRuntimeState> } | undefined)?.hazards
   const portrait = usePhonePortrait()
   const scenes = useScenes("repo")
@@ -208,6 +210,7 @@ export function SitePlay({
       onFeedback={readOnly ? undefined : (draft) => sendFeedback({ ...draft, context: { ...draft.context, site: "demo" } })}
       onError={onError}
       onEncounterChange={setShownEncounterId}
+      floor={tacticsFloor}
       renderFloorPlan={
         liveFloor
           ? ({ characters, activeId, canMove, fight, onMove, onStageMove, onCastSpell, onStageSpell, onClose }) => (

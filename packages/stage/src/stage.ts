@@ -15,6 +15,7 @@ import { emitStageDiagnostic, errorDetails } from "./diagnostics"
 import { HandPropCoordinator } from "./hand-props"
 import { pickInspectShot } from "./inspect-view"
 import { type BodyAct, type EffectEnd, type EffectEvent, type EffectKind, effectColor, Effects, type Element, type PropKind, propMesh, type Shot, type SoundCue, stereoPan } from "./effects"
+import { buildGroundMarks, disposeGroundMarks, type GroundMark, type GroundPoint } from "./ground-marks"
 import type { CrowdLibrary, CrowdLibraryMeta } from "./figures/cards"
 import { SLUNG } from "./figures/clips"
 import type { FigureCondition } from "./figures/conditions"
@@ -2878,6 +2879,22 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   private hotspotGroup = new THREE.Group()
   private hotspots = new Map<string, { spec: StageHotspot; hit: THREE.Mesh; anchor: THREE.Vector3 }>()
   private hoverHalo: { mesh: THREE.Mesh; texture: THREE.CanvasTexture; mat: THREE.MeshBasicMaterial } | null = null
+  private groundMarks: THREE.Group | null = null
+  /** Lays marks on the floor in place of any laid before (./ground-marks): rings, footsteps, the edge of a walk. None lifts them. */
+  setGroundMarks(marks: readonly GroundMark[]) {
+    if (this.groundMarks) {
+      this.world.remove(this.groundMarks)
+      disposeGroundMarks(this.groundMarks)
+      this.groundMarks = null
+    }
+    if (!marks.length) return
+    this.groundMarks = buildGroundMarks(marks)
+    this.world.add(this.groundMarks)
+  }
+  /** How high the floor stands at a point, in metres, as a figure walking there from `from` would find it: up a gangway, onto a deck. */
+  floorHeight(from: GroundPoint, to: { x: number; z: number }): number {
+    return this.floor ? this.floor.follow(from.x, from.z, from.y ?? 0, to.x, to.z) : (from.y ?? 0)
+  }
   // The cast member under a canvas point (CSS px), if any.
   // The ground point under a canvas point (CSS px), on the y = 0 plane.
   groundAt(x: number, y: number, floor = 0) {
@@ -3339,6 +3356,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       ;(hit.material as THREE.Material).dispose()
     }
     this.hotspots.clear()
+    this.setGroundMarks([])
     if (this.hoverHalo) {
       this.hoverHalo.mesh.geometry.dispose()
       this.hoverHalo.mat.dispose()

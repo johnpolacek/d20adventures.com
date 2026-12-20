@@ -25,6 +25,7 @@ import { Gamepad2Icon, HomeIcon, UsersIcon, XIcon } from "@d20/ui/pen-icons"
 import { ExamineDemo } from "./examine-demo"
 import { MomentsDemo } from "./moments-demo"
 import { NarratorDemo } from "./narrator-demo"
+import { TacticsDemo } from "./tactics-demo"
 import {
   Activity as PenActivity,
   AlertCircle as PenAlertCircle,
@@ -1396,6 +1397,7 @@ const tiles: Tile[] = [
   { name: "Party", full: true, demo: <PartyDemo /> },
   { name: "Quest Journal & Lore Book", full: true, demo: <JournalDemo /> },
   { name: "Examine", full: true, demo: <ExamineDemo /> },
+  { name: "Tactics Lens", full: true, demo: <TacticsDemo /> },
   { name: "Stage Moments", full: true, demo: <MomentsDemo /> },
   { name: "Narrator Offer", full: true, demo: <NarratorDemo /> },
   { name: "Colors", full: true, demo: <ColorsDemo /> },

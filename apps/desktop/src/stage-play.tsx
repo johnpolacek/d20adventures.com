@@ -9,6 +9,7 @@ import { beatPrivateTo, type HostedJobLike, privateAudienceLabel } from "@d20/gm
 import { hostWatches, type SeatedAdventure } from "@d20/gm-core/host/seating"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
 import { canCommandSummon, castHotspots, inCombat, isHumanOwnedSummon, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import type { Aware, AwareFloor } from "@d20/gm-core/sheet/awareness"
 import type { MoveDestination } from "@d20/gm-core/sheet/floor-move"
 import type { SpellAimDestination } from "@d20/gm-core/sheet/floor-spell-aim"
 import type { InventoryAction } from "@d20/gm-core/sheet/inventory"
@@ -34,6 +35,7 @@ import { planTakes, type Take } from "@d20/stage/director"
 import { served } from "@d20/stage/served"
 import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react"
 import { useExamine } from "@d20/ui/adventure/use-examine"
+import { useTactics } from "@d20/ui/adventure/use-tactics"
 import { useSheetView, useSheetViews } from "@d20/ui/adventure/use-sheet-view"
 import { CharacterCard } from "@d20/ui/stage/character-card"
 import { ExamineCard } from "@d20/ui/stage/examine-card"
@@ -73,6 +75,7 @@ import { featureView, type RollView, rollView } from "@d20/ui/stage/roll-view"
 import { Bubbles, Plate } from "@d20/ui/stage/stage-dialogue"
 import { passedOver, passedWords, standingOf } from "@d20/ui/stage/standing"
 import { type TipId, TipCard, Tour, TOUR_UNVOICED, useTip, useTour } from "@d20/ui/stage/tips"
+import { TurnStrip } from "@d20/ui/stage/tactics"
 import { TurnOrder } from "@d20/ui/stage/turn-order"
 import { useStage } from "@d20/ui/stage/use-stage"
 import { Button } from "@d20/ui/button"
@@ -124,6 +127,7 @@ import { isRelevantParagraph, listenableHeroes, perHeroView, resolveCameraActor 
 import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, partyMenu, type PerAdventure, readJournal, recentStory, replyKey, stageSeconds } from "./stage-play-state"
 import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
+import { TacticsLayer } from "./tactics-layer"
 import { awake, undergroundChanges, wardens } from "./catacombs"
 import { cellarStaff, mansionChanges, staffPresent } from "./mansion"
 import { loadPlay, loadPronunciations } from "./stage-data"
@@ -341,6 +345,10 @@ export function StagePlay(props: {
     onStageSpell: (destination: SpellAimDestination) => void
     onClose: () => void
   }) => ReactNode
+  // The floor of the encounter shown, in the engine's feet and with only what players may know of it, for the Tactics
+  // Lens of a fight (./tactics-layer): cover, the walk up to a foe, the ground a hero's movement reaches. Without it
+  // the lens still tells distances, range and what is on each creature.
+  floor?: AwareFloor | null
   // Called when the encounter shown on screen changes (including stepping to past rounds), so callers can load matching floor plans.
   onEncounterChange?: (encounterId: string | undefined) => void
   // Buttons on the closing panel beside Journal.
@@ -1999,6 +2007,34 @@ export function StagePlay(props: {
       removeEventListener("blur", blur)
     }
   }, [])
+  // ── The Tactics Lens of a fight (./tactics-layer) ──
+  // What the hero to act knows of the fight, read from the rules for whoever `examiner` is, as the story has told
+  // everyone so far. Only in a live fight on the stage: a past round read again has none.
+  const fightLive = Boolean(stage && combatMode && !past && !ended && examiner)
+  const characterOfCast = (castId: string) => toldCharacters.find((c) => c.id === castId || castOf(c.id) === castId)?.id
+  const hoveredCharacter = fightLive && hoveredTarget?.kind === "cast" ? (characterOfCast(hoveredTarget.id) ?? null) : null
+  const lensAsked = altHeld || revealPinned
+  const tactics = useTactics(toldCharacters as unknown as readonly Aware[], fightLive ? examiner?.id : null, props.floor, {
+    on: fightLive,
+    // The floor's slower sums wait for the lens: a pointer passing over someone asks for none of them.
+    walks: lensAsked || (replyTarget?.kind === "npc" && toldCharacters.some((c) => c.id === replyTarget.id)),
+  })
+  const tacticsChosen = tactics && replyTarget?.kind === "npc" ? (tactics.targets.find((t) => t.id === replyTarget.id)?.id ?? null) : null
+  const tacticsFocus = tactics && hoveredCharacter ? (tactics.targets.find((t) => t.id === hoveredCharacter)?.id ?? null) : null
+  // The lens is up while it is asked for, and while someone in the fight is chosen.
+  const lensUp = Boolean(tactics) && (lensAsked || Boolean(tacticsChosen))
+  // Whose turn the strip tells of: the hero to act, where this player plays them.
+  const tacticsTurn = tactics && actor && examiner?.id === actor.id ? tactics.turn : null
+  const tacticsMarked = tactics?.targets.find((t) => t.marks.some((m) => m.mine))
+  const lookAt = useCallback((id: string | null) => setHoveredTarget(id ? { kind: "cast", id: castOf(id) ?? id } : null), [castOf])
+  const chooseInFight = useCallback(
+    (id: string) => {
+      // Chosen again, they are let go.
+      if (replyTarget?.id === id) setReplyTarget(null)
+      else applyStageClick({ kind: "cast", id })
+    },
+    [replyTarget?.id, applyStageClick]
+  )
   const shortcutsRef = useRef<{
     hidden: boolean
     hasMap: boolean
@@ -2010,6 +2046,9 @@ export function StagePlay(props: {
     stepBack: () => void
     stepNext: () => void
     leaveRoll: () => void
+    fight: boolean
+    toggleTactics: () => void
+    dropTarget: () => void
   }>({
     hidden: false,
     hasMap: false,
@@ -2021,6 +2060,9 @@ export function StagePlay(props: {
     stepBack: () => {},
     stepNext: () => {},
     leaveRoll: () => {},
+    fight: false,
+    toggleTactics: () => {},
+    dropTarget: () => {},
   })
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
@@ -2045,6 +2087,7 @@ export function StagePlay(props: {
         paused: cur.paused,
         canContinueRoll: cur.canContinueRoll,
         shotCount: shots.length,
+        fight: cur.fight,
       })
       if (!action) return
       switch (action.kind) {
@@ -2057,6 +2100,7 @@ export function StagePlay(props: {
           setCardId(null)
           setExamineId(null)
           setRevealPinned(false)
+          cur.dropTarget()
           if (!openRef.current) onEscape?.()
           return
         case "toggle-hidden":
@@ -2093,6 +2137,9 @@ export function StagePlay(props: {
         case "leave-roll":
           e.preventDefault()
           cur.leaveRoll()
+          return
+        case "toggle-tactics":
+          cur.toggleTactics()
           return
       }
     }
@@ -2643,6 +2690,11 @@ export function StagePlay(props: {
     stepBack,
     stepNext,
     leaveRoll,
+    fight: Boolean(on && tactics),
+    toggleTactics: toggleInspect,
+    dropTarget: () => {
+      if (tacticsChosen) setReplyTarget(null)
+    },
   }
   const savePhoto = useCallback(async () => {
     const blob = await stage?.capture()
@@ -2686,42 +2738,56 @@ export function StagePlay(props: {
       activeView={activeShot}
       onView={(id) => choreographerRef.current?.selectShot(id)}
       bottomLeft={
-        <Button
-          variant="plain"
-          type="button"
-          data-tour="journal"
-          aria-pressed={open === "journal"}
-          aria-label={journalUnreadAny ? "Journal (new entries)" : "Journal"}
-          onClick={() => setOpen(open === "journal" ? null : "journal")}
-          className={cn(
-            "group inline-flex shrink-0 items-center rounded-full pr-2 text-left transition-[color,scale] duration-150 ease-snap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/70 active:scale-[0.97]",
-            compact ? "gap-2" : "gap-2.5"
+        <>
+          <Button
+            variant="plain"
+            type="button"
+            data-tour="journal"
+            aria-pressed={open === "journal"}
+            aria-label={journalUnreadAny ? "Journal (new entries)" : "Journal"}
+            onClick={() => setOpen(open === "journal" ? null : "journal")}
+            className={cn(
+              "group inline-flex shrink-0 items-center rounded-full pr-2 text-left transition-[color,scale] duration-150 ease-snap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/70 active:scale-[0.97]",
+              compact ? "gap-2" : "gap-2.5"
+            )}
+          >
+            <span
+              className={cn(
+                "stage-navy relative grid place-items-center rounded-full border transition-[filter,border-color,background-color,color] duration-150 ease-snap",
+                compact ? "h-7 w-7" : "h-10 w-10",
+                open === "journal" || journalUnreadAny
+                  ? "border-accent text-accent"
+                  : "border-foreground/25 text-foreground group-hover:border-accent group-hover:text-accent"
+              )}
+            >
+              <BookOpen aria-hidden="true" className={compact ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"} />
+              <Presence show={journalUnreadAny && open !== "journal"} motion="pop" asChild>
+                <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-accent shadow-[0_0_8px_#fcd34da0]" />
+              </Presence>
+            </span>
+            <span
+              className={cn(
+                "font-display tracking-wide [text-shadow:0_1px_10px_#000] transition-colors duration-150",
+                compact ? "text-xs" : "text-sm",
+                open === "journal" ? "text-accent" : "text-foreground group-hover:text-accent"
+              )}
+            >
+              Journal
+            </span>
+          </Button>
+          {on && tactics && (
+            <div className={compact ? "ml-2" : "ml-5"}>
+              <TurnStrip
+                turn={tacticsTurn}
+                on={tacticsMarked?.name}
+                onShow={tacticsMarked ? () => chooseInFight(tacticsMarked.id) : undefined}
+                lens={lensUp}
+                onLens={toggleInspect}
+                compact={compact}
+              />
+            </div>
           )}
-        >
-          <span
-            className={cn(
-              "stage-navy relative grid place-items-center rounded-full border transition-[filter,border-color,background-color,color] duration-150 ease-snap",
-              compact ? "h-7 w-7" : "h-10 w-10",
-              open === "journal" || journalUnreadAny
-                ? "border-accent text-accent"
-                : "border-foreground/25 text-foreground group-hover:border-accent group-hover:text-accent"
-            )}
-          >
-            <BookOpen aria-hidden="true" className={compact ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"} />
-            <Presence show={journalUnreadAny && open !== "journal"} motion="pop" asChild>
-              <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-accent shadow-[0_0_8px_#fcd34da0]" />
-            </Presence>
-          </span>
-          <span
-            className={cn(
-              "font-display tracking-wide [text-shadow:0_1px_10px_#000] transition-colors duration-150",
-              compact ? "text-xs" : "text-sm",
-              open === "journal" ? "text-accent" : "text-foreground group-hover:text-accent"
-            )}
-          >
-            Journal
-          </span>
-        </Button>
+        </>
       }
       beforeViews={
         <Tip label={rewindLabel}>
@@ -2754,7 +2820,8 @@ export function StagePlay(props: {
               Retry 3D
             </Pill>
           )}
-          {stage && stageLabels.length > 0 && (
+          {/* In a fight the Tactics strip by the views carries this. */}
+          {stage && stageLabels.length > 0 && !tactics && (
             <Pill variant={revealPinned || altHeld ? "primary" : "outline"} aria-pressed={revealPinned || altHeld} onClick={toggleInspect}>
               Inspect
             </Pill>
@@ -2851,10 +2918,27 @@ export function StagePlay(props: {
       )}
       {save && (
         <>
+          {on && stage && tactics && (
+            <TacticsLayer
+              stage={stage}
+              tactics={tactics}
+              castOf={castOf}
+              portraits={Object.fromEntries(toldCharacters.map((c) => [c.id, portrait(c)]))}
+              up={lensUp}
+              focusId={tacticsFocus}
+              chosenId={tacticsChosen}
+              rail={!activePanel && !card && !examineInfo}
+              compact={compact}
+              dockHeight={dockHeight}
+              onChoose={chooseInFight}
+              onHover={lookAt}
+            />
+          )}
           {on && stage && stageLabels.length > 0 && (
             <StageHotspots
               dockHeight={dockHeight}
-              items={stageLabels}
+              // In a fight the lens tags the creatures (./tactics-layer), and these are the things and the ways out.
+              items={tactics ? stageLabels.filter((l) => !tactics.targets.some((t) => t.id === l.id)) : stageLabels}
               hoveredKey={hoveredTarget ? `${hoveredTarget.kind}:${hoveredTarget.id}` : null}
               revealed={altHeld || revealPinned}
               compact={compact}
@@ -2915,6 +2999,8 @@ export function StagePlay(props: {
               compact={compact || (docked && smallOrder)}
               onPick={props.observing ? pickObserverHero : focus}
               onExamine={examine}
+              litId={tacticsFocus ?? tacticsChosen}
+              onHover={tactics ? lookAt : undefined}
             />
           </Presence>
           {/* The narration and the button that brings it back each have the place to themselves, so one leaves as the other comes. */}

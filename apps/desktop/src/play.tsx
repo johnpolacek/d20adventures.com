@@ -65,6 +65,7 @@ import {
   type UserRoute,
 } from "./play-machine"
 import { useRealm } from "./realm"
+import { usePackageFloor } from "./stage-data"
 import { StagePlay } from "./stage-play"
 import { UpdateDialog, UpdatePill, useUpdateCheck } from "./update-notice"
 import { clearDiagnosticSceneContext, formatDiagnosticsForFeedback, getDiagnostics, setDiagnosticSceneContext, subscribeDiagnostics } from "./diagnostics"
@@ -735,8 +736,14 @@ export function DesktopGame() {
     if (next) setUserRoute(next)
   }, [])
   const onError = useCallback((message: string) => setError(message), [])
+  // The floor of the encounter on screen, for the Tactics Lens of a fight.
+  const [shownEncounter, setShownEncounter] = useState<string | undefined>()
+  const playedSave = hosting ? hostedView : save
+  const floor = usePackageFloor(playedSave?.adventure.planId, shownEncounter ?? playedSave?.turns.at(-1)?.encounterId)
   return (
     <StagePlay
+      floor={floor}
+      onEncounterChange={setShownEncounter}
       save={hosting ? hostedView : save}
       journal={hosting ? hostedBook?.journal : journal}
       busy={hosting ? sending || Boolean(work?.busy) : busy}

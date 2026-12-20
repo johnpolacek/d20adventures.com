@@ -6,6 +6,7 @@
   "exports": {
     "./adventure/use-examine": "./src/adventure/use-examine.ts",
     "./adventure/use-sheet-view": "./src/adventure/use-sheet-view.ts",
+    "./adventure/use-tactics": "./src/adventure/use-tactics.ts",
     "./feedback-rules": "./src/feedback-rules.ts",
     "./feedback-shrink": "./src/feedback-shrink.ts",
     "./graphics/styles": "./src/graphics/styles.ts",

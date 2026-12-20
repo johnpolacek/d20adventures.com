@@ -5,6 +5,7 @@
 // - `repo`: the stage compiled from packages/stage/src, which the website and its dev pages load (useScenes), and
 //   scripts such as stage-plans.ts. The stage plays the repo's own looks and figures.
 import { useEffect, useState } from "react"
+import type { AwareFloor } from "@d20/gm-core/sheet/awareness"
 import type { Pronunciations } from "@d20/ui/sound/pronunciations"
 import type { Look } from "@/asset-library/looks"
 import { appFilesHost } from "./files"
@@ -109,6 +110,42 @@ export function loadPronunciations(adventure: string): Promise<Pronunciations> {
   return (spoken[adventure] ??= creatorIds().then(({ address, ids }) =>
     (ids.includes(adventure) ? get(`${address}/creator/${adventure}/stage/pronunciations.json`) : get(`/adventures/${adventure}/stage/pronunciations.json`)).catch(() => ({}))
   ) as Promise<Pronunciations>)
+}
+
+// An encounter's floor in the engine's feet, from its adventure's package (stage/plans), as the runtime reads it
+// (runtime/floor.ts), with only the ways across it that players may know of: a secret passage is left out, as the
+// website leaves it out (components/floorplan/load-floor.ts). Null where the package has no plan for the encounter.
+const floors: Record<string, Promise<AwareFloor | null>> = {}
+function loadFloor(adventure: string, encounterId: string): Promise<AwareFloor | null> {
+  return (floors[`${adventure}/${encounterId}`] ??= (async () => {
+    const { address, ids } = await creatorIds()
+    const base = ids.includes(adventure) ? `${address}/creator/${adventure}/stage/plans` : `/adventures/${adventure}/stage/plans`
+    const [{ joinPlan, parseEncounterPlan, parseSetPlan }, { floorFromMetres }, { isLinkVisibleToPlayer, normalizeFloorLinks }] = await Promise.all([
+      import("@d20/stage/spec/plan"),
+      import("@d20/gm-core/sheet/placement"),
+      import("@d20/gm-core/sheet/traversal"),
+    ])
+    const encounter = parseEncounterPlan(await get(`${base}/encounters/${encounterId}.json`))
+    const floor = floorFromMetres(joinPlan(encounter, parseSetPlan(await get(`${base}/sets/${encounter.set.replace("/", "-")}.json`))))
+    const links = normalizeFloorLinks(floor).filter(isLinkVisibleToPlayer)
+    const { links: _all, cast: _cast, party: _party, spare: _spare, ...rest } = floor
+    return { ...rest, ...(links.length ? { links } : {}) }
+  })().catch(() => null))
+}
+
+/** The floor of the encounter shown, for the Tactics Lens (./tactics-layer). Null while it loads, and where there is none. */
+export function usePackageFloor(adventure: string | undefined, encounterId: string | undefined): AwareFloor | null {
+  const [loaded, setLoaded] = useState<{ key: string; floor: AwareFloor | null } | null>(null)
+  const key = adventure && encounterId ? `${adventure}/${encounterId}` : ""
+  useEffect(() => {
+    if (!key || !adventure || !encounterId || source !== "packages") return
+    let live = true
+    void loadFloor(adventure, encounterId).then((floor) => live && setLoaded({ key, floor }))
+    return () => {
+      live = false
+    }
+  }, [key, adventure, encounterId])
+  return loaded && loaded.key === key ? loaded.floor : null
 }
 
 /** Whether the scenes have loaded, from the source given. The website's StagePlay waits on it. */

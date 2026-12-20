@@ -56,3 +56,11 @@ test("resolveStageShortcut handles Space, arrows, and camera shots without doubl
   assert.equal(resolveStageShortcut(base({ key: "5" })), null)
   assert.equal(resolveStageShortcut(base({ key: "2", open: "journal" })), null)
 })
+
+test("resolveStageShortcut raises the Tactics Lens with T only in a fight and under no panel", () => {
+  assert.deepEqual(resolveStageShortcut(base({ key: "t", fight: true })), { kind: "toggle-tactics" })
+  assert.deepEqual(resolveStageShortcut(base({ key: "T", fight: true })), { kind: "toggle-tactics" })
+  assert.equal(resolveStageShortcut(base({ key: "t" })), null)
+  assert.equal(resolveStageShortcut(base({ key: "t", fight: true, open: "journal" })), null)
+  assert.equal(resolveStageShortcut(base({ key: "t", fight: true, hidden: true })), null)
+})
