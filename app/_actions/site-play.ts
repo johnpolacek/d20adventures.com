@@ -11,6 +11,7 @@ import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { characterContext } from "@/apps/desktop/runtime/characters"
 import type { Id } from "@/convex/_generated/dataModel"
 import { assertAdventureAccessByTurn, assertPlayerCharacterControl } from "@/lib/adventure-access"
+import { encounterFloor } from "@/lib/gm-server/content"
 import { serverStore } from "@/lib/gm-server/store"
 import { createServerCore } from "@/lib/gm-server/core"
 import { createServerLlm } from "@/lib/gm-server/llm"
@@ -73,6 +74,9 @@ export async function askSiteGM(turnId: Id<"turns">, characterId: string, reques
   const { adventure, turn } = await assertAdventureAccessByTurn(userId, turnId)
   if (adventure.host) throw new Error("Ask the host’s GM.")
   assertPlayerCharacterControl(userId, turn, characterId)
+  const runtime = await loadWikiAdventureRuntime(adventure.settingId, adventure.planId).catch(() => undefined)
+  const enc = runtime?.artifacts.encounters[turn.encounterId]
+  const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
   return askGM(
     createServerLlm(undefined, { privateRequest: true }),
     adventure,
@@ -80,6 +84,14 @@ export async function askSiteGM(turnId: Id<"turns">, characterId: string, reques
     characterId,
     request,
     userId,
-    () => serverStore.getTurnByOrder({ adventureId: adventure._id, order: (turn.order ?? 0) - 1 })
+    () => serverStore.getTurnByOrder({ adventureId: adventure._id, order: (turn.order ?? 0) - 1 }),
+    {
+      floor,
+      encounter: enc,
+      hazards: adventure.hazards,
+      worldObjects: adventure.worldObjects,
+      worldState: adventure.worldState,
+      lighting: enc?.lighting,
+    }
   )
 }

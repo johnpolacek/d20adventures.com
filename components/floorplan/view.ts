@@ -4,16 +4,17 @@
 import type { ConditionEntry } from "@d20/gm-core/sheet/condition-entry"
 import type { ReachableArea } from "@d20/gm-core/sheet/floor-move"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
-import type { Floor, SetHazardKind } from "@d20/gm-core/sheet/space"
+import type { Floor, FloorLevel, LevelConnector, SetHazardKind } from "@d20/gm-core/sheet/space"
+import type { TraversalLink } from "@d20/gm-core/sheet/traversal-types"
 import type { SpellEffect, TurnEffect } from "@d20/gm-core/sheet/turn-effect"
 import type { Size } from "@d20/srd"
 
-export type FloorPoint = { x: number; y: number }
+export type FloorPoint = { x: number; y: number; z?: number }
 
 /** A solid thing of the floor. `top` is its height in feet: none is a wall to the ceiling. */
 export type FloorSolid =
-  | { kind: "rect"; x: number; y: number; halfWidth: number; halfDepth: number; turn: number; top?: number }
-  | { kind: "circle"; x: number; y: number; radius: number; top?: number }
+  | { id?: string; kind: "rect"; x: number; y: number; halfWidth: number; halfDepth: number; turn: number; top?: number; illusory?: true; climbable?: boolean }
+  | { id?: string; kind: "circle"; x: number; y: number; radius: number; top?: number; illusory?: true; climbable?: boolean }
 
 export type FloorPlace = { id: string; label: string; at: FloorPoint }
 
@@ -29,6 +30,9 @@ export type FloorView = {
   doors?: [FloorPoint, FloorPoint][]
   water?: FloorPoint[][]
   hazards?: FloorHazard[]
+  levels?: FloorLevel[]
+  connectors?: LevelConnector[]
+  links?: TraversalLink[]
 }
 
 /** A character as the plan reads one: a turn character fits it. */
@@ -64,6 +68,9 @@ export function floorFromView(view: FloorView): Floor {
     doors: view.doors ?? [],
     ...(view.water?.length ? { water: view.water } : {}),
     ...(view.hazards?.length ? { hazards: view.hazards } : {}),
+    ...(view.levels?.length ? { levels: view.levels } : {}),
+    ...(view.connectors?.length ? { connectors: view.connectors } : {}),
+    ...(view.links?.length ? { links: view.links } : {}),
     waypoints: view.places.map((place) => place.at),
   }
 }

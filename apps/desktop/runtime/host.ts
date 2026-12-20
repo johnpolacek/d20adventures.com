@@ -398,13 +398,27 @@ const LIVE_PAUSE_MS = 20_000
 const QUIET_PAUSE_MS = 10 * 60_000
 
 // A private job has no writer and does not enter the gameplay, follow or exit paths.
-export async function runQuestion(job: HostJob, store: Pick<Store, "getAdventure" | "getTurn" | "getTurnByOrder">, llm: Llm) {
+export async function runQuestion(
+  job: HostJob,
+  store: Pick<Store, "getAdventure" | "getTurn" | "getTurnByOrder">,
+  llm: Llm,
+  packs?: Packs
+) {
   if (job.kind !== "ask" || !job.turnId || !job.characterId || !job.text) throw new Error("Missing question.")
   const game = await store.getAdventure({ adventureId: job.adventureId }) as (AdventureRecord & { currentTurnId?: string; status?: string }) | null
   const turn = await store.getTurn({ turnId: job.turnId })
   if (!game || !turn || turn.adventureId !== game._id) throw new Error("Turn not found.")
   const previous = () => store.getTurnByOrder({ adventureId: game._id, order: turn.order - 1 })
-  return askGM(llm, game, turn, job.characterId, JSON.parse(job.text), job.userId, previous)
+  const enc = packs?.[game.planId]?.artifacts.encounters[turn.encounterId]
+  const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
+  return askGM(llm, game, turn, job.characterId, JSON.parse(job.text), job.userId, previous, {
+    floor,
+    encounter: enc,
+    hazards: game.hazards,
+    worldObjects: game.worldObjects,
+    worldState: game.worldState,
+    lighting: enc?.lighting,
+  })
 }
 
 export async function hostLoop(opts: {
@@ -735,7 +749,7 @@ export async function hostLoop(opts: {
     try {
       session = opts.privateModel?.()
       if (!session) throw new Error("No private GM.")
-      result = { answer: await runQuestion(job, opts.store, session.llm) }
+      result = { answer: await runQuestion(job, opts.store, session.llm, opts.packs) }
     } catch {
       // Provider exceptions may contain the prompt. Never send them to the table or the host UI.
       result = { error: "The GM couldn’t answer this question." }

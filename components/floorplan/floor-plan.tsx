@@ -29,6 +29,8 @@ import {
 } from "@d20/gm-core/sheet/floor-spell-aim"
 import type { HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
 import { moveBudget } from "@d20/gm-core/sheet/moves"
+import type { FloorLevel } from "@d20/gm-core/sheet/space"
+import type { TraversalLink } from "@d20/gm-core/sheet/traversal-types"
 import { sizeOf, spaceOf } from "@d20/gm-core/sheet/space"
 import { type NpcSightline, visionConePolygon } from "@d20/gm-core/sheet/stealth-sightlines"
 import type { Aimed } from "@d20/gm-core/sheet/spell-space"
@@ -178,6 +180,66 @@ const HazardsLayer = memo(function HazardsLayer({ hazards }: { hazards?: readonl
             height={solid.halfDepth * 2}
             transform={`translate(${solid.x} ${solid.y}) rotate(${rectDegrees(solid.turn)})`}
             {...paint}
+          />
+        )
+      })}
+    </g>
+  )
+})
+
+// Subtle elevated floor outlines (balconies, galleries, roofs, upper decks).
+const LevelsLayer = memo(function LevelsLayer({ levels }: { levels?: readonly FloorLevel[] }) {
+  if (!levels?.length) return null
+  return (
+    <g style={{ pointerEvents: "none" }}>
+      {levels.map((lvl) => (
+        <polygon
+          key={lvl.id}
+          points={lvl.polygon.map((p) => `${p.x},${p.y}`).join(" ")}
+          fill="#4a3f30"
+          fillOpacity={0.18}
+          stroke="#c8b38c"
+          strokeOpacity={0.45}
+          strokeWidth={1.25}
+          strokeDasharray={lvl.dropEdge ? "4 3" : undefined}
+          vectorEffect="non-scaling-stroke"
+        />
+      ))}
+    </g>
+  )
+})
+
+// Architectural markers for visible TraversalLinks (doors, open windows, stairs, ladders, ropes, crawlspaces, gaps).
+const LinksLayer = memo(function LinksLayer({ links }: { links?: readonly TraversalLink[] }) {
+  if (!links?.length) return null
+  return (
+    <g style={{ pointerEvents: "none" }}>
+      {links.map((link) => {
+        if (link.state === "hidden" || link.state === "removed") return null
+        const stroke =
+          link.state === "locked" || link.state === "barred" || link.state === "blocked"
+            ? "#e39a7c"
+            : link.kind === "window"
+              ? "#fcd34d"
+              : link.kind === "stairs" || link.kind === "ramp" || link.kind === "ladder" || link.kind === "rope"
+                ? "#93c5fd"
+                : link.kind === "crawlspace" || link.kind === "gap"
+                  ? "#c4b5fd"
+                  : "#d9c9a3"
+        const dash = link.kind === "window" || link.kind === "crawlspace" || link.kind === "gap" ? "3 2" : link.kind === "ladder" || link.kind === "rope" ? "2 2" : undefined
+        return (
+          <line
+            key={link.id}
+            x1={link.from.x}
+            y1={link.from.y}
+            x2={link.to.x}
+            y2={link.to.y}
+            stroke={stroke}
+            strokeOpacity={link.state === "open" || link.state === "broken" ? 0.78 : 0.45}
+            strokeWidth={link.kind === "door" || link.kind === "window" ? 2.2 : 1.75}
+            strokeDasharray={dash}
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
           />
         )
       })}
@@ -978,10 +1040,12 @@ export function FloorPlan({
           <g clipPath={`url(#${uid}-view)`}>
             <rect x={view.x} y={view.y} width={view.w} height={view.h} fill={COLORS.ground} />
             <WaterLayer water={floor.water} />
+            <LevelsLayer levels={floor.levels} />
             <HazardsLayer hazards={floor.hazards} />
             <SightlinesLayer sightlines={sightlines} floor={engineFloor} />
             {area && <ReachableLayer area={area} />}
             <SolidsLayer solids={floor.solids} />
+            <LinksLayer links={floor.links} />
             <PlacesLayer places={floor.places} unit={unit} view={view} taken={tokens.map((token) => token.position)} />
             {preview && activeToken && <MovePreviewLayer preview={preview} moverSize={sizeOf(activeToken as FloorMover)} locked={Boolean(pendingPoint)} unit={unit} view={view} />}
             {spellPreview && <SpellAimLayer preview={spellPreview} locked={Boolean(pendingAimPoint)} unit={unit} view={view} />}
@@ -1164,6 +1228,26 @@ export function FloorPlan({
                   {preview.feet} / {speedLabel} ft
                 </span>
                 <span className="truncate text-zinc-200">{pendingDestination.target.label}</span>
+                {preview.climbing && (
+                  <span className="rounded-sm border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-4xs uppercase tracking-wide text-amber-200">
+                    Climb
+                  </span>
+                )}
+                {preview.squeezing && (
+                  <span className="rounded-sm border border-purple-400/40 bg-purple-500/15 px-1.5 py-0.5 text-4xs uppercase tracking-wide text-purple-200">
+                    Squeezing
+                  </span>
+                )}
+                {preview.jumping && (
+                  <span className="rounded-sm border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 text-4xs uppercase tracking-wide text-sky-200">
+                    Jump
+                  </span>
+                )}
+                {preview.needsDash && (
+                  <span className="rounded-sm border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-4xs uppercase tracking-wide text-amber-200">
+                    Needs Dash
+                  </span>
+                )}
                 {preview.difficultTerrain && (
                   <span className="rounded-sm border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-4xs uppercase tracking-wide text-amber-200">
                     Difficult Terrain

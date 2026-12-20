@@ -8,6 +8,7 @@ import { describeModel } from "./sessions.mjs"
 import { accountCommand, accountCommandSchema } from "./account"
 import { applyCharacterUpdates } from "./characters"
 import { feedbackCommand } from "./feedback"
+import { encounterFloor } from "./floor"
 import { adventureList, type CatalogInfo, commandSchema, type GameCommand, game, type Packs, suggest, suggestCommandSchema, transitionsOf } from "./game"
 import { creationOptions, type HeroCommand, type HeroDraft, heroCommand, heroCommandSchema } from "./heroes"
 import { filesFetch, filesPlan } from "./files"
@@ -159,8 +160,18 @@ async function main() {
           const turn = save?.turns.find((t) => t._id === input.turnId)
           if (!save || !turn) throw new Error("This turn has ended.")
           const previous = async () => save.turns.find((t) => t.order === turn.order - 1) ?? null
+          const packs = await loadPacks(bundled, dirname(savePath)).catch(() => bundled)
+          const enc = packs[save.adventure.planId]?.artifacts.encounters[turn.encounterId]
+          const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
           // Keep provider diagnostics, which can contain the question, out of native logs.
-          const answer = await askGM(model.llm, save.adventure, turn, input.characterId, input.request, undefined, previous).catch(() => {
+          const answer = await askGM(model.llm, save.adventure, turn, input.characterId, input.request, undefined, previous, {
+            floor,
+            encounter: enc,
+            hazards: save.adventure.hazards,
+            worldObjects: save.adventure.worldObjects,
+            worldState: save.adventure.worldState,
+            lighting: enc?.lighting,
+          }).catch(() => {
             throw new Error("The GM couldn’t answer this question.")
           })
           process.stdout.write(`${JSON.stringify({ answer })}\n`)

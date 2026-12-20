@@ -1,16 +1,30 @@
 "use server"
 
 import { floorFromMetres } from "@d20/gm-core/sheet/placement"
+import { isLinkVisibleToPlayer, normalizeFloorLinks } from "@d20/gm-core/sheet/traversal"
 import { floorPlanFor } from "@d20/stage/plans/index"
 import type { FloorHazard, FloorPoint, FloorSolid, FloorView } from "./view"
 
 const round = (value: number) => Math.round(value * 100) / 100
-const roundPoint = (point: { x: number; y: number }): FloorPoint => ({ x: round(point.x), y: round(point.y) })
-const roundSolid = (solid: { kind: "rect"; x: number; y: number; halfWidth: number; halfDepth: number; turn: number; top?: number } | { kind: "circle"; x: number; y: number; radius: number; top?: number }): FloorSolid => {
-  const top = solid.top === undefined ? {} : { top: round(solid.top) }
+const roundPoint = (point: { x: number; y: number; z?: number }): FloorPoint => ({
+  x: round(point.x),
+  y: round(point.y),
+  ...(point.z !== undefined && Math.abs(point.z) > 0.01 ? { z: round(point.z) } : {}),
+})
+const roundSolid = (
+  solid:
+    | { id?: string; kind: "rect"; x: number; y: number; halfWidth: number; halfDepth: number; turn: number; top?: number; illusory?: true; climbable?: boolean }
+    | { id?: string; kind: "circle"; x: number; y: number; radius: number; top?: number; illusory?: true; climbable?: boolean }
+): FloorSolid => {
+  const extras = {
+    ...(solid.id ? { id: solid.id } : {}),
+    ...(solid.top === undefined ? {} : { top: round(solid.top) }),
+    ...(solid.illusory ? { illusory: true as const } : {}),
+    ...(solid.climbable !== undefined ? { climbable: solid.climbable } : {}),
+  }
   return solid.kind === "circle"
-    ? { kind: "circle", x: round(solid.x), y: round(solid.y), radius: round(solid.radius), ...top }
-    : { kind: "rect", x: round(solid.x), y: round(solid.y), halfWidth: round(solid.halfWidth), halfDepth: round(solid.halfDepth), turn: Math.round(solid.turn * 10000) / 10000, ...top }
+    ? { kind: "circle", x: round(solid.x), y: round(solid.y), radius: round(solid.radius), ...extras }
+    : { kind: "rect", x: round(solid.x), y: round(solid.y), halfWidth: round(solid.halfWidth), halfDepth: round(solid.halfDepth), turn: Math.round(solid.turn * 10000) / 10000, ...extras }
 }
 
 /** An encounter's floor in feet, as plain data for the plan, or null when the encounter has no floor plan. */
@@ -24,6 +38,16 @@ export async function loadFloorView(encounterId: string): Promise<FloorView | nu
   const hazards: FloorHazard[] | undefined = floor.hazards?.length
     ? floor.hazards.map((hazard) => ({ id: hazard.id, kind: hazard.kind, label: hazard.label, shape: roundSolid(hazard.shape) }))
     : undefined
+  const levels = floor.levels?.length
+    ? floor.levels.map((l) => ({ id: l.id, label: l.label, z: round(l.z), polygon: l.polygon.map(roundPoint), ...(l.dropEdge ? { dropEdge: true as const } : {}) }))
+    : undefined
+  const connectors = floor.connectors?.length
+    ? floor.connectors.map((c) => ({ id: c.id, kind: c.kind, from: roundPoint(c.from), to: roundPoint(c.to) }))
+    : undefined
+  // Only send player-visible traversal links (never leak secret/hidden passages into client floor views).
+  const links = normalizeFloorLinks(floor)
+    .filter(isLinkVisibleToPlayer)
+    .map((l) => ({ ...l, from: roundPoint(l.from), to: roundPoint(l.to) }))
   return {
     encounterId,
     title: plan.title,
@@ -33,5 +57,8 @@ export async function loadFloorView(encounterId: string): Promise<FloorView | nu
     ...(doors.length ? { doors } : {}),
     ...(water ? { water } : {}),
     ...(hazards ? { hazards } : {}),
+    ...(levels ? { levels } : {}),
+    ...(connectors ? { connectors } : {}),
+    ...(links.length ? { links } : {}),
   }
 }
