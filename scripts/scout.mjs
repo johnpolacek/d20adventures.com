@@ -244,16 +244,27 @@ function main([command = "run", link, ...note]) {
   console.log(text)
 }
 
+// xAI refuses with resource-exhausted or 429 when the model is at capacity. Login is fine then.
+const busy = e => /resource.exhausted|at capacity|\b429\b/i.test(`${e?.stderr ?? ""}\n${e?.stdout ?? ""}`)
+
+export function failure(e) {
+  if (e.code === "EEXIST") return "Scout already running."
+  if (e.status === undefined && !e.cmd) return e.message
+  return busy(e) ? "Grok is busy right now. Retry later with pnpm scout." : "Grok Fast failed. Check grok login and retry."
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  let caught
   try {
     main(process.argv.slice(2))
   } catch (e) {
-    console.error(e.code === "EEXIST" ? "Scout already running." : e.status !== undefined || e.cmd ? "Grok Fast failed. Check grok login and retry." : e.message)
+    caught = e
+    console.error(failure(e))
     process.exitCode = 1
   }
   if (process.argv[2] === "--scheduled") {
     const best = !process.exitCode && fs.readFileSync(path.join(inbox, "latest.md"), "utf8").match(/^## (Reply|Watch) \[(@\w+)\]/m)
-    const body = process.exitCode ? "Search failed. Retry with pnpm scout."
+    const body = process.exitCode ? (busy(caught) ? "Grok is busy. Retry later with pnpm scout." : "Search failed. Retry with pnpm scout.")
       : best ? best[1] + " " + best[2] + ". See pnpm scout." : "No new openings today."
     spawnSync("cmux", ["notify", "--title", "D20 Scout", "--body", body], { timeout: 5000 })
   }

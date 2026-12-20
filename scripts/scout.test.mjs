@@ -4,7 +4,7 @@ import path from "node:path"
 import { execFileSync } from "node:child_process"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { parseRun, brief, recentUpdates, recentCredits } from "./scout.mjs"
+import { parseRun, brief, recentUpdates, recentCredits, failure } from "./scout.mjs"
 
 const now = Date.UTC(2026, 11, 19, 15)
 const day = 86400000
@@ -124,6 +124,8 @@ test("done closes one pick and triggers exactly one fresh search, even on the sa
   assert.match(scout("done", "2"), /Recorded locally done .*Second/)
   fs.writeFileSync(path.join(root, "grok"), "#!/bin/sh\nexit 1\n")
   assert.throws(() => scout(), /Grok Fast failed/)
+  fs.writeFileSync(path.join(root, "grok"), "#!/bin/sh\necho 'Retry failed: resource-exhausted: The model is currently at capacity' >&2\nexit 1\n")
+  assert.throws(() => scout(), /Grok is busy/)
   assert.equal(history(), 2)
   fakeSearch()
   assert.match(scout(), /@Third.*#1/)
@@ -150,4 +152,12 @@ test("done closes one pick and triggers exactly one fresh search, even on the sa
   // Fresh forces a new scan even when today's full empty scan is cached.
   scout("fresh")
   assert.equal(history(), 9)
+})
+
+test("tells a busy model apart from a login failure", () => {
+  assert.match(failure({ status: 1, stderr: "Retry failed: resource-exhausted: The model is currently at capacity" }), /Grok is busy/)
+  assert.match(failure({ status: 1, stderr: "HTTP 429 Too Many Requests" }), /Grok is busy/)
+  assert.match(failure({ status: 1, stderr: "not logged in" }), /Check grok login/)
+  assert.equal(failure({ code: "EEXIST" }), "Scout already running.")
+  assert.equal(failure(Error("No matching open result.")), "No matching open result.")
 })
