@@ -25,8 +25,8 @@ Start a fresh named session. Append the shared wear groups with `D.libraries.loa
 - **Use the shared wear library**: assign materials from `wear-library.blend` (`D20_Wear_Wood`, `D20_Wear_Iron`, `D20_Wear_Stone`, `D20_Wear_Steel`, `D20_Wear_Leather`) rather than flat colors or one-off shader trees.
 - **Bevel hard edges, not tiny hardware**: bevel flat wood/iron plates (`bevel_current`) *before* adding rivets or torus rings so triangles stay on visible silhouettes and UV atlas density stays high.
 - **Apply Weighted Normals**: flat faces stay optically flat while bevels catch crisp specular edges.
-- **0 mm gap + mesh QA**: every child part must touch or seat cleanly into its declared `parent` (`<= 0.5 mm` air gap via BVH surface distance), grounded parts must sit at `z = 0` (`<= 0.5 mm`), closed islands must face outward, and manifold winding must be consistent (`report.json` also logs z-fighting, non-manifold edges, back-to-back faces, and UV coverage/overlap).
-- **Single draw call**: join parts, Smart UV unwrap + average island scale + pack, bake Cycles 1K PBR maps (`albedo.png`, `orm.png` [R=AO, G=Roughness, B=Metallic], `normal.png` with neutral flat gutters), and export WebP-compressed `lod0.glb` (1K) and `lod1.glb` (512).
+- **0 mm gap + mesh QA**: every child part must touch or seat cleanly into its declared `parent` (`<= 0.5 mm` air gap via BVH surface distance), grounded parts must sit at `z = 0` (`<= 0.5 mm`), closed islands must face outward, and manifold winding must be consistent (`report.json` also logs z-fighting, non-manifold edges, back-to-back faces, UV coverage/overlap/texel density/angle stretch/pixel gaps/sharp edges inside islands, baked normal & AO sanity, PBR albedo/metallic/roughness ranges, and GLB export structure).
+- **Single draw call**: join parts, Smart UV unwrap + average island scale + `res/128` pixel-safe pack, bake Cycles 1K PBR maps (`albedo.png`, `orm.png` [R=AO, G=Roughness, B=Metallic], `normal.png` with neutral flat gutters), weld boundary UV-seam vertices before LOD1 decimation, export WebP-compressed `lod0.glb` (1K) and `lod1.glb` (512), and verify each GLB's JSON chunk (`glb_summary`).
 - **Inspect renders, not vibes**: inspect `preview.png` (Front | Side | 3/4 Hero of the *baked* mesh) and `report.json` after every change.
 
 ## Commands
@@ -62,7 +62,8 @@ Registered in `.mcp.json` as `blender` via `pnpm props:mcp:server` (GPL-3.0-or-l
 | File | Purpose | In git? |
 |---|---|---|
 | `wear_library.py` | Generates `wear-library.blend` (`D20_Wear_Wood`, `D20_Wear_Iron`, `D20_Wear_Stone`, `D20_Wear_Steel`, `D20_Wear_Leather`) and `swatches.png` | yes |
-| `prop_kit.py` | Shared loader, BVH 0 mm gap check, Cycles PBR baker, GLB exporter, studio preview renderer | yes |
+| `prop_kit.py` | Shared loader, BVH 0 mm gap & mesh QA, UV/bake/PBR audits, Cycles PBR baker, seam-welded LOD1 + GLB verifier, studio preview renderer | yes |
+| `test_prop_kit.py` | Headless Blender 5.x unit tests for UV, bake, PBR, seam-weld, and GLB verification helpers | yes |
 | `run.ts` | CLI entry point invoked by `pnpm props:*` | yes |
 | `mcp.ts` | Memory-safe Blender Lab MCP runner (`pnpm props:mcp`, `pnpm props:mcp:server`) | yes |
 | `baku-update.ts` | Checks `ba update --check`, installs via `ba update --notes`, and prunes old `~/.local/share/baku/versions/` when no daemons are running | yes |

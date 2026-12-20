@@ -16274,16 +16274,24 @@
       "firstEvaluated": "2026-11-27",
       "lastEvaluated": "2026-12-20",
       "summary": "Agent skills repo by Scenario combining paid Scenario MCP media skills with 15 MIT-licensed Blender 5.2 expert skills (bx_*.py toolkits and references).",
-      "verdict": "Declined Scenario's paid MCP skills (redundant with direct fal.ai/Hi3D calls and adds vendor/licensing overhead) and declined installing the 15-skill Blender pack wholesale (assumes Scenario Blender Plugin MCP and conflicts with D20's prop_kit.py + Blender Lab + Baku workflow). Already adapted MIT rigging QA helpers into asset-library/pipeline/weightcheck.ts and pinch.ts. Fresh 2026-12-20 deep dive across all 15 MIT Blender skills identified four high-value selective-borrow targets (without installing skills): (1) scenario-blender-rigging bx_rig.py robust_weights (SIGGRAPH Asia 2023 weight inpainting) + garment_depth (posed penetration delta) for Milestone 8 wearable equipment, apply_pose_as_rest (preserves shape keys in Blender 5.x) + shape_report/split_shape_lr for Milestones 4/7/9; (2) scenario-blender-uv-baking bx_uvbake.py bake_sanity (normal/AO pixel QA), uv_qa (texel density px/m, angle stretch, pixel gap, sharp-not-seam), and res/128 packing margin for asset-library/props/prop_kit.py; (3) scenario-blender-export bx_export.py boundary seam-weld before LOD1 Decimate + glb_summary/round_trip checks for prop_kit.py; (4) scenario-blender-texturing-shading bx_materials.py PBR value_report math run directly on prop_kit.py's baked NumPy maps. Narrow reference-only value in expert (bpy-reliability.md, inward-face check, culling=True review), hard-surface (clamp_probe/shading_audit), retopology (triangulate_twisted/carve_rings), and geometry-nodes (check/world_bbox). Clean skips: animation (covered by clipcheck/legcheck/armcheck/gait), sculpting (Hi3D + face.py/hand_sculpt.py), hair (hair.ts mesh-2-hair attributes), lighting-rendering (Three.js Stage), blockout (Scenario video pass), previs-storyboard (Stage Director), and grease-pencil (2D).",
+      "verdict": "Declined Scenario's paid MCP skills (redundant with direct fal.ai/Hi3D calls and adds vendor/licensing overhead) and declined installing the 15-skill Blender pack wholesale (assumes Scenario Blender Plugin MCP and conflicts with D20's prop_kit.py + Blender Lab + Baku workflow). Instead selectively ported MIT helpers directly into D20's pipelines: rigging weight/pinch QA into asset-library/pipeline/weightcheck.ts and pinch.ts; robust garment weight transfer, posed garment depth, shape-key-safe apply_pose_as_rest, and face shape_report/split/mirror into asset-library/pipeline/rig_qa.py; and UV density/stretch/gap/sharp-seam QA, normal/AO bake_sanity, PBR value auditing, LOD1 boundary seam-welding, and glb_summary verification into asset-library/props/prop_kit.py (all tested headless on Blender 5.3.0). Narrow reference-only value in expert, hard-surface, retopology, and geometry-nodes; clean skips for animation, sculpting, hair, lighting-rendering, blockout, previs-storyboard, and grease-pencil.",
       "adoptedParts": [
         "Weight QA audit adapted from scenario-blender-rigging weight_report into asset-library/pipeline/weightcheck.ts",
-        "Joint pinch/collapse ring audit adapted from deformation_report into asset-library/pipeline/pinch.ts"
+        "Joint pinch/collapse ring audit adapted from deformation_report into asset-library/pipeline/pinch.ts",
+        "UV density/stretch/pixel-gap/sharp-seam QA, normal/AO bake_sanity, PBR value audit, LOD1 boundary seam-welding, and glb_summary adapted from bx_uvbake.py, bx_materials.py, and bx_export.py into asset-library/props/prop_kit.py",
+        "Robust garment weight inpainting, posed garment_depth, shape-key-safe apply_pose_as_rest, and face shape_report/split_shape_lr/mirror_shape_key adapted from bx_rig.py into asset-library/pipeline/rig_qa.py"
       ],
       "whereUsed": [
         "asset-library/pipeline/weightcheck.ts",
         "asset-library/pipeline/pinch.ts",
+        "asset-library/pipeline/rig_qa.py",
+        "asset-library/pipeline/test_rig_qa.py",
+        "asset-library/props/prop_kit.py",
+        "asset-library/props/test_prop_kit.py",
         "asset-library/README.md",
-        "app/assets/page.tsx"
+        "asset-library/props/README.md",
+        "app/assets/page.tsx",
+        "app/licenses/page.tsx"
       ],
       "tags": [
         "agent-skills",
@@ -16321,10 +16329,22 @@
           "doc": "app/assets/page.tsx"
         },
         {
+          "doc": "app/licenses/page.tsx"
+        },
+        {
           "doc": "asset-library/README.md"
         },
         {
+          "doc": "asset-library/props/README.md"
+        },
+        {
           "doc": "asset-library/pipeline/weightcheck.ts"
+        },
+        {
+          "doc": "asset-library/pipeline/rig_qa.py"
+        },
+        {
+          "doc": "asset-library/props/prop_kit.py"
         }
       ],
       "credit": {
@@ -16332,11 +16352,11 @@
         "handle": "@Scenario_gg",
         "discoveredVia": "https://x.com/Scenario_gg/status/2117273548217524720",
         "attribution": "Adapted from scenario-labs/skills (MIT)",
-        "updateCredit": "credited",
+        "updateCredit": "pending",
         "creditedInUpdates": [
           "update-11-27-2026"
         ],
-        "creditedOnLicenses": false
+        "creditedOnLicenses": true
       }
     },
     {

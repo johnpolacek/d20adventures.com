@@ -10,6 +10,7 @@ from collections import Counter, defaultdict
 import json
 import math
 import os
+import struct
 import sys
 
 import bmesh
@@ -354,57 +355,478 @@ def _check_mesh_qa(parts_by_id, depsgraph, zfight_eps=0.001, max_tris=60000):
     }
 
 
-def _uv_stats(obj, grid=128):
-    """Coarse 128x128 raster UV check (adapted from EL4CTEO/blender-skills qa_check.py, MIT)."""
+def _linear_to_srgb(x):
+    x = np.clip(x, 0.0, 1.0)
+    return np.where(x <= 0.0031308, x * 12.92, 1.055 * np.power(np.maximum(x, 1e-12), 1.0 / 2.4) - 0.055)
+
+
+def _uv_mesh_arrays(obj):
+    me = obj.data
+    nv, nl, nf, ne = len(me.vertices), len(me.loops), len(me.polygons), len(me.edges)
+    co = np.empty(nv * 3, dtype=np.float64)
+    me.vertices.foreach_get("co", co)
+    M = np.array(obj.matrix_world, dtype=np.float64)
+    co = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    lv = np.empty(nl, dtype=np.int64)
+    me.loops.foreach_get("vertex_index", lv)
+    le = np.empty(nl, dtype=np.int64)
+    me.loops.foreach_get("edge_index", le)
+    ls = np.empty(nf, dtype=np.int64)
+    me.polygons.foreach_get("loop_start", ls)
+    lt = np.empty(nf, dtype=np.int64)
+    me.polygons.foreach_get("loop_total", lt)
+    uv_arr = np.empty(nl * 2, dtype=np.float64)
+    me.uv_layers.active.data.foreach_get("uv", uv_arr)
+    uv = uv_arr.reshape(-1, 2)
+    lf = np.repeat(np.arange(nf, dtype=np.int64), lt)
+    pos = np.arange(nl, dtype=np.int64) - ls[lf]
+    nxt = ls[lf] + (pos + 1) % lt[lf]
+    prv = ls[lf] + (pos - 1) % lt[lf]
+    return me, co, lv, le, ls, lt, lf, nxt, prv, uv, nf, ne
+
+
+def _uv_islands(lv, le, lf, nxt, uv, nf, eps=1e-5):
+    """UV islands connected across edges whose UVs match on both sides (adapted from scenario-labs/skills bx_uvbake.py, MIT)."""
+    order = np.argsort(le, kind="stable")
+    les = le[order]
+    uniq, start, cnt = np.unique(les, return_index=True, return_counts=True)
+    two = cnt == 2
+    e = uniq[two]
+    c1, c2 = order[start[two]], order[start[two] + 1]
+    opp = lv[c1] == lv[nxt[c2]]
+    m_opp = (np.abs(uv[c1] - uv[nxt[c2]]).max(1) < eps) & (np.abs(uv[nxt[c1]] - uv[c2]).max(1) < eps)
+    m_same = (np.abs(uv[c1] - uv[c2]).max(1) < eps) & (np.abs(uv[nxt[c1]] - uv[nxt[c2]]).max(1) < eps)
+    con = np.where(opp, m_opp, m_same)
+
+    parent = list(range(nf))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for a, b in zip(lf[c1][con].tolist(), lf[c2][con].tolist()):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+    roots = np.array([find(i) for i in range(nf)], dtype=np.int64)
+    labels = np.unique(roots, return_inverse=True)[1] if nf else np.empty(0, dtype=np.int64)
+    return labels, e[con]
+
+
+def _uv_tris(ls, lt, uv):
+    """Fan/diagonal-split face loops into UV triangles, avoiding concave quad inversions (adapted from bx_uvbake.py, MIT)."""
+    if len(lt) == 0:
+        return np.empty((0, 3), dtype=np.int64), np.empty(0, dtype=np.int64)
+    t0, t1, t2, tf = [], [], [], []
+    for n in np.unique(lt):
+        faces = np.nonzero(lt == n)[0]
+        s = ls[faces]
+        if n == 4:
+            def sa(i, j, k):
+                a, b, c = uv[s + i], uv[s + j], uv[s + k]
+                return (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1])
+
+            sign = np.sign(sa(0, 2, 3) + sa(0, 1, 2))
+            d02 = np.minimum(sa(0, 1, 2) * sign, sa(0, 2, 3) * sign)
+            d13 = np.minimum(sa(1, 2, 3) * sign, sa(1, 3, 0) * sign)
+            base = np.where(d13 > d02, 1, 0)
+            for k in (1, 2):
+                t0.append(s + base)
+                t1.append(s + (base + k) % 4)
+                t2.append(s + (base + k + 1) % 4)
+                tf.append(faces)
+            continue
+        for k in range(1, int(n) - 1):
+            t0.append(s)
+            t1.append(s + k)
+            t2.append(s + k + 1)
+            tf.append(faces)
+    if not t0:
+        return np.empty((0, 3), dtype=np.int64), np.empty(0, dtype=np.int64)
+    return np.stack([np.concatenate(t0), np.concatenate(t1), np.concatenate(t2)], 1), np.concatenate(tf)
+
+
+def _raster_uv_tile(tri_uv, tri_label, res):
+    """Rasterize UV triangles in [0, 1]^2 (rows bottom-up, matching Blender Image.pixels)."""
+    cnt = np.zeros((res, res), dtype=np.uint16)
+    lab = np.full((res, res), -1, dtype=np.int32)
+    P = tri_uv * res
+    lo = np.floor(P.min(1) - 0.5).astype(np.int64)
+    hi = np.ceil(P.max(1) - 0.5).astype(np.int64)
+    inside_tile = (hi[:, 0] >= 0) & (hi[:, 1] >= 0) & (lo[:, 0] < res) & (lo[:, 1] < res)
+    for t in np.nonzero(inside_tile)[0]:
+        x0, y0 = max(int(lo[t, 0]), 0), max(int(lo[t, 1]), 0)
+        x1, y1 = min(int(hi[t, 0]), res - 1), min(int(hi[t, 1]), res - 1)
+        if x1 < x0 or y1 < y0:
+            continue
+        (ax, ay), (bx, by), (cx, cy) = P[t]
+        d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+        if abs(d) < 1e-12:
+            continue
+        X, Y = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        w0 = ((bx - X) * (cy - Y) - (cx - X) * (by - Y)) / d
+        w1 = ((cx - X) * (ay - Y) - (ax - X) * (cy - Y)) / d
+        ins = (w0 > 0.0) & (w1 > 0.0) & (1.0 - w0 - w1 > 0.0)
+        if not ins.any():
+            continue
+        cnt[y0 : y1 + 1, x0 : x1 + 1][ins] += 1
+        lab[y0 : y1 + 1, x0 : x1 + 1][ins] = int(tri_label[t])
+    return cnt, lab
+
+
+def _min_island_gap(lab, cap):
+    """Exact smallest pixel gap between distinct UV islands via simultaneous dilation without tile wrap."""
+    def touching(L):
+        h = (L[:, 1:] != L[:, :-1]) & (L[:, 1:] >= 0) & (L[:, :-1] >= 0)
+        v = (L[1:, :] != L[:-1, :]) & (L[1:, :] >= 0) & (L[:-1, :] >= 0)
+        return bool(h.any() or v.any())
+
+    L = lab.copy()
+    if touching(L):
+        return 0
+    orth = (
+        ((slice(None), slice(1, None)), (slice(None), slice(None, -1))),
+        ((slice(None), slice(None, -1)), (slice(None), slice(1, None))),
+        ((slice(1, None), slice(None)), (slice(None, -1), slice(None))),
+        ((slice(None, -1), slice(None)), (slice(1, None), slice(None))),
+    )
+    diag = (
+        ((slice(1, None), slice(1, None)), (slice(None, -1), slice(None, -1))),
+        ((slice(1, None), slice(None, -1)), (slice(None, -1), slice(1, None))),
+        ((slice(None, -1), slice(1, None)), (slice(1, None), slice(None, -1))),
+        ((slice(None, -1), slice(None, -1)), (slice(1, None), slice(1, None))),
+    )
+    for k in range(1, cap + 1):
+        N = L.copy()
+        claimed = np.full_like(L, -1)
+        odd_hit = False
+        shifts = orth + (diag if k % 2 == 0 else ())
+        for sl_dst, sl_src in shifts:
+            src = L[sl_src]
+            empty = L[sl_dst] < 0
+            has = empty & (src >= 0)
+            if not has.any():
+                continue
+            cur = claimed[sl_dst]
+            if ((cur >= 0) & has & (cur != src)).any():
+                odd_hit = True
+            cur[has & (cur < 0)] = src[has & (cur < 0)]
+        if odd_hit:
+            return 2 * k - 1
+        N[claimed >= 0] = claimed[claimed >= 0]
+        L = N
+        if touching(L):
+            return 2 * k
+    return None
+
+
+def _weighted_pct(values, weights, q):
+    if len(values) == 0:
+        return float("nan")
+    order = np.argsort(values)
+    v, w = values[order], weights[order]
+    cw = np.cumsum(w)
+    if cw[-1] <= 0:
+        return float(np.percentile(values, q * 100.0))
+    return float(v[min(int(np.searchsorted(cw, q * cw[-1])), len(v) - 1)])
+
+
+def _uv_island_mask(obj, res):
+    """Boolean (res, res) mask of UV-covered pixels in [0, 1]^2 (rows bottom-up matching Blender Image.pixels)."""
+    me = obj.data
+    if not me.uv_layers or not len(me.polygons):
+        return np.zeros((res, res), dtype=bool)
+    _, _, _, _, ls, lt, _, _, _, uv, _, _ = _uv_mesh_arrays(obj)
+    T, tf = _uv_tris(ls, lt, uv)
+    if len(T) == 0:
+        return np.zeros((res, res), dtype=bool)
+    cnt, _ = _raster_uv_tile(uv[T], tf, res)
+    return cnt > 0
+
+
+def _uv_stats(obj, grid=256, tex_res=1024):
+    """UV layout QA: coverage, overlap, OOB, texel density & spread, angle stretch, pixel gaps, sharp-not-seam.
+
+    Extended from EL4CTEO/blender-skills qa_check.py (MIT) with texel density, distortion, pixel-gap,
+    and hard-edge seam metrics adapted from scenario-labs/skills bx_uvbake.py (MIT).
+    """
     me = obj.data
     if not me.uv_layers:
         return {"uv_maps": 0}
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    uv = bm.loops.layers.uv.active
-    oob = total = zero = 0
-    owner = np.full((grid, grid), -1, dtype=np.int32)
-    over = np.zeros((grid, grid), dtype=bool)
-    step = max(1, len(bm.faces) // 30000)
-    for f in list(bm.faces)[::step]:
-        pts = [l[uv].uv.copy() for l in f.loops]
-        for p in pts:
-            total += 1
-            if p.x < -1e-4 or p.y < -1e-4 or p.x > 1.0001 or p.y > 1.0001:
-                oob += 1
-        a2 = sum(
-            pts[i].x * pts[(i + 1) % len(pts)].y - pts[(i + 1) % len(pts)].x * pts[i].y
-            for i in range(len(pts))
-        )
-        if abs(a2) < 1e-12:
-            zero += 1
-            continue
-        xs, ys = [p.x for p in pts], [p.y for p in pts]
-        x0, x1 = max(0, int(min(xs) * grid)), min(grid, int(max(xs) * grid) + 1)
-        y0, y1 = max(0, int(min(ys) * grid)), min(grid, int(max(ys) * grid) + 1)
-        if x0 >= x1 or y0 >= y1:
-            continue
-        cx, cy = np.meshgrid((np.arange(x0, x1) + 0.5) / grid, (np.arange(y0, y1) + 0.5) / grid, indexing="ij")
-        inside = np.zeros(cx.shape, dtype=bool)
-        for i in range(1, len(pts) - 1):
-            t = (pts[0], pts[i], pts[i + 1])
-            d = [
-                (t[(k + 1) % 3].x - t[k].x) * (cy - t[k].y) - (t[(k + 1) % 3].y - t[k].y) * (cx - t[k].x)
-                for k in range(3)
-            ]
-            inside |= ((d[0] >= 0) & (d[1] >= 0) & (d[2] >= 0)) | ((d[0] <= 0) & (d[1] <= 0) & (d[2] <= 0))
-        win, ov = owner[x0:x1, y0:y1], over[x0:x1, y0:y1]
-        ov |= inside & (win >= 0) & (win != f.index)
-        win[inside & (win < 0)] = f.index
-    bm.free()
-    used = int((owner >= 0).sum())
-    overlap = int(over.sum())
+    if not len(me.polygons):
+        return {"uv_maps": len(me.uv_layers), "uv_coverage_pct": 0.0, "uv_overlap_pct": 0.0, "uv_oob_pct": 0.0, "uv_zero_area_faces": 0}
+
+    me, co, lv, le, ls, lt, lf, nxt, prv, uv, nf, ne = _uv_mesh_arrays(obj)
+    labels, cont_edges = _uv_islands(lv, le, lf, nxt, uv, nf)
+    n_isl = int(labels.max() + 1) if nf else 0
+
+    cr = uv[:, 0] * uv[nxt, 1] - uv[nxt, 0] * uv[:, 1]
+    a_uv = 0.5 * np.bincount(lf, cr, minlength=nf)
+    P = co[lv]
+    c3 = np.cross(P, P[nxt])
+    a3 = 0.5 * np.linalg.norm(np.stack([np.bincount(lf, c3[:, k], minlength=nf) for k in range(3)], 1), axis=1)
+
+    valid = (a3 > 1e-14) & (np.abs(a_uv) > 1e-16)
+    zero = int((np.abs(a_uv) <= 1e-12).sum())
+    flipped = int((a_uv < -1e-12).sum())
+    oob = int(np.any((uv < -1e-4) | (uv > 1.0001), axis=1).sum())
+
+    td_face = tex_res * np.sqrt(np.abs(a_uv) / np.maximum(a3, 1e-18))
+    td_px_per_m = round(_weighted_pct(td_face[valid], a3[valid], 0.5), 1) if valid.any() else 0.0
+
+    td_isl, ar_isl = [], []
+    for k in range(n_isl):
+        m = labels == k
+        ta, tu = float(a3[m].sum()), float(np.abs(a_uv[m]).sum())
+        if ta > 1e-14:
+            td_isl.append(tex_res * math.sqrt(tu / ta))
+            ar_isl.append(ta)
+    td_isl_arr = np.asarray(td_isl, dtype=np.float64)
+    ar_isl_arr = np.asarray(ar_isl, dtype=np.float64)
+    td_spread = (
+        round(_weighted_pct(td_isl_arr, ar_isl_arr, 0.95) / max(_weighted_pct(td_isl_arr, ar_isl_arr, 0.05), 1e-9), 2)
+        if len(td_isl_arr) > 1
+        else 1.0
+    )
+
+    def _corner_angles(X):
+        va = X[prv] - X
+        vb = X[nxt] - X
+        na = np.linalg.norm(va, axis=1)
+        nb = np.linalg.norm(vb, axis=1)
+        ok = (na > 1e-12) & (nb > 1e-12)
+        cos = np.einsum("ij,ij->i", va, vb) / np.where(ok, na * nb, 1.0)
+        return np.arccos(np.clip(cos, -1.0, 1.0)), ok
+
+    ang_uv, ok1 = _corner_angles(np.c_[uv, np.zeros(len(uv))])
+    ang_3d, ok2 = _corner_angles(co[lv])
+    ok_ang = ok1 & ok2
+    angle_err_p95 = round(float(np.percentile(np.degrees(np.abs(ang_uv - ang_3d))[ok_ang], 95)), 2) if ok_ang.any() else 0.0
+
+    ares = min(tex_res, max(grid, 512))
+    T, tf = _uv_tris(ls, lt, uv)
+    cnt, lab = _raster_uv_tile(uv[T], labels[tf], ares) if len(T) else (np.zeros((ares, ares), dtype=np.uint16), np.full((ares, ares), -1, dtype=np.int32))
+    used = int((cnt > 0).sum())
+    overlap = int((cnt > 1).sum())
+
+    gap_req = tex_res / 128.0
+    cap = int(math.ceil(gap_req * ares / tex_res)) + 2
+    g = _min_island_gap(lab, cap) if n_isl > 1 else None
+    min_gap_px = round(g * tex_res / ares, 1) if g is not None else None
+    in_tile = uv[(uv[:, 0] >= -1e-4) & (uv[:, 0] <= 1.0001) & (uv[:, 1] >= -1e-4) & (uv[:, 1] <= 1.0001)]
+    border_px = round(float(np.min(np.minimum(in_tile, 1.0 - in_tile))) * tex_res, 1) if len(in_tile) else None
+
+    sharp = np.zeros(ne, dtype=bool)
+    att = me.attributes.get("sharp_edge")
+    if att is not None and att.domain == "EDGE":
+        att.data.foreach_get("value", sharp)
+    cont = np.zeros(ne, dtype=bool)
+    cont[cont_edges] = True
+    sharp_not_seam = int((sharp & cont).sum())
+
+    cov_pct = round(100.0 * used / (ares * ares), 1)
+    ov_pct = round(100.0 * overlap / max(used, 1), 2)
+    oob_pct = round(100.0 * oob / max(len(uv), 1), 2)
+
+    warnings = []
+    if zero:
+        warnings.append(f"{zero} face(s) with zero UV area")
+    if ov_pct > 0.1:
+        warnings.append(f"UV overlap {ov_pct}% of covered pixels")
+    if flipped:
+        warnings.append(f"{flipped} flipped UV face(s)")
+    if oob_pct > 0.0:
+        warnings.append(f"{oob_pct}% UV corners outside [0, 1]")
+    if min_gap_px is not None and min_gap_px < gap_req - 1.0:
+        warnings.append(f"UV island gap {min_gap_px} px < {gap_req:.0f} px target (res/128)")
+    if border_px is not None and border_px < gap_req / 2.0 - 1.0:
+        warnings.append(f"UV border margin {border_px} px < {gap_req / 2.0:.0f} px target")
+    if td_spread > 1.25:
+        warnings.append(f"texel density spread p95/p05 {td_spread}x (> 1.25x)")
+    if angle_err_p95 > 15.0:
+        warnings.append(f"UV angle stretch p95 {angle_err_p95} deg (> 15 deg)")
+    if sharp_not_seam:
+        warnings.append(f"{sharp_not_seam} sharp edge(s) inside continuous UV islands (normal-bake seam risk)")
+
     return {
         "uv_maps": len(me.uv_layers),
-        "uv_coverage_pct": round(100.0 * used / (grid * grid), 1),
-        "uv_overlap_pct": round(100.0 * overlap / max(used, 1), 2),
-        "uv_oob_pct": round(100.0 * oob / max(total, 1), 2),
+        "tex_res": tex_res,
+        "islands": n_isl,
+        "uv_coverage_pct": cov_pct,
+        "uv_overlap_pct": ov_pct,
+        "uv_oob_pct": oob_pct,
         "uv_zero_area_faces": zero,
+        "flipped_faces": flipped,
+        "td_px_per_m": td_px_per_m,
+        "td_island_spread_p95_p05": td_spread,
+        "angle_err_p95_deg": angle_err_p95,
+        "min_gap_px": min_gap_px,
+        "border_px": border_px,
+        "sharp_edges_not_on_seams": sharp_not_seam,
+        "warnings": warnings,
+    }
+
+
+def _bake_sanity(norm_px, ao_px, mask):
+    """Pixel QA on baked tangent-space normal and AO maps inside UV islands (adapted from scenario-labs/skills bx_uvbake.py, MIT)."""
+    m = mask if (mask is not None and mask.any()) else np.ones(ao_px.shape[:2], dtype=bool)
+    npx = norm_px[..., :3][m]
+    apx = ao_px[m]
+    warnings = []
+
+    nan_norm = int(np.isnan(npx).any(axis=1).sum())
+    nan_ao = int(np.isnan(apx).sum())
+    vec = npx * 2.0 - 1.0
+    vlen = np.linalg.norm(vec, axis=1)
+    inverted_pct = round(100.0 * float((npx[:, 2] < 0.5).mean()), 3)
+    flat_exact_pct = round(100.0 * float((np.abs(npx - np.array([0.5, 0.5, 1.0])).max(axis=1) < 0.002).mean()), 2)
+    bad_length_pct = round(100.0 * float((np.abs(vlen - 1.0) > 0.15).mean()), 3)
+    steep_pct = round(100.0 * float((vec[:, 2] < 0.5).mean()), 3)
+    n_std = [round(float(x), 4) for x in npx.std(axis=0)]
+
+    ao_mean = round(float(apx.mean()), 3)
+    ao_black_pct = round(100.0 * float((apx < 0.05).mean()), 2)
+    ao_white_pct = round(100.0 * float((apx > 0.98).mean()), 2)
+
+    if nan_norm or nan_ao:
+        warnings.append(f"NaN pixels in baked maps (normal={nan_norm}, ao={nan_ao})")
+    if inverted_pct > 2.0:
+        warnings.append(f"{inverted_pct}% inverted normal texels (blue < 0.5)")
+    if bad_length_pct > 1.0:
+        warnings.append(f"{bad_length_pct}% non-unit normal texels")
+    if ao_black_pct > 10.0:
+        warnings.append(f"AO {ao_black_pct}% near-black (< 0.05): check hidden occluders or overlapping shells")
+    if ao_white_pct > 95.0:
+        warnings.append(f"AO {ao_white_pct}% near-white (> 0.98): very weak cavity occlusion")
+    if ao_mean < 0.25:
+        warnings.append(f"AO very dark overall (mean {ao_mean})")
+
+    return {
+        "pixels": int(m.sum()),
+        "nan": nan_norm + nan_ao,
+        "normal": {
+            "inverted_pct": inverted_pct,
+            "flat_exact_pct": flat_exact_pct,
+            "bad_length_pct": bad_length_pct,
+            "steep_pct": steep_pct,
+            "std": n_std,
+        },
+        "ao": {
+            "mean": ao_mean,
+            "black_pct": ao_black_pct,
+            "white_pct": ao_white_pct,
+        },
+        "warnings": warnings,
+    }
+
+
+def _pbr_value_audit(albedo_px, rough_px, metal_px, mask, albedo_is_linear=False):
+    """PBR range audit over baked UV-island pixels with zero extra renders (adapted from scenario-labs/skills bx_materials.py, MIT)."""
+    m = mask if (mask is not None and mask.any()) else np.ones(rough_px.shape[:2], dtype=bool)
+    rgb = albedo_px[..., :3][m]
+    alb = (_linear_to_srgb(rgb) if albedo_is_linear else np.clip(rgb, 0.0, 1.0)) * 255.0
+    rough = np.clip(rough_px[m], 0.0, 1.0)
+    met = np.clip(metal_px[m], 0.0, 1.0)
+    val = alb.max(axis=1)
+    is_metal = met >= 0.5
+    grey = (met > 0.1) & (met < 0.9)
+
+    def pct(arr):
+        return [round(float(v), 3) for v in np.percentile(arr, [1, 50, 99])] if len(arr) else None
+
+    warnings = []
+    d = val[~is_metal]
+    dielectric_below_30 = round(float((d < 30.0).mean()), 4) if len(d) else 0.0
+    dielectric_above_243 = round(float((d > 243.0).mean()), 4) if len(d) else 0.0
+    if len(d) and dielectric_below_30 > 0.05:
+        warnings.append(f"{dielectric_below_30:.1%} dielectric albedo darker than sRGB 30 (crushed blacks under room light)")
+    if len(d) and dielectric_above_243 > 0.02:
+        warnings.append(f"{dielectric_above_243:.1%} dielectric albedo brighter than sRGB 243 (blown highlights)")
+
+    mm = val[is_metal]
+    metal_below_180 = round(float((mm < 180.0).mean()), 4) if len(mm) else 0.0
+    grey_frac = round(float(grey.mean()), 4)
+    rough_std = round(float(rough.std()), 4)
+    if grey_frac > 0.05:
+        warnings.append(f"{grey_frac:.1%} fractional metallic pixels (0.1..0.9; check wear mask thresholding)")
+    if float((rough < 0.05).mean()) > 0.2:
+        warnings.append("over 20% of baked surface has roughness < 0.05 (mirror-like)")
+    if rough_std < 0.01:
+        warnings.append(f"roughness is nearly uniform (std {rough_std} < 0.01)")
+
+    return {
+        "pixels": int(m.sum()),
+        "albedo_srgb_max_channel": {
+            "dielectric_p1_p50_p99": pct(d),
+            "metal_p1_p50_p99": pct(mm),
+        },
+        "dielectric_below_30": dielectric_below_30,
+        "dielectric_above_243": dielectric_above_243,
+        "metal_below_180": metal_below_180,
+        "roughness_p1_p50_p99": pct(rough),
+        "roughness_std": rough_std,
+        "metal_fraction": round(float(is_metal.mean()), 4),
+        "metallic_grey_fraction": grey_frac,
+        "warnings": warnings,
+    }
+
+
+def _weld_boundary_seams(obj):
+    """Weld open-border vertices (UV-seam splits) before LOD decimation without merging double-sided faces (adapted from bx_export.py, MIT)."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    before = len(bm.verts)
+    diag = (Vector(obj.bound_box[6]) - Vector(obj.bound_box[0])).length or 1.0
+    boundary = [v for v in bm.verts if v.is_boundary]
+    if boundary:
+        bmesh.ops.remove_doubles(bm, verts=boundary, dist=diag * 1e-6)
+    welded = before - len(bm.verts)
+    if welded > 0:
+        bm.to_mesh(obj.data)
+        obj.data.update()
+    bm.free()
+    return welded
+
+
+def glb_summary(path):
+    """Read a .glb binary's JSON chunk without Blender (adapted from scenario-labs/skills bx_export.py, MIT)."""
+    with open(path, "rb") as f:
+        data = f.read()
+    if len(data) < 20:
+        raise ValueError(f"truncated GLB file: {path}")
+    magic, version, _ = struct.unpack_from("<4sII", data, 0)
+    if magic != b"glTF" or version != 2:
+        raise ValueError(f"not a glTF 2.0 binary: {path}")
+    size, kind = struct.unpack_from("<I4s", data, 12)
+    if kind != b"JSON":
+        raise ValueError(f"first GLB chunk is not JSON: {path}")
+    g = json.loads(data[20 : 20 + size])
+    acc = g.get("accessors", [])
+    tris, morphs = 0, {}
+    for m in g.get("meshes", []):
+        for p in m.get("primitives", []):
+            if p.get("mode", 4) != 4:
+                continue
+            idx = p.get("indices")
+            n = acc[idx]["count"] if idx is not None else acc[p["attributes"]["POSITION"]]["count"]
+            tris += n // 3
+        names = m.get("extras", {}).get("targetNames")
+        if names:
+            morphs[m.get("name", "")] = names
+    return {
+        "bytes": len(data),
+        "extensions_used": g.get("extensionsUsed", []),
+        "extensions_required": g.get("extensionsRequired", []),
+        "nodes": len(g.get("nodes", [])),
+        "meshes": len(g.get("meshes", [])),
+        "triangles": tris,
+        "morph_targets": morphs,
+        "skins": [len(s.get("joints", [])) for s in g.get("skins", [])],
+        "animations": [a.get("name", "") for a in g.get("animations", [])],
+        "materials": len(g.get("materials", [])),
+        "images": [i.get("mimeType", os.path.splitext(i.get("uri", ""))[1]) for i in g.get("images", [])],
     }
 
 
@@ -680,8 +1102,8 @@ def bake_and_export(parts_by_id, spec, out_dir):
     hero.name = spec["id"]
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
-    # Smart UV unwrap + uniform island texel density + pixel-safe packing for 1K -> 512 LOD1 mipmaps
-    uv_margin_px = float(spec.get("bake", {}).get("uv_margin_px", 3.0))
+    # Smart UV unwrap + uniform island texel density + res/128 pixel-safe packing for 1K -> 512 LOD1 mipmaps
+    uv_margin_px = float(spec.get("bake", {}).get("uv_margin_px", max(4.0, tex_size / 256.0)))
     uv_margin = uv_margin_px / float(tex_size)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
@@ -703,7 +1125,8 @@ def bake_and_export(parts_by_id, spec, out_dir):
         margin=uv_margin,
     )
     bpy.ops.object.mode_set(mode="OBJECT")
-    uv_info = _uv_stats(hero)
+    uv_info = _uv_stats(hero, tex_res=tex_size)
+    uv_mask = _uv_island_mask(hero, tex_size)
 
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -742,8 +1165,18 @@ def bake_and_export(parts_by_id, spec, out_dir):
         _set_active_bake_node(m, img_normal)
     bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT")
 
-    # Fill any unbaked black gutters with flat tangent normal (0.5, 0.5, 1.0) so mipmaps/LOD1 never bleed dark seams
+    # Measure bake QA & PBR values on UV-island pixels before neutral-filling unbaked gutters
     norm_px = _pixels_np(img_normal)
+    albedo_px = _pixels_np(img_albedo)
+    ao_px = _pixels_np(img_ao)[:, :, 0]
+    rough_px = _pixels_np(img_rough)[:, :, 0]
+    metal_px = _pixels_np(img_metal)[:, :, 0]
+    bake_qa = _bake_sanity(norm_px, ao_px, uv_mask)
+    pbr_qa = _pbr_value_audit(albedo_px, rough_px, metal_px, uv_mask, albedo_is_linear=bool(img_albedo.is_float))
+    if bake_qa["nan"] > 0:
+        raise RuntimeError(f"Baked maps contain {bake_qa['nan']} NaN pixel(s)")
+
+    # Fill any unbaked black gutters with flat tangent normal (0.5, 0.5, 1.0) so mipmaps/LOD1 never bleed dark seams
     black_gutter = (norm_px[:, :, 0] < 1e-4) & (norm_px[:, :, 1] < 1e-4) & (norm_px[:, :, 2] < 1e-4)
     if np.any(black_gutter):
         norm_px[black_gutter, 0] = 0.5
@@ -753,9 +1186,6 @@ def bake_and_export(parts_by_id, spec, out_dir):
         img_normal.pixels.foreach_set(norm_px.ravel())
 
     # Pack ORM: R = AO, G = Roughness, B = Metallic
-    ao_px = _pixels_np(img_ao)[:, :, 0]
-    rough_px = _pixels_np(img_rough)[:, :, 0]
-    metal_px = _pixels_np(img_metal)[:, :, 0]
     orm_arr = np.ones((tex_size, tex_size, 4), dtype=np.float32)
     orm_arr[:, :, 0] = np.clip(ao_px, 0.0, 1.0)
     orm_arr[:, :, 1] = np.clip(rough_px, 0.0, 1.0)
@@ -797,12 +1227,16 @@ def bake_and_export(parts_by_id, spec, out_dir):
     )
     lod0_tris = _tri_count(hero)
     lod0_bytes = os.path.getsize(lod0_path)
+    lod0_glb = glb_summary(lod0_path)
+    if lod0_glb["meshes"] < 1 or lod0_glb["triangles"] < 1 or not lod0_glb["images"]:
+        raise RuntimeError(f"lod0.glb failed verification: {lod0_glb}")
 
-    # Create lod1 (decimated ~50%, 512x512 textures)
+    # Create lod1 (weld UV-seam boundary splits before decimating ~50%, 512x512 textures)
     lod1_obj = hero.copy()
     lod1_obj.data = hero.data.copy()
     lod1_obj.name = f"{spec['id']}_lod1"
     bpy.context.collection.objects.link(lod1_obj)
+    lod1_welded = _weld_boundary_seams(lod1_obj)
 
     bpy.ops.object.select_all(action="DESELECT")
     lod1_obj.select_set(True)
@@ -834,14 +1268,46 @@ def bake_and_export(parts_by_id, spec, out_dir):
     )
     lod1_tris = _tri_count(lod1_obj)
     lod1_bytes = os.path.getsize(lod1_path)
+    lod1_glb = glb_summary(lod1_path)
+    if lod1_glb["meshes"] < 1 or lod1_glb["triangles"] < 1 or not lod1_glb["images"]:
+        raise RuntimeError(f"lod1.glb failed verification: {lod1_glb}")
 
     bpy.data.objects.remove(lod1_obj, do_unlink=True)
+
+    qa_notes = uv_info.get("warnings", []) + bake_qa.get("warnings", []) + pbr_qa.get("warnings", [])
+    if qa_notes:
+        print(f"Prop QA ({spec['id']}): " + "; ".join(qa_notes), flush=True)
 
     return hero, {
         "texture_size": tex_size,
         "uv": uv_info,
-        "lod0": {"file": "lod0.glb", "tris": lod0_tris, "bytes": lod0_bytes},
-        "lod1": {"file": "lod1.glb", "tris": lod1_tris, "bytes": lod1_bytes},
+        "bake_qa": bake_qa,
+        "pbr_qa": pbr_qa,
+        "lod0": {
+            "file": "lod0.glb",
+            "tris": lod0_tris,
+            "bytes": lod0_bytes,
+            "glb": {
+                "triangles": lod0_glb["triangles"],
+                "materials": lod0_glb["materials"],
+                "images": lod0_glb["images"],
+                "extensions_used": lod0_glb["extensions_used"],
+                "extensions_required": lod0_glb["extensions_required"],
+            },
+        },
+        "lod1": {
+            "file": "lod1.glb",
+            "tris": lod1_tris,
+            "bytes": lod1_bytes,
+            "welded_seam_verts": lod1_welded,
+            "glb": {
+                "triangles": lod1_glb["triangles"],
+                "materials": lod1_glb["materials"],
+                "images": lod1_glb["images"],
+                "extensions_used": lod1_glb["extensions_used"],
+                "extensions_required": lod1_glb["extensions_required"],
+            },
+        },
     }
 
 

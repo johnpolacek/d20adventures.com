@@ -72,9 +72,13 @@ export default function LicensesPage() {
           <a href="https://github.com/danielsig/ArcDirector" target="_blank" rel="noopener noreferrer">
             ArcDirector
           </a>{" "}
-          (MIT, Daniel Sigurdsson). Hero-prop mesh and UV quality checks adapted from{" "}
+          (MIT, Daniel Sigurdsson). Hero-prop mesh, UV, bake, export, and character rigging QA helpers adapted from{" "}
           <a href="https://github.com/EL4CTEO/blender-skills" target="_blank" rel="noopener noreferrer">
             EL4CTEO/blender-skills
+          </a>{" "}
+          (MIT) and{" "}
+          <a href="https://github.com/scenario-labs/skills" target="_blank" rel="noopener noreferrer">
+            scenario-labs/skills
           </a>{" "}
           (MIT).
         </p>
