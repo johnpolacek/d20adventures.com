@@ -12,10 +12,10 @@
     "totalEvaluatedItems": 302,
     "byStatus": {
       "adopted": 80,
-      "partially_adopted": 47,
+      "partially_adopted": 49,
       "superseded": 8,
       "trialed": 4,
-      "parked": 35,
+      "parked": 33,
       "rejected": 112,
       "reference_only": 16
     },
@@ -15802,14 +15802,16 @@
       "firstEvaluated": "2026-11-24",
       "lastEvaluated": "2026-12-20",
       "summary": "MIT-licensed 26-skill engineering workflow repository by Addy Osmani covering security hardening, five-axis code review, code simplification, performance optimization, and DevTools testing.",
-      "verdict": "Adopted and executed security-and-hardening across d20adventures.com on Nov 24, 2026: hardened profile and advance-turn endpoints, swept server actions, upgraded dependencies, hardened the SendGrid webhook, added HTTP security headers (excluding subdomain HSTS and brittle full CSP), and updated 6 stale Playwright auth tests. Re-evaluated on 2026-12-20 for performance and code improvements: code-simplification (tightly scoped post-feature cleanup pass with explicit red flags) and code-review-and-quality (five-axis review with named structural remedies; pick either this or mattpocock/skills/code-review, not both) are strong selective adds; skip performance-optimization (redundant with installed vercel-react-best-practices, vercel-optimize, web-perf, fix-layout-shift, and gsap-performance).",
+      "verdict": "Adopted security-and-hardening on Nov 24, 2026 (hardened profile/advance-turn endpoints, server action sweep, dependency upgrades, SendGrid webhook hardening, HTTP security headers, and 6 Playwright auth tests). On Dec 20, 2026 also installed code-simplification into .agents/skills/code-simplification for behavior-preserving post-feature cleanup; skipped performance-optimization (redundant with installed React/Vercel/CWV skills) and code-review-and-quality (chose mattpocock/skills/code-review instead to avoid duplicate review skills).",
       "adoptedParts": [
         "Profile and advance-turn route fixes plus server action sweep",
         "SendGrid webhook hardening and dependency upgrades",
-        "Site-wide HTTP security headers (excluding subdomain HSTS and brittle full CSP)"
+        "Site-wide HTTP security headers (excluding subdomain HSTS and brittle full CSP)",
+        "code-simplification skill installed in .agents/skills/code-simplification"
       ],
       "whereUsed": [
         "next.config.ts",
+        ".agents/skills/code-simplification",
         "skills-lock.json"
       ],
       "tags": [
@@ -15841,7 +15843,7 @@
         "handle": "@addyosmani",
         "discoveredVia": "https://skills.sh/",
         "attribution": "addyosmani/agent-skills (MIT, Addy Osmani)",
-        "updateCredit": "not_applicable",
+        "updateCredit": "pending",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
       }
@@ -16187,6 +16189,65 @@
       }
     },
     {
+      "id": "convex-agent-skills",
+      "name": "Convex Official Agent Skills",
+      "aliases": [
+        "convex/agent-skills",
+        "get-convex/agent-skills",
+        "convex-reviewer",
+        "convex-advisor",
+        "convex-cost",
+        "convex-bundle-size",
+        "convex-optimize"
+      ],
+      "category": "skills-mcps-workflows",
+      "kind": "skill",
+      "url": "https://github.com/convex/agent-skills",
+      "repo": "convex/agent-skills",
+      "license": "Apache-2.0",
+      "cost": "$0",
+      "status": "partially_adopted",
+      "firstEvaluated": "2026-12-20",
+      "lastEvaluated": "2026-12-20",
+      "summary": "Official Apache-2.0 Convex agent skills collection (31 skills) including structured security/performance review, bundle size shrinking, and live deployment insights/cost audits.",
+      "verdict": "Partially adopted on 2026-12-20: installed convex-reviewer (local 3-pass security/performance/quality audit) and convex-bundle-size (@convex-dev/bundle-analyzer shrinking workflow) into .agents/skills/ and ran convex-reviewer against convex/. Left the remaining 29 skills uninstalled to avoid prompt bloat; convex-advisor and convex-cost remain optional if the official Convex MCP is later connected.",
+      "adoptedParts": [
+        "convex-reviewer skill installed in .agents/skills/convex-reviewer",
+        "convex-bundle-size skill installed in .agents/skills/convex-bundle-size"
+      ],
+      "whereUsed": [
+        ".agents/skills/convex-reviewer",
+        ".agents/skills/convex-bundle-size",
+        "skills-lock.json"
+      ],
+      "tags": [
+        "convex",
+        "agent-skill",
+        "performance",
+        "code-review",
+        "bundle-size",
+        "cost",
+        "skills-sh"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-20",
+          "sessionId": "cff44ea3-a390-4747-842c-02d89b657aff",
+          "title": "Evaluate skills.sh performance and code-improvement skills"
+        }
+      ],
+      "credit": {
+        "author": "Convex",
+        "handle": "@convex",
+        "discoveredVia": "https://skills.sh/",
+        "attribution": "convex/agent-skills (Apache-2.0, Convex)",
+        "updateCredit": "pending",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
       "id": "emilkowalski-skills",
       "name": "Emil Kowalski Skills",
       "aliases": [
@@ -16208,11 +16269,12 @@
       "firstEvaluated": "2026-12-11",
       "lastEvaluated": "2026-12-20",
       "summary": "MIT-licensed UI engineering and motion skill suite by Emil Kowalski covering layout-shift fixing, worst-case UI stress testing, mobile-native polish, animation review, and 120Hz animation performance.",
-      "verdict": "Partially adopted globally (~/.agents/skills/: break-ui, emil-design-eng, fix-layout-shift, mobile-native, review-animations installed Dec 11, 2026). Evaluated on 2026-12-20: animation-performance is a clean global add alongside the existing five for catching main-thread rAF contention during navigation/hydration, non-composited box-shadow/layout animations, and Safari blur() lag in Stage UI and site transitions (complements gsap-performance without duplicating it into the repo).",
+      "verdict": "Partially adopted globally (~/.agents/skills/): break-ui, emil-design-eng, fix-layout-shift, mobile-native, and review-animations installed Dec 11, 2026, plus animation-performance added Dec 20, 2026 for 120Hz frame-budget checks (main-thread rAF contention during navigation/hydration, non-composited box-shadow/layout animations, and Safari blur() lag).",
       "adoptedParts": [
-        "break-ui, emil-design-eng, fix-layout-shift, mobile-native, and review-animations installed globally in ~/.agents/skills/"
+        "break-ui, emil-design-eng, fix-layout-shift, mobile-native, review-animations, and animation-performance installed globally in ~/.agents/skills/"
       ],
       "whereUsed": [
+        "~/.agents/skills/animation-performance",
         "~/.agents/skills/"
       ],
       "tags": [
@@ -16236,7 +16298,7 @@
         "handle": "@emilkowalski",
         "discoveredVia": "https://skills.sh/",
         "attribution": "emilkowalski/skills (MIT, Emil Kowalski)",
-        "updateCredit": "not_applicable",
+        "updateCredit": "pending",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
       }
@@ -16308,6 +16370,63 @@
         "discoveredVia": null,
         "attribution": null,
         "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "mattpocock-skills",
+      "name": "Matt Pocock Engineering Skills",
+      "aliases": [
+        "mattpocock/skills",
+        "improve-codebase-architecture",
+        "codebase-design",
+        "mattpocock-code-review"
+      ],
+      "category": "skills-mcps-workflows",
+      "kind": "skill",
+      "url": "https://github.com/mattpocock/skills",
+      "repo": "mattpocock/skills",
+      "license": "MIT",
+      "cost": "$0",
+      "status": "partially_adopted",
+      "firstEvaluated": "2026-12-20",
+      "lastEvaluated": "2026-12-20",
+      "summary": "MIT-licensed engineering skill collection by Matt Pocock featuring deep-module architecture refactoring (improve-codebase-architecture + codebase-design), dual-axis code review, TDD, and bug diagnosis.",
+      "verdict": "Partially adopted on 2026-12-20: installed improve-codebase-architecture (disable-model-invocation: true, zero idle prompt overhead), codebase-design (deep-module vocabulary), and code-review (parallel Standards + Spec sub-agent review) into .agents/skills/ and ran an architecture hotspot scan across packages/gm-core and packages/stage. Skipped the rest of the repo.",
+      "adoptedParts": [
+        "improve-codebase-architecture skill installed in .agents/skills/improve-codebase-architecture",
+        "codebase-design skill installed in .agents/skills/codebase-design",
+        "code-review skill installed in .agents/skills/code-review"
+      ],
+      "whereUsed": [
+        ".agents/skills/improve-codebase-architecture",
+        ".agents/skills/codebase-design",
+        ".agents/skills/code-review",
+        "skills-lock.json"
+      ],
+      "tags": [
+        "architecture",
+        "refactoring",
+        "code-review",
+        "typescript",
+        "agent-skill",
+        "skills-sh"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-20",
+          "sessionId": "cff44ea3-a390-4747-842c-02d89b657aff",
+          "title": "Evaluate skills.sh performance and code-improvement skills"
+        }
+      ],
+      "credit": {
+        "author": "Matt Pocock",
+        "handle": "@mattpocockuk",
+        "discoveredVia": "https://skills.sh/",
+        "attribution": "mattpocock/skills (MIT, Matt Pocock)",
+        "updateCredit": "pending",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
       }
@@ -16718,13 +16837,15 @@
       "firstEvaluated": "2026-03-06",
       "lastEvaluated": "2026-12-20",
       "summary": "Official Vercel Labs skill suite covering React/Next.js performance rules (react-best-practices), Vercel cost/Fluid CPU optimization (vercel-optimize), and React 19 component composition (composition-patterns).",
-      "verdict": "Partially adopted: vercel-react-best-practices is installed in .agents/skills/ (Mar 6, 2026) and vercel-optimize is installed globally (~/.agents/skills/, Sep 26, 2026). Audit on 2026-12-20 found both local copies are stale and still contain nested AGENTS.md files (83 KB in vercel-react-best-practices) that Vercel replaced with REFERENCE.md in PR #388 (Dec 11, 2026) to stop token leakage; vercel-react-best-practices is also missing 12 new performance rules added since March (including async-cheap-condition-before-await, bundle-analyzable-paths, rerender-no-inline-components, rerender-split-combined-hooks, rerender-use-deferred-value, server-no-shared-module-state, and server-parallel-nested-fetching). Recommend refreshing both and adding vercel-composition-patterns for React 19 / @d20/ui component refactors.",
+      "verdict": "Partially adopted and refreshed on 2026-12-20: upgraded .agents/skills/vercel-react-best-practices and global ~/.agents/skills/vercel-optimize (removing stale nested AGENTS.md files replaced by REFERENCE.md in PR #388 and adding 12 new React/Next performance rules) and installed .agents/skills/vercel-composition-patterns for React 19 / @d20/ui component refactors.",
       "adoptedParts": [
-        "vercel-react-best-practices installed in .agents/skills/vercel-react-best-practices",
-        "vercel-optimize installed globally in ~/.agents/skills/vercel-optimize"
+        "vercel-react-best-practices refreshed in .agents/skills/vercel-react-best-practices (60+ performance rules, REFERENCE.md replacing AGENTS.md)",
+        "vercel-composition-patterns installed in .agents/skills/vercel-composition-patterns",
+        "vercel-optimize refreshed globally in ~/.agents/skills/vercel-optimize"
       ],
       "whereUsed": [
         ".agents/skills/vercel-react-best-practices",
+        ".agents/skills/vercel-composition-patterns",
         "skills-lock.json"
       ],
       "tags": [
@@ -16749,7 +16870,7 @@
         "handle": "@vercel",
         "discoveredVia": "https://skills.sh/",
         "attribution": "vercel-labs/agent-skills (Vercel Labs)",
-        "updateCredit": "not_applicable",
+        "updateCredit": "pending",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
       }
@@ -16794,106 +16915,6 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
-        "updateCredit": "not_applicable",
-        "creditedInUpdates": [],
-        "creditedOnLicenses": false
-      }
-    },
-    {
-      "id": "convex-agent-skills",
-      "name": "Convex Official Agent Skills",
-      "aliases": [
-        "convex/agent-skills",
-        "get-convex/agent-skills",
-        "convex-reviewer",
-        "convex-advisor",
-        "convex-cost",
-        "convex-bundle-size",
-        "convex-optimize"
-      ],
-      "category": "skills-mcps-workflows",
-      "kind": "skill",
-      "url": "https://github.com/convex/agent-skills",
-      "repo": "convex/agent-skills",
-      "license": "Apache-2.0",
-      "cost": "$0",
-      "status": "parked",
-      "firstEvaluated": "2026-12-20",
-      "lastEvaluated": "2026-12-20",
-      "summary": "Official Apache-2.0 Convex agent skills collection (31 skills) including structured security/performance review, bundle size shrinking, and live deployment insights/cost audits.",
-      "verdict": "Parked on 2026-12-20 as the highest-value new performance skill source from skills.sh for D20 Adventures (pending selective install). Supersedes static Feb 2026 community skills (waynesutton/convexskills) with action-oriented audits: convex-reviewer (local 3-pass security/perf/quality audit catching unindexed .filter() and unbounded .collect() scans already present in convex/hosting.ts, convex/adventure.ts, and convex/sponsors.ts) and convex-bundle-size (@convex-dev/bundle-analyzer audit) work with zero MCP setup; convex-advisor and convex-cost add 72h prod read-bytes/OCC analysis if the official Convex MCP is connected. Do not install all 31 skills (avoid skill-context bloat).",
-      "adoptedParts": [],
-      "whereUsed": [],
-      "tags": [
-        "convex",
-        "agent-skill",
-        "performance",
-        "code-review",
-        "bundle-size",
-        "cost",
-        "skills-sh"
-      ],
-      "sources": [
-        {
-          "cli": "antigravity",
-          "date": "2026-12-20",
-          "sessionId": "cff44ea3-a390-4747-842c-02d89b657aff",
-          "title": "Evaluate skills.sh performance and code-improvement skills"
-        }
-      ],
-      "credit": {
-        "author": "Convex",
-        "handle": "@convex",
-        "discoveredVia": "https://skills.sh/",
-        "attribution": "convex/agent-skills (Apache-2.0, Convex)",
-        "updateCredit": "not_applicable",
-        "creditedInUpdates": [],
-        "creditedOnLicenses": false
-      }
-    },
-    {
-      "id": "mattpocock-skills",
-      "name": "Matt Pocock Engineering Skills",
-      "aliases": [
-        "mattpocock/skills",
-        "improve-codebase-architecture",
-        "codebase-design",
-        "mattpocock-code-review"
-      ],
-      "category": "skills-mcps-workflows",
-      "kind": "skill",
-      "url": "https://github.com/mattpocock/skills",
-      "repo": "mattpocock/skills",
-      "license": "MIT",
-      "cost": "$0",
-      "status": "parked",
-      "firstEvaluated": "2026-12-20",
-      "lastEvaluated": "2026-12-20",
-      "summary": "MIT-licensed engineering skill collection by Matt Pocock featuring deep-module architecture refactoring (improve-codebase-architecture + codebase-design), dual-axis code review, TDD, and bug diagnosis.",
-      "verdict": "Parked on 2026-12-20 as the strongest code-architecture and refactoring candidate from skills.sh (pending selective install). D20 currently has no architecture-refactoring or diff-review skill while core modules in packages/gm-core/src and packages/stage/src exceed 1,200-3,400 lines. improve-codebase-architecture sets disable-model-invocation: true (zero idle trigger bloat), walks git hotspots, applies the deletion test, and outputs a visual HTML before/after report in $TMPDIR (pair with codebase-design for its shared vocabulary); code-review runs parallel Standards (repo rules + Fowler smells) and Spec sub-agents so one axis cannot mask the other. Skip installing the full repo.",
-      "adoptedParts": [],
-      "whereUsed": [],
-      "tags": [
-        "architecture",
-        "refactoring",
-        "code-review",
-        "typescript",
-        "agent-skill",
-        "skills-sh"
-      ],
-      "sources": [
-        {
-          "cli": "antigravity",
-          "date": "2026-12-20",
-          "sessionId": "cff44ea3-a390-4747-842c-02d89b657aff",
-          "title": "Evaluate skills.sh performance and code-improvement skills"
-        }
-      ],
-      "credit": {
-        "author": "Matt Pocock",
-        "handle": "@mattpocockuk",
-        "discoveredVia": "https://skills.sh/",
-        "attribution": "mattpocock/skills (MIT, Matt Pocock)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false

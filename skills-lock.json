@@ -17,6 +17,27 @@
       "source": "clerk/skills",
       "sourceType": "github"
     },
+    "code-review": {
+      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "computedHash": "1bcd7a01fbe7aac807def8ae9248b2c30ee8ccf0c4b66971de1b2f44eb8fcd9f",
+      "skillPath": "skills/engineering/code-review/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "code-simplification": {
+      "commit": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
+      "computedHash": "48e59225ea45232623e47d35d4ac6028fb2f37a9fbbc0563313d67bab448f664",
+      "skillPath": "skills/code-simplification/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
+    "codebase-design": {
+      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
     "convex": {
       "computedHash": "b010d4c483390104d0eb02930a06abb948e98220b2bfb044ea8ffc2fcdc83a2c",
       "source": "waynesutton/convexskills",
@@ -27,6 +48,13 @@
       "source": "waynesutton/convexskills",
       "sourceType": "github"
     },
+    "convex-bundle-size": {
+      "commit": "d06f2e4ec07e4db6369b23977b979fcbc16eba62",
+      "computedHash": "b545786733648c99b53c3f2308ce62f7446566d5f541b17b5522d66206fa5b7a",
+      "skillPath": "skills/convex-bundle-size/SKILL.md",
+      "source": "convex/agent-skills",
+      "sourceType": "github"
+    },
     "convex-functions": {
       "computedHash": "909b4fc3d7f37acd921b3668052d3d88d5ca1e2a6973174653214652c5e76db5",
       "source": "waynesutton/convexskills",
@@ -35,6 +63,13 @@
     "convex-realtime": {
       "computedHash": "15cf4ea1c28b3143279b8ac35867553f137f3080a4033c8d72c3e17259af4f29",
       "source": "waynesutton/convexskills",
+      "sourceType": "github"
+    },
+    "convex-reviewer": {
+      "commit": "d06f2e4ec07e4db6369b23977b979fcbc16eba62",
+      "computedHash": "87bb20b72bc424876773f06fa11fd5f147396b472a7e49924deb003a15ede369",
+      "skillPath": "skills/convex-reviewer/SKILL.md",
+      "source": "convex/agent-skills",
       "sourceType": "github"
     },
     "convex-schema-validator": {
@@ -112,6 +147,13 @@
       "source": "greensock/gsap-skills",
       "sourceType": "github"
     },
+    "improve-codebase-architecture": {
+      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "computedHash": "ba3c687d1f7e318ce14494332edac52d2ee8acc79ed5026b2772ee2fbc4212d3",
+      "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
     "next-best-practices": {
       "computedHash": "9ea546a01ce0f1e93a6d3895b8f1d81177ec08257457d6a3848060b50b203191",
       "source": "vercel-labs/next-skills",
@@ -174,8 +216,17 @@
       "source": "cloudai-x/threejs-skills",
       "sourceType": "github"
     },
+    "vercel-composition-patterns": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "b65525acaa709f7565aefd21d5def822cb4169cb1e78cd0e4fef630f084ff088",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
     "vercel-react-best-practices": {
-      "computedHash": "",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
       "source": "vercel-labs/agent-skills",
       "sourceType": "github"
     }
