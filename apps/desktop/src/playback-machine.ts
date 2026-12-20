@@ -97,7 +97,7 @@ export type PlaybackAction =
   | { type: "STEP_BACK"; relevant?: readonly boolean[] }
   | { type: "STEP_NEXT"; paragraphCount: number; relevant?: readonly boolean[] }
   | { type: "SKIP_READING" }
-  | { type: "REPLAY"; turnId: string; paragraphCount: number }
+  | { type: "REPLAY"; turnId: string; paragraphCount: number; paused: boolean }
   | { type: "SET_PAUSED"; paused: boolean }
   | { type: "SET_PROWLING"; key: string }
   | { type: "CLEAR_PROWLING"; key: string }
@@ -106,6 +106,7 @@ export type PlaybackAction =
       targetTurnId: string
       targetParagraphs: readonly string[]
       where: "start" | "end"
+      paused: boolean
       liveTurnId: string
       liveParagraphCount: number
     }
@@ -342,7 +343,7 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
       if (state.phase !== "reading" || state.paragraph <= 0) return state
       const prev = state.viewingTurnId ? state.paragraph - 1 : prevReadable(action.relevant, state.paragraph - 1)
       if (prev < 0) return state
-      return { ...state, paragraph: prev, prowlingKey: null }
+      return { ...state, paragraph: prev, paused: true, prowlingKey: null }
     }
 
     case "STEP_NEXT": {
@@ -370,7 +371,7 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
         phase: "reading",
         turnId: action.turnId,
         paragraph: 0,
-        paused: false,
+        paused: action.paused,
         prowlingKey: null,
         viewingTurnId: state.phase === "reading" ? state.viewingTurnId : null,
         returnTo: state.phase === "reading" ? state.returnTo : null,
@@ -425,7 +426,7 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
         phase: "reading",
         turnId: action.targetTurnId,
         paragraph: targetParagraph,
-        paused: false,
+        paused: action.paused,
         prowlingKey: null,
         viewingTurnId: isLive ? null : action.targetTurnId,
         returnTo,

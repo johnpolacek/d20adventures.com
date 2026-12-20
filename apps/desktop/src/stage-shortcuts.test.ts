@@ -9,7 +9,7 @@ const base = (over: Partial<ShortcutContext> = {}): ShortcutContext => ({
   hasMap: true,
   hasPack: true,
   reading: false,
-  auto: false,
+  paused: false,
   canContinueRoll: false,
   shotCount: 4,
   ...over,
@@ -40,9 +40,9 @@ test("resolveStageShortcut toggles panels, shortcuts sheet, and photo mode clean
 })
 
 test("resolveStageShortcut handles Space, arrows, and camera shots without double-firing buttons", () => {
-  // Step mode Space advances; auto mode Space toggles pause
-  assert.deepEqual(resolveStageShortcut(base({ key: " ", reading: true, auto: false })), { kind: "advance" })
-  assert.deepEqual(resolveStageShortcut(base({ key: " ", reading: true, auto: true })), { kind: "toggle-pause" })
+  // Space advances the story or resumes a paused paragraph.
+  assert.deepEqual(resolveStageShortcut(base({ key: " ", reading: true, paused: false })), { kind: "advance" })
+  assert.deepEqual(resolveStageShortcut(base({ key: " ", reading: true, paused: true })), { kind: "toggle-pause" })
   // Focused button owns Space
   assert.equal(resolveStageShortcut(base({ key: " ", reading: true, onButton: true })), null)
   // Held roll verdict advances on Space

@@ -21,12 +21,14 @@ const story = (t: Turn, n: number) => ({ ...t, story: t.story.slice(0, n) })
 const hidden = { conditions: [{ id: "invisible" }] } as unknown as Partial<Character>
 const out = { conditions: undefined } as unknown as Partial<Character>
 const hideRoll = {
+  isComplete: false,
+  rollResult: undefined,
   rollRequired: {
     check: { kind: "skill", skill: "stealth" },
     rollType: "Hide (Stealth)",
     difficulty: 15,
     modifier: 5,
-    mode: "normal",
+    mode: "advantage",
     stakes: [{ on: "success", target: "thalbern", kind: "condition", condition: "invisible", span: "lasting" }],
   },
 } as unknown as Partial<Character>
@@ -45,7 +47,10 @@ const save = (turns: Turn[]): Save => ({ ...base, turns, adventure: { ...base.ad
 
 const STEPS: { label: string; save: Save }[] = [
   { label: "1 broken silence: intro", save: save([thalbern(story(t1, 4), { position: start, ...out })]) },
-  { label: "2 hide: to the ferns, roll asked", save: save([thalbern(story(t1, 6), { position: ferns, ...out, ...hideRoll })]) },
+  {
+    label: "2 hide: to the ferns, roll asked",
+    save: { ...save([thalbern(story(t1, 6), { position: ferns, ...out, ...hideRoll })]), rolls: { [`${t1._id}:thalbern`]: [20, 10] } },
+  },
   { label: "3 hide roll made", save: save([thalbern(t1, { position: ferns, ...hidden })]) },
   { label: "3b hide roll failed", save: save([thalbern(failed, { position: ferns, ...out })]) },
   { label: "4 owlbear prowls: intro", save: save([thalbern(t1, { position: ferns, ...hidden }), story(t2, 5)]) },
@@ -108,7 +113,11 @@ export function StagePlayMock({ start: first, journal }: { start: number; journa
         controls={(c) => c.type === "pc"}
         overlay={false}
         onReply={async () => false}
-        onRoll={async () => false}
+        onRoll={async () => {
+          if (step !== 1) return false
+          setStep(2)
+          return true
+        }}
         onContinue={() => {}}
         onError={(m) => console.error(m)}
       />

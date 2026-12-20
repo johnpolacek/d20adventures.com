@@ -6,7 +6,7 @@
 // step back, move on (Continue when stepping through, the next paragraph when it plays itself), or skip to the end.
 // Given a reading time, Continue fills darker as the time runs and then presses itself. Read aloud, it fills as the words are
 // heard instead, and presses itself a moment after they end. Pause holds the turn, the words read aloud and the fill
-// alike, and so does a click on the words. Stepping back holds only Continue, until it is pressed.
+// alike, and so does a click on the words. Stepping back pauses playback.
 // Given the rounds around it, arrows by the heading step to the round before and after, and Back at the first paragraph
 // goes on into the round before. A round read again from the past says so, with a way back to the one in play.
 
@@ -114,7 +114,7 @@ export function Narration({
   onSkip: () => void
   step?: boolean
   onContinue?: () => void
-  // Stepping through, Continue presses itself after this long.
+  // Time before Continue, measured from the verdict for rolls.
   autoMs?: number
   // How much of the paragraph the narrator has read, 0 to 1, for Continue to fill by. Its time then runs on from there.
   progress?: () => number
@@ -132,6 +132,7 @@ export function Narration({
   voice?: { on: boolean; status?: string | null; onToggle: () => void }
 }) {
   const [shown, setShown] = useState(text)
+  const [verdict, setVerdict] = useState<RollView>()
   const [shownRoll, setShownRoll] = useState(roll)
   const [shownPace, setShownPace] = useState(rollPace)
   const [shownFeature, setShownFeature] = useState(feature)
@@ -162,6 +163,7 @@ export function Narration({
         commit()
         return
       }
+      setVerdict(undefined)
       setVisible(false)
       const tween = gsap.to(el, {
         autoAlpha: 0,
@@ -199,18 +201,15 @@ export function Narration({
 
   const timed = step && (autoMs !== undefined || progress !== undefined)
   // The time runs only while the words are up, so a paragraph still fading in has not started.
-  const running = timed && visible && !hidden
+  const running = timed && visible && !hidden && (!shownRoll || verdict === shownRoll)
   const [ownPause, setOwnPause] = useState(false)
   const paused = pausedProp ?? ownPause
   const setPaused = (p: boolean) => {
     setOwnPause(p)
     onPause?.(p)
   }
-  // A step back holds Continue, and the words read aloud go on.
-  const [stayed, setStayed] = useState(false)
-  const held = paused || stayed
-  const pausedRef = useRef(held)
-  pausedRef.current = held
+  const pausedRef = useRef(paused)
+  pausedRef.current = paused
   const progressRef = useRef(progress)
   progressRef.current = progress
   const press = useRef(onContinue)
@@ -236,10 +235,15 @@ export function Narration({
     if (!el.animate) return
     const from = progressRef.current?.() ?? 0
     const run = el.animate([{ transform: `scaleX(${from})` }, { transform: "scaleX(1)" }], { duration: autoMs, fill: "forwards" })
-    run.onfinish = () => press.current?.()
+    const finish = () => {
+      if (!run.onfinish || pausedRef.current || document.hidden) return
+      run.onfinish = null
+      press.current?.()
+    }
+    run.onfinish = finish
     // A window out of sight holds the time too, so nothing is passed unread.
     const hold = () => {
-      if (run.playState === "finished") return
+      if (run.playState === "finished") return finish()
       if (pausedRef.current || document.hidden) run.pause()
       else run.play()
     }
@@ -249,10 +253,11 @@ export function Narration({
     return () => {
       document.removeEventListener("visibilitychange", hold)
       sync.current = undefined
+      run.onfinish = null
       run.cancel()
     }
   }, [running, autoMs, index, shown])
-  useEffect(() => sync.current?.(), [paused, stayed])
+  useEffect(() => sync.current?.(), [paused])
 
   const inner = useRef<HTMLDivElement>(null)
   const measured = useRef(false)
@@ -330,16 +335,13 @@ export function Narration({
                 {voice.status}
               </span>
             )}
-            {held && <span className="text-muted-foreground">Paused</span>}
+            {paused && <span className="text-muted-foreground">Paused</span>}
             {onNow && (
               <Button
                 variant="plain"
                 type="button"
                 className="text-accent underline-offset-2 hover:underline"
-                onClick={() => {
-                  setStayed(false)
-                  onNow()
-                }}
+                onClick={onNow}
               >
                 Return to Now
               </Button>
@@ -351,7 +353,7 @@ export function Narration({
                   onClick={
                     rounds.onPrev &&
                     (() => {
-                      setStayed(true)
+                      setPaused(true)
                       rounds.onPrev?.()
                     })
                   }
@@ -364,7 +366,7 @@ export function Narration({
                   onClick={
                     rounds.onNext &&
                     (() => {
-                      setStayed(true)
+                      setPaused(true)
                       rounds.onNext?.()
                     })
                   }
@@ -378,7 +380,7 @@ export function Narration({
         <div ref={bodyRef} aria-live="polite" aria-atomic="true">
           {shownRoll ? (
             <div className={cn(compact ? "py-0.5" : "py-1")}>
-              {visible && <RollResult key={`${index}-${shown}`} roll={shownRoll} compact={compact} pace={shownPace} />}
+              {visible && <RollResult key={`${index}-${shown}`} roll={shownRoll} compact={compact} pace={shownPace} onVerdict={() => setVerdict(shownRoll)} />}
             </div>
           ) : shownFeature ? (
             <div className={cn(compact ? "py-0.5" : "py-1")}>
@@ -391,14 +393,7 @@ export function Narration({
                 compact ? "text-2xs leading-snug" : "text-sm leading-[1.65]",
                 "cursor-pointer"
               )}
-              onClick={() => {
-                if (held) {
-                  setStayed(false)
-                  if (paused) setPaused(false)
-                } else {
-                  setPaused(true)
-                }
-              }}
+              onClick={() => setPaused(!paused)}
             >
               {shown}
             </p>
@@ -423,8 +418,7 @@ export function Narration({
             <Control
               label="Replay the turn"
               onClick={() => {
-                setPaused(false)
-                setStayed(false)
+                setPaused(true)
                 onReplay()
               }}
             >
@@ -434,18 +428,11 @@ export function Narration({
               </svg>
             </Control>
             <Control
-              label={held ? "Play" : "Pause"}
-              aria-pressed={held}
-              onClick={() => {
-                if (stayed) {
-                  setStayed(false)
-                  if (paused) setPaused(false)
-                  return
-                }
-                setPaused(!paused)
-              }}
+              label={paused ? "Play" : "Pause"}
+              aria-pressed={paused}
+              onClick={() => setPaused(!paused)}
             >
-              {held ? (
+              {paused ? (
                 <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
                   <path d="M3.5 2.2v7.6L9.6 6z" />
                 </svg>
@@ -459,7 +446,7 @@ export function Narration({
             <Control
               label="Previous paragraph"
               onClick={() => {
-                setStayed(true)
+                setPaused(true)
                 onBack()
               }}
               disabled={index <= 0 && !canBack}
@@ -477,7 +464,6 @@ export function Narration({
                 style={compact ? undefined : epicReducedButtonStyle}
                 onClick={() => {
                   setPaused(false)
-                  setStayed(false)
                   onContinue?.()
                 }}
               >
@@ -495,10 +481,7 @@ export function Narration({
             ) : (
               <Control
                 label="Next paragraph"
-                onClick={() => {
-                  setStayed(false)
-                  onNext()
-                }}
+                onClick={onNext}
               >
                 <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                   <path d="M4.5 2.5 8 6 4.5 9.5" />
@@ -507,10 +490,7 @@ export function Narration({
             )}
             <Control
               label="Skip to the End"
-              onClick={() => {
-                setStayed(false)
-                onSkip()
-              }}
+              onClick={onSkip}
             >
               <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                 <path d="M2.5 2.5 6 6 2.5 9.5M6.5 2.5 10 6 6.5 9.5" />

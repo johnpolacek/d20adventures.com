@@ -95,7 +95,7 @@ export const TOUR: TourStop[] = [
   { at: "views", title: "Camera", text: "Change how you see the scene." },
   { at: "map", title: "Map", text: "Where you are, and the places you have been." },
   { at: "journal", title: "Journal", text: "The whole story so far, to read back any time." },
-  { at: "settings", title: "Scene Settings", text: "Step through the story or let it play, and set the sound, the narrator and the graphics." },
+  { at: "settings", title: "Scene Settings", text: "Choose how fast the story advances, and set the sound, the narrator and the graphics." },
   { at: "feedback", title: "Give Us Feedback", text: "D20 Adventures is new and growing. Tell us what works and what doesn’t, any time, right here." },
 ]
 

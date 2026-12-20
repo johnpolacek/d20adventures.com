@@ -180,7 +180,11 @@ function ChatBox({ onSend }: { onSend: (text: string) => Promise<boolean> }) {
 }
 
 // The story so far. Its first scenes rise in one after another as it opens, and a scene told while it is open rises in.
-function Story({ turns }: { turns: JournalTurn[] }) {
+function Story({ turns, scroller }: { turns: JournalTurn[]; scroller: RefObject<HTMLDivElement | null> }) {
+  // Open on the latest entry. New turns must not pull a reader away from an earlier one.
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight
+  }, [scroller])
   const joined = useJoined()
   // Turns in a row under one title are one scene: the title once, then the turns numbered.
   const scenes = turns.reduce<JournalTurn[][]>((all, t) => {
@@ -359,7 +363,7 @@ export function Journal({
           </div>
         ) : (
           <div ref={scroller} className={cn("min-h-0 flex-1 overflow-y-auto px-5 py-4 [scrollbar-width:thin]", column)}>
-            {tab === "quests" && quests ? <QuestJournalView quests={quests} /> : tab === "chat" ? <Chat chat={chat} scroller={scroller} /> : <Story turns={turns} />}
+            {tab === "quests" && quests ? <QuestJournalView quests={quests} /> : tab === "chat" ? <Chat chat={chat} scroller={scroller} /> : <Story turns={turns} scroller={scroller} />}
           </div>
         )}
       </Swap>

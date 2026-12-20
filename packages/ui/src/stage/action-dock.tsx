@@ -190,7 +190,7 @@ function HeroRing({
 
 type ActionProps = Pick<
   PromptCardProps,
-  "party" | "onPick" | "onListen" | "listenable" | "onReply" | "onSkip" | "demo" | "draft" | "onDraft" | "target" | "onClearTarget" | "votes" | "unworkable"
+  "party" | "onPick" | "onListen" | "listenable" | "onReply" | "onReviewStory" | "onSkip" | "demo" | "draft" | "onDraft" | "target" | "onClearTarget" | "votes" | "unworkable"
 > & {
   actor: CardCharacter
   mode: Extract<CardMode, { kind: "hold" }>
@@ -203,6 +203,7 @@ export function ActionDock({
   party,
   compact,
   onReply,
+  onReviewStory,
   onSkip,
   onPick,
   listenable,
@@ -257,6 +258,16 @@ export function ActionDock({
           >
             {mode.prompt}
           </h2>
+          {onReviewStory && (
+            <Button
+              variant="plain"
+              type="button"
+              className="ml-auto shrink-0 py-1 text-2xs text-soft-foreground underline underline-offset-4 hover:text-accent"
+              onClick={onReviewStory}
+            >
+              Review story
+            </Button>
+          )}
         </div>
         {votes && votes.length > 0 && (
           <div

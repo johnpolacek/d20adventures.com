@@ -68,7 +68,6 @@ import { SummonCommandBar, useSummonCommandOptions } from "@d20/ui/stage/summon-
 import { heroReactions, type StandingOrders } from "@d20/ui/stage/reaction-view"
 import { prefersReducedMotion } from "@d20/ui/motion"
 import { rollPace } from "@d20/ui/stage/roll-pace"
-import { rollSeconds } from "@d20/ui/stage/roll-result"
 import { featureView, type RollView, rollView } from "@d20/ui/stage/roll-view"
 import { Bubbles, Plate } from "@d20/ui/stage/stage-dialogue"
 import { passedOver, passedWords, standingOf } from "@d20/ui/stage/standing"
@@ -83,7 +82,7 @@ import { cn } from "@d20/ui/utils"
 import { cityMapTrail } from "@/lib/citymap"
 import type { FeedbackDraft } from "@d20/ui/feedback-rules"
 import type { Save } from "../runtime/store"
-import { logShot, useAutopilot } from "./autopilot"
+import { autopilot, logShot, useAutopilot } from "./autopilot"
 import { traceLine } from "./dev-trace"
 import { characterInfo } from "./character-info"
 import type { FigureArt } from "./figures"
@@ -194,12 +193,21 @@ function StoryArt({ src, fallback }: { src: string; fallback?: string }) {
   )
 }
 const FADE_MS = 1600
-// How fast a paragraph is taken to be read before Continue presses itself, in words a minute.
-const CONTINUE_WPM = 200
-// After the narrator's last word, the pause before the story moves on.
-const AFTER_VOICE_MS = 1200
-// The moment a roll's verdict is given before the story moves on, in seconds, by the roll's pace.
-const ROLL_REST = { full: 1.5, quick: 0.9 }
+const SPEED_KEY = "d20.storySpeed"
+const STORY_SPEEDS = {
+  Normal: { wpm: 168, afterVoiceMs: 1200 },
+  Relaxed: { wpm: 140, afterVoiceMs: 2500 },
+}
+type StorySpeed = keyof typeof STORY_SPEEDS
+
+function savedSpeed(): StorySpeed {
+  try {
+    return autopilot || localStorage.getItem(SPEED_KEY) === "Normal" ? "Normal" : "Relaxed"
+  } catch {
+    return "Relaxed"
+  }
+}
+
 function Painting({ src, shown, onLoad, onError }: { src: string; shown: boolean; onLoad: () => void; onError: () => void }) {
   const img = useRef<HTMLImageElement>(null)
   useEffect(() => {
@@ -403,7 +411,15 @@ export function StagePlay(props: {
   const openRef = useRef(open)
   const overlay = useRef(false)
   overlay.current = props.overlay || Boolean(levelling)
-  const [auto, setAuto] = useState(false)
+  const [speed, setSpeed] = useState(savedSpeed)
+  const chooseSpeed = (next: StorySpeed) => {
+    setSpeed(next)
+    try {
+      localStorage.setItem(SPEED_KEY, next)
+    } catch {
+      // The choice still applies to this session when storage is disabled.
+    }
+  }
   const [sound, setSound] = useState(soundOn)
   // The first-look tour, the first time the game opens on this device. The story waits while it is up.
   const tour = useTour()
@@ -698,7 +714,7 @@ export function StagePlay(props: {
   // Not while a roll waits on the card: its answer is read in the round in play.
   const roundBefore = at > 0 && !held ? rounds[at - 1] : undefined
   const roundAfter = at >= 0 && at < rounds.length - 1 ? rounds[at + 1] : undefined
-  const goTo = (to: (typeof rounds)[number] | undefined, where: "start" | "end") => {
+  const goTo = (to: (typeof rounds)[number] | undefined, where: "start" | "end", pause = true) => {
     if (!to || !live || held) return
     if (to._id !== live._id) choreographerRef.current?.replayTurn(to._id)
     choreographerRef.current?.requestRoundJump(to._id, where)
@@ -707,15 +723,16 @@ export function StagePlay(props: {
       targetTurnId: to._id,
       targetParagraphs: story(to).map((p) => p.text),
       where,
+      paused: pause,
       liveTurnId: live._id,
       liveParagraphCount: story(live).length,
     })
   }
-  const replay = () => {
+  const replay = (pause = true) => {
     if (!turn) return
     choreographerRef.current?.replayTurn(turn._id)
     setReplaySeq((n) => n + 1)
-    dispatch({ type: "REPLAY", turnId: turn._id, paragraphCount: text.length })
+    dispatch({ type: "REPLAY", turnId: turn._id, paragraphCount: text.length, paused: pause })
   }
   // Back to the round in play, where the reader left it.
   const toNow = () => {
@@ -728,7 +745,7 @@ export function StagePlay(props: {
   // On from the paragraph on screen: the next one, or past the last, the next round read again or the round's end.
   const advance = () => {
     if (nextReadable(relevant, paragraph + 1, text.length) >= 0) dispatch({ type: "ADVANCE", paragraphCount: text.length, relevant })
-    else if (past) goTo(roundAfter, "start")
+    else if (past) goTo(roundAfter, "start", paused)
     else dispatch({ type: "ADVANCE", paragraphCount: text.length, relevant })
   }
   // The paragraph's dice roll, for the narration to show: the numbers from the roll, the names and how a dying hero
@@ -740,7 +757,6 @@ export function StagePlay(props: {
   // The roll that opens an encounter plays in full, and the ones after it are quick.
   const paces = turn ? `${save?.adventure._id}:${turn.encounterId}` : ""
   const pace = roll && turn ? rollPace(paces, `${turn._id}:${paragraph}`) : "full"
-  const rollTime = roll ? rollSeconds(roll, pace) + ROLL_REST[pace] : 0
   const used = paragraphs[paragraph]?.feature
   const feature = useMemo(() => (used && turn ? featureView(used, turn.characters) : undefined), [used, turn?.characters])
   // The narrator reads the words in the panel. A roll or a class feature shows its own card, so it is not read.
@@ -829,6 +845,7 @@ export function StagePlay(props: {
   const [playedOpening, setPlayedOpening] = useState<string>()
   const musicFirst = playedOpening !== turn?._id && opensWithMusic({ plan, scene: sceneId, paragraphs, paragraph, reading })
   const storyWaits = sceneWaits || (musicFirst && !tour.open)
+  const readingPaused = paused || tour.open || open === "journal"
   const voiced = useNarrator({
     // A Replay reads the paragraph again even when it is the one already on screen.
     key: `${turn?._id}:${paragraph}:${replaySeq}`,
@@ -838,7 +855,7 @@ export function StagePlay(props: {
     nextSpeaker: nextParagraph < 0 ? undefined : speakerOf(nextParagraph),
     pan: stage ? () => (speakerCastId ? stage.panOf(speakerCastId) : 0) : undefined,
     on: reading && !hidden && !props.overlay && !sceneWaits,
-    paused: paused || tour.open || musicFirst,
+    paused: readingPaused || musicFirst,
   })
   useEffect(() => {
     if (!stage || !speakerCastId) return
@@ -1551,19 +1568,10 @@ export function StagePlay(props: {
   // A short cast sentence can finish before the camera settles and the rings dissolve.
   const divination = stage?.motion && staged.get(paragraph)?.some(({ beat }) => beat.effect?.kind === "sense" || beat.effect?.kind === "inspect")
   const minCastMs = divination ? (voiced.status === "done" ? 2200 : 3750) : 0
-  useEffect(() => {
-    if (!auto || !reading || busy || storyWaits || !text.length || speaking || paused || tour.open || prowling) return
-    // A roll stays up until the die has landed and the verdict has had a moment. A paragraph read aloud moves on once
-    // the narrator has finished.
-    const seconds = voiced.status === "done" ? AFTER_VOICE_MS / 1000 : rollTime || readingSeconds(text[paragraph] ?? "")
-    const timer = setTimeout(advance, Math.max(minCastMs, seconds * 1000))
-    return () => clearTimeout(timer)
-  }, [auto, reading, busy, storyWaits, text, rollTime, paragraph, speaking, voiced.status, paused, tour.open, prowling, minCastMs])
-  // Stepping through, Continue presses itself once the paragraph has had time to be read, or the narrator has read it.
-  // Read aloud, it fills as the words are heard. A roll waits as it does in auto.
+  const { wpm, afterVoiceMs } = STORY_SPEEDS[speed]
   const continueMs = busy || !text.length || speaking || prowling
     ? undefined
-    : Math.max(minCastMs, voiced.status === "done" ? AFTER_VOICE_MS : Math.round((rollTime || readingSeconds(text[paragraph] ?? "", CONTINUE_WPM)) * 1000))
+    : Math.max(minCastMs, roll ? 5000 : voiced.status === "done" ? afterVoiceMs : Math.round(readingSeconds(text[paragraph] ?? "", wpm) * 1000))
   useEffect(() => {
     onStage?.({ waiting: Boolean(scene && !stage && !stageError), progress: files.ready ? null : files.progress, error: stageError ?? null })
   }, [onStage, scene, stage, stageError, files.ready, files.progress])
@@ -1594,8 +1602,8 @@ export function StagePlay(props: {
     }
     if (want === watchedFrom.current || props.overlay || !live || !rounds.length) return
     watchedFrom.current = want
-    if (rounds[0]._id === live._id) replay()
-    else goTo(rounds[0], "start")
+    if (rounds[0]._id === live._id) replay(false)
+    else goTo(rounds[0], "start", false)
   })
   // A reply being written is kept while a past round is read.
   const [replyTarget, setReplyTarget] = useState<CardTarget | null>(null)
@@ -1898,7 +1906,6 @@ export function StagePlay(props: {
     hasMap: boolean
     hasPack: boolean
     reading: boolean
-    auto: boolean
     paused: boolean
     canContinueRoll: boolean
     advance: () => void
@@ -1910,7 +1917,6 @@ export function StagePlay(props: {
     hasMap: false,
     hasPack: false,
     reading: false,
-    auto: false,
     paused: false,
     canContinueRoll: false,
     advance: () => {},
@@ -1938,7 +1944,7 @@ export function StagePlay(props: {
         hasMap: cur.hasMap,
         hasPack: cur.hasPack,
         reading: cur.reading,
-        auto: cur.auto,
+        paused: cur.paused,
         canContinueRoll: cur.canContinueRoll,
         shotCount: shots.length,
       })
@@ -1953,7 +1959,7 @@ export function StagePlay(props: {
           setCardId(null)
           setExamineId(null)
           setRevealPinned(false)
-          onEscape?.()
+          if (!openRef.current) onEscape?.()
           return
         case "toggle-hidden":
           setHidden((h) => !h)
@@ -2376,8 +2382,6 @@ export function StagePlay(props: {
   useEffect(() => {
     if (held && !save?.turns.some((t) => t._id === held.turnId)) dispatch({ type: "CLEAR_STALE_ROLL" })
   }, [held, save])
-  const leaveRef = useRef(leaveRoll)
-  leaveRef.current = leaveRoll
   useAutopilot({
     mode,
     reading,
@@ -2391,7 +2395,6 @@ export function StagePlay(props: {
     encounter: turn?.encounterId,
     paragraph: reading ? `${turn?._id}:${paragraph}:${voiced.status}` : null,
     advance,
-    setAuto,
     setDraft,
     reply,
     roll: makeRoll,
@@ -2399,13 +2402,6 @@ export function StagePlay(props: {
     hitDice: hitDice?.offered && hitDiceKey ? { key: hitDiceKey, spend: () => spendHitDice().then(() => {}) } : undefined,
     deferLevel: levelStep && latest ? () => dispatch({ type: "DEFER_LEVEL", turnId: latest._id }) : undefined,
   })
-  // Played on its own, the card moves on once the verdict has had a moment and the GM has answered.
-  useEffect(() => {
-    if (!auto || !held || props.busy) return
-    const seconds = rollSeconds(result ?? { kind: held.roll.kind, success: false }, cardPace) + ROLL_REST[cardPace]
-    const timer = setTimeout(() => leaveRef.current(), Math.max(1500, held.at + seconds * 1000 - Date.now()))
-    return () => clearTimeout(timer)
-  }, [auto, held, props.busy, result, cardPace])
   // Where the party has been on the city map, up to the turn on screen.
   const encountersSoFar = (save?.turns ?? [])
     .filter((t) => (t.order ?? 0) <= (shown?.order ?? 0))
@@ -2523,16 +2519,15 @@ export function StagePlay(props: {
   const stepNext = () => {
     const next = past ? (paragraph < text.length - 1 ? paragraph + 1 : -1) : nextReadable(relevant, paragraph + 1, text.length)
     if (next >= 0) dispatch({ type: "STEP_NEXT", paragraphCount: text.length, relevant })
-    else if (roundAfter) goTo(roundAfter, "start")
-    else if (!auto) advance()
+    else if (roundAfter) goTo(roundAfter, "start", paused)
+    else advance()
   }
   shortcutsRef.current = {
     hidden,
     hasMap: Boolean(city),
     hasPack: party.length > 0,
     reading: Boolean(on && reading && !opening && !storyWaits),
-    auto,
-    paused: paused || tour.open,
+    paused: readingPaused,
     canContinueRoll: Boolean(on && held && !props.busy),
     advance,
     stepBack,
@@ -2818,12 +2813,12 @@ export function StagePlay(props: {
                 index={paragraph}
                 count={text.length}
                 compact={compact}
-                step={!auto}
+                step
                 autoMs={continueMs}
                 progress={voiced.status === "off" || busy ? undefined : voiced.progress}
-                paused={paused || tour.open}
+                paused={readingPaused}
                 onPause={(next) => dispatch({ type: "SET_PAUSED", paused: next })}
-                onReplay={replay}
+                onReplay={() => replay()}
                 onBack={stepBack}
                 onNext={stepNext}
                 onSkip={() => (past ? toNow() : dispatch({ type: "SKIP_READING" }))}
@@ -2847,7 +2842,7 @@ export function StagePlay(props: {
             <Presence show={on && !reading && !held && !past && Boolean(roundBefore && props.observing)} motion="rise" asChild>
               <div className="pointer-events-auto flex items-center gap-1.5">
                 {roundBefore && props.observing && (
-                  <Pill onClick={() => goTo(rounds[0], "start")}>
+                  <Pill onClick={() => goTo(rounds[0], "start", false)}>
                     From start
                   </Pill>
                 )}
@@ -2920,6 +2915,10 @@ export function StagePlay(props: {
                 party={party}
                 compact={compact}
                 onReply={reply}
+                onReviewStory={journal.length ? () => {
+                  setJournalTab("story")
+                  setOpen("journal")
+                } : undefined}
                 onSkip={props.onSkip && humanCount > 1 ? skip : undefined}
                 onRoll={(dice, rerolled, extra) => void makeRoll(dice, rerolled, extra)}
                 onAssist={props.onAssist ? applyAssist : undefined}
@@ -2981,7 +2980,7 @@ export function StagePlay(props: {
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {props.endActions}
                 {rounds.length > 0 && (
-                  <Pill onClick={() => (rounds[0]._id === live?._id ? replay() : goTo(rounds[0], "start"))}>
+                  <Pill onClick={() => (rounds[0]._id === live?._id ? replay(false) : goTo(rounds[0], "start", false))}>
                     Replay
                   </Pill>
                 )}
@@ -3327,14 +3326,13 @@ export function StagePlay(props: {
             <section className={`${panel} absolute right-10 top-24 z-panel max-h-[calc(100vh-7rem)] w-80 overflow-y-auto p-6`}>
               <Heading variant="h3" as="h2" className="mb-4 whitespace-nowrap">Scene Settings</Heading>
               {props.hostSettings}
-              <Heading variant="h6" as="h3" className="mb-2 text-muted-foreground">Story</Heading>
+              <Heading variant="h6" as="h3" className="mb-2 text-muted-foreground">Story speed</Heading>
               <div className="mb-4 flex gap-2">
-                <Pill active={!auto} onClick={() => setAuto(false)}>
-                  Step through
-                </Pill>
-                <Pill active={auto} onClick={() => setAuto(true)}>
-                  Auto
-                </Pill>
+                {(["Normal", "Relaxed"] as const).map((option) => (
+                  <Pill key={option} active={speed === option} aria-pressed={speed === option} onClick={() => chooseSpeed(option)}>
+                    {option}
+                  </Pill>
+                ))}
               </div>
               <Heading variant="h6" as="h3" className="mb-2 text-muted-foreground">Graphics</Heading>
               <div className="mb-4 flex gap-2">

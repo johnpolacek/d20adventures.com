@@ -650,6 +650,7 @@ export type PromptCardProps = MotionProps & {
   party: CardCharacter[]
   compact?: boolean
   onReply: (text: string) => void
+  onReviewStory?: () => void
   // Ends the hero's turn with no reply. Without it there is no Skip button.
   onSkip?: () => void
   // The d20s thrown: one, or two with Advantage or Disadvantage. `rerolled` is the d20 set aside when the player spent

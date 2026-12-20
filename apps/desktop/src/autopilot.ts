@@ -133,7 +133,6 @@ type Seat = {
   paragraph: string | null
   // Moves the reading on, as the next-paragraph button does.
   advance: () => void
-  setAuto: (on: boolean) => void
   setDraft: (text: string) => void
   reply: (text: string) => Promise<void>
   roll: (dice: number[]) => Promise<void>
@@ -157,10 +156,6 @@ export function useAutopilot(seat: Seat) {
   const [, redraw] = useState(0)
   const s = useRef(seat)
   s.current = seat
-
-  useEffect(() => {
-    if (autopilot) seat.setAuto(true)
-  }, [])
 
   // Time spent waiting on the GM with nothing new to read, for the recorder to cut.
   const now = Date.now()

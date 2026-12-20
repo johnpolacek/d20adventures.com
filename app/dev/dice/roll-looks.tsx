@@ -18,7 +18,7 @@ import { type CardCharacter, type CardMode, type CardRoll, PromptCard } from "@d
 import { ReactionCard, StandingOrders } from "@d20/ui/stage/reaction-card"
 import { heroReactions } from "@d20/ui/stage/reaction-view"
 import { FeatureEntry } from "@d20/ui/stage/roll-parts"
-import { RollResult, rollSeconds } from "@d20/ui/stage/roll-result"
+import { RollResult } from "@d20/ui/stage/roll-result"
 import type { FeatureView, RollAsk, RollView } from "@d20/ui/stage/roll-view"
 import { type OrderEntry, TurnOrder } from "@d20/ui/stage/turn-order"
 
@@ -594,7 +594,7 @@ export function RollLooks() {
               count={story.length}
               compact={compact}
               step
-              autoMs={Math.round((story[paragraph].roll ? rollSeconds(story[paragraph].roll, quick ? "quick" : "full") + 1.5 : readingSeconds(story[paragraph].text, 200)) * 1000)}
+              autoMs={Math.round((story[paragraph].roll ? 5 : readingSeconds(story[paragraph].text, 140)) * 1000)}
               onReplay={() => setParagraph(0)}
               onBack={() => setParagraph((n) => Math.max(0, n - 1))}
               onNext={() => setParagraph((n) => Math.min(story.length - 1, n + 1))}

@@ -15,7 +15,7 @@ export interface ShortcutContext {
   hasMap: boolean
   hasPack: boolean
   reading: boolean
-  auto: boolean
+  paused: boolean
   canContinueRoll: boolean
   shotCount: number
 }
@@ -33,7 +33,7 @@ export type StageShortcutAction =
 
 export const STAGE_SHORTCUTS: readonly { keys: string; label: string }[] = [
   { keys: "Ctrl / ⌘ + Enter", label: "Send your action (Enter starts a new line)" },
-  { keys: "Space", label: "Continue or pause narration" },
+  { keys: "Space", label: "Continue or resume narration" },
   { keys: "← / →", label: "Previous / next paragraph (while reading)" },
   { keys: "W A S D / Arrows", label: "Fly and strafe camera" },
   { keys: "Q / E", label: "Lower / raise camera" },
@@ -77,7 +77,7 @@ export function resolveStageShortcut(ctx: ShortcutContext): StageShortcutAction 
   if (ctx.open) return null
 
   if (ctx.key === " " && !ctx.onButton) {
-    if (ctx.reading) return ctx.auto ? { kind: "toggle-pause" } : { kind: "advance" }
+    if (ctx.reading) return ctx.paused ? { kind: "toggle-pause" } : { kind: "advance" }
     if (ctx.canContinueRoll) return { kind: "leave-roll" }
     return null
   }

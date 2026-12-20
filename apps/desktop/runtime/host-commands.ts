@@ -1,4 +1,6 @@
 import type { AdventureRecord, TurnRecord } from "@d20/gm-core"
+import { filterTurnForViewer, viewerScope } from "@d20/gm-core/host/private-view"
+import type { SeatedAdventure } from "@d20/gm-core/host/seating"
 import { type ConversationVote, MAX_VOTE_NUDGE_LENGTH, MAX_VOTE_SUGGESTION_LABEL_LENGTH, type PublicSuggestionChip, VOTE_STANCES } from "@d20/gm-core/host/conversation-votes"
 import { FIGURE_POLICIES, PORTRAIT_POLICIES, type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile, type HostFigureCapabilities, resolveStock3DId, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
 import { partyNameSchema } from "@d20/gm-core/story/party-name"
@@ -240,6 +242,7 @@ export type HostResponse = {
   jobId?: string
   // A hosted game's journal: null when this app does not have its adventure.
   journal?: JournalData | null
+  history?: TurnRecord[]
   error?: string
 }
 
@@ -311,7 +314,18 @@ export async function hostCommand(
         if (!opts?.packs) return { journal: null }
         const store = remoteStore(call)
         const [adventure, turns, packs] = await Promise.all([store.getAdventure({ adventureId: command.adventureId }), store.getTurns({ adventureId: command.adventureId }), opts.packs()])
-        return { journal: adventure ? gameJournal({ adventure, turns }, packs) : null }
+        if (!adventure) return { journal: null }
+        const journal = gameJournal({ adventure, turns }, packs)
+        // The GM's store sees the whole table. Apply the same seat filter as the live web view before sending history to the window.
+        const table = adventure as AdventureRecord & SeatedAdventure & { currentTurnId?: string }
+        const current = turns.find((t) => t._id === table.currentTurnId)
+        if (!table.host || !current) return { journal }
+        const viewer = viewerScope(table, current, table.host.userId)
+        const history = turns
+          .filter((t) => t.order < current.order)
+          .map((t) => filterTurnForViewer(t, viewer))
+          .filter((t) => t !== null)
+        return { journal, history }
       }
       case "hostSheet":
         return { sheet: ((await call(`/api/desktop/host/${command.adventureId}`, { action: "sheet", userId: command.userId, characterId: command.characterId })) as { sheet: GuestHero }).sheet }

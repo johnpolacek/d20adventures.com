@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react"
 import { cn } from "../utils"
 
 // How long the button waits before it starts to fill, and how long the fill takes, in milliseconds.
-export const AUTO_ROLL_WAIT = 2000
+export const AUTO_ROLL_WAIT = 6000
 export const AUTO_ROLL_FILL = 4000
 
 /** Whether the button is filling. `roll` is called once the fill is full, unless `active` turns false first. */

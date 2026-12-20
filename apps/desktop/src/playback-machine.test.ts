@@ -125,12 +125,14 @@ test("GO_TO_ROUND and RETURN_TO_LIVE navigate past rounds and restore exact live
     targetTurnId: "t1",
     targetParagraphs: ["R1-0", "R1-1", "R1-2"],
     where: "end",
+    paused: true,
     liveTurnId: "t2",
     liveParagraphCount: 2,
   })
   assert.equal(s.phase, "reading")
   assert.equal(s.paragraph, 2)
   assert.equal(viewingTurnIdOf(s), "t1")
+  assert.equal(isPausedOf(s), true)
   assert.equal(isStorySynced(s.seen, "t1", ["R1-0", "R1-1", "R1-2"]), true)
 
   // Advancing past the end of a past round does not silently drop into interactive.
@@ -254,4 +256,22 @@ test("in a per-hero view, a fresh turn with only another hero's beats opens inte
   assert.equal(s.paragraph, 2)
   s = playbackReducer(s, { type: "STEP_BACK", relevant })
   assert.equal(s.paragraph, 0)
+})
+
+test("stepping back pauses reading across forward steps and incoming text until play resumes", () => {
+  const sync = { type: "SYNC_STORY", adventureId: "adv", turnId: "t", paragraphs: ["one", "two"], isPast: false, rollBeatIndex: -1 } as const
+  let s = playbackReducer(initialPlaybackState("adv"), sync)
+  s = playbackReducer(s, { type: "STEP_NEXT", paragraphCount: 2 })
+  s = playbackReducer(s, { type: "STEP_BACK" })
+  assert.equal(s.paragraph, 0)
+  assert.ok(isPausedOf(s))
+  s = playbackReducer(s, { ...sync, paragraphs: ["one", "two", "three"] })
+  s = playbackReducer(s, { type: "STEP_NEXT", paragraphCount: 3 })
+  assert.equal(s.paragraph, 1)
+  assert.ok(isPausedOf(s))
+  s = playbackReducer(s, { type: "SET_PAUSED", paused: false })
+  assert.equal(isPausedOf(s), false)
+  const replay = { type: "REPLAY", turnId: "t", paragraphCount: 3 } as const
+  assert.ok(isPausedOf(playbackReducer(s, { ...replay, paused: true })))
+  assert.equal(isPausedOf(playbackReducer(s, { ...replay, paused: false })), false)
 })

@@ -21,6 +21,27 @@ const site = (answer: (sent: Sent) => Response) => {
   return { sent, fetchImpl }
 }
 
+test("the host journal returns earlier turns for the current seat without duplicating the live turn", async () => {
+  const command = { kind: "hostJournal" as const, adventureId: "adv", token: "t" }
+  const story = [
+    { kind: "narration", by: { step: "opening" }, text: "The clock strikes." },
+    { kind: "line", by: { step: "reply", character: "guest" }, speaker: "guest", private: true, text: "A secret." },
+  ]
+  for (const watching of [true, false]) {
+    const players = watching ? [] : [{ userId: "host", characterId: "hero" }]
+    const adventure = { _id: "adv", planId: "test", currentTurnId: "now", host: { userId: "host" }, players }
+    const turns = [
+      { _id: "past", order: 1, story, characters: [] },
+      { _id: "now", order: 2, story: [], characters: [] },
+    ]
+    const { fetchImpl } = site(({ body }) => Response.json({ result: (body as { op: string }).op === "getTurns" ? turns : adventure }))
+    const response = await hostCommand(command, "https://site.test", () => [], fetchImpl, { packs: async () => ({}) })
+    assert.equal(response.error, undefined)
+    assert.deepEqual(response.history?.map((turn) => turn._id), ["past"])
+    assert.deepEqual(response.history?.[0].story, watching ? story : story.slice(0, 1))
+  }
+})
+
 test("a narrator's clip goes to the bucket by the link the website signs", async () => {
   const { sent, fetchImpl } = site((s) => (s.method === "PUT" ? new Response(null) : Response.json({ link: "https://bucket.test/clip?signed" })))
   assert.deepEqual(await hostCommand(clip, "https://site.test", () => [], fetchImpl), {})

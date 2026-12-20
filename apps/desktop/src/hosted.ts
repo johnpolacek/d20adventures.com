@@ -5,7 +5,7 @@ import type { HostedJob } from "../runtime/host-commands"
 import type { Save } from "../runtime/store"
 import type { FigureArt } from "./figures"
 
-// Hosted games keep their state on the website. The play view reads them as a save with only the current turn,
+// Hosted games keep their state on the website. The play view reads them as a save with the turns visible to this seat,
 // no local dice or walks, and the GM busy while a job for this turn waits or runs.
 
 type Hosted = {
