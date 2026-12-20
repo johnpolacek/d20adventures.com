@@ -453,7 +453,7 @@ void test("moveTrails binds a reply MoveBeat to the moving paragraph rather than
   ]
   const trails = moveTrails(paragraphs)
   assert.deepEqual(trails.get("thalbern"), [
-    { at: 1, from: { x: -4, y: 41 }, to: { x: -15, y: 30 }, teleport: false, pace: "sneak" },
+    { at: 1, from: { x: -4, y: 41 }, to: { x: -15, y: 30 }, path: [{ x: -4, y: 41 }, { x: -15, y: 30 }], teleport: false, pace: "sneak" },
   ])
 })
 
@@ -500,9 +500,9 @@ void test("moveTrails falls back to the first action beat of a reply and isolate
   ]
   const trails = moveTrails(paragraphs)
   assert.deepEqual(trails.get("thalbern"), [
-    { at: 1, from: { x: 0, y: 0 }, to: { x: 5, y: 0 }, teleport: false },
-    { at: 3, from: { x: 5, y: 0 }, to: { x: 10, y: 0 }, teleport: false, pace: "sneak" },
-    { at: 5, from: { x: 10, y: 0 }, to: { x: 15, y: 0 }, teleport: false },
+    { at: 1, from: { x: 0, y: 0 }, to: { x: 5, y: 0 }, path: [{ x: 0, y: 0 }, { x: 5, y: 0 }], teleport: false },
+    { at: 3, from: { x: 5, y: 0 }, to: { x: 10, y: 0 }, path: [{ x: 5, y: 0 }, { x: 10, y: 0 }], teleport: false, pace: "sneak" },
+    { at: 5, from: { x: 10, y: 0 }, to: { x: 15, y: 0 }, path: [{ x: 10, y: 0 }, { x: 15, y: 0 }], teleport: false },
   ])
 })
 
@@ -989,4 +989,143 @@ test("body cues follow their sentence, replay once and clear on skip and disposa
   c.sync(snap)
   c.dispose()
   assert.deepEqual(calls, [point, ["branka", null], point, ["branka", null], point, ["branka", null]])
+})
+
+test("moveTrails preserves full 3D engine path and traversal segments", () => {
+  const paragraphs: ChoreographyParagraph[] = [
+    {
+      text: "Branka vaults through the cabin window and lands inside.",
+      beats: [
+        { kind: "action", by: { step: "reply", character: "branka" }, actor: "branka", text: "Branka climbs through.", pace: "hurry" },
+        {
+          kind: "move",
+          by: { step: "reply", character: "branka" },
+          character: "branka",
+          path: [
+            { x: 0, y: 0, z: 1 },
+            { x: 5, y: 0, z: 1 },
+            { x: 10, y: 0, z: 1 },
+          ],
+          segments: [{ fromIndex: 1, toIndex: 2, method: "climb", linkId: "port-window-1", animation: "climb", peakZ: 4.5 }],
+        },
+      ],
+    },
+  ]
+  const trails = moveTrails(paragraphs).get("branka")
+  assert.ok(trails && trails.length === 1)
+  assert.equal(trails[0].path.length, 3)
+  assert.equal(trails[0].path[1].x, 5)
+  assert.equal(trails[0].path[1].z, 1)
+  assert.equal(trails[0].segments?.[0].method, "climb")
+  assert.equal(trails[0].segments?.[0].peakZ, 4.5)
+})
+
+test("syncPositions walks exact engine 3D waypoints and traversal segments without calling stage.route, and replays exact elevation", async () => {
+  const { stage } = mockStage()
+  let routeCalls = 0
+  stage.route = () => {
+    routeCalls++
+    return []
+  }
+  const moveCalls: { id: string; to: unknown; opts: unknown }[] = []
+  const placeCalls: { id: string; at: unknown; y?: number }[] = []
+  stage.moveCast = async (id, to, opts) => {
+    moveCalls.push({ id, to, opts })
+    const c = stage.castAt(id)
+    if (Array.isArray(to)) {
+      c.x = to[0]
+      c.z = to[1]
+    }
+    if (opts?.y !== undefined) c.y = opts.y
+  }
+  stage.placeCast = (id, at, _facing, y) => {
+    placeCalls.push({ id, at, y })
+    const c = stage.castAt(id)
+    if (Array.isArray(at)) {
+      c.x = at[0]
+      c.z = at[1]
+    }
+    if (y !== undefined) c.y = y
+  }
+  const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
+  try {
+    // Fresh frame places Branka on deck at y=0.3
+    c.sync(
+      baseSnapshot({
+        spots: new Map([["branka", { character: "branka", at: [0, 0], y: 0.3 }]]),
+      })
+    )
+    assert.equal(placeCalls.at(-1)?.y, 0.3)
+
+    // Engine move walks to window sill then climbs through with peakZ=4.5 ft (~1.37 m) and lands at y=0.3
+    c.sync(
+      baseSnapshot({
+        paragraph: 1,
+        spots: new Map([
+          [
+            "branka",
+            {
+              character: "branka",
+              at: [3, 0],
+              y: 0.3,
+              walked: true,
+              path: [
+                { x: 0, z: 0, y: 0.3 },
+                { x: 1.5, z: 0, y: 0.3 },
+                { x: 3, z: 0, y: 0.3 },
+              ],
+              segments: [{ fromIndex: 1, toIndex: 2, method: "climb", linkId: "port-window-1", animation: "climb", peakZ: 4.5 }],
+            },
+          ],
+        ]),
+      })
+    )
+    await new Promise((r) => setTimeout(r, 10))
+    assert.equal(routeCalls, 0, "must follow engine waypoints directly instead of re-routing through Stage.route")
+    assert.equal(moveCalls.length, 2)
+    assert.deepEqual(moveCalls[0].to, [1.5, 0])
+    assert.deepEqual(moveCalls[1].to, [3, 0])
+    const climbOpts = moveCalls[1].opts as { y?: number; traversal?: { method?: string; animation?: string; peakY?: number } }
+    assert.equal(climbOpts.y, 0.3)
+    assert.equal(climbOpts.traversal?.method, "climb")
+    assert.ok((climbOpts.traversal?.peakY ?? 0) > 1.3 && (climbOpts.traversal?.peakY ?? 0) < 1.45)
+
+    // Pure vertical ladder climb (same x/z, raised y=3.6) still triggers moveCast
+    c.sync(
+      baseSnapshot({
+        paragraph: 2,
+        spots: new Map([
+          [
+            "branka",
+            {
+              character: "branka",
+              at: [3, 0],
+              y: 3.6,
+              walked: true,
+              path: [
+                { x: 3, z: 0, y: 0.3 },
+                { x: 3, z: 0, y: 3.6 },
+              ],
+              segments: [{ fromIndex: 0, toIndex: 1, method: "climb", animation: "climb" }],
+            },
+          ],
+        ]),
+      })
+    )
+    await new Promise((r) => setTimeout(r, 10))
+    assert.equal(moveCalls.length, 3)
+    assert.equal((moveCalls[2].opts as { y?: number }).y, 3.6)
+
+    // Replay/rewind restores exact 3D spot via placeCast
+    c.replayTurn("t1")
+    c.sync(
+      baseSnapshot({
+        paragraph: 0,
+        spots: new Map([["branka", { character: "branka", at: [0, 0], y: 0.3 }]]),
+      })
+    )
+    assert.deepEqual(placeCalls.at(-1), { id: "branka", at: [0, 0], y: 0.3 })
+  } finally {
+    c.dispose()
+  }
 })

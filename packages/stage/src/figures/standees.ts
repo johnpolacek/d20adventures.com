@@ -44,6 +44,8 @@ export interface CastMember {
   // Holds the standing idle pose completely still (background extras).
   still?: boolean
   seated?: boolean
+  // Holding a crouched/low posture while actively moving (crawling or squeezing).
+  lowMove?: boolean
 }
 
 const LEAN = THREE.MathUtils.degToRad(60)

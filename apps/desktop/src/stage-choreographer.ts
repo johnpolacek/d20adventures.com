@@ -3,6 +3,7 @@ import { spellDirection, spellSignature } from "@d20/gm-core/story/spell-visual"
 import { isHidden } from "@d20/gm-core/sheet/conditions"
 import { metres } from "@d20/gm-core/sheet/space"
 import type { BodyCue, ObjectKind, Ready, StoryBeat } from "@d20/gm-core/story/beats"
+import type { MoveSegment } from "@d20/gm-core/sheet/traversal-types"
 import { isDead, isDown } from "@d20/gm-core/utils/turn-actors"
 import type { SoundCue, Stage } from "@d20/stage"
 import { compose, speakerShot, type ComposeContext, type Take } from "@d20/stage/director"
@@ -88,9 +89,21 @@ export type WalkCue = {
   s: number
 }
 
+export type SpotWaypoint = {
+  x: number
+  z: number
+  y?: number
+}
+
 export type SpotInfo = {
   character: string
   at: [number, number]
+  /** Target elevation in metres when off the ground floor. */
+  y?: number
+  /** Full engine-resolved 3D waypoints in metres for the latest reached MoveBeat. */
+  path?: readonly SpotWaypoint[]
+  /** Per-leg traversal metadata (`climb`, `vault`, `jump`, `drop`, `swim`, `crawl`, `fly`) matching `path`. */
+  segments?: readonly MoveSegment[]
   walked?: true
   teleport?: true
   pace?: keyof typeof PACE
@@ -130,7 +143,7 @@ export type ChoreographyCharacter = {
   dead?: boolean
   fled?: boolean
   conditions?: readonly unknown[]
-  position?: { x: number; y: number }
+  position?: { x: number; y: number; z?: number }
   rollRequired?: { rollType?: string } | null
   deathSaves?: { successes: number; failures: number }
 }
@@ -242,8 +255,12 @@ export function entrancePace(pace: "prowl" | "stroll" | keyof typeof PACE | unde
 
 export type TrailMove = {
   at: number
-  from: { x: number; y: number }
-  to: { x: number; y: number }
+  from: { x: number; y: number; z?: number }
+  to: { x: number; y: number; z?: number }
+  /** Full engine-resolved path in feet (preserving 3D `z` elevation and intermediate waypoints). */
+  path: readonly { x: number; y: number; z?: number }[]
+  /** Per-leg traversal segments from the rules engine. */
+  segments?: readonly MoveSegment[]
   teleport: boolean
   pace?: keyof typeof PACE
 }
@@ -293,7 +310,18 @@ export function moveTrails(paragraphs: readonly ChoreographyParagraph[]): Map<st
       }
       const story = said?.kind === "action" ? said.pace : undefined
       const pace = story && story !== "walk" ? story : (b.pace ?? story)
-      out.set(b.character, [...(out.get(b.character) ?? []), { at: moveAt, from: b.path[0], to: b.path[b.path.length - 1], teleport: !!b.teleport, ...(pace ? { pace } : {}) }])
+      out.set(b.character, [
+        ...(out.get(b.character) ?? []),
+        {
+          at: moveAt,
+          from: b.path[0],
+          to: b.path[b.path.length - 1],
+          path: b.path,
+          ...(b.segments?.length ? { segments: b.segments } : {}),
+          teleport: !!b.teleport,
+          ...(pace ? { pace } : {}),
+        },
+      ])
     }
   })
   return out
@@ -892,28 +920,30 @@ export class StageChoreographer {
       this.lastPositionParagraph = snap.paragraph
     }
 
-    for (const [id, { character, at: to, walked, teleport, pace }] of snap.spots) {
+    for (const [id, { character, at: to, y, path, segments, walked, teleport, pace }] of snap.spots) {
       if (jump) {
         const was = jump.where === "start" ? snap.priorCharacters?.find((c) => c.id === character)?.position : undefined
         const from: [number, number] = was ? [metres(was.x), metres(was.y)] : to
-        this.abortActor(id, from.join())
+        const fromY = was ? (was.z !== undefined ? metres(was.z) : undefined) : y
+        const fromKey = fromY !== undefined ? `${from[0]},${from[1]},${fromY}` : from.join()
+        this.abortActor(id, fromKey)
         const cued = snap.cues.some((e) => e.cast === id && e.here && (this.toCome(snap, e.at, e.s) || this.reached(snap, e.at, e.s)))
-        if (!cued && this.stage.isOnStage(id)) this.stage.placeCast(id, from)
+        if (!cued && this.stage.isOnStage(id)) this.stage.placeCast(id, from, undefined, fromY)
         continue
       }
-      const key = to.join()
+      const key = y !== undefined ? `${to[0]},${to[1]},${y}` : to.join()
       if (this.atKeyOf(id) === key) continue
       const cued = snap.cues.some((e) => e.cast === id && e.here && (this.toCome(snap, e.at, e.s) || this.reached(snap, e.at, e.s)))
       if (fresh || !this.stage.isOnStage(id) || cued) {
         const cur = this.actors.get(id)
         this.actors.set(id, cur ? { ...cur, atKey: key } : { kind: "idle", atKey: key })
         if (cued) continue
-        if (this.stage.isOnStage(id) && !(snap.reading && snap.walks.some((w) => w.cast === id))) this.stage.placeCast(id, to)
+        if (this.stage.isOnStage(id) && !(snap.reading && snap.walks.some((w) => w.cast === id))) this.stage.placeCast(id, to, undefined, y)
         continue
       }
       if (rewound) {
         this.abortActor(id, key)
-        if (this.stage.isOnStage(id) && !(snap.reading && snap.walks.some((w) => w.cast === id))) this.stage.placeCast(id, to)
+        if (this.stage.isOnStage(id) && !(snap.reading && snap.walks.some((w) => w.cast === id))) this.stage.placeCast(id, to, undefined, y)
         continue
       }
       let from = walked ? -1 : snap.paragraphs.findLastIndex((p) => p.beats[0]?.by.character === character)
@@ -927,17 +957,18 @@ export class StageChoreographer {
 
       if (teleport) {
         this.abortActor(id, key)
-        this.stage.placeCast(id, to)
+        this.stage.placeCast(id, to, undefined, y)
         continue
       }
 
       // A MoveBeat's rounded starting point can differ from the unrounded floor position by a few millimetres:
-      // treat sub-2cm differences as already there instead of launching a walk and reframing the camera.
+      // treat sub-2cm differences (horizontally and vertically) as already there instead of launching a walk.
       const curNow = this.stage.castAt(id)
-      if (Math.hypot(to[0] - curNow.x, to[1] - curNow.z) < 0.02) {
+      const sameVert = y === undefined || Math.abs(y - (curNow.y ?? 0)) < 0.02
+      if (Math.hypot(to[0] - curNow.x, to[1] - curNow.z) < 0.02 && sameVert) {
         if (this.actors.get(id)?.kind === "walking") {
           this.abortActor(id, key)
-          this.stage.placeCast(id, to)
+          this.stage.placeCast(id, to, undefined, y)
         } else {
           const cur = this.actors.get(id)
           this.actors.set(id, cur ? { ...cur, atKey: key } : { kind: "idle", atKey: key })
@@ -949,15 +980,47 @@ export class StageChoreographer {
       const abort = new AbortController()
       this.setActor(id, { kind: "walking", atKey: key, abort })
       void (async () => {
-        for (const p of this.stage.route(id, { x: to[0], z: to[1] }, Number.POSITIVE_INFINITY)) {
-          if (abort.signal.aborted || this.disposed) return
-          const now = this.stage.castAt(id)
-          if (Math.hypot(p.x - now.x, p.z - now.z) > 0.05) this.stage.faceCast(id, [p.x, p.z])
-          await this.stage.moveCast(id, [p.x, p.z], pace ? { speed: PACE[pace], pace: pace === "sneak" ? "sneak" : undefined } : {})
+        if (path && path.length >= 2) {
+          // Follow the rules engine's resolved 3D waypoints and traversal segments verbatim —
+          // never re-route through Stage.route() or silently detour around a climbed window/obstacle.
+          for (let i = 1; i < path.length; i++) {
+            if (abort.signal.aborted || this.disposed) return
+            const p = path[i]
+            const seg = segments?.find((s) => s.fromIndex <= i - 1 && s.toIndex >= i)
+            const now = this.stage.castAt(id)
+            const dx = p.x - now.x
+            const dz = p.z - now.z
+            const dy = p.y !== undefined ? Math.abs(p.y - (now.y ?? 0)) : 0
+            if (Math.hypot(dx, dz) < 0.02 && dy < 0.02 && !seg) continue
+            if (Math.hypot(dx, dz) > 0.05) this.stage.faceCast(id, [p.x, p.z])
+            const traversal = seg
+              ? {
+                  method: seg.method,
+                  ...(seg.animation ? { animation: seg.animation } : {}),
+                  ...(seg.peakZ !== undefined ? { peakY: metres(seg.peakZ) } : {}),
+                }
+              : undefined
+            await this.stage.moveCast(id, [p.x, p.z], {
+              ...(pace ? { speed: PACE[pace], pace: pace === "sneak" ? "sneak" : undefined } : {}),
+              ...(p.y !== undefined ? { y: p.y } : {}),
+              ...(traversal ? { traversal } : {}),
+            })
+          }
+        } else {
+          for (const p of this.stage.route(id, { x: to[0], z: to[1] }, Number.POSITIVE_INFINITY)) {
+            if (abort.signal.aborted || this.disposed) return
+            const now = this.stage.castAt(id)
+            if (Math.hypot(p.x - now.x, p.z - now.z) > 0.05) this.stage.faceCast(id, [p.x, p.z])
+            await this.stage.moveCast(id, [p.x, p.z], {
+              ...(pace ? { speed: PACE[pace], pace: pace === "sneak" ? "sneak" : undefined } : {}),
+              ...(y !== undefined ? { y } : {}),
+            })
+          }
         }
         if (abort.signal.aborted || this.disposed) return
         const now = this.stage.castAt(id)
-        if (Math.hypot(to[0] - now.x, to[1] - now.z) > 0.05) this.stage.placeCast(id, to)
+        const offVert = y !== undefined && Math.abs(y - (now.y ?? 0)) > 0.05
+        if (Math.hypot(to[0] - now.x, to[1] - now.z) > 0.05 || offVert) this.stage.placeCast(id, to, undefined, y)
         const latest = this.latest
         const view = latest?.reading ? latest.beatsView : null
         if (view && (("subject" in view && view.subject === id) || ("pair" in view && view.pair.includes(id)))) {
@@ -975,7 +1038,8 @@ export class StageChoreographer {
       const id = castIdFor(this.stage.cast, c)
       if (!id) continue
       const spot = snap.spots.get(id)
-      const low = keptLow(c) && (!spot || this.atKeyOf(id) === spot.at.join())
+      const spotKey = spot ? (spot.y !== undefined ? `${spot.at[0]},${spot.at[1]},${spot.y}` : spot.at.join()) : undefined
+      const low = keptLow(c) && (!spot || this.atKeyOf(id) === spotKey)
       if (low !== this.stage.isLow(id)) this.stage.setLow(id, low, fresh)
     }
   }

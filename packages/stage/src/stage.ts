@@ -48,6 +48,7 @@ import { skyMaterial, skyRenderOrder } from "./sky"
 import { buildSetGeometry, populateCrowd } from "./spec/build"
 import { frameShot, type ResolvedShot, resolveCast, resolveShots } from "./spec/resolve"
 import { type SetSpec, setSpecSchema } from "./spec/set"
+import { isAirborneOrSwimTraversal, isLowTraversal, type StageTraversalLeg, traversalElevation, traversalSpeedMultiplier } from "./traversal-motion"
 import { figurePoints, inRoom, type Lens, roomAt, roomContaining, type Seen, type Sight, viewCost } from "./spec/sight"
 import { type StagingShot, type StagingSpec, stagingSpecSchema } from "./spec/staging"
 import { served } from "./served"
@@ -366,7 +367,24 @@ export class Stage {
   readonly loops = new Map<string, QueueLoop>()
   private coinMesh: THREE.Mesh | null = null
   // `unseen`: not walked, but put there once the picture has dipped.
-  private moves = new Map<string, { tx: number; tz: number; speed: number; pace?: Pace; resolve: () => void; unseen?: boolean }>()
+  private moves = new Map<
+    string,
+    {
+      sx: number
+      sy: number
+      sz: number
+      tx: number
+      ty?: number
+      tz: number
+      totalDist: number
+      doneDist: number
+      speed: number
+      pace?: Pace
+      traversal?: StageTraversalLeg
+      resolve: () => void
+      unseen?: boolean
+    }
+  >()
   // The take's dutch tilt now (radians), an impact waiting for the next blow to land, and the jolts playing.
   private roll = 0
   private waiting: (Impact & { until: number }) | null = null
@@ -1907,15 +1925,27 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (!c) throw new Error(`unknown cast member "${id}"`)
     return c
   }
-  private stepTo(c: CastMember, x: number, z: number) {
-    if (c.figure && this.floor) c.y = this.floor.follow(c.x, c.z, c.y ?? 0, x, z)
+  private stepTo(c: CastMember, x: number, z: number, y?: number) {
+    if (y !== undefined) c.y = y
+    else if (c.figure && this.floor) c.y = this.floor.follow(c.x, c.z, c.y ?? 0, x, z)
     c.x = x
     c.z = z
   }
 
-  // Walk a cast member to a mark or point, facing the way they go, stopping `stop` metres short (beside someone rather
-  // than on them), in the gait for `pace` and `speed` (figures/gaits.ts). Resolves on arrival.
-  moveCast(id: string, to: string | [number, number], { speed = 1.1, stop = 0, pace }: { speed?: number; stop?: number; pace?: Pace } = {}) {
+  // Walk (or traverse via climb/vault/jump/drop/swim/crawl/fly) a cast member to a mark or point, facing the way they
+  // go, stopping `stop` metres short (beside someone rather than on them), in the gait for `pace` and `speed`
+  // (figures/gaits.ts). Resolves on arrival.
+  moveCast(
+    id: string,
+    to: string | [number, number],
+    {
+      speed = 1.1,
+      stop = 0,
+      pace,
+      y,
+      traversal,
+    }: { speed?: number; stop?: number; pace?: Pace; y?: number; traversal?: StageTraversalLeg } = {}
+  ) {
     const c = this.member(id)
     let p = this.point(to)
     if (stop > 0) {
@@ -1925,35 +1955,52 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     this.moves.get(id)?.resolve()
     this.moves.delete(id)
+    const sx = c.x
+    const sy = c.y ?? 0
+    const sz = c.z
+    const effSpeed = Math.max(0.25, speed * traversalSpeedMultiplier(traversal))
+    const horizDist = Math.hypot(p.x - sx, p.z - sz)
+    const vertDist = y !== undefined ? Math.abs(y - sy) : 0
+    const totalDist = Math.hypot(horizDist, vertDist)
     if (!this.motion) {
-      this.stepTo(c, p.x, p.z)
+      this.stepTo(c, p.x, p.z, y)
+      c.lowMove = false
       return Promise.resolve()
     }
     // No card is seen to walk (see PEOPLE_STILL).
     if (this.still(id)) {
       return new Promise<void>((resolve) => {
-        this.moves.set(id, { tx: p.x, tz: p.z, speed, pace, resolve, unseen: true })
+        this.moves.set(id, { sx, sy, sz, tx: p.x, ty: y, tz: p.z, totalDist, doneDist: 0, speed: effSpeed, pace, traversal, resolve, unseen: true })
         this.putUnseen(id)
       })
     }
     if (!this.cam.planted && !this.cam.followed.has(id) && (this.cam.framed.has(id) || this.inView(c))) this.cam.followed.set(id, { x: c.x, z: c.z })
-    if (this.cameOn.delete(id)) this.body(id, "enter", speed)
+    if (this.cameOn.delete(id)) this.body(id, "enter", effSpeed)
+    c.lowMove = isLowTraversal(traversal)
     // Frames stop while the window is hidden or covered. The walk still arrives on time, so nothing awaiting it stalls.
-    const due = (Math.hypot(p.x - c.x, p.z - c.z) / speed) * 1000 + 1000
+    const due = (totalDist / effSpeed) * 1000 + 1000
     return new Promise<void>((resolve) => {
       const timer = setTimeout(() => {
         const m = this.moves.get(id)
         if (!m) return
-        this.stepTo(c, m.tx, m.tz)
+        this.stepTo(c, m.tx, m.tz, m.ty)
         c.walking = false
+        c.lowMove = false
         this.moves.delete(id)
         m.resolve()
       }, due)
       this.moves.set(id, {
+        sx,
+        sy,
+        sz,
         tx: p.x,
+        ty: y,
         tz: p.z,
-        speed,
+        totalDist,
+        doneDist: 0,
+        speed: effSpeed,
         pace,
+        traversal,
         resolve: () => {
           clearTimeout(timer)
           resolve()
@@ -1965,8 +2012,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   finishMoves() {
     for (const [id, m] of this.moves) {
       const c = this.member(id)
-      this.stepTo(c, m.tx, m.tz)
+      this.stepTo(c, m.tx, m.tz, m.ty)
       c.walking = false
+      c.lowMove = false
       m.resolve()
     }
     this.moves.clear()
@@ -2067,13 +2115,14 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     return PEOPLE_STILL && !this.models.active(id)
   }
   // Place a cast member instantly (setting up a beat sequence).
-  placeCast(id: string, at: string | [number, number], facing?: string | [number, number] | number) {
+  placeCast(id: string, at: string | [number, number], facing?: string | [number, number] | number, y?: number) {
     const c = this.member(id)
     const p = this.point(at)
     this.moves.get(id)?.resolve()
     this.moves.delete(id)
-    this.stepTo(c, p.x, p.z)
+    this.stepTo(c, p.x, p.z, y)
     c.walking = false
+    c.lowMove = false
     this.cameOn.delete(id)
     this.sinking.delete(id)
     if (facing !== undefined) this.faceCast(id, facing)
@@ -2086,11 +2135,12 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     m.unseen = true
     const c = this.member(id)
     c.walking = false
+    c.lowMove = false
     void this.curtain.dip().then((ok) => {
       if (!ok || this.moves.get(id) !== m) return
       // They end facing the way they went, as a walk leaves them.
       if (Math.hypot(m.tx - c.x, m.tz - c.z) > 0.02) c.ry = Math.atan2(m.tx - c.x, m.tz - c.z)
-      this.stepTo(c, m.tx, m.tz)
+      this.stepTo(c, m.tx, m.tz, m.ty)
       this.moves.delete(id)
       m.resolve()
     })
@@ -2214,28 +2264,42 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       }
       const dx = m.tx - c.x
       const dz = m.tz - c.z
-      const dist = Math.hypot(dx, dz)
-      if (dist < 0.02) {
-        this.stepTo(c, m.tx, m.tz)
+      const horizDist = Math.hypot(dx, dz)
+      const remDist = Math.max(0, m.totalDist - m.doneDist)
+      if ((horizDist < 0.02 && (m.ty === undefined || Math.abs(m.ty - (c.y ?? 0)) < 0.02)) || remDist < 0.02) {
+        this.stepTo(c, m.tx, m.tz, m.ty)
         c.walking = false
+        c.lowMove = false
         m.resolve()
         this.moves.delete(id)
         // A walk of several legs goes straight on to the next, so they sink only where no leg follows.
         if (!this.moves.has(id) && this.sinking.delete(id) && this.standees.low.has(id)) this.body(id, "crouch")
         continue
       }
-      const step = Math.min(dist, m.speed * dt)
-      this.stepTo(c, c.x + (dx / dist) * step, c.z + (dz / dist) * step)
-      c.ry = Math.atan2(dx, dz)
+      const step = Math.min(remDist, m.speed * dt)
+      m.doneDist += step
+      const t = m.totalDist > 1e-4 ? THREE.MathUtils.clamp(m.doneDist / m.totalDist, 0, 1) : 1
+      const nx = THREE.MathUtils.lerp(m.sx, m.tx, t)
+      const nz = THREE.MathUtils.lerp(m.sz, m.tz, t)
+      let ny: number | undefined
+      if (m.traversal || m.ty !== undefined) {
+        const endY = m.ty ?? (c.figure && this.floor ? this.floor.follow(m.sx, m.sz, m.sy, m.tx, m.tz) : m.sy)
+        ny = traversalElevation({ sy: m.sy, ey: endY, t, height: c.height, traversal: m.traversal })
+      }
+      this.stepTo(c, nx, nz, ny)
+      if (horizDist > 0.02) c.ry = Math.atan2(dx, dz)
       c.walking = true
+      c.lowMove = isLowTraversal(m.traversal)
       c.gait = m.speed
       c.pace = m.pace
       // A footfall each time a foot of the figure's walk comes down, the first half a step in. One with no walk of
       // its own steps as someone of its height would: further for the tall and for the quick.
-      const every = this.models.stepSeconds(id, m.speed, m.pace) ?? (c.height * (0.16 + 0.18 * Math.min(m.speed, 3))) / m.speed
-      const since = (this.trod.get(id) ?? every / 2) + dt
-      this.trod.set(id, since >= every ? 0 : since)
-      if (since >= every && this.isOnStage(id)) this.body(id, "step", m.speed)
+      if (!isAirborneOrSwimTraversal(m.traversal)) {
+        const every = this.models.stepSeconds(id, m.speed, m.pace) ?? (c.height * (0.16 + 0.18 * Math.min(m.speed, 3))) / m.speed
+        const since = (this.trod.get(id) ?? every / 2) + dt
+        this.trod.set(id, since >= every ? 0 : since)
+        if (since >= every && this.isOnStage(id)) this.body(id, "step", m.speed)
+      }
     }
   }
   // Tells the listeners what a cast member's body does (effects.ts `BodyEvent`).
@@ -2502,10 +2566,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         this.controls.dispatchEvent({ type: "start" } as never)
       }
       this.controls?.update()
-      if (!this.cam.driving) {
-        this.constrain()
-        this.collide()
-      }
+      if (!this.cam.driving) this.constrain()
+      else this.collide()
     }
     this.undim()
     this.unstoryExposure()

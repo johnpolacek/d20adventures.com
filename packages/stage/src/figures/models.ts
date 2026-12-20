@@ -988,7 +988,7 @@ export class Models {
       const freeHands = !m.tool && !m.given && !m.ready && !blade && !this.gear.get(c.id)?.shield
       const upright = !m.seat && !c.walking && !w
       const native = m.body?.advance(step, available, freeHands, upright, m.body.low || (!m.lowT && !this.standees.low.has(c.id))) ?? 0
-      const lowWant = this.standees.low.has(c.id) && !down && !c.walking ? 1 - c.walk : 0
+      const lowWant = !down && c.lowMove ? 0.88 : this.standees.low.has(c.id) && !down && !c.walking ? 1 - c.walk : 0
       m.lowT = motion ? THREE.MathUtils.clamp(m.lowT + THREE.MathUtils.clamp(lowWant - m.lowT, -dt * 3, dt * 1.8), 0, 1) : lowWant
       const kneeling = m.body?.kneeling ?? 0
       const crouchWeight = (1 - kneeling) * (1 - f) * THREE.MathUtils.smootherstep(m.lowT, 0, 1)

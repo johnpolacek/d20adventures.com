@@ -128,15 +128,15 @@ Dynamic GM-adjudicated environmental creations/changes (stacked crates, swung ro
 - [x] Upgrade `components/floorplan/` (`load-floor.ts`, `view.ts`, `floor-plan.tsx`) to pass/render `links` (doors, open windows, stairs, ladders, ropes, crawlspaces), `levels`, traversal leg styling (`climb`/`swim`/`jump`/`door`), and richer `TraversalPreview` feedback (Dash/Action status). (Note: `components/floorplan` currently depends on Next `@/` helpers and `"use server"` actions; SitePlay, HostedPlay, and `/dev/combat-awareness` all consume the unified `solveTraversal`-backed `floor-move` preview engine directly, while native Desktop's `StagePlay` keeps `renderFloorPlan` ready for a future `@d20/ui` FloorPlan port.)
 
 ### Milestone M4: 3D Stage Path Fidelity, Elevation & Traversal Choreography (Phase 7)
-- [ ] Preserve full 3D `path` (`{ x, y, z? }[]`) and `segments` (`{ fromIndex, toIndex, method, linkId?, animation? }[]`) in `MoveBeat` (`beats.ts`, `convex/story.ts`, `hero-move.ts`, `npc-turn-branch-service.ts`).
-- [ ] Update `apps/desktop/src/stage-choreographer.ts` & `apps/desktop/src/stage-play.tsx`:
+- [x] Preserve full 3D `path` (`{ x, y, z? }[]`) and `segments` (`{ fromIndex, toIndex, method, linkId?, animation?, peakZ? }[]`) in `MoveBeat` (`beats.ts`, `convex/story.ts`, `hero-move.ts`, `npc-turn-branch-service.ts`).
+- [x] Update `apps/desktop/src/stage-choreographer.ts` & `apps/desktop/src/stage-play.tsx`:
   - Follow the engine's resolved 3D `path` & `segments` directly instead of dropping waypoints and re-routing through `Stage.route()`.
-  - Propagate `z` elevation to `stage.placeCast` / `stage.moveCast`.
-  - Keep interrupted moves ending at the exact interrupted point and preserve accurate 3D replay/rewind.
-- [ ] Update `packages/stage/src/stage.ts` and `packages/stage/src/figures/models.ts`:
-  - Support explicit elevation & traversal transitions (`climb`/`vault`/`window` parabolic arc clearing sill/rail, `jump` arc, `drop` descent, `swim` waterline immersion, `crawl`/`squeeze` maintaining crouched posture while moving, `fly` elevation).
-  - Fix dead camera `collide()` condition (`stage.ts`) and keep camera framing coherent across traversal transitions.
-  - Document local CC0 `asset-library/moves/m2m/` clips available for optional future zero-cost retargeting (no paid asset generation).
+  - Propagate `z` elevation to `stage.placeCast` / `stage.moveCast` (including pure vertical ladder/flight climbs).
+  - Keep interrupted moves ending at the exact interrupted point and preserve accurate 3D replay/rewind (`stage-choreographer.test.ts`).
+- [x] Update `packages/stage/src/stage.ts`, `packages/stage/src/traversal-motion.ts`, `packages/stage/src/figures/standees.ts`, and `packages/stage/src/figures/models.ts`:
+  - Support explicit elevation & traversal transitions (`climb`/`vault`/`window` parabolic arc clearing sill/rail, steady vertical ladder climb, `jump` arc, `drop` gravity descent, `swim` waterline immersion, `crawl`/`squeeze` maintaining crouched posture while moving via `lowMove`, `fly` elevation).
+  - Fix dead camera `collide()` condition (`stage.ts`: call `collide()` when `this.cam.driving`) and keep camera framing coherent across traversal transitions.
+  - Local CC0 animation clips already exist in `asset-library/moves/m2m/` (`ual1.glb`, `ual2.glb`) for optional future zero-cost retargeting into baked figures (no paid asset generation started).
 
 ### Milestone M5: Existing Adventures Audit, Remediation & Automated Authoring Validation (Phase 8)
 - [ ] Update `packages/stage/src/builders/river.ts` (`ctx.opening` / window anchors for unglazed open windows, aft cabin consistency, rail/water drops) and `scripts/stage-levels.ts` + `scripts/stage-plans.ts` (extract windows, `raised` on party slots, elevated decks/stages/roofs/balconies, and `drops`; index v2 adventure-local plans for site parity).

@@ -109,6 +109,7 @@ import {
   StageChoreographer,
   STROLL,
   type ExitCue,
+  type SpotInfo,
   type TrailMove,
   type View,
 } from "./stage-choreographer"
@@ -1047,7 +1048,7 @@ export function StagePlay(props: {
   // spot the story's moves give, `teleport` one whose last move set them down there. Ambient extras, and anyone the
   // engine has not placed, stand where the staging puts them.
   const spots = useMemo(() => {
-    const out = new Map<string, { character: string; at: [number, number]; walked?: true; teleport?: true; pace?: keyof typeof PACE }>()
+    const out = new Map<string, SpotInfo>()
     for (const c of shown?.characters ?? []) {
       const id = stage && c.position && castIdFor(stage.cast, c)
       if (!id || !c.position) continue
@@ -1055,9 +1056,15 @@ export function StagePlay(props: {
       const done = moves.filter((m) => !toCome(m.at, 0))
       const last = done[done.length - 1]
       const at = done.length === moves.length ? c.position : (last?.to ?? moves[0].from)
+      const path = last?.path?.length
+        ? last.path.map((pt) => ({ x: metres(pt.x), z: metres(pt.y), ...(pt.z !== undefined ? { y: metres(pt.z) } : {}) }))
+        : undefined
       out.set(id, {
         character: c.id,
         at: [metres(at.x), metres(at.y)],
+        ...(at.z !== undefined ? { y: metres(at.z) } : {}),
+        ...(path ? { path } : {}),
+        ...(last?.segments?.length ? { segments: last.segments } : {}),
         ...(moves.length ? { walked: true as const } : {}),
         ...(last?.teleport ? { teleport: true as const } : {}),
         ...(last?.pace ? { pace: last.pace } : {}),
