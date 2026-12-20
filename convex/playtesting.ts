@@ -191,11 +191,21 @@ export const ingestEventBatch = serverMutation({
       bySession.set(ev.sessionId, list)
     }
 
-    for (const [sessionId, sessionEvents] of bySession.entries()) {
-      let session = await ctx.db
+    // Verify ownership of every target session before mutating any session or event rows.
+    const existingSessions = new Map<string, Doc<"playtestSessions"> | null>()
+    for (const sessionId of bySession.keys()) {
+      const existing = await ctx.db
         .query("playtestSessions")
         .withIndex("by_session_id", (q) => q.eq("sessionId", sessionId))
         .unique()
+      if (existing && existing.installationId !== args.installationId) {
+        return { ok: false as const, error: "session_owner_mismatch" as const, accepted: 0, deduped: 0 }
+      }
+      existingSessions.set(sessionId, existing)
+    }
+
+    for (const [sessionId, sessionEvents] of bySession.entries()) {
+      let session = existingSessions.get(sessionId) ?? null
 
       const freshEvents: Array<{ ev: (typeof sessionEvents)[number]; data: ParsedEventData }> = []
       for (const ev of sessionEvents) {
@@ -597,6 +607,37 @@ export const ingestEventBatch = serverMutation({
     }
 
     return { ok: true as const, accepted, deduped }
+  },
+})
+
+/**
+ * Read-only authorization check run before writing a shared transcript to private S3,
+ * preventing unauthenticated or mismatched callers from planting or overwriting S3 objects.
+ */
+export const authorizeTranscriptUpload = serverQuery({
+  args: {
+    installationId: v.string(),
+    secretHash: v.string(),
+    sessionId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const existingInstall = await ctx.db
+      .query("playtestInstallations")
+      .withIndex("by_installation_id", (q) => q.eq("installationId", args.installationId))
+      .unique()
+    if (existingInstall && existingInstall.secretHash !== args.secretHash) {
+      return { ok: false as const, error: "secret_mismatch" as const }
+    }
+
+    const existingSession = await ctx.db
+      .query("playtestSessions")
+      .withIndex("by_session_id", (q) => q.eq("sessionId", args.sessionId))
+      .unique()
+    if (existingSession && existingSession.installationId !== args.installationId) {
+      return { ok: false as const, error: "session_owner_mismatch" as const }
+    }
+
+    return { ok: true as const }
   },
 })
 

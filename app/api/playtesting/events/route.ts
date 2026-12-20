@@ -107,8 +107,8 @@ export async function POST(request: Request) {
     const rate = await convex.mutation(api.playtesting.consumeRateLimit, {
       checks: [
         { bucketKey: hourlyInstallBucket(installationId, "events"), limit: 120, windowMs: HOUR_MS },
-        { bucketKey: hourlyIpBucket(request, "events"), limit: 300, windowMs: HOUR_MS },
-        { bucketKey: dailyGlobalBucket("events"), limit: 25_000, windowMs: DAY_MS },
+        { bucketKey: hourlyIpBucket(request, "events"), limit: 200, windowMs: HOUR_MS },
+        { bucketKey: dailyGlobalBucket("events"), limit: 5_000, windowMs: DAY_MS },
       ],
     })
     if (!rate.allowed) {

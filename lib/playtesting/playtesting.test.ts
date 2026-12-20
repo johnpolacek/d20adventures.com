@@ -1,8 +1,13 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import test from "node:test"
 import {
+  dailyGlobalBucket,
+  extractClientIp,
   extractInstallSecret,
   hashInstallationSecret,
+  hourlyIpBucket,
   isPlaytestingIngestEnabled,
   summarizePlaytestEvent,
 } from "./auth"
@@ -297,4 +302,47 @@ test("app-level diag_* diagnostic captures surface in error rollups without infl
   })
   assert.equal(byFp.sessions.length, 1)
   assert.equal(byFp.sessions[0]?.sessionId, "diag_title_screen_01")
+})
+
+test("IP extraction resists spoofed X-Forwarded-For and transcript route authorizes before S3 writes", () => {
+  const spoofedWithVercel = new Request("http://localhost:3000/api/playtesting/events", {
+    method: "POST",
+    headers: {
+      "x-forwarded-for": "1.2.3.4, 203.0.113.9",
+      "x-vercel-forwarded-for": "203.0.113.9",
+    },
+  })
+  const cleanWithVercel = new Request("http://localhost:3000/api/playtesting/events", {
+    method: "POST",
+    headers: {
+      "x-forwarded-for": "9.9.9.9, 203.0.113.9",
+      "x-vercel-forwarded-for": "203.0.113.9",
+    },
+  })
+  assert.equal(extractClientIp(spoofedWithVercel), "203.0.113.9")
+  assert.equal(hourlyIpBucket(spoofedWithVercel, "events"), hourlyIpBucket(cleanWithVercel, "events"))
+
+  const spoofedWithRealIp = new Request("http://localhost:3000/api/playtesting/events", {
+    method: "POST",
+    headers: {
+      "x-forwarded-for": "1.2.3.4, 198.51.100.7",
+      "x-real-ip": "198.51.100.7",
+    },
+  })
+  assert.equal(extractClientIp(spoofedWithRealIp), "198.51.100.7")
+
+  const xffOnly = new Request("http://localhost:3000/api/playtesting/events", {
+    method: "POST",
+    headers: {
+      "x-forwarded-for": "1.2.3.4, 198.51.100.42",
+    },
+  })
+  assert.equal(extractClientIp(xffOnly), "198.51.100.42")
+  assert.ok(dailyGlobalBucket("delete").startsWith("global:delete:"))
+
+  // Security ordering contract: transcript route must authorize installation/session BEFORE writing to S3
+  const transcriptRoute = readFileSync(resolve(process.cwd(), "app/api/playtesting/transcript/route.ts"), "utf8")
+  const authIdx = transcriptRoute.indexOf("authorizeTranscriptUpload")
+  const s3Idx = transcriptRoute.indexOf("savePlaytestTranscript(")
+  assert.ok(authIdx > 0 && s3Idx > 0 && authIdx < s3Idx, "authorizeTranscriptUpload must run before savePlaytestTranscript")
 })

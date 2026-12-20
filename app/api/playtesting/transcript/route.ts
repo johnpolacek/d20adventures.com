@@ -66,8 +66,8 @@ export async function POST(request: Request) {
     const rate = await convex.mutation(api.playtesting.consumeRateLimit, {
       checks: [
         { bucketKey: hourlyInstallBucket(clean.installationId, "transcript"), limit: 20, windowMs: HOUR_MS },
-        { bucketKey: hourlyIpBucket(request, "transcript"), limit: 60, windowMs: HOUR_MS },
-        { bucketKey: dailyGlobalBucket("transcript"), limit: 5_000, windowMs: DAY_MS },
+        { bucketKey: hourlyIpBucket(request, "transcript"), limit: 40, windowMs: HOUR_MS },
+        { bucketKey: dailyGlobalBucket("transcript"), limit: 1_000, windowMs: DAY_MS },
       ],
     })
     if (!rate.allowed) {
@@ -77,11 +77,21 @@ export async function POST(request: Request) {
       )
     }
 
+    const secretHash = hashInstallationSecret(secret)
+    const auth = await convex.query(api.playtesting.authorizeTranscriptUpload, {
+      installationId: clean.installationId,
+      secretHash,
+      sessionId: clean.sessionId,
+    })
+    if (!auth.ok) {
+      return refuse("Installation credentials mismatch.", 403)
+    }
+
     const stored = await savePlaytestTranscript(clean, { synthetic: false })
     const result = await convex.mutation(api.playtesting.recordTranscriptUpload, {
       schemaVersion: clean.schemaVersion,
       installationId: clean.installationId,
-      secretHash: hashInstallationSecret(secret),
+      secretHash,
       isSynthetic: false,
       sessionId: clean.sessionId,
       saveId: clean.saveId,

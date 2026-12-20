@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { api } from "@/convex/_generated/api"
 import { convex } from "@/lib/convex/server"
 import {
+  dailyGlobalBucket,
   extractInstallSecret,
   hashInstallationSecret,
   hourlyInstallBucket,
@@ -13,6 +14,7 @@ import { deletePlaytestTranscriptKeys } from "@/lib/playtesting/s3"
 export const maxDuration = 30
 
 const HOUR_MS = 60 * 60 * 1000
+const DAY_MS = 24 * HOUR_MS
 const MAX_BODY_BYTES = 4 * 1024
 
 const refuse = (error: string, status: number) => NextResponse.json({ error }, { status })
@@ -55,6 +57,7 @@ export async function POST(request: Request) {
       checks: [
         { bucketKey: hourlyInstallBucket(installationId, "delete"), limit: 10, windowMs: HOUR_MS },
         { bucketKey: hourlyIpBucket(request, "delete"), limit: 30, windowMs: HOUR_MS },
+        { bucketKey: dailyGlobalBucket("delete"), limit: 1_000, windowMs: DAY_MS },
       ],
     })
     if (!rate.allowed) {

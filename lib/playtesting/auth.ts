@@ -13,13 +13,27 @@ export function extractInstallSecret(request: Request): string | null {
   return raw
 }
 
+export function extractClientIp(request: Request): string {
+  const vercelIp = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
+  if (vercelIp) return vercelIp
+  const realIp = request.headers.get("x-real-ip")?.trim()
+  if (realIp) return realIp
+  const cfIp = request.headers.get("cf-connecting-ip")?.trim()
+  if (cfIp) return cfIp
+  const xffParts = request.headers
+    .get("x-forwarded-for")
+    ?.split(",")
+    .map((p) => p.trim())
+    .filter(Boolean)
+  if (xffParts && xffParts.length > 0) return xffParts[xffParts.length - 1]!
+  return "unknown"
+}
+
 /**
  * Computes an ephemeral hourly HMAC bucket from the caller IP so rate limiting works without storing raw IPs.
  */
 export function hourlyIpBucket(request: Request, kind: "events" | "transcript" | "delete"): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-  const realIp = request.headers.get("x-real-ip")?.trim()
-  const ip = forwarded || realIp || "unknown"
+  const ip = extractClientIp(request)
   const hour = Math.floor(Date.now() / 3_600_000)
   const key = process.env.STORE_SERVER_SECRET || "d20-dev-rate-limit-salt"
   const digest = createHmac("sha256", key).update(`${hour}:${ip}`).digest("hex").slice(0, 16)
@@ -31,7 +45,7 @@ export function hourlyInstallBucket(installationId: string, kind: "events" | "tr
   return `inst:${kind}:${hour}:${installationId}`
 }
 
-export function dailyGlobalBucket(kind: "events" | "transcript"): string {
+export function dailyGlobalBucket(kind: "events" | "transcript" | "delete"): string {
   const day = new Date().toISOString().slice(0, 10)
   return `global:${kind}:${day}`
 }
