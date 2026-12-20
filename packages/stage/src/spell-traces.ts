@@ -6,6 +6,7 @@ import type { EffectEnd, Element } from "./effects"
 import { marks } from "./spell-marks"
 
 type Motion =
+  | "fireball"
   | "flight"
   | "fissure"
   | "disk"

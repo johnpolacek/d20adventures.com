@@ -1,4 +1,5 @@
 import { spellDirection } from "@d20/gm-core/story/spell-visual"
+import { FIREBALL_RADIUS } from "@d20/stage/fireball"
 import type { LastingMagic, Stage } from "@d20/stage"
 import { effectQuery, type EffectCard } from "./effects"
 
@@ -63,7 +64,7 @@ export function previewMagic(stage: Pick<Stage, "castAt">, card: EffectCard, cas
   return [{ ...spec, bearer: d.aim === "self" ? caster : target }]
 }
 
-type PreviewStage = Pick<Stage, "effect"> & Partial<Pick<Stage, "setMagic" | "setDown">>
+type PreviewStage = Pick<Stage, "effect"> & Partial<Pick<Stage, "setMagic" | "setDown" | "castAt">>
 export function castPreview(
   stage: PreviewStage, card: EffectCard, caster: string, target: string, outcome: CombatOutcome,
   options: { point?: AimPoint; split?: boolean; cinematic?: boolean; magic?: LastingMagic[] } = {}
@@ -72,9 +73,20 @@ export function castPreview(
   const to = direction?.aim === "self" ? undefined : options.point ?? target
   const darts = card.darts ? Array.from({ length: card.darts }, (_, i) => options.split && i % 2 ? secondTarget : target) : undefined
   const miss = outcome === "miss" || outcome === "block" || outcome === "ward"
+  // This two-person demonstration supplies a hit for each participant
+  // caught in the blast. In play the GM supplies the actual damage list.
+  const point = options.point
+  const castAt = stage.castAt?.bind(stage)
+  const victims = card.spell === "fireball" && point && castAt && !miss
+    ? [caster, target].filter(id => {
+        const { x, z } = castAt(id)
+        return Math.hypot(x - point[0], z - point[1]) <= FIREBALL_RADIUS
+      })
+    : undefined
   if (outcome === "fall") stage.setDown?.(target, false, true)
   return stage.effect(card.kind, caster, to, card.element, {
     signature: card.signature,
+    victims,
     using: card.name,
     darts,
     miss,

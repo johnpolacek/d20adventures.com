@@ -187,6 +187,15 @@ export function effectSound(e: EffectEvent, outdoors = false) {
     return recorded(e, outdoors, cue.takes, { gain: cue.gain * far * LEVEL, vary: 0.05, muffle: cue.muffle, priority: 1 })
   }
   const { kind, phase, struck, pan } = e
+  if (e.spell === "fireball") {
+    if (phase === "start") return swish(.09, 3600, 950, .21, pan, 1)
+    const c = audio()
+    if (!c) return
+    const t = c.currentTime + .01 + (distanceFx(e.near, outdoors, {}).delay ?? 0)
+    thump(c, "fx", t, { peak: .19, from: 108, to: 39, length: .58, pan, priority: 3 })
+    whoosh(c, "fx", t, { peak: .34, from: 650, to: 115, length: .86, attack: .07, q: .54, pan, priority: 3 })
+    return recorded(e, outdoors, FX.fire, { gain: LEVEL, rate: .72, muffle: 3400, priority: 3 })
+  }
   if (phase === "start") {
     switch (kind) {
       case "sense":

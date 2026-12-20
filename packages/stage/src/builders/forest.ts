@@ -639,6 +639,7 @@ export const branch = defineBuilder(z.object({ length: size(8).default(1.8), r: 
   for (let i = 0; i < PARTS; i++) {
     const r = p.r * (1 - i * 0.24)
     const next = V(at.x + p.length / PARTS, r + rand(0, 0.03), at.z + rand(-0.16, 0.16) * p.length)
+    if (i === 1) ctx.anchor("flammable", (at.x + next.x) / 2, (at.y + next.y) / 2 + r, (at.z + next.z) / 2)
     limb(b, M.bark, at, next, r)
     if (rand() < 0.75) limb(b, M.bark, next, V(next.x + rand(-0.1, 0.3) * p.length, r + rand(0.02, 0.16), next.z + rand(-0.3, 0.3) * p.length), r * 0.5)
     at = next
@@ -746,6 +747,7 @@ function oldLog(ctx: BuildCtx, len: number, r: number, moss?: THREE.Material) {
 export const log = defineBuilder(
   z.object({ length: size(30).default(5), r: size(2).default(0.35), old: z.boolean().default(false), moss: matName.optional() }).strict(),
   (ctx, p) => {
+    ctx.anchor("flammable", 0, p.r * 1.8, 0)
     const { b, M, rand } = ctx
     if (p.old) oldLog(ctx, p.length, p.r, p.moss ? ctx.mat(p.moss) : undefined)
     else {

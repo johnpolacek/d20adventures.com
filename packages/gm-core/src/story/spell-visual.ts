@@ -133,7 +133,7 @@ const signatures = {
   "fire-bolt": cast("bolt", "fire", "flight", "flame", 4, "A burning dart breaks into hot streaks."),
   "fire-shield": cast("aura", "fire", "dome", "shield", 7, "A shell of flame curls around a shield."),
   "fire-storm": cast("burst", "fire", "storm", "flame", 9, "A rain of flame rakes the ground."),
-  "fireball": cast("burst", "fire", "flare", "flame", 9, "A ball of flame erupts into a star of embers."),
+  "fireball": cast("burst", "fire", "fireball", "flame", 1, "A bright streak blossoms into a roaring sphere of fire."),
   "flame-blade": cast("slash", "fire", "slice", "blade", 2, "A burning scimitar traces a double crescent."),
   "flame-strike": cast("burst", "fire", "column", "blade", 6, "A column of fire descends on a shining blade."),
   "flaming-sphere": cast("aura", "fire", "orbit", "flame", 3, "A rolling fireball coils around its core."),

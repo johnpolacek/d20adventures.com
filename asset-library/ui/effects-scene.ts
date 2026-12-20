@@ -120,10 +120,12 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
   const origin = new THREE.Vector3(caster, 1.28, 0)
   const from = { at: origin, id: "caster", hand: true, source: () => origin }
   const target = { at: new THREE.Vector3(crate, 1.1, 0), id: "crate" }
+  const flammables: THREE.Vector3[] = []
   let state: Preview | undefined
   const effects = new Effects({
     camera,
     hit() {},
+    flammables,
     event: (event) => {
       if (state?.sound) effectSound(event)
     },
@@ -155,6 +157,7 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
       })
       const box = new THREE.Box3().setFromObject(model)
       model.position.set(crate, -box.min.y, 0)
+      flammables.push(new THREE.Vector3(crate, box.max.y - box.min.y, 0))
       scene.add(model)
       dirty = true
       ready = true
@@ -225,9 +228,18 @@ export function createEffectsScene(host: HTMLElement, propsFiles: string, report
     renderer,
     replay,
     configure(next: Preview) {
+      // Element swaps in the studio still demonstrate the chosen base burst.
+      if (next.signature?.motion === "fireball" && next.element !== "fire") next = { ...next, signature: undefined }
       const prev = state
       if (prev?.sound && !next.sound) stopBus("fx")
       state = next
+      const wide = next.signature?.motion === "fireball"
+      if (wide !== (prev?.signature?.motion === "fireball")) {
+        if (wide) camera.position.set(1.5, 3.2, 9.8)
+        else camera.position.set(.62, 2.45, 4.96)
+        controls.target.set(wide ? 1 : .22, wide ? 1.35 : 1.02, 0)
+        controls.update()
+      }
       effects.beforeVfx = pipeline.impact.beforeVfx = next.beforeVfx
       if (prev?.tier !== next.tier) {
         effects.setTier(next.tier)

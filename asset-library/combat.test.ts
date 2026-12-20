@@ -109,3 +109,13 @@ test("combat casts can use a point, split a volley or block a strike", async () 
   assert.equal(calls[3][4]?.blocked, "ward")
   assert.equal(calls[3][4]?.miss, true)
 })
+
+test("Fireball preview includes the caster at close range and misses distant figures", async () => {
+  const calls: Parameters<Stage["effect"]>[] = []
+  const stage = {
+    effect: async (...args: Parameters<Stage["effect"]>) => { calls.push(args) },
+    castAt: (id: string) => ({ x: id === "a" ? 0 : 10, y: 0, z: 0, height: 1.8, ry: 0 }),
+  }
+  for (const x of [5, 9, 17]) await castPreview(stage, effectCard(undefined, "fireball")!, "a", "b", "hit", { point: [x, 0] })
+  assert.deepEqual(calls.map(c => c[4]?.victims), [["a", "b"], ["b"], []])
+})

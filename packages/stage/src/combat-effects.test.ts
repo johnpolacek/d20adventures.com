@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test, { type TestContext } from "node:test"
-import { PerspectiveCamera } from "three"
+import { type Mesh, PerspectiveCamera, Vector3 } from "three"
 import { Effects } from "./effects"
 import { Stage } from "./stage"
 
@@ -122,6 +122,82 @@ test("interrupting a Shield block removes both waves and leaves the next attack 
   assert.deepEqual(e.hits, [[21, "caster"]])
   assert.deepEqual(e.wards, [9])
   e.checkIdle()
+})
+
+const fireball = { motion: "fireball", mark: "flame", count: 1 } as const
+
+test("Fireball streak starts in the hand and lands once at the chosen point, including on a held frame", async t => {
+  const e = encounter(t)
+  const hand = new Vector3(.5, 1, 0)
+  Object.assign(e.stage.models, { moveFor: () => "Cast", handAt: () => hand })
+  const done = e.stage.effect("burst", "caster", [7, 0], "fire", {
+    ...e.options, victims: ["guard", "scout"], signature: fireball,
+  })
+  const volume = e.effects.group.getObjectByName("fireball:volume")!
+  assert.ok(volume.position.equals(hand))
+  assert.equal(e.effects.group.getObjectByName("spell-traces"), undefined)
+  // 6.5 metres, 292 ms from release. The last in-flight frame is 17.
+  await e.advance(17)
+  assert.ok(volume.position.x > 6 && volume.position.x < 7)
+  assert.deepEqual(e.hits, [])
+  assert.deepEqual(e.flashes, [])
+  await e.advance(1)
+  e.effects.update(0)
+  assert.deepEqual(volume.position.toArray(), [7, 1, 0])
+  assert.deepEqual(e.hits, [[18, "guard"], [18, "scout"]])
+  assert.deepEqual(e.contacts, e.hits)
+  assert.deepEqual(e.flashes, [18])
+  assert.deepEqual(e.cues, [[0, "burst", "start", false], [18, "burst", "land", false]])
+  await e.advance(130)
+  await done
+  e.checkIdle()
+})
+
+test("cancelling a Fireball in flight leaves no late blast, sound or reaction", async t => {
+  const e = encounter(t)
+  const done = e.stage.effect("burst", "caster", [7, 0], "fire", {
+    ...e.options, victims: ["guard"], signature: fireball,
+  })
+  await e.advance(10)
+  e.effects.clear()
+  await e.advance(150)
+  await done
+  assert.deepEqual(e.hits, [])
+  assert.deepEqual(e.contacts, [])
+  assert.deepEqual(e.flashes, [])
+  assert.deepEqual(e.cues, [[0, "burst", "start", false]])
+  e.checkIdle()
+})
+
+test("Fireball at an unharmed creature's position reacts only on supplied victims", async t => {
+  const e = encounter(t)
+  const done = e.stage.effect("burst", "caster", "guard", "fire", {
+    ...e.options, victims: ["scout"], signature: fireball,
+  })
+  await e.advance(150)
+  await done
+  assert.deepEqual(e.contacts, [[15, "scout"]])
+  assert.deepEqual(e.hits, e.contacts)
+  e.checkIdle()
+})
+
+test("Fireball ignites exposed scenery inside the 20-foot sphere and respects elevation", async t => {
+  const effects = new Effects({
+    camera: new PerspectiveCamera(),
+    flammables: [new Vector3(6.096, 2, 0), new Vector3(0, 8.1, 0), new Vector3(6.1, 2, 0)],
+    hit: () => assert.fail("empty aim point"),
+  })
+  t.after(() => effects.dispose())
+  const done = effects.play("burst", { at: new Vector3(-3, 2, 0) }, { at: new Vector3(0, 2, 0) }, "fire", undefined, fireball)
+  effects.update(1.7)
+  const ignition = effects.group.getObjectByName("fireball:ignition") as Mesh
+  const origins = ignition.geometry.getAttribute("aOrigin")
+  assert.ok(origins.count > 0)
+  for (let i = 0; i < origins.count; i++) assert.ok(Math.abs(origins.getX(i) - 6.096) < .15)
+  effects.clear()
+  await done
+  assert.equal(effects.group.children.length, 2)
+  assert.equal(effects.light.intensity, 0)
 })
 
 test("a ground burst reacts only on the supplied victim, even beside another figure", async t => {

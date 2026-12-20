@@ -670,6 +670,7 @@ export class Stage {
     this.world.add(this.models.group)
     this.world.add(this.hotspotGroup)
     this.effects = new Effects({
+      flammables: built.anchors.filter(a => a.tag === "flammable").map(a => new THREE.Vector3(a.x, a.y, a.z)),
       propModels: this.propModels,
       hit: (id, color, strength) => {
         this.hit(id, color, strength)
@@ -2883,7 +2884,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     onRelease?.()
     await this.fire(kind, from, to, element, {
-      miss, shot, cast: move !== null && !weapon, darts, signature, weapon, contact, blocked, gentle,
+      miss, shot, cast: move !== null && !weapon, darts, signature, weapon, contact, blocked,
+      gentle: gentle || (signature?.motion === "fireball" && typeof to === "string" && victims !== undefined && !victims.includes(to)),
       track: cinematic ? point => this.combatCamera.follow(point, "flight") : undefined,
     })
     if (deflection) await deflection
@@ -2916,7 +2918,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   ): Promise<void> {
     // A spell a figure has just cast flies from the hand it cast with.
     const aim = to === undefined ? undefined : this.endOf(to).at
-    const hand = aim && ((cast && (kind === "bolt" || kind === "beam")) || kind === "arrow") ? this.models.handAt(from, aim) : null
+    const hand = aim && ((cast && (kind === "bolt" || kind === "beam" || signature?.motion === "fireball")) || kind === "arrow") ? this.models.handAt(from, aim) : null
     const start: EffectEnd = hand ? { at: hand, id: from, hand: true, floor: this.member(from).y ?? 0 } : this.chest(from)
     start.weapon = weapon
     start.track = track

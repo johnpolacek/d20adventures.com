@@ -89,6 +89,14 @@ test("every preview plays on Stage at high and mobile quality and frees its spel
           fx.update(0.05)
           await Promise.resolve()
           if (frame !== 12 || card.darts || card.signature.motion === "scan") continue
+          if (id === "fireball") {
+            assert.equal(card.signature.motion, "fireball")
+            assert.equal(fx.group.getObjectByName("spell-traces"), undefined)
+            const volume = fx.group.getObjectByName("fireball:volume") as import("three").Mesh
+            assert.ok(volume.visible && volume.position.equals(target.at))
+            for (const attr of Object.values(volume.geometry.attributes)) assert.ok(attr.array.every(Number.isFinite))
+            continue
+          }
           const root = fx.group.getObjectByName("spell-traces")
           assert.ok(root?.visible, id)
           assert.equal(root.position.y, target.floor, id)

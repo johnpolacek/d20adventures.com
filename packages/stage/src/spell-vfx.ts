@@ -31,6 +31,7 @@
  */
 
 import * as THREE from "three"
+import { fireballVolume } from "./fireball"
 import { warmSpellTraces } from "./spell-traces"
 import { RestingGroup } from "./three-kit"
 import type { Element } from "./effects"
@@ -2394,6 +2395,11 @@ export function createScanShell(palette: ElementPalette, segments = 64) {
   }
 }
 
+export function createFireballVolume(tier: TierName) {
+  const mobile = tier === "mobile"
+  return fireballVolume(mobile ? 5 : 10, mobile ? 22 : 42, { ...sharedVfxDepthUniforms() }, DEPTH_FADE_GLSL)
+}
+
 export function createSpellWarmup(): WarmupPack {
   warmupRefs++
   const group = new RestingGroup()
@@ -2421,6 +2427,10 @@ export function createSpellWarmup(): WarmupPack {
   const dart = createDart(p)
   dart.mesh.scale.setScalar(0)
   dart.mesh.frustumCulled = false
+  const fireball = createFireballVolume("mobile")
+  fireball.mesh.name = "warm:fireball"
+  fireball.mesh.scale.setScalar(0)
+  group.add(fireball.mesh)
   const traces = warmSpellTraces()
   group.add(dart.mesh, traces)
   lance.mesh.scale.setScalar(0.0001)
@@ -2447,6 +2457,7 @@ export function createSpellWarmup(): WarmupPack {
       slash.dispose()
       lance.dispose()
       dart.dispose()
+      fireball.dispose()
       traces.geometry.dispose()
       traces.material.dispose()
       warmupRefs = Math.max(0, warmupRefs - 1)

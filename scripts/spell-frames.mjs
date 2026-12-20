@@ -24,7 +24,7 @@ const bundle = await build({
         const {card} = spellCoverage.find(s => s.id === id)
         room.configure({...card, tier, self:false, beforeVfx:false, loop:false, sound:false})
         room.replay()
-        const peak = id === "detect-magic" ? 1.08 : card.darts ? .39 : ({bolt:.66, beam:.71, burst:.42, slash:.32, impact:.36, sense:.92, inspect:.94, mist:.93})[card.kind] ?? .8
+        const peak = id === "fireball" ? .53 : id === "detect-magic" ? 1.08 : card.darts ? .39 : ({bolt:.66, beam:.71, burst:.42, slash:.32, impact:.36, sense:.92, inspect:.94, mist:.93})[card.kind] ?? .8
         const thumb = document.createElement("canvas")
         thumb.width = 480
         thumb.height = 270

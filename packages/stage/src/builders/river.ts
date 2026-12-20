@@ -931,6 +931,7 @@ export const strongbox = defineBuilder(
     })
     .strict(),
   (ctx, p) => {
+    ctx.anchor("flammable", 0, p.height, 0)
     const { b, M, rand } = ctx
     const F = new Frame(b, M4())
     const W = p.width

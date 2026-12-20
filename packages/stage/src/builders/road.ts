@@ -283,6 +283,7 @@ export const fortuneTable = defineBuilder(
 export const plankCrate = defineBuilder(
   z.object({ width: size(3).default(0.55), height: size(3).default(0.5), depth: size(3).default(0.5) }).strict(),
   (ctx, p) => {
+    ctx.anchor("flammable", 0, p.height, 0)
     const { b, M, rand } = ctx
     const F = new Frame(b, new THREE.Matrix4())
     const W = p.width

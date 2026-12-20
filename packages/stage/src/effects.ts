@@ -1,3 +1,4 @@
+import { FIREBALL_RADIUS } from "./fireball"
 import { implementModel, isImplement } from "./figures/tools"
 import { weaponOutline } from "./figures/weapon-model"
 import { disposePropObject } from "./hand-props"
@@ -8,6 +9,7 @@ import {
   createAuraVeil,
   createCrystalLance,
   createDart,
+  createFireballVolume,
   createGroundGlow,
   createGroundMark,
   createLightningBolt,
@@ -101,7 +103,7 @@ export function stereoPan(camera: THREE.Camera, point: THREE.Vector3): number {
 }
 
 export type EffectEvent =
-  | { type: "effect"; kind: EffectKind; element?: Element; phase: "start" | "land"; struck: boolean; shot?: Shot; pan?: number; near?: number }
+  | { type: "effect"; kind: EffectKind; spell?: "fireball"; element?: Element; phase: "start" | "land"; struck: boolean; shot?: Shot; pan?: number; near?: number }
   | { type: "prop"; kind: PropKind; passed: boolean; pan?: number; near?: number }
   | { type: "sound"; cue: SoundCue; near?: number; pan?: number }
   | { type: "room"; ambience?: string[] }
@@ -125,6 +127,8 @@ export interface BodyEvent {
   surface: Surface
 }
 export interface EffectHost {
+  // Exposed surfaces on scenery only. Worn and carried items never register.
+  flammables?: readonly THREE.Vector3[]
   propModels?: ReadonlyMap<PropKind, THREE.Object3D>
   // A cast member struck: a flash of colour on their card and a shake.
   hit(id: string, color: string, strength: number): void
@@ -308,6 +312,7 @@ export class Effects {
   // `shot`: what an arrow's flight carries instead, a stone from a sling or a thrown knife (stage.ts).
   async play(kind: EffectKind, from: EffectEnd, to: EffectEnd | undefined, element?: Element, shot?: Shot, signature?: SpellSignature): Promise<void> {
     if (this.disposed) return
+    if (signature?.motion === "fireball") return this.fireball(from, to ?? { at: from.at, floor: from.floor })
     const base = this.playBase(kind, from, to, element, shot, signature)
     if (from.weapon && to && kind !== "arrow") {
       const trace = weaponTrace(from.weapon, from, to)
@@ -1173,6 +1178,81 @@ export class Effects {
         for (const fn of disposers) fn()
       }
     )
+  }
+
+  // Keep the streak, detonation and falling embers on one cancellable clock.
+  private async fireball(from: EffectEnd, to: EffectEnd) {
+    const a = from.at.clone(), b = to.at.clone()
+    const floor = this.ground(to)
+    const flight = Math.min(.58, .18 + a.distanceTo(b) / 58)
+    const pal = paletteOf("fire")
+    const volume = createFireballVolume(this.tier)
+    const streak = createSpellRibbon(pal)
+    const bed = createGroundGlow("#ff5914", { radius: 2.4, fill: .35, band: .1, grain: .86, wobble: .68 })
+    bed.mesh.position.set(b.x, floor + .025, b.z)
+    const seeds: ParticleSeed[] = []
+    const trail = scaleCount(68, this.tier)
+    for (let i = 0; i < trail; i++) {
+      const u = i / trail
+      const p = a.clone().lerp(b, u)
+      if (i % 2 === 0) seeds.push({ x: p.x, y: p.y, z: p.z, birth: u * flight,
+        vx: rnd(.5), vy: rng(.4, 1.5), vz: rnd(.5), kind: 0, life: rng(.08, .19), size0: rng(.045, .105), size1: .012 })
+      seeds.push({ x: p.x, y: p.y, z: p.z, birth: u * flight, vx: rnd(.9), vy: rnd(1.15), vz: rnd(.9),
+        kind: 1, life: rng(.12, .41), size0: rng(.006, .021), size1: .002, spin: .05 })
+    }
+    for (let i = 0; i < scaleCount(340, this.tier); i++) {
+      const angle = rng(0, Math.PI * 2), y = rng(-.6, 1)
+      const speed = rng(5, 21), radial = speed * Math.sqrt(1 - y * y)
+      seeds.push({ x: b.x, y: b.y, z: b.z, birth: flight + rng(0, .18), vx: Math.cos(angle) * radial, vy: speed * y, vz: Math.sin(angle) * radial,
+        kind: 1, life: rng(.38, 1.84), size0: rng(.008, .034), size1: .004, spin: rng(.012, .044) })
+    }
+    const sparks = createParticleCloud(seeds, pal, { floorY: floor, gravity: 9.8, drag: 3.4, emissive: 3.6, useFireRamp: true })
+    const flames: ParticleSeed[] = []
+    for (const p of this.host.flammables ?? []) {
+      if (p.distanceToSquared(b) > FIREBALL_RADIUS ** 2) continue
+      const count = scaleCount(24, this.tier)
+      const ignition = flight + .08 + .24 * p.distanceTo(b) / FIREBALL_RADIUS
+      for (let i = 0; i < count; i++) {
+        flames.push({ x: p.x + rnd(.14), y: p.y + .06, z: p.z + rnd(.14),
+          birth: ignition + (1.46 - ignition + flight) * i / count, life: rng(.42, .58), kind: 0,
+          vx: rnd(.32), vy: rng(.85, 1.66), vz: rnd(.32), size0: rng(.21, .39), size1: .055 })
+      }
+    }
+    const burns = flames.length ? createParticleCloud(flames, pal, { useFireRamp: true, curl: .18 }) : null
+    if (burns) burns.mesh.name = "fireball:ignition"
+    const layers = [volume, streak, bed, sparks, ...(burns ? [burns] : [])]
+    const cue = (phase: "start" | "land", at: THREE.Vector3) => this.host.event?.({
+      type: "effect", kind: "burst", spell: "fireball", element: "fire", phase, struck: !!to.id, ...this.soundPosition(at),
+    })
+    cue("start", a)
+    let landed = false
+    await this.add(flight + 2.04, layers.map(l => l.mesh), (_, _dt, live) => {
+      const t = live.t, age = t - flight
+      const head = volume.mesh.position.lerpVectors(a, b, Math.min(1, t / flight))
+      volume.update(age)
+      streak.mesh.visible = age < .14
+      if (streak.mesh.visible) streak.set({
+        a, b, time: t, head: Math.min(1, t / flight), tail: Math.max(0, (t - .18) / flight),
+        wide0: .035, wide1: .134, power: 4.8 * (1 - Math.max(0, age) / .14), turbulence: 1.4, wave: .007,
+      })
+      sparks.update(t, { viewportH: this.viewportH })
+      burns?.update(t, { viewportH: this.viewportH })
+      bed.mesh.visible = age >= 0 && age < 1
+      if (age < 0) {
+        from.track?.(head)
+        this.lamp(live, head, "#ff9d42", 3.4)
+        return
+      }
+      if (!landed) {
+        landed = true
+        to.contact?.()
+        if (to.id) this.host.hit(to.id, pal.light, .85)
+        cue("land", b)
+        this.host.impact?.({ worldPos: b, duration: .63, shockwave: .63, heatHaze: .88, flash: .15, chroma: .003 })
+      }
+      if (bed.mesh.visible) bed.update({ time: age, strength: 1.35 * (1 - age) ** 2, front: groundSpread(age / .36) })
+      this.lamp(live, b, "#ff852b", 95 * Math.exp(-age * 4.6) + 4 * Math.exp(-age * 2))
+    }, () => layers.forEach(layer => layer.dispose()))
   }
 
   // Fire burst (adapted from The Lost Storm fire-look.ts + fire-burst.ts + ground-light.ts, MIT):

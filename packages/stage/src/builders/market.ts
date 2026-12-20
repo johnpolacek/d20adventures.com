@@ -564,16 +564,27 @@ export const standard = defineBuilder(
 // `solid` stops walks at the crate or barrel, as at a stack people fight round.
 export const crateProp = defineBuilder(z.object({ size: size(3).default(0.8), stack: z.boolean().default(false), solid: z.boolean().default(false) }).strict(), (ctx, p) => {
   crate(ctx.b, ctx.M, 0, 0, 0, p.size)
-  if (p.stack) crate(ctx.b, ctx.M, ctx.rand(-0.1, 0.1), p.size * 0.95, 0, p.size * ctx.rand(0.6, 0.8), ctx.rand(0, 1))
+  if (p.stack) {
+    const x = ctx.rand(-0.1, 0.1), top = p.size * ctx.rand(0.6, 0.8)
+    crate(ctx.b, ctx.M, x, p.size * 0.95, 0, top, ctx.rand(0, 1))
+    ctx.anchor("flammable", x, p.size * .95 + top, 0)
+  } else ctx.anchor("flammable", 0, p.size, 0)
   if (p.solid) ctx.footprint(0, 0, p.size / 2, p.size / 2, 0, p.stack ? p.size * 1.7 : p.size)
 })
 export const barrelProp = defineBuilder(z.object({ r: size(2).default(0.38), h: size(3).default(1), solid: z.boolean().default(false) }).strict(), (ctx, p) => {
+  ctx.anchor("flammable", 0, p.h, 0)
   barrel(ctx.b, ctx.M, 0, 0, 0, p.r, p.h)
   if (p.solid) ctx.circle(0, 0, p.r, p.h)
 })
-export const sackProp = defineBuilder(z.object({ size: size(3).default(0.6) }).strict(), (ctx, p) => sack(ctx.b, ctx.M, ctx.rand, 0, 0, 0, p.size))
+export const sackProp = defineBuilder(z.object({ size: size(3).default(0.6) }).strict(), (ctx, p) => {
+  sack(ctx.b, ctx.M, ctx.rand, 0, 0, 0, p.size)
+  ctx.anchor("flammable", 0, p.size * .86, 0)
+})
 export const potProp = defineBuilder(z.object({ size: size(3).default(0.5) }).strict(), (ctx, p) => pot(ctx.b, ctx.M, ctx.rand, 0, 0, 0, p.size))
-export const basketProp = defineBuilder(z.object({ size: size(3).default(0.5) }).strict(), (ctx, p) => basket(ctx.b, ctx.M, ctx.rand, 0, 0, 0, p.size))
+export const basketProp = defineBuilder(z.object({ size: size(3).default(0.5) }).strict(), (ctx, p) => {
+  basket(ctx.b, ctx.M, ctx.rand, 0, 0, 0, p.size)
+  ctx.anchor("flammable", 0, p.size * .52, 0)
+})
 export const lanternProp = defineBuilder(z.object({ height: num(0, 20).default(0), post: z.boolean().default(false) }).strict(), (ctx, p) => {
   if (p.post) beam(ctx.b, ctx.M.pole, [0, 0, 0], [0, p.height + 0.3, 0], 0.06, 5)
   lantern(ctx.b, ctx.M, 0, p.height, 0)
@@ -900,6 +911,7 @@ export const sheaf = defineBuilder(z.object({ size: size(3).default(1), pair: z.
   const { b, M, rand } = ctx
   // A sheaf of wheat: a tight core with loose stalks around it, bound at the waist and fanning out into ears of grain.
   const one = (x: number, zz: number, s: number) => {
+    ctx.anchor("flammable", x, s * .92, zz)
     lathe(
       b,
       M.straw,

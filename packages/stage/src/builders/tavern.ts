@@ -518,6 +518,7 @@ export const table = defineBuilder(
     })
     .strict(),
   (ctx, p) => {
+    ctx.anchor("flammable", 0, p.height, 0)
     const { b, M, rand } = ctx
     const F = new Frame(b, new THREE.Matrix4())
     const h = p.height
@@ -571,6 +572,7 @@ export const bench = defineBuilder(
     })
     .strict(),
   (ctx, p) => {
+    ctx.anchor("flammable", 0, p.height, 0)
     const F = new Frame(ctx.b, new THREE.Matrix4())
     const M = ctx.M
     const { length: l, height: h, depth: d } = p
@@ -680,6 +682,7 @@ function slattedSettle(F: Frame, M: M, l: number, h: number, d: number, H: numbe
 export const stool = defineBuilder(
   z.object({ height: size(1.2).default(0.46), radius: size(0.5).default(0.16) }).strict(),
   (ctx, p) => {
+    ctx.anchor("flammable", 0, p.height, 0)
     const F = new Frame(ctx.b, new THREE.Matrix4())
     const { height: h, radius: r } = p
     F.cyl(ctx.M.seat, 0, h - 0.04, 0, r, r, 0.04, 14)
@@ -695,6 +698,7 @@ export const stool = defineBuilder(
 export const chair = defineBuilder(
   z.object({ height: size(1.2).default(0.45), back: size(2).default(0.98) }).strict(),
   (ctx, p) => {
+    ctx.anchor("flammable", 0, p.height, 0)
     const F = new Frame(ctx.b, new THREE.Matrix4())
     const M = ctx.M
     const h = p.height

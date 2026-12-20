@@ -58,7 +58,8 @@ export const cellBars = defineBuilder(z.object({ fitted: z.boolean().default(fal
 })
 
 // A compressed mattress below the rushes keeps the iron invisible between strands.
-export const strawPallet = defineBuilder(z.object({ tied: z.boolean().default(false) }).strict(), ({ b, M, rand }, { tied }) => {
+export const strawPallet = defineBuilder(z.object({ tied: z.boolean().default(false) }).strict(), ({ b, M, rand, anchor }, { tied }) => {
+  anchor("flammable", 0, .22, 0)
   const roll = G("rushRoll", () => new THREE.SphereGeometry(1, 18, 10))
   box(b, M.sacking, 0, 0.072, 0, 1.01, 0.143, 1.97)
   for (let i = -5; i <= 5; i++)

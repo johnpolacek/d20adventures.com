@@ -45,6 +45,7 @@ export const cask = defineBuilder(
     const hoop = (rr: number) => G(`cask-hoop-${rr.toFixed(3)}`, () => new THREE.TorusGeometry(rr, 0.022, 4, 22))
     const head = G(`cask-head-${r}`, () => new THREE.CircleGeometry(r * 0.8, 18))
     const lay = (x: number, y: number) => {
+      ctx.anchor("flammable", x, y + r, 0)
       // Laid down: the lathe's axis turned from +y to +z, running from -L/2 to L/2.
       ctx.b.add(body, M.wood, M4(x, y, -L / 2, 0, 1, 1, 1, Math.PI / 2), { uv: "keep" })
       for (const t of [0.06, 0.22, 0.78, 0.94]) {
