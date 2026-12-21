@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Natural 20 Design Exploration · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;1,7..72,400&family=Rethink+Sans:wght@400;500;600;700&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+  /* Tokens from components/theme.css: the Stage and Game UI surface. */
+  :root {
+    --display: "Cinzel", Georgia, serif;
+    --serif: "Literata", Georgia, serif;
+    --sans: "Rethink Sans", system-ui, -apple-system, sans-serif;
+    --mono: "Syne Mono", ui-monospace, monospace;
+    --gold: #ffd88a;
+    --ok: #b7d38a;
+    --primary: #7067b7;
+    --primary-200: #a49ed1;
+    --ink: #ebe5d6;
+    --dim: #9d96b3;
+    --line: #2a2646;
+    --panel: #0c0a18;
+    --r: 3px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #000; color: var(--ink); font: 400 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  main { max-width: 1200px; margin: 0 auto; padding: 56px 28px 96px; }
+  .eyebrow { font: 600 11px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--primary-200); margin: 0 0 10px; }
+  h1 { font: 600 44px/1.1 var(--display); letter-spacing: -0.02em; margin: 0 0 14px; color: var(--gold); }
+  h2 { font: 600 26px/1.2 var(--display); margin: 0 0 10px; }
+  h3 { font: 600 11px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); margin: 18px 0 4px; }
+  p { margin: 0 0 12px; }
+  .lede { font: 400 18px/1.55 var(--serif); color: #d9d2c2; max-width: 46em; }
+  code { font: 13px var(--mono); color: var(--primary-200); }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin: 3px 0; }
+
+  table { width: 100%; border-collapse: collapse; margin: 26px 0 8px; font-size: 14px; }
+  th { text-align: left; font: 600 11px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px 12px; border-bottom: 1px solid #16132a; vertical-align: top; }
+  td:first-child { font-family: var(--display); color: var(--gold); white-space: nowrap; }
+  .plain { color: var(--dim); }
+
+  .opt { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: 36px; padding: 44px 0; border-top: 1px solid var(--line); align-items: start; }
+  @media (max-width: 980px) { .opt { grid-template-columns: 1fr; } }
+  .btns { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
+  button { font: 600 13px var(--sans); letter-spacing: 0.06em; border-radius: var(--r); padding: 9px 18px; cursor: pointer; color: #fff; background: #1d4ed8; border: 1px solid #3b82f6; border-bottom-color: #172554; }
+  button:hover { background: #2563eb; }
+  button.quiet { background: transparent; border-color: var(--line); color: var(--dim); }
+  button.quiet:hover { color: var(--ink); border-color: #4a4474; }
+  .hint { font-size: 12px; color: var(--dim); }
+  .size { color: var(--gold); }
+
+  /* The mock stage, drawn at 640 by 360 and scaled to fit. */
+  .stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r); border: 1px solid var(--line); background: #000; }
+  .inner { position: absolute; left: 0; top: 0; width: 640px; height: 360px; transform-origin: 0 0; transform: scale(var(--k, 1)); }
+  .world { position: absolute; inset: 0; transform-origin: 250px 180px; }
+  .set { position: absolute; inset: 0; width: 640px; height: 360px; }
+  .glyph { opacity: 0.35; transition: opacity 0.6s; transform-origin: 350px 150px; animation: turn 40s linear infinite; }
+  .verdict .glyph { opacity: 1; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  .fig { position: absolute; bottom: 106px; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .fig svg { display: block; }
+  .lyra { left: 215px; }
+  .poppen { left: 128px; }
+  .reinhard { left: 440px; }
+  .turned .reinhard { transform: scaleX(-1); }
+  .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.7) 100%); pointer-events: none; }
+  .dimmer { position: absolute; inset: 0; background: radial-gradient(ellipse 120px 180px at 250px 175px, transparent 30%, rgba(3, 2, 10, 0.86) 100%); opacity: 0; transition: opacity 0.5s; }
+  .warm { position: absolute; inset: 0; background: radial-gradient(ellipse 110px 170px at 250px 165px, rgba(255, 216, 138, 0.36), transparent 72%); mix-blend-mode: screen; opacity: 0; transition: opacity 0.5s; }
+  .lit .dimmer, .lit .warm { opacity: 1; }
+  .mote { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px var(--gold); opacity: 0; }
+
+  .order { position: absolute; left: 14px; top: 14px; display: flex; gap: 6px; }
+  .chip { position: relative; width: 34px; height: 34px; border-radius: var(--r); background: #15122b; border: 1px solid #332e58; display: grid; place-items: center; font: 600 14px var(--display); color: var(--primary-200); }
+  .chip.on { border-color: var(--gold); color: var(--gold); }
+  .pip { position: absolute; right: -5px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3cf, #d8a64c 60%, #8a6220); box-shadow: 0 0 8px #ffd88a99; opacity: 0; transform: scale(0.2); transition: opacity 0.2s, transform 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
+  .inspired .pip { opacity: 1; transform: none; }
+  .jbtn { position: absolute; right: 14px; bottom: 14px; padding: 7px 12px; border-radius: var(--r); background: rgba(9, 8, 18, 0.88); border: 1px solid #2b2748; font: 600 10px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+  .badge { position: absolute; right: -6px; top: -7px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--gold); color: #2a1a05; font: 700 10px/16px var(--sans); letter-spacing: 0; text-align: center; opacity: 0; transform: scale(0.2); transition: opacity 0.2s, transform 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
+  .kept .badge { opacity: 1; transform: none; }
+
+  .card { position: absolute; left: 190px; bottom: 12px; width: 260px; height: 84px; display: flex; gap: 12px; align-items: center; padding: 10px 12px; background: rgba(9, 8, 18, 0.9); border: 1px solid #2b2748; border-radius: var(--r); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+  .die-wrap { position: relative; width: 60px; height: 60px; flex: none; }
+  .die { position: absolute; inset: 0; width: 60px; height: 60px; }
+  .d-body { fill: #3327a6; transition: fill 0.25s; }
+  .d-face { fill: #5d52ee; transition: fill 0.25s; }
+  .d-line { stroke: rgba(199, 210, 254, 0.5); stroke-width: 1; fill: none; transition: stroke 0.25s; }
+  .d-num { font: 700 17px Georgia, serif; fill: #fef3c7; transition: fill 0.25s; }
+  .gold .d-body { fill: #b98a34; }
+  .gold .d-face { fill: #f4cd7c; }
+  .gold .d-line { stroke: rgba(255, 244, 214, 0.75); }
+  .gold .d-num { fill: #3a220c; }
+  .rays { position: absolute; inset: -24px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, #ffd88a40 0deg 5deg, transparent 5deg 18deg); -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%); mask-image: radial-gradient(circle, #000 30%, transparent 70%); opacity: 0; }
+  .ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--gold); opacity: 0; }
+  .flash { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, #fff7dc, #ffd88acc 45%, transparent); opacity: 0; }
+  .head { font: 600 10px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+  .sum { font: 15px var(--mono); color: #cfc8e6; margin-top: 3px; white-space: nowrap; }
+  .sum b { font-weight: 400; color: #fff; }
+  .vline { display: flex; gap: 8px; align-items: baseline; margin-top: 1px; opacity: 0; transform: translateY(-7px); transition: opacity 0.25s, transform 0.3s; white-space: nowrap; }
+  .verdict .vline { opacity: 1; transform: none; }
+  .word { font: 700 17px var(--display); letter-spacing: 0.06em; color: var(--ok); }
+  .gold .word { color: var(--gold); }
+  .margin { font: 600 10px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+  .extra { position: absolute; left: 0; right: 0; top: -24px; text-align: center; font: 600 10px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); opacity: 0; transition: opacity 0.4s; }
+  .gained .extra { opacity: 1; }
+
+  .band { position: absolute; left: 0; right: 0; top: 96px; height: 96px; display: grid; place-content: center; text-align: center; background: linear-gradient(transparent, rgba(8, 6, 18, 0.94) 18%, rgba(8, 6, 18, 0.94) 82%, transparent); visibility: hidden; }
+  .band::before, .band::after { content: ""; position: absolute; left: 12%; right: 12%; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  .band::before { top: 17px; }
+  .band::after { bottom: 17px; }
+  .band b { font: 700 32px/1 var(--display); letter-spacing: 0.06em; color: var(--gold); display: block; text-shadow: 0 0 24px #ffd88a55; }
+  .band i { font: 600 10px var(--sans); font-style: normal; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink); display: block; margin-top: 8px; }
+
+  .say { position: absolute; left: 24px; top: 92px; width: 164px; padding: 7px 10px; background: rgba(9, 8, 18, 0.92); border: 1px solid #2b2748; border-radius: var(--r); font: italic 12px/1.35 var(--serif); color: var(--ink); opacity: 0; transform: translateY(6px); transition: opacity 0.3s, transform 0.3s; }
+  .say u { display: block; text-decoration: none; font: 600 10px var(--sans); font-style: normal; letter-spacing: 0.16em; text-transform: uppercase; color: var(--primary-200); margin-bottom: 2px; }
+  .spoke .say { opacity: 1; transform: none; }
+  .toast { position: absolute; right: 14px; top: 14px; padding: 8px 12px; background: rgba(9, 8, 18, 0.92); border: 1px solid #5a4a22; border-radius: var(--r); font: 600 12px var(--sans); color: var(--gold); transform: translateX(130%); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .toast small { display: block; font: 600 10px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+  .told .toast { transform: none; }
+
+  .token { position: absolute; left: 225px; top: 299px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3cf, #d8a64c 60%, #8a6220); box-shadow: 0 0 12px #ffd88acc; opacity: 0; }
+  .frame { position: absolute; inset: 12px; border: 1px solid var(--gold); border-radius: var(--r); opacity: 0; }
+  .plate { position: absolute; left: 272px; top: 120px; width: 96px; height: 54px; border: 1px solid var(--gold); border-radius: var(--r); background: radial-gradient(ellipse 30% 70% at 40% 55%, #ffd88a66, transparent), linear-gradient(#0c0a22, #1b1640); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7); opacity: 0; }
+  .jpanel { position: absolute; right: 0; top: 0; bottom: 0; width: 214px; padding: 16px 14px; background: #08070f; border-left: 1px solid #2b2748; transform: translateX(102%); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .open .jpanel { transform: none; }
+  .jpanel h4 { font: 600 16px var(--display); color: var(--gold); margin: 0 0 2px; }
+  .jpanel small { font: 600 10px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+  .deed { margin-top: 12px; padding-top: 12px; border-top: 1px solid #221e3c; }
+  .deed .still { height: 96px; border: 1px solid #5a4a22; border-radius: var(--r); background: radial-gradient(ellipse 22% 60% at 40% 55%, #ffd88a66, transparent), linear-gradient(#0c0a22, #1b1640); margin-bottom: 8px; }
+  .deed b { font: 600 13px var(--display); color: var(--ink); display: block; }
+  .deed span { font: 12px/1.4 var(--sans); color: var(--dim); display: block; }
+  .amb { position: absolute; right: 14px; top: 14px; padding: 7px 10px; background: rgba(9, 8, 18, 0.88); border: 1px solid #2b2748; border-radius: var(--r); font: 600 10px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); display: none; }
+  [data-opt="g"] .amb { display: block; }
+  .amb i { display: block; width: 96px; height: 4px; margin-top: 5px; background: var(--primary); transform-origin: 0 50%; transition: transform 0.18s ease-out; }
+  .hush .amb i { transform: scaleX(0.2); }
+  .back .amb i { transition-duration: 0.8s; }
+
+  .close { padding: 44px 0 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+  @media (max-width: 980px) { .close { grid-template-columns: 1fr; } }
+  .pick { border: 1px solid #5a4a22; border-radius: var(--r); padding: 20px 22px; background: #0b0905; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Design Exploration · 15 December 2026</p>
+  <h1>The Natural 20</h1>
+  <p class="lede">A 20 is the one roll every player waits for. Today the game marks it on an attack and almost nowhere else. Here are seven ways to make it land, from a change to one card to a change in the rules. They stack. Each mock-up plays the same roll: Lyra, an Arcana check, a 20.</p>
+
+  <table>
+    <thead><tr><th>Today</th><th>On the Card</th><th>On the Stage</th><th>Sound</th></tr></thead>
+    <tbody>
+      <tr><td>Attack, 20</td><td>Critical Hit. Gold die, rays, flash, ring, a glint across the words.</td><td>Low angle and a hard push. The target reels.</td><td>Two soft thuds.</td></tr>
+      <tr><td>Check or Save, 20</td><td class="plain">A plain Success. The die stays indigo.</td><td>A low cut with a small punch.</td><td class="plain">One thud, as any success.</td></tr>
+      <tr><td>Death Save, 20</td><td>“Natural 20 · Up at 1 Hit Point”. The die stays indigo.</td><td>The “back from the brink” cut.</td><td class="plain">One thud.</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Nothing is kept afterward, and nothing changes in play beyond the SRD’s Critical Hit and the Death Save rule.</p>
+
+  <div id="opts"></div>
+
+  <section class="close">
+    <div class="pick">
+      <p class="eyebrow">Recommended</p>
+      <h2>B, Built on A</h2>
+      <p>A is the base. It is small, and it fixes a real gap: a 20 on a check looks like any other success.</p>
+      <p>B is the one only this game can do. The moment leaves the card and happens to the hero, in the world. G is a cheap third step, done with the sound the other moments still need.</p>
+      <p>E is the only one that changes play. It is a rules question, so decide it on its own.</p>
+    </div>
+    <div>
+      <p class="eyebrow">Open Questions</p>
+      <h3>Does a 20 Always Succeed?</h3>
+      <p>The SRD says no for checks and saves. BG3 says yes. Today the engine follows the SRD, so a 20 can fail a DC 30. Gold on a failure would read wrong.</p>
+      <h3>Whose 20s?</h3>
+      <p>The player’s own heroes, or companions and foes too. A foe’s 20 against you is dread, not joy, and wants its own look.</p>
+      <h3>How Often?</h3>
+      <p>One d20 in 20, and nearly one in 10 with Advantage. Anything past two seconds will tire. Every option here runs at the quick pace after the first in a fight, and a tap skips it.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+const OPTS = [
+  { id: "a", size: "Small", title: "Gold on Every 20",
+    lede: "Any natural 20 gets the Critical Hit look on the roll card.",
+    does: ["The die turns gold, with rays, a flash and a ring.", "“Natural 20” reads beside the verdict.", "The verdict cue plays twice, as a Critical Hit’s does."],
+    why: "A 20 on a check is the gap in the table above. BG3 marks every 20, and so does every table.",
+    watch: "Under the SRD a 20 can still fail a check. Either gold only when it succeeds, or take BG3’s rule.",
+    built: ["packages/ui/src/stage/roll-view.ts", "roll-result.tsx"] },
+  { id: "b", size: "Medium", title: "The Stage Takes the Light",
+    lede: "The moment leaves the card and happens in the world.",
+    does: ["The set dims and one warm light finds the hero.", "Motes rise, the camera pushes in, time slows for a beat, then lets go.", "On a Critical Hit, the slow beat is the blow landing."],
+    why: "The card already does a lot. The 3D stage is what sets this game apart, and it barely knows about the 20.",
+    watch: "A new light and particles need a frame rate check on the stage. Hold it under two seconds.",
+    built: ["packages/stage/src/director.ts", "packages/stage/src/stage.ts"] },
+  { id: "c", size: "Medium", title: "The Title Card",
+    lede: "A brass band crosses the stage and names the moment.",
+    does: ["“Natural 20”, with who rolled and what for.", "The same family as the Initiative Reveal and Level Gained.", "A tap skips it."],
+    why: "Unmissable. It reads well in a recording or a stream.",
+    watch: "It covers the stage just as the stage is at its best. Of all seven it will tire soonest.",
+    built: ["packages/ui/src/stage (a new moment)", "apps/desktop/src/stage-play.tsx"] },
+  { id: "d", size: "Large", title: "The Table Reacts",
+    lede: "At a real table the 20 is a moment because of the people.",
+    does: ["The hero’s portrait flares in the turn order.", "A companion says a line in their own voice. Others turn to look.", "The narrator is told the die was a 20 and writes the flourish.", "In a hosted game, every player sees it."],
+    why: "It makes the party feel alive, and it gives the 20 a witness.",
+    watch: "Lines repeat fast. Authored lines need many per companion. Written by the GM, they cost a prompt change and probe runs.",
+    built: ["packages/ui/src/stage/turn-order.tsx", "packages/ui/src/sound/voices.ts", "packages/gm-core/src/services"] },
+  { id: "e", size: "Medium", title: "Heroic Inspiration",
+    lede: "The luck comes back around. A 20 gives the roller Heroic Inspiration.",
+    does: ["A gold token leaves the die and lands on their portrait.", "They hold one at most, as the rules say.", "They spend it later to roll a die again. The engine already does this part."],
+    why: "The only option that changes play. A 20 on a small check now matters an hour later.",
+    watch: "It is not in SRD 5.2.1. It was a 2022 playtest rule that was dropped, so it is a house rule. With Advantage it comes often.",
+    built: ["packages/gm-core/src/sheet/heroic-inspiration.ts", "adventure-roll-result-service.ts"] },
+  { id: "f", size: "Medium", title: "The Keepsake",
+    lede: "The other six are over in two seconds. This one lasts.",
+    does: ["The stage takes a still as the die lands.", "It goes in the Journal under Deeds, with the roll and the place.", "The adventure’s end shows them all, ready to share."],
+    why: "No interruption at all. It gives players a reason to remember the session, and something to post.",
+    watch: "The Journal shows only authored lines today, so Deeds is a new kind of page. Stills need somewhere to live.",
+    built: ["packages/gm-core/src/story/journal-book.ts", "packages/ui/src/stage/journal.tsx"] },
+  { id: "g", size: "Small", title: "The Hush",
+    lede: "Quiet reads as weight. Press Play to hear it, then Today to compare.",
+    does: ["Ambience and music dip for a second as the die lands.", "The two thuds fall in the quiet, with a low bloom under them.", "No chime, no ding."],
+    why: "It fits the sound rule: soft, low and short. It also costs almost nothing.",
+    watch: "This is a sketch in Web Audio. It needs ears on the real ambience. The three built moments have no sound yet, so do them together.",
+    built: ["packages/ui/src/sound/dice.ts", "packages/ui/src/sound/engine.ts"] },
+]
+
+const SET = `<svg class="set" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06051a"/><stop offset=".68" stop-color="#17133a"/><stop offset="1" stop-color="#090716"/></linearGradient>
+    <radialGradient id="floor" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#2a2458"/><stop offset="1" stop-color="#0b0919" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#sky)"/>
+  ${[40, 170, 300, 430, 560].map((x) => `<path d="M${x - 46} 256V122a46 46 0 0 1 92 0v134z" fill="#0a0820" stroke="#27225080" />`).join("")}
+  <ellipse cx="320" cy="296" rx="430" ry="78" fill="url(#floor)"/>
+  <g class="glyph" fill="none" stroke="#a49ed1">
+    <circle cx="350" cy="150" r="30" stroke-width="1.2"/>
+    <circle cx="350" cy="150" r="22" stroke-width=".8" stroke-dasharray="3 5"/>
+    <path d="M350 128v44M331 139l38 22M331 161l38-22" stroke-width=".8"/>
+  </g>
+</svg>`
+const LYRA = `<svg width="70" height="160" viewBox="0 0 70 160"><ellipse cx="33" cy="155" rx="24" ry="4" fill="#000" opacity=".55"/><path d="M58 20l2 132" stroke="#4a4284" stroke-width="2.5" stroke-linecap="round"/><circle cx="58" cy="16" r="4.5" fill="#a49ed1"/><path d="M32 36c12 0 17 14 19 36l5 80H8l5-80c2-22 7-36 19-36z" fill="#3a3170" stroke="#6f66b0" stroke-opacity=".5"/><circle cx="32" cy="22" r="11" fill="#c9b8a4"/><path d="M21 22c-2-14 6-19 12-19s13 5 11 19l-4-9H26z" fill="#d9d2ee"/></svg>`
+const POPPEN = `<svg width="60" height="106" viewBox="0 0 60 106"><ellipse cx="30" cy="101" rx="20" ry="4" fill="#000" opacity=".55"/><path d="M30 38c13 0 18 10 19 26l2 36H9l2-36c1-16 6-26 19-26z" fill="#5a4630" stroke="#9a7b52" stroke-opacity=".5"/><circle cx="30" cy="24" r="13" fill="#c9a98a"/><path d="M17 22c0-12 8-16 13-16s13 4 13 16c-4-6-9-8-13-8s-9 2-13 8z" fill="#5b3a22"/></svg>`
+const REINHARD = `<svg width="86" height="170" viewBox="0 0 86 170"><ellipse cx="42" cy="165" rx="30" ry="4.5" fill="#000" opacity=".55"/><path d="M66 12L30 78" stroke="#8c97a3" stroke-width="3" stroke-linecap="round"/><path d="M58 18l12 7" stroke="#8c97a3" stroke-width="3" stroke-linecap="round"/><path d="M42 40c20 0 28 12 29 36l3 86H10l3-86c1-24 9-36 29-36z" fill="#33414d" stroke="#7f93a6" stroke-opacity=".5"/><circle cx="42" cy="26" r="12" fill="#b99a80"/><path d="M30 24c0-10 6-14 12-14s12 4 12 14l-6-5H36z" fill="#2a2018"/></svg>`
+const DIE = `<svg class="die" viewBox="0 0 64 64"><polygon class="d-body" points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5"/><polygon class="d-face" points="32,14 49,43 15,43"/><path class="d-line" d="M32 3v11M57 17.5L49 43M7 17.5L15 43M32 61L15 43M32 61l17-18M57 46.5L49 43M7 46.5l8-3.500M7 17.5L32 14M57 17.5L32 14M32 14l17 29H15z"/><text class="d-num" x="32" y="38.500" text-anchor="middle">20</text></svg>`
+
+const STAGE = `<div class="inner">
+  <div class="world">${SET}<div class="fig reinhard">${REINHARD}</div><div class="fig poppen">${POPPEN}</div><div class="fig lyra">${LYRA}</div></div>
+  <div class="vignette"></div><div class="dimmer"></div><div class="warm"></div><div class="motes"></div>
+  <div class="frame"></div><div class="plate"></div>
+  <div class="order"><div class="chip on" data-p="chip">L<span class="pip"></span></div><div class="chip">P</div><div class="chip">R</div></div>
+  <div class="say"><u>Poppen</u>“Ha! Tell me you all saw that.”</div>
+  <div class="toast">Lyra Rolled a Natural 20<small>Arcana Check</small></div>
+  <div class="amb">Ambience<i></i></div>
+  <div class="band"><b>Natural 20</b><i>Lyra · Arcana</i></div>
+  <div class="jbtn">Journal<span class="badge">1</span></div>
+  <div class="card">
+    <div class="extra">Lyra Gains Heroic Inspiration</div>
+    <div class="die-wrap"><span class="rays"></span><span class="flash"></span><span class="ring"></span>${DIE}</div>
+    <div><div class="head">Arcana Check · DC 15</div><div class="sum"><b data-p="nat">?</b> + 5 = <b data-p="tot">?</b></div><div class="vline"><span class="word">Success</span><span class="margin">By 10</span></div></div>
+  </div>
+  <div class="token"></div>
+  <div class="jpanel"><h4>Deeds</h4><small>The Sunken Archive</small><div class="deed"><div class="still"></div><b>Natural 20</b><span>Lyra · Arcana Check<br>25 against DC 15</span></div></div>
+</div>`
+
+// One stage: its parts, and a run number so a new play calls off the last.
+function make(el) {
+  el.innerHTML = STAGE
+  const q = (s) => el.querySelector(s)
+  const s = { el, run: 0, world: q(".world"), die: q(".die"), num: q(".d-num"), nat: q("[data-p=nat]"), tot: q("[data-p=tot]"), margin: q(".margin"), rays: q(".rays"), ring: q(".ring"), flash: q(".flash"), word: q(".word"), band: q(".band"), token: q(".token"), frame: q(".frame"), plate: q(".plate"), chip: q("[data-p=chip]"), poppen: q(".poppen"), motes: [] }
+  for (let i = 0; i < 26; i++) {
+    const m = document.createElement("span")
+    m.className = "mote"
+    q(".motes").append(m)
+    s.motes.push(m)
+  }
+  new ResizeObserver(() => el.style.setProperty("--k", el.clientWidth / 640)).observe(el)
+  return s
+}
+const wait = (s, ms) => new Promise((done) => { const r = s.run; setTimeout(() => s.run === r && done(), ms) })
+
+// The roll every option shares: the die tumbles, lands on 20, the sum counts and the verdict falls.
+async function roll(s, gold, sound) {
+  s.run++
+  const r = s.run
+  s.el.getAnimations({ subtree: true }).forEach((a) => a.animationName !== "turn" && a.cancel())
+  s.el.className = "stage"
+  s.nat.textContent = s.tot.textContent = "?"
+  s.margin.textContent = "By 10"
+  s.die.animate([{ transform: "rotate(-600deg) scale(.84)" }, { transform: "rotate(0) scale(1)" }], { duration: 900, easing: "cubic-bezier(.16,.8,.24,1)" })
+  const t0 = performance.now()
+  const tick = () => {
+    if (s.run !== r || performance.now() - t0 > 820) return
+    s.num.textContent = 1 + Math.floor(Math.random() * 19)
+    setTimeout(tick, 70)
+  }
+  tick()
+  sound?.start()
+  await wait(s, 900)
+  s.num.textContent = s.nat.textContent = "20"
+  if (gold) s.el.classList.add("gold")
+  // The camera's "natural 20" take is there today: a cut with a small punch.
+  s.world.animate([{ transform: "scale(1.045)" }, { transform: "scale(1)" }], { duration: 520, easing: "ease-out" })
+  sound?.land()
+  await wait(s, 380)
+  s.tot.textContent = "25"
+  await wait(s, 320)
+  s.el.classList.add("verdict")
+}
+// The Critical Hit look, as roll-result.tsx plays it.
+function shine(s) {
+  s.margin.textContent = "Natural 20"
+  s.rays.animate([{ opacity: 0, transform: "rotate(0)" }, { opacity: 1, transform: "rotate(34deg)", offset: 0.28 }, { opacity: 1, transform: "rotate(90deg)" }], { duration: 5000, easing: "cubic-bezier(.2,.6,.3,1)", fill: "forwards" })
+  s.flash.animate([{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "scale(1.15)", offset: 0.11 }, { opacity: 0, transform: "scale(1.6)" }], { duration: 840, easing: "ease-out" })
+  s.ring.animate([{ opacity: 0.9, transform: "scale(.7)" }, { opacity: 0, transform: "scale(2.2)" }], { duration: 700, easing: "ease-out" })
+  s.die.animate([{ transform: "none" }, { transform: "translateY(-7px) scale(1.12)", offset: 0.25 }, { transform: "none" }], { duration: 420, easing: "ease-out" })
+  s.word.animate([{ filter: "brightness(1)" }, { filter: "brightness(2.1)", offset: 0.4 }, { filter: "brightness(1)" }], { duration: 700, delay: 250 })
+}
+const golden = async (s, sound) => { await roll(s, true, sound); shine(s) }
+
+const PLAY = {
+  a: (s) => golden(s),
+  async b(s) {
+    await golden(s)
+    s.el.classList.add("lit")
+    s.world.animate([{ transform: "scale(1)" }, { transform: "scale(1.1)" }], { duration: 2400, easing: "cubic-bezier(.1,.7,.2,1)", fill: "forwards" })
+    for (const m of s.motes) {
+      const x = 250 + (Math.random() - 0.5) * 110
+      const drift = (Math.random() - 0.5) * 30
+      m.animate([{ opacity: 0, transform: `translate(${x}px, ${250 - Math.random() * 30}px)` }, { opacity: 0.9, offset: 0.3 }, { opacity: 0, transform: `translate(${x + drift}px, ${70 + Math.random() * 90}px)` }], { duration: 1500 + Math.random() * 1100, delay: Math.random() * 800, easing: "ease-out" })
+    }
+    await wait(s, 2400)
+    s.el.classList.remove("lit")
+    s.world.animate([{ transform: "scale(1.1)" }, { transform: "scale(1)" }], { duration: 700, easing: "ease-in-out", fill: "forwards" })
+  },
+  async c(s) {
+    await golden(s)
+    await wait(s, 150)
+    s.band.animate([{ visibility: "visible", clipPath: "inset(0 50% 0 50%)", opacity: 1 }, { visibility: "visible", clipPath: "inset(0 0 0 0)", opacity: 1, offset: 0.16 }, { visibility: "visible", clipPath: "inset(0 0 0 0)", opacity: 1, offset: 0.86 }, { visibility: "visible", clipPath: "inset(0 0 0 0)", opacity: 0 }], { duration: 2300, easing: "ease-out" })
+    s.band.firstChild.animate([{ letterSpacing: ".34em", opacity: 0 }, { letterSpacing: ".06em", opacity: 1 }], { duration: 620, delay: 120, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" })
+  },
+  async d(s) {
+    await golden(s)
+    s.chip.animate([{ boxShadow: "0 0 0 0 #ffd88a00", transform: "scale(1)" }, { boxShadow: "0 0 18px 4px #ffd88acc", transform: "scale(1.18)", offset: 0.3 }, { boxShadow: "0 0 0 0 #ffd88a00", transform: "scale(1)" }], { duration: 900, easing: "ease-out" })
+    await wait(s, 250)
+    s.el.classList.add("turned")
+    await wait(s, 250)
+    s.poppen.animate([{ transform: "none" }, { transform: "translateY(-10px)" }, { transform: "none" }, { transform: "translateY(-6px)" }, { transform: "none" }], { duration: 620, easing: "ease-out" })
+    s.el.classList.add("spoke")
+    await wait(s, 400)
+    s.el.classList.add("told")
+    await wait(s, 3200)
+    s.el.classList.remove("spoke", "told")
+  },
+  async e(s) {
+    await golden(s)
+    await wait(s, 500)
+    s.token.animate([{ opacity: 0, transform: "translate(0,0) scale(.4)" }, { opacity: 1, transform: "translate(-50px,-160px) scale(1.25)", offset: 0.45 }, { opacity: 1, transform: "translate(-201px,-275px) scale(.75)" }], { duration: 950, easing: "cubic-bezier(.4,0,.3,1)" })
+    await wait(s, 930)
+    s.el.classList.add("inspired", "gained")
+    s.chip.animate([{ boxShadow: "0 0 18px 4px #ffd88acc" }, { boxShadow: "0 0 0 0 #ffd88a00" }], { duration: 800, easing: "ease-out" })
+  },
+  async f(s) {
+    await golden(s)
+    s.frame.animate([{ opacity: 0, transform: "scale(1.03)" }, { opacity: 1, transform: "scale(1)", offset: 0.3 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 900, easing: "ease-out" })
+    await wait(s, 700)
+    s.plate.animate([{ opacity: 0, transform: "scale(1.6)" }, { opacity: 1, transform: "scale(1)", offset: 0.25 }, { opacity: 1, transform: "scale(1)", offset: 0.55 }, { opacity: 0.9, transform: "translate(271px,185px) scale(.2)" }], { duration: 1300, easing: "cubic-bezier(.4,0,.2,1)" })
+    await wait(s, 1250)
+    s.el.classList.add("kept")
+    await wait(s, 500)
+    s.el.classList.add("open")
+    await wait(s, 3200)
+    s.el.classList.remove("open")
+  },
+  async g(s, heard) {
+    await golden(s, heard ? sound(true, s) : hushOnly(s))
+  },
+}
+const today = (s, id, heard) => roll(s, false, id === "g" && heard ? sound(false, s) : undefined)
+
+// The Hush, in Web Audio. The thud is the verdict cue from packages/ui/src/sound/dice.ts.
+let ac
+function sound(hush, s) {
+  ac ??= new (window.AudioContext || window.webkitAudioContext)()
+  const c = ac
+  c.resume()
+  const buffer = c.createBuffer(1, c.sampleRate * 2, c.sampleRate)
+  const data = buffer.getChannelData(0)
+  let last = 0
+  for (let i = 0; i < data.length; i++) data[i] = last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04 * 1 // a brown-ish room tone
+  const env = (t, peak, decay, attack = 0.006) => {
+    const g = c.createGain()
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(peak, t + attack)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay)
+    g.connect(c.destination)
+    return g
+  }
+  const hiss = (t, cutoff, g, length) => {
+    const src = c.createBufferSource()
+    src.buffer = buffer
+    const low = c.createBiquadFilter()
+    low.type = "lowpass"
+    low.frequency.value = cutoff
+    src.connect(low).connect(g)
+    src.start(t, Math.random(), length)
+  }
+  const thud = (t, peak, from = 150) => {
+    const o = c.createOscillator()
+    o.frequency.setValueAtTime(from, t)
+    o.frequency.exponentialRampToValueAtTime(from * 0.45, t + 0.14)
+    o.connect(env(t, peak, 0.16))
+    o.start(t)
+    o.stop(t + 0.24)
+    hiss(t, 420, env(t, peak * 4, 0.07, 0.004), 0.12)
+  }
+  let room
+  return {
+    start() {
+      const t = c.currentTime
+      room = c.createGain()
+      room.gain.setValueAtTime(0.0001, t)
+      room.gain.exponentialRampToValueAtTime(0.9, t + 0.4)
+      room.gain.setValueAtTime(0.9, t + 4.6)
+      room.gain.exponentialRampToValueAtTime(0.0001, t + 5.4)
+      room.connect(c.destination)
+      const src = c.createBufferSource()
+      src.buffer = buffer
+      src.loop = true
+      const low = c.createBiquadFilter()
+      low.type = "lowpass"
+      low.frequency.value = 700
+      src.connect(low).connect(room)
+      src.start(t)
+      src.stop(t + 5.5)
+    },
+    land() {
+      const t = c.currentTime + 0.02
+      if (!hush) return thud(t, 0.3)
+      hushOnly(s).land()
+      room.gain.cancelScheduledValues(t)
+      room.gain.setTargetAtTime(0.14, t, 0.05)
+      room.gain.setTargetAtTime(0.9, t + 1.3, 0.3)
+      room.gain.setTargetAtTime(0.0001, t + 3.6, 0.25)
+      thud(t + 0.12, 0.34)
+      thud(t + 0.25, 0.26, 190)
+      // The bloom: a low breath with almost no pitch, rising after the thuds and gone inside a second.
+      const o = c.createOscillator()
+      o.frequency.setValueAtTime(96, t + 0.12)
+      o.frequency.exponentialRampToValueAtTime(78, t + 1.1)
+      o.connect(env(t + 0.12, 0.2, 0.85, 0.3))
+      o.start(t + 0.12)
+      o.stop(t + 1.4)
+      hiss(t + 0.12, 240, env(t + 0.12, 0.9, 0.8, 0.32), 1.3)
+    },
+  }
+}
+// The meter alone, for when the page plays itself with no sound.
+const hushOnly = (s) => ({
+  start() {},
+  land() {
+    s.el.classList.add("hush")
+    setTimeout(() => s.el.classList.replace("hush", "back"), 1300)
+  },
+})
+
+const host = document.getElementById("opts")
+for (const o of OPTS) {
+  const sec = document.createElement("section")
+  sec.className = "opt"
+  sec.id = o.id
+  sec.innerHTML = `<div><div class="stage" data-opt="${o.id}"></div><div class="btns"><button data-do="play">Play</button><button class="quiet" data-do="today">Today</button>${o.id === "g" ? `<span class="hint">Sound on.</span>` : ""}</div></div>
+    <div><p class="eyebrow">Option ${o.id.toUpperCase()} · <span class="size">${o.size}</span></p><h2>${o.title}</h2><p class="lede">${o.lede}</p><ul>${o.does.map((d) => `<li>${d}</li>`).join("")}</ul>
+    <h3>Why</h3><p>${o.why}</p><h3>Watch Out</h3><p>${o.watch}</p><h3>Built In</h3><p>${o.built.map((b) => `<code>${b}</code>`).join("<br>")}</p></div>`
+  host.append(sec)
+  const s = make(sec.querySelector(".stage"))
+  sec.querySelector("[data-do=play]").onclick = () => PLAY[o.id](s, true)
+  sec.querySelector("[data-do=today]").onclick = () => today(s, o.id, true)
+  // Each plays once, silently, as it scrolls into view.
+  const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen.disconnect(); PLAY[o.id](s, false) } }, { threshold: 0.6 })
+  seen.observe(s.el)
+  window.n20 ??= {}
+  window.n20[o.id] = { play: () => PLAY[o.id](s, false), today: () => today(s, o.id, false) }
+}
+</script>
+</body>
+</html>

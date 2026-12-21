@@ -1,0 +1,189 @@
+/* /designs: the gallery of design explorations, on Ledger's tokens (packages/ui/src/ledger/ledger.css). Classes begin `ds-`. */
+
+/* Wider than a reading column, since the page is pictures beside words. The intro keeps the reading measure. */
+.ds-main {
+  max-width: 1040px;
+  padding-bottom: 72px;
+}
+.ds-intro {
+  max-width: var(--up-col);
+  margin-bottom: 24px;
+}
+
+/* The explorations by name, each a jump down the page. */
+.ds-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding-bottom: 28px;
+  font-family: var(--up-ui);
+  font-size: 14px;
+}
+.ds-jump a {
+  color: var(--up-accent);
+  text-decoration: underline;
+  text-decoration-color: var(--up-accent-line);
+  text-underline-offset: 3px;
+  transition: color var(--up-hover);
+}
+
+.ds-item {
+  padding: 36px 0 40px;
+  border-top: 1px solid var(--up-line);
+  font-family: var(--up-ui);
+  scroll-margin-top: 88px;
+}
+
+/* The picture beside the words on a wide window, over them on a narrow one. */
+.ds-lead {
+  display: grid;
+  gap: 20px 32px;
+}
+@media (min-width: 820px) {
+  .ds-lead {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
+    align-items: start;
+  }
+}
+.ds-shot {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--up-line);
+  border-radius: 8px;
+  background: var(--up-raise);
+  box-shadow: var(--up-shadow);
+  transition: border-color var(--up-hover);
+}
+.ds-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ds-text h2 {
+  margin: 0;
+  font-family: var(--up-serif);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--up-strong);
+  text-wrap: balance;
+}
+.ds-text h2 a {
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--up-hover);
+}
+.ds-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  margin: 6px 0 14px;
+  font-size: 13px;
+  color: var(--up-faint);
+}
+.ds-meta span + span::before {
+  content: "·";
+  margin: 0 8px;
+}
+.ds-problem {
+  margin: 0 0 14px;
+  font-family: var(--up-serif);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--up-text);
+  text-wrap: pretty;
+}
+.ds-outcome {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--up-muted);
+  text-wrap: pretty;
+}
+.ds-outcome .up-pill {
+  margin-right: 8px;
+}
+
+/* The takes that live inside the overview page, by name. They are not links: the page holds them all. */
+.ds-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-options li {
+  padding: 2px 10px;
+  border: 1px solid var(--up-line);
+  border-radius: 99px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--up-muted);
+}
+
+/* The pages of an exploration, each a take of its own: a picture over its name and a line about it. */
+.ds-pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-pages a {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--up-line);
+  border-radius: 8px;
+  background: var(--up-bg);
+  box-shadow: var(--up-shadow);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--up-hover);
+}
+.ds-pages img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-bottom: 1px solid var(--up-line);
+  background: var(--up-raise);
+}
+.ds-pages b {
+  display: block;
+  padding: 10px 12px 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--up-strong);
+}
+.ds-pages span {
+  display: block;
+  padding: 2px 12px 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--up-faint);
+}
+.ds-pages b:last-child {
+  padding-bottom: 12px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ds-jump a:hover,
+  .ds-text h2 a:hover {
+    color: var(--up-accent-strong);
+  }
+  .ds-shot:hover,
+  .ds-pages a:hover {
+    border-color: var(--up-line-strong);
+  }
+}
+.ds-jump a:focus-visible,
+.ds-text h2 a:focus-visible,
+.ds-shot:focus-visible,
+.ds-pages a:focus-visible {
+  outline: 2px solid var(--up-accent);
+  outline-offset: 2px;
+}

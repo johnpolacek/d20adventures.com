@@ -6,7 +6,7 @@ Commit to `main` when the work is done and nothing about it is in question. Do n
 
 Each finishes in under 30 seconds. There is no root lint script. Run the checks your change touches before committing, and state which checks ran. `.github/workflows/ci.yml` runs the fast suite automatically on PRs and pushes to `main`.
 
-- `pnpm typecheck`: root `tsc`, after deleting stale `.next/types`, `icons:check` (fails when /ui's Icon Set misses an icon a page draws), `updates:check` (keeps `/updates` frontmatter `description` intros under 155 characters), `evals:check` (validates `docs/evaluations.json`), and `vercel:guard` (enforces Vercel Fluid CPU / route handler / `proxy.ts` rules). Use it rather than `npx tsc` at the root.
+- `pnpm typecheck`: root `tsc`, after deleting stale `.next/types`, `icons:check` (fails when /ui's Icon Set misses an icon a page draws), `updates:check` (keeps `/updates` frontmatter `description` intros under 155 characters), `evals:check` (validates `docs/evaluations.json`), `designs:check` (fails when `public/designs` is not the copy of `lab/*-designs`), and `vercel:guard` (enforces Vercel Fluid CPU / route handler / `proxy.ts` rules). Use it rather than `npx tsc` at the root.
 
 - `pnpm test:gm-core`: game master core and its server adapter, plus `tsc` on `convex/` and the regex check (`scripts/regex-check.ts`).
 - `pnpm --filter @d20/gm-core test` and `check`: the rules tests in `packages/gm-core/test/sheet`, and its typecheck.
@@ -74,6 +74,7 @@ Each finishes in under 30 seconds. There is no root lint script. Run the checks 
 - A check that fails in a file you did not change may be another session's edit in progress. Look at `git status` and leave it alone.
 - Run `pnpm stage:sync` before pushing new or changed files in `public/stage`, `public/stage-lab` or `public/images/app/backgrounds`. Vercel deploys leave them out and the site serves them from the public bucket.
 - Site code imports `served` from `lib/served.ts`, which names the asset host on the server and in the browser alike. Background textures in CSS read the `--tex-*` variables that `app/layout.tsx` sets on `<html>`.
+- Run `pnpm designs:sync` after adding or changing a design exploration in `lab/*-designs`, and commit `public/designs` with it. `/designs` (`app/designs`) links that copy as static files, and lists each folder in `app/designs/catalog.ts`.
 - Run `pnpm images:sync` after adding or repainting a picture the content names, then commit `lib/images-manifest.json`. `lib/images.ts` picks a size: `picture()` for an `<img>` with a size list, `pictureAt()` for a single address. The site does not use `next/image`.
 
 ## Branches and Dev
