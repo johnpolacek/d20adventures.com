@@ -48,6 +48,7 @@ const PUBLIC_PATHS_MUST_NOT_MATCH = [
   "/api/playtesting/transcript",
   "/api/playtesting/delete",
   "/assets",
+  "/evaluations",
   "/hosting",
   "/licenses",
   "/og/assets",

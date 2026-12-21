@@ -1,0 +1,330 @@
+/* /evaluations: the catalog of outside tools, on Ledger's tokens (packages/ui/src/ledger/ledger.css). Classes begin `ev-`. */
+
+.ev-intro {
+  margin-bottom: 36px;
+}
+
+.ev-browser {
+  font-family: var(--up-ui);
+  padding-bottom: 64px;
+}
+
+.ev-search {
+  margin-bottom: 8px;
+}
+.ev-search .up-field::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.ev-tabs {
+  margin-bottom: 12px;
+  scrollbar-width: thin;
+}
+/* Eight tabs run past the column at Ledger's 24px gap, which hid Not a Fit behind a scroll. On wide screens they sit
+   closer and wrap if they still do not fit. Phones keep the scrolling row. */
+@media (min-width: 561px) {
+  .ev-tabs {
+    flex-wrap: wrap;
+    column-gap: 16px;
+  }
+  .ev-tabs .up-count {
+    margin-left: 4px;
+  }
+}
+.ev-blurb {
+  margin: -4px 0 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--up-muted);
+}
+
+.ev-chips {
+  margin: 16px 0 20px;
+}
+.ev-chip-count {
+  margin-left: 6px;
+  font-family: var(--up-mono);
+  font-size: 12px;
+  color: var(--up-faint);
+}
+
+.ev-result {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 28px;
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--up-faint);
+}
+.ev-reset {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--up-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--up-accent-line);
+  transition: color var(--up-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ev-reset:hover {
+    color: var(--up-accent-strong);
+  }
+}
+
+.ev-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A card: name and status, a line of facts, the summary, our verdict, then the rest folded away. */
+.ev-card {
+  padding: 18px 20px;
+  border: 1px solid var(--up-line);
+  border-radius: 8px;
+  background: var(--up-bg);
+  box-shadow: var(--up-shadow);
+  scroll-margin-top: 96px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+.ev-card:target {
+  border-color: var(--up-accent-line);
+}
+
+.ev-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.ev-head h3 {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--up-serif);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--up-strong);
+  overflow-wrap: anywhere;
+}
+.ev-head h3 a {
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--up-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ev-head h3 a:hover {
+    color: var(--up-accent);
+  }
+}
+.ev-ext {
+  margin-left: 6px;
+  font-family: var(--up-ui);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--up-faint);
+}
+
+.ev-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  margin: 4px 0 12px;
+  font-size: 13px;
+  color: var(--up-faint);
+}
+.ev-meta span + span::before {
+  content: "·";
+  margin: 0 8px;
+}
+
+.ev-summary {
+  margin: 0 0 14px;
+  font-family: var(--up-serif);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--up-text);
+}
+
+.ev-label {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--up-faint);
+}
+.ev-label-inline {
+  margin-right: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--up-faint);
+}
+
+.ev-verdict {
+  padding: 10px 14px;
+  border-left: 2px solid var(--up-gold);
+  border-radius: 0 6px 6px 0;
+  background: var(--up-raise);
+}
+.ev-verdict p:last-child {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--up-text);
+}
+
+.ev-facts,
+.ev-credit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 20px;
+  margin: 14px 0 0;
+}
+.ev-facts dt,
+.ev-credit dt {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--up-faint);
+}
+.ev-facts dd,
+.ev-credit dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--up-strong);
+  overflow-wrap: anywhere;
+}
+
+.ev-more {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--up-line);
+}
+.ev-more summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--up-muted);
+  cursor: pointer;
+  list-style: none;
+  transition: color var(--up-hover);
+}
+.ev-more summary::-webkit-details-marker {
+  display: none;
+}
+.ev-more summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  rotate: -45deg;
+  transition: rotate 160ms var(--ease-snap, ease-out);
+}
+.ev-more[open] summary::before {
+  rotate: 45deg;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ev-more summary:hover {
+    color: var(--up-strong);
+  }
+}
+
+.ev-section {
+  margin: 14px 0 0;
+}
+.ev-small {
+  font-size: 13px;
+  color: var(--up-muted);
+}
+
+.ev-bullets {
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--up-text);
+}
+.ev-bullets li::marker {
+  color: var(--up-gold);
+}
+
+.ev-paths {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-paths a,
+.ev-handle {
+  font-family: var(--up-mono);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.ev-paths a,
+.ev-credit a,
+.ev-section > a {
+  overflow-wrap: anywhere;
+  color: var(--up-accent);
+  text-decoration: underline;
+  text-decoration-color: var(--up-accent-line);
+  text-underline-offset: 3px;
+  transition: color var(--up-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.ev-paths, .ev-credit, .ev-section) a:hover {
+    color: var(--up-accent-strong);
+  }
+}
+.ev-handle {
+  color: var(--up-muted);
+}
+.ev-credited {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.ev-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 0;
+}
+
+.ev-empty {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 28px 20px;
+  border: 1px dashed var(--up-line-strong);
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--up-muted);
+}
+.ev-empty p {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .ev-card {
+    padding: 16px;
+  }
+  .ev-head h3 {
+    font-size: 18px;
+  }
+}
