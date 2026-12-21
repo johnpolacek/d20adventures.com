@@ -136,7 +136,7 @@ function buildSceneRoster(characters: TurnCharacter[], selfId: string, heard?: N
     .join("; ")
 }
 
-const actionSuggestionsSchema = z.object({
+export const actionSuggestionsSchema = z.object({
   suggestions: z
     .array(z.object({ label: z.string().min(1).max(60), text: z.string().min(1).max(600) }))
     .min(1)

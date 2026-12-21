@@ -205,26 +205,31 @@ export async function suggest(save: Save | null, packs: Packs, llm: Llm, input: 
   const turn = save?.adventure.status === "active" ? save.turns.find((t) => t._id === save.adventure.currentTurnId) : undefined
   const actor = turn?._id === command.turnId ? canActInTurn(turn, command.characterId, save?.adventure.spotlight) : undefined
   if (!turn || !actor || actor.hasReplied) throw new Error("It is another character's turn.")
+  return suggestFor(save!, packs, llm, turn, actor)
+}
+// The suggestion call for a hero on a turn, without the turn guard, so the suggestion eval rebuilds the same prompt
+// from any round of a saved playthrough.
+export async function suggestFor(save: Save, packs: Packs, llm: Llm, turn: Save["turns"][number], actor: Save["turns"][number]["characters"][number]): Promise<ActionSuggestion[]> {
   // The round as this hero knows it (falling back to the prior turn when this round opened quietly),
   // their standing on the floor, settled scene state, and recent moves to avoid repeating phrasing.
-  const pack = packs[save!.adventure.planId]
+  const pack = packs[save.adventure.planId]
   const manifest = pack?.artifacts.manifest
   const encounter = pack?.artifacts.encounters[turn.encounterId]
-  const sceneTurns = sceneTurnsOf(save!.turns, turn)
+  const sceneTurns = sceneTurnsOf(save.turns, turn)
   const sceneStory = sceneTurns.flatMap((t) => t.story)
   const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
-  const visible = visibleForStanding(turn.characters, actor.id, { strangers: manifest?.strangers, story: sceneStory, knowledge: save!.adventure.knowledge })
+  const visible = visibleForStanding(turn.characters, actor.id, { strangers: manifest?.strangers, story: sceneStory, knowledge: save.adventure.knowledge })
   const standing = [floor ? standingWords(visible, floor) : undefined, encounter?.lighting ? lightingWords(encounter.lighting, visible) : undefined].filter(Boolean).join("\n") || undefined
   const sceneState = sceneStateNote({ sceneTurns, characters: turn.characters, sceneFacts: turn.sceneFacts }) || undefined
-  const lately = recentHeroMoves(save!.turns, turn.order, actor.id)
+  const lately = recentHeroMoves(save.turns, turn.order, actor.id)
   return suggestActions(
     llm,
     actor,
-    suggestionNarrative(save!.turns, turn, actor.id),
+    suggestionNarrative(save.turns, turn, actor.id),
     turn.characters,
     characterContext([actor]),
-    premiseWithStory(manifest?.premise, save!.story, actor.id),
-    save!.adventure.knowledge,
+    premiseWithStory(manifest?.premise, save.story, actor.id),
+    save.adventure.knowledge,
     manifest?.strangers ? { story: sceneStory } : undefined,
     {
       standing,
