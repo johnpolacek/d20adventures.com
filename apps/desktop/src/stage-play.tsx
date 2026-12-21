@@ -2459,7 +2459,7 @@ export function StagePlay(props: {
   const [hitDiceSeen, setHitDiceSeen] = useState<{ spent: string[]; dismissed: string[] }>({ spent: [], dismissed: [] })
   const hitDiceHero = hitDice && latest?.characters.find((c) => c.id === hitDice.heroId)
   const hitDiceShown = Boolean(
-    hitDice && hitDiceKey && hitDiceHero && !hitDiceSeen.dismissed.includes(hitDiceKey) && (hitDice.offered || hitDiceSeen.spent.includes(hitDiceKey)) && !busy && turn === latest && !reading && !offerShown
+    hitDice && hitDiceKey && hitDiceHero && !hitDiceSeen.dismissed.includes(hitDiceKey) && (hitDice.offered || hitDiceSeen.spent.includes(hitDiceKey)) && !ended && !busy && turn === latest && !reading && !offerShown
   )
   const spendHitDice = async (count?: number) => {
     if (!latest || !hitDice || !hitDiceKey || !props.onHitDice) return false
@@ -2472,7 +2472,7 @@ export function StagePlay(props: {
   const [restSpellsDismissed, setRestSpellsDismissed] = useState<string[]>([])
   const restSpellsHero = restSpells && latest?.characters.find((c) => c.id === restSpells.heroId)
   const restSpellsShown = Boolean(
-    restSpells && restSpellsKey && restSpellsHero && !restSpellsDismissed.includes(restSpellsKey) && !hitDiceShown && !busy && turn === latest && !reading && !offerShown
+    restSpells && restSpellsKey && restSpellsHero && !restSpellsDismissed.includes(restSpellsKey) && !hitDiceShown && !ended && !busy && turn === latest && !reading && !offerShown
   )
   const saveRestSpells = async (spells: string[], classId: string) => {
     if (!latest || !restSpells || !props.onPrepareSpells) return false
