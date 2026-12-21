@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "lower-districts"
 landmark: "kordavos/lower-districts"
-roundBudget: 2
 mode: "exploration"
 lighting: "dim"
 factionEffects: ["house-raskov"]
@@ -60,10 +59,10 @@ They may come to:
 
 The streets feel hostile and secretive. Locals are wary of outsiders. For a bribe or a social check they grumble about the guard, the Raskovs and the noble houses, and say Silverhand is a name best not spoken. No one here tells where the Black Market is or how to get in. That is the next scenes' work. Searching around the overturned handcart (`cart`) and the mud in the lane turns up only splintered crates, spilled produce, and ordinary wheel ruts — no hidden tracks or Covenant symbols — while street urchins watch outsiders' purses from the bottleneck. This scene is atmosphere and sets up the pickpockets in the next.
 
-Move on once each hero has acted once, or at the end of the second round.
+Give the party space to size up the lane and question wary vendors before pressing deeper into the market streets.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Ask shopkeepers and street sweepers about the Covenant or Joran (Persuasion DC 12) to gather leads without drawing trouble. **Sneak:** Keep cloaks pulled close and coin hidden (Stealth or Perception DC 13) as you pass the crowded alleyways. **Fight:** Looking for trouble in the Lower Districts only draws local toughs and watch patrols before you find the Black Market.
 
 ## Transitions
 
-- To [[encounter:beset-by-street-urchins]] when each hero has acted once or the second round has ended, as the party presses into the crowded market streets.
+- To [[encounter:beset-by-street-urchins]] when the party presses deeper into the crowded market streets of the Lower Districts.

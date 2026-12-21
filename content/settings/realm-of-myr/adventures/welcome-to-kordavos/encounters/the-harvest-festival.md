@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "harvest-square"
 landmark: "kordavos/harvest-square"
-roundBudget: 2
 mode: "exploration"
 lighting: "sunlight"
 variants:
@@ -190,7 +189,7 @@ The Valkaran Harvest Festival fills the streets with stalls, jugglers and fire-e
 ## GM Notes
 
 - Companies registered at the gate answer to the watch for each other. This is their first free hour together. Let them learn about each other here: where each is from, what brought them to Kordavos, what they make of the city. A hero who has not heard another's name may ask it now.
-- **Pace.** Two rounds. Keep the rounds short: the heroes lead, and the vendors answer.
+- **Pace.** Let the party browse the festival stalls, shop with Karim and Liora, hear Madam Zephyra's riddles, and get to know one another at their own pace without cutting them off on a hard round limit. Keep each round brisk: the heroes lead, and the vendors answer.
 - **The vendors wait to be addressed.** Each vendor or performer acts only on a turn when a hero has spoken to them or come to their stall. Otherwise they skip the turn with nothing told. No vendor calls to the heroes unasked after the intro. No one repeats an offer, a riddle or a question, and no one asks a name they have already heard.
 - Use these talks to show the tension between the Valkaran natives and the Asterian Empire.
 - **Karim (Jewel Merchant)**: Openly favors the Blackthorns for their 'modern' sensibilities. His best stone is a blue sapphire, new-cut in the Asterian style, for 40 gold. The price is fixed, and no roll lowers it. Asked where his stones come from, he says Asterian mines by way of Blackthorn traders, and no more. Asked about Blackthorn wagons passing the gate or where they unload, he says plainly that he watches his jewel trays, not wagon routes, and has no idea where they go. He watches his trays. A hero who tries to palm a stone rolls Sleight of Hand, DC 15. A success takes a small chip of garnet worth 2 gold. A failure gets the tray pulled back and a cold warning, and Karim deals no more with that hero. No watch is called.
@@ -199,12 +198,12 @@ The Valkaran Harvest Festival fills the streets with stalls, jugglers and fire-e
 - **Finnian (Fire-Eater)** (`fireRing`): Performs beside the iron brazier and dares one volunteer to hold a lit torch steady while he leaps and breathes flame (Dexterity or Performance DC 10 earns cheers from the crowd; a miss singes a sleeve for good-natured laughter, no damage).
 - **Merrick (Musician)** (`musicStage`): Plays the harvest dance Elaraen practiced at the wayside shrine. Travellers from the road may recognize it. He plays from the stage and invites a hero to dance or name a tune.
 - **Game of Chance (`gameStall`) & Food Stalls (`foodStalls`)**: A spin of the wooden prize wheel costs 1 copper (a quick sleight or luck roll wins a painted wooden trinket or festival ribbon, never magic items). Food stalls sell skewered roast meat and spiced wine for 2 copper each; the booth keepers grumble about clan tensions at the square's edge.
-- **The interruption.** At the end of the second round, a furious shout from the edge of the square cuts across the music, and the crowd turns toward it. Tell it in a sentence or two. That ends the scene.
+- **The interruption.** Once the heroes finish browsing the stalls, wrap up their talks, or start moving deeper across the square (never cutting off an active purchase or riddle mid-exchange), a furious shout from the edge of the square cuts across the music, and the crowd turns toward it. Tell it in a sentence or two. That leads into `clan-conflict`.
 - **Speak with Animals.** If a hero casts *Speak with Animals* and questions the square's pigeons or stray festival hounds, they report that *"the red-bearded sellswords near the harvest altar are spoiling for a shove"* and add that *"quiet watchers in undyed grey cloaks smelling of wet cellar stone"* are studying the crowds from the side alleys.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Browse the stalls, haggle with Karim and Liora, or trade tales with Madam Zephyra and Merrick. **Sneak:** Keep a low profile in the festival crowd (Stealth DC 12) to spot pickpockets or watch Blackthorn couriers pass. **Fight:** Breaking festival peace with weapons brings the watch running and risks arrest in `kordavos-watchhouse-cell`.
 
 ## Transitions
 
-- To [[encounter:clan-conflict]] when the second round ends. A shout from the edge of the square draws the crowd and the heroes toward a quarrel between two clans.
+- To [[encounter:clan-conflict]] once the party finishes browsing the stalls or moves across the square, when a furious shout from the edge of the square draws the crowd toward a quarrel between two clans.
 - To [[encounter:kordavos-watchhouse-cell]] when caught in a witnessed theft by the watch and the party surrenders or is taken into custody rather than paying a fine or talking their way clear.

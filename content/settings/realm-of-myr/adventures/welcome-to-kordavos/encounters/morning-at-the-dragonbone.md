@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "dragonbone-inn"
 landmark: "kordavos/dragonbone-inn"
-roundBudget: 2
 mode: "exploration"
 lighting: "bright"
 hotspots:
@@ -119,11 +118,11 @@ She produces a small leather scrollcase. “This was Joran’s. He left these sk
 - **Bram's Incentive**: Bram will offer the party free lodging if they agree to help Elara.
 - **Transition to Investigation**: This encounter is the final scene of the Arrival section. Stepping out the open front door (`frontDoor`) launches the investigation, where players choose between scholarly research at the Old Grand Library (`the-old-grand-library`) or street-level inquiries at the Silver Serpent Tavern (`the-silver-serpent-tavern`). The backroom (`backroomDoor`) is empty in the morning light.
 
-**Pace.** Two rounds. Elara tells her story on her first turn. Once the heroes name the library or the tavern, close the scene at that round's end with the company setting off together. If the heroes name different places, the player's hero's choice wins. A hero who heads out alone is caught up by the others at the door. If the second round ends with no choice made, close the scene at the Silver Serpent, where both jobs point.
+**Pace.** Elara tells her story on her first turn. Give the party space to question her, inspect Joran's scrollcase, and decide where to investigate first without forcing them to a default destination on a timer. Once the heroes choose the library or the tavern, close the scene at that round's end with the company setting off together. If heroes name different places, let them agree together (or follow the party's lead).
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Compare notes over breakfast with your party and ask Bram about either the Old Grand Library or the Silver Serpent Tavern. **Sneak:** Slip out the inn's courtyard gate quietly (Stealth DC 12) to check if anyone is watching the street outside. **Fight:** The inn common room is peaceful; drawing steel here accomplishes nothing and ruins Bram's hospitality.
 
 ## Transitions
 
-- To [[encounter:the-old-grand-library]] when the heroes choose to go to the library first.
-- To [[encounter:the-silver-serpent-tavern]] when the heroes choose the tavern or the docks first, or the second round ends with no choice made.
+- To [[encounter:the-old-grand-library]] when the heroes choose to go to the Old Grand Library first.
+- To [[encounter:the-silver-serpent-tavern]] when the heroes choose to head to the Silver Serpent Tavern or down toward the docks first.

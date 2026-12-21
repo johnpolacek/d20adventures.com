@@ -12,7 +12,6 @@ location: "labyrinth"
 landmark: "kordavos/labyrinth"
 mode: "exploration"
 lighting: "dark"
-roundBudget: 4
 hotspots:
   - id: "runes"
     kind: "prop"
@@ -58,7 +57,7 @@ puzzles:
     skills: ["investigation", "arcana", "perception"]
     requiredSuccesses: 2
     maxAttempts: 2
-    failureSummary: "The party loses time doubling back. Eamon pins down the hum and leads everyone to the seamless wall. No further check is needed to reach it."
+    failureSummary: "The party doubles back through dead-end spurs, losing precious time while the illusory walls shift; they must regroup with a fresh clue, chalk marks, or spellcraft (Detect Magic, Dispel Magic, or a new Arcana/Investigation/Perception check) to locate the seamless gateway."
     hint: "The shifting walls are harmless illusions that pass through shields and hands like smoke; track the real masonry or the ley-line hum."
     summary: "The party pierces the illusory maze and reaches the seamless humming stone wall of the Covenant gateway."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726950403113"
@@ -93,8 +92,8 @@ Eamon has already given the chapel clue in the opening. He never repeats it. If 
 Eamon can track the "core center of power" with his magic, but he needs the party's protection as the tunnel walls themselves begin to shift slightly, an illusory defense mechanism.
 
 - The shifting walls are illusion. They do no harm and pass through shields and hands like smoke, but they hide the true tunnel and pull Eamon off his trail.
-- Each round, a hero can keep him on it with a roll: Investigation or Arcana DC 15 to see through the illusion, or Perception DC 15 to follow the true wall by touch or chalk. Two successes bring the party to the seamless wall. After two failed checks or at the end of round three, Eamon follows the hum to the wall without another roll.
-- The seamless wall is the gateway. Force does not move it. Arcana or Investigation DC 15 finds its seam. If the party's check fails on that round, Eamon finds it on the next round. By the end of round four he traces the seam and opens the way regardless of earlier rolls. Move to the Sealed Door then.
+- Each round, a hero can keep him on it with a roll: Investigation or Arcana DC 15 to see through the illusion, Perception or Survival DC 15 to follow the true masonry by touch or chalk, or a fitting spell (*Detect Magic*, *Dispel Magic*, *Find Traps*, or *Speak with Animals* to subterranean rats). Two successes bring the party straight to the seamless wall. On two failures, the party doubles back through dead-end spurs — losing time (giving the Covenant more time to brace ahead) — until they regroup with a fresh tactic, chalk marking, or spell to pierce the maze rather than getting an automatic free pass.
+- The seamless wall is the gateway. Force does not move it. Arcana or Investigation DC 15, *Detect Magic*, or Eamon's crystal-resonance scan (once a hero guides him cleanly to the wall and shields him from the illusion) reveals its hidden seam. Never auto-solve the labyrinth on a round timer — let the party's checks, chalk, or magic actually earn the way into `the-sealed-door`.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Consult with Eamon and Astrid on the old Valtor masonry symbols (History or Survival DC 13) to choose the true tunnel. **Sneak:** Move silently along the damp flagstones (Stealth DC 13) to stay ahead of any patrols in the side tunnels. **Fight:** No foes block the main fork; keep blades ready for what lies past the sealed door.
 

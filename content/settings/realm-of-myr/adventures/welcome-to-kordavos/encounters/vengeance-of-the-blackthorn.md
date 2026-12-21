@@ -20,6 +20,10 @@ variants:
   - when: { dead: "astrid-blackthorn" }
     intro: |
       Two coffins lie beneath the black banners. The surviving Blackthorn captains keep the Key under guard and seek the Margrave's support.
+  - when:
+      not:
+        flag: { id: "oathStone.reachedKordavos", equals: false }
+    gmNotes: "If the Oath Stone arrived by river, House Blackthorn keeps it sealed inside its fortified river counting house under loyalist watch."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725044853455"
 ---
 

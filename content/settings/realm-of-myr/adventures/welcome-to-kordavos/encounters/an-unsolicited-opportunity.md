@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "dragonbone-inn"
 landmark: "kordavos/dragonbone-inn"
-roundBudget: 3
 mode: "exploration"
 lighting: "bright"
 settableFlags: ["job.fee", "job.pierReport"]
@@ -137,12 +136,10 @@ Eamon: "It holds old pieces, the kind that cause a stir in the wrong hands. Find
 
 **Terms.** Record `job.fee` as `accepted` for 200 gold or `raised` for 300 on the successful negotiation if the company accepts. Record `declined` for refusal or no answer. The ten gold earnest is extra. Tell them to report the fate of the crate to Eamon at the Festival's closing ball, where he will settle the account. The company need only establish what happened, even if the crate never reached town.
 
-**Ending the night.** This scene closes the first day. Any hero may answer for the company, and AI heroes may accept or refuse without waiting on the others.
-- Once the heroes accept or refuse, close the scene at that round's end. Beric and Eamon leave, with the earnest left on the table if the heroes accepted. Bram calls the last bell, and the heroes go up to their beds and sleep through the night. They need not say they rest.
-- If they have not answered by the end of the third round, Eamon takes back the purse and bids them good night. Then close the scene the same way.
+**Ending the night.** This scene closes the first day. Give the party space to question Beric and Eamon, haggle the fee, or share a pier report without forcing an automatic refusal on a timer. Once the heroes accept or refuse the offer (or decide to head upstairs to bed), Beric and Eamon leave with the earnest left on the table if accepted, Bram calls the last bell, and the heroes sleep through the night.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Haggle with Beric and Eamon for pay, details on Joran's disappearance, or assurances of safety (Persuasion or Insight DC 13). **Sneak:** Slip out of the taproom unseen (Stealth DC 12) or eavesdrop from the next booth to hear them confer quietly before deciding. **Fight:** Starting a tavern brawl inside the Dragonbone Inn draws Bram and the watch; Beric and Eamon withdraw and leave the party without their backing.
 
 ## Transitions
 
-- To [[encounter:morning-at-the-dragonbone]] when the heroes have accepted or refused the job, or the third round has ended. The heroes sleep the night at the inn.
+- To [[encounter:morning-at-the-dragonbone]] when the heroes have accepted or refused Beric and Eamon's offer and turn in for the night at the inn.

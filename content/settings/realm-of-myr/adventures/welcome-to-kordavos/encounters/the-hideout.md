@@ -12,7 +12,6 @@ location: "silverhand-hideout"
 landmark: "kordavos/silverhand-hideout"
 mode: "exploration"
 lighting: "dim"
-roundBudget: 2
 hotspots:
   - id: "shadows"
     kind: "place"
@@ -78,17 +77,15 @@ The adventurers have several options for getting inside Silverhand’s hideout, 
 
 Alternatively, a more direct approach could involve bluffing their way inside. The adventurers might try to convince the guards they have business with Silverhand, requiring a high persuasion or deception check, especially if they claim involvement in the Black Market auction. Bribery could also work if they offer gold or a valuable item in exchange for entry. 
 
-If all else fails, combat is an option, though they would not likely succeed. Varchk and the men inside club the party down and drag them in to Silverhand as captives.
+If the party attacks Varchk and Kaeleth at the door, resolve combat honestly on real 5e turns — never narrate an unrolled beatdown or drag conscious heroes inside by fiat. Varchk uses nonlethal blows if he knocks heroes to 0 HP (hauling defeated heroes inside to Silverhand); if the party defeats or drives off Varchk and Kaeleth, they can breach the rusted door on their own terms (`face-to-face-with-silverhand`), or fall back up the lane (`the-ambush`) before reinforcements arrive.
 
-Or another option is to assume Silverhand is aware he was followed and wants to meet this crew of adventurers to find out more about them, with his bodyguards not far away.
+If the party simply knocks or hails Varchk openly after tailing Silverhand, Silverhand — who already knows he was followed and wants to size them up — may tell Varchk from inside to let them through if they ask to speak with him.
 
-**Keep the party together.** If a hero is unconscious, Varchk helps carry them in with their companions. Neither guard orders a wounded hero left in the lane.
+**Keep the party together.** If a hero is knocked unconscious in combat and Varchk brings captives inside, Varchk hauls them in with their companions.
 
-**An escort.** If Kaeleth led the party here, she has a word with Varchk at the door and he waves them in at once.
-
-**Pace.** Silverhand knows he was followed and wants to see who follows him. If the party has not got inside by the end of the second round, his voice calls from within, "Enough. Bring them in," and Varchk waves them through the door.
+**Walking away.** If the party scouts the warehouse, decides not to walk into Silverhand's den, and retreats back up the lane toward the city streets, honor that decision and transition to `the-ambush`.
 
 ## Transitions
 
-- To [[encounter:face-to-face-with-silverhand]] when the party gets inside the hideout, is dragged in as captives, or Silverhand has them brought in, by the end of the second round at the latest.
-- To [[encounter:the-ambush]] when the party raises a loud alarm outside the warehouse and Silverhand escapes out the back. As the heroes turn for the inn the Covenant follows them.
+- To [[encounter:face-to-face-with-silverhand]] when the party sneaks inside, talks or bribes their way past Varchk, asks to speak with Silverhand and is admitted, breaches the door after defeating the guards, or is genuinely subdued in combat and brought inside.
+- To [[encounter:the-ambush]] when the party chooses to walk away back up the waterfront lane, or raises a loud alarm outside the warehouse and withdraws toward the inn.

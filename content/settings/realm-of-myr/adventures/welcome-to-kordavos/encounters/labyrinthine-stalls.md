@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "black-market"
 landmark: "kordavos/black-market"
-roundBudget: 3
 mode: "exploration"
 lighting: "dim"
 factionEffects: ["house-raskov"]
@@ -257,11 +256,11 @@ A grizzled merchant dealing in enchanted trinkets leans in close when they ask a
 
 No merchant here has heard of Joran Antonov. Grendar's charms and Mizrith's trinkets carry no real magic. Detect Magic finds nothing on them.
 
-Move on once the party has heard of the auction and either found the elven goods or spent two rounds among the stalls. At the latest, at the end of the third round, a bell rings and the crowd drifts toward the auction hall.
+Give the party space to browse the stalls, haggle with Grendar, Vera, Mizrith, and Vesk, and gather leads without cutting off active shopping on a hard timer. Once they are ready to follow the crowd as the auction bell rings (or slip behind the velvet curtain), transition cleanly.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Haggle with black-market vendors or charm a broker (Persuasion DC 13) for rumors of Silverhand or early entry behind the auction curtain. **Sneak:** Weave quietly through the curtained aisles (Stealth DC 13) to spot Covenant couriers or slip straight into `a-relic-of-old-valkara`. **Fight:** Starting violence among armed smugglers shuts the stalls down in seconds and draws Garrick's enforcers.
 
 ## Transitions
 
-- To [[encounter:the-auction-begins]] when the party heads for the auction, or the bell rings at the end of the third round.
+- To [[encounter:the-auction-begins]] when the party follows the crowd down the main lane toward the auction hall.
 - To [[encounter:a-relic-of-old-valkara]] when the party slips behind the velvet auction curtain via a broker's favor or quiet side passage just as the Valkaran relic is unveiled.

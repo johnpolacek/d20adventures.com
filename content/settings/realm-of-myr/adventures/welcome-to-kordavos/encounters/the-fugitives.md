@@ -26,12 +26,25 @@ loot:
       name: "Key of Ilmarin"
       description: "Touch any door, lock or ward and will it open or sealed. Any bearer can use this unique Key without attunement or charges. Witnesses may spread word."
 variants:
-  - when: { flag: { id: "silverhand.deal", equals: "allied" } }
+  - when:
+      all:
+        - alive: "silverhand"
+        - flag: { id: "silverhand.deal", equals: "allied" }
     intro: |
       Silverhand himself unties a barge. “I said my people would find you.” He grins. “You owe me one.” The current takes you clear of the quay before the watch arrives.
-  - when: { not: { flag: { id: "silverhand.deal", equals: "allied" } } }
+  - when:
+      all:
+        - alive: "silverhand"
+        - not: { flag: { id: "silverhand.deal", equals: "allied" } }
     intro: |
       Silverhand holds the gangplank until the last possible moment. “Lady Yvanna says you're worth more alive. She'll collect the favor herself.” He hauls you aboard and pushes off as the watch reaches the pier.
+  - when: { dead: "silverhand" }
+    intro: |
+      One of Lady Yvanna's Raskov river-captains holds the barge gangplank with a cold grin. “Kazimir won't be collecting tonight, so Lady Yvanna sends her own regards — and a reminder that you owe House Raskov your skins. Get aboard before the watch reaches the pier.”
+  - when:
+      not:
+        flag: { id: "oathStone.reachedKordavos", equals: false }
+    gmNotes: "If the Oath Stone arrived by river, it remains sealed inside House Blackthorn's fortified river counting house along the lower quay."
 ---
 
 ## Intro

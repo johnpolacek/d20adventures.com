@@ -12,7 +12,6 @@ location: "lower-districts"
 landmark: "kordavos/lower-districts"
 mode: "exploration"
 lighting: "dark"
-roundBudget: 3
 hotspots:
   - id: "doorway"
     kind: "place"
@@ -84,21 +83,20 @@ The trail winds into the city’s forgotten corners. Every few streets, a guard 
 
 Silverhand’s people are seasoned professionals, and following them undetected will require a group stealth or deception check. If they fail, the group is quickly noticed, and two of Silverhand’s guards subtly block their path in a narrow alley. The guards won’t initiate combat right away, but will issue a stern warning to "mind their own business" and leave. If the party presses, they can try persuasion or intimidation to continue the pursuit, but pushing too hard risks provoking a fight.
 
-If they just attack, other Silverhand bodyguards will appear quickly to defend him. The guards beat attackers down with clubs and do not kill. Downed heroes come to in the alley as Silverhand slips away toward the docks, and the trail is easy to pick up again.
+If they attack, Varchk and Kaeleth defend Silverhand on real 5e turns (never narrate an unrolled beatdown or clubbing senseless) while Silverhand and his representative bolt into the mist toward the docks. Varchk fights to subdue (nonlethal melee blows if he knocks a hero to 0 HP); if the party defeats or drives off Varchk and Kaeleth, they can still follow the wet bootprints down to Silverhand's waterfront warehouse (`the-hideout`), or break off and head back to the inn (`the-ambush`).
 
-No one takes the map case in this scene. A hero who goes for it meets Varchk's shoulder while the representative runs ahead with it.
+The representative sprints ahead with the map case the moment steel is drawn, while Varchk puts himself in the alley mouth to buy time.
 
-Silverhand does not talk with the adventurers in this scene, and does not bring them along. He keeps walking. If they catch up with him or block his way, his guards close in and he slips off into the mist toward the docks. A successful open request for parley earns a nod and an escort straight to his table. His meeting with them comes at his hideout, the next scene, where he lets them find him.
+Silverhand prefers to deal inside his own walls rather than in a public lane. If the party breaks cover openly to request a parley (Persuasion DC 13), he gives a curt nod and Varchk escorts them straight to his warehouse table (`face-to-face-with-silverhand`). Otherwise, trailing him silently leads to `the-hideout`.
 
-The party trails Silverhand together. A hero who goes ahead alone is turned back by a guard in the alley and falls in with the others again before the hideout.
+Keep the company together along the alley trail; if a hero scouts slightly ahead to the next corner, resolve it inside this scene rather than inventing an arbitrary guard to shove them back.
 
-**If they will not follow.** A party that turns away or heads for the inn is overtaken by Kaeleth, who says once: "Silverhand would rather meet you than be followed. The warehouse at the end of the docks." She leads them there.
+**Declining pursuit.** If the party decides Silverhand and the auction map are not worth chasing and turns back toward the Dragonbone Inn, honor that choice — Kaeleth watches them turn back without forcing them to the docks, and they transition to `the-ambush` on their walk back through the night streets.
 
-Move on at the end of the third round at the latest, as the trail ends at the docks.
-
-**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Step out of cover to hail Silverhand openly and request a parley on the spot (Persuasion DC 13), skipping straight to `face-to-face-with-silverhand` without bloodshed. **Sneak / Avoid Fight:** Keep to the alley shadows (Stealth DC 14) to tail Silverhand all the way to `the-hideout` without a single blow struck. **Fight:** Ambushing his escorts in the street triggers a brief skirmish while Silverhand slips back toward the docks.
+**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Step out of cover to hail Silverhand openly and request a parley on the spot (Persuasion DC 13), skipping straight to `face-to-face-with-silverhand` without bloodshed — or break off pursuit and head back toward the inn (`the-ambush`). **Sneak / Avoid Fight:** Keep to the alley shadows (Stealth DC 14) to tail Silverhand all the way to `the-hideout` without a single blow struck. **Fight:** Ambushing his escorts in the street triggers a real 5e skirmish against Varchk and Kaeleth while Silverhand slips back toward the docks.
 
 ## Transitions
 
-- To [[encounter:the-hideout]] when the players successfully track the group to their destination, are confronted and Silverhand slips away toward the docks, or Kaeleth leads them there, by the end of the third round at the latest.
-- To [[encounter:face-to-face-with-silverhand]] when the party breaks cover to confront Silverhand openly in the alley and wins a parley. His guards escort them straight to his warehouse table.
+- To [[encounter:the-hideout]] when the players track Silverhand's group to the waterfront warehouse, or follow his trail there after a street clash with Varchk and Kaeleth.
+- To [[encounter:face-to-face-with-silverhand]] when the party breaks cover to hail Silverhand openly in the alley and wins a parley. His guards escort them straight to his warehouse table.
+- To [[encounter:the-ambush]] when the party breaks off pursuit of Silverhand and heads back through the night streets toward the Dragonbone Inn.

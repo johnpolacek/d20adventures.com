@@ -11,7 +11,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
-roundBudget: 2
 preRestHours: 4
 rest: long
 mode: "exploration"
@@ -27,10 +26,11 @@ hotspots:
     radius: 2.2
     height: 2.4
   - id: "garden"
-    kind: "place"
+    kind: "exit"
     label: "Side Garden Path"
-    prompt: "Scout the shadowed side garden where servants and musicians slip into the mansion"
-    note: "A quieter side route used by staff and musicians if the party prefers to avoid Barok at the main stairs."
+    prompt: "Slip around through the shadowed side garden used by servants and musicians"
+    note: "A genuine alternate route into the ball (Stealth DC 14, Disguise/Deception DC 13, or magic) if the party lacks an invitation or Barok turns them away at the front stairs."
+    to: "inside-the-ball"
     at: [18.0, 0.0]
     radius: 2.2
     height: 2.0
@@ -89,16 +89,17 @@ This guard is the same man they encountered during the Harvest Festival brawl—
 **Disguises and Entry:**
 The adventurers are expected to be wearing masks. If they chose costumes that contrast with their typical adventuring gear, they may gain a bonus to any Deception checks to remain anonymous. 
 
-**Without an invitation.** Adventurers who turned down or lost Lady Astrid's invitation have none, since only she hands them out, in An Invitation. They can still get in: talk or bluff their way past Barok as guests whose invitation was lost or sent ahead, pay him off, join a noble party going up the stairs, or slip in with the servants and musicians at the side door. Whichever way they choose takes one fitting check for the whole party, and a failure costs a delay or a closer look, not the ball.
+**Without an invitation.** Adventurers who turned down or lost Lady Astrid's invitation have none, since only she hands them out, in An Invitation. They can still get in: talk or bluff their way past Barok as guests whose invitation was lost or sent ahead (Persuasion or Deception DC 13, or DC 15 if Barok holds a grudge), bribe him (20 gold), blend into a noble retinue ascending the steps (Stealth/Deception DC 14), use magic (*Charm Person*, *Invisibility*, *Disguise Self*), or circle around to the shadowed **Side Garden Path (`garden`)** used by servants and musicians (Stealth DC 14 or Deception DC 13).
 
-If the adventurers previously sided with Barok, he’ll be more accommodating and might allow them in with minimal scrutiny. If they opposed him, Barok will be unfriendly, scrutinizing their invitations and potentially causing a delay unless persuaded or intimidated. In a neutral scenario, Barok remains professional, checking their invites efficiently but becoming confrontational if disrespected.
+If the adventurers previously sided with Barok, he’ll be more accommodating and might allow them in with minimal scrutiny. If they opposed him, Barok will be unfriendly, scrutinizing their invitations and demanding DC 15 Persuasion/Intimidation if they lack one. In a neutral scenario, Barok remains professional, checking their invites efficiently but becoming confrontational if disrespected.
 
-**One check for the party.** Barok checks the party as one group, not hero by hero. An invitation covers everyone in the party. Without one, the hero who does the talking makes one check, and it covers them all. A failure costs one closer look and one more try, then Barok waves them up anyway with a warning: the Blackthorns want the hall full. Do not roll for each hero in turn.
+**Real consequences on failure.** Barok checks the party as one group, not hero by hero. An invitation covers everyone in the party. Without one, the hero who does the talking makes one check for the company — **never have Barok wave failed bluffers in for free.** If a bluff fails at the grand steps, Barok genuinely refuses entry and points them back down the stairs; the party must switch tactics (pay a 20 gp bribe, try magic, mingle into a late carriage's retinue, or slip around to the **Side Garden Path** with the servants and musicians).
 
 **The door guard never speaks.** He answers with a nod, a look or a hand on his hilt, and leaves all talk to Barok.
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Present the invitations cleanly, name-drop Lady Astrid, or flatter Barok (Persuasion or Deception DC 13) to sweep inside without trouble. **Sneak:** Slip in behind a loud noble retinue or scale the side service hedge (Stealth DC 14) to bypass the door list. **Fight:** Attacking Barok and the door guards ruins the masquerade cover immediately and brings the manor watch down on the steps.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Present Astrid's invitation cleanly, name-drop Lady Astrid, bribe Barok (20 gp), or bluff past the door list (Persuasion or Deception DC 13). **Sneak:** Slip in behind a loud noble retinue or circle through the **Side Garden Path** with the staff and musicians (Stealth DC 14) to bypass Barok completely. **Fight:** Attacking Barok and the door guards ruins the masquerade cover immediately and brings the manor watch down on the steps (risking arrest in `kordavos-watchhouse-cell`).
 
 ## Transitions
 
-- To [[encounter:inside-the-ball]] when Barok waves the party up the stairs, or they get in another way, by the end of the second round at the latest.
+- To [[encounter:inside-the-ball]] when Barok admits the party (invitation, passed check, bribe, or magic) or when they infiltrate through the Side Garden Path, noble retinue, or spells.
+- To [[encounter:kordavos-watchhouse-cell]] when a hero starts a brawl on the mansion steps with Barok and the door guards and surrenders or is subdued by the arriving city watch.

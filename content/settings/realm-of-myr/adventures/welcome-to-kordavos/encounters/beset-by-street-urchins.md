@@ -12,7 +12,6 @@ location: "lower-districts"
 landmark: "kordavos/lower-districts"
 mode: "exploration"
 lighting: "dim"
-roundBudget: 2
 hotspots:
   - id: "cart"
     kind: "prop"
@@ -56,10 +55,11 @@ npcs:
       - "Never attacks anyone. A child thief runs from a fight."
   - id: "mara-redleaf"
     side: "none"
-    behavior: "Playful and charismatic, with an infectious laugh. Always tries the lift in the first round, then runs."
+    behavior: "Playful and charismatic, with an infectious laugh. Tries to lift a scrollcase or purse in the crowded lane unless charmed, paid off, greeted in Thieves' Cant, or kept at arm's length by a watchful hero — then bolts if caught."
     limits:
       - "Never attacks anyone. A child thief runs from a fight."
-      - "A hero who said they were watching the children sees her hand go for the item, with no roll, and may grab it."
+      - "Respects Charm Person, Thieves' Cant, coin offered up front, or a hero keeping clear distance and hands on their gear — never forces an impossible pickpocket lift."
+      - "A hero with Passive Perception 15+ or who declared they are watching the children spots her hand immediately with no roll."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726439333709"
 tagOptions:
   - id: "criminal-cant-sign"
@@ -80,21 +80,19 @@ Through the crowd weaves a band of halfling urchins. A wide-eyed boy with messy 
 
 ## GM Notes
 
-**The lift always happens.** In the first round, whatever the heroes say or do, Mara bumps into one hero and tries to lift Joran's scroll case. If no hero carries it, she goes for a purse or the best-looking trinket on the richest-looking hero. Talk, charm or a good Persuasion roll does not stop the attempt. It only changes whom she picks.
-- A hero who said they were watching the children, or who passes a Perception check against DC 15, sees the hand and may grab it. Otherwise the item is gone, and a hero notices it missing at the end of that round.
-- Finn Swiftfoot draws the eye with a tumble and a joke while Mara works.
+**The lift (honest 5e handling).** Unless the party stops her proactively, Mara tries to bump into a hero in the crowd bottleneck and lift Joran's scroll case (or a purse/trinket if no hero carries the scroll case) while Finn Swiftfoot draws eyes with a tumble and a joke.
+- **Preventing the lift cleanly:** If a hero casts *Charm Person* on Mara, flashes Lower Districts Thieves' Cant, tosses Finn and Mara coin up front, or explicitly keeps wide distance with hands guarding their gear, **honor it**: Mara backs off from that hero (or skips the lift altogether and laughs it off into banter/trading directions).
+- **Spotting the lift:** Any target with **Passive Perception 15 or higher**, any hero who explicitly declared they are watching the urchins, or a hero who passes a **DC 15 Perception** check catches Mara's fingers immediately and may stop her or grab her wrist before anything is taken. Only if no one catches her does the item vanish at round's end.
 
-**The chase.** The halflings dash into a narrow alley, laughing, and knock over crates and barrels behind them. They split up into different side streets. A hero who keeps up, by an Athletics or Acrobatics check against DC 15 or a spell, corners one of them.
+**The chase.** If Mara runs off with an item or is spotted and bolts, the halflings dash into a narrow alley, laughing, and tip crates and barrels behind them before splitting into side streets. A hero who keeps up (Athletics or Acrobatics DC 15, or a fitting spell) corners one of them.
 
 **How it ends.** The scene settles it here. Nothing stolen reaches anyone later.
-- A cornered urchin hands the item back and begs off. They pretend ignorance unless won over or tipped generously. Then they show the way, but do not know the passphrase. Bystanders asked the way shrug and hurry off.
+- A cornered urchin hands the item back and begs off. They pretend ignorance unless won over, charmed, greeted in Thieves' Cant, or tipped generously. Then they show the way straight to the curtained Black Market door (`the-entrance-to-the-black-market`), though they do not know today's passphrase. Bystanders asked the way shrug and hurry off.
 - If the thieves get clean away, the item is gone for good. A lost scroll case costs only Joran's sketches. The heroes still remember whatever they actually learned from Elara and the sketches.
 
-Move on once the item is caught, recovered, or lost, at the latest at the end of the second round.
-
-**Approaches (Talk / Sneak / Fight):** **Talk:** Laugh off the jostling, offer Finn and Mara a silver piece, or talk street sense (Persuasion DC 12) so they return any lifted goods and guide you straight to the Black Market door. **Sneak:** Keep a wary hand on your coin purse and shadow the urchins quietly through the crowd (Sleight of Hand or Stealth DC 13). **Fight:** Swinging weapons at ragged street kids turns the whole Lower Districts alley hostile and scatters your best guides.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Laugh off the jostling, offer Finn and Mara a silver piece, use *Charm Person* or Thieves' Cant, or talk street sense (Persuasion DC 12) so they skip the theft (or return any lifted goods) and guide you straight to the Black Market door. **Sneak:** Keep a wary hand on your coin purse and shadow the urchins quietly through the crowd (Sleight of Hand or Stealth DC 13). **Fight:** Swinging weapons at ragged street kids turns the whole Lower Districts alley hostile and scatters your best guides.
 
 ## Transitions
 
-- To [[encounter:finding-the-black-market]] when the stolen item has been caught, recovered or lost, or the second round ends (close the scene promptly at round 2 at the latest; do not hold the party here for extra rounds or a rest).
-- To [[encounter:the-entrance-to-the-black-market]] when the party wins over or tips Finn and Mara generously and the urchins guide them straight through the alley shortcuts to the curtained Black Market door.
+- To [[encounter:finding-the-black-market]] once the encounter with the urchins is resolved (theft prevented, item recovered, or thieves escaped) and the party pushes deeper into the Lower Districts on their own.
+- To [[encounter:the-entrance-to-the-black-market]] when the party wins over, charms, flashes Thieves' Cant to, or tips Finn and Mara and the urchins guide them straight through the alley shortcuts to the curtained Black Market door.

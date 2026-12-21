@@ -16,9 +16,7 @@ settableFlags: ["ilmarin.bearer"]
 transitionRules:
   - to: "the-dust-settles"
     requires:
-      all:
-        - alive: "sister-danica"
-        - alive: "joran-antonov"
+      alive: "sister-danica"
 factionEffects: ["house-blackthorn", "house-valtor"]
 hotspots:
   - id: "altar"
@@ -108,7 +106,9 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726970504298"
 
 **Custody.** A successful talking roll wins time or an answer. No one talks Joran into giving the Key to a house or the party. Taking it requires a successful contested action, a spell that actually takes it, or defeating him and picking it up. Resolve every blow and grab with the rules. Track the bearer after each exchange. Never give the same Key to two people. If heroes split, follow the actual bearer and their declared allegiance. No help comes this deep.
 
-**Church.** Only while Danica lives and before fighting, a sworn promise to give Sister Danica custody and bring Mikhail's case to a public hearing wins a pause from Astrid and Eamon. No journal is required. Joran lays the Key on the altar. Record `key-on-altar` and leave his hand empty. Clear that fact when taken. If Nicolai's ties come up, Joran confirms his faction supports the Covenant. Danica alone will keep the Key. The governor can witness the agreement. Carrying it out for her under both sides' eyes completes the truce. If someone breaks the oath and pockets it, both sides fight for it at once. A pause or a promise alone never ends the scene.
+**Church.** Whenever Sister Danica lives, the party can bring the Key into Church custody in **either** of two ways:
+1. **Sworn pre-combat truce:** Before blood is drawn, a sworn promise to give Sister Danica custody and bring Mikhail's case to a public hearing wins a pause from Astrid and Eamon (no journal required). Joran lays the Key on the altar (`key-on-altar`). If Nicolai's ties come up, Joran confirms his faction supports the Covenant, so Danica alone keeps the Key while the governor witnesses the agreement. Carrying it out for her under both sides' eyes completes the truce (`the-dust-settles`). If someone breaks the oath and pockets it, both sides fight for it at once.
+2. **Post-combat handover:** Even if fighting breaks out and Joran (or Astrid/Eamon) falls or flees, if the party secures the Key after overcoming hostile opposition and explicitly chooses to deliver it into Sister Danica's safekeeping at the Old Grand Library rather than giving it to a clan or fleeing as fugitives, honor that choice and transition cleanly to `the-dust-settles`! A pause or a promise alone never ends the scene — the party must actually carry the Key out for Danica.
 
 **Covenant.** If the party backs Joran, Astrid and Eamon fight to take the Key. Astrid uses her sword. Eamon opens with Hideous Laughter. Play the clash until they are driven off, defeated, or the Covenant bearer escapes through the arch. If Joran falls, a hero may still carry it for the council.
 
@@ -122,5 +122,5 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726970504298"
 
 - To [[encounter:the-new-dawn]] when Joran or a bearer acting for the Covenant gets clear with the Key or overcomes the last opposition.
 - To [[encounter:vengeance-of-the-blackthorn]] when Astrid, Eamon or a bearer acting for House Blackthorn secures the Key and ends the contest.
-- To [[encounter:the-dust-settles]] only when both sides honor the sworn truce and the Key is carried out for Sister Danica and the Church.
+- To [[encounter:the-dust-settles]] whenever Sister Danica lives and the Key is carried out into her safekeeping for the Church — either by honoring a sworn truce or by delivering the Key to her after defeating or driving off hostile opposition.
 - To [[encounter:the-fugitives]] when a surviving hero takes and keeps the Key for the company and escapes pursuit or defeats the opposition.

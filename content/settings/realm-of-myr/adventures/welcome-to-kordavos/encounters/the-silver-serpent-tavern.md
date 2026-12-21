@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "silver-serpent"
 landmark: "kordavos/silver-serpent"
-roundBudget: 3
 mode: "exploration"
 lighting: "dim"
 factionEffects: ["house-raskov"]
@@ -81,7 +80,7 @@ Regardless of who the adventurers talk to, everyone in the establishment will be
 - The dock foreman, Loric Windrider, sees everything that comes off the boats. He drinks elsewhere.
 - **Carved sea map & Joran's coded pages.** The carved sea map on the wall is an old decorative timber chart of the Mordava estuary and coastal shipping lanes, with no hidden panel, scratches, or match to Joran's symbols. Shown Joran's coded pages, Harron squints at the marks, shakes his head, and pushes them back — he is a barkeep, not a scholar, and does not recognize them.
 
-**Leaving.** Once the party has the Silverhand lead or has given up on the room, close the scene at that round's end. If they have no lead by the end of the third round, a dockworker tells them to ask Loric at the docks.
+**Leaving.** Give the party space to question Harron, talk with the dockworkers, or inspect the tavern without forcing them out on a timer. If they strike out with Harron, an observant dockworker may mutter for a copper that foreman Loric Windrider sees everything on the quay. Transition when the party chooses to head out to the docks (`arrival-at-the-docks`) or up to the Old Grand Library (`the-old-grand-library`).
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the wharf rats scuttling under the tavern floorboards, they squeak for a crust of bread that *"the man with the cold silver hand"* met a nervous ink-smelling youth at the back booth, and, only if the tug arrived, that *"the whistling foreman on the quay"* watched men haul a chained stone box into Shed Fourteen.
 
@@ -114,5 +113,5 @@ If Harron has not already warned them, the dockworker says it once: “If ye hav
 
 ## Transitions
 
-- To [[encounter:arrival-at-the-docks]] when the players head to the docks to ask after the missing shipment, the cowl-wearers or Loric, or head for the Lower Districts, whose road runs past the docks, or the third round ends without a lead.
-- To [[encounter:the-old-grand-library]] when The players decide to follow up on Joran's scholarly background at the library before proceeding to the docks.
+- To [[encounter:arrival-at-the-docks]] when the players leave the tavern for the docks to ask after the missing shipment, the cowl-wearers, or Loric Windrider.
+- To [[encounter:the-old-grand-library]] when the players decide to follow up on Joran's scholarly background at the Old Grand Library before heading to the docks.

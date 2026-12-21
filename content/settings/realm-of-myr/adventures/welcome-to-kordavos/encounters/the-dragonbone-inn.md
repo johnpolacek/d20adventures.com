@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "dragonbone-inn"
 landmark: "kordavos/dragonbone-inn"
-roundBudget: 1
 mode: "exploration"
 lighting: "bright"
 hotspots:
@@ -142,7 +141,7 @@ Inside it is warm and smells of roasting meat. A bard plays his lute. Merchants 
 
 The heroes take lodging for the night here. They can talk over the festival and the clans' quarrel, and get to know each other. Allow some roleplay between the characters.
 
-**Pace.** One round. At its end, a scarred dockworker and a spectacled scholar by the bar, who have been watching the heroes' table, come over. Tell it in a sentence.
+**Pace.** Give the party space to settle in, pay Bram for beds or supper, inspect the hearth, or talk over the day without cutting them off after a single round. Once they wrap up their tavern talk (or notice and approach the watchers by the bar), the scarred dockworker and spectacled scholar step over to their table. Tell it in a sentence.
 
 **Bram's prices.** These do not change. Bram says them once, when asked or when a hero pays. He does not haggle, so a hero who offers less gets the coin slid back with the price said again, and no roll.
 - A bed upstairs: 2 silver a head for the night, with supper and breakfast.
@@ -163,4 +162,4 @@ The heroes take lodging for the night here. They can talk over the festival and 
 
 ## Transitions
 
-- To [[encounter:an-unsolicited-opportunity]] when the first round ends. The dockworker and the scholar come over to the heroes' table.
+- To [[encounter:an-unsolicited-opportunity]] once the party settles in at their table (or approaches the watchers by the bar) and the scarred dockworker and spectacled scholar step over to speak with them.

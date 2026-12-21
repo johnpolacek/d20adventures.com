@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
-roundBudget: 2
 mode: "exploration"
 lighting: "bright"
 variants:
@@ -90,11 +89,11 @@ The song is long, but not endless. It gives time to search one or two rooms of t
 
 **What the curtain shows from outside.** A tall shape the height of two men, and now and then a low rumble or the scrape of claws on iron. Detect Magic finds no magic behind it. Detect Evil and Good finds no fiend, undead or celestial there, only a living beast.
 
-If the party is still in the ballroom at the end of the second round, the song ends, and Thaddeus takes the stage.
+Give the party a clear choice without cutting off their planning: slip out into the mansion's private wings (`through-the-halls`, starting the shared 8-round `mansion-song` clock) OR choose to stay in the ballroom listening until Aelindor's song finishes and Thaddeus takes the stage (`the-speech`).
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Chat casually with nearby guests or compliment Aelindor's opening notes (Deception DC 12) to drift smoothly toward the side corridor without drawing stares. **Sneak:** Slip behind the velvet drapes as the hall dims (Stealth DC 12) straight into `through-the-halls`. **Fight:** Drawing weapons during the recital ruins the party's cover at once and brings Blackthorn guards running, forcing an immediate rush to `the-speech`.
 
 ## Transitions
 
 - To [[encounter:through-the-halls]] when the party uses the elven bard's performance to slip away together to explore the private areas of the mansion.
-- To [[encounter:the-speech]] when the party stays in the ballroom until the song ends and Thaddeus takes the stage, by the end of the second round at the latest.
+- To [[encounter:the-speech]] when the party chooses to remain in the ballroom until Aelindor's song concludes and Thaddeus takes the stage (or triggers an open alarm during the recital).

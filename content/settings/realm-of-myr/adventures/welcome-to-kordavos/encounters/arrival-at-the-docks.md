@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "the-quay"
 landmark: "kordavos/the-quay"
-roundBudget: 2
 mode: "exploration"
 lighting: "sunlight"
 hotspots:
@@ -114,7 +113,7 @@ He points a calloused finger toward an inconspicuous storage shed tucked away be
 
 **Moving on early.** The street to the Lower Districts runs along this quay. A hero who heads for it, or for anywhere else, does not leave the docks in this scene. The press of porters slows them, and the others catch up. Loric and his crew never send the party away from the docks or toward the Lower Districts. A hero who turns away before Loric names the shed hears it from Petra as they pass: "Ask at Warehouse 14 first. Whatever you're after came through there."
 
-**Pace.** Once Loric names Warehouse 14, or the second round ends, close the scene at that round's end with the party heading for the shed together.
+**Pace.** Give the party space to question Loric, Tor, and Petra, inspect the crates, or scout the perimeter without cutting them off on a timer. Transition to `mystery-cargo` once they head toward Warehouse 14, or back to `the-silver-serpent-tavern` if they withdraw to regroup.
 
 **Speak with Animals.** Harbor gulls on the pilings or wharf rats beneath the crates tell a hero under *Speak with Animals* that *"dark-hooded tall ones"* crept around Warehouse 14 after moonrise and smelled of *"sour vinegar and burnt iron"* down by the elven ship *Star of Faelendar*.
 
@@ -122,5 +121,5 @@ He points a calloused finger toward an inconspicuous storage shed tucked away be
 
 ## Transitions
 
-- To [[encounter:mystery-cargo]] when the players head for Warehouse 14, or the second round ends.
+- To [[encounter:mystery-cargo]] when the players head down the quay toward Warehouse 14.
 - To [[encounter:the-silver-serpent-tavern]] when the party withdraws from the docks before approaching Warehouse 14 to regroup and ask around at the Silver Serpent Tavern.

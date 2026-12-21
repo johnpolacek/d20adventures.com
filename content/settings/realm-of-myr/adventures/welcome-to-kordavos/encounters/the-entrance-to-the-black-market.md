@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "black-market"
 landmark: "kordavos/black-market"
-roundBudget: 3
 mode: "exploration"
 lighting: "dim"
 factionEffects: ["house-raskov"]
@@ -77,15 +76,14 @@ The adventurers have several strategies at their disposal to gain access to the 
 
 For a stealthier approach, they could attempt to sneak past using Dexterity (Stealth) or employ magic like Invisibility to bypass the guard unnoticed. If they find themselves without the necessary information, they might return to the streets to gather intelligence from the locals, using persuasion or intimidation to learn the passphrase or gain insights into how to bypass the guard. Magic spells like Charm Person, Suggestion, or even Disguise Self can also help manipulate the situation, giving the adventurers a creative edge in gaining access to the Black Market.
 
-If they simply attack, the guard will call for reinforcements, a group of six henchmen. The henchmen beat the party down with clubs and do not kill. Downed heroes come to in the alley outside, bruised, with the curtain still guarded.
+If they simply attack, Garrick whistles for reinforcements from behind the curtain and fights on real 5e turns (using nonlethal blows to subdue rather than kill). Never narrate an unrolled beatdown: if Garrick and his men defeat the party, downed heroes come to in the alley outside with the curtain still guarded; if the party defeats or incapacitates Garrick and his backups, they can force the curtain and push into the market anyway (at the cost of Raskov hostility and an alert market).
 
-**Fixed facts.** Today's passphrase is "The moon keeps no ledger." Garrick lets in anyone who gives it. A bribe of 10 gold or more, or a Persuasion, Deception or Intimidation check against DC 15, also works. A failed check costs a round of haggling or a second try with another approach, not the market.
+**Fixed facts.** Today's passphrase is "The moon keeps no ledger." Garrick lets in anyone who gives it. A bribe of 10 gold or more, or a Persuasion, Deception, or Intimidation check against DC 15, also works, as do Stealth, *Invisibility*, *Charm Person*, *Suggestion*, or *Disguise Self*. A failed check costs a round of haggling or prompts the party to try another tactic (or step back into the Lower Districts to learn the passphrase) — **Garrick never waves the party in for free just because time ran out.**
 
-**No one forces the door.** A hero who shoves past Garrick finds two henchmen stepping out through the curtain to block it, and Garrick whistles them back only for the passphrase, a bribe or a passed check. Garrick never waves the party in for nothing, not even to end a fight. A brawl ends when the party stands down and pays, or is beaten down. Garrick knows nothing of Joran and says nothing of Silverhand. He only keeps the door.
-
-Move on once Garrick lets the party through or they slip past him. If they have not got in by the end of the third round, he takes a bribe of whatever they offer and waves them in.
+**Guarding the door.** A hero who shoves past Garrick without passing a check or spell finds two henchmen stepping out through the curtain to block the doorway. Garrick whistles them back only for the passphrase, a 10 gp bribe, a passed check, or successful magic. Garrick knows nothing of Joran and says nothing of Silverhand. He only keeps the door.
 
 ## Transitions
 
-- To [[encounter:labyrinthine-stalls]] when Garrick lets the party through, they get past him by stealth or magic, or the third round has ended.
+- To [[encounter:labyrinthine-stalls]] when Garrick lets the party through (passphrase, 10 gp bribe, or DC 15 social check), they bypass him by stealth or magic, or they defeat/incapacitate the door guard.
+- To [[encounter:finding-the-black-market]] when the party decides to step back out into the Lower Districts alleys to hunt down today's passphrase or find another angle.
 - To [[encounter:kordavos-watchhouse-cell]] when caught in a witnessed crime by the watch and the party surrenders into custody.

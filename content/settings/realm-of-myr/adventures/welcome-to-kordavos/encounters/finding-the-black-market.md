@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "lower-districts"
 landmark: "kordavos/lower-districts"
-roundBudget: 3
 mode: "exploration"
 lighting: "dim"
 hotspots:
@@ -64,7 +63,7 @@ Alternatively, they may decide to approach one of the locals—a suspicious merc
 
 **The door is the next scene.** The scene ends as the party comes in sight of the planked door. No one reaches the guard, talks to him or gets past him here.
 
-Move on once the party has found the symbols or a local's directions, at the latest at the end of the third round, when a hero spots the snake-and-moon mark on their own.
+**Finding the doorway honestly.** Never auto-hand the snake-and-moon mark on a round timer — let the party earn the way in through Perception/Investigation, bribing or charming a local, casting *Speak with Animals*, or tailing cloaked buyers (`Stealth`). If an initial check misses, let them pivot to another alley clue or a different local rather than handing over a free pass on round 3.
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and offers a scrap of rations to the alley cats or gutter rats watching the lane, they eagerly lead the party straight to the chalked snake-and-crescent-moon marks under the archway and whisper the word they hear spoken at the planked door all night: *"The moon keeps no ledger."*
 
@@ -72,5 +71,5 @@ Move on once the party has found the symbols or a local's directions, at the lat
 
 ## Transitions
 
-- To [[encounter:the-entrance-to-the-black-market]] when the party follows the symbols or a local's directions to the hidden doorway, or the third round has ended.
+- To [[encounter:the-entrance-to-the-black-market]] when the party follows the snake-and-moon symbols, a local's directions, cloaked buyers, or animal guides to the hidden doorway.
 - To [[encounter:kordavos-watchhouse-cell]] when a hero loudly forces an alley lockup or starts a street brawl and gets collared by the Lower Districts watch patrol.

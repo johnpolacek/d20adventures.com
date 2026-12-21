@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "old-grand-library"
 landmark: "kordavos/old-grand-library"
-roundBudget: 3
 mode: "exploration"
 lighting: "bright"
 settableFlags: ["library.covenantClue"]
@@ -121,7 +120,9 @@ If asked about Joran, she will respond, “Joran Antonov? I have heard his name 
 
 **The sealed letter.** If a hero carries a sealed letter for Danica, she breaks the seal and reads it at once. It comes from the Wayfinders of a far abbey. It asks her to watch for cowled strangers seeking old Valkaran relics, and to warn the Church if they come to Kordavos. She thanks the hero, shares that much, and knows nothing more. If the seal was broken, she notes it and says nothing else of it.
 
-**Pace.** Three rounds at most. Once the party names where it goes next, close the scene at that round's end with everyone leaving together. The docks or the harbor go to the docks. The tavern, the festival streets or anywhere else go to the Silver Serpent, where Joran said he was going. If the third round ends with no choice made, the midday bell rings, Danica closes the archives and the party heads for the Silver Serpent.
+**Reporting the Oath Stone or Warehouse 14.** If a hero tells Sister Danica what they witnessed at the Mordava pier or Warehouse 14, she listens gravely and thanks them for warning the Church, noting that House Blackthorn maintains fortified counting houses along the river quay beyond the Church's reach.
+
+**Pace.** Let the party finish consulting Danica, reading the private archives with Eldrin, and examining Joran's sketches without forcing them out on a timer. Once the party chooses where to head next, transition cleanly to `arrival-at-the-docks` (if heading for the docks/harbor) or `the-silver-serpent-tavern` (if heading for the Silver Serpent Tavern).
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the churchyard ravens or pigeons roosting along the stained-glass ledges, they chatter that *"a pale young scholar smelling of wet ink and hurried steps"* left the library ten days ago heading straight down toward the Silver Serpent Tavern by the docks — and *"never walked back up the hill."*
 
@@ -163,5 +164,5 @@ NPCs: Eldrin Varokich
 
 ## Transitions
 
-- To [[encounter:the-silver-serpent-tavern]] when the players leave the library for the tavern or anywhere but the docks, or the third round ends with no choice made.
-- To [[encounter:arrival-at-the-docks]] when the players leave the library for the docks or the harbor.
+- To [[encounter:the-silver-serpent-tavern]] when the players leave the library to head for the Silver Serpent Tavern.
+- To [[encounter:arrival-at-the-docks]] when the players leave the library to head straight for the docks or the harbor.

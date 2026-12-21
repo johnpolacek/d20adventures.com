@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "silverhand-hideout"
 landmark: "kordavos/silverhand-hideout"
-roundBudget: 4
 mode: "exploration"
 lighting: "dim"
 settableFlags: ["silverhand.deal"]
@@ -59,9 +58,10 @@ variants:
 npcs:
   - id: "silverhand"
     side: "none"
-    behavior: "Cold and in control. Demands to know why the party followed him, trades what he knows of the Covenant only for something useful, and avoids fighting himself. Keeps the map case shut and says only what the scene's notes give about it."
+    behavior: "Cold and in control. Demands to know why the party followed him, trades what he knows of the Covenant only for something useful, and prefers not to fight personally. If attacked or robbed, fights defensively (Disengage, Dodge, crate cover) and tries to slip out the rear harbor door — but has no plot armor and can be captured or killed if pinned or brought to 0 HP."
     limits:
       - "Never ends the meeting on the first round unless a hero grabs the map case or draws steel; always gives the party at least one round to follow up after naming Lev, the key, or the Cowl."
+      - "Never forces a hero to put down a stolen item or ends a fight by fiat without 5e turns."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726464286132"
 ---
 
@@ -108,7 +108,10 @@ Silverhand is an alias used by Kazimir Raskov, the head of the Raskov Clan’s s
 
 **The map case.** The case on the table holds the map his man won at the auction, a relic of Old Valkara. It shows a route into the Valkarr Forest to a lost cache marked deep in the wood. It did not come off the Blackthorn shipment, and it has nothing to do with the Key of Ilmarin or the Cowl. Asked about it, he says once: "A way out of this city, and none of your business." He does not open it or let anyone read it. A hero who glimpses it sees old forest trails and one mark, nothing more. Neither map nor case carries magic.
 
-**A grab or a threat.** Silverhand does not fight and does not let the party fight him here. A hero who seizes the case or draws steel finds Varchk at their shoulder and two of Silverhand's men stepping from behind the crates. Silverhand says once: "Put it down and walk out, or swim." The case goes back on the table, and the meeting is over that round.
+**A grab or a fight (real 5e turns, killable Silverhand).** Silverhand prefers business over blood, so if a hero grabs the map case or draws steel he first warns them coldly ("Put it down and walk out, or swim") while his hideout men step from behind the crates. **Never force a hero to put the case back by narration or end combat by fiat.** If the party fights anyway, resolve it on real 5e turns:
+- Silverhand fights defensively (using cover, Disengage, or Dodge) and tries to break for the rear harbor door to escape alive, leaving the party hostile to House Raskov (`silverhand.deal: "hostile"`).
+- **Silverhand has no plot armor:** if the party holds, grapples, charms, or cuts him down to 0 HP before he escapes, he genuinely falls or is captured!
+- **Loot & Covenant notes if Silverhand is defeated or flees:** Searching Silverhand's desk or coat recovers his **Covenant tally notes** (confirming Lady Yvanna sent him for the dark-iron key off the *Star of Faelendar*, that a quiet recruit named "Lev" stole it and vanished, and that hooded Cowl spies have been watching the lanes) plus the non-magical Valkarr Forest map case if still on the table.
 
 Kazimir wishes to avoid any direct confrontation with the Covenant. His instincts tell him that it is too dangerous. They seem to know everything, with spies operating everywhere. In fact, he is considering leaving the city to expand their operations elsewhere.
 
@@ -116,14 +119,14 @@ Kazimir wishes to avoid any direct confrontation with the Covenant. His instinct
 
 **A hero who watched the pier.** If the story so far puts a hero at the Mordava pier, Silverhand wants to hear how the Blackthorns brought their crate in, and asks once. A hero who tells it well, Poppen above all, gets an offer of work with his crew after the Festival. He says so once and asks no answer tonight.
 
-**Deal.** For useful news of the Cowl or a credible agreement to bring word of Lev, set `silverhand.deal` to `allied`. He lowers his voice before they go. "You've been followed since the auction. Look up when you leave. Those aren't my people." A threat or a grab leaves him `hostile`. Otherwise set `neutral`. He neither arranged the ambush nor can he call it off. No escort beyond the door.
+**Deal.** For useful news of the Cowl or a credible agreement to bring word of Lev, set `silverhand.deal` to `allied`. He lowers his voice before they go. "You've been followed since the auction. Look up when you leave. Those aren't my people." A threat, grab, or fight leaves him `hostile`. Otherwise set `neutral`. He neither arranged the ambush nor can he call it off. No escort beyond the door.
 
-**Ending the meeting.** Once the party has asked its questions, and by the end of the fourth round at the latest, Silverhand ends it once: "We're done. Varchk, see them out." Varchk walks them to the door, and the night air takes them back toward the inn.
+**Ending the meeting.** Give the party space to finish asking their questions or strike a deal without an arbitrary round clock. Once business is settled (or combat ends with Silverhand escaped, captured, or dead), the party steps back out into the night streets toward the Dragonbone Inn (`the-ambush`).
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and listens to the wharf rats hiding beneath the contraband crates, they squeak that *"two armed blades crouch behind the stacks waiting for a nod"*, and that *"the quiet lockpick named Lev smelled of old parchment and tallow before he ran off with the dark iron key."*
 
-**Speak with Dead.** If any of Silverhand's thugs fell outside in *The Hideout* and a hero casts *Speak with Dead* on the corpse, it gives up to five hollow answers from what it knew in life: *"Kazimir Raskov wears the silver hand"*, *"the new hand called Lev vanished with the iron key off the quay"*, *"the Cowl has eyes in every lane"*, and *"the boss is packing to leave Kordavos."* It never knew Lev's true name.
+**Speak with Dead.** If Silverhand or any of his thugs fell and a hero casts *Speak with Dead* on the corpse, it gives up to five hollow answers from what it knew in life: *"Kazimir Raskov wears the silver hand"*, *"the new hand called Lev vanished with the iron key off the quay"*, *"the Cowl has eyes in every lane"*, and *"the boss is packing to leave Kordavos."* None of them ever knew Lev's true name.
 
 ## Transitions
 
-- To [[encounter:the-ambush]] when Silverhand ends the meeting and the party leaves the hideout, by the end of the fourth round at the latest.
+- To [[encounter:the-ambush]] when the meeting concludes and the party leaves the hideout, or after a clash inside ends with Silverhand escaped, subdued, or dead and the party heads back toward the inn.

@@ -13,7 +13,6 @@ landmark: "kordavos/river-pier"
 startWhen:
   flag: { id: "road.approach", equals: "river-bank" }
 partyNaming: true
-roundBudget: 1
 mode: "exploration"
 lighting: "sunlight"
 hotspots:
@@ -46,4 +45,4 @@ Only travellers who learned the contents of the pier tally know its destination 
 
 ## Transitions
 
-- To [[encounter:the-harvest-festival]] when they head for the square or the first round ends. The music leads them up the steps.
+- To [[encounter:the-harvest-festival]] when the party heads up the steps toward the music and Harvest Square.

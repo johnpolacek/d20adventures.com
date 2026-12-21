@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "auction-hall"
 landmark: "kordavos/auction-hall"
-roundBudget: 2
 mode: "exploration"
 lighting: "dim"
 hotspots:
@@ -72,10 +71,10 @@ The dagger and horn are fine work and nothing more. Detect Magic finds no aura o
 
 A hero may bid on the dagger or horn with coin they carry. The auctioneer asks to see it before the gavel falls.
 
-Move on once the party has spotted Silverhand or both lots have sold, at the latest at the end of the second round. The auctioneer then calls the third lot.
+Once the party has spotted Silverhand or finished bidding on / watching the first two lots sell, the auctioneer steps up and calls the third lot (`a-relic-of-old-valkara`).
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Chat quietly with neighboring bidders (Insight or Persuasion DC 13) to identify Silverhand's bidder before the main lot comes up. **Sneak:** Take a shadowed seat near the rear curtain (Stealth DC 12) to watch the room unnoticed. **Fight:** Disrupting the auction with steel clears the hall and sends the Valkaran map straight out the back door.
 
 ## Transitions
 
-- To [[encounter:a-relic-of-old-valkara]] when the party has spotted Silverhand or the dagger and horn have both sold, or the second round has ended, and the auctioneer calls the third lot.
+- To [[encounter:a-relic-of-old-valkara]] when the party has spotted Silverhand or the dagger and horn have sold and the auctioneer calls the third lot.

@@ -11,7 +11,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "drain-grate"
 landmark: "kordavos/drain-grate"
-roundBudget: 2
 mode: "exploration"
 lighting: "dim"
 factionEffects: ["house-blackthorn"]
@@ -109,10 +108,12 @@ Astrid is driven by cold fury. If the players negotiate for a higher reward, she
 
 **The discarded glove.** The assassin's glove is plain black-dyed leather with unmarked stitching and no crest or maker's mark; its fingertips are stained dark green and reek of bitter nightshade poison, showing only that the killer fled straight toward the iron grate.
 
+**Uneasy truce or rival descent.** Never force anti-Blackthorn heroes to behave as Astrid's sworn retainers. If the party distrusts House Blackthorn or refused Astrid's patronage, frame the descent as an uneasy temporary truce or parallel race down the same stair: both sides want to catch Thaddeus's killer and learn what the Covenant is hiding below, even if accounts over the Key remain unsettled.
+
 **The Grate:**
 The entrance is a hidden egress point. The mechanism is disguised as a water drain but reveals a well-maintained stone staircase once the magic is dispelled. The stair carries no trap and no other magic.
 
-The grate is already open. Eamon gave his warning in the opening and does not repeat it. Allow one round to inspect the garden or bargain. By the end of the second round, Eamon leads the party down the stairs.
+The grate is already open. Eamon gave his warning in the opening and does not repeat it. Give the party space to inspect the garden, negotiate terms, or prepare before descending — transition once they head down the stairs rather than forcing them down on an arbitrary clock.
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the garden owls or Blackthorn hounds whining by the yew hedge, they report that *"the bitter green poison scent plunged straight down the iron grate"* and add that *"four more hooded scents hurried below before the bell, hauling heavy casks that smell of black powder and pitch"* — warning the party of the explosives waiting in the Powder Chamber.
 

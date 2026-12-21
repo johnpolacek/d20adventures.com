@@ -12,7 +12,6 @@ location: "ambush-lane"
 landmark: "kordavos/ambush-lane"
 mode: "exploration"
 lighting: "dim"
-roundBudget: 3
 variants:
   - when:
       flag: { id: "silverhand.deal", equals: "allied" }
@@ -91,8 +90,10 @@ At the inn, Bram is waiting up, his usual jovial face creased with concern. "You
 
 This encounter serves as a powerful psychological tactic by the Covenant of the Cowl to intimidate the adventurers rather than physically harm them. The use of magic, particularly Thaumaturgy, and the dramatic timing of the arrows are meant to create an atmosphere of unease and fear, reminding the party that they are constantly being watched.
 
+**Why go to the ball (for any alignment).** Never assume the party is attending out of loyalty to Astrid or House Blackthorn. Whether they accepted her invitation, declined it, or distrust the Blackthorns entirely, the masquerade is the one night when House Blackthorn, House Valtor, and the Church leadership all stand under one roof — and the party's best opportunity to gather proof in the mansion's private wings, confront Blackthorn schemes, or learn what the Covenant fears them uncovering there.
+
 **Preparation for the Ball:**
-This marks the conclusion of the festival's penultimate day. At the inn, the party should take a **Long Rest**. To attend the ball and pass the guards in the next encounter, each character needs:
+This marks the conclusion of the festival's penultimate day. At the inn, the party should take a **Long Rest**. To attend the ball — whether as guests or infiltrators — and pass the guards in the next encounter, each character needs:
 - **A Formal Costume**: Reflecting either Valkaran heritage or Asterian nobility.
 - **An Ornate Mask**: To maintain the theme and secrecy of the event.
 
@@ -100,7 +101,7 @@ Bram lets the party rummage through a trunk of "forgotten" costumes in the inn's
 
 **The trunk dresses everyone.** Bram's attic trunk holds a costume and a mask that fit each hero, a dwarf or a halfling included. No hero needs coin, a tailor or a shop. The night passes quietly, and the final day goes by in a sentence.
 
-**Pace.** The voice speaks, the party walks to the inn and Bram shows them the trunk. Once they have taken their costumes, the night passes and they set out for the ball, by the end of the third round at the latest.
+**Pace.** Give the party space to respond to the rooftop archers, question any captured archer, return to the inn, and choose their costumes and plans without forcing them out on an arbitrary round timer. Once they have taken their costumes and are ready to move on to Blackthorn Mansion, transition cleanly to `entry-to-the-ball`.
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the startled rooftop crows after the shadows melt away, the birds caw that *"the hooded archers smelled of sulfur and damp catacomb stone, and scattered upward toward the high hill"* — confirming the threat's connection to old tunnels without giving a trail to follow tonight.
 
@@ -110,4 +111,4 @@ Bram lets the party rummage through a trunk of "forgotten" costumes in the inn's
 
 ## Transitions
 
-- To [[encounter:entry-to-the-ball]] when the adventurers have rested at the inn and found their costumes and masks, and head to the Blackthorn Mansion on the final night of the festival, by the end of the third round at the latest.
+- To [[encounter:entry-to-the-ball]] when the adventurers have dealt with the rooftop warning, rested at the inn with masks and costumes ready, and set out for Blackthorn Mansion on the final night of the festival.

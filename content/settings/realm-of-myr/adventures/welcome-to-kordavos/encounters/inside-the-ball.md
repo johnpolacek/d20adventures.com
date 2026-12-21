@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
-roundBudget: 1
 mode: "exploration"
 lighting: "bright"
 hotspots:
@@ -73,7 +72,7 @@ Yet, not all share this sentiment. Other guests admire the Blackthorns' ambition
 
 **The fee.** Eamon pays once for the company's report on the search, including a failed delivery upriver. No payment on a declined job. If asked, he has now seen Thaddeus's private order for Warehouse 14. He admits the main book misled him. Silverhand's theft from the *Star* was real. He knows nothing of the culprit. He slips away to join the household.
 
-**One round of mingling.** The party has one round to take in the hall, try the wine and listen to the guests. At the end of that round, a woman in a golden mask notices them and makes her way over through the crowd. That is Lady Astrid, and the next scene opens as she reaches them. Take the transition then, whatever the heroes are doing. The guests here are unnamed and speak no more than the lines above.
+**Mingling in the hall.** Give the party space to sample the wine, inspect the jewel displays, hear the divided noble whispers, and finish any quiet report to Eamon before moving on. Once they have taken in the ballroom (never cutting off an active inspection mid-beat), a woman in a golden mask — Lady Astrid (or Thaddeus himself if Astrid died) — notices them and crosses the floor to greet them (`the-blackthorns`). The guests here are unnamed and speak no more than the lines above.
 
 **No one leaves the ballroom yet.** Servants and house guards keep guests out of the kitchens, the service doors and the halls beyond. A guest who tries is turned back with a bow and steered toward the wine, with no roll and no alarm. The hall holds no magic beyond the candles and the jewels on display.
 
@@ -81,4 +80,4 @@ Yet, not all share this sentiment. Other guests admire the Blackthorns' ambition
 
 ## Transitions
 
-- To [[encounter:the-blackthorns]] at the end of the first round, when a woman in a golden mask makes her way through the crowd to the party.
+- To [[encounter:the-blackthorns]] once the party finishes taking in the ballroom and Lady Astrid (or Thaddeus, if Astrid died) crosses the floor to greet them.

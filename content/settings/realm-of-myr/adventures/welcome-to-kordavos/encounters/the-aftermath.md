@@ -11,7 +11,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "the-quay"
 landmark: "kordavos/the-quay"
-roundBudget: 2
 mode: "exploration"
 lighting: "sunlight"
 settableFlags: ["drake.astridImpressed"]
@@ -92,10 +91,10 @@ Astrid is impressed and sees the players as useful tools or allies. She will ask
 
 **On the quay.** A pair of men in the crowd are already asking, word for word, “How many of our children will they risk for a trick at a rich man's party?” If challenged they slip away. Petra points out that the ranger stayed to protect the dockhands. Let the heroes weigh both things.
 
-**Pace.** Two rounds. In the second round, or sooner if the heroes start to leave, Astrid draws out her invitation. She does not draw it in the first round. Close the scene then. A hero who refuses Astrid or the invitation here is answered in the next scene.
+**Pace.** Give the party room to inspect the melted cage, question Astrid and Petra, and open the Warehouse 14 lockbox if carried before cutting the scene. Once their questions wrap up or they move to leave the docks, Astrid draws out her invitation (or a Blackthorn steward steps up if Astrid died) and the scene shifts to `an-invitation`. A hero who refuses Astrid or the invitation here is answered in the next scene.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Question Lady Astrid and Petra Velan plainly about the sabotage and who ordered the crate onto Kordavos's docks. **Sneak:** Hang back among the shattered timbers (Stealth DC 12) to pocket a splintered shipping seal before stepping into the lantern light. **Fight:** The dock crisis is over and watch patrols are arriving; picking a fight with Astrid or Petra destroys a crucial ally.
 
 ## Transitions
 
-- To [[encounter:an-invitation]] when Astrid decides to bring the adventurers into her inner circle, the heroes start to leave the docks, or the second round ends.
+- To [[encounter:an-invitation]] when the party finishes questioning Astrid and Petra (or begins to leave the docks) and Astrid decides to extend her masquerade invitation.

@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
-roundBudget: 3
 mode: "exploration"
 lighting: "bright"
 settableFlags: ["ball.bishopSecret"]
@@ -89,10 +88,10 @@ Two masked figures approach through the crowd, an elegant woman and a tall man i
 
 **A claim to hold the Key.** Seraphina lets the bluff pass. “And whose door would you open first?” She offers no price and never asks where it is. She volunteers that the governor keeps the watch payroll behind the best wards in the city and that soldiers with hungry children remember who pays them.
 
-**Pace.** Seraphina asks her question about the widow once and hears the party out. At the end of the second round, a crystal chime rings from the stage as Lady Astrid calls for quiet, and Seraphina and the bishop excuse themselves into the crowd, by the end of the third round at the latest. They keep to the far side of the hall among Valtor friends and are not approached again before the speech.
+**Pace.** Seraphina asks her question about the widow once and gives the party room to answer and read Bishop Nicolai's body language without cutting off an active debate on a timer. Once their exchange wraps up, a crystal chime rings from the stage as Lady Astrid (or the house steward if Astrid died) calls for quiet, and Seraphina and the bishop excuse themselves into the crowd (`a-distraction`). They keep to the far side of the hall among Valtor friends and are not approached again before the speech.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Press Seraphina Valtor and Bishop Nicolai on their hidden agendas (Insight or Persuasion DC 14) to win their cautious trust. **Sneak:** Stand near the alcove curtains (Stealth DC 13) to catch what they murmur to one another before approaching. **Fight:** Starting a fight with a Valtor noblewoman and a senior bishop ends the ball in scandal and brings the guards.
 
 ## Transitions
 
-- To [[encounter:a-distraction]] when Seraphina and the bishop excuse themselves and Lady Astrid calls the hall to quiet, by the end of the third round at the latest.
+- To [[encounter:a-distraction]] once Seraphina and the bishop conclude their talk and excuse themselves as Lady Astrid calls the hall to quiet.
