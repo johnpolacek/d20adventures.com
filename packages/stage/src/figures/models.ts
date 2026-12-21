@@ -429,7 +429,7 @@ export class Models {
     for (const name of given.hide ?? []) root.getObjectByName(name)?.removeFromParent()
     // Measured on the figure as it was modelled, before anything poses it.
     const rig = rigFor(root)
-    const humanoid = cast.voice !== "beast" && rig.complete && given.moves?.melee !== "Claw"
+    const humanoid = cast.voice === undefined && rig.complete && given.moves?.melee !== "Claw"
     const face = given.face ? new Face(root, cast.id, given.face) : undefined
     face?.prepare(root)
     const gaze = createGazeRig(root, Boolean(cast.seated))

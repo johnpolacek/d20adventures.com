@@ -11,7 +11,7 @@ export const ELEMENTS = ["fire", "frost", "lightning", "radiant", "nature", "sha
 export const OBJECT_KINDS = ["scroll", "scrollcase", "letter", "map", "pouch", "coin", "key", "relic", "lantern", "torch", "blade", "bow", "potion", "book", "gem", "pack", "holy-symbol", "thieves-tools", "rope", "lute", "flute", "orb", "wand"] as const
 // Sounds a beat can make that nothing on stage shows: a door, a chest's lid, someone going into water, wood split open,
 // a rope cut through. The stage's SOUND_CUES, which gm-core cannot import.
-export const SOUNDS = ["door-open", "door-close", "door-creak", "chest", "splash", "crack", "rope"] as const
+export const SOUNDS = ["door-open", "door-close", "door-creak", "chest", "splash", "crack", "rope", "shriek"] as const
 // A weapon a character takes in hand and keeps there, as an arrow nocked or a sword drawn, or puts away again.
 export const READIES = ["bow", "blade", "away"] as const
 
@@ -289,7 +289,7 @@ export const storyOutputSchema = z
       gesture: menu(GESTURES, "action or line: a visible gesture already being made in this beat, if any"),
       posture: menu(POSTURES, "action or line: a visible stance for this beat, if any. Can accompany a gesture"),
       ready: menu(READIES, "action: a weapon the actor takes in hand and keeps ready, or away when they put it away or put away something they hold"),
-      sound: menu(SOUNDS, "narration and action: a sound it makes that is not an attack or spell, only when the text says it happens: a door opening, closing or creaking, a chest's lid, someone falling into water, wood splitting, a rope cut"),
+      sound: menu(SOUNDS, "narration and action: a sound it makes that is not an attack or spell, only when the text says it happens: a door opening, closing or creaking, a chest's lid, someone falling into water, wood splitting, a rope cut, a monster shrieking or squawking (action with who set to that creature)"),
       delivery: z.string().optional().describe("line: how it is said, in one or two words, such as quietly or with a growl"),
       private: z.boolean().optional().catch(undefined).describe("action and line: true when only the one acting or speaking and the one it is aimed at can see or hear it"),
     })

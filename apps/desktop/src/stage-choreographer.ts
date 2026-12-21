@@ -248,6 +248,7 @@ export type ChoreographerStage = Pick<
   | "shot"
   | "shotSettled"
   | "sound"
+  | "react"
 >
 
 export function entrancePace(pace: "prowl" | "stroll" | keyof typeof PACE | undefined): number | undefined {
@@ -788,6 +789,7 @@ export class StageChoreographer {
         if (!(this.reached(snap, e.at, e.s) && to)) {
           this.stage.setOnStage(id, false)
         } else {
+          if (!e.sneak && e.speed >= PACE.hurry && home?.voice) this.stage.react(id, "retreat")
           const legs = [...(e.via ?? []), to].map((leg) => this.stage.point(leg))
           const abort = new AbortController()
           this.setActor(id, { kind: "exiting", atKey: this.atKeyOf(id), abort })
@@ -1472,6 +1474,8 @@ export class StageChoreographer {
         if (effect && b.effect) {
           const fx = b.effect
           const multiple = direction?.aim === "creature" && !mark && (targets?.length ?? 0) > 1
+          // Split casts and volleys can touch the same target more than once.
+          const injured = new Set(affected)
           const aims = multiple ? members(targets) : [target]
           for (const to of aims) {
             void this.stage.effect(fx.kind, actor, to, fx.element, {
@@ -1480,7 +1484,9 @@ export class StageChoreographer {
               gentle: !!direction && !direction.harmful && !affected.length && !outcome,
               cinematic: this.cameraPhase.phase !== "manual",
               onContact: id => {
-                if (!signal.aborted && !this.disposed) this.fallOnContact(id, snap)
+                if (signal.aborted || this.disposed) return
+                if (!miss && injured.delete(id)) this.stage.react(id, "struck")
+                this.fallOnContact(id, snap)
               },
             })
           }
@@ -1495,7 +1501,9 @@ export class StageChoreographer {
     for (const { key, cue, actor, s } of snap.sounded.get(snap.paragraph) ?? []) {
       if (this.played.has(key) || snap.heard < s) continue
       this.played.add(key)
-      this.stage.sound(cue, snap.castOf(actor))
+      const from = snap.castOf(actor)
+      if (cue === "shriek" && actor && !from) continue
+      this.stage.sound(cue, from)
     }
   }
 }

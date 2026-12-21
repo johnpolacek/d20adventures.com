@@ -33,7 +33,7 @@ tagOptions:
 
 {actor: owlbear, target: thalbern, from: treeLine, pace: hurry} An owlbear crashes out of the undergrowth, fifteen feet of bear with the head of an owl.
 
-{actor: owlbear, target: thalbern} It squawks, angry and territorial.
+{actor: owlbear, target: thalbern, sound: shriek} It squawks, angry and territorial.
 
 ## GM Notes
 

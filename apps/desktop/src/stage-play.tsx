@@ -1456,7 +1456,7 @@ export function StagePlay(props: {
       castOf,
       big: (id) => {
         const c = stage.cast.find((m) => m.id === id)
-        return !!c && (c.height >= 2.3 || c.voice === "beast")
+        return !!c && (c.height >= 2.3 || c.voice !== undefined)
       },
       killed: (i) => [...exits].flatMap(([id, e]) => (!e.run && e.at === i ? [id] : [])),
       dropped: (i) => dropped.get(i) ?? [],

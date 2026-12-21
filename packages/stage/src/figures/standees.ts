@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
+import type { Voice } from "../effects"
 import type { MaskSource } from "../render/character-mask"
 import { served } from "../served"
 import { emitStageDiagnostic, errorDetails } from "../diagnostics"
@@ -40,7 +41,7 @@ export interface CastMember {
   // Standing up on something raised (a roof, a balcony), in metres.
   y?: number
   // What they sound like when no person (the staging's `voice`).
-  voice?: "beast"
+  voice?: Voice
   // Holds the standing idle pose completely still (background extras).
   still?: boolean
   seated?: boolean

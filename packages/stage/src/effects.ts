@@ -4,6 +4,7 @@ import { weaponOutline } from "./figures/weapon-model"
 import { disposePropObject } from "./hand-props"
 import * as THREE from "three"
 import { ELEMENTS } from "./spec/elements"
+import type { StagingSpec } from "./spec/staging"
 import { StaffLights } from "./staff-lights"
 import { wardRipple, weaponTrace, type WeaponStyle } from "./weapon-traces"
 import type { TierName } from "./quality"
@@ -51,8 +52,8 @@ export type EffectKind = (typeof EFFECT_KINDS)[number]
 export type Shot = "stone" | "knife" | "handaxe" | "javelin" | "spear"
 export type Element = (typeof ELEMENTS)[number]
 export type PropKind = (typeof PROP_KINDS)[number]
-// Sounds a story asks for by name, with nothing seen: a door, a lid, a body into water, wood split, a rope parting.
-export const SOUND_CUES = ["door-open", "door-close", "door-creak", "chest", "splash", "crack", "rope"] as const
+// Story cues. The stage turns a monster's shriek into a positioned body event and a Roar.
+export const SOUND_CUES = ["door-open", "door-close", "door-creak", "chest", "splash", "crack", "rope", "shriek"] as const
 export type SoundCue = (typeof SOUND_CUES)[number]
 
 const COLORS: Record<Element | "steel" | "blood", string> = {
@@ -107,7 +108,7 @@ export function stereoPan(camera: THREE.Camera, point: THREE.Vector3): number {
 export type EffectEvent =
   | { type: "effect"; kind: EffectKind; spell?: "fireball"; element?: Element; phase: "start" | "land"; struck: boolean; shot?: Shot; pan?: number; near?: number }
   | { type: "prop"; kind: PropKind; passed: boolean; pan?: number; near?: number }
-  | { type: "sound"; cue: SoundCue; near?: number; pan?: number }
+  | { type: "sound"; cue: Exclude<SoundCue, "shriek">; near?: number; pan?: number }
   | { type: "room"; ambience?: string[] }
   | { type: "place"; water: number }
   | BodyEvent
@@ -115,8 +116,8 @@ export type EffectEvent =
 // cover, walking on, the move of an attack, getting out of one's way, and being struck. `height` in metres says how big
 // they are, `pace` how fast they walk in metres a second, `near` how far they are from the camera, `voice` what they
 // are when no person, and `surface` what they stand on (surface.ts).
-export type BodyAct = "step" | "fall" | "crouch" | "enter" | "strike" | "dodge" | "struck"
-export type Voice = "beast"
+export type BodyAct = "step" | "fall" | "crouch" | "enter" | "strike" | "dodge" | "struck" | "shriek" | "idle" | "retreat"
+export type Voice = NonNullable<StagingSpec["cast"][number]["voice"]>
 export interface BodyEvent {
   type: "body"
   act: BodyAct

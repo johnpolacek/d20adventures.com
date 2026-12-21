@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { distanceFx } from "./fx"
+import { distanceFx, voiceCue } from "./fx"
 
 test("nearby and unplaced cues retain their authored timing and tone", () => {
   const cue = { gain: .4, delay: .03, pan: -.5 }
@@ -30,4 +30,23 @@ test("only outdoor impacts add travel time, capped independently of authored del
   assert.equal(outdoor.muffle, indoor.muffle)
   assert.equal(outdoor.delay, fall.delay + 12 / 343)
   assert.equal(distanceFx(300, true, fall).delay, fall.delay + .065)
+})
+
+test("a person's only call is a soft breath just after impact", () => {
+  for (const act of ["shriek", "enter", "strike", "idle", "retreat"] as const)
+    assert.equal(voiceCue(undefined, act, 1, false), undefined)
+  const breath = voiceCue(undefined, "struck", 1, false)!
+  assert.equal(breath.takes.length, 3)
+  assert.ok(breath.takes.every(url => url.includes("person-hurt")))
+  assert.equal(breath.delay, .1)
+  assert.ok(voiceCue(undefined, "struck", 1, true)!.gain < breath.gain)
+})
+
+test("custom calls keep their pitch, wait for the roar and leave space for narration", () => {
+  const cry = voiceCue("owlbear", "shriek", 1.8, true)!
+  assert.equal(cry.rate, 1)
+  assert.ok(cry.delay > 0 && cry.takes.every(url => url.includes("owlbear-shriek")))
+  assert.equal(voiceCue("owlbear", "idle", 1.8, true), undefined)
+  assert.ok(voiceCue("owlbear", "idle", 1.8, false)!.gain < cry.gain)
+  assert.ok(voiceCue("beast", "struck", 1.8, false)!.takes[0].includes("/hurt-"))
 })

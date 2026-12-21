@@ -73,7 +73,7 @@ const castMember = z
     // Standing this many metres up, on something raised: a roof, a balcony, a wall walk. Walks follow the floor from this level.
     y: num(0, 60).optional(),
     // What they sound like when no person: a beast growls as it comes on and strikes, and cries out when struck.
-    voice: z.enum(["beast"]).optional(),
+    voice: z.enum(["beast", "owlbear"]).optional(),
     // Holds the standing idle pose completely still (background extras waiting in a line).
     still: z.boolean().optional(),
     // Height is measured to the crown while seated. A walk leaves the seat behind.

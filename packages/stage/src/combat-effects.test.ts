@@ -331,3 +331,26 @@ test("an untargeted wave without a visible staff never hits its caster", async t
   assert.deepEqual(e.cues, [[0, "burst", "start", false]])
   e.checkIdle()
 })
+
+test("a shriek animates and sounds the same live creature, never an ambiguous or absent one", () => {
+  const calls: string[] = []
+  const cast = [{ id: "a", voice: "owlbear" }, { id: "b", voice: "beast" }, { id: "hero" }]
+  const stage: Stage = Object.assign(Object.create(Stage.prototype), {
+    cast,
+    standees: { down: new Set(), offstage: new Set() },
+    act: (id: string, clip: string) => calls.push(id + "/" + clip),
+    body: (id: string, act: string) => calls.push(id + "/" + act),
+  })
+  stage.sound("shriek")
+  stage.sound("shriek", "hero")
+  stage.sound("shriek", "unknown")
+  assert.deepEqual(calls, [])
+  stage.sound("shriek", "a")
+  assert.deepEqual(calls, ["a/Roar", "a/shriek"])
+  stage.standees.offstage.add("a")
+  stage.sound("shriek", "a")
+  stage.sound("shriek")
+  stage.standees.down.add("b")
+  stage.sound("shriek", "b")
+  assert.deepEqual(calls, ["a/Roar", "a/shriek", "b/Roar", "b/shriek"])
+})

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import type { FeatureBeat } from "@d20/gm-core/story/beats"
 import { gestureNames, postureNames } from "@d20/stage/figures/body-language"
-import { EFFECT_KINDS as storyKinds, GESTURES, POSTURES } from "@d20/gm-core/story/beats"
-import { EFFECT_KINDS as stageKinds } from "@d20/stage/effects"
+import { EFFECT_KINDS as storyKinds, GESTURES, POSTURES, SOUNDS } from "@d20/gm-core/story/beats"
+import { EFFECT_KINDS as stageKinds, SOUND_CUES } from "@d20/stage/effects"
 import { stageEffects } from "./stage-effects"
 import { storyMoments } from "./moments"
 import { test } from "node:test"
@@ -34,8 +34,8 @@ function mockStage() {
   let activeShot: string | null = null
 
   const cast = [
-    { id: "branka", name: "Branka", x: 0, y: 0, z: 0, ry: 0, height: 1.4, voice: "human" },
-    { id: "owlbear", name: "Owlbear", x: 4, y: 0, z: 4, ry: 0, height: 2.5, voice: "beast" },
+    { id: "branka", name: "Branka", x: 0, y: 0, z: 0, ry: 0, height: 1.4 },
+    { id: "owlbear", name: "Owlbear", x: 4, y: 0, z: 4, ry: 0, height: 2.5, voice: "owlbear" },
   ]
 
   const stage: ChoreographerStage = {
@@ -49,7 +49,7 @@ function mockStage() {
       shot: "opening",
       cast: [
         { id: "branka", at: [0, 0], facing: 0 },
-        { id: "owlbear", at: [4, 4], facing: 0 },
+        { id: "owlbear", at: [4, 4], facing: 0, voice: "owlbear" },
       ],
       shots: {},
     } as never,
@@ -129,6 +129,7 @@ function mockStage() {
       return true
     },
     shotSettled: () => Promise.resolve(),
+    react: () => {},
     sound: (cue, actor) => {
       sounds.push({ cue, actor })
     },
@@ -668,6 +669,7 @@ test("Magic Missile plays one cast with each dart aimed at its resolved cast mem
 
 test("a resolved spell replaces a reply effect once, framing the mark or falling back to a cast member or self", async () => {
   assert.deepEqual(storyKinds, stageKinds)
+  assert.deepEqual(SOUNDS, SOUND_CUES)
   const { stage, effects } = mockStage()
   const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
   const feature: FeatureBeat = { kind: "feature", by: { step: "roll", character: "branka" }, character: "branka", name: "Identify", text: "A cast.", spell: "identify", place: "crate" }
@@ -1167,4 +1169,55 @@ test("a staff lights on arrival, holds across dialogue, and rewinds after the ma
   } finally {
     c.dispose()
   }
+})
+
+test("only damage after defenses causes an injury sound, once at contact per target", async () => {
+  for (const taken of [0, 4]) {
+    const { stage } = mockStage()
+    const reactions: string[] = []
+    stage.react = (id, act) => reactions.push(id + "/" + act)
+    let contact: ((id: string) => void) | undefined
+    stage.effect = async (_kind, _from, _to, _element, options) => { contact = options?.onContact }
+    const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
+    const roll = {
+      kind: "roll", by: { step: "roll" }, character: "owlbear", name: "Owlbear", check: "Claw",
+      total: 18, natural: 15, dc: 12, success: true, attack: { target: "branka", strike: "slash", taken },
+    } as const
+    const paragraphs = [{ text: "", beats: [roll] }]
+    try {
+      c.sync(baseSnapshot({ staged: stageEffects(paragraphs, undefined, () => 0), paragraphs }))
+      await new Promise(resolve => setTimeout(resolve, 0))
+      assert.deepEqual(reactions, [])
+      assert.ok(contact)
+      contact("owlbear")
+      contact("branka")
+      contact("branka")
+      assert.deepEqual(reactions, taken ? ["branka/struck"] : [])
+    } finally { c.dispose() }
+  }
+})
+
+test("the shriek waits for its sentence and a running exit triggers one retreat", () => {
+  const { stage, sounds } = mockStage()
+  const reactions: string[] = []
+  stage.react = (id, act) => reactions.push(id + "/" + act)
+  const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
+  const snap = baseSnapshot({
+    heard: 0,
+    sounded: new Map([[0, [{ key: "cry", cue: "shriek", actor: "owlbear", s: 1 }]]]),
+    exits: new Map([["owlbear", { run: true, speed: PACE.hurry, at: 0, s: 2, to: "trees" }]]),
+  })
+  try {
+    c.sync(snap)
+    assert.deepEqual(sounds, [])
+    snap.heard = 1
+    c.sync(snap)
+    c.sync(snap)
+    assert.deepEqual(sounds, [{ cue: "shriek", actor: "owlbear" }])
+    assert.deepEqual(reactions, [])
+    snap.heard = 2
+    c.sync(snap)
+    c.sync(snap)
+    assert.deepEqual(reactions, ["owlbear/retreat"])
+  } finally { c.dispose() }
 })

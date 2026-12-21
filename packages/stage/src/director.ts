@@ -167,7 +167,7 @@ const DEG = Math.PI / 180
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const fovFor = (half: number, far: number, max = 70) => clamp((2 * Math.atan(half / Math.max(0.5, far))) / DEG, 18, max)
 // Someone much taller than a person, to be looked up at: a beast, an ogre, a drake.
-const big = (c: Pick<CastMember, "height" | "voice">) => c.height >= 2.3 || c.voice === "beast"
+const big = (c: Pick<CastMember, "height" | "voice">) => c.height >= 2.3 || c.voice !== undefined
 
 type Subject = Extract<StagingShot, { subject: string }>
 // The size of shot on one person, scaled by how tall they are. `side` swings it off their face, `low` and `high` put

@@ -296,7 +296,7 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
         const failures = auditMeshes(root)
         if (failures.length) throw new Error(failures.join("\n"))
       }
-      stage.listen((event) => { if (event.type === "effect") effectSound(event) })
+      stage.listen((event) => { if (event.type === "effect" || event.type === "body") effectSound(event, stage.outdoors) })
       stageRef.current = stage
       if (params.shot) stage.shot(params.shot, { instant: true })
       ;(window as unknown as { __stage?: Stage; __threeKit?: typeof threeKit }).__stage = stage

@@ -20,7 +20,7 @@ const nearWater = (water: number) => {
 export function useStageSound(stage: Stage | null, on = true) {
   useEffect(() => {
     if (!stage || !on) return
-    preloadFx()
+    preloadFx(stage.cast)
     const initial = stage.staging?.ambience ?? stage.set.ambience ?? []
     setAmbience(initial)
     const space = reverbSpaceFor(initial)

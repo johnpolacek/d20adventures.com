@@ -46,6 +46,12 @@ The prowl, battle, conversation and Kordavos cuts crossfade into themselves for 
 
 ## Made with earshot
 
+- `owlbear-enter`, `owlbear-shriek`, `owlbear-idle`, `owlbear-strike`, `owlbear-hurt`, `owlbear-retreat`, `person-hurt`: earshot, https://github.com/Leonxlnx/earshot
+
+Run `python3 scripts/creature-sounds.py` with earshot and ffmpeg to rebuild the calls and injury sounds.
+The owlbear layers bear and lion growls with owl, parrot and crow calls. The human reactions use short cuts of gasping,
+panting and sighing.
+
 - `door-open`, `door-close`, `door-creak`, `chest`, `rain`, `roof-rain`, `storm`, `splash`, `crack`, `rope`, `bowstring`, `hull`: earshot, https://github.com/Leonxlnx/earshot
 
 earshot (MIT) renders each sound in code, many from public domain recordings, and the sounds are ours to use. Made

@@ -468,6 +468,7 @@ export class Stage {
   private effectListeners = new Set<(e: EffectEvent) => void>()
   // Seconds since each seen walker's last footfall, who came on stage and has yet to walk on, and who sinks into cover
   // once their walk ends.
+  private nextBreath = 12 + Math.random() * 10
   private trod = new Map<string, number>()
   private cameOn = new Set<string>()
   private sinking = new Set<string>()
@@ -733,7 +734,6 @@ export class Stage {
       propModels: this.propModels,
       hit: (id, color, strength) => {
         this.hit(id, color, strength)
-        this.body(id, "struck")
         // A blow struck close tells of no landing as a missile does. Its strike on someone is the landing.
         if (strength >= BLOW) this.landed()
       },
@@ -2323,6 +2323,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       }
     }
   }
+  // A hit flash can also be a heal or a ward. Only the rules know who lost health.
+  react(id: string, act: "struck" | "retreat") {
+    if (this.isOnStage(id) && !this.isDown(id)) this.body(id, act)
+  }
   // Tells the listeners what a cast member's body does (effects.ts `BodyEvent`).
   private body(id: string, act: BodyAct, pace = 0) {
     if (!this.effectListeners.size) return
@@ -2330,6 +2334,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const at = this.scratchA.set(c.x, (c.y ?? 0) + c.height / 2, c.z)
     const near = this.camera.position.distanceTo(at)
     const pan = stereoPan(this.camera, at)
+    if (c.voice && act !== "idle") this.nextBreath = 14 + Math.random() * 12
     const surface = this.floor.at(c.x, c.z, c.y ?? 0)
     for (const l of this.effectListeners) l({ type: "body", act, id, height: c.height, pace, near, pan, voice: c.voice, surface })
   }
@@ -2527,6 +2532,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     if (this.motion) {
       this.stepMoves(dt)
+      if (this.effectListeners.size && (this.nextBreath -= dt) <= 0) {
+        this.nextBreath = 14 + Math.random() * 12
+        const resting = this.cast.filter(c => c.voice && !this.moves.has(c.id) && this.isOnStage(c.id) && !this.isDown(c.id))
+        if (resting.length) this.body(resting[Math.floor(Math.random() * resting.length)].id, "idle")
+      }
       this.follow()
       this.circle(dt)
       this.keepLensClear(dt)
@@ -3031,7 +3041,6 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       for (const id of victims ?? []) {
         if (id === end.id || !this.isOnStage(id)) continue
         this.hit(id, effectColor(element), 0.85)
-        this.body(id, "struck")
         onContact?.(id)
       }
       if (victims?.length) this.landed()
@@ -3131,6 +3140,14 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
   // A sound the story names, from where a cast member stands when it is theirs.
   sound(cue: SoundCue, from?: string) {
+    if (cue === "shriek") {
+      // A narration has no actor. Only give it a voice when there is one clear source.
+      const beasts = this.cast.filter(c => c.voice && (!from || c.id === from) && this.isOnStage(c.id) && !this.isDown(c.id))
+      if (beasts.length !== 1) return
+      this.act(beasts[0].id, "Roar")
+      this.body(beasts[0].id, cue)
+      return
+    }
     const c = from ? this.cast.find((m) => m.id === from) : undefined
     let near: number | undefined
     let pan: number | undefined

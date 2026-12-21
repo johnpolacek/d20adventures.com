@@ -19,6 +19,8 @@ export function stageEffects(
   const same = (a: StoryBeat, b: StoryBeat) => a.by.step === b.by.step && a.by.character === b.by.character
   // At the sentence that tells it, in its own paragraph. One played after a roll plays as that paragraph opens.
   const add = (at: number, own: number, entry: Entry) => out.set(at, [...(out.get(at) ?? []), { ...entry, s: at === own ? sentenceOf(paragraphs[at].text, entry.beat.text) : 0 }])
+  // A successful hit may lose all its damage to defenses.
+  const injured = (roll?: RollBeat) => roll?.success && roll.attack && (roll.attack.taken ?? 0) > 0 ? [roll.attack.target] : []
   // A crit or a fumble on the actor's own roll shows in the blow.
   const outcomeOf = (roll: RollBeat) => (roll.success && roll.attack?.critical ? "crit" : !roll.success && roll.natural === 1 ? "fumble" : undefined)
   // Where a beat's effect plays, whether it misses, and what the actor's own roll made it with (a weapon or a
@@ -137,7 +139,7 @@ export function stageEffects(
       action = { ...beat, effect, target: roll.attack.target }
     }
     const index = roll?.attack ? attacks.get(roll) ?? i : i
-    add(fx.at, at, { key: `${turn?._id}:${index}:fx`, beat: action, spell, effect: true, miss: fx.miss, outcome: fx.outcome, using: fx.using })
+    add(fx.at, at, { key: `${turn?._id}:${index}:fx`, beat: action, spell, victims: injured(roll), effect: true, miss: fx.miss, outcome: fx.outcome, using: fx.using })
   }
   // A terse outcome or a multi-ray cast may have no action for a given roll.
   for (const [i, { beat, at }] of all.entries()) {
@@ -148,7 +150,7 @@ export function stageEffects(
     const action: ActionBeat = { kind: "action", by: beat.by, actor: beat.character, target: beat.attack.target, text: beat.check, effect }
     const next = all[i + 1]
     const playAt = next && same(next.beat, beat) && next.beat.kind !== "roll" ? next.at : at
-    add(playAt, at, { key: `${turn?._id}:${attacks.get(beat)}:fx`, beat: action, spell, effect: true, miss: !beat.success, outcome: outcomeOf(beat), using: beat.spell ?? beat.check })
+    add(playAt, at, { key: `${turn?._id}:${attacks.get(beat)}:fx`, beat: action, spell, victims: injured(beat), effect: true, miss: !beat.success, outcome: outcomeOf(beat), using: beat.spell ?? beat.check })
   }
   return out
 }

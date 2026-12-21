@@ -216,6 +216,9 @@ export const DUCK = {
   ramp: 2.5,
 }
 let holds = 0
+export function speaking() {
+  return holds > 0
+}
 let rising: ReturnType<typeof setTimeout> | null = null
 function mixedLevel(name: Bus) {
   const depth = name === "ambience" ? DUCK.depth : name === "music" ? DUCK.musicDepth : 1

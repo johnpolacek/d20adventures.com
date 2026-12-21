@@ -1,7 +1,7 @@
 "use client"
 
-import type { BodyEvent, EffectEvent, Element, PropKind, SoundCue, Surface } from "@d20/stage"
-import { audio, type PlayOptions, play, preload, thump, whoosh } from "./engine"
+import type { BodyEvent, EffectEvent, Element, PropKind, Surface, Voice } from "@d20/stage"
+import { audio, type PlayOptions, play, preload, speaking, thump, whoosh } from "./engine"
 
 // The stage's effects as sound: recorded takes for blades, blows, fire and spells (CC0, see public/stage/sounds/SOURCES.md),
 // and made air for what has no recording, a flight or a swing that misses. All soft and short. Only divination adds pitched glass. A character's own body is heard as well: footfalls, a fall, a beast's growl (`bodySound`).
@@ -23,13 +23,11 @@ const FX = {
   stepWood: takes("step-wood", 3),
   stepStone: takes("step-stone", 1),
   stepGravel: takes("step-gravel", 1),
-  growl: takes("growl", 3),
-  hurt: takes("hurt", 2),
   bowstring: takes("bowstring", 3),
 }
 // Sounds the story names (SOUND_CUES in @d20/stage), made with earshot (SOURCES.md): each its takes and how loud
 // against the blows. A body going into the river is the loudest of them, a lid the softest.
-const CUES: Record<SoundCue, { takes: string[]; gain: number; muffle?: number }> = {
+const CUES: Record<Extract<EffectEvent, { type: "sound" }>["cue"], { takes: string[]; gain: number; muffle?: number }> = {
   "door-open": { takes: takes("door-open", 3), gain: 0.7 },
   "door-close": { takes: takes("door-close", 3), gain: 0.7 },
   "door-creak": { takes: takes("door-creak", 2), gain: 0.6 },
@@ -41,8 +39,48 @@ const CUES: Record<SoundCue, { takes: string[]; gain: number; muffle?: number }>
 // The files are brought to one level (scripts/sound-assets.ts). This sets them under the dice.
 const LEVEL = 0.28
 
-export function preloadFx() {
-  preload([...Object.values(FX).flat(), ...Object.values(CUES).flatMap((c) => c.takes)])
+type Call = Extract<BodyEvent["act"], "enter" | "strike" | "struck" | "idle" | "shriek" | "retreat">
+type Recording = { takes: string[]; gain: number; rate?: number; muffle?: number; delay?: number }
+const growl = takes("growl", 3)
+const VOICES: Record<Voice | "person", Partial<Record<Call, Recording>>> = {
+  person: { struck: { takes: takes("person-hurt", 3), gain: .68, delay: .1 } },
+  beast: {
+    enter: { takes: growl, gain: .55, rate: .9, muffle: 1700 },
+    strike: { takes: growl, gain: .75, rate: .9, muffle: 1700 },
+    shriek: { takes: growl, gain: .85, muffle: 3400 },
+    struck: { takes: takes("hurt", 2), gain: .6, rate: .85, muffle: 2000 },
+  },
+  owlbear: {
+    enter: { takes: takes("owlbear-enter", 2), gain: .68 },
+    // The Roar clip draws back before lunging forward.
+    shriek: { takes: takes("owlbear-shriek", 2), gain: 1.3, delay: .55 },
+    idle: { takes: takes("owlbear-idle", 2), gain: .22 },
+    strike: { takes: takes("owlbear-strike", 2), gain: .78 },
+    struck: { takes: takes("owlbear-hurt", 2), gain: .62 },
+    retreat: { takes: takes("owlbear-retreat", 1), gain: .58 },
+  },
+}
+
+export function preloadFx(cast: readonly { voice?: Voice }[] = []) {
+  const profiles = new Set(cast.map(c => c.voice ?? "person"))
+  const voices = [...profiles].flatMap(name => Object.values(VOICES[name]).flatMap(c => c.takes))
+  preload([...new Set([...Object.values(FX).flat(), ...Object.values(CUES).flatMap(c => c.takes), ...voices])])
+}
+
+export function voiceCue(voice: Voice | undefined, act: Call, size: number, talking: boolean) {
+  const cue = VOICES[voice ?? "person"][act]
+  if (!cue || (talking && act === "idle")) return
+  // Custom creatures are already pitched to size. Keep a person's breath close to its natural register.
+  const scale = voice === "beast" ? Math.sqrt(size) : voice ? 1 : Math.min(1.1, Math.max(.9, Math.sqrt(size)))
+  return {
+    takes: cue.takes,
+    gain: cue.gain * (talking ? .72 : 1),
+    rate: (cue.rate ?? 1) / scale,
+    muffle: cue.muffle,
+    delay: cue.delay ?? (act === "struck" ? .06 : 0),
+    vary: .055,
+    priority: act === "idle" ? -1 : 2,
+  }
 }
 
 // Within three metres keep attacks crisp. Beyond that, roll off the highs
@@ -109,8 +147,7 @@ const TREAD: Record<Surface, { takes: string[]; gain: number; muffle: number; va
   soft: { takes: FX.step, gain: 0.5, muffle: 800, vary: 0.08 },
 }
 // What a character's body does, as sound. Each is sized to the one who makes it, and anyone far from the camera is
-// fainter. A person makes no sound of their own beyond their steps, their fall and their clothes. A beast growls as it
-// comes on and as it strikes, and cries out when struck.
+// fainter. Calls and injury reactions share the position and effects volume of the body that makes them.
 function bodySound(e: BodyEvent, outdoors: boolean) {
   const impact = outdoors && (e.act === "fall" || e.act === "struck")
   // 1 for someone of a person's height. The Owlbear is near 1.8.
@@ -121,7 +158,6 @@ function bodySound(e: BodyEvent, outdoors: boolean) {
   const far = 1 / (1 + (e.near / 9) ** 2)
   const level = LEVEL * (0.35 + 0.65 * far)
   const pan = e.pan
-  const beast = e.voice === "beast"
   switch (e.act) {
     case "step": {
       const floor = TREAD[e.surface]
@@ -148,13 +184,12 @@ function bodySound(e: BodyEvent, outdoors: boolean) {
       return recorded(e, impact, FX.cloth, { gain: 0.45 * level, muffle: 2800, priority: -1 })
     case "dodge":
       return swish(0.05 * (0.35 + 0.65 * far), 1700, 600, 0.2, pan, -1)
-    case "enter":
-    case "strike":
-      if (beast) recorded(e, impact, FX.growl, { gain: (e.act === "enter" ? 0.55 : 0.75) * level, rate: 0.9 / Math.sqrt(size), vary: 0.06, muffle: 1700, priority: 2 })
-      return
-    case "struck":
-      if (beast) recorded(e, impact, FX.hurt, { gain: 0.6 * level, rate: 0.85 / Math.sqrt(size), vary: 0.06, muffle: 2000, delay: 0.06, priority: 2 })
-      return
+    default: {
+      const cue = voiceCue(e.voice, e.act, size, speaking())
+      if (!cue) return
+      const { takes, gain, ...options } = cue
+      return recorded(e, outdoors, takes, { ...options, gain: gain * level })
+    }
   }
 }
 
