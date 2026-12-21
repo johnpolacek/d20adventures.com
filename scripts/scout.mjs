@@ -9,6 +9,9 @@ const inbox = path.join(root, "content/queue/scout")
 const file = path.join(inbox, "history.jsonl")
 const model = "grok-4.7-build-fast"
 const day = 86400000
+// People building their own RPGs are few and small, so they get a lower floor and a longer window.
+const minFollowers = lead => lead.builder ? 100 : 1000
+const maxAge = lead => (lead.kind === "reply" && !lead.builder ? 3 : 14) * day
 const chicago = time => new Date(time).toLocaleDateString("en-CA", { timeZone: "America/Chicago" })
 const lines = raw => raw.trim().split("\n").filter(Boolean).map(line => JSON.parse(line))
 const post = /^https:\/\/x\.com\/(\w{1,15})\/status\/(\d{18,20})$/
@@ -57,6 +60,7 @@ export function parseRun(raw, events, now) {
   const drop = (url, reason) => dropped.push({ url: typeof url === "string" ? url : "", reason })
   for (const item of data.leads) {
     const { kind, url, followers, likes, replies } = item
+    const builder = item.builder === true
     const match = post.exec(url)
     if (!match || !["reply", "watch"].includes(kind)) { drop(url, "invalid_url_or_kind"); continue }
     const [, name, id] = match
@@ -64,15 +68,15 @@ export function parseRun(raw, events, now) {
     if (ids.has(id)) { drop(url, "duplicate_post"); continue }
     if (handles.has(handle)) { drop(url, "excluded_handle"); continue }
     if (!profiles.has(handle)) { drop(url, "unverified_profile"); continue }
-    if (![followers, likes, replies].every(n => Number.isSafeInteger(n) && n >= 0) || followers < 1000) { drop(url, "low_followers_or_bad_counts"); continue }
+    if (![followers, likes, replies].every(n => Number.isSafeInteger(n) && n >= 0) || followers < minFollowers({ builder })) { drop(url, "low_followers_or_bad_counts"); continue }
     const created = Number(BigInt(id) >> 22n) + 1288834974657
     const reply = kind === "reply"
-    if (created > now || now - created > (reply ? 3 : 14) * day) { drop(url, "too_old_or_future"); continue }
+    if (created > now || now - created > maxAge({ kind, builder })) { drop(url, "too_old_or_future"); continue }
     const why = clean(item.why)
     const draft = reply ? clean(item.draft) : ""
     if (!why || (reply && (!draft || xLength(draft) >= 250))) { drop(url, "bad_why_or_draft"); continue }
     if (leads.filter(l => l.kind === kind).length >= (reply ? 5 : 3)) { drop(url, "over_cap"); continue }
-    leads.push({ kind, name, url, created, followers, likes, replies, why, draft })
+    leads.push({ kind, name, url, created, followers, likes, replies, why, draft, ...(builder ? { builder } : {}) })
     handles.add(handle)
     ids.add(id)
   }
@@ -174,7 +178,7 @@ function openPicks(scan, events, now) {
       picks.set(id, { ...lead, number: picks.size + 1, earlier: batch !== scan })
     }
   }
-  return [...picks.values()].filter(l => !closed.has(postId(l.url)) && now - l.created <= (l.kind === "reply" ? 3 : 14) * day)
+  return [...picks.values()].filter(l => !closed.has(postId(l.url)) && now - l.created <= maxAge(l))
 }
 
 export function brief(scan, events, now) {

@@ -45,6 +45,16 @@ test("watches allow older posts, without drafts", () => {
   assert.doesNotMatch(brief(scan, [], now + 5 * day), /Maker/)
 })
 
+test("RPG builders qualify with 100 followers and a post from the last 14 days", () => {
+  const maker = { ...lead, builder: true, followers: 100, url: url("Maker", 10 * day) }
+  const scan = parseRun(log([maker]), [], now)
+  assert.equal(scan.leads[0].builder, true)
+  assert.match(brief(scan, [], now + 3 * day), /Answer/)
+  assert.doesNotMatch(brief(scan, [], now + 5 * day), /Answer/)
+  for (const fields of [{ followers: 99 }, { url: url("Maker", 15 * day) }, { builder: false }, { builder: "true" }])
+    assert.equal(parseRun(log([{ ...maker, ...fields }]), [], now).leads.length, 0)
+})
+
 test("prior suggestions, skips and confirmed replies use distinct cooldowns", () => {
   const scan = parseRun(log([lead]), [], now)
   const action = { action: "replied", url: lead.url, time: now }
