@@ -127,7 +127,7 @@ const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: 
   "return-to-the-city": {
     [THALBERN]: {
       epithet: "Tracker on the Marquis Road",
-      text: "Thalbern climbs out of the river timber onto the busy highway with mud on his boots and the crate's trail clear in his head. The forest has already brought him too close to Kordavos to turn back now.",
+      text: "Thalbern climbs out of the river timber onto the busy highway with mud on his boots and the pier's trail clear in his head. Whatever awaits inside Kordavos, he enters on his own watch.",
     },
     [LYRA]: {
       epithet: "Scholar Beyond the Library Walls",
@@ -140,16 +140,16 @@ const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: 
   },
   "the-end": {
     [THALBERN]: {
-      epithet: "Shadow in the Valkarr Pines",
-      text: "Thalbern slips into the cedar shade, keeping the sound of the road on his left until he is sure no one follows.",
+      epithet: "Watcher of the Valkarr Woods",
+      text: "Thalbern turns back into the cedar shade and river willows, answering to no house in Kordavos while the Mordava runs dark beside him.",
     },
     [LYRA]: {
-      epithet: "Fugitive of the Mordava Pier",
-      text: "Under the pines, Lyra opens her notebook and starts a fresh page. At the top she writes a single word, Blackthorn.",
+      epithet: "Free Agent of the Mordava",
+      text: "Under the pines, Lyra opens her notebook and closes the page on Silas's contract. Kordavos and its noble houses can wait until she chooses.",
     },
     [POPPEN]: {
       epithet: "Ghost of the Smugglers' Bank",
-      text: "Poppen finds a gap in the brambles just his size. Even a master purloiner knows when to lie low.",
+      text: "Poppen slips cleanly through a gap in the brambles with his skin intact. Even a master purloiner knows when to walk away ahead.",
     },
   },
   "the-gates-ahead": {
@@ -290,12 +290,12 @@ function customHeroEnding(hero: EpilogueHero, ctx: EndingContext): { epithet: st
     case "return-to-the-city":
       return {
         epithet: `Pier Survivor${level}`,
-        text: `Leaving the hidden pier behind at dawn, ${hero.name} steps onto the Marquis Road${bg}, bound for Kordavos's South Gate to run the Blackthorn shipment to ground.`,
+        text: `Leaving the hidden pier behind at dawn, ${hero.name} steps onto the Marquis Road${bg}, with Kordavos's watchtowers rising three miles to the west and the choice of how to enter still ahead.`,
       }
     case "the-end":
       return {
         epithet: `Watcher in the Woods${level}`,
-        text: `${hero.name} slips into the Valkarr timberline to shake pursuit after the pier, knowing every trail out of the forest bends south toward Kordavos.`,
+        text: `${hero.name} leaves the hidden pier and the Marquis Road behind, slipping into the Valkarr timberline and river bends free of Kordavos's noble houses.`,
       }
     case "the-gates-ahead":
       return {
@@ -342,8 +342,14 @@ function deedTag(hero: EpilogueHero, ctx: EndingContext): string {
     if (hero.id === LYRA && flags["cargo.lyraWet"] === true) return " She lays the damp leaves of her spellbook out to dry."
     if (hero.id === LYRA && flags["cargo.outcome"] === "escaped") return " There are pine needles in her shoes from the dash up the bank."
     if (hero.id === POPPEN && flags["cargo.caseStolen"] === true) return " He wonders how long it took Silas to miss that case."
-    if (hero.id === THALBERN && flags["oathStone.reachedKordavos"] === false) return " He marks the way back to the moored boat."
-    if (hero.id === THALBERN && flags["oathStone.reachedKordavos"] === true) return " He watches the tug disappear around the bend below."
+    if (hero.id === THALBERN) {
+      const custody = flags["oathStone.custody"]
+      if (custody === "taken-upriver") return " He keeps a steady hand on the river pole as the captured tug glides upstream."
+      if (custody === "hidden-sunk") return " He marks the quiet bend where the Oath Stone lies hidden beneath the silt."
+      if (custody === "returned-wollandora") return " He heads upriver with the Oath Stone bound back for Wollandora's keeping."
+      if (custody === "left-at-pier" || (!custody && flags["oathStone.reachedKordavos"] === false)) return " He marks the way back to the moored boat."
+      if (custody === "blackthorn-tug" || (!custody && flags["oathStone.reachedKordavos"] === true)) return " He watches the tug disappear around the bend below."
+    }
   }
   if (ctx.planId === "welcome-to-kordavos") {
     if (!ctx.worldState?.deadNpcs?.["astrid-blackthorn"] && flags["drake.astridImpressed"] === true && ctx.endingEncounterId === "vengeance-of-the-blackthorn") {

@@ -25,7 +25,7 @@ npcs:
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749181492795"
-    behavior: "Silas will want to figure out who is telling lies - Lyra or Aelar. He will not attack the elves under any circumstances. If he runs out of options, he pays only if he still has the case. Otherwise he turns on Lyra."
+    behavior: "Silas weighs whether Lyra or Aelar is lying. He avoids attacking the elves under crossbow point, preferring to keep the scrollcase if convinced the crate is worthless. If Lyra persuades him it is a fake or charms him, he pockets the scrollcase unpaid and lets Aelar back off empty-handed; if he sees through a bluff or decides Blackthorn wants the crate regardless, he pays only if he still has the case."
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749184389465"
@@ -44,7 +44,7 @@ pockets:
       id: "blackthorn-scrollcase"
       kind: "custom"
       name: "Blackthorn Sealed Scrollcase"
-      description: "A waxed black scrollcase stamped with the Blackthorn seal — Silas's payment for the Circle."
+      description: "A waxed black scrollcase stamped with the mark of the Blackthorn clan — Silas's payment for the Circle. Breaking the wax reveals a heavy iron signet stamped with two clasped hands."
       valueCp: 5000
     dc: 16
     severity: "major"
@@ -81,9 +81,13 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 ## GM Notes
 
-Unless charmed, Silas will try to detect if Lyra is lying. Reinhard will do whatever Silas commands.
+Unless charmed, Silas tests whether Lyra is lying (opposing her Deception or Persuasion, DC 14). Reinhard follows Silas's lead.
 
-While Silas has the payment, the deal does not fall through. Silas wants the relic, and Aelar will not take the crate back or leave without his payment. However Silas comes to judge Lyra's word, in the end he pays and takes the crate, and that is The Transaction. No one walks off with the crate here. Inside the sealed crate is the relic, a large, heavy sitting stone of about 500 pounds, carved by the Valkarans. No one lifts it out or holds it up here: the crate stays shut. The payment is the sealed scrollcase, not coin. Once Silas says he will pay, the scene ends on his word: the handover and the elves' leaving are told in The Transaction, so do not tell them here.
+**Honoring Lyra's bluff or charm.** Inside the sealed crate is the real relic, a heavy carved stone seat of about 500 pounds (the crate stays shut here; no one lifts it out). The payment is the sealed scrollcase, not coin.
+- **If Lyra succeeds on Deception or Persuasion (DC 14) to convince Silas the crate is worthless, or casts *Charm Person* on Silas:** Silas pockets the scrollcase unpaid (`cargo.paid` stays unset) and refuses to pay unless Aelar unseals the crate. Aelar refuses to open the crate under crossbow point, denounces Silas as a cheat, and backs off the gangway into the woods **empty-handed** with his spearman (two elves cannot haul a 500-pound crate up a wooded bank under weapons).
+  - If Silas is **not** charmed and Lyra stays aboard, even a sour deal leaves her a witness to Blackthorn dealings at a secret pier: Silas thanks her coldly for saving his employers' seal, signals Reinhard to shut the cabin door, and moves to silence her (`battle-on-the-boat`, with Aelar gone unpaid and Silas still carrying the scrollcase).
+  - If Silas **is** charmed by Lyra (friendly, not a servant) — or if Lyra bolts off the boat during the standoff — a charmed Silas spares her and lets her step ashore unharmed while Reinhard insists on hauling the suspect crate back to Warehouse 14 for Lady Astrid to inspect herself. Once no hero contests the tug, they cast off downriver with both the crate and the scrollcase (`the-escape`). If Poppen or Thalbern leaps aboard or attacks while they cast off, go to `battle-on-the-boat` instead (where a charmed Silas still will not harm Lyra).
+- **If Lyra fails her Deception or Persuasion check, or walks back her claim:** Silas calls her bluff (or decides House Blackthorn wants the stone regardless) and agrees to hand over the scrollcase if he still holds it. Once Silas says he will pay, end the scene on his word: the handover and the elves' departure play out in `the-transaction`, so do not narrate them here.
 
 **On the bank.** If Poppen or Thalbern searches the bank or woods or traces a noise, finding the other in hiding takes a Perception check, DC 15. Failure reveals nothing new. On success use a private action for the observer alone, with no target. Show only what he can see or hear from there, a patchwork waistcoat, a longbow or a footfall. No name, motive or answering glance. Anyone in earshot hears a shout. Anyone in sight sees a watcher shoot or step into the open. Keep earlier sightings, introductions and bargains. A signal seen only by the two stays private. Leave the answer to its recipient.
 
@@ -95,6 +99,6 @@ Aelar and his guard are here only to trade the crate. Once Silas hands over the 
 
 ## Transitions
 
-- To [[encounter:battle-on-the-boat]] when anyone attacks or Silas discovers the stolen payment and turns on Lyra as the elves withdraw unpaid.
-- To [[encounter:the-escape]] when Lyra slips off the boat and flees into the dark woods on foot, abandoning the cabin standoff.
-- To [[encounter:the-transaction]] when Silas decides to go ahead and make the deal even if he isn't sure about the relic's authenticity.
+- To [[encounter:battle-on-the-boat]] when anyone attacks, Silas discovers the stolen payment, OR Lyra convinces an uncharmed Silas the crate is fake so Aelar leaves unpaid and Silas turns on Lyra to leave no witness (still carrying the scrollcase).
+- To [[encounter:the-escape]] when Lyra slips off the boat and flees into the dark woods, OR a charmed Silas lets her walk ashore after the broken deal and the tug casts off uncontested.
+- To [[encounter:the-transaction]] when Lyra fails to convince Silas (or walks back her claim) and Silas decides to pay Aelar with the scrollcase.

@@ -18,6 +18,7 @@ onEnter:
     cargo.outcome: "overboard"
     cargo.lyraWet: true
     oathStone.reachedKordavos: true
+    oathStone.custody: "blackthorn-tug"
 hotspots:
   - id: "pierEnd"
     kind: "prop"
@@ -71,7 +72,7 @@ Thalbern carries herbs and clean linen. Dressing a wound restores no hit points,
 
 Lyra knows what she learned from her own inspection, that the two men meant to silence her, and that the boat was bound for Kordavos. Thalbern knows a boat carrying relics from the elven vaults of the Valkarr woods has just gone downriver, and that Wollandora told him about them. Poppen knows only what he saw and overheard.
 
-Kordavos is three miles west through the forest, and its stone walls are high and impenetrable — there is no way over or past them from the riverbank, and no way to slip straight onto the docks from outside. The way forward is clear: head up from the pier through the woods to join the Marquis Road, enter Kordavos through the South Gate among the Harvest Festival crowds, and then make their way to the docks to investigate. Continue this encounter until the heroes settle on their plan and set out.
+Kordavos lies three miles west along the river, where Blackthorn's river watch already holds the private quays — and with the tug gone downstream into the mist, there is no boat left at this pier. The wooded ridge trail west climbs up to join the Marquis Road toward Kordavos (where travelers can choose the road or look for a clean river barge closer to town), while the deeper Valkarr woods offer cover if the heroes decide not to pursue. Continue this encounter until the heroes settle on their own plan and set out.
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the river otters, marsh frogs, or bank owls watching the water, they report that the tug floated straight down the quiet fork toward Kordavos's western docks — where a pale elven ship lies moored — while the two quiet elves slipped away north along the bank trail without leaving an ambush behind.
 
@@ -81,5 +82,5 @@ Kordavos is three miles west through the forest, and its stone walls are high an
 
 ## Transitions
 
-- To [[encounter:return-to-the-city]] when the heroes set out for Kordavos, head up through the woods to join the Marquis Road, or agree to enter through the South Gate and investigate the docks.
-- To [[encounter:the-end]] when the heroes go anywhere else, go into hiding or part ways.
+- To [[encounter:return-to-the-city]] when the heroes choose to head west up the ridge trail toward the Marquis Road and Kordavos.
+- To [[encounter:the-end]] when the heroes choose to go into hiding, turn away from Kordavos, or part ways in the woods.

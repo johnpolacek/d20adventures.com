@@ -61,8 +61,20 @@ variants:
       flag: "cargo.caseStolen"
     gmNotes: "The payment never reached Aelar. The ledger lists the Drakovan seal as missing in transit, never paid. Nobody here knows who has it."
   - when:
+      all:
+        - notFlag: "cargo.paid"
+        - notFlag: "cargo.caseStolen"
+        - flag: "oathStone.reachedKordavos"
+    gmNotes: "The deal at the pier broke down unpaid before Aelar received the case, and Silas brought the seal back to Kordavos intact. Replace 'Paid with the old Drakovan seal' with 'Elves departed unpaid; Drakovan seal returned to Blackthorn vault.'"
+  - when:
+      all:
+        - notFlag: "cargo.paid"
+        - notFlag: "cargo.caseStolen"
+        - flag: { id: "oathStone.reachedKordavos", equals: false }
+    gmNotes: "Silas never paid Aelar and never returned from the pier. Replace 'Paid with the old Drakovan seal' with 'Drakovan seal missing in transit. Silas failed to return.'"
+  - when:
       flag: { id: "oathStone.reachedKordavos", equals: false }
-    gmNotes: "**Crate Lost Upriver (active world state):** In Thaddeus's black-leather ledger, the margin beside the Oath Stone entry reads: 'Lost at the pier. Find it.' instead of 'No loose ends. S.'"
+    gmNotes: "**Crate Lost Upriver (active world state):** In Thaddeus's black-leather ledger, the margin beside the Oath Stone entry reads: 'Lost at the pier — shipment never arrived. Find it.' instead of 'No loose ends. S.'"
 traps:
   - id: "desk-lightning-ward"
     label: "Mahogany Desk Lightning Ward"

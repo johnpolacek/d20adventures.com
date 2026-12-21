@@ -10,7 +10,7 @@ settingId: "realm-of-myr"
 adventureId: "covert-cargo"
 location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
-mode: "combat"
+mode: "exploration"
 lighting: "dim"
 npcs:
   - id: "npcs-1749163978757"
@@ -38,7 +38,7 @@ pockets:
       id: "blackthorn-scrollcase"
       kind: "custom"
       name: "Blackthorn Sealed Scrollcase"
-      description: "A waxed black scrollcase stamped with the Blackthorn seal — Silas's payment for the Circle."
+      description: "A waxed black scrollcase stamped with the mark of the Blackthorn clan — Silas's payment for the Circle. Breaking the wax reveals a heavy iron signet stamped with two clasped hands."
       valueCp: 5000
     dc: 16
     severity: "major"
@@ -155,7 +155,7 @@ A watcher can show a hand just above the leaves to catch the other's eye. They m
 
 Aelar and his guard are here only to trade the crate. A quarrel inside Silas's crew is none of theirs: they step back with hands near their weapons, wait to be paid, and strike only if struck. Once Silas hands over the payment they leave the boat, go up the bank trail into the woods and do not come back. They take no side in anything that happens after.
 
-Silas and Reinhard serve the Blackthorn family of Kordavos, who are buying the relic in secret. Aelar and his guard are of the Circle, a faction of the elven settlement of Faelendar. The scrollcase is the payment.
+Silas and Reinhard serve the Blackthorn family of Kordavos, who are buying the relic in secret. Aelar and his guard are of the Circle, a faction of the elven settlement of Faelendar. The scrollcase is the payment. If a hero later steals the scrollcase and breaks its black wax seal, inside lies a heavy iron signet stamp bearing two clasped hands (Detect Magic finds a faint old enchantment; nothing here names Drakovan, the six-seal ritual, or why the Circle wants it).
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the marsh frogs, bank rats, or a roosting river heron by the pier, the creatures report that *"quiet long-ears"* slid the heavy humming box aboard from a mossy upriver landing before moonset — and, only if another watcher still hides there, hint at *"another two-legs"* breathing in the brush. Locating him still takes the check.
 

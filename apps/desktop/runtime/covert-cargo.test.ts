@@ -479,8 +479,8 @@ test("the fight is written to end with Lyra in the river, on a pier the tug has 
         return stub.generateObject(args)
       },
     })
-    const asked = prompts.find((p) => p.includes("most likely")) ?? ""
-    assert.match(asked, /throw her over the side into the river and cast off with the crate for Kordavos\. This is the most likely way the fight ends/)
+    const asked = prompts.find((p) => p.includes("overpower Lyra")) ?? ""
+    assert.match(asked, /throw her over the side into the river, and cast off with the crate for Kordavos/)
     assert.equal(store.current().encounterId, "overboard")
     assert.equal(store.state!.adventure.worldState?.flags["cargo.lyraWet"], true)
     assert.equal(store.state!.adventure.worldState?.flags["cargo.outcome"], "overboard")
@@ -536,13 +536,23 @@ test("a fight the heroes win follows its own transition, however hurt they are",
   })
 })
 
-test("Covert Cargo opens straight in combat mode so turn-based order stays intact on the riverboat", async () => {
+test("Covert Cargo opens in exploration mode for the non-combat standoff, while battle-on-the-boat enforces strict combat initiative", async () => {
   const dir = mkdtempSync(join(tmpdir(), "d20-cargo-combat-"))
   const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
   try {
     await game(store, packs, { generateText: unused, generateObject: unused })({ kind: "start", provider: "claude", adventure: "covert-cargo" })
+    const opening = store.current()
+    assert.equal(opening.encounterId, "the-shipment")
+    assert.equal(opening.mode, "exploration")
+
+    // Transitioning into battle-on-the-boat (via the-fake) starts strict combat initiative order.
+    for (const next of ["the-fake", "battle-on-the-boat"]) {
+      for (const c of store.current().characters) c.hasReplied = c.isComplete = true
+      store.save()
+      await game(store, packs, stubLlm(() => ({ nextEncounterId: next, beats: [], adventurePatch: {} })))({ kind: "continue", turnId: store.current()._id })
+    }
     const turn = store.current()
-    assert.equal(turn.encounterId, "the-shipment")
+    assert.equal(turn.encounterId, "battle-on-the-boat")
     assert.equal(turn.mode, "combat")
 
     // Strict initiative order applies: a lower-initiative PC cannot jump ahead of a higher-initiative PC.
@@ -621,7 +631,7 @@ test("Covert Cargo regression: Aelar leaves in the-transaction intro, overboard 
     assert.match(suggestPrompts[0], /Arrows and sling stones came from the bank/)
   })
 
-  // Aelar has leavesInIntro: true in the-transaction -> marked fled/complete after intro beats.
+  // Choice 2B (CC-4): Aelar stays live on the bank trail for a 1-round intercept window with the scrollcase pocketable.
   const dir = mkdtempSync(join(tmpdir(), "d20-cargo-tx-"))
   const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
   try {
@@ -632,9 +642,9 @@ test("Covert Cargo regression: Aelar leaves in the-transaction intro, overboard 
     const tx = store.current()
     assert.equal(tx.encounterId, "the-transaction")
     const aelar = tx.characters.find((c) => c.name === "Aelar Moonglimmer")
-    assert.equal(aelar?.fled, true)
-    assert.equal(aelar?.isComplete, true)
-    assert.ok(tx.story.some((b) => b.kind === "line" && b.speaker === aelar?.id), "Aelar still speaks in the intro before leaving")
+    assert.notEqual(aelar?.fled, true)
+    assert.ok(tx.story.some((b) => b.kind === "line" && b.speaker === aelar?.id), "Aelar speaks in the intro before stepping onto the pier")
+    assert.ok(pack.artifacts.encounters["the-transaction"].pockets?.some((p) => p.id === "aelar-scrollcase" && p.npcId === aelar?.id))
     assert.equal(typeof tx.updatedAt, "number")
   } finally {
     store.close()

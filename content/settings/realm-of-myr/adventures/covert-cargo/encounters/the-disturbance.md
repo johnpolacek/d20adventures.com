@@ -37,6 +37,38 @@ npcs:
     behavior: "Stays calm beside the crate while ordering his spearman to check the bank. Waits to receive the sealed scrollcase from Silas and draws his blade only if attacked."
     side: "none"
     initialInitiative: 0
+pockets:
+  - id: "silas-scrollcase"
+    sharedFrom: "the-shipment"
+    stolenFlag: "cargo.caseStolen"
+    heldObject: "scrollcase"
+    npcId: "npcs-1749181492795"
+    name: "Blackthorn Sealed Scrollcase"
+    kind: "pack"
+    packEntry:
+      id: "blackthorn-scrollcase"
+      kind: "custom"
+      name: "Blackthorn Sealed Scrollcase"
+      description: "A waxed black scrollcase stamped with the mark of the Blackthorn clan — Silas's payment for the Circle. Breaking the wax reveals a heavy iron signet stamped with two clasped hands."
+      valueCp: 5000
+    dc: 16
+    severity: "major"
+  - id: "silas-purse"
+    sharedFrom: "the-shipment"
+    npcId: "npcs-1749181492795"
+    name: "Silas's Coin Purse"
+    kind: "copper"
+    copper: 1500
+    dc: 13
+    severity: "petty"
+  - id: "reinhard-coin"
+    sharedFrom: "the-shipment"
+    npcId: "npcs-1749163978757"
+    name: "Reinhard's Belt Pouch"
+    kind: "copper"
+    copper: 800
+    dc: 12
+    severity: "petty"
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/the-disturbance/e304a481-79a3-4c8d-a8da-ba9044991495.png?t=1749676178186"
 tagOptions:
   - id: "halfling-shadow-slip"
@@ -71,7 +103,7 @@ Aelar will order his guard to investigate. Everyone else will stay with the ship
 
 The guard means to drive a found watcher off, not to kill him. He threatens with his spear and strikes only if the watcher attacks or rushes the boat. One who goes back into the trees is let go. One who surrenders, or stops to tend someone hurt, is made to leave once he is done.
 
-Silas and Reinhard stay at the pier and wait on the trade. They do not cast off or cut the lines in this scene. If the case is missing, Silas turns on Lyra and the elves withdraw unpaid. Go to Battle on the Boat. Otherwise Silas pays on Lyra's word or once the watcher is gone. He will not wait on her for long: if she has given no word by the end of the second round, he pays anyway, wanting the deal done before the light comes up. The payment is the sealed scrollcase, not coin. Once he means to pay, the scene ends there: the handover and the elves' leaving are told in The Transaction, so do not tell them here.
+Silas and Reinhard stay at the pier and wait on the trade. They do not cast off or cut the lines in this scene. If the case is missing, Silas turns on Lyra and the elves withdraw unpaid. Go to Battle on the Boat. When the elven guard searches and finds no one because a watcher hid successfully, the guard returns wary to the stern rail and Silas snaps sharply at Lyra for her verdict rather than paying unverified. Silas only pays on Lyra's confirmation — or if Lyra explicitly refuses to answer after a direct ultimatum and he decides to gamble on the crate anyway. The payment is the sealed scrollcase, not coin. Once he means to pay, the scene ends there: the handover and the elves' departure play out in The Transaction, so do not tell them here.
 
 If Lyra casts Detect Magic on the crate here, she automatically senses an ancient, potent enchantment on an object inside — visible to Lyra alone, with no glow shown to anyone else. On an Intelligence (Arcana) check to study the aura (total 18 or higher), she determines its purpose is bound to binding promises, loyalty, and solemn vows; on a 20 or higher, she names it as the Verodynian Oath Stone of the First Clans. If she has already sensed the magic and tells Reinhard or Silas she confirms it is genuine, treat that as her verbal verdict with no second check needed.
 
@@ -89,9 +121,7 @@ Aelar and his guard are here only to trade the crate. A quarrel inside Silas's c
 
 ## Transitions
 
-- To [[encounter:the-transaction]] when the elven guard has searched where the disturbance came from and found no one (because the specific watcher who caused the disturbance hid or slipped away), so the transaction proceeds as Silas hurries to conclude it even without Lyra's verification.
-- To [[encounter:the-transaction]] when Lyra confirms the shipment's magic, in words or with a nod to Silas
-- To [[encounter:the-transaction]] when Silas decides to pay Aelar without Lyra's word
-- To [[encounter:the-fake]] when Lyra says the shipment has no magical properties
-- To [[encounter:the-escape]] when If the characters flee
+- To [[encounter:the-transaction]] when Lyra confirms the shipment's magic, in words or with a nod to Silas, or when Lyra explicitly refuses an ultimatum and Silas decides to pay Aelar anyway.
+- To [[encounter:the-fake]] when Lyra says the shipment has no magical properties.
+- To [[encounter:the-escape]] when the characters flee off the boat and pier.
 - To [[encounter:battle-on-the-boat]] when anyone attacks or Silas discovers the stolen payment and turns on Lyra as the elves withdraw unpaid.

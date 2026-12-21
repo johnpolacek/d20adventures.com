@@ -43,8 +43,21 @@ worldFlags:
     carryToNext: true
     journal:
       "true": "The river boat carried the sealed crate on downstream toward Kordavos."
-      "false": "The crate never left the hidden pier on the Mordava."
+      "false": "The crate did not reach Kordavos on Blackthorn's riverboat."
+  oathStone.custody:
+    type: "enum"
+    values: ["blackthorn-tug", "left-at-pier", "taken-upriver", "hidden-sunk", "returned-wollandora"]
+    carryToNext: true
+    journal:
+      blackthorn-tug: "House Blackthorn's riverboat carried the sealed crate downstream toward Kordavos."
+      left-at-pier: "You secured the riverboat and left the Oath Stone crate moored at the hidden pier."
+      taken-upriver: "You untied the riverboat and took the Oath Stone upriver out of Blackthorn reach."
+      hidden-sunk: "You hid or sank the Oath Stone in the Mordava so House Blackthorn could not claim it."
+      returned-wollandora: "You turned upriver to bring the Oath Stone back into Wollandora's keeping."
   cargo.caseStolen:
+    type: "boolean"
+    carryToNext: true
+  cargo.paid:
     type: "boolean"
     carryToNext: true
   job.fee:

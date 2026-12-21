@@ -5,7 +5,7 @@ sectionTitle: "Section One"
 id: "the-end"
 type: "encounter"
 level: 2
-title: "The End"
+title: "Into the Valkarr Wilds"
 settingId: "realm-of-myr"
 adventureId: "covert-cargo"
 location: "forest-pier"
@@ -13,14 +13,25 @@ landmark: "valkarr-woods/forest-pier"
 lighting: "sunlight"
 variants:
   - when:
-      flag: { id: "oathStone.reachedKordavos", equals: false }
-    intro: "The boat is still tied to the pier. Someone will have to tell the Blackthorns why their shipment never came."
+      flag: { id: "oathStone.custody", equals: "taken-upriver" }
+    intro: "With the mooring lines cast off, the riverboat glides upstream beneath overhanging willows, carrying the Oath Stone far beyond House Blackthorn's reach."
+  - when:
+      flag: { id: "oathStone.custody", equals: "hidden-sunk" }
+    intro: "The ripples fade over the deep channel where the Oath Stone lies buried in river silt. Neither Blackthorn nor the Circle will pull it up without knowing where to look."
+  - when:
+      flag: { id: "oathStone.custody", equals: "returned-wollandora" }
+    intro: "Following the quiet upper fork toward the Standing Stones, they bear word — and the Oath Stone itself — back into Wollandora's keeping."
+  - when:
+      flag: { id: "oathStone.custody", equals: "left-at-pier" }
+    intro: "The boat remains tied to the hidden pier behind them. Someone will have to tell the Blackthorns why their shipment never came."
+  - when:
+      all:
+        - flag: { id: "oathStone.reachedKordavos", equals: false }
+        - notFlag: "oathStone.custody"
+    intro: "The boat remains tied to the hidden pier behind them. Someone will have to tell the Blackthorns why their shipment never came."
   - when:
       flag: "oathStone.reachedKordavos"
-    intro: "Far below, a wake runs along the reeds. The tug has the current with it."
-  - when:
-      flag: "cargo.path"
-    intro: "The story continues in The Road to Kordavos."
+    intro: "Far below, a wake runs along the reeds. The tug has the current with it, while they leave the city and its conspiracies behind."
 onEnter:
   setFlags:
     cargo.path: "woods-hiding"
@@ -29,6 +40,6 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 ## Intro
 
-They let the last wagon rattle past and take the narrow deer track into the Valkarr woods.
+Dawn lifts the mist off the Mordava as they turn their backs on the Marquis Road and Kordavos.
 
-By the time they circle back toward the Marquis Road, the morning crowds will have covered their tracks.
+Beneath the tall pines and river willows of the Valkarr woods, their tracks vanish into the moss — free to keep their own counsel and answer to no house in the city.

@@ -10,13 +10,14 @@ settingId: "realm-of-myr"
 adventureId: "covert-cargo"
 location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
+mode: "combat"
 lighting: "dim"
 roundBudget: 4
 settableFlags: ["cargo.lyraWet"]
 variants:
   - when:
       notFlag: "cargo.paid"
-    gmNotes: "The fight broke out before payment. The elves withdrew into the woods empty-handed. If the case was stolen, the thief still has it."
+    gmNotes: "The trade broke down or combat erupted before payment. The elves withdrew into the woods empty-handed. Unless already stolen (`cargo.caseStolen`), Silas still carries the Blackthorn sealed scrollcase inside his coat (`silas-scrollcase` is pickpocketable here or lootable in `the-crate`)."
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Means to be rid of Lyra without leaving a body aboard. Fights to seize her, drag her out on deck and throw her over the side into the river. Uses his grip and his weight before his mace."
@@ -27,6 +28,40 @@ npcs:
       - "Keeps the tug tied while Lyra is aboard or another conscious hero aboard contests it."
       - "While barring the doorway, no one passes through his space without shoving him aside first."
     initialInitiative: 0
+pockets:
+  - id: "silas-scrollcase"
+    sharedFrom: "the-shipment"
+    stolenFlag: "cargo.caseStolen"
+    heldObject: "scrollcase"
+    npcId: "npcs-1749181492795"
+    name: "Blackthorn Sealed Scrollcase"
+    kind: "pack"
+    packEntry:
+      id: "blackthorn-scrollcase"
+      kind: "custom"
+      name: "Blackthorn Sealed Scrollcase"
+      description: "A waxed black scrollcase stamped with the mark of the Blackthorn clan — Silas's payment for the Circle. Breaking the wax reveals a heavy iron signet stamped with two clasped hands."
+      valueCp: 5000
+    dc: 16
+    severity: "major"
+    requires:
+      notFlag: "cargo.paid"
+  - id: "silas-purse"
+    sharedFrom: "the-shipment"
+    npcId: "npcs-1749181492795"
+    name: "Silas's Coin Purse"
+    kind: "copper"
+    copper: 1500
+    dc: 13
+    severity: "petty"
+  - id: "reinhard-coin"
+    sharedFrom: "the-shipment"
+    npcId: "npcs-1749163978757"
+    name: "Reinhard's Belt Pouch"
+    kind: "copper"
+    copper: 800
+    dc: 12
+    severity: "petty"
 traversal:
   - matchKind: window
     cost:
@@ -45,7 +80,7 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 {actor: Reinhard, target: 1749159962941} Reinhard turns, smiling coldly.
 
-{speaker: Reinhard, to: 1749159962941, delivery: suddenly relaxed} Good work, mage. Your service is most appreciated, but we have our orders.
+{speaker: Reinhard, to: 1749159962941, delivery: suddenly relaxed} Your service here is done, mage, and we have our orders.
 
 {actor: Reinhard, target: 1749159962941} He steps closer.
 
@@ -57,11 +92,11 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 The elves are gone and take no part. If Lyra actually goes into the water while another hero contests the boat, set cargo.lyraWet true immediately and keep it true even if they later win. Never set it for a threat or a failed shove. The main cabin is lit by a single iron ship's lamp bolted to the overhead beam (there is no loose oil lantern sitting on the crate to snatch or shatter; per 5E rules, Mage Hand also cannot attack or wrestle an object held by a creature). Silas and Reinhard do not know anyone is outside, unless Poppen or Thalbern has already shown himself or come aboard. One who has stays where he was as the scene opens: the door shuts with him inside the main cabin or out on deck, and the two men know he is there and mean to be rid of Lyra all the same. The main cabin's port windows are lit, unglazed and face the bank across a narrow strip of river water, their shutters propped open, so a watcher on the bank can see the fight and shoot in through them, with the sill as half cover. Each window is wide enough for a person to climb through from the boat's side deck (or out from inside), which takes all of one's movement and needs no check; a watcher on the bank must first reach the boat via the gangway or cross the water gap before climbing a window sill. The thicket and the bank below the main cabin's open windows both have a line in through them. The tug's stern deck does not: the solid aft cabin stands between it and the main cabin, so a watcher who climbs aboard at the stern sees and hits nothing inside until he comes forward to the main cabin door. With the door shut, the men inside cannot see the deck. A watcher who climbs aboard or crosses the deck is heard unless he passes a Dexterity (Stealth) check, DC 15, as the Hide action asks. One who is heard is known to be there, though not who he is.
 
-Silas and Reinhard want no witness and no body on their boat. They mean to overpower Lyra, throw her over the side into the river and cast off with the crate for Kordavos. This is the most likely way the fight ends, and it should take about three rounds. Reinhard closes and takes hold of her, drags her out on deck and puts her over the rail. If no conscious hero aboard contests the tug when she goes over the rail, stop there, do not describe her hitting the water, the splash, or Silas cutting the mooring lines here, because the Overboard intro tells the plunge, the splash, and the tug casting off immediately after. Once she is over the side the two men do not stay to fight anyone on the bank.
+Silas and Reinhard want no witness and no body on their boat. They mean to overpower Lyra, throw her over the side into the river, and cast off with the crate for Kordavos. Reinhard closes and takes hold of her, drags her out on deck, and tries to put her over the rail. If no conscious hero aboard contests the tug when she goes over the rail, stop there: do not describe her hitting the water, the splash, or Silas cutting the mooring lines here, because the Overboard intro tells the plunge, the splash, and the tug casting off immediately after. Once she is over the side the two men do not stay to fight anyone on the bank.
 
-Silas cuts the lines only once Lyra is in the river and no conscious hero remains aboard contesting the boat, never while she is still aboard. If Poppen or Thalbern is still aboard on deck or in the cabin when Lyra goes into the river, the fight on the boat continues until they are forced off, choose to leap ashore or into the river after her, or overcome Silas and Reinhard to take the boat. Until then the tug lies tied fast to the pier and does not drift. Neither man can be talked or bargained out of it: they have their orders. A threat from outside, a shout, an arrow or a claim that the watch is coming, makes them hurry to put her over the side, not spare her. If Lyra is down, Reinhard carries her out and over the rail. If Reinhard is down, or charmed and unwilling, Silas takes over his work: he drags Lyra to the rail or a river-side window and puts her over, and never holds her as a shield or bargains with her life. A standoff does not hold: whoever has hold of Lyra presses for the river every turn. With the door held against him, he heaves her out through one of the main cabin's open windows on the river side, which takes his action and needs no check against a downed or grappled Lyra. Silas fills the doorway while he bars it, and no one passes through his space: Lyra gets by him only by shoving him aside first, with the Shove option of her own Unarmed Strike, no check of hers, as Silas saves against it. In the same way, a hero who bars the doorway must be shoved aside first, with the Shove option of Reinhard's Unarmed Strike: the hero makes a Strength or Dexterity saving throw, their choice, against Reinhard's Shove DC, and on a failure is pushed 5 feet aside. A spell works as it says: one Charmed by her will not harm her, but the other still means to put her over the side. Charm Person makes a man friendly to her, not her servant: he will not lay hands on her or help throw her over, but he does not fight his partner for her. He may argue for her, or stand aside. A blow from his partner does not end the charm, only harm from Lyra or her allies does.
+Silas cuts the lines only once Lyra is in the river and no conscious hero remains aboard contesting the boat, never while she is still aboard. If Poppen or Thalbern is still aboard on deck or in the cabin when Lyra goes into the river, the fight on the boat continues until they are forced off, choose to leap ashore or into the river after her, or overcome Silas and Reinhard to take the boat. Until then the tug lies tied fast to the pier and does not drift. While both men stand and hold the upper hand, they ignore bribes and stick to their orders; a shout or a claim that the watch is coming makes them hurry rather than spare her. However, if one man goes down and the lone survivor is cornered, badly wounded, or faces real leverage (such as a stolen scrollcase or blades at his throat), a strong Intimidation or Persuasion check (DC 15) can make him yield (`yields`) or leap ashore and flee (`flee`) rather than die pointlessly. If Lyra is unconscious or incapacitated, Reinhard or Silas can carry her out and heave her over the rail or through an open river-side window with no saving throw. Against a **conscious** grappled Lyra, forcing her out an open window or over the rail requires an action using the Shove option of an Unarmed Strike: Lyra makes a Strength or Dexterity saving throw (her choice) against the attacker's Shove DC, and is thrown clear only on a failure. Silas fills the doorway while he bars it, and no one passes through his space: Lyra gets by him only by shoving him aside first, with the Shove option of her own Unarmed Strike, no check of hers, as Silas saves against it. In the same way, a hero who bars the doorway must be shoved aside first, with the Shove option of Reinhard's Unarmed Strike: the hero makes a Strength or Dexterity saving throw, their choice, against Reinhard's Shove DC, and on a failure is pushed 5 feet aside. A spell works as it says: one Charmed by her will not harm her, but the other still means to put her over the side. Charm Person makes a man friendly to her, not her servant: he will not lay hands on her or help throw her over, but he does not fight his partner for her. He may argue for her, or stand aside. A blow from his partner does not end the charm, only harm from Lyra or her allies does.
 
-Give the heroes fair rolls to stop it, but do not drag the fight out. Lyra going overboard is not a defeat to avoid at any cost. It is how the story most often goes on.
+Resolve the fight fairly by 5e rules — whether the party holds the boat (`the-crate`), escapes ashore (`the-escape`), or Lyra goes into the river (`overboard`).
 
 The fight ends another way only if the heroes plainly win it. If Silas and Reinhard are both down, bound or driven off the boat, the crate is the heroes'. If Lyra gets off the boat by her own doing and loses them, she has escaped.
 

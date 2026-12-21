@@ -109,5 +109,8 @@ test("Cargo separates the book, the boat and the path, including older saves", (
     assert.match(ran[1], /tug disappear/)
     assert.doesNotMatch(ending({})[0], /damp|dry|pine needles/)
     assert.match(ending({ "cargo.caseStolen": true })[2], /miss that case/)
+    assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "taken-upriver" })[1], /captured tug glides upstream/)
+    assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "hidden-sunk" })[1], /beneath the silt/)
+    assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "returned-wollandora" })[1], /Wollandora's keeping/)
   }
 })

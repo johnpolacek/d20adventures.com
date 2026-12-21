@@ -19,6 +19,7 @@ worldFlags:
     carryToNext: true
   cargo.paid:
     type: "boolean"
+    carryToNext: true
   cargo.outcome:
     type: "enum"
     values: ["held-boat", "overboard", "escaped"]
@@ -42,14 +43,24 @@ worldFlags:
     carryToNext: true
     journal:
       "true": "The river boat carried the sealed crate on downstream toward Kordavos."
-      "false": "The crate never left the hidden pier on the Mordava."
+      "false": "The crate did not reach Kordavos on Blackthorn's riverboat."
+  oathStone.custody:
+    type: "enum"
+    values: ["blackthorn-tug", "left-at-pier", "taken-upriver", "hidden-sunk", "returned-wollandora"]
+    carryToNext: true
+    journal:
+      blackthorn-tug: "House Blackthorn's riverboat carried the sealed crate downstream toward Kordavos."
+      left-at-pier: "You secured the riverboat and left the Oath Stone crate moored at the hidden pier."
+      taken-upriver: "You untied the riverboat and took the Oath Stone upriver out of Blackthorn reach."
+      hidden-sunk: "You hid or sank the Oath Stone in the Mordava so House Blackthorn could not claim it."
+      returned-wollandora: "You turned upriver to bring the Oath Stone back into Wollandora's keeping."
   cargo.path:
     type: "enum"
     values: ["kordavos-road", "woods-hiding"]
     carryToNext: true
     journal:
-      kordavos-road: "From the hidden pier, you marched straight down the Marquis Road toward Kordavos."
-      woods-hiding: "From the hidden pier, you melted into the Valkarr woods to keep out of Blackthorn sight."
+      kordavos-road: "From the hidden pier, you set out toward the Marquis Road and Kordavos."
+      woods-hiding: "From the hidden pier, you turned away from Kordavos into the Valkarr woods and river bends."
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/0897705a-12e6-42d8-9d96-d38faa1063ca.png?t=1749244724241"
 ---
 

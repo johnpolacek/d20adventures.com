@@ -2,7 +2,7 @@
 moduleOrder: 2
 sceneTitle: "Quiet Pier at Dawn"
 sectionTitle: "Section One"
-objective: "Decide what to do now the elves are gone and the crate stays aboard."
+objective: "React to the handover as Aelar heads up the bank trail with the scrollcase and Silas eyes Lyra by the cabin door."
 id: "the-transaction"
 type: "encounter"
 title: "The Transaction"
@@ -10,27 +10,57 @@ settingId: "realm-of-myr"
 adventureId: "covert-cargo"
 location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
+mode: "exploration"
 lighting: "dim"
-roundBudget: 1
+roundBudget: 2
+settableFlags: ["cargo.caseStolen"]
 onEnter:
   setFlags:
     cargo.paid: true
 npcs:
   - id: "npcs-1749163978757"
-    behavior: "Reinhard stays inside the cabin beside the crate and watches Lyra closely, waiting on Silas's word and saying little. He stops Lyra if she tries to bolt, but stays beside her inside rather than taking the doorway from Silas."
+    behavior: "Reinhard stays inside the cabin beside the crate and watches Lyra closely, waiting on Silas's word and saying little. He tries to block Lyra if she bolts, resolving any push or grapple by normal rules."
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749181492795"
-    behavior: "Silas is pleased, the mission is almost over. Once the elves step off the boat, he lingers near the cabin doorway watching Lyra, ready to shut it behind them."
+    behavior: "Silas is pleased, the mission is almost over. As the elves step off the boat, he lingers near the cabin doorway watching Lyra, ready to shut it behind them."
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749184389465"
-    behavior: "Aelar takes the scroll case from Silas in the intro and leaves the boat with his guard at once."
-    leavesInIntro: true
-    limits:
-      - "Gone after the intro: takes no turns, says nothing more, and does not come back."
+    behavior: "Having received the sealed scrollcase from Silas in the intro, Aelar walks briskly off the gangway toward the bank trail past the treeline bushes. If unchallenged on his turn, he slips away into the Valkarr woods with the scrollcase (actionType: leave). If hailed, blocked, or ambushed on the trail, he defends himself only long enough to break free into the trees."
     side: "none"
     initialInitiative: 0
+pockets:
+  - id: "aelar-scrollcase"
+    stolenFlag: "cargo.caseStolen"
+    heldObject: "scrollcase"
+    npcId: "npcs-1749184389465"
+    name: "Blackthorn Sealed Scrollcase"
+    kind: "pack"
+    packEntry:
+      id: "blackthorn-scrollcase"
+      kind: "custom"
+      name: "Blackthorn Sealed Scrollcase"
+      description: "A waxed black scrollcase stamped with the mark of the Blackthorn clan — Silas's payment for the Circle. Breaking the wax reveals a heavy iron signet stamped with two clasped hands."
+      valueCp: 5000
+    dc: 16
+    severity: "major"
+  - id: "silas-purse"
+    sharedFrom: "the-shipment"
+    npcId: "npcs-1749181492795"
+    name: "Silas's Coin Purse"
+    kind: "copper"
+    copper: 1500
+    dc: 13
+    severity: "petty"
+  - id: "reinhard-coin"
+    sharedFrom: "the-shipment"
+    npcId: "npcs-1749163978757"
+    name: "Reinhard's Belt Pouch"
+    kind: "copper"
+    copper: 800
+    dc: 12
+    severity: "petty"
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/the-transaction/1c232871-8395-4892-bcf9-543a03bede80.png?t=1749243102836"
 ---
 
@@ -44,24 +74,28 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 {speaker: Aelar Moonglimmer, to: Silas, delivery: quiet and controlled} The Circle is appreciative. They trust this partnership will prove fruitful for all involved.
 
-Aelar and his guard step off the boat and vanish into the trees.
+Aelar and his guard step off the boat onto the pier, making for the bank trail past the treeline bushes.
 
 ## GM Notes
 
-The elves have their payment and are gone, up the bank trail into the woods. They do not come back and take no side in what follows. Only Silas, Reinhard and Lyra are left aboard.
+**One-round bank-trail window.** Aelar now carries the Blackthorn sealed scrollcase (`aelar-scrollcase`) as he and his spearman walk off the gangway toward the wooded bank trail right past Poppen's hiding spot.
+- **If nobody intercepts Aelar:** on his turn Aelar slips away into the Valkarr woods (`leave`) with the scrollcase, and does not come back.
+- **If Poppen picks Aelar's pocket as he passes (`Sleight of Hand DC 16`):** Poppen lifts `blackthorn-scrollcase` cleanly (`cargo.caseStolen: true`) and Aelar heads into the trees unaware.
+- **If Poppen or Thalbern hails, blocks, or ambushes Aelar on the trail:** resolve it honestly by 5e rules for up to two rounds. Aelar avoids a drawn-out battle beside Silas's boat and tries to break free into the trees; if downed or captured here, heroes recover the scrollcase (`cargo.caseStolen: true`) and notice a **smooth black stone hung on a cord beneath his collar** (cool and faintly uncanny — *Detect Magic* finds a lingering enchantment, without naming Ithrandel or Kostrava). Silas and Reinhard do not intervene to rescue Aelar; their concern is securing the crate and dealing with Lyra aboard the boat.
 
-This is a brief 1-round beat before Silas and Reinhard turn on Lyra in [[encounter:battle-on-the-boat]]: once the round ends after the elves vanish into the trees, transition immediately to [[encounter:battle-on-the-boat]]. The deck planks around the crate are damp river timber with ordinary coiled mooring rope and no oil, tar, or hidden traps, and the sealed crate weighs about 500 pounds — far too heavy for one person to slide or pry open quickly; if a hero checks the deck, lantern, or crate underside, state plainly what they find rather than leaving the check unanswered. If a hero manages to lever the lid up a crack and peer inside, they glimpse only dark iron chains wrapped around a heavy carved stone seat (the Valkaran relic) before Silas shuts down any further tampering.
+**Aboard the boat.** Silas lingers by the doorway ready to shut Lyra inside and turn on her in [[encounter:battle-on-the-boat]]. If Lyra uses a spell (*Fog Cloud*, *Misty Step*), climbs out an open unglazed cabin window, shoves past Silas, or slips off the gangway into the woods before the trap closes, honor her escape ([[encounter:the-escape]]). The deck planks around the crate are damp river timber with ordinary coiled mooring rope and no oil, tar, or hidden traps, and the sealed crate weighs about 500 pounds — far too heavy for one person to slide or pry open quickly; if a hero checks the deck, lantern, or crate underside, state plainly what they find rather than leaving the check unanswered. If a hero manages to lever the lid up a crack and peer inside, they glimpse only dark iron chains wrapped around a heavy carved stone seat (the Valkaran relic) before Silas shuts down any further tampering.
 
-A watcher who shows himself here is a stranger to Silas and Reinhard. They order him off the boat and do not fight him yet: their business is Lyra, and the next scene is the fight.
+A watcher who shows himself aboard the boat is a stranger to Silas and Reinhard. They order him off the boat and focus on Lyra until combat erupts in [[encounter:battle-on-the-boat]].
 
 Lyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then and pays her nothing here.
 
 **On the bank.** If Poppen or Thalbern searches the bank or woods or traces a noise, finding the other in hiding takes a Perception check, DC 15. Failure reveals nothing new. On success use a private action for the observer alone, with no target. Show only what he can see or hear from there, a patchwork waistcoat, a longbow or a footfall. No name, motive or answering glance. Anyone in earshot hears a shout. Anyone in sight sees a watcher shoot or step into the open. Keep earlier sightings, introductions and bargains. A signal seen only by the two stays private. Leave the answer to its recipient.
 
-As the spearman leaves, show the watchers the clear gangway. If either promised a share of the payment, the elf is walking away with it. Leave the choice to keep the bargain, change it or break it to them. Do not delay the betrayal.
+As the spearman leaves, show the watchers the clear gangway. If either promised a share of the payment, the elf is walking away with it. Leave the choice to keep the bargain, change it or break it to them. Do not delay the betrayal once Aelar is gone or dealt with.
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Pressing Silas about Lyra's fee or questioning the scrollcase buys a tense exchange before the betrayal erupts. **Sneak:** Watchers on the bank stay unseen (Stealth DC 15) while edging closer to the gangway before blades come out. **Fight:** Striking first against Silas or Reinhard jumps straight into `battle-on-the-boat` on the heroes' terms.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Pressing Silas about Lyra's fee or hailing Aelar on the bank trail buys a tense exchange before the betrayal erupts. **Sneak:** Poppen can pick Aelar's pocket as he passes the bushes (`Sleight of Hand DC 16`) or slip aboard unseen (`Stealth DC 15`), while Lyra can bolt through an open cabin window or under *Fog Cloud* into `the-escape`. **Fight:** Striking Aelar on the trail contests the scrollcase directly, while striking Silas or Reinhard jumps straight into `battle-on-the-boat` on the heroes' terms.
 
 ## Transitions
 
-- To [[encounter:battle-on-the-boat]] when the single round after the handover ends.
+- To [[encounter:the-escape]] when Lyra gets clear off the boat and flees into the dark woods before Silas and Reinhard trap her in the cabin (and no other hero contests the boat).
+- To [[encounter:battle-on-the-boat]] once Aelar has vanished into the trees (or been dealt with on the bank) and Silas and Reinhard turn on Lyra aboard the boat, or when anyone attacks Silas or Reinhard.

@@ -13,14 +13,25 @@ landmark: "valkarr-woods/marquis-road"
 lighting: "sunlight"
 variants:
   - when:
-      flag: { id: "oathStone.reachedKordavos", equals: false }
-    intro: "The boat is still tied to the pier. Someone will have to tell the Blackthorns why their shipment never came."
+      flag: { id: "oathStone.custody", equals: "taken-upriver" }
+    intro: "Far upstream beneath the willows, the captured tug lies tucked out of sight with the Oath Stone aboard."
+  - when:
+      flag: { id: "oathStone.custody", equals: "hidden-sunk" }
+    intro: "Beneath the dark current of the Mordava, the Oath Stone rests hidden in the silt where no Blackthorn crew will find it easily."
+  - when:
+      flag: { id: "oathStone.custody", equals: "returned-wollandora" }
+    intro: "With the Oath Stone turned back toward Wollandora's keeping, House Blackthorn will wait in vain at Warehouse 14."
+  - when:
+      flag: { id: "oathStone.custody", equals: "left-at-pier" }
+    intro: "The boat is still tied to the hidden pier. Someone will have to tell the Blackthorns why their shipment never came."
+  - when:
+      all:
+        - flag: { id: "oathStone.reachedKordavos", equals: false }
+        - notFlag: "oathStone.custody"
+    intro: "The boat is still tied to the hidden pier. Someone will have to tell the Blackthorns why their shipment never came."
   - when:
       flag: "oathStone.reachedKordavos"
     intro: "Far below, a wake runs along the reeds. The tug has the current with it."
-  - when:
-      flag: "cargo.path"
-    intro: "The story continues in The Road to Kordavos."
 onEnter:
   setFlags:
     cargo.path: "kordavos-road"
@@ -29,10 +40,8 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 ## Intro
 
-Morning light breaks over the Valkarr woods as the three leave the hidden pier behind and climb the ridge trail out of the trees.
+Morning light breaks over the Valkarr woods as the companions leave the hidden pier behind and climb the ridge trail out of the trees.
 
 {place: roadAhead} Ahead, the treeline opens onto the Marquis Road, already busy with wagons, pilgrims, and travelers bound for Kordavos and the Harvest Festival.
 
-Kordavos's stone walls rise high and impenetrable above the river. The only way in is through the South Gate.
-
-They step out onto the Marquis Road with a clear plan: enter Kordavos through the South Gate among the festival crowds, then make their way to the docks to investigate the Blackthorns and their plans for the shipment.
+Three miles to the west, Kordavos's watchtowers rise above the river mist. How they approach the city — and what they mean to do once they arrive — remains theirs to decide.

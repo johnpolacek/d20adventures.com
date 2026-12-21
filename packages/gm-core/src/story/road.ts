@@ -7,6 +7,7 @@ export const READING_PRICE = 10
 const FERRY_PRICE = 10
 
 export function pierMemory(id: string, flags: WorldState["flags"] = {}) {
+  const custody = flags["oathStone.custody"]
   const stone = flags["oathStone.reachedKordavos"]
   const wet = flags["cargo.lyraWet"]
   if (id === "1749159962941") {
@@ -15,6 +16,11 @@ export function pierMemory(id: string, flags: WorldState["flags"] = {}) {
     return ""
   }
   if (id !== "1749307435667" && id !== "thalbern") return ""
+  if (custody === "taken-upriver") return "You took the riverboat and the Oath Stone upriver out of Blackthorn reach."
+  if (custody === "hidden-sunk") return "You hid the Oath Stone beneath the Mordava before leaving the pier."
+  if (custody === "returned-wollandora") return "You turned the Oath Stone upriver toward Wollandora's keeping."
+  if (custody === "left-at-pier") return "The heavy crate stayed behind at the hidden pier."
+  if (custody === "blackthorn-tug") return "The tug took the crate downriver to Kordavos."
   return stone === false ? "The heavy crate stayed behind at the hidden pier." : stone === true ? "The tug took the crate downriver to Kordavos." : ""
 }
 
