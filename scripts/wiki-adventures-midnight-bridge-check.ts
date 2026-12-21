@@ -42,7 +42,7 @@ function main() {
   )
   assert.equal(
     artifacts.graph.encounterTransitions.some(
-      (transition) => transition.fromEncounterId === "broken-silence" && transition.toEncounterId === "owlbear-confrontation" && transition.condition.includes("detects the approaching creature")
+      (transition) => transition.fromEncounterId === "broken-silence" && transition.toEncounterId === "owlbear-confrontation" && transition.condition.includes("fails a Stealth or Perception roll")
     ),
     true
   )
@@ -54,12 +54,22 @@ function main() {
       .filter((transition) => transition.fromEncounterId === "the-owlbear-prowls")
       .map((transition) => transition.toEncounterId)
       .sort(),
-    ["meeting-at-the-stones", "timely-rescue"]
+    ["back-home", "meeting-at-the-stones", "timely-rescue"]
   )
   assert.deepEqual(
     artifacts.encounters["the-owlbear-prowls"].npcRefs.map((npc) => [npc.id, npc.initialInitiative]),
     [["owlbear", 0]]
   )
+  // The Owlbear is a Monstrosity. The animals on the trail can give a clue, but the
+  // Owlbear cannot bargain with the ranger or grant a spell-assisted way past it.
+  assert.match(artifacts.encounters["broken-silence"].sections.gmNotes ?? "", /Speak with Animals/)
+  for (const id of ["the-owlbear-prowls", "owlbear-confrontation"]) {
+    const notes = artifacts.encounters[id].sections.gmNotes ?? ""
+    const route = artifacts.graph.encounterTransitions.find((t) => t.fromEncounterId === id && t.toEncounterId === "meeting-at-the-stones")
+    assert.ok(route)
+    assert.match(route.condition, /Animal Handling/)
+    assert.doesNotMatch(notes + route.condition, /Speak with Animals|Persuasion DC 12/i)
+  }
   assert.equal(isMidnightFinalEncounter(artifacts, "preparing-for-the-city"), true)
   assert.equal(isMidnightFinalEncounter(artifacts, "back-home"), true)
   assert.equal(isMidnightFinalEncounter(artifacts, "meeting-at-the-stones"), false)

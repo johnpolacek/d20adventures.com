@@ -81,6 +81,22 @@ function createMockRuntime(
   }
 }
 
+test("a paragraph finishes on the last source ending even if the audio clock rounds down", async () => {
+  const mock = createMockRuntime(async () => ({ audio: new Float32Array(24000), rate: 24000 }))
+  const sp = createSpeaking("Thalbern is a ranger of the Valkarr woods, raised by forest elves. The trail goes quiet.", "bf_emma", mock.runtime)
+  assert.ok(sp)
+  await new Promise((r) => setTimeout(r, 0))
+  assert.equal(mock.activeSources.length, 2)
+  mock.advanceTime(1)
+  mock.activeSources[0].onended?.()
+  assert.equal(sp.phase?.().kind, "playing")
+  mock.advanceTime(1)
+  mock.activeSources[1].onended?.()
+  assert.equal(sp.phase?.().kind, "stopped")
+  assert.equal(await sp.done, true)
+  assert.equal(mock.duckCount, 0)
+})
+
 test("createSpeaking transitions buffering -> playing -> paused -> playing -> stopped cleanly", async () => {
   let resolveClip!: (c: NarratorClip) => void
   const mock = createMockRuntime(

@@ -39,14 +39,12 @@ tagOptions:
 
 The Owlbear attacks. A hard Animal Handling check, DC 20, lets Thalbern move past it. If he wins initiative and hides, a medium Stealth check, DC 15, lets him move past it. If Thalbern studies the Owlbear for wounds, snares, or cubs, tell plainly what he sees: it bears no hunting wounds, traps, or young nearby — only dried river mud on its claws and a frantic, territorial fury after loud two-legs disturbed the riverbank earlier tonight. If he falls to 0 hit points, Wollandora appears and drives off the Owlbear: transition to 'timely-rescue'. If he defeats the Owlbear, describe his victory in a sentence or two and transition to 'meeting-at-the-stones'.
 
-**Speak with Animals.** Under *Speak with Animals*, the Owlbear roars in simple, agitated bursts: *"Too many two-legs tonight! Lanterns and heavy stone down by the water! Drop food and back off!"* Offering rations or backing away slowly while speaking to it lowers the pacify check to Persuasion or Animal Handling DC 12, letting Thalbern pass without further bloodshed.
+The Owlbear is a Monstrosity. Spells that let Thalbern talk to Beasts have no effect on it. It knows no language. Show its fear through its posture and cries. If Thalbern looks for what disturbed it, deep drag marks and boot prints lead toward the river.
 
-**Speak with Dead.** If Thalbern slays the Owlbear and casts *Speak with Dead* on its remains, its hoarse spirit echoes only the disturbance that drove it onto the trail: *"Loud two-legs by the black water... lanterns, iron chains, and a humming stone dragged down the river bend."*
-
-**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Calm the agitated owlbear with rations and Animal Handling (DC 20, or DC 12 under *Speak with Animals*) or a sharp torch-and-voice deterrence (Intimidation DC 16) to pass without bloodshed. **Sneak / Avoid Fight:** Hide in the dense fern bank (Stealth DC 15) to evade it and slip on toward the stones. **Fight:** Defeating or bloodying the owlbear clears the trail straight to `meeting-at-the-stones`.
+**Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Calm the agitated owlbear with rations and Animal Handling (DC 20, or DC 14 after reading its stance) or a sharp torch-and-voice deterrence (Intimidation DC 16) to pass without bloodshed. **Sneak / Avoid Fight:** Hide in the dense fern bank (Stealth DC 15) to evade it and slip on toward the stones. **Fight:** Defeating or bloodying the owlbear clears the trail straight to `meeting-at-the-stones`.
 
 ## Transitions
 
-- To [[encounter:meeting-at-the-stones]] when Thalbern defeats or drives off the Owlbear, evades it with Stealth (DC 15), calms it with Animal Handling (DC 20, DC 14 with his Ranger stance read, or Persuasion/Animal Handling DC 12 under *Speak with Animals*), deters it with torch and voice (Intimidation DC 16), or clears the trail by another settled roll.
+- To [[encounter:meeting-at-the-stones]] when Thalbern defeats or drives off the Owlbear, evades it with Stealth (DC 15), calms it with Animal Handling (DC 20, or DC 14 after reading its stance), deters it with torch and voice (Intimidation DC 16), or clears the trail by another settled roll.
 - To [[encounter:back-home]] when Thalbern breaks away from the Owlbear cleanly and explicitly chooses to retreat back to his cottage instead of heading to the Standing Stones.
 - To [[encounter:timely-rescue]] when Thalbern falls to 0 hit points: Wollandora appears and drives off the Owlbear.

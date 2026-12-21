@@ -587,7 +587,8 @@ export function createSpeaking(
   const ended = () => {
     if (isStopped() || phase.kind === "paused") return
     if (!placed.some((p) => p?.spoken && p.src)) stopPanTrack()
-    if (all && placed.every((p) => !p.src) && now() >= (placed.at(-1)?.start ?? 0) + (placed.at(-1)?.buffer.duration ?? 0) - 0.01) stopWith("ended")
+    // The audio clock can round down when onended fires. There is no later event to check it again.
+    if (all && placed.every((p) => !p.src)) stopWith("ended")
   }
   const play = (p: Piece) => {
     if (isStopped() || phase.kind === "paused") return

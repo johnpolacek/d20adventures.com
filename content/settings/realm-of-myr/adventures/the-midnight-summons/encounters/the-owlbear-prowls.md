@@ -36,12 +36,12 @@ Thalbern came here hidden, and the game says whether the Owlbear has noticed him
 
 If it notices or finds him, or he attacks it, calls out, or fails a check, the Owlbear charges immediately to attack (closing the distance on its turn if he is farther than 40 feet back, then striking as soon as it reaches melee). The fight happens here, in this encounter. If he defeats it or drives it off, say in a sentence how the fight ends. If he falls to 0 hit points, Wollandora appears and drives off the Owlbear.
 
-**Speak with Animals.** Under *Speak with Animals*, the Owlbear hoots and grunts in simple, territorial thoughts: *"My trail. Loud two-legs dragged heavy cold stone past the water and woke the woods. Leave meat or leave my trees."* Tossing rations or promising to pass quietly on a Persuasion check (DC 12) calms it and lets Thalbern walk past without fighting.
+The Owlbear is a Monstrosity. Spells that let Thalbern talk to Beasts have no effect on it. It knows no language. Show its fear through its posture and cries. If Thalbern looks for what disturbed it, deep drag marks and boot prints lead toward the river.
 
 **Avoid Fight:** Keep still in the ferns (Stealth DC 13) or toss rations or a stone to draw the owlbear off the path and slip past without combat.
 
 ## Transitions
 
-- To [[encounter:meeting-at-the-stones]] when the Owlbear moves on without finding Thalbern, he slips past it with a successful Stealth check (DC 13), lures it off-trail with a tossed stone or ration (Stealth or Sleight of Hand DC 13), calms it via *Speak with Animals* (Persuasion DC 12) or Animal Handling (DC 20), or defeats it or drives it off.
+- To [[encounter:meeting-at-the-stones]] when the Owlbear moves on without finding Thalbern, he slips past it with a successful Stealth check (DC 13), lures it off-trail with a tossed stone or ration (Stealth or Sleight of Hand DC 13), calms it with Animal Handling (DC 20), or defeats it or drives it off.
 - To [[encounter:back-home]] when Thalbern slips safely away from the trail and explicitly chooses to turn back to his cottage instead of continuing to the Standing Stones.
 - To [[encounter:timely-rescue]] when Thalbern falls to 0 hit points: Wollandora appears and drives off the Owlbear.

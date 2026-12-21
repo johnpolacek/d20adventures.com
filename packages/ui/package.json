@@ -51,6 +51,7 @@
     "@d20/stage": "workspace:*",
     "@gsap/react": "2.1.2",
     "@heroicons/react": "^2.2.0",
+    "@huggingface/transformers": "3.8.1",
     "@ui-sdk/core": "0.1.0-beta.13",
     "@ui-sdk/react": "0.1.0-beta.13",
     "class-variance-authority": "^0.7.1",

@@ -3,11 +3,14 @@
 // (about 330 MB, fetched once and kept in the browser's cache) is the one that sounds like the desktop app's: the
 // smaller ones heard on the graphics card were duller.
 
+import { env } from "@huggingface/transformers"
+import { NARRATOR_MODEL, narratorCache } from "./narrator-cache"
 import { KokoroTTS } from "kokoro-js"
 import { phonemize } from "./phonemize"
 import type { Pronunciations } from "./pronunciations"
 
-const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX"
+env.customCache = narratorCache
+env.useCustomCache = true
 
 type Request = { type: "load" } | { type: "names"; names: Pronunciations } | { type: "speak"; id: number; text: string; voice: string }
 type Voice = NonNullable<Parameters<KokoroTTS["generate_from_ids"]>[1]>["voice"]
@@ -32,7 +35,7 @@ function progress(p: { status: string; file?: string; loaded?: number; total?: n
 
 let model: Promise<KokoroTTS> | null = null
 const load = () => {
-  model ??= KokoroTTS.from_pretrained(MODEL, { dtype: "fp32", device: "webgpu", progress_callback: progress as never })
+  model ??= KokoroTTS.from_pretrained(NARRATOR_MODEL, { dtype: "fp32", device: "webgpu", progress_callback: progress as never })
   model.catch(() => (model = null))
   return model
 }

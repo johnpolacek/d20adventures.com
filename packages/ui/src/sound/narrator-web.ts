@@ -1,15 +1,14 @@
 "use client"
 
 import type { NarratorClip, NarratorDownload, NarratorEngine } from "./narrator"
+import { voiceCached } from "./narrator-cache"
 
 // The narrator engine for a browser (narrator-worker.ts). Only where the graphics card can run it: without WebGPU it is
 // slower than speech. A browser without one still gets the engine, which says it is not supported, so the setting can
 // tell the player why there is no narrator.
 
-// The voice's size as the player is told it, and where transformers.js keeps it once fetched.
+// The voice's size as the player is told it.
 const MEGABYTES = 330
-const MODEL = "Kokoro-82M-v1.0-ONNX"
-const CACHE = "transformers-cache"
 // A browser that never answers about its graphics card has none, as far as the narrator goes.
 const ADAPTER_MS = 2500
 
@@ -45,16 +44,6 @@ export interface BrowserNarratorDeps {
   requestAdapter: () => Promise<unknown>
   // Whether the voice is already kept in this browser. Never, when not given.
   cached?: () => Promise<boolean>
-}
-
-async function voiceCached(): Promise<boolean> {
-  try {
-    if (typeof caches === "undefined" || !(await caches.has(CACHE))) return false
-    const kept = await (await caches.open(CACHE)).keys()
-    return kept.some((r) => r.url.includes(MODEL) && r.url.endsWith(".onnx"))
-  } catch {
-    return false
-  }
 }
 
 export function createBrowserNarrator(deps: BrowserNarratorDeps): NarratorEngine & { state: () => WebNarratorState; download: NarratorDownload } {
