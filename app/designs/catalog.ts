@@ -44,7 +44,7 @@ export const EXPLORATIONS: Exploration[] = [
     problem:
       "Wollandora binds Thalbern’s wounds and the screen hardly changes. Four directions for being healed, bandaged, stabilized or rested, each played with sound over five scenes recorded on the real stage.",
     overview: "index.html",
-    options: ["Healer’s Hands", "The Living Thread", "First Breath", "The Mending"],
+    options: ["Healer’s Hands", "The Glow", "First Breath", "The Mending"],
   },
   {
     slug: "demo-landing",

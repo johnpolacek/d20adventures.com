@@ -1,4 +1,4 @@
-// The player on index.html. Each scene is a clip recorded off the real stage. Everything laid over it (light, linen,
+// The player on index.html. Each scene is a clip recorded off the real stage. Everything laid over it (glow, linen,
 // breath, the picture's colour, the HUD) is drawn from the clip's own time, so it can be scrubbed, slowed and compared.
 // A direction is only a preset of ingredients: switch any of them and it becomes your own mix.
 ;(() => {
@@ -14,7 +14,7 @@
   const SCENES = {
     rescue: {
       name: "Wollandora’s Rescue", clip: "rescue", touch: 1.9, res: 5, from: 0, to: 1, dying: 1, two: true,
-      hands: 1, light: 0.45, brink: 1, back: 1, color: [143, 220, 106], tint: "Nature",
+      hands: 1, light: 1, brink: 1, back: 1, color: [143, 220, 106], tint: "Nature",
       before: "Wollandora kneels in the moss and checks Thalbern’s wounds.", after: "“You look like you’ve seen better nights, ranger.”", speaker: "Wollandora",
       who: "Bound by Wollandora", gain: "0 → 1 Hit Point", state: "Prone",
     },
@@ -32,7 +32,7 @@
     },
     potion: {
       name: "Potion of Healing", clip: "potion", touch: 1.6, res: 3.3, from: 2, to: 8,
-      hands: 0, light: 0.85, brink: 0.55, back: 1, color: [255, 122, 92], tint: "Red draught", draught: true,
+      hands: 0, light: 1, brink: 0.55, back: 1, color: [255, 158, 122], tint: "Red draught", draught: true,
       before: "Thalbern thumbs the cork loose and drinks.", after: "Heat runs down his throat and settles in his chest.", dice: [1, 3], bonus: 2,
       who: "Potion of Healing", gain: "+6 Hit Points",
     },
@@ -43,19 +43,25 @@
       who: "Short Rest · 1 Hit Point Die", gain: "+6 Hit Points",
     },
   }
-  const MAX = 11
+  // How strong a healing is, 0 to 1, from the hit points it restores. Each step up takes more than the last, so 1 is a
+  // trace, 6 is modest and 70 (the Heal spell) is everything. The glow, the bar and the hum all take their size from it.
+  const strengthOf = (hp) => clamp(Math.log(1 + hp) / Math.log(71))
+  const glowOf = (sc, k) => { const p = strengthOf(sc.to - sc.from); return p ? { p, k, rise: 0.3 + 0.9 * p, hold: 0.9 * p * p, fall: 0.5 + 2 * p } : null }
+  // A scene at another strength, on a hero with enough hit points to take it.
+  const TRY = [1, 5, 15, 35, 70]
+  const tuned = (key) => { const sc = SCENES[key]; return state.hp && sc.to > sc.from ? { ...sc, max: 80, from: sc.dying ? 0 : 8, to: (sc.dying ? 0 : 8) + state.hp, dice: undefined, free: true, who: sc.dying ? sc.who : "Healing", gain: (sc.dying ? "0 → " : "+") + state.hp + (state.hp === 1 ? " Hit Point" : " Hit Points") } : { max: 11, ...sc } }
   const PARTS = {
-    camera: "Camera Moves In", linen: "Linen and Hands", light: "Light From the Source", breath: "The Picture Breathes", receipt: "Who and How Much", match: "Match the Moment",
+    camera: "Camera Moves In", linen: "Linen and Cloth", light: "Glow by Strength", breath: "The Picture Breathes", receipt: "Who and How Much", match: "Match the Moment",
   }
   const PRESETS = {
     today: { name: "Today", parts: {} },
     hands: { name: "A · Healer’s Hands", parts: { camera: 1, linen: 1, receipt: 1 } },
-    thread: { name: "B · The Living Thread", parts: { light: 1, receipt: 1 } },
+    glow: { name: "B · The Glow", parts: { light: 1, receipt: 1 } },
     breath: { name: "C · First Breath", parts: { breath: 1 } },
     mend: { name: "D · The Mending", parts: { camera: 1, linen: 1, light: 1, breath: 1, receipt: 1, match: 1 } },
   }
 
-  const state = { scene: "rescue", dir: "mend", parts: { ...PRESETS.mend.parts }, compare: false, rate: 1, sound: true, still: matchMedia("(prefers-reduced-motion: reduce)").matches }
+  const state = { hp: 0, scene: "rescue", dir: "mend", parts: { ...PRESETS.mend.parts }, compare: false, rate: 1, sound: true, still: matchMedia("(prefers-reduced-motion: reduce)").matches }
 
   // How strongly each ingredient plays in a scene, 0 to 1.
   function mix(scene, parts) {
@@ -105,8 +111,8 @@
     const { touch: a, res: r } = sc, cues = []
     const add = (lane, label, t0, t1, play) => cues.push({ lane, label, t0, t1, play })
     if (today) {
-      if (sc.dice && sc.clip !== "rest") { add("Light", "Sparkles", a, a + 1.4); add("Sound", "Faint air", a, a + 0.9, () => S.air(0.05, 3200, 4200, 0.9)); add("Camera", "Slow drift", a, a + 2) }
-      if (sc.dice) add("Screen", "Bar fills", r, r + 0.34)
+      if ((sc.dice || sc.free) && !sc.two && sc.clip !== "rest") { add("Light", "Sparkles", a, a + 1.4); add("Sound", "Faint air", a, a + 0.9, () => S.air(0.05, 3200, 4200, 0.9)); add("Camera", "Slow drift", a, a + 2) }
+      if (sc.to > sc.from && sc.clip !== "rescue") add("Screen", "Bar fills", r, r + 0.34)
       if (sc.clip === "stabilize") add("Screen", "“Stable”", r, r + 0.3)
       return cues
     }
@@ -118,12 +124,12 @@
       add("Sound", "Pulled tight", r - 0.1, r + 0.2, () => S.thump(0.2, 90, 52, 0.14))
       add("Screen", "Linen on portrait", a + 0.4, r)
     }
-    if (m.light) {
-      add("Light", sc.draught ? "Warmth goes down" : "Thread stitches", a, r)
-      add("Light", "Runs to portrait", r, r + 0.7)
-      add("Sound", "Low hum", a, r + 0.5, () => S.hum(0.075 * m.light, r - a))
-      if (sc.draught) add("Sound", "Swallow", a + 0.1, a + 0.6, () => { S.thump(0.16, 150, 80, 0.1); setTimeout(() => S.thump(0.13, 135, 70, 0.1), 330) })
+    const glow = m.light && glowOf(sc, m.light)
+    if (glow) {
+      add("Light", `Glow, ${glow.p < 0.3 ? "a trace" : glow.p < 0.6 ? "modest" : glow.p < 0.85 ? "strong" : "full"}`, r - glow.rise, r + glow.hold + glow.fall)
+      add("Sound", "Low hum", r - glow.rise, r + glow.hold + glow.fall * 0.6, () => S.hum(0.02 + 0.085 * glow.p, glow.rise + glow.hold + glow.fall * 0.4))
     }
+    if (sc.draught) add("Sound", "Swallow", a + 0.1, a + 0.6, () => { S.thump(0.16, 150, 80, 0.1); setTimeout(() => S.thump(0.13, 135, 70, 0.1), 330) })
     if (m.breath) {
       let t = 0.25, i = 0
       while (t < r + 3) { const k = m.breath * (t < r ? 0.8 : 0.5 * (1 - ease(r, r + 3, t)) + 0.1); add("Sound", i++ ? "" : "Heart, fast then slow", t, t + 0.25, () => S.heart(k)); t += t < r ? 0.62 : 1.05 }
@@ -132,12 +138,13 @@
     }
     add("Sound", "Breath in", r + 0.05, r + 0.9, () => S.air(0.1 + 0.08 * m.breath, 520, 1150, 0.85, 0.6))
     add("Sound", "Breath out", r + 1.05, r + 2.4, () => S.air(0.085 + 0.06 * m.breath, 820, 330, 1.35, 0.3))
-    if (sc.to > sc.from) add("Screen", "Bar fills", fillAt(sc, m), fillAt(sc, m) + 0.7)
+    if (sc.to > sc.from) add("Screen", "Bar fills", fillAt(sc), fillAt(sc) + fillFor(sc))
     else add("Screen", "Marks close", r + 0.2, r + 0.9)
     if (m.receipt) add("Screen", "Who and how much", r + 0.5, r + 3)
     return cues
   }
-  const fillAt = (sc, m) => sc.res + (m.light ? 0.65 : 0.3)
+  const fillAt = (sc) => sc.res + 0.1
+  const fillFor = (sc) => 0.4 + 1.3 * strengthOf(sc.to - sc.from)
 
   const HUD = `
     <div class="world"><video muted playsinline preload="auto"></video></div>
@@ -167,7 +174,7 @@
       this.strips = [...this.q.wrap.querySelectorAll("path,circle")]
     }
     set(key, parts, label) {
-      const sc = (this.sc = SCENES[key]); this.m = mix(sc, parts); this.today = !this.m.any
+      const sc = (this.sc = tuned(key)); this.m = mix(sc, parts); this.today = !this.m.any
       this.cues = score(sc, this.m, this.today)
       $(".tagline", this.el).textContent = label
       $(".ally", this.el).style.display = sc.two ? "" : "none"
@@ -197,20 +204,20 @@
 
       // The HUD: hit points, marks, linen, receipt, story.
       const start = today && sc.clip === "rescue" ? 1 : sc.from // Today the rescue has already given the hit point.
-      const f0 = today ? r : fillAt(sc, m), k = ease(f0, f0 + (today ? 0.34 : 0.7), t), hp = Math.round(lerp(start, sc.to, k))
+      const f0 = today ? r : fillAt(sc), len = today ? 0.34 : fillFor(sc), k = ease(f0, f0 + len, t), hp = Math.round(lerp(start, sc.to, k))
       const down = sc.dying && !(today && sc.clip === "rescue"), up = down && sc.to === 0
       const steady = down ? ease(r + 0.2, r + 0.9, t) : 0
-      q.num.textContent = down && (up ? true : k < 0.5) ? (steady > 0.5 && up ? "Stable" : "Dying") : `${hp}/${MAX}`
-      const pct = (lerp(start, sc.to, k) / MAX) * 100, color = pct <= 25 ? "#c8452f" : pct <= 50 ? "#d98a3a" : pct <= 75 ? "#d9b44a" : "#7fb069"
+      q.num.textContent = down && (up ? true : k < 0.5) ? (steady > 0.5 && up ? "Stable" : "Dying") : `${hp}/${sc.max}`
+      const pct = (lerp(start, sc.to, k) / sc.max) * 100, color = pct <= 25 ? "#c8452f" : pct <= 50 ? "#d98a3a" : pct <= 75 ? "#d9b44a" : "#7fb069"
       q.fill.style.cssText = `transform:scaleX(${pct / 100});background:${color}`
-      q.ghost.style.cssText = `transform:scaleX(${(!today && t > f0 - 0.15 ? sc.to : 0) / MAX});opacity:${(1 - ease(f0 + 0.7, f0 + 1.6, t)) * 0.85}`
+      q.ghost.style.cssText = `transform:scaleX(${(!today && t > f0 - 0.15 ? sc.to : 0) / sc.max});opacity:${(1 - ease(f0 + len, f0 + len + 0.9, t)) * 0.85}`
       q.marks.style.opacity = down ? 1 - (up ? 0.55 : 1) * steady : 0
       q.marks.style.transform = `scaleX(${1 - (today ? 0 : 0.35) * steady})`
       ;[...q.marks.children].forEach((d, i) => d.classList.toggle("on", i >= 3 && i - 3 < sc.dying))
       q.img.style.filter = `sepia(.2) saturate(${(0.88 * (1 - 0.9 * Math.max(gone, down && !today ? 0.6 * (1 - ease(r, r + 1.6, t) * sc.back) : 0))).toFixed(2)})`
-      const glow = today ? 0 : ease(f0, f0 + 0.25, t) * (1 - ease(f0 + 0.5, f0 + 1.8, t))
-      q.hero.style.filter = glow > 0.01 && sc.to > sc.from ? `drop-shadow(0 0 ${12 * glow}px rgba(${(m.light ? sc.color : [240, 222, 184]).join()},${0.75 * glow}))` : ""
-      this.strips.forEach((p, i) => { const t0 = a + [0.35, 1.15, 1.95, 2.9][i] * ((r - a) / 3.1); p.style.opacity = m.linen ? ease(t0, t0 + 0.35, t) * m.linen : 0; p.style.clipPath = i < 3 ? `inset(0 ${100 - 100 * ease(t0, t0 + 0.4, t)}% 0 0)` : "" })
+      const power = strengthOf(sc.to - sc.from), glow = today ? 0 : (0.35 + 0.65 * power) * this.swell(t)
+      q.hero.style.filter = glow > 0.01 && sc.to > sc.from ? `drop-shadow(0 0 ${(4 + 18 * power) * glow}px rgba(${(m.light ? sc.color : [240, 222, 184]).join()},${0.9 * glow}))` : ""
+      this.strips.forEach((p, i) => { const t0 = a + [0.35, 1.15, 1.95, 2.9][i] * ((r - a) / 3.1); p.style.opacity = m.linen ? ease(t0, t0 + 0.35, t) * m.linen : 0; p.style.clipPath = "" })
       const low = pct > 0 && pct <= 25
       q.danger.style.opacity = (down && !up ? 1 - k * (today ? 0 : 0.7) : up ? 1 - steady * (today ? 0 : 0.6) : low ? 1 : 0) * (m.breath ? 0.35 : 0.8)
       const show = m.receipt * ease(r + 0.5, r + 0.85, t)
@@ -227,9 +234,8 @@
 
       // The effects.
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H)
-      if (today) return void (sc.dice && sc.clip !== "rest" && this.motes(t, a, a + 1.4, this.at("chest", t), 14, [255, 224, 138], 0.7, 46))
-      if (m.linen) this.ribbon(t, m.linen)
-      if (m.light) this.thread(t, m.light)
+      if (today) return void (!sc.two && sc.clip !== "rest" && this.motes(t, a, a + 1.4, this.at("chest", t), 14, [255, 224, 138], 0.7, 46))
+      if (m.light) this.glow(t, m.light)
       this.vapour(t, m.breath ? 1 : 0.4)
     }
     pulse(t) { const p = t < this.sc.res ? 0.62 : 1.05, u = ((t - 0.25) % p + p) % p; return Math.exp(-u * 9) + 0.6 * Math.exp(-Math.abs(u - 0.17) * 16) }
@@ -246,50 +252,26 @@
       }
       this.g.globalCompositeOperation = "source-over"
     }
-    // Cloth between her hand and the wound, drawn tight at the end. In the game this would be a prop in the hand.
-    ribbon(t, k) {
-      const { touch: a, res: r } = this.sc, show = ease(a, a + 0.4, t) * (1 - ease(r - 0.15, r + 0.35, t)) * k
-      if (show < 0.01) return
-      const g = this.g, h = this.at("hand", t), c = this.at("chest", t), z = this.cam.z, tight = ease(r - 0.7, r - 0.1, t)
-      const ex = c[0] + 6 * z, ey = c[1] + 14 * z, sag = (1 - tight) * (16 + 6 * Math.sin(t * 5)) * z, dim = 1 - 0.4 * this.m.breath
-      g.globalAlpha = show; g.lineCap = "round"
-      for (const [w, col, off] of [[8, "rgba(8,8,8,.5)", 2], [6, `rgb(${[92, 88, 76].map((v) => v * dim)})`, 1], [3.6, `rgb(${[158, 150, 130].map((v) => v * dim)})`, -0.4]]) { g.strokeStyle = col; g.lineWidth = w * z; g.beginPath(); g.moveTo(h[0], h[1] + off); g.bezierCurveTo(h[0] + 24 * z, h[1] + sag + off, ex - 26 * z, ey - 14 * z + sag + off, ex, ey + off); g.stroke() }
-      g.globalAlpha = 1
-    }
-    // Light that belongs to whoever heals: it leaves the hand, sews the wound shut, then runs to the portrait.
-    thread(t, k) {
-      const { sc, g } = this, { touch: a, res: r, color } = sc, z = this.cam.z, c = this.at("chest", t), white = [255, 252, 238]
-      const work = ease(a, a + 0.5, t) * (1 - ease(r, r + 0.9, t)), p = clamp((t - a) / (r - a))
+    // The rise, hold and fall of a healing, 0 to 1. Weak ones are over in under a second, strong ones take their time.
+    swell(t) { const g = glowOf(this.sc, 1), r = this.sc.res; return g ? ease(r - g.rise, r, t) * (1 - ease(r + g.hold, r + g.hold + g.fall, t)) : 0 }
+    // One soft light on the hero, in the healer's colour. The clip itself is brightened, so cloth, moss and faces catch
+    // it as they would a lamp, with only a little haze over it. In the game this is a light on the figure.
+    glow(t, k) {
+      const { sc, g } = this, s = this.swell(t) * k, p = strengthOf(sc.to - sc.from)
+      if (s < 0.004 || this.v.readyState < 2) return
+      const z = this.cam.z, [x, y] = this.at("chest", t), rad = (110 + 480 * p) * (0.85 + 0.15 * s) * z, [cr, cg, cb] = sc.color
+      const b = (this.buf ??= Object.assign(document.createElement("canvas"), { width: W, height: H }).getContext("2d")), { ox, oy } = this.cam
+      b.globalCompositeOperation = "source-over"; b.clearRect(0, 0, W, H); b.drawImage(this.v, ox - ox * z, oy - oy * z, W * z, H * z)
+      b.globalCompositeOperation = "color"; b.fillStyle = `rgba(${cr},${cg},${cb},.65)`; b.fillRect(0, 0, W, H)
+      b.globalCompositeOperation = "destination-in"
+      const d = b.createRadialGradient(x, y, 0, x, y, rad)
+      for (const [at, v] of [[0, 1], [0.25, 0.78], [0.5, 0.4], [0.75, 0.12], [1, 0]]) d.addColorStop(at, `rgba(0,0,0,${v})`)
+      b.fillStyle = d; b.fillRect(0, 0, W, H)
       g.globalCompositeOperation = "lighter"
-      this.dot(c[0], c[1], 190 * z, color, 0.24 * k * (work + 0.9 * Math.exp(-Math.pow((t - r) * 2.4, 2))))
-      if (work > 0.01) {
-        const from = sc.draught ? this.at("head", t) : this.at("hand", t)
-        if (sc.draught) {
-          const y = ease(0, 0.85, p), px = lerp(from[0], c[0], y), py = lerp(from[1] + 22 * z, c[1], y)
-          for (let i = 0; i < 6; i++) this.dot(px, py - i * 9 * z * (1 - y * 0.6), (30 - i * 3) * z, color, 0.34 * k * work * (1 - i / 7))
-        } else {
-          // Stitches, one after another across the wound, each pulled closed by the next.
-          const n = 6, len = 74 * z, stroke = (w, col) => { g.strokeStyle = col; g.lineWidth = w * z; g.stroke() }
-          const line = [], close = ease(r - 0.5, r + 0.2, t)
-          for (let i = 0; i <= n; i++) line.push([c[0] - len / 2 + (len * i) / n + 6 * z, c[1] + 8 * z + (i % 2 ? -1 : 1) * 9 * z * (1 - 0.75 * close) + i * 2 * z])
-          const upto = p * n
-          g.lineJoin = g.lineCap = "round"; g.beginPath(); g.moveTo(...line[0]); let tip = line[0]
-          for (let i = 1; i <= n && i - 1 < upto; i++) { const f = clamp(upto - i + 1); tip = [lerp(line[i - 1][0], line[i][0], f), lerp(line[i - 1][1], line[i][1], f)]; g.lineTo(...tip) }
-          stroke(7, `rgba(${color},${0.22 * k * work})`); stroke(1.8, `rgba(${white},${0.85 * Math.sqrt(k) * work})`)
-          const sway = state.still ? 0 : Math.sin(t * 3.1) * 12 * z
-          g.beginPath(); g.moveTo(...from); g.bezierCurveTo(from[0] + 20 * z + sway, from[1] - 26 * z, tip[0] - sway, tip[1] - 40 * z, ...tip)
-          stroke(6, `rgba(${color},${0.16 * k * work * (1 - close)})`); stroke(1.3, `rgba(${white},${0.7 * Math.sqrt(k) * work * (1 - close)})`)
-          this.dot(...tip, 15 * z, color, 0.75 * Math.sqrt(k) * work); this.dot(...from, 24 * z, color, 0.4 * k * work)
-        }
-      }
-      // To the portrait, so the eye is led from the body to the number.
-      const u = (t - r) / 0.7
-      if (u > 0 && u < 1.5) {
-        const end = [sc.two ? 611 : 640, 70], mid = [c[0] + 150, c[1] - 260], bez = (v) => [0, 1].map((i) => (1 - v) ** 2 * c[i] + 2 * v * (1 - v) * mid[i] + v * v * end[i])
-        for (let i = 0; i < 26; i++) { const v = ease(0, 1, u) - i * 0.016; if (v > 0 && !(state.still && i)) this.dot(...bez(v), 13 - i * 0.36, i < 3 ? white : color, (0.62 - i * 0.022) * Math.sqrt(k) * (1 - ease(1, 1.5, u))) }
-      }
+      for (let left = s * (0.25 + 2.3 * p * p) * (this.m.breath && sc.dying ? 0.55 : 1); left > 0; left--) { g.globalAlpha = Math.min(1, left); g.drawImage(b.canvas, 0, 0) }
+      g.globalAlpha = 1
+      this.dot(x, y, rad * 0.8, sc.color, s * (0.03 + 0.24 * p * p))
       g.globalCompositeOperation = "source-over"
-      this.motes(t, a + 0.3, r + 0.7, c, Math.round(26 * k), color, 0.55, 80 * z)
     }
     // Breath on cold air: short and shallow, then one long one.
     vapour(t, k) {
@@ -332,7 +314,7 @@
     const box = $("#lanes .lane div"), head = $("#lanes .head")
     if (box && head) head.style.left = box.offsetLeft + (t / dur()) * box.clientWidth + "px"
     if (snd.c) {
-      const sc = SCENES[state.scene], gone = main.m.breath * (1 - sc.back * ease(sc.res, sc.res + 1.8, t)), on = state.sound && !main.v.paused
+      const sc = main.sc, gone = main.m.breath * (1 - sc.back * ease(sc.res, sc.res + 1.8, t)), on = state.sound && !main.v.paused
       snd.low.frequency.setTargetAtTime(9000 * Math.pow(0.035, gone), snd.c.currentTime, 0.08); snd.bedGain.gain.setTargetAtTime(on ? 0.3 : 0, snd.c.currentTime, 0.12)
     }
     return t
@@ -351,6 +333,7 @@
 
   function sync(restart = true) {
     const hit = Object.keys(PRESETS).find((k) => same(PRESETS[k].parts, state.parts)); state.dir = hit || "mix"
+    $("#tries").querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", +b.dataset.hp === state.hp); b.disabled = state.scene === "stabilize" })
     main.set(state.scene, state.parts, nameOf()); other.set(state.scene, {}, "Today")
     $("#stages").classList.toggle("pair", state.compare)
     document.querySelectorAll("[data-dir]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.dir === state.dir))
@@ -358,11 +341,12 @@
     document.querySelectorAll("[data-part]").forEach((b) => (b.checked = !!state.parts[b.dataset.part]))
     $("#mixname").textContent = nameOf(); $("#scrub").max = dur()
     lanes()
-    history.replaceState(null, "", "#" + [state.dir === "mix" ? "mix:" + Object.keys(PARTS).filter((k) => state.parts[k]).join("+") : state.dir, state.scene].join("/"))
+    history.replaceState(null, "", "#" + [state.dir === "mix" ? "mix:" + Object.keys(PARTS).filter((k) => state.parts[k]).join("+") : state.dir, state.scene, ...(state.hp ? [state.hp] : [])].join("/"))
     if (restart) { seek(0); play() }
   }
   function fromHash() {
-    const [d, s] = location.hash.slice(1).split("/")
+    const [d, s, hp] = location.hash.slice(1).split("/")
+    state.hp = TRY.includes(+hp) ? +hp : 0
     if (SCENES[s]) state.scene = s
     if (PRESETS[d]) state.parts = { ...PRESETS[d].parts }
     else if (d?.startsWith("mix:")) state.parts = Object.fromEntries(d.slice(4).split("+").filter((k) => PARTS[k]).map((k) => [k, 1]))
@@ -371,12 +355,14 @@
   $("#dirs").innerHTML = Object.entries(PRESETS).map(([k, d]) => `<button data-dir="${k}">${d.name}${k === "mend" ? "<small>Recommended</small>" : ""}</button>`).join("")
   $("#scenes").innerHTML = Object.entries(SCENES).map(([k, s]) => `<button data-scene="${k}">${s.name}</button>`).join("")
   $("#parts").innerHTML = Object.entries(PARTS).map(([k, n]) => `<label><input type="checkbox" data-part="${k}"> ${n}</label>`).join("")
+  $("#tries").innerHTML = [0, ...TRY].map((n) => `<button data-hp="${n}">${n ? "+" + n : "As Played"}</button>`).join("")
   document.addEventListener("click", (e) => {
     if (state.sound) void wake()
-    const b = e.target.closest("[data-dir],[data-scene],[data-go]")
+    const b = e.target.closest("[data-dir],[data-scene],[data-go],[data-hp]")
     if (!b) return
-    if (b.dataset.go) { const [d, s] = b.dataset.go.split("/"); state.parts = { ...PRESETS[d].parts }; state.scene = s; $("#player").scrollIntoView({ behavior: state.still ? "auto" : "smooth" }) }
+    if (b.dataset.go) { const [d, s, hp] = b.dataset.go.split("/"); state.hp = +hp || 0; state.parts = { ...PRESETS[d].parts }; state.scene = s; $("#player").scrollIntoView({ behavior: state.still ? "auto" : "smooth" }) }
     if (b.dataset.dir) state.parts = { ...PRESETS[b.dataset.dir].parts }
+    if (b.dataset.hp) state.hp = +b.dataset.hp
     if (b.dataset.scene) state.scene = b.dataset.scene
     sync()
   })

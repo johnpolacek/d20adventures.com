@@ -32,6 +32,7 @@
   .btn.go { background: #1d4ed8; border-color: #3b82f6; color: #fff; min-width: 92px; }
   .seg { display: flex; flex-wrap: wrap; gap: 6px; }
   .seg button[aria-pressed="true"] { background: #2b2410; border-color: var(--accent); color: var(--accent-soft); }
+  .seg button:disabled { opacity: .4; cursor: default; }
   .seg small { margin-left: 8px; font-size: .6111rem; color: var(--ok); }
   .row { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; margin-bottom: 10px; }
   .row > h3 { margin: 0; }
@@ -51,7 +52,8 @@
   .stage > * { --u: calc(100cqw / 1280); }
   .world, .world video, .stage canvas, .cold, .danger, .shade, .hud { position: absolute; inset: 0; width: 100%; height: 100%; }
   .world video { object-fit: cover; display: block; }
-  .stage canvas { pointer-events: none; }
+  .stage canvas { pointer-events: none; mix-blend-mode: plus-lighter; }
+  .stage .hud { z-index: 1; } .stage .tagline { z-index: 2; }
   .cold { opacity: 0; background: radial-gradient(ellipse 46% 52% at 47% 62%, transparent 42%, rgba(3, 7, 14, .5) 74%, rgba(1, 2, 6, .92) 100%); }
   .danger { opacity: 0; box-shadow: inset 0 0 calc(120 * var(--u)) calc(14 * var(--u)) rgba(150, 24, 14, .62); }
   .shade { background: linear-gradient(180deg, rgba(12, 10, 12, .5), transparent 20%, transparent 62%, rgba(10, 7, 6, .7)); }
@@ -111,6 +113,7 @@
   <section id="player" aria-label="Player">
     <div class="row"><h3>Direction</h3><div class="seg" id="dirs"></div></div>
     <div class="row"><h3>Moment</h3><div class="seg" id="scenes"></div></div>
+    <div class="row"><h3>Strength</h3><div class="seg" id="tries" aria-label="Hit points healed"></div></div>
     <div id="stages"><div class="stage" id="main"></div><div class="stage" id="other"></div></div>
     <div class="ctl">
       <button class="btn go" id="play">Play</button>
@@ -140,7 +143,7 @@
   <section>
     <div class="eyebrow">Direction A</div>
     <h2>Healer’s Hands</h2>
-    <p class="lede">Care is work, and you watch it being done. The camera moves in, cloth is pulled round three times and drawn tight, and the linen stays on the portrait.</p>
+    <p class="lede">Care is work, and you watch it being done. The camera moves in, cloth is heard pulled round three times and drawn tight, and the linen stays on the portrait.</p>
     <button class="btn" data-go="hands/rescue">Play the Rescue</button> <button class="btn" data-go="hands/cure">Play Cure Wounds</button>
     <div class="cols">
       <div><h3>How It Works</h3><ul><li>Three wraps, three cloth sounds, one pull.</li><li>Linen stays on the portrait until a Long Rest.</li><li>A line says who helped and what it did.</li></ul></div>
@@ -151,13 +154,13 @@
 
   <section>
     <div class="eyebrow">Direction B</div>
-    <h2>The Living Thread</h2>
-    <p class="lede">Light in the healer’s own colour sews the wound shut, then runs up to the portrait and fills the bar.</p>
-    <button class="btn" data-go="thread/cure">Play Cure Wounds</button> <button class="btn" data-go="thread/potion">Play the Potion</button>
+    <h2>The Glow</h2>
+    <p class="lede">One soft light on the hero, in the healer’s own colour. The more hit points it restores, the brighter, wider and longer it is.</p>
+    <button class="btn" data-go="glow/cure/1">+1</button> <button class="btn" data-go="glow/cure/5">+5</button> <button class="btn" data-go="glow/cure/15">+15</button> <button class="btn" data-go="glow/cure/35">+35</button> <button class="btn" data-go="glow/cure/70">+70</button>
     <div class="cols">
-      <div><h3>How It Works</h3><ul><li>Green for nature, gold for radiant, red for a potion.</li><li>The bar waits for the light to arrive.</li><li>A low hum rises under it, with no chime.</li></ul></div>
-      <div><h3>Good</h3><ul><li>Clearest link between the body and the number.</li><li>Builds on the stitches Cure Wounds already draws.</li></ul></div>
-      <div><h3>Cost</h3><ul><li>Makes plain bandaging look like a spell.</li><li>Many threads at once would be noisy in a group heal.</li></ul></div>
+      <div><h3>How It Works</h3><ul><li>+1 is a trace, over in about a second.</li><li>+70 lights the clearing for over four seconds.</li><li>The bar, the portrait and the low hum grow with it.</li><li>Green for nature, gold for radiant, warm rose for a potion.</li></ul></div>
+      <div><h3>Good</h3><ul><li>You feel how much it healed before you read it.</li><li>One rule covers every spell, potion and group heal.</li><li>Quiet at level 1, with room to grow.</li></ul></div>
+      <div><h3>Cost</h3><ul><li>A rescue heals 1, so its glow is faint. The breath has to carry it.</li><li>Bandaging and resting have no magic, so they need something else.</li></ul></div>
     </div>
   </section>
 
@@ -177,8 +180,8 @@
     <div class="pickbox">
       <h3>Recommendation</h3>
       <h2>D, The Mending</h2>
-      <p>Use all three, each for the one thing it says best. Hands show care, light shows magic, and breath shows a life coming back. Every moment ends the same way: the body changes first, then the number, then one line that says who helped and what it did.</p>
-      <p>The full treatment is kept for coming back from the brink. A Cure Wounds at 4 Hit Points gets the thread and no tunnel. That keeps the rescue special and everyday healing quick.</p>
+      <p>Use all three, each for the one thing it says best. Hands show care, the glow shows how strong the healing is, and breath shows a life coming back. Every moment ends the same way: the body changes first, then the number, then one line that says who helped and what it did.</p>
+      <p>The full treatment is kept for coming back from the brink. A Cure Wounds at 4 Hit Points gets the glow and no tunnel. That keeps the rescue special and everyday healing quick.</p>
       <button class="btn" data-go="mend/rescue">Play the Rescue</button> <button class="btn" data-go="mend/stabilize">Play Stabilize</button> <button class="btn" data-go="mend/cure">Play Cure Wounds</button>
     </div>
   </section>
@@ -189,17 +192,17 @@
     <div class="scroll"><table>
       <thead><tr><th>Moment</th><th>What You See and Hear</th><th>What the Screen Says</th></tr></thead>
       <tbody>
-        <tr><td>Rescued at 0</td><td>Hands, a trace of the healer’s light, then the full breath. The hero props up and stays down, since the rules leave them Prone.</td><td>Bound by Wollandora · 0 → 1 Hit Point · Prone</td></tr>
+        <tr><td>Rescued at 0</td><td>Hands, a trace of glow, then the full breath. The hero props up and stays down, since the rules leave them Prone.</td><td>Bound by Wollandora · 0 → 1 Hit Point · Prone</td></tr>
         <tr><td>Stabilized</td><td>Hands only. The heart slows and half the colour returns. They do not wake.</td><td>Stabilized by Wollandora · Still at 0 Hit Points</td></tr>
-        <tr><td>Healing Spell</td><td>The thread, in the caster’s colour. The breath only if it lifts someone from 0.</td><td>Cure Wounds · +6 Hit Points</td></tr>
-        <tr><td>Potion</td><td>A swallow, then warmth from throat to chest.</td><td>Potion of Healing · +6 Hit Points</td></tr>
+        <tr><td>Healing Spell</td><td>The glow, sized by the hit points restored. The breath only if it lifts someone from 0.</td><td>Cure Wounds · +6 Hit Points</td></tr>
+        <tr><td>Potion</td><td>A swallow, then a warm rose glow by the same rule.</td><td>Potion of Healing · +6 Hit Points</td></tr>
         <tr><td>Short Rest</td><td>Slow hands and slow breathing. The bar fills die by die.</td><td>Short Rest · 1 Hit Point Die · +6 Hit Points</td></tr>
-        <tr><td>Healing Word</td><td>The thread crosses the field on the spoken word. Fast, with no camera move.</td><td>Healing Word · +5 Hit Points</td></tr>
-        <tr><td>Group Healing</td><td>One pulse from the caster and one short stitch on each ally, all at once.</td><td>One line for the group, and each bar fills</td></tr>
+        <tr><td>Healing Word</td><td>The glow comes up on the ally as the word is spoken. No camera move.</td><td>Healing Word · +5 Hit Points</td></tr>
+        <tr><td>Group Healing</td><td>Everyone glows at once, each by what they regained.</td><td>One line for the group, and each bar fills</td></tr>
         <tr><td>Long Rest</td><td>Dawn light. The linen comes off the portraits.</td><td>Long Rest · Fully Healed</td></tr>
         <tr><td>Natural 20 Death Save</td><td>The breath alone, with nobody’s hands. It joins the gold the 20 already has.</td><td>Back on Your Own · 0 → 1 Hit Point</td></tr>
         <tr><td>Revivify</td><td>Silence first, then the longest version of the breath.</td><td>Returned to Life · 1 Hit Point</td></tr>
-        <tr><td>Healing Blocked</td><td>The thread frays before it closes. The bar does not move.</td><td>No Effect, and the reason</td></tr>
+        <tr><td>Healing Blocked</td><td>The glow starts and goes out. The bar does not move.</td><td>No Effect, and the reason</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -210,8 +213,8 @@
       <li><b>Tell the story what happened.</b> Write a beat for the rescue and for stabilizing: who, whom, how, and from what to what. The portrait then waits for that paragraph, as it does for other healing. This alone fixes most of the problem.</li>
       <li><b>The ending.</b> The who and how much line, the bar with its pale lead, and no red edges once someone is safe.</li>
       <li><b>The breath.</b> Picture, heart, muffled forest, and breathing on the figure itself.</li>
-      <li><b>The hands.</b> A tending pose and a strip of linen as a prop. The poses here were made by hand for this page.</li>
-      <li><b>The thread.</b> Grow it from the Cure Wounds effect, then the ranged and group versions.</li>
+      <li><b>The hands.</b> A tending pose and the linen on the portrait. The poses here were made by hand for this page.</li>
+      <li><b>The glow.</b> One light on the healed figure, sized by the hit points in the story beat. It replaces the drawn heart and stitches on healing spells.</li>
     </ol>
   </section>
 
@@ -222,7 +225,7 @@
       <li>The kneeling reach, the breathing and the propping up are posed for this page. They are not in the game.</li>
       <li>The screen furniture is redrawn from the game. Today is rebuilt from the code and borrows the new poses, so the real rescue is stiller than it looks here. Its Cure Wounds sparkles are simpler than the real effect.</li>
       <li>Cloth and night sounds are the game’s own files. The heart, breath and hum are made in the browser.</li>
-      <li>The dice results are examples. The rescue’s 0 → 1 is what the game does.</li>
+      <li>The dice results are examples, and Strength borrows a hero with 80 Hit Points. The rescue’s 0 → 1 is what the game does.</li>
     </ul>
   </section>
 </main>
