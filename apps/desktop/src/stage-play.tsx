@@ -2828,7 +2828,7 @@ export function StagePlay(props: {
           )}
           {hasFloorPlan && (
             <Pill active={open === "floor"} variant={canClickToActRef.current ? "primary" : "outline"} onClick={() => setOpen(open === "floor" ? null : "floor")}>
-              {canClickToActRef.current ? "Move" : "Floor"}
+              Encounter Map
             </Pill>
           )}
           {compact && city && (
