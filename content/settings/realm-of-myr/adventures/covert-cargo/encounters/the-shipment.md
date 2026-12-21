@@ -119,7 +119,7 @@ A river boat bound for Kordavos lies moored at a hidden pier on the Mordava.
 
 {speaker: Silas, to: Aelar Moonglimmer} I have it here, Aelar.
 
-{actor: Silas, object: scrollcase} He draws a scrollcase sealed in black wax with the Blackthorn seal.
+{actor: Silas, object: scrollcase} He draws a scrollcase sealed in black wax with the mark of the Blackthorn clan.
 
 {speaker: Aelar Moonglimmer, to: Silas} Very well.
 

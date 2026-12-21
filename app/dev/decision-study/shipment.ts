@@ -12,7 +12,7 @@ export const story = [
   { speaker: "Aelar", text: "You have the arrangement?" },
   { text: "Silas glides from the shadows by the door." },
   { speaker: "Silas", text: "I have it here, Aelar." },
-  { text: "He draws a scrollcase sealed in black wax with the Blackthorn seal." },
+  { text: "He draws a scrollcase sealed in black wax with the mark of the Blackthorn clan." },
   { speaker: "Aelar", text: "Very well. The shipment is ready for your specialist’s inspection." },
   { text: "Reinhard nods at Lyra." },
   { speaker: "Reinhard", text: "Ok, let’s get on with it then." },
