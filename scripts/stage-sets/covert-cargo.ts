@@ -356,8 +356,14 @@ function pierSet() {
       area,
       count: 240,
       avoid: false,
-      // Clear of the cameras that stand on the banks and of the trail.
-      clear: [[-3.6, 12.8, 3.8], [-4.4, 1.8, 3], [-7.4, 31, 2.4], ...clearAlong(trailPts, 1.2)],
+      // Clear of the cameras that stand on the banks, Thalbern's thicket pocket and sightline, and the trail.
+      clear: [
+        ...(id === "bank-bushes-west" ? [[THICKET[0], THICKET[1], 1.65], [-0.3, -5.5, 1.25]] : []),
+        [-3.6, 12.8, 3.8],
+        [-4.4, 1.8, 3],
+        [-7.4, 31, 2.4],
+        ...clearAlong(trailPts, 1.2),
+      ],
       items: [
         { weight: 3, item: { type: "bush", materials: shrubs }, vary: { size: [1.0, 2.3] } },
         { weight: 2, item: { type: "fern" }, vary: { size: [0.9, 1.5] } },
@@ -436,6 +442,7 @@ function pierSet() {
     clear: [
       [-1.2, 10.2, 1.6],
       [0.2, 7.5, 1.2],
+      [-0.2, -5.9, 1.15],
     ],
   })
   objects.push({ type: "grass", id: "reeds-east", area: [16.0, -40, 17.6, 40], count: 650, height: [0.6, 1.5], blades: [5, 10], lean: [0.1, 0.5], width: 0.03, material: "reeds" })
@@ -450,8 +457,8 @@ function pierSet() {
   ]
   for (let i = objects.length - 1; i >= 0; i--) {
     const o = objects[i] as { type: string; at?: number[]; size?: number }
-    if ((o.type !== "tree" && o.type !== "bush") || !o.at) continue
-    const reach = o.type === "bush" ? (o.size ?? 2) * 0.5 : 0.4
+    if ((o.type !== "tree" && o.type !== "bush" && o.type !== "fern") || !o.at) continue
+    const reach = o.type === "bush" ? (o.size ?? 2) * 0.5 : o.type === "fern" ? 0.2 : 0.4
     if (hideout.some(([cx, cz, r]) => Math.hypot(o.at![0] - cx, o.at![2] - cz) < r + reach)) objects.splice(i, 1)
   }
   for (const [x, zz, size] of [

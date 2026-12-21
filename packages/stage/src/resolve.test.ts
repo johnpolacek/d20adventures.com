@@ -3,7 +3,9 @@ import { test } from "node:test"
 import type { CastMember } from "./figures/standees"
 import { frameShot, resolveCast } from "./spec/resolve"
 import type { SetSpec } from "./spec/set"
+import type { Sight } from "./spec/sight"
 import type { StagingSpec } from "./spec/staging"
+import { clearView } from "./spec/view"
 
 function castMember(id: string, x: number, z: number, ry: number, homeRy: number): CastMember {
   return {
@@ -78,4 +80,52 @@ test("frameShot relative: facing falls back to homeRy when conversational partne
   ]
   const turned = frameShot(partyShot, allEast)
   assert.ok(Math.hypot(turned.position[0] - baseline.position[0], turned.position[2] - baseline.position[2]) > 1, "cohesive party turn still rotates relative: facing shot")
+})
+
+test("clearView searches past initial truth probes to escape foliage occlusion", () => {
+  // Empty sight grid: bushes and reeds are see-through to sight, so only `truth` (GPU depth) sees them.
+  const sight: Sight = { x0: -10, z0: -10, w: 80, d: 80, bits: new Uint32Array(80 * 80) }
+  const cast = [castMember("thalbern", 0, 0, 0, 0)]
+  const shot = { subject: "thalbern", distance: 1.75, angle: 22, height: 1.0, lookHeight: 1.0, fov: 32 }
+  const box = { min: [-20, 0.3, -20], max: [20, 10, 20] }
+
+  // Low brush blocks every camera below y = 2.4 except when elevated above it.
+  let calls = 0
+  const seenPos = new Set<string>()
+  const res = clearView({
+    shot,
+    cast,
+    ids: ["thalbern"],
+    sight,
+    box,
+    aspect: 1.6,
+    truth: (lens) => {
+      calls++
+      const key = lens.position.map((v) => v.toFixed(4)).join(",")
+      assert.equal(seenPos.has(key), false, `should not probe identical position twice (${key})`)
+      seenPos.add(key)
+      return lens.position[1] >= 2.4 ? { hidden: 0, out: 0, cover: 0 } : { hidden: 1, out: 0, cover: 0.25 }
+    },
+  })
+  assert.equal(res.moved, true)
+  assert.ok(res.shot.position[1] >= 2.4, `expected camera lifted above brush, got y=${res.shot.position[1]}`)
+  assert.ok(res.cost < 2, `expected clear view cost, got ${res.cost}`)
+  assert.ok(calls > 6, `expected search past initial 6 probes, got ${calls}`)
+
+  // When the authored view is already clear, `truth` runs only once.
+  let clearCalls = 0
+  const direct = clearView({
+    shot,
+    cast,
+    ids: ["thalbern"],
+    sight,
+    box,
+    aspect: 1.6,
+    truth: () => {
+      clearCalls++
+      return { hidden: 0, out: 0, cover: 0 }
+    },
+  })
+  assert.equal(direct.moved, false)
+  assert.equal(clearCalls, 1)
 })

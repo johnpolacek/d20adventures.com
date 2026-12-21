@@ -50,6 +50,7 @@ const SCALES = [
 const LIFTS = [
   [0, 0],
   [0.9, 0.4],
+  [1.6, 0.75],
   [-0.9, 0.45],
   [-1.8, 0.75],
   [-2.7, 1.0],
@@ -77,8 +78,10 @@ function pullIntoRoom(target: Position, pos: Position, box: readonly number[], p
 const SWINGS = [0, 30, -30, 60, -60, 90, -90, 135, -135, 180]
 // A view this good is taken without looking further.
 const FINE = 0.2
-// How many views are put to `truth`.
+// How many views are put to `truth` on the first pass, and how far to keep looking when foliage or modelled trees
+// still hide the subject across all of those initial candidates.
 const TRIES = 6
+const MAX_TRUTH_TRIES = 24
 
 // What a view's faults weigh. Someone hidden weighs most. Being outside the picture counts only for those the shot
 // was asked to keep in it: its own subjects are framed as their shot frames them.
@@ -171,12 +174,14 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
   // the subjects' room when all framed figures are indoors).
   const asIs = settle(first.position[1], fit([...first.position] as Position), room ? room[4] - ROOM_PAD : max[1])
   const plain = cost(asIs)
+  let asIsReal: number | undefined
   if (plain !== undefined && plain < FINE && (!room || inRoom(asIs, room))) {
-    const real = truly(asIs)
-    if (real === undefined || real < FINE) return { shot: { ...first, position: asIs }, moved: false, cost: real ?? plain }
+    asIsReal = truly(asIs)
+    if (asIsReal === undefined || asIsReal < FINE) return { shot: { ...first, position: asIs }, moved: false, cost: asIsReal ?? plain }
   }
   const target: Position = [tx, ty, tz]
-  let views: { position: Position; moved: boolean; score: number; move: number }[] = []
+  type Candidate = { position: Position; moved: boolean; score: number; move: number; lift: number; swing: number }
+  let views: Candidate[] = []
   for (const pass of room ? [1, 0] : [0]) {
     const ceiling = room && pass ? room[4] - ROOM_PAD : max[1]
     for (const [scale, drawn] of SCALES)
@@ -190,7 +195,7 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
           const view = cost(position)
           if (view === undefined) continue
           const move = drawn + raised + clamped.pulled * 0.4 + (Math.abs(swing) >= 135 ? 2.5 : Math.abs(swing) / 90)
-          views.push({ position, moved: move > 0 || clamped.pulled > 0, score: view + move, move })
+          views.push({ position, moved: move > 0 || clamped.pulled > 0, score: view + move, move, lift, swing })
         }
     if (views.length) break
   }
@@ -199,15 +204,43 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
   views = views.map((v, i) => ({ v, i })).sort((p, q) => p.v.score - q.v.score || p.i - q.i).map(({ v }) => v)
   let best = views[0]
   if (ask.truth) {
-    let found: (typeof views)[number] | undefined
-    for (const v of views.slice(0, TRIES)) {
-      const real = truly(v.position)
-      if (real === undefined) break
+    const samePos = (a: Position, b: Position) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6 && Math.abs(a[2] - b[2]) < 1e-6
+    let found: { cand: Candidate; score: number; real: number } | undefined
+    const tested = new Set<Candidate>()
+    const testedAngles = new Set<string>()
+    let probes = 0
+    const probe = (v: Candidate) => {
+      tested.add(v)
+      testedAngles.add(`${v.lift}:${v.swing}`)
+      // Reuse the GPU probe already taken for `asIs` instead of reading the exact same point twice.
+      const reuse = asIsReal !== undefined && samePos(v.position, asIs)
+      const real = reuse ? asIsReal : truly(v.position)
+      if (!reuse) probes++
+      if (real === undefined) return "stop" as const
       const score = real + v.move
-      if (!found || score < found.score - 1e-9) found = { ...v, score }
-      if (real < FINE) break
+      if (!found || score < found.score - 1e-9) found = { cand: v, score, real }
+      return real < FINE ? ("clear" as const) : ("next" as const)
     }
-    if (found) best = found
+    let done = false
+    for (const v of views) {
+      if (probes >= TRIES) break
+      const res = probe(v)
+      if (res !== "next") {
+        done = true
+        break
+      }
+    }
+    // When foliage or modelled trees still hide the subject across the first TRIES (the sight grid treats leaves as
+    // see-through, so `views` is ordered purely by `move`), explore distinct (lift, swing) angles before giving up.
+    if (!done && found && found.real >= FINE) {
+      for (const v of views) {
+        if (probes >= MAX_TRUTH_TRIES) break
+        if (tested.has(v) || testedAngles.has(`${v.lift}:${v.swing}`)) continue
+        const res = probe(v)
+        if (res !== "next") break
+      }
+    }
+    if (found) best = { ...found.cand, score: found.score }
   }
   return { shot: { ...first, position: best.position }, moved: best.moved, cost: best.score }
 }

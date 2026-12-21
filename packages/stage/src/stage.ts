@@ -194,8 +194,9 @@ export async function createStage(o: StageOptions): Promise<Stage> {
 // walks on its own legs, so it is seen to walk, as it is seen to fall (owner, 2026-11-18: "can we make the pcs and
 // npcs actually move on the scene as they do the action for their round").
 const PEOPLE_STILL = true
-// How tall someone crouched is, of their height standing.
+// How tall someone crouched is, of their height standing; kneeling keeps the torso upright so the head sits higher.
 const LOW = 0.6
+const KNEEL_LOW = 0.76
 // A painted set's drift: on arriving at a point the camera starts a little off it (see driftIn) and a touch wide, and over these
 // seconds comes to rest, easing all the way. It ends this much closer than the view it was given, never wider, so a
 // view fitted to the edge of its painting stays on the paint.
@@ -1142,7 +1143,7 @@ export class Stage {
   // Set and staging shots, framed on where the cast stands now (group and subject shots follow the characters).
   get shots(): Record<string, ResolvedShot> {
     // Hosts ask on every render, and the answer only changes when someone moves or the window changes shape.
-    const key = `${this.camera.aspect.toFixed(3)}|${this.cast.map((c) => `${c.x.toFixed(2)},${c.z.toFixed(2)},${(c.y ?? 0).toFixed(2)},${c.ry.toFixed(2)},${this.isOnStage(c.id)},${this.isLow(c.id)},${this.isDown(c.id)}`).join(";")}`
+    const key = `${this.camera.aspect.toFixed(3)}|${this.cast.map((c) => `${c.x.toFixed(2)},${c.z.toFixed(2)},${(c.y ?? 0).toFixed(2)},${c.ry.toFixed(2)},${this.isOnStage(c.id)},${this.isLow(c.id)},${this.models.kneeling(c.id)},${this.isDown(c.id)}`).join(";")}`
     if (this.shotsFor?.key === key) return this.shotsFor.shots
     const out = resolveShots(this.set, this.staging, this.cast)
     // Named shots on the cast swing clear of trees, walls and cabins like inline ones (see clearView).
@@ -2208,13 +2209,19 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const { which, follow, duration, ease, move, take, planted } = this.cam.asked
     this.shot(which, { follow, duration, ease, move, take, planted })
   }
+  // Share of standing height a figure currently holds: kneeling replaces crouch in models.ts and keeps the torso upright.
+  private stanceScale(id: string) {
+    return this.models.kneeling(id) ? KNEEL_LOW : this.isLow(id) ? LOW : 1
+  }
   // A cast member as the sight test sees them: where they stand and how much of them there is to hide.
-  private seenAs = (m: CastMember) => ({ x: m.x, z: m.z, y: m.y, height: this.isLow(m.id) || this.models.kneeling(m.id) ? m.height * LOW : m.height, down: this.isDown(m.id) })
-  // A shot on one person, brought down with them when they crouch. Every shot on someone is sized for them standing, so
+  private seenAs = (m: CastMember) => ({ x: m.x, z: m.z, y: m.y, height: m.height * this.stanceScale(m.id), down: this.isDown(m.id) })
+  // A shot on one person, brought down with them when they crouch or kneel. Every shot on someone is sized for them standing, so
   // a close-up of Thalbern hidden behind cover looked level over the top of his head, at where his face would be.
   private crouched(s: StagingShot): StagingShot {
-    if (!("subject" in s) || (!this.isLow(s.subject) && !this.models.kneeling(s.subject))) return s
-    return { ...s, height: s.height * LOW, lookHeight: s.lookHeight * LOW }
+    if (!("subject" in s)) return s
+    const k = this.stanceScale(s.subject)
+    if (k === 1) return s
+    return { ...s, height: s.height * k, lookHeight: s.lookHeight * k }
   }
   // Whether a lens sees a figure of a height at each spot with nothing solid in the way, as a shot that sees someone
   // walk from one place to another must: the director tries it on a prowl's camera before it takes it.
