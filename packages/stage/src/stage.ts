@@ -267,6 +267,10 @@ export class Stage {
   private readonly magic: MagicLayer
   private readonly combatCamera = new CombatCamera()
   private orbiting = false
+  setStaffLights(lights: ReadonlyMap<string, Element>) {
+    if (!this.lifecycle.isDisposed) this.effects.staffLights.sync(lights)
+  }
+  private staffFocus = (id: string) => this.isOnStage(id) && !this.isDown(id) ? this.models.staffFocus(id) : undefined
   setMagic(spells: readonly LastingMagic[]) {
     if (!this.lifecycle.isDisposed) this.magic.sync(spells)
   }
@@ -2589,6 +2593,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.undim()
     this.unstoryExposure()
     this.lightRoom(dt)
+    this.effects.staffLights.returnLights()
     this.updateStoryLighting(dt)
     this.dimmed(dt)
     this.hearPlace(dt)
@@ -2613,6 +2618,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.pipeline.impact.update(this.motion ? held : 0, this.camera)
     this.standees.update(held, this.camera)
     this.models.update(held, this.motion, this.camera)
+    this.effects.staffLights.update(held, this.motion, this.staffFocus, this.storyLights)
     // A fade takes a third of a second, or none with motion off.
     const occludeTarget = this.cam.tripod?.aim ?? this.controls?.target ?? this.camera.getWorldDirection(this.scratchA).multiplyScalar(6).add(this.camera.position)
     const party = this.staging?.shots.party
@@ -2976,7 +2982,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       gentle?: boolean
     } = {}
   ): Promise<void> {
-    if (!this.motion) return
+    if (!this.motion) {
+      this.effects.staffLights.release(from, element)
+      return
+    }
     const gen = this.effectGen
     const kinds = movesFor(signature && (kind === "impact" || kind === "slash") ? "bolt" : kind, using)
     const move = this.models.moveFor(from, kinds)
@@ -3064,7 +3073,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     // A spell a figure has just cast flies from the hand it cast with.
     const aim = to === undefined ? undefined : this.endOf(to).at
     const hand = aim && ((cast && (kind === "bolt" || kind === "beam" || signature?.motion === "fireball")) || kind === "arrow") ? this.models.handAt(from, aim) : null
-    const start: EffectEnd = hand ? { at: hand, id: from, hand: true, floor: this.member(from).y ?? 0 } : this.chest(from)
+    const focus = this.effects.staffLights.release(from, element)
+    const origin = focus ?? hand
+    const start: EffectEnd = origin ? { at: origin, id: from, hand: true, floor: this.member(from).y ?? 0 } : this.chest(from)
     start.weapon = weapon
     start.track = track
     if (darts) {
@@ -3086,13 +3097,14 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
           .setY((end.floor ?? 0) + (end.at.y - (end.floor ?? 0)) * 0.8),
       }
     }
-    const target = end ?? this.chest(from)
+    const target: EffectEnd = end ?? (focus && kind === "burst" ? { at: focus, floor: start.floor } : this.chest(from))
     if (blocked) {
       const towardAttacker = this.chest(from).at.sub(target.at).setY(0).normalize()
       const reach = blocked === "ward" ? 0.84 * (target.height ?? 1.85) / 1.85 : 0.35
       target.intercept = target.at.clone().addScaledVector(towardAttacker, reach)
     }
-    if (blocked || gentle || (to === undefined && signature !== undefined)) target.id = undefined
+    // An untargeted wave has no victim at its origin, even when the staff is off screen.
+    if (blocked || gentle || (to === undefined && (kind === "burst" || signature !== undefined))) target.id = undefined
     target.contact = () => contact(target)
     return this.effects.play(kind, start, target, element, shot, signature)
   }

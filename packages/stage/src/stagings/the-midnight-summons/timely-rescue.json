@@ -73,5 +73,6 @@
     }
   },
   "shot": "rescue",
+  "entrances": [{ "cast": "wollandora", "staffGlow": "nature" }],
   "exits": [{ "cast": "owlbear", "when": "drives it back into the forest", "to": [18, -5], "shot": "rescue", "pace": "hurry" }]
 }

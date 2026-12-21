@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test, { type TestContext } from "node:test"
-import { type Mesh, PerspectiveCamera, Vector3 } from "three"
+import { type Mesh, Object3D, PerspectiveCamera, PointLight, Vector3 } from "three"
 import { Effects } from "./effects"
 import { Stage } from "./stage"
 
@@ -13,12 +13,16 @@ function encounter(t: TestContext) {
   const contacts: [number, string][] = []
   const cues: [number, string, string, boolean][] = []
   const flashes: number[] = []
+  const impactPoints: Vector3[] = []
   const blocks: number[] = []
   const wards: number[] = []
   const effects = new Effects({
     camera: new PerspectiveCamera(),
     hit: id => hits.push([frame, id]),
-    impact: () => flashes.push(frame),
+    impact: ({ worldPos }) => {
+      flashes.push(frame)
+      impactPoints.push(worldPos.clone())
+    },
     event: e => {
       if (e.type === "effect") cues.push([frame, e.kind, e.phase, e.struck])
     },
@@ -52,7 +56,7 @@ function encounter(t: TestContext) {
     assert.equal(effects.light.intensity, 0)
     assert.deepEqual(effects.group.children, idle)
   }
-  return { stage, effects, options, advance, checkIdle, hits, contacts, cues, flashes, blocks, wards }
+  return { stage, effects, options, advance, checkIdle, hits, contacts, cues, flashes, impactPoints, blocks, wards }
 }
 
 for (const outcome of ["hit", "miss", "block", "cancel"] as const) {
@@ -242,5 +246,88 @@ test("overlapping Magic Missile volleys land once per distinct target per cast a
   assert.deepEqual(e.contacts, expected)
   assert.deepEqual(e.hits, expected)
   assert.deepEqual(e.cues.filter(c => c[2] === "land"), expected.map(([frame]) => [frame, "bolt", "land", true]))
+  e.checkIdle()
+})
+
+test("held staff follows the grip, borrows only spare lights and releases at the eye without striking the caster", async t => {
+  const e = encounter(t)
+  const held = e.effects.staffLights
+  const eye = new Object3D()
+  eye.position.set(1, 2, 3)
+  const torch = new PointLight("red", 2)
+  const free = new PointLight("white", 0)
+  const wanted = new Map([["caster", "nature" as const]])
+  const update = (dt: number) => {
+    held.returnLights()
+    held.update(dt, true, () => eye, [torch, free])
+  }
+  e.stage.setStaffLights(wanted)
+  update(0)
+  const orb = e.effects.group.getObjectByName("staff-light:caster")!
+  assert.ok(orb.visible)
+  assert.deepEqual(orb.position.toArray(), [1, 2, 3])
+  assert.equal(torch.intensity, 2)
+  const idle = free.intensity
+  assert.ok(idle > 0)
+  eye.position.x = 4
+  e.effects.clear()
+  e.stage.setStaffLights(wanted)
+  update(0.5)
+  assert.equal(orb.position.x, 4)
+  assert.deepEqual(free.position, orb.position)
+  assert.notEqual(free.intensity, idle)
+  assert.equal(held.release("caster", "fire"), undefined)
+  const done = e.stage.effect("burst", "caster", undefined, "nature", e.options)
+  assert.deepEqual(e.impactPoints, [new Vector3(4, 2, 3)])
+  update(1 / 60)
+  assert.ok(free.intensity > idle * 2)
+  assert.deepEqual(e.cues, [[0, "burst", "start", false]])
+  assert.deepEqual(e.hits, [])
+  assert.deepEqual(e.contacts, [])
+  await e.advance(90)
+  await done
+  e.stage.setStaffLights(wanted)
+  update(1)
+  assert.equal(orb.visible, false)
+  assert.equal(free.intensity, 0)
+  e.effects.clear()
+  e.checkIdle()
+})
+
+test("reduced motion holds steady light, with no flash or leftover illumination on a skip", t => {
+  const e = encounter(t)
+  const held = e.effects.staffLights
+  const eye = new Object3D()
+  const lamp = new PointLight("white", 0)
+  const wanted = new Map([["caster", "nature" as const]])
+  e.stage.setStaffLights(wanted)
+  held.update(0, false, () => undefined, [lamp])
+  assert.equal(lamp.intensity, 0)
+  held.update(0, false, () => eye, [lamp])
+  const idle = lamp.intensity
+  assert.ok(idle > 0)
+  held.returnLights()
+  held.update(1, false, () => eye, [lamp])
+  assert.equal(lamp.intensity, idle)
+  held.release("caster", "nature")
+  held.returnLights()
+  held.update(0, false, () => eye, [lamp])
+  assert.equal(lamp.intensity, 0)
+  e.effects.clear()
+  e.stage.setStaffLights(wanted)
+  held.update(0, true, () => eye, [lamp])
+  e.stage.setStaffLights(new Map())
+  assert.equal(lamp.intensity, 0)
+  e.checkIdle()
+})
+
+test("an untargeted wave without a visible staff never hits its caster", async t => {
+  const e = encounter(t)
+  const done = e.stage.effect("burst", "caster", undefined, "nature", e.options)
+  await e.advance(75)
+  await done
+  assert.deepEqual(e.hits, [])
+  assert.deepEqual(e.contacts, [])
+  assert.deepEqual(e.cues, [[0, "burst", "start", false]])
   e.checkIdle()
 })

@@ -5,7 +5,7 @@ import { metres } from "@d20/gm-core/sheet/space"
 import type { BodyCue, ObjectKind, Ready, StoryBeat } from "@d20/gm-core/story/beats"
 import type { MoveSegment } from "@d20/gm-core/sheet/traversal-types"
 import { isDead, isDown } from "@d20/gm-core/utils/turn-actors"
-import type { SoundCue, Stage } from "@d20/stage"
+import type { Element, SoundCue, Stage } from "@d20/stage"
 import { compose, speakerShot, type ComposeContext, type Take } from "@d20/stage/director"
 
 type PlannedTake = Parameters<typeof compose>[0]
@@ -222,6 +222,7 @@ export type ChoreographerStage = Pick<
   | "castAt"
   | "circleOn"
   | "clearEffects"
+  | "setStaffLights"
   | "effect"
   | "faceCast"
   | "lookCast"
@@ -521,6 +522,7 @@ export class StageChoreographer {
     const prefix = `${turnId}:`
     for (const key of this.played) if (key.startsWith(prefix)) this.played.delete(key)
     this.syncBodyCues()
+    this.stage.setStaffLights(new Map())
     this.handedOver = new WeakSet<StoryBeat>()
     this.fxAbort?.abort()
     this.fxAbort = null
@@ -574,6 +576,7 @@ export class StageChoreographer {
   dispose() {
     if (this.disposed) return
     this.disposed = true
+    this.stage.setStaffLights(new Map())
     this.syncBodyCues()
     this.unsubShot()
     this.cancelEstablishHold()
@@ -1430,6 +1433,22 @@ export class StageChoreographer {
         }
       }
     }
+    // Reconstruct a held glow at the reader's position, including jumps into dialogue.
+    // Leave the release paragraph to Stage so the flash waits for the actual cast.
+    const lights = new Map<string, Element>()
+    if (here) for (const cue of snap.cues) {
+      const element = this.stage.staging?.entrances?.find(e => e.cast === cue.cast)?.staffGlow
+      if (!element || cue.at < 0 || this.toCome(snap, cue.at, cue.s)) continue
+      let spent = false
+      for (let at = cue.at; at < snap.paragraph; at++) {
+        if (snap.staged.get(at)?.some(e => e.effect && e.beat.effect?.element === element && snap.castOf(e.beat.actor) === cue.cast)) {
+          spent = true
+          break
+        }
+      }
+      if (!spent) lights.set(cue.cast, element)
+    }
+    this.stage.setStaffLights(lights)
     if (!here || !snap.turnId || !this.fxAbort) return
     const signal = this.fxAbort.signal
 

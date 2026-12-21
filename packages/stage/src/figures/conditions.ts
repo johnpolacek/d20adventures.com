@@ -120,6 +120,7 @@ uniform vec4 uFeet;`)
       .replace("#include <opaque_fragment>", `#include <opaque_fragment>\n${surface}`)
   }
 
+  get invisible() { return !!(this.mask.value & bits.invisible) }
   set(conditions: readonly FigureCondition[]) {
     const next = conditions.reduce((mask, key) => mask | bits[key], 0)
     if (next === this.mask.value) return

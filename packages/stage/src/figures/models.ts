@@ -282,6 +282,11 @@ export class Models {
   active(id: string) {
     return this.on && this.items.has(id)
   }
+  staffFocus(id: string) {
+    const m = this.on ? this.items.get(id) : undefined
+    const prop = m?.carried?.prop
+    if (prop?.visible && m?.root.visible && !m.conditions.invisible) return prop.getObjectByName("staff-focus")
+  }
   setConditions(id: string, conditions: readonly FigureCondition[]) {
     const model = this.items.get(id)
     if (model) model.conditions.set(conditions)

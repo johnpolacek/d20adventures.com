@@ -57,6 +57,7 @@ function mockStage() {
     castAt: (id) => cast.find((c) => c.id === id) as never,
     circleOn: () => {},
     bodyCue: () => {},
+    setStaffLights: () => {},
     clearEffects: () => {
       clearedEffects++
     },
@@ -1125,6 +1126,44 @@ test("syncPositions walks exact engine 3D waypoints and traversal segments witho
       })
     )
     assert.deepEqual(placeCalls.at(-1), { id: "branka", at: [0, 0], y: 0.3 })
+  } finally {
+    c.dispose()
+  }
+})
+
+test("a staff lights on arrival, holds across dialogue, and rewinds after the matching release", () => {
+  const { stage } = mockStage()
+  Object.assign(stage.staging!, { entrances: [{ cast: "branka", staffGlow: "nature" }] })
+  let lit: string | undefined
+  stage.setStaffLights = lights => { lit = lights.get("branka") }
+  const c = new StageChoreographer(stage, {
+    onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {},
+  })
+  const cues = [{ cast: "branka", from: "trees", speed: 1, sneak: false, here: false, at: 1, s: 1 }]
+  const burst = (actor: string) => ({
+    key: actor, s: 0, effect: true, miss: false,
+    beat: { kind: "action" as const, actor, text: "A wave rolls out.", effect: { kind: "burst" as const, element: "nature" as const }, by: { step: "intro" as const } },
+  })
+  const staged = new Map([[2, [burst("owlbear")]], [4, [burst("branka")]]])
+  const read = (paragraph: number, heard = 2) => c.sync(baseSnapshot({ paragraph, cues, staged, heard }))
+  try {
+    read(1, 0)
+    assert.equal(lit, undefined)
+    read(1)
+    assert.equal(lit, "nature")
+    read(3)
+    assert.equal(lit, "nature")
+    read(4)
+    assert.equal(lit, "nature")
+    read(5)
+    assert.equal(lit, undefined)
+    read(3)
+    assert.equal(lit, "nature")
+    c.replayTurn("t1")
+    assert.equal(lit, undefined)
+    read(3)
+    c.sync(baseSnapshot({ reading: false, cues, staged }))
+    assert.equal(lit, undefined)
   } finally {
     c.dispose()
   }

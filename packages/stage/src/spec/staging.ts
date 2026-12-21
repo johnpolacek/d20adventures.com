@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { deg, idName, num, size, vec2, vec3 } from "../builders/types"
 import { MOVE_KINDS } from "../figures/uses"
+import { ELEMENTS } from "./elements"
 import { ambienceSchema } from "./set"
 
 // Staging spec v1 (`d20.stage.staging`), minimal for phase 2: which set, who stands where, and the shots that frame
@@ -192,6 +193,8 @@ export const stagingSpecSchema = z
             from: z.union([idName, vec2]).optional(),
             via: z.array(z.union([idName, vec2])).max(8).optional(),
             shot: idName.optional(),
+            // The staff glows from this entrance until the first matching spell or the end of the passage.
+            staffGlow: z.enum(ELEMENTS).optional(),
             pace: z.enum(["prowl", "stroll", "walk", "hurry", "sneak"]).optional(),
           })
           .strict()

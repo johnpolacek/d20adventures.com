@@ -23,6 +23,7 @@ function scholarStaff(group: THREE.Group, wood: THREE.MeshStandardMaterial, leng
   const orbit = 0.059
   const center = length - orbit - 0.006
   const neck = center - orbit
+  staffFocus(group, center)
   const pole = new THREE.CylinderGeometry(radius, radius, neck, 16, 1, true).translate(0, neck / 2, 0)
   const uv = pole.attributes.uv
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i))
@@ -54,6 +55,14 @@ function scholarStaff(group: THREE.Group, wood: THREE.MeshStandardMaterial, leng
   const jewel = new THREE.IcosahedronGeometry(0.024).scale(1, 1.36, 1).translate(0, center, 0)
   const lapis = new THREE.MeshStandardMaterial({ color: "#19488c", emissive: "#071c45", roughness: 0.16, metalness: 0.36 })
   group.add(new THREE.Mesh(jewel, lapis))
+}
+
+// Socket shared by the scholar's jewel and the eye between the druid's branches.
+function staffFocus(group: THREE.Group, y: number) {
+  const focus = new THREE.Object3D()
+  focus.name = "staff-focus"
+  focus.position.y = y
+  group.add(focus)
 }
 
 // A druid's staff: two old stems wound about each other, parting at the head into an eye and closing over it, with a
@@ -138,6 +147,7 @@ export function staff(length: number, held = -1, wide = 0, what: "staff" | "quar
     return group
   }
   group.add(new THREE.Mesh(stem(0, 1), wood), new THREE.Mesh(stem(Math.PI, -1), wood))
+  staffFocus(group, shaft + 0.13)
   const knot = new THREE.Mesh(new THREE.SphereGeometry(TUBE * 1.35, 12, 8), wood)
   knot.position.set(0, shaft + 0.25, 0)
   knot.scale.set(1, 0.8, 1)

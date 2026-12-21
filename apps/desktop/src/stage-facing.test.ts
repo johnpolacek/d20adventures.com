@@ -190,6 +190,7 @@ test("StageChoreographer applies facing before camera, frames close conversation
     },
     circleOn: () => {},
     bodyCue: () => {},
+    setStaffLights: () => {},
     clearEffects: () => {},
     effect: async () => {},
     faceCast: (id, to) => {

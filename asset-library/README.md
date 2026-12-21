@@ -66,6 +66,12 @@ Choose **Combat preview** under **Effects**, or **Combat** on a spell card. Choo
 
 Copy the address to share the setup, including aim and camera mode. The preview uses the game's animations and effects without rolling dice or changing a saved game.
 
+### A staff that glows on entrance
+
+Give the caster's entrance a `staffGlow` element in the staging, as in [Wollandora's rescue](../packages/stage/src/stagings/the-midnight-summons/timely-rescue.json). The [intro](../content/settings/realm-of-myr/adventures/the-midnight-summons/encounters/timely-rescue.md) brings her on from the tree line. The light follows the staff through her line. Her first nature effect releases it. Skipping past the cast clears the light, and rewinding restores it.
+
+Use the same element on the entrance and the effect. For an outward wave, leave the target empty. The staff is the origin and the caster takes no hit. The glow adds no rules effect.
+
 ## Sharing it
 
 Anyone with the link can open the library: `https://d20adventures.com/settings/realm-of-myr/assets`. It is left out of search.

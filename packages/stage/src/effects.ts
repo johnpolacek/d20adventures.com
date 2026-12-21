@@ -3,6 +3,8 @@ import { implementModel, isImplement } from "./figures/tools"
 import { weaponOutline } from "./figures/weapon-model"
 import { disposePropObject } from "./hand-props"
 import * as THREE from "three"
+import { ELEMENTS } from "./spec/elements"
+import { StaffLights } from "./staff-lights"
 import { wardRipple, weaponTrace, type WeaponStyle } from "./weapon-traces"
 import type { TierName } from "./quality"
 import {
@@ -42,7 +44,7 @@ import type { OpticalImpactPulse } from "./render/impact-pass"
 // Patch Elements / Ultra Elements (Patch, Humpalumps), Small Magic (Patch), and The Lost Storm contributors.
 
 export const EFFECT_KINDS = ["arrow", "bolt", "beam", "burst", "aura", "sparkles", "slash", "impact", "mist", "sense", "inspect"] as const
-export const ELEMENTS = ["fire", "frost", "lightning", "radiant", "nature", "shadow", "arcane"] as const
+export { ELEMENTS }
 export const PROP_KINDS = ["scroll", "scrollcase", "letter", "map", "pouch", "coin", "key", "relic", "lantern", "torch", "blade", "bow", "potion", "book", "gem", "pack", "holy-symbol", "thieves-tools", "rope", "lute", "flute", "orb", "wand"] as const
 export type EffectKind = (typeof EFFECT_KINDS)[number]
 // What flies where an arrow would: a stone from a sling, or a thrown knife.
@@ -185,6 +187,7 @@ function softTexture() {
 
 export class Effects {
   readonly group = new THREE.Group()
+  readonly staffLights = new StaffLights(this.group)
   readonly light = new THREE.PointLight("#ffffff", 0, 9, 1.6)
   private live: Live[] = []
   private readonly liveSnap: Live[] = []
@@ -224,7 +227,7 @@ export class Effects {
     if (height > 0) this.viewportH = height
   }
   hasActive(): boolean {
-    return this.live.length > 0
+    return this.live.length > 0 || this.staffLights.active
   }
   // Called after the first pipeline render: hides the zero-area warmup meshes so idle draw calls stay zero while
   // keeping all compiled spell shader programs referenced and hot in Three's cache.
@@ -295,13 +298,15 @@ export class Effects {
     }
     l.done(outcome)
   }
-  // Ends everything at once, as when the scene changes or the reader steps back.
+  // End one-shots on a paragraph change. The reader separately restores any held staff light.
   clear() {
+    this.staffLights.clearReleased()
     for (const l of [...this.live]) this.finish(l, "cancelled")
   }
   dispose() {
     this.disposed = true
     this.clear()
+    this.staffLights.sync(new Map())
     this.group.remove(this.warmup.group)
     this.warmup.dispose()
     this.soft?.dispose()
