@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>D. Lead + List | Updates</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 32px; }
+  .hero { position: relative; display: block; margin-top: 32px; border-radius: 10px; overflow: hidden; outline: 1px solid var(--up-line); outline-offset: -1px; }
+  .hero .cover { aspect-ratio: 21 / 9; border-radius: 0; outline: none; }
+  .hero .over { position: absolute; inset: auto 0 0 0; padding: 120px 48px 40px; background: linear-gradient(to top, rgb(16 11 6 / 0.88), rgb(16 11 6 / 0.55) 55%, transparent); color: #f3e8d2; }
+  .hero .label { color: #e3d6be; }
+  .hero h2 { color: #fbf7ee; font-size: 48px; line-height: 1.1; max-width: 22ch; margin: 10px 0 14px; }
+  .hero p { color: #e3d6be; font-size: 19px; max-width: 60ch; line-height: 1.55; }
+  .hero:hover h2 { color: #fff; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 64px; margin-top: 56px; }
+  .cols h1 { font-size: 15px; }
+  .list .post { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 32px; padding: 32px 0; border-top: 1px solid var(--up-line); }
+  .list .post:first-child { border-top: 0; padding-top: 16px; }
+  .list .cover { aspect-ratio: 16 / 10; }
+  .list h3 { font-size: 26px; line-height: 1.25; margin: 4px 0 10px; }
+  .list p { font-size: 17px; line-height: 1.6; margin-bottom: 10px; }
+  aside { border-left: 1px solid var(--up-line); padding-left: 32px; font-family: var(--up-ui); }
+  aside .block + .block { margin-top: 36px; }
+  aside ol { list-style: none; margin-top: 12px; }
+  aside li a { display: block; padding: 8px 0; font: 500 15px/1.4 var(--up-ui); color: var(--up-muted); border-bottom: 1px solid var(--up-line); }
+  aside li a:hover { color: var(--up-accent); }
+  aside li time { display: block; font-size: 12px; color: var(--up-faint); }
+  aside .rss { display: inline-block; margin-top: 12px; font: 600 14px var(--up-ui); color: var(--up-accent); }
+  @media (max-width: 1080px) {
+    .cols { grid-template-columns: 1fr; }
+    aside { display: none; }
+  }
+  @media (max-width: 760px) {
+    .hero .cover { aspect-ratio: 4 / 5; }
+    .hero .over { padding: 80px 20px 24px; }
+    .hero h2 { font-size: 30px; }
+    .list .post { grid-template-columns: 1fr; gap: 16px; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div id="hero"></div>
+  <div class="cols">
+    <div>
+      <h1 class="label">More Updates</h1>
+      <div class="list" id="list"></div>
+    </div>
+    <aside>
+      <div class="block">
+        <p class="label">All Posts</p>
+        <ol id="index"></ol>
+      </div>
+      <div class="block">
+        <p class="label">Follow</p>
+        <a class="rss" href="#">RSS Feed</a>
+      </div>
+    </aside>
+  </div>
+</main>
+<script src="shared.js"></script>
+<script>
+  window.render = () => {
+    const [first, ...rest] = POSTS
+    document.getElementById("hero").innerHTML = `
+      <a class="post hero" href="#">
+        <img class="cover" src="${first.image}" alt="" />
+        <div class="over">
+          <span class="label">Latest · ${first.date}</span>
+          <h2>${first.title}</h2>
+          <p>${first.description}</p>
+        </div>
+      </a>`
+    document.getElementById("list").innerHTML = rest.map((p) => `
+      <a class="post" href="#">
+        <img class="cover" src="${p.image}" alt="" loading="lazy" />
+        <div>
+          <time>${p.date}</time>
+          <h3>${p.title}${sampleTag(p)}</h3>
+          <p>${p.description}</p>
+          <span class="more">Read On</span>
+        </div>
+      </a>`).join("")
+    document.getElementById("index").innerHTML = POSTS.map((p) => `<li><a href="#"><time>${p.date}</time>${p.title}</a></li>`).join("")
+  }
+</script>
+</body>
+</html>

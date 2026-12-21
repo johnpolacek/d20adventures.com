@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>C. Big Stack | Updates</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 32px; }
+  .head { padding: 72px 0 8px; text-align: center; }
+  .head h1 { font-size: 56px; font-weight: 600; letter-spacing: -0.025em; color: var(--up-strong); line-height: 1.05; }
+  .head p { margin-top: 12px; font: 16px var(--up-ui); color: var(--up-muted); }
+  .post { display: block; padding: 56px 0; }
+  .post + .post { border-top: 1px solid var(--up-line); }
+  .post .cover { aspect-ratio: 2 / 1; margin-bottom: 28px; border-radius: 8px; }
+  .post .row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 40px; }
+  .post .side { padding-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .post h2 { font-size: 40px; line-height: 1.15; margin-bottom: 14px; }
+  .post p { font-size: 19px; line-height: 1.6; max-width: 62ch; }
+  @media (max-width: 760px) {
+    .post .row { grid-template-columns: 1fr; gap: 8px; }
+    .post .side { flex-direction: row; gap: 12px; padding: 0; }
+    .post h2 { font-size: 28px; }
+    .head h1 { font-size: 40px; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="head"><h1>Updates</h1><p>Notes from building D20 Adventures</p></div>
+  <div id="list"></div>
+</main>
+<script src="shared.js"></script>
+<script>
+  window.render = () => {
+    document.getElementById("list").innerHTML = POSTS.map((p) => `
+      <a class="post" href="#">
+        <img class="cover" src="${p.image}" alt="" loading="lazy" />
+        <div class="row">
+          <div class="side"><time>${p.date}</time><span class="meta">${p.minutes} Min Read</span></div>
+          <div>
+            <h2>${p.title}${sampleTag(p)}</h2>
+            <p>${p.description}</p>
+          </div>
+        </div>
+      </a>`).join("")
+  }
+</script>
+</body>
+</html>

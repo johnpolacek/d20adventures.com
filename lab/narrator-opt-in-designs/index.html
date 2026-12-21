@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narrator Opt-In, Solo Web Demo: Design Options</title>
+<style>
+  :root { --fg:#fff; --muted:#b3b3b8; --gold:#fcd34d; --purple:#7067b7; --blue:#3f6fb5; --warm:#f3d6a6; --fail:#e39a7c; --ok:#b7d38a; --line:#ffffff40; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#0b0a0d; color:var(--fg); font:16px/1.5 "Rethink Sans", system-ui, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:40px 24px 80px; }
+  h1,h2,h3 { font-family:Cinzel, "Trajan Pro", Georgia, serif; font-weight:600; letter-spacing:.02em; margin:0; }
+  h1 { font-size:30px; } h2 { font-size:22px; margin-top:56px; } h3 { font-size:15px; }
+  p { margin:8px 0; } .muted { color:var(--muted); } .small { font-size:13px; }
+  .eyebrow { font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); font-weight:500; }
+  .tag { display:inline-block; font-size:11px; letter-spacing:.06em; text-transform:uppercase; padding:2px 8px; border:1px solid var(--gold); color:var(--gold); border-radius:3px; margin-left:10px; vertical-align:middle; }
+  .cols { display:grid; grid-template-columns:1.55fr 1fr; gap:24px; margin-top:16px; align-items:start; }
+  @media (max-width:900px) { .cols { grid-template-columns:1fr; } }
+  ul { margin:6px 0; padding-left:18px; } li { margin:3px 0; }
+  .pro { color:var(--ok); } .con { color:var(--fail); }
+
+  /* the fake stage */
+  .stage { position:relative; aspect-ratio:16/9; border:1px solid #ffffff26; border-radius:3px; overflow:hidden;
+    background:radial-gradient(120% 90% at 60% 20%, #4a4664 0%, #23202f 45%, #0c0b10 100%); }
+  .stage::after { content:""; position:absolute; left:0; right:0; bottom:0; height:38%; background:linear-gradient(#0000, #07070a); }
+  .ttl { position:absolute; left:3%; top:5%; z-index:2; }
+  .ttl b { display:block; font:600 18px Cinzel, Georgia, serif; }
+  .acts { position:absolute; right:3%; top:5%; display:flex; gap:6px; align-items:center; z-index:2; }
+  .pill { font-size:11px; letter-spacing:.06em; padding:4px 10px; border:1px solid var(--line); border-radius:3px; background:#0009; color:var(--fg); white-space:nowrap; display:inline-block; }
+  .pill.on { border-color:var(--gold); color:var(--gold); }
+  .pill.pri { background:var(--blue); border-color:#7ba3de; }
+  .pill.dis { opacity:.4; }
+  .round { width:28px; height:28px; border-radius:50%; border:1px solid var(--line); background:#101a2c; display:grid; place-items:center; }
+  .round.hot { border-color:var(--gold); }
+  .panel { background:#000000f5; border:1px solid var(--line); border-radius:6px; box-shadow:0 20px 50px #0006, inset 0 1px 0 #f0d6b214; }
+  .narr { position:absolute; left:3%; bottom:7%; width:40%; padding:12px 14px; z-index:2; }
+  .narr .txt { font:13px/1.6 Literata, Georgia, serif; margin:6px 0 10px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .dots { display:flex; gap:4px; } .dots i { width:6px; height:6px; border-radius:50%; background:#fff3; } .dots i.d { background:var(--gold); }
+  .ctl { display:flex; gap:5px; } .ctl span { width:22px; height:22px; border:1px solid var(--line); border-radius:3px; display:grid; place-items:center; font-size:10px; color:var(--muted); }
+  .ctl span.spk { border-color:var(--gold); color:var(--gold); position:relative; }
+  .pop { position:absolute; z-index:3; padding:12px 14px; width:300px; }
+  .pop h3 { font-family:Literata, Georgia, serif; font-weight:500; font-size:16px; letter-spacing:0; }
+  .pop p { font-size:12.5px; color:var(--muted); }
+  .btns { display:flex; justify-content:flex-end; gap:6px; margin-top:10px; flex-wrap:wrap; }
+  .bar { height:3px; background:#0008; box-shadow:0 0 0 1px #0008; overflow:hidden; margin-top:6px; } .bar i { display:block; height:100%; background:var(--warm); }
+  .bar.pulse i { width:35%; animation:slide 1.4s ease-in-out infinite alternate; } @keyframes slide { to { margin-left:65%; } }
+  .status { font-size:11px; letter-spacing:.06em; color:var(--warm); }
+  .load { position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+  .load .w { font:600 13px Cinzel, Georgia, serif; letter-spacing:.2em; color:var(--warm); }
+
+  /* state strips */
+  .strip { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:14px; margin-top:16px; }
+  .card { padding:14px; } .card .when { font-size:11px; color:var(--muted); margin-bottom:8px; letter-spacing:.06em; text-transform:uppercase; }
+  .card h4 { margin:0 0 6px; font:500 10px "Rethink Sans", sans-serif; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .pills { display:flex; flex-wrap:wrap; gap:5px; } .note { font-size:12px; color:var(--muted); margin-top:8px; } .note.bad { color:var(--fail); } .note.good { color:var(--ok); }
+  table { border-collapse:collapse; width:100%; margin-top:14px; font-size:14px; } th,td { text-align:left; padding:8px 10px; border-bottom:1px solid #ffffff1f; vertical-align:top; } th { color:var(--muted); font-weight:500; font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+  code { font:12.5px "Syne Mono", ui-monospace, monospace; color:var(--warm); }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Design Exploration · Not Built</div>
+  <h1>Narrator Opt-In on the Solo Web Demo</h1>
+  <p class="muted">Four ways a solo web player finds the narrator, then the download, failure and parity design they all share. Mocks are sketches of placement and copy, not final pixels.</p>
+
+  <!-- A -->
+  <h2>(a) A Speaker Control in the Story Panel <span class="tag">Recommended</span></h2>
+  <div class="cols">
+    <div class="stage">
+      <div class="ttl"><span class="eyebrow">The Midnight Summons</span><b>The Old Standing Stones</b></div>
+      <div class="acts"><span class="pill">Journal</span><span class="pill">Pack</span><span class="round">≡</span><span class="pill">Leave</span></div>
+      <div class="panel pop" style="left:21%; bottom:39%;">
+        <div class="eyebrow">Narrator</div>
+        <h3>Hear the Story Read Aloud</h3>
+        <p>A one-time 330 MB download. After that the voice runs on your own computer.</p>
+        <div class="btns"><span class="pill">Not Now</span><span class="pill pri">Download Voice</span></div>
+      </div>
+      <div class="panel narr">
+        <div class="eyebrow">Game Master</div>
+        <div class="txt">Mist hangs between the stones. Wollandora lifts her lantern, and the carvings seem to turn toward the light.</div>
+        <div class="row"><div class="dots"><i class="d"></i><i class="d"></i><i></i><i></i></div>
+          <div class="ctl"><span class="spk" title="Narrator">🔈</span><span>↺</span><span>❚❚</span><span>‹</span><span>›</span></div></div>
+      </div>
+    </div>
+    <div>
+      <ul>
+        <li>A speaker sits with Replay and Pause, where reading happens.</li>
+        <li>On the web, the first press opens this small card. Nothing downloads before Download Voice.</li>
+        <li>Once on, the same control mutes and unmutes the narrator.</li>
+        <li>Desktop and hosted guests get the same control as a plain on and off. No card.</li>
+        <li class="pro">Never interrupts. Always there. Fixes “I did not know” for every host.</li>
+        <li class="pro">Dismiss needs no memory: Not Now just closes the card.</li>
+        <li class="con">Quiet. A player who never looks at the controls misses it.</li>
+        <li class="con">Adds a fifth control to a tight row on phones.</li>
+      </ul>
+      <p class="small muted">Helped by: a gold ring on the speaker until first pressed, and the tour’s Story stop pointing at it.</p>
+    </div>
+  </div>
+
+  <!-- B -->
+  <h2>(b) A One-Time Invite Card</h2>
+  <div class="cols">
+    <div class="stage">
+      <div class="ttl"><span class="eyebrow">The Midnight Summons</span><b>The Old Standing Stones</b></div>
+      <div class="acts"><span class="pill">Journal</span><span class="pill">Pack</span><span class="round">≡</span><span class="pill">Leave</span></div>
+      <div class="panel pop" style="left:50%; top:20%; transform:translateX(-50%); width:340px;">
+        <div class="eyebrow">Narrator</div>
+        <h3>Hear the Story Read Aloud</h3>
+        <p>The narrator can read each part to you. It is a one-time 330 MB download, then it runs on your own computer.</p>
+        <div class="btns"><span class="pill">Not Now</span><span class="pill pri">Download Voice</span></div>
+      </div>
+      <div class="panel narr">
+        <div class="eyebrow">Game Master</div>
+        <div class="txt">The last of the wolves slinks back into the trees. The clearing is yours.</div>
+        <div class="row"><div class="dots"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></div>
+          <div class="ctl"><span>↺</span><span>❚❚</span><span>‹</span><span>›</span></div></div>
+      </div>
+    </div>
+    <div>
+      <ul>
+        <li>The Tip card players already know, in the Tip slot, shown once.</li>
+        <li>It waits: after the tour, after the first round is read, never over a roll or a fight.</li>
+        <li>Not Now marks it seen on this device. No More Tips silences it too.</li>
+        <li>Skipped when a voice is already chosen, or WebGPU is missing.</li>
+        <li class="pro">Nearly every player sees the offer once.</li>
+        <li class="pro">Reuses <code>useTip</code> and <code>TipCard</code>. Small build.</li>
+        <li class="con">One interruption, in a first session already full of tips.</li>
+        <li class="con">Say Not Now and it is back to the gear icon, unless paired with (a).</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- C -->
+  <h2>(c) A Tour Stop With a Button, Plus Scene Settings</h2>
+  <div class="cols">
+    <div class="stage">
+      <div class="ttl"><span class="eyebrow">The Midnight Summons</span><b>The Old Standing Stones</b></div>
+      <div class="acts"><span class="pill">Journal</span><span class="pill">Pack</span><span class="round hot">≡</span><span class="pill">Leave</span></div>
+      <div class="panel pop" style="left:45%; bottom:12%; width:310px;">
+        <div class="eyebrow">2 of 8</div>
+        <h3>The Story</h3>
+        <p>The game master tells what happens here, a part at a time. Read on with the arrows, or have the narrator read it aloud (a one-time 330 MB download).</p>
+        <div class="btns"><span class="pill">Turn On Narrator</span><span class="pill pri">Next</span></div>
+      </div>
+      <div class="panel narr" style="outline:2px solid var(--gold); outline-offset:3px;">
+        <div class="eyebrow">Game Master</div>
+        <div class="txt">Mist hangs between the stones. Wollandora lifts her lantern.</div>
+        <div class="row"><div class="dots"><i class="d"></i><i></i><i></i><i></i></div><div class="ctl"><span>↺</span><span>❚❚</span><span>‹</span><span>›</span></div></div>
+      </div>
+    </div>
+    <div>
+      <ul>
+        <li>The tour’s Story stop already says “let the narrator read it aloud”. On the web that is not yet true.</li>
+        <li>The web gets its own wording and one extra button on that stop.</li>
+        <li>The download runs under the rest of the tour, so the voice is near ready when play starts.</li>
+        <li>Everything else lives in Scene Settings (states below).</li>
+        <li class="pro">No new surface on the Stage. Best timing for the download.</li>
+        <li class="con">Only first-time players who do not skip the tour see it.</li>
+        <li class="con">A choice in the middle of a tour is easy to click past.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- D -->
+  <h2>(d) An Offer on the Loading Screen</h2>
+  <div class="cols">
+    <div class="stage">
+      <div class="load">
+        <div class="w">LOADING</div>
+        <div class="bar" style="width:190px"><i style="width:38%"></i></div>
+        <div class="panel" style="margin-top:22px; padding:12px 14px; width:330px; text-align:left;">
+          <div class="eyebrow">Narrator</div>
+          <p class="small" style="margin:4px 0 0">Want the story read aloud? A one-time 330 MB download, then it runs on your own computer.</p>
+          <div class="btns"><span class="pill">Not Now</span><span class="pill pri">Download Voice</span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <ul>
+        <li>The player is already waiting for the scene’s files. The offer fills the wait and blocks nothing.</li>
+        <li>The scene opens when its own files are ready, whatever was chosen.</li>
+        <li>Shown on first visits only, when the scene load runs long enough to read it.</li>
+        <li class="pro">Zero interruption to play. Download gets a head start.</li>
+        <li class="con">The card can vanish mid-read when the scene finishes loading.</li>
+        <li class="con">Two big downloads fight for the same connection, so the scene opens later.</li>
+        <li class="con">Asks before the player knows what the game sounds like.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- shared: download states -->
+  <h2>Shared by Every Option: The Narrator Section in Scene Settings</h2>
+  <p class="muted">These states are needed whichever entry point wins. The same status line also sits under the story panel’s dots while a download runs.</p>
+  <div class="strip">
+    <div class="panel card"><div class="when">Off, never downloaded</div><h4>Narrator</h4>
+      <div class="pills"><span class="pill on">Off</span><span class="pill">English Woman</span><span class="pill">English Man</span><span class="pill">American Woman</span><span class="pill">American Man</span></div>
+      <div class="note">Picking a voice starts a one-time 330 MB download. It then runs on your own computer.</div></div>
+    <div class="panel card"><div class="when">Downloading</div><h4>Narrator</h4>
+      <div class="pills"><span class="pill">Off</span><span class="pill on">English Woman</span><span class="pill">English Man</span><span class="pill">American Woman</span><span class="pill">American Man</span></div>
+      <div class="status" style="margin-top:10px">Downloading Voice · 42%</div><div class="bar"><i style="width:42%"></i></div>
+      <div class="note">Keep playing. The narrator joins when it is ready.</div></div>
+    <div class="panel card"><div class="when">After 100%, shaders compiling</div><h4>Narrator</h4>
+      <div class="pills"><span class="pill">Off</span><span class="pill on">English Woman</span><span class="pill">English Man</span><span class="pill">American Woman</span><span class="pill">American Man</span></div>
+      <div class="status" style="margin-top:10px">Preparing Voice…</div><div class="bar pulse"><i></i></div>
+      <div class="note">A few seconds more.</div></div>
+    <div class="panel card"><div class="when">Ready (line fades after a few seconds)</div><h4>Narrator</h4>
+      <div class="pills"><span class="pill">Off</span><span class="pill on">English Woman</span><span class="pill">English Man</span><span class="pill">American Woman</span><span class="pill">American Man</span></div>
+      <div class="note good">Narrator Ready. It reads from the next part. Replay to hear this turn.</div></div>
+    <div class="panel card"><div class="when">Returning visit, voice cached</div><h4>Narrator</h4>
+      <div class="pills"><span class="pill">Off</span><span class="pill on">English Woman</span><span class="pill">English Man</span><span class="pill">American Woman</span><span class="pill">American Man</span></div>
+      <div class="status" style="margin-top:10px">Preparing Voice…</div><div class="bar pulse"><i></i></div>
+      <div class="note">No size note, no percentage. Nothing to download.</div></div>
+    <div class="panel card"><div class="when">Download or worker failed</div><h4>Narrator</h4>
+      <div class="pills"><span class="pill">Off</span><span class="pill on">English Woman</span><span class="pill">English Man</span><span class="pill">American Woman</span><span class="pill">American Man</span></div>
+      <div class="note bad">The voice did not finish downloading.</div>
+      <div class="btns" style="justify-content:flex-start"><span class="pill pri">Try Again</span><span class="pill">Turn Off</span></div></div>
+    <div class="panel card"><div class="when">Went quiet mid-game (60 s stall)</div><h4>Narrator</h4>
+      <div class="pills"><span class="pill">Off</span><span class="pill on">English Woman</span><span class="pill">English Man</span><span class="pill">American Woman</span><span class="pill">American Man</span></div>
+      <div class="note bad">The narrator stopped answering.</div>
+      <div class="btns" style="justify-content:flex-start"><span class="pill pri">Try Again</span><span class="pill">Turn Off</span></div></div>
+    <div class="panel card"><div class="when">No WebGPU in this browser</div><h4>Narrator</h4>
+      <div class="pills"><span class="pill dis">Off</span><span class="pill dis">English Woman</span><span class="pill dis">English Man</span><span class="pill dis">American Woman</span><span class="pill dis">American Man</span></div>
+      <div class="note">This browser cannot run the narrator. Try Chrome or Edge on a computer, or play in the desktop app, where the narrator is built in.</div></div>
+    <div class="panel card"><div class="when">WebGPU named, but no adapter</div><h4>Narrator</h4>
+      <div class="pills"><span class="pill dis">Off</span><span class="pill dis">English Woman</span><span class="pill dis">English Man</span><span class="pill dis">American Woman</span><span class="pill dis">American Man</span></div>
+      <div class="note">This computer’s graphics card cannot run the narrator. The desktop app has it built in.</div></div>
+  </div>
+
+  <h2>Edge States</h2>
+  <table>
+    <tr><th>When</th><th>What the Player Sees</th></tr>
+    <tr><td>Switches voice while downloading</td><td>Nothing restarts. One model serves all four voices, so the bar carries on and the new voice is the one that speaks.</td></tr>
+    <tr><td>Picks Off while downloading</td><td>Open question. Either the download stops, or it finishes quietly so the next On is instant.</td></tr>
+    <tr><td>Voice becomes ready mid-paragraph</td><td>The paragraph on screen is not interrupted. The narrator starts with the next one. Replay reads the turn from the top.</td></tr>
+    <tr><td>Sound is off</td><td>Choosing a voice turns Sound on. Otherwise the player downloads 330 MB and hears nothing.</td></tr>
+    <tr><td>Phone, or Data Saver on</td><td>No invite and no gold ring. The offer stays in Scene Settings, with “330 MB on mobile data” in the note.</td></tr>
+    <tr><td>Leaves mid-download</td><td>Files already complete are kept. The rest restart next time, with the percentage shown again.</td></tr>
+    <tr><td>Storage too full to keep it</td><td>“There is not enough room in this browser to keep the voice.” No download starts.</td></tr>
+    <tr><td>Desktop app</td><td>No download copy at all. It gains only Try Again if its narrator fails.</td></tr>
+    <tr><td>Hosted guest</td><td>On and Off only, as today. No download, no WebGPU notice.</td></tr>
+  </table>
+
+  <h2>How the Three Hosts Stay Clean</h2>
+  <table>
+    <tr><th>Piece</th><th>Change</th></tr>
+    <tr><td><code>narrator.ts</code></td><td>Export the load state it already tracks (cold, loading, ready, failed). Add one optional field to <code>NarratorEngine</code>: <code>download</code>, describing size, progress, cached and supported.</td></tr>
+    <tr><td><code>narrator-web.ts</code></td><td>The only engine that sets <code>download</code>. Always returns an engine, so a browser with no WebGPU says “not supported” in place of vanishing.</td></tr>
+    <tr><td><code>use-narrator.ts</code></td><td>One hook, <code>useNarratorSetup()</code>, read through <code>useSyncExternalStore</code>. It gives the Stage a single status to draw.</td></tr>
+    <tr><td><code>StagePlay</code></td><td>No new props and no “is this the web” check. It draws the download states only when the engine has <code>download</code>. Desktop and hosted engines do not, so they see nothing new.</td></tr>
+    <tr><td><code>site-play.tsx</code></td><td>Unchanged apart from passing web wording for the tour’s Story stop.</td></tr>
+  </table>
+</main>
+</body>
+</html>

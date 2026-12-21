@@ -1,0 +1,27 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&family=Rethink+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap");
+
+:root {
+  --bg: #15131b;
+  --panel: #1f1c27;
+  --panel2: #282431;
+  --line: #34303f;
+  --ink: #eeebf3;
+  --mute: #a19bb0;
+  --faint: #6c6779;
+  --acc: #f2c46d;
+  --acc-deep: #b8873a;
+  --acc-soft: rgb(242 196 109 / 0.14);
+  --track: #2e2a38;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Rethink Sans", system-ui, sans-serif; }
+a { color: var(--acc); }
+.mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+.mark { font: 700 16px "Cinzel Decorative", serif; color: var(--acc); letter-spacing: .02em; }
+.tip { position: fixed; z-index: 50; pointer-events: none; max-width: 280px; padding: 10px 12px; border-radius: 8px; background: #0d0c11; border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / .4); font-size: 13px; opacity: 0; transition: opacity .12s; }
+.tip.on { opacity: 1; }
+.tip b { display: block; font-size: 14px; }
+.tip .p { color: var(--acc); font-family: "JetBrains Mono", monospace; }
+.tip .n { color: var(--mute); }
+.draft { color: var(--faint); font-size: 12.5px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

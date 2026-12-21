@@ -123,6 +123,16 @@
   color: var(--up-muted);
 }
 
+/* A round's name over its pages, where the takes came in rounds. */
+.ds-round {
+  margin: 28px 0 -8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--up-faint);
+}
+
 /* The pages of an exploration, each a take of its own: a picture over its name and a line about it. */
 .ds-pages {
   display: grid;

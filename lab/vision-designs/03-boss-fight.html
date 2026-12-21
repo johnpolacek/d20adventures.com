@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 Boss Fight · Vision</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  body { background: linear-gradient(180deg, #1a0f12 0%, var(--bg) 380px); }
+  main { max-width: 1180px; margin: 0 auto; padding: 34px 28px 80px; }
+  .boss { text-align: center; padding: 26px 0 34px; }
+  .boss .k { font: 500 12px "Cinzel", serif; letter-spacing: .3em; color: var(--mute); }
+  .boss h1 { margin: 8px 0 18px; font: 700 46px/1.05 "Cinzel Decorative", serif; color: #f3e7d3; text-shadow: 0 0 30px rgb(240 128 111 / .25); }
+  .hp { position: relative; height: 26px; max-width: 860px; margin: 0 auto; background: #0c0a0e; border: 2px solid #5a4636; border-radius: 4px; overflow: hidden; }
+  .hp .left { position: absolute; inset: 0 0 0 auto; background: linear-gradient(180deg, #a8463b, #6e2620); }
+  .hp .txt { position: absolute; inset: 0; display: grid; place-items: center; font: 500 13px "JetBrains Mono", monospace; color: #fff; text-shadow: 0 1px 2px #000; }
+  .boss .sub { color: var(--mute); margin-top: 12px; }
+  .boss .sub b { color: var(--acc); font-weight: 600; }
+  .phases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; max-width: 860px; margin: 14px auto 0; }
+  .phase { font-size: 12.5px; color: var(--mute); text-align: left; }
+  .phase .mini { height: 5px; background: #0c0a0e; border-radius: 2px; overflow: hidden; margin-top: 4px; }
+  .phase .mini i { display: block; height: 100%; margin-left: auto; background: #8a352d; }
+  .grid { display: grid; grid-template-columns: 1fr 340px; gap: 22px; margin-top: 18px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .panel h2 { margin: 0; padding: 14px 18px; border-bottom: 1px solid var(--line); font: 700 14px "Cinzel", serif; letter-spacing: .12em; text-transform: uppercase; display: flex; justify-content: space-between; }
+  .panel h2 span { font: 500 12px "Rethink Sans", sans-serif; letter-spacing: 0; text-transform: none; color: var(--mute); }
+  .foe { display: grid; grid-template-columns: 28px 1fr 150px 52px; gap: 12px; align-items: center; padding: 9px 18px; border-top: 1px solid var(--line); cursor: default; }
+  .foe:first-of-type { border-top: 0; }
+  .foe:hover { background: var(--panel2); }
+  .foe .ini { font: 500 12px "JetBrains Mono", monospace; color: var(--faint); }
+  .foe .g { color: var(--faint); font-size: 12px; }
+  .foe .bar { height: 8px; background: #0c0a0e; border-radius: 2px; overflow: hidden; display: flex; justify-content: flex-end; }
+  .foe .bar i { display: block; height: 100%; background: #8a352d; }
+  .foe .hpn { text-align: right; font: 500 12.5px "JetBrains Mono", monospace; color: var(--mute); }
+  .foe.down { opacity: .55; }
+  .foe.down .name { text-decoration: line-through; text-decoration-color: var(--acc); }
+  .log { padding: 6px 0; }
+  .log p { margin: 0; padding: 8px 18px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--mute); }
+  .log p:first-child { border-top: 0; }
+  .log b { color: var(--ink); font-weight: 600; }
+  .log .d { color: var(--acc); font-family: "JetBrains Mono", monospace; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { background: transparent; color: var(--mute); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  .tabs button.on { color: var(--ink); border-color: var(--acc); }
+</style>
+</head>
+<body>
+<main>
+  <section class="boss">
+    <div class="mark">D20 Adventures</div>
+    <div class="k" style="margin-top:14px">BOSS ENCOUNTER</div>
+    <h1>Baldur’s Gate 3</h1>
+    <div class="hp"><div class="left" id="hpbar"></div><div class="txt" id="hptxt"></div></div>
+    <div class="phases" id="phases"></div>
+    <div class="sub">Every feature we match lands a hit. <b id="dealt"></b> damage dealt so far.</div>
+  </section>
+  <div class="grid">
+    <section class="panel">
+      <h2>Initiative <span class="tabs"><button class="on" data-s="hp">Most HP left</button><button data-s="group">By phase</button></span></h2>
+      <div id="foes"></div>
+    </section>
+    <section class="panel">
+      <h2>Combat Log <span>Biggest hits</span></h2>
+      <div class="log" id="log"></div>
+    </section>
+  </div>
+  <p class="draft" style="margin-top:18px">Each feature has 100 HP. Progress is a first estimate.</p>
+</main>
+<script src="shared/features.js"></script>
+<script src="shared/tip.js"></script>
+<script>
+  const V = window.VISION;
+  const total = V.all.length * 100, dealt = V.all.reduce((a, f) => a + f.pct, 0), left = total - dealt;
+  document.getElementById("hpbar").style.width = (left / total * 100) + "%";
+  document.getElementById("hptxt").textContent = `${left.toLocaleString()} / ${total.toLocaleString()} HP`;
+  document.getElementById("dealt").textContent = dealt.toLocaleString();
+  document.getElementById("phases").innerHTML = V.groups.map(g => `<div class="phase">${g.name}<div class="mini"><i style="width:${100 - g.pct}%"></i></div></div>`).join("");
+  const render = mode => {
+    let list = V.all.slice();
+    if (mode === "hp") list.sort((a, b) => a.pct - b.pct);
+    document.getElementById("foes").innerHTML = list.map((f, i) => `
+      <div class="foe${f.pct >= 100 ? " down" : ""}" data-f="${f.name}">
+        <span class="ini">${String(20 - Math.floor(i / 2)).padStart(2, "0")}</span>
+        <span><span class="name">${f.name}</span> <span class="g">${f.groupName}</span></span>
+        <span class="bar"><i style="width:${100 - f.pct}%"></i></span>
+        <span class="hpn">${100 - f.pct} HP</span>
+      </div>`).join("");
+  };
+  render("hp");
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+    render(b.dataset.s);
+  });
+  document.getElementById("log").innerHTML = V.all.slice().sort((a, b) => b.pct - a.pct).slice(0, 9)
+    .map(f => `<p data-f="${f.name}"><b>${f.name}</b> hits for <span class="d">${f.pct}</span>. ${f.note}</p>`).join("");
+</script>
+</body>
+</html>

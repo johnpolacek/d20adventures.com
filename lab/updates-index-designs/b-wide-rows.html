@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>B. Wide Rows | Updates</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+  .head { padding: 64px 0 24px; }
+  .head h1 { font-size: 44px; font-weight: 600; letter-spacing: -0.02em; color: var(--up-strong); line-height: 1.1; }
+  .post { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 48px; align-items: center; padding: 44px 0; border-top: 1px solid var(--up-line); }
+  .post .cover { aspect-ratio: 3 / 2; }
+  .post h2 { font-size: 32px; line-height: 1.2; margin: 8px 0 14px; }
+  .post p { font-size: 18px; line-height: 1.6; margin-bottom: 18px; }
+  @media (max-width: 860px) {
+    .post { grid-template-columns: 1fr; gap: 20px; }
+    .post h2 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="head"><h1>Updates</h1></div>
+  <div id="list"></div>
+</main>
+<script src="shared.js"></script>
+<script>
+  window.render = () => {
+    document.getElementById("list").innerHTML = POSTS.map((p) => `
+      <a class="post" href="#">
+        <img class="cover" src="${p.image}" alt="" loading="lazy" />
+        <div>
+          <time>${p.date}</time>
+          <h2>${p.title}${sampleTag(p)}</h2>
+          <p>${p.description}</p>
+          <span class="more">Read On</span>
+        </div>
+      </a>`).join("")
+  }
+</script>
+</body>
+</html>

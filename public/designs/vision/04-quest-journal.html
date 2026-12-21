@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 Quest Journal · Vision</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  body { background: #2a2219; color: #2b2116; }
+  .book { max-width: 1180px; margin: 36px auto 80px; display: grid; grid-template-columns: 300px 1fr; background: #efe3c8; border-radius: 6px; box-shadow: 0 20px 60px rgb(0 0 0 / .5), inset 0 0 120px rgb(120 84 40 / .25); overflow: hidden; }
+  nav { padding: 32px 24px; border-right: 1px solid rgb(90 62 30 / .25); background: rgb(120 84 40 / .07); }
+  nav .mark { color: #8a5a1c; }
+  nav h1 { font: 700 26px/1.15 "Cinzel", serif; margin: 10px 0 6px; }
+  nav p { font: italic 16px/1.4 "EB Garamond", serif; color: #6b5536; margin: 0 0 26px; }
+  .act { display: block; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 6px; border: 0; border-radius: 6px; background: transparent; font: inherit; color: inherit; cursor: pointer; }
+  .act:hover { background: rgb(120 84 40 / .1); }
+  .act.on { background: #2b2116; color: #efe3c8; }
+  .act small { display: block; font: 500 11px "Cinzel", serif; letter-spacing: .16em; opacity: .65; }
+  .act b { font: 600 18px "EB Garamond", serif; }
+  .act .r { float: right; font: 500 13px "JetBrains Mono", monospace; opacity: .75; margin-top: 4px; }
+  .total { margin-top: 26px; padding-top: 18px; border-top: 1px solid rgb(90 62 30 / .25); }
+  .total .v { font: 700 44px/1 "Cinzel", serif; }
+  .total .k { font: italic 15px "EB Garamond", serif; color: #6b5536; }
+  .page { padding: 34px 42px; }
+  .page h2 { font: 700 30px "Cinzel", serif; margin: 0; }
+  .page .lede { font: italic 18px "EB Garamond", serif; color: #6b5536; margin: 4px 0 24px; }
+  .q { display: grid; grid-template-columns: 46px 1fr 130px; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px dashed rgb(90 62 30 / .35); cursor: default; }
+  .seal { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 700 11px "Cinzel", serif; color: #f6e9cf; }
+  .seal.done { background: radial-gradient(circle at 35% 35%, #b5483b, #7c2219); box-shadow: 0 2px 0 #5a160f; }
+  .seal.play { background: radial-gradient(circle at 35% 35%, #c59a45, #8a6420); box-shadow: 0 2px 0 #634610; }
+  .seal.way { border: 2px solid #8a6420; color: #8a6420; }
+  .seal.none { border: 2px dashed rgb(90 62 30 / .4); color: rgb(90 62 30 / .5); }
+  .q h3 { margin: 0; font: 600 20px/1.2 "EB Garamond", serif; }
+  .q p { margin: 2px 0 0; font: 16px/1.35 "EB Garamond", serif; color: #5b4730; }
+  .ink { height: 6px; background: rgb(90 62 30 / .15); border-radius: 3px; overflow: hidden; }
+  .ink i { display: block; height: 100%; background: #2b2116; border-radius: 3px; }
+  .q .st { font: 500 11px "Cinzel", serif; letter-spacing: .12em; text-transform: uppercase; color: #6b5536; margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .q .st span { font-family: "JetBrains Mono", monospace; letter-spacing: 0; }
+  .key { display: flex; gap: 18px; margin-top: 26px; font: 15px "EB Garamond", serif; color: #6b5536; align-items: center; flex-wrap: wrap; }
+  .key .seal { width: 20px; height: 20px; display: inline-grid; vertical-align: middle; margin-right: 6px; }
+  .draft { color: #8a7656; }
+</style>
+</head>
+<body>
+<div class="book">
+  <nav>
+    <div class="mark">D20 Adventures</div>
+    <h1>Baldur’s Gate 3 as a Platform</h1>
+    <p>A quest journal. Each act is one part of the game.</p>
+    <div id="acts"></div>
+    <div class="total"><div class="v" id="overall"></div><div class="k">of the journey, all acts</div></div>
+  </nav>
+  <section class="page" id="page"></section>
+</div>
+<script src="shared/features.js"></script>
+<script src="shared/tip.js"></script>
+<script>
+  const V = window.VISION;
+  const roman = ["I", "II", "III", "IV", "V", "VI"];
+  const seal = p => p >= 100 ? ["done", "✓"] : p >= 60 ? ["play", "P"] : p > 0 ? ["way", Math.round(p)] : ["none", ""];
+  document.getElementById("overall").textContent = V.overall + "%";
+  const show = i => {
+    const g = V.groups[i];
+    document.querySelectorAll(".act").forEach((a, j) => a.classList.toggle("on", i === j));
+    const qs = g.features.slice().sort((a, b) => b.pct - a.pct);
+    document.getElementById("page").innerHTML = `
+      <h2>Act ${roman[i]}: ${g.name}</h2>
+      <div class="lede">${g.blurb}. ${qs.filter(f => f.pct >= 60).length} of ${qs.length} quests playable.</div>
+      ${qs.map(f => { const [c, t] = seal(f.pct); return `
+        <div class="q" data-f="${f.name}">
+          <span class="seal ${c}">${t}</span>
+          <div><h3>${f.name}</h3><p>${f.note}</p></div>
+          <div><div class="st">${V.status(f.pct)} <span>${f.pct}%</span></div><div class="ink"><i style="width:${f.pct}%"></i></div></div>
+        </div>`; }).join("")}
+      <div class="key"><span><span class="seal done"></span>Done</span><span><span class="seal play"></span>Playable</span><span><span class="seal way"></span>Underway</span><span><span class="seal none"></span>Not started</span><span class="draft">Progress is a first estimate.</span></div>`;
+  };
+  document.getElementById("acts").innerHTML = V.groups.map((g, i) =>
+    `<button class="act" data-i="${i}"><small>ACT ${roman[i]}</small><b>${g.name}</b><span class="r">${g.pct}%</span></button>`).join("");
+  document.querySelectorAll(".act").forEach(b => b.onclick = () => show(+b.dataset.i));
+  show(0);
+</script>
+</body>
+</html>

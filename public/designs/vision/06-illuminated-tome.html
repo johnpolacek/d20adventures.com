@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 Illuminated Tome · Vision</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  :root { --paper: #efe2c4; --ink: #2b2116; --ink2: #5b4730; --gold: #a8761f; --red: #8c2a1e; }
+  body { min-height: 100vh; background: radial-gradient(ellipse at 50% 30%, #4a3520 0%, #1d140c 55%, #0d0906 100%); color: var(--ink); padding: 40px 20px 80px; }
+  .ribbons { display: flex; gap: 10px; justify-content: center; margin-bottom: -6px; position: relative; z-index: 2; }
+  .ribbon { position: relative; border: 0; cursor: pointer; padding: 10px 16px 16px; font: 700 12px "Cinzel", serif; letter-spacing: .14em; color: #f6e9cf; background: #5d2a1f; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); transform: translateY(8px); transition: transform .15s; }
+  .ribbon:hover { transform: translateY(4px); }
+  .ribbon.on { background: var(--red); transform: translateY(0); }
+  .ribbon small { display: block; font: 500 11px "JetBrains Mono", monospace; letter-spacing: 0; opacity: .8; }
+  .book { position: relative; max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; border-radius: 6px 6px 10px 10px; box-shadow: 0 30px 80px rgb(0 0 0 / .7), 0 0 0 10px #3a2414, 0 0 0 12px #241509; }
+  .page { position: relative; padding: 54px 56px 48px; background: var(--paper); min-height: 820px; }
+  .page.l { background: linear-gradient(90deg, #e9dab9 0%, var(--paper) 12%, var(--paper) 88%, #d9c59c 100%); border-radius: 4px 0 0 8px; }
+  .page.r { background: linear-gradient(90deg, #d4bf94 0%, var(--paper) 10%, var(--paper) 92%, #e6d6b2 100%); border-radius: 0 4px 8px 0; }
+  .page::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 90px rgb(110 74 30 / .28); border-radius: inherit; }
+  .border { position: absolute; inset: 18px; border: 1.5px solid rgb(90 62 30 / .45); outline: 1px solid rgb(90 62 30 / .25); outline-offset: 4px; pointer-events: none; }
+  .corner { position: absolute; width: 60px; color: var(--gold); }
+  .corner.tl { top: 8px; left: 8px; } .corner.tr { top: 8px; right: 8px; transform: scaleX(-1); }
+  .corner.bl { bottom: 8px; left: 8px; transform: scaleY(-1); } .corner.br { bottom: 8px; right: 8px; transform: scale(-1); }
+  .k { font: 500 12px "Cinzel", serif; letter-spacing: .3em; color: var(--ink2); text-align: center; }
+  h1 { font: 700 40px/1.08 "Cinzel Decorative", serif; text-align: center; margin: 8px 0 4px; color: var(--ink); }
+  .plate { display: grid; place-items: center; margin: 18px auto 8px; color: var(--ink); }
+  .divider { display: block; margin: 6px auto; color: var(--gold); }
+  .intro { font: 19px/1.5 "EB Garamond", serif; color: var(--ink2); margin: 6px 0 0; }
+  .intro::first-letter { float: left; font: 700 76px/.8 "Cinzel Decorative", serif; color: var(--red); padding: 8px 10px 0 0; text-shadow: 2px 2px 0 rgb(168 118 31 / .45); }
+  .act-meta { display: flex; justify-content: center; gap: 34px; margin-top: 22px; text-align: center; font: italic 16px "EB Garamond", serif; color: var(--ink2); }
+  .act-meta b { display: block; font: 700 32px "Cinzel", serif; font-style: normal; color: var(--ink); }
+  .q { display: grid; grid-template-columns: 50px 1fr 150px; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px dashed rgb(90 62 30 / .35); cursor: default; }
+  .q:hover h3 { color: var(--red); }
+  .q h3 { margin: 0; font: 600 21px/1.15 "EB Garamond", serif; transition: color .12s; }
+  .q p { margin: 2px 0 0; font: 16px/1.35 "EB Garamond", serif; color: var(--ink2); }
+  .q .st { display: flex; justify-content: space-between; font: 500 11px "Cinzel", serif; letter-spacing: .12em; text-transform: uppercase; color: var(--ink2); }
+  .q .st span { font-family: "JetBrains Mono", monospace; letter-spacing: 0; }
+  .seal { position: relative; width: 44px; height: 44px; display: grid; place-items: center; }
+  .seal svg { position: absolute; inset: 0; }
+  .seal .wax { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 12px "Cinzel", serif; color: #f6e9cf; background: radial-gradient(circle at 35% 30%, #c0503f, #7c2219 70%); box-shadow: 0 2px 0 #4e130c, inset 0 -3px 6px rgb(0 0 0 / .25); }
+  .seal .wax.gold { background: radial-gradient(circle at 35% 30%, #d6ab55, #8a6420 70%); box-shadow: 0 2px 0 #5a400f, inset 0 -3px 6px rgb(0 0 0 / .2); }
+  .seal .num { font: 600 13px "EB Garamond", serif; color: var(--ink2); }
+  .r h2 { font: 700 26px "Cinzel", serif; margin: 0 0 4px; text-align: center; }
+  .r .sub { text-align: center; font: italic 17px "EB Garamond", serif; color: var(--ink2); margin-bottom: 14px; }
+  .margin { position: absolute; color: rgb(43 33 22 / .5); }
+  .next { margin: 28px auto 0; max-width: 360px; }
+  .next p { display: flex; justify-content: space-between; margin: 8px 0 0; padding-bottom: 6px; border-bottom: 1px dotted rgb(90 62 30 / .45); font: 18px "EB Garamond", serif; cursor: default; }
+  .next p span { font: 500 13px "JetBrains Mono", monospace; color: var(--ink2); }
+  .key { display: flex; gap: 16px; justify-content: center; margin-top: 18px; font: 14px "EB Garamond", serif; color: var(--ink2); flex-wrap: wrap; }
+  .foot { text-align: center; margin-top: 18px; font: italic 15px "EB Garamond", serif; color: #b79e78; }
+  .foot b { font: 700 22px "Cinzel", serif; color: #f2c46d; font-style: normal; }
+  .tip { color: #eeebf3; }
+</style>
+</head>
+<body>
+<nav class="ribbons" id="ribbons"></nav>
+<div class="book">
+  <section class="page l" id="left"></section>
+  <section class="page r" id="right"></section>
+</div>
+<div class="foot">The whole tale: <b id="overall"></b> written. Progress is a first estimate.</div>
+<script src="shared/features.js"></script>
+<script src="shared/ink.js"></script>
+<script src="shared/tip.js"></script>
+<script>
+  const V = window.VISION, roman = ["I", "II", "III", "IV", "V"];
+  const corner = `<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6" filter="url(#ink)"><path d="M4 56 L4 4 L56 4 M10 50 L10 10 L50 10 M4 4 Q22 22 30 10 Q24 30 4 30 M18 18 m-4 0 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0"/></svg>`;
+  const frame = `<div class="border"></div>${["tl", "tr", "bl", "br"].map(c => `<div class="corner ${c}">${corner}</div>`).join("")}`;
+  const intros = {
+    rules: "Every blow and every spell must answer to the dice. The rules of the Fifth Edition are the bedrock of this tale, and the engine keeps them without fail.",
+    story: "A tale worth telling bends to the choices of those who live it. Here the heroes speak in their own words, and the world answers.",
+    world: "Stone and timber, river and torchlight. The realm must be raised in three dimensions, and its people must walk and fight upon it.",
+    party: "No adventurer should walk alone. Friends gather at one table, though their paths may begin far apart.",
+    platform: "What the great game never offered: the forge itself. Free, open, and yours to write upon."
+  };
+  const seal = f => f.pct >= 60
+    ? `<div class="seal"><div class="wax${f.pct < 100 ? " gold" : ""}">${f.pct >= 100 ? "✓" : "P"}</div></div>`
+    : `<div class="seal" style="color:var(--gold)">${INK.ring(f.pct)}<span class="num">${f.pct}</span></div>`;
+  const show = i => {
+    const g = V.groups[i];
+    document.querySelectorAll(".ribbon").forEach((r, j) => r.classList.toggle("on", i === j));
+    const playable = g.features.filter(f => f.pct >= 60).length;
+    document.getElementById("left").innerHTML = `${frame}
+      <div class="k">BOOK ${roman[i]}</div>
+      <h1>${g.name}</h1>
+      <div class="k" style="letter-spacing:.12em">${g.blurb}</div>
+      <div class="plate">${INK.draw(INK.forGroup[g.id], { size: 250 })}</div>
+      ${INK.draw("flourish", { size: 160, cls: "divider" }).replace('height="160"', 'height="40"').replace('viewBox="0 0 200 200"', 'viewBox="0 60 200 80"')}
+      <p class="intro">${intros[g.id]}</p>
+      <div class="act-meta"><div><b>${g.pct}%</b>written</div><div><b>${playable} of ${g.features.length}</b>quests playable</div></div>
+      <div class="next"><div class="k">NEXT ON THE ROAD</div>
+        ${g.features.filter(f => f.pct < 60).sort((a, b) => b.pct - a.pct).slice(0, 3).map(f => `<p data-f="${f.name}">${f.name}<span>${f.pct}%</span></p>`).join("") || "<p>Every quest in this book is playable.</p>"}
+      </div>
+      <div class="margin" style="left:40px;bottom:30px;opacity:.55">${INK.draw("dragon", { size: 130 })}</div>`;
+    const qs = g.features.slice().sort((a, b) => b.pct - a.pct);
+    document.getElementById("right").innerHTML = `${frame}
+      <h2>The Quests</h2>
+      <div class="sub">Last inked ${V.updated}</div>
+      ${qs.map(f => `<div class="q" data-f="${f.name}">${seal(f)}<div><h3>${f.name}</h3><p>${f.note}</p></div>
+        <div><div class="st">${V.status(f.pct)} <span>${f.pct}%</span></div><div style="color:var(--ink)">${INK.bar(f.pct)}</div></div></div>`).join("")}
+      <div class="key"><span>Red seal: done</span><span>Gold seal: playable</span><span>Ring: underway</span></div>
+      <div class="margin" style="right:34px;bottom:28px">${INK.draw("sword", { size: 70 })}</div>`;
+  };
+  document.getElementById("ribbons").innerHTML = V.groups.map((g, i) => `<button class="ribbon" data-i="${i}">${roman[i]}. ${g.name}<small>${g.pct}%</small></button>`).join("");
+  document.querySelectorAll(".ribbon").forEach(b => b.onclick = () => show(+b.dataset.i));
+  document.getElementById("overall").textContent = V.overall + "%";
+  document.addEventListener("DOMContentLoaded", () => show(0));
+</script>
+</body>
+</html>

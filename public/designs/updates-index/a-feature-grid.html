@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>A. Feature + Grid | Updates</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+  .head { padding: 64px 0 36px; display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--up-line); }
+  .head h1 { font-size: 48px; font-weight: 600; letter-spacing: -0.02em; color: var(--up-strong); line-height: 1.1; }
+  .head a { font: 500 14px var(--up-ui); color: var(--up-muted); }
+
+  .lead { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 48px; align-items: center; padding: 48px 0 56px; border-bottom: 1px solid var(--up-line); }
+  .lead .cover { aspect-ratio: 16 / 10; }
+  .lead h2 { font-size: 40px; line-height: 1.15; margin: 10px 0 16px; }
+  .lead p { font-size: 19px; line-height: 1.6; margin-bottom: 20px; }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 48px; padding-top: 48px; }
+  .grid .cover { aspect-ratio: 16 / 9; margin-bottom: 20px; }
+  .grid h3 { font-size: 26px; line-height: 1.25; margin: 6px 0 10px; }
+  .grid p { font-size: 17px; line-height: 1.6; margin-bottom: 12px; }
+
+  @media (max-width: 900px) {
+    .lead { grid-template-columns: 1fr; gap: 24px; }
+    .lead h2 { font-size: 32px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="head"><h1>Updates</h1><a href="#">RSS</a></div>
+  <div id="list"></div>
+</main>
+<script src="shared.js"></script>
+<script>
+  window.render = () => {
+    const [first, ...rest] = POSTS
+    document.getElementById("list").innerHTML = `
+      <a class="post lead" href="#">
+        <img class="cover" src="${first.image}" alt="" />
+        <div>
+          <span class="label">Latest</span>
+          <h2>${first.title}${sampleTag(first)}</h2>
+          <p>${first.description}</p>
+          <div class="meta">${first.date} · ${first.minutes} Min Read</div>
+        </div>
+      </a>
+      <div class="grid">${rest.map((p) => `
+        <a class="post" href="#">
+          <img class="cover" src="${p.image}" alt="" loading="lazy" />
+          <time>${p.date}</time>
+          <h3>${p.title}${sampleTag(p)}</h3>
+          <p>${p.description}</p>
+          <span class="more">Read On</span>
+        </a>`).join("")}
+      </div>`
+  }
+</script>
+</body>
+</html>

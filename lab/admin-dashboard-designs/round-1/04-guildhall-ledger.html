@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 Guildhall Ledger</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#efe4cc; --paper2:#e6d8b9; --ink:#2b2118; --mute:#6f5c46; --rule:#c9b48d; --rubric:#9b2d20; --green:#3f6b3a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#2a2520 radial-gradient(ellipse at center, #3a332b, #1d1915); color:var(--ink); font:17px/1.5 'EB Garamond', serif; padding:48px 24px; }
+  .book { max-width:1180px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; background:var(--paper); box-shadow:0 30px 80px rgb(0 0 0/.55), inset 0 0 120px rgb(120 90 40/.25); border-radius:4px; position:relative; }
+  .book::after { content:""; position:absolute; left:50%; top:0; bottom:0; width:40px; transform:translateX(-50%); background:linear-gradient(90deg, transparent, rgb(90 60 20/.18), transparent); pointer-events:none; }
+  .leaf { padding:48px 56px 56px; }
+  .leaf + .leaf { border-left:1px solid var(--rule); }
+  h1 { font:700 40px/1 'Cormorant Garamond', serif; margin:0 0 4px; }
+  .sub { font-style:italic; color:var(--mute); margin-bottom:32px; }
+  h2 { font:700 22px 'Cormorant Garamond', serif; margin:32px 0 8px; color:var(--rubric); display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid var(--rule); padding-bottom:4px; }
+  h2 a { font:italic 15px 'EB Garamond'; color:var(--mute); text-decoration:none; }
+  h2 a:hover { color:var(--rubric); }
+  .drop::first-letter { float:left; font:700 64px/.8 'Cormorant Garamond'; color:var(--rubric); margin:6px 8px 0 0; }
+  table { width:100%; border-collapse:collapse; font-size:16px; }
+  td { padding:5px 0; border-bottom:1px dotted var(--rule); }
+  td.n { text-align:right; font-variant-numeric:oldstyle-nums tabular-nums; }
+  td.m { color:var(--mute); font-style:italic; }
+  .tally { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; margin:16px 0 0; }
+  .tally b { display:block; font:700 42px/1 'Cormorant Garamond'; font-variant-numeric:oldstyle-nums; }
+  .tally span { font-style:italic; color:var(--mute); font-size:15px; }
+  .purse { display:flex; gap:22px; align-items:center; margin-top:10px; }
+  .coins { display:flex; gap:4px; flex-wrap:wrap; width:220px; }
+  .coins i { width:16px; height:16px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #f3d27a, #b8862c); box-shadow:inset 0 -1px 0 rgb(0 0 0/.25); }
+  .coins i.spent { background:none; border:1px dashed var(--rule); box-shadow:none; }
+  .seal { width:84px; height:84px; border-radius:50%; background:radial-gradient(circle at 40% 35%, #c24434, #7c1d14); display:grid; place-items:center; color:#f3d6c8; font:700 13px/1.1 'Cormorant Garamond'; text-align:center; box-shadow:0 3px 8px rgb(0 0 0/.3); transform:rotate(-8deg); flex:none; }
+  .note { font-style:italic; padding:10px 0 10px 16px; border-left:2px solid var(--rubric); margin:12px 0; }
+  .note small { display:block; font-style:normal; color:var(--mute); font-size:14px; margin-top:4px; }
+  .errata { list-style:none; padding:0; margin:0; }
+  .errata li { padding:6px 0 6px 24px; position:relative; border-bottom:1px dotted var(--rule); }
+  .errata li::before { content:"✠"; position:absolute; left:0; color:var(--rubric); }
+  .index { columns:2; margin-top:12px; }
+  .index a { display:block; color:var(--ink); text-decoration:none; padding:3px 0; }
+  .index a:hover { color:var(--rubric); }
+  .index a span { color:var(--mute); font-style:italic; float:right; }
+  .folio { text-align:center; color:var(--mute); font-style:italic; margin-top:36px; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="book">
+  <div class="leaf">
+    <h1>The Guildhall Ledger</h1>
+    <div class="sub">Being an account of the realm of Myr, the 22nd of November</div>
+    <p class="drop">Seven parties set out since yesterday’s bell, and three returned with tales to tell. Two new souls signed the guild roll. The owlbear of Kordavos remains the most fought beast in the land.</p>
+
+    <div class="tally"><div><b>31</b><span>quests this week</span></div><div><b>12</b><span>returned</span></div><div><b>148</b><span>on the roll</span></div></div>
+
+    <h2>Quests afield <a href="#">the full register</a></h2>
+    <table>
+      <tr><td>Aelar &amp; Lyra</td><td class="m">at the Owlbear Den</td><td class="n">turn 42</td></tr>
+      <tr><td>Thalbern’s company</td><td class="m">Dockside Ambush</td><td class="n">turn 18</td></tr>
+      <tr><td>Wollandora, alone</td><td class="m">before the Crypt Door</td><td class="n">turn 27</td></tr>
+      <tr><td>Silas &amp; Reinhard</td><td class="m">at the Bridge Toll</td><td class="n">turn 9</td></tr>
+    </table>
+
+    <h2>The guild purse <a href="#">set the limit</a></h2>
+    <div class="purse">
+      <div class="coins" id="coins"></div>
+      <div><b style="font:700 30px 'Cormorant Garamond'">38¢</b> <span style="color:var(--mute);font-style:italic">of a dollar spent</span><br><span style="font-size:15px;color:var(--mute)">214 calls upon the oracle</span></div>
+    </div>
+    <div class="folio">i</div>
+  </div>
+
+  <div class="leaf">
+    <h2 style="margin-top:0">Errata requiring the scribe <a href="#">the plans</a></h2>
+    <ul class="errata">
+      <li><b>Covert Cargo</b>, Dockside Ambush names a staging not yet drawn.</li>
+      <li><b>Covert Cargo</b>, a second error in the same encounter.</li>
+      <li><b>The Midnight Summons</b>, the Knock spell is not heeded at the crypt door.</li>
+    </ul>
+
+    <h2>Words from the road <a href="#">all letters</a></h2>
+    <div class="note">“The owlbear fight felt like a real table.”<small>★★★★★ · Welcome to Kordavos · three hours past</small></div>
+    <div class="note">“Got stuck in the crypt. The door check kept failing.”<small>★★ · The Midnight Summons · nine hours past</small></div>
+
+    <h2>Heralds to be sent <a href="#">the queue</a></h2>
+    <table>
+      <tr><td>Monday</td><td class="m">X thread, the 3D figures</td><td class="n" style="color:var(--rubric)">unwritten</td></tr>
+      <tr><td>Tuesday</td><td class="m">Bluesky, the 3D figures</td><td class="n" style="color:var(--green)">sealed</td></tr>
+      <tr><td>Wednesday</td><td class="m">Update, hosting from home</td><td class="n">drafted</td></tr>
+    </table>
+
+    <div class="purse" style="margin-top:28px">
+      <div class="seal">ALL<br>WELL<br>✦</div>
+      <div style="font-style:italic;color:var(--mute)">The oracle answers in 3.4 seconds. Two hearths host games from afar.</div>
+    </div>
+
+    <h2>Index</h2>
+    <div class="index">
+      <a href="#">Adventure Plans <span>4</span></a><a href="#">Games <span>31</span></a><a href="#">Players <span>148</span></a><a href="#">Feedback <span>62</span></a><a href="#">Content Queue <span>9</span></a><a href="#">Hosting <span>2</span></a>
+    </div>
+    <div class="folio">ii</div>
+  </div>
+</div>
+<script>
+  document.getElementById('coins').innerHTML = Array.from({length:20}, (_, i) => `<i class="${i < 8 ? '' : 'spent'}"></i>`).join('')
+</script>
+</body>
+</html>

@@ -3,8 +3,11 @@
 // files. `pnpm designs:check` (part of typecheck) fails when a folder has no entry here, or an entry names a file that
 // is not there. This file imports nothing, so the script can read it.
 
-/** One standalone HTML page of an exploration. `thumb` is a picture of it, 800 by 500, beside it in the folder. */
-export type DesignPage = { file: string; name: string; note?: string; thumb?: string }
+/**
+ * One standalone HTML page of an exploration. `thumb` is a picture of it, 800 by 500, in the folder. `round` is the
+ * heading over this page and the ones after it, where the takes came in rounds.
+ */
+export type DesignPage = { file: string; name: string; note?: string; thumb?: string; round?: string }
 
 export type Exploration = {
   /** lab/<slug>-designs, served at /designs/<slug>/. */
@@ -21,6 +24,8 @@ export type Exploration = {
   shipped?: string
   /** Which take was chosen and is not built yet. */
   picked?: string
+  /** What became of it when no take was kept. */
+  dropped?: string
   /** The page that lays the takes side by side. Its picture is preview.jpg in the folder. */
   overview: string
   /** Every other page, each a take of its own. */
@@ -30,6 +35,18 @@ export type Exploration = {
 }
 
 export const EXPLORATIONS: Exploration[] = [
+  {
+    slug: "tactics-lens",
+    title: "The Tactics Lens",
+    date: "2026-12-20",
+    count: 3,
+    unit: "Designs",
+    problem:
+      "In a fight a player asks: am I close enough to hit him, is he still marked, and which man does the story mean? Three places to put the answers, each on the real stage across five moments of one fight.",
+    shipped: "The Tactics Lens, the same day. The write-up had leaned toward a blend.",
+    overview: "index.html",
+    options: ["The Dock Ledger", "Stage Marks", "The Tactics Lens"],
+  },
   {
     slug: "decision-screen",
     title: "The Decision Screen",
@@ -41,6 +58,18 @@ export const EXPLORATIONS: Exploration[] = [
     picked: "The Bottom Dock, by the write-up. It is not in the game yet.",
     overview: "index.html",
     options: ["The Card, Grown", "The Bottom Dock", "Two Rails"],
+  },
+  {
+    slug: "narrator-opt-in",
+    title: "Narrator Opt-In",
+    date: "2026-12-16",
+    count: 4,
+    unit: "Options",
+    problem:
+      "On the web the narrator’s voice is a 330 MB download, so a solo player has to be asked. Four places to ask, then the download, failure and no-WebGPU states they all share.",
+    shipped: "An Offer on the Loading Screen, with the speaker control from the first option.",
+    overview: "index.html",
+    options: ["A Speaker Control in the Story Panel", "A One-Time Invite Card", "A Tour Stop With a Button", "An Offer on the Loading Screen"],
   },
   {
     slug: "natural-20",
@@ -88,6 +117,39 @@ export const EXPLORATIONS: Exploration[] = [
     options: ["Illuminated Frame", "Two-Column War Table", "Stage Banner", "Brass & Hearth Ledger", "Seat Grid Tabletop", "Quiet Obsidian", "Tavern Session Sheet"],
   },
   {
+    slug: "area-mark",
+    title: "Area Marks for Spells",
+    date: "2026-11-24",
+    count: 8,
+    unit: "Marks",
+    problem:
+      "How to paint a spell’s area on the ground before it lands, so the table sees who it catches. Eight marks, each a live 3D stage on one clock, on Fireball’s sphere, a cone, a line and a cube.",
+    dropped: "All eight, the same day. The stage keeps no area marks.",
+    overview: "index.html",
+    options: ["Ring", "Sweep", "Hatched", "Rune Circle", "Heat", "Grid Squares", "Caught Only", "Volume"],
+  },
+  {
+    slug: "vision",
+    title: "Vision Page",
+    date: "2026-11-24",
+    count: 8,
+    unit: "Pages",
+    problem:
+      "A page that tracks every feature players love in Baldur’s Gate 3 and how near the game is to each. Eight ways to draw progress, from a character sheet to a campaign map. The numbers were a first guess.",
+    shipped: "Quest Journal was the pick. The live page was then rebuilt on Ledger, with themes in place of acts.",
+    overview: "index.html",
+    pages: [
+      { file: "01-character-sheet.html", name: "Character Sheet", note: "Each group is an ability score.", thumb: "thumbs/01-character-sheet.jpg" },
+      { file: "02-skill-tree.html", name: "Skill Tree", note: "A node lights once a feature plays.", thumb: "thumbs/02-skill-tree.jpg" },
+      { file: "03-boss-fight.html", name: "Boss Fight", note: "Every feature matched lands a hit.", thumb: "thumbs/03-boss-fight.jpg" },
+      { file: "04-quest-journal.html", name: "Quest Journal", note: "The one that was picked.", thumb: "thumbs/04-quest-journal.jpg" },
+      { file: "05-feature-grid.html", name: "Feature Grid", note: "One tile a feature.", thumb: "thumbs/05-feature-grid.jpg" },
+      { file: "06-illuminated-tome.html", name: "Illuminated Tome", note: "An open book, one tab a chapter.", thumb: "thumbs/06-illuminated-tome.jpg" },
+      { file: "07-campaign-map.html", name: "Campaign Map", note: "A road of landmarks, drawn in ink.", thumb: "thumbs/07-campaign-map.jpg" },
+      { file: "08-saga-scroll.html", name: "Saga Scroll", note: "Five books down one long scroll.", thumb: "thumbs/08-saga-scroll.jpg" },
+    ],
+  },
+  {
     slug: "favicon",
     title: "Favicon",
     date: "2026-11-23",
@@ -129,15 +191,42 @@ export const EXPLORATIONS: Exploration[] = [
     slug: "admin-dashboard",
     title: "Admin Dashboard",
     date: "2026-11-22",
-    count: 3,
+    count: 13,
     unit: "Takes",
-    problem: "What the admin page opens on: stats, recent games, feedback, plans and the content queue. Three takes with real dashboard density and sample data.",
-    shipped: "Sidebar. Every admin page has the section sidebar now.",
+    problem:
+      "What the admin page opens on: stats, recent games, feedback, plans and the content queue. Thirteen takes in one day: six with a strong idea each, four with almost nothing, then three with real dashboard density.",
+    shipped: "Sidebar, from the third round. Every admin page has the section sidebar now.",
     overview: "index.html",
     pages: [
-      { file: "01-sidebar.html", name: "Sidebar", note: "Sidebar nav with counts and flags.", thumb: "thumbs/01-sidebar.jpg" },
+      { file: "round-1/01-morning-brief.html", name: "Morning Brief", note: "One column you read.", thumb: "thumbs/round-1-01-morning-brief.jpg", round: "Round 1: Six Ideas" },
+      { file: "round-1/02-mission-control.html", name: "Mission Control", note: "A dense live grid.", thumb: "thumbs/round-1-02-mission-control.jpg" },
+      { file: "round-1/03-triage-inbox.html", name: "Triage Inbox", note: "Every problem is an item to clear.", thumb: "thumbs/round-1-03-triage-inbox.jpg" },
+      { file: "round-1/04-guildhall-ledger.html", name: "Guildhall Ledger", note: "An account book of the realm.", thumb: "thumbs/round-1-04-guildhall-ledger.jpg" },
+      { file: "round-1/05-console.html", name: "Console", note: "Terminal output and a command line.", thumb: "thumbs/round-1-05-console.jpg" },
+      { file: "round-1/06-player-journey.html", name: "Player Journey", note: "Funnel, drop-off and cohorts.", thumb: "thumbs/round-1-06-player-journey.jpg" },
+      { file: "round-2/01-list.html", name: "List", note: "Six rows, one number each.", thumb: "thumbs/round-2-01-list.jpg", round: "Round 2: Minimal" },
+      { file: "round-2/02-sentence.html", name: "Sentence", note: "One sentence of linked numbers.", thumb: "thumbs/round-2-02-sentence.jpg" },
+      { file: "round-2/03-numbers.html", name: "Numbers", note: "Six big numbers in a grid.", thumb: "thumbs/round-2-03-numbers.jpg" },
+      { file: "round-2/04-quiet.html", name: "Quiet", note: "Only what needs you.", thumb: "thumbs/round-2-04-quiet.jpg" },
+      { file: "01-sidebar.html", name: "Sidebar", note: "Sidebar nav with counts and flags.", thumb: "thumbs/01-sidebar.jpg", round: "Round 3: Real Dashboard Density" },
       { file: "02-section-cards.html", name: "Section Cards", note: "One card per sub page.", thumb: "thumbs/02-section-cards.jpg" },
       { file: "03-tabs-and-attention.html", name: "Tabs and Attention", note: "What needs you first.", thumb: "thumbs/03-tabs-and-attention.jpg" },
+    ],
+  },
+  {
+    slug: "updates-index",
+    title: "Updates Index",
+    date: "2026-11-21",
+    count: 4,
+    unit: "Layouts",
+    problem: "The list of posts had a small picture and a narrow column. Four layouts widen the page and grow the image, with two real posts and six sample ones.",
+    picked: "Wide Rows for the newest post, over a plain list from a second round that was not kept. The page has changed again since.",
+    overview: "index.html",
+    pages: [
+      { file: "a-feature-grid.html", name: "Feature + Grid", note: "A split feature over a card grid.", thumb: "thumbs/a-feature-grid.jpg" },
+      { file: "b-wide-rows.html", name: "Wide Rows", note: "The image takes half of each row.", thumb: "thumbs/b-wide-rows.jpg" },
+      { file: "c-big-stack.html", name: "Big Stack", note: "One post per screen.", thumb: "thumbs/c-big-stack.jpg" },
+      { file: "d-lead-and-list.html", name: "Lead + List", note: "A wide hero, a list and a rail.", thumb: "thumbs/d-lead-and-list.jpg" },
     ],
   },
   {
@@ -151,7 +240,7 @@ export const EXPLORATIONS: Exploration[] = [
     shipped: "Quiet Parchment, Refined. It became Ledger, the look of this page and every reading page.",
     overview: "index.html",
     pages: [
-      { file: "01-refined-current.html", name: "Refined Current", note: "The page as it was, fixed.", thumb: "thumbs/refined.jpg" },
+      { file: "01-refined-current.html", name: "Refined Current", note: "The page as it was, fixed.", thumb: "thumbs/refined.jpg", round: "Round 1: Eight Wide Takes" },
       { file: "02-illuminated-codex.html", name: "Illuminated Codex", note: "A parchment leaf with rubric red.", thumb: "thumbs/codex.jpg" },
       { file: "03-cinematic-longform.html", name: "Cinematic Longform", note: "Full-bleed cover and chapter numerals.", thumb: "thumbs/cinematic.jpg" },
       { file: "04-pipeline-blueprint.html", name: "Pipeline Blueprint", note: "A drafting-table schematic.", thumb: "thumbs/blueprint.jpg" },
@@ -159,7 +248,7 @@ export const EXPLORATIONS: Exploration[] = [
       { file: "06-sticky-stage.html", name: "Sticky Stage", note: "Media stays pinned as the text scrolls.", thumb: "thumbs/stage.jpg" },
       { file: "07-quiet-engineering.html", name: "Quiet Engineering", note: "Fantasy dressing off.", thumb: "thumbs/quiet.jpg" },
       { file: "08-adventurers-journal.html", name: "Adventurer’s Journal", note: "The game’s own journal.", thumb: "thumbs/journal.jpg" },
-      { file: "09-plain-codex.html", name: "Plain Codex", note: "One column, half the ornament.", thumb: "thumbs/plaincodex.jpg" },
+      { file: "09-plain-codex.html", name: "Plain Codex", note: "One column, half the ornament.", thumb: "thumbs/plaincodex.jpg", round: "Round 2: Readable Siblings" },
       { file: "10-night-codex.html", name: "Night Codex", note: "The manuscript on a warm dark leaf.", thumb: "thumbs/nightcodex.jpg" },
       { file: "11-printed-book.html", name: "Printed Book", note: "Smooth cream paper, one red.", thumb: "thumbs/book.jpg" },
       { file: "12-quiet-light.html", name: "Quiet Light", note: "Light first, serif headings.", thumb: "thumbs/quietlight.jpg" },
@@ -167,14 +256,14 @@ export const EXPLORATIONS: Exploration[] = [
       { file: "14-parchment-engineering.html", name: "Parchment Engineering", note: "Quiet structure on codex paper.", thumb: "thumbs/hybrid.jpg" },
       { file: "15-margin-notes.html", name: "Margin Notes", note: "Captions and costs in a right margin.", thumb: "thumbs/margin.jpg" },
       { file: "16-bare-essay.html", name: "Bare Essay", note: "One column and nothing beside it.", thumb: "thumbs/bare.jpg" },
-      { file: "17-warm-paper.html", name: "Warm Paper", note: "Parchment as colour only.", thumb: "thumbs/warmpaper.jpg" },
+      { file: "17-warm-paper.html", name: "Warm Paper", note: "Parchment as colour only.", thumb: "thumbs/warmpaper.jpg", round: "Round 3: Quiet Light With Parchment" },
       { file: "18-faint-grain.html", name: "Faint Grain", note: "Parchment as texture only.", thumb: "thumbs/grain.jpg" },
       { file: "19-parchment-header.html", name: "Parchment Header", note: "Parchment in the top bar only.", thumb: "thumbs/header.jpg" },
       { file: "20-parchment-slips.html", name: "Parchment Slips", note: "Parchment on the prompt cards only.", thumb: "thumbs/slips.jpg" },
       { file: "21-paper-sheet.html", name: "Paper Sheet", note: "The article on a pale sheet.", thumb: "thumbs/sheet.jpg" },
       { file: "22-quiet-parchment.html", name: "Quiet Parchment", note: "All of them at once, each kept small.", thumb: "thumbs/quietparchment.jpg" },
       { file: "23-quiet-parchment-refined.html", name: "Quiet Parchment, Refined", note: "The one that shipped.", thumb: "thumbs/refinedparchment.jpg" },
-      { file: "24-theme-switch-options.html", name: "Theme Switch Options", note: "Twelve switches and three logo tones.", thumb: "thumbs/themeswitch.jpg" },
+      { file: "24-theme-switch-options.html", name: "Theme Switch Options", note: "Twelve switches and three logo tones.", thumb: "thumbs/themeswitch.jpg", round: "Round 4: Theme Switch" },
     ],
   },
 ]

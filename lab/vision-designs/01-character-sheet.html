@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 Character Sheet · Vision</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  main { max-width: 1240px; margin: 0 auto; padding: 36px 28px 80px; }
+  .top { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; padding-bottom: 22px; border-bottom: 2px solid var(--line); }
+  .top h1 { margin: 6px 0 0; font: 700 38px/1.1 "Cinzel", serif; letter-spacing: .01em; }
+  .top .sub { color: var(--mute); margin-top: 6px; }
+  .lvl { text-align: right; }
+  .lvl .k { font: 500 12px "Cinzel", serif; letter-spacing: .14em; color: var(--mute); text-transform: uppercase; }
+  .lvl .v { font: 700 56px/1 "Cinzel", serif; color: var(--acc); }
+  .xp { margin-top: 18px; }
+  .xp .row { display: flex; justify-content: space-between; font-size: 13px; color: var(--mute); margin-bottom: 6px; }
+  .bar { height: 10px; background: var(--track); border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--acc-deep), var(--acc)); border-radius: 99px; }
+  .abilities { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin: 30px 0; }
+  .ab { position: relative; text-align: center; padding: 18px 10px 26px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px 14px 40px 40px; }
+  .ab.beyond { border-color: var(--acc-deep); }
+  .ab .k { font: 700 13px "Cinzel", serif; letter-spacing: .16em; text-transform: uppercase; }
+  .ab .b { color: var(--mute); font-size: 12.5px; }
+  .ab .score { font: 700 52px/1 "Cinzel", serif; margin: 12px 0 2px; }
+  .ab .of { color: var(--faint); font-size: 12px; }
+  .ab .mod { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); min-width: 56px; padding: 4px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 99px; font: 500 15px "JetBrains Mono", monospace; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; margin-top: 36px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .card h2 { margin: 0 0 10px; font: 700 15px "Cinzel", serif; letter-spacing: .1em; text-transform: uppercase; display: flex; justify-content: space-between; }
+  .card h2 span { color: var(--mute); font: 500 13px "JetBrains Mono", monospace; letter-spacing: 0; }
+  .skill { display: grid; grid-template-columns: 86px 1fr 44px; align-items: center; gap: 10px; padding: 7px 4px; border-top: 1px solid var(--line); cursor: default; }
+  .skill:hover { background: var(--panel2); }
+  .pips { display: flex; gap: 4px; }
+  .pips i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--faint); }
+  .pips i.on { background: var(--acc); border-color: var(--acc); }
+  .pips i.half { background: linear-gradient(90deg, var(--acc) 50%, transparent 50%); border-color: var(--acc); }
+  .skill .pct { text-align: right; color: var(--mute); font-size: 13px; }
+  .legend { display: flex; gap: 18px; color: var(--mute); font-size: 13px; margin-top: 28px; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <div class="mark">D20 Adventures</div>
+      <h1 id="title"></h1>
+      <div class="sub">Every Baldur’s Gate 3 feature as a skill. Each category is an ability score, out of 20.</div>
+    </div>
+    <div class="lvl"><div class="k">Level</div><div class="v" id="level"></div></div>
+  </div>
+  <div class="xp">
+    <div class="row"><span>Experience toward Level 20</span><span class="mono" id="xpv"></span></div>
+    <div class="bar"><i id="xpbar"></i></div>
+  </div>
+  <div class="abilities" id="abilities"></div>
+  <div class="cols" id="cols"></div>
+  <div class="legend">
+    <span class="pips"><i class="on"></i></span> 20% each
+    <span class="pips"><i class="half"></i></span> 10%
+    <span class="draft">Progress is a first estimate.</span>
+  </div>
+</main>
+<script src="shared/features.js"></script>
+<script src="shared/tip.js"></script>
+<script>
+  const V = window.VISION;
+  const score = p => Math.round(p / 5);
+  const mod = s => { const m = Math.floor((s - 10) / 2); return (m >= 0 ? "+" : "") + m; };
+  document.getElementById("title").textContent = V.title;
+  document.getElementById("level").textContent = Math.max(1, score(V.overall));
+  document.getElementById("xpv").textContent = V.overall + "%";
+  document.getElementById("xpbar").style.width = V.overall + "%";
+  document.getElementById("abilities").innerHTML = V.groups.map(g => {
+    const s = score(g.pct);
+    return `<div class="ab${g.beyond ? " beyond" : ""}"><div class="k">${g.name}</div><div class="b">${g.blurb}</div><div class="score">${s}</div><div class="of">${g.pct}%</div><div class="mod">${mod(s)}</div></div>`;
+  }).join("");
+  const pips = p => Array.from({ length: 5 }, (_, i) => {
+    const v = p - i * 20;
+    return `<i class="${v >= 20 ? "on" : v >= 10 ? "half" : ""}"></i>`;
+  }).join("");
+  document.getElementById("cols").innerHTML = V.groups.map(g => `
+    <section class="card"><h2>${g.name} <span>${g.pct}%</span></h2>
+      ${g.features.map(f => `<div class="skill" data-f="${f.name}"><span class="pips">${pips(f.pct)}</span><span>${f.name}</span><span class="pct mono">${f.pct}%</span></div>`).join("")}
+    </section>`).join("");
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 Console</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0d0f0c; --ink:#d6e3cf; --mute:#7f8f78; --faint:#46523f; --acc:#9fe870; --gold:#e8cf6a; --red:#ff7a66; --cyan:#7fd6d0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.6 'JetBrains Mono', monospace; }
+  main { max-width:1100px; margin:0 auto; padding:32px 28px 140px; }
+  .ps { color:var(--acc); } .m { color:var(--mute); } .f { color:var(--faint); } .g { color:var(--gold); } .r { color:var(--red); } .c { color:var(--cyan); }
+  pre { margin:0 0 22px; font:inherit; white-space:pre; overflow-x:auto; }
+  a { color:var(--cyan); text-decoration:none; } a:hover { text-decoration:underline; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:32px; }
+  .prompt { position:fixed; left:0; right:0; bottom:0; background:#121510; border-top:1px solid #222a1e; }
+  .prompt div { max-width:1100px; margin:0 auto; padding:14px 28px; display:flex; gap:10px; align-items:center; }
+  .prompt input { flex:1; background:none; border:0; outline:none; color:var(--ink); font:inherit; }
+  .caret { display:inline-block; width:8px; height:16px; background:var(--acc); animation:b 1s steps(1) infinite; vertical-align:-3px; }
+  @keyframes b { 50% { opacity:0 } }
+  .hints { color:var(--faint); font-size:12px; }
+  .hints b { color:var(--mute); font-weight:400; }
+  .menu { position:fixed; left:50%; bottom:58px; transform:translateX(-50%); width:min(560px, 92vw); background:#141812; border:1px solid #26301f; border-radius:8px; padding:6px; box-shadow:0 20px 50px rgb(0 0 0/.6); }
+  .menu div { padding:6px 10px; border-radius:5px; display:flex; justify-content:space-between; }
+  .menu div.on { background:#1f281a; }
+  .menu span { color:var(--faint); }
+</style>
+</head>
+<body>
+<main>
+<pre><span class="f">d20adventures admin · prod · sun nov 22 11:13 CT</span>
+
+<span class="ps">❯</span> status
+  games      <b>7</b> today   <b>31</b> week   <span class="g">3 live</span>
+  players    <b>148</b>       <span class="ps">+2</span> today  <span class="ps">+6</span> week
+  rating     <b>4.3</b> avg   <span class="r">▼0.2</span> vs last week
+  budget     <span class="ps">████████</span><span class="f">████████████</span>  $0.38 / $1.00  <span class="f">214 calls</span>
+  hosts      2 desktop hosts online
+  gm p50     3.4s   p95 9.8s</pre>
+
+<div class="cols">
+<pre><span class="ps">❯</span> attention
+  <span class="r">✗</span> covert-cargo        2 plan errors      <a href="#">plans</a>
+  <span class="r">✗</span> roll-requirement    4× no skill “pry”  <a href="#">logs</a>
+  <span class="g">!</span> content mon 23      x thread no draft  <a href="#">queue</a>
+  <span class="g">!</span> road-to-kordavos    3 plan warnings    <a href="#">plans</a>
+  <span class="c">·</span> feedback            3 unread           <a href="#">read</a></pre>
+
+<pre><span class="ps">❯</span> live
+  <span class="ps">●</span> m7x2  midnight-summons    wollandora      t27  <span class="r">idle 6m</span>
+  <span class="ps">●</span> k3a9  welcome-to-kordavos aelar,lyra      t42  idle 12s
+  <span class="ps">●</span> c1f0  covert-cargo        thalbern +2     t18  <span class="g">desktop</span>
+  <span class="ps">●</span> r8d4  road-to-kordavos    silas,reinhard  t9   <span class="g">desktop</span></pre>
+</div>
+
+<pre><span class="ps">❯</span> adventures
+  <span class="f">name                   plays  done   ★    plan     last played</span>
+  welcome-to-kordavos       96   44%  4.5   ok       12s ago
+  the-road-to-kordavos      21   38%  4.2   <span class="g">3 warn</span>   48s ago
+  the-midnight-summons      14   21%  3.6   ok       6m ago
+  covert-cargo               6   17%   –    <span class="r">2 err</span>    1m ago</pre>
+
+<pre><span class="ps">❯</span> turns --week
+  mon <span class="ps">▂▃▃▄▃▅▄</span>  tue <span class="ps">▃▄▄▅▄▅▅</span>  wed <span class="ps">▄▄▅▅▆▅▆</span>  thu <span class="ps">▄▅▆▆▅▆▇</span>  fri <span class="ps">▅▅▆▇▆▇▇</span>  sat <span class="ps">▆▇▇█▇▇█</span>  sun <span class="ps">▅▆▇</span><span class="f">····</span></pre>
+
+<pre><span class="ps">❯</span> tail
+  <span class="f">11:13</span> turn     k3a9 aelar attacks owlbear · 17 hits
+  <span class="f">11:12</span> job      paint scene · done 4.1s
+  <span class="f">11:10</span> signup   ref bsky.app
+  <span class="f">11:07</span> ending   r8d4 ★★★★
+  <span class="f">11:04</span> <span class="r">error</span>    roll-requirement no skill for “pry”
+  <span class="f">11:01</span> host     desktop host online</pre>
+</main>
+
+<div class="menu">
+  <div class="on">open plans covert-cargo <span>↵</span></div>
+  <div>open game m7x2 <span>g m7x2</span></div>
+  <div>set budget limit <span>budget 2</span></div>
+  <div>write next post prompt <span>queue next</span></div>
+</div>
+<div class="prompt"><div><span class="ps">❯</span><span>open co<span class="caret"></span></span><input aria-label="Command"><span class="hints"><b>⌘K</b> commands  <b>?</b> help</span></div></div>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 Saga Scroll · Vision</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  :root { --gold: #e3b866; --gold2: #b38a42; --cream: #efe2c4; --dim: #a8987c; --night: #16110d; }
+  body { background: radial-gradient(ellipse at 50% 0%, #2d2116 0%, var(--night) 60%); color: var(--cream); }
+  .hero { position: relative; text-align: center; padding: 60px 20px 40px; overflow: hidden; }
+  .hero .scene { position: relative; width: 560px; height: 330px; margin: 0 auto; color: var(--gold); }
+  .hero .scene .castle { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); }
+  .hero .scene .dragon { position: absolute; right: 10px; top: 0; transform: rotate(-8deg); }
+  .hero .k { font: 500 13px "Cinzel", serif; letter-spacing: .4em; color: var(--dim); margin-top: 18px; }
+  .hero h1 { margin: 8px 0 0; font: 700 64px/1.02 "Cinzel Decorative", serif; color: var(--cream); text-shadow: 0 0 40px rgb(227 184 102 / .25); }
+  .hero p { font: italic 21px/1.45 "EB Garamond", serif; color: var(--dim); max-width: 640px; margin: 16px auto 0; }
+  .meter { display: inline-flex; align-items: center; gap: 22px; margin-top: 30px; padding: 16px 28px; border: 1px solid rgb(227 184 102 / .35); color: var(--gold); }
+  .meter .v { font: 700 46px "Cinzel", serif; color: var(--cream); }
+  .meter .t { text-align: left; font: italic 17px "EB Garamond", serif; color: var(--dim); }
+  .toc { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 26px; }
+  .toc a { color: var(--dim); text-decoration: none; font: 700 12px "Cinzel", serif; letter-spacing: .14em; padding: 6px 12px; border: 1px solid rgb(227 184 102 / .2); }
+  .toc a:hover { color: var(--cream); border-color: var(--gold); }
+  .chapter { max-width: 1120px; margin: 0 auto; padding: 70px 30px; display: grid; grid-template-columns: 380px 1fr; gap: 56px; align-items: start; border-top: 1px solid rgb(227 184 102 / .14); }
+  .chapter:nth-of-type(even) { grid-template-columns: 1fr 380px; }
+  .chapter:nth-of-type(even) .plate { order: 2; }
+  .plate { position: sticky; top: 30px; text-align: center; padding: 26px; border: 1px solid rgb(227 184 102 / .3); outline: 1px solid rgb(227 184 102 / .15); outline-offset: 6px; color: var(--gold); background: radial-gradient(circle at 50% 40%, rgb(227 184 102 / .06), transparent 70%); }
+  .plate .num { font: 700 15px "Cinzel", serif; letter-spacing: .4em; color: var(--dim); }
+  .plate h2 { font: 700 40px "Cinzel", serif; margin: 6px 0 2px; color: var(--cream); }
+  .plate .blurb { font: italic 18px "EB Garamond", serif; color: var(--dim); }
+  .plate .stat { display: flex; justify-content: center; gap: 30px; margin-top: 12px; }
+  .plate .stat b { display: block; font: 700 30px "Cinzel", serif; color: var(--cream); }
+  .plate .stat span { font: italic 15px "EB Garamond", serif; color: var(--dim); }
+  .tale { font: 20px/1.55 "EB Garamond", serif; color: var(--cream); margin: 0 0 22px; }
+  .tale::first-letter { float: left; font: 700 84px/.8 "Cinzel Decorative", serif; color: var(--gold); padding: 8px 12px 0 0; }
+  .deeds { list-style: none; margin: 0; padding: 0; }
+  .deed { display: grid; grid-template-columns: 30px 1fr 170px; gap: 14px; align-items: center; padding: 13px 0; border-bottom: 1px solid rgb(227 184 102 / .12); cursor: default; }
+  .deed:hover h3 { color: var(--gold); }
+  .deed .box { color: var(--gold2); }
+  .deed h3 { margin: 0; font: 600 20px/1.2 "EB Garamond", serif; transition: color .12s; }
+  .deed p { margin: 2px 0 0; font: 16px/1.35 "EB Garamond", serif; color: var(--dim); }
+  .deed .pr { color: var(--gold); text-align: right; }
+  .deed .pr .st { display: flex; justify-content: space-between; font: 500 11px "Cinzel", serif; letter-spacing: .12em; color: var(--dim); margin-bottom: 2px; }
+  .deed .pr .st span { font-family: "JetBrains Mono", monospace; letter-spacing: 0; color: var(--cream); }
+  .deed.low h3 { color: var(--dim); }
+  .end { text-align: center; padding: 70px 20px 100px; border-top: 1px solid rgb(227 184 102 / .14); color: var(--gold); }
+  .end p { font: italic 22px/1.5 "EB Garamond", serif; color: var(--cream); max-width: 620px; margin: 14px auto 0; }
+  .end a { color: var(--gold); }
+  .draft { color: #6c6050; font: italic 15px "EB Garamond", serif; margin-top: 20px; }
+</style>
+</head>
+<body>
+<section class="hero">
+  <div class="scene">
+    
+  </div>
+  <div class="k">A SAGA IN FIVE BOOKS</div>
+  <h1>The Quest for<br>Baldur’s Gate 3</h1>
+  <p>The gameplay, the rules, the worlds, the battles, the stories, and friends at one table. Free and open source.</p>
+  <div class="meter"><span id="ring"></span><span class="v" id="overall"></span><span class="t">of the saga written,<br>across <span id="count"></span> deeds</span></div>
+  <nav class="toc" id="toc"></nav>
+</section>
+<div id="chapters"></div>
+<section class="end">
+  <div id="endart"></div>
+  <p>It is a crazy goal. We’ll probably fail. It will be fun to try. Would you like to help? The code is <a href="https://github.com/johnpolacek/d20adventures.com">on Github</a>.</p>
+  <div class="draft">Progress is a first estimate.</div>
+</section>
+<script src="shared/features.js"></script>
+<script src="shared/ink.js"></script>
+<script src="shared/tip.js"></script>
+<script>
+  const V = window.VISION, roman = ["I", "II", "III", "IV", "V"];
+  const tales = {
+    rules: "Every blow and every spell must answer to the dice. The rules of the Fifth Edition are the bedrock of this tale, and the engine keeps them without fail.",
+    story: "A tale worth telling bends to the choices of those who live it. Here the heroes speak in their own words, and the world answers.",
+    world: "Stone and timber, river and torchlight. The realm must be raised in three dimensions, and its people must walk and fight upon it.",
+    party: "No adventurer should walk alone. Friends gather at one table, though their paths may begin far apart.",
+    platform: "What the great game never offered: the forge itself. Free, open, and yours to write upon."
+  };
+  const scene = document.querySelector(".scene");
+  scene.innerHTML = `<div class="castle">${INK.draw("castle", { size: 330 })}</div><div class="dragon">${INK.draw("dragon", { size: 230 })}</div>`;
+  document.getElementById("ring").innerHTML = INK.ring(V.overall, { size: 70 });
+  document.getElementById("overall").textContent = V.overall + "%";
+  document.getElementById("count").textContent = V.all.length;
+  document.getElementById("toc").innerHTML = V.groups.map((g, i) => `<a href="#${g.id}">${roman[i]}. ${g.name}</a>`).join("");
+  const box = p => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" filter="url(#ink)"><rect x="3" y="3" width="18" height="18" rx="2" stroke-width="1.5"/>${p >= 60 ? `<path d="M6 13 L11 18 L22 3" stroke="#e3b866" stroke-width="3" stroke-linecap="round"/>` : p > 0 ? `<path d="M7 12 L17 12" stroke-width="2" opacity=".6"/>` : ""}</svg>`;
+  document.getElementById("chapters").innerHTML = V.groups.map((g, i) => `
+    <section class="chapter" id="${g.id}">
+      <div class="plate">
+        <div class="num">BOOK ${roman[i]}</div>
+        ${INK.draw(INK.forGroup[g.id], { size: 220 })}
+        <h2>${g.name}</h2>
+        <div class="blurb">${g.blurb}</div>
+        <div class="stat"><div><b>${g.pct}%</b><span>written</span></div><div><b>${g.features.filter(f => f.pct >= 60).length}/${g.features.length}</b><span>deeds playable</span></div></div>
+      </div>
+      <div>
+        <p class="tale">${tales[g.id]}</p>
+        <ul class="deeds">${g.features.slice().sort((a, b) => b.pct - a.pct).map(f => `
+          <li class="deed${f.pct < 25 ? " low" : ""}" data-f="${f.name}"><span class="box">${box(f.pct)}</span>
+            <div><h3>${f.name}</h3><p>${f.note}</p></div>
+            <div class="pr"><div class="st">${V.status(f.pct)}<span>${f.pct}%</span></div>${INK.bar(f.pct, { w: 170, h: 9 })}</div></li>`).join("")}
+        </ul>
+      </div>
+    </section>`).join("");
+  document.getElementById("endart").innerHTML = INK.draw("sword", { size: 120 });
+</script>
+</body>
+</html>

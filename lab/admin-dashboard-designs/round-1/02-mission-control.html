@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 Mission Control</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0c0d11; --panel:#13151b; --line:#22252e; --ink:#e6e8ee; --mute:#8b90a0; --faint:#555a68; --acc:#7c9cff; --gold:#f0c35a; --red:#ff6b6b; --green:#4fd18b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.45 Inter, system-ui, sans-serif; }
+  .top { display:flex; align-items:center; gap:20px; height:44px; padding:0 16px; border-bottom:1px solid var(--line); }
+  .top b { font-weight:600; }
+  .top nav { display:flex; gap:2px; }
+  .top nav a { color:var(--mute); text-decoration:none; padding:5px 10px; border-radius:6px; }
+  .top nav a.on { background:#1d2029; color:var(--ink); }
+  .live { margin-left:auto; display:flex; align-items:center; gap:8px; color:var(--mute); font:12px 'JetBrains Mono'; }
+  .live i { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 0 3px rgb(79 209 139/.18); animation:p 2s infinite; }
+  @keyframes p { 50% { opacity:.4 } }
+  .grid { display:grid; grid-template-columns:repeat(12,1fr); gap:1px; background:var(--line); min-height:calc(100vh - 44px); }
+  .p { background:var(--panel); padding:14px 16px; min-width:0; }
+  .p h3 { margin:0 0 10px; font:500 11px Inter; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); display:flex; justify-content:space-between; }
+  .p h3 a { color:var(--mute); text-decoration:none; text-transform:none; letter-spacing:0; }
+  .kpi { grid-column:span 2; }
+  .kpi b { display:block; font:500 26px/1.1 'JetBrains Mono'; margin-bottom:4px; }
+  .kpi .d { font:12px 'JetBrains Mono'; color:var(--green); }
+  .kpi .d.n { color:var(--red); }
+  .kpi svg { display:block; width:100%; height:28px; margin-top:8px; }
+  .s6 { grid-column:span 6; } .s4 { grid-column:span 4; } .s8 { grid-column:span 8; } .s3 { grid-column:span 3; } .s5 { grid-column:span 5; } .s7 { grid-column:span 7; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th { text-align:left; font-weight:500; color:var(--faint); padding:4px 8px 6px 0; border-bottom:1px solid var(--line); }
+  td { padding:6px 8px 6px 0; border-bottom:1px solid #1a1c23; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px; }
+  td.n { font-family:'JetBrains Mono'; text-align:right; } th.n { text-align:right; }
+  .tag { font:11px 'JetBrains Mono'; padding:1px 6px; border-radius:4px; background:#1d2029; color:var(--mute); }
+  .tag.g { background:rgb(79 209 139/.12); color:var(--green); } .tag.r { background:rgb(255 107 107/.12); color:var(--red); } .tag.y { background:rgb(240 195 90/.12); color:var(--gold); }
+  .feed { list-style:none; margin:0; padding:0; font:12px/1.5 'JetBrains Mono'; }
+  .feed li { display:grid; grid-template-columns:40px 64px 1fr; gap:8px; padding:3px 0; color:var(--mute); }
+  .feed li span { color:var(--faint); }
+  .feed li b { color:var(--ink); font-weight:400; }
+  .gauge { display:flex; gap:16px; align-items:center; }
+  .gauge svg { flex:none; }
+  .legend { display:grid; gap:4px; font-size:12px; color:var(--mute); }
+  .legend i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
+  .chart { width:100%; height:150px; display:block; }
+  .chart text { fill:var(--faint); font:10px 'JetBrains Mono'; }
+  .heat { display:grid; grid-template-columns:repeat(24,1fr); gap:2px; }
+  .heat i { aspect-ratio:1; border-radius:2px; background:var(--acc); }
+  .heatlab { display:flex; justify-content:space-between; color:var(--faint); font:10px 'JetBrains Mono'; margin-top:6px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <b>d20 · admin</b>
+  <nav><a class="on" href="#">Overview</a><a href="#">Games</a><a href="#">Players</a><a href="#">Plans</a><a href="#">Feedback</a><a href="#">Content</a><a href="#">Hosting</a></nav>
+  <div class="live"><i></i>3 live · prod · 11:13:42</div>
+</div>
+<div class="grid">
+  <div class="p kpi"><h3>Games today</h3><b>7</b><span class="d">+3 vs avg</span><svg viewBox="0 0 100 28" preserveAspectRatio="none"><polyline fill="none" stroke="#7c9cff" stroke-width="1.5" points="0,22 14,18 28,20 42,14 56,16 70,9 84,12 100,4"/></svg></div>
+  <div class="p kpi"><h3>Completion</h3><b>39%</b><span class="d">+5 pts</span><svg viewBox="0 0 100 28" preserveAspectRatio="none"><polyline fill="none" stroke="#7c9cff" stroke-width="1.5" points="0,18 14,20 28,16 42,17 56,13 70,14 84,10 100,9"/></svg></div>
+  <div class="p kpi"><h3>Players</h3><b>148</b><span class="d">+6 this wk</span><svg viewBox="0 0 100 28" preserveAspectRatio="none"><polyline fill="none" stroke="#7c9cff" stroke-width="1.5" points="0,24 14,22 28,21 42,19 56,17 70,15 84,12 100,10"/></svg></div>
+  <div class="p kpi"><h3>Avg rating</h3><b>4.3</b><span class="d n">−0.2</span><svg viewBox="0 0 100 28" preserveAspectRatio="none"><polyline fill="none" stroke="#7c9cff" stroke-width="1.5" points="0,8 14,6 28,9 42,7 56,8 70,10 84,12 100,13"/></svg></div>
+  <div class="p kpi"><h3>Hosts online</h3><b>2</b><span class="d" style="color:var(--mute)">desktop</span><svg viewBox="0 0 100 28" preserveAspectRatio="none"><polyline fill="none" stroke="#7c9cff" stroke-width="1.5" points="0,20 14,20 28,14 42,14 56,20 70,8 84,14 100,14"/></svg></div>
+  <div class="p kpi"><h3>p50 GM turn</h3><b>3.4s</b><span class="d">−0.6s</span><svg viewBox="0 0 100 28" preserveAspectRatio="none"><polyline fill="none" stroke="#7c9cff" stroke-width="1.5" points="0,6 14,9 28,8 42,12 56,11 70,15 84,16 100,18"/></svg></div>
+
+  <div class="p s8"><h3>Turns per hour · last 7 days</h3>
+    <svg class="chart" viewBox="0 0 700 150" preserveAspectRatio="none">
+      <g stroke="#1d2029"><line x1="0" y1="30" x2="700" y2="30"/><line x1="0" y1="75" x2="700" y2="75"/><line x1="0" y1="120" x2="700" y2="120"/></g>
+      <path d="M0,120 L50,110 100,96 150,104 200,80 250,92 300,70 350,84 400,60 450,72 500,52 550,58 600,40 650,46 700,28 L700,130 L0,130Z" fill="rgb(124 156 255/.12)"/>
+      <polyline fill="none" stroke="#7c9cff" stroke-width="2" points="0,120 50,110 100,96 150,104 200,80 250,92 300,70 350,84 400,60 450,72 500,52 550,58 600,40 650,46 700,28"/>
+      <polyline fill="none" stroke="#f0c35a" stroke-width="1.5" stroke-dasharray="3 3" points="0,126 100,122 200,114 300,110 400,104 500,98 600,92 700,86"/>
+      <text x="0" y="146">Mon</text><text x="200" y="146">Wed</text><text x="400" y="146">Fri</text><text x="660" y="146">Sun</text>
+    </svg>
+    <div class="legend" style="grid-auto-flow:column;justify-content:start;gap:16px"><span><i style="background:#7c9cff"></i>Site GM</span><span><i style="background:#f0c35a"></i>Hosted</span></div>
+  </div>
+  <div class="p s4"><h3>AI budget · today <a href="#">Limit $1.00</a></h3>
+    <div class="gauge">
+      <svg width="110" height="110" viewBox="0 0 110 110"><circle cx="55" cy="55" r="44" fill="none" stroke="#1d2029" stroke-width="10"/><circle cx="55" cy="55" r="44" fill="none" stroke="#7c9cff" stroke-width="10" stroke-dasharray="83.4 276.5" transform="rotate(-90 55 55)"/><circle cx="55" cy="55" r="44" fill="none" stroke="#f0c35a" stroke-width="10" stroke-dasharray="21.6 276.5" stroke-dashoffset="-83.4" transform="rotate(-90 55 55)"/><text x="55" y="60" text-anchor="middle" fill="#e6e8ee" font-family="JetBrains Mono" font-size="18">$0.38</text></svg>
+      <div class="legend"><span><i style="background:#7c9cff"></i>GM 3.5-flash-lite · $0.30</span><span><i style="background:#f0c35a"></i>TTS · $0.08</span><span><i style="background:#1d2029"></i>Left · $0.62</span><span style="color:var(--faint)">214 calls · ends ~$0.71</span></div>
+    </div>
+  </div>
+
+  <div class="p s7"><h3>Live games <a href="#">All games</a></h3>
+    <table>
+      <tr><th>Adventure</th><th>Party</th><th>Encounter</th><th>Host</th><th class="n">Turn</th><th class="n">Idle</th></tr>
+      <tr><td>Welcome to Kordavos</td><td>Aelar, Lyra</td><td>Owlbear Den</td><td><span class="tag">site</span></td><td class="n">42</td><td class="n">0:12</td></tr>
+      <tr><td>Covert Cargo</td><td>Thalbern +2</td><td>Dockside Ambush</td><td><span class="tag y">desktop</span></td><td class="n">18</td><td class="n">1:40</td></tr>
+      <tr><td>The Midnight Summons</td><td>Wollandora</td><td>Crypt Door</td><td><span class="tag">site</span></td><td class="n">27</td><td class="n">6:02</td></tr>
+      <tr><td>The Road to Kordavos</td><td>Silas, Reinhard</td><td>Bridge Toll</td><td><span class="tag y">desktop</span></td><td class="n">9</td><td class="n">0:48</td></tr>
+    </table>
+  </div>
+  <div class="p s5"><h3>Event stream</h3>
+    <ul class="feed">
+      <li><span>11:13</span><b>turn</b> Aelar attacks owlbear · 17 hits</li>
+      <li><span>11:12</span><b>job</b> paint scene · done 4.1s</li>
+      <li><span>11:10</span><b>signup</b> player from bsky.app</li>
+      <li><span>11:07</span><b>ending</b> Road to Kordavos · ★★★★</li>
+      <li><span>11:04</span><b style="color:var(--red)">error</b> roll-requirement · no skill for “pry”</li>
+      <li><span>11:01</span><b>host</b> desktop host came online</li>
+      <li><span>10:58</span><b>feedback</b> “Got stuck in the crypt…”</li>
+      <li><span>10:55</span><b>turn</b> Wollandora casts Light</li>
+    </ul>
+  </div>
+
+  <div class="p s4"><h3>Adventures</h3>
+    <table>
+      <tr><th>Name</th><th class="n">Plays</th><th class="n">Done</th><th class="n">★</th><th>Plan</th></tr>
+      <tr><td>Welcome to Kordavos</td><td class="n">96</td><td class="n">44%</td><td class="n">4.5</td><td><span class="tag g">ok</span></td></tr>
+      <tr><td>Road to Kordavos</td><td class="n">21</td><td class="n">38%</td><td class="n">4.2</td><td><span class="tag y">3 warn</span></td></tr>
+      <tr><td>Midnight Summons</td><td class="n">14</td><td class="n">21%</td><td class="n">3.6</td><td><span class="tag g">ok</span></td></tr>
+      <tr><td>Covert Cargo</td><td class="n">6</td><td class="n">17%</td><td class="n">–</td><td><span class="tag r">2 err</span></td></tr>
+    </table>
+  </div>
+  <div class="p s4"><h3>Activity by hour · CT</h3>
+    <div class="heat" id="heat"></div>
+    <div class="heatlab"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+  </div>
+  <div class="p s4"><h3>Content queue <a href="#">Open</a></h3>
+    <table>
+      <tr><td>Mon 23</td><td>X thread · 3D figures</td><td><span class="tag r">no draft</span></td></tr>
+      <tr><td>Tue 24</td><td>Bluesky · 3D figures</td><td><span class="tag g">ready</span></td></tr>
+      <tr><td>Wed 25</td><td>/updates · Hosting from desktop</td><td><span class="tag y">draft</span></td></tr>
+      <tr><td>Thu 26</td><td style="color:var(--faint)">open slot</td><td></td></tr>
+    </table>
+  </div>
+</div>
+<script>
+  const h = [1,0,0,0,0,1,2,3,4,5,6,7,6,8,9,7,6,8,10,12,11,8,5,2]
+  document.getElementById('heat').innerHTML = h.map(v => `<i style="opacity:${.08 + v/12*.92}"></i>`).join('')
+</script>
+</body>
+</html>

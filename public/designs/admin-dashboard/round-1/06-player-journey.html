@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 Player Journey</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#1b1a1f; --mute:#6c6a73; --faint:#a9a6b0; --line:#e7e4df; --acc:#5b4bdb; --acc2:#c7bff7; --red:#d9483b; --gold:#c98a12; --green:#2f9d62; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 Inter, system-ui, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:36px 28px 80px; }
+  header { display:flex; justify-content:space-between; align-items:end; margin-bottom:28px; }
+  h1 { margin:0; font-size:26px; font-weight:700; letter-spacing:-.02em; }
+  header p { margin:4px 0 0; color:var(--mute); }
+  .seg { display:flex; background:#ebe8e3; border-radius:8px; padding:3px; }
+  .seg a { padding:5px 12px; border-radius:6px; color:var(--mute); text-decoration:none; font-size:13px; }
+  .seg a.on { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgb(0 0 0/.08); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 22px; }
+  .card h2 { margin:0 0 16px; font-size:14px; font-weight:600; display:flex; justify-content:space-between; }
+  .card h2 span { color:var(--faint); font-weight:400; }
+  .funnel { display:grid; grid-template-columns:repeat(5,1fr); gap:0; align-items:stretch; }
+  .step { display:flex; flex-direction:column; justify-content:flex-end; }
+  .step { padding:0 14px 0 0; }
+  .step .bar { height:var(--h); background:linear-gradient(180deg, var(--acc), #7c6ff0); border-radius:6px 6px 0 0; position:relative; }
+  .step:not(:first-child) .bar { opacity:.92; }
+  .step b { display:block; font:600 22px/1 Inter; margin-top:10px; }
+  .step span { color:var(--mute); font-size:13px; }
+  .step em { display:block; font-style:normal; font:12px 'JetBrains Mono'; color:var(--red); margin-top:4px; }
+  .step em.ok { color:var(--green); }
+  .row { display:grid; gap:20px; margin-top:20px; }
+  .r2 { grid-template-columns:1.4fr 1fr; }
+  .r3 { grid-template-columns:1fr 1fr 1fr; }
+  .drop { display:grid; gap:10px; }
+  .drop div { display:grid; grid-template-columns:150px 1fr 40px; gap:12px; align-items:center; font-size:13px; }
+  .drop i { height:10px; border-radius:5px; background:var(--acc2); }
+  .drop i b { display:block; height:100%; border-radius:5px; background:var(--red); }
+  .drop span { font-family:'JetBrains Mono'; text-align:right; color:var(--mute); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-weight:500; color:var(--faint); padding:0 8px 8px 0; }
+  td { padding:9px 8px 9px 0; border-top:1px solid var(--line); }
+  td.n, th.n { text-align:right; font-family:'JetBrains Mono'; }
+  .pill { font-size:11.5px; padding:2px 8px; border-radius:20px; background:#efedff; color:var(--acc); }
+  .pill.r { background:#fdecea; color:var(--red); } .pill.y { background:#fdf4e1; color:var(--gold); }
+  .cohort { display:grid; grid-template-columns:70px repeat(6,1fr); gap:3px; font:12px 'JetBrains Mono'; }
+  .cohort div { padding:7px 4px; text-align:center; border-radius:4px; }
+  .cohort .h { color:var(--faint); background:none; }
+  .big b { display:block; font:700 34px/1 Inter; letter-spacing:-.02em; }
+  .big span { color:var(--mute); font-size:13px; }
+  .big small { display:block; margin-top:10px; color:var(--green); font:12px 'JetBrains Mono'; }
+  .spark { width:100%; height:44px; margin-top:12px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Player journey</h1><p>Where people arrive, where they stop, and what keeps them.</p></div>
+    <div class="seg"><a href="#">7d</a><a class="on" href="#">30d</a><a href="#">90d</a><a href="#">All</a></div>
+  </header>
+
+  <div class="card">
+    <h2>From first visit to a finished adventure <span>last 30 days</span></h2>
+    <div class="funnel">
+      <div class="step"><div class="bar" style="--h:180px"></div><b>1,240</b><span>Visited</span><em style="visibility:hidden">0</em></div>
+      <div class="step"><div class="bar" style="--h:58px"></div><b>402</b><span>Started the demo</span><em>−68%</em></div>
+      <div class="step"><div class="bar" style="--h:34px"></div><b>236</b><span>Passed encounter 1</span><em>−41%</em></div>
+      <div class="step"><div class="bar" style="--h:18px"></div><b>124</b><span>Signed up</span><em>−47%</em></div>
+      <div class="step"><div class="bar" style="--h:12px"></div><b>81</b><span>Finished an adventure</span><em class="ok">65% of signups</em></div>
+    </div>
+  </div>
+
+  <div class="row r2">
+    <div class="card">
+      <h2>Where demo players quit <span>encounter · share of starts</span></h2>
+      <div class="drop">
+        <div>Tavern Arrival<i><b style="width:12%"></b></i><span>12%</span></div>
+        <div>Market Errand<i><b style="width:21%"></b></i><span>21%</span></div>
+        <div>Owlbear Den<i><b style="width:9%"></b></i><span>9%</span></div>
+        <div>Return to Town<i><b style="width:4%"></b></i><span>4%</span></div>
+      </div>
+      <p style="color:var(--mute);font-size:13px;margin:16px 0 0">Market Errand loses the most. Median 11 turns there, against 6 elsewhere.</p>
+    </div>
+    <div class="card">
+      <h2>Weekly retention <span>played again</span></h2>
+      <div class="cohort" id="cohort"></div>
+    </div>
+  </div>
+
+  <div class="row r3">
+    <div class="card big"><h2>Cost per finished game</h2><b>$0.031</b><span>site GM, demo only</span><small>▼ 22% since flash-lite</small>
+      <svg class="spark" viewBox="0 0 100 44" preserveAspectRatio="none"><polyline fill="none" stroke="#5b4bdb" stroke-width="2" points="0,8 15,10 30,9 45,14 60,26 75,30 90,32 100,33"/></svg></div>
+    <div class="card big"><h2>Desktop hosts</h2><b>9</b><span>people hosting this month</span><small>+4 since hosting launched</small>
+      <svg class="spark" viewBox="0 0 100 44" preserveAspectRatio="none"><polyline fill="none" stroke="#5b4bdb" stroke-width="2" points="0,40 15,38 30,36 45,30 60,28 75,20 90,14 100,10"/></svg></div>
+    <div class="card big"><h2>Rating</h2><b>4.3</b><span>from 62 notes</span><small style="color:var(--red)">▼ 0.2, Midnight Summons</small>
+      <svg class="spark" viewBox="0 0 100 44" preserveAspectRatio="none"><polyline fill="none" stroke="#5b4bdb" stroke-width="2" points="0,12 15,10 30,14 45,11 60,13 75,16 90,18 100,20"/></svg></div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <h2>Adventures <span>sorted by plays</span></h2>
+      <table>
+        <tr><th>Adventure</th><th class="n">Plays</th><th class="n">Finished</th><th class="n">Median turns</th><th class="n">Rating</th><th>Where it loses people</th><th>Plan</th></tr>
+        <tr><td>Welcome to Kordavos</td><td class="n">96</td><td class="n">44%</td><td class="n">38</td><td class="n">4.5</td><td>Market Errand</td><td><span class="pill">clean</span></td></tr>
+        <tr><td>The Road to Kordavos</td><td class="n">21</td><td class="n">38%</td><td class="n">51</td><td class="n">4.2</td><td>Bridge Toll</td><td><span class="pill y">3 warnings</span></td></tr>
+        <tr><td>The Midnight Summons</td><td class="n">14</td><td class="n">21%</td><td class="n">44</td><td class="n">3.6</td><td>Crypt Door</td><td><span class="pill">clean</span></td></tr>
+        <tr><td>Covert Cargo</td><td class="n">6</td><td class="n">17%</td><td class="n">29</td><td class="n">–</td><td>Dockside Ambush</td><td><span class="pill r">2 errors</span></td></tr>
+      </table>
+    </div>
+  </div>
+</main>
+<script>
+  const rows = [['Oct 26',100,38,24,19,15,12],['Nov 2',100,41,27,20,16],['Nov 9',100,35,22,18],['Nov 16',100,44]]
+  let html = '<div class="h"></div>' + ['wk0','wk1','wk2','wk3','wk4','wk5'].map(w => `<div class="h">${w}</div>`).join('')
+  for (const [label, ...v] of rows) {
+    html += `<div class="h" style="text-align:left">${label}</div>`
+    for (let i = 0; i < 6; i++) html += v[i] === undefined ? '<div></div>' : `<div style="background:rgb(91 75 219/${(v[i]/100*.85+.06).toFixed(2)});color:${v[i]>50?'#fff':'#1b1a1f'}">${v[i]}%</div>`
+  }
+  document.getElementById('cohort').innerHTML = html
+</script>
+</body>
+</html>

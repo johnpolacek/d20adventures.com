@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 Skill Tree · Vision</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  body { background: radial-gradient(ellipse at 50% 45%, #241f30 0%, #0e0c13 70%); min-height: 100vh; }
+  header { position: absolute; top: 28px; left: 32px; max-width: 360px; }
+  header h1 { margin: 8px 0 6px; font: 700 30px/1.15 "Cinzel", serif; }
+  header p { margin: 0; color: var(--mute); }
+  .side { position: absolute; top: 28px; right: 32px; width: 250px; }
+  .side .row { display: grid; grid-template-columns: 1fr 44px; gap: 4px 10px; font-size: 13.5px; margin-bottom: 10px; }
+  .side .bar { grid-column: 1 / -1; height: 4px; background: var(--track); border-radius: 99px; }
+  .side .bar i { display: block; height: 100%; background: var(--acc); border-radius: 99px; }
+  .side .pct { text-align: right; color: var(--mute); }
+  svg { display: block; width: 100%; height: 100vh; min-height: 820px; }
+  .link { stroke: #3a3448; stroke-width: 1.5; }
+  .link.lit { stroke: rgb(242 196 109 / .45); }
+  .track { fill: #1b1823; stroke: #3a3448; stroke-width: 3; }
+  .arc { fill: none; stroke: var(--acc); stroke-width: 3; stroke-linecap: round; }
+  .node { cursor: default; }
+  .node:hover .track { stroke: var(--mute); }
+  .node.lit .track { fill: #2a2318; filter: url(#glow); }
+  .lbl { fill: var(--mute); font: 500 12px "Rethink Sans", sans-serif; }
+  .node.lit .lbl { fill: var(--ink); }
+  .glbl { fill: var(--ink); font: 700 13px "Cinzel", serif; letter-spacing: .12em; text-transform: uppercase; }
+  .gpct { fill: var(--acc); font: 500 12px "JetBrains Mono", monospace; }
+  .core { font: 700 44px "Cinzel", serif; fill: var(--acc); }
+  .corek { font: 500 11px "Cinzel", serif; fill: var(--mute); letter-spacing: .18em; }
+  .legend { position: absolute; bottom: 24px; left: 32px; display: flex; gap: 20px; align-items: center; color: var(--mute); font-size: 13px; }
+  .legend svg { width: 22px; height: 22px; min-height: 0; display: inline; vertical-align: middle; }
+</style>
+</head>
+<body>
+<header>
+  <div class="mark">D20 Adventures</div>
+  <h1>Baldur’s Gate 3 as a Platform</h1>
+  <p>The skill tree. A node lights up once a feature is playable.</p>
+</header>
+<div class="side" id="side"></div>
+<svg id="tree" viewBox="0 0 1400 1080" role="img" aria-label="Skill tree of Baldur’s Gate 3 features with D20 Adventures progress">
+  <defs><filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+</svg>
+<div class="legend">
+  <span><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="8" fill="#1b1823" stroke="#3a3448" stroke-width="3"/><path d="M11 3 A8 8 0 0 1 19 11" fill="none" stroke="#f2c46d" stroke-width="3" stroke-linecap="round"/></svg> Ring shows progress</span>
+  <span><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="8" fill="#2a2318" stroke="#3a3448" stroke-width="3" filter="url(#glow)"/></svg> Playable, 60% and up</span>
+  <span class="draft">Progress is a first estimate.</span>
+</div>
+<script src="shared/features.js"></script>
+<script src="shared/tip.js"></script>
+<script>
+  const V = window.VISION, svg = document.getElementById("tree"), NS = "http://www.w3.org/2000/svg";
+  const cx = 700, cy = 540;
+  const el = (n, a, p = svg) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+  const arcPath = (x, y, r, pct) => {
+    if (pct >= 100) return `M${x} ${y - r} A${r} ${r} 0 1 1 ${x - .01} ${y - r}`;
+    const a = (pct / 100) * Math.PI * 2 - Math.PI / 2;
+    return `M${x} ${y - r} A${r} ${r} 0 ${pct > 50 ? 1 : 0} 1 ${x + r * Math.cos(a)} ${y + r * Math.sin(a)}`;
+  };
+  const linkLayer = el("g", {}), nodeLayer = el("g", {});
+  const node = (x, y, r, pct, name, label, anchor) => {
+    const g = el("g", { class: "node" + (pct >= 60 ? " lit" : ""), "data-f": name || "" }, nodeLayer);
+    if (!name) g.removeAttribute("data-f");
+    el("circle", { class: "track", cx: x, cy: y, r }, g);
+    if (pct > 0) el("path", { class: "arc", d: arcPath(x, y, r, pct) }, g);
+    if (label) {
+      const t = el("text", { class: "lbl", x: x + (anchor === "end" ? -r - 8 : anchor === "start" ? r + 8 : 0), y: anchor === "middle" ? y + r + 16 : y + 4, "text-anchor": anchor }, g);
+      t.textContent = label;
+    }
+    return g;
+  };
+  // Every feature gets an equal slice of the circle, so no branch crowds.
+  const total = V.all.length, gap = 1.2, slots = total + gap * V.groups.length;
+  let k = gap / 2;
+  V.groups.forEach(grp => {
+    const first = k, last = k + grp.features.length - 1;
+    const angOf = s => -Math.PI / 2 + (s / slots) * Math.PI * 2;
+    const ang = angOf((first + last) / 2);
+    const gx = cx + Math.cos(ang) * 175, gy = cy + Math.sin(ang) * 175;
+    el("line", { class: "link" + (grp.pct >= 60 ? " lit" : ""), x1: cx, y1: cy, x2: gx, y2: gy }, linkLayer);
+    node(gx, gy, 30, grp.pct);
+    const gl = el("text", { class: "glbl", x: gx, y: gy - 40, "text-anchor": "middle" }); gl.textContent = grp.name;
+    const gp = el("text", { class: "gpct", x: gx, y: gy + 5, "text-anchor": "middle" }); gp.textContent = grp.pct + "%";
+    grp.features.forEach((f, j) => {
+      const fa = angOf(first + j), rr = 300;
+      const fx = cx + Math.cos(fa) * rr, fy = cy + Math.sin(fa) * rr;
+      el("line", { class: "link" + (f.pct >= 60 ? " lit" : ""), x1: gx, y1: gy, x2: fx, y2: fy }, linkLayer);
+      const g = node(fx, fy, 13, f.pct, f.name);
+      const deg = fa * 180 / Math.PI, left = Math.cos(fa) < 0;
+      const lx = cx + Math.cos(fa) * (rr + 22), ly = cy + Math.sin(fa) * (rr + 22);
+      const t = el("text", { class: "lbl", x: lx, y: ly + 4, "text-anchor": left ? "end" : "start", transform: `rotate(${left ? deg + 180 : deg} ${lx} ${ly})` }, g);
+      t.textContent = f.name;
+    });
+    k += grp.features.length + gap;
+  });
+  node(cx, cy, 62, V.overall);
+  const ct = el("text", { class: "core", x: cx, y: cy + 14, "text-anchor": "middle" }); ct.textContent = V.overall + "%";
+  const ck = el("text", { class: "corek", x: cx, y: cy - 22, "text-anchor": "middle" }); ck.textContent = "OVERALL";
+  document.getElementById("side").innerHTML = V.groups.map(g => `<div class="row"><span>${g.name}</span><span class="pct mono">${g.pct}%</span><span class="bar"><i style="width:${g.pct}%"></i></span></div>`).join("");
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 Morning Brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#16141c; --ink:#ece8f2; --mute:#9a93a8; --faint:#5d5869; --line:#2b2735; --gold:#e8c16a; --red:#ef7b6b; --green:#86d19a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 Inter, system-ui, sans-serif; }
+  main { max-width:680px; margin:0 auto; padding:72px 24px 120px; }
+  .date { font:500 12px/1 Inter; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); }
+  h1 { font:600 44px/1.1 Fraunces, serif; margin:14px 0 20px; letter-spacing:-.01em; }
+  .lede { font:400 21px/1.5 Fraunces, serif; color:#cfc8db; margin:0 0 48px; }
+  .lede b { color:var(--ink); font-weight:600; }
+  .lede .up { color:var(--green); }
+  h2 { font:500 12px/1 Inter; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); margin:56px 0 16px; display:flex; justify-content:space-between; }
+  h2 a { color:var(--mute); text-decoration:none; letter-spacing:.04em; text-transform:none; font-size:13px; }
+  h2 a:hover { color:var(--gold); }
+  .todo { list-style:none; margin:0; padding:0; border-top:1px solid var(--line); }
+  .todo li { display:grid; grid-template-columns:20px 1fr auto; gap:14px; align-items:baseline; padding:14px 0; border-bottom:1px solid var(--line); }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--gold); transform:translateY(-1px); }
+  .dot.red { background:var(--red); }
+  .todo p { margin:0; }
+  .todo small { display:block; color:var(--mute); font-size:13.5px; }
+  .todo a.go { color:var(--gold); text-decoration:none; font-size:13.5px; white-space:nowrap; }
+  .nums { display:grid; grid-template-columns:repeat(4,1fr); gap:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .nums div { padding:18px 0; }
+  .nums div + div { padding-left:18px; border-left:1px solid var(--line); }
+  .nums b { display:block; font:500 28px/1 'JetBrains Mono', monospace; }
+  .nums span { font-size:12.5px; color:var(--mute); }
+  .nums i { font-style:normal; font-size:12px; color:var(--green); margin-left:6px; }
+  .quote { margin:0; padding:20px 0; border-bottom:1px solid var(--line); }
+  .quote:first-of-type { border-top:1px solid var(--line); }
+  .quote p { margin:0 0 6px; font:400 18px/1.5 Fraunces, serif; }
+  .quote footer { font-size:13px; color:var(--mute); }
+  .stars { color:var(--gold); letter-spacing:2px; }
+  .budget { display:flex; align-items:center; gap:18px; }
+  .bar { flex:1; height:6px; border-radius:3px; background:var(--line); overflow:hidden; }
+  .bar i { display:block; height:100%; width:38%; background:var(--gold); }
+  .mono { font-family:'JetBrains Mono', monospace; font-size:14px; }
+  .links { display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:64px; padding-top:20px; border-top:1px solid var(--line); }
+  .links a { color:var(--mute); text-decoration:none; font-size:14px; }
+  .links a:hover { color:var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <div class="date">Sunday, November 22 · 11:13 AM</div>
+  <h1>Good morning, John.</h1>
+  <p class="lede">Since yesterday, <b>7 games</b> started and <b>3 finished</b>. <b>2 new players</b> signed up, one from a Bluesky link. The demo GM spent <b>$0.38</b> of its dollar. Three things need you.</p>
+
+  <h2>Needs you</h2>
+  <ul class="todo">
+    <li><span class="dot red"></span><p>Covert Cargo has 2 plan errors<small>Encounter “Dockside Ambush” names a missing staging</small></p><a class="go" href="#">Fix →</a></li>
+    <li><span class="dot"></span><p>An X thread is scheduled for tomorrow with no draft<small>“Rigged 3D figures from 2D art” · Mon Nov 23</small></p><a class="go" href="#">Write →</a></li>
+    <li><span class="dot"></span><p>3 feedback notes unread<small>One rated 2 stars on The Midnight Summons</small></p><a class="go" href="#">Read →</a></li>
+  </ul>
+
+  <h2>This week</h2>
+  <div class="nums">
+    <div><b>31</b><span>games</span><i>+9</i></div>
+    <div><b>12</b><span>finished</span><i>+4</i></div>
+    <div><b>148</b><span>players</span><i>+6</i></div>
+    <div><b>4.3</b><span>avg rating</span></div>
+  </div>
+
+  <h2>What players said <a href="#">All feedback</a></h2>
+  <blockquote class="quote"><p>“The owlbear fight felt like a real table. I didn’t expect the GM to remember my bad joke from the tavern.”</p><footer><span class="stars">★★★★★</span> · Welcome to Kordavos ending · 3h ago</footer></blockquote>
+  <blockquote class="quote"><p>“Got stuck in the crypt. The door check kept failing and nothing else was offered.”</p><footer><span class="stars">★★☆☆☆</span> · The Midnight Summons · 9h ago</footer></blockquote>
+
+  <h2>AI budget today <a href="#">Change limit</a></h2>
+  <div class="budget"><span class="mono">$0.38</span><div class="bar"><i></i></div><span class="mono" style="color:var(--mute)">$1.00</span></div>
+  <p style="color:var(--mute);font-size:13.5px;margin:10px 0 0">214 calls. At this pace the day ends near $0.71.</p>
+
+  <nav class="links">
+    <a href="#">Adventure Plans</a><a href="#">Games</a><a href="#">Feedback</a><a href="#">Users</a><a href="#">Content Queue</a><a href="#">Hosting Jobs</a>
+  </nav>
+</main>
+</body>
+</html>

@@ -5,7 +5,7 @@
 import type { Metadata } from "next"
 import { LedgerShell } from "@/components/layout/ledger-page"
 import { share } from "@/lib/share"
-import { EXPLORATIONS, type Exploration } from "./catalog"
+import { EXPLORATIONS, type DesignPage, type Exploration } from "./catalog"
 import "./designs.css"
 
 export const dynamic = "force-static"
@@ -24,6 +24,16 @@ const longDate = (iso: string) => {
 
 const TAKES = EXPLORATIONS.reduce((sum, x) => sum + x.count, 0)
 const PAGES = EXPLORATIONS.reduce((sum, x) => sum + 1 + (x.pages?.length ?? 0), 0)
+
+/** An exploration's pages in their rounds: a page that names a round starts one, and the pages after it join it. */
+function rounds(pages: DesignPage[]) {
+  const out: { name?: string; pages: DesignPage[] }[] = []
+  for (const p of pages) {
+    if (p.round || out.length === 0) out.push({ name: p.round, pages: [] })
+    out[out.length - 1].pages.push(p)
+  }
+  return out
+}
 
 /** One exploration: its picture, what it asked, what came of it, and a way into every page it holds. */
 function Item({ x }: { x: Exploration }) {
@@ -62,6 +72,12 @@ function Item({ x }: { x: Exploration }) {
               {x.picked}
             </p>
           )}
+          {x.dropped && (
+            <p className="ds-outcome">
+              <span className="up-pill">Dropped</span>
+              {x.dropped}
+            </p>
+          )}
           <a className="up-btn ds-open" href={at(x.overview)} target="_blank" rel="noopener">
             {pages.length > 0 ? "Open the Overview" : `Open All ${x.count} ${x.unit}`}
           </a>
@@ -74,19 +90,22 @@ function Item({ x }: { x: Exploration }) {
           ))}
         </ul>
       )}
-      {pages.length > 0 && (
-        <ul className="ds-pages">
-          {pages.map((p) => (
-            <li key={p.file}>
-              <a href={at(p.file)} target="_blank" rel="noopener">
-                {p.thumb && <img src={at(p.thumb)} width={800} height={500} alt="" loading="lazy" />}
-                <b>{p.name}</b>
-                {p.note && <span>{p.note}</span>}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      {rounds(pages).map((round) => (
+        <div key={round.pages[0].file}>
+          {round.name && <h3 className="ds-round">{round.name}</h3>}
+          <ul className="ds-pages">
+            {round.pages.map((p) => (
+              <li key={p.file}>
+                <a href={at(p.file)} target="_blank" rel="noopener">
+                  {p.thumb && <img src={at(p.thumb)} width={800} height={500} alt="" loading="lazy" />}
+                  <b>{p.name}</b>
+                  {p.note && <span>{p.note}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   )
 }
@@ -109,7 +128,7 @@ export default function DesignsPage() {
               Before a screen changes, we often lay the choices side by side as plain HTML and pick with our eyes. These are those pages, kept as they were made. Each one opens
               in a new tab, and most can be clicked, hovered and resized.
             </p>
-            <p>They are sketches. The data in them is made up, some links go nowhere, and the game has moved on since. Where one direction shipped, it is marked.</p>
+            <p>They are sketches. The data in them is made up, some links go nowhere, and the game has moved on since. Where one direction shipped, it is marked. So is one where none did.</p>
           </div>
           <nav className="ds-jump" aria-label="Explorations">
             {EXPLORATIONS.map((x) => (

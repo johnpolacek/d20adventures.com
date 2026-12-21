@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 Feature Grid · Vision</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  main { max-width: 1320px; margin: 0 auto; padding: 36px 28px 80px; }
+  .head { display: grid; grid-template-columns: 1fr auto; gap: 30px; align-items: end; }
+  .head h1 { margin: 8px 0 6px; font: 700 34px/1.1 "Cinzel", serif; }
+  .head p { margin: 0; color: var(--mute); max-width: 560px; }
+  .hero { text-align: right; }
+  .hero .v { font: 500 76px/1 "JetBrains Mono", monospace; letter-spacing: -.03em; }
+  .hero .k { color: var(--mute); font-size: 13px; }
+  .bar { display: flex; gap: 2px; height: 10px; margin: 26px 0 20px; }
+  .bar i { display: block; height: 100%; border-radius: 2px; }
+  .ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+  .ctl button { background: var(--panel); color: var(--mute); border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .ctl button.on { color: var(--ink); border-color: var(--acc); background: var(--acc-soft); }
+  .ctl .sp { flex: 1; }
+  .rows { display: grid; gap: 14px; }
+  .row { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: start; }
+  .row .gh { padding-top: 10px; }
+  .row .gh b { display: block; font: 700 14px "Cinzel", serif; letter-spacing: .1em; text-transform: uppercase; }
+  .row .gh span { color: var(--mute); font-size: 12.5px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 2px; }
+  .tile { position: relative; aspect-ratio: 1.25; padding: 10px 11px; border-radius: 4px; cursor: default; display: flex; flex-direction: column; justify-content: space-between; transition: opacity .15s; }
+  .tile .n { font-size: 13px; font-weight: 600; line-height: 1.2; }
+  .tile .p { font: 500 22px "JetBrains Mono", monospace; }
+  .tile.dim { opacity: .14; }
+  .tile:hover { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .scale { display: flex; align-items: center; gap: 8px; color: var(--mute); font-size: 12.5px; margin-top: 24px; }
+  .scale .ramp { display: flex; gap: 2px; }
+  .scale .ramp i { width: 34px; height: 12px; border-radius: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--mute); font-weight: 500; font-size: 12.5px; }
+  td.num { text-align: right; font-family: "JetBrains Mono", monospace; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <div>
+      <div class="mark">D20 Adventures</div>
+      <h1>Baldur’s Gate 3 as a Platform</h1>
+      <p>Every feature, one tile. The brighter the gold, the closer we are.</p>
+    </div>
+    <div class="hero"><div class="v" id="overall"></div><div class="k">overall, across <span id="count"></span> features</div></div>
+  </div>
+  <div class="bar" id="bar"></div>
+  <div class="ctl" id="ctl">
+    <button class="on" data-s="all">All</button>
+    <button data-s="Done">Done</button>
+    <button data-s="Playable">Playable</button>
+    <button data-s="Underway">Underway</button>
+    <button data-s="Started">Started</button>
+    <button data-s="Not Started">Not Started</button>
+    <span class="sp"></span>
+    <button id="view">Table view</button>
+  </div>
+  <div class="rows" id="rows"></div>
+  <table id="table" hidden><thead><tr><th>Feature</th><th>Part</th><th>Status</th><th style="text-align:right">Progress</th><th>Where it stands</th></tr></thead><tbody></tbody></table>
+  <div class="scale">0% <span class="ramp" id="ramp"></span> 100% <span class="draft" style="margin-left:16px">Progress is a first estimate.</span></div>
+</main>
+<script src="shared/features.js"></script>
+<script src="shared/tip.js"></script>
+<script>
+  const V = window.VISION;
+  // One hue, dark to light: low progress sinks into the page, high progress glows.
+  const ramp = ["#2a2733", "#3d3324", "#5a4526", "#7d5c28", "#a0762d", "#c69638", "#f2c46d"];
+  const color = p => ramp[Math.min(ramp.length - 1, Math.floor(p / (100 / (ramp.length - 1)) + 0.0001))];
+  const inkOn = p => p >= 83 ? "#1d1b25" : "#eeebf3";
+  document.getElementById("overall").textContent = V.overall + "%";
+  document.getElementById("count").textContent = V.all.length;
+  document.getElementById("ramp").innerHTML = ramp.map(c => `<i style="background:${c}"></i>`).join("");
+  const sorted = V.all.slice().sort((a, b) => b.pct - a.pct);
+  document.getElementById("bar").innerHTML = sorted.map(f => `<i data-f="${f.name}" style="flex:1;background:${color(f.pct)}"></i>`).join("");
+  document.getElementById("rows").innerHTML = V.groups.map(g => `
+    <div class="row"><div class="gh"><b>${g.name}</b><span>${g.pct}% · ${g.blurb}</span></div>
+      <div class="tiles">${g.features.map(f => `<div class="tile" data-f="${f.name}" data-st="${V.status(f.pct)}" style="background:${color(f.pct)};color:${inkOn(f.pct)}"><span class="n">${f.name}</span><span class="p">${f.pct}</span></div>`).join("")}</div>
+    </div>`).join("");
+  document.querySelector("#table tbody").innerHTML = sorted.map(f => `<tr data-st="${V.status(f.pct)}"><td>${f.name}</td><td>${f.groupName}</td><td>${V.status(f.pct)}</td><td class="num">${f.pct}%</td><td>${f.note}</td></tr>`).join("");
+  document.querySelectorAll("#ctl [data-s]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#ctl [data-s]").forEach(x => x.classList.toggle("on", x === b));
+    const s = b.dataset.s;
+    document.querySelectorAll(".tile").forEach(t => t.classList.toggle("dim", s !== "all" && t.dataset.st !== s));
+    document.querySelectorAll("#table tbody tr").forEach(t => t.hidden = s !== "all" && t.dataset.st !== s);
+  });
+  const view = document.getElementById("view");
+  view.onclick = () => {
+    const table = document.getElementById("table"), on = table.hidden;
+    table.hidden = !on; document.getElementById("rows").hidden = on;
+    view.textContent = on ? "Tile view" : "Table view";
+  };
+</script>
+</body>
+</html>
