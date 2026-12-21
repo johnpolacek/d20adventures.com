@@ -12,6 +12,7 @@ premadeCharacters:
   - "thalbern"
 nextAdventure: "the-road-to-kordavos"
 playerDeath: false
+strangers: true
 worldFlags:
   cargo.caseStolen:
     type: "boolean"
@@ -68,7 +69,9 @@ Poppen followed rumors to the pier alone. He is spying on the pier from the bush
 
 Thalbern is alone. He watches from a thicket on the bank below the stern, well away from Poppen's bushes. He knows nobody here, by name or by sight, and does not know what is in the crate or who is buying it.
 
-Poppen and Thalbern do not know of each other. Neither has seen or heard the other, and each believes he is the only one watching. That changes only when one of them passes a check to notice the other.
+Poppen and Thalbern do not know of each other. Neither has seen or heard the other, and each believes he is the only one watching. Either can scan the bank for lookouts. Spotting a stranger in cover tells only the watcher who spotted him. Someone who steps into plain view or calls out gives himself away to those who can see or hear him.
+
+Once a watcher notices the other, he can keep out of sight and follow him, warn him, or risk making contact. A signal seen or a whisper heard lets the other answer on his own turn. Either can bargain, bluff or walk away. Each remembers only what he witnessed or was told, including any name given, signal agreed or promise made. Neither owes the other his trust.
 
 Silas, Reinhard and the elves do not know Poppen or Thalbern, or that anyone is watching. If either is noticed he is a stranger to them, an unknown voice or a figure with no name.
 

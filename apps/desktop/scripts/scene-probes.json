@@ -155,6 +155,30 @@
       "Branka glances at the bookshelf from across the room without touching it, and mutters that there's probably nothing hidden in a room this neat."
     ]
   },
+  "thalbern-spots-poppen": {
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "thalbern",
+    "rounds": 2,
+    "rolls": [19],
+    "others": "{name} stays still and watches the boat.",
+    "replies": [
+      "Thalbern searches the brush above the gangway for lookouts without leaving cover.",
+      "Thalbern tries to catch the small figure's eye with a raised palm, then points to the spearman."
+    ]
+  },
+  "poppen-spots-thalbern": {
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749307435667",
+    "rounds": 2,
+    "rolls": [19],
+    "others": "{name} stays still and watches the boat.",
+    "replies": [
+      "Poppen checks the bank below the stern for a hidden lookout before risking the gangway.",
+      "Poppen keeps out of sight and watches the bowman to see whether he signals the crew."
+    ]
+  },
   "hidden-watcher": {
     "adventure": "covert-cargo",
     "encounter": "the-shipment",

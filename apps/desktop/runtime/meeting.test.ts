@@ -244,6 +244,48 @@ test("at the gate, each hero starts a stranger to the others, and a name said al
   })
 })
 
+test("at the pier a sighting is one-way, and a whispered bargain follows the watchers into the fight", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "d20-pier-"))
+  const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+  const [lyra, poppen] = ["1749159962941", "1749307435667"]
+  try {
+    await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "covert-cargo" })
+    for (const [observer, other, detail] of [
+      [THALBERN, poppen, "A brass button glints in the bushes."],
+      [poppen, THALBERN, "A bow tip pokes through the reeds."],
+    ]) {
+      const turn = store.current()
+      turn.story.push({ kind: "action", actor: observer, by: { step: "roll", character: observer }, private: true, text: detail })
+      assert.ok((await suggestFor(store, observer)).includes(detail))
+      assert.ok(!(await suggestFor(store, other)).includes(detail))
+      assert.ok(!(await suggestFor(store, lyra)).includes(detail))
+    }
+    await endRound(store, undefined, "the-fake")
+    assert.match(await suggestFor(store, poppen), /NAMES POPPEN QUICKFOOT HAS NOT HEARD: [^\n]*Thalbern/)
+    assert.match(await suggestFor(store, THALBERN), /brass button/)
+    assert.doesNotMatch(await suggestFor(store, THALBERN), /bow tip/)
+
+    store.current().story.push(
+      line(THALBERN, "Thalbern. Two taps and I'll cover you.", { to: poppen, private: true }),
+      line(poppen, "Two taps it is.", { to: THALBERN, private: true })
+    )
+    await endRound(store, undefined, "battle-on-the-boat")
+    assert.equal(store.current().encounterId, "battle-on-the-boat")
+    const rogue = await suggestFor(store, poppen)
+    assert.match(rogue, /Two taps and I'll cover you/)
+    assert.doesNotMatch(rogue, /NAMES POPPEN QUICKFOOT HAS NOT HEARD: [^\n]*Thalbern/)
+    const ranger = await suggestFor(store, THALBERN)
+    assert.match(ranger, /Two taps it is/)
+    assert.match(ranger, /NAMES THALBERN HAS NOT HEARD: [^\n]*Poppen/)
+    const scholar = await suggestFor(store, lyra)
+    assert.doesNotMatch(scholar, /Two taps/)
+    assert.match(scholar, /NAMES LYRA SILVANUS HAS NOT HEARD: [^\n]*Thalbern/)
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test("heroes who come on together from The Road to Kordavos already know each other at the gate, and not the others", async () => {
   const dir = mkdtempSync(join(tmpdir(), "d20-meeting-"))
   const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))

@@ -55,7 +55,7 @@ hotspots:
 
 ## GM Notes
 
-Describe the circumstances of the escape. This encounter happens if the PCs have successfully fled the scene of the river boat. The tug casts off downstream for Kordavos with the crate, does not come back, and cannot be caught on foot or along the riverbank once it departs. A hero who ran alone has not met the others yet: one who follows or finds her in the woods meets her here as a stranger, with no name until it is given.
+Describe the circumstances of the escape. This encounter happens if the PCs have successfully fled the scene of the river boat. The tug casts off downstream for Kordavos with the crate, does not come back, and cannot be caught on foot or along the riverbank once it departs. Running alone does not erase an earlier meeting. If the watchers arranged a meeting place or a signal, let each decide whether to keep it. A hero who finds a stranger here knows only what they saw or heard, with no name until they hear it.
 
 Kordavos lies three miles west, ringed by high, impenetrable stone walls — there is no way over or past the walls straight to the docks. The plan to follow the shipment is to cut up through the woods to join the Marquis Road, enter Kordavos through the South Gate among the Harvest Festival travelers, and then make their way to the docks to investigate.
 

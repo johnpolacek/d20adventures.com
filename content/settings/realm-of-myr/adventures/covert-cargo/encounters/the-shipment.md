@@ -105,9 +105,9 @@ A river boat bound for Kordavos lies moored at a hidden pier on the Mordava.
 
 {actor: 1749307435667, private: true} Poppen Quickfoot hides in the brush above the bank. Weeks of rumors led him here. This could be the score that makes his name.
 
-{actor: 1749307435667, private: true} He watched from his hiding spot as the professional crew boarded the ship. They guarded something worth stealing.
+{actor: 1749307435667, private: true} He watched from his hiding spot as the professional crew boarded the ship. They guarded something worth stealing. Before he risks the gangway, who might be watching it from the bank?
 
-{actor: thalbern, private: true, posture: kneel} Below the stern, Thalbern kneels in a thicket, longbow across his knee. Wollandora spoke of relics stolen from the elven vaults. Here is the boat she described. No one has seen him.
+{actor: thalbern, private: true, posture: kneel} Below the stern, Thalbern kneels in a thicket, longbow across his knee. Wollandora spoke of relics stolen from the elven vaults. Here is the boat she described. No one has seen him. A lookout in the trees could see the whole approach to the pier.
 
 {actor: Aelar Moonglimmer, sound: door-open} The cabin door opens. A tall elf in dark clothes steps out. A second elf, a spearman, watches from the stern.
 
@@ -147,13 +147,17 @@ If Silas still has the case, he pays only on Lyra's word. Until she gives her ve
 
 Aelar's sentry, the spearman, keeps watch on deck from the stern. He is the one who may spot a watcher on the bank or at the rail, and if he does he turns his spear on him and calls a warning in Elvish. A watcher who creeps closer or comes aboard unseen stays unseen until he acts in the open or someone passes a check to spot him. A noise the sentries hear and turn toward is a disturbance, as much as a watcher seen.
 
-Poppen and Thalbern hide in different places and do not know of each other. Poppen is in the bushes at the treeline above the gangway. Thalbern is in a thicket on the bank below the stern. While one stays hidden, the other learns of him only by passing a check. Ask for a Perception check, DC 15, when one of them searches or watches the bank or the woods, or looks for where a voice or a noise came from. With no check or a failed one, he notices nothing of the other, and the narration shows nothing passing between them. A passed check shows a stranger with no name: a shape in the leaves, a bow, a small figure. One who shows himself is hidden no more, as when he shoots, shouts, steps onto the pier or the boat, or stands in the lamplight: the other sees him plainly with no check, still a stranger with no name until they speak.
+**On the bank.** If Poppen or Thalbern searches the bank or woods or traces a noise, finding the other in hiding takes a Perception check, DC 15. Failure reveals nothing new. On success use a private action for the observer alone, with no target. Show only what he can see or hear from there, a patchwork waistcoat, a longbow or a footfall. No name, motive or answering glance. Anyone in earshot hears a shout. Anyone in sight sees a watcher shoot or step into the open. Keep earlier sightings, introductions and bargains. A signal seen only by the two stays private. Leave the answer to its recipient.
+
+If Thalbern spots the small figure near the gangway, show him where the spearman is looking. He could warn the stranger, shadow him to see what he takes, or challenge him from cover. If Poppen spots the bowman, show him whether the bow is drawn. Is this a guard he must slip past or someone who might draw the spear away for him?
+
+A watcher can show a hand just above the leaves to catch the other's eye. They must close the distance to whisper. Poppen might offer to find out what is in the crate if the bowman draws the guard away from the man with the scrollcase. Thalbern might insist the crate stays untouched. A lie is only what one claims. Private contact alone is no disturbance.
 
 Aelar and his guard are here only to trade the crate. A quarrel inside Silas's crew is none of theirs: they step back with hands near their weapons, wait to be paid, and strike only if struck. Once Silas hands over the payment they leave the boat, go up the bank trail into the woods and do not come back. They take no side in anything that happens after.
 
 Silas and Reinhard serve the Blackthorn family of Kordavos, who are buying the relic in secret. Aelar and his guard are of the Circle, a faction of the elven settlement of Faelendar. The scrollcase is the payment.
 
-**Speak with Animals.** If a hero casts *Speak with Animals* and questions the marsh frogs, bank rats, or a roosting river heron by the pier, the creatures report that *"quiet long-ears"* slid the heavy humming box aboard from a mossy upriver landing before moonset — and add that *"another two-legs"* is breathing softly in the brush further along the bank (hinting at the other hidden hero without naming them).
+**Speak with Animals.** If a hero casts *Speak with Animals* and questions the marsh frogs, bank rats, or a roosting river heron by the pier, the creatures report that *"quiet long-ears"* slid the heavy humming box aboard from a mossy upriver landing before moonset — and, only if another watcher still hides there, hint at *"another two-legs"* breathing in the brush. Locating him still takes the check.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Step forward to hail the pier crew or negotiate openly (Persuasion or Deception DC 14), triggering `the-disturbance` without immediate bloodshed. **Sneak:** Remain concealed in the treeline or bank thicket (Stealth DC 14) to observe the trade intact. **Fight:** Launching an ambush from cover immediately shatters the deal and pulls Silas and Reinhard into combat.
 
