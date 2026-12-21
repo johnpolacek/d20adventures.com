@@ -14,13 +14,11 @@ lighting: "dim"
 npcs:
   - id: "wollandora"
     side: "party"
-    behavior: "Protective of Thalbern, focused on getting to the meeting. Tends his wound once, quickly, then gets him moving toward the Standing Stones."
+    behavior: "Protective of Thalbern, focused on getting to the meeting. Tends his wound once, quickly, gives him a moment to steady himself or cast healing if he wishes, and urges him toward the Standing Stones without physically dragging him against his will."
     limits:
-      - "Does not linger at the rescue site: once the wound is tended she leaves with Thalbern, supporting him if he cannot walk alone."
       - "Tends the wound only once; refuses to hand over her staff and saves any deeper magic for the road."
       - "Will not explain the summons here; that waits for the stones."
     proactive: true
-roundBudget: 2
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/timely-rescue.png"
 ---
 
@@ -44,10 +42,11 @@ If Thalbern asks her something on the way, she answers in a line and keeps walki
 
 **Wounds, healing, and staff.** If Thalbern demands her staff or a full magical healing, she refuses the staff plainly and says she has only enough craft left tonight to bind and steady him enough to walk — real rest waits until after the stones. Her quick binding (plus a brief steadying touch from her staff) is enough to get him on his feet.
 
-**Exit beat.** As soon as Wollandora has tended his wound and spoken her line, Thalbern is able to go: narrate her helping him up and setting off, then move to [[encounter:meeting-at-the-stones]]. If he stalls, is too weak, or argues, she does not repeat herself — she pulls his arm over her shoulder and walks him toward the stones by the end of round 2 at the latest. The owlbear does not return.
+**Exit beat.** Once Wollandora has tended his wound and spoken her line, give Thalbern room to catch his breath, cast *Cure Wounds* if he chooses, or ask a question before deciding. When he is ready to go on with her, move to [[encounter:meeting-at-the-stones]]. If badly battered Thalbern explicitly refuses to push deeper into the dark woods and insists on turning back to his cottage, Wollandora does not physically drag him — she accepts his choice with quiet regret and sees him safely onto the path home ([[encounter:back-home]]). The owlbear does not return.
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Thank Wollandora and ask what drove the owlbear onto the path as she tends Thalbern's bruises. **Sneak:** Slipping off into the dark while bruised achieves nothing; Wollandora already knows the woods and waits patiently on the trail. **Fight:** The owlbear has fled and no enemies remain; drawing weapons on Wollandora only earns a stern rebuke before she walks on toward the stones.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Thank Wollandora, tend your wounds, or tell her plainly whether you will walk on to the stones or turn back home. **Sneak:** Slipping away into the brush to head home works without conflict — Wollandora respects Thalbern's choice rather than chasing him. **Fight:** The owlbear has fled and no enemies remain; drawing weapons on Wollandora ends her trust at once and leaves Thalbern to make his own way home (`back-home`).
 
 ## Transitions
 
-- To [[encounter:meeting-at-the-stones]] when Thalbern is able to go to the Standing Stones with Wollandora.
+- To [[encounter:meeting-at-the-stones]] when Thalbern agrees to walk on to the Standing Stones with Wollandora.
+- To [[encounter:back-home]] when Thalbern explicitly refuses to continue to the Standing Stones and chooses to return to his cottage instead.

@@ -18,7 +18,7 @@ worldFlags:
     carryToNext: true
     journal:
       "true": "You pledged your word to Wollandora at the Standing Stones to track the stolen Valkaran relics."
-      "false": "You refused Wollandora at the Standing Stones, choosing to investigate the river pier on your own terms."
+      "false": "You refused Wollandora's charge at the Standing Stones and returned to your own quiet life in the Valkarr woods."
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/meeting-at-the-stones.png"
 ---
 

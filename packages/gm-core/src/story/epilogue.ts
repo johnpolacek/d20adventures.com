@@ -121,7 +121,7 @@ const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: 
   "back-home": {
     [THALBERN]: {
       epithet: "Lone Watcher of the Mordava",
-      text: "Thalbern kept his freedom at the Standing Stones, refusing to bend his bow to any druid's vow. Yet the rumor of stolen Valkaran stone will not let him sleep, and by nightfall he sets out down the Mordava on his own terms.",
+      text: "Thalbern kept his freedom at the Standing Stones, refusing to bend his bow to any druid's vow. While the Mordava runs dark past the edge of his trees, he tends his own hearth and leaves Kordavos to its own quarrels.",
     },
   },
   "return-to-the-city": {
@@ -177,7 +177,7 @@ const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: 
     },
     [POPPEN]: {
       epithet: "Smuggler's Passenger",
-      text: "Poppen flips the quiet ferryman a silver piece and hops ashore with a grin — no toll, no watch sergeant, and no name written down anywhere in Kordavos. Just how a master purloiner likes to open a job.",
+      text: "Poppen hops ashore from the quiet barge with a grin — no toll, no watch sergeant, and no name written down anywhere in Kordavos. Just how a master purloiner likes to open a job.",
     },
   },
   "the-new-dawn": {
@@ -285,7 +285,7 @@ function customHeroEnding(hero: EpilogueHero, ctx: EndingContext): { epithet: st
     case "back-home":
       return {
         epithet: `Unbound ${role}${level}`,
-        text: `${hero.name} refused the druid's vow at the Standing Stones, yet the whisper of stolen Valkaran stone draws ${first} down the Mordava on ${first}'s own terms.`,
+        text: `${hero.name} refused the druid's vow at the Standing Stones and turned homeward, keeping ${first}'s own counsel while the Mordava runs dark beyond the pines.`,
       }
     case "return-to-the-city":
       return {

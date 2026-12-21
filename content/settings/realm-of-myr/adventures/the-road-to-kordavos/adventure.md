@@ -17,6 +17,12 @@ availableCharacterOptions:
   archetypes: ["Fighter", "Barbarian", "Rogue", "Wizard", "Sorcerer", "Cleric", "Paladin", "Bard", "Ranger", "Monk", "Druid", "Warlock"]
 nextAdventure: "welcome-to-kordavos"
 worldFlags:
+  summons.pledgedToWollandora:
+    type: "boolean"
+    carryToNext: true
+    journal:
+      "true": "You pledged your word to Wollandora at the Standing Stones to track the stolen Valkaran relics."
+      "false": "You refused Wollandora's charge at the Standing Stones and returned to your own quiet life in the Valkarr woods."
   cargo.caseStolen:
     type: "boolean"
     carryToNext: true

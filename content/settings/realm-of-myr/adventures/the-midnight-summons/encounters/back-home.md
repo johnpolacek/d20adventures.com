@@ -19,14 +19,10 @@ image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-m
 
 ## Intro
 
-The next morning Thalbern is home in the forest. Wollandora's words stay with him: stolen relics, a suspicious shipment, Kordavos.
+Dawn filters through the pine needles over Thalbern's quiet forest cottage. Wollandora's warning still lingers in the cold morning air — stolen relics, elven kin, and a city he wants no part of.
 
-He turned her down. He dislikes the city, but the relics nag at him.
-
-By nightfall he has decided. He will follow the Mordava down to the old smugglers' pier Wollandora named and see this boat for himself.
-
-The story continues in Covert Cargo.
+He turned her down and kept his independence. While the Mordava runs dark past the edge of the trees, Thalbern tends his own hearth and leaves Kordavos's quarrels to the city folk.
 
 ## GM Notes
 
-Thalbern is fully healed from any wounds or fatigue from the previous night.
+Thalbern is fully healed from any wounds or fatigue from the previous night, having chosen to stay out of the summons on his own terms.

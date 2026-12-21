@@ -113,4 +113,10 @@ test("Cargo separates the book, the boat and the path, including older saves", (
     assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "hidden-sunk" })[1], /beneath the silt/)
     assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "returned-wollandora" })[1], /Wollandora's keeping/)
   }
+
+  // MS-2 & RK-3: back-home honors refusal without reversing it; river approach does not assume silver paid over rowing
+  const homeThalbern = heroEpiloguesOf({ planId: "the-midnight-summons", endingEncounterId: "back-home", characters: [THALBERN] })[0]
+  assert.doesNotMatch(homeThalbern.text, /by nightfall|sets out down the Mordava/i)
+  const riverPoppen = heroEpiloguesOf({ planId: "the-road-to-kordavos", endingEncounterId: "the-river-approach", characters: [POPPEN] })[0]
+  assert.doesNotMatch(riverPoppen.text, /silver piece/i)
 })

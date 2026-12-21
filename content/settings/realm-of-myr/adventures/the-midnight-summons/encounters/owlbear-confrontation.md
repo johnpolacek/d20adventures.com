@@ -46,5 +46,6 @@ The Owlbear attacks. A hard Animal Handling check, DC 20, lets Thalbern move pas
 
 ## Transitions
 
-- To [[encounter:meeting-at-the-stones]] when Thalbern defeats the Owlbear, manages to evade it, successfully uses Animal Handling to pacify and move past it, or successfully rolls any other way to move past it.
+- To [[encounter:meeting-at-the-stones]] when Thalbern defeats or drives off the Owlbear, evades it with Stealth (DC 15), calms it with Animal Handling (DC 20, DC 14 with his Ranger stance read, or Persuasion/Animal Handling DC 12 under *Speak with Animals*), deters it with torch and voice (Intimidation DC 16), or clears the trail by another settled roll.
+- To [[encounter:back-home]] when Thalbern breaks away from the Owlbear cleanly and explicitly chooses to retreat back to his cottage instead of heading to the Standing Stones.
 - To [[encounter:timely-rescue]] when Thalbern falls to 0 hit points: Wollandora appears and drives off the Owlbear.

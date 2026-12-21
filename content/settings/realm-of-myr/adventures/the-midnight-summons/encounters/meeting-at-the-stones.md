@@ -53,7 +53,7 @@ tagOptions:
 
 ## GM Notes
 
-Wollandora explains the situation once, on her first turn, before anything else. If Thalbern has asked about the relics, the boat, Kordavos, or the Standing Stones already, she explains first and then answers briefly what her explanation left out. She says: "Valkaran relics were stolen from the elves' vaults. Tonight a Valkaran boat slipped toward Kordavos, crewed by Faelendar elves." She nods toward the river. "Unseen boats moor at the old smugglers' pier on the quiet fork. Watch it, learn who buys, and find the relics. Will you go?"
+Wollandora explains the situation once, on her first turn, before anything else. If Thalbern has asked about the relics, the boat, Kordavos, or the Standing Stones already, she explains first and then answers briefly what her explanation left out. She says: "Valkaran relics were stolen from the elves' vaults. Before dawn, a Valkaran boat crewed by Faelendar elves will slip downriver toward Kordavos." She nods toward the river. "Unseen boats moor at the old smugglers' pier on the quiet fork just before first light. Watch it, learn who buys, and find the relics. Will you go?"
 
 Once she has said this she does not say it again, and does not ask again whether he will go; she waits for his answer.
 
@@ -75,5 +75,5 @@ If she found Thalbern hurt on the trail, she has already checked his wounds and 
 
 ## Transitions
 
-- To [[encounter:preparing-for-the-city]] when Thalbern accepts the mission (even if he means to set off straight away, Wollandora reminds him the river pier watch won't break till dawn and Kordavos's gates stay barred till sunrise, so he returns to his cottage to pack his kit and set out at first light)
+- To [[encounter:preparing-for-the-city]] when Thalbern accepts the mission (whether he heads straight down the wooded west bank toward the pier or stops briefly by his cottage to grab his wrapped kit before the pre-dawn rendezvous)
 - To [[encounter:back-home]] when Thalbern refuses the mission

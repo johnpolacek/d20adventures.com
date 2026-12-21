@@ -24,8 +24,6 @@ Where the river widens past the south ramparts into the harbor, a salt-bleached 
 
 {place: quay} Faint across the water comes the tune from the spring. The heroes step ashore inside the walls. No gate toll. No names in the watch book.
 
-The story continues in Welcome to Kordavos.
-
 ## GM Notes
 
 The party chose to slip off the Marquis Road and bypass the South Gate checkpoint and City Watch ledger, reaching Kordavos by way of the Mordava riverfront instead. This is the alternate ending of The Road to Kordavos (`road.approach = "river-bank"`).
