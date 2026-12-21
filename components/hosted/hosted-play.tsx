@@ -14,6 +14,7 @@ import { Presence } from "@d20/ui/presence"
 import { holdNarratorEngine, setHostVoice } from "@d20/ui/sound/narrator"
 import { hostedNarrator } from "@d20/ui/sound/narrator-hosted"
 import { eyebrow, Pill, panel } from "@d20/ui/stage/hud"
+import { HomeMark } from "@/components/site/home-mark"
 import type { ChatLine } from "@d20/ui/stage/journal"
 import { RotatePrompt, requestLandscape, usePhonePortrait } from "@d20/ui/stage/rotate-gate"
 import { api } from "@/convex/_generated/api"
@@ -209,9 +210,7 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
       overlay={!save || confirmLeaveSeat}
       actions={
         <div className="flex items-center gap-1.5">
-          <a href={readOnly ? "/admin/adventures" : "/"}>
-            <Pill>Leave</Pill>
-          </a>
+          <HomeMark href={readOnly ? "/admin/adventures" : "/"} label={readOnly ? "Back to Admin" : "Home"} />
           {canLeaveSeat && (
             <Pill onClick={() => setConfirmLeaveSeat(true)}>Leave Seat (Hand to AI)</Pill>
           )}

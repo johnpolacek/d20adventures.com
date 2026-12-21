@@ -12,6 +12,7 @@ import { holdNarratorEngine, setNarratorDefault } from "@d20/ui/sound/narrator"
 import { browserNarrator } from "@d20/ui/sound/narrator-web"
 import { Presence } from "@d20/ui/presence"
 import { Pill, panel } from "@d20/ui/stage/hud"
+import { HomeMark } from "@/components/site/home-mark"
 import { RotatePrompt, requestLandscape, usePhonePortrait } from "@d20/ui/stage/rotate-gate"
 import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
@@ -134,11 +135,7 @@ export function SitePlay({
       watchFromStart={readOnly ? 1 : undefined}
       status={readOnly ? "Admin · Read-only" : undefined}
       overlay={!save}
-      actions={
-        <a href={leaveHref}>
-          <Pill>Leave</Pill>
-        </a>
-      }
+      actions={<HomeMark href={leaveHref} label={readOnly ? "Back to Admin" : "Back to Adventures"} />}
       endActions={
         nextAdventure ? (
           <a href={nextAdventure.href}>
