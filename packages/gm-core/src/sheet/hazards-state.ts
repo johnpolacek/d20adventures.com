@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { OBJECT_KINDS } from "../story/beats"
+import { worldConditionSchema } from "../story/world-state"
 
 // Pure, Convex-safe (ES2021, zero @d20/srd imports) authored definitions and runtime state for
 // engine-tracked locks, traps, hidden secrets, puzzles, interactive props (doors/chests/levers/books),
@@ -148,6 +149,7 @@ export const lockDefSchema = z.object({
   dc: z.number().int().min(5).max(30),
   forceDc: z.number().int().min(5).max(30).optional(),
   keyItemId: z.string().min(1).optional(),
+  keyItemIds: z.array(z.string().min(1)).min(1).optional(),
   arcaneLock: z.boolean().optional(),
   trapId: z.string().min(1).optional(),
   unlocksFlag: z.string().min(1).optional(),
@@ -266,8 +268,9 @@ export const propDefSchema = z.object({
   startsLocked: z.boolean().optional(),
   /** Optional linked LockDef id in the same encounter (picking/forcing/unlocking syncs lock state). */
   lockId: z.string().min(1).optional(),
-  /** Optional carried pack/item key id that unlocks or locks this prop without a roll. */
+  /** Optional carried pack/item key id(s) that unlock or lock this prop without a roll. */
   keyItemId: z.string().min(1).optional(),
+  keyItemIds: z.array(z.string().min(1)).min(1).optional(),
   /** Optional linked TrapDef id in the same encounter that springs if opened/pulled while armed. */
   trapId: z.string().min(1).optional(),
   /** Engine-tracked loot awarded once when looted (chests, desks, hidden compartments). */
@@ -317,9 +320,21 @@ export const pocketItemDefSchema = z.object({
   dc: z.number().int().min(5).max(30).optional(),
   stolenFlag: z.string().min(1).optional(),
   severity: z.enum(["petty", "major"]).default("petty"),
+  /** Optional world-state gate controlling when this pocket is carried (e.g. unpaid scrollcase). */
+  requires: worldConditionSchema.optional(),
   note: z.string().max(240).optional(),
 })
 export type PocketItemDef = z.infer<typeof pocketItemDefSchema>
+
+/** All authored key item ids accepted by a lock or prop (`keyItemId` plus `keyItemIds`). */
+export function keyIdsOf(def?: { keyItemId?: string; keyItemIds?: readonly string[] }): string[] {
+  if (!def) return []
+  const ids = [
+    ...(def.keyItemId ? [def.keyItemId] : []),
+    ...(def.keyItemIds ?? []),
+  ]
+  return ids.length > 1 ? [...new Set(ids)] : ids
+}
 
 export const hazardRuntimeStateSchema = z.object({
   locks: z.record(z.string(), lockStatusSchema).default({}),
@@ -470,12 +485,12 @@ export function puzzlePromptLines(
 export function propStateOf(
   state: Partial<HazardRuntimeState> | undefined,
   encounterId: string,
-  prop: Pick<PropDef, "id" | "kind" | "startsOpen" | "startsLocked" | "lockId" | "keyItemId" | "hitPoints">
+  prop: Pick<PropDef, "id" | "kind" | "startsOpen" | "startsLocked" | "lockId" | "keyItemId" | "keyItemIds" | "hitPoints">
 ): { open: boolean; locked: boolean; looted: boolean; pulled: boolean; read: boolean; destroyed: boolean; hp?: number } {
   const stored = state?.props?.[hazardKey(encounterId, prop.id)]
   const destroyed = Boolean(stored?.destroyed)
   const linkedLock = prop.lockId ? state?.locks?.[hazardKey(encounterId, prop.lockId)] : undefined
-  const defaultLocked = prop.startsLocked ?? Boolean(prop.lockId || prop.keyItemId)
+  const defaultLocked = prop.startsLocked ?? Boolean(prop.lockId || prop.keyItemId || prop.keyItemIds?.length)
   const locked = destroyed
     ? false
     : linkedLock !== undefined

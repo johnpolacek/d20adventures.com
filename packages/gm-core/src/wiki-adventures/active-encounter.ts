@@ -1,15 +1,27 @@
 import { evaluateCondition, type WorldState } from "../story/world-state"
 import type { RuntimeArtifacts, RuntimeEncounter } from "./types"
 
-// A lock attached to an absent object cannot be inspected, picked or opened with magic.
+// Locks attached to absent objects and pockets whose world condition is unmet are removed cleanly.
 // Keep hidden (undiscovered) objects eligible. Only world conditions remove them.
 export function activeEncounter(encounter: RuntimeEncounter, world?: Partial<WorldState>): RuntimeEncounter {
-  if (!encounter?.locks?.length) return encounter
-  const locks = encounter.locks.filter(lock => {
-    const spot = lock.hotspotId && encounter.hotspots?.find(h => h.id === lock.hotspotId)
-    return !spot || evaluateCondition(world, spot.requires)
-  })
-  return locks.length === encounter.locks.length ? encounter : { ...encounter, locks }
+  if (!encounter) return encounter
+  const locks = encounter.locks?.length
+    ? encounter.locks.filter((lock) => {
+        const spot = lock.hotspotId && encounter.hotspots?.find((h) => h.id === lock.hotspotId)
+        return !spot || evaluateCondition(world, spot.requires)
+      })
+    : encounter.locks
+  const pockets = encounter.pockets?.length
+    ? encounter.pockets.filter((pocket) => evaluateCondition(world, pocket.requires))
+    : encounter.pockets
+  const locksChanged = locks !== encounter.locks && locks?.length !== encounter.locks?.length
+  const pocketsChanged = pockets !== encounter.pockets && pockets?.length !== encounter.pockets?.length
+  if (!locksChanged && !pocketsChanged) return encounter
+  return {
+    ...encounter,
+    ...(locksChanged ? { locks } : {}),
+    ...(pocketsChanged ? { pockets } : {}),
+  }
 }
 
 // Select the opening before building the first floor, cast, journal or lobby preview.

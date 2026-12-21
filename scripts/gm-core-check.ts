@@ -374,14 +374,14 @@ async function packageBoundary() {
   assert.ok(bundle.outputFiles[0].text.includes("createGmCore"))
 }
 
-// An adventure's standing rules join every encounter's GM notes, and notes are marked binding.
+// An adventure's standing rules join every encounter's GM notes, and notes establish scene boundaries.
 function adventureRules() {
-  assert.match(gmNotesWithRules(undefined, "Notes.") ?? "", /^Notes\.\n\nThese GM notes bind every outcome\./)
+  assert.match(gmNotesWithRules(undefined, "Notes.") ?? "", /^Notes\.\n\nThese GM notes establish the scene's truth and boundaries\./)
   assert.equal(gmNotesWithRules({}, undefined), undefined)
   assert.equal(gmNotesWithRules({ premise: "  " }, ""), "")
   assert.equal(premiseNote(undefined), "")
   const notes = gmNotesWithRules({ playerDeath: false, premise: "The heroes have never met.\n" }, "Notes.") ?? ""
-  assert.match(notes, /^Notes\.\n\nThese GM notes bind[^\n]*\n\nPlayer characters cannot die[^\n]*\n\nADVENTURE PREMISE[^\n]*\nThe heroes have never met\.$/)
+  assert.match(notes, /^Notes\.\n\nThese GM notes establish[^\n]*\n\nPlayer characters cannot die[^\n]*\n\nADVENTURE PREMISE[^\n]*\nThe heroes have never met\.$/)
   assert.match(gmNotesWithRules({ premise: "The heroes have never met." }, undefined) ?? "", /^ADVENTURE PREMISE/)
 }
 
@@ -458,7 +458,7 @@ async function npcFixedOutcome() {
   const { getRollRequirementForAction, readAction } = createRollRequirementService({ llm: { generateObject } } as any)
   assert.equal(await getRollRequirementForAction("Mara lifts the scroll case.", { name: "Mara", type: "npc" } as any), null)
   await getRollRequirementForAction("Mira lifts a purse.", { name: "Mira", type: "pc" } as any)
-  assert.match(prompts[0], /This character is an NPC\. [^\n]*does not roll against an outcome the notes fix/)
+  assert.match(prompts[0], /This character is an NPC\. [^\n]*choose no roll for the NPC[^\n]*adjudicate it normally by 5e rules/)
   assert.doesNotMatch(prompts[1], /This character is an NPC/)
   // The model picks from the menu, the engine fills in the numbers. Thalbern: Dex 17 (+3), proficient in Stealth (+2).
   answer = { check: "stealth", difficulty: "medium" }

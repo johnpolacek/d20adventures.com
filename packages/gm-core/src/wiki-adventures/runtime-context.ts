@@ -3,6 +3,7 @@ import { isHidden } from "../sheet/conditions"
 import { authoredText, withArrivals } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import type { StoryScene } from "../story/clean"
+import { type CrimeRuntimeState, isJailEncounter } from "../story/crime-state"
 import { type KnownFact, ledgerNote } from "../story/knowledge"
 import { companionApprovalPromptNote, npcGoalsPromptNote } from "../story/companions"
 import { heroIdentityPromptNote, tagOptionsPromptNote } from "../story/identity-tags"
@@ -45,6 +46,8 @@ export type RuntimeSessionSnapshot = {
   arrivals?: Record<string, string>
   // Currently open story threads carried across rounds so the GM can settle them by id instead of duplicating.
   openThreads?: Array<{ id: string; title?: string; text?: string }>
+  // Engine-tracked crime/watchhouse state (provides dynamic returnEncounterId when jailed).
+  crime?: CrimeRuntimeState
 }
 
 export type LlmGameplayContextPacket = {
@@ -62,7 +65,7 @@ export type LlmGameplayContextPacket = {
     summary?: string
     startEncounterId: string
   }
-  currentEncounter: Pick<RuntimeEncounter, "id" | "title" | "summary" | "sections" | "locationId" | "npcRefs" | "image" | "assetIds"> & {
+  currentEncounter: Pick<RuntimeEncounter, "id" | "title" | "objective" | "summary" | "sections" | "locationId" | "npcRefs" | "image" | "assetIds"> & {
     intro: string
     gmNotes?: string
     checks?: string
@@ -163,7 +166,7 @@ export function assembleGameplayContextPacket(args: {
   // Any transition whose `requires` predicate is unmet by the current world state is omitted deterministically.
   // When every hero is down and a rescue waits, transitions that cannot carry the rescue (or any transition during
   // combat / with an active foe) are omitted so the GM cannot route an unconscious party past the rescue.
-  const openTransitions = args.artifacts.graph.encounterTransitions.filter(
+  const rawOpenTransitions = args.artifacts.graph.encounterTransitions.filter(
     (transition) =>
       transition.fromEncounterId === currentEncounter.id &&
       transition.publishResolved &&
@@ -177,6 +180,30 @@ export function assembleGameplayContextPacket(args: {
           turn: { mode: args.session.currentTurn.mode, characters: liveCharacters },
         }))
   )
+  // In a watchhouse/jail encounter, expose the recorded arrest location (`crime.returnEncounterId`) as a legal return
+  // destination so Act 2/3 arrests return to their own timeline instead of looping back to an Act 1 default.
+  const jailReturnId =
+    isJailEncounter(currentEncounter) &&
+    args.session.crime?.returnEncounterId &&
+    args.session.crime.returnEncounterId !== currentEncounter.id &&
+    args.artifacts.encounters[args.session.crime.returnEncounterId]
+      ? args.session.crime.returnEncounterId
+      : undefined
+  const jailReturnEncounter = jailReturnId ? args.artifacts.encounters[jailReturnId] : undefined
+  const openTransitions: RuntimeTransition[] =
+    jailReturnId && jailReturnEncounter && !rawOpenTransitions.some((t) => t.toEncounterId === jailReturnId)
+      ? [
+          {
+            fromEncounterId: currentEncounter.id,
+            toEncounterId: jailReturnId,
+            label: `Return to ${jailReturnEncounter.title}`,
+            condition: `When the party pays bail, talks or bribes the watch into releasing them, or unlocks the cell door and slips out cleanly, return to ${jailReturnEncounter.title} (${jailReturnId}) where they were arrested.`,
+            sourceText: `crime-return:${jailReturnId}`,
+            publishResolved: true,
+          },
+          ...rawOpenTransitions,
+        ]
+      : rawOpenTransitions
   const rescueForced = downParty && openTransitions.length === 0
   // A way out waits while a focus moment is still drawing the party in, and one marked `focus` waits for the whole
   // party to be pulled in (../sheet/focus). The GM is told of each, and not offered it.
@@ -185,9 +212,14 @@ export function assembleGameplayContextPacket(args: {
   const heldTransitions = openTransitions.filter((transition) => held.has(transition.toEncounterId))
   const matchedVariants = activeVariants(args.session.worldState, currentEncounter.variants)
   const baseGmNotes = gmNotesWithRules(args.artifacts.manifest, currentEncounter.sections.gmNotes)
-  const effectiveGmNotes = matchedVariants.gmNotes.length
-    ? [baseGmNotes, ...matchedVariants.gmNotes].filter(Boolean).join("\n\n")
-    : baseGmNotes
+  const jailReturnNote =
+    jailReturnId && jailReturnEncounter
+      ? `WATCHHOUSE RETURN: The party was arrested in '${jailReturnId}' (${jailReturnEncounter.title}). When they pay bail, talk or bribe their way free, or unlock the cell door and slip out, transition to '${jailReturnId}' rather than jumping back to an earlier act.`
+      : ""
+  const effectiveGmNotes =
+    matchedVariants.gmNotes.length || jailReturnNote
+      ? [baseGmNotes, ...matchedVariants.gmNotes, jailReturnNote].filter(Boolean).join("\n\n")
+      : baseGmNotes
   // Names of everyone met so far, so a fact known to someone from an earlier scene names them.
   const names = storyNames([...args.session.allTurns.flatMap((t) => t.characters ?? []), ...liveCharacters])
   const npcIds = new Set(currentEncounter.npcRefs.map((ref) => ref.id))
@@ -212,6 +244,7 @@ export function assembleGameplayContextPacket(args: {
     currentEncounter: {
       id: currentEncounter.id,
       title: currentEncounter.title,
+      ...(currentEncounter.objective ? { objective: currentEncounter.objective } : {}),
       summary: currentEncounter.summary,
       sections: currentEncounter.sections,
       intro: authoredText(
@@ -309,7 +342,15 @@ export function assembleGameplayContextPacket(args: {
           sceneRound(args.session.allTurns, currentEncounter.id, args.session.currentTurnOrder),
           firstHitRound(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder)
         ),
-        openTransitions.length && currentEncounter.id !== "the-fortune-teller" ? scenePace(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder, currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET) : "",
+        currentEncounter.roundClock
+          ? sharedClockNote(
+              sharedClockRound(args.session.allTurns, args.artifacts.encounters, currentEncounter.id, args.session.currentTurnOrder),
+              currentEncounter.roundClock
+            )
+          : "",
+        openTransitions.length && currentEncounter.id !== "the-fortune-teller" && (!currentEncounter.roundClock || currentEncounter.roundBudget !== undefined)
+          ? scenePace(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder, currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET)
+          : "",
       ]
         .filter(Boolean)
         .join("\n"),
@@ -354,12 +395,40 @@ export function sceneRound(turns: RuntimeTurnRow[], encounterId: string, current
 }
 
 /**
+ * Total rounds played across every linked encounter sharing the current encounter's `roundClock.id`,
+ * including the current round. Returns 0 when the current encounter has no `roundClock`.
+ */
+export function sharedClockRound(
+  turns: RuntimeTurnRow[],
+  encounters: Record<string, Pick<RuntimeEncounter, "roundClock">>,
+  encounterId: string,
+  currentTurnOrder: number
+): number {
+  const clockId = encounters[encounterId]?.roundClock?.id
+  if (!clockId) return 0
+  const earlier = turns.filter((turn) => (turn.order ?? 0) < currentTurnOrder && encounters[turn.encounterId]?.roundClock?.id === clockId)
+  return 1 + earlier.length
+}
+
+/** Prompt line describing a shared multi-room round clock without forcing unrequested PC actions. */
+export function sharedClockNote(spent: number, clock: NonNullable<RuntimeEncounter["roundClock"]>): string {
+  const name = clock.label ? `${clock.label} (${clock.id})` : clock.id
+  if (spent < clock.rounds - 1) {
+    return `Shared Clock [${name}]: round ${spent} of ${clock.rounds} across these linked rooms (${clock.rounds - spent} rounds remaining).`
+  }
+  if (spent === clock.rounds - 1) {
+    return `Shared Clock [${name}]: round ${spent} of ${clock.rounds} — one round remains before the clock runs out. Telegraph the nearing deadline clearly in the scene.`
+  }
+  return `Shared Clock [${name}]: round ${spent} of ${clock.rounds} — the clock has run out. Bring the external world event from the GM notes into the scene now, and let the players decide how to respond rather than teleporting or choosing for them.`
+}
+
+/**
  * The round-end GM's count of rounds in this scene. The notes time what happens by rounds (the song ends at the end of
  * the third round, the guard comes at the end of the next round), and the pace line counts hero turns, so without this
  * the GM cannot tell the third round from the fifth. Baseline probes on 2026-12-04 ran the cellar to round 5 every time.
  */
 export function roundNote(round: number, firstHit?: number): string {
-  const rounds = `Scene Round: this is round ${round} in this scene. Where the GM notes time something by rounds here (the end of the third round, the end of the next round), count by this, and when this round is the one they name, what they say happens at its end happens now.`
+  const rounds = `Scene Round: this is round ${round} in this scene. Where the GM notes time an external world event by rounds here (a patrol arriving, a fuse burning down, a song ending), count by this and bring that world event into the scene when this round matches, without inventing a player's decision or retreat to force an exit.`
   if (firstHit === undefined) return rounds
   const when = firstHit === round ? "this round" : `in round ${firstHit}`
   return `${rounds}\nFirst Blow: the first attack to hit anyone in this scene landed ${when}. Where the notes say what happens once blows fall or the first blow lands, it has.`
@@ -471,7 +540,7 @@ Adventure Summary:
 ${packet.adventure.summary ?? ""}
 
 Current Encounter Title: ${packet.currentEncounter.title}
-Current Encounter ID: ${packet.currentEncounter.id}
+Current Encounter ID: ${packet.currentEncounter.id}${packet.currentEncounter.objective ? `\nCurrent Encounter Objective: ${packet.currentEncounter.objective}` : ""}
 Current Encounter Intro:
 ${packet.currentEncounter.intro}
 Current Encounter GM Notes:
@@ -506,12 +575,12 @@ Your Task:
 1. Decide from what has already happened, including everything this round and roll outcomes. A player's action this round counts even when an NPC spoke after it. If events so far satisfy a listed transition condition, transition now rather than extending a situation that is already resolved. Continue the current encounter only when no listed condition is satisfied yet, or when one depends on a player choice that has not been made.
    A condition is met only when every part of it is. One that needs every hero, or each of them, waits until each has done it: a hero who left or was left out has not. A price, password or check an NPC or the GM notes set on the way on holds as well: no length of fight and no push to end the scene waives it.
    A decision outranks a question. When a player both decides, such as agreeing to go, and asks for more, and an NPC has answered this round, take the decision's transition. A question the players have already answered, in this scene or an earlier one, satisfies a transition that waits on that answer.
-   Improvise freely inside the scene, and if a hero cleanly solves the scene's objective through a plausible unlisted approach backed by a settled successful roll, settled scene fact, or world state, take the listed transition whose destination best matches that outcome. Never open a way out that the listed transitions do not give: no invented destination ID, no secret passage, hidden stair or tunnel, no fleeing figure or trail to chase, no new lead toward a place no listed transition names. When the players search for or chase something the notes do not provide, they find nothing more to follow.
+   Improvise freely inside the scene, and if a hero cleanly solves the scene's objective through a plausible unlisted approach backed by a settled successful roll, an enemy failing a saving throw against a hero's spell or ability, a resolved utility spell or prop/lock/puzzle beat, a settled scene fact, or a world flag set in this scene, take the listed transition whose destination best matches that outcome and fill "improvised" with { destinationId, backing, summary }. Never open a way out that the listed transitions do not give: no invented destination ID, no secret passage, hidden stair or tunnel, no fleeing figure or trail to chase, no new lead toward a place no listed transition names. When the players search for or chase something the notes do not provide, they find nothing more to follow.
 2. If transitioning, set nextEncounterId to one of the listed transition target IDs.
 3. If not transitioning, set nextEncounterId to the current encounter ID.
 ${
     quiet
-      ? `4. If a listed transition condition is already met now (including any round-timed exit matching Scene Round above, such as "when the third round ends"), take it by setting nextEncounterId to that destination — a round-timed exit fires even when an NPC just asked a question. Otherwise, the round ends on a question waiting for a player's answer: keep nextEncounterId on the current encounter and write no beats.
+      ? `4. If a listed transition condition is already met now (including an external round-timed world event matching Scene Round above that closes the scene without waiting on a player choice), take it by setting nextEncounterId to that destination. Never invent a player decision to force an exit. Otherwise, the round ends on a question waiting for a player's answer: keep nextEncounterId on the current encounter and write no beats.
 `
       : `4. Return beats for players. Do not write new player decisions, lines, or internal thoughts for: ${packet.outputContract.playerCharacterNames.join(", ")}. End on the story itself. Never ask the players what they do and never speak to them directly: the game asks for each action.
 5. Keep the beats short and new. Lengths count narration and action; an NPC's spoken line is extra and kept brief (at most 2 short sentences, around 25 words).
@@ -551,6 +620,7 @@ Respond in JSON:
   "knowledge": [...],
   "summary": string,${packet.session.worldStateContract ? `\n  "adventurePatch"?: object,` : ""}
   "focus"?: string,
+  "improvised"?: { "destinationId": string, "backing": "roll" | "scene-fact" | "world-state", "summary": string },
   "sceneFacts"?: [{ "id": string, "text": string }],
   "clearSceneFacts"?: string[]
 }`
@@ -562,6 +632,7 @@ Respond in JSON:
   "knowledge": [...],
   "adventurePatch": object,${packet.session.partyNaming ? `\n  "chosenPartyName"?: string,` : ""}
   "focus"?: string,
+  "improvised"?: { "destinationId": string, "backing": "roll" | "scene-fact" | "world-state", "summary": string },
   "yields"?: string[],
   "awardInspiration"?: { "heroId": string, "trait": string, "reason": string, "passToHeroId"?: string, "begged"?: boolean },
   "approvalPatch"?: [{ "npcId": string, "delta": number, "reason": string }],

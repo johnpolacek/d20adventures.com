@@ -454,10 +454,9 @@ STYLE AND FORMAT RULES:
 - The NPC's action is the first beat, with its effect when one shows: an arrow, a slash, a spell.
 
 RESTRICTIONS:
-- Only reference NPCs, objects, and locations explicitly mentioned in the encounter instructions or intro
-- Do not create new characters, items, or events
-- Do not add new details to the environment
-- Stick strictly to what is already established in the adventure plan
+- Do not invent new named NPCs, magic items, secret passages, or new destinations outside the encounter
+- Stay faithful to the characters, objects, and setting established in the encounter instructions, intro, and story so far
+- You may describe natural reactions to ordinary established surroundings (doors, ropes, tables, lanterns) and spells or effects already settled in play
 
 ${KNOWLEDGE_RULE}
 

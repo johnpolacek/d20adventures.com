@@ -1,4 +1,4 @@
-import { readingDebit } from "@d20/gm-core/story/road"
+import { resolveReadingPayment } from "@d20/gm-core/story/road"
 import { randomUUID } from "node:crypto"
 import { DatabaseSync } from "node:sqlite"
 import type { AdventureRecord, Store, TurnRecord, WikiTurnCommit } from "@d20/gm-core"
@@ -531,8 +531,13 @@ export class LocalStore implements Store, Roster {
     const c = turn.characters.find((c) => c.id === args.characterId)
     if (!c || c.hasReplied) throw new Error("This character already acted or is unavailable.")
     const next = transitionTurnSlot(slotOf(c), { type: "reply", required: args.rollRequirement })
-    const copper = readingDebit(turn.encounterId, c.id, args.story, c.sheet?.copper)
-    if (copper !== undefined && c.sheet) c.sheet = { ...c.sheet, copper }
+    const payment = resolveReadingPayment(turn.encounterId, c.id, args.story, turn.characters, this.state?.adventure.partyPack)
+    if (payment?.source === "party-pack" && this.state?.adventure.partyPack) {
+      this.state.adventure.partyPack = { ...this.state.adventure.partyPack, copper: payment.partyCopper }
+    } else if (payment && (payment.source === "hero" || payment.source === "companion")) {
+      const payer = turn.characters.find((entry) => entry.id === payment.payerId)
+      if (payer?.sheet) payer.sheet = { ...payer.sheet, copper: payment.copper }
+    }
     Object.assign(turn, withStory(turn, args.story))
     delete c.rollRequired
     delete c.rollResult

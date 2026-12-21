@@ -107,7 +107,7 @@ import { tryDecideRollPick } from "./roll-requirement-decider"
 // An NPC whose action the notes fix rolls nothing. Mara's lift "always happens" unless a hero spots it, yet she rolled
 // Sleight of Hand, failed, and the theft the scene turns on never happened.
 const NPC_FIXED_OUTCOME =
-  "   This character is an NPC. When the encounter instructions say what this NPC does here always happens or works, or that only a hero's check or choice can stop it, choose no roll: the NPC does not roll against an outcome the notes fix."
+  "   This character is an NPC. When the encounter instructions say an unopposed narrative action happens automatically unless a hero checks or intervenes, choose no roll for the NPC, but when a hero actively contests, blocks, charms, or resists the NPC with a spell, feature, or opposed action, adjudicate it normally by 5e rules."
 
 // What the game master picks, each from a fixed menu. The engine works out the rest: the bonus from the roller's sheet
 // or stat block, the target number from the difficulty's name, and the dice.
@@ -402,8 +402,8 @@ export function createRollRequirementService(ports: GmPorts) {
     crime?: CrimeRuntimeState
     // Engine-tracked persistent world objects (lit torches/lanterns, Arcane Locks, deployed structures, Mage Hand, dynamic traversal links).
     worldObjects?: WorldObjectsState
-    // Engine-tracked world flags for dynamic traversal links and toggles.
-    worldState?: Pick<WorldState, "flags">
+    // Engine-tracked world state for dynamic traversal links, toggles, and conditional pockets.
+    worldState?: Partial<WorldState>
     // Current elapsed adventure clock in seconds for remaining burn/ward duration annotations.
     nowSeconds?: number
   }
@@ -995,7 +995,7 @@ ${leapers.length ? `   - ${leapers.join(" and ")} ${leapers.length > 1 ? "telepo
         `${hw}\n     When the hero tries to detect/inspect, pick, force, or disarm one of the listed locks, traps, or secrets, set "hazardId" to its id and "hazardAction" to what they actually attempt ("detect", "pick", "force", or "disarm") — report the attempted "hazardId" and "hazardAction" even if a trap is still hidden, a ward protects the lock, or the hero lacks Thieves' Tools, so the engine springs wards, refuses missing tools or undetected traps, and sets the exact DC deterministically (do not switch a warded lock attempt to a bare saving throw or a tool-less pick attempt to "none").${puzzleGuide}${propGuide}`
       )
     }
-    const pw = pocketsWords(encId, options.encounter, options.hazards, (options.present ?? []) as unknown as CrimeCharacter[])
+    const pw = pocketsWords(encId, options.encounter, options.hazards, (options.present ?? []) as unknown as CrimeCharacter[], options.worldState)
     if (pw) {
       blocks.push(
         `${pw}\n     When the hero tries to pickpocket or lift something from an NPC, set "check" to "pickpocket", "target" to the NPC's id, and "pocketId" to the pocket's id (leave "pocketId" out if they try to steal something unlisted so the engine refuses it cleanly).`
@@ -1071,7 +1071,7 @@ Action: "${action}"
       const sequenceElements = [
         ...new Set(options?.encounter?.puzzles?.flatMap((p) => (p.kind === "sequence" ? (p.elements ?? []) : [])) ?? []),
       ]
-      const pocketIds = activePocketsOf(encId, options?.encounter, options?.hazards, (options?.present ?? []) as unknown as CrimeCharacter[]).map((p) => p.id)
+      const pocketIds = activePocketsOf(encId, options?.encounter, options?.hazards, (options?.present ?? []) as unknown as CrimeCharacter[], options?.worldState).map((p) => p.id)
       const hasPocketSystem = pocketIds.length > 0 || Boolean(options?.encounter?.pockets?.length)
       const more = [...checks, ...(hiders.length ? ["search"] : []), ...(character.sheet && hasPocketSystem ? ["pickpocket"] : [])]
       // Tools the hero carries or is proficient with (SRD 5.2.1 p. 93–94); offered when carrying a tool or facing a lock/trap.
@@ -2420,6 +2420,7 @@ Action: "${action}"
           present: (options?.present ?? []) as unknown as CrimeCharacter[],
           lighting,
           movedAt: also.move?.at,
+          worldState: options?.worldState,
         })
         if (evalPocket.kind === "ruling") {
           also.ruling = evalPocket.ruling

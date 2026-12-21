@@ -18,6 +18,7 @@ import {
   type HazardLootEntry,
   type HazardRuntimeState,
   hazardKey,
+  keyIdsOf,
   type LockDef,
   lockStatusOf,
   normalizeHazardState,
@@ -102,8 +103,11 @@ export type HazardEvaluation =
 const alertHero = (c: HazardCharacter): boolean => c.type === "pc" && !isDead(c) && !isDown(c) && !hasFled(c) && !isIncapacitated(c)
 
 function carriesKey(character: { sheet?: Sheet }, keyItemId: string | undefined): boolean {
-  if (!keyItemId || !character.sheet?.pack?.length) return false
-  return character.sheet.pack.some((entry) => entry.id === keyItemId && (entry.count ?? 1) > 0)
+  if (!keyItemId || !character.sheet) return false
+  return (
+    (character.sheet.pack ?? []).some((entry) => entry.id === keyItemId && (entry.count ?? 1) > 0) ||
+    (character.sheet.items ?? []).some((item) => item.id === keyItemId && (item.count ?? 1) > 0)
+  )
 }
 
 function stakeFromTrap(trap: TrapDef, targetId: string): Stake[] {
@@ -319,9 +323,10 @@ export function evaluateHazardAction(args: {
     if (status !== "locked") {
       return { kind: "ruling", ruling: { name: "Already Open", text: `${lock.label} is already ${status}.` } }
     }
-    // Check if hero carries a matching key (either lock.keyItemId or a stolen key pocket for this lock).
+    // Check if hero carries a matching key (lock.keyItemId, lock.keyItemIds, or a stolen key pocket for this lock).
     const keyPocket = encounter.pockets?.find((p) => p.kind === "key" && p.keyForLockId === lock.id)
-    const hasKey = (ilmarin && (action === "unlock" || action === "open")) || carriesKey(character, lock.keyItemId) || (keyPocket ? carriesKey(character, keyPocket.id) : false)
+    const lockKeys = [...keyIdsOf(lock), ...(keyPocket ? [keyPocket.id] : [])]
+    const hasKey = (ilmarin && (action === "unlock" || action === "open")) || lockKeys.some((id) => carriesKey(character, id))
     if (hasKey && action !== "force") {
       state.locks[hazardKey(encounterId, lock.id)] = "unlocked"
       const fact = `${actorName} unlocks ${lock.label} with the key — no roll needed.`

@@ -211,6 +211,10 @@ export type RuntimeEncounter = {
   partyNaming?: boolean
   // Rounds the scene should take before the round-end GM is pressed toward a way out. See wiki-adventures/runtime-context.ts.
   roundBudget?: number
+  // Shared round clock across linked encounters (e.g., all rooms of Blackthorn Mansion during Aelindor's song).
+  roundClock?: { id: string; rounds: number; label?: string }
+  // Marks a watchhouse/jail encounter that records & exposes `crime.returnEncounterId` on arrest and release.
+  jail?: true
   // A rest the party takes as the encounter opens, the first time they come to it.
   rest?: "short" | "long"
   /** Additional safe downtime before the party starts its rest. */

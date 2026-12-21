@@ -5,7 +5,7 @@ import {
   type CrimeRuntimeState,
   normalizeCrimeState,
 } from "../story/crime-state"
-import { shiftAttitude, type WorldState, type WorldStateEffects, normalizeWorldState, clampFaction } from "../story/world-state"
+import { evaluateCondition, shiftAttitude, type WorldState, type WorldStateEffects, normalizeWorldState, clampFaction } from "../story/world-state"
 import { hasFled, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import type { Check, CheckResult, Roller } from "./check"
 import { formatCopper } from "./coins"
@@ -60,16 +60,22 @@ export type PickpocketEvaluation =
       hazard: { kind: "pickpocket"; id: string; action: "pickpocket"; targetId: string }
     }
 
-/** List all still-stealable pockets on currently living, present NPCs. */
+/** List all still-stealable pockets on currently living, present NPCs (honoring any world-state `requires` gate). */
 export function activePocketsOf(
   encounterId: string,
   encounter: EncounterHazards | undefined,
   state: Partial<HazardRuntimeState> | undefined,
-  present: readonly CrimeCharacter[]
+  present: readonly CrimeCharacter[],
+  worldState?: Partial<WorldState>
 ): PocketItemDef[] {
   if (!encounter?.pockets?.length) return []
   const liveNpcs = new Set(present.filter((c) => c.type === "npc" && !isDead(c) && !hasFled(c)).map((c) => c.id))
-  return encounter.pockets.filter((p) => liveNpcs.has(p.npcId) && !isPocketStolen(state, p.sharedFrom ?? encounterId, p.id))
+  return encounter.pockets.filter(
+    (p) =>
+      liveNpcs.has(p.npcId) &&
+      !isPocketStolen(state, p.sharedFrom ?? encounterId, p.id) &&
+      evaluateCondition(worldState, p.requires)
+  )
 }
 
 /**
@@ -87,9 +93,10 @@ export function evaluatePickpocket(args: {
   lighting?: Lighting
   /** True when the hero has already moved adjacent or no floor plan is active. */
   movedAt?: { x: number; y: number }
+  worldState?: Partial<WorldState>
 }): PickpocketEvaluation {
-  const { encounterId, encounter, state, actor, targetId, pocketId, present, lighting } = args
-  const active = activePocketsOf(encounterId, encounter, state, present)
+  const { encounterId, encounter, state, actor, targetId, pocketId, present, lighting, worldState } = args
+  const active = activePocketsOf(encounterId, encounter, state, present, worldState)
   const pocket =
     pocketId ? active.find((p) => p.id === pocketId && (!targetId || p.npcId === targetId)) : active.find((p) => p.npcId === targetId)
   if (!pocket) {
@@ -491,9 +498,10 @@ export function pocketsWords(
   encounterId: string,
   encounter: EncounterHazards | undefined,
   state: Partial<HazardRuntimeState> | undefined,
-  present: readonly CrimeCharacter[]
+  present: readonly CrimeCharacter[],
+  worldState?: Partial<WorldState>
 ): string {
-  const active = activePocketsOf(encounterId, encounter, state, present)
+  const active = activePocketsOf(encounterId, encounter, state, present, worldState)
   if (!active.length) return ""
   const nameOf = (id: string) => present.find((c) => c.id === id)?.name ?? id
   const lines = active.map(

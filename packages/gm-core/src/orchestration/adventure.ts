@@ -1,4 +1,4 @@
-import { BORINA, paidReading, READING_PRICE } from "../story/road"
+import { BORINA, findReadingPayer, paidReading } from "../story/road"
 import { activeEncounter } from "../wiki-adventures/active-encounter"
 import { assertGearControl, assertPlayerCharacterControl, createAdventureAccess } from "../access"
 import type { GmPorts, TurnLocks } from "../ports"
@@ -307,9 +307,21 @@ export function createAdventure(ports: GmPorts) {
         : []
     const visibleStory = primary.kind === "ruling" ? [...story.filter((b) => b.kind !== "action"), ...movedShort] : primary.kind === "cast" ? withoutCastEffect(story, characterId) : story
     const by = { step: "reply" as const, character: characterId }
-    const choice = primary.kind === "none" ? reading.roadAction : undefined
-    const refused = paidReading(choice) && (characterPerformingAction.sheet?.copper ?? 0) < READING_PRICE
+    // Preserve departure choices ("gate", "river", "row") and explicit "stay" even when the hero also casts a spell or
+    // rolls a check; only refused actions drop roadAction, and paid card readings stay plain non-combat turns.
+    const isNonReadingRoadAction =
+      reading.roadAction === "gate" || reading.roadAction === "river" || reading.roadAction === "row" || reading.roadAction === "stay"
+    const choice = primary.kind === "none" ? reading.roadAction : primary.kind !== "ruling" && isNonReadingRoadAction ? reading.roadAction : undefined
+    const readingPayer = paidReading(choice) ? findReadingPayer(characterId, turn.characters as TurnCharacter[], adventure.partyPack) : undefined
+    const refused = paidReading(choice) && !readingPayer
     const roadAction = refused ? "stay" : choice
+    const readingText = refused
+      ? "There is not enough silver for a reading."
+      : readingPayer?.source === "party-pack"
+        ? `One silver piece from the Party Pack pays Borina for ${characterPerformingAction.name}'s reading.`
+        : readingPayer?.source === "companion"
+          ? `${readingPayer.payerName} pays Borina one silver piece for ${characterPerformingAction.name}'s reading.`
+          : `${characterPerformingAction.name} pays Borina one silver piece.`
     const replyBeats: StoryBeat[] = [
       ...(originalPlayerInput || roadAction ? [{ kind: "reply" as const, by, character: characterId, text: originalPlayerInput || storyProse(story), ...(roadAction ? { roadAction } : {}) }] : []),
       ...(refused ? [] : paidReading(roadAction) ? visibleStory.map(b => {
@@ -319,7 +331,7 @@ export function createAdventure(ports: GmPorts) {
       }) : visibleStory),
       ...(refused || paidReading(roadAction) ? [{
         kind: "feature" as const, by, character: characterId, name: "Card reading",
-        text: refused ? "There is not enough silver for a reading." : characterPerformingAction.name + " pays Borina one silver piece.",
+        text: readingText,
       }] : []),
     ]
     // With `playerDeath: false` (or Story difficulty) a blow the hero draws as they move leaves them Stable instead of dead.

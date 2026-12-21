@@ -9,6 +9,7 @@ import {
   type HazardLootEntry,
   type HazardRuntimeState,
   hazardKey,
+  keyIdsOf,
   lockStatusOf,
   normalizeHazardState,
   type PropDef,
@@ -43,7 +44,7 @@ function carriesPropKey(character: { sheet?: Sheet }, encounter: EncounterHazard
   if (carriesIlmarin(character)) return true
   const linkedLock = prop.lockId ? encounter.locks?.find((l) => l.id === prop.lockId) : undefined
   const keyPocket = prop.lockId ? encounter.pockets?.find((p) => p.kind === "key" && p.keyForLockId === prop.lockId) : undefined
-  const keyIds = [prop.keyItemId, linkedLock?.keyItemId, keyPocket?.id].filter((id): id is string => Boolean(id))
+  const keyIds = [...keyIdsOf(prop), ...keyIdsOf(linkedLock), ...(keyPocket ? [keyPocket.id] : [])]
   if (!keyIds.length) return false
   return keyIds.some(
     (keyId) =>
@@ -54,7 +55,7 @@ function carriesPropKey(character: { sheet?: Sheet }, encounter: EncounterHazard
 
 function keyRequiredForProp(encounter: EncounterHazards, prop: PropDef): boolean {
   const linkedLock = prop.lockId ? encounter.locks?.find((l) => l.id === prop.lockId) : undefined
-  return Boolean(prop.keyItemId || linkedLock?.keyItemId)
+  return keyIdsOf(prop).length > 0 || keyIdsOf(linkedLock).length > 0
 }
 
 function writePropState(state: HazardRuntimeState, encounterId: string, propId: string, nextProp: PropState): HazardRuntimeState {
@@ -311,7 +312,12 @@ export function resolvePropAttempt<T extends HazardCharacter>(args: {
     if (linkedLock?.unlocksFlag) setFlags[linkedLock.unlocksFlag] = true
   }
 
-  const runTrapIfArmed = () => {
+  const runTrapIfArmed = (bypassedLockTamper = false) => {
+    if (bypassedLockTamper && !prop.trapId) {
+      const linkedLock = prop.lockId ? encounter.locks?.find((l) => l.id === prop.lockId) : undefined
+      const lockTrap = linkedLock?.trapId ? encounter.traps?.find((t) => t.id === linkedLock.trapId) : undefined
+      if (lockTrap?.trigger === "tamper") return
+    }
     const sprung = maybeSpringPropTrap({
       encounterId,
       encounter,
@@ -336,7 +342,7 @@ export function resolvePropAttempt<T extends HazardCharacter>(args: {
     const unlockedWithKey = st.locked && carriesPropKey(actor, encounter, prop)
     if (st.locked && !unlockedWithKey) return empty
     if (unlockedWithKey) unlockLinked()
-    runTrapIfArmed()
+    runTrapIfArmed(unlockedWithKey)
     state = writePropState(state, encounterId, prop.id, { ...st, open: true, locked: false })
     if (prop.setsFlag) setFlags[prop.setsFlag] = true
     const text = unlockedWithKey
@@ -369,7 +375,7 @@ export function resolvePropAttempt<T extends HazardCharacter>(args: {
     const unlockedWithKey = st.locked && carriesPropKey(actor, encounter, prop)
     if (st.locked && !unlockedWithKey) return empty
     if (unlockedWithKey) unlockLinked()
-    if (!st.open) runTrapIfArmed()
+    if (!st.open) runTrapIfArmed(unlockedWithKey)
     state = writePropState(state, encounterId, prop.id, { ...st, open: true, locked: false, looted: true })
     if (prop.setsFlag) setFlags[prop.setsFlag] = true
     const openNote = unlockedWithKey

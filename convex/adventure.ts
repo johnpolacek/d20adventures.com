@@ -1,4 +1,4 @@
-import { readingDebit } from "../packages/gm-core/src/story/road"
+import { CROSSING, resolveReadingPayment } from "../packages/gm-core/src/story/road"
 import { ConvexError, v } from "convex/values"
 import { userCanAccessAdventure } from "../packages/gm-core/src/can-access"
 import { partyNameSchema } from "../packages/gm-core/src/story/party-name"
@@ -365,12 +365,21 @@ export const submitReply = serverMutation({
     const story = [...turn.story, ...args.story]
 
     // Use rollRequirement from args, do not call AI here!
-    const copper = readingDebit(turn.encounterId, character.id, args.story, character.sheet?.copper)
-    const updatedCharacters = turn.characters.map(c => {
-      if (c.id !== args.characterId) return c
-      const paid = copper !== undefined && c.sheet ? { ...c, sheet: { ...c.sheet, copper } } : c
-      return withSlot(paid, nextSlot)
+    const adventureDoc = turn.encounterId === CROSSING ? await ctx.db.get(turn.adventureId) : null
+    const payment = resolveReadingPayment(turn.encounterId, character.id, args.story, turn.characters, adventureDoc?.partyPack)
+    const updatedCharacters = turn.characters.map((c) => {
+      let nextChar = c
+      if (payment && (payment.source === "hero" || payment.source === "companion") && c.id === payment.payerId && c.sheet) {
+        nextChar = { ...nextChar, sheet: { ...nextChar.sheet, copper: payment.copper } }
+      }
+      return nextChar.id === args.characterId ? withSlot(nextChar, nextSlot) : nextChar
     })
+    if (payment?.source === "party-pack" && adventureDoc?.partyPack) {
+      await ctx.db.patch(turn.adventureId, {
+        partyPack: { ...adventureDoc.partyPack, copper: payment.partyCopper },
+        updatedAt: Date.now(),
+      })
+    }
 
     await ctx.db.patch(args.turnId, {
       story,

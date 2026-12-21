@@ -26,7 +26,7 @@ const NO_DEATH_NOTE = "Player characters cannot die in this adventure. One who f
 // A trinket seller gave the Black Market's location in a scene whose notes make it atmosphere only, and Thaddeus
 // confessed to a murder no note let him confess.
 const NOTES_BIND =
-  "These GM notes bind every outcome. What they say does not happen, or that no one knows, says or gives, holds. No one gives a clue, location, secret, confession or reveal the notes and the story so far do not provide."
+  "These GM notes establish the scene's truth and boundaries. What they say no one knows, says, reveals, or confesses holds: never invent clues, locations, secrets, confessions, or magic items the notes and the story so far do not provide. Within those truths, honor plausible player solutions backed by spells, equipment, or rolls rather than forcing a single outcome."
 
 /**
  * The adventure's premise as a prompt block, or nothing. The story's own text cannot be trusted to carry it: the

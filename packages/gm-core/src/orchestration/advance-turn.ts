@@ -31,7 +31,7 @@ import { raisedTo } from "../sheet/milestone"
 import { placeCharacters, sameFloor, standingWords } from "../sheet/placement"
 import { lightingWords } from "../sheet/sight"
 import { applyApprovalPatch, approvalPatchItemSchema, syncRecruitedCompanionVitals } from "../story/companions"
-import { crimeNote } from "../story/crime-state"
+import { crimeNote, isJailEncounter, normalizeCrimeState } from "../story/crime-state"
 import { expireCoatings } from "../sheet/poisons"
 import { partyRest, playersChooseHitDice, restName, wakeStable } from "../sheet/rest"
 import { sideOf } from "../sheet/sides"
@@ -43,7 +43,8 @@ import { authoredStory } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import { cleanStory, cleanStoryMetered, withoutSaidAgain } from "../story/clean"
 import { cleanLearned, learnedField, privateFacts } from "../story/knowledge"
-import { cleanSceneFacts, mergeSceneFacts, sceneFactsField } from "../story/scene-state"
+import { evaluateImprovisedResolution, improvisedResolutionCandidateSchema } from "../services/exit-check-service"
+import { cleanSceneFacts, mergeSceneFacts, sceneFactsField, sceneTurnsOf } from "../story/scene-state"
 import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
@@ -79,6 +80,7 @@ const wikiEncounterProgressionSchema = z.object({
   ...sceneFactsField,
   adventurePatch: z.unknown().optional(),
   ...focusField,
+  improvised: improvisedResolutionCandidateSchema.optional().catch(undefined),
   yields: z.array(z.string()).optional().catch(undefined),
   awardInspiration: roleplayInspirationAwardSchema.optional().catch(undefined),
   approvalPatch: z.array(approvalPatchItemSchema).max(6).optional().catch(undefined),
@@ -93,6 +95,7 @@ const quietProgressionSchema = z.object({
   summary: z.string().optional().catch(undefined),
   adventurePatch: z.unknown().optional(),
   ...focusField,
+  improvised: improvisedResolutionCandidateSchema.optional().catch(undefined),
 })
 
 // The round's ending as told: the GM's beats without a closing question to the players, which the game asks itself.
@@ -189,6 +192,7 @@ export function createAdvanceTurn(ports: GmPorts) {
           worldState: adventure.worldState,
           arrivals: adventure.arrivals,
           openThreads: adventure.openThreads,
+          crime: adventure.crime,
         },
       })
       const scene = await sceneFor(ports, turn)
@@ -213,17 +217,20 @@ export function createAdvanceTurn(ports: GmPorts) {
               knowledge: quiet.knowledge,
               adventurePatch: quietPatch,
               focus: quiet.focus,
+              improvised: quiet.improvised,
               sceneFacts: quiet.sceneFacts,
               clearSceneFacts: quiet.clearSceneFacts,
             }
           : (await generateObject({ prompt: buildWikiEncounterProgressionPrompt(packet, scene), schema: wikiEncounterProgressionSchema })).object
       // A reading is never permission to travel. Keep typed votes across rounds and
-      // settle the single fare in the same atomic commit as the destination.
+      // settle the single fare in the same atomic commit as the destination. Preserve
+      // beats when the GM agrees on the destination and always keep adventurePatch.
       const fork = turn.encounterId === CROSSING && modeOf(turn) === "exploration" && !packet.graph.rescue
-        ? roadDeparture(allTurns, turn.characters)
+        ? roadDeparture(allTurns, turn.characters, adventure.partyPack)
         : undefined
-      const llmResult = fork && (proposed.nextEncounterId !== fork.next || fork.next !== CROSSING)
-        ? { ...proposed, nextEncounterId: fork.next, beats: [], adventurePatch: {}, focus: undefined, sceneFacts: undefined }
+      const forkMismatched = Boolean(fork && proposed.nextEncounterId !== fork.next)
+      const llmResult = forkMismatched
+        ? { ...proposed, nextEncounterId: fork!.next, beats: [], focus: undefined }
         : proposed
       const told = tellRound(
         withoutSaidAgain(
@@ -234,14 +241,36 @@ export function createAdvanceTurn(ports: GmPorts) {
       )
       const rescue = packet.graph.rescue?.transition
       const rescueForced = Boolean(packet.graph.rescue?.forced)
+      // Validate any improvised objective resolution against legal open exits and settled engine evidence.
+      let proposedNextId = llmResult.nextEncounterId
+      if (!rescueForced && llmResult.improvised && proposedNextId !== turn.encounterId) {
+        const scenePriorTurns = sceneTurnsOf(
+          allTurns.map((row) => ({ encounterId: row.encounterId, story: row.story as StoryBeat[], order: row.order })),
+          { encounterId: turn.encounterId, story: turn.story, order: currentTurnOrder }
+        ).slice(0, -1)
+        const verdict = evaluateImprovisedResolution({
+          objective: encounterNow?.objective,
+          allowedDestinationIds: packet.graph.legalTransitions.map((way) => way.toEncounterId),
+          candidate: llmResult.improvised,
+          turn,
+          worldState: adventure.worldState,
+          evidenceOptions: { priorTurns: scenePriorTurns, encounter: encounterNow },
+        })
+        if (!verdict.accepted) {
+          console.warn(`[advanceTurn:${requestId}] Rejected unbacked improvised transition (${turn.encounterId} -> ${proposedNextId}): ${verdict.reason}`)
+          proposedNextId = turn.encounterId
+        } else if (verdict.destinationId) {
+          proposedNextId = verdict.destinationId
+        }
+      }
       // A way out still waiting on the party is not taken: the party gathers for it instead (../sheet/focus).
-      const gathering = rescueForced ? undefined : (packet.graph.heldTransitions ?? []).find((way) => way.toEncounterId === llmResult.nextEncounterId)
+      const gathering = rescueForced ? undefined : (packet.graph.heldTransitions ?? []).find((way) => way.toEncounterId === proposedNextId)
       let transition: TransitionValidationResult
-      if (rescue && (rescueForced || llmResult.nextEncounterId === rescue.toEncounterId)) {
+      if (rescue && (rescueForced || proposedNextId === rescue.toEncounterId)) {
         console.log(`[advanceTurn:${requestId}] Rescue triggered: ${turn.encounterId} -> ${rescue.toEncounterId}`)
         transition = { allowed: true, kind: "transition", nextEncounterId: rescue.toEncounterId, transition: rescue }
       } else {
-        transition = validatePacketTransition(packet, gathering ? turn.encounterId : llmResult.nextEncounterId)
+        transition = validatePacketTransition(packet, gathering ? turn.encounterId : proposedNextId)
         if (!transition.allowed) {
           throw new Error(`Wiki transition rejected: ${transition.rejectedReason} (${turn.encounterId} -> ${transition.nextEncounterId})`)
         }
@@ -522,7 +551,10 @@ export function createAdvanceTurn(ports: GmPorts) {
       })
       const leaving = giveLoot(levelled, due?.leaving ?? [], adventure.partyPack, nextWorldState)
       const entering = giveLoot(leaving.characters, due?.entering ?? [], leaving.partyPack, nextWorldState)
-      const nextPartyPack = entering.partyPack
+      const nextPartyPack =
+        fork?.partyPackPays && isTransition && nextEncounter.id === fork.next
+          ? { ...entering.partyPack, copper: Math.max(0, (entering.partyPack.copper ?? 0) - fork.price) }
+          : entering.partyPack
       // One who hid in the scene before is still hidden on the same set. Whoever the new encounter brings notices them
       // as it opens, where its Passive Perception meets their Stealth total (../sheet/hiding), told after the intro.
       const arrived = isTransition ? noticedOnArrival(entering.characters, nextEncounter.lighting) : { characters: entering.characters, noticed: [] }
@@ -604,9 +636,40 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...scannedLootBeats,
       ]
       const nextMode = isTransition ? (nextEncounter.mode ?? modeOf({ characters })) : nextModeContinuing(turn, characters)
+      // Track watchhouse/jail arrest origin dynamically so bail or breakout returns to the right Act/encounter.
+      let nextCrime = adventure.crime
+      if (isTransition && isJailEncounter(nextEncounter) && !isJailEncounter(currentEncounter)) {
+        const normalized = normalizeCrimeState(adventure.crime)
+        nextCrime = { ...normalized, returnEncounterId: normalized.returnEncounterId ?? turn.encounterId }
+      } else if (isTransition && isJailEncounter(currentEncounter) && !isJailEncounter(nextEncounter) && adventure.crime) {
+        const normalized = normalizeCrimeState(adventure.crime)
+        delete normalized.returnEncounterId
+        normalized.incidents = normalized.incidents.map((inc) => (inc.status === "jailed" ? { ...inc, status: "escaped" as const } : inc))
+        nextCrime = normalized
+      }
       const nextLegalTransitions = nextEncounter.transitions.filter((t) => evaluateCondition(nextWorldState, t.requires))
+      const jailReturnTo =
+        isJailEncounter(nextEncounter) && nextCrime?.returnEncounterId && nextCrime.returnEncounterId !== nextEncounter.id && artifacts.encounters[nextCrime.returnEncounterId]
+          ? nextCrime.returnEncounterId
+          : undefined
+      const effectiveNextTransitions =
+        jailReturnTo && !nextLegalTransitions.some((t) => t.toEncounterId === jailReturnTo)
+          ? [
+              ...nextLegalTransitions,
+              {
+                fromEncounterId: nextEncounter.id,
+                toEncounterId: jailReturnTo,
+                condition: "",
+                sourceText: `crime-return:${jailReturnTo}`,
+                publishResolved: true,
+              },
+            ]
+          : nextLegalTransitions
+      const effectiveNextHotspots = jailReturnTo
+        ? nextEncounter.hotspots?.map((h) => (h.kind === "exit" && !h.hidden && !h.requires ? { ...h, to: jailReturnTo } : h))
+        : nextEncounter.hotspots
       const revealedSpots = revealedHotspotIds(nextEncounter.id, nextEncounter, nextHazards)
-      const nextHotspots = activeHotspots(nextEncounter.hotspots, nextLegalTransitions, nextWorldState, revealedSpots)
+      const nextHotspots = activeHotspots(effectiveNextHotspots, effectiveNextTransitions, nextWorldState, revealedSpots)
       const commitResult = await ports.store.commitWikiTurnAdvance({
         adventureId: turnData.adventureId,
         expectedCurrentTurnId: turnId,
@@ -634,7 +697,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...(!isWorldStateEmpty(nextWorldState) ? { worldState: nextWorldState } : {}),
         ...(!isPartyPackEmpty(nextPartyPack) || adventure.partyPack ? { partyPack: nextPartyPack } : {}),
         ...(nextHazards ? { hazards: nextHazards } : {}),
-        ...(adventure.crime ? { crime: adventure.crime } : {}),
+        ...(nextCrime ? { crime: nextCrime } : {}),
         clock: nextClock,
         ...(nextWorldObjects ? { worldObjects: nextWorldObjects } : {}),
       })

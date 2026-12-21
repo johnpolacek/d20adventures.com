@@ -152,6 +152,14 @@ const commonFrontmatterSchema = z.object({
   startWhen: worldConditionSchema.optional(),
   partyNaming: z.boolean().optional(),
   roundBudget: z.number().int().positive().optional(),
+  roundClock: z
+    .object({
+      id: z.string().min(1).max(80),
+      rounds: z.number().int().positive(),
+      label: z.string().min(1).max(120).optional(),
+    })
+    .optional(),
+  jail: z.boolean().optional(),
   // The party takes this rest as the encounter opens: the night before the ball, an hour at the inn.
   rest: z.enum(["short", "long"]).optional(),
   preRestHours: z.number().int().positive().optional(),
@@ -351,6 +359,8 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.startWhen ? { startWhen: frontmatter.startWhen } : {}),
       ...(frontmatter.partyNaming ? { partyNaming: true } : {}),
       roundBudget: frontmatter.roundBudget,
+      ...(frontmatter.roundClock ? { roundClock: frontmatter.roundClock } : {}),
+      ...(frontmatter.jail ? { jail: true as const } : {}),
       rest: frontmatter.rest,
       preRestHours: frontmatter.preRestHours,
       ...(frontmatter.revive ? { revive: true as const } : {}),
@@ -1057,6 +1067,9 @@ function validateWorldStateReferences(
     }
     for (const hotspot of encounter.hotspots ?? []) {
       checkCondition(encounter, hotspot.requires, `hotspot(${hotspot.id}).requires`)
+    }
+    for (const pocket of encounter.pockets ?? []) {
+      checkCondition(encounter, pocket.requires, `pocket(${pocket.id}).requires`)
     }
   }
 }

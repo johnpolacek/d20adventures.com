@@ -30,6 +30,12 @@ export const crimeRuntimeStateSchema = z.object({
 })
 export type CrimeRuntimeState = z.infer<typeof crimeRuntimeStateSchema>
 
+export const DEFAULT_JAIL_ENCOUNTER_ID = "kordavos-watchhouse-cell"
+
+export function isJailEncounter(encounter?: { id?: string; jail?: boolean }): boolean {
+  return Boolean(encounter?.jail || encounter?.id === DEFAULT_JAIL_ENCOUNTER_ID)
+}
+
 export const emptyCrimeState = (): CrimeRuntimeState => ({ incidents: [] })
 
 export function normalizeCrimeState(raw?: Partial<CrimeRuntimeState> | null): CrimeRuntimeState {
