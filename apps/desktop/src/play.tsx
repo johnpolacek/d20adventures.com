@@ -317,15 +317,20 @@ export function DesktopGame() {
     setCarried(null)
     setUserRoute({ kind: "local_play" })
   }
-  // The development autopilot starts its play full screen, once the recorder has had a moment to start.
+  // The development autopilot starts its play once the recorder has had a moment to start. Full screen unless the
+  // recorder asked for a borderless 16:9 window.
   const piloted = useRef(false)
   useEffect(() => {
     if (!autopilot || !ready || !providers.includes(provider) || piloted.current) return
     piloted.current = true
     const play = autopilot
     void (async () => {
-      if (!(await isFullscreen())) await toggleFullscreen()
-      await mark("ready", { at: Date.now() })
+      const windowed = import.meta.env.VITE_D20_AUTOPILOT_WINDOWED === "1"
+      if (!windowed && !(await isFullscreen())) await toggleFullscreen()
+      await mark("ready", {
+        at: Date.now(),
+        ...(windowed ? { frame: { x: window.screenX, y: window.screenY, width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio } } : {}),
+      })
       await new Promise((r) => setTimeout(r, 4000))
       const aiSet = new Set(play.ai ?? [])
       const res = await invoke({ kind: "start", provider: provider as "claude", model: play.model ?? pickedModel, adventure: play.adventure, party: play.party.map((id) => ({ id, ai: aiSet.has(id) })), replace: true })

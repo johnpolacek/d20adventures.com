@@ -1,20 +1,23 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process"
-import { cpSync, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs"
+import { cpSync, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { prunePlaythroughs } from "./playthrough-prune"
 
 // Records the desktop app playing an adventure on its own (src/autopilot.ts), with its sound, as a video on the Desktop.
+// By default the app opens in a borderless 16:9 window (up to 1440×810 logical, 2880×1620 on Retina) and the recording
+// is cropped to that window and scaled to 1920×1080 so YouTube has no black bars. Pass --fullscreen to capture the full
+// screen instead, or --keep-raw to keep the uncut recording and timing metadata for re-cutting.
 // The app runs from the dev server on a data folder of its own, so real saves are never touched. Time spent waiting on
 // the GM is cut from the video, leaving a beat at each side of the cut.
-// pnpm --dir apps/desktop record:playthrough [play] [--no-audio] [--audio "BlackHole 2ch"] [--keep-waits]
+// pnpm --dir apps/desktop record:playthrough [play] [--no-audio] [--audio "BlackHole 2ch"] [--keep-waits] [--fullscreen] [--keep-raw]
 // Sound is recorded from BlackHole (brew install --cask blackhole-2ch). For the run the Mac's output becomes a device
 // that plays to the speakers and BlackHole at once (scripts/audio-route.swift), and is put back after. The app runs on
 // its own port, so a dev app already open keeps running. The terminal needs Screen Recording access.
 // Each run first deletes videos there older than 3 days (playthrough-prune.ts). The uncut recording is deleted once the
-// cut is saved. A run that stops early is still cut, up to the last turn the autopilot asked for. The display is kept
-// awake for the run, since a sleeping display records as its last frame while the game plays on.
+// cut is saved (unless --keep-raw is set). A run that stops early is still cut, up to the last turn the autopilot asked
+// for. The display is kept awake for the run, since a sleeping display records as its last frame while the game plays on.
 
 const args = process.argv.slice(2)
 const flag = (name: string) => args.includes(name)
@@ -24,6 +27,9 @@ const option = (name: string) => {
 }
 const play = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--audio") ?? "the-midnight-summons"
 const audioName = flag("--no-audio") ? null : (option("--audio") ?? "BlackHole 2ch")
+const fullscreen = flag("--fullscreen")
+const keepRaw = flag("--keep-raw")
+const WINDOW_TITLE = "D20 Adventures Recording"
 // A wait shorter than this stays in. A longer one keeps its first and last moments.
 const CUT_OVER = 4
 const KEEP_BEFORE = 1.5
@@ -78,6 +84,78 @@ function cuts(spans: [number, number][], start: number) {
     .filter(([a, b]) => b > a)
 }
 
+type Rect = { x: number; y: number; width: number; height: number }
+type ScreenInfo = { screenW: number; screenH: number; visX: number; visY: number; visW: number; visH: number; scale: number }
+
+// The main display's full size and usable area (below the menu bar / notch), in top-left logical points.
+function screenInfo(): ScreenInfo {
+  const swift = `
+import AppKit
+if let s = NSScreen.main {
+  let f = s.frame, v = s.visibleFrame
+  let topY = f.height - (v.origin.y + v.height)
+  print("{\\"screenW\\":\\(Int(f.width)),\\"screenH\\":\\(Int(f.height)),\\"visX\\":\\(Int(v.origin.x)),\\"visY\\":\\(Int(topY)),\\"visW\\":\\(Int(v.width)),\\"visH\\":\\(Int(v.height)),\\"scale\\":\\(s.backingScaleFactor)}")
+}
+`
+  const out = execFileSync("swift", ["-e", swift], { encoding: "utf8" }).trim()
+  return JSON.parse(out) as ScreenInfo
+}
+
+// A 16:9 logical window centered in the visible display area (1440×810 when it fits, keeping full desktop HUD and
+// readable story text on Retina displays).
+function windowRectFor(screen: ScreenInfo): Rect {
+  const k = Math.max(40, Math.min(90, Math.floor(screen.visW / 16), Math.floor(screen.visH / 9)))
+  const width = k * 16
+  const height = k * 9
+  const x = screen.visX + Math.floor((screen.visW - width) / 2)
+  const y = screen.visY + Math.floor((screen.visH - height) / 2)
+  return { x, y, width, height }
+}
+
+// The actual Quartz window bounds in top-left logical points once the window is on screen.
+function actualWindowBounds(title: string, fallback: Rect): Rect {
+  const swift = `
+import CoreGraphics
+import Foundation
+let target = ${JSON.stringify(title)}
+let wantW = ${fallback.width}.0
+let wantH = ${fallback.height}.0
+if let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] {
+  for w in list {
+    let name = (w[kCGWindowName as String] as? String) ?? ""
+    let owner = (w[kCGWindowOwnerName as String] as? String) ?? ""
+    guard let b = w[kCGWindowBounds as String] as? [String: Any],
+          let x = b["X"] as? Double, let y = b["Y"] as? Double,
+          let width = b["Width"] as? Double, let height = b["Height"] as? Double else { continue }
+    let sizeMatch = abs(width - wantW) <= 2 && abs(height - wantH) <= 2
+    if name == target || (owner == "d20-desktop" && sizeMatch) {
+      print("{\\"x\\":\\(Int(round(x))),\\"y\\":\\(Int(round(y))),\\"width\\":\\(Int(round(width))),\\"height\\":\\(Int(round(height)))}")
+      exit(0)
+    }
+  }
+}
+`
+  try {
+    const out = execFileSync("swift", ["-e", swift], { encoding: "utf8" }).trim()
+    if (out) return JSON.parse(out) as Rect
+  } catch {}
+  return fallback
+}
+
+// Converts logical window bounds to exact even-aligned physical crop coordinates in the raw AVFoundation video.
+function physicalCrop(rawPath: string, screen: ScreenInfo, logical: Rect): Rect {
+  const dims = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", rawPath], { encoding: "utf8" }).trim()
+  const [rawW, rawH] = dims.split(",").map(Number)
+  const scaleX = rawW / screen.screenW
+  const scaleY = rawH / screen.screenH
+  const even = (n: number) => Math.max(0, Math.round(n / 2) * 2)
+  const x = Math.min(rawW - 2, even(logical.x * scaleX))
+  const y = Math.min(rawH - 2, even(logical.y * scaleY))
+  const width = Math.min(rawW - x, even(logical.width * scaleX))
+  const height = Math.min(rawH - y, even(logical.height * scaleY))
+  return { x, y, width, height }
+}
+
 // The cut video, from the raw picture and sound: the waits out, and nothing after until seconds when given. Picture and
 // sound are each cut into the same kept pieces by their own timestamps and joined, so both keep the clock they were
 // recorded on. The screen is captured at a varying rate, fewer frames while the app stalls, so the picture is set to 30
@@ -85,20 +163,31 @@ function cuts(spans: [number, number][], start: number) {
 // (N/FRAME_RATE) ran the picture ahead of the sound wherever frames were missing. A gap in the sound is filled with
 // silence (aresample async) so it too keeps time. The raw files are kept when the cut's picture and sound differ in
 // length by more than half a second, so a bad cut can be made again.
-function cutVideo(raw: string, rawSound: string | null, soundLate: number, cut: (readonly [number, number])[], final: string, until?: number) {
+function cutVideo(
+  raw: string,
+  rawSound: string | null,
+  soundLate: number,
+  cut: (readonly [number, number])[],
+  final: string,
+  opts: { until?: number; crop?: Rect | null; keepRaw?: boolean } = {}
+) {
+  const { until, crop, keepRaw: preserve } = opts
   const end = until ?? Infinity
   const pieces: [number, number][] = []
-  let from = 0
+  let from = rawSound ? Math.max(0, soundLate) : 0
   for (const [a, b] of cut) {
     if (a >= end) break
-    pieces.push([from, a])
-    from = b
+    if (b <= from) continue
+    if (a > from) pieces.push([from, a])
+    from = Math.max(from, b)
   }
   if (from < end) pieces.push([from, end])
+  if (!pieces.length) pieces.push([0, end])
   const span = ([a, b]: [number, number]) => `start=${a.toFixed(3)}${Number.isFinite(b) ? `:end=${b.toFixed(3)}` : ""}`
   const join = (kind: "v" | "a", split: string, trim: string) =>
     `${split}=${pieces.length}${pieces.map((_, i) => `[${kind}s${i}]`).join("")};${pieces.map((p, i) => `[${kind}s${i}]${trim}=${span(p)},${kind === "v" ? "setpts" : "asetpts"}=PTS-STARTPTS[${kind}k${i}]`).join(";")};${pieces.map((_, i) => `[${kind}k${i}]`).join("")}concat=n=${pieces.length}:v=${kind === "v" ? 1 : 0}:a=${kind === "a" ? 1 : 0}`
-  const picture = `[0:v]${join("v", "split", "trim")},fps=30,scale=1920:-2[v]`
+  const framing = crop ? `crop=${crop.width}:${crop.height}:${crop.x}:${crop.y},scale=1920:1080:flags=lanczos,setsar=1` : "scale=1920:-2"
+  const picture = `[0:v]${join("v", "split", "trim")},fps=30,${framing}[v]`
   const sound = rawSound ? `;[1:a]aresample=async=1000:first_pts=0,${join("a", "asplit", "atrim")}[a]` : ""
   const limit = until === undefined ? [] : ["-t", until.toFixed(2)]
   execFileSync(
@@ -115,8 +204,10 @@ function cutVideo(raw: string, rawSound: string | null, soundLate: number, cut: 
       return
     }
   }
-  rmSync(raw, { force: true })
-  if (rawSound) rmSync(rawSound, { force: true })
+  if (!preserve) {
+    rmSync(raw, { force: true })
+    if (rawSound) rmSync(rawSound, { force: true })
+  }
 }
 
 function lsofBusy() {
@@ -180,13 +271,42 @@ async function main() {
   const restore = sound ? routeSound() : () => {}
   process.on("exit", restore)
 
-  say(`starting the app to play ${play}`)
+  const screenGeom = fullscreen ? null : screenInfo()
+  const targetRect = screenGeom ? windowRectFor(screenGeom) : null
+  say(`starting the app to play ${play}${targetRect ? ` (${targetRect.width}x${targetRect.height} 16:9 at ${targetRect.x},${targetRect.y})` : " (fullscreen)"}`)
   const log = createWriteStream(join(base, "app.log"))
-  const config = { build: { devUrl: `http://127.0.0.1:${PORT}`, beforeDevCommand: `pnpm prepare:runtime && vite --host 127.0.0.1 --port ${PORT} --strictPort` } }
+  const config = {
+    ...(targetRect
+      ? {
+          app: {
+            windows: [
+              {
+                label: "main",
+                title: WINDOW_TITLE,
+                width: targetRect.width,
+                height: targetRect.height,
+                x: targetRect.x,
+                y: targetRect.y,
+                decorations: false,
+                shadow: false,
+                resizable: false,
+              },
+            ],
+          },
+        }
+      : {}),
+    build: { devUrl: `http://127.0.0.1:${PORT}`, beforeDevCommand: `pnpm prepare:runtime && vite --host 127.0.0.1 --port ${PORT} --strictPort` },
+  }
   const app = spawn("pnpm", ["tauri", "dev", "--config", JSON.stringify(config)], {
     cwd: desktop,
     detached: true,
-    env: { ...process.env, VITE_D20_AUTOPILOT: play, D20_DATA_DIR: data, D20_AUTOPILOT_DIR: marks },
+    env: {
+      ...process.env,
+      VITE_D20_AUTOPILOT: play,
+      VITE_D20_AUTOPILOT_WINDOWED: targetRect ? "1" : "0",
+      D20_DATA_DIR: data,
+      D20_AUTOPILOT_DIR: marks,
+    },
   })
   app.stdout?.pipe(log)
   app.stderr?.pipe(log)
@@ -223,8 +343,13 @@ async function main() {
 
   let start = 0
   let soundLate = 0
+  let logicalCrop: Rect | null = null
   try {
-    await waitFor(join(marks, "ready.json"), 10, () => running)
+    const ready: { at: number; frame?: Rect & { dpr?: number } } = await waitFor(join(marks, "ready.json"), 10, () => running)
+    if (targetRect) {
+      logicalCrop = actualWindowBounds(WINDOW_TITLE, ready.frame ?? targetRect)
+      say(`window bounds: ${logicalCrop.width}x${logicalCrop.height} at ${logicalCrop.x},${logicalCrop.y}`)
+    }
     say("recording")
     const video = capture(["-f", "avfoundation", "-capture_cursor", "0", "-framerate", "30", "-i", `${screen}:none`, "-c:v", "h264_videotoolbox", "-b:v", "20M", "-pix_fmt", "yuv420p", raw])
     const audio = sound ? capture(["-thread_queue_size", "4096", "-f", "avfoundation", "-i", `none:${sound}`, "-c:a", "pcm_s16le", rawSound]) : null
@@ -237,9 +362,17 @@ async function main() {
     restore()
     for (const p of done.problems) say(`problem: ${p}`)
 
+    const crop = screenGeom && logicalCrop ? physicalCrop(raw, screenGeom, logicalCrop) : null
+    if (crop) say(`cropping to ${crop.width}x${crop.height}+${crop.x}+${crop.y} -> 1920x1080`)
     const cut = flag("--keep-waits") ? [] : cuts(done.spans, start)
     say(`cutting ${cut.length} waits, ${Math.round(cut.reduce((s, [a, b]) => s + b - a, 0))}s in all`)
-    cutVideo(raw, sound ? rawSound : null, soundLate, cut, final)
+    if (keepRaw) {
+      writeFileSync(
+        `${final}.meta.json`,
+        `${JSON.stringify({ start, soundLate, crop, cut, spans: done.spans, raw, rawSound: sound ? rawSound : null }, null, 2)}\n`
+      )
+    }
+    cutVideo(raw, sound ? rawSound : null, soundLate, cut, final, { crop, keepRaw })
     say(`saved ${final}`)
   } catch (e) {
     say(String(e instanceof Error ? e.message : e))
@@ -253,7 +386,8 @@ async function main() {
         const turn = existsSync(join(marks, "turn.json")) ? JSON.parse(readFileSync(join(marks, "turn.json"), "utf8")) : null
         const until = turn?.at ? (turn.at - start) / 1000 + 5 : undefined
         const partial = final.replace(/\.mp4$/, "-partial.mp4")
-        cutVideo(raw, sound ? rawSound : null, soundLate, flag("--keep-waits") ? [] : cuts(turn?.spans ?? [], start), partial, until)
+        const crop = screenGeom && logicalCrop ? physicalCrop(raw, screenGeom, logicalCrop) : null
+        cutVideo(raw, sound ? rawSound : null, soundLate, flag("--keep-waits") ? [] : cuts(turn?.spans ?? [], start), partial, { until, crop, keepRaw })
         say(`saved what was recorded, ${partial}`)
       } catch (e) {
         say(`could not cut what was recorded, so it stays uncut: ${raw}. ${String(e instanceof Error ? e.message : e)}`)
