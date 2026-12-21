@@ -117,8 +117,8 @@ const PartyConfiguration: React.FC<PartyConfigurationProps> = ({ characterChoice
       )
     }
 
-    // Signed-out is handled by the sign-in dialog in character-selection.tsx;
-    // rendering here too would stack a second overlay behind it.
+    // Signed-out players go to sign-in from character-selection.tsx and come back with their hero picked;
+    // nothing shows here until then.
     if (!isSignedIn) {
       return null
     }

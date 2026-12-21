@@ -1,15 +1,14 @@
 "use client"
 
 import { Heading } from "@d20/ui/typography/heading"
-import { useUser } from "@clerk/nextjs"
-import { SignInButton } from "@/components/nav/sign-in-button"
+import { useClerk, useUser } from "@clerk/nextjs"
+import { startSignIn } from "@/components/nav/sign-in"
 import { Eye } from "@d20/ui/pen-icons"
 import Link from "next/link"
 import React, { useState } from "react"
 import { textShadow, textShadowSpreadLight } from "@d20/ui/typography/styles"
 import { Button } from "@d20/ui/button"
 import { Card, CardContent } from "@d20/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@d20/ui/dialog"
 import Image from "@d20/ui/native-image"
 import { Presence } from "@d20/ui/presence"
 import { picture } from "@/lib/images"
@@ -30,6 +29,9 @@ export type CharacterChoiceMode = {
   mode: "player" | "invite" | "ai"
 }
 
+// The hero a signed-out player picked rides through sign-in in the address, so they never pick twice.
+const HERO_PARAM = "hero"
+
 // A hero shown before play is at full health. Its hit points come from its sheet in the modal.
 function convertToTurnCharacter(pcTemplate: PCTemplate): PCTemplate & { userId: string; initiative: number; hasReplied: boolean; isComplete: boolean } {
   return {
@@ -45,43 +47,43 @@ function convertToTurnCharacter(pcTemplate: PCTemplate): PCTemplate & { userId: 
 
 export default function CharacterSelection({ adventurePlan }: CharacterSelectionProps) {
   const { isLoaded, isSignedIn } = useUser()
+  const clerk = useClerk()
   const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(null)
   const [characterChoices, setCharacterChoices] = useState<CharacterChoiceMode[]>([])
   const [modalCharacter, setModalCharacter] = useState<PCTemplate | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [isSelecting, setIsSelecting] = useState(false)
-  const [showSignInPrompt, setShowSignInPrompt] = useState(false)
 
   const characterNames = Object.fromEntries(adventurePlan.premadePlayerCharacters.map((char) => [char.id, char.name]))
 
-  // Initialize character choices when a character is selected
-  React.useEffect(() => {
-    if (selectedCharacterId && characterChoices.length === 0) {
-      const choices: CharacterChoiceMode[] = adventurePlan.premadePlayerCharacters.map((char, index) => ({
+  const choose = (characterId: string) => {
+    setSelectedCharacterId(characterId)
+    // The selected character is the player, others start as open (invite) slots. AI companions are opt-in per slot.
+    setCharacterChoices(
+      adventurePlan.premadePlayerCharacters.map((char) => ({
         characterId: char.id,
-        mode: index === 0 && char.id === selectedCharacterId ? "player" : "invite",
+        mode: char.id === characterId ? "player" : "invite",
       }))
-      setCharacterChoices(choices)
-    }
-  }, [selectedCharacterId, characterChoices.length, adventurePlan.premadePlayerCharacters])
+    )
+  }
+
+  // Back from sign-in with a hero already picked: take it, and a solo adventure starts on its own.
+  React.useEffect(() => {
+    if (!isLoaded || !isSignedIn || selectedCharacterId) return
+    const url = new URL(window.location.href)
+    const hero = url.searchParams.get(HERO_PARAM)
+    if (!hero) return
+    url.searchParams.delete(HERO_PARAM)
+    window.history.replaceState(null, "", url.pathname + url.search)
+    if (adventurePlan.premadePlayerCharacters.some((char) => char.id === hero)) choose(hero)
+  }, [isLoaded, isSignedIn])
 
   const handleCharacterSelect = (characterId: string) => {
-    setIsSelecting(true)
-    setSelectedCharacterId(characterId)
-    // Reset choices: the selected character is the player, others start as
-    // open (invite) slots — AI companions are opt-in per slot.
-    const choices: CharacterChoiceMode[] = adventurePlan.premadePlayerCharacters.map((char) => ({
-      characterId: char.id,
-      mode: char.id === characterId ? "player" : "invite",
-    }))
-    setCharacterChoices(choices)
-    // Simulate async feedback, reset after short delay
-    setTimeout(() => {
-      setIsSelecting(false)
-      if (isLoaded && !isSignedIn) {
-        setShowSignInPrompt(true)
-      }
-    }, 600)
+    if (!isLoaded) return
+    if (!isSignedIn) {
+      startSignIn(clerk, `${window.location.pathname}?${HERO_PARAM}=${encodeURIComponent(characterId)}`)
+      return
+    }
+    choose(characterId)
   }
 
   const handleViewCharacterSheet = (character: PCTemplate, e: React.MouseEvent) => {
@@ -136,29 +138,17 @@ export default function CharacterSelection({ adventurePlan }: CharacterSelection
                   selected={selectedCharacterId === character.id}
                   className={cn(
                     "enter-rise w-full ring-4 transition-[scale,box-shadow,background-color,opacity,filter] duration-200",
-                    adventurePlan.premadePlayerCharacters.length === 1 ? "max-w-md" : "md:w-[calc(50%-0.75rem)]",
-                    isSelecting && "pointer-events-none opacity-60 grayscale"
+                    adventurePlan.premadePlayerCharacters.length === 1 ? "max-w-md" : "md:w-[calc(50%-0.75rem)]"
                   )}
                   style={{ "--i": Math.min(index, 8) } as React.CSSProperties}
-                  onClick={() => !isSelecting && handleCharacterSelect(character.id)}
-                  aria-disabled={isSelecting}
+                  onClick={() => handleCharacterSelect(character.id)}
                 >
                   <div className="pb-2 relative aspect-[1.25] w-full">
                     {/* View Details Button */}
-                    <Button variant="outline" size="sm" className="absolute top-2 right-2 z-20 font-display text-sm" onClick={(e) => handleViewCharacterSheet(character, e)} disabled={isSelecting}>
+                    <Button variant="outline" size="sm" className="absolute top-2 right-2 z-20 font-display text-sm" onClick={(e) => handleViewCharacterSheet(character, e)}>
                       <Eye className="w-4 h-4 mr-1" />
                       Details
                     </Button>
-                    {/* Overlay spinner/feedback if selecting this card */}
-                    <Presence show={isSelecting && selectedCharacterId === character.id} motion="fade" asChild>
-                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center z-raised">
-                        <svg className="animate-spin h-8 w-8 text-accent-300 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                        </svg>
-                        <span className="text-accent-300 font-bold text-lg">Selecting...</span>
-                      </div>
-                    </Presence>
 
                     <div style={textShadow} className="absolute bottom-2 left-0 right-0 text-white w-full text-center font-display text-2xl z-10">
                       <div className="font-bold text-accent-300 pb-1">{character.name}</div>
@@ -173,8 +163,8 @@ export default function CharacterSelection({ adventurePlan }: CharacterSelection
                     <div className="relative z-10 flex-1 flex flex-col">
                       {character.background && <div className="text-zinc-300 text-sm -mt-2 mb-3 whitespace-pre-line">{character.background}</div>}
                       <div className="w-full flex justify-center pt-2 pb-8 mt-auto">
-                        <Button variant="epic" size="lg" className="min-w-36" disabled={isSelecting}>
-                          {isSelecting && selectedCharacterId === character.id ? <span>Selecting...</span> : selectedCharacterId === character.id ? "Selected" : "Select"}
+                        <Button variant="epic" size="lg" className="min-w-36">
+                          {selectedCharacterId === character.id ? "Selected" : isLoaded && !isSignedIn ? "Sign In & Play" : "Select"}
                         </Button>
                       </div>
                     </div>
@@ -186,9 +176,13 @@ export default function CharacterSelection({ adventurePlan }: CharacterSelection
 
             <Presence show={!selectedCharacterId} motion="fade" initial={false} asChild>
               <p className="text-center text-base sm:text-lg text-primary-50 pb-8 text-balance" style={textShadow}>
-                {adventurePlan.premadePlayerCharacters.length === 1
-                  ? "This intro adventure uses a premade character. Press Select to begin."
-                  : "This adventure uses premade characters. Choose yours to begin."}
+                {isLoaded && !isSignedIn
+                  ? adventurePlan.premadePlayerCharacters.length === 1
+                    ? `Sign in free to play as ${adventurePlan.premadePlayerCharacters[0].name}. You’ll start right away.`
+                    : "Choose your character, then sign in free. You’ll start right away."
+                  : adventurePlan.premadePlayerCharacters.length === 1
+                    ? "This intro adventure uses a premade character. Press Select to begin."
+                    : "This adventure uses premade characters. Choose yours to begin."}
               </p>
             </Presence>
 
@@ -207,27 +201,6 @@ export default function CharacterSelection({ adventurePlan }: CharacterSelection
 
         <CharacterSheetModal character={modalCharacter} open={isModalOpen} onOpenChange={setIsModalOpen} />
 
-        <Dialog open={showSignInPrompt && !isSignedIn} onOpenChange={setShowSignInPrompt}>
-          <DialogContent className="bg-gradient-to-br from-primary-900/95 via-primary-800/95 to-primary-900/95 border-primary-600 text-white">
-            <DialogHeader className="sm:text-center">
-              <DialogTitle style={textShadow} className="px-6 text-xl sm:text-2xl text-balance">
-                Sign In to Start Your Adventure
-              </DialogTitle>
-              <DialogDescription className="text-primary-50 text-base text-balance">
-                {selectedCharacterId && characterNames[selectedCharacterId]
-                  ? `Create a free account or sign in to play as ${characterNames[selectedCharacterId]}.`
-                  : "Create a free account or sign in to play this adventure."}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2 pb-2">
-              <SignInButton>
-                <Button variant="epic" size="lg" className="text-lg whitespace-nowrap" onClick={() => setShowSignInPrompt(false)}>
-                  Sign In
-                </Button>
-              </SignInButton>
-            </div>
-          </DialogContent>
-        </Dialog>
       </div>
     </div>
   )
