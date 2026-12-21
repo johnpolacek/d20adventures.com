@@ -90,7 +90,7 @@
     const load = async (key, url) => {
       try { snd.bufs[key] = await c.decodeAudioData(await (await fetch(url)).arrayBuffer()) } catch { snd.els[key] = new Audio(url) } // opened from disk, fetch is refused
     }
-    await Promise.all([load("night", `${PUB}/sounds/ambience/night.mp3`), ...[1, 2, 3].map((i) => load("cloth" + i, `${PUB}/sounds/fx/cloth-${i}.mp3`))])
+    await Promise.all([load("night", `${PUB}/sounds/ambience/night.mp3`), ...[1, 2, 3].map((i) => load("cloth" + i, `cloth-soft-${i}.mp3`))])
     if (snd.bufs.night) { const s = c.createBufferSource(); s.buffer = snd.bufs.night; s.loop = true; s.connect(snd.low); s.start() }
   }
   const env = (t, peak, a, len) => { const g = snd.c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + len); g.connect(snd.out); return g }
@@ -120,8 +120,8 @@
     add("Body", sc.clip === "rescue" ? "Props himself up" : sc.clip === "stabilize" ? "Lies still, breathes" : "Straightens", r + 0.4, r + 2.4)
     if (m.camera) { add("Camera", "Moves in", a - 0.6, a + 0.8); add("Camera", "Eases back", r + 0.6, r + 2) }
     if (m.linen) {
-      ;[0.35, 1.15, 1.95].forEach((d, i) => { const t = a + d * ((r - a) / 3.1); add("Sound", i ? "" : "Cloth × 3", t, t + 0.4, () => S.cloth(i + 1, 0.34 * m.linen)) })
-      add("Sound", "Pulled tight", r - 0.1, r + 0.2, () => S.thump(0.2, 90, 52, 0.14))
+      ;[0.35, 1.15, 1.95].forEach((d, i) => { const t = a + d * ((r - a) / 3.1); add("Sound", i ? "" : "Soft cloth × 3", t, t + 0.4, () => S.cloth(i + 1, 0.6 * m.linen)) })
+      add("Sound", "Pulled tight", r - 0.2, r + 0.3, () => S.cloth(1, 0.45 * m.linen))
       add("Screen", "Linen on portrait", a + 0.4, r)
     }
     const glow = m.light && glowOf(sc, m.light)
