@@ -1376,56 +1376,6 @@ export const fairCargo = defineBuilder(z.object({ kind: z.enum(["cask", "crates"
   y.pour()
 })
 
-// The South Gate from inside, at the end of the street: a crenellated wall with an arch in it, between two drum towers.
-export const fairGate = defineBuilder(
-  z.object({ span: size(80).default(25), height: size(80).default(35.5), depth: size(20).default(9), opening: size(20).default(7.4), spring: size(40).default(17), towerX: num(0, 60).default(16.5), towerR: size(20).default(6.4), towerH: size(90).default(48) }).strict(),
-  (ctx, p) => {
-    const y = new Yard(ctx)
-    const r = ctx.rand
-    const s = y.of("fairAshlar")
-    const { span, height: H, opening: R, spring } = p
-    const n = 18
-    const arch = Array.from({ length: n + 1 }, (_, i): P2 => [-Math.cos((i / n) * Math.PI) * R, spring + Math.sin((i / n) * Math.PI) * R])
-    for (const [zed, k] of [[p.depth / 2, 1], [-p.depth / 2, -1]]) {
-      const face = (u0: number, v0: number, u1: number, v1: number, w0 = v0, w1 = v1) => {
-        const q: P3[] = [[u0, v0, zed], [u1, w0, zed], [u1, w1, zed], [u0, v1, zed]]
-        const t: P2[] = [[u0, v0], [u1, w0], [u1, w1], [u0, v1]]
-        const c = [v0, w0, w1, v1].map((v) => grey(0.72 + 0.3 * Math.min(1, v / 20)))
-        if (k > 0) s.quad(q[0], q[1], q[2], q[3], t[0], t[1], t[2], t[3], c[0], c[1], c[2], c[3])
-        else s.quad(q[1], q[0], q[3], q[2], t[1], t[0], t[3], t[2], c[1], c[0], c[3], c[2])
-      }
-      face(-span, 0, -R, H)
-      face(R, 0, span, H)
-      for (let i = 0; i < n; i++) face(arch[i][0], arch[i][1], arch[i + 1][0], H, arch[i + 1][1], H)
-      // The ring of the arch stands proud of the wall.
-      for (let i = 0; i < 25; i++) {
-        const [a0, a1] = [(i / 25) * Math.PI + 0.012, ((i + 1) / 25) * Math.PI - 0.012]
-        const at = (a: number, q: number): P3 => [-Math.cos(a) * q, spring + Math.sin(a) * q, zed + k * 0.35]
-        const c = grey(r(0.85, 1.15))
-        const o = R + (i % 2 ? 1.5 : 1.25)
-        if (k > 0) s.quad(at(a1, R), at(a0, R), at(a0, o), at(a1, o), [i, 0], [i + 1, 0], [i + 1, 1.4], [i, 1.4], c)
-        else s.quad(at(a0, R), at(a1, R), at(a1, o), at(a0, o), [i, 0], [i + 1, 0], [i + 1, 1.4], [i, 1.4], c)
-      }
-      for (let x = -span + 1; x < span; x += 2.15) block(s, x + r(-0.07, 0.07), H + r(0.42, 0.52), zed - k * 0.5, r(1.32, 1.52), r(0.85, 1.05), 1, grey(r(0.78, 1.05)), r)
-      timber(s, [-span, H - 1.2, zed + k * 0.2], [span, H - 1.2, zed + k * 0.2], 0.6, 0.7, [0, 0, k], grey(1.05), r)
-    }
-    // The passage's own sides.
-    const [zn, zp] = [-p.depth / 2, p.depth / 2]
-    const shade = grey(0.6)
-    s.quad([-R, 0, zp], [-R, 0, zn], [-R, spring, zn], [-R, spring, zp], [0, 0], [p.depth, 0], [p.depth, spring], [0, spring], shade)
-    s.quad([R, 0, zn], [R, 0, zp], [R, spring, zp], [R, spring, zn], [0, 0], [p.depth, 0], [p.depth, spring], [0, spring], shade)
-    for (let i = 0; i < n; i++) s.quad([arch[i][0], arch[i][1], zp], [arch[i][0], arch[i][1], zn], [arch[i + 1][0], arch[i + 1][1], zn], [arch[i + 1][0], arch[i + 1][1], zp], [0, i], [p.depth, i], [p.depth, i + 1], [0, i + 1], shade)
-    for (const e of [-1, 1]) {
-      const [x, zed, T] = [e * p.towerX, p.depth * 0.6, p.towerR]
-      const h = p.towerH
-      turned(s, [x, 0, zed], [[T * 1.06, 0], [T, 6], [T * 0.99, h - 2], [T * 0.99, h - 1.5], [T * 1.045, h - 1.1], [T * 1.045, h], [T, h]], (f) => grey(0.7 + 0.35 * f), { sides: 36 })
-      turned(y.of("fairSlate"), [x, h, zed], [[T * 1.02, -0.4], [T * 1.17, -0.4], ...Array.from({ length: 22 }, (_, i): P2 => [T * 1.17 * (1 - (i + 1) / 22) ** 1.06 + 0.05, -0.4 + (15.4 * (i + 1)) / 22])], (f) => grey(0.8 + 0.2 * f), { sides: 36 })
-      for (const [v, a] of [[h * 0.5, 1.2], [h * 0.72, 1.9], [h * 0.35, 2.1]]) { const q = a * e; block(y.of("fairVoid"), x + Math.sin(q - 1.57 * e) * T, v, zed + Math.cos(q - 1.57 * e) * T, 0.5, 2.2, 0.3, WHITE, r, q - 1.57 * e) }
-    }
-    y.pour()
-  }
-)
-
 // A round tower over the roofs, far off.
 export const fairTower = defineBuilder(z.object({ r: size(30), h: size(120), cap: size(60), slate: z.boolean().default(false) }).strict(), (ctx, p) => {
   const y = new Yard(ctx)
@@ -1436,17 +1386,7 @@ export const fairTower = defineBuilder(z.object({ r: size(30), h: size(120), cap
   turned(y.of("fairIron"), [0, p.h + p.cap - 0.2, 0], [[0.09, 0], [0.03, 1.8], [0, 1.9]], WHITE, { sides: 6 })
   y.pour()
 })
-// Far country beyond the gate: low hills, each paler than the one before, with a line of trees along the nearest.
-export const fairHills = defineBuilder(z.object({ far: size(800).default(150), half: size(900).default(240) }).strict(), (ctx, p) => {
-  const y = new Yard(ctx)
-  const s = y.of("fairHill")
-  const layers: [number, number, string, string][] = [[1, 7, "#8a8450", "#6e7040"], [1.7, 15, "#8c9078", "#7b8268"], [2.5, 27, "#a3adae", "#93a0a0"]]
-  layers.forEach(([k, tall, low, high], i) => {
-    const crest = (x: number) => tall * (0.62 + 0.38 * wave(x * 0.011 + i * 3, i * 2.7)) + (i ? 0 : 0.9 * Math.abs(wave(x * 0.42, 5)) + 0.5 * Math.abs(wave(x * 1.3, 2)))
-    s.sheet(i ? 90 : 420, 6, (u, v) => { const x = (u - 0.5) * 2 * p.half * k; return [-x, crest(x) * v - 0.5, p.far * k + v * tall * 1.5] }, (u, v) => [u * p.half * k * 0.05, v], (_, v) => lerp3(dye(low), dye(high), v))
-  })
-  y.pour()
-})
-export const FAIR = { fairHouse, fairStall, fairStage, fairLamp, fairBanner, fairBannerPole, fairStandard, fairBunting, fairSheaf, fairGourds, fairCrates, fairCargo, fairSack, fairBasket, fairGate, fairTower, fairHills }
+
+export const FAIR = { fairHouse, fairStall, fairStage, fairLamp, fairBanner, fairBannerPole, fairStandard, fairBunting, fairSheaf, fairGourds, fairCrates, fairCargo, fairSack, fairBasket, fairTower }
 
 

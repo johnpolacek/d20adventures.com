@@ -1,11 +1,13 @@
 // Harvest Square as Opus 5.6 builds it, beside the played one. It stands every part of the set where the set has it,
-// with the same footprints, marks and cameras. Shapes: packages/stage/src/builders/fair.ts. Surfaces and sky:
+// with the same footprints, marks and cameras, but for the south: the South Gate itself stands there, as the played look
+// joins it, with its rolling doors, windlasses and raised portcullis (plans/kordavos-gate-to-square.md). Shapes: packages/stage/src/builders/fair.ts. Surfaces and sky:
 // harvest-fair-surfaces.ts. The paintings it was built toward: public/stage/paintings/kordavos-harvest-square.
 import { LOOKS, type Look } from "../looks"
 import type { LookSet } from "../play"
 import { FAIR_FILES, FAIR_MATERIALS } from "./harvest-fair-surfaces"
 
 const KEY = "realm-of-myr/kordavos-harvest-square"
+const PLAYED = LOOKS[KEY]
 
 type Part = LookSet["objects"][number] & Record<string, unknown>
 type House = [x: number, z: number, w: number, d: number, h: number, dress?: Record<string, unknown>]
@@ -32,10 +34,6 @@ const ROWS: Record<string, { yaw: number; all: Record<string, unknown>; of: Hous
     [-44, 32.558, 8.658, 8.165, 14.48, { fine: 0 }], [-35.475, 35.438, 9.682, 8.649, 15.681, { fine: 1 }], [-25.853, 34.999, 9.486, 8.878, 14.243], [-16.478, 32.72, 9.694, 9.013, 12.973, { tone: 1, hip: true, windows: 1 }]] },
   "houses-south-east": { yaw: 180, all: { aged: 0.15, fine: 2, sides: 1, sideWindows: 0, bareEnds: true }, of: [
     [9, 34.633, 7.682, 8.731, 10.919, { tone: 1, hip: true, windows: 1 }], [18.865, 35.292, 8.419, 9.656, 10.94], [29.326, 34.749, 8.945, 9.508, 13.467, { fine: 1 }], [39.463, 35.049, 8.537, 9.9, 12.51, { fine: 0 }]] },
-  "street-south-west": { yaw: 90, all: { aged: 0.15, hip: true, pitch: 1.4, sideWindows: 0, bareEnds: true, tone: 1.35 }, of: [
-    [-8.767, 45, 7.702, 7.59, 13.004, { fine: 2 }], [-8.685, 55.617, 8.883, 8.434, 14.944], [-9.903, 65.074, 9.357, 8.709, 11.566], [-10.102, 75.251, 8.708, 7.45, 14.216]] },
-  "street-south-east": { yaw: -90, all: { aged: 0.15, hip: true, pitch: 1.4, sideWindows: 0, bareEnds: true, tone: 1.35 }, of: [
-    [10.158, 45, 9.879, 7.392, 10.5, { fine: 2 }], [9.164, 55.838, 8.483, 8.99, 13.953], [9.954, 66.094, 9.578, 7.064, 12.938], [9.459, 75.076, 8.494, 7.428, 14.235]] },
 }
 
 type Stall = [x: number, z: number, yaw: number, w: number, d: number, tall: number, front: number, cloth: string, goods: string, more?: Record<string, unknown>]
@@ -88,7 +86,6 @@ export function dressFair(set: LookSet) {
     if (id === "music-stage") return as("fairStage")
     if (id?.startsWith("music-stage")) return []
     switch (p.type) {
-      case "archScreen": return as("fairGate")
       case "skyline": return [{ type: "group", id, children: TOWERS.map((t) => ({ type: "fairTower", ...t })) } as unknown as Part]
       case "lantern": return as("fairLamp", { height: p.height })
       case "standard": return as("fairStandard", { height: p.height, colour: p.pennant === "pennantGreen" ? "#4a5f26" : "#b8571f" })
@@ -107,8 +104,6 @@ export function dressFair(set: LookSet) {
   }
   // The canopy carries the two banners that hung at the back of the stage.
   set.objects = [...(set.objects as Part[]).flatMap(mild), ...FRONTS.map(([from, to, sag]) => ({ type: "fairBunting", from, to, sag, spacing: 0.5, hooks: true }) as unknown as Part)]
-  // Low hills past the arch.
-  set.objects.push({ type: "fairHills", at: [0, 112] } as unknown as Part)
   // No dust in the air, and smoke that can be seen from across the square.
   const life = set.life as { dust?: { count: number }; smoke?: { opacity: number; height: number; count: number } } | undefined
   if (life) delete life.dust
@@ -120,11 +115,23 @@ export const HARVEST_FAIR: Look = {
   play: true,
   params: { paint: "0", isowhole: "1", bloom: "on", dof: "off", isolight: "0.96,0.56,0", isosky: "dcd6cc", isohaze: "1", isobox: "-46,-44,46,44" },
   // The people are the game's own, whichever build they stand in.
-  figures: LOOKS[KEY].figures,
-  crowdFigures: LOOKS[KEY].crowdFigures,
+  figures: PLAYED.figures,
+  crowdFigures: PLAYED.crowdFigures,
+  // The gate, its people and the walkers through its doors are the played look's, so a change to the gate shows here too.
+  join: PLAYED.join,
+  empty: PLAYED.empty,
+  people: PLAYED.people,
+  edit: {
+    "city-gate": null,
+    "street-south-west": null,
+    "street-south-east": null,
+    // The far town keeps north of the wall.
+    city: { exclude: [[-48, -46, 48, 46], [-16, -100, 16, -38], [-240, 40, 240, 240]] },
+  },
   harvestFair: { materials: FAIR_MATERIALS, files: FAIR_FILES, sky: { gain: 1.2 } },
   atmosphere: {
-    sun: { color: "#ffdab0", intensity: 6.9 },
+    // Stood higher than the set has it, or the gatehouse would shade the party.
+    sun: { direction: [-0.5, 0.78, 0.3], color: "#ffdab0", intensity: 6.9 },
     sky: { clouds: 0, horizon: "#d8cbb8" },
     hemisphere: { sky: "#c8c6c4", ground: "#7a573c", intensity: 0.76 },
     environment: 0.18,
@@ -137,5 +144,7 @@ export const HARVEST_FAIR: Look = {
     play: { iso: "-20,28,34,44", isoat: "0,1,6" },
     jewels: { iso: "78,8,7.5,52", isoat: "-15,1.4,2.7" },
     stage: { iso: "-14,12,24,48", isoat: "0,2,-14" },
+    // Looking back from the middle of the square at the gate the party came in by.
+    gate: { iso: "180,-8,44,62", isoat: "0,36,12" },
   },
 }

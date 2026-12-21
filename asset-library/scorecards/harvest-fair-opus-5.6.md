@@ -60,7 +60,24 @@ An earlier Claude judge saw frames with depth blur on, which smeared the distanc
 - The crowds differ. The played look joins the South Gate and its people, 737 in all. Opus 5.6 keeps the set's own 454.
 - The played look also shows the South Gate's plank doors in the party view and a dome in the square view, which the paintings do not. Both judges marked Codex 6 and Original down for the doors, and Claude for the dome too.
 
-## Cost
+## After scoring: the South Gate restored
+
+John asked for the real gate back on 2026-12-21. The paintings are older than the rulings of 2026-12-09 in `plans/kordavos-gate-to-square.md`, which put the South Gate and its rolling doors at the square's back. The build scored above had a painted arch and a street there, so its party score rewards a gate the game does not want, and Codex 6 and Original lost points for the right one.
+
+- The build now joins the South Gate as the played look does, with its people. The doors, beam, wheels, chains, windlasses and portcullis are the gate's own shapes, in this build's oak and iron.
+- The painted arch, its street and the hills past it are gone. The ground plan matches the played square's, all 152 solids.
+- The sun stands higher, so the gatehouse does not shade the party. The square loses the roof shadow at its lower left.
+- This version has not been judged.
+
+| High tier, gate restored | FPS | Draw calls | Triangles |
+|---|---|---|---|
+| jewels | 28.7 | 138 | 0.88M |
+| party | 28.9 | 193 | 1.04M |
+| square | 27.7 | 195 | 1.35M |
+
+The stage shot ran at 16.3 fps in one pass and 28.0 in the next. Every other shot ran at 27 or more.
+
+## Cost, as scored
 
 `scripts/stage-verify.ts` at the game's cameras with motion on, one fresh browser for each build. Frame rate moves by several frames between runs.
 

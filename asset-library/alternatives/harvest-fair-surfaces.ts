@@ -33,6 +33,10 @@ export const FAIR_MATERIALS: Record<string, MaterialSpec> = {
   // The town beyond keeps the set's own shapes, with its walls less streaked and its roofs the brown of the near ones.
   plaster: { type: "masonry", a: "#a98f70", b: "#b89d7c", c: "#94816c", block: [5.5, 4.4], joint: 0.14, mortar: "#4a3a2d", relief: 0.03, grime: 0.3 },
   plasterB: { type: "masonry", a: "#a0845f", b: "#ab8d68", c: "#8c7a64", block: [4.6, 3.8], joint: 0.14, mortar: "#4a3a2d", relief: 0.03, grime: 0.3 },
+  // The South Gate's rolling doors, their beam, chains and windlasses: the gate's own parts, in this build's oak and iron.
+  door: image("oak", { size: [3.1, 3.1], relief: 1.4, roughness: 0.86, tint: "#8a6a50" }),
+  timber: image("oak", { size: [2.4, 2.4], relief: 1.2, roughness: 0.86, tint: "#5d4737" }),
+  iron: { type: "metal", color: "#1d1c1c", roughness: 0.52, metalness: 0.55 },
   roofFar: { type: "masonry", a: "#6e5239", b: "#7d5f41", c: "#5f5640", block: [0.6, 0.4], relief: 0.02, grime: 0.4 },
   fairPlaster: image("limewash", { roughness: 0.93 }),
   fairTimber: image("oak", { relief: 1.6, roughness: 0.84, tint: "#342d28" }),
@@ -49,7 +53,6 @@ export const FAIR_MATERIALS: Record<string, MaterialSpec> = {
   fairCanvas: image("plaster", { relief: 0.2, roughness: 0.94, double: true }),
   fairValance: image("plaster", { relief: 0.2, roughness: 0.95, double: true }),
   fairCurtain: image("plaster", { relief: 0.2, roughness: 0.97, double: true }),
-  fairHill: small(1),
   fairDrape: image("plaster", { relief: 0.2, roughness: 0.96, double: true }),
   fairFlag: image("plaster", { relief: 0.2, roughness: 0.92, double: true }),
   fairBanner: { type: "image", map: file("banners"), roughness: 0.92, double: true, shade: true },
@@ -81,9 +84,9 @@ const GLOW = "#include <emissivemap_fragment>"
 const AFTER = "#include <aomap_fragment>"
 const OUT = "#include <opaque_fragment>"
 // One bad pixel would spread through the bloom and black out the frame.
-// Smoke and dust hang low in the streets that leave the square, and nowhere else.
+// Smoke and dust hang low in the north street, and nowhere else.
 const SAFE: Edit = [OUT, /* glsl */ `if (any(isnan(outgoingLight)) || any(isinf(outgoingLight))) outgoingLight = diffuseColor.rgb * .2;
-{ float away1 = max(smoothstep(30.0, 112.0, fairAt.z), smoothstep(27.0, 70.0, -fairAt.z) * smoothstep(16.0, 5.0, abs(fairAt.x)));
+{ float away1 = smoothstep(27.0, 70.0, -fairAt.z) * smoothstep(16.0, 5.0, abs(fairAt.x));
  outgoingLight = mix(outgoingLight, vec3(.58, .48, .37), away1 * smoothstep(18.0, 60.0, length(vViewPosition)) * exp(-max(fairAt.y, 0.0) / 20.0) * .30); }
 ${OUT}`]
 
@@ -193,7 +196,7 @@ ${WORLD}
  col = mix(col, s3.rgb * 1.12, a3); col = mix(col, s4.rgb * 1.2, a4); col = mix(col, s2.rgb * .74, a2); col = mix(col, s1.rgb * .98, a1);
  rel.xy *= 1.0 - max(max(a1, a2), a4) * .6;
  // Past the gate the road runs out into fields.
- float field = smoothstep(121.0, 126.0, fairAt.z);
+ float field = smoothstep(68.0, 73.0, fairAt.z);
  col = mix(col, mix(vec3(.30, .23, .11), vec3(.17, .19, .075), broad.g + wide.g - .4), field);
  rel.xy *= 1.0 - field;
  fairN = vec3(rel.xy, sqrt(max(.05, 1.0 - dot(rel.xy, rel.xy))));
@@ -286,17 +289,20 @@ float bare(vec2 m, vec2 o){ return textureLod(tWall, m / 5.3 + o, 3.0).g * .56 +
 
 // Wood takes its colour from the vertex and its grain from the map. `deep` sets how black its shakes are, `silver` how far
 // the weather has greyed it.
-const wood = (scale: [number, number], deep: number, silver = 0.18): Edit[] => [
-  [COMMON, PARS],
+// `board` gives each board its own shade, the one its shape was built with unless the shape carries none, and can slip
+// the grain along so no two boards show the same knot.
+const wood = (scale: [number, number], deep: number, silver = 0.18, board = "vec3 dye = vColor.rgb;"): Edit[] => [
+  [COMMON, PARS + "vec2 fairSlip = vec2(0.0);\n"],
   [MAP, WORLD],
   [COLOUR, /* glsl */ `
 {
- vec2 m = vMapUv * vec2(${scale[0].toFixed(3)}, ${scale[1].toFixed(3)});
+ ${board}
+ vec2 m = vMapUv * vec2(${scale[0].toFixed(3)}, ${scale[1].toFixed(3)}) + fairSlip;
  vec3 t = texture2D(map, m).rgb / vec3(.146, .122, .094);
  vec3 fine = texture2D(map, m * vec2(2.7, 1.9) + .31).rgb / vec3(.146, .122, .094);
  vec3 broad = texture2D(tCloth, fairAt.xz / 3.1 + fairAt.y / 4.3).rgb;
  vec3 c = pow(t, vec3(${deep.toFixed(2)})) * mix(vec3(1.0), fine, .45);
- c = mix(vec3(fluma(c)), c, .5) * vColor.rgb;
+ c = mix(vec3(fluma(c)), c, .5) * dye;
  c *= .72 + .56 * broad.g;
  // Weathered silver on what stands in the rain, damp at its foot.
  c = mix(c, vec3(fluma(c)) * vec3(1.30, 1.18, 1.04), ${silver.toFixed(2)} * smoothstep(.40, .60, broad.r));
@@ -304,7 +310,7 @@ const wood = (scale: [number, number], deep: number, silver = 0.18): Edit[] => [
  diffuseColor.rgb *= c * uTone;
 }
 `],
-  [NORMAL, RELIEF.replace("vNormalMapUv).xy", `vNormalMapUv * vec2(${scale[0].toFixed(3)}, ${scale[1].toFixed(3)})).xy`)],
+  [NORMAL, RELIEF.replace("vNormalMapUv).xy", `vNormalMapUv * vec2(${scale[0].toFixed(3)}, ${scale[1].toFixed(3)}) + fairSlip).xy`)],
 ]
 
 // Canvas in two-metre widths, sewn, patched and stained. Light comes through what hangs between the sun and the eye.
@@ -444,10 +450,15 @@ const plainly = (extra = "", after: Edit[] = []): Edit[] => [
 const WEAVE = /* glsl */ `vec2 w = vMapUv * .6 * vec2(26.0, 34.0); float r = floor(w.y); float over = sin((w.x + r) * 3.14159); c *= .42 + .75 * abs(sin(w.y * 3.14159)) * (.62 + .38 * over);`
 const RUG = /* glsl */ `vec2 w = vMapUv * .6; vec2 g = w * vec2(9.0, 12.0); vec2 q = abs(fract(g) - .5); float dia = abs(q.x + q.y - .32); float line = smoothstep(.075, .03, dia) + smoothstep(.13, .08, q.x + q.y); float band = smoothstep(.06, .03, abs(fract(w.y * 3.0) - .5)); c = mix(c, vec3(.44, .31, .19), clamp(line, 0.0, 1.0) * .8); c = mix(c, vec3(.05, .06, .13), band * .85); c *= .74 + .4 * abs(sin(w.x * 260.0));`
 
+// The great doors' planks stand .84 m apart, from the edge of a 4 m gap (slidingDoors, builders/fortifications.ts).
+const GATE_BOARD = /* glsl */ `float lot = fract(sin(floor((abs(fairAt.x) - 2.0) / .84) * 12.9898 + sign(fairAt.x)) * 43758.5453);
+ fairSlip = vec2(fract(lot * 7.13), fract(lot * 13.7)); vec3 dye = vec3(.62 + .62 * lot, .62 + .60 * lot, .62 + .56 * lot);`
 const FINISHES: Record<string, { edits: Edit[]; tone?: number }> = {
   ground: { edits: setts, tone: 1.12 },
   fairPlaster: { edits: plaster, tone: 1 },
   fairTimber: { edits: wood([1.9, 0.75], 1.75, 0.5), tone: 1 },
+  door: { edits: wood([1, 1], 1.3, 0.35, GATE_BOARD), tone: 1 },
+  timber: { edits: wood([1, 1], 1.2, 0.3, "vec3 dye = vec3(1.0);"), tone: 1 },
   fairTimberWarm: { edits: wood([2.2, 0.8], 1.1), tone: 1 },
   fairLog: { edits: wood([2.2, 0.7], 1), tone: 0.86 },
   fairBoards: { edits: wood([1.5, 0.75], 1), tone: 0.86 },
@@ -463,7 +474,6 @@ const FINISHES: Record<string, { edits: Edit[]; tone?: number }> = {
   fairCurtain: { edits: canvas({ through: 0.2, crease: 5, dirt: 0.4, settled: ["tCurtain", CURTAIN.span, CURTAIN.tall, 0.4] }) },
   fairDrape: { edits: canvas({ through: 0.1, crease: 7 }) },
   fairFlag: { edits: canvas({ through: 1.1, crease: 2, dirt: 0.25 }) },
-  fairHill: { edits: plainly("", []) },
   fairBanner: { edits: [[COMMON, PARS], [MAP, `${WORLD}\n#include <map_fragment>`], [COLOUR, `{ vec3 t = texture2D(tCloth, vMapUv * vec2(2.2, 3.1)).rgb; diffuseColor.rgb *= vColor.rgb * (.70 + .36 * t.g + .22 * texture2D(tCloth, vMapUv * vec2(7.0, 11.0)).b) * uTone; }`]] },
   fairVelvet: { edits: plainly("", [[GLOW, "#include <emissivemap_fragment>\n{ float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0); totalEmissiveRadiance += diffuseColor.rgb * rim * .5; }"]]) },
   fairRug: { edits: plainly(RUG) },
