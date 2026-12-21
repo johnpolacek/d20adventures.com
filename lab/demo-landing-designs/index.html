@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Landing Page Design Exploration · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+  /* The Stage's own tokens, from components/theme.css. */
+  :root {
+    --bg: #000;
+    --panel: #0b0a09;
+    --fg: #fff;
+    --soft: #d9d9de;
+    --muted: #b3b3b8;
+    --accent: #fcd34d;
+    --accent-soft: #fef3c7;
+    --primary: #7067b7;
+    --line: color-mix(in srgb, var(--accent) 22%, transparent);
+    --font-display: "Cinzel", Georgia, serif;
+    --font-serif: "Literata", Georgia, serif;
+    --font-sans: "Rethink Sans", system-ui, sans-serif;
+    --font-mono: "Syne Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-sans); line-height: 1.5; }
+  main { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 56px 0 96px; }
+  .eyebrow { font-size: 0.6111rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: 2.2rem; line-height: 1.12; margin: 10px 0 14px; text-wrap: balance; }
+  h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.45rem; margin: 0 0 6px; }
+  h3 { font-size: 0.6667rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  .lede { font-family: var(--font-serif); font-size: 1.05rem; color: var(--soft); max-width: 68ch; }
+  code { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-soft); background: #ffffff12; padding: 1px 6px; border-radius: 3px; }
+  section { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+  figure { margin: 18px 0 0; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid #ffffff26; border-radius: 3px; }
+  figcaption { margin-top: 8px; font-size: 0.7222rem; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 22px; }
+  ul, ol { margin: 0; padding-left: 18px; }
+  li { margin-bottom: 6px; font-size: 0.8333rem; color: var(--soft); }
+  .tag { display: inline-block; margin-left: 10px; padding: 3px 10px; border: 1px solid var(--accent); border-radius: 999px; font-family: var(--font-sans); font-size: 0.6111rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); vertical-align: middle; }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 0.8333rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #ffffff1f; vertical-align: top; }
+  th { font-size: 0.6111rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  td.num { font-family: var(--font-mono); white-space: nowrap; }
+  tr.pick td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .scroll { overflow-x: auto; }
+  .pickbox { padding: 26px 28px; border: 1px solid var(--accent); border-radius: 3px; background: radial-gradient(ellipse 60% 70% at 50% 0, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), var(--panel); }
+  .pickbox p { font-family: var(--font-serif); color: var(--soft); max-width: 70ch; }
+  a { color: var(--accent); }
+  .open { display: inline-block; margin-top: 4px; font-size: 0.7778rem; }
+
+  /* Today's page, with its faults numbered on it. */
+  .today { display: grid; grid-template-columns: 1.45fr 1fr; gap: 32px; align-items: start; margin-top: 18px; }
+  .anno { position: relative; margin: 0; }
+  .pin, .faults li::before { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #000; font-family: var(--font-mono); font-size: 0.7778rem; }
+  .pin { position: absolute; translate: -50% -50%; box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.65); }
+  .faults { list-style: none; padding: 0; counter-reset: fault; }
+  .faults li { position: relative; margin-bottom: 14px; padding-left: 42px; font-size: 0.8889rem; counter-increment: fault; }
+  .faults li::before { content: counter(fault); position: absolute; left: 0; top: -2px; }
+  .faults b { display: block; color: #fff; font-weight: 600; }
+
+  /* The way in, counted in pages. */
+  .funnel { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 26px; }
+  .funnel > div { padding: 16px 18px; background: var(--panel); border-left: 2px solid var(--accent); }
+  .path { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.8333rem; color: var(--soft); }
+  .path span { padding: 4px 10px; border: 1px solid #ffffff2e; border-radius: 3px; }
+  .path span.cut { border-style: dashed; color: #8a8a90; text-decoration: line-through; }
+  .path i { font-style: normal; color: var(--accent); }
+
+  /* A take: the first screen, then a phone beside the whole page. */
+  .more { display: grid; grid-template-columns: 300px 1fr; gap: 14px; align-items: start; }
+  .whole { max-height: 650px; overflow-y: auto; border: 1px solid #ffffff26; border-radius: 3px; }
+  .whole img { border: 0; border-radius: 0; }
+  @media (max-width: 860px) { .cols, .today, .funnel, .more { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Design Exploration · Site · 20 December 2026</div>
+  <h1>The Demo’s Landing Page</h1>
+  <p class="lede">The Midnight Summons is the one adventure a stranger can play in a browser, so its page is the front door for anyone who follows a link. Three takes on that page, each a working mock-up with the demo’s own art and a real frame of the game.</p>
+
+  <h3 style="margin-top: 26px">Try Them</h3>
+  <ul>
+    <li>Open <a href="a-invitation.html">A · The Invitation</a>, <a href="b-stage-door.html">B · The Stage Door</a> or <a href="c-first-turn.html">C · The First Turn</a>. Each links to the others at its foot.</li>
+    <li>They are plain HTML, so they open from disk. Narrow the window for the phone layout.</li>
+    <li>Nothing starts a game. In C, the ideas fill the box as they do in play.</li>
+    <li>Pictures below are 1440 × 900 and 390 × 844, both at Retina scale.</li>
+  </ul>
+
+  <section>
+    <div class="eyebrow">Today</div>
+    <h2>What the Page Does Now</h2>
+    <p class="lede">It reads as a title card with two buttons. A visitor who already knows the game is fine. One who followed a link learns the adventure’s name and little else.</p>
+    <div class="today">
+      <figure style="margin: 0">
+        <div class="anno">
+        <img src="now-desktop.jpg" alt="Today’s page: the cover painting, the title, a sponsor notice, Play and Host buttons, and two paragraphs of story">
+        <span class="pin" style="left: 31.6%; top: 32.3%">1</span>
+        <span class="pin" style="left: 34.4%; top: 46.6%">2</span>
+        <span class="pin" style="left: 61.5%; top: 56.3%">3</span>
+        <span class="pin" style="left: 21.9%; top: 63.5%">4</span>
+        <span class="pin" style="left: 20.1%; top: 76.1%">5</span>
+        <span class="pin" style="left: 50%; top: 88.5%">6</span>
+        </div>
+        <figcaption>The whole page at 1440 px wide. It is 1,130 px tall.</figcaption>
+      </figure>
+      <ol class="faults">
+        <li><b>The Title Stands Alone</b>Nothing says this is a 5E game, that an AI is the Game Master, or that it is a demo.</li>
+        <li><b>The Sponsor Speaks First</b>The first sentence under the title is about who pays. It comes before any reason to play.</li>
+        <li><b>Two Equal Buttons</b>Play is one press. Host means a desktop app and a coding agent. They look like the same size of choice.</li>
+        <li><b>The Help Line Explains the Buttons</b>Its 23 words are spent telling Play from Host, not on the game.</li>
+        <li><b>The Story Is All There Is</b>Two paragraphs of plot. No word on how long it takes, who you play, or that sign-in is next.</li>
+        <li><b>No Picture of the Game</b>The cover is a painting and the game is 3D. The page has a gameplay slot, and the demo leaves it empty.</li>
+      </ol>
+    </div>
+    <div class="funnel">
+      <div>
+        <h3>The Way in Today</h3>
+        <div class="path"><span>Play</span><i>→</i><span>Choose Your Character</span><i>→</i><span>Sign In</span><i>→</i><span>First Scene</span></div>
+        <p style="margin: 10px 0 0; font-size: 0.8333rem; color: var(--muted)">The demo has one hero, so the second page is a choice of one.</p>
+      </div>
+      <div>
+        <h3>The Way in for All Three Takes</h3>
+        <div class="path"><span>Play</span><i>→</i><span class="cut">Choose Your Character</span><i>→</i><span>Sign In</span><i>→</i><span>First Scene</span></div>
+        <p style="margin: 10px 0 0; font-size: 0.8333rem; color: var(--muted)">With one premade hero, Play goes straight to sign-in. The hero is shown on the landing page instead.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative A</div>
+    <h2>The Invitation</h2>
+    <p class="lede">Today’s page in today’s order, with one call and a reason to press it. The painting stays the star.</p>
+    <a class="open" href="a-invitation.html">Open the mock-up</a>
+    <figure><img src="a-desktop.jpg" alt="Take A on a desktop: the cover painting with a line of facts, the title, a one-sentence pitch, one Play button, and a small host link"><figcaption>Desktop, first screen. The pitch sits between the title and the button.</figcaption></figure>
+    <div class="more">
+      <figure><img src="a-mobile.jpg" alt="Take A on a phone"><figcaption>Phone. Play is 440 px down.</figcaption></figure>
+      <figure><div class="whole"><img src="a-full.jpg" alt="Take A, the whole page: story and hero, how it plays, a gameplay video, and a closing Play button"></div><figcaption>The whole page. Scroll inside the frame.</figcaption></figure>
+    </div>
+    <div class="cols">
+      <div><h3>How It Works</h3><ul><li>A line of facts over the title: free, solo, how long.</li><li>One sentence under it says what kind of game this is.</li><li>Play is the only button. Host is a link beneath it.</li><li>The sponsor is one quiet line at the foot of the first screen.</li><li>Below: the story beside your hero, three steps, then a gameplay video.</li></ul></div>
+      <div><h3>Good</h3><ul><li>The smallest build. It is copy, order and one new card.</li><li>The cover art keeps the whole first screen.</li><li>Play moves up: 559 px from 606 px on a desktop.</li><li>Works unchanged for the three hosted adventures, with Host as the button.</li></ul></div>
+      <div><h3>Cost</h3><ul><li>The first screen still shows a painting. The game appears only after a scroll.</li><li>The pitch is a claim. Nothing on screen proves it.</li><li>A visitor who expects a text adventure is not corrected.</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative B</div>
+    <h2>The Stage Door <span class="tag">Recommended</span></h2>
+    <p class="lede">The first screen shows the game itself, beside the words and the one call. Under it, three moments show the loop: you type, the dice roll, the Game Master answers.</p>
+    <a class="open" href="b-stage-door.html">Open the mock-up</a>
+    <figure><img src="b-desktop.jpg" alt="Take B on a desktop: title, pitch, Play and Watch Gameplay on the left, and a framed picture of the real game on the right"><figcaption>Desktop, first screen. The frame holds a real moment: round 3, the Owlbear turning from the trail.</figcaption></figure>
+    <div class="more">
+      <figure><img src="b-mobile.jpg" alt="Take B on a phone"><figcaption>Phone. The game sits between the pitch and Play.</figcaption></figure>
+      <figure><div class="whole"><img src="b-full.jpg" alt="Take B, the whole page: three moments from the demo, three pillars, a host band and a closing Play button"></div><figcaption>The whole page. Scroll inside the frame.</figcaption></figure>
+    </div>
+    <div class="cols">
+      <div><h3>How It Works</h3><ul><li>Words and buttons on the left, the game in a frame on the right.</li><li>The cover painting stays as a dim backdrop.</li><li>Play leads. Watch Gameplay is the ring beside it.</li><li>Four facts under the buttons answer what a press costs.</li><li>Each moment pairs what a player typed with the roll and the reply.</li><li>Host becomes “After the Demo, Host the Rest”, lower on the page.</li></ul></div>
+      <div><h3>Good</h3><ul><li>The only take whose first screen shows the real game.</li><li>Play is highest on a desktop: 459 px.</li><li>The moments teach the loop without a tutorial.</li><li>Host is framed as the next step, which it is.</li><li>The same frame serves as the share picture.</li></ul></div>
+      <div><h3>Cost</h3><ul><li>The game picture goes stale as the stage improves. It needs a capture step.</li><li>The painting loses the first screen.</li><li>The moments name the Owlbear, which the page keeps back today.</li><li>On a phone, Play drops to 593 px, under the picture.</li><li>Three moments need authoring for each adventure that uses them.</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative C</div>
+    <h2>The First Turn</h2>
+    <p class="lede">The page is the opening scene. The story reads its first lines, asks what you do, and Play sends your first move.</p>
+    <a class="open" href="c-first-turn.html">Open the mock-up</a>
+    <figure><img src="c-desktop.jpg" alt="Take C on a desktop: Thalbern on the dark trail, a story panel with the opening lines, and a panel asking What Do You Do with three ideas, a text box and Play"><figcaption>Desktop, first screen. The opening lines are the adventure’s own. The three ideas were written for the mock-up.</figcaption></figure>
+    <div class="more">
+      <figure><img src="c-mobile.jpg" alt="Take C on a phone"><figcaption>Phone. The panels fill the screen.</figcaption></figure>
+      <figure><div class="whole"><img src="c-full.jpg" alt="Take C, the whole page: three steps, a gameplay video beside your hero, and a host band"></div><figcaption>The whole page. Scroll inside the frame.</figcaption></figure>
+    </div>
+    <div class="cols">
+      <div><h3>How It Works</h3><ul><li>The two panels are the stage’s own: the story, then the question.</li><li>An idea fills the box. Your own words replace it.</li><li>Play signs you in, and the game opens with that move made.</li><li>Below: “That Was the Game”, then the video and your hero.</li></ul></div>
+      <div><h3>Good</h3><ul><li>It shows what the game asks of you, not what it looks like.</li><li>A visitor has made a choice before they sign in.</li><li>The most memorable of the three. Nobody else’s demo page does this.</li></ul></div>
+      <div><h3>Cost</h3><ul><li>The largest build. A first move must ride through sign-in and into the first turn.</li><li>The stage’s opening is skipped or repeated: its tour, its first shots, the narrator.</li><li>77 words stand before Play, against 34 in B. Play sits lowest: 719 px.</li><li>Sign-in arrives after you have typed, which can feel like a trick.</li><li>When the day’s budget is spent, the box must lock.</li><li>It fits only an adventure that opens on a decision.</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Side by Side</h2>
+    <p class="lede">Measured in the browser. Play’s position is its top edge on a 1440 × 900 desktop and a 390 × 844 phone.</p>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Page</th><th>Says What the Game Is</th><th>Shows the Game</th><th>Words Before Play</th><th>Play, Desktop</th><th>Play, Phone</th><th>Calls of Equal Weight</th><th>Build</th></tr></thead>
+      <tbody>
+        <tr><td>Today</td><td>No</td><td>No</td><td class="num">15, none on the game</td><td class="num">606 px</td><td class="num">478 px</td><td class="num">2</td><td>None</td></tr>
+        <tr><td>A · Invitation</td><td>First screen</td><td>After a scroll</td><td class="num">33</td><td class="num">559 px</td><td class="num">440 px</td><td class="num">1</td><td>Small</td></tr>
+        <tr class="pick"><td>B · Stage Door</td><td>First screen</td><td>First screen</td><td class="num">34</td><td class="num">459 px</td><td class="num">593 px</td><td class="num">1</td><td>Medium</td></tr>
+        <tr><td>C · First Turn</td><td>First screen</td><td>The turn, not the stage</td><td class="num">77</td><td class="num">719 px</td><td class="num">713 px</td><td class="num">1</td><td>Large</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="pickbox">
+      <div class="eyebrow">Recommendation</div>
+      <h2>Build B, the Stage Door, With A as Its First Step</h2>
+      <p>The page’s largest fault is that it never shows the game. A stranger sees a painting and two buttons, and may fairly guess at a text adventure. B answers that on the first screen with a real frame, and it is the only take that does.</p>
+      <p>A is not a rival. Its pitch line, its single Play button, its quiet sponsor line and its facts are all inside B. Ship those first, in a day, and the page is already better. Then add B’s frame and the three moments.</p>
+      <p>Keep C as an idea for later. It is the most striking, and it is also the one that fights the stage’s own opening. It would be worth a trial once the simpler page has numbers to beat.</p>
+    </div>
+    <div class="cols">
+      <div><h3>Shared by All Three</h3><ul><li>One Play button. Host is the second choice, never an equal.</li><li>The sponsor is one line. The card returns only when the day’s budget is spent.</li><li>Sign-in is named before the press, not found after it.</li><li>With one premade hero, Play skips the hero page.</li><li>Your hero and the demo’s length are on the page.</li></ul></div>
+      <div><h3>Not Yet Designed</h3><ul><li>The day’s budget spent, where Play is gone and Host leads.</li><li>A returning player with a game under way.</li><li>The three hosted adventures, which share this page with no Play.</li><li>The page’s fade-in order, and reduced motion.</li><li>The share picture for links.</li></ul></div>
+      <div><h3>To Build B</h3><ul><li><code>AdventureDetails</code>: Play as the one epic, Host as a ring that opens today’s host view.</li><li>A one-line form of <code>SponsorBanner</code>.</li><li>Authored fields in <code>adventure.md</code>: a pitch, a length, a game picture and three moments.</li><li>A <code>video</code> for the demo. The slot is already there.</li><li>Play carries the one hero into sign-in, as the hero page does now.</li></ul></div>
+    </div>
+    <h3 style="margin-top: 30px">Check Before Shipping</h3>
+    <ul>
+      <li>“About 15 Minutes” is a guess. One saved game ran 10 turns and 9.5 minutes of narration. Time a few plays first.</li>
+      <li>The rolls in B’s moments are made up. Take real ones from a playtest log.</li>
+      <li>The game frame is from the 26 November gameplay video. The stage has changed since, so capture a new one.</li>
+      <li>The header and buttons are redrawn in plain CSS. The build uses the real ones.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · The Invitation · Demo Landing Page · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cinzel+Decorative:wght@700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* A · The Invitation. Today's page in today's order, with one call and a reason to press it. */
+  .hero { position: relative; display: grid; align-content: end; justify-items: center; min-height: min(78vh, 760px); padding: 0 24px 34px; text-align: center; overflow: hidden; }
+  .hero .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, 0) 25%, rgba(0, 0, 0, 0.62) 58%, #000 96%); }
+  .hero > *:not(.art) { position: relative; z-index: 1; }
+  .hero .title { margin-top: 12px; font-size: clamp(2rem, 4.6vw, 3.4rem); }
+  .hero .pitch { max-width: 34em; margin: 16px auto 0; font-size: 1.1111rem; color: #fff; text-shadow: 0 1px 8px #000; }
+  .hero .epic { margin-top: 28px; }
+  .hero .under { margin-top: 16px; display: grid; gap: 8px; justify-items: center; }
+  .hero .sponsor { margin-top: 30px; }
+
+  .two { display: grid; grid-template-columns: 1.35fr 1fr; gap: 56px; align-items: start; }
+  .two .prose + .prose { margin-top: 14px; }
+  .end { display: grid; justify-items: center; gap: 16px; text-align: center; }
+  @media (max-width: 760px) {
+    .hero { min-height: 0; padding: 150px 20px 28px; }
+    .hero .pitch { font-size: 1rem; }
+    .two { grid-template-columns: 1fr; gap: 36px; }
+  }
+</style>
+</head>
+<body>
+<header class="site">
+  <a class="logo" href="#"><img src="/images/favicon.png" alt="">D20 Adventures</a>
+  <nav><a href="#">Realm of Myr</a></nav>
+  <nav class="right"><a href="#">About</a><a href="#">Updates</a><a href="#">GitHub</a><span class="signin">Sign In</span></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <img class="art" src="art/cover.jpg" alt="Standing stones by a river under a full moon">
+    <div class="eyebrow">Free Demo · Solo · About 15 Minutes</div>
+    <h1 class="title">The Midnight Summons</h1>
+    <p class="pitch">A short 5E adventure run by an AI Game Master. Say what your hero does, roll the dice, and the story answers.</p>
+    <a class="epic wide" href="#">Play</a>
+    <div class="under">
+      <span class="small">Plays in your browser. Sign in free to start.</span>
+      <a class="textlink" href="#host">Or Host It on Your Own Computer</a>
+    </div>
+    <p class="sponsor">Free play today is sponsored by <a href="#">John Polacek</a>. <a href="#">Sponsor the Demo</a></p>
+  </section>
+
+  <section class="band">
+    <div class="wrap two">
+      <div>
+        <h2 class="h">The Story</h2>
+        <p class="prose">A mysterious summons from an old druid friend draws a reclusive ranger into the wilds of the Valkarr forest.</p>
+        <p class="prose">Thalbern, a ranger of the Valkarr woods, is called by his old friend, the druid Wollandora, to meet her at the Old Standing Stones at midnight. The balance of the forest could depend on it.</p>
+      </div>
+      <div>
+        <h2 class="h">Your Hero</h2>
+        <div class="panel herocard">
+          <img src="art/thalbern.jpg" alt="Thalbern, a weathered ranger with a quiver on his back">
+          <div>
+            <div class="eyebrow">Human Ranger</div>
+            <h3>Thalbern</h3>
+            <p>Solitary and cautious. Raised by forest elves, deadly with a longbow.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2 class="h">How It Plays</h2>
+      <ol class="steps">
+        <li><span class="n">01</span><h3>Say What You Do</h3><p>Type it in your own words, or pick one of the Game Master’s ideas.</p></li>
+        <li><span class="n">02</span><h3>The Dice Decide</h3><p>Sneaking, shooting and talking your way out all roll by real 5E rules.</p></li>
+        <li><span class="n">03</span><h3>The Story Answers</h3><p>The Game Master plays everyone you meet, on a 3D stage, read aloud.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2 class="h">Gameplay</h2>
+      <a class="video" href="#"><img src="art/stage.jpg" alt="The game: Thalbern crouched in the dark woods, with the story panel and turn order on screen"><span class="go"></span></a>
+      <p class="small" style="margin-top: 10px">Two minutes of the demo, as it plays.</p>
+    </div>
+  </section>
+
+  <section class="band" id="host">
+    <div class="wrap end">
+      <hr class="hair" style="width: 100%; margin-bottom: 40px">
+      <a class="epic wide" href="#">Play</a>
+      <span class="small">Free in your browser. Or <a class="textlink" href="#">host it on your own computer</a>, by yourself or with friends.</span>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><span>© 2026 D20 Adventures. All rights reserved.</span><span><a>Assets</a><a>Sponsors</a><a>Terms</a><a>Privacy</a><a>Designs</a><a>Contact</a></span></footer>
+<div class="mocknote"><span><b>A · The Invitation</b> is a mock-up. Nothing here starts a game.</span><a href="b-stage-door.html">B · The Stage Door</a><a href="c-first-turn.html">C · The First Turn</a><a href="index.html">Overview</a></div>
+</body>
+</html>

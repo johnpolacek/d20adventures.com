@@ -36,6 +36,22 @@ export type Exploration = {
 
 export const EXPLORATIONS: Exploration[] = [
   {
+    slug: "demo-landing",
+    title: "The Demo’s Landing Page",
+    date: "2026-12-20",
+    count: 3,
+    unit: "Pages",
+    problem:
+      "The Midnight Summons is the one adventure a stranger can play in a browser, and its page showed a painting, a sponsor notice and two equal buttons. Three takes that say what the game is, show it, and lead with one Play button.",
+    picked: "The Stage Door, by the write-up, with The Invitation as its first step. Neither is built yet.",
+    overview: "index.html",
+    pages: [
+      { file: "a-invitation.html", name: "The Invitation", note: "Today’s page in today’s order, with one call and a reason to press it.", thumb: "thumbs/a.jpg" },
+      { file: "b-stage-door.html", name: "The Stage Door", note: "The first screen shows the game itself, then three moments of play.", thumb: "thumbs/b.jpg" },
+      { file: "c-first-turn.html", name: "The First Turn", note: "The page is the opening scene, and Play sends your first move.", thumb: "thumbs/c.jpg" },
+    ],
+  },
+  {
     slug: "tactics-lens",
     title: "The Tactics Lens",
     date: "2026-12-20",

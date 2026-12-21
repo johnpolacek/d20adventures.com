@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C · The First Turn · Demo Landing Page · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cinzel+Decorative:wght@700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* C · The First Turn. The page is the opening scene, and the call is the player's first move. */
+  .hero { position: relative; display: grid; grid-template-rows: auto 1fr; min-height: calc(100vh - 66px); padding: 34px 24px 22px; overflow: hidden; }
+  .hero .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 28%, rgba(0, 0, 0, 0.3) 55%, #000 100%); }
+  .hero > *:not(.art) { position: relative; z-index: 1; }
+  .hero .top { text-align: center; padding-bottom: 16px; }
+  .hero .title { margin-top: 8px; font-size: clamp(1.5rem, 2.9vw, 2.3rem); }
+
+  .turn { align-self: end; width: min(760px, 100%); margin: 0 auto; display: grid; gap: 12px; }
+  .story { padding: 18px 22px; }
+  .story .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .story .eyebrow::before { content: ""; width: 26px; height: 1px; background: var(--accent); }
+  .story p { font-size: 1.0556rem; color: #fff; }
+  .story p + p { margin-top: 8px; }
+
+  .ask { padding: 18px 22px 20px; border-color: color-mix(in srgb, var(--accent-200) 45%, transparent); }
+  .ask .who { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .ask .who img { width: 44px; height: 44px; object-fit: cover; border-radius: 50%; border: 2px solid var(--accent); }
+  .ask h2 { margin: 0; font-family: var(--font-caps); font-weight: 600; font-size: 1.1667rem; letter-spacing: 0.04em; }
+  .ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .idea { padding: 8px 14px; border: 1px solid #3f3f46; border-radius: var(--radius-hud); background: rgba(255, 255, 255, 0.04); font-family: var(--font-serif); font-size: 0.8333rem; color: var(--soft); cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease; }
+  .idea:hover { border-color: var(--accent-200); color: #fff; }
+  .idea[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: #fff; }
+  .send { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: stretch; }
+  .send textarea { min-height: 56px; padding: 14px 16px; border: 1px solid #52525b; border-radius: var(--radius-hud); background: #000; font: inherit; font-size: 0.9444rem; color: #fff; resize: none; }
+  .send textarea::placeholder { color: var(--dim); }
+  .send textarea:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .ask .small { display: block; margin-top: 12px; }
+  .hero .sponsor { margin-top: 16px; }
+
+  .two { display: grid; grid-template-columns: 1.35fr 1fr; gap: 56px; align-items: start; }
+  .two .prose + .prose { margin-top: 14px; }
+  .host { display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center; padding: 26px 30px; }
+  .host p { max-width: 44em; font-size: 0.9444rem; color: var(--soft); }
+
+  @media (max-width: 760px) {
+    .hero { min-height: calc(100vh - 54px); padding: 22px 14px 16px; }
+    .hero .wide { display: none; }
+    .story { padding: 14px 16px; }
+    .story p { font-size: 0.9444rem; }
+    .ask { padding: 14px 16px 16px; }
+    .idea { font-size: 0.7778rem; padding: 7px 10px; }
+    .send { grid-template-columns: 1fr; }
+    .two { grid-template-columns: 1fr; gap: 36px; }
+    .host { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="site">
+  <a class="logo" href="#"><img src="../../public/images/favicon.png" alt="">D20 Adventures</a>
+  <nav><a href="#">Realm of Myr</a></nav>
+  <nav class="right"><a href="#">About</a><a href="#">Updates</a><a href="#">GitHub</a><span class="signin">Sign In</span></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <img class="art" src="art/trail.jpg" alt="Thalbern, a ranger, on a dark forest trail">
+    <div class="top">
+      <div class="eyebrow">Free Demo<span class="wide"> · A 5E Adventure With an AI Game Master</span></div>
+      <h1 class="title">The Midnight Summons</h1>
+    </div>
+
+    <div class="turn">
+      <div class="panel story">
+        <div class="eyebrow">Broken Silence</div>
+        <p>Midnight is near. Thalbern moves quietly through the dark undergrowth, toward the Old Standing Stones and the friend who called him there.</p>
+        <p>A sharp crack breaks the hush. Something large has stepped on a branch.</p>
+      </div>
+
+      <form class="panel ask" onsubmit="return false">
+        <div class="who"><img src="art/thalbern.jpg" alt=""><h2>What Do You Do?</h2></div>
+        <div class="ideas">
+          <button type="button" class="idea" aria-pressed="false">Freeze and listen for where it came from.</button>
+          <button type="button" class="idea" aria-pressed="false">Nock an arrow and slip behind the great oak.</button>
+          <button type="button" class="idea" aria-pressed="false">Call out into the dark.</button>
+        </div>
+        <div class="send">
+          <textarea rows="1" placeholder="Or say it in your own words…" aria-label="What Thalbern does"></textarea>
+          <button type="submit" class="epic">Play</button>
+        </div>
+        <span class="small">Sign in free, and the game opens on your move. Solo, about 15 minutes, in your browser.</span>
+      </form>
+
+      <p class="sponsor">Free play today is sponsored by <a href="#">John Polacek</a>. <a href="#">Sponsor the Demo</a></p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="eyebrow" style="margin-bottom: 8px">That Was the Game</div>
+      <h2 class="h">No Menus. You Say It, and It Happens.</h2>
+      <ol class="steps">
+        <li><span class="n">01</span><h3>Say What You Do</h3><p>Anything a ranger could try. The Game Master’s ideas are only ideas.</p></li>
+        <li><span class="n">02</span><h3>The Dice Decide</h3><p>Sneaking, shooting and talking your way out all roll by real 5E rules.</p></li>
+        <li><span class="n">03</span><h3>The Story Answers</h3><p>The Game Master plays everyone you meet, on a 3D stage, read aloud.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap two">
+      <div>
+        <h2 class="h">Gameplay</h2>
+        <a class="video" href="#"><img src="art/stage.jpg" alt="The game: Thalbern crouched in the dark woods, with the story panel and turn order on screen"><span class="go"></span></a>
+      </div>
+      <div>
+        <h2 class="h">Your Hero</h2>
+        <div class="panel herocard">
+          <img src="art/thalbern.jpg" alt="Thalbern, a weathered ranger with a quiver on his back">
+          <div>
+            <div class="eyebrow">Human Ranger</div>
+            <h3>Thalbern</h3>
+            <p>Solitary and cautious. Raised by forest elves, deadly with a longbow.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="panel host">
+        <div>
+          <h2 class="h" style="margin-bottom: 6px">After the Demo, Host the Rest</h2>
+          <p>This is the first of four adventures. The others run on your computer in the desktop app, by yourself or with friends who join from the web.</p>
+        </div>
+        <a class="ring" href="#">How Hosting Works</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><span>© 2026 D20 Adventures. All rights reserved.</span><span><a>Assets</a><a>Sponsors</a><a>Terms</a><a>Privacy</a><a>Designs</a><a>Contact</a></span></footer>
+<div class="mocknote"><a href="a-invitation.html">A · The Invitation</a><a href="b-stage-door.html">B · The Stage Door</a><span><b>C · The First Turn</b> is a mock-up. Nothing here starts a game.</span><a href="index.html">Overview</a></div>
+
+<script>
+  // An idea fills the box, as it does in the game. Pressing it again clears it.
+  const box = document.querySelector("textarea")
+  const ideas = [...document.querySelectorAll(".idea")]
+  for (const idea of ideas) {
+    idea.addEventListener("click", () => {
+      const on = idea.getAttribute("aria-pressed") === "true"
+      for (const other of ideas) other.setAttribute("aria-pressed", "false")
+      idea.setAttribute("aria-pressed", String(!on))
+      box.value = on ? "" : idea.textContent
+    })
+  }
+  box.addEventListener("input", () => { for (const idea of ideas) idea.setAttribute("aria-pressed", "false") })
+</script>
+</body>
+</html>

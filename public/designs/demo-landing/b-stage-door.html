@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · The Stage Door · Demo Landing Page · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cinzel+Decorative:wght@700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* B · The Stage Door. The first screen shows the game itself, beside the words and the one call. */
+  .hero { position: relative; overflow: hidden; padding: 64px 0 26px; }
+  .hero .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: blur(3px) brightness(0.5) saturate(0.9); scale: 1.04; }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.2) 60%), linear-gradient(transparent 62%, #000); }
+  .hero .wrap { position: relative; z-index: 1; width: min(1240px, calc(100% - 92px)); display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+  .hero .title { margin: 14px 0 0; font-size: clamp(2rem, 3.7vw, 3.1rem); }
+  .hero .pitch { max-width: 26em; margin: 18px 0 0; font-size: 1.1667rem; color: #fff; }
+  .hero .facts { margin-top: 20px; }
+  .hero .calls { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 30px; }
+  .hero .small { margin-top: 14px; display: block; }
+  .hero .sponsor { position: relative; z-index: 1; margin-top: 46px; }
+
+  /* The game in a frame, with crisp HUD corners. */
+  .screen { position: relative; margin: 0; }
+  .screen img { width: 100%; aspect-ratio: 1100 / 720; object-fit: cover; border: 1px solid color-mix(in srgb, var(--accent-200) 45%, transparent); border-radius: var(--radius-hud); box-shadow: 0 0 0 6px rgba(0, 0, 0, 0.55), 0 30px 80px rgba(0, 0, 0, 0.85), 0 0 90px color-mix(in srgb, var(--primary) 35%, transparent); }
+  .screen .tag { position: absolute; top: -11px; left: 18px; padding: 3px 10px; border: 1px solid var(--accent); border-radius: var(--radius-hud); background: #000; font-family: var(--font-sans); font-size: 0.6111rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  .screen figcaption { margin-top: 14px; font-family: var(--font-sans); font-size: 0.7778rem; color: var(--muted); }
+
+  /* Three moments: what a player said, what they rolled, what came back. */
+  .moments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .moment { overflow: hidden; display: flex; flex-direction: column; }
+  .moment > img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+  .moment .body { display: grid; gap: 12px; padding: 16px 18px 18px; }
+  .moment h3 { margin: 0; font-family: var(--font-caps); font-weight: 600; font-size: 1.0556rem; letter-spacing: 0.04em; }
+  .line { display: grid; grid-template-columns: 44px 1fr; gap: 10px; font-size: 0.8889rem; }
+  .line .who { padding-top: 3px; font-family: var(--font-sans); font-size: 0.6111rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+  .line.you p { font-style: italic; color: #fff; }
+  .line.gm p { color: var(--soft); }
+  .roll { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--success) 40%, transparent); border-radius: var(--radius-hud); font-family: var(--font-mono); font-size: 0.7222rem; color: var(--success); }
+  .roll b { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid currentColor; rotate: 45deg; font-weight: 400; }
+  .roll b i { rotate: -45deg; font-style: normal; }
+  .roll.none { border-color: #3f3f46; color: var(--muted); }
+
+  .host { display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center; padding: 26px 30px; }
+  .host p { max-width: 44em; font-size: 0.9444rem; color: var(--soft); }
+  .end { display: grid; justify-items: center; gap: 14px; text-align: center; }
+
+  @media (max-width: 900px) {
+    .hero { padding: 30px 0 22px; }
+    .hero .wrap { grid-template-columns: 1fr; gap: 26px; width: calc(100% - 40px); }
+    .hero .text { display: contents; }
+    .hero .title { margin-top: 8px; }
+    .hero .head { order: 1; }
+    .screen { order: 2; }
+    .hero .rest { order: 3; }
+    .hero .pitch { font-size: 1rem; margin-top: 12px; }
+    .hero .calls { margin-top: 0; }
+    .hero .calls { gap: 12px; }
+    .hero .calls .epic, .hero .calls .ring { flex: 1 1 100%; }
+    .screen figcaption { display: none; }
+    .moments { grid-template-columns: 1fr; }
+    .host { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="site">
+  <a class="logo" href="#"><img src="/images/favicon.png" alt="">D20 Adventures</a>
+  <nav><a href="#">Realm of Myr</a></nav>
+  <nav class="right"><a href="#">About</a><a href="#">Updates</a><a href="#">GitHub</a><span class="signin">Sign In</span></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <img class="art" src="art/cover.jpg" alt="">
+    <div class="wrap">
+      <div class="text">
+        <div class="head">
+          <div class="eyebrow">Free Browser Demo</div>
+          <h1 class="title">The Midnight Summons</h1>
+          <p class="pitch">A solo 5E adventure with an AI Game Master, played on a 3D stage. You say what your hero does. The dice and the story do the rest.</p>
+        </div>
+        <div class="rest">
+          <div class="calls">
+            <a class="epic wide" href="#">Play</a>
+            <a class="ring" href="#watch">Watch Gameplay</a>
+          </div>
+          <ul class="facts">
+            <li>Solo</li>
+            <li>About 15 Minutes</li>
+            <li>No Download</li>
+            <li>Free With Sign-In</li>
+          </ul>
+        </div>
+      </div>
+      <figure class="screen">
+        <span class="tag">The Real Game</span>
+        <img src="art/stage.jpg" alt="The game: Thalbern crouched in the dark woods, the Owlbear in the turn order, and the story panel reading that it turns from the trail">
+        <figcaption>Round 3. Thalbern holds still while the Owlbear turns from the trail.</figcaption>
+      </figure>
+    </div>
+    <p class="sponsor">Free play today is sponsored by <a href="#">John Polacek</a>. <a href="#">Sponsor the Demo</a></p>
+  </section>
+
+  <section class="band" id="watch">
+    <div class="wrap">
+      <div class="eyebrow" style="margin-bottom: 8px">You Type · The Dice Roll · The Game Master Answers</div>
+      <h2 class="h">Three Moments From the Demo</h2>
+      <div class="moments">
+        <article class="panel moment">
+          <img src="art/trail.jpg" alt="Thalbern on a dark forest trail">
+          <div class="body">
+            <h3>The Trail</h3>
+            <div class="line you"><span class="who">You</span><p>“I drop behind the great oak and hold my breath.”</p></div>
+            <div class="roll"><b><i>17</i></b>Stealth · 17 + 5 = 22 · Success</div>
+            <div class="line gm"><span class="who">GM</span><p>The Owlbear huffs once and turns from the trail, padding heavily toward the tree line.</p></div>
+          </div>
+        </article>
+        <article class="panel moment">
+          <img src="art/owlbear.jpg" alt="An Owlbear looming in the mist">
+          <div class="body">
+            <h3>The Owlbear</h3>
+            <div class="line you"><span class="who">You</span><p>“I loose an arrow at its shoulder and back toward the trees.”</p></div>
+            <div class="roll"><b><i>14</i></b>Longbow · 14 + 5 = 19 · Hit · 7 Piercing</div>
+            <div class="line gm"><span class="who">GM</span><p>The arrow bites deep. The beast wheels on you with a roar that shakes the leaves.</p></div>
+          </div>
+        </article>
+        <article class="panel moment">
+          <img src="art/stage-stones.jpg" alt="The game: Thalbern and Wollandora among the standing stones under the moon">
+          <div class="body">
+            <h3>The Standing Stones</h3>
+            <div class="line you"><span class="who">You</span><p>“What could be so urgent that it needs the stones at midnight?”</p></div>
+            <div class="roll none">No Roll · Just Talk</div>
+            <div class="line gm"><span class="who">GM</span><p>Wollandora does not smile. “Sit, old friend. What I ask of you is no small thing.”</p></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <ol class="steps">
+        <li><h3>An AI Game Master</h3><p>It plays everyone you meet and tells what happens next. You are never picking from a menu.</p></li>
+        <li><h3>Real 5E Rules</h3><p>Attacks, checks, conditions and hiding work by the book. The engine keeps the rules.</p></li>
+        <li><h3>A 3D Stage</h3><p>The camera picks a shot for each turn, and a narrator reads the story aloud.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="panel host">
+        <div>
+          <h2 class="h" style="margin-bottom: 6px">After the Demo, Host the Rest</h2>
+          <p>This is the first of four adventures. The others run on your computer in the desktop app, by yourself or with friends who join from the web.</p>
+        </div>
+        <a class="ring" href="#">How Hosting Works</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap end">
+      <a class="epic wide" href="#">Play</a>
+      <span class="small">Free in your browser. Sign in to start.</span>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><span>© 2026 D20 Adventures. All rights reserved.</span><span><a>Assets</a><a>Sponsors</a><a>Terms</a><a>Privacy</a><a>Designs</a><a>Contact</a></span></footer>
+<div class="mocknote"><a href="a-invitation.html">A · The Invitation</a><span><b>B · The Stage Door</b> is a mock-up. Nothing here starts a game.</span><a href="c-first-turn.html">C · The First Turn</a><a href="index.html">Overview</a></div>
+</body>
+</html>
