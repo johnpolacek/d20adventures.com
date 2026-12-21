@@ -1,6 +1,6 @@
 import { Button } from "@d20/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@d20/ui/dialog"
-import { ExternalLink, ShieldCheck } from "@d20/ui/pen-icons"
+import { ShieldCheck } from "@d20/ui/pen-icons"
 import { Switch } from "@d20/ui/switch"
 import { useState } from "react"
 import { openSite } from "./bridge"
@@ -11,7 +11,7 @@ export function PlaytestingOptInDialog(props: {
   onSave: (prefs: { statsAndDiagnostics: boolean; transcripts: boolean }) => Promise<void>
   onDecline: () => Promise<void>
 }) {
-  const [stats, setStats] = useState(false)
+  const [stats, setStats] = useState(true)
   const [transcripts, setTranscripts] = useState(false)
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -29,69 +29,16 @@ export function PlaytestingOptInDialog(props: {
             <DialogTitle>Help Improve D20 Adventures</DialogTitle>
           </div>
           <DialogDescription className="pt-1 font-sans text-sm leading-relaxed text-white/75">
-            Solo play runs locally on your computer and never requires an account. If you&apos;d like to help us catch bugs and improve the AI Game Master, you can opt in below. Both options are <strong className="text-white">off by default</strong> and completely optional.
+            Share play data to help us fix bugs and improve the GM. Never keys or files. Change anytime in Settings.{" "}
+            <Button variant="plain" type="button" onClick={() => void openSite("/privacy")} className="inline text-accent-300 underline underline-offset-2 hover:text-accent-200">
+              Privacy
+            </Button>
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3 py-1">
-          <div className="rounded-lg border border-white/15 bg-white/[0.04] p-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0 space-y-1">
-                <p id="optin-stats-label" className="font-display text-base text-white">
-                  Share gameplay statistics &amp; technical diagnostics
-                </p>
-                <p className="font-sans text-xs leading-relaxed text-white/70">
-                  Sends random pseudonymous install/session IDs, app version, OS/arch, AI provider/model, adventures &amp; encounters reached, durations, round/action/roll counts, suggested vs. custom action counts, playback &amp; graphics settings, GM response times, and sanitized technical errors (WebAssembly, WebGL, asset loading, crashes).
-                </p>
-                <p className="font-sans text-3xs text-white/50">
-                  Never collects API keys, credentials, auth tokens, raw prompts, environment variables, private file paths, or complete saved games.
-                </p>
-              </div>
-              <Switch
-                checked={stats}
-                onCheckedChange={setStats}
-                disabled={props.saving}
-                aria-labelledby="optin-stats-label"
-                className="mt-1 shrink-0"
-              />
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-white/15 bg-white/[0.04] p-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0 space-y-1">
-                <p id="optin-transcripts-label" className="font-display text-base text-white">
-                  Share adventure transcripts to help improve the AI GM
-                </p>
-                <p className="font-sans text-xs leading-relaxed text-white/70">
-                  Independent permission for <strong className="text-white">solo desktop sessions only</strong>. Shares structured story beats (your actions, GM narration, NPC dialogue, dice rolls, mechanical outcomes, encounter transitions, and timing) so maintainers can review GM quality.
-                </p>
-                <p className="font-sans text-3xs leading-relaxed text-accent-200/90">
-                  Transcripts are not anonymous: your written player actions may contain personal information. Multiplayer games and other players&apos; private content are excluded. Transcripts are not automatically sent to external AI providers.
-                </p>
-              </div>
-              <Switch
-                checked={transcripts}
-                onCheckedChange={setTranscripts}
-                disabled={props.saving}
-                aria-labelledby="optin-transcripts-label"
-                className="mt-1 shrink-0"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1 font-sans text-3xs text-white/55">
-            <span>Change or turn off anytime in Settings, or delete previously shared data with one click.</span>
-            <Button
-              variant="plain"
-              type="button"
-              onClick={() => void openSite("/privacy")}
-              className="inline-flex items-center gap-1 text-accent-300 underline underline-offset-2 hover:text-accent-200"
-            >
-              Privacy Policy
-              <ExternalLink aria-hidden="true" className="size-3" />
-            </Button>
-          </div>
+        <div className="divide-y divide-white/10 rounded-lg border border-white/15 bg-white/[0.04]">
+          <OptInRow id="optin-stats-label" label="Gameplay Stats & Errors" checked={stats} onChange={setStats} disabled={props.saving} />
+          <OptInRow id="optin-transcripts-label" label="Solo Adventure Transcripts" checked={transcripts} onChange={setTranscripts} disabled={props.saving} />
         </div>
 
         <DialogFooter className="pt-1 sm:items-center">
@@ -103,7 +50,7 @@ export function PlaytestingOptInDialog(props: {
             className="sm:mr-auto"
             onClick={() => void props.onDecline()}
           >
-            No thanks
+            Not Now
           </Button>
           <Button
             variant="primary"
@@ -113,10 +60,21 @@ export function PlaytestingOptInDialog(props: {
             loadingLabel="Saving…"
             onClick={() => void props.onSave({ statsAndDiagnostics: stats, transcripts })}
           >
-            {stats || transcripts ? "Save & share selected" : "Continue without sharing"}
+            {stats || transcripts ? "Share" : "Continue"}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function OptInRow(props: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-4 py-3">
+      <p id={props.id} className="font-sans text-sm text-white">
+        {props.label}
+      </p>
+      <Switch checked={props.checked} onCheckedChange={props.onChange} disabled={props.disabled} aria-labelledby={props.id} className="shrink-0" />
+    </div>
   )
 }

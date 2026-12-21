@@ -22,7 +22,7 @@ const sections: LegalSection[] = [
           <strong>Messages:</strong> what you send through the contact form or feedback, plus sanitized technical diagnostics if you choose to attach them.
         </li>
         <li>
-          <strong>Optional desktop playtesting &amp; diagnostics (off by default):</strong> in the desktop app, you can opt in to two separate permissions without creating an account:
+          <strong>Optional desktop playtesting &amp; diagnostics (you choose in the app):</strong> in the desktop app, you can opt in to two separate permissions without creating an account:
           <ul>
             <li>
               <em>Gameplay statistics &amp; technical diagnostics:</em> random pseudonymous installation and session identifiers (not hardware fingerprints), app version, OS, architecture, GPU family, AI provider/model/effort, adventures and encounters reached, session durations, counts of rounds/actions/checks/combat, suggested vs. custom action counts, GM timing/errors, playback and graphics settings, and sanitized technical errors (such as WebAssembly, WebGL, asset loading, or provider failures). We never collect API keys, credentials, authentication tokens, raw provider requests, environment variables, private file paths, or complete saved games.
