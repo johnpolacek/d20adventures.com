@@ -87,7 +87,20 @@ test("painted art is stored by hero, read back as data URLs, and carried into a 
     assert.deepEqual(readArt(dir, ["../../etc"]), {})
     await assert.rejects(() => heroCommand({ kind: "paintHero", provider: "grok", id: "hero-missing" }, store, packs, offline, files), /no longer in your roster/)
 
-    await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "the-road-to-kordavos", party: [{ id: rosa.id, ai: false }] })
+    await game(
+      store,
+      packs,
+      offline
+    )({
+      kind: "start",
+      provider: "claude",
+      adventure: "welcome-to-kordavos",
+      party: [
+        { id: rosa.id, ai: false },
+        { id: "branka-stoneveil", ai: true },
+        { id: "milos-radan", ai: true },
+      ],
+    })
     assert.deepEqual(store.state!.painted, [rosa.id])
     assert.deepEqual(store.state!.figures, { [rosa.id]: "human-b" })
   } finally {

@@ -13,14 +13,16 @@ function main() {
   const advanceAction = readFileSync("packages/gm-core/src/orchestration/advance-turn.ts", "utf8")
   const adventureManifest = readFileSync("content/settings/realm-of-myr/adventures/the-road-to-kordavos/adventure.md", "utf8")
 
-  assert.equal(isLocalWikiAdventure(SETTING_ID, PLAN_ID), true)
+  // Retired to an internal eval/bench fixture: excluded from public discovery, loadable with includeInternal.
+  assert.equal(isLocalWikiAdventure(SETTING_ID, PLAN_ID), false)
   assert.ok(createAction.includes("normalizePlayerCharacterKey"), "createAdventure does not normalize saved character keys")
   assert.ok(startAction.includes("loadExistingPlayerCharacters"), "startAdventure does not load saved player characters for wiki starts")
   assert.ok(advanceAction.includes("existingPlayerCharacters"), "advanceTurn does not preserve saved player characters across wiki transitions")
 
   assert.ok(adventureManifest.includes('startEncounter: "well-met"'), "Road to Kordavos manifest does not start at well-met")
 
-  const { artifacts, contentRef } = loadLocalWikiAdventureRuntime(SETTING_ID, PLAN_ID)
+  const { artifacts, contentRef } = loadLocalWikiAdventureRuntime(SETTING_ID, PLAN_ID, { includeInternal: true })
+  assert.equal(artifacts.manifest.internal, true)
   assert.equal(contentRef.settingId, SETTING_ID)
   assert.equal(contentRef.planId, PLAN_ID)
   assert.equal(artifacts.validationReport.status, "passed")

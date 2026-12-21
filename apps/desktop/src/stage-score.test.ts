@@ -80,6 +80,7 @@ test("the deal turns on the door, goes quiet for the splash and reprises the sto
   assert.equal(stageScore({ ...fight, paragraph: 1, heard: -1 }), "mordava")
   assert.equal(stageScore({ ...fight, paragraph: 1 }), "betrayal")
   assert.equal(stageScore({ ...fight, scene: "overboard" }), null)
+  assert.equal(stageScore({ ...fight, scene: "down-the-mordava" }), "harvest-distant")
   const crate = { ...trade, scene: "the-crate" }
   assert.equal(stageScore({ ...crate, roomChanges: ["crate-shipping-tally:found"] }), null)
   assert.equal(stageScore({ ...crate, roomChanges: ["crate-iron-lock:unlocked"] }), "six-vows")

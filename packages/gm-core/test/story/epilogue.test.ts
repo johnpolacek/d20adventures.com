@@ -17,11 +17,12 @@ const CUSTOM: EpilogueHero = {
 }
 const NPC: EpilogueHero = { id: "silas", name: "Silas", type: "npc", race: "Human", archetype: "Rogue" }
 
-test("heroEpiloguesOf produces distinct bespoke epilogues for every hero across all 10 Myr endings", () => {
+test("heroEpiloguesOf produces distinct bespoke epilogues for every hero across all 11 Myr endings", () => {
   const myrEndings = [
     { planId: "the-midnight-summons", id: "preparing-for-the-city", cast: [THALBERN] },
     { planId: "the-midnight-summons", id: "back-home", cast: [THALBERN] },
     { planId: "covert-cargo", id: "return-to-the-city", cast: [LYRA, POPPEN, THALBERN] },
+    { planId: "covert-cargo", id: "down-the-mordava", cast: [LYRA, POPPEN, THALBERN] },
     { planId: "covert-cargo", id: "the-end", cast: [LYRA, POPPEN, THALBERN] },
     { planId: "the-road-to-kordavos", id: "the-gates-ahead", cast: [THALBERN, LYRA, POPPEN] },
     { planId: "the-road-to-kordavos", id: "the-river-approach", cast: [THALBERN, LYRA, POPPEN] },
@@ -95,7 +96,7 @@ test("heroEpiloguesOf handles custom adventures and empty parties gracefully", (
 })
 
 test("Cargo separates the book, the boat and the path, including older saves", () => {
-  for (const endingEncounterId of ["the-end", "return-to-the-city"]) {
+  for (const endingEncounterId of ["the-end", "return-to-the-city", "down-the-mordava"]) {
     const ending = (flags: Record<string, boolean | string>) => heroEpiloguesOf({
       planId: "covert-cargo", endingEncounterId, characters: [LYRA, THALBERN, POPPEN], worldState: { flags },
     }).map(h => h.text)

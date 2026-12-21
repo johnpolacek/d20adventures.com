@@ -15,13 +15,13 @@ function write(dir: string, rel: string, body: string) {
 
 function testRealRepoDiscovery() {
   const discovered = discoverLocalWikiAdventures()
-  assert.ok(discovered.length >= 4, `Expected at least 4 discovered adventures, got ${discovered.length}`)
-  for (const id of ["the-midnight-summons", "covert-cargo", "the-road-to-kordavos", "welcome-to-kordavos"]) {
+  assert.ok(discovered.length >= 3, `Expected at least 3 discovered adventures, got ${discovered.length}`)
+  for (const id of ["the-midnight-summons", "covert-cargo", "welcome-to-kordavos"]) {
     assert.ok(discovered.some((d) => d.planId === id), `Missing auto-discovered adventure ${id}`)
   }
   assert.ok(
-    discovered.every((d) => !d.internal && d.settingId !== "rules-lab"),
-    "Public discovery must exclude internal rules-lab adventures"
+    discovered.every((d) => !d.internal && d.settingId !== "rules-lab" && d.planId !== "the-road-to-kordavos"),
+    "Public discovery must exclude internal adventures (rules-lab and retired the-road-to-kordavos)"
   )
 
   const withInternal = discoverLocalWikiAdventures(process.cwd(), { includeInternal: true })
@@ -29,6 +29,10 @@ function testRealRepoDiscovery() {
     const found = withInternal.find((d) => d.settingId === "rules-lab" && d.planId === id)
     assert.ok(found?.internal, `Expected internal rules-lab adventure ${id} when includeInternal is true`)
   }
+  assert.ok(
+    withInternal.find((d) => d.settingId === "realm-of-myr" && d.planId === "the-road-to-kordavos")?.internal,
+    "Expected internal the-road-to-kordavos when includeInternal is true"
+  )
 
   const summaries = listStudioAdventures()
   assert.equal(summaries.length, discovered.length)
@@ -47,7 +51,7 @@ function testRealRepoDiscovery() {
   assert.ok(model.encounters["the-harvest-festival"]?.stage.hasFloorplan, "Expected floorplan on the-harvest-festival")
   assert.ok(model.playtest.checkProbes.length > 0, "Expected check probes linked to Welcome to Kordavos")
 
-  for (const id of ["the-midnight-summons", "covert-cargo", "the-road-to-kordavos", "welcome-to-kordavos"]) {
+  for (const id of ["the-midnight-summons", "covert-cargo", "welcome-to-kordavos"]) {
     const advModel = loadStudioAdventureModel("realm-of-myr", id)
     for (const loc of advModel.locations) {
       for (const place of loc.places) {

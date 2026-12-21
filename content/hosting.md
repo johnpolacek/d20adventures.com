@@ -36,7 +36,6 @@ Once the app is open and linked, pick an adventure and set each hero to You, AI 
 
 - [The Midnight Summons](/settings/realm-of-myr/the-midnight-summons): 1
 - [Covert Cargo](/settings/realm-of-myr/covert-cargo): 3
-- [The Road to Kordavos](/settings/realm-of-myr/the-road-to-kordavos): 1 to 4
 - [Welcome to Kordavos](/settings/realm-of-myr/welcome-to-kordavos): 3 to 5
 
 <img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/hosting/party-setup.webp" alt="Setting up Covert Cargo in the desktop app, with Lyra set to You, Poppen set to AI, Thalbern set to Invite and Claude chosen as the Game Master" width="1440" height="900" />

@@ -30,9 +30,10 @@
     "the-chase": "kordavos/blackthorn-mansion",
     "the-dragonbone-inn": "kordavos/dragonbone-inn",
     "the-dust-settles": "kordavos/old-grand-library",
+    "the-eastern-quay": "kordavos/river-pier",
     "the-entrance-to-the-black-market": "kordavos/black-market",
-    "the-fugitives": "kordavos/river-pier",
     "the-front-of-the-line": "kordavos/south-gate",
+    "the-fugitives": "kordavos/river-pier",
     "the-gates-of-kordavos": "kordavos/south-gate",
     "the-harvest-festival": "kordavos/harvest-square",
     "the-hideout": "kordavos/silverhand-hideout",
@@ -55,6 +56,7 @@
   "the-road-to-kordavos": {
     "the-fortune-teller": "kordavos/marquis-road",
     "the-gates-ahead": "kordavos/south-gate",
+    "the-river-approach": "kordavos/river-pier",
     "well-met": "kordavos/marquis-road"
   },
   "the-midnight-summons": {
@@ -68,6 +70,7 @@
   },
   "covert-cargo": {
     "battle-on-the-boat": "valkarr-woods/forest-pier",
+    "down-the-mordava": "valkarr-woods/bank-trail",
     "overboard": "valkarr-woods/forest-pier",
     "return-to-the-city": "valkarr-woods/marquis-road",
     "the-crate": "valkarr-woods/forest-pier",

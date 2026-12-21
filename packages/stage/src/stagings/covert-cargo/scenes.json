@@ -98,6 +98,17 @@
       "thalbern"
     ]
   },
+  "down-the-mordava": {
+    "set": "realm-of-myr/kordavos-riverfront",
+    "staging": "down-the-mordava",
+    "location": "The River Pier",
+    "where": "The timber river pier where the Mordava meets Kordavos's eastern docks, ships at their moorings and the castle on its hill above the city. The party steps off an unmarked river barge unlogged by the City Watch.",
+    "party": [
+      "lyra",
+      "poppen",
+      "thalbern"
+    ]
+  },
   "the-end": {
     "set": "realm-of-myr/old-forest-path",
     "staging": "the-end",

@@ -10,12 +10,15 @@ import { placeCharacters, standingWords } from "@d20/gm-core/sheet/placement"
 import { buildLocalWikiTurnCharacters } from "@d20/gm-core/wiki-adventures/characters"
 import { STOCK_FIGURES } from "../src/figures"
 import { castIdFor, partyScene, portraitFor, sceneFor } from "./scenes-node"
+import { loadPack } from "../scripts/scene-judge"
 import { encounterFloor } from "./floor"
 import { game, type Packs, transitionsOf } from "./game"
 import { LocalStore } from "./store"
 
-const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
-const pack = packs["the-road-to-kordavos"]
+const bundled: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
+// The Road to Kordavos is retired as an internal eval/bench fixture (not bundled in packs.json); loadPack loads it + its stage/floor plans.
+const pack = loadPack("the-road-to-kordavos")
+const packs: Packs = { ...bundled, "the-road-to-kordavos": pack }
 const who = (id: string, name: string, race: string, archetype: string, gender: string) => ({ id, name, race, archetype, gender, type: "pc" })
 const unused = async (): Promise<never> => {
   throw new Error("Unexpected model request")

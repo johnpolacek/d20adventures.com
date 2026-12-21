@@ -138,6 +138,20 @@ const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: 
       text: "Poppen brushes the mud off his waistcoat. Somewhere in the Festival crowd a Blackthorn purse is waiting for him.",
     },
   },
+  "down-the-mordava": {
+    [THALBERN]: {
+      epithet: "Silent Scout on the Eastern Quay",
+      text: "Thalbern steps off the salt-bleached barge without a word to the Watch or a mark in any ledger. From the foggy harbor steps, he smells river mud and reads the Blackthorn counting houses like a forest trail.",
+    },
+    [LYRA]: {
+      epithet: "Unlisted Witness at the Waterfront",
+      text: "Skipping Sergeant Garlan's gate book suits Lyra well after the night on the Mordava. She climbs the foggy stone steps unseen, keeping her hood low and her eyes on Warehouse 14.",
+    },
+    [POPPEN]: {
+      epithet: "Smuggler's Passenger",
+      text: "Poppen hops ashore from the quiet barge with a grin — no gate toll, no watch sergeant, and no name written down anywhere in Kordavos. Just how a master purloiner likes to open a job.",
+    },
+  },
   "the-end": {
     [THALBERN]: {
       epithet: "Watcher of the Valkarr Woods",
@@ -290,7 +304,12 @@ function customHeroEnding(hero: EpilogueHero, ctx: EndingContext): { epithet: st
     case "return-to-the-city":
       return {
         epithet: `Pier Survivor${level}`,
-        text: `Leaving the hidden pier behind at dawn, ${hero.name} steps onto the Marquis Road${bg}, with Kordavos's watchtowers rising three miles to the west and the choice of how to enter still ahead.`,
+        text: `Leaving the hidden pier behind at dawn, ${hero.name} steps onto the Marquis Road${bg}, joining the Festival stream toward Kordavos's South Gate.`,
+      }
+    case "down-the-mordava":
+      return {
+        epithet: `Unlisted Arrival${level}`,
+        text: `Keeping off the Marquis Road, ${hero.name} follows the Mordava bank trail and steps ashore at Kordavos's foggy eastern quay uncounted and ready for what waits inside the walls.`,
       }
     case "the-end":
       return {

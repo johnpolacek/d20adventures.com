@@ -185,9 +185,9 @@ export async function Hub({ setting, settingId, lands }: { setting: Setting; set
               </span>
             </div>
           </Link>
-          {/* The realm's other adventures, three across, each a painting like the one above. */}
+          {/* The realm's other adventures, two or three across, each a painting like the one above. */}
           {others.length > 0 && (
-            <ul className="mx-auto mt-6 grid max-w-7xl gap-6 md:grid-cols-3">
+            <ul className={cn("mx-auto mt-6 grid max-w-7xl gap-6", others.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3")}>
               {others.map((adventure) => (
                 <li key={adventure.id}>
                   <Link

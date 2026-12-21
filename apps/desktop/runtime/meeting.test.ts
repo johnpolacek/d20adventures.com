@@ -286,11 +286,11 @@ test("at the pier a sighting is one-way, and a whispered bargain follows the wat
   }
 })
 
-test("heroes who come on together from The Road to Kordavos already know each other at the gate, and not the others", async () => {
+test("heroes who come on together from Covert Cargo already know each other at the gate, and not the others", async () => {
   const dir = mkdtempSync(join(tmpdir(), "d20-meeting-"))
   const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+  const [LYRA, POPPEN] = ["1749159962941", "1749307435667"]
   try {
-    const [sera, doran] = [await made(store, "Sera Vale"), await made(store, "Doran Pike")]
     await game(
       store,
       packs,
@@ -298,26 +298,26 @@ test("heroes who come on together from The Road to Kordavos already know each ot
     )({
       kind: "start",
       provider: "claude",
-      adventure: "the-road-to-kordavos",
+      adventure: "covert-cargo",
       party: [
-        { id: sera, ai: false },
-        { id: doran, ai: true },
+        { id: LYRA, ai: false },
+        { id: POPPEN, ai: true },
+        { id: THALBERN, ai: true },
       ],
     })
-    // Down the road past the fortune teller, and on to the gates.
-    for (const nextEncounterId of ["the-fortune-teller", "the-gates-ahead"]) {
-      if (nextEncounterId === "the-gates-ahead") store.current().story.push({ kind: "reply", by: { step: "reply", character: sera }, character: sera, text: "Take the road.", roadAction: "gate" })
+    // Finish Covert Cargo via the Marquis Road.
+    for (const nextEncounterId of ["the-fake", "battle-on-the-boat", "the-crate", "return-to-the-city"]) {
       for (const c of store.current().characters) Object.assign(c, { hasReplied: true, isComplete: true })
       store.save()
-      const road: Llm = {
+      const cargo: Llm = {
         generateText: unused,
         generateObject: async ({ schema }) => {
-          const parsed = schema.safeParse({ nextEncounterId, beats: [{ kind: "narration", text: "The road goes on." }], knowledge: [], adventurePatch: {} })
+          const parsed = schema.safeParse({ nextEncounterId, beats: [{ kind: "narration", text: "The story moves on." }], knowledge: [], adventurePatch: {} })
           if (parsed.success) return { object: parsed.data }
           throw new Error("Unexpected model request")
         },
       }
-      await game(store, packs, road)({ kind: "continue", turnId: store.current()._id })
+      await game(store, packs, cargo)({ kind: "continue", turnId: store.current()._id })
     }
     assert.equal(store.state!.adventure.status, "completed")
 
@@ -332,21 +332,21 @@ test("heroes who come on together from The Road to Kordavos already know each ot
       replace: true,
       continues: true,
       party: [
-        { id: sera, ai: false },
-        { id: doran, ai: true },
+        { id: LYRA, ai: false },
+        { id: POPPEN, ai: true },
         { id: BRANKA, ai: true },
       ],
     })
     assert.deepEqual(
       (store.state!.adventure.knowledge ?? []).map((f) => [f.id, f.knownBy]).sort(),
       [
-        [`name-${sera}`, [doran]],
-        [`name-${doran}`, [sera]],
+        [`name-${LYRA}`, [POPPEN]],
+        [`name-${POPPEN}`, [LYRA]],
       ].sort()
     )
-    const prompt = await turnOf(store, doran)
-    assert.match(prompt, /NAMES DORAN PIKE HAS NOT HEARD: Branka Stoneveil\./)
-    assert.ok(!/Sera Vale \(a hero played by a person\) \(a stranger/.test(prompt), "Doran knows Sera")
+    const prompt = await turnOf(store, POPPEN)
+    assert.match(prompt, /NAMES POPPEN QUICKFOOT HAS NOT HEARD: Branka Stoneveil\./)
+    assert.ok(!/Lyra Silvanus \(a hero played by a person\) \(a stranger/.test(prompt), "Poppen knows Lyra")
   } finally {
     store.close()
     rmSync(dir, { recursive: true, force: true })

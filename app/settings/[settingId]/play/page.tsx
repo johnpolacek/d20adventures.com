@@ -108,8 +108,15 @@ export default async function SettingAdventures(props: { params: Promise<{ setti
               </p>
             )}
             {publishedAdventures.length > 0 ? (
-              // Three across from lg up. Two across on a tablet, where an odd last card sits centred, not stranded left.
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 relative z-10 px-3 pt-6 pb-2 md:auto-rows-fr md:max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 md:max-lg:[&>*:last-child:nth-child(odd)]:mx-auto md:max-lg:[&>*:last-child:nth-child(odd)]:w-[calc(50%-1rem)]">
+              // Two across when a journey has two intro chapters; three across from lg up for larger sets.
+              <div
+                className={cn(
+                  "grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10 px-3 pt-6 pb-2 md:auto-rows-fr",
+                  otherAdventures.length === 2
+                    ? "mx-auto max-w-4xl"
+                    : "lg:grid-cols-3 md:max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 md:max-lg:[&>*:last-child:nth-child(odd)]:mx-auto md:max-lg:[&>*:last-child:nth-child(odd)]:w-[calc(50%-1rem)]"
+                )}
+              >
                 {otherAdventures.map((adventure, index) => {
                   const chapter = journey?.chapter(adventure.id)
                   return (

@@ -108,7 +108,7 @@ function checkMap(map: CityMap, settingId: string) {
   }
 
   for (const adventureId of map.adventures) {
-    const { artifacts } = loadLocalWikiAdventureRuntime(settingId, adventureId)
+    const { artifacts } = loadLocalWikiAdventureRuntime(settingId, adventureId, { includeInternal: true })
     for (const encounter of Object.values(artifacts.encounters)) {
       const where = `${adventureId}/${encounter.id}`
       if (encounter.landmarkId) (index[adventureId] ??= {})[encounter.id] = encounter.landmarkId

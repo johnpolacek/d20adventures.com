@@ -60,21 +60,17 @@ That Opus prototype grew into the stage the game plays on today. The camera pick
 
 The rules are real 5E now, with attacks, spells, conditions and hiding all work by the book, and the GM has to follow them.
 
-There are four adventures so far, all set in the Realm of Myr. Welcome to Kordavos is the big one, 49 encounters. The other three are short intro adventures, each one leading into the next and on to Kordavos.
+There are three adventures so far, all set in the Realm of Myr. Welcome to Kordavos is the big one, 49 encounters. The other two are short intro adventures leading directly into Kordavos.
 
 **The Midnight Summons.** A short solo intro. A ranger heads into the Valkarr forest to answer a druid’s call. Fully ready.
 
 ![The [Owlbear](/settings/realm-of-myr/assets?id=owlbear) looms out of the dark of the [Valkarr forest](/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=stage&scene=the-midnight-summons/owlbear-confrontation).](/stage/art/the-midnight-summons/owlbear-confrontation.webp)
 
-**Covert Cargo.** A short intro for three players. A secret shipment on a river boat bound for Kordavos. Every character is in 3D, and it’s next up for testing.
+**Covert Cargo.** A short intro for three players. A secret shipment on a river boat bound for Kordavos. Every character is in 3D, and how you leave the pier shapes how you enter the city.
 
 ![A river boat with lit windows moored at [a pier on a quiet fork of the Mordava](/settings/realm-of-myr/assets?env=mordava-river-pier&view=stage).](/stage/art/covert-cargo/the-shipment.webp)
 
-**The Road to Kordavos.** A short intro where you make your own hero and meet travelers on the road. This one waits on the hero creator, which is being rebuilt on the new rules.
-
-![A traveler with a white beard rides a horse through the pines on [the Marquis Road](/settings/realm-of-myr/assets?env=marquis-road&view=stage), a pack horse behind.](/stage/art/the-road-to-kordavos/well-met.webp)
-
-**Welcome to Kordavos.** The main adventure, for three to five players. The party arrives at the Gates of Kordavos during the Harvest Festival, and the city pulls them in from there. Every scene is built, but most of its 111 characters are still painted standees.
+**Welcome to Kordavos.** The main adventure, for three to five players. The party arrives at the Gates of Kordavos during the Harvest Festival — or slips in quietly from the river — and the city pulls them in from there. Every scene is built, but most of its 111 characters are still painted standees.
 
 ![[The great gate of Kordavos](/settings/realm-of-myr/assets?env=kordavos-south-gate&view=stage) over a crowded market of bright awnings.](/stage/art/welcome-to-kordavos/the-gates-of-kordavos.webp)
 

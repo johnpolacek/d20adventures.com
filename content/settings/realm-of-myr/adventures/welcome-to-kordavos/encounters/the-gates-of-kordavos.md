@@ -55,8 +55,8 @@ variants:
       flag:
         id: "road.approach"
         equals: "south-gate"
-    intro: "Still dusty from the last mile of the Marquis Road alongside Dmitri Volkov's caravan, the travelers take their place in the South Gate queue openly, ready to answer Sergeant Garlan's ledger."
-    gmNotes: "The party walked the Marquis Road openly up to the South Gate alongside Dmitri Volkov's festival caravan. They arrive in plain sight with road dust on their boots and a straightforward merchant-road story if the guards ask."
+    intro: "Dusty from the three-mile walk along the Marquis Road with the Festival crowd, the travelers take their place in the South Gate queue openly, ready to answer Sergeant Garlan's ledger."
+    gmNotes: "The party walked the Marquis Road openly up to the South Gate alongside Harvest Festival traffic. They arrive in plain sight with road dust on their boots and a straightforward traveler's story if the guards ask."
   - when:
       flag: "cargo.lyraWet"
     intro: "{hero: 1749159962941, object: book} A few pages still stick together after the swim in the Mordava."

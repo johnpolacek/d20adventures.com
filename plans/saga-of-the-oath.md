@@ -6,9 +6,9 @@ At a river pier three strangers can steal the payment for a crate. Inside the ca
 
 Kostrava wants the world to end. The first dracolich wants to live forever. Both have put their faith in the same elf, and he thinks he serves only one of them.
 
-[Chronology](#the-history-the-songs-leave-out) · [Oath ceremony](#the-oath-at-verodyn) · [Relics](#what-keeps-the-world-safe) · [Cast](#who-is-moving-the-pieces) · [Roadmap](#the-eleven-adventures) · [Revelations](#what-the-heroes-can-learn) · [Continuity](#continuity-audit) · [Open decisions](#still-to-decide)
+[Chronology](#the-history-the-songs-leave-out) · [Oath ceremony](#the-oath-at-verodyn) · [Relics](#what-keeps-the-world-safe) · [Cast](#who-is-moving-the-pieces) · [Roadmap](#the-ten-adventures) · [Revelations](#what-the-heroes-can-learn) · [Continuity](#continuity-audit) · [Open decisions](#still-to-decide)
 
-**How to read this plan.** The history and motives below are settled unless marked as proposals. The first four adventures are playable. Their files govern current play. The remaining seven are plans, with working titles and levels. New scenes, item powers and possible outcomes are proposals for the authors. The dragon campaign replaces the western invasion and temple expedition. The Free Cities and the Sarkhan Waste remain on the map.
+**How to read this plan.** The history and motives below are settled unless marked as proposals. The first three adventures are playable (The Road to Kordavos is retired to an internal eval/bench fixture). Their files govern current play. The remaining seven are plans, with working titles and levels. New scenes, item powers and possible outcomes are proposals for the authors. The dragon campaign replaces the western invasion and temple expedition. The Free Cities and the Sarkhan Waste remain on the map.
 
 ## The history the songs leave out
 
@@ -144,26 +144,25 @@ Kordavos stands at the mouth of the Mordava on the Jade Sea in southern Thylún.
 
 North of the March the old watchtowers lead into the Northern Wilds, then the Kaldrun Hills and the Ironclad Mountains. Hammerdeep guards the Great Forge beneath the Ironclads. Beyond lies the Mrak, a grey country of ghost villages and walking dead. A traveler might have heard one story about it. Keep the locations of the Kalev steading, Kingsgrave, Blackcairn Tor and the two prisons off the public map. Verodyn survives in local history as a lost capital.
 
-## The eleven adventures
+## The ten adventures
 
-The [milestone rules](../packages/gm-core/src/sheet/milestone.ts) use level 1 when the adventure supplies none. An encounter raises what a hero is owed. A returning hero keeps earned levels. The first three journeys lead into the city at level 2. Levels from Kingsgrave onward are targets.
+The [milestone rules](../packages/gm-core/src/sheet/milestone.ts) use level 1 when the adventure supplies none. An encounter raises what a hero is owed. A returning hero keeps earned levels. The first two journeys lead into the city at level 2. Levels from Kingsgrave onward are targets.
 
 | # | Adventure | Levels | The decision that travels with the party |
 | --- | --- | --- | --- |
 | 1 | [The Midnight Summons](../content/settings/realm-of-myr/adventures/the-midnight-summons/adventure.md) | 1 | Did Thalbern pledge his word to Wollandora? |
-| 2 | [Covert Cargo](../content/settings/realm-of-myr/adventures/covert-cargo/adventure.md) | 1 to 2 | Where is the Stone, and who got the payment? |
-| 3 | [The Road to Kordavos](../content/settings/realm-of-myr/adventures/the-road-to-kordavos/adventure.md) | 2 in sequence, 1 to 2 standalone | Who travels together, and do they approach by road or river? |
-| 4 | [Welcome to Kordavos](../content/settings/realm-of-myr/adventures/welcome-to-kordavos/adventure.md) | 2 to 5 | Who holds the Key and pays the watch? |
-| 5 | The Kingsgrave Siege | 5 to 7 | Who got out of the valley with the royal seal? |
-| 6 | Terror on Blackcairn Tor | 7 to 9 | Did the army turn back, the Circle go free and the seal survive? |
-| 7 | Return to Kordavos | 9 to 10 | Who sees the true record, and who will guard two more seals? |
-| 8 | The Sepulchre | 10 to 12 | Did the prisoner recover a body? |
-| 9 | The Return of the Dragons | 12 to 13 | Who may cross the passes, and on whose terms? |
-| 10 | The Dragon Wars | 13 to 15 | Can the peoples stand together without surrendering their freedom? |
-| 11 | The Unburied Queen | 15 to 17 | What survives the march into the Mrak? |
+| 2 | [Covert Cargo](../content/settings/realm-of-myr/adventures/covert-cargo/adventure.md) | 1 to 2 | Where is the Stone, who got the payment, and do they approach Kordavos by road or river? |
+| 3 | [Welcome to Kordavos](../content/settings/realm-of-myr/adventures/welcome-to-kordavos/adventure.md) | 2 to 5 | Who holds the Key and pays the watch? |
+| 4 | The Kingsgrave Siege | 5 to 7 | Who got out of the valley with the royal seal? |
+| 5 | Terror on Blackcairn Tor | 7 to 9 | Did the army turn back, the Circle go free and the seal survive? |
+| 6 | Return to Kordavos | 9 to 10 | Who sees the true record, and who will guard two more seals? |
+| 7 | The Sepulchre | 10 to 12 | Did the prisoner recover a body? |
+| 8 | The Return of the Dragons | 12 to 13 | Who may cross the passes, and on whose terms? |
+| 9 | The Dragon Wars | 13 to 15 | Can the peoples stand together without surrendering their freedom? |
+| 10 | The Unburied Queen | 15 to 17 | What survives the march into the Mrak? |
 
 
-### 1 to 3. From the Standing Stones to the South Gate
+### 1 to 2. From the Standing Stones to Kordavos
 
 Thalbern may take Wollandora's charge or follow the rumor on his own. At the pier he and Poppen watch from different cover, each unaware of the other. Lyra has been hired to authenticate the artifact. She knows her escorts. The watchers have to learn names and motives in play.
 
@@ -180,9 +179,9 @@ Thalbern may take Wollandora's charge or follow the rumor on his own. At the pie
 | Break the crate or attack the seat | Resolve the wood and iron normally. Establish what the heroes can learn about the Stone before an irreversible attempt. Its destruction rules remain open. |
 | Walk away | Close on the people saved or lost and the fate of the tug. The tally, a buyer, a prisoner or an unpaid fee can offer a later reason to go to town. |
 
-If they continue, keep the direct road and the hiding route distinct from their later choice of South Gate or riverbank. Let Dmitri's travelers react to what they can see. A fresh party can meet as strangers. A continuing party keeps its introductions. End a run cleanly if the heroes have chosen another destination.
+If they continue to Kordavos, let them choose openly between climbing to the Marquis Road (`south-gate`) and following the Mordava bank trail to an unmarked river barge (`river-bank`), or end cleanly in the woods if they choose another destination.
 
-### 4. Welcome to Kordavos
+### 3. Welcome to Kordavos
 
 The Harvest Festival brings strangers to the gates. For the heroes, the Key's obvious value is the treasury payroll. Whoever pays the watch can hold the gates. The governor answers to Asteris, not Aeron. Nobody meets the Margrave here.
 
@@ -194,7 +193,7 @@ The Harvest Festival brings strangers to the gates. For the heroes, the Key's ob
 - Seraphina gave Joran the truth about his father's death, a household schedule, an escape and a nudge. She wanted Thaddeus dead without giving the order. Joran chose when to use the knife. On recognizing him at the ball she left with Imperial witnesses. Save proof of her intent for the return.
 - Astrid recognized Mikhail's son and lied on the quay. Her white thorn carries Death Ward at the docks, and she fights cautiously from cover once bloodied, but she has no plot-armor withdrawal — if she falls in any fight, her death stands and later scenes adapt. She admits killing Mikhail on Thaddeus's orders. His journal establishes motive alone. Elara wanted her brother rescued. She learns what he did in every ending.
 
-### 5. The Kingsgrave Siege
+### 4. The Kingsgrave Siege
 
 The journey to Aeron's border fort passes the Kalev horse steading between the Valkarr Forest and the Wilds. Use the [adventure authoring plan](adventure-plans-v2.md) for the two sieges and wilderness travel. The prior ending supplies both a mission and a political cost.
 
@@ -213,7 +212,7 @@ Fresh parties guard a supply wagon bound for the fort and start without the Key.
 4. **Kingsgrave, level 6.** Mist and old wards conceal Verodyn's burial valley. The heir can open the royal tombs by bloodline. No sacrifice is required. The Key works directly. Neither way clears rubble or saves captives on its own. Beyond armored dead and traps, carvings show the army Kostrava raised. The royal seal lies in the deepest tomb.
 5. **Last siege, level 7 at the end.** The Chain descends in force. Sealing a door can buy time for the freed captives. The party may carry the signet out, leave it under guard or lose it. Orders bearing Ithrandel's signature and a black hill point to the tor, as can testimony from freed diggers.
 
-### 6. Terror on Blackcairn Tor
+### 5. Terror on Blackcairn Tor
 
 Aeron sends scouts ahead of a small force to Darkwater Post, at the end of a merchant route below the tor. They have days to chart the hill, count the orcs and test the rumors. After a revolution they may be saving the very soldiers mustering to retake their city.
 
@@ -221,7 +220,7 @@ The Blackcairn orc cult took the buried clan's name. Its members serve their own
 
 Run three races independently. Can the heroes warn the army, reach the wight and its signet before the diggers, and break the heart stone to free the Circle? A party with the Key can get ahead of the diggers. A surviving Aelar can testify to the trade and his experience of the spell. He cannot name its author unless he learned it himself. A dead Ithrandel stays dead. His records and the work already dispatched north determine what remains of the second operation.
 
-### 7. Return to Kordavos
+### 6. Return to Kordavos
 
 Enter a city shaped by the sanctuary decision. Warrants complicate public appearances. The Raskovs can call in the crossing debt. A party without the Key must deal with its holder, contest possession or seek lawful access to the treasury. The old archives lie behind a second door.
 
@@ -231,7 +230,7 @@ The record names six signatories and one woman erased from the victory. The Key'
 
 **Proposed lead north.** Someone requisitioned chains, silver wire and the measurements of a skeleton from Hammerdeep. The dispatch bears Ithrandel's mark. The dwarven smith remembers having to make a single hinge in four pieces.
 
-### 8. The Sepulchre
+### 7. The Sepulchre
 
 **Proposed expedition.** Keep the apparent threat a necromancer preparing an army. The heroes can follow the shipments, persuade the smith to guide them or question the surviving diggers. Deep in the mountain the passages broaden. The party passes between enormous pale arches. When a work crew fits a joint to one of them, the explorers can see they have been walking through a rib cage.
 
@@ -246,7 +245,7 @@ The soul is already here. The conspirators need a body assembled, the means to c
 If the heroes already removed the people and materials needed for the attempt, play the discovery and securing of the prison. Never conjure another necromancer to meet the schedule.
 
 
-### 9. The Return of the Dragons
+### 8. The Return of the Dragons
 
 **Proposed opening after a resurrection.** Three dragons fly over the Marquis Road. Hammerdeep closes a pass. A great dragon lands outside the South Gate and demands the city surrender those responsible for the breach. Whoever now commands the watch has to answer. The people think they are being invaded. The dragons are hunting.
 
@@ -254,7 +253,7 @@ Put the survivors of the expedition, the dwarven smiths and the frightened city 
 
 **If the prison held**, the party can ask for an audience in the north and present the evidence on its own terms. No flight descends on the city. A quiet treaty, a refusal of aid or a new joint watch can take the place of a siege.
 
-### 10. The Dragon Wars
+### 9. The Dragon Wars
 
 **Proposed theater.** The crossings to Hammerdeep, the roads out of the March and the supply ships of Corvanne matter more than holding empty land. A dragon can burn a bridge in moments. Someone still has to bring the grain through. Offer a route through an occupied pass, a rescue above the snow line and a council where food, guides and trust count as much as troops.
 
@@ -262,7 +261,7 @@ The dracolich wants access to the staff. It might offer to carry the party acros
 
 If the heroes averted the war, give them the benefit of intact roads and living allies. Use the time to defend the remaining keepers, resolve Aeron's succession and negotiate a new compact. Let a shorter campaign finish earlier. Set the remaining milestones to match the actual challenges.
 
-### 11. The Unburied Queen
+### 10. The Unburied Queen
 
 Kostrava waits beyond the Ironclads. At a village in the Mrak, let the heroes meet someone who wants the rest she promises and someone determined to see another spring. Give the Queen a chance to make her case. She knows where the Hollow One's path leads.
 
@@ -300,8 +299,8 @@ As of 20 December 2026. The paths below describe the authored game. Changes in t
 | Source | What works today | What a future author must reconcile |
 | --- | --- | --- |
 | The Midnight Summons | Thalbern can refuse the pledge. The dead watcher hints at six clans. No level increase is authored. | Preserve `summons.pledgedToWollandora` and its absence for fresh starts. No obligation to know the Circle's motives. |
-| Covert Cargo | `cargo.caseStolen` and the loot item `blackthorn-scrollcase` distinguish a stolen payment. `cargo.paid` is local. Both endings raise the party to 2. | [The Crate](../content/settings/realm-of-myr/adventures/covert-cargo/encounters/the-crate.md) fixes the seat in place and closes by round four. Revise its notes, exits, objectives and endings together. Record actual payment and custody. An unpaid case can still be with Silas. |
-| The Road to Kordavos | Both approaches set level 2. `cargo.path` distinguishes road and woods. `road.approach` distinguishes gate and bank. | [Well Met](../content/settings/realm-of-myr/adventures/the-road-to-kordavos/encounters/well-met.md) assumes the shipment stayed at the pier on a held boat. Add entrances for other routes or let the party bypass the road. Do not add a level 3 award here. |
+| Covert Cargo | `cargo.caseStolen` and the loot item `blackthorn-scrollcase` distinguish a stolen payment. `cargo.paid` is local. All three endings raise the party to 2 and carry `road.approach` (`south-gate` vs `river-bank`) straight into Welcome to Kordavos. | Keep alternate Stone custody (`oathStone.custody`) and unpaid cases tracked cleanly into Kordavos. |
+| The Road to Kordavos | Retired (`internal: true`) as a social/exploration eval and D20 Bench fixture; no longer part of the public campaign chain. | Keep bench/eval fixtures green until replaced. |
 | Welcome to Kordavos | Level 2 at entry, 3 at The Aftermath, 4 at Entry to the Ball, 5 at The Hunt for the Assassin. Four endings. This is the last linked adventure. | Link Kingsgrave once it exists. Preserve the political and personal consequences of all four endings. Keep the drake incident and inn trophy separate from the northern return. |
 | Warehouse and mansion | If delivered, the Stone moves from Warehouse 14 to a Blackthorn riverside strongroom. The Key traveled separately. The journal gives motive. | The current summary fixes the delivered Stone in Blackthorn hands. Update the dock reports, [manifest](../content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/mystery-cargo.md), Silverhand's testimony and [ledger](../content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/thaddeus-blackthorns-private-chambers.md) for alternate custody. Keep reports limited to what each source could know. |
 | Public lore and map | Thalor's public victory, the Church's three Immortals, the fort, the western trade lands and the six clans all fit. | Preserve Thyra the Wayfinder, Dmitriev and Thalor in worship. Keep the First Darkness, the erased priestess and the northern prison out of public summaries. The two wars are ages apart. |

@@ -1,12 +1,11 @@
 const chapters = [
   { id: "the-midnight-summons", teaser: "Play Thalbern, a lone ranger. A druid’s midnight call puts you on the trail of stolen relics." },
-  { id: "covert-cargo", teaser: "Follow the trail to a hidden pier. A scholar and a thief have their eyes on the same crate." },
-  { id: "the-road-to-kordavos", teaser: "Gather your party or bring a hero of your own. Choose how you’ll enter Kordavos." },
+  { id: "covert-cargo", teaser: "Follow the trail to a hidden pier. A scholar and a thief have their eyes on the same crate, and your choices decide how you enter Kordavos." },
 ].map((chapter, index) => ({ ...chapter, number: index + 1 }))
 
 export const kordavosJourney = {
   title: "The Journey to Kordavos",
-  intro: "Three short adventures lead into Welcome to Kordavos. What you do at the river can change what awaits you in the city.",
+  intro: "Two short adventures lead into Welcome to Kordavos. What you do at the river can change what awaits you in the city.",
   carry: "Choose Continue after each adventure to bring your heroes along.",
   featuredId: "welcome-to-kordavos",
   featuredTeaser: "The Harvest Festival fills the streets of Kordavos. A shipment has vanished from a noble house’s books. Who wants it kept secret?",

@@ -39,7 +39,6 @@ type Expectation = {
 const EXPECTATIONS: Expectation[] = [
   { planId: "the-midnight-summons", party: [1, 1], start: "broken-silence", premadeIds: ["thalbern"], hasOptions: false },
   { planId: "covert-cargo", party: [3, 3], start: "the-shipment", premadeIds: ["1749159962941", "1749307435667", "thalbern"], hasOptions: false },
-  { planId: "the-road-to-kordavos", party: [1, 4], start: "well-met", premadeIds: ["thalbern", "1749159962941", "1749307435667"], hasOptions: true },
   {
     planId: "welcome-to-kordavos",
     party: [3, 5],
@@ -99,7 +98,7 @@ function assertGridSourceAndOrder() {
 
   const plans = getLocalWikiAdventuresForSetting(SETTING_ID).map(({ planId }) => loadLocalWikiAdventurePlanView(SETTING_ID, planId))
   const intros = plans.filter((plan) => kordavosJourney.chapter(plan.id)).reverse().sort(journeyOrder)
-  assert.deepEqual(intros.map((plan) => plan.id), EXPECTATIONS.slice(0, 3).map((e) => e.planId))
+  assert.deepEqual(intros.map((plan) => plan.id), EXPECTATIONS.slice(0, 2).map((e) => e.planId))
   assert.ok(plans.some((plan) => plan.id === kordavosJourney.featuredId))
   for (const [index, plan] of intros.entries()) {
     assert.equal(kordavosJourney.chapter(plan.id)?.number, index + 1)

@@ -10,7 +10,7 @@ premadeCharacters:
   - "1749159962941"
   - "1749307435667"
   - "thalbern"
-nextAdventure: "the-road-to-kordavos"
+nextAdventure: "welcome-to-kordavos"
 playerDeath: false
 strangers: true
 worldFlags:
@@ -59,8 +59,15 @@ worldFlags:
     values: ["kordavos-road", "woods-hiding"]
     carryToNext: true
     journal:
-      kordavos-road: "From the hidden pier, you set out toward the Marquis Road and Kordavos."
+      kordavos-road: "From the hidden pier, you set out toward Kordavos."
       woods-hiding: "From the hidden pier, you turned away from Kordavos into the Valkarr woods and river bends."
+  road.approach:
+    type: "enum"
+    values: ["south-gate", "river-bank"]
+    carryToNext: true
+    journal:
+      south-gate: "You took the Marquis Road openly up to the South Gate of Kordavos."
+      river-bank: "You slipped along the Mordava riverbank and took an unmarked barge to Kordavos's Eastern Quay unseen."
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/0897705a-12e6-42d8-9d96-d38faa1063ca.png?t=1749244724241"
 ---
 

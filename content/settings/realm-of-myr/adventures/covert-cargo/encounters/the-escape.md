@@ -36,12 +36,21 @@ hotspots:
   - id: "trail"
     kind: "exit"
     label: "Up to the Marquis Road"
-    prompt: "Cut west along the forest trail to join the Marquis Road toward Kordavos"
+    prompt: "Cut west along the forest trail to join the Marquis Road toward Kordavos's South Gate"
     note: "Climbs out of the river hollow toward the Marquis Road and Kordavos's South Gate."
     to: "return-to-the-city"
     at: [-4.6, 20.0]
     radius: 2.2
     height: 2.2
+  - id: "reeds"
+    kind: "exit"
+    label: "Slip Along the Riverbank"
+    prompt: "Follow the reed-lined Mordava bank trail downstream and take an unmarked barge to Kordavos's Eastern Quay"
+    note: "Avoids the Marquis Road and slips into Kordavos unseen at the Eastern Quay — no gate toll, no Watch ledger."
+    to: "down-the-mordava"
+    at: [-1.2, 4.6]
+    radius: 1.8
+    height: 2.0
   - id: "woods"
     kind: "exit"
     label: "Melt Into the Woods"
@@ -63,11 +72,12 @@ hotspots:
 
 Describe the circumstances of the escape. This encounter happens if the PCs have successfully fled the scene of the river boat. The tug casts off downstream for Kordavos with the crate, does not come back, and cannot be caught on foot or along the riverbank once it departs. Running alone does not erase an earlier meeting. If the watchers arranged a meeting place or a signal, let each decide whether to keep it. A hero who finds a stranger here knows only what they saw or heard, with no name until they hear it.
 
-Kordavos lies three miles west where Blackthorn's dock watch controls the private quays, and with the tug gone downstream there is no boat left at this pier. The ridge trail west joins the Marquis Road toward Kordavos, while the deeper Valkarr pines let the heroes walk away from the whole business on their own terms. Let the party decide cleanly without forcing their route.
+Kordavos lies three miles west where Blackthorn's dock watch controls the private quays, and with the tug gone downstream there is no boat left at this pier. The ridge trail west joins the Marquis Road toward Kordavos's South Gate (`return-to-the-city`), the reed-lined Mordava bank trail lets them slip downstream to hail an unmarked river barge onto Kordavos's Eastern Quay unseen (`down-the-mordava`, bypassing the gate toll and Watch ledger), and the deeper Valkarr pines let the heroes walk away from the whole business on their own terms (`the-end`). Let the party decide cleanly without forcing their route.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Coordinate quietly with any hero who escaped alongside you to decide whether to head for Kordavos or strike out on your own. **Sneak:** Mask your tracks through the wet pine needles above the bank (Stealth DC 12) so no pursuit from the river follows. **Fight:** No foes remain in the treeline unless a hero doubles back toward the pier; drawing weapons here serves only as a rear guard.
 
 ## Transitions
 
-- To [[encounter:return-to-the-city]] when the players choose to set out west along the ridge trail toward the Marquis Road and Kordavos.
+- To [[encounter:return-to-the-city]] when the players choose to set out west along the ridge trail toward the Marquis Road and Kordavos's South Gate.
+- To [[encounter:down-the-mordava]] when the players choose to follow the reed-lined Mordava bank trail downstream and slip into Kordavos quietly by unmarked river barge at the Eastern Quay.
 - To [[encounter:the-end]] when the party chooses to go into hiding in the woods, turn away from Kordavos, or abandon following the shipment.

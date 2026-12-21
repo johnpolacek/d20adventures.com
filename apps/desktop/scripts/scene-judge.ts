@@ -13,7 +13,8 @@ import { z } from "zod"
 import { createSession, flushSessionCleanup } from "../runtime/sessions.mjs"
 import type { Pack } from "../runtime/game"
 import { schemaLlm } from "../runtime/llm"
-import { stageRoots } from "../runtime/scenes-node"
+import { planRoots } from "../runtime/floor"
+import { addScenes, stageRoots } from "../runtime/scenes-node"
 import type { Save } from "../runtime/store"
 import { pinnedJudge } from "./judge-pin"
 import { JUDGE_TRACE, judgeCost, probeCost, usageGate } from "./usage-gate"
@@ -41,6 +42,8 @@ export function readSave(path: string): Save {
 // Resolves both public adventures and `internal: true` rules-coverage adventures across settings.
 export function loadPack(plan: string): Pack {
   const { findLocalWikiAdventureDefinition, loadLocalWikiAdventureRuntime } = require("../../../lib/wiki-adventures/local-runtime.ts")
+  const { discoverAdventureStage } = require("../../../lib/wiki-adventures/stage-discovery.ts")
+  const { cityMapFor } = require("../../../lib/citymap/index.ts")
   const cwd = process.cwd()
   process.chdir(root)
   try {
@@ -53,8 +56,26 @@ export function loadPack(plan: string): Pack {
         const advRoot = dirname(join(root, "content/settings", settingId, "adventures", plan))
         if (!stageRoots.includes(advRoot)) stageRoots.push(advRoot)
       }
+      const legacyPlans = join(root, "packages/stage/src/plans")
+      if (existsSync(legacyPlans) && !planRoots.includes(legacyPlans)) planRoots.push(legacyPlans)
+      const stage = discoverAdventureStage(settingId, plan, root)
+      if (Object.keys(stage.scenes).length) {
+        const sets = Object.fromEntries(
+          Object.entries(stage.setFiles as Record<string, string>)
+            .filter(([, file]) => existsSync(file))
+            .map(([id, file]) => [id, JSON.parse(readFileSync(file, "utf8"))])
+        )
+        addScenes({
+          id: plan,
+          scenes: stage.scenes,
+          sets,
+          stagings: stage.stagings,
+          portraits: Object.keys(stage.cardPortraits).length ? { cards: stage.cardPortraits } : undefined,
+        })
+      }
     }
-    return pack
+    const cityMap = cityMapFor(plan)
+    return cityMap ? { ...pack, cityMap } : pack
   } finally {
     process.chdir(cwd)
   }

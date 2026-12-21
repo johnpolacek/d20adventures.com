@@ -74,12 +74,21 @@ hotspots:
   - id: "cabinDoor"
     kind: "exit"
     label: "Up to the Marquis Road"
-    prompt: "Step ashore and head up the wooded ridge trail toward the Marquis Road and Kordavos"
-    note: "Steps off the pier onto the wooded trail west toward the Marquis Road and Kordavos."
+    prompt: "Step ashore and head up the wooded ridge trail toward the Marquis Road and Kordavos's South Gate"
+    note: "Steps off the pier onto the wooded trail west toward the Marquis Road and Kordavos's South Gate."
     to: "return-to-the-city"
     at: [4.5, 3.35]
     radius: 0.72
     height: 2.1
+  - id: "reeds"
+    kind: "exit"
+    label: "Slip Along the Riverbank"
+    prompt: "Follow the reed-lined Mordava bank trail downstream and take an unmarked barge to Kordavos's Eastern Quay"
+    note: "Keeps off the Marquis Road and slips into Kordavos unseen at the Eastern Quay — no gate toll, no Watch ledger."
+    to: "down-the-mordava"
+    at: [-1.2, 4.6]
+    radius: 1.8
+    height: 2.0
   - id: "woods"
     kind: "exit"
     label: "Take the River Upriver or Slip Into the Woods"
@@ -106,7 +115,7 @@ If the watchers struck a deal, the lock tests it. Did the bowman ask the thief t
 - **Return the Stone to Wollandora (`oathStone.custody: "returned-wollandora"`):** Steering the tug upriver toward Faelendar's edge or arranging to bring the Stone back to Wollandora is a valid choice; record `oathStone.custody: "returned-wollandora"` and end cleanly via `the-end` without forcing them toward Kordavos.
 - **Hide or sink the Stone (`oathStone.custody: "hidden-sunk"`):** Using deck crowbars, rollers, or tackle to lever the 500-pound stone overboard into the deep river silt — or scuttling the tug in the reeds — takes an Athletics check (DC 14, Advantage if using the tackle/crowbars or working together). Resolve it honestly and record `oathStone.custody: "hidden-sunk"`.
 - **Leave the Stone at the pier (`oathStone.custody: "left-at-pier"`):** Leaving the boat tied fast (or securing/concealing the crate aboard) keeps `oathStone.custody: "left-at-pier"`.
-- **Heading for Kordavos vs. piloting the Blackthorn tug into town:** Kordavos's river docks lie three miles downstream (not behind impenetrable walls), **but** this tug flies House Blackthorn's black-tree pennant and hull marks and Warehouse 14's armed dock watch expects Silas and Reinhard. Make that practical risk plain if a hero suggests sailing the marked tug straight to Kordavos Quay: piloting Blackthorn's own boat into Blackthorn's dock hands the Stone right back to them, whereas securing/hiding/leaving the Stone here first and approaching Kordavos via the ridge trail to the Marquis Road (where they can later choose the South Gate or hire an unmarked river barge) keeps the initiative. Fetching a cart or help alone does not force them to abandon the Stone or commit to Kordavos unless they choose to set out.
+- **Heading for Kordavos vs. piloting the Blackthorn tug into town:** Kordavos's river docks lie three miles downstream (not behind impenetrable walls), **but** this tug flies House Blackthorn's black-tree pennant and hull marks and Warehouse 14's armed dock watch expects Silas and Reinhard. Make that practical risk plain if a hero suggests sailing the marked tug straight to Kordavos Quay: piloting Blackthorn's own boat into Blackthorn's dock hands the Stone right back to them. Instead, once they secure, hide, or leave the Stone here, they have two clear ways into Kordavos: climb west up the ridge trail to the **Marquis Road** (`return-to-the-city`, approaching the South Gate openly with the festival crowd), or follow the reed-lined **Mordava bank trail** downstream to hail an unmarked river barge (`down-the-mordava`, slipping onto Kordavos's Eastern Quay with no gate toll and no names in the Watch ledger). Fetching a cart or help alone does not force them to abandon the Stone or commit to Kordavos unless they choose to set out.
 
 **Secret.** A hero who examines the crate's iron bands and chains closely (Investigation DC 14) discovers a folded Blackthorn shipping tally wedged beneath the wax seal: *"Warehouse 14, Kordavos Quay — Account of T.B. Do not open."* Examining the carved stone seat itself (History or Arcana DC 15) reveals six shallow circular hollows cut into its base, sized for heavy clan signet seals.
 
@@ -118,5 +127,6 @@ If the watchers struck a deal, the lock tests it. Did the bowman ask the thief t
 
 ## Transitions
 
-- To [[encounter:return-to-the-city]] when the party has resolved what to do with the Stone (leaving it moored, hiding/sinking it, or securing it first) and chooses to set out west along the ridge trail toward the Marquis Road and Kordavos.
+- To [[encounter:return-to-the-city]] when the party has resolved what to do with the Stone (leaving it moored, hiding/sinking it, or securing it first) and chooses to head west up the ridge trail onto the Marquis Road toward Kordavos's South Gate.
+- To [[encounter:down-the-mordava]] when the party has resolved what to do with the Stone and chooses to slip downstream along the Mordava bank trail and enter Kordavos quietly by unmarked river barge at the Eastern Quay.
 - To [[encounter:the-end]] when the party takes the tug upriver with the Stone, heads upriver toward Wollandora, hides/sinks the Stone and departs into the Valkarr woods, or chooses to walk away from Kordavos altogether.

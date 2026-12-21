@@ -120,9 +120,10 @@ test("a level a player has not taken stays owed from one encounter to the next",
 })
 
 test("an adventure's end raises its heroes to the level of the adventure that follows", async () => {
-  // Covert Cargo leads into The Road to Kordavos, played at level 1: with its milestones taken out, its end gives no level.
+  // With Covert Cargo's encounter milestones taken out and Welcome to Kordavos lowered to level 1, its end gives no level.
   const unmarked: Packs = structuredClone(packs)
   for (const encounter of Object.values(unmarked["covert-cargo"].artifacts.encounters)) delete encounter.level
+  delete unmarked["welcome-to-kordavos"].artifacts.manifest.level
   const plain = setup(unmarked)
   try {
     await game(
@@ -150,10 +151,10 @@ test("an adventure's end raises its heroes to the level of the adventure that fo
     plain.cleanup()
   }
 
-  // Were the Road played at level 2, the end of Covert Cargo would give that level: the companions take it at once
-  // and it is kept, and Lyra's waits on her player.
+  // Because Welcome to Kordavos is played at level 2, the end of Covert Cargo gives that level: the companions take it at
+  // once and it is kept, and Lyra's waits on her player.
   const raised: Packs = structuredClone(unmarked)
-  raised["the-road-to-kordavos"].artifacts.manifest.level = 2
+  raised["welcome-to-kordavos"].artifacts.manifest.level = 2
   const { store, cleanup } = setup(raised)
   try {
     await game(

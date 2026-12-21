@@ -59,6 +59,7 @@ const ENCOUNTER_PLANS: Record<string, () => Promise<unknown>> = {
   "broken-silence": () => import("./encounters/broken-silence.json").then((m) => m.default),
   "clan-conflict": () => import("./encounters/clan-conflict.json").then((m) => m.default),
   "death-to-the-murderer": () => import("./encounters/death-to-the-murderer.json").then((m) => m.default),
+  "down-the-mordava": () => import("./encounters/down-the-mordava.json").then((m) => m.default),
   "entry-to-the-ball": () => import("./encounters/entry-to-the-ball.json").then((m) => m.default),
   "face-to-face-with-silverhand": () => import("./encounters/face-to-face-with-silverhand.json").then((m) => m.default),
   "final-confrontation": () => import("./encounters/final-confrontation.json").then((m) => m.default),

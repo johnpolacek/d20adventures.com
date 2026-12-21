@@ -44,7 +44,7 @@ async function main() {
   assert.equal(artifacts.manifest.startEncounterId, "the-shipment")
   assert.deepEqual(artifacts.manifest.premadeCharacterIds, ["1749159962941", "1749307435667", "thalbern"])
   assert.deepEqual([artifacts.manifest.minPlayers, artifacts.manifest.maxPlayers], [3, 3])
-  assert.equal(Object.keys(artifacts.encounters).length, 10)
+  assert.equal(Object.keys(artifacts.encounters).length, 11)
   assert.equal(Object.keys(artifacts.characterSheets.npcs).length, 4)
   assert.equal(Object.keys(artifacts.characterSheets.premadeCharacters).length, 3)
   assert.equal(artifacts.characterSheets.premadeCharacters.thalbern.sheet.name, "Thalbern")
@@ -53,6 +53,7 @@ async function main() {
     false
   )
   assert.equal(isLocalWikiFinalEncounter(artifacts, "return-to-the-city"), true)
+  assert.equal(isLocalWikiFinalEncounter(artifacts, "down-the-mordava"), true)
   assert.equal(isLocalWikiFinalEncounter(artifacts, "the-end"), true)
   assert.equal(isLocalWikiFinalEncounter(artifacts, "the-shipment"), false)
 
@@ -169,16 +170,13 @@ async function main() {
   const wetWin = applyWorldEffects({ flags: { "cargo.lyraWet": true } }, artifacts.encounters["the-crate"].onEnter!)
   assert.equal(wetWin.flags["cargo.lyraWet"], true)
   assert.equal(wetWin.flags["oathStone.reachedKordavos"], false)
-  const road = (await loadWikiAdventureRuntime(SETTING_ID, "the-road-to-kordavos")).artifacts
-  const cargoState = applyWorldEffects(wetWin, found.worldEffects)
-  const atShrine = carryWorldState(cargoState, artifacts.manifest.worldFlags)
-  const atDocks = carryWorldState(atShrine, road.manifest.worldFlags)
-  for (const world of [atShrine, atDocks]) {
-    assert.equal(world.flags["cargo.tally"], true)
-    assert.equal(world.flags["oathStone.reachedKordavos"], false)
-    assert.equal(world.flags["cargo.lyraWet"], true)
-    assert.equal(world.flags["cargo.outcome"], "held-boat")
-  }
+  const riverEnd = applyWorldEffects(applyWorldEffects(wetWin, found.worldEffects), artifacts.encounters["down-the-mordava"].onEnter!)
+  const atDocks = carryWorldState(riverEnd, artifacts.manifest.worldFlags)
+  assert.equal(atDocks.flags["cargo.tally"], true)
+  assert.equal(atDocks.flags["oathStone.reachedKordavos"], false)
+  assert.equal(atDocks.flags["cargo.lyraWet"], true)
+  assert.equal(atDocks.flags["cargo.outcome"], "held-boat")
+  assert.equal(atDocks.flags["road.approach"], "river-bank")
   const warehouse = (await loadWikiAdventureRuntime(SETTING_ID, "welcome-to-kordavos")).artifacts.encounters["mystery-cargo"]
   for (const arrived of [false, true, undefined]) {
     const world = arrived === undefined ? undefined : { flags: { "oathStone.reachedKordavos": arrived } }
@@ -231,7 +229,7 @@ async function main() {
   assert.deepEqual(artifacts.encounters.overboard.npcRefs, [])
   assert.deepEqual(
     artifacts.graph.encounterTransitions.filter((t) => t.fromEncounterId === "overboard").map((t) => t.toEncounterId),
-    ["return-to-the-city", "the-end"]
+    ["return-to-the-city", "down-the-mordava", "the-end"]
   )
   // With a rescue authored, the GM is never offered it.
   const rescuedPacket = assembleGameplayContextPacket({
@@ -262,9 +260,9 @@ async function main() {
 
   // Aftermath exploration scenes anchor every authored hotspot and exit to a real set place.
   const aftermathSuites: ReadonlyArray<readonly [encounterId: string, setPlanFile: string, expectedHotspots: readonly string[]]> = [
-    ["the-crate", "realm-of-myr-mordava-river-pier.json", ["crate", "helm", "cabinDoor", "woods"]],
-    ["overboard", "realm-of-myr-mordava-river-pier-empty.json", ["pierEnd", "trail", "woods"]],
-    ["the-escape", "realm-of-myr-mordava-river-pier-empty.json", ["bank", "trail", "woods"]],
+    ["the-crate", "realm-of-myr-mordava-river-pier.json", ["crate", "helm", "cabinDoor", "reeds", "woods"]],
+    ["overboard", "realm-of-myr-mordava-river-pier-empty.json", ["pierEnd", "trail", "reeds", "woods"]],
+    ["the-escape", "realm-of-myr-mordava-river-pier-empty.json", ["bank", "trail", "reeds", "woods"]],
   ]
   for (const [encounterId, setPlanFile, expectedIds] of aftermathSuites) {
     const encounter = artifacts.encounters[encounterId]

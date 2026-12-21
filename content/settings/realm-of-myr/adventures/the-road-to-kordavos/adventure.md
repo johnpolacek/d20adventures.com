@@ -3,6 +3,7 @@ id: "the-road-to-kordavos"
 type: "adventure"
 title: "The Road to Kordavos"
 settingId: "realm-of-myr"
+internal: true
 startEncounter: "well-met"
 minPlayers: 1
 maxPlayers: 4

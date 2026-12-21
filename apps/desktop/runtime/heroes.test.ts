@@ -106,19 +106,19 @@ test("a hero is made from the player's rules choices: the engine builds the shee
     // An adventure with a narrow custom race list still refuses unlisted species.
     const narrowPacks: Packs = {
       ...packs,
-      "the-road-to-kordavos": {
-        ...packs["the-road-to-kordavos"],
+      "welcome-to-kordavos": {
+        ...packs["welcome-to-kordavos"],
         artifacts: {
-          ...packs["the-road-to-kordavos"].artifacts,
+          ...packs["welcome-to-kordavos"].artifacts,
           manifest: {
-            ...packs["the-road-to-kordavos"].artifacts.manifest,
+            ...packs["welcome-to-kordavos"].artifacts.manifest,
             availableCharacterOptions: { races: ["Human"], archetypes: ["Fighter"] },
           },
         },
       },
     }
     await assert.rejects(
-      () => heroCommand({ kind: "heroDraft", provider: "claude", name: "Ash", adventure: "the-road-to-kordavos", making: { pick: tiefling, choices: autoCreate(tiefling) } }, store, narrowPacks, writer),
+      () => heroCommand({ kind: "heroDraft", provider: "claude", name: "Ash", adventure: "welcome-to-kordavos", making: { pick: tiefling, choices: autoCreate(tiefling) } }, store, narrowPacks, writer),
       /listed races and classes/
     )
     assert.equal(store.heroes().length, 1)
@@ -127,8 +127,21 @@ test("a hero is made from the player's rules choices: the engine builds the shee
     await heroCommand({ kind: "saveHero", hero: { ...saved, personality: "Gruff.", race: "Elf", sheet: undefined } }, store, packs, offline)
     assert.deepEqual([store.heroes()[0].personality, store.heroes()[0].race, store.heroes()[0].sheet?.class], ["Gruff.", "Dwarf", "cleric"])
 
-    // She plays The Road to Kordavos, which has no heroes of its own.
-    await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "the-road-to-kordavos", party: [{ id: saved.id, ai: false }] })
+    // She plays Welcome to Kordavos beside premade companions.
+    await game(
+      store,
+      packs,
+      offline
+    )({
+      kind: "start",
+      provider: "claude",
+      adventure: "welcome-to-kordavos",
+      party: [
+        { id: saved.id, ai: false },
+        { id: "branka-stoneveil", ai: true },
+        { id: "milos-radan", ai: true },
+      ],
+    })
     const hilde = store.current().characters.find((c) => c.id === saved.id)
     assert.deepEqual([hilde?.sheet?.class, hilde?.race, hilde?.personality], ["cleric", "Dwarf", "Gruff."])
   } finally {
@@ -141,7 +154,20 @@ test("a roster hero without a rules sheet cannot play", async () => {
   try {
     const { sheet: _rules, ...old } = addHero(store, "Rosa Vell", "Human", "Fighter")
     store.putHero(old)
-    await assert.rejects(() => game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "the-road-to-kordavos", party: [{ id: old.id, ai: false }] }), /no rules sheet/)
+    await assert.rejects(
+      () =>
+        game(store, packs, offline)({
+          kind: "start",
+          provider: "claude",
+          adventure: "welcome-to-kordavos",
+          party: [
+            { id: old.id, ai: false },
+            { id: "branka-stoneveil", ai: true },
+            { id: "milos-radan", ai: true },
+          ],
+        }),
+      /no rules sheet/
+    )
   } finally {
     cleanup()
   }
@@ -223,8 +249,16 @@ test("a new game checks the party against the adventure's player range, premades
     const kenku = addHero(store, "Tibble Fernwhistle", "Kenku", "Bard")
     const fighter = addHero(store, "Rosa Vell", "Human", "Fighter")
     const start = (adventure: string, party: { id: string; ai: boolean }[]) => run({ kind: "start", provider: "claude", adventure, party, replace: true })
-    await assert.rejects(() => start("the-road-to-kordavos", []), /Too small|>=1|too_small/i)
-    await assert.rejects(() => start("the-road-to-kordavos", [{ id: kenku.id, ai: false }]), /cannot join The Road to Kordavos/)
+    await assert.rejects(() => start("welcome-to-kordavos", []), /Too small|>=1|too_small/i)
+    await assert.rejects(
+      () =>
+        start("welcome-to-kordavos", [
+          { id: kenku.id, ai: false },
+          { id: "branka-stoneveil", ai: true },
+          { id: "milos-radan", ai: true },
+        ]),
+      /cannot join Welcome to Kordavos/
+    )
     await assert.rejects(
       () =>
         start("covert-cargo", [
@@ -294,10 +328,11 @@ test("created heroes and AI companions start, take turns, and carry through an e
     )({
       kind: "start",
       provider: "claude",
-      adventure: "the-road-to-kordavos",
+      adventure: "welcome-to-kordavos",
       party: [
         { id: rosa.id, ai: false },
         { id: bram.id, ai: true },
+        { id: "branka-stoneveil", ai: true },
       ],
     })
     assert.deepEqual(store.state!.figures, { [rosa.id]: "human-b", [bram.id]: "halfling-a" })
@@ -313,8 +348,8 @@ test("created heroes and AI companions start, take turns, and carry through an e
     // Bram leads a combat-ordered round. The player cannot act for him, and Continue plays his turn.
     turn.mode = "combat"
     turn.characters.forEach((c) => {
-      c.isComplete = c.type === "npc"
-      c.hasReplied = c.type === "npc"
+      c.isComplete = c.type === "npc" || c.id === "branka-stoneveil"
+      c.hasReplied = c.type === "npc" || c.id === "branka-stoneveil"
       c.initiative = c.id === bram.id ? 20 : c.id === rosa.id ? 10 : 1
     })
     store.save()
@@ -342,10 +377,10 @@ test("created heroes and AI companions start, take turns, and carry through an e
       c.hasReplied = true
     })
     store.save()
-    const next = packs["the-road-to-kordavos"].artifacts.graph.encounterTransitions.find((t) => t.fromEncounterId === "well-met")!.toEncounterId
+    const next = packs["welcome-to-kordavos"].artifacts.graph.encounterTransitions.find((t) => t.fromEncounterId === "the-gates-of-kordavos")!.toEncounterId
     const advance: Llm = {
       generateText: unused,
-      generateObject: async ({ schema }) => ({ object: schema.parse({ nextEncounterId: next, beats: [{ kind: "narration", text: "The road goes on." }], adventurePatch: {} }) }),
+      generateObject: async ({ schema }) => ({ object: schema.parse({ nextEncounterId: next, beats: [{ kind: "narration", text: "The line moves up." }], adventurePatch: {} }) }),
     }
     await game(store, packs, advance)({ kind: "continue", turnId: turn._id })
     assert.equal(store.current().encounterId, next)
@@ -353,6 +388,7 @@ test("created heroes and AI companions start, take turns, and carry through an e
     assert.deepEqual(
       moved.map((c) => [c.id, c.controlledBy ?? "you"]).sort(),
       [
+        ["branka-stoneveil", "ai"],
         [bram.id, "ai"],
         [rosa.id, "you"],
       ].sort()
@@ -373,8 +409,9 @@ test("an AI hero last in the round is read before the round ends, on a Continue 
     const party = [
       { id: rosa.id, ai: false },
       { id: bram.id, ai: true },
+      { id: "branka-stoneveil", ai: true },
     ]
-    await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "the-road-to-kordavos", party })
+    await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos", party })
     const turn = store.current()
     turn.story.push({ kind: "line", by: { step: "reply", character: rosa.id }, speaker: rosa.id, to: bram.id, text: "Watch our backs, Bram." })
     turn.characters.forEach((c) => {
@@ -382,7 +419,7 @@ test("an AI hero last in the round is read before the round ends, on a Continue 
       c.initiative = c.id === bram.id ? 1 : 10
     })
     store.save()
-    const next = packs["the-road-to-kordavos"].artifacts.graph.encounterTransitions.find((t) => t.fromEncounterId === "well-met")!.toEncounterId
+    const next = packs["welcome-to-kordavos"].artifacts.graph.encounterTransitions.find((t) => t.fromEncounterId === "the-gates-of-kordavos")!.toEncounterId
     const llm: Llm = {
       generateText: unused,
       generateObject: async ({ schema }) => {
@@ -579,7 +616,17 @@ test("mid-campaign respec command rebuilds a hero outside combat and refuses dur
   try {
     const run = game(store, packs, offline)
     const fighter = addHero(store, "Bram Ironwood", "Human", "Fighter")
-    await run({ kind: "start", provider: "claude", adventure: "the-road-to-kordavos", party: [{ id: fighter.id, ai: false }], replace: true })
+    await run({
+      kind: "start",
+      provider: "claude",
+      adventure: "welcome-to-kordavos",
+      party: [
+        { id: fighter.id, ai: false },
+        { id: "branka-stoneveil", ai: true },
+        { id: "milos-radan", ai: true },
+      ],
+      replace: true,
+    })
     const turn = store.current()
     const pc = turn.characters.find((c) => c.id === fighter.id)!
     assert.ok(pc.sheet)

@@ -111,6 +111,7 @@ export const STAGINGS: Record<string, () => Promise<unknown>> = {
   "covert-cargo/the-crate": () => import("../stagings/covert-cargo/the-crate.json").then((m) => m.default),
   "covert-cargo/overboard": () => import("../stagings/covert-cargo/overboard.json").then((m) => m.default),
   "covert-cargo/return-to-the-city": () => import("../stagings/covert-cargo/return-to-the-city.json").then((m) => m.default),
+  "covert-cargo/down-the-mordava": () => import("../stagings/covert-cargo/down-the-mordava.json").then((m) => m.default),
   "covert-cargo/the-end": () => import("../stagings/covert-cargo/the-end.json").then((m) => m.default),
   "welcome-to-kordavos/welcome-to-the-lower-districts": () => import("../stagings/welcome-to-kordavos/welcome-to-the-lower-districts.json").then((m) => m.default),
   "welcome-to-kordavos/beset-by-street-urchins": () => import("../stagings/welcome-to-kordavos/beset-by-street-urchins.json").then((m) => m.default),

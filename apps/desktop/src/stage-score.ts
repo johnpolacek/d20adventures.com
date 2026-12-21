@@ -53,6 +53,7 @@ export function stageScore({ plan, scene, roomChanges, closingTo, characters, co
     return null
   }
   if (adventure === "covert-cargo") {
+    if (scene === "down-the-mordava") return "harvest-distant"
     if (scene === "battle-on-the-boat") {
       const door = paragraphs.findIndex(p => p.beats.some(b => b.by.step === "intro" && b.kind === "action" && b.sound === "door-close"))
       if (reading && (paragraph < door || (paragraph === door && heard < 0))) return "mordava"

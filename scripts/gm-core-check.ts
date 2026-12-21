@@ -734,7 +734,7 @@ function roundBudget() {
 // authored and in one written that way. A scene left on an NPC's question goes straight to the answer.
 function questionsStayInTheScene() {
   for (const adventureId of ["the-midnight-summons", "welcome-to-kordavos", "covert-cargo", "the-road-to-kordavos"]) {
-    const definition = getLocalWikiAdventureDefinition("realm-of-myr", adventureId)
+    const definition = getLocalWikiAdventureDefinition("realm-of-myr", adventureId, { includeInternal: true })
     assert.ok(definition)
     const artifacts = compileAdventureSourceTree(readLocalWikiAdventureSourceFiles(definition), { mode: "publish", contentVersion: definition.contentVersion, allowedAssetHosts: definition.assetHosts })
     assert.deepEqual(artifacts.validationReport.findings.filter((finding) => finding.code === "transition.asksForInformation"), [], adventureId)

@@ -31,12 +31,21 @@ hotspots:
   - id: "trail"
     kind: "exit"
     label: "Trail to the Marquis Road"
-    prompt: "Climb the bank trail through the woods toward the Marquis Road and Kordavos"
+    prompt: "Climb the bank trail through the woods toward the Marquis Road and Kordavos's South Gate"
     note: "The wooded bank trail leading three miles west to join the Marquis Road and Kordavos's South Gate."
     to: "return-to-the-city"
     at: [-4.6, 20.0]
     radius: 2.2
     height: 2.2
+  - id: "reeds"
+    kind: "exit"
+    label: "Slip Along the Riverbank"
+    prompt: "Follow the reed-lined Mordava bank trail downstream and take an unmarked barge to Kordavos's Eastern Quay"
+    note: "Keeps off the Marquis Road and slips into Kordavos unseen at the Eastern Quay — no gate toll, no Watch ledger."
+    to: "down-the-mordava"
+    at: [-1.2, 4.6]
+    radius: 1.8
+    height: 2.0
   - id: "woods"
     kind: "exit"
     label: "Deeper Into the Woods"
@@ -72,7 +81,7 @@ Thalbern carries herbs and clean linen. Dressing a wound restores no hit points,
 
 Lyra knows what she learned from her own inspection, that the two men meant to silence her, and that the boat was bound for Kordavos. Thalbern knows a boat carrying relics from the elven vaults of the Valkarr woods has just gone downriver, and that Wollandora told him about them. Poppen knows only what he saw and overheard.
 
-Kordavos lies three miles west along the river, where Blackthorn's river watch already holds the private quays — and with the tug gone downstream into the mist, there is no boat left at this pier. The wooded ridge trail west climbs up to join the Marquis Road toward Kordavos (where travelers can choose the road or look for a clean river barge closer to town), while the deeper Valkarr woods offer cover if the heroes decide not to pursue. Continue this encounter until the heroes settle on their own plan and set out.
+Kordavos lies three miles west along the river, where Blackthorn's river watch already holds the private quays — and with the tug gone downstream into the mist, there is no boat left at this pier. The wooded ridge trail west climbs up to join the Marquis Road toward Kordavos's South Gate (`return-to-the-city`), the reed-lined Mordava bank trail downstream lets them hail an unmarked river barge to slip onto Kordavos's Eastern Quay without passing the Watch gate (`down-the-mordava`), and the deeper Valkarr woods offer cover if the heroes decide not to pursue (`the-end`). Continue this encounter until the heroes settle on their own plan and set out.
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the river otters, marsh frogs, or bank owls watching the water, they report that the tug floated straight down the quiet fork toward Kordavos's western docks — where a pale elven ship lies moored — while the two quiet elves slipped away north along the bank trail without leaving an ambush behind.
 
@@ -82,5 +91,6 @@ Kordavos lies three miles west along the river, where Blackthorn's river watch a
 
 ## Transitions
 
-- To [[encounter:return-to-the-city]] when the heroes choose to head west up the ridge trail toward the Marquis Road and Kordavos.
+- To [[encounter:return-to-the-city]] when the heroes choose to head west up the ridge trail toward the Marquis Road and Kordavos's South Gate.
+- To [[encounter:down-the-mordava]] when the heroes choose to follow the reed-lined Mordava bank trail downstream and enter Kordavos quietly by unmarked river barge at the Eastern Quay.
 - To [[encounter:the-end]] when the heroes choose to go into hiding, turn away from Kordavos, or part ways in the woods.

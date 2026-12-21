@@ -483,7 +483,7 @@ export function AdventuresPage(props: {
               {journey.intro} {journey.carry}
             </p>
           )}
-          <ul className="grid auto-rows-fr grid-cols-3 gap-6 pt-2 pb-2">
+          <ul className={cn("grid auto-rows-fr gap-6 pt-2 pb-2", intro.length === 2 ? "mx-auto max-w-4xl grid-cols-2" : "grid-cols-3")}>
             {intro.map((a, i) => {
               const chapter = journey.chapter(a.id)
               const title = chapter ? `Part ${chapter.number}, ${a.title}` : a.title

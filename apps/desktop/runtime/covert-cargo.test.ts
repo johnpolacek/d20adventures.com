@@ -27,7 +27,7 @@ const unused = async (): Promise<never> => {
 test("every Covert Cargo encounter has a 3D scene with a figure and a portrait for everyone in it", () => {
   const players = pack.artifacts.manifest.premadeCharacterIds.map((characterId) => ({ characterId, userId: "local-player" }))
   const encounters = Object.values(pack.artifacts.encounters)
-  assert.equal(encounters.length, 10)
+  assert.equal(encounters.length, 11)
   for (const encounter of encounters) {
     const authored = sceneFor(encounter.id)
     assert.ok(authored, `${encounter.id} has no scene`)
@@ -522,6 +522,22 @@ test("fleeing on foot leads to the empty pier, a dry book and the woods", async 
     assert.equal(flags["oathStone.reachedKordavos"], true)
     assert.notEqual(flags["cargo.lyraWet"], true)
     assert.equal("crate" in sceneFor("the-escape")!.set.marks, false)
+  })
+})
+
+test("slipping down the Mordava sets road.approach=river-bank so Welcome to Kordavos opens at the Eastern Quay", async () => {
+  await inTheBattle(async (store, play) => {
+    for (const nextEncounterId of ["the-crate", "down-the-mordava"]) {
+      for (const c of store.current().characters) c.hasReplied = c.isComplete = true
+      store.save()
+      await play(stubLlm(() => ({ nextEncounterId, beats: [{ kind: "narration", text: "They slip along the reeds." }], adventurePatch: {} })))
+      assert.equal(store.current().encounterId, nextEncounterId)
+    }
+    assert.equal(store.state!.adventure.status, "completed")
+    const flags = store.state!.adventure.worldState!.flags
+    assert.equal(flags["cargo.path"], "kordavos-road")
+    assert.equal(flags["road.approach"], "river-bank")
+    assert.equal(flags["oathStone.reachedKordavos"], false)
   })
 })
 

@@ -150,9 +150,9 @@ Dusty flagstones.
   assert.equal(warnings[0]?.severity, "warning")
 })
 
-test("all four shipped Realm of Myr adventures compile with zero Guided agency warnings", () => {
+test("all four Realm of Myr adventures compile with zero Guided agency warnings", () => {
   for (const adventureId of ["the-midnight-summons", "covert-cargo", "the-road-to-kordavos", "welcome-to-kordavos"]) {
-    const runtime = loadLocalWikiAdventureRuntime("realm-of-myr", adventureId)
+    const runtime = loadLocalWikiAdventureRuntime("realm-of-myr", adventureId, { includeInternal: true })
     const agencyWarnings = runtime.artifacts.validationReport.findings.filter((f) => f.code.startsWith("agency."))
     assert.deepEqual(
       agencyWarnings,

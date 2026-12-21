@@ -201,7 +201,22 @@ test("chapters add up along the chain, whoever the heroes are, and only through 
     await midnight(store, step)
     await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "covert-cargo", replace: true, continues: true })
     // An unfinished adventure hands nothing on.
-    await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "the-road-to-kordavos", replace: true, continues: true, party: [{ id: await hero(store), ai: false }] })
+    await game(
+      store,
+      packs,
+      offline
+    )({
+      kind: "start",
+      provider: "claude",
+      adventure: "welcome-to-kordavos",
+      replace: true,
+      continues: true,
+      party: [
+        { id: await hero(store), ai: false },
+        { id: "branka-stoneveil", ai: true },
+        { id: "milos-radan", ai: true },
+      ],
+    })
     assert.equal(store.state!.story, undefined)
   })
   await playing(async (store, step) => {
@@ -211,7 +226,23 @@ test("chapters add up along the chain, whoever the heroes are, and only through 
     await step("the-crate", { summaryDelta: "The heroes took the boat. The crate never left the pier." })
     await step("return-to-the-city")
     assert.equal(store.state!.adventure.status, "completed")
-    await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "the-road-to-kordavos", replace: true, continues: true, party: [{ id: await hero(store), ai: false }] })
+    const sera = await hero(store)
+    await game(
+      store,
+      packs,
+      offline
+    )({
+      kind: "start",
+      provider: "claude",
+      adventure: "welcome-to-kordavos",
+      replace: true,
+      continues: true,
+      party: [
+        { id: sera, ai: false },
+        { id: "branka-stoneveil", ai: true },
+        { id: "milos-radan", ai: true },
+      ],
+    })
     assert.deepEqual(
       store.state!.story?.map((c) => [
         c.title,
@@ -225,18 +256,18 @@ test("chapters add up along the chain, whoever the heroes are, and only through 
         ["Covert Cargo", "Lyra Silvanus, Poppen Quickfoot, Thalbern"],
       ]
     )
-    // The Road's GM knows the crate never left the pier, though none of its heroes were there.
+    // Welcome to Kordavos's GM knows the crate never left the pier, though none of these heroes were there.
     const note = storyNote(store.state!.story)
     assert.match(note, /2\. Covert Cargo\. Its last scenes: Battle on the Boat, then The Crate, then Joining the Marquis Road\./)
     assert.match(note, /The crate never left the pier\./)
-    assert.equal(storyNote(store.state!.story, store.current().characters.find((c) => c.type === "pc")!.id), "")
+    assert.equal(storyNote(store.state!.story, sera), "")
     const prompts: string[] = []
-    await step("the-fortune-teller", {}, prompts)
-    assert.ok(prompts.some((p) => p.includes("The crate never left the pier.") && p.includes("the gossip follows what happened there")))
+    await step("the-front-of-the-line", {}, prompts)
+    assert.ok(prompts.some((p) => p.includes("The crate never left the pier.")))
   })
 })
 
-test("WorldState flags and dead NPCs carry from Covert Cargo through The Road to Kordavos into Welcome to Kordavos variants", async () => {
+test("WorldState flags and dead NPCs carry directly from Covert Cargo into Welcome to Kordavos variants", async () => {
   await playing(async (store, step) => {
     await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "covert-cargo" })
     await step("the-fake")
@@ -256,20 +287,12 @@ test("WorldState flags and dead NPCs carry from Covert Cargo through The Road to
 
     await step("return-to-the-city")
     assert.equal(store.state!.adventure.status, "completed")
+    assert.equal(store.state!.adventure.worldState?.flags["road.approach"], "south-gate")
 
-    // Continue into The Road to Kordavos -> worldState carries over automatically.
-    const h = await hero(store)
-    await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "the-road-to-kordavos", replace: true, continues: true, party: [{ id: h, ai: false }] })
-    assert.equal(store.state!.adventure.worldState?.flags["oathStone.reachedKordavos"], false)
-    assert.ok(store.state!.adventure.worldState?.deadNpcs[silas.id])
-    await step("the-fortune-teller")
-    store.current().story.push({ kind: "reply", character: h, by: { step: "reply", character: h }, text: "Up the road.", roadAction: "gate" })
-    await step("the-gates-ahead")
-    assert.equal(store.state!.adventure.status, "completed")
-
-    // Continue into Welcome to Kordavos -> worldState still holds oathStone.reachedKordavos = false across two chapters.
+    // Continue directly into Welcome to Kordavos -> worldState carries over automatically.
     await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos", replace: true, continues: true })
     assert.equal(store.state!.adventure.worldState?.flags["oathStone.reachedKordavos"], false)
+    assert.equal(store.state!.adventure.worldState?.flags["road.approach"], "south-gate")
     assert.ok(store.state!.adventure.worldState?.deadNpcs[silas.id])
 
     // Step through to an-unsolicited-opportunity and verify the round-end GM prompt gets the deterministic variant.

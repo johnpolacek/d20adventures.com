@@ -43,7 +43,7 @@ worldFlags:
     carryToNext: true
     journal:
       south-gate: "You walked the Marquis Road openly up to the South Gate of Kordavos."
-      river-bank: "You slipped off the Marquis Road along the Mordava bank to reach Kordavos unseen."
+      river-bank: "You slipped down the Mordava riverbank to reach Kordavos unseen at the Eastern Quay."
   oathStone.reachedKordavos:
     type: "boolean"
     carryToNext: true

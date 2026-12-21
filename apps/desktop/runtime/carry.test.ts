@@ -22,10 +22,10 @@ const [THALBERN, LYRA, POPPEN] = ["thalbern", "1749159962941", "1749307435667"]
 const you = (id: string) => ({ id, ai: false })
 const ai = (id: string) => ({ id, ai: true })
 
-test("the three intro adventures lead into Welcome to Kordavos, in order", () => {
+test("the two intro adventures lead into Welcome to Kordavos, in order", () => {
   const chain = ["the-midnight-summons"]
   for (let next = info(chain[0]).next; next; next = info(next).next) chain.push(next)
-  assert.deepEqual(chain, ["the-midnight-summons", "covert-cargo", "the-road-to-kordavos", "welcome-to-kordavos"])
+  assert.deepEqual(chain, ["the-midnight-summons", "covert-cargo", "welcome-to-kordavos"])
   // Every adventure named as next is one the app bundles.
   for (const a of list) assert.ok(!a.next || packs[a.next], `${a.id} leads to ${a.next}`)
 })
@@ -42,8 +42,8 @@ test("continuing the story keeps the heroes who can go on, on the seats they had
   // The Midnight Summons into Covert Cargo: Thalbern stays the player's, and the others join on the AI.
   assert.deepEqual(openingParty(info("covert-cargo"), [], [you(THALBERN)]), [you(THALBERN), ai(LYRA), ai(POPPEN)])
 
-  // Covert Cargo into The Road: the Road takes Covert Cargo's heroes beside the player's own, so all three go on.
-  assert.deepEqual(openingParty(info("the-road-to-kordavos"), [], [you(LYRA), you(POPPEN), ai(THALBERN)]), [you(LYRA), you(POPPEN), ai(THALBERN)])
+  // Covert Cargo into Welcome to Kordavos: all three heroes go straight on, keeping who plays them.
+  assert.deepEqual(openingParty(info("welcome-to-kordavos"), [], [you(LYRA), you(POPPEN), ai(THALBERN)]), [you(LYRA), you(POPPEN), ai(THALBERN)])
 
   // The Road into Welcome to Kordavos: the player's own heroes go on, and the suggested premades fill the party.
   const roster = [
@@ -123,7 +123,7 @@ test("Lyra, Poppen and Thalbern can be played in Welcome to Kordavos, and stand 
   }
 })
 
-test("each ending opens the next adventure differently across all three Realm of Myr chains", async () => {
+test("each ending opens the next adventure differently across both Realm of Myr chains", async () => {
   const chains: Array<{
     from: string
     to: string
@@ -145,23 +145,12 @@ test("each ending opens the next adventure differently across all three Realm of
     },
     {
       from: "covert-cargo",
-      to: "the-road-to-kordavos",
-      fromParty: [you(LYRA), ai(POPPEN), ai(THALBERN)],
-      toParty: [you(LYRA), ai(POPPEN), ai(THALBERN)],
-      flagId: "cargo.path",
-      endings: [
-        { value: "kordavos-road", expects: /marched straight out of the woods/i },
-        { value: "woods-hiding", expects: /Pine needles and river mist/i },
-      ],
-    },
-    {
-      from: "the-road-to-kordavos",
       to: "welcome-to-kordavos",
-      fromParty: [you(THALBERN), ai(LYRA), ai(POPPEN)],
+      fromParty: [you(LYRA), ai(POPPEN), ai(THALBERN)],
       toParty: [you(THALBERN), ai(LYRA), ai(POPPEN)],
       flagId: "road.approach",
       endings: [
-        { value: "south-gate", expects: /Dmitri Volkov's caravan/i },
+        { value: "south-gate", expects: /Marquis Road/i },
         { value: "river-bank", expects: /smuggler's barge/i },
       ],
     },
@@ -213,7 +202,7 @@ test("each ending opens the next adventure differently across all three Realm of
   }
 })
 
-test("the party carries what happened at the pier into the Road, without putting the tally in every biography", async () => {
+test("the party carries what happened at the pier into Welcome to Kordavos, without putting the tally in every biography", async () => {
   const dir = mkdtempSync(join(tmpdir(), "d20-pier-memories-"))
   const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
   try {
@@ -228,7 +217,7 @@ test("the party carries what happened at the pier into the Road, without putting
         flags: { "cargo.outcome": outcome, "cargo.lyraWet": outcome === "overboard", "oathStone.reachedKordavos": outcome !== "held-boat", "cargo.tally": outcome === "held-boat" },
       }
       store.replace(prior)
-      await play({ kind: "start", provider: "antigravity", adventure: "the-road-to-kordavos", party, replace: true, continues: true })
+      await play({ kind: "start", provider: "antigravity", adventure: "welcome-to-kordavos", party, replace: true, continues: true })
       const past = (id: string) => store.current().characters.find(c => c.id === id)?.background ?? ""
       assert.match(past(LYRA), outcome === "overboard" ? /still wet/ : /spellbook dry/)
       for (const id of [THALBERN, POPPEN]) assert.match(past(id), outcome === "held-boat" ? /stayed behind/ : /crate downriver/)

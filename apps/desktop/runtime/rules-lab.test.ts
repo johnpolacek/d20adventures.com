@@ -42,10 +42,11 @@ test("internal rules-lab adventures are completely excluded from public discover
       [
         "realm-of-myr/covert-cargo",
         "realm-of-myr/the-midnight-summons",
-        "realm-of-myr/the-road-to-kordavos",
         "realm-of-myr/welcome-to-kordavos",
       ]
     )
+    assert.equal(isLocalWikiAdventure("realm-of-myr", "the-road-to-kordavos"), false)
+    assert.equal(CATALOG.some((c) => c.id === "the-road-to-kordavos"), false)
     assert.equal(getAllLocalWikiAdventures().some((d) => d.internal || d.settingId === "rules-lab"), false)
     assert.equal(LOCAL_WIKI_ADVENTURES.some((d) => d.internal || d.settingId === "rules-lab"), false)
     assert.deepEqual(getLocalWikiAdventuresForSetting("rules-lab"), [])

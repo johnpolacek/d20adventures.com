@@ -14,7 +14,6 @@ export const CATALOG: CatalogEntry[] = [
   { id: "welcome-to-kordavos", settingId: "realm-of-myr", priceCents: 0, free: true, listPriceCents: 500 },
   { id: "the-midnight-summons", settingId: "realm-of-myr", priceCents: 0, free: true },
   { id: "covert-cargo", settingId: "realm-of-myr", priceCents: 0, free: true },
-  { id: "the-road-to-kordavos", settingId: "realm-of-myr", priceCents: 0, free: true },
 ]
 
 export const catalogEntry = (id: string) => CATALOG.find((entry) => entry.id === id)

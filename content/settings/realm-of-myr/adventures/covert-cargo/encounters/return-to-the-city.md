@@ -35,6 +35,7 @@ variants:
 onEnter:
   setFlags:
     cargo.path: "kordavos-road"
+    road.approach: "south-gate"
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/return-to-the-city/280cc3ba-f72d-4e91-b839-8cec3778791b.png?t=1749677694632"
 ---
 
@@ -44,4 +45,4 @@ Morning light breaks over the Valkarr woods as the companions leave the hidden p
 
 {place: roadAhead} Ahead, the treeline opens onto the Marquis Road, already busy with wagons, pilgrims, and travelers bound for Kordavos and the Harvest Festival.
 
-Three miles to the west, Kordavos's watchtowers rise above the river mist. How they approach the city — and what they mean to do once they arrive — remains theirs to decide.
+Three miles to the west, Kordavos's watchtowers rise above the river mist. Joining the festival crowd streaming toward the South Gate, they walk openly toward the city — ready to sign the Watch ledger and see who waits behind House Blackthorn's doors.
