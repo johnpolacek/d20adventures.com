@@ -5,5 +5,11 @@
     "deploymentEnabled": {
       "main": false
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/playtesting-purge",
+      "schedule": "17 9 * * *"
+    }
+  ]
 }
