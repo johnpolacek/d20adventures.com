@@ -6,6 +6,7 @@
 
 import Link from "next/link"
 import type { CSSProperties, ReactNode } from "react"
+import { journeyOrder, kordavosJourney } from "@d20/ui/adventure/kordavos-journey"
 import { buttonClassName, buttonStyle } from "@d20/ui/button"
 import Image from "@d20/ui/native-image"
 import { Heading, headingClasses } from "@d20/ui/typography/heading"
@@ -71,6 +72,7 @@ const bare = (name: string) => name.replace(/^The /, "")
 // ---------------------------------------------------------------- the hub
 
 export async function Hub({ setting, settingId, lands }: { setting: Setting; settingId: string; lands: Land[] }) {
+  const journey = settingId === "realm-of-myr" ? kordavosJourney : null
   let opener: AdventurePlan | undefined
   let others: AdventurePlan[] = []
   try {
@@ -79,9 +81,11 @@ export async function Hub({ setting, settingId, lands }: { setting: Setting; set
     const flag = (a: AdventurePlan) => getLocalWikiAdventureDefinition(settingId, a.id)
     opener = published.find((a) => flag(a)?.demo) ?? published.find((a) => flag(a)?.featured) ?? published[0]
     others = published.filter((a) => a !== opener)
+    if (journey) others.sort(journeyOrder)
   } catch {
     // The hub stands without its adventures, behind the plain link.
   }
+  const openingChapter = opener && journey?.chapter(opener.id)
   const orgs = lands.flatMap((land) => land.location.organizations.map((org) => ({ org, land })))
   const folk = peoples(lands, settingId)
   const short = shortName(settingId)
@@ -150,6 +154,12 @@ export async function Hub({ setting, settingId, lands }: { setting: Setting; set
 
       {opener && (
         <section aria-labelledby="adventures" className="px-4 pb-20 sm:pb-28">
+          {openingChapter && journey && (
+            <div className="mx-auto mb-8 max-w-2xl text-center">
+              <Heading variant="h2">{journey.title}</Heading>
+              <p className="mt-3 text-balance leading-relaxed text-white/85">{journey.intro}</p>
+            </div>
+          )}
           <Link
             href={`${settingHref(settingId)}/${opener.id}`}
             className="group relative mx-auto flex min-h-[460px] max-w-7xl overflow-hidden rounded-xl border border-white/15 ring-[6px] ring-black/40 transition-[box-shadow,border-color] duration-1000 ease-max hover:border-white/30 hover:ring-8 hover:ring-primary-500 sm:min-h-[520px]"
@@ -158,7 +168,7 @@ export async function Hub({ setting, settingId, lands }: { setting: Setting; set
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent md:bg-gradient-to-r md:from-black/90 md:via-black/50" />
             <div className="relative mt-auto flex max-w-xl flex-col items-start gap-3 p-6 sm:p-10 md:my-auto">
               <p id="adventures" className={cn(headingClasses.h6, "text-accent-300")} style={textShadow}>
-                Begin Here
+                {openingChapter && `Part ${openingChapter.number} · `}Begin Here
               </p>
               <Heading variant="h2" as="h3" style={textShadowSpread}>
                 {opener.title}
@@ -167,8 +177,8 @@ export async function Hub({ setting, settingId, lands }: { setting: Setting; set
                 <span className="rounded bg-black/60 px-2 py-1 font-mono text-3xs text-white">{partyLabel(opener.party)}</span>
                 {getLocalWikiAdventureDefinition(settingId, opener.id)?.demo && <span className="rounded bg-accent-500/90 px-2 py-1 font-mono text-3xs font-semibold text-black">Play in Browser</span>}
               </span>
-              <p className="line-clamp-4 text-base text-white/85" style={textShadow}>
-                {opener.teaser || opener.overview}
+              <p className={cn("text-base text-white/85", !openingChapter && "line-clamp-4")} style={textShadow}>
+                {openingChapter?.teaser || opener.teaser || opener.overview}
               </p>
               <span className={cn(buttonClassName("epic", "sm"), "pointer-events-none mt-2")} style={buttonStyle("epic", "sm")}>
                 View Adventure
@@ -182,17 +192,21 @@ export async function Hub({ setting, settingId, lands }: { setting: Setting; set
                 <li key={adventure.id}>
                   <Link
                     href={`${settingHref(settingId)}/${adventure.id}`}
-                    className="group relative flex aspect-[4/3] overflow-hidden rounded-xl border border-white/15 ring-[6px] ring-black/40 transition-[box-shadow,border-color] duration-1000 ease-max hover:border-white/30 hover:ring-8 hover:ring-primary-500"
+                    className="group relative flex aspect-[4/3] min-h-64 w-full overflow-hidden rounded-xl border border-white/15 ring-[6px] ring-black/40 transition-[box-shadow,border-color] duration-1000 ease-max hover:border-white/30 hover:ring-8 hover:ring-primary-500"
                   >
                     <Image {...picture(adventure.image, "(min-width: 1280px) 420px, (min-width: 768px) 33vw, 100vw")} alt={adventure.title} fill loading="lazy" className="object-cover transition-[scale] duration-1000 ease-max group-hover:scale-[1.03]" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-transparent" />
                     <div className="relative mt-auto flex flex-col items-start gap-2 p-5 sm:p-6">
-                      <span className="rounded bg-black/60 px-2 py-1 font-mono text-3xs text-white">{partyLabel(adventure.party)}</span>
+                      <div className="flex flex-wrap gap-2">
+                        {journey?.chapter(adventure.id) && <span className="rounded bg-black/80 px-2 py-1 font-mono text-3xs text-accent-300">Part {journey.chapter(adventure.id)?.number}</span>}
+                        {journey?.featuredId === adventure.id && <span className="rounded bg-black/80 px-2 py-1 font-mono text-3xs text-accent-300">Featured Adventure</span>}
+                        <span className="rounded bg-black/60 px-2 py-1 font-mono text-3xs text-white">{partyLabel(adventure.party)}</span>
+                      </div>
                       <Heading variant="h4" as="h3" style={textShadowSpread}>
                         {adventure.title}
                       </Heading>
-                      <p className="line-clamp-2 text-sm text-white/85" style={textShadow}>
-                        {adventure.teaser || adventure.overview}
+                      <p className={cn("text-sm text-white/85", !journey && "line-clamp-2")} style={textShadow}>
+                        {journey?.featuredId === adventure.id ? journey.invitation : journey?.chapter(adventure.id)?.teaser || adventure.teaser || adventure.overview}
                       </p>
                     </div>
                   </Link>

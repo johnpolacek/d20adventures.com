@@ -32,11 +32,11 @@ Your friends need a browser and a free account. Nothing to install.
 
 The easy way is to hand the setup to an agent. The [playtest page](/playtest) has a prompt to paste into Claude Code. It follows [host.md](/host.md) to check your computer, install the app and walk you through the clicks one at a time. The guide is plain text, so you can read it first, or just follow it yourself.
 
-Once the app is open and linked, pick an adventure and set each hero to You, AI or Invite. How many heroes each one takes:
+Once the app is open and linked, pick an adventure and set each hero to You, AI or Invite. Play in this order to carry your heroes and choices forward, or start with a new party in Welcome to Kordavos. Here’s how many heroes each adventure takes.
 
 - [The Midnight Summons](/settings/realm-of-myr/the-midnight-summons): 1
-- [The Road to Kordavos](/settings/realm-of-myr/the-road-to-kordavos): 1 to 4
 - [Covert Cargo](/settings/realm-of-myr/covert-cargo): 3
+- [The Road to Kordavos](/settings/realm-of-myr/the-road-to-kordavos): 1 to 4
 - [Welcome to Kordavos](/settings/realm-of-myr/welcome-to-kordavos): 3 to 5
 
 <img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/hosting/party-setup.webp" alt="Setting up Covert Cargo in the desktop app, with Lyra set to You, Poppen set to AI, Thalbern set to Invite and Claude chosen as the Game Master" width="1440" height="900" />

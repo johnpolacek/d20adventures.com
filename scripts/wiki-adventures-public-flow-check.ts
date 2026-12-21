@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
+import { journeyOrder, kordavosJourney } from "@d20/ui/adventure/kordavos-journey"
 import { getLocalWikiAdventuresForSetting } from "@/lib/wiki-adventures/local-runtime"
 import { loadLocalWikiAdventurePlanView } from "@/lib/wiki-adventures/plan-view"
 
@@ -8,11 +9,14 @@ const SETTING_ID = "realm-of-myr"
 // The public play-flow pages must resolve registered wiki adventures through the wiki runtime
 // (the plan-view adapter), not the legacy S3 AdventurePlan JSON.
 function assertPagesBranchOnWiki() {
-  const pages = ["app/settings/[settingId]/[adventurePlanId]/page.tsx", "app/settings/[settingId]/[adventurePlanId]/character-select/page.tsx"]
-  for (const page of pages) {
+  const pages = [
+    ["app/settings/[settingId]/[adventurePlanId]/page.tsx", "getCachedSettingAdventures"],
+    ["app/settings/[settingId]/[adventurePlanId]/character-select/page.tsx", "loadWikiAdventurePlanView"],
+  ]
+  for (const [page, loader] of pages) {
     const source = readFileSync(page, "utf8")
     assert.ok(source.includes("isLocalWikiAdventure"), `${page} does not branch on isLocalWikiAdventure`)
-    assert.ok(source.includes("loadWikiAdventurePlanView"), `${page} does not load the wiki plan view`)
+    assert.ok(source.includes(loader), `${page} does not load the wiki plan view`)
   }
   // The hero creator's page reads the adventure's races, classes and hooks through `heroCreation`, which does both.
   assert.ok(
@@ -35,7 +39,7 @@ type Expectation = {
 const EXPECTATIONS: Expectation[] = [
   { planId: "the-midnight-summons", party: [1, 1], start: "broken-silence", premadeIds: ["thalbern"], hasOptions: false },
   { planId: "covert-cargo", party: [3, 3], start: "the-shipment", premadeIds: ["1749159962941", "1749307435667", "thalbern"], hasOptions: false },
-  { planId: "the-road-to-kordavos", party: [1, 3], start: "well-met", premadeIds: [], hasOptions: true },
+  { planId: "the-road-to-kordavos", party: [1, 4], start: "well-met", premadeIds: ["thalbern", "1749159962941", "1749307435667"], hasOptions: true },
   {
     planId: "welcome-to-kordavos",
     party: [3, 5],
@@ -80,13 +84,11 @@ function assertPlanViewShape() {
 // from the wiki runtime without relying on positional intro/full curation.
 function assertGridSourceAndOrder() {
   const playPage = readFileSync("app/settings/[settingId]/play/page.tsx", "utf8")
-  assert.ok(playPage.includes("settingHasLocalWikiAdventures"), "play grid does not branch on settingHasLocalWikiAdventures")
-  assert.ok(playPage.includes("loadWikiAdventurePlanViewsForSetting"), "play grid does not load wiki plan views")
-  assert.ok(playPage.includes("publishedAdventures.map"), "play grid does not render every published adventure")
+  assert.ok(playPage.includes("getCachedSettingAdventures"), "play grid does not use the setting cache")
+  const cache = readFileSync("lib/setting-cache.ts", "utf8")
+  assert.ok(cache.includes("settingHasLocalWikiAdventures") && cache.includes("loadWikiAdventurePlanViewsForSetting"), "setting cache does not load wiki plan views")
+  assert.ok(playPage.includes("journeyOrder"), "play grid does not use the story order")
   assert.ok(!playPage.includes("publishedAdventures["), "play grid still curates adventures by array position")
-  assert.ok(!playPage.includes("Intro Adventures"), "play grid still labels adventures as introductory")
-  assert.ok(!playPage.includes("Full Adventure"), "play grid still splits out a full adventure")
-  assert.ok(!playPage.includes("isQuickStart"), "play grid still special-cases Realm of Myr presentation")
 
   const planView = readFileSync("lib/wiki-adventures/plan-view.ts", "utf8")
   assert.ok(planView.includes("Promise.allSettled"), "one failed wiki plan can still reject the full adventure listing")
@@ -95,8 +97,14 @@ function assertGridSourceAndOrder() {
   assert.ok(nextConfig.includes("outputFileTracingIncludes"), "Next.js does not explicitly trace dynamically-read wiki content")
   assert.ok(nextConfig.includes("./content/settings/realm-of-myr/**/*"), "Realm of Myr wiki source is missing from the server trace configuration")
 
-  const order = getLocalWikiAdventuresForSetting(SETTING_ID).map((definition) => definition.planId)
-  assert.deepEqual(order, ["covert-cargo", "welcome-to-kordavos", "the-midnight-summons", "the-road-to-kordavos"], "grid order changed")
+  const plans = getLocalWikiAdventuresForSetting(SETTING_ID).map(({ planId }) => loadLocalWikiAdventurePlanView(SETTING_ID, planId))
+  const intros = plans.filter((plan) => kordavosJourney.chapter(plan.id)).reverse().sort(journeyOrder)
+  assert.deepEqual(intros.map((plan) => plan.id), EXPECTATIONS.slice(0, 3).map((e) => e.planId))
+  assert.ok(plans.some((plan) => plan.id === kordavosJourney.featuredId))
+  for (const [index, plan] of intros.entries()) {
+    assert.equal(kordavosJourney.chapter(plan.id)?.number, index + 1)
+    assert.equal(plan.nextAdventure, intros[index + 1]?.id ?? kordavosJourney.featuredId, `${plan.id} leads to a different adventure in play`)
+  }
 }
 
 function main() {

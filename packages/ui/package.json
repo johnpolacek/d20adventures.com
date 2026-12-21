@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./adventure/kordavos-journey": "./src/adventure/kordavos-journey.ts",
     "./adventure/use-examine": "./src/adventure/use-examine.ts",
     "./adventure/use-sheet-view": "./src/adventure/use-sheet-view.ts",
     "./adventure/use-tactics": "./src/adventure/use-tactics.ts",
