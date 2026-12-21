@@ -1,7 +1,7 @@
 {
   "$schema": "./evaluations.schema.json",
   "version": 1,
-  "updatedAt": "2026-12-20",
+  "updatedAt": "2026-12-21",
   "description": "Comprehensive catalog of external tools, libraries, models, services, MCP servers, skills, and asset packs evaluated for D20 Adventures across Antigravity, Claude Code, Codex sessions, and repository records.",
   "coverage": {
     "antigravitySessionsScanned": 774,
@@ -9,19 +9,19 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 302,
+    "totalEvaluatedItems": 303,
     "byStatus": {
       "adopted": 80,
       "partially_adopted": 49,
       "superseded": 8,
       "trialed": 4,
-      "parked": 33,
+      "parked": 34,
       "rejected": 112,
       "reference_only": 16
     },
     "byCategory": {
       "3d-generation": 21,
-      "3d-rigging-motion": 41,
+      "3d-rigging-motion": 42,
       "3d-mesh-retopo-uv": 23,
       "3d-blender-authoring": 33,
       "3d-rendering-vfx-stage": 29,
@@ -2617,6 +2617,52 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "skinready-lite",
+      "name": "SkinReady Lite",
+      "aliases": [
+        "mendbox/skinready-lite",
+        "SkinReady"
+      ],
+      "category": "3d-rigging-motion",
+      "kind": "addon",
+      "url": "https://github.com/mendbox/skinready-lite",
+      "repo": "mendbox/skinready-lite",
+      "license": "GPL-3.0-or-later",
+      "cost": "Lite free; full version paid on Gumroad (price not checked)",
+      "status": "parked",
+      "firstEvaluated": "2026-12-21",
+      "lastEvaluated": "2026-12-21",
+      "summary": "Blender 4.2+ add-on that computes skin weights for an existing armature with a voxel Laplace solver in pure numpy, capped at 15,000 vertices per run.",
+      "verdict": "Parked from a read-only review, not run. Hyper3D core skinning plus the SkinTokens shoulder check already cover shipped figures, and the 200,000-triangle Hi3D models are far over the Lite cap. It makes no rig. Its CPU-only solver, which imports no bpy, is a possible fallback for a creature or low-poly figure whose rigger weights tear and that SkinTokens does not cover. Trial it on one such figure before adopting.",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "skinning",
+        "weights",
+        "blender-addon",
+        "numpy",
+        "voxel",
+        "gpl"
+      ],
+      "sources": [
+        {
+          "cli": "claude",
+          "date": "2026-12-21",
+          "sessionId": "47adf428-0060-4e6f-9122-b383fc83b646",
+          "title": "SkinReady Lite evaluation"
+        }
+      ],
+      "credit": {
+        "author": "Mendbox Studio",
+        "handle": null,
+        "discoveredVia": "https://x.com/dextune/status/2133812004536340687",
+        "attribution": "SkinReady Lite (GPL-3.0-or-later, Mendbox Studio)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
