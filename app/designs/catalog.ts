@@ -36,6 +36,17 @@ export type Exploration = {
 
 export const EXPLORATIONS: Exploration[] = [
   {
+    slug: "healing",
+    title: "Healing and Recovery",
+    date: "2026-12-21",
+    count: 4,
+    unit: "Directions",
+    problem:
+      "Wollandora binds Thalbern’s wounds and the screen hardly changes. Four directions for being healed, bandaged, stabilized or rested, each played with sound over five scenes recorded on the real stage.",
+    overview: "index.html",
+    options: ["Healer’s Hands", "The Living Thread", "First Breath", "The Mending"],
+  },
+  {
     slug: "demo-landing",
     title: "The Demo’s Landing Page",
     date: "2026-12-20",

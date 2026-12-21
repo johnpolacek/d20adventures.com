@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Healing and Recovery Design Exploration · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* The Stage's own tokens, from components/theme.css, as lab/tactics-lens-designs sets them. */
+  :root { --bg: #000; --panel: #0b0a09; --fg: #fff; --soft: #d9d9de; --muted: #b3b3b8; --accent: #fcd34d; --accent-soft: #fef3c7; --ok: #b7d38a; --line: color-mix(in srgb, var(--accent) 22%, transparent);
+    --font-display: "Cinzel", Georgia, serif; --font-serif: "Literata", Georgia, serif; --font-sans: "Rethink Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-sans); line-height: 1.5; }
+  main { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 48px 0 96px; }
+  .eyebrow, h3, th { font-size: .6667rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: 2.2rem; line-height: 1.12; margin: 10px 0 14px; text-wrap: balance; }
+  h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.45rem; margin: 0 0 6px; }
+  h3 { margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  .lede { font-family: var(--font-serif); font-size: 1.05rem; color: var(--soft); max-width: 68ch; }
+  section { margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--line); }
+  ul, ol { margin: 0; padding-left: 18px; }
+  li { margin-bottom: 6px; font-size: .8333rem; color: var(--soft); }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 18px; }
+  .btn, .seg button { font: 500 .7778rem var(--font-sans); color: var(--soft); background: #15130f; border: 1px solid #ffffff2e; border-radius: 3px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
+  .btn:hover, .seg button:hover { border-color: var(--accent); color: #fff; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn.go { background: #1d4ed8; border-color: #3b82f6; color: #fff; min-width: 92px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button[aria-pressed="true"] { background: #2b2410; border-color: var(--accent); color: var(--accent-soft); }
+  .seg small { margin-left: 8px; font-size: .6111rem; color: var(--ok); }
+  .row { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .row > h3 { margin: 0; }
+  #player { margin-top: 34px; padding-top: 0; border: 0; scroll-margin-top: 12px; }
+  .parts { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .7778rem; color: var(--soft); }
+  label { display: inline-flex; gap: 7px; align-items: center; cursor: pointer; min-height: 32px; }
+  input { accent-color: var(--accent); }
+  .ctl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 10px 0; font-size: .7778rem; color: var(--soft); }
+  .ctl input[type="range"] { flex: 1 1 260px; }
+  #time { min-width: 44px; font-variant-numeric: tabular-nums; }
+
+  /* The mock stage. Everything on it is sized by --u, one pixel of a 1280 wide screen. */
+  #stages { display: grid; gap: 10px; margin-top: 12px; }
+  #stages.pair { grid-template-columns: 1fr 1fr; }
+  #stages:not(.pair) #other { display: none; }
+  .stage { container-type: inline-size; position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #ffffff26; border-radius: 3px; background: #05080c; }
+  .stage > * { --u: calc(100cqw / 1280); }
+  .world, .world video, .stage canvas, .cold, .danger, .shade, .hud { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .world video { object-fit: cover; display: block; }
+  .stage canvas { pointer-events: none; }
+  .cold { opacity: 0; background: radial-gradient(ellipse 46% 52% at 47% 62%, transparent 42%, rgba(3, 7, 14, .5) 74%, rgba(1, 2, 6, .92) 100%); }
+  .danger { opacity: 0; box-shadow: inset 0 0 calc(120 * var(--u)) calc(14 * var(--u)) rgba(150, 24, 14, .62); }
+  .shade { background: linear-gradient(180deg, rgba(12, 10, 12, .5), transparent 20%, transparent 62%, rgba(10, 7, 6, .7)); }
+  .place { position: absolute; left: calc(34 * var(--u)); top: calc(26 * var(--u)); font-family: var(--font-display); text-shadow: 0 2px 12px #000; }
+  .place i { display: block; font: 600 calc(10.5 * var(--u)) var(--font-sans); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+  .place b { font-weight: 500; font-size: calc(20 * var(--u)); }
+  .order { position: absolute; left: 50%; top: calc(24 * var(--u)); translate: -50% 0; display: flex; gap: calc(8 * var(--u)); align-items: flex-start; }
+  .chip { width: calc(50 * var(--u)); }
+  .chip.hero { width: calc(66 * var(--u)); }
+  .pic { position: relative; overflow: hidden; aspect-ratio: 62 / 78; border: 1px solid #7067b780; background: #000; padding: calc(2 * var(--u)); }
+  .hero .pic { border-color: var(--accent); }
+  .pic img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .wrap { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .num { position: absolute; inset: auto 0 0; background: #000d; text-align: center; font-size: calc(12.5 * var(--u)); line-height: 1.35; font-variant-numeric: tabular-nums; }
+  .bar { position: relative; height: calc(7 * var(--u)); margin-top: calc(4 * var(--u)); border: 1px solid #7067b780; background: #000; }
+  .bar i { position: absolute; inset: 0; transform-origin: 0 50%; }
+  .bar .ghost { background: #fff3d2; }
+  .marks { display: flex; justify-content: center; gap: calc(5 * var(--u)); margin-top: calc(6 * var(--u)); }
+  .marks s { width: calc(6.5 * var(--u)); height: calc(6.5 * var(--u)); rotate: 45deg; border: 1px solid #e39a7c; }
+  .marks s.ok { border-color: #b7d38a; } .marks s:nth-child(4) { margin-left: calc(5 * var(--u)); }
+  .marks s.on { background: #e39a7c; }
+  .receipt { position: absolute; left: calc(50% + 74 * var(--u)); top: calc(34 * var(--u)); opacity: 0; padding: calc(5 * var(--u)) calc(14 * var(--u)); text-align: left; white-space: nowrap; background: radial-gradient(ellipse at center, #000a 20%, #0000 72%); text-shadow: 0 1px 6px #000; }
+  .receipt b { display: block; font: 500 calc(16 * var(--u)) var(--font-display); letter-spacing: .04em; color: var(--accent-soft); }
+  .receipt span { font-size: calc(14.5 * var(--u)); color: var(--ok); font-variant-numeric: tabular-nums; }
+  .story { position: absolute; right: calc(34 * var(--u)); bottom: calc(30 * var(--u)); width: calc(400 * var(--u)); min-height: calc(92 * var(--u)); padding: calc(13 * var(--u)) calc(18 * var(--u)); background: #050403d9; border: 1px solid #ffffff1f; border-left: 2px solid var(--accent); border-radius: 3px; font-family: var(--font-serif); }
+  .story i { display: block; font: 600 calc(10.5 * var(--u)) var(--font-sans); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+  .story p { margin: 0; font-size: calc(17 * var(--u)); line-height: 1.45; }
+  .roll { margin-top: calc(6 * var(--u)); font-size: calc(13 * var(--u)); color: var(--muted); } .roll b { color: var(--accent); } .roll em { color: var(--ok); font-style: normal; margin-left: .5em; }
+  .tagline { position: absolute; right: calc(34 * var(--u)); top: calc(28 * var(--u)); font-size: max(10px, calc(13 * var(--u))); color: var(--soft); background: #000a; padding: 2px 9px; border-radius: 3px; }
+
+  @container (max-width: 640px) { .tagline { top: auto; right: auto; left: 8px; bottom: 8px; } }
+  #lanes { position: relative; border: 1px solid #ffffff1c; border-radius: 3px; background: var(--panel); padding: 6px 12px; overflow: hidden; }
+  .lane { display: grid; grid-template-columns: 74px 1fr; align-items: start; border-bottom: 1px solid #ffffff10; } .lane:last-of-type { border: 0; }
+  .lane b { font-size: .6667rem; font-weight: 500; color: var(--muted); padding-top: 5px; }
+  .lane > div { position: relative; } .lane span { font-size: .6667rem; color: #85858c; line-height: 26px; }
+  .lane i { position: absolute; height: 18px; border-left: 2px solid var(--accent); background: #fcd34d24; font-style: normal; } .lane i.tick { background: #fcd34d66; border: 0; width: 3px !important; }
+  .lane em { display: block; font-style: normal; font-size: .6111rem; line-height: 18px; padding-left: 5px; white-space: nowrap; color: var(--soft); }
+  #lanes .head { position: absolute; top: 0; bottom: 0; width: 1px; background: #fff; }
+  .hint { font-size: .7222rem; color: var(--muted); margin: 8px 0 0; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: .8333rem; }
+  th { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+  td { padding: 10px 12px 10px 0; border-bottom: 1px solid #ffffff14; vertical-align: top; color: var(--soft); }
+  td:first-child { color: var(--fg); font-weight: 500; min-width: 150px; }
+  .scroll { overflow-x: auto; }
+  .pickbox { padding: 26px 28px; border: 1px solid var(--accent); border-radius: 3px; background: radial-gradient(ellipse 60% 70% at 50% 0, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), var(--panel); }
+  .pickbox p { font-family: var(--font-serif); color: var(--soft); max-width: 70ch; }
+  @media (max-width: 860px) { .cols, #stages.pair, .row { grid-template-columns: 1fr; } main { width: calc(100% - 28px); } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Design Exploration · Stage · 21 December 2026</div>
+  <h1>What It Feels Like to Be Saved</h1>
+  <p class="lede">Wollandora binds Thalbern’s wounds, and the screen hardly changes. Here are three directions for healing, and a fourth that combines them. Each plays over scenes recorded on the real stage. Turn the sound on.</p>
+
+  <section id="player" aria-label="Player">
+    <div class="row"><h3>Direction</h3><div class="seg" id="dirs"></div></div>
+    <div class="row"><h3>Moment</h3><div class="seg" id="scenes"></div></div>
+    <div id="stages"><div class="stage" id="main"></div><div class="stage" id="other"></div></div>
+    <div class="ctl">
+      <button class="btn go" id="play">Play</button>
+      <input type="range" id="scrub" min="0" max="9" step="0.01" value="0" aria-label="Time in the scene"><span id="time">0.0 s</span>
+      <label><input type="checkbox" id="compare"> Beside Today</label>
+      <label><input type="checkbox" id="slow"> Half Speed</label>
+      <label><input type="checkbox" id="sound" checked> Sound</label>
+      <label><input type="checkbox" id="still"> Reduced Motion</label>
+    </div>
+    <div class="row" style="margin-top: 14px"><h3>Mix</h3><div><div class="parts" id="parts"></div></div></div>
+    <div id="lanes" aria-label="What plays, and when"></div>
+    <p class="hint">Showing <b id="mixname"></b>. Switch any ingredient to make your own mix. The address keeps it, so you can send it. Match the Moment lets each scene use only what suits it.</p>
+  </section>
+
+  <section>
+    <h2>Why the Rescue Feels Empty</h2>
+    <p class="lede">The effects are only part of it. The game never tells the screen that a rescue happened.</p>
+    <ul>
+      <li>The rescue raises Thalbern from 0 to 1 Hit Point as the scene changes, and writes no story beat for it. The portrait already reads 1/11 before Wollandora reaches him.</li>
+      <li>Her binding is narration only. It has no healing beat, so it gets no camera move, effect or sound of its own.</li>
+      <li>1 of 11 is under a quarter, so the edges of the picture stay red. Being saved looks like dying.</li>
+      <li>Stabilizing changes a word on the portrait. The camera films the roll as an ordinary check.</li>
+      <li>A healing spell does have a camera move and an effect. Its sound is one faint breath of air, and the bar fills in a third of a second.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="eyebrow">Direction A</div>
+    <h2>Healer’s Hands</h2>
+    <p class="lede">Care is work, and you watch it being done. The camera moves in, cloth is pulled round three times and drawn tight, and the linen stays on the portrait.</p>
+    <button class="btn" data-go="hands/rescue">Play the Rescue</button> <button class="btn" data-go="hands/cure">Play Cure Wounds</button>
+    <div class="cols">
+      <div><h3>How It Works</h3><ul><li>Three wraps, three cloth sounds, one pull.</li><li>Linen stays on the portrait until a Long Rest.</li><li>A line says who helped and what it did.</li></ul></div>
+      <div><h3>Good</h3><ul><li>Gives first aid its own look, apart from magic.</li><li>The linen remembers the fight.</li></ul></div>
+      <div><h3>Cost</h3><ul><li>Wrong for spells and potions. Try Cure Wounds.</li><li>Needs a tending pose for every figure.</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Direction B</div>
+    <h2>The Living Thread</h2>
+    <p class="lede">Light in the healer’s own colour sews the wound shut, then runs up to the portrait and fills the bar.</p>
+    <button class="btn" data-go="thread/cure">Play Cure Wounds</button> <button class="btn" data-go="thread/potion">Play the Potion</button>
+    <div class="cols">
+      <div><h3>How It Works</h3><ul><li>Green for nature, gold for radiant, red for a potion.</li><li>The bar waits for the light to arrive.</li><li>A low hum rises under it, with no chime.</li></ul></div>
+      <div><h3>Good</h3><ul><li>Clearest link between the body and the number.</li><li>Builds on the stitches Cure Wounds already draws.</li></ul></div>
+      <div><h3>Cost</h3><ul><li>Makes plain bandaging look like a spell.</li><li>Many threads at once would be noisy in a group heal.</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Direction C</div>
+    <h2>First Breath</h2>
+    <p class="lede">The picture is the hero’s own senses. Near death it is cold, narrow and muffled, with a fast heart. Then one breath, and the forest comes back.</p>
+    <button class="btn" data-go="breath/rescue">Play the Rescue</button> <button class="btn" data-go="breath/stabilize">Play Stabilize</button>
+    <div class="cols">
+      <div><h3>How It Works</h3><ul><li>Colour, edges and forest sound fade together.</li><li>They return over two seconds, on a breath.</li><li>Stabilized brings back only half.</li></ul></div>
+      <div><h3>Good</h3><ul><li>The strongest feeling of the three.</li><li>Replaces the red edges with something that can lift.</li></ul></div>
+      <div><h3>Cost</h3><ul><li>Too much for an everyday heal.</li><li>Says how it feels, but not who helped or how much.</li><li>In a party it should play only for the hurt hero’s own player.</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="pickbox">
+      <h3>Recommendation</h3>
+      <h2>D, The Mending</h2>
+      <p>Use all three, each for the one thing it says best. Hands show care, light shows magic, and breath shows a life coming back. Every moment ends the same way: the body changes first, then the number, then one line that says who helped and what it did.</p>
+      <p>The full treatment is kept for coming back from the brink. A Cure Wounds at 4 Hit Points gets the thread and no tunnel. That keeps the rescue special and everyday healing quick.</p>
+      <button class="btn" data-go="mend/rescue">Play the Rescue</button> <button class="btn" data-go="mend/stabilize">Play Stabilize</button> <button class="btn" data-go="mend/cure">Play Cure Wounds</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Across the Whole Game</h2>
+    <p class="lede">One rule for each kind of recovery. The first five play above. The rest are proposals on paper.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Moment</th><th>What You See and Hear</th><th>What the Screen Says</th></tr></thead>
+      <tbody>
+        <tr><td>Rescued at 0</td><td>Hands, a trace of the healer’s light, then the full breath. The hero props up and stays down, since the rules leave them Prone.</td><td>Bound by Wollandora · 0 → 1 Hit Point · Prone</td></tr>
+        <tr><td>Stabilized</td><td>Hands only. The heart slows and half the colour returns. They do not wake.</td><td>Stabilized by Wollandora · Still at 0 Hit Points</td></tr>
+        <tr><td>Healing Spell</td><td>The thread, in the caster’s colour. The breath only if it lifts someone from 0.</td><td>Cure Wounds · +6 Hit Points</td></tr>
+        <tr><td>Potion</td><td>A swallow, then warmth from throat to chest.</td><td>Potion of Healing · +6 Hit Points</td></tr>
+        <tr><td>Short Rest</td><td>Slow hands and slow breathing. The bar fills die by die.</td><td>Short Rest · 1 Hit Point Die · +6 Hit Points</td></tr>
+        <tr><td>Healing Word</td><td>The thread crosses the field on the spoken word. Fast, with no camera move.</td><td>Healing Word · +5 Hit Points</td></tr>
+        <tr><td>Group Healing</td><td>One pulse from the caster and one short stitch on each ally, all at once.</td><td>One line for the group, and each bar fills</td></tr>
+        <tr><td>Long Rest</td><td>Dawn light. The linen comes off the portraits.</td><td>Long Rest · Fully Healed</td></tr>
+        <tr><td>Natural 20 Death Save</td><td>The breath alone, with nobody’s hands. It joins the gold the 20 already has.</td><td>Back on Your Own · 0 → 1 Hit Point</td></tr>
+        <tr><td>Revivify</td><td>Silence first, then the longest version of the breath.</td><td>Returned to Life · 1 Hit Point</td></tr>
+        <tr><td>Healing Blocked</td><td>The thread frays before it closes. The bar does not move.</td><td>No Effect, and the reason</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>If We Build It</h2>
+    <ol>
+      <li><b>Tell the story what happened.</b> Write a beat for the rescue and for stabilizing: who, whom, how, and from what to what. The portrait then waits for that paragraph, as it does for other healing. This alone fixes most of the problem.</li>
+      <li><b>The ending.</b> The who and how much line, the bar with its pale lead, and no red edges once someone is safe.</li>
+      <li><b>The breath.</b> Picture, heart, muffled forest, and breathing on the figure itself.</li>
+      <li><b>The hands.</b> A tending pose and a strip of linen as a prop. The poses here were made by hand for this page.</li>
+      <li><b>The thread.</b> Grow it from the Cure Wounds effect, then the ranged and group versions.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>What Is Real Here</h2>
+    <ul>
+      <li>The forest, figures and light are the game’s own stage, recorded. The potion is its real drinking move.</li>
+      <li>The kneeling reach, the breathing and the propping up are posed for this page. They are not in the game.</li>
+      <li>The screen furniture is redrawn from the game. Today is rebuilt from the code and borrows the new poses, so the real rescue is stiller than it looks here. Its Cure Wounds sparkles are simpler than the real effect.</li>
+      <li>Cloth and night sounds are the game’s own files. The heart, breath and hum are made in the browser.</li>
+      <li>The dice results are examples. The rescue’s 0 → 1 is what the game does.</li>
+    </ul>
+  </section>
+</main>
+<script src="tracks.js"></script>
+<script src="player.js"></script>
+</body>
+</html>
