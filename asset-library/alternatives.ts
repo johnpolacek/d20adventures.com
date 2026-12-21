@@ -227,6 +227,22 @@ export function alternativeFor(set: string): Choice | undefined {
   if (set === "realm-of-myr/dragonbone-inn-morning") return { ...dusk, label: "Astra 6.3 · dusk", latest: false } // another time of day, so morning opens on its own
 }
 
+// Harvest Square has a second build to compare.
+const fair: Choice = {
+  id: "opus-5.6",
+  label: "Opus 5.6",
+  currentLabel: "Codex 6",
+  previousId: "codex-6",
+  description: "Harvest Square in the afternoon",
+  load: async () => ({ look: (await import("./alternatives/harvest-fair")).HARVEST_FAIR }),
+}
+
+// Every separate build of a place, its usual alternative first. Most places have one or none.
+export function alternativesFor(set: string): Choice[] {
+  const first = alternativeFor(set)
+  return [...(first ? [first] : []), ...(set === "realm-of-myr/kordavos-harvest-square" ? [fair] : [])]
+}
+
 // A set can have two previews before either one enters play.
 export async function comparisonPreview(set: string, id?: string) {
   const choice = alternativeFor(set)

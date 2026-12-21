@@ -263,11 +263,11 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
         selected = await comparisonPreview(key, params.alternative)
         if (!selected) throw new Error("Unknown preview for this set")
       } else if (params.alternative) {
-        const { alternativeFor } = await import("@/asset-library/alternatives")
-        const choice = look && alternativeFor(key)
-        if (!choice) throw new Error("Unknown alternative for this played set")
-        if (params.alternative !== choice.previousId) {
-          if (params.alternative !== choice.id) throw new Error("Unknown alternative for this played set")
+        const { alternativesFor } = await import("@/asset-library/alternatives")
+        const choices = look ? alternativesFor(key) : []
+        if (!choices.some((c) => c.previousId === params.alternative)) {
+          const choice = choices.find((c) => c.id === params.alternative)
+          if (!choice) throw new Error("Unknown alternative for this played set")
           const alternative = await choice.load()
           if (!alternative.look.buildId) throw new Error("This comparison is only available in the Asset Library")
           selected = alternative.look

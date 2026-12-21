@@ -36,7 +36,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { TransformControls } from "three/addons/controls/TransformControls.js"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
 import { gltfLoader } from "@d20/stage/figures/gltf"
-import { alternativeFor, libraryLook, treeTrials } from "../alternatives"
+import { alternativeFor, alternativesFor, libraryLook, treeTrials } from "../alternatives"
 import { figureClips, isRigged, MOVE_NAMES } from "../clips"
 import { served } from "@d20/stage/served"
 import { holdProps } from "../props"
@@ -1328,15 +1328,17 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   const alternative = alternativeFor(env.key)
   const [lookOn, setLookOn] = useState(() => libraryLook(env.key, params.look))
   const shownLook = earlier.find((e) => e.made === lookOn)
+  const builds = alternativesFor(env.key)
   const trials = useMemo(() => treeTrials(env.key), [env.key])
-  // Remember which trial B returns to while the played look is on screen.
+  // Remember which build or trial B returns to while the played look is on screen.
   const [comparison, setComparison] = useState(lookOn)
   const compareWith = (id: string) => {
     setComparison(id)
     setLookOn(id)
   }
   const trial = trials.find(t => t.id === comparison)
-  const selected = alternative?.id === lookOn || trials.some(t => t.id === lookOn) ? lookOn : shownLook?.made
+  const build = builds.find((b) => b.id === comparison) ?? alternative
+  const selected = builds.some((b) => b.id === lookOn) || trials.some(t => t.id === lookOn) ? lookOn : shownLook?.made
   const [view, setView] = useState(params.view === "stage" || params.view === "painted" ? params.view : "iso")
   const cut = view === "iso" && canCut
   const painting = view === "painted" && canPaint
@@ -1380,7 +1382,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
     history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}${shadows}${materials}${vfx}${post}${aa}${renderer}${shot}`)
   }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home, compareShadows, beforeShadows, beforeVfx, beforePost, beforeAA, fixedDpr, brush, shownLook, beforeMaterials, optimized, tier, at])
   // Switch without putting the controls back over the shot.
-  const other = trial?.id ?? alternative?.id
+  const other = trial?.id ?? build?.id
   useEffect(() => {
     if (painting) return
     const compare = (e: KeyboardEvent) => {
@@ -1470,18 +1472,18 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
             <button type="button" className={pill(!selected)} aria-pressed={!selected} onClick={() => { setBeforeMaterials(false); setLookOn("current") }}>
               {alternative?.currentLabel ?? "After"}{trials.length ? " · ez-tree" : ""}
             </button>
-            {alternative && (
-              <button type="button" className={pill(selected === alternative.id)} aria-pressed={selected === alternative.id} onClick={() => compareWith(alternative.id)}>
-                {alternative.label}
+            {builds.map((b) => (
+              <button key={b.id} type="button" className={pill(selected === b.id)} aria-pressed={selected === b.id} onClick={() => compareWith(b.id)}>
+                {b.label}
               </button>
-            )}
+            ))}
             {trials.map(t => (
               <Button variant="plain" key={t.id} className={pill(selected === t.id)} aria-pressed={selected === t.id} onClick={() => compareWith(t.id)}>
                 {t.label}
               </Button>
             ))}
             <span className="w-full text-4xs opacity-70">
-              {shownLook?.note ?? (alternative ? `Press B to switch between ${trial ? "ez-tree" : alternative.currentLabel} and ${trial?.label ?? alternative.label} at this camera angle.` : earlier[0].note)}
+              {shownLook?.note ?? (build ? `Press B to switch between ${trial ? "ez-tree" : build.currentLabel} and ${trial?.label ?? build.label} at this camera angle.` : earlier[0].note)}
             </span>
           </div>
         )}
@@ -1622,7 +1624,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
           </div>
         )}
         <div className="font-mono text-4xs opacity-75">
-          {trial && selected === trial.id ? trial.label : alternative && selected === alternative.id ? alternative.description : `${env.objects} parts · ${env.shots} shots · ${env.paintings} paintings`}
+          {trial && selected === trial.id ? trial.label : build && selected === build.id ? build.description : `${env.objects} parts · ${env.shots} shots · ${env.paintings} paintings`}
           {env.room ? ` · ${env.room[0].toFixed(1)} × ${env.room[1].toFixed(1)} m` : ""}
         </div>
         <div className="up-lib-hint text-4xs opacity-55">

@@ -9,6 +9,7 @@
 import { interiorLighting, type RoomLights } from "@d20/stage/interior-lighting"
 import type { CrowdFigures } from "@d20/stage/figures/crowd-figures"
 import type { MaterialSpec, SetSpecInput } from "@d20/stage/spec/set"
+import type { FairFinish } from "./alternatives/harvest-fair-surfaces"
 import { finishes } from "./alternatives/mansion"
 import { harvestSquare } from "./alternatives/harvest-square"
 import inn from "./alternatives/dragonbone-inn-codex.json"
@@ -34,6 +35,8 @@ export interface Look {
   waterfront?: { rustIron: MaterialSpec }
   grandSquare?: Record<string, MaterialSpec>
   harvestSquare?: Record<string, MaterialSpec>
+  // Opus 5.6's Harvest Square: its materials, and the maps and sky its surfaces are finished with.
+  harvestFair?: { materials: Record<string, MaterialSpec> } & FairFinish
   silverSerpent?: boolean
   kordavosDocks?: { granite: string }
   forestHome?: { finish?: "weathered"; canvas: string; woods: string; moss: string; stone: string; relief: string; oak: string; grain: string; foliage: string }

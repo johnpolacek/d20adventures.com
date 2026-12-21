@@ -9,7 +9,7 @@
 import type { Stage, TierName } from "@d20/stage"
 import { fovToLens, lensFov, orbitCamera, pushCamera } from "@d20/stage/kit/camera"
 import { onFootprint } from "@d20/stage/spec/walk"
-import { alternativeFor, treeTrials } from "./alternatives"
+import { alternativesFor, treeTrials } from "./alternatives"
 import { addFigure, castRings, crowdShade } from "./figures"
 import { iso, isoLamps, isoSet } from "./iso"
 import { LOOKS, type Look } from "./looks"
@@ -113,8 +113,8 @@ export const hasIso = (set: string, room: unknown) => !!LOOKS[set] || !!room
 
 export async function openScene(container: HTMLElement, o: SceneOptions): Promise<Scene> {
   const [{ createStage }, { SETS, STAGINGS, FIGURES }] = await Promise.all([import("@d20/stage"), import("@d20/stage/sets")])
-  const option = !o.painted ? alternativeFor(o.set) : undefined
-  const [base, alternative] = await Promise.all([SETS[o.set](), option && o.lookOn === option.id ? option.load() : undefined])
+  const option = !o.painted ? alternativesFor(o.set).find((c) => c.id === o.lookOn) : undefined
+  const [base, alternative] = await Promise.all([SETS[o.set](), option?.load()])
   const set = structuredClone(alternative ? { ...(base as SetLike), ...alternative.dressing } : base) as SetLike
   const staging = o.staging && STAGINGS[o.staging] ? (structuredClone(await STAGINGS[o.staging]()) as StagingLike) : null
   // The figure the game stands each cast member as, from the adventure's figures.json. The library's own guess goes by

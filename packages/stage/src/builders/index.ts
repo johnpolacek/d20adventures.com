@@ -15,6 +15,7 @@ import { houseSupper, oakTap } from "./longhouse/taproom"
 import { barrelProp, basketProp, bunting, crateProp, farTown, goodsPile, gourds, house, kiosk, lanternProp, potProp, prizeWheel, sackProp, sail, sheaf, spearRack, stall, standard } from "./market"
 import { anchor, serpent, shipWheel } from "./nautical"
 import { decal } from "./decals"
+import { FAIR } from "./fair"
 import { beamPrim, boxPrim, conePrim, cylinderPrim, extrudePrim, groundDisc, heightfieldPrim, lathePrim, openingPrim, spherePrim, sweepPrim, torusPrim } from "./primitives"
 import { chainLine, hangingRope, pier, riverboat, ship, strongbox } from "./river"
 import { fortuneTable, plankCrate, poleLantern, shrine, wagon } from "./road"
@@ -75,6 +76,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   bunting,
   sheaf,
   gourds,
+  ...FAIR,
   // woodland
   tree,
   fern,
