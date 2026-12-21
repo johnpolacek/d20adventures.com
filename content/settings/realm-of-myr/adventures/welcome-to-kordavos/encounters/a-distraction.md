@@ -50,7 +50,6 @@ hotspots:
     height: 2.4
 npcs:
   - id: "astrid-blackthorn"
-    retreatOnDefeat: true
     side: "none"
     behavior: "Gracious hostess on display. Introduces Aelindor, then works the room, glancing at the party now and then."
   - id: "aelindor"

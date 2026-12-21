@@ -10,10 +10,13 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
-roundBudget: 3
+roundClock:
+  id: "mansion-song"
+  rounds: 8
+  label: "Aelindor's Song"
 mode: "exploration"
 lighting: "dim"
-settableFlags: ["mansion.foundJournal"]
+settableFlags: ["mansion.foundArchives"]
 hotspots:
   - id: "farRack"
     kind: "prop"
@@ -56,10 +59,10 @@ npcs:
       - "Still on the stair in the round a hero first hears footsteps coming: that round, only footsteps and voices come closer, and no one in the cellar sees or speaks to him. He and Mira reach the bottom only after each hero has had one more action."
   - id: "mira-hearthstone"
     side: "none"
-    behavior: "Flustered young servant trailing Clive with a notepad. Eager to get back upstairs and easily rattled. The turn Clive sees something amiss, she runs up the stair ahead of him for the house guard, and does not come back."
+    behavior: "Flustered young servant trailing Clive with a notepad. Eager to get back upstairs and easily rattled. If she or Clive spots uninvited guests or an open vault without a successful bluff, she tries to bolt up the narrow stone stair for the house guard — unless physically blocked, grappled, or stopped by magic (Sleep, Charm Person, Command, Hold Person, etc.)."
     limits:
       - "Still on the stair in the round a hero first hears footsteps coming: that round, only footsteps and voices come closer, and no one in the cellar sees or speaks to her. She and Clive reach the bottom only after each hero has had one more action."
-      - "The very turn she or Clive spots uninvited guests, an open vault, or taken papers, she bolts straight up the stair for the house guard and does not linger, hesitate, or let persuasion talk her into staying."
+      - "Persuasion alone cannot talk her into ignoring an open vault or uninvited intruders, so if unobstructed and uncharmed she bolts for the stairs — but honor every mechanical hold (Sleep, Charm Person, Command, Grapple, or a hero physically blocking the narrow stair) normally."
 secrets:
   - id: "hidden-alcove-latch"
     label: "Hidden Bottle-Latch Behind the Far Wine Rack"
@@ -97,10 +100,9 @@ locks:
     hotspotId: "farRack"
     dc: 15
     trapId: "vault-lightning-ward"
-    keyItemId: "clive-cellar-key"
-    unlocksFlag: "mansion.foundJournal"
+    keyItemIds: ["clive-cellar-key", "thaddeus-onyx-key"]
     witnessedBy: ["clive-stonebrook", "mira-hearthstone"]
-    note: "Complex custom vault lock behind the far wine rack; warded with arcane lightning."
+    note: "Complex custom vault lock behind the far wine rack; warded with arcane lightning. Opens safely with Thaddeus's Onyx Key or Clive's Brass Cellar Master Key (bypassing the ward) or Thieves' Tools DC 15 once disarmed."
 props:
   - id: "bottle-latch"
     label: "Disguised Wine-Bottle Latch"
@@ -113,14 +115,14 @@ props:
     kind: "door"
     hotspotId: "farRack"
     lockId: "vault-lock"
-    keyItemId: "clive-cellar-key"
+    keyItemIds: ["clive-cellar-key", "thaddeus-onyx-key"]
     trapId: "vault-lightning-ward"
     note: "Reinforced vault door guarding the Drakovan family archives."
   - id: "drakovan-archive-ledger"
     label: "Drakovan Family Archive Ledgers"
     kind: "book"
     hotspotId: "farRack"
-    setsFlag: "mansion.foundJournal"
+    setsFlag: "mansion.foundArchives"
     readText: "The Drakovan archives trace House Blackthorn's rise before they took an Asterian name: secret pacts with smugglers, blackmail against rival merchants, and forged deeds seizing ancestral Valkaran lands."
     note: "Bound archival ledgers shelved inside the Drakovan vault."
 pockets:
@@ -165,11 +167,11 @@ For the stage, record the settled scene fact `cellar-staff-here` only when Clive
 
 Allow the characters to plot out their action, then call for a DC 10 Perception check to hear footsteps on the stairway. Success gives the party one action to hide, bluff or prepare before Clive and Mira reach the bottom.
 
-**One party.** The heroes move as one group, and each room is played for all of them. If a hero goes off alone, a passing servant or a locked door turns them back, and they rejoin the others before the next room, having found nothing alone.
+**Staying together.** Keep the party moving through one wing at a time; a hero who wants to keep watch at the cellar stairs while companions check the racks does so honestly within the scene rather than being turned back by an invented servant.
 
-**The song.** Aelindor's song does not wait. At the end of the third round here, if the party has not left, the last note fades below, applause swells, and Thaddeus takes the stage. The party hurries back down to the ballroom and slips into the crowd as he begins. If the party has already searched two rooms since the song began, it ends at the end of the first round here instead.
+**Aelindor's Song (shared 8-round mansion clock).** The cellar shares the same 8-round music clock as the rest of the mansion. Convey the passing time through faint music vibrating down the stonework (rising mid-song, crescendoing near round 7, fading to applause at round 8). When the song finishes, **never auto-teleport the party upstairs** — give them one clear beat to slip back up to the ballroom (`the-speech`) or stay below risking a guard sweep (`Caught` → `the-speech`, or if they hold out in hiding past the speech, screams and alarm bells reach the stairwell → `death-to-the-murderer`).
 
-**Caught.** If the house guard catches the adventurers anywhere below stairs or in the family's rooms, the guards do not march them about the house. They take them straight down to the ballroom to answer to Lady Astrid, and arrive just as Thaddeus takes the stage. Every eye turns to him, and the guards hold the adventurers at the edge of the crowd while he speaks.
+**Caught.** If the house guard catches the adventurers anywhere below stairs or in the family's rooms, they do not march them about the house. They escort them straight up to the ballroom to answer to Lady Astrid (or the house steward if Astrid died), arriving just as Thaddeus takes the stage. Every eye turns to him, and the guards hold the adventurers at the edge of the crowd while he speaks.
 
 Legacy stages:
 
@@ -187,7 +189,7 @@ There is limited time to make a decision: remain hidden among the barrels, attem
 
 If the players manage to have time to properly search the cellar, a DC 15 Investigation or Perception check finds the Hidden Alcove.
 
-**Something amiss.** If Clive sees the vault open, papers taken, or guests where no guest should be, he swears he saw nothing and hurries up the stair with his bottle, and Mira immediately bolts up the stair ahead of him for the house guard on that same turn — once spotted in the restricted cellar without a successful bluff/disguise, persuasion cannot talk Mira into staying. The guard reaches the cellar at the end of the next round, and the Caught rule follows, unless the song ends first.
+**Something amiss.** If Clive sees the vault open, papers taken, or guests where no guest should be without a convincing bluff or disguise, he swears he saw nothing and hurries up the stair with his bottle. Mira panics and tries to bolt up the narrow stone stair ahead of him for the house guard — persuasion alone won't talk her into staying, **but honor every mechanical hold normally**: *Sleep*, *Charm Person*, *Command* ("Halt!"), Grappling her, or a hero physically blocking the narrow staircase stops her until she breaks free (she does not teleport past a blocker or shake off a landed spell). If Mira escapes up the stair, the house guard reaches the cellar at the end of the next round and the Caught rule follows, unless the party leaves or hides first.
 
 NPCs: Clive Stonebrook, Mira Hearthstone
 
@@ -203,7 +205,7 @@ Slowly, the rack slides away from the wall on hidden tracks, revealing a narrow 
 
 It’s clear that the lock has been custom-designed, crafted by a master locksmith—perhaps even with arcane assistance. The keyhole is lined with faint engravings, barely visible to the untrained eye, and small runes subtly glow when tampered with. This mechanism is a blend of mechanical precision and magical security.
 
-Detect Magic, or an Arcana check of DC 10, shows a ward on the vault lock behind the far rack, newer than the house and set to strike whoever tampers with the lock. Disarming it takes thieves' tools or Dispel Magic, with a DC 15 check.
+**Using Thaddeus's Onyx Key (`thaddeus-onyx-key`) or Clive's Brass Cellar Master Key (`clive-cellar-key`) unlocks the vault door cleanly with no roll and bypasses the lightning ward.** Without a key, Detect Magic, or an Arcana check of DC 10, shows a ward on the vault lock behind the far rack, newer than the house and set to strike whoever tampers with the lock. Disarming it takes thieves' tools or Dispel Magic, with a DC 15 check.
 
 A failed disarm, or tampering with the lock unwarded, triggers it. If the trap is triggered, everyone at the lock makes a DC 15 Dexterity saving throw:
 
@@ -225,5 +227,6 @@ These documents would be enough to bring down the entire clan faction should the
 
 ## Transitions
 
-- To [[encounter:the-speech]] when the party heads back to the ballroom, the house guard catches them and takes them there, or the song ends at the end of the third round here. Thaddeus takes the stage as they arrive.
+- To [[encounter:the-speech]] when the party chooses to head back to the ballroom or the house guard catches and escorts them there as Thaddeus takes the stage.
 - To [[encounter:through-the-halls]] when the party climbs back up to the stairway hall.
+- To [[encounter:death-to-the-murderer]] if the party stays hidden below after Aelindor's song ends and Thaddeus's speech finishes, hearing screams and alarm bells ring down the stairwell from the ballroom.

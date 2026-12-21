@@ -54,7 +54,6 @@ variants:
     gmNotes: "**Blackthorn Suspicion (active world state):** Thaddeus has heard the party opposed Blackthorn interests earlier in Kordavos. His smile is colder and his offer carries an unmistakable edge of warning."
 npcs:
   - id: "astrid-blackthorn"
-    retreatOnDefeat: true
     side: "none"
     behavior: "Gracious hostess with a calculating eye. Draws the party toward her brother and the Blackthorns' favor."
     limits:
@@ -64,6 +63,20 @@ npcs:
     behavior: "Holds court in the rotunda until Astrid brings the party to him. Smooth and measured. Recruits them for the Blackthorns and scorns those who cling to the old ways."
     limits:
       - "Admits nothing of the Key, the crate, Mikhail Antonov or his house's past, and turns any such question aside with a smile."
+pockets:
+  - id: "thaddeus-onyx-key"
+    npcId: "thaddeus-blackthorn"
+    name: "Thaddeus's Onyx Key"
+    kind: "pack"
+    packEntry:
+      id: "thaddeus-onyx-key"
+      kind: "custom"
+      name: "Thaddeus's Onyx Key"
+      description: "A faintly enchanted black-iron key with an onyx head lifted from Lord Thaddeus's belt — opens his desk and the cellar vault without triggering their lightning wards."
+      valueCp: 500
+    dc: 17
+    severity: "major"
+    note: "Polished black-iron key with an onyx head hanging on a braided cord at Thaddeus's belt in the rotunda."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726591063592"
 ---
 
@@ -117,7 +130,7 @@ Astrid gives the adventurers a lingering glance before turning to follow her bro
 
 Thaddeus carries on his person a key to his desk and the basement vault—a small yet intricately designed object, reflecting the wealth and attention to detail that defines the Blackthorn patriarch. Forged from polished black iron, the key’s shaft is engraved with delicate filigree patterns that resemble twisting vines, perhaps a nod to the Valkaran heritage the Blackthorns claim to preserve.
 
-The head of the key is set with a dark, glimmering onyx stone, subtly enchanted to enhance its durability and prevent it from breaking or bending under pressure. This stone also serves as a focus for the desk’s arcane security, interacting with the lock’s magical components to ensure only Thaddeus—or someone with his key—can open it safely. At the base of the key, where it attaches to a finely braided leather cord, a tiny emblem of the Blackthorn family crest is etched, a small reminder of the power and influence behind it.
+The head of the key is set with a dark, glimmering onyx stone, subtly enchanted to enhance its durability and prevent it from breaking or bending under pressure. This stone also serves as a focus for the desk’s and cellar vault's arcane security, interacting with their locks so whoever holds Thaddeus's onyx key can unlock either safely without triggering the lightning ward. At the base of the key, where it attaches to a finely braided leather cord, a tiny emblem of the Blackthorn family crest is etched, a small reminder of the power and influence behind it. A bold rogue who gets close to Thaddeus during the ball can attempt to lift `thaddeus-onyx-key` right off his belt (Sleight of Hand DC 17; major offense if spotted by Thaddeus or his guards).
 
 NPCs: Thaddeus Blackthorn
 

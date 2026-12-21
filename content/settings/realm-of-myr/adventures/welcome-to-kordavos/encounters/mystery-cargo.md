@@ -10,8 +10,8 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "warehouse-14"
 landmark: "kordavos/warehouse-14"
+mode: "exploration"
 lighting: "dim"
-roundBudget: 4
 hotspots:
   - id: "lockbox"
     kind: "prop"
@@ -114,9 +114,9 @@ Once the thugs are dealt with, the players can search the warehouse. Among crate
 
 **Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes his thugs lower their maces. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once his hired muscle (`warehouse-thug`) is down, Alaric is outmatched and surrenders immediately on his next turn. No watch comes to a whistle or shout.
 
-**The Trigger:** As the players finish their search, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air. If the fight is still on at the end of its third round, the crash comes then instead. From the crash on, no one attacks or holds the door. The thugs drop their maces and run out at once, each for himself, Alaric surrenders, and the party has one round to search before the screams draw them out.
+**The Trigger:** Once the heroes finish searching, or at the end of the third round if a fight is still underway, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air (the separate sabotage aboard the *Star of Faelendar*). From the crash on, no one attacks or holds the door: Alaric's thugs drop their maces and bolt out for themselves, and Alaric yields if still standing.
 
-**Pace.** Close the scene at the end of the round after the crash, with every hero heading out toward the screams together. A hero still inside comes running. If no hero has opened the lockbox by then, a hero snatches it up on the way out, still shut. Alaric and any downed thug stay behind.
+**After the crash.** Give the party a clear beat to react: they may snatch or open the lockbox, take a last look at the bay, or rush straight out to the quay (`the-beast-escapes`). Never dictate a hero grabbing the lockbox or running out without their choice — if they leave the lockbox behind untouched, they do not carry it on the quay, and the scene shifts to `the-beast-escapes` when the party heads outside toward the screams. Alaric and any downed thug stay behind.
 
 **Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *"paid in Blackthorn silver to watch the shed"*, *"hooded freaks watched the dock last night"*, and *"the elf ship is the Star of Faelendar."*
 
@@ -124,4 +124,4 @@ Once the thugs are dealt with, the players can search the warehouse. Among crate
 
 ## Transitions
 
-- To [[encounter:the-beast-escapes]] when the players head outside to investigate the crash, or the round after the crash ends.
+- To [[encounter:the-beast-escapes]] when the players head outside toward the crash and screams on the docks.

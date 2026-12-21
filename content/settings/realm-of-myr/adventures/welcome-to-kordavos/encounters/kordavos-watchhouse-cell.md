@@ -10,11 +10,24 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "kordavos-watchhouse"
 landmark: "kordavos/lower-districts"
-roundBudget: 3
 mode: "exploration"
+jail: true
 lighting: "dim"
 settableFlags: ["watchhouse.foundDrain"]
 factionEffects: ["city-watch"]
+transitionRules:
+  - to: "welcome-to-the-lower-districts"
+    requires:
+      all:
+        - flag: "watchhouse.foundDrain"
+        - flag: "docks.completed"
+variants:
+  - when:
+      notFlag: "docks.completed"
+    gmNotes: "**Act 1 Drain Escape (active world state):** The party has not yet finished the docks investigation. The loose sewer drain grate opens into a damp back alley beside the Dragonbone Inn (`the-dragonbone-inn`), NOT the Lower Districts — never skip the docks Act."
+  - when:
+      flag: "docks.completed"
+    gmNotes: "**Act 2 Drain Escape (active world state):** The loose sewer drain grate opens into a drainage culvert leading straight into the Lower Districts (`welcome-to-the-lower-districts`)."
 hotspots:
   - id: "cellDoor"
     at: [-0.27, -0.1]
@@ -23,7 +36,7 @@ hotspots:
     kind: "exit"
     label: "Iron Cell Door"
     prompt: "Examine the iron-barred cell door, bargain with Captain Toma Kral for release, or test its brass tumbler lock"
-    note: "Paying bail, talking Toma Kral down, picking the watchhouse lock (Thieves' Tools DC 15), or using Toma's cell key gets the party back out toward the Dragonbone Inn."
+    note: "Paying bail, talking Toma Kral down, picking the watchhouse lock (Thieves' Tools DC 15), or using Toma's cell key returns the party to where they were arrested (or back toward the Dragonbone Inn)."
     to: "the-dragonbone-inn"
   - id: "drainGrate"
     at: [-2.84, 4.47]
@@ -31,9 +44,11 @@ hotspots:
     height: 0.12
     kind: "exit"
     label: "Loose Sewer Drain Grate"
-    prompt: "Lift the rusted drain grate and drop into the sewer tunnel toward the Lower Districts"
-    note: "A rusted iron grate wedged over a narrow drainage culvert leading directly into the Lower Districts."
-    to: "welcome-to-the-lower-districts"
+    prompt: "Lift the rusted drain grate and drop into the hidden sewer tunnel"
+    note: "A rusted iron grate wedged over a narrow drainage culvert leading out to the alley behind the Dragonbone Inn (before the docks) or straight into the Lower Districts (after the docks)."
+    to:
+      - "the-dragonbone-inn"
+      - "welcome-to-the-lower-districts"
     hidden: true
     requires:
       flag: "watchhouse.foundDrain"
@@ -66,8 +81,7 @@ secrets:
     detectDc: 14
     detectSkills: ["perception", "investigation"]
     revealsFlag: "watchhouse.foundDrain"
-    revealsTransition: "welcome-to-the-lower-districts"
-    summary: "Behind the damp straw pallet in the corner sits a rusted floor drain whose mortar has crumbled away, opening a tight culvert straight out into the Lower Districts."
+    summary: "Behind the damp straw pallet in the corner sits a rusted floor drain whose mortar has crumbled away, opening a tight sewer culvert out of the watchhouse."
 traversal:
   - linkId: iron-cell-door
     lockId: cell-door-lock
@@ -90,14 +104,14 @@ Iron bars clang shut, and a single tallow lantern swings above the damp stone fl
 
 The party was brought to the watchhouse after being caught in a witnessed crime. Four paths lead back out:
 
-- **Pay bail / fine:** Paying the recorded fine (5 gp petty, 25 gp major) settles the ledger cleanly. Toma Kral unlocks the door and sends the party back toward the Dragonbone Inn. Toma's ledger takes coin, not chores — he refuses offers to work off the fine with healing, clerking, or watch labor unless a hero passes the Persuasion/Deception check below to talk him into releasing them with a warning.
+- **Pay bail / fine:** Paying the recorded fine (5 gp petty, 25 gp major) settles the ledger cleanly. Toma Kral unlocks the door and releases the party back to where they were brought in from (or toward the Dragonbone Inn if no arrest origin is recorded). Toma's ledger takes coin, not chores — he refuses offers to work off the fine with healing, clerking, or watch labor unless a hero passes the Persuasion/Deception check below to talk him into releasing them with a warning.
 - **Talk down or bribe:** A successful Persuasion or Deception check (DC 15 petty, DC 18 major) convinces Toma to release them with a warning; a quiet bribe (half fine with Persuasion DC 13, or full fine) buys a blind eye.
 - **Pick the lock or lift the key:** Inspecting `cell-door-lock` shows heavy, well-oiled watch iron — tricky but pickable (DC 15). A hero with concealed Thieves' Tools can pick `cell-door-lock` (DC 15), or lift `watchhouse-cell-key` from Toma's belt when he steps near the bars (Sleight of Hand vs Passive Perception / DC 14), then slip out when his back turns.
-- **Secret escape route:** Uncovering `loose-drain-grate` (Passive Perception or Perception/Investigation DC 14) opens a hidden sewer route straight out to the Lower Districts (`welcome-to-the-lower-districts`), bypassing the watch desk altogether.
+- **Secret escape route:** Uncovering `loose-drain-grate` (Passive Perception or Perception/Investigation DC 14) opens a hidden sewer route bypassing the watch desk altogether — surfacing in the alley behind the Dragonbone Inn (`the-dragonbone-inn`) before the docks Act is complete, or emerging straight into the Lower Districts (`welcome-to-the-lower-districts`) once `docks.completed` is true.
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Negotiate with the desk turnkey, pay the fine, or bluff a release order (Persuasion or Deception DC 14) to walk out cleanly. **Sneak:** Pick the cell lock (Thieves' Tools DC 14) and slip past the dozing watchman (Stealth DC 14) into the alley. **Fight:** Overpowering the turnkey lets you grab your gear and bolt, though the watch will remember your faces in the Lower Districts.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Negotiate with the desk turnkey, pay the fine, or bluff a release order (Persuasion or Deception DC 14) to walk out cleanly. **Sneak:** Pick the cell lock (Thieves' Tools DC 14) and slip past the dozing watchman (Stealth DC 14) into the alley. **Fight:** Overpowering the turnkey lets you grab your gear and bolt, though the watch will remember your faces in the city.
 
 ## Transitions
 
-- To [[encounter:the-dragonbone-inn]] when the party pays bail, talks or bribes Captain Toma Kral into releasing them, or unlocks the cell door and slips out cleanly.
-- To [[encounter:welcome-to-the-lower-districts]] when the party uncovers the loose sewer drain grate and escapes through the tunnel into the Lower Districts. (requires: flag=watchhouse.foundDrain)
+- To [[encounter:the-dragonbone-inn]] when the party pays bail, talks or bribes Captain Toma Kral into releasing them, unlocks the cell door and slips out cleanly (when no specific arrest-origin return transition is active), or escapes through the loose sewer drain grate before the docks Act is complete.
+- To [[encounter:welcome-to-the-lower-districts]] when the party uncovers the loose sewer drain grate and escapes through the tunnel into the Lower Districts after the docks investigation is complete.

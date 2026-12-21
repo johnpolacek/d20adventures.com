@@ -13,12 +13,13 @@ landmark: "kordavos/blackthorn-mansion"
 mode: "exploration"
 lighting: "dim"
 roundBudget: 2
+settableFlags: ["mansion.grateUnsealed"]
 hotspots:
   - id: "grate"
     kind: "prop"
     label: "Sealed Drainage Grate"
     prompt: "Inspect the ivy-choked iron drainage grate"
-    note: "Sealed tight by mortal Valkaran warding script reading 'Shut to all but the Cowl' — resists force and picks until Eamon arrives to unravel it."
+    note: "Sealed tight by mortal Valkaran warding script reading 'Shut to all but the Cowl' — resists force and plain picks, but yields to Dispel Magic (DC 15), Knock, Misty Step past the bars to the inside catch, or Eamon's arrival."
     at: [22.4, -9.4]
     radius: 2.0
     height: 1.8
@@ -55,28 +56,33 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726797856154"
 
 ## Intro
 
-The ballroom is in chaos. Over the balcony, a hooded figure slides down a rope into the dark garden below.
+The ballroom is in chaos behind the party. Below the moonlit balcony, the dark walled garden stands silent — only disturbed cypress branches and a faint clang from the far wall betray where the assassin vanished.
 
-{actor: covenant-assassin} The figure slips through an old drainage grate hidden beneath the ivy. It swings shut with a soft clang.
+{actor: covenant-assassin} Across the grass, an old iron drainage grate hidden beneath the ivy settles shut with a hollow chime of glowing runes, the hooded killer already swallowed by the tunnel beneath.
 
 ## GM Notes
 
-The assassin is through the grate before any hero reaches it. After the intro he is never seen in this scene, not at the grate, not in the garden, not below. He is not caught.
+The assassin is already down beneath the grate and gone before Round 1 begins. Never present him as still visible in the hedges or catchable in the garden — the trail leads straight to the warded grate.
 
 Legacy stages:
 
 ### The Sealed Grate
 
-Anyone who reaches the grate finds it sealed impossibly tight. Runes etched into its iron pulse softly beneath the ivy, and a faint hum of magic lingers in the air.
+Anyone who reaches the grate finds it sealed tight by arcane runes etched into its iron, pulsing faintly beneath the ivy with a low hum of magic.
 
-No matter how hard they push, pull, or pry, the grate stays shut, locked by powerful magic. The runes are Valkaran warding script, a mortal ward, no god's work and no Church seal. They read "Shut to all but the Cowl." Picks find no latch. The assassin has fled beneath it, and without the means to dispel the seal, the adventurers are thwarted for now.
+Mundane prying, brute force, and plain thieves' tools find no physical latch — the mortal Valkaran warding script reads *"Shut to all but the Cowl"* (no god's work and no Church seal). **However, genuine magical solutions work immediately:**
+- ***Dispel Magic* (DC 15 spellcasting ability check):** Unravels the Valkaran ward cleanly and swings the grate open. Set `mansion.grateUnsealed: true` and transition immediately to `the-hunt-for-the-assassin` (Astrid and/or Eamon hurry down right behind them, impressed).
+- ***Knock*:** Suppresses the arcane seal for 10 minutes with a loud echoing chime that alerts the Covenant below just as Eamon's unraveling does. Set `mansion.grateUnsealed: true` and transition immediately to `the-hunt-for-the-assassin`.
+- ***Misty Step* (or a teleport/gaseous form squeezing past the iron bars):** Puts a hero onto the stone stair landing just beneath the grate, where an unwarded interior latch flips the grate open for the rest of the party. Set `mansion.grateUnsealed: true` and transition immediately to `the-hunt-for-the-assassin`.
 
-In the aftermath of the assassination, the once-celebratory atmosphere in the Blackthorn mansion turns to utter panic. Thaddeus Blackthorn lies lifeless, his body crumpled on the ballroom floor, the dark poison having already claimed his life. Guests scream and rush toward the exits, while guards frantically search for the assassin, who has long since disappeared. 
+If the party does not have or use those spells, they can inspect the tracks, check the locked outer gate, or examine the runes until Astrid and Eamon arrive.
 
-The house is shut. Guards hold every stair and door, and no hero gets back into the mansion's rooms tonight. Heroes who stayed in the ballroom are sent out to the garden by the guards to look for the killer. Once the heroes are down, the guards haul up the rope and send back down any hero who climbs it. The guards ask and urge, but do not blame, threaten or arrest the party.
+In the aftermath of the assassination, the once-celebratory atmosphere in the Blackthorn mansion turns to panic. Thaddeus Blackthorn lies lifeless on the ballroom dais, the fast grey poison having already claimed him.
 
-**Pace.** At the end of the second round, Lady Astrid (or, if Astrid died at the docks, Eamon and Blackthorn house guards with lanterns) comes down into the garden, and the hunt begins. Never stall past the second round waiting on a dead Astrid.
+The house is shut. Guards hold every stair and door, and no hero gets back into the mansion's rooms tonight. Heroes who stayed in the ballroom are urged out to the garden by the guards to track the killer. Once the heroes are down, the guards haul up the rope. The guards ask and urge, but do not blame, threaten or arrest the party.
+
+**Pace.** If the party unseals or bypasses the grate with magic, transition immediately to `the-hunt-for-the-assassin` with `mansion.grateUnsealed: true`. Otherwise, at the end of the second round, Lady Astrid (or, if Astrid died at the docks, Eamon and Blackthorn house guards with lanterns) arrives in the garden to unravel the ward, and the hunt begins. Never stall past the second round waiting on a dead Astrid.
 
 ## Transitions
 
-- To [[encounter:the-hunt-for-the-assassin]] when the second round ends and Lady Astrid (or Eamon and Blackthorn house guards, if Astrid is dead) comes down into the garden to lead the hunt.
+- To [[encounter:the-hunt-for-the-assassin]] immediately when the party unseals or bypasses the warded drainage grate with *Dispel Magic*, *Knock*, or *Misty Step* (set `mansion.grateUnsealed: true`), or at the end of the second round when Lady Astrid (or Eamon and Blackthorn house guards, if Astrid is dead) arrives in the garden to lead the hunt.

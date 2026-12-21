@@ -34,11 +34,36 @@ hotspots:
     radius: 2.0
     height: 2.0
 variants:
+  - when:
+      all:
+        - dead: "astrid-blackthorn"
+        - flag: "mansion.grateUnsealed"
+    intro: |
+      The drainage grate already stands open from the party's magic, cool subterranean air spilling into the ivy.
+
+      {actor: eamon} Eamon hurries up with Blackthorn house guards bearing lanterns, stopping short in quiet astonishment at the broken runes.
+
+      {speaker: eamon, delivery: breathless} You broke the ward yourselves — well done. Take these potions from the house stores. The Cowl felt that seal give way; they know we are coming.
+    gmNotes: "Astrid is dead, and the party already unsealed or bypassed the garden grate with their own magic in The Chase. Eamon praises their initiative, distributes the greater potions, and offers 500 gold each for the house before descending."
+  - when:
+      all:
+        - alive: "astrid-blackthorn"
+        - flag: "mansion.grateUnsealed"
+    intro: |
+      The drainage grate already stands open from the party's magic, revealing a dark stone stair cut beneath the ivy.
+
+      {actor: astrid-blackthorn} Lady Astrid, now in dark ranger leathers, strides up with Eamon and a handful of lantern-bearing house guards, eyes widening at the unsealed iron.
+
+      {actor: eamon} Eamon kneels briefly by the guttered runes.
+
+      {speaker: eamon, delivery: impressed} You cracked a mortal Valkaran ward on your own. The Cowl felt it break — they know we're coming.
+
+      {speaker: astrid-blackthorn, delivery: low and intense} Good. Less time lost. Take healing from our stores — Thaddeus will not die without vengeance.
+    gmNotes: "The party already unsealed or bypassed the garden grate with their own magic in The Chase. Honor their initiative — never re-seal the grate or have Eamon break it a second time."
   - when: { dead: "astrid-blackthorn" }
     gmNotes: "Astrid is dead. Eamon leads the guards, distributes the greater potions and offers the reward for the house."
 npcs:
   - id: "astrid-blackthorn"
-    retreatOnDefeat: true
     side: "party"
     behavior: "Cold fury. Leads the hunt and pushes the party on. Offers 500 gold each and a Blackthorn favor if they bargain."
   - id: "eamon"

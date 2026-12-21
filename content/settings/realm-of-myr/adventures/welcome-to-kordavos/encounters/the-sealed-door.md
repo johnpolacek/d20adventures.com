@@ -37,7 +37,6 @@ variants:
     gmNotes: "Astrid is dead. Eamon leads the party through the door once it opens."
 npcs:
   - id: "astrid-blackthorn"
-    retreatOnDefeat: true
     side: "party"
     behavior: "Grim and ready, sword in hand. Guards the party while the seal is broken."
   - id: "eamon"

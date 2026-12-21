@@ -10,7 +10,10 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
-roundBudget: 2
+roundClock:
+  id: "mansion-song"
+  rounds: 8
+  label: "Aelindor's Song"
 mode: "exploration"
 lighting: "bright"
 hotspots:
@@ -60,11 +63,11 @@ Two guards block a large carved door. They wear the Blackthorn crest, a black tr
 
 Unlike the highly alert soldiers in the main hall, these guards appear more complacent, their attention divided between their conversation and the events below. While they aren't entirely inattentive, they seem far more approachable and easier to influence.
 
-**One party.** The heroes move as one group, and each room is played for all of them. If a hero goes off alone, a passing servant or a locked door turns them back, and they rejoin the others before the next room, having found nothing alone.
+**Staying together.** Keep the party moving through one wing at a time; a hero who wants to keep watch at the stair landing or distract the guards while companions approach the door does so honestly within the scene rather than being turned back by an invented servant.
 
-**The song.** Aelindor's song does not wait. At the end of the second round here, if the party has not left, the last note fades below, applause swells, and Thaddeus takes the stage. The party hurries back down to the ballroom and slips into the crowd as he begins. If the party has already searched two rooms since the song began, it ends at the end of the first round here instead.
+**Aelindor's Song (shared 8-round mansion clock).** This corridor shares the same 8-round music clock as the rest of the mansion. Signal the passing time through Aelindor's lyre drifting up the stairwell (rising mid-song, crescendoing near round 7, fading to applause at round 8). When the song finishes, **never auto-teleport the party downstairs** — give them one clear beat to slip back down to the ballroom (`the-speech`) or risk lingering as the guards finish their shift and alert the floor (`Caught` → `the-speech`, or if they stay hidden upstairs past the speech, screams erupt below → `death-to-the-murderer`).
 
-**Caught.** If the house guard has the adventurers in hand, the guards do not march them about the house or search it with them. They take them straight down to the ballroom to answer to Lady Astrid, and arrive just as Thaddeus takes the stage. Every eye turns to him, and the guards hold the adventurers at the edge of the crowd while he speaks.
+**Caught.** If the house guard catches the adventurers anywhere upstairs or below stairs, they do not march them about the house or search it with them. They escort them straight down to the ballroom to answer to Lady Astrid (or the house steward if Astrid died), arriving just as Thaddeus takes the stage. Every eye turns to him, and the guards hold the adventurers at the edge of the crowd while he speaks.
 
 **Getting past.** One check for the party: Persuasion or Deception, DC 10, or a bribe of 5 gold or more to each guard, which they take with no roll. On a failure they send the party back to the ball with a laugh and no alarm, and one more try is allowed. Attacking them raises the alarm and the Caught rule follows. Thaddeus's door is locked: thieves' tools at DC 15, or a DC 15 Strength check that the guards hear if they are still there.
 
@@ -91,4 +94,5 @@ The door is locked of course.
 - To [[encounter:thaddeus-blackthorns-private-chambers]] when the party gets past the guards and through Thaddeus's door.
 - To [[encounter:the-rangers-quarters]] when the party heads along the upper floor to the family rooms.
 - To [[encounter:through-the-halls]] when the party goes back down the spiral staircase to the stairway hall.
-- To [[encounter:the-speech]] when the party heads back to the ballroom, the house guard catches them and takes them there, or the song ends at the end of the second round here. Thaddeus takes the stage as they arrive.
+- To [[encounter:the-speech]] when the party chooses to head back to the ballroom or the house guard catches and escorts them there as Thaddeus takes the stage.
+- To [[encounter:death-to-the-murderer]] if the party stays hidden upstairs after Aelindor's song ends and Thaddeus's speech finishes, hearing screams and alarm bells erupt from the ballroom below.

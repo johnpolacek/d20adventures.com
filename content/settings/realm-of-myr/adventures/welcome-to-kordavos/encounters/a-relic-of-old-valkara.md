@@ -10,7 +10,6 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "auction-hall"
 landmark: "kordavos/auction-hall"
-roundBudget: 2
 mode: "exploration"
 lighting: "dim"
 settableFlags: ["auction.relicOutcome"]
@@ -107,10 +106,12 @@ A murmur ripples through the crowd, but no one dares to speak. The weight of the
 
 **Approaching Silverhand.** Silverhand stays silent throughout the bidding and never deals inside the auction hall. If a hero approaches him, whispers to him, or flashes Lady Astrid's Blackthorn masquerade invitation, he gives only an unreadable look and a minimal gloved sign to hold any talk until after the gavel falls.
 
-**A grab.** The map case is chained to the lectern by a fine silver chain, and only the auctioneer holds the key. Six house guards with crossbows stand along the walls. A hero who seizes the case, by spell or by rushing the stage, holds it but cannot take it. The guards level their crossbows, and the auctioneer says once: "The house keeps its lots until they are paid for." A hero who lets go is escorted back to a seat. One who fights is clubbed senseless by the guards and comes to on the floor at the back of the hall as the gavel falls. Silverhand watches, says nothing, and marks the heroes' faces.
+**A grab or magical disruption.** The map case is chained to the lectern by a fine silver chain, and only the auctioneer holds the key. Six house guards with crossbows stand along the walls.
+- **Disrupting the hall:** Casting *Fog Cloud*, *Silence*, *Charm Person* on the auctioneer or representative, conjuring a major distraction, or rushing the stage genuinely disrupts the auction! Record `auction.relicOutcome: "disrupted"`. The room erupts into shouting as guards level crossbows and the auctioneer slams the brass clasps shut, whisking the map off the back of the dais to Silverhand's waiting representative rather than finishing a calm gavel call. Silverhand notes the party's faces coldly (activating his suspicious `disrupted` reaction later at his hideout).
+- **Fighting the guards:** If a hero refuses to stand down when six crossbows level on them and forces combat, resolve it honestly on real 5e turns rather than narrating an unrolled knockout — never declare anyone "clubbed senseless" without attacks and hit points. Guards fight to subdue (nonlethal blows at 0 HP) and eject troublemakers out the rear doors as Silverhand's entourage slips away with the lot (`auction.relicOutcome: "disrupted"`).
 
-**The close.** Once no one else can top the bid, the auctioneer calls going once and going twice, and stops there with the gavel raised. The gavel falls and he says "Sold" as the next scene opens, so no one says it here. Close the scene at the end of the second round at the latest.
+**The close.** If the bidding proceeds uninterrupted and no one tops Silverhand's representative (who carries Raskov backing far beyond any adventurer's purse), set `auction.relicOutcome: "silverhand-won"`. The auctioneer calls going once and going twice, stopping with the gavel raised so the sale lands as `the-winning-bid` opens. If the party disrupts the hall cleanly, set `auction.relicOutcome: "disrupted"` and transition to `the-winning-bid` as the auctioneer hastily closes the lot and Silverhand's entourage moves for the side exit.
 
 ## Transitions
 
-- To [[encounter:the-winning-bid]] when the auctioneer has called going twice on Silverhand's representative's bid with no rival bid, at the latest at the end of the second round.
+- To [[encounter:the-winning-bid]] when the auctioneer calls going twice on Silverhand's representative's bid (`auction.relicOutcome: "silverhand-won"`) or when the party's disruption forces the auctioneer to end the lot early and pass the case off to Silverhand's men (`auction.relicOutcome: "disrupted"`).

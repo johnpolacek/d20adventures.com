@@ -43,7 +43,10 @@ variants:
     gmNotes: "Joran recognizes the last drawing if shown. He knows where the deeds lie, but cannot explain the six seals. The journal shows motive alone."
   - when:
       flag: { id: "mansion.foundJournal", equals: true }
-    gmNotes: "Distinguish the ledger of sales from the cellar records of forged deeds. Use only documents actually recovered. Neither proves murder."
+    gmNotes: "**Thaddeus's Black-Leather Ledger Recovered (active world state):** The party recovered Thaddeus's study ledger detailing his relic purchases from the Circle of Faelendar (the Key of Ilmarin and the Oath Stone). It proves illicit relic trade, not Mikhail's murder."
+  - when:
+      flag: { id: "mansion.foundArchives", equals: true }
+    gmNotes: "**Drakovan Cellar Archives Recovered (active world state):** The party uncovered the old Drakovan records behind the wine cellar vault showing forged land deeds and corrupt dealings before the house took the Blackthorn name. These corroborate Mikhail's motives, though they do not prove murder on their own."
   - when:
       factionMin: { id: "house-blackthorn", min: 15 }
     gmNotes: "**Trusted by House Blackthorn (active world state):** Astrid appeals to the party directly as proven allies of House Blackthorn, promising them high standing in Kordavos if they take the Key from Joran."

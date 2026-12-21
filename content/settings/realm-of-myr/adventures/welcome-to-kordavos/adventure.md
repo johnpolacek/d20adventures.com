@@ -107,12 +107,13 @@ worldFlags:
     type: "boolean"
     journal:
       "true": "Lady Astrid Blackthorn saw you face the Forest Drake on the docks and was impressed."
+  docks.completed:
+    type: "boolean"
   auction.relicOutcome:
     type: "enum"
-    values: ["silverhand-won", "party-won", "disrupted"]
+    values: ["silverhand-won", "disrupted"]
     journal:
       silverhand-won: "Silverhand’s man won the Valkaran map at the Black Market auction."
-      party-won: "You won the Valkaran map at the Black Market auction."
       disrupted: "You caused a commotion during the bidding at the Black Market auction."
   silverhand.deal:
     carryToNext: true
@@ -129,15 +130,23 @@ worldFlags:
   mansion.foundJournal:
     type: "boolean"
     journal:
-      "true": "You found damning papers hidden in the Blackthorn mansion during the ball."
+      "true": "You recovered Thaddeus Blackthorn’s black-leather ledger from his private study."
+  mansion.foundArchives:
+    type: "boolean"
+    journal:
+      "true": "You uncovered the old Drakovan family archives hidden behind the Blackthorn wine cellar vault."
   mansion.foundAlcove:
     type: "boolean"
     journal:
       "true": "You found a hidden vault door behind a wine rack in the Blackthorn cellar."
+  mansion.grateUnsealed:
+    type: "boolean"
+    journal:
+      "true": "You broke through or bypassed the warded garden grate behind Blackthorn Mansion before Eamon arrived."
   watchhouse.foundDrain:
     type: "boolean"
     journal:
-      "true": "You found a loose drain in the watchhouse cell that leads out to the Lower Districts."
+      "true": "You found a loose drain in the watchhouse cell that opens into a hidden sewer tunnel."
 factions:
   - id: "house-blackthorn"
     name: "House Blackthorn"

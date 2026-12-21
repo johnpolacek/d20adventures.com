@@ -10,9 +10,11 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "the-quay"
 landmark: "kordavos/the-quay"
-roundBudget: 1
 mode: "exploration"
 lighting: "sunlight"
+onEnter:
+  setFlags:
+    docks.completed: true
 factionEffects: ["house-blackthorn"]
 hotspots:
   - id: "quay"
@@ -38,7 +40,6 @@ variants:
     intro: "A Blackthorn steward hands the party a black-wax invitation from Thaddeus to the masquerade on the last night of the festival."
 npcs:
   - id: "astrid-blackthorn"
-    retreatOnDefeat: true
     side: "none"
     behavior: "Gracious but calculating. Gives the invitation and asks the party to learn what the Lower Districts whisper about the Covenant."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726361535587"
@@ -64,7 +65,7 @@ This marks the end of the initial investigation. The players now have a goal (Th
 
 **What Astrid knows.** Of the Covenant, only the whispers: cowled folk, the Lower Districts, and the sabotage. She does not know where they meet. She asks outsiders because no one in the Lower Districts talks to a Blackthorn.
 
-**Pace.** One round. Close the scene at its end, with the party setting off into the city together.
+**Pace.** Give the party space to question Astrid, inspect the invitation or lockbox, or negotiate terms. Transition when they head off the quay into the city — never cut off an active conversation after a single round.
 
 **A hero who refuses.** Astrid does not argue. She leaves the invitation with another hero, or tucks it into a crate by the hero who refused, and says the door stands open until the ball. Refusing takes nothing else away.
 
@@ -74,4 +75,4 @@ This marks the end of the initial investigation. The players now have a goal (Th
 
 ## Transitions
 
-- To [[encounter:welcome-to-the-lower-districts]] when the players head into the city to follow the trail of Silverhand or the Covenant, or the first round ends.
+- To [[encounter:welcome-to-the-lower-districts]] when the players leave the quay to head into the city and follow the trail of Silverhand or the Covenant.

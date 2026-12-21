@@ -10,7 +10,10 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
-roundBudget: 3
+roundClock:
+  id: "mansion-song"
+  rounds: 8
+  label: "Aelindor's Song"
 mode: "exploration"
 lighting: "dim"
 settableFlags: ["mansion.foundJournal"]
@@ -101,9 +104,9 @@ locks:
     label: "Thaddeus's Warded Desk Drawer"
     hotspotId: "desk"
     dc: 15
+    keyItemIds: ["thaddeus-onyx-key"]
     trapId: "desk-lightning-ward"
-    unlocksFlag: "mansion.foundJournal"
-    note: "Intricate rune-lined lock guarding Thaddeus's black-leather ledger."
+    note: "Intricate rune-lined lock guarding Thaddeus's black-leather ledger. Opens safely with Thaddeus's Onyx Key (bypassing the lightning ward) or Thieves' Tools DC 15 once the ward is disarmed."
 secrets:
   - id: "tapestry-hidden-door"
     label: "Hidden Study Behind the Wall Tapestry"
@@ -129,6 +132,7 @@ props:
     kind: "chest"
     hotspotId: "desk"
     lockId: "desk-drawer-lock"
+    keyItemIds: ["thaddeus-onyx-key"]
     trapId: "desk-lightning-ward"
     setsFlag: "mansion.foundJournal"
     loot:
@@ -169,11 +173,11 @@ A glass case on the wall holds a sword in a scabbard of Valkaran symbols. A seco
 
 The ornate long sword is lightly enchanted to slightly increase accuracy and damage. Only a hero who explicitly takes the sword gets it. Resolve that as looting the sword case. The small study behind the tapestry holds a narrow cot, a washstand, a shelf of Asterian law books, and a concealed drawer with 25 gp in Blackthorn coin — nothing of the Oath Stone or the Covenant.
 
-**One party.** The heroes move as one group, and each room is played for all of them. If a hero goes off alone, a passing servant or a locked door turns them back, and they rejoin the others before the next room, having found nothing alone.
+**Staying together.** Keep the party moving through one wing at a time; a hero who wants to keep watch at the chamber door or brace the latch while companions search the desk does so honestly within the scene rather than being turned back by an invented servant.
 
-**The song.** Aelindor's song does not wait. At the end of the third round here, if the party has not left, the last note fades below, applause swells, and Thaddeus takes the stage. The party hurries back down to the ballroom and slips into the crowd as he begins. If the party has already searched two rooms since the song began, it ends at the end of the first round here instead.
+**Aelindor's Song (shared 8-round mansion clock).** This study shares the same 8-round music clock as the rest of the mansion. Convey the passing time through the harp drifting up through the floorboards (rising mid-song, crescendoing near round 7, fading to applause at round 8). When the song finishes, **never auto-teleport the party downstairs** — give them one clear beat to slip back down to the ballroom (`the-speech`), duck into the hidden tapestry study, or hold out as guards sweep the corridor (`Caught` → `the-speech`, or if they stay hidden upstairs past the speech, screams erupt below → `death-to-the-murderer`).
 
-**Caught.** If the house guard has the adventurers in hand, the guards do not march them about the house or search it with them. They take them straight down to the ballroom to answer to Lady Astrid, and arrive just as Thaddeus takes the stage. Every eye turns to him, and the guards hold the adventurers at the edge of the crowd while he speaks.
+**Caught.** If the house guard catches the adventurers anywhere upstairs or below stairs, they do not march them about the house or search it with them. They escort them straight down to the ballroom to answer to Lady Astrid (or the house steward if Astrid died), arriving just as Thaddeus takes the stage. Every eye turns to him, and the guards hold the adventurers at the edge of the crowd while he speaks.
 
 Legacy stages:
 
@@ -183,7 +187,7 @@ The imposing desk in the center of the room is immaculately organized, with a fe
 
 Upon closer inspection, it’s clear that the lock has been custom-designed, crafted by a master locksmith—perhaps even with arcane assistance. The keyhole is lined with faint engravings, barely visible to the untrained eye, and small runes subtly glow when tampered with. This mechanism is a blend of mechanical precision and magical security.
 
-The lock on Thaddeus's desk is no ordinary mechanism. Detect Magic, or an Arcana check of DC 10, shows the ward. Disarming it takes thieves' tools or Dispel Magic, with a DC 15 check. Forcing or picking the drawer without disarming the ward triggers it, and so does a failed disarm. If the trap is triggered, everyone at the lock makes a DC 15 Dexterity saving throw:
+The lock on Thaddeus's desk is no ordinary mechanism. **Using Thaddeus's Onyx Key (`thaddeus-onyx-key`, if lifted from his belt in `the-blackthorns`) unlocks the drawer immediately with no roll and suppresses the lightning ward cleanly.** Without the key, Detect Magic, or an Arcana check of DC 10, shows the ward. Disarming it takes thieves' tools or Dispel Magic, with a DC 15 check. Forcing or picking the drawer without the key or disarming the ward triggers it, and so does a failed disarm. If the trap is triggered, everyone at the lock makes a DC 15 Dexterity saving throw:
 
 Without warning, an arc of blue lightning crackles and surges from the metal components, leaping out toward anyone standing near. The room is briefly illuminated by an arcane electrical discharge, casting long, jagged shadows on the walls.
 
@@ -202,4 +206,5 @@ The ledger says nothing more of the Drakovan seal. Nothing in this scene tells w
 ## Transitions
 
 - To [[encounter:the-lavish-corridor]] when the party leaves the chambers for the hall outside.
-- To [[encounter:the-speech]] when the party heads back to the ballroom, the house guard catches them and takes them there, or the song ends at the end of the third round here. Thaddeus takes the stage as they arrive.
+- To [[encounter:the-speech]] when the party chooses to head back to the ballroom or the house guard catches and escorts them there as Thaddeus takes the stage.
+- To [[encounter:death-to-the-murderer]] if the party stays hidden upstairs after Aelindor's song ends and Thaddeus's speech finishes, hearing screams and alarm bells erupt from the ballroom below.

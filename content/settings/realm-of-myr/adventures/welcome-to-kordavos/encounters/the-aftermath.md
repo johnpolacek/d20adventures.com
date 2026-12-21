@@ -47,7 +47,6 @@ variants:
     intro: "Petra points to the cage. Acid has eaten through the bars. Dock hands cover Lady Astrid Blackthorn’s body."
 npcs:
   - id: "astrid-blackthorn"
-    retreatOnDefeat: true
     side: "none"
     behavior: "Composed and noble again after the fight. Grateful to the party, quietly furious at the sabotage, and sizing up how useful they could be."
   - id: "petra-velan"

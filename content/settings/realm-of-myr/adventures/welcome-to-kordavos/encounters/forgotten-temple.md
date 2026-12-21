@@ -35,7 +35,6 @@ variants:
     gmNotes: "Astrid is dead. Eamon identifies Old Valkara and translates the runes."
 npcs:
   - id: "astrid-blackthorn"
-    retreatOnDefeat: true
     side: "party"
     behavior: "Awed and wary, blade still drawn. Wants whoever killed her brother."
   - id: "eamon"

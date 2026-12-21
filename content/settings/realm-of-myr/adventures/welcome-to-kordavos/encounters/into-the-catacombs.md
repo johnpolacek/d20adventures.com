@@ -10,15 +10,15 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "powder-chamber"
 landmark: "kordavos/powder-chamber"
+mode: "exploration"
 lighting: "dim"
 variants:
   - when: { dead: "astrid-blackthorn" }
     gmNotes: "Astrid is dead. Eamon leads the descent. The surviving guards follow his orders."
 npcs:
   - id: "astrid-blackthorn"
-    retreatOnDefeat: true
     side: "party"
-    behavior: "Attacks the nearest saboteur with her sword each turn, with a roll. Leaves the fuse to others."
+    behavior: "Attacks the nearest saboteur with her sword each turn, with a roll, and falls back cautiously if severely wounded. Leaves the fuse to others."
   - id: "eamon"
     side: "party"
     behavior: "Hangs back and casts Magic Missile at the rogues. Does not touch the fuse until a hero has tried to snuff it. After that, may try once a turn with his own Arcana roll, DC 15."

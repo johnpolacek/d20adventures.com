@@ -44,7 +44,6 @@ variants:
     gmNotes: "Astrid is dead. Eamon directs the guards to the side passages and follows the hum with the heroes."
 npcs:
   - id: "astrid-blackthorn"
-    retreatOnDefeat: true
     side: "party"
     behavior: "Driven and impatient. Sends her soldiers down the side spurs and presses on with the party."
   - id: "eamon"

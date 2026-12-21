@@ -19,10 +19,9 @@ npcs:
     limits:
       - "Uses Poison Breath only when two or more foes stand in its cone; against a single target, uses Rend instead."
   - id: "astrid-blackthorn"
-    retreatOnDefeat: true
     deathWard: true
     side: "party"
-    behavior: "Fights beside the party from range with her longbow and shields the fleeing dockworkers. Prefers to capture the drake alive."
+    behavior: "Fights beside the party from range with her longbow and shields the fleeing dockworkers. Prefers to capture the drake alive. If her white thorn's Death Ward triggers and leaves her at 1 hit point, she pulls back behind cover on the quay to tend her wound rather than charging back into melee."
     limits:
       - "Fights from range with her longbow rather than closing into melee with the drake."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726354341751"
@@ -65,7 +64,7 @@ This is a high-action combat encounter. The Forest Drake is confused and aggress
 
 **Astrid mid-fight.** Asked anything that is not about the drake, she says "Questions after." and answers nothing until the next scene.
 
-Record `drake.outcome` as `captured` if secured, `dead` if killed, or `free` if it escapes or is released. If the white thorn breaks, its Death Ward holds Astrid at one hit point and the guards pull her clear. No more actions for her this fight. Petra tends her on the quay.
+Record `drake.outcome` as `captured` if secured, `dead` if killed, or `free` if it escapes or is released. If the white thorn breaks, its Death Ward holds Astrid at 1 hit point once; she pulls back cautiously behind the dockside crates while Petra tends her, and takes no more offensive actions unless pressed. She has no plot-armor immunity beyond that single Death Ward — if brought to 0 hit points after the ward breaks, her death stands and later scenes adapt.
 
 ### The Reveal
 

@@ -10,6 +10,7 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "the-big-empty"
 landmark: "kordavos/big-empty"
+mode: "exploration"
 lighting: "dark"
 variants:
   - when:
@@ -18,9 +19,8 @@ variants:
       {speaker: eamon, delivery: uneasy} Wait... look at the dust. There are no footprints leading to that archway. Only scuff marks beneath the dust.
 npcs:
   - id: "astrid-blackthorn"
-    retreatOnDefeat: true
     side: "party"
-    behavior: "Frustrated, then on guard. When the dead rise, attacks the nearest one with her sword every turn, with a roll, and cuts toward any hero who is hard pressed."
+    behavior: "Frustrated, then on guard. When the dead rise, attacks the nearest one with her sword every turn, with a roll, and cuts toward any hero who is hard pressed. Falls back cautiously if severely wounded."
   - id: "eamon"
     side: "party"
     behavior: "Uneasy and watchful. When the dead rise, casts every turn: Fire Bolt at range, Burning Hands when they close on him."
@@ -55,7 +55,7 @@ A vast chamber stretches into darkness, its floor deep in grey dust. A single na
 When the dead actually emerge, record the settled scene fact `wardens-awake` and give the first rising warrior an action beat with its actor id. A warning, detection or a silent crossing leaves them hidden.
 As Eamon speaks, the temperature drops further. The air grows thick with a supernatural chill, signaling a presence far older than the ruins themselves. Shadows seem to flicker at the edge of vision, suggesting the room is not as empty as it first appeared.
 
-Detect Magic, a divine sense or a DC 15 Religion check shows a cold, old death under the dust before anything rises. It changes nothing. Then three Ancient Undead rise from the dust and attack. If the seal was broken badly at the sealed door, they have surprise. Astrid and Eamon each take a turn every round of the fight and roll their attacks. Astrid fights with her sword. Eamon casts Fire Bolt or Burning Hands. Once the undead fall, the way to the archway is clear. The archway holds no trap or ward; beyond it glows pale-blue starlight from the ancient Valkaran sanctuary ahead (which Eamon recognizes as old temple brazier-light, not an active ward).
+Detect Magic, a divine sense, or a DC 15 Religion check reveals a cold, ancient necromantic presence waiting beneath the grey dust before anything rises — negating Surprise and letting the party skirt the colonnade quietly (Stealth DC 14), ready Turn Undead or holy wards, or engage on their own terms. If the party disturbs the central flagstones, crosses without stealth, or attacks, three Ancient Undead rise from the dust and fight (with Surprise only if the seal rang out at the sealed door and no warning or detection alerted the party first). Astrid and Eamon each take a turn every round of the fight and roll their attacks. Astrid fights with her sword. Eamon casts Fire Bolt or Burning Hands. Once the undead fall or are bypassed, the way to the archway is clear. The archway holds no trap or ward; beyond it glows pale-blue starlight from the ancient Valkaran sanctuary ahead (which Eamon recognizes as old temple brazier-light, not an active ward).
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and listens to the cave bats clinging to the shadowed vault overhead, they squeak in frantic bursts that *"cold bone-walkers sleep under the grey dust waiting to rise"* — warning the party in time to negate Surprise even if the ley-line seal rang out.
 

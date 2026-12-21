@@ -10,7 +10,10 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "blackthorn-mansion"
 landmark: "kordavos/blackthorn-mansion"
-roundBudget: 3
+roundClock:
+  id: "mansion-song"
+  rounds: 8
+  label: "Aelindor's Song"
 mode: "exploration"
 lighting: "dim"
 settableFlags: ["mansion.mikhail"]
@@ -56,11 +59,11 @@ For the stage, record the settled scene fact `ranger-door-open` when the party o
 
 The door is locked. Thieves' tools open it with a DC 15 Dexterity check, or a DC 15 Strength check forces it, the crack lost under the music from below. A failed attempt costs time and nothing more. No one else is in this wing during the ball, and no guard comes up while the party works the door. The quarters are empty: no one hides there, and no one flees.
 
-**One party.** The heroes move as one group, and each room is played for all of them. If a hero goes off alone, a passing servant or a locked door turns them back, and they rejoin the others before the next room, having found nothing alone.
+**Staying together.** Keep the party moving through one wing at a time; a hero who wants to keep watch in the portrait corridor outside while companions pick the lock or search the study does so honestly within the scene rather than being turned back by an invented servant.
 
-**The song.** Aelindor's song does not wait. At the end of the third round here, if the party has not left, the last note fades below, applause swells, and Thaddeus takes the stage. The party hurries back down to the ballroom and slips into the crowd as he begins. If the party has already searched two rooms since the song began, it ends at the end of the first round here instead.
+**Aelindor's Song (shared 8-round mansion clock).** This room shares the same 8-round music clock as the rest of the mansion. Convey the passing time through Aelindor's distant lyre (rising mid-song, crescendoing near round 7, fading to applause at round 8). When the song finishes, **never auto-teleport the party downstairs** — give them one clear beat to choose whether to hurry back down to the ballroom (`the-speech`) or push their luck upstairs while guards sweep the halls (`Caught` → `the-speech`, or if they hold out in hiding until the speech ends, screams erupt below → `death-to-the-murderer`).
 
-**Caught.** If the house guard has the adventurers in hand, the guards do not march them about the house or search it with them. They take them straight down to the ballroom to answer to Lady Astrid, and arrive just as Thaddeus takes the stage. Every eye turns to him, and the guards hold the adventurers at the edge of the crowd while he speaks.
+**Caught.** If the house guard catches the adventurers anywhere upstairs or below stairs, they do not march them about the house or search it with them. They escort them straight down to the ballroom to answer to Lady Astrid (or the house steward if Astrid died), arriving just as Thaddeus takes the stage. Every eye turns to him, and the guards hold the adventurers at the edge of the crowd while he speaks.
 
 Legacy stages:
 
@@ -96,4 +99,5 @@ Set `mansion.mikhail` true when they read the journal. The pages establish a mot
 
 - To [[encounter:the-lavish-corridor]] when the party leaves the quarters for the master's wing along the upper floor.
 - To [[encounter:through-the-halls]] when the party goes back down the spiral staircase to the stairway hall.
-- To [[encounter:the-speech]] when the party heads back to the ballroom, the house guard catches them and takes them there, or the song ends at the end of the third round here. Thaddeus takes the stage as they arrive.
+- To [[encounter:the-speech]] when the party chooses to return to the ballroom or the house guard catches and escorts them there as Thaddeus takes the stage.
+- To [[encounter:death-to-the-murderer]] if the party stays hidden upstairs after Aelindor's song ends and Thaddeus's speech finishes, hearing screams and alarm bells erupt from the ballroom below.

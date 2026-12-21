@@ -10,9 +10,20 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "auction-hall"
 landmark: "kordavos/auction-hall"
-roundBudget: 2
 mode: "exploration"
 lighting: "dim"
+variants:
+  - when:
+      flag: { id: "auction.relicOutcome", equals: "disrupted" }
+    intro: |
+      Through the lingering commotion on the auction floor, the auctioneer snaps the gavel down hard to end the night's lots early.
+
+      {actor: auctioneer, object: scrollcase} Under the cover of six levelled crossbows, he unlocks the silver chain and hands the map case hastily to Silverhand's representative.
+
+      {actor: silverhand-representative, object: scrollcase} The man in black tucks the case inside his coat and slips rapidly toward the side exit.
+
+      {actor: silverhand} Silverhand rises, fixes the adventurers with a cold, measuring stare over his silver gauntlet, and follows his men out into the Lower Districts.
+    gmNotes: "The party disrupted the auction. Silverhand has marked their faces and leaves briskly with his escort on high alert — the party can still choose to shadow him (`shadowing-silverhand`) or walk away from the map toward the evening's ball preparations (`the-ambush`)."
 hotspots:
   - id: "lectern"
     kind: "prop"
@@ -66,12 +77,13 @@ The representative carries the map case the whole way. Silverhand never holds it
 
 If the heroes caused a scene during the bidding, Silverhand lets it pass. He glances once at them on his way out and says nothing.
 
-This is the moment for the players to decide how to follow. If they move too quickly, they might be spotted; if they wait too long, they'll lose the trail in the winding alleys. The focus should be on the map, which is the key to the next phase of their journey.
+This is the moment for the players to decide whether to follow Silverhand or leave the map alone. If they shadow him too closely, they risk being spotted; if they decide the smuggler's map is not their fight and turn back toward the Dragonbone Inn or the masquerade ball preparations instead, honor that choice cleanly and transition to `the-ambush` as the Covenant strikes on their way out of the Lower Districts.
 
-The auctioneer names no buyers and gives no addresses. If the party lingers, questions the room or turns for the inn, they step out at the end of the second round to see Silverhand's party just turning down a lane ahead, and the trail is still there to take.
+The auctioneer names no buyers and gives no addresses. Give the party space to weigh their options without forcing them out after an arbitrary timer.
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Quiz nearby brokers or the auctioneer's runner (Persuasion or Insight DC 13) on where Silverhand's buyers stash won lots. **Sneak:** Slip out the rear curtain immediately behind Silverhand's entourage (Stealth DC 13) to get a clean head start on `shadowing-silverhand`. **Fight:** Lunging for the map on the auction floor turns the whole room's armed guards against the party at once.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Quiz nearby brokers or the auctioneer's runner (Persuasion or Insight DC 13) on where Silverhand's buyers stash won lots, or decide to leave the map alone and head back to prepare for the ball (`the-ambush`). **Sneak:** Slip out the rear curtain immediately behind Silverhand's entourage (Stealth DC 13) to get a clean head start on `shadowing-silverhand`. **Fight:** Lunging for the map on the auction floor turns the whole room's armed guards against the party at once.
 
 ## Transitions
 
-- To [[encounter:shadowing-silverhand]] when the players choose to follow Silverhand and his entourage out of the auction house, or the second round has ended.
+- To [[encounter:shadowing-silverhand]] when the players choose to follow Silverhand and his entourage out of the auction house.
+- To [[encounter:the-ambush]] when the players decline to chase Silverhand or the map and head back out of the Lower Districts toward the inn or the Blackthorn masquerade.
