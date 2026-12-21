@@ -26,8 +26,8 @@ export type AdventureLanding = {
   facts: string[]
   /** Under the picture of the game: the moment it shows. */
   caption?: string
-  /** The width and height of the gameplay video's picture, where it is not 16 by 9. */
-  videoAspect?: string
+  /** The MP4, poster and captions share this path before the file extension. */
+  videoFile?: string
   moments: LandingMoment[]
 }
 
@@ -36,25 +36,24 @@ const LANDINGS: Record<string, AdventureLanding> = {
     label: "Free Browser Demo",
     pitch: "A solo 5E adventure with an AI Game Master, played on a 3D stage. You say what your hero does. The dice and the story do the rest.",
     facts: ["Solo", "About 15 Minutes", "No Download", "Free With Sign-In"],
-    caption: "Thalbern holds still while the Owlbear turns from the trail.",
-    // The 26 November clip was recorded with black bars at its sides. Drop this with the next recording.
-    videoAspect: "55 / 36",
+    caption: "Watch Thalbern face the owlbear in two minutes of gameplay.",
+    videoFile: "/videos/the-midnight-summons",
     moments: [
       {
         title: "The Trail",
         image: `${ART}/realm-of-myr/the-midnight-summons/broken-silence-2.png`,
         alt: "Thalbern on a dark forest trail",
-        said: "I drop behind the great oak and hold my breath.",
-        roll: { die: 17, text: "Stealth 22 · DC 13 · Success" },
-        answer: "The Owlbear huffs once and turns from the trail, padding heavily toward the tree line.",
+        said: "I slip into the ferns and hide.",
+        roll: { die: 2, text: "Hide (Stealth) 9 · DC 15 · Failure" },
+        answer: "The ferns here are thin and dry. A stalk snaps under Thalbern's weight, and the heavy footsteps in the dark fall silent.",
       },
       {
         title: "The Owlbear",
         image: `${ART}/realm-of-myr/the-midnight-summons/owlbear-confrontation.png`,
         alt: "An Owlbear looming in the mist",
-        said: "I loose an arrow at its shoulder and back toward the trees.",
-        roll: { die: 14, text: "Longbow 19 · Hit for 7" },
-        answer: "The arrow bites deep. The beast wheels on you with a roar that shakes the leaves.",
+        said: "I shoot the owlbear with my longbow.",
+        roll: { die: 13, text: "Longbow 20 · Hit for 4" },
+        answer: "The arrow sinks deep into the owlbear’s shoulder. It shrieks, more furious than hurt, and fixes its round yellow eyes on Thalbern.",
       },
       {
         title: "The Standing Stones",
