@@ -94,8 +94,8 @@ export default async function PlayerProfilePage(props: { params: Promise<{ usern
                   {adventures.map((adv: any, i: number) => (
                     <div key={adv._id} data-adventure-card className="enter-rise w-full sm:w-1/2 md:w-1/3 lg:w-1/4" style={{ "--i": Math.min(i, 8) } as CSSProperties}>
                       <div className="relative bg-black rounded-lg overflow-hidden flex flex-col items-center ring-8 ring-black/30 border border-white/10 pb-6 font-display">
-                        {/* The owner may remove a game the site ran. A hosted one is ended from the desktop app. */}
-                        {adv.ownerId === user.id && !adv.host && <RemoveAdventureButton adventureId={adv._id} title={adv.title} />}
+                        {/* The owner may remove a game. A hosted one goes only while its desktop app is closed, which the action checks. */}
+                        {(adv.ownerId === user.id || adv.host?.userId === user.id) && <RemoveAdventureButton adventureId={adv._id} title={adv.title} />}
                         {/* Adventure Image */}
                         {(() => {
                           const planId = adv.planId || adv.adventurePlanId

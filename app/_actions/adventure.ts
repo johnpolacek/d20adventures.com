@@ -12,6 +12,7 @@ import { assertAdventureAccess, assertAdventureAccessByTurn } from "@/lib/advent
 import { convex } from "@/lib/convex/server"
 import { createServerCore } from "@/lib/gm-server/core"
 import { refuseHostedTurn } from "@/lib/host/guard"
+import { isHostOnline } from "@/lib/host/server"
 import { readJsonFromS3 } from "@/lib/s3-utils"
 import { loadAdventurePlanForRuntime } from "@/lib/wiki-adventures/plan-view"
 import type { Adventure } from "@/types/adventure"
@@ -181,8 +182,9 @@ export async function removeOwnAdventure(adventureId: Id<"adventures">) {
   if (!userId) throw new Error("Sign in to remove an adventure.")
   const adventure = await convex.query(api.adventure.getAdventureById, { adventureId })
   if (!adventure) return
-  if (adventure.ownerId !== userId) throw new Error("Only the adventure’s owner can remove it.")
-  if (adventure.host) throw new Error("This adventure is hosted from the desktop app. End it there.")
+  if (adventure.ownerId !== userId && adventure.host?.userId !== userId) throw new Error("Only the adventure’s owner can remove it.")
+  // A hosted game can go once its desktop app is closed. While the app is open, it is ended there.
+  if (adventure.host && (await isHostOnline(adventure))) throw new Error("This adventure is open in the desktop app. Close it there first.")
   await convex.mutation(api.adventure.deleteAdventureCascade, { adventureId })
 }
 
