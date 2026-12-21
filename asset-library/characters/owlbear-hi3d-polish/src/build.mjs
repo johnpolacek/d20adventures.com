@@ -17,7 +17,7 @@ Object.assign(figure, {
   compareLabel: "Polished",
   faceFrame: { lift: 0.17, forward: 0.22, distance: 2.35 },
 })
-figure.source.built = "2026-12-19"
+figure.source.built = "2026-12-21"
 function sculpt({ pos, p, values }, l) {
   const joints = values("JOINTS_0"),
     weights = values("WEIGHTS_0")
@@ -186,6 +186,9 @@ for (const [l, meta] of [...figure.lods.entries()].reverse()) {
   fit(m, l)
   if (!l) clearance(m.doc, m.p)
   for (const clip of m.root.listAnimations()) {
+    // Keep the original folded pose in the skin fit. Open the arms only for playback.
+    if (clip.getName() === "Idle Heavy") splay(clip, 26, 18)
+    if (clip.getName() === "Idle") splay(clip, 18, 17)
     if (l === 2) offsets.set(clip.getName(), floor(m.root, clip))
     adjust(clip, offsets.get(clip.getName()))
   }

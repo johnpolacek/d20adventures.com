@@ -158,8 +158,7 @@ export function limit(clip) {
   }
 }
 
-// Broad shoulders and thick haunches need more lateral arm clearance in the walk cycles
-// so the forearms and claws stay clear of the thighs through the full stride.
+// Give the forearms and claws room to clear the thighs through each loop.
 export function splay(clip, leftDeg, rightDeg) {
   const rotations = new Map(
     clip
@@ -171,12 +170,17 @@ export function splay(clip, leftDeg, rightDeg) {
   const world = (b, i) =>
     b ? qmul(world(b.getParentNode(), i), rotations.has(b) ? at(rotations.get(b), i) : b.getRotation()) : [0, 0, 0, 1]
   const spine = byName.Spine2 ?? byName.Hips
+  // In Idle Heavy the chest points almost straight down. Start from model forward
+  // and tilt each axis to let the hunched shoulders roll without pinching the coat.
+  const idle = clip.getName() === "Idle Heavy" || clip.getName() === "Idle"
   for (const [side, deg] of [
     ["Left", leftDeg],
     ["Right", rightDeg],
   ]) {
     if (!deg) continue
     const sign = side === "Left" ? 1 : -1
+    const tilt = clip.getName() === "Idle Heavy" ? (side === "Left" ? 0.25 : -0.5) : 0
+    const idleAxis = [0, tilt, 1].map((x) => x / Math.hypot(tilt, 1))
     const halfAngle = 0.5 * ((deg * Math.PI) / 180) * sign
     const arm = byName[side + "Arm"]
     const half = byName[side + "ArmHalf"]
@@ -184,7 +188,7 @@ export function splay(clip, leftDeg, rightDeg) {
     const halfOut = rotations.get(half)
     if (!armOut) continue
     for (let i = 0; i < armOut.getCount(); i++) {
-      const fwd = qturn(world(spine, i), [0, 0, 1])
+      const fwd = idle ? idleAxis : qturn(world(spine, i), [0, 0, 1])
       const s = Math.sin(halfAngle)
       const turn = [fwd[0] * s, fwd[1] * s, fwd[2] * s, Math.cos(halfAngle)]
       const parent = world(arm.getParentNode(), i)
