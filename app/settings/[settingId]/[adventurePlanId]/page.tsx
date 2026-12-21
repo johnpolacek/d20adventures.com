@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 import AdventurePreview from "@/components/views/adventure-preview"
+import DemoLanding from "@/components/views/demo-landing"
+import { adventureLanding } from "@/lib/adventure-landing"
 import { loadAdventurePlanFromStorage } from "@/lib/adventure-plan-storage"
 import { budgetOpen } from "@/lib/gm-server/budget"
 import { isMissingS3Object } from "@/lib/s3-utils"
@@ -50,6 +52,9 @@ export default async function AdventureHomePage(props: { params: Promise<{ setti
     const demo = await browserDemo(settingId, adventurePlanId)
     // The adventure played in a browser runs on the site's budget, so it names the sponsor paying for it now.
     const [open, sponsor] = demo === undefined ? await Promise.all([budgetOpen(), activeSponsor()]) : [true, undefined]
+    // Played in a browser and given a pitch of its own: the landing page a stranger meets. Any other keeps the preview.
+    const landing = demo === undefined ? adventureLanding(settingId, adventurePlanId) : null
+    if (landing) return <DemoLanding plan={plan} settingId={settingId} landing={landing} video={video} spent={!open} sponsor={sponsor ?? null} />
     return <AdventurePreview plan={plan} settingId={settingId} video={video} demo={demo} spent={!open} sponsor={sponsor} />
   }
 

@@ -62,6 +62,8 @@ export const ADVENTURE_OVERRIDES: Record<string, LocalWikiAdventureOverride> = {
     assetHosts: ["d20-public.s3.us-east-1.amazonaws.com"],
     promptSlug: "midnight",
     demo: true,
+    // Gameplay 11-26-2026, the picture of the game on the demo's landing page.
+    video: "xgMynR0V_zo",
   },
   "realm-of-myr/covert-cargo": {
     contentVersion: "2026-05-23T00-00-00Z-covert-cargo-migration",

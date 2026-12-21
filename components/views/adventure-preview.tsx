@@ -8,7 +8,8 @@ import { headerImage } from "@/lib/images"
 import type { AdventurePlan } from "@/types/adventure-plan"
 
 // An adventure's public page: its cover and a body that tells what it is or how to host it
-// (adventure-details.tsx). It fades in by adventure-motion.tsx: the cover, then the title, then the rest. It shows no cast and no places, which would give the story away.
+// (adventure-details.tsx). The adventure played in a browser has a landing page of its own (demo-landing.tsx), where
+// lib/adventure-landing.ts gives it a pitch. It fades in by adventure-motion.tsx: the cover, then the title, then the rest. It shows no cast and no places, which would give the story away.
 
 export function partyLabel(party: AdventurePlan["party"]) {
   if (party[0] === 1 && party[1] === 1) return "Single Player"

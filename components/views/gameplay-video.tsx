@@ -6,13 +6,17 @@ import { useState } from "react"
 
 // A gameplay video that costs nothing until it is asked for: its poster and a play button, which give way to
 // YouTube's player on a press. The player is some hundreds of kilobytes, and most visitors scroll past.
-export function GameplayVideo({ id, title }: { id: string; title: string }) {
-  const [playing, setPlaying] = useState(false)
+//
+// It keeps its own state unless `playing` is given, where a button elsewhere on the page starts it too. `aspect` is
+// the picture's width over its height where a recording is not 16 by 9, so the poster fills its frame.
+export function GameplayVideo({ id, title, aspect, playing: given, onPlay }: { id: string; title: string; aspect?: string; playing?: boolean; onPlay?: () => void }) {
+  const [own, setOwn] = useState(false)
+  const playing = given ?? own
   // Not every video has the large poster, so a missing one falls back to the size every video has.
   const [poster, setPoster] = useState(`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`)
 
   return (
-    <div className="relative aspect-video overflow-hidden rounded-lg border border-accent-200/25 bg-black shadow-float">
+    <div className="relative aspect-video overflow-hidden rounded-lg border border-accent-200/25 bg-black shadow-float" style={aspect ? { aspectRatio: aspect } : undefined}>
       {playing ? (
         <iframe
           className="h-full w-full"
@@ -23,7 +27,15 @@ export function GameplayVideo({ id, title }: { id: string; title: string }) {
           allowFullScreen
         />
       ) : (
-        <Button variant="plain" onClick={() => setPlaying(true)} aria-label={`Play ${title}`} className="group absolute inset-0 block h-full w-full cursor-pointer focus-visible:outline-none">
+        <Button
+          variant="plain"
+          onClick={() => {
+            setOwn(true)
+            onPlay?.()
+          }}
+          aria-label={`Play ${title}`}
+          className="group absolute inset-0 block h-full w-full cursor-pointer focus-visible:outline-none"
+        >
           <img src={poster} alt="" loading="lazy" decoding="async" onError={() => setPoster(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`)} className="h-full w-full object-cover transition-[scale,filter] duration-500 ease-out group-hover:scale-[1.02] group-hover:brightness-110" />
           <span aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,.45)_0%,rgba(0,0,0,.1)_45%,rgba(0,0,0,.55)_100%)]" />
           <span

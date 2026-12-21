@@ -43,7 +43,7 @@ export const EXPLORATIONS: Exploration[] = [
     unit: "Pages",
     problem:
       "The Midnight Summons is the one adventure a stranger can play in a browser, and its page showed a painting, a sponsor notice and two equal buttons. Three takes that say what the game is, show it, and lead with one Play button.",
-    picked: "The Stage Door, by the write-up, with The Invitation as its first step. Neither is built yet.",
+    shipped: "The Stage Door, the same day, with the story and hero card from The Invitation.",
     overview: "index.html",
     pages: [
       { file: "a-invitation.html", name: "The Invitation", note: "Today’s page in today’s order, with one call and a reason to press it.", thumb: "thumbs/a.jpg" },
