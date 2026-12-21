@@ -10,6 +10,7 @@ settingId: "realm-of-myr"
 location: "tree-line"
 adventureId: "the-midnight-summons"
 landmark: "valkarr-woods/tree-line"
+mode: "combat"
 lighting: "dim"
 npcs:
   - id: "owlbear"

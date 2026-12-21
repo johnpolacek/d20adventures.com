@@ -386,6 +386,16 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
   // Validate world-state references against adventure-level worldFlags and factions registries.
   validateWorldStateReferences(adventure, runtimeEncounters, findings)
 
+  // Guided-mode authoring guardrails (zero-cost compiler warnings for agency regressions).
+  const moduleOrderById = new Map<string, number>()
+  for (const file of encounters) {
+    const order = file.frontmatter.moduleOrder
+    if (typeof order === "number" && Number.isFinite(order)) {
+      moduleOrderById.set(String(file.frontmatter.id), order)
+    }
+  }
+  validateGuidedAgencyGuardrails(adventure, adventureFile, runtimeEncounters, moduleOrderById, findings)
+
   // Validate tagOptions transition targets so misauthored `to` ids are caught at compile time.
   for (const encounter of Object.values(runtimeEncounters)) {
     for (const option of encounter.tagOptions ?? []) {
@@ -1071,6 +1081,142 @@ function validateWorldStateReferences(
     for (const pocket of encounter.pockets ?? []) {
       checkCondition(encounter, pocket.requires, `pocket(${pocket.id}).requires`)
     }
+  }
+}
+
+const AVOID_FIGHT_PROSE = /\bavoid(?:ing)?\s+(?:a\s+)?fight\b/i
+
+function collectDeadNpcRefs(condition: WorldCondition | undefined, out: Set<string>) {
+  if (!condition) return
+  if ("dead" in condition) {
+    out.add(condition.dead)
+    return
+  }
+  if ("not" in condition) {
+    collectDeadNpcRefs(condition.not, out)
+    return
+  }
+  if ("all" in condition) {
+    for (const c of condition.all) collectDeadNpcRefs(c, out)
+    return
+  }
+  if ("any" in condition) {
+    for (const c of condition.any) collectDeadNpcRefs(c, out)
+  }
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+function validateGuidedAgencyGuardrails(
+  adventure: z.infer<typeof adventureFrontmatterSchema> | null,
+  adventureFile: ParsedMarkdownFile | undefined,
+  encounters: Record<string, RuntimeEncounter>,
+  moduleOrderById: ReadonlyMap<string, number>,
+  findings: ValidationFinding[]
+) {
+  const encounterList = Object.values(encounters)
+
+  // 1. Flag declared enum values that no encounter sets or documents when the flag is written locally.
+  for (const [flagId, decl] of Object.entries(adventure?.worldFlags ?? {})) {
+    if (decl.type !== "enum" || !decl.values?.length) continue
+    const deterministicValues = new Set<string>()
+    const settableEncounters: RuntimeEncounter[] = []
+    let hasLocalWriter = false
+
+    const recordEffects = (effects: WorldStateEffects | undefined) => {
+      if (!effects?.setFlags || !(flagId in effects.setFlags)) return
+      hasLocalWriter = true
+      deterministicValues.add(String(effects.setFlags[flagId]))
+    }
+
+    for (const encounter of encounterList) {
+      recordEffects(encounter.onEnter)
+      for (const leave of encounter.onLeave ?? []) recordEffects(leave)
+      for (const transition of encounter.transitions) recordEffects(transition.sets)
+      if (encounter.settableFlags?.includes(flagId)) {
+        hasLocalWriter = true
+        settableEncounters.push(encounter)
+      }
+    }
+
+    // Carried flags never written locally receive their values from an earlier adventure in the chain.
+    if (!hasLocalWriter && decl.carryToNext) continue
+
+    const settableText = settableEncounters
+      .map((enc) =>
+        [
+          enc.sections.gmNotes ?? "",
+          ...(enc.variants ?? []).map((v) => v.gmNotes ?? ""),
+          ...enc.transitions.map((t) => t.condition),
+        ].join("\n")
+      )
+      .join("\n")
+
+    for (const value of decl.values) {
+      if (deterministicValues.has(value)) continue
+      const tokenRe = new RegExp(`(?<![A-Za-z0-9_-])${escapeRegExp(value)}(?![A-Za-z0-9_-])`)
+      if (settableText && tokenRe.test(settableText)) continue
+      findings.push({
+        code: "agency.unusedEnumFlagValue",
+        severity: "warning",
+        sourcePath: adventureFile?.path ?? "adventure.md",
+        sourceId: adventure?.id,
+        sourceType: "adventure",
+        message: `World flag "${flagId}" declares enum value "${value}", but no encounter sets or documents it.`,
+        aiFixable: true,
+      })
+    }
+  }
+
+  // 2. Flag dead:<npc> conditions whose NPC has retreatOnDefeat: true in every preceding encounter.
+  for (const encounter of encounterList) {
+    const deadRefs = new Set<string>()
+    collectDeadNpcRefs(encounter.startWhen, deadRefs)
+    for (const variant of encounter.variants ?? []) collectDeadNpcRefs(variant.when, deadRefs)
+    for (const transition of encounter.transitions) collectDeadNpcRefs(transition.requires, deadRefs)
+    for (const loot of encounter.loot ?? []) collectDeadNpcRefs(loot.when, deadRefs)
+    for (const hotspot of encounter.hotspots ?? []) collectDeadNpcRefs(hotspot.requires, deadRefs)
+    for (const pocket of encounter.pockets ?? []) collectDeadNpcRefs(pocket.requires, deadRefs)
+
+    const encOrder = moduleOrderById.get(encounter.id)
+    for (const npcId of deadRefs) {
+      const earlierRefs = encounterList.flatMap((other) => {
+        if (other.id === encounter.id) return []
+        const otherOrder = moduleOrderById.get(other.id)
+        if (encOrder !== undefined && otherOrder !== undefined && otherOrder >= encOrder) return []
+        return other.npcRefs.filter((ref) => ref.id === npcId)
+      })
+      if (earlierRefs.length > 0 && earlierRefs.every((ref) => ref.retreatOnDefeat === true)) {
+        findings.push({
+          code: "agency.retreatBlocksDeadVariant",
+          severity: "warning",
+          sourcePath: encounter.sourcePath,
+          sourceId: encounter.id,
+          sourceType: "encounter",
+          message: `Condition checks dead "${npcId}", but every earlier encounter featuring "${npcId}" sets retreatOnDefeat: true (making the dead branch unreachable).`,
+          aiFixable: true,
+        })
+      }
+    }
+  }
+
+  // 3. Flag encounters advertising Avoid Fight with default-foe NPCs when `mode` is omitted (which silently defaults to combat).
+  for (const encounter of encounterList) {
+    if (encounter.mode !== undefined) continue
+    const hasDefaultFoe = encounter.npcRefs.some((ref) => !ref.side)
+    if (!hasDefaultFoe) continue
+    if (!AVOID_FIGHT_PROSE.test(encounter.sections.gmNotes ?? "")) continue
+    findings.push({
+      code: "agency.avoidFightCombatMode",
+      severity: "warning",
+      sourcePath: encounter.sourcePath,
+      sourceId: encounter.id,
+      sourceType: "encounter",
+      message: `GM notes advertise an Avoid Fight approach while default-foe NPCs are present, but frontmatter omits "mode". Set mode: "exploration" so combat does not start automatically (or mode: "combat" if combat starts immediately).`,
+      aiFixable: true,
+    })
   }
 }
 

@@ -42,6 +42,9 @@ export const validationFindingCodes = [
   "hazard.invalid",
   "pocket.invalid",
   "traversal.invalid",
+  "agency.unusedEnumFlagValue",
+  "agency.retreatBlocksDeadVariant",
+  "agency.avoidFightCombatMode",
 ] as const
 
 export type ValidationFindingCode = (typeof validationFindingCodes)[number]

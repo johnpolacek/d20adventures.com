@@ -703,23 +703,25 @@ function roundBudget() {
 
   const definition = getLocalWikiAdventureDefinition("realm-of-myr", "welcome-to-kordavos")
   assert.ok(definition)
-  // Authored budgets come and go, so the two scenes checked set theirs here: the wine cellar 2, the halls none.
+  // Authored budgets come and go, so the two non-clock scenes checked set theirs here: library 2, inn none.
   const files = readLocalWikiAdventureSourceFiles(definition).map((file) => {
     const content = file.content.replace(/^roundBudget: \d+\n/m, "")
-    if (file.path.endsWith("/the-wine-cellar.md")) return { ...file, content: content.replace('type: "encounter"\n', 'type: "encounter"\nroundBudget: 2\n') }
-    return file.path.endsWith("/through-the-halls.md") ? { ...file, content } : file
+    if (file.path.endsWith("/the-old-grand-library.md")) return { ...file, content: content.replace('type: "encounter"\n', 'type: "encounter"\nroundBudget: 2\n') }
+    return file.path.endsWith("/the-dragonbone-inn.md") ? { ...file, content } : file
   })
   const artifacts = compileAdventureSourceTree(files, { mode: "publish", contentVersion: definition.contentVersion, allowedAssetHosts: definition.assetHosts })
-  assert.equal(artifacts.encounters["the-wine-cellar"].roundBudget, 2)
-  assert.equal(artifacts.encounters["through-the-halls"].roundBudget, undefined)
+  assert.equal(artifacts.encounters["the-old-grand-library"].roundBudget, 2)
+  assert.equal(artifacts.encounters["the-dragonbone-inn"].roundBudget, undefined)
   const prompt = (encounterId: string, ids: string[]) => {
     const currentTurn = { ...clone(fixture.initialState), id: "turn", encounterId }
     const allTurns = ids.map((id, index) => ({ encounterId: id, story: [], order: index + 1, characters: currentTurn.characters }))
     const session = { adventureInstanceId: "fixture-adventure", currentTurnOrder: ids.length, currentTurn, allTurns }
     return buildWikiEncounterProgressionPrompt(assembleGameplayContextPacket({ artifacts, contentRef: runtime.contentRef, session }))
   }
-  assert.match(prompt("the-wine-cellar", ["the-wine-cellar", "the-wine-cellar"]), /\n\nScene Round: this is round 2 in this scene\. [^\n]+\nScene Pace: round 2, the last of 2 budgeted for this scene\. [^\n]+\n\nYour Task:/)
-  assert.match(prompt("through-the-halls", ["through-the-halls"]), /Scene Pace: round 1 of 4 budgeted/)
+  assert.match(prompt("the-old-grand-library", ["the-old-grand-library", "the-old-grand-library"]), /\n\nScene Round: this is round 2 in this scene\. [^\n]+\nScene Pace: round 2, the last of 2 budgeted for this scene\. [^\n]+\n\nYour Task:/)
+  assert.match(prompt("the-dragonbone-inn", ["the-dragonbone-inn"]), /Scene Pace: round 1 of 4 budgeted/)
+  // Linked Mansion rooms share one 8-round Aelindor's Song clock across room transitions.
+  assert.match(prompt("the-wine-cellar", ["through-the-halls", "the-wine-cellar"]), /Shared Clock \[Aelindor's Song \(mansion-song\)\]: round 2 of 8/)
   // The round count comes with or without a pace, since the notes time things by rounds (runtime-context `roundNote`).
   assert.match(prompt("the-new-dawn", ["final-confrontation", "the-new-dawn"]), /Scene Round: this is round 1 in this scene\./)
   // An ending has nowhere to go, so it has no pace.

@@ -10,6 +10,7 @@ settingId: "realm-of-myr"
 adventureId: "welcome-to-kordavos"
 location: "star-of-faelendar"
 landmark: "kordavos/star-of-faelendar"
+mode: "combat"
 lighting: "sunlight"
 roundBudget: 3
 settableFlags: ["drake.outcome"]
