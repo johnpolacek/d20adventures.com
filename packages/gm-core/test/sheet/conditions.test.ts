@@ -26,6 +26,7 @@ import {
 import { atRoundStart } from "../../src/sheet/death"
 import { applyStakes } from "../../src/sheet/harm"
 import type { Sheet } from "../../src/sheet/sheet"
+import { conditionLabel } from "../../src/utils/condition-label"
 import { isIncapacitated, takesTurn } from "../../src/utils/turn-actors"
 
 // Every expected value below was worked out by hand from the SRD 5.2.1 conditions, not copied from the function's output.
@@ -61,6 +62,12 @@ test("the rules have the SRD's fifteen conditions, and four of them carry Incapa
   for (const id of conditionIds) assert.equal(isIncapacitated({ conditions: [{ id }] }), conditionsOf(thalbern({ id })).includes("incapacitated"), id)
   assert.deepEqual(conditionsOf(thalbern({ id: "paralyzed" })), ["incapacitated", "paralyzed"])
   assert.equal(conditionWords(thalbern({ id: "prone" }, { id: "poisoned" })), "Poisoned, Prone")
+})
+
+test("the screen calls Invisible from the Hide action Hidden, and Invisible from a spell or feature Invisible", () => {
+  assert.equal(conditionLabel({ conditions: [{ id: "invisible" }] }), "Hidden")
+  assert.equal(conditionLabel({ conditions: [{ id: "invisible", spell: "invisibility" }] }), "Invisible")
+  assert.equal(conditionLabel({ conditions: [{ id: "invisible", feature: "ranger-natures-veil" }] }), "Invisible")
 })
 
 test("Poisoned: Disadvantage on attack rolls and ability checks, and not on saves", () => {

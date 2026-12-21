@@ -8,7 +8,7 @@ type Bearer = {
   hitPoints?: number
   healthPercent?: number
   dead?: true
-  conditions?: readonly { id: string; level?: number }[]
+  conditions?: readonly { id: string; level?: number; spell?: string; feature?: string }[]
   turnEffects?: readonly { id: string }[]
   spellEffects?: readonly { spell: string }[]
   concentration?: { spell: string }
@@ -37,6 +37,9 @@ export const spellWord = (id: string) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ")
 
+/** Invisible from the Hide action, by no spell or class feature, reads as Hidden (matches hiddenEntry in ../sheet/conditions). */
+const hidden = (entry: { id: string; spell?: string; feature?: string }) => entry.id === "invisible" && entry.spell === undefined && entry.feature === undefined
+
 /** Internal once-per-turn bookkeeping marks that should not clutter the player's Turn Order banner (matching actions.ts `turnEffectWords`). */
 const INTERNAL_TURN_EFFECTS = new Set(["reacted", "stood", "savage-attacker", "nick", "cleave", "sneak-attack", "colossus-slayer", "horde-breaker"])
 
@@ -46,7 +49,9 @@ const INTERNAL_TURN_EFFECTS = new Set(["reacted", "stood", "savage-attacker", "n
  * on them, "Bless, Mage Armor", and the one they concentrate on: "Concentrating On Bless".
  */
 export function conditionLabel(character: Bearer): string {
-  const words = (character.conditions ?? []).map((entry) => (entry.id === "exhaustion" ? `${conditionWord(entry.id)} ${entry.level ?? 1}` : conditionWord(entry.id)))
+  const words = (character.conditions ?? []).map((entry) =>
+    entry.id === "exhaustion" ? `${conditionWord(entry.id)} ${entry.level ?? 1}` : hidden(entry) ? "Hidden" : conditionWord(entry.id),
+  )
   if (isDown(character) && !isDead(character) && !character.conditions?.some((entry) => entry.id === "unconscious")) words.push("Unconscious")
   for (const effect of character.turnEffects ?? []) {
     if (INTERNAL_TURN_EFFECTS.has(effect.id)) continue
