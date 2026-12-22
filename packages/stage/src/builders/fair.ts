@@ -14,23 +14,23 @@ import { type BuildCtx, defineBuilder, num, size, vec3 } from "./types"
 // across and up the panel, with one added to the number where the wall is a tall blank one. On everything else it is the
 // colour.
 
-type P3 = [number, number, number]
-type P2 = [number, number]
-const add = (a: P3, b: P3, k = 1): P3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
-const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-const mul = (a: P3, k: number): P3 => [a[0] * k, a[1] * k, a[2] * k]
+export type P3 = [number, number, number]
+export type P2 = [number, number]
+export const add = (a: P3, b: P3, k = 1): P3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
+export const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+export const mul = (a: P3, k: number): P3 => [a[0] * k, a[1] * k, a[2] * k]
 const cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 const len = (a: P3) => Math.hypot(a[0], a[1], a[2])
-const unit = (a: P3): P3 => mul(a, 1 / (len(a) || 1))
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-const lerp3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
-const UP: P3 = [0, 1, 0]
+export const unit = (a: P3): P3 => mul(a, 1 / (len(a) || 1))
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+export const lerp3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
+export const UP: P3 = [0, 1, 0]
 const WHITE: P3 = [1, 1, 1]
-const dye = (hex: string, k = 1): P3 => {
+export const dye = (hex: string, k = 1): P3 => {
   const c = new THREE.Color(hex)
   return [c.r * k, c.g * k, c.b * k]
 }
-const grey = (v: number): P3 => [v, v, v]
+export const grey = (v: number): P3 => [v, v, v]
 // A smooth wander, so a pole or a hem is never ruled straight.
 const wave = (x: number, s: number) => Math.sin(x * 1.7 + s) * 0.5 + Math.sin(x * 3.9 + s * 2.3) * 0.3 + Math.sin(x * 8.3 + s * 4.1) * 0.2
 
@@ -94,7 +94,7 @@ class Soup {
 }
 
 // One soup for each material a builder touches, poured out when it is done.
-class Yard {
+export class Yard {
   private soups = new Map<string, Soup>()
   rand: Rand
   constructor(private ctx: BuildCtx, private coarse = false) { this.rand = ctx.rand }
@@ -110,7 +110,7 @@ class Yard {
 
 // A box between two ends, `w` across and `t` deep, its front toward `face`. Its grain runs along it. `hewn` breaks it
 // into lengths that wander a little and takes its corners off.
-function timber(s: Soup, a: P3, b: P3, w: number, t: number, face: P3, colour: P3, r: Rand, { hewn = false, back = false, ends = true, wander = 0.012 } = {}) {
+export function timber(s: Soup, a: P3, b: P3, w: number, t: number, face: P3, colour: P3, r: Rand, { hewn = false, back = false, ends = true, wander = 0.012 } = {}) {
   const L = len(sub(b, a))
   if (L < 1e-4) return
   const along = unit(sub(b, a))
@@ -164,7 +164,7 @@ const block = (s: Soup, x: number, y: number, z: number, w: number, h: number, d
 }
 
 // A round pole through stations, knotted and out of true.
-function pole(s: Soup, a: P3, b: P3, r0: number, r1: number, colour: P3, r: Rand, { sides = 8, crook = 0.03, knots = true, sag = 0 } = {}) {
+export function pole(s: Soup, a: P3, b: P3, r0: number, r1: number, colour: P3, r: Rand, { sides = 8, crook = 0.03, knots = true, sag = 0 } = {}) {
   const L = len(sub(b, a))
   const along = unit(sub(b, a))
   const side = unit(cross(Math.abs(along[1]) > 0.9 ? [1, 0, 0] : UP, along))
@@ -213,7 +213,7 @@ function pole(s: Soup, a: P3, b: P3, r0: number, r1: number, colour: P3, r: Rand
 }
 
 // A body of revolution about the upright, or about `axis`, with `lobes` pressed into it.
-function turned(s: Soup, o: P3, profile: P2[], colour: P3 | ((f: number, a: number) => P3), { sides = 14, axis = UP, lobes = 0, depth = 0, phase = 0, squash = 1 } = {}) {
+export function turned(s: Soup, o: P3, profile: P2[], colour: P3 | ((f: number, a: number) => P3), { sides = 14, axis = UP, lobes = 0, depth = 0, phase = 0, squash = 1 } = {}) {
   if (s.coarse) sides = Math.max(7, Math.round(sides * 0.55))
   const X = unit(cross(Math.abs(axis[1]) > 0.9 ? [0, 0, 1] : UP, axis))
   const Z = cross(axis, X)
@@ -233,7 +233,7 @@ function turned(s: Soup, o: P3, profile: P2[], colour: P3 | ((f: number, a: numb
     (u, v) => tone(v, u)
   )
 }
-const ball = (r: number, h = r, n = 6): P2[] => Array.from({ length: n + 1 }, (_, i) => [Math.sin((i / n) * Math.PI) * r, h - Math.cos((i / n) * Math.PI) * h])
+export const ball = (r: number, h = r, n = 6): P2[] => Array.from({ length: n + 1 }, (_, i) => [Math.sin((i / n) * Math.PI) * r, h - Math.cos((i / n) * Math.PI) * h])
 
 const PUMPKIN = ["#c45604", "#cc6404", "#b34d04", "#c76c06", "#bf5a04", "#cf7a0a", "#bd8f4e", "#5e6126", "#c46a08"]
 function pumpkin(y: Yard, x: number, h: number, zed: number, r: number, rand: Rand, fine = true, colour?: string) {

@@ -66,3 +66,14 @@ Every `fair-*.webp` is made by `scripts/stage-textures-fair.mjs`. The photograph
 | `fair-sky.webp` | Clouds lifted from [`kloofendal_38d_partly_cloudy_puresky`](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky), [`kloofendal_48d_partly_cloudy_puresky`](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) and [`kloppenheim_06_puresky`](https://polyhaven.com/a/kloppenheim_06_puresky), set on a drawn blue sky. North over south, 2048 by 2048 | Greg Zaal and Jarod Guest |
 | `fair-valance.webp`, `fair-curtain.webp` | Hanging cloth settled by the script. `fair-folds.ts` in `packages/stage/src/builders` holds the same folds for the shapes. | D20 Adventures |
 | `fair-canvas.webp`, `fair-crumple.webp`, `fair-wall.webp`, `fair-straw.webp`, `fair-banners.webp` | Drawn by the script | D20 Adventures |
+
+## Mordava's river pier, Opus 5.6
+
+Every `berth-*.webp` is made by `scripts/stage-textures-berth.mjs`, from 2K maps downloaded into a folder it is given.
+
+| File | From | By |
+|---|---|---|
+| `berth-floor.webp`, `berth-floor-normal.webp` | [`forest_ground_04`](https://polyhaven.com/a/forest_ground_04), Poly Haven, CC0 1.0 | Rob Tuytel and Rico Cilliers |
+| `berth-moss.webp`, `berth-moss-normal.webp` | [`moss_wood`](https://polyhaven.com/a/moss_wood), Poly Haven, CC0 1.0 | Rob Tuytel |
+| `berth-spray.webp` | The oak leaves in `public/stage/trees`, darkened. MIT, notice in `LICENSE-ez-tree.txt` there | Daniel Greenheck |
+| `berth-willow.webp`, `berth-pennant.webp`, `berth-pane.webp` | Drawn by the script | D20 Adventures |

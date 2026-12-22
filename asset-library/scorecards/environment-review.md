@@ -2,6 +2,22 @@
 
 Aim for **8/10 in every judged view** and a pass on each critical visual feature. The strongest playable build goes into the game. Record the [comparison and verification](../../.agents/skills/stage-dream-loop/SKILL.md#verify-the-build) separately from the visual target. Keep the last measured scores attached to the version that earned them.
 
+## Mordava’s river pier, Opus 5.6, 22 December 2026
+
+[With the tug](/settings/realm-of-myr/assets?env=mordava-river-pier&view=stage&scene=covert-cargo/the-shipment&look=opus-5.6) and [after it has gone](/settings/realm-of-myr/assets?env=mordava-river-pier-empty&view=stage&scene=covert-cargo/overboard&look=opus-5.6). Press B to compare with Opus 5.5, which the game still plays until John has compared them. The target is the adventure’s own first picture of the shipment.
+
+| Camera | Round 1 | Round 4 | Final | Opus 5.5 | Next fix |
+| --- | ---: | ---: | ---: | ---: | --- |
+| River | 6.3 | 6.4 | 7.0 | 4.5 | The bow is a large plain slab, and the cabin’s reflection is patchy. |
+| Pier | 6.7 | 6.3 | 7.0 | 5.0 | The rail steps near the bow, and the ivied trunk is dark. |
+| Tug | 6.3 | 6.5 | 7.5 | 5.0 | The trim lifts near the bow. |
+| Crate | 5.0 | 6.1 | 6.5 | 5.0 | The light is even where the target has a pool of it, and the chain ends float. |
+| Empty river | | | 7.5 | 5.0 | A bare length of bank shows behind the pier. |
+
+No view reached 8. The final and Opus 5.5 scores come from one blind comparison with the versions shuffled, which the new build won in all five views. Afterwards the hanging moss was darkened, and far trees, rushes and willow limbs were lightened to bring the empty river from 3.0 to 2.47 million triangles with motion. The final scores were taken before that change.
+
+The empty set passed every camera on Balanced and High with motion, 19.7 fps at its slowest. With the tug, Balanced passed throughout. On High, two far glimpses of Poppen in the reeds are under the light bar of 45: 29 in the shipment’s exchange, where Opus 5.5 measures 24, and 37 in the fake’s view of Aelar. The crate scene draws up to 3.1 million triangles against 2.5, as Opus 5.5 does, because a cast of three loads heroes at full detail. Its cabin ran at 11.6 fps. Other High views that fell under 12 fps in the long run passed when repeated on a quieter machine.
+
 ## The Kordavos riverfront, 19 December 2026
 
 [The Eastern Quay](/settings/realm-of-myr/assets?env=kordavos-riverfront&scene=welcome-to-kordavos/the-eastern-quay&view=stage&look=current) and [The Fugitives](/settings/realm-of-myr/assets?env=kordavos-riverfront&scene=welcome-to-kordavos/the-fugitives&view=stage&look=current) play Codex 6. Press B for the original. The Road to Kordavos package uses the same landing in sunlight and keeps the glide from quay to city.

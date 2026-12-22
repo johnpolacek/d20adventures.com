@@ -896,14 +896,18 @@ vec3 clothWind(vec3 p, vec3 n, float t){
 // leaf cards instead of leafy spheres.
 // Opt-in 2-layer wind sway (height-squared rolling gust + distance-attenuated leaf flutter) adapted from
 // patch/forests (Victor Zakharov / Patch, MIT) and blendi/terrarium (Patch, MIT).
-export function foliage(ctx: MaterialContext, bank: TextureBank, name: string, color: string, roughness = 0.9, map?: THREE.Texture, sway = 0, backlight = 0.45) {
+export function foliage(ctx: MaterialContext, bank: TextureBank, name: string, color: string, roughness = 0.9, map?: THREE.Texture, sway = 0, backlight = 0.45, round = false) {
   const m = new THREE.MeshStandardMaterial({ name, color, roughness, metalness: 0, map: map ?? bank.leaves(), alphaTest: map ? 0.4 : 0.5, side: THREE.DoubleSide })
   m.userData.alphaToCoverageOnMsaa = true
   if (map) m.userData.cards = true
   const hasSway = sway > 0
   const key = map ? (hasSway ? "foliagecards-sway" : "foliagecards") : hasSway ? "foliage-sway" : "foliage"
-  return stageMaterial(m, ctx.shared, key, (s) => {
+  return stageMaterial(m, ctx.shared, round ? `${key}-round` : key, (s) => {
     leafLight(s, ctx.shared, backlight)
+    // The normals already follow the crown, so a card seen from behind is lit as the crown is, not turned over.
+    if (round) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal *= faceDirection; nonPerturbedNormal = normal;")
+      // A card turned from the eye would shine like a mirror at that glancing angle. Leaves here have no shine at all.
+      .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor = material.specularColorBlended = vec3(0.0); material.specularF90 = 0.0;")
     if (hasSway) {
       s.uniforms.uTime = ctx.shared.time
       s.uniforms.uWind = ctx.shared.wind

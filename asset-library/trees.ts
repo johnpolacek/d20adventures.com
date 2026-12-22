@@ -58,6 +58,9 @@ export interface TreeSwap {
   cards?: number[]
   // Leaf edges smoothed by the frame's samples, and their pale rim, the photograph's white ground, taken off.
   smooth?: boolean
+  // Leaves with no shine. A card turned from the eye is a mirror to a low sun behind the wood, and a dark crown goes
+  // pale in patches.
+  matt?: boolean
   // How much thicker an old trunk is low down than the model it was grown as, from and to, and how far one leans.
   girth?: [number, number]
   lean?: number
@@ -616,7 +619,7 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
     // edge is spread over the frame's samples.
     const made = new THREE.MeshStandardMaterial({ map: picture(`${species}-leaves.png`, true), alphaTest: shape.alphaTest ?? 0.5, side: THREE.DoubleSide, roughness: 0.85, metalness: 0 })
     for (const tint of [swap.tint?.["*"], swap.tint?.[shape.species]]) if (tint) made.color.multiply(new THREE.Color(tint))
-    if (swap.smooth) smoothLeaves(made, stage.shared, LEAF_MEAN[species] ?? LEAF_MEAN.oak)
+    if (swap.smooth) smoothLeaves(made, stage.shared, LEAF_MEAN[species] ?? LEAF_MEAN.oak, swap.matt)
     else stageMaterial(made, stage.shared, "tree-leaves", (s) => leafLight(s, stage.shared, 0.4))
     materials.set(key, made)
     return made
@@ -893,11 +896,12 @@ function dressBark(material: THREE.MeshStandardMaterial, swap: TreeSwap, moon: T
 
 // Leaves smoothed at the edge: the cut is spread over the frame's samples when MSAA is active, and the photograph's
 // pale rim, where the leaf met its white ground, is taken back to the leaf's own colour.
-function smoothLeaves(material: THREE.MeshStandardMaterial, shared: Stage["shared"], mean: [number, number, number]) {
+function smoothLeaves(material: THREE.MeshStandardMaterial, shared: Stage["shared"], mean: [number, number, number], matt = false) {
   material.userData.alphaToCoverageOnMsaa = true
   const leaf = { value: new THREE.Color().setRGB(mean[0] / 255, mean[1] / 255, mean[2] / 255, THREE.SRGBColorSpace) }
-  stageMaterial(material, shared, "lab-leaves-smooth", (shader) => {
-    leafLight(shader, shared, 0.4)
+  stageMaterial(material, shared, matt ? "lab-leaves-matt" : "lab-leaves-smooth", (shader) => {
+    leafLight(shader, shared, matt ? 0.1 : 0.4)
+    if (matt) shader.fragmentShader = shader.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor = material.specularColorBlended = vec3(0.0); material.specularF90 = 0.0;")
     shader.uniforms.uLeafMean = leaf
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uLeafMean;").replace(
       "#include <map_fragment>",

@@ -373,6 +373,10 @@ export async function playedSet(setSpec: unknown, look: Look) {
     if (look.harvestFair.gates) await (await import("./alternatives/gates-fair")).dressGates(set)
     else (await import("./alternatives/harvest-fair")).dressFair(set)
   }
+  if (look.willowBerth) {
+    set.materials = { ...set.materials, ...structuredClone(look.willowBerth) }
+    ;(await import("./alternatives/willow-berth")).dressBerth(set)
+  }
   // Only dress the square in its own encounters. The Gates join its distant
   // rows without the close-up fittings. Replace whole masonry specs so the
   // image materials inherit no block or mortar fields.

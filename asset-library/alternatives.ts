@@ -67,6 +67,12 @@ const forest: Choice = {
 }
 
 export function alternativeFor(set: string): Choice | undefined {
+  if (set === "realm-of-myr/mordava-river-pier" || set === "realm-of-myr/mordava-river-pier-empty")
+    return {
+      id: "opus-5.6", label: "Opus 5.6", currentLabel: "Opus 5.5", latest: true,
+      description: set.endsWith("empty") ? "The river pier after the tug has gone" : "The hidden pier and House Blackthorn’s tug before dawn",
+      load: async () => ({ look: (await import("./alternatives/willow-berth")).BERTH_LOOKS[set] }),
+    }
   if (set === "realm-of-myr/kordavos-riverfront")
     return {
       id: "original", label: "Original", currentLabel: "Codex 6", previousId: "codex-6",

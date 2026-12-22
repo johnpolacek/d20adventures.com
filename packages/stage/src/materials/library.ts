@@ -126,7 +126,7 @@ export function createMaterialLibrary(specs: Record<string, MaterialSpec>, share
         m = burlap(ctx, bank, name, s.color, s.roughness, s)
         break
       case "foliage":
-        m = foliage(ctx, bank, name, s.color, s.roughness, s.map ? painted.get(s.map) : undefined, s.sway, s.backlight)
+        m = foliage(ctx, bank, name, s.color, s.roughness, s.map ? painted.get(s.map) : undefined, s.sway, s.backlight, s.round)
         if (s.shadow === false) m.userData.noShadow = true
         break
       case "decal":
