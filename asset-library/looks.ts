@@ -9,7 +9,7 @@
 import { interiorLighting, type RoomLights } from "@d20/stage/interior-lighting"
 import type { CrowdFigures } from "@d20/stage/figures/crowd-figures"
 import type { MaterialSpec, SetSpecInput } from "@d20/stage/spec/set"
-import type { FairFinish } from "./alternatives/harvest-fair-surfaces"
+import { type FairFinish, fairLooks } from "./alternatives/harvest-fair-look"
 import { finishes } from "./alternatives/mansion"
 import { harvestSquare } from "./alternatives/harvest-square"
 import inn from "./alternatives/dragonbone-inn-codex.json"
@@ -481,146 +481,10 @@ function grandSquare(ending: "dawn" | "funeral"): Look {
   }
 }
 
-export const LOOKS: Record<string, Look> = {
-  "realm-of-myr/kordavos-square-dawn": grandSquare("dawn"),
-  "realm-of-myr/kordavos-square-funeral": grandSquare("funeral"),
-  "realm-of-myr/catacombs-powder": undercity("powder", "-7,-24,7,26", "12,16,7,58", "0,0,1.1"),
-  "realm-of-myr/catacombs-labyrinth": undercity("labyrinth", "-10,-24,10,22", "-12,15,5,64", "0,0,1.2"),
-  "realm-of-myr/catacombs-sealed-door": undercity("seal", "-10,-24,10,22", "-38,13,4,52", "-4.4,-20.3,1.3"),
-  "realm-of-myr/catacombs-hall": undercity("hall", "-10,-24,10,25", "6,17,14,62", "0,0,1.2"),
-  "realm-of-myr/forgotten-temple": undercity("temple", "-9,-30,9,5", "8,21,14,64", "0,-15,2"),
-  "realm-of-myr/blackthorn-ballroom": mansion("ballroom", "-10,-26,13,8", -9, "6,14,15,55"),
-  "realm-of-myr/blackthorn-ballroom-drake": mansion("ballroom-drake", "-10,-26,13,8", -9, "6,14,15,55"),
-  "realm-of-myr/blackthorn-stair-hall": mansion("stair-hall", "-6,-18,6,1", -9, "5,19,8,60"),
-  "realm-of-myr/blackthorn-corridor": mansion("corridor", "-2,-30,2,1", -15, "2,8,11,54"),
-  "realm-of-myr/blackthorn-study": mansion("study", "-5,-9,5,1", -4, "12,14,4.8,63"),
-  "realm-of-myr/blackthorn-wine-cellar": mansion("wine-cellar", "-4,-22,4,3", -11, "4,13,10,60"),
-  "realm-of-myr/black-market-auction": auctionHall,
-  "realm-of-myr/black-market-auction-relic": auctionHall,
-  "realm-of-myr/black-market-auction-sold": auctionHall,
-  "realm-of-myr/silver-serpent-tavern": {
-    play: true,
-    buildId: "codex-6",
-    silverSerpent: true,
-    params: {
-      paint: "0",
-      isowhole: "1",
-      isohaze: "1",
-      isolight: "1.56",
-      isofill: "0",
-      figenv: "1.5",
-      figrim: "bcdfff,0.38",
-      bloom: "off",
-      dof: "off",
-    },
-    atmosphere: {
-      // The arch faces the water. Keep the sun low enough to rake the boards.
-      sun: { direction: [-0.13, 0.4, -0.92], color: "#d1ecff", intensity: 0.96 },
-      hemisphere: { sky: "#b6d6ff", ground: "#806653", intensity: 1.86 },
-      fog: { color: "#70abd3", density: 0.009, start: 7 },
-    },
-    roomLights: [
-      interiorLighting({
-        fixtures: [
-          { kind: "overhead", at: [-1, 3.75, 0.2], target: [-3.4, 0.76, 1.25], color: "#ffc47e", intensity: 41, distance: 8 },
-          { kind: "overhead", at: [-0.5, 2.98, -6.6], target: [0.6, 0.76, -5.8], color: "#ffbf73", intensity: 19, distance: 6 },
-          { kind: "wall", at: [-2.66, 2.73, -3.59], target: [-4.55, 1.72, -2.58], color: "#ffc477", intensity: 21, distance: 5 },
-        ],
-        lights: [
-          { at: [-0.4, 3.9, -10.8], color: "#c0e6ff", intensity: 26, distance: 11, decay: 1.6 },
-          { at: [3.05, 2.45, -3.24], color: "#ffcb8e", intensity: 14, distance: 7, decay: 1.6 },
-          { at: [2.01, 2.61, 0.22], color: "#ffbc70", intensity: 3.2, distance: 6, decay: 1.55 },
-          { at: [0.6, 0.97, -2.33], color: "#ffaf48", intensity: 0.93, distance: 1.4, decay: 2 },
-        ],
-        bounce: 1.06,
-      }),
-    ],
-    surfaces: {
-      oak: { ...varnish, map: "/stage/textures/wood-hewn.jpg", tint: "#dfaa78", size: [0.45, 0.81], relief: 0.021, wear: 2, nails: 1, roughness: 0.49 },
-      oakDark: { ...varnish, map: "/stage/textures/wood-hewn.jpg", tint: "#b58c6b", size: [0.43, 0.86], wear: 1.6 },
-      timber: { map: "/stage/textures/wood-hewn.jpg", tint: "#c3a17e", relief: 0.1, size: [0.48, 1.05], wear: 2.2 },
-      ceiling: { map: "/stage/textures/wood-hewn.jpg", size: [0.5, 0.86], tint: "#74614d", wear: 2 },
-      floor: { map: "/stage/textures/wood-hewn.jpg", size: [0.54, 0.86], tint: "#bfad9d", roughness: 0.62, relief: 0.012, grime: 1.3, variance: 0.41, nails: 1, wear: 2.4 },
-      panel: { ...varnish, map: "/stage/textures/wood-hewn.jpg", tint: "#bc936e", size: [0.52, 0.89], wear: 2 },
-      iron: { color: "#504c49", roughness: 0.42 },
-      brass: { color: "#e4ac61", roughness: 0.32 },
-      pewter: { color: "#b0a99e", roughness: 0.31 },
-      amberSerpent: { glow: 0.28, tint: "#b48963", roughness: 0.93 },
-      bottleGreen: { clearcoat: 0.75, clearcoatRoughness: 0.15 },
-      bottleBrown: { clearcoat: 0.75, clearcoatRoughness: 0.15 },
-      pottery: { color: "#705344", clearcoat: 0.38, clearcoatRoughness: 0.22 },
-      silver: { color: "#a4adbd", roughness: 0.36, metalness: 0.78 },
-      lamp: { emissive: "#ffad4c", emissiveIntensity: 2.5 },
-      candleFlame: { emissive: "#ffae53", emissiveIntensity: 3.4 },
-      smoke: { color: "#b1cbda", opacity: 0.05 },
-    },
-    open: "arrival",
-    shots: {
-      arrival: { iso: "-0.98,-0.65,17.604,60", isoat: "-0.3,-13,1.9" },
-      counter: { iso: "-47.12,0.75,7.643,56", isoat: "5.2,-4.6,1.6" },
-      chart: { iso: "68.46,-4.55,8.196,58", isoat: "-6,-4.6,2.4" },
-    },
-  },
-  "realm-of-myr/old-grand-library": {
-    buildId: "codex-6.1",
-    libraryFittings: true,
-    grandHall: true,
-    rim: { "1749159962941": 0.14, "milos-radan": 0.55 },
-    play: true,
-    params: {
-      paint: "0",
-      isowhole: "1",
-      // The candle crowns carry their own glow, keeping the full-screen blur off both tiers.
-      bloom: "off",
-      dof: "off",
-      isolight: "1.73,0.18",
-      isofill: "0.34",
-      isosky: "c2d8ff",
-      isohaze: "0.18",
-      figenv: "0.52",
-      figrim: "d4e8ff,0.28",
-    },
-    roomLights: [
-      [
-        // Sun under the dome, cool light from the high windows, candles at the reading desks and chandeliers down the nave.
-        { at: [0, 7, 0.4], color: "#ffe4bd", intensity: 79, distance: 16, decay: 1.6 },
-        { at: [7, 7, 4], color: "#aecfff", intensity: 47, distance: 15, decay: 1.6 },
-        { at: [-7, 7, -3], color: "#bcdcff", intensity: 46, distance: 15, decay: 1.6 },
-        { at: [-1.65, 1.65, 5.1], color: "#ffc07d", intensity: 9, distance: 5, decay: 1.6 },
-        { at: [0, 4, -8], color: "#ffbd7c", intensity: 32, distance: 10, decay: 1.6 },
-        { at: [0, 7, 9], color: "#ffc078", intensity: 32, distance: 12, decay: 1.6 },
-        { at: [0, 7, 19], color: "#ffce94", intensity: 65, distance: 16, decay: 1.6 },
-        { at: [0, 7, 31], color: "#ffd494", intensity: 65, distance: 16, decay: 1.6 },
-      ],
-      [
-        // The archivist stands in cold window light beyond the closed door.
-        { at: [-2.3, 1.9, -17.4], color: "#ffb870", intensity: 8, distance: 6 },
-        { at: [-0.6, 1.2, -15.4], color: "#ffbc78", intensity: 6, distance: 5 },
-        { at: [2.35, 1.5, -15.6], color: "#8ab4ff", intensity: 4.5, distance: 4.5 },
-        { at: [0.2, 3.8, -14.6], color: "#c8c4bc", intensity: 4, distance: 7 },
-        { at: [0.8, 2.4, -15.8], color: "#acccff", intensity: 8, distance: 4.5, decay: 1.6 },
-      ],
-    ],
-    materials: {
-      shaft: { opacity: 0.009 },
-      shaftDome: { opacity: 0.018 },
-      stoneTrim: { scale: 1.45, relief: 0.16, mossAmount: 0.04, lichenAmount: 0.01 },
-      oak: { tint: "#806c59", size: [0.61, 0.94], plank: [0.31, 5.5], variance: 0.08, relief: 0.032, wear: 0.12, roughness: 0.69 },
-      oakDark: { tint: "#695544", relief: 0.035, wear: 0.15, size: [0.66, 1.1] },
-      floor: { a: "#44392e", b: "#5c5247", c: "#483e32", joint: 0.014, relief: 0.026, roughness: 0.79, grime: 1.2, dust: 0.34, variance: 0.65, block: [1.05, 0.68] },
-      stone: { a: "#484448", b: "#5c5754", c: "#514945", mortar: "#383235", joint: 0.012, relief: 0.01 },
-      soffit: { tint: "#685349", relief: 0.34 },
-      leather: { color: "#10282a", roughness: 0.36 },
-      doorRed: { tint: "#bb7570", roughness: 0.84 },
-      paper: { color: "#d4ba8a" },
-      saint: { glow: 1.85 },
-    },
-    shots: {
-      wide: { iso: "9,10,26,65", isoat: "0,1,4" },
-      wayfinder: { iso: "7,5,6.02,66", isoat: "2.24,3.59,0.8" },
-      staircase: { iso: "-28,12,12,61", isoat: "9.5,-7,3.8" },
-    },
-  },
+// The Gates as Fable 5.2 built them, and the festival square and its clan conflict as Codex 6 did. They play no more, but
+// the builds that do stand their people, doors, joins and cameras by these (alternatives/harvest-fair-look.ts), and the
+// library keeps them to compare (looks-earlier.ts).
+export const GATE_AND_SQUARE: Record<string, Look> = {
   "realm-of-myr/kordavos-south-gate": {
     play: true,
     // A cool fill sets the shadows against the low sun, the brazier and the post lantern throw a pool of their own
@@ -824,6 +688,150 @@ export const LOOKS: Record<string, Look> = {
       play: { iso: "195,32,22,44", isoat: "1.2,17,1" },
     },
   },
+}
+
+export const LOOKS: Record<string, Look> = {
+  "realm-of-myr/kordavos-square-dawn": grandSquare("dawn"),
+  "realm-of-myr/kordavos-square-funeral": grandSquare("funeral"),
+  "realm-of-myr/catacombs-powder": undercity("powder", "-7,-24,7,26", "12,16,7,58", "0,0,1.1"),
+  "realm-of-myr/catacombs-labyrinth": undercity("labyrinth", "-10,-24,10,22", "-12,15,5,64", "0,0,1.2"),
+  "realm-of-myr/catacombs-sealed-door": undercity("seal", "-10,-24,10,22", "-38,13,4,52", "-4.4,-20.3,1.3"),
+  "realm-of-myr/catacombs-hall": undercity("hall", "-10,-24,10,25", "6,17,14,62", "0,0,1.2"),
+  "realm-of-myr/forgotten-temple": undercity("temple", "-9,-30,9,5", "8,21,14,64", "0,-15,2"),
+  "realm-of-myr/blackthorn-ballroom": mansion("ballroom", "-10,-26,13,8", -9, "6,14,15,55"),
+  "realm-of-myr/blackthorn-ballroom-drake": mansion("ballroom-drake", "-10,-26,13,8", -9, "6,14,15,55"),
+  "realm-of-myr/blackthorn-stair-hall": mansion("stair-hall", "-6,-18,6,1", -9, "5,19,8,60"),
+  "realm-of-myr/blackthorn-corridor": mansion("corridor", "-2,-30,2,1", -15, "2,8,11,54"),
+  "realm-of-myr/blackthorn-study": mansion("study", "-5,-9,5,1", -4, "12,14,4.8,63"),
+  "realm-of-myr/blackthorn-wine-cellar": mansion("wine-cellar", "-4,-22,4,3", -11, "4,13,10,60"),
+  "realm-of-myr/black-market-auction": auctionHall,
+  "realm-of-myr/black-market-auction-relic": auctionHall,
+  "realm-of-myr/black-market-auction-sold": auctionHall,
+  "realm-of-myr/silver-serpent-tavern": {
+    play: true,
+    buildId: "codex-6",
+    silverSerpent: true,
+    params: {
+      paint: "0",
+      isowhole: "1",
+      isohaze: "1",
+      isolight: "1.56",
+      isofill: "0",
+      figenv: "1.5",
+      figrim: "bcdfff,0.38",
+      bloom: "off",
+      dof: "off",
+    },
+    atmosphere: {
+      // The arch faces the water. Keep the sun low enough to rake the boards.
+      sun: { direction: [-0.13, 0.4, -0.92], color: "#d1ecff", intensity: 0.96 },
+      hemisphere: { sky: "#b6d6ff", ground: "#806653", intensity: 1.86 },
+      fog: { color: "#70abd3", density: 0.009, start: 7 },
+    },
+    roomLights: [
+      interiorLighting({
+        fixtures: [
+          { kind: "overhead", at: [-1, 3.75, 0.2], target: [-3.4, 0.76, 1.25], color: "#ffc47e", intensity: 41, distance: 8 },
+          { kind: "overhead", at: [-0.5, 2.98, -6.6], target: [0.6, 0.76, -5.8], color: "#ffbf73", intensity: 19, distance: 6 },
+          { kind: "wall", at: [-2.66, 2.73, -3.59], target: [-4.55, 1.72, -2.58], color: "#ffc477", intensity: 21, distance: 5 },
+        ],
+        lights: [
+          { at: [-0.4, 3.9, -10.8], color: "#c0e6ff", intensity: 26, distance: 11, decay: 1.6 },
+          { at: [3.05, 2.45, -3.24], color: "#ffcb8e", intensity: 14, distance: 7, decay: 1.6 },
+          { at: [2.01, 2.61, 0.22], color: "#ffbc70", intensity: 3.2, distance: 6, decay: 1.55 },
+          { at: [0.6, 0.97, -2.33], color: "#ffaf48", intensity: 0.93, distance: 1.4, decay: 2 },
+        ],
+        bounce: 1.06,
+      }),
+    ],
+    surfaces: {
+      oak: { ...varnish, map: "/stage/textures/wood-hewn.jpg", tint: "#dfaa78", size: [0.45, 0.81], relief: 0.021, wear: 2, nails: 1, roughness: 0.49 },
+      oakDark: { ...varnish, map: "/stage/textures/wood-hewn.jpg", tint: "#b58c6b", size: [0.43, 0.86], wear: 1.6 },
+      timber: { map: "/stage/textures/wood-hewn.jpg", tint: "#c3a17e", relief: 0.1, size: [0.48, 1.05], wear: 2.2 },
+      ceiling: { map: "/stage/textures/wood-hewn.jpg", size: [0.5, 0.86], tint: "#74614d", wear: 2 },
+      floor: { map: "/stage/textures/wood-hewn.jpg", size: [0.54, 0.86], tint: "#bfad9d", roughness: 0.62, relief: 0.012, grime: 1.3, variance: 0.41, nails: 1, wear: 2.4 },
+      panel: { ...varnish, map: "/stage/textures/wood-hewn.jpg", tint: "#bc936e", size: [0.52, 0.89], wear: 2 },
+      iron: { color: "#504c49", roughness: 0.42 },
+      brass: { color: "#e4ac61", roughness: 0.32 },
+      pewter: { color: "#b0a99e", roughness: 0.31 },
+      amberSerpent: { glow: 0.28, tint: "#b48963", roughness: 0.93 },
+      bottleGreen: { clearcoat: 0.75, clearcoatRoughness: 0.15 },
+      bottleBrown: { clearcoat: 0.75, clearcoatRoughness: 0.15 },
+      pottery: { color: "#705344", clearcoat: 0.38, clearcoatRoughness: 0.22 },
+      silver: { color: "#a4adbd", roughness: 0.36, metalness: 0.78 },
+      lamp: { emissive: "#ffad4c", emissiveIntensity: 2.5 },
+      candleFlame: { emissive: "#ffae53", emissiveIntensity: 3.4 },
+      smoke: { color: "#b1cbda", opacity: 0.05 },
+    },
+    open: "arrival",
+    shots: {
+      arrival: { iso: "-0.98,-0.65,17.604,60", isoat: "-0.3,-13,1.9" },
+      counter: { iso: "-47.12,0.75,7.643,56", isoat: "5.2,-4.6,1.6" },
+      chart: { iso: "68.46,-4.55,8.196,58", isoat: "-6,-4.6,2.4" },
+    },
+  },
+  "realm-of-myr/old-grand-library": {
+    buildId: "codex-6.1",
+    libraryFittings: true,
+    grandHall: true,
+    rim: { "1749159962941": 0.14, "milos-radan": 0.55 },
+    play: true,
+    params: {
+      paint: "0",
+      isowhole: "1",
+      // The candle crowns carry their own glow, keeping the full-screen blur off both tiers.
+      bloom: "off",
+      dof: "off",
+      isolight: "1.73,0.18",
+      isofill: "0.34",
+      isosky: "c2d8ff",
+      isohaze: "0.18",
+      figenv: "0.52",
+      figrim: "d4e8ff,0.28",
+    },
+    roomLights: [
+      [
+        // Sun under the dome, cool light from the high windows, candles at the reading desks and chandeliers down the nave.
+        { at: [0, 7, 0.4], color: "#ffe4bd", intensity: 79, distance: 16, decay: 1.6 },
+        { at: [7, 7, 4], color: "#aecfff", intensity: 47, distance: 15, decay: 1.6 },
+        { at: [-7, 7, -3], color: "#bcdcff", intensity: 46, distance: 15, decay: 1.6 },
+        { at: [-1.65, 1.65, 5.1], color: "#ffc07d", intensity: 9, distance: 5, decay: 1.6 },
+        { at: [0, 4, -8], color: "#ffbd7c", intensity: 32, distance: 10, decay: 1.6 },
+        { at: [0, 7, 9], color: "#ffc078", intensity: 32, distance: 12, decay: 1.6 },
+        { at: [0, 7, 19], color: "#ffce94", intensity: 65, distance: 16, decay: 1.6 },
+        { at: [0, 7, 31], color: "#ffd494", intensity: 65, distance: 16, decay: 1.6 },
+      ],
+      [
+        // The archivist stands in cold window light beyond the closed door.
+        { at: [-2.3, 1.9, -17.4], color: "#ffb870", intensity: 8, distance: 6 },
+        { at: [-0.6, 1.2, -15.4], color: "#ffbc78", intensity: 6, distance: 5 },
+        { at: [2.35, 1.5, -15.6], color: "#8ab4ff", intensity: 4.5, distance: 4.5 },
+        { at: [0.2, 3.8, -14.6], color: "#c8c4bc", intensity: 4, distance: 7 },
+        { at: [0.8, 2.4, -15.8], color: "#acccff", intensity: 8, distance: 4.5, decay: 1.6 },
+      ],
+    ],
+    materials: {
+      shaft: { opacity: 0.009 },
+      shaftDome: { opacity: 0.018 },
+      stoneTrim: { scale: 1.45, relief: 0.16, mossAmount: 0.04, lichenAmount: 0.01 },
+      oak: { tint: "#806c59", size: [0.61, 0.94], plank: [0.31, 5.5], variance: 0.08, relief: 0.032, wear: 0.12, roughness: 0.69 },
+      oakDark: { tint: "#695544", relief: 0.035, wear: 0.15, size: [0.66, 1.1] },
+      floor: { a: "#44392e", b: "#5c5247", c: "#483e32", joint: 0.014, relief: 0.026, roughness: 0.79, grime: 1.2, dust: 0.34, variance: 0.65, block: [1.05, 0.68] },
+      stone: { a: "#484448", b: "#5c5754", c: "#514945", mortar: "#383235", joint: 0.012, relief: 0.01 },
+      soffit: { tint: "#685349", relief: 0.34 },
+      leather: { color: "#10282a", roughness: 0.36 },
+      doorRed: { tint: "#bb7570", roughness: 0.84 },
+      paper: { color: "#d4ba8a" },
+      saint: { glow: 1.85 },
+    },
+    shots: {
+      wide: { iso: "9,10,26,65", isoat: "0,1,4" },
+      wayfinder: { iso: "7,5,6.02,66", isoat: "2.24,3.59,0.8" },
+      staircase: { iso: "-28,12,12,61", isoat: "9.5,-7,3.8" },
+    },
+  },
+  // The Gates of Kordavos, the festival square inside them and the clan conflict there, as Opus 5.6 builds them.
+  ...fairLooks(GATE_AND_SQUARE),
   // The three places of The Midnight Summons: a wood at night, twice, and the ranger's home the morning after. A night
   // set carries a light on its camera, which flattens a wide view, so most of it is put out (isofill) and the light
   // is the moon's alone: the set's own, and a second cool light from above that throws the trees' shadows. No lamps

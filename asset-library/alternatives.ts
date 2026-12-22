@@ -1,5 +1,5 @@
 // Separate builds load on request. Both sides share the encounter's id, marks, cameras and shots.
-import { LOOKS, previewLook, type Look } from "./looks"
+import { GATE_AND_SQUARE, LOOKS, previewLook, type Look } from "./looks"
 
 // Lab bakes stay local. Keep the played cottage and all its camera and lighting settings.
 export function treeTrials(set: string) {
@@ -75,12 +75,15 @@ export function alternativeFor(set: string): Choice | undefined {
     }
   if (set === "realm-of-myr/kordavos-harvest-square" || set === "realm-of-myr/kordavos-harvest-square-conflict")
     return {
-      id: "original",
-      label: "Original",
-      currentLabel: "Codex 6",
-      previousId: "codex-6",
+      id: "codex-6", label: "Codex 6", currentLabel: "Opus 5.6", previousId: "opus-5.6",
       description: "Harvest Square in the afternoon",
-      load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_SQUARES[set] }),
+      load: async () => ({ look: GATE_AND_SQUARE[set] }),
+    }
+  if (set === "realm-of-myr/kordavos-south-gate")
+    return {
+      id: "fable", label: "Fable 5.2", currentLabel: "Opus 5.6", previousId: "opus-5.6",
+      description: "The Gates of Kordavos in the afternoon",
+      load: async () => ({ look: { ...GATE_AND_SQUARE[set], buildId: "fable" } }),
     }
   if (LOOKS[set]?.auctionHall)
     return {
@@ -227,21 +230,13 @@ export function alternativeFor(set: string): Choice | undefined {
   if (set === "realm-of-myr/dragonbone-inn-morning") return { ...dusk, label: "Astra 6.3 · dusk", latest: false } // another time of day, so morning opens on its own
 }
 
-// Opus 5.6's build of the square, of the clan conflict in it, and of the Gates it stands behind: one place, so they change
-// together.
-const opus = (description: string, currentLabel: string, look: () => Promise<Look>): Choice => ({
-  id: "opus-5.6", label: "Opus 5.6", currentLabel, previousId: "codex-6", description, load: async () => ({ look: await look() }),
-})
-const FAIR: Record<string, Choice> = {
-  "realm-of-myr/kordavos-harvest-square": opus("Harvest Square in the afternoon", "Codex 6", async () => (await import("./alternatives/harvest-fair")).HARVEST_FAIR),
-  "realm-of-myr/kordavos-harvest-square-conflict": opus("Harvest Square in the afternoon", "Codex 6", async () => (await import("./alternatives/harvest-fair")).HARVEST_FAIR_CONFLICT),
-  "realm-of-myr/kordavos-south-gate": opus("The Gates of Kordavos in the afternoon", "Fable 5.2", async () => (await import("./alternatives/gates-fair")).GATES_FAIR),
-}
-
-// Every separate build of a place, its usual alternative first. Most places have one or none.
+// Every separate build of a place, its usual alternative first. Most places have one or none. The square and its clan
+// conflict keep the one before Codex 6's too.
 export function alternativesFor(set: string): Choice[] {
   const first = alternativeFor(set)
-  return [...(first ? [first] : []), ...(FAIR[set] ? [FAIR[set]] : [])]
+  if (!first) return []
+  if (first.id !== "codex-6" || !GATE_AND_SQUARE[set]) return [first]
+  return [first, { ...first, id: "original", label: "Original", load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_SQUARES[set] }) }]
 }
 
 // A set can have two previews before either one enters play.

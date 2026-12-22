@@ -14,7 +14,7 @@ import type { Flags, Stage, TierName } from "@d20/stage"
 import { served } from "@d20/stage/served"
 import { FIGURES, SETS } from "@d20/stage/sets"
 import { iso, isoLamps } from "./iso"
-import { LOOKS, type Look } from "./looks"
+import { GATE_AND_SQUARE, LOOKS, type Look } from "./looks"
 import { figureFolder } from "@d20/stage/figures/ref"
 import type { Plays } from "./shipped"
 import { prepareStoryProps, showOffering, standStoryProps } from "./kordavos-props"
@@ -183,7 +183,8 @@ export async function joinLook(set: LookSet, look: Look | undefined, sets: Recor
   if (look?.people) set.crowd?.groups?.push(...(look.people as unknown as People[]))
   for (const [i, j] of (look?.join ?? []).entries()) {
     const other = structuredClone(await sets[j.set]()) as LookSet
-    const own = LOOKS[j.set]
+    // The gate and the square stand in each other by the layout every build of them shares. Its own dressing comes after.
+    const own = GATE_AND_SQUARE[j.set] ?? LOOKS[j.set]
     if (own?.play) {
       for (const [name, change] of Object.entries(own.materials ?? {})) if (other.materials?.[name]) Object.assign(other.materials[name], change)
       editLook(other, own)

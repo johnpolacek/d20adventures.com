@@ -31,7 +31,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 1. The Gates of Kordavos
 
-- [x] Played look for `kordavos-south-gate`
+- [x] Played look for `kordavos-south-gate` ([Opus 5.6](../asset-library/scorecards/gates-fair-opus-5.6.md))
 - [x] Figure: Garlan Ironfist `garlan`
 - [x] Figure: Oskar Venn `oskar` (variant of `merchant`)
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-gates-of-kordavos&look=play`
@@ -43,7 +43,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 3. The Harvest Festival
 
-- [x] Played look for `kordavos-harvest-square` ([Codex 6, 5.0 to 6.1](../asset-library/scorecards/harvest-square-pass.md))
+- [x] Played look for `kordavos-harvest-square` ([Opus 5.6, 6.1 to 6.6](../asset-library/scorecards/harvest-fair-opus-5.6.md))
 - [ ] Figure: Karim `karim-the-jewel-merchant`
 - [ ] Figure: Madam Zephyra `madam-zephyra`
 - [ ] Figure: Finnian `finnian-the-fire-eater`
@@ -53,7 +53,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 4. Clan Conflict
 
-- [x] Played look for `kordavos-harvest-square-conflict` ([Codex 6, 4.9 to 5.8](../asset-library/scorecards/harvest-square-pass.md))
+- [x] Played look for `kordavos-harvest-square-conflict` ([Opus 5.6](../asset-library/scorecards/gates-fair-opus-5.6.md))
 - [ ] Figure: Barok Redbeard `barok-redbeard`
 - [ ] Figure: Larya Halloway `larya-halloway`
 - [ ] Figure: Barok's man `barok-bruiser`

@@ -5,7 +5,7 @@
 // To keep one: before changing a played look, copy its entry here under the day it stood until, with what the round
 // changed.
 
-import { LOOKS, ORIGINAL_SQUARE_DRESS, type Look } from "./looks"
+import { GATE_AND_SQUARE, LOOKS, ORIGINAL_SQUARE_DRESS, type Look } from "./looks"
 
 export interface EarlierLook {
   // The last day it was played.
@@ -301,11 +301,11 @@ const NOTES_NOV_29: Record<string, string> = {
 const SQUARE = "realm-of-myr/kordavos-harvest-square"
 const CONFLICT = "realm-of-myr/kordavos-harvest-square-conflict"
 export const ORIGINAL_SQUARES: Record<string, Look> = {
-  [SQUARE]: { ...LOOKS[SQUARE], ...ORIGINAL_SQUARE_DRESS, crowdFigures: undefined, harvestSquare: undefined, buildId: "original" },
-  [CONFLICT]: { ...LOOKS[CONFLICT], ...ORIGINAL_SQUARE_DRESS, harvestSquare: undefined, buildId: "original" },
+  [SQUARE]: { ...GATE_AND_SQUARE[SQUARE], ...ORIGINAL_SQUARE_DRESS, crowdFigures: undefined, harvestSquare: undefined, buildId: "original" },
+  [CONFLICT]: { ...GATE_AND_SQUARE[CONFLICT], ...ORIGINAL_SQUARE_DRESS, harvestSquare: undefined, buildId: "original" },
 }
 // The square's views until the gate stood at its back: it opened from the cobbles behind the party.
-const SQUARE_SHOTS = { arrival: LOOKS[SQUARE].shots.square, wide: { iso: "-20,30,95,38", isoat: "0,-2,4" }, play: LOOKS[SQUARE].shots.play }
+const SQUARE_SHOTS = { arrival: GATE_AND_SQUARE[SQUARE].shots.square, wide: { iso: "-20,30,95,38", isoat: "0,-2,4" }, play: GATE_AND_SQUARE[SQUARE].shots.play }
 const BEFORE_DEC_08: Record<string, Look> = {
   [SQUARE]: {
     play: true,
@@ -322,7 +322,7 @@ const BEFORE_DEC_08: Record<string, Look> = {
     },
     materials: { ground: { stones: 0.2, relief: 0.03, grime: 0.8, variance: 0.45 } },
     atmosphere: { sun: { direction: [-0.8, 0.55, 0.32] }, fog: { density: 0.0012 } },
-    open: LOOKS[SQUARE].open,
+    open: GATE_AND_SQUARE[SQUARE].open,
     shots: SQUARE_SHOTS,
   },
 }
@@ -335,11 +335,11 @@ const NOTES_DEC_08: Record<string, string> = {
 const GATES = "realm-of-myr/kordavos-south-gate"
 const BEFORE_DEC_09: Record<string, Look> = {
   [GATES]: {
-    ...LOOKS[GATES],
+    ...GATE_AND_SQUARE[GATES],
     join: [{ set: SQUARE, at: [0, -112], leave: ["groundDisc", "archScreen", "skyline", "farTown", "dome"] }],
     empty: undefined,
     edit: { "inner-gate": null, "city-blocks": { exclude: [[-64, -172, 64, -40]] }, "great-gate": { portcullisGap: 3.4 } },
-    shots: { ...LOOKS[GATES].shots, festival: { iso: "0,45,80,40", isoat: "0,-112" }, city: { iso: "-35,55,270,38", isoat: "0,-50" } },
+    shots: { ...GATE_AND_SQUARE[GATES].shots, festival: { iso: "0,45,80,40", isoat: "0,-112" }, city: { iso: "-35,55,270,38", isoat: "0,-50" } },
   },
 }
 BEFORE_DEC_09[SQUARE] = {
@@ -694,9 +694,17 @@ const NOTES_DEC_19: Record<string, string> = {
   "realm-of-myr/thalberns-forest-home": "Morning light through the canopy after Thalbern’s long rest",
 }
 
+// The Gates, the festival square and the clan conflict before Opus 5.6's took their place together.
+const NOTES_DEC_21: Record<string, string> = {
+  [GATES]: "Weathered stone and brick, the square’s own roofs and temple over the wall, canvas pitches and grown trees",
+  [SQUARE]: "Plaster fallen off its brick, hewn oak, sewn canvas, laid cobbles and a summer sky",
+  [CONFLICT]: "The festival square’s new houses, stalls, cobbles and light",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-21", GATE_AND_SQUARE, NOTES_DEC_21],
   ["2026-12-19", BEFORE_DEC_19, NOTES_DEC_19],
   ["2026-12-15", BEFORE_DEC_15, NOTES_DEC_15],
   ["2026-12-14", BEFORE_DEC_14, NOTES_DEC_14],

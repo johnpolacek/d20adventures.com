@@ -3,15 +3,11 @@
 // the country stand where the set has them, by John's rulings in plans/kordavos-gate-to-square.md: rolling doors, a raised
 // portcullis, pedlars' pitches and no houses outside the wall.
 import { SETS } from "@d20/stage/sets"
-import { LOOKS, type Look } from "../looks"
+import { LOOKS } from "../looks"
 import { editLook, type LookSet } from "../play"
-import { dressFair, HARVEST_FAIR } from "./harvest-fair"
-import { FAIR_FILES, FAIR_MATERIALS } from "./harvest-fair-surfaces"
+import { dressFair } from "./harvest-fair"
 
 const SQUARE = "realm-of-myr/kordavos-harvest-square"
-const PLAYED = LOOKS["realm-of-myr/kordavos-south-gate"]
-// The square's middle, from the gate's face.
-const Z = -67
 
 type Part = LookSet["objects"][number] & Record<string, unknown>
 
@@ -27,7 +23,7 @@ const plainly = (p: Part): Part => {
 
 export async function dressGates(set: LookSet) {
   const square = structuredClone(await SETS[SQUARE]()) as LookSet
-  editLook(square, HARVEST_FAIR)
+  editLook(square, LOOKS[SQUARE])
   dressFair(square)
   const inside = set.objects.find((p) => p.id === "join-kordavos-harvest-square") as Part | undefined
   if (inside) inside.children = (square.objects as Part[]).filter((p) => p.type !== "groundDisc" && p.type !== "dome").map(({ id: _, ...p }) => plainly(p as Part))
@@ -52,34 +48,7 @@ export async function dressGates(set: LookSet) {
     }
   }
   set.objects = (set.objects as Part[]).map(swap)
-}
-
-export const GATES_FAIR: Look = {
-  buildId: "opus-5.6",
-  play: true,
-  params: { ...HARVEST_FAIR.params, isobox: PLAYED.params.isobox, isohide: PLAYED.params.isohide, isolamps: PLAYED.params.isolamps },
-  figures: PLAYED.figures,
-  crowdFigures: PLAYED.crowdFigures,
-  cast: PLAYED.cast,
-  join: PLAYED.join,
-  empty: PLAYED.empty,
-  people: PLAYED.people,
-  edit: {
-    ...PLAYED.edit,
-    // The town over the wall is the square's: its roofs, its towers and the Church of Valkara.
-    "city-blocks": null, "city-towers": null, "temple-west": null, "temple-east": null, "temple-great": null,
-    // The ground's own finish wears the camp to bare earth, so nothing is laid over it.
-    "camp-earth": null,
-  },
-  // Grown trees for the set's own, which read as lollipops against a photographed sky. Oaks and ashes along the road, and
-  // spruce in the far woods.
-  trees: {
-    files: "/stage/trees", kinds: { oak: 0.62, ash: 0.23, pine: 0.15 }, near: [0, 40], rings: [2, 52], thin: [95, 0.4], taller: 1.1,
-    without: ["oak3", "pine2", "pine3", "ash3"], tint: { "*": "#c9c08a" },
-  },
-  // The set's own ground is the country outside, so the square's cobbles are laid as paving.
-  harvestFair: { materials: { ...FAIR_MATERIALS, ground: FAIR_MATERIALS.earth }, files: FAIR_FILES, sky: { gain: 1.2 }, z: Z, as: { ground: "field", paving: "ground" }, gates: true },
-  atmosphere: HARVEST_FAIR.atmosphere,
-  open: PLAYED.open,
-  shots: PLAYED.shots,
+  // No dust in the air, as in the square. Against the open sky it showed as stars.
+  const life = set.life as { dust?: unknown } | undefined
+  if (life) delete life.dust
 }

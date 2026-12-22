@@ -39,7 +39,7 @@ Both endings passed all four cameras on Balanced and High. The slowest view was 
 
 ## Next art passes
 
-The square’s new paving passed in both scenes. Start the next pass at the gate and the houses behind the clans. Recheck the same views after a change. Keep a row open until all its views and critical features meet the target.
+Opus 5.6 rebuilt the Gates, the square and the clan conflict as one place on 21 December 2026. Recheck the same views after a change. Keep a row open until all its views and critical features meet the target.
 
 | Place and reviewed version | Last scores out of 10 | Next work |
 | --- | --- | --- |
@@ -51,9 +51,9 @@ The square’s new paving passed in both scenes. Start the next pass at the gate
 | [The Ambush](#the-ambush-17-december-2026), Codex 6 | Unscored | Soften the reflection on the near parapet. Check both archers when their figures are ready. |
 | [Shadowing Silverhand](#silverhands-trail-16-december-2026), Codex 6 | Unscored | Break up the gutter reflection at the crossing. Check the scout and guards again when they have figures. |
 | [The Hideout](#silverhands-trail-16-december-2026), Codex 6 | Unscored | Compare the lantern spill and paving against matched paintings. Vary the size and shape of the stones near the door. |
-| [Clan Conflict](harvest-square-pass.md), Codex 6 | Sides 4.9, standoff 4.9, heroes 5.8 | Recess the windows, vary the plaster and roof tiles, and expose timber joints. |
-| [Harvest Festival](harvest-square-pass.md), Codex 6 | Jewels 5.3, party 5.0, square 6.1 | Restore the stone arch around the gate. Fold and tie the awnings. Fit the counter boards and raise the jewellery. |
-| [Gates of Kordavos](gates-look.md), round 5 | Wide 5, close 6 | Check the tower crop, repeated crowd figures and foot shadows. The later paving change is unscored. |
+| [Clan Conflict](gates-fair-opus-5.6.md), Opus 5.6 | Unscored | Paint a target with the gate at the square’s back, then score standoff, sides and heroes. |
+| [Harvest Festival](harvest-fair-opus-5.6.md), Opus 5.6 | Jewels 6.1, party 6.3, square 6.6 | Match the gate wall in shade to its sunlit side. Give the house behind the jewel stall its dark studs and lattice windows. |
+| [Gates of Kordavos](gates-fair-opus-5.6.md), Opus 5.6 | Unscored | Calm the masonry at a distance, thicken the oak crowns and soften the pedlars’ cloth. |
 | [Morning at the Dragonbone](dragonbone-morning-look.md), round 2c | Hearth 5.0, room 5.5, table 6.0 | Give the embers the color and texture of banked coals. Check the firebox in daylight. |
 | [Black Market](#black-market-16-december-2026), Codex 6 | Entrance 8.2, Grendar 7.7 | Separate the coin rims and join the cloth trim at the corner. Check amber spill on the pleats. |
 | [Lower Districts](#lower-districts-16-december-2026), Codex 6 | Unscored | Paint matched targets for the street, Mara and the dagger stone. Shape the laundry and recheck Mara against the crowd with figures. |

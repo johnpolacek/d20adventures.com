@@ -6,7 +6,7 @@ import type { StagingSpecInput } from "@d20/stage/spec/staging"
 import { discoverAdventureStage } from "../lib/wiki-adventures/stage-discovery"
 import { extractSetHazards } from "../scripts/stage-hazards"
 import { asPlayed } from "../scripts/stage-played"
-import { alternativeFor, comparisonPreview, libraryLook } from "./alternatives"
+import { alternativeFor, alternativesFor, comparisonPreview, libraryLook } from "./alternatives"
 import { containsTree } from "./trees"
 import { earlierLook } from "./looks-earlier"
 import { applySurfaces, builtPlay, playedLook, playedSet } from "./play"
@@ -570,7 +570,9 @@ test("the festival and the standoff share their street without moving the crowd 
   const { createStubLibrary } = await import("@d20/stage/materials/library")
   const square = "realm-of-myr/kordavos-harvest-square"
   for (const key of [square, square + "-conflict"]) {
-    const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+    // Codex 6's build and the one before it, both kept beside the played Opus 5.6.
+    const { original: look } = await comparedBuilds(key, "welcome-to-kordavos", "opus-5.6", "codex-6")
+    const { look: original } = await alternativesFor(key).find((c) => c.id === "original")!.load()
     const base = await SETS[key]()
     const saved = structuredClone(base)
     const before = parseSet(await playedSet(base, original))
@@ -582,13 +584,14 @@ test("the festival and the standoff share their street without moving the crowd 
     assert.deepEqual(layout(after), layout(before))
     assert.deepEqual(base, saved)
     assert.deepEqual(earlierLook(key, "2026-12-15"), original)
+    assert.deepEqual(earlierLook(key, "2026-12-21"), look)
     for (const name of ["ground", "plaster", "plasterB"]) {
       assert.equal(before.materials[name].type, "masonry")
       const surface = after.materials[name]
       assert.equal(surface.type, "image")
       for (const file of [surface.map, surface.normal, surface.roughnessMap, ...(name === "ground" ? [] : [surface.aoMap])]) assert.ok(file && existsSync(`public${file}`), file)
     }
-    assert.deepEqual(look.harvestSquare, playedLook(square)?.harvestSquare)
+    assert.deepEqual(look.harvestSquare, earlierLook(square, "2026-12-21")?.harvestSquare)
     assert.equal(original.harvestSquare, undefined)
     assert.equal(original.crowdFigures, undefined)
     if (key === square) {
@@ -606,7 +609,6 @@ test("the festival and the standoff share their street without moving the crowd 
     assert.ok(!before.objects.some((part) => part.trestle))
   }
   assert.equal(earlierLook(square, "2026-12-09")?.materials?.ground.stones, 0.25)
-  assert.equal(alternativeFor("realm-of-myr/kordavos-south-gate"), undefined)
 })
 
 test("one Blackthorn court keeps the gallery and conceals the escape until the Chase", async () => {

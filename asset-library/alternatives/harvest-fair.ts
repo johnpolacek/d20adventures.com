@@ -1,13 +1,9 @@
-// Harvest Square as Opus 5.6 builds it, beside the played one. It stands every part of the set where the set has it,
-// with the same footprints, marks and cameras, but for the south: the South Gate itself stands there, as the played look
-// joins it, with its rolling doors, windlasses and raised portcullis (plans/kordavos-gate-to-square.md). Shapes: packages/stage/src/builders/fair.ts. Surfaces and sky:
-// harvest-fair-surfaces.ts. The paintings it was built toward: public/stage/paintings/kordavos-harvest-square.
-import { LOOKS, type Look } from "../looks"
+// Harvest Square as Opus 5.6 builds it. It stands every part of the set where the set has it, with the same footprints,
+// marks and cameras, but for the south: the South Gate itself stands there, as the look joins it, with its rolling doors,
+// windlasses and raised portcullis (plans/kordavos-gate-to-square.md). Shapes: packages/stage/src/builders/fair.ts.
+// Materials, light and shots: harvest-fair-look.ts. Surfaces and sky: harvest-fair-surfaces.ts. The paintings it was built
+// toward: public/stage/paintings/kordavos-harvest-square.
 import type { LookSet } from "../play"
-import { FAIR_FILES, FAIR_MATERIALS } from "./harvest-fair-surfaces"
-
-const KEY = "realm-of-myr/kordavos-harvest-square"
-const PLAYED = LOOKS[KEY]
 
 type Part = LookSet["objects"][number] & Record<string, unknown>
 type House = [x: number, z: number, w: number, d: number, h: number, dress?: Record<string, unknown>]
@@ -109,58 +105,4 @@ export function dressFair(set: LookSet) {
   const life = set.life as { dust?: { count: number }; smoke?: { opacity: number; height: number; count: number } } | undefined
   if (life) delete life.dust
   if (life?.smoke) Object.assign(life.smoke, { opacity: 0.5, height: 5.4, count: 90, span: 1.75 })
-}
-
-export const HARVEST_FAIR: Look = {
-  buildId: "opus-5.6",
-  play: true,
-  params: { paint: "0", isowhole: "1", bloom: "on", dof: "off", isolight: "0.96,0.56,0", isosky: "dcd6cc", isohaze: "1", isobox: "-46,-44,46,44" },
-  // The people are the game's own, whichever build they stand in.
-  figures: PLAYED.figures,
-  crowdFigures: PLAYED.crowdFigures,
-  // The gate, its people and the walkers through its doors are the played look's, so a change to the gate shows here too.
-  join: PLAYED.join,
-  empty: PLAYED.empty,
-  people: PLAYED.people,
-  edit: {
-    "city-gate": null,
-    "street-south-west": null,
-    "street-south-east": null,
-    // The Church of Valkara, in the Old Quarter up the north street, where the played square has it.
-    "temple-valkara": { at: [0, -122], r: 24, drum: 2.1 },
-    // The far town keeps north of the wall.
-    city: { exclude: [[-48, -46, 48, 46], [-16, -100, 16, -38], [-240, 40, 240, 240]] },
-  },
-  harvestFair: { materials: FAIR_MATERIALS, files: FAIR_FILES, sky: { gain: 1.2 }, as: { paving: "ground" } },
-  atmosphere: {
-    // Stood higher than the set has it, or the gatehouse would shade the party.
-    sun: { direction: [-0.5, 0.78, 0.3], color: "#ffdab0", intensity: 6.9 },
-    sky: { clouds: 0, horizon: "#d8cbb8" },
-    hemisphere: { sky: "#c8c6c4", ground: "#7a573c", intensity: 0.76 },
-    environment: 0.18,
-    // Clear air near the eye, or haze would grey the gate's dark wood and iron.
-    fog: { density: 0.0012, start: 22 },
-    // The sun is strong, so the glow starts higher, or white hair would shine like a lamp.
-    post: { contrast: 0.55, saturation: 1.02, vignette: 0.14, bloomThreshold: 1.4 },
-  },
-  shots: {
-    wide: { iso: "-24,34,62,40", isoat: "0,0,2" },
-    play: { iso: "-20,28,34,44", isoat: "0,1,6" },
-    jewels: { iso: "78,8,7.5,52", isoat: "-15,1.4,2.7" },
-    stage: { iso: "-14,12,24,48", isoat: "0,2,-14" },
-    // Looking back from the middle of the square at the gate the party came in by.
-    gate: { iso: "180,-8,44,62", isoat: "0,36,12" },
-  },
-}
-
-// The clan conflict, later the same afternoon in the same square: its own crowd, cast and cameras.
-const STANDOFF = LOOKS[`${KEY}-conflict`]
-export const HARVEST_FAIR_CONFLICT: Look = {
-  ...HARVEST_FAIR,
-  figures: STANDOFF.figures,
-  crowdFigures: STANDOFF.crowdFigures,
-  empty: STANDOFF.empty,
-  people: STANDOFF.people,
-  open: STANDOFF.open,
-  shots: STANDOFF.shots,
 }
