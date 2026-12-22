@@ -2,6 +2,8 @@
 
 2026-12-22. A try at the Midnight Summons forest, in the Asset Library beside Astra 6.3's, which the game still plays.
 
+John compared the two on 2026-12-22 and kept Astra's in the game. This one stays in the library as a comparison.
+
 ## What it is
 
 - `asset-library/alternatives/wild-wood.ts` holds the look and dresses the set. The shapes are in `packages/stage/src/builders/wild.ts`.
