@@ -87,6 +87,7 @@ export function dressFair(set: LookSet) {
     if (id?.startsWith("music-stage")) return []
     switch (p.type) {
       case "skyline": return [{ type: "group", id, children: TOWERS.map((t) => ({ type: "fairTower", ...t })) } as unknown as Part]
+      case "dome": return as("fairTemple", { r: p.r, drum: p.drum })
       case "lantern": return as("fairLamp", { height: p.height })
       case "standard": return as("fairStandard", { height: p.height, colour: p.pennant === "pennantGreen" ? "#4a5f26" : "#b8571f" })
       case "bannerPole": return as("fairBannerPole", { height: p.height, w: p.w, h: p.h, banner: p.banner })
@@ -125,6 +126,8 @@ export const HARVEST_FAIR: Look = {
     "city-gate": null,
     "street-south-west": null,
     "street-south-east": null,
+    // The Church of Valkara, in the Old Quarter up the north street, where the played square has it.
+    "temple-valkara": { at: [0, -122], r: 24, drum: 2.1 },
     // The far town keeps north of the wall.
     city: { exclude: [[-48, -46, 48, 46], [-16, -100, 16, -38], [-240, 40, 240, 240]] },
   },
@@ -135,7 +138,8 @@ export const HARVEST_FAIR: Look = {
     sky: { clouds: 0, horizon: "#d8cbb8" },
     hemisphere: { sky: "#c8c6c4", ground: "#7a573c", intensity: 0.76 },
     environment: 0.18,
-    fog: { density: 0.0012 },
+    // Clear air near the eye, or haze would grey the gate's dark wood and iron.
+    fog: { density: 0.0012, start: 22 },
     // The sun is strong, so the glow starts higher, or white hair would shine like a lamp.
     post: { contrast: 0.55, saturation: 1.02, vignette: 0.14, bloomThreshold: 1.4 },
   },

@@ -34,8 +34,8 @@ export const FAIR_MATERIALS: Record<string, MaterialSpec> = {
   plaster: { type: "masonry", a: "#a98f70", b: "#b89d7c", c: "#94816c", block: [5.5, 4.4], joint: 0.14, mortar: "#4a3a2d", relief: 0.03, grime: 0.3 },
   plasterB: { type: "masonry", a: "#a0845f", b: "#ab8d68", c: "#8c7a64", block: [4.6, 3.8], joint: 0.14, mortar: "#4a3a2d", relief: 0.03, grime: 0.3 },
   // The South Gate's rolling doors, their beam, chains and windlasses: the gate's own parts, in this build's oak and iron.
-  door: image("oak", { size: [3.1, 3.1], relief: 1.4, roughness: 0.86, tint: "#8a6a50" }),
-  timber: image("oak", { size: [2.4, 2.4], relief: 1.2, roughness: 0.86, tint: "#5d4737" }),
+  door: image("oak", { size: [3.1, 3.1], relief: 1.4, roughness: 0.86, tint: "#664a3a" }),
+  timber: image("oak", { size: [2.4, 2.4], relief: 1.2, roughness: 0.86, tint: "#44342a" }),
   iron: { type: "metal", color: "#1d1c1c", roughness: 0.52, metalness: 0.55 },
   roofFar: { type: "masonry", a: "#6e5239", b: "#7d5f41", c: "#5f5640", block: [0.6, 0.4], relief: 0.02, grime: 0.4 },
   fairPlaster: image("limewash", { roughness: 0.93 }),

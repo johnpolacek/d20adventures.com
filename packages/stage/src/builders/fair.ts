@@ -1387,6 +1387,74 @@ export const fairTower = defineBuilder(z.object({ r: size(30), h: size(120), cap
   y.pour()
 })
 
-export const FAIR = { fairHouse, fairStall, fairStage, fairLamp, fairBanner, fairBannerPole, fairStandard, fairBunting, fairSheaf, fairGourds, fairCrates, fairCargo, fairSack, fairBasket, fairTower }
+// The Church of Valkara, over the roofs to the north: a drum of old stone with saints' windows in coloured glass, a
+// tiled dome on stone ribs, and the Church's compass star over its lantern.
+const SAINTS = ["#a8501a", "#3f6a2c", "#b08428", "#8a2420", "#23587a"]
+export const fairTemple = defineBuilder(z.object({ r: size(80), drum: num(0.5, 4).default(2.1) }).strict(), (ctx, p) => {
+  const y = new Yard(ctx)
+  const r = p.r
+  const H = r * p.drum
+  const stone = y.of("fairAshlar")
+  const bays = 16
+  // A ring of stone: how high it starts and ends, and how far it stands out.
+  const course = (from: number, to: number, out: number): P2[] => [[r, from], [r + out, from + (to - from) * 0.35], [r + out, to - 0.1], [r, to]]
+  turned(stone, [0, 0, 0], [[r * 1.08, 0], [r * 1.07, r * 0.14], [r, r * 0.17], ...course(H * 0.47, H * 0.51, 0.7), ...course(H - 2.4, H, 1.7)], (f) => grey(0.78 + 0.26 * f), { sides: 64 })
+  for (let i = 0; i < bays; i++) {
+    const a = (i / bays) * TAU
+    const [px, pz] = [Math.sin(a), Math.cos(a)]
+    // A buttress between each pair of windows, stepped in where the upper tier starts.
+    block(stone, px * (r + 0.5), H * 0.245, pz * (r + 0.5), 2.7, H * 0.49, 2.4, grey(0.98), ctx.rand, a)
+    block(stone, px * (r + 0.2), H * 0.73, pz * (r + 0.2), 2, H * 0.44, 1.7, grey(1.04), ctx.rand, a)
+    // Windows on both tiers: a round-headed frame, dark behind, with panes of coloured glass between stone bars.
+    const w = a + TAU / bays / 2
+    const [out, side]: [P3, P3] = [[Math.sin(w), 0, Math.cos(w)], [Math.cos(w), 0, -Math.sin(w)]]
+    const put = (u: number, v: number, q: number): P3 => add(add(mul(out, r * Math.cos(TAU / bays / 8) + q), side, u), UP, v)
+    for (const [sill, tall, wide] of [[H * 0.17, H * 0.19, 3], [H * 0.57, H * 0.26, 3.6]]) {
+      const arch = (R0: number, q: number) => Array.from({ length: 9 }, (_, k): P3 => put(-Math.cos((k / 8) * Math.PI) * R0, sill + tall + Math.sin((k / 8) * Math.PI) * R0, q))
+      const half = wide / 2
+      const head = arch(half + 0.35, 0.3)
+      for (let k = 0; k < 8; k++) timber(stone, head[k], head[k + 1], 0.75, 0.8, out, grey(1.16), ctx.rand)
+      for (const s of [-1, 1]) timber(stone, put(s * (half + 0.35), sill, 0.3), put(s * (half + 0.35), sill + tall, 0.3), 0.75, 0.8, out, grey(1.12), ctx.rand)
+      timber(stone, put(-half - 0.9, sill - 0.25, 0.45), put(half + 0.9, sill - 0.25, 0.45), 0.55, 1.1, out, grey(1.2), ctx.rand)
+      const glass = y.of("fairPot")
+      const rows = 11
+      const top = (u: number) => sill + tall + Math.sqrt(Math.max(0, half * half - u * u))
+      for (let c = 0; c < 3; c++) for (let k = 0; k < rows; k++) {
+        const [u0, u1] = [-half + (c / 3) * wide, -half + ((c + 1) / 3) * wide]
+        const span = (u: number, v: number) => sill + (top(u) - sill) * v
+        const hue = mul(dye(ctx.rand.pick(SAINTS)), 0.16 + 0.24 * ctx.rand())
+        glass.sheet(1, 1, (u, v) => { const x = lerp(u0, u1, u); return put(x, span(x, (k + v) / rows), 0.12) }, (u, v) => [u, v], () => hue)
+      }
+      for (const u of [-half / 3, half / 3]) timber(stone, put(u, sill, 0.2), put(u, top(u), 0.2), 0.2, 0.3, out, grey(0.95), ctx.rand)
+    }
+  }
+  // The dome, a little taller than round, its ribs, and the lantern on its crown.
+  const rise = r * 1.06
+  const at = (t: number, k = 1): P2 => [Math.cos(t) * r * 0.985 * k, H + Math.sin(t) * rise * k]
+  turned(y.of("fairFarTiles"), [0, 0, 0], Array.from({ length: 17 }, (_, i) => at((i / 16) * (Math.PI / 2) * 0.95)), (f) => grey(0.72 + 0.34 * f), { sides: 64 })
+  for (let i = 0; i < bays; i++) {
+    const a = (i / bays) * TAU
+    const spot = (k: number): P3 => { const [q, h] = at((k / 10) * (Math.PI / 2) * 0.95, 1.008); return [Math.sin(a) * q, h, Math.cos(a) * q] }
+    for (let k = 0; k < 10; k++) timber(stone, spot(k), spot(k + 1), lerp(1.15, 0.5, k / 10), 0.7, [Math.sin(a), 0.6, Math.cos(a)], grey(1.05), ctx.rand)
+  }
+  const crown = H + rise * 0.985
+  turned(stone, [0, crown, 0], [[3.9, 0], [3.9, 0.9], [3, 1.1], [3, 5.6], [3.7, 6], [3.7, 6.6]], grey(1.08), { sides: 24 })
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; block(y.of("fairVoid"), Math.sin(a) * 3, crown + 3.3, Math.cos(a) * 3, 1.1, 3.4, 0.3, WHITE, ctx.rand, a) }
+  turned(y.of("fairFarTiles"), [0, crown + 6.6, 0], [[3.8, 0], [3.3, 1.7], [2, 3.2], [0.3, 4.1]], grey(0.9), { sides: 24 })
+  // The compass star, gilded, its four long points and four short.
+  const heart: P3 = [0, crown + 16.4, 0]
+  const gilt = y.of("fairGold")
+  timber(y.of("fairIron"), [0, crown + 10.4, 0], heart, 0.4, 0.4, [0, 0, 1], WHITE, ctx.rand)
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU
+    const long = i % 2 ? 1.9 : 4
+    const tip: P3 = [Math.sin(a) * long, Math.cos(a) * long, 0]
+    const hip = (s: number): P3 => [Math.sin(a + s * 0.4) * 0.95, Math.cos(a + s * 0.4) * 0.95, 0]
+    for (const s of [-1, 1]) for (const face of [-1, 1]) gilt.sheet(1, 1, (u, v) => add(heart, v ? tip : u ? hip(s) : [0, 0, face * 0.45]), (u, v) => [u, v], () => dye("#d9a441", s > 0 ? 1.1 : 0.8))
+  }
+  y.pour()
+})
+
+export const FAIR = { fairHouse, fairStall, fairStage, fairLamp, fairBanner, fairBannerPole, fairStandard, fairBunting, fairSheaf, fairGourds, fairCrates, fairCargo, fairSack, fairBasket, fairTower, fairTemple }
 
 

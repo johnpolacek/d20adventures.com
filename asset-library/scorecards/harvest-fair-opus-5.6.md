@@ -77,6 +77,23 @@ John asked for the real gate back on 2026-12-21. The paintings are older than th
 
 The stage shot ran at 16.3 fps in one pass and 28.0 in the next. Every other shot ran at 27 or more.
 
+### The church and the darker doors
+
+John asked for the dome back if it stands for a real building, and for darker wood in the doors.
+
+- It is the Church of Valkara. `content/settings/realm-of-myr/maps/kordavos.json` puts it in the Old Quarter, up the city from the square. It stands where the played look has its dome, at the end of the north street.
+- `fairTemple` in `packages/stage/src/builders/fair.ts` draws it for this build alone: stone drum, buttresses, saints' windows in dark coloured glass, tiled dome on stone ribs, and the Church's compass star.
+- The doors' oak is darker, and the haze starts 22 m from the eye so it no longer greys them. In the party view they now measure within 7 levels of the Codex 6 doors in each colour channel.
+- The paintings show neither the church nor the rolling doors. This version has not been judged either.
+
+| High tier, with the church | FPS | Draw calls | Triangles |
+|---|---|---|---|
+| jewels | 39.9 | 138 | 0.90M |
+| party | 48.0 | 193 | 1.04M |
+| square | 44.5 | 196 | 1.38M |
+
+Slowest shot: the fire-eater at 39.5 fps. This pass had half the memory free, so do not read it as faster than the one above.
+
 ## Cost, as scored
 
 `scripts/stage-verify.ts` at the game's cameras with motion on, one fresh browser for each build. Frame rate moves by several frames between runs.

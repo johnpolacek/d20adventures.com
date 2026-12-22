@@ -37,6 +37,10 @@ test("Opus 5.6's Harvest Square keeps the set's marks and cameras, and the playe
   const gate = (set: typeof after) => set.objects.filter((o) => (o as { id?: string }).id?.startsWith("join-kordavos-south-gate"))
   assert.match(JSON.stringify(gate(after)), /"type":"gatehouse"[^}]*"slide":4/)
   assert.deepEqual(gate(after), gate(played))
+  // The Church of Valkara rises where the played square has its dome.
+  const church = (set: typeof after) => set.objects.find((o) => (o as { id?: string }).id === "temple-valkara") as { type: string; at?: unknown }
+  assert.equal(church(after).type, "fairTemple")
+  assert.deepEqual(church(after).at, church(played).at)
   // Lots are written to the millimetre, so a solid may sit a hair from where the row drew it.
   const solids = (set: typeof after) => buildSetGeometry(set, createStubLibrary(set.materials)).footprints as unknown as Record<string, number | string>[]
   const [was, is] = [solids(played), solids(after)]
