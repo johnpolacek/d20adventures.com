@@ -114,9 +114,9 @@ test("a Staff of Healing casts with the wearer's own numbers, a charge a spell l
   const cost = castCost(attuned, "cure-wounds", false, 2)
   assert.ok("cost" in cost)
   assert.deepEqual(cost.cost, { kind: "item", index: 0, charges: 2, level: 2 })
-  // At level 2: 4d8 and 3. Dice of 1, 2, 3 and 4 make 10, and 3: 13, from 4 to Milos's maximum of 9.
+  // At level 2: 4d8 and 3. Dice of 1, 2, 3 and 4 make 10, and 3: 13. From 4 to Milos's maximum of 9, he regains 5.
   const cast = castSpell({ characters: [attuned], casterId: "milos", spell: cost.known.spell, targets: ["milos"], level: 2, item: true, d20: falls(), roll: falls(1, 2, 3, 4) })
-  assert.ok(cast.facts.includes("Milos regains 13 hit points. Milos has 9 of 9 hit points."))
+  assert.ok(cast.facts.includes("Milos regains 5 hit points. Milos has 9 of 9 hit points."))
   // Mass Cure Wounds takes 5 of the 10.
   assert.deepEqual((castCost(attuned, "mass-cure-wounds") as typeof cost).cost, { kind: "item", index: 0, charges: 5, level: 5 })
 })

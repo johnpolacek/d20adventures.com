@@ -180,9 +180,10 @@ async function main() {
       "@d20/gm-core/story/turn": {},
       "@/apps/desktop/runtime/characters": {},
       "@/lib/gm-server/store": {},
+      "@/lib/gm-server/content": { encounterFloor: async () => undefined },
       "@/lib/gm-server/core": {},
       "@/lib/gm-server/site-continue": {},
-      "@/lib/wiki-adventures/local-runtime": {},
+      "@/lib/wiki-adventures/local-runtime": { loadWikiAdventureRuntime: async () => undefined },
     },
     delays
   )
