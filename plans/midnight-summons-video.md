@@ -1,5 +1,11 @@
 # The Midnight Summons gameplay trailer
 
+Published December 22, 2026. [Can You Bribe an Owlbear With Rations?](https://youtu.be/QYJKc8mU-Jc) runs 2:02. The final cut shows two playthroughs, with Thalbern firing his longbow in one and trying to hide, then offering his rations, in the other.
+
+The [gameplay post](../content/updates/gameplay-12-22-2026.md) supplies the homepage video. The demo page and sitemap use the same YouTube ID from [the gameplay video settings](../lib/gameplay-video.ts).
+
+## Original plan
+
 **Working title**
 
 Can a Pebble Get You Past an Owlbear? | D20 Adventures

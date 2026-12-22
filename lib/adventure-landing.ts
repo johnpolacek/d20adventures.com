@@ -26,8 +26,6 @@ export type AdventureLanding = {
   facts: string[]
   /** Under the picture of the game: the moment it shows. */
   caption?: string
-  /** The MP4, poster and captions share this path before the file extension. */
-  videoFile?: string
   moments: LandingMoment[]
 }
 
@@ -36,8 +34,7 @@ const LANDINGS: Record<string, AdventureLanding> = {
     label: "Free Browser Demo",
     pitch: "A solo 5E adventure with an AI Game Master, played on a 3D stage. You say what your hero does. The dice and the story do the rest.",
     facts: ["Solo", "About 15 Minutes", "No Download", "Free With Sign-In"],
-    caption: "Watch Thalbern face the owlbear in two minutes of gameplay.",
-    videoFile: "/videos/the-midnight-summons",
+    caption: "Thalbern tries his longbow, a hiding spot in the ferns and a peace offering.",
     moments: [
       {
         title: "The Trail",

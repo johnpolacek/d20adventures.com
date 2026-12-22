@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join, posix, relative } from "node:path"
+import { MIDNIGHT_SUMMONS_VIDEO } from "../gameplay-video"
 import { createSourceFile } from "./change-sets"
 import { parseMarkdownFile } from "./markdown"
 import type { SourceFile } from "./types"
@@ -62,6 +63,7 @@ export const ADVENTURE_OVERRIDES: Record<string, LocalWikiAdventureOverride> = {
     assetHosts: ["d20-public.s3.us-east-1.amazonaws.com"],
     promptSlug: "midnight",
     demo: true,
+    video: MIDNIGHT_SUMMONS_VIDEO,
   },
   "realm-of-myr/covert-cargo": {
     contentVersion: "2026-05-23T00-00-00Z-covert-cargo-migration",

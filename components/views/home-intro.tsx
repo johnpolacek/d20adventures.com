@@ -96,11 +96,11 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
 
         {video && (
           <figure id="gameplay" className="mx-auto mt-10 max-w-4xl scroll-mt-20 sm:mt-14 sm:scroll-mt-36">
-            <GameplayVideo source={video.id} title={`D20 Adventures ${video.title}`} />
+            <GameplayVideo id={video.id} title={video.title} />
             <figcaption className="mt-4 text-center font-sans text-sm text-white/60">
               The Midnight Summons, the solo demo.{" "}
               <Link href={`/updates/${video.slug}`} className={`${link} max-sm:mt-1 max-sm:inline-block`}>
-                What’s New in This Clip
+                About This Clip
               </Link>
             </figcaption>
           </figure>

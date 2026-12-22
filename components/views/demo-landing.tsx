@@ -37,7 +37,7 @@ export default function DemoLanding({
   plan,
   settingId,
   landing,
-  video: youtubeId,
+  video,
   spent,
   sponsor,
 }: {
@@ -51,7 +51,6 @@ export default function DemoLanding({
   /** The sponsor paying for free play now, or null for none. */
   sponsor: ShownSponsor | null
 }) {
-  const video = landing.videoFile ? { file: landing.videoFile } : youtubeId
   // With one premade hero there is nothing to choose, so Play carries that hero past the page that asks.
   const hero = plan.premadePlayerCharacters?.length === 1 ? plan.premadePlayerCharacters[0] : null
   const select = `/settings/${settingId}/${plan.id}/character-select`
@@ -74,7 +73,7 @@ export default function DemoLanding({
           </div>
 
           {video && (
-            <GameFrame source={video} title={`${plan.title} Gameplay`} caption={landing.caption} className="enter-rise lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center" />
+            <GameFrame id={video} title={`${plan.title} Gameplay`} caption={landing.caption} className="enter-rise lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center" />
           )}
 
           <div className="enter-rise lg:self-start" style={step(1)}>
