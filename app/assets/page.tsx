@@ -960,7 +960,7 @@ export default function PipelinePage() {
                 embers and smoke rise past the cauldron and a chandelier lights the table. We save the shadows of the room and update the shadows of the people as they move.
               </p>
               <p>
-                Damp mist darkens the timber at <a href={`${LIBRARY}/places/mordava-river-pier?view=stage&scene=empty&shot=pier`}>Mordava River Pier</a> and collects in puddles between the boards.
+                Damp mist darkens the timber at Opus 5.5’s <a href={`${LIBRARY}/places/mordava-river-pier?view=stage&scene=empty&shot=pier&look=opus-5.5`}>Mordava River Pier</a> and collects in puddles between the boards.
                 Press F in either place to see what the effects add.
               </p>
               <p>

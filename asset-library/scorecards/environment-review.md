@@ -4,7 +4,7 @@ Aim for **8/10 in every judged view** and a pass on each critical visual feature
 
 ## Mordava’s river pier, Opus 5.6, 22 December 2026
 
-[With the tug](/settings/realm-of-myr/assets?env=mordava-river-pier&view=stage&scene=covert-cargo/the-shipment&look=opus-5.6) and [after it has gone](/settings/realm-of-myr/assets?env=mordava-river-pier-empty&view=stage&scene=covert-cargo/overboard&look=opus-5.6). Press B to compare with Opus 5.5, which the game still plays until John has compared them. The target is the adventure’s own first picture of the shipment.
+[With the tug](/settings/realm-of-myr/assets?env=mordava-river-pier&view=stage&scene=covert-cargo/the-shipment&look=current) and [after it has gone](/settings/realm-of-myr/assets?env=mordava-river-pier-empty&view=stage&scene=covert-cargo/overboard&look=current). John chose this build for the game after comparing both. Press B to compare with Opus 5.5. The target is the adventure’s own first picture of the shipment.
 
 | Camera | Round 1 | Round 4 | Final | Opus 5.5 | Next fix |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -17,6 +17,8 @@ Aim for **8/10 in every judged view** and a pass on each critical visual feature
 No view reached 8. The final and Opus 5.5 scores come from one blind comparison with the versions shuffled, which the new build won in all five views. Afterwards the hanging moss was darkened, and far trees, rushes and willow limbs were lightened to bring the empty river from 3.0 to 2.47 million triangles with motion. The final scores were taken before that change.
 
 The empty set passed every camera on Balanced and High with motion, 19.7 fps at its slowest. With the tug, Balanced passed throughout. On High, two far glimpses of Poppen in the reeds are under the light bar of 45: 29 in the shipment’s exchange, where Opus 5.5 measures 24, and 37 in the fake’s view of Aelar. The crate scene draws up to 3.1 million triangles against 2.5, as Opus 5.5 does, because a cast of three loads heroes at full detail. Its cabin ran at 11.6 fps. Other High views that fell under 12 fps in the long run passed when repeated on a quieter machine.
+
+The first floor plan read water between the deck and pier boards, so a hero aboard counted as swimming. A sheet under each now makes them solid, and rushes and ropes are marked `floor: false`. Every rules test passes on the new plan.
 
 ## The Kordavos riverfront, 19 December 2026
 

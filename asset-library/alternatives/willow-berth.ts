@@ -29,7 +29,7 @@ const MATERIALS: Record<string, MaterialSpec> = {
   berthPlank: hewn("#94897a", { roughness: 0.68, relief: 1.7 }),
   berthPile: hewn("#77705f", { roughness: 0.6, relief: 1.8 }),
   berthMoss: { type: "image", map: `${T}berth-moss.webp`, normal: `${T}berth-moss-normal.webp`, relief: 1.5, size: [0.9, 0.9], tint: "#9aa584", roughness: 0.95, shade: true },
-  berthRope: { type: "image", map: `${T}rope-hemp.jpg`, size: [0.22, 0.22], tint: "#a89878", roughness: 0.95, shade: true },
+  berthRope: { type: "image", floor: false, map: `${T}rope-hemp.jpg`, size: [0.22, 0.22], tint: "#a89878", roughness: 0.95, shade: true },
   berthCanvas: { type: "image", map: `${T}sail-canvas.jpg`, size: [0.8, 0.8], tint: "#7b7462", roughness: 0.8, shade: true },
   berthOilskin: { type: "image", map: `${T}sail-canvas.jpg`, size: [0.8, 0.8], tint: "#4a4030", roughness: 0.4, clearcoat: 0.4, clearcoatRoughness: 0.4, shade: true, double: true },
   berthChart: { type: "image", map: `${T}sail-canvas.jpg`, size: [2, 2], tint: "#d8c49a", roughness: 0.9, shade: true, double: true },
@@ -49,8 +49,8 @@ const MATERIALS: Record<string, MaterialSpec> = {
   berthSpray: leaf("#46604f", { map: `${T}berth-spray.webp`, sway: 0.6, backlight: 0.08, roughness: 1 }),
   berthIvy: { type: "foliage", color: "#5f7c5a", map: `${T}leaves-broad.webp`, round: true, sway: 0.3, backlight: 0.2, shadow: false },
   berthBeard: { type: "foliage", color: "#5f7a6c", map: `${T}moss-hanging.webp`, round: true, sway: 0.8, backlight: 0.05, shadow: false },
-  berthReed: { type: "image", map: `${T}sail-canvas.jpg`, tint: "#b4b48e", roughness: 0.9, shade: true, double: true },
-  berthRushHead: { type: "image", map: `${T}sail-canvas.jpg`, tint: "#5d4029", roughness: 1, shade: true },
+  berthReed: { type: "image", floor: false, map: `${T}sail-canvas.jpg`, tint: "#b4b48e", roughness: 0.9, shade: true, double: true },
+  berthRushHead: { type: "image", floor: false, map: `${T}sail-canvas.jpg`, tint: "#5d4029", roughness: 1, shade: true },
   ground: { type: "image", map: `${T}berth-floor.webp`, normal: `${T}berth-floor-normal.webp`, relief: 1.5, size: [2.6, 2.6], tint: "#a3b098", roughness: 0.9 },
 // The same earth as the bank, trodden a little barer, so the track has no edge.
   trail: { type: "image", map: `${T}berth-floor.webp`, normal: `${T}berth-floor-normal.webp`, relief: 1.2, size: [2.6, 2.6], tint: "#b0ab93", roughness: 0.82 },
@@ -161,7 +161,7 @@ export function dressBerth(set: LookSet) {
 
 const WARM = "#ffb052"
 const shared: Look = {
-  play: false,
+  play: true,
   buildId: "opus-5.6",
   willowBerth: MATERIALS,
   params: { isobox: "-12,-16,20,30", isowhole: "1", isohaze: "1", isofill: "0.3", isovignette: "0.34", paint: "0", bloom: "on", isolight: "1.8,0.2", figenv: "0.27", figrim: "7cc8ec,0.3" },

@@ -4,8 +4,9 @@ import test from "node:test"
 import * as THREE from "three"
 import { SETS } from "@d20/stage/sets"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
-import { alternativeFor } from "./alternatives"
-import { LOOKS } from "./looks"
+import { alternativeFor, libraryLook } from "./alternatives"
+import { LOOKS, PIERS } from "./looks"
+import { EARLIER_LOOKS } from "./looks-earlier"
 import { playedSet } from "./play"
 
 const [BOAT, EMPTY] = ["realm-of-myr/mordava-river-pier", "realm-of-myr/mordava-river-pier-empty"]
@@ -19,7 +20,7 @@ test("the willow berth keeps every footprint, anchor, mark and camera of both pi
   for (const key of [BOAT, EMPTY]) {
     const raw = await SETS[key]()
     const before = structuredClone(raw)
-    const { look } = await alternativeFor(key)!.load()
+    const look = LOOKS[key]
     const dressed = parseSet(await playedSet(raw, look))
     assert.deepEqual(raw, before, "the set itself is untouched")
     const [old, now] = [parseSet(structuredClone(raw)), dressed]
@@ -36,7 +37,7 @@ test("the willow berth keeps every footprint, anchor, mark and camera of both pi
 })
 
 test("the bank, the pier and the light match after the tug has gone", async () => {
-  const [boat, empty] = await Promise.all([BOAT, EMPTY].map(async (key) => ({ look: (await alternativeFor(key)!.load()).look, set: await playedSet(await SETS[key](), (await alternativeFor(key)!.load()).look) })))
+  const [boat, empty] = await Promise.all([BOAT, EMPTY].map(async (key) => ({ look: LOOKS[key], set: await playedSet(await SETS[key](), LOOKS[key]) })))
   const land = (set: { objects: { type: string }[] }) => set.objects.filter((o) => /willow|rushes|Pier|Lantern/.test(o.type)).map((o) => ({ ...o, as: undefined }))
   assert.deepEqual(land(boat.set), land(empty.set))
   const loose = (set: { objects: { id?: string }[] }) => set.objects.filter((o) => o.id?.includes("@")).map((o) => o.id).sort()
@@ -45,11 +46,17 @@ test("the bank, the pier and the light match after the tug has gone", async () =
   for (const part of ["sun", "sky", "fog", "hemisphere"]) assert.deepEqual(boat.look.atmosphere![part], empty.look.atmosphere![part])
 })
 
-test("the played pier stays as it was, and every berth picture exists", async () => {
+test("the game plays the willow berth, and the pier before it is kept to compare", async () => {
   for (const key of [BOAT, EMPTY]) {
-    assert.ok(LOOKS[key].play && !LOOKS[key].willowBerth)
+    assert.ok(LOOKS[key].play && LOOKS[key].willowBerth)
+    assert.equal(LOOKS[key].buildId, "opus-5.6")
     const choice = alternativeFor(key)!
-    assert.deepEqual([choice.id, choice.label, choice.currentLabel], ["opus-5.6", "Opus 5.6", "Opus 5.5"])
-    for (const spec of Object.values((await choice.load()).look.willowBerth!)) for (const value of Object.values(spec)) if (typeof value === "string" && value.startsWith("/stage/")) assert.ok(existsSync(`public${value}`), value)
+    assert.deepEqual([choice.id, choice.label, choice.currentLabel, choice.previousId], ["opus-5.5", "Opus 5.5", "Opus 5.6", "opus-5.6"])
+    assert.equal((await choice.load()).look, PIERS[key])
+    assert.equal(PIERS[key].buildId, choice.id)
+    assert.equal(EARLIER_LOOKS[key][0].look, PIERS[key])
+    assert.ok(EARLIER_LOOKS[key].every((e) => !e.look.willowBerth && e.look.trees !== LOOKS[key].trees))
+    assert.deepEqual([undefined, "opus-5.6", "opus-5.5"].map((asked) => libraryLook(key, asked)), ["current", "current", "opus-5.5"])
+    for (const spec of Object.values(LOOKS[key].willowBerth!)) for (const value of Object.values(spec)) if (typeof value === "string" && value.startsWith("/stage/")) assert.ok(existsSync(`public${value}`), value)
   }
 })

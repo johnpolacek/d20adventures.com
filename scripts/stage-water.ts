@@ -164,8 +164,8 @@ export function waterRings(buckets: Iterable<[THREE.Material, FlatBucket]>, mate
   const over = new Uint8Array(w * d)
   const bed = new Float32Array(w * d).fill(Number.NEGATIVE_INFINITY)
   for (const [m, bucket] of all) {
-    const type = materials[m.name]?.type
-    if (type === "water" || (type && NOT_FLOOR.has(type))) continue
+    const spec = materials[m.name]
+    if (spec && (spec.type === "water" || NOT_FLOOR.has(spec.type) || ("floor" in spec && spec.floor === false))) continue
     for (const chunk of bucket.chunks)
       cover(chunk.pos, chunk.count, true, x0, z0, w, d, (cell, y) => {
         if (surface[cell] === Number.NEGATIVE_INFINITY) return

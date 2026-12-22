@@ -121,6 +121,9 @@ const card = z.object({ type: z.literal("card"), map: texture, tint: color.optio
 const image = z
   .object({
     type: z.literal("image"),
+    // `floor: false` is drawn and never stood on: rushes in the shallows, a slack rope. The floor plan leaves the water
+    // under it to swim in (scripts/stage-water.ts).
+    floor: z.literal(false).optional(),
     // A texture alone cannot tell the floor what a step should sound like.
     footstep: z.enum(["leaves", "earth", "gravel", "wood", "stone", "soft"]).optional(),
     ...varnish,

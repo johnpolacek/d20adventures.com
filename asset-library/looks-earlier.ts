@@ -5,7 +5,7 @@
 // To keep one: before changing a played look, copy its entry here under the day it stood until, with what the round
 // changed.
 
-import { GATE_AND_SQUARE, LOOKS, ORIGINAL_SQUARE_DRESS, type Look } from "./looks"
+import { GATE_AND_SQUARE, LOOKS, PIERS, ORIGINAL_SQUARE_DRESS, type Look } from "./looks"
 
 export interface EarlierLook {
   // The last day it was played.
@@ -274,9 +274,9 @@ const BEFORE_NOV_28: Record<string, Look> = {
   [WOODS]: { ...VALKARR_FABLE, buildId: undefined, params: { ...VALKARR_FABLE.params, isolight: "1.45,0.1" } },
   ...Object.fromEntries(
     ["realm-of-myr/mordava-river-pier", "realm-of-myr/mordava-river-pier-empty"].map((set) => {
-      const { isolight: _, ...params } = LOOKS[set].params
+      const { isolight: _, ...params } = PIERS[set].params
       // The old pier used the set's own outdoor exposure.
-      const { atmosphere, ...original } = LOOKS[set]
+      const { atmosphere, buildId, ...original } = PIERS[set]
       return [set, { ...original, params }]
     })
   ),
@@ -412,7 +412,7 @@ const BEFORE_DEC_14: Record<string, Look> = {
     params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", figenv: "0.3", bloom: "on", isolight: "1.15" },
     // A river wood at night: old oaks and ashes over the banks, a few dead among them. Each crown is a dark shape in
     // the haze with sky between its limbs, where the set's own trees were sheets of leaves.
-    trees: LOOKS["realm-of-myr/mordava-river-pier"].trees,
+    trees: PIERS["realm-of-myr/mordava-river-pier"].trees,
     shots: { wide: { iso: "20,25,40,30", isoat: "5,0" } },
   },
   "realm-of-myr/dragonbone-inn": {
@@ -701,9 +701,16 @@ const NOTES_DEC_21: Record<string, string> = {
   [CONFLICT]: "The festival square’s new houses, stalls, cobbles and light",
 }
 
+// The river pier before Opus 5.6's took its place.
+const NOTES_DEC_22: Record<string, string> = {
+  "realm-of-myr/mordava-river-pier": "A lamplit two-deck tug under old willows, in blue mist with the river opening bright behind it",
+  "realm-of-myr/mordava-river-pier-empty": "The same willows, pier and blue mist after the tug has gone",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-22", PIERS, NOTES_DEC_22],
   ["2026-12-21", GATE_AND_SQUARE, NOTES_DEC_21],
   ["2026-12-19", BEFORE_DEC_19, NOTES_DEC_19],
   ["2026-12-15", BEFORE_DEC_15, NOTES_DEC_15],

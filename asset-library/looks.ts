@@ -13,6 +13,7 @@ import { type FairFinish, fairLooks } from "./alternatives/harvest-fair-look"
 import { finishes } from "./alternatives/mansion"
 import { harvestSquare } from "./alternatives/harvest-square"
 import inn from "./alternatives/dragonbone-inn-codex.json"
+import { BERTH_LOOKS } from "./alternatives/willow-berth"
 import type { TreeSwap } from "./trees"
 
 export interface Look {
@@ -692,6 +693,29 @@ export const GATE_AND_SQUARE: Record<string, Look> = {
   },
 }
 
+// The river pier as Opus 5.5 built it. It plays no more, and the library keeps it to compare (looks-earlier.ts).
+export const PIERS: Record<string, Look> = {
+  "realm-of-myr/mordava-river-pier": {
+    play: true,
+    buildId: "opus-5.5",
+    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", figenv: "0.3", bloom: "on", isolight: "1" },
+    // Crossing the cabin threshold restores the outdoor exposure from the atmosphere.
+    atmosphere: { exposure: 1.2 },
+    // A river wood at night: old oaks and ashes over the banks, a few dead among them. Each crown is a dark shape in
+    // the haze with sky between its limbs, where the set's own trees were sheets of leaves.
+    trees: PIER_TREES,
+    shots: { wide: { iso: "20,25,40,30", isoat: "5,0" } },
+  },
+  "realm-of-myr/mordava-river-pier-empty": {
+    play: true,
+    buildId: "opus-5.5",
+    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", figenv: "0.3", bloom: "on", isolight: "1.15" },
+    // The same wood as the pier's. Its shots look down the river at more of it, so fewer stand far off.
+    trees: { ...PIER_TREES, rings: [6, 16], thin: [20, 0.15], without: [...(PIER_TREES.without ?? []), "oak1", "ash1"] },
+    shots: { wide: { iso: "20,25,40,30", isoat: "5,0" } },
+  },
+}
+
 export const LOOKS: Record<string, Look> = {
   "realm-of-myr/kordavos-square-dawn": grandSquare("dawn"),
   "realm-of-myr/kordavos-square-funeral": grandSquare("funeral"),
@@ -994,23 +1018,8 @@ export const LOOKS: Record<string, Look> = {
   },
   // The four places of Covert Cargo, played as the sets already build them: their own sun, sky and haze, with the
   // cast standing as figures. `isohaze` 1 keeps all of the set's haze, where a look seen from afar keeps less.
-  "realm-of-myr/mordava-river-pier": {
-    play: true,
-    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", figenv: "0.3", bloom: "on", isolight: "1" },
-    // Crossing the cabin threshold restores the outdoor exposure from the atmosphere.
-    atmosphere: { exposure: 1.2 },
-    // A river wood at night: old oaks and ashes over the banks, a few dead among them. Each crown is a dark shape in
-    // the haze with sky between its limbs, where the set's own trees were sheets of leaves.
-    trees: PIER_TREES,
-    shots: { wide: { iso: "20,25,40,30", isoat: "5,0" } },
-  },
-  "realm-of-myr/mordava-river-pier-empty": {
-    play: true,
-    params: { paint: "0", isobox: "-20,-20,20,20", isowhole: "1", isohaze: "1", figenv: "0.3", bloom: "on", isolight: "1.15" },
-    // The same wood as the pier's. Its shots look down the river at more of it, so fewer stand far off.
-    trees: { ...PIER_TREES, rings: [6, 16], thin: [20, 0.15], without: [...(PIER_TREES.without ?? []), "oak1", "ash1"] },
-    shots: { wide: { iso: "20,25,40,30", isoat: "5,0" } },
-  },
+  // Covert Cargo's river pier, with the tug and after it has gone, as Opus 5.6 builds it.
+  ...BERTH_LOOKS,
   "realm-of-myr/kordavos-riverfront": riverfront,
   "realm-of-myr/old-forest-path": {
     play: true,

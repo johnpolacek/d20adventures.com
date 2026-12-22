@@ -245,8 +245,10 @@ function decking(y: Yard, r: Rand) {
     }
   }
   const dark = y.of("berthDark")
-  dark.quad([-2.66, -0.07, -8.2], [-2.66, -0.07, 4.2], [2.66, -0.07, 4.2], [2.66, -0.07, -8.2], [0, 0], [0, 1], [1, 1], [1, 0], grey(1))
-  dark.quad([-2.3, -0.07, 4.2], [-0.3, -0.07, 8], [0.3, -0.07, 8], [2.3, -0.07, 4.2], [0, 0], [0, 1], [1, 1], [1, 0], grey(1))
+  // One sheet under the boards, facing up. It closes the gaps between them, and the floor plan reads it as a deck and
+  // not as river (scripts/stage-water.ts).
+  dark.quad([-2.66, -0.07, -8.2], [2.66, -0.07, -8.2], [2.66, -0.07, 4.2], [-2.66, -0.07, 4.2], [0, 0], [1, 0], [1, 1], [0, 1], grey(1))
+  dark.quad([-2.3, -0.07, 4.2], [2.3, -0.07, 4.2], [0.3, -0.07, 8], [-0.3, -0.07, 8], [0, 0], [1, 0], [1, 1], [0, 1], grey(1))
 }
 
 // The cabin's plan from the starboard quarter round the bow to the door post, mirrored to port.
@@ -614,6 +616,9 @@ export const berthPier = defineBuilder(z.object({ as: held, length: size(40), wi
     }
     at += w + (r() < 0.08 ? 0.09 : r(0.008, 0.04))
   }
+  // One dark sheet close under the boards, as wide as the walk. The floor plan reads the whole pier as boards by it, gaps
+  // and all (scripts/stage-water.ts). It faces up, so it is not seen from the river.
+  y.of("berthPile").quad([-half, -0.075, -0.35], [half, -0.075, -0.35], [half, -0.075, p.length], [-half, -0.075, p.length], [0, 0], [1, 0], [1, 4], [0, 4], grey(0.12))
   // Stringers, bowed between bents.
   for (const x of [-half * 0.72, half * 0.72]) for (let q = -0.6; q < p.length - 0.1; q += 1.95) {
     const e = Math.min(p.length + 0.05, q + 2.1)
