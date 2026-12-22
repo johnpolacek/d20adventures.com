@@ -20,7 +20,7 @@ def shares(V):
     s1, s2, s3 = st(y, u(1010), u(1110)), st(y, u(1130), u(1240)), st(y, u(1250), u(1370)); hip = 1 - s1; down = st(G["hip"][1] + 30 - y, 0, 190) * (C["skirt"]["swing"] + (.97 - C["skirt"]["swing"]) * st(G["knee"][1] + 60 - y, 0, 160)); q = C["skirt"]["knee"]; low = st(G["knee"][1] + 40 - y, 0, 190) * (q[0] + (q[1] - q[0]) * st(-z, -60, 60)); l = st(x, -C["skirt"]["split"], C["skirt"]["split"]); body = {"Hips": hip * (1 - down), "Spine": s1 * (1 - s2), "Spine1": s2 * (1 - s3), "Spine2": s3}
     for s, sd in (("Left", l), ("Right", 1 - l)): body[s + "UpLeg"] = hip * down * sd * (1 - low); body[s + "Leg"] = hip * down * sd * low
     for s, sx in (("Left", 1), ("Right", -1)): q = st(x * sx, 62, 158) * st(y, u(1370), u(1470)) * .45; body = {b: v * (1 - q) for b, v in body.items()}; body[s + "Shoulder"] = q
-    nk = st(y, Yr(HD["bottom"] - 8), Yr(HD["neck"])); body = {b: v * (1 - nk * .6) for b, v in body.items()}; body["Neck"] = nk * .6
+    nk = st(y, Yr(HD["bottom"] - 8), Yr(HD["chin"] + 16)); body = {b: v * (1 - nk * .6) for b, v in body.items()}; body["Neck"] = nk * .6
     for b, v in body.items(): add(b, v * a[:, 0])
     h = st(y - (Yr(HD["chin"] + 2) - .45 * (z + 10)), -26, 24); add("Head", h * a[:, 1]); add("Neck", (1 - h) * a[:, 1])
     for s, sx, n in (("Left", 1, 2), ("Right", -1, 3)): t = (V * [sx, 1, 1] - aS) @ T; e = st(t, EL - 42, EL + 42); sh = (1 - st(t, 8, 110)) * .42; add(s + "Shoulder", sh * (1 - e) * a[:, n]); add(s + "Arm", (1 - sh) * (1 - e) * a[:, n]); add(s + "ForeArm", e * a[:, n])
