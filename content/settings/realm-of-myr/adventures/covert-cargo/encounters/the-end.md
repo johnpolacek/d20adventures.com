@@ -14,7 +14,7 @@ lighting: "sunlight"
 variants:
   - when:
       flag: { id: "oathStone.custody", equals: "taken-upriver" }
-    intro: "With the mooring lines cast off, the riverboat glides upstream beneath overhanging willows, carrying the Oath Stone far beyond House Blackthorn's reach."
+    intro: "With the mooring line cast off, the riverboat glides upstream beneath overhanging willows, carrying the Oath Stone far beyond House Blackthorn's reach."
   - when:
       flag: { id: "oathStone.custody", equals: "hidden-sunk" }
     intro: "The ripples fade over the deep channel where the Oath Stone lies buried in river silt. Neither Blackthorn nor the Circle will pull it up without knowing where to look."

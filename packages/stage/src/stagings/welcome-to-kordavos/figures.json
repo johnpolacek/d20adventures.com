@@ -21,5 +21,7 @@
   "gate-guard-barrier": "guard",
   "gate-guard-west": "guard",
   "gate-guard-cart-a": "guard",
-  "gate-guard-cart-b": "guard"
+  "gate-guard-cart-b": "guard",
+  "npcs-1749163978757": "reinhard-jerkin",
+  "npcs-1749181492795": "silas"
 }

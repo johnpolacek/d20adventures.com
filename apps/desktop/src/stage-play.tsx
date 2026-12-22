@@ -131,7 +131,7 @@ import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
 import { TacticsLayer } from "./tactics-layer"
 import { awake, undergroundChanges, wardens } from "./catacombs"
-import { cellarStaff, mansionChanges, staffPresent } from "./mansion"
+import { absentGuards, cellarStaff, mansionChanges, staffPresent } from "./mansion"
 import { loadPlay, loadPronunciations } from "./stage-data"
 
 // The built looks the game plays its sets in, loaded with the stage.
@@ -1259,6 +1259,7 @@ export function StagePlay(props: {
     // The drake shown here can be Eamon's likeness of a beast lost at the docks.
     if (speechScene || (mansion && sceneId === "death-to-the-murderer")) out.delete("forest-drake")
     if (hall && !risen) for (const id of wardens) out.set(id, "absent")
+    if (mansion && sceneId === "mystery-cargo") for (const id of absentGuards(rounds)) out.set(id, "absent")
     if (cellar && !staffHere) for (const id of cellarStaff) out.set(id, "absent")
     return out
   }, [stage, save, turn, shown, speechScene, mansion, sceneId, cellar, staffHere, hall, risen])

@@ -228,7 +228,9 @@ export function assembleGameplayContextPacket(args: {
       : baseGmNotes
   // Names of everyone met so far, so a fact known to someone from an earlier scene names them.
   const names = storyNames([...args.session.allTurns.flatMap((t) => t.characters ?? []), ...liveCharacters])
-  const npcIds = new Set(currentEncounter.npcRefs.map((ref) => ref.id))
+  // Someone an active variant leaves out is not in the scene, so the GM is not told of them as if they were.
+  const npcRefs = currentEncounter.npcRefs.filter((ref) => !matchedVariants.skipNpcs.has(ref.id))
+  const npcIds = new Set(npcRefs.map((ref) => ref.id))
   const liveIds = new Set(liveCharacters.map((character) => character.id))
   const npcNames = Object.fromEntries(Object.values(args.artifacts.characterSheets.npcs).map((entry) => [entry.sheet.id, entry.sheet.name]))
 
@@ -263,7 +265,7 @@ export function assembleGameplayContextPacket(args: {
       gmNotes: effectiveGmNotes,
       checks: currentEncounter.sections.checks,
       locationId: currentEncounter.locationId,
-      npcRefs: currentEncounter.npcRefs,
+      npcRefs,
       image: currentEncounter.image,
       imageRefs: [currentEncounter.image, ...currentEncounter.assetIds].filter((value): value is string => Boolean(value)),
       assetIds: currentEncounter.assetIds,

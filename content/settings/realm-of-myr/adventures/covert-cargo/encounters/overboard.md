@@ -24,7 +24,7 @@ hotspots:
     kind: "prop"
     label: "Empty Gangway & Lantern"
     prompt: "Look out from the end of the empty gangway where the pier lantern swings over the mist"
-    note: "Severed mooring lines trail into the dark current; the tug has already drifted downstream toward Kordavos's docks."
+    note: "The severed mooring line trails into the dark current; the tug has already drifted downstream toward Kordavos's docks."
     at: [2.85, 5.6]
     radius: 1.8
     height: 1.8
@@ -61,7 +61,7 @@ hotspots:
 
 {actor: 1749159962941, sound: splash} Lyra plunges into the black, cold river, then breaks the surface gasping.
 
-{sound: rope} A blade cuts the last mooring line. The boat drifts into the mist toward Kordavos, the crate aboard.
+{sound: rope} The cut mooring line slides off the pier. The boat drifts into the mist toward Kordavos, the crate aboard.
 
 {actor: 1749159962941} She hauls herself onto the bank by the empty gangway, soaked and shivering.
 
@@ -73,7 +73,7 @@ The tug is gone downstream and out of sight in the mist with the crate and whoev
 
 Lyra is out of the water and in no danger of drowning. She is soaked, cold and bruised. Her oilskin-wrapped spellbook and pack survive the plunge—water-logged and swollen along the page edges, yet still legible once dried. If her hands were bound she needs help or a sharp edge to free them.
 
-Poppen and Thalbern each saw her go into the river from wherever they stood on the bank or pier — or, if either had boarded the tug during the fight, scrambled or leapt back onto the gangway or bank as the mooring lines parted. If either is still in his hiding place, coming out to help her leaves him plainly seen by her and by the other watcher, with no check needed; if either already showed himself or boarded the boat during the fight, he stands out in the open on the pier or bank rather than back in cover. The mist lies on the river, not the bank: those who stand together on the pier see each other plainly. Lyra is out of the water when the scene opens and stays out unless she goes back in. This is often where the three first speak. Keep any earlier introductions. A watcher who saw the other before can recognize him by his bow or waistcoat. Finding someone still concealed takes a Perception check, DC 15. Give the sighting only to the observer.
+Poppen and Thalbern each saw her go into the river from wherever they stood on the bank or pier — or, if either had boarded the tug during the fight, scrambled or leapt back onto the gangway or bank as the tug pulled away. If either is still in his hiding place, coming out to help her leaves him plainly seen by her and by the other watcher, with no check needed; if either already showed himself or boarded the boat during the fight, he stands out in the open on the pier or bank rather than back in cover. The mist lies on the river, not the bank: those who stand together on the pier see each other plainly. Lyra is out of the water when the scene opens and stays out unless she goes back in. This is often where the three first speak. Keep any earlier introductions. A watcher who saw the other before can recognize him by his bow or waistcoat. Finding someone still concealed takes a Perception check, DC 15. Give the sighting only to the observer.
 
 If the watchers made a bargain, what did each see the other do when the scholar went over? Give each a chance to call in a favor or challenge a broken promise before they choose a road. Lyra knows nothing of a private deal unless told.
 

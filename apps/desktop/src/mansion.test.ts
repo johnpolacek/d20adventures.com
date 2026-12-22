@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { roomChanges } from "@d20/gm-core/story/room-changes"
-import { mansionChanges, staffPresent } from "./mansion"
+import { absentGuards, mansionChanges, staffPresent } from "./mansion"
 
 test("the room snapshot cannot reveal another room's journal or a later search", () => {
   const encounterId = "the-wine-cellar"
@@ -53,6 +53,16 @@ test("Warehouse 14 shows the Oath Stone only after the padlock gives way", () =>
     assert.equal(mansionChanges(before, [before, after]), "")
     assert.equal(mansionChanges(after, [before, after]), "chained-crate-padlock:" + status)
   }
+})
+
+test("Warehouse 14 shows only the guards the game put there", () => {
+  const round = (...ids: string[]) => ({ characters: ["scarface-alaric", ...ids].map(id => ({ id })) })
+  const reinhard = "npcs-1749163978757"
+  const silas = "npcs-1749181492795"
+  assert.deepEqual(absentGuards([round("warehouse-thug")]), [reinhard, silas])
+  assert.deepEqual(absentGuards([round(reinhard, silas)]), ["warehouse-thug", "thug-b", "thug-c"])
+  // One who fell in an earlier round was here, so he is down and not absent.
+  assert.deepEqual(absentGuards([round(reinhard, silas), round(silas)]), ["warehouse-thug", "thug-b", "thug-c"])
 })
 
 test("the pier snapshots only visible changes, including a last search on the way out", () => {

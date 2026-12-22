@@ -109,7 +109,7 @@ He points a calloused finger toward an inconspicuous storage shed tucked away be
 - No watch patrols this end of the quay.
 - **Inspecting stacked crates on the pier.** The crates stacked openly on the quay hold ordinary Faelendar trade goods (bolts of silk, dried herbs, sealed wine casks) with unbroken wax seals and no sign of prying; the surviving cargo is already locked inside Warehouse 14.
 
-**Warehouse 14.** Four men in dockhand clothes idle by its door, too alert for dockhands. They are Alaric and his three blades. Nothing can be learned of the shed from outside. A hero who sneaks up or creates a distraction reaches the door with the rest of the party, and the watchers are met in the next scene. A hero who walks up to them openly, to talk or to threaten, brings the whole party to the door: close the scene at that round's end with no word from the watchers, who answer in the next scene.
+**Warehouse 14.** A few men in dockhand clothes idle by its door, too alert for dockhands. If the river crate was lost they are Alaric and his three hired blades. Otherwise they are Alaric and whichever of Silas and Reinhard lived to bring it in. Nothing can be learned of the shed from outside. A hero who sneaks up or creates a distraction reaches the door with the rest of the party, and the watchers are met in the next scene. A hero who walks up to them openly, to talk or to threaten, brings the whole party to the door: close the scene at that round's end with no word from the watchers, who answer in the next scene.
 
 **Moving on early.** The street to the Lower Districts runs along this quay. A hero who heads for it, or for anywhere else, does not leave the docks in this scene. The press of porters slows them, and the others catch up. Loric and his crew never send the party away from the docks or toward the Lower Districts. A hero who turns away before Loric names the shed hears it from Petra as they pass: "Ask at Warehouse 14 first. Whatever you're after came through there."
 
@@ -117,7 +117,7 @@ He points a calloused finger toward an inconspicuous storage shed tucked away be
 
 **Speak with Animals.** Harbor gulls on the pilings or wharf rats beneath the crates tell a hero under *Speak with Animals* that *"dark-hooded tall ones"* crept around Warehouse 14 after moonrise and smelled of *"sour vinegar and burnt iron"* down by the elven ship *Star of Faelendar*.
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Question Loric, Tor, and Petra plainly (Persuasion DC 15 for the Faelendar diversion, or DC 10 / a few coins for the river tug to Warehouse 14; none of them know Joran Antonov). **Sneak:** Slip along the stacked cargo crates (Stealth DC 13) to scout Warehouse 14's perimeter unseen before committing. **Fight:** Picking a brawl with ordinary dockworkers yields no leads and alerts Alaric's thugs inside Warehouse 14.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Question Loric, Tor, and Petra plainly (Persuasion DC 15 for the Faelendar diversion, or DC 10 / a few coins for the river tug to Warehouse 14; none of them know Joran Antonov). **Sneak:** Slip along the stacked cargo crates (Stealth DC 13) to scout Warehouse 14's perimeter unseen before committing. **Fight:** Picking a brawl with ordinary dockworkers yields no leads and alerts Alaric's men inside Warehouse 14.
 
 ## Transitions
 

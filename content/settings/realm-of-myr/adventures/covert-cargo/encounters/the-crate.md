@@ -65,8 +65,8 @@ hotspots:
     height: 1.3
   - id: "helm"
     kind: "prop"
-    label: "Cabin Lockers, Helm & Mooring Lines"
-    prompt: "Check the helm, deck gear, crowbars, poles, and mooring lines to pilot or scuttle the riverboat"
+    label: "Cabin Lockers, Helm & Mooring Line"
+    prompt: "Check the helm, deck gear, crowbars, poles, and mooring line to pilot or scuttle the riverboat"
     note: "Intact river tug with tiller, long river poles, coiled rope, block-and-tackle, and crowbars — enough to cast off upriver, scuttle the boat, or lever the heavy stone overboard."
     at: [6.2, 1.15]
     radius: 1.3
@@ -105,13 +105,15 @@ hotspots:
 
 ## GM Notes
 
+If Silas cut the mooring line during the fight, the heroes have poled the tug back and tied it up with spare rope from the lockers. It lies at the pier as this scene opens.
+
 The crate is bound in heavy iron chains secured by an iron padlock (Thieves' Tools DC 15 to pick, or Athletics DC 15 to force). Searching Silas's or Reinhard's bodies turns up their weapons, a few silver coins, and a Blackthorn dock pass for Warehouse 14 (plus the Blackthorn sealed scrollcase if Silas never paid Aelar — see the active variant above). **Neither man carries a key** to the crate padlock, which was locked before loading. Once the padlock is picked or forced open, the chains fall away and the lid lifts off — or heroes can pry the boards with crowbars from the cabin lockers. Inside sits the carved Valkaran Oath Stone, weighing roughly **500 pounds** — too heavy for three people to lift and carry overland by hand, though deck crowbars, ropes, poles, and block-and-tackle are aboard. Thalbern recognizes a Valkaran relic matching Wollandora's warning. Any hero who has not yet met the others meets them here as strangers with no names until they give them.
 
 If the watchers struck a deal, the lock tests it. Did the bowman ask the thief to leave the crate alone? Did the thief bargain for a cut? Bring back their actual words to those who heard them. Leave it to the heroes to hold each other to those terms or offer new ones. The lock and anything hidden on the crate still need to be dealt with.
 
 **Real situation, real choices, and `oathStone.custody`.** The riverboat is intact, afloat, and moored to the pier. Put rising daylight, witnesses, and available tackle in plain view and honor whatever plausible custody plan the party executes — never claim the stone cannot leave the boat, and never force an exit on a timer:
 - **Rising daylight & witnesses (external pressure, not auto-eviction):** Morning light is brightening over the Mordava. If the party lingers past the fourth round, a passing river barge or fisherboat drifts into view across the fork, giving them a real witness to deal with or avoid without ending the scene for them.
-- **Take the tug upriver (`oathStone.custody: "taken-upriver"`):** Heroes can untie or cut the mooring lines and pole/steer the tug upriver into hidden Valkarr reed bends (Athletics, Survival, or Water Vehicles DC 12 against the mild morning current). Resolve the attempt fairly and record `oathStone.custody: "taken-upriver"`.
+- **Take the tug upriver (`oathStone.custody: "taken-upriver"`):** Heroes can untie or cut the mooring line and pole/steer the tug upriver into hidden Valkarr reed bends (Athletics, Survival, or Water Vehicles DC 12 against the mild morning current). Resolve the attempt fairly and record `oathStone.custody: "taken-upriver"`.
 - **Return the Stone to Wollandora (`oathStone.custody: "returned-wollandora"`):** Steering the tug upriver toward Faelendar's edge or arranging to bring the Stone back to Wollandora is a valid choice; record `oathStone.custody: "returned-wollandora"` and end cleanly via `the-end` without forcing them toward Kordavos.
 - **Hide or sink the Stone (`oathStone.custody: "hidden-sunk"`):** Using deck crowbars, rollers, or tackle to lever the 500-pound stone overboard into the deep river silt — or scuttling the tug in the reeds — takes an Athletics check (DC 14, Advantage if using the tackle/crowbars or working together). Resolve it honestly and record `oathStone.custody: "hidden-sunk"`.
 - **Leave the Stone at the pier (`oathStone.custody: "left-at-pier"`):** Leaving the boat tied fast (or securing/concealing the crate aboard) keeps `oathStone.custody: "left-at-pier"`.

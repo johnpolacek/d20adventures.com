@@ -230,7 +230,7 @@ test("the gate keeps first-name figures, Clan Conflict, the Dragonbone Inn, the 
       ["the-old-grand-library", ["eldrin-varokich", "sister-danica"], /Old Grand Library[\s\S]*the red door/],
       ["the-silver-serpent-tavern", ["harron"], /Silver Serpent[\s\S]*the carved sea map/],
       ["arrival-at-the-docks", ["loric-windrider", "petra-velan", "tor-marros"], /Kordavos docks[\s\S]*Warehouse 14/],
-      ["mystery-cargo", ["scarface-alaric", "warehouse-thug"], /Warehouse 14[\s\S]*the chained crate/],
+      ["mystery-cargo", ["npcs-1749163978757", "npcs-1749181492795", "scarface-alaric"], /Warehouse 14[\s\S]*the chained crate/],
       ["the-beast-escapes", ["astrid-blackthorn", "forest-drake"], /drake[\s\S]*the gangway/],
       ["the-aftermath", ["astrid-blackthorn", "petra-velan"], /burst open[\s\S]*the cargo hatch/],
       ["an-invitation", ["astrid-blackthorn"], /near the gangway[\s\S]*the quay/],
@@ -248,7 +248,7 @@ test("the gate keeps first-name figures, Clan Conflict, the Dragonbone Inn, the 
       assert.deepEqual(people.map((c) => c.id).sort(), npcs)
       for (const c of people) {
         assert.equal(castIdFor(scene.staging.cast, c), c.id)
-        assert.match(portraitFor(scene, c) ?? "", /^\/stage\/fixtures\/welcome-to-kordavos\/.+-portrait\.jpg$/)
+        assert.match(portraitFor(scene, c) ?? "", /^\/stage\/fixtures\/(?:welcome-to-kordavos|covert-cargo)\/.+-portrait\.jpg$/)
       }
       assert.match((await standing(here.encounterId, here.characters)) ?? "", where)
     }

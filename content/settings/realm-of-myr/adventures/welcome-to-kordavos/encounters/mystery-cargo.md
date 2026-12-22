@@ -45,19 +45,60 @@ variants:
   - when:
       not:
         flag: { id: "oathStone.reachedKordavos", equals: false }
-    gmNotes: "The chained crate arrived by river. Alaric and his men know the crew delivered it under orders to keep it shut. If asked by Speak with Dead, they can confirm delivery."
+    gmNotes: "The chained crate arrived by river. Alaric and his men know the crew delivered it under orders to keep it shut. If asked by Speak with Dead, they can confirm delivery.
+
+      **Silas and Reinhard (active world state):** The Blackthorn men who brought the crate down the river guard it with Alaric, in place of his hired blades. Only those of the two in the scene's cast are here. If either died at the pier, he is gone and Alaric is short a man. No `warehouse-thug` is present. Wherever these notes speak of the thugs, hired muscle or hired blades, read these two."
+    skipNpcs: ["warehouse-thug"]
+  - when:
+      all:
+        - not:
+            flag: { id: "oathStone.reachedKordavos", equals: false }
+        - alive: "npcs-1749163978757"
+    intro: |
+      {actor: Reinhard} A burly man with a scarred face steps out of the shed and pulls the mace from his belt.
+  - when:
+      all:
+        - not:
+            flag: { id: "oathStone.reachedKordavos", equals: false }
+        - alive: "npcs-1749181492795"
+    intro: |
+      {actor: Silas} Behind him a lean man leans on the doorpost, one hand under his coat. His grey eyes go from face to face.
+  - when:
+      all:
+        - not:
+            flag: { id: "oathStone.reachedKordavos", equals: false }
+        - flag: "cargo.outcome"
+        - alive: "npcs-1749181492795"
+    intro: |
+      {speaker: Silas, delivery: quiet} Well. I know a face here.
+    gmNotes: "**Old enemies (active world state):** Silas and Reinhard know Lyra on sight, and any other hero who fought them or showed himself at the pier. They do not know one who stayed hidden. A hero who was there knows them too. If Lyra is here and the story so far has her going into the river, Silas tells her early on: “You were supposed to drown.” She is a witness who can tie House Blackthorn to the stone, so both men go for her first and no bluff about who she is works on them. Alaric knows none of this and is not happy to hear it. If Lyra is not here, never mention her drowning."
+  - when:
+      not:
+        flag: "cargo.outcome"
+    gmNotes: "No hero here has met Silas or Reinhard before. If they are present they are two Blackthorn men guarding a shipment, and neither side knows the other."
   - when:
       flag: "cargo.tally"
     gmNotes: "The manifest bears the same T.B. account as the tally at the pier. If a hero compares them, confirm the match without another check."
   - when:
       flag: { id: "oathStone.reachedKordavos", equals: false }
-    gmNotes: "**Crate Lost Upriver (active world state):** The chained Oath Stone crate is NOT in Warehouse 14. Alaric says the house is in a fury over a crate lost upriver rather than Silas bringing it in, and the manifest lists the Oath Stone as due by river and not yet delivered."
+    skipNpcs: ["npcs-1749163978757", "npcs-1749181492795"]
+    intro: |
+      His three hired blades spread out behind him, heavy iron-bound maces in their hands.
+    gmNotes: "**Crate Lost Upriver (active world state):** Silas and Reinhard are not here. The chained Oath Stone crate is NOT in Warehouse 14. Alaric says the house is in a fury over a crate lost upriver rather than Silas bringing it in, and the manifest lists the Oath Stone as due by river and not yet delivered."
 npcs:
   - id: "scarface-alaric"
-    behavior: "Cautious and untrusting, fiercely protective of his crew and territory, has a sharp tongue and quick wit. Surrenders as soon as his hired muscle is down or he is reduced to 5 hit points or fewer."
+    behavior: "Cautious and untrusting, fiercely protective of his crew and territory, has a sharp tongue and quick wit. Surrenders as soon as the men beside him are down or gone, or he is reduced to 5 hit points or fewer."
     limits:
-      - "Surrenders immediately on his next turn once his thugs are down (0 HP) or he is at 5 HP or fewer; never shoots or attacks once outmatched or surrendered."
+      - "Surrenders immediately on his next turn once the men beside him are down (0 HP), fled or surrendered, or he is at 5 HP or fewer; never shoots or attacks once outmatched or surrendered."
       - "Never takes up his weapon again once he surrenders."
+  - id: "npcs-1749163978757"
+    behavior: "Guards the crate he brought down the river. Steps between the heroes and the shed and fights with his mace, cold and direct. Goes for Lyra first if she is here and he knows her from the pier."
+    limits:
+      - "Stops fighting and leaves when the crash sounds from the docks."
+  - id: "npcs-1749181492795"
+    behavior: "Lets Alaric talk, then fights from among the crates with his poisoned blade and hand crossbow. Values his own skin over the crate: if Reinhard falls or he is badly wounded, he breaks away and runs."
+    limits:
+      - "Stops fighting and leaves when the crash sounds from the docks."
   - id: "warehouse-thug"
     behavior: "Alaric's three hired bruisers armed with heavy maces (acting as one tough unit). Fight at his signal and break if he falls or surrenders."
 locks:
@@ -82,13 +123,13 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726351294262"
 
 Following the directions from the quay, the adventurers find Warehouse 14, a shed in a shadowed corner of the docks.
 
-{actor: Alaric Fleyven} Men posing as workers watch the door. One, tall with a jagged scar, signals, and his companions draw heavy iron-bound maces from beneath their coats.
+{actor: Alaric Fleyven} Men posing as workers watch the door. One, tall with a jagged scar, signals to the others, and hands go to weapons.
 
 {speaker: Alaric Fleyven, delivery: demanding} Who’re you lot? Ain’t nothing here for you. Best be on your way before you find trouble you can’t walk away from.
 
 ## GM Notes
 
-This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and his 3 thugs will fight if the players don't leave immediately.
+This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and the men with him will fight if the players don't leave immediately. Who stands with him depends on whether the river crate arrived: Silas and Reinhard, who brought it, or his 3 hired thugs if it was lost.
 
 ### The Warehouse Skirmish
 
@@ -112,13 +153,13 @@ Once the thugs are dealt with, the players can search the warehouse. Among crate
 
 **Bluffs and bribes.** A bluff, such as posing as a delivery, is Deception DC 15. It buys one round of talk and no look inside. Alaric takes no bribe. He fears losing his Blackthorn pay.
 
-**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes his thugs lower their maces. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once his hired muscle (`warehouse-thug`) is down, Alaric is outmatched and surrenders immediately on his next turn. No watch comes to a whistle or shout.
+**Intimidation.** A hero who beats DC 15 Intimidation, or shows Alaric he is outmatched, makes the men with him lower their weapons, though Silas and Reinhard never do so while a witness from the pier stands before them. Persuasion DC 15, offering their lives and a way out, does the same. Alaric then surrenders as if at 5 hit points. Once his hired muscle (`warehouse-thug`) is down, Alaric is outmatched and surrenders immediately on his next turn. No watch comes to a whistle or shout.
 
-**The Trigger:** Once the heroes finish searching, or at the end of the third round if a fight is still underway, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air (the separate sabotage aboard the *Star of Faelendar*). From the crash on, no one attacks or holds the door: Alaric's thugs drop their maces and bolt out for themselves, and Alaric yields if still standing.
+**The Trigger:** Once the heroes finish searching, or at the end of the third round if a fight is still underway, a massive, bone-shaking crash echoes from the docks outside, followed by a scream that pierces the air (the separate sabotage aboard the *Star of Faelendar*). From the crash on, no one attacks or holds the door: Alaric's thugs drop their maces and bolt out for themselves, and Alaric yields if still standing. Silas and Reinhard, if here, run for the quay and are lost in the panic. They play no further part in this adventure.
 
 **After the crash.** Give the party a clear beat to react: they may snatch or open the lockbox, take a last look at the bay, or rush straight out to the quay (`the-beast-escapes`). Never dictate a hero grabbing the lockbox or running out without their choice — if they leave the lockbox behind untouched, they do not carry it on the quay, and the scene shifts to `the-beast-escapes` when the party heads outside toward the screams. Alaric and any downed thug stay behind.
 
-**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *"paid in Blackthorn silver to watch the shed"*, *"hooded freaks watched the dock last night"*, and *"the elf ship is the Star of Faelendar."*
+**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *"paid in Blackthorn silver to watch the shed"*, *"hooded freaks watched the dock last night"*, and *"the elf ship is the Star of Faelendar."* Silas answers *"the stone came from the Mordava pier"* and *"House Blackthorn paid"*. Reinhard answers *"Silas carried the Lady's orders."*
 
 **Avoiding a fight.** Persuading Alaric to stand down saves the crew. No one at the shed can prevent the separate sabotage aboard ship.
 

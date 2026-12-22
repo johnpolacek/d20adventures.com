@@ -22,6 +22,20 @@ export function mansionChanges(shown: Turn | undefined, turns: readonly Turn[]):
   }
 }
 
+// Who guards Warehouse 14 depends on whether the river crate arrived. Everyone is in the staging, and this names those
+// the game never put in the scene. The second and third blades stand with the first, who plays for all three.
+const warehouseGuards: Record<string, string> = {
+  "warehouse-thug": "warehouse-thug",
+  "thug-b": "warehouse-thug",
+  "thug-c": "warehouse-thug",
+  "npcs-1749163978757": "npcs-1749163978757",
+  "npcs-1749181492795": "npcs-1749181492795",
+}
+export function absentGuards(turns: readonly { characters: readonly { id: string }[] }[]): string[] {
+  const met = new Set(turns.flatMap(t => t.characters.map(c => c.id)))
+  return Object.keys(warehouseGuards).filter(id => !met.has(warehouseGuards[id]))
+}
+
 export const cellarStaff = ["mira-hearthstone", "clive-stonebrook"]
 export function staffPresent(shown: Turn | undefined) {
   const facts = shown?.sceneFacts ?? []

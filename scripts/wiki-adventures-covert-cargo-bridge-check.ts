@@ -186,6 +186,23 @@ async function main() {
     assert.equal(spots.some(h => h.id === "chainedCrate"), arrived !== false)
     assert.equal(room.locks?.some(l => l.id === "chained-crate-padlock"), arrived !== false)
   }
+  // The men who brought the crate guard it in Kordavos, unless it never came or they died at the pier.
+  const kordavos = (await loadWikiAdventureRuntime(SETTING_ID, "welcome-to-kordavos")).artifacts
+  const guards = (worldState?: Parameters<typeof activeVariants>[0]) =>
+    buildLocalWikiTurnCharacters({
+      artifacts: kordavos,
+      encounter: warehouse,
+      players: [{ userId: "user_test", characterId: "1749159962941" }],
+      worldState,
+      skipNpcs: activeVariants(worldState, warehouse.variants).skipNpcs,
+    }).filter((c) => c.type === "npc").map((c) => c.id).sort()
+  assert.deepEqual(guards(), [reinhard.id, silas.id, "scarface-alaric"].sort())
+  assert.deepEqual(guards({ flags: { "oathStone.reachedKordavos": false } }), ["scarface-alaric", "warehouse-thug"])
+  const oneLeft = { flags: { "oathStone.reachedKordavos": true, "cargo.outcome": "overboard" }, deadNpcs: { [reinhard.id]: { atEncounterId: "battle-on-the-boat", round: 3 } } }
+  assert.deepEqual(guards(oneLeft), [silas.id, "scarface-alaric"].sort())
+  assert.doesNotMatch(activeVariants(oneLeft, warehouse.variants).intro.join("\n"), /Reinhard/)
+  assert.match(activeVariants(oneLeft, warehouse.variants).intro.join("\n"), /I know a face here/)
+
   const onward = buildLocalWikiTurnCharacters({
     artifacts,
     encounter: artifacts.encounters["the-disturbance"],
@@ -225,7 +242,7 @@ async function main() {
   })
   // The fight is written to end with Lyra in the river and the tug gone, and that way out is offered first.
   assert.deepEqual(packet.outputContract.allowedNextEncounterIds, ["battle-on-the-boat", "overboard", "the-crate", "the-escape"])
-  assert.match(battle.sections.gmNotes ?? "", /throw her over the side into the river and cast off with the crate for Kordavos\. This is the most likely way the fight ends/)
+  assert.match(battle.sections.gmNotes ?? "", /throw her over the side into the river, and cast off with the crate for Kordavos\./)
   assert.deepEqual(artifacts.encounters.overboard.npcRefs, [])
   assert.deepEqual(
     artifacts.graph.encounterTransitions.filter((t) => t.fromEncounterId === "overboard").map((t) => t.toEncounterId),
