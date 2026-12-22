@@ -439,6 +439,9 @@ export default function PipelinePage() {
                 The experimental build asks for two million triangles in Quality mode, then keeps more of the detail in the hands and face as it cuts the model down to about 200,000.
                 A separate Master trial asks for five million triangles and costs $9.10 for the model alone.
               </p>
+              <p>
+                Someone who only stands in a crowd can skip both paid steps. The <a href={`${LIBRARY}?id=townswoman`}>Townswoman</a> was painted with <Ext to="codex">Codex</Ext>, then shaped and rigged on our own Mac by scripts that Claude Opus 5.6 wrote.
+              </p>
             </Step>
 
             <Step

@@ -573,6 +573,7 @@ export const GATE_AND_SQUARE: Record<string, Look> = {
       { id: "merchant", height: 1.74, kinds: ["merchant", "packer"] },
       { id: "sister-mira", height: 1.7, kinds: ["pilgrim", "woman"] },
       { id: "borina", height: 1.38, kinds: ["woman", "pilgrim", "merchant"] },
+      { id: "townswoman", height: 1.64, kinds: ["woman", "merchant", "pilgrim"] },
       { id: "elaraen", height: 1.8, kinds: ["traveler", "pilgrim"] },
       { id: "halfling-wayfarer", height: 1.06, kinds: ["child"] },
     ],

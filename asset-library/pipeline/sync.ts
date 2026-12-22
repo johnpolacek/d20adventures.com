@@ -24,7 +24,7 @@ import { buildLibrary, trialParent } from "../library"
 
 const ROOT = "asset-library/characters"
 const PROPS_ROOT = "asset-library/props"
-const PUBLIC = ["lod0.glb", "lod1.glb", "lod0.ktx2.glb", "lod1.ktx2.glb", "lod2.glb", "front.webp", "thumb.webp", "figure.json"]
+const PUBLIC = ["lod0.glb", "lod1.glb", "lod0.ktx2.glb", "lod1.ktx2.glb", "lod2.glb", "front.webp", "back.webp", "thumb.webp", "figure.json"]
 const PROP_PUBLIC = ["lod0.glb", "lod1.glb", "lod0.ktx2.glb", "lod1.ktx2.glb", "thumb.png", "preview.png", "parts.json", "report.json", "maps/albedo.png", "maps/orm.png", "maps/normal.png"]
 const PRIVATE = [
   ...["character.json", "sheet.png", "apose-front.png", "apose-back.png", "joints.json", "tripo.json", "source.glb", "rig.json"],
