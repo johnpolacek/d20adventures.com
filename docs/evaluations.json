@@ -1,7 +1,7 @@
 {
   "$schema": "./evaluations.schema.json",
   "version": 1,
-  "updatedAt": "2026-12-21",
+  "updatedAt": "2026-12-22",
   "description": "Comprehensive catalog of external tools, libraries, models, services, MCP servers, skills, and asset packs evaluated for D20 Adventures across Antigravity, Claude Code, Codex sessions, and repository records.",
   "coverage": {
     "antigravitySessionsScanned": 774,
@@ -15889,8 +15889,10 @@
         "handle": "@addyosmani",
         "discoveredVia": "https://skills.sh/",
         "attribution": "addyosmani/agent-skills (MIT, Addy Osmani)",
-        "updateCredit": "pending",
-        "creditedInUpdates": [],
+        "updateCredit": "credited",
+        "creditedInUpdates": [
+          "update-12-22-2026"
+        ],
         "creditedOnLicenses": false
       }
     },
@@ -16288,8 +16290,10 @@
         "handle": "@convex",
         "discoveredVia": "https://skills.sh/",
         "attribution": "convex/agent-skills (Apache-2.0, Convex)",
-        "updateCredit": "pending",
-        "creditedInUpdates": [],
+        "updateCredit": "credited",
+        "creditedInUpdates": [
+          "update-12-22-2026"
+        ],
         "creditedOnLicenses": false
       }
     },
@@ -16344,8 +16348,10 @@
         "handle": "@emilkowalski",
         "discoveredVia": "https://skills.sh/",
         "attribution": "emilkowalski/skills (MIT, Emil Kowalski)",
-        "updateCredit": "pending",
-        "creditedInUpdates": [],
+        "updateCredit": "credited",
+        "creditedInUpdates": [
+          "update-12-22-2026"
+        ],
         "creditedOnLicenses": false
       }
     },
@@ -16472,8 +16478,10 @@
         "handle": "@mattpocockuk",
         "discoveredVia": "https://skills.sh/",
         "attribution": "mattpocock/skills (MIT, Matt Pocock)",
-        "updateCredit": "pending",
-        "creditedInUpdates": [],
+        "updateCredit": "credited",
+        "creditedInUpdates": [
+          "update-12-22-2026"
+        ],
         "creditedOnLicenses": false
       }
     },
@@ -16916,8 +16924,10 @@
         "handle": "@vercel",
         "discoveredVia": "https://skills.sh/",
         "attribution": "vercel-labs/agent-skills (Vercel Labs)",
-        "updateCredit": "pending",
-        "creditedInUpdates": [],
+        "updateCredit": "credited",
+        "creditedInUpdates": [
+          "update-12-22-2026"
+        ],
         "creditedOnLicenses": false
       }
     },
