@@ -98,6 +98,15 @@ export async function validateEvalSuites(suite: Suite = "all") {
           const parsed = worldStateSchema.partial().safeParse(probe.worldState)
           if (!parsed.success) errors.push(`check-probe ${probe.id}: invalid worldState (${parsed.error.message})`)
         }
+        if (probe.kind === "round-end") {
+          const ways = pack.artifacts.graph.encounterTransitions.filter((w) => w.fromEncounterId === probe.encounter && w.publishResolved)
+          if (!probe.expectNext || (probe.expectNext !== probe.encounter && !ways.some((w) => w.toEncounterId === probe.expectNext)))
+            errors.push(`check-probe ${probe.id}: expectNext must be this encounter or one it leads to`)
+          if (!probe.beats?.length) errors.push(`check-probe ${probe.id}: round-end probe must include at least one beat`)
+          for (const b of [...(probe.beats ?? []), ...(probe.priorRounds ?? []).flat()]) {
+            for (const id of [b.who, b.to, b.byCharacter]) if (id && !ids.has(id)) errors.push(`check-probe ${probe.id}: beat id "${id}" not in encounter`)
+          }
+        }
         if (probe.kind === "exit") {
           if (typeof probe.expectExit !== "boolean") errors.push(`check-probe ${probe.id}: exit probe must set boolean expectExit`)
           if (!probe.beats?.length) errors.push(`check-probe ${probe.id}: exit probe must include at least one beat`)

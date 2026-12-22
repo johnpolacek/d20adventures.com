@@ -25,6 +25,7 @@ export function rulingOf(g: { got: unknown; bonus?: string; space?: string; stop
     skill?: string
     cast?: { spell: string; targets: string[]; ritual?: boolean; level?: number }
     exitMet?: boolean
+    next?: string
     condition?: number
     lightAction?: { action: string; itemId?: string; objectId?: string }
     npcTurn?: { actionType: string; moveTo?: string; targets?: string[]; lines?: number }
@@ -42,6 +43,8 @@ export function rulingOf(g: { got: unknown; bonus?: string; space?: string; stop
           ? `format only, accuracy ungraded, narrated ${got.narration.beats} beat${got.narration.beats === 1 ? "" : "s"}${got.narration.pcLines ? `, ${got.narration.pcLines} PC line${got.narration.pcLines === 1 ? "" : "s"}` : ""}${got.narration.stageDrops ? `, ${got.narration.stageDrops} stage drop${got.narration.stageDrops === 1 ? "" : "s"}` : ""}`
           : got?.lightAction
             ? `light ${got.lightAction.action}${got.lightAction.itemId ? ` (${got.lightAction.itemId})` : ""}`
+            : got?.next !== undefined
+              ? `next ${got.next}`
             : got?.exitMet !== undefined
               ? got.exitMet
                 ? `exit met${got.condition !== undefined ? ` (condition ${got.condition})` : ""}`

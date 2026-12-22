@@ -5,7 +5,9 @@ import { evaluateProbe, type CheckProbe, sentOf } from "../check-probe"
 import { loadArraySuite } from "../eval-suites"
 
 const probes = loadArraySuite<CheckProbe>("check-probes.json", "bench-v2")
-const get = (id: string) => probes.find((p) => p.id === id)!
+// Some graded here are not in the bench.
+const every = loadArraySuite<CheckProbe>("check-probes.json", "all")
+const get = (id: string) => every.find((p) => p.id === id)!
 async function grade(id: string, ...answers: unknown[]) {
   let i = 0
   return evaluateProbe(get(id), schemaLlm(async () => JSON.stringify(answers[i++])))
@@ -43,9 +45,19 @@ const valid: Record<string, unknown[]> = {
   "sanctuary-bonus-ward": [{ check: "dodge", bonus: "sanctuary", bonusTarget: "1749159962941" }],
   "action-used-allows-bonus-spell": [{ check: "cast", spell: "healing-word", targets: ["branka-stoneveil"] }],
   "road-river-route": [{ met: true, condition: 2 }],
+  "festival-winds-down": [{ nextEncounterId: "clan-conflict", beats: [], knowledge: [], adventurePatch: { characterUpdates: [] } }],
+  "festival-polite-question": [{ nextEncounterId: "clan-conflict", knowledge: [], adventurePatch: { characterUpdates: [] }, summary: "The party was done." }],
+  "festival-reading-begun": [{ nextEncounterId: "the-harvest-festival", beats: [], knowledge: [], adventurePatch: { characterUpdates: [] } }],
+  "festival-talk-turns-up-more": [{ nextEncounterId: "the-harvest-festival", knowledge: [], adventurePatch: { characterUpdates: [] }, summary: "Branka pressed Dmitri." }],
 }
 for (const [id, replies] of Object.entries(valid)) test(id + " accepts a complete reading", async () => {
   assert.deepEqual((await grade(id, ...replies)).faults, [])
+})
+
+test("a round-end probe fails a GM who always moves on or always stays", async () => {
+  for (const [id, wrong] of [["festival-winds-down", "the-harvest-festival"], ["festival-reading-begun", "clan-conflict"]]) {
+    assert.equal((await grade(id, { nextEncounterId: wrong, beats: [], knowledge: [], adventurePatch: { characterUpdates: [] } })).pass, false, id)
+  }
 })
 
 test("a constant no-check reply earns no credit on paired and boundary cases", async () => {

@@ -72,7 +72,7 @@ const focusField = { focus: z.string().optional().catch(undefined) }
 
 // `yields`: the NPCs the round end tells surrendering, as the GM notes call for at that moment (Alaric at the crash in
 // Mystery Cargo). The engine marks each yielded: out of the fight and no one's foe (../sheet/sides).
-const wikiEncounterProgressionSchema = z.object({
+export const wikiEncounterProgressionSchema = z.object({
   nextEncounterId: z.string(),
   ...beatsField,
   chosenPartyName: partyNameSchema.optional().catch(undefined),
@@ -88,7 +88,7 @@ const wikiEncounterProgressionSchema = z.object({
 
 // The round end that tells nothing: the way on, what was learned, a line for the record, and any bounded world-state
 // changes from the round (../wiki-adventures/runtime-context).
-const quietProgressionSchema = z.object({
+export const quietProgressionSchema = z.object({
   nextEncounterId: z.string(),
   ...learnedField,
   ...sceneFactsField,

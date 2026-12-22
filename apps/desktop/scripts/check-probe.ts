@@ -4,6 +4,7 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { GmPorts } from "@d20/gm-core"
 import { buildRollOutcomePrompt, sanitizeRollOutcome } from "@d20/gm-core/services/adventure-roll-result-service"
+import { quietProgressionSchema, wikiEncounterProgressionSchema } from "@d20/gm-core/orchestration/advance-turn"
 import { createExitCheck } from "@d20/gm-core/services/exit-check-service"
 import { buildNpcActionContext, buildNpcActionPrompt, createNpcTurnGenerationService, npcWays } from "@d20/gm-core/services/npc-turn-generation-service"
 import { createRollRequirementService, spellCalled } from "@d20/gm-core/services/roll-requirement-service"
@@ -31,9 +32,10 @@ import { npcEarlierTurns, npcPreviousRound } from "@d20/gm-core/services/npc-tur
 import { privateFacts } from "@d20/gm-core/story/knowledge"
 import { storyNames, storyText } from "@d20/gm-core/story/render"
 import { sameSetPredicate, type SceneFact, sceneStateNote, sceneTurnsOf } from "@d20/gm-core/story/scene-state"
-import { introTurn, storyOutputObject } from "@d20/gm-core/story/turn"
+import { introTurn, storyOutputObject, waitsOnAnswer } from "@d20/gm-core/story/turn"
 import type { NpcAttitude, WorldState } from "@d20/gm-core/story/world-state"
 import type { Turn, TurnCharacter } from "@d20/gm-core/types/adventure"
+import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt } from "@d20/gm-core/wiki-adventures/runtime-context"
 import type { Character } from "@d20/gm-core/types/character"
 import { isAttackRoll, isCastRoll } from "@d20/gm-core/validations/roll-requirement-schema"
 import { encounterFloor } from "../runtime/floor"
@@ -114,11 +116,12 @@ type Probe = {
    * Optional probe kind:
    * - default: reads a single action (`roll-requirement-service`)
    * - `"exit"`: checks `exit-check-service`
+   * - `"round-end"`: checks where the round-end GM takes the story next (`advance-turn`), staying or moving on
    * - `"npc-turn"`: tests `npc-turn-generation-service` tactical NPC choices & discipline
    * - `"narrate"`: checks narration structure only. Accuracy needs separate review.
    * - `"sequence"`: runs a 2–3 turn micro-scene sequentially, carrying updated state between steps
    */
-  kind?: "exit" | "npc-turn" | "narrate" | "sequence"
+  kind?: "exit" | "round-end" | "npc-turn" | "narrate" | "sequence"
   adventure: string
   encounter: string
   // Starting state for a scripted turn. Keep this independent of the expected fight verdict.
@@ -137,6 +140,8 @@ type Probe = {
   beats?: ProbeBeat[]
   /** Expected `met` verdict for `kind: "exit"` probes. */
   expectExit?: boolean
+  /** The encounter the round-end GM should play next for `kind: "round-end"` probes: this one to stay, another to move on. */
+  expectNext?: string
   /** Optional 1-based exit condition number expected when `expectExit` is true. */
   expectCondition?: number
   expectImprovised?: { destinationId: string; backing: "roll" | "scene-fact" | "world-state" }
@@ -462,6 +467,35 @@ async function checkExitProbe(probe: Probe, prepared: Awaited<ReturnType<typeof 
   return { met, proposed: decided }
 }
 
+// Asks the round-end GM where the story goes, on the prompt and schema `advance-turn` uses: the quiet ask when the round
+// is left on a question, else the full one. `priorRounds` are this scene's earlier rounds.
+async function runRoundEndProbe(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]): Promise<{ next: string; quiet: boolean }> {
+  const { turn, scene } = probeSceneTurn(probe, prepared)
+  const currentTurn: Turn = { ...turn, mode: probe.encounterMode ?? "exploration" }
+  const prior = (probe.priorRounds ?? []).map((beats, index) => {
+    const round = exitTurnOf({ ...probe, beats }, prepared)
+    // Only the scene's first round opens on its intro.
+    return { ...round, story: index ? round.story.filter((beat) => beat.by.step !== "intro") : round.story, order: index + 1 }
+  })
+  if (prior.length) currentTurn.story = currentTurn.story.filter((beat) => beat.by.step !== "intro")
+  const order = prior.length + 1
+  const packet = assembleGameplayContextPacket({
+    artifacts: prepared.pack.artifacts,
+    contentRef: { source: "local" } as unknown as Parameters<typeof assembleGameplayContextPacket>[0]["contentRef"],
+    session: {
+      adventureInstanceId: currentTurn.adventureId,
+      currentTurnOrder: order,
+      currentTurn,
+      allTurns: [...prior, { encounterId: probe.encounter, story: currentTurn.story, characters: currentTurn.characters, order }],
+      worldState: probe.worldState as WorldState | undefined,
+    },
+  })
+  const quiet = waitsOnAnswer(currentTurn.story) && !packet.graph.rescue
+  const prompt = buildWikiEncounterProgressionPrompt(packet, scene, quiet ? { quiet } : {})
+  const { object } = quiet ? await llm.generateObject({ prompt, schema: quietProgressionSchema }) : await llm.generateObject({ prompt, schema: wikiEncounterProgressionSchema })
+  return { next: object.nextEncounterId, quiet }
+}
+
 // Builds a `Turn` and `StoryScene` for `npc-turn` and `narrate` probes from the encounter intro and synthetic beats.
 function probeSceneTurn(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>): { turn: Turn; scene: StoryScene } {
   const raw = exitTurnOf(probe, prepared)
@@ -597,6 +631,7 @@ export async function sentOf(probe: Probe): Promise<string> {
   try {
     const prepared = await prepareProbe(probe)
     if (probe.kind === "exit") await checkExitProbe(probe, prepared, llm)
+    else if (probe.kind === "round-end") await runRoundEndProbe(probe, prepared, llm)
     else if (probe.kind === "npc-turn") await runNpcTurnProbe(probe, prepared, llm)
     else if (probe.kind === "narrate") await runNarrateProbe(probe, prepared, llm)
     else if (probe.kind === "sequence" && probe.steps?.[0]) {
@@ -668,6 +703,11 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
       got: { exitMet: decided.met, proposed, ...(proposed?.condition !== undefined ? { condition: proposed?.condition } : {}) },
       bonus: "none",
     }
+  }
+  if (probe.kind === "round-end") {
+    const { next, quiet } = await runRoundEndProbe(probe, prepared, llm)
+    const pass = next === probe.expectNext
+    return { id: probe.id, pass, faults: pass ? [] : [`next scene ${next}, wanted ${probe.expectNext}`], got: { next, quiet }, bonus: "none" }
   }
   if (probe.kind === "npc-turn") {
     const { action, scene, turn, npc } = await runNpcTurnProbe(probe, prepared, llm)
