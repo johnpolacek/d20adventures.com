@@ -3,14 +3,14 @@
 import { Button } from "@d20/ui/button"
 import { Play } from "@d20/ui/pen-icons"
 import { useState } from "react"
-import { gameplayPosters } from "@/lib/gameplay-video"
+import { youtubeThumbnail } from "@/lib/gameplay-video"
 
 // Only load the player after a press on the poster or the landing page's Watch Gameplay button.
 export function GameplayVideo({ id, title, playing: given, onPlay }: { id: string; title: string; playing?: boolean; onPlay?: () => void }) {
   const [own, setOwn] = useState(false)
   const playing = given ?? own
   const [fallback, setFallback] = useState(false)
-  const poster = fallback ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : gameplayPosters[id] ?? `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`
+  const poster = youtubeThumbnail(id, fallback ? "hqdefault" : "maxresdefault")
 
   return (
     <div className="relative aspect-video overflow-hidden rounded-lg border border-accent-200/25 bg-black shadow-float">
