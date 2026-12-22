@@ -33,7 +33,7 @@ function main() {
   assert.equal(artifacts.manifest.heroHooks?.length, 9)
   assert.match(artifacts.manifest.heroHooks?.[0] ?? "", /^Bringing an offering to the Church of Valkara/)
   assert.equal(Object.keys(artifacts.encounters).length, 52)
-  assert.equal(Object.keys(artifacts.characterSheets.npcs).length, 56)
+  assert.equal(Object.keys(artifacts.characterSheets.npcs).length, 54)
   assert.equal(Object.keys(artifacts.characterSheets.premadeCharacters).length, 9)
   assert.equal(artifacts.graph.encounterTransitions.length, 77)
   // The heroes wait in the line, then meet Garlan at its front, then enter the festival. Caught anywhere in the
@@ -242,7 +242,7 @@ function main() {
   const explorationSuites: ReadonlyArray<readonly [encounterId: string, setPlanFile: string, expectedHotspots: readonly string[]]> = [
     ["the-gates-of-kordavos", "realm-of-myr-kordavos-south-gate.json", ["banner", "cart", "brazier", "oskar", "gateBook"]],
     ["the-front-of-the-line", "realm-of-myr-kordavos-south-gate.json", ["oskar", "ledger", "banner", "gateArch"]],
-    ["the-harvest-festival", "realm-of-myr-kordavos-harvest-square.json", ["jewelStall", "spiceStall", "fortuneTent", "fireRing", "musicStage", "harvestOfferings", "gameStall", "foodStalls"]],
+    ["the-harvest-festival", "realm-of-myr-kordavos-harvest-square.json", ["jewelStall", "fortuneTent", "fireRing", "musicStage", "harvestOfferings", "gameStall", "foodStalls"]],
     ["clan-conflict", "realm-of-myr-kordavos-harvest-square-conflict.json", ["barokSide", "laryaSide", "gateStreet", "square"]],
     ["the-dragonbone-inn", "realm-of-myr-dragonbone-inn.json", ["hearth", "bar", "bard", "darkCorner", "backroomDoor", "kitchen", "stairs", "frontDoor"]],
     ["an-unsolicited-opportunity", "realm-of-myr-dragonbone-inn.json", ["backroomDoor", "backroom", "bar", "darkCorner", "hearth", "stairs", "frontDoor"]],
@@ -353,8 +353,7 @@ function main() {
   // Pilot merchants across Kordavos: validate stock, SRD auto-pricing, fixed-price locks, and buy/sell/haggle.
   const expectedMerchants: ReadonlyArray<{ encounterId: string; merchantId: string; npcId: string; fixedPrice: boolean }> = [
     { encounterId: "the-dragonbone-inn", merchantId: "bram-taproom", npcId: "bram", fixedPrice: true },
-    { encounterId: "the-harvest-festival", merchantId: "karim-jewels", npcId: "karim-the-jewel-merchant", fixedPrice: true },
-    { encounterId: "the-harvest-festival", merchantId: "liora-spices", npcId: "liora-the-spice-merchant", fixedPrice: false },
+    { encounterId: "the-harvest-festival", merchantId: "dmitri-goods", npcId: "npcs-1749870310278", fixedPrice: true },
     { encounterId: "labyrinthine-stalls", merchantId: "grendar-charms", npcId: "grendel-one-eye", fixedPrice: false },
     { encounterId: "labyrinthine-stalls", merchantId: "vera-blades", npcId: "vera-azimov", fixedPrice: false },
     { encounterId: "labyrinthine-stalls", merchantId: "mizrith-curios", npcId: "mizrith-the-cackler", fixedPrice: false },
@@ -383,13 +382,13 @@ function main() {
     assert.equal(view.canHaggle, !spec.fixedPrice, `${spec.merchantId} canHaggle mismatch`)
   }
 
-  // Fixed-price enforcement: Bram and Karim refuse haggling even on a high roll.
+  // Fixed-price enforcement: Bram and Dmitri refuse haggling even on a high roll.
   const bram = artifacts.encounters["the-dragonbone-inn"].merchants!.find((m) => m.id === "bram-taproom")!
-  const karim = artifacts.encounters["the-harvest-festival"].merchants!.find((m) => m.id === "karim-jewels")!
+  const dmitri = artifacts.encounters["the-harvest-festival"].merchants!.find((m) => m.id === "dmitri-goods")!
   assert.equal(applyHaggleRoll(bram, undefined, 30, { inCombat: false }).ok, false)
-  assert.equal(applyHaggleRoll(karim, undefined, 30, { inCombat: false }).ok, false)
-  // Karim's Asterian-cut blue sapphire is 40 gp (4000 cp); Bram's bed is 2 sp (20 cp) and ale is 2 cp.
-  const sapphire = karim.stock.find((s) => s.id === "asterian-blue-sapphire")!
+  assert.equal(applyHaggleRoll(dmitri, undefined, 30, { inCombat: false }).ok, false)
+  // Dmitri's Asterian-cut blue sapphire is 40 gp (4000 cp); Bram's bed is 2 sp (20 cp) and ale is 2 cp.
+  const sapphire = dmitri.stock.find((s) => s.id === "asterian-blue-sapphire")!
   assert.equal(basePriceCpOf(sapphire), 4000)
   assert.equal(basePriceCpOf(bram.stock.find((s) => s.id === "room-for-the-night")!), 20)
   assert.equal(basePriceCpOf(bram.stock.find((s) => s.id === "mug-of-ale")!), 2)

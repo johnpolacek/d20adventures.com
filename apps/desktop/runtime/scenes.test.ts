@@ -177,8 +177,8 @@ test("every authored scene is a real encounter, and every festival character has
     assert.ok(authored)
     // The scene as the app shows it, with the party seated.
     const scene = partyScene(authored, turn.characters)
-    assert.equal(turn.characters.length, 9)
-    // Content ids, so "Liora the Spice Merchant" can never resolve to the unrelated `liora` assassin.
+    assert.equal(turn.characters.length, 7)
+    // Content ids, so no one in the square can resolve to the unrelated `liora` assassin.
     assert.deepEqual(
       turn.characters.map((c) => castIdFor(scene.staging.cast, c)),
       turn.characters.map((c) => c.id)
@@ -352,7 +352,7 @@ test("positions are on the turn's characters, staged afresh where a new encounte
     assert.equal(run.store.state!.turns.length, 4)
     assert.deepEqual(at("milos-radan"), { x: -30, y: 12 })
     assert.match(prompt, /festival square/)
-    assert.match(prompt, /Named places: [^\n]*Karim's jewel stall/)
+    assert.match(prompt, /Named places: [^\n]*Dmitri's stall/)
     assert.match(prompt, /- Milos Radan, [^\n]*Borina Runetongue \d+/)
     assert.match(prompt, /- Borina Runetongue, /)
 

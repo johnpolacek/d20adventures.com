@@ -21,18 +21,10 @@ variants:
 hotspots:
   - id: "jewelStall"
     kind: "prop"
-    label: "Karim's Jewel Tray"
-    prompt: "Inspect the trays of Asterian-cut gems at Karim's stall"
-    note: "Velvet-lined trays of cut stones, including a 40 gold Asterian-cut blue sapphire. Karim watches closely (Sleight of Hand DC 15 to palm a 2 gold garnet chip)."
+    label: "Dmitri's Stall"
+    prompt: "Look over the cloth, cut gems and spices at Dmitri's stall"
+    note: "Bolts of silk, jars of spice and velvet-lined trays of cut stones, including a 40 gold Asterian-cut blue sapphire. Dmitri watches closely (Sleight of Hand DC 15 to palm a 2 gold garnet chip)."
     at: [-15.2, 2.5]
-    radius: 2.0
-    height: 2.4
-  - id: "spiceStall"
-    kind: "prop"
-    label: "Liora's Spice Stall"
-    prompt: "Browse the jars of Valkaran firepepper and herbs at Liora's stall"
-    note: "Clay jars and open bowls of fragrant Valkaran spices; Liora offers a taste of old-style ground firepepper."
-    at: [15.2, 4.5]
     radius: 2.0
     height: 2.4
   - id: "fortuneTent"
@@ -46,8 +38,8 @@ hotspots:
   - id: "fireRing"
     kind: "place"
     label: "Fire-Eater's Brazier"
-    prompt: "Join the crowd around Finnian's fire brazier"
-    note: "An iron festival brazier ringed by cheering onlookers where Finnian breathes flame and dares volunteers to hold a torch."
+    prompt: "Join the crowd around the fire-eater's brazier"
+    note: "An iron festival brazier ringed by cheering onlookers where a fire-eater breathes flame and dares volunteers to hold a torch."
     at: [11.6, -4.6]
     radius: 1.6
     height: 2.0
@@ -84,10 +76,10 @@ hotspots:
     radius: 2.2
     height: 2.4
 npcs:
-  - id: "karim-the-jewel-merchant"
+  - id: "npcs-1749870310278"
     side: "none"
     waits: true
-    behavior: "Charismatic, shrewd, always looking for the next big deal. Praises the Blackthorns and Asterian taste, and offers one cut stone at a festival price: a blue sapphire for 40 gold, cut in the Asterian style. Never changes the price. Acts only on a turn when a hero has spoken to him or come to his stall since his last turn. Otherwise he skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name he has already heard."
+    behavior: "Affable, shrewd and dryly funny. Trades in fine cloth, cut stones and spices, and knows how the city's money moves. Offers one cut stone at a festival price: a blue sapphire for 40 gold, cut in the Asterian style. His prices are the same for every buyer, Asterian or Valkaran, and he never changes them. Sees both sides of the clans' quarrel: the Blackthorns buy Asterian and pay well, and the old families want their pepper ground the old way. Resents that the watch counts every sack of his pepper but waves Blackthorn carts straight through. Acts only on a turn when a hero has spoken to him or come to his stall since his last turn. Otherwise he skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name he has already heard."
   - id: "npcs-1749870598631"
     side: "none"
     waits: true
@@ -96,14 +88,6 @@ npcs:
     limits:
       - "Gives each hero at most one image and one of her two exact set riddles; never improvises extra clues, never rewords a riddle, and if the same hero presses her again says only that the glass shows no more."
       - "Always warm; never snaps, presses, or hurries anyone."
-  - id: "finnian-the-fire-eater"
-    side: "none"
-    waits: true
-    behavior: "Energetic, daring, loves to entertain and show off his skills. Dares one hero to hold a torch for his act, once. Acts only on a turn when a hero has spoken to him or come to his fire ring since his last turn. Otherwise he skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name he has already heard."
-  - id: "liora-the-spice-merchant"
-    side: "none"
-    waits: true
-    behavior: "Warm, knowledgeable, always ready to share a story or a cooking tip. Grumbles that the Asterians are watering down the Festival, and offers one taste of Valkaran firepepper, ground the old way. Acts only on a turn when a hero has spoken to her or come to her stall since her last turn. Otherwise she skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name she has already heard."
   - id: "npcs-1749870658664"
     side: "none"
     waits: true
@@ -115,29 +99,29 @@ npcs:
     limits:
       - "Asks no coin for a prayer or a blessing. A blessing is words only and gives no bonus, spell or healing."
 pockets:
-  - id: "karim-garnet-chip"
-    npcId: "karim-the-jewel-merchant"
+  - id: "dmitri-garnet-chip"
+    npcId: "npcs-1749870310278"
     name: "Cut Garnet Chip"
     kind: "pack"
     packEntry:
       id: "garnet-chip"
       kind: "custom"
       name: "Cut Garnet Chip"
-      description: "A small faceted garnet lifted from Karim's velvet festival tray."
+      description: "A small faceted garnet lifted from Dmitri's velvet festival tray."
       valueCp: 200
     dc: 15
     severity: "petty"
-  - id: "liora-spice-pouch"
-    npcId: "liora-the-spice-merchant"
-    name: "Liora's Coin Pouch"
+  - id: "dmitri-coin-pouch"
+    npcId: "npcs-1749870310278"
+    name: "Dmitri's Coin Pouch"
     kind: "copper"
     copper: 600
     dc: 13
     severity: "petty"
 merchants:
-  - id: "karim-jewels"
-    npcId: "karim-the-jewel-merchant"
-    name: "Karim's Jewel Stall"
+  - id: "dmitri-goods"
+    npcId: "npcs-1749870310278"
+    name: "Dmitri's Stall"
     buys: ["custom", "magic", "equipment"]
     buyRate: 0.5
     haggle: false
@@ -160,15 +144,12 @@ merchants:
         description: "A clean silver signet ring, ready for a house crest."
         priceCp: 1000
         qty: 1
-  - id: "liora-spices"
-    npcId: "liora-the-spice-merchant"
-    name: "Liora's Spice & Herb Stall"
-    buys: ["custom", "equipment"]
-    buyRate: 0.5
-    haggle:
-      dc: 12
-      maxDiscountPct: 10
-    stock:
+      - kind: "custom"
+        id: "asterian-silk"
+        name: "Length of Asterian Silk"
+        description: "A square yard of fine Asterian silk, dyed deep blue."
+        priceCp: 1000
+        qty: 3
       - kind: "custom"
         id: "valkaran-firepepper"
         name: "Jar of Valkaran Firepepper"
@@ -207,20 +188,19 @@ The Valkaran Harvest Festival fills the streets with stalls, jugglers and fire-e
 ## GM Notes
 
 - Companies registered at the gate answer to the watch for each other. This is their first free hour together. Let them learn about each other here: where each is from, what brought them to Kordavos, what they make of the city. A hero who has not heard another's name may ask it now.
-- **Pace.** Let the party browse the festival stalls, shop with Karim and Liora, hear Borina's riddles, stop at the harvest offerings, and get to know one another at their own pace without cutting them off on a hard round limit. Keep each round brisk: the heroes lead, and the vendors answer.
+- **Pace.** Let the party browse the festival stalls, shop with Dmitri, hear Borina's riddles, stop at the harvest offerings, and get to know one another at their own pace without cutting them off on a hard round limit. Keep each round brisk: the heroes lead, and the vendors answer.
 - **The vendors wait to be addressed.** Each vendor or performer acts only on a turn when a hero has spoken to them or come to their stall. Otherwise they skip the turn with nothing told. No vendor calls to the heroes unasked after the intro. No one repeats an offer, a riddle or a question, and no one asks a name they have already heard.
 - Use these talks to show the tension between the Valkaran natives and the Asterian Empire.
-- **Karim (Jewel Merchant)**: Openly favors the Blackthorns for their 'modern' sensibilities. His best stone is a blue sapphire, new-cut in the Asterian style, for 40 gold. The price is fixed, and no roll lowers it. Asked where his stones come from, he says Asterian mines by way of Blackthorn traders, and no more. Asked about Blackthorn wagons passing the gate or where they unload, he says plainly that he watches his jewel trays, not wagon routes, and has no idea where they go. He watches his trays. A hero who tries to palm a stone rolls Sleight of Hand, DC 15. A success takes a small chip of garnet worth 2 gold. A failure gets the tray pulled back and a cold warning, and Karim deals no more with that hero. No watch is called.
-- **Liora (Spice Merchant)**: A traditionalist who grumbles about how Asterians are diluting Valkaran culture.
+- **Dmitri Volkov (Merchant)** (`jewelStall`): Head of the Volkov trading house, with cloth, cut stones and spices on one stall. His best stone is a blue sapphire, new-cut in the Asterian style, for 40 gold. His prices are fixed, and no roll lowers them. Asked where his stones come from, he says Asterian mines by way of Blackthorn traders, and no more. Asked about the clans, he says what each side buys and what their quarrel does to prices, and takes neither side. Asked about Blackthorn wagons, he grumbles that they pass the gate uncounted while his pepper is weighed sack by sack, and has no idea what they carry or where they unload. He will give one taste of Valkaran firepepper, ground the old way. He watches his trays. A hero who tries to palm a stone rolls Sleight of Hand, DC 15. A success takes a small chip of garnet worth 2 gold. A failure gets the tray pulled back and a cold warning, and Dmitri deals no more with that hero. No watch is called.
 - **Borina Runetongue** (`fortuneTent`): A dwarf seer from Hammerdeep who reads for free during the Festival. Each hero who sits gets one image drawn from their own past, hinted at and never named, then a riddle if one is left. For Lyra, try a blue star between two brass rings. Gives cryptic hints about "keys to forgotten rooms" or "shadows beneath the mansion" to foreshadow later scenes. Her two riddles are in her behavior. Each is told once.
-- **Finnian (Fire-Eater)** (`fireRing`): Performs beside the iron brazier and dares one volunteer to hold a lit torch steady while he leaps and breathes flame (Dexterity or Performance DC 10 earns cheers from the crowd; a miss singes a sleeve for good-natured laughter, no damage).
+- **The fire-eater** (`fireRing`): An unnamed performer with no character sheet, told in narration when a hero goes to the brazier. The act needs one volunteer to hold a lit torch steady while the performer leaps and breathes flame (Dexterity or Performance DC 10 earns cheers from the crowd; a miss singes a sleeve for good-natured laughter, no damage). Never tell it unasked.
 - **Elaraen Whisperwind (Musician)** (`musicStage`): A half-elf bard who plays a lively Valkaran harvest dance from the stage and invites a hero to dance or name a tune. He knows the old songs, last year's brawl and the Dragonbone Inn.
 - **Sister Mira** (`harvestOfferings`): A priestess of Valkara, newly back from the frontier settlements to report to the temple and resupply. She minds the sheaves and gourds beside the stage. A hero who came with an offering for the Harvest rites can leave it with her. She knows nothing of a secret order, a key or a missing young man, and speaks of none of them.
 - **Game of Chance (`gameStall`) & Food Stalls (`foodStalls`)**: A spin of the wooden prize wheel costs 1 copper (a quick sleight or luck roll wins a painted wooden trinket or festival ribbon, never magic items). Food stalls sell skewered roast meat and spiced wine for 2 copper each; the booth keepers grumble about clan tensions at the square's edge.
 - **The interruption.** Once the heroes finish browsing the stalls, wrap up their talks, or start moving deeper across the square (never cutting off an active purchase or riddle mid-exchange), a furious shout from the edge of the square cuts across the music, and the crowd turns toward it. Tell it in a sentence or two. That leads into `clan-conflict`.
 - **Speak with Animals.** If a hero casts *Speak with Animals* and questions the square's pigeons or stray festival hounds, they report that *"the red-bearded sellswords near the harvest altar are spoiling for a shove"* and add that *"quiet watchers in undyed grey cloaks smelling of wet cellar stone"* are studying the crowds from the side alleys.
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Browse the stalls, haggle with Karim and Liora, or trade tales with Borina, Elaraen and Sister Mira. **Sneak:** Keep a low profile in the festival crowd (Stealth DC 12) to spot pickpockets or watch Blackthorn couriers pass. **Fight:** Breaking festival peace with weapons brings the watch running and risks arrest in `kordavos-watchhouse-cell`.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Browse the stalls, buy from Dmitri, or trade tales with Borina, Elaraen and Sister Mira. **Sneak:** Keep a low profile in the festival crowd (Stealth DC 12) to spot pickpockets or watch Blackthorn couriers pass. **Fight:** Breaking festival peace with weapons brings the watch running and risks arrest in `kordavos-watchhouse-cell`.
 
 ## Transitions
 

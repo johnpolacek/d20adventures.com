@@ -131,7 +131,7 @@ test("desktop trade command executes buy, fixed-price lock, haggle, and sell aga
   const store = new LocalStore(join(dir, "save.db"), transitionsOf(packs))
   try {
     await game(store, packs, noLlm)({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos", party: ["branka-stoneveil", "milos-radan", "thalbern"].map((id) => ({ id, ai: false })) })
-    // Move the active encounter to the-harvest-festival (Karim fixed-price + Liora haggleable).
+    // Move the active encounter to the-harvest-festival (Dmitri keeps fixed prices).
     const turn = store.current()
     turn.encounterId = "the-harvest-festival"
     const branka = turn.characters.find((c) => c.id === "branka-stoneveil")!
@@ -147,59 +147,59 @@ test("desktop trade command executes buy, fixed-price lock, haggle, and sell aga
           kind: "trade",
           turnId: turn._id,
           characterId: "branka-stoneveil",
-          action: { kind: "buy", merchantId: "liora-spices", stockKey: "equipment:healers-kit", payFrom: "hero" },
+          action: { kind: "buy", merchantId: "dmitri-goods", stockKey: "equipment:healers-kit", payFrom: "hero" },
         }),
       /not here/
     )
-    turn.characters.push(
-      { id: "karim-the-jewel-merchant", name: "Karim", type: "npc", side: "none" } as never,
-      { id: "liora-the-spice-merchant", name: "Liora", type: "npc", side: "none" } as never
-    )
+    turn.characters.push({ id: "npcs-1749870310278", name: "Dmitri Volkov", type: "npc", side: "none" } as never)
     store.save()
 
-    // Karim enforces haggle: false at runtime.
+    // Dmitri enforces haggle: false at runtime.
     await assert.rejects(
       () =>
         game(store, packs, noLlm)({
           kind: "trade",
           turnId: turn._id,
           characterId: "branka-stoneveil",
-          action: { kind: "haggle", merchantId: "karim-jewels", d20: 20 },
+          action: { kind: "haggle", merchantId: "dmitri-goods", d20: 20 },
         }),
       /fixed prices/
     )
 
-    // Haggle with Liora (DC 12, 10% max discount) on natural 20, then buy a Healer's Kit (5 gp -> 4 gp 5 sp = 450 cp).
+    // Haggle with Vesk the Fence (DC 15, 15% max discount) on a natural 20, less Branka's -1, then buy Thieves' Tools (25 gp -> 2150 cp).
+    turn.encounterId = "labyrinthine-stalls"
+    turn.characters.push({ id: "vesk-the-fence", name: "Vesk", type: "npc", side: "none" } as never)
+    store.save()
     await game(store, packs, noLlm)({
       kind: "trade",
       turnId: turn._id,
       characterId: "branka-stoneveil",
-      action: { kind: "haggle", merchantId: "liora-spices", d20: 20 },
+      action: { kind: "haggle", merchantId: "vesk-fence", d20: 20 },
     })
-    assert.equal(store.state!.adventure.merchants?.["liora-spices"]?.hagglePct, -10)
+    assert.equal(store.state!.adventure.merchants?.["vesk-fence"]?.hagglePct, -14)
 
     await game(store, packs, noLlm)({
       kind: "trade",
       turnId: turn._id,
       characterId: "branka-stoneveil",
-      action: { kind: "buy", merchantId: "liora-spices", stockKey: "equipment:healers-kit", payFrom: "hero" },
+      action: { kind: "buy", merchantId: "vesk-fence", stockKey: "equipment:thieves-tools", payFrom: "hero" },
     })
     const afterBuy = store.current().characters.find((c) => c.id === "branka-stoneveil")!
-    assert.equal(afterBuy.sheet?.copper, 4550)
-    assert.equal(afterBuy.sheet?.pack?.some((e) => e.id === "healers-kit"), true)
-    assert.equal(store.kept()["branka-stoneveil"]?.sheet.copper, 4550)
+    assert.equal(afterBuy.sheet?.copper, 2850)
+    assert.equal(afterBuy.sheet?.pack?.some((e) => e.id === "thieves-tools"), true)
+    assert.equal(store.kept()["branka-stoneveil"]?.sheet.copper, 2850)
 
-    // Sell the Healer's Kit back to Liora at 50% base value (250 cp).
-    const idx = afterBuy.sheet!.pack!.findIndex((e) => e.id === "healers-kit")
+    // Sell the Thieves' Tools back to Vesk at 50% base value (1250 cp).
+    const idx = afterBuy.sheet!.pack!.findIndex((e) => e.id === "thieves-tools")
     await game(store, packs, noLlm)({
       kind: "trade",
       turnId: turn._id,
       characterId: "branka-stoneveil",
-      action: { kind: "sell", merchantId: "liora-spices", source: "pack", index: idx },
+      action: { kind: "sell", merchantId: "vesk-fence", source: "pack", index: idx },
     })
     const afterSell = store.current().characters.find((c) => c.id === "branka-stoneveil")!
-    assert.equal(afterSell.sheet?.copper, 4800)
-    assert.equal(store.state!.adventure.merchants?.["liora-spices"]?.buyback?.length, 1)
+    assert.equal(afterSell.sheet?.copper, 4100)
+    assert.equal(store.state!.adventure.merchants?.["vesk-fence"]?.buyback?.length, 1)
   } finally {
     store.close()
     rmSync(dir, { recursive: true, force: true })

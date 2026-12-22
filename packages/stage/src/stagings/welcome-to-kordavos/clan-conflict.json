@@ -189,14 +189,14 @@
       ]
     },
     {
-      "id": "karim-the-jewel-merchant",
-      "name": "Karim",
-      "role": "Jewel merchant",
-      "height": 1.78,
+      "id": "npcs-1749870310278",
+      "name": "Dmitri Volkov",
+      "role": "Merchant of the Volkov trading house",
+      "height": 1.8,
       "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/karim-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/karim-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/karim-portrait.jpg"
+        "front": "/stage/fixtures/the-road-to-kordavos/dmitri-mounted-front.webp",
+        "back": "/stage/fixtures/the-road-to-kordavos/dmitri-mounted-back.webp",
+        "portrait": "/stage/fixtures/the-road-to-kordavos/dmitri-mounted-portrait.jpg"
       },
       "at": "karim",
       "facing": [
@@ -218,38 +218,6 @@
       "facing": [
         0,
         12
-      ]
-    },
-    {
-      "id": "finnian-the-fire-eater",
-      "name": "Finnian",
-      "role": "Fire-eater",
-      "height": 1.12,
-      "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/finnian-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/finnian-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/finnian-portrait.jpg"
-      },
-      "at": "finnian",
-      "facing": [
-        2,
-        12
-      ]
-    },
-    {
-      "id": "liora-the-spice-merchant",
-      "name": "Liora",
-      "role": "Spice merchant",
-      "height": 1.52,
-      "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/liora-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/liora-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/liora-portrait.jpg"
-      },
-      "at": "liora",
-      "facing": [
-        0,
-        15
       ]
     },
     {

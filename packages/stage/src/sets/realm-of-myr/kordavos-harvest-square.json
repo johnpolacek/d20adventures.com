@@ -1412,6 +1412,16 @@
             "kind": "child",
             "at": [-10.6, -9.8],
             "yaw": -130
+          },
+          {
+            "kind": "merchant",
+            "at": [12.6, 4.4],
+            "yaw": -50
+          },
+          {
+            "kind": "porter",
+            "at": [10.5, -3.5],
+            "yaw": -29
           }
         ]
       },
@@ -1488,14 +1498,8 @@
     "karim": {
       "at": [-12.6, 2.6]
     },
-    "liora": {
-      "at": [12.6, 4.4]
-    },
     "zephyra": {
       "at": [-12.43, -6.71]
-    },
-    "finnian": {
-      "at": [10.5, -3.5]
     },
     "merrick": {
       "at": [-3, -13.4]
@@ -1518,11 +1522,11 @@
     },
     "jewelStall": {
       "at": [-11.8, 3.9],
-      "label": "Karim's jewel stall"
+      "label": "Dmitri's stall"
     },
     "spiceStall": {
       "at": [11.8, 5.9],
-      "label": "Liora's spice stall"
+      "label": "the spice stall"
     },
     "fortuneTent": {
       "at": [-11.31, -8.48],

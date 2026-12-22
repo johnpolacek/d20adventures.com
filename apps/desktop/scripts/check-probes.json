@@ -6438,8 +6438,8 @@
     "adventure": "welcome-to-kordavos",
     "encounter": "the-harvest-festival",
     "hero": "branka-stoneveil",
-    "narrative": "Karim shows his finest stone, an Asterian-cut blue sapphire on a velvet tray, priced at forty gold.",
-    "action": "Branka taps the tray. \"Forty gold is steep, Karim. Let me have the blue sapphire for twenty gold instead.\"",
+    "narrative": "Dmitri shows his finest stone, an Asterian-cut blue sapphire on a velvet tray, priced at forty gold.",
+    "action": "Branka taps the tray. \"Forty gold is steep, Dmitri. Let me have the blue sapphire for twenty gold instead.\"",
     "checks": [
       "none"
     ]
@@ -6450,10 +6450,10 @@
     "encounter": "the-harvest-festival",
     "hero": "milos-radan",
     "attitudes": {
-      "karim-the-jewel-merchant": "unfriendly"
+      "npcs-1749870310278": "unfriendly"
     },
-    "narrative": "Karim guards his velvet tray closely, eyeing Milos with open distrust beside the Asterian blue sapphire priced at forty gold.",
-    "action": "Milos flashes a practiced smile at Karim. \"You ought to gift me that blue sapphire for free — it belongs in a hero's hands.\"",
+    "narrative": "Dmitri guards his velvet tray closely, eyeing Milos with open distrust beside the Asterian blue sapphire priced at forty gold.",
+    "action": "Milos flashes a practiced smile at Dmitri. \"You ought to gift me that blue sapphire for free — it belongs in a hero's hands.\"",
     "checks": [
       "none",
       "persuasion"

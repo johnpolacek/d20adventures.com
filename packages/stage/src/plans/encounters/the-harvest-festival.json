@@ -8,10 +8,8 @@
     { "id": "1749159962941", "name": "Lyra Silvanus", "x": -0.3, "z": 18.1 },
     { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 0.9, "z": 17.4 },
     { "id": "milos-radan", "name": "Milos Radan", "x": 0.4, "z": 19.1 },
-    { "id": "karim-the-jewel-merchant", "name": "Karim", "x": -12.6, "z": 2.6 },
+    { "id": "npcs-1749870310278", "name": "Dmitri Volkov", "x": -12.6, "z": 2.6 },
     { "id": "npcs-1749870598631", "name": "Borina Runetongue", "x": -12.43, "z": -6.71 },
-    { "id": "finnian-the-fire-eater", "name": "Finnian", "x": 10.5, "z": -3.5 },
-    { "id": "liora-the-spice-merchant", "name": "Liora", "x": 12.6, "z": 4.4 },
     { "id": "npcs-1749870658664", "name": "Elaraen Whisperwind", "x": -3, "z": -13.4 },
     { "id": "npcs-1749870721240", "name": "Sister Mira", "x": 7.6, "z": -13.4 }
   ],

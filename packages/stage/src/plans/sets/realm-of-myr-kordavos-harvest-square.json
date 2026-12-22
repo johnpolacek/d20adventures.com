@@ -164,9 +164,9 @@
     { "id": "gameStall", "label": "the game-of-chance stall", "x": 9.6, "z": 15.2 },
     { "id": "gateStreet", "label": "the street back toward the gate", "x": 0, "z": 26.5 },
     { "id": "harvestOfferings", "label": "the harvest offerings beside the music stage", "x": 6.6, "z": -12.9 },
-    { "id": "jewelStall", "label": "Karim's jewel stall", "x": -11.8, "z": 3.9 },
+    { "id": "jewelStall", "label": "Dmitri's stall", "x": -11.8, "z": 3.9 },
     { "id": "musicStage", "label": "the front of the music stage", "x": -0.6, "z": -13.6 },
-    { "id": "spiceStall", "label": "Liora's spice stall", "x": 11.8, "z": 5.9 },
+    { "id": "spiceStall", "label": "the spice stall", "x": 11.8, "z": 5.9 },
     { "id": "square", "label": "the middle of the square", "x": 0, "z": 4 }
   ],
   "hazards": [
