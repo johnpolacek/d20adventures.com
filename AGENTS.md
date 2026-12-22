@@ -16,7 +16,7 @@ Each finishes in under 30 seconds. There is no root lint script. Run the checks 
 - `pnpm test:srd`: SRD rules package.
 - `pnpm stage:plans:check`, `pnpm stage:check` and `pnpm stage:director`: stagings, plans, camera sight lines and the director's takes.
 - `pnpm packages:check`: each adventure gathers into a package with no set, figure or file missing.
-- `pnpm build` checks Next.js startup dependencies in local route traces or packaged Vercel functions. Run it after changing file tracing. A full build can take longer than 30 seconds.
+- `pnpm build` checks Next.js startup dependencies in local route traces or packaged Vercel functions, and fails when one carries over 100 MB of files. Run it after changing file tracing. A full build can take longer than 30 seconds.
 - `pnpm test` builds the site and runs Playwright against dev servers. It is long, so ask first.
 
 ## Read before you write
