@@ -7,7 +7,7 @@
 // the library stand as figures. A set with a room and no look is cut open about that room.
 
 import type { Stage, TierName } from "@d20/stage"
-import { fovToLens, lensFov, orbitCamera, pushCamera } from "@d20/stage/kit/camera"
+import { CAMERA_NEAREST, fovToLens, lensFov, orbitCamera, pushCamera } from "@d20/stage/kit/camera"
 import { onFootprint } from "@d20/stage/spec/walk"
 import { alternativesFor, treeTrials } from "./alternatives"
 import { addFigure, castRings, crowdShade } from "./figures"
@@ -288,6 +288,11 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
       soft: q.isosoft ? Number(q.isosoft) : undefined,
       vignette: q.isovignette ? Number(q.isovignette) : undefined,
     })
+    // The cut-away holds the camera above the ground. A look's own shots may look up from it, so the limit is lifted here.
+    if (stage.controls) {
+      stage.controls.maxPolarAngle = Math.PI * 0.97
+      stage.controls.minDistance = CAMERA_NEAREST
+    }
     if (view) stage.shot(view as Parameters<Stage["shot"]>[0], { instant: true })
     // Cast members with a figure in the library stand as figures: the look's own choices first, then anyone else.
     // One that will not load leaves its card standing.

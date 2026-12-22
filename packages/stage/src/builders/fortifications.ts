@@ -61,7 +61,8 @@ export const drumTower = defineBuilder(
     const S = M.stoneRed
     cyl(b, M.dark, 0, -1, 0, r + 2.3, r + 0.5, 11, 72)
     band(b, M.trim, 0, 0, 9.6, r + 0.4, 1.3, 0.6)
-    cyl(b, S, 0, 10, 0, r, r, 47.5, 72, { open: true })
+    // Up to the gallery's floor. Short of it, sky shows through under the corbels.
+    cyl(b, S, 0, 10, 0, r, r, 50.3, 72, { open: true })
     const ribs = 14
     for (let k = 0; k < ribs; k++) {
       const a = (k * TAU) / ribs + 0.11
