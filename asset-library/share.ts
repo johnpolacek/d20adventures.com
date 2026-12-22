@@ -43,6 +43,25 @@ function buildQuery(entries: [string, string | undefined][]): string {
   return s ? `?${s}` : ""
 }
 
+const TAB_TITLES: Record<string, string> = {
+  environments: "Places",
+  characters: "Characters",
+  weapons: "Weapons",
+  equipment: "Equipment",
+  props: "Props",
+  effects: "Spell Effects",
+  images: "Images",
+  sounds: "Sounds",
+}
+
+/** What an address of the library is called: the asset it opens, its tab, or the library. */
+export function libraryTitle(library: Library, raw: ShareParams): string {
+  const asset = resolveAssetShare(library, raw)
+  if (asset) return asset.title
+  const tab = TAB_TITLES[one(raw.tab) ?? ""]
+  return tab ? `${tab} · Asset Library` : `Asset Library · ${library.settingName}`
+}
+
 export function resolveAssetShare(library: Library, raw: ShareParams): AssetShare | null {
   const home = `/settings/${library.setting}/assets`
   const card = effectCard(one(raw.effect), one(raw.spell), one(raw.weapon))

@@ -20,7 +20,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { loadLibrary } from "@/asset-library/load"
 import { CARD_HEIGHT, CARD_WIDTH } from "@/asset-library/og-card"
-import { resolveAssetShare } from "@/asset-library/share"
+import { libraryTitle, resolveAssetShare } from "@/asset-library/share"
 import { AssetLibrary } from "@/asset-library/ui/library"
 import { RenderingComparison } from "@/asset-library/ui/rendering-comparison"
 import { LedgerShell } from "@/components/layout/ledger-page"
@@ -38,37 +38,31 @@ const LIBRARY_BANNER = {
 } as const
 
 // A tab shared on its own shows what it holds, not the library's general banner. Counts come from the library.
-type TabShare = { title: string; description: string; alt: string }
+type TabShare = { description: string; alt: string }
 const tabShare = (library: NonNullable<Awaited<ReturnType<typeof loadLibrary>>> | null, tab: string): TabShare | undefined => {
   const count = (list: unknown[] | undefined, word: string) => (list?.length ? `${list.length} ${word}` : word[0].toUpperCase() + word.slice(1))
   return {
     environments: {
-      title: "Places",
       description: `${count(library?.places, "places")} from the Realm of Myr adventures, painted and built as 3D sets.`,
       alt: "Six places from D20 Adventures, including the Gates of Kordavos, the Old Standing Stones and the Dragonbone Inn",
     },
     characters: {
-      title: "Characters",
       description: `${count(library?.characters, "characters")} from the Realm of Myr adventures, many as animated 3D figures.`,
       alt: "Six 3D figures from D20 Adventures: Thalbern, Lyra, the Owlbear, Wollandora, Branka and Poppen",
     },
     weapons: {
-      title: "Weapons",
       description: "Swords, axes, hammers and bows, held and swung by the heroes in 3D.",
       alt: "Thalbern with a greataxe, Branka with a warhammer and Wollandora drawing a longbow",
     },
     equipment: {
-      title: "Equipment",
       description: "Armor, shields, cloaks and magic items to try on the heroes in 3D.",
       alt: "Branka in chain mail with a heater shield, Garlan in a breastplate with a kite shield and Thalbern in an elven cloak",
     },
     props: {
-      title: "Props",
       description: `${count(library?.props, "props")} built in 3D, from an iron-bound strongbox to a golden key.`,
       alt: "Eight 3D props from D20 Adventures, including a strongbox, a globe, a map and a stone throne",
     },
     effects: {
-      title: "Spell Effects",
       description: `All ${spells.length} SRD spells as 3D effects you can cast in the browser.`,
       alt: "Twelve 3D spell effects from D20 Adventures, including Fireball, Chain Lightning and Cure Wounds",
     },
@@ -99,18 +93,19 @@ export async function generateMetadata(props: AssetsProps): Promise<Metadata> {
   }
   const settingName = library?.setting === settingId ? library.settingName : "The Realm of Myr"
   const settingShort = settingName.replace(/^the\s+/i, "")
+  const title = library?.setting === settingId ? libraryTitle(library, searchParams) : `Asset Library · ${settingName}`
   const tabId = typeof searchParams.tab === "string" ? searchParams.tab : ""
   const tab = tabShare(library, tabId)
   if (tab) {
     const image = { url: `/images/share/asset-library-${tabId === "environments" ? "places" : tabId}.jpg`, width: 1200, height: 630, alt: tab.alt }
     return {
-      ...share({ title: `${tab.title} · Asset Library`, path: `${home}?tab=${tabId}`, description: tab.description, image }),
+      ...share({ title, path: `${home}?tab=${tabId}`, description: tab.description, image }),
       robots: { index: false, follow: false },
     }
   }
   return {
     ...share({
-      title: `Asset Library · ${settingName}`,
+      title,
       path: home,
       description: `The pictures, 3D figures and sets behind the ${settingShort} adventures.`,
       image: LIBRARY_BANNER,

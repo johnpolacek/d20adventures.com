@@ -61,6 +61,7 @@ import {
   readSocketSnapshot,
   type SocketSnapshot,
 } from "./socket-tuner"
+import { LibraryTitle } from "./library-title"
 import { useHistory } from "./use-history"
 import "./library.css"
 
@@ -2024,6 +2025,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
 
   return (
     <Config.Provider value={provided}>
+      <LibraryTitle library={library} />
       <div className="up-lib min-h-screen" style={top !== undefined ? ({ "--up-lib-top": `${top}px` } as CSSProperties) : undefined}>
         <div className={open ? openClasses : "contents"} ref={stageRef}>
           <div className={`up-lib-bar ${open ? "shrink-0" : "is-sticky"}`}>
