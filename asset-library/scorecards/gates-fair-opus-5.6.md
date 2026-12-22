@@ -1,6 +1,6 @@
 # Opus 5.6's Gates of Kordavos and Clan Conflict
 
-2026-12-21. Built so that both sides of the South Gate match Opus 5.6's [Harvest Square](harvest-fair-opus-5.6.md). John made all three the game's default the same evening. Fable 5.2's Gates and Codex 6's square stay in the Asset Library beside them.
+2026-12-21. Built so that both sides of the South Gate match Opus 5.6's [Harvest Square](harvest-fair-opus-5.6.md). John made all three the game's default the same evening. Fable 5.2's Gates and Astra 6.3's square stay in the Asset Library beside them.
 
 ## What it is
 
@@ -39,7 +39,7 @@ The first pass ran at half this speed. Its ground and stone read the photographs
 
 - John did not like the shafts of light over the gate. They were the top row of clouds in `fair-sky.webp`, which stops 45 degrees up, smeared over the rest of the sky. The clouds now thin out below that edge.
 - The Gates' dust is gone, as the square's is. It showed as stars by day.
-- The blur behind whoever the camera looks at is back on High and Ultra, at 60% of the usual width (`dofReach`), since John found the full width a little too much. It had been turned off while the square was matched to its paintings. It costs 1 to 2 ms a frame at the Gates. Balanced has never had it here.
+- The blur behind whoever the camera looks at is back, at 60% of the usual width (`dofReach`), since John found the full width a little too much. It had been turned off while the square was matched to its paintings. Every quality setting has it here, by John's choice on 2026-12-21. It costs 1 to 2 ms a frame on High at the Gates. On this Mac it made no difference on Balanced and at most 1.3 ms on Mobile. No phone has been timed.
 - On Balanced, as the game opens these scenes, every camera of all four stagings passes. The slowest is 44 fps.
 
 ## Remaining flaws

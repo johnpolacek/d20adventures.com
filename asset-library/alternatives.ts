@@ -75,7 +75,7 @@ export function alternativeFor(set: string): Choice | undefined {
     }
   if (set === "realm-of-myr/kordavos-harvest-square" || set === "realm-of-myr/kordavos-harvest-square-conflict")
     return {
-      id: "codex-6", label: "Codex 6", currentLabel: "Opus 5.6", previousId: "opus-5.6",
+      id: "codex-6", label: "Astra 6.3", currentLabel: "Opus 5.6", previousId: "opus-5.6",
       description: "Harvest Square in the afternoon",
       load: async () => ({ look: GATE_AND_SQUARE[set] }),
     }

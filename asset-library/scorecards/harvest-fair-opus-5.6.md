@@ -42,9 +42,11 @@ Each round is judged from fresh frames with the cast present, 2700 by 1800, high
 
 ## Final comparison
 
+Astra 6.3 was labelled Codex 6 when these were written. Its id is still `codex-6`.
+
 Opus 5.6 is round 3 with its repairs. All three builds were captured on 2026-12-21 from the same painted cameras with the same cast, 2700 by 1800, high tier, resolution fixed, motion on and depth blur off. The names were hidden and the letters dealt afresh for each view and each judge.
 
-| Judge | View | Opus 5.6 | Codex 6 | Original |
+| Judge | View | Opus 5.6 | Astra 6.3 | Original |
 |---|---|---|---|---|
 | Claude | jewels | 7.1 | 4.5 | 2.9 |
 | Claude | party | 7.2 | 4.2 | 2.5 |
@@ -55,14 +57,14 @@ Opus 5.6 is round 3 with its repairs. All three builds were captured on 2026-12-
 
 Opus 5.6 ranks first in every view with both judges. It is not a clear win, which needs 8 or higher in all three.
 
-An earlier Claude judge saw frames with depth blur on, which smeared the distance in Codex 6 and Original. It gave Opus 5.6 7.1, 7.6 and 7.7, Codex 6 4.7, 4.0 and 3.7, and Original 3.3, 2.6 and 3.0. Those frames were replaced after its verdict was read. A Codex run on them was stopped before it scored.
+An earlier Claude judge saw frames with depth blur on, which smeared the distance in Astra 6.3 and Original. It gave Opus 5.6 7.1, 7.6 and 7.7, Astra 6.3 4.7, 4.0 and 3.7, and Original 3.3, 2.6 and 3.0. Those frames were replaced after its verdict was read. A Codex run on them was stopped before it scored.
 
 - The crowds differ. The played look joins the South Gate and its people, 737 in all. Opus 5.6 keeps the set's own 454.
-- The played look also shows the South Gate's plank doors in the party view and a dome in the square view, which the paintings do not. Both judges marked Codex 6 and Original down for the doors, and Claude for the dome too.
+- The played look also shows the South Gate's plank doors in the party view and a dome in the square view, which the paintings do not. Both judges marked Astra 6.3 and Original down for the doors, and Claude for the dome too.
 
 ## After scoring: the South Gate restored
 
-John asked for the real gate back on 2026-12-21. The paintings are older than the rulings of 2026-12-09 in `plans/kordavos-gate-to-square.md`, which put the South Gate and its rolling doors at the square's back. The build scored above had a painted arch and a street there, so its party score rewards a gate the game does not want, and Codex 6 and Original lost points for the right one.
+John asked for the real gate back on 2026-12-21. The paintings are older than the rulings of 2026-12-09 in `plans/kordavos-gate-to-square.md`, which put the South Gate and its rolling doors at the square's back. The build scored above had a painted arch and a street there, so its party score rewards a gate the game does not want, and Astra 6.3 and Original lost points for the right one.
 
 - The build now joins the South Gate as the played look does, with its people. The doors, beam, wheels, chains, windlasses and portcullis are the gate's own shapes, in this build's oak and iron.
 - The painted arch, its street and the hills past it are gone. The ground plan matches the played square's, all 152 solids.
@@ -83,7 +85,7 @@ John asked for the dome back if it stands for a real building, and for darker wo
 
 - It is the Church of Valkara. `content/settings/realm-of-myr/maps/kordavos.json` puts it in the Old Quarter, up the city from the square. It stands where the played look has its dome, at the end of the north street.
 - `fairTemple` in `packages/stage/src/builders/fair.ts` draws it for this build alone: stone drum, buttresses, saints' windows in dark coloured glass, tiled dome on stone ribs, and the Church's compass star.
-- The doors' oak is darker, and the haze starts 22 m from the eye so it no longer greys them. In the party view they now measure within 7 levels of the Codex 6 doors in each colour channel.
+- The doors' oak is darker, and the haze starts 22 m from the eye so it no longer greys them. In the party view they now measure within 7 levels of the Astra 6.3 doors in each colour channel.
 - The paintings show neither the church nor the rolling doors. This version has not been judged either.
 
 | High tier, with the church | FPS | Draw calls | Triangles |
@@ -98,7 +100,7 @@ Slowest shot: the fire-eater at 39.5 fps. This pass had half the memory free, so
 
 `scripts/stage-verify.ts` at the game's cameras with motion on, one fresh browser for each build. Frame rate moves by several frames between runs.
 
-| High tier | Opus 5.6 | Codex 6 | Original |
+| High tier | Opus 5.6 | Astra 6.3 | Original |
 |---|---|---|---|
 | jewels | 25.2 fps, 125 calls, 0.80M | 45.2 fps, 139 calls, 0.62M | 44.1 fps, 118 calls, 0.43M |
 | party | 30.5 fps, 126 calls, 0.77M | 51.2 fps, 171 calls, 0.85M | 47.2 fps, 152 calls, 0.66M |

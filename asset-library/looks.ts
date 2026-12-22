@@ -481,7 +481,7 @@ function grandSquare(ending: "dawn" | "funeral"): Look {
   }
 }
 
-// The Gates as Fable 5.2 built them, and the festival square and its clan conflict as Codex 6 did. They play no more, but
+// The Gates as Fable 5.2 built them, and the festival square and its clan conflict as Astra 6.3 did. They play no more, but
 // the builds that do stand their people, doors, joins and cameras by these (alternatives/harvest-fair-look.ts), and the
 // library keeps them to compare (looks-earlier.ts).
 export const GATE_AND_SQUARE: Record<string, Look> = {
