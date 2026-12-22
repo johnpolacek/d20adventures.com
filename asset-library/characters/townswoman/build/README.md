@@ -14,23 +14,14 @@ Clips: Idle, Walk, Talk, Run, Hit, Fall.
 
 ## How she is made
 
-1. Pictures. Codex paints her front, left and back in an A-pose, then the head larger from each side. The prompts are in `prompts`, and Thalbern's `make/ref.ts` sends them.
-2. `person.json` holds what is measured off the pictures: rows for the crown, chin, waist, hem and floor, and points for the shoulder, wrist, knee and ankle. `head.both` and `body.both` list points seen in the front and the side picture alike, such as the corner of the eye and the hairline. `head.collar` traces the neckline.
-3. `normals.py` reads each surface's slope with DAViD.
-4. `solid.py` builds a tube round each limb, the body and the head from the outlines, presses the slopes into them, and melts them into one closed skin. The points seen in both pictures then fix how far forward the skin lies between the two outlines. Without them the face is about 8 mm too square, and the side picture lands in the wrong place.
-5. `label.py` says which part each point belongs to. `lighten.py` thins the skin to three levels in Blender 5.3 and lays each out flat.
-6. `bake.py` lays the pictures on: colour, fine shape and sheen. It takes the painted light off the cloth so front, side and back agree.
-7. `rig.py` sets 52 bones under Mixamo's names, shares every point among them, and adds Thalbern's hands at her size and in her skin tone.
-8. `moves.ts` puts the library's CC0 clips on her bones and packs her. `shelf.py` registers her.
-
-`make.sh` runs steps 3 to 8:
+She was the first figure made by [the guide for extras](../../../pipeline/extras/README.md), and her scripts moved there when it was written, 2026-12-22. This folder keeps what is hers alone: `person.json`, what was measured off her pictures, and `prompts`, what Codex was asked to paint. `recipe` is 1 in `person.json`, so the scripts leave out what later figures added and still make her files to the byte.
 
 ```sh
 export PERSON_REFS=$HOME/Desktop/d20-asset-library/townswoman-opus/refs PERSON_WORK=$(mktemp -d)
-zsh asset-library/characters/townswoman/build/make.sh
+zsh asset-library/pipeline/extras/make.sh townswoman
 ```
 
-The pictures are on the owner's Mac, not in the repository. Codex paints a new picture each time, so another person needs new pictures and a new `person.json`. The scripts read everything else from it, but they have only been tried on her.
+The pictures are on the owner's Mac, not in the repository.
 
 ## How she compares
 

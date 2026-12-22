@@ -1,4 +1,10 @@
 {
+ "about": {
+  "id": "townswoman",
+  "name": "Townswoman",
+  "role": "Commoner archetype: tradeswoman, cook, market seller, pilgrim",
+  "made": "2026-12-21"
+ },
  "height": 1640,
  "views": {
   "front": {

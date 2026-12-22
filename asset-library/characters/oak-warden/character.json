@@ -1,0 +1,13 @@
+{
+  "id": "oak-warden",
+  "name": "Oak-Warden",
+  "role": "Commoner archetype: Valkaran elder, keeper of the sacred oaks, pilgrim",
+  "cast": [],
+  "party": false,
+  "height": 1.78,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/oak-warden/front.webp",
+    "back": "/asset-library/characters/oak-warden/back.webp"
+  }
+}

@@ -1,0 +1,400 @@
+# The pictures laid on each level: colour, fine shape and sheen. py bake.py
+from shape import *
+import trimesh
+from scipy.spatial import cKDTree
+
+from label import parts
+from raster import raster, frame, to_tangent, pad
+
+t0 = time.time()
+K = cams()
+M = trimesh.load(W + "solid.ply", process=False)
+SV, SN, SF = np.array(M.vertices), np.array(M.vertex_normals), np.array(M.faces)
+part = np.load(W + "label.npz")["part"]
+HD = C["head"]
+NEAR = HD.get("closeup", HD["bottom"])  # the row down to which the close-ups of the head are used
+# a close-up takes the whole picture's own light and tone, and keeps its fineness
+for v in list(C["heads"]):
+    c = K.get(v + "-head")
+    if c is None:
+        continue
+    b = K[v]
+    back = cv2.warpAffine(c.img, c.A, (b.w, b.h), flags=cv2.INTER_AREA | cv2.WARP_INVERSE_MAP).astype(np.float32)
+    ok = (cv2.warpAffine(cv2.erode(c.mask.astype(np.uint8), np.ones((25, 25))), c.A, (b.w, b.h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP) > 0) & b.mask
+    w = ok.astype(np.float32)[..., None]
+    bl = lambda a: cv2.GaussianBlur(a, (0, 0), 9).reshape(b.h, b.w, -1)
+    gain = np.clip((bl(b.img.astype(np.float32) * w) + 1) / (bl(back * w) + 1), 0.6, 1.6)
+    gain = np.where(bl(w) > 0.02, gain, 1).astype(np.float32)
+    g = cv2.warpAffine(gain, c.A, (c.w, c.h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    c.img = (c.img * g).clip(0, 255).astype(np.uint8)
+    print(c.name, "tone against the whole picture", np.median(gain[ok], 0).round(2))
+    if v == "left":
+        K["right-head"].img = c.img
+
+
+def pick(a, u, v, o=cv2.INTER_LINEAR):
+    n = len(u)
+    w = 4096
+    q = (-n) % w
+    u, v = (np.pad(k, (0, q)).reshape(-1, w).astype(np.float32) for k in (u, v))
+    r = np.concatenate(
+        [cv2.remap(a, u[k : k + 4000], v[k : k + 4000], o, borderMode=cv2.BORDER_REPLICATE).reshape(-1, *a.shape[2:]) for k in range(0, len(u), 4000)]
+    )
+    return r[:n]
+
+
+arm = np.isin(part, (2, 3))
+for n, c in K.items():  # what each picture could see, how far inside the outline, and the slopes turned to the world
+    side = c.view in ("left", "right")
+    fc = SF[~arm[SF].any(1)] if side else SF
+    u, v, h = c.uv(SV)
+    s_ = min(1.0, 700.0 / c.h * 2)
+    Z, _ = zbuf(np.stack([u * s_, v * s_, h], 1), fc, SN, int(c.h * s_), int(c.w * s_))
+    c.depth, c.ds = cv2.dilate(Z, np.ones((3, 3))), s_
+    m = c.mask.copy()
+    if n in ("left", "right"):
+        e = C["armEnd"]
+        q = np.zeros(m.shape, np.uint8)
+        cv2.ellipse(q, (e[0], e[1]), (e[2] + 4, e[3] + 4), 0, 0, 360, 1, -1)
+        m &= q == 0
+        for q in C["views"].get(n, {}).get("hide", []):  # what this picture shows that another shows better, or in another place
+            m &= cv2.fillPoly(np.zeros(m.shape, np.uint8), [np.array(q, np.int32)], 1) == 0
+    if "head" in n:
+        m[-12:] = m[:, :12] = m[:, -12:] = False
+    if "head" in n and n != "front-head":  # the ground showing between knot and neck is not hair
+        q = cv2.cvtColor(cv2.GaussianBlur(c.img, (0, 0), 1.5).astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+        g_ = np.linalg.norm((q - np.median(q[:40, :200].reshape(-1, 3), 0)) * [1, 1.6, 1.6], axis=-1) < 12
+        g_ = cv2.morphologyEx(g_.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)) > 0
+        g_[:, : 0 if n == "back-head" else int(c.w * 0.55)] = False
+        m &= ~g_
+    c.inn = cv2.distanceTransform(m.astype(np.uint8), cv2.DIST_L2, 5).astype(np.float32) * c.scale()
+    if c.n is not None:
+        L = cv2.cvtColor(c.img.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)[..., 0]
+        px = c.scale()
+        bl = lambda a, s: cv2.GaussianBlur(a, (0, 0), max(s / px, 0.5))
+        hgt = np.clip(bl(L, 0.6) - bl(L, 5), -9, 9) * (0.022 if "head" in n else 0.05)
+        q = c.n.copy()
+        q[..., 0] -= cv2.Sobel(hgt, cv2.CV_32F, 1, 0, scale=1 / 8) / px
+        q[..., 1] += cv2.Sobel(hgt, cv2.CV_32F, 0, 1, scale=1 / 8) / px
+        q = q - np.stack([bl(c.n[..., k], 5.0) for k in range(3)], -1)
+        x, y, z = q[..., 0], q[..., 1], q[..., 2]
+        c.wn = np.stack({"front": (x, y, z), "back": (-x, y, -z), "left": (z, y, -x), "right": (-z, y, -x)}[c.view], -1).astype(np.float32)
+print("pictures ready %.0f s" % (time.time() - t0), flush=True)
+q = np.arange(0, len(SV), 60)
+wide = cKDTree(SV[q])
+WN = SN[q]
+_, i = wide.query(SV[q], k=90, distance_upper_bound=60.0, workers=4)
+WN = unit((np.concatenate([WN, np.zeros((1, 3))])[i]).sum(1))  # which way the cloth faces with its folds left out
+CO = HD.get("collar")
+
+
+def cloth(P, pt):
+    """Round the sides and back of the neck: 1 skin, 2 linen, 3 bodice, 0 where the pictures are left to say. Also how far to the nearest edge."""
+    out, d = np.zeros(len(P), int), np.full(len(P), 99.0)
+    if CO is None:
+        return out, d
+    x, z = P[:, 0], P[:, 2] - CO["z"]
+    a = np.degrees(np.arctan2(np.abs(x), z))
+    rho = np.hypot(x, z)
+    g = (a > CO["from"]) & np.isin(pt, (0, 1, 2, 3)) & (P[:, 1] < Yr(250)) & (P[:, 1] > Yr(CO["foot"]))
+    e = np.array(CO["edge"], float)
+    lo, hi = np.interp(a, e[:, 0], e[:, 1]), np.interp(a, e[:, 0], e[:, 2])
+    low = (a > 110) & (P[:, 1] < Yr(CO["nape"]))
+    out[g] = np.select([low, rho < lo, rho < hi], [3, 1, 2], 3)[g]
+    g &= ~low
+    d[g] = (rho - hi)[g]
+    return out, d
+
+
+if CO:  # what each picture shows there, judged by colour and kept clear of the edges
+    for n, c in K.items():
+        q = cv2.cvtColor(cv2.GaussianBlur(c.img, (0, 0), max(0.5 / c.scale(), 0.6)).astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+        q = np.stack([np.linalg.norm((q - np.array(k)) * [0.6, 1.4, 1], axis=-1) for k in CO["colours"]], -1).argmin(-1) + 1
+        q = cv2.medianBlur(q.astype(np.uint8), 2 * int(round(2.2 / c.scale())) + 1)
+        e = max(1, int(round(0.9 / c.scale())))
+        c.cloth = sum(k * cv2.erode((q == k).astype(np.uint8), np.ones((2 * e + 1,) * 2, np.uint8)) for k in (1, 2, 3)).astype(np.float32)
+
+
+SEAM = np.radians(53)  # how far round from a picture's middle it is still trusted for a sleeve or a mantle
+
+
+def pixels(a, u, v, what):
+    return pick(a.astype(np.float32) if what != "img" else a, u, v, cv2.INTER_CUBIC if what == "img" else cv2.INTER_LINEAR).astype(np.float32)
+
+
+def turned(P, pt, what):
+    """Cloth no picture saw squarely: the front and back pictures carried on round the side, mirrored at the seam, instead of smeared."""
+    out = np.zeros((len(P), 3), np.float32)
+    for k, name in ((0, "body"), (2, "armL"), (3, "armR")):
+        s = np.flatnonzero(pt == k)
+        if not len(s):
+            continue
+        q = LOFTS[name]
+        i, th, _ = q.locate(P[s])
+        i = i.clip(0, q.ns - 1)
+        ahead = unit(DIR["front"] - DIR["front"] @ q.T * q.T)
+        across = np.cross(q.T, ahead)
+        d = np.cos(th)[:, None] * q.E1 + np.sin(th)[:, None] * q.E2
+        round_ = np.arctan2(d @ across, d @ ahead)
+        share = 1 - (st(np.abs(round_), 0.87, 1.05) if k == 0 else st(np.abs(round_), 1.48, 1.66))
+        got = np.zeros(len(s), np.float32)
+        for view, w in (("front", share), ("back", 1 - share)):
+            c = K[view]
+            a = round_ if view == "front" else (round_ % (2 * np.pi)) - np.pi
+            far = np.abs(a) > SEAM
+            a2 = np.where(far, np.sign(a) * (2 * SEAM - np.abs(a)), a)
+            b = a2 if view == "front" else a2 + np.pi
+            r2 = np.cos(b)[:, None] * ahead + np.sin(b)[:, None] * across
+            o = q.at(i)
+            P2 = (
+                q.A + (i * q.step)[:, None] * q.T + o[:, :1] * q.E1 + o[:, 1:2] * q.E2 + r2 * q.look(i, np.arctan2(r2 @ q.E2, r2 @ q.E1) % (2 * np.pi))[:, None]
+            )
+            u, v, _ = c.uv(P2)
+            val = pixels(getattr(c, what), u, v, what)
+            if what != "img":  # the slopes turn with the cloth
+                t2, t1 = np.cross(q.T, r2), np.cross(q.T, d)
+                val = (val * r2).sum(1)[:, None] * d + (val * t2).sum(1)[:, None] * t1 * np.where(far, -1, 1)[:, None] + (val @ q.T)[:, None] * q.T
+            w = (w + 1e-4) * (st(pick(c.inn, u, v), 1, 4) + 1e-6)  # where one picture has nothing to say the other fills in
+            out[s] += (val * w[:, None]).astype(np.float32)
+            got += w.astype(np.float32)
+        out[s] /= got[:, None]
+    return out
+
+
+def lid(P, what):
+    """The top of a mantle, which no picture sees: the back picture laid flat on it, from the row lid.row."""
+    c = K["back"]
+    val = pixels(getattr(c, what), c.cx - P[:, 0] / MM, C["body"]["lid"]["row"] + (P[:, 2] - P[:, 2].min()) / MM, what)
+    return val if what == "img" else np.stack([val[:, 0], -val[:, 2], -val[:, 1]], 1)
+
+
+def look(P, N, pt, what):
+    """Every picture's word on each point, weighed by how squarely it saw it."""
+    leg = NEW & np.isin(pt, (4, 5))
+    PV = P
+    if NEW:  # the fringe of the hem hangs in front of the legs, so just under it the leg is looked up a little lower
+        under = Yr(C["body"]["hem"] + C["body"].get("fringe", 26))
+        PV = P.copy()
+        PV[leg, 1] = np.minimum(P[leg, 1], 2 * under - P[leg, 1])
+    best = np.zeros(len(P), np.float32)
+    behind = np.zeros(len(P), bool)
+    on = lump(P)
+    for q in C.get("lumps", []):  # what a beard hides is taken to go on as it does beside it
+        if q.get("with", "head") != "head":
+            continue
+        a = np.array(q["at"], float)
+        row = FLOOR - P[:, 1] / MM
+        mid, half = np.interp(row, a[:, 0], a[:, 1]) * MM, np.interp(row, a[:, 0], a[:, 2]) * MM + 5
+        s = ~on & (row > HD["neck"]) & (row < a[-1, 0]) & (np.abs(P[:, 0] - mid) < half) & np.isin(pt, (0, 1)) & (P[:, 2] > 0)
+        s &= P[:, 2] < (K["left"].cx - np.interp(row, a[:, 0], a[:, 4])) * MM + 8
+        PV[s, 0] = np.where(P[s, 0] > mid[s], 1, -1) * (half[s] + 0.25 * (half[s] - np.abs(P[s, 0] - mid[s]))) + mid[s]
+        behind |= s
+    acc, wt = np.zeros((len(P), 3), np.float32), np.zeros(len(P), np.float32)
+    near_ = st(P[:, 1], Yr(NEAR + 4), Yr(NEAR - 14))
+    b = pt == 0
+    Nw = N.copy()
+    Nw[b] = unit(N[b] * 0.15 + WN[wide.query(P[b], workers=4)[1]])
+    hd = pt == 1
+    e0, e1 = HD.get("front", [[0.28, 0.48], [0.56, 0.76]])
+    k = st(FLOOR - P[:, 1] / MM, HD["brow"] + 8, HD["brow"] + 34)
+    lo, hi = e0[0] + (e1[0] - e0[0]) * k, e0[1] + (e1[1] - e0[1]) * k
+    ahead = np.where(hd, 1 - st((N[:, 2] - lo) / (hi - lo), 0, 1) * st(P[:, 2], -40, 0), 1.0)
+    s = np.flatnonzero(lump(P))  # a beard or a braid is round, and seen whole from ahead, so the side pictures only finish it
+    ahead[s] = 1 - st(N[s, 2], 0.1, 0.35)
+    shl = st(P[:, 1], Yr(NEAR - 20), Yr(NEAR - 42))
+    BN = HD.get("bun")
+    inb = np.zeros(len(P), bool)
+    if BN:
+        bc, br = (
+            np.array(
+                [BN["x"], Yr(np.interp(BN["at"][1], C["views"]["left"]["rows"], C["views"]["front"]["rows"])), (C["views"]["left"]["cx"] - BN["at"][0]) * MM]
+            ),
+            np.array(BN["r"], float),
+        )
+        qb = (P - bc) / br
+        inb = hd & (np.linalg.norm(qb, axis=1) < 1.09) & (P[:, 2] < bc[2] + 12)
+    cl, _ = cloth(P, pt)
+    for n, c in K.items():
+        a_ = getattr(c, what, None)
+        if a_ is None:
+            continue
+        big = "head" in n
+        side = c.view in ("left", "right")
+        share = near_ * (shl if side else 1.0) if big else (1 - near_ if n + "-head" in K else np.ones(len(P)))
+        f = Nw @ DIR[c.view]
+        own = leg & (pt == {"left": 4, "right": 5}.get(c.view, -1))
+        inner = own & (f < 0)  # the inside of a leg is taken to look like its outside
+        f = np.where(inner, -f, f)
+        g = (share > 0) & (f > 0.05) & ~(side & np.isin(pt, (2, 3)))
+        g = np.flatnonzero(g)
+        if not len(g):
+            continue
+        u, v, h = c.uv(P[g])
+        u, v = np.array(u), np.array(v)
+        if NEW:
+            u0, v0 = u, v
+            u, v, _ = c.uv(PV[g])
+            u, v = np.array(u), np.array(v)
+        if BN and n == "back-head" and inb.any():
+            s = inb[g]
+            e = BN["back"]
+            u0, v0 = u.copy(), v.copy()
+            u[s], v[s] = e[0] - qb[g][s, 0] * e[2] * 0.82, e[1] - qb[g][s, 1] * e[3] * 0.82  # the knot as the back view draws it
+        elif not NEW:
+            u0, v0 = u, v
+        vis = pick(c.depth, u0 * c.ds, v0 * c.ds) - h < (5 if big else 9)
+        vis |= inner[g] | (behind[g] & (c.view == "front"))
+        inn = pick(c.inn, u, v)
+        best[g] = np.maximum(best[g], f[g] * vis * (inn > 3))
+        w = (np.clip(f[g] - 0.05, 0, 1) ** (3.5 if side else 3)) * (0.8 if side else 1.0) * st(inn, 1.6 if not big else 2.5, 6.0) * vis * share[g] * (
+            ahead[g] if side else 1.0
+        ) + 1e-6 * vis * (inn > 1.5)
+        w = w * ((cl[g] == 0) | (pick(c.cloth, u, v, cv2.INTER_NEAREST) == cl[g])) if CO else w
+        get = lambda u: pixels(a_, u, v, what)
+        val = get(u)
+        if what != "img" and inner.any():
+            val = val * np.where(inner[g], [[-1], [1], [1]], 1).T.astype(np.float32)
+        if n == "front-head" and HD.get("mirror"):
+            s = st(N[g][:, 0], 0.1, 0.3)[:, None].astype(np.float32)
+            val = (
+                val * (1 - s) + get(HD["eyes"][0][0] + HD["eyes"][1][0] - u) * ([1, 1, 1] if what == "img" else [-1, 1, 1]) * s
+            )  # her right side stands for both
+        acc[g] += (val * w[:, None]).astype(np.float32)
+        wt[g] += w.astype(np.float32)
+    acc /= np.maximum(wt, 1e-9)[:, None]
+    if NEW:
+        s = np.flatnonzero(np.isin(pt, (0, 2, 3)) & (best < 0.56) & ~behind)
+        k = (1 - st(best[s], 0.38, 0.56))[:, None].astype(np.float32)
+        acc[s] = acc[s] * (1 - k) + turned(P[s], pt[s], what) * k
+        wt[s] = np.maximum(wt[s], k[:, 0] * 0.3)
+        q = C["body"].get("lid")
+        if q:
+            x, z = q["open"]
+            k = (
+                st(N[:, 1], 0.55, 0.85)
+                * st(P[:, 1], Yr(q["down"]), Yr(q["down"] - 18))
+                * (pt == 0)
+                * np.maximum(st(np.abs(P[:, 0]), x, x + 12), 1 - st(P[:, 2], z - 12, z))
+            )
+            s = np.flatnonzero(k > 0)
+            acc[s] = acc[s] * (1 - k[s, None]).astype(np.float32) + lid(P[s], what) * k[s, None].astype(np.float32)
+            wt[s] = np.maximum(wt[s], k[s] * 0.3)
+    return acc, wt
+
+
+def lump(P):
+    """Which points lie on a beard, a braid or anything else laid on by hand."""
+    out = np.zeros(len(P), bool)
+    for q in C.get("lumps", []):
+        s = np.flatnonzero(np.abs(P[:, 0]) < 90)
+        out[s] |= LOFTS[q["name"]].solid(P[s]) < 3
+    return out
+
+
+def inside_cuff(P, pt):
+    """How deep in the hollow end of a sleeve each point lies, 0 outside it and 1 well in."""
+    out = np.zeros(len(P))
+    if not C["arm"].get("cuff"):
+        return out
+    for k, n in ((2, "armL"), (3, "armR")):
+        s, q = np.flatnonzero(pt == k), LOFTS[n]
+        i, th, r = q.locate(P[s])
+        within = r < q.look(i, th) - C["arm"]["cuff"]["wall"] * 0.55
+        out[s] = within * st((q.ns - 1 - i) * q.step, -1, 16)
+    return out
+
+
+def dyed(lab):
+    """How surely each point is the main cloth. cloth is [from, to] on the red-green scale, or {"ab": [a, b], "near": [sure, not]}."""
+    k = C.get("cloth", [11, 17])
+    if isinstance(k, dict):
+        return 1 - st(np.linalg.norm(lab[:, 1:] - k["ab"], axis=1), *k["near"])
+    return st(lab[:, 1], *k)
+
+
+LOFTS = parts()
+tree = cKDTree(SV)
+SIZE = [int(q) for q in os.environ.get("SIZE", "4096,2048,512").split(",")]
+for lod, T in enumerate(SIZE):
+    d = np.load(W + f"low{lod}.npz")
+    v, n, f, uv, fp = d["v"].astype(np.float32), d["n"].astype(np.float32), d["f"], d["uv"].astype(np.float32), d["part"]
+
+    def lay(T):
+        fid, ba = raster(uv.astype(np.float64), T)
+        m = fid >= 0
+        t = fid[m]
+        b1, b2 = ba[m][:, :1], ba[m][:, 1:]
+        mix = lambda a: a[f[t, 0]] * (1 - b1 - b2) + a[f[t, 1]] * b1 + a[f[t, 2]] * b2
+        return m, t, mix(v), unit(mix(n)).astype(np.float32)
+
+    m, t, P, N = lay(T)
+    cl, edge = cloth(P, fp[t])
+    far = (fp[t] * 9000.0 + cl * 2500.0 + lump(P) * 4000.0)[:, None]
+    c, w = look(P, N, fp[t], "img")
+    ok = w > 2e-3
+    src = np.flatnonzero(ok)[:: max(1, ok.sum() // 400000)]
+    bad = np.flatnonzero(~ok)
+    if len(bad):
+        dd, i = cKDTree(P[src] + far[src]).query(P[bad] + far[bad], k=6, workers=4)
+        q = 1 / (dd + 1)
+        fill = (c[src[i]] * q[..., None]).sum(1) / q.sum(1)[:, None]
+        k = st(w[bad], 0, 2e-3)[:, None]
+        low = np.clip(-N[bad, 1] - 0.5, 0, 0.5)[:, None]
+        c[bad] = (c[bad] * k + fill * (1 - k)) * (1 - low * 0.9)
+    # the light painted into each picture taken off the cloth: every direction round her has the same middle tone
+    th = np.arctan2(N[:, 0], N[:, 2])
+    lab = cv2.cvtColor((c[None] / 255).clip(0, 1).astype(np.float32), cv2.COLOR_BGR2LAB)[0]
+    red = dyed(lab) * (np.abs(N[:, 1]) < 0.8) * (P[:, 1] < Yr(HD["bottom"]))
+    for g in ((2,), (3,), (0,)):
+        s = np.flatnonzero(np.isin(fp[t], g) & (red > 0))
+        k = (((th[s] / np.pi + 1) * 24).astype(int)) % 48
+        all_ = np.median(lab[s], 0)
+        mid = np.array([np.median(lab[s[k == j]], 0) if (k == j).sum() > 60 else all_ for j in range(48)])
+        a = (th[s] / np.pi + 1) * 24 - 0.5
+        j = np.floor(a).astype(int)
+        e = (a - j)[:, None]
+        off = all_ - (mid[j % 48] * (1 - e) + mid[(j + 1) % 48] * e)
+        lab[s] += (off * red[s][:, None] * 0.85).astype(np.float32)
+    c = cv2.cvtColor(lab[None].astype(np.float32), cv2.COLOR_LAB2BGR)[0] * 255
+    c *= (1 - 0.28 * np.exp(-((edge / 1.6) ** 2)))[:, None]  # the bodice lies over the linen
+    c *= (1 - 0.8 * inside_cuff(P, fp[t]))[:, None]
+    if NEW:  # under the skirt it is dark, and no picture says what is there
+        k = st(-N[:, 1], 0.55, 0.8) * (fp[t] == 0) * st(P[:, 1], Yr(C["body"]["hem"] - 60), Yr(C["body"]["hem"] - 30))
+        k = k[:, None].astype(np.float32)
+        c = c * (1 - k) + np.median(c[fp[t] == 0], 0) * 0.3 * k
+    col = np.zeros((T, T, 3), np.uint8)
+    col[m] = c.clip(0, 255)
+    lab = cv2.cvtColor((c[None] / 255).clip(0, 1).astype(np.float32), cv2.COLOR_BGR2LAB)[0]
+    y = P[:, 1]
+    rows = FLOOR - y / MM
+    skin = (rows < HD["bottom"] + 20) & (lab[:, 0] > 38) & (lab[:, 1] > 7) & (lab[:, 2] > 8) & (lab[:, 1] < 30) & ((lab[:, 0] > 52) | (rows > 150))
+    hair = (rows < 236) & ~skin
+    leather = ((rows > C["body"]["waist"] - 22) & (rows < C["body"]["waist"] + 200) & (lab[:, 1] < 17) & (lab[:, 1] > 4) & (lab[:, 0] < 48)) | (
+        rows > C["leg"]["shaft"] - 34
+    )
+    r = np.select([skin, hair, leather], [0.56, 0.84, 0.62], 0.90)
+    c2 = K.get("front-head")
+    if c2 is not None and "eyes" in HD:
+        u, vv, _ = c2.uv(P)
+        e = np.min([np.hypot((u - a) / 44, (vv - b) / 20) for a, b in HD["eyes"]], 0)
+        r = np.where((e < 1) & (N[:, 2] > 0.2), 0.22 + 0.34 * st(e, 0.75, 1), r)
+    ro = np.full((T, T), 220, np.uint8)
+    ro[m] = (r * 255).astype(np.uint8)
+    ro = cv2.resize(pad(ro, m), (T // 4, T // 4), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(W + f"col{lod}.png", pad(col, m))
+    cv2.imwrite(W + f"rm{lod}.png", np.dstack([np.zeros_like(ro), ro, np.full_like(ro, 255)]))
+    print(f"level {lod}: colour, unseen {1 - ok.mean():.2f}, {time.time() - t0:.0f} s", flush=True)
+    m, t, P, N = lay(T // 2)
+    dn, w = look(P, N, fp[t], "wn")
+    dn *= st(w, 0, 0.02)[:, None]
+    dd, i = tree.query(P, k=3, workers=4)
+    q = 1 / (dd + 0.3)
+    hi = unit((SN[i] * q[..., None]).sum(1))
+    hi = np.where(((hi * N).sum(1) > 0.2)[:, None], hi, N)
+    G = unit(hi + dn * 1.1).astype(np.float32)
+    fr = frame(v, f, uv)
+    x = np.concatenate([to_tangent(G[k : k + 400000], N[k : k + 400000], fr, t[k : k + 400000]) for k in range(0, len(G), 400000)])
+    nm = np.full((T // 2, T // 2, 3), (255, 128, 128), np.uint8)
+    nm[m] = ((x * 0.5 + 0.5) * 255 + 0.5)[:, ::-1].clip(0, 255)
+    cv2.imwrite(W + f"nrm{lod}.png", pad(nm, m))
+    print(f"level {lod}: shape, {time.time() - t0:.0f} s", flush=True)

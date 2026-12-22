@@ -597,7 +597,7 @@ test("the festival and the standoff share their street without moving the crowd 
     if (key === square) {
       const staging = await STAGINGS["welcome-to-kordavos/the-harvest-festival"]()
       const played = await builtPlay(base, staging, look, { tier: "balanced" })
-      assert.equal(played.flags.crowdFigures?.length, 5)
+      assert.equal(played.flags.crowdFigures?.length, 6)
       assert.equal((await builtPlay(base, {}, look)).flags.crowdFigures, undefined)
     } else {
       assert.equal(look.crowdFigures, undefined)

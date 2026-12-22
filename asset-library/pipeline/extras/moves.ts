@@ -1,11 +1,11 @@
 // The rigged levels given their clips from the CC0 libraries, planted on the ground, and packed as every figure's are.
-// pnpm exec tsx asset-library/characters/townswoman/build/moves.ts <raw prefix> <out folder>
+// pnpm exec tsx asset-library/pipeline/extras/moves.ts <raw prefix> <out folder>
 import { stat } from "node:fs/promises"
 import { dedup, meshopt, prune, simplifyPrimitive } from "@gltf-transform/functions"
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer"
-import { gltfIO, readUnpacked } from "../../../pipeline/gltf"
-import { retarget } from "../../../pipeline/retarget"
-import { plant } from "../../thalbern-opus/build/pose"
+import { gltfIO, readUnpacked } from "../gltf"
+import { retarget } from "../retarget"
+import { plant } from "../../characters/thalbern-opus/build/pose"
 
 const CLIPS: Record<string, string> = {
   Idle: "ual1:Idle_Loop",

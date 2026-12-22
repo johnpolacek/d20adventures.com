@@ -1,8 +1,0 @@
-# Writes figure.json and character.json from what was built.
-import json, os, struct
-D = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/"
-def info(f): b = open(D + f, "rb").read(); n = struct.unpack("<I", b[12:16])[0]; g = json.loads(b[20:20 + n]); return sum(g["accessors"][p["indices"]]["count"] for m in g["meshes"] for p in m["primitives"]) // 3, round(len(b) / 1e6, 2), len(g["skins"][0]["joints"]), [a["name"] for a in g["animations"]]
-L = [(f, *info(f)) for f in ("lod0.glb", "lod1.glb", "lod2.glb")]; who = {"id": "townswoman", "name": "Townswoman", "role": "Commoner archetype: tradeswoman, cook, market seller, pilgrim", "cast": [], "party": False, "height": 1.64}
-out = lambda n, d: (json.dump(d, open(D + n, "w"), indent=2), open(D + n, "a").write("\n"))
-out("figure.json", {**who, "front": "front.webp", "thumb": "thumb.webp", "source": {"generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures", "triangles": L[0][1], "cost": 0, "made": "2026-12-21", "built": "2026-12-21"}, "rig": {"bones": L[0][3], "weights": "authored"}, "clips": L[0][4], "motion": {"idle": "Idle", "walk": "Walk", "hit": "Hit", "fall": "Fall", "gaits": {"walk": {"clip": "Walk", "speed": float(os.environ.get("WALK", .79))}, "run": {"clip": "Run", "speed": float(os.environ.get("RUN", 5.18))}}}, "lods": [{"file": f, "triangles": t, "megabytes": m, "texture": x} for (f, t, m, _, _), x in zip(L, (4096, 2048, 512))]})
-out("character.json", {**who, "customBuild": "build/README.md", "card": {n: f"/asset-library/characters/townswoman/{n}.webp" for n in ("front", "back")}}); print(L)

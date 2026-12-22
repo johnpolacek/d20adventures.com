@@ -1,0 +1,332 @@
+# 52 bones under Mixamo's names set in the person, each point shared among up to four, and three raw GLBs.
+# py rig.py   reads low*.npz, col*.png, nrm*.png, rm*.png; writes <work>/raw0.glb, raw1.glb, raw2.glb
+import struct
+from label import *
+from scipy.spatial import cKDTree
+import scipy.sparse as sp
+
+HAND = np.load(HERE + "hand.npz")
+A, G, Q, HD = C["arm"], C["leg"], C["foot"], C["head"]
+k = H / 1820.0
+zl = lambda u: (C["views"]["left"]["cx"] - u) * MM
+aS, aW = np.array([(CX - A["shoulder"][0]) * MM, Yr(A["shoulder"][1]), A["z"]]), np.array([(CX - A["wrist"][0]) * MM, Yr(A["wrist"][1]), A["z"]])
+T = unit(aW - aS)
+LA = np.linalg.norm(aW - aS)
+EL = LA * A["elbow"]
+J = {
+    "Hips": ([0, 985 * k, -6], None),
+    "Spine": ([0, 1068 * k, -10], "Hips"),
+    "Spine1": ([0, 1185 * k, -14], "Spine"),
+    "Spine2": ([0, 1310 * k, -20], "Spine1"),
+    "Neck": ([0, 1492 * k, -24], "Spine2"),
+    "Head": ([0, 1580 * k, -8], "Neck"),
+}
+hx = np.stack([[0, 0, 1.0], T, np.cross([0, 0, 1.0], T)], 1)
+hs = A["hand"]
+hO = aW + T * A.get("inset", 4)
+heel = np.array([(CX - Q["heel"][0]) * MM, 0, zl(Q["side"][0])])
+toe = np.array([(CX - Q["toe"][0]) * MM, 0, zl(Q["side"][1])])
+ball = heel + (toe - heel) * 0.66
+for s, sx in (("Left", 1), ("Right", -1)):
+    m = np.array([sx, 1, 1.0])
+    J[s + "Shoulder"] = (np.array([26, 1455 * k, -24]) * m, "Spine2")
+    J[s + "Arm"] = ((aS + T * 2) * m, s + "Shoulder")
+    J[s + "ForeArm"] = ((aS + T * EL + [0, 0, -6]) * m, s + "Arm")
+    for n, p in zip(HAND["bones"], HAND["pos"]):
+        if str(n).startswith("Hand"):
+            i = str(n)[-1]
+            J[s + str(n)] = ((hO + hx @ (p * hs)) * m, s + "ForeArm" if n == "Hand" else s + "Hand" if i == "1" else s + str(n)[:-1] + str(int(i) - 1))
+    J[s + "UpLeg"] = (np.array([G["hip"][0], G["hip"][1], 0]) * m, "Hips")
+    J[s + "Leg"] = (np.array([G["knee"][0], G["knee"][1], 6]) * m, s + "UpLeg")
+    J[s + "Foot"] = (np.array([G["ankle"][0], G["ankle"][1], G["ankle"][2]]) * m, s + "Leg")
+    J[s + "ToeBase"] = ((ball + [0, 24, 0]) * m, s + "Foot")
+names = list(J)
+ix = {n: i for i, n in enumerate(names)}
+pos = np.array([J[n][0] for n in names], float)
+par = [J[n][1] for n in names]
+
+
+def shares(V):
+    """Every bone's share of every point, the parts melted into each other as the shape was."""
+    x, y, z = V.T
+    a = near(V, 14.0)
+    lumps = C.get("lumps", [])
+    for i, q in enumerate(lumps):
+        if q.get("with", "head") == "body":
+            a[:, 0] += a[:, 8 + i]
+    W_ = np.zeros((len(V), len(names)))
+    add = lambda b, v: W_.__setitem__((slice(None), ix[b]), W_[:, ix[b]] + v)
+    u = lambda q: q * k
+    s1, s2, s3 = st(y, u(1010), u(1110)), st(y, u(1130), u(1240)), st(y, u(1250), u(1370))
+    hip = 1 - s1
+    down = st(G["hip"][1] + 30 - y, 0, 190) * (C["skirt"]["swing"] + (0.97 - C["skirt"]["swing"]) * st(G["knee"][1] + 60 - y, 0, 160))
+    q = C["skirt"]["knee"]
+    low = st(G["knee"][1] + 40 - y, 0, 190) * (q[0] + (q[1] - q[0]) * st(-z, -60, 60))
+    l = st(x, -C["skirt"]["split"], C["skirt"]["split"])
+    body = {"Hips": hip * (1 - down), "Spine": s1 * (1 - s2), "Spine1": s2 * (1 - s3), "Spine2": s3}
+    for s, sd in (("Left", l), ("Right", 1 - l)):
+        body[s + "UpLeg"] = hip * down * sd * (1 - low)
+        body[s + "Leg"] = hip * down * sd * low
+    for s, sx in (("Left", 1), ("Right", -1)):
+        q = st(x * sx, 62, 158) * st(y, u(1370), u(1470)) * 0.45
+        body = {b: v * (1 - q) for b, v in body.items()}
+        body[s + "Shoulder"] = q
+    if "drape" in C["body"]:  # a mantle over the shoulders goes some of the way with the arms under it
+        near_, far_, most, hem, full = C["body"]["drape"]
+        for s, sx in (("Left", 1), ("Right", -1)):
+            q = st(x * sx, near_, far_) * st(y, Yr(hem), Yr(full)) * most
+            body = {b: v * (1 - q) for b, v in body.items()}
+            body[s + "Arm"] = q
+    nk = st(y, Yr(HD["bottom"] - 8), Yr(HD["chin"] + 16))
+    body = {b: v * (1 - nk * 0.6) for b, v in body.items()}
+    body["Neck"] = nk * 0.6
+    for b, v in body.items():
+        add(b, v * a[:, 0])
+    h = st(y - (Yr(HD["chin"] + 2) - 0.45 * (z + 10)), -26, 24)
+    add("Head", h * a[:, 1])
+    add("Neck", (1 - h) * a[:, 1])
+    for s, sx, n in (("Left", 1, 2), ("Right", -1, 3)):
+        t = (V * [sx, 1, 1] - aS) @ T
+        e = st(t, EL - 42, EL + 42)
+        sh = (1 - st(t, 8, 110)) * 0.42
+        add(s + "Shoulder", sh * (1 - e) * a[:, n])
+        add(s + "Arm", (1 - sh) * (1 - e) * a[:, n])
+        add(s + "ForeArm", e * a[:, n])
+    for s, sx, n in (("Left", 1, 4), ("Right", -1, 5)):
+        al = ((V * [sx, 1, 1] - heel) @ unit(toe - heel)) / np.linalg.norm(toe - heel)
+        f = 1 - st(y, G["ankle"][1] - 24, G["ankle"][1] + 40)
+        tb = st(al, 0.56, 0.74)
+        w = a[:, n] + a[:, n + 2]
+        f = f * a[:, n] + a[:, n + 2] * np.maximum(f, st(al, 0.45, 0.6))
+        add(s + "Leg", w - f)
+        add(s + "Foot", f * (1 - tb))
+        add(s + "ToeBase", f * tb)
+    for i, q in enumerate(lumps):
+        if q.get("with", "head") == "head":  # a beard hangs from the head and comes to rest on the chest
+            t = st(y, Yr(q["swing"][1]), Yr(q["swing"][0]))
+            add("Head", t * a[:, 8 + i])
+            add("Spine2", (1 - t) * a[:, 8 + i])
+    return W_ / W_.sum(1, keepdims=True)
+
+
+def four(W_):
+    j = np.argsort(-W_, 1)[:, :4]
+    w = np.take_along_axis(W_, j, 1)
+    w[w < 0.01] = 0
+    w /= w.sum(1, keepdims=True)
+    j[w == 0] = 0
+    return j.astype(np.uint8), w.astype(np.float32)
+
+
+d = np.load(W + "low0.npz")
+V0, F0 = d["v"], d["f"]
+S0 = shares(V0)
+e = np.concatenate([F0[:, [0, 1]], F0[:, [1, 2]], F0[:, [2, 0]]])
+e = np.concatenate([e, e[:, ::-1]])
+M_ = sp.csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (len(V0),) * 2)
+M_.data[:] = 1
+M_ = sp.diags(1 / np.maximum(np.asarray(M_.sum(1)).ravel(), 1)) @ M_
+calm = np.where(V0[:, 1] > Yr(HD["chin"] - 20), 0.0, 0.5)[:, None]
+for _ in range(C["skirt"].get("even", 22)):
+    S0 = S0 * (1 - calm) + (M_ @ S0) * calm
+tree = cKDTree(V0)
+print(len(names), "bones; shares evened over", len(V0), "points", flush=True)
+
+
+def hands():
+    v, n, uv, f, j, w = (HAND[q] for q in ("v", "n", "uv", "f", "j", "w"))
+    v = v * hs
+    V = hO + v @ hx.T
+    N = n.astype(float) @ hx.T
+    m = np.array([-1, 1, 1.0])
+    b = [str(q) for q in HAND["bones"]]
+    L_, R_ = (np.array([ix[s + q] for q in b])[j] for s in ("Left", "Right"))
+    q = len(V)
+    f = f.astype(int)
+    return dict(
+        v=np.concatenate([V, V * m]),
+        n=np.concatenate([N, N * m]),
+        uv=np.concatenate([uv, uv]),
+        f=np.concatenate([f, f[:, ::-1] + q]),
+        j=np.concatenate([L_, R_]).astype(np.uint8),
+        w=np.concatenate([w, w]).astype(np.float32),
+    )
+
+
+def tone(img):
+    """The shared hand in this person's own colour, read off the front picture."""
+    f = cv2.imread(R + "front.png")
+    m = outline(f)
+    (x0, y0), r = A["skin"], 16
+    q = f[y0 - r : y0 + r, x0 - r : x0 + r][m[y0 - r : y0 + r, x0 - r : x0 + r]]
+    lab = lambda a: cv2.cvtColor((np.asarray(a, np.float32) / 255).reshape(-1, 1, 3), cv2.COLOR_BGR2LAB).reshape(-1, 3)
+    h = lab(img).reshape(img.shape)
+    a = np.median(lab(q), 0)
+    lit = h[..., 0] > 30
+    h = h + (a - np.median(h[lit], 0)) * [1, 0.9, 0.9]
+    print("hand colour moved to", a.round(1))
+    return (cv2.cvtColor(h.clip([0, -127, -127], [100, 127, 127]).astype(np.float32), cv2.COLOR_LAB2BGR) * 255).clip(0, 255).astype(np.uint8)
+
+
+def marked(img, uv, f, v, n):
+    """What the front picture shows on the back of the hand, such as a tattoo, laid on the shared hand."""
+    k = A.get("mark")
+    if not k:
+        return img
+    from raster import raster
+
+    T = img.shape[0]
+    fid, ba = raster(np.stack([uv[f][..., 0], uv[f][..., 1]], -1).astype(np.float64), T)
+    m = fid >= 0
+    t, b1, b2 = fid[m], ba[m][:, :1], ba[m][:, 1:]
+    mix = lambda a: a[f[t, 0]] * (1 - b1 - b2) + a[f[t, 1]] * b1 + a[f[t, 2]] * b2
+    p, q = mix(v * hs), mix(n.astype(float))
+    along = unit(np.array(k["axis"], float))
+    x, y = p[:, 0] - k["on"][0], p[:, 1] - k["on"][1]
+    src = cv2.imread(R + "front.png")
+    clear = cv2.erode(outline(src).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(np.float32)
+    src = cv2.GaussianBlur(src, (0, 0), 0.6)
+    x, y = x / k.get("size", 1), y / k.get("size", 1)
+    (cx_, cy_), (rx, ry) = k["at"], k["r"]
+    uu, vv = cx_ + (along[0] * y + along[1] * x) / MM, cy_ + (along[1] * y - along[0] * x) / MM
+    row = lambda q: np.pad(q, (0, -len(q) % 1024)).reshape(-1, 1024).astype(np.float32)
+    pix = cv2.remap(src, row(uu), row(vv), cv2.INTER_CUBIC).reshape(-1, 3)[: len(uu)]
+    lab = cv2.cvtColor((pix[None] / 255).astype(np.float32), cv2.COLOR_BGR2LAB)[0]
+    ink = 1 - st(lab[:, 1], *k.get("ink", [5, 12]))
+    ink = ink * st(q[:, 2], 0.1, 0.45) * (1 - st(np.hypot(x / MM / rx, y / MM / ry), 0.9, 1.05))
+    ink = ink * cv2.remap(clear, row(uu), row(vv), cv2.INTER_LINEAR).reshape(-1)[: len(uu)]
+    out = img.astype(np.float32)
+    out[m] = out[m] * (1 - ink[:, None]) + pix * ink[:, None]
+    print("mark laid on the hand, texels covered", int((ink > 0.5).sum()))
+    return out.clip(0, 255).astype(np.uint8)
+
+
+HC, HN, HM = tone(cv2.imread(HERE + "hand-colour.webp")), cv2.imread(HERE + "hand-normal.webp"), hands()
+
+
+HC = marked(HC, HAND["uv"], HAND["f"].astype(int), HAND["v"], HAND["n"])
+
+
+def write(lod, out):
+    blob = bytearray()
+    views, accs, images, textures, mats, nodes = [], [], [], [], [], []
+
+    def view(b, target=None):
+        while len(blob) % 4:
+            blob.append(0)
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(b), **({"target": target} if target else {})})
+        blob.extend(b)
+        return len(views) - 1
+
+    def acc(a, kind, target=34962):
+        a = np.ascontiguousarray(a)
+        c = {"float32": 5126, "uint8": 5121, "uint32": 5125}[a.dtype.name]
+        q = {"bufferView": view(a.tobytes(), target), "componentType": c, "count": len(a), "type": kind}
+        if kind == "SCALAR" or kind == "VEC3":
+            q["min"], q["max"] = np.atleast_1d(a.min(0)).tolist(), np.atleast_1d(a.max(0)).tolist()
+        accs.append(q)
+        return len(accs) - 1
+
+    def tex(img, q, size=None):
+        if size and img.shape[0] > size:
+            img = cv2.resize(img, (size, size), interpolation=cv2.INTER_AREA)
+        ok, b = cv2.imencode(".webp", img, [cv2.IMWRITE_WEBP_QUALITY, q])
+        images.append({"bufferView": view(b.tobytes()), "mimeType": "image/webp"})
+        textures.append({"sampler": 0, "extensions": {"EXT_texture_webp": {"source": len(images) - 1}}})
+        return len(textures) - 1
+
+    def mat(name, colour, normal, rm=None, rough=0.56, s=1.0):
+        mats.append(
+            {
+                "name": name,
+                "pbrMetallicRoughness": {
+                    "baseColorTexture": {"index": colour},
+                    "metallicFactor": 0,
+                    "roughnessFactor": 1 if rm is not None else rough,
+                    **({"metallicRoughnessTexture": {"index": rm}} if rm is not None else {}),
+                },
+                "normalTexture": {"index": normal, "scale": s},
+            }
+        )
+        return len(mats) - 1
+
+    def prim(v, n, uv, f, j, w, m):
+        uv = uv.astype(np.float32).copy()
+        uv[:, 1] = 1 - uv[:, 1]
+        return {
+            "attributes": {
+                "POSITION": acc((v / 1000).astype(np.float32), "VEC3"),
+                "NORMAL": acc(unit(n).astype(np.float32), "VEC3"),
+                "TEXCOORD_0": acc(uv, "VEC2"),
+                "JOINTS_0": acc(j, "VEC4"),
+                "WEIGHTS_0": acc(w, "VEC4"),
+            },
+            "indices": acc(f.reshape(-1).astype(np.uint32), "SCALAR", 34963),
+            "material": m,
+        }
+
+    d = np.load(W + f"low{lod}.npz")
+    v, n, f, uv = d["v"], d["n"], d["f"], d["uv"].reshape(-1, 2)
+    key = np.concatenate([f.reshape(-1, 1), np.round(uv * 65536)], 1)
+    _, i, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    c = f.reshape(-1)[i]
+    dd, q = tree.query(v, k=4)
+    g = 1 / (dd + 0.5) ** 2
+    w = (S0[q] * g[..., None]).sum(1) / g.sum(1)[:, None]
+    j, w = four(w)
+    rd = lambda a: cv2.imread(W + f"{a}{lod}.png")
+    QC, QN = [(86, 84), (80, 76), (78, 72)][lod]
+    body = prim(v[c], n[c], uv[i], inv.reshape(-1, 3), j[c], w[c], mat("person", tex(rd("col"), QC), tex(rd("nrm"), QN), tex(rd("rm"), 80)))
+    hand = prim(
+        *[HM[a] for a in ("v", "n", "uv", "f", "j", "w")],
+        mat("hand-card", tex(HC, QC, [1024, 256, 128][lod]), tex(HN, QN, [512, 256, 64][lod]), tex(np.full((8, 8, 3), (0, 143, 255), np.uint8), 100)),
+    )  # one roughness all over, as the map the library asks of hands
+    kids = {a: [i for i, p in enumerate(par) if p == a] for a in names}
+    for i, a in enumerate(names):
+        t = (pos[i] - (pos[ix[par[i]]] if par[i] else 0)) / 1000
+        nodes.append({"name": a, "translation": [round(float(q), 6) for q in t], **({"children": kids[a]} if kids[a] else {})})
+    ibm = np.tile(np.eye(4, dtype=np.float32), (len(names), 1, 1))
+    ibm[:, 3, :3] = -pos / 1000
+    skin = {"joints": list(range(len(names))), "skeleton": 0, "inverseBindMatrices": acc(ibm.reshape(-1, 16), "MAT4", None)}
+    nodes.extend([{"name": "Person", "mesh": 0, "skin": 0}, {"name": "Armature", "children": [0]}])
+    g = {
+        "asset": {"version": "2.0", "generator": "townswoman build scripts"},
+        "scene": 0,
+        "scenes": [{"nodes": [len(nodes) - 1, len(nodes) - 2]}],
+        "nodes": nodes,
+        "meshes": [{"name": "person", "primitives": [body, hand]}],
+        "skins": [skin],
+        "materials": mats,
+        "textures": textures,
+        "images": images,
+        "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}],
+        "accessors": accs,
+        "bufferViews": views,
+        "extensionsUsed": ["EXT_texture_webp"],
+        "extensionsRequired": ["EXT_texture_webp"],
+    }
+    while len(blob) % 4:
+        blob.append(0)
+    g["buffers"] = [{"byteLength": len(blob)}]
+    b = json.dumps(g, separators=(",", ":")).encode()
+    b += b" " * (-len(b) % 4)
+    open(out, "wb").write(
+        struct.pack("<III", 0x46546C67, 2, 28 + len(b) + len(blob))
+        + struct.pack("<II", len(b), 0x4E4F534A)
+        + b
+        + struct.pack("<II", len(blob), 0x004E4942)
+        + bytes(blob)
+    )
+    print(
+        out.split("/")[-1],
+        "%.1f MB raw, pictures %.2f MB" % (len(blob) / 1e6, sum(views[q["bufferView"]]["byteLength"] for q in images) / 1e6),
+        len(f),
+        "+",
+        len(HM["f"]),
+        "triangles",
+        flush=True,
+    )
+
+
+for lod in range(int(os.environ.get("LEVELS", 3))):
+    write(lod, W + f"raw{lod}.glb")

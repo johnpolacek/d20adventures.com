@@ -440,7 +440,7 @@ export default function PipelinePage() {
                 A separate Master trial asks for five million triangles and costs $9.10 for the model alone.
               </p>
               <p>
-                Someone who only stands in a crowd can skip both paid steps. The <a href={`${LIBRARY}?id=townswoman`}>Townswoman</a> was painted with <Ext to="codex">Codex</Ext>, then shaped and rigged on our own Mac by scripts that Claude Opus 5.6 wrote.
+                Someone who only stands in a crowd can skip both paid steps. The <a href={`${LIBRARY}?id=townswoman`}>Townswoman</a> and the <a href={`${LIBRARY}?id=oak-warden`}>Oak-Warden</a> were painted with <Ext to="codex">Codex</Ext> from the front, back and sides, then shaped and rigged on our own Mac by scripts that Claude Opus 5.6 wrote. Before any paint goes on, a check holds the shape against each painting.
               </p>
             </Step>
 
