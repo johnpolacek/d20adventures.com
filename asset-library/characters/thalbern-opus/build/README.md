@@ -52,6 +52,7 @@ zsh asset-library/characters/thalbern-opus/build/make/make.sh
 ```
 
 - `make.sh` does step 8 only. It needs what steps 1 to 7 leave in `THALBERN_WORK`.
+- `lm.py`, in step 2, also needs mediapipe 0.10.14. `uv` no longer finds it for this Mac, so it is left out of `requirements.txt`.
 - The painted pictures are in `~/Desktop/d20-asset-library/thalbern-opus/refs`, on the owner's Mac. They are not in the repository.
 - Codex paints a new picture each time, so painting them again gives a different man. Steps 3 to 6 hold measurements taken from these pictures.
 - The levels are read-only on disk, so a rebuild stops there. Make them writable first.

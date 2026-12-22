@@ -1,0 +1,13 @@
+{
+  "id": "townswoman",
+  "name": "Townswoman",
+  "role": "Commoner archetype: tradeswoman, cook, market seller, pilgrim",
+  "cast": [],
+  "party": false,
+  "height": 1.64,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/townswoman/front.webp",
+    "back": "/asset-library/characters/townswoman/back.webp"
+  }
+}

@@ -1,0 +1,8 @@
+numpy
+scipy
+opencv-python-headless
+onnxruntime
+scikit-image
+trimesh
+numba
+manifold3d
