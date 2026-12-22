@@ -21,9 +21,11 @@ interface ImageHeaderProps {
   topBorder?: boolean
   /** Classes that change the header's height, given to the picture and the space it holds alike. */
   sizeClassName?: string
+  /** Wait to fetch the picture until it is near, for a header partway down a page. */
+  lazy?: boolean
 }
 
-export default function ImageHeader({ imageUrl, srcSet, children, title, subtitle, imageAlt, variant = "default", topBorder, sizeClassName }: ImageHeaderProps) {
+export default function ImageHeader({ imageUrl, srcSet, children, title, subtitle, imageAlt, variant = "default", topBorder, sizeClassName, lazy }: ImageHeaderProps) {
   const [imageLoaded, setImageLoaded] = useState(false)
 
   return (
@@ -38,6 +40,7 @@ export default function ImageHeader({ imageUrl, srcSet, children, title, subtitl
         <Image
           className={cn("object-cover transition-opacity duration-200 ease-out", imageLoaded ? "opacity-100" : "opacity-0")}
           fill
+          loading={lazy ? "lazy" : undefined}
           src={imageUrl}
           srcSet={srcSet}
           // The header is never under 480px tall, so on a phone the picture is drawn wider than the screen.

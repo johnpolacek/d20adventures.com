@@ -43,7 +43,7 @@ export const EXPLORATIONS: Exploration[] = [
     unit: "Layouts",
     problem:
       "Three equal cards left a hole on the right and gave the largest adventure no more room than its two introductions. Three layouts with Welcome to Kordavos much larger and the introductions as small squares.",
-    shipped: "The Arrival, the same day, with an Intro Adventures label over the squares.",
+    shipped: "The Arrival, the same day, redrawn with the site’s own image header and the squares under an Intro Adventures divider.",
     overview: "index.html",
     pages: [
       { file: "a-gate.html", name: "The Gate", note: "One big painting, with the two squares stacked to its height.", thumb: "thumbs/a.jpg" },

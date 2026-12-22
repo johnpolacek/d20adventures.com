@@ -2,15 +2,17 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { kordavosJourney } from "@d20/ui/adventure/kordavos-journey"
 import { Button, buttonClassName, buttonStyle } from "@d20/ui/button"
+import ImageHeader from "@d20/ui/image-header"
 import Image from "@d20/ui/native-image"
 import { Camera, Dices, GitBranch, ScrollText, Users } from "@d20/ui/pen-icons"
+import { SectionDivider } from "@d20/ui/site"
 import { Heading } from "@d20/ui/typography/heading"
 import { textShadow } from "@d20/ui/typography/styles"
 import { GameplayVideo } from "@/components/views/gameplay-video"
 import { partyLabel } from "@/components/views/adventure-preview"
 import { CopyBlock } from "@/components/copy-block"
 import { REPO, soloPrompt } from "@/lib/host-prompt"
-import { picture } from "@/lib/images"
+import { headerImage, picture } from "@/lib/images"
 import { getCachedSettingAdventures } from "@/lib/setting-cache"
 import { getPosts } from "@/lib/updates"
 import { getLocalWikiAdventureDefinition } from "@/lib/wiki-adventures/local-runtime"
@@ -124,74 +126,60 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
         </ul>
       </section>
 
-      {/* The featured adventure's painting fills the window behind the section, and the intro adventures stand in front of it. */}
+      {/* The featured adventure wears the site's image header from edge to edge, with the intro adventures under it. */}
       {featured && (
-        <section aria-labelledby="adventures-heading" className="relative isolate pb-14 sm:pb-20">
-          <div aria-hidden className="home-featured-art absolute inset-x-0 top-0 -z-10 h-[40rem] lg:h-full">
-            <Image {...picture(featured.image, "100vw")} alt="" fill loading="lazy" className="object-cover object-[51%_0] lg:object-[50%_30%]" />
-          </div>
-          <div className="container mx-auto max-w-5xl px-6 pt-12 sm:pt-16">
-            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-              <div>
-                <p className={label}>The Realm of Myr</p>
-                <Heading variant="h2" id="adventures-heading" className="home-heading mt-2">
-                  Adventures to Play
-                </Heading>
-              </div>
-              <Link href={`/settings/${SETTING}`} className={`${link} font-sans text-sm`} style={textShadow}>
-                Explore the Realm
-              </Link>
+        <section aria-labelledby="adventures-heading" className="pb-14 sm:pb-20">
+          <div className="container mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-x-6 gap-y-5 px-6 pb-8">
+            <div>
+              <p className={label}>The Realm of Myr</p>
+              <Heading variant="h2" id="adventures-heading" className="home-heading mt-2">
+                Adventures to Play
+              </Heading>
             </div>
-            <div className="grid gap-x-12 gap-y-9 pt-56 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-end lg:pt-[clamp(17rem,24vw,30rem)]">
-              <Link href={`/settings/${SETTING}/${featured.id}`} className="group block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
-                <span className={`${label} block`} style={textShadow}>
-                  Featured Adventure
-                </span>
-                <Heading variant="h1" as="h3" className="mt-2 text-3xl sm:text-5xl" style={textShadow}>
-                  {featured.title}
-                </Heading>
-                <span className="mt-3 block max-w-xl font-serif text-base leading-relaxed text-pretty text-white/90" style={textShadow}>
-                  {featured.id === kordavosJourney.featuredId ? kordavosJourney.featuredTeaser : featured.teaser}
-                </span>
-                <span className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-                  <span className={buttonClassName("ring", "sm", "pointer-events-none transition-[filter] group-hover:brightness-125")} style={buttonStyle("ring", "sm")}>
-                    View Adventure
-                  </span>
-                  <span className="font-mono text-3xs tracking-label text-white/75 uppercase">{partyLabel(featured.party)}</span>
-                </span>
-              </Link>
-              {intros.length > 0 && (
-                <div className="max-w-md lg:max-w-none">
-                  <h3 className={label} style={textShadow}>
-                    Intro Adventures
-                  </h3>
-                  <ul className="mt-3 grid grid-cols-2 gap-3 sm:gap-5">
-                    {intros.map((a) => {
-                      const demo = getLocalWikiAdventureDefinition(SETTING, a.id)?.demo
-                      return (
-                        <li key={a.id}>
-                          <Link
-                            href={`/settings/${SETTING}/${a.id}`}
-                            className="group relative block aspect-square overflow-hidden rounded-lg border border-white/15 bg-black shadow-float transition-[border-color,scale] duration-200 ease-out hover:border-accent-300/70 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
-                          >
-                            <Image {...picture(a.image, "(min-width: 640px) 220px, 50vw")} alt="" fill loading="lazy" className="object-cover object-[45%_0] transition-transform duration-700 ease-out group-hover:scale-105" />
-                            <span aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black via-black/60 to-transparent" />
-                            {demo && <span className="absolute top-2 left-2 rounded bg-accent-500/90 px-2 py-1 font-mono text-3xs font-semibold text-black">Play in Browser</span>}
-                            <span className="absolute inset-x-0 bottom-0 block p-3 sm:p-4">
-                              <span className="block font-display text-base leading-tight text-balance text-white sm:text-lg" style={textShadow}>
-                                {a.title}
-                              </span>
-                              <span className="mt-1.5 block font-mono text-3xs tracking-label text-white/70 uppercase">{partyLabel(a.party)}</span>
-                            </span>
-                          </Link>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </div>
-              )}
-            </div>
+            <Button variant="epic" size="sm" render={<Link href={`/settings/${SETTING}`} />}>
+              Explore the Realm
+            </Button>
           </div>
+          <Link href={`/settings/${SETTING}/${featured.id}`} className="group relative block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
+            <ImageHeader {...headerImage(featured.image)} title={featured.title} subtitle="Featured Adventure" imageAlt="" variant="semicompact" sizeClassName="max-h-[40rem]" topBorder lazy />
+            <span className="relative z-10 -mt-16 flex flex-col items-center px-6 text-center sm:-mt-20">
+              <span className="block max-w-xl font-serif text-base leading-relaxed text-balance text-white/90 sm:text-lg" style={textShadow}>
+                {featured.id === kordavosJourney.featuredId ? kordavosJourney.featuredTeaser : featured.teaser}
+              </span>
+              <span className="mt-3 font-mono text-3xs tracking-label text-white/75 uppercase">{partyLabel(featured.party)}</span>
+              <span className={buttonClassName("ring", "sm", "pointer-events-none mt-5 group-hover:border-action-200/70 group-hover:bg-action-950/60")} style={buttonStyle("ring", "sm")}>
+                View Adventure
+              </span>
+            </span>
+          </Link>
+          {intros.length > 0 && (
+            <div className="mx-auto mt-10 max-w-xl px-6">
+              <SectionDivider>Intro Adventures</SectionDivider>
+              <ul className="mt-3 grid grid-cols-2 gap-3 sm:gap-5">
+                {intros.map((a) => {
+                  const demo = getLocalWikiAdventureDefinition(SETTING, a.id)?.demo
+                  return (
+                    <li key={a.id}>
+                      <Link
+                        href={`/settings/${SETTING}/${a.id}`}
+                        className="group relative block aspect-square overflow-hidden rounded-lg border border-white/15 bg-black shadow-float transition-[border-color,scale] duration-200 ease-out hover:border-accent-300/70 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                      >
+                        <Image {...picture(a.image, "(min-width: 640px) 260px, 50vw")} alt="" fill loading="lazy" className="object-cover object-[45%_0] transition-transform duration-700 ease-out group-hover:scale-105" />
+                        <span aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black via-black/60 to-transparent" />
+                        {demo && <span className="absolute top-2 left-2 rounded bg-accent-500/90 px-2 py-1 font-mono text-3xs font-semibold text-black">Play in Browser</span>}
+                        <span className="absolute inset-x-0 bottom-0 block p-3 sm:p-4">
+                          <span className="block font-display text-base leading-tight text-balance text-white sm:text-lg" style={textShadow}>
+                            {a.title}
+                          </span>
+                          <span className="mt-1.5 block font-mono text-3xs tracking-label text-white/70 uppercase">{partyLabel(a.party)}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 
