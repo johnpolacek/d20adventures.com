@@ -57,20 +57,14 @@ async function check(id: string): Promise<Result | null> {
   if (!file || !existsSync(`${dir}/${file}`)) return null
   const doc = await (await gltfIO()).read(`${dir}/${file}`)
   const skin = doc.getRoot().listSkins()[0]
-  const prim = doc
+  // Every material of the figure: a head or hands may be a part of their own.
+  const prims = doc
     .getRoot()
     .listMeshes()
     .flatMap((m) => m.listPrimitives())
-    .find((p) => p.getAttribute("JOINTS_0"))
-  const [pos, J, W, J1, W1, bind] = [
-    prim?.getAttribute("POSITION"),
-    prim?.getAttribute("JOINTS_0"),
-    prim?.getAttribute("WEIGHTS_0"),
-    prim?.getAttribute("JOINTS_1"),
-    prim?.getAttribute("WEIGHTS_1"),
-    skin?.getInverseBindMatrices(),
-  ]
-  if (!skin || !pos || !J || !W || !bind) throw new Error(`No skinned mesh in ${dir}/${file}`)
+    .filter((p) => p.getAttribute("JOINTS_0"))
+  const bind = skin?.getInverseBindMatrices()
+  if (!skin || !prims.length || !bind) throw new Error(`No skinned mesh in ${dir}/${file}`)
   const joints = skin.listJoints()
   const names = joints.map((j) => j.getName().replace(/^.*:/, ""))
   const skinned: Mat[] = joints.map((j, i) => mul(j.getWorldMatrix(), bind.getElement(i, new Array(16).fill(0))))
@@ -79,26 +73,30 @@ async function check(id: string): Promise<Result | null> {
     return i < 0 ? null : joints[i].getWorldMatrix().slice(12, 15)
   }
 
-  const count = pos.getCount()
   const rest: number[][] = []
   const pulls: [number[], number[]][] = []
   const total = new Array(joints.length).fill(0)
   let [unweighted, dropped, most] = [0, 0, 0]
-  for (let i = 0; i < count; i++) {
-    const [j, w] = [J.getElement(i, [0, 0, 0, 0]), W.getElement(i, [0, 0, 0, 0])]
-    const [j1, w1] = [J1?.getElement(i, [0, 0, 0, 0]) ?? [0, 0, 0, 0], W1?.getElement(i, [0, 0, 0, 0]) ?? [0, 0, 0, 0]]
-    const [first, rest1] = [w.reduce((a, b) => a + b, 0), w1.reduce((a, b) => a + b, 0)]
-    if (first + rest1 < 1e-4) unweighted++
-    const share = rest1 / Math.max(1e-9, first + rest1)
-    if (share >= LIMITS.dropped) dropped++
-    most = Math.max(most, share)
-    for (let k = 0; k < 4; k++) {
-      total[j[k]] += w[k]
-      total[j1[k]] += w1[k]
+  for (const prim of prims) {
+    const [pos, J, W, J1, W1] = ["POSITION", "JOINTS_0", "WEIGHTS_0", "JOINTS_1", "WEIGHTS_1"].map((name) => prim.getAttribute(name))
+    if (!pos || !J || !W) continue
+    for (let i = 0; i < pos.getCount(); i++) {
+      const [j, w] = [J.getElement(i, [0, 0, 0, 0]), W.getElement(i, [0, 0, 0, 0])]
+      const [j1, w1] = [J1?.getElement(i, [0, 0, 0, 0]) ?? [0, 0, 0, 0], W1?.getElement(i, [0, 0, 0, 0]) ?? [0, 0, 0, 0]]
+      const [first, rest1] = [w.reduce((a, b) => a + b, 0), w1.reduce((a, b) => a + b, 0)]
+      if (first + rest1 < 1e-4) unweighted++
+      const share = rest1 / Math.max(1e-9, first + rest1)
+      if (share >= LIMITS.dropped) dropped++
+      most = Math.max(most, share)
+      for (let k = 0; k < 4; k++) {
+        total[j[k]] += w[k]
+        total[j1[k]] += w1[k]
+      }
+      pulls.push([j, w])
+      rest.push(skinPoint(pos.getElement(i, [0, 0, 0]), j, w, skinned))
     }
-    pulls.push([j, w])
-    rest.push(skinPoint(pos.getElement(i, [0, 0, 0]), j, w, skinned))
   }
+  const count = pulls.length
 
   // Which way is the figure's left: the side its Left bones stand on, from the hips.
   let leak: Result["leak"] = null
@@ -113,7 +111,8 @@ async function check(id: string): Promise<Result | null> {
   if (hips && reach.some(([l, r]) => l && r)) {
     const sign = Math.sign(reach.reduce((a, [l, r]) => a + (l && r ? l[0] - r[0] : 0), 0)) || 1
     const ys = rest.map((p) => p[1])
-    const [low, H] = [Math.min(...ys), Math.max(...ys) - Math.min(...ys) || 1]
+    const low = ys.reduce((a, b) => Math.min(a, b), Infinity)
+    const H = ys.reduce((a, b) => Math.max(a, b), -Infinity) - low || 1
     const found = FAMILIES.map((): Leak & { set: Set<string> } => ({
       count: 0,
       most: 0,

@@ -1,0 +1,18 @@
+The attached pictures are the painted front and back of a fantasy character card: Thalbern, a human ranger. Repaint the BACK view as a finished, photoreal in-game character model of a AAA fantasy role-playing game, at or above the quality of a Baldur's Gate 3 hero, as a blueprint for the 3D artist who will model him. Same man, same outfit, every piece kept in its place, late-medieval and hand-made, nothing modern:
+
+- dark olive green wool cowl scarf in soft folds around the neck
+- cuirass of thick, dark brown-black boiled leather plates over the chest and belly, with a raised centre seam, rolled and stitched edges, small iron rivets, deep slashes that show raw orange-tan leather
+- a large layered pauldron on his LEFT shoulder (right side of the picture) of one big plate and three smaller lames, and a smaller single cap with a strapped upper-arm plate on his RIGHT shoulder
+- olive green quilted gambeson sleeves with diamond stitching
+- long leather bracers with two buckled straps each
+- two crossed leather baldrics on the chest with an iron rivet where they cross, a small buckle on his left collarbone
+- two waist belts with iron buckles, one with a hanging tongue, a slanted sword belt
+- a split leather skirt to the upper thigh with worn stitched hems
+- a sheathed dagger at his right hip and a sheathed longsword at his left hip: both blades are entirely inside dark leather scabbards with steel throats and steel tips, only the hilts show
+- a leather pouch at the right hip
+- dark brown leather trousers with folds at the knee, tall leather boots with wide turned-down cuffs
+- a quiver of grey-brown fletched arrows behind his right shoulder and an unstrung-looking longbow slung across the back, both seen over the shoulders
+
+Seen from directly behind: the quiver runs slantwise from the right shoulder down to the left hip, the longbow crosses it the other way, the boots have crossed leather wraps at the back of the calf, the cuirass back plate has a raised centre seam. LEFT and RIGHT are his own, so his large pauldron is on the left of the picture.
+
+Pose: A-pose for rigging, standing straight, feet a little apart, arms straight and 40 degrees out from the body with clear background between arms and torso, both hands empty and open with the fingers slightly apart, palms facing the thighs. Camera square to him at chest height, 200 mm lens, no perspective. The whole figure from hair to soles fills the height of the picture. Neutral even studio light, soft, no strong shadows, plain mid-grey background. No text.

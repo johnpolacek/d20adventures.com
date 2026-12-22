@@ -1,0 +1,14 @@
+{
+  "id": "thalbern-opus",
+  "name": "Thalbern (Opus 5.6)",
+  "role": "Veteran ranger",
+  "cast": [],
+  "party": true,
+  "height": 1.82,
+  "trialOf": "thalbern-hand-sculpt",
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/stage/fixtures/the-midnight-summons/thalbern-front.webp",
+    "back": "/stage/fixtures/the-midnight-summons/thalbern-back.webp"
+  }
+}

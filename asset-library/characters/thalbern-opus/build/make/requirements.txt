@@ -1,0 +1,10 @@
+numpy
+scipy
+opencv-python-headless
+onnxruntime
+pillow
+scikit-image
+trimesh
+mediapipe==0.10.14
+numba
+manifold3d
