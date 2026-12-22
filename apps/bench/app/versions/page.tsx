@@ -288,6 +288,7 @@ export default function Versions() {
               <ul className="b-card-links is-rule">
                 <li>NPC &amp; monster turn rulings (Forest Drake breath, Owlbear Search, Cunning Action)</li>
                 <li>Encounter exit-check probes testing exit-check-service.ts directly</li>
+                <li>When to end a scene that has run its course, and when to let it run</li>
                 <li>Paired refusals and legal actions, companion memory and private instructions</li>
               </ul>
             </Card>

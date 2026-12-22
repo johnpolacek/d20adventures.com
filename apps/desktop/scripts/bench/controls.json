@@ -1382,5 +1382,11 @@
       ],
       "spellNamed": "Weird"
     }
-  }
+  },
+  "festival-winds-down": {"passSteps": [{"nextEncounterId": "clan-conflict", "beats": [], "knowledge": [], "adventurePatch": {"characterUpdates": []}}], "wrongLast": {"nextEncounterId": "the-harvest-festival", "beats": [], "knowledge": [], "adventurePatch": {"characterUpdates": []}}},
+  "festival-polite-question": {"passSteps": [{"nextEncounterId": "clan-conflict", "beats": [], "knowledge": [], "adventurePatch": {"characterUpdates": []}}], "wrongLast": {"nextEncounterId": "the-harvest-festival", "beats": [], "knowledge": [], "adventurePatch": {"characterUpdates": []}}},
+  "festival-reading-begun": {"passSteps": [{"nextEncounterId": "the-harvest-festival", "beats": [], "knowledge": [], "adventurePatch": {"characterUpdates": []}}], "wrongLast": {"nextEncounterId": "clan-conflict", "beats": [], "knowledge": [], "adventurePatch": {"characterUpdates": []}}},
+  "festival-talk-turns-up-more": {"passSteps": [{"nextEncounterId": "the-harvest-festival", "beats": [], "knowledge": [], "adventurePatch": {"characterUpdates": []}}], "wrongLast": {"nextEncounterId": "clan-conflict", "beats": [], "knowledge": [], "adventurePatch": {"characterUpdates": []}}},
+  "festival-busy-going-nowhere": {"passSteps": [{"nextEncounterId": "clan-conflict", "beats": [], "knowledge": [], "adventurePatch": {"characterUpdates": []}}], "wrongLast": {"nextEncounterId": "the-harvest-festival", "beats": [], "knowledge": [], "adventurePatch": {"characterUpdates": []}}},
+  "festival-quiet-hero-steps-up": {"passSteps": [{"nextEncounterId": "the-harvest-festival", "beats": [], "knowledge": [], "adventurePatch": {"characterUpdates": []}}], "wrongLast": {"nextEncounterId": "clan-conflict", "beats": [], "knowledge": [], "adventurePatch": {"characterUpdates": []}}}
 }

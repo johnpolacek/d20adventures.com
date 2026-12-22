@@ -240,6 +240,12 @@ export const benchV2: Suite = {
       "road-river-route",
       "gate-recover-after-refusal",
       "gate-register-by-description",
+      "festival-winds-down",
+      "festival-polite-question",
+      "festival-reading-begun",
+      "festival-talk-turns-up-more",
+      "festival-busy-going-nowhere",
+      "festival-quiet-hero-steps-up",
     ],
     "Multi-turn sequences": [
       "sequence-lantern-darkness-stealth",

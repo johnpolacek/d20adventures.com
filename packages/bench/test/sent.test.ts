@@ -62,6 +62,42 @@ test("an excerpt is cut at a word", () => {
   assert.equal(excerptOf("one two three four", 10), "one two…")
 })
 
+test("a round-end call outlines into scene, notes, round, ways out and job", () => {
+  const sent = outlineSent(
+    [
+      "Adventure: Welcome to Kordavos",
+      "Current Encounter GM Notes:",
+      "The heroes lead.",
+      "",
+      "This Round So Far:",
+      'Lyra: "I think that is everything."',
+      "",
+      "Most Recent Action/Event:",
+      'Lyra: "I think that is everything."',
+      "",
+      "Roll Context:",
+      "None.",
+      "",
+      "Available Transition Options for 'the-harvest-festival':",
+      "Transition Option 1",
+      "",
+      "Allowed nextEncounterId values:",
+      "the-harvest-festival, clan-conflict",
+      "",
+      "Your Task:",
+      "1. Decide from what has already happened.",
+      "",
+      "Return only a JSON value matching this schema:",
+      '{"type":"object"}',
+    ].join("\n")
+  )
+  assert.deepEqual(
+    sent.sections.map((s) => s.title),
+    ["Scene", "Encounter Instructions", "This Round So Far", "Ways Out & Pace", "The GM’s Job"]
+  )
+  assert.equal(sent.action, 'Lyra: "I think that is everything."')
+})
+
 test("an exit-check call outlines into ways out, notes, round so far, job and schema", () => {
   const exitCall = [
     'You keep the pace of a tabletop scene for its game master. The scene is "The Shipment".',

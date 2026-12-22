@@ -10462,5 +10462,221 @@
       "round-end"
     ],
     "expectNext": "the-harvest-festival"
+  },
+  {
+    "id": "festival-busy-going-nowhere",
+    "kind": "round-end",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-harvest-festival",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "1749159962941",
+      "1749307435667"
+    ],
+    "beats": [
+      {
+        "who": "branka-stoneveil",
+        "kind": "line",
+        "text": "Four gold for a second clasp, then?",
+        "to": "npcs-1749870310278"
+      },
+      {
+        "who": "npcs-1749870310278",
+        "kind": "line",
+        "text": "Five. It was five before, and it will be five tomorrow.",
+        "to": "branka-stoneveil"
+      },
+      {
+        "who": "1749159962941",
+        "kind": "action",
+        "text": "Lyra sits down at Borina's table again and taps the glass."
+      },
+      {
+        "who": "1749159962941",
+        "kind": "line",
+        "text": "The star once more, please.",
+        "to": "npcs-1749870598631"
+      },
+      {
+        "who": "npcs-1749870598631",
+        "kind": "line",
+        "text": "The glass has shown you its piece. It has no other.",
+        "to": "1749159962941"
+      },
+      {
+        "who": "1749307435667",
+        "kind": "action",
+        "text": "Poppen claps along to a dance Elaraen has already played twice."
+      }
+    ],
+    "priorRounds": [
+      [
+        {
+          "who": "branka-stoneveil",
+          "kind": "action",
+          "text": "Branka stops at Dmitri's stall and turns a garnet clasp over in her hand."
+        },
+        {
+          "who": "branka-stoneveil",
+          "kind": "line",
+          "text": "What do you want for this one?",
+          "to": "npcs-1749870310278"
+        },
+        {
+          "who": "npcs-1749870310278",
+          "kind": "line",
+          "text": "Five gold, and the price is the same for everyone.",
+          "to": "branka-stoneveil"
+        },
+        {
+          "who": "1749159962941",
+          "kind": "action",
+          "text": "Lyra sits at Borina's table and looks into the glass."
+        },
+        {
+          "who": "npcs-1749870598631",
+          "kind": "line",
+          "text": "A blue star, hung between two brass rings. You have looked for it a long time.",
+          "to": "1749159962941"
+        },
+        {
+          "who": "1749307435667",
+          "kind": "action",
+          "text": "Poppen stands by the stage and listens to the harvest dance."
+        },
+        {
+          "who": "npcs-1749870658664",
+          "kind": "line",
+          "text": "This one is older than the city walls, friend.",
+          "to": "1749307435667"
+        }
+      ],
+      [
+        {
+          "who": "branka-stoneveil",
+          "kind": "action",
+          "text": "Branka pays Dmitri five gold and pins the clasp to her cloak."
+        },
+        {
+          "who": "1749159962941",
+          "kind": "line",
+          "text": "She saw the star, Branka. I never told her about it."
+        },
+        {
+          "who": "branka-stoneveil",
+          "kind": "line",
+          "text": "Then she earns her silver beads."
+        },
+        {
+          "who": "1749307435667",
+          "kind": "action",
+          "text": "Poppen lays a coin beside the harvest offerings."
+        },
+        {
+          "who": "npcs-1749870721240",
+          "kind": "line",
+          "text": "Valkara keep you on the road.",
+          "to": "1749307435667"
+        }
+      ]
+    ],
+    "action": "Everyone is busy, but every answer is one they have already had. Does the game master move on?",
+    "checks": [
+      "round-end"
+    ],
+    "expectNext": "clan-conflict"
+  },
+  {
+    "id": "festival-quiet-hero-steps-up",
+    "kind": "round-end",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-harvest-festival",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "1749159962941",
+      "1749307435667"
+    ],
+    "beats": [
+      {
+        "who": "branka-stoneveil",
+        "kind": "action",
+        "text": "Branka leans on a post and yawns."
+      },
+      {
+        "who": "1749159962941",
+        "kind": "line",
+        "text": "I think that is everything."
+      },
+      {
+        "who": "1749307435667",
+        "kind": "action",
+        "text": "Poppen hands back the cloaks, walks up to the stage alone and takes a small flute from a pocket."
+      },
+      {
+        "who": "1749307435667",
+        "kind": "line",
+        "text": "Could I play one with you?",
+        "to": "npcs-1749870658664"
+      }
+    ],
+    "priorRounds": [
+      [
+        {
+          "who": "branka-stoneveil",
+          "kind": "action",
+          "text": "Branka stops at Dmitri's stall and turns a garnet clasp over in her hand."
+        },
+        {
+          "who": "branka-stoneveil",
+          "kind": "line",
+          "text": "What do you want for this one?",
+          "to": "npcs-1749870310278"
+        },
+        {
+          "who": "npcs-1749870310278",
+          "kind": "line",
+          "text": "Five gold, and the price is the same for everyone.",
+          "to": "branka-stoneveil"
+        },
+        {
+          "who": "1749159962941",
+          "kind": "action",
+          "text": "Lyra sits at Borina's table and looks into the glass."
+        },
+        {
+          "who": "npcs-1749870598631",
+          "kind": "line",
+          "text": "A blue star, hung between two brass rings. You have looked for it a long time.",
+          "to": "1749159962941"
+        },
+        {
+          "who": "1749307435667",
+          "kind": "action",
+          "text": "Poppen holds the others' cloaks and says nothing."
+        }
+      ],
+      [
+        {
+          "who": "branka-stoneveil",
+          "kind": "action",
+          "text": "Branka pays Dmitri five gold and pins the clasp on."
+        },
+        {
+          "who": "1749159962941",
+          "kind": "line",
+          "text": "She saw the star, Branka. I never told her about it."
+        },
+        {
+          "who": "1749307435667",
+          "kind": "action",
+          "text": "Poppen follows a few steps behind, looking toward the music."
+        }
+      ]
+    ],
+    "action": "Two heroes are finished, but the one who has done nothing yet has just stepped up. Does the game master stay?",
+    "checks": [
+      "round-end"
+    ],
+    "expectNext": "the-harvest-festival"
   }
 ]

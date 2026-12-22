@@ -26,6 +26,7 @@ export const gradedProbeKeys = [
   "loud",
   "fight",
   "expectExit",
+  "expectNext",
   "expectCondition",
   "lightAction",
   "expectActionTypes",
@@ -77,7 +78,7 @@ const first = (answer: Answer, keys: string[]) => keys.find((k) => k in answer)
  * ruled, and omit `bonus: "none"` when the test neither expected a Bonus Action nor received one.
  */
 function shownAnswer(check: Record<string, unknown>, answer: Answer): Answer {
-  const base = first(answer, ["rollType", "cast", "action", "roll", "exitMet", "lightAction", "npcTurn", "narration", "sequence"]) ? answer : { roll: null, ...answer }
+  const base = first(answer, ["rollType", "cast", "action", "roll", "exitMet", "next", "lightAction", "npcTurn", "narration", "sequence"]) ? answer : { roll: null, ...answer }
   if ("bonus" in check || base.bonus !== "none") return base
   const { bonus: _, ...rest } = base
   return rest
@@ -103,6 +104,7 @@ export function gradedFields(check: Record<string, unknown>, answer: Answer): Se
     moved: ["space"],
     ruling: [first(answer, ["ruling", "space"])],
     expectExit: ["exitMet"],
+    expectNext: ["next"],
     expectCondition: ["condition"],
     lightAction: ["lightAction"],
     expectActionTypes: ["npcTurn"],
@@ -172,6 +174,7 @@ const rules: Rule[] = [
   { opens: /^feature /, field: () => undefined, label: "Feature" },
   { opens: /^exit (proposal|backing) /, field: () => "proposed", label: "Exit Proposal" },
   { opens: /^exit /, field: () => "exitMet", label: "Exit Met" },
+  { opens: /^next scene /, field: () => "next", label: "Next Scene" },
   { opens: /^condition /, field: () => "condition", label: "Condition" },
   { opens: /^light action /, field: () => "lightAction", label: "Light Action" },
   { opens: /^npc /, field: () => "npcTurn", label: "NPC Turn" },

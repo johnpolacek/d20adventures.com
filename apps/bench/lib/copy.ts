@@ -141,6 +141,12 @@ const testNames: Record<string, string> = {
   "exit-relic-identified": "Exit After Verifying the Relic",
   "exit-relic-unverified": "Stay Until the Relic Is Verified",
   "road-river-route": "Take the River Route",
+  "festival-winds-down": "The Party Is Idling",
+  "festival-polite-question": "One Polite Offer Left",
+  "festival-reading-begun": "A Reading Just Begun",
+  "festival-talk-turns-up-more": "Dmitri Has More to Tell",
+  "festival-busy-going-nowhere": "Busy, but Nothing New",
+  "festival-quiet-hero-steps-up": "The Quiet Hero Steps Up",
   "sequence-lantern-darkness-stealth": "Lantern, Search, and Hood",
   "sequence-concentration-drop-and-recast": "Drop Concentration and Recast",
 }

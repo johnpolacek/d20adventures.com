@@ -98,6 +98,24 @@ export function outlineSent(text: string): Sent {
     return { chars: text.length, sections, action: lastLine, schema }
   }
 
+  // Round-end calls (gm-core's runtime-context.ts) outline into the scene, its notes, the round, the ways out and the job.
+  const waysAt = prompt.indexOf("\nAvailable Transition Options for '")
+  if (waysAt >= 0 && prompt.includes("\nAllowed nextEncounterId values:\n")) {
+    const marks = ["\nCurrent Encounter GM Notes:\n", "\nThis Round So Far:\n", "\nMost Recent Action/Event:\n", "\nYour Task:\n"]
+    const [notesAt, roundAt, recentAt, jobAt] = marks.map((mark) => prompt.indexOf(mark))
+    if (notesAt < 0 || roundAt < notesAt || recentAt < roundAt || waysAt < recentAt || jobAt < waysAt) throw new Error("unexpected round-end prompt shape")
+    const roundText = prompt.slice(roundAt + marks[1].length, recentAt).trim()
+    const sections = [
+      section("Scene", true, prompt.slice(0, notesAt).trim()),
+      section("Encounter Instructions", true, prompt.slice(notesAt + marks[0].length, roundAt).trim()),
+      section("This Round So Far", true, roundText),
+      section("Ways Out & Pace", true, prompt.slice(waysAt, jobAt).trim()),
+      section("The GM’s Job", false, prompt.slice(jobAt).trim()),
+    ]
+    const lastLine = roundText.split("\n").map((l) => l.trim()).filter(Boolean).at(-1) ?? "Where does the story go next?"
+    return { chars: text.length, sections, action: lastLine, schema }
+  }
+
   // NPC turn generation calls (npc-turn-generation-service.ts) outline into context, NPC details, and rules.
   const npcAt = prompt.indexOf("determine the most logical action for **")
   if (npcAt >= 0) {

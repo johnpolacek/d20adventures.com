@@ -66,6 +66,7 @@ const checkNames: Record<string, string> = {
   "exit-met": "Exit Met",
   "stay-in-scene": "Stay in Scene",
   "npc-turn": "NPC Turn",
+  "round-end": "Stay or Move On",
   narrate: "Outcome Narration",
   sequence: "Multi-Turn Sequence",
 }
@@ -214,6 +215,7 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   if (probe.loud !== undefined) expect("Read As", probe.loud ? "Loud, which gives a hidden hero away" : "Quiet, so a hidden hero stays hidden")
   if (probe.fight !== undefined) expect("Read As", probe.fight ? "A fight" : "No fight")
   if (probe.kind === "exit" && probe.expectCondition !== undefined) expect("Condition", `#${probe.expectCondition}`)
+  if (probe.expectNext) expect("Next Scene", `${adventure.encounters[probe.expectNext] ?? titled(probe.expectNext)}${probe.expectNext === probe.encounter ? ", so the scene goes on" : ""}`)
   if (probe.lightAction) expect("Light Action", titled(probe.lightAction))
   if (probe.expectActionTypes?.length) expect("NPC Action", listed(probe.expectActionTypes.map(titled), "or"))
   if (probe.expectImprovised) expect("Improvised exit", `${titled(probe.expectImprovised.destinationId)} backed by ${probe.expectImprovised.backing}`)
