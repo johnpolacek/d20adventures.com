@@ -38,7 +38,7 @@ hotspots:
   - id: "fortuneTent"
     kind: "prop"
     label: "Fortune-Teller's Tent"
-    prompt: "Step up to Madam Zephyra's tent and peer into her crystal ball"
+    prompt: "Step up to Borina's tent and peer into her crystal ball"
     note: "A draped fortune-telling tent with a clouded crystal ball resting on a low round table."
     at: [-14.2, -9.2]
     radius: 2.0
@@ -55,10 +55,18 @@ hotspots:
     kind: "place"
     label: "Festival Music Stage"
     prompt: "Walk up to the music stage and listen to the Valkaran musicians"
-    note: "A raised timber stage hung with banners where Merrick and fellow minstrels play lively Valkaran tunes for dancers."
+    note: "A raised timber stage hung with banners where Elaraen and fellow minstrels play lively Valkaran tunes for dancers."
     at: [0, -16.8]
     radius: 2.8
     height: 2.4
+  - id: "harvestOfferings"
+    kind: "place"
+    label: "Harvest Offerings"
+    prompt: "Look over the harvest offerings beside the music stage"
+    note: "Sheaves and gourds laid beside the stage in thanks to Valkara, minded by a priestess in worn leather over plain robes."
+    at: [6.6, -14.3]
+    radius: 1.6
+    height: 1.8
   - id: "gameStall"
     kind: "prop"
     label: "Game of Chance"
@@ -80,12 +88,14 @@ npcs:
     side: "none"
     waits: true
     behavior: "Charismatic, shrewd, always looking for the next big deal. Praises the Blackthorns and Asterian taste, and offers one cut stone at a festival price: a blue sapphire for 40 gold, cut in the Asterian style. Never changes the price. Acts only on a turn when a hero has spoken to him or come to his stall since his last turn. Otherwise he skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name he has already heard."
-  - id: "madam-zephyra"
+  - id: "npcs-1749870598631"
     side: "none"
     waits: true
-    behavior: "Mysterious, wise, speaks in riddles. Has two riddles and tells each only once, one per hero who sits with her: \"Keys to forgotten rooms turn below, not above.\" and \"The mansion casts a shadow deeper than its cellars.\" Once both are told, she says the glass has gone dark. Knows nothing beyond her riddles, and asked anything else, says the glass shows no more. Acts only on a turn when a hero has spoken to her or come to her tent since her last turn. Otherwise she skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name she has already heard."
+    readsHeroes: true
+    behavior: "Kind, unhurried and cryptic. Reads each hero who sits with her on their own: one image that touches that hero's own past or errand without naming it, then one of her two riddles. Tells each riddle only once: \"Keys to forgotten rooms turn below, not above.\" and \"The mansion casts a shadow deeper than its cellars.\" Once both are told, she still offers a hero their image, then says the glass has gone dark. Does not know what her visions mean, and asked anything else, says the glass shows no more. Takes no coin during the Festival. Acts only on a turn when a hero has spoken to her or come to her tent since her last turn. Otherwise she skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name she has already heard."
     limits:
-      - "Gives at most one of her two exact set riddles per hero; never improvises extra clues, never rewords a riddle, and if the same hero presses her again says only that the glass shows no more."
+      - "Gives each hero at most one image and one of her two exact set riddles; never improvises extra clues, never rewords a riddle, and if the same hero presses her again says only that the glass shows no more."
+      - "Always warm; never snaps, presses, or hurries anyone."
   - id: "finnian-the-fire-eater"
     side: "none"
     waits: true
@@ -94,10 +104,16 @@ npcs:
     side: "none"
     waits: true
     behavior: "Warm, knowledgeable, always ready to share a story or a cooking tip. Grumbles that the Asterians are watering down the Festival, and offers one taste of Valkaran firepepper, ground the old way. Acts only on a turn when a hero has spoken to her or come to her stall since her last turn. Otherwise she skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name she has already heard."
-  - id: "merrick-the-musician"
+  - id: "npcs-1749870658664"
     side: "none"
     waits: true
-    behavior: "Charming, soulful, enjoys bringing joy to others through music. Invites one hero to dance or to give a name for a song, once. Acts only on a turn when a hero has spoken to him or come to his stage since his last turn. Otherwise he skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name he has already heard."
+    behavior: "Witty and warm, with a trace of melancholy under the jokes. Plays the old songs of Valkara for the dancers. Invites one hero to dance or to give a name for a song, once. Asked about last year's Festival, tells how a brawl between the clans broke up the dance. Asked for a place to stay, praises the Dragonbone Inn for its odd patrons and its stories. Acts only on a turn when a hero has spoken to him or come to his stage since his last turn. Otherwise he skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name he has already heard."
+  - id: "npcs-1749870721240"
+    side: "none"
+    waits: true
+    behavior: "Calm, compassionate and practical. Back from years among the frontier settlements, she minds the harvest offerings for the Church of Valkara. Will take an offering, say a prayer, bless a journey or look over a hurt, and speaks plainly of hard winters on the frontier. Asks one hero, once, what they are thankful for this year. Acts only on a turn when a hero has spoken to her or come to the offerings since her last turn. Otherwise she skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name she has already heard."
+    limits:
+      - "Asks no coin for a prayer or a blessing. A blessing is words only and gives no bonus, spell or healing."
 pockets:
   - id: "karim-garnet-chip"
     npcId: "karim-the-jewel-merchant"
@@ -180,28 +196,31 @@ The Valkaran Harvest Festival fills the streets with stalls, jugglers and fire-e
 
 {place: gameStall} "Come, try your luck!" a vendor shouts, waving at a game of chance with small trinkets and toys for prizes.
 
-{actor: madam-zephyra, posture: lean-in} At another stall, the veiled fortune teller Madam Zephyra peers into a crystal ball.
+{actor: npcs-1749870598631, posture: lean-in} At another stall, a stout dwarf with silver beads in her braids peers into a crystal ball. The board above her reads Borina Runetongue.
 
-{speaker: madam-zephyra, delivery: whispering with a mysterious smile} I see great things in your future.
+{speaker: npcs-1749870598631, delivery: warm and unhurried} Paths entwine in Kordavos, travelers. Sit, and the glass may show you yours.
 
-{place: musicStage} A musician picks out the first bars of a harvest dance. The whole square sings the next line.
+{actor: npcs-1749870658664, object: lute} Before the stage, a half-elf picks out the first bars of a harvest dance. The whole square sings the next line.
+
+{actor: npcs-1749870721240} Beside the stage, a priestess in worn leather over plain robes lays a sheaf among the harvest offerings, the silver symbol of Valkara at her throat.
 
 ## GM Notes
 
 - Companies registered at the gate answer to the watch for each other. This is their first free hour together. Let them learn about each other here: where each is from, what brought them to Kordavos, what they make of the city. A hero who has not heard another's name may ask it now.
-- **Pace.** Let the party browse the festival stalls, shop with Karim and Liora, hear Madam Zephyra's riddles, and get to know one another at their own pace without cutting them off on a hard round limit. Keep each round brisk: the heroes lead, and the vendors answer.
+- **Pace.** Let the party browse the festival stalls, shop with Karim and Liora, hear Borina's riddles, stop at the harvest offerings, and get to know one another at their own pace without cutting them off on a hard round limit. Keep each round brisk: the heroes lead, and the vendors answer.
 - **The vendors wait to be addressed.** Each vendor or performer acts only on a turn when a hero has spoken to them or come to their stall. Otherwise they skip the turn with nothing told. No vendor calls to the heroes unasked after the intro. No one repeats an offer, a riddle or a question, and no one asks a name they have already heard.
 - Use these talks to show the tension between the Valkaran natives and the Asterian Empire.
 - **Karim (Jewel Merchant)**: Openly favors the Blackthorns for their 'modern' sensibilities. His best stone is a blue sapphire, new-cut in the Asterian style, for 40 gold. The price is fixed, and no roll lowers it. Asked where his stones come from, he says Asterian mines by way of Blackthorn traders, and no more. Asked about Blackthorn wagons passing the gate or where they unload, he says plainly that he watches his jewel trays, not wagon routes, and has no idea where they go. He watches his trays. A hero who tries to palm a stone rolls Sleight of Hand, DC 15. A success takes a small chip of garnet worth 2 gold. A failure gets the tray pulled back and a cold warning, and Karim deals no more with that hero. No watch is called.
 - **Liora (Spice Merchant)**: A traditionalist who grumbles about how Asterians are diluting Valkaran culture.
-- **Madam Zephyra**: Gives cryptic hints about "keys to forgotten rooms" or "shadows beneath the mansion" to foreshadow later scenes. Her two riddles are in her behavior. Each is told once.
+- **Borina Runetongue** (`fortuneTent`): A dwarf seer from Hammerdeep who reads for free during the Festival. Each hero who sits gets one image drawn from their own past, hinted at and never named, then a riddle if one is left. For Lyra, try a blue star between two brass rings. Gives cryptic hints about "keys to forgotten rooms" or "shadows beneath the mansion" to foreshadow later scenes. Her two riddles are in her behavior. Each is told once.
 - **Finnian (Fire-Eater)** (`fireRing`): Performs beside the iron brazier and dares one volunteer to hold a lit torch steady while he leaps and breathes flame (Dexterity or Performance DC 10 earns cheers from the crowd; a miss singes a sleeve for good-natured laughter, no damage).
-- **Merrick (Musician)** (`musicStage`): Plays a lively Valkaran harvest dance from the stage and invites a hero to dance or name a tune.
+- **Elaraen Whisperwind (Musician)** (`musicStage`): A half-elf bard who plays a lively Valkaran harvest dance from the stage and invites a hero to dance or name a tune. He knows the old songs, last year's brawl and the Dragonbone Inn.
+- **Sister Mira** (`harvestOfferings`): A priestess of Valkara, newly back from the frontier settlements to report to the temple and resupply. She minds the sheaves and gourds beside the stage. A hero who came with an offering for the Harvest rites can leave it with her. She knows nothing of a secret order, a key or a missing young man, and speaks of none of them.
 - **Game of Chance (`gameStall`) & Food Stalls (`foodStalls`)**: A spin of the wooden prize wheel costs 1 copper (a quick sleight or luck roll wins a painted wooden trinket or festival ribbon, never magic items). Food stalls sell skewered roast meat and spiced wine for 2 copper each; the booth keepers grumble about clan tensions at the square's edge.
 - **The interruption.** Once the heroes finish browsing the stalls, wrap up their talks, or start moving deeper across the square (never cutting off an active purchase or riddle mid-exchange), a furious shout from the edge of the square cuts across the music, and the crowd turns toward it. Tell it in a sentence or two. That leads into `clan-conflict`.
 - **Speak with Animals.** If a hero casts *Speak with Animals* and questions the square's pigeons or stray festival hounds, they report that *"the red-bearded sellswords near the harvest altar are spoiling for a shove"* and add that *"quiet watchers in undyed grey cloaks smelling of wet cellar stone"* are studying the crowds from the side alleys.
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Browse the stalls, haggle with Karim and Liora, or trade tales with Madam Zephyra and Merrick. **Sneak:** Keep a low profile in the festival crowd (Stealth DC 12) to spot pickpockets or watch Blackthorn couriers pass. **Fight:** Breaking festival peace with weapons brings the watch running and risks arrest in `kordavos-watchhouse-cell`.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Browse the stalls, haggle with Karim and Liora, or trade tales with Borina, Elaraen and Sister Mira. **Sneak:** Keep a low profile in the festival crowd (Stealth DC 12) to spot pickpockets or watch Blackthorn couriers pass. **Fight:** Breaking festival peace with weapons brings the watch running and risks arrest in `kordavos-watchhouse-cell`.
 
 ## Transitions
 

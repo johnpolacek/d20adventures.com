@@ -566,15 +566,13 @@ export const GATE_AND_SQUARE: Record<string, Look> = {
   // and stands the real gate at its back.
   "realm-of-myr/kordavos-harvest-square": {
     play: true,
-    // Travellers from the gate mingle with shoppers and visiting halflings in the square.
+    // Travellers from the gate mingle with shoppers and visiting halflings in the square. Borina, Elaraen and Sister
+    // Mira are on its cast, so their figures stay out of the crowd.
     crowdFigures: [
       { id: "townsman", height: 1.74, kinds: ["traveler", "porter", "merchant"] },
       { id: "teamster-tunic", height: 1.76, kinds: ["packer", "porter", "traveler"] },
       { id: "merchant", height: 1.74, kinds: ["merchant", "packer"] },
-      { id: "sister-mira", height: 1.7, kinds: ["pilgrim", "woman"] },
-      { id: "borina", height: 1.38, kinds: ["woman", "pilgrim", "merchant"] },
       { id: "townswoman", height: 1.64, kinds: ["woman", "merchant", "pilgrim"] },
-      { id: "elaraen", height: 1.8, kinds: ["traveler", "pilgrim"] },
       { id: "halfling-wayfarer", height: 1.06, kinds: ["child"] },
     ],
     params: {

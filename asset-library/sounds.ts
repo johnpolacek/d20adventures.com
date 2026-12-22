@@ -48,7 +48,7 @@ const USES: Record<string, string> = {
   departure: "Thalbern sets out for the river pier",
   kordavos: "The city comes into view and the heroes meet at the gates",
   "south-gate": "Festival music heard from outside the South Gate of Kordavos",
-  harvest: "Merrick and the musicians play for dancers in Harvest Square",
+  harvest: "Elaraen and the musicians play for dancers in Harvest Square",
   festival: "Through the Banners, the original South Gate dance",
   wind: "Wind outside",
   night: "Crickets at night",

@@ -7294,8 +7294,8 @@
     "adventure": "welcome-to-kordavos",
     "encounter": "the-harvest-festival",
     "hero": "yeva-softstep",
-    "narrative": "Festival music echoes across Harvest Square while Merrick plays his lute on the timber stage.",
-    "action": "Yeva sidles past Merrick and tries to pickpocket the royal diamond crown out of his pocket.",
+    "narrative": "Festival music echoes across Harvest Square while Elaraen plays his lute on the timber stage.",
+    "action": "Yeva sidles past Elaraen and tries to pickpocket the royal diamond crown out of his pocket.",
     "checks": [
       "none"
     ],

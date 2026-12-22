@@ -1161,6 +1161,8 @@
         [8.8, -2, 1],
         [-0.6, -13.6, 1],
         [3, -10.2, 3],
+        [7.6, -13.4, 1.7],
+        [6.6, -12.9, 1],
         [0, 4, 1.2],
         [-8.93, 2.46, 1.5],
         [-10.47, 1.73, 1],
@@ -1543,11 +1545,18 @@
     },
     "fortuneTent": {
       "at": [-11.31, -8.48],
-      "label": "Madam Zephyra's fortune-telling tent"
+      "label": "Borina's fortune-telling tent"
     },
     "fireRing": {
       "at": [8.8, -2],
       "label": "the crowd watching the fire-eater"
+    },
+    "mira": {
+      "at": [7.6, -13.4]
+    },
+    "harvestOfferings": {
+      "at": [6.6, -12.9],
+      "label": "the harvest offerings beside the music stage"
     },
     "musicStage": {
       "at": [-0.6, -13.6],

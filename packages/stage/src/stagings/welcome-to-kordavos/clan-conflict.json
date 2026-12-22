@@ -205,14 +205,14 @@
       ]
     },
     {
-      "id": "madam-zephyra",
-      "name": "Madam Zephyra",
-      "role": "Fortune teller",
-      "height": 1.84,
+      "id": "npcs-1749870598631",
+      "name": "Borina Runetongue",
+      "role": "Dwarf fortune teller",
+      "height": 1.38,
       "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/zephyra-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/zephyra-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/zephyra-portrait.jpg"
+        "front": "/stage/fixtures/the-road-to-kordavos/borina-front.webp",
+        "back": "/stage/fixtures/the-road-to-kordavos/borina-back.webp",
+        "portrait": "/stage/fixtures/the-road-to-kordavos/borina-portrait.jpg"
       },
       "at": "zephyra",
       "facing": [
@@ -253,20 +253,33 @@
       ]
     },
     {
-      "id": "merrick-the-musician",
-      "name": "Merrick",
-      "role": "Musician",
+      "id": "npcs-1749870658664",
+      "name": "Elaraen Whisperwind",
+      "role": "Half-elf bard",
       "height": 1.8,
       "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/merrick-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/merrick-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/merrick-portrait.jpg"
+        "front": "/stage/fixtures/the-road-to-kordavos/elaraen-front.webp",
+        "back": "/stage/fixtures/the-road-to-kordavos/elaraen-back.webp",
+        "portrait": "/stage/fixtures/the-road-to-kordavos/elaraen-portrait.jpg"
       },
       "at": "merrick",
       "facing": [
         0,
         12
       ]
+    },
+    {
+      "id": "npcs-1749870721240",
+      "name": "Sister Mira",
+      "role": "Cleric of Valkara",
+      "height": 1.7,
+      "art": {
+        "front": "/stage/fixtures/the-road-to-kordavos/sister-mira-front.webp",
+        "back": "/stage/fixtures/the-road-to-kordavos/sister-mira-back.webp",
+        "portrait": "/stage/fixtures/the-road-to-kordavos/sister-mira-portrait.jpg"
+      },
+      "at": "mira",
+      "facing": [3, 0]
     }
   ],
   "shots": {

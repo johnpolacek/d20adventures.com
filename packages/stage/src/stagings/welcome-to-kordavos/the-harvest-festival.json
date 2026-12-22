@@ -58,14 +58,14 @@
       "facing": [0, 15]
     },
     {
-      "id": "madam-zephyra",
-      "name": "Madam Zephyra",
-      "role": "Fortune teller",
-      "height": 1.84,
+      "id": "npcs-1749870598631",
+      "name": "Borina Runetongue",
+      "role": "Dwarf fortune teller",
+      "height": 1.38,
       "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/zephyra-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/zephyra-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/zephyra-portrait.jpg"
+        "front": "/stage/fixtures/the-road-to-kordavos/borina-front.webp",
+        "back": "/stage/fixtures/the-road-to-kordavos/borina-back.webp",
+        "portrait": "/stage/fixtures/the-road-to-kordavos/borina-portrait.jpg"
       },
       "at": "zephyra",
       "facing": [0, 12]
@@ -93,17 +93,30 @@
       "facing": [0, 15]
     },
     {
-      "id": "merrick-the-musician",
-      "name": "Merrick",
-      "role": "Musician",
+      "id": "npcs-1749870658664",
+      "name": "Elaraen Whisperwind",
+      "role": "Half-elf bard",
       "height": 1.8,
       "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/merrick-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/merrick-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/merrick-portrait.jpg"
+        "front": "/stage/fixtures/the-road-to-kordavos/elaraen-front.webp",
+        "back": "/stage/fixtures/the-road-to-kordavos/elaraen-back.webp",
+        "portrait": "/stage/fixtures/the-road-to-kordavos/elaraen-portrait.jpg"
       },
       "at": "merrick",
       "facing": [0, 12]
+    },
+    {
+      "id": "npcs-1749870721240",
+      "name": "Sister Mira",
+      "role": "Cleric of Valkara",
+      "height": 1.7,
+      "art": {
+        "front": "/stage/fixtures/the-road-to-kordavos/sister-mira-front.webp",
+        "back": "/stage/fixtures/the-road-to-kordavos/sister-mira-back.webp",
+        "portrait": "/stage/fixtures/the-road-to-kordavos/sister-mira-portrait.jpg"
+      },
+      "at": "mira",
+      "facing": [3, 0]
     }
   ],
   "shots": {
@@ -117,7 +130,9 @@
     },
     "jewels": { "subject": "karim-the-jewel-merchant", "distance": 3.4, "angle": 24, "height": 1.6, "lookHeight": 1.3, "fov": 46, "label": "Jewel stall" },
     "spices": { "subject": "liora-the-spice-merchant", "distance": 3.2, "angle": -24, "height": 1.5, "lookHeight": 1.1, "fov": 46, "label": "Spice stall" },
-    "fortune": { "subject": "madam-zephyra", "distance": 3.6, "angle": 22, "height": 1.7, "lookHeight": 1.4, "fov": 46, "label": "Fortune teller" },
+    "fortune": { "subject": "npcs-1749870598631", "distance": 3.4, "angle": 22, "height": 1.5, "lookHeight": 1.05, "fov": 46, "label": "Fortune teller" },
+    "music": { "subject": "npcs-1749870658664", "distance": 3.4, "angle": 20, "height": 1.7, "lookHeight": 1.35, "fov": 46, "label": "Musician" },
+    "offerings": { "subject": "npcs-1749870721240", "distance": 3.4, "angle": 20, "height": 1.6, "lookHeight": 1.25, "fov": 46, "label": "Harvest offerings" },
     "fire": { "subject": "finnian-the-fire-eater", "distance": 3.4, "angle": -20, "height": 1.3, "lookHeight": 0.85, "fov": 46, "label": "Fire-eater" }
   },
   "shot": "arrival"

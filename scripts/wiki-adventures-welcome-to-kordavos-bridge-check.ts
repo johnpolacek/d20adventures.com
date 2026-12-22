@@ -33,7 +33,7 @@ function main() {
   assert.equal(artifacts.manifest.heroHooks?.length, 9)
   assert.match(artifacts.manifest.heroHooks?.[0] ?? "", /^Bringing an offering to the Church of Valkara/)
   assert.equal(Object.keys(artifacts.encounters).length, 52)
-  assert.equal(Object.keys(artifacts.characterSheets.npcs).length, 55)
+  assert.equal(Object.keys(artifacts.characterSheets.npcs).length, 56)
   assert.equal(Object.keys(artifacts.characterSheets.premadeCharacters).length, 9)
   assert.equal(artifacts.graph.encounterTransitions.length, 77)
   // The heroes wait in the line, then meet Garlan at its front, then enter the festival. Caught anywhere in the
@@ -242,7 +242,7 @@ function main() {
   const explorationSuites: ReadonlyArray<readonly [encounterId: string, setPlanFile: string, expectedHotspots: readonly string[]]> = [
     ["the-gates-of-kordavos", "realm-of-myr-kordavos-south-gate.json", ["banner", "cart", "brazier", "oskar", "gateBook"]],
     ["the-front-of-the-line", "realm-of-myr-kordavos-south-gate.json", ["oskar", "ledger", "banner", "gateArch"]],
-    ["the-harvest-festival", "realm-of-myr-kordavos-harvest-square.json", ["jewelStall", "spiceStall", "fortuneTent", "fireRing", "musicStage", "gameStall", "foodStalls"]],
+    ["the-harvest-festival", "realm-of-myr-kordavos-harvest-square.json", ["jewelStall", "spiceStall", "fortuneTent", "fireRing", "musicStage", "harvestOfferings", "gameStall", "foodStalls"]],
     ["clan-conflict", "realm-of-myr-kordavos-harvest-square-conflict.json", ["barokSide", "laryaSide", "gateStreet", "square"]],
     ["the-dragonbone-inn", "realm-of-myr-dragonbone-inn.json", ["hearth", "bar", "bard", "darkCorner", "backroomDoor", "kitchen", "stairs", "frontDoor"]],
     ["an-unsolicited-opportunity", "realm-of-myr-dragonbone-inn.json", ["backroomDoor", "backroom", "bar", "darkCorner", "hearth", "stairs", "frontDoor"]],
