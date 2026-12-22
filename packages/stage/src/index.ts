@@ -40,3 +40,4 @@ export {
   type TimePhase,
 } from "./story-lighting"
 export { createStage, defaultCrowdLibrary, shadowNormalBias, type PickedTarget, Stage, type StageHotspot, type StageHotspotKind, type StageOptions, type StageStats } from "./stage"
+export { StageVR, vrSupported, type VROptions, type VRReport } from "./vr"

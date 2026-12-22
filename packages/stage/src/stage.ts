@@ -71,6 +71,7 @@ import {
   StoryLightingController,
   type StoryLightingState,
 } from "./story-lighting"
+import { cutForCulling, finishShaders, StageVR, type VROptions } from "./vr"
 import { driftIn, fitView, minFov, type Spot, type TripodPoint, tripodView, type View } from "./tripod"
 
 // The Stage runtime: one set (plus an optional staging) rendered into a canvas it owns inside `container`.
@@ -84,6 +85,9 @@ export interface StageOptions {
   flags?: Partial<Flags>
   controls?: boolean
   motion?: boolean
+  // Readied for a headset (vr.ts): a smoothed canvas, which the headset's picture takes after, and shaders that finish
+  // their own colour.
+  vr?: boolean
   // Crowd art for a library id; defaults to the repo-hosted libraries under /stage/crowd/<id>/.
   crowdLibrary?: (id: string) => Promise<CrowdLibrary | null>
   onProgress?: (message: string) => void
@@ -483,6 +487,9 @@ export class Stage {
   }
   private insets = { right: 0, top: 0, bottom: 0 }
   private raf = 0
+  private vr: StageVR | null = null
+  // How many shots have been asked for: a headset is moved for a new one, not for the camera's drift in the last.
+  private shotCount = 0
   private last = 0
   private resolution = new DynamicResolution()
   private fpsT = 0
@@ -584,7 +591,7 @@ export class Stage {
         return () => handle.cancel()
       },
     })
-    const renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: "high-performance" })
+    const renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: o.vr === true, powerPreference: "high-performance" })
     this.renderer = renderer
     o.container.appendChild(this.canvas)
     this.canvas.addEventListener("webglcontextlost", this.onContextLost)
@@ -1133,6 +1140,10 @@ export class Stage {
     const f = this.flags
     this.syncShadowLights(Math.min(t.shadow, this.shadowCap))
     patchStageAtmosphere(this.scene, this.shared)
+    if (this.o.vr) {
+      finishShaders(this.scene)
+      cutForCulling(this.scene)
+    }
     this.syncAlphaToCoverage((f.aa ?? t.aa) === "msaa")
     if (f.capsuleShadows !== false) {
       this.capsuleShadows.patchTree(this.scene)
@@ -1258,6 +1269,7 @@ export class Stage {
       s = undefined
     }
     if (!s) return false
+    this.shotCount++
     this.rescue?.restore()
     this.rescue = undefined
     this.models.subjects = on
@@ -1799,6 +1811,13 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   // Draws the frame with the take's tilt and any jolt, then puts the camera back as it was, so the controls and the
   // tripod never see them.
   private rendered(dt: number) {
+    // Nothing shakes or tilts a player's own head.
+    if (this.vr?.drawing) {
+      this.jolts.length = 0
+      this.roll = 0
+      this.combatCamera.clear()
+      return this.render()
+    }
     const m = this.cam.takeMove
     const want = m?.roll && this.motion ? THREE.MathUtils.degToRad(m.roll) * Math.max(this.moveShare(m), this.cam.transition ? 0 : 0.15) : 0
     this.roll += (want - this.roll) * (1 - Math.exp(-dt / 0.35))
@@ -2534,6 +2553,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
   // Resolution changes must never refit the lens or move the orbit target.
   private resizeBuffers(w = Math.max(1, this.o.container.clientWidth), h = Math.max(1, this.o.container.clientHeight)) {
+    // The headset sizes its own picture.
+    if (this.vr) return
     const cap = Math.min(window.devicePixelRatio || 1, this.flags.dpr || TIERS[this.tier].ratio)
     const ratio = cap * this.resolution.scale
     this.renderer.setDrawingBufferSize(w, h, ratio)
@@ -2557,6 +2578,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   // No frame is drawn until the stage has loaded and its shaders are compiled. A frame drawn on the way compiled them
   // itself, on the page's thread, while the stage was still loading behind the last picture.
   private sync() {
+    // The headset asks for the frames while it is on.
+    if (this.vr) return
     const run = this.lifecycle.shouldRun
     if (run && this.raf === 0) {
       this.resolution.settle()
@@ -2668,6 +2691,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       if (!this.cam.driving) this.constrain()
       else this.collide()
     }
+    this.vr?.update(dt)
+    const giveBack = this.vr?.borrow()
     this.undim()
     this.unstoryExposure()
     this.lightRoom(dt)
@@ -2713,6 +2738,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.crowd.occlude(this.camera, occludeTarget, this.motion ? dt / 0.3 : 1)
     this.crowd.flush()
     this.rendered(dt)
+    giveBack?.()
     this.frame++
     if (this.lifecycle.onFrameRendered()) {
       this.readyResolve?.()
@@ -2880,12 +2906,13 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.renderer.info.reset()
     const timer = this.pipeline.timer
     timer?.beginFrame()
-    this.mirror?.render(this.camera, timer)
+    if (!this.vr) this.mirror?.render(this.camera, timer)
     // Probes, the mirror and director depth reads always see the complete set.
     const rooms = this.shadowCache.mode !== "off" && !this.renderer.clippingPlanes.length ? this.roomVisibility : undefined
     rooms?.begin(this.camera)
     try {
-      this.pipeline.render()
+      if (this.vr?.drawing) this.vr.draw()
+      else this.pipeline.render()
     } finally {
       timer?.endFrame()
       rooms?.end()
@@ -2900,6 +2927,64 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     this.effects.warmed()
     this.stats0 = { calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
+  }
+
+  /**
+   * Plays the stage in a headset, a prototype (vr.ts). Call from a click, on a stage made with `vr: true`. Painted sets
+   * are pictures seen from fixed points, so they have nothing to stand in.
+   */
+  async enterVR(options: VROptions = {}) {
+    if (!this.o.vr) throw new Error("The stage was not made for a headset")
+    if (this.painted?.on) throw new Error("A painted set cannot be played in a headset")
+    if (this.vr) return
+    const vr = new StageVR(
+      {
+        renderer: this.renderer,
+        scene: this.scene,
+        camera: this.camera,
+        effects: this.effects.group,
+        wanted: () => {
+          const to = this.cam.transition?.to
+          const target = to?.target ?? this.controls?.target ?? this.camera.getWorldDirection(V()).multiplyScalar(6).add(this.camera.position)
+          return { position: (to?.pos ?? this.camera.position).toArray(), target: target.toArray(), fov: to?.fov ?? this.camera.fov, shot: this.shotCount }
+        },
+        views: () => Object.entries(this.shots).map(([name, s]) => ({ name, label: s.label ?? name, pose: s })),
+        pick: (ray) => this.pickAlong(ray),
+        label: (t) => {
+          if (t.kind === "hotspot") {
+            const spot = this.hotspots.get(t.id)
+            return spot ? { text: spot.spec.label, at: spot.anchor.clone() } : null
+          }
+          const c = this.member(t.id)
+          return { text: c.name, at: V(c.x, (c.y ?? 0) + c.height * 1.04 + 0.25, c.z) }
+        },
+        hover: (t) => this.setHovered(t),
+        floor: (x, z) => this.effectFloor(x, z),
+        counts: () => this.stats0,
+        step: (dt, raw) => this.step(dt, raw),
+        ended: () => {
+          this.vr = null
+          if (this.lifecycle.isDisposed) return
+          this.resize()
+          this.sync()
+        },
+      },
+      options
+    )
+    if (this.raf !== 0) cancelAnimationFrame(this.raf)
+    this.raf = 0
+    this.vr = vr
+    try {
+      await vr.enter()
+    } catch (error) {
+      if (this.vr === vr) this.vr = null
+      vr.leave()
+      this.sync()
+      throw error
+    }
+  }
+  leaveVR() {
+    this.vr?.leave()
   }
 
   // ── For hosts ──
@@ -3262,7 +3347,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   pick(x: number, y: number) {
     const ndc = new THREE.Vector2((x / this.canvas.clientWidth) * 2 - 1, -(y / this.canvas.clientHeight) * 2 + 1)
     this.ray.setFromCamera(ndc, this.camera)
-    for (const hit of this.ray.intersectObjects([this.standees.group, this.models.pickable()], true)) {
+    return this.castOn(this.ray)
+  }
+  private castOn(ray: THREE.Raycaster) {
+    for (const hit of ray.intersectObjects([this.standees.group, this.models.pickable()], true)) {
       const id = hit.object.userData.castId as string | undefined
       if (!id) continue
       // A figure is picked by its own shape, a card by its painted part.
@@ -3297,11 +3385,19 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (!this.hotspots.size) return null
     const ndc = new THREE.Vector2((x / this.canvas.clientWidth) * 2 - 1, -(y / this.canvas.clientHeight) * 2 + 1)
     this.ray.setFromCamera(ndc, this.camera)
-    for (const hit of this.ray.intersectObjects(this.hotspotGroup.children, false)) {
+    return this.hotspotOn(this.ray)
+  }
+  private hotspotOn(ray: THREE.Raycaster): PickedTarget | null {
+    for (const hit of ray.intersectObjects(this.hotspotGroup.children, false)) {
       const id = hit.object.userData.hotspotId as string | undefined
       if (id) return { kind: "hotspot", id }
     }
     return null
+  }
+  /** As `pickTarget`, along a ray in the world: a headset's pointer. */
+  pickAlong(ray: THREE.Raycaster): PickedTarget | null {
+    const id = this.castOn(ray)
+    return id ? { kind: "cast", id } : this.hotspotOn(ray)
   }
   /** Projects a registered hotspot's anchor into canvas CSS px for hover and Alt-reveal labels. */
   projectHotspot(id: string) {
@@ -3427,6 +3523,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
 
   dispose() {
+    this.leaveVR()
     this.endMending()
     this.lifecycle.dispose()
     this.readyResolve?.()
