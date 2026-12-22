@@ -40,6 +40,8 @@ export interface Look {
   harvestFair?: { materials: Record<string, MaterialSpec> } & FairFinish
   // Opus 5.6's river pier (alternatives/willow-berth.ts): its materials.
   willowBerth?: Record<string, MaterialSpec>
+  // Opus 5.6's forest trail (alternatives/wild-wood.ts): its materials.
+  wildWood?: Record<string, MaterialSpec>
   silverSerpent?: boolean
   kordavosDocks?: { granite: string }
   forestHome?: { finish?: "weathered"; canvas: string; woods: string; moss: string; stone: string; relief: string; oak: string; grain: string; foliage: string }

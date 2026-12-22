@@ -77,3 +77,13 @@ Every `berth-*.webp` is made by `scripts/stage-textures-berth.mjs`, from 2K maps
 | `berth-moss.webp`, `berth-moss-normal.webp` | [`moss_wood`](https://polyhaven.com/a/moss_wood), Poly Haven, CC0 1.0 | Rob Tuytel |
 | `berth-spray.webp` | The oak leaves in `public/stage/trees`, darkened. MIT, notice in `LICENSE-ez-tree.txt` there | Daniel Greenheck |
 | `berth-willow.webp`, `berth-pennant.webp`, `berth-pane.webp` | Drawn by the script | D20 Adventures |
+
+## Valkarr Forest Trail, Opus 5.6
+
+Every `wild-*.webp` is made by `scripts/stage-textures-wild.mjs`, from the grown trees' pictures and 2K maps downloaded into a folder it is given.
+
+| File | From | By |
+|---|---|---|
+| `wild-floor-leaves.webp`, `wild-floor-leaves-normal.webp` | [`forest_leaves_03`](https://polyhaven.com/a/forest_leaves_03), Poly Haven, CC0 1.0 | Rob Tuytel and Dimitrios Savva |
+| `wild-floor-moss.webp`, `wild-floor-moss-normal.webp` | [`forrest_ground_01`](https://polyhaven.com/a/forrest_ground_01), Poly Haven, CC0 1.0 | Rob Tuytel |
+| `wild-bark-oak.webp`, `wild-bark-pine.webp`, `wild-bark-aspen.webp` and their normals, `wild-sprays.webp` | The bark and leaves in `public/stage/trees`, evened out. MIT, notice in `LICENSE-ez-tree.txt` there | Daniel Greenheck |

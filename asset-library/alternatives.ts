@@ -66,6 +66,14 @@ const forest: Choice = {
   load: async () => ({ look: (await import("./looks-earlier")).VALKARR_FABLE }),
 }
 
+const wild: Choice = {
+  id: "opus-5.6",
+  label: "Opus 5.6",
+  currentLabel: "Astra 6.3",
+  description: "Valkarr Forest Trail at midnight",
+  load: async () => ({ look: (await import("./alternatives/wild-wood")).WILD_LOOK }),
+}
+
 export function alternativeFor(set: string): Choice | undefined {
   if (set === "realm-of-myr/mordava-river-pier" || set === "realm-of-myr/mordava-river-pier-empty")
     return {
@@ -241,6 +249,7 @@ export function alternativeFor(set: string): Choice | undefined {
 export function alternativesFor(set: string): Choice[] {
   const first = alternativeFor(set)
   if (!first) return []
+  if (first === forest) return [wild, forest]
   if (first.id !== "codex-6" || !GATE_AND_SQUARE[set]) return [first]
   return [first, { ...first, id: "original", label: "Original", load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_SQUARES[set] }) }]
 }

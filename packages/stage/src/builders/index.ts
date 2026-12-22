@@ -17,6 +17,7 @@ import { anchor, serpent, shipWheel } from "./nautical"
 import { decal } from "./decals"
 import { BERTH } from "./berth"
 import { FAIR } from "./fair"
+import { WILD } from "./wild"
 import { beamPrim, boxPrim, conePrim, cylinderPrim, extrudePrim, groundDisc, heightfieldPrim, lathePrim, openingPrim, spherePrim, sweepPrim, torusPrim } from "./primitives"
 import { chainLine, hangingRope, pier, riverboat, ship, strongbox } from "./river"
 import { fortuneTable, plankCrate, poleLantern, shrine, wagon } from "./road"
@@ -79,6 +80,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   gourds,
   ...FAIR,
   ...BERTH,
+  ...WILD,
   // woodland
   tree,
   fern,
