@@ -3,6 +3,7 @@ import type { Llm } from "@d20/gm-core"
 import { z } from "zod"
 import { createSession } from "./sessions.mjs"
 import { cleanThought, extractJsonCandidates, isHttpProvider } from "./openai-compatible.mjs"
+import { quietProgressionSchema } from "@d20/gm-core/orchestration/advance-turn"
 import { desktopPatchSchema } from "./characters"
 
 export const SYSTEM = "You are the Game Master for D20 Adventures. Use only supplied fictional context. Do not use tools or host operations. Follow the requested output format exactly."
@@ -213,6 +214,14 @@ function trace(file: string, prompt: string, ms: number, usage?: Tokens, model?:
 // Each reply the model sent to a schema call, as text, with its attempt: 0, or 1 for the one that corrects it.
 export type ReplyMeter = (text: string, attempt: number, prompt: string) => void
 
+// A round left on a question is asked only the way on and what was learned, and its instructions name no hero changes.
+// So an answer without them means none, and is not asked again. A told round end must still say so itself.
+function withNoHeroChanges(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value
+  const patch = (value as { adventurePatch?: unknown }).adventurePatch ?? {}
+  return typeof patch === "object" && !Array.isArray(patch) ? { ...value, adventurePatch: { characterUpdates: [], ...patch } } : value
+}
+
 export function schemaLlm(
   ask: (prompt: string, options?: AskOptions) => Promise<string>,
   validatePatch?: (patch: { characterUpdates?: unknown }) => void,
@@ -244,7 +253,7 @@ export function schemaLlm(
           let lastValidationError: unknown
           for (const value of candidates) {
             try {
-              const parsed = effective.parse(value)
+              const parsed = effective.parse(advancement && (schema as unknown) === quietProgressionSchema ? withNoHeroChanges(value) : value)
               if (advancement) validatePatch?.(desktopPatchSchema.parse((parsed as { adventurePatch?: unknown }).adventurePatch ?? {}))
               const object = schema.parse(parsed)
               onSchema?.(attempt === 0, attempt ? "recovered" : undefined)

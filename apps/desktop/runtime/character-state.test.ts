@@ -7,6 +7,7 @@ import type { Llm } from "@d20/gm-core"
 import { conditionWords, withCondition } from "@d20/gm-core/sheet/conditions"
 import { stable, killed, withDamage, withHealing, withHitPointsBy } from "@d20/gm-core/sheet/death"
 import { longRest } from "@d20/gm-core/sheet/rest"
+import { quietProgressionSchema } from "@d20/gm-core/orchestration/advance-turn"
 import { adventurePatchSchema } from "@d20/gm-core/wiki-adventures/adventure-patch"
 import { z } from "zod"
 import { strictModelSchema } from "./strict-state.mjs"
@@ -340,6 +341,25 @@ test("CLI correction retains every typed operation and rejects invented referenc
       return JSON.stringify({ adventurePatch: { summaryDelta: "Forgot the state review" } })
     })
     await assert.rejects(() => incomplete.generateObject({ prompt: "Resolve the turn", schema: z.object({ adventurePatch: z.unknown().optional() }) }), /invalid response twice/)
+
+    // A round left on a question names no hero changes, so leaving them out means none and costs no second ask. Bad ones still do.
+    let asks = 0
+    const quiet = (adventurePatch: unknown) =>
+      schemaLlm(async () => {
+        asks++
+        return JSON.stringify({ nextEncounterId: "the-gates-of-kordavos", knowledge: [], summary: "Garlan asked.", adventurePatch })
+      })
+    for (const patch of [undefined, {}, { summaryDelta: "Garlan asked." }]) {
+      asks = 0
+      const { object } = await quiet(patch).generateObject({ prompt: "End the round", schema: quietProgressionSchema })
+      assert.equal(asks, 1)
+      assert.deepEqual((object.adventurePatch as { characterUpdates: unknown }).characterUpdates, [])
+    }
+    const { object: kept } = await quiet(valid).generateObject({ prompt: "End the round", schema: quietProgressionSchema })
+    assert.deepEqual(kept.adventurePatch, valid, "changes it does give are kept")
+    asks = 0
+    await assert.rejects(() => quiet({ characterUpdates: "none" }).generateObject({ prompt: "End the round", schema: quietProgressionSchema }), /invalid response twice/)
+    assert.equal(asks, 2)
     assert.equal(omitted, 2, "even a no-change response must explicitly review character updates")
   } finally {
     t.close()
