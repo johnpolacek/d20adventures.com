@@ -243,6 +243,8 @@ const water = z
     flow: z.tuple([num(-1, 1), num(-1, 1)]).optional(),
     mirror: unit.optional(),
     rain: unit.optional(),
+    // The brightest a lamp's or the sun's glint may be, where 1 is white. Without it, lamps near still water flash as the camera moves.
+    glint: num(0.1, 20).optional(),
   })
   .strict()
 export const materialSpec = z.discriminatedUnion("type", [masonry, wood, painted, card, image, cloth, burlap, foliage, decal, glow, mist, fire, orb, metal, plain, glass, rock, meadow, grass, water])

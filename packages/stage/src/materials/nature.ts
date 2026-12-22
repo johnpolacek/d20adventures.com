@@ -420,6 +420,7 @@ export interface WaterOptions {
   flow?: [number, number]
   mirror?: number
   rain?: number
+  glint?: number
 }
 
 // Running water: a near-mirror that reflects the sky (and so the moon), shaped by directional swell and warped
@@ -435,6 +436,7 @@ export function water(ctx: MaterialContext, name: string, o: WaterOptions = {}) 
     wFlow: { value: new THREE.Vector2(f[0] / len, f[1] / len) },
     wMirror: { value: o.mirror ?? 0 },
     ...(o.rain ? { wRain: { value: o.rain } } : {}),
+    ...(o.glint ? { wGlint: { value: o.glint } } : {}),
   }
   const m = new THREE.MeshStandardMaterial({ name, color: o.color || "#081218", roughness: 0.07, metalness: 0 })
   m.userData.noShadow = true
@@ -445,7 +447,8 @@ export function water(ctx: MaterialContext, name: string, o: WaterOptions = {}) 
     m.defines = { ...m.defines, WMIRROR: "" }
   }
   if (o.rain) m.defines = { ...m.defines, WRAIN: "" }
-  const key = `water${o.mirror ? "mirror" : ""}${o.rain ? "rain" : ""}`
+  if (o.glint) m.defines = { ...m.defines, WGLINT: "" }
+  const key = `water${o.mirror ? "mirror" : ""}${o.rain ? "rain" : ""}${o.glint ? "glint" : ""}`
   return stageMaterial(m, ctx.shared, key, (s) => {
     Object.assign(s.uniforms, u)
     s.uniforms.uTime = ctx.shared.time
@@ -464,6 +467,9 @@ uniform sampler2D tReflect; uniform mat4 uReflectMatrix; uniform float uMirrorOn
 #endif
 #ifdef WRAIN
 uniform float wRain;
+#endif
+#ifdef WGLINT
+uniform float wGlint;
 #endif
 ${NOISE}
 ${NOISE_TEX}
@@ -520,6 +526,12 @@ if (uMirrorOn > .5) {
  vec3 planar = textureProj(tReflect, rc).rgb;
  radiance = mix(radiance, planar * wReflect, wMirror);
 }
+#endif
+#ifdef WGLINT
+// Water this smooth throws a lamp back hundreds of times over white in a pixel or two. Bloom spreads each one across the
+// frame, and it flashes as the ripples and the camera move.
+{ vec3 g = reflectedLight.directSpecular;
+ reflectedLight.directSpecular = g * min(1.0, wGlint / max(max(g.r, max(g.g, g.b)), 1e-4)); }
 #endif`
       )
   })

@@ -54,7 +54,7 @@ const MATERIALS: Record<string, MaterialSpec> = {
   ground: { type: "image", map: `${T}berth-floor.webp`, normal: `${T}berth-floor-normal.webp`, relief: 1.5, size: [2.6, 2.6], tint: "#a3b098", roughness: 0.9 },
 // The same earth as the bank, trodden a little barer, so the track has no edge.
   trail: { type: "image", map: `${T}berth-floor.webp`, normal: `${T}berth-floor-normal.webp`, relief: 1.2, size: [2.6, 2.6], tint: "#b0ab93", roughness: 0.82 },
-  water: { type: "water", color: "#06263c", reflect: 2.8, ripple: 0.24, flow: [0, 1], mirror: 0.85 },
+  water: { type: "water", color: "#06263c", reflect: 2.8, ripple: 0.24, flow: [0, 1], mirror: 0.85, glint: 0.35 },
   stone: { type: "rock", a: "#3c4242", b: "#6d706a", moss: "#38452a", mossLight: "#66743f", lichen: "#9ea08a", mossAmount: 0.62, lichenAmount: 0.4, relief: 1.2, scale: 1.4, wetness: 0.3 },
   bankStone: { type: "rock", a: "#33393a", b: "#5f625d", moss: "#33402a", mossLight: "#5b6938", lichen: "#8e917d", mossAmount: 0.55, lichenAmount: 0.3, relief: 1.2, scale: 1.4, wetness: 0.6 },
   grass: { type: "grass", base: "#1c2618", tip: "#5f6340", backlight: 0 },
@@ -164,18 +164,19 @@ const shared: Look = {
   play: true,
   buildId: "opus-5.6",
   willowBerth: MATERIALS,
-  params: { isobox: "-12,-16,20,30", isowhole: "1", isohaze: "1", isofill: "0.3", isovignette: "0.34", paint: "0", bloom: "on", isolight: "1.8,0.2", figenv: "0.27", figrim: "7cc8ec,0.3" },
+  params: { isobox: "-12,-16,20,30", isowhole: "1", isohaze: "1", isofill: "0.3", isovignette: "0.34", paint: "0", bloom: "on", isolight: "1.8,0.2", figenv: "0.6", figrim: "7cc8ec,0.3" },
   shots: {
     wide: { iso: "38,18,44,34", isoat: "3,1.2,1" },
     play: { iso: "40,30,32,28", isoat: "3.4,1" },
   },
   atmosphere: {
-    // Everything is blue but the lamps. The mist is brightest upriver, where the wood opens.
-    sun: { direction: [-0.3, 0.5, -1], disc: [-0.05, 0.12, -1], color: "#9fdcf0", intensity: 1.7 },
-    hemisphere: { sky: "#58a5d6", ground: "#123440", intensity: 1.32 },
-    sky: { horizon: "#4fc8dc", mid: "#0f86e0", zenith: "#043c92", gain: 0.74, clouds: 0.08, stars: 0, moon: 0 },
-    glow: "#58c0a8",
-    fog: { density: 0.019, color: "#1f74a6", start: 13, ground: { density: 0.075, level: -1, height: 1.4, color: "#74cbe0", start: 15, wisp: 0.75 } },
+    // A dark, quiet reach of the river. The lamps are the brightest thing on it, and the mist only pales upriver, where the
+    // wood opens.
+    sun: { direction: [-0.3, 0.5, -1], disc: [-0.05, 0.12, -1], color: "#8fc0dc", intensity: 0.8 },
+    hemisphere: { sky: "#4a86b4", ground: "#10262f", intensity: 0.95 },
+    sky: { horizon: "#3f8fae", mid: "#1a5f9c", zenith: "#0a2f66", gain: 0.3, clouds: 0.08, stars: 0, moon: 0 },
+    glow: "#1f4a58",
+    fog: { density: 0.019, color: "#123f5e", start: 13, ground: { density: 0.075, level: -1, height: 1.4, color: "#2a5f78", start: 15, wisp: 0.75 } },
     environment: 0.3,
     exposure: 1.12,
     grade: "neutral",
@@ -201,7 +202,8 @@ export const BERTH_LOOKS: Record<string, Look> = {
     ...shared,
     atmosphere: { ...shared.atmosphere, lights: [
       lantern,
-      { at: [5.2, 2.1, -1.3], color: WARM, intensity: 150, distance: 8 },
+      // The cabin, seen from outside. It hangs well below its lantern: inside it, the casing burned white and flashed.
+      { at: [5.2, 1.3, -1.3], color: WARM, intensity: 72, distance: 8 },
       { at: [5.2, 1.9, 5.2], color: WARM, intensity: 17, distance: 7 },
       { at: [0.9, 2.5, -2], color: WARM, intensity: 22, distance: 9.5 },
       { at: [9.6, 2.2, -0.5], color: WARM, intensity: 9, distance: 7 },
