@@ -3,36 +3,37 @@
 import { Button } from "@d20/ui/button"
 import { useClerk, useUser } from "@clerk/nextjs"
 import Link from "next/link"
-import { createContext, type ReactNode, useContext, useRef, useState } from "react"
+import { createContext, type ReactNode, useContext, useRef } from "react"
 import { startSignIn } from "@/components/nav/sign-in"
-import { GameplayVideo } from "@/components/views/gameplay-video"
+import { GameplayVideo, YOUTUBE_ORIGIN } from "@/components/views/gameplay-video"
 
-// The parts of the demo's landing page that a press changes: the picture of the game, which plays its video where it
-// stands, the Watch Gameplay button beside Play that starts that same video, and Play itself.
-
-type Gameplay = { playing: boolean; play: () => void; frame: React.RefObject<HTMLElement | null> }
+type Gameplay = { play: () => void; onLoad: () => void; frame: React.RefObject<HTMLIFrameElement | null> }
 const GameplayContext = createContext<Gameplay | null>(null)
 
-/** Holds whether the video is playing, for the frame and the button that share it. */
+/** Watch Gameplay starts or resumes the same player the visitor can control directly. */
 export function GameplayProvider({ children }: { children: ReactNode }) {
-  const [playing, setPlaying] = useState(false)
-  const frame = useRef<HTMLElement | null>(null)
+  const frame = useRef<HTMLIFrameElement | null>(null)
+  const requested = useRef(false)
+  const start = () => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), YOUTUBE_ORIGIN)
   const play = () => {
-    setPlaying(true)
-    // On a phone the frame may be off screen above the button.
     frame.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    requested.current = true
+    start()
   }
-  return <GameplayContext.Provider value={{ playing, play, frame }}>{children}</GameplayContext.Provider>
+  const onLoad = () => {
+    // A click can arrive before the lazy iframe is ready to receive it.
+    if (requested.current) start()
+    requested.current = false
+  }
+  return <GameplayContext.Provider value={{ play, onLoad, frame }}>{children}</GameplayContext.Provider>
 }
 
-/** The picture of the game, in a frame with the stage's crisp corners. A press plays the video in place. */
 export function GameFrame({ id, title, caption, className }: { id: string; title: string; caption?: string; className?: string }) {
   const gameplay = useContext(GameplayContext)
   return (
-    <figure ref={gameplay?.frame} className={className}>
-      <div className="relative rounded-hud shadow-[0_0_0_6px_rgba(0,0,0,.55),0_30px_80px_rgba(0,0,0,.85),0_0_90px_color-mix(in_srgb,var(--color-primary-400)_35%,transparent)] [&>div]:rounded-hud [&>div]:border-accent-200/45">
-        <GameplayVideo id={id} title={title} playing={gameplay?.playing} onPlay={gameplay?.play} />
-        {!gameplay?.playing && <span className="absolute -top-3 left-4 rounded-hud border border-accent-300 bg-black px-2.5 py-1 font-sans text-3xs font-semibold tracking-label text-accent-300 uppercase">The Real Game</span>}
+    <figure className={className}>
+      <div className="rounded-hud shadow-[0_0_0_6px_rgba(0,0,0,.55),0_30px_80px_rgba(0,0,0,.85),0_0_90px_color-mix(in_srgb,var(--color-primary-400)_35%,transparent)] [&>div]:rounded-hud [&>div]:border-accent-200/45">
+        <GameplayVideo id={id} title={title} playerRef={gameplay?.frame} onLoad={gameplay?.onLoad} />
       </div>
       {caption && <figcaption className="mt-4 font-sans text-sm text-white/60 max-lg:hidden">{caption}</figcaption>}
     </figure>
