@@ -1295,7 +1295,7 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
 // Drawn one at a time rather than by the script: Ledger's marks and its sun and moon, all in pen ink, GitHub's mark,
 // the game's padlock, and the one Heroicon left.
 const drawnIcons: { name: string; note: string; where: Where[]; icon: ReactNode }[] = [
-  { name: "DieMark", note: "Ledger ink", where: ["Bench"], icon: <DieMark /> },
+  { name: "DieMark", note: "Ledger ink", where: ["Site", "Bench"], icon: <DieMark /> },
   { name: "CoinMark", note: "Ledger ink", where: ["Site", "Bench"], icon: <CoinMark /> },
   { name: "HourglassMark", note: "Ledger ink", where: ["Site", "Bench"], icon: <HourglassMark /> },
   { name: "BookMark", note: "Ledger ink", where: ["Site", "Bench"], icon: <BookMark /> },
