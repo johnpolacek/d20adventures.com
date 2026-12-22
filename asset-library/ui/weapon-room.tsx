@@ -13,8 +13,8 @@ import { served } from "@d20/stage/served"
 import { Button } from "@d20/ui/button"
 import { implementsById, type Implement } from "@d20/stage/figures/tools"
 import { armors, outfit, type Armor } from "@d20/stage/figures/outfit"
-import { EquipmentControls, costume, loadout } from "./equipment-controls"
-import type { Figure } from "../types"
+import { EquipmentControls, costume, loadout, loadoutFields } from "./equipment-controls"
+import type { Fields, Figure } from "../types"
 
 const heroes = STOCK_3D_FIGURES
 type Mode = "Idle" | "Walk" | "Fall" | "Hold" | "Use" | "Ready" | "Attack" | "Throw" | "Stow"
@@ -28,10 +28,11 @@ const groups: [string, WeaponId[]][] = [
 ]
 export const weaponCount = weaponIds.length
 
-export function WeaponRoom({ params, home, files, equipment = false }: {
+export function WeaponRoom({ params, write, link, files, equipment = false }: {
   equipment?: boolean
-  params: Record<string, string | undefined>
-  home: string
+  params: Fields
+  write: (fields: Fields) => void
+  link: (fields: Fields) => string
   files: string
 }) {
   const host = useRef<HTMLDivElement>(null)
@@ -40,7 +41,8 @@ export function WeaponRoom({ params, home, files, equipment = false }: {
   const [unarmed, setUnarmed] = useState(equipment && params.gear === "none")
   const available = equipment ? equipmentModes : modes
   const rest = equipment ? "Idle" : "Ready"
-  const [item, setItem] = useState<WeaponId>(params.gear && isWeapon(params.gear) ? params.gear : equipment ? "longsword" : "greataxe")
+  const first: WeaponId = equipment ? "longsword" : "greataxe"
+  const [item, setItem] = useState<WeaponId>(params.gear && isWeapon(params.gear) ? params.gear : first)
   const [mode, setMode] = useState<Mode>(available.find(m => m.toLowerCase() === params.pose && (m !== "Throw" || throwable(item)) &&
     (m !== "Attack" || !unarmed) && ((m !== "Hold" && m !== "Use") || kit.tool)) ?? rest)
   const [shield, setShield] = useState(params.shield === "1")
@@ -59,10 +61,14 @@ export function WeaponRoom({ params, home, files, equipment = false }: {
   const seek = useRef(false)
   useEffect(() => {
     control.current = { item, mode, shieldOn, slow, paused, loop, replay, kit, unarmed }
-    const query = new URLSearchParams({ tab: equipment ? "equipment" : "weapons", hero: hero.id, gear: unarmed ? "none" : item, pose: mode.toLowerCase(), ...(equipment ? kit : {}) })
-    if (!equipment && shieldOn) query.set("shield", "1")
-    history.replaceState(null, "", home + "?" + query)
-  }, [hero, item, mode, shieldOn, slow, paused, loop, replay, home, equipment, kit, unarmed])
+    write({
+      tab: equipment ? "equipment" : "weapons",
+      hero: hero === heroes[0] ? undefined : hero.id,
+      gear: unarmed ? "none" : item === first ? undefined : item,
+      pose: mode === rest ? undefined : mode.toLowerCase(),
+      ...(equipment ? loadoutFields(kit) : { shield: shieldOn ? "1" : undefined }),
+    })
+  }, [hero, item, first, mode, rest, shieldOn, slow, paused, loop, replay, write, equipment, kit, unarmed])
 
   useEffect(() => {
     const div = host.current!
@@ -296,7 +302,7 @@ export function WeaponRoom({ params, home, files, equipment = false }: {
           <Button variant="plain" className="up-chip" aria-pressed={slow} onClick={() => setSlow(!slow)}>Slow</Button>
           <Button variant="plain" className="up-chip" onClick={() => setPaused(!paused)}>{paused ? "Play" : "Pause"}</Button>
           <Button variant="plain" className="up-chip" onClick={() => reset.current()}>Reset view</Button>
-          {!equipment && <a className="up-chip" title="See this move with the forest encounter cast" href={home + "?tab=effects&view=combat&scene=forest&weapon=" + preview}>In combat ↗</a>}
+          {!equipment && <a className="up-chip" title="See this move with the forest encounter cast" href={link({ weapon: preview, view: "combat", scene: "forest" })}>In combat ↗</a>}
         </div>
       </div>
     </section>

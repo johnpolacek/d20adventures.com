@@ -20,7 +20,7 @@ import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
 import { gltfLoader } from "@d20/stage/figures/gltf"
-import type { Prop } from "../types"
+import type { Fields, Prop } from "../types"
 
 type Params = Record<string, string | undefined>
 type ViewMode = "glb" | "builder" | "split"
@@ -103,7 +103,7 @@ function setWireframe(root: THREE.Object3D | null, on: boolean) {
   })
 }
 
-export function PropRoom({ prop, home, propsFiles, params }: { prop: Prop; home: string; propsFiles: string; params: Params }) {
+export function PropRoom({ prop, write, propsFiles, params }: { prop: Prop; write: (fields: Fields) => void; propsFiles: string; params: Params }) {
   const host = useRef<HTMLDivElement>(null)
   const room = useRef<RoomState | null>(null)
   const hasBuilder = Boolean(prop.builder && prop.sets.length > 0)
@@ -346,12 +346,15 @@ export function PropRoom({ prop, home, propsFiles, params }: { prop: Prop; home:
   const tone = useToneMapping(room, params.tone)
   // Sync URL
   useEffect(() => {
-    const q = new URLSearchParams({ prop: prop.id, view: viewMode, lod: String(lod) })
-    if (light !== "studio") q.set("light", light)
-    if (tone.aces) q.set("tone", "aces")
-    if (turning) q.set("turn", "1")
-    history.replaceState(null, "", `${home}?${q}`)
-  }, [prop.id, viewMode, lod, light, turning, home, tone.aces])
+    write({
+      prop: prop.id,
+      view: viewMode === (hasBuilder ? "split" : "glb") ? undefined : viewMode,
+      lod: lod ? String(lod) : undefined,
+      light: light === "studio" ? undefined : light,
+      tone: tone.aces ? "aces" : undefined,
+      turn: turning ? "1" : undefined,
+    })
+  }, [prop.id, hasBuilder, viewMode, lod, light, turning, write, tone.aces])
 
   const savePng = useCallback(async () => {
     const r = room.current

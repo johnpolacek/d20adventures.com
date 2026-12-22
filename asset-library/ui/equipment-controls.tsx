@@ -17,8 +17,10 @@ type Field = keyof typeof fields
 const slots = Object.keys(fields) as Field[]
 export type Loadout = { [F in Field]: string }
 export const equipmentCount = [armors, shields, cloaks, amulets, implementsById, relics].reduce((n, list) => n + Object.keys(list).length, 2)
+const defaults: Loadout = { armor: "", back: "", guard: "", cloak: "", amulet: "", magic: "", tool: "potion" }
+/** What an address keeps of a loadout: the slots that are not as they start. An empty hand is named, as `tool=`. */
+export const loadoutFields = (kit: Loadout) => Object.fromEntries(slots.map((key) => [key, kit[key] === defaults[key] ? undefined : kit[key]]))
 export function loadout(params: Record<string, string | undefined>): Loadout {
-  const defaults = { armor: "", back: "", guard: "", cloak: "", amulet: "", magic: "", tool: "potion" }
   return Object.fromEntries(slots.map(key => {
     const value = params[key]
     return [key, value === undefined ? defaults[key] : Object.hasOwn(fields[key][1], value) ? value : ""]

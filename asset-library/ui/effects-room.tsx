@@ -7,7 +7,8 @@ import { Button } from "@d20/ui/button"
 import { audio } from "@d20/ui/sound/engine"
 import { setSoundOn, soundOn } from "@d20/ui/sound/settings"
 import { useEffect, useRef, useState } from "react"
-import { effectCards, effectElement, effectImage, effectQuery, spellCoverage, type EffectCard } from "../effects"
+import { effectCards, effectElement, effectFields, effectImage, spellCoverage, type EffectCard } from "../effects"
+import type { Fields } from "../types"
 import { createEffectsScene } from "./effects-scene"
 import { useVfxSwitch } from "./vfx-switch"
 import { useToneMapping } from "./tone-mapping"
@@ -166,7 +167,7 @@ export function usePreviewSound() {
 
 export function EffectsRoom({
   card,
-  home,
+  write,
   propsFiles,
   params,
   sequence,
@@ -175,9 +176,9 @@ export function EffectsRoom({
   sequence: EffectCard[]
   choose: (card: EffectCard) => void
   card: EffectCard
-  home: string
+  write: (fields: Fields) => void
   propsFiles: string
-  params: Record<string, string | undefined>
+  params: Fields
 }) {
   const host = useRef<HTMLDivElement>(null)
   const room = useRef<ReturnType<typeof createEffectsScene> | null>(null)
@@ -213,14 +214,17 @@ export function EffectsRoom({
   }, [propsFiles])
   const tone = useToneMapping(room)
   useEffect(() => {
-    const query = effectQuery(card, element)
-    if (beforeVfx) query.set("vfx", "before")
-    if (tier !== "high") query.set("tier", tier)
-    if (self && canSelf) query.set("target", "self")
-    if (shot && kind === "arrow") query.set("shot", shot)
-    history.replaceState(null, "", `${home}?${query}`)
+    // A sling's stone and a dagger's flight are the weapon's own.
+    const thrown = kind === "arrow" && card.weapon !== "sling" && card.weapon !== "dagger"
+    write({
+      ...effectFields(card, element),
+      vfx: beforeVfx ? "before" : undefined,
+      tier: tier === "high" ? undefined : tier,
+      target: self && canSelf ? "self" : undefined,
+      shot: thrown ? shot : undefined,
+    })
     room.current?.configure({ kind, signature: card.signature, darts: card.darts, element, tier, beforeVfx, self: canSelf && self, shot, loop, sound })
-  }, [card, home, beforeVfx, kind, canSelf, self, shot, tier, element, loop, sound, tone.aces])
+  }, [card, write, beforeVfx, kind, canSelf, self, shot, tier, element, loop, sound, tone.aces])
   return (
     <>
       <div ref={host} className="up-lib-dark absolute inset-0" />

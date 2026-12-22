@@ -4,7 +4,7 @@ import test from "node:test"
 import { spellVisualEffect } from "@d20/gm-core/story/spell-visual"
 import { spells } from "@d20/srd/spells"
 import { EFFECT_KINDS, ELEMENTS } from "@d20/stage/effects"
-import { effectCard, effectCards, effectElement, effectImage, effectQuery, effectGroups, matchesEffect, spellCoverage } from "./effects"
+import { effectCard, effectCards, effectElement, effectFields, effectImage, effectGroups, matchesEffect, spellCoverage } from "./effects"
 
 test("Magic Missile previews three darts and leaves the generic arcane bolt alone", () => {
   assert.equal(effectCard("bolt", "magic-missile")?.darts, 3)
@@ -41,10 +41,7 @@ test("every SRD spell appears once and opens its mapped effect by id, with its o
     assert.ok(card, id)
     assert.equal(effectCard(undefined, id), card)
     assert.deepEqual({ kind: card.kind, element: card.element }, spellVisualEffect(id), id)
-    const query = effectQuery(card, card.element)
-    assert.equal(query.get("spell"), id)
-    assert.equal(query.get("effect"), card.kind)
-    assert.equal(query.get("element"), card.element ?? "steel")
+    assert.deepEqual(effectFields(card, card.element), { spell: id, element: undefined })
     assert.ok(effectCards.includes(card))
     assert.ok(effectGroups.includes(card.group))
     assert.ok(matchesEffect(card, school))

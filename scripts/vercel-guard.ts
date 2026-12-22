@@ -57,6 +57,8 @@ const PUBLIC_PATHS_MUST_NOT_MATCH = [
   "/privacy",
   "/settings/realm-of-myr",
   "/settings/realm-of-myr/assets",
+  "/settings/realm-of-myr/assets/characters",
+  "/settings/realm-of-myr/assets/characters/garlan",
   "/settings/realm-of-myr/lands",
   "/settings/realm-of-myr/lands/kordavos",
   "/settings/realm-of-myr/play",

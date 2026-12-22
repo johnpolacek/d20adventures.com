@@ -440,7 +440,7 @@ export default function PipelinePage() {
                 A separate Master trial asks for five million triangles and costs $9.10 for the model alone.
               </p>
               <p>
-                Someone who only stands in a crowd can skip both paid steps. The <a href={`${LIBRARY}?id=townswoman`}>Townswoman</a> and the <a href={`${LIBRARY}?id=oak-warden`}>Oak-Warden</a> were painted with <Ext to="codex">Codex</Ext> from the front, back and sides, then shaped and rigged on our own Mac by scripts that Claude Opus 5.6 wrote. Before any paint goes on, a check holds the shape against each painting.
+                Someone who only stands in a crowd can skip both paid steps. The <a href={`${LIBRARY}/characters/townswoman`}>Townswoman</a> and the <a href={`${LIBRARY}/characters/oak-warden`}>Oak-Warden</a> were painted with <Ext to="codex">Codex</Ext> from the front, back and sides, then shaped and rigged on our own Mac by scripts that Claude Opus 5.6 wrote. Before any paint goes on, a check holds the shape against each painting.
               </p>
             </Step>
 
@@ -489,26 +489,26 @@ export default function PipelinePage() {
               </p>
               <p>
                 We mark hard pieces of gear so each one follows a single bone. Thalbern’s scabbard used to bend with his thigh. Now it swings from his belt, and his quiver follows his back.
-                When he readies his bow, <a href={`${LIBRARY}?id=thalbern&clip=Bow%20Idle`}>Bow Idle</a> keeps an arrow nocked while he breathes.
+                When he readies his bow, <a href={`${LIBRARY}/characters/thalbern?clip=Bow+Idle`}>Bow Idle</a> keeps an arrow nocked while he breathes.
               </p>
               <p>
-                Try the <a href={`${LIBRARY}?tab=weapons`}>weapons</a> on any stock hero. We build the rigid pieces in Blender with the center of the grip at the origin.
+                Try the <a href={`${LIBRARY}/weapons`}>weapons</a> on any stock hero. We build the rigid pieces in Blender with the center of the grip at the origin.
                 The game fits the pose to the length of each arm. For a two-handed swing, it checks where the second palm meets the handle.
                 Run <code>pnpm assets:playback --weapons</code> to check the grips and play each attack through its recovery.
               </p>
               <p>
-                In the <a href={`${LIBRARY}?tab=equipment`}>equipment room</a>, try the same breastplate on Branka and Lyra.
+                In the <a href={`${LIBRARY}/equipment`}>equipment room</a>, try the same breastplate on Branka and Lyra.
                 The game measures each figure over its clothes and uses the way its spine bends to fit the armor and trim.
                 Turn the figure around to see the pack or cloak. Choose a spellbook and press Use to see both hands find the covers.
               </p>
               <p>
-                In <a href={`${LIBRARY}?id=poppen-hi3d-bright&clip=Sneak`}>Poppen’s sneak</a>, the deep crouch stretched his throat when he looked up.
+                In <a href={`${LIBRARY}/characters/poppen?clip=Sneak`}>Poppen’s sneak</a>, the deep crouch stretched his throat when he looked up.
                 We eased the forward lean and tucked his head into his collar so he can look ahead from a low crouch.
                 We also tapered his neck and collar below the jaw before making the three levels of detail.
               </p>
               <p>
                 A borrowed shot can leave the drawing hand short of the cheek. The stage fits the shot to each archer’s arms and keeps the string on the fingers.
-                In the <a href={`${LIBRARY}?id=thalbern-hi3d&clip=Shoot&at=1.27`}>Asset Library</a>, open Controls and choose Pose to move a joint at full draw.
+                In the <a href={`${LIBRARY}/characters/thalbern?v=thalbern-hi3d&clip=Shoot&at=1.27`}>Asset Library</a>, open Controls and choose Pose to move a joint at full draw.
                 We check the moving arms for tight bends and stretched skin.
               </p>
               <p>
@@ -682,13 +682,13 @@ export default function PipelinePage() {
           </ol>
 
           <figure className="up-fig pl-shot">
-            <a href={`${LIBRARY}?id=thalbern`}>
+            <a href={`${LIBRARY}/characters/thalbern`}>
               <img src={`${PICS}/figure-render.webp`} width={1200} height={1200} alt="The finished 3D Thalbern, rendered from the waist up in the asset library’s lit room" loading="lazy" />
             </a>
             <figcaption>
               <span className="up-fig-num">Fig. 7</span>
               The original Hi3D Thalbern shown here cost $2.30 with rigging. His polished figure has 199,984 triangles and 20 clips.
-              <a className="up-btn is-primary" href={`${LIBRARY}?id=thalbern`}>
+              <a className="up-btn is-primary" href={`${LIBRARY}/characters/thalbern`}>
                 See Thalbern in 3D in the Asset Library
               </a>
             </figcaption>
@@ -956,11 +956,11 @@ export default function PipelinePage() {
               </p>
               <p>
                 In new interiors we start with the light sources a player can see. At the{" "}
-                <a href={`${LIBRARY}?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=current`}>Dragonbone Inn</a>, firelight grazes the hearth stones,
+                <a href={`${LIBRARY}/places/dragonbone-inn?scene=welcome-to-kordavos/the-dragonbone-inn&look=current`}>Dragonbone Inn</a>, firelight grazes the hearth stones,
                 embers and smoke rise past the cauldron and a chandelier lights the table. We save the shadows of the room and update the shadows of the people as they move.
               </p>
               <p>
-                Damp mist darkens the timber at <a href={`${LIBRARY}?env=mordava-river-pier&view=stage&scene=empty&shot=pier`}>Mordava River Pier</a> and collects in puddles between the boards.
+                Damp mist darkens the timber at <a href={`${LIBRARY}/places/mordava-river-pier?view=stage&scene=empty&shot=pier`}>Mordava River Pier</a> and collects in puddles between the boards.
                 Press F in either place to see what the effects add.
               </p>
               <p>
@@ -969,7 +969,7 @@ export default function PipelinePage() {
               </p>
               <p>
                 The Midnight Summons opens in the forest built by Astra 6.3. We kept the trail and cover in place, curled roots around the trunks and laid drifting mist behind
-                the trees. Open the <a href={`${LIBRARY}?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence`}>Valkarr Forest Trail</a> and press B to compare
+                the trees. Open the <a href={`${LIBRARY}/places/valkarr-forest-trail?scene=the-midnight-summons/broken-silence`}>Valkarr Forest Trail</a> and press B to compare
                 it with Fable 5.2 from the same spot.
               </p>
             </Step>
@@ -1088,13 +1088,13 @@ export default function PipelinePage() {
           </ol>
 
           <figure className="up-fig pl-shot is-wide">
-            <a href={`${LIBRARY}?env=marquis-road-fortune`}>
+            <a href={`${LIBRARY}/places/marquis-road-fortune`}>
               <img src={`${PICS}/set-final.webp`} width={1440} height={810} alt="Borina the fortune teller at her table under a great oak, with a plank crate, a lantern on a pole and tall grass" loading="lazy" />
             </a>
             <figcaption>
               <span className="up-fig-num">Fig. 12</span>
               The same frame as the game draws it today, with Borina at her table.
-              <a className="up-btn is-primary" href={`${LIBRARY}?env=marquis-road-fortune`}>
+              <a className="up-btn is-primary" href={`${LIBRARY}/places/marquis-road-fortune`}>
                 See This Set in 3D in the Asset Library
               </a>
             </figcaption>

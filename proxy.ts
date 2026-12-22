@@ -18,7 +18,7 @@ export const config = {
     "/playtest",
     "/player/:path*",
     "/settings/:settingId/edit",
-    "/settings/:settingId/((?!lands(?:/|$))[^/]+)/:path+",
+    "/settings/:settingId/((?!(?:lands|assets)(?:/|$))[^/]+)/:path+",
     "/sign-in",
     "/sponsors",
   ],

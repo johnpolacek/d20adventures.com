@@ -1,5 +1,8 @@
 // What the asset library holds, as its pages read it.
 
+// What an address asks for, by name (address.ts).
+export type Fields = Record<string, string | undefined>
+
 export interface ReferenceArt {
   label: string
   file: string

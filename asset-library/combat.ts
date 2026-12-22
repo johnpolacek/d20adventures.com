@@ -1,7 +1,8 @@
 import { spellDirection } from "@d20/gm-core/story/spell-visual"
 import { FIREBALL_RADIUS } from "@d20/stage/fireball"
 import type { LastingMagic, Stage } from "@d20/stage"
-import { effectQuery, type EffectCard } from "./effects"
+import { effectFields, type EffectCard } from "./effects"
+import type { Fields } from "./types"
 
 // The preview starts with a facing pair from each shipped encounter.
 export const combatScenes = [
@@ -21,18 +22,19 @@ export function readAim(value?: string): AimPoint | undefined {
   return [Number(parts[0]), Number(parts[1])]
 }
 
-export function combatQuery(card: EffectCard, scene: CombatScene, reverse: boolean, outcome: CombatOutcome,
-  options: { split?: boolean; fixed?: boolean; aim?: AimPoint; tier?: string } = {}) {
-  const query = effectQuery(card, card.element)
-  query.set("view", "combat")
-  query.set("scene", scene.id)
-  if (reverse) query.set("swap", "1")
-  if (outcome !== "hit") query.set("outcome", outcome)
-  if (options.split && card.darts && scene.id === "cabin") query.set("split", "1")
-  if (options.fixed) query.set("camera", "fixed")
-  if (options.aim && canAim(card)) query.set("aim", options.aim.map(n => n.toFixed(2)).join(","))
-  if (options.tier && ["ultra", "high", "mobile"].includes(options.tier)) query.set("tier", options.tier)
-  return query
+export function combatFields(card: EffectCard, scene: CombatScene, reverse: boolean, outcome: CombatOutcome,
+  options: { split?: boolean; fixed?: boolean; aim?: AimPoint; tier?: string } = {}): Fields {
+  return {
+    ...effectFields(card, card.element),
+    view: "combat",
+    scene: scene === combatScenes[0] ? undefined : scene.id,
+    swap: reverse ? "1" : undefined,
+    outcome: outcome === "hit" ? undefined : outcome,
+    split: options.split && card.darts && scene.id === "cabin" ? "1" : undefined,
+    camera: options.fixed ? "fixed" : undefined,
+    aim: options.aim && canAim(card) ? options.aim.map(n => n.toFixed(2)).join(",") : undefined,
+    tier: options.tier && ["ultra", "high", "mobile"].includes(options.tier) ? options.tier : undefined,
+  }
 }
 
 export type AimPoint = [number, number]

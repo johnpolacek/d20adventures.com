@@ -7,8 +7,9 @@ import { X } from "@d20/ui/pen-icons"
 import { stopBus } from "@d20/ui/sound/engine"
 import { effectSound } from "@d20/ui/sound/fx"
 import { useEffect, useEffectEvent, useRef, useState } from "react"
-import { readAim, canAim, previewAim, previewMagic, secondTarget, type AimPoint, castPreview, combatOutcome, combatQuery, combatScene, combatScenes, type CombatOutcome } from "../combat"
+import { readAim, canAim, previewAim, previewMagic, secondTarget, type AimPoint, castPreview, combatFields, combatOutcome, combatScene, combatScenes, type CombatOutcome } from "../combat"
 import { effectCard, spellCoverage, weaponCards, type EffectCard } from "../effects"
+import type { Fields } from "../types"
 import { effectTiers, usePreviewSound } from "./effects-room"
 
 const allSpells = spellCoverage.flatMap((s) => s.card ?? [])
@@ -17,7 +18,7 @@ export function CombatRoom({
   card,
   choose,
   sequence,
-  home,
+  write,
   params,
   attack,
   onHide,
@@ -25,8 +26,8 @@ export function CombatRoom({
   card: EffectCard
   choose: (card: EffectCard) => void
   sequence: EffectCard[]
-  home: string
-  params: Record<string, string | undefined>
+  write: (fields: Fields) => void
+  params: Fields
   attack: boolean
   onHide: () => void
 }) {
@@ -89,9 +90,8 @@ export function CombatRoom({
   }
 
   useEffect(() => {
-    const query = combatQuery(card, scene, reverse, outcome, { tier, split, fixed: !cinematic, aim })
-    history.replaceState(null, "", `${home}?${query}`)
-  }, [home, card, scene, reverse, outcome, tier, split, cinematic, aim])
+    write(combatFields(card, scene, reverse, outcome, { tier, split, fixed: !cinematic, aim }))
+  }, [write, card, scene, reverse, outcome, tier, split, cinematic, aim])
 
   useEffect(() => {
     const container = host.current!

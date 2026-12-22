@@ -28,7 +28,7 @@ import { PoseTuner, type PoseRoom } from "./pose-tuner"
 import { Button } from "@d20/ui/button"
 import { gsap, prefersReducedMotion } from "@d20/ui/motion"
 import { ArrowLeft, Expand, Layers, Shrink, X } from "@d20/ui/pen-icons"
-import { type CSSProperties, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { type CSSProperties, createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useHairShading } from "./hair-shading"
 import { useToneMapping } from "./tone-mapping"
 import * as THREE from "three"
@@ -43,11 +43,13 @@ import { holdProps } from "../props"
 import { EARLIER_LOOKS } from "../looks-earlier"
 import { paintedDays } from "../paintings"
 import { hasIso } from "../scene"
-import type { Character, Figure, Library, Picture, Place, Prop, Sound } from "../types"
-import { effectCard, effectCards, effectGroups, matchesEffect, spellCoverage, type EffectCard } from "../effects"
+import { type Asset, figureOf, findAsset, libraryAddress, TABS, type Tab, tabOf, versionsOf } from "../address"
+import type { Character, Fields, Figure, Library, Picture, Place, Sound } from "../types"
+import { effectCards, effectFields, effectGroups, matchesEffect, spellCoverage } from "../effects"
 import { coverageFilter, filterCoverage, EffectTile, EffectsRoom, SpellCoverage } from "./effects-room"
 import { equipmentCount } from "./equipment-controls"
 import { WeaponRoom, weaponCount } from "./weapon-room"
+import { combatFields, combatScenes } from "../combat"
 import { CombatRoom } from "./combat-room"
 import { PropRoom } from "./prop-room"
 import { attachOrbitKeys } from "./orbit-keys"
@@ -61,22 +63,13 @@ import {
   readSocketSnapshot,
   type SocketSnapshot,
 } from "./socket-tuner"
-import { LibraryTitle } from "./library-title"
+import { LibraryTitle, pushed, useAddress, useOpening } from "./use-address"
 import { useHistory } from "./use-history"
 import "./library.css"
 
-// Where a page of the library lives, and where its figures' files are served from.
-export interface LibraryConfig {
-  home: string
-  files: string
-}
-// And, for a scene, which character's figure stands for a cast id.
-const Config = createContext<LibraryConfig & { figures: Record<string, string>; setting: string }>({ home: "/settings/realm-of-myr/assets", files: "/asset-library/characters", figures: {}, setting: "realm-of-myr" })
-
-type Params = Record<string, string | undefined>
-type Tab = typeof TABS[number]
-// The tabs in the order they are shown: the library opens on the first.
-const TABS = ["environments", "characters", "weapons", "equipment", "props", "effects", "images", "sounds"] as const
+// Where the figures' files are served from, how what is shown is kept in the address, and, for a scene, which
+// character's figure stands for a cast id.
+const Config = createContext<{ files: string; write: (fields: Fields) => void; figures: Record<string, string> }>({ files: "/asset-library/characters", write: () => {}, figures: {} })
 
 // A toggle in a panel over an asset, and the panel itself (library.css).
 const pill = (on: boolean) => `up-lib-pill${on ? " is-on" : ""}`
@@ -112,9 +105,6 @@ const rigger = (f: Figure) => {
   const by = /rigged by (.*)$/.exec(f.source.generator)?.[1]
   return by ? `Rigged by ${named(by)}` : "Rigged in Blender"
 }
-// Every figure made of a character, the one that stands for them now first. An index published before figures were
-// kept together has the one alone.
-const versionsOf = (c: Character) => c.versions ?? (c.figure ? [c.figure] : [])
 // ── A figure in a lit room ──
 interface Room extends PoseRoom {
   body?: ReturnType<typeof bodyPreview>
@@ -187,7 +177,7 @@ function frameFigure(r: Room | null, height: number, close: boolean, frame?: Fig
 }
 
 // `address` is the character it is a figure of, and the figure itself when it is not the one that stands for them now.
-function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { voice?: KokoroVoiceId; faceFrame?: Figure["faceFrame"]; comparing: boolean; figure: Figure; address: { id: string; v?: string }; params: Params }) {
+function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { voice?: KokoroVoiceId; faceFrame?: Figure["faceFrame"]; comparing: boolean; figure: Figure; address: { id: string; v?: string }; params: Fields }) {
   const config = useContext(Config)
   const host = useRef<HTMLDivElement>(null)
   const room = useRef<Room | null>(null)
@@ -800,18 +790,22 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
   const hair = useHairShading(room, figureRev, params.hair)
   // The address keeps what is shown, so a view can be opened again.
   useEffect(() => {
-    const q = new URLSearchParams({ id: address.id, ...(address.v ? { v: address.v } : {}), lod: String(lod), clip })
-    if (comparing && params.compare === "1") q.set("compare", "1")
-    if (tone.aces) q.set("tone", "aces")
-    if (hair.before) q.set("hair", "before")
-    if (cue.posture) q.set("posture", cue.posture)
-    if (cue.gesture) q.set("gesture", cue.gesture)
-    if (expression) q.set("expression", expression)
-    if (params.view === "face") q.set("view", "face")
-    if (turning) q.set("turn", "1")
-    if (held !== null) q.set("at", String(held))
-    history.replaceState(null, "", `${config.home}?${q}`)
-  }, [address.id, address.v, lod, clip, cue, turning, held, config.home, comparing, params.compare, tone.aces, hair.before, expression, params.view])
+    config.write({
+      id: address.id,
+      v: address.v,
+      lod: lod === Math.min(1, figure.lods.length - 1) ? undefined : String(lod),
+      clip: clip === (clips[0] ?? "") ? undefined : clip,
+      compare: comparing && params.compare === "1" ? "1" : undefined,
+      tone: tone.aces ? "aces" : undefined,
+      hair: hair.before ? "before" : undefined,
+      posture: cue.posture,
+      gesture: cue.gesture,
+      expression: expression ?? undefined,
+      view: params.view === "face" ? "face" : undefined,
+      turn: turning ? "1" : undefined,
+      at: held === null ? undefined : String(held),
+    })
+  }, [address.id, address.v, lod, figure.lods.length, clip, clips, cue, turning, held, config.write, comparing, params.compare, tone.aces, hair.before, expression, params.view])
 
   const level = figure.lods[lod]
   const hasPoses = !!room.current?.body
@@ -1107,14 +1101,13 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
 }
 
 // ── A character: the figure that stands for them now, any earlier one, their card, or local reference art ──
-function CharacterView({ character, params }: { character: Character; params: Params }) {
+function CharacterView({ character, params }: { character: Character; params: Fields }) {
   const config = useContext(Config)
   const narrator = useNarratorVoice() ?? "bf_emma"
   const { speaker } = character
   const voice = speaker && assignCastVoices([speaker], narrator).get(speaker.id)
   const all = versionsOf(character)
-  // The address names a figure by `v`, or by `id` when it is a figure's own and not the character's.
-  const [first] = useState(() => all.find((f) => f.id === params.v) ?? (params.id !== character.id ? all.find((f) => f.id === params.id) : undefined) ?? character.figure)
+  const [first] = useState(() => figureOf(character, params))
   const [figure, setFigure] = useState(first)
   const references = figure?.references?.length ? figure.references : (character.references ?? [])
   const [as, setAs] = useState<"figure" | "card" | "reference">(() =>
@@ -1155,9 +1148,8 @@ function CharacterView({ character, params }: { character: Character; params: Pa
     return () => window.removeEventListener("keydown", swap)
   }, [comparing, current, other])
   useEffect(() => {
-    if (as === "card") history.replaceState(null, "", `${config.home}?id=${character.id}&as=card`)
-    else if (as === "reference") history.replaceState(null, "", `${config.home}?id=${character.id}&as=reference${activeRef ? `&ref=${encodeURIComponent(activeRef.file)}` : ""}`)
-  }, [as, activeRef, character, config.home])
+    if (as !== "figure") config.write({ id: character.id, as, ref: as === "reference" ? activeRef?.file : undefined })
+  }, [as, activeRef, character, config.write])
   return (
     <>
       {as === "figure" && figure ? (
@@ -1314,7 +1306,7 @@ function CharacterView({ character, params }: { character: Character; params: Pa
 const LENS_PRESETS = [24, 35, 50, 85] as const
 
 // ── A place, assembled and live: a variant, empty or with one of its encounters, as the stage shows it or cut open ──
-function PlaceView({ place, params }: { place: Place; params: Params }) {
+function PlaceView({ place, params }: { place: Place; params: Fields }) {
   const config = useContext(Config)
   const [key, setKey] = useState(place.variants.find((v) => v.key === params.env)?.key ?? place.variants[0].key)
   const env = place.variants.find((v) => v.key === key) ?? place.variants[0]
@@ -1358,6 +1350,12 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
   // Where the camera can jump to in the scene now showing, and where it last went.
   const [nav, setNav] = useState<Nav | null>(null)
   const [at, setAt] = useState("")
+  // The one the link or the visitor asked for. The address leaves out a shot the scene opened on by itself.
+  const [asked, setAsked] = useState(params.shot)
+  const pickShot = useCallback((shot: string) => {
+    setAt(shot)
+    setAsked(shot)
+  }, [])
   const [lensMm, setLensMm] = useState<number | null>(null)
   const onLens = useCallback((mm: number) => setLensMm(Math.round(mm)), [])
   const onNav = useCallback((n: Nav | null) => {
@@ -1369,19 +1367,29 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
     }
   }, [])
   useEffect(() => {
-    const short = env.key.startsWith(`${config.setting}/`) ? env.key.slice(config.setting.length + 1) : env.key
-    const shown = painting ? `painted${paintDay === "current" ? "" : `&paint=${paintDay}`}` : cut ? "iso" : "stage"
-    // The played look is named only where the place opens on another.
-    const look = !painting && (selected || alternative?.latest) ? `&look=${selected ?? "current"}` : ""
-    const renderer = painting ? "" : `&opt=${optimized ? "after" : "before"}${tier ? `&tier=${tier}` : ""}`
-    const aa = painting ? "" : `${beforeAA ? "&aa=before" : ""}${fixedDpr ? "&drs=off" : ""}${brush ? "&brush=1" : ""}`
-    const materials = !painting && !shownLook && beforeMaterials ? "&materials=before" : ""
-    const vfx = beforeVfx ? "&vfx=before" : ""
-    const post = !painting && beforePost ? "&post=before" : ""
-    const shadows = compareShadows && beforeShadows ? "&shadows=before" : ""
-    const shot = !painting && at ? `&shot=${encodeURIComponent(at)}` : ""
-    history.replaceState(null, "", `${config.home}?env=${short}&view=${shown}&scene=${staging ?? "empty"}${look}${shadows}${materials}${vfx}${post}${aa}${renderer}${shot}`)
-  }, [env, cut, painting, paintDay, staging, selected, alternative?.latest, config.home, compareShadows, beforeShadows, beforeVfx, beforePost, beforeAA, fixedDpr, brush, shownLook, beforeMaterials, optimized, tier, at])
+    const shown = painting ? "painted" : cut ? "iso" : "stage"
+    const look = selected ?? "current"
+    config.write({
+      env: env.key,
+      view: shown === (canCut ? "iso" : "stage") ? undefined : shown,
+      scene: staging === (env.stagings[0] ?? null) ? undefined : (staging ?? "empty"),
+      vfx: beforeVfx ? "before" : undefined,
+      ...(painting
+        ? { paint: paintDay === "current" ? undefined : paintDay }
+        : {
+            look: look === libraryLook(env.key) ? undefined : look,
+            shadows: compareShadows && beforeShadows ? "before" : undefined,
+            materials: !shownLook && beforeMaterials ? "before" : undefined,
+            post: beforePost ? "before" : undefined,
+            aa: beforeAA ? "before" : undefined,
+            drs: fixedDpr ? "off" : undefined,
+            brush: brush ? "1" : undefined,
+            opt: optimized ? undefined : "before",
+            tier,
+            shot: at && at === asked ? at : undefined,
+          }),
+    })
+  }, [env, canCut, cut, painting, paintDay, staging, selected, config.write, compareShadows, beforeShadows, beforeVfx, beforePost, beforeAA, fixedDpr, brush, shownLook, beforeMaterials, optimized, tier, at, asked])
   // Switch without putting the controls back over the shot.
   const other = trial?.id ?? build?.id
   useEffect(() => {
@@ -1420,7 +1428,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
         files={config.files}
         figures={config.figures}
         onNav={onNav}
-        onPick={setAt}
+        onPick={pickShot}
         onLens={onLens}
       />
       <div className={`absolute top-3 right-3 max-w-[420px] ${PANEL}`}>
@@ -1598,7 +1606,7 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
                   className={pill(s.key === at)}
                   onClick={() => {
                     nav?.go(s.key)
-                    setAt(s.key)
+                    pickShot(s.key)
                   }}
                 >
                   {s.label}
@@ -1638,13 +1646,13 @@ function PlaceView({ place, params }: { place: Place; params: Params }) {
 
 // ── A picture, whole ──
 // A set painting that has been replaced lists its versions, the current one first: `&v=<day>` opens an earlier one.
-function PictureView({ picture, params }: { picture: Picture; params: Params }) {
+function PictureView({ picture, params }: { picture: Picture; params: Fields }) {
   const config = useContext(Config)
   const versions = [{ src: picture.src, made: picture.made ?? "", note: picture.note, current: true }, ...(picture.earlier ?? []).map((v) => ({ ...v, current: false }))]
   const [shown, setShown] = useState(() => versions.find((v) => !v.current && v.made === params.v) ?? versions[0])
   useEffect(() => {
-    history.replaceState(null, "", `${config.home}?img=${encodeURIComponent(picture.src)}${shown.current ? "" : `&v=${shown.made}`}`)
-  }, [picture, shown, config.home])
+    config.write({ img: picture.src, v: shown.current ? undefined : shown.made })
+  }, [picture, shown, config.write])
   return (
     <>
       <img src={shown.src} alt="" className="absolute inset-0 h-full w-full object-contain p-4" />
@@ -1745,49 +1753,52 @@ const SHAPES: Record<string, [number, string]> = {
 }
 
 // ── The library ──
-export function AssetLibrary({ library, config, params: given, attackSpellIds }: { attackSpellIds: string[]; library: Library; config: LibraryConfig; params: Params }) {
-  // A place's link leaves out the setting the page is already under: ?env=dragonbone-inn. The full key still opens it.
-  const params = given.env && !given.env.includes("/") ? { ...given, env: `${library.setting}/${given.env}` } : given
+interface LibraryProps {
+  attackSpellIds: string[]
+  library: Library
+  // Where the figures' files are served from.
+  files: string
+}
+export function AssetLibrary(props: LibraryProps) {
+  const opening = useOpening(props.library)
+  return (
+    <>
+      <LibraryTitle library={props.library} />
+      <Shelves {...props} opening={opening} />
+    </>
+  )
+}
+
+// Kept apart from the address, so a clip being scrubbed does not draw every card again.
+const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds }: LibraryProps & { opening: Fields }) {
   const { characters, places, groups } = library
   const props = library.props ?? []
   const propKinds = [...new Set(props.map((p) => p.kind))]
-  const propsFiles = config.files.replace(/\/characters$/, "/props")
+  const propsFiles = files.replace(/\/characters$/, "/props")
   const pictures = library.pictures ?? []
   const sounds = library.sounds ?? []
   const soundKinds = [...new Set(sounds.map((s) => s.kind))]
   const kinds = library.kinds ?? []
-  const [open, setOpen] = useState<{ character: Character } | { place: Place } | { prop: Prop } | { picture: Picture } | { effect: EffectCard } | null>(() => {
-    const effect = effectCard(params.effect, params.spell, params.weapon)
-    if (effect) return { effect }
-    const prop = params.prop ? props.find((p) => p.id === params.prop) : undefined
-    if (prop) return { prop }
-    const picture = params.img ? pictures.find((p) => p.src === params.img) : undefined
-    if (picture) return { picture }
-    // A character by their own id, or by a figure made of them: `v` names a figure, and so does an `id` no character has.
-    const has = (c: Character, id?: string) => !!id && versionsOf(c).some((f) => f.id === id)
-    const character = params.v
-      ? characters.find((c) => has(c, params.v))
-      : params.id
-        ? (characters.find((c) => c.id === params.id) ?? characters.find((c) => has(c, params.id)) ?? characters.find((c) => c.figure?.cast?.includes(params.id as string)))
-        : undefined
-    const place = places.find((p) => p.variants.some((v) => v.key === params.env))
-    return character ? { character } : place ? { place } : null
-  })
-  const [tab, setTab] = useState<Tab>(open ? ("effect" in open ? "effects" : "prop" in open ? "props" : "picture" in open ? "images" : "place" in open ? "environments" : "characters") : (TABS.find((t) => t === params.tab) ?? TABS[0]))
+  const [open, setOpen] = useState<Asset | null>(() => findAsset(library, opening))
+  const tabAt = (fields: Fields, asset: Asset | null): Tab => (asset ? tabOf(asset) : (TABS.find((t) => t === fields.tab) ?? TABS[0]))
+  const [tab, setTab] = useState<Tab>(() => tabAt(opening, open))
   // The filter is an adventure for characters and places, and a kind for props, pictures, and sounds.
-  const [coverage, setCoverage] = useState(() => coverageFilter(params.coverage))
-  const [group, setGroup] = useState(params.group && [...groups, ...effectGroups, ...(tab === "effects" ? ["spells"] : []), ...propKinds, ...kinds, ...soundKinds].includes(params.group) ? params.group : "all")
+  const [coverage, setCoverage] = useState(() => coverageFilter(opening.coverage))
+  const groupAt = (fields: Fields, tab: Tab) =>
+    fields.group && [...groups, ...effectGroups, ...(tab === "effects" ? ["spells"] : []), ...propKinds, ...kinds, ...soundKinds].includes(fields.group) ? fields.group : "all"
+  const [group, setGroup] = useState(() => groupAt(opening, tab))
   // Where the grid was when a card was opened, to come back to.
   const left = useRef(0)
   const back = useRef(0)
   // The controls panels start open on a wide screen. On a smaller one they stay hidden so the 3D takes center stage,
   // unless the link asks for a look other than the place's own. A button shows and hides them.
-  const [combat, setCombat] = useState(params.view === "combat")
-  const [controlsOpen, setControlsOpen] = useState(() => {
-    if (params.view === "combat" && (params.spell || params.weapon)) return true
-    const env = params.env ?? ""
-    return params.compare === "1" || (!!params.look && !!alternativeFor(env) && libraryLook(env, params.look) !== libraryLook(env))
-  })
+  const [combat, setCombat] = useState(opening.view === "combat")
+  const asksControls = (fields: Fields) => {
+    if (fields.view === "combat" && (fields.spell || fields.weapon)) return true
+    const env = fields.env ?? ""
+    return fields.compare === "1" || (!!fields.look && !!alternativeFor(env) && libraryLook(env, fields.look) !== libraryLook(env))
+  }
+  const [controlsOpen, setControlsOpen] = useState(() => asksControls(opening))
   // The server cannot know the screen, so a link straight to an asset opens them before the first paint.
   useLayoutEffect(() => {
     if (roomy()) setControlsOpen(true)
@@ -1833,34 +1844,96 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
   }, [controlsOpen, isOpen])
   // Full-screen expansion on desktop hides the site header and library bar too (compact phones are always full-viewport).
   const [expanded, setExpanded] = useState(false)
-  const view = (o: NonNullable<typeof open>) => {
-    left.current = window.scrollY
-    setControlsOpen(roomy() || (combat && "effect" in o && !!(o.effect.spell || o.effect.weapon)))
-    setOpen(o)
-  }
-  const close = useCallback((where = left.current) => {
+  const [q, setQ] = useState(opening.q ?? "")
+  const [only, setOnly] = useState(opening.only === "1")
+  // What an address asked for is used once: a card opened later starts from its own defaults. A step back or forward
+  // asks again, and `visit` counts those so that what it opens starts afresh.
+  const [asked, setAsked] = useState(opening)
+  const [visit, setVisit] = useState(0)
+  // Hands the page back to the cards, scrolled to where they were or to the top.
+  const leave = useCallback((where = left.current) => {
     back.current = where
-    setFirst(false)
+    setAsked({})
     setControlsOpen(false)
     setExpanded(false)
     setOpen(null)
   }, [])
-  const show = (t: Tab) => {
+  const { push, write } = useAddress(library, (fields) => {
+    const asset = findAsset(library, fields)
+    const next = tabAt(fields, asset)
     stopPlaying()
+    if (asset) {
+      if (!open) left.current = window.scrollY
+      setExpanded(false)
+      setControlsOpen(roomy() || asksControls(fields))
+      setCombat(fields.view === "combat")
+      setOpen(asset)
+      // The cards behind it stay as they were narrowed, unless they were another tab's.
+      if (next !== tab) {
+        setGroup("all")
+        setOnly(false)
+      }
+    } else {
+      leave()
+      setGroup(groupAt(fields, next))
+      setCoverage(coverageFilter(fields.coverage))
+      setQ(fields.q ?? "")
+      setOnly(fields.only === "1")
+    }
+    setTab(next)
+    setAsked(fields)
+    setVisit((n) => n + 1)
+  })
+  // The address of the cards as they are narrowed now.
+  const cards = useMemo(
+    (): Fields => ({
+      tab,
+      group: group === "all" ? undefined : group,
+      coverage: tab === "effects" && group === "spells" && coverage !== "all" ? coverage : undefined,
+      q: q || undefined,
+      only: only ? "1" : undefined,
+    }),
+    [tab, group, coverage, q, only]
+  )
+  const view = (o: Asset, inCombat = combat) => {
+    const fighting = inCombat && "effect" in o && !!(o.effect.spell || o.effect.weapon)
+    left.current = window.scrollY
+    setCombat(inCombat)
+    setControlsOpen(roomy() || fighting)
+    setOpen(o)
+    push(
+      "character" in o ? { id: o.character.id }
+      : "place" in o ? { env: o.place.variants[0].key }
+      : "prop" in o ? { prop: o.prop.id }
+      : "picture" in o ? { img: o.picture.src }
+      : fighting ? combatFields(o.effect, combatScenes[0], false, "hit")
+      : effectFields(o.effect, o.effect.element)
+    )
+  }
+  // Back to the cards it was opened from, which are the step before, or onto them from a link straight to an asset.
+  const close = useCallback(() => {
+    if (pushed()) return history.back()
+    leave()
+    push(cards)
+  }, [cards, leave, push])
+  const turnTo = (t: Tab) => {
+    stopPlaying()
+    leave(0)
+    window.scrollTo(0, 0)
     setTab(t)
-    pick("all")
+    setGroup("all")
     setOnly(false)
   }
-  const pick = (g: string) => {
-    setGroup(g)
-    if (open) close(0)
-    else window.scrollTo(0, 0)
+  const show = (t: Tab) => {
+    turnTo(t)
+    push({ tab: t, q: q || undefined })
   }
-  const [q, setQ] = useState(params.q ?? "")
-  const [only, setOnly] = useState(params.only === "1")
-  // What the first address asked for is used once: a card opened later starts from its own defaults.
-  const [first, setFirst] = useState(true)
-  const asked = first ? params : {}
+  const pick = (g: string) => {
+    leave(0)
+    window.scrollTo(0, 0)
+    setGroup(g)
+    push({ ...cards, group: g === "all" ? undefined : g, coverage: undefined })
+  }
   // The bar sits under the site's header, which is taller for a visitor who is signed out.
   // Keep the last visible height so hiding the header on compact or full-screen asset views does not flash to 0.
   const [top, setTop] = useState<number>()
@@ -1908,14 +1981,8 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
 
   useEffect(() => {
     if (open || tab === "weapons" || tab === "equipment") return
-    const p = new URLSearchParams()
-    if (tab !== TABS[0]) p.set("tab", tab)
-    if (group !== "all") p.set("group", group)
-    if (tab === "effects" && group === "spells" && coverage !== "all") p.set("coverage", coverage)
-    if (q) p.set("q", q)
-    if (only) p.set("only", "1")
-    history.replaceState(null, "", `${config.home}${p.size ? `?${p}` : ""}`)
-  }, [open, tab, group, q, only, config.home, coverage])
+    write(cards)
+  }, [open, tab, cards, write])
 
   const words = q.trim().toLowerCase()
   const shownCharacters = characters.filter((c) => (!only || c.figure) && (!words || `${c.name} ${c.role} ${c.id} ${versionsOf(c).map((f) => `${f.id} ${f.source.generator}`).join(" ")}`.toLowerCase().includes(words)))
@@ -1965,8 +2032,8 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
   const home = whole && tab === "characters"
   // Which character's figure stands for a cast id, for a scene.
   const provided = useMemo(
-    () => ({ ...config, setting: library.setting, figures: Object.fromEntries(characters.flatMap((c) => (c.figure ? (c.figure.cast ?? [c.id]).map((id) => [id, c.figure?.id as string]) : []))) }),
-    [config, characters, library.setting]
+    () => ({ files, write, figures: Object.fromEntries(characters.flatMap((c) => (c.figure ? (c.figure.cast ?? [c.id]).map((id) => [id, c.figure?.id as string]) : []))) }),
+    [files, write, characters]
   )
 
   const figureCard = (c: Character, wide: boolean) => (
@@ -1977,7 +2044,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
       className={`up-card up-lib-figure relative text-left ${wide ? "is-wide" : ""}`}
     >
       <span className="up-card-art up-lib-portrait block">
-        <img src={served(`${config.files}/${c.figure?.id}/${c.figure?.thumb ?? c.figure?.front}`)} alt="" loading="lazy" />
+        <img src={served(`${files}/${c.figure?.id}/${c.figure?.thumb ?? c.figure?.front}`)} alt="" loading="lazy" />
       </span>
       <span className="up-card-body block">
         <span className="up-lib-card-name">{named(c.name)}</span>
@@ -2025,7 +2092,6 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
 
   return (
     <Config.Provider value={provided}>
-      <LibraryTitle library={library} />
       <div className="up-lib min-h-screen" style={top !== undefined ? ({ "--up-lib-top": `${top}px` } as CSSProperties) : undefined}>
         <div className={open ? openClasses : "contents"} ref={stageRef}>
           <div className={`up-lib-bar ${open ? "shrink-0" : "is-sticky"}`}>
@@ -2035,10 +2101,9 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                   type="button"
                   className="up-lib-name shrink-0"
                   onClick={() => {
+                    turnTo(TABS[0])
                     setQ("")
-                    setTab(TABS[0])
-                    setOnly(false)
-                    pick("all")
+                    push({})
                   }}
                 >
                   Asset Library
@@ -2055,7 +2120,9 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                   value={q}
                   onChange={(e) => {
                     setQ(e.target.value)
-                    if (open) close(0)
+                    if (!open) return
+                    leave(0)
+                    push({ ...cards, q: e.target.value || undefined })
                   }}
                   placeholder="Search"
                   aria-label="Search"
@@ -2083,11 +2150,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                     <button
                       type="button"
                       className="up-btn is-xs"
-                      onClick={() => {
-                        view({ effect: preview })
-                        setCombat(true)
-                        setControlsOpen(true)
-                      }}
+                      onClick={() => view({ effect: preview }, true)}
                     >
                       Combat preview
                     </button>
@@ -2115,7 +2178,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
             </div>
           </div>
           {open && (
-            <div className="relative min-h-0 flex-1 overflow-hidden">
+            <div key={visit} className="relative min-h-0 flex-1 overflow-hidden">
               {"character" in open ? (
                 <CharacterView key={open.character.id} character={open.character} params={asked} />
               ) : "place" in open ? (
@@ -2125,7 +2188,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                   sequence={spellSequence}
                   choose={effect => setOpen({ effect })}
                   card={open.effect}
-                  home={config.home}
+                  write={write}
                   params={asked}
                   attack={!!open.effect.weapon || attackSpellIds.includes(open.effect.spell ?? "")}
                   onHide={hideControls}
@@ -2135,14 +2198,14 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
                   sequence={spellSequence}
                   choose={effect => setOpen({ effect })}
                   card={open.effect}
-                  home={config.home}
+                  write={write}
                   propsFiles={propsFiles}
                   params={asked.spell && asked.spell !== open.effect.spell ? {} : asked}
                 />
               ) : "prop" in open ? (
-                <PropRoom prop={open.prop} home={config.home} propsFiles={propsFiles} params={asked} />
+                <PropRoom prop={open.prop} write={write} propsFiles={propsFiles} params={asked} />
               ) : (
-                <PictureView picture={open.picture} params={params} />
+                <PictureView picture={open.picture} params={asked} />
               )}
               <div className="up-lib-float">
                 <div className="up-lib-float-left">
@@ -2192,7 +2255,7 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
           )}
         </div>
 
-        {tab === "weapons" || tab === "equipment" ? <WeaponRoom key={tab} equipment={tab === "equipment"} home={config.home} files={config.files} params={asked} /> : <div className={open ? "hidden" : "up-desk pb-16"}>
+        {tab === "weapons" || tab === "equipment" ? <WeaponRoom key={`${tab}/${visit}`} equipment={tab === "equipment"} write={write} link={(fields) => libraryAddress(library, fields)} files={files} params={asked} /> : <div className={open ? "hidden" : "up-desk pb-16"}>
           {whole && tab === TABS[0] && (
             <header className="up-desk-head !mb-0">
               <div>
@@ -2357,4 +2420,4 @@ export function AssetLibrary({ library, config, params: given, attackSpellIds }:
       </div>
     </Config.Provider>
   )
-}
+})

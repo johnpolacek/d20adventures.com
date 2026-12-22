@@ -2,6 +2,7 @@ import { weaponIds, weaponName, throwable, rangedWeapon } from "@d20/stage/figur
 import { EFFECT_KINDS, ELEMENTS, type EffectKind, type Element } from "@d20/gm-core/story/beats"
 import { spellSignature } from "@d20/gm-core/story/spell-visual"
 import { spells } from "@d20/srd/spells"
+import type { Fields } from "./types"
 
 const schoolName = (school: string) => school[0].toUpperCase() + school.slice(1)
 export const effectGroups = [
@@ -96,9 +97,8 @@ export function effectElement(card: EffectCard, value?: string) {
   if (value === "steel" && !card.element) return undefined
   return ELEMENTS.find((e) => e === value) ?? card.element
 }
-export function effectQuery(card: EffectCard, element?: Element) {
-  const p = new URLSearchParams({ tab: "effects", effect: card.kind, element: element ?? "steel" })
-  if (card.spell) p.set("spell", card.spell)
-  if (card.weapon) p.set("weapon", card.weapon)
-  return p
+/** What an address keeps of an effect: which it is, and its element when that is not its own. */
+export function effectFields(card: EffectCard, element?: Element): Fields {
+  const seen = { element: element === card.element ? undefined : (element ?? "steel") }
+  return card.weapon ? { weapon: card.weapon, ...seen } : card.spell ? { spell: card.spell, ...seen } : { effect: card.kind, ...seen }
 }
