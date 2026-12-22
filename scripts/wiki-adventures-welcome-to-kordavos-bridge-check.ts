@@ -242,7 +242,7 @@ function main() {
   const explorationSuites: ReadonlyArray<readonly [encounterId: string, setPlanFile: string, expectedHotspots: readonly string[]]> = [
     ["the-gates-of-kordavos", "realm-of-myr-kordavos-south-gate.json", ["banner", "cart", "brazier", "oskar", "gateBook"]],
     ["the-front-of-the-line", "realm-of-myr-kordavos-south-gate.json", ["oskar", "ledger", "banner", "gateArch"]],
-    ["the-harvest-festival", "realm-of-myr-kordavos-harvest-square.json", ["jewelStall", "fortuneTent", "fireRing", "musicStage", "harvestOfferings", "gameStall", "foodStalls"]],
+    ["the-harvest-festival", "realm-of-myr-kordavos-harvest-square.json", ["jewelStall", "fortuneTent", "fireRing", "musicStage", "harvestOfferings", "gameStall", "foodStalls", "square"]],
     ["clan-conflict", "realm-of-myr-kordavos-harvest-square-conflict.json", ["barokSide", "laryaSide", "gateStreet", "square"]],
     ["the-dragonbone-inn", "realm-of-myr-dragonbone-inn.json", ["hearth", "bar", "bard", "darkCorner", "backroomDoor", "kitchen", "stairs", "frontDoor"]],
     ["an-unsolicited-opportunity", "realm-of-myr-dragonbone-inn.json", ["backroomDoor", "backroom", "bar", "darkCorner", "hearth", "stairs", "frontDoor"]],

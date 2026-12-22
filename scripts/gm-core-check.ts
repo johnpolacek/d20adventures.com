@@ -906,6 +906,44 @@ async function quietRoundEnd() {
   }
 }
 
+// A way out marked `gmCall` is the GM's to take on their own judgment. They are told so, and the game follows what they
+// decide, to stay as much as to go, even on an NPC's question. In a fight or with a crime there unanswered it is not offered so.
+async function gmDecidesWhenToLeave() {
+  const here = "the-front-of-the-line"
+  const there = "the-harvest-festival"
+  const cases = [
+    { name: "goes", decides: there, told: true },
+    { name: "stays", decides: here, told: true },
+    { name: "fight", decides: here, mode: "combat", told: false },
+    { name: "crime", decides: here, crime: true, told: false },
+    { name: "not marked", decides: here, unmarked: true, told: false },
+  ]
+  for (const each of cases) {
+    const game = memoryGame()
+    const marked = clone(runtime)
+    const ways = [...marked.artifacts.graph.encounterTransitions, ...marked.artifacts.encounters[here].transitions]
+    for (const way of ways) if (!each.unmarked && way.fromEncounterId === here && way.toEncounterId === there) way.gmCall = true
+    game.ports.content.loadWikiRuntime = async () => marked
+    const turn = game.records.get("turn-1")
+    turn.mode = each.mode ?? "exploration"
+    turn.story = [...turn.story, { kind: "line", by: { step: "npc", character: "garlan-ironfist" }, speaker: "garlan-ironfist", text: "Name and business?" }]
+    turn.characters = turn.characters.map((character: any) => ({ ...character, hasReplied: true, isComplete: true }))
+    if (each.crime)
+      game.records.get("fixture-adventure").crime = {
+        incidents: [{ id: "theft", kind: "theft", severity: "petty", status: "reported", encounterId: here, perpetratorId: "mira", witnessIds: [], fineCp: 100 }],
+      }
+    const prompts: string[] = []
+    game.ports.llm.generateObject = (async (args: { prompt: string; schema: z.ZodTypeAny }) => {
+      prompts.push(args.prompt)
+      const beats = "beats" in (z.toJSONSchema(args.schema) as { properties: object }).properties
+      return { object: args.schema.parse({ nextEncounterId: each.decides, knowledge: [], ...(beats ? { beats: [] } : { summary: "Garlan asked." }) }) }
+    }) as GmPorts["llm"]["generateObject"]
+    await createGmCore(game.ports).advanceTurn({ turnId: "turn-1", settingId: "realm-of-myr", adventurePlanId: "welcome-to-kordavos" })
+    assert.equal(game.records.get("turn-2").encounterId, each.decides, each.name)
+    for (const prompt of prompts) assert.equal(/Your Call: 'the-harvest-festival'/.test(prompt), each.told, `${each.name}: told`)
+  }
+}
+
 // The round's end reads who stands once it is over: a foe the GM marks yielded, or one a lasting spell's burn kills as
 // the round turns, is no longer a foe standing, so the heroes gather what they threw. A last hero the burn kills ends
 // the story.
@@ -1420,6 +1458,7 @@ async function main() {
     rollsEndWithTheRound()
     await replayTurn()
     await quietRoundEnd()
+    await gmDecidesWhenToLeave()
     await characterPrompts()
     await accessAndInstanceIsolation()
     await extraAttack()

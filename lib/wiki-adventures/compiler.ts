@@ -195,6 +195,8 @@ const commonFrontmatterSchema = z.object({
         sets: worldStateEffectsSchema.optional(),
         // True for a way out that gathers the whole party first: it fires only once every hero is pulled in.
         focus: z.boolean().optional(),
+        // True for a way out the GM may take on their own judgment. Only for an outside event that needs no player's choice.
+        gmCall: z.boolean().optional(),
       })
     )
     .optional(),
@@ -308,6 +310,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
         ...(rule.requires ? { requires: rule.requires } : {}),
         ...(rule.sets ? { sets: rule.sets } : {}),
         ...(rule.focus ? { focus: true as const } : {}),
+        ...(rule.gmCall ? { gmCall: true as const } : {}),
       }
     })
     transitions.push(...extractedTransitions)

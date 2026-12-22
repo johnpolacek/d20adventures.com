@@ -12,6 +12,9 @@ location: "harvest-square"
 landmark: "kordavos/harvest-square"
 mode: "exploration"
 lighting: "sunlight"
+transitionRules:
+  - to: "clan-conflict"
+    gmCall: true
 variants:
   - when:
       flag:
@@ -75,6 +78,15 @@ hotspots:
     at: [-19.5, 15.8]
     radius: 2.2
     height: 2.4
+  - id: "square"
+    kind: "exit"
+    label: "Cross the Square"
+    prompt: "Leave the stalls and head across the square"
+    note: "The open middle of the square, past the stalls, where the crowd is thickest."
+    to: "clan-conflict"
+    at: [0, 6.0]
+    radius: 2.4
+    height: 2.0
 npcs:
   - id: "npcs-1749870310278"
     side: "none"
@@ -188,7 +200,7 @@ The Valkaran Harvest Festival fills the streets with stalls, jugglers and fire-e
 ## GM Notes
 
 - Companies registered at the gate answer to the watch for each other. This is their first free hour together. Let them learn about each other here: where each is from, what brought them to Kordavos, what they make of the city. A hero who has not heard another's name may ask it now.
-- **Pace.** Let the party browse the festival stalls, shop with Dmitri, hear Borina's riddles, stop at the harvest offerings, and get to know one another at their own pace without cutting them off on a hard round limit. Keep each round brisk: the heroes lead, and the vendors answer.
+- **Pace.** Let the party browse the festival stalls, shop with Dmitri, hear Borina's riddles, stop at the harvest offerings, and get to know one another. The heroes lead, and the vendors answer. When to leave is your call: once the festival has given what it has, the shout goes up and the story moves on.
 - **The vendors wait to be addressed.** Each vendor or performer acts only on a turn when a hero has spoken to them or come to their stall. Otherwise they skip the turn with nothing told. No vendor calls to the heroes unasked after the intro. No one repeats an offer, a riddle or a question, and no one asks a name they have already heard.
 - Use these talks to show the tension between the Valkaran natives and the Asterian Empire.
 - **Dmitri Volkov (Merchant)** (`jewelStall`): Head of the Volkov trading house, with cloth, cut stones and spices on one stall. His best stone is a blue sapphire, new-cut in the Asterian style, for 40 gold. His prices are fixed, and no roll lowers them. Asked where his stones come from, he says Asterian mines by way of Blackthorn traders, and no more. Asked about the clans, he says what each side buys and what their quarrel does to prices, and takes neither side. Asked about Blackthorn wagons, he grumbles that they pass the gate uncounted while his pepper is weighed sack by sack, and has no idea what they carry or where they unload. He will give one taste of Valkaran firepepper, ground the old way. He watches his trays. A hero who tries to palm a stone rolls Sleight of Hand, DC 15. A success takes a small chip of garnet worth 2 gold. A failure gets the tray pulled back and a cold warning, and Dmitri deals no more with that hero. No watch is called.
@@ -204,5 +216,5 @@ The Valkaran Harvest Festival fills the streets with stalls, jugglers and fire-e
 
 ## Transitions
 
-- To [[encounter:clan-conflict]] once the party finishes browsing the stalls or moves across the square, when a furious shout from the edge of the square draws the crowd toward a quarrel between two clans.
+- To [[encounter:clan-conflict]] once the party is done with the stalls or heads across the square. As they go, a furious shout from the edge of the square draws the crowd toward a quarrel between two clans.
 - To [[encounter:kordavos-watchhouse-cell]] when caught in a witnessed theft by the watch and the party surrenders or is taken into custody rather than paying a fine or talking their way clear.

@@ -81,6 +81,11 @@ export type RuntimeTransition = {
   sets?: WorldStateEffects
   /** A way out that gathers the whole party first: it fires only once every hero is pulled in (../sheet/focus). */
   focus?: true
+  /**
+   * A way out the GM may take on their own judgment, once the scene has given what it has: an outside event that needs
+   * no player's choice, as a game master says "enough time here" and moves on.
+   */
+  gmCall?: true
 }
 
 export type ValidationFinding = {

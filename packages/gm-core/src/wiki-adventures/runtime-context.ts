@@ -3,7 +3,7 @@ import { isHidden } from "../sheet/conditions"
 import { authoredText, withArrivals } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import type { StoryScene } from "../story/clean"
-import { type CrimeRuntimeState, isJailEncounter } from "../story/crime-state"
+import { activeCrimeIncidents, type CrimeRuntimeState, isJailEncounter } from "../story/crime-state"
 import { type KnownFact, ledgerNote } from "../story/knowledge"
 import { companionApprovalPromptNote, npcGoalsPromptNote } from "../story/companions"
 import { heroIdentityPromptNote, tagOptionsPromptNote } from "../story/identity-tags"
@@ -12,6 +12,7 @@ import { namesHeard, namesNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
 import { sameSetPredicate, sceneFactsPromptNote, sceneStateNote, sceneTurnsOf } from "../story/scene-state"
+import { modeOf } from "../sheet/encounter-mode"
 import { focusNote, focusWays, heldWays } from "../sheet/focus"
 import { turnScript } from "../story/turn"
 import { partyNameNote, PARTY_NAME_LIMIT } from "../story/party-name"
@@ -210,6 +211,11 @@ export function assembleGameplayContextPacket(args: {
   const held = heldWays(focusWays(openTransitions, currentEncounter), args.session.currentTurn.focus, args.session.currentTurn.characters)
   const legalTransitions = openTransitions.filter((transition) => !held.has(transition.toEncounterId))
   const heldTransitions = openTransitions.filter((transition) => held.has(transition.toEncounterId))
+  // The way out the GM may take on their own judgment. A fight, a hero down or a crime not yet answered for plays out first.
+  const gmCall =
+    !rescue && modeOf(args.session.currentTurn) === "exploration" && !activeCrimeIncidents(args.session.crime, currentEncounter.id).length
+      ? legalTransitions.find((transition) => transition.gmCall)
+      : undefined
   const matchedVariants = activeVariants(args.session.worldState, currentEncounter.variants)
   const baseGmNotes = gmNotesWithRules(args.artifacts.manifest, currentEncounter.sections.gmNotes)
   const jailReturnNote =
@@ -348,7 +354,9 @@ export function assembleGameplayContextPacket(args: {
               currentEncounter.roundClock
             )
           : "",
-        openTransitions.length && currentEncounter.id !== "the-fortune-teller" && (!currentEncounter.roundClock || currentEncounter.roundBudget !== undefined)
+        gmCall
+          ? gmCallNote(gmCall)
+          : openTransitions.length && currentEncounter.id !== "the-fortune-teller" && (!currentEncounter.roundClock || currentEncounter.roundBudget !== undefined)
           ? scenePace(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder, currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET)
           : "",
       ]
@@ -469,6 +477,17 @@ export function scenePace(turns: RuntimeTurnRow[], current: Pick<Turn, "encounte
   const scene = away === -1 ? earlier : earlier.slice(0, away)
   const spent = scene.reduce((sum, turn) => sum + heroTurns(turn.story, turn.characters ?? current.characters), heroTurns(current.story, current.characters))
   return paceNote(spent, roundBudget * party, party)
+}
+
+/**
+ * The round-end GM's word that when to leave is theirs to judge. No count of rounds decides it, and none is suggested:
+ * the signs are in the play itself.
+ */
+export function gmCallNote(way: Pick<RuntimeTransition, "toEncounterId">): string {
+  return `Your Call: '${way.toEncounterId}' starts with an outside event, so you may take it whenever you judge this scene has given what it has, its condition met or not. For this one way out, that goes before any rule below that says to stay until a condition is met or while a question waits. Judge as a good game master reads the table.
+- Move on when the energy is dropping: the heroes repeat themselves, drift, wait or make small talk with nothing new in it, or they have seen what drew them here.
+- Stay when something is alive: a hero has just started something and not had its answer, a talk is turning up something new, or a hero has not yet had a moment of their own here.
+A question from an NPC who is only selling, performing or being polite does not hold the scene. If you move on, let the event cut in. Write no choice, step or word for a hero.`
 }
 
 /**
