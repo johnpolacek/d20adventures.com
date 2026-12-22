@@ -1,0 +1,63 @@
+/* Shared by the takes on the home page's adventures section. Tokens are the site's, from components/theme.css and home.css. */
+:root {
+  --ground: #010104;
+  --accent-100: oklch(96.2% 0.059 95.617);
+  --accent-200: oklch(92.4% 0.12 95.746);
+  --accent-300: oklch(87.9% 0.169 91.605);
+  --accent-500: oklch(76.9% 0.188 70.08);
+  --font-display: "Cinzel Decorative", "Cinzel", Georgia, serif;
+  --font-serif: "Literata", Georgia, serif;
+  --font-sans: "Rethink Sans", system-ui, sans-serif;
+  --font-mono: "Syne Mono", ui-monospace, monospace;
+  --shadow: 0 2px 4px #000, 0 0 14px rgba(0, 0, 0, 0.85);
+  --gap: 20px;
+}
+* { box-sizing: border-box; }
+html { font-size: 18px; }
+body { margin: 0; position: relative; isolation: isolate; overflow-x: clip; background: var(--ground); color: #fff; font-family: var(--font-serif); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("/images/app/backgrounds/indigo-grain.png") 0 0 / 200px 200px; opacity: 0.115; }
+p, h2, h3, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; }
+img { display: block; }
+.wrap { width: 100%; max-width: 64rem; margin: 0 auto; padding: 0 1.5rem; }
+.hair { height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent-200) 40%, transparent), transparent); }
+
+.label { font-family: var(--font-display); font-weight: 700; font-size: 0.7778rem; letter-spacing: 0.16em; text-transform: uppercase; color: color-mix(in srgb, var(--accent-200) 80%, transparent); }
+.heading { margin-top: 0.4rem; font-family: var(--font-display); font-weight: 700; font-size: 1.875rem; line-height: 1.25; text-wrap: balance; color: transparent; background: linear-gradient(180deg, var(--accent-100), var(--accent-200) 45%, #c79a55 78%, #a8743f); -webkit-background-clip: text; background-clip: text; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1.5rem; }
+.link { font-family: var(--font-sans); font-size: 0.8333rem; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, var(--accent-200) 40%, transparent); }
+.link:hover { color: var(--accent-200); }
+
+/* A painting that is a link. */
+.card { position: relative; display: block; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 0.5rem; background: #000; box-shadow: 0 18px 44px #000a; text-decoration: none; transition: border-color 0.2s ease-out, scale 0.2s ease-out; }
+.card > img, .shot > img { width: 100%; height: 100%; object-fit: cover; transition: scale 0.7s ease-out; }
+a:hover > img, a:hover .shot > img { scale: 1.04; }
+.card:hover { border-color: color-mix(in srgb, var(--accent-300) 70%, transparent); }
+.card:active { scale: 0.98; }
+a:focus-visible { outline: 2px solid #7067b7; outline-offset: 3px; }
+.square { aspect-ratio: 1; }
+.shade { position: absolute; inset: 0; background: linear-gradient(to top, #000, rgba(0, 0, 0, 0.6) 32%, transparent 66%); }
+.words { position: absolute; inset: auto 0 0; padding: 0.9rem; }
+.name { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.1111rem; line-height: 1.2; text-shadow: var(--shadow); text-wrap: balance; }
+.meta { display: block; margin-top: 0.35rem; font-family: var(--font-mono); font-size: 0.6111rem; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.74); }
+.badge { position: absolute; z-index: 1; top: 0.5rem; left: 0.5rem; padding: 0.2rem 0.5rem; border-radius: 4px; background: var(--accent-500); font-family: var(--font-mono); font-size: 0.6111rem; font-weight: 600; color: #000; white-space: nowrap; }
+.badge.inline { position: static; display: inline-block; margin-bottom: 0.5rem; }
+
+/* The featured adventure's words. */
+.big { display: block; margin-top: 0.4rem; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.7rem, 4vw, 2.7rem); line-height: 1.1; color: var(--accent-300); text-shadow: var(--shadow); text-wrap: balance; }
+.tease { display: block; max-width: 33em; margin-top: 0.7rem; font-size: 0.9444rem; line-height: 1.55; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 6px #000; text-wrap: pretty; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.4rem; margin-top: 1.1rem; }
+.foot .meta { margin: 0; }
+.ring { display: inline-flex; align-items: center; height: 2.5rem; padding: 0 1.5rem; border: 2px solid color-mix(in srgb, var(--accent-200) 60%, transparent); border-radius: 999px; background: rgba(0, 0, 0, 0.5); font-family: var(--font-display); font-weight: 700; font-size: 0.7222rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-100); white-space: nowrap; }
+a:hover .ring { border-color: var(--accent-300); background: rgba(40, 28, 0, 0.6); }
+
+/* What follows on the page, so the section is judged with a neighbour. */
+.next { padding: 3.5rem 0 4rem; }
+.next p:last-child { max-width: 34em; margin-top: 0.8rem; color: rgba(255, 255, 255, 0.8); }
+.mocknote { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; padding: 14px 20px; background: #15110d; font-family: var(--font-sans); font-size: 0.7222rem; color: #b9a77f; }
+.mocknote a { color: #e3d6be; }
+.mocknote b { color: var(--accent-300); }
+@media (min-width: 640px) { .label { font-size: 0.8889rem; } .next .heading, .head .heading { font-size: 1.875rem; } }
+@media (max-width: 639px) { :root { --gap: 12px; } .heading { font-size: 1.5rem; } .words { padding: 0.75rem; } .square .name { font-size: 1rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

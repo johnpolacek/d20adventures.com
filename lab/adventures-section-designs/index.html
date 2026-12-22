@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adventures Section Design Exploration · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+  /* The Stage's own tokens, from components/theme.css. */
+  :root {
+    --bg: #000;
+    --panel: #0b0a09;
+    --fg: #fff;
+    --soft: #d9d9de;
+    --muted: #b3b3b8;
+    --accent: #fcd34d;
+    --accent-soft: #fef3c7;
+    --primary: #7067b7;
+    --line: color-mix(in srgb, var(--accent) 22%, transparent);
+    --font-display: "Cinzel", Georgia, serif;
+    --font-serif: "Literata", Georgia, serif;
+    --font-sans: "Rethink Sans", system-ui, sans-serif;
+    --font-mono: "Syne Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-sans); line-height: 1.5; }
+  main { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 56px 0 96px; }
+  .eyebrow { font-size: 0.6111rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: 2.2rem; line-height: 1.12; margin: 10px 0 14px; text-wrap: balance; }
+  h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.45rem; margin: 0 0 6px; }
+  h3 { font-size: 0.6667rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  .lede { font-family: var(--font-serif); font-size: 1.05rem; color: var(--soft); max-width: 68ch; }
+  code { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-soft); background: #ffffff12; padding: 1px 6px; border-radius: 3px; }
+  section { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+  figure { margin: 18px 0 0; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid #ffffff26; border-radius: 3px; }
+  figcaption { margin-top: 8px; font-size: 0.7222rem; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 22px; }
+  ul, ol { margin: 0; padding-left: 18px; }
+  li { margin-bottom: 6px; font-size: 0.8333rem; color: var(--soft); }
+  .tag { display: inline-block; margin-left: 10px; padding: 3px 10px; border: 1px solid var(--accent); border-radius: 999px; font-family: var(--font-sans); font-size: 0.6111rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); vertical-align: middle; }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 0.8333rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #ffffff1f; vertical-align: top; }
+  th { font-size: 0.6111rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  td.num { font-family: var(--font-mono); white-space: nowrap; }
+  tr.pick td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .scroll { overflow-x: auto; }
+  .pickbox { padding: 26px 28px; border: 1px solid var(--accent); border-radius: 3px; background: radial-gradient(ellipse 60% 70% at 50% 0, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), var(--panel); }
+  .pickbox p { font-family: var(--font-serif); color: var(--soft); max-width: 70ch; }
+  a { color: var(--accent); }
+  .open { display: inline-block; margin-top: 4px; font-size: 0.7778rem; }
+
+
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .cols, .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Design Exploration · Site · 22 December 2026</div>
+  <h1>The Home Page’s Adventures</h1>
+  <p class="lede">Three equal cards leave a hole on the right and give the largest adventure no more room than its two introductions. Here are three takes with Welcome to Kordavos much larger, and The Midnight Summons and Covert Cargo as small squares.</p>
+  <p class="lede">Open <a href="a-gate.html">A · The Gate</a>, <a href="b-marquee.html">B · The Marquee</a> or <a href="c-arrival.html">C · The Arrival</a>. Narrow the window for the phone layout.</p>
+
+  <section>
+    <div class="eyebrow">Today</div>
+    <h2>Three Cards in Four Columns</h2>
+    <div class="pair">
+      <figure><img src="now-desktop.jpg" alt="Today’s section on a desktop"><figcaption>Desktop, 1440 px wide. Each card is 258 × 344.</figcaption></figure>
+      <figure><img src="now-mobile.jpg" alt="Today’s section on a phone"><figcaption>Phone. Kordavos sits alone on the second row.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative A</div>
+    <h2>The Gate <span class="tag">Recommended</span></h2>
+    <p class="lede">One big painting, with the two squares stacked beside it to exactly its height.</p>
+    <a class="open" href="a-gate.html">Open the Mock-up</a>
+    <div class="pair">
+      <figure><img src="a-desktop.jpg" alt="The Gate on a desktop"><figcaption>Desktop, 1440 px wide.</figcaption></figure>
+      <figure><img src="a-mobile.jpg" alt="The Gate on a phone"><figcaption>Phone, 390 px wide.</figcaption></figure>
+    </div>
+    <div class="cols"><div><h3>How It Works</h3><ul><li>Kordavos is 757 × 662. Each square is 321.</li><li>The squares set the height, so the edges always meet.</li><li>On a phone the painting leads and the squares share a row.</li></ul></div><div><h3>Good</h3><ul><li>One solid block. The hole on the right is gone.</li><li>Everything fits one laptop screen.</li><li>The squares keep today’s card style.</li></ul></div><div><h3>Cost</h3><ul><li>The painting loses its outer towers.</li><li>The squares have no room for a story line.</li><li>It is built for two squares. A fourth adventure needs a new plan.</li></ul></div></div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative B</div>
+    <h2>The Marquee</h2>
+    <p class="lede">The painting runs the full width. Each square sits below it, beside its own words.</p>
+    <a class="open" href="b-marquee.html">Open the Mock-up</a>
+    <div class="pair">
+      <figure><img src="b-desktop.jpg" alt="The Marquee on a desktop"><figcaption>Desktop, 1440 px wide.</figcaption></figure>
+      <figure><img src="b-mobile.jpg" alt="The Marquee on a phone"><figcaption>Phone, 390 px wide.</figcaption></figure>
+    </div>
+    <div class="cols"><div><h3>How It Works</h3><ul><li>Kordavos is 1098 × 549. Each square is 207.</li><li>The squares carry no text, so the art is clean.</li><li>Each introduction gets its story line.</li></ul></div><div><h3>Good</h3><ul><li>Shows nearly the whole painting.</li><li>Tells a newcomer what the two short adventures are.</li><li>More adventures fit as more rows.</li></ul></div><div><h3>Cost</h3><ul><li>The tallest on a desktop. A laptop cuts off the squares.</li><li>The longest on a phone.</li><li>More to read.</li></ul></div></div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative C</div>
+    <h2>The Arrival</h2>
+    <p class="lede">The painting fills the window from edge to edge, and the squares stand in front of it.</p>
+    <a class="open" href="c-arrival.html">Open the Mock-up</a>
+    <div class="pair">
+      <figure><img src="c-desktop.jpg" alt="The Arrival on a desktop"><figcaption>Desktop, 1440 px wide.</figcaption></figure>
+      <figure><img src="c-mobile.jpg" alt="The Arrival on a phone"><figcaption>Phone, 390 px wide.</figcaption></figure>
+    </div>
+    <div class="cols"><div><h3>How It Works</h3><ul><li>The painting is 1440 × 817 and grows with the window.</li><li>Each square is 215.</li><li>The painting fades into the page at top and bottom.</li></ul></div><div><h3>Good</h3><ul><li>The most dramatic of the three.</li><li>Kordavos reads as a place, not a card.</li></ul></div><div><h3>Cost</h3><ul><li>It competes with the home page’s hero painting.</li><li>The heading sits on busy art.</li><li>The page’s hairline above the section has to go.</li><li>On very wide screens the painting is stretched past its 1920 px copy.</li></ul></div></div>
+  </section>
+
+  <section>
+    <div class="pickbox">
+      <div class="eyebrow">Recommendation</div>
+      <h2>Build A, the Gate</h2>
+      <p>It does what was asked with the least fuss. Kordavos gets about 5.6 times its area today, the squares stay easy to press, and the whole section is seen at once. B is the better choice if the two introductions need explaining.</p>
+    </div>
+    <div class="cols">
+      <div><h3>Shared by All Three</h3><ul><li>The words are already on the site.</li><li>The Play in Browser badge stays, in amber.</li><li>Each card is one link.</li></ul></div>
+      <div><h3>Watch For</h3><ul><li>Kordavos cannot be played in a browser. The one that can gets smaller.</li><li>The page’s Play the Solo Demo buttons still lead there.</li></ul></div>
+      <div><h3>To Build A</h3><ul><li>One change to <code>home-intro.tsx</code>.</li><li>The size and order come from the <code>featured</code> flag.</li></ul></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

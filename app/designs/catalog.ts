@@ -36,6 +36,21 @@ export type Exploration = {
 
 export const EXPLORATIONS: Exploration[] = [
   {
+    slug: "adventures-section",
+    title: "The Home Page’s Adventures",
+    date: "2026-12-22",
+    count: 3,
+    unit: "Layouts",
+    problem:
+      "Three equal cards left a hole on the right and gave the largest adventure no more room than its two introductions. Three layouts with Welcome to Kordavos much larger and the introductions as small squares.",
+    overview: "index.html",
+    pages: [
+      { file: "a-gate.html", name: "The Gate", note: "One big painting, with the two squares stacked to its height.", thumb: "thumbs/a.jpg" },
+      { file: "b-marquee.html", name: "The Marquee", note: "The painting runs the full width, and each square sits beside its words.", thumb: "thumbs/b.jpg" },
+      { file: "c-arrival.html", name: "The Arrival", note: "The painting fills the window, with the squares in front of it.", thumb: "thumbs/c.jpg" },
+    ],
+  },
+  {
     slug: "healing",
     title: "Healing and Recovery",
     date: "2026-12-21",

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C · The Arrival · Adventures Section · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* C · The Arrival. The painting fills the window edge to edge, and the two squares stand in front of it. */
+  .scene { position: relative; padding: 3.5rem 0 0; }
+  .scene .art { position: absolute; inset: 0 0 auto; height: 40rem; z-index: -1; -webkit-mask-image: linear-gradient(transparent, #000 34%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 34%, #000 70%, transparent); }
+  .scene .art img { width: 100%; height: 100%; object-fit: cover; object-position: 51% 0; }
+  .scene .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(1, 1, 4, 0.72) 22%, transparent 40%), linear-gradient(to top, rgba(1, 1, 4, 0.96) 14%, rgba(1, 1, 4, 0.72) 42%, transparent 60%); }
+  .scene .link { text-shadow: 0 1px 6px #000; }
+  .front { display: grid; gap: 1.8rem; padding-top: 14rem; }
+  .front .lead { text-decoration: none; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+  .summons img { object-position: 57% 0; }
+  .cargo img { object-position: 36% 0; }
+  @media (min-width: 860px) {
+    .scene .art { height: 100%; -webkit-mask-image: linear-gradient(transparent, #000 26%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 26%, #000 82%, transparent); }
+    .scene .art img { object-position: 50% 30%; }
+    .scene .art::after { background: linear-gradient(to top, rgba(1, 1, 4, 0.92) 8%, rgba(1, 1, 4, 0.5) 36%, transparent 62%); }
+    .scene { padding-bottom: 3.5rem; }
+    .front { grid-template-columns: minmax(0, 1fr) 25rem; align-items: end; gap: 3rem; padding-top: 19rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="scene">
+    <div class="art"><img src="art/kordavos.webp" alt=""></div>
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <p class="label">The Realm of Myr</p>
+          <h2 class="heading">Adventures to Play</h2>
+        </div>
+        <a class="link" href="#">Explore the Realm</a>
+      </div>
+      <div class="front">
+        <a class="lead" href="#"><span class="said">
+            <span class="label">Featured Adventure</span>
+            <span class="big">Welcome to Kordavos</span>
+            <span class="tease">The Harvest Festival fills the streets of Kordavos. A shipment has vanished from a noble house’s books. Who wants it kept secret?</span>
+            <span class="foot"><span class="ring">View Adventure</span><span class="meta">3-5 Players</span></span>
+          </span></a>
+        <ul class="pair">
+          <li><a class="card square summons" href="#"><img src="art/summons.webp" alt=""><span class="shade"></span><span class="badge">Play in Browser</span>
+            <span class="words"><span class="name">The Midnight Summons</span><span class="meta">Single Player</span></span></a></li>
+          <li><a class="card square cargo" href="#"><img src="art/cargo.webp" alt=""><span class="shade"></span>
+            <span class="words"><span class="name">Covert Cargo</span><span class="meta">3 Players</span></span></a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <section class="next"><div class="wrap">
+    <div class="hair" style="margin-bottom: 3.5rem"></div>
+    <p class="label">On Your Computer</p>
+    <h2 class="heading">Let Your AI Set the Table</h2>
+    <p>Play The Midnight Summons in the desktop app, with your own AI as the Game Master. One prompt sets it all up.</p>
+  </div></section>
+</main>
+<div class="mocknote"><span>Mock-up</span><a href="a-gate.html">A · The Gate</a> <a href="b-marquee.html">B · The Marquee</a> <b>C · The Arrival</b><a href="index.html">Overview</a></div>
+</body>
+</html>

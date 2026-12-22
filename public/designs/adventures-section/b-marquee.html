@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · The Marquee · Adventures Section · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* B · The Marquee. The painting runs the full width, and each square sits beside its own words. */
+  .lead { margin-top: 1.5rem; aspect-ratio: 5 / 7; }
+  .lead img { object-position: 51% 0; }
+  .lead .shade { background: linear-gradient(to top, #000 8%, rgba(0, 0, 0, 0.8) 50%, transparent 78%); }
+  .rows { display: grid; gap: 1.2rem; margin-top: 1.4rem; }
+  .row { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); gap: 1rem; align-items: center; text-decoration: none; }
+  .row .tease { margin-top: 0.5rem; font-size: 0.8333rem; line-height: 1.5; color: rgba(255, 255, 255, 0.76); }
+  .row:hover .name { color: var(--accent-200); }
+  .summons img { object-position: 57% 0; }
+  .cargo img { object-position: 36% 0; }
+  @media (min-width: 640px) {
+    .lead { aspect-ratio: 2 / 1; }
+    .lead img { object-position: 50% 20%; }
+    .lead .shade { background: linear-gradient(to top, rgba(0, 0, 0, 0.94), rgba(0, 0, 0, 0.5) 40%, transparent 72%); }
+    .lead .words { padding: 2rem; }
+  }
+  @media (min-width: 860px) {
+    .rows { grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 1.8rem; }
+    .row { grid-template-columns: 11.5rem minmax(0, 1fr); gap: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section style="padding: 3.5rem 0 0"><div class="wrap">
+      <div class="head">
+        <div>
+          <p class="label">The Realm of Myr</p>
+          <h2 class="heading">Adventures to Play</h2>
+        </div>
+        <a class="link" href="#">Explore the Realm</a>
+      </div>
+      <a class="card lead" href="#"><img src="art/kordavos.webp" alt=""><span class="shade"></span>
+          <span class="words">
+            <span class="label">Featured Adventure</span>
+            <span class="big">Welcome to Kordavos</span>
+            <span class="tease">The Harvest Festival fills the streets of Kordavos. A shipment has vanished from a noble house’s books. Who wants it kept secret?</span>
+            <span class="foot"><span class="ring">View Adventure</span><span class="meta">3-5 Players</span></span>
+          </span></a>
+      <ul class="rows">
+          <li><a class="row" href="#"><span class="card square shot summons"><img src="art/summons.webp" alt=""></span>
+            <span><span class="badge inline">Play in Browser</span><br><span class="name">The Midnight Summons</span><span class="meta">Single Player</span><span class="tease">Play Thalbern, a lone ranger. A druid’s midnight call puts you on the trail of stolen relics.</span></span></a></li>
+          <li><a class="row" href="#"><span class="card square shot cargo"><img src="art/cargo.webp" alt=""></span>
+            <span><span class="name">Covert Cargo</span><span class="meta">3 Players</span><span class="tease">Follow the trail to a hidden pier. A scholar and a thief have their eyes on the same crate.</span></span></a></li>
+      </ul>
+  </div></section>
+  <section class="next"><div class="wrap">
+    <div class="hair" style="margin-bottom: 3.5rem"></div>
+    <p class="label">On Your Computer</p>
+    <h2 class="heading">Let Your AI Set the Table</h2>
+    <p>Play The Midnight Summons in the desktop app, with your own AI as the Game Master. One prompt sets it all up.</p>
+  </div></section>
+</main>
+<div class="mocknote"><span>Mock-up</span><a href="a-gate.html">A · The Gate</a> <b>B · The Marquee</b> <a href="c-arrival.html">C · The Arrival</a><a href="index.html">Overview</a></div>
+</body>
+</html>
