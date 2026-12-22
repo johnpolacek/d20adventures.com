@@ -37,6 +37,28 @@
 .home-heading::selection {
   -webkit-text-fill-color: var(--color-accent-100);
 }
+/* The featured adventure's painting, behind the adventures section: it comes out of the ground at the top and goes back
+   into it below, darker where words sit on it. */
+.home-featured-art {
+  mask-image: linear-gradient(to bottom, transparent, black 30%, black 72%, transparent);
+}
+.home-featured-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--ground) 72%, transparent) 22%, transparent 40%),
+    linear-gradient(to top, color-mix(in srgb, var(--ground) 96%, transparent) 14%, color-mix(in srgb, var(--ground) 72%, transparent) 42%, transparent 60%);
+}
+@media (min-width: 1024px) {
+  .home-featured-art {
+    mask-image: linear-gradient(to bottom, transparent, black 26%, black 80%, transparent);
+  }
+  .home-featured-art::after {
+    background: linear-gradient(to top, color-mix(in srgb, var(--ground) 92%, transparent) 10%, color-mix(in srgb, var(--ground) 50%, transparent) 38%, transparent 62%);
+  }
+}
+
 /* A player with a game under way is welcomed back to it, and is not told what the game is. */
 .home:has([data-welcome]) .home-hero {
   min-height: 100svh;
