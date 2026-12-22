@@ -39,6 +39,8 @@ export interface Flags {
   ao?: boolean
   bloom?: boolean
   dof?: boolean
+  // How wide the distance blur runs, as a share of the usual 1.
+  dofReach?: number
   // Explicit DPR pins the resolution unless dynamic scaling is requested too.
   dpr?: number
   dynamicResolution?: boolean

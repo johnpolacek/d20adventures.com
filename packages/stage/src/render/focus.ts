@@ -55,6 +55,9 @@ export class FocusPass extends Pass {
   target = 5
   // The widest blur as a share of the frame's height.
   reach = 0.008
+  // A place's own share of that width (the `dofReach` flag).
+  private share = 1
+  private height = 0
   // How quickly the blur grows away from the focus, at a 35° lens. A narrower lens blurs more, as a long lens does.
   amount = 1.2
   // Share of the focus distance, past it, held sharp.
@@ -92,9 +95,19 @@ export class FocusPass extends Pass {
   }
 
   setSize(w: number, h: number) {
+    this.mat.uniforms.texel.value.set(1 / w, 1 / h)
+    this.height = h
+    this.widest()
+  }
+
+  setShare(share: number) {
+    this.share = share
+    this.widest()
+  }
+
+  private widest() {
     const u = this.mat.uniforms
-    u.texel.value.set(1 / w, 1 / h)
-    const max = Math.max(1, h * this.reach)
+    const max = Math.max(1, this.height * this.reach * this.share)
     u.maxBlur.value = max
     // The spiral's radius grows so r² gains 2·step a tap: about TAPS taps to reach the widest blur.
     u.step.value = Math.max(0.5, (max * max) / (2 * TAPS))

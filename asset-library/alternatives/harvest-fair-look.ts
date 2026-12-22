@@ -113,7 +113,8 @@ export function fairLooks(was: Record<string, Look>): Record<string, Look> {
     buildId: "opus-5.6",
     play: true,
     // High and Ultra soften what stands far behind whoever the camera looks at, as every place does by default.
-    params: { paint: "0", isowhole: "1", bloom: "on", isolight: "0.96,0.56,0", isosky: "dcd6cc", isohaze: "1", isobox: "-46,-44,46,44" },
+    // John found the usual width a little too much here, 2026-12-21.
+    params: { paint: "0", isowhole: "1", bloom: "on", dofReach: "0.6", isolight: "0.96,0.56,0", isosky: "dcd6cc", isohaze: "1", isobox: "-46,-44,46,44" },
     // The people are the game's own, whichever build they stand in.
     figures: was[SQUARE].figures,
     crowdFigures: was[SQUARE].crowdFigures,

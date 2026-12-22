@@ -2501,6 +2501,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     p.paint.brush = Math.max(0.35, f.brush)
     this.syncBloom()
     p.focus.enabled = f.dof ?? t.dof
+    p.focus.setShare(f.dofReach ?? 1)
     this.syncAA()
     const contacts = this.tier !== "mobile" && f.contactShadows !== false && this.sun.visible
     p.setAO(f.ao ?? t.ao, contacts ? this.sun : null)

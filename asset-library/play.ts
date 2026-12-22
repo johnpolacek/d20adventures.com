@@ -466,6 +466,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
     // The desktop game runs Balanced. Keep the trail's distance blur there, leaving Mobile alone.
     ...((look.valkarr || look.standingStones) && opts?.tier === "balanced" ? { dof: true } : {}),
     ...(q.dof === "off" ? { dof: false } : {}),
+    ...(q.dofReach ? { dofReach: Number(q.dofReach) } : {}),
     ...(q.paint === "0" ? { brush: 0 } : {}),
     ...(opts?.tier !== "mobile" && q.bloom ? { bloom: q.bloom === "on" } : {}),
   }
