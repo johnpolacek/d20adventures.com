@@ -113,7 +113,7 @@ export function scriptLine(beat: TextBeat, names: StoryNames, marked = true): st
         return `[${beat.name} attacks ${nameOf(names, beat.attack.target)} with ${beat.check}: ${beat.total} against Armor Class ${beat.dc}, ${landed}]`
       }
       const did = [
-        ...(beat.harm ?? []).map((harm) => `${nameOf(names, harm.target)} ${harm.kind === "healing" ? "regains" : "loses"} ${harm.amount} hit points`),
+        ...(beat.harm ?? []).map((harm) => `${nameOf(names, harm.target)} ${harm.kind === "healing" ? "regains" : "loses"} ${harm.restored ?? harm.amount} hit points`),
         ...(beat.conditions ?? []).map((change) => `${nameOf(names, change.target)} is ${change.ends ? "no longer " : ""}${change.condition}`),
       ]
       return `[${beat.name} rolls ${beat.check}: ${beat.total} against DC ${beat.dc}, ${beat.success ? "success" : "failure"}${did.length ? `. ${did.join(". ")}` : ""}]`
@@ -122,7 +122,7 @@ export function scriptLine(beat: TextBeat, names: StoryNames, marked = true): st
       return `[The player wrote for ${nameOf(names, beat.character)}: ${beat.text}]`
     case "feature": {
       // What it hurt or healed, in words, so a later prompt knows it without the dice.
-      const did = (beat.harm ?? []).map((harm) => `${nameOf(names, harm.target)} ${harm.kind === "healing" ? "regains" : "loses"} ${harm.amount} hit points`)
+      const did = (beat.harm ?? []).map((harm) => `${nameOf(names, harm.target)} ${harm.kind === "healing" ? "regains" : "loses"} ${harm.restored ?? harm.amount} hit points`)
       return `[${beat.text}${did.length ? ` ${did.join(". ")}.` : ""}]`
     }
     default:

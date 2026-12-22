@@ -94,12 +94,19 @@ const STEPS: { label: string; save: Save }[] = [
   },
 ]
 
-export function StagePlayMock({ start: first, journal }: { start: number; journal?: JournalData }) {
-  const [step, setStep] = useState(Math.min(first, STEPS.length - 1))
+export function StagePlayMock({ start: first, journal, rescue }: { start: number; journal?: JournalData; rescue: Turn["story"] }) {
+  const steps = useMemo(() => {
+    const fallen = thalbern(t2, { hitPoints: 0, healthPercent: 0, ...out })
+    const saved = thalbern({ ...t3, title: "Timely Rescue", encounterId: "timely-rescue", story: rescue }, {
+      hitPoints: 1, healthPercent: 9, conditions: [{ id: "prone" }],
+    })
+    return [...STEPS, { label: "10 timely rescue", save: save([t1, fallen, saved]) }]
+  }, [rescue])
+  const [step, setStep] = useState(Math.min(first, steps.length - 1))
   useEffect(() => {
     ;(window as unknown as { __step?: (n: number) => void }).__step = setStep
   }, [])
-  const current = STEPS[step].save
+  const current = steps[step].save
   const art = useMemo(() => ({}), [])
   const scenes = useScenes("repo")
   if (!scenes) return null
@@ -122,7 +129,7 @@ export function StagePlayMock({ start: first, journal }: { start: number; journa
         onError={(m) => console.error(m)}
       />
       <div className="fixed bottom-2 left-2 z-overlay flex flex-wrap gap-1 rounded bg-black/70 p-1 text-xs text-white">
-        {STEPS.map((s, i) => (
+        {steps.map((s, i) => (
           <Button variant="plain" key={s.label} type="button" onClick={() => setStep(i)} className={i === step ? "bg-white px-2 py-1 text-black" : "px-2 py-1"}>
             {s.label}
           </Button>

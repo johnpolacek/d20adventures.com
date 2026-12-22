@@ -525,6 +525,8 @@ export class Standees {
     for (const s of this.items.values()) {
       const c = s.cast
       c.walk += ((c.walking ? 1 : 0) - c.walk) * Math.min(1, dt * 6)
+      // The blend approaches zero forever. A settled walk must release the legs to posture clips.
+      if (!c.walking && c.walk < 0.001) c.walk = 0
       if (c.walking) c.stride += dt * 5.6
       const toCam = Math.atan2(camera.position.x - c.x, camera.position.z - c.z)
       const off = wrap(toCam - c.ry)

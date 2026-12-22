@@ -106,7 +106,7 @@ type Someone = {
   concentration?: { spell: string }
 }
 
-const harmView = (harm: NonNullable<RollBeat["harm"]>, names: Record<string, string | undefined>): HarmView[] => harm.map((h) => ({ ...h, target: nameOf(names, h.target) }))
+const harmView = (harm: NonNullable<RollBeat["harm"]>, names: Record<string, string | undefined>): HarmView[] => harm.map((h) => ({ ...h, amount: h.restored ?? h.amount, target: nameOf(names, h.target) }))
 
 /** A roll beat to show, read with the characters of its turn, which name who is in it and how a dying hero stands. */
 export function rollView(beat: RollBeat, characters: readonly Someone[], portrait?: string): RollView {

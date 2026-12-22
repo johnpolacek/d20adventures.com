@@ -296,6 +296,7 @@ test("Hit Point Dice are offered after a Short Rest beat, and refused in a fight
     by: { step: "reply", character: "thalbern" },
     character: "thalbern",
     name: "Hit Point Dice",
+    recovery: { kind: "short", target: "thalbern", from: 25, to: 32, gains: [7] },
     text: "Thalbern spends 1 Hit Point Die and regains 7 hit points, now 32 of 39. 4 Hit Point Dice left.",
   })
   // With no count the engine chooses: 14 short, a 9 and +1 make 10, 35, 4 short, and it stops.

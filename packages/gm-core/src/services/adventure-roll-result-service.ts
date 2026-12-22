@@ -582,7 +582,10 @@ export function createAdventureRollResultService(ports: GmPorts) {
       rolls = [
         ...(rescue ? [{ kind: "feature" as const, by, character: rescue.by ?? args.characterId, name: rescue.name, text: answered.facts.join(" ") }] : []),
         ...(fallAnswered?.reactions.map((taken) => reactionBeat(by, taken)) ?? []),
-        rollBeat(by, args.character, rollType, result, settled.harm, settled.conditions),
+        {
+          ...rollBeat(by, args.character, rollType, result, settled.harm, settled.conditions),
+          ...(settled.stabilized ? { stabilized: settled.stabilized } : {}),
+        },
         ...noticeBeats(by, settled.noticed, turnCharacters),
       ]
       numbers = { natural: result.natural, bonus: result.bonus, total: result.total, against: result.dc, success: result.success }

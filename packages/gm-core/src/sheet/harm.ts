@@ -10,7 +10,7 @@ import { applySpellDamageReduction } from "./spell-effects"
 import type { Stake } from "./stakes"
 
 /** One stake as it fell, as the story keeps it: the dice rolled and what the target lost or regained. */
-export type Harm = { target: string; kind: "damage" | "healing"; dice: number[]; sides?: number; bonus: number; type?: string; amount: number }
+export type Harm = { target: string; kind: "damage" | "healing"; dice: number[]; sides?: number; bonus: number; type?: string; amount: number; restored?: number }
 
 /** A condition a roll gave someone, or ended for them, as the story keeps it. */
 export type ConditionChange = { target: string; condition: ConditionId; ends?: true }
@@ -44,9 +44,10 @@ export function applyStakes<T extends Harmed>(args: {
   outcome: "success" | "failure"
   roll: (sides: number) => number
   rules?: DeathRules
-}): { characters: T[]; harm: Harm[]; conditions: ConditionChange[]; facts: string[] } {
+}): { characters: T[]; harm: Harm[]; conditions: ConditionChange[]; facts: string[]; stabilized?: string[] } {
   let characters = [...args.characters]
   const harm: Harm[] = []
+  const bound: string[] = []
   const conditions: ConditionChange[] = []
   const facts: string[] = []
   const put = (after: T) => {
@@ -86,6 +87,7 @@ export function applyStakes<T extends Harmed>(args: {
       if (!isDying(target)) continue
       const stabilized = stable(target)
       put(stabilized)
+      bound.push(target.id)
       facts.push(`${target.name} is stabilized. ${standing(stabilized, "stable")}`)
       continue
     }
@@ -94,10 +96,12 @@ export function applyStakes<T extends Harmed>(args: {
     let after: T
     let fate: Fate | undefined
     let amount: number
+    let restored: number | undefined
     if (stake.kind === "healing") {
       amount = rolled.total
       after = withHealing(target, amount)
-      facts.push(`${target.name} regains ${amount} hit points. ${standing(after, undefined)}`)
+      restored = (hitPointsOf(after)?.current ?? 0) - (hitPointsOf(target)?.current ?? 0)
+      facts.push(`${target.name} regains ${restored} hit points. ${standing(after, undefined)}`)
     } else {
       const defenses = defensesOf(target)
       const raw = damageTaken(rolled, defenses)
@@ -117,7 +121,8 @@ export function applyStakes<T extends Harmed>(args: {
       bonus: part.bonus,
       ...(stake.kind === "damage" && stake.type ? { type: stake.type } : {}),
       amount,
+      ...(restored !== undefined && restored !== amount ? { restored } : {}),
     })
   }
-  return { characters, harm, conditions, facts }
+  return { characters, harm, conditions, facts, ...(bound.length ? { stabilized: bound } : {}) }
 }

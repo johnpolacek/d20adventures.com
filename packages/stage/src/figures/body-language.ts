@@ -77,7 +77,7 @@ export function authoredBodyClips(animations: readonly AnimationClip[], mixer: A
 
 // These two takes are shipped with Stage, shared by the library and play at every detail level.
 function figureClip(figure: string | undefined, root: Object3D) {
-  if (figure === "thalbern-hand-sculpt") return postureClip(root, "kneeling")
+  if (figure === "thalbern-hand-sculpt" || figure === "wollandora-hi3d-polish") return postureClip(root, "kneeling")
   if (figure !== "reinhard-jerkin") return
   const times = [0, 0.23, 0.48, 0.64, 0.94, 1.25]
   const pitch = [0, -2, 14, 16, -1, 0]
@@ -98,6 +98,7 @@ export class BodyLanguage {
   private cue: BodyCue = {}
   private elapsed = 0
   private strength = 0
+  private blendSeconds = 0.25
   private releasing = false
   private action?: AnimationAction
   private weight = 0
@@ -105,12 +106,13 @@ export class BodyLanguage {
 
   constructor(private clips: BodyClips) {}
 
-  set(cue: BodyCue | null) {
+  set(cue: BodyCue | null, blendSeconds = 0.25) {
     if (!cue) {
       this.releasing = true
       return
     }
     if (!cue.posture || cue.posture !== this.cue.posture) this.strength = 0
+    this.blendSeconds = blendSeconds
     this.cue = cue
     this.elapsed = 0
     this.releasing = false
@@ -159,7 +161,7 @@ export class BodyLanguage {
       return 0
     }
     this.elapsed += dt
-    this.strength = MathUtils.clamp(this.strength + dt * (this.releasing ? -4 : 4), 0, 1)
+    this.strength = MathUtils.clamp(this.strength + dt * (this.releasing ? -4 : 1 / this.blendSeconds), 0, 1)
     if (this.strength === 0 && this.releasing) this.cue = {}
     const blend = ease(this.strength)
     const active = upright && standing ? this.activeClip : undefined

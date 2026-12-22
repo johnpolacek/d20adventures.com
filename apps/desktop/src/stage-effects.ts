@@ -9,7 +9,7 @@ import type { StagedEffectEntry } from "./stage-choreographer"
 // the roll or its target made it. No one walks by a beat: where everyone stands is the engine's.
 export function stageEffects(
   paragraphs: readonly { text: string; beats: StoryBeat[] }[],
-  turn: { _id: string; characters: readonly { id: string; rollRequired?: unknown }[] } | undefined,
+  turn: { _id: string; characters: readonly { id: string; type?: string; rollRequired?: unknown }[] } | undefined,
   sentenceOf: (text: string, phrase: string) => number,
   viewers?: ReadonlySet<string>
 ) {
@@ -98,6 +98,8 @@ export function stageEffects(
         add(at, at, { key: key + ":drink", beat: action, effect: false, miss: false })
         continue
       }
+      // Healing has its own light on each recipient, sized by HP actually restored.
+      if (beat.harm?.length && beat.harm.every(h => h.kind === "healing" && turn?.characters.some(c => c.id === h.target && c.type === "pc"))) continue
       const effect = spellVisualEffect(beat.spell)
       if (!effect) continue
       // The caster alone sees a sensed object's echo at a hosted table.

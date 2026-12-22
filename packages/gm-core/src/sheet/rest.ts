@@ -3,6 +3,7 @@ import { classById } from "@d20/srd/classes"
 import { monsterById } from "@d20/srd/monsters"
 import type { Recharge } from "@d20/srd/schema/common"
 import { spellById, spells as allSrdSpells } from "@d20/srd/spells"
+import type { FeatureBeat, Recovery } from "../story/beats"
 import type { Master } from "../types/character"
 import { isDead } from "../utils/turn-actors"
 import { turnEffectsAtEncounterEnd } from "./actions"
@@ -55,7 +56,7 @@ type Rester = Roller & {
 }
 
 /** A rest as it went: the character after it, and what it gave in words for the game master. */
-export type RestResult<T> = { character: T; facts: string[] }
+export type RestResult<T> = { character: T; facts: string[]; gains?: number[] }
 
 /**
  * A hero's Hit Point Dice: as many as their level, each the class's die, less those spent. A level 3 Fighter who has
@@ -82,7 +83,7 @@ export const HIT_POINT_DICE = "Hit Point Dice"
 const diceWord = (count: number): string => `${count} Hit Point ${count === 1 ? "Die" : "Dice"}`
 
 /** Hit Point Dice as they were spent: the character after, how many, what each showed, and the hit points regained. */
-export type HitDiceSpent<T> = { character: T; spent: number; rolls: number[]; regained: number; left: number; facts: string[] }
+export type HitDiceSpent<T> = { character: T; spent: number; rolls: number[]; gains?: number[]; regained: number; left: number; facts: string[] }
 
 /**
  * A hero spends Hit Point Dice, as the SRD lets them when a Short Rest ends: each is rolled with the Constitution
@@ -105,6 +106,7 @@ export function spendHitDice<T extends Rester>(character: T, count: number | und
   const maxHitDice = character.spellEffects?.some((effect) => effect.spell === "potion-of-vitality")
   const doubleHealing = itemDoublesHitDiceHealing(character.sheet)
   const rolls: number[] = []
+  const gains: number[] = []
   let rested = character
   for (let now = before; rolls.length < wanted && now.current < now.maximum; ) {
     if (count === undefined && now.maximum - now.current < (dice.die + 1) / 2) break
@@ -113,7 +115,9 @@ export function spendHitDice<T extends Rester>(character: T, count: number | und
     rolls.push(die)
     const gained = Math.max(1, die + con) * (doubleHealing ? 2 : 1)
     rested = withHealing(rested, gained)
+    const prior = now.current
     now = hitPointsOf(rested) ?? now
+    gains.push(now.current - prior)
   }
   const spent = rolls.length
   if (!spent) return { character, spent: 0, rolls, regained: 0, left: dice.left, facts: [] }
@@ -124,6 +128,7 @@ export function spendHitDice<T extends Rester>(character: T, count: number | und
     character: rested,
     spent,
     rolls,
+    gains,
     regained,
     left: dice.left - spent,
     facts: [`${name} spends ${diceWord(spent)} and regains ${regained} hit points, now ${after.current} of ${after.maximum}.`],
@@ -165,14 +170,21 @@ export function spendOfferedHitDice<T extends RestHero>(
   heroId: string,
   count: number | undefined,
   roll: (sides: number) => number
-): { problem: string } | (HitDiceSpent<T> & { beat?: { kind: "feature"; by: { step: "reply"; character: string }; character: string; name: string; text: string } }) {
+): { problem: string } | (HitDiceSpent<T> & { beat?: FeatureBeat }) {
   const hero = turn.characters.find((character) => character.id === heroId)
   if (!hero) return { problem: "That hero is not here." }
   if (!hitDiceOffered(turn, heroId)) return { problem: `${hero.name ?? "This hero"} has no Hit Point Dice to spend right now. They are spent as a Short Rest ends.` }
   const spent = spendHitDice(hero, count, roll)
   if (!spent.spent) return spent
   const text = `${spent.facts.join(" ")} ${spent.left ? `${diceWord(spent.left)} left.` : "None are left."}`
-  return { ...spent, beat: { kind: "feature", by: { step: "reply", character: heroId }, character: heroId, name: HIT_POINT_DICE, text } }
+  const from = hitPointsOf(hero)!.current
+  return {
+    ...spent,
+    beat: {
+      kind: "feature", by: { step: "reply", character: heroId }, character: heroId, name: HIT_POINT_DICE, text,
+      recovery: { kind: "short", target: heroId, from, to: from + spent.regained, gains: spent.gains },
+    },
+  }
 }
 
 /**
@@ -502,7 +514,7 @@ export function shortRest<T extends Rester>(character: T, options: { roll: (side
     facts.push(...items.facts.map((fact) => fact.replace(/^The /, `${name}'s `)))
   }
   if (!facts.length) facts.push(`${name} rests for an hour, and nothing spent comes back.`)
-  return { character: rested, facts }
+  return { character: rested, facts, ...(healed.gains ? { gains: healed.gains } : {}) }
 }
 
 /**
@@ -584,8 +596,8 @@ export function partyRest<T extends Rester & { id: string; master?: Master; fled
   kind: RestKind,
   roll: (sides: number) => number,
   options: { startSeconds?: number; wildShapeSwaps?: Record<string, { out: string; into: string }>; hitDiceToSpend?: Readonly<Record<string, number>>; difficulty?: DifficultyMode } = {}
-): { characters: T[]; rested: { id: string; facts: string[] }[] } {
-  const rested: { id: string; facts: string[] }[] = []
+): { characters: T[]; rested: { id: string; facts: string[]; recovery?: Recovery }[] } {
+  const rested: { id: string; facts: string[]; recovery?: Recovery }[] = []
   const finishedLong = new Set<string>()
   let after = characters.map((character) => {
     if (character.type !== "pc") return character
@@ -594,7 +606,12 @@ export function partyRest<T extends Rester & { id: string; master?: Master; fled
         ? longRest(character, { roll, startSeconds: options.startSeconds, wildShapeSwap: options.wildShapeSwaps?.[character.id] })
         : shortRest(character, { roll, startSeconds: options.startSeconds, hitDice: options.hitDiceToSpend?.[character.id], difficulty: options.difficulty })
     if (kind === "long" && !unrested(character)) finishedLong.add(character.id)
-    rested.push({ id: character.id, facts: result.facts })
+    const from = hitPointsOf(character)?.current
+    const to = hitPointsOf(result.character)?.current
+    const recovery = from !== undefined && to !== undefined && (to > from || finishedLong.has(character.id))
+      ? { kind, target: character.id, from, to, ...(result.gains ? { gains: result.gains } : {}) }
+      : undefined
+    rested.push({ id: character.id, facts: result.facts, ...(recovery ? { recovery } : {}) })
     return result.character
   })
   if (kind === "long" && finishedLong.size) {

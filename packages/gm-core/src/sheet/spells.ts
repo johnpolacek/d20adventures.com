@@ -1442,8 +1442,9 @@ export function castSpell<T extends Castee>(args: {
       const amount = Math.max(0, (rolled?.parts[0]?.dice.reduce((sum, die) => sum + die, 0) ?? healing.amount ?? 0) + bonus)
       const healed = amount > 0 ? closeInfernalWound(withHealing(target, amount)) : withHealing(target, amount)
       put(healed)
-      harm.push({ target: id, kind: "healing", dice: rolled?.parts[0]?.dice ?? [], sides: rolled?.parts[0]?.sides, bonus, amount })
-      facts.push(`${target.name} regains ${amount} hit points. ${standing(healed, undefined)}`)
+      const restored = (hitPointsOf(healed)?.current ?? 0) - (hitPointsOf(target)?.current ?? 0)
+      harm.push({ target: id, ...(restored !== amount ? { restored } : {}), kind: "healing", dice: rolled?.parts[0]?.dice ?? [], sides: rolled?.parts[0]?.sides, bonus, amount })
+      facts.push(`${target.name} regains ${restored} hit points. ${standing(healed, undefined)}`)
     }
   }
 

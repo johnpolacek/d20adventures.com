@@ -17,6 +17,7 @@ import { gsap, prefersReducedMotion, useGSAP } from "../motion"
 import { Presence, Swap } from "../presence"
 import { Tip } from "../tooltip"
 import { cn, entrance, initials, onBrokenImage, type MotionProps } from "../utils"
+import { Linen } from "./mending"
 import { DeathSaveMarks } from "./roll-parts"
 import { hitPointsShort, type Standing, standingWords, WOUND_TONE } from "./standing"
 
@@ -24,6 +25,7 @@ export interface OrderEntry {
   id: string
   name: string
   portrait?: string
+  wraps?: number
   npc?: boolean
   // Left out for a hero whose sheet is not read yet.
   standing?: Standing
@@ -239,11 +241,12 @@ export function TurnOrder({
                         {initials(c.name)}
                       </span>
                     )}
+                    {!!c.wraps && <Linen count={c.wraps} />}
                     {band && (
                       <span
                         className={cn(
                           "absolute inset-x-0 bottom-0 truncate bg-background/85 px-0.5 font-sans tabular-nums leading-tight",
-                          hero ? "text-foreground" : "tracking-wide text-roll-failure",
+                          hero || s?.kind === "stable" ? "text-foreground" : "tracking-wide text-roll-failure",
                           compact ? "text-4xs" : active ? "text-3xs" : "text-4xs"
                         )}
                       >

@@ -48,7 +48,7 @@ import { cleanSceneFacts, mergeSceneFacts, sceneFactsField, sceneTurnsOf } from 
 import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
-import { beatsField, roundBeats, sceneFor, storyProse, turnScript, waitsOnAnswer } from "../story/turn"
+import { beatsField, rescueIntro, roundBeats, sceneFor, storyProse, turnScript, waitsOnAnswer } from "../story/turn"
 import { partyNameSchema } from "../story/party-name"
 import { activeVariants, applyIntroVariants, applyWorldEffects, applyWorldStatePatch, evaluateCondition, isWorldStateEmpty, recordDeaths } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
@@ -425,6 +425,7 @@ export function createAdvanceTurn(ports: GmPorts) {
               by: { step: "round", character: character.id },
               character: character.id,
               name: "Stabilized",
+              recovery: { kind: "stable", target: character.id, from: 0, to: 0 },
               text: `Before moving on, the party binds ${character.name}'s wounds; ${character.name} is Stable.`,
             })
             return stable(character)
@@ -436,6 +437,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         const result = wakeStable(character, (seconds - prevSeconds) / SECONDS_PER_HOUR, rollDie, prevSeconds)
         if (result.woke) recoveredBeats.push({
           kind: "feature", by: { step: "round", character: character.id }, character: character.id,
+          recovery: { kind: "wake", target: character.id, from: 0, to: 1 },
           name: "Recovered", text: `${character.name} regains consciousness with 1 hit point.`,
         })
         return result.character
@@ -459,11 +461,12 @@ export function createAdvanceTurn(ports: GmPorts) {
         const extra = (expiredOnRest?.expired ?? []).filter((item) => item.summonerId === entry.id).map((item) => item.fact)
         return extra.length ? { ...entry, facts: [...entry.facts, ...extra] } : entry
       })
-      const rested: StoryBeat[] = restedEntries.map(({ id, facts }) => ({
+      const rested: StoryBeat[] = restedEntries.map(({ id, facts, recovery }) => ({
         kind: "feature",
         by: { step: "intro", character: id },
         character: id,
         name: restName(nextEncounter.rest ?? "short"),
+        ...(recovery ? { recovery } : {}),
         text: facts.join(" "),
       }))
       const restedCharacters = expiredOnRest?.characters ?? rest?.characters ?? standing
@@ -516,7 +519,8 @@ export function createAdvanceTurn(ports: GmPorts) {
       const nextScene = isTransition ? await sceneFor(ports, { encounterId: nextEncounter.id, characters: opening }) : scene
       const deadIntroIds = new Set(Object.keys(nextWorldState.deadNpcs))
       const introText = applyIntroVariants(nextEncounter.sections.intro ?? "", nextVariants?.intro)
-      const intro = isTransition && !returning ? cleanStory(authoredStory(introText, nextScene, deadIntroIds), nextScene, { step: "intro" }) : []
+      const passage = isTransition && !returning ? cleanStory(authoredStory(introText, nextScene, deadIntroIds), nextScene, { step: "intro" }) : []
+      const intro = rescuing ? rescueIntro(passage, rescued.filter((hero, i) => hero !== settled[i])) : passage
       // The loot due as the party moves on, the first time: what the encounter left gives on leaving it, and what the
       // one entered gives on entering it (../sheet/loot). Each item goes to a hero by a plain rule, told as a fact
       // after the round for the one left and after the intro for the one entered.

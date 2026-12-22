@@ -57,7 +57,10 @@ test("damage meets the target's defenses and the rules of 0 hit points", () => {
 test("healing restores hit points up to the maximum and wakes one who is down", () => {
   // Thalbern at 4 healed 1d8 rolling 6 has 10. Healed 1d8 rolling 8 from 9 he stops at his 11.
   assert.equal(applyStakes({ characters: [{ ...thalbern, hitPoints: 4 }], stakes: [stake("success", "thalbern", "healing", "1d8")], outcome: "success", roll: falls(6) }).characters[0].hitPoints, 10)
-  assert.equal(applyStakes({ characters: [{ ...thalbern, hitPoints: 9 }], stakes: [stake("success", "thalbern", "healing", "1d8")], outcome: "success", roll: falls(8) }).characters[0].hitPoints, 11)
+  const capped = applyStakes({ characters: [{ ...thalbern, hitPoints: 9 }], stakes: [stake("success", "thalbern", "healing", "1d8")], outcome: "success", roll: falls(8) })
+  assert.equal(capped.characters[0].hitPoints, 11)
+  assert.equal(capped.harm[0].restored, 2)
+  assert.equal(capped.harm[0].amount, 8)
   // Down and dying, healed 1d4 rolling 3: conscious at 3, with the saves cleared.
   const down = { ...thalbern, hitPoints: 0, healthPercent: 0, deathSaves: { successes: 1, failures: 2 } }
   const woken = applyStakes({ characters: [down], stakes: [stake("always", "thalbern", "healing", "1d4")], outcome: "failure", roll: falls(3) })
@@ -79,6 +82,8 @@ test("stabilize stake stabilizes a dying PC on success and ignores dead or consc
   const saved = applyStakes({ characters: [dying], stakes: [stab], outcome: "success", roll: falls() })
   assert.equal(saved.characters[0].hitPoints, 0)
   assert.equal(saved.characters[0].deathSaves?.stable, true)
+  assert.deepEqual(saved.stabilized, ["thalbern"])
+  assert.equal(missed.stabilized, undefined)
   assert.deepEqual(saved.facts, ["Thalbern is stabilized. Thalbern is Unconscious and Stable, out of the fight."])
   // Dead PC is not revived by stabilize.
   const deadPc = { ...thalbern, hitPoints: 0, healthPercent: 0, dead: true as const }

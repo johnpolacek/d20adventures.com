@@ -819,6 +819,14 @@ export class StageChoreographer {
     for (const c of snap.shown.characters) {
       const id = c.type === "pc" ? castIdFor(this.stage.cast, c) : undefined
       if (!id || snap.exits.has(id) || !this.stage.isOnStage(id)) continue
+      // The rules have already revived the hero. Hold the fall through the
+      // binding, even when replaying just this encounter with no previous turn.
+      const rescue = snap.paragraphs.findIndex(p => p.beats.some(b =>
+        (b.kind === "action" || b.kind === "feature") && b.recovery?.kind === "rescue" && b.recovery.target === c.id))
+      if (snap.reading && rescue >= snap.paragraph && rescue >= 0 && !isDead(c as never)) {
+        if (!this.stage.isDown(id)) this.stage.setDown(id, true, true)
+        continue
+      }
       if (!isDown(c as never) || isDead(c as never)) {
         this.heroFalls.get(id)?.abort()
         this.heroFalls.delete(id)
@@ -1449,6 +1457,12 @@ export class StageChoreographer {
         }
       }
       if (!spent) lights.set(cue.cast, element)
+    }
+    if (here && snap.started) for (const beat of snap.paragraphs[snap.paragraph]?.beats ?? []) {
+      if (beat.kind !== "action" || beat.recovery?.kind !== "rescue") continue
+      const id = snap.castOf(beat.actor)
+      const element = this.stage.staging?.entrances?.find(e => e.cast === id)?.staffGlow
+      if (id && element) lights.set(id, element)
     }
     this.stage.setStaffLights(lights)
     if (!here || !snap.turnId || !this.fxAbort) return

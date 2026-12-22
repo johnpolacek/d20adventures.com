@@ -76,6 +76,8 @@ import { Bubbles, Plate } from "@d20/ui/stage/stage-dialogue"
 import { passedOver, passedWords, standingOf } from "@d20/ui/stage/standing"
 import { type TipId, TipCard, Tour, TOUR_UNVOICED, useTip, useTour } from "@d20/ui/stage/tips"
 import { TurnStrip } from "@d20/ui/stage/tactics"
+import { Mending, mendSound, prepareLinen } from "@d20/ui/stage/mending"
+import { contact, healingGlow, mendings, recoveredAt, wrapsAfter } from "./mending"
 import { TurnOrder } from "@d20/ui/stage/turn-order"
 import { useStage } from "@d20/ui/stage/use-stage"
 import { Button } from "@d20/ui/button"
@@ -993,18 +995,47 @@ export function StagePlay(props: {
       for (const b of p.beats) {
         const ids =
           b.kind === "roll"
-            ? [b.attack?.target, ...(b.harm ?? []).map((h) => h.target), ...(b.conditions ?? []).map((c) => c.target), b.deathSave ? b.character : undefined]
+            ? [...(b.stabilized ?? []), b.attack?.target, ...(b.harm ?? []).map((h) => h.target), ...(b.conditions ?? []).map((c) => c.target), b.deathSave ? b.character : undefined]
             : b.kind === "feature"
-              ? [b.character, b.target, ...(b.targets ?? []), ...(b.harm ?? []).map((h) => h.target)]
-              : b.kind === "action" && b.effect
-                ? [b.target]
+              ? [b.recovery?.target, b.character, b.target, ...(b.targets ?? []), ...(b.harm ?? []).map((h) => h.target)]
+              : b.kind === "action" && (b.effect || b.recovery)
+                ? [b.recovery?.target, b.target]
                 : []
         for (const id of ids) if (id) at.set(id, i)
       }
     })
     return at
   }, [paragraphs])
+  const mends = useMemo(() => mendings(paragraphs[paragraph]?.beats ?? [], shown?.characters ?? []), [paragraphs, paragraph, shown?.characters])
+  const mendKey = reading && started && stage && shown === turn && mends.length ? `${turn?._id}:${paragraph}:${replaySeq}` : ""
+  const [pulse, setPulse] = useState({ key: "", elapsed: -1, wraps: 0 })
+  const currentPulse = mendKey && pulse.key === mendKey ? pulse : undefined
+  const elapsed = currentPulse?.elapsed ?? -1
+  const edge = useRef<HTMLDivElement>(null)
+  // The dressing stays on through later turns. Reconstruct it from visible history on a jump.
+  const wrapped = useMemo(() => {
+    const ids = new Set<string>()
+    if (!shown) return ids
+    for (const past of (save?.turns ?? []).filter(t => (t.order ?? 0) < (shown.order ?? 0)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))) {
+      wrapsAfter(past.story, ids)
+    }
+    if (!reading || shown !== turn) return wrapsAfter(shown.story, ids)
+    for (const p of paragraphs.slice(0, paragraph)) wrapsAfter(p.beats, ids)
+    return ids
+  }, [save?.turns, shown, turn, reading, paragraphs, paragraph])
+  const wrapsFor = (id: string) => {
+    const m = mendKey && mends.find(m => m.target === id)
+    if (m && m.kind === "long" && elapsed >= 0) return 0
+    if (m && m.binds) return currentPulse?.wraps ?? 0
+    return wrapped.has(id) ? 3 : 0
+  }
   const toldCharacters = (shown?.characters ?? []).map((c) => {
+    const mend = mendKey && mends.find(m => m.target === c.id)
+    if (mend && (elapsed < 0 || recoveredAt(mend, elapsed) !== mend.to)) {
+      const hp = recoveredAt(mend, elapsed)
+      const was = prior?.characters.find(p => p.id === c.id)
+      return { ...c, hitPoints: hp, healthPercent: hp ? c.healthPercent : 0, deathSaves: hp ? undefined : was?.deathSaves }
+    }
     const at = touchedAt.get(c.id)
     const then = closingNow || at === undefined || !toCome(at, 0) ? undefined : (prior?.characters.find((p) => p.id === c.id) ?? fresh(c))
     return then ?? c
@@ -1656,13 +1687,69 @@ export function StagePlay(props: {
     replaySeq,
     taken,
   ])
+  // Start after the choreographer has cleared the previous paragraph. Saves
+  // and sentence changes during this paragraph must not restart the treatment.
+  const treatment = useRef({ mends, castOf })
+  treatment.current = { mends, castOf }
+  useEffect(() => {
+    if (!stage || !taken || !mendKey) return
+    const { mends: group, castOf: locate } = treatment.current
+    const first = group[0]
+    const rescue = first.kind === "rescue" && first.binds
+    const fromZero = group.some(m => m.from === 0)
+    const actors = group.map(m => locate(m.target))
+    const impact = stage.motion ? contact(first) : 0
+    const start = rescue && stage.motion ? 2 : 0
+    const wraps = first.binds ? [0.12, 0.38, 0.64, 0.94].map(f => start + f * (impact - start)) : []
+    const filter = stage.canvas.style.filter
+    let strips = 0, beats = 0, step = -1
+    if (first.binds) prepareLinen()
+    setPulse({ key: mendKey, elapsed: -1, wraps: 0 })
+    const stop = stage.mend(!!rescue && choreographerRef.current?.camera.phase !== "manual", time => {
+      const since = time - impact
+      const next = since < 0 ? -1 : Math.min((first.gains?.length ?? 1) - 1, Math.floor(since / 0.55))
+      if (fromZero && stage.motion && since < 0 && time >= 1.22 * beats) {
+        mendSound("heart")
+        beats++
+      }
+      if (fromZero && stage.motion && since < 1.6) {
+        const dim = 1 - Math.min(first.to === 0 ? 0.5 : 1, Math.max(0, since / 1.4))
+        if (edge.current) edge.current.style.opacity = String(dim * (0.83 + 0.15 * Math.cos(time * 5.15)))
+        stage.canvas.style.filter = dim ? `saturate(${1 - dim * 0.64})` : filter
+      }
+      let wrap = strips
+      while (wrap < wraps.length && time >= wraps[wrap]) wrap++
+      if (strips !== wrap || next !== step) {
+        if (wrap > strips && stage.motion) mendSound(wrap - 1)
+        if (step < 0 && next >= 0) {
+          if (fromZero && group.some(m => m.from === 0 && m.to > 0)) mendSound("breath")
+          if (healingGlow(first, 0)) mendSound("hum")
+        }
+        strips = wrap
+        step = next
+        setPulse({ key: mendKey, elapsed: since, wraps: Math.min(wrap, 3) })
+      }
+      if (since < 3.5) group.forEach((m, i) => {
+        const id = actors[i]
+        const power = healingGlow(m, since)
+        if (id && power > 0) stage.healingLight(id, power, m.kind === "potion")
+      })
+    })
+    return () => {
+      stop()
+      stage.canvas.style.filter = filter
+    }
+  }, [mendKey, stage, taken])
   // A short cast sentence can finish before the camera settles and the rings dissolve.
   const divination = stage?.motion && staged.get(paragraph)?.some(({ beat }) => beat.effect?.kind === "sense" || beat.effect?.kind === "inspect")
   const minCastMs = divination ? (voiced.status === "done" ? 2200 : 3750) : 0
+  const minMendMs = mendKey && stage?.motion && voiced.status !== "done"
+    ? contact(mends[0]) * 1000 + 1850 + 550 * ((mends[0].gains?.length ?? 1) - 1)
+    : 0
   const { wpm, afterVoiceMs } = STORY_SPEEDS[speed]
   const continueMs = busy || !text.length || speaking || prowling || stageBlocked
     ? undefined
-    : Math.max(minCastMs, roll ? 5000 : voiced.status === "done" ? afterVoiceMs : Math.round(readingSeconds(text[paragraph] ?? "", wpm) * 1000))
+    : Math.max(minCastMs, minMendMs, roll ? 5000 : voiced.status === "done" ? afterVoiceMs : Math.round(readingSeconds(text[paragraph] ?? "", wpm) * 1000))
   useEffect(() => {
     onStage?.({
       waiting: Boolean(scene && !storyFallback && !stage && !stageError),
@@ -2608,6 +2695,19 @@ export function StagePlay(props: {
   const humanCount = (turn?.characters ?? []).filter((c) => isHumanPc(c)).length
   // The play interface is up. Each part of it comes and goes on its own, so hiding it lets every part leave.
   const on = !hidden && !props.overlay && !gating
+  const patients = mendKey ? mends.flatMap(m => {
+    const c = shown?.characters.find(c => c.id === m.target)
+    if (!c) return []
+    return [{ name: c.name, image: portrait(c), current: recoveredAt(m, elapsed), max: sheets[c.id]?.hitPoints.maximum, wraps: wrapsFor(c.id) }]
+  }) : []
+  const care = mends[0]
+  const recovered = care ? recoveredAt(care, elapsed) : 0
+  const gain = care ? recovered - care.from : 0
+  const outcome = !care ? "" : patients.length > 1 ? patients.map(p => p.name).join(" · ")
+    : elapsed < 0 ? patients[0]?.name ?? "" : !care.to ? "Still at 0 Hit Points"
+    : care.kind === "long" && care.to === patients[0]?.max ? "Fully healed"
+    : care.gains?.length ? `${care.gains.length} Hit Point ${care.gains.length === 1 ? "Die" : "Dice"} · +${gain} HP`
+    : `${care.from ? "+" + gain : "0 → " + recovered} Hit Point${gain === 1 ? "" : "s"}${care.kind === "rescue" ? " · Prone" : ""}`
   // The initiative reveal, once for each fight this window sees begin: the game's live turn becomes a fight it was
   // not in before. A fight already on as the game opens, or a round read again from the journal, is not revealed. It
   // plays once the stage shows that fight, and the turn order waits for it and drops in as it ends.
@@ -2811,7 +2911,7 @@ export function StagePlay(props: {
       docked={docked}
       map={city && <CityMapInset data-tour="map" className={docked ? "h-12 w-20" : "h-[112px] w-[200px]"} map={city.map} trail={city.trail} onOpen={() => setOpen(open === "map" ? null : "map")} />}
       compact={compact}
-      danger={danger}
+      danger={danger && !mendKey}
       actions={
         <>
           {props.actions}
@@ -2948,7 +3048,7 @@ export function StagePlay(props: {
               }}
             />
           )}
-          {on && stage && speech.length > 0 && (
+          {on && stage && speech.length > 0 && !(mendKey && care.kind === "rescue") && (
             <Bubbles
               compact={compact}
               moving={() => stage.cameraMoving}
@@ -2977,12 +3077,19 @@ export function StagePlay(props: {
               onDone={() => setEnteredFor(null)}
             />
           )}
+          {on && taken && mendKey && patients.length > 0 && !revealing && (
+            <div key={mendKey} className="pointer-events-none absolute inset-0 z-10">
+              <div ref={edge} className="absolute inset-0 opacity-0" style={{ background: "radial-gradient(ellipse,transparent 31%,#07111de6 100%)" }} />
+              <Mending people={patients} inOrder={combatMode || !!props.observing} finished={elapsed >= 0}
+                label={elapsed < 0 && care.kind === "rescue" ? "Binding wounds" : care.label} detail={outcome} />
+            </div>
+          )}
           <Presence show={on && (combatMode || Boolean(props.observing && toldCharacters.some((c) => c.type === "pc"))) && !revealing} motion="drop" asChild>
             <TurnOrder
               order={(combatMode ? toldCharacters : toldCharacters.filter((c) => c.type === "pc")).map((c) => {
                 const standing = standingOf(c, toldSheets[c.id])
                 const conditions = conditionLabel(c)
-                return { id: c.id, name: c.name, portrait: portrait(c), npc: c.type === "npc", ...(standing ? { standing } : {}), ...(conditions ? { conditions } : {}) }
+                return { id: c.id, name: c.name, portrait: portrait(c), wraps: wrapsFor(c.id), npc: c.type === "npc", ...(standing ? { standing } : {}), ...(conditions ? { conditions } : {}) }
               })}
               activeId={followedHero?.id ?? (ended ? null : (spotlit?.id ?? null))}
               turnId={ended ? null : (actor?.id ?? null)}

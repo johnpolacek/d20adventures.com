@@ -18,6 +18,7 @@ const USES: Record<string, string> = {
   fire: "A fire spell",
   spell: "A spell that lands, softened for shadow and nature",
   cloth: "A scroll, letter or map handled",
+  "cloth-soft": "Linen wrapped around a wound",
   coins: "A pouch or coin handled",
   key: "A key handled",
   book: "A book opened",

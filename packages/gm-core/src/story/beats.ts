@@ -60,9 +60,20 @@ export interface StoryObject {
 }
 
 export type NarrationBeat = { kind: "narration"; by: StoryBy; text: string; place?: string; sound?: StorySound }
+// Written only by the rules. A rescuer can be named by the intro, never by parsing the narration.
+const recoverySchema = z.object({
+  kind: z.enum(["rescue", "stable", "wake", "short", "long"]),
+  target: z.string(),
+  from: z.number(),
+  to: z.number(),
+  gains: z.array(z.number()).optional(),
+})
+export type Recovery = z.infer<typeof recoverySchema>
+
 // A private action or line is seen or heard only by its actor or speaker and whoever it is aimed at, such as a whisper
 // or a hidden watcher moving unseen.
 export type ActionBeat = BodyCue & {
+  recovery?: Recovery
   kind: "action"
   by: StoryBy
   text: string
@@ -83,6 +94,7 @@ export type ActionBeat = BodyCue & {
 // Spoken words only, with no quote marks.
 export type LineBeat = BodyCue & { kind: "line"; by: StoryBy; text: string; speaker: string; to?: string; alsoTo?: string[]; delivery?: string; private?: true }
 export type RollBeat = {
+  stabilized?: string[]
   kind: "roll"
   by: StoryBy
   character: string
@@ -101,7 +113,7 @@ export type RollBeat = {
   // target lost after its defenses. `dc` is then the target's Armor Class.
   attack?: { target: string; strike?: "arrow" | "slash" | "impact"; critical?: true; damage?: { type: string; dice: number[]; sides?: number; bonus: number; total: number }[]; taken?: number }
   // What a check or save hurt or healed: the dice as they fell and what each target lost or regained.
-  harm?: { target: string; kind: "damage" | "healing"; dice: number[]; sides?: number; bonus: number; type?: string; amount: number }[]
+  harm?: { target: string; kind: "damage" | "healing"; dice: number[]; sides?: number; bonus: number; type?: string; amount: number; restored?: number }[]
   // The conditions a check or save gave, or ended, and for whom.
   conditions?: { target: string; condition: string; ends?: true }[]
   // A Bardic Inspiration die rolled and added to a roll that had failed. `total` includes it.
@@ -120,6 +132,7 @@ export type RollBeat = {
 // Word, a spell its targets save against, a utility spell). `text` says it in a sentence, for every reader that knows
 // no more of it. `harm` is what it hurt or healed, with the dice.
 export type FeatureBeat = {
+  recovery?: Recovery
   kind: "feature"
   stolenObject?: ObjectKind
   drank?: true
@@ -184,7 +197,7 @@ export const moveBeats = (
 const id = z.string().min(1).max(80)
 const by = z.object({ step: z.enum(["intro", "reply", "roll", "npc", "round", "banter"]), character: id.optional() })
 const harmSchema = z.array(
-  z.object({ target: id, kind: z.enum(["damage", "healing"]), dice: z.array(z.number()), sides: z.number().optional(), bonus: z.number(), type: z.string().optional(), amount: z.number() })
+  z.object({ target: id, kind: z.enum(["damage", "healing"]), dice: z.array(z.number()), sides: z.number().optional(), bonus: z.number(), type: z.string().optional(), amount: z.number(), restored: z.number().optional() })
 )
 // The stored shape, for stores that check what they keep.
 const bodyCue = { gesture: z.enum(GESTURES).optional(), posture: z.enum(POSTURES).optional() }
@@ -192,6 +205,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("narration"), by, text: z.string(), place: id.optional(), sound: z.enum(SOUNDS).optional() }),
   z.object({
     ...bodyCue,
+    recovery: recoverySchema.optional(),
     kind: z.literal("action"),
     by,
     text: z.string(),
@@ -236,6 +250,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     adds: z.array(z.object({ from: z.string(), amount: z.number() })).optional(),
     spell: z.string().optional(),
     concentration: z.literal(true).optional(),
+    stabilized: z.array(id).optional(),
     deathSave: z.object({ successes: z.number(), failures: z.number(), fate: z.enum(["revived", "stable", "dead"]).optional() }).optional(),
   }),
   z.object({ kind: z.literal("reply"), roadAction: z.enum(ROAD_ACTIONS).optional(), by, character: id, text: z.string() }),
@@ -243,6 +258,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     kind: z.literal("feature"),
     stolenObject: z.enum(OBJECT_KINDS).optional(),
     drank: z.literal(true).optional(),
+    recovery: recoverySchema.optional(),
     private: z.literal(true).optional(),
     by,
     character: id,

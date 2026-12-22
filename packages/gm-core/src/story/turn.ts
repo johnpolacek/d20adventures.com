@@ -98,6 +98,22 @@ export function rollBeat(
   }
 }
 
+// Tie the rules result to the authored tending action, or supply a beat for an unchoreographed rescue.
+export function rescueIntro(intro: StoryBeat[], rescued: readonly { id: string; name: string }[]): StoryBeat[] {
+  const story = [...intro]
+  for (const hero of rescued) {
+    const recovery = { kind: "rescue" as const, target: hero.id, from: 0, to: 1 }
+    const i = story.findIndex(b => b.kind === "action" && b.target === hero.id && b.posture === "kneel")
+    const tending = story[i]
+    if (tending?.kind === "action") story[i] = { ...tending, recovery }
+    else story.push({
+      kind: "feature", by: { step: "intro" }, character: hero.id, name: "Rescued",
+      text: `${hero.name} regains consciousness with 1 hit point.`, recovery,
+    })
+  }
+  return story
+}
+
 // A turn that opens on an authored intro: its beats for the characters in it.
 export const introTurn = (intro: string, scene: StoryScene): { story: StoryBeat[] } => ({ story: cleanStory(authoredStory(intro, scene), scene, { step: "intro" }) })
 

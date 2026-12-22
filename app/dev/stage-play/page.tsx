@@ -6,6 +6,7 @@
 //
 // Gated to development: notFound() elsewhere.
 
+import { introTurn, rescueIntro } from "@d20/gm-core/story/turn"
 import { journalOf } from "@d20/gm-core/story/journal-book"
 import { notFound } from "next/navigation"
 import type { Save } from "@/apps/desktop/runtime/store"
@@ -22,5 +23,8 @@ export default async function StagePlayPage({ searchParams }: { searchParams: Pr
   const save = saved as unknown as Save
   const { artifacts } = loadLocalWikiAdventureRuntime(save.adventure.settingId, save.adventure.planId)
   const journal = journalOf({ artifacts, cityMap: cityMapFor(save.adventure.planId) }, { turns: save.turns, worldState: save.adventure.worldState })
-  return <StagePlayMock start={Number(step ?? 0) || 0} journal={journal} />
+  const intro = artifacts.encounters["timely-rescue"].sections.intro ?? ""
+  const { story } = introTurn(intro, { cast: save.turns[2].characters, places: [{ id: "treeLine", label: "Tree line" }] })
+  const rescue = rescueIntro(story, save.turns[2].characters.filter(c => c.id === "thalbern"))
+  return <StagePlayMock rescue={rescue} start={Number(step ?? 0) || 0} journal={journal} />
 }

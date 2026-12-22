@@ -24,6 +24,7 @@ import { crowdLimits } from "./figures/crowd-figures"
 import type { Pace } from "./figures/gaits"
 import { releaseTranscoder } from "./figures/gltf"
 import type { BodyCue } from "./figures/body-language"
+import { rescuePose } from "./figures/rescue"
 import { Models } from "./figures/models"
 import { movesFor, WEAPON_MOVES } from "./figures/uses"
 import { type CastMember, Standees } from "./figures/standees"
@@ -270,6 +271,70 @@ export class Stage {
   setStaffLights(lights: ReadonlyMap<string, Element>) {
     if (!this.lifecycle.isDisposed) this.effects.staffLights.sync(lights)
   }
+  private rescue?: ReturnType<typeof rescuePose>
+  private mending?: (dt: number) => void
+  private borrowedLights: THREE.PointLight[] = []
+
+  // The stage clock stops under overlays. Let the host run cloth, sound and HP
+  // from that same clock, including on devices without a rigged figure.
+  mend(closeUp: boolean, frame: (seconds: number) => void) {
+    this.endMending()
+    const pose = closeUp && this.motion && this.staging?.id === "the-midnight-summons/timely-rescue" ? rescuePose(this.models) : undefined
+    if (pose) {
+      // Skipping the burst can leave its casting animation on the mixer.
+      const arrival = this.moves.get("wollandora")
+      if (arrival) this.placeCast("wollandora", [arrival.tx, arrival.tz], "thalbern", arrival.ty)
+      this.member("wollandora").walk = 0
+      this.models.stopAction("wollandora")
+      this.models.items.get("wollandora")?.body?.set({ posture: "kneel" }, 1.2)
+      // Keep the hands clear of the story card at the lower left in landscape.
+      const offset = 0.86 * THREE.MathUtils.smoothstep(this.camera.aspect, 1.05, 1.65)
+      const x = -0.62 - offset * 1.03
+      const z = 0.94 - offset * 0.55
+      this.shot({ position: [x - 1.61, 1.62, z + 3.3], target: [x, 0.93, z], fov: 42 }, { instant: true })
+      this.shot({ position: [x - 1.61, 1.55, z + 2.76], target: [x, 0.75, z], fov: 42 }, { duration: 1500 })
+      this.rescue = pose
+    }
+    let time = 0
+    const advance = (dt: number) => {
+      time += dt
+      this.rescue?.apply(time)
+      frame(time)
+    }
+    this.mending = advance
+    return () => {
+      if (advance === this.mending) this.endMending()
+    }
+  }
+
+  // Borrow unused story lights for one frame. Leave the first spare slot for the staff.
+  healingLight(id: string, intensity: number, potion = false) {
+    const light = this.storyLights.findLast(l => l.intensity === 0)
+    if (!light || !this.motion || !this.isOnStage(id) || intensity <= 0) return
+    const model = this.models.items.get(id)
+    const chest = this.models.active(id) && model?.root.getObjectByName("Spine2")
+    if (!chest || !model?.root.visible || model.conditions.invisible) return
+    chest.getWorldPosition(light.position)
+    light.position.y += 0.32
+    light.color.set(potion ? 0xff947d : 0xb1ff93)
+    light.distance = 2.6
+    light.decay = 2
+    light.intensity = intensity
+    this.borrowedLights.push(light)
+  }
+
+  private returnHealingLights() {
+    for (const light of this.borrowedLights) light.intensity = 0
+    this.borrowedLights.length = 0
+  }
+
+  private endMending() {
+    this.returnHealingLights()
+    this.rescue?.restore()
+    this.rescue = undefined
+    this.mending = undefined
+  }
+
   private staffFocus = (id: string) => this.isOnStage(id) && !this.isDown(id) ? this.models.staffFocus(id) : undefined
   setMagic(spells: readonly LastingMagic[]) {
     if (!this.lifecycle.isDisposed) this.magic.sync(spells)
@@ -1193,6 +1258,8 @@ export class Stage {
       s = undefined
     }
     if (!s) return false
+    this.rescue?.restore()
+    this.rescue = undefined
     this.models.subjects = on
     this.cam.asked = { which, follow, duration, ease, move, take, planted }
     this.cam.take = take ?? null
@@ -2603,6 +2670,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.undim()
     this.unstoryExposure()
     this.lightRoom(dt)
+    this.returnHealingLights()
     this.effects.staffLights.returnLights()
     this.updateStoryLighting(dt)
     this.dimmed(dt)
@@ -2627,7 +2695,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.scenery?.update(this.motion ? dt : 0)
     this.pipeline.impact.update(this.motion ? held : 0, this.camera)
     this.standees.update(held, this.camera)
+    this.rescue?.restore()
     this.models.update(held, this.motion, this.camera)
+    this.mending?.(Math.min(raw, 0.25))
     this.effects.staffLights.update(held, this.motion, this.staffFocus, this.storyLights)
     // A fade takes a third of a second, or none with motion off.
     const occludeTarget = this.cam.tripod?.aim ?? this.controls?.target ?? this.camera.getWorldDirection(this.scratchA).multiplyScalar(6).add(this.camera.position)
@@ -3168,6 +3238,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.models.hit(id, color, from ? 1.4 : strength, !reeled)
   }
   clearEffects() {
+    this.endMending()
     this.effectGen++
     this.effectTimers.clear()
     this.reeling.clear()
@@ -3355,6 +3426,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
 
   dispose() {
+    this.endMending()
     this.lifecycle.dispose()
     this.readyResolve?.()
     this.readyResolve = null

@@ -428,11 +428,12 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       const extra = (expiredOnRest?.expired ?? []).filter((item) => item.summonerId === entry.id).map((item) => item.fact)
       return extra.length ? { ...entry, facts: [...entry.facts, ...extra] } : entry
     })
-    const restBeats: StoryBeat[] = restedEntries.map(({ id, facts }) => ({
+    const restBeats: StoryBeat[] = restedEntries.map(({ id, facts, recovery }) => ({
       kind: "feature",
       by: { step: "reply", character: args.characterId },
       character: id,
       name: restName(effectiveRest ?? "short"),
+      ...(recovery ? { recovery } : {}),
       text: facts.join(" "),
     }))
     // Instant engine-checked puzzle or interactive prop resolution (riddle, sequence, item-slot, door/chest/lever/book).

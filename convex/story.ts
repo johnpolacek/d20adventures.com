@@ -28,8 +28,16 @@ const harm = v.array(
     bonus: v.number(),
     type: v.optional(v.string()),
     amount: v.number(),
+    restored: v.optional(v.number()),
   })
 )
+const recovery = v.optional(v.object({
+  kind: oneOf(["rescue", "wake", "stable", "short", "long"]),
+  target: v.string(),
+  from: v.number(),
+  to: v.number(),
+  gains: v.optional(v.array(v.number())),
+}))
 const bodyCue = { gesture: v.optional(oneOf(GESTURES)), posture: v.optional(oneOf(POSTURES)) }
 export const storyValidator = v.array(
   v.union(
@@ -37,6 +45,7 @@ export const storyValidator = v.array(
     v.object({
       ...bodyCue,
       kind: v.literal("action"),
+      recovery,
       by,
       text: v.string(),
       actor: v.string(),
@@ -53,6 +62,7 @@ export const storyValidator = v.array(
     v.object({ ...bodyCue, kind: v.literal("line"), by, text: v.string(), speaker: v.string(), to: v.optional(v.string()), alsoTo: v.optional(v.array(v.string())), delivery: v.optional(v.string()), private: v.optional(v.literal(true)) }),
     v.object({
       kind: v.literal("roll"),
+      stabilized: v.optional(v.array(v.string())),
       by,
       character: v.string(),
       name: v.string(),
@@ -94,6 +104,7 @@ export const storyValidator = v.array(
     // A class feature used with a Bonus Action, which the engine applied.
     v.object({
       kind: v.literal("feature"),
+      recovery,
       stolenObject: v.optional(oneOf(OBJECT_KINDS)),
       drank: v.optional(v.literal(true)),
       private: v.optional(v.literal(true)),

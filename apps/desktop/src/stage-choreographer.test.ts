@@ -1221,3 +1221,40 @@ test("the shriek waits for its sentence and a running exit triggers one retreat"
     assert.deepEqual(reactions, ["owlbear/retreat"])
   } finally { c.dispose() }
 })
+
+test("a rescue keeps the hero down through the binding and resets when skipped or replayed", () => {
+  const { stage, down } = mockStage()
+  Object.assign(stage.staging!, { entrances: [{ cast: "owlbear", staffGlow: "nature" }] })
+  let lit: string | undefined
+  stage.setStaffLights = lights => { lit = lights.get("owlbear") }
+  const controller = new StageChoreographer(stage, {
+    onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {},
+  })
+  const paragraphs: ChoreographyParagraph[] = [
+    { text: "Moonlight.", beats: [] },
+    { text: "Binding.", beats: [{ kind: "action", by: { step: "intro" }, actor: "owlbear", target: "branka", posture: "kneel",
+      text: "Binding.", recovery: { kind: "rescue", target: "branka", from: 0, to: 1 } }] },
+    { text: "Awake.", beats: [] },
+  ]
+  const read = (paragraph: number, reading = true) => controller.sync(baseSnapshot({
+    paragraph, paragraphs, reading, text: paragraphs.map(p => p.text),
+    shown: { adventureId: "adv-1", encounterId: "enc-1", characters: [{ id: "branka", name: "Branka", type: "pc", hitPoints: 1 }] },
+  }))
+  try {
+    read(0)
+    assert.ok(down.has("branka"))
+    read(1)
+    assert.ok(down.has("branka"))
+    assert.equal(lit, "nature")
+    read(2)
+    assert.ok(!down.has("branka"))
+    assert.equal(lit, undefined)
+    read(1)
+    assert.ok(down.has("branka"))
+    read(1, false)
+    assert.ok(!down.has("branka"))
+    assert.equal(lit, undefined)
+  } finally {
+    controller.dispose()
+  }
+})
