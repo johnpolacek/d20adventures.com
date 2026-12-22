@@ -369,7 +369,8 @@ export async function playedSet(setSpec: unknown, look: Look) {
   editLook(set, look)
   if (look.harvestFair) {
     set.materials = { ...set.materials, ...structuredClone(look.harvestFair.materials) }
-    ;(await import("./alternatives/harvest-fair")).dressFair(set)
+    if (look.harvestFair.gates) await (await import("./alternatives/gates-fair")).dressGates(set)
+    else (await import("./alternatives/harvest-fair")).dressFair(set)
   }
   // Only dress the square in its own encounters. The Gates join its distant
   // rows without the close-up fittings. Replace whole masonry specs so the

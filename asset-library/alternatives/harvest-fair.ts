@@ -131,7 +131,7 @@ export const HARVEST_FAIR: Look = {
     // The far town keeps north of the wall.
     city: { exclude: [[-48, -46, 48, 46], [-16, -100, 16, -38], [-240, 40, 240, 240]] },
   },
-  harvestFair: { materials: FAIR_MATERIALS, files: FAIR_FILES, sky: { gain: 1.2 } },
+  harvestFair: { materials: FAIR_MATERIALS, files: FAIR_FILES, sky: { gain: 1.2 }, as: { paving: "ground" } },
   atmosphere: {
     // Stood higher than the set has it, or the gatehouse would shade the party.
     sun: { direction: [-0.5, 0.78, 0.3], color: "#ffdab0", intensity: 6.9 },
@@ -151,4 +151,16 @@ export const HARVEST_FAIR: Look = {
     // Looking back from the middle of the square at the gate the party came in by.
     gate: { iso: "180,-8,44,62", isoat: "0,36,12" },
   },
+}
+
+// The clan conflict, later the same afternoon in the same square: its own crowd, cast and cameras.
+const STANDOFF = LOOKS[`${KEY}-conflict`]
+export const HARVEST_FAIR_CONFLICT: Look = {
+  ...HARVEST_FAIR,
+  figures: STANDOFF.figures,
+  crowdFigures: STANDOFF.crowdFigures,
+  empty: STANDOFF.empty,
+  people: STANDOFF.people,
+  open: STANDOFF.open,
+  shots: STANDOFF.shots,
 }

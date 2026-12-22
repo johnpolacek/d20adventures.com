@@ -20,12 +20,15 @@ export const FAIR_FILES = {
   curtain: "/stage/textures/fair-curtain.webp",
   linen: "/stage/textures/fair-linen.webp",
   crumple: "/stage/textures/fair-crumple.webp",
+  grass: "/stage/textures/fair-grass.webp",
 }
 
 const file = (name: string) => `/stage/textures/fair-${name}.webp`
 const image = (name: string, more: Partial<Extract<MaterialSpec, { type: "image" }>> = {}): MaterialSpec => ({
   type: "image", map: file(name), normal: file(`${name}-relief`), relief: 1, roughness: 0.86, shade: true, ...more,
 })
+// Pieces from the shared builders, whose boards are drawn along their grain and not cut one by one.
+const boards = (tint: string, plank: [number, number], seed: number): MaterialSpec => ({ type: "painted", map: file("oak"), size: [0.9, 1.8], tint, plank, seed, relief: 0.05, variance: 0.5, grime: 0.6, roughness: 0.86 })
 const small = (roughness: number, metalness = 0): MaterialSpec => image("plaster", { size: [0.6, 0.6], relief: 0.35, roughness, metalness })
 
 export const FAIR_MATERIALS: Record<string, MaterialSpec> = {
@@ -37,6 +40,25 @@ export const FAIR_MATERIALS: Record<string, MaterialSpec> = {
   door: image("oak", { size: [3.1, 3.1], relief: 1.4, roughness: 0.86, tint: "#664a3a" }),
   timber: image("oak", { size: [2.4, 2.4], relief: 1.2, roughness: 0.86, tint: "#44342a" }),
   iron: { type: "metal", color: "#1d1c1c", roughness: 0.52, metalness: 0.55 },
+  // The gate's walls and towers, and what stands outside it: the same on both sides of the doors.
+  stone: image("castle", { size: [1, 1], relief: 1.3, roughness: 0.92 }),
+  stoneRed: image("brick", { size: [1, 1], relief: 1.2, roughness: 0.92 }),
+  trim: image("castle", { size: [1, 1], relief: 1, roughness: 0.9 }),
+  trimB: image("castle", { size: [1, 1], relief: 1, roughness: 0.9 }),
+  dark: image("castle", { size: [1, 1], relief: 1.3, roughness: 0.94 }),
+  carve: image("stone", { size: [3, 3], relief: 0.8, roughness: 0.9 }),
+  earth: { type: "image", map: file("earth"), normal: file("earth-relief"), relief: 1, roughness: 0.95, footstep: "earth" },
+  paving: { type: "image", map: file("cobbles"), normal: file("cobbles-relief"), relief: 1, roughness: 0.8, footstep: "stone" },
+  wood: boards("#c2a07e", [0.3, 3.2], 3.1),
+  table: boards("#bf9870", [0.24, 1.9], 11.2),
+  crate: boards("#c9a67c", [0.2, 1.2], 2.6),
+  crateDark: boards("#8a6c54", [0, 40], 8.8),
+  barrel: boards("#a07c58", [0.105, 1.4], 4.4),
+  pole: boards("#b0906f", [0, 60], 5.7),
+  chest: boards("#8a6446", [0.11, 0.9], 23.4),
+  wagonWood: boards("#cfab80", [0.22, 2.4], 9.3),
+  ...Object.fromEntries(Object.entries({ tentRed: "#8c3f2a", tentRust: "#a05a38", tentWine: "#6b2f33", tentTeal: "#4b5626", tentOchre: "#b08a46", tentOrange: "#a05a38", tentGreen: "#4b5626", tentCream: "#c4a67c", clothDrab: "#8a765a", wagonCanvas: "#d8cbb0" })
+    .map(([name, color]) => [name, { type: "cloth", color, canvas: true, ...(name === "wagonCanvas" ? { canvas: false, amp: 0.03 } : { tatters: [4, 0.1], amp: name === "clothDrab" ? 0.12 : 0.2 }) }])) as Record<string, MaterialSpec>,
   roofFar: { type: "masonry", a: "#6e5239", b: "#7d5f41", c: "#5f5640", block: [0.6, 0.4], relief: 0.02, grime: 0.4 },
   fairPlaster: image("limewash", { roughness: 0.93 }),
   fairTimber: image("oak", { relief: 1.6, roughness: 0.84, tint: "#342d28" }),
@@ -86,13 +108,15 @@ const OUT = "#include <opaque_fragment>"
 // One bad pixel would spread through the bloom and black out the frame.
 // Smoke and dust hang low in the north street, and nowhere else.
 const SAFE: Edit = [OUT, /* glsl */ `if (any(isnan(outgoingLight)) || any(isinf(outgoingLight))) outgoingLight = diffuseColor.rgb * .2;
-{ float away1 = smoothstep(27.0, 70.0, -fairAt.z) * smoothstep(16.0, 5.0, abs(fairAt.x));
+{ float away1 = smoothstep(27.0, 70.0, uFairZ - fairAt.z) * smoothstep(16.0, 5.0, abs(fairAt.x));
  outgoingLight = mix(outgoingLight, vec3(.58, .48, .37), away1 * smoothstep(18.0, 60.0, length(vViewPosition)) * exp(-max(fairAt.y, 0.0) / 20.0) * .30); }
 ${OUT}`]
 
 const PARS = /* glsl */ `
 #include <common>
 uniform sampler2D tCloth, tWall, tStain, tBrickRelief, tCrumple; uniform vec3 uFairSun;
+// Where the middle of the square stands, north to south. The gate stands 67 m south of it.
+uniform float uFairZ;
 float fairLit = 1.0, fairAo = 1.0;
 float fhash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float fhash3(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -196,7 +220,7 @@ ${WORLD}
  col = mix(col, s3.rgb * 1.12, a3); col = mix(col, s4.rgb * 1.2, a4); col = mix(col, s2.rgb * .74, a2); col = mix(col, s1.rgb * .98, a1);
  rel.xy *= 1.0 - max(max(a1, a2), a4) * .6;
  // Past the gate the road runs out into fields.
- float field = smoothstep(68.0, 73.0, fairAt.z);
+ float field = smoothstep(68.0, 73.0, fairAt.z - uFairZ);
  col = mix(col, mix(vec3(.30, .23, .11), vec3(.17, .19, .075), broad.g + wide.g - .4), field);
  rel.xy *= 1.0 - field;
  fairN = vec3(rel.xy, sqrt(max(.05, 1.0 - dot(rel.xy, rel.xy))));
@@ -270,7 +294,7 @@ float bare(vec2 m, vec2 o){ return textureLod(tWall, m / 5.3 + o, 3.0).g * .56 +
  float foot = 1.0 - smoothstep(.5, 3.2, fairAt.y + broad.g * 1.6);
  c = mix(c, c * vec3(.44, .40, .28), foot * .72);
  // The houses to the north take the sun all year, and have browned.
- c *= mix(vec3(.80, .76, .72), vec3(1.0), smoothstep(-24.0, -22.0, fairAt.z));
+ c *= mix(vec3(.80, .76, .72), vec3(1.0), smoothstep(-24.0, -22.0, fairAt.z - uFairZ));
  diffuseColor.rgb = c * uTone;
  fairBroken = gone; fairBrickUv = bm;
  vec2 e = vec2(.012, 0.0);
@@ -453,8 +477,123 @@ const RUG = /* glsl */ `vec2 w = vMapUv * .6; vec2 g = w * vec2(9.0, 12.0); vec2
 // The great doors' planks stand .84 m apart, from the edge of a 4 m gap (slidingDoors, builders/fortifications.ts).
 const GATE_BOARD = /* glsl */ `float lot = fract(sin(floor((abs(fairAt.x) - 2.0) / .84) * 12.9898 + sign(fairAt.x)) * 43758.5453);
  fairSlip = vec2(fract(lot * 7.13), fract(lot * 13.7)); vec3 dye = vec3(.62 + .62 * lot, .62 + .60 * lot, .62 + .56 * lot);`
+// Masonry in courses `tall` metres high, each cut from one of the four in the photograph and slid along by its own amount,
+// so a tower a hundred metres high never repeats. `dress` is how far the stones are cleaned of the photograph's lichen.
+const castle = (tone: string, tall: number, dress: number): Edit[] => [
+  [COMMON, PARS + "vec2 fairLie;\n"],
+  [MAP, WORLD],
+  [COLOUR, /* glsl */ `
+{
+ vec2 m = vMapUv; float row = floor(m.y / ${tall.toFixed(2)}); float in1 = fract(m.y / ${tall.toFixed(2)});
+ float r1 = fhash(vec2(row, 3.7)), r2 = fhash(vec2(row, 11.3));
+ // The photograph's bed joints, from its foot up.
+ float pick = floor(r1 * 4.0);
+ vec2 bed = pick < 1.0 ? vec2(.177, .428) : pick < 2.0 ? vec2(.428, .687) : pick < 3.0 ? vec2(.687, .930) : vec2(-.070, .177);
+ float turn = r2 < .5 ? -1.0 : 1.0;
+ vec2 span = vec2(1.0 / (${tall.toFixed(2)} * 4.0), (bed.y - bed.x) / ${tall.toFixed(2)});
+ vec2 at = vec2(m.x * span.x * turn + r2 * 7.0 + r1, mix(bed.x, bed.y, in1));
+ vec2 sc = vec2(span.x * turn, span.y), atx = dFdx(m) * sc, aty = dFdy(m) * sc;
+ // Each course jumps to its own piece of the photograph, so the size to read it at comes from the wall, not the picture.
+ float a2 = dot(atx, atx), b2 = dot(aty, aty), lod = 11.0 + .5 * log2(max(sqrt(a2 * b2), max(a2, b2) * .2));
+ vec3 t = textureLod(map, at, lod).rgb / vec3(.297, .243, .146);
+ vec3 rel = textureLod(normalMap, at, lod).xyz; float h = rel.z; fairLie = (rel.xy * 2.0 - 1.0) * vec2(turn, 1.0);
+ // Each stretch of wall has its own cast of stone: honey, grey, rust.
+ vec3 broad = texture2D(tCloth, vec2(m.x / 19.0, m.y / 13.0) + .3).rgb, near1 = texture2D(tCloth, m / 4.3).rgb;
+ vec3 c = ${tone} * mix(mix(vec3(fluma(t)), t, .55), vec3(1.0), ${dress.toFixed(2)});
+ c *= mix(vec3(.80, .78, .78), vec3(1.16, 1.06, .92), smoothstep(.38, .62, broad.g)) * (.80 + .22 * r1 + .24 * near1.g);
+ c = mix(c, c * vec3(1.12, .90, .74), smoothstep(.52, .68, broad.r) * .45);
+ // Rain has run down from every ledge, wide and thin, and blackened the wall in tongues.
+ vec3 run1 = texture2D(tWall, vec2(m.x / 11.0 + near1.g * .04, m.y / 47.0)).rgb, run2 = texture2D(tWall, vec2(m.x / 4.1, m.y / 29.0) + .4).rgb;
+ float wet = smoothstep(.30, .85, run1.b * (.45 + 1.1 * smoothstep(.36, .60, broad.b))) * .62 + smoothstep(.45, .95, run2.b) * .26 * smoothstep(.40, .60, near1.r);
+ c = mix(c, c * vec3(.34, .32, .28), clamp(wet * (.55 + .7 * near1.b), 0.0, .8));
+ // Moss and splashed earth about the foot.
+ float foot = 1.0 - smoothstep(1.0, 9.0, fairAt.y + (near1.g - .5) * 9.0);
+ c = mix(c, c * vec3(.52, .58, .30), foot * .55);
+ c *= 1.0 - .45 * (1.0 - smoothstep(0.0, 1.2, fairAt.y));
+ c *= .62 + .50 * smoothstep(.05, .55, h);
+ diffuseColor.rgb = c * uTone;
+}
+`],
+  [NORMAL, /* glsl */ `
+#ifdef USE_NORMALMAP_TANGENTSPACE
+{
+ vec2 n = fairLie * normalScale * (1.0 - .6 * smoothstep(60.0, 200.0, fairFar));
+ normal = normalize(tbn * vec3(n, sqrt(max(.06, 1.0 - dot(n, n)))));
+}
+#endif
+`],
+]
+// Old brick between the stone ribs of the towers.
+const towerBrick: Edit[] = [
+  [COMMON, PARS],
+  [MAP, WORLD],
+  [COLOUR, /* glsl */ `
+{
+ vec2 m = vMapUv;
+ vec3 broad = texture2D(tCloth, vec2(m.x / 17.0, m.y / 11.0)).rgb, near1 = texture2D(tCloth, m / 3.7 + .2).rgb;
+ vec3 t = texture2D(map, m / 4.4).rgb / vec3(.227, .125, .077);
+ vec3 c = mix(vec3(.300, .128, .078), vec3(.360, .215, .130), smoothstep(.40, .62, broad.g)) * mix(vec3(fluma(t)), t, .5);
+ // Lime from the joints has washed over it, and patches have been mended in stone colour.
+ c = mix(c, vec3(.42, .31, .21) * (.5 + .5 * fluma(t)), smoothstep(.50, .66, near1.g * .6 + broad.b * .4) * .6);
+ vec3 run1 = texture2D(tWall, vec2(m.x / 9.0 + near1.g * .04, m.y / 41.0)).rgb;
+ c = mix(c, c * vec3(.36, .33, .30), clamp(smoothstep(.30, .85, run1.b * (.45 + 1.1 * smoothstep(.36, .60, broad.r))) * (.5 + .7 * near1.b), 0.0, .75));
+ c *= .74 + .5 * near1.r;
+ c *= 1.0 - .5 * (1.0 - smoothstep(0.0, 2.0, fairAt.y));
+ diffuseColor.rgb = c * uTone;
+}
+`],
+  [NORMAL, RELIEF.replace("vNormalMapUv).xy", "vNormalMapUv / 4.4).xy")],
+]
+// Outside the gate: a meadow, trodden to bare earth under the camp and along the road. The same ground from either side.
+const field: Edit[] = [
+  [COMMON, PARS + "uniform sampler2D tGrass, tStraw; vec3 fairN = vec3(0.0, 0.0, 1.0);\n"],
+  [MAP, WORLD],
+  [COLOUR, /* glsl */ `
+{
+ // From the gate's face, east and south. This ground fills most cameras, so it reads only the pictures that will show.
+ vec2 p = vec2(fairAt.x, fairAt.z - uFairZ - 67.0);
+ vec3 wide = texture2D(tCloth, p / 37.0).rgb, broad = texture2D(tCloth, p.yx / 11.0 + .4).rgb, near1 = texture2D(tCloth, p / 3.1).rgb;
+ const mat2 TURN = mat2(.809, .588, -.588, .809);
+ float wander = sin(p.y * .103) * .8 + sin(p.y * .041 + 1.3) * .9;
+ // Grass past the pitches, thin where people cut across it.
+ float camp = length(max(abs(vec2(p.x, p.y - 62.0)) - vec2(56.0, 72.0), 0.0)), road = abs(p.x - .8 - wander * .5) - 5.5;
+ float bare = p.y < -9.0 ? 40.0 : min(camp, max(road, 0.0) * 2.2 + step(275.0, p.y) * 40.0);
+ float green = smoothstep(2.0, 11.0, bare + (broad.g - .5) * 26.0 + (near1.g - .5) * 9.0);
+ vec3 dirt = texture2D(map, p / 2.3).rgb / vec3(.472, .263, .127);
+ dirt = mix(vec3(fluma(dirt)), dirt, .6);
+ vec3 c = mix(vec3(.225, .158, .100), vec3(.330, .245, .165), smoothstep(.36, .62, wide.g * .5 + broad.g * .5)) * dirt;
+ // Damp hollows, and dust where the most feet go.
+ c *= mix(vec3(1.0), vec3(.56, .52, .48), smoothstep(.54, .70, broad.b * .6 + near1.r * .4) * .8);
+ c *= .80 + .40 * near1.g;
+ // Wheels have cut two pairs of ruts up the road.
+ float lane = min(abs(abs(p.x - 4.0 - wander) - .78), abs(abs(p.x - 10.2 + wander) - .80));
+ float rut = (1.0 - smoothstep(.10, .34, lane + (near1.b - .5) * .18)) * smoothstep(3.0, 14.0, p.y) * smoothstep(.30, .55, wide.r + near1.r * .3);
+ c *= 1.0 - .42 * rut;
+ // Straw dropped by carts and beasts.
+ float drift = smoothstep(.46, .66, wide.b * .4 + broad.r * .6);
+ vec4 s1 = texture2D(tStraw, TURN * p / 1.5), s2 = texture2D(tStraw, p.yx / 4.1 + .37);
+ c = mix(c, s2.rgb, s2.a * drift * .75); c = mix(c, s1.rgb * .9, s1.a * mix(.12, .75, drift));
+ vec2 n = (texture2D(normalMap, p / 2.3).xy * 2.0 - 1.0) * 1.1 * (1.0 - smoothstep(20.0, 70.0, fairFar)) * (1.0 - green * .5);
+ float gl = fluma(texture2D(tGrass, TURN * p / 4.3).rgb) / .22;
+ vec3 grass = mix(vec3(.082, .140, .030), vec3(.178, .212, .058), smoothstep(.36, .64, wide.r * .5 + broad.r * .5)) * mix(1.0, gl, .75);
+ grass = mix(grass, vec3(.27, .22, .10) * gl, smoothstep(.56, .70, broad.b * .5 + wide.b * .5) * .6);
+ c = mix(c, grass, green);
+ fairN = vec3(n, sqrt(max(.1, 1.0 - dot(n, n))));
+ diffuseColor.rgb = c * uTone;
+}
+`],
+  [NORMAL, "normal = normalize((viewMatrix * vec4(fairN.x, fairN.z, fairN.y, 0.0)).xyz);"],
+]
 const FINISHES: Record<string, { edits: Edit[]; tone?: number }> = {
   ground: { edits: setts, tone: 1.12 },
+  stone: { edits: castle("vec3(.400, .316, .222)", 1.02, 0.12) },
+  dark: { edits: castle("vec3(.235, .186, .138)", 1.2, 0.1) },
+  trim: { edits: castle("vec3(.480, .392, .285)", 0.8, 0.45) },
+  trimB: { edits: castle("vec3(.405, .310, .215)", 0.8, 0.4) },
+  stoneRed: { edits: towerBrick },
+  carve: { edits: castle("vec3(.490, .400, .295)", 6, 0.8) },
+  earth: { edits: field },
+  field: { edits: field },
   fairPlaster: { edits: plaster, tone: 1 },
   fairTimber: { edits: wood([1.9, 0.75], 1.75, 0.5), tone: 1 },
   door: { edits: wood([1, 1], 1.3, 0.35, GATE_BOARD), tone: 1 },
@@ -489,11 +628,11 @@ const FINISHES: Record<string, { edits: Edit[]; tone?: number }> = {
   fairIron: { edits: plainly() },
 }
 
-function finish(material: THREE.Material, name: string, uniforms: Record<string, THREE.IUniform>, stop: AbortSignal) {
-  const { edits, tone = 1 } = FINISHES[name]
+function finish(material: THREE.Material, name: string, as: string, uniforms: Record<string, THREE.IUniform>, stop: AbortSignal) {
+  const { edits, tone = 1 } = FINISHES[as]
   const compile = material.onBeforeCompile
   const key = material.customProgramCacheKey
-  material.customProgramCacheKey = () => `${key.call(material)}|fair:${name}`
+  material.customProgramCacheKey = () => `${key.call(material)}|fair:${as}`
   material.onBeforeCompile = function (shader: Shader, renderer) {
     compile.call(this, shader, renderer)
     if (stop.aborted) return
@@ -546,6 +685,12 @@ void main(){
 export interface FairFinish {
   files: typeof FAIR_FILES
   sky: { gain: number }
+  // Where the square's middle stands in this set, north to south: 0 in the square itself.
+  z?: number
+  // Materials finished under another name.
+  as?: Record<string, string>
+  // The set is the Gates, with the square behind its doors (gates-fair.ts).
+  gates?: boolean
 }
 
 // Finishes a built stage. Resolves to what puts it back.
@@ -555,8 +700,9 @@ export async function finishFair(stage: Stage, look: FairFinish) {
   const maps = Object.fromEntries(entries) as Record<keyof typeof FAIR_FILES, THREE.Texture>
   for (const [name, t] of entries) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping
-    t.anisotropy = 8
-    t.colorSpace = name === "brick" || name === "straw" || name === "sky" || name === "stain" ? THREE.SRGBColorSpace : THREE.NoColorSpace
+    // Soft noise looks the same without it, and every surface reads it several times over.
+    t.anisotropy = name === "cloth" || name === "wall" || name === "stain" ? 1 : 8
+    t.colorSpace = name === "brick" || name === "straw" || name === "sky" || name === "stain" || name === "grass" ? THREE.SRGBColorSpace : THREE.NoColorSpace
   }
   // A stone's number must not blend with its neighbour's.
   maps.ids.minFilter = maps.ids.magFilter = THREE.NearestFilter
@@ -564,7 +710,7 @@ export async function finishFair(stage: Stage, look: FairFinish) {
   maps.sky.wrapT = THREE.ClampToEdgeWrapping
   const inner = stage as unknown as { sky: THREE.Mesh; shared: { sun: THREE.IUniform } }
   const uniforms: Record<string, THREE.IUniform> = {
-    uFairSun: inner.shared.sun,
+    uFairSun: inner.shared.sun, uFairZ: { value: look.z ?? 0 }, tGrass: { value: maps.grass },
     tCloth: { value: maps.cloth }, tIds: { value: maps.ids }, tStraw: { value: maps.straw }, tWall: { value: maps.wall },
     tStain: { value: maps.stain }, tValance: { value: maps.valance }, tCurtain: { value: maps.curtain }, tLinen: { value: maps.linen }, tCrumple: { value: maps.crumple },
     tBrick: { value: maps.brick }, tBrickRelief: { value: maps.brickRelief },
@@ -574,12 +720,14 @@ export async function finishFair(stage: Stage, look: FairFinish) {
   const undo: (() => void)[] = []
   stage.world.traverse((o) => {
     const m = (o as THREE.Mesh).material as THREE.Material | undefined
-    if (!m || Array.isArray(m) || done.has(m) || !FINISHES[m.name]) return
+    if (!m || Array.isArray(m) || done.has(m)) return
+    const as = look.as?.[m.name] ?? m.name
+    if (!FINISHES[as]) return
     done.add(m)
     // Strung pennants would litter the square with loose shadows.
     if (m.name === "fairFlag") (o as THREE.Mesh).castShadow = false
     for (const t of [(m as THREE.MeshStandardMaterial).map, (m as THREE.MeshStandardMaterial).normalMap]) if (t) t.anisotropy = Math.max(t.anisotropy, 8)
-    undo.push(finish(m, m.name, uniforms, over.signal))
+    undo.push(finish(m, m.name, as, uniforms, over.signal))
   })
   // Pale woodsmoke, where the stage draws soot.
   const SOOT = "vec3(0.32, 0.28, 0.25)"

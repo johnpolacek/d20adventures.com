@@ -39,6 +39,8 @@ class Soup {
   n: number[] = []
   t: number[] = []
   c: number[] = []
+  // Rounds are cut with fewer sides, for what is only seen from a distance.
+  constructor(readonly coarse = false) {}
   vertex(p: P3, n: P3, t: P2, c: P3) {
     this.p.push(p[0], p[1], p[2])
     this.n.push(n[0], n[1], n[2])
@@ -95,10 +97,10 @@ class Soup {
 class Yard {
   private soups = new Map<string, Soup>()
   rand: Rand
-  constructor(private ctx: BuildCtx) { this.rand = ctx.rand }
+  constructor(private ctx: BuildCtx, private coarse = false) { this.rand = ctx.rand }
   of(name: string) {
     let s = this.soups.get(name)
-    if (!s) this.soups.set(name, (s = new Soup()))
+    if (!s) this.soups.set(name, (s = new Soup(this.coarse)))
     return s
   }
   pour() {
@@ -167,7 +169,8 @@ function pole(s: Soup, a: P3, b: P3, r0: number, r1: number, colour: P3, r: Rand
   const along = unit(sub(b, a))
   const side = unit(cross(Math.abs(along[1]) > 0.9 ? [1, 0, 0] : UP, along))
   const out = cross(along, side)
-  const n = Math.max(2, Math.round(L / 0.45))
+  if (s.coarse) sides = Math.max(5, Math.round(sides * 0.7))
+  const n = Math.max(s.coarse ? 1 : 2, Math.round(L / (s.coarse ? 1.1 : 0.45)))
   const [s1, s2] = [r(0, 20), r(0, 20)]
   const off = r(0, 5)
   const lumps = Array.from({ length: knots ? Math.max(1, Math.round(L / 1.1)) : 0 }, () => [r(0.05, 0.95), r(0, TAU), r(0.12, 0.3)])
@@ -211,6 +214,7 @@ function pole(s: Soup, a: P3, b: P3, r0: number, r1: number, colour: P3, r: Rand
 
 // A body of revolution about the upright, or about `axis`, with `lobes` pressed into it.
 function turned(s: Soup, o: P3, profile: P2[], colour: P3 | ((f: number, a: number) => P3), { sides = 14, axis = UP, lobes = 0, depth = 0, phase = 0, squash = 1 } = {}) {
+  if (s.coarse) sides = Math.max(7, Math.round(sides * 0.55))
   const X = unit(cross(Math.abs(axis[1]) > 0.9 ? [0, 0, 1] : UP, axis))
   const Z = cross(axis, X)
   const m = profile.length - 1
@@ -800,9 +804,9 @@ function hanging(s: Soup, a: P3, b: P3, h: number, colour: P3, seed: number, dep
 function lashing(s: Soup, o: P3, axis: P3, r: number) {
   const X = unit(cross(Math.abs(axis[1]) > 0.9 ? [1, 0, 0] : UP, axis))
   const Z = cross(axis, X)
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < (s.coarse ? 2 : 4); k++) {
     const c = add(o, axis, (k - 1.5) * 0.022)
-    s.sheet(10, 3, (u, v) => { const [a, t] = [u * TAU, v * TAU]; const q = r + 0.013 * Math.cos(t); return add(add(add(c, X, Math.cos(a) * q), Z, Math.sin(a) * q), axis, 0.013 * Math.sin(t)) }, (u, v) => [u, v], () => dye("#7d6746"))
+    s.sheet(s.coarse ? 6 : 10, 3, (u, v) => { const [a, t] = [u * TAU, v * TAU]; const q = r + 0.013 * Math.cos(t); return add(add(add(c, X, Math.cos(a) * q), Z, Math.sin(a) * q), axis, 0.013 * Math.sin(t)) }, (u, v) => [u, v], () => dye("#7d6746"))
   }
 }
 
@@ -998,8 +1002,8 @@ export const fairStall = defineBuilder(
       d: size(20),
       front: size(8),
       rise: num(-2, 4),
-      // The footprint's height, as the plan has it.
-      tall: size(12),
+      // The footprint's height, as the plan has it. Left out, the roof's own.
+      tall: size(12).optional(),
       drop: num(0.1, 1.6).default(0.42),
       cloth: hex,
       hem: hex.optional(),
@@ -1008,6 +1012,8 @@ export const fairStall = defineBuilder(
       rear: hex.default("#6b4a30"),
       goods: z.enum(GOODS).default("produce"),
       fine: z.boolean().default(false),
+      // One of a long row, never stood beside.
+      coarse: z.boolean().default(false),
       sag: num(0, 1).default(0.24),
       // How far the front falls forward for each metre it drops.
       slant: num(0, 1.5).default(0.28),
@@ -1015,10 +1021,10 @@ export const fairStall = defineBuilder(
     })
     .strict(),
   (ctx, p) => {
-    const y = new Yard(ctx)
+    const y = new Yard(ctx, p.coarse)
     const r = ctx.rand
     const { w, d } = p
-    ctx.footprint(0, 0, w / 2 + 0.6, d / 2 + 0.9, 0, undefined, p.tall)
+    ctx.footprint(0, 0, w / 2 + 0.6, d / 2 + 0.9, 0, undefined, p.tall ?? p.front + p.rise)
     const [zf, zb] = [d / 2 + 0.3, -d / 2 - 0.05]
     const rear = p.front + p.rise
     const log = y.of("fairLog")
@@ -1059,10 +1065,10 @@ export const fairStall = defineBuilder(
     }
 
     const colour = dye(p.cloth)
-    awningCloth(y, { w: w + 0.3, front: p.front + 0.02, back: rear + 0.08, zf: zf + 0.13, zb: zb - 0.1, sag: p.sag, drop: p.drop, slant: p.slant, colour, hem: p.hem ? dye(p.hem) : mul(colour, 0.86), seed, nu: p.fine ? 170 : 72, nv: p.fine ? 34 : 20, ridge, top: p.top ? dye(p.top) : undefined, patch: jewels })
+    awningCloth(y, { w: w + 0.3, front: p.front + 0.02, back: rear + 0.08, zf: zf + 0.13, zb: zb - 0.1, sag: p.sag, drop: p.drop, slant: p.slant, colour, hem: p.hem ? dye(p.hem) : mul(colour, 0.86), seed, nu: p.fine ? 170 : p.coarse ? 40 : 72, nv: p.fine ? 34 : p.coarse ? 10 : 20, ridge, top: p.top ? dye(p.top) : undefined, patch: jewels })
     const back = dye(p.rear)
     const cloths = y.of("fairCurtain")
-    hanging(cloths, [-w / 2 + 0.02, rear - 0.14, zb + 0.1], [w / 2 - 0.02, rear - 0.14, zb + 0.1], rear - 0.2, back, seed, 0.06, Math.round(w * (p.fine ? 26 : 12)), p.fine ? 13 : 6)
+    hanging(cloths, [-w / 2 + 0.02, rear - 0.14, zb + 0.1], [w / 2 - 0.02, rear - 0.14, zb + 0.1], rear - 0.2, back, seed, 0.06, Math.round(w * (p.fine ? 26 : p.coarse ? 8 : 12)), p.fine ? 13 : p.coarse ? 4 : 6)
     // A pale post stands in the light before the jeweller's curtain.
     if (p.goods === "jewels") pole(log, [w * 0.16, 0, zb + 0.36], [w * 0.16, rear - 0.1, zb + 0.36], 0.085, 0.075, dye("#c59c6e"), r, { sides: 10 })
     for (const e of [-1, 1]) {

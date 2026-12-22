@@ -45,7 +45,7 @@ Green stores roughness. Check the red channel before using it as ambient occlusi
 | `market-jacquard.jpg` | `polyhaven:quatrefoil_jacquard_fabric` (web) | CC0-1.0 | "Quatrefoil Jacquard Fabric" by colormass and Rico Cilliers (Poly Haven, https://polyhaven.com/a/quatrefoil_jacquard_fabric), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: 1K JPEG maps selected, credit added to each file. |
 | `rust-coarse.jpg`, `rust-coarse-normal.jpg`, `rust-coarse-arm.jpg` | `polyhaven:rust_coarse_01` (web) | CC0-1.0 | "Rust Coarse 01" by Dimitrios Savva and Rico Cilliers (Poly Haven, https://polyhaven.com/a/rust_coarse_01), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: 1K JPEG maps selected, credit added to each file. |
 
-## Opus 5.6's Harvest Square
+## Opus 5.6's Harvest Square and Gates of Kordavos
 
 Every `fair-*.webp` is made by `scripts/stage-textures-fair.mjs`. The photographs are from Poly Haven, all CC0 1.0. A `-relief` file holds the normal's x and y in red and green and the height in blue.
 
@@ -60,6 +60,9 @@ Every `fair-*.webp` is made by `scripts/stage-textures-fair.mjs`. The photograph
 | `fair-tiles.webp`, `-relief` | [`roof_09`](https://polyhaven.com/a/roof_09) | Rob Tuytel |
 | `fair-oak.webp`, `-relief` | [`rough_wood`](https://polyhaven.com/a/rough_wood) | Rob Tuytel |
 | `fair-stone.webp`, `-relief` | [`medieval_blocks_03`](https://polyhaven.com/a/medieval_blocks_03) | Rob Tuytel |
+| `fair-castle.webp`, `-relief` | [`large_sandstone_blocks_01`](https://polyhaven.com/a/large_sandstone_blocks_01), the South Gate's walls | Rob Tuytel |
+| `fair-earth.webp`, `-relief` | [`dirt_floor`](https://polyhaven.com/a/dirt_floor), the trodden ground outside the gate | eye-candy.xyz |
+| `fair-grass.webp` | [`leafy_grass`](https://polyhaven.com/a/leafy_grass), the meadow past it | Charlotte Baglioni |
 | `fair-sky.webp` | Clouds lifted from [`kloofendal_38d_partly_cloudy_puresky`](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky), [`kloofendal_48d_partly_cloudy_puresky`](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) and [`kloppenheim_06_puresky`](https://polyhaven.com/a/kloppenheim_06_puresky), set on a drawn blue sky. North over south, 2048 by 2048 | Greg Zaal and Jarod Guest |
 | `fair-valance.webp`, `fair-curtain.webp` | Hanging cloth settled by the script. `fair-folds.ts` in `packages/stage/src/builders` holds the same folds for the shapes. | D20 Adventures |
 | `fair-canvas.webp`, `fair-crumple.webp`, `fair-wall.webp`, `fair-straw.webp`, `fair-banners.webp` | Drawn by the script | D20 Adventures |

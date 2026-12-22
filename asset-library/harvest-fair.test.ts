@@ -8,6 +8,8 @@ import { LOOKS } from "./looks"
 import { playedSet } from "./play"
 
 const SQUARE = "realm-of-myr/kordavos-harvest-square"
+const CONFLICT = `${SQUARE}-conflict`
+const GATES = "realm-of-myr/kordavos-south-gate"
 
 test("Opus 5.6's Harvest Square stands beside Original and changes neither the played look nor its neighbours", async () => {
   assert.deepEqual(alternativesFor(SQUARE).map((c) => c.id), ["original", "opus-5.6"])
@@ -15,8 +17,11 @@ test("Opus 5.6's Harvest Square stands beside Original and changes neither the p
   assert.equal(libraryLook(SQUARE), "current")
   assert.equal(libraryLook(SQUARE, "opus-5.6"), "opus-5.6")
   assert.equal(libraryLook(SQUARE, "original"), "original")
-  // The conflict shares the square's code and the South Gate joins it. Neither knows this build.
-  for (const near of [`${SQUARE}-conflict`, "realm-of-myr/kordavos-south-gate"]) assert.ok(!alternativesFor(near).some((c) => c.id === "opus-5.6"))
+  // The clan conflict stands in the same square and the Gates on the other side of its doors, so each has this build too.
+  for (const near of [CONFLICT, GATES]) {
+    assert.ok(alternativesFor(near).some((c) => c.id === "opus-5.6"), near)
+    assert.equal(libraryLook(near), "current")
+  }
   for (const look of Object.values(LOOKS)) assert.equal(look.harvestFair, undefined)
 })
 
@@ -54,4 +59,22 @@ test("Opus 5.6's Harvest Square keeps the set's marks and cameras, and the playe
   assert.deepEqual(is.filter((f) => ![...was, ...own].some((g) => solid(f, g))), [])
   for (const spec of Object.values(after.materials)) for (const file of [("map" in spec && spec.map) || "", ("normal" in spec && spec.normal) || ""]) if (file) assert.ok(existsSync(`public${file}`), file)
   for (const file of Object.values(FAIR_FILES)) assert.ok(existsSync(`public${file}`), file)
+})
+
+test("Opus 5.6's Gates and clan conflict keep the played marks, cameras, crowd and every solid people walk round", async () => {
+  const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
+  const { createStubLibrary } = await import("@d20/stage/materials/library")
+  for (const key of [GATES, CONFLICT]) {
+    const { look } = await alternativesFor(key).find((c) => c.id === "opus-5.6")!.load()
+    const [played, after] = [parseSet(await playedSet(await SETS[key](), LOOKS[key])), parseSet(await playedSet(await SETS[key](), look))]
+    for (const part of ["camera", "marks", "shots", "crowd"] as const) assert.deepEqual(after[part], played[part], `${key} ${part}`)
+    // Behind the Gates' doors stands this build's own square, which nobody there can reach.
+    const solids = (set: typeof after) => (buildSetGeometry(set, createStubLibrary(set.materials)).footprints as unknown as Record<string, number>[]).filter((f) => key !== GATES || f.z > -7)
+    const [was, is] = [solids(played), solids(after)]
+    const near = (a: Record<string, number>, b: Record<string, number>) => ["x", "z", "hw", "hd", "r"].every((k) => a[k] === undefined || Math.abs(a[k] - b[k]) < 0.03)
+    assert.equal(is.length, was.length, key)
+    assert.deepEqual(was.filter((f) => !is.some((g) => near(f, g))), [], key)
+    // The rolling doors and their gap, by the rulings in plans/kordavos-gate-to-square.md.
+    assert.match(JSON.stringify(after.objects), /"type":"gatehouse"[^}]*"slide":4/, key)
+  }
 })

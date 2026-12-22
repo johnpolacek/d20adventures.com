@@ -245,6 +245,10 @@ const jobs = {
     await writeFile("packages/stage/src/builders/fair-folds.ts", `// Cloth settled by scripts/stage-textures-fair.mjs folds: how far each point of a hanging sheet lies from flat, as signed bytes\n// of 0.3 m, x then y then z, from the rail down. Written by the script.\n${lines.join("\n")}\n`)
   },
   plaster: () => relief("white_rough_plaster", 1024, "plaster-relief", () => {}),
+  // The South Gate's masonry, four courses to the tile, and the ground outside it.
+  castle: () => relief("large_sandstone_blocks_01", 2048, "castle-relief", () => {}),
+  earth: () => relief("dirt_floor", 1024, "earth-relief", () => {}),
+  grass: () => sharp(file("leafy_grass-diff.jpg")).resize(1024, 1024).webp({ quality: 84 }).toFile(`${OUT}/fair-grass.webp`),
   brick: () => relief("medieval_red_brick", 1024, "brick-relief", () => {}),
   oak: () => relief("rough_wood", 1024, "oak-relief", () => {}),
   tiles: () => relief("roof_09", 1024, "tiles-relief", () => {}),
