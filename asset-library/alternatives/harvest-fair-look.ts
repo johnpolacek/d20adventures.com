@@ -59,7 +59,7 @@ export const FAIR_MATERIALS: Record<string, MaterialSpec> = {
   chest: boards("#8a6446", [0.11, 0.9], 23.4),
   wagonWood: boards("#cfab80", [0.22, 2.4], 9.3),
   ...Object.fromEntries(Object.entries({ tentRed: "#8c3f2a", tentRust: "#a05a38", tentWine: "#6b2f33", tentTeal: "#4b5626", tentOchre: "#b08a46", tentOrange: "#a05a38", tentGreen: "#4b5626", tentCream: "#c4a67c", clothDrab: "#8a765a", wagonCanvas: "#d8cbb0" })
-    .map(([name, color]) => [name, { type: "cloth", color, canvas: true, ...(name === "wagonCanvas" ? { canvas: false, amp: 0.03 } : { tatters: [4, 0.1], amp: name === "clothDrab" ? 0.12 : 0.2 }) }])) as Record<string, MaterialSpec>,
+    .map(([name, color]) => [name, { type: "cloth", color, ...(name === "wagonCanvas" ? { canvas: false, amp: 0.03 } : { canvas: true, tatters: [4, 0.1], amp: name === "clothDrab" ? 0.12 : 0.2 }) }])) as Record<string, MaterialSpec>,
   roofFar: { type: "masonry", a: "#6e5239", b: "#7d5f41", c: "#5f5640", block: [0.6, 0.4], relief: 0.02, grime: 0.4 },
   fairPlaster: image("limewash", { roughness: 0.93 }),
   fairTimber: image("oak", { relief: 1.6, roughness: 0.84, tint: "#342d28" }),

@@ -6,6 +6,8 @@ import { moveSegmentSchema, type MoveSegment } from "../sheet/traversal-types"
 
 // How someone moves: a sprint is an all-out run, a hurry a run.
 export const PACES = ["walk", "hurry", "sprint", "sneak"] as const
+/** How a character got better: bound wounds, a stabilized or waking hero, or a rest. */
+export const RECOVERY_KINDS = ["rescue", "stable", "wake", "short", "long"] as const
 export const EFFECT_KINDS = ["arrow", "bolt", "beam", "burst", "aura", "sparkles", "slash", "impact", "mist", "sense", "inspect"] as const
 export const ELEMENTS = ["fire", "frost", "lightning", "radiant", "nature", "shadow", "arcane"] as const
 export const OBJECT_KINDS = ["scroll", "scrollcase", "letter", "map", "pouch", "coin", "key", "relic", "lantern", "torch", "blade", "bow", "potion", "book", "gem", "pack", "holy-symbol", "thieves-tools", "rope", "lute", "flute", "orb", "wand"] as const
@@ -62,7 +64,7 @@ export interface StoryObject {
 export type NarrationBeat = { kind: "narration"; by: StoryBy; text: string; place?: string; sound?: StorySound }
 // Written only by the rules. A rescuer can be named by the intro, never by parsing the narration.
 const recoverySchema = z.object({
-  kind: z.enum(["rescue", "stable", "wake", "short", "long"]),
+  kind: z.enum(RECOVERY_KINDS),
   target: z.string(),
   from: z.number(),
   to: z.number(),

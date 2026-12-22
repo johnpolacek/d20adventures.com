@@ -7,7 +7,7 @@ import {
   TRAVERSAL_SIZES,
   TRAVERSAL_STATES,
 } from "../packages/gm-core/src/sheet/traversal-types"
-import { EFFECT_KINDS, ELEMENTS, GESTURES, OBJECT_KINDS, PACES, POSTURES, READIES, ROAD_ACTIONS, SOUNDS } from "../packages/gm-core/src/story/beats"
+import { EFFECT_KINDS, ELEMENTS, GESTURES, OBJECT_KINDS, PACES, POSTURES, READIES, RECOVERY_KINDS, ROAD_ACTIONS, SOUNDS } from "../packages/gm-core/src/story/beats"
 
 const oneOf = <T extends string>(values: readonly [T, ...T[]]) => v.union(...values.map((value) => v.literal(value)))
 
@@ -32,7 +32,7 @@ const harm = v.array(
   })
 )
 const recovery = v.optional(v.object({
-  kind: oneOf(["rescue", "wake", "stable", "short", "long"]),
+  kind: oneOf(RECOVERY_KINDS),
   target: v.string(),
   from: v.number(),
   to: v.number(),
