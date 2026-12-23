@@ -1,14 +1,27 @@
+import type { User } from "@clerk/nextjs/server"
+import { clerkClient } from "@clerk/nextjs/server"
 import type { Metadata } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { clerkClient } from "@clerk/nextjs/server"
 import { getAllAdventuresAdmin } from "@/app/_actions/admin/get-all-adventures"
-import { listQueue } from "@/lib/content-queue/store"
-import { listFeedback } from "@/lib/feedback/store"
 import { AdminConfigMessage } from "@/components/admin/admin-config-message"
-import { LedgerHead } from "@/components/layout/ledger-page"
-import { requireAdmin } from "@/lib/auth-utils"
 import { AiBudget } from "@/components/admin/ai-budget"
+import { LedgerHead } from "@/components/layout/ledger-page"
+import { api } from "@/convex/_generated/api"
+import { formatSlugTitle } from "@/lib/admin/adventure-summary"
+import {
+  type AdminAdventureRow,
+  type AdminHostJobRollup,
+  applyGamesFilters,
+  buildAdventureFacets,
+  enrichAdminGames,
+  filterByView,
+  filterOutAdminGames,
+} from "@/lib/admin/hosted-games"
+import { getAdminUserIds, requireAdmin } from "@/lib/auth-utils"
+import { listQueue } from "@/lib/content-queue/store"
+import { convex } from "@/lib/convex/server"
+import { listFeedback } from "@/lib/feedback/store"
 import { budgetToday } from "@/lib/gm-server/budget"
 import { cn } from "@d20/ui/utils"
 
@@ -20,21 +33,23 @@ export const metadata: Metadata = {
 
 const DAY = 86_400_000
 
-const ago = (ms: number) => {
-  const minutes = Math.round((Date.now() - ms) / 60000)
-  if (minutes < 60) return `${Math.max(minutes, 1)}m`
+const ago = (ms: number, now: number) => {
+  const minutes = Math.round((now - ms) / 60000)
+  if (minutes < 1) return "just now"
+  if (minutes < 60) return `${minutes}m`
   const hours = Math.round(minutes / 60)
   if (hours < 48) return `${hours}h`
   return `${Math.round(hours / 24)}d`
 }
 
-// An adventure's name from its id, as the-road-to-kordavos reads The Road to Kordavos.
-const SMALL = new Set(["a", "an", "and", "of", "the", "to", "in", "on"])
-const titleOf = (planId: string) =>
-  planId
-    .split("-")
-    .map((word, i) => (i > 0 && SMALL.has(word) ? word : word[0].toUpperCase() + word.slice(1)))
-    .join(" ")
+const nameOf = (user: User | undefined, fallbackId: string) =>
+  user
+    ? [user.firstName, user.lastName].filter(Boolean).join(" ") ||
+      user.username ||
+      user.primaryEmailAddress?.emailAddress ||
+      user.emailAddresses[0]?.emailAddress ||
+      user.id
+    : fallbackId
 
 const safe = <T,>(work: () => Promise<T>) =>
   work().catch((error) => {
@@ -48,7 +63,15 @@ async function userStats() {
   return { count, week: newest.data.filter((u) => u.createdAt > Date.now() - 7 * DAY).length }
 }
 
-type Tone = "accent" | "good" | "warn" | "plain"
+async function fetchUsersById(userIds: string[]): Promise<Map<string, User>> {
+  const unique = Array.from(new Set(userIds.filter(Boolean)))
+  if (unique.length === 0) return new Map()
+  const client = await clerkClient()
+  const { data } = await client.users.getUserList({ userId: unique.slice(0, 100), limit: 100 }).catch(() => ({ data: [] as User[] }))
+  return new Map(data.map((u) => [u.id, u]))
+}
+
+type Tone = "accent" | "good" | "warn" | "bad" | "plain"
 function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
   return <span className={cn("up-pill", tone !== "plain" && `is-${tone}`)}>{children}</span>
 }
@@ -83,7 +106,7 @@ const statusTone = { active: "accent", completed: "good", waitingForPlayers: "pl
 const statusLabel = { active: "Active", completed: "Completed", waitingForPlayers: "Waiting" } as const
 
 export default async function AdminPage() {
-  const { isAdmin, requiresSetup } = await requireAdmin()
+  const { isAdmin, requiresSetup, userId: adminUserId } = await requireAdmin()
 
   if (requiresSetup) {
     return (
@@ -103,16 +126,36 @@ export default async function AdminPage() {
   }
 
   const local = process.env.NODE_ENV === "development"
-  const [budget, games, feedback, users] = await Promise.all([
+  const [budget, rawGames, hostSummary, feedback, users] = await Promise.all([
     budgetToday().catch(() => null),
     safe(getAllAdventuresAdmin),
+    safe(() => convex.query(api.hosting.adminHostSummary, {})),
     safe(() => listFeedback()),
     safe(userStats),
   ])
 
   const now = Date.now()
-  const thisWeek = games?.filter((game) => game.startedAt > now - 7 * DAY).length ?? 0
-  const lastWeek = games?.filter((game) => game.startedAt > now - 14 * DAY && game.startedAt <= now - 7 * DAY).length ?? 0
+  const hiddenUserIds = getAdminUserIds()
+  if (adminUserId) hiddenUserIds.add(adminUserId)
+
+  const presenceMap = new Map((hostSummary?.presence ?? []).map((row) => [row.adventureId, row.seenAt]))
+  const jobsMap = new Map<string, AdminHostJobRollup>((hostSummary?.jobs ?? []).map((row) => [row.adventureId, row]))
+  const games = rawGames ? filterOutAdminGames(rawGames as AdminAdventureRow[], hiddenUserIds) : null
+  const enriched = games ? enrichAdminGames(games, { presenceMap, jobsMap, now }) : null
+
+  const hostedPlayed = enriched ? applyGamesFilters(enriched, { view: "hosted-played" }) : null
+  const hostedAll = enriched ? applyGamesFilters(enriched, { view: "hosted-all" }) : null
+  const demoGames = enriched ? filterByView(enriched, "demo") : null
+  const hostedShown = hostedPlayed && hostedPlayed.length > 0 ? hostedPlayed.slice(0, 8) : (hostedAll?.slice(0, 8) ?? null)
+  const hostedFacets = hostedPlayed ? buildAdventureFacets(hostedPlayed) : []
+  const hostedOnline = hostedAll?.filter((g) => g.isOnline).length ?? 0
+  const hostedThisWeek = hostedPlayed?.filter((g) => g.lastActivityAt > now - 7 * DAY).length ?? 0
+  const demoThisWeek = demoGames?.filter((g) => g.adventure.startedAt > now - 7 * DAY).length ?? 0
+
+  const hostUserMap = hostedShown?.length
+    ? await fetchUsersById(hostedShown.map((g) => g.adventure.host?.userId ?? g.adventure.ownerId))
+    : new Map<string, User>()
+
   const notes = [...(feedback ?? [])].sort((a, b) => b.createdAt - a.createdAt)
   const rated = notes.filter((row) => row.rating !== undefined)
   const average = rated.length ? (rated.reduce((sum, row) => sum + (row.rating ?? 0), 0) / rated.length).toFixed(1) : "–"
@@ -139,9 +182,20 @@ export default async function AdminPage() {
       <div className="up-stats">
         <Stat
           href="/admin/adventures"
-          label="Games This Week"
-          value={games ? thisWeek : "–"}
-          sub={games && (thisWeek >= lastWeek ? <><span className="up-good">+{thisWeek - lastWeek}</span> vs last week</> : <><span className="up-bad">{thisWeek - lastWeek}</span> vs last week</>)}
+          label="Hosted Played"
+          value={hostedPlayed ? hostedPlayed.length : "–"}
+          sub={
+            hostedPlayed && (
+              <>
+                {hostedOnline > 0 ? (
+                  <span className="up-good">{hostedOnline} online now</span>
+                ) : (
+                  <span className="up-good">{hostedThisWeek} active this week</span>
+                )}
+                {demoGames ? ` · ${demoThisWeek} demo/wk` : ""}
+              </>
+            )
+          }
         />
         <Stat href="/admin/users" label="Players" value={users?.count ?? "–"} sub={users && <><span className="up-good">+{users.week}</span> this week</>} />
         <Stat href="/admin/feedback" label="Avg Rating" value={feedback ? average : "–"} sub={feedback && `from ${rated.length} ratings`} />
@@ -187,7 +241,7 @@ export default async function AdminPage() {
                     <div className="!block">
                       <p className="up-small">
                         {note.rating !== undefined && <span className="mr-1.5 tracking-wider" style={{ color: "var(--up-warn)" }}>{"★".repeat(note.rating) + "☆".repeat(Math.max(0, 5 - note.rating))}</span>}
-                        {note.context.plan ? titleOf(note.context.plan) : note.kind === "ending" ? "Ending" : "General"} · {ago(note.createdAt)}
+                        {note.context.plan ? formatSlugTitle(note.context.plan) : note.kind === "ending" ? "Ending" : "General"} · {ago(note.createdAt, now)}
                       </p>
                       <p className="mt-1 line-clamp-2">{note.message}</p>
                     </div>
@@ -202,51 +256,98 @@ export default async function AdminPage() {
           </Panel>
         </div>
 
-        <Panel title="Recent Games" href="/admin/adventures" className={local ? "lg:order-3 lg:col-span-2" : "lg:order-1"}>
-          {!games ? (
+        <Panel title="Hosted Games" href="/admin/adventures" action="All Games" className={local ? "lg:order-3 lg:col-span-2" : "lg:order-1"}>
+          {!hostedShown ? (
             <Unavailable />
-          ) : games.length === 0 ? (
-            <Empty>No games yet</Empty>
+          ) : hostedShown.length === 0 ? (
+            <div className="up-panel-body">
+              <Empty>No hosted games from other players yet.</Empty>
+              {demoGames && demoGames.length > 0 && (
+                <p className="up-small mt-2 text-center">
+                  {demoGames.length} browser demo {demoGames.length === 1 ? "game" : "games"} ({demoThisWeek} this week) ·{" "}
+                  <Link href="/admin/adventures?view=demo" className="up-link">
+                    View Browser Demo
+                  </Link>
+                </p>
+              )}
+            </div>
           ) : (
-            <div className="up-table">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Adventure</th>
-                    <th>Players</th>
-                    <th>Status</th>
-                    <th align="right">Started</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...games]
-                    .sort((a, b) => b.startedAt - a.startedAt)
-                    .slice(0, 6)
-                    .map((game) => {
-                      const ai = (game.players ?? []).filter((p) => p.controlledBy === "ai").length
-                      const people = (game.players ?? []).length - ai
-                      const status = game.status ?? "active"
+            <>
+              {hostedFacets.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 border-b px-5 py-2.5" style={{ borderColor: "var(--up-line)" }}>
+                  <span className="up-label !mb-0 mr-1">Played by Adventure</span>
+                  {hostedFacets.map((facet) => (
+                    <Link key={facet.planId} href={`/admin/adventures?plan=${encodeURIComponent(facet.planId)}`} className="up-btn is-xs">
+                      {facet.title}
+                      <span className="ml-1 font-mono text-[11px] opacity-75">{facet.played}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+              <div className="up-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Adventure &amp; Scene</th>
+                      <th>Host</th>
+                      <th>Party</th>
+                      <th>Progress</th>
+                      <th align="right">Last Played</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {hostedShown.map((item) => {
+                      const { adventure, isOnline, lastActivityAt, humanPlayers, aiCompanions, jobInfo } = item
+                      const status = adventure.status ?? "active"
+                      const hostId = adventure.host?.userId ?? adventure.ownerId
+                      const hostUser = hostUserMap.get(hostId)
                       return (
-                        <tr key={game._id}>
+                        <tr key={adventure._id}>
                           <td>
-                            <Link className="up-link" href={`/admin/adventures/${game._id}`}>
-                              {titleOf(game.planId)}
-                            </Link>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Link className="up-link font-medium" href={`/admin/adventures/${adventure._id}`}>
+                                {formatSlugTitle(adventure.planId)}
+                              </Link>
+                              {isOnline && <Pill tone="good">Online</Pill>}
+                              {jobInfo && jobInfo.failed > 0 && (
+                                <Pill tone="bad">
+                                  {jobInfo.failed} {jobInfo.failed === 1 ? "error" : "errors"}
+                                </Pill>
+                              )}
+                            </div>
+                            {adventure.currentScene && <div className="up-small !text-xs">{adventure.currentScene}</div>}
                           </td>
-                          <td>
-                            {people}
-                            {ai > 0 && <span className="up-small"> + {ai} AI</span>}
+                          <td className="whitespace-nowrap text-xs">{nameOf(hostUser, hostId)}</td>
+                          <td className="whitespace-nowrap">
+                            {humanPlayers}
+                            {aiCompanions > 0 && <span className="up-small"> + {aiCompanions} AI</span>}
                           </td>
-                          <td>
-                            <Pill tone={statusTone[status]}>{statusLabel[status]}</Pill>
+                          <td className="whitespace-nowrap">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono text-xs">{adventure.rounds > 0 ? `R${adventure.rounds}` : "Lobby"}</span>
+                              <Pill tone={statusTone[status]}>{statusLabel[status]}</Pill>
+                            </div>
                           </td>
-                          <td align="right">{ago(game.startedAt)}</td>
+                          <td align="right" className="whitespace-nowrap">
+                            {ago(lastActivityAt, now)}
+                          </td>
                         </tr>
                       )
                     })}
-                </tbody>
-              </table>
-            </div>
+                  </tbody>
+                </table>
+              </div>
+              {demoGames && demoGames.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-2.5 text-xs" style={{ borderColor: "var(--up-line)" }}>
+                  <span className="up-small">
+                    Browser demo: {demoGames.length} {demoGames.length === 1 ? "game" : "games"} · {demoThisWeek} started this week
+                  </span>
+                  <Link href="/admin/adventures?view=demo" className="up-link font-medium">
+                    View Browser Demo →
+                  </Link>
+                </div>
+              )}
+            </>
           )}
         </Panel>
       </div>

@@ -1,5 +1,6 @@
 import type { User } from "@clerk/nextjs/server"
 import { clerkClient } from "@clerk/nextjs/server"
+import { hostSeenOnline } from "@d20/gm-core/host/table"
 import { ArrowLeft, ExternalLink } from "@d20/ui/pen-icons"
 import type { Metadata } from "next"
 import Link from "next/link"
@@ -37,6 +38,28 @@ const formatTimeShort = (ms: number) =>
     minute: "2-digit",
     timeZone: "America/Chicago",
   })
+
+const agoShort = (ms: number, now: number) => {
+  const minutes = Math.round((now - ms) / 60_000)
+  if (minutes < 1) return "just now"
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.round(minutes / 60)
+  if (hours < 48) return `${hours}h ago`
+  return `${Math.round(hours / 24)}d ago`
+}
+
+const formatJobDuration = (ms: number | null) => {
+  if (ms === null || ms < 0) return "—"
+  if (ms < 1000) return `${ms}ms`
+  return `${(ms / 1000).toFixed(1)}s`
+}
+
+const jobStatusTone = {
+  done: "is-good",
+  failed: "is-bad",
+  running: "is-accent",
+  queued: "is-warn",
+} as const
 
 const statusTone = {
   active: "is-accent",
@@ -84,14 +107,19 @@ export default async function AdminAdventureSummaryPage(props: { params: Promise
   const adventure = (await convex.query(api.adventure.getAdventureById, { adventureId: id }).catch(() => null)) as Doc<"adventures"> | null
   if (!adventure) return notFound()
 
-  const [turns, chat] = await Promise.all([
+  const [turns, chat, hostDetail] = await Promise.all([
     convex.query(api.adventure.getTurnsByAdventure, { adventureId: id }).catch(() => [] as Doc<"turns">[]),
     convex.query(api.chat.getRecent, { adventureId: id, limit: 100 }).catch(() => [] as Doc<"chat_messages">[]),
+    adventure.host
+      ? convex.query(api.hosting.adminHostDetail, { adventureId: id }).catch(() => null)
+      : Promise.resolve(null),
   ])
 
   const userIds = Array.from(
     new Set([
       adventure.ownerId,
+      ...(adventure.host ? [adventure.host.userId] : []),
+      ...(adventure.host?.requests ?? []).map((r) => r.userId),
       ...(adventure.playerIds ?? []),
       ...(adventure.players ?? []).map((p) => p.userId),
       ...turns.flatMap((t) => t.characters.map((c) => c.userId).filter((u): u is string => Boolean(u))),
@@ -105,11 +133,25 @@ export default async function AdminAdventureSummaryPage(props: { params: Promise
     : []
   const userMap = new Map(users.map((user) => [user.id, user]))
 
+  const now = Date.now()
   const summary = buildAdminAdventureSummary(adventure, turns)
   const status = adventure.status ?? "active"
   const owner = userMap.get(adventure.ownerId)
   const ownerName = nameOf(owner, adventure.ownerId)
   const ownerEmail = owner?.primaryEmailAddress?.emailAddress ?? owner?.emailAddresses[0]?.emailAddress
+  const hostUser = adventure.host ? userMap.get(adventure.host.userId) : undefined
+  const hostName = adventure.host ? nameOf(hostUser, adventure.host.userId) : null
+  const hostEmail = hostUser?.primaryEmailAddress?.emailAddress ?? hostUser?.emailAddresses[0]?.emailAddress
+  const hostSeenAt = hostDetail?.seenAt ?? adventure.host?.seenAt ?? null
+  const hostOnline = adventure.host ? hostSeenOnline(hostSeenAt ?? undefined, now) : false
+  const hostJobs = hostDetail?.jobs ?? []
+  const failedJobs = hostJobs.filter((j) => j.status === "failed")
+  const activeJobs = hostJobs.filter((j) => j.status === "running" || j.status === "queued")
+  const timedJobs = hostJobs.filter((j) => typeof j.startedAt === "number" && typeof j.finishedAt === "number" && j.finishedAt >= j.startedAt)
+  const avgJobMs = timedJobs.length
+    ? Math.round(timedJobs.reduce((sum, j) => sum + ((j.finishedAt ?? 0) - (j.startedAt ?? 0)), 0) / timedJobs.length)
+    : null
+  const hostAttentionJobs = hostJobs.filter((j) => j.status === "failed" || j.status === "running" || j.status === "queued")
   const stageHref = `/settings/${adventure.settingId}/${adventure.planId}/${adventure._id}`
   const passRate = summary.stats.rolls > 0 ? Math.round((summary.stats.rollsPassed / summary.stats.rolls) * 100) : null
   const hasWorldDetails =
@@ -136,6 +178,12 @@ export default async function AdminAdventureSummaryPage(props: { params: Promise
             <span className={`up-pill ${statusTone[status]}`}>{statusLabel[status]}</span>
             {(adventure.runType ?? "campaign") === "practice" && <span className="up-pill is-warn">Practice</span>}
             {adventure.host && <span className="up-pill">Hosted</span>}
+            {hostOnline && <span className="up-pill is-good">Host Online</span>}
+            {failedJobs.length > 0 && (
+              <span className="up-pill is-bad">
+                {failedJobs.length} GM {failedJobs.length === 1 ? "error" : "errors"}
+              </span>
+            )}
             {adventure.difficulty && adventure.difficulty !== "balanced" && (
               <span className="up-pill">{formatSlugTitle(adventure.difficulty)}</span>
             )}
@@ -182,6 +230,172 @@ export default async function AdminAdventureSummaryPage(props: { params: Promise
           <p className="up-stat-sub truncate">{summary.stats.pendingNote ?? summary.stats.currentScene ?? formatSlugTitle(adventure.planId)}</p>
         </div>
       </div>
+
+      {adventure.host && (
+        <section className="up-panel mb-4">
+          <div className="up-panel-head">
+            <h2>Host &amp; Table</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              {hostOnline ? (
+                <span className="up-pill is-good">Host Online</span>
+              ) : hostSeenAt ? (
+                <span className="up-small" title={formatTimestamp(hostSeenAt)}>
+                  Last seen {agoShort(hostSeenAt, now)}
+                </span>
+              ) : (
+                <span className="up-small">No heartbeat recorded</span>
+              )}
+              {hostDetail?.device?.revokedAt && <span className="up-pill is-bad">Device Revoked</span>}
+            </div>
+          </div>
+          <div className="up-panel-body space-y-4">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+              <div className="inline-flex items-center gap-1.5">
+                <span className="up-small">Host:</span>
+                <strong style={{ color: "var(--up-strong)" }}>{hostName}</strong>
+                {hostEmail && (
+                  <span className="up-small inline-flex items-center gap-1 !text-xs">
+                    <span>({hostEmail})</span>
+                    <CopyEmailButton email={hostEmail} />
+                  </span>
+                )}
+              </div>
+              <div>
+                <span className="up-small">Device: </span>
+                <span className="font-mono text-xs">{hostDetail?.device?.name ?? "Desktop app"}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="up-tag">{adventure.spotlight === "order" ? "Turn Order" : "Open Spotlight"}</span>
+                <span className="up-tag">{adventure.host.voice ? `Voice: ${adventure.host.voice}` : "Voice Off"}</span>
+                {adventure.host.portraitPolicy && <span className="up-tag">Portraits: {formatSlugTitle(adventure.host.portraitPolicy)}</span>}
+                {adventure.host.figurePolicy && <span className="up-tag">3D Figures: {formatSlugTitle(adventure.host.figurePolicy)}</span>}
+                {(adventure.host.open ?? 0) > 0 && <span className="up-tag">{adventure.host.open} open seats</span>}
+              </div>
+            </div>
+
+            {(hostDetail?.previousAdventure || hostDetail?.nextAdventure) && (
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <span className="up-label !mb-0">Campaign Chain</span>
+                {hostDetail.previousAdventure && (
+                  <Link href={`/admin/adventures/${hostDetail.previousAdventure._id}`} className="up-link">
+                    ← Continued from {hostDetail.previousAdventure.title || formatSlugTitle(hostDetail.previousAdventure.planId)}
+                  </Link>
+                )}
+                {hostDetail.nextAdventure && (
+                  <Link href={`/admin/adventures/${hostDetail.nextAdventure._id}`} className="up-link">
+                    Continued into {hostDetail.nextAdventure.title || formatSlugTitle(hostDetail.nextAdventure.planId)} →
+                  </Link>
+                )}
+              </div>
+            )}
+
+            {(adventure.host.requests ?? []).length > 0 && (
+              <div>
+                <p className="up-label !mb-2">Join Requests</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(adventure.host.requests ?? []).map((req, idx) => (
+                    <span
+                      key={`${req.userId}-${idx}`}
+                      className={`up-tag ${req.status === "pending" ? "is-warn" : "is-bad"}`}
+                      title={req.note ?? req.hook}
+                    >
+                      {req.player} ({req.name}) · {req.status}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {hostJobs.length > 0 && (
+              <div className="space-y-2 border-t pt-3" style={{ borderColor: "var(--up-line)" }}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="up-label !mb-0">Host GM Jobs (last {hostJobs.length})</p>
+                  <span className="up-small font-mono !text-xs">
+                    {failedJobs.length} failed · {activeJobs.length} active
+                    {avgJobMs !== null ? ` · avg ${formatJobDuration(avgJobMs)}` : ""}
+                  </span>
+                </div>
+
+                {hostAttentionJobs.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {hostAttentionJobs.slice(0, 5).map((job) => (
+                      <li key={job._id} className="up-well px-3 py-2 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5">
+                            <span className={`up-tag ${jobStatusTone[job.status]}`}>{job.status}</span>
+                            <strong style={{ color: "var(--up-strong)" }}>{job.kind}</strong>
+                            {job.figureMode && <span className="up-small">({job.figureMode})</span>}
+                            {job.progress && <span className="up-small">· {job.progress}</span>}
+                          </span>
+                          <span className="up-small font-mono !text-[11px]" title={formatTimestamp(job.createdAt)}>
+                            {agoShort(job.finishedAt ?? job.createdAt, now)}
+                          </span>
+                        </div>
+                        {job.error && (
+                          <p className="mt-1 font-mono text-[11px]" style={{ color: "var(--up-bad)" }}>
+                            {job.error}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <details className="text-xs">
+                  <summary className="up-link cursor-pointer select-none">View all {hostJobs.length} recent GM jobs</summary>
+                  <div className="up-table mt-2">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Kind</th>
+                          <th>Status</th>
+                          <th>Duration</th>
+                          <th>Detail</th>
+                          <th align="right">When</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {hostJobs.map((job) => {
+                          const dur =
+                            typeof job.startedAt === "number" && typeof job.finishedAt === "number"
+                              ? job.finishedAt - job.startedAt
+                              : null
+                          return (
+                            <tr key={job._id}>
+                              <td className="whitespace-nowrap font-mono text-xs">
+                                {job.kind}
+                                {job.figureMode ? `:${job.figureMode}` : ""}
+                              </td>
+                              <td className="whitespace-nowrap">
+                                <span className={`up-tag ${jobStatusTone[job.status]}`}>{job.status}</span>
+                              </td>
+                              <td className="whitespace-nowrap font-mono text-xs">{formatJobDuration(dur)}</td>
+                              <td className="text-xs">
+                                {job.error ? (
+                                  <span className="font-mono" style={{ color: "var(--up-bad)" }}>
+                                    {job.error}
+                                  </span>
+                                ) : job.progress ? (
+                                  <span className="up-small">{job.progress}</span>
+                                ) : (
+                                  <span className="up-small">—</span>
+                                )}
+                              </td>
+                              <td align="right" className="whitespace-nowrap font-mono text-xs" title={formatTimestamp(job.createdAt)}>
+                                {agoShort(job.createdAt, now)}
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {summary.world.summaryMarkdown && (
         <section className="up-panel mb-4">

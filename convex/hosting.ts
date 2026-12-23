@@ -67,15 +67,62 @@ export const getHostPresence = query({
   },
 })
 
-/** Active linked desktop devices and latest host heartbeats, for the admin games desk. */
+/** Active linked desktop devices, latest host heartbeats, and recent GM job health for the admin games desk. */
 export const adminHostSummary = query({
   args: { secret: v.string() },
   handler: async (ctx, { secret }) => {
     requireServer(secret)
-    const [devices, presence] = await Promise.all([
+    const [devices, presence, recentJobs] = await Promise.all([
       ctx.db.query("devices").order("desc").collect(),
       ctx.db.query("hostPresence").collect(),
+      ctx.db.query("gmJobs").order("desc").take(1000),
     ])
+
+    const jobRollup = new Map<
+      Id<"adventures">,
+      {
+        adventureId: Id<"adventures">
+        total: number
+        failed: number
+        running: number
+        queued: number
+        lastJobAt: number
+        lastFailedAt?: number
+        lastFailedKind?: string
+        lastError?: string
+      }
+    >()
+
+    for (const job of recentJobs) {
+      const jobAt = job.finishedAt ?? job.heartbeatAt ?? job.startedAt ?? job.createdAt
+      let entry = jobRollup.get(job.adventureId)
+      if (!entry) {
+        entry = {
+          adventureId: job.adventureId,
+          total: 0,
+          failed: 0,
+          running: 0,
+          queued: 0,
+          lastJobAt: jobAt,
+        }
+        jobRollup.set(job.adventureId, entry)
+      }
+      entry.total += 1
+      if (jobAt > entry.lastJobAt) entry.lastJobAt = jobAt
+      if (job.status === "failed") {
+        entry.failed += 1
+        if (entry.lastFailedAt === undefined || jobAt > entry.lastFailedAt) {
+          entry.lastFailedAt = jobAt
+          entry.lastFailedKind = job.kind
+          entry.lastError = job.error?.slice(0, 240)
+        }
+      } else if (job.status === "running") {
+        entry.running += 1
+      } else if (job.status === "queued") {
+        entry.queued += 1
+      }
+    }
+
     return {
       devices: devices
         .filter((row) => row.revokedAt === undefined)
@@ -89,6 +136,76 @@ export const adminHostSummary = query({
       presence: presence.map((row) => ({
         adventureId: row.adventureId,
         seenAt: row.seenAt,
+      })),
+      jobs: Array.from(jobRollup.values()),
+    }
+  },
+})
+
+/** Hosted-game diagnostics (host device, presence, campaign links, and recent GM jobs) for the admin summary page. */
+export const adminHostDetail = query({
+  args: { secret: v.string(), adventureId: v.id("adventures") },
+  handler: async (ctx, { secret, adventureId }) => {
+    requireServer(secret)
+    const adventure = await ctx.db.get(adventureId)
+    if (!adventure?.host) return null
+
+    const [device, presenceRow, jobs, prevAdventure, nextAdventure] = await Promise.all([
+      ctx.db.get(adventure.host.deviceId),
+      ctx.db
+        .query("hostPresence")
+        .withIndex("by_adventure", (q) => q.eq("adventureId", adventureId))
+        .first(),
+      ctx.db
+        .query("gmJobs")
+        .withIndex("by_adventure", (q) => q.eq("adventureId", adventureId))
+        .order("desc")
+        .take(25),
+      adventure.host.previousAdventureId ? ctx.db.get(adventure.host.previousAdventureId) : Promise.resolve(null),
+      adventure.host.nextAdventureId ? ctx.db.get(adventure.host.nextAdventureId) : Promise.resolve(null),
+    ])
+
+    return {
+      device: device
+        ? {
+            _id: device._id,
+            name: device.name,
+            userId: device.userId,
+            createdAt: device.createdAt,
+            lastSeenAt: device.lastSeenAt,
+            revokedAt: device.revokedAt,
+          }
+        : null,
+      seenAt: presenceRow?.seenAt ?? adventure.host.seenAt ?? null,
+      previousAdventure: prevAdventure
+        ? {
+            _id: prevAdventure._id,
+            title: prevAdventure.title,
+            planId: prevAdventure.planId,
+            status: prevAdventure.status,
+          }
+        : null,
+      nextAdventure: nextAdventure
+        ? {
+            _id: nextAdventure._id,
+            title: nextAdventure.title,
+            planId: nextAdventure.planId,
+            status: nextAdventure.status,
+          }
+        : null,
+      // Omit private `ask` text/answer content; keep operational metadata and errors for diagnostics.
+      jobs: jobs.map((job) => ({
+        _id: job._id,
+        kind: job.kind,
+        status: job.status,
+        characterId: job.characterId,
+        progress: job.progress,
+        error: job.error,
+        figureMode: job.figureRequest?.mode,
+        createdAt: job.createdAt,
+        startedAt: job.startedAt,
+        heartbeatAt: job.heartbeatAt,
+        finishedAt: job.finishedAt,
       })),
     }
   },
