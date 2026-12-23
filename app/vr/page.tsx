@@ -20,10 +20,10 @@ export const metadata: Metadata = share({
   path: "/vr",
   description: "Step inside D20 Adventures in VR straight from your headset’s browser — comfort-first camera, free movement, voice actions, and seamless VR scene transitions.",
   image: {
-    url: "/images/vr/vr-forest-board.webp",
-    width: 1304,
-    height: 720,
-    alt: "Floating tabbed VR gameplay panel inside D20 Adventures",
+    url: "/images/vr/vr-hero.webp",
+    width: 1600,
+    height: 900,
+    alt: "A modern player in a VR headset standing in the middle of a classic tabletop RPG battle at the gates of Kordavos",
   },
 })
 
@@ -113,10 +113,10 @@ export default function VRPage() {
       {/* Site ImageHeader from /ui — taller so Thalbern and the Owlbear frame cleanly above the title */}
       <div className="relative">
         <ImageHeader
-          imageUrl="/images/vr/vr-forest-hero.webp"
+          imageUrl="/images/vr/vr-hero.webp"
           title="Step Inside the Stage"
           subtitle="Play in VR"
-          imageAlt="The misty 3D Valkarr Forest Trail stage in D20 Adventures"
+          imageAlt="A modern player in a VR headset standing in the middle of a classic tabletop RPG battle at the gates of Kordavos"
           variant="default"
           sizeClassName="min-h-[600px] sm:min-h-[700px] max-h-[52rem]"
         />

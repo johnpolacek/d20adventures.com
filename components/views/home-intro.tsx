@@ -209,10 +209,10 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
             className="group block overflow-hidden rounded-lg border border-accent-200/20 bg-black/60 shadow-float transition-[border-color] duration-200 hover:border-accent-200/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
           >
             <img
-              src="/images/vr/vr-forest-board.webp"
-              alt="Floating tabbed VR gameplay panel inside the Owlbear Forest encounter"
-              width={1304}
-              height={720}
+              src="/images/vr/vr-hero.webp"
+              alt="A modern player in a VR headset standing in the middle of a classic tabletop RPG battle at the gates of Kordavos"
+              width={1600}
+              height={900}
               loading="lazy"
               className="aspect-video w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
             />
