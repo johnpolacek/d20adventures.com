@@ -5,6 +5,9 @@
 //   pnpm assets:sync --dry            # list what would upload
 //   pnpm assets:sync thalbern-rodin   # that character's files alone, and the index
 //
+// It then runs archive.ts: the whole of each character named goes to the private bucket, and the heavy local files of
+// any figure untouched for a week are deleted once the buckets hold them.
+//
 // A trial (its brief names `body` or `trialOf`) stays in the workspace. The public index leaves it out.
 //
 // Public bucket, under asset-library/characters/<id>/: the rigged copies, the thumbnail and figure.json. The site
@@ -15,6 +18,7 @@
 // library.json is the page's index: every character and place, gathered from the repo (library.ts). It is written
 // here and uploaded last, and the page reads it from the bucket, so a sync shows on the site with no deploy.
 
+import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync } from "node:fs"
 import { readdir, readFile, writeFile } from "node:fs/promises"
@@ -99,6 +103,9 @@ async function main() {
   console.log(
     `${files} files, ${(bytes / 1e6).toFixed(1)} MB ${dry ? "would upload" : "uploaded"}. library.json: ${figures} figures, ${library.characters.length} characters, ${library.places.length} places, ${library.pictures.length} pictures, ${library.sounds?.length ?? 0} sounds.`
   )
+  if (dry) return
+  if (named.length) execFileSync("pnpm", ["assets:archive", ...named], { stdio: "inherit" })
+  execFileSync("pnpm", ["assets:archive", "--prune", "--idle=7"], { stdio: "inherit" })
 }
 main().catch((err) => {
   console.error(String(err instanceof Error ? err.message : err))

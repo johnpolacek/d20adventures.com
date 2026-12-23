@@ -15,7 +15,7 @@ import { prunePlaythroughs } from "./playthrough-prune"
 // Sound is recorded from BlackHole (brew install --cask blackhole-2ch). For the run the Mac's output becomes a device
 // that plays to the speakers and BlackHole at once (scripts/audio-route.swift), and is put back after. The app runs on
 // its own port, so a dev app already open keeps running. The terminal needs Screen Recording access.
-// Each run first deletes videos there older than 3 days (playthrough-prune.ts). The uncut recording is deleted once the
+// Once a run is saved, videos there older than 3 days are archived to the private bucket and cleared (playthrough-prune.ts). The uncut recording is deleted once the
 // cut is saved (unless --keep-raw is set). A run that stops early is still cut, up to the last turn the autopilot asked
 // for. The display is kept awake for the run, since a sleeping display records as its last frame while the game plays on.
 
@@ -262,7 +262,6 @@ async function main() {
   if (!existsSync(join(data, "models")) && existsSync(installed)) cpSync(installed, join(data, "models"), { recursive: true })
   rmSync(marks, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
-  prunePlaythroughs()
 
   if (lsofBusy()) throw new Error(`Port ${PORT} is in use. Is another recording running?`)
   // Held until this script exits.
@@ -374,6 +373,7 @@ async function main() {
     }
     cutVideo(raw, sound ? rawSound : null, soundLate, cut, final, { crop, keepRaw })
     say(`saved ${final}`)
+    prunePlaythroughs()
   } catch (e) {
     say(String(e instanceof Error ? e.message : e))
     say(`app log: ${join(base, "app.log")}`)

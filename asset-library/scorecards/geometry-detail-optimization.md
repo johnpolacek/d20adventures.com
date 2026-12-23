@@ -59,7 +59,7 @@ The Gates traded more calls for fewer triangles. Balanced drew 8.3% fewer triang
 - Dragged each live camera, then switched After → Before → After at the Balanced ramparts, High barrel and High face. Maximum coordinate or lens error 2.23 × 10⁻¹⁶. One canvas after each switch, previous WebGL context lost, no page or shader errors. The Inn links pin the played inn-firelight build. The library otherwise opens the dusk preview.
 - The site typecheck excludes the ignored character work/repro directory, where a local symlink duplicated pipeline sources. The actual pipeline remains checked.
 
-Raw PNGs and console logs are local in `test-results/geom-opt-before/` and `test-results/geom-opt-after/`. The committed pairs and summary live in `asset-library/comparisons/rendering/`. Crop origins in source pixels are city (570, 498), common room (940, 510), doorway (877, 511), barrel (656, 398) and face (843, 425). Review camera definitions are in `asset-library/scene.ts`.
+The raw PNGs and console logs were scratch and were deleted on 2026-12-23. The committed pairs and summary live in `asset-library/comparisons/rendering/`. Crop origins in source pixels are city (570, 498), common room (940, 510), doorway (877, 511), barrel (656, 398) and face (843, 425). Review camera definitions are in `asset-library/scene.ts`.
 
 ## Mean across shots
 

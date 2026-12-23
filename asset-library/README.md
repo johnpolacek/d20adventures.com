@@ -89,6 +89,7 @@ pnpm assets:fetch thalbern-rodin  # bring a pruned character back
 ```
 
 - The workspace holds no models, so it stays small however many characters there are (the owner, 2026-11-22: "keeping shipped figures does not scale"). They live in the buckets (`pipeline/archive.ts`).
+- `assets:sync` archives what it published, then prunes figures untouched for a week (`--prune --idle=7`), so this needs no step of its own.
 - Prune deletes only files git ignores, each only once the private bucket holds it byte for byte. A file the page shows is kept until the public bucket holds it too: sync, then prune.
 - The site's dev server and the desktop build take a pruned figure's published copy from the site. A trial is not published: fetch it before working on it.
 - Fetch a figure before rebuilding it: the pipeline reads its source files from disk.

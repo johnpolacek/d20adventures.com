@@ -1,11 +1,13 @@
-// pnpm clean:space: frees disk the dev loop fills. Lab captures older than a week and playthrough videos older than
-// 3 days always go. Next's dev build goes while no dev server is running, and rebuilds on the next page it serves.
+// pnpm clean:space: frees disk the dev loop fills. Lab captures and test results older than a week are deleted.
+// Playthrough videos older than 3 days, and the models of figures untouched for a week, go once the private bucket
+// holds them. Next's dev build goes while no dev server is running, and rebuilds on the next page it serves.
 // pnpm clean:space --rust also runs cargo clean, about 5 GB, which makes the next `pnpm dev:app` a full Rust build.
 
 import { execSync } from "node:child_process"
 import { rm } from "node:fs/promises"
 import { prunePlaythroughs } from "../apps/desktop/scripts/playthrough-prune"
 import { pruneCaptures } from "../lab/stage-art/prune"
+import { pruneTestResults } from "./test-results-prune"
 
 const running = (pattern: string) => {
   try {
@@ -24,7 +26,13 @@ const size = (path: string) => {
 
 async function main() {
   await pruneCaptures()
+  await pruneTestResults()
   prunePlaythroughs()
+  try {
+    execSync("pnpm assets:archive --prune --idle=7", { stdio: "inherit" })
+  } catch {
+    console.error("could not archive every figure, so what is left stays on disk")
+  }
 
   if (running("[n]ext dev")) console.log("skipped .next: a next dev server is running")
   else {

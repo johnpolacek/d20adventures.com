@@ -4,6 +4,7 @@
 //   pnpm assets:archive thalbern-rodin   # that character's files alone
 //   pnpm assets:archive --dry            # list what would upload
 //   pnpm assets:archive --prune          # upload, then delete the heavy local files
+//   pnpm assets:archive --prune --idle=7 # the same, for figures with heavy files on disk and none touched for 7 days
 //   pnpm assets:fetch thalbern-rodin     # bring back a character's missing files: one on disk is never written over
 //
 // sync.ts uploads what the page shows and what a character was made from. This uploads the rest beside it, under the
@@ -19,7 +20,7 @@
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync } from "node:fs"
-import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises"
+import { mkdir, readdir, readFile, stat, unlink, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
 
@@ -37,6 +38,8 @@ const args = process.argv.slice(2)
 const dry = args.includes("--dry")
 const prune = args.includes("--prune")
 const fetching = args.includes("--fetch")
+const idle = Number(args.find((a) => a.startsWith("--idle="))?.slice(7) ?? 0)
+if (!(idle >= 0)) throw new Error("--idle takes a number of days")
 const named = args.filter((a) => !a.startsWith("--"))
 
 async function walk(dir: string): Promise<string[]> {
@@ -74,7 +77,12 @@ async function archive() {
   const unsynced = new Set<string>()
   for (const id of named.length ? named : all) {
     const files = await walk(`${ROOT}/${id}`)
-    const heavy = prune ? ignored(id) : new Set<string>()
+    const heavy = prune || idle ? ignored(id) : new Set<string>()
+    if (idle) {
+      // Somebody may still be working on a figure with a fresh file, so it is left whole.
+      const times = await Promise.all(files.filter((f) => heavy.has(f)).map(async (f) => (await stat(f)).mtimeMs))
+      if (!times.length || Math.max(...times) > Date.now() - idle * 86400000) continue
+    }
     for (const file of files) {
       const body = await readFile(file)
       if (!(await held(file, body))) {
@@ -83,7 +91,7 @@ async function archive() {
         sent++
         bytes += body.length
       }
-      if (!heavy.has(file) || dry) continue
+      if (!prune || !heavy.has(file) || dry) continue
       // Deleted only when a fresh look at the bucket finds it whole.
       if (!(await held(file, body))) throw new Error(`${file} is not whole in the bucket, so it was kept`)
       if (SHOWN.has(file.slice(`${ROOT}/${id}/`.length)) && !(await held(file, body, AWS_BUCKET_PUBLIC))) {
