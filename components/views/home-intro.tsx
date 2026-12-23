@@ -183,6 +183,43 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
         </section>
       )}
 
+      {/* VR showcase band */}
+      <section aria-labelledby="vr-home-heading" className="container mx-auto max-w-5xl px-6 pb-14 sm:pb-20">
+        <div className={hairline} />
+        <div className="mt-12 grid items-center gap-x-12 gap-y-8 sm:mt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+          <div>
+            <p className={label}>WebXR · Any VR Headset</p>
+            <Heading variant="h2" id="vr-home-heading" className="home-heading mt-2">
+              Step Inside the Stage in VR
+            </Heading>
+            <p className={`${prose} mt-4`}>
+              Open the solo demo or a friend’s hosted table straight in your headset’s browser — no app store download. Walk freely around the 3D set, roll d20s, and speak your hero’s actions aloud.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <Button variant="ring" size="sm" render={<Link href="/vr" />}>
+                Play in VR
+              </Button>
+              <Link href="/vr/demo" className={`font-mono text-xs ${link}`}>
+                d20adventures.com/vr/demo
+              </Link>
+            </div>
+          </div>
+          <Link
+            href="/vr"
+            className="group block overflow-hidden rounded-lg border border-accent-200/20 bg-black/60 shadow-float transition-[border-color] duration-200 hover:border-accent-200/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+          >
+            <img
+              src="/images/vr/vr-forest-board.webp"
+              alt="Floating tabbed VR gameplay panel inside the Owlbear Forest encounter"
+              width={1304}
+              height={720}
+              loading="lazy"
+              className="aspect-video w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            />
+          </Link>
+        </div>
+      </section>
+
       {/* A phone cannot host, and the prompt is no use there, so it shows from sm up. */}
       {solo && (
         <section id="host" aria-labelledby="host-heading" className="container mx-auto max-w-5xl scroll-mt-16 px-6 pb-14 max-sm:hidden sm:scroll-mt-32 sm:pb-20">
