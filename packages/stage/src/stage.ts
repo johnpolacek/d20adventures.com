@@ -806,7 +806,6 @@ export class Stage {
     this.standees = new Standees(this.cast, this.shared, maxAnisotropy)
     this.world.add(this.standees.group)
     this.models = new Models(this.cast, this.shared, this.standees, renderer, this.flags.optimized !== false, this.floor)
-    this.models.setSkinScatter(!!this.flags.skinScatter, !!this.flags.skinMask)
     this.world.add(this.models.group)
     this.world.add(this.hotspotGroup)
     this.effects = new Effects({
@@ -905,7 +904,6 @@ export class Stage {
     this.models.onChange = () => {
       this.steadyShadows.steady(this.models.group)
       if (this.flags.capsuleShadows !== false) this.capsuleShadows.patchTree(this.models.group)
-      this.models.openSkinShadows()
       const skinned: THREE.SkinnedMesh[] = []
       this.models.group.traverse((o) => {
         if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh)
@@ -2502,7 +2500,6 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       void this.models.enable(f.figures, this.lifecycle.signal)
       if (!f.figures) void this.standees.load(this.lifecycle.signal)
     }
-    if (f.skinScatter !== undefined || f.skinMask !== undefined) this.models.setSkinScatter(!!this.flags.skinScatter, !!this.flags.skinMask)
     this.applyTier()
   }
   private previousPost = false

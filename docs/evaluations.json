@@ -7765,14 +7765,9 @@
       "firstEvaluated": "2026-12-23",
       "lastEvaluated": "2026-12-23",
       "summary": "Modular C++23 and Slang 3D game renderer targeting Windows Direct3D 12 and WebGPU-only browsers, with MIT shader math, Blender level tooling, and structured AI-agent CLI workflows.",
-      "verdict": "Not usable as a renderer or dependency: C++23 + Slang with Windows D3D12 and WebGPU-only browser backends (no WebGL2 fallback, no native macOS/Metal backend, heavy CMake/Emscripten/Slang toolchain, and RTX 4090 GPU verification gates). Zero-extra-pass skin shadow-edge softening (`lobes.slang` `scatterCosine`) was trialed on Larya Halloway behind the `skinScatter` flag, off by default. At real skin distances it cannot be seen in the Clan Conflict daylight. At 4 times it warms the ear and cheek a little in a dark room with one lamp, for about 0.25 ms with a face filling a 1700 px square. Before it could ship, `asset-library/pipeline/extras/bake.py` has to write a skin mask. Also kept as an MIT reference for two more ideas: analytical capsule sky/ambient occlusion (`body-shade.slang` `hiddenSky`) and PCA limb-capsule fitting (`limbs.cpp`) to extend `packages/stage/src/three-kit/capsule-shadows.ts` and bounded JSON/error-code CLI patterns (`docs/agents.md`).",
-      "adoptedParts": [
-        "`scatterCosine` and its light-skin distances, ported to GLSL for a dev-flag trial on one figure"
-      ],
-      "whereUsed": [
-        "packages/stage/src/figures/skin-scatter.ts",
-        "asset-library/ui/skin-shading.tsx"
-      ],
+      "verdict": "Not usable as a renderer or dependency: C++23 + Slang with Windows D3D12 and WebGPU-only browser backends (no WebGL2 fallback, no native macOS/Metal backend, heavy CMake/Emscripten/Slang toolchain, and RTX 4090 GPU verification gates). Zero-extra-pass skin shadow-edge softening (`lobes.slang` `scatterCosine`) was trialed on Larya Halloway on 2026-12-23 (commit 1174110e) and John dropped it. At real skin distances it could not be seen in the Clan Conflict daylight. At 4 times it warmed the ear and cheek a little in a dark room with one lamp, for about 0.25 ms with a face filling a 1700 px square. To try it again, take the curvature from the mesh and not from `fwidth`, which shows its triangles, and have `asset-library/pipeline/extras/bake.py` write a skin mask into the free red channel of the roughness map. Kept as an MIT reference for two more small ideas: analytical capsule sky/ambient occlusion (`body-shade.slang` `hiddenSky`) and PCA limb-capsule fitting (`limbs.cpp`) to extend `packages/stage/src/three-kit/capsule-shadows.ts` and bounded JSON/error-code CLI patterns (`docs/agents.md`).",
+      "adoptedParts": [],
+      "whereUsed": [],
       "tags": [
         "c++23",
         "slang",
@@ -7796,7 +7791,7 @@
         "handle": "@georgevibing",
         "discoveredVia": null,
         "attribution": "Adapted from RaySynapse (MIT, georgevibing)",
-        "updateCredit": "pending",
+        "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
       }

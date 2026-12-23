@@ -53,10 +53,6 @@ export interface Flags {
   shadowCache?: boolean
   // Analytical soft capsule shadows under skinned 3D figures for point and directional lights (default true).
   capsuleShadows?: boolean
-  // A soft, warm shadow edge on bare skin (figures/skin-scatter.ts), on its trial figure alone (default false).
-  skinScatter?: boolean
-  // Shows what counts as skin there, white on black.
-  skinMask?: boolean
   // Short sun rays in scene depth, independent of GTAO. Always off on mobile.
   contactShadows?: boolean
 }

@@ -206,9 +206,6 @@ function flagsFrom(p: Props["params"]): Partial<Flags> {
   if (p.shadowcache === "on" || p.shadowcache === "off") f.shadowCache = p.shadowcache === "on"
   if (p.contacts === "on" || p.contacts === "off") f.contactShadows = p.contacts === "on"
   if (p.capsules === "on" || p.capsules === "off") f.capsuleShadows = p.capsules === "on"
-  // &skin=on: soft shade on bare skin. &skin=mask shows what counts as skin.
-  if (p.skin === "on" || p.skin === "off") f.skinScatter = p.skin === "on"
-  if (p.skin === "mask") f.skinMask = true
   return f
 }
 
@@ -551,12 +548,6 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
                 </Button>
                 <Button variant="plain" className={pill(stage.flags.capsuleShadows !== false)} onClick={() => set((s) => s.setFlags({ capsuleShadows: s.flags.capsuleShadows === false }))}>
                   capsules
-                </Button>
-                <Button variant="plain" className={pill(!!stage.flags.skinScatter)} onClick={() => set((s) => s.setFlags({ skinScatter: !s.flags.skinScatter }))}>
-                  skin
-                </Button>
-                <Button variant="plain" className={pill(!!stage.flags.skinMask)} onClick={() => set((s) => s.setFlags({ skinMask: !s.flags.skinMask }))}>
-                  skin mask
                 </Button>
                 <Button
                   variant="plain"
