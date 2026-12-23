@@ -5,13 +5,16 @@
 // Plain HTTP, and not a custom scheme, because WebKit gives a custom scheme's images no CORS answer: WebGL then
 // refuses them ("The operation is insecure"). From 127.0.0.1 they pass the same check the website's images pass from
 // the asset host.
+use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 use tauri::{AppHandle, Runtime};
 
 fn content_type(path: &Path) -> &'static str {
-    match path.extension().and_then(|e| e.to_str()).unwrap_or_default() {
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
+    match ext.as_str() {
         "webp" => "image/webp",
         "png" => "image/png",
         "jpg" | "jpeg" => "image/jpeg",
@@ -24,8 +27,45 @@ fn content_type(path: &Path) -> &'static str {
         "hdr" => "image/vnd.radiance",
         "wasm" => "application/wasm",
         "js" | "mjs" => "text/javascript; charset=utf-8",
+        "txt" => "text/plain; charset=utf-8",
+        "md" => "text/markdown; charset=utf-8",
+        "html" | "htm" => "text/html; charset=utf-8",
+        "svg" => "image/svg+xml",
         _ => "application/octet-stream",
     }
+}
+
+fn normalize_asset_key(raw: &str) -> String {
+    let normalized = raw.replace('\\', "/");
+    let trimmed = normalized.trim_start_matches('/');
+    format!("/{trimmed}")
+}
+
+fn asset_key(rel: &Path) -> String {
+    let mut key = String::new();
+    for c in rel.components() {
+        if let Component::Normal(part) = c {
+            key.push('/');
+            key.push_str(&part.to_string_lossy());
+        }
+    }
+    key
+}
+
+// Look up an asset bundled into the Tauri binary only when its exact key exists in EmbeddedAssets.
+// Tauri's AssetResolver::get() falls back to `{path}.html`, `{path}/index.html`, or `index.html` for missing paths,
+// AND Tauri's MimeType::parse() defaults to `text/html` for any format unknown to `infer` (such as `.glb`, `.ktx2`,
+// `.hdr`, and `.md`). Checking the exact embedded key set avoids SPA fallbacks without dropping binary stage assets,
+// and `content_type()` ensures accurate MIME types.
+fn resolve_embedded<F>(rel: &Path, embedded: &HashSet<String>, get: F) -> Option<(String, Vec<u8>)>
+where
+    F: FnOnce(&str) -> Option<Vec<u8>>,
+{
+    let key = asset_key(rel);
+    if !embedded.contains(&key) {
+        return None;
+    }
+    get(&key).map(|bytes| (content_type(rel).to_string(), bytes))
 }
 
 fn decode(path: &str) -> String {
@@ -84,7 +124,7 @@ fn creator_index(data: &Option<PathBuf>) -> Vec<u8> {
     serde_json::to_vec(&ids).unwrap_or_default()
 }
 
-fn respond<R: Runtime>(app: &AppHandle<R>, data: &Option<PathBuf>, stream: TcpStream) -> std::io::Result<()> {
+fn respond<R: Runtime>(app: &AppHandle<R>, data: &Option<PathBuf>, embedded: &HashSet<String>, stream: TcpStream) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut line = String::new();
     reader.read_line(&mut line)?;
@@ -119,14 +159,11 @@ fn respond<R: Runtime>(app: &AppHandle<R>, data: &Option<PathBuf>, stream: TcpSt
             .map(|root| root.join(&rel))
             .find(|file| file.is_file())
             .and_then(|file| std::fs::read(&file).ok().map(|body| (content_type(&file).to_string(), body)));
-        // Else the app's own copy, bundled with the window. The resolver answers a path it lacks with the window's
-        // page, which is no stage file.
+        // Else the app's own copy, bundled with the window.
         if found.is_none() {
-            found = app
-                .asset_resolver()
-                .get(format!("/{}", rel.to_string_lossy()))
-                .filter(|a| !a.mime_type().starts_with("text/html"))
-                .map(|a| (a.mime_type().to_string(), a.bytes().to_vec()));
+            found = resolve_embedded(&rel, embedded, |key| {
+                app.asset_resolver().get(key.to_string()).map(|a| a.bytes().to_vec())
+            });
         }
     }
     let mut stream = stream;
@@ -150,12 +187,19 @@ fn respond<R: Runtime>(app: &AppHandle<R>, data: &Option<PathBuf>, stream: TcpSt
 pub fn serve<R: Runtime>(app: AppHandle<R>, data: Option<PathBuf>) -> Result<String, String> {
     let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let embedded: Arc<HashSet<String>> = Arc::new(
+        app.asset_resolver()
+            .iter()
+            .map(|(k, _)| normalize_asset_key(k.as_ref()))
+            .collect(),
+    );
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
             let app = app.clone();
             let data = data.clone();
+            let embedded = embedded.clone();
             std::thread::spawn(move || {
-                let _ = respond(&app, &data, stream);
+                let _ = respond(&app, &data, &embedded, stream);
             });
         }
     });
@@ -164,7 +208,8 @@ pub fn serve<R: Runtime>(app: AppHandle<R>, data: Option<PathBuf>) -> Result<Str
 
 #[cfg(test)]
 mod tests {
-    use super::content_type;
+    use super::{asset_key, content_type, normalize_asset_key, resolve_embedded};
+    use std::collections::{HashMap, HashSet};
     use std::path::Path;
 
     #[test]
@@ -174,5 +219,69 @@ mod tests {
         assert_eq!(content_type(Path::new("worker.mjs")), "text/javascript; charset=utf-8");
         assert_eq!(content_type(Path::new("lod1.ktx2")), "image/ktx2");
         assert_eq!(content_type(Path::new("lod1.glb")), "model/gltf-binary");
+        assert_eq!(content_type(Path::new("LOD1.GLB")), "model/gltf-binary");
+        assert_eq!(content_type(Path::new("sky.hdr")), "image/vnd.radiance");
+        assert_eq!(content_type(Path::new("README.md")), "text/markdown; charset=utf-8");
+        assert_eq!(content_type(Path::new("LICENSE.txt")), "text/plain; charset=utf-8");
+    }
+
+    #[test]
+    fn asset_keys_normalize_slashes() {
+        assert_eq!(asset_key(Path::new("stage/trees/dead2-lod1.glb")), "/stage/trees/dead2-lod1.glb");
+        assert_eq!(normalize_asset_key("stage\\trees\\dead2-lod1.glb"), "/stage/trees/dead2-lod1.glb");
+        assert_eq!(normalize_asset_key("/stage/trees/dead2-lod1.glb"), "/stage/trees/dead2-lod1.glb");
+    }
+
+    #[test]
+    fn resolve_embedded_serves_binary_stage_assets_and_blocks_spa_fallback() {
+        let mut store: HashMap<&str, Vec<u8>> = HashMap::new();
+        store.insert("/index.html", b"<!doctype html><html></html>".to_vec());
+        store.insert("/stage/trees/dead2-lod1.glb", b"glTF\x02\x00\x00\x00".to_vec());
+        store.insert("/stage/blackthorn/grate.glb", b"glTF\x02\x00\x00\x00grate".to_vec());
+        store.insert("/stage/basis/basis_transcoder.wasm", b"\x00asm\x01\x00\x00\x00".to_vec());
+        store.insert("/stage/trees/README.md", b"# Trees\n".to_vec());
+        store.insert("/stage/gates/1.html", b"<html>gate</html>".to_vec());
+        store.insert("/asset-library/characters/guard/lod1.glb", b"glTF\x02\x00\x00\x00guard".to_vec());
+        store.insert("/asset-library/props/barrel/lod0.glb", b"glTF\x02\x00\x00\x00barrel".to_vec());
+        let embedded: HashSet<String> = store.keys().map(|k| normalize_asset_key(k)).collect();
+
+        // Simulate Tauri's AssetResolver::get(): missing keys fall back to `{path}.html` or `/index.html`.
+        let tauri_like_get = |key: &str| -> Option<Vec<u8>> {
+            store
+                .get(key)
+                .or_else(|| store.get(format!("{key}.html").as_str()))
+                .or_else(|| store.get("/index.html"))
+                .cloned()
+        };
+
+        let (mime, bytes) = resolve_embedded(Path::new("stage/trees/dead2-lod1.glb"), &embedded, tauri_like_get)
+            .expect("embedded tree GLB must resolve");
+        assert_eq!(mime, "model/gltf-binary");
+        assert_eq!(bytes, b"glTF\x02\x00\x00\x00");
+
+        let (mime, bytes) = resolve_embedded(Path::new("stage/blackthorn/grate.glb"), &embedded, tauri_like_get)
+            .expect("embedded prop GLB must resolve");
+        assert_eq!(mime, "model/gltf-binary");
+        assert_eq!(bytes, b"glTF\x02\x00\x00\x00grate");
+
+        let (mime, _) = resolve_embedded(Path::new("asset-library/characters/guard/lod1.glb"), &embedded, tauri_like_get)
+            .expect("embedded character GLB must resolve");
+        assert_eq!(mime, "model/gltf-binary");
+
+        let (mime, _) = resolve_embedded(Path::new("asset-library/props/barrel/lod0.glb"), &embedded, tauri_like_get)
+            .expect("embedded hero prop GLB must resolve");
+        assert_eq!(mime, "model/gltf-binary");
+
+        let (mime, _) = resolve_embedded(Path::new("stage/basis/basis_transcoder.wasm"), &embedded, tauri_like_get)
+            .expect("embedded basis wasm must resolve");
+        assert_eq!(mime, "application/wasm");
+
+        let (mime, _) = resolve_embedded(Path::new("stage/trees/README.md"), &embedded, tauri_like_get)
+            .expect("embedded markdown must resolve");
+        assert_eq!(mime, "text/markdown; charset=utf-8");
+
+        // Missing files must return None rather than falling back to index.html or {path}.html.
+        assert!(resolve_embedded(Path::new("stage/art/covert-cargo/missing.webp"), &embedded, tauri_like_get).is_none());
+        assert!(resolve_embedded(Path::new("stage/gates/1"), &embedded, tauri_like_get).is_none());
     }
 }

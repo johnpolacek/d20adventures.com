@@ -2,11 +2,12 @@ import { execFileSync } from "node:child_process"
 import { existsSync } from "node:fs"
 import { cp, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
-import { resolve } from "node:path"
+import { basename, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { KOKORO_VOICES } from "@d20/ui/sound/voices"
 import { build } from "esbuild"
 import { adventureList } from "../runtime/game"
+import { assertBundleValid, STRIPPED_STAGE_DIRS } from "./verify-bundle"
 
 const require = createRequire(import.meta.url)
 const { loadLocalWikiAdventureRuntime } = require("../../../lib/wiki-adventures/local-runtime.ts")
@@ -42,13 +43,14 @@ await build({
   format: "cjs",
   define: { "process.env.NODE_ENV": '"production"' },
 })
+const noDotfiles = (src: string) => !basename(src).startsWith(".")
 await rm(resolve(app, "public"), { recursive: true, force: true })
 await mkdir(resolve(app, "public/images/app"), { recursive: true })
-await cp(resolve(root, "public/stage"), resolve(app, "public/stage"), { recursive: true })
+await cp(resolve(root, "public/stage"), resolve(app, "public/stage"), { recursive: true, filter: noDotfiles })
 // An adventure's own art downloads when it is played (runtime/files.ts), so it leaves the bundle. What shows before any
 // download stays: the stage's kit, the covers and maps, the premade heroes' art, and the title screen's scene.
 const HOME = { adventure: "welcome-to-kordavos", encounter: "the-gates-of-kordavos" }
-for (const dir of ["fixtures", "paintings", "art", "portraits"]) await rm(resolve(app, `public/stage/${dir}`), { recursive: true, force: true })
+for (const dir of STRIPPED_STAGE_DIRS) await rm(resolve(app, `public/stage/${dir}`), { recursive: true, force: true })
 // Each bundled adventure's stage, from its package (scripts/adventure-packages.ts): the window fetches it at
 // /adventures/<id>/stage (src/stage-data.ts), and the runtime reads it from resources (runtime/scenes-node.ts).
 // Node runs tsx itself: node_modules/.bin/tsx is a shell script, which Windows cannot start.
@@ -63,9 +65,61 @@ for (const id of ADVENTURES) await cp(resolve(root, `build/adventures/${id}/pack
 const home = JSON.parse(await readFile(resolve(root, `build/adventures/${HOME.adventure}/package.json`), "utf8")) as { needs: Record<string, string[]> }
 const premade = Object.values(PREMADE_FIGURES).flatMap((f) => [f.art.front, f.art.back, f.art.portrait].map((p) => p.slice(1)))
 const kept = [...(home.needs[HOME.encounter] ?? []), ...premade]
-// Look-specific textures can be both named by a package and already bundled with the window.
-// Count those files as present too, so a first visit never waits for a second copy (runtime/files.ts).
-const bundled = new Set(kept)
+for (const path of kept.filter((p) => p.startsWith("stage/"))) {
+  const from = resolve(root, "public", path)
+  if (!existsSync(from)) continue
+  await mkdir(resolve(app, "public", path, ".."), { recursive: true })
+  await cp(from, resolve(app, "public", path))
+}
+for (const name of ["backgrounds", "art"]) await cp(resolve(root, `public/images/app/${name}`), resolve(app, `public/images/app/${name}`), { recursive: true, filter: noDotfiles })
+// The header's logo.
+await cp(resolve(root, "public/images/d20.jpg"), resolve(app, "public/images/d20.jpg"))
+// The silhouette a hero stands as until their portrait is painted.
+await mkdir(resolve(app, "public/images/app/characters"), { recursive: true })
+await cp(resolve(root, "public/images/app/characters/silhouette.jpg"), resolve(app, "public/images/app/characters/silhouette.jpg"))
+// The title screen's figures and hero props, at the path the site serves them from, each figure with the figure.json
+// that says how it moves. Every other figure and prop downloads with its adventure. The models are not in git: the
+// asset library's own copy is taken when it is here, else the published one, kept between builds.
+const FIGURE_SITE = process.env.D20_FIGURES_FROM ?? "https://d20adventures.com"
+const cache = resolve(root, "node_modules/.cache/d20-figures")
+const missing: string[] = []
+const SHIPPED = [...new Set(kept.filter((p) => p.startsWith("asset-library/characters/")).map((p) => p.split("/")[2]))]
+for (const path of kept.filter((p) => p.startsWith("asset-library/characters/") || p.startsWith("asset-library/props/"))) {
+  const isCharacter = path.startsWith("asset-library/characters/")
+  const name = isCharacter ? path.slice("asset-library/characters/".length) : path.slice("asset-library/".length)
+  const to = resolve(app, "public", path)
+  await mkdir(resolve(to, ".."), { recursive: true })
+  const own = resolve(root, path)
+  if (existsSync(own)) {
+    await cp(own, to)
+    continue
+  }
+  const cached = resolve(cache, name)
+  const tag = existsSync(`${cached}.etag`) ? (await readFile(`${cached}.etag`, "utf8")).trim() : ""
+  try {
+    const res = await fetch(`${FIGURE_SITE}/${path}`, { headers: tag && existsSync(cached) ? { "If-None-Match": tag } : {} })
+    if (res.status !== 304) {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      await mkdir(resolve(cached, ".."), { recursive: true })
+      await writeFile(cached, Buffer.from(await res.arrayBuffer()))
+      await writeFile(`${cached}.etag`, res.headers.get("etag") ?? "")
+    }
+  } catch (error) {
+    if (!existsSync(cached)) {
+      missing.push(`${path} (${error instanceof Error ? error.message : error})`)
+      continue
+    }
+  }
+  await cp(cached, to)
+}
+if (missing.length) console.warn(`No asset bundled for ${missing.join(", ")}: those assets will download on demand or fall back to cards.`)
+// Record only files that were actually copied into apps/desktop/public, so runtime/files.ts never skips downloading
+// an asset that is missing from the bundle. Look-specific textures named by a package and already bundled with the
+// window are counted too, so a first visit never waits for a second copy.
+const bundled = new Set<string>()
+for (const path of kept) {
+  if (existsSync(resolve(app, "public", path))) bundled.add(path)
+}
 for (const id of ADVENTURES) {
   const manifest = JSON.parse(await readFile(resolve(root, `build/adventures/${id}/package.json`), "utf8"))
   for (const path of Object.keys(manifest.files)) {
@@ -73,53 +127,12 @@ for (const id of ADVENTURES) {
   }
 }
 await writeFile(resolve(app, "src-tauri/resources/adventures/bundled.json"), JSON.stringify([...bundled]))
-for (const path of kept.filter((p) => p.startsWith("stage/"))) {
-  const from = resolve(root, "public", path)
-  if (!existsSync(from)) continue
-  await mkdir(resolve(app, "public", path, ".."), { recursive: true })
-  await cp(from, resolve(app, "public", path))
-}
-for (const name of ["backgrounds", "art"]) await cp(resolve(root, `public/images/app/${name}`), resolve(app, `public/images/app/${name}`), { recursive: true })
-// The header's logo.
-await cp(resolve(root, "public/images/d20.jpg"), resolve(app, "public/images/d20.jpg"))
-// The silhouette a hero stands as until their portrait is painted.
-await mkdir(resolve(app, "public/images/app/characters"), { recursive: true })
-await cp(resolve(root, "public/images/app/characters/silhouette.jpg"), resolve(app, "public/images/app/characters/silhouette.jpg"))
-// The title screen's figures, at the path the site serves them from, each with the figure.json that says how it
-// moves. Every other figure downloads with its adventure. The models are not in git: the asset library's own copy is
-// taken when it is here, else the published one, kept between builds.
-const FIGURE_SITE = process.env.D20_FIGURES_FROM ?? "https://d20adventures.com"
-const cache = resolve(root, "node_modules/.cache/d20-figures")
-const missing: string[] = []
-const SHIPPED = [...new Set(kept.filter((p) => p.startsWith("asset-library/characters/")).map((p) => p.split("/")[2]))]
-for (const path of kept.filter((p) => p.startsWith("asset-library/characters/"))) {
-    const name = path.slice("asset-library/characters/".length)
-    const to = resolve(app, `public/asset-library/characters/${name}`)
-    await mkdir(resolve(to, ".."), { recursive: true })
-    const own = resolve(root, `asset-library/characters/${name}`)
-    if (existsSync(own)) {
-      await cp(own, to)
-      continue
-    }
-    const kept = resolve(cache, name)
-    const tag = existsSync(`${kept}.etag`) ? (await readFile(`${kept}.etag`, "utf8")).trim() : ""
-    try {
-      const res = await fetch(`${FIGURE_SITE}/asset-library/characters/${name}`, { headers: tag && existsSync(kept) ? { "If-None-Match": tag } : {} })
-      if (res.status !== 304) {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        await mkdir(resolve(kept, ".."), { recursive: true })
-        await writeFile(kept, Buffer.from(await res.arrayBuffer()))
-        await writeFile(`${kept}.etag`, res.headers.get("etag") ?? "")
-      }
-    } catch (error) {
-      if (!existsSync(kept)) {
-        missing.push(`${name} (${error instanceof Error ? error.message : error})`)
-        continue
-      }
-    }
-    await cp(kept, to)
-  }
-if (missing.length) console.warn(`No figure bundled for ${missing.join(", ")}: those cast members show as cards.`)
+const verified = assertBundleValid({
+  repoRoot: root,
+  bundleDir: resolve(app, "public"),
+  bundledManifestPath: resolve(app, "src-tauri/resources/adventures/bundled.json"),
+  label: "public",
+})
 // The host worker runs beside the app while it hosts a website game.
 await build({
   entryPoints: [resolve(app, "runtime/host-main.ts")],
@@ -168,4 +181,4 @@ for (const part of ["package.json", "dist"]) await cp(resolve(ort, part), resolv
 const binding = `bin/napi-v3/${process.platform}/${process.arch}`
 await cp(resolve(ort, binding), resolve(modules, "onnxruntime-node", binding), { recursive: true })
 for (const voice of KOKORO_VOICES) await cp(resolve(kokoro, `voices/${voice.id}.bin`), resolve(narrator, `voices/${voice.id}.bin`))
-console.log(`Bundled ${ADVENTURES.join(", ")}, the local GM runtime, the narrator, Stageview assets, and the figures of ${SHIPPED.join(", ")}.`)
+console.log(`Bundled ${ADVENTURES.join(", ")}, the local GM runtime, the narrator, ${verified.checkedStageFiles} /stage/ files, ${verified.checkedBundledFiles} bundled adventure assets, and the figures of ${SHIPPED.join(", ")}.`)
