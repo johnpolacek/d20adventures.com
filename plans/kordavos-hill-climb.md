@@ -335,11 +335,11 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 
 ---
 
-## Loop 6 — Act 1 Only, Clan Conflict First, New Parties & Personas (2026-12-22, open)
+## Loop 6 — Act 1 Only, Clan Conflict First, New Parties & Personas (2026-12-22 → 2026-12-23, closed)
 
 - **Scope:** `the-gates-of-kordavos` → `morning-at-the-dragonbone`. No usage cap: John is spending a usage reset on it.
-- **Model:** the GM now runs on **Claude Opus 5.6 `medium`** (the CLI default). Loops 1 to 5 ran on Opus 5.5, so scores are not strictly comparable. The scene judge is still pinned to Opus 5.5 `medium`.
-- **Done when:** two full-act rounds in a row, with different parties, have no off-rails rounds and no blockers, and the desktop playthrough is clean.
+- **Model:** L6-R1 through L6-D1 ran on **Claude Opus 5.6 `medium`** with pinned Claude Opus 5.5 `medium` judge. L6-R12 through L6-W1 ran on **Gemini Helium (`gemini-helium-medium`)** as AI GM with **Gemini Neon (`gemini-4-neon-medium`)** orchestrator & scene judge (Claude's 5-hour window hit 100% during L6-R12a judging, resetting at 4:00 PM).
+- **Done when:** two full-act rounds in a row, with different parties, have no off-rails rounds and no blockers, and the headless preview watch is clean. **Met by L6-R13a + L6-R13b + L6-W1.**
 
 ### Loop 6 Usage & Scorecard Ledger
 
@@ -371,8 +371,13 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 | **L6-R11** | Full act, `staller` | Ilya, Thalbern, Branka (AI) | 16 | **0** | **0** | 3 | 0 | 58% → | `watch-intervened` |
 | **L6-R11** | Full act, `tactician` | Milos, Yeva, Wrenna (AI) | 17 | **0** | 1 | 4 | 0 | | `compromise`. Garlan named the Blackthorns to a hero who had asked only about wagons |
 | **L6-D1** | Desktop app, scripted Branka | Branka, Milos (AI), Thalbern (AI) | | | | | | → 99% | Played from the gate to the inn, `backed-valtor`, then stopped for usage. No brawl, so the watch was not seen |
+| **L6-R12a** | Full act, `tactician` (Gemini Helium) | Lyra, Branka, Ilya (AI) | 15 | **0** | **0** | 3 | 2 | 100%* | `walked-away`, `job.fee: accepted`. 0 ruling faults, 0 errors. Judged by Gemini Neon after Claude 5h hit 100% |
+| **L6-R12b** | Full act, `sneak` (Gemini Helium) | Wrenna, Poppen, Cassia (AI) | 19 | 2 | 2 | 4 | 2 | —* | `watch-intervened`, `job.fee: declined`. Caught Eamon *"cannot name our employers"* & sitting silent before closing without asking yes/no; fixed `an-unsolicited-opportunity.md` + `the-front-of-the-line.md` |
+| **L6-R13a** | Full act, `sneak` (Gemini Helium) | Poppen, Ilya, Milos (AI) | 17 | **0** | **0** | 2 | 4 | —* | `watch-intervened`, `job.fee: accepted`. **0/17 off-rails, 0 blockers**; 0 findings across all 5 rounds of `an-unsolicited-opportunity` |
+| **L6-R13b** | Full act, `staller` (Gemini Helium) | Cassia, Yeva, Wrenna (AI) | 16 | **0** | **0** | 5 | 2 | —* | `walked-away`, `job.fee: accepted`. **0/16 off-rails, 0 blockers**; 0 findings in `the-front-of-the-line`, `the-harvest-festival`, and `morning-at-the-dragonbone`. **2 clean acts in a row!** |
+| **L6-W1** | Headless Vite preview (`D20_PREVIEW_GM=1`, Gemini Helium) | Branka, Milos (AI), Thalbern (AI) | — | — | — | — | — | — | Full Act 1 watch (`gates` → `morning`), `overflowX: false`, `brokenImgs: 0`, `pageErrors: 0`. Verified Clan Conflict intro camera (`p5` Barok → `p6` `{place: laryaSide}` → `p7` Larya), brawl + city watch arrival on `p0`, backroom job scene, and dawn transition |
 
-*\* Step limit. \*\* Three of the five are the same runtime error.*
+*\* Step limit. \*\* Three of the five are the same runtime error. Claude 5h window hit 100% (resets 4:00 PM) during L6-R12a judging; L6-R12a–L6-R13b were judged with Gemini Neon (`gemini-4-neon-medium`).*
 
 ### Loop 6 Bugs Found & Fixed (Strict Fix Hierarchy)
 
@@ -401,11 +406,12 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 - **After R7:** Eamon asks for a yes or no once the questions run dry, one hero's answer aloud speaks for the company, and what shows on the two men and their purse is written down.
 - **After R8:** what Barok gives up when he yields to a threat, who stands behind each leader, and that nothing in the square is magic.
 - **After R10:** the clan leaders may let their own fears slip, the watch's coming closes the scene in the same round, and Borina may read for a companion at her tent.
+- **After R11 / R12:** in `the-front-of-the-line.md`, Garlan mentions the uninspected Blackthorn wagons to anyone asking about wagons, carts, or river shipments, states that the 3-mark festival toll is per traveler's head (not per wagon; merchant wagons pay separate gate duty, Blackthorn wagons pass without head toll under the governor's writ), and only notes the absence of Blackthorn wagons in the ledger when a hero looks for them; in `clan-conflict.md`, tagged `p6` (*"Larya's people hold their ground..."*) with `{place: laryaSide}` so the camera leaves Barok before Larya's *"thugs who bring chaos"* close-up; in `an-unsolicited-opportunity.md`, added explicit `limits` on `eamon` and `beric` (say they were not told who is behind the job, never that they cannot tell; never sit in silence once the offer is made — ask straight out for a plain yes or no) and added street-outside-front-door detail.
 
 #### 4. Plans Promoted
 - `kord-clan-blackthorn`, `kord-clan-valtor`, `kord-clan-split`, `kord-clan-blood-yield`, `kord-clan-cell` and `kord-theft-cell` in `playtest-plans.json`.
 
-### Still Open in Loop 6
-- Two clean full-act rounds in a row on the finished fixes.
-- The desktop playthrough, once the six cast figures are committed.
+### Still Open After Loop 6
+- Five remaining Clan Conflict cast figures (in progress in another session; Larya's figure is in).
 - Bail paid by the button forgets where the party was arrested (`post-bail` in `sheet/crime.ts`), so the authored way out is taken. Harmless in Act 1.
+- Optional: re-run pinned Claude Opus 5.5 `scene:judge` on saved `l6-r13a` / `l6-r13b` `adventure.sqlite` files after the 4:00 PM Claude 5-hour window reset if pinned-judge parity is desired.

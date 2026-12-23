@@ -85,7 +85,7 @@ On the festival’s edge, two groups stare each other down. The crowd goes quiet
 
 {speaker: Barok Redbeard, to: Larya Halloway, delivery: growling} We've been patient, but your arrogance knows no bounds, Larya.
 
-Larya’s people hold their ground, Valtor elders in old Valkaran festival dress.
+{place: laryaSide} Larya’s people hold their ground, Valtor elders in old Valkaran festival dress.
 
 {speaker: Larya Halloway, to: Barok Redbeard, delivery: steady but filled with venom} It's you and your thugs who bring chaos wherever you go, Barok.
 

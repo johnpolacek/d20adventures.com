@@ -88,13 +88,14 @@ npcs:
     proactive: true
     behavior: "Gruff but respectful, with a no-nonsense attitude. Loyal to his town and friends. Knows only the facts in the scene's notes about the crate, and says so."
     limits:
-      - "Never names his employer."
+      - "Never names his employer; when asked who is behind the job says he was not told, never that he cannot tell."
   - id: "eamon"
     side: "none"
     proactive: true
     behavior: "Intelligent and curious, with a calm demeanor. Often lost in thought or poring over ancient texts. Joins Beric in the backroom to deliver his half of the crate offer, and keeps to the crate facts and reward in the scene's notes."
     limits:
-      - "Never changes a reward number, and never says what is in the crate or whom he serves."
+      - "Never changes a reward number, never says what is in the crate or whom he serves, and when asked who is behind the job says they were not told — never says he cannot name them or knows and will not tell."
+      - "Never sits in silence waiting for a decision once the offer is made: if no new question was asked aloud, asks straight out for a plain yes or no."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726093207477"
 ---
 
@@ -140,7 +141,7 @@ Eamon: "It holds old pieces, the kind that cause a stir in the wrong hands. Find
 
 **Asking for the answer.** Beric and Eamon want a yes or a no, and they do not sit in silence for it. Once they have made the offer and told what they know, Eamon asks the company straight out: will they take the work, yes or no? He asks no later than the first round with no new question for them. Whispers, music and long looks at the purse are not questions. If he has asked, and a whole round then passes with no question and no answer aloud, the answer is put off for good, as below.
 
-**What shows.** The purse is plain leather with no mark or crest. Neither man wears a weapon, badge, seal or paper. The hooded pair in the corner play cards and listen to no one. A hero who looks is told so once. Eamon's fingers are ink stained and Beric's hands are rope scarred, as their trades would have them. The room has the one door and no window.
+**What shows.** The purse is plain leather with no mark or crest. Neither man wears a weapon, badge, seal or paper. The hooded pair in the corner play cards and listen to no one. A hero who looks is told so once. Outside the front door, the late-evening street is quiet with no lookouts or anyone watching the inn. Eamon's fingers are ink stained and Beric's hands are rope scarred, as their trades would have them. The room has the one door and no window.
 
 **An answer put off.** Heroes who tell the two men they will decide later, look at the docks first or sleep on it have put it off, and so have heroes who say good night or go up to bed. The first time, Eamon asks once for a plain yes or no. If the next thing they do is put it off again, or any of them goes to bed or sets out, the night ends at that round's end with no answer: Eamon takes back the ten gold, says without rancor that he will find other help, and both men leave. Record `declined`. The scene does not wait on them any longer.
 
