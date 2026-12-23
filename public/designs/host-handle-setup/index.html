@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First-Host @handle Setup Design Exploration · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000;
+    --panel: #0b0a09;
+    --fg: #fff;
+    --soft: #d9d9de;
+    --muted: #b3b3b8;
+    --accent: #fcd34d;
+    --accent-soft: #fef3c7;
+    --line: color-mix(in srgb, var(--accent) 22%, transparent);
+    --font-display: "Cinzel", Georgia, serif;
+    --font-serif: "Literata", Georgia, serif;
+    --font-sans: "Rethink Sans", system-ui, sans-serif;
+    --font-mono: "Syne Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-sans); line-height: 1.5; }
+  main { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 56px 0 96px; }
+  .eyebrow { font-size: 0.6111rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: 2.2rem; line-height: 1.12; margin: 10px 0 14px; text-wrap: balance; }
+  h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.45rem; margin: 0 0 6px; }
+  h3 { font-size: 0.6667rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  .lede { font-family: var(--font-serif); font-size: 1.05rem; color: var(--soft); max-width: 70ch; }
+  code { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-soft); background: #ffffff12; padding: 1px 6px; border-radius: 3px; }
+  section { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+  figure { margin: 18px 0 0; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid #ffffff26; border-radius: 3px; }
+  figcaption { margin-top: 8px; font-size: 0.7222rem; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 22px; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin-bottom: 6px; font-size: 0.8333rem; color: var(--soft); }
+  .tag { display: inline-block; margin-left: 10px; padding: 3px 10px; border: 1px solid var(--accent); border-radius: 999px; font-family: var(--font-sans); font-size: 0.6111rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); vertical-align: middle; }
+  .pickbox { padding: 26px 28px; border: 1px solid var(--accent); border-radius: 3px; background: radial-gradient(ellipse 60% 70% at 50% 0, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), var(--panel); }
+  .pickbox p { font-family: var(--font-serif); color: var(--soft); max-width: 72ch; }
+  a { color: var(--accent); }
+  .open { display: inline-block; margin-top: 4px; margin-right: 16px; font-size: 0.7778rem; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .cols, .grid-2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Design Exploration · Desktop App · 23 December 2026</div>
+  <h1>First-Host <code>@handle</code> Setup</h1>
+  <p class="lede">The first time a host opens a hosted game in the desktop app, we interrupt before they copy a long <code>/settings/...</code> URL so they can claim their permanent <code>d20adventures.com/@handle</code> link and immediately understand what it does both live and offline.</p>
+  <p class="lede">Open <a href="a-split-preview.html">A · The Split Preview</a>, <a href="b-two-step.html">B · The Two-Step Card</a>, or <a href="c-seated-banner.html">C · The Seated Banner</a>.</p>
+
+  <section>
+    <div class="eyebrow">Alternative A</div>
+    <h2>The Split Preview <span class="tag">Recommended</span></h2>
+    <p class="lede">A two-column modal over the dimmed lobby: form on the left, live mini Playbill preview on the right that updates as you type and flips between Live and Offline.</p>
+    <a class="open" href="a-split-preview.html">Open Interactive Mock-up</a>
+    <div class="grid-2">
+      <figure><img src="a-live.jpg" alt="The Split Preview showing live preview"><figcaption>Live preview state — typing updates the browser bar and Playbill card in real time.</figcaption></figure>
+      <figure><img src="a-offline.jpg" alt="The Split Preview showing offline preview"><figcaption>Offline preview state — shows how the same link becomes a host landing page.</figcaption></figure>
+    </div>
+    <div class="cols">
+      <div><h3>How It Works</h3><ul><li>Interrupts once over the dimmed Hosted Lobby.</li><li>Right pane shows an actual mini Playbill card with Live/Offline toggle.</li><li>One click claims the link and drops straight into the lobby with the copy bar ready.</li></ul></div>
+      <div><h3>Good</h3><ul><li>Shows instead of tells—hosts immediately grasp the dual live/offline link in 2 seconds.</li><li>Makes filling in Schedule &amp; Bio feel rewarding because you see it populate live.</li><li>Zero extra clicks compared to a wizard.</li></ul></div>
+      <div><h3>Cost</h3><ul><li>Wider modal (needs ~860 px to stay side-by-side; stacks on narrow windows).</li><li>Slightly more UI to maintain if the Playbill layout evolves.</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative B</div>
+    <h2>The Two-Step Card</h2>
+    <p class="lede">A focused, single-column wizard: Step 1 asks only for your handle inside a big tactile URL bar; Step 2 lets you optionally fill in your offline landing page details.</p>
+    <a class="open" href="b-two-step.html">Open Step 1</a>
+    <a class="open" href="b-two-step.html?step=2">Open Step 2</a>
+    <div class="grid-2">
+      <figure><img src="b-step1.jpg" alt="The Two-Step Card Step 1"><figcaption>Step 1 — One big URL input and two side-by-side cards explaining Live vs. Offline.</figcaption></figure>
+      <figure><img src="b-step2.jpg" alt="The Two-Step Card Step 2"><figcaption>Step 2 — Optional Display Name, Schedule, and Bio after the handle is claimed.</figcaption></figure>
+    </div>
+    <div class="cols">
+      <div><h3>How It Works</h3><ul><li>Splits claiming the slug from filling out landing-page metadata.</li><li>Step 1 has just one input: <code>d20adventures.com/@[john]</code>.</li><li>Step 2 can be skipped or saved in seconds.</li></ul></div>
+      <div><h3>Good</h3><ul><li>Lowest cognitive load on first glance—impossible to feel overwhelmed.</li><li>Fits narrow desktop windows effortlessly.</li><li>Celebrates claiming the handle before asking for bio/schedule.</li></ul></div>
+      <div><h3>Cost</h3><ul><li>Two clicks instead of one.</li><li>Explains Live vs. Offline with text rather than showing the page.</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative C</div>
+    <h2>The Seated Banner</h2>
+    <p class="lede">No nested modal-on-modal: the top invite well inside the Hosted Lobby itself expands into a gold-framed setup step while the game title, GM picker, and seats stay visible below.</p>
+    <a class="open" href="c-seated-banner.html">Open Interactive Mock-up</a>
+    <figure><img src="c-inline.jpg" alt="The Seated Banner inside the Hosted Lobby"><figcaption>Inline inside the Hosted Lobby — replaces the invite well until claimed or dismissed.</figcaption></figure>
+    <div class="cols">
+      <div><h3>How It Works</h3><ul><li>Lives directly inside the Hosted Lobby card where the invite link will appear.</li><li>Once claimed, the panel collapses into the copyable <code>@handle</code> bar in place.</li><li>“Use long link instead” reveals the standard invite links immediately.</li></ul></div>
+      <div><h3>Good</h3><ul><li>Zero modal stacking—feels completely native to the lobby.</li><li>Host never loses sight of their adventure or seated party.</li><li>Very quick to build and maintain.</li></ul></div>
+      <div><h3>Cost</h3><ul><li>Easy to skim past if a host is in a hurry.</li><li>Less room to visually explain what the offline landing page looks like.</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="pickbox">
+      <div class="eyebrow">Recommendation</div>
+      <h2>Build A (The Split Preview)</h2>
+      <p>The whole trick of <code>d20adventures.com/@handle</code> is that one URL does two jobs—live table when you’re hosting, landing page when you’re offline. Showing the mini Playbill card live on the right makes that click instantly, and seeing your own handle and schedule appear in the browser bar makes hosts much more likely to claim it right away.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -36,6 +36,21 @@ export type Exploration = {
 
 export const EXPLORATIONS: Exploration[] = [
   {
+    slug: "host-handle-setup",
+    title: "First-Host @handle Setup",
+    date: "2026-12-23",
+    count: 3,
+    unit: "Layouts",
+    problem:
+      "The first time a host opens a hosted game in the desktop app, we interrupt before they copy a long invite URL so they can claim d20adventures.com/@handle and understand how it works both live and offline.",
+    overview: "index.html",
+    pages: [
+      { file: "a-split-preview.html", name: "The Split Preview", note: "Form beside a live mini Playbill preview with a Live / Offline toggle.", thumb: "thumbs/a.jpg" },
+      { file: "b-two-step.html", name: "The Two-Step Card", note: "Step 1 claims the @handle in one big URL bar; Step 2 adds optional offline details.", thumb: "thumbs/b.jpg" },
+      { file: "c-seated-banner.html", name: "The Seated Banner", note: "Inline gold-framed setup panel inside the Hosted Lobby with no nested modal.", thumb: "thumbs/c.jpg" },
+    ],
+  },
+  {
     slug: "host-page",
     title: "The Host’s Page (@handle)",
     date: "2026-12-23",

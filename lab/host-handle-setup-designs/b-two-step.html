@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · The Two-Step Card — First-Host @handle Setup · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .modal {
+    position: absolute;
+    z-index: 10;
+    width: min(33rem, 94vw);
+    border-radius: 16px;
+    border: 1px solid rgba(252, 211, 77, 0.36);
+    background: #0b0b10;
+    box-shadow: 0 0 0 6px rgba(0, 0, 0, 0.82), 0 30px 90px rgba(0, 0, 0, 0.95);
+    padding: 30px 32px;
+  }
+  @media (max-width: 639px) {
+    .modal { position: relative; padding: 24px 20px; }
+    .lobby-card.dimmed { display: none; }
+  }
+
+  .step-dots {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .dots { display: flex; gap: 6px; }
+  .dots span {
+    width: 24px;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .dots span.on { background: var(--accent-300); }
+
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.55rem;
+    line-height: 1.15;
+    color: #fff;
+  }
+  .sub {
+    margin-top: 8px;
+    font-family: var(--font-serif);
+    font-size: 0.8889rem;
+    color: var(--soft);
+  }
+
+  /* Big tactile URL input */
+  .big-url {
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    border-radius: 8px;
+    border: 1.5px solid rgba(252, 211, 77, 0.45);
+    background: rgba(0, 0, 0, 0.65);
+    padding: 4px 14px;
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.6);
+  }
+  .big-url .prefix {
+    font-family: var(--font-mono);
+    font-size: 0.8889rem;
+    color: rgba(255, 255, 255, 0.55);
+    white-space: nowrap;
+  }
+  .big-url .at {
+    font-family: var(--font-mono);
+    font-size: 0.9444rem;
+    color: var(--accent-300);
+    font-weight: 600;
+  }
+  .big-url input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.9444rem;
+    padding: 12px 0 12px 2px;
+    outline: none;
+  }
+
+  .two-cards {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 500px) { .two-cards { grid-template-columns: 1fr; } }
+  .mini-explain {
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .mini-explain .tag {
+    font-family: var(--font-mono);
+    font-size: 0.5556rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .mini-explain .tag.live { color: var(--live); }
+  .mini-explain .tag.off { color: var(--accent-200); }
+  .mini-explain p {
+    margin-top: 5px;
+    font-size: 0.7222rem;
+    color: var(--soft);
+    line-height: 1.45;
+  }
+
+  .step2-fields {
+    margin-top: 18px;
+    display: grid;
+    gap: 12px;
+  }
+  .claimed-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(183, 211, 138, 0.45);
+    background: rgba(183, 211, 138, 0.12);
+    font-family: var(--font-mono);
+    font-size: 0.6667rem;
+    color: var(--live);
+  }
+
+  .actions {
+    margin-top: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .modal[data-step="1"] .only-s2 { display: none; }
+  .modal[data-step="2"] .only-s1 { display: none; }
+</style>
+</head>
+<body>
+<div class="mocknote">
+  <div class="nav">
+    <a href="index.html">← Overview</a>
+    <a href="a-split-preview.html">A · The Split Preview</a>
+    <b>B · The Two-Step Card</b>
+    <a href="c-seated-banner.html">C · The Seated Banner</a>
+  </div>
+  <span>Click “Claim @john →” to preview Step 2</span>
+</div>
+
+<main class="desktop-stage">
+  <section class="lobby-card dimmed" aria-hidden="true">
+    <div class="site-label">Hosting</div>
+    <div class="lobby-title">Welcome to Kordavos</div>
+    <div class="well gm-row"><span>Game Master · Claude Sonnet</span><span>Change</span></div>
+    <div class="well">
+      <div class="site-label">At the Table</div>
+      <div class="seat-grid">
+        <div class="seat-row"><img src="art/thalbern.jpg" alt=""><div><b>Thalbern</b><small>Host</small></div></div>
+        <div class="seat-row"><div class="dot-open">+</div><div><b>Open Seat</b><small>Waiting for guest</small></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="modal" id="wizard" data-step="1" role="dialog" aria-label="Set up your host link">
+    <div class="step-dots">
+      <span class="site-label" id="step-label">Step 1 of 2 · Your Host Link</span>
+      <div class="dots">
+        <span class="on" id="d1"></span>
+        <span id="d2"></span>
+      </div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="only-s1">
+      <h1>Pick Your Permanent Link</h1>
+      <p class="sub">Share one memorable address with your players—no more pasting a new invite link every time you host.</p>
+
+      <div class="big-url">
+        <span class="prefix">d20adventures.com/</span>
+        <span class="at">@</span>
+        <input id="h-in" value="john" autocomplete="off" aria-label="Your handle">
+      </div>
+
+      <div class="two-cards">
+        <div class="mini-explain">
+          <div class="tag live">● When You’re Hosting</div>
+          <p>Players land right at your open table to see who’s seated and take an open seat.</p>
+        </div>
+        <div class="mini-explain">
+          <div class="tag off">Between Sessions</div>
+          <p>The same link becomes your host landing page with your schedule and recent adventures.</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-subtle" type="button">Skip for now</button>
+        <button class="btn-primary" type="button" id="next-btn">Claim @<span id="btn-h">john</span> →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="only-s2">
+      <h1>Dress Up Your Landing Page</h1>
+      <p class="sub">Optional—shown when your table is offline. You can always edit this later on d20adventures.com/account.</p>
+      <div class="claimed-pill">✓ d20adventures.com/@<span id="claimed-h">john</span> is yours</div>
+
+      <div class="step2-fields">
+        <div class="field">
+          <label for="s2-name">Display Name</label>
+          <input class="input" id="s2-name" value="John Polacek">
+        </div>
+        <div class="field">
+          <label for="s2-sched">Usual Time <span>(optional)</span></label>
+          <input class="input" id="s2-sched" placeholder="Fridays · 8 PM CT" value="Fridays · 8 PM CT">
+        </div>
+        <div class="field">
+          <label for="s2-bio">About Your Table <span>(optional)</span></label>
+          <textarea class="textarea" id="s2-bio" rows="2" placeholder="Story-first 5e tables, newcomers welcome."></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-ghost" type="button" id="back-btn">← Back</button>
+        <button class="btn-primary" type="button">Save &amp; Open Lobby</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const w = document.getElementById("wizard");
+  const hIn = document.getElementById("h-in");
+  const btnH = document.getElementById("btn-h");
+  const claimedH = document.getElementById("claimed-h");
+  const stepLabel = document.getElementById("step-label");
+  const d2 = document.getElementById("d2");
+
+  const setStep = (s) => {
+    w.dataset.step = String(s);
+    stepLabel.textContent = s === 1 ? "Step 1 of 2 · Your Host Link" : "Step 2 of 2 · Offline Landing (Optional)";
+    d2.classList.toggle("on", s === 2);
+  };
+  hIn.addEventListener("input", () => {
+    const clean = hIn.value.trim().replace(/^@+/, "").toLowerCase() || "you";
+    btnH.textContent = clean;
+    claimedH.textContent = clean;
+  });
+  document.getElementById("next-btn").addEventListener("click", () => setStep(2));
+  document.getElementById("back-btn").addEventListener("click", () => setStep(1));
+  if (new URLSearchParams(location.search).get("step") === "2") setStep(2);
+</script>
+</body>
+</html>

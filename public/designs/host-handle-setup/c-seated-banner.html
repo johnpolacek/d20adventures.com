@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C · The Seated Banner — First-Host @handle Setup · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .lobby-card {
+    width: min(40rem, 94vw);
+  }
+  .setup-well {
+    margin-top: 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(252, 211, 77, 0.45);
+    background: radial-gradient(ellipse 80% 70% at 50% 0, rgba(252, 211, 77, 0.12), transparent 65%), rgba(18, 15, 11, 0.92);
+    padding: 18px 20px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+  .setup-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .setup-head h2 {
+    margin-top: 3px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.15rem;
+    color: var(--accent-100);
+  }
+  .setup-copy {
+    margin-top: 6px;
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.8);
+    line-height: 1.5;
+  }
+  .setup-copy strong { color: var(--accent-200); font-weight: 500; }
+
+  .inline-grid {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 560px) { .inline-grid { grid-template-columns: 1fr; } }
+
+  .setup-foot {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .preview-line {
+    font-family: var(--font-mono);
+    font-size: 0.6667rem;
+    color: var(--accent-200);
+  }
+  .foot-btns { display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="mocknote">
+  <div class="nav">
+    <a href="index.html">← Overview</a>
+    <a href="a-split-preview.html">A · The Split Preview</a>
+    <a href="b-two-step.html">B · The Two-Step Card</a>
+    <b>C · The Seated Banner</b>
+  </div>
+  <span>Inline inside the Hosted Lobby — no nested modal</span>
+</div>
+
+<main class="desktop-stage">
+  <section class="lobby-card">
+    <div class="site-label">Hosting</div>
+    <div class="lobby-title">Welcome to Kordavos</div>
+
+    <div class="well gm-row">
+      <span>Game Master · <b style="color:#fff">Claude Sonnet</b></span>
+      <span style="color:var(--accent-200)">Change</span>
+    </div>
+
+    <!-- Inline highlighted setup panel replacing the invite well on first host -->
+    <div class="setup-well">
+      <div class="setup-head">
+        <div>
+          <div class="site-label">First Time Hosting · Set Up Your Link</div>
+          <h2>Claim Your Permanent @handle</h2>
+        </div>
+        <button class="btn-subtle" type="button" style="padding:2px 6px">Use long link instead</button>
+      </div>
+      <p class="setup-copy">
+        Share <strong>d20adventures.com/@<span id="c-url">john</span></strong> instead of a new invite URL every session. When your table is open, guests join straight from it; when offline, it acts as your host landing page.
+      </p>
+
+      <div class="inline-grid">
+        <div class="field">
+          <label for="c-handle">Handle</label>
+          <div class="handle-wrap">
+            <span class="at">@</span>
+            <input id="c-handle" value="john" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <label for="c-name">Display Name</label>
+          <input class="input" id="c-name" value="John Polacek">
+        </div>
+      </div>
+
+      <div class="inline-grid" style="margin-top:10px">
+        <div class="field">
+          <label for="c-sched">Usual Time <span>(optional)</span></label>
+          <input class="input" id="c-sched" value="Fridays · 8 PM CT">
+        </div>
+        <div class="field">
+          <label for="c-bio">Short Tagline <span>(optional)</span></label>
+          <input class="input" id="c-bio" value="Story-first 5e tables, newcomers welcome.">
+        </div>
+      </div>
+
+      <div class="setup-foot">
+        <span class="preview-line">Live → Lobby · Offline → Host Page</span>
+        <div class="foot-btns">
+          <button class="btn-primary" type="button">Claim &amp; Show My Link</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rest of the lobby stays visible underneath -->
+    <div class="well">
+      <div class="site-label">At the Table · 1 of 4 Seated</div>
+      <div class="seat-grid">
+        <div class="seat-row"><img src="art/thalbern.jpg" alt=""><div><b>Thalbern</b><small>John · Host</small></div></div>
+        <div class="seat-row"><div class="dot-open">+</div><div><b>Open Seat</b><small>Waiting for guest</small></div></div>
+      </div>
+    </div>
+
+    <div class="lobby-foot">
+      <button class="btn-ghost" type="button">Home</button>
+      <button class="btn-primary" type="button" style="opacity:0.5">Start Adventure</button>
+    </div>
+  </section>
+</main>
+
+<script>
+  const inp = document.getElementById("c-handle");
+  const out = document.getElementById("c-url");
+  inp.addEventListener("input", () => {
+    out.textContent = inp.value.trim().replace(/^@+/, "").toLowerCase() || "yourname";
+  });
+</script>
+</body>
+</html>

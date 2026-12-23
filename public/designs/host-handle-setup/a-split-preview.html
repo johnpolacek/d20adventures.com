@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · The Split Preview — First-Host @handle Setup · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .modal {
+    position: absolute;
+    z-index: 10;
+    width: min(56rem, 95vw);
+    border-radius: 16px;
+    border: 1px solid rgba(252, 211, 77, 0.35);
+    background: #0b0b10;
+    box-shadow: 0 0 0 6px rgba(0, 0, 0, 0.8), 0 30px 90px rgba(0, 0, 0, 0.95);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  }
+  @media (max-width: 860px) {
+    .modal { position: relative; grid-template-columns: 1fr; }
+    .lobby-card.dimmed { display: none; }
+  }
+
+  .left {
+    padding: 28px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .left h1 {
+    margin-top: 4px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.45rem;
+    line-height: 1.18;
+    color: #fff;
+  }
+  .lead {
+    margin-top: 8px;
+    font-size: 0.7778rem;
+    color: rgba(255, 255, 255, 0.76);
+    line-height: 1.55;
+  }
+  .lead strong { color: var(--accent-200); font-weight: 500; }
+
+  .form-box {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.42);
+  }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 560px) { .row-2 { grid-template-columns: 1fr; } }
+
+  .actions {
+    margin-top: auto;
+    padding-top: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  /* Right side: live Playbill mini-preview */
+  .right {
+    border-left: 1px solid rgba(252, 211, 77, 0.16);
+    background: radial-gradient(ellipse 80% 70% at 50% 0, rgba(252, 211, 77, 0.08), transparent 65%), #110e0b;
+    padding: 24px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .preview-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .pill-toggle {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(0, 0, 0, 0.5);
+  }
+  .pill-toggle button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.5556rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .pill-toggle button[aria-pressed="true"] {
+    background: var(--accent-300);
+    color: #15110d;
+    font-weight: 700;
+  }
+
+  /* Browser chrome wrapper */
+  .mini-browser {
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #0b0a09;
+    overflow: hidden;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+  }
+  .mini-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: #14110e;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); }
+  .mini-url {
+    margin-left: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.6111rem;
+    color: var(--accent-200);
+  }
+
+  .mini-playbill {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 122px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .mini-rail {
+    padding: 10px;
+    border-radius: 4px;
+    border: 1px solid rgba(252, 211, 77, 0.18);
+    background: #13100d;
+  }
+  .mini-crest {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: 1.5px solid var(--accent-300);
+    background: #241d15;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-size: 0.6667rem;
+    font-weight: 700;
+    color: var(--accent-200);
+  }
+  .mini-name {
+    margin-top: 7px;
+    font-family: var(--font-display);
+    font-size: 0.7222rem;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.2;
+  }
+  .mini-handle {
+    font-family: var(--font-mono);
+    font-size: 0.5556rem;
+    color: var(--accent-200);
+  }
+  .mini-status {
+    margin-top: 8px;
+    padding: 3px 6px;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.5556rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .mini-status.live {
+    background: rgba(183, 211, 138, 0.14);
+    border: 1px solid rgba(183, 211, 138, 0.45);
+    color: var(--live);
+  }
+  .mini-status.offline {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--muted);
+  }
+  .mini-bio {
+    margin-top: 8px;
+    font-family: var(--font-serif);
+    font-size: 0.6111rem;
+    color: var(--soft);
+    line-height: 1.4;
+  }
+  .mini-sched {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.5556rem;
+    color: var(--muted);
+  }
+
+  .mini-card {
+    border-radius: 4px;
+    border: 1px solid rgba(252, 211, 77, 0.3);
+    background: #13100d;
+    overflow: hidden;
+  }
+  .mini-shot {
+    position: relative;
+    height: 92px;
+    overflow: hidden;
+  }
+  .mini-shot img { width: 100%; height: 100%; object-fit: cover; }
+  .mini-shot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, #13100d, transparent 70%);
+  }
+  .mini-card-body { padding: 10px 12px 12px; }
+  .mini-card-body strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.8333rem;
+    color: var(--accent-200);
+  }
+  .mini-card-body p {
+    margin-top: 3px;
+    font-family: var(--font-serif);
+    font-size: 0.6111rem;
+    color: var(--soft);
+  }
+  .mini-btn {
+    margin-top: 8px;
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 3px;
+    background: var(--action);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 0.5556rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .mini-offline {
+    padding: 14px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: linear-gradient(135deg, #17130f, #100d0b);
+  }
+  .mini-offline strong {
+    display: block;
+    margin-top: 4px;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    color: #fff;
+  }
+  .mini-offline p {
+    margin-top: 4px;
+    font-family: var(--font-serif);
+    font-size: 0.6111rem;
+    color: var(--soft);
+  }
+
+  .right[data-preview="live"] .p-offline { display: none; }
+  .right[data-preview="offline"] .p-live { display: none; }
+
+  .explain-points {
+    display: grid;
+    gap: 8px;
+    font-size: 0.7222rem;
+    color: var(--muted);
+  }
+  .explain-points div {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .explain-points b { color: var(--accent-200); font-weight: 600; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="mocknote">
+  <div class="nav">
+    <a href="index.html">← Overview</a>
+    <b>A · The Split Preview</b>
+    <a href="b-two-step.html">B · The Two-Step Card</a>
+    <a href="c-seated-banner.html">C · The Seated Banner</a>
+  </div>
+  <span>Type in the form or flip Live / Offline on the right</span>
+</div>
+
+<main class="desktop-stage">
+  <!-- Background dimmed HostedLobby -->
+  <section class="lobby-card dimmed" aria-hidden="true">
+    <div class="site-label">Hosting</div>
+    <div class="lobby-title">Welcome to Kordavos</div>
+    <div class="well gm-row"><span>Game Master · Claude Sonnet</span><span>Change</span></div>
+    <div class="well">
+      <div class="site-label">At the Table</div>
+      <div class="seat-grid">
+        <div class="seat-row"><img src="art/thalbern.jpg" alt=""><div><b>Thalbern</b><small>Host</small></div></div>
+        <div class="seat-row"><div class="dot-open">+</div><div><b>Open Seat</b><small>Waiting for guest</small></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interruption Modal -->
+  <section class="modal" role="dialog" aria-label="Claim your permanent host link">
+    <div class="left">
+      <div>
+        <div class="site-label">First Time Hosting</div>
+        <h1>Claim Your Permanent Host Link</h1>
+        <p class="lead">Instead of sending a new invite URL every game, share one address — <strong>d20adventures.com/@<span id="lead-handle">john</span></strong> — that works whether your table is open or between sessions.</p>
+      </div>
+
+      <div class="form-box">
+        <div class="row-2">
+          <div class="field">
+            <label for="f-handle">Handle</label>
+            <div class="handle-wrap">
+              <span class="at">@</span>
+              <input id="f-handle" value="john" autocomplete="off">
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-name">Display Name</label>
+            <input class="input" id="f-name" value="John Polacek">
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-sched">Usual Time <span>(optional)</span></label>
+          <input class="input" id="f-sched" value="Fridays · 8 PM CT" placeholder="Fridays · 8 PM CT">
+        </div>
+        <div class="field">
+          <label for="f-bio">About Your Table <span>(optional)</span></label>
+          <textarea class="textarea" id="f-bio" rows="2">Friday-night 5e tables in the Realm of Myr. Newcomers welcome.</textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-subtle" type="button">Skip for now</button>
+        <button class="btn-primary" type="button">Claim My Host Link</button>
+      </div>
+    </div>
+
+    <aside class="right" id="preview-pane" data-preview="live">
+      <div class="preview-top">
+        <span class="site-label">What Players See</span>
+        <div class="pill-toggle">
+          <button type="button" data-mode="live" aria-pressed="true">Live</button>
+          <button type="button" data-mode="offline" aria-pressed="false">Offline</button>
+        </div>
+      </div>
+
+      <div class="mini-browser">
+        <div class="mini-bar">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="mini-url">d20adventures.com/@<span id="p-url">john</span></span>
+        </div>
+        <div class="mini-playbill">
+          <div class="mini-rail">
+            <div class="mini-crest" id="p-crest">JP</div>
+            <div class="mini-name" id="p-name">John Polacek</div>
+            <div class="mini-handle">@<span id="p-handle">john</span></div>
+            <div class="mini-status live p-live">● Live Now</div>
+            <div class="mini-status offline p-offline">Offline</div>
+            <p class="mini-bio" id="p-bio">Friday-night 5e tables in the Realm of Myr. Newcomers welcome.</p>
+            <div class="mini-sched" id="p-sched">Fridays · 8 PM CT</div>
+          </div>
+
+          <div>
+            <div class="mini-card p-live">
+              <div class="mini-shot"><img src="art/kordavos.webp" alt=""></div>
+              <div class="mini-card-body">
+                <strong>Welcome to Kordavos</strong>
+                <p>Table open · 2 open seats</p>
+                <span class="mini-btn">Take a Seat</span>
+              </div>
+            </div>
+            <div class="mini-offline p-offline">
+              <span class="site-label" style="font-size:0.5556rem">Next Scheduled Table</span>
+              <strong id="p-off-sched">Fridays · 8 PM CT</strong>
+              <p>Bookmark this link to join when the next table opens, or try the solo demo while you wait.</p>
+              <span class="mini-btn">Play Solo Demo</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="explain-points">
+        <div><b>When live:</b><span>Guests land straight at your open table to claim a seat.</span></div>
+        <div><b>When offline:</b><span>Acts as your host landing page with your schedule &amp; past games.</span></div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const pane = $("preview-pane");
+  const params = new URLSearchParams(location.search);
+  const setMode = (m) => {
+    pane.dataset.preview = m;
+    document.querySelectorAll(".pill-toggle button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+  };
+  if (params.get("preview") === "offline") setMode("offline");
+  document.querySelectorAll(".pill-toggle button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+
+  const sync = () => {
+    const h = ($("f-handle").value.trim().replace(/^@+/, "").toLowerCase() || "yourname");
+    const n = $("f-name").value.trim() || "Your Name";
+    const s = $("f-sched").value.trim() || "Between Sessions";
+    const b = $("f-bio").value.trim() || "Your host bio appears here.";
+    const parts = n.split(/\s+/).filter(Boolean);
+    const initials = parts.length > 1 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : n.slice(0, 2).toUpperCase();
+    $("lead-handle").textContent = h;
+    $("p-url").textContent = h;
+    $("p-handle").textContent = h;
+    $("p-name").textContent = n;
+    $("p-crest").textContent = initials;
+    $("p-bio").textContent = b;
+    $("p-sched").textContent = s;
+    $("p-off-sched").textContent = s;
+  };
+  ["f-handle", "f-name", "f-sched", "f-bio"].forEach((id) => $(id).addEventListener("input", sync));
+</script>
+</body>
+</html>
