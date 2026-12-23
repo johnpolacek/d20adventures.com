@@ -363,8 +363,10 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 3. **A theft was never held for** (`jailed()` in `packages/gm-core/src/story/crime-state.ts`). An open crime stayed open through the cell, so bail could not settle it and it followed the party back out.
 4. **A round ended before the second player had acted** (`exit-check-service.ts`). The exit check was not told who else was playing.
 
-#### 2. Desktop Stage Fix
+#### 2. Desktop Stage Fixes
 5. **The watch in the extra round** (`apps/desktop/src/mansion.ts`, `stage-play.tsx`). When a hero has drawn blood the watch now comes a round before the scene closes, so its guards walk on when `watch-here` is recorded.
+6. **The guards came late or not at all** (`stage-play.tsx`). They waited for the words "the watch", and the story says "the city watch". They now walk on at the first paragraph.
+7. **The camera left the guards as they came in** (`stage-choreographer.ts`). A focus moment on a clan leader took the shot. An entrance with a shot of its own now goes first, and the focus comes on the next paragraph. Seen in a preview of a saved arrest.
 
 #### 3. `adventure-content` Fixes
 - **`clan-conflict`:** who has left the square, one new thing a turn for each leader, an ordered rule for `clanConflict.outcome`, and a round to answer the watch after blood is drawn.

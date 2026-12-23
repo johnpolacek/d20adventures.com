@@ -315,6 +315,25 @@ test("a focus moment pulls the camera to one shot once, out of a player's own or
   }
 })
 
+test("someone coming on with a shot of their own is seen before a focus moment, which comes on the next paragraph", () => {
+  const { stage, shotsCalled } = mockStage()
+  const c = new StageChoreographer(stage, { onProwlingChange: () => {}, onHandedOver: () => {}, onActiveShotChange: () => {}, onError: () => {} }, { timers: { establishMs: 20, revealMs: 10, fallMs: 10, fxSettleMs: 10 } })
+  try {
+    const focus = { key: "t1:barok", aim: { subject: "barok" } }
+    const onBarok = () => shotsCalled.filter((s) => (s.which as { subject?: string })?.subject === "barok").length
+    const arriving = { cast: "watch-sergeant", from: [0, 0], shot: "gate", at: 0, s: 0 } as unknown as ChoreographySnapshot["arriving"]
+    const paragraphs = [{ text: "Whistles shrill.", beats: [] }, { text: "Cudgels close in.", beats: [] }]
+    c.sync(baseSnapshot({ paragraphs, focus, arriving }))
+    assert.notEqual(c.camera.phase, "focus")
+    assert.equal(onBarok(), 0)
+    c.sync(baseSnapshot({ paragraphs, focus, paragraph: 1 }))
+    assert.equal(c.camera.phase, "focus")
+    assert.equal(onBarok(), 1)
+  } finally {
+    c.dispose()
+  }
+})
+
 test("a focus moment's shot is held while the narrator's progress syncs the same paragraph", async () => {
   const { stage, shotsCalled } = mockStage()
   const c = new StageChoreographer(stage, { onProwlingChange: () => {}, onHandedOver: () => {}, onActiveShotChange: () => {}, onError: () => {} }, { timers: { establishMs: 20, revealMs: 10, fallMs: 10, fxSettleMs: 10, focusMs: 30 } })

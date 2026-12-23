@@ -1208,11 +1208,11 @@ export function StagePlay(props: {
       const at = staffArriving ? staffBeat(e.cast) : -1
       authored.push({ ...e, from: e.from, speed: PACE.walk, sneak: false, here: false, at, s: 0 })
     }
-    // The watch comes at the paragraph that names it, or the first. Already there from the round before, it stands in place.
+    // The watch breaks in as the round's end is told, which is the first paragraph whatever words it uses: "the watch" is
+    // often said only later. Already there from the round before, it stands in place.
     if (watchArriving) for (const e of entrances) {
       if (!clanWatch.includes(e.cast) || !e.from) continue
-      const named = e.when ? when(closingNow ? text.slice(0, closing) : text, e.when) : { at: -1, s: 0 }
-      authored.push({ ...e, from: e.from, speed: entrancePace(e.pace) ?? PACE.walk, sneak: false, here: false, at: Math.max(0, named.at), s: named.s })
+      authored.push({ ...e, from: e.from, speed: entrancePace(e.pace) ?? PACE.walk, sneak: false, here: false, at: 0, s: 0 })
     }
     const told = paragraphs.flatMap((p, at) =>
       p.beats.flatMap((b) => {
@@ -1229,7 +1229,7 @@ export function StagePlay(props: {
       })
     )
     return [...authored.filter((e) => !told.some((t) => t.cast === e.cast)), ...told]
-  }, [stage, text, paragraphs, castOf, turn?.characters, cellar, staffHere, staffBeat, staffArriving, hall, rising, quarrel, watchArriving, closing, closingNow, sceneId, introText])
+  }, [stage, text, paragraphs, castOf, turn?.characters, cellar, staffHere, staffBeat, staffArriving, hall, rising, quarrel, watchArriving, sceneId, introText])
   const arriving = cues.find((e) => reached(e.at, e.s))
   // Who the game has taken out of this encounter, by cast id: the dead and those who fled. A round is built without
   // them, so each character's last appearance in the encounter says how they left.

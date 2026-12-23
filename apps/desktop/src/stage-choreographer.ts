@@ -1177,8 +1177,10 @@ export class StageChoreographer {
 
   private syncCamera(snap: ChoreographySnapshot) {
     // A focus moment that starts, or turns to a new target, pulls every player's camera to one shot, out of an orbit
-    // of their own and off their hero alike. They may look around again after it.
-    if (snap.focus && snap.focus.key !== this.lastFocusKey) {
+    // of their own and off their hero alike. They may look around again after it. Someone coming on with a shot of their own
+    // is seen first, as when the city watch breaks in on a quarrel, and the focus waits for the next paragraph.
+    const entering = snap.reading && Boolean(snap.arriving?.shot)
+    if (snap.focus && !entering && snap.focus.key !== this.lastFocusKey) {
       this.lastFocusKey = snap.focus.key
       const shot = shotFor(this.stage, snap.focus.aim, snap.heroes)
       if (shot) {
