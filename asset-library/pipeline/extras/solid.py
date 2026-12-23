@@ -76,6 +76,10 @@ x0, x1 = ends(m, v)
 z1, z0 = ends(l.mask, toside(v))
 x0, x1, z0, z1 = ex(x0), ex(x1), zed(z0), zed(z1)
 z1, z0 = traced(v, z1, BD.get("ahead")), traced(v, z0, BD.get("behind"))
+if "half" in BD:  # and so are the shoulders under loose hair
+    a = np.array(BD["half"], float)
+    w = np.interp(v, a[:, 0], a[:, 1]) * MM
+    x0, x1 = np.where(v <= a[-1, 0], -w, x0), np.where(v <= a[-1, 0], w, x1)
 ragged = BD.get("ragged", [38, 14])  # how far above the hem its outline can be trusted, in front and from the side
 x0, x1 = (held(v, a, 0, BD["hem"] - ragged[0]) for a in (x0, x1))
 z0, z1 = (held(v, a, 0, BD["hem"] - ragged[1]) for a in (z0, z1))
@@ -101,12 +105,16 @@ P["body"] = Loft(
     hx,
     np.interp(v, *np.array(BD.get("square", [[260, 2.0], [330, 2.4], [BD["waist"], 2.35], [700, 2.2], [1186, 2.15]]), float).T),
 )
-# head and neck, sliced level; the bun is left for a ball of its own
-Y = np.arange(Yr(HD["bottom"]), Yr(F[0]) + 0.1, 1.2)
+# head and neck, sliced level; the bun is left for a ball of its own, and a knot on the crown for a lump
+T0 = HD.get("top", F[0])
+Y = np.arange(Yr(HD["bottom"]), Yr(T0) + 0.1, 1.2)
 v = FLOOR - Y / MM
 x0, x1 = ends(f.mask, v)
 h_ = np.minimum(CX - x0, x1 - CX) * MM
 neck = HD["neck"]
+if "half" in HD:  # loose hair hides the jaw and the neck from ahead, so how wide they are is said by hand: [[row, columns], ...]
+    a = np.array(HD["half"], float)
+    h_ = np.where(v >= a[0, 0], np.interp(v, a[:, 0], a[:, 1]) * MM, h_)
 h_ = held(v, h_, 0, neck)
 z1, z0 = ends(l.mask, toside(v))
 z0, z1 = traced(v, zed(z0), HD.get("behind")), traced(v, zed(z1), HD.get("ahead"))
@@ -127,8 +135,8 @@ face = np.interp(v, v[~i][o], z1[~i][o])
 up = v < HD["chin"] - 6
 soft = lambda q, s_: np.where(up, g1(q, s_, mode="nearest"), g1(q, 2, mode="nearest"))
 h_, z0, face = soft(h_, 5), soft(z0, 5), soft(face, 3)
-q = np.clip((v - F[0] + 0.5) / 16, 0, 1)
-j = int(np.argmin(np.abs(v - F[0] - 16)))
+q = np.clip((v - T0 + 0.5) / 16, 0, 1)
+j = int(np.argmin(np.abs(v - T0 - 16)))
 top = lambda a, m: np.where(q < 1, m + (a[j] - m) * np.sqrt(q), a)
 h_, z0, face = top(h_, 0), top(z0, za), top(face, za)
 cap = 2
@@ -148,7 +156,7 @@ P["head"] = Loft(
     np.maximum(face - za, 4),
     h_,
     h_,
-    np.interp(v, [F[0], F[0] + 55, HD["chin"] - 52, HD["chin"] + 4], [2.0, 2.2, 2.25, 2.1]),
+    np.interp(v, *np.array(HD.get("square", [[T0, 2.0], [T0 + 55, 2.2], [HD["chin"] - 52, 2.25], [HD["chin"] + 4, 2.1]]), float).T),
     1.2,
 )
 # arms. over what length from the shoulder each edge is hidden, by a mantle or by the body
@@ -179,6 +187,8 @@ for s, n, pm in ((1, "armL", pL), (-1, "armR", pR)):
     if NO_OUT > 14:
         eo = np.where(t < NO_OUT, eo + (A["root"] - eo) * (1 - st(t, 0, NO_OUT)), eo)
     d = (eo + ei) / 2
+    if "deep" in A:  # no picture sees how deep a sleeve is: [[millimetres from its end, how much deeper than it is wide], ...]
+        d = d * np.interp(L - t, *np.array(A["deep"], float).T)
     dome = np.sqrt(np.clip(1 - (np.clip(58 - (t - t[0]), 0, 58) / 58) ** 2, 0.01, 1))
     P[n] = Loft(n, o + T * t[0], T, -out, S, 0, 0, ei * dome, eo * dome, d * dome * 0.98, d * dome * 0.98, 2.05)
 # legs, then the feet they stand on
@@ -213,7 +223,7 @@ for q in LUMPS:
     Y = np.arange(Yr(a[0, 0]), Yr(a[-1, 0]), 1.2)
     v = FLOOR - Y / MM
     mid, half, z1, z0 = (np.interp(v, a[::-1, 0], a[::-1, i]) for i in (1, 2, 3, 4))
-    mid, half, z1, z0 = (g1(e, 2, mode="nearest") for e in (mid * MM, half * MM, zed(z1), zed(z0)))
+    mid, half, z1, z0 = (g1(e, q.get("smooth", 2), mode="nearest") for e in (mid * MM, half * MM, zed(z1), zed(z0)))
     t = np.arange(len(v)) * 1.2
     dome = np.sqrt(np.clip(1 - (np.clip(9 - np.minimum(t, t[-1] - t), 0, 9) / 9.5) ** 2, 0.03, 1))
     P[q["name"]] = Loft(q["name"], [0, Y[0], 0], [0, 1, 0], [0, 0, -1], 1.2, -(z0 + z1) / 2, -mid, *[(z1 - z0) / 2 * dome] * 2, *[half * dome] * 2, 2.1, 1.2)
@@ -246,7 +256,7 @@ def both(q, pts, top, foot):
     rows = np.flatnonzero((np.arange(q.ns) * q.step + q.A[1] > Yr(foot)) & (np.arange(q.ns) * q.step + q.A[1] < Yr(top)))
     cols = np.flatnonzero(np.abs(q.th - np.pi) < np.pi / 2)
     g = np.stack(np.meshgrid(q.A[1] + rows * q.step, 70 * (q.th[cols] - np.pi), indexing="ij"), -1)
-    q.r[np.ix_(rows, cols)] += f_(g.reshape(-1, 2)).reshape(g.shape[:2]).clip(-24, 6)
+    q.r[np.ix_(rows, cols)] += f_(g.reshape(-1, 2)).reshape(g.shape[:2]).clip(-HD.get("give", 24), 6)
 
 
 # folds and features

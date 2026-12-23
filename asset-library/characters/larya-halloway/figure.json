@@ -1,0 +1,78 @@
+{
+  "id": "larya-halloway",
+  "name": "Larya Halloway",
+  "role": "Leader of the Valtor clan",
+  "cast": [
+    "larya-halloway"
+  ],
+  "party": false,
+  "height": 1.8,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 57184,
+    "cost": 0,
+    "made": "2026-12-23",
+    "built": "2026-12-23"
+  },
+  "rig": {
+    "bones": 52,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall",
+    "Sword Idle",
+    "Swing",
+    "Block",
+    "Sidestep"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.9
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.63
+      }
+    },
+    "moves": {
+      "melee": "Swing",
+      "dodge": "Sidestep"
+    },
+    "lands": {
+      "Swing": 0.4
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 57184,
+      "megabytes": 2.16,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 21500,
+      "megabytes": 0.95,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6339,
+      "megabytes": 0.45,
+      "texture": 512
+    }
+  ]
+}

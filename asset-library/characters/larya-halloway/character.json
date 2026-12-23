@@ -1,0 +1,15 @@
+{
+  "id": "larya-halloway",
+  "name": "Larya Halloway",
+  "role": "Leader of the Valtor clan",
+  "cast": [
+    "larya-halloway"
+  ],
+  "party": false,
+  "height": 1.8,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/larya-halloway/front.webp",
+    "back": "/asset-library/characters/larya-halloway/back.webp"
+  }
+}

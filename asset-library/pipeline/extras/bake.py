@@ -28,8 +28,38 @@ for v in list(C["heads"]):
     g = cv2.warpAffine(gain, c.A, (c.w, c.h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     c.img = (c.img * g).clip(0, 255).astype(np.uint8)
     print(c.name, "tone against the whole picture", np.median(gain[ok], 0).round(2))
-    if v == "left":
+    if v == "left" and "right" not in C["heads"]:
         K["right-head"].img = c.img
+
+SEEN = C["cloth"].get("seen", {}) if isinstance(C.get("cloth"), dict) else {}
+for c in K.values():  # one cloth, painted a little brighter from one side than another: each picture's own colour of it, brought to the front's
+    if c.view == "front" or c.view not in SEEN:
+        continue
+    own, want = np.array(SEEN[c.view], float), np.array(SEEN["front"], float)
+    lab = cv2.cvtColor(c.img.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+    hue = np.degrees(np.arctan2(lab[..., 2], lab[..., 1])) - np.degrees(np.arctan2(own[2], own[1]))
+    k = (1 - st(np.abs(hue), 7, 13)) * st(np.hypot(lab[..., 1], lab[..., 2]), 10, 20)
+    lab *= 1 + (cv2.GaussianBlur(k.astype(np.float32), (0, 0), 1.0)[..., None] * (want / own - 1)).astype(np.float32)
+    c.img = (cv2.cvtColor(lab, cv2.COLOR_LAB2BGR) * 255).clip(0, 255).astype(np.uint8)
+
+if HD.get("light"):  # the light painted on the skin: the soft part of it drawn towards one tone, so that no picture leaves a stain beside another
+    aim = None
+    for name, c in sorted(K.items(), key=lambda k: k[0] != "front-head"):
+        lab = cv2.cvtColor(c.img.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+        soft = lambda a, mm: cv2.GaussianBlur(a, (0, 0), mm / c.scale())
+        hue = np.degrees(np.arctan2(lab[..., 2], lab[..., 1]))
+        s = c.mask & (lab[..., 0] > 27) & (lab[..., 1] > 11) & (hue > 35) & (hue < 66) & (np.hypot(lab[..., 1], lab[..., 2]) > 18)
+        if "head" in name:  # and where it shines
+            s |= c.mask & (lab[..., 0] > 54) & (hue > 20) & (hue < 100) & (np.hypot(lab[..., 1], lab[..., 2]) > 9)
+        s[max(int(c.uv(np.array([[0, Yr(NEAR + 4 if "head" in name else HD["bottom"] + 25), 0.0]]))[1][0]), 0) :] = False
+        s = cv2.medianBlur(s.astype(np.uint8), 2 * int(1.2 / c.scale()) + 1)
+        s = cv2.erode(s, np.ones((3, 3), np.uint8)).astype(np.float32)
+        aim = np.median(lab[s > 0], 0) if aim is None else aim
+        for wide_, much in ((10.0, 1.0), (4.0, 0.6)):  # the light over the whole face, then the dark rim a cheek is painted with
+            w = soft(s, wide_)
+            low = soft(lab * s[..., None], wide_) / (w[..., None] + 1e-3)
+            lab = (lab + (aim - low) * np.array([1, 0.6, 0.6]) * HD["light"] * much * (st(w, 0.05, 0.3) * soft(s, 0.5))[..., None]).astype(np.float32)
+        c.img = (cv2.cvtColor(lab, cv2.COLOR_LAB2BGR) * 255).clip(0, 255).astype(np.uint8)
 
 
 def pick(a, u, v, o=cv2.INTER_LINEAR):
@@ -193,7 +223,12 @@ def look(P, N, pt, what):
     near_ = st(P[:, 1], Yr(NEAR + 4), Yr(NEAR - 14))
     b = pt == 0
     Nw = N.copy()
-    Nw[b] = unit(N[b] * 0.15 + WN[wide.query(P[b], workers=4)[1]])
+    if EVEN:
+        d_, i_ = wide.query(P[b], k=12, workers=4)
+        d_ = np.exp(-((d_ / 14.0) ** 2)) + 1e-9
+        Nw[b] = unit(N[b] * 0.15 + unit((WN[i_] * d_[..., None]).sum(1)))
+    else:
+        Nw[b] = unit(N[b] * 0.15 + WN[wide.query(P[b], workers=4)[1]])
     hd = pt == 1
     e0, e1 = HD.get("front", [[0.28, 0.48], [0.56, 0.76]])
     k = st(FLOOR - P[:, 1] / MM, HD["brow"] + 8, HD["brow"] + 34)
@@ -201,7 +236,14 @@ def look(P, N, pt, what):
     ahead = np.where(hd, 1 - st((N[:, 2] - lo) / (hi - lo), 0, 1) * st(P[:, 2], -40, 0), 1.0)
     s = np.flatnonzero(lump(P))  # a beard or a braid is round, and seen whole from ahead, so the side pictures only finish it
     ahead[s] = 1 - st(N[s, 2], 0.1, 0.35)
-    shl = st(P[:, 1], Yr(NEAR - 20), Yr(NEAR - 42))
+    hung = np.zeros(len(P), bool)
+    for q in C.get("lumps", []):
+        if q.get("sides"):  # down to this row, hair that hangs behind, which only the side pictures see
+            s = np.flatnonzero(np.abs(P[:, 0]) < C.get("lumpReach", 90))
+            s = s[LOFTS[q["name"]].solid(P[s]) < 3]
+            ahead[s] = 1
+            hung[s] = P[s, 1] > Yr(q["sides"])
+    shl = st(P[:, 1], *[Yr(NEAR - q) for q in HD.get("sides", [20, 42])])  # above which row the side close-ups are used
     BN = HD.get("bun")
     inb = np.zeros(len(P), bool)
     if BN:
@@ -249,12 +291,14 @@ def look(P, N, pt, what):
         w = (np.clip(f[g] - 0.05, 0, 1) ** (3.5 if side else 3)) * (0.8 if side else 1.0) * st(inn, 1.6 if not big else 2.5, 6.0) * vis * share[g] * (
             ahead[g] if side else 1.0
         ) + 1e-6 * vis * (inn > 1.5)
+        if hung.any() and c.view == "front":
+            w = w * ~hung[g]
         w = w * ((cl[g] == 0) | (pick(c.cloth, u, v, cv2.INTER_NEAREST) == cl[g])) if CO else w
         get = lambda u: pixels(a_, u, v, what)
         val = get(u)
         if what != "img" and inner.any():
             val = val * np.where(inner[g], [[-1], [1], [1]], 1).T.astype(np.float32)
-        if n == "front-head" and HD.get("mirror"):
+        if n == "front-head" and HD.get("mirror") is True:  # "shape" leaves the paint as it is, for a scar on one side
             s = st(N[g][:, 0], 0.1, 0.3)[:, None].astype(np.float32)
             val = (
                 val * (1 - s) + get(HD["eyes"][0][0] + HD["eyes"][1][0] - u) * ([1, 1, 1] if what == "img" else [-1, 1, 1]) * s
@@ -265,6 +309,8 @@ def look(P, N, pt, what):
     if NEW:
         s = np.flatnonzero(np.isin(pt, (0, 2, 3)) & (best < 0.56) & ~behind)
         k = (1 - st(best[s], 0.38, 0.56))[:, None].astype(np.float32)
+        if "shoulder" in C["body"]:  # above this row the side pictures show the shoulder themselves
+            k *= np.where(pt[s] == 0, 1 - st(P[s, 1], Yr(C["body"]["shoulder"]), Yr(C["body"]["shoulder"] - 20)), 1)[:, None].astype(np.float32)
         acc[s] = acc[s] * (1 - k) + turned(P[s], pt[s], what) * k
         wt[s] = np.maximum(wt[s], k[:, 0] * 0.3)
         q = C["body"].get("lid")
@@ -286,7 +332,7 @@ def lump(P):
     """Which points lie on a beard, a braid or anything else laid on by hand."""
     out = np.zeros(len(P), bool)
     for q in C.get("lumps", []):
-        s = np.flatnonzero(np.abs(P[:, 0]) < 90)
+        s = np.flatnonzero(np.abs(P[:, 0]) < C.get("lumpReach", 90))
         out[s] |= LOFTS[q["name"]].solid(P[s]) < 3
     return out
 
@@ -312,6 +358,34 @@ def dyed(lab):
     return st(lab[:, 1], *k)
 
 
+def stray(P, N, pt, c):
+    """Paint that landed on the wrong part: a hand's skin on the sleeve's end, a sleeve's edge on the arm under it, an ear on loose hair."""
+    out = np.zeros(len(P), bool)
+    if not EVEN:
+        return out
+    lab = cv2.cvtColor((c[None] / 255).clip(0, 1).astype(np.float32), cv2.COLOR_BGR2LAB)[0]
+    hue = np.degrees(np.arctan2(lab[:, 2], lab[:, 1]))
+    skin = (lab[:, 0] > 34) & (lab[:, 1] > 9) & (hue > 30) & (hue < 66) & (np.hypot(lab[:, 1], lab[:, 2]) > 16)
+    A = C["arm"]
+    for k, n in ((2, "armL"), (3, "armR")):
+        s, q = np.flatnonzero(pt == k), LOFTS[n]
+        t = q.locate(P[s])[0] * q.step
+        if "sleeve" in A:  # how far up from the hand the arm is surely covered, in millimetres
+            out[s] |= skin[s] & (t > (q.ns - 1) * q.step - A["sleeve"])
+        if "cap" in A:
+            out[s] |= ~skin[s] & (t < A["cap"]["bare"]) & (N[s, 1] > 0.3)
+    if "cap" in A:  # a short sleeve that ends on the shoulder: past x and above row it is all the main cloth
+        s = (pt == 0) & (np.abs(P[:, 0]) > A["cap"]["x"]) & (P[:, 1] > Yr(A["cap"]["row"])) & (N[:, 1] > 0.2)
+        out |= s & (dyed(lab) < 0.35)
+    row = FLOOR - P[:, 1] / MM  # the shadow painted under a chin, on the skin that faces down there
+    out |= (pt < 2) & (np.abs(row - HD["chin"] - 10) < 22) & (N[:, 1] < -0.15) & (lab[:, 0] < 46) & (P[:, 2] > 0)
+    for q in C.get("lumps", []):
+        if q.get("sides"):
+            s = np.flatnonzero(skin & (lab[:, 0] > 44) & (np.abs(P[:, 0]) < C.get("lumpReach", 90)))
+            out[s[LOFTS[q["name"]].solid(P[s]) < 3]] = True
+    return out
+
+
 LOFTS = parts()
 tree = cKDTree(SV)
 SIZE = [int(q) for q in os.environ.get("SIZE", "4096,2048,512").split(",")]
@@ -331,6 +405,7 @@ for lod, T in enumerate(SIZE):
     cl, edge = cloth(P, fp[t])
     far = (fp[t] * 9000.0 + cl * 2500.0 + lump(P) * 4000.0)[:, None]
     c, w = look(P, N, fp[t], "img")
+    w[stray(P, N, fp[t], c)] = 0
     ok = w > 2e-3
     src = np.flatnonzero(ok)[:: max(1, ok.sum() // 400000)]
     bad = np.flatnonzero(~ok)
@@ -340,7 +415,7 @@ for lod, T in enumerate(SIZE):
         fill = (c[src[i]] * q[..., None]).sum(1) / q.sum(1)[:, None]
         k = st(w[bad], 0, 2e-3)[:, None]
         low = np.clip(-N[bad, 1] - 0.5, 0, 0.5)[:, None]
-        c[bad] = (c[bad] * k + fill * (1 - k)) * (1 - low * 0.9)
+        c[bad] = (c[bad] * k + fill * (1 - k)) * (1 - low * (0.5 if EVEN else 0.9))
     # the light painted into each picture taken off the cloth: every direction round her has the same middle tone
     th = np.arctan2(N[:, 0], N[:, 2])
     lab = cv2.cvtColor((c[None] / 255).clip(0, 1).astype(np.float32), cv2.COLOR_BGR2LAB)[0]

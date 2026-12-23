@@ -5,6 +5,8 @@ from label import *
 from scipy.spatial import cKDTree
 import scipy.sparse as sp
 
+import gear
+
 HAND = np.load(HERE + "hand.npz")
 A, G, Q, HD = C["arm"], C["leg"], C["foot"], C["head"]
 k = H / 1820.0
@@ -202,9 +204,15 @@ def marked(img, uv, f, v, n):
 
 
 HC, HN, HM = tone(cv2.imread(HERE + "hand-colour.webp")), cv2.imread(HERE + "hand-normal.webp"), hands()
+if "young" in A:  # the shared hand is a working man's: its veins and creases softened, 0 to 1
+    HC = (HC + (cv2.GaussianBlur(HC, (0, 0), HC.shape[0] / 90).astype(np.float32) - HC) * A["young"]).clip(0, 255).astype(np.uint8)
+    HN = (HN + (np.array([255.0, 128, 128]) - HN) * A["young"]).clip(0, 255).astype(np.uint8)
 
 
 HC = marked(HC, HAND["uv"], HAND["f"].astype(int), HAND["v"], HAND["n"])
+
+
+GEAR = [(q, gear.shape(R, q)) for q in C.get("gear", [])]
 
 
 def write(lod, out):
@@ -281,6 +289,15 @@ def write(lod, out):
         *[HM[a] for a in ("v", "n", "uv", "f", "j", "w")],
         mat("hand-card", tex(HC, QC, [1024, 256, 128][lod]), tex(HN, QN, [512, 256, 64][lod]), tex(np.full((8, 8, 3), (0, 143, 255), np.uint8), 100)),
     )  # one roughness all over, as the map the library asks of hands
+    things = []
+    for q, (v, n, uv, f, (colour, slope, sheen)) in GEAR:
+        t, e = [(q.get("texture", 1024), 84), (512, 78), (256, 72)][lod]
+        j = np.zeros((len(v), 4), np.uint8)
+        j[:, 0] = ix[q["bone"]]
+        if q.get("mirror") and q["bone"].startswith("Left"):
+            j[len(v) // 2 :, 0] = ix[q["bone"].replace("Left", "Right")]
+        w = np.tile(np.array([1, 0, 0, 0], np.float32), (len(v), 1))
+        things.append(prim(v, n, uv, f, j, w, mat("gear-" + q["name"], tex(colour, e, t), tex(slope, 76, t // 2), tex(sheen, 80, t // 4))))
     kids = {a: [i for i, p in enumerate(par) if p == a] for a in names}
     for i, a in enumerate(names):
         t = (pos[i] - (pos[ix[par[i]]] if par[i] else 0)) / 1000
@@ -294,7 +311,7 @@ def write(lod, out):
         "scene": 0,
         "scenes": [{"nodes": [len(nodes) - 1, len(nodes) - 2]}],
         "nodes": nodes,
-        "meshes": [{"name": "person", "primitives": [body, hand]}],
+        "meshes": [{"name": "person", "primitives": [body, hand, *things]}],
         "skins": [skin],
         "materials": mats,
         "textures": textures,

@@ -25,6 +25,8 @@ The person has to belong on the page of a fifth edition rulebook and in our sett
 
 Paint three candidates and let John pick before building one.
 
+Someone who already has cards keeps their face and clothes, so there are no candidates. Put `"card": "welcome-to-kordavos/larya"` in `person.json`, and the front is painted from their own front and back card. In `front.txt` say what must stay the same, then what changes for the modelling.
+
 ## 2. Paint the pictures
 
 Copy `characters/oak-warden/build/prompts` to `characters/<id>/build/prompts` and rewrite who the person is in each. `prompts/style.txt`, `pose.txt` and `head.txt` beside this file are added for you, and the front picture is sent with five of our own cards so the hand matches.
@@ -35,6 +37,8 @@ $=P front                      # look at it, and paint it again until it is righ
 $=P left back face             # each takes about a minute
 $=P right                      # only if the two sides differ
 $=P head-left head-back        # needs "crop" in person.json, see below
+$=P left-again                 # a picture painted again with only what prompts/left-again.txt names changed
+$=P gear-sword                 # one belonging alone, for someone with cards, see "gear" below
 ```
 
 Before going on, look for:
@@ -73,6 +77,13 @@ $=PY pairs $R person.json                 # face features, see below
 | `arm.cut`, `arm.hidden` | Where the sleeve starts, and how much of it a mantle covers |
 | `arm.cuff`, `arm.mark` | A hollow sleeve end, and a tattoo to lay on the hand |
 | `body.drape`, `body.lid` | How a mantle goes with the arms, and what covers its top |
+| `head.half`, `body.half` | How wide the jaw, neck and shoulders are where loose hair hides them from ahead |
+| `head.mirror` | `true` takes both the shape and the paint of the right side for both. `"shape"` leaves the paint, for a scar on one side |
+| `heads.right` | A close-up of the right side of its own, if the two sides of the face differ |
+| `gear` | Hard things worn, each from its own painting and fixed to one bone: a sheathed sword, a mace, an earring. The fields are in `gear.py` |
+| `clips` | Moves beyond the six everyone has, such as Swing and Block, written as the paid figures' briefs write them |
+| `about.motion` | Which of those the game plays for a blow or a dodge |
+| `lumpReach` | How far out a lump goes, if more than 90 mm |
 | `cloth` | The main cloth's colour, so painted light can be taken off it |
 | `about` | Name, role, date and walking speed for the shelf |
 

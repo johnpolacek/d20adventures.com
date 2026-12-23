@@ -43,6 +43,7 @@ out(
             "hit": "Hit",
             "fall": "Fall",
             "gaits": {"walk": {"clip": "Walk", "speed": speed.get("walk", 0.79)}, "run": {"clip": "Run", "speed": speed.get("run", 5.18)}},
+            **A.get("motion", {}),
         },
         "lods": [{"file": f, "triangles": t, "megabytes": m, "texture": x} for (f, t, m, _, _), x in zip(L, (4096, 2048, 512))],
     },
