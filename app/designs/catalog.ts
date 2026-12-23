@@ -43,6 +43,7 @@ export const EXPLORATIONS: Exploration[] = [
     unit: "Layouts",
     problem:
       "Hosts need one easy-to-share link (d20adventures.com/@handle) that invites guests straight into an open table when live and acts as their landing page when offline. Three layouts, each with a Live / Offline toggle.",
+    shipped: "The Playbill, the same day.",
     overview: "index.html",
     pages: [
       { file: "a-tavern-door.html", name: "The Tavern Door", note: "Stage hero banner whose lantern lights up when the host opens a table.", thumb: "thumbs/a.jpg" },

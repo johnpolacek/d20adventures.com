@@ -1,8 +1,9 @@
 "use client"
 
 import { UserProfile, useUser } from "@clerk/nextjs"
-import { BookText } from "@d20/ui/pen-icons"
+import { BookText, Compass } from "@d20/ui/pen-icons"
 import { BioSection } from "./bio-section"
+import { HostPageSection } from "./host-page-section"
 
 export function AccountProfile() {
   const { isLoaded, isSignedIn } = useUser()
@@ -28,6 +29,9 @@ export function AccountProfile() {
       >
         <UserProfile.Page label="Bio" url="bio" labelIcon={<BookText className="h-4 w-4" />}>
           <BioSection />
+        </UserProfile.Page>
+        <UserProfile.Page label="Host Page" url="host-page" labelIcon={<Compass className="h-4 w-4" />}>
+          <HostPageSection />
         </UserProfile.Page>
       </UserProfile>
     </div>

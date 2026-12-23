@@ -712,6 +712,20 @@ export default defineSchema({
     seenAt: v.number(),
   }).index("by_adventure", ["adventureId"]),
 
+  // Public host landing page profiles served at d20adventures.com/@<handle>.
+  hostProfiles: defineTable({
+    userId: v.string(),
+    handle: v.string(),
+    displayName: v.string(),
+    bio: v.optional(v.string()),
+    schedule: v.optional(v.string()),
+    heroPolicy: v.optional(v.string()),
+    voicePolicy: v.optional(v.string()),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_handle", ["handle"]),
+
   // Live listener votes and short nudges on another player's non-private conversation in hosted Open Spotlight.
   // Cleared automatically when that speaker submits their beat or the turn advances.
   conversationVotes: defineTable({

@@ -42,6 +42,7 @@ import { ZodError } from "zod"
 import { api } from "@/convex/_generated/api"
 import type { Doc, Id } from "@/convex/_generated/dataModel"
 import { assertPlayerCharacterControl } from "@/lib/adventure-access"
+import { getHostProfileByUserId, hostPageUrl } from "@/lib/host/profile"
 import { convex } from "@/lib/convex/server"
 import { serverSecret } from "@/lib/convex/server-secret"
 import { encounterFloor } from "@/lib/gm-server/content"
@@ -508,6 +509,9 @@ export async function hostedSummary(adventure: Doc<"adventures">, origin: string
   )
   const names = sheets.map((s) => s.name)
   const seating = seatingOf(adventure.host)
+  const hostProfile = adventure.host?.userId
+    ? await getHostProfileByUserId(adventure.host.userId).catch(() => null)
+    : null
   return {
     adventureId: adventure._id,
     planId: adventure.planId,
@@ -517,6 +521,8 @@ export async function hostedSummary(adventure: Doc<"adventures">, origin: string
     turnTitle: turn?.title ?? "",
     encounterId: turn?.encounterId ?? adventure.currentEncounterId,
     party: names.filter(Boolean),
+    hostHandle: hostProfile?.handle,
+    hostUrl: hostProfile?.handle ? hostPageUrl(origin, hostProfile.handle) : undefined,
     // The host's own seated heroes (human-controlled and AI) with their 3D figure state.
     hostSeats: hostSeatsOf(adventure, sheets),
     // Host-chosen cap on which 3D figure options seated players may use or request.

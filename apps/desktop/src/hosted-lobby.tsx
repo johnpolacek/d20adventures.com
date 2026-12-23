@@ -804,6 +804,13 @@ export function HostedLobby(props: {
                 {inviteMeta && <span className="font-sans text-2xs text-white/55">{inviteMeta}</span>}
               </div>
               <div className="space-y-2">
+                {props.summary.hostUrl && (
+                  <InviteLink
+                    label="Your permanent host page link"
+                    url={props.summary.hostUrl}
+                    tag={props.summary.hostHandle ? `@${props.summary.hostHandle}` : "Host"}
+                  />
+                )}
                 <Presence show={props.summary.open > 0}>
                   <InviteLink label="Invite link for any hero" url={props.summary.openInvite} />
                 </Presence>

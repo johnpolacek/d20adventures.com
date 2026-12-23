@@ -80,8 +80,11 @@ const nextConfig: NextConfig = {
             { source: "/asset-library/props/:path*", destination: "/dev/assets/file/props/:path*" },
           ]
         : []
-    if (!cdn) return own
+    // Public host landing pages: d20adventures.com/@<handle> -> /host/<handle>.
+    const hostRoutes = [{ source: "/@:handle", destination: "/host/:handle" }]
+    if (!cdn) return [...hostRoutes, ...own]
     return [
+      ...hostRoutes,
       ...own,
       { source: "/stage/:path*", destination: `${cdn}/stage/:path*` },
       { source: "/stage-lab/:path*", destination: `${cdn}/stage-lab/:path*` },
