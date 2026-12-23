@@ -5,6 +5,7 @@ from scipy.spatial import cKDTree
 
 from label import parts
 from raster import raster, frame, to_tangent, pad
+from who import TINTS, draw
 
 t0 = time.time()
 K = cams()
@@ -86,9 +87,13 @@ for n, c in K.items():  # what each picture could see, how far inside the outlin
         e = C["armEnd"]
         q = np.zeros(m.shape, np.uint8)
         cv2.ellipse(q, (e[0], e[1]), (e[2] + 4, e[3] + 4), 0, 0, 360, 1, -1)
-        m &= q == 0
+        c.hid = q.astype(np.float32)
         for q in C["views"].get(n, {}).get("hide", []):  # what this picture shows that another shows better, or in another place
-            m &= cv2.fillPoly(np.zeros(m.shape, np.uint8), [np.array(q, np.int32)], 1) == 0
+            cv2.fillPoly(c.hid, [np.array(q, np.int32)], 1.0)
+        rim = np.clip(cv2.distanceTransform((c.hid > 0).astype(np.uint8), cv2.DIST_L2, 5) / 24, 0, 1)
+        c.hid = np.where(c.hid > 0, 0.6 + 0.4 * rim, 0).astype(np.float32)
+        if "plain" not in C["views"].get(n, {}):
+            m &= c.hid == 0
     if "head" in n:
         m[-12:] = m[:, :12] = m[:, -12:] = False
     if "head" in n and n != "front-head":  # the ground showing between knot and neck is not hair
@@ -109,6 +114,8 @@ for n, c in K.items():  # what each picture could see, how far inside the outlin
         q = q - np.stack([bl(c.n[..., k], 5.0) for k in range(3)], -1)
         x, y, z = q[..., 0], q[..., 1], q[..., 2]
         c.wn = np.stack({"front": (x, y, z), "back": (-x, y, -z), "left": (z, y, -x), "right": (-z, y, -x)}[c.view], -1).astype(np.float32)
+        if c.R is not None:
+            c.wn = c.wn @ c.R.astype(np.float32)
 print("pictures ready %.0f s" % (time.time() - t0), flush=True)
 q = np.arange(0, len(SV), 60)
 wide = cKDTree(SV[q])
@@ -154,7 +161,7 @@ def pixels(a, u, v, what):
 
 def turned(P, pt, what):
     """Cloth no picture saw squarely: the front and back pictures carried on round the side, mirrored at the seam, instead of smeared."""
-    out = np.zeros((len(P), 3), np.float32)
+    out, sure = np.zeros((len(P), 3), np.float32), np.ones(len(P), np.float32)
     for k, name in ((0, "body"), (2, "armL"), (3, "armR")):
         s = np.flatnonzero(pt == k)
         if not len(s):
@@ -188,7 +195,8 @@ def turned(P, pt, what):
             out[s] += (val * w[:, None]).astype(np.float32)
             got += w.astype(np.float32)
         out[s] /= got[:, None]
-    return out
+        sure[s] = st(got, 0, 0.02) if EVEN else 1  # where neither picture has the cloth it is left to what lies beside it
+    return out, sure
 
 
 def lid(P, what):
@@ -196,6 +204,45 @@ def lid(P, what):
     c = K["back"]
     val = pixels(getattr(c, what), c.cx - P[:, 0] / MM, C["body"]["lid"]["row"] + (P[:, 2] - P[:, 2].min()) / MM, what)
     return val if what == "img" else np.stack([val[:, 0], -val[:, 2], -val[:, 1]], 1)
+
+
+def strapped(P, N, v):
+    """Where a side picture is looked up so that a strap drawn level across it runs on from the slant it has in front and behind."""
+    q = C["body"]["strap"]
+    (x0, r0), (x1, r1) = q["line"]
+    fall = (r1 - r0) / (x1 - x0)
+    c = np.clip(v + r0 + (CX + P[:, 0] / MM - x0) * fall - (FLOOR - P[:, 1] / MM), q["at"] - 44, q["at"] + 16)  # its middle, as a row of the side picture
+    half = q["wide"] / 2
+    up = half * np.sqrt(1 + (fall * N[:, 2]) ** 2 / (N[:, 0] ** 2 + N[:, 2] ** 2 + 1e-6))
+    top, foot = q["between"]
+    return np.select(
+        [(v <= top) | (v >= foot), v < c - up, v <= c + up],
+        [v, top + (v - top) * (q["at"] - half - top) / np.maximum(c - up - top, 1), q["at"] + (v - c) * half / up],
+        foot - (foot - v) * (foot - q["at"] - half) / np.maximum(foot - c - up, 1),
+    )
+
+
+def ridge(P, what):
+    """The top of the shoulders, which no picture sees squarely: what the front and the back show just under their outline, carried over to meet."""
+    s = (part == 0) & (SV[:, 1] > Yr(C["body"]["ridge"]["foot"] + 40))
+    x, y, z = SV[s].T
+    at = np.arange(-240, 241, 4.0)
+    i = np.round((x + 240) / 4).astype(int).clip(0, len(at) - 1)
+    high = np.full(len(at), np.nan)
+    for k in np.unique(i):
+        high[k] = y[i == k].max()
+    ok = np.isfinite(high)
+    crest = np.array([np.median(z[(i == k) & (y > high[k] - 3)]) if ok[k] else np.nan for k in range(len(at))])
+    high, crest = (np.interp(P[:, 0], at[ok], a[ok]) for a in (high, crest))
+    q = C["body"]["ridge"]
+    out, share = np.zeros((len(P), 3), np.float32), np.maximum(st(P[:, 2] - crest, -14, 14), 1 - st(np.abs(P[:, 0]), q["hair"], q["hair"] + 15))
+    for view, w in (("front", share), ("back", 1 - share)):
+        c = K[view]
+        Q = P.copy()
+        Q[:, 1] = np.minimum(P[:, 1], high - q["under"] * MM)
+        u, v, _ = c.uv(Q)
+        out += (pixels(getattr(c, what), u, v, what) * w[:, None]).astype(np.float32)
+    return out
 
 
 def look(P, N, pt, what):
@@ -236,13 +283,13 @@ def look(P, N, pt, what):
     ahead = np.where(hd, 1 - st((N[:, 2] - lo) / (hi - lo), 0, 1) * st(P[:, 2], -40, 0), 1.0)
     s = np.flatnonzero(lump(P))  # a beard or a braid is round, and seen whole from ahead, so the side pictures only finish it
     ahead[s] = 1 - st(N[s, 2], 0.1, 0.35)
-    hung = np.zeros(len(P), bool)
+    hung = np.zeros(len(P))
     for q in C.get("lumps", []):
         if q.get("sides"):  # down to this row, hair that hangs behind, which only the side pictures see
             s = np.flatnonzero(np.abs(P[:, 0]) < C.get("lumpReach", 90))
-            s = s[LOFTS[q["name"]].solid(P[s]) < 3]
+            s = s[LOFTS[q["name"]].solid(P[s]) < 3] if len(s) else s
             ahead[s] = 1
-            hung[s] = P[s, 1] > Yr(q["sides"])
+            hung[s] = st(P[s, 1], Yr(q["sides"] + 55), Yr(q["sides"] - 12)) if REAL else P[s, 1] > Yr(q["sides"])
     shl = st(P[:, 1], *[Yr(NEAR - q) for q in HD.get("sides", [20, 42])])  # above which row the side close-ups are used
     BN = HD.get("bun")
     inb = np.zeros(len(P), bool)
@@ -263,7 +310,7 @@ def look(P, N, pt, what):
         big = "head" in n
         side = c.view in ("left", "right")
         share = near_ * (shl if side else 1.0) if big else (1 - near_ if n + "-head" in K else np.ones(len(P)))
-        f = Nw @ DIR[c.view]
+        f = Nw @ c.dir
         own = leg & (pt == {"left": 4, "right": 5}.get(c.view, -1))
         inner = own & (f < 0)  # the inside of a leg is taken to look like its outside
         f = np.where(inner, -f, f)
@@ -277,6 +324,16 @@ def look(P, N, pt, what):
             u0, v0 = u, v
             u, v, _ = c.uv(PV[g])
             u, v = np.array(u), np.array(v)
+        if n == C["body"].get("strap", {}).get("view"):
+            s = np.flatnonzero(pt[g] == 0)
+            v[s] = strapped(P[g[s]], Nw[g[s]], v[s])
+        mend = C["views"].get(n, {}).get("plain")
+        if mend:  # the body under an arm: plain cloth from elsewhere in the same picture, folded back and forth over it
+            s = np.flatnonzero((pt[g] == 0) & (pick(c.hid, u0, v0) > 0.5))
+            fold = lambda a, lo, hi: lo + np.abs((a - lo) % (2 * (hi - lo)) - (hi - lo))
+            u[s], v[s] = fold(u0[s], mend[0], mend[2]), fold(v0[s], mend[1], mend[3])
+            shade = np.ones(len(g), np.float32)
+            shade[s] = 1 - 0.2 * st(pick(c.hid, u0[s], v0[s]), 0.5, 1)  # and it is darker there
         if BN and n == "back-head" and inb.any():
             s = inb[g]
             e = BN["back"]
@@ -292,10 +349,14 @@ def look(P, N, pt, what):
             ahead[g] if side else 1.0
         ) + 1e-6 * vis * (inn > 1.5)
         if hung.any() and c.view == "front":
-            w = w * ~hung[g]
+            w = w * (1 - hung[g])
         w = w * ((cl[g] == 0) | (pick(c.cloth, u, v, cv2.INTER_NEAREST) == cl[g])) if CO else w
         get = lambda u: pixels(a_, u, v, what)
         val = get(u)
+        if TINT and what == "img":
+            val = val * 0.25 + np.array(TINTS[n], np.float32) * 0.75
+        if mend and what == "img":
+            val = val * shade[:, None]
         if what != "img" and inner.any():
             val = val * np.where(inner[g], [[-1], [1], [1]], 1).T.astype(np.float32)
         if n == "front-head" and HD.get("mirror") is True:  # "shape" leaves the paint as it is, for a scar on one side
@@ -311,8 +372,17 @@ def look(P, N, pt, what):
         k = (1 - st(best[s], 0.38, 0.56))[:, None].astype(np.float32)
         if "shoulder" in C["body"]:  # above this row the side pictures show the shoulder themselves
             k *= np.where(pt[s] == 0, 1 - st(P[s, 1], Yr(C["body"]["shoulder"]), Yr(C["body"]["shoulder"] - 20)), 1)[:, None].astype(np.float32)
-        acc[s] = acc[s] * (1 - k) + turned(P[s], pt[s], what) * k
-        wt[s] = np.maximum(wt[s], k[:, 0] * 0.3)
+        val, sure = turned(P[s], pt[s], what)
+        acc[s] = acc[s] * (1 - k) + val * k
+        wt[s] = np.maximum(wt[s], k[:, 0] * 0.3) * (1 - k[:, 0] * (1 - sure))
+        q = C["body"].get("ridge")
+        if q:
+            x = np.abs(P[:, 0])
+            k = st(N[:, 1], 0.45, 0.7) * st(P[:, 1], Yr(q["foot"]), Yr(q["foot"] - 16)) * (pt == 0) * st(x, q["from"], q["from"] + 10) * (1 - st(x, q["to"] - 8, q["to"]))
+            s = np.flatnonzero(k > 0)
+            if len(s):
+                acc[s] = acc[s] * (1 - k[s, None]).astype(np.float32) + ridge(P[s], what) * k[s, None].astype(np.float32)
+                wt[s] = np.maximum(wt[s], k[s] * 0.3)
         q = C["body"].get("lid")
         if q:
             x, z = q["open"]
@@ -333,7 +403,8 @@ def lump(P):
     out = np.zeros(len(P), bool)
     for q in C.get("lumps", []):
         s = np.flatnonzero(np.abs(P[:, 0]) < C.get("lumpReach", 90))
-        out[s] |= LOFTS[q["name"]].solid(P[s]) < 3
+        if len(s):
+            out[s] |= LOFTS[q["name"]].solid(P[s]) < 3
     return out
 
 
@@ -376,7 +447,11 @@ def stray(P, N, pt, c):
             out[s] |= ~skin[s] & (t < A["cap"]["bare"]) & (N[s, 1] > 0.3)
     if "cap" in A:  # a short sleeve that ends on the shoulder: past x and above row it is all the main cloth
         s = (pt == 0) & (np.abs(P[:, 0]) > A["cap"]["x"]) & (P[:, 1] > Yr(A["cap"]["row"])) & (N[:, 1] > 0.2)
-        out |= s & (dyed(lab) < 0.35)
+        q = s & (dyed(lab) < 0.35)
+        s = np.flatnonzero(s & ~q)
+        if q.any() and len(s):  # and the soft edge of what is wrong there goes with it
+            q[s[cKDTree(P[q]).query(P[s], distance_upper_bound=5.0, workers=4)[0] < 5]] = True
+        out |= q
     row = FLOOR - P[:, 1] / MM  # the shadow painted under a chin, on the skin that faces down there
     out |= (pt < 2) & (np.abs(row - HD["chin"] - 10) < 22) & (N[:, 1] < -0.15) & (lab[:, 0] < 46) & (P[:, 2] > 0)
     for q in C.get("lumps", []):
@@ -386,7 +461,22 @@ def stray(P, N, pt, c):
     return out
 
 
+TINT = False  # who.py's question: which picture painted this?
 LOFTS = parts()
+if REAL:
+    q = np.load(W + "head.npz")
+    FLESH = q["v"][np.unique(np.r_[q["f"].ravel(), q["eyes"].ravel()])]
+    FLESH = FLESH[FLESH[:, 1] > Yr(HD["neck"])]
+if os.environ.get("WHO"):
+
+    def paint(P, N, pt, tinted):
+        global TINT
+        TINT = tinted
+        c, w = look(P, N, pt, "img")
+        return c, stray(P, N, pt, c) | (w < 2e-3)
+
+    draw(os.environ["WHO"], SV, SN, SF, part, paint)
+    raise SystemExit
 tree = cKDTree(SV)
 SIZE = [int(q) for q in os.environ.get("SIZE", "4096,2048,512").split(",")]
 for lod, T in enumerate(SIZE):
@@ -462,6 +552,8 @@ for lod, T in enumerate(SIZE):
     m, t, P, N = lay(T // 2)
     dn, w = look(P, N, fp[t], "wn")
     dn *= st(w, 0, 0.02)[:, None]
+    if REAL:  # the lids, the lips and the nose are there already
+        dn *= 1 - 0.5 * (cKDTree(FLESH).query(P, distance_upper_bound=3.0, workers=4)[0] < 3)[:, None]
     dd, i = tree.query(P, k=3, workers=4)
     q = 1 / (dd + 0.3)
     hi = unit((SN[i] * q[..., None]).sum(1))

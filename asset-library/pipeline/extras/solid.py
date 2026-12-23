@@ -298,8 +298,7 @@ q.fit(
         for v, w in (("front", 1.4), ("left", 0.7), ("right", 0.7), ("back", 0.8))
         if hd(v) is not None and hd(v).n is not None
     ],
-    HD.get("length", 95),
-    22,
+    *((30, 5) if REAL else (HD.get("length", 95), 22)),  # over a real head only the locks of the hair are read from the slopes
     0.38,
 )
 if NEW:
@@ -308,6 +307,84 @@ if HD.get("mirror"):
     lt = np.flatnonzero(np.sin(q.th) < -1e-9)
     k = st(-np.sin(q.th[lt]), 0, 0.12)[None]
     q.r[:, lt] = q.r[:, lt] * (1 - k) + q.r[:, (-lt) % q.nt] * k  # her right side stands for both
+
+
+class Skin:
+    """The surface of the real head as many small places, each knowing which way is out."""
+
+    def __init__(s, V, f):
+        N = np.array(trimesh.Trimesh(V, f, process=False).vertex_normals)
+        a, b = np.mgrid[0:5, 0:5] / 4.0
+        k = (a + b) <= 1.001
+        a, b = a[k][None, :, None], b[k][None, :, None]
+        mix = lambda q: (q[f[:, 0]][:, None] * (1 - a - b) + q[f[:, 1]][:, None] * a + q[f[:, 2]][:, None] * b).reshape(-1, 3)
+        s.p, s.n = mix(V), unit(mix(N))
+        s.t = cKDTree(s.p)
+
+    def near(s, P, most=30.0):
+        d, i = s.t.query(P, distance_upper_bound=most, workers=4)
+        ok = np.isfinite(d)
+        i = np.where(ok, i, 0)
+        return ok, i, np.where(ok, d * np.where(((P - s.p[i]) * s.n[i]).sum(-1) >= 0, 1, -1), 60.0)
+
+
+if REAL:  # the loft is left to be hair: over the skull where there is hair, and just under the skin where there is none
+    from scipy.spatial import cKDTree
+
+    hq = np.load(W + "head.npz")
+    HV, lab_ = hq["v"], hq["lab"]
+    bag = hq["seam"][hq["seam"][:, 0].argsort()]
+    bag = np.stack([np.interp(np.linspace(0, 1, 160), np.linspace(0, 1, len(bag)), bag[:, c]) for c in range(3)], 1)
+    SKIN, BALL, BAG = Skin(HV, hq["f"]), Skin(HV, hq["eyes"]), cKDTree(g1(bag, 6, axis=0, mode="nearest") - [0, 0, 2.6])  # and what fills the mouth behind closed lips
+    Yg, Tg = np.arange(q.ns), q.th
+    p_ = np.concatenate([Skin(HV, hq["f"][~(lab_[hq["f"]] == 2).any(1)]).p, BALL.p])
+    i_, t_, r_ = q.locate(p_)
+    g_ = (i_ > 0) & (i_ < q.ns - 1)
+    bone, some = np.zeros((q.ns, q.nt)), np.zeros((q.ns, q.nt))
+    np.maximum.at(bone, (np.round(i_[g_]).astype(int), np.round(t_[g_] / (2 * np.pi) * q.nt).astype(int) % q.nt), r_[g_])
+    some = (bone > 0) * 1.0
+    bone = pull(bone * some, some)
+    bone = cv2.GaussianBlur(np.concatenate([bone[:, -9:], bone, bone[:, :9]], 1), (0, 0), 1.2)[:, 9:-9]
+    rows_ = FLOOR - (q.A[1] + Yg * q.step) / MM
+    out_ = np.cos(Tg)[:, None] * q.E1 + np.sin(Tg)[:, None] * q.E2
+    keep = q.r
+    q.r = bone + 2.0
+    G = q.points()
+    q.r = keep
+    lab3 = lambda c, mm: cv2.cvtColor(cv2.GaussianBlur(c.img, (0, 0), mm / c.scale()).astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+    at_ = lambda a, u, v: cv2.remap(a, np.asarray(u, np.float32), np.asarray(v, np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    front_ = lab3(hd("front"), 1.0)
+    tone = [np.median(at_(front_, *[k.reshape(-1, 1) for k in hd("front").uv(hq[n])[:2]]).reshape(-1, 3), 0) for n in ("cheek", "scalp")]
+    gap = tone[1] - tone[0]
+    print("skin", tone[0].round(), "hair", tone[1].round())
+    num, den = np.zeros(q.r.shape), np.full(q.r.shape, 1e-6)
+    for v_ in ("front", "left", "right", "back"):
+        c = hd(v_)
+        if c is None:
+            continue
+        w_ = np.clip((out_ @ c.dir)[None] - 0.1, 0, 1) ** 2
+        u, v, _ = c.uv(G)
+        a = at_(lab3(c, 1.0), u, v)
+        num += w_ * st(((a - tone[0]) @ gap) / (gap @ gap), 0.35, 0.65)
+        den += w_
+    hair = num / den if np.linalg.norm(gap) > 12 else np.zeros(q.r.shape)
+    hair = cv2.medianBlur((hair * 255).astype(np.uint8), 5) / 255.0
+    ahead_ = np.abs((Tg - np.pi + np.pi) % (2 * np.pi) - np.pi)  # half a turn is straight ahead
+    core = cKDTree(HV[lab_ == 1]).query(G.reshape(-1, 3))[0].reshape(q.r.shape) < 6
+    core = cv2.erode(core.astype(np.uint8), np.ones((17, 13), np.uint8)) > 0
+    ear = HV[lab_ == 2]
+    lobe = FLOOR - ear[:, 1].min() / MM
+    hair[core | ((rows_[:, None] > lobe) & (ahead_[None] < 1.9)) | (rows_[:, None] > HD["chin"] - 6) & (ahead_[None] < 2.2)] = 0
+    hair = cv2.GaussianBlur(np.concatenate([hair[:, -9:], hair, hair[:, :9]], 1), (0, 0), 3.2)[:, 9:-9]
+    flat = st(q.A[1] + Yg * q.step, ear[:, 1].max() + 34, ear[:, 1].max() - 14)[:, None]  # beside the ears hair lies flat
+    full = np.maximum(np.minimum(q.r, bone + 60 * (1 - flat) + 7 * flat), bone + 1.0)
+    new = bone - 5.0 + hair * (full - bone + 5.0)
+    ring = int(np.argmin(np.abs(rows_ - neck + 6)))
+    top_ = st(q.A[1] + Yg * q.step, HV[:, 1].max() - 22, HV[:, 1].max() - 8)[:, None]
+    q.r = np.where(top_ < 1, new * (1 - top_) + np.maximum(q.r, bone * (1 - top_)) * top_, q.r)
+    q.r[:ring] = q.r[ring]  # the neck goes straight down into the collar
+    THROAT, RING = np.r_[q.r[ring], q.r[ring, :1]].copy(), q.A[1] + ring * q.step
+    print("hair over %.2f of the head" % hair[rows_ < neck].mean())
 i = np.arange(q.ns)
 j = q.nt // 2
 now = q.r[:, j]
@@ -316,9 +393,9 @@ lat = np.sin(q.th)[None] * q.r
 dm = np.where(FLOOR - (q.A[1] + i * 1.2) / MM < throat, np.clip(want - now, -10, 14), 0)
 dm = g1(dm, 1.2)
 wide = g1(dm, 14)
-q.r = q.r + ((dm - wide)[:, None] * np.exp(-((lat / 13.0) ** 2)) + wide[:, None] * np.exp(-((lat / 55.0) ** 2))) * st(-np.cos(q.th), 0, 0.55)[None]
+q.r = q.r + (not REAL) * ((dm - wide)[:, None] * np.exp(-((lat / 13.0) ** 2)) + wide[:, None] * np.exp(-((lat / 55.0) ** 2))) * st(-np.cos(q.th), 0, 0.55)[None]
 print("profile set right by", np.percentile(dm, [2, 50, 98]).round(1), "mm")
-if "both" in HD:
+if "both" in HD and not REAL:
     both(P["head"], HD["both"], *HD.get("bothRows", [78, 282]))
 if "both" in BD:
     both(P["body"], BD["both"], BD["top"] + 4, BD["top"] + 76)
@@ -336,11 +413,11 @@ def line(lo, hi, a, z, fine, wide):
     return np.concatenate([np.arange(a - wide, lo - wide, -wide)[::-1], np.arange(a, z, fine), np.arange(z, hi + wide, wide)])
 
 
-fi = float(os.environ.get("FINE", 1.5))
+fi = float(os.environ.get("FINE", 1.5)) * (0.85 if REAL else 1)
 gx, gy, gz = (
     line(-A["reach"], A["reach"], -96, 96, fi, 2 * fi),
     line(-6, H + 8, Yr(BD["top"] + 4), H + 8, fi, 1.9 * fi),
-    np.arange(min(p.points()[..., 2].min() for p in P.values()) - 12, max(p.points()[..., 2].max() for p in P.values()) + 12, 1.5 * fi),
+    np.arange(min(p.points()[..., 2].min() for p in P.values()) - 12, max(p.points()[..., 2].max() for p in P.values()) + 12, (1.2 if REAL else 1.5) * fi),
 )
 vol = np.full((len(gy), len(gx), len(gz)), 60.0, np.float32)
 print("grid", vol.shape, "%.0f million" % (vol.size / 1e6), flush=True)
@@ -375,6 +452,27 @@ for y0 in range(0, len(gy), 24):
             i, th, r = P[n].locate(Q)
             hollow = np.maximum(r - (P[n].look(i, th) - CUFF["wall"]), ((P[n].ns - 1) - i) * P[n].step - CUFF["deep"])
             vol[sl] = np.maximum(vol[sl], np.where(i > P[n].ns / 2, -hollow, -60)).astype(np.float32)
+
+def flesh(Q):
+    """How far outside the real head each point lies; it goes out of sight inside the collar."""
+    _, _, a = SKIN.near(Q, 8.0)
+    _, _, e = BALL.near(Q, 8.0)
+    m = BAG.query(Q, distance_upper_bound=8.0, workers=4)[0]
+    _, th, r = P["head"].locate(Q)  # its neck widens into shoulders, which stay inside the collar
+    down = RING - Q[:, 1]
+    out = r - np.interp(th % (2 * np.pi), np.linspace(0, 2 * np.pi, len(THROAT)), THROAT) - 3 - np.where(down > 0, 0.1 * down, np.minimum(-2.5 * down, 200))
+    return np.maximum(np.minimum(np.minimum(a, e), np.where(np.isfinite(m), m - 3.4, 60)), out) + 45 * st(FLOOR - Q[:, 1] / MM, neck, neck + 22)
+
+
+if REAL:
+    lo, hi = np.r_[HV.min(0) - 6], np.r_[HV.max(0) + 6]
+    lo[1] = Yr(neck + 22)
+    iy, ix, iz = [np.flatnonzero((a >= lo[c]) & (a <= hi[c])) for a, c in ((gy, 1), (gx, 0), (gz, 2))]
+    for k in range(0, len(iy), 24):
+        sl = np.ix_(iy[k : k + 24], ix, iz)
+        Q = np.stack(np.meshgrid(gy[sl[0].ravel()], gx[ix], gz[iz], indexing="ij"), -1)[..., [1, 0, 2]]
+        vol[sl] = melt(vol[sl], np.clip(flesh(Q.reshape(-1, 3)), -60, 60).reshape(Q.shape[:3]), 3).astype(np.float32)
+    print("real head laid in %.0f s" % (time.time() - t0), flush=True)
 v_, t_, _, _ = marching_cubes(vol, 0.0)
 del vol
 V = np.stack([np.interp(v_[:, 1], np.arange(len(gx)), gx), np.interp(v_[:, 0], np.arange(len(gy)), gy), np.interp(v_[:, 2], np.arange(len(gz)), gz)], 1)
@@ -389,5 +487,29 @@ k = H - 60
 V[:, 1] = np.where(V[:, 1] > k, k + (V[:, 1] - k) * (H - k) / (V[:, 1].max() - k), V[:, 1])
 M.vertices = V  # the crown rounded off where the outline rows run out
 trimesh.smoothing.filter_taubin(M, iterations=4)
+if REAL:  # the grid is coarser than an eyelid, so what is skin is drawn onto the head itself
+    s = np.flatnonzero((M.vertices[:, 1] > Yr(neck + 4)) & (M.vertices[:, 1] < HV[:, 1].max()))
+    V = np.array(M.vertices)
+    s = s[np.min([P[n].solid(V[s]) for n in P if n[:3] not in ("arm", "leg", "foo")], 0) > 1.0]
+    s = s[cKDTree(hq["seam"]).query(V[s])[0] > 2.4]
+    for _ in range(3):
+        V = np.array(M.vertices)
+        a, b = SKIN.near(V[s], 4.0), BALL.near(V[s], 4.0)
+        ball = np.abs(b[2]) < np.abs(a[2])
+        p_, n_ = np.where(ball[:, None], BALL.p[b[1]], SKIN.p[a[1]]), np.where(ball[:, None], BALL.n[b[1]], SKIN.n[a[1]])
+        d_ = ((V[s] - p_) * n_).sum(1).clip(-3, 3) * (a[0] | b[0]) * st(V[s, 1], Yr(neck + 4), Yr(neck - 6))
+        V[s] -= n_ * d_[:, None]
+        M.vertices = V
+        if _ < 2:
+            trimesh.smoothing.filter_taubin(M, iterations=2)
+    near = cKDTree(hq["seam"]).query(V)[0]  # and the line between the lips is left clean
+    k_ = np.exp(-((near / 2.6) ** 2)) * (near < 7)
+    e_ = M.edges_unique[(k_[M.edges_unique] > 0).any(1)]
+    n_ = np.maximum(np.bincount(e_.ravel(), minlength=len(V)), 1)
+    for _ in range(14):
+        mean = np.stack([np.bincount(e_[:, 0], V[e_[:, 1], c], len(V)) + np.bincount(e_[:, 1], V[e_[:, 0], c], len(V)) for c in range(3)], 1) / n_[:, None]
+        V += (mean - V) * (0.6 * k_)[:, None]
+    M.vertices = V
+    print("skin drawn onto the head at", len(s), "points, by", np.percentile(np.abs(d_), [50, 95]).round(2), "mm")
 M.export(W + "solid.ply")
 print("solid", len(M.faces), "triangles, closed", M.is_watertight, "box", M.bounds.round().tolist(), "%.0f s" % (time.time() - t0))

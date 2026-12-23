@@ -6,3 +6,4 @@ scikit-image
 trimesh
 numba
 manifold3d
+ai-edge-litert

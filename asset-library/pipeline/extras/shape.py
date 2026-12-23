@@ -34,8 +34,20 @@ class Cam:
         v = C["views"][view if view != "right" else "left"]
         s.rows, s.cx = np.array(v["rows"], float), v["cx"]
         s.A = None
+        s.R, s.off, s.slide, s.dir = None, None, None, DIR[view]
+
+    def turned(s, R, off):
+        """A picture that is not taken from straight ahead: how it is turned, and [scale, pivot, shift, then where the face
+        gives way to the hair behind and over it, which was measured square on]."""
+        s.R, s.off = R, off
+        s.dir = R.T @ DIR[s.view]
 
     def uv(s, P):
+        deep = P @ s.dir
+        if s.R is not None:
+            a, b, c, d = s.off[7:]
+            k = (st(P[..., 2], a, b) * (1 - st(P[..., 1], c, d)))[..., None]
+            P = P * (1 - k) + ((P - s.off[1:4]) @ s.R.T * s.off[0] + s.off[1:4] + s.off[4:7]) * k
         X, Y, Z = P[..., 0], P[..., 1], P[..., 2]
         r = FLOOR - Y / MM
         a, b = np.array(F, float), s.rows
@@ -43,7 +55,12 @@ class Cam:
         u = s.cx + {"front": X, "back": -X, "left": -Z, "right": -Z}[s.view] / MM
         if s.A is not None:
             u, v = s.A[0, 0] * u + s.A[0, 1] * v + s.A[0, 2], s.A[1, 0] * u + s.A[1, 1] * v + s.A[1, 2]
-        return u, v, P @ DIR[s.view]
+        if s.slide is not None:
+            q = [np.pad(np.ravel(k) / 12, (0, -np.size(k) % 1024)).reshape(-1, 1024).astype(np.float32) for k in (u, v)]
+            d = np.concatenate([cv2.remap(s.slide, q[0][k : k + 8000], q[1][k : k + 8000], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for k in range(0, len(q[0]), 8000)])
+            d = d.reshape(-1, 2)[: np.size(u)].reshape(*np.shape(u), 2)
+            u, v = u + d[..., 0], v + d[..., 1]
+        return u, v, deep
 
     def scale(s):
         return MM / (1 if s.A is None else np.hypot(s.A[0, 0], s.A[1, 0]))
@@ -118,7 +135,10 @@ def place(view, big, whole):
     return inv
 
 
-def cams():
+REAL = bool(C["head"].get("real"))  # a head of skin and bone from skull.py under the painted one
+
+
+def cams(real=REAL):
     """Every picture of the person: front, back, left, right, and the close-ups as front-head, left-head, back-head."""
     out = {}
     for v in ("front", "back", "left", "right"):
@@ -141,9 +161,16 @@ def cams():
         if k in out and other not in out:  # the right side is the left, seen in a mirror
             c, o = out[k], object.__new__(Cam)
             o.__dict__.update(c.__dict__)
-            o.view = "right"
+            o.view, o.dir = "right", DIR["right"]
             o.name = c.name + "*"
             out[other] = o
+    if real:  # how each close-up lies on the real head
+        q = np.load(W + "head.npz")
+        for v in ("front", "left", "right"):
+            c = out[v + "-head"]
+            if v != "front":
+                c.turned(q["turn-" + v], q["shift"])
+            c.slide = q["slide-" + v]
     return out
 
 
@@ -282,7 +309,7 @@ class Loft:
             by = np.where(ok(1, 0), (np.roll(Zf, -1, 0) - np.roll(Zf, 1, 0)) / 2, 0)
             nz = np.maximum(nc[..., 2], 0.22)
             gx, gy = np.clip(-nc[..., 0] / nz, -3, 3) * px, np.clip(nc[..., 1] / nz, -3, 3) * px
-            fc = np.clip(q(I) @ DIR[cam.view], 0, 1)
+            fc = np.clip(q(I) @ cam.dir, 0, 1)
             e = max(2, int(3 / px))
             inn = cv2.GaussianBlur(cv2.erode(mc.astype(np.uint8), np.ones((2 * e + 1,) * 2, np.uint8)).astype(np.float32), (0, 0), e) * mc
             sq = square if cam.view in ("left", "right") else 0.12
@@ -295,7 +322,7 @@ class Loft:
             idx = None
             Pw = np.zeros((len(yy), 3))
             IP = zbuf(np.stack([u, v, h], 1), s.F, P.reshape(-1, 3), cam.h, cam.w)[1][y0:y1, x0:x1][yy, xx]
-            Pw = IP + D[yy, xx][:, None] * DIR[cam.view]
+            Pw = IP + D[yy, xx][:, None] * cam.dir
             i, th, r = s.locate(Pw)
             w = fc[yy, xx] ** 2 * st(fc[yy, xx], sq, sq + 0.33) * inn[yy, xx] * wt * px**2
             g = (i > -0.5) & (i < s.ns - 0.5) & (w > 1e-4)

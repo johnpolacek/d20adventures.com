@@ -33,9 +33,22 @@ if __name__ == "__main__":
     front = st(V[:, 2], -20, 40)
     z = (np.abs(V[:, 0]) < 62) & (y > Yr(chin + 4)) & (y < Yr(brow - 6))
     care = np.clip(0.12 + 0.25 * hd + 0.5 * front * z + 0.1 * front * z * (np.abs(V[:, 0]) < 16), 0, 0.93)
+    more = {}
+    if REAL:  # lids, lips and ears keep their edges
+        from scipy.spatial import cKDTree
+
+        q = np.load(W + "head.npz")
+        far = lambda k: cKDTree(k).query(V, workers=4)[0]
+        skin = far(q["v"][np.unique(q["f"])]) < 2.5
+        care = np.where(skin & (y > Yr(chin + 8)), np.maximum(care, 0.4), care)
+        care = np.maximum(care, 0.93 * (1 - st(far(q["lids"]), 7, 17)))
+        care = np.maximum(care, 0.88 * (1 - st(far(np.r_[q["lips"], q["seam"]]), 4, 13)))
+        ear = q["v"][q["lab"] == 2]
+        care = np.maximum(care, 0.7 * (1 - st(far(ear), 1.5, 5)))
+        more["behind"] = np.array([[0, ear[:, 1].max(), ear[:, 1].max() + 30], [ear[:, 2].min() + 2] * 2 + [-300]])
     p = a.argmax(1)
     home = np.array([0, 1, 2, 3, 4, 5, 4, 5] + [int(q.get("with", "head") == "head") for q in C.get("lumps", [])])
     p = home[p]  # a foot goes with its leg, a lump with the head or the body
     p[(p == 1) & (a.argmax(1) < 8) & (y < Yr(C["body"]["top"] + (30 if NEW else -4)))] = 0
-    np.savez(W + "label.npz", part=p, care=care)
+    np.savez(W + "label.npz", part=p, care=care, **more)
     print("parts", np.bincount(p))

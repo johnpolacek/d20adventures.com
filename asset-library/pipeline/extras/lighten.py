@@ -17,6 +17,7 @@ L, care = lab["part"], lab["care"]
 assert len(L) == len(me.vertices), (len(L), len(me.vertices))
 co = lambda m: (lambda a: (m.vertices.foreach_get("co", a), a.reshape(-1, 3))[1])(np.empty(len(m.vertices) * 3))
 V0 = co(me)
+BEHIND = lab["behind"] if "behind" in lab else None  # [heights, how far ahead hair still counts as hanging behind the ears]
 print("read", len(me.polygons), "%.0f s" % (time.time() - t0), flush=True)
 step = max(1, len(V0) // 150000)
 kd = KDTree(len(V0[::step]))
@@ -56,6 +57,10 @@ for lod, keep in enumerate(KEEP):
     side = np.where(s[:, 2] > np.where(part == 1, -0.18, 0), 0, 1)
     side = np.where((s[:, 1] < -0.80), 2, side)
     key = part * 3 + side  # the face's island runs back past the ears
+    if BEHIND is not None:  # and hair hanging behind them is laid out by itself, or it would get what room the face leaves
+        mid = np.array([f.calc_center_median() for f in bm.faces])
+        far = (part == 1) & (mid[:, 2] < np.interp(mid[:, 1], *BEHIND))
+        key = np.where(far, 30 + np.where(np.abs(s[:, 0]) > np.abs(s[:, 2]), np.where(s[:, 0] > 0, 0, 1), np.where(s[:, 2] > 0, 2, 3)), key)
     for _ in range(6):
         q = np.concatenate([key[nb], key[:, None]], 1)
         same = (q[:, :, None] == q[:, None]).sum(1)
@@ -78,8 +83,9 @@ for lod, keep in enumerate(KEEP):
     me.uv_layers.active.data.foreach_get("uv", uv)
     uv = uv.reshape(-1, 3, 2)
     face = part == 1
-    uv[face & (key % 3 == 0)] *= 2.6
-    uv[face & (key % 3 != 0)] *= 1.7
+    ahead = (key % 3 == 0) & (key < 30)
+    uv[face & ahead] *= 2.6 if BEHIND is None else 3.0
+    uv[face & ~ahead] *= 1.7
     me.uv_layers.active.data.foreach_set("uv", uv.ravel())
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")

@@ -1516,7 +1516,7 @@
       "cost": "Free (CPU TFLite ~33 MB checkpoint)",
       "status": "adopted",
       "firstEvaluated": "2026-11-15",
-      "lastEvaluated": "2026-12-18",
+      "lastEvaluated": "2026-12-23",
       "summary": "Google's Apache-2.0 dense facial landmark regressor (GLR v4 `edge_xxs`, 729 landmarks) and OpenXR facial expression basis (GNM Head v4).",
       "verdict": "Adopted GLR v4 `edge_xxs` via `ai-edge-litert` in `face.py` (commit `41a190b7`) to replace PyPI-removed MediaPipe 0.10.14 with 398 exterior `FACE_SURFACE` landmarks and uncertainty-based beast rejection. Also trialed GNM Head morph-target facial expressions on `thalbern-hi3d-expr` (kept neutral shader default and ported the eyelid-pinning brow fix back into `packages/stage/src/figures/face.ts`).",
       "adoptedParts": [
@@ -1524,9 +1524,11 @@
         "Eyelid-pinning brow-lift protection discovered from the GNM Head expression trial",
         "GLR v4 729-point facial landmark alignment & TPS face warping",
         "landmark-driven face roughness and micro-normal baking",
-        "local GNM Head v4 OpenXR expression trial"
+        "local GNM Head v4 OpenXR expression trial",
+        "GNM Head v4 neutral head fitted to GLR v4 landmarks in painted close-ups, as the head under figures made for nothing"
       ],
       "whereUsed": [
+        "asset-library/pipeline/extras/skull.py",
         "asset-library/pipeline/face.py",
         "asset-library/pipeline/test_face.py",
         "asset-library/pipeline/build.ts",

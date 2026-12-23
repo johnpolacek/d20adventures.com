@@ -4,6 +4,8 @@ How to make a person for a crowd or a small part, from a written description to 
 
 Use it for people who are not featured. Heroes and named characters still go through [the current build](../../README.md#the-way-a-shipped-figure-is-made-now): the owner compared both ways on Thalbern on 2026-12-21 and kept the hand sculpt in play.
 
+John has let named people be tried this way when their paid build has not started. [Larya Halloway](../../characters/larya-halloway/build/README.md) is the first.
+
 Made this way: [Townswoman](../../characters/townswoman/build/README.md), [Oak-Warden](../../characters/oak-warden/build/README.md). The method began with [Thalbern (Opus 5.6)](../../characters/thalbern-opus/build/README.md).
 
 ## What you need
@@ -46,6 +48,8 @@ Before going on, look for:
 - The arms are straight, clear of the body, and 45 degrees out. In the side picture the near arm points at you.
 - The front and the back line up when laid over each other.
 - A thing on the belt is in the same place in the front and side pictures. Codex often moves it. Paint again, or hide one of the two with `hide`.
+- A strap or a belt leaves the front picture at the height where it enters the side one, at the same slant. Codex likes to level it from the side.
+- Both ears, both lobes and the whole jaw show in the close-ups. Hair painted over them has to be guessed at later.
 - The clothes and the face are one style with our cards. A photograph is a failure.
 
 `crop` is the square round the head in the side and back pictures, `[left, top, size]`. It is cut out, blown up and painted finer, then laid back on the same square.
@@ -65,29 +69,43 @@ $=PY pairs $R person.json                 # face features, see below
 
 | Field | What it is |
 |---|---|
-| `recipe` | 2 for anyone new. 1 is how the Townswoman was made and is kept so she can be made again |
+| `recipe` | 3 for anyone new. 1 made the Townswoman and 2 the Oak-Warden, kept so they can be made again |
 | `views.*.rows` | The same landmarks in each picture, top to bottom. Add one wherever the pictures disagree |
 | `views.*.cx` | The middle column. In the side picture, the column that stands for the middle of the body |
 | `views.*.straighten` | Rows slid sideways, if the person leans |
 | `views.*.sag` | A hem painted as a curve, made level |
 | `views.*.hide` | Areas of a picture not to be used |
+| `views.*.plain` | A patch of plain cloth in a side picture, `[left, top, right, bottom]`, laid over what `hide` covers. For the body under an arm that points at you |
+| `head.real` | `true` lays a real head under the paint instead of a tube. **Use it for anyone new with a human face.** It needs the front, left and back close-ups, and `heads.right` if the sides differ |
 | `head.seen`, `head.both` | Face features found in both close-ups. `pairs` turns the first into the second |
 | `head.ahead`, `body.ahead` | The front edge from the side, where a beard or a belt hides it |
 | `lumps` | A beard, a braid, a clasp, anything that stands off the body. Rows of middle, half width, front, back |
+| `lumps[].smooth`, `lumps[].sides` | How far a lump's outline is evened, in mm. Down to which row only the side pictures paint it, for hair that hangs behind |
+| `leg.bend` | How far above and below the knee the leg bends, in mm. **Give it to anyone whose thighs show below the hem.** Without it all of the leg goes with the shin, which only a long hem hides |
+| `skirt.hip` | How far over the hip joint a skirt starts to go with the thigh, and over how many mm it all does. `[55, 135]` with `swing` 0.97 and `split` 45 for a short tunic |
 | `arm.cut`, `arm.hidden` | Where the sleeve starts, and how much of it a mantle covers |
 | `arm.cuff`, `arm.mark` | A hollow sleeve end, and a tattoo to lay on the hand |
+| `arm.sleeve`, `arm.cap` | For bare upper arms: how far up from the hand the arm is covered, and where a short sleeve ends on the shoulder |
+| `arm.deep`, `arm.young` | How much deeper than wide a sleeve is along its length, and how far the shared hand's veins are softened, 0 to 1 |
+| `body.shoulder` | The row above which the side pictures show the shoulder themselves |
+| `body.strap` | A strap that slants in front and behind and is painted level from the side: its middle line in the front picture, its row and width in the side one, and the rows between which the cloth gives way |
+| `body.ridge` | The top of the shoulders, which no picture sees. What the front and back show just under their outline is carried over to meet |
 | `body.drape`, `body.lid` | How a mantle goes with the arms, and what covers its top |
 | `head.half`, `body.half` | How wide the jaw, neck and shoulders are where loose hair hides them from ahead |
+| `head.top`, `head.square` | The row the skull starts at under a bun, and how square the head is at each row. 2 is round |
+| `head.give`, `head.under` | How far `head.both` may push the skin in, in mm, and the rows over which the neck goes in under a collar |
+| `head.front`, `head.sides` | Where the face picture gives way to the side ones, by how far the skin turns, and down to where the side close-ups are used |
+| `head.light` | How far the light painted on the skin is evened, 0 to 1 |
 | `head.mirror` | `true` takes both the shape and the paint of the right side for both. `"shape"` leaves the paint, for a scar on one side |
 | `heads.right` | A close-up of the right side of its own, if the two sides of the face differ |
 | `gear` | Hard things worn, each from its own painting and fixed to one bone: a sheathed sword, a mace, an earring. The fields are in `gear.py` |
 | `clips` | Moves beyond the six everyone has, such as Swing and Block, written as the paid figures' briefs write them |
 | `about.motion` | Which of those the game plays for a blow or a dodge |
 | `lumpReach` | How far out a lump goes, if more than 90 mm |
-| `cloth` | The main cloth's colour, so painted light can be taken off it |
+| `cloth`, `cloth.seen` | The main cloth's colour, so painted light can be taken off it, and that colour in each picture, so they can be matched |
 | `about` | Name, role, date and walking speed for the shelf |
 
-`head.seen` matters most. Mark eight or nine features that show in both close-ups: eye corner, brow end, nose wing, mouth corner, hairline, sideburn. Without them the face looks right from the front and wrong from the side. That was the Townswoman's fault.
+Without `head.real`, `head.seen` matters most. Mark eight or nine features that show in both close-ups: eye corner, brow end, nose wing, mouth corner, hairline, sideburn. Without them the face looks right from the front and wrong from the side. That was the Townswoman's fault. Do not mark the jaw's outline: it is a different place on the face in each picture.
 
 ## 4. Build
 
@@ -98,13 +116,14 @@ PERSON_WORK=$(mktemp -d) zsh asset-library/pipeline/extras/make.sh <id>
 It takes 5 to 10 minutes on a busy 8 GB Mac. After a change, start later with `make.sh <id> solid`, `bake`, `rig` or `pack`, keeping the same `PERSON_WORK`.
 
 1. `normals.py` reads each surface's slope with DAViD.
-2. `solid.py` builds a tube round each limb, the body and the head from the outlines, presses the slopes into them, and melts them into one closed skin.
-3. `check.py` holds that skin against the pictures and says how far apart the outlines are.
-4. `label.py` and `lighten.py` name the parts, thin the skin to three levels and lay each out flat.
-5. `bake.py` lays the pictures on. Cloth that no picture saw is carried round from the front and back.
-6. `rig.py` sets 52 bones, shares the points among them, and adds the shared hands in the person's own skin tone.
-7. `view.py` draws every side of the body and the head to `<work>/view-body.png` and `view-head.png`.
-8. `moves.ts` puts on Idle, Walk, Talk, Run, Hit and Fall, and packs three levels. `shelf.py` registers them.
+2. `skull.py` runs if `head.real` is set. It finds 729 places on the face in each close-up and fits [Google's GNM Head](https://github.com/google/GNM) (Apache-2.0) to them all at once, so the eyes, nose, lips and ears are real shapes that lie under their paint. It also finds how far each side painting is turned, since a painted profile is not exact and Larya’s was 15 degrees off. It prints how far the fit is out.
+3. `solid.py` builds a tube round each limb, the body and the head from the outlines, presses the slopes into them, and melts them into one closed skin.
+4. `check.py` holds that skin against the pictures and says how far apart the outlines are.
+5. `label.py` and `lighten.py` name the parts, thin the skin to three levels and lay each out flat.
+6. `bake.py` lays the pictures on. Cloth that no picture saw is carried round from the front and back.
+7. `rig.py` sets 52 bones, shares the points among them, and adds the shared hands in the person's own skin tone.
+8. `view.py` draws every side of the body and the head to `<work>/view-body.png` and `view-head.png`.
+9. `moves.ts` puts on Idle, Walk, Talk, Run, Hit and Fall, and packs three levels. `shelf.py` registers them.
 
 For quick rounds use `FINE=2.2 KEEP=46000 SIZE=2048 LEVELS=1`, up to the rig.
 
@@ -118,13 +137,40 @@ Judge these in order:
 2. The neck, the jaw and what hangs in front of them.
 3. The shoulders and the outside of the sleeves. Is the cloth smeared?
 4. The hem, all the way round.
-5. The belt. Is anything there twice?
+5. The belt and any strap. Is anything there twice? Does the strap run on unbroken from front to side to back?
+6. The legs from the side, in the middle of Walk, Run and any blow. Do they bend at the knee? Does a thigh come through the hem?
 
 Then see it under the game's light, standing and moving. `assets:views` needs a dev server and a Chrome with a debugging port. Use a free port, another session may have one.
 
 ```sh
 STAGE_BASE=http://localhost:3000 STAGE_CDP_PORT=9491 pnpm assets:views <id> --out=<folder> --lod=1 --moves=Idle@1,Walk@0.4,Walk@0.9,Talk@1.5
+# close, from three sides, all in one page load
+STAGE_BASE=http://localhost:3000 STAGE_CDP_PORT=9491 node asset-library/pipeline/extras/stills.mjs <id> face.jpg 3 "0,1.57,0.04:-0.36,1.6,0.65|0,1.57,0.04:0,1.58,0.76|0,1.57,0.04:0.43,1.6,0.6" "Idle@0.5"
 ```
+
+### When something looks wrong
+
+Larya's legs, face and strap were each sent back once. Every fault was found the same way:
+
+1. **Look from where it was seen.** Take the same angle and distance as the picture that came back. Most faults hide from straight ahead.
+2. **Part the paint from the shape.** `make.sh <id> apart out.png 160 3.6 0,-40,-75,40` draws the paint with no light, and under it the shape with no paint. The numbers are the row to look at, pixels to the millimetre, and turns. A turn below 0 shows the right side.
+3. **If it is the paint, ask who painted it.** `make.sh <id> who out.png 200 3.4 0,-40,-75,40` gives each picture a colour. It takes ten seconds and answers what a guess does not.
+4. **Mend the cause for everyone.** Add a field that says what is true of the person, such as where a strap runs. Do not touch up the texture.
+5. **Build beside the shelf.** `OUT=<folder>` leaves the figure John is looking at alone until the new one is better. After the shape is right, `bake` is enough and takes a minute.
+6. **Look again from the same angle,** then from the others, then in the scene.
+
+| What you see | What it was | What mends it |
+|---|---|---|
+| The face is right from ahead and wrong at three quarters | Slopes pressed into a tube are not a face | `head.real` |
+| Features of the side close-up lie beside those of the face | The painted profile is turned toward you. Larya’s was by 15 degrees | `head.real`, which finds the turn. Never take a painted profile as exact |
+| Crumbs along the lips, or a ledge round the neck | The real head and the tube meet there | Already mended in `solid.py`. Look for it on a new head |
+| Hair behind one ear is blurred | It shared the face's piece of the texture and got what was left | Already mended in `lighten.py` |
+| A dark patch with a hard edge in hanging hair | The front picture painted hair that only the sides see | `lumps[].sides`, down to the end of the hair |
+| Thighs stay behind when the knee lifts | A long hem had hidden that the whole leg went with the shin | `leg.bend`, `skirt.hip` |
+| A strap or belt breaks at the side | Two paintings disagree about its slant | `body.strap` |
+| A hand, a cuff or a torn edge on the body under an arm | The arm points at you in the side picture and covers it | `views.*.hide` with `views.*.plain` |
+| Smears or a hard line on top of the shoulders | No picture looks down on them | `body.ridge` |
+| Pale spots on an earring | Its rim is seen edge on | A smaller second `turn`, and less `deep` |
 
 ## 6. Check
 
@@ -150,14 +196,15 @@ Then have judges who have not seen the build score it beside a figure already in
 - The skirt is closed underneath and has no cloth of its own. It swings with the legs and stands up like a bell in a fall.
 - The face does not move.
 - Every extra has the same hands, at their own size and skin tone.
-- Trousers, a mantle, a tunic and a gown have been tried. Armour, a hood, wings and a tail have not.
+- Trousers, thigh boots, bare arms, a mantle, a tunic, a gown and a sheathed sword have been tried. Armour, a hood, wings and a tail have not.
 
 ## If you change a script
 
-The Townswoman must still rebuild byte for byte. Build her to another folder and compare:
+Everyone already made must still rebuild the same, byte for byte. This builds a person with the scripts as committed and as they are now, and compares. Run it for the Townswoman and the Oak-Warden, one after the other, four to six minutes each:
 
 ```sh
-OUT=$(mktemp -d) PERSON_REFS=~/Desktop/d20-asset-library/townswoman-opus/refs PERSON_WORK=$(mktemp -d) zsh asset-library/pipeline/extras/make.sh townswoman
+PERSON_REFS=~/Desktop/d20-asset-library/townswoman-opus/refs zsh asset-library/pipeline/extras/same.sh townswoman
+zsh asset-library/pipeline/extras/same.sh oak-warden
 ```
 
-The hashes are in her README. Anything that would change her goes behind `NEW` in `shape.py`.
+In `shape.py`, anything that would change the Townswoman goes behind `NEW`, and anything that would change the Oak-Warden goes behind `EVEN`.

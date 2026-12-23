@@ -61,7 +61,8 @@ def shares(V):
     u = lambda q: q * k
     s1, s2, s3 = st(y, u(1010), u(1110)), st(y, u(1130), u(1240)), st(y, u(1250), u(1370))
     hip = 1 - s1
-    down = st(G["hip"][1] + 30 - y, 0, 190) * (C["skirt"]["swing"] + (0.97 - C["skirt"]["swing"]) * st(G["knee"][1] + 60 - y, 0, 160))
+    over, along = C["skirt"].get("hip", [30, 190])  # where over the hip joint it starts to go with the thigh, and how soon it all does
+    down = st(G["hip"][1] + over - y, 0, along) * (C["skirt"]["swing"] + (0.97 - C["skirt"]["swing"]) * st(G["knee"][1] + 60 - y, 0, 160))
     q = C["skirt"]["knee"]
     low = st(G["knee"][1] + 40 - y, 0, 190) * (q[0] + (q[1] - q[0]) * st(-z, -60, 60))
     l = st(x, -C["skirt"]["split"], C["skirt"]["split"])
@@ -100,7 +101,9 @@ def shares(V):
         tb = st(al, 0.56, 0.74)
         w = a[:, n] + a[:, n + 2]
         f = f * a[:, n] + a[:, n + 2] * np.maximum(f, st(al, 0.45, 0.6))
-        add(s + "Leg", w - f)
+        up = st(y, G["knee"][1] - G["bend"], G["knee"][1] + G["bend"]) if "bend" in G else 0  # a leg seen above the knee
+        add(s + "UpLeg", (w - f) * up)
+        add(s + "Leg", (w - f) * (1 - up))
         add(s + "Foot", f * (1 - tb))
         add(s + "ToeBase", f * tb)
     for i, q in enumerate(lumps):
