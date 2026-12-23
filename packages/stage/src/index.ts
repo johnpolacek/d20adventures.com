@@ -41,3 +41,4 @@ export {
 } from "./story-lighting"
 export { createStage, defaultCrowdLibrary, shadowNormalBias, type PickedTarget, Stage, type StageHotspot, type StageHotspotKind, type StageOptions, type StageStats } from "./stage"
 export { StageVR, vrSupported, type VROptions, type VRReport } from "./vr"
+export { drawVRBoard, hitTestVRBoard, layoutVRBoard, wrapText, type VRBoardButton, type VRBoardLayout, type VRBoardState } from "./vr-board"

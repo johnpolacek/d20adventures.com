@@ -53,6 +53,7 @@ import { assignCastVoices, voiceForCharacter } from "@d20/ui/sound/voices"
 import { opensWithMusic, stageScore } from "./stage-score"
 import { useMusic } from "@d20/ui/sound/music"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
+import { rattle } from "@d20/ui/sound/dice"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
 import { IconButton, Pill, panel, StageHud, useCompact, useMedia } from "@d20/ui/stage/hud"
 import { VolumeSlider } from "@d20/ui/stage/volume"
@@ -89,6 +90,7 @@ import { cityMapTrail } from "@/lib/citymap"
 import type { FeedbackDraft } from "@d20/ui/feedback-rules"
 import type { Save } from "../runtime/store"
 import { autopilot, logShot, useAutopilot } from "./autopilot"
+import { buildVRBoard, useVRVoice } from "./vr-play"
 import { traceLine } from "./dev-trace"
 import { characterInfo } from "./character-info"
 import { describeStageError, isStageErrorBlocking, shouldShowDialoguePlate, shouldShowStoryBackdrop } from "./stage-error"
@@ -617,8 +619,21 @@ export function StagePlay(props: {
   const [storyFallback, setStoryFallback] = useState(false)
   const [dismissedStageError, setDismissedStageError] = useState<string | null>(null)
   const [copiedStageDiag, setCopiedStageDiag] = useState(false)
+  const [vrCapable, setVrCapable] = useState<boolean | null>(() => (typeof navigator !== "undefined" && "xr" in navigator ? null : false))
+  const [inVR, setInVR] = useState(false)
+  useEffect(() => {
+    if (vrCapable !== null) return
+    let alive = true
+    void import("@d20/stage")
+      .then((m) => m.vrSupported())
+      .then((ok) => alive && setVrCapable(ok))
+      .catch(() => alive && setVrCapable(false))
+    return () => {
+      alive = false
+    }
+  }, [vrCapable])
   const specs = useMemo(() => {
-    if (!scene || !files.ready || storyFallback) return null
+    if (!scene || !files.ready || storyFallback || vrCapable === null) return null
     const play = async () => {
       const lib = await loadPlay()
       if (!changes) return lib
@@ -626,8 +641,15 @@ export function StagePlay(props: {
         lib.builtPlay(set, staging, look, { ...opts, changes: changes.split(",") })
       return { playedLook: lib.playedLook, builtPlay }
     }
-    return { set: scene.set, staging: scene.staging, tier: "balanced" as const, play }
-  }, [scene, files.ready, changes, storyFallback])
+    return {
+      set: scene.set,
+      staging: scene.staging,
+      tier: "balanced" as const,
+      vr: vrCapable,
+      flags: vrCapable ? { dynamicResolution: false } : undefined,
+      play,
+    }
+  }, [scene, files.ready, changes, storyFallback, vrCapable])
   // The adventure the stage on screen was built for in a game. The title screen's scene belongs to none, so a game's
   // opening scene loads on black, not over the Gates of Kordavos. Within one adventure the last picture holds.
   const [builtFor, setBuiltFor] = useState<string | undefined>()
@@ -2807,6 +2829,149 @@ export function StagePlay(props: {
       if (tacticsChosen) setReplyTarget(null)
     },
   }
+  const vrVoice = useVRVoice()
+  const vrBoard = useMemo(
+    () =>
+      vrCapable && save
+        ? buildVRBoard({
+            adventureTitle: save.adventure.title,
+            sceneTitle: shown?.title ?? "",
+            combatRound: combatMode ? combatRound : undefined,
+            reading: Boolean(reading && !opening && !storyWaits),
+            paragraphText: text[paragraph],
+            paragraphIndex: paragraph,
+            paragraphCount: text.length,
+            paragraphRoll: roll,
+            mode,
+            actorName: (held?.actor ?? cardActor)?.name,
+            held: held
+              ? {
+                  actorName: held.actor.name,
+                  dice: held.dice,
+                  modifier: held.roll.modifier,
+                  dc: held.roll.dc,
+                  skill: held.roll.skill,
+                  mode: held.roll.mode,
+                }
+              : undefined,
+            result,
+            busy: Boolean(busy || props.writing),
+            ended: Boolean(ended),
+            reaction:
+              offerShown && offerMine && reaction && offerHero
+                ? { heroName: offerHero.name, label: reaction.offer.id }
+                : undefined,
+            replyTarget,
+            draft,
+            voice: {
+              supported: vrVoice.supported,
+              listening: vrVoice.listening,
+              transcript: vrVoice.transcript,
+              error: vrVoice.error,
+            },
+          })
+        : null,
+    [
+      vrCapable,
+      save?.adventure.title,
+      shown?.title,
+      combatMode,
+      combatRound,
+      reading,
+      opening,
+      storyWaits,
+      text,
+      paragraph,
+      roll,
+      mode,
+      held,
+      cardActor?.name,
+      result,
+      busy,
+      props.writing,
+      ended,
+      offerShown,
+      offerMine,
+      reaction,
+      offerHero?.name,
+      replyTarget,
+      draft,
+      vrVoice.supported,
+      vrVoice.listening,
+      vrVoice.transcript,
+      vrVoice.error,
+    ]
+  )
+  useEffect(() => {
+    if (stage?.canEnterVR) stage.setVRBoard(vrBoard)
+  }, [stage, vrBoard])
+  useEffect(() => {
+    if (!stage) setInVR(false)
+  }, [stage])
+  const vrActionRef = useRef<(id: string) => void>(() => {})
+  vrActionRef.current = (id: string) => {
+    if (id === "vr:leave") {
+      vrVoice.stop()
+      stage?.leaveVR()
+      return
+    }
+    if (id === "read:next") return advance()
+    if (id === "read:back") return stepBack()
+    if (id === "read:skip") return past ? toNow() : dispatch({ type: "SKIP_READING" })
+    if (id === "react:yes") return react(true)
+    if (id === "react:no") return react(false)
+    if (id === "roll:throw" && mode?.kind === "roll" && !held) {
+      rattle()
+      const d1 = 1 + Math.floor(Math.random() * 20)
+      const dice = mode.roll.mode ? [d1, 1 + Math.floor(Math.random() * 20)] : [d1]
+      void makeRoll(dice)
+      return
+    }
+    if (id === "roll:continue" && held && !props.busy) return leaveRoll()
+    if (id === "voice:start") return vrVoice.start()
+    if (id === "voice:stop") return vrVoice.stop()
+    if (id === "voice:clear") return vrVoice.clear()
+    if (id === "voice:send" && vrVoice.transcript.trim()) {
+      const spoken = vrVoice.transcript.trim()
+      vrVoice.clear()
+      void reply(spoken)
+      return
+    }
+    if (id === "draft:send" && draft.trim()) {
+      void reply(draft.trim())
+      return
+    }
+    if (id === "target:clear") {
+      setReplyTarget(null)
+      setDraft("")
+      return
+    }
+    if (id.startsWith("suggest:") && mode?.kind === "hold" && Array.isArray(mode.suggestions)) {
+      const idx = Number(id.slice("suggest:".length))
+      const chosen = mode.suggestions[idx]
+      if (chosen) void reply(chosen.text)
+    }
+  }
+  const vrPickRef = useRef<(target: PickedTarget) => void>(() => {})
+  vrPickRef.current = (target) => applyStageClick(target)
+  const enterHeadset = () => {
+    if (!stage?.canEnterVR) return
+    setInVR(true)
+    void stage
+      .enterVR({
+        board: vrBoard,
+        onPick: (t) => vrPickRef.current(t),
+        onBoardAction: (id) => vrActionRef.current(id),
+        onEnd: () => {
+          vrVoice.stop()
+          setInVR(false)
+        },
+      })
+      .catch((err) => {
+        console.error(err)
+        setInVR(false)
+      })
+  }
   const savePhoto = useCallback(async () => {
     const blob = await stage?.capture()
     if (!blob) return
@@ -2926,6 +3091,11 @@ export function StagePlay(props: {
       actions={
         <>
           {props.actions}
+          {stage?.canEnterVR && !inVR && (
+            <Pill variant="primary" onClick={enterHeadset}>
+              Enter VR
+            </Pill>
+          )}
           {storyFallback && scene && (
             <Pill variant="outline" onClick={retry3d}>
               Retry 3D

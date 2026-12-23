@@ -104,6 +104,7 @@ export interface StageOptions<L> {
   staging?: unknown
   tier?: TierName | "auto"
   flags?: Partial<Flags>
+  vr?: boolean
   /** Loads the built looks. Without it every set shows as painted. */
   play?: () => Promise<PlayLooks<L>>
 }
@@ -167,6 +168,7 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
         set: built?.set ?? opts.set,
         staging: built?.staging ?? opts.staging,
         tier: opts.tier ?? "auto",
+        vr: opts.vr,
         flags: { ...built?.flags, ...opts.flags },
         onProgress: setProgress,
         dress: built

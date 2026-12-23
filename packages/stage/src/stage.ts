@@ -72,6 +72,7 @@ import {
   type StoryLightingState,
 } from "./story-lighting"
 import { cutForCulling, finishShaders, StageVR, type VROptions } from "./vr"
+import type { VRBoardState } from "./vr-board"
 import { driftIn, fitView, minFov, type Spot, type TripodPoint, tripodView, type View } from "./tripod"
 
 // The Stage runtime: one set (plus an optional staging) rendered into a canvas it owns inside `container`.
@@ -488,6 +489,7 @@ export class Stage {
   private insets = { right: 0, top: 0, bottom: 0 }
   private raf = 0
   private vr: StageVR | null = null
+  private vrBoard: VRBoardState | null = null
   // How many shots have been asked for: a headset is moved for a new one, not for the camera's drift in the last.
   private shotCount = 0
   private last = 0
@@ -2929,6 +2931,22 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.stats0 = { calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
   }
 
+  /** True when the stage was built for WebXR and is a 3D set (not a flat painted backdrop). */
+  get canEnterVR() {
+    return Boolean(this.o.vr && !this.painted?.on)
+  }
+
+  /** True while a WebXR headset session is active on this stage. */
+  get inVR() {
+    return this.vr !== null
+  }
+
+  /** Updates the floating gameplay board shown inside the headset. */
+  setVRBoard(state: VRBoardState | null) {
+    this.vrBoard = state
+    this.vr?.setBoard(state)
+  }
+
   /**
    * Plays the stage in a headset, a prototype (vr.ts). Call from a click, on a stage made with `vr: true`. Painted sets
    * are pictures seen from fixed points, so they have nothing to stand in.
@@ -2969,7 +2987,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
           this.sync()
         },
       },
-      options
+      { board: this.vrBoard, ...options }
     )
     if (this.raf !== 0) cancelAnimationFrame(this.raf)
     this.raf = 0

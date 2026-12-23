@@ -1,6 +1,7 @@
 import * as THREE from "three"
 import type { PickedTarget } from "./stage"
 import { type Pose, standFor, Viewpoints, type Wanted, yawTo } from "./viewpoints"
+import { BOARD_CANVAS, BOARD_SIZE, drawVRBoard, hitTestVRBoard, layoutVRBoard, type VRBoardLayout, type VRBoardState } from "./vr-board"
 
 // The stage in a headset (WebXR), a prototype. The player stands where the director's camera would, and is moved only in
 // the dark (viewpoints.ts). The scene is drawn straight to the headset: the passes after it (paint, AO, bloom, focus)
@@ -36,8 +37,11 @@ export interface VROptions {
   scale?: number
   // Frames a second to ask the headset for.
   rate?: number
+  // Optional interactive floating board for live gameplay (narration, choices, rolls).
+  board?: VRBoardState | null
   onPick?: (target: PickedTarget) => void
   onAction?: () => void
+  onBoardAction?: (id: string) => void
   onEnd?: (report: VRReport) => void
 }
 
@@ -196,6 +200,15 @@ export class StageVR {
   private readonly shade: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>
   private readonly plate = new Card(0.9, 512, 112)
   private readonly wrist = new Card(0.24, 512, 384)
+  private readonly boardCanvas = document.createElement("canvas")
+  private readonly boardTexture: THREE.CanvasTexture
+  private readonly boardMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
+  private readonly reticle: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>
+  private boardState: VRBoardState | null = null
+  private boardLayout: VRBoardLayout | null = null
+  private boardHover: string | null = null
+  private boardHidden = false
+  private boardPlaced = false
   private readonly pointers: { hand: THREE.Group; line: THREE.Line; off: () => void }[] = []
   private readonly viewpoints = new Viewpoints()
   private readonly ray = new THREE.Raycaster()
@@ -232,6 +245,62 @@ export class StageVR {
     this.eye.add(this.shade)
     this.rig.add(this.eye)
     this.ray.far = REACH
+
+    this.boardCanvas.width = BOARD_CANVAS.width
+    this.boardCanvas.height = BOARD_CANVAS.height
+    this.boardTexture = new THREE.CanvasTexture(this.boardCanvas)
+    this.boardTexture.colorSpace = THREE.SRGBColorSpace
+    this.boardMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(BOARD_SIZE.width, BOARD_SIZE.height),
+      new THREE.MeshBasicMaterial({ map: this.boardTexture, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false })
+    )
+    this.boardMesh.rotation.order = "YXZ"
+    this.boardMesh.renderOrder = 91000
+    this.boardMesh.visible = false
+    this.rig.add(this.boardMesh)
+
+    this.reticle = new THREE.Mesh(
+      new THREE.CircleGeometry(0.012, 16),
+      new THREE.MeshBasicMaterial({ color: 0xf2c97a, depthTest: false, depthWrite: false, toneMapped: false, fog: false })
+    )
+    this.reticle.renderOrder = 91001
+    this.reticle.visible = false
+    this.boardMesh.add(this.reticle)
+
+    if (this.o.board) this.setBoard(this.o.board)
+  }
+
+  /** Updates the floating gameplay board shown in front of the player. */
+  setBoard(state: VRBoardState | null) {
+    this.boardState = state
+    this.boardLayout = state ? layoutVRBoard(state) : null
+    if (state?.urgent && this.boardHidden) {
+      this.boardHidden = false
+      if (this.boardPlaced) this.placeBoard()
+    }
+    this.boardMesh.visible = Boolean(state && !this.boardHidden)
+    if (!this.boardMesh.visible) {
+      this.boardHover = null
+      this.reticle.visible = false
+    } else {
+      this.redrawBoard()
+    }
+  }
+
+  private redrawBoard() {
+    if (!this.boardState || !this.boardLayout) return
+    const g = this.boardCanvas.getContext("2d")
+    if (!g) return
+    drawVRBoard(g, this.boardState, this.boardLayout, this.boardHover)
+    this.boardTexture.needsUpdate = true
+  }
+
+  private placeBoard() {
+    const yaw = this.heading()
+    const dist = 1.72
+    this.boardMesh.position.set(this.head.x - Math.sin(yaw) * dist, Math.max(0.85, this.head.y - 0.32), this.head.z - Math.cos(yaw) * dist)
+    this.boardMesh.rotation.set(-0.14, yaw, 0)
+    this.boardPlaced = true
   }
 
   /** True while the headset is waiting on a frame, so the stage draws to it and not to the page. */
@@ -332,6 +401,7 @@ export class StageVR {
     const at = this.viewpoints.update(dt, want, this.jump)
     this.jump = false
     if (at) this.stand(at)
+    if (this.boardState && !this.boardPlaced) this.placeBoard()
     this.rig.updateMatrixWorld(true)
     const dark = this.viewpoints.dark
     this.shade.visible = dark > 0.001
@@ -341,7 +411,7 @@ export class StageVR {
     if (this.sincePoint >= POINT_EVERY) {
       this.sincePoint = 0
       const right = this.pointers.find((h) => h.line.visible)
-      if (right) this.host.hover(this.aim(right.hand))
+      if (right) this.updatePointer(right)
     }
     if (this.plateLeft > 0) {
       this.plateLeft -= dt
@@ -361,6 +431,7 @@ export class StageVR {
     const [x, y, z] = standFor(pose)
     const height = Math.max(y, this.host.floor(x, z) + LOWEST)
     this.turnTo(yawTo([x, y, z], pose.target) - this.heading(), new THREE.Vector3(x, height, z))
+    if (this.boardState) this.placeBoard()
   }
 
   private heading() {
@@ -382,6 +453,7 @@ export class StageVR {
       const y = pad.axes[3] ?? 0
       if (Math.abs(x) > 0.7 && Math.abs(x) > Math.abs(y)) now.add(x > 0 ? "right" : "left")
       if (Math.abs(y) > 0.7 && Math.abs(y) > Math.abs(x)) now.add(y < 0 ? "next" : "prev")
+      if (pad.buttons[1]?.pressed) now.add("grip")
       if (pad.buttons[4]?.pressed) now.add("action")
       if (pad.buttons[5]?.pressed) now.add("director")
     }
@@ -396,21 +468,76 @@ export class StageVR {
       this.view = null
       this.jump = true
     }
+    if (hit("grip") && this.boardState) {
+      this.boardHidden = !this.boardHidden
+      this.boardMesh.visible = !this.boardHidden
+      if (!this.boardHidden) {
+        this.placeBoard()
+        this.redrawBoard()
+      } else {
+        this.boardHover = null
+        this.reticle.visible = false
+      }
+    }
     if (hit("action")) {
-      this.view = null
-      this.o.onAction?.()
+      if (this.boardState?.primaryId && this.o.onBoardAction) {
+        this.o.onBoardAction(this.boardState.primaryId)
+      } else {
+        this.view = null
+        this.o.onAction?.()
+      }
     }
     this.pressed = now
   }
 
-  private aim(hand: THREE.Object3D) {
+  private setRay(hand: THREE.Object3D) {
     hand.updateWorldMatrix(true, false)
     this.ray.ray.origin.setFromMatrixPosition(hand.matrixWorld)
     this.ray.ray.direction.set(0, 0, -1).applyQuaternion(hand.getWorldQuaternion(this.q))
+  }
+
+  private aimBoard(hand: THREE.Object3D): { id: string | null; hit: THREE.Intersection } | null {
+    if (!this.boardMesh.visible || !this.boardLayout) return null
+    this.setRay(hand)
+    const [hit] = this.ray.intersectObject(this.boardMesh, false)
+    if (!hit || !hit.uv) return null
+    return { id: hitTestVRBoard(this.boardLayout, hit.uv.x, hit.uv.y), hit }
+  }
+
+  private updatePointer(pointer: { hand: THREE.Group; line: THREE.Line }) {
+    const board = this.aimBoard(pointer.hand)
+    if (board) {
+      pointer.line.scale.z = board.hit.distance
+      const local = this.boardMesh.worldToLocal(this.v.copy(board.hit.point))
+      this.reticle.position.set(local.x, local.y, 0.004)
+      this.reticle.visible = true
+      if (board.id !== this.boardHover) {
+        this.boardHover = board.id
+        this.redrawBoard()
+      }
+      this.host.hover(null)
+      return
+    }
+    pointer.line.scale.z = 3
+    this.reticle.visible = false
+    if (this.boardHover !== null) {
+      this.boardHover = null
+      this.redrawBoard()
+    }
+    this.host.hover(this.aim(pointer.hand))
+  }
+
+  private aim(hand: THREE.Object3D) {
+    this.setRay(hand)
     return this.host.pick(this.ray)
   }
 
   private choose(hand: THREE.Object3D) {
+    const board = this.aimBoard(hand)
+    if (board) {
+      if (board.id) this.o.onBoardAction?.(board.id)
+      return
+    }
     const target = this.aim(hand)
     if (!target) return
     const label = this.host.label(target)
@@ -436,7 +563,14 @@ export class StageVR {
     const views = this.host.views()
     const at = this.view === null ? "Director" : (views[this.view % views.length]?.label ?? "")
     this.wrist.write(
-      [`${Math.round(fps)} fps`, `${c.calls} draws, ${(c.triangles / 1e6).toFixed(2)}M triangles`, `View: ${at}`, "Stick: turn, change view", "A or X: next moment", "B or Y: the director"],
+      [
+        `${Math.round(fps)} fps`,
+        `${c.calls} draws, ${(c.triangles / 1e6).toFixed(2)}M triangles`,
+        `View: ${at}`,
+        "Stick: turn, change view",
+        this.boardState ? "Grip: show or hide panel" : "A or X: next moment",
+        "B or Y: the director",
+      ],
       36,
       "left"
     )
@@ -490,6 +624,13 @@ export class StageVR {
     this.pointers.length = 0
     this.plate.dispose()
     this.wrist.dispose()
+    this.boardMesh.removeFromParent()
+    this.boardMesh.geometry.dispose()
+    this.boardMesh.material.dispose()
+    this.boardTexture.dispose()
+    this.reticle.removeFromParent()
+    this.reticle.geometry.dispose()
+    this.reticle.material.dispose()
     this.rig.removeFromParent()
     this.shade.geometry.dispose()
     this.shade.material.dispose()
