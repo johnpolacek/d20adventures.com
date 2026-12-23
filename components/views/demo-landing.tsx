@@ -103,7 +103,7 @@ export default function DemoLanding({
               <li className="flex items-center gap-2">
                 <span aria-hidden className="size-1.5 rotate-45 bg-accent-300" />
                 <Link href="/vr" className={link}>
-                  Try it in VR (Meta Quest)
+                  Try it in VR
                 </Link>
               </li>
             </ul>
@@ -204,13 +204,13 @@ export default function DemoLanding({
       <section aria-labelledby="vr-demo-heading" className={cn(section, "pt-14 sm:pt-20")}>
         <div className={cn(panel, "grid items-center gap-x-10 gap-y-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]")}>
           <div>
-            <p className={label}>Meta Quest 2 &amp; 3 · WebXR</p>
+            <p className={label}>WebXR · VR Headset Ready</p>
             <Heading variant="h3" as="h2" id="vr-demo-heading" className="mt-2 flex items-center gap-2.5">
               <Eye className="size-5 text-accent-200" aria-hidden />
               Try It in VR
             </Heading>
             <p className="mt-3 font-serif text-base leading-relaxed text-white/85">
-              Have a Meta Quest? Open this demo right inside Quest Browser and tap <strong>Enter VR</strong> to walk around the 3D clearing, speak your actions aloud, and roll d20s in life-sized 3D.
+              Have a VR headset? Open this demo right inside any WebXR browser and tap <strong>Enter VR</strong> to walk around the 3D clearing, speak your actions aloud, and roll d20s in life-sized 3D.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-4">
               <Button variant="ring" size="sm" render={<Link href="/vr" />}>

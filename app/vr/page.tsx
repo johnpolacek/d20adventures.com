@@ -17,12 +17,12 @@ export const metadata: Metadata = share({
   title: "Play in VR",
   cardTitle: "Play D20 Adventures in VR",
   path: "/vr",
-  description: "Step inside D20 Adventures on Meta Quest 2 & 3 right in Quest Browser — comfort-first camera, free movement, voice actions, and seamless VR scene transitions.",
+  description: "Step inside D20 Adventures in VR straight from your headset’s WebXR browser — comfort-first camera, free movement, voice actions, and seamless VR scene transitions.",
   image: {
     url: "/images/vr/vr-forest-board.webp",
     width: 1304,
     height: 720,
-    alt: "Floating tabbed VR gameplay panel inside D20 Adventures on Meta Quest",
+    alt: "Floating tabbed VR gameplay panel inside D20 Adventures",
   },
 })
 
@@ -60,7 +60,7 @@ const features: { icon: ReactNode; title: string; text: string }[] = [
 ]
 
 const steps = [
-  "Open Quest Browser on Meta Quest 2 or Meta Quest 3 — no app store download required.",
+  "Open the web browser on any WebXR headset (Meta Quest, Pico, PCVR, or Vision Pro) — no app store download required.",
   "Visit d20adventures.com/vr/demo for the solo demo, or open your host’s invite link.",
   "Wait for the 3D stage to load, then tap Enter VR in the top-right bar.",
 ]
@@ -91,7 +91,7 @@ export default function VRPage() {
         </div>
 
         <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 pt-28 pb-12 text-center sm:pt-36 sm:pb-16">
-          <p className={`${label} fade-in`}>Meta Quest 2 &amp; 3 · WebXR</p>
+          <p className={`${label} fade-in`}>WebXR · Any VR Headset Browser</p>
           <h1
             className="mt-3 font-display text-4xl tracking-tight text-white sm:text-6xl lg:text-7xl fade-in delay-100"
             style={textShadowSpreadLight}
@@ -102,7 +102,7 @@ export default function VRPage() {
             className="mt-4 max-w-2xl font-serif text-base leading-relaxed text-white/90 text-balance sm:text-xl fade-in delay-[180ms]"
             style={textShadow}
           >
-            Play D20 Adventures in VR straight from Quest Browser. Walk around the 3D set, watch the Owlbear emerge, roll d20s, and speak your hero’s actions aloud.
+            Play D20 Adventures in VR straight from your headset’s browser. Walk around the 3D set, watch the Owlbear emerge, roll d20s, and speak your hero’s actions aloud.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-5 fade-in delay-[260ms]">
             <Button variant="epic" render={<Link href="/vr/demo" />}>
@@ -189,7 +189,7 @@ export default function VRPage() {
                 In the Headset in Seconds
               </Heading>
               <p className={`${prose} mt-4`}>
-                Both the solo demo and hosted adventures like Covert Cargo run directly in Quest Browser over HTTPS.
+                Both the solo demo and hosted adventures like Covert Cargo run over standard WebXR in any VR headset browser — no separate app to install.
               </p>
               <ol className="mt-7 space-y-4">
                 {steps.map((text, i) => (
@@ -202,7 +202,7 @@ export default function VRPage() {
                 ))}
               </ol>
               <p className="mt-6 font-sans text-sm text-white/60">
-                Shortcut for Quest Browser:{" "}
+                Shortcut for headset browsers:{" "}
                 <Link href="/vr/demo" className={link}>
                   d20adventures.com/vr/demo
                 </Link>
@@ -213,7 +213,7 @@ export default function VRPage() {
               <div className="flex items-center gap-3">
                 <Gamepad2 className="size-5 text-accent-200" aria-hidden />
                 <Heading variant="h3" as="h3">
-                  Touch Controller Guide
+                  VR Controller Guide
                 </Heading>
               </div>
               <dl className="mt-5 divide-y divide-white/10">
@@ -242,7 +242,7 @@ export default function VRPage() {
             <Link href="/vr/demo" className={link}>
               /vr/demo
             </Link>{" "}
-            in Meta Quest Browser, or invite friends to join your hosted table from their headsets.
+            in your VR headset’s browser, or invite friends to join your hosted table from their headsets.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-5 sm:flex-row sm:gap-6">
             <Button variant="epic" render={<Link href="/vr/demo" />}>
