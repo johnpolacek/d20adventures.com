@@ -1043,6 +1043,28 @@ export function DesktopGame() {
             jobs={hosted.jobs}
             capabilities={capabilities}
             localFigures={localFigures}
+            accountLabel={acct.state?.linked === true ? acct.state.account : undefined}
+            onSaveHostProfile={async (input) => {
+              pollRef.current?.beginMutation()
+              const res = await host({ kind: "hostProfileSave", ...input })
+              pollRef.current?.wake()
+              if (res.error) return res.error
+              if (res.hostProfile?.hostUrl) {
+                setHosted((cur) =>
+                  cur
+                    ? {
+                        ...cur,
+                        summary: {
+                          ...cur.summary,
+                          hostHandle: res.hostProfile!.handle,
+                          hostUrl: res.hostProfile!.hostUrl,
+                        },
+                      }
+                    : cur
+                )
+              }
+              return null
+            }}
             onAnswer={(userId, approve, note, characterId) => void act(() => host({ kind: "hostAnswer", adventureId: hosting, userId, characterId, approve, note }))}
             onSheet={(userId, characterId) => host({ kind: "hostSheet", adventureId: hosting, userId, characterId }).then((r) => r.sheet ?? null)}
             onRemove={(userId, note) => void act(() => host({ kind: "hostRemove", adventureId: hosting, userId, note }))}

@@ -25,6 +25,17 @@ const token = z.string().optional()
 const id = z.string().min(1).max(100)
 export const hostCommandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("hostList"), token }),
+  // Claim or update the host's public d20adventures.com/@handle landing page.
+  z.object({
+    kind: z.literal("hostProfileSave"),
+    handle: z.string().min(1).max(40),
+    displayName: z.string().min(1).max(80),
+    bio: z.string().max(320).optional(),
+    schedule: z.string().max(80).optional(),
+    heroPolicy: z.string().max(60).optional(),
+    voicePolicy: z.string().max(60).optional(),
+    token,
+  }),
   // The host's characters, the heroes held for invited players, and AI heroes: premades of the adventure, or roster
   // heroes by id.
   // open is how many more seats take a guest's own hero. They are seated at once, unless approve is set: then the
@@ -246,6 +257,7 @@ export type HostResponse = {
   // A hosted game's journal: null when this app does not have its adventure.
   journal?: JournalData | null
   history?: TurnRecord[]
+  hostProfile?: { handle: string; displayName: string; hostUrl?: string }
   error?: string
 }
 
@@ -281,6 +293,21 @@ export async function hostCommand(
     switch (command.kind) {
       case "hostList":
         return { hosted: ((await call("/api/desktop/host")) as { hosted: HostedSummary[] }).hosted }
+      case "hostProfileSave": {
+        const saved = (await call("/api/desktop/host/profile", {
+          handle: command.handle,
+          displayName: command.displayName,
+          bio: command.bio,
+          schedule: command.schedule,
+          heroPolicy: command.heroPolicy,
+          voicePolicy: command.voicePolicy,
+        })) as { profile?: { handle: string; displayName: string }; hostUrl?: string }
+        return {
+          hostProfile: saved.profile
+            ? { handle: saved.profile.handle, displayName: saved.profile.displayName, hostUrl: saved.hostUrl }
+            : undefined,
+        }
+      }
       case "hostCreate": {
         const roster = heroes()
         // Roster heroes travel as their sheet, without the stock figure and painting that only this app uses.

@@ -17,7 +17,9 @@ import { textShadow } from "@d20/ui/typography/styles"
 import { Button, buttonClassName, Option } from "@d20/ui/button"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@d20/ui/collapsible"
 import { Input } from "@d20/ui/input"
+import { Label } from "@d20/ui/label"
 import { Presence, Swap } from "@d20/ui/presence"
+import { Textarea } from "@d20/ui/textarea"
 import { siteLabel } from "@d20/ui/site"
 import { cn } from "@/lib/utils"
 import type { GuestHero, GuestSeat, HostedSummary } from "../../../lib/host/server"
@@ -708,6 +710,161 @@ function SeatPips({ seated, pending, total }: { seated: number; pending: number;
   )
 }
 
+export type HostProfileInput = {
+  handle: string
+  displayName: string
+  bio?: string
+  schedule?: string
+  heroPolicy?: string
+  voicePolicy?: string
+}
+
+function suggestHostDefaults(accountLabel?: string): { handle: string; displayName: string } {
+  const raw = (accountLabel ?? "").trim()
+  if (!raw) return { handle: "", displayName: "" }
+  const base = raw.includes("@") ? raw.split("@")[0] ?? "" : raw
+  const handle = base
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 32)
+  const displayName = raw.includes("@") ? base : raw
+  return { handle, displayName }
+}
+
+// Shown on a host's first hosted table before they have claimed a permanent d20adventures.com/@handle link.
+function FirstHostHandleModal(props: {
+  accountLabel?: string
+  onSave: (input: HostProfileInput) => Promise<string | null>
+  onSkip: () => void
+}) {
+  const defaults = suggestHostDefaults(props.accountLabel)
+  const [handle, setHandle] = useState(defaults.handle)
+  const [displayName, setDisplayName] = useState(defaults.displayName)
+  const [schedule, setSchedule] = useState("")
+  const [bio, setBio] = useState("")
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const previewHandle = handle.trim().replace(/^@+/, "").toLowerCase() || "yourname"
+
+  const submit = async () => {
+    setSaving(true)
+    setError(null)
+    const err = await props.onSave({
+      handle,
+      displayName,
+      schedule: schedule.trim() || undefined,
+      bio: bio.trim() || undefined,
+      heroPolicy: "Custom or pre-gen",
+      voicePolicy: "Optional",
+    })
+    setSaving(false)
+    if (err) setError(err)
+  }
+
+  return (
+    <div className="absolute inset-0 z-20 grid place-items-center bg-black/80 p-4 backdrop-blur-xs">
+      <div className="relative w-[min(34rem,94vw)] overflow-hidden rounded-2xl border border-accent-300/35 bg-[#0b0b10] p-6 text-left shadow-[0_0_0_5px_rgba(0,0,0,0.82),0_26px_70px_rgba(0,0,0,0.95)] sm:p-7">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 stage-grain opacity-40" />
+        <div className="relative space-y-4">
+          <div>
+            <div className={siteLabel}>First Time Hosting</div>
+            <Heading variant="h2" className="mt-1 text-2xl" style={textShadow}>
+              Claim Your Permanent Host Link
+            </Heading>
+            <p className="mt-2 font-sans text-xs leading-relaxed text-white/80">
+              Give players one easy link — <span className="font-mono text-accent-200">d20adventures.com/@{previewHandle}</span> — instead of a new invite URL every session.
+            </p>
+            <p className="mt-1.5 font-sans text-xs leading-relaxed text-white/65">
+              When your table is open, that link brings guests straight in to take a seat. When you’re offline, it becomes your host landing page with your schedule and recent adventures.
+            </p>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-white/10 bg-black/45 p-4 font-sans">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="first-host-handle" className="text-xs text-white/80">
+                  Handle
+                </Label>
+                <div className="flex items-center rounded-md border border-white/15 bg-black/50 px-2.5">
+                  <span className="font-mono text-xs text-accent-300">@</span>
+                  <Input
+                    id="first-host-handle"
+                    plain
+                    autoFocus
+                    value={handle}
+                    onChange={(e) => setHandle(e.target.value)}
+                    placeholder="yourname"
+                    className="h-9 w-full bg-transparent pl-1 font-mono text-xs text-white outline-none"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="first-host-name" className="text-xs text-white/80">
+                  Display Name
+                </Label>
+                <Input
+                  id="first-host-name"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="How players know you"
+                  className="h-9 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="first-host-schedule" className="text-xs text-white/80">
+                Usual Time <span className="text-white/45">(optional)</span>
+              </Label>
+              <Input
+                id="first-host-schedule"
+                value={schedule}
+                onChange={(e) => setSchedule(e.target.value)}
+                placeholder="Fridays · 8 PM CT"
+                className="h-9 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="first-host-bio" className="text-xs text-white/80">
+                About Your Table <span className="text-white/45">(optional)</span>
+              </Label>
+              <Textarea
+                id="first-host-bio"
+                rows={2}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="Story-first 5e tables, newcomers welcome."
+                className="text-xs"
+              />
+            </div>
+          </div>
+
+          {error && <p className="font-sans text-xs text-roll-failure">{error}</p>}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <Button variant="ghost" size="sm" type="button" disabled={saving} onClick={props.onSkip}>
+              Skip for now
+            </Button>
+            <Button
+              size="sm"
+              type="button"
+              loading={saving}
+              loadingLabel="Claiming…"
+              disabled={saving || !handle.trim() || !displayName.trim()}
+              onClick={() => void submit()}
+            >
+              Claim My Host Link
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // A hosted game before it starts: recessed session wells for invites, the table (with seat pips and approval requests),
 // and table chat, above a readiness strip and Home / Start.
 export function HostedLobby(props: {
@@ -719,6 +876,8 @@ export function HostedLobby(props: {
   jobs?: HostedJob[]
   capabilities?: HostFigureCapabilities | null
   localFigures?: LocalFigureOption[]
+  accountLabel?: string
+  onSaveHostProfile?: (input: HostProfileInput) => Promise<string | null>
   onAnswer: (userId: string, approve: boolean, note?: string, characterId?: string) => void
   onSheet: ReadSheet
   onRemove: (userId: string, note?: string) => void
@@ -753,6 +912,10 @@ export function HostedLobby(props: {
     : props.summary.party.slice(0, props.summary.party.length - guests.reduce((n, g) => n + (g.heroes ?? 1), 0))
   // Who plays each hero nobody chose, by id, as the host sets it. Unset, the first is the host's and the rest AI.
   const [plays, setPlays] = useState<Record<string, "you" | "ai">>({})
+  // On first host (no @handle claimed yet), interrupt once with the setup modal unless skipped.
+  const [skippedHandleSetup, setSkippedHandleSetup] = useState(false)
+  const [manualHandleSetup, setManualHandleSetup] = useState(false)
+  const showHandleModal = Boolean(props.onSaveHostProfile && !props.summary.hostUrl && (!skippedHandleSetup || manualHandleSetup))
   const unchosen = props.summary.unchosen
   const playsOf = (id: string) => plays[id] ?? (unchosen?.[0]?.id === id ? "you" : "ai")
   const ais = unchosen?.filter((h) => playsOf(h.id) === "ai").map((h) => h.id)
@@ -804,12 +967,21 @@ export function HostedLobby(props: {
                 {inviteMeta && <span className="font-sans text-2xs text-white/55">{inviteMeta}</span>}
               </div>
               <div className="space-y-2">
-                {props.summary.hostUrl && (
+                {props.summary.hostUrl ? (
                   <InviteLink
                     label="Your permanent host page link"
                     url={props.summary.hostUrl}
                     tag={props.summary.hostHandle ? `@${props.summary.hostHandle}` : "Host"}
                   />
+                ) : (
+                  props.onSaveHostProfile && (
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-accent-300/35 bg-accent-300/[0.06] px-3 py-2 font-sans text-xs text-accent-100">
+                      <span>Want a short permanent link like <span className="font-mono text-accent-200">d20adventures.com/@you</span>?</span>
+                      <Button variant="outline" size="xs" type="button" onClick={() => setManualHandleSetup(true)}>
+                        Claim @handle
+                      </Button>
+                    </div>
+                  )
                 )}
                 <Presence show={props.summary.open > 0}>
                   <InviteLink label="Invite link for any hero" url={props.summary.openInvite} />
@@ -989,6 +1161,20 @@ export function HostedLobby(props: {
           </div>
         </div>
       </section>
+      {showHandleModal && props.onSaveHostProfile && (
+        <FirstHostHandleModal
+          accountLabel={props.accountLabel}
+          onSave={async (input) => {
+            const err = await props.onSaveHostProfile!(input)
+            if (!err) setManualHandleSetup(false)
+            return err
+          }}
+          onSkip={() => {
+            setSkippedHandleSetup(true)
+            setManualHandleSetup(false)
+          }}
+        />
+      )}
     </div>
   )
 }
