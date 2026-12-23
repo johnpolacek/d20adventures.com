@@ -1,6 +1,6 @@
 import { Button } from "@d20/ui/button"
 import Image from "@d20/ui/native-image"
-import { Camera, Dices, ScrollText } from "@d20/ui/pen-icons"
+import { Camera, Dices, Eye, ScrollText } from "@d20/ui/pen-icons"
 import { Heading } from "@d20/ui/typography/heading"
 import { textShadowSpreadLight } from "@d20/ui/typography/styles"
 import Link from "next/link"
@@ -100,6 +100,12 @@ export default function DemoLanding({
                   {fact}
                 </li>
               ))}
+              <li className="flex items-center gap-2">
+                <span aria-hidden className="size-1.5 rotate-45 bg-accent-300" />
+                <Link href="/vr" className={link}>
+                  Try it in VR (Meta Quest)
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
@@ -193,6 +199,39 @@ export default function DemoLanding({
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="vr-demo-heading" className={cn(section, "pt-14 sm:pt-20")}>
+        <div className={cn(panel, "grid items-center gap-x-10 gap-y-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]")}>
+          <div>
+            <p className={label}>Meta Quest 2 &amp; 3 · WebXR</p>
+            <Heading variant="h3" as="h2" id="vr-demo-heading" className="mt-2 flex items-center gap-2.5">
+              <Eye className="size-5 text-accent-200" aria-hidden />
+              Try It in VR
+            </Heading>
+            <p className="mt-3 font-serif text-base leading-relaxed text-white/85">
+              Have a Meta Quest? Open this demo right inside Quest Browser and tap <strong>Enter VR</strong> to walk around the 3D clearing, speak your actions aloud, and roll d20s in life-sized 3D.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <Button variant="ring" size="sm" render={<Link href="/vr" />}>
+                VR Guide &amp; Controls
+              </Button>
+              <Link href="/vr/demo" className={`font-mono text-xs ${link}`}>
+                d20adventures.com/vr/demo
+              </Link>
+            </div>
+          </div>
+          <Link href="/vr" className="group block overflow-hidden rounded-hud border border-accent-200/25 bg-black">
+            <img
+              src="/images/vr/vr-forest-board.webp"
+              alt="Floating tabbed VR gameplay panel inside the Owlbear Forest encounter"
+              width={1304}
+              height={720}
+              loading="lazy"
+              className="aspect-video w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            />
+          </Link>
+        </div>
       </section>
 
       <section id="host" aria-labelledby="host-heading" className={cn(section, "scroll-mt-24 pt-14 sm:pt-20")}>
