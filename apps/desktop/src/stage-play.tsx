@@ -637,6 +637,7 @@ export function StagePlay(props: {
       alive = false
     }
   }, [vrCapable])
+  const vrResumeRef = useRef<(nextStage: Stage, session: XRSession) => void>(() => {})
   const specs = useMemo(() => {
     if (!scene || !files.ready || storyFallback || vrCapable === null) return null
     const play = async () => {
@@ -651,6 +652,9 @@ export function StagePlay(props: {
       staging: scene.staging,
       tier: "balanced" as const,
       vr: vrCapable,
+      vrLabel: scene.location,
+      onVRResume: (nextStage: Stage, session: XRSession) => vrResumeRef.current(nextStage, session),
+      onVREnd: () => setInVR(false),
       flags: vrCapable ? { dynamicResolution: false } : undefined,
       play,
     }
@@ -2924,6 +2928,22 @@ export function StagePlay(props: {
               error: vrVoice.error,
             },
             party: vrParty,
+            chatEnabled: Boolean(props.onChat),
+            chatLines: props.chat,
+            listening: listeningHero
+              ? {
+                  speakerId: listeningHero.id,
+                  speakerName: listeningHero.name,
+                  targetLabel: listeningTarget?.label,
+                  myStance: myListeningVote?.stance,
+                  canVote: Boolean(turn && props.onVote && props.onClearVote && !held && !past && !ended),
+                  canStepIn,
+                }
+              : null,
+            listenables: listenables.map((l) => {
+              const h = turn?.characters.find((c) => c.id === l.heroId)
+              return { heroId: l.heroId, heroName: h?.name ?? l.heroId, targetLabel: l.target?.label }
+            }),
             objective: props.journal?.quests?.objective?.text,
             journalEntries: vrJournalEntries,
             journalIndex: vrJournalIdx ?? Math.max(0, vrJournalEntries.length - 1),
@@ -2971,6 +2991,17 @@ export function StagePlay(props: {
       vrVoice.transcript,
       vrVoice.error,
       vrParty,
+      props.onChat,
+      props.chat,
+      listeningHero,
+      listeningTarget?.label,
+      myListeningVote?.stance,
+      turn,
+      props.onVote,
+      props.onClearVote,
+      past,
+      canStepIn,
+      listenables,
       props.journal?.quests?.objective?.text,
       vrJournalEntries,
       vrJournalIdx,
@@ -2992,6 +3023,7 @@ export function StagePlay(props: {
   vrActionRef.current = (id: string) => {
     if (id === "tab:play") return setVrTab("play")
     if (id === "tab:party") return setVrTab("party")
+    if (id === "tab:chat") return setVrTab("chat")
     if (id === "tab:journal") {
       setVrJournalIdx(Math.max(0, vrJournalEntries.length - 1))
       return setVrTab("journal")
@@ -3004,6 +3036,35 @@ export function StagePlay(props: {
     }
     if (id === "vr:hide") {
       stage?.hideVRBoard()
+      return
+    }
+    if (id === "chat:sendvoice" && props.onChat && vrVoice.transcript.trim()) {
+      const msg = vrVoice.transcript.trim()
+      vrVoice.clear()
+      void props.onChat(msg)
+      return
+    }
+    if (id.startsWith("chat:quick:") && props.onChat) {
+      void props.onChat(id.slice("chat:quick:".length))
+      return
+    }
+    if (id.startsWith("listen:start:")) {
+      startListen(id.slice("listen:start:".length))
+      setVrTab("play")
+      return
+    }
+    if (id === "listen:return") {
+      returnFromListen()
+      return
+    }
+    if (id === "listen:stepin") {
+      stepInFromListen()
+      return
+    }
+    if (id.startsWith("vote:") && listeningHero && turn && props.onVote && props.onClearVote) {
+      const stance = id.slice("vote:".length) as VoteStance
+      if (myListeningVote?.stance === stance) void props.onClearVote(turn._id, listeningHero.id)
+      else void props.onVote(turn._id, { speakerId: listeningHero.id, stance })
       return
     }
     if (id === "ctrl:camera") {
@@ -3097,26 +3158,38 @@ export function StagePlay(props: {
     setVrTab("play")
     applyStageClick(target)
   }
-  const enterHeadset = () => {
-    if (!stage?.canEnterVR) return
+  const startVRSession = (targetStage: Stage, existingSession?: XRSession) => {
+    if (!targetStage.canEnterVR) {
+      if (existingSession) void existingSession.end().catch(() => {})
+      setInVR(false)
+      return
+    }
     setInVR(true)
-    setVrTab("play")
-    void stage
-      .enterVR({
-        cameraMode: vrCameraMode,
-        board: vrBoard,
-        onPick: (t) => vrPickRef.current(t),
-        onBoardAction: (id) => vrActionRef.current(id),
-        onCameraModeChange: setVrCameraMode,
-        onEnd: () => {
-          vrVoice.stop()
-          setInVR(false)
+    if (!existingSession) setVrTab("play")
+    void targetStage
+      .enterVR(
+        {
+          cameraMode: vrCameraMode,
+          board: vrBoard,
+          onPick: (t) => vrPickRef.current(t),
+          onBoardAction: (id) => vrActionRef.current(id),
+          onCameraModeChange: setVrCameraMode,
+          onEnd: () => {
+            vrVoice.stop()
+            setInVR(false)
+          },
         },
-      })
+        existingSession
+      )
       .catch((err) => {
         console.error(err)
         setInVR(false)
       })
+  }
+  vrResumeRef.current = (nextStage, session) => startVRSession(nextStage, session)
+  const enterHeadset = () => {
+    if (!stage?.canEnterVR) return
+    startVRSession(stage)
   }
   const savePhoto = useCallback(async () => {
     const blob = await stage?.capture()

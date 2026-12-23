@@ -1,6 +1,6 @@
 "use client"
 
-import type { Flags, Stage, TierName } from "@d20/stage"
+import type { Flags, Stage, TierName, VRLoadingSanctuary } from "@d20/stage"
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 
 export type StageBuildState =
@@ -105,6 +105,12 @@ export interface StageOptions<L> {
   tier?: TierName | "auto"
   flags?: Partial<Flags>
   vr?: boolean
+  /** Scene label shown in the VR Loading Sanctuary during a seamless VR scene transition. */
+  vrLabel?: string
+  /** Called when a new Stage finishes building while a VR session was handed over from the previous scene. */
+  onVRResume?: (stage: Stage, session: XRSession) => void
+  /** Called if the user manually leaves VR while inside the VR Loading Sanctuary. */
+  onVREnd?: () => void
   /** Loads the built looks. Without it every set shows as painted. */
   play?: () => Promise<PlayLooks<L>>
 }
@@ -129,8 +135,18 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
   // play screen has put the camera where the scene opens.
   const cover = useRef<CoverController | null>(null)
   if (!cover.current) cover.current = new CoverController()
+  const sanctuaryRef = useRef<VRLoadingSanctuary | null>(null)
+  const optsRef = useRef(opts)
+  optsRef.current = opts
 
-  useEffect(() => () => cover.current?.dispose(), [])
+  useEffect(
+    () => () => {
+      cover.current?.dispose()
+      sanctuaryRef.current?.dispose(false)
+      sanctuaryRef.current = null
+    },
+    []
+  )
 
   // With nothing to build and nothing to hold for, the old picture comes down. A change of hold alone never rebuilds
   // the stage.
@@ -150,7 +166,11 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
     let offContextRestored: (() => void) | null = null
     // A new set starts clean: no error or status left over from the one it replaces.
     const setProgress = (status: string) => {
+      if (sanctuaryRef.current?.active) sanctuaryRef.current.setStatus(status)
       if (!cancelled) setState({ kind: "building", status })
+    }
+    if (sanctuaryRef.current?.active && opts.vrLabel) {
+      sanctuaryRef.current.setTitle(opts.vrLabel)
     }
     setState({ kind: "building", status: "Loading" })
     const before = building
@@ -163,12 +183,14 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
       const built = play && look ? await play.builtPlay(opts.set, opts.staging, look, { tier: opts.tier }) : null
       if (cancelled) return
       if (built?.cards.length) console.warn(`[stage] no figure for ${built.cards.join(", ")}: shown as a card`)
+      const activeSanctuary = sanctuaryRef.current?.active ? sanctuaryRef.current : null
       created = await createStage({
         container: el,
         set: built?.set ?? opts.set,
         staging: built?.staging ?? opts.staging,
         tier: opts.tier ?? "auto",
         vr: opts.vr,
+        renderer: activeSanctuary?.renderer,
         flags: { ...built?.flags, ...opts.flags },
         onProgress: setProgress,
         dress: built
@@ -180,13 +202,19 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
       })
       // Unseen until the play screen has placed the cast and framed the opening view.
       const canvas = created.canvas
-      canvas.style.opacity = "0"
+      if (!activeSanctuary) canvas.style.opacity = "0"
       if (cancelled) {
         created.dispose()
         return
       }
-      await created.firstFrame
+      if (!activeSanctuary) await created.firstFrame
       if (cancelled) return
+      if (activeSanctuary && activeSanctuary.active) {
+        const session = activeSanctuary.session
+        activeSanctuary.dispose(true)
+        sanctuaryRef.current = null
+        optsRef.current?.onVRResume?.(created, session)
+      }
       const liveStage = created
       offContextLost = liveStage.on("contextLost", ({ reason }) => {
         if (cancelled) return
@@ -220,8 +248,16 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
       cancelled = true
       offContextLost?.()
       offContextRestored?.()
-      // Leave the stage's last picture up while the next one loads.
-      if (created && !cover.current?.hasCover && el.isConnected) {
+      // If currently in VR, hand off the WebGLRenderer & XRSession to the VR Loading Sanctuary so the player stays in VR!
+      if (created?.inVR && el.isConnected) {
+        const sanctuary = created.handoffVR(optsRef.current?.vrLabel ?? "Next Scene", () => {
+          sanctuaryRef.current = null
+          optsRef.current?.onVREnd?.()
+        })
+        if (sanctuary) sanctuaryRef.current = sanctuary
+      }
+      // Leave the stage's last picture up while the next one loads (flat screen only).
+      if (created && !sanctuaryRef.current && !cover.current?.hasCover && el.isConnected) {
         try {
           const still = created.picture()
           still.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none"

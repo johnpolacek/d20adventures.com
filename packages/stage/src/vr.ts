@@ -68,9 +68,10 @@ const TURN = Math.PI / 6
 const LOWEST = 1.1
 const WALK_SPEED = 2.8
 const WALK_DEADZONE = 0.18
-const AUTO_HIDE_IDLE = 4.5
+const AUTO_HIDE_IDLE = 4.2
 const AUTO_HIDE_ACTIVE = 14
-const POINT_EVERY = 0.1
+const WRIST_GLANCE_SEC = 0.38
+const POINT_EVERY = 0.08
 const REACH = 40
 const UP = new THREE.Vector3(0, 1, 0)
 
@@ -218,7 +219,8 @@ export class StageVR {
   private boardLayout: VRBoardLayout | null = null
   private boardHover: string | null = null
   private boardHidden = false
-  private boardManualHide = false
+  private boardAlpha = 0
+  private boardBaseY = 1.2
   private boardIdle = 0
   private boardPlaced = false
   private boardUrgentKey = ""
@@ -226,8 +228,8 @@ export class StageVR {
   private seeded = false
   private freeWalked = false
   private directorSnap = false
-  private readonly lastHandPos = new THREE.Vector3()
-  private hasHandPos = false
+  private leftHand: THREE.Group | null = null
+  private wristGlanceTime = 0
   private readonly pointers: { hand: THREE.Group; line: THREE.Line; off: () => void }[] = []
   private readonly viewpoints = new Viewpoints()
   private readonly ray = new THREE.Raycaster()
@@ -297,10 +299,11 @@ export class StageVR {
     const urgentKey = state?.urgent ? `${state.title}|${state.eyebrow ?? ""}|${state.badge ?? ""}` : ""
     if (state?.urgent && urgentKey !== this.boardUrgentKey) {
       this.boardUrgentKey = urgentKey
+      const wasHidden = this.boardHidden
       this.wakeBoard(true)
+      if (wasHidden) this.pulse("any", 0.3, 35)
     }
-    this.boardMesh.visible = Boolean(state && !this.boardHidden)
-    if (!this.boardMesh.visible) {
+    if (!state || this.boardHidden) {
       this.boardHover = null
       this.reticle.visible = false
     } else {
@@ -339,26 +342,34 @@ export class StageVR {
 
   /** Hides the floating board immediately until the player uses their controller or an urgent prompt arrives. */
   hideBoardNow() {
-    this.hideBoard(true)
+    this.hideBoard()
+  }
+
+  private pulse(hand: "left" | "right" | "any", intensity: number, durationMs: number) {
+    for (const source of this.session?.inputSources ?? []) {
+      if (hand !== "any" && source.handedness !== hand) continue
+      const pad = source.gamepad as (Gamepad & { hapticActuators?: { pulse?: (v: number, d: number) => Promise<boolean> }[] }) | undefined
+      void pad?.hapticActuators?.[0]?.pulse?.(intensity, durationMs)?.catch(() => {})
+    }
   }
 
   private wakeBoard(recenter: boolean) {
     if (!this.boardState) return
     const wasHidden = this.boardHidden
     this.boardHidden = false
-    this.boardManualHide = false
     this.boardIdle = 0
-    this.boardMesh.visible = true
+    this.wristGlanceTime = 0
     if ((wasHidden || recenter) && this.boardPlaced) this.placeBoard()
     this.redrawBoard()
+    if (wasHidden) this.pulse("right", 0.32, 24)
   }
 
-  private hideBoard(manual: boolean) {
+  private hideBoard() {
+    if (this.boardHidden) return
     this.boardHidden = true
-    this.boardManualHide = manual
-    this.boardMesh.visible = false
     this.boardHover = null
     this.reticle.visible = false
+    this.pulse("right", 0.22, 18)
   }
 
   private redrawBoard() {
@@ -371,8 +382,9 @@ export class StageVR {
 
   private placeBoard() {
     const yaw = this.heading()
-    const dist = 1.72
-    this.boardMesh.position.set(this.head.x - Math.sin(yaw) * dist, Math.max(0.85, this.head.y - 0.32), this.head.z - Math.cos(yaw) * dist)
+    const dist = 1.65
+    this.boardBaseY = Math.max(0.85, this.head.y - 0.32)
+    this.boardMesh.position.set(this.head.x - Math.sin(yaw) * dist, this.boardBaseY, this.head.z - Math.cos(yaw) * dist)
     this.boardMesh.rotation.set(-0.14, yaw, 0)
     this.boardPlaced = true
   }
@@ -382,23 +394,39 @@ export class StageVR {
     return this.target !== null
   }
 
-  /** Call from a click: browsers open a headset only for one. */
-  async enter() {
-    if (!navigator.xr) throw new Error("This browser has no WebXR. Open the page in the headset’s browser over https.")
+  /** Call from a click, or pass an already-live XRSession during a seamless scene transition. */
+  async enter(existingSession?: XRSession) {
+    if (!existingSession && !navigator.xr) throw new Error("This browser has no WebXR. Open the page in the headset’s browser over https.")
     const { renderer, scene } = this.host
-    const session = await navigator.xr.requestSession("immersive-vr", { requiredFeatures: ["local-floor"], optionalFeatures: ["layers"] })
+    const session = existingSession ?? (await navigator.xr!.requestSession("immersive-vr", { requiredFeatures: ["local-floor"], optionalFeatures: ["layers"] }))
     this.session = session
     session.addEventListener("end", this.end, { once: true })
-    renderer.xr.setReferenceSpaceType("local-floor")
-    renderer.xr.setFramebufferScaleFactor(this.o.scale ?? 1)
-    await renderer.xr.setSession(session)
-    renderer.xr.setFoveation(1)
-    const rate = this.o.rate ?? 72
-    if (session.supportedFrameRates?.includes(rate)) await session.updateTargetFrameRate?.(rate).catch(() => {})
+    if (!existingSession) {
+      renderer.xr.setReferenceSpaceType("local-floor")
+      renderer.xr.setFramebufferScaleFactor(this.o.scale ?? 1)
+      await renderer.xr.setSession(session)
+      renderer.xr.setFoveation(1)
+      const rate = this.o.rate ?? 72
+      if (session.supportedFrameRates?.includes(rate)) await session.updateTargetFrameRate?.(rate).catch(() => {})
+    }
     scene.add(this.rig, this.plate.mesh)
     for (const i of [0, 1]) this.pointer(i)
     this.began = this.last = performance.now()
     renderer.setAnimationLoop(this.frame)
+  }
+
+  /** Detaches from the scene while keeping the XRSession alive for a seamless VR Loading Sanctuary handoff. */
+  detach(): XRSession | null {
+    const session = this.session
+    if (!session) return null
+    session.removeEventListener("end", this.end)
+    this.host.renderer.setAnimationLoop(null)
+    this.session = null
+    this.target = null
+    this.leftHand = null
+    this.host.hover(null)
+    this.cleanupMeshes()
+    return session
   }
 
   leave() {
@@ -416,6 +444,7 @@ export class StageVR {
     hand.add(line)
     const connected = (e: { data: XRInputSource }) => {
       if (e.data.handedness === "left") {
+        this.leftHand = hand
         this.wrist.mesh.position.set(0, 0.09, 0.02)
         this.wrist.mesh.rotation.x = -0.7
         hand.add(this.wrist.mesh)
@@ -423,6 +452,7 @@ export class StageVR {
       } else line.visible = true
     }
     const disconnected = () => {
+      if (this.leftHand === hand) this.leftHand = null
       line.visible = false
     }
     const select = () => this.choose(hand)
@@ -503,8 +533,38 @@ export class StageVR {
       const limit = this.boardState.idle ? AUTO_HIDE_IDLE : AUTO_HIDE_ACTIVE
       this.boardIdle += dt
       if (this.boardIdle >= limit && this.boardHover === null) {
-        this.hideBoard(false)
+        this.hideBoard()
       }
+    }
+
+    // Left-wrist glance ("smartwatch" check): raising and looking at your left wrist wakes a hidden board.
+    if (this.boardState && this.boardHidden && this.leftHand) {
+      const toWrist = this.v.copy(this.leftHand.position).sub(this.head)
+      const dist = toWrist.length()
+      if (dist > 0.12 && dist < 0.68 && this.leftHand.position.y > this.head.y - 0.36) {
+        toWrist.divideScalar(dist)
+        const gaze = new THREE.Vector3(0, 0, -1).applyQuaternion(this.look)
+        if (gaze.dot(toWrist) > 0.78) {
+          this.wristGlanceTime += dt
+          if (this.wristGlanceTime >= WRIST_GLANCE_SEC) this.wakeBoard(true)
+        } else {
+          this.wristGlanceTime = 0
+        }
+      } else {
+        this.wristGlanceTime = 0
+      }
+    } else {
+      this.wristGlanceTime = 0
+    }
+
+    // Smooth fade + gentle downward drop when hiding, smooth rise when waking.
+    const targetAlpha = this.boardState && !this.boardHidden ? 1 : 0
+    this.boardAlpha += (targetAlpha - this.boardAlpha) * Math.min(1, dt * 11)
+    if (Math.abs(targetAlpha - this.boardAlpha) < 0.005) this.boardAlpha = targetAlpha
+    this.boardMesh.visible = this.boardAlpha > 0.01
+    this.boardMesh.material.opacity = this.boardAlpha
+    if (this.boardPlaced) {
+      this.boardMesh.position.y = this.boardBaseY - (1 - this.boardAlpha) * 0.22
     }
     if (this.plateLeft > 0) {
       this.plateLeft -= dt
@@ -572,7 +632,7 @@ export class StageVR {
     }
     if (hit("grip") && this.boardState) {
       if (this.boardHidden) this.wakeBoard(true)
-      else this.hideBoard(true)
+      else this.hideBoard()
     }
     if (hit("action")) {
       if (this.boardState && this.boardHidden) {
@@ -619,7 +679,7 @@ export class StageVR {
   }
 
   private aimBoard(hand: THREE.Object3D): { id: string | null; hit: THREE.Intersection } | null {
-    if (!this.boardMesh.visible || !this.boardLayout) return null
+    if (!this.boardMesh.visible || this.boardAlpha < 0.5 || !this.boardLayout) return null
     this.setRay(hand)
     const [hit] = this.ray.intersectObject(this.boardMesh, false)
     if (!hit || !hit.uv) return null
@@ -627,20 +687,6 @@ export class StageVR {
   }
 
   private updatePointer(pointer: { hand: THREE.Group; line: THREE.Line }) {
-    // Detect controller raise/movement to wake an auto-hidden board (manual Grip hide stays hidden until button/trigger).
-    const pos = pointer.hand.position
-    if (this.hasHandPos) {
-      const moved = pos.distanceTo(this.lastHandPos)
-      if (moved > 0.035) {
-        this.boardIdle = 0
-        if (this.boardState && this.boardHidden && !this.boardManualHide && !this.boardState.idle) {
-          this.wakeBoard(true)
-        }
-      }
-    }
-    this.lastHandPos.copy(pos)
-    this.hasHandPos = true
-
     const board = this.aimBoard(pointer.hand)
     if (board) {
       this.boardIdle = 0
@@ -649,6 +695,7 @@ export class StageVR {
       this.reticle.position.set(local.x, local.y, 0.004)
       this.reticle.visible = true
       if (board.id !== this.boardHover) {
+        if (board.id) this.pulse("right", 0.16, 14)
         this.boardHover = board.id
         this.redrawBoard()
       }
@@ -673,11 +720,15 @@ export class StageVR {
     const board = this.aimBoard(hand)
     if (board) {
       this.boardIdle = 0
-      if (board.id) this.o.onBoardAction?.(board.id)
+      if (board.id) {
+        this.pulse("right", 0.42, 26)
+        this.o.onBoardAction?.(board.id)
+      }
       return
     }
     const target = this.aim(hand)
     if (target) {
+      this.pulse("right", 0.35, 22)
       const label = this.host.label(target)
       if (label) {
         this.plate.write([label.text], 54)
@@ -757,12 +808,7 @@ export class StageVR {
     }
   }
 
-  private end = () => {
-    const { renderer } = this.host
-    renderer.setAnimationLoop(null)
-    this.session = null
-    this.target = null
-    this.host.hover(null)
+  private cleanupMeshes() {
     for (const p of this.pointers) p.off()
     this.pointers.length = 0
     this.plate.dispose()
@@ -777,6 +823,16 @@ export class StageVR {
     this.rig.removeFromParent()
     this.shade.geometry.dispose()
     this.shade.material.dispose()
+  }
+
+  private end = () => {
+    const { renderer } = this.host
+    renderer.setAnimationLoop(null)
+    this.session = null
+    this.target = null
+    this.leftHand = null
+    this.host.hover(null)
+    this.cleanupMeshes()
     const seconds = this.times.reduce((a, b) => a + b, 0)
     const slow = [...this.times].sort((a, b) => b - a)[Math.floor(this.times.length / 100)] ?? 0
     this.host.ended()

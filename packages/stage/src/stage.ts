@@ -73,6 +73,7 @@ import {
 } from "./story-lighting"
 import { cutForCulling, finishShaders, StageVR, type VRCameraMode, type VROptions } from "./vr"
 import type { VRBoardState } from "./vr-board"
+import { VRLoadingSanctuary } from "./vr-loading"
 import { driftIn, fitView, minFov, type Spot, type TripodPoint, tripodView, type View } from "./tripod"
 
 // The Stage runtime: one set (plus an optional staging) rendered into a canvas it owns inside `container`.
@@ -89,6 +90,8 @@ export interface StageOptions {
   // Readied for a headset (vr.ts): a smoothed canvas, which the headset's picture takes after, and shaders that finish
   // their own colour.
   vr?: boolean
+  // Optional existing WebGLRenderer handed over from a VR Loading Sanctuary so the WebXR session never drops on scene change.
+  renderer?: THREE.WebGLRenderer
   // Crowd art for a library id; defaults to the repo-hosted libraries under /stage/crowd/<id>/.
   crowdLibrary?: (id: string) => Promise<CrowdLibrary | null>
   onProgress?: (message: string) => void
@@ -490,6 +493,7 @@ export class Stage {
   private raf = 0
   private vr: StageVR | null = null
   private vrBoard: VRBoardState | null = null
+  private handedOffRenderer = false
   // How many shots have been asked for: a headset is moved for a new one, not for the camera's drift in the last.
   private shotCount = 0
   private last = 0
@@ -593,9 +597,10 @@ export class Stage {
         return () => handle.cancel()
       },
     })
-    const renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: o.vr === true, powerPreference: "high-performance" })
+    const renderer = o.renderer ?? new THREE.WebGLRenderer({ canvas: this.canvas, antialias: o.vr === true, powerPreference: "high-performance" })
+    if (o.renderer) this.canvas = o.renderer.domElement
     this.renderer = renderer
-    o.container.appendChild(this.canvas)
+    if (this.canvas.parentElement !== o.container) o.container.appendChild(this.canvas)
     this.canvas.addEventListener("webglcontextlost", this.onContextLost)
     this.canvas.addEventListener("webglcontextrestored", this.onContextRestored)
     renderer.shadowMap.enabled = true
@@ -2968,10 +2973,23 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
 
   /**
-   * Plays the stage in a headset, a prototype (vr.ts). Call from a click, on a stage made with `vr: true`. Painted sets
-   * are pictures seen from fixed points, so they have nothing to stand in.
+   * Hands off an active VR session into a calm VR Loading Sanctuary so the next Stage can reuse the same
+   * WebGLRenderer & XRSession without kicking the player out of VR.
    */
-  async enterVR(options: VROptions = {}) {
+  handoffVR(title?: string, onEnded?: () => void): VRLoadingSanctuary | null {
+    if (!this.vr) return null
+    const session = this.vr.detach()
+    this.vr = null
+    if (!session) return null
+    this.handedOffRenderer = true
+    return new VRLoadingSanctuary(this.renderer, session, title, "Loading…", onEnded)
+  }
+
+  /**
+   * Plays the stage in a headset, a prototype (vr.ts). Call from a click, on a stage made with `vr: true`, or pass an
+   * already-live `existingSession` from a VRLoadingSanctuary handoff.
+   */
+  async enterVR(options: VROptions = {}, existingSession?: XRSession) {
     if (!this.o.vr) throw new Error("The stage was not made for a headset")
     if (this.painted?.on) throw new Error("A painted set cannot be played in a headset")
     if (this.vr) return
@@ -3013,7 +3031,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.raf = 0
     this.vr = vr
     try {
-      await vr.enter()
+      await vr.enter(existingSession)
     } catch (error) {
       if (this.vr === vr) this.vr = null
       vr.leave()
@@ -3646,11 +3664,13 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.sun.shadow.map?.dispose()
     this.canvas.removeEventListener("webglcontextlost", this.onContextLost)
     this.canvas.removeEventListener("webglcontextrestored", this.onContextRestored)
-    releaseTranscoder(this.renderer)
-    this.renderer.dispose()
-    this.renderer.forceContextLoss()
-    this.canvas.width = 0
-    this.canvas.height = 0
-    this.canvas.remove()
+    if (!this.handedOffRenderer) {
+      releaseTranscoder(this.renderer)
+      this.renderer.dispose()
+      this.renderer.forceContextLoss()
+      this.canvas.width = 0
+      this.canvas.height = 0
+      this.canvas.remove()
+    }
   }
 }

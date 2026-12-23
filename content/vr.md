@@ -20,7 +20,8 @@ On a flat screen, the game's director cuts between close-ups, glides, and dramat
 - **Stay Put by default:** You start at the opening vantage point and stay planted there so you can watch creatures enter the clearing and fights unfold with your own head — without the camera cutting away.
 - **Optional Director Cuts:** Prefer the director to move you between beats? Switch to **Follow Director Cuts** in the **Controls** tab. Every move happens behind a quick 0.4-second fade to dark, with horizon lock and no camera shake.
 - **Walk freely around the scene:** Use the **left thumbstick** to walk smoothly along the ground plane and explore the set from any angle.
-- **Panel auto-hides when you watch:** While animations play or the Game Master is thinking, the floating panel tucks itself out of the way so you get an unobstructed view. Move your controller, pull the trigger, or press **Grip** / **A** to bring it right back.
+- **Panel drops away when you watch:** While animations play or the Game Master is thinking, the floating panel smoothly glides down and fades out so you get an unobstructed view. **Glance at your left wrist**, press **Grip** / **A**, or pull **Trigger** to summon it back with a subtle haptic pulse.
+- **Seamless scene transitions:** Moving to a new 3D encounter keeps you inside VR in a calm, candlelit **Loading Sanctuary** with live travel progress — no getting kicked back to the flat browser between scenes.
 
 ![VR Controls tab showing Stay Put camera mode and headset settings in the Wine Cellar](/images/vr/vr-cellar-controls.webp)
 
@@ -34,14 +35,15 @@ On a flat screen, the game's director cuts between close-ups, glides, and dramat
 | **Right Thumbstick (Up / Down)** | Cycle through named scene viewpoints |
 | **A or X** | Confirm the primary action (Continue narration, Roll d20, Send) |
 | **B or Y** | Jump to the director's current shot |
-| **Grip** | Hide or show (and re-center) the floating panel |
+| **Grip / Left-Wrist Glance** | Hide or summon (and re-center) the floating panel |
 
 ## What's on the floating panel
 
-The in-scene panel mirrors the live game in four tabs:
+The in-scene panel mirrors the live game across tabs:
 
-- **Play:** Narration paragraphs, GM-suggested actions, **Speak Action** (push-to-talk voice input so you never have to type on a VR keyboard), target picking, d20 rolls with Heroic Inspiration and teammate assists, reactions, and Short Rest Hit Dice.
+- **Play:** Narration paragraphs, GM-suggested actions, **Speak Action** (push-to-talk voice input so you never have to type on a VR keyboard), target picking, d20 rolls with Heroic Inspiration and teammate assists, reactions, Short Rest Hit Dice, and **Listen In / Vote Stance** (`Back Up`, `Caution`, `Press`, `Step In`) during teammate conversations.
 - **Party:** Party roster with HP, Armor Class, conditions, and one-click hero focusing.
+- **Chat (Hosted Tables):** Live table chat with **Speak Message** and quick replies.
 - **Journal:** Current quest objective and scrollable story log from earlier turns.
 - **Controls:** Switch between **Stay Put** and **Follow Director Cuts**, toggle narrator voice and sound, jump between viewpoints, or leave VR.
 
