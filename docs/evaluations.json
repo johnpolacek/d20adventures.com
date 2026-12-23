@@ -14568,13 +14568,13 @@
       "kind": "engine",
       "url": "https://github.com/furlat/dnd_engine",
       "repo": "furlat/dnd_engine",
-      "license": null,
-      "cost": null,
+      "license": "MIT",
+      "cost": "free",
       "status": "partially_adopted",
       "firstEvaluated": "2026-12-06",
-      "lastEvaluated": "2026-12-06",
+      "lastEvaluated": "2026-12-23",
       "summary": "External D&D rules engine repository analyzed for rules coverage and stat UX patterns to adapt into D20 Adventures.",
-      "verdict": "Partially adopted as a rules and UX reference (not a code dependency), directly inspiring three lightweight changes shipped in commit 023fbb83: SRD 5.2.1 Charmed social-check Advantage, Blinded/Charmed sensory check probes, and modifier provenance tooltips on roll cards and desktop Character Cards.",
+      "verdict": "Partially adopted as a rules and UX reference (not a code dependency), directly inspiring three lightweight changes shipped in commit 023fbb83: SRD 5.2.1 Charmed social-check Advantage, Blinded/Charmed sensory check probes, and modifier provenance tooltips on roll cards and desktop Character Cards. Re-checked 2026-12-23: main is unchanged since Aug 2025; the only push since Dec 6 (opus/lab-sidecar on 2026-12-10) is a Python/Godot voxel-grid lab sidecar with no code worth porting.",
       "adoptedParts": [
         "SRD 5.2.1 Charmed social-check Advantage (deception, intimidation, performance, persuasion) respecting aura immunities",
         "Blinded sight/listen and Charmed social check probes (blinded-sight-check, blinded-listen-check, charmed-social-advantage)",
@@ -14609,11 +14609,17 @@
           "date": "2026-12-06",
           "sessionId": "39cf3a14-6034-4b20-8a6c-eec775104bbb",
           "title": "Analyzing D&D Engine Repo"
+        },
+        {
+          "cli": "antigravity",
+          "date": "2026-12-23",
+          "sessionId": "4d5f34ed-3d10-4648-b9d7-1020d7ddc55d",
+          "title": "Re-evaluating furlat/dnd_engine after Dec 10 branch push"
         }
       ],
       "credit": {
         "author": "furlat",
-        "handle": null,
+        "handle": "@furlanel",
         "discoveredVia": null,
         "attribution": null,
         "updateCredit": "not_applicable",
