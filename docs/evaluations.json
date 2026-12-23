@@ -1,7 +1,7 @@
 {
   "$schema": "./evaluations.schema.json",
   "version": 1,
-  "updatedAt": "2026-12-22",
+  "updatedAt": "2026-12-23",
   "description": "Comprehensive catalog of external tools, libraries, models, services, MCP servers, skills, and asset packs evaluated for D20 Adventures across Antigravity, Claude Code, Codex sessions, and repository records.",
   "coverage": {
     "antigravitySessionsScanned": 774,
@@ -9,19 +9,19 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 303,
+    "totalEvaluatedItems": 304,
     "byStatus": {
       "adopted": 80,
       "partially_adopted": 49,
       "superseded": 8,
       "trialed": 4,
       "parked": 34,
-      "rejected": 112,
+      "rejected": 113,
       "reference_only": 16
     },
     "byCategory": {
       "3d-generation": 21,
-      "3d-rigging-motion": 42,
+      "3d-rigging-motion": 43,
       "3d-mesh-retopo-uv": 23,
       "3d-blender-authoring": 33,
       "3d-rendering-vfx-stage": 29,
@@ -3236,6 +3236,54 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "nedo-character-physics",
+      "name": "NeDO Character Physics",
+      "aliases": [
+        "sanjiayi314/nedo-character-physics",
+        "blender_nedo"
+      ],
+      "category": "3d-rigging-motion",
+      "kind": "addon",
+      "url": "https://github.com/sanjiayi314/nedo-character-physics",
+      "repo": "sanjiayi314/nedo-character-physics",
+      "license": "Apache-2.0",
+      "cost": "Free code (offline coupled solves require local NVIDIA CUDA GPU or Google Colab GPU)",
+      "status": "rejected",
+      "firstEvaluated": "2026-12-23",
+      "lastEvaluated": "2026-12-23",
+      "summary": "Blender 4.2–5.x extension (v0.8.1) wrapping upstream zhojyu/nedo for two-way coupled anatomical soft-body (bust/glutes) and garment physics with automated cage/proxy prep, vendored tinyNeDO WebGPU live preview, and Colab GPU offload.",
+      "verdict": "Rejected. Extends the already-rejected zhojyu/nedo solver for anatomical soft-tissue compression on multi-mesh separate-garment rigs—a mismatch for D20's fused single-SkinnedMesh Hi3D fantasy figures and medieval character roadmap (plans/cinematic-characters.md). Offline coupled solves still require NVIDIA CUDA + PyTorch + Warp (or Colab round-trips) rather than running locally on the 8 GB M3 Mac, export per-frame vertex caches (.pc2/.abc/.usd) incompatible with D20's skeletal GLB clips, and its vendored tinyNeDO WebGPU preview cannot run in Stage's WebGL2 renderer. D20 already handles cloak and secondary motion in pure TypeScript (asset-library/pipeline/cloak.ts, jiggle.ts) and set cloth in a vertex shader (packages/stage/src/materials/surfaces.ts).",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "blender-addon",
+        "cloth-sim",
+        "soft-body",
+        "physics",
+        "nedo",
+        "cuda",
+        "webgpu",
+        "3d-animation"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-23",
+          "sessionId": "073fc0e9-461b-48f5-9e49-6b4e8faba636",
+          "title": "Evaluate nedo-character-physics"
+        }
+      ],
+      "credit": {
+        "author": "三+一 (sanjiayi314)",
+        "handle": null,
+        "discoveredVia": null,
+        "attribution": "Apache-2.0, sanjiayi314/nedo-character-physics (built on Apache-2.0 zhojyu/nedo and wrong-nebula/tinyNeDO)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
