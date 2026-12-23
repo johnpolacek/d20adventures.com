@@ -82,14 +82,14 @@ export default function VRPage() {
       {/* Site ImageHeader from /ui */}
       <div className="relative">
         <ImageHeader
-          imageUrl="/images/vr/vr-forest-board.webp"
+          imageUrl="/images/vr/vr-forest-hero.webp"
           title="Step Inside the Stage"
           subtitle="WebXR · Play in VR"
-          imageAlt="Floating tabbed VR gameplay panel inside the Owlbear Forest encounter"
+          imageAlt="The misty 3D Valkarr Forest Trail stage in D20 Adventures"
           variant="semicompact"
           sizeClassName="max-h-[42rem]"
         />
-        <div className="relative z-10 -mt-16 flex flex-col items-center px-6 pb-10 text-center sm:-mt-20 sm:pb-14">
+        <div className="relative z-10 -mt-10 flex flex-col items-center px-6 pb-10 text-center sm:-mt-14 sm:pb-14">
           <p className="max-w-2xl font-serif text-base leading-relaxed text-white/90 text-balance sm:text-xl" style={textShadow}>
             Play D20 Adventures in VR straight from your headset’s browser. Walk around the 3D set, watch the Owlbear emerge, roll d20s, and speak your hero’s actions aloud.
           </p>
