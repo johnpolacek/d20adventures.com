@@ -9,13 +9,13 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 306,
+    "totalEvaluatedItems": 307,
     "byStatus": {
       "adopted": 80,
       "partially_adopted": 49,
       "superseded": 8,
       "trialed": 4,
-      "parked": 35,
+      "parked": 36,
       "rejected": 113,
       "reference_only": 17
     },
@@ -33,7 +33,7 @@
       "ui-motion-design": 12,
       "game-engines-rpg-systems": 12,
       "web-infra-data-auth": 15,
-      "skills-mcps-workflows": 27
+      "skills-mcps-workflows": 28
     },
     "maintenanceRule": "Use the evaluate-tool skill (.agents/skills/evaluate-tool/SKILL.md) and `pnpm evals:lookup <query>` before evaluating a new external tool, library, model, MCP, or repo. Record source/credit details here, validate with `pnpm evals:check --fix-counts`, and credit newly adopted/adapted items in `/updates` via `pnpm evals:uncredited`."
   },
@@ -17116,6 +17116,54 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "glint",
+      "name": "Glint (flxrnc/glint)",
+      "aliases": [
+        "flxrnc/glint",
+        "glint-skill"
+      ],
+      "category": "skills-mcps-workflows",
+      "kind": "skill",
+      "url": "https://github.com/flxrnc/glint",
+      "repo": "flxrnc/glint",
+      "license": "MIT",
+      "cost": "$0 (local Python + Playwright Chromium + ffmpeg)",
+      "status": "parked",
+      "firstEvaluated": "2026-12-23",
+      "lastEvaluated": "2026-12-23",
+      "summary": "MIT-licensed Claude Code / Codex motion-design skill that turns a prompt into a 60 fps Three.js WebGL2 film with 16-subframe linear-light motion blur, procedural MeshPhysicalMaterial presets, code-synthesized -14 LUFS audio, and an automated MP4 export gate.",
+      "verdict": "Parked on 2026-12-23. Clean MIT skill and WebGL2/Metal-compatible Python renderer, but not needed for D20's live game engine (already covered by @d20/stage, GSAP @d20/ui/motion, and scripts/cargo-score.py) and full 16-subframe 1.5x final renders (20-35 min on an RTX 4060 Ti, 0.5-1 GB chunks) are heavy on the 8 GB M3 Mac. Worth revisiting for standalone 8-15s 3D promo/launch loops for social/marketing, or selectively borrowing MIT modules sound/master.py (BS.1770-4 -14 LUFS, 4x true-peak limiter, 200-500 Hz mud trimmer) and scripts/checks.py (MP4 CFR/bt709/seam/loudness gate).",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "agent-skill",
+        "motion-design",
+        "threejs",
+        "webgl2",
+        "video-rendering",
+        "procedural-audio",
+        "lufs-mastering",
+        "mit"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-23",
+          "sessionId": "fa6d15d9-7cd6-4867-a5ad-b30f8cb4c3fe",
+          "title": "Evaluate flxrnc/glint motion design skill"
+        }
+      ],
+      "credit": {
+        "author": "Florence",
+        "handle": "@flxrnc",
+        "discoveredVia": "https://x.com/woodxbt/status/2135151437453631831",
+        "attribution": "Glint (MIT, Florence / @flxrnc)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
