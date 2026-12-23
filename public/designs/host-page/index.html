@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Host Page (@handle) Design Exploration · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000;
+    --panel: #0b0a09;
+    --fg: #fff;
+    --soft: #d9d9de;
+    --muted: #b3b3b8;
+    --accent: #fcd34d;
+    --accent-soft: #fef3c7;
+    --line: color-mix(in srgb, var(--accent) 22%, transparent);
+    --font-display: "Cinzel", Georgia, serif;
+    --font-serif: "Literata", Georgia, serif;
+    --font-sans: "Rethink Sans", system-ui, sans-serif;
+    --font-mono: "Syne Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-sans); line-height: 1.5; }
+  main { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 56px 0 96px; }
+  .eyebrow { font-size: 0.6111rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: 2.2rem; line-height: 1.12; margin: 10px 0 14px; text-wrap: balance; }
+  h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.45rem; margin: 0 0 6px; }
+  h3 { font-size: 0.6667rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  .lede { font-family: var(--font-serif); font-size: 1.05rem; color: var(--soft); max-width: 70ch; }
+  code { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-soft); background: #ffffff12; padding: 1px 6px; border-radius: 3px; }
+  section { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+  figure { margin: 18px 0 0; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid #ffffff26; border-radius: 3px; }
+  figcaption { margin-top: 8px; font-size: 0.7222rem; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 22px; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin-bottom: 6px; font-size: 0.8333rem; color: var(--soft); }
+  .tag { display: inline-block; margin-left: 10px; padding: 3px 10px; border: 1px solid var(--accent); border-radius: 999px; font-family: var(--font-sans); font-size: 0.6111rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); vertical-align: middle; }
+  .pickbox { padding: 26px 28px; border: 1px solid var(--accent); border-radius: 3px; background: radial-gradient(ellipse 60% 70% at 50% 0, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), var(--panel); }
+  .pickbox p { font-family: var(--font-serif); color: var(--soft); max-width: 72ch; }
+  a { color: var(--accent); }
+  .open { display: inline-block; margin-top: 4px; margin-right: 16px; font-size: 0.7778rem; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .cols, .grid-2, .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Design Exploration · Hosting · 23 December 2026</div>
+  <h1>The Host’s Page (<code>/@handle</code>)</h1>
+  <p class="lede">One permanent link a host can drop in a Discord bio or group chat — <code>d20adventures.com/@john</code>. When the host opens a table, the page invites guests straight into an open seat. When the host is offline, the same URL serves as their landing page.</p>
+  <p class="lede">Open <a href="a-tavern-door.html">A · The Tavern Door</a>, <a href="b-host-ledger.html">B · The Host’s Ledger</a>, or <a href="c-playbill.html">C · The Playbill</a>. Each mock-up has a <strong>Live Table / Offline Landing</strong> toggle in the top bar.</p>
+
+  <section>
+    <div class="eyebrow">Alternative A</div>
+    <h2>The Tavern Door <span class="tag">Recommended</span></h2>
+    <p class="lede">One theatrical hero banner on the Stage surface. When the host is live, the lantern lights up over the active adventure with open seats ready to claim. When offline, the banner dims into a quiet invite card with their schedule and adventures.</p>
+    <a class="open" href="a-tavern-door.html?state=live">Open Live Mock-up</a>
+    <a class="open" href="a-tavern-door.html?state=offline">Open Offline Mock-up</a>
+    <div class="grid-2">
+      <figure><img src="a-live-desktop.jpg" alt="The Tavern Door live on desktop"><figcaption>Live state — Desktop (1440 px). Active adventure art, seated heroes, and one Take a Seat button.</figcaption></figure>
+      <figure><img src="a-offline-desktop.jpg" alt="The Tavern Door offline on desktop"><figcaption>Offline state — Desktop (1440 px). Dimmed banner, next session schedule, Notify Me and Solo Demo.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <div class="cols" style="margin-top:18px">
+        <div><h3>How It Works</h3><ul><li>Uses the Stage’s dark obsidian ground and indigo grain.</li><li>Hero card adapts in place: seated party well (live) swaps for next-session schedule (offline).</li><li>Adventures they host sit below in the same card language as the home page.</li></ul></div>
+        <div><h3>Good</h3><ul><li>Zero visual jarring when clicking Take a Seat into the 3D stage.</li><li>Live vs. offline is readable in half a second from the lighting alone.</li><li>Works cleanly even for a brand-new host with one adventure and a two-line bio.</li></ul></div>
+        <div><h3>Cost</h3><ul><li>Relies on the active adventure’s painting; a host with no recent adventure needs a default tavern banner.</li><li>Less room for long campaign recaps than B or C.</li></ul></div>
+      </div>
+      <figure><img src="a-live-mobile.jpg" alt="The Tavern Door on a phone"><figcaption>Phone (390 px, live).</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative B</div>
+    <h2>The Host’s Ledger</h2>
+    <p class="lede">Warm parchment Ledger surface, like <code>/updates</code> and <code>/hosting</code>. Treats <code>@john</code> as a personal DM chronicle and guild posting, with a framed Table Status notice at the top.</p>
+    <a class="open" href="b-host-ledger.html?state=live">Open Live Mock-up</a>
+    <a class="open" href="b-host-ledger.html?state=offline">Open Offline Mock-up</a>
+    <div class="grid-2">
+      <figure><img src="b-live-desktop.jpg" alt="The Host's Ledger live on desktop"><figcaption>Live state — Desktop (1440 px). Framed cobalt-and-brass Open Table notice on warm parchment.</figcaption></figure>
+      <figure><img src="b-offline-desktop.jpg" alt="The Host's Ledger offline on desktop"><figcaption>Offline state — Desktop (1440 px). Quiet notice, chronicle entries, and a two-column Table Charter.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <div class="cols" style="margin-top:18px">
+        <div><h3>How It Works</h3><ul><li>Single centered reading column (820 px) on Ledger parchment.</li><li>Live notice sits directly under the host’s seal and bio.</li><li>Campaign chronicles and a structured Table Charter follow below.</li></ul></div>
+        <div><h3>Good</h3><ul><li>Warmest and most personal — feels like a real host’s notebook, not a streaming profile.</li><li>Looks complete even with minimal art; prose carries the page.</li><li>Clicking Join the Table feels like stepping from parchment onto the dark 3D stage.</li></ul></div>
+        <div><h3>Cost</h3><ul><li>Biggest visual jump between the home page (dark), <code>/@handle</code> (light), and <code>/play</code> (dark).</li><li>Live table feels quieter and less urgent than A or C.</li></ul></div>
+      </div>
+      <figure><img src="b-live-mobile.jpg" alt="The Host's Ledger on a phone"><figcaption>Phone (390 px, live).</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative C</div>
+    <h2>The Playbill</h2>
+    <p class="lede">Two-column channel desk on a dark walnut ground: a sticky host identity rail on the left, and a stage feed on the right that pins the live 3D table snapshot above the campaign log.</p>
+    <a class="open" href="c-playbill.html?state=live">Open Live Mock-up</a>
+    <a class="open" href="c-playbill.html?state=offline">Open Offline Mock-up</a>
+    <div class="grid-2">
+      <figure><img src="c-live-desktop.jpg" alt="The Playbill live on desktop"><figcaption>Live state — Desktop (1440 px). Sticky host rail beside a live stage preview card.</figcaption></figure>
+      <figure><img src="c-offline-desktop.jpg" alt="The Playbill offline on desktop"><figcaption>Offline state — Desktop (1440 px). Next session banner pinned over the campaign log.</figcaption></figure>
+    </div>
+    <div class="pair">
+      <div class="cols" style="margin-top:18px">
+        <div><h3>How It Works</h3><ul><li>Left rail holds identity, status bar, Follow CTA, and house rules.</li><li>Right column pins the active table (with a stage screenshot) or next session card.</li><li>Scales naturally to multiple active campaigns or published adventures.</li></ul></div>
+        <div><h3>Good</h3><ul><li>Most familiar Twitch / creator-channel mental model.</li><li>Shows a real glimpse of the 3D stage right on the host’s page.</li><li>Best foundation if hosts later publish adventures under <code>/@handle/slug</code>.</li></ul></div>
+        <div><h3>Cost</h3><ul><li>Heavier for a casual host who just wants to send a clean link to three friends.</li><li>Feels slightly more “platform profile” than “invitation to a table.”</li></ul></div>
+      </div>
+      <figure><img src="c-live-mobile.jpg" alt="The Playbill on a phone"><figcaption>Phone (390 px, live).</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="pickbox">
+      <div class="eyebrow">Recommendation</div>
+      <h2>Start with A (The Tavern Door), borrow the Table Charter from B</h2>
+      <p>The Tavern Door nails both halves of <code>d20adventures.com/@john</code>: when the host is live, a friend clicking the link immediately sees the adventure, who is seated, and one blue Take a Seat button; when offline, the dimmed hero and next-session card still feel intentional and inviting without requiring the host to maintain a whole profile. If hosts later publish multiple adventures or run several campaigns, the layout can grow toward C’s channel rail.</p>
+    </div>
+    <div class="cols">
+      <div><h3>Shared by All Three</h3><ul><li>One permanent URL: <code>d20adventures.com/@handle</code>.</li><li>Already-seated players can jump straight into <code>/play/[adventureId]</code>.</li><li>Rich Open Graph preview changes with live vs. offline state.</li></ul></div>
+      <div><h3>Routing Note</h3><ul><li>Use a Next.js rewrite or route match for <code>/@:handle</code> while keeping <code>/play/[adventureId]</code> untouched.</li><li>Keep <code>/@handle</code> public (off Clerk’s auth gate) so guests see the host’s page before signing in.</li></ul></div>
+      <div><h3>Minimal Data Needed</h3><ul><li>Host handle (unique, editable once or tied to username) + optional bio and usual schedule.</li><li>Query the host’s currently open/active hosted adventure to flip Live vs. Offline automatically.</li></ul></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

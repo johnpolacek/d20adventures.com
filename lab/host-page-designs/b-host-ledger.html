@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · The Host’s Ledger — @john · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* Warm Ledger surface, matching packages/ui/src/ledger/ledger.css */
+  body {
+    background-color: var(--up-paper);
+    background-image: url("../../public/images/app/backgrounds/paper-texture.png");
+    background-size: 360px 360px;
+    color: var(--up-ink);
+    font-family: var(--font-serif);
+    line-height: 1.65;
+  }
+  .site-bar {
+    border-bottom: 1px solid var(--up-line);
+    color: var(--up-ink);
+    background: rgba(255, 247, 235, 0.85);
+  }
+  .site-brand img { filter: brightness(0.2) sepia(1) hue-rotate(-10deg); }
+
+  .sheet {
+    width: min(820px, calc(100% - 36px));
+    margin: 0 auto;
+    padding: 44px 0 88px;
+  }
+
+  /* Engraved top masthead */
+  .masthead {
+    text-align: center;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--up-line);
+  }
+  .seal {
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 14px;
+    border-radius: 999px;
+    border: 2px solid var(--up-brass);
+    background: var(--up-raised);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.25rem;
+    color: var(--up-ink-deep);
+    box-shadow: inset 0 0 0 3px var(--up-paper);
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6111rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--up-brass);
+  }
+  h1 {
+    margin-top: 6px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.85rem, 4.2vw, 2.6rem);
+    line-height: 1.12;
+    color: var(--up-ink-deep);
+  }
+  .handle-line {
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.7778rem;
+    color: var(--up-ink-muted);
+  }
+  .bio {
+    margin: 14px auto 0;
+    max-width: 54ch;
+    font-size: 0.9444rem;
+    color: var(--up-ink);
+  }
+
+  /* Framed Table Status Notice — the centerpiece */
+  .notice {
+    margin-top: 30px;
+    padding: 24px 26px;
+    border-radius: 4px;
+    border: 1px solid var(--up-brass);
+    background: var(--up-raised);
+    box-shadow: 0 2px 0 rgba(74, 40, 0, 0.06), inset 0 0 0 3px var(--up-paper);
+  }
+  .notice.live {
+    border-color: var(--up-cobalt);
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 22px;
+    align-items: center;
+  }
+  @media (max-width: 680px) {
+    .notice.live { grid-template-columns: 1fr; }
+  }
+  .notice-art {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 3px;
+    border: 1px solid var(--up-line);
+  }
+  .status-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 0.6111rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .status-tag.live { color: var(--up-cobalt); }
+  .status-tag.live::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--up-crimson);
+  }
+  .status-tag.offline { color: var(--up-ink-muted); }
+
+  .notice h2 {
+    margin-top: 6px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.45rem;
+    line-height: 1.2;
+    color: var(--up-ink-deep);
+  }
+  .notice p {
+    margin-top: 6px;
+    font-size: 0.8889rem;
+    color: var(--up-ink);
+  }
+
+  .seat-line {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    font-family: var(--font-sans);
+    font-size: 0.7778rem;
+  }
+  .mini-hero {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .mini-hero img {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    object-fit: cover;
+    border: 1px solid var(--up-brass);
+  }
+  .open-slot {
+    font-family: var(--font-mono);
+    font-size: 0.6667rem;
+    color: var(--up-cobalt);
+    padding: 2px 8px;
+    border: 1px dashed var(--up-cobalt);
+    border-radius: 3px;
+  }
+
+  .actions {
+    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .btn-cobalt {
+    display: inline-flex;
+    align-items: center;
+    height: 42px;
+    padding: 0 20px;
+    border-radius: 3px;
+    background: var(--up-cobalt);
+    color: #fff7eb;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.7222rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .btn-ink {
+    display: inline-flex;
+    align-items: center;
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 3px;
+    border: 1px solid var(--up-brass);
+    background: var(--up-paper);
+    color: var(--up-ink-deep);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 0.7778rem;
+    text-decoration: none;
+  }
+
+  .notice.offline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px 28px;
+  }
+  .notice.offline .actions { margin-top: 0; }
+
+  /* Ledger sections */
+  .ledger-sec {
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--up-line);
+  }
+  .ledger-sec h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.15rem;
+    color: var(--up-ink-deep);
+    margin-bottom: 14px;
+  }
+
+  .entry {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--up-line);
+  }
+  .entry:last-child { border-bottom: 0; }
+  .entry img {
+    width: 96px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 3px;
+    border: 1px solid var(--up-line);
+  }
+  .entry strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: var(--up-ink-deep);
+  }
+  .entry p { font-size: 0.8333rem; color: var(--up-ink-muted); margin-top: 2px; }
+  .entry-meta {
+    font-family: var(--font-mono);
+    font-size: 0.6667rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--up-brass);
+    text-align: right;
+    white-space: nowrap;
+  }
+  @media (max-width: 639px) {
+    .entry { grid-template-columns: 72px minmax(0, 1fr); }
+    .entry-meta { grid-column: 2; text-align: left; }
+  }
+
+  /* Table charter: quiet 2-column ledger notes */
+  .charter {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 28px;
+  }
+  @media (max-width: 639px) {
+    .charter { grid-template-columns: 1fr; }
+  }
+  .charter-item {
+    padding: 12px 14px;
+    border-left: 2px solid var(--up-brass);
+    background: rgba(248, 238, 224, 0.65);
+  }
+  .charter-item strong {
+    display: block;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.7778rem;
+    color: var(--up-ink-deep);
+  }
+  .charter-item span {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.8333rem;
+    color: var(--up-ink-muted);
+  }
+</style>
+</head>
+<body data-state="live">
+<div class="mocknote">
+  <div class="nav">
+    <a href="index.html">← Overview</a>
+    <a href="a-tavern-door.html">A · The Tavern Door</a>
+    <b>B · The Host’s Ledger</b>
+    <a href="c-playbill.html">C · The Playbill</a>
+  </div>
+  <div class="state-toggle" role="group" aria-label="Host status preview">
+    <button type="button" data-set="live" aria-pressed="true">Live Table</button>
+    <button type="button" data-set="offline" aria-pressed="false">Offline Landing</button>
+  </div>
+</div>
+
+<header class="site-bar">
+  <a class="site-brand" href="#">
+    <img src="../../public/images/d20-white.svg" alt="">
+    <span>D20 Adventures</span>
+  </a>
+  <nav class="site-links">
+    <a href="#">Adventures</a>
+    <a href="#">Host a Table</a>
+    <a href="#">Updates</a>
+    <a href="#">Sign In</a>
+  </nav>
+</header>
+
+<main class="sheet">
+  <header class="masthead">
+    <div class="seal">JP</div>
+    <div class="eyebrow">Host Chronicle</div>
+    <h1>John Polacek</h1>
+    <div class="handle-line">d20adventures.com/@john · Chicago, CT · 14 sessions hosted</div>
+    <p class="bio">Casual Friday-night 5e tables in the Realm of Myr. Story-first, friendly to newcomers, and always open to a drop-in traveler.</p>
+  </header>
+
+  <!-- LIVE NOTICE -->
+  <section class="notice live only-live" aria-label="Open table notice">
+    <img class="notice-art" src="art/kordavos.webp" alt="Welcome to Kordavos">
+    <div>
+      <div class="status-tag live">Table Open Now · Round 0</div>
+      <h2>Welcome to Kordavos</h2>
+      <p>The gates are open. Bring your own hero or claim one of the waiting characters at the table.</p>
+      <div class="seat-line">
+        <span class="mini-hero"><img src="art/thalbern.jpg" alt=""> Thalbern (Host)</span>
+        <span class="mini-hero"><img src="art/wollandora.jpg" alt=""> Wollandora</span>
+        <span class="open-slot">+ 2 Open Seats</span>
+      </div>
+      <div class="actions">
+        <a class="btn-cobalt" href="#">Join the Table</a>
+        <a class="btn-ink" href="#">Watch Only</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- OFFLINE NOTICE -->
+  <section class="notice offline only-offline" aria-label="Next session notice">
+    <div>
+      <div class="status-tag offline">Table Dark Tonight</div>
+      <h2>Next Session: Friday at 8:00 PM CT</h2>
+      <p>Continuing <em>Welcome to Kordavos</em> (Round 4). One drop-in seat open.</p>
+    </div>
+    <div class="actions">
+      <a class="btn-cobalt" href="#">Follow @john</a>
+      <a class="btn-ink" href="#">Try Solo Demo</a>
+    </div>
+  </section>
+
+  <section class="ledger-sec">
+    <h3>Active &amp; Recent Chronicles</h3>
+    <div class="entry">
+      <img src="art/kordavos.webp" alt="Welcome to Kordavos">
+      <div>
+        <strong>Welcome to Kordavos</strong>
+        <p>Thalbern and Wollandora crossed the border bridge at dusk, bearing sealed letters for the magistrates.</p>
+      </div>
+      <div class="entry-meta">Ongoing · 4 Sessions</div>
+    </div>
+    <div class="entry">
+      <img src="art/summons.webp" alt="The Midnight Summons">
+      <div>
+        <strong>The Midnight Summons</strong>
+        <p>Our favorite 45-minute opener for introducing new friends to the table.</p>
+      </div>
+      <div class="entry-meta">Completed · 6 Runs</div>
+    </div>
+    <div class="entry">
+      <img src="art/cargo.webp" alt="Covert Cargo">
+      <div>
+        <strong>Covert Cargo</strong>
+        <p>A wagon ambush on the river road—fast combat and a noisy tavern negotiation.</p>
+      </div>
+      <div class="entry-meta">Completed · 3 Runs</div>
+    </div>
+  </section>
+
+  <section class="ledger-sec">
+    <h3>Table Charter</h3>
+    <div class="charter">
+      <div class="charter-item">
+        <strong>Schedule</strong>
+        <span>Most Fridays at 8:00 PM Central, 60–90 minutes per session.</span>
+      </div>
+      <div class="charter-item">
+        <strong>Heroes</strong>
+        <span>Bring a custom character or pick a pre-gen when you sit down.</span>
+      </div>
+      <div class="charter-item">
+        <strong>How We Play</strong>
+        <span>Typed actions in the browser, optional Discord voice for banter.</span>
+      </div>
+      <div class="charter-item">
+        <strong>Drop-Ins</strong>
+        <span>Welcome mid-campaign—just request a seat when the table is open.</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const initial = params.get("state") === "offline" ? "offline" : "live";
+  const apply = (state) => {
+    document.body.dataset.state = state;
+    document.querySelectorAll(".state-toggle button").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.set === state));
+    });
+  };
+  apply(initial);
+  document.querySelectorAll(".state-toggle button").forEach((b) => {
+    b.addEventListener("click", () => apply(b.dataset.set));
+  });
+</script>
+</body>
+</html>

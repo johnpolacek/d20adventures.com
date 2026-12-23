@@ -36,6 +36,21 @@ export type Exploration = {
 
 export const EXPLORATIONS: Exploration[] = [
   {
+    slug: "host-page",
+    title: "The Host’s Page (@handle)",
+    date: "2026-12-23",
+    count: 3,
+    unit: "Layouts",
+    problem:
+      "Hosts need one easy-to-share link (d20adventures.com/@handle) that invites guests straight into an open table when live and acts as their landing page when offline. Three layouts, each with a Live / Offline toggle.",
+    overview: "index.html",
+    pages: [
+      { file: "a-tavern-door.html", name: "The Tavern Door", note: "Stage hero banner whose lantern lights up when the host opens a table.", thumb: "thumbs/a.jpg" },
+      { file: "b-host-ledger.html", name: "The Host’s Ledger", note: "Warm parchment chronicle with a framed table status notice and charter.", thumb: "thumbs/b.jpg" },
+      { file: "c-playbill.html", name: "The Playbill", note: "Sticky host identity rail beside a live 3D stage card and campaign log.", thumb: "thumbs/c.jpg" },
+    ],
+  },
+  {
     slug: "adventures-section",
     title: "The Home Page’s Adventures",
     date: "2026-12-22",
