@@ -34,14 +34,19 @@ await mkdir(resolve(app, "src-tauri/resources"), { recursive: true })
 await rm(resolve(app, "src-tauri/resources/pack.json"), { force: true })
 await writeFile(resolve(app, "src-tauri/resources/packs.json"), JSON.stringify(packs))
 await writeFile(resolve(app, "src-tauri/resources/catalog.json"), JSON.stringify(catalog))
+// scenes-node.ts checks `import.meta.url` for ESM/tsx runs and falls back to `__dirname` in CJS bundles.
+const runtimeBuildOptions = {
+  bundle: true,
+  platform: "node" as const,
+  target: "node24",
+  format: "cjs" as const,
+  define: { "process.env.NODE_ENV": '"production"' },
+  logOverride: { "empty-import-meta": "silent" as const },
+}
 await build({
+  ...runtimeBuildOptions,
   entryPoints: [resolve(app, "runtime/main.ts")],
   outfile: resolve(app, "src-tauri/resources/runtime.cjs"),
-  bundle: true,
-  platform: "node",
-  target: "node24",
-  format: "cjs",
-  define: { "process.env.NODE_ENV": '"production"' },
 })
 const noDotfiles = (src: string) => !basename(src).startsWith(".")
 await rm(resolve(app, "public"), { recursive: true, force: true })
@@ -135,26 +140,18 @@ const verified = assertBundleValid({
 })
 // The host worker runs beside the app while it hosts a website game.
 await build({
+  ...runtimeBuildOptions,
   entryPoints: [resolve(app, "runtime/host-main.ts")],
   outfile: resolve(app, "src-tauri/resources/host.cjs"),
-  bundle: true,
-  platform: "node",
-  target: "node24",
-  format: "cjs",
-  define: { "process.env.NODE_ENV": '"production"' },
 })
 // Headless Blender scripts for host-built $0 variants and bespoke fal sculpts (runtime/figure-variant.ts, figure-sculpt.ts).
 await cp(resolve(app, "runtime/variant.py"), resolve(app, "src-tauri/resources/variant.py"))
 await cp(resolve(app, "runtime/sculpt.py"), resolve(app, "src-tauri/resources/sculpt.py"))
 // The website link answers host commands while the app is open (runtime/link-main.ts).
 await build({
+  ...runtimeBuildOptions,
   entryPoints: [resolve(app, "runtime/link-main.ts")],
   outfile: resolve(app, "src-tauri/resources/link.cjs"),
-  bundle: true,
-  platform: "node",
-  target: "node24",
-  format: "cjs",
-  define: { "process.env.NODE_ENV": '"production"' },
 })
 // The narrator runs beside the app while it is open (runtime/narrator-main.ts). Its engine is native, so it is not
 // bundled: this machine's build of it is copied in. The voices sit where Kokoro looks for them, beside its script.
