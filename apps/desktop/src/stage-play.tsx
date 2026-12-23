@@ -625,6 +625,7 @@ export function StagePlay(props: {
   const [vrJournalIdx, setVrJournalIdx] = useState<number | null>(null)
   // Default to "fixed" (Stay Put) in VR so players can watch creatures arrive and walk around without director cuts.
   const [vrCameraMode, setVrCameraMode] = useState<VRCameraMode>("fixed")
+  const lifeCamera = useRef<VRCameraMode>("fixed")
   const vrViewIdxRef = useRef(0)
   useEffect(() => {
     if (vrCapable !== null) return
@@ -3065,6 +3066,11 @@ export function StagePlay(props: {
       const stance = id.slice("vote:".length) as VoteStance
       if (myListeningVote?.stance === stance) void props.onClearVote(turn._id, listeningHero.id)
       else void props.onVote(turn._id, { speakerId: listeningHero.id, stance })
+      return
+    }
+    if (id === "ctrl:tabletop") {
+      if (vrCameraMode !== "tabletop") lifeCamera.current = vrCameraMode
+      stage?.setVRCameraMode(vrCameraMode === "tabletop" ? lifeCamera.current : "tabletop")
       return
     }
     if (id === "ctrl:camera") {

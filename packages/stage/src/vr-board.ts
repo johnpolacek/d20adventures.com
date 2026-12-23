@@ -108,10 +108,11 @@ export function layoutVRBoard(state: VRBoardState): VRBoardLayout {
   const footerY = height - 22
   const footerTop = state.footer ? height - 44 : height - 20
 
-  const buttons = state.buttons.slice(0, 6)
+  // Controls can have a fourth row for Leave VR when narration and viewpoints are both available.
+  const buttons = state.buttons.slice(0, 8)
   const cols = buttons.length <= 1 ? 1 : 2
   const rows = Math.ceil(buttons.length / cols)
-  const btnH = rows >= 3 ? 62 : rows === 2 ? 72 : 70
+  const btnH = rows === 4 ? 54 : rows === 3 ? 62 : rows === 2 ? 72 : 70
   const buttonsH = rows > 0 ? rows * btnH + (rows - 1) * BTN_GAP : 0
   const buttonsTop = buttonsH > 0 ? footerTop - buttonsH - 12 : footerTop
 

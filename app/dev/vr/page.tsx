@@ -1,7 +1,7 @@
 // Dev-only: a scene played in a headset (packages/stage/src/vr.ts), to judge its comfort and its frame rate.
 //
 //   pnpm dev:vr, then open the address it prints in the headset's browser
-//   /dev/vr?staging=the-midnight-summons/owlbear-confrontation  &tier=mobile|balanced  &scale=0.5..1.2  &rate=72|90
+//   /dev/vr?staging=the-midnight-summons/owlbear-confrontation  &tier=mobile|balanced  &scale=0.5..1.2  &rate=72|90  &mode=director|fixed|tabletop
 //
 // Gated to development: notFound() elsewhere.
 
@@ -19,6 +19,7 @@ export default async function VRPage({ searchParams }: { searchParams: Promise<R
     <VRViewer
       staging={p.staging && STAGINGS[p.staging] ? p.staging : FIRST}
       stagings={Object.keys(STAGINGS)}
+      mode={p.mode === "tabletop" || p.mode === "fixed" ? p.mode : "director"}
       tier={p.tier === "balanced" ? "balanced" : "mobile"}
       scale={Math.min(1.2, Math.max(0.5, Number(p.scale) || 1))}
       rate={Number(p.rate) || 72}

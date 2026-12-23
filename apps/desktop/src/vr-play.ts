@@ -211,8 +211,6 @@ function summarizeRoll(roll: RollView): string {
   return parts.join(" · ")
 }
 
-const FOOTER = "L-Stick: Walk · R-Stick: Turn/Views · Wrist Glance or Grip: Menu · B: Director"
-
 function buildTabs(active: VRTabId, chatEnabled: boolean): VRBoardTab[] {
   const tabs: VRBoardTab[] = [
     { id: "tab:play", label: "Play", active: active === "play" },
@@ -244,6 +242,10 @@ function buildStatus(input: VRPlayInput): string {
 
 /** Maps live StagePlay state into the tabbed floating 3D VR board shown inside the headset. */
 export function buildVRBoard(input: VRPlayInput): VRBoardState {
+  const tabletop = input.cameraMode === "tabletop"
+  const footer = tabletop
+    ? "Left stick pans · Right stick rotates and zooms · Grip toggles menu · B/Y recenters"
+    : "L-Stick: Walk · R-Stick: Turn/Views · Wrist Glance or Grip: Menu · B: Director"
   const tabs = buildTabs(input.tab, Boolean(input.chatEnabled))
   const status = buildStatus(input)
   const roundPrefix = input.combatRound ? `Round ${input.combatRound} · ` : ""
@@ -263,7 +265,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
         title: "Speak your message…",
         badge: input.voice.transcript ? `"${input.voice.transcript}"` : "Microphone active",
         body,
-        footer: FOOTER,
+        footer,
         primaryId: "voice:stop",
         buttons: [
           { id: "voice:stop", label: "Stop Listening", variant: "primary" },
@@ -280,7 +282,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
         title: "Send to Table Chat?",
         badge: `"${input.voice.transcript}"`,
         body,
-        footer: FOOTER,
+        footer,
         primaryId: "chat:sendvoice",
         buttons: [
           { id: "chat:sendvoice", label: `Send: ${short(input.voice.transcript, 24)}`, variant: "primary" },
@@ -309,7 +311,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
       title: recentChat.length ? `Latest Messages (${input.chatLines?.length ?? 0})` : "Table Chat",
       badge: input.voice.error ?? undefined,
       body,
-      footer: FOOTER,
+      footer,
       buttons: buttons.slice(0, 6),
     }
   }
@@ -340,7 +342,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
       eyebrow: "Party Roster",
       title: input.party.length ? `${input.party.length} in Party` : "Party",
       body: lines.length ? lines.join("\n") : "No party members on stage yet.",
-      footer: FOOTER,
+      footer,
       buttons: buttons.slice(0, 6),
     }
   }
@@ -361,23 +363,27 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
       title: entry?.title || input.sceneTitle || input.adventureTitle,
       badge: input.objective ? `Objective: ${input.objective}` : undefined,
       body: entry?.text || "The adventure has just begun.",
-      footer: FOOTER,
+      footer,
       buttons: buttons.slice(0, 6),
     }
   }
 
   // ── CONTROLS TAB ──
   if (input.tab === "controls") {
-    const camLabel = input.cameraMode === "fixed" ? "Camera: Stay Put (Recommended)" : "Camera: Follow Director Cuts"
     const buttons: VRBoardButton[] = [
-      { id: "ctrl:camera", label: camLabel, variant: "primary" },
-      { id: "ctrl:director", label: "Jump to Director View" },
+      { id: "ctrl:tabletop", label: tabletop ? "Return to Life Size" : "Tabletop Diorama", variant: "primary" },
     ]
+    if (!tabletop) {
+      buttons.push(
+        { id: "ctrl:camera", label: input.cameraMode === "fixed" ? "Camera: Stay Put" : "Camera: Follow Director Cuts" },
+        { id: "ctrl:director", label: "Jump to Director View" }
+      )
+    }
     if (input.narratorAvailable) {
       buttons.push({ id: "ctrl:narrator", label: input.narratorOn ? "Narrator Voice: On" : "Narrator Voice: Off" })
     }
     buttons.push({ id: "ctrl:sound", label: input.soundOn ? "Sound: On" : "Sound: Muted" })
-    if (input.views.length > 0) {
+    if (!tabletop && input.views.length > 0) {
       buttons.push({ id: "ctrl:nextview", label: `Next Viewpoint (${input.views.length})` })
     }
     buttons.push({ id: "vr:leave", label: "Leave VR", variant: "subtle" })
@@ -386,13 +392,12 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
       tabs,
       eyebrow: "VR Settings & Camera",
       title: "Headset Controls",
-      badge:
-        input.cameraMode === "fixed"
-          ? "Stay Put: Camera won't cut away — watch creatures arrive and walk freely with Left Stick."
-          : "Follow Director: Comfort-fades between cinematic camera angles automatically.",
-      body: "Left Stick: Walk freely on the ground.\nRight Stick: Snap-turn (left/right) or cycle viewpoints (up/down).\nRaise left wrist to glance or press Grip to toggle this panel.",
-      footer: FOOTER,
-      buttons: buttons.slice(0, 6),
+      badge: tabletop ? "Tabletop Diorama" : input.cameraMode === "fixed" ? "Stay Put keeps you in place between shots." : "Follow Director fades between shots.",
+      body: tabletop
+        ? "Pan with the left stick. Push the right stick sideways to rotate or up and down to zoom. Press B or Y to recenter the table.\nPoint and pull the trigger to choose a figure or place."
+        : "Walk with the left stick. Use the right stick to turn or cycle viewpoints.\nRaise your left wrist or press Grip to open this panel.",
+      footer,
+      buttons,
     }
   }
 
@@ -406,7 +411,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
       eyebrow: `Reaction · ${input.reaction.heroName}`,
       title: input.reaction.label,
       body: "Choose whether to use your reaction before the round continues.",
-      footer: FOOTER,
+      footer,
       urgent: true,
       primaryId: "react:yes",
       buttons: [
@@ -424,7 +429,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
       eyebrow: `Short Rest · ${input.hitDice.heroName}`,
       title: `Spend Hit Dice (${input.hitDice.remaining} left)`,
       body: "Recover hit points during the short rest, or continue on.",
-      footer: FOOTER,
+      footer,
       urgent: true,
       primaryId: "hitdice:spend",
       buttons: [
@@ -457,7 +462,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
       title: l.targetLabel ? `${l.speakerName} & ${l.targetLabel}` : `${l.speakerName}'s Conversation`,
       badge: l.myStance ? `Your stance: ${l.myStance}` : "Send a stance signal to your teammate",
       body: "You are watching your teammate's exchange. Choose a stance or step in when ready.",
-      footer: FOOTER,
+      footer,
       buttons: buttons.slice(0, 6),
     }
   }
@@ -476,7 +481,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
       title: input.sceneTitle || input.adventureTitle,
       badge: input.paragraphRoll ? summarizeRoll(input.paragraphRoll) : undefined,
       body: input.paragraphText,
-      footer: FOOTER,
+      footer,
       primaryId: "read:next",
       buttons,
     }
@@ -494,7 +499,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
         title: `${verdict} (${input.result.total} vs ${input.held.dc})`,
         badge: `Natural ${input.result.natural} ${signed(input.held.modifier)} = ${input.result.total}`,
         body: input.result.taken !== undefined ? `Dealt ${input.result.taken} damage.` : "Ready to continue the story.",
-        footer: FOOTER,
+        footer,
         urgent: true,
         primaryId: "roll:continue",
         buttons: [
@@ -512,7 +517,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
         title: `Rolled ${die} ${signed(input.held.modifier)} = ${die + input.held.modifier}`,
         badge: `Against ${r.kind === "attack" ? "AC" : "DC"} ${input.held.dc}`,
         body: "Waiting for the Game Master to resolve the roll…",
-        footer: FOOTER,
+        footer,
         idle: true,
         buttons: [{ id: "vr:hide", label: "Watch Scene", variant: "subtle" }],
       }
@@ -535,7 +540,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
       title: `${r.skill}${targetLabel}`,
       badge: `${r.kind === "attack" ? "AC" : "DC"} ${r.dc} · Modifier ${signed(r.modifier)}${modeTag}`,
       body: r.reasons?.length ? r.reasons.join(" · ") : "Press A or pull the trigger on Roll d20.",
-      footer: FOOTER,
+      footer,
       urgent: true,
       primaryId: "roll:throw",
       buttons: buttons.slice(0, 6),
@@ -556,7 +561,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
         title: "Speak your action…",
         badge: input.voice.transcript ? `"${input.voice.transcript}"` : "Microphone active",
         body: recentText,
-        footer: FOOTER,
+        footer,
         urgent: true,
         primaryId: "voice:stop",
         buttons: [
@@ -574,7 +579,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
         title: input.mode.prompt,
         badge: `"${input.voice.transcript}"`,
         body: input.replyTarget ? `Target: ${input.replyTarget.label}` : recentText,
-        footer: FOOTER,
+        footer,
         urgent: true,
         primaryId: "voice:send",
         buttons: [
@@ -629,7 +634,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
       title: input.mode.prompt,
       badge,
       body: recentText,
-      footer: FOOTER,
+      footer,
       urgent: true,
       primaryId,
       buttons: buttons.slice(0, 6),
@@ -644,7 +649,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
       eyebrow: "The End",
       title: input.adventureTitle,
       body: "You reached the end of this adventure.",
-      footer: FOOTER,
+      footer,
       primaryId: "vr:leave",
       buttons: [{ id: "vr:leave", label: "Leave VR", variant: "primary" }],
     }
@@ -671,7 +676,7 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
     eyebrow: `${roundPrefix}${input.sceneTitle || input.adventureTitle}`,
     title: note,
     body: "This panel drops away automatically so you can watch. Glance at your left wrist or press Grip anytime to bring it back.",
-    footer: FOOTER,
+    footer,
     idle: true,
     buttons: waitButtons,
   }

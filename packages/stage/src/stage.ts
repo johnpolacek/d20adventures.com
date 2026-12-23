@@ -2800,7 +2800,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   // Inside a room the sky's light fades and the room's lamps take over: the outgoing lamps dim out, then the incoming
   // ones come up, over about a third of a second as the camera passes the wall (including directly between two rooms).
   private lightRoom(dt: number, fallback?: SetSpec["rooms"][number], gain = 1) {
-    const { x, y, z } = this.camera.position
+    const center = this.vr?.tableCenter
+    const { x, z } = center ?? this.camera.position
+    const y = center ? center.y + 1.2 : this.camera.position.y
     const inside = this.set.rooms.find(({ box: b }) => x > b[0] && y > b[1] && z > b[2] && x < b[3] && y < b[4] && z < b[5]) ?? fallback ?? null
     // A room with beds of its own is heard from the moment the camera is in it.
     if (inside !== this.heard) {
@@ -2915,7 +2917,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     timer?.beginFrame()
     if (!this.vr) this.mirror?.render(this.camera, timer)
     // Probes, the mirror and director depth reads always see the complete set.
-    const rooms = this.shadowCache.mode !== "off" && !this.renderer.clippingPlanes.length ? this.roomVisibility : undefined
+    const rooms = this.shadowCache.mode !== "off" && !this.renderer.clippingPlanes.length && !this.vr?.tableCenter ? this.roomVisibility : undefined
     rooms?.begin(this.camera)
     try {
       if (this.vr?.drawing) this.vr.draw()
@@ -2957,7 +2959,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.vr?.hideBoardNow()
   }
 
-  /** Switches VR camera mode between "fixed" (stay put) and "director" (follow cuts). */
+  /** Switches between life-sized viewpoints and the miniature table. */
   setVRCameraMode(mode: VRCameraMode) {
     this.vr?.setCameraMode(mode)
   }
@@ -2999,6 +3001,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         scene: this.scene,
         camera: this.camera,
         effects: this.effects.group,
+        cast: () => this.cast.filter(c => this.isOnStage(c.id)),
+        waterLevel: this.mirror?.level,
         wanted: () => {
           const to = this.cam.transition?.to
           const target = to?.target ?? this.controls?.target ?? this.camera.getWorldDirection(V()).multiplyScalar(6).add(this.camera.position)

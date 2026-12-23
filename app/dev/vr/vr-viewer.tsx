@@ -1,6 +1,6 @@
 "use client"
 
-import type { Stage, VRReport } from "@d20/stage"
+import type { Stage, VRBoardState, VRCameraMode, VRReport } from "@d20/stage"
 import { compose, type Moment, planTakes } from "@d20/stage/director"
 import { Button } from "@d20/ui/button"
 import { effectSound } from "@d20/ui/sound/fx"
@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react"
 interface Props {
   staging: string
   stagings: string[]
+  mode: VRCameraMode
   tier: "mobile" | "balanced"
   scale: number
   rate: number
@@ -41,7 +42,7 @@ function playNext(stage: Stage, count: number) {
   if (effect && from && to) setTimeout(() => void stage.effect(effect, from, to, effect === "bolt" ? "lightning" : undefined), 700)
 }
 
-export function VRViewer({ staging, stagings, tier, scale, rate }: Props) {
+export function VRViewer({ staging, stagings, mode, tier, scale, rate }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [stage, setStage] = useState<Stage | null>(null)
   const [status, setStatus] = useState("Loading")
@@ -98,11 +99,31 @@ export function VRViewer({ staging, stagings, tier, scale, rate }: Props) {
   }
   const enter = () => {
     setReport(null)
+    if (!stage) return
+    const next = () => playNext(stage, moments.current++)
+    const board = (current: VRCameraMode): VRBoardState => ({
+      title: current === "tabletop" ? "Tabletop Diorama" : "Life size",
+      body: current === "tabletop" ? "Pan with the left stick. Rotate and zoom with the right. B or Y recenters the table." : "The director follows the action.",
+      buttons: [
+        { id: "next", label: "Next Moment", variant: "primary" },
+        { id: current === "tabletop" ? "director" : "tabletop", label: current === "tabletop" ? "Life size" : "Tabletop Diorama" },
+      ],
+      footer: "Grip toggles this board. A or X advances the action.",
+      primaryId: "next",
+    })
     stage
-      ?.enterVR({
+      .enterVR({
+        cameraMode: mode,
+        board: mode === "tabletop" ? board(mode) : null,
+        onBoardAction: id => {
+          if (id === "next") next()
+          else if (id === "director" || id === "tabletop") stage.setVRCameraMode(id)
+        },
+        onCameraModeChange: current => stage.setVRBoard(board(current)),
+        onPick: target => console.info("[vr] picked", target.kind, target.id),
         scale,
         rate,
-        onAction: () => playNext(stage, moments.current++),
+        onAction: next,
         onEnd: (r) => {
           console.info("[vr]", JSON.stringify(r))
           setReport(r)
@@ -122,6 +143,11 @@ export function VRViewer({ staging, stagings, tier, scale, rate }: Props) {
             {stagings.map((s) => (
               <option key={s}>{s}</option>
             ))}
+          </select>
+          <select aria-label="VR view" className={pick} value={mode} onChange={(e) => go({ mode: e.target.value })}>
+            <option value="director">Life size, director</option>
+            <option value="fixed">Life size, stay put</option>
+            <option value="tabletop">Tabletop Diorama</option>
           </select>
           <select aria-label="Detail" className={pick} value={tier} onChange={(e) => go({ tier: e.target.value })}>
             <option value="mobile">Low detail</option>

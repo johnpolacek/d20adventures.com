@@ -36,7 +36,7 @@ export class PlanarMirror {
     private scene: THREE.Scene,
     private shared: SharedUniforms,
     private water: THREE.Object3D[],
-    level: number,
+    readonly level: number,
     // Small or soft things the reflection leaves out (grass, reeds, ferns, moss, mist): costly to draw twice, lost in ripples.
     private skip: THREE.Object3D[] = []
   ) {
