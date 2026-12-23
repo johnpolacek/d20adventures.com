@@ -9,7 +9,7 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 305,
+    "totalEvaluatedItems": 306,
     "byStatus": {
       "adopted": 80,
       "partially_adopted": 49,
@@ -17,14 +17,14 @@
       "trialed": 4,
       "parked": 35,
       "rejected": 113,
-      "reference_only": 16
+      "reference_only": 17
     },
     "byCategory": {
       "3d-generation": 21,
       "3d-rigging-motion": 44,
       "3d-mesh-retopo-uv": 23,
       "3d-blender-authoring": 33,
-      "3d-rendering-vfx-stage": 29,
+      "3d-rendering-vfx-stage": 30,
       "3d-trees-terrain-assets": 18,
       "ai-models-llms": 17,
       "ai-image-generation": 8,
@@ -8530,6 +8530,53 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "raysynapse",
+      "name": "RaySynapse",
+      "aliases": [
+        "georgevibing/raysynapse"
+      ],
+      "category": "3d-rendering-vfx-stage",
+      "kind": "engine",
+      "url": "https://github.com/georgevibing/raysynapse",
+      "repo": "georgevibing/raysynapse",
+      "license": "MIT",
+      "cost": "Free",
+      "status": "reference_only",
+      "firstEvaluated": "2026-12-23",
+      "lastEvaluated": "2026-12-23",
+      "summary": "Modular C++23 and Slang 3D game renderer targeting Windows Direct3D 12 and WebGPU-only browsers, with MIT shader math, Blender level tooling, and structured AI-agent CLI workflows.",
+      "verdict": "Not usable as a renderer or dependency: C++23 + Slang with Windows D3D12 and WebGPU-only browser backends (no WebGL2 fallback, no native macOS/Metal backend, heavy CMake/Emscripten/Slang toolchain, and RTX 4090 GPU verification gates). Kept as an MIT reference for three small portable ideas if needed later: analytical capsule sky/ambient occlusion (`body-shade.slang` `hiddenSky`) and PCA limb-capsule fitting (`limbs.cpp`) to extend `packages/stage/src/three-kit/capsule-shadows.ts`, zero-extra-pass skin shadow-edge softening (`lobes.slang` `scatterCosine`) for close-up heads in `plans/cinematic-characters.md`, and bounded JSON/error-code CLI patterns (`docs/agents.md`).",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "c++23",
+        "slang",
+        "webgpu",
+        "d3d12",
+        "renderer",
+        "capsule-shadows",
+        "skin-shading",
+        "shader-reference"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-23",
+          "sessionId": "c0db390c-dcfe-4988-8270-91beb5a9270f",
+          "title": "Evaluate RaySynapse renderer and shaders"
+        }
+      ],
+      "credit": {
+        "author": "George (georgevibing)",
+        "handle": "@georgevibing",
+        "discoveredVia": null,
+        "attribution": "Adapted from RaySynapse (MIT, georgevibing)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
