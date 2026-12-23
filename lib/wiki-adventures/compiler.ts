@@ -404,8 +404,20 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
   }
   validateGuidedAgencyGuardrails(adventure, adventureFile, runtimeEncounters, moduleOrderById, findings)
 
-  // Validate tagOptions transition targets so misauthored `to` ids are caught at compile time.
+  // Validate tagOptions and releaseTo transition targets so misauthored ids are caught at compile time.
   for (const encounter of Object.values(runtimeEncounters)) {
+    if (encounter.releaseTo && !encounterIds.has(encounter.releaseTo)) {
+      findings.push({
+        code: "transition.target.missing",
+        severity: modeSeverity(options.mode, "error", "warning"),
+        sourcePath: encounter.sourcePath,
+        sourceId: encounter.id,
+        sourceType: "encounter",
+        message: `Encounter releaseTo references missing encounter "${encounter.releaseTo}".`,
+        target: { type: "encounter", id: encounter.releaseTo },
+        aiFixable: true,
+      })
+    }
     for (const option of encounter.tagOptions ?? []) {
       if (option.to && !encounterIds.has(option.to)) {
         findings.push({

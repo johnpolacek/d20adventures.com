@@ -88,6 +88,9 @@ export interface Plan {
   side: 1 | -1
   // Another framing of the same idea, when the last take was the same one on the same subject.
   variant: number
+  // True when a spoken line switches to a different speaker than the previous moment, so a close-up cuts cleanly
+  // instead of drifting off the previous speaker during the new line.
+  cut?: boolean
 }
 
 // ── Planning ──
@@ -132,6 +135,7 @@ const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`)
 export function planTakes(moments: readonly (Moment | null)[], seed: string): (Plan | null)[] {
   const sides = new Map<string, 1 | -1>()
   let last: { key: string; variant: number } | null = null
+  let lastSubject: string | undefined
   return moments.map((m, i) => {
     if (!m) return null
     const ids = subjectsOf(m)
@@ -145,8 +149,10 @@ export function planTakes(moments: readonly (Moment | null)[], seed: string): (P
     }
     const framing = `${m.kind}:${ids.join(",")}`
     const variant = last?.key === framing ? last.variant + 1 : hash(`${seed}:${i}`) % 2
+    const cut = m.kind === "line" && lastSubject !== undefined && lastSubject !== m.speaker ? true : undefined
     last = { key: framing, variant }
-    return { moment: m, side, variant }
+    if (ids[0]) lastSubject = ids[0]
+    return cut ? { moment: m, side, variant, cut } : { moment: m, side, variant }
   })
 }
 
@@ -351,7 +357,12 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
       if (!speaker) return null
       const listener = get(m.listener)
       if (m.tone === "hushed")
-        return take(on(speaker, "extreme", s), "hushed close-up", { duration: 2400, ease: "drift", move: { push: 0.2, seconds: 8 } })
+        return take(on(speaker, "extreme", s), "hushed close-up", {
+          ...(plan.cut ? { cut: true } : {}),
+          duration: 2400,
+          ease: "drift",
+          move: { push: 0.2, seconds: 8 },
+        })
       if (m.tone === "loud")
         return take(big(speaker) ? low(speaker, s, 1.3) : on(speaker, "close", s, 18, 36), "shout", {
           cut: true,
@@ -361,6 +372,7 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
       if (m.tone === "tense")
         // A slow push into a close-up, from a touch below the eyes, and a tilt that grows as the line goes on.
         return take({ ...on(speaker, "close", s, 16), height: speaker.height * 0.78 }, "tense close-up", {
+          ...(plan.cut ? { cut: true } : {}),
           duration: 2600,
           ease: "drift",
           move: { push: 0.28, roll: s * 3.5, seconds: 7 },
