@@ -5,6 +5,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import type { CSSProperties } from "react"
 import { getAllAdventuresAdmin } from "@/app/_actions/admin/get-all-adventures"
+import { CopyEmailButton } from "@/components/admin/copy-email-button"
 import { DeleteAdventureButton } from "@/components/admin/delete-adventure-button"
 import { LedgerHead } from "@/components/layout/ledger-page"
 import { api } from "@/convex/_generated/api"
@@ -21,11 +22,32 @@ const emailOf = (user: User | undefined) => user?.primaryEmailAddress?.emailAddr
 const nameOf = (user: User | undefined, fallbackId: string) =>
   user ? [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username || emailOf(user) || user.id : fallbackId
 
-const accountSubline = (user: User | undefined, primaryName: string) => {
-  if (!user) return null
+function AccountIdentity({ user, fallbackId }: { user: User | undefined; fallbackId: string }) {
+  const primaryName = nameOf(user, fallbackId)
   const email = emailOf(user)
-  const parts = [email && email !== primaryName ? email : null, user.username && user.username !== primaryName ? `@${user.username}` : null].filter(Boolean)
-  return parts.length > 0 ? parts.join(" · ") : null
+  const username = user?.username && user.username !== primaryName ? `@${user.username}` : null
+  const showEmailSubline = Boolean(email && email !== primaryName)
+
+  return (
+    <>
+      <div className="inline-flex items-center gap-1 whitespace-nowrap">
+        <span>{primaryName}</span>
+        {email && email === primaryName && <CopyEmailButton email={email} />}
+      </div>
+      {(showEmailSubline || username) && (
+        <div className="up-small flex flex-wrap items-center gap-1 !text-xs">
+          {showEmailSubline && email && (
+            <span className="inline-flex items-center gap-1">
+              <span>{email}</span>
+              <CopyEmailButton email={email} />
+            </span>
+          )}
+          {showEmailSubline && username && <span>·</span>}
+          {username && <span>{username}</span>}
+        </div>
+      )}
+    </>
+  )
 }
 
 const ago = (ms: number, now: number) => {
@@ -120,8 +142,6 @@ export default async function AdminAdventuresPage() {
                 <tbody>
                   {adventures.map((adventure, index) => {
                     const owner = userMap.get(adventure.ownerId)
-                    const ownerName = nameOf(owner, adventure.ownerId)
-                    const ownerSub = accountSubline(owner, ownerName)
                     const hostDevice = adventure.host ? deviceMap.get(adventure.host.deviceId) : undefined
                     const hostSeenAt = adventure.host ? (presenceMap.get(adventure._id) ?? adventure.host.seenAt) : undefined
                     const isOnline = adventure.host ? hostSeenOnline(hostSeenAt, now) : false
@@ -157,8 +177,7 @@ export default async function AdminAdventuresPage() {
                           </div>
                         </td>
                         <td>
-                          <div className="whitespace-nowrap">{ownerName}</div>
-                          {ownerSub && <div className="up-small !text-xs">{ownerSub}</div>}
+                          <AccountIdentity user={owner} fallbackId={adventure.ownerId} />
                           {adventure.host && (
                             <div className="up-small !text-xs" title={hostSeenAt ? formatTimestamp(hostSeenAt) : undefined}>
                               {hostDevice?.name ?? "Desktop app"}
@@ -221,15 +240,12 @@ export default async function AdminAdventuresPage() {
                 <tbody>
                   {devices.map((device, index) => {
                     const user = userMap.get(device.userId)
-                    const accountName = nameOf(user, device.userId)
-                    const sub = accountSubline(user, accountName)
                     const hostedCount = hostedCountByDevice.get(device._id) ?? 0
                     const seenAt = device.lastSeenAt ?? device.createdAt
                     return (
                       <tr key={device._id} className={index < 40 ? "enter-fade" : undefined} style={{ "--i": Math.min(index, 8) } as CSSProperties}>
                         <td>
-                          <div className="whitespace-nowrap">{accountName}</div>
-                          {sub && <div className="up-small !text-xs">{sub}</div>}
+                          <AccountIdentity user={user} fallbackId={device.userId} />
                         </td>
                         <td className="whitespace-nowrap font-mono text-xs">{device.name}</td>
                         <td>{hostedCount}</td>

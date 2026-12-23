@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import type { CSSProperties } from "react"
+import { CopyEmailButton } from "@/components/admin/copy-email-button"
 import { LedgerHead } from "@/components/layout/ledger-page"
 import { requireAdmin } from "@/lib/auth-utils"
 import { clerkClient } from "@/lib/clerk"
@@ -15,24 +16,34 @@ export default async function AdminFeedbackPage() {
 
   const rows = await listFeedback()
   const users = await clerkClient.users.getUserList({ userId: [...new Set(rows.map((row) => row.userId))], limit: 100 }).catch(() => null)
-  const names = new Map(users?.data.map((user) => [user.id, user.primaryEmailAddress?.emailAddress ?? user.username ?? user.id]))
-  const emails = new Map(users?.data.flatMap((user) => (user.primaryEmailAddress ? [[user.id, user.primaryEmailAddress.emailAddress] as const] : [])))
+  const names = new Map(users?.data.map((user) => [user.id, user.primaryEmailAddress?.emailAddress ?? user.emailAddresses[0]?.emailAddress ?? user.username ?? user.id]))
+  const emails = new Map(
+    users?.data.flatMap((user) => {
+      const email = user.primaryEmailAddress?.emailAddress ?? user.emailAddresses[0]?.emailAddress
+      return email ? [[user.id, email] as const] : []
+    })
+  )
 
   return (
     <>
       <LedgerHead title="Feedback" subtitle={rows.length === 0 ? "None yet" : `${rows.length} ${rows.length === 1 ? "note" : "notes"}, newest first`} />
       <ul className="grid gap-4">
-        {rows.map((row, index) => (
-          <li key={row.id} className={`up-panel up-panel-body ${index < 40 ? "enter-rise" : ""}`} style={{ "--i": Math.min(index, 8) } as CSSProperties}>
-            <div className="up-small flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span>{new Date(row.createdAt).toLocaleString("en-US", { timeZone: "America/Chicago" })}</span>
-              {emails.has(row.userId) ? (
-                <a href={`mailto:${emails.get(row.userId)}?subject=${encodeURIComponent("Your D20 Adventures feedback")}`} className="underline underline-offset-2 hover:opacity-80">
-                  {emails.get(row.userId)}
-                </a>
-              ) : (
-                <span>{names.get(row.userId) ?? row.userId}</span>
-              )}
+        {rows.map((row, index) => {
+          const email = emails.get(row.userId)
+          return (
+            <li key={row.id} className={`up-panel up-panel-body ${index < 40 ? "enter-rise" : ""}`} style={{ "--i": Math.min(index, 8) } as CSSProperties}>
+              <div className="up-small flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>{new Date(row.createdAt).toLocaleString("en-US", { timeZone: "America/Chicago" })}</span>
+                {email ? (
+                  <span className="inline-flex items-center gap-1">
+                    <a href={`mailto:${email}?subject=${encodeURIComponent("Your D20 Adventures feedback")}`} className="underline underline-offset-2 hover:opacity-80">
+                      {email}
+                    </a>
+                    <CopyEmailButton email={email} />
+                  </span>
+                ) : (
+                  <span>{names.get(row.userId) ?? row.userId}</span>
+                )}
               <span className="up-pill capitalize">{row.source}</span>
               <span className="up-pill capitalize">{row.kind}</span>
               {row.rating !== undefined && <span className="tracking-wider" style={{ color: "var(--up-warn)" }}>{"★".repeat(row.rating) + "☆".repeat(Math.max(0, 5 - row.rating))}</span>}
@@ -84,9 +95,10 @@ export default async function AdminFeedbackPage() {
                     </dd>
                   </div>
                 ))}
-            </dl>
-          </li>
-        ))}
+              </dl>
+            </li>
+          )
+        })}
       </ul>
     </>
   )

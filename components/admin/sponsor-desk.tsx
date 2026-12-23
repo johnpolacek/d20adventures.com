@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { approveSponsor, editSponsor, refundSponsor, setSponsorHidden } from "@/app/_actions/admin/sponsors"
+import { CopyEmailButton } from "@/components/admin/copy-email-button"
 import { Input } from "@d20/ui/input"
 import { Textarea } from "@d20/ui/textarea"
 import { MESSAGE_MAX, NAME_MAX, usd } from "@/lib/sponsors/math"
@@ -73,7 +74,12 @@ function SponsorCard({ row }: { row: Row }) {
         <span>
           {usd(row.paidCents / 100)} paid, {usd(row.remainingUsd)} of {usd(row.budgetUsd)} left
         </span>
-        {row.email && <span>{row.email}</span>}
+        {row.email && (
+          <span className="inline-flex items-center gap-1">
+            <span>{row.email}</span>
+            <CopyEmailButton email={row.email} />
+          </span>
+        )}
         {row.userId && <span className="font-mono">{row.userId}</span>}
       </div>
 

@@ -5,6 +5,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { AdminConfigMessage } from "@/components/admin/admin-config-message"
+import { CopyEmailButton } from "@/components/admin/copy-email-button"
 import { LedgerHead } from "@/components/layout/ledger-page"
 import { api } from "@/convex/_generated/api"
 import type { Doc, Id } from "@/convex/_generated/dataModel"
@@ -108,7 +109,7 @@ export default async function AdminAdventureSummaryPage(props: { params: Promise
   const status = adventure.status ?? "active"
   const owner = userMap.get(adventure.ownerId)
   const ownerName = nameOf(owner, adventure.ownerId)
-  const ownerEmail = owner?.emailAddresses[0]?.emailAddress
+  const ownerEmail = owner?.primaryEmailAddress?.emailAddress ?? owner?.emailAddresses[0]?.emailAddress
   const stageHref = `/settings/${adventure.settingId}/${adventure.planId}/${adventure._id}`
   const passRate = summary.stats.rolls > 0 ? Math.round((summary.stats.rollsPassed / summary.stats.rolls) * 100) : null
   const hasWorldDetails =
@@ -162,8 +163,9 @@ export default async function AdminAdventureSummaryPage(props: { params: Promise
         <div className="up-stat">
           <p className="up-label">Player Inputs</p>
           <p className="up-stat-value">{summary.stats.playerInputs}</p>
-          <p className="up-stat-sub" title={ownerEmail}>
-            Owner: {ownerName}
+          <p className="up-stat-sub inline-flex items-center gap-1" title={ownerEmail}>
+            <span>Owner: {ownerName}</span>
+            {ownerEmail && <CopyEmailButton email={ownerEmail} />}
           </p>
         </div>
         <div className="up-stat">
@@ -214,6 +216,7 @@ export default async function AdminAdventureSummaryPage(props: { params: Promise
             <ul className="up-list">
               {summary.party.map((member) => {
                 const player = member.userId ? userMap.get(member.userId) : undefined
+                const playerEmail = player?.primaryEmailAddress?.emailAddress ?? player?.emailAddresses[0]?.emailAddress
                 return (
                   <li key={member.id}>
                     <div className="!items-start justify-between gap-3">
@@ -223,8 +226,9 @@ export default async function AdminAdventureSummaryPage(props: { params: Promise
                           {member.aiControlled ? (
                             <span className="up-tag">AI</span>
                           ) : (
-                            <span className="up-small !text-xs" title={player?.emailAddresses[0]?.emailAddress}>
-                              {nameOf(player, member.userId)}
+                            <span className="up-small inline-flex items-center gap-1 !text-xs" title={playerEmail}>
+                              <span>{nameOf(player, member.userId)}</span>
+                              {playerEmail && <CopyEmailButton email={playerEmail} />}
                             </span>
                           )}
                         </div>

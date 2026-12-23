@@ -4,6 +4,7 @@ import * as React from "react"
 import { useState } from "react"
 import { toast } from "@d20/ui/toast"
 import { banUser } from "@/app/_actions/ban-user"
+import { CopyEmailButton } from "@/components/admin/copy-email-button"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@d20/ui/alert-dialog"
 import { Avatar, AvatarFallback, AvatarImage } from "@d20/ui/avatar"
 import { Button } from "@d20/ui/button"
@@ -144,7 +145,16 @@ export function AdminUserList({ initialUsers }: AdminUserListProps) {
                               </span>
                             </div>
                           </td>
-                          <td className="min-w-[180px] max-w-[260px] [overflow-wrap:anywhere]">{user.email || "—"}</td>
+                          <td className="min-w-[180px] max-w-[260px] [overflow-wrap:anywhere]">
+                            {user.email ? (
+                              <span className="inline-flex items-center gap-1">
+                                <span>{user.email}</span>
+                                <CopyEmailButton email={user.email} />
+                              </span>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
                           <td className="min-w-[130px] max-w-[180px] [overflow-wrap:anywhere]">{user.username || "—"}</td>
                           <td className="whitespace-nowrap tabular-nums">{formatJoined(user.createdAt)}</td>
                           <td>
