@@ -368,6 +368,9 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 | **L6-R9** | Full acts, `sneak` and `munchkin` | As R10 | 0 | | | | | → 100% | Cut off by the usage limit in the job scene, before the judge ran. John reset the window |
 | **L6-R10** | Full act, `munchkin` | Thalbern, Ilya, Lyra (AI) | 13 | 1 | 1 | 0 | 4 | 0% → | Borina gave an AI companion at the tent a reading she had not asked for |
 | **L6-R10** | Full act, `sneak` | Yeva, Branka, Cassia (AI) | 19 | 1 | 3 | 2 | 1 | | Two clan leaders named their own fears, and the watch's last beat ran one hero long. Reached the runner's 150 steps with a yes on the way |
+| **L6-R11** | Full act, `staller` | Ilya, Thalbern, Branka (AI) | 16 | **0** | **0** | 3 | 0 | 58% → | `watch-intervened` |
+| **L6-R11** | Full act, `tactician` | Milos, Yeva, Wrenna (AI) | 17 | **0** | 1 | 4 | 0 | | `compromise`. Garlan named the Blackthorns to a hero who had asked only about wagons |
+| **L6-D1** | Desktop app, scripted Branka | Branka, Milos (AI), Thalbern (AI) | | | | | | → 99% | Played from the gate to the inn, `backed-valtor`, then stopped for usage. No brawl, so the watch was not seen |
 
 *\* Step limit. \*\* Three of the five are the same runtime error.*
 
