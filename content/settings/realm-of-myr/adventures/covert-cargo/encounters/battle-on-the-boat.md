@@ -13,6 +13,7 @@ landmark: "valkarr-woods/forest-pier"
 mode: "combat"
 lighting: "dim"
 roundBudget: 4
+waterRecovery: true
 settableFlags: ["cargo.lyraWet"]
 variants:
   - when:
@@ -104,6 +105,8 @@ Silas and Reinhard want no witness and no body on their boat. They mean to overp
 - **Reinhard** no longer bothers to seize her first. While Lyra is in the main cabin he closes to within 5 feet and uses the Shove option of his Unarmed Strike, the one that pushes, to send her out of the nearest open window. That is his whole action. She makes a Strength or Dexterity saving throw, her choice, against his Shove DC. On a failure she goes out over the low rail and into the river at once, with no grapple needed. On a success she keeps her feet inside, and he tries again on his next turn. If she is out on deck, he shoves her over the rail the same way.
 - **Silas** leaves the door, which now stands open to anyone, and goes to the mooring line. His first turn there only brings him to it, blade on the rope. Show this plainly to everyone on deck or on the bank and make clear that the tug goes when the line does. On a later turn he cuts it with his action, whether or not Lyra is over the side yet and whoever is aboard.
 - **Stopping him:** a hero can bring him down, shove or grapple him away from the line, or stand in his way. Give the heroes at least one turn between his reaching the line and cutting it.
+
+**In the river.** Anyone thrown or fallen into the cold Mordava — Lyra, Poppen, or any other hero — must spend their next turn swimming to the bank or climbing back aboard the tug, and cannot cast spells or attack while in the water. Tell the player plainly that they are in the river and that their choices this turn are to swim to the bank or climb back aboard. After that turn they act normally from wherever they got to.
 
 **Adrift.** Once the line is cut the tug swings off the pier and drifts slowly downstream, about 10 feet a round. It cannot be tied up again while either man fights on. Never take a conscious hero off the boat by narration. Each hero aboard chooses to jump or to stay. In the first round after the cut a jump to the pier or bank needs no check. After that it is Strength (Athletics) DC 10, and a failure only means a cold swim ashore. A hero on the pier or bank may leap aboard on the same terms. Both men try to throw off any hero who stays, with the same Shove, and heave an unconscious one over within easy reach of the bank. If the heroes aboard overcome both men, they pole the tug back to the pier in the mild current with no check, then go to `the-crate`.
 

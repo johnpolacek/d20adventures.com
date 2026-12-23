@@ -9,7 +9,7 @@ import { movementPreview } from "../../src/sheet/floor-move"
 import { lockDefSchema, propDefSchema, secretDefSchema } from "../../src/sheet/hazards-state"
 import { resolveHold, shovedOut } from "../../src/sheet/holds"
 import { floorFromMetres, type FloorPlanInMetres } from "../../src/sheet/placement"
-import { coverBetween, FEET_PER_METRE, inSolid } from "../../src/sheet/space"
+import { coverBetween, FEET_PER_METRE, inSolid, inWater } from "../../src/sheet/space"
 import { effectiveFloor, isLinkVisibleToPlayer } from "../../src/sheet/traversal"
 import { validateCreativeTraversal } from "../../src/sheet/traversal-adjudication"
 import { previewMovementAction, tacticalMovementSummary } from "../../src/sheet/traversal-preview"
@@ -47,6 +47,7 @@ function parseEncounterMd(rel: string): RuntimeEncounter {
     ...(Array.isArray(fm.secrets) ? { secrets: fm.secrets.map((x) => secretDefSchema.parse(x)) } : {}),
     ...(Array.isArray(fm.props) ? { props: fm.props.map((x) => propDefSchema.parse(x)) } : {}),
     ...(Array.isArray(fm.traversal) ? { traversal: fm.traversal.map((x) => encounterTraversalRuleSchema.parse(x)) } : {}),
+    ...(fm.waterRecovery ? { waterRecovery: true as const } : {}),
     validationStatus: "valid",
   }
 }
@@ -644,9 +645,92 @@ test("Reinhard shoves Lyra straight out of an open cabin window into the river i
   assert.ok(out.facts.length > 1, "the plunge into the water is told")
   const landed = (out.characters as { id: string; position: { x: number; y: number } }[]).find((c) => c.id === lyra.id)!.position
   assert.ok(landed.x < feetOf(2.773), "she comes down outside the hull")
+  assert.equal(inWater(floor.water, landed), true, "she comes down inside the river water")
+  assert.ok(out.facts.some((f) => /in the river.*swimming to the bank or climbing back aboard/i.test(f)), "the river recovery rule is told plainly")
   // A save keeps her inside, and a scene that does not mark its windows stops the shove at the sill.
   assert.match(shove(floor, 18).facts[0], /SUCCEEDS .* and is not pushed\.$/)
   assert.doesNotMatch(shove(rawFloor, 2).facts[0], /pushed out/)
+})
+
+test("Battle on the Boat river rule: casting or attacking from the water is revised, swimming out clears it, and SRD scenes without waterRecovery allow casting", async () => {
+  const { createRollRequirementService } = await import("../../src/services/roll-requirement-service")
+  const { enc, floor, rawFloor, lyra, poppen, reinhard, silas } = loadBattleOnTheBoat()
+  assert.equal(enc.waterRecovery, true)
+
+  // Shove Lyra out into the river so we test from the real shove landing position.
+  const shoved = resolveHold({
+    characters: [reinhard, lyra] as never[],
+    actorId: reinhard.id!,
+    feature: { id: "unarmed-shove-push", targets: [lyra.id!] },
+    d20: () => 2,
+    roll: () => 1,
+    floor,
+  })
+  const wetLyra = (shoved.characters as (typeof lyra)[]).find((c) => c.id === lyra.id)!
+  const wetPoppen = { ...poppen, position: wetLyra.position }
+  assert.equal(inWater(floor.water, wetLyra.position), true)
+
+  const stubPorts = (pick: Record<string, unknown>) =>
+    ({
+      llm: {
+        generateText: async () => ({ text: "" }),
+        async generateObject({ schema }: { schema: { parse: (v: unknown) => unknown } }) {
+          return { object: schema.parse(pick) }
+        },
+      },
+    }) as never
+
+  // 1. Lyra tries to cast Ray of Frost from the river -> refused with revise: true and clear alternatives.
+  const lyraCast = await createRollRequirementService(stubPorts({ check: "cast", spell: "ray-of-frost", targets: [reinhard.id!], fight: true })).readAction(
+    "Lyra casts Ray of Frost at Reinhard.",
+    wetLyra as never,
+    { encounterId: "battle-on-the-boat", encounter: enc, floor: rawFloor, present: [wetLyra, reinhard, silas] as never[], encounterMode: "combat" }
+  )
+  assert.equal(lyraCast.roll, null)
+  assert.equal(lyraCast.cast, undefined)
+  assert.equal(lyraCast.ruling?.name, "In The River")
+  assert.equal(lyraCast.ruling?.revise, true)
+  assert.match(lyraCast.ruling?.text ?? "", /in the river.*swimming to the bank or climbing back aboard/i)
+  assert.equal(lyraCast.ruling?.alternatives?.length, 2)
+
+  // 2. Poppen tries to stab from the river -> refused by the same rule.
+  const poppenAttack = await createRollRequirementService(stubPorts({ check: "attack", weapon: "dagger", target: reinhard.id!, fight: true })).readAction(
+    "Poppen stabs Reinhard with his dagger.",
+    wetPoppen as never,
+    { encounterId: "battle-on-the-boat", encounter: enc, floor: rawFloor, present: [wetPoppen, reinhard, silas] as never[], encounterMode: "combat" }
+  )
+  assert.equal(poppenAttack.roll, null)
+  assert.equal(poppenAttack.ruling?.name, "In The River")
+  assert.equal(poppenAttack.ruling?.revise, true)
+
+  // 3. Lyra swims to the bank -> moves onto dry land; on her next turn she casts normally.
+  const lyraSwim = await createRollRequirementService(stubPorts({ check: "none", moveTo: "windows", moveMethod: "swim", fight: true })).readAction(
+    "Lyra swims to the river bank.",
+    wetLyra as never,
+    { encounterId: "battle-on-the-boat", encounter: enc, floor: rawFloor, present: [wetLyra, reinhard, silas] as never[], encounterMode: "combat" }
+  )
+  assert.equal(lyraSwim.ruling, undefined)
+  assert.ok(lyraSwim.move, "swimming to the bank moves Lyra")
+  assert.equal(inWater(floor.water, lyraSwim.move.at), false, "Lyra reaches dry land on the bank")
+
+  const dryLyra = { ...wetLyra, position: lyraSwim.move.at }
+  const nextTurnCast = await createRollRequirementService(stubPorts({ check: "cast", spell: "ray-of-frost", targets: [reinhard.id!], fight: true })).readAction(
+    "Lyra casts Ray of Frost at Reinhard.",
+    dryLyra as never,
+    { encounterId: "battle-on-the-boat", encounter: enc, floor: rawFloor, present: [dryLyra, reinhard, silas] as never[], encounterMode: "combat" }
+  )
+  assert.equal(nextTurnCast.ruling, undefined)
+  assert.ok(nextTurnCast.roll && "cast" in nextTurnCast.roll, "after reaching the bank, Lyra casts normally")
+
+  // 4. SRD 5.2.1 default: an encounter without waterRecovery still allows casting from water.
+  const srdEnc = { ...enc, waterRecovery: undefined }
+  const srdCast = await createRollRequirementService(stubPorts({ check: "cast", spell: "ray-of-frost", targets: [reinhard.id!], fight: true })).readAction(
+    "Lyra casts Ray of Frost at Reinhard.",
+    wetLyra as never,
+    { encounterId: "battle-on-the-boat", encounter: srdEnc, floor: rawFloor, present: [wetLyra, reinhard, silas] as never[], encounterMode: "combat" }
+  )
+  assert.equal(srdCast.ruling, undefined)
+  assert.ok(srdCast.roll && "cast" in srdCast.roll, "SRD 5.2.1 does not bar casting in water when waterRecovery is not set")
 })
 
 test("a shove goes out of a window only away from the shover, near the sill, with water beyond", () => {

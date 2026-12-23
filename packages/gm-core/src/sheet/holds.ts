@@ -91,9 +91,10 @@ export function shovedOut(floor: Floor | undefined, target: { position?: Point; 
     if (walkOver(floor.solids, from, near, far(from, near)).blocked) return []
     const across = far(near, beyond)
     if (across === 0) return []
-    const at = Array.from({ length: PAST_OPENING * 2 + 1 }, (_, step) => step / 2)
+    const steps = Array.from({ length: PAST_OPENING * 2 + 1 }, (_, step) => step / 2)
       .map((past) => ({ x: beyond.x + ((beyond.x - near.x) * past) / across, y: beyond.y + ((beyond.y - near.y) * past) / across }))
-      .find((point) => !solidAt(floor.solids, point) && (dropAt(floor.drops, point)?.water || inWater(floor.water, point)))
+      .filter((point) => !solidAt(floor.solids, point))
+    const at = steps.find((point) => inWater(floor.water, point)) ?? steps.find((point) => dropAt(floor.drops, point)?.water)
     return at ? [{ link, at, feet }] : []
   })
   return ways.sort((a, b) => a.feet - b.feet)[0]

@@ -107,7 +107,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
     turn: Turn
     npc: TurnCharacter
     actionResult: NpcActionResult
-    encounterContext?: { intro?: string; instructions?: string; lighting?: Lighting; traversal?: EncounterTraversalRule[] }
+    encounterContext?: { intro?: string; instructions?: string; lighting?: Lighting; traversal?: EncounterTraversalRule[]; waterRecovery?: true }
     npcActionContext: {
       contextString: string
       npcDetails: string
@@ -558,7 +558,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         roll: dice.roll,
         rules: args.rules,
         // With the scene's own word on its windows, which a shove may put someone out of (../sheet/holds `shovedOut`).
-        floor: floor && effectiveFloor(floor, { encounter: { traversal: args.encounterContext?.traversal } }),
+        floor: floor && effectiveFloor(floor, { encounter: { traversal: args.encounterContext?.traversal, ...(args.encounterContext?.waterRecovery ? { waterRecovery: true as const } : {}) } }),
       })
       const kept = settleConcentration({
         before: args.turn.characters,

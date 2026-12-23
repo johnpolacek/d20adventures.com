@@ -35,7 +35,7 @@ import { shapeOf } from "../sheet/shape"
 import type { OwnedItem } from "../sheet/sheet"
 import { areEnemies, type Side, sameSide, sideWord } from "../sheet/sides"
 import { lightingWords, type Lighting, obscurementAround, senseWords, sightCheckModes, sightFailedBy, type SightContext, type SightCreature } from "../sheet/sight"
-import { attackReach, coverBonus, feetBetween, placedOf, within } from "../sheet/space"
+import { attackReach, coverBonus, feetBetween, inWater, placedOf, within } from "../sheet/space"
 import { attackModesFromSpells, saveBonusFor, saveModesFor } from "../sheet/spell-effects"
 import { endsThings } from "../sheet/spell-ends"
 import { areaOfSpell, type SpellChoice, spellRule } from "../sheet/spell-rules"
@@ -515,6 +515,7 @@ export function createRollRequirementService(ports: GmPorts) {
     const visibleLinks = floor ? visibleTraversalLinks(floor) : []
     const visibleViaChoices = [...new Set([...visibleLinks.map((l) => l.id), ...visibleLinks.map((l) => l.kind)])]
     const mover = self && floor && character.position ? { ...character, id: self } : undefined
+    const inRiver = Boolean(floor?.waterRecovery && character.position && inWater(floor.water, character.position))
     const others = (options?.present ?? []).filter((other) => other.id !== self && !isDead(other) && !hasFled(other))
     // The movement solver can approach a staged bystander without making them a combat target.
     const extras = floor
@@ -715,6 +716,9 @@ export function createRollRequirementService(ports: GmPorts) {
       `Archetype: ${character.archetype}`,
       `Race: ${character.race}`,
       conditions ? `Conditions: ${conditions}` : undefined,
+      inRiver
+        ? `In the river: ${character.name} is in the water and must spend this turn swimming to shore or climbing back aboard (set "moveTo" to the dry place they make for); they cannot cast spells or attack while in the water.`
+        : undefined,
       senses ? `Senses: ${senses}` : undefined,
       // A Beast's shape the hero holds (Wild Shape): they act in its body (../sheet/shape).
       // A class feature may let them cast in it (Beast Spells), save for a spell it still bars.
@@ -1723,6 +1727,31 @@ Action: "${action}"
             return !!at && areEnemies(other, character) && !isDown(other) && !isIncapacitated(other) && within(from, at, 5)
           })
         )
+      }
+      // Scene rule (e.g., Battle on the Boat's cold river): a character in the water must spend this turn
+      // swimming to the bank or climbing back aboard, and cannot cast spells or attack while in the water.
+      if (inRiver) {
+        const bonusIsSpell = Boolean(used && bonusSpells.some((s) => s.spell.id === used.id))
+        const triesActionInWater =
+          pick.check === "cast" ||
+          Boolean(pick.spellNamed?.trim()) ||
+          bonusIsSpell ||
+          pick.check === "attack" ||
+          isHold(pick.check) ||
+          pick.check === "ready" ||
+          pick.check === "help" ||
+          pick.check === "dodge"
+        if (triesActionInWater) {
+          return {
+            roll: null,
+            ruling: {
+              name: "In The River",
+              text: `${character.name} is in the river and must spend this turn swimming to the bank or climbing back aboard — they cannot cast spells or attack while in the water.`,
+              ...(isPcTurn ? { revise: true as const } : {}),
+              alternatives: ["Swim to the river bank", "Climb back aboard the tug"],
+            },
+          }
+        }
       }
       // Combat action economy: once a hero spent their Action this turn (e.g. Utilize to don/doff a Shield or Help),
       // refuse another Action with `revise: true` so they keep their remaining movement / Bonus Action instead of losing the turn!

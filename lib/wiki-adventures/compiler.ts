@@ -182,6 +182,8 @@ const commonFrontmatterSchema = z.object({
   pockets: z.array(z.unknown()).optional(),
   // Authored environmental traversal rules & overrides (windows, ropes, crawlspaces, ledges, guard-blocked doors).
   traversal: z.array(z.unknown()).optional(),
+  // Scene rule: anyone in the water must spend their next turn swimming to shore or climbing back aboard, and cannot cast or attack while in water.
+  waterRecovery: z.boolean().optional(),
   // Deterministic world-state mutations, allowlists, condition-gated variants, and per-transition rules.
   onEnter: worldStateEffectsSchema.optional(),
   onLeave: z.array(encounterLeaveEffectSchema).optional(),
@@ -379,6 +381,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.props?.length ? { props: frontmatter.props.flatMap((entry) => propDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.pockets?.length ? { pockets: frontmatter.pockets.flatMap((entry) => pocketItemDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.traversal?.length ? { traversal: frontmatter.traversal.flatMap((entry) => encounterTraversalRuleSchema.safeParse(entry).data ?? []) } : {}),
+      ...(frontmatter.waterRecovery ? { waterRecovery: true as const } : {}),
       ...(frontmatter.onEnter ? { onEnter: frontmatter.onEnter } : {}),
       ...(frontmatter.onLeave?.length ? { onLeave: frontmatter.onLeave } : {}),
       ...(frontmatter.settableFlags?.length ? { settableFlags: frontmatter.settableFlags } : {}),

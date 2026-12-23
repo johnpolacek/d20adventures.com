@@ -348,6 +348,11 @@ export function shoveConsequences<T extends Faller>(args: {
     if (fell.proned) conditions.push({ target: args.targetId, condition: "prone" })
     if (fell.extinguishedBurning) extinguishedBurning = true
     if (fell.fact) facts.push(fell.fact)
+    if (enteredWater && args.floor?.waterRecovery) {
+      facts.push(
+        `${target.name} is in the river and must spend their next turn swimming to the bank or climbing back aboard — they cannot cast spells or attack while in the water.`
+      )
+    }
     return { characters, fell, enteredWater, extinguishedBurning, harm, conditions, reactions, facts }
   }
 
@@ -365,6 +370,11 @@ export function shoveConsequences<T extends Faller>(args: {
     facts.push(
       `${current.name} plunges into the water${swims ? "" : " (must swim at extra movement cost)"}${extinguishedBurning ? ", extinguishing the flames" : ""}.`
     )
+    if (args.floor?.waterRecovery) {
+      facts.push(
+        `${current.name} is in the river and must spend their next turn swimming to the bank or climbing back aboard — they cannot cast spells or attack while in the water.`
+      )
+    }
   }
 
   return { characters, enteredWater, extinguishedBurning, harm, conditions, reactions, facts }

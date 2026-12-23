@@ -65,7 +65,7 @@ import type { TurnReading } from "./roll-requirement-service"
 // The encounter's intro as the GM reads it, private paragraphs marked, and its authored source, which each NPC reads as
 // it knows it.
 // `readers`: the NPCs the encounter marks `readsHeroes`, by id, who are told each hero's past and errand.
-type EncounterContext = { intro?: string; introSource?: string; instructions?: string; readers?: string[]; lighting?: Lighting; traversal?: EncounterTraversalRule[] }
+type EncounterContext = { intro?: string; introSource?: string; instructions?: string; readers?: string[]; lighting?: Lighting; traversal?: EncounterTraversalRule[]; waterRecovery?: true }
 type DmEncounterContext = {
   encounterContext: EncounterContext
   sectionContext?: { title?: string; summary?: string }
@@ -296,6 +296,7 @@ export function createNpcTurnService(ports: GmPorts) {
               ...(readers.length ? { readers } : {}),
               ...(encounter.lighting ? { lighting: encounter.lighting } : {}),
               ...(encounter.traversal?.length ? { traversal: encounter.traversal } : {}),
+              ...(encounter.waterRecovery ? { waterRecovery: true as const } : {}),
             }
           : {},
         adventureOverview: artifacts.manifest.summary || undefined,

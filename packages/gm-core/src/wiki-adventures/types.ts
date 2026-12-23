@@ -246,6 +246,8 @@ export type RuntimeEncounter = {
   pockets?: PocketItemDef[]
   // Authored environmental traversal rules & overrides (windows, doors, ropes, crawlspaces, ledges, guard-blocked doorways).
   traversal?: EncounterTraversalRule[]
+  // Scene rule: a creature in water must spend its turn swimming to shore or climbing back aboard, and cannot cast or attack while in water.
+  waterRecovery?: true
   // Deterministic world-state mutations on entering/leaving this encounter, closed allowlists for round-end GM patches,
   // and condition-gated scene variants (../story/world-state).
   onEnter?: WorldStateEffects

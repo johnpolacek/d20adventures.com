@@ -521,6 +521,8 @@ export type Floor = {
   doors: readonly (readonly [Point, Point])[]
   water?: Water
   waterDepth?: number
+  /** Scene rule: a creature in water must spend its turn swimming to shore or climbing back aboard, and cannot cast or attack while in water. */
+  waterRecovery?: true
   drops?: readonly Drop[]
   hazards?: readonly SetHazard[]
   levels?: readonly FloorLevel[]
