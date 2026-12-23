@@ -371,6 +371,37 @@
       ]
     }
   },
+  "cargo-ambush": {
+    "adventure": "covert-cargo",
+    "hero": "thalbern",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "rolls": [11, 14, 9, 12, 8, 13, 10, 15],
+    "lines": {
+      "the-shipment": {
+        "1749159962941": ["Lyra casts Detect Magic on the crate, then shakes her head. “There's no magic in this. It's a fake.”"],
+        "1749307435667": ["Poppen stays hidden and listens."],
+        "thalbern": ["Thalbern watches from the thicket."]
+      },
+      "the-fake": {
+        "1749159962941": ["Lyra says nothing and backs toward the wall."],
+        "1749307435667": ["Poppen stays hidden and listens."],
+        "thalbern": ["Thalbern shoots Silas through the open window."]
+      },
+      "the-disturbance": {
+        "1749159962941": ["Lyra says nothing and backs toward the wall."],
+        "1749307435667": ["Poppen stays hidden and listens."],
+        "thalbern": ["Thalbern shoots Silas through the open window."]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra says nothing and backs toward the wall.",
+      "1749307435667": "Poppen stays hidden and listens.",
+      "thalbern": "Thalbern shoots Silas through the open window."
+    },
+    "until": "battle-on-the-boat",
+    "max": 24,
+    "expectWorld": { "visited": ["battle-on-the-boat"], "flags": { "cargo.paid": true } }
+  },
   "cargo-disturb": {
     "expectWorld": {
       "visited": [

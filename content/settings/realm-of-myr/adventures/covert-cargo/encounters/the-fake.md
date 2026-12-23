@@ -11,6 +11,7 @@ adventureId: "covert-cargo"
 location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 lighting: "dim"
+settableFlags: ["cargo.paid"]
 transitionRules:
   - to: "the-transaction"
     requires:
@@ -25,11 +26,11 @@ npcs:
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749181492795"
-    behavior: "Silas weighs whether Lyra or Aelar is lying. He avoids attacking the elves under crossbow point, preferring to keep the scrollcase if convinced the crate is worthless. If Lyra persuades him it is a fake or charms him, he pockets the scrollcase unpaid and lets Aelar back off empty-handed; if he sees through a bluff or decides Blackthorn wants the crate regardless, he pays only if he still has the case."
+    behavior: "Silas weighs whether Lyra or Aelar is lying. He avoids attacking the elves under crossbow point, preferring to keep the scrollcase if convinced the crate is worthless. If Lyra persuades him it is a fake or charms him, he pockets the scrollcase unpaid and lets Aelar back off empty-handed; if he sees through a bluff or decides Blackthorn wants the crate regardless, he pays only if he still has the case. If a fight breaks out while Aelar is still aboard and unpaid, he gives up the argument and hands the case over at once to be rid of him."
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749184389465"
-    behavior: "Aelar will vigorously defend his honor. He does not wish for a fight but will defend himself if necessary."
+    behavior: "Aelar will vigorously defend his honor. He does not wish for a fight but will defend himself if necessary. If a fight breaks out before he is paid, he demands the scrollcase at once and leaves with it."
     side: "none"
     initialInitiative: 0
 pockets:
@@ -89,13 +90,15 @@ Unless charmed, Silas tests whether Lyra is lying (opposing her Deception or Per
   - If Silas **is** charmed by Lyra (friendly, not a servant) — or if Lyra bolts off the boat during the standoff — a charmed Silas spares her and lets her step ashore unharmed while Reinhard insists on hauling the suspect crate back to Warehouse 14 for Lady Astrid to inspect herself. Once no hero contests the tug, they cast off downriver with both the crate and the scrollcase (`the-escape`). If Poppen or Thalbern leaps aboard or attacks while they cast off, go to `battle-on-the-boat` instead (where a charmed Silas still will not harm Lyra).
 - **If Lyra fails her Deception or Persuasion check, or walks back her claim:** Silas calls her bluff (or decides House Blackthorn wants the stone regardless) and agrees to hand over the scrollcase if he still holds it. Once Silas says he will pay, end the scene on his word: the handover and the elves' departure play out in `the-transaction`, so do not narrate them here.
 
+**Attacked before he is paid.** If a fight breaks out while Silas still has the scrollcase, Aelar will not leave without it. He holds out his hand and demands it on the spot. Silas shoves it at him to be rid of him, since all he wants now is to get the boat away. Tell this in a line or two as the scene closes, unless it has already been told, and have the elves leave with it. If Aelar is down, his spearman takes it. The elves do not stay to fight, chase an attacker or help Silas. Set `cargo.paid` to true in `flagChanges` in the same reply that ends the scene. Never set it for a promise to pay, or when the elves have already gone without the case. If the case was already stolen, nothing changes hands: Aelar curses Silas for a cheat and goes unpaid.
+
 **On the bank.** If Poppen or Thalbern searches the bank or woods or traces a noise, finding the other in hiding takes a Perception check, DC 15. Failure reveals nothing new. On success use a private action for the observer alone, with no target. Show only what he can see or hear from there, a patchwork waistcoat, a longbow or a footfall. No name, motive or answering glance. Anyone in earshot hears a shout. Anyone in sight sees a watcher shoot or step into the open. Keep earlier sightings, introductions and bargains. A signal seen only by the two stays private. Leave the answer to its recipient.
 
 While the crossbow holds everyone's eye, a watcher who spotted the other has a moment to signal him. If they can speak unheard, one can offer a distraction for a share of the payment or demand the crate be left alone. Keep the exchange private. A nod about the case commits neither of them to helping the scholar.
 
 Aelar and his guard are here only to trade the crate. Once Silas hands over the payment they leave the boat, go up the bank trail into the woods and do not come back. They take no side in anything that happens after.
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Play Silas and Aelar against each other over the counterfeit claim (Deception or Persuasion DC 14) to fracture their bargain without violence. **Sneak:** Use the heated argument as cover to slip aboard, cut the mooring line, or vanish into the woods (Stealth DC 13). **Fight:** Attacking during the standoff immediately triggers steel on deck (`battle-on-the-boat`), though Aelar prefers to break away into the trees rather than die for Silas's cargo.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Play Silas and Aelar against each other over the counterfeit claim (Deception or Persuasion DC 14) to fracture their bargain without violence. **Sneak:** Use the heated argument as cover to slip aboard, cut the mooring line, or vanish into the woods (Stealth DC 13). **Fight:** Attacking during the standoff immediately triggers steel on deck (`battle-on-the-boat`), though Aelar demands his payment and breaks away into the trees rather than die for Silas's cargo.
 
 ## Transitions
 

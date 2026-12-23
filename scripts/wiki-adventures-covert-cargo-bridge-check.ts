@@ -140,6 +140,26 @@ async function main() {
     assert.equal(evaluateCondition(theft.worldState, pay.requires), false)
     assert.match(activeVariants(theft.worldState, enc.variants).gmNotes.join(" "), /cannot pay/)
   }
+  // Attacked before he has paid, Silas pays in a hurry: the elves take the case, and the heroes cannot find it on him.
+  const boat = artifacts.encounters["battle-on-the-boat"]
+  const casesAt = (world: typeof theft.worldState) => ({
+    onSilas: activeEncounter(boat, world).pockets?.some((p) => p.id === "silas-scrollcase" && evaluateCondition(world, p.requires)),
+    notes: activeVariants(world, boat.variants).gmNotes.join(" "),
+    recovered: (artifacts.encounters["the-crate"].loot ?? []).filter((l) => evaluateCondition(world, l.when)).length,
+  })
+  const attacked = artifacts.encounters["the-disturbance"].transitions.find((t) => t.toEncounterId === boat.id)
+  const rushed = casesAt(applyWorldEffects(undefined, attacked!.sets!))
+  assert.deepEqual([rushed.onSilas, rushed.recovered], [false, 0])
+  assert.match(rushed.notes, /elves left with the sealed scrollcase/)
+  // A case stolen before the attack stays stolen, and nobody is told the elves have it.
+  const robbed = casesAt(applyWorldEffects(theft.worldState, attacked!.sets!))
+  assert.equal(robbed.recovered, 0)
+  assert.doesNotMatch(robbed.notes, /elves left with/)
+  // In The Fake Silas may refuse to pay, so the GM records which it was. Unpaid, he still carries the case.
+  assert.deepEqual(fake.settableFlags, ["cargo.paid"])
+  assert.equal(fake.transitions.find((t) => t.toEncounterId === boat.id)?.sets, undefined)
+  const refused = casesAt(applyWorldEffects(undefined, {}))
+  assert.deepEqual([refused.onSilas, refused.recovered], [true, 1])
   for (const pledge of [true, false, undefined]) {
     const world = pledge === undefined ? undefined : { flags: { "summons.pledgedToWollandora": pledge } }
     const intro = [firstEncounter.sections.intro, ...activeVariants(world, firstEncounter.variants).intro].join(" ")

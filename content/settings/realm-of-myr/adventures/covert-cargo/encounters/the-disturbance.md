@@ -16,6 +16,11 @@ transitionRules:
   - to: "the-transaction"
     requires:
       notFlag: "cargo.caseStolen"
+  # A fight here makes Silas pay in a hurry. Where the case was stolen first, cargo.caseStolen outranks this flag.
+  - to: "battle-on-the-boat"
+    sets:
+      setFlags:
+        cargo.paid: true
 variants:
   - when:
       flag: "cargo.caseStolen"
@@ -30,11 +35,11 @@ npcs:
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749181492795"
-    behavior: "Silas will look outside for any threats but will not engage."
+    behavior: "Silas will look outside for any threats but will not engage. If a fight breaks out and Aelar demands the scrollcase, he hands it over at once to be rid of him."
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749184389465"
-    behavior: "Stays calm beside the crate while ordering his spearman to check the bank. Waits to receive the sealed scrollcase from Silas and draws his blade only if attacked."
+    behavior: "Stays calm beside the crate while ordering his spearman to check the bank. Waits to receive the sealed scrollcase from Silas and draws his blade only if attacked. If a fight breaks out before he is paid, he demands the scrollcase from Silas at once and leaves with it."
     side: "none"
     initialInitiative: 0
 pockets:
@@ -108,6 +113,8 @@ Silas and Reinhard stay at the pier and wait on the trade. They do not cast off 
 If Lyra casts Detect Magic on the crate here, she automatically senses an ancient, potent enchantment on an object inside — visible to Lyra alone, with no glow shown to anyone else. On an Intelligence (Arcana) check to study the aura (total 18 or higher), she determines its purpose is bound to binding promises, loyalty, and solemn vows; on a 20 or higher, she names it as the Verodynian Oath Stone of the First Clans. If she has already sensed the magic and tells Reinhard or Silas she confirms it is genuine, treat that as her verbal verdict with no second check needed.
 
 Once anyone attacks in earnest, or a hero is struck, it is a fight: move on to Battle on the Boat.
+
+**Attacked before he is paid.** If a fight breaks out while Silas still has the scrollcase, Aelar will not leave without it. He holds out his hand and demands it on the spot. Silas shoves it at him to be rid of him, since all he wants now is to get the boat away. Tell this in a line or two as the scene closes, unless it has already been told, and have the elves leave with it. If Aelar is down, his spearman takes it. The elves do not stay to fight, chase an attacker or help Silas. If the case was already stolen, nothing changes hands: Aelar curses Silas for a cheat and goes unpaid.
 
 **On the bank.** If Poppen or Thalbern searches the bank or woods or traces a noise, finding the other in hiding takes a Perception check, DC 15. Failure reveals nothing new. On success use a private action for the observer alone, with no target. Show only what he can see or hear from there, a patchwork waistcoat, a longbow or a footfall. No name, motive or answering glance. Anyone in earshot hears a shout. Anyone in sight sees a watcher shoot or step into the open. Keep earlier sightings, introductions and bargains. A signal seen only by the two stays private. Leave the answer to its recipient.
 

@@ -16,8 +16,13 @@ roundBudget: 4
 settableFlags: ["cargo.lyraWet"]
 variants:
   - when:
+      all:
+        - flag: "cargo.paid"
+        - notFlag: "cargo.caseStolen"
+    gmNotes: "The elves left with the sealed scrollcase, whether paid in the ordinary way or in a hurry as the fight broke out. Silas no longer has it and nobody finds it aboard."
+  - when:
       notFlag: "cargo.paid"
-    gmNotes: "The trade broke down or combat erupted before payment. The elves withdrew into the woods empty-handed. Unless already stolen (`cargo.caseStolen`), Silas still carries the Blackthorn sealed scrollcase inside his coat (`silas-scrollcase` is pickpocketable here or lootable in `the-crate`)."
+    gmNotes: "The trade broke down before payment. The elves withdrew into the woods empty-handed. Unless already stolen (`cargo.caseStolen`), Silas still carries the Blackthorn sealed scrollcase inside his coat (`silas-scrollcase` is pickpocketable here or lootable in `the-crate`)."
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Means to be rid of Lyra without leaving a body aboard. Fights to seize her, drag her out on deck and throw her over the side into the river. Uses his grip and his weight before his mace. Once Poppen or Thalbern attacks or is found aboard, spends every turn getting her over the side and turns on another hero only if that hero physically stops him."
