@@ -18,7 +18,7 @@ export const metadata: Metadata = share({
   title: "Play in VR",
   cardTitle: "Play D20 Adventures in VR",
   path: "/vr",
-  description: "Step inside D20 Adventures in VR straight from your headset’s WebXR browser — comfort-first camera, free movement, voice actions, and seamless VR scene transitions.",
+  description: "Step inside D20 Adventures in VR straight from your headset’s browser — comfort-first camera, free movement, voice actions, and seamless VR scene transitions.",
   image: {
     url: "/images/vr/vr-forest-board.webp",
     width: 1304,
@@ -61,9 +61,40 @@ const features: { icon: ReactNode; title: string; text: string }[] = [
 ]
 
 const steps = [
-  "Open the web browser on any WebXR headset (Meta Quest, Pico, PCVR, or Vision Pro) — no app store download required.",
+  "Open the web browser on your VR headset (Meta Quest, Pico, PCVR, or Vision Pro) — no app store download required.",
   "Visit d20adventures.com/vr/demo for the solo demo, or open your host’s invite link.",
   "Wait for the 3D stage to load, then tap Enter VR in the top-right bar.",
+]
+
+const showcase = [
+  {
+    src: "/images/vr/vr-forest-board.webp",
+    alt: "Floating tabbed VR gameplay panel inside the Owlbear Forest encounter",
+    eyebrow: "Play Tab · The Midnight Summons",
+    title: "Narration, Actions & Voice Input in the Clearing",
+    caption: "Choose from the Game Master’s suggested moves, point directly at figures or hotspots, or speak your own action aloud.",
+  },
+  {
+    src: "/images/vr/vr-pier-roll.webp",
+    alt: "Floating VR dice roll panel on the Mordava River Pier in Covert Cargo",
+    eyebrow: "Combat & Dice · Covert Cargo",
+    title: "Roll d20s With Heroic Inspiration & Teammate Assists",
+    caption: "Check your Armor Class, advantage, and party buffs like Guidance right in front of you on the Mordava river pier.",
+  },
+  {
+    src: "/images/vr/vr-inn-chat.webp",
+    alt: "Hosted table chat tab floating inside The Dragonbone Inn",
+    eyebrow: "Hosted Tables · The Dragonbone Inn",
+    title: "Live Table Chat & Teammate Conversations",
+    caption: "Chat with friends using voice or quick replies, listen in on a teammate’s NPC conversation, and signal your stance.",
+  },
+  {
+    src: "/images/vr/vr-cellar-controls.webp",
+    alt: "VR Controls tab showing Stay Put camera mode and headset settings in the Wine Cellar",
+    eyebrow: "Comfort & Camera · The Wine Cellar",
+    title: "Stay Put Camera, Free Movement & Headset Settings",
+    caption: "Keep the camera planted while creatures enter, switch to comfort-faded director cuts, or toggle narrator voice anytime.",
+  },
 ]
 
 const controls: { input: string; action: string }[] = [
@@ -79,21 +110,21 @@ const controls: { input: string; action: string }[] = [
 export default function VRPage() {
   return (
     <div className="home bg-black">
-      {/* Site ImageHeader from /ui */}
+      {/* Site ImageHeader from /ui — taller so Thalbern and the Owlbear frame cleanly above the title */}
       <div className="relative">
         <ImageHeader
           imageUrl="/images/vr/vr-forest-hero.webp"
           title="Step Inside the Stage"
-          subtitle="WebXR · Play in VR"
+          subtitle="Play in VR"
           imageAlt="The misty 3D Valkarr Forest Trail stage in D20 Adventures"
-          variant="semicompact"
-          sizeClassName="max-h-[42rem]"
+          variant="default"
+          sizeClassName="min-h-[600px] sm:min-h-[700px] max-h-[52rem]"
         />
-        <div className="relative z-10 -mt-10 flex flex-col items-center px-6 pb-10 text-center sm:-mt-14 sm:pb-14">
+        <div className="relative z-10 mt-2 flex flex-col items-center px-6 pb-12 text-center sm:mt-4 sm:pb-16">
           <p className="max-w-2xl font-serif text-base leading-relaxed text-white/90 text-balance sm:text-xl" style={textShadow}>
             Play D20 Adventures in VR straight from your headset’s browser. Walk around the 3D set, watch the Owlbear emerge, roll d20s, and speak your hero’s actions aloud.
           </p>
-          <div className="mt-7 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-5">
+          <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-5">
             <Button variant="epic" render={<Link href="/vr/demo" />}>
               Play the VR Demo
             </Button>
@@ -106,8 +137,8 @@ export default function VRPage() {
 
       {/* Main dark theatrical ground matching HomeIntro */}
       <div className="home-ground">
-        {/* Live In-Headset Showcase */}
-        <section id="how-it-works" aria-labelledby="vr-overview-heading" className="container mx-auto max-w-5xl scroll-mt-20 px-6 pt-6 pb-16 sm:pt-10 sm:pb-24">
+        {/* Full-width In-Headset Showcase */}
+        <section id="how-it-works" aria-labelledby="vr-overview-heading" className="container mx-auto max-w-6xl scroll-mt-20 px-6 pt-8 pb-16 sm:pt-12 sm:pb-24">
           <div className="mx-auto max-w-3xl text-center">
             <p className={label}>Built for Comfort</p>
             <Heading variant="h1" as="h2" id="vr-overview-heading" className="home-heading mt-3 text-3xl sm:text-5xl">
@@ -118,35 +149,29 @@ export default function VRPage() {
             </p>
           </div>
 
-          <div className="mt-12 grid gap-8 lg:grid-cols-2">
-            <figure className="overflow-hidden rounded-lg border border-accent-200/20 bg-black/60 shadow-float">
-              <img
-                src="/images/vr/vr-forest-board.webp"
-                alt="Floating tabbed VR gameplay panel inside the Owlbear Forest encounter"
-                width={1304}
-                height={720}
-                className="aspect-video w-full object-cover"
-              />
-              <figcaption className="border-t border-white/10 px-5 py-3.5 font-sans text-sm text-white/70">
-                <strong className="font-display text-xs tracking-label text-accent-200 uppercase">Play Tab</strong> — Narration, suggested actions, voice input, target picking, and d20 rolls floating in front of the Owlbear Forest.
-              </figcaption>
-            </figure>
-
-            <figure className="overflow-hidden rounded-lg border border-accent-200/20 bg-black/60 shadow-float">
-              <img
-                src="/images/vr/vr-cellar-controls.webp"
-                alt="VR Controls tab showing Stay Put camera mode and headset settings in the Wine Cellar"
-                width={1304}
-                height={720}
-                className="aspect-video w-full object-cover"
-              />
-              <figcaption className="border-t border-white/10 px-5 py-3.5 font-sans text-sm text-white/70">
-                <strong className="font-display text-xs tracking-label text-accent-200 uppercase">Controls Tab</strong> — Switch between Stay Put and Director Cuts, toggle narrator voice, or jump to any viewpoint.
-              </figcaption>
-            </figure>
+          <div className="mt-14 space-y-12 sm:space-y-16">
+            {showcase.map((item) => (
+              <figure key={item.src} className="overflow-hidden rounded-lg border border-accent-200/20 bg-black/70 shadow-float">
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  width={1304}
+                  height={720}
+                  loading="lazy"
+                  className="aspect-video w-full object-cover"
+                />
+                <figcaption className="border-t border-white/10 px-6 py-5 sm:px-8 sm:py-6">
+                  <p className={label}>{item.eyebrow}</p>
+                  <Heading variant="h3" as="h3" className="mt-1.5">
+                    {item.title}
+                  </Heading>
+                  <p className={`${prose} mt-2`}>{item.caption}</p>
+                </figcaption>
+              </figure>
+            ))}
           </div>
 
-          <ul className="mt-16 grid gap-x-12 gap-y-10 sm:mt-20 sm:grid-cols-2">
+          <ul className="mx-auto mt-16 grid max-w-5xl gap-x-12 gap-y-10 sm:mt-24 sm:grid-cols-2">
             {features.map((f) => (
               <li key={f.title} className="flex gap-4 sm:gap-5">
                 <span aria-hidden className="mt-0.5 flex size-12 shrink-0 items-center justify-center rounded-full border border-accent-200/40 bg-accent-200/5 text-accent-200">
@@ -171,7 +196,7 @@ export default function VRPage() {
                 In the Headset in Seconds
               </Heading>
               <p className={`${prose} mt-4`}>
-                Both the solo demo and hosted adventures like Covert Cargo run over standard WebXR in any VR headset browser — no separate app to install.
+                Both the solo demo and hosted adventures like Covert Cargo run right in your headset’s browser — no separate app to install.
               </p>
               <ol className="mt-7 space-y-4">
                 {steps.map((text, i) => (
