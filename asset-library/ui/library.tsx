@@ -30,6 +30,7 @@ import { gsap, prefersReducedMotion } from "@d20/ui/motion"
 import { ArrowLeft, Expand, Layers, Shrink, X } from "@d20/ui/pen-icons"
 import { type CSSProperties, createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useHairShading } from "./hair-shading"
+import { useSkinShading } from "./skin-shading"
 import { useToneMapping } from "./tone-mapping"
 import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
@@ -788,6 +789,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
 
   const tone = useToneMapping(room, params.tone)
   const hair = useHairShading(room, figureRev, params.hair)
+  const skin = useSkinShading(room, figureRev, figure.id, params.skin)
   // The address keeps what is shown, so a view can be opened again.
   useEffect(() => {
     config.write({
@@ -798,6 +800,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
       compare: comparing && params.compare === "1" ? "1" : undefined,
       tone: tone.aces ? "aces" : undefined,
       hair: hair.before ? "before" : undefined,
+      skin: skin.view,
       posture: cue.posture,
       gesture: cue.gesture,
       expression: expression ?? undefined,
@@ -805,7 +808,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
       turn: turning ? "1" : undefined,
       at: held === null ? undefined : String(held),
     })
-  }, [address.id, address.v, lod, figure.lods.length, clip, clips, cue, turning, held, config.write, comparing, params.compare, tone.aces, hair.before, expression, params.view])
+  }, [address.id, address.v, lod, figure.lods.length, clip, clips, cue, turning, held, config.write, comparing, params.compare, tone.aces, hair.before, skin.view, expression, params.view])
 
   const level = figure.lods[lod]
   const hasPoses = !!room.current?.body
@@ -828,6 +831,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
         </div>
         {tone.controls}
         {hair.controls}
+        {skin.controls}
         {(hasFace || voice) && (
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Expression preview">
             <span className="w-10 opacity-60">{hasFace ? room.current?.face?.hasExpressions ? "Morph" : "Shader" : "Voice"}</span>

@@ -24,6 +24,7 @@ import { carry, fingered, type Grasp, grasp, BOW_NOCK_TIME, wield } from "./hold
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
 import { prepareFigurePicking } from "./picking"
 import { holdProps } from "./props"
+import { createSkinSwitch, markSkinRegions, openSkinShadowsOf, patchSkinScatter, SKIN_TRIAL, skinKey, type SkinPart, skinPart, type SkinSwitch, setSkin } from "./skin-scatter"
 import { reachArm } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
 import { isWeapon, rangedWeapon, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
@@ -202,12 +203,13 @@ interface Model {
 // A figure the asset library made, rigged by rig.py or with fingers under Mixamo's names (hold.ts), is not graded: its
 // dark leather would take the grade's umber and read orange. It is shown as the library shows it, under the set's
 // light and haze.
-function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureConditions, ownLight: boolean, grade = true, rim?: THREE.Color, hair = false): Mat {
+function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureConditions, ownLight: boolean, grade = true, rim?: THREE.Color, hair = false, skin?: { part: SkinPart; is: SkinSwitch }): Mat {
   const m = src.clone()
   const hairUniforms = hair ? createHairUniforms() : null
   const edge = (s: Parameters<NonNullable<Parameters<typeof stageMaterial>[3]>>[0]) => {
     conditions.patch(s)
     if (hairUniforms) patchHairShader(s, hairUniforms)
+    if (skin) patchSkinScatter(s, skin.is, skin.part)
     if (!rim) return
     s.uniforms.uRim = { value: rim }
     s.fragmentShader = s.fragmentShader
@@ -218,14 +220,16 @@ function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureCond
       )
   }
   const lit = `${rim ? "-rim" : ""}${hair ? "-hair" : ""}`
-  if (!grade) return stageMaterial(m, shared, `figure-rigged${lit}`, edge)
-  return stageMaterial(m, shared, `${ownLight ? "figure-own" : "figure"}${lit}`, (s) => {
+  if (!grade) stageMaterial(m, shared, `figure-rigged${lit}`, edge)
+  else stageMaterial(m, shared, `${ownLight ? "figure-own" : "figure"}${lit}`, (s) => {
     edge(s)
     s.uniforms.uWarmth = shared.warmth
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform float uWarmth;")
       .replace("#include <map_fragment>", `#include <map_fragment>\n${ownLight ? " vec3 cardArt = diffuseColor.rgb;\n" : ""}${PALETTE_GRADE}`)
   })
+  if (skin) skinKey(m, skin.is, skin.part)
+  return m
 }
 
 export class Models {
@@ -268,6 +272,23 @@ export class Models {
     return !!m?.body?.low && !m.seat && !m.cast.walking
   }
   private gazes = new Map<string, GazeTarget>()
+  // Soft shade on bare skin (skin-scatter.ts), a trial: off unless the stage's flag asks for it.
+  private skin = createSkinSwitch()
+  setSkinScatter(on: boolean, mask = false) {
+    if (on || mask) this.markSkin()
+    setSkin(this.skin, this.skinned(), on, mask)
+  }
+  private skinned() {
+    return [...this.items.values()].flatMap((m) => m.materials.filter((mat) => mat.userData.skinPart))
+  }
+  private markSkin() {
+    for (const m of this.items.values()) for (const o of m.meshes) if ((o.material as Mat).userData.skinPart) markSkinRegions(o)
+  }
+  // Once the capsule shadows are on the figures' materials.
+  openSkinShadows() {
+    if (this.skin.on) this.markSkin()
+    for (const m of this.skinned()) openSkinShadowsOf(m, this.skin)
+  }
   constructor(
     private cast: CastMember[],
     private shared: SharedUniforms,
@@ -531,6 +552,7 @@ export class Models {
     const rim = spec.rim ? new THREE.Color(spec.rim.color).multiplyScalar(spec.rim.strength) : undefined
     const skins = distant ? bindDistanceSkin(root, distant) : null
     if (distant && !skins) this.disposeScene(distant)
+    const trial = SKIN_TRIAL.has(spec.model.split("/").at(-2) ?? "")
     const materials = new Map<string, Mat>()
     const disposed = new Set<THREE.Material>()
     let triangles = 0
@@ -545,7 +567,8 @@ export class Models {
       const hair = meshHasHairAttributes(o)
       const key = `${src.uuid}|${hair ? 1 : 0}`
       if (!materials.has(key)) {
-        const made = figureMaterial(src, this.shared, conditions, !!spec.ownLight, !rigged && !hands, rim, hair)
+        const part = trial ? skinPart(src.name) : null
+        const made = figureMaterial(src, this.shared, conditions, !!spec.ownLight, !rigged && !hands, rim, hair, part ? { part, is: this.skin } : undefined)
         // A generated figure is real metal and leather, which shows by what it reflects. The stage's sky is kept dim
         // for its cards, so it reflects a lit room of its own, and its metal is kept a little short of a mirror.
         if (room && spec.env) {

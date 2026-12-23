@@ -184,11 +184,11 @@ export class Face {
     if (!basis || Array.isArray(mesh.material)) return
     const mat = mesh.material
     const old = mat.onBeforeCompile.bind(mat)
-    const key = mat.customProgramCacheKey()
+    const key = mat.customProgramCacheKey.bind(mat)
     const eye = mat.name === "eye"
     const painted = !this.lids.length
     const morphed = mesh === this.card
-    mat.customProgramCacheKey = () => key + "/face/" + eye + "/" + painted + "/" + morphed
+    mat.customProgramCacheKey = () => key() + "/face/" + eye + "/" + painted + "/" + morphed
     mat.onBeforeCompile = (s, renderer) => {
       old(s, renderer)
       const [cx, y, sep, w, h] = this.fit.eyes
