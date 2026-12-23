@@ -28,18 +28,57 @@ fn home() -> String {
         .or_else(|_| std::env::var("USERPROFILE"))
         .unwrap_or_default()
 }
-fn node() -> Result<PathBuf, String> {
+const MIN_NODE_MAJOR: u32 = 24;
+static RESOLVED_NODE: OnceLock<std::sync::Mutex<Option<PathBuf>>> = OnceLock::new();
+
+fn parse_node_major(version: &str) -> Option<u32> {
+    let trimmed = version.trim();
+    let rest = trimmed.strip_prefix('v').unwrap_or(trimmed);
+    let major = rest.split('.').next()?;
+    major.parse::<u32>().ok()
+}
+
+fn node_major_version(path: &std::path::Path) -> Option<u32> {
+    let mut cmd = std::process::Command::new(path);
+    cmd.arg("-v")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    let output = cmd.output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    parse_node_major(&text)
+}
+
+fn node_candidates() -> Vec<PathBuf> {
     let home = home();
     let exe = if cfg!(windows) { "node.exe" } else { "node" };
-    let mut candidates: Vec<PathBuf> = [
-        ".local/share/fnm/aliases/default/bin",
-        ".volta/bin",
-        ".local/bin",
-    ]
-    .iter()
-    .map(|p| PathBuf::from(&home).join(p).join(exe))
-    .collect();
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    for env_key in ["NVM_BIN", "NVM_SYMLINK"] {
+        if let Some(dir) = std::env::var_os(env_key) {
+            candidates.push(PathBuf::from(dir).join(exe));
+        }
+    }
+    candidates.extend(
+        [
+            ".local/share/fnm/aliases/default/bin",
+            ".volta/bin",
+            ".local/share/mise/shims",
+            ".asdf/shims",
+            ".local/bin",
+        ]
+        .iter()
+        .map(|p| PathBuf::from(&home).join(p).join(exe)),
+    );
     if cfg!(windows) {
+        candidates.push(PathBuf::from(&home).join("scoop").join("shims").join(exe));
         if let Some(dir) = std::env::var_os("ProgramFiles") {
             candidates.push(PathBuf::from(dir).join("nodejs").join(exe));
         }
@@ -57,10 +96,48 @@ fn node() -> Result<PathBuf, String> {
                 .map(|p| p.join(exe)),
         );
     }
-    candidates
-        .into_iter()
-        .find(|p| p.is_file())
-        .ok_or("Install Node.js 24 or newer to run the local GM.".into())
+    let mut unique = Vec::with_capacity(candidates.len());
+    for candidate in candidates {
+        if !unique.contains(&candidate) {
+            unique.push(candidate);
+        }
+    }
+    unique
+}
+
+fn node() -> Result<PathBuf, String> {
+    let cell = RESOLVED_NODE.get_or_init(|| std::sync::Mutex::new(None));
+    if let Ok(guard) = cell.lock() {
+        if let Some(ref cached) = *guard {
+            if cached.is_file() {
+                return Ok(cached.clone());
+            }
+        }
+    }
+    let mut newest_old: Option<u32> = None;
+    for candidate in node_candidates() {
+        if !candidate.is_file() {
+            continue;
+        }
+        if let Some(major) = node_major_version(&candidate) {
+            if major >= MIN_NODE_MAJOR {
+                if let Ok(mut guard) = cell.lock() {
+                    *guard = Some(candidate.clone());
+                }
+                return Ok(candidate);
+            }
+            newest_old = Some(newest_old.map_or(major, |prev| prev.max(major)));
+        }
+    }
+    if let Some(old) = newest_old {
+        Err(format!(
+            "Found Node.js {old}, but Node.js {MIN_NODE_MAJOR} or newer is required to run the local GM."
+        ))
+    } else {
+        Err(format!(
+            "Install Node.js {MIN_NODE_MAJOR} or newer to run the local GM."
+        ))
+    }
 }
 const PROD_SITE_URL: &str = "https://d20adventures.com";
 const DEFAULT_LOCAL_SITE_URL: &str = "http://localhost:3000";
@@ -838,11 +915,48 @@ async fn ask_piped(
     }
     Err(format!("{script} stopped."))
 }
+fn first_error_line(stderr: &str) -> Option<String> {
+    let mut fallback: Option<String> = None;
+    for raw in stderr.lines() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with("at ") || line.starts_with("Node.js v") {
+            continue;
+        }
+        if fallback.is_none() {
+            fallback = Some(line.to_string());
+        }
+        if line.contains("Error:") || line.contains("ERR_") || line.contains("Cannot find") {
+            return Some(line.chars().take(160).collect());
+        }
+    }
+    fallback.map(|s| s.chars().take(160).collect())
+}
+
+fn format_runtime_exit_error(code: Option<i32>, stderr: &str) -> String {
+    let lower = stderr.to_ascii_lowercase();
+    if lower.contains("node:sqlite") || lower.contains("err_unknown_builtin_module") {
+        return "The local GM stopped. Node.js 24 or newer is required. Reopen the saved adventure and retry.".into();
+    }
+    let exit_label = code
+        .map(|c| format!("exit {c}"))
+        .unwrap_or_else(|| "terminated".into());
+    if let Some(summary) = first_error_line(stderr) {
+        format!(
+            "The local GM stopped unexpectedly ({exit_label}: {summary}). Reopen the saved adventure and retry."
+        )
+    } else {
+        format!(
+            "The local GM stopped unexpectedly ({exit_label}). If using a local AI model, it may have timed out or run out of memory. Reopen the saved adventure and retry."
+        )
+    }
+}
+
 async fn run_runtime(app: &tauri::AppHandle, command: &Value) -> Result<Value, String> {
     let data = data_dir(app)?;
     std::fs::create_dir_all(&data).map_err(|e| e.to_string())?;
     let mut child = runtime_command(app, "runtime.cjs", &data)?
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("Could not start the local GM: {e}"))?;
     let mut stdin = child.stdin.take().ok_or("Missing game input pipe")?;
@@ -853,7 +967,15 @@ async fn run_runtime(app: &tauri::AppHandle, command: &Value) -> Result<Value, S
     drop(stdin);
     let output = child.wait_with_output().await.map_err(|e| e.to_string())?;
     if !output.status.success() {
-        return Err("The local GM stopped. Node.js 24 or newer is required. Reopen the saved adventure and retry.".into());
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let code = output.status.code();
+        let _ = append_crash_log(
+            &data,
+            "runtime.exit",
+            &format!("runtime.cjs exited with {:?}", code),
+            Some(stderr.trim()),
+        );
+        return Err(format_runtime_exit_error(code, &stderr));
     }
     serde_json::from_slice(&output.stdout)
         .map_err(|_| "The local GM returned an unreadable response.".into())
@@ -1007,9 +1129,34 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::{
-        append_crash_log, is_local_site, parse_site_url, resolve_open_site_url, site_slug,
-        token_file_name, CRASH_LOG_MAX_BYTES,
+        append_crash_log, format_runtime_exit_error, is_local_site, parse_node_major,
+        parse_site_url, resolve_open_site_url, site_slug, token_file_name, CRASH_LOG_MAX_BYTES,
     };
+
+    #[test]
+    fn parse_node_major_handles_standard_and_prerelease_versions() {
+        assert_eq!(parse_node_major("v24.0.0\n"), Some(24));
+        assert_eq!(parse_node_major("v26.15.1\r\n"), Some(26));
+        assert_eq!(parse_node_major("v22.14.0-nightly.1"), Some(22));
+        assert_eq!(parse_node_major("24.3.0"), Some(24));
+        assert_eq!(parse_node_major(""), None);
+        assert_eq!(parse_node_major("not-a-version"), None);
+    }
+
+    #[test]
+    fn format_runtime_exit_error_distinguishes_node_version_from_other_failures() {
+        let sqlite_err = "node:internal/modules/cjs/loader:1228\nError: No such built-in module: node:sqlite\n    at foo";
+        assert!(format_runtime_exit_error(Some(1), sqlite_err).contains("Node.js 24 or newer"));
+
+        let crash_err = "file:///app/runtime.cjs:12\nRangeError: Maximum call stack size exceeded\n    at loop";
+        let formatted = format_runtime_exit_error(Some(1), crash_err);
+        assert!(!formatted.contains("Node.js 24"));
+        assert!(formatted.contains("exit 1: RangeError: Maximum call stack size exceeded"));
+
+        let silent = format_runtime_exit_error(Some(1), "");
+        assert!(!silent.contains("Node.js 24"));
+        assert!(silent.contains("timed out or run out of memory"));
+    }
 
     #[test]
     fn append_crash_log_writes_and_rotates_past_cap() {

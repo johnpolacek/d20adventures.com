@@ -480,3 +480,22 @@ test("readOpenAiConfig supports OPENROUTER_API_KEY fallback and OpenRouter descr
   assert.equal(desc.options[0].value, "moonshotai/kimi-k3")
   assert.equal(desc.options.length, 5)
 })
+
+test("OpenAiCompatibleSession fails fast on request TimeoutError without retrying into the runtime deadline", async () => {
+  let calls = 0
+  const slowFetch = async () => {
+    calls++
+    throw new DOMException("The operation was aborted due to timeout", "TimeoutError")
+  }
+  const session = new OpenAiCompatibleSession("ollama", process.cwd(), "Be the GM.", "qwen3:14b", undefined, {
+    endpoint: { provider: "ollama", baseUrl: "http://127.0.0.1:11434/v1", isLmStudio: false },
+    fetch: slowFetch,
+    timeoutMs: 50,
+  })
+  await assert.rejects(
+    () => session.ask("Hello"),
+    (err) => err instanceof Error && err.fatal === true && err.code === "offline" && /Ollama at .* timed out/i.test(err.message)
+  )
+  assert.equal(calls, 1)
+  session.close()
+})

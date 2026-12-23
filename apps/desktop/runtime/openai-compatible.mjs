@@ -1201,6 +1201,10 @@ export class OpenAiCompatibleSession {
         if (["ECONNREFUSED", "ENOTFOUND", "EHOSTUNREACH", "ENETUNREACH"].includes(String(causeCode))) {
           throw formatOfflineError(this.provider, validBaseUrl, error)
         }
+        // A full request timeout (120 s by default) should fail fast instead of retrying 3x into the runtime's 480 s deadline.
+        if (error.name === "TimeoutError" || error.name === "AbortError") {
+          throw formatOfflineError(this.provider, validBaseUrl, error)
+        }
         lastError = error
         if (transientRetries >= 3) {
           if (error.name === "TypeError" || error.name === "TimeoutError" || error.name === "AbortError") {
