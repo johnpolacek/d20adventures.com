@@ -2,7 +2,7 @@
 
 Speaker for the Halloways in the Clan Conflict of Welcome to Kordavos. She is framed close and she talks. The first named character made by [the guide for extras](../../../pipeline/extras/README.md), so that John could try it before paying for a model. Claude Opus 5.6 wrote every step, 2026-12-23. She cost no money.
 
-Her front was painted from her own card, `public/stage/fixtures/welcome-to-kordavos/photoreal/larya-front.webp`, so no candidates were painted. **John has not approved her yet.**
+Her front was painted from her own card, `public/stage/fixtures/welcome-to-kordavos/photoreal/larya-front.webp`, so no candidates were painted. John approved her on 2026-12-23.
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |

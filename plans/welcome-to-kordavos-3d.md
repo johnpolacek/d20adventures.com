@@ -55,7 +55,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [x] Played look for `kordavos-harvest-square-conflict` ([Opus 5.6](../asset-library/scorecards/gates-fair-opus-5.6.md))
 - [ ] Figure: Barok Redbeard `barok-redbeard`
-- [ ] Figure: Larya Halloway `larya-halloway`
+- [x] Figure: Larya Halloway `larya-halloway` ([made for nothing](../asset-library/characters/larya-halloway/build/README.md))
 - [ ] Figure: Barok's man `barok-bruiser`
 - [ ] Figure: Barok's woman `barok-sellsword`
 - [ ] Figure: Larya's retainer `larya-retainer`

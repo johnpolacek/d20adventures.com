@@ -11,7 +11,7 @@
   "thumb": "thumb.webp",
   "source": {
     "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
-    "triangles": 57184,
+    "triangles": 57288,
     "cost": 0,
     "made": "2026-12-23",
     "built": "2026-12-23"
@@ -58,20 +58,20 @@
   "lods": [
     {
       "file": "lod0.glb",
-      "triangles": 57184,
-      "megabytes": 2.16,
+      "triangles": 57288,
+      "megabytes": 2.25,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
       "triangles": 21500,
-      "megabytes": 0.95,
+      "megabytes": 0.98,
       "texture": 2048
     },
     {
       "file": "lod2.glb",
       "triangles": 6339,
-      "megabytes": 0.45,
+      "megabytes": 0.46,
       "texture": 512
     }
   ]
