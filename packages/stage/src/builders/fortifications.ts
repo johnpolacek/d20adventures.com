@@ -178,6 +178,7 @@ export const drumTower = defineBuilder(
 function slidingDoors(b: Sink, M: Record<string, THREE.Material>, rand: Rand, R: number, gap: number) {
   const Z = -8
   const oak = M.timber ?? M.door
+  const nail = "nail" in M ? M.nail : M.iron
   const wide = 16 * 0.84
   const disc = G("gate-disc", () => new THREE.CylinderGeometry(1, 1, 1, 20))
   const link = G("gate-link", () => new THREE.TorusGeometry(0.2, 0.055, 5, 10))
@@ -202,6 +203,8 @@ function slidingDoors(b: Sink, M: Record<string, THREE.Material>, rand: Rand, R:
     const cx = s * (gap / 2 + wide / 2)
     const f = new Frame(b, M4(cx, 0, Z))
     for (let i = 0; i < 16; i++) f.box(M.door, -wide / 2 + i * 0.84 + 0.42, 12.15, 0, 0.82, 24, 0.55)
+    // A board behind the joints, or the sky would show between the planks.
+    f.box(M.door, 0, 12.15, 0, wide, 23.9, 0.3)
     // The road face: iron straps and studs. The free edge is shod in iron.
     for (const y of [2, 7.5, 13, 18.5, 23]) f.box(M.iron, 0, y, 0.32, wide, 0.38, 0.12)
     for (let i = 0; i < 50; i++) f.sphere(M.iron, rand(-6.4, 6.4), rand.pick([2, 7.5, 13, 18.5, 23]), 0.4, 0.09)
@@ -212,6 +215,17 @@ function slidingDoors(b: Sink, M: Record<string, THREE.Material>, rand: Rand, R:
     for (let i = 0; i + 1 < ledges.length; i++) {
       const rise = ledges[i + 1] - ledges[i] - 0.7
       f.box(oak, 0, (ledges[i] + ledges[i + 1]) / 2, -0.4, Math.hypot(wide - 1, rise), 0.5, 0.24, 0, 0, s * (i % 2 ? -1 : 1) * Math.atan2(rise, wide - 1))
+    }
+    // Iron straps over the ledges and braces, nailed through the planks.
+    for (const y of ledges) {
+      f.box(M.iron, 0, y, -0.59, wide - 0.2, 0.6, 0.06)
+      for (let i = 0; i < 16; i++) f.sphere(nail, -wide / 2 + i * 0.84 + 0.42, y, -0.62, 0.13)
+    }
+    for (let i = 0; i + 1 < ledges.length; i++) {
+      const rise = ledges[i + 1] - ledges[i] - 0.7, long = Math.hypot(wide - 1, rise), mid = (ledges[i] + ledges[i + 1]) / 2
+      const turn = s * (i % 2 ? -1 : 1) * Math.atan2(rise, wide - 1)
+      f.box(M.iron, 0, mid, -0.54, long, 0.42, 0.06, 0, 0, turn)
+      for (let k = -7; k <= 7; k++) f.sphere(nail, Math.cos(turn) * k * (long / 15.5), mid + Math.sin(turn) * k * (long / 15.5), -0.57, 0.12)
     }
     // Four carriages: a wheel on the beam, its axle out of the leaf, and a strap down the planks.
     for (const x of [-5.3, -1.8, 1.8, 5.3]) {

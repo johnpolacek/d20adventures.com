@@ -22,6 +22,9 @@
   "gate-guard-west": "guard",
   "gate-guard-cart-a": "guard",
   "gate-guard-cart-b": "guard",
+  "clan-watch-a": "guard",
+  "clan-watch-b": "guard",
+  "clan-watch-c": "guard",
   "npcs-1749163978757": "reinhard-jerkin",
   "npcs-1749181492795": "silas"
 }

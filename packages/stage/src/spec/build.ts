@@ -90,7 +90,11 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
       if (!m) throw new SetBuildError(`${path} (${o.type})`, `material "${name}" is not defined`)
       return m
     }
-    const M = new Proxy({} as Record<string, THREE.Material>, { get: (_, role: string) => mat(overrides[role] ?? def.roles[role] ?? role) })
+    const M = new Proxy({} as Record<string, THREE.Material>, {
+      get: (_, role: string) => mat(overrides[role] ?? def.roles[role] ?? role),
+      // `"nail" in M` asks for a material only some looks give, where reading it would throw.
+      has: (_, role) => !!library.get(overrides[role as string] ?? def.roles[role as string] ?? (role as string)),
+    })
     const worldYaw = yawOf(frame)
     // Isolate only moving hulls. Keep the same world coordinates for the
     // sight grid and floor queries as the unpartitioned bake.

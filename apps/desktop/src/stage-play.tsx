@@ -131,7 +131,7 @@ import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
 import { TacticsLayer } from "./tactics-layer"
 import { awake, undergroundChanges, wardens } from "./catacombs"
-import { absentGuards, cellarStaff, mansionChanges, staffPresent } from "./mansion"
+import { absentGuards, cellarStaff, clanWatch, mansionChanges, staffPresent, watchComes } from "./mansion"
 import { loadPlay, loadPronunciations } from "./stage-data"
 
 // The built looks the game plays its sets in, loaded with the stage.
@@ -596,6 +596,8 @@ export function StagePlay(props: {
   // Only a changed search result rebuilds the room. Stepping back into an
   // older round reads that round's snapshot even in a hosted game.
   const searching = previous && shown && (newTurn || (reading && paragraph < story(shown).length - 1)) && !closingNow
+  const quarrel = mansion && sceneId === "clan-conflict"
+  const watchHere = quarrel && watchComes(closingNow, turn?.encounterId, save?.adventure.worldState?.flags?.["clanConflict.outcome"])
   const hall = mansion && sceneId === "big-empty"
   const alreadyAwake = hall && save?.turns.some(t => t.order < (shown?.order ?? -1) && awake(t))
   const rising = hall && !alreadyAwake && awake(shown)
@@ -1190,7 +1192,7 @@ export function StagePlay(props: {
   const cues = useMemo(() => {
     const entrances = stage?.staging?.entrances ?? []
     const authored = entrances.flatMap((e) =>
-      e.when && e.from !== undefined && !cellar && !hall ? [{ ...e, from: e.from, speed: entrancePace(e.pace) ?? 0.9, sneak: e.pace === "sneak", here: false, ...when(sceneId === "final-confrontation" ? introText : text, e.when) }] : []
+      e.when && e.from !== undefined && !cellar && !hall && !quarrel ? [{ ...e, from: e.from, speed: entrancePace(e.pace) ?? 0.9, sneak: e.pace === "sneak", here: false, ...when(sceneId === "final-confrontation" ? introText : text, e.when) }] : []
     )
     if (rising) {
       const beats = wardens.map(staffBeat).filter(i => i >= 0)
@@ -1204,6 +1206,12 @@ export function StagePlay(props: {
       if (!cellarStaff.includes(e.cast) || !e.from) continue
       const at = staffArriving ? staffBeat(e.cast) : -1
       authored.push({ ...e, from: e.from, speed: PACE.walk, sneak: false, here: false, at, s: 0 })
+    }
+    // The watch comes at the closing paragraph that names it, or the first.
+    if (watchHere) for (const e of entrances) {
+      if (!clanWatch.includes(e.cast) || !e.from) continue
+      const named = e.when ? when(text.slice(0, closing), e.when) : { at: -1, s: 0 }
+      authored.push({ ...e, from: e.from, speed: entrancePace(e.pace) ?? PACE.walk, sneak: false, here: false, at: Math.max(0, named.at), s: named.s })
     }
     const told = paragraphs.flatMap((p, at) =>
       p.beats.flatMap((b) => {
@@ -1220,7 +1228,7 @@ export function StagePlay(props: {
       })
     )
     return [...authored.filter((e) => !told.some((t) => t.cast === e.cast)), ...told]
-  }, [stage, text, paragraphs, castOf, turn?.characters, cellar, staffHere, staffBeat, staffArriving, hall, rising, sceneId, introText])
+  }, [stage, text, paragraphs, castOf, turn?.characters, cellar, staffHere, staffBeat, staffArriving, hall, rising, quarrel, watchHere, closing, sceneId, introText])
   const arriving = cues.find((e) => reached(e.at, e.s))
   // Who the game has taken out of this encounter, by cast id: the dead and those who fled. A round is built without
   // them, so each character's last appearance in the encounter says how they left.
@@ -1261,8 +1269,9 @@ export function StagePlay(props: {
     if (hall && !risen) for (const id of wardens) out.set(id, "absent")
     if (mansion && sceneId === "mystery-cargo") for (const id of absentGuards(rounds)) out.set(id, "absent")
     if (cellar && !staffHere) for (const id of cellarStaff) out.set(id, "absent")
+    if (quarrel && !watchHere) for (const id of clanWatch) out.set(id, "absent")
     return out
-  }, [stage, save, turn, shown, speechScene, mansion, sceneId, cellar, staffHere, hall, risen])
+  }, [stage, save, turn, shown, speechScene, mansion, sceneId, cellar, staffHere, quarrel, watchHere, hall, risen])
   // Someone who goes while the turn is being told leaves at the paragraph that came with the news: the first new one
   // that names them. Anyone already gone when the turn was opened is simply not there.
   const [leftAt, setLeftAt] = useState<Record<string, number>>({})

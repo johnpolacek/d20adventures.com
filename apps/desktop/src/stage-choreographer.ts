@@ -1259,7 +1259,8 @@ export class StageChoreographer {
       isCut: boolean,
       isPreview: boolean,
       follow: string[] = take?.follow ?? [],
-      minDuration = 0
+      minDuration = 0,
+      planted = take?.planted
     ) => {
       if (isPreview) {
         this.stage.shot(take ? which : alive(which, current.paragraph), { instant: true })
@@ -1283,7 +1284,7 @@ export class StageChoreographer {
         impact: take?.impact,
         light: take?.light,
         take: take?.label,
-        planted: take?.planted,
+        planted,
       })
       this.cameraPhase = { phase: "paragraph", turnId: current.turnId, paragraph: current.paragraph, sig }
     }
@@ -1295,7 +1296,12 @@ export class StageChoreographer {
           ? { ...rawTake, cut: false, duration: Math.max(rawTake.duration, minDuration), ease: rawTake.ease === "snap" ? ("glide" as const) : rawTake.ease }
           : rawTake
       if (current.departing?.shot) return runShot(current, current.departing.shot, take, isCut, isPreview, undefined, minDuration)
-      if (current.arriving?.shot && !(take && current.arriving.speed <= PROWL)) return runShot(current, current.arriving.shot, take, isCut, isPreview, undefined, minDuration)
+      const enters = current.arriving
+      if (enters?.shot && !(take && enters.speed <= PROWL)) {
+        // Several coming on together would each pull the camera along, so it holds its ground for them.
+        const together = current.cues.filter((e) => e.shot === enters.shot && e.at === enters.at && e.s === enters.s).length > 1
+        return runShot(current, enters.shot, take, isCut, isPreview, undefined, minDuration, together || take?.planted)
+      }
       if (take) return runShot(current, take.shot, take, isCut, isPreview, undefined, minDuration)
       if (current.lead) {
         const shot = { distance: 5, angle: 18, height: 1.7, lookHeight: 1.1, fov: 45 }

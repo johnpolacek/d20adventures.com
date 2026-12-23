@@ -16,9 +16,22 @@
 - Marks, cameras, shots, crowd and every solid outside the wall match the builds before. `asset-library/harvest-fair.test.ts` checks this.
 - The 16 old paintings of the Gates show ropes, an open gate and houses outside. They were used for stone colour and light only.
 
-## Not scored
+## Scores
 
-No blind judging was run on these two. They have no current paintings to be judged against. Compare them by eye in the library.
+The Gates have no current painting and are not scored. The clan conflict was scored on 2026-12-23 against three paintings made from its own frames by Codex (`public/stage-lab/clan-target-*.png`, not in git). Fresh judges each time. Round 1 was looked at but not judged.
+
+| Shot | Round 2 | Round 3 | Blind, round 3 against 2 | Still failing |
+|---|---|---|---|---|
+| Standoff | 4.4 | 5.4 | Better | Gate doors |
+| Party | 5.2 | 5.2 | Same | Setts, house fronts |
+| Crowd | 5.7 | 6.5 | Better | Gate doors |
+
+Round 2 beat the first build in standoff and crowd, and tied in party. Nothing else was found harmed in either round, at the Gates and the festival too. The bar is 8, so the row stays open.
+
+- Round 2: dark joints and a tone to each block of castle stone, a board behind the door's planks so no sky shows through, and more light in the clan conflict's shade.
+- Round 3: planks drawn at their real width, iron straps with nails over the ledges and braces, and brick through the blank end walls in place of long streaks.
+- The painter turned the plaster end wall on the right of the standoff into castle stone. It stays plaster and does not count as a gap.
+- Judges mark down the soft background. John chose it (see below), so it stays.
 
 ## Cost
 
@@ -44,7 +57,10 @@ The first pass ran at half this speed. Its ground and stone read the photographs
 
 ## Remaining flaws
 
+- The iron on the doors is flat from close by, and its nails are large and pale.
+- A round patch shows in the setts by the halfling's feet in the party's shot. Its cause is not known.
+- The house shutters are nearly as dark as their timber. The torches throw no light on the wall.
 - Oak crowns are thin, and the far woods fade to a pale grey-green.
 - Pedlars' cloth reads as planks from the ramparts.
 - Masonry looks busy from a distance, with strong light and dark blocks.
-- The gate wall in shade, seen from the square, is still browner than the sunlit side.
+- The gate wall in shade, seen from the square, is still browner than the sunlit side, and no sun falls on it or the doors.

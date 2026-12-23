@@ -17,7 +17,10 @@
     { "id": "npcs-1749870310278", "name": "Dmitri Volkov", "x": -12.6, "z": 2.6 },
     { "id": "npcs-1749870598631", "name": "Borina Runetongue", "x": -12.43, "z": -6.71 },
     { "id": "npcs-1749870658664", "name": "Elaraen Whisperwind", "x": -3, "z": -13.4 },
-    { "id": "npcs-1749870721240", "name": "Sister Mira", "x": 7.6, "z": -13.4 }
+    { "id": "npcs-1749870721240", "name": "Sister Mira", "x": 7.6, "z": -13.4 },
+    { "id": "clan-watch-a", "name": "City Watch Guard", "x": 1.15, "z": 19.9 },
+    { "id": "clan-watch-b", "name": "City Watch Guard", "x": 0.2, "z": 20.9 },
+    { "id": "clan-watch-c", "name": "City Watch Guard", "x": 1.95, "z": 20.9 }
   ],
   "party": [
     { "id": "branka-stoneveil", "x": -0.6, "z": 12.6 },

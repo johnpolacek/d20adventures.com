@@ -38,9 +38,11 @@ export const FAIR_MATERIALS: Record<string, MaterialSpec> = {
   plaster: { type: "masonry", a: "#a98f70", b: "#b89d7c", c: "#94816c", block: [5.5, 4.4], joint: 0.14, mortar: "#4a3a2d", relief: 0.03, grime: 0.3 },
   plasterB: { type: "masonry", a: "#a0845f", b: "#ab8d68", c: "#8c7a64", block: [4.6, 3.8], joint: 0.14, mortar: "#4a3a2d", relief: 0.03, grime: 0.3 },
   // The South Gate's rolling doors, their beam, chains and windlasses: the gate's own parts, in this build's oak and iron.
-  door: image("oak", { size: [3.1, 3.1], relief: 1.4, roughness: 0.86, tint: "#664a3a" }),
+  door: image("oak", { size: [3.1, 3.1], relief: 1.4, roughness: 0.86, tint: "#8a6a4c" }),
   timber: image("oak", { size: [2.4, 2.4], relief: 1.2, roughness: 0.86, tint: "#44342a" }),
-  iron: { type: "metal", color: "#1d1c1c", roughness: 0.52, metalness: 0.55 },
+  iron: { type: "metal", color: "#2f2d2b", roughness: 0.5, metalness: 0.4 },
+  // Nail heads rubbed bright, or they would be lost on the straps.
+  nail: { type: "metal", color: "#8a8279", roughness: 0.45, metalness: 0.3 },
   // The gate's walls and towers, and what stands outside it: the same on both sides of the doors.
   stone: image("castle", { size: [1, 1], relief: 1.3, roughness: 0.92 }),
   stoneRed: image("brick", { size: [1, 1], relief: 1.2, roughness: 0.92 }),
@@ -62,7 +64,7 @@ export const FAIR_MATERIALS: Record<string, MaterialSpec> = {
     .map(([name, color]) => [name, { type: "cloth", color, ...(name === "wagonCanvas" ? { canvas: false, amp: 0.03 } : { canvas: true, tatters: [4, 0.1], amp: name === "clothDrab" ? 0.12 : 0.2 }) }])) as Record<string, MaterialSpec>,
   roofFar: { type: "masonry", a: "#6e5239", b: "#7d5f41", c: "#5f5640", block: [0.6, 0.4], relief: 0.02, grime: 0.4 },
   fairPlaster: image("limewash", { roughness: 0.93 }),
-  fairTimber: image("oak", { relief: 1.6, roughness: 0.84, tint: "#342d28" }),
+  fairTimber: image("oak", { relief: 1.6, roughness: 0.84, tint: "#4a3d33" }),
   fairTimberWarm: image("oak", { relief: 1.2, roughness: 0.8, tint: "#7a5f49" }),
   fairLog: image("oak", { relief: 1, roughness: 0.78 }),
   fairBoards: image("oak", { relief: 1.2, roughness: 0.8 }),
@@ -155,6 +157,8 @@ export function fairLooks(was: Record<string, Look>): Record<string, Look> {
   // The clan conflict, later the same afternoon in the same square: its own crowd, cast and cameras.
   const conflict: Look = {
     ...square,
+    // The quarrel is watched toward the gate, which stands in shade by now, so the sky gives the shade more light.
+    atmosphere: { ...square.atmosphere, hemisphere: { sky: "#c8c6c4", ground: "#7a573c", intensity: 1.9 } },
     figures: was[CONFLICT].figures,
     crowdFigures: was[CONFLICT].crowdFigures,
     empty: was[CONFLICT].empty,

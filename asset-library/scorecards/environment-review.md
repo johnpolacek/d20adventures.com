@@ -69,7 +69,7 @@ Opus 5.6 rebuilt the Gates, the square and the clan conflict as one place on 21 
 | [The Ambush](#the-ambush-17-december-2026), Codex 6 | Unscored | Soften the reflection on the near parapet. Check both archers when their figures are ready. |
 | [Shadowing Silverhand](#silverhands-trail-16-december-2026), Codex 6 | Unscored | Break up the gutter reflection at the crossing. Check the scout and guards again when they have figures. |
 | [The Hideout](#silverhands-trail-16-december-2026), Codex 6 | Unscored | Compare the lantern spill and paving against matched paintings. Vary the size and shape of the stones near the door. |
-| [Clan Conflict](gates-fair-opus-5.6.md), Opus 5.6 | Unscored | Paint a target with the gate at the square’s back, then score standoff, sides and heroes. |
+| [Clan Conflict](gates-fair-opus-5.6.md), Opus 5.6 | Standoff 5.4, party 5.2, crowd 6.5 | Give the door’s iron thickness and worn edges, lighten the shutters, mend the round patch in the setts and put sun on the walls. |
 | [Harvest Festival](harvest-fair-opus-5.6.md), Opus 5.6 | Jewels 6.1, party 6.3, square 6.6 | Match the gate wall in shade to its sunlit side. Give the house behind the jewel stall its dark studs and lattice windows. |
 | [Gates of Kordavos](gates-fair-opus-5.6.md), Opus 5.6 | Unscored | Calm the masonry at a distance, thicken the oak crowns and soften the pedlars’ cloth. |
 | [Morning at the Dragonbone](dragonbone-morning-look.md), round 2c | Hearth 5.0, room 5.5, table 6.0 | Give the embers the color and texture of banked coals. Check the firebox in daylight. |

@@ -179,7 +179,7 @@ float bare(vec2 m, vec2 o){ return textureLod(tWall, m / 5.3 + o, 3.0).g * .56 +
  c *= mix(vec3(1.0), vec3(1.0, .86, .68), smoothstep(.40, .60, cloud1.g) * .7);
  c *= .80 + .24 * cloud1.r + .20 * broad.g;
  // The top coat has come away in sheets with a hard, thick edge, and here and there the pale brick shows under it.
- float at = mix(.80, .66, step(.80, other)) - .10 * low * low;
+ float at = mix(mix(.80, .66, step(.80, other)) - .10 * low * low, .672, blank);
  vec2 lit = vec2(-.018, .032);
  float there = bare(m + lit, o);
  float coat = at - mix(.10, .19, worst);
@@ -189,14 +189,14 @@ float bare(vec2 m, vec2 o){ return textureLod(tWall, m / 5.3 + o, 3.0).g * .56 +
  c *= 1.0 - .46 * shed * (1.0 - shed1) + .16 * (1.0 - shed) * shed1;
  vec2 bm = m / 2.9 + o;
  vec3 brick = texture2D(tBrick, bm).rgb / vec3(.227, .125, .077);
- brick = mix(vec3(fluma(brick)), brick, .22) * mix(vec3(.33, .245, .170), vec3(.46, .350, .245), broad.g);
+ brick = mix(vec3(fluma(brick)), brick, .22) * mix(vec3(.37, .215, .140), vec3(.50, .330, .225), broad.g);
  // Rain runs from the beam above and from the sills. On a blank wall it has run for years, green-black from the eaves.
  float runs = smoothstep(.30, .95, wall.b * (.50 + .75 * smoothstep(.10, 1.0, panel.z))) * (.15 + .75 * worst * worst);
  vec3 wet = mix(vec3(.52, .40, .26), vec3(.30, .28, .19), step(.6, fract(worst * 7.0)));
  c = mix(c, c * wet, runs * (.35 + .8 * broad.b * f) * .75 * (1.0 - blank * .6));
- vec3 long1 = texture2D(tWall, vec2(m.x / 5.3 + cloud1.g * .05, m.y / 21.0) + o).rgb;
+ vec3 long1 = texture2D(tWall, vec2(m.x / 5.3 + cloud1.g * .05, m.y / 11.0) + o).rgb;
  float wash = blank * smoothstep(.12, .70, long1.b * (.35 + .9 * smoothstep(.28, .62, texture2D(tCloth, vec2(m.x / 9.0, .3) + o).g))) * smoothstep(.02, .85, panel.z + (cloud1.g - .5) * .5);
- c = mix(c, c * mix(vec3(.25, .20, .13), vec3(.15, .165, .065), smoothstep(.42, .56, cloud1.g)), clamp(wash * (.75 + .6 * hair.g), 0.0, .95));
+ c = mix(c, c * mix(vec3(.25, .20, .13), vec3(.15, .165, .065), smoothstep(.42, .56, cloud1.g)), clamp(wash * (.25 + .3 * hair.g), 0.0, .26));
  float grime = (1.0 - smoothstep(0.0, .11, edge)) * .45 + smoothstep(.86, 1.0, panel.z) * .55 + smoothstep(.90, 1.0, low) * .5;
  c = mix(c, c * vec3(.40, .32, .24), clamp(grime * (.25 + 1.2 * broad.g), 0.0, .8) * (1.0 - .5 * blank));
  float crack = hair.r * step(.55, fract(worst * 3.3)) * (1.0 - gone);
@@ -388,8 +388,9 @@ const WEAVE = /* glsl */ `vec2 w = vMapUv * .6 * vec2(26.0, 34.0); float r = flo
 const RUG = /* glsl */ `vec2 w = vMapUv * .6; vec2 g = w * vec2(9.0, 12.0); vec2 q = abs(fract(g) - .5); float dia = abs(q.x + q.y - .32); float line = smoothstep(.075, .03, dia) + smoothstep(.13, .08, q.x + q.y); float band = smoothstep(.06, .03, abs(fract(w.y * 3.0) - .5)); c = mix(c, vec3(.44, .31, .19), clamp(line, 0.0, 1.0) * .8); c = mix(c, vec3(.05, .06, .13), band * .85); c *= .74 + .4 * abs(sin(w.x * 260.0));`
 
 // The great doors' planks stand .84 m apart, from the edge of a 4 m gap (slidingDoors, builders/fortifications.ts).
-const GATE_BOARD = /* glsl */ `float lot = fract(sin(floor((abs(fairAt.x) - 2.0) / .84) * 12.9898 + sign(fairAt.x)) * 43758.5453);
- fairSlip = vec2(fract(lot * 7.13), fract(lot * 13.7)); vec3 dye = vec3(.62 + .62 * lot, .62 + .60 * lot, .62 + .56 * lot);`
+const GATE_BOARD = /* glsl */ `float slat = (abs(fairAt.x) - 2.0) / .84; float lot = fract(sin(floor(slat) * 12.9898 + sign(fairAt.x)) * 43758.5453), lot1 = fract(lot * 57.31);
+ fairSlip = vec2(fract(lot * 7.13), fract(lot * 13.7)); float edge1 = min(fract(slat), 1.0 - fract(slat)) * .84;
+ vec3 dye = vec3(1.08, 1.0, .92) * mix(.78, 1.42, lot1) * mix(.12, 1.0, smoothstep(.016, .05 + fwidth(fairAt.x), edge1)) * mix(.80, 1.0, smoothstep(.04, .16, edge1));`
 // Masonry in courses `tall` metres high, each cut from one of the four in the photograph and slid along by its own amount,
 // so a tower a hundred metres high never repeats. `dress` is how far the stones are cleaned of the photograph's lichen.
 const castle = (tone: string, tall: number, dress: number): Edit[] => [
@@ -418,12 +419,20 @@ const castle = (tone: string, tall: number, dress: number): Edit[] => [
  // Rain has run down from every ledge, wide and thin, and blackened the wall in tongues.
  vec3 run1 = texture2D(tWall, vec2(m.x / 11.0 + near1.g * .04, m.y / 47.0)).rgb, run2 = texture2D(tWall, vec2(m.x / 4.1, m.y / 29.0) + .4).rgb;
  float wet = smoothstep(.30, .85, run1.b * (.45 + 1.1 * smoothstep(.36, .60, broad.b))) * .62 + smoothstep(.45, .95, run2.b) * .26 * smoothstep(.40, .60, near1.r);
- c = mix(c, c * vec3(.34, .32, .28), clamp(wet * (.55 + .7 * near1.b), 0.0, .8));
+ c = mix(c, c * vec3(.46, .44, .39), clamp(wet * (.25 + .4 * near1.b), 0.0, .34));
  // Moss and splashed earth about the foot.
  float foot = 1.0 - smoothstep(1.0, 9.0, fairAt.y + (near1.g - .5) * 9.0);
  c = mix(c, c * vec3(.52, .58, .30), foot * .55);
  c *= 1.0 - .45 * (1.0 - smoothstep(0.0, 1.2, fairAt.y));
- c *= .62 + .50 * smoothstep(.05, .55, h);
+ c *= .46 + .68 * smoothstep(.05, .50, h);
+ // The photograph's mortar is as pale as its stone, so its joints are darkened where they lie, and each block takes a tone.
+ vec3 cut = pick < 1.0 ? vec3(.292, .435, .925) : pick < 2.0 ? vec3(.202, .505, .841) : pick < 3.0 ? vec3(.259, .578, .894) : vec3(.129, .517, .722);
+ float u1 = fract(at.x); vec3 past = step(cut, vec3(u1)); float nth = past.x + past.y + past.z;
+ vec2 block = nth > 2.5 ? vec2(0.0, floor(at.x) + 1.0) : vec2(nth, floor(at.x));
+ vec3 off = abs(fract(vec3(u1) - cut + .5) - .5); float side = min(off.x, min(off.y, off.z)) / span.x, lie = min(in1, 1.0 - in1) * ${tall.toFixed(2)};
+ float px1 = max(length(dFdx(m)), length(dFdy(m)));
+ float joint = 1.0 - smoothstep(.016, .05 + px1, min(side, lie) + (near1.b - .5) * .03);
+ c *= mix(mix(.74, 1.24, fhash(vec2(block.x + block.y * 4.0, row))), 1.0, smoothstep(.03, .12, px1)) * (1.0 - .62 * joint * (1.0 - smoothstep(.12, .6, px1)));
  diffuseColor.rgb = c * uTone;
 }
 `],
@@ -509,7 +518,7 @@ const FINISHES: Record<string, { edits: Edit[]; tone?: number }> = {
   field: { edits: field },
   fairPlaster: { edits: plaster, tone: 1 },
   fairTimber: { edits: wood([1.9, 0.75], 1.75, 0.5), tone: 1 },
-  door: { edits: wood([1, 1], 1.3, 0.35, GATE_BOARD), tone: 1 },
+  door: { edits: wood([0.5, 0.36], 1.25, 0.25, GATE_BOARD), tone: 1 },
   timber: { edits: wood([1, 1], 1.2, 0.3, "vec3 dye = vec3(1.0);"), tone: 1 },
   fairTimberWarm: { edits: wood([2.2, 0.8], 1.1), tone: 1 },
   fairLog: { edits: wood([2.2, 0.7], 1), tone: 0.86 },
