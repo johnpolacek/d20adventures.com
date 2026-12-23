@@ -11,7 +11,7 @@ STEPS=(normals solid bake rig pack); at=${STEPS[(Ie)$FROM]}; (( at )) || { print
 mkdir -p $PERSON_WORK; cd $REPO
 if (( at <= 1 )); then
   for v in front left back right; do [[ ! -e $PERSON_REFS/$v.png || -e $PERSON_WORK/$v-n.npy ]] || TILE=724 $PY $B/normals.py $PERSON_REFS/$v.png; done
-  for v in face head-left head-back; do [[ ! -e $PERSON_REFS/$v.png || -e $PERSON_WORK/$v-n.npy ]] || TILE=836 $PY $B/normals.py $PERSON_REFS/$v.png; done
+  for v in face head-left head-back head-right; do [[ ! -e $PERSON_REFS/$v.png || -e $PERSON_WORK/$v-n.npy ]] || TILE=836 $PY $B/normals.py $PERSON_REFS/$v.png; done
 fi
 if (( at <= 2 )); then
   $PY $B/solid.py

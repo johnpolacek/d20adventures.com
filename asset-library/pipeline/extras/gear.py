@@ -1,0 +1,94 @@
+"""A hard thing the person carries, such as a sheathed sword, a mace or an earring, made from one painted picture of it.
+
+Each entry of "gear" in person.json is one thing, fixed to one bone, so it never bends:
+  picture   refs/<picture>.png, the thing alone and upright, painted by paint.ts as gear-<name>
+  long      its length in millimetres, from the top of the picture's outline to the bottom
+  deep      how thick it is, front to back: [[share of the length from the top, millimetres], ...]
+  hold      the share of the length that sits at "at", its middle line
+  at        where that is on the person, in millimetres: her left, up, ahead
+  turn      degrees: tipped in its own flat, its top toward her right as she wears it ahead; then turned to face her left; then leant, its foot out
+  bone      what it is fixed to
+  mirror    true for a second one on the other side of the body
+"""
+
+import cv2
+import numpy as np
+from scipy.ndimage import distance_transform_edt
+from skimage.measure import marching_cubes
+
+from cut import outline
+from raster import pad
+
+
+def turned(deg):
+    tip, face, lean = np.radians(np.array(deg, float))
+    about = lambda a: np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
+    side = np.array([[np.cos(face), 0, np.sin(face)], [0, 1, 0], [-np.sin(face), 0, np.cos(face)]])
+    return about(lean) @ side @ about(tip)
+
+
+def shape(refs, g, fine=3.0):
+    """One thing in its own place: points, slopes, texture places, triangles, and its picture, slopes and sheen as images."""
+    img = cv2.imread(f"{refs}/{g['picture']}.png")
+    m = outline(img, 60)
+    ys, xs = np.flatnonzero(m.any(1)), np.flatnonzero(m.any(0))
+    y0, y1, x0, x1 = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
+    mm = g["long"] / (y1 - y0)
+    e = 12
+    y0, y1, x0, x1 = max(y0 - e, 0), min(y1 + e, img.shape[0]), max(x0 - e, 0), min(x1 + e, img.shape[1])
+    img, m = img[y0:y1, x0:x1], m[y0:y1, x0:x1]
+    h, w = m.shape
+    top = np.flatnonzero(m.any(1))[0]
+    long = (m.any(1)).sum()
+    # how far in from the outline each place is, against how far in its own middle is, makes a round section of any width
+    cell = max(fine / mm, 1.0)
+    H, W = int(h / cell), int(w / cell)
+    s = cv2.resize(m.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA) > 0.5
+    s = np.pad(s, 3)
+    d = distance_transform_edt(s) * cell * mm
+    out = distance_transform_edt(~s) * cell * mm
+    share = np.clip(((np.arange(H + 6) - 3 + 0.5) * cell - top) / long, 0, 1)
+    deep = np.array(g["deep"], float)
+    half = np.interp(share, deep[:, 0], deep[:, 1])[:, None] / 2
+    rise = half * np.sqrt(np.clip(1 - (1 - np.minimum(d / half, 1)) ** 2, 0, 1))
+    rise = cv2.GaussianBlur(rise.astype(np.float32), (0, 0), 0.7)
+    most = float(deep[:, 1].max() / 2)
+    zs = np.arange(-most - 3, most + 3.01, min(1.5, most / 4))
+    vol = np.where(s, -rise, out)[..., None] + np.abs(zs) * np.where(s, 1, 1)[..., None]
+    v, f, _, _ = marching_cubes(vol.astype(np.float32), 0.0)
+    row, col = (v[:, 0] - 3 + 0.5) * cell, (v[:, 1] - 3 + 0.5) * cell
+    z = np.interp(v[:, 2], np.arange(len(zs)), zs)
+    middle = np.flatnonzero(m[min(int(top + g.get("hold", 0) * long), h - 1)]).mean()
+    P = np.stack([(col - middle) * mm, (top + g.get("hold", 0) * long - row) * mm, z], 1)
+    # three light passes take the steps of the cells off the outline
+    a = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    n = np.bincount(a.ravel(), minlength=len(P)).astype(float)
+    for by in (0.5, -0.52, 0.5):
+        q = np.stack([np.bincount(a[:, 0], P[a[:, 1], k], len(P)) + np.bincount(a[:, 1], P[a[:, 0], k], len(P)) for k in range(3)], 1) / n[:, None]
+        P = P + (q - P) * by
+    t = np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]])
+    if (t * P[f].mean(1)).sum() < 0:
+        f, t = f[:, ::-1], -t
+    N = np.stack([sum(np.bincount(f[:, c], t[:, k], len(P)) for c in range(3)) for k in range(3)], 1)
+    N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+    uv = np.stack([col / w, 1 - row / h], 1)
+    # the ground of the picture never shows: the thing's own colours run out over it
+    far = cv2.erode(m.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    colour = pad(img, far if far.any() else m)
+    lab = cv2.cvtColor(colour.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+    lit = cv2.GaussianBlur(lab[..., 0], (0, 0), 1.0) - cv2.GaussianBlur(lab[..., 0], (0, 0), 6.0)
+    k = g.get("relief", 0.05)
+    slope = np.dstack([-cv2.Sobel(lit, cv2.CV_32F, 1, 0, scale=1 / 8) * k, cv2.Sobel(lit, cv2.CV_32F, 0, 1, scale=1 / 8) * k, np.ones(lit.shape, np.float32)])
+    slope /= np.linalg.norm(slope, axis=-1, keepdims=True)
+    steel = np.clip((9 - np.hypot(lab[..., 1], lab[..., 2])) / 5, 0, 1) * np.clip((lab[..., 0] - 30) / 20, 0, 1)
+    rough = cv2.GaussianBlur((0.68 - 0.30 * steel).astype(np.float32), (0, 0), 2)
+    size = g.get("texture", 1024)
+    fit = lambda a: cv2.resize(a, (size, size), interpolation=cv2.INTER_AREA if max(a.shape) > size else cv2.INTER_CUBIC)
+    sheen = np.dstack([np.zeros_like(rough), rough, np.full_like(rough, 1.0)])
+    pictures = [fit(colour), (fit(slope)[..., ::-1] * 127.5 + 127.5).clip(0, 255).astype(np.uint8), (fit(sheen) * 255).clip(0, 255).astype(np.uint8)]
+    R = turned(g.get("turn", [0, 0, 0]))
+    P, N = P @ R.T + np.array(g["at"], float), N @ R.T
+    if g.get("mirror"):
+        c, q = np.array([-1, 1, 1.0]), len(P)
+        P, N, uv, f = np.concatenate([P, P * c]), np.concatenate([N, N * c]), np.concatenate([uv, uv]), np.concatenate([f, f[:, ::-1] + q])
+    return P, N, uv, f, pictures

@@ -1,6 +1,9 @@
 // Paints an extra's pictures with the Codex CLI, on a ChatGPT login: no key and no charge.
 // pnpm exec tsx asset-library/pipeline/extras/paint.ts <id> <view> [view ...]
 // Views: front, then left, back and face, then head-left and head-back. Each group is painted from the one before it.
+// "card" in person.json names someone who already has cards, such as "welcome-to-kordavos/larya": the front is then painted from those.
+// <view>-again is that picture itself painted again, with only what prompts/<view>-again.txt names changed. It takes the old one's place.
+// gear-<name> is one belonging painted alone, from the same cards, for gear.py.
 // right is the left side painted again with what differs on the other side, still facing left. Leave it out if nothing does.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
@@ -19,19 +22,29 @@ async function paint(id: string, view: string) {
   mkdirSync(refs, { recursive: true })
   const own = readFileSync(join(figure, "prompts", `${view}.txt`), "utf8")
   const shared = (name: string) => readFileSync(join(HERE, "prompts", `${name}.txt`), "utf8")
-  const head = view.startsWith("head-")
-  const text = view === "front" ? [shared("style"), own, shared("pose")].join("\n") : head ? [shared("head"), own].join("\n") : own
+  const again = view.endsWith("-again") ? view.slice(0, -6) : ""
+  const head = view.startsWith("head-") && !again
+  const about = join(figure, "person.json")
+  const person = (existsSync(about) ? JSON.parse(readFileSync(about, "utf8")) : {}) as { card?: string; crop?: Record<string, [number, number, number]> }
+  const flat = (f: string) => sharp(f).flatten({ background: "#707070" }).jpeg({ quality: 96 }).toBuffer()
+  const mine = person.card ? ["front.webp", "back.webp"].map((f) => `public/stage/fixtures/${person.card}-${f}`) : []
+  const text = view === "front" ? [shared(mine.length ? "card" : "style"), own, shared("pose")].join("\n") : head ? [shared("head"), own].join("\n") : own
   let images: Buffer[]
-  if (view === "front") images = await Promise.all(CARDS.map((c) => sharp(c).flatten({ background: "#707070" }).jpeg({ quality: 96 }).toBuffer()))
+  if (again) images = [await flat(join(refs, `${again}.png`))]
+  else if (view === "front") images = await Promise.all((mine.length ? mine : CARDS).map(flat))
   else if (head) {
     // A square cut round the head, blown up to be painted finer. shape.py lays it back on the same square.
     const side = view.slice(5)
-    const [left, top, size] = (JSON.parse(readFileSync(join(figure, "person.json"), "utf8")) as { crop: Record<string, [number, number, number]> }).crop[side]
+    const [left, top, size] = person.crop![side]
     images = [await sharp(join(refs, `${side}.png`)).extract({ left, top, width: size, height: size }).resize(1254, 1254, { kernel: "cubic" }).jpeg({ quality: 96 }).toBuffer()]
-  } else images = [await sharp(join(refs, view === "right" ? "left.png" : "front.png")).jpeg({ quality: 96 }).toBuffer()]
-  const png = await codexPaint(`${id}-${view}`, text, images, head || view === "face" ? "square 1:1" : "portrait 2:3")
-  const out = join(refs, `${view}.png`)
-  if (existsSync(out)) writeFileSync(join(refs, `${view}-before.png`), readFileSync(out))
+  } else if (view.startsWith("gear-")) images = await Promise.all(mine.map(flat))
+  else {
+    images = [await flat(join(refs, view === "right" ? "left.png" : "front.png"))]
+    if (mine.length && (view === "back" || view === "face")) images.push(await flat(mine[view === "back" ? 1 : 0]))
+  }
+  const png = await codexPaint(`${id}-${view}`, text, images, head || again.startsWith("head-") || (again || view) === "face" ? "square 1:1" : "portrait 2:3")
+  const out = join(refs, `${again || view}.png`)
+  if (existsSync(out)) writeFileSync(join(refs, `${again || view}-before.png`), readFileSync(out))
   writeFileSync(out, png)
   const { width, height } = await sharp(png).metadata()
   console.log(out, width, height)
