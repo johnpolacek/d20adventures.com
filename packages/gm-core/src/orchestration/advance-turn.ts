@@ -96,6 +96,12 @@ export const quietProgressionSchema = z.object({
   adventurePatch: z.unknown().optional(),
   ...focusField,
   improvised: improvisedResolutionCandidateSchema.optional().catch(undefined),
+  // What a hero's own look or search found, when the round left it untold. It says no more of the scene than that.
+  found: z
+    .array(z.object({ who: z.string(), text: z.string() }))
+    .max(4)
+    .optional()
+    .catch(undefined),
 })
 
 // The round's ending as told: the GM's beats without a closing question to the players, which the game asks itself.
@@ -212,7 +218,9 @@ export function createAdvanceTurn(ports: GmPorts) {
         quiet && quiet.nextEncounterId === turn.encounterId
           ? {
               nextEncounterId: quiet.nextEncounterId,
-              beats: [],
+              beats: (quiet.found ?? [])
+                .filter((look) => turn.characters.some((c) => c.id === look.who && c.type === "pc"))
+                .map((look) => ({ kind: "action" as const, who: look.who, text: look.text, private: true })),
               chosenPartyName: undefined,
               knowledge: quiet.knowledge,
               adventurePatch: quietPatch,
@@ -621,8 +629,8 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...given.map(({ character, name, text }): StoryBeat => ({ kind: "feature", by: { step, character }, character, name, text })),
         ...left.map((text): StoryBeat => ({ kind: "narration", by: { step }, text })),
       ]
-      // A scene left on an NPC's question goes straight to the player's answer.
-      const roundEnd = transition.kind === "continue" && waitsOnAnswer(turn.story) ? [] : told
+      // A scene left on an NPC's question goes straight to the player's answer, but for what a hero's own look found.
+      const roundEnd = transition.kind === "continue" && waitsOnAnswer(turn.story) ? told.filter((b) => quietly && b.kind === "action" && b.private) : told
       const story = [
         ...roundEnd,
         ...(fork && (fork.next === CROSSING || isTransition) ? fork.beats : []),

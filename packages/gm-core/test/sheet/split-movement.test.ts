@@ -136,3 +136,20 @@ test("readAction attaches moveAfter onto roll.after.moveAfter for Move-Attack-Mo
   assert.ok(reading.roll && "attack" in reading.roll)
   assert.equal(reading.roll.after?.moveAfter?.to, "crate")
 })
+
+test("a click on a place walks the hero there, unless their words keep them where they are", async () => {
+  const hero = makeHero({ x: 0, y: 0 })
+  const read = async (pick: object) => {
+    const ports = { llm: { generateObject: async () => ({ object: { check: "none", ...pick } }), generateText: async () => ({ text: "" }) } } as unknown as GmPorts
+    return createRollRequirementService(ports).readAction("Branka stays seated and watches the gate.", hero, {
+      encounterInstructions: "A quiet inn.",
+      narrativeContext: "The lute plays on.",
+      present: [hero],
+      floor: openFloor,
+      encounterMode: "exploration",
+      target: { id: "gate", kind: "place", label: "Gate" },
+    })
+  }
+  assert.ok((await read({})).move)
+  assert.equal((await read({ staysPut: true })).move, undefined)
+})

@@ -601,13 +601,13 @@ Your Task:
 3. If not transitioning, set nextEncounterId to the current encounter ID.
 ${
     quiet
-      ? `4. If a listed transition condition is already met now (including an external round-timed world event matching Scene Round above that closes the scene without waiting on a player choice), take it by setting nextEncounterId to that destination. Never invent a player decision to force an exit. Otherwise, the round ends on a question waiting for a player's answer: keep nextEncounterId on the current encounter and write no beats.
+      ? `4. If a listed transition condition is already met now (including an external round-timed world event matching Scene Round above that closes the scene without waiting on a player choice), take it by setting nextEncounterId to that destination. Never invent a player decision to force an exit. Otherwise, the round ends on a question waiting for a player's answer: keep nextEncounterId on the current encounter and write no beats. When a hero looked at, listened for, watched or searched something this round and no beat has told what came of it, give it in "found": the hero's id as "who", and one short sentence of what they plainly see or hear, or that there is nothing, from the GM notes. Tell no secret a check should guard, and leave "found" out when every look is told.
 `
       : `4. Return beats for players. Do not write new player decisions, lines, or internal thoughts for: ${packet.outputContract.playerCharacterNames.join(", ")}. End on the story itself. Never ask the players what they do and never speak to them directly: the game asks for each action.
 5. Keep the beats short and new. Lengths count narration and action; an NPC's spoken line is extra and kept brief (at most 2 short sentences, around 25 words).
    - Players have just read everything under 'This Round So Far'. Tell none of it again: no action, roll outcome, description or line of dialogue from this round or from recent turns, and no character repeats what they have already said.
    - A question waiting for a player's answer is not asked again, by anyone, in any words. The game asks the player.
-   - If not transitioning: at most 3 short sentences and 50 words. Say what has changed and what the players now face. When nothing has changed, such as an NPC waiting on an answer, return no beats: [].
+   - If not transitioning: at most 3 short sentences and 50 words. Say what has changed and what the players now face. When a hero looked at, listened for, watched or searched something this round and no beat has told what came of it, tell that first in one sentence, or that there is nothing. When nothing has changed and every look is told, such as an NPC waiting on an answer, return no beats: [].
    - If transitioning: at most 2 short sentences and 35 words. The target's intro, listed with its transition option, is shown to players straight after your narrative. Carry the story to where that intro begins and stop. Describe nothing the intro describes. If a hero performed an unrolled check or inspection earlier this round whose plain factual result from the GM notes was never told yet, include that brief fact in 1 sentence before stopping at the intro. When the round's own story has already reached where the target's intro begins and no hero inspection remains unanswered, return no beats: [] so nothing is told twice.
    - An event the GM notes call for at this moment may take up to 5 sentences and 90 words.
    - Keep every fact the players need. Give one telling detail, not several, and cut any sentence that only adds mood.
@@ -639,7 +639,8 @@ Respond in JSON:
 {
   "nextEncounterId": string,
   "knowledge": [...],
-  "summary": string,${packet.session.worldStateContract ? `\n  "adventurePatch"?: object,` : ""}
+  "summary": string,
+  "found"?: [{ "who": "<hero id>", "text": string }],${packet.session.worldStateContract ? `\n  "adventurePatch"?: object,` : ""}
   "focus"?: string,
   "improvised"?: { "destinationId": string, "backing": "roll" | "scene-fact" | "world-state", "summary": string },
   "sceneFacts"?: [{ "id": string, "text": string }],

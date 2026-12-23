@@ -15,6 +15,7 @@ import {
   noticedInRoll,
   npcShouldAct,
   phaseActor,
+  reopenNpcs,
   type ReplyTargetKind,
   turnPhase,
   wasAddressed,
@@ -189,6 +190,20 @@ export function waitsUnaddressed(npc: TurnCharacter, story: readonly StoryBeat[]
   // Addressed is what the story's beats say by id: a line spoken to them, or an action aimed at them. Their first name
   // in the words once counted too, and a vendor named Rose woke when a hero "rose to his feet".
   return !story.some((b) => (b.by.step === "reply" || b.by.step === "roll") && ((b.kind === "line" && b.to === npc.id) || (b.kind === "action" && b.target === npc.id)))
+}
+
+/**
+ * Whether an AI companion has spoken to or acted on this NPC this round, with nothing from the NPC since. The beat an
+ * NPC answers in Open Spotlight is a human hero's (`currentOpenBeat`), so Borina once left a companion in her tent
+ * waiting whole rounds for a reading.
+ */
+export function owedToCompanion(npc: Pick<TurnCharacter, "id">, story: readonly StoryBeat[], characters: readonly TurnCharacter[]): boolean {
+  const companions = new Set(characters.filter(isAiControlledPc).map((c) => c.id))
+  const since = story.slice(story.map((b) => isNpcOwnBeat(b, npc.id)).lastIndexOf(true) + 1)
+  return wasAddressed(
+    npc.id,
+    since.filter((b) => b.by.character !== undefined && companions.has(b.by.character))
+  )
 }
 
 /** The lock key of a character, a hero or an NPC, in parallel exploration (../ports `TurnLocks`). */
@@ -906,6 +921,14 @@ export function createNpcTurnService(ports: GmPorts) {
           if (afterAi && inCombat(afterAi)) {
             scoped = false
             queue = buildOrder(afterAi.characters as TurnCharacter[], afterAi.reaction?.npc)
+          } else if (afterAi && isOpenSpotlight(afterAi, adventure.spotlight)) {
+            // Whoever the companion spoke to answers next, though they had passed on an earlier beat this round.
+            const cast = afterAi.characters as TurnCharacter[]
+            const owed = reopenNpcs(cast).filter((c) => c.type === "npc" && slotOf(c).phase === "pending" && owedToCompanion(c, afterAi.story, cast))
+            if (owed.length) {
+              await ports.store.mergeTurn({ turnId, patchCharacters: owed.map((c) => ({ id: c.id, character: c })), updatedAt: Date.now() })
+              queue = [...owed, ...queue.filter((c) => !owed.some((o) => o.id === c.id))]
+            }
           }
         }
         if (++played >= limit) break
@@ -942,7 +965,7 @@ export function createNpcTurnService(ports: GmPorts) {
         const heroesOut = (latest.characters as TurnCharacter[]).some((c) => isHumanPc(c) && slotOf(c).phase !== "complete" && takesTurn(c))
         if (heroesOut) continue
         const proactive = "proactive" in char && !!char.proactive && !latest.story.some((b) => b.by.step === "npc" && b.by.character === char.id)
-        if (!proactive) {
+        if (!proactive && !owedToCompanion(char, latest.story, latest.characters as TurnCharacter[])) {
           await ports.store.updateTurn({
             turnId,
             patch: { characters: (latest.characters as TurnCharacter[]).map((c) => (c.id === char.id && slotOf(c).phase !== "complete" ? applySlotEvent(c, { type: "complete" }) : c)), updatedAt: Date.now() },
@@ -1036,6 +1059,7 @@ export function createNpcTurnService(ports: GmPorts) {
       const unseen = actingUnseenByNpc(beat, npc, characters)
       if (
         !resume &&
+        !(open && owedToCompanion(npc, turn.story, characters)) &&
         !npcShouldAct({
           npc,
           turn: { ...turn, story: beat },

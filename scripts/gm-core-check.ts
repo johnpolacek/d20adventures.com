@@ -887,7 +887,16 @@ async function quietRoundEnd() {
         object: args.schema.parse(
           beats
             ? { nextEncounterId: way, beats: [{ kind: "narration", text: "Garlan waves them on." }], knowledge: [] }
-            : { nextEncounterId: way, knowledge: [{ id: "garlan-asks-names", text: "Garlan keeps the gate book.", knownBy: ["mira"] }], summary: "Garlan asked for names." }
+            : {
+                nextEncounterId: way,
+                knowledge: [{ id: "garlan-asks-names", text: "Garlan keeps the gate book.", knownBy: ["mira"] }],
+                summary: "Garlan asked for names.",
+                // Only a hero's own look is told after the question. Garlan has no more to say.
+                found: [
+                  { who: "mira", text: "Mira sees no wagon entered on the open page." },
+                  { who: "garlan-ironfist", text: "Garlan taps the page." },
+                ],
+              }
         ),
       }
     }) as GmPorts["llm"]["generateObject"]
@@ -899,7 +908,10 @@ async function quietRoundEnd() {
     assert.match(asked[0].prompt, /write no beats/)
     const next = game.records.get("turn-2")
     if (way === "the-front-of-the-line") {
-      assert.deepEqual(next.story.filter((beat: StoryBeat) => beat.by.step === "round"), [])
+      assert.deepEqual(
+        next.story.filter((beat: StoryBeat) => beat.by.step === "round").map((beat: StoryBeat) => [beat.kind, beat.kind === "action" && beat.actor, beat.kind === "action" && beat.private]),
+        [["action", "mira", true]]
+      )
       assert.ok(game.records.get("fixture-adventure").knowledge.some((fact: { id: string }) => fact.id === "garlan-asks-names"))
       assert.equal(next.adventurePatch.summaryDelta, "Garlan asked for names.")
     } else assert.equal(next.encounterId, "the-harvest-festival")
@@ -1040,6 +1052,23 @@ async function companionTurn() {
     quiet.prompts.some((prompt) => prompt.includes("The gate is shut tonight.")),
     "the companion's move is read with the world's variant"
   )
+  // An NPC who had passed this round answers a companion who speaks to them, though no human hero did, and only once.
+  const asked = setup({ check: "none" })
+  const keeper = asked.game.records.get("turn-1").characters.find((c: { id: string }) => c.id === "bandit")
+  Object.assign(keeper, { side: "none", waits: true })
+  asked.game.records.get("turn-1").story.push({ kind: "line", by: { step: "reply", character: "mira" }, speaker: "mira", to: "branka", text: "Ask him the price, Branka." })
+  asked.game.ports.llm.generateObject = (async (args: { prompt: string; schema: z.ZodTypeAny }) => {
+    asked.prompts.push(args.prompt)
+    const shape = (z.toJSONSchema(args.schema) as { properties?: Record<string, unknown> }).properties ?? {}
+    if ("check" in shape) return { object: args.schema.parse({ check: "none" }) }
+    if ("actionType" in shape) return { object: args.schema.parse({ actionSummary: "The bandit names a price.", actionType: "other", beats: [{ kind: "line", who: "bandit", to: "branka", text: "Two coppers." }] }) }
+    return { object: args.schema.parse({ beats: [{ kind: "line", who: "branka", to: "bandit", text: "What does it cost?" }] }) }
+  }) as GmPorts["llm"]["generateObject"]
+  await createGmCore(asked.game.ports).processNpcTurnsAfterCurrent("turn-1")
+  const answers = () => asked.game.records.get("turn-1").story.filter((b: StoryBeat) => b.by.step === "npc" && b.by.character === "bandit")
+  assert.equal(answers().length, 1, "an NPC answers the companion who spoke to them")
+  await createGmCore(asked.game.ports).processNpcTurnsAfterCurrent("turn-1")
+  assert.equal(answers().length, 1, "and does not answer them twice")
   const strike = setup({ check: "attack", weapon: "warhammer", target: "bandit" })
   await createGmCore(strike.game.ports).processAiPcTurn({ turnId: "turn-1", characterId: "branka", adventure: strike.game.records.get("fixture-adventure") })
   assert.equal(strike.game.records.get("turn-1").mode, "combat", "the companion's strike starts the fight")

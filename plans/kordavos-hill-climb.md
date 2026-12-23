@@ -352,6 +352,13 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 | **L6-R2** | Full act, `munchkin`, `--dice low` | Poppen, Yeva, Milos (AI) | 9 | 2 | 5** | 2 | 1 | → 82% | Arrested for theft, then stuck in the cell |
 | **L6-C2v** | `clan-split` replay | Lyra, Yeva, Wrenna | 3 | **0** | **0** | 0 | 0 | | Exit check fix holds |
 | **L6-C3** | Theft to cell, Clan cell and release, `clan-walk`, `clan-blackthorn` | Mixed | 15 | 1 | 1 | 0 | 1 | → 87% | Both arrests come back out. The flag was a district named on the way out, note fixed |
+| **L6-R3** | Full act, `sneak` | Milos, Lyra, Branka (AI) | 17 | 2 | 3 | 7 | 0 | | Eight festival rounds, stopped by the step limit at the inn. Borina left the AI companion unanswered |
+| **L6-R3** | Full act, `tactician` | Thalbern, Poppen, Ilya (AI) | 15 | **0** | **0** | 2 | 1 | 0% → 22% | New usage window |
+| **L6-R4** | Full act, `sneak` | Yeva, Thalbern, Cassia (AI) | 16 | **0** | 1 | 9 | 3 | | A seated hero was walked to the door he watched |
+| **L6-R4** | Full act, `tactician` | Branka, Wrenna, Poppen (AI) | 14 | **0** | **0** | 1 | 0 | → 43% | |
+| **L6-R5** | Full act, `sneak` | Ilya, Lyra, Thalbern (AI) | 17 | **0** | 1 | 1 | 2 | | Garlan wrote a name he had only been whispered past |
+| **L6-R5** | Full act, `munchkin`, `--dice low` | Cassia, Branka, Yeva (AI) | 17 | 1 | 1 | 1 | 7 | | The closing inn put a deadline on the job |
+| **L6-C4** | `clan-cell`, `theft-cell` | Mixed | 11 | **0** | **0** | 1 | 0 | → 72% | Both arrests replayed after the wording fixes |
 
 *\* Step limit. \*\* Three of the five are the same runtime error.*
 
@@ -362,22 +369,26 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 2. **A finished scene could be returned to from the cell** (`releaseTo` in `lib/wiki-adventures/compiler.ts`, `advance-turn.ts`). An encounter may now name where an arrest there lets out. Clan Conflict names the Dragonbone Inn.
 3. **A theft was never held for** (`jailed()` in `packages/gm-core/src/story/crime-state.ts`). An open crime stayed open through the cell, so bail could not settle it and it followed the party back out.
 4. **A round ended before the second player had acted** (`exit-check-service.ts`). The exit check was not told who else was playing.
+5. **NPCs never answered an AI companion** (`owedToCompanion` in `npc-turn-service.ts`). In exploration an NPC answered only the last human hero's beat, so a companion's question waited for a round's end to notice it. The NPC spoken to now answers next. This held in every adventure.
+6. **A click on a place walked a hero who said they stay put** (`staysPut` in `roll-requirement-service.ts`). The clicked place is no longer where they go when their words keep them in place.
+7. **A hero's look was dropped when a round ended on a question** (`found` in `advance-turn.ts` and `runtime-context.ts`). The quiet round end tells what an untold look found, to that hero alone, and nothing else.
 
 #### 2. Desktop Stage Fixes
-5. **The watch in the extra round** (`apps/desktop/src/mansion.ts`, `stage-play.tsx`). When a hero has drawn blood the watch now comes a round before the scene closes, so its guards walk on when `watch-here` is recorded.
-6. **The guards came late or not at all** (`stage-play.tsx`). They waited for the words "the watch", and the story says "the city watch". They now walk on at the first paragraph.
-7. **The camera left the guards as they came in** (`stage-choreographer.ts`). A focus moment on a clan leader took the shot. An entrance with a shot of its own now goes first, and the focus comes on the next paragraph. Seen in a preview of a saved arrest.
+8. **The watch in the extra round** (`apps/desktop/src/mansion.ts`, `stage-play.tsx`). When a hero has drawn blood the watch now comes a round before the scene closes, so its guards walk on when `watch-here` is recorded.
+9. **The guards came late or not at all** (`stage-play.tsx`). They waited for the words "the watch", and the story says "the city watch". They now walk on at the first paragraph.
+10. **The camera left the guards as they came in** (`stage-choreographer.ts`). A focus moment on a clan leader took the shot. An entrance with a shot of its own now goes first, and the focus comes on the next paragraph. Seen in a preview of a saved arrest.
 
 #### 3. `adventure-content` Fixes
 - **`clan-conflict`:** who has left the square, one new thing a turn for each leader, an ordered rule for `clanConflict.outcome`, and a round to answer the watch after blood is drawn.
 - **`the-harvest-festival`:** a caught theft brings one watchman with a fixed fine. The notes had said no watch comes, against the engine.
 - **`the-front-of-the-line`:** what a mark is worth, and no coin counted as paid while it is held back.
 - **`the-dragonbone-inn`, `an-unsolicited-opportunity`, `kordavos-watchhouse-cell`:** repeat payments, the skull, setting out for the docks at night, where the watch lets the party out, and a way out for heroes who only wait.
+- **After R3 to R5:** a third gate round for the company's name only, no name written from a whisper, what the gate book and wagons show, Borina on herself, one glimpse of a grey cloak at Perception DC 15, a plain square and an honest wheel, and a job offer that has no deadline and takes no whisper for a yes.
 
 #### 4. Plans Promoted
 - `kord-clan-blackthorn`, `kord-clan-valtor`, `kord-clan-split`, `kord-clan-blood-yield`, `kord-clan-cell` and `kord-theft-cell` in `playtest-plans.json`.
 
 ### Still Open in Loop 6
-- Two clean full-act rounds in a row, with `sneak` and `tactician` still to play.
+- Two clean full-act rounds in a row on the finished fixes.
 - The desktop playthrough, once the six cast figures are committed.
 - Bail paid by the button forgets where the party was arrested (`post-bail` in `sheet/crime.ts`), so the authored way out is taken. Harmless in Act 1.

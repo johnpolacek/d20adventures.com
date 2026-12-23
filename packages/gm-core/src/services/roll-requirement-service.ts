@@ -157,6 +157,7 @@ const rollPickSchema = z.object({
     .describe("For a Bonus Action spell that takes several creatures: the id of each one it is cast on, from Who Is Here or the character's own id"),
   moveTo: z.string().max(80).optional().describe("Where the character goes before they act: the id of a place or of someone here, from Where Things Are"),
   moveAway: z.string().max(80).optional().describe("Instead of moveTo: the id of someone here they back straight away from"),
+  staysPut: z.boolean().optional().catch(undefined).describe("True when the words keep them where they are: they stay in their seat, hold still, or look at something from where they stand"),
   moveSpot: z
     .enum(ROOM_SPOTS)
     .optional()
@@ -941,6 +942,7 @@ ${
    - Example of split movement: "I rush up to Barok, slash him, and duck back behind the crate" → melee attack closes with Barok (or "moveTo" Barok), and "moveAfterTo" is the crate (or "moveAfterAway" is Barok). Use "moveAfter*" ONLY when the player explicitly moves after acting (retreating, falling back, repositioning after an attack or spell).
    - "moveSpot" / "moveAfterSpot" is a spot within a room that Places do not name: "corner", "wall", "far side" or "middle". With it, "moveTo" / "moveAfterTo" is the place whose room it is, left out for the room they stand in, and "moveAway" / "moveAfterAway" is someone the spot is as far as it can be from. Going "to the corner", "against the wall", "across the room" or "to the back corner, away from the guard" is "moveSpot", never a place they already stand at.
    - An action that goes anywhere moves them, however short the way. Creeping to the edge of the cover they are in, or stepping up to a rail or a window, is "moveTo" what they come closer to, with "moveFeet" 5. Leave the move out only when they stay where they are.
+   - A place they only watch, study or listen to from where they are is not where they go. When the words keep them in place, such as staying seated or watching from the table, set "staysPut": true and leave the move out.
    - They can move ${moveBudget(mover, others)} feet this turn, and twice that when the whole turn is "dash". When a character spends their whole turn rushing, climbing, or hurrying to reach someone or somewhere farther than ${moveBudget(mover, others)} feet away (with no attack, spell, or other action), set "check" to "dash" so they can cover twice their Speed.
    - When moving toward a named part of the scene (such as "the stern" or "the cabin door"), pick the place id that actually matches that direction from Where Things Are, never one in the opposite direction.
    - A melee attack on someone out of reach closes with them by itself: it needs no "moveTo" UNLESS the player specified a route or traversal method (e.g. "climb through the window and attack Silas"), in which case set "moveVia" (to the opening id or kind such as "window" or "door"), "moveMethod" ("climb", "vault", "jump", "crawl", "swim", "fly"), and "routeIntent": "explicit". NEVER drop the player's stated route or silently substitute a different path.
@@ -1222,6 +1224,7 @@ Action: "${action}"
           : schema.omit({
               moveTo: true,
               moveAway: true,
+              staysPut: true,
               moveSpot: true,
               moveFeet: true,
               moveMethod: true,
@@ -1371,10 +1374,12 @@ Action: "${action}"
       const pickedPoint = options?.target?.kind === "place" ? decodeMoveTarget(options.target.id) : undefined
       const aimedSpell = options?.target?.kind === "place" ? decodeSpellAimTarget(options.target.id) : undefined
       // When the player clicked a stage hotspot or NPC out of combat and the model left moveTo blank, walk there.
-      const clickedExtra = outOfFight && options?.target?.kind === "place" && extras.find((e) => e.id === options.target?.id)
+      // A player may click a doorway only to say they watch it from their seat, and one was walked across the room to it.
+      const clickedExtra = outOfFight && !pick.staysPut && options?.target?.kind === "place" && extras.find((e) => e.id === options.target?.id)
       const clickedMove =
         !pickedPoint &&
         !aimedSpell &&
+        !pick.staysPut &&
         outOfFight &&
         options?.target &&
         !pick.moveTo?.trim() &&

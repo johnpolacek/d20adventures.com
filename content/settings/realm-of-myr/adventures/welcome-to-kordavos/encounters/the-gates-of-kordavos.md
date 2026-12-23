@@ -100,7 +100,7 @@ Returning companions already know each other. Ask whom they will vouch for and m
 - The family turned back three marks short. A hero may pay for them, and the family thanks them as it passes.
 - The Blackthorn wagons waved through without inspection, while everyone else waits.
 - Oskar Venn behind them, who has stood here since dawn, trades road gossip, and has opinions about the watch and the uninspected Blackthorn wagons.
-- The iron gate brazier beside the line sits heavy and bolted on flagstones — it cannot be casually tipped without drawing the guards. If a hero inspects the brazier, wagons, or gate posts, state plainly what they see rather than leaving the check unanswered.
+- The iron gate brazier beside the line sits heavy and bolted on flagstones — it cannot be casually tipped without drawing the guards. If a hero inspects the brazier, wagons, or gate posts, state plainly what they see rather than leaving the check unanswered. Under a wagon's canvas are roped crates, nailed shut and stamped with the Blackthorn crest, and nothing to say what is in them. A hero who lifts a canvas in plain sight is waved off by the driver.
 - A guard pulling a nervous traveler out of the line to search his pack.
 
 The people in the line — Oskar included — have no character sheets. Tell what they do and say in narration.
