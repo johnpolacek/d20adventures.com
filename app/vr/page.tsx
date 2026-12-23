@@ -2,9 +2,10 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { Button } from "@d20/ui/button"
-import { Camera, ChevronDown, Compass, Dices, Eye, Gamepad2, MessageSquare, Sparkles, Users } from "@d20/ui/pen-icons"
+import ImageHeader from "@d20/ui/image-header"
+import { Camera, Compass, Dices, Eye, Gamepad2, MessageSquare, Sparkles, Users } from "@d20/ui/pen-icons"
 import { Heading } from "@d20/ui/typography/heading"
-import { textShadow, textShadowSpreadLight } from "@d20/ui/typography/styles"
+import { textShadow } from "@d20/ui/typography/styles"
 import { share } from "@/lib/share"
 import "@/components/views/home.css"
 
@@ -77,34 +78,22 @@ const controls: { input: string; action: string }[] = [
 
 export default function VRPage() {
   return (
-    <div className="home">
-      {/* Full-bleed atmospheric hero matching the homepage */}
-      <div className="relative flex min-h-[max(82svh,34rem)] flex-col justify-end overflow-hidden bg-[#010104]">
-        <div aria-hidden className="pointer-events-none absolute inset-0">
-          <img
-            src="/images/vr/vr-forest-board.webp"
-            alt=""
-            className="h-full w-full object-cover object-center opacity-55"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#010104]/80 via-[#010104]/45 to-[#010104]" />
-          <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#010104] via-[#010104]/80 to-transparent" />
-        </div>
-
-        <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 pt-28 pb-12 text-center sm:pt-36 sm:pb-16">
-          <p className={`${label} fade-in`}>WebXR · Any VR Headset Browser</p>
-          <h1
-            className="mt-3 font-display text-4xl tracking-tight text-white sm:text-6xl lg:text-7xl fade-in delay-100"
-            style={textShadowSpreadLight}
-          >
-            Step Inside the Stage
-          </h1>
-          <p
-            className="mt-4 max-w-2xl font-serif text-base leading-relaxed text-white/90 text-balance sm:text-xl fade-in delay-[180ms]"
-            style={textShadow}
-          >
+    <div className="home bg-black">
+      {/* Site ImageHeader from /ui */}
+      <div className="relative">
+        <ImageHeader
+          imageUrl="/images/vr/vr-forest-board.webp"
+          title="Step Inside the Stage"
+          subtitle="WebXR · Play in VR"
+          imageAlt="Floating tabbed VR gameplay panel inside the Owlbear Forest encounter"
+          variant="semicompact"
+          sizeClassName="max-h-[42rem]"
+        />
+        <div className="relative z-10 -mt-16 flex flex-col items-center px-6 pb-10 text-center sm:-mt-20 sm:pb-14">
+          <p className="max-w-2xl font-serif text-base leading-relaxed text-white/90 text-balance sm:text-xl" style={textShadow}>
             Play D20 Adventures in VR straight from your headset’s browser. Walk around the 3D set, watch the Owlbear emerge, roll d20s, and speak your hero’s actions aloud.
           </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-5 fade-in delay-[260ms]">
+          <div className="mt-7 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-5">
             <Button variant="epic" render={<Link href="/vr/demo" />}>
               Play the VR Demo
             </Button>
@@ -112,13 +101,6 @@ export default function VRPage() {
               Host a VR Table
             </Button>
           </div>
-          <a
-            href="#how-it-works"
-            aria-label="How VR Works"
-            className="mt-8 flex size-10 items-center justify-center rounded-full text-white/70 transition-[color,opacity] duration-150 hover:text-white active:opacity-70"
-          >
-            <ChevronDown className="size-6" />
-          </a>
         </div>
       </div>
 
