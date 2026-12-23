@@ -71,7 +71,7 @@ import {
   StoryLightingController,
   type StoryLightingState,
 } from "./story-lighting"
-import { cutForCulling, finishShaders, StageVR, type VROptions } from "./vr"
+import { cutForCulling, finishShaders, StageVR, type VRCameraMode, type VROptions } from "./vr"
 import type { VRBoardState } from "./vr-board"
 import { driftIn, fitView, minFov, type Spot, type TripodPoint, tripodView, type View } from "./tripod"
 
@@ -2945,6 +2945,26 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   setVRBoard(state: VRBoardState | null) {
     this.vrBoard = state
     this.vr?.setBoard(state)
+  }
+
+  /** Hides the floating VR board until the player wakes it with a controller. */
+  hideVRBoard() {
+    this.vr?.hideBoardNow()
+  }
+
+  /** Switches VR camera mode between "fixed" (stay put) and "director" (follow cuts). */
+  setVRCameraMode(mode: VRCameraMode) {
+    this.vr?.setCameraMode(mode)
+  }
+
+  /** Jumps the VR player to a named viewpoint by index. */
+  jumpVRView(index: number) {
+    this.vr?.jumpToView(index)
+  }
+
+  /** Jumps the VR player once to the director's current shot. */
+  snapVRDirector() {
+    this.vr?.snapToDirector()
   }
 
   /**

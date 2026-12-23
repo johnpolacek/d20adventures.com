@@ -5,7 +5,17 @@ export interface VRBoardButton {
   disabled?: boolean
 }
 
+export interface VRBoardTab {
+  id: string
+  label: string
+  active?: boolean
+}
+
 export interface VRBoardState {
+  /** Compact always-visible status bar (e.g. "Thalbern · 24/24 HP · AC 15 · Round 2"). */
+  status?: string
+  /** Optional top navigation tabs (Play, Party, Journal, Controls). */
+  tabs?: VRBoardTab[]
   eyebrow?: string
   title: string
   body?: string
@@ -14,8 +24,10 @@ export interface VRBoardState {
   buttons: VRBoardButton[]
   /** Button id triggered by controller A/X press. */
   primaryId?: string
-  /** Brings the panel back into view if the player had hidden it. */
+  /** Brings the panel back into view if hidden (e.g., when a turn decision or roll arrives). */
   urgent?: boolean
+  /** True while just watching/waiting, allowing the board to auto-hide so the 3D scene is unobstructed. */
+  idle?: boolean
 }
 
 export interface Rect {
@@ -30,22 +42,32 @@ export interface LaidOutButton extends VRBoardButton {
   lines: string[]
 }
 
+export interface LaidOutTab extends VRBoardTab {
+  rect: Rect
+}
+
 export interface VRBoardLayout {
   width: number
   height: number
+  statusY: number | null
+  tabs: LaidOutTab[]
+  eyebrowY: number | null
+  titleY: number
+  badgeRect: Rect | null
+  bodyY: number
   bodyLines: string[]
   buttons: LaidOutButton[]
-  bodyY: number
-  badgeRect: Rect | null
   footerY: number
 }
 
-export const BOARD_CANVAS = { width: 1024, height: 640 } as const
-export const BOARD_SIZE = { width: 1.38, height: 1.38 * (BOARD_CANVAS.height / BOARD_CANVAS.width) } as const
+export const BOARD_CANVAS = { width: 1024, height: 680 } as const
+export const BOARD_SIZE = { width: 1.42, height: 1.42 * (BOARD_CANVAS.height / BOARD_CANVAS.width) } as const
 
-const PAD = 38
-const BODY_LINE_H = 31
-const BTN_GAP = 14
+const PAD = 34
+const BODY_LINE_H = 30
+const BTN_GAP = 12
+const TAB_H = 44
+const TAB_GAP = 10
 
 /** Wraps text into lines that fit `maxChars`, respecting explicit newlines. */
 export function wrapText(text: string, maxChars: number, maxLines: number): string[] {
@@ -83,38 +105,64 @@ export function wrapText(text: string, maxChars: number, maxLines: number): stri
 export function layoutVRBoard(state: VRBoardState): VRBoardLayout {
   const { width, height } = BOARD_CANVAS
   const innerW = width - PAD * 2
-  const footerY = height - 24
-  const footerTop = state.footer ? height - 48 : height - 22
+  const footerY = height - 22
+  const footerTop = state.footer ? height - 44 : height - 20
 
   const buttons = state.buttons.slice(0, 6)
   const cols = buttons.length <= 1 ? 1 : 2
   const rows = Math.ceil(buttons.length / cols)
-  const btnH = rows >= 3 ? 66 : rows === 2 ? 78 : 74
+  const btnH = rows >= 3 ? 62 : rows === 2 ? 72 : 70
   const buttonsH = rows > 0 ? rows * btnH + (rows - 1) * BTN_GAP : 0
   const buttonsTop = buttonsH > 0 ? footerTop - buttonsH - 12 : footerTop
 
-  let cursorY = PAD
-  if (state.eyebrow) cursorY += 28
-  cursorY += 46 // title
+  let cursorY = 22
+  let statusY: number | null = null
+  if (state.status) {
+    statusY = cursorY
+    cursorY += 30
+  }
+
+  const tabs: LaidOutTab[] = []
+  if (state.tabs?.length) {
+    const tabW = (innerW - TAB_GAP * (state.tabs.length - 1)) / state.tabs.length
+    state.tabs.forEach((tab, i) => {
+      tabs.push({
+        ...tab,
+        rect: { x: PAD + i * (tabW + TAB_GAP), y: cursorY, w: tabW, h: TAB_H },
+      })
+    })
+    cursorY += TAB_H + 16
+  } else {
+    cursorY += 8
+  }
+
+  let eyebrowY: number | null = null
+  if (state.eyebrow) {
+    eyebrowY = cursorY
+    cursorY += 26
+  }
+
+  const titleY = cursorY
+  cursorY += 42
+
   let badgeRect: Rect | null = null
   if (state.badge) {
-    badgeRect = { x: PAD, y: cursorY, w: innerW, h: 38 }
-    cursorY += 50
+    badgeRect = { x: PAD, y: cursorY, w: innerW, h: 36 }
+    cursorY += 46
   }
 
   const bodyY = cursorY + 4
-  const availableBodyH = Math.max(0, buttonsTop - bodyY - 14)
+  const availableBodyH = Math.max(0, buttonsTop - bodyY - 12)
   const maxBodyLines = Math.max(0, Math.floor(availableBodyH / BODY_LINE_H))
-  const bodyLines = state.body && maxBodyLines > 0 ? wrapText(state.body, 66, maxBodyLines) : []
+  const bodyLines = state.body && maxBodyLines > 0 ? wrapText(state.body, 68, maxBodyLines) : []
 
   const laidOut: LaidOutButton[] = []
   if (buttons.length > 0) {
     const colW = cols === 1 ? innerW : (innerW - BTN_GAP) / 2
-    const maxBtnChars = cols === 1 ? 56 : 28
+    const maxBtnChars = cols === 1 ? 58 : 29
     buttons.forEach((btn, idx) => {
       const r = Math.floor(idx / cols)
       const c = idx % cols
-      // If an odd button sits alone on the last row of a 2-col layout, let it span cleanly.
       const span = cols === 2 && idx === buttons.length - 1 && c === 0
       const x = PAD + c * (colW + BTN_GAP)
       const y = buttonsTop + r * (btnH + BTN_GAP)
@@ -122,19 +170,23 @@ export function layoutVRBoard(state: VRBoardState): VRBoardLayout {
       laidOut.push({
         ...btn,
         rect: { x, y, w, h: btnH },
-        lines: wrapText(btn.label, span ? 56 : maxBtnChars, 2),
+        lines: wrapText(btn.label, span ? 58 : maxBtnChars, 2),
       })
     })
   }
 
-  return { width, height, bodyLines, buttons: laidOut, bodyY, badgeRect, footerY }
+  return { width, height, statusY, tabs, eyebrowY, titleY, badgeRect, bodyY, bodyLines, buttons: laidOut, footerY }
 }
 
-/** Converts normalized UV coordinates (Three.js plane UV: u left->right, v bottom->top) to a hovered button id. */
+/** Converts normalized UV coordinates (Three.js plane UV: u left->right, v bottom->top) to a hovered tab or button id. */
 export function hitTestVRBoard(layout: VRBoardLayout, u: number, v: number): string | null {
   if (u < 0 || u > 1 || v < 0 || v > 1) return null
   const px = u * layout.width
   const py = (1 - v) * layout.height
+  for (const tab of layout.tabs) {
+    const { x, y, w, h } = tab.rect
+    if (px >= x && px <= x + w && py >= y && py <= y + h) return tab.id
+  }
   for (const btn of layout.buttons) {
     if (btn.disabled) continue
     const { x, y, w, h } = btn.rect
@@ -160,18 +212,53 @@ export function drawVRBoard(g: CanvasRenderingContext2D, state: VRBoardState, la
   g.textAlign = "left"
   g.textBaseline = "top"
 
-  let y = PAD
-  if (state.eyebrow) {
+  // Top status strip
+  if (state.status && layout.statusY !== null) {
+    g.fillStyle = "rgba(233, 220, 195, 0.78)"
+    g.font = "600 17px system-ui, -apple-system, sans-serif"
+    g.fillText(state.status, PAD, layout.statusY, w - PAD * 2)
+  }
+
+  // Tab bar
+  for (const tab of layout.tabs) {
+    const { x, y, w: tw, h: th } = tab.rect
+    const hovered = tab.id === hoveredId
+    g.fillStyle = tab.active
+      ? "rgba(242, 201, 122, 0.28)"
+      : hovered
+        ? "rgba(242, 201, 122, 0.16)"
+        : "rgba(255, 255, 255, 0.06)"
+    g.beginPath()
+    g.roundRect(x, y, tw, th, 10)
+    g.fill()
+    g.strokeStyle = tab.active
+      ? "#f2c97a"
+      : hovered
+        ? "rgba(242, 201, 122, 0.7)"
+        : "rgba(233, 220, 195, 0.22)"
+    g.lineWidth = tab.active || hovered ? 2.5 : 1.5
+    g.stroke()
+
+    g.fillStyle = tab.active || hovered ? "#fff4dc" : "#d8cab0"
+    g.font = tab.active ? "700 19px system-ui, -apple-system, sans-serif" : "500 18px system-ui, -apple-system, sans-serif"
+    g.textAlign = "center"
+    g.textBaseline = "middle"
+    g.fillText(tab.label, x + tw / 2, y + th / 2, tw - 16)
+  }
+
+  g.textAlign = "left"
+  g.textBaseline = "top"
+
+  if (state.eyebrow && layout.eyebrowY !== null) {
     g.fillStyle = "#c9a96e"
-    g.font = "600 18px system-ui, -apple-system, sans-serif"
-    g.fillText(state.eyebrow.toUpperCase(), PAD, y, w - PAD * 2)
-    y += 28
+    g.font = "600 17px system-ui, -apple-system, sans-serif"
+    g.fillText(state.eyebrow.toUpperCase(), PAD, layout.eyebrowY, w - PAD * 2)
   }
 
   // Title
   g.fillStyle = "#f2c97a"
-  g.font = "600 32px Georgia, serif"
-  g.fillText(state.title, PAD, y, w - PAD * 2)
+  g.font = "600 30px Georgia, serif"
+  g.fillText(state.title, PAD, layout.titleY, w - PAD * 2)
 
   // Badge bar
   if (state.badge && layout.badgeRect) {
@@ -184,7 +271,7 @@ export function drawVRBoard(g: CanvasRenderingContext2D, state: VRBoardState, la
     g.lineWidth = 1.5
     g.stroke()
     g.fillStyle = "#f7dfa8"
-    g.font = "600 20px system-ui, -apple-system, sans-serif"
+    g.font = "600 19px system-ui, -apple-system, sans-serif"
     g.textBaseline = "middle"
     g.fillText(state.badge, b.x + 16, b.y + b.h / 2, b.w - 32)
     g.textBaseline = "top"
@@ -192,7 +279,7 @@ export function drawVRBoard(g: CanvasRenderingContext2D, state: VRBoardState, la
 
   // Body lines
   g.fillStyle = "#e9dcc3"
-  g.font = "23px Georgia, serif"
+  g.font = "22px Georgia, serif"
   layout.bodyLines.forEach((line, i) => {
     g.fillText(line, PAD, layout.bodyY + i * BODY_LINE_H, w - PAD * 2)
   })
@@ -231,17 +318,17 @@ export function drawVRBoard(g: CanvasRenderingContext2D, state: VRBoardState, la
     g.stroke()
 
     g.fillStyle = btn.disabled ? "rgba(233, 220, 195, 0.42)" : primary || hovered ? "#fff4dc" : "#e9dcc3"
-    g.font = primary ? "600 22px system-ui, -apple-system, sans-serif" : "500 21px system-ui, -apple-system, sans-serif"
+    g.font = primary ? "600 21px system-ui, -apple-system, sans-serif" : "500 20px system-ui, -apple-system, sans-serif"
     g.textAlign = "center"
     g.textBaseline = "middle"
 
     if (btn.lines.length <= 1) {
-      g.fillText(btn.lines[0] ?? btn.label, x + bw / 2, by + bh / 2, bw - 28)
+      g.fillText(btn.lines[0] ?? btn.label, x + bw / 2, by + bh / 2, bw - 26)
     } else {
-      const lineGap = 24
+      const lineGap = 23
       const startY = by + bh / 2 - ((btn.lines.length - 1) * lineGap) / 2
       btn.lines.forEach((line, li) => {
-        g.fillText(line, x + bw / 2, startY + li * lineGap, bw - 28)
+        g.fillText(line, x + bw / 2, startY + li * lineGap, bw - 26)
       })
     }
   }
@@ -251,7 +338,7 @@ export function drawVRBoard(g: CanvasRenderingContext2D, state: VRBoardState, la
     g.textAlign = "center"
     g.textBaseline = "middle"
     g.fillStyle = "rgba(233, 220, 195, 0.62)"
-    g.font = "17px system-ui, -apple-system, sans-serif"
+    g.font = "16px system-ui, -apple-system, sans-serif"
     g.fillText(state.footer, w / 2, layout.footerY, w - PAD * 2)
   }
 }

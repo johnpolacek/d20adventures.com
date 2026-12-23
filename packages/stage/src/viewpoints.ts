@@ -66,9 +66,18 @@ export class Viewpoints {
   }
 
   /** Steps the fade. Returns the pose to stand at on the one frame, in the dark, when the player is to be moved. */
-  update(dt: number, want: Wanted, now = false): Wanted | null {
+  update(dt: number, want: Wanted | null, now = false): Wanted | null {
     this.t += dt
     this.heldFor += dt
+    if (!want) {
+      if (this.phase === "out" && this.t >= VIEWPOINT.out) {
+        this.phase = "in"
+        this.t = 0
+        return this.next ? this.arrive(this.next) : null
+      }
+      if (this.phase === "in" && this.t >= VIEWPOINT.in) this.phase = "lit"
+      return null
+    }
     if (!this.held) {
       this.phase = "in"
       return this.arrive(want)

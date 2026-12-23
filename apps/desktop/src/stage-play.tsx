@@ -29,7 +29,7 @@ import { extractStoryLighting } from "@d20/gm-core/story/story-lighting"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { conditionLabel } from "@d20/gm-core/utils/condition-label"
 import { hasFled, isDead, isDown } from "@d20/gm-core/utils/turn-actors"
-import type { PickedTarget, SoundCue, Stage, StageHotspot, StoryLightingState } from "@d20/stage"
+import type { PickedTarget, SoundCue, Stage, StageHotspot, StoryLightingState, VRCameraMode } from "@d20/stage"
 import { readingSeconds } from "@d20/stage/beats"
 import { planTakes, type Take } from "@d20/stage/director"
 import { served } from "@d20/stage/served"
@@ -90,7 +90,7 @@ import { cityMapTrail } from "@/lib/citymap"
 import type { FeedbackDraft } from "@d20/ui/feedback-rules"
 import type { Save } from "../runtime/store"
 import { autopilot, logShot, useAutopilot } from "./autopilot"
-import { buildVRBoard, useVRVoice } from "./vr-play"
+import { buildVRBoard, useVRVoice, type VRTabId } from "./vr-play"
 import { traceLine } from "./dev-trace"
 import { characterInfo } from "./character-info"
 import { describeStageError, isStageErrorBlocking, shouldShowDialoguePlate, shouldShowStoryBackdrop } from "./stage-error"
@@ -621,6 +621,11 @@ export function StagePlay(props: {
   const [copiedStageDiag, setCopiedStageDiag] = useState(false)
   const [vrCapable, setVrCapable] = useState<boolean | null>(() => (typeof navigator !== "undefined" && "xr" in navigator ? null : false))
   const [inVR, setInVR] = useState(false)
+  const [vrTab, setVrTab] = useState<VRTabId>("play")
+  const [vrJournalIdx, setVrJournalIdx] = useState<number | null>(null)
+  // Default to "fixed" (Stay Put) in VR so players can watch creatures arrive and walk around without director cuts.
+  const [vrCameraMode, setVrCameraMode] = useState<VRCameraMode>("fixed")
+  const vrViewIdxRef = useRef(0)
   useEffect(() => {
     if (vrCapable !== null) return
     let alive = true
@@ -2830,13 +2835,57 @@ export function StagePlay(props: {
     },
   }
   const vrVoice = useVRVoice()
+  const vrJournalEntries = useMemo(
+    () =>
+      journal.map((j) => ({
+        title: j.title,
+        text: j.paragraphs
+          .map((p) => (typeof p === "string" ? p : "text" in p ? p.text : ""))
+          .filter(Boolean)
+          .slice(-2)
+          .join("\n"),
+      })),
+    [journal]
+  )
+  const vrParty = useMemo(
+    () =>
+      party.map((h) => {
+        const ch = turn?.characters.find((c) => c.id === h.id)
+        const s = h.standing
+        const hp = s
+          ? s.kind === "hero"
+            ? `${s.hitPoints}/${s.maximum} HP`
+            : s.kind === "dying"
+              ? "Dying"
+              : s.kind === "stable"
+                ? "Stable"
+                : s.kind === "dead"
+                  ? "Fallen"
+                  : s.word
+          : undefined
+        const ac = s?.kind === "hero" ? s.armorClass : undefined
+        const conditions = ch?.conditions?.map((c) => c.id.charAt(0).toUpperCase() + c.id.slice(1)) ?? []
+        return { id: h.id, name: h.name, role: h.role, hp, ac, conditions, active: (held?.actor ?? cardActor)?.id === h.id }
+      }),
+    [party, turn?.characters, held?.actor?.id, cardActor?.id]
+  )
+  const vrTurnOrder = useMemo(
+    () => (combatMode && turn?.characters ? turn.characters.filter((c) => !isDead(c) && !hasFled(c)).map((c) => c.name.split(" ")[0]) : undefined),
+    [combatMode, turn?.characters]
+  )
+  const vrViews = useMemo(
+    () => (stage ? Object.entries(stage.shots).map(([id, s]) => ({ id, label: s.label ?? id })) : []),
+    [stage]
+  )
   const vrBoard = useMemo(
     () =>
       vrCapable && save
         ? buildVRBoard({
+            tab: vrTab,
             adventureTitle: save.adventure.title,
             sceneTitle: shown?.title ?? "",
             combatRound: combatMode ? combatRound : undefined,
+            turnOrder: vrTurnOrder,
             reading: Boolean(reading && !opening && !storyWaits),
             paragraphText: text[paragraph],
             paragraphIndex: paragraph,
@@ -2857,9 +2906,14 @@ export function StagePlay(props: {
             result,
             busy: Boolean(busy || props.writing),
             ended: Boolean(ended),
+            canSkipTurn: Boolean(props.onSkip && humanCount > 1),
             reaction:
               offerShown && offerMine && reaction && offerHero
                 ? { heroName: offerHero.name, label: reaction.offer.id }
+                : undefined,
+            hitDice:
+              hitDiceShown && hitDice?.offered && hitDiceHero
+                ? { heroName: hitDiceHero.name, remaining: hitDice.left }
                 : undefined,
             replyTarget,
             draft,
@@ -2869,14 +2923,25 @@ export function StagePlay(props: {
               transcript: vrVoice.transcript,
               error: vrVoice.error,
             },
+            party: vrParty,
+            objective: props.journal?.quests?.objective?.text,
+            journalEntries: vrJournalEntries,
+            journalIndex: vrJournalIdx ?? Math.max(0, vrJournalEntries.length - 1),
+            cameraMode: vrCameraMode,
+            narratorOn: Boolean(narratorVoice),
+            narratorAvailable: Boolean(narration.available && narration.phase !== "unsupported"),
+            soundOn: sound,
+            views: vrViews,
           })
         : null,
     [
       vrCapable,
+      vrTab,
       save?.adventure.title,
       shown?.title,
       combatMode,
       combatRound,
+      vrTurnOrder,
       reading,
       opening,
       storyWaits,
@@ -2890,16 +2955,31 @@ export function StagePlay(props: {
       busy,
       props.writing,
       ended,
+      props.onSkip,
+      humanCount,
       offerShown,
       offerMine,
       reaction,
       offerHero?.name,
+      hitDiceShown,
+      hitDice,
+      hitDiceHero?.name,
       replyTarget,
       draft,
       vrVoice.supported,
       vrVoice.listening,
       vrVoice.transcript,
       vrVoice.error,
+      vrParty,
+      props.journal?.quests?.objective?.text,
+      vrJournalEntries,
+      vrJournalIdx,
+      vrCameraMode,
+      narratorVoice,
+      narration.available,
+      narration.phase,
+      sound,
+      vrViews,
     ]
   )
   useEffect(() => {
@@ -2910,9 +2990,58 @@ export function StagePlay(props: {
   }, [stage])
   const vrActionRef = useRef<(id: string) => void>(() => {})
   vrActionRef.current = (id: string) => {
+    if (id === "tab:play") return setVrTab("play")
+    if (id === "tab:party") return setVrTab("party")
+    if (id === "tab:journal") {
+      setVrJournalIdx(Math.max(0, vrJournalEntries.length - 1))
+      return setVrTab("journal")
+    }
+    if (id === "tab:controls") return setVrTab("controls")
     if (id === "vr:leave") {
       vrVoice.stop()
       stage?.leaveVR()
+      return
+    }
+    if (id === "vr:hide") {
+      stage?.hideVRBoard()
+      return
+    }
+    if (id === "ctrl:camera") {
+      const next: VRCameraMode = vrCameraMode === "fixed" ? "director" : "fixed"
+      setVrCameraMode(next)
+      stage?.setVRCameraMode(next)
+      return
+    }
+    if (id === "ctrl:director") {
+      stage?.snapVRDirector()
+      return
+    }
+    if (id === "ctrl:narrator") {
+      speaker()
+      return
+    }
+    if (id === "ctrl:sound") {
+      setSoundOn(!sound)
+      setSound(!sound)
+      return
+    }
+    if (id === "ctrl:nextview" && vrViews.length > 0) {
+      vrViewIdxRef.current = (vrViewIdxRef.current + 1) % vrViews.length
+      stage?.jumpVRView(vrViewIdxRef.current)
+      return
+    }
+    if (id === "journal:prev") {
+      setVrJournalIdx((cur) => Math.max(0, (cur ?? Math.max(0, vrJournalEntries.length - 1)) - 1))
+      return
+    }
+    if (id === "journal:next") {
+      setVrJournalIdx((cur) => Math.min(Math.max(0, vrJournalEntries.length - 1), (cur ?? 0) + 1))
+      return
+    }
+    if (id.startsWith("party:pick:")) {
+      const heroId = id.slice("party:pick:".length)
+      pickParty(heroId)
+      setVrTab("play")
       return
     }
     if (id === "read:next") return advance()
@@ -2920,14 +3049,25 @@ export function StagePlay(props: {
     if (id === "read:skip") return past ? toNow() : dispatch({ type: "SKIP_READING" })
     if (id === "react:yes") return react(true)
     if (id === "react:no") return react(false)
-    if (id === "roll:throw" && mode?.kind === "roll" && !held) {
+    if (id === "hitdice:spend") return void spendHitDice(1)
+    if (id === "hitdice:done" && hitDiceKey) {
+      setHitDiceSeen((seen) => (seen.dismissed.includes(hitDiceKey) ? seen : { ...seen, dismissed: [...seen.dismissed, hitDiceKey] }))
+      return
+    }
+    if ((id === "roll:throw" || id === "roll:inspired") && mode?.kind === "roll" && !held) {
       rattle()
       const d1 = 1 + Math.floor(Math.random() * 20)
       const dice = mode.roll.mode ? [d1, 1 + Math.floor(Math.random() * 20)] : [d1]
-      void makeRoll(dice)
+      const rerolled = id === "roll:inspired" ? 1 + Math.floor(Math.random() * 20) : undefined
+      void makeRoll(dice, rerolled)
+      return
+    }
+    if (id.startsWith("assist:") && props.onAssist) {
+      void applyAssist(id.slice("assist:".length))
       return
     }
     if (id === "roll:continue" && held && !props.busy) return leaveRoll()
+    if (id === "turn:skip" && props.onSkip && humanCount > 1) return void skip()
     if (id === "voice:start") return vrVoice.start()
     if (id === "voice:stop") return vrVoice.stop()
     if (id === "voice:clear") return vrVoice.clear()
@@ -2953,15 +3093,21 @@ export function StagePlay(props: {
     }
   }
   const vrPickRef = useRef<(target: PickedTarget) => void>(() => {})
-  vrPickRef.current = (target) => applyStageClick(target)
+  vrPickRef.current = (target) => {
+    setVrTab("play")
+    applyStageClick(target)
+  }
   const enterHeadset = () => {
     if (!stage?.canEnterVR) return
     setInVR(true)
+    setVrTab("play")
     void stage
       .enterVR({
+        cameraMode: vrCameraMode,
         board: vrBoard,
         onPick: (t) => vrPickRef.current(t),
         onBoardAction: (id) => vrActionRef.current(id),
+        onCameraModeChange: setVrCameraMode,
         onEnd: () => {
           vrVoice.stop()
           setInVR(false)

@@ -1,7 +1,9 @@
-import type { VRBoardButton, VRBoardState } from "@d20/stage"
+import type { VRBoardButton, VRBoardState, VRBoardTab, VRCameraMode } from "@d20/stage"
 import type { CardMode, CardTarget } from "@d20/ui/stage/prompt-card"
 import { keptDie, type RollView } from "@d20/ui/stage/roll-view"
 import { useCallback, useEffect, useRef, useState } from "react"
+
+export type VRTabId = "play" | "party" | "journal" | "controls"
 
 export interface VRVoiceState {
   supported: boolean
@@ -119,10 +121,27 @@ export function useVRVoice(): VRVoiceState {
   return { supported, listening, transcript, error, start, stop, clear }
 }
 
+export interface VRHeroSummary {
+  id: string
+  name: string
+  role: string
+  hp?: string
+  ac?: number
+  conditions?: string[]
+  active?: boolean
+}
+
+export interface VRJournalEntry {
+  title: string
+  text: string
+}
+
 export interface VRPlayInput {
+  tab: VRTabId
   adventureTitle: string
   sceneTitle: string
   combatRound?: number
+  turnOrder?: string[]
   reading: boolean
   paragraphText?: string
   paragraphIndex: number
@@ -134,10 +153,21 @@ export interface VRPlayInput {
   result?: RollView
   busy?: boolean
   ended?: boolean
+  canSkipTurn?: boolean
   reaction?: { heroName: string; label: string }
+  hitDice?: { heroName: string; remaining: number }
   replyTarget?: CardTarget | null
   draft?: string
   voice: { supported: boolean; listening: boolean; transcript: string; error: string | null }
+  party: VRHeroSummary[]
+  objective?: string
+  journalEntries: VRJournalEntry[]
+  journalIndex: number
+  cameraMode: VRCameraMode
+  narratorOn: boolean
+  narratorAvailable: boolean
+  soundOn: boolean
+  views: { id: string; label: string }[]
 }
 
 function signed(n: number) {
@@ -156,15 +186,117 @@ function summarizeRoll(roll: RollView): string {
   return parts.join(" · ")
 }
 
-const FOOTER = "Trigger: Pick · A/X: Confirm · Grip: Hide panel · Stick: Turn / Views"
+const FOOTER = "L-Stick: Walk · R-Stick: Turn/Views · Grip: Hide · Trigger: Pick · B: Director"
 
-/** Maps live StagePlay state into the floating 3D VR board shown inside the headset. */
+function buildTabs(active: VRTabId): VRBoardTab[] {
+  return [
+    { id: "tab:play", label: "Play", active: active === "play" },
+    { id: "tab:party", label: "Party", active: active === "party" },
+    { id: "tab:journal", label: "Journal", active: active === "journal" },
+    { id: "tab:controls", label: "Controls", active: active === "controls" },
+  ]
+}
+
+function buildStatus(input: VRPlayInput): string {
+  const activeHero = input.party.find((h) => h.active) ?? input.party[0]
+  const parts: string[] = []
+  if (activeHero) {
+    parts.push(activeHero.name)
+    if (activeHero.hp) parts.push(activeHero.hp)
+    if (activeHero.ac !== undefined) parts.push(`AC ${activeHero.ac}`)
+    if (activeHero.conditions?.length) parts.push(activeHero.conditions.slice(0, 2).join(", "))
+  }
+  if (input.combatRound) parts.push(`Round ${input.combatRound}`)
+  if (input.turnOrder?.length) parts.push(`Order: ${input.turnOrder.slice(0, 3).join(" → ")}`)
+  return parts.join(" · ") || input.adventureTitle
+}
+
+/** Maps live StagePlay state into the tabbed floating 3D VR board shown inside the headset. */
 export function buildVRBoard(input: VRPlayInput): VRBoardState {
+  const tabs = buildTabs(input.tab)
+  const status = buildStatus(input)
   const roundPrefix = input.combatRound ? `Round ${input.combatRound} · ` : ""
+
+  // Non-play tabs (Party / Journal / Controls)
+  if (input.tab === "party") {
+    const lines = input.party.map((h) => {
+      const mark = h.active ? "▶ " : "• "
+      const stats = [h.hp, h.ac !== undefined ? `AC ${h.ac}` : undefined, h.conditions?.length ? h.conditions.join(", ") : undefined].filter(Boolean).join(" · ")
+      return `${mark}${h.name} (${h.role})${stats ? ` — ${stats}` : ""}`
+    })
+    const buttons: VRBoardButton[] = input.party.slice(0, 4).map((h) => ({
+      id: `party:pick:${h.id}`,
+      label: h.active ? `${h.name} (Active)` : `Focus ${h.name}`,
+      variant: h.active ? "primary" : "default",
+    }))
+    buttons.push({ id: "tab:play", label: "Back to Play", variant: "subtle" })
+    return {
+      status,
+      tabs,
+      eyebrow: "Party Roster",
+      title: input.party.length ? `${input.party.length} in Party` : "Party",
+      body: lines.length ? lines.join("\n") : "No party members on stage yet.",
+      footer: FOOTER,
+      buttons: buttons.slice(0, 6),
+    }
+  }
+
+  if (input.tab === "journal") {
+    const count = input.journalEntries.length
+    const idx = Math.max(0, Math.min(input.journalIndex, Math.max(0, count - 1)))
+    const entry = input.journalEntries[idx]
+    const buttons: VRBoardButton[] = []
+    if (idx > 0) buttons.push({ id: "journal:prev", label: "Earlier Turn" })
+    if (idx < count - 1) buttons.push({ id: "journal:next", label: "Later Turn" })
+    buttons.push({ id: "tab:play", label: "Back to Play", variant: "primary" })
+    return {
+      status,
+      tabs,
+      eyebrow: count ? `Story Log · ${idx + 1} / ${count}` : "Journal",
+      title: entry?.title || input.sceneTitle || input.adventureTitle,
+      badge: input.objective ? `Objective: ${input.objective}` : undefined,
+      body: entry?.text || "The adventure has just begun.",
+      footer: FOOTER,
+      buttons: buttons.slice(0, 6),
+    }
+  }
+
+  if (input.tab === "controls") {
+    const camLabel = input.cameraMode === "fixed" ? "Camera: Stay Put (Recommended)" : "Camera: Follow Director Cuts"
+    const buttons: VRBoardButton[] = [
+      { id: "ctrl:camera", label: camLabel, variant: "primary" },
+      { id: "ctrl:director", label: "Jump to Director View" },
+    ]
+    if (input.narratorAvailable) {
+      buttons.push({ id: "ctrl:narrator", label: input.narratorOn ? "Narrator Voice: On" : "Narrator Voice: Off" })
+    }
+    buttons.push({ id: "ctrl:sound", label: input.soundOn ? "Sound: On" : "Sound: Muted" })
+    if (input.views.length > 0) {
+      buttons.push({ id: "ctrl:nextview", label: `Next Viewpoint (${input.views.length})` })
+    }
+    buttons.push({ id: "vr:leave", label: "Leave VR", variant: "subtle" })
+    return {
+      status,
+      tabs,
+      eyebrow: "VR Settings & Camera",
+      title: "Headset Controls",
+      badge:
+        input.cameraMode === "fixed"
+          ? "Stay Put: Camera won't cut away — watch creatures arrive and walk freely with Left Stick."
+          : "Follow Director: Comfort-fades between cinematic camera angles automatically.",
+      body: "Left Stick: Walk freely on the ground.\nRight Stick: Snap-turn (left/right) or cycle viewpoints (up/down).\nGrip: Hide/show this board anytime. Trigger or A brings it back.",
+      footer: FOOTER,
+      buttons: buttons.slice(0, 6),
+    }
+  }
+
+  // ── PLAY TAB ──
 
   // 1. Reaction prompt (time-sensitive)
   if (input.reaction) {
     return {
+      status,
+      tabs,
       eyebrow: `Reaction · ${input.reaction.heroName}`,
       title: input.reaction.label,
       body: "Choose whether to use your reaction before the round continues.",
@@ -178,14 +310,34 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
     }
   }
 
-  // 2. Reading narration
+  // 2. Short Rest Hit Dice prompt
+  if (input.hitDice) {
+    return {
+      status,
+      tabs,
+      eyebrow: `Short Rest · ${input.hitDice.heroName}`,
+      title: `Spend Hit Dice (${input.hitDice.remaining} left)`,
+      body: "Recover hit points during the short rest, or continue on.",
+      footer: FOOTER,
+      urgent: true,
+      primaryId: "hitdice:spend",
+      buttons: [
+        { id: "hitdice:spend", label: "Spend 1 Hit Die", variant: "primary" },
+        { id: "hitdice:done", label: "Done Resting" },
+      ],
+    }
+  }
+
+  // 3. Reading narration
   if (input.reading && input.paragraphText) {
     const isLast = input.paragraphIndex >= input.paragraphCount - 1
     const buttons: VRBoardButton[] = [{ id: "read:next", label: isLast ? "Continue" : "Next", variant: "primary" }]
     if (input.paragraphIndex > 0) buttons.push({ id: "read:back", label: "Previous" })
     if (!isLast) buttons.push({ id: "read:skip", label: "Skip to Action", variant: "subtle" })
-    buttons.push({ id: "vr:leave", label: "Leave VR", variant: "subtle" })
+    buttons.push({ id: "vr:hide", label: "Watch Scene", variant: "subtle" })
     return {
+      status,
+      tabs,
       eyebrow: `${roundPrefix}${input.sceneTitle} · ${input.paragraphIndex + 1} / ${Math.max(1, input.paragraphCount)}`,
       title: input.sceneTitle || input.adventureTitle,
       badge: input.paragraphRoll ? summarizeRoll(input.paragraphRoll) : undefined,
@@ -196,12 +348,14 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
     }
   }
 
-  // 3. Dice roll (pending, resolving, or resolved)
+  // 4. Dice roll (pending, resolving, or resolved)
   if (input.mode?.kind === "roll") {
     const r = input.mode.roll
     if (input.held && input.result) {
       const verdict = input.result.critical ? "Critical!" : input.result.success ? "Success!" : "Failed"
       return {
+        status,
+        tabs,
         eyebrow: `${input.held.actorName} · ${r.skill}`,
         title: `${verdict} (${input.result.total} vs ${input.held.dc})`,
         badge: `Natural ${input.result.natural} ${signed(input.held.modifier)} = ${input.result.total}`,
@@ -211,47 +365,59 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
         primaryId: "roll:continue",
         buttons: [
           { id: "roll:continue", label: "Continue", variant: "primary" },
-          { id: "vr:leave", label: "Leave VR", variant: "subtle" },
+          { id: "vr:hide", label: "Watch Scene", variant: "subtle" },
         ],
       }
     }
     if (input.held) {
       const die = keptDie(input.held.mode, input.held.dice)
       return {
+        status,
+        tabs,
         eyebrow: `${input.held.actorName} · ${r.skill}`,
         title: `Rolled ${die} ${signed(input.held.modifier)} = ${die + input.held.modifier}`,
         badge: `Against ${r.kind === "attack" ? "AC" : "DC"} ${input.held.dc}`,
         body: "Waiting for the Game Master to resolve the roll…",
         footer: FOOTER,
-        buttons: [{ id: "vr:leave", label: "Leave VR", variant: "subtle" }],
+        idle: true,
+        buttons: [{ id: "vr:hide", label: "Watch Scene", variant: "subtle" }],
       }
     }
     const modeTag = r.mode ? ` · ${r.mode === "advantage" ? "Advantage" : "Disadvantage"}` : ""
     const targetLabel = r.target ? ` vs ${r.target}` : ""
+    const buttons: VRBoardButton[] = [{ id: "roll:throw", label: "Roll d20", variant: "primary" }]
+    if (r.inspiration) {
+      buttons.push({ id: "roll:inspired", label: "Roll with Inspiration" })
+    }
+    if (r.assists?.length) {
+      r.assists.slice(0, 2).forEach((a) => {
+        buttons.push({ id: `assist:${a.id}`, label: short(`${a.byName}: ${a.label}`, 30) })
+      })
+    }
     return {
+      status,
+      tabs,
       eyebrow: `${input.actorName ?? "Your Hero"} · ${r.kind === "attack" ? "Attack Roll" : r.kind === "death" ? "Death Save" : "Check"}`,
       title: `${r.skill}${targetLabel}`,
       badge: `${r.kind === "attack" ? "AC" : "DC"} ${r.dc} · Modifier ${signed(r.modifier)}${modeTag}`,
-      body: r.reasons?.length ? r.reasons.join(" · ") : "Press A or pull the trigger on Roll d20 to make your roll.",
+      body: r.reasons?.length ? r.reasons.join(" · ") : "Press A or pull the trigger on Roll d20.",
       footer: FOOTER,
       urgent: true,
       primaryId: "roll:throw",
-      buttons: [
-        { id: "roll:throw", label: "Roll d20", variant: "primary" },
-        { id: "vr:leave", label: "Leave VR", variant: "subtle" },
-      ],
+      buttons: buttons.slice(0, 6),
     }
   }
 
-  // 4. Player decision (hold)
+  // 5. Player decision (hold)
   if (input.mode?.kind === "hold") {
     const lastLine = input.mode.recent?.at(-1)
     const recentText = lastLine ? (lastLine.speaker ? `${lastLine.speaker.name}: ${lastLine.text}` : lastLine.text) : undefined
     const suggestions = Array.isArray(input.mode.suggestions) ? input.mode.suggestions : []
 
-    // Voice listening or ready to send
     if (input.voice.listening) {
       return {
+        status,
+        tabs,
         eyebrow: `${input.actorName ?? "Your Turn"} · Listening`,
         title: "Speak your action…",
         badge: input.voice.transcript ? `"${input.voice.transcript}"` : "Microphone active",
@@ -268,6 +434,8 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
 
     if (input.voice.transcript) {
       return {
+        status,
+        tabs,
         eyebrow: `${input.actorName ?? "Your Turn"} · Voice Action`,
         title: input.mode.prompt,
         badge: `"${input.voice.transcript}"`,
@@ -279,7 +447,6 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
           { id: "voice:send", label: `Send: ${short(input.voice.transcript, 24)}`, variant: "primary" },
           { id: "voice:start", label: "Speak Again" },
           { id: "voice:clear", label: "Clear", variant: "subtle" },
-          { id: "vr:leave", label: "Leave VR", variant: "subtle" },
         ],
       }
     }
@@ -311,8 +478,8 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
     }
     if (input.replyTarget) {
       buttons.push({ id: "target:clear", label: "Clear Target", variant: "subtle" })
-    } else {
-      buttons.push({ id: "vr:leave", label: "Leave VR", variant: "subtle" })
+    } else if (input.canSkipTurn) {
+      buttons.push({ id: "turn:skip", label: "Skip Turn", variant: "subtle" })
     }
 
     const badge = input.voice.error
@@ -322,6 +489,8 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
         : undefined
 
     return {
+      status,
+      tabs,
       eyebrow: `${roundPrefix}${input.actorName ?? input.sceneTitle}`,
       title: input.mode.prompt,
       badge,
@@ -333,9 +502,11 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
     }
   }
 
-  // 5. Adventure ended
+  // 6. Adventure ended
   if (input.ended && !input.busy) {
     return {
+      status,
+      tabs,
       eyebrow: "The End",
       title: input.adventureTitle,
       body: "You reached the end of this adventure.",
@@ -345,19 +516,22 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
     }
   }
 
-  // 6. Thinking / waiting on GM or other players
+  // 7. Thinking / waiting on GM or other players (auto-hides after a few seconds so you watch the scene!)
   const note =
     input.mode?.kind === "thinking"
       ? input.mode.who
         ? `${input.mode.who.name} is acting…`
         : input.mode.note || "The Game Master is thinking…"
-      : "Waiting for the next beat…"
+      : "Watching the scene…"
 
   return {
+    status,
+    tabs,
     eyebrow: `${roundPrefix}${input.sceneTitle || input.adventureTitle}`,
     title: note,
-    body: "Look around the scene while the next moment unfolds.",
+    body: "This panel will tuck away automatically so you can watch. Pull trigger or press Grip anytime to bring it back.",
     footer: FOOTER,
-    buttons: [{ id: "vr:leave", label: "Leave VR", variant: "subtle" }],
+    idle: true,
+    buttons: [{ id: "vr:hide", label: "Hide Panel Now", variant: "subtle" }],
   }
 }
