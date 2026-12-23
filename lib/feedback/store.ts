@@ -70,7 +70,7 @@ const recordSchema = z.object({
 export type FeedbackRecord = z.infer<typeof recordSchema>
 
 /** Stores a note, or refuses once the player has sent a day's worth. */
-export async function saveFeedback(feedback: Omit<FeedbackRecord, "id" | "createdAt">): Promise<{ id: string } | { limited: true }> {
+export async function saveFeedback(feedback: Omit<FeedbackRecord, "id" | "createdAt">): Promise<{ id: string; record: FeedbackRecord } | { limited: true }> {
   const { s3, Bucket } = store()
   const now = Date.now()
   // The newest thousand notes cover the last day at any size this playtest reaches.
@@ -80,7 +80,7 @@ export async function saveFeedback(feedback: Omit<FeedbackRecord, "id" | "create
   const Key = recordKey(feedback.userId, now)
   const record: FeedbackRecord = { ...feedback, id: Key.slice(RECORDS.length, -".json".length), createdAt: now }
   await s3.send(new PutObjectCommand({ Bucket, Key, Body: JSON.stringify(record), ContentType: "application/json" }))
-  return { id: record.id }
+  return { id: record.id, record }
 }
 
 /** The newest notes for the admin page, each screenshot as a link that expires. */

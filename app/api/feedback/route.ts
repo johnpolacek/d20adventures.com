@@ -1,7 +1,9 @@
-import { NextResponse } from "next/server"
+import { after, NextResponse } from "next/server"
+import { notifyFeedback } from "@/lib/feedback/notify"
 import { feedbackSender } from "@/lib/feedback/server"
 import { feedbackSchema } from "@d20/ui/feedback-rules"
 import { ownsScreenshot, saveFeedback } from "@/lib/feedback/store"
+import { siteOrigin } from "@/lib/host/origin"
 
 const refuse = (error: string, status: number) => NextResponse.json({ error }, { status })
 const MAX_BODY_CHARS = 64 * 1024
@@ -25,6 +27,8 @@ export async function POST(request: Request) {
     if (owned.includes(false)) return refuse("A screenshot could not be found. Attach it again.", 400)
     const saved = await saveFeedback({ ...sender, ...parsed.data })
     if ("limited" in saved) return refuse("You have sent a lot of feedback today. Try again tomorrow.", 429)
+    const origin = siteOrigin(request)
+    after(() => notifyFeedback(saved.record, { origin }))
     return NextResponse.json({ ok: true })
   } catch (failure) {
     console.error("[feedback]", failure)
