@@ -732,9 +732,19 @@ function suggestHostDefaults(accountLabel?: string): { handle: string; displayNa
   return { handle, displayName }
 }
 
+function hostInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return "D20"
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
+
 // Shown on a host's first hosted table before they have claimed a permanent d20adventures.com/@handle link.
+// Follows A · The Split Preview: form on the left, live mini Playbill preview (Live / Offline) on the right.
 function FirstHostHandleModal(props: {
   accountLabel?: string
+  adventureTitle: string
+  openSeatCount: number
   onSave: (input: HostProfileInput) => Promise<string | null>
   onSkip: () => void
 }) {
@@ -743,10 +753,15 @@ function FirstHostHandleModal(props: {
   const [displayName, setDisplayName] = useState(defaults.displayName)
   const [schedule, setSchedule] = useState("")
   const [bio, setBio] = useState("")
+  const [previewMode, setPreviewMode] = useState<"live" | "offline">("live")
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const previewHandle = handle.trim().replace(/^@+/, "").toLowerCase() || "yourname"
+  const previewName = displayName.trim() || "Your Name"
+  const previewSchedule = schedule.trim() || "Between Sessions"
+  const previewBio = bio.trim() || "Story-first 5e tables, newcomers welcome."
+  const initials = hostInitials(previewName)
 
   const submit = async () => {
     setSaving(true)
@@ -765,100 +780,212 @@ function FirstHostHandleModal(props: {
 
   return (
     <div className="absolute inset-0 z-20 grid place-items-center bg-black/80 p-4 backdrop-blur-xs">
-      <div className="relative w-[min(34rem,94vw)] overflow-hidden rounded-2xl border border-accent-300/35 bg-[#0b0b10] p-6 text-left shadow-[0_0_0_5px_rgba(0,0,0,0.82),0_26px_70px_rgba(0,0,0,0.95)] sm:p-7">
+      <div className="relative max-h-[94%] w-[min(56rem,95vw)] overflow-y-auto rounded-2xl border border-accent-300/35 bg-[#0b0b10] text-left shadow-[0_0_0_5px_rgba(0,0,0,0.82),0_26px_70px_rgba(0,0,0,0.95)]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 stage-grain opacity-40" />
-        <div className="relative space-y-4">
-          <div>
-            <div className={siteLabel}>First Time Hosting</div>
-            <Heading variant="h2" className="mt-1 text-2xl" style={textShadow}>
-              Claim Your Permanent Host Link
-            </Heading>
-            <p className="mt-2 font-sans text-xs leading-relaxed text-white/80">
-              Give players one easy link — <span className="font-mono text-accent-200">d20adventures.com/@{previewHandle}</span> — instead of a new invite URL every session.
-            </p>
-            <p className="mt-1.5 font-sans text-xs leading-relaxed text-white/65">
-              When your table is open, that link brings guests straight in to take a seat. When you’re offline, it becomes your host landing page with your schedule and recent adventures.
-            </p>
-          </div>
+        <div className="relative grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr]">
+          {/* Left: Form */}
+          <div className="flex flex-col gap-4 p-6 sm:p-7">
+            <div>
+              <div className={siteLabel}>First Time Hosting</div>
+              <Heading variant="h2" className="mt-1 text-2xl leading-tight" style={textShadow}>
+                Claim Your Permanent Host Link
+              </Heading>
+              <p className="mt-2 font-sans text-xs leading-relaxed text-white/80">
+                Instead of sending a new invite URL every game, share one address —{" "}
+                <span className="font-mono text-accent-200">d20adventures.com/@{previewHandle}</span> — that works whether your table is open or between sessions.
+              </p>
+            </div>
 
-          <div className="space-y-3 rounded-xl border border-white/10 bg-black/45 p-4 font-sans">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="first-host-handle" className="text-xs text-white/80">
-                  Handle
-                </Label>
-                <div className="flex items-center rounded-md border border-white/15 bg-black/50 px-2.5">
-                  <span className="font-mono text-xs text-accent-300">@</span>
+            <div className="space-y-3 rounded-xl border border-white/10 bg-black/45 p-4 font-sans">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="first-host-handle" className="text-xs text-white/80">
+                    Handle
+                  </Label>
+                  <div className="flex items-center rounded-md border border-white/15 bg-black/50 px-2.5 focus-within:border-accent-300/65">
+                    <span className="font-mono text-xs text-accent-300">@</span>
+                    <Input
+                      id="first-host-handle"
+                      plain
+                      autoFocus
+                      value={handle}
+                      onChange={(e) => setHandle(e.target.value)}
+                      placeholder="yourname"
+                      className="h-9 w-full bg-transparent pl-1 font-mono text-xs text-white outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="first-host-name" className="text-xs text-white/80">
+                    Display Name
+                  </Label>
                   <Input
-                    id="first-host-handle"
-                    plain
-                    autoFocus
-                    value={handle}
-                    onChange={(e) => setHandle(e.target.value)}
-                    placeholder="yourname"
-                    className="h-9 w-full bg-transparent pl-1 font-mono text-xs text-white outline-none"
+                    id="first-host-name"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="How players know you"
+                    className="h-9 text-xs"
                   />
                 </div>
               </div>
+
               <div className="space-y-1">
-                <Label htmlFor="first-host-name" className="text-xs text-white/80">
-                  Display Name
+                <Label htmlFor="first-host-schedule" className="text-xs text-white/80">
+                  Usual Time <span className="text-white/45">(optional)</span>
                 </Label>
                 <Input
-                  id="first-host-name"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="How players know you"
+                  id="first-host-schedule"
+                  value={schedule}
+                  onChange={(e) => setSchedule(e.target.value)}
+                  placeholder="Fridays · 8 PM CT"
                   className="h-9 text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="first-host-bio" className="text-xs text-white/80">
+                  About Your Table <span className="text-white/45">(optional)</span>
+                </Label>
+                <Textarea
+                  id="first-host-bio"
+                  rows={2}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Story-first 5e tables, newcomers welcome."
+                  className="text-xs"
                 />
               </div>
             </div>
 
-            <div className="space-y-1">
-              <Label htmlFor="first-host-schedule" className="text-xs text-white/80">
-                Usual Time <span className="text-white/45">(optional)</span>
-              </Label>
-              <Input
-                id="first-host-schedule"
-                value={schedule}
-                onChange={(e) => setSchedule(e.target.value)}
-                placeholder="Fridays · 8 PM CT"
-                className="h-9 text-xs"
-              />
-            </div>
+            {error && <p className="font-sans text-xs text-roll-failure">{error}</p>}
 
-            <div className="space-y-1">
-              <Label htmlFor="first-host-bio" className="text-xs text-white/80">
-                About Your Table <span className="text-white/45">(optional)</span>
-              </Label>
-              <Textarea
-                id="first-host-bio"
-                rows={2}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Story-first 5e tables, newcomers welcome."
-                className="text-xs"
-              />
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
+              <Button variant="ghost" size="sm" type="button" disabled={saving} onClick={props.onSkip}>
+                Skip for now
+              </Button>
+              <Button
+                size="sm"
+                type="button"
+                loading={saving}
+                loadingLabel="Claiming…"
+                disabled={saving || !handle.trim() || !displayName.trim()}
+                onClick={() => void submit()}
+              >
+                Claim My Host Link
+              </Button>
             </div>
           </div>
 
-          {error && <p className="font-sans text-xs text-roll-failure">{error}</p>}
+          {/* Right: Live Mini Playbill Preview */}
+          <aside
+            className="flex flex-col gap-3.5 border-t border-accent-300/15 bg-[#110e0b] p-6 lg:border-t-0 lg:border-l"
+            style={{ backgroundImage: "radial-gradient(ellipse 80% 70% at 50% 0, rgba(252,211,77,0.08), transparent 65%)" }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className={siteLabel}>What Players See</span>
+              <div className="inline-flex rounded-full border border-white/15 bg-black/50 p-0.5" role="group" aria-label="Preview state">
+                {(["live", "offline"] as const).map((mode) => (
+                  <Button
+                    key={mode}
+                    variant="plain"
+                    type="button"
+                    aria-pressed={previewMode === mode}
+                    onClick={() => setPreviewMode(mode)}
+                    className={cn(
+                      "rounded-full px-2.5 py-1 font-mono text-4xs uppercase tracking-label transition-colors",
+                      previewMode === mode ? "bg-accent-300 font-bold text-[#15110d]" : "text-white/60 hover:text-white"
+                    )}
+                  >
+                    {mode}
+                  </Button>
+                ))}
+              </div>
+            </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <Button variant="ghost" size="sm" type="button" disabled={saving} onClick={props.onSkip}>
-              Skip for now
-            </Button>
-            <Button
-              size="sm"
-              type="button"
-              loading={saving}
-              loadingLabel="Claiming…"
-              disabled={saving || !handle.trim() || !displayName.trim()}
-              onClick={() => void submit()}
-            >
-              Claim My Host Link
-            </Button>
-          </div>
+            <div className="overflow-hidden rounded-lg border border-white/15 bg-[#0b0a09] shadow-[0_16px_36px_rgba(0,0,0,0.7)]">
+              <div className="flex items-center gap-1.5 border-b border-white/10 bg-[#14110e] px-3 py-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
+                <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
+                <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
+                <span className="ml-1.5 truncate font-mono text-4xs text-accent-200">
+                  d20adventures.com/@{previewHandle}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start gap-3 p-3.5">
+                <div className="rounded-[4px] border border-accent-300/20 bg-[#13100d] p-2.5">
+                  <div className="grid h-7 w-7 place-items-center rounded-full border border-accent-300/70 bg-[#241d15] font-display text-4xs font-bold text-accent-200">
+                    {initials}
+                  </div>
+                  <div className="mt-1.5 truncate font-display text-xs font-semibold leading-tight text-white">
+                    {previewName}
+                  </div>
+                  <div className="truncate font-mono text-4xs text-accent-200">@{previewHandle}</div>
+                  {previewMode === "live" ? (
+                    <div className="mt-2 rounded-[3px] border border-roll-success/45 bg-roll-success/15 px-1.5 py-0.5 font-mono text-4xs uppercase tracking-wide text-roll-success">
+                      ● Live Now
+                    </div>
+                  ) : (
+                    <div className="mt-2 rounded-[3px] border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-4xs uppercase tracking-wide text-white/55">
+                      Offline
+                    </div>
+                  )}
+                  <p className="mt-2 line-clamp-3 font-serif text-4xs leading-snug text-white/75">{previewBio}</p>
+                  <div className="mt-2 truncate border-t border-white/10 pt-1.5 font-sans text-4xs text-white/55">
+                    {previewSchedule}
+                  </div>
+                </div>
+
+                {previewMode === "live" ? (
+                  <div className="overflow-hidden rounded-[4px] border border-accent-300/30 bg-[#13100d]">
+                    <div
+                      className="h-16 w-full"
+                      style={{
+                        background:
+                          "radial-gradient(ellipse 80% 90% at 50% 25%, rgba(252,211,77,0.22), rgba(19,16,13,0.95) 75%), linear-gradient(135deg, #2b2116, #0d0a08)",
+                      }}
+                    />
+                    <div className="p-2.5">
+                      <div className="font-mono text-4xs uppercase tracking-label text-accent-300">Now Hosting</div>
+                      <div className="mt-0.5 truncate font-display text-xs font-semibold text-accent-200">
+                        {props.adventureTitle}
+                      </div>
+                      <div className="mt-0.5 font-serif text-4xs text-white/70">
+                        {props.openSeatCount > 0
+                          ? `Table open · ${props.openSeatCount} open ${props.openSeatCount === 1 ? "seat" : "seats"}`
+                          : "Table open"}
+                      </div>
+                      <span className="mt-2 inline-block rounded-[3px] bg-action-600 px-2.5 py-1 font-display text-4xs uppercase tracking-wide text-white">
+                        Take a Seat
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-[4px] border border-white/15 bg-gradient-to-br from-[#17130f] to-[#100d0b] p-3">
+                    <div className="font-mono text-4xs uppercase tracking-label text-accent-300">
+                      {schedule.trim() ? "Next Scheduled Table" : "Between Sessions"}
+                    </div>
+                    <div className="mt-1 font-display text-xs font-semibold text-white">{previewSchedule}</div>
+                    <p className="mt-1 font-serif text-4xs leading-relaxed text-white/70">
+                      Bookmark this link to join when the next table opens, or play the solo demo while you wait.
+                    </p>
+                    <span className="mt-2 inline-block rounded-[3px] bg-action-600 px-2.5 py-1 font-display text-4xs uppercase tracking-wide text-white">
+                      Play Solo Demo
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-auto space-y-1.5 font-sans text-xs text-white/65">
+              <div>
+                <span className="font-semibold text-accent-200">When live:</span> Guests land straight at your open table to claim a seat.
+              </div>
+              <div>
+                <span className="font-semibold text-accent-200">When offline:</span> Acts as your host landing page with your schedule &amp; past games.
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
     </div>
@@ -1164,6 +1291,8 @@ export function HostedLobby(props: {
       {showHandleModal && props.onSaveHostProfile && (
         <FirstHostHandleModal
           accountLabel={props.accountLabel}
+          adventureTitle={props.summary.title}
+          openSeatCount={openCount}
           onSave={async (input) => {
             const err = await props.onSaveHostProfile!(input)
             if (!err) setManualHandleSetup(false)

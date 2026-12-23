@@ -43,6 +43,7 @@ export const EXPLORATIONS: Exploration[] = [
     unit: "Layouts",
     problem:
       "The first time a host opens a hosted game in the desktop app, we interrupt before they copy a long invite URL so they can claim d20adventures.com/@handle and understand how it works both live and offline.",
+    shipped: "The Split Preview, the same day.",
     overview: "index.html",
     pages: [
       { file: "a-split-preview.html", name: "The Split Preview", note: "Form beside a live mini Playbill preview with a Live / Offline toggle.", thumb: "thumbs/a.jpg" },
