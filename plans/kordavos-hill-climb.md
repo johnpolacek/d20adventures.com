@@ -359,6 +359,8 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 | **L6-R5** | Full act, `sneak` | Ilya, Lyra, Thalbern (AI) | 17 | **0** | 1 | 1 | 2 | | Garlan wrote a name he had only been whispered past |
 | **L6-R5** | Full act, `munchkin`, `--dice low` | Cassia, Branka, Yeva (AI) | 17 | 1 | 1 | 1 | 7 | | The closing inn put a deadline on the job |
 | **L6-C4** | `clan-cell`, `theft-cell` | Mixed | 11 | **0** | **0** | 1 | 0 | → 72% | Both arrests replayed after the wording fixes |
+| **L6-R6** | Full act, `staller` | Poppen, Milos, Wrenna (AI) | 17 | **0** | **0** | 2 | | | |
+| **L6-R6** | Full act, `sneak` | Thalbern, Yeva, Branka (AI) | 19 | 1 | 3 | 4 | | → 99% | Step limit in the job scene. Heroes who put off the answer had no way out of it |
 
 *\* Step limit. \*\* Three of the five are the same runtime error.*
 
@@ -384,6 +386,7 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 - **`the-front-of-the-line`:** what a mark is worth, and no coin counted as paid while it is held back.
 - **`the-dragonbone-inn`, `an-unsolicited-opportunity`, `kordavos-watchhouse-cell`:** repeat payments, the skull, setting out for the docks at night, where the watch lets the party out, and a way out for heroes who only wait.
 - **After R3 to R5:** a third gate round for the company's name only, no name written from a whisper, what the gate book and wagons show, Borina on herself, one glimpse of a grey cloak at Perception DC 15, a plain square and an honest wheel, and a job offer that has no deadline and takes no whisper for a yes.
+- **After R6:** heroes who put off the job, or go up to bed without answering, end the night. Eamon asks once more, then takes back the ten gold and leaves, and `job.fee` is `declined`.
 
 #### 4. Plans Promoted
 - `kord-clan-blackthorn`, `kord-clan-valtor`, `kord-clan-split`, `kord-clan-blood-yield`, `kord-clan-cell` and `kord-theft-cell` in `playtest-plans.json`.
