@@ -13,8 +13,9 @@ import { heldWith, strengthAndProficiency } from "./hit-riders"
 import { legendaryResistanceWords, withLegendaryResistanceSpent } from "./legendary-resistance"
 import { rescueWords, withRescueSpent } from "./save-rules"
 import { shapeOf } from "./shape"
-import { type Floor, sizeOf } from "./space"
+import { dropAt, type Floor, inWater, type Point, sizeOf, solidAt, spaceOf, walkOver } from "./space"
 import { type Cast, type Castee, rollSave, type SaveRoll } from "./spells"
+import type { TraversalLink } from "./traversal-types"
 
 /**
  * The Grapple and the Shove of an Unarmed Strike, the options that take the place of its damage (SRD 5.2.1, Unarmed
@@ -66,6 +67,36 @@ function bestSave(target: Castee): AbilityId {
   const open = abilities.filter((ability) => !saveFailedBy(target, { kind: "save", ability }))
   const bonus = (ability: AbilityId) => checkBonus(target, { kind: "save", ability } satisfies Check)
   return (open.length ? open : abilities).reduce((best, ability) => (bonus(ability) > bonus(best) ? ability : best))
+}
+
+// How far past an opening a creature shoved through it may come down, in feet.
+const PAST_OPENING = 5
+
+/**
+ * The open window a shove puts its target out of, and where in the water they come down. Only an opening the adventure
+ * marks (./traversal-types `shoveThrough`) counts, with its sill within 5 feet of the target's space, nothing solid
+ * between them, water beyond it, and the shover not on the window's side of them.
+ */
+export function shovedOut(floor: Floor | undefined, target: { position?: Point; size?: Size }, shover: Point): { link: TraversalLink; at: Point } | undefined {
+  const from = target.position
+  if (!floor || !from) return undefined
+  const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+  const ways = (floor.links ?? []).flatMap((link) => {
+    if (!link.shoveThrough || (link.state !== "open" && link.state !== "broken")) return []
+    const [near, beyond] = far(from, link.to) <= far(from, link.from) ? [link.to, link.from] : [link.from, link.to]
+    const sill = { x: (near.x + beyond.x) / 2, y: (near.y + beyond.y) / 2 }
+    const feet = far(from, sill)
+    if (feet > PUSH_FEET + spaceOf(target.size) / 2) return []
+    if ((from.x - shover.x) * (sill.x - from.x) + (from.y - shover.y) * (sill.y - from.y) <= 0) return []
+    if (walkOver(floor.solids, from, near, far(from, near)).blocked) return []
+    const across = far(near, beyond)
+    if (across === 0) return []
+    const at = Array.from({ length: PAST_OPENING * 2 + 1 }, (_, step) => step / 2)
+      .map((past) => ({ x: beyond.x + ((beyond.x - near.x) * past) / across, y: beyond.y + ((beyond.y - near.y) * past) / across }))
+      .find((point) => !solidAt(floor.solids, point) && (dropAt(floor.drops, point)?.water || inWater(floor.water, point)))
+    return at ? [{ link, at, feet }] : []
+  })
+  return ways.sort((a, b) => a.feet - b.feet)[0]
 }
 
 /**
@@ -139,10 +170,12 @@ export function resolveHold<T extends Holding>(args: {
       return done()
     }
     const from = now.position
-    const at = shovedTo(args.floor, characters, from, actor.position, PUSH_FEET)
+    const out = shovedOut(args.floor, { position: from, size: sizeOf(target) }, actor.position)
+    const at = out?.at ?? shovedTo(args.floor, characters, from, actor.position, PUSH_FEET)
     const feet = Math.round(Math.hypot(at.x - from.x, at.y - from.y))
     put({ ...now, position: at })
-    facts.push(`${verdict}, and is pushed ${feet === 0 ? "no distance, for something stands in the way" : `${feet} feet`} away.`)
+    if (out) facts.push(`${verdict}, and is pushed out through ${out.link.label}, ${out.link.shoveThrough}.`)
+    else facts.push(`${verdict}, and is pushed ${feet === 0 ? "no distance, for something stands in the way" : `${feet} feet`} away.`)
     if (feet > 0 && args.floor && (args.floor.drops?.length || args.floor.water?.length)) {
       const consequence = shoveConsequences({
         characters: characters as unknown as Faller[],

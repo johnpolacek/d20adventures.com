@@ -28,6 +28,7 @@ import { standingWords } from "../sheet/placement"
 import { effectiveFloor } from "../sheet/traversal"
 import { tacticalMovementSummary } from "../sheet/traversal-preview"
 import type { TraversalCreature, TraversalMover } from "../sheet/traversal-solver"
+import type { EncounterTraversalRule } from "../sheet/traversal-types"
 import { type Lighting, lightingWords } from "../sheet/sight"
 import { reactionPhaseOf } from "../sheet/reaction-state"
 import { ordered, type PendingReaction, REACTION_WAIT } from "../sheet/reactions"
@@ -64,7 +65,7 @@ import type { TurnReading } from "./roll-requirement-service"
 // The encounter's intro as the GM reads it, private paragraphs marked, and its authored source, which each NPC reads as
 // it knows it.
 // `readers`: the NPCs the encounter marks `readsHeroes`, by id, who are told each hero's past and errand.
-type EncounterContext = { intro?: string; introSource?: string; instructions?: string; readers?: string[]; lighting?: Lighting }
+type EncounterContext = { intro?: string; introSource?: string; instructions?: string; readers?: string[]; lighting?: Lighting; traversal?: EncounterTraversalRule[] }
 type DmEncounterContext = {
   encounterContext: EncounterContext
   sectionContext?: { title?: string; summary?: string }
@@ -294,6 +295,7 @@ export function createNpcTurnService(ports: GmPorts) {
               ...(instructions ? { instructions } : {}),
               ...(readers.length ? { readers } : {}),
               ...(encounter.lighting ? { lighting: encounter.lighting } : {}),
+              ...(encounter.traversal?.length ? { traversal: encounter.traversal } : {}),
             }
           : {},
         adventureOverview: artifacts.manifest.summary || undefined,

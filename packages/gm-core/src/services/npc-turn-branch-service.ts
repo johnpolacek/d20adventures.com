@@ -18,6 +18,8 @@ import { answeredSave, saveStakesOf, withSaveAnswered } from "../sheet/save-rule
 import { checkAdds, settleConcentration } from "../sheet/spell-effects"
 import { areasForced } from "../sheet/spell-rounds"
 import { castAgain, castCost, castSpell, isEngineSpell, spellById, withCastSpent } from "../sheet/spells"
+import { effectiveFloor } from "../sheet/traversal"
+import type { EncounterTraversalRule } from "../sheet/traversal-types"
 import { applySlotEvent } from "../sheet/turn-slot"
 import { moveBeats, type StoryBeat, type StoryBy, type StoryOutput } from "../story/beats"
 import { cleanStoryMetered, type StoryScene } from "../story/clean"
@@ -105,7 +107,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
     turn: Turn
     npc: TurnCharacter
     actionResult: NpcActionResult
-    encounterContext?: { intro?: string; instructions?: string; lighting?: Lighting }
+    encounterContext?: { intro?: string; instructions?: string; lighting?: Lighting; traversal?: EncounterTraversalRule[] }
     npcActionContext: {
       contextString: string
       npcDetails: string
@@ -555,7 +557,8 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         d20: dice.d20,
         roll: dice.roll,
         rules: args.rules,
-        floor,
+        // With the scene's own word on its windows, which a shove may put someone out of (../sheet/holds `shovedOut`).
+        floor: floor && effectiveFloor(floor, { encounter: { traversal: args.encounterContext?.traversal } }),
       })
       const kept = settleConcentration({
         before: args.turn.characters,

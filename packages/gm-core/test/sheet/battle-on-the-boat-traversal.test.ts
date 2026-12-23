@@ -7,6 +7,7 @@ import { createAdventure } from "../../src/orchestration/adventure"
 import { askGM } from "../../src/services/ask-gm"
 import { movementPreview } from "../../src/sheet/floor-move"
 import { lockDefSchema, propDefSchema, secretDefSchema } from "../../src/sheet/hazards-state"
+import { resolveHold, shovedOut } from "../../src/sheet/holds"
 import { floorFromMetres, type FloorPlanInMetres } from "../../src/sheet/placement"
 import { coverBetween, FEET_PER_METRE, inSolid } from "../../src/sheet/space"
 import { effectiveFloor, isLinkVisibleToPlayer } from "../../src/sheet/traversal"
@@ -625,4 +626,38 @@ test("14. Creative GM adjudication validates spells/items/geometry and persists 
   assert.equal(unownedGear.ok, false, "engine must reject creative proposals requiring gear the hero does not carry")
   assert.equal(unownedGear.revise, true)
   void inSolid
+})
+
+test("Reinhard shoves Lyra straight out of an open cabin window into the river in one action", () => {
+  const { floor, rawFloor, lyra, reinhard } = loadBattleOnTheBoat()
+  const shove = (on: typeof floor, face: number) =>
+    resolveHold({
+      characters: [reinhard, lyra] as never[],
+      actorId: reinhard.id!,
+      feature: { id: "unarmed-shove-push", targets: [lyra.id!] },
+      d20: () => face,
+      roll: () => 1,
+      floor: on,
+    })
+  const out = shove(floor, 2)
+  assert.match(out.facts[0], /FAILS .* and is pushed out through Port Cabin Window \d, over the low rail and into the river\.$/)
+  assert.ok(out.facts.length > 1, "the plunge into the water is told")
+  const landed = (out.characters as { id: string; position: { x: number; y: number } }[]).find((c) => c.id === lyra.id)!.position
+  assert.ok(landed.x < feetOf(2.773), "she comes down outside the hull")
+  // A save keeps her inside, and a scene that does not mark its windows stops the shove at the sill.
+  assert.match(shove(floor, 18).facts[0], /SUCCEEDS .* and is not pushed\.$/)
+  assert.doesNotMatch(shove(rawFloor, 2).facts[0], /pushed out/)
+})
+
+test("a shove goes out of a window only away from the shover, near the sill, with water beyond", () => {
+  const { floor, lyra } = loadBattleOnTheBoat()
+  const from = (x: number, z: number) => ({ x: feetOf(x), y: feetOf(z) })
+  // The shover on the window's side of her pushes her into the room.
+  assert.equal(shovedOut(floor, lyra, from(3.8, 0.6)), undefined)
+  // Too far from any sill.
+  assert.equal(shovedOut(floor, { position: from(5.4, 0) }, from(6.6, 0)), undefined)
+  // The bow windows open on the foredeck, not the water.
+  assert.equal(shovedOut(floor, { position: from(5.7, 1.9) }, from(5.4, 0.7)), undefined)
+  // Shut windows hold.
+  assert.equal(shovedOut({ ...floor, links: floor.links?.map((l) => ({ ...l, state: "closed" as const })) }, lyra, from(6.2, -0.35)), undefined)
 })

@@ -160,6 +160,8 @@ export const traversalLinkSchema = z.object({
   // Visibility, cover & animation
   cover: z.enum(["none", "half", "three-quarters", "total"]).optional(),
   blocksSightWhenClosed: z.boolean().optional(),
+  /** A creature shoved at this opening goes out through it when water lies beyond. The words finish “pushed out through it”. */
+  shoveThrough: z.string().min(1).max(140).optional(),
   animation: traversalAnimationSchema.optional(),
   source: z.enum(["geometry", "authored", "adjudicated"]).optional(),
   note: z.string().max(320).optional(),
@@ -206,6 +208,8 @@ export const encounterTraversalRuleSchema = z.object({
   guardBlockable: z.boolean().optional(),
   cover: z.enum(["none", "half", "three-quarters", "total"]).optional(),
   blocksSightWhenClosed: z.boolean().optional(),
+  /** A creature shoved at this opening goes out through it when water lies beyond. The words finish “pushed out through it”. */
+  shoveThrough: z.string().min(1).max(140).optional(),
   animation: traversalAnimationSchema.optional(),
   note: z.string().max(320).optional(),
 })

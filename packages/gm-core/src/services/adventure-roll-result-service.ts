@@ -48,6 +48,7 @@ import { type CastCost, castAgain, castCost, castSpell, isEngineSpell, spellById
 import { activeSurfaces, spellElementOf, triggerSurfaceReaction } from "../sheet/surface-reactions"
 import { assistAddsOf, assistInspiredOf } from "../sheet/roll-assist"
 import { resolveScrollCheck } from "../sheet/scrolls"
+import { effectiveFloor } from "../sheet/traversal"
 import { withSlot } from "../sheet/turn-slot"
 import { type WorldObjectsState, worldObjectsAfterSpell, worldObjectsPromptLines } from "../sheet/world-objects"
 import type { StoryBeat } from "../story/beats"
@@ -287,7 +288,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
       // A class feature used as the action (Channel Divinity), or a Beast's breath in Wild Shape: the engine rolls it and
       // every target's save, and spends the use, as it does a spell that asks for no throw. It is told by the same path
       // as a cast.
-      const used = featureResolver(required.feature.id)({ characters: turnCharacters as Featured[], actorId: args.characterId, feature: required.feature, d20: rollD20, roll: rollDie, rules, floor })
+      const used = featureResolver(required.feature.id)({ characters: turnCharacters as Featured[], actorId: args.characterId, feature: required.feature, d20: rollD20, roll: rollDie, rules, floor: floor && effectiveFloor(floor, { encounter: args.encounter }) })
       turnCharacters = used.characters as typeof turnCharacters
       const { name } = used
       rolls = castBeats(by, args.character, { name }, used, storyNames(args.turn.characters), "uses")
