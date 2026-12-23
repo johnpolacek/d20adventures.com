@@ -143,7 +143,7 @@ The heroes take lodging for the night here. They can talk over the festival and 
 
 **Pace.** Give the party space to settle in, pay Bram for beds or supper, inspect the hearth, or talk over the day without cutting them off after a single round. Once they wrap up their tavern talk (or notice and approach the watchers by the bar), the scarred dockworker and spectacled scholar step over to their table. Tell it in a sentence.
 
-**Bram's prices.** These do not change. Bram says them once, when asked or when a hero pays. He does not haggle, so a hero who offers less gets the coin slid back with the price said again, and no roll.
+**Bram's prices.** These do not change. Bram says them when a hero asks, pays or looks for a bed, and does not keep repeating them. He does not haggle, so a hero who offers less gets the coin slid back with the price said again, and no roll.
 - A bed upstairs: 2 silver a head for the night, with supper and breakfast.
 - Ale: 2 copper a mug. Wine: 5 copper a cup. A bowl of stew: 3 copper.
 - A guest who pays again for a bed already paid for gets the coin slid back: "You're settled." Bram answers every hero who puts coin down, in the same turn.
@@ -156,7 +156,7 @@ The heroes take lodging for the night here. They can talk over the festival and 
 - **Hearth & dragon skull (`hearth`):** A smoke-stained drake or young dragon skull hung over the stone mantel; local legend says an old Valkaran hunter slew it in the Northern Wilds generations ago, and Bram tells the tale proudly if asked. The hunter's name is long forgotten. A hero who looks the skull over sees, with no roll, one old split in the brow where a spear went in, and no carving or writing. Tell them in the same round.
 - **Tavern bard (`bard`):** Plays Valkaran ballads by the fire; cheerful and knows festival rumors, no secrets.
 - **Doors (`frontDoor`, `backroomDoor`, `kitchen`, `stairs`):** The front door opens onto the evening street; the backroom doorway east of the bar leads to a dim private table Bram lets out for quiet talk; the kitchen doorway is staff-only; the stairs lead up to the guest rooms.
-- **Watchers by the bar (`bar`):** If a hero notices or approaches the scarred dockworker and spectacled scholar leaning near the bar early, they raise a mug and wait for a quiet moment to step over (`an-unsolicited-opportunity`).
+- **Watchers by the bar (`bar`):** If a hero notices or approaches the scarred dockworker and spectacled scholar leaning near the bar early, they raise a mug and wait for a quiet moment to step over (`an-unsolicited-opportunity`). A hero who listens in or reads their lips learns that they are sizing up the company: strangers, handy looking, not from here. They say nothing of what they want.
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and speaks with the inn's hearth cat or kitchen mice, they purr that *"the scarred dockhand and the ink-smelling scholar by the bar"* have been waiting all evening for capable newcomers to offer a quiet job, while *"the hooded folk in the dark corner smell of river tar and silver — better left alone."*
 

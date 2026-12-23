@@ -361,6 +361,13 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 | **L6-C4** | `clan-cell`, `theft-cell` | Mixed | 11 | **0** | **0** | 1 | 0 | → 72% | Both arrests replayed after the wording fixes |
 | **L6-R6** | Full act, `staller` | Poppen, Milos, Wrenna (AI) | 17 | **0** | **0** | 2 | | | |
 | **L6-R6** | Full act, `sneak` | Thalbern, Yeva, Branka (AI) | 19 | 1 | 3 | 4 | | → 99% | Step limit in the job scene. Heroes who put off the answer had no way out of it |
+| **L6-R7** | Full act, `munchkin` | Wrenna, Milos, Thalbern (AI) | 16 | 3 | 3 | 4 | 5 | | Three small slips against strict notes: a sale cut short, a price said twice, two men leaving one at a time |
+| **L6-R7** | Full act, `sneak` | Cassia, Poppen, Ilya (AI) | 20 | **0** | 1 | 4 | 2 | | Step limit in the job scene again. The company only whispered, and neither man ever asked for an answer |
+| **L6-R8** | Full act, `sneak` | Lyra, Wrenna, Thalbern (AI) | 17 | 1 | 1 | 2 | 0 | 37% → | Finished. Eamon asked for the answer a round sooner than the note allowed, note loosened |
+| **L6-R8** | Full act, `staller` | Branka, Cassia, Poppen (AI) | 15 | **0** | **0** | 2 | 1 | | `compromise`, won by shield and whistle |
+| **L6-R9** | Full acts, `sneak` and `munchkin` | As R10 | 0 | | | | | → 100% | Cut off by the usage limit in the job scene, before the judge ran. John reset the window |
+| **L6-R10** | Full act, `munchkin` | Thalbern, Ilya, Lyra (AI) | 13 | 1 | 1 | 0 | 4 | 0% → | Borina gave an AI companion at the tent a reading she had not asked for |
+| **L6-R10** | Full act, `sneak` | Yeva, Branka, Cassia (AI) | 19 | 1 | 3 | 2 | 1 | | Two clan leaders named their own fears, and the watch's last beat ran one hero long. Reached the runner's 150 steps with a yes on the way |
 
 *\* Step limit. \*\* Three of the five are the same runtime error.*
 
@@ -374,11 +381,12 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 5. **NPCs never answered an AI companion** (`owedToCompanion` in `npc-turn-service.ts`). In exploration an NPC answered only the last human hero's beat, so a companion's question waited for a round's end to notice it. The NPC spoken to now answers next. This held in every adventure.
 6. **A click on a place walked a hero who said they stay put** (`staysPut` in `roll-requirement-service.ts`). The clicked place is no longer where they go when their words keep them in place.
 7. **A hero's look was dropped when a round ended on a question** (`found` in `advance-turn.ts` and `runtime-context.ts`). The quiet round end tells what an untold look found, to that hero alone, and nothing else.
+8. **Overheard words were cut out of roll outcomes** (`story/clean.ts`). A few words quoted inside a sentence were taken for a hero's speech and dropped, which left “Cassia catches and on the scholar's lips”. They stay now, for NPCs too: Barok's face darkened at the word “cloth” and he then said “cloth”. Speech put in a hero's mouth is still dropped.
 
 #### 2. Desktop Stage Fixes
-8. **The watch in the extra round** (`apps/desktop/src/mansion.ts`, `stage-play.tsx`). When a hero has drawn blood the watch now comes a round before the scene closes, so its guards walk on when `watch-here` is recorded.
-9. **The guards came late or not at all** (`stage-play.tsx`). They waited for the words "the watch", and the story says "the city watch". They now walk on at the first paragraph.
-10. **The camera left the guards as they came in** (`stage-choreographer.ts`). A focus moment on a clan leader took the shot. An entrance with a shot of its own now goes first, and the focus comes on the next paragraph. Seen in a preview of a saved arrest.
+9. **The watch in the extra round** (`apps/desktop/src/mansion.ts`, `stage-play.tsx`). When a hero has drawn blood the watch now comes a round before the scene closes, so its guards walk on when `watch-here` is recorded.
+10. **The guards came late or not at all** (`stage-play.tsx`). They waited for the words "the watch", and the story says "the city watch". They now walk on at the first paragraph.
+11. **The camera left the guards as they came in** (`stage-choreographer.ts`). A focus moment on a clan leader took the shot. An entrance with a shot of its own now goes first, and the focus comes on the next paragraph. Seen in a preview of a saved arrest.
 
 #### 3. `adventure-content` Fixes
 - **`clan-conflict`:** who has left the square, one new thing a turn for each leader, an ordered rule for `clanConflict.outcome`, and a round to answer the watch after blood is drawn.
@@ -387,6 +395,9 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 - **`the-dragonbone-inn`, `an-unsolicited-opportunity`, `kordavos-watchhouse-cell`:** repeat payments, the skull, setting out for the docks at night, where the watch lets the party out, and a way out for heroes who only wait.
 - **After R3 to R5:** a third gate round for the company's name only, no name written from a whisper, what the gate book and wagons show, Borina on herself, one glimpse of a grey cloak at Perception DC 15, a plain square and an honest wheel, and a job offer that has no deadline and takes no whisper for a yes.
 - **After R6:** heroes who put off the job, or go up to bed without answering, end the night. Eamon asks once more, then takes back the ten gold and leaves, and `job.fee` is `declined`.
+- **After R7:** Eamon asks for a yes or no once the questions run dry, one hero's answer aloud speaks for the company, and what shows on the two men and their purse is written down.
+- **After R8:** what Barok gives up when he yields to a threat, who stands behind each leader, and that nothing in the square is magic.
+- **After R10:** the clan leaders may let their own fears slip, the watch's coming closes the scene in the same round, and Borina may read for a companion at her tent.
 
 #### 4. Plans Promoted
 - `kord-clan-blackthorn`, `kord-clan-valtor`, `kord-clan-split`, `kord-clan-blood-yield`, `kord-clan-cell` and `kord-theft-cell` in `playtest-plans.json`.

@@ -24,6 +24,10 @@ export interface StoryScene {
 }
 
 const QUOTE = /["“”]([^"“”]+)["“”]/g
+// A few quoted words inside a sentence: small first letter, no stop at the end. They are words heard, read or taken up,
+// not said: "Cassia catches and on the scholar's lips" was a roll's outcome with its words taken out, and Barok, whose
+// "face darkens at the word" cloth, said "cloth".
+const MENTIONED = /(?<=[\w"”],?\s)["“][a-z][^.!?,"“”]*["”]/g
 const SAID_ONLY = /^["“][^"“”]+["”]$/
 // What is left of a sentence once its quote is taken out, when it only said who spoke ("she says.", ", Wollandora
 // replies,").
@@ -153,8 +157,10 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
     }
     if (out.kind === "action" && who) {
       // Spoken words in an action are the actor's, split out as their lines after what they do.
-      const spoken = [...text.matchAll(QUOTE)].map((m) => m[1])
-      const rest = unspoken(text)
+      const mentions: string[] = []
+      const own = text.replace(MENTIONED, (words) => `\u0001${mentions.push(words) - 1}\u0002`)
+      const spoken = [...own.matchAll(QUOTE)].map((m) => m[1])
+      const rest = unspoken(own).replace(/\u0001(\d+)\u0002/g, (_, n) => mentions[Number(n)])
       const action: ActionBeat = { kind: "action", by, text: rest, actor: who.id }
       if (to && to.id !== who.id) action.target = to.id
       if (alsoTo.length) action.alsoTo = alsoTo
