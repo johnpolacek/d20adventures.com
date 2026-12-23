@@ -9,19 +9,19 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 304,
+    "totalEvaluatedItems": 305,
     "byStatus": {
       "adopted": 80,
       "partially_adopted": 49,
       "superseded": 8,
       "trialed": 4,
-      "parked": 34,
+      "parked": 35,
       "rejected": 113,
       "reference_only": 16
     },
     "byCategory": {
       "3d-generation": 21,
-      "3d-rigging-motion": 43,
+      "3d-rigging-motion": 44,
       "3d-mesh-retopo-uv": 23,
       "3d-blender-authoring": 33,
       "3d-rendering-vfx-stage": 29,
@@ -2663,6 +2663,56 @@
         "handle": null,
         "discoveredVia": "https://x.com/dextune/status/2133812004536340687",
         "attribution": "SkinReady Lite (GPL-3.0-or-later, Mendbox Studio)",
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "patch-stride",
+      "name": "Stride (jakey/stride)",
+      "aliases": [
+        "jakey/stride",
+        "Stride",
+        "StrideCore"
+      ],
+      "category": "3d-rigging-motion",
+      "kind": "library",
+      "url": "https://patch.gg/jakey/stride",
+      "repo": "jakey/stride",
+      "license": "MIT (code, motion data, docs & demo assets by jakey; builds on MIT Motion Lab by blendi; Motion Lab notes upstream reference footage was AI-generated via fal Kling 4.5 / Seedance 2.6)",
+      "cost": "Free (MIT, local JS/Three.js)",
+      "status": "parked",
+      "firstEvaluated": "2026-12-23",
+      "lastEvaluated": "2026-12-23",
+      "summary": "MIT-licensed Three.js humanoid locomotion & parkour traversal block on Patch.gg with 21 tunable gait/posture sliders, humanoid auto-fitting, procedural twist/clearance/finger helpers, and offline GLB clip baking (`bakeHumanoidActions`).",
+      "verdict": "Do not adopt its live runtime controller (`attachStride` / 4.2 MB `StrideCore.js`): D20 Adventures is turn-based with deterministic `@d20/gm-core` traversal paths played via `AnimationMixer`, weapon/gaze/foot IK, and beasts, so cloning skeletons into a 4.2 MB WASD locomotion runtime conflicts with our stack. Parked as a strong MIT toolbox to mine selectively: (1) offline `bakeHumanoidActions()` in `asset-library/pipeline/` for per-character personality gaits and dedicated `Vault`/`Climb`/`Drop`/`StepUp`/`TurnInPlace` clips at zero runtime bundle cost (converting baked root motion to in-place), and (2) three compact MIT utilities—`src/articulation.js` (leaf elbow/knee bend & forearm/arm twist bones to fix Hyper3D wrist/elbow candy-wrapping flagged by `armcheck.ts`), `src/clearance.js` (skinned garment-aware arm/sleeve clearance), and `src/finger-rig.js` (automatic 3-phalanx finger curl).",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "patch-gg",
+        "locomotion",
+        "gaits",
+        "traversal",
+        "rigging",
+        "twist-bones",
+        "animation-baking",
+        "threejs",
+        "mit"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-23",
+          "sessionId": "b9d50935-4e52-481f-af3f-462364dbd878",
+          "title": "Evaluate Patch Stride (jakey/stride)"
+        }
+      ],
+      "credit": {
+        "author": "jakey (jakeackerman; builds on Motion Lab by blendi)",
+        "handle": null,
+        "discoveredVia": null,
+        "attribution": "Adapted from Stride (MIT, jakey) and Motion Lab (MIT, blendi)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
