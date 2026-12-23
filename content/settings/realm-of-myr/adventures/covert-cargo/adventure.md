@@ -27,6 +27,8 @@ worldFlags:
   cargo.lyraWet:
     type: "boolean"
     carryToNext: true
+  cargo.earlyAmbush:
+    type: "boolean"
   cargo.tally:
     type: "boolean"
     carryToNext: true

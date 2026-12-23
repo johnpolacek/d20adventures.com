@@ -24,16 +24,18 @@ variants:
   - when:
       notFlag: "cargo.paid"
     gmNotes: "The trade broke down before payment. The elves withdrew into the woods empty-handed. Unless already stolen (`cargo.caseStolen`), Silas still carries the Blackthorn sealed scrollcase inside his coat (`silas-scrollcase` is pickpocketable here or lootable in `the-crate`)."
+  - when:
+      flag: "cargo.earlyAmbush"
+    gmNotes: "**Early ambush.** Because a hero attacked before the elves finished leaving, Silas already knows there are hostiles on the bank. Do not have him waste Round 1 barring the cabin door — he goes straight to the bow mooring line at the start of the fight, takes the Dodge action crouched behind the bow rail with his blade poised on the rope, and cuts the line on his next turn."
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Means to be rid of Lyra without leaving a body aboard. Fights to seize her, drag her out on deck and throw her over the side into the river. Uses his grip and his weight before his mace. Once Poppen or Thalbern attacks or is found aboard, stops trying to grab her and uses his whole action each turn to Shove her out of the nearest open window into the river. Turns on another hero only if that hero physically stops him."
     initialInitiative: 0
   - id: "npcs-1749181492795"
-    behavior: "Bars the door until Reinhard has hold of Lyra, then opens it for him, and cuts the one mooring line once she is in the river. If Poppen or Thalbern attacks or is found aboard, he leaves the door at once, makes for the mooring line, and cuts it on a later turn, whoever is still aboard. He wants to get away with the crate, not to win a fight. Strikes only at someone who keeps him from the line or from casting off, or at Lyra if she tries to slip past him at the door."
+    behavior: "Bars the door until Reinhard has hold of Lyra, then opens it for him, and cuts the one mooring line once she is in the river. If Poppen or Thalbern attacks or is found aboard (or if the fight began from an early ambush), he leaves the door at once, makes for the mooring line, takes the Dodge action crouched behind the bow rail with his blade poised on the rope, and cuts it on his next turn, whoever is still aboard. He wants to get away with the crate, not to win a fight. Strikes only at someone who keeps him from the line or from casting off, or at Lyra if she tries to slip past him at the door."
     limits:
-      - "Never cuts the mooring line on the turn he reaches it. He stands over it with his blade on the rope first, in plain view, and cutting it takes his action on a later turn."
+      - "Never cuts the mooring line on the turn he reaches it. He stands over it with his blade on the rope first, in plain view, taking the Dodge action while he waits, and cutting it takes his action on a later turn."
       - "While barring the doorway, no one passes through his space without shoving him aside first."
-    initialInitiative: 0
 pockets:
   - id: "silas-scrollcase"
     sharedFrom: "the-shipment"
@@ -103,7 +105,7 @@ Silas and Reinhard want no witness and no body on their boat. They mean to overp
 
 **Away at all costs.** The tug is held by one mooring line, tied off at the bow. If nobody but Lyra resists, Silas holds the door until Reinhard has her, then cuts the line once she is in the river. The moment Poppen or Thalbern attacks, or is found aboard, both men stop caring about a quiet job:
 - **Reinhard** no longer bothers to seize her first. While Lyra is in the main cabin he closes to within 5 feet and uses the Shove option of his Unarmed Strike, the one that pushes, to send her out of the nearest open window. That is his whole action. She makes a Strength or Dexterity saving throw, her choice, against his Shove DC. On a failure she goes out over the low rail and into the river at once, with no grapple needed. On a success she keeps her feet inside, and he tries again on his next turn. If she is out on deck, he shoves her over the rail the same way.
-- **Silas** leaves the door, which now stands open to anyone, and goes to the mooring line. His first turn there only brings him to it, blade on the rope. Show this plainly to everyone on deck or on the bank and make clear that the tug goes when the line does. On a later turn he cuts it with his action, whether or not Lyra is over the side yet and whoever is aboard.
+- **Silas** leaves the door, which now stands open to anyone, and goes to the mooring line. His first turn there only brings him to it, blade on the rope — he uses his action that turn to **Dodge**, crouching low behind the bow rail so attacks against him have Disadvantage. Show this plainly to everyone on deck or on the bank and make clear that the tug goes when the line does. On a later turn he cuts it with his action, whether or not Lyra is over the side yet and whoever is aboard.
 - **Stopping him:** a hero can bring him down, shove or grapple him away from the line, or stand in his way. Give the heroes at least one turn between his reaching the line and cutting it.
 
 **In the river.** Anyone thrown or fallen into the cold Mordava — Lyra, Poppen, or any other hero — must spend their next turn swimming to the bank or climbing back aboard the tug, and cannot cast spells or attack while in the water. Tell the player plainly that they are in the river and that their choices this turn are to swim to the bank or climb back aboard. After that turn they act normally from wherever they got to.

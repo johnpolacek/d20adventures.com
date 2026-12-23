@@ -21,13 +21,14 @@ transitionRules:
     sets:
       setFlags:
         cargo.paid: true
+        cargo.earlyAmbush: true
 variants:
   - when:
       flag: "cargo.caseStolen"
     gmNotes: "The payment is missing. Silas cannot pay, even on a nod or at the deadline. He discovers the loss when he reaches for the case. Aelar refuses credit and withdraws with his guard when the men turn on Lyra. The thief keeps the case. Never repeat the theft or handover."
 npcs:
   - id: "npcs-1749243869357"
-    behavior: "Will take the lead in investigating the cause of the disturbance. If he finds Poppen or Thalbern, he will aggressively tell him to go away."
+    behavior: "Will take the lead in investigating the cause of the disturbance. If he finds Poppen or Thalbern, he will aggressively tell him to go away. If anyone shoots into the cabin or attacks while Aelar is still aboard, he turns immediately on the attacker on the bank with his spear to cover Aelar's exit for a round before withdrawing with Aelar."
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749163978757"
@@ -114,7 +115,7 @@ If Lyra casts Detect Magic on the crate here, she automatically senses an ancien
 
 Once anyone attacks in earnest, or a hero is struck, it is a fight: move on to Battle on the Boat.
 
-**Attacked before he is paid.** If a fight breaks out while Silas still has the scrollcase, Aelar will not leave without it. He holds out his hand and demands it on the spot. Silas shoves it at him to be rid of him, since all he wants now is to get the boat away. Tell this in a line or two as the scene closes, unless it has already been told, and have the elves leave with it. If Aelar is down, his spearman takes it. The elves do not stay to fight, chase an attacker or help Silas. If the case was already stolen, nothing changes hands: Aelar curses Silas for a cheat and goes unpaid.
+**Attacked before he is paid.** If a fight breaks out while Silas still has the scrollcase, Aelar will not leave without it. He holds out his hand and demands it on the spot. Silas shoves it at him to be rid of him, since all he wants now is to get the boat away. While Aelar takes the scrollcase, his spearman does not simply vanish: he turns immediately on the hero who attacked from the bank or pier, closing and striking with his spear to cover Aelar's exit for a round before withdrawing with Aelar once the scrollcase is in hand. Tell the handover and the spearman's covering strike before moving on to Battle on the Boat. If Aelar is down, his spearman takes the scrollcase and retreats. Once Aelar has it and leaves, the elves do not stay to help Silas. If the case was already stolen, nothing changes hands: Aelar curses Silas for a cheat and goes unpaid.
 
 **On the bank.** If Poppen or Thalbern searches the bank or woods or traces a noise, finding the other in hiding takes a Perception check, DC 15. Failure reveals nothing new. On success use a private action for the observer alone, with no target. Show only what he can see or hear from there, a patchwork waistcoat, a longbow or a footfall. No name, motive or answering glance. Anyone in earshot hears a shout. Anyone in sight sees a watcher shoot or step into the open. Keep earlier sightings, introductions and bargains. A signal seen only by the two stays private. Leave the answer to its recipient.
 
