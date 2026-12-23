@@ -63,6 +63,19 @@ test("exitMet passes prior summary and settled sceneFacts so it knows who trigge
   assert.match(asked[0], /Settled scene facts:\n- The elven spearman turned toward the windows/)
 })
 
+test("with two players, exitMet is told who else is playing and that they have not acted", async () => {
+  const pc = (id: string, name: string, controlledBy?: string) => ({ id, name, type: "pc", ...(controlledBy ? { controlledBy } : {}) })
+  const ask = async (characters: unknown[]) => {
+    const { ports, asked } = exitPorts()
+    await createExitCheck(ports)({ settingId: "s", planId: "p", turn: { ...turn, characters: characters as never }, worldState: { flags: { "found-key": true } } })
+    return asked[0]
+  }
+  const table = await ask([pc("lyra", "Lyra"), pc("yeva", "Yeva"), pc("wrenna", "Wrenna", "ai")])
+  assert.match(table, /Lyra \(has acted this round\), Yeva \(has not acted yet this round\)/)
+  assert.match(table, /AI companions who go along with the players' heroes: Wrenna\./)
+  assert.doesNotMatch(await ask([pc("lyra", "Lyra"), pc("wrenna", "Wrenna", "ai")]), /played by different people/)
+})
+
 test("when every hero is down in combat and a rescue waits, exitMet ends the round without asking the model", async () => {
   const asked: string[] = []
   const artifacts = {

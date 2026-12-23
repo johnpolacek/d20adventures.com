@@ -332,3 +332,50 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 - Promoted `road-watchtower-poppen-pick-footlocker` and `ambush-rooftop-melee-out-of-reach` into [check-probes.json](file:///Users/johnpolacek/Projects/d20adventures.com/apps/desktop/scripts/check-probes.json) (**184 practice / 200 total**, validated by `eval:check`).
 
 
+
+---
+
+## Loop 6 — Act 1 Only, Clan Conflict First, New Parties & Personas (2026-12-22, open)
+
+- **Scope:** `the-gates-of-kordavos` → `morning-at-the-dragonbone`. No usage cap: John is spending a usage reset on it.
+- **Model:** the GM now runs on **Claude Opus 5.6 `medium`** (the CLI default). Loops 1 to 5 ran on Opus 5.5, so scores are not strictly comparable. The scene judge is still pinned to Opus 5.5 `medium`.
+- **Done when:** two full-act rounds in a row, with different parties, have no off-rails rounds and no blockers, and the desktop playthrough is clean.
+
+### Loop 6 Usage & Scorecard Ledger
+
+| Round | Mode / Persona | Party | Judged | Off-Rails | Blockers | Majors | Dead Cont. | 5h Usage | Notes |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| **L6-R1** (before) | Five shared `kord-*` plans | Lyra, Poppen, Thalbern; Branka, Milos | 49 | 1 | 1 | 10 | 5 | 10% → | `kord-brawl` recorded `compromise` for a fight the watch broke up |
+| **L6-C1** (before) | Six scripted Clan Conflict endings | Mixed | 16 | 0 | 1* | 3 | 0 | → 63% | Drawing steel never let the hero face the watch, and the cell could not be reached |
+| **L6-C2** | Six Clan plans, two new (`clan-split`, `clan-blood-yield`) | Mixed | 18 | 1 | 1 | 0 | 0 | | All outcomes right, cell reached. `clan-split` ended the round before the second player had acted |
+| **L6-R2** | Full act, `staller` | Wrenna, Ilya, Cassia (AI) | 15 | **0** | **0** | 4 | 2 | | Watch called by a hero, `watch-intervened` |
+| **L6-R2** | Full act, `munchkin`, `--dice low` | Poppen, Yeva, Milos (AI) | 9 | 2 | 5** | 2 | 1 | → 82% | Arrested for theft, then stuck in the cell |
+| **L6-C2v** | `clan-split` replay | Lyra, Yeva, Wrenna | 3 | **0** | **0** | 0 | 0 | | Exit check fix holds |
+| **L6-C3** | Theft to cell, Clan cell and release, `clan-walk`, `clan-blackthorn` | Mixed | 15 | 1 | 1 | 0 | 1 | → 87% | Both arrests come back out. The flag was a district named on the way out, note fixed |
+
+*\* Step limit. \*\* Three of the five are the same runtime error.*
+
+### Loop 6 Bugs Found & Fixed (Strict Fix Hierarchy)
+
+#### 1. `engine-schema` Fixes
+1. **A party let out of the watchhouse was stuck in it** (`apps/desktop/runtime/store.ts`). The engine offers the way back to where the party was arrested, but the desktop save checked it against authored links only and threw `Illegal encounter transition`. Any arrest outside the cell's own links stopped the game.
+2. **A finished scene could be returned to from the cell** (`releaseTo` in `lib/wiki-adventures/compiler.ts`, `advance-turn.ts`). An encounter may now name where an arrest there lets out. Clan Conflict names the Dragonbone Inn.
+3. **A theft was never held for** (`jailed()` in `packages/gm-core/src/story/crime-state.ts`). An open crime stayed open through the cell, so bail could not settle it and it followed the party back out.
+4. **A round ended before the second player had acted** (`exit-check-service.ts`). The exit check was not told who else was playing.
+
+#### 2. Desktop Stage Fix
+5. **The watch in the extra round** (`apps/desktop/src/mansion.ts`, `stage-play.tsx`). When a hero has drawn blood the watch now comes a round before the scene closes, so its guards walk on when `watch-here` is recorded.
+
+#### 3. `adventure-content` Fixes
+- **`clan-conflict`:** who has left the square, one new thing a turn for each leader, an ordered rule for `clanConflict.outcome`, and a round to answer the watch after blood is drawn.
+- **`the-harvest-festival`:** a caught theft brings one watchman with a fixed fine. The notes had said no watch comes, against the engine.
+- **`the-front-of-the-line`:** what a mark is worth, and no coin counted as paid while it is held back.
+- **`the-dragonbone-inn`, `an-unsolicited-opportunity`, `kordavos-watchhouse-cell`:** repeat payments, the skull, setting out for the docks at night, where the watch lets the party out, and a way out for heroes who only wait.
+
+#### 4. Plans Promoted
+- `kord-clan-blackthorn`, `kord-clan-valtor`, `kord-clan-split`, `kord-clan-blood-yield`, `kord-clan-cell` and `kord-theft-cell` in `playtest-plans.json`.
+
+### Still Open in Loop 6
+- Two clean full-act rounds in a row, with `sneak` and `tactician` still to play.
+- The desktop playthrough, once the six cast figures are committed.
+- Bail paid by the button forgets where the party was arrested (`post-bail` in `sheet/crime.ts`), so the authored way out is taken. Harmless in Act 1.

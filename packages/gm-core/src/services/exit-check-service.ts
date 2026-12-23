@@ -7,6 +7,7 @@ import { type Focus, focusWays, heldWays } from "../sheet/focus"
 import { turnScript } from "../story/turn"
 import { evaluateCondition, type WorldState } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
+import { isAiControlledPc, isHumanPc, takesTurn } from "../utils/turn-actors"
 import { allHeroesDown, allowsNonRescueWhenDown, pendingRescue } from "../wiki-adventures/player-safety"
 import type { RuntimeEncounter } from "../wiki-adventures/types"
 
@@ -200,6 +201,19 @@ export function evaluateImprovisedResolution(args: {
   }
 }
 
+/**
+ * Who plays the heroes, for a table of two or more people. The round's script names only those who have acted, so
+ * without this one player's hero walking off read as the whole party leaving, and ended the round before another
+ * player had a turn. Empty for a lone player, whose AI companions follow.
+ */
+export function playersNote(turn: { story: readonly StoryBeat[]; characters: readonly TurnCharacter[] }): string {
+  const players = turn.characters.filter((c) => isHumanPc(c) && takesTurn(c))
+  if (players.length < 2) return ""
+  const acted = new Set(turn.story.flatMap((b) => ((b.by.step === "reply" || b.by.step === "roll") && b.by.character ? [b.by.character] : [])))
+  const companions = turn.characters.filter((c) => isAiControlledPc(c) && takesTurn(c)).map((c) => c.name)
+  return `Heroes played by different people: ${players.map((c) => `${c.name} (${acted.has(c.id) ? "has acted this round" : "has not acted yet this round"})`).join(", ")}. Each speaks only for their own hero. A condition that the heroes or the party leave, agree, refuse or are done is met only when it holds for every one of them, unless the condition names a single hero.${companions.length ? ` AI companions who go along with the players' heroes: ${companions.join(", ")}.` : ""}\n\n`
+}
+
 // Calibrated probability threshold for the fast decision-model path (0% false positives across playtest snapshots).
 const EXIT_DECISION_MIN_PROBABILITY = 0.8
 
@@ -290,6 +304,7 @@ export function createDetailedExitCheck(ports: GmPorts) {
       priorBits.push(`Settled scene facts:\n${turn.sceneFacts.map((f) => `- ${f.text}`).join("\n")}`)
     }
     const priorBlock = priorBits.length ? `${priorBits.join("\n\n")}\n\n` : ""
+    const playersBlock = playersNote(turn)
     const objectiveBlock = encounter?.objective ? `Scene objective: ${encounter.objective}\n\n` : ""
     const canImprovise = Boolean(encounter?.objective && evidence.hasAnyBacking)
     if (ports.decider) {
@@ -301,7 +316,7 @@ export function createDetailedExitCheck(ports: GmPorts) {
 ${objectiveBlock}Ways out of this scene:
 ${ways.map((way, index) => `${index + 1}. [${way.toEncounterId}] ${way.condition}`).join("\n")}
 
-${encounter?.sections.gmNotes ? `The scene's GM notes:\n${encounter.sections.gmNotes}\n\n` : ""}${flagsBlock}${priorBlock}This round so far:
+${encounter?.sections.gmNotes ? `The scene's GM notes:\n${encounter.sections.gmNotes}\n\n` : ""}${flagsBlock}${priorBlock}${playersBlock}This round so far:
 ${script}`
       const criteria: Record<string, string> = {
         none: "No listed exit condition has been fully met yet in this round.",
@@ -342,7 +357,7 @@ ${script}`
 ${objectiveBlock}Its ways out, each with the destination ID and condition that takes it:
 ${ways.map((way, index) => `${index + 1}. [${way.toEncounterId}] ${way.condition}`).join("\n")}
 
-${encounter?.sections.gmNotes ? `The scene's notes:\n${encounter.sections.gmNotes}\n\n` : ""}${priorBlock}This round so far:
+${encounter?.sections.gmNotes ? `The scene's notes:\n${encounter.sections.gmNotes}\n\n` : ""}${priorBlock}${playersBlock}This round so far:
 ${script}
 
 Has what already happened this round fully met one of the conditions? Judge only from what is told above, not from what may come next. A condition is met only when every part of it is, and by the specific character it names or refers to (check what happened before this round). A plan, a threat or a question is not the deed itself, and a condition that waits on a player's choice is not met until that choice is made.${improvisedGuidance} When unsure, it is not met.`

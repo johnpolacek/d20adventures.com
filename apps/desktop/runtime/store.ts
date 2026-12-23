@@ -590,7 +590,11 @@ export class LocalStore implements Store, Roster {
       expectedCurrentEncounterId: old.encounterId,
       liveCurrentEncounterId: old.encounterId,
       proposedNextEncounterId: args.nextEncounterId,
-      legalTransitions: this.transitions,
+      // Out of the watchhouse the party comes back to where they were taken, a way no encounter authors.
+      legalTransitions:
+        state.adventure.crime?.returnEncounterId === args.nextEncounterId
+          ? [...this.transitions, { fromEncounterId: old.encounterId, toEncounterId: args.nextEncounterId, condition: "", sourceText: "crime-return", publishResolved: true }]
+          : this.transitions,
     })
     if (!transition.allowed) throw new Error("Illegal encounter transition.")
     const patch = validateAdventurePatch(desktopPatchSchema.parse(args.adventurePatch ?? {}), transition)

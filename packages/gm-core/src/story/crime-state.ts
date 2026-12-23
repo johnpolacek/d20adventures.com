@@ -46,6 +46,20 @@ export function normalizeCrimeState(raw?: Partial<CrimeRuntimeState> | null): Cr
   }
 }
 
+/**
+ * The party is locked up for what they did in `encounterId`. What was still open there is now what they are held for,
+ * so bail can settle it and it does not follow them back out. They come out at `releaseTo`, or where they were taken.
+ */
+export function jailed(state: Partial<CrimeRuntimeState> | undefined, encounterId: string, releaseTo?: string): CrimeRuntimeState {
+  const crime = normalizeCrimeState(state)
+  return {
+    incidents: crime.incidents.map((inc) =>
+      inc.encounterId === encounterId && (inc.status === "reported" || inc.status === "confronted") ? { ...inc, status: "jailed" as const } : inc
+    ),
+    returnEncounterId: releaseTo ?? crime.returnEncounterId ?? encounterId,
+  }
+}
+
 export function activeCrimeIncidents(state: Partial<CrimeRuntimeState> | undefined, encounterId?: string): CrimeIncident[] {
   const list = state?.incidents ?? []
   return list.filter(

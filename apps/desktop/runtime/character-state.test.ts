@@ -7,6 +7,7 @@ import type { Llm } from "@d20/gm-core"
 import { conditionWords, withCondition } from "@d20/gm-core/sheet/conditions"
 import { stable, killed, withDamage, withHealing, withHitPointsBy } from "@d20/gm-core/sheet/death"
 import { longRest } from "@d20/gm-core/sheet/rest"
+import { type CrimeRuntimeState, jailed } from "@d20/gm-core/story/crime-state"
 import { quietProgressionSchema } from "@d20/gm-core/orchestration/advance-turn"
 import { adventurePatchSchema } from "@d20/gm-core/wiki-adventures/adventure-patch"
 import { z } from "zod"
@@ -384,6 +385,34 @@ test("the next round opens on its focus moment, written with the turn itself", a
       focus,
     })
     assert.deepEqual(t.store.state?.turns.find((row) => row._id === turnId)?.focus, focus)
+  } finally {
+    t.close()
+  }
+})
+
+test("a party let out of the watchhouse goes back where it was taken, though no encounter authors that way", async () => {
+  const t = await setup()
+  try {
+    const go = async (nextEncounterId: string, crime?: CrimeRuntimeState) => {
+      complete(t.store)
+      const turn = t.store.current()
+      return t.store.commitWikiTurnAdvance({
+        adventureId: turn.adventureId,
+        expectedCurrentTurnId: turn._id,
+        expectedCurrentEncounterId: turn.encounterId,
+        nextEncounterId,
+        title: turn.title,
+        story: [],
+        characters: turn.characters,
+        order: turn.order + 1,
+        ...(crime ? { crime } : {}),
+      })
+    }
+    await go("the-harvest-festival")
+    await go("kordavos-watchhouse-cell", jailed(undefined, "the-harvest-festival"))
+    await assert.rejects(() => go("clan-conflict"), /Illegal encounter transition/)
+    await go("the-harvest-festival")
+    assert.equal(t.store.current().encounterId, "the-harvest-festival")
   } finally {
     t.close()
   }

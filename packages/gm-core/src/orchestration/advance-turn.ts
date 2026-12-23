@@ -31,7 +31,7 @@ import { raisedTo } from "../sheet/milestone"
 import { placeCharacters, sameFloor, standingWords } from "../sheet/placement"
 import { lightingWords } from "../sheet/sight"
 import { applyApprovalPatch, approvalPatchItemSchema, syncRecruitedCompanionVitals } from "../story/companions"
-import { crimeNote, isJailEncounter, normalizeCrimeState } from "../story/crime-state"
+import { crimeNote, isJailEncounter, jailed, normalizeCrimeState } from "../story/crime-state"
 import { expireCoatings } from "../sheet/poisons"
 import { partyRest, playersChooseHitDice, restName, wakeStable } from "../sheet/rest"
 import { sideOf } from "../sheet/sides"
@@ -643,8 +643,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       // Track watchhouse/jail arrest origin dynamically so bail or breakout returns to the right Act/encounter.
       let nextCrime = adventure.crime
       if (isTransition && isJailEncounter(nextEncounter) && !isJailEncounter(currentEncounter)) {
-        const normalized = normalizeCrimeState(adventure.crime)
-        nextCrime = { ...normalized, returnEncounterId: normalized.returnEncounterId ?? turn.encounterId }
+        nextCrime = jailed(adventure.crime, turn.encounterId, currentEncounter.releaseTo)
       } else if (isTransition && isJailEncounter(currentEncounter) && !isJailEncounter(nextEncounter) && adventure.crime) {
         const normalized = normalizeCrimeState(adventure.crime)
         delete normalized.returnEncounterId

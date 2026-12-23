@@ -223,6 +223,8 @@ export type RuntimeEncounter = {
   roundClock?: { id: string; rounds: number; label?: string }
   // Marks a watchhouse/jail encounter that records & exposes `crime.returnEncounterId` on arrest and release.
   jail?: true
+  // Where the watch lets the party out after an arrest made in this encounter, when it is over and not to be gone back to.
+  releaseTo?: string
   // A rest the party takes as the encounter opens, the first time they come to it.
   rest?: "short" | "long"
   /** Additional safe downtime before the party starts its rest. */

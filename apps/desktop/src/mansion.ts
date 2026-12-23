@@ -43,8 +43,12 @@ export function staffPresent(shown: Turn | undefined) {
 }
 
 // The city watch breaks up the clans' quarrel as Clan Conflict ends. They are in its staging, and come on only while that
-// ending is told, when the game recorded that the watch stepped in or the heroes leave for its cell.
+// ending is told, when the game recorded that the watch stepped in or the heroes leave for its cell. When a hero has drawn
+// blood they come a round sooner, to face that hero, and the game records that they stand there.
 export const clanWatch = ["clan-watch-a", "clan-watch-b", "clan-watch-c"]
 export function watchComes(closing: boolean, next: string | undefined, outcome: unknown) {
   return closing && (outcome === "watch-intervened" || next === "kordavos-watchhouse-cell")
+}
+export function watchStands(shown: Pick<Turn, "sceneFacts"> | undefined) {
+  return Boolean(shown?.sceneFacts?.some(f => f.id === "watch-here"))
 }

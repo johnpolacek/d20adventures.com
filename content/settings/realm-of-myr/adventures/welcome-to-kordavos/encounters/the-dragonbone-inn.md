@@ -146,12 +146,14 @@ The heroes take lodging for the night here. They can talk over the festival and 
 **Bram's prices.** These do not change. Bram says them once, when asked or when a hero pays. He does not haggle, so a hero who offers less gets the coin slid back with the price said again, and no roll.
 - A bed upstairs: 2 silver a head for the night, with supper and breakfast.
 - Ale: 2 copper a mug. Wine: 5 copper a cup. A bowl of stew: 3 copper.
+- A guest who pays again for a bed already paid for gets the coin slid back: "You're settled." Bram answers every hero who puts coin down, in the same turn.
+- Bram trades beds for coin only, not for work, healing or songs. He turns such an offer down kindly.
 - The first tray of drinks is on the house, for the company that came through the Festival in one piece.
 
 **Bram** knows the city's gossip but no secrets. He has heard of the clans' quarrel and says the Festival brings out the worst in the Blackthorns and the Valtors. The figures in the dark corners (`darkCorner`) are dock smugglers and card sharps. Bram knows them by face, not name, keeps out of their business, and says so.
 
 **The inn's landmarks & doors.**
-- **Hearth & dragon skull (`hearth`):** A smoke-stained drake or young dragon skull hung over the stone mantel; local legend says an old Valkaran hunter slew it in the Northern Wilds generations ago, and Bram tells the tale proudly if asked.
+- **Hearth & dragon skull (`hearth`):** A smoke-stained drake or young dragon skull hung over the stone mantel; local legend says an old Valkaran hunter slew it in the Northern Wilds generations ago, and Bram tells the tale proudly if asked. The hunter's name is long forgotten. A hero who looks the skull over sees, with no roll, one old split in the brow where a spear went in, and no carving or writing. Tell them in the same round.
 - **Tavern bard (`bard`):** Plays Valkaran ballads by the fire; cheerful and knows festival rumors, no secrets.
 - **Doors (`frontDoor`, `backroomDoor`, `kitchen`, `stairs`):** The front door opens onto the evening street; the backroom doorway east of the bar leads to a dim private table Bram lets out for quiet talk; the kitchen doorway is staff-only; the stairs lead up to the guest rooms.
 - **Watchers by the bar (`bar`):** If a hero notices or approaches the scarred dockworker and spectacled scholar leaning near the bar early, they raise a mug and wait for a quiet moment to step over (`an-unsolicited-opportunity`).

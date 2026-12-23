@@ -131,7 +131,7 @@ import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
 import { TacticsLayer } from "./tactics-layer"
 import { awake, undergroundChanges, wardens } from "./catacombs"
-import { absentGuards, cellarStaff, clanWatch, mansionChanges, staffPresent, watchComes } from "./mansion"
+import { absentGuards, cellarStaff, clanWatch, mansionChanges, staffPresent, watchComes, watchStands } from "./mansion"
 import { loadPlay, loadPronunciations } from "./stage-data"
 
 // The built looks the game plays its sets in, loaded with the stage.
@@ -597,7 +597,8 @@ export function StagePlay(props: {
   // older round reads that round's snapshot even in a hosted game.
   const searching = previous && shown && (newTurn || (reading && paragraph < story(shown).length - 1)) && !closingNow
   const quarrel = mansion && sceneId === "clan-conflict"
-  const watchHere = quarrel && watchComes(closingNow, turn?.encounterId, save?.adventure.worldState?.flags?.["clanConflict.outcome"])
+  const watchHere = quarrel && (watchStands(shown) || watchComes(closingNow, turn?.encounterId, save?.adventure.worldState?.flags?.["clanConflict.outcome"]))
+  const watchArriving = watchHere && !watchStands(closingNow ? shown : previous)
   const hall = mansion && sceneId === "big-empty"
   const alreadyAwake = hall && save?.turns.some(t => t.order < (shown?.order ?? -1) && awake(t))
   const rising = hall && !alreadyAwake && awake(shown)
@@ -1207,10 +1208,10 @@ export function StagePlay(props: {
       const at = staffArriving ? staffBeat(e.cast) : -1
       authored.push({ ...e, from: e.from, speed: PACE.walk, sneak: false, here: false, at, s: 0 })
     }
-    // The watch comes at the closing paragraph that names it, or the first.
-    if (watchHere) for (const e of entrances) {
+    // The watch comes at the paragraph that names it, or the first. Already there from the round before, it stands in place.
+    if (watchArriving) for (const e of entrances) {
       if (!clanWatch.includes(e.cast) || !e.from) continue
-      const named = e.when ? when(text.slice(0, closing), e.when) : { at: -1, s: 0 }
+      const named = e.when ? when(closingNow ? text.slice(0, closing) : text, e.when) : { at: -1, s: 0 }
       authored.push({ ...e, from: e.from, speed: entrancePace(e.pace) ?? PACE.walk, sneak: false, here: false, at: Math.max(0, named.at), s: named.s })
     }
     const told = paragraphs.flatMap((p, at) =>
@@ -1228,7 +1229,7 @@ export function StagePlay(props: {
       })
     )
     return [...authored.filter((e) => !told.some((t) => t.cast === e.cast)), ...told]
-  }, [stage, text, paragraphs, castOf, turn?.characters, cellar, staffHere, staffBeat, staffArriving, hall, rising, quarrel, watchHere, closing, sceneId, introText])
+  }, [stage, text, paragraphs, castOf, turn?.characters, cellar, staffHere, staffBeat, staffArriving, hall, rising, quarrel, watchArriving, closing, closingNow, sceneId, introText])
   const arriving = cues.find((e) => reached(e.at, e.s))
   // Who the game has taken out of this encounter, by cast id: the dead and those who fled. A round is built without
   // them, so each character's last appearance in the encounter says how they left.

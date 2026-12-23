@@ -8,7 +8,7 @@ import { evaluateHazardAction, type HazardCharacter } from "../../src/sheet/haza
 import { type EncounterHazards, pocketItemDefSchema } from "../../src/sheet/hazards-state"
 import { evaluatePropAction, resolvePropAttempt } from "../../src/sheet/props"
 import type { StoryBeat } from "../../src/story/beats"
-import { isJailEncounter } from "../../src/story/crime-state"
+import { isJailEncounter, jailed } from "../../src/story/crime-state"
 import { CROSSING, findReadingPayer, resolveReadingPayment, roadDeparture } from "../../src/story/road"
 import type { TurnCharacter } from "../../src/types/adventure"
 import { activeEncounter } from "../../src/wiki-adventures/active-encounter"
@@ -628,6 +628,17 @@ describe("Thread 1 Guided Agency Foundations", () => {
       assert.ok(packet.outputContract.allowedNextEncounterIds.includes("finding-the-black-market"))
       assert.ok(packet.currentEncounter.gmNotes?.includes("WATCHHOUSE RETURN"))
       assert.ok(packet.currentEncounter.gmNotes?.includes("finding-the-black-market"))
+    })
+
+    it("holds the party for what they left open, and lets them out where the scene says", () => {
+      const theft = {
+        id: "theft-1", encounterId: "festival", offenderId: "lyra", offense: "theft" as const, witnessIds: [], fineCp: 500, status: "confronted" as const,
+      }
+      const paid = { ...theft, id: "theft-0", status: "fined" as const }
+      const held = jailed({ incidents: [paid, theft] }, "festival")
+      assert.deepEqual(held.incidents.map((i) => i.status), ["fined", "jailed"])
+      assert.equal(held.returnEncounterId, "festival")
+      assert.equal(jailed(undefined, "clan-conflict", "the-inn").returnEncounterId, "the-inn")
     })
 
     it("tracks shared roundClock across linked rooms without injecting conflicting DEFAULT_ROUND_BUDGET pace", () => {

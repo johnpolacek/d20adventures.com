@@ -160,6 +160,7 @@ const commonFrontmatterSchema = z.object({
     })
     .optional(),
   jail: z.boolean().optional(),
+  releaseTo: z.string().min(1).optional(),
   // The party takes this rest as the encounter opens: the night before the ball, an hour at the inn.
   rest: z.enum(["short", "long"]).optional(),
   preRestHours: z.number().int().positive().optional(),
@@ -364,6 +365,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       roundBudget: frontmatter.roundBudget,
       ...(frontmatter.roundClock ? { roundClock: frontmatter.roundClock } : {}),
       ...(frontmatter.jail ? { jail: true as const } : {}),
+      ...(frontmatter.releaseTo ? { releaseTo: frontmatter.releaseTo } : {}),
       rest: frontmatter.rest,
       preRestHours: frontmatter.preRestHours,
       ...(frontmatter.revive ? { revive: true as const } : {}),

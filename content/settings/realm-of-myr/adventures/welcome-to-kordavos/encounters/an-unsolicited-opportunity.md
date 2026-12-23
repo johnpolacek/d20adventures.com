@@ -110,7 +110,7 @@ Evening at the Dragonbone Inn. Two locals eye the adventurers: Beric, a scarred 
 
 ## GM Notes
 
-**The meeting.** Once the party agrees to talk — or heads through the backroom doorway (`backroomDoor`) to the backroom table (`backroom`) — Beric and Eamon lead them into the dim backroom with a sturdy table and mismatched chairs. If a hero's beat already describes following Beric and Eamon into the backroom, treat Beric and Eamon as already inside the backroom with them (never narrate either man crossing the common room afterward). There the two make their offer in these lines, each said once.
+**The meeting.** Once the party agrees to talk — or heads through the backroom doorway (`backroomDoor`) to the backroom table (`backroom`) — Beric and Eamon lead them into the dim backroom with a sturdy table and mismatched chairs. If a hero's beat already describes following Beric and Eamon into the backroom, treat Beric and Eamon as already inside the backroom with them (never narrate either man crossing the common room afterward). Once in the backroom, both men stay there until the offer is answered and they leave the inn for good, together. They do not go back to the common room to speak to a hero who stayed behind. The door stands open and the corner table is a few steps away, so that hero hears them and is heard, and may answer from there. There the two make their offer in these lines, each said once. Neither talks about the job in the common room. Asked about it there, Beric and Eamon both say only that it wants a quieter room. If the whole company will not leave the table, the two sit down, lower their voices and make the offer there instead.
 
 Beric, low: "We've got a situation. A crate came down the Mordava on a river tug this morning, at first light. It never showed up at the main warehouse. The people I work for ain't pleased."
 
@@ -136,10 +136,10 @@ Eamon: "It holds old pieces, the kind that cause a stir in the wrong hands. Find
 
 **Terms.** Record `job.fee` as `accepted` for 200 gold or `raised` for 300 on the successful negotiation if the company accepts. Record `declined` for refusal or no answer. The ten gold earnest is extra. Tell them to report the fate of the crate to Eamon at the Festival's closing ball, where he will settle the account. The company need only establish what happened, even if the crate never reached town.
 
-**Ending the night.** This scene closes the first day. Give the party space to question Beric and Eamon, haggle the fee, or share a pier report without forcing an automatic refusal on a timer. Once the heroes accept or refuse the offer (or decide to head upstairs to bed), Beric and Eamon leave with the earnest left on the table if accepted, Bram calls the last bell, and the heroes sleep through the night.
+**Ending the night.** This scene closes the first day. Give the party space to question Beric and Eamon, haggle the fee, or share a pier report without forcing an automatic refusal on a timer. Once the heroes accept or refuse the offer (or decide to head upstairs to bed), Beric and Eamon leave with the earnest left on the table if accepted, Bram calls the last bell, and the heroes sleep through the night. Heroes who set out for the docks that same night do go. Tell it in a sentence or two at the round's end: they walk down to the river, find the Silver Serpent shuttered for the night and no one about to ask, and come back to beds at the inn. They learn nothing there. Never say they changed their minds or stayed in.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Haggle with Beric and Eamon for pay, details on Joran's disappearance, or assurances of safety (Persuasion or Insight DC 13). **Sneak:** Slip out of the taproom unseen (Stealth DC 12) or eavesdrop from the next booth to hear them confer quietly before deciding. **Fight:** Starting a tavern brawl inside the Dragonbone Inn draws Bram and the watch; Beric and Eamon withdraw and leave the party without their backing.
 
 ## Transitions
 
-- To [[encounter:morning-at-the-dragonbone]] when the heroes have accepted or refused Beric and Eamon's offer and turn in for the night at the inn.
+- To [[encounter:morning-at-the-dragonbone]] when the heroes have accepted or refused Beric and Eamon's offer and turn in for the night at the inn, or set out for the docks that night and come back to it.

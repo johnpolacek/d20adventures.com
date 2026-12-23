@@ -220,7 +220,7 @@ export function assembleGameplayContextPacket(args: {
   const baseGmNotes = gmNotesWithRules(args.artifacts.manifest, currentEncounter.sections.gmNotes)
   const jailReturnNote =
     jailReturnId && jailReturnEncounter
-      ? `WATCHHOUSE RETURN: The party was arrested in '${jailReturnId}' (${jailReturnEncounter.title}). When they pay bail, talk or bribe their way free, or unlock the cell door and slip out, transition to '${jailReturnId}' rather than jumping back to an earlier act.`
+      ? `WATCHHOUSE RETURN: The watch lets this party out at '${jailReturnId}' (${jailReturnEncounter.title}). When they pay bail, talk or bribe their way free, or unlock the cell door and slip out, transition to '${jailReturnId}' rather than jumping back to an earlier act.`
       : ""
   const effectiveGmNotes =
     matchedVariants.gmNotes.length || jailReturnNote

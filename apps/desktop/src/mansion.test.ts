@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { roomChanges } from "@d20/gm-core/story/room-changes"
-import { absentGuards, mansionChanges, staffPresent } from "./mansion"
+import { absentGuards, mansionChanges, staffPresent, watchComes, watchStands } from "./mansion"
 
 test("the room snapshot cannot reveal another room's journal or a later search", () => {
   const encounterId = "the-wine-cellar"
@@ -22,6 +22,15 @@ test("the room snapshot cannot reveal another room's journal or a later search",
   const here = { id: "cellar-staff-here", text: "They enter." }
   assert.equal(staffPresent({ ...opened, sceneFacts: [here] }), true)
   assert.equal(staffPresent({ ...opened, sceneFacts: [here, { id: "cellar-staff-gone", text: "Alarm." }] }), false)
+})
+
+test("the watch comes on as the quarrel ends, or a round sooner once a hero has drawn blood", () => {
+  assert.equal(watchComes(true, "the-dragonbone-inn", "watch-intervened"), true)
+  assert.equal(watchComes(true, "the-dragonbone-inn", "compromise"), false)
+  assert.equal(watchComes(false, undefined, undefined), false)
+  assert.equal(watchStands(undefined), false)
+  assert.equal(watchStands({ sceneFacts: [{ id: "weapons-drawn", text: "Steel is out." }] }), false)
+  assert.equal(watchStands({ sceneFacts: [{ id: "watch-here", text: "The watch rings the hero." }] }), true)
 })
 
 test("Astrid's room survives a return, its niche waits for its own fact", () => {

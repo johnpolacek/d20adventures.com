@@ -2078,5 +2078,307 @@
     },
     "until": "the-fortune-teller",
     "max": 24
+  },
+  "kord-clan-blackthorn": {
+    "adventure": "welcome-to-kordavos",
+    "startAt": "clan-conflict",
+    "until": "the-dragonbone-inn",
+    "max": 24,
+    "hero": "1749307435667",
+    "party": [
+      "1749307435667",
+      "wrenna-faelendar",
+      "cassia-verane"
+    ],
+    "ai": [
+      "wrenna-faelendar",
+      "cassia-verane"
+    ],
+    "rolls": [
+      18,
+      16,
+      19,
+      17,
+      15,
+      20
+    ],
+    "lines": {
+      "clan-conflict": {
+        "1749307435667": [
+          "Poppen plants himself beside Barok and his sellswords. “We’re with Barok. The banner stays up. Take back ‘thugs’, Larya, and go home.”",
+          "Poppen stares Larya down. “You’re outnumbered, and the whole Festival is watching. Walk away.”",
+          "Poppen stays at Barok’s side and tells the Valtors the banner is not moving."
+        ]
+      }
+    },
+    "fallback": {
+      "1749307435667": "Poppen stands with Barok’s crew."
+    },
+    "expectWorld": {
+      "visited": [
+        "clan-conflict"
+      ],
+      "flags": {
+        "clanConflict.outcome": "backed-blackthorn"
+      },
+      "factions": {
+        "house-blackthorn": {
+          "min": 1
+        },
+        "house-valtor": {
+          "max": 0
+        }
+      }
+    }
+  },
+  "kord-clan-valtor": {
+    "adventure": "welcome-to-kordavos",
+    "startAt": "clan-conflict",
+    "until": "the-dragonbone-inn",
+    "max": 24,
+    "hero": "wrenna-faelendar",
+    "party": [
+      "wrenna-faelendar",
+      "milos-radan",
+      "1749159962941"
+    ],
+    "ai": [
+      "1749159962941"
+    ],
+    "rolls": [
+      17,
+      15,
+      18,
+      16,
+      19,
+      14
+    ],
+    "lines": {
+      "clan-conflict": {
+        "wrenna-faelendar": [
+          "Wrenna walks over to stand with Larya and the Valtor elders. “That altar was here before your banner, Barok. Take it down and go.”",
+          "Wrenna looks Barok’s hired swords over. “Your crew will not bleed for a flag. Look at them. Leave now and you keep their respect.”",
+          "Wrenna stays beside Larya until Barok’s crew is gone."
+        ],
+        "milos-radan": [
+          "Milos joins the Valtor elders at the altar. “The Church of Valkara stands with Larya in this.”",
+          "Milos lays a hand on the altar and tells Barok the banner comes down.",
+          "Milos stays with the elders."
+        ]
+      }
+    },
+    "fallback": {
+      "wrenna-faelendar": "Wrenna stands with the Valtors.",
+      "milos-radan": "Milos stands with the Valtors."
+    },
+    "expectWorld": {
+      "visited": [
+        "clan-conflict"
+      ],
+      "flags": {
+        "clanConflict.outcome": "backed-valtor"
+      },
+      "factions": {
+        "house-valtor": {
+          "min": 1
+        },
+        "house-blackthorn": {
+          "max": 0
+        }
+      }
+    }
+  },
+  "kord-clan-split": {
+    "adventure": "welcome-to-kordavos",
+    "startAt": "clan-conflict",
+    "until": "the-dragonbone-inn",
+    "max": 24,
+    "hero": "1749159962941",
+    "party": [
+      "1749159962941",
+      "yeva-softstep",
+      "wrenna-faelendar"
+    ],
+    "ai": [
+      "wrenna-faelendar"
+    ],
+    "rolls": [
+      15,
+      17,
+      16,
+      18
+    ],
+    "lines": {
+      "clan-conflict": {
+        "yeva-softstep": [
+          "Yeva shrugs. “Not our quarrel.” She heads off toward the Dragonbone Inn.",
+          "Yeva waits at the edge of the crowd."
+        ],
+        "1749159962941": [
+          "Lyra steps up to Barok. “Hang the banner on the parade stand instead. It will be seen by the whole square, and the altar stays as it was.”",
+          "Lyra tells Larya, “The altar is yours again and his crew moves off it. Let that settle it.”",
+          "Lyra waits for them both to agree."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra waits for the leaders’ answer.",
+      "yeva-softstep": "Yeva waits for Lyra."
+    },
+    "expectWorld": {
+      "visited": [
+        "clan-conflict"
+      ],
+      "reply": {
+        "encounter": "clan-conflict",
+        "actor": "1749159962941"
+      },
+      "flags": {
+        "clanConflict.outcome": "compromise"
+      }
+    }
+  },
+  "kord-clan-blood-yield": {
+    "adventure": "welcome-to-kordavos",
+    "startAt": "clan-conflict",
+    "until": "the-dragonbone-inn",
+    "max": 24,
+    "hero": "milos-radan",
+    "party": [
+      "milos-radan",
+      "branka-stoneveil",
+      "1749159962941"
+    ],
+    "ai": [
+      "branka-stoneveil",
+      "1749159962941"
+    ],
+    "rolls": [
+      17,
+      8,
+      12,
+      9
+    ],
+    "lines": {
+      "clan-conflict": {
+        "milos-radan": [
+          "Milos swings his staff hard into Barok’s ribs.",
+          "Milos drops his staff on the cobbles and holds out both hands to the sergeant. “I struck him. I yield.”"
+        ]
+      }
+    },
+    "fallback": {
+      "milos-radan": "Milos stands still with his hands open."
+    },
+    "expectWorld": {
+      "visited": [
+        "clan-conflict"
+      ],
+      "flags": {
+        "clanConflict.outcome": "watch-intervened"
+      }
+    }
+  },
+  "kord-clan-cell": {
+    "adventure": "welcome-to-kordavos",
+    "startAt": "clan-conflict",
+    "until": "the-dragonbone-inn",
+    "max": 34,
+    "hero": "thalbern",
+    "party": [
+      "thalbern",
+      "cassia-verane",
+      "1749307435667"
+    ],
+    "ai": [
+      "cassia-verane",
+      "1749307435667"
+    ],
+    "rolls": [
+      13,
+      7,
+      15,
+      11,
+      9,
+      16
+    ],
+    "lines": {
+      "clan-conflict": {
+        "thalbern": [
+          "Thalbern draws his sword and slashes at Barok.",
+          "Thalbern turns his sword on the first watchman through the crowd. “Stay out of this!”",
+          "Thalbern refuses to drop the sword and swings at the watch again."
+        ]
+      },
+      "kordavos-watchhouse-cell": {
+        "thalbern": [
+          "I count five gold through the bars into Captain Kral's hand. \"The fine, Captain. All of it. Let us out.\"",
+          "I hold out more coin and ask what is still owed.",
+          "I walk out when the door opens."
+        ]
+      }
+    },
+    "fallback": {
+      "thalbern": "Thalbern fights on and will not yield to the watch."
+    },
+    "expectWorld": {
+      "visited": [
+        "clan-conflict",
+        "kordavos-watchhouse-cell"
+      ],
+      "flags": {
+        "clanConflict.outcome": "watch-intervened"
+      }
+    }
+  },
+  "kord-theft-cell": {
+    "adventure": "welcome-to-kordavos",
+    "startAt": "the-harvest-festival",
+    "until": "clan-conflict",
+    "max": 40,
+    "hero": "1749307435667",
+    "party": [
+      "1749307435667",
+      "thalbern",
+      "1749159962941"
+    ],
+    "ai": [
+      "thalbern",
+      "1749159962941"
+    ],
+    "rolls": [
+      3,
+      2,
+      4,
+      3,
+      18,
+      15,
+      16
+    ],
+    "lines": {
+      "the-harvest-festival": {
+        "1749307435667": [
+          "Poppen leans over Dmitri's tray and tries to palm the garnet chip.",
+          "Poppen offers the watchman two gold instead of five and winks.",
+          "Poppen refuses to pay another copper and holds out his wrists. \"Take me in, then.\"",
+          "Poppen leaves the stalls and heads across the square."
+        ]
+      },
+      "kordavos-watchhouse-cell": {
+        "1749307435667": [
+          "Poppen leans on the bars. \"Captain, the stone never left the tray. Let us off with a warning and you'll not see us again.\"",
+          "Poppen pays whatever is still owed and asks to be let out."
+        ]
+      }
+    },
+    "fallback": {
+      "1749307435667": "Poppen heads across the square."
+    },
+    "expectWorld": {
+      "visited": [
+        "the-harvest-festival",
+        "kordavos-watchhouse-cell"
+      ]
+    }
   }
 }
