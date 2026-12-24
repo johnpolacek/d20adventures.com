@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adventures, Left to Right Design Exploration · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+  /* The Stage's own tokens, from components/theme.css. */
+  :root {
+    --bg: #000;
+    --panel: #0b0a09;
+    --fg: #fff;
+    --soft: #d9d9de;
+    --muted: #b3b3b8;
+    --accent: #fcd34d;
+    --accent-soft: #fef3c7;
+    --primary: #7067b7;
+    --line: color-mix(in srgb, var(--accent) 22%, transparent);
+    --font-display: "Cinzel", Georgia, serif;
+    --font-serif: "Literata", Georgia, serif;
+    --font-sans: "Rethink Sans", system-ui, sans-serif;
+    --font-mono: "Syne Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-sans); line-height: 1.5; }
+  main { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 56px 0 96px; }
+  .eyebrow { font-size: 0.6111rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: 2.2rem; line-height: 1.12; margin: 10px 0 14px; text-wrap: balance; }
+  h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.45rem; margin: 0 0 6px; }
+  h3 { font-size: 0.6667rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  .lede { font-family: var(--font-serif); font-size: 1.05rem; color: var(--soft); max-width: 68ch; }
+  code { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-soft); background: #ffffff12; padding: 1px 6px; border-radius: 3px; }
+  section { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+  figure { margin: 18px 0 0; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid #ffffff26; border-radius: 3px; }
+  figcaption { margin-top: 8px; font-size: 0.7222rem; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 22px; }
+  ul, ol { margin: 0; padding-left: 18px; }
+  li { margin-bottom: 6px; font-size: 0.8333rem; color: var(--soft); }
+  .tag { display: inline-block; margin-left: 10px; padding: 3px 10px; border: 1px solid var(--accent); border-radius: 999px; font-family: var(--font-sans); font-size: 0.6111rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); vertical-align: middle; }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 0.8333rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #ffffff1f; vertical-align: top; }
+  th { font-size: 0.6111rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  td.num { font-family: var(--font-mono); white-space: nowrap; }
+  tr.pick td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .scroll { overflow-x: auto; }
+  .pickbox { padding: 26px 28px; border: 1px solid var(--accent); border-radius: 3px; background: radial-gradient(ellipse 60% 70% at 50% 0, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), var(--panel); }
+  .pickbox p { font-family: var(--font-serif); color: var(--soft); max-width: 70ch; }
+  a { color: var(--accent); }
+  .open { display: inline-block; margin-top: 4px; font-size: 0.7778rem; }
+
+
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .cols, .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Design Exploration · Site · 23 December 2026</div>
+  <h1>Adventures, Left to Right</h1>
+  <p class="lede">Today the featured adventure comes first and the two introductions sit under it, so the page reads backward from the order they are played. Here are three takes with the introductions on the left and Welcome to Kordavos large on the right.</p>
+  <p class="lede">Open <a href="a-gatehouse.html">A · The Gatehouse</a>, <a href="b-open-gate.html">B · The Open Gate</a> or <a href="c-triptych.html">C · The Triptych</a>. Narrow the window for the phone layout.</p>
+
+  <section>
+    <div class="eyebrow">Today</div>
+    <h2>Featured First, Introductions Below</h2>
+    <div class="pair">
+      <figure><img src="now-desktop.jpg" alt="Today’s section on a desktop"><figcaption>Desktop, 1440 px wide. The section is 1281 px tall, more than one screen.</figcaption></figure>
+      <figure><img src="now-mobile.jpg" alt="Today’s section on a phone"><figcaption>Phone, 390 px wide.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative A</div>
+    <h2>The Gatehouse</h2>
+    <p class="lede">Two framed cards stacked on the left, to exactly the height of one big card on the right.</p>
+    <a class="open" href="a-gatehouse.html">Open the Mock-up</a>
+    <div class="pair">
+      <figure><a href="a-gatehouse.html"><img src="a-desktop.jpg" alt="The Gatehouse on a desktop"></a><figcaption>Desktop, 1440 px wide.</figcaption></figure>
+      <figure><img src="a-mobile.jpg" alt="The Gatehouse on a phone"><figcaption>Phone, 390 px wide.</figcaption></figure>
+    </div>
+    <div class="cols"><div><h3>How It Works</h3><ul><li>Kordavos is 907 × 638. Each introduction is 386 × 309.</li><li>The section is widened from 1152 to 1368 px.</li><li>On a phone the introductions share a row, then Kordavos.</li></ul></div><div><h3>Good</h3><ul><li>The tidiest. All edges meet.</li><li>The shortest on a phone.</li><li>Keeps today’s card style.</li></ul></div><div><h3>Cost</h3><ul><li>Kordavos becomes a card and loses its edge to edge drama.</li><li>The introductions have no story line.</li><li>It is built for two introductions. A third needs a new plan.</li></ul></div></div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative B</div>
+    <h2>The Open Gate <span class="tag">Recommended</span></h2>
+    <p class="lede">The painting has no frame. It runs off the right of the window and fades into the page beside the introductions.</p>
+    <a class="open" href="b-open-gate.html">Open the Mock-up</a>
+    <div class="pair">
+      <figure><a href="b-open-gate.html"><img src="b-desktop.jpg" alt="The Open Gate on a desktop"></a><figcaption>Desktop, 1440 px wide.</figcaption></figure>
+      <figure><img src="b-mobile.jpg" alt="The Open Gate on a phone"><figcaption>Phone, 390 px wide.</figcaption></figure>
+    </div>
+    <div class="cols"><div><h3>How It Works</h3><ul><li>The painting is 979 × 810, and grows with the window.</li><li>The heading, both introductions and the realm button share the left column.</li><li>On a phone the introductions come first as rows, then Kordavos.</li></ul></div><div><h3>Good</h3><ul><li>Kordavos is the largest of the three.</li><li>Each introduction gets its story line.</li><li>The shortest on a desktop, and a third introduction fits as a row.</li></ul></div><div><h3>Cost</h3><ul><li>The longest on a phone.</li><li>The introductions’ paintings are the smallest, at 130 px.</li><li>Text sits close to the fade on narrow laptops.</li></ul></div></div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative C</div>
+    <h2>The Triptych</h2>
+    <p class="lede">One band from edge to edge, cut by gold lines into three tall panels: narrow, narrow, wide.</p>
+    <a class="open" href="c-triptych.html">Open the Mock-up</a>
+    <div class="pair">
+      <figure><a href="c-triptych.html"><img src="c-desktop.jpg" alt="The Triptych on a desktop"></a><figcaption>Desktop, 1440 px wide.</figcaption></figure>
+      <figure><img src="c-mobile.jpg" alt="The Triptych on a phone"><figcaption>Phone, 390 px wide.</figcaption></figure>
+    </div>
+    <div class="cols"><div><h3>How It Works</h3><ul><li>Kordavos is 860 × 682. Each introduction is 287 × 682.</li><li>The three read left to right in playing order.</li><li>On a phone two tall panels sit over Kordavos.</li></ul></div><div><h3>Good</h3><ul><li>The most striking use of the introductions’ art.</li><li>The order of play is plain.</li><li>Each introduction gets its story line on a desktop.</li></ul></div><div><h3>Cost</h3><ul><li>Kordavos stands out the least.</li><li>The tallest on a desktop.</li><li>Panels get thin on a tablet, at 179 px.</li><li>The story lines are dropped on a phone.</li></ul></div></div>
+  </section>
+
+  <section>
+    <div class="pickbox">
+      <div class="eyebrow">Recommendation</div>
+      <h2>Build B, the Open Gate</h2>
+      <p>It keeps the big painting that today’s section has, and makes room for the introductions beside it. The section drops from 1281 to 810 px on a desktop, so it is seen at once. A is the better choice if a calm, framed look matters more than drama.</p>
+    </div>
+    <div class="cols">
+      <div><h3>Shared by All Three</h3><ul><li>The words are already on the site.</li><li>The Play in Browser badge stays, in amber.</li><li>Each adventure is one link.</li></ul></div>
+      <div><h3>Watch For</h3><ul><li>On a phone the introductions now come before Kordavos.</li><li>The parchment Featured Adventure plaque becomes a gold label.</li></ul></div>
+      <div><h3>To Build One</h3><ul><li>One change to <code>home-intro.tsx</code>.</li><li>The order comes from the <code>demo</code> and <code>featured</code> flags.</li></ul></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

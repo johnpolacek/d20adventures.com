@@ -36,6 +36,21 @@ export type Exploration = {
 
 export const EXPLORATIONS: Exploration[] = [
   {
+    slug: "adventures-left-right",
+    title: "Adventures, Left to Right",
+    date: "2026-12-23",
+    count: 3,
+    unit: "Layouts",
+    problem:
+      "The home page showed the featured adventure first and its two introductions under it, backward from the order they are played. Three layouts with the introductions on the left and Welcome to Kordavos large on the right.",
+    overview: "index.html",
+    pages: [
+      { file: "a-gatehouse.html", name: "The Gatehouse", note: "Two framed cards stacked to the height of one big card.", thumb: "thumbs/a.jpg" },
+      { file: "b-open-gate.html", name: "The Open Gate", note: "The painting runs off the right edge and fades into the page beside the introductions.", thumb: "thumbs/b.jpg" },
+      { file: "c-triptych.html", name: "The Triptych", note: "One band of three tall panels, narrow, narrow, then wide.", thumb: "thumbs/c.jpg" },
+    ],
+  },
+  {
     slug: "host-handle-setup",
     title: "First-Host @handle Setup",
     date: "2026-12-23",

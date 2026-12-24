@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · The Gatehouse · Adventures Left to Right · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* A. Two paintings stacked on the left, to exactly the height of the big one on the right. */
+  .grid { display: grid; gap: var(--gap); margin-top: 1.6rem; }
+  .intros { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+  .intro { aspect-ratio: 1; }
+  .lead { aspect-ratio: 4 / 5; }
+  .lead img { object-position: 51% 0; }
+  .lead .shade { background: linear-gradient(to top, #000 6%, rgba(0, 0, 0, 0.82) 54%, transparent 84%); }
+  @media (min-width: 860px) {
+    .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 2.35fr); }
+    .intros { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    .intro { height: 100%; aspect-ratio: 5 / 4; }
+    .lead { height: 100%; aspect-ratio: auto; }
+    .lead img { position: absolute; inset: 0; object-position: 50% 0; }
+    .lead .shade { background: linear-gradient(to top, rgba(0, 0, 0, 0.94), rgba(0, 0, 0, 0.55) 34%, transparent 64%); }
+    .lead .words { padding: 1.8rem 2rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="sec"><div class="wrap wide">
+    <div class="head">
+      <div>
+        <p class="label">The Realm of Myr</p>
+        <h2 class="heading">Adventures to Play</h2>
+      </div>
+      <a class="epic" href="#">Explore the Realm</a>
+    </div>
+    <div class="grid">
+      <ul class="intros" aria-label="Intro Adventures">
+        <li><a class="card intro summons" href="#"><img src="art/summons.webp" alt=""><span class="shade"></span><span class="badge">Play in Browser</span><span class="words"><span class="name">The Midnight Summons</span><span class="meta">Single Player</span></span></a></li>
+        <li><a class="card intro cargo" href="#"><img src="art/cargo.webp" alt=""><span class="shade"></span><span class="words"><span class="name">Covert Cargo</span><span class="meta">3 Players</span></span></a></li>
+      </ul>
+      <a class="card lead" href="#"><img src="art/kordavos.webp" alt=""><span class="shade"></span><span class="words">
+          <span class="label">Featured Adventure</span>
+          <span class="big">Welcome to Kordavos</span>
+          <span class="tease">The Harvest Festival fills the streets of Kordavos. A shipment has vanished from a noble house’s books. Who wants it kept secret?</span>
+          <span class="foot"><span class="ring">View Adventure</span><span class="meta">3-5 Players</span></span>
+        </span></a>
+    </div>
+  </div></section>
+  <section class="next"><div class="wrap wide">
+    <div class="hair" style="margin-bottom: 3.5rem"></div>
+    <p class="label">WebXR · Any VR Headset</p>
+    <h2 class="heading">Step Inside the Stage in VR</h2>
+  </div></section>
+</main>
+<div class="mocknote"><span>Mock-up</span><b>A · The Gatehouse</b> <a href="b-open-gate.html">B · The Open Gate</a> <a href="c-triptych.html">C · The Triptych</a><a href="index.html">Overview</a></div>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C · The Triptych · Adventures Left to Right · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* C. One band of three tall panels from edge to edge, narrow, narrow, then wide. */
+  .band { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 1.8rem; background: linear-gradient(90deg, #a8743f, var(--accent-200), #a8743f); border-block: 1px solid #a8743f; }
+  .band ul { display: contents; }
+  .band .card { height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .band .card:active { scale: 1; }
+  .intro { aspect-ratio: 3 / 5; }
+  .lead { grid-column: 1 / -1; aspect-ratio: 4 / 5; }
+  .lead img { object-position: 51% 0; }
+  .lead .shade { background: linear-gradient(to top, #000 6%, rgba(0, 0, 0, 0.82) 54%, transparent 84%); }
+  .summons img { object-position: 60% 0; }
+  .cargo img { object-position: 41% 0; }
+  .intro .tease { display: none; }
+  @media (min-width: 860px) {
+    .band { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 3fr); height: 38rem; }
+    .band li { min-height: 0; }
+    .intro, .lead { aspect-ratio: auto; }
+    .lead { grid-column: auto; min-height: 0; }
+    .band .card > img { position: absolute; inset: 0; }
+    .lead img { object-position: 50% 0; }
+    .intro .words { padding: 1.4rem 1.3rem 1.8rem; }
+    .intro .shade { background: linear-gradient(to top, #000 8%, rgba(0, 0, 0, 0.72) 34%, transparent 60%); }
+    .intro .tease { display: block; min-height: 7.6em; font-size: 0.8333rem; line-height: 1.5; color: rgba(255, 255, 255, 0.82); }
+    .intro .badge { top: 1.1rem; left: 1.3rem; }
+    .lead .shade { background: linear-gradient(to top, rgba(0, 0, 0, 0.94), rgba(0, 0, 0, 0.55) 34%, transparent 64%); }
+    .lead .words { padding: 2rem 2.4rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="sec"><div class="wrap wide">
+    <div class="head">
+      <div>
+        <p class="label">The Realm of Myr</p>
+        <h2 class="heading">Adventures to Play</h2>
+      </div>
+      <a class="epic" href="#">Explore the Realm</a>
+    </div>
+    </div>
+    <div class="band">
+      <ul aria-label="Intro Adventures">
+        <li><a class="card intro summons" href="#"><img src="art/summons.webp" alt=""><span class="shade"></span><span class="badge">Play in Browser</span><span class="words"><span class="name">The Midnight Summons</span><span class="meta">Single Player</span><span class="tease">Play Thalbern, a lone ranger. A druid’s midnight call puts you on the trail of stolen relics.</span></span></a></li>
+        <li><a class="card intro cargo" href="#"><img src="art/cargo.webp" alt=""><span class="shade"></span><span class="words"><span class="name">Covert Cargo</span><span class="meta">3 Players</span><span class="tease">Follow the trail to a hidden pier. A scholar and a thief have their eyes on the same crate.</span></span></a></li>
+      </ul>
+      <a class="card lead" href="#"><img src="art/kordavos.webp" alt=""><span class="shade"></span><span class="words">
+          <span class="label">Featured Adventure</span>
+          <span class="big">Welcome to Kordavos</span>
+          <span class="tease">The Harvest Festival fills the streets of Kordavos. A shipment has vanished from a noble house’s books. Who wants it kept secret?</span>
+          <span class="foot"><span class="ring">View Adventure</span><span class="meta">3-5 Players</span></span>
+        </span></a>
+    </div>
+  </section>
+  <section class="next"><div class="wrap wide">
+    <div class="hair" style="margin-bottom: 3.5rem"></div>
+    <p class="label">WebXR · Any VR Headset</p>
+    <h2 class="heading">Step Inside the Stage in VR</h2>
+  </div></section>
+</main>
+<div class="mocknote"><span>Mock-up</span><a href="a-gatehouse.html">A · The Gatehouse</a> <a href="b-open-gate.html">B · The Open Gate</a> <b>C · The Triptych</b><a href="index.html">Overview</a></div>
+</body>
+</html>

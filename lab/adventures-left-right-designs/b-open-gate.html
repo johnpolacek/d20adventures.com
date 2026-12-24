@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · The Open Gate · Adventures Left to Right · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* B. No frame on the right: the painting runs off the window's edge and melts into the page beside the intros. */
+  .scene { position: relative; overflow: clip; padding: 3.5rem 0; }
+  .label.sub { margin: 1.6rem 0 1rem; }
+  .rows { display: grid; gap: 1.5rem; }
+  .row { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); gap: 1.1rem; align-items: center; text-decoration: none; }
+  .row .tease { margin-top: 0.5rem; font-size: 0.8333rem; line-height: 1.5; color: rgba(255, 255, 255, 0.78); }
+  .row:hover .name { color: var(--accent-200); }
+  .lead { position: relative; display: block; margin: 2.2rem -1.5rem 0; aspect-ratio: 4 / 5; text-decoration: none; overflow: clip; }
+  .lead > img { width: 100%; height: 100%; object-fit: cover; object-position: 51% 0; -webkit-mask-image: linear-gradient(transparent, #000 14%); mask-image: linear-gradient(transparent, #000 14%); }
+  .lead .shade { background: linear-gradient(to top, var(--ground) 6%, rgba(1, 1, 4, 0.78) 42%, transparent 72%); }
+  .lead .words { padding: 0 1.5rem 1rem; }
+  @media (min-width: 860px) {
+    .scene { min-height: 45rem; padding-top: 3.5rem; }
+    .left { width: 24.5rem; max-width: 36%; }
+    .left .head { display: block; }
+    .left .epic { margin-top: 2rem; }
+    .label.sub { margin-top: 2.4rem; }
+    .lead { position: absolute; inset: 0 0 0 auto; width: 68%; margin: 0; aspect-ratio: auto; }
+    .lead > img { object-position: 50% 0; -webkit-mask-image: none; mask-image: none; }
+    .lead .shade { background: linear-gradient(to top, rgba(1, 1, 4, 0.94), rgba(1, 1, 4, 0.62) 30%, transparent 60%); }
+    .lead > img, .lead .shade { -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%), linear-gradient(to top, transparent, #000 16%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 34%), linear-gradient(to top, transparent, #000 16%); mask-composite: intersect; }
+    .lead .words { left: 24%; padding: 0 3rem 3rem 0; }
+    .left { position: relative; z-index: 1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="scene"><div class="wrap wide">
+    <div class="left">
+      <p class="label">The Realm of Myr</p>
+      <h2 class="heading">Adventures to Play</h2>
+      <p class="label sub">Intro Adventures</p>
+      <ul class="rows">
+        <li><a class="row" href="#"><span class="card square shot summons"><img src="art/summons.webp" alt=""></span><span><span class="badge inline">Play in Browser</span><br><span class="name">The Midnight Summons</span><span class="meta">Single Player</span><span class="tease">Play Thalbern, a lone ranger. A druid’s midnight call puts you on the trail of stolen relics.</span></span></a></li>
+        <li><a class="row" href="#"><span class="card square shot cargo"><img src="art/cargo.webp" alt=""></span><span><span class="name">Covert Cargo</span><span class="meta">3 Players</span><span class="tease">Follow the trail to a hidden pier. A scholar and a thief have their eyes on the same crate.</span></span></a></li>
+      </ul>
+      <a class="epic" href="#" style="margin-top:2rem">Explore the Realm</a>
+    </div>
+    <a class="lead" href="#"><img src="art/kordavos.webp" alt=""><span class="shade"></span><span class="words">
+          <span class="label">Featured Adventure</span>
+          <span class="big">Welcome to Kordavos</span>
+          <span class="tease">The Harvest Festival fills the streets of Kordavos. A shipment has vanished from a noble house’s books. Who wants it kept secret?</span>
+          <span class="foot"><span class="ring">View Adventure</span><span class="meta">3-5 Players</span></span>
+        </span></a>
+  </div></section>
+  <section class="next"><div class="wrap wide">
+    <div class="hair" style="margin-bottom: 3.5rem"></div>
+    <p class="label">WebXR · Any VR Headset</p>
+    <h2 class="heading">Step Inside the Stage in VR</h2>
+  </div></section>
+</main>
+<div class="mocknote"><span>Mock-up</span><a href="a-gatehouse.html">A · The Gatehouse</a> <b>B · The Open Gate</b> <a href="c-triptych.html">C · The Triptych</a><a href="index.html">Overview</a></div>
+</body>
+</html>
