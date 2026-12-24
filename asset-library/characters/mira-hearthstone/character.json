@@ -1,0 +1,15 @@
+{
+  "id": "mira-hearthstone",
+  "name": "Mira Hearthstone",
+  "role": "Servant in the Blackthorn house",
+  "cast": [
+    "mira-hearthstone"
+  ],
+  "party": false,
+  "height": 1.58,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/mira-hearthstone/front.webp",
+    "back": "/asset-library/characters/mira-hearthstone/back.webp"
+  }
+}

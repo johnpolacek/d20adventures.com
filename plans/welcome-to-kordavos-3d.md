@@ -320,7 +320,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [x] Played look for `blackthorn-wine-cellar`
 - [x] Figure: The sommelier `clive-stonebrook` ([made for nothing](../asset-library/characters/clive-stonebrook/build/README.md))
-- [ ] Figure: A servant `mira-hearthstone`
+- [x] Figure: A servant `mira-hearthstone` ([made for nothing](../asset-library/characters/mira-hearthstone/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-wine-cellar&look=play`
 
 ### 37. The Speech
