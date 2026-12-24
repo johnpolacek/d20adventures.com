@@ -389,6 +389,8 @@ const NIGHT_STREET = {
 function mansion(room: string, box: string, z: number, iso: string): Look {
   return {
     buildId: "masquerade", play: true, tint: { "forest-drake": "#78a380" },
+    // At her own ball Astrid wears the gown. Everywhere else she wears armour (figures.json).
+    ...(room === "ballroom" ? { figures: { "astrid-blackthorn": "astrid-ball" } } : {}),
     mansion: {
       room, hemp: "/stage/textures/rope-hemp.jpg", materials: finishes,
       ...(room === "ballroom" ? { faces: {

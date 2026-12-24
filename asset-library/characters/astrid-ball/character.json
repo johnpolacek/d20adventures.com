@@ -1,0 +1,13 @@
+{
+  "id": "astrid-ball",
+  "name": "Lady Astrid Blackthorn at the ball",
+  "role": "Lady of House Blackthorn",
+  "cast": [],
+  "party": false,
+  "height": 1.78,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/astrid-ball/front.webp",
+    "back": "/asset-library/characters/astrid-ball/back.webp"
+  }
+}
