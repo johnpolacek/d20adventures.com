@@ -64,7 +64,8 @@ bare = {"front": np.ones((f.h, f.w), bool), "left": np.ones((l.h, l.w), bool)}
 for q in LUMPS:
     p = np.array(q["at"], float)
     edge = lambda x0, x1, r: np.r_[np.c_[x0 - 5, r], np.c_[x1 + 5, r][::-1]]
-    bare["front"] &= ~poly(edge(CX + p[:, 1] - p[:, 2], CX + p[:, 1] + p[:, 2], p[:, 0]), f.h, f.w)
+    if not q.get("behind"):  # long hair and the back of a mantle are not what the front picture shows there
+        bare["front"] &= ~poly(edge(CX + p[:, 1] - p[:, 2], CX + p[:, 1] + p[:, 2], p[:, 0]), f.h, f.w)
     bare["left"] &= ~poly(edge(p[:, 3], p[:, 4], toside(p[:, 0])), l.h, l.w)
 
 P = {}
@@ -282,6 +283,11 @@ q.r = R0 + (q.r - R0) * st((q.ns - 1 - np.arange(q.ns)) * S, 0, 55)[:, None]  # 
 for n, pm in (("armL", pL), ("armR", pR)):
     P[n].fit([(f, f.mask & pm, 1.0)] + ([(b, b.mask & pm[:, ::-1], 1.0)] if b is not None and b.n is not None else []), 40, 9)
 for q in LUMPS:
+    if q.get("behind"):
+        p = np.array(q["at"], float)
+        r = np.interp(p[:, 0], F, b.rows)
+        P[q["name"]].fit([(b, b.mask & poly(np.r_[np.c_[b.cx - p[:, 1] - p[:, 2], r], np.c_[b.cx - p[:, 1] + p[:, 2], r][::-1]], b.h, b.w), 1.0)], 25, q.get("relief", 5))
+        continue
     P[q["name"]].fit(
         [(f, f.mask & ~bare["front"], 1.0), (l, l.mask & ~bare["left"], 0.8), (K["right"], K["right"].mask & ~bare["left"], 0.8)], 25, q.get("relief", 5)
     )
@@ -379,19 +385,22 @@ if REAL:  # the loft is left to be hair: over the skull where there is hair, and
         den += w_
     hair = num / den if np.linalg.norm(gap) > 12 else np.zeros(q.r.shape)
     hair = cv2.medianBlur((hair * 255).astype(np.uint8), 5) / 255.0
-    if "short" in HD:  # a pale lock this wide is hair too, in millimetres
-        k_ = int(HD["short"] / 1.2) | 1
+    LONG = HD.get("long")
+    if "short" in HD or LONG:  # a pale lock this wide is hair too, in millimetres
+        k_ = int((LONG["pale"] if LONG else HD["short"]) / 1.2) | 1
         hair = np.concatenate([hair[:, -k_:], hair, hair[:, :k_]], 1)
         hair = cv2.morphologyEx(hair, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_, k_)), borderType=cv2.BORDER_REPLICATE)[:, k_:-k_]
     ahead_ = np.abs((Tg - np.pi + np.pi) % (2 * np.pi) - np.pi)  # half a turn is straight ahead
+    if LONG:  # and past this turn from straight ahead there is nothing else
+        hair = np.maximum(hair, st(ahead_, LONG["from"], LONG["from"] + 0.25)[None])
     core = cKDTree(HV[lab_ == 1]).query(G.reshape(-1, 3))[0].reshape(q.r.shape) < 6
     core = cv2.erode(core.astype(np.uint8), np.ones((17, 13), np.uint8)) > 0
     ear = HV[lab_ == 2]
     lobe = FLOOR - ear[:, 1].min() / MM
     hair[core | ((rows_[:, None] > lobe) & (ahead_[None] < 1.9)) | (rows_[:, None] > HD["chin"] - 6) & (ahead_[None] < 2.2)] = 0
     hair = cv2.GaussianBlur(np.concatenate([hair[:, -9:], hair, hair[:, :9]], 1), (0, 0), 3.2)[:, 9:-9]
-    flat = st(q.A[1] + Yg * q.step, ear[:, 1].max() + 34, ear[:, 1].max() - 14)[:, None]  # beside the ears hair lies flat
-    if "short" in HD:  # but short hair stands out behind them, down to the nape
+    flat = st(q.A[1] + Yg * q.step, *[ear[:, 1].max() + k for k in HD.get("flat", (34, -14))])[:, None]  # beside the ears hair lies flat
+    if "short" in HD or LONG:  # but short hair stands out behind them, down to the nape
         flat = flat * (1 - st(ahead_, 1.75, 2.3))[None]
     full = np.maximum(np.minimum(q.r, bone + 60 * (1 - flat) + 7 * flat), bone + 1.0)
     new = bone - 5.0 + hair * (full - bone + 5.0)

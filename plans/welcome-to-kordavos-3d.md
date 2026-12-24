@@ -56,10 +56,10 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Played look for `kordavos-harvest-square-conflict` ([Opus 5.6](../asset-library/scorecards/gates-fair-opus-5.6.md))
 - [x] Figure: Barok Redbeard `barok-redbeard` ([made for nothing](../asset-library/characters/barok-redbeard/build/README.md))
 - [x] Figure: Larya Halloway `larya-halloway` ([made for nothing](../asset-library/characters/larya-halloway/build/README.md))
-- [ ] Figure: Barok's man `barok-bruiser`
-- [ ] Figure: Barok's woman `barok-sellsword`
-- [ ] Figure: Larya's retainer `larya-retainer`
-- [ ] Figure: Larya's kinswoman `larya-kinswoman`
+- [x] Figure: Barok's man `barok-bruiser` ([made for nothing](../asset-library/characters/barok-bruiser/build/README.md))
+- [x] Figure: Barok's woman `barok-sellsword` ([made for nothing](../asset-library/characters/barok-sellsword/build/README.md))
+- [x] Figure: Larya's retainer `larya-retainer` ([made for nothing](../asset-library/characters/larya-retainer/build/README.md))
+- [x] Figure: Larya's kinswoman `larya-kinswoman` ([made for nothing](../asset-library/characters/larya-kinswoman/build/README.md))
 - Figures from earlier: Karim, Madam Zephyra, Finnian, Liora, Merrick
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/clan-conflict&look=play`
 

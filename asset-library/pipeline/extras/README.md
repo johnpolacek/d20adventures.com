@@ -4,7 +4,7 @@ How to make a person for a crowd or a small part, from a written description to 
 
 Use it for people who are not featured. Heroes and named characters still go through [the current build](../../README.md#the-way-a-shipped-figure-is-made-now): the owner compared both ways on Thalbern on 2026-12-21 and kept the hand sculpt in play.
 
-John has let named people be tried this way when their paid build has not started. [Larya Halloway](../../characters/larya-halloway/build/README.md) was the first and [Barok Redbeard](../../characters/barok-redbeard/build/README.md) the first in plate.
+John has let named people be tried this way when their paid build has not started. [Larya Halloway](../../characters/larya-halloway/build/README.md) was the first and [Barok Redbeard](../../characters/barok-redbeard/build/README.md) the first in plate. The four who stand with them followed: [Barok’s man](../../characters/barok-bruiser/build/README.md) in a fur mantle, [Barok’s woman](../../characters/barok-sellsword/build/README.md) with one steel shoulder, [Larya’s retainer](../../characters/larya-retainer/build/README.md) and [Larya’s kinswoman](../../characters/larya-kinswoman/build/README.md) with a crown of braids.
 
 Made this way: [Townswoman](../../characters/townswoman/build/README.md), [Oak-Warden](../../characters/oak-warden/build/README.md). The method began with [Thalbern (Opus 5.6)](../../characters/thalbern-opus/build/README.md).
 
@@ -69,7 +69,7 @@ $=PY pairs $R person.json                 # face features, see below
 
 | Field | What it is |
 |---|---|
-| `recipe` | 3 for anyone new. 1 made the Townswoman and 2 the Oak-Warden, kept so they can be made again |
+| `recipe` | 4 for anyone new. 1 made the Townswoman, 2 the Oak-Warden and 3 Larya and Barok, kept so they can be made again. 4 knows fur on the body from a beard |
 | `views.*.rows` | The same landmarks in each picture, top to bottom. Add one wherever the pictures disagree |
 | `views.*.cx` | The middle column. In the side picture, the column that stands for the middle of the body |
 | `views.*.straighten` | Rows slid sideways, if the person leans |
@@ -86,6 +86,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `head.ahead`, `body.ahead` | The front edge from the side, where a beard or a belt hides it |
 | `lumps` | A beard, a braid, a clasp, anything that stands off the body. Rows of middle, half width, front, back |
 | `lumps[].smooth`, `lumps[].sides` | How far a lump's outline is evened, in mm. Down to which row only the side pictures paint it, for hair that hangs behind |
+| `lumps[].behind` | `true` for long hair and the back of a mantle. They are shaped from the back picture, and the front picture still paints the chest before them |
 | `leg.bend` | How far above and below the knee the leg bends, in mm. **Give it to anyone whose thighs show below the hem.** Without it all of the leg goes with the shin, which only a long hem hides |
 | `leg.inside` | For plates on the legs: how far round the front picture paints the inside of a leg, and the column in the side picture where the plate ends |
 | `skirt.hip` | How far over the hip joint a skirt starts to go with the thigh, and over how many mm it all does. `[55, 135]` with `swing` 0.97 and `split` 45 for a short tunic |
@@ -99,12 +100,16 @@ $=PY pairs $R person.json                 # face features, see below
 | `body.strap` | A strap that slants in front and behind and is painted level from the side: its middle line in the front picture, its row and width in the side one, and the rows between which the cloth gives way |
 | `body.ridge` | The top of the shoulders, which no picture sees. What the front and back show just under their outline is carried over to meet |
 | `body.ridge.arms` | `true` carries it over the shoulder plates too, so a rim runs on unbroken from front to back |
+| `body.ridge.soft` | `true` for a cloth sleeve sewn on at the shoulder, or its paint changes at the crease along a ragged line. With `arms` |
 | `body.drape`, `body.lid` | How a mantle goes with the arms, and what covers its top |
+| `body.lid.tall`, `body.lid.in`, `body.lid.arms` | For a mantle of fur. How many rows of the back picture it is taken from, folded back and forth. How much narrower it is taken. Between which two distances from the middle, in mm, it starts to come down over the shoulders |
 | `head.half`, `body.half` | How wide the jaw, neck and shoulders are where loose hair hides them from ahead |
 | `head.top`, `head.square` | The row the skull starts at under a bun, and how square the head is at each row. 2 is round |
 | `head.give`, `head.under` | How far `head.both` may push the skin in, in mm, and the rows over which the neck goes in under a collar |
 | `head.front`, `head.sides` | Where the face picture gives way to the side ones, by how far the skin turns, and down to where the side close-ups are used |
 | `head.short` | Short hair all round: how wide a pale lock may be and still be hair, in mm. It then stands out behind the ears and is painted down to the nape |
+| `head.long` | Loose hair to the shoulders. `pale` is how wide a pale lock may be and still be hair, in mm. Past `from`, a turn from straight ahead in radians, there is nothing but hair. `over` moves the seam behind the ear back by this many mm |
+| `head.flat` | Where hair starts to lie flat over the ears and where it is flat, in mm above the ear’s top. `[34, -14]` unless told. Less for hair swept over the ears |
 | `head.whorl` | The crown of a bare head, which no picture sees. The back close-up is laid flat on it: `at` is the whorl in that picture, `z` where it lies on the head, and `reach` is `[half width, back, front]` in mm |
 | `head.beard` | The row a long beard is painted down to from the close-ups. With `head.beside`, where the front gives way to the sides on it, and `head.tone`, the rows where bare skin shows |
 | `head.hide` | Areas of a close-up not to be used, such as the ears seen from behind |
@@ -115,7 +120,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `clips` | Moves beyond the six everyone has, such as Swing and Block, written as the paid figures' briefs write them |
 | `about.motion` | Which of those the game plays for a blow or a dodge |
 | `lumpReach` | How far out a lump goes, if more than 90 mm |
-| `steel` | The colour of bare and of painted plate, so it shines and the cloth beside it does not |
+| `steel` | The colour of bare and of painted plate, so it shines and the cloth beside it does not. `light`, two lightness values, keeps grey wool and mail dull: nothing under the first shines, everything over the second does |
 | `cloth`, `cloth.seen` | The main cloth's colour, so painted light can be taken off it, and that colour in each picture, so they can be matched |
 | `about` | Name, role, date and walking speed for the shelf |
 
@@ -190,6 +195,14 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | A shoulder plate's rim is painted on the chest | The arm is round and narrow where the plate should cover the chest | `arm.root` along the rim, `arm.square`, and a narrower `body.half` under it |
 | A second ear in the hair behind the ear | The back close-up paints its ear on the side of the hair | `head.hide` |
 | A mace head is striped from its side | It was cut out like a biscuit | `round` in its `gear` |
+| Pits, a ledge or bare skin in long hair | Pale locks were taken for skin | `head.long` |
+| The breast is black or cracked under a fur mantle | The back of the mantle hid it from the front picture | `lumps[].behind` |
+| Mail or a dark hole on top of a shoulder under fur | The mantle’s lid stopped short of the arm | `body.lid.arms` |
+| A second jaw, or a box under the chin | The neck was cut above the chin, so the jaw ran straight down into the collar | `head.neck` about 18 rows below `head.chin`, with `head.under` below that |
+| The neck stands out over the collar behind | The body starts too low, and its first 22 mm are drawn in | `body.top` some 18 rows above the collar’s edge |
+| A pale arch or arrows on the outside of a plain sleeve | The painted edge light of the sleeve was mirrored over it | `arm.fold` with `wipe` 25 and `from` -999 |
+| A ragged line where the sleeve is sewn on | The paint changes at the crease | `body.ridge.arms` with `body.ridge.soft` |
+| Ground on top of a shoulder or a collar | The shape is a little taller there than the painting | More `body.ridge.under`, and `from` clear of the collar |
 | Pale spots on an earring | Its rim is seen edge on | A smaller second `turn`, and less `deep` |
 
 ## 6. Check
@@ -216,15 +229,17 @@ Then have judges who have not seen the build score it beside a figure already in
 - The skirt is closed underneath and has no cloth of its own. It swings with the legs and stands up like a bell in a fall.
 - The face does not move.
 - Every extra has the same hands, at their own size and skin tone.
-- Trousers, thigh boots, bare arms, a mantle, a tunic, a gown, a sheathed sword, a long beard, a mace and plate armour have been tried. A hood, wings and a tail have not.
+- Trousers, thigh boots, bare arms, a mantle, a fur mantle, loose long hair, a tunic, a gown, a sheathed sword, an axe, a long beard, a mace and plate armour have been tried. A hood, wings and a tail have not.
 
 ## If you change a script
 
-Everyone already made must still rebuild the same, byte for byte. This builds a person with the scripts as committed and as they are now, and compares. Run it for the Townswoman and the Oak-Warden, one after the other, four to six minutes each:
+Everyone already made must still rebuild the same, byte for byte. This builds a person with the scripts as committed and as they are now, and compares. Run it for the Townswoman, the Oak-Warden, Larya and Barok, one after the other, four to six minutes each:
 
 ```sh
 PERSON_REFS=~/Desktop/d20-asset-library/townswoman-opus/refs zsh asset-library/pipeline/extras/same.sh townswoman
 zsh asset-library/pipeline/extras/same.sh oak-warden
+zsh asset-library/pipeline/extras/same.sh larya-halloway
+zsh asset-library/pipeline/extras/same.sh barok-redbeard
 ```
 
-In `shape.py`, anything that would change the Townswoman goes behind `NEW`, and anything that would change the Oak-Warden goes behind `EVEN`.
+In `shape.py`, anything that would change the Townswoman goes behind `NEW`, anything that would change the Oak-Warden goes behind `EVEN`, and anything that would change Larya or Barok goes behind `FOUR`.

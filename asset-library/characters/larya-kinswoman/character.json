@@ -1,0 +1,15 @@
+{
+  "id": "larya-kinswoman",
+  "name": "Larya’s Kinswoman",
+  "role": "Kinswoman of the Valtor clan",
+  "cast": [
+    "larya-kinswoman"
+  ],
+  "party": false,
+  "height": 1.7,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/larya-kinswoman/front.webp",
+    "back": "/asset-library/characters/larya-kinswoman/back.webp"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "id": "larya-retainer",
+  "name": "Larya’s Retainer",
+  "role": "Swordsman of the Valtor clan",
+  "cast": [
+    "larya-retainer"
+  ],
+  "party": false,
+  "height": 1.82,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 55999,
+    "cost": 0,
+    "made": "2026-12-23",
+    "built": "2026-12-23"
+  },
+  "rig": {
+    "bones": 52,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall",
+    "Sword Idle",
+    "Swing",
+    "Block",
+    "Sidestep"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.91
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.68
+      }
+    },
+    "moves": {
+      "melee": "Swing",
+      "dodge": "Sidestep"
+    },
+    "lands": {
+      "Swing": 0.4
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 55999,
+      "megabytes": 1.98,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 20600,
+      "megabytes": 0.87,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6090,
+      "megabytes": 0.44,
+      "texture": 512
+    }
+  ]
+}

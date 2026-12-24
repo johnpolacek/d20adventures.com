@@ -1,0 +1,15 @@
+{
+  "id": "barok-bruiser",
+  "name": "Barok’s Man",
+  "role": "Bruiser of the Redbeard clan",
+  "cast": [
+    "barok-bruiser"
+  ],
+  "party": false,
+  "height": 1.88,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/barok-bruiser/front.webp",
+    "back": "/asset-library/characters/barok-bruiser/back.webp"
+  }
+}

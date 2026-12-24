@@ -1,0 +1,15 @@
+{
+  "id": "larya-retainer",
+  "name": "Larya’s Retainer",
+  "role": "Swordsman of the Valtor clan",
+  "cast": [
+    "larya-retainer"
+  ],
+  "party": false,
+  "height": 1.82,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/larya-retainer/front.webp",
+    "back": "/asset-library/characters/larya-retainer/back.webp"
+  }
+}

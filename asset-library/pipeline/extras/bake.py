@@ -65,6 +65,8 @@ if HD.get("light"):  # the light painted on the skin: the soft part of it drawn 
 
 def pick(a, u, v, o=cv2.INTER_LINEAR):
     n = len(u)
+    if not n:
+        return np.zeros((0, *a.shape[2:]), a.dtype)
     w = 4096
     q = (-n) % w
     u, v = (np.pad(k, (0, q)).reshape(-1, w).astype(np.float32) for k in (u, v))
@@ -108,6 +110,8 @@ for n, c in K.items():  # what each picture could see, how far inside the outlin
     if HD.get("beard") and "head" not in n and n != "back":  # where the beard hangs before the chest, its paint is not the chest's
         c.beard = np.zeros((c.h, c.w), np.float32)
         for q in C["lumps"]:
+            if FOUR and (q.get("with", "head") != "head" or (q.get("behind") and not side)):
+                continue
             a = np.array(q["at"], float)
             r = np.interp(a[:, 0], F, c.rows)
             a, b = (a[:, 3], a[:, 4]) if side else (CX + a[:, 1] - a[:, 2], CX + a[:, 1] + a[:, 2])
@@ -234,7 +238,13 @@ def turned(P, pt, what):
 def lid(P, what):
     """The top of a mantle, which no picture sees: the back picture laid flat on it, from the row lid.row."""
     c = K["back"]
-    val = pixels(getattr(c, what), c.cx - P[:, 0] / MM, C["body"]["lid"]["row"] + (P[:, 2] - P[:, 2].min()) / MM, what)
+    q, down = C["body"]["lid"], (P[:, 2] - P[:, 2].min()) / MM
+    if "tall" in q:  # fur that is not tall enough in the picture is folded back and forth
+        down = q["tall"] - np.abs(down % (2 * q["tall"]) - q["tall"])
+    out = P[:, 0]
+    if q.get("arms"):  # and over the shoulders it is laid along the slope, not stretched down it
+        out = np.sign(out) * (np.abs(out) + np.maximum(Yr(C["body"]["top"]) - P[:, 1], 0))
+    val = pixels(getattr(c, what), c.cx - out / MM * q.get("in", 1), q["row"] + down, what)
     return val if what == "img" else np.stack([val[:, 0], -val[:, 2], -val[:, 1]], 1)
 
 
@@ -294,7 +304,7 @@ def look(P, N, pt, what):
         PV[leg, 1] = np.minimum(P[leg, 1], 2 * under - P[leg, 1])
     best = np.zeros(len(P), np.float32)
     behind = np.zeros(len(P), bool)
-    on = lump(P)
+    on, hair_ = lump(P), lump(P, "head")
     for q in C.get("lumps", []):  # what a beard hides is taken to go on as it does beside it
         if q.get("with", "head") != "head":
             continue
@@ -309,7 +319,7 @@ def look(P, N, pt, what):
     near_ = st(P[:, 1], Yr(NEAR + 4), Yr(NEAR - 14))
     long_ = HD.get("beard")  # a beard that hangs below the close-ups' row is still painted from them, down to this one
     if long_:
-        near_ = np.where(on, st(P[:, 1], Yr(long_ + 4), Yr(long_ - 14)), near_)
+        near_ = np.where(hair_, st(P[:, 1], Yr(long_ + 4), Yr(long_ - 14)), near_)
     b = pt == 0
     Nw = N.copy()
     if EVEN:
@@ -334,7 +344,7 @@ def look(P, N, pt, what):
             hung[s] = st(P[s, 1], Yr(q["sides"] + 55), Yr(q["sides"] - 12)) if REAL else P[s, 1] > Yr(q["sides"])
     shl = st(P[:, 1], *[Yr(NEAR - q) for q in HD.get("sides", [20, 42])])  # above which row the side close-ups are used
     if long_:
-        shl = np.where(on, 1.0, shl)
+        shl = np.where(hair_, 1.0, shl)
     BN = HD.get("bun")
     inb = np.zeros(len(P), bool)
     if BN:
@@ -391,6 +401,8 @@ def look(P, N, pt, what):
             u0, v0 = u, v
         vis = pick(c.depth, u0 * c.ds, v0 * c.ds) - h < (5 if big else C["views"].get(n, {}).get("near", 9))
         vis |= inner[g] | (behind[g] & (c.view == "front"))
+        if FOUR and mend:  # the plain cloth is for the body: a braid in front of a hidden place is left to the other pictures
+            vis &= ~((pt[g] == 1) & (pick(c.hid, u0, v0) > 0.5))
         inn = pick(c.inn, u, v)
         best[g] = np.maximum(best[g], f[g] * vis * (inn > 3))
         w = (np.clip(f[g] - 0.05, 0, 1) ** (3.5 if side else 3)) * (0.8 if side else 1.0) * st(inn, 1.6 if not big else 2.5, 6.0) * vis * share[g] * (
@@ -437,7 +449,13 @@ def look(P, N, pt, what):
         if q:
             x = np.abs(P[:, 0])
             top = np.isin(pt, (0, 2, 3)) if q.get("arms") else pt == 0  # a plate's rim that runs over from the front to the back
-            k = st(N[:, 1], 0.45, 0.7) * st(P[:, 1], Yr(q["foot"]), Yr(q["foot"] - 16)) * top * st(x, q["from"], q["from"] + 10) * (1 - st(x, q["to"] - 8, q["to"]))
+            up = N[:, 1]
+            if q.get("soft"):  # a sleeve sewn on makes a crease there: which way the shoulder faces without it, or paint changes at the seam
+                s = np.flatnonzero(top & (P[:, 1] > Yr(q["foot"])) & (x > q["from"]) & (x < q["to"]))
+                d_, i_ = wide.query(P[s], k=12, workers=4)
+                up = up.copy()
+                up[s] = np.maximum(up[s], unit((WN[i_] * (np.exp(-((d_ / 14.0) ** 2)) + 1e-9)[..., None]).sum(1))[:, 1])
+            k = st(up, 0.45, 0.7) * st(P[:, 1], Yr(q["foot"]), Yr(q["foot"] - 16)) * top * st(x, q["from"], q["from"] + 10) * (1 - st(x, q["to"] - 8, q["to"]))
             s = np.flatnonzero(k > 0)
             if len(s):
                 acc[s] = acc[s] * (1 - k[s, None]).astype(np.float32) + ridge(P[s], what) * k[s, None].astype(np.float32)
@@ -452,22 +470,29 @@ def look(P, N, pt, what):
         q = C["body"].get("lid")
         if q:
             x, z = q["open"]
+            up = st(N[:, 1], 0.55, 0.85)
+            if "arms" in q:  # past these millimetres from the middle it comes down over the shoulder too
+                k = st(np.abs(P[:, 0]), *q["arms"])
+                up = up * (1 - k) + st(N[:, 1], 0.15, 0.5) * k
             k = (
-                st(N[:, 1], 0.55, 0.85)
+                up
                 * st(P[:, 1], Yr(q["down"]), Yr(q["down"] - 18))
-                * (pt == 0)
+                * (np.isin(pt, (0, 2, 3)) if q.get("arms") else pt == 0)
                 * np.maximum(st(np.abs(P[:, 0]), x, x + 12), 1 - st(P[:, 2], z - 12, z))
             )
             s = np.flatnonzero(k > 0)
-            acc[s] = acc[s] * (1 - k[s, None]).astype(np.float32) + lid(P[s], what) * k[s, None].astype(np.float32)
+            own = np.where(FOUR & (wt[s] < 0.02), 1, k[s])[:, None]  # where no picture has it there is nothing to blend with
+            acc[s] = acc[s] * (1 - own).astype(np.float32) + lid(P[s], what) * own.astype(np.float32)
             wt[s] = np.maximum(wt[s], k[s] * 0.3)
     return acc, wt
 
 
-def lump(P):
-    """Which points lie on a beard, a braid or anything else laid on by hand."""
+def lump(P, on=None):
+    """Which points lie on a beard, a braid or anything else laid on by hand, or on those that go with the head alone."""
     out = np.zeros(len(P), bool)
     for q in C.get("lumps", []):
+        if on and q.get("with", "head") != on:
+            continue
         s = np.flatnonzero(np.abs(P[:, 0]) < C.get("lumpReach", 90))
         if len(s):
             out[s] |= LOFTS[q["name"]].solid(P[s]) < 3
@@ -483,7 +508,7 @@ def inside_cuff(P, pt):
         s, q = np.flatnonzero(pt == k), LOFTS[n]
         i, th, r = q.locate(P[s])
         within = r < q.look(i, th) - C["arm"]["cuff"]["wall"] * 0.55
-        if "fold" in C["arm"]:  # where a shoulder plate sinks into the body is no cuff
+        if "fold" in C["arm"] or FOUR:  # where a shoulder plate or a mantle sinks into the body is no cuff
             within &= i > q.ns / 2
         out[s] = within * st((q.ns - 1 - i) * q.step, -1, 16)
     return out
@@ -521,9 +546,9 @@ def stray(P, N, pt, c):
             q[s[cKDTree(P[q]).query(P[s], distance_upper_bound=5.0, workers=4)[0] < 5]] = True
         out |= q
     row = FLOOR - P[:, 1] / MM  # the shadow painted under a chin, on the skin that faces down there
-    out |= (pt < 2) & (np.abs(row - HD["chin"] - 10) < 22) & (N[:, 1] < -0.15) & (lab[:, 0] < 46) & (P[:, 2] > 0)
+    out |= (pt < 2) & (np.abs(row - HD["chin"] - 10) < 22) & (N[:, 1] < -0.15) & (lab[:, 0] < 46) & (P[:, 2] > 0) & ~(FOUR & lump(P))
     for q in C.get("lumps", []):
-        if q.get("sides"):
+        if q.get("sides") or (FOUR and q.get("behind") and q.get("with", "head") == "head"):
             s = np.flatnonzero(skin & (lab[:, 0] > 44) & (np.abs(P[:, 0]) < C.get("lumpReach", 90)))
             out[s[LOFTS[q["name"]].solid(P[s]) < 3]] = True
     return out
@@ -611,6 +636,8 @@ for lod, T in enumerate(SIZE):
         k = C["steel"]
         bare_, tint = np.hypot(lab[:, 1] - k["ab"][0], lab[:, 2] - k["ab"][1]), np.hypot(lab[:, 1] - k["blue"][0], lab[:, 2] - k["blue"][1])
         plate = (rows > k["from"]) & (lab[:, 0] > 24) & ~lump(P)
+        if "light" in k:  # grey wool and mail beside it are as grey, but not as light
+            plate = plate * st(lab[:, 0], *k["light"])
         metal = plate * (1 - st(bare_, *k["near"]))
         r = np.where(lump(P), 0.84, r)
         r = r + (k["rough"] - r) * np.maximum(metal, (fp[t] > 1) * (fp[t] < 4) * plate * (1 - st(tint, *k["near"])) * (rows < k["to"]))

@@ -1,0 +1,78 @@
+{
+  "id": "larya-kinswoman",
+  "name": "Larya’s Kinswoman",
+  "role": "Kinswoman of the Valtor clan",
+  "cast": [
+    "larya-kinswoman"
+  ],
+  "party": false,
+  "height": 1.7,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 55999,
+    "cost": 0,
+    "made": "2026-12-23",
+    "built": "2026-12-23"
+  },
+  "rig": {
+    "bones": 52,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall",
+    "Sword Idle",
+    "Swing",
+    "Block",
+    "Sidestep"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.83
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.3
+      }
+    },
+    "moves": {
+      "melee": "Swing",
+      "dodge": "Sidestep"
+    },
+    "lands": {
+      "Swing": 0.4
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 55999,
+      "megabytes": 2.31,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 20599,
+      "megabytes": 0.96,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6090,
+      "megabytes": 0.45,
+      "texture": 512
+    }
+  ]
+}

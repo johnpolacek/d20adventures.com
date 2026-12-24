@@ -4,6 +4,7 @@ Each entry of "gear" in person.json is one thing, fixed to one bone, so it never
   picture   refs/<picture>.png, the thing alone and upright, painted by paint.ts as gear-<name>
   long      its length in millimetres, from the top of the picture's outline to the bottom
   deep      how thick it is, front to back: [[share of the length from the top, millimetres], ...]
+  across    a blade that thins toward its edge: [[share of the width from the left, share of "deep"], ...]
   hold      the share of the length that sits at "at", its middle line
   at        where that is on the person, in millimetres: her left, up, ahead
   turn      degrees: tipped in its own flat, its top toward her right as she wears it ahead; then turned to face her left; then leant, its foot out
@@ -45,6 +46,9 @@ def cut_out(g, m, mm, top, long, middle):
     share = np.clip(((np.arange(H + 6) - 3 + 0.5) * cell - top) / long, 0, 1)
     deep = np.array(g["deep"], float)
     half = np.interp(share, deep[:, 0], deep[:, 1])[:, None] / 2
+    if "across" in g:
+        q = np.flatnonzero(s.any(0))
+        half = half * np.interp((np.arange(W + 6) - q[0]) / (q[-1] - q[0]), *np.array(g["across"], float).T)[None]
     rise = half * np.sqrt(np.clip(1 - (1 - np.minimum(d / half, 1)) ** 2, 0, 1))
     rise = cv2.GaussianBlur(rise.astype(np.float32), (0, 0), 0.7)
     most = float(deep[:, 1].max() / 2)

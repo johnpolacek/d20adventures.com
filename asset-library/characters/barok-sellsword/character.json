@@ -1,0 +1,15 @@
+{
+  "id": "barok-sellsword",
+  "name": "Barok’s Woman",
+  "role": "Sellsword of the Redbeard clan",
+  "cast": [
+    "barok-sellsword"
+  ],
+  "party": false,
+  "height": 1.72,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/barok-sellsword/front.webp",
+    "back": "/asset-library/characters/barok-sellsword/back.webp"
+  }
+}

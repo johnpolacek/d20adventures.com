@@ -20,6 +20,7 @@ CX = C["views"]["front"]["cx"]
 DIR = {"front": np.array([0, 0, 1.0]), "back": np.array([0, 0, -1.0]), "left": np.array([1.0, 0, 0]), "right": np.array([-1.0, 0, 0])}
 NEW = C.get("recipe", 1) >= 2  # 1 is how the Townswoman was made, kept so that she can be made again
 EVEN = C.get("recipe", 1) >= 3  # 3 blends the pictures over soft edges, 2 is how the Oak-Warden was made
+FOUR = C.get("recipe", 1) >= 4  # 4 knows a lump on the body or behind it from a beard, 3 is how Larya and Barok were made
 Yr = lambda v: (FLOOR - np.asarray(v, float)) * MM  # a row of the front picture as a height
 
 
