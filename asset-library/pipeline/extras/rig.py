@@ -302,6 +302,76 @@ def held(q):
     return {**q, "bone": q["hand"] + "Hand", "at": list(hO * side + palm @ np.array(q["at"], float)), "R": np.stack([np.cross(up, face), up, face], 1).tolist()}
 
 
+def wrist(v, m):
+    """Points said of the hand, and how far each lies from the middle of its wrist and which way round it."""
+    p = (v * m - hO) @ hx / hs
+    c = HAND["v"][np.abs(HAND["v"][:, 1]) < 8].mean(0)
+    return p, c, np.hypot(p[:, 0] - c[0], p[:, 2] - c[2]), np.arctan2(p[:, 2] - c[2], p[:, 0] - c[0])
+
+
+def joined(v, w):
+    """The end of a bare forearm drawn in under the skin of the shared hand over its last `join` millimetres and bent with it, so no rim shows round the wrist."""
+    v, w = v.astype(float).copy(), w.copy()
+    far, near = A["join"] / hs, 5 / hs
+    h, c, hr, ha = wrist(hO + (HAND["v"].astype(float) * hs) @ hx.T, np.ones(3))
+    g = (h[:, 1] > -36) & (h[:, 1] < 40)
+    around = lambda y, t: np.stack([y, np.cos(t) * 22, np.sin(t) * 22], 1)
+    look = cKDTree(around(h[g, 1], ha[g]))
+    for side, m in (("Left", np.array([1, 1, 1.0])), ("Right", np.array([-1, 1, 1.0]))):
+        own = np.zeros((g.sum(), w.shape[1]))  # how the hand's own skin there is shared between the bones
+        bone = np.array([ix[side + str(b)] for b in HAND["bones"]])
+        for a in range(4):
+            np.add.at(own, (np.arange(len(own)), bone[HAND["j"][g][:, a]]), HAND["w"][g][:, a])
+        p, _, r, t = wrist(v, m)
+        s = (r < 62) & (np.abs(p[:, 1]) < 70)
+        if not s.any():
+            continue
+        end = p[s, 1].max()
+        s &= p[:, 1] > end - far
+        d, i = look.query(around(p[s, 1], t[s]), k=5)
+        under = (hr[g][i] / (d + 1)).sum(1) / (1 / (d + 1)).sum(1) - 2.2
+        go = st(p[s, 1], end - far, end - near)
+        q = r[s] + (np.minimum(r[s], under) - r[s]) * go
+        p[s, 0], p[s, 2] = c[0] + np.cos(t[s]) * q, c[2] + np.sin(t[s]) * q
+        v[s] = (hO + (p[s] * hs) @ hx.T) * m
+        go = st(p[s, 1], end - far * 1.6, end - near)[:, None]
+        w[s] = w[s] * (1 - go) + own[i].mean(1) * go
+    return v, w
+
+
+def matched(img):
+    """The shared hand brought to the colour the forearm was painted in where they meet, and most of the way to it at the fingers."""
+    from raster import raster
+
+    d = np.load(W + "low0.npz")
+    paint = cv2.imread(W + "col0.png")
+    uv = d["uv"].reshape(-1, 2)
+    vs = d["v"][d["f"].reshape(-1)]
+    lab = lambda a: cv2.cvtColor((np.asarray(a, np.float32) / 255).reshape(-1, 1, 3), cv2.COLOR_BGR2LAB).reshape(-1, 3)
+    got = []
+    for m in (np.array([1, 1, 1.0]), np.array([-1, 1, 1.0])):
+        p, _, r, _ = wrist(vs, m)
+        s = (r < 62) & (p[:, 1] > -75) & (p[:, 1] < -12)
+        x = (uv[s] * paint.shape[0]).astype(int).clip(0, paint.shape[0] - 1)
+        got.append(paint[paint.shape[0] - 1 - x[:, 1], x[:, 0]])
+    arm = np.median(lab(np.concatenate(got)), 0)
+    fid, ba = raster(HAND["uv"][HAND["f"]].astype(np.float64), img.shape[0])
+    f = HAND["f"].astype(int)
+    k = fid >= 0
+    y = HAND["v"][:, 1].astype(float)[f[fid[k]]]
+    y = y[:, 0] * (1 - ba[k].sum(1)) + (y[:, 1:] * ba[k]).sum(1)
+    h = lab(img[k])
+    was = np.median(h[(y > -5) & (y < 45)], 0)
+    out = img.copy()
+    h = h + (arm - was) * (1 - 0.35 * st(y, 5, 70))[:, None]
+    out[k] = (cv2.cvtColor(h.clip([0, -127, -127], [100, 127, 127]).astype(np.float32).reshape(-1, 1, 3), cv2.COLOR_LAB2BGR).reshape(-1, 3) * 255).clip(0, 255)
+    print("wrist", was.round(1), "brought to the forearm's", arm.round(1))
+    return out
+
+
+if "join" in A:
+    HC = matched(HC)
+
 GEAR = [(q, gear.shape(R, q)) for q in map(held, C.get("gear", []))]
 HANGS = [(q, cloth.shape(R, q)) for q in C.get("hangs", [])]
 
@@ -373,6 +443,8 @@ def write(lod, out):
     dd, q = tree.query(v, k=4)
     g = 1 / (dd + 0.5) ** 2
     w = (S0[q] * g[..., None]).sum(1) / g.sum(1)[:, None]
+    if "join" in A:
+        v, w = joined(v, w)
     j, w = four(w)
     for q, _ in HANGS:
         v = cloth.tuck(v, q)

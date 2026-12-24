@@ -5,6 +5,7 @@ from scipy.spatial import cKDTree
 
 from label import parts
 from raster import raster, frame, to_tangent, pad
+from touch import touched
 from who import TINTS, draw
 
 t0 = time.time()
@@ -299,6 +300,8 @@ def ridge(P, what):
         c = K[view]
         Q = P.copy()
         Q[:, 1] = np.minimum(P[:, 1], high - q["under"] * MM)
+        if view == "front" and what == "img" and q.get("other"):  # a braid hangs over this shoulder, so it takes the front of the other one
+            Q[:, 0] = np.where(np.sign(P[:, 0]) == q["other"], -P[:, 0], P[:, 0])
         u, v, _ = c.uv(Q)
         out += (pixels(getattr(c, what), u, v, what) * w[:, None]).astype(np.float32)
     return out
@@ -507,6 +510,8 @@ def look(P, N, pt, what):
                 up = up.copy()
                 up[s] = np.maximum(up[s], unit((WN[i_] * (np.exp(-((d_ / 14.0) ** 2)) + 1e-9)[..., None]).sum(1))[:, 1])
             k = st(up, 0.45, 0.7) * st(P[:, 1], Yr(q["foot"]), Yr(q["foot"] - 16)) * top * st(x, q["from"], q["from"] + 10) * (1 - st(x, q["to"] - 8, q["to"]))
+            if q.get("other"):  # but the braid itself, where it faces ahead, stays as the front shows it
+                k = k * np.where(np.sign(P[:, 0]) == q["other"], 1 - st(N[:, 2], 0.1, 0.4), 1)
             s = np.flatnonzero(k > 0)
             if len(s):
                 acc[s] = acc[s] * (1 - k[s, None]).astype(np.float32) + ridge(P[s], what) * k[s, None].astype(np.float32)
@@ -803,6 +808,8 @@ for lod, T in enumerate(SIZE):
         k = st(-N[:, 1], 0.55, 0.8) * (fp[t] == 0) * st(P[:, 1], Yr(C["body"]["hem"] - 60), Yr(C["body"]["hem"] - 30))
         k = k[:, None].astype(np.float32)
         c = c * (1 - k) + np.median(c[fp[t] == 0], 0) * 0.3 * k
+    if "touch" in C:
+        c = touched(P, N, c, v, f, (fp[t] == 1) | lump(P))
     col = np.zeros((T, T, 3), np.uint8)
     col[m] = c.clip(0, 255)
     lab = cv2.cvtColor((c[None] / 255).clip(0, 1).astype(np.float32), cv2.COLOR_BGR2LAB)[0]

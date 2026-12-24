@@ -125,7 +125,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [Warehouse 14](/settings/realm-of-myr/assets?env=kordavos-docks&view=stage&scene=welcome-to-kordavos/mystery-cargo&look=codex-6&shot=warehouse14) shares the docks set with Arrival.
 - [ ] Figure: A scarred man `scarface-alaric`
-- [ ] Figure: A hired blade `warehouse-thug`
+- [x] Figure: A hired blade `warehouse-thug` ([made for nothing](../asset-library/characters/warehouse-thug/build/README.md))
 - [ ] Figure: A hired blade `thug-b`
 - [ ] Figure: A hired blade `thug-c`
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/mystery-cargo&look=play`

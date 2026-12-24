@@ -113,6 +113,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `body.ridge` | The top of the shoulders, which no picture sees. What the front and back show just under their outline is carried over to meet |
 | `body.ridge.arms` | `true` carries it over the shoulder plates too, so a rim runs on unbroken from front to back |
 | `body.ridge.soft` | `true` for a cloth sleeve sewn on at the shoulder, or its paint changes at the crease along a ragged line. With `arms` |
+| `body.ridge.other` | The side a braid or a strap hangs over, -1 for the left of the front picture and 1 for the right. The top of that shoulder takes its paint from the other one |
 | `body.drape`, `body.lid` | How a mantle goes with the arms, and what covers its top |
 | `body.lid.tall`, `body.lid.in`, `body.lid.arms` | For a mantle of fur. How many rows of the back picture it is taken from, folded back and forth. How much narrower it is taken. Between which two distances from the middle, in mm, it starts to come down over the shoulders |
 | `body.lid.wide`, `.band`, `.rest`, `.up` | How far across the back picture is folded for the lid, a band beside a hood to take it from in place of the middle, whether it also covers what no picture shows beside the neck, and how flat a place must lie to be under it |
@@ -138,11 +139,15 @@ $=PY pairs $R person.json                 # face features, see below
 | `head.high` | `true` for a collar that stands higher behind than the chin does ahead |
 | `head.grey` | `true` for grey hair or a grey hood, which looks like the ground in a close-up |
 | `head.even` | `true` gives each close-up one tone, where two pictures draw the hairline in different places |
+| `head.level` | For an open neck: `[[degrees from straight ahead, row], ...]`, where cloth begins all round. Between the jaw and there the crease where the head's neck meets the body's is smoothed away. A third number is the row a coif or hair ends at, if it hangs lower than the jaw |
+| `head.bare` | `[mm, 0 to 1]`. Bare neck takes the tone most of the skin this far round it has, so no picture's edge shows as a dark patch. `[20, 0.85]` for anyone with an open neck |
+| `blue` | How blue the ground of the pictures is, a Lab `b`. Anything bluer counts as ground showing through and is painted over. -8 to -15. Not for someone in blue |
 | `head.hood` | A hood round a real head, see [Hoods](#hoods) |
 | `heads.right` | A close-up of the right side of its own, if the two sides of the face differ |
 | `gear` | Hard things worn, each from its own painting and fixed to one bone: a sheathed sword, a mace, an earring. The fields are in `gear.py` |
 | `hangs` | Cloth that hangs free, such as a cape, a coat's tails or an apron, each from one painting of it laid flat. The fields are in `cloth.py`. Give a cape `drape` 1, `folds` about `[7, 44, 0.3]` and `wall` `[7, 16, 26]`, or it reads as a board |
-| `pose` | Hands that hold something, where the arms rest, and a seat. The fields are in `pose.ts` |
+| `pose` | Hands that hold something, where the arms rest, how wide the feet stand and a seat. The fields are in `pose.ts` |
+| `touch` | Places painted again from an angle no picture shows, see [The tops of the shoulders](#the-tops-of-the-shoulders) |
 | `clips` | Moves beyond the six everyone has, such as Swing and Block, written as the paid figures' briefs write them |
 | `about.motion` | Which of those the game plays for a blow or a dodge |
 | `lumpReach` | How far out a lump goes, if more than 90 mm |
@@ -198,6 +203,17 @@ It takes 5 to 10 minutes on a busy 8 GB Mac. After a change, start later with `m
 
 For quick rounds use `FINE=2.2 KEEP=46000 SIZE=2048 LEVELS=1`, up to the rig.
 
+### The tops of the shoulders
+
+No picture looks down on them, so trim smears there and the paint of a strap or a collar breaks. Blind judges marked figures down for it more than for anything else. Mend it once the rough build is right:
+
+1. Put `"touch": [{ "name": "left" }, { "name": "right" }]` in `person.json`. `py touch.py places` prints it with the middle of each shoulder filled in.
+2. `py touch.py ask` draws the paint as it is from above each shoulder, into `refs/touch-left-asked.png` and `touch-right-asked.png`.
+3. `$=P touch-left touch-right` has Codex paint those again with only the smears mended. `prompts/touch-left.txt` may say what belongs there, such as how a collar runs on behind the neck.
+4. Look at both. Nothing may have moved. Then `make.sh <id> bake` lays them back, on their own side, clear of the face and of anything hanging in front.
+
+It works for any other place no picture shows. Give it a name, `at`, `turn` and `up`. The fields are in `touch.py`.
+
 ## 5. Look, from the side first
 
 Look at `check.png` before any texture is laid, then at the two views. `LOOK` beside a picture means go and see why it is over its limit. Loose hair, a pouch, or a back painting that stands a little differently does no harm. A nose, a jaw or a shoulder does.
@@ -240,7 +256,7 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | Thighs stay behind when the knee lifts | A long hem had hidden that the whole leg went with the shin | `leg.bend`, `skirt.hip` |
 | A strap or belt breaks at the side | Two paintings disagree about its slant | `body.strap` |
 | A hand, a cuff or a torn edge on the body under an arm | The arm points at you in the side picture and covers it | `views.*.hide` with `views.*.plain` |
-| Smears or a hard line on top of the shoulders | No picture looks down on them | `body.ridge` |
+| Smears or a hard line on top of the shoulders | No picture looks down on them | `touch`, or `body.ridge` where there is no trim |
 | Pale streaks, a second scar or a pointed rim on top of a shoulder plate | The front picture was mirrored over it, edge light and all | `arm.fold` and `body.ridge.arms` |
 | A bald, blurred patch or a grey fleck on the crown | No picture looks down on it. Look from above, since a scene's camera may | `head.whorl` |
 | A dark sliver with a ragged edge on a rim | The picture was taken not to see it | `views.*.near` |
@@ -261,8 +277,12 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | Pale spots on an earring | Its rim is seen edge on | A smaller second `turn`, and less `deep` |
 | A ring round an open neck | The neck and the body end in the air beside each other | `head.tuck` with `head.under`, and `body.ahead` along the painted neck. Start `body.top` about 48 rows above `head.neck`, because its first 22 mm are drawn in |
 | A dent or a swirl in smooth hair behind | Its shine was taken for skin | `head.cover` |
+| A long skirt is stretched and smeared between the feet | They stand wide apart in Idle and the cloth goes with them | `pose.stance`, each foot some 6% of the height from the middle |
+| Fingers inside a thing that is held, or the thing hanging under the hand | The hand was closed for a thinner one | Less `pose.grip` for a thick one, and its `at` one radius and 15 mm out of the palm |
 | A cape like a board | Its folds are an even wave | `drape` in its `hangs` |
 | Shoes painted on the front of a long hem | `views.*.sag` was measured on a coat's edge and used on the gown under it | 0 in `sag` for that row |
+| Shoes that burst through a long hem | They are taller than what shows under it | `foot.high` no more than the height of shoe the picture shows |
+| A ring where a bare neck meets the chest, or jagged dark patches on it | Two shapes and four pictures meet there | `head.level` and `head.bare` |
 | One shoulder or one leg is blurred | Pieces of the texture lie over each other, or thin ones are squeezed | Already mended in `lighten.py`, which lays them out again. It prints how much is thin |
 
 ## 6. Check

@@ -574,5 +574,19 @@ if REAL:  # the grid is coarser than an eyelid, so what is skin is drawn onto th
         V += (mean - V) * (0.6 * k_)[:, None]
     M.vertices = V
     print("skin drawn onto the head at", len(s), "points, by", np.percentile(np.abs(d_), [50, 95]).round(2), "mm")
+if REAL and "level" in HD:  # an open neck: the head's neck and the body's meet in a crease there, smoothed away down to where cloth begins, [[degrees from straight ahead, row, row a coif or hair ends at if it hangs there], ...]
+    V = np.array(M.vertices)
+    row, turn = FLOOR - V[:, 1] / MM, np.degrees(np.abs(np.arctan2(V[:, 0], V[:, 2] + 10)))
+    ear = HD["chin"] - 62 / MM
+    jaw = np.interp(turn, [0, 28, 62, 88, 180], [HD["chin"] + 9, HD["chin"] + 5, HD["chin"] - 20 / MM, ear + 16 / MM, ear + 20 / MM])
+    low, high = (np.interp(turn, [e[0] for e in HD["level"]], [(*e, 0)[c] for e in HD["level"]]) for c in (1, 2))
+    k_ = st(row, np.maximum(jaw + 2, high), np.maximum(jaw + 14, high + 12)) * (1 - st(row, low - 10, low)) * (np.hypot(V[:, 0], V[:, 2] + 10) < 120)
+    e_ = M.edges_unique[(k_[M.edges_unique] > 0).any(1)]
+    n_ = np.maximum(np.bincount(e_.ravel(), minlength=len(V)), 1)
+    for _ in range(260):
+        mean = np.stack([np.bincount(e_[:, 0], V[e_[:, 1], c], len(V)) + np.bincount(e_[:, 1], V[e_[:, 0], c], len(V)) for c in range(3)], 1) / n_[:, None]
+        V += (mean - V) * (0.6 * k_)[:, None]
+    M.vertices = V
+    print("neck levelled at", int((k_ > 0).sum()), "points")
 M.export(W + "solid.ply")
 print("solid", len(M.faces), "triangles, closed", M.is_watertight, "box", M.bounds.round().tolist(), "%.0f s" % (time.time() - t0))

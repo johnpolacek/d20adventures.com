@@ -8,6 +8,8 @@
 //          which the game plays for a cast member with "seated". The trunk moves as the library's does, the feet stay flat.
 //          "lap": [along the thighs, up], how far the front of a tunic slides out over them ("skirt.lap" says which part of it)
 //          "tail" is how much of a coat's skirts goes with the thighs, 0 to 1: moves.ts takes it from the "sit" of what hangs
+//   stance {"out": mm, "ahead": 0 to 1}: how far each ankle stands from the middle in Idle and Talk, and how much of one foot's lead over the other is kept.
+//          For a long gown, which a wide stance stretches between the feet
 import type { Animation, Document, Node } from "@gltf-transform/core"
 import { type Quat, qframe, qinv, qmix, qmul, qturn } from "../quat"
 import { reader } from "../retarget"
@@ -18,6 +20,7 @@ type Arm = { wrist: V; elbow: V; fingers: V; palm: V; on?: "seat" }
 export type Pose = {
   grip?: Partial<Record<Side, { curl: V | V[]; thumb?: V[] }>>
   arms?: Record<string, Partial<Record<Side, Arm>>>
+  stance?: { out: number; ahead?: number }
   seat?: { from: string; hips: V; feet: V; toes?: number; knees?: number; lean?: number; still?: number; lap?: V; tail?: number }
 }
 
@@ -57,6 +60,7 @@ export function lay(doc: Document, name: string, pose: Pose) {
   const arms = Object.entries(pose.arms ?? {}).find(([clips]) => clips.split(",").some((c) => c.trim() === name))?.[1] ?? {}
   const read = reader(clip)
   const seat = name === "Seated" ? pose.seat : undefined
+  const stance = name === "Idle" || name === "Talk" ? pose.stance : undefined
   const turns = new Map<Node, Float32Array<ArrayBuffer>>()
   const places = seat ? new Float32Array(times.length * 3) : null
   const slid = new Map<Node, V>()
@@ -99,6 +103,22 @@ export function lay(doc: Document, name: string, pose: Pose) {
         const tail = joints.find((j) => j.getName() === `${side}Tail`)
         if (tail) turnTo(tail, qmix(world(find("Hips")).q, world(thigh).q, seat.tail ?? 0.2))
         if (lap && seat.lap) slid.set(lap, [0, -seat.lap[0] / 1000, seat.lap[1] / 1000])
+      }
+    }
+    if (stance) {
+      const feet = (["Left", "Right"] as const).map((side) => ({ side, was: ["UpLeg", "Leg", "Foot", "ToeBase"].map((b) => world(find(side + b))) }))
+      const mid = feet[0].was[2].p.map((v, k) => (v + feet[1].was[2].p[k]) / 2)
+      for (const { side, was } of feet) {
+        const [thigh, shin, foot, toe] = ["UpLeg", "Leg", "Foot", "ToeBase"].map((b) => find(side + b))
+        const [a, b, c] = [thigh, shin, foot].map((n) => rest.get(n) as V)
+        const at = was[2].p
+        const want = [mid[0] + ((side === "Left" ? 1 : -1) * stance.out) / 1000, at[1], mid[2] + (at[2] - mid[2]) * (stance.ahead ?? 1)]
+        const { joint, end } = bend(was[0].p, [Math.hypot(...add(b, a, -1)), Math.hypot(...add(c, b, -1))], want, add(add(was[1].p, add(want, at, -1), 0.5), [0, 0, 0.12]))
+        const out = unit(cross(add(joint, was[0].p, -1), add(end, joint, -1)))
+        turnTo(thigh, pair(add(b, a, -1), [1, 0, 0], add(joint, was[0].p, -1), out))
+        turnTo(shin, pair(add(c, b, -1), [1, 0, 0], add(end, joint, -1), out))
+        turnTo(foot, was[2].q)
+        turnTo(toe, was[3].q)
       }
     }
     const chest = world(find("Spine2"))

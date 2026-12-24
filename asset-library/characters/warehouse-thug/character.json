@@ -1,0 +1,15 @@
+{
+  "id": "warehouse-thug",
+  "name": "Warehouse thug",
+  "role": "Hired blade",
+  "cast": [
+    "warehouse-thug"
+  ],
+  "party": false,
+  "height": 1.82,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/warehouse-thug/front.webp",
+    "back": "/asset-library/characters/warehouse-thug/back.webp"
+  }
+}
