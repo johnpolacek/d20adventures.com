@@ -55,7 +55,7 @@ import { useMusic } from "@d20/ui/sound/music"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
 import { rattle } from "@d20/ui/sound/dice"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
-import { IconButton, Pill, panel, StageHud, useCompact, useMedia } from "@d20/ui/stage/hud"
+import { IconButton, Pill, panel, type StageHome, StageHud, useCompact, useMedia } from "@d20/ui/stage/hud"
 import { VolumeSlider } from "@d20/ui/stage/volume"
 import { type ChatLine, Journal, type JournalTab, type JournalTurn } from "@d20/ui/stage/journal"
 import { LevelUp } from "@d20/ui/stage/level-up"
@@ -269,7 +269,9 @@ export function StagePlay(props: {
   overlay: boolean
   // Bumped to replay the adventure from its first round, once the play screen shows (a finished one's card).
   watchFromStart?: number
-  // Header buttons before Journal and Scene settings, and after them.
+  // Leaves for the home screen, from the d20 beside the title.
+  home?: StageHome
+  // Header buttons before Inspect, and after Scene settings.
   actions?: ReactNode
   trailingActions?: ReactNode
   // Host-only controls shown inside Scene Settings (e.g. switching the local or hosted GM provider/model).
@@ -3285,6 +3287,7 @@ export function StagePlay(props: {
           <StoryArt src={served(`/stage/art/${save.adventure.planId}/${shown.encounterId}.webp`)} fallback={served(`/stage/covers/${save.adventure.planId}.jpg`)} />
         ) : undefined
       }
+      home={props.home}
       title={{ eyebrow: (save?.adventure.title ?? "").toUpperCase(), text: shown?.title ?? "" }}
       location={{
         name: save ? (scene ? (storyFallback || stageError ? `${scene.location} · Story View` : scene.location) : "Story View") : "",

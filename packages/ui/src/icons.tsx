@@ -9,12 +9,12 @@ export function LockIcon({ className = "-mt-0.5 mr-1.5 inline h-3 w-3" }: { clas
   )
 }
 
-/** A twenty-sided die emblem with "20" in display type, used for the Stage HUD's Home ghost button. */
-export function D20Icon({ className = "h-[22px] w-[22px]" }: { className?: string }) {
+/** A twenty-sided die emblem with "20" in display type, beside the title of the Stage HUD, where it goes Home. A large one wants a finer `line`. */
+export function D20Icon({ className = "h-[22px] w-[22px]", line = 1.7 }: { className?: string; line?: number }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
-      <polygon points="12,2.2 20.4,7 20.4,17 12,21.8 3.6,17 3.6,7" strokeWidth="1.7" />
-      <path d="M12 2.2v2.4M3.6 7l2.1 1.2M20.4 7l-2.1 1.2M3.6 17l2.1-1.2M20.4 17l-2.1-1.2M12 21.8v-2.4" strokeWidth="1.05" opacity="0.42" />
+      <polygon points="12,2.2 20.4,7 20.4,17 12,21.8 3.6,17 3.6,7" strokeWidth={line} />
+      <path d="M12 2.2v2.4M3.6 7l2.1 1.2M20.4 7l-2.1 1.2M3.6 17l2.1-1.2M20.4 17l-2.1-1.2M12 21.8v-2.4" strokeWidth={line * 0.62} opacity="0.42" />
       <text
         x="12"
         y="15.2"

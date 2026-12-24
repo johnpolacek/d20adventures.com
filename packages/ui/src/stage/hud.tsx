@@ -7,6 +7,7 @@
 
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Button, type ButtonProps } from "../button"
+import { D20Icon } from "../icons"
 import { gsap, prefersReducedMotion, useGSAP } from "../motion"
 import { Presence } from "../presence"
 import { Tip } from "../tooltip"
@@ -190,6 +191,9 @@ function Perspectives({ views, activeView, onView, compact }: PerspectiveProps) 
   )
 }
 
+/** Where the d20 beside the title goes: a page of the website, or a screen of the app. */
+export type StageHome = { label?: string } & ({ href: string } | { onClick: () => void })
+
 export function StageHud({
   containerRef,
   title,
@@ -197,6 +201,7 @@ export function StageHud({
   views,
   activeView,
   onView,
+  home,
   actions,
   bottomLeft,
   beforeViews,
@@ -214,6 +219,8 @@ export function StageHud({
   title: { eyebrow: string; text: string }
   // The name of the place, under the map.
   location: { name: string; status?: string; hidden?: boolean }
+  // Leaves for the home screen, from the gold d20 beside the title. Without it the die is only a mark.
+  home?: StageHome
   actions?: ReactNode
   // Control anchored at bottom-left of the perspective bar (e.g. Journal).
   bottomLeft?: ReactNode
@@ -257,6 +264,10 @@ export function StageHud({
     },
     { dependencies: [hidden], scope: root }
   )
+  // The die has room around it in its box, which the margins take back so its edge meets the page's.
+  const dieBox = compact ? "-my-0.5 -ml-1.5 size-9" : "-my-1 -ml-2 size-14"
+  const dieButton = cn("block flex-none text-accent drop-shadow-[0_1px_6px_#000] transition-colors duration-150 hover:text-white", dieBox)
+  const die = <D20Icon className="size-full" line={compact ? 1.2 : 0.9} />
   return (
     <div ref={root} data-stage-motion className="fixed inset-0 z-screen overflow-clip bg-background font-sans text-foreground">
       {backdrop}
@@ -273,11 +284,22 @@ export function StageHud({
       </Presence>
       <div ref={chromeRef} inert={hidden} className={cn("pointer-events-none absolute inset-0 [&>*]:pointer-events-auto", hidden && "[&>*]:pointer-events-none")}>
         <header className={cn("absolute flex items-center justify-between", compact ? "top-3 right-4 left-4" : "top-7 right-10 left-10")}>
-          <div className="flex min-w-0 items-center gap-3.5">
-            <svg viewBox="0 0 50 58" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2" className={cn("flex-none text-accent", compact ? "h-8 w-7" : "h-12 w-10")}>
-              <path d="M25 2 46 14v28L25 56 4 42V14Z" />
-              <path d="M12 39V20h8v19m10 0V20h8v19M20 39V27l5-6 5 6v12M9 20h14m4 0h14M17 16v-4m16 4v-4M25 6v8M20 10h10M9 43h32" />
-            </svg>
+          <div className="flex min-w-0 items-center gap-1.5">
+            {home ? (
+              <Tip label={home.label ?? "Home"}>
+                {"href" in home ? (
+                  <a href={home.href} aria-label={home.label ?? "Home"} className={dieButton}>
+                    {die}
+                  </a>
+                ) : (
+                  <Button variant="plain" type="button" aria-label={home.label ?? "Home"} onClick={home.onClick} className={dieButton}>
+                    {die}
+                  </Button>
+                )}
+              </Tip>
+            ) : (
+              <span className={cn("flex-none text-accent", dieBox)}>{die}</span>
+            )}
             {/* Kept clear of the turn order centred at the top. */}
             <div style={{ maxWidth: compact ? "calc(50vw - var(--turn-order-half, 100px) - 58px)" : "calc(50vw - var(--turn-order-half, 134px) - 110px)" }}>
               <div className={cn(eyebrow, compact && "text-4xs")}>{title.eyebrow}</div>

@@ -119,6 +119,7 @@ export function StagePlayMock({ start: first, journal, rescue }: { start: number
         art={art}
         controls={(c) => c.type === "pc"}
         overlay={false}
+        home={{ onClick: () => {} }}
         onReply={async () => false}
         onRoll={async () => {
           if (step !== 1) return false
