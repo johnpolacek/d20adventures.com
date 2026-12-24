@@ -283,6 +283,30 @@ if A.get("bony"):  # dark between the bones
 OTHER = A.get("other")  # one hand unlike the other, in a glove or a gauntlet of its own: {"hand": "Left", "skin": [column, row], "glove": true, "steel": true}
 
 
+def plated(img):
+    """The shared hand in plates of steel: a dark seam and a bright lip at every joint, halfway along each finger bone, and in bands across the back of the hand."""
+    from raster import raster
+
+    fid, ba = raster(np.stack([HAND["uv"][HAND["f"]][..., 0], HAND["uv"][HAND["f"]][..., 1]], -1).astype(np.float64), img.shape[0])
+    m = fid >= 0
+    b_ = np.c_[1 - ba[m].sum(1), ba[m]][..., None]
+    f, v, at = HAND["f"][fid[m]].astype(int), HAND["v"].astype(float), HAND["pos"].astype(float)
+    p = (v[f] * b_).sum(1)
+    whose = HAND["j"][np.arange(len(v)), HAND["w"].argmax(1)][f[np.arange(len(f)), b_[..., 0].argmax(1)]]
+    off = (p[:, 1] + 4) % 19  # how far past the last seam, in mm
+    for k in range(1, 16):
+        s = whose == k
+        along = at[k + 1] - at[k] if k % 3 else at[k] - at[k - 1]
+        long = np.linalg.norm(along)
+        off[s] = ((p[s] - at[k]) @ along / long) % (long / (2 if k % 3 == 1 else 1))
+    out = img.astype(np.float32)
+    grey = out.mean(2, keepdims=True)
+    out = grey + (out - grey) * 0.3
+    lit = 1 - 0.72 * np.exp(-((off / 1.1) ** 2)) + 0.3 * np.exp(-(((off - 3.2) / 1.5) ** 2)) - 0.16 * st(off, 6, 18)
+    out[m] *= lit[:, None]
+    return out.clip(0, 255).astype(np.uint8)
+
+
 def lone(side):
     """One of the two hands by itself: the left is the first half of what hands() gives."""
     q, k = len(HM["v"]) // 2, len(HM["f"]) // 2
@@ -491,7 +515,7 @@ def write(lod, out):
     )  # one roughness all over, as the map the library asks of hands
     if OTHER:
         pair = {"Left": "Right", "Right": "Left"}[OTHER["hand"]]
-        hand_ = [hand(lone(pair), "hand-card", HC, (0, 143, 255)), hand(lone(OTHER["hand"]), "hand-card-other", tone(cv2.imread(HERE + "hand-colour.webp"), OTHER), (190, 105, 255) if OTHER.get("steel") else (0, 143, 255))]
+        hand_ = [hand(lone(pair), "hand-card", HC, (0, 143, 255)), hand(lone(OTHER["hand"]), "hand-card-other", (plated if OTHER.get("steel") else np.asarray)(tone(cv2.imread(HERE + "hand-colour.webp"), OTHER)), (190, 105, 255) if OTHER.get("steel") else (0, 143, 255))]
     else:
         hand_ = [hand(HM, "hand-card", HC, (0, 143, 255))]
     things = []

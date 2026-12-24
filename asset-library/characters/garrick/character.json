@@ -1,0 +1,15 @@
+{
+  "id": "garrick",
+  "name": "Hooded guard",
+  "role": "Hired guard",
+  "cast": [
+    "garrick"
+  ],
+  "party": false,
+  "height": 1.92,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/garrick/front.webp",
+    "back": "/asset-library/characters/garrick/back.webp"
+  }
+}

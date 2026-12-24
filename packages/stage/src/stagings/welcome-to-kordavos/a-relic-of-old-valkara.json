@@ -122,7 +122,7 @@
       "id": "bidder-noblewoman",
       "name": "A masked noblewoman",
       "role": "Bidder",
-      "height": 1.36,
+      "height": 1.374,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/bidder-noblewoman-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/bidder-noblewoman-back.webp",
@@ -135,13 +135,14 @@
       "facing": [
         0,
         -3
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "bidder-merchant",
       "name": "A masked merchant",
       "role": "Bidder",
-      "height": 1.36,
+      "height": 1.414,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/bidder-merchant-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/bidder-merchant-back.webp",
@@ -154,13 +155,14 @@
       "facing": [
         0,
         -3
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "bidder-collector",
       "name": "A masked collector",
       "role": "Bidder",
-      "height": 1.36,
+      "height": 1.498,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/bidder-collector-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/bidder-collector-back.webp",
@@ -173,13 +175,14 @@
       "facing": [
         0,
         -3
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "bidder-veiled",
       "name": "A veiled lady",
       "role": "Bidder",
-      "height": 1.36,
+      "height": 1.376,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/bidder-veiled-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/bidder-veiled-back.webp",
@@ -192,13 +195,14 @@
       "facing": [
         0,
         -3
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "bidder-young-noble",
       "name": "A masked young noble",
       "role": "Bidder",
-      "height": 1.36,
+      "height": 1.415,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/bidder-young-noble-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/bidder-young-noble-back.webp",
@@ -211,7 +215,8 @@
       "facing": [
         0,
         -3
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "bidder-blue",
@@ -331,7 +336,7 @@
       "id": "bidder-merchant-b",
       "name": "A stout masked buyer",
       "role": "Bidder",
-      "height": 1.36,
+      "height": 1.414,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/bidder-merchant-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/bidder-merchant-back.webp",
@@ -344,7 +349,8 @@
       "facing": [
         0,
         -3
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "silverhand",

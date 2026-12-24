@@ -114,7 +114,7 @@ def share(q, P, N, head, part=None):
         k = k * st(P[:, 0] * NECK[q["name"]], -6, 8)
     elif q["name"] == "chin":  # under the lower lip, and never the mouth
         k = 1 - st(np.abs(P[:, 0]), *q["r"])
-        k = k * (1 - st(P[:, 1], Yr(C["head"]["chin"]) + 0.01 * H, Yr(C["head"]["chin"]) + 0.017 * H)) * st(P[:, 1], Yr(C["head"]["chin"]) - 0.055 * H, Yr(C["head"]["chin"]) - 0.03 * H)
+        k = k * (1 - st(P[:, 1], Yr(C["head"]["chin"]) + 0.01 * H - q.get("soft", 0), Yr(C["head"]["chin"]) + 0.017 * H)) * st(P[:, 1], Yr(C["head"]["chin"]) - 0.055 * H, Yr(C["head"]["chin"]) - 0.03 * H)
     elif q["name"] == "crown":  # the top of the hair, and never the brow
         k = (1 - st(np.hypot(P[:, 0] - q["at"][0], P[:, 2] - q["at"][2]), *q["r"])) * st(P[:, 1], H - 0.075 * H, H - 0.045 * H)
     elif q["name"] != "nape" and not q.get("head"):

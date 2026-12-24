@@ -6,6 +6,8 @@ Use it for people who are not featured. Heroes and named characters still go thr
 
 John has let named people be tried this way when their paid build has not started. [Larya Halloway](../../characters/larya-halloway/build/README.md) was the first and [Barok Redbeard](../../characters/barok-redbeard/build/README.md) the first in plate. The four who stand with them followed: [Barok’s man](../../characters/barok-bruiser/build/README.md) in a fur mantle, [Barok’s woman](../../characters/barok-sellsword/build/README.md) with one steel shoulder, [Larya’s retainer](../../characters/larya-retainer/build/README.md) and [Larya’s kinswoman](../../characters/larya-kinswoman/build/README.md) with a crown of braids.
 
+The whole cast of Welcome to Kordavos was made this way too, named people among them. Its figures are listed in `packages/stage/src/stagings/welcome-to-kordavos/figures.json`, and each has a `build/README.md` with what went wrong and what is still wrong.
+
 Made this way: [Townswoman](../../characters/townswoman/build/README.md), [Oak-Warden](../../characters/oak-warden/build/README.md). The method began with [Thalbern (Opus 5.6)](../../characters/thalbern-opus/build/README.md).
 
 ## What you need
@@ -104,7 +106,8 @@ $=PY pairs $R person.json                 # face features, see below
 | `arm.join` | For a bare forearm that ends in the shared hand: its last so many millimetres go in under the hand’s skin, bend with it and share one colour with it, so no rim shows at the wrist. 30. The hand keeps its own colour beside a bracer or a sleeve |
 | `arm.deep`, `arm.young` | How much deeper than wide a sleeve is along its length, and how far the shared hand's veins are softened, 0 to 1 |
 | `arm.sink` | For bare forearms: the stub behind the shared hand's wrist is drawn in, `[from, to, how much]`, so its rim is not seen |
-| `arm.glove`, `arm.other` | `true` for a leather glove, which is one hue where skin is not. `other` is one hand unlike the other: `{"hand": "Left", "skin": [column, row], "glove": true, "steel": true}` |
+| `arm.skin` | The point on the front picture the hands take their colour from. It must be a lit part of the back of the hand, not the shade beside the thumb |
+| `arm.glove`, `arm.other` | `true` for a leather glove, which is one hue where skin is not. `other` is one hand unlike the other: `{"hand": "Left", "skin": [column, row], "glove": true, "steel": true}`. Steel is drawn in plates |
 | `arm.bony` | `true` for a skeleton: the fingers are drawn in round their bones, with dark between them |
 | `arm.root`, `arm.square`, `arm.melt` | For a shoulder plate: how far in from the arm's line it reaches at each mm along it, how square it is round there, and how sharp the crease is where it meets the chest. `arm.widest` and `arm.dome` go with them |
 | `arm.fold` | How the top and outside of a shoulder plate are painted from what the front and back show, without repeating its rim, its pale edge or its scars. `at` is `[[mm along the arm, first angle, last angle], ...]`, `from` is where the rim ends, `wipe` is wider than a scar in pixels, and `seen` is how squarely a picture must see the plate to be trusted |
@@ -235,6 +238,10 @@ It works for any other place no picture shows. Give it a name, `at`, `turn` and 
 A bare grey patch that runs out to her edge is taken for the grey ground, and stays grey however well it was painted. Add `"solid": true` to that touch.
 
 A touch leaves the face and the hair alone. Add `"head": true` to one that should paint there, such as the tip of a long ear seen from the side.
+
+A short cape or a fur stole keeps a round patch of sleeve below the shoulder, where the arm was cut out. Say in `prompts/touch-left.txt` that the cape covers the whole shoulder, and give `left` and `right` `"r": [235, 290]` so they reach its edge.
+
+A shirt collar inside a hood shows through the hood when `neck-left` and `neck-right` paint it. Leave those two out, and give `chin` `"r": [42, 62], "soft": 45` so it stays on the throat and fades upward.
 
 ## 5. Look, from the side first
 

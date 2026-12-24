@@ -174,7 +174,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 18. The Entrance to the Black Market
 
 - [x] Played look for `kordavos-black-market`. [Codex 6](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/the-entrance-to-the-black-market&look=codex-6&shot=entrance) opens on Garrick at the curtained doorway. Cool light from the courtyard separates the party from the stone. Press B for [Original](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/the-entrance-to-the-black-market&look=original&shot=entrance).
-- [ ] Figure: A hooded guard `garrick`
+- [x] Figure: A hooded guard `garrick` ([made for nothing](../asset-library/characters/garrick/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-entrance-to-the-black-market&look=play`
 
 ### 19. Labyrinthine Stalls
