@@ -254,7 +254,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Played look for `blackthorn-grounds` ([shared plan](blackthorn-grounds.md), [review and camera sheets](../asset-library/scorecards/environment-review.md#blackthorn-grounds-17-december-2026))
 - [x] Figure: The door guard `door-guard` ([made for nothing](../asset-library/characters/door-guard/build/README.md))
 - [x] Figure: A lady in a crimson cloak `guest-crimson` ([made for nothing](../asset-library/characters/guest-crimson/build/README.md))
-- [ ] Figure: A gentleman in a raven mask `guest-raven`
+- [x] Figure: A gentleman in a raven mask `guest-raven` ([made for nothing](../asset-library/characters/guest-raven/build/README.md))
 - Figures from earlier: Barok Redbeard
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/entry-to-the-ball&look=play`
 
@@ -265,10 +265,10 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [ ] Figure: A gentleman in a sun mask `guest-gold`
 - [ ] Figure: A gentleman in a sun mask `guest-gold-2`
 - [ ] Figure: A lady in ivory `guest-ivory-3`
-- [ ] Figure: A gentleman in a raven mask `guest-raven-4`
+- [x] Figure: A gentleman in a raven mask `guest-raven-4` ([made for nothing](../asset-library/characters/guest-raven/build/README.md))
 - [x] Figure: A lady in a crimson cloak `guest-crimson-5` ([made for nothing](../asset-library/characters/guest-crimson/build/README.md))
 - [ ] Figure: A lady in ivory `guest-ivory-6`
-- [ ] Figure: A gentleman in a raven mask `guest-raven-7`
+- [x] Figure: A gentleman in a raven mask `guest-raven-7` ([made for nothing](../asset-library/characters/guest-raven/build/README.md))
 - Figures from earlier: A lady in a crimson cloak, A gentleman in a raven mask
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/inside-the-ball&look=play`
 

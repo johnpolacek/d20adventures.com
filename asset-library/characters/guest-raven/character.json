@@ -1,0 +1,17 @@
+{
+  "id": "guest-raven",
+  "name": "Gentleman in a raven mask",
+  "role": "Guest at the masquerade",
+  "cast": [
+    "guest-raven",
+    "guest-raven-4",
+    "guest-raven-7"
+  ],
+  "party": false,
+  "height": 1.85,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/guest-raven/front.webp",
+    "back": "/asset-library/characters/guest-raven/back.webp"
+  }
+}
