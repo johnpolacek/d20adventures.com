@@ -1,0 +1,15 @@
+{
+  "id": "joran-antonov",
+  "name": "Joran Antonov",
+  "role": "Missing brother",
+  "cast": [
+    "joran-antonov"
+  ],
+  "party": false,
+  "height": 1.82,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/joran-antonov/front.webp",
+    "back": "/asset-library/characters/joran-antonov/back.webp"
+  }
+}

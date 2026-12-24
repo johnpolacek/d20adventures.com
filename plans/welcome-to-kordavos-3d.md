@@ -388,7 +388,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 46. Final Confrontation
 
 - Set `forgotten-temple`: look made in an earlier encounter.
-- [ ] Figure: Joran Antonov `joran-antonov`
+- [x] Figure: Joran Antonov `joran-antonov` ([made for nothing](../asset-library/characters/joran-antonov/build/README.md))
 - Figures from earlier: Lady Astrid Blackthorn, Eamon
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/final-confrontation&look=play`
 
