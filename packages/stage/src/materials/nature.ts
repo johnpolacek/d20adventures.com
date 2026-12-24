@@ -421,6 +421,7 @@ export interface WaterOptions {
   mirror?: number
   rain?: number
   glint?: number
+  glade?: { way: [number, number, number]; color?: string; gain?: number }
 }
 
 // Running water: a near-mirror that reflects the sky (and so the moon), shaped by directional swell and warped
@@ -437,6 +438,7 @@ export function water(ctx: MaterialContext, name: string, o: WaterOptions = {}) 
     wMirror: { value: o.mirror ?? 0 },
     ...(o.rain ? { wRain: { value: o.rain } } : {}),
     ...(o.glint ? { wGlint: { value: o.glint } } : {}),
+    ...(o.glade ? { wGlade: { value: new THREE.Vector3(...o.glade.way).normalize() }, wGladeColor: { value: new THREE.Color(o.glade.color ?? "#cfe2f4").multiplyScalar(o.glade.gain ?? 1) } } : {}),
   }
   const m = new THREE.MeshStandardMaterial({ name, color: o.color || "#081218", roughness: 0.07, metalness: 0 })
   m.userData.noShadow = true
@@ -448,7 +450,8 @@ export function water(ctx: MaterialContext, name: string, o: WaterOptions = {}) 
   }
   if (o.rain) m.defines = { ...m.defines, WRAIN: "" }
   if (o.glint) m.defines = { ...m.defines, WGLINT: "" }
-  const key = `water${o.mirror ? "mirror" : ""}${o.rain ? "rain" : ""}${o.glint ? "glint" : ""}`
+  if (o.glade) m.defines = { ...m.defines, WGLADE: "" }
+  const key = `water${o.mirror ? "mirror" : ""}${o.rain ? "rain" : ""}${o.glint ? "glint" : ""}${o.glade ? "glade" : ""}`
   return stageMaterial(m, ctx.shared, key, (s) => {
     Object.assign(s.uniforms, u)
     s.uniforms.uTime = ctx.shared.time
@@ -470,6 +473,9 @@ uniform float wRain;
 #endif
 #ifdef WGLINT
 uniform float wGlint;
+#endif
+#ifdef WGLADE
+uniform vec3 wGlade, wGladeColor;
 #endif
 ${NOISE}
 ${NOISE_TEX}
@@ -526,6 +532,22 @@ if (uMirrorOn > .5) {
  vec3 planar = textureProj(tReflect, rc).rgb;
  radiance = mix(radiance, planar * wReflect, wMirror);
 }
+#endif
+#if defined( WGLADE ) && defined( RE_IndirectSpecular )
+// The moon's path: every ripple that tilts far enough throws the moon back, so it lies in broken bars, widest near the
+// far shore and narrowing toward the eye.
+{ vec3 nG = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+ vec3 toEye = normalize(vNWorld - cameraPosition);
+ float gd = length(vNWorld - cameraPosition);
+ vec4 gw = sNoise(wCoord(vNWorld.xz) * vec2(.16, .62) + vec2(uTime * .05, -uTime * .16));
+ float calm = 1.0 - .7 * smoothstep(16.0, 60.0, gd);
+ vec3 rG = reflect(toEye, normalize(vec3((nG.x * 1.6 + (gw.r - .5) * .22) * calm, nG.y, (nG.z * 1.6 + (gw.g - .5) * .3) * calm)));
+ vec2 ga = normalize(rG.xz), gb = normalize(wGlade.xz);
+ float side = ga.x * gb.y - ga.y * gb.x, rise = rG.y - wGlade.y;
+ float bar = smoothstep(.42, .74, sNoise(wCoord(vNWorld.xz) * vec2(.34, 1.9) + vec2(gw.r * .4, -uTime * .3)).r);
+ // Far bars are finer than a pixel, so they settle into one soft sheen.
+ bar = mix(bar, .3, smoothstep(22.0, 60.0, gd));
+ radiance += wGladeColor * step(0.0, dot(ga, gb)) * exp(-side * side * 260.0) * exp(-rise * rise * 9.0) * (.1 + 1.6 * bar) * smoothstep(3.0, 14.0, gd); }
 #endif
 #ifdef WGLINT
 // Water this smooth throws a lamp back hundreds of times over white in a pixel or two. Bloom spreads each one across the

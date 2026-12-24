@@ -43,6 +43,8 @@ export interface Look {
   willowBerth?: Record<string, MaterialSpec>
   // Opus 5.6's forest trail (alternatives/wild-wood.ts): its materials.
   wildWood?: Record<string, MaterialSpec>
+  // Opus 5.6's Old Standing Stones (alternatives/oath-stones.ts): their materials.
+  oathStones?: Record<string, MaterialSpec>
   // Opus 5.6's Dragonbone Inn (alternatives/wyrm-hall.ts): its materials.
   wyrmHall?: Record<string, MaterialSpec>
   // Who fills it (alternatives/wyrm-company.ts), in place of the set's own crowd.

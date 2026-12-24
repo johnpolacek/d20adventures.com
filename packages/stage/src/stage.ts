@@ -759,7 +759,7 @@ export class Stage {
       )
       const skip = this.statics.filter((m) => {
         const spec = set.materials[(m.material as THREE.Material).name]
-        return !!spec && (["grass", "mist", "card", "rock"].includes(spec.type) || (spec.type === "foliage" && !spec.map))
+        return !!spec && (["grass", "mist", "card", "rock"].includes(spec.type) || (spec.type === "foliage" && !spec.map) || ("mirrored" in spec && spec.mirrored === false))
       })
       this.mirror = new PlanarMirror(renderer, this.scene, this.shared, water, level, skip)
     }

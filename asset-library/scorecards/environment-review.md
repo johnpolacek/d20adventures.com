@@ -73,6 +73,7 @@ Opus 5.6 rebuilt the Gates, the square and the clan conflict as one place on 21 
 | [Harvest Festival](harvest-fair-opus-5.6.md), Opus 5.6 | Jewels 6.1, party 6.3, square 6.6 | Match the gate wall in shade to its sunlit side. Give the house behind the jewel stall its dark studs and lattice windows. |
 | [Gates of Kordavos](gates-fair-opus-5.6.md), Opus 5.6 | Unscored | Calm the masonry at a distance, thicken the oak crowns and soften the pedlars’ cloth. |
 | [Dragonbone Inn](dragonbone-inn-opus-5.6.md), Opus 5.6, to compare | Room 5.9, hearth 5.6, table 6.2 | Rebuild the fire with layered flames and deep embers that light the firebox. Close up the chimney's stones in rough mortar. |
+| [Old Standing Stones](old-standing-stones-opus-5.6.md), Opus 5.6, to compare | Stones 5.8, river 5.8, meeting 5.6 | Give the oaks forked trunks, visible limbs and sky between their leaves. Fill the turf between tufts with short fine blades. |
 | [Morning at the Dragonbone](dragonbone-morning-look.md), round 2c | Hearth 5.0, room 5.5, table 6.0 | Give the embers the color and texture of banked coals. Check the firebox in daylight. |
 | [Black Market](#black-market-16-december-2026), Codex 6 | Entrance 8.2, Grendar 7.7 | Separate the coin rims and join the cloth trim at the corner. Check amber spill on the pleats. |
 | [Lower Districts](#lower-districts-16-december-2026), Codex 6 | Unscored | Paint matched targets for the street, Mara and the dagger stone. Shape the laundry and recheck Mara against the crowd with figures. |

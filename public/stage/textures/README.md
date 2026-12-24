@@ -88,6 +88,18 @@ Every `wild-*.webp` is made by `scripts/stage-textures-wild.mjs`, from the grown
 | `wild-floor-moss.webp`, `wild-floor-moss-normal.webp` | [`forrest_ground_01`](https://polyhaven.com/a/forrest_ground_01), Poly Haven, CC0 1.0 | Rob Tuytel |
 | `wild-bark-oak.webp`, `wild-bark-pine.webp`, `wild-bark-aspen.webp` and their normals, `wild-sprays.webp` | The bark and leaves in `public/stage/trees`, evened out. MIT, notice in `LICENSE-ez-tree.txt` there | Daniel Greenheck |
 
+## Opus 5.6's Old Standing Stones
+
+Every `oath-*.webp` is made by `scripts/stage-textures-oath.mjs`, except the range, which `scripts/stage-mountains.mjs` draws. The photographs are 2K maps from Poly Haven, CC0 1.0.
+
+| File | From | By |
+|---|---|---|
+| `oath-granite.webp`, `oath-granite-normal.webp` | [`mossy_rock`](https://polyhaven.com/a/mossy_rock), with lichen drawn on and its cracks smoothed | Rob Tuytel |
+| `oath-bark.webp`, `oath-bark-normal.webp` | [`jolcham_oak_bark_01`](https://polyhaven.com/a/jolcham_oak_bark_01) | Charlotte Baglioni |
+| `oath-turf.webp`, `oath-turf-normal.webp` | [`leafy_grass`](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni |
+| `oath-crown.webp`, `oath-sprays.webp` | The leaves in `wild-sprays.webp` above, laid into round clumps. MIT, notice in `../trees/LICENSE-ez-tree.txt` | Daniel Greenheck |
+| `oath-grass.webp`, `oath-clouds.webp`, `oath-moon.webp`, `oath-stars.webp`, `oath-peaks.webp` | Drawn | D20 Adventures |
+
 ## Opus 5.6's Dragonbone Inn
 
 Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photographs are from Poly Haven, CC0 1.0.

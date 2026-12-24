@@ -10,7 +10,7 @@ const T = "/stage/textures/"
 const bark = (name: string, tint: string, relief: number): MaterialSpec => ({ type: "image", map: `${T}wild-bark-${name}.webp`, normal: `${T}wild-bark-${name}-normal.webp`, relief, tint, roughness: 0.92, shade: true }) as MaterialSpec
 const leaf = (color: string, sway = 0.5): MaterialSpec => ({ type: "foliage", color, map: `${T}wild-sprays.webp`, round: true, sway, backlight: 0.25, roughness: 1 }) as MaterialSpec
 
-const MATERIALS: Record<string, MaterialSpec> = {
+export const WILD_MATERIALS: Record<string, MaterialSpec> = {
   wildBark: bark("oak", "#d8d3c8", 2.2),
   wildPine: bark("pine", "#b2b5b6", 1.9),
   wildBirch: bark("aspen", "#e2eaee", 1),
@@ -70,7 +70,7 @@ export function dressWild(set: LookSet) {
 export const WILD_LOOK: Look = {
   play: true,
   buildId: "opus-5.6",
-  wildWood: MATERIALS,
+  wildWood: WILD_MATERIALS,
   params: { isobox: "-12,-15,12,22", isowhole: "1", isohaze: "1", isofill: "0.5", isovignette: "0.36", paint: "0", bloom: "on", dof: "on", dofReach: "0.5", figenv: "0.22", figrim: "9cc4e8,0.42" },
   rim: { owlbear: 0.4 },
   shots: {

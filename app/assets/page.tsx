@@ -831,7 +831,7 @@ export default function PipelinePage() {
                   </tr>
                   <tr>
                     <td>Backdrops</td>
-                    <td><Ext to="gemini">Gemini 3 Pro Image</Ext>, a 4096 px panorama on a cylinder</td>
+                    <td><Ext to="gemini">Gemini 3 Pro Image</Ext>, a 4096 px panorama on a cylinder. One mountain range is raised and worn down by its own streams in code</td>
                     <td align="right">9 sets</td>
                   </tr>
                   <tr>

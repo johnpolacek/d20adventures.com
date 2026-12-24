@@ -74,6 +74,14 @@ const wild: Choice = {
   load: async () => ({ look: (await import("./alternatives/wild-wood")).WILD_LOOK }),
 }
 
+const oath: Choice = {
+  id: "opus-5.6",
+  label: "Opus 5.6",
+  currentLabel: "Astra 6.3",
+  description: "The Old Standing Stones at midnight",
+  load: async () => ({ look: (await import("./alternatives/oath-stones")).OATH_LOOK }),
+}
+
 // The inn the same evening and the next morning, each in its own light.
 const wyrm = (morning: boolean): Choice => ({
   id: "opus-5.6",
@@ -259,6 +267,7 @@ export function alternativesFor(set: string): Choice[] {
   const first = alternativeFor(set)
   if (!first) return []
   if (first === forest) return [wild, forest]
+  if (set === "realm-of-myr/old-standing-stones") return [oath, first]
   if (set === "realm-of-myr/dragonbone-inn" || set === "realm-of-myr/dragonbone-inn-morning") return [wyrm(set.endsWith("morning")), first]
   if (first.id !== "codex-6" || !GATE_AND_SQUARE[set]) return [first]
   return [first, { ...first, id: "original", label: "Original", load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_SQUARES[set] }) }]

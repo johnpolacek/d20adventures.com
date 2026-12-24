@@ -144,6 +144,8 @@ const image = z
     shade: z.boolean().optional(),
     // `shadow: false` for sprigs and straw, whose shadows from a lamp among them fall as smudges.
     shadow: z.boolean().optional(),
+    // `mirrored: false` is left out of still water's reflection: what grows on the near bank, which it never shows.
+    mirrored: z.literal(false).optional(),
   })
   .strict()
 const cloth = z
@@ -180,7 +182,7 @@ const orb = z.object({ type: z.literal("orb"), color: color.optional(), glow: co
 // `shadow: false` keeps low growth (bushes, ferns) out of the shadow map, where dense foliage costs the most.
 // `sway` (0..2, default 0) opts the foliage into a 2-layer woodland wind sway and near-camera leaf flutter.
 // `round: true` lights both faces of a card by its own normals, for growth whose normals follow the whole crown.
-const foliage = z.object({ type: z.literal("foliage"), backlight: unit.optional(), round: z.boolean().optional(), color, roughness: unit.optional(), map: texture.optional(), shadow: z.boolean().optional(), sway: num(0, 2).optional() }).strict()
+const foliage = z.object({ type: z.literal("foliage"), mirrored: z.literal(false).optional(), backlight: unit.optional(), round: z.boolean().optional(), color, roughness: unit.optional(), map: texture.optional(), shadow: z.boolean().optional(), sway: num(0, 2).optional() }).strict()
 const metal = z.object({ type: z.literal("metal"), color, roughness: unit.optional(), metalness: unit.optional() }).strict()
 const plain = z.object({ type: z.literal("plain"), ...varnish, color, roughness: unit.optional(), emissive: color.optional(), emissiveIntensity: num(0, 20).optional() }).strict()
 // Window glass: see-through, seen from the front of each pane only, so a lit window glows from outside while the room
@@ -248,6 +250,8 @@ const water = z
     rain: unit.optional(),
     // The brightest a lamp's or the sun's glint may be, where 1 is white. Without it, lamps near still water flash as the camera moves.
     glint: num(0.1, 20).optional(),
+    // The moon's path on the water: which way it lies, as `disc` gives the moon, its colour and how bright it is.
+    glade: z.object({ way: vec3, color: color.default("#cfe2f4"), gain: num(0, 10).default(1) }).strict().optional(),
   })
   .strict()
 export const materialSpec = z.discriminatedUnion("type", [masonry, wood, painted, card, image, cloth, burlap, foliage, decal, glow, mist, fire, orb, metal, plain, glass, rock, meadow, grass, water])

@@ -4,7 +4,7 @@ import type { Sink } from "../kit/geometry"
 import type { Rand } from "../kit/rng"
 import { add, grey, lerp, lerp3, mul, type P2, type P3, pole, unit, UP, Yard } from "./fair"
 import { BUILDERS } from "./index"
-import { type BuildCtx, defineBuilder, num, size, vec2 } from "./types"
+import { type BuildCtx, defineBuilder, matName, num, size, vec2 } from "./types"
 import { noise3 } from "./wilds"
 
 // The Valkarr Forest as Opus 5.6 grows it: trunks in one skin from the roots up, boughs that carry sprays of leaves, and
@@ -13,18 +13,18 @@ import { noise3 } from "./wilds"
 // changes. Dressed by asset-library/alternatives/wild-wood.ts.
 
 const TAU = Math.PI * 2
-const held = z.looseObject({ type: z.string() }).optional()
+export const held = z.looseObject({ type: z.string() }).optional()
 const mute: Sink = { add: () => null }
 const blank = new THREE.MeshBasicMaterial()
 const blanks = new Proxy({} as Record<string, THREE.Material>, { get: () => blank })
-function hold(ctx: BuildCtx, as: z.output<typeof held>) {
+export function hold(ctx: BuildCtx, as: z.output<typeof held>) {
   if (!as) return
   const { type, ...rest } = as
   const def = BUILDERS[type]
   def.build({ ...ctx, b: mute, M: blanks, mat: () => blank, addObject: () => {}, place: () => {} }, def.params.parse(rest))
 }
 // Leaves, blades and litter, which the eye sees past.
-const seen = (ctx: BuildCtx): BuildCtx => ({ ...ctx, b: { add: (g, m, x, o) => ctx.b.add(g, m, x, { ...o, skipSight: true }) } })
+export const seen = (ctx: BuildCtx): BuildCtx => ({ ...ctx, b: { add: (g, m, x, o) => ctx.b.add(g, m, x, { ...o, skipSight: true }) } })
 const ss = THREE.MathUtils.smoothstep
 const clamp = THREE.MathUtils.clamp
 
@@ -87,7 +87,7 @@ const through = (pts: P3[]) => {
 // A picture of four sprays: oak, ash, pine, bare twigs.
 const CELL: Record<string, P2> = { oak: [0, 0.5], ash: [0.5, 0.5], pine: [0, 0], bare: [0.5, 0] }
 // A spray held out from `o` along `d`, `long` from its stem to its tip. Two of them cross when it is close.
-function spray(y: Yard, r: Rand, name: string, cell: string, o: P3, d: P3, long: number, n: P3, cross: boolean, wide = 0.85) {
+export function spray(y: Yard, r: Rand, name: string, cell: string, o: P3, d: P3, long: number, n: P3, cross: boolean, wide = 0.85) {
   const s = y.of(name)
   const [u, v] = CELL[cell]
   let e = unit([d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0]])
@@ -112,6 +112,8 @@ export const wildTree = defineBuilder(
       height: size(40).default(13),
       // 3 stands beside the camera, 0 is a shape in the haze. Left out, it follows from how far off the trail it stands.
       detail: num(0, 3).optional(),
+      // The finest it is ever drawn, however near the trail.
+      most: num(0, 3).default(3),
       path: z.array(vec2).max(32).default([]),
       girth: size(3).optional(),
       taller: num(0.5, 2).default(1.3),
@@ -119,6 +121,15 @@ export const wildTree = defineBuilder(
       open: z.array(z.tuple([num(-200, 200), num(-200, 200), num(0, 30)])).max(80).default([]),
       bare: z.array(z.tuple([num(-200, 200), num(-200, 200), num(0, 30)])).max(60).default([]),
       great: z.boolean().default(false),
+      // How full its crown is, and how far up its lowest bough leaves the trunk, 0 to 1. Left out, as its kind grows.
+      leafy: num(0.3, 4).default(1),
+      low: num(0.1, 0.8).optional(),
+      // Other materials for its bark and leaves, by the name each would have had.
+      suit: z.record(matName, matName).default({}),
+      // A picture of round clumps of leaf, two by two, to build its crown from in place of sprays, as light and dark.
+      clump: z.tuple([matName, matName]).optional(),
+      // Where its clumps are seen from, on the ground, and how high over `open` they are kept off.
+      seen: vec2.optional(), clear: num(2, 20).default(4.4),
     })
     .strict(),
   (ctx, p) => {
@@ -128,9 +139,10 @@ export const wildTree = defineBuilder(
     const n3 = noise3(r.fork("noise"))
     const here = new THREE.Vector3().setFromMatrixPosition(ctx.frame)
     const away = p.path.length ? offTrail(p.path as P2[], here.x, here.z) : 10
-    const level = p.detail ?? (away < 8 ? 3 : away < 15 ? 2 : away < 30 ? 1 : 0)
-    const y = new Yard({ ...ctx, rand: r })
-    const leafy = new Yard({ ...seen(ctx), rand: r })
+    const level = p.detail ?? Math.min(p.most, away < 8 ? 3 : away < 15 ? 2 : away < 30 ? 1 : 0)
+    const suited: BuildCtx = Object.keys(p.suit).length ? { ...ctx, mat: (name) => ctx.mat(p.suit[name] ?? name) } : ctx
+    const y = new Yard({ ...suited, rand: r })
+    const leafy = new Yard({ ...seen(suited), rand: r })
     const pine = p.kind === "pine"
     const birch = p.kind === "birch"
     const old = p.kind === "gnarled"
@@ -170,10 +182,11 @@ export const wildTree = defineBuilder(
       const m = clamp(Math.max(ss(n[1], 0.1, 0.6) * 1.2, (0.4 + 0.6 * Math.cos(a - mossA)) * (1 - ss(h, climb * 0.35, climb)) * 1.5) * ss(patch, 0.3, 0.62), 0, 1)
       const damp = lerp(0.4, 1, ss(h, -0.05, R * 1.6))
       const lich = ss(n3(Math.cos(a) * 5 + 2, h * 1.7, Math.sin(a) * 5), 0.6, 0.8) * (1 - m) * 0.55
-      const g = damp * (0.86 + lich)
+      // Under a full crown the light fails little by little up the trunk, not at one hard edge.
+      const g = damp * (0.86 + lich) * (p.clump ? lerp(1, 0.16, ss(h, H * 0.16, H * 0.42)) : 1)
       return [lerp(g, 0.42, m), lerp(g, 0.56, m), lerp(g, 0.24, m)]
     }
-    const [sides, rows] = [[6, 5], [9, 9], [18, 22], [30, 44]][Math.round(clamp(level, 0, 3))]
+    const [sides, rows] = [[6, 5], [9, 9], p.clump ? [14, 16] : [18, 22], [30, 44]][Math.round(clamp(level, 0, 3))]
     const n = p.great ? [52, 62] : [sides, rows]
     skin(y, bark, n[0], n[1], { at: (t) => mid(lerp(-0.45, top, t)), r: (a, t) => girth(a, lerp(-0.45, top, t)), colour: (a, t, q) => shade(a, lerp(-0.45, top, t), q), tile, round: Math.max(1, Math.round((TAU * R) / tile[0])) }, (k) => k ** 1.9)
 
@@ -205,12 +218,54 @@ export const wildTree = defineBuilder(
 
     const leaf = pine ? "pine" : birch ? "ash" : "oak"
     const crown: P3 = add(mid(top), UP, H * 0.12)
-    const cards = [0.2, 0.42, 0.8, 1][Math.round(clamp(level, 0, 3))]
+    const cards = [0.2, 0.42, 0.8, 1][Math.round(clamp(level, 0, 3))] * p.leafy
     const big = [1.9, 1.45, 1.1, 1][Math.round(clamp(level, 0, 3))]
+    // A clump's card is turned partway to whoever looks, so it is not caught edge on.
+    const from = p.seen && new THREE.Vector3(p.seen[0], 0, p.seen[1]).applyMatrix4(ctx.frame.clone().invert()).setY(0).normalize()
+    const toEye: P3 | null = from ? [from.x, 0.1, from.z] : null
+    const toward = (f: P3): P3 => (toEye ? unit(add(mul(f, f[0] * toEye[0] + f[1] * toEye[1] + f[2] * toEye[2] < 0 ? -0.5 : 0.6), toEye, 0.7)) : f)
     const leaves = (o: P3, d: P3, long: number, cell = leaf) => {
-      if (shut(o, 0.6) && world(o).y < 4.6) return
+      if (shut(o, 0.6) && world(o).y < Math.max(4.6, p.clump ? p.clear : 0)) return
       const nrm = unit(add(unit(add(o, crown, -1)), UP, 0.35))
+      if (p.clump && cell === leaf && !pine) {
+        if (level > 0.9 && r() < 0.45) return
+        // One clump faces out from the crown's heart, top up. Half as many do the work of crossed sprays.
+        if (r() < 0.4) return
+        const L = long * big * 0.6
+        const face = toward(unit(add(nrm, [r(-0.8, 0.8), r(-0.6, 0.3), r(-0.8, 0.8)])))
+        let e: P3 = [face[2], 0, -face[0]]
+        e = Math.hypot(...e) < 0.2 ? [1, 0, 0] : unit(e)
+        const q: P3 = [face[1] * e[2] - face[2] * e[1], face[2] * e[0] - face[0] * e[2], face[0] * e[1] - face[1] * e[0]]
+        const [cu, cv, flip] = [Math.floor(r(0, 1.999)) * 0.5, Math.floor(r(0, 1.999)) * 0.5, r() < 0.5 ? 1 : -1]
+        const s = leafy.of(p.clump[nrm[1] < 0.1 || r() < 0.3 ? 1 : 0])
+        const c = add(o, d, long * 0.25)
+        const at = (u: number, v: number): [P3, P2] => [add(add(c, e, u * L * flip), q, v * L), [cu + 0.25 + u * 0.247, cv + 0.25 + v * 0.247]]
+        for (const [v, t] of [at(-1, -1), at(1, -1), at(1, 1), at(-1, -1), at(1, 1), at(-1, 1)]) s.vertex(v, nrm, t, UP)
+        return
+      }
       spray(leafy, r, r() < 0.42 ? "wildLeavesDark" : "wildLeaves", cell, o, d, long * big, nrm, level > 1.5 && !pine)
+    }
+    // A round mass of leaf about a bough's end: clumps laid over it top up, light above and dark below.
+    const mass = (o: P3, R1: number, n1: number, head = false) => {
+      if (!p.clump || pine) return
+      const phase = r(0, TAU)
+      for (let i = 0; i < n1; i++) {
+        const [h, a] = [1 - ((i + r(0.2, 0.8)) / n1) * 1.7, phase + i * 2.39996]
+        const w = Math.sqrt(Math.max(0, 1 - h * h))
+        const out: P3 = [Math.cos(a) * w, h, Math.sin(a) * w]
+        const c = add(o, [out[0], out[1] * 0.75, out[2]], R1 * r(0.72, 0.96))
+        const L = R1 * r(0.5, 0.7)
+        if (!head && shut(c, L * 0.6) && world(c).y - L * 0.8 < p.clear) continue
+        const nrm = unit(add(add(out, unit(add(c, crown, -1)), 0.5), UP, 0.55))
+        const face = toward(unit(add(out, [r(-0.6, 0.6), r(-0.5, 0.35), r(-0.6, 0.6)])))
+        let e: P3 = [face[2], 0, -face[0]]
+        e = Math.hypot(...e) < 0.2 ? [1, 0, 0] : unit(e)
+        const q: P3 = [face[1] * e[2] - face[2] * e[1], face[2] * e[0] - face[0] * e[2], face[0] * e[1] - face[1] * e[0]]
+        const [cu, cv, flip] = [Math.floor(r(0, 1.999)) * 0.5, Math.floor(r(0, 1.999)) * 0.5, r() < 0.5 ? 1 : -1]
+        const s = leafy.of(p.clump[h < -0.1 || r() < 0.25 ? 1 : 0])
+        const at = (u: number, v: number): [P3, P2] => [add(add(c, e, u * L * flip), q, v * L), [cu + 0.25 + u * 0.247, cv + 0.25 + v * 0.247]]
+        for (const [v, t] of [at(-1, -1), at(1, -1), at(1, 1), at(-1, -1), at(1, 1), at(-1, 1)]) s.vertex(v, nrm, t, UP)
+      }
     }
     const beard = (o: P3) => {
       if (level < 1.5 || shut(o, 0.5)) return
@@ -260,11 +315,13 @@ export const wildTree = defineBuilder(
       }
     } else {
       // Boughs leave the trunk, rise and arch over. Each forks twice and ends in sprays.
+      // A full crown billows out round its shoots, not in flat shelves.
+      const billow = p.leafy > 1 ? 1 + Math.min(2.6, p.leafy - 1) * 1.5 : 1
       const limbs = Math.round(birch ? r(6, 9) : r(5, 7) + (p.great ? 2 : 0))
-      const low = birch ? 0.38 : old ? 0.3 : 0.36
+      const low = p.low ?? (birch ? 0.38 : old ? 0.3 : 0.36)
       for (let i = 0; i < limbs; i++) {
         const f = (i + r(0, 0.8)) / limbs
-        const h0 = Math.max(H * lerp(low, top / H, f), 3.4)
+        const h0 = Math.max(H * lerp(low, top / H, f), p.low ? 2.8 : 3.4)
         const a = i * 2.4 + r(-0.5, 0.5)
         const reach = H * (birch ? 0.13 : p.great ? 0.36 : 0.29) * r(0.75, 1.1) * (1.1 - f * 0.35)
         const rise = H * (birch ? 0.2 : 0.21) * r(0.7, 1.2) * (0.8 + f * 0.6)
@@ -274,6 +331,8 @@ export const wildTree = defineBuilder(
         const r0 = girth(a, h0) * (birch ? 0.4 : 0.52) * (1.05 - f * 0.3)
         const pts = old ? [o, q(0.22, 0.3, w * 0.4), q(0.45, 0.42, w), q(0.72, 0.85, w * 0.4), q(1, 0.95, w * 0.9)] : [o, q(0.25, 0.35, w * 0.2), q(0.6, 0.78, w * 0.5), q(1, 1, w)]
         const at = limb(pts, r0, r0 * 0.16, level > 2 ? 3 : level > 1 ? 2 : level > 0 ? 1 : 0, 0.8)
+        if (p.clump) mass(at(1), reach * r(0.42, 0.56), level > 0.9 ? 20 : 9)
+        if (p.clump && level > 0.9) mass(add(at(0.62), UP, reach * 0.2), reach * r(0.34, 0.44), 12)
         const shoots = birch ? 4 : level < 1 ? 3 : 6
         for (let k = 0; k < shoots; k++) {
           const t = lerp(0.35, 1, (k + r(0.2, 0.9)) / shoots)
@@ -281,14 +340,22 @@ export const wildTree = defineBuilder(
           const b = a + (k % 2 ? 1 : -1) * r(0.4, 1.2)
           const L = reach * r(0.28, 0.5) * (1.25 - t * 0.5)
           const e: P3 = add(s, [Math.cos(b) * L, L * r(birch ? -0.3 : 0, 0.75), Math.sin(b) * L])
-          const twig = level > 0.9 ? limb([s, add(lerp3(s, e, 0.5), [r(-0.15, 0.15) * L, 0.1 * L, r(-0.15, 0.15) * L]), e], r0 * 0.2, 0.012, level > 2 ? 2 : 1, 0.4) : (f1: number) => lerp3(s, e, f1)
+          // Under round masses of leaf only the nearest trees show their twigs, so the rest go plain.
+          const twig = level > (p.clump ? 1.5 : 0.9) ? limb([s, add(lerp3(s, e, 0.5), [r(-0.15, 0.15) * L, 0.1 * L, r(-0.15, 0.15) * L]), e], r0 * 0.2, 0.012, p.clump ? (level > 2 ? 1 : 0) : level > 2 ? 2 : 1, 0.4) : (f1: number) => lerp3(s, e, f1)
           const m = Math.max(2, Math.round((birch ? 5 : old ? 7 : 9) * cards))
           for (let g = 0; g < m; g++) {
             const c = twig(lerp(0.3, 1, (g + r()) / m))
-            leaves(add(c, [r(-0.3, 0.3), r(-0.15, 0.3), r(-0.3, 0.3)]), unit([Math.cos(b) + r(-1, 1), r(-0.4, 0.7), Math.sin(b) + r(-1, 1)]), r(0.75, 1.35))
+            leaves(add(c, mul([r(-0.3, 0.3), r(-0.15, 0.3), r(-0.3, 0.3)], billow)), unit([Math.cos(b) + r(-1, 1), r(-0.4, 0.7), Math.sin(b) + r(-1, 1)]), r(0.75, 1.35))
           }
           if (!birch && r() < (old || p.great ? 0.45 : 0.2)) beard(twig(r(0.2, 0.8)))
         }
+      }
+      if (p.clump) {
+        // The trunk runs on into the crown and forks there, so it never ends in the open.
+        const o = mid(top * 0.94)
+        for (let i = 0; i < 3; i++) { const a = i * 2.1 + r(-0.4, 0.4); const d = H * (i ? 0.1 : 0.02); limb([o, add(mid(top), [Math.cos(a) * d * 0.3, H * 0.05, Math.sin(a) * d * 0.3]), add(mid(top), [Math.cos(a) * d, H * r(0.13, 0.2), Math.sin(a) * d])], girth(0, top) * (i ? 0.55 : 0.92), 0.04, level > 1.5 ? 2 : 1, 0.4) }
+        mass(add(mid(top), UP, H * 0.01), H * r(0.1, 0.13), level > 0.9 ? 16 : 6, true)
+        mass(add(mid(top), UP, H * 0.14), H * r(0.13, 0.17), level > 0.9 ? 26 : 10, true)
       }
       // A dead bough or two, bare to the twigs.
       if (level > 1.5 && !birch) for (let i = 0; i < (old ? 5 : 3); i++) {
@@ -304,6 +371,49 @@ export const wildTree = defineBuilder(
     leafy.pour()
   }
 )
+
+// ── Blades and fronds ────────────────────────────────────────────────────────
+// One long blade that arches and lies over. `tuft` shades it, 0 to 1.
+export function blade(g: ReturnType<Yard["of"]>, o: P3, a: number, L: number, w: number, lean: number, tuft: number, parts = 3) {
+  const d: P3 = [Math.cos(a), 0, Math.sin(a)]
+  const s: P3 = [-d[2], 0, d[0]]
+  const at = (t: number): P3 => add(add(o, d, L * lean * t ** 1.7), UP, L * (t * (1 - 0.35 * lean) - lean * 0.42 * t * t * t))
+  let [l0, r0]: P3[] = [add(o, s, -w), add(o, s, w)]
+  for (let k = 1; k <= parts; k++) {
+    const t = k / parts
+    const w1 = w * (1 - t ** 2.2)
+    const [l1, r1] = [add(at(t), s, -w1), add(at(t), s, w1)]
+    const u = (k - 1) / parts
+    for (const [v, h] of (k < parts ? [[l0, u], [r0, u], [r1, t], [l0, u], [r1, t], [l1, t]] : [[l0, u], [r0, u], [at(1), 1]]) as [P3, number][]) g.vertex(v, UP, [tuft, h], grey(1))
+    ;[l0, r0] = [l1, r1]
+  }
+}
+// One fern frond: a rib that rises and arches, with leaflets that shorten to the tip.
+export function frond(g: ReturnType<Yard["of"]>, r: Rand, o: P3, a: number, L: number, rise: number, tone: number, N: number) {
+  const d: P3 = [Math.cos(a), 0, Math.sin(a)]
+  const s: P3 = [-d[2], 0, d[0]]
+  const at = (t: number): P3 => add(add(o, d, L * (0.35 * t + 0.62 * t * t)), UP, L * rise * (1.55 * t - 1.05 * t * t))
+  for (let k = 0; k < N; k++) {
+    const [t0, t1] = [k / N, (k + 1) / N]
+    const [a0, a1] = [at(t0), at(t1)]
+    const nrm = unit(add(UP, d, 0.35))
+    const w = L * 0.008 * (1 - t0)
+    for (const [v, h] of [[add(a0, s, -w), t0], [add(a0, s, w), t0], [a1, t1]] as [P3, number][]) g.vertex(v, nrm, [tone, h * 0.5], grey(1))
+    if (t0 < 0.14) continue
+    const half = L * 0.24 * Math.sin(Math.PI * clamp((t0 - 0.1) / 0.92, 0, 1) ** 0.62) ** 0.85 + 0.01
+    const lead = unit(add(a1, a0, -1))
+    for (const m of [-1, 1]) {
+      const out = unit(add(add(mul(s, m), lead, 0.42), UP, -0.3))
+      const tip = add(a0, out, half * r(0.9, 1.08))
+      const bw = (L / N) * 0.62
+      const mid0 = add(add(a0, out, half * 0.55), lead, bw * 0.72)
+      const mid1 = add(add(a0, out, half * 0.55), lead, -bw * 0.4)
+      const [b0, b1] = [add(a0, lead, -bw * 0.62), add(a0, lead, bw * 0.62)]
+      const nl = unit(add(UP, s, m * 0.35))
+      for (const [v, h] of [[b0, t0], [mid1, t0 + 0.2], [mid0, t0 + 0.2], [b0, t0], [mid0, t0 + 0.2], [b1, t0], [mid1, t0 + 0.2], [tip, t0 + 0.45], [mid0, t0 + 0.2]] as [P3, number][]) g.vertex(v, nl, [tone, clamp(0.3 + h * 0.6, 0, 1)], grey(1))
+    }
+  }
+}
 
 // ── The floor ────────────────────────────────────────────────────────────────
 // Everything on the ground at once, since all of it stands on the same rises: the earth, the trodden trail, moss, sedge,
@@ -397,20 +507,6 @@ export const wildFloor = defineBuilder(
       return [x + (r() + r() - 1) * reach, zed]
     }
     // Sedge and wood grass in tussocks: long blades that arch and lie over.
-    const blade = (g: ReturnType<Yard["of"]>, o: P3, a: number, L: number, w: number, lean: number, tuft: number, parts = 3) => {
-      const d: P3 = [Math.cos(a), 0, Math.sin(a)]
-      const s: P3 = [-d[2], 0, d[0]]
-      const at = (t: number): P3 => add(add(o, d, L * lean * t ** 1.7), UP, L * (t * (1 - 0.35 * lean) - lean * 0.42 * t * t * t))
-      let [l0, r0]: P3[] = [add(o, s, -w), add(o, s, w)]
-      for (let k = 1; k <= parts; k++) {
-        const t = k / parts
-        const w1 = w * (1 - t ** 2.2)
-        const [l1, r1] = [add(at(t), s, -w1), add(at(t), s, w1)]
-        const u = (k - 1) / parts
-        for (const [v, h] of (k < parts ? [[l0, u], [r0, u], [r1, t], [l0, u], [r1, t], [l1, t]] : [[l0, u], [r0, u], [at(1), 1]]) as [P3, number][]) g.vertex(v, UP, [tuft, h], grey(1))
-        ;[l0, r0] = [l1, r1]
-      }
-    }
     for (let i = 0, tries = 0; i < p.sedge && tries < p.sedge * 12; tries++) {
       const [x, zed] = spot(13)
       const d = offTrail(path, x, zed)
@@ -429,32 +525,6 @@ export const wildFloor = defineBuilder(
       }
     }
     // Ferns in stands: fronds rise from one crown, arch, and carry leaflets that shorten to the tip.
-    const frond = (o: P3, a: number, L: number, rise: number, tone: number, N: number) => {
-      const g = soft.of("wildFern")
-      const d: P3 = [Math.cos(a), 0, Math.sin(a)]
-      const s: P3 = [-d[2], 0, d[0]]
-      const at = (t: number): P3 => add(add(o, d, L * (0.35 * t + 0.62 * t * t)), UP, L * rise * (1.55 * t - 1.05 * t * t))
-      for (let k = 0; k < N; k++) {
-        const [t0, t1] = [k / N, (k + 1) / N]
-        const [a0, a1] = [at(t0), at(t1)]
-        const nrm = unit(add(UP, d, 0.35))
-        const w = L * 0.008 * (1 - t0)
-        for (const [v, h] of [[add(a0, s, -w), t0], [add(a0, s, w), t0], [a1, t1]] as [P3, number][]) g.vertex(v, nrm, [tone, h * 0.5], grey(1))
-        if (t0 < 0.14) continue
-        const half = L * 0.24 * Math.sin(Math.PI * clamp((t0 - 0.1) / 0.92, 0, 1) ** 0.62) ** 0.85 + 0.01
-        const lead = unit(add(a1, a0, -1))
-        for (const m of [-1, 1]) {
-          const out = unit(add(add(mul(s, m), lead, 0.42), UP, -0.3))
-          const tip = add(a0, out, half * r(0.9, 1.08))
-          const bw = (L / N) * 0.62
-          const mid0 = add(add(a0, out, half * 0.55), lead, bw * 0.72)
-          const mid1 = add(add(a0, out, half * 0.55), lead, -bw * 0.4)
-          const [b0, b1] = [add(a0, lead, -bw * 0.62), add(a0, lead, bw * 0.62)]
-          const nl = unit(add(UP, s, m * 0.35))
-          for (const [v, h] of [[b0, t0], [mid1, t0 + 0.2], [mid0, t0 + 0.2], [b0, t0], [mid0, t0 + 0.2], [b1, t0], [mid1, t0 + 0.2], [tip, t0 + 0.45], [mid0, t0 + 0.2]] as [P3, number][]) g.vertex(v, nl, [tone, clamp(0.3 + h * 0.6, 0, 1)], grey(1))
-        }
-      }
-    }
     for (let i = 0, tries = 0; i < p.ferns && tries < p.ferns * 30; tries++) {
       const [x, zed] = spot(20)
       const d = offTrail(path, x, zed)
@@ -466,7 +536,7 @@ export const wildFloor = defineBuilder(
       const tone = r()
       const n = Math.round(r(6, 10))
       const o: P3 = [x, height(x, zed) - 0.02, zed]
-      for (let k = 0; k < n; k++) frond(o, (k / n) * TAU + r(-0.3, 0.3), L * r(0.75, 1.15), r(0.5, 0.95), clamp(tone + r(-0.1, 0.1), 0, 1), d < 5 ? 22 : d < 9 ? 15 : 10)
+      for (let k = 0; k < n; k++) frond(soft.of("wildFern"), r, o, (k / n) * TAU + r(-0.3, 0.3), L * r(0.75, 1.15), r(0.5, 0.95), clamp(tone + r(-0.1, 0.1), 0, 1), d < 5 ? 22 : d < 9 ? 15 : 10)
     }
     // Saplings, holly and bramble under the big trees, never on the trail or in front of an eye.
     for (let i = 0, tries = 0; i < p.scrub && tries < p.scrub * 30; tries++) {
