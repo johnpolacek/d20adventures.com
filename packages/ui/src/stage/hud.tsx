@@ -5,8 +5,9 @@
 // the map with the name of the place under it. Everything else (the narration, the GM card, plates, bubbles, the journal, character cards) is
 // layered in as children.
 
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { type FocusEvent, type PointerEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Button, type ButtonProps } from "../button"
+import { D20_EDGES } from "../d20-edges"
 import { D20Icon } from "../icons"
 import { gsap, prefersReducedMotion, useGSAP } from "../motion"
 import { Presence } from "../presence"
@@ -191,6 +192,21 @@ function Perspectives({ views, activeView, onView, compact }: PerspectiveProps) 
   )
 }
 
+/** Tips the d20 in a control over while it is pointed at or reached by keyboard. A finger leaves it as it is. */
+function tiltDie(control: Element, over: boolean) {
+  const edges = over ? D20_EDGES.tilted : D20_EDGES.flat
+  const still = prefersReducedMotion()
+  const move = { duration: still ? 0 : over ? 0.35 : 0.25, ease: over ? "back.out(2)" : "power2.out", overwrite: true }
+  gsap.to(control.querySelector("[data-d20=rim]"), { ...move, attr: { d: still ? D20_EDGES.flat.rim : edges.rim } })
+  gsap.to(control.querySelector("[data-d20=facets]"), { ...move, attr: { d: still ? D20_EDGES.flat.facets : edges.facets, opacity: over ? 0.85 : 0.5 } })
+}
+const tilts = {
+  onPointerEnter: (e: PointerEvent) => e.pointerType !== "touch" && tiltDie(e.currentTarget, true),
+  onPointerLeave: (e: PointerEvent) => tiltDie(e.currentTarget, false),
+  onFocus: (e: FocusEvent) => e.currentTarget.matches(":focus-visible") && tiltDie(e.currentTarget, true),
+  onBlur: (e: FocusEvent) => tiltDie(e.currentTarget, false),
+}
+
 /** Where the d20 beside the title goes: a page of the website, or a screen of the app. */
 export type StageHome = { label?: string } & ({ href: string } | { onClick: () => void })
 
@@ -266,8 +282,8 @@ export function StageHud({
   )
   // The die has room around it in its box, which the margins take back so its edge meets the page's.
   const dieBox = compact ? "-my-0.5 -ml-1.5 size-9" : "-my-1 -ml-2 size-14"
-  const dieButton = cn("block flex-none text-accent drop-shadow-[0_1px_6px_#000] transition-colors duration-150 hover:text-white", dieBox)
-  const die = <D20Icon className="size-full" line={compact ? 1.2 : 0.9} />
+  const dieButton = cn("block flex-none text-accent drop-shadow-[0_1px_6px_#000]", dieBox)
+  const die = <D20Icon className="size-full" />
   return (
     <div ref={root} data-stage-motion className="fixed inset-0 z-screen overflow-clip bg-background font-sans text-foreground">
       {backdrop}
@@ -288,11 +304,11 @@ export function StageHud({
             {home ? (
               <Tip label={home.label ?? "Home"}>
                 {"href" in home ? (
-                  <a href={home.href} aria-label={home.label ?? "Home"} className={dieButton}>
+                  <a href={home.href} {...tilts} aria-label={home.label ?? "Home"} className={dieButton}>
                     {die}
                   </a>
                 ) : (
-                  <Button variant="plain" type="button" aria-label={home.label ?? "Home"} onClick={home.onClick} className={dieButton}>
+                  <Button variant="plain" type="button" {...tilts} aria-label={home.label ?? "Home"} onClick={home.onClick} className={dieButton}>
                     {die}
                   </Button>
                 )}

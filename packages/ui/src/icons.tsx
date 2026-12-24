@@ -1,5 +1,7 @@
 // Icons drawn for the game rather than taken from a set. /ui shows them with the rest, under Shared.
 
+import { D20_EDGES } from "./d20-edges"
+
 /** A locked adventure's padlock, set inline before its words. */
 export function LockIcon({ className = "-mt-0.5 mr-1.5 inline h-3 w-3" }: { className?: string }) {
   return (
@@ -9,24 +11,12 @@ export function LockIcon({ className = "-mt-0.5 mr-1.5 inline h-3 w-3" }: { clas
   )
 }
 
-/** A twenty-sided die emblem with "20" in display type, beside the title of the Stage HUD, where it goes Home. A large one wants a finer `line`. */
-export function D20Icon({ className = "h-[22px] w-[22px]", line = 1.7 }: { className?: string; line?: number }) {
+/** A twenty-sided die in lines one pixel wide at any size, its inner edges fainter. Beside the title of the Stage HUD it goes Home. */
+export function D20Icon({ className = "h-[22px] w-[22px]" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
-      <polygon points="12,2.2 20.4,7 20.4,17 12,21.8 3.6,17 3.6,7" strokeWidth={line} />
-      <path d="M12 2.2v2.4M3.6 7l2.1 1.2M20.4 7l-2.1 1.2M3.6 17l2.1-1.2M20.4 17l-2.1-1.2M12 21.8v-2.4" strokeWidth={line * 0.62} opacity="0.42" />
-      <text
-        x="12"
-        y="15.2"
-        textAnchor="middle"
-        fill="currentColor"
-        stroke="none"
-        fontSize="9.2"
-        fontWeight="700"
-        style={{ fontFamily: "var(--font-display), Georgia, serif", letterSpacing: "-0.03em" }}
-      >
-        20
-      </text>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <path data-d20="facets" d={D20_EDGES.flat.facets} vectorEffect="non-scaling-stroke" opacity="0.5" />
+      <path data-d20="rim" d={D20_EDGES.flat.rim} vectorEffect="non-scaling-stroke" />
     </svg>
   )
 }

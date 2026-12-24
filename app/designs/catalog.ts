@@ -41,6 +41,7 @@ export const EXPLORATIONS: Exploration[] = [
     date: "2026-12-24",
     count: 8,
     unit: "Dice",
+    shipped: "B, Faint Facets, which tilts when pointed at.",
     problem: "The gold die beside the title that takes you home wore a large 20. Eight with hairline sides and a d20’s true edges, four with no number and four with a very small 20.",
     overview: "index.html",
     options: ["Full Die", "Faint Facets", "Tilted", "Lit Face", "Full Die, Small 20", "Faint Facets, Small 20", "Tilted, Small 20", "Gold Face, Small 20"],
