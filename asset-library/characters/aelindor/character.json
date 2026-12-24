@@ -1,0 +1,15 @@
+{
+  "id": "aelindor",
+  "name": "Aelindor",
+  "role": "Elf harper",
+  "cast": [
+    "aelindor"
+  ],
+  "party": false,
+  "height": 1.85,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/aelindor/front.webp",
+    "back": "/asset-library/characters/aelindor/back.webp"
+  }
+}

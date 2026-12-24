@@ -290,7 +290,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 31. A Distraction
 
 - Set `blackthorn-ballroom`: look made in an earlier encounter.
-- [ ] Figure: Aelindor `aelindor`
+- [x] Figure: Aelindor `aelindor` ([made for nothing](../asset-library/characters/aelindor/build/README.md))
 - Figures from earlier: Lady Astrid Blackthorn, A lady in a crimson cloak, A gentleman in a raven mask, A lady in ivory, A gentleman in a sun mask, A gentleman in a sun mask, A lady in ivory, A gentleman in a raven mask, A lady in a crimson cloak, A lady in ivory, A gentleman in a raven mask
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/a-distraction&look=play`
 
