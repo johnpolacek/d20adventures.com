@@ -246,7 +246,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [ ] Played look for `kordavos-ambush-lanes`
 - [ ] Figure: A hooded archer `cowl-archer`
-- [ ] Figure: A hooded archer `liora`
+- [x] Figure: A hooded archer `liora` ([made for nothing](../asset-library/characters/liora/build/README.md))
 - [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-ambush&look=play`
 
 ### 27. Entry to the Ball

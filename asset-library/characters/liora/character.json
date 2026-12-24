@@ -1,0 +1,15 @@
+{
+  "id": "liora",
+  "name": "Hooded archer",
+  "role": "Archer",
+  "cast": [
+    "liora"
+  ],
+  "party": false,
+  "height": 1.72,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/liora/front.webp",
+    "back": "/asset-library/characters/liora/back.webp"
+  }
+}
