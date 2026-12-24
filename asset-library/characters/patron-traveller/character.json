@@ -1,0 +1,15 @@
+{
+  "id": "patron-traveller",
+  "name": "Road-Worn Traveller",
+  "role": "Patron of the Dragonbone Inn",
+  "cast": [
+    "patron-traveller"
+  ],
+  "party": false,
+  "height": 1.69,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/patron-traveller/front.webp",
+    "back": "/asset-library/characters/patron-traveller/back.webp"
+  }
+}
