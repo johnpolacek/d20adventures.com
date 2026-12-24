@@ -6,7 +6,7 @@ import { type ReactNode, useRef } from "react"
 // How an adventure's page arrives: the cover fades in against the black page, then the title, then everything under
 // it, whose buttons grow very slightly into place. Nothing else moves, and nothing plays when the page is left.
 //
-// The cover and the title are the header's own, found as the first picture and the first heading. What is under them
+// The cover, the title and the plaque under it are the header's own, found as the first picture, h2 and h3. What is under them
 // is marked `data-enter="rest"`, and its buttons `data-enter="action"`. Until this takes over, the title and the rest
 // are hidden by CSS (globals.css), which shows them again by itself after two seconds, so a page whose script never
 // arrives is still read.
@@ -23,9 +23,10 @@ export function AdventureMotion({ children }: { children: ReactNode }) {
       if (!el) return
       const art = el.querySelector<HTMLImageElement>("img")
       const title = el.querySelector<HTMLElement>("h2")
+      const plaque = el.querySelector<HTMLElement>("h3")
       const rest = el.querySelector<HTMLElement>('[data-enter="rest"]')
       const actions = el.querySelectorAll<HTMLElement>('[data-enter="action"]')
-      const all = [art, title, rest, ...actions]
+      const all = [art, title, plaque, rest, ...actions]
       const settle = () => {
         gsap.set(all, { clearProps: "transform,opacity,visibility" })
         el.dataset.introState = "settled"
@@ -35,7 +36,7 @@ export function AdventureMotion({ children }: { children: ReactNode }) {
       if (prefersReducedMotion() || (el.dataset.introState === "pending" && shown)) return settle()
 
       // Start values first, then the CSS lets go, so nothing is seen at rest before it fades in.
-      gsap.set([art, title, rest], { autoAlpha: 0 })
+      gsap.set([art, title, plaque, rest], { autoAlpha: 0 })
       gsap.set(actions, { scale: 0.94 })
       el.dataset.introState = "running"
 
@@ -46,7 +47,7 @@ export function AdventureMotion({ children }: { children: ReactNode }) {
         tl = gsap
           .timeline({ defaults: { ease: "power1.out", overwrite: "auto" }, onComplete: settle })
           .to(art, { autoAlpha: 1, duration: 0.9 }, 0)
-          .to(title, { autoAlpha: 1, duration: 0.6 }, 0.6)
+          .to([title, plaque], { autoAlpha: 1, duration: 0.6 }, 0.6)
           .to(rest, { autoAlpha: 1, duration: 0.6 }, 1.05)
           .to(actions, { scale: 1, duration: 0.7, ease: "power2.out" }, 1.05)
       }
@@ -68,7 +69,7 @@ export function AdventureMotion({ children }: { children: ReactNode }) {
   return (
     <div ref={root} data-intro-state="pending" className="relative z-10">
       <noscript>
-        <style>{`[data-intro-state] [data-enter],[data-intro-state] h2{visibility:visible!important;animation:none!important}`}</style>
+        <style>{`[data-intro-state] [data-enter],[data-intro-state] h2,[data-intro-state] h3{visibility:visible!important;animation:none!important}`}</style>
       </noscript>
       {children}
     </div>

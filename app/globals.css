@@ -247,12 +247,12 @@ textarea:-webkit-autofill {
     visibility: visible;
   }
 }
-[data-intro-state="pending"] :is([data-enter], h2) {
+[data-intro-state="pending"] :is([data-enter], h2, h3) {
   visibility: hidden;
   animation: intro-failsafe 0s linear 2s forwards;
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-intro-state="pending"] :is([data-enter], h2) {
+  [data-intro-state="pending"] :is([data-enter], h2, h3) {
     visibility: visible;
     animation: none;
   }

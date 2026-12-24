@@ -8,7 +8,7 @@ import { useId, useRef, useState } from "react"
 import { CopyBlock } from "@/components/copy-block"
 import { cn } from "@/lib/utils"
 
-// The body of an adventure's page, in two views that share one place: what the adventure is, and how to host it. The
+// What to press on an adventure's page, over two views that share one place: how it is played, and how to host it. The
 // Host button swaps them. The view leaving slides off to one side as the other comes in from the opposite side, and
 // the place takes the height of what it now holds, so the footer follows. A second press mid-swap turns it around
 // from where it stands.
@@ -24,8 +24,6 @@ export function AdventureDetails({
   settingId,
   planId,
   title,
-  teaser,
-  overview,
   video,
   prompt,
   demo,
@@ -34,8 +32,6 @@ export function AdventureDetails({
   settingId: string
   planId: string
   title: string
-  teaser?: string
-  overview?: string
   /** The YouTube id of a gameplay video. */
   video?: string
   /** What a new host pastes into an AI coding agent. */
@@ -113,39 +109,28 @@ export function AdventureDetails({
           </Link>
         )}
         <span ref={hostButton} data-enter="action">
-          <Button variant="epic" className="bg-violet-700 text-white" aria-expanded={view === "host"} aria-controls={hostId} onClick={swap}>
-            {!hosted && spent ? "Host Your Own Game" : "Host"}
+          <Button variant="epic" className={cn(!hosted && "bg-violet-700 text-white")} aria-expanded={view === "host"} aria-controls={hostId} onClick={swap}>
+            {hosted ? "Host a Game" : spent ? "Host Your Own Game" : "Host"}
           </Button>
         </span>
       </div>
 
       <div ref={frame} className="relative">
         <div ref={about} inert={view !== "about"} className={cn(view === "about" ? "relative" : AWAY)}>
-          {!hosted && !spent && <p className="-mt-2 mb-8 text-center text-sm text-zinc-400">Play solo here in your browser, free. Host runs it on your computer, by yourself or with friends who join from the web.</p>}
+          {!hosted && !spent && <p className="-mt-2 text-center text-sm leading-relaxed text-zinc-400">Play solo in your browser, or host it for friends.</p>}
           {hosted && (
-            <p className="-mt-2 mb-8 text-center text-sm text-zinc-400">
-              One player hosts this adventure in the desktop app, and friends join in a browser.
+            <p className="-mt-2 text-center text-sm leading-relaxed text-zinc-400">
+              One player hosts in the desktop app. Friends join in a browser.
               {demo && (
-                <>
-                  {" "}
-                  To play in a browser now, try{" "}
+                <span className="block">
+                  No download?{" "}
                   <Link href={`/settings/${settingId}/${demo.id}`} className="text-accent-300 underline underline-offset-2 transition-colors duration-150 hover:text-accent-200">
-                    {demo.title}
+                    Play {demo.title}
                   </Link>
-                  .
-                </>
+                </span>
               )}
             </p>
           )}
-          <p className="text-base text-zinc-200 sm:text-lg">
-            {teaser || overview}
-          </p>
-          {teaser && overview && overview !== teaser && (
-            <p className="mt-4 whitespace-pre-line text-base text-zinc-200 sm:text-lg">
-              {overview}
-            </p>
-          )}
-
           {video && (
             <section>
               <Heading variant="h3" className="mt-14 mb-4">
