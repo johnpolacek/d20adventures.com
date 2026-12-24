@@ -10,6 +10,18 @@
   margin: 0 auto;
   padding: 52px 0 96px;
 }
+/* The versions, in tabs over the page. The tabs stand where the page's own top margin was. */
+.pl-tabs {
+  min-width: 0;
+}
+.pl-tabs > .up-tabs {
+  width: 100%;
+  max-width: 1040px;
+  margin: 28px auto 0;
+}
+.pl-tabs .pl-main {
+  padding-top: 40px;
+}
 .pl-col {
   width: 100%;
   max-width: var(--up-col);

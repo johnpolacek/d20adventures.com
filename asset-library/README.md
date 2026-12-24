@@ -254,7 +254,7 @@ A step whose file is already there is left alone. The model is the one step that
 
 ## At a glance
 
-This is the first route, Tripo's, and what `pnpm assets <id> --pay` still runs. A figure made today follows the next section instead: Hi3D and Hyper3D through `pnpm assets:pilot`, $2.30. `/assets` on the site tells the public the same.
+This is the first route, Tripo's, and what `pnpm assets <id> --pay` still runs. A figure made today follows the next section instead: Hi3D and Hyper3D through `pnpm assets:pilot`, $2.30. `/assets` on the site tells the public the same under Version 1. Most people now cost nothing, by [the guide for extras](pipeline/extras/README.md), which is Version 2 there.
 
 | Step | Tool | Time | Cost | Makes |
 |---|---|---|---|---|

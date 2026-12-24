@@ -32,7 +32,7 @@ Each finishes in under 30 seconds. There is no root lint script. Run the checks 
 - Shared components in `packages/ui`: `packages/ui/AGENTS.md`.
 - A person for a crowd or a small part, who is not featured: `asset-library/pipeline/extras/README.md` takes them from a description to the game for nothing. Heroes and named characters do not use it.
 - New Hi3D figures with human hands follow the [hand finishing and review process](asset-library/pipeline/hero-hands.md) before casting.
-- A change to how figures or sets are made (a new maker, step, check, budget or cost): `/assets` (`app/assets/page.tsx`) tells the public how, so change it too.
+- A change to how figures or sets are made (a new maker, step, check, budget or cost): `/assets` tells the public how, so change it too: `app/assets/version-two.tsx` for how we work now, `version-one.tsx` for the paid way heroes are made.
 - Evaluating a new external tool, library, model, MCP server, skill, or GitHub repo: follow `.agents/skills/evaluate-tool/SKILL.md` (`pnpm evals:lookup <query>` against `docs/evaluations.json` first, evaluate against D20's gates, record verdict + source/credit metadata, and run `pnpm evals:check --fix-counts`). Newly adopted/adapted sources are automatically surfaced to `daily-code-update` via `pnpm evals:uncredited`.
 
 ## Where to Look

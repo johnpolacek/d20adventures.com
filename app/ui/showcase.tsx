@@ -150,6 +150,7 @@ import { LedgerLeaderboard } from "@d20/ui/ledger/leaderboard"
 import { BookMark, CoinMark, DieMark, GitHubMark, HourglassMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import { MoonInk, SunInk } from "@d20/ui/ledger/ink"
 import { D20Icon, LockIcon } from "@d20/ui/icons"
+import { LedgerTabs } from "@d20/ui/ledger/tabs"
 import { LedgerTradeChart } from "@d20/ui/ledger/trade-chart"
 import { cn } from "@/lib/utils"
 import { JournalDemo } from "./journal-demo"
@@ -741,10 +742,36 @@ function SwitchDemo() {
 }
 
 
+function DeskCards({ names, note }: { names: string[]; note: string }) {
+  const [chip, setChip] = useState("All")
+  return (
+    <>
+      <div className="up-chips mb-5">
+        {["All", "Welcome to Kordavos", "Covert Cargo"].map((name) => (
+          <Button key={name} variant="plain" className="up-chip" aria-pressed={chip === name} onClick={() => setChip(name)}>
+            {name}
+          </Button>
+        ))}
+      </div>
+      <div className="up-cards">
+        {names.map((name) => (
+          <a key={name} href="#desk" className="up-card">
+            <div className="up-card-art">
+              <img src="/images/app/backgrounds/black-paper.png" alt="" />
+            </div>
+            <div className="up-card-body">
+              <h3>{name}</h3>
+              <p>{note}</p>
+            </div>
+          </a>
+        ))}
+      </div>
+    </>
+  )
+}
+
 // Ledger at work: the desk that Admin and the Asset Library sit on, in the look the header's switch sets.
 function DeskSample() {
-  const [tab, setTab] = useState("Places")
-  const [chip, setChip] = useState("All")
   return (
     <div className="up-desk !px-0">
       <aside className="up-side">
@@ -877,34 +904,14 @@ function DeskSample() {
           </section>
         </div>
         <div className="mt-10">
-          <div className="up-tabs" role="tablist">
-            {["Places", "Characters", "Sounds"].map((name, i) => (
-              <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>
-                {name}
-                <span className="up-count">{[34, 149, 39][i]}</span>
-              </button>
-            ))}
-          </div>
-          <div className="up-chips mb-5">
-            {["All", "Welcome to Kordavos", "Covert Cargo"].map((name) => (
-              <button key={name} type="button" className="up-chip" aria-pressed={chip === name} onClick={() => setChip(name)}>
-                {name}
-              </button>
-            ))}
-          </div>
-          <div className="up-cards">
-            {["The Gates of Kordavos", "The Harvest Festival", "The Dragonbone Inn"].map((name) => (
-              <a key={name} href="#desk" className="up-card">
-                <div className="up-card-art">
-                  <img src="/images/app/backgrounds/black-paper.png" alt="" />
-                </div>
-                <div className="up-card-body">
-                  <h3>{name}</h3>
-                  <p>2 Scenes · Painted</p>
-                </div>
-              </a>
-            ))}
-          </div>
+          <LedgerTabs
+            label="Library"
+            tabs={[
+              { value: "places", label: "Places", note: 34, panel: <DeskCards names={["The Gates of Kordavos", "The Harvest Festival", "The Dragonbone Inn"]} note="2 Scenes · Painted" /> },
+              { value: "characters", label: "Characters", note: 149, panel: <DeskCards names={["Thalbern", "Larya Halloway", "Barok Redbeard"]} note="Human · 3D" /> },
+              { value: "sounds", label: "Sounds", note: 39, panel: <p className="up-empty">Nothing is playing</p> },
+            ]}
+          />
         </div>
       </div>
     </div>

@@ -1457,6 +1457,7 @@ a.up-stat:hover {
 /* Tabs: words in a row over a rule, the current one underlined in the accent. */
 .up-tabs {
   display: flex;
+  font-family: var(--up-ui);
   gap: 24px;
   overflow-x: auto;
   margin-bottom: 24px;
