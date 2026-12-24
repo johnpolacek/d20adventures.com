@@ -37,6 +37,24 @@
 .home-heading::selection {
   -webkit-text-fill-color: var(--color-accent-100);
 }
+/* The featured adventure's painting has no frame: it fades into the ground above and below on a phone, and into the
+   intro adventures beside it from 860px up. */
+.home-gate {
+  mask-image: linear-gradient(to bottom, transparent, black 14%, black 90%, transparent);
+}
+.home-gate-shade {
+  background: linear-gradient(to top, var(--ground) 6%, rgb(1 1 4 / 0.82) 54%, transparent 84%);
+}
+@media (min-width: 860px) {
+  .home-gate {
+    mask-image: linear-gradient(to right, transparent, black 34%), linear-gradient(to top, transparent, black 16%);
+    mask-composite: intersect;
+  }
+  .home-gate-shade {
+    background: linear-gradient(to top, rgb(1 1 4 / 0.94), rgb(1 1 4 / 0.62) 30%, transparent 60%);
+  }
+}
+
 /* A player with a game under way is welcomed back to it, and is not told what the game is. */
 .home:has([data-welcome]) .home-hero {
   min-height: 100svh;

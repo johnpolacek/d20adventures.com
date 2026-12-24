@@ -43,6 +43,7 @@ export const EXPLORATIONS: Exploration[] = [
     unit: "Layouts",
     problem:
       "The home page showed the featured adventure first and its two introductions under it, backward from the order they are played. Three layouts with the introductions on the left and Welcome to Kordavos large on the right.",
+    shipped: "The Open Gate, the same day.",
     overview: "index.html",
     pages: [
       { file: "a-gatehouse.html", name: "The Gatehouse", note: "Two framed cards stacked to the height of one big card.", thumb: "thumbs/a.jpg" },
