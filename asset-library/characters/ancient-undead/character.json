@@ -1,0 +1,17 @@
+{
+  "id": "ancient-undead",
+  "name": "Ancient dead warrior",
+  "role": "Undead",
+  "cast": [
+    "ancient-undead",
+    "ancient-undead-2",
+    "ancient-undead-3"
+  ],
+  "party": false,
+  "height": 1.85,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/ancient-undead/front.webp",
+    "back": "/asset-library/characters/ancient-undead/back.webp"
+  }
+}

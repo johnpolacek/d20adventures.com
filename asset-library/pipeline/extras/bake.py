@@ -607,6 +607,37 @@ def stray(P, N, pt, c):
     return out
 
 
+def lined(P):
+    """The lining of a hood as the front close-up paints it round the head, with the head and the hem left out and filled in from beside them."""
+    c, q = K["front-head"], np.load(W + "head.npz")
+    k = 0.5  # half size is enough
+    h, w = int(c.h * k), int(c.w * k)
+    img = cv2.resize(c.img, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32)
+    u, v, _ = c.uv(q["v"])
+    m = np.zeros((h, w), np.uint8)
+    for t in np.stack([u, v], 1)[q["f"]] * k:
+        cv2.fillConvexPoly(m, np.round(t).astype(np.int32), 1)
+    lab = cv2.cvtColor(img / 255, cv2.COLOR_BGR2LAB)
+    skin = np.median(lab[(m > 0) & (lab[..., 0] > 40)], 0)
+    m |= ((np.hypot(lab[..., 1] - skin[1], lab[..., 2] - skin[2]) < 9) & (lab[..., 0] > 25)).astype(np.uint8)
+    o = np.array(HD["hood"].get("open", HD["hood"]["half"]), float)
+    a, b = (o[:, 1], o[:, 2]) if o.shape[1] == 3 else (CX - o[:, 1], CX + o[:, 1])
+    y = Yr(o[:, 0])
+    ring = np.concatenate([np.stack([(a - CX) * MM + 5, y, 0 * y], 1), np.stack([(b - CX) * MM - 5, y, 0 * y], 1)[::-1]])
+    e = np.zeros((h, w), np.uint8)
+    cv2.fillPoly(e, [np.round(np.stack(c.uv(ring)[:2], 1) * k).astype(np.int32)], 1)
+    ok = ((e > 0) & (cv2.dilate(m, np.ones((5, 5), np.uint8)) == 0)).astype(np.float32)
+    out, sum_ = np.zeros_like(img), np.zeros((h, w), np.float32)
+    for wide in (2, 6, 18, 60):  # from as near as there is any
+        g = cv2.GaussianBlur(ok, (0, 0), wide)
+        by = np.clip(g * 3, 0, 1) * (1 - sum_)
+        out += cv2.GaussianBlur(img * ok[..., None], (0, 0), wide) / (g[..., None] + 1e-4) * by[..., None]
+        sum_ += by
+    out /= sum_[..., None] + 1e-4
+    u, v, _ = c.uv(P)
+    return pick(out, u * k, v * k)
+
+
 def spread(P, c, Q):
     """The paint at some places carried to others so evenly that no edge shows where the nearest of them changes."""
 
@@ -714,16 +745,24 @@ for lod, T in enumerate(SIZE):
         s = np.flatnonzero(fp[t] == 1)
         _, out, behind = hooded(P[s], LOFTS["head"])
         skin_ = cKDTree(CLOSE).query(P[s], distance_upper_bound=4.0, workers=4)[0] < 4
-        skin_ |= (out < -HD["hood"].get("wall", 7) - 6) & (P[s, 1] < Yr(HD["chin"] - 8))  # and the neck, which narrows into the collar
+        soft = HD["hood"].get("lined")  # a lining that is seen: how dark it is far in, 1 for not at all
+        neck_ = (out < -HD["hood"].get("wall", 7) - 6) & (P[s, 1] < Yr(HD["chin"] - 8))  # and the neck, which narrows into the collar
+        if soft:  # but the back of the hollow stands off from it, or looks at it
+            r = np.hypot(P[s, 0], P[s, 2] + 10) + 1e-6
+            neck_ &= (cKDTree(CLOSE).query(P[s], distance_upper_bound=16.0, workers=4)[0] < 14) & ((N[s, 0] * P[s, 0] + N[s, 2] * (P[s, 2] + 10)) / r > -0.2)
+        skin_ |= neck_
         skin_ &= ~lining(P[s], N[s], out, behind)
         cloth_ = out > -2.5
         tone_ = np.median(c[s[cloth_ & ok[s]]], 0) if (cloth_ & ok[s]).any() else np.array([40.0, 40, 40])
         top_ = Yr(float(np.interp(HD["hood"]["rim"][0][0], C["views"]["left"]["rows"], F))) if "rows" in C["views"]["left"] else Yr(HD["hood"]["rim"][0][0])
         k = (st(-out, 2.5, 5) * ~skin_ * (1 - st(P[s, 1], top_ + 8, top_ + 22)) * st(clear[s], 4, 15))[:, None]  # the crown was pressed in a little, and is no lining
-        c[s] = (c[s] * (1 - k) + tone_ * (0.16 + 0.44 * np.exp(-np.maximum(behind, 0) / 11))[:, None] * k).astype(np.float32)
-        dim = 1 - 0.78 * st(behind, -20, 14) * skin_ * st(-out, 2, 6)
+        dark = tone_ * (0.16 + 0.44 * np.exp(-np.maximum(behind, 0) / 11))[:, None]
+        if soft:
+            dark = lined(P[s]) * (soft + (1 - soft) * np.exp(-np.maximum(behind, 0) / 40))[:, None]
+        c[s] = (c[s] * (1 - k) + dark * k).astype(np.float32)
+        dim = 1 - 0.78 * st(behind, *((-32, 6) if soft else (-20, 14))) * skin_ * st(-out, 2, 6)
         c[s] *= dim[:, None].astype(np.float32)
-        shade[s] = dim * (1 - k[:, 0] * (1 - 0.5 * np.exp(-np.maximum(behind, 0) / 9)))
+        shade[s] = dim * (1 - k[:, 0] * (1 - (0.62 + 0.3 * np.exp(-np.maximum(behind, 0) / 25) if soft else 0.5 * np.exp(-np.maximum(behind, 0) / 9))))
     if NEW and "melt" not in C["leg"]:  # under the skirt it is dark, and no picture says what is there. leg.melt is for trousers, which have no underside
         k = st(-N[:, 1], 0.55, 0.8) * (fp[t] == 0) * st(P[:, 1], Yr(C["body"]["hem"] - 60), Yr(C["body"]["hem"] - 30))
         k = k[:, None].astype(np.float32)

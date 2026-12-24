@@ -150,7 +150,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `cloth`, `cloth.seen` | The main cloth's colour, so painted light can be taken off it, and that colour in each picture, so they can be matched |
 | `about` | Name, role, date and walking speed for the shelf |
 
-Without `head.real`, `head.seen` matters most. Mark eight or nine features that show in both close-ups: eye corner, brow end, nose wing, mouth corner, hairline, sideburn. Without them the face looks right from the front and wrong from the side. That was the Townswoman's fault. Do not mark the jaw's outline: it is a different place on the face in each picture.
+Without `head.real`, `head.seen` matters most, on a skull or a full mask too. Mark eight or nine features that show in both close-ups: eye corner, brow end, nose wing, mouth corner, hairline, sideburn. Without them the face looks right from the front and wrong from the side. That was the Townswoman's fault. Do not mark the jaw's outline: it is a different place on the face in each picture.
 
 ### Hoods
 
@@ -158,14 +158,17 @@ The hood is one shell with the real head inside it. Paint `head-left` and `head-
 
 | Field | What it is |
 |---|---|
-| `rim` | The edge of the opening in the side picture, from the brow down to the throat: `[[row, column], ...]` |
-| `half` | How far that edge is from the middle in the front picture, beside the face: `[[row, columns], ...]` |
+| `rim` | The edge of the opening in the side picture, from the brow down to the throat: `[[row, column], ...]`. Let it run straight down at the end. If it turns ahead to the throat, there is a ledge under the chin |
+| `half` | How far that edge is from the middle in the front picture, beside the face: `[[row, columns], ...]`. It is the opening’s half width and about 8 columns of hem, from the opening’s first row, where it is 14 to 18 columns more. It is not the outline of the hood |
 | `foot` | Where a cap ends above the neck, from the rim's last place back to the nape |
 | `wall`, `deep` | How thick the cloth is, and how far back the hollow goes, in mm |
 | `open` | The opening as the front picture shows it: `[[row, half width], ...]`, or `[[row, first column, last column], ...]`. It cuts the edge over the brow and under the chin, and says what the hood covers |
 | `seen` | The rim as the side picture paints it, if that is not the edge the shape should have |
 | `soft` | How many columns inside the edge the paint is taken from, or `[[row, columns], ...]`. Few by the brows |
 | `clear` | How far behind the rim a picture must see to be trusted, in mm |
+| `lined` | The inside is painted from the front close-up, with the face and the hem left out, so a green lining is green. The number is how light it stays far in, 1 for not darker at all. 0.55 to 0.8. Without it the inside is a dark shade of the hood’s own cloth |
+
+The inside of a hood is kept dark by the red channel of the roughness map, or the game’s light makes it grey. Skin beside the hood that no picture shows is filled smoothly from the skin around it. The shadow under a chin is wiped off a bare neck. Under a hood it stays, and `head.shade` keeps it for anyone else.
 
 Streaky hood cloth, a flat brow edge and a dark gap at the collar are what judges mark down first.
 
@@ -244,6 +247,8 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | A shoulder plate's rim is painted on the chest | The arm is round and narrow where the plate should cover the chest | `arm.root` along the rim, `arm.square`, and a narrower `body.half` under it |
 | A second ear in the hair behind the ear | The back close-up paints its ear on the side of the hair | `head.hide` |
 | A mace head is striped from its side | It was cut out like a biscuit | `round` in its `gear` |
+| A thin ledge from the eye to the top of the ear on a shaved head, or a small cap on its crown | The stubble may stand as far out as the painted ears | `head.most` 2 |
+| A coil of rope is a flat plate | It was cut out like a biscuit | `coil` in its `gear`, which winds one painted strand into loops |
 | Pits, a ledge or bare skin in long hair | Pale locks were taken for skin | `head.long` |
 | The breast is black or cracked under a fur mantle | The back of the mantle hid it from the front picture | `lumps[].behind` |
 | Mail or a dark hole on top of a shoulder under fur | The mantle’s lid stopped short of the arm | `body.lid.arms` |
@@ -254,7 +259,7 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | The colour of a waistcoat on top of a shirt sleeve | The sleeve took its paint from the picture's edge, where the waistcoat is | `arm.fold` with `from` past the waistcoat, and `body.shoulder` |
 | Ground on top of a shoulder or a collar | The shape is a little taller there than the painting | More `body.ridge.under`, and `from` clear of the collar |
 | Pale spots on an earring | Its rim is seen edge on | A smaller second `turn`, and less `deep` |
-| A ring round an open neck | The neck and the body end in the air beside each other | `head.tuck` with `head.under`, and `body.ahead` along the painted neck |
+| A ring round an open neck | The neck and the body end in the air beside each other | `head.tuck` with `head.under`, and `body.ahead` along the painted neck. Start `body.top` about 48 rows above `head.neck`, because its first 22 mm are drawn in |
 | A dent or a swirl in smooth hair behind | Its shine was taken for skin | `head.cover` |
 | A cape like a board | Its folds are an even wave | `drape` in its `hangs` |
 | Shoes painted on the front of a long hem | `views.*.sag` was measured on a coat's edge and used on the gown under it | 0 in `sag` for that row |

@@ -373,9 +373,9 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 44. Big Empty
 
 - [x] Played look for `catacombs-hall`
-- [ ] Figure: An ancient dead warrior `ancient-undead`
-- [ ] Figure: An ancient dead warrior `ancient-undead-2`
-- [ ] Figure: An ancient dead warrior `ancient-undead-3`
+- [x] Figure: An ancient dead warrior `ancient-undead` ([made for nothing](../asset-library/characters/ancient-undead/build/README.md))
+- [x] Figure: An ancient dead warrior `ancient-undead-2` ([made for nothing](../asset-library/characters/ancient-undead/build/README.md))
+- [x] Figure: An ancient dead warrior `ancient-undead-3` ([made for nothing](../asset-library/characters/ancient-undead/build/README.md))
 - Figures from earlier: Lady Astrid Blackthorn, Eamon
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/big-empty&look=play`
 

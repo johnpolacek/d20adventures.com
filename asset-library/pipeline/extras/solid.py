@@ -430,6 +430,8 @@ if REAL:  # the loft is left to be hair: over the skull where there is hair, and
     top_ = st(q.A[1] + Yg * q.step, HV[:, 1].max() - 22, HV[:, 1].max() - 8)[:, None]
     if "dome" in HD:  # a bald crown, or one under a cap: from this many millimetres under its top the skin itself is drawn, up to its very top
         top_ = top_ * 0
+        thin = st(q.A[1] + Yg * q.step, HV[:, 1].max() - 40, HV[:, 1].max() - 14)[:, None]  # and what lies on it thins out under the skin on the way, or it ends in a step
+        new = new * (1 - thin) + (bone - 6.0) * thin
     q.r = np.where(top_ < 1, new * (1 - top_) + np.maximum(q.r, bone * (1 - top_)) * top_, q.r)
     if HOOD:  # the loft is the hood itself, and the head stands in it
         q.r = np.maximum(keep, (bone + 6.0) * (1 - top_))

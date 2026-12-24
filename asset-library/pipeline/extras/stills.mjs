@@ -12,7 +12,7 @@ ws.onmessage = (e) => { const m = JSON.parse(e.data); wait.get(m.id)?.(m); wait.
 const send = (method, params = {}) => new Promise((ok, no) => { const i = ++n; const t = setTimeout(() => no(new Error("timeout " + method)), 40000); wait.set(i, (m) => { clearTimeout(t); m.error ? no(new Error(JSON.stringify(m.error))) : ok(m.result) }); ws.send(JSON.stringify({ id: i, method, params })) })
 const ev = async (x) => { const r = await send("Runtime.evaluate", { expression: x, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 400)); return r.result.value }
 try {
-  await send("Page.enable"); await send("Page.bringToFront")
+  await send("Page.enable"); await send("Page.bringToFront"); await send("Network.enable"); await send("Network.setCacheDisabled", { cacheDisabled: true }) // a figure built again keeps its address
   await send("Emulation.setDeviceMetricsOverride", { width: 1100, height: 900, deviceScaleFactor: 1.5, mobile: false })
   await send("Emulation.setFocusEmulationEnabled", { enabled: true })
   await send("Page.navigate", { url: `${base}/settings/realm-of-myr/assets?id=${id}&v=${id}&lod=${process.env.LOD || 0}&clip=Idle` })
