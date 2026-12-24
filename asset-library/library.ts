@@ -176,10 +176,8 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = [], o
     for (const c of staging.cast ?? []) {
       const figure = figures.get(c.id) ?? null
       const known = people.get(c.id) ?? (figure ? shown.get(figure) : undefined)
-      if (known) {
-        known.scenes++
-        playedIn.get(known)?.push(key)
-      } else if (c.art?.front) {
+      if (known) playedIn.get(known)?.push(key)
+      else if (c.art?.front) {
         const person: Character = { id: c.id, name: c.name, role: c.role, height: c.height, group: adventure, front: c.art.front, back: c.art.back ?? null, scenes: 1, figure, ...(figure ? { versions: versions.get(c.id) } : {}) }
         people.set(c.id, person)
         playedIn.set(person, [key])
@@ -187,6 +185,22 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = [], o
       }
     }
   }
+  // A figure.json may not name everyone the game stands as it. The adventure's figures.json does: someone of the same
+  // name is the same character, and someone of another name keeps their own card, and is lent the figure.
+  for (const [id, person] of people) {
+    if (person.figure) continue
+    const lent = (playedIn.get(person) ?? []).map((key) => casts[key.split("/")[0]]?.[id]).find(Boolean)
+    const figure = shelved.find((f) => f.id === lent)
+    if (!figure) continue
+    const owner = [...shown.values()].find((c) => c.versions?.includes(figure))
+    if (owner?.name === person.name) {
+      playedIn.get(owner)?.push(...(playedIn.get(person) ?? []))
+      owner.aliases = [...(owner.aliases ?? []), id]
+      playedIn.delete(person)
+      people.delete(id)
+    } else Object.assign(person, { figure, standIn: true })
+  }
+  for (const [person, keys] of playedIn) person.scenes = new Set(keys).size
   // A character no staging's cast has is listed on its own, under its brief's card.
   for (const all of new Set(versions.values())) {
     const figure = all[0]
@@ -312,12 +326,15 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = [], o
       if (at && at.order < (p.story[adventure]?.order ?? Number.POSITIVE_INFINITY)) p.story[adventure] = { order: at.order, chapter: at.chapter }
     }
   }
-  // Each character is filed under the first encounter of their adventure that has them.
+  // Each character is filed under every encounter that has them.
   for (const [person, keys] of playedIn) {
-    for (const key of keys.filter((k) => k.startsWith(`${person.group}/`))) {
+    const encounters: NonNullable<Character["encounters"]> = []
+    for (const key of new Set(keys)) {
       const at = await told(root, setting, key)
-      if (at && at.order < (person.encounter?.order ?? Number.POSITIVE_INFINITY)) person.encounter = { id: key.split("/")[1], title: at.title, order: at.order }
+      const [adventure, id] = key.split("/")
+      if (at) encounters.push({ adventure, id, title: at.title, order: at.order })
     }
+    person.encounters = encounters.sort((a, b) => a.order - b.order)
   }
   places.sort((a, b) => a.title.localeCompare(b.title))
 
@@ -412,6 +429,6 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = [], o
   }
 
   await attachSpeakers(root, setting, characters, adventures)
-  const groups = [...adventures, HEROES, UNUSED].filter((g) => characters.some((c) => c.group === g) || places.some((p) => p.groups.includes(g)))
+  const groups = [...adventures, HEROES, UNUSED].filter((g) => characters.some((c) => c.group === g || c.encounters?.some((e) => e.adventure === g)) || places.some((p) => p.groups.includes(g)))
   return { setting, settingName: "The Realm of Myr", characters, places, groups, pictures, kinds, sounds: await gatherSounds(pub), props }
 }

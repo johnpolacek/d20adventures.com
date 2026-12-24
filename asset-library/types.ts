@@ -53,8 +53,12 @@ export interface Character {
   height: number
   // The adventure they first appear in, or the player heroes.
   group: string
-  // The first encounter of that adventure they are in, by the story's order. None for the heroes, or anyone in no scene.
-  encounter?: { id: string; title: string; order: number }
+  // Every encounter they are in, by the story's order. None for the heroes, or anyone in no scene.
+  encounters?: { adventure: string; id: string; title: string; order: number }[]
+  // Other cast ids this same character goes by: Lyra is `lyra` in one adventure and a number in the next.
+  aliases?: string[]
+  // Their figure is another character's, lent to them: Captain Toma Kral stands as Garlan.
+  standIn?: true
   front: string
   back: string | null
   scenes: number

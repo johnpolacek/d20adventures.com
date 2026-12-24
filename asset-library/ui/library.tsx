@@ -1985,7 +1985,11 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
   }, [open, tab, cards, write])
 
   const words = q.trim().toLowerCase()
-  const shownCharacters = characters.filter((c) => (!only || c.figure) && (!words || `${c.name} ${c.role} ${c.id} ${c.encounter?.title ?? ""} ${versionsOf(c).map((f) => `${f.id} ${f.source.generator}`).join(" ")}`.toLowerCase().includes(words)))
+  // A search for a character finds them in every encounter, and a search for an encounter finds its cast there alone.
+  const called = (c: Character) => `${c.name} ${c.role} ${c.id} ${versionsOf(c).map((f) => `${f.id} ${f.source.generator}`).join(" ")}`.toLowerCase().includes(words)
+  const foundIn = (c: Character) => (c.encounters ?? []).filter((e) => !words || called(c) || e.title.toLowerCase().includes(words))
+  const inAdventure = (c: Character, g: string) => (c.encounters?.length ? foundIn(c).some((e) => e.adventure === g) : c.group === g)
+  const shownCharacters = characters.filter((c) => (!only || c.figure) && (!words || called(c) || foundIn(c).length > 0))
   const shownPlaces = places.filter((p) => (!only || p.variants.some((v) => hasIso(v.key, v.room))) && (!words || `${p.title} ${p.variants.map((v) => v.key).join(" ")}`.toLowerCase().includes(words)))
   const matchingSpells = tab === "effects" ? spellCoverage.filter((s) => s.keywords.includes(words)) : []
   const shownEffects = tab === "effects" ? effectCards.filter(c => matchesEffect(c, words)) : []
@@ -1994,7 +1998,7 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
   const shownSounds = sounds.filter((s) => !words || `${s.id} ${s.kind} ${s.use ?? ""} ${s.source?.name ?? ""}`.toLowerCase().includes(words))
   const inGroup = (g: string) =>
     tab === "characters"
-      ? shownCharacters.filter((c) => c.group === g).length
+      ? shownCharacters.filter((c) => inAdventure(c, g)).length
       : tab === "environments"
         ? shownPlaces.filter((p) => p.groups.includes(g)).length
         : tab === "effects" ? shownEffects.filter((c) => c.group === g).length
@@ -2024,18 +2028,20 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
     }
     return runs
   }
-  // An adventure's characters under the encounter each first appears in, in the order the story reaches them.
+  // An adventure's encounters in the order the story reaches them, each with its whole cast.
   const encounters = (g: string) => {
     const runs = new Map<string, { id: string; title: string; order: number; characters: Character[] }>()
-    for (const c of shownCharacters.filter((c) => c.group === g)) {
-      const { id, title, order } = c.encounter ?? { id: "", title: "", order: Number.MAX_SAFE_INTEGER }
-      const run = runs.get(id) ?? { id, title, order, characters: [] }
-      run.characters.push(c)
-      runs.set(id, run)
+    for (const c of shownCharacters.filter((c) => inAdventure(c, g))) {
+      const found = foundIn(c).filter((e) => e.adventure === g)
+      for (const { id, title, order } of found.length ? found : [{ id: "", title: "", order: Number.MAX_SAFE_INTEGER }]) {
+        const run = runs.get(id) ?? { id, title, order, characters: [] }
+        run.characters.push(c)
+        runs.set(id, run)
+      }
     }
     return [...runs.values()].sort((a, b) => a.order - b.order)
   }
-  const figured = characters.filter((c) => c.figure)
+  const figured = characters.filter((c) => c.figure && !c.standIn)
   const party = figured.filter((c) => c.figure?.party)
   const others = figured.filter((c) => !c.figure?.party)
   // Nothing narrowed: the first tab opens under the library's title, and the characters under the party.
@@ -2043,7 +2049,7 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
   const home = whole && tab === "characters"
   // Which character's figure stands for a cast id, for a scene.
   const provided = useMemo(
-    () => ({ files, write, figures: Object.fromEntries(characters.flatMap((c) => (c.figure ? (c.figure.cast ?? [c.id]).map((id) => [id, c.figure?.id as string]) : []))) }),
+    () => ({ files, write, figures: Object.fromEntries(characters.flatMap((c) => (c.figure ? [...(c.standIn ? [] : (c.figure.cast ?? [])), c.id, ...(c.aliases ?? [])].map((id) => [id, c.figure?.id as string]) : []))) }),
     [files, write, characters]
   )
 
@@ -2075,7 +2081,7 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
   const shown = !open
     ? null
     : "character" in open
-      ? { name: open.character.name, group: open.character.group }
+      ? { name: open.character.name, group: open.character.encounters?.some((e) => e.adventure === group) ? group : open.character.group }
       : "place" in open
         ? { name: open.place.title, group: open.place.groups.includes(group) ? group : open.place.groups[0] }
         : "effect" in open ? { name: open.effect.name, group: group === "spells" ? "spells" : open.effect.group }

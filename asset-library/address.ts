@@ -36,12 +36,12 @@ export function findAsset(library: Library, { id, v, env, prop, img, effect, spe
   const picture = img ? library.pictures?.find((p) => p.src === img) : undefined
   if (picture) return { picture }
   // A character by their own id, or by a figure made of them: `v` names a figure, and so does an `id` no character has.
-  const has = (c: Character, figure: string) => versionsOf(c).some((f) => f.id === figure)
+  const has = (c: Character, figure: string) => !c.standIn && versionsOf(c).some((f) => f.id === figure)
   const { characters } = library
   const character = v
     ? characters.find((c) => has(c, v))
     : id
-      ? (characters.find((c) => c.id === id) ?? characters.find((c) => has(c, id)) ?? characters.find((c) => c.figure?.cast?.includes(id)))
+      ? (characters.find((c) => c.id === id || c.aliases?.includes(id)) ?? characters.find((c) => has(c, id)) ?? characters.find((c) => c.figure?.cast?.includes(id)))
       : undefined
   if (character) return { character }
   const place = env ? library.places.find((p) => p.variants.some((e) => e.key === fullKey(library, env))) : undefined
@@ -88,7 +88,8 @@ export function readAddress(library: Library, path: string[], query: Fields): Fi
   // The path says what is open, so only how it is seen is taken from the query.
   const { tab: _tab, id: _id, env: _env, prop: _prop, img: _img, effect: _effect, spell: _spell, weapon: _weapon, ...seen } = query
   if (tab === "characters") {
-    const id = library.characters.find((c) => slugOf(library, c) === slug)?.id ?? slug
+    // A link to a record since joined to another went by its character's whole name.
+    const id = (library.characters.find((c) => slugOf(library, c) === slug) ?? library.characters.find((c) => c.aliases && slugged(c.name) === slug))?.id ?? slug
     const v = seen.v && findAsset(library, { v: seen.v }) ? seen.v : undefined
     return findAsset(library, { id }) ? { ...seen, id, v } : null
   }
