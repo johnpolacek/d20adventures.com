@@ -202,7 +202,7 @@
       "id": "patron-hooded",
       "name": "A hooded stranger",
       "role": "Patron",
-      "height": 1.32,
+      "height": 1.411,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/patron-hooded-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/patron-hooded-back.webp",
@@ -215,7 +215,8 @@
       "facing": [
         -5.4,
         -4
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "patron-hooded-b",

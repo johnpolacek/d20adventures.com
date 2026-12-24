@@ -381,6 +381,12 @@ class Loft:
         return np.maximum(d, np.maximum(-i, i - (s.ns - 1)) * s.step)
 
 
+def lining(P, N, out, behind):
+    """Which points lie on the inside of a hood's cloth, though a temple is as near: they face the middle of the head."""
+    r = np.hypot(P[:, 0], P[:, 2] + 10) + 1e-6
+    return (behind > 1) & (out > -11) & ((N[:, 0] * P[:, 0] + N[:, 2] * (P[:, 2] + 10)) / r < -0.2)
+
+
 def hooded(P, q):
     """A hood round a real head. How far outside its cloth each point lies, how far outside the whole of it, and how far behind its rim, below 0 out in its opening.
 

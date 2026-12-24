@@ -55,6 +55,7 @@ if __name__ == "__main__":
         if "hood" in C["head"]:  # which sheet of it each place is: 0 the head itself, 1 the cloth outside, 2 the lining
             _, out, behind = hooded(V, parts()["head"])
             more["sheet"] = np.where(skin | (far(q["v"][q["f"]].mean(1)) < 2.5), 0, np.where(out > -C["head"]["hood"].get("wall", 7) * 0.6, 1, 2)).astype(np.int8)
+            more["sheet"][lining(V, np.array(m.vertex_normals), out, behind)] = 2
             more["sheet"][(out > -3) & (behind > 1)] = 1  # cloth that lies on a temple is cloth
         more["behind"] = np.array([[0, ear[:, 1].max(), ear[:, 1].max() + 30], [ear[:, 2].min() + 2] * 2 + [-300]])
     p = a.argmax(1)

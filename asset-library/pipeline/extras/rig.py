@@ -345,6 +345,7 @@ def write(lod, out):
                     **({"metallicRoughnessTexture": {"index": rm}} if rm is not None else {}),
                 },
                 "normalTexture": {"index": normal, "scale": s},
+                **({"occlusionTexture": {"index": rm}} if rm is not None and "hood" in C["head"] else {}),  # its red says how much light from everywhere reaches inside a hood
             }
         )
         return len(mats) - 1

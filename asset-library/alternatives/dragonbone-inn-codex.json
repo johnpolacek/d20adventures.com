@@ -1808,6 +1808,17 @@
         }
       },
       {
+        "type": "stool",
+        "at": [
+          -6.25,
+          -4
+        ],
+        "materials": {
+          "top": "oak",
+          "seat": "oakDark"
+        }
+      },
+      {
         "type": "chair",
         "at": [
           6.25,

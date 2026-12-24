@@ -18,6 +18,9 @@ Each entry of "gear" in person.json is one thing, fixed to one bone, so it never
             flanges stand round it, over what share of its length, and how far in it is cut between them
   edge      how round its edges are, in millimetres, for a flat board or a block. Without it the thing is round all the way across
   half      true for a thing flat behind, such as the round back of a lute laid on its board. "deep" is then twice how far it stands out
+  coil      a coil of rope hung from "at", in place of "deep" and "long". {"strand": [column, half its width, first row, last row], a straight piece of one rope in
+            the picture that starts and ends at the same place in its twist, "thick": 13, "loops": 6, "wide": [48, 74], "long": [290, 350], half how wide the
+            loops are and how far they hang, the least and the most, "spread": 44, how deep the coil is at its foot}
   fine      how fine its outline is cut, 3 millimetres if not said
   mirror    true for a second one on the other side of the body
 """
@@ -95,11 +98,53 @@ def turned_on_a_lathe(g, m, mm, top, long, middle):
     return P, np.concatenate([f, *ends]), np.r_[row, rows[0], rows[-1]], np.r_[col, middle, middle]
 
 
+def coiled(g):
+    """A rope wound in loops that are bunched in the hand and hang open under it. Each half of the rope, and each length of its twist, is a patch of its own."""
+    k, rnd = g["coil"], np.random.default_rng(4)
+    col, half, r0, r1 = k["strand"]
+    thick, loops, sides, turn = k["thick"], k["loops"], 5, 44
+    order = rnd.permutation(loops)
+    mix = lambda pair, by: pair[0] + (pair[1] - pair[0]) * by
+    each = lambda v: np.interp(np.arange(loops * turn + 1) / turn, np.arange(loops) + 0.5, v)
+    share = np.linspace(0, 1, loops)
+    wide, long = each(mix(k["wide"], share[order])), each(mix(k["long"], np.clip(share[order] + rnd.uniform(-0.3, 0.3, loops), 0, 1)))
+    a = np.arange(loops * turn + 1) * 2 * np.pi / turn
+    low = (1 - np.cos(a)) / 2
+    bunch = thick * 1.15 * np.sqrt(loops / 7)  # the loops lie round one another in the hand
+    by, bz = each(bunch * np.sin(share * 9)), each(bunch * np.cos(share * 9))
+    deep = each((share - 0.5) * k.get("spread", 44))
+    C = np.stack([wide * np.sin(a) * (0.45 + 0.75 * low), by * (1 - low) - long * low, bz * (1 - low) + deep * low + 3 * np.sin(a * 1.7)], 1)
+    T = np.gradient(C, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    side = np.cross(T, [0, 0, 1.0])
+    side /= np.linalg.norm(side, axis=1, keepdims=True)
+    face = np.cross(side, T)
+    mm = thick / (2 * half)
+    run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))] / mm
+    piece = r1 - r0
+    P, N, F, R, U = [], [], [], [], []
+    for i in range(len(C) - 1):
+        start = np.floor(run[i] / piece) * piece
+        for back in (0, 1):
+            t = np.linspace(0, np.pi, sides + 1)
+            n = np.concatenate([np.outer(-np.cos(t), side[j]) + np.outer(np.sin(t), face[j]) for j in (i, i + 1)]) * (1 - 2 * back)
+            q = sum(len(p) for p in P)
+            P.append(np.repeat(C[[i, i + 1]], sides + 1, 0) + n * thick / 2)
+            N.append(n)
+            R.append(np.repeat(r0 + run[[i, i + 1]] - start, sides + 1))
+            U.append(np.tile(col - np.cos(t) * half * 0.94, 2))
+            e = q + np.arange(sides)
+            F += [np.stack([e, e + sides + 1, e + 1], 1), np.stack([e + 1, e + sides + 1, e + sides + 2], 1)]
+    return np.concatenate(P), np.concatenate(N), np.concatenate(F), np.concatenate(R), np.concatenate(U)
+
+
 def shape(refs, g):
     """One thing in its own place: points, slopes, texture places, triangles, and its picture, slopes and sheen as images."""
     img = cv2.imread(f"{refs}/{g['picture']}.png")
     m = outline(img, g.get("patch", 60))
     ys, xs = np.flatnonzero(m.any(1)), np.flatnonzero(m.any(0))
+    if "coil" in g:
+        g = {**g, "long": g["coil"]["long"][1]}
     y0, y1, x0, x1 = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
     mm = g["long"] / (y1 - y0)
     e = 12
@@ -110,21 +155,27 @@ def shape(refs, g):
     long = (m.any(1)).sum()
     hold = min(int(top + g.get("hold", 0) * long), h - 1)
     middle = np.flatnonzero(m[hold]).mean()
-    if g.get("round"):
+    if "coil" in g:
+        P, N, f, row, col = coiled(g)
+        row, col = row - y0, col - x0
+    elif g.get("round"):
         P, f, row, col = turned_on_a_lathe(g, m, mm, top, long, middle)
     else:
         P, f, row, col = cut_out(g, m, mm, top, long, middle)
-    # three light passes take the steps of the cells off the outline
-    a = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
-    n = np.bincount(a.ravel(), minlength=len(P)).astype(float)
-    for by in (0.5, -0.52, 0.5):
-        q = np.stack([np.bincount(a[:, 0], P[a[:, 1], k], len(P)) + np.bincount(a[:, 1], P[a[:, 0], k], len(P)) for k in range(3)], 1) / n[:, None]
-        P = P + (q - P) * by
-    t = np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]])
-    if (t * P[f].mean(1)).sum() < 0:
-        f, t = f[:, ::-1], -t
-    N = np.stack([sum(np.bincount(f[:, c], t[:, k], len(P)) for c in range(3)) for k in range(3)], 1)
-    N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+    if "coil" not in g:
+        # three light passes take the steps of the cells off the outline
+        a = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+        n = np.bincount(a.ravel(), minlength=len(P)).astype(float)
+        for by in (0.5, -0.52, 0.5):
+            q = np.stack([np.bincount(a[:, 0], P[a[:, 1], k], len(P)) + np.bincount(a[:, 1], P[a[:, 0], k], len(P)) for k in range(3)], 1) / n[:, None]
+            P = P + (q - P) * by
+        t = np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]])
+        if (t * P[f].mean(1)).sum() < 0:
+            f, t = f[:, ::-1], -t
+        N = np.stack([sum(np.bincount(f[:, c], t[:, k], len(P)) for c in range(3)) for k in range(3)], 1)
+        N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+    elif (np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]) * N[f[:, 0]]).sum() < 0:
+        f = f[:, ::-1]
     uv = np.stack([col / w, 1 - row / h], 1)
     # the ground of the picture never shows: the thing's own colours run out over it
     far = cv2.erode(m.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0

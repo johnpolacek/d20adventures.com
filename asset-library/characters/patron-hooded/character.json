@@ -1,0 +1,15 @@
+{
+  "id": "patron-hooded",
+  "name": "Hooded Stranger",
+  "role": "Patron of the Dragonbone Inn",
+  "cast": [
+    "patron-hooded"
+  ],
+  "party": false,
+  "height": 1.82,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/patron-hooded/front.webp",
+    "back": "/asset-library/characters/patron-hooded/back.webp"
+  }
+}
