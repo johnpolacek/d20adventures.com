@@ -1,0 +1,67 @@
+{
+  "id": "kaelen",
+  "name": "Kaelen",
+  "role": "Spy",
+  "cast": [
+    "kaelen"
+  ],
+  "party": false,
+  "height": 1.7,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 65000,
+    "cost": 0,
+    "made": "2026-12-24",
+    "built": "2026-12-24"
+  },
+  "rig": {
+    "bones": 52,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.78
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.26
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 65000,
+      "megabytes": 1.77,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 23800,
+      "megabytes": 0.76,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6989,
+      "megabytes": 0.35,
+      "texture": 512
+    }
+  ]
+}

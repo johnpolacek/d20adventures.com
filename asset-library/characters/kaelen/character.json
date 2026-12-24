@@ -1,0 +1,15 @@
+{
+  "id": "kaelen",
+  "name": "Kaelen",
+  "role": "Spy",
+  "cast": [
+    "kaelen"
+  ],
+  "party": false,
+  "height": 1.7,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/kaelen/front.webp",
+    "back": "/asset-library/characters/kaelen/back.webp"
+  }
+}

@@ -226,7 +226,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [ ] Played look for `kordavos-night-lanes`
 - [ ] Figure: Varchk `aldith`
-- [ ] Figure: Kaeleth `kaelen`
+- [x] Figure: Kaeleth `kaelen` ([made for nothing](../asset-library/characters/kaelen/build/README.md))
 - Figures from earlier: Silverhand, Silverhand's representative
 - [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/shadowing-silverhand&look=play`
 
