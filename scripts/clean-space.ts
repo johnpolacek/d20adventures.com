@@ -1,6 +1,7 @@
 // pnpm clean:space: frees disk the dev loop fills. Lab captures and test results older than a week are deleted.
 // Playthrough videos older than 3 days, and the models of figures untouched for a week, go once the private bucket
-// holds them. Next's dev build goes while no dev server is running, and rebuilds on the next page it serves.
+// holds them. So do the pictures in AI chats idle for a week (scripts/chat-media.ts). Next's dev build goes while no dev
+// server is running, and rebuilds on the next page it serves.
 // pnpm clean:space --rust also runs cargo clean, about 5 GB, which makes the next `pnpm dev:app` a full Rust build.
 
 import { execSync } from "node:child_process"
@@ -32,6 +33,12 @@ async function main() {
     execSync("pnpm assets:archive --prune --idle=7", { stdio: "inherit" })
   } catch {
     console.error("could not archive every figure, so what is left stays on disk")
+  }
+
+  try {
+    execSync("pnpm chats:media", { stdio: "inherit" })
+  } catch {
+    console.error("could not clear every chat's pictures, so what is left stays on disk")
   }
 
   if (running("[n]ext dev")) console.log("skipped .next: a next dev server is running")

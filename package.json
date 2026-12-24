@@ -92,6 +92,7 @@
     "packages:creator": "tsx scripts/creator-package.ts",
     "studio:mcp": "tsx scripts/studio-mcp-server.ts",
     "clean:space": "tsx scripts/clean-space.ts",
+    "chats:media": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/chat-media.ts",
     "media:archive": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/media-archive.ts",
     "media:fetch": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/media-archive.ts --fetch",
     "stage:brief": "tsx scripts/stage-brief.ts",
