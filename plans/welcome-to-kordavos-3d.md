@@ -74,7 +74,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [ ] Figure: A tired traveller `patron-traveller`
 - [ ] Figure: A hooded stranger `patron-hooded`
 - [ ] Figure: A cloaked woman `patron-hooded-b`
-- [ ] Figure: A scarred dockworker `beric`
+- [x] Figure: A scarred dockworker `beric` ([made for nothing](../asset-library/characters/beric/build/README.md))
 - [ ] Figure: A spectacled scholar `eamon`
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-dragonbone-inn&look=play`
 

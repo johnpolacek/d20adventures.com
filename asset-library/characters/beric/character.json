@@ -1,0 +1,15 @@
+{
+  "id": "beric",
+  "name": "Beric",
+  "role": "Hired sword at the Dragonbone Inn",
+  "cast": [
+    "beric"
+  ],
+  "party": false,
+  "height": 1.86,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/beric/front.webp",
+    "back": "/asset-library/characters/beric/back.webp"
+  }
+}
