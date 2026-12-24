@@ -1,0 +1,67 @@
+{
+  "id": "clive-stonebrook",
+  "name": "Clive Stonebrook",
+  "role": "Sommelier of the Blackthorn house",
+  "cast": [
+    "clive-stonebrook"
+  ],
+  "party": false,
+  "height": 1.86,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 56000,
+    "cost": 0,
+    "made": "2026-12-24",
+    "built": "2026-12-24"
+  },
+  "rig": {
+    "bones": 52,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.92
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.75
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 56000,
+      "megabytes": 2.03,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 20599,
+      "megabytes": 0.83,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6090,
+      "megabytes": 0.36,
+      "texture": 512
+    }
+  ]
+}

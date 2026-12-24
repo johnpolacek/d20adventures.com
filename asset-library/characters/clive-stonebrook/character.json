@@ -1,0 +1,15 @@
+{
+  "id": "clive-stonebrook",
+  "name": "Clive Stonebrook",
+  "role": "Sommelier of the Blackthorn house",
+  "cast": [
+    "clive-stonebrook"
+  ],
+  "party": false,
+  "height": 1.86,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/clive-stonebrook/front.webp",
+    "back": "/asset-library/characters/clive-stonebrook/back.webp"
+  }
+}

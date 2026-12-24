@@ -319,7 +319,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 36. The Wine Cellar
 
 - [x] Played look for `blackthorn-wine-cellar`
-- [ ] Figure: The sommelier `clive-stonebrook`
+- [x] Figure: The sommelier `clive-stonebrook` ([made for nothing](../asset-library/characters/clive-stonebrook/build/README.md))
 - [ ] Figure: A servant `mira-hearthstone`
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-wine-cellar&look=play`
 
