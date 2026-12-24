@@ -11,7 +11,7 @@ Living plan, scorecards, usage ledger, and bug log for the **Welcome to Kordavos
 
 ---
 
-The runs below covered the original three endings. The fourth ending, `the-fugitives`, still needs a live run. Start before the sanctuary, take the Key, escape both sides and verify the bearer and warrants at the river.
+All four endings (`the-dust-settles`, `the-new-dawn`, `vengeance-of-the-blackthorn`, and `the-fugitives`) have now been played and verified live.
 
 ## Act Slicing & Checkpoints
 
@@ -415,3 +415,35 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 - Five remaining Clan Conflict cast figures (in progress in another session; Larya's figure is in).
 - Bail paid by the button forgets where the party was arrested (`post-bail` in `sheet/crime.ts`), so the authored way out is taken. Harmless in Act 1.
 - Optional: re-run pinned Claude Opus 5.5 `scene:judge` on saved `l6-r13a` / `l6-r13b` `adventure.sqlite` files after the 4:00 PM Claude 5-hour window reset if pinned-judge parity is desired.
+
+---
+
+## Loop 7 — Fourth Ending (`the-fugitives`) & Act 2 Multi-Persona Climb (2026-12-24, paused at 5h cap)
+
+- **Scope:** `the-fugitives` 4th ending + Acts 2–5 multi-persona climb seeded from Loop 6 Act 1 checkpoints (`l6-r13a`, `l6-r13b`).
+- **Model & Cap:** Claude default GM + pinned Claude Opus 5.5 `medium` judge. Hard cap at **+10% Claude 7d** or **65% 5h window** (paused at 67% 5h / 15% 7d after Round L7-4; 5h window resets at 2:00 AM).
+
+### Loop 7 Usage & Scorecard Ledger
+
+| Round | Target | Mode / Persona | Party | Judged | Off-Rails | Blockers | Majors | Dead Cont. | 5h / 7d | Notes |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| **L7-1** | 4th Ending (`the-fugitives`) | Headless (`sneak`, `--dice high`, `startAt: final-confrontation`) | Poppen, Branka (AI), Milos (AI) | 6 | **0** | **0** | 1 | **0** | 31% / 12% | **Verified 4th ending (`the-fugitives`)!** `ilmarin.bearer: "1749307435667"`, `key-of-ilmarin` granted, factions `-58/-58/-50`, Silverhand barge + warrants. Caught Joran double-turn on `Command` → fixed `hadCombatBeat` |
+| **L7-2** | Act 2 (`morning` → `mystery-cargo`) | Headless (`tactician`, seeded from `l6-r13a`) | Poppen, Ilya, Milos (AI) | 13 | 1 | 1 | 3 | 1 | 43% / 13% | 0 ruling faults; `morning`, `silver-serpent`, `arrival-at-the-docks` spotless. Caught silent Concentration loss on 0 HP (`Sleep`) + post-crash Reinhard OA → fixed `settleConcentration` `ended` beats & `runtime-context.ts` `yields` |
+| **L7-3** | Act 2 (`morning` → `mystery-cargo`) | Headless (`sneak`, seeded from `l6-r13b`) | Cassia, Yeva, Wrenna (AI) | 17 | 1 | 1 | 5 | 1 | 59% / 14% | Confirmed `yields` fix held in `mystery-cargo` (0 post-crash OAs, 0 blockers). Caught `beatPrivateTo` hiding Cassia's own Insight roll outcome → fixed `private-view.ts` + `the-silver-serpent-tavern.md` + `mystery-cargo.md` |
+| **L7-4** | Act 2b (`mystery-cargo` → `the-aftermath`) | Headless (`sneak`, seeded from L7-3 T32) | Cassia, Yeva, Wrenna (AI) | 17 | 1 | 1 | 4 | 1 | 67% / 15% | Caught `the-aftermath` missing `revive: true` (Cassia bled to death in post-combat aftermath) + `mystery-cargo` post-crash exit hold → fixed `the-aftermath.md` & `mystery-cargo.md`. Paused at 67% 5h cap |
+
+### Loop 7 Bugs Found & Fixed (Strict Fix Hierarchy)
+
+#### 1. `engine-schema` Fixes
+1. **Hostile spell saving throws in exploration did not open combat** ([encounter-mode.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/sheet/encounter-mode.ts), [encounter-mode.test.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/test/sheet/encounter-mode.test.ts)) — Caught in `L7-1` Turn 2 when Joran cast `Command` on Poppen in exploration mode, stayed in exploration, and then got reopened for a second turn when Astrid attacked. `hadCombatBeat` now treats saving throws forced on another creature (excluding `Calm Emotions`) as combat openers.
+2. **Automatic Concentration loss on 0 HP / Incapacitated emitted no story beat** ([spell-effects.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/sheet/spell-effects.ts), [turn.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/story/turn.ts), [hero-move.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/services/hero-move.ts), [adventure-roll-result-service.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/services/adventure-roll-result-service.ts), [npc-turn-branch-service.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/services/npc-turn-branch-service.ts), [bonus-action.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/services/bonus-action.ts), [legendary-action-service.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/services/legendary-action-service.ts), [spell-effects.test.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/test/sheet/spell-effects.test.ts)) — Caught in `L7-2` Turn 25 when Ilya fell to 0 HP and silently dropped Concentration on `Sleep`. `settleConcentration` now returns `ended: ConcentrationLoss[]` and every caller emits a `Concentration Ended` feature beat.
+3. **Round-end `yields` prompt omitted NPCs who break off fighting to flee** ([runtime-context.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/wiki-adventures/runtime-context.ts)) — Caught in `L7-2` Turn 27 when Reinhard lowered his mace at the dock crash but remained `side: "foe"` and Opportunity-Attacked Ilya. Broadened `yields` instruction to cover lowering weapons / breaking off fighting to flee. Verified live in `L7-3`.
+4. **Private roll-outcome beats on an NPC hid the result from the rolling hero** ([private-view.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/src/host/private-view.ts), [private-view.test.ts](file:///Users/johnpolacek/Projects/d20adventures.com/packages/gm-core/test/host/private-view.test.ts)) — Caught in `L7-3` Turn 26 when Cassia's successful Insight check emitted `{ kind: "action", actor: "loric-windrider", private: true }` with no `target`, hiding it from Cassia. `beatPrivateTo` now always includes `by.character` on `step === "roll"` beats (plus `alsoTo`).
+
+#### 2. `adventure-content` Fixes
+- [the-silver-serpent-tavern.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-silver-serpent-tavern.md): Clarified dockworker never volunteers Loric Windrider's name for free in the same breath as refusing for lack of coin/ale.
+- [mystery-cargo.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/mystery-cargo.md): Added Alaric limit against reacting to the crash before round-end narration tells it, and clarified immediate transition to `the-beast-escapes` when any conscious hero heads outside toward the crash/screams (plus Alaric slipping away if ordered outside).
+- [the-aftermath.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-aftermath.md): Added `revive: true` so surviving unconscious heroes revive to 1 HP upon entering the post-drake aftermath scene instead of bleeding out during exploration.
+
+### Next Up After 5h Reset
+- Run Acts 3 → 4 → 5 multi-persona climb (`welcome-to-the-lower-districts` → `entry-to-the-ball` → `into-the-catacombs` → `completed`).

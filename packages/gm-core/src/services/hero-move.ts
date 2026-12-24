@@ -13,7 +13,7 @@ import type { Lighting } from "../sheet/sight"
 import { settleConcentration } from "../sheet/spell-effects"
 import { moveBeats, type StoryBeat } from "../story/beats"
 import { storyNames } from "../story/render"
-import { reactionBeat, attackBeat, concentrationBeat } from "../story/turn"
+import { reactionBeat, attackBeat, concentrationBeat, concentrationEndedBeat } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import { rollD20, rollDie } from "../utils/game-utils"
 import { hasFled, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
@@ -139,6 +139,10 @@ export function heroMove(args: {
         : `${who} loses Concentration on ${save.spell} (Constitution save ${save.total} vs DC ${save.dc}).`
     )
   }
+  for (const loss of kept.ended) {
+    beats.push(concentrationEndedBeat(by, loss, names))
+  }
+  facts.push(...kept.facts)
   if (!went.stopped) return { characters: kept.characters, beats, facts, ...(went.hazards ? { hazards: went.hazards } : {}) }
   // A hero the blow dropped does nothing more this turn: what they meant to do is lost. The story says so, or the
   // action they set out on would simply vanish from it.

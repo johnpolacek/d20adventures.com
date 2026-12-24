@@ -4,7 +4,7 @@ import type { GmPorts } from "../ports"
 import type { Strike } from "../sheet/attack"
 import type { CheckResult } from "../sheet/check"
 import type { ReactionTaken } from "../sheet/reactions"
-import type { ConcentrationSave } from "../sheet/spell-effects"
+import type { ConcentrationLoss, ConcentrationSave } from "../sheet/spell-effects"
 import type { RoundFact } from "../sheet/spell-rounds"
 import type { Cast, SaveRoll } from "../sheet/spells"
 import { spellRule } from "../sheet/spell-rules"
@@ -340,5 +340,17 @@ export function concentrationBeat(by: StoryBy, save: ConcentrationSave, names: S
     success: save.success,
     spell: save.spell,
     concentration: true,
+  }
+}
+
+/** Concentration ended automatically without a save (e.g. caster dropped to 0 HP or Incapacitated). */
+export function concentrationEndedBeat(by: StoryBy, loss: ConcentrationLoss, names: StoryNames): StoryBeat {
+  const who = nameOf(names, loss.character)
+  return {
+    kind: "feature",
+    by,
+    character: loss.character,
+    name: "Concentration Ended",
+    text: `${who} loses Concentration, and ${loss.spell} ends.`,
   }
 }

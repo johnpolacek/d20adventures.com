@@ -19,6 +19,7 @@ export type StoryBeatLike = {
   target?: string
   speaker?: string
   to?: string
+  alsoTo?: readonly string[]
   character?: string
   name?: string
   check?: string
@@ -99,17 +100,29 @@ export type ViewerScope = {
 }
 
 /**
- * Who sees or hears a private beat besides the narrator: for a private `action`, its actor and optional target;
- * for a private `line`, its speaker and optional listener. Returns `undefined` for public beats.
+ * Who sees or hears a private beat besides the narrator: for a private `action`, its actor, optional target, and
+ * `alsoTo`; for a private `line`, its speaker, optional listener, and `alsoTo`. For a private `roll` outcome beat
+ * (e.g. a hero's Insight/Perception check noticing an NPC's tell), the rolling hero (`by.character`) is always included
+ * so they never lose visibility of what their own roll revealed. Returns `undefined` for public beats.
  */
 export function beatPrivateTo(beat: StoryBeatLike): string[] | undefined {
-  if (beat.kind === "action" && beat.private && beat.actor) {
-    return beat.target && beat.target !== beat.actor ? [beat.actor, beat.target] : [beat.actor]
+  if (!beat.private) return undefined
+  const out: string[] = []
+  const add = (id?: string) => {
+    if (id && !out.includes(id)) out.push(id)
   }
-  if (beat.kind === "line" && beat.private && beat.speaker) {
-    return beat.to && beat.to !== beat.speaker ? [beat.speaker, beat.to] : [beat.speaker]
+  if (beat.kind === "action" && beat.actor) {
+    add(beat.actor)
+    add(beat.target)
+  } else if (beat.kind === "line" && beat.speaker) {
+    add(beat.speaker)
+    add(beat.to)
+  } else {
+    return undefined
   }
-  return undefined
+  for (const extra of beat.alsoTo ?? []) add(extra)
+  if (beat.by?.step === "roll") add(beat.by.character)
+  return out
 }
 
 function displayName(names: Record<string, string | undefined>, id: string): string {

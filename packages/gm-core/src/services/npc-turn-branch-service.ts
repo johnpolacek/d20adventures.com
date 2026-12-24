@@ -24,7 +24,7 @@ import { applySlotEvent } from "../sheet/turn-slot"
 import { moveBeats, type StoryBeat, type StoryBy, type StoryOutput } from "../story/beats"
 import { cleanStoryMetered, type StoryScene } from "../story/clean"
 import { storyNames } from "../story/render"
-import { reactionBeat, attackBeat, castAnswerBeats, castBeats, concentrationBeat, rollBeat, turnScript, withoutCastEffect } from "../story/turn"
+import { reactionBeat, attackBeat, castAnswerBeats, castBeats, concentrationBeat, concentrationEndedBeat, rollBeat, turnScript, withoutCastEffect } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import { isDead } from "../utils/turn-actors"
 import { isAttackRoll, isCastRoll, type RequiredRoll } from "../validations/roll-requirement-schema"
@@ -367,6 +367,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         ...(cast ? castBeats(npcStep(args.npc), args.npc, spell, cast, names, "casts", casting.cast.place, casting.cast) : []),
         ...forced.told.map((fact): StoryBeat => ({ kind: "feature", by: npcStep(args.npc), character: fact.character, name: fact.spell, text: fact.text })),
         ...kept.saves.map((save) => concentrationBeat(npcStep(args.npc), save, names)),
+        ...kept.ended.map((loss) => concentrationEndedBeat(npcStep(args.npc), loss, names)),
         ...then.beats,
         ...(primary.kind === "cast" ? withoutCastEffect(outcome, args.npc.id) : outcome),
       ]
@@ -440,9 +441,11 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         }),
         args.npc.id
       )
+      const attackNames = storyNames(args.turn.characters)
       beatsToAppend = [
         ...rolls,
-        ...kept.saves.map((save) => concentrationBeat(npcStep(args.npc), save, storyNames(args.turn.characters))),
+        ...kept.saves.map((save) => concentrationBeat(npcStep(args.npc), save, attackNames)),
+        ...kept.ended.map((loss) => concentrationEndedBeat(npcStep(args.npc), loss, attackNames)),
         ...then.beats,
         ...cleanStoryMetered(outcomeResult.beats, args.scene, npcStep(args.npc), ports.meter),
       ]
@@ -536,11 +539,13 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         }),
         args.npc.id
       )
+      const checkNames = storyNames(args.turn.characters)
       beatsToAppend = [
         ...cut.reactions.map(told),
         rollBeat(npcStep(args.npc), args.npc, rollRequirement.rollType, rolled, settled.harm, settled.conditions),
         ...noticeBeats(npcStep(args.npc), settled.noticed, updatedCharacters),
-        ...stayed.saves.map((save) => concentrationBeat(npcStep(args.npc), save, storyNames(args.turn.characters))),
+        ...stayed.saves.map((save) => concentrationBeat(npcStep(args.npc), save, checkNames)),
+        ...stayed.ended.map((loss) => concentrationEndedBeat(npcStep(args.npc), loss, checkNames)),
         ...then.beats,
         ...cleanStoryMetered(outcomeResult.beats, args.scene, npcStep(args.npc), ports.meter),
       ]
@@ -592,6 +597,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       beatsToAppend = [
         ...castBeats(npcStep(args.npc), args.npc, { name: used.name }, used, names, "uses"),
         ...kept.saves.map((save) => concentrationBeat(npcStep(args.npc), save, names)),
+        ...kept.ended.map((loss) => concentrationEndedBeat(npcStep(args.npc), loss, names)),
         ...then.beats,
         ...cleanStoryMetered(outcomeResult.beats, args.scene, npcStep(args.npc), ports.meter),
       ]

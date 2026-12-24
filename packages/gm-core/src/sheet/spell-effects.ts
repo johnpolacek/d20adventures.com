@@ -660,6 +660,9 @@ export function withConcentration<T extends Bearer>(characters: readonly T[], ca
 /** A Concentration saving throw as it fell. */
 export type ConcentrationSave = { character: string; spell: string; natural: number; bonus: number; total: number; dc: number; success: boolean }
 
+/** Concentration ended automatically without a save (0 HP, dead, Incapacitated, or fled). */
+export type ConcentrationLoss = { character: string; spell: string }
+
 /**
  * Settle Concentration after something has happened: everyone as they were before it, and as they are now. A caster
  * who is now dead, down or Incapacitated loses it. One who lost hit points makes a Constitution saving throw against
@@ -680,10 +683,11 @@ export function settleConcentration<T extends Bearer>(args: {
   roll?: (sides: number) => number
   /** Whether the blow was a melee attack (Fire Shield). */
   melee?: boolean
-}): { characters: T[]; saves: ConcentrationSave[]; facts: string[] } {
+}): { characters: T[]; saves: ConcentrationSave[]; ended: ConcentrationLoss[]; facts: string[] } {
   const stood = answerDowned({ before: args.before, after: args.after, d20: args.d20 })
   let characters = stood.characters
   const saves: ConcentrationSave[] = []
+  const ended: ConcentrationLoss[] = []
   const facts: string[] = stood.told.map((told) => told.text)
   for (const was of args.before) {
     const now = characters.find((character) => character.id === was.id)
@@ -693,7 +697,8 @@ export function settleConcentration<T extends Bearer>(args: {
     const thpLost = Math.max(0, (was.tempHitPoints ?? 0) - (now.tempHitPoints ?? 0))
     const lost = hpLost + thpLost
     // One away for now keeps it: no rule ends Concentration for being elsewhere (Maze).
-    let breaks = isDead(now) || isDown(now) || isIncapacitated(now) || now.fled === true
+    const autoBreaks = isDead(now) || isDown(now) || isIncapacitated(now) || now.fled === true
+    let breaks = autoBreaks
     // A class feature may keep damage from breaking it, and then no save is made (Relentless Hunter's Hunter's Mark).
     if (!breaks && lost > 0 && !keepsConcentration(now, now.concentration.spell)) {
       // A class (Eldritch Mind), spell (Foresight), or turn effect (Black Dragon's Cloud of Insects) may give Advantage or Disadvantage.
@@ -725,6 +730,7 @@ export function settleConcentration<T extends Bearer>(args: {
     }
     if (breaks) {
       characters = endConcentration(characters, was.id).characters
+      if (autoBreaks) ended.push({ character: was.id, spell })
       facts.push(`${now.name ?? "The caster"} loses Concentration, and ${spell} ends.`)
     }
   }
@@ -769,7 +775,7 @@ export function settleConcentration<T extends Bearer>(args: {
       facts.push(...answered.facts)
     }
   }
-  return { characters, saves, facts }
+  return { characters, saves, ended, facts }
 }
 
 /** A character with the effects and the conditions of the spells `gone` names taken off them, whoever cast them. */

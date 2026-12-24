@@ -6,6 +6,7 @@ import {
   type BeatLike,
   canActInTurn,
   enterCombat,
+  hadCombatBeat,
   hasActiveFoe,
   inCombat,
   isParallelExploration,
@@ -408,4 +409,23 @@ test("activeHotspots filters multi-destination exits against legal transitions a
 
   const noneAllowed = activeHotspots(spots, [{ toEncounterId: "docks" }])
   assert.deepEqual(noneAllowed.map((h) => h.id), ["hearth"])
+})
+
+test("hadCombatBeat treats hostile spell saving throws as combat openers, but not Calm Emotions or self/hazard saves", () => {
+  const commandSave: BeatLike[] = [
+    { kind: "feature", by: { step: "npc", character: "joran-antonov" }, character: "joran-antonov", name: "Command" },
+    { kind: "roll", by: { step: "npc", character: "joran-antonov" }, character: "1749307435667", check: "Wisdom Saving Throw" },
+  ]
+  assert.equal(hadCombatBeat(commandSave), true)
+
+  const calmSave: BeatLike[] = [
+    { kind: "feature", by: { step: "reply", character: "milos-radan" }, character: "milos-radan", name: "Calm Emotions" },
+    { kind: "roll", by: { step: "reply", character: "milos-radan" }, character: "joran-antonov", check: "Charisma Saving Throw" },
+  ]
+  assert.equal(hadCombatBeat(calmSave), false)
+
+  const hazardSave: BeatLike[] = [
+    { kind: "roll", by: { step: "roll", character: "1749307435667" }, character: "1749307435667", check: "Dexterity Saving Throw" },
+  ]
+  assert.equal(hadCombatBeat(hazardSave), false)
 })

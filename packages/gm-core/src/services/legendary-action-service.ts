@@ -10,7 +10,7 @@ import { ordered } from "../sheet/reactions"
 import { settleConcentration } from "../sheet/spell-effects"
 import { moveBeats, type StoryBeat } from "../story/beats"
 import { storyNames } from "../story/render"
-import { reactionBeat, attackBeat, concentrationBeat } from "../story/turn"
+import { reactionBeat, attackBeat, concentrationBeat, concentrationEndedBeat } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import { rollD20, rollDie } from "../utils/game-utils"
 
@@ -57,7 +57,14 @@ export function legendaryAfterTurn(args: { characters: TurnCharacter[]; endedId:
       ...(taken.blow && taken.target ? [attackBeat(by, legend, taken.target, taken.blow)] : []),
     ]
   })
-  return { characters: kept.characters, beats: [...beats, ...kept.saves.map((save) => concentrationBeat({ step: "npc", character: save.character }, save, names))] }
+  return {
+    characters: kept.characters,
+    beats: [
+      ...beats,
+      ...kept.saves.map((save) => concentrationBeat({ step: "npc", character: save.character }, save, names)),
+      ...kept.ended.map((loss) => concentrationEndedBeat({ step: "npc", character: loss.character }, loss, names)),
+    ],
+  }
 }
 
 /**

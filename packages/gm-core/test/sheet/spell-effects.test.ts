@@ -192,10 +192,10 @@ test("Concentration: one spell at a time, a Constitution save when hurt, and non
   const broken = settleConcentration({ before: blessed.characters, after: struck, bonus: con, d20: falls(8) })
   assert.deepEqual([find(broken.characters, "milos").concentration, find(broken.characters, "milos").spellEffects, find(broken.characters, "branka").spellEffects], [undefined, undefined, undefined])
   assert.deepEqual(broken.facts, ["Milos loses Concentration, and Bless ends."])
-  // Dropped to 0, he loses it with no save.
+  // Dropped to 0, he loses it with no save, and `ended` records the loss so the story tells it.
   const felled = blessed.characters.map((character) => (character.id === "milos" ? withDamage(character, 9).character : character))
   const lost = settleConcentration({ before: blessed.characters, after: felled, bonus: con, d20: falls() })
-  assert.deepEqual([lost.saves, find(lost.characters, "branka").spellEffects], [[], undefined])
+  assert.deepEqual([lost.saves, lost.ended, find(lost.characters, "branka").spellEffects], [[], [{ character: "milos", spell: "Bless" }], undefined])
   // Casting Shield of Faith ends Bless: a caster holds one such spell. Its ten minutes outlast any fight, so it has no count of turns.
   const swapped = castSpell({ characters: blessed.characters, casterId: "milos", spell: spell("shield-of-faith"), targets: ["branka"], d20: falls(), roll: falls() })
   assert.deepEqual(

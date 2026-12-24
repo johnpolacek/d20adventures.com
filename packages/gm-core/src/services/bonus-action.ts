@@ -12,7 +12,7 @@ import { castInSpace } from "../sheet/spell-space"
 import { againOf, attacksWhenCast, type CastCost, castAgain, castCost, castSpell, spellById, withCastPaid } from "../sheet/spells"
 import type { StoryBeat, StoryBy } from "../story/beats"
 import type { StoryNames } from "../story/render"
-import { castAnswerBeats, castBeats, concentrationBeat } from "../story/turn"
+import { castAnswerBeats, castBeats, concentrationBeat, concentrationEndedBeat } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import { hasFled, isDead, isDown } from "../utils/turn-actors"
 
@@ -130,7 +130,13 @@ export async function useBonus(args: {
   })
   return {
     characters: kept.characters,
-    beats: [...quickBeats, ...reacted, ...castBeats(args.by, actor, spell, cast, args.names, "casts", undefined, spaced), ...kept.saves.map((save) => concentrationBeat(args.by, save, args.names))],
+    beats: [
+      ...quickBeats,
+      ...reacted,
+      ...castBeats(args.by, actor, spell, cast, args.names, "casts", undefined, spaced),
+      ...kept.saves.map((save) => concentrationBeat(args.by, save, args.names)),
+      ...kept.ended.map((loss) => concentrationEndedBeat(args.by, loss, args.names)),
+    ],
     fact: [...(priced ? [priced.fact] : []), `${actor.name} casts ${spell.name} as a Bonus Action.`, ...cast.facts, ...paidFacts].join(" "),
   }
 }

@@ -12,6 +12,7 @@ adventureId: "welcome-to-kordavos"
 location: "the-quay"
 landmark: "kordavos/the-quay"
 mode: "exploration"
+revive: true
 lighting: "sunlight"
 settableFlags: ["drake.astridImpressed"]
 factionEffects: ["house-blackthorn"]

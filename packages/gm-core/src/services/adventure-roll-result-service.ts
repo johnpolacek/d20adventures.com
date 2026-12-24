@@ -59,7 +59,7 @@ import { namesHeard, namesNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
 import { type SceneFact, sceneStateNote } from "../story/scene-state"
-import { reactionBeat, attackBeat, weaponSpellBeats, castAnswerBeats, castBeats, concentrationBeat, rollBeat, sceneFor, storyOutputObject, withoutCastEffect, withStory } from "../story/turn"
+import { reactionBeat, attackBeat, weaponSpellBeats, castAnswerBeats, castBeats, concentrationBeat, concentrationEndedBeat, rollBeat, sceneFor, storyOutputObject, withoutCastEffect, withStory } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import { d20sFor, rollD20, rollDie } from "../utils/game-utils"
@@ -670,7 +670,8 @@ export function createAdventureRollResultService(ports: GmPorts) {
       by: args.characterId,
     })
     turnCharacters = held.characters
-    rolls = [...rolls, ...held.saves.map((save) => concentrationBeat(by, save, storyNames(args.turn.characters)))]
+    const heldNames = storyNames(args.turn.characters)
+    rolls = [...rolls, ...held.saves.map((save) => concentrationBeat(by, save, heldNames)), ...held.ended.map((loss) => concentrationEndedBeat(by, loss, heldNames))]
     // Airborne creatures knocked Prone, Incapacitated, 0 HP, or losing Concentration on Fly fall immediately (SRD 5.2.1).
     const groundedFlight = settleFlight({
       characters: turnCharacters as Parameters<typeof settleFlight>[0]["characters"],

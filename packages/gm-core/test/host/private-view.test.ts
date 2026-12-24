@@ -473,3 +473,14 @@ test("explicit observer option gives an unseated admin full unfiltered visibilit
   assert.equal(admin.adventure.knowledge!.length, 2)
   assert.equal(admin.jobs!.length, 1)
 })
+
+test("private roll outcome beat on an NPC always remains visible to the hero who rolled it", () => {
+  const insightBeat: StoryBeatLike = {
+    kind: "action",
+    by: { step: "roll", character: "cassia-verane" },
+    actor: "loric-windrider",
+    private: true,
+    text: "Loric's eyes flick nervously down the pier to Warehouse 14.",
+  }
+  assert.deepEqual(beatPrivateTo(insightBeat), ["loric-windrider", "cassia-verane"])
+})

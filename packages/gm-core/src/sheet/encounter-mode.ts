@@ -131,6 +131,9 @@ export type ModeTurn<C extends ModeCharacter = ModeCharacter> = {
 export type BeatLike = {
   kind: string
   by: { step: string; character?: string }
+  character?: string
+  name?: string
+  check?: string
   speaker?: string
   actor?: string
   to?: string
@@ -378,9 +381,16 @@ export function enterCombat<C extends ModeCharacter>(
   return { mode: "combat", characters: rolled, surprised: [...surprisedSet] }
 }
 
-/** True when the turn's story recorded an attack roll beat. */
+/** True when the turn's story recorded an attack roll or a hostile spell saving throw forced on another creature. */
 export function hadCombatBeat(story: readonly BeatLike[]): boolean {
-  return story.some((beat) => beat.kind === "roll" && !!beat.attack)
+  const calm = story.some((beat) => beat.kind === "feature" && beat.name === "Calm Emotions")
+  return story.some((beat) => {
+    if (beat.kind !== "roll") return false
+    if (beat.attack) return true
+    // A saving throw forced on another creature (e.g. Command, Hideous Laughter, Hold Person, Sacred Flame)
+    // opens combat just like an attack roll, except pacifying Calm Emotions.
+    return !calm && !!beat.check?.endsWith("Saving Throw") && !!beat.by.character && !!beat.character && beat.character !== beat.by.character
+  })
 }
 
 /** True when resolving an action reduced another character's hit points or killed them. */
