@@ -49,6 +49,9 @@ def places():
         if q["name"] == "chin":
             out.append({"at": [0, Yr(C["head"]["chin"]), 0.05 * H], "turn": 0, "up": -14, "wide": 0.2 * H, "r": [0.034 * H, 0.05 * H], **q})
             continue
+        if q["name"] == "crown":
+            out.append({"at": [0, H - 0.03 * H, -0.006 * H], "turn": 0, "up": 74, "wide": 0.2 * H, "r": [0.046 * H, 0.066 * H], **q})
+            continue
         side = {"left": 1, "right": -1}.get(q["name"], 0)
         out.append({"turn": 48 * side, "up": 46, "wide": 0.29 * H, "r": [0.1 * H, 0.145 * H], **q})
     return out
@@ -110,6 +113,8 @@ def share(q, P, N, head, part=None):
     elif q["name"] == "chin":  # under the lower lip, and never the mouth
         k = 1 - st(np.abs(P[:, 0]), *q["r"])
         k = k * (1 - st(P[:, 1], Yr(C["head"]["chin"]) + 0.01 * H, Yr(C["head"]["chin"]) + 0.017 * H)) * st(P[:, 1], Yr(C["head"]["chin"]) - 0.055 * H, Yr(C["head"]["chin"]) - 0.03 * H)
+    elif q["name"] == "crown":  # the top of the hair, and never the brow
+        k = (1 - st(np.hypot(P[:, 0] - q["at"][0], P[:, 2] - q["at"][2]), *q["r"])) * st(P[:, 1], H - 0.075 * H, H - 0.045 * H)
     elif q["name"] != "nape":
         k = k * (1 - head * st(P[:, 1], Yr(C["head"]["chin"] + 16), Yr(C["head"]["chin"] + 2)))  # the face and the hair stay as they were, a high collar does not
     if q["name"] in ("left", "right"):  # each keeps to its own side, and they meet down the middle
@@ -144,7 +149,8 @@ def touched(P, N, c, v, f, head, part, whole):
         s = np.flatnonzero(k > 0)
         p = seen(q, P[s].astype(float))
         Z = deep(q, v, f[bare(q, whole)])
-        over = pick(cv2.dilate(Z, np.ones((29, 29))), p, cv2.INTER_NEAREST) - p[:, 2]  # something nearer close by, such as hair hanging behind, whose painted edge may have moved
+        w = 9 if q["name"] in NECK or q["name"] == "chin" else 29  # a neck is painted right up to the edge of a cape or a collar before it
+        over = pick(cv2.dilate(Z, np.ones((w, w))), p, cv2.INTER_NEAREST) - p[:, 2]  # something nearer close by, such as hair hanging behind, whose painted edge may have moved
         k = k[s] * (p[:, 2] > pick(cv2.dilate(Z, np.ones((3, 3))), p, cv2.INTER_NEAREST) - 5) * (1 - st(over, 16, 34)) * pick(cv2.erode(there.astype(np.float32), np.ones((9, 9))), p)
         c[s] = c[s] * (1 - k[:, None]) + pick(new.astype(np.float32), p) * k[:, None]
         print("touch", q["name"], "laid on", int((k > 0.5).sum()), "places, moved", (A - np.eye(2, 3)).round(3).tolist(), "tone", shift.round(1).tolist())

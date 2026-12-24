@@ -122,7 +122,7 @@
       "id": "reader-scholar",
       "name": "An old scholar",
       "role": "Reader",
-      "height": 1.32,
+      "height": 1.313,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/reader-scholar-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/reader-scholar-back.webp",
@@ -135,13 +135,14 @@
       "facing": [
         1.8,
         -5.9
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "reader-acolyte",
       "name": "A young acolyte",
       "role": "Reader",
-      "height": 1.32,
+      "height": 1.296,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/reader-acolyte-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/reader-acolyte-back.webp",
@@ -154,7 +155,8 @@
       "facing": [
         -1.8,
         4.6
-      ]
+      ],
+      "seated": true
     }
   ],
   "shots": {

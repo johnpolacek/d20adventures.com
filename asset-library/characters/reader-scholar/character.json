@@ -1,0 +1,15 @@
+{
+  "id": "reader-scholar",
+  "name": "Old Scholar",
+  "role": "Reader in the Old Grand Library",
+  "cast": [
+    "reader-scholar"
+  ],
+  "party": false,
+  "height": 1.72,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/reader-scholar/front.webp",
+    "back": "/asset-library/characters/reader-scholar/back.webp"
+  }
+}

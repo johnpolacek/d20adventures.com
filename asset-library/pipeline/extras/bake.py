@@ -862,6 +862,10 @@ for lod, T in enumerate(SIZE):
     q = 1 / (dd + 0.3)
     hi = unit((SN[i] * q[..., None]).sum(1))
     hi = np.where(((hi * N).sum(1) > 0.2)[:, None], hi, N)
+    for q in places():  # a crown is where the outlines run out, so its shape is that of a smooth head
+        if q["name"] == "crown":
+            k = share(q, P, N, None)[:, None]
+            hi, dn = unit(hi * (1 - k) + N * k), dn * (1 - k)
     G = unit(hi + dn * 1.1).astype(np.float32)
     fr = frame(v, f, uv)
     x = np.concatenate([to_tangent(G[k : k + 400000], N[k : k + 400000], fr, t[k : k + 400000]) for k in range(0, len(G), 400000)])

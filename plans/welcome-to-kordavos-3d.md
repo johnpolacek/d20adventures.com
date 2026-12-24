@@ -96,7 +96,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Played look for `old-grand-library` (three-storey hall, `codex-6.1`, 82f375e4)
 - [x] Figure: Sister Danica `sister-danica` ([made for nothing](../asset-library/characters/sister-danica/build/README.md))
 - [x] Figure: The Archivist `eldrin-varokich` ([made for nothing](../asset-library/characters/eldrin-varokich/build/README.md))
-- [ ] Figure: An old scholar `reader-scholar`
+- [x] Figure: An old scholar `reader-scholar` ([made for nothing](../asset-library/characters/reader-scholar/build/README.md))
 - [ ] Figure: A young acolyte `reader-acolyte`
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-old-grand-library&look=play`
 

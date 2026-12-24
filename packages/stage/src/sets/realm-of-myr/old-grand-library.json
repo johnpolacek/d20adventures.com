@@ -3034,6 +3034,30 @@
       }
     },
     {
+      "type": "chair",
+      "at": [
+        0.85,
+        -5.9
+      ],
+      "yaw": 90,
+      "back": 1.12,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
+      "type": "chair",
+      "at": [
+        -0.85,
+        4.6
+      ],
+      "yaw": -90,
+      "back": 1.12,
+      "materials": {
+        "seat": "oakDark"
+      }
+    },
+    {
       "type": "desk",
       "at": [
         4.9,

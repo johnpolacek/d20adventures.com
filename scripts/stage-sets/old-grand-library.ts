@@ -278,6 +278,8 @@ function furnishings(): Obj[] {
     table(1, NORTH_ROW, 2),
     ...[-1, 1].map((s) => ({ type: "bench", at: [s * SEAT.outer, r2(NORTH_ROW.z - 0.7)], yaw: 90, length: 3.0, depth: 0.34, materials: { seat: "oakDark" } })),
     ...CHAIRS.map(chair),
+    // The old scholar's and the young acolyte's.
+    ...[-1, 1].map((s) => ({ type: "chair", at: s < 0 ? [0.85, -5.9] : [-0.85, 4.6], yaw: s < 0 ? 90 : -90, back: 1.12, materials: { seat: "oakDark" } })),
     // Lecterns down the hall's sides, as in the painting.
     { type: "desk", at: [4.9, -4.8], yaw: -90, kind: "lectern", length: 1.3, width: 0.7, materials: dark },
     { type: "desk", at: [4.9, -8.0], yaw: -90, kind: "lectern", length: 1.3, width: 0.7, candle: false, materials: dark },
