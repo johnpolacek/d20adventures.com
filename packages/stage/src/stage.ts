@@ -2954,11 +2954,6 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.vr?.setBoard(state)
   }
 
-  /** Hides the floating VR board until the player wakes it with a controller. */
-  hideVRBoard() {
-    this.vr?.hideBoardNow()
-  }
-
   /** Switches between life-sized viewpoints and the miniature table. */
   setVRCameraMode(mode: VRCameraMode) {
     this.vr?.setCameraMode(mode)

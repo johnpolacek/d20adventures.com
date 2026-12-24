@@ -23,7 +23,11 @@ export interface VRBoardState {
   body?: string
   badge?: string
   footer?: string
+  /** The views of the scene, small, between the words and the buttons. */
+  views?: VRBoardButton[]
   buttons: VRBoardButton[]
+  /** Sets the buttons side by side in one row, for a few with short names. */
+  oneRow?: boolean
   /** Button id triggered by controller A/X press. */
   primaryId?: string
   /** Brings the panel back into view if hidden (e.g., when a turn decision or roll arrives). */
@@ -58,6 +62,7 @@ export interface VRBoardLayout {
   badgeRect: Rect | null
   bodyY: number
   bodyLines: string[]
+  views: LaidOutButton[]
   buttons: LaidOutButton[]
   footerY: number
 }
@@ -74,6 +79,11 @@ const BODY_LINE_H = 30
 const BTN_GAP = 12
 const TAB_H = 44
 const TAB_GAP = 10
+const VIEW_COLS = 4
+const VIEW_H = 40
+const VIEW_GAP = 8
+/** How many views fit on the panel at once. */
+export const VIEW_SLOTS = VIEW_COLS * 2
 
 /** Wraps text into lines that fit `maxChars`, respecting explicit newlines. */
 export function wrapText(text: string, maxChars: number, maxLines: number): string[] {
@@ -115,13 +125,21 @@ export function layoutVRBoard(state: VRBoardState): VRBoardLayout {
   const footerY = height - 22
   const footerTop = state.footer ? height - 44 : height - 20
 
-  // Controls can have a fourth row for Leave VR when narration and viewpoints are both available.
   const buttons = state.buttons.slice(0, 8)
-  const cols = buttons.length <= 1 ? 1 : 2
+  const cols = buttons.length <= 1 ? 1 : state.oneRow ? buttons.length : 2
   const rows = Math.ceil(buttons.length / cols)
-  const btnH = rows === 4 ? 54 : rows === 3 ? 62 : rows === 2 ? 72 : 70
+  const btnH = rows === 4 ? 54 : rows === 3 ? 62 : rows === 2 ? 72 : state.oneRow ? 62 : 70
   const buttonsH = rows > 0 ? rows * btnH + (rows - 1) * BTN_GAP : 0
   const buttonsTop = buttonsH > 0 ? footerTop - buttonsH - 12 : footerTop
+
+  const viewRows = Math.ceil((state.views?.length ?? 0) / VIEW_COLS)
+  const viewsTop = viewRows > 0 ? buttonsTop - viewRows * (VIEW_H + VIEW_GAP) - 8 : buttonsTop
+  const viewW = (innerW - VIEW_GAP * (VIEW_COLS - 1)) / VIEW_COLS
+  const views = (state.views ?? []).map((view, i) => ({
+    ...view,
+    rect: { x: PAD + (i % VIEW_COLS) * (viewW + VIEW_GAP), y: viewsTop + Math.floor(i / VIEW_COLS) * (VIEW_H + VIEW_GAP), w: viewW, h: VIEW_H },
+    lines: [view.label],
+  }))
 
   let cursorY = 22
   let statusY: number | null = null
@@ -160,14 +178,14 @@ export function layoutVRBoard(state: VRBoardState): VRBoardLayout {
   }
 
   const bodyY = cursorY + 4
-  const availableBodyH = Math.max(0, buttonsTop - bodyY - 12)
+  const availableBodyH = Math.max(0, viewsTop - bodyY - 12)
   const maxBodyLines = Math.max(0, Math.floor(availableBodyH / BODY_LINE_H))
   const bodyLines = state.body && maxBodyLines > 0 ? wrapText(state.body, 68, maxBodyLines) : []
 
   const laidOut: LaidOutButton[] = []
   if (buttons.length > 0) {
-    const colW = cols === 1 ? innerW : (innerW - BTN_GAP) / 2
-    const maxBtnChars = cols === 1 ? 58 : 29
+    const colW = (innerW - BTN_GAP * (cols - 1)) / cols
+    const maxBtnChars = Math.floor(58 / cols)
     buttons.forEach((btn, idx) => {
       const r = Math.floor(idx / cols)
       const c = idx % cols
@@ -183,7 +201,7 @@ export function layoutVRBoard(state: VRBoardState): VRBoardLayout {
     })
   }
 
-  return { width, height: BOARD_CANVAS.height, statusY, tabs, eyebrowY, titleY, badgeRect, bodyY, bodyLines, buttons: laidOut, footerY }
+  return { width, height: BOARD_CANVAS.height, statusY, tabs, eyebrowY, titleY, badgeRect, bodyY, bodyLines, views, buttons: laidOut, footerY }
 }
 
 /** Converts normalized UV coordinates (Three.js plane UV: u left->right, v bottom->top) to a hovered tab or button id. */
@@ -196,7 +214,7 @@ export function hitTestVRBoard(layout: VRBoardLayout, u: number, v: number): str
     const { x, y, w, h } = tab.rect
     if (px >= x && px <= x + w && py >= y && py <= y + h) return tab.id
   }
-  for (const btn of layout.buttons) {
+  for (const btn of [...layout.views, ...layout.buttons]) {
     if (btn.disabled) continue
     const { x, y, w, h } = btn.rect
     if (px >= x && px <= x + w && py >= y && py <= y + h) return btn.id
@@ -301,8 +319,9 @@ export function drawVRBoard(g: CanvasRenderingContext2D, state: VRBoardState, la
     g.fillText(line, PAD, layout.bodyY + i * BODY_LINE_H, w - PAD * 2)
   })
 
-  // Buttons
-  for (const btn of layout.buttons) {
+  // Views, then buttons
+  for (const btn of [...layout.views, ...layout.buttons]) {
+    const small = btn.rect.h === VIEW_H
     const { x, y: by, w: bw, h: bh } = btn.rect
     const hovered = !btn.disabled && btn.id === hoveredId
     const primary = btn.variant === "primary"
@@ -321,7 +340,7 @@ export function drawVRBoard(g: CanvasRenderingContext2D, state: VRBoardState, la
             : "rgba(255, 255, 255, 0.10)"
 
     g.beginPath()
-    g.roundRect(x, by, bw, bh, 14)
+    g.roundRect(x, by, bw, bh, small ? 8 : 14)
     g.fill()
 
     g.strokeStyle = btn.disabled
@@ -335,7 +354,7 @@ export function drawVRBoard(g: CanvasRenderingContext2D, state: VRBoardState, la
     g.stroke()
 
     g.fillStyle = btn.disabled ? "rgba(233, 220, 195, 0.42)" : primary || hovered ? "#fff4dc" : "#e9dcc3"
-    g.font = primary ? "600 21px system-ui, -apple-system, sans-serif" : "500 20px system-ui, -apple-system, sans-serif"
+    g.font = small ? "500 17px system-ui, -apple-system, sans-serif" : primary ? "600 21px system-ui, -apple-system, sans-serif" : "500 20px system-ui, -apple-system, sans-serif"
     g.textAlign = "center"
     g.textBaseline = "middle"
 

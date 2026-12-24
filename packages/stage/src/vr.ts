@@ -374,11 +374,6 @@ export class StageVR {
     this.jump = true
   }
 
-  /** Hides the floating board immediately until the player uses their controller or an urgent prompt arrives. */
-  hideBoardNow() {
-    this.hideBoard()
-  }
-
   private pulse(hand: "left" | "right" | "any", intensity: number, durationMs: number) {
     for (const source of this.session?.inputSources ?? []) {
       if (hand !== "any" && source.handedness !== hand) continue

@@ -1,10 +1,12 @@
 import type { VRBoardButton, VRBoardState, VRBoardTab, VRCameraMode } from "@d20/stage"
+import { VIEW_SLOTS } from "@d20/stage/vr-board"
 import type { VoteStance } from "@d20/gm-core/host/conversation-votes"
 import type { CardMode, CardTarget } from "@d20/ui/stage/prompt-card"
 import { keptDie, type RollView } from "@d20/ui/stage/roll-view"
+import { titleCase } from "@d20/ui/utils"
 import { useCallback, useEffect, useRef, useState } from "react"
 
-export type VRTabId = "play" | "party" | "chat" | "journal" | "views" | "controls"
+export type VRTabId = "play" | "party" | "chat" | "journal" | "controls"
 
 export interface VRVoiceState {
   supported: boolean
@@ -255,7 +257,6 @@ function buildTabs(active: VRTabId, chatEnabled: boolean): VRBoardTab[] {
   }
   tabs.push(
     { id: "tab:journal", label: "Journal", active: active === "journal" },
-    { id: "tab:views", label: "Views", active: active === "views" },
     { id: "tab:controls", label: "Controls", active: active === "controls" }
   )
   return tabs
@@ -274,10 +275,24 @@ function buildStatus(input: VRPlayInput, activeHero: VRHeroSummary | undefined):
   return parts.join(" · ") || input.adventureTitle
 }
 
+// The way back to the story's own camera, then the views of the scene, a page at a time where they do not all fit.
+function viewButtons({ views, viewPage = 0 }: VRPlayInput): VRBoardButton[] {
+  if (!views.length) return []
+  const paged = views.length > VIEW_SLOTS - 1
+  const fits = paged ? VIEW_SLOTS - 2 : VIEW_SLOTS - 1
+  const from = (viewPage % Math.ceil(views.length / fits)) * fits
+  return [
+    { id: "ctrl:director", label: "Follow the Story" },
+    ...views.slice(from, from + fits).map((v) => ({ id: `view:${v.id}`, label: titleCase(v.label) })),
+    ...(paged ? [{ id: "views:more", label: "More Views", variant: "subtle" as const }] : []),
+  ]
+}
+
 /** Maps live StagePlay state into the tabbed floating 3D VR board shown inside the headset. */
 export function buildVRBoard(input: VRPlayInput): VRBoardState {
   const hero = input.party.find((h) => h.active) ?? input.party[0]
   const board = currentTab(input, buildStatus(input, hero))
+  if (input.tab === "play") board.views = viewButtons(input)
   if (input.cameraMode === "tabletop" && hero) board.sheet = hero
   return board
 }
@@ -408,28 +423,6 @@ function currentTab(input: VRPlayInput, status: string): VRBoardState {
     }
   }
 
-  // ── VIEWS TAB ──
-  if (input.tab === "views") {
-    const fits = input.views.length > 6 ? 5 : 6
-    const pages = Math.max(1, Math.ceil(input.views.length / fits))
-    const from = ((input.viewPage ?? 0) % pages) * fits
-    const buttons: VRBoardButton[] = [
-      { id: "ctrl:director", label: "Follow the Story", variant: "primary" },
-      { id: "ctrl:tabletop", label: tabletop ? "Return to Life Size" : "Tabletop Diorama" },
-      ...input.views.slice(from, from + fits).map((v) => ({ id: `view:${v.id}`, label: v.label })),
-    ]
-    if (pages > 1) buttons.push({ id: "views:more", label: "More Views", variant: "subtle" })
-    return {
-      status,
-      tabs,
-      eyebrow: "Views",
-      title: "See the Scene From",
-      body: input.cameraMode === "fixed" ? "You stay at the view you pick." : "You stay at the view you pick until the story’s next shot.",
-      footer,
-      buttons,
-    }
-  }
-
   // ── CONTROLS TAB ──
   if (input.tab === "controls") {
     const buttons: VRBoardButton[] = [
@@ -539,6 +532,7 @@ function currentTab(input: VRPlayInput, status: string): VRBoardState {
       body: input.paragraphText,
       footer,
       primaryId: "read:next",
+      oneRow: true,
       buttons,
     }
   }
@@ -560,7 +554,6 @@ function currentTab(input: VRPlayInput, status: string): VRBoardState {
         primaryId: "roll:continue",
         buttons: [
           { id: "roll:continue", label: "Continue", variant: "primary" },
-          { id: "vr:hide", label: "Watch Scene", variant: "subtle" },
         ],
       }
     }
@@ -575,7 +568,7 @@ function currentTab(input: VRPlayInput, status: string): VRBoardState {
         body: "Waiting for the Game Master to resolve the roll…",
         footer,
         idle: true,
-        buttons: [{ id: "vr:hide", label: "Watch Scene", variant: "subtle" }],
+        buttons: [],
       }
     }
     const modeTag = r.mode ? ` · ${r.mode === "advantage" ? "Advantage" : "Disadvantage"}` : ""
@@ -729,14 +722,13 @@ function currentTab(input: VRPlayInput, status: string): VRBoardState {
     const first = input.listenables[0]
     waitButtons.push({ id: `listen:start:${first.heroId}`, label: `Listen In: ${first.heroName}`, variant: "primary" })
   }
-  waitButtons.push({ id: "vr:hide", label: "Hide Panel Now", variant: "subtle" })
 
   return {
     status,
     tabs,
     eyebrow: `${roundPrefix}${input.sceneTitle || input.adventureTitle}`,
     title: note,
-    body: "This panel drops away automatically so you can watch. Glance at your left wrist or press Grip anytime to bring it back.",
+    body: "Glance at your left wrist or press Grip to bring this panel back.",
     footer,
     idle: true,
     buttons: waitButtons,

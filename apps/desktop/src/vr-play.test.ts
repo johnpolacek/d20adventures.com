@@ -45,14 +45,14 @@ test("tabletop offers a return to life size and carries the new stick hints acro
 })
 
 test("every view of the scene is on the panel, a screenful at a time", () => {
-  for (const count of [1, 6, 8]) {
+  for (const count of [1, 7, 11]) {
     const views = Array.from({ length: count }, (_, i) => ({ id: `v${i}`, label: `View ${i}` }))
     const seen = new Set<string>()
     for (const viewPage of [0, 1]) {
-      const layout = layoutVRBoard(buildVRBoard({ ...controls, tab: "views", views, viewPage }))
-      for (const b of layout.buttons) if (b.id.startsWith("view:")) seen.add(b.id)
-      assert.equal(layout.buttons.some(b => b.id === "views:more"), count > 6)
-      assert.ok(layout.buttons.at(-1)!.rect.y < layout.footerY)
+      const layout = layoutVRBoard(buildVRBoard({ ...controls, tab: "play", views, viewPage }))
+      for (const b of layout.views) if (b.id.startsWith("view:")) seen.add(b.id)
+      assert.equal(layout.views.some(b => b.id === "views:more"), count > 7)
+      assert.ok(layout.views.at(-1)!.rect.y < layout.footerY)
     }
     assert.equal(seen.size, count)
   }

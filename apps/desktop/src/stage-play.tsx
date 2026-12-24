@@ -3064,15 +3064,10 @@ export function StagePlay(props: {
       setVrJournalIdx(Math.max(0, vrJournalEntries.length - 1))
       return setVrTab("journal")
     }
-    if (id === "tab:views") return setVrTab("views")
     if (id === "tab:controls") return setVrTab("controls")
     if (id === "vr:leave") {
       vrVoice.stop()
       stage?.leaveVR()
-      return
-    }
-    if (id === "vr:hide") {
-      stage?.hideVRBoard()
       return
     }
     if (id === "chat:sendvoice" && props.onChat && vrVoice.transcript.trim()) {
