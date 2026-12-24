@@ -193,15 +193,24 @@ async function isD20(file: string) {
   return false
 }
 
+// The pictures in a line that are big enough to take out and are not placeholders already.
+const heavy = (text: string) => [...pictures(JSON.parse(text))].filter((p) => p.length >= SMALL)
+
+// Most chats were cleared by an earlier run, so this looks before anything is written.
+async function hasHeavy(file: string) {
+  for await (const line of linesOf(read(file))) if (line.length >= SMALL && heavy(line.toString()).length) return true
+  return false
+}
+
 async function strip(file: string) {
+  if (!(await hasHeavy(file))) return { count: 0, bytes: 0, freed: 0, d20: false }
   const d20 = await isD20(file)
   let count = 0
   let bytes = 0
   const freed = await rewrite(file, SMALL, async (line) => {
     const text = line.toString()
     let next = text
-    const found = [...pictures(JSON.parse(text))].filter((p) => p.length >= SMALL)
-    for (const base64 of found) {
+    for (const base64 of heavy(text)) {
       const body = Buffer.from(base64, "base64")
       // What does not read back the same is not plain base64, so it is left alone.
       if (tagOf(body) || body.toString("base64") !== base64) continue
@@ -272,6 +281,10 @@ async function main() {
   const chats = named.length
     ? await Promise.all(named.map(async (file) => ({ file, size: (await stat(file)).size })))
     : [...(await oldFiles(CLAUDE, /^[^.].*\.jsonl$/)), ...(await oldFiles(CODEX, /^[^.].*\.jsonl(\.zst)?$/))]
+  if (!dry && !named.length) {
+    // What a run left half written when it was killed. The chat itself was never touched.
+    for (const root of [CLAUDE, CODEX]) for (const { file } of await oldFiles(root, /^\..*\.jsonl(\.zst)?\.partial$/)) await rm(file)
+  }
   if (!dry) await readBucket(PREFIX)
 
   const total = { d20: 0, other: 0, bytes: 0, freed: 0, failed: 0 }
