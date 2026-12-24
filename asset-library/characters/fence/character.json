@@ -1,0 +1,15 @@
+{
+  "id": "fence",
+  "name": "Trinket-seller",
+  "role": "Pedlar",
+  "cast": [
+    "fence"
+  ],
+  "party": false,
+  "height": 1.78,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/fence/front.webp",
+    "back": "/asset-library/characters/fence/back.webp"
+  }
+}

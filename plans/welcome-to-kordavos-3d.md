@@ -97,7 +97,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Figure: Sister Danica `sister-danica` ([made for nothing](../asset-library/characters/sister-danica/build/README.md))
 - [x] Figure: The Archivist `eldrin-varokich` ([made for nothing](../asset-library/characters/eldrin-varokich/build/README.md))
 - [x] Figure: An old scholar `reader-scholar` ([made for nothing](../asset-library/characters/reader-scholar/build/README.md))
-- [ ] Figure: A young acolyte `reader-acolyte`
+- [x] Figure: A young acolyte `reader-acolyte` ([made for nothing](../asset-library/characters/reader-acolyte/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-old-grand-library&look=play`
 
 ### 9. The Silver Serpent Tavern
@@ -105,7 +105,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Played look for `silver-serpent-tavern`
   - [Codex 6](/settings/realm-of-myr/assets?env=silver-serpent-tavern&view=iso&scene=welcome-to-kordavos/the-silver-serpent-tavern&look=codex-6). Press B for the original. The hall scored 6.3 and the bar 6.2. The floor, candlelight and contact shadows still need work. [Review](../asset-library/scorecards/kordavos-waterfront.md)
 - [x] Figure: The bartender `harron` ([made for nothing](../asset-library/characters/harron/build/README.md))
-- [ ] Figure: A burly dockworker `dockworker-boss`
+- [x] Figure: A burly dockworker `dockworker-boss` ([made for nothing](../asset-library/characters/dockworker-boss/build/README.md))
 - [x] Figure: A dockworker `dockworker-a` ([made for nothing](../asset-library/characters/dockworker-a/build/README.md))
 - [x] Figure: A dockworker `dockworker-b` ([made for nothing](../asset-library/characters/dockworker-b/build/README.md))
 - [x] Figure: A smuggler in a tricorn `smuggler` ([made for nothing](../asset-library/characters/smuggler/build/README.md))
@@ -152,7 +152,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Played look for `kordavos-lower-districts`. [Codex 6](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=iso&scene=welcome-to-kordavos/welcome-to-the-lower-districts&look=codex-6&shot=arrival) opens on the approach to the bridge-house. Press B for [Original](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=iso&scene=welcome-to-kordavos/welcome-to-the-lower-districts&look=original&shot=arrival). [Review](../asset-library/scorecards/environment-review.md#lower-districts-16-december-2026)
 - [x] Figure: A street fiddler `fiddler` ([made for nothing](../asset-library/characters/fiddler/build/README.md))
 - [ ] Figure: A hooded woman `hooded-local`
-- [ ] Figure: A trinket-seller `fence`
+- [x] Figure: A trinket-seller `fence` ([made for nothing](../asset-library/characters/fence/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/welcome-to-the-lower-districts&look=play`
 
 ### 16. Beset by Street Urchins
@@ -182,9 +182,9 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] The same look opens at [Grendar’s stall](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/labyrinthine-stalls&look=codex-6&shot=grendar). Follow the lanterns past Vera and Rae to the side alleys and the [auction house façade](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/labyrinthine-stalls&look=codex-6&shot=auction). The Auction Hall has its own sets. See the [night checks and remaining details](../asset-library/scorecards/environment-review.md#black-market-16-december-2026).
 - [x] Figure: Grendar `grendel-one-eye` ([made for nothing](../asset-library/characters/grendel-one-eye/build/README.md))
 - [ ] Figure: Vera Azimov `vera-azimov`
-- [ ] Figure: A scarred young woman `rae-the-scarred`
+- [x] Figure: A scarred young woman `rae-the-scarred` ([made for nothing](../asset-library/characters/rae-the-scarred/build/README.md))
 - [ ] Figure: A cackling peddler `mizrith-the-cackler`
-- [ ] Figure: An oily vendor `vesk-the-fence`
+- [x] Figure: An oily vendor `vesk-the-fence` ([made for nothing](../asset-library/characters/vesk-the-fence/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/labyrinthine-stalls&look=play`
 
 ### 20. The Auction Begins
@@ -226,7 +226,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [ ] Played look for `kordavos-night-lanes`
 - [ ] Figure: Varchk `aldith`
-- [ ] Figure: Kaeleth `kaelen`
+- [x] Figure: Kaeleth `kaelen` ([made for nothing](../asset-library/characters/kaelen/build/README.md))
 - Figures from earlier: Silverhand, Silverhand's representative
 - [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/shadowing-silverhand&look=play`
 

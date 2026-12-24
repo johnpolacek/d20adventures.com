@@ -160,7 +160,7 @@
       "id": "vesk-the-fence",
       "name": "An oily vendor",
       "role": "Fence",
-      "height": 1.32,
+      "height": 1.352,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/oily-vendor-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/oily-vendor-back.webp",
@@ -173,7 +173,8 @@
       "facing": [
         -9.2,
         -20
-      ]
+      ],
+      "seated": true
     }
   ],
   "shots": {

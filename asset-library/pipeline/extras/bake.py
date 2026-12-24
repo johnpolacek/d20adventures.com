@@ -15,6 +15,19 @@ SV, SN, SF = np.array(M.vertices), np.array(M.vertex_normals), np.array(M.faces)
 part = np.load(W + "label.npz")["part"]
 HD = C["head"]
 NEAR = HD.get("closeup", HD["bottom"])  # the row down to which the close-ups of the head are used
+for v in ("front", "back", "left") if C.get("calm") else ():  # clothes painted in hard streaks: their light and dark drawn this much of the way together, with seams, edges and weave kept
+    c = K[v]
+    lab = cv2.cvtColor(c.img.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+    fine = cv2.GaussianBlur(lab, (0, 0), 1.6)
+    s = cv2.resize(fine, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+    for _ in range(3):
+        s = cv2.bilateralFilter(s, 31, 16, 11)
+    rows = c.uv(np.array([[0, Yr(HD["bottom"] + k), 0.0] for k in (0, 30)]))[1]  # the head is left as it is
+    lab -= (fine - cv2.resize(s, (c.w, c.h))) * (C["calm"] * st(np.arange(c.h), *rows))[:, None, None].astype(np.float32)
+    c.img = (cv2.cvtColor(lab, cv2.COLOR_LAB2BGR) * 255).clip(0, 255).astype(np.uint8)
+    if v == "left" and K["right"].name.endswith("*"):
+        K["right"].img = c.img
+
 # a close-up takes the whole picture's own light and tone, and keeps its fineness
 for v in list(C["heads"]):
     c = K.get(v + "-head")
@@ -103,6 +116,10 @@ for n, c in K.items():  # what each picture could see, how far inside the outlin
         m[-12:] = m[:, :12] = m[:, -12:] = False
         for q in HD.get("hide", {}).get(c.view, []):  # an ear seen from behind, which the hair there would wear
             m &= cv2.fillPoly(np.zeros(m.shape, np.uint8), [np.array(q, np.int32)], 1) == 0
+    if n == "back" and HD.get("hide", {}).get("whole") and "back-head" in K:  # and the same ear in the picture of the whole back
+        for q in HD["hide"]["back"]:
+            q = cv2.transform(np.array([q], np.float32), cv2.invertAffineTransform(K["back-head"].A))[0]
+            m &= cv2.dilate(cv2.fillPoly(np.zeros(m.shape, np.uint8), [np.round(q).astype(np.int32)], 1), np.ones((5, 5), np.uint8)) == 0
     if "head" in n and n != "front-head" and not HD.get("grey"):  # the ground showing between knot and neck is not hair, but grey hair looks like it
         q = cv2.cvtColor(cv2.GaussianBlur(c.img, (0, 0), 1.5).astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
         g_ = np.linalg.norm((q - np.median(q[:40, :200].reshape(-1, 3), 0)) * [1, 1.6, 1.6], axis=-1) < 12
@@ -129,6 +146,8 @@ for n, c in K.items():  # what each picture could see, how far inside the outlin
         q[..., 0] -= cv2.Sobel(hgt, cv2.CV_32F, 1, 0, scale=1 / 8) / px
         q[..., 1] += cv2.Sobel(hgt, cv2.CV_32F, 0, 1, scale=1 / 8) / px
         q = q - np.stack([bl(c.n[..., k], 5.0) for k in range(3)], -1)
+        if C.get("calm") and "head" not in n:
+            q[..., :2] *= 1 - C["calm"] / 2
         x, y, z = q[..., 0], q[..., 1], q[..., 2]
         c.wn = np.stack({"front": (x, y, z), "back": (-x, y, -z), "left": (z, y, -x), "right": (-z, y, -x)}[c.view], -1).astype(np.float32)
         if c.R is not None:

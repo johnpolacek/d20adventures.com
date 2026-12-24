@@ -434,6 +434,13 @@ if REAL:  # the loft is left to be hair: over the skull where there is hair, and
         thin = st(q.A[1] + Yg * q.step, HV[:, 1].max() - 40, HV[:, 1].max() - 14)[:, None]  # and what lies on it thins out under the skin on the way, or it ends in a step
         new = new * (1 - thin) + (bone - 6.0) * thin
     q.r = np.where(top_ < 1, new * (1 - top_) + np.maximum(q.r, bone * (1 - top_)) * top_, q.r)
+    if HD.get("most", 60) < 60 and "dome" not in HD:  # hair held in closer than it is painted closes over the crown as a dome, not under a ledge
+        y_ = q.A[1] + Yg * q.step
+        low_, high_ = HV[:, 1].max() - 52, H + 4
+        base = q.r[(y_ > low_ - 2) & (y_ < low_ + 20)].max(0)
+        over = np.maximum(base[None] * np.sqrt(1 - np.clip((y_ - low_) / (high_ - low_), 0, 1) ** 2)[:, None], 3)
+        up_ = st(y_, low_, low_ + 12)[:, None]
+        q.r = q.r * (1 - up_) + np.minimum(keep, over) * up_
     if HOOD:  # the loft is the hood itself, and the head stands in it
         q.r = np.maximum(keep, (bone + 6.0) * (1 - top_))
     q.r[:ring] = q.r[ring]  # the neck goes straight down into the collar
