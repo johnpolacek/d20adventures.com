@@ -5,7 +5,7 @@ from scipy.spatial import cKDTree
 
 from label import parts
 from raster import raster, frame, to_tangent, pad
-from touch import touched
+from touch import places, share, touched
 from who import TINTS, draw
 
 t0 = time.time()
@@ -855,6 +855,9 @@ for lod, T in enumerate(SIZE):
         dn *= 1 - 0.5 * (cKDTree(FLESH).query(P, distance_upper_bound=3.0, workers=4)[0] < 3)[:, None]
         if "soft" in HD.get("hood", {}):
             dn *= 1 - st(look.pull, 0, 0.08)[:, None]
+    for q in places():  # the edge painted under a chin is no ledge
+        if q["name"] == "chin":
+            dn *= 1 - share(q, P, N, None)[:, None]
     dd, i = tree.query(P, k=3, workers=4)
     q = 1 / (dd + 0.3)
     hi = unit((SN[i] * q[..., None]).sum(1))

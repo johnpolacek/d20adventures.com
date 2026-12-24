@@ -394,7 +394,7 @@ def hooded(P, q):
       rim    the edge of its opening in the side picture, from the brow down to the throat: [[row, column], ...]
       half   how far that edge is from the middle in the front picture: [[row, columns], ...]
       wall   how thick the cloth is, 7 millimetres if not said
-      deep   how far the hollow goes back behind the rim, 30 millimetres if not said
+      deep   how far the hollow goes back behind the rim, 30 millimetres if not said, or [[row, millimetres], ...]: near none over the ears where hair fills the hood
       open   the opening as the front picture shows it, from the brow down to the throat: [[row, first column, last column], ...] or [[row, half its width], ...].
              Over the brow and under the chin, where the side picture shows only the outline of the cloth, the opening is cut by this
       foot   where a cap ends above the neck, from the rim's last place back to the nape, in the side picture: [[row, column], ...]
@@ -448,6 +448,9 @@ def hooded(P, q):
     on = st(P[..., 1], Yr(a[-1, 0]) - 6, Yr(a[-1, 0]) + 6) * (1 - st(P[..., 1], Yr(a[0, 0]) - 34, Yr(a[0, 0]) + 14))  # it comes in to that width little by little under the brow, or the edge has a corner there
     x = wide - np.maximum(wide - xr, 0) * t * on
     out = np.maximum(out, np.where(on > 0, (np.abs(P[..., 0]) - x) / np.sqrt(1 + (lean * np.maximum(wide - xr, 0) * on / np.maximum(zr - mid, 12)) ** 2), -99))
-    inside = np.maximum(out + k.get("wall", 7), behind - k.get("deep", 30))
+    deep = k.get("deep", 30)
+    if isinstance(deep, list):
+        deep = np.interp(FLOOR - P[..., 1] / MM, *np.array(deep, float).T)
+    inside = np.maximum(out + k.get("wall", 7), behind - deep)
     hollow = np.minimum(behind, inside) - np.maximum(8 - np.abs(behind - inside), 0) ** 2 / 32  # its edge is rounded: a knife's edge comes out as a saw
     return np.maximum(out, -hollow), out, behind

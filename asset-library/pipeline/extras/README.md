@@ -101,6 +101,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `arm.cuff`, `arm.mark` | A hollow sleeve end, and a tattoo to lay on the hand |
 | `arm.sleeve`, `arm.cap` | For bare upper arms: how far up from the hand the arm is covered, and where a short sleeve ends on the shoulder |
 | `arm.meet` | For a bare forearm: over how many millimetres it narrows to the shared hand's own wrist |
+| `arm.join` | For a bare forearm that ends in the shared hand: its last so many millimetres go in under the hand’s skin, bend with it and share one colour with it, so no rim shows at the wrist. 30. The hand keeps its own colour beside a bracer or a sleeve |
 | `arm.deep`, `arm.young` | How much deeper than wide a sleeve is along its length, and how far the shared hand's veins are softened, 0 to 1 |
 | `arm.sink` | For bare forearms: the stub behind the shared hand's wrist is drawn in, `[from, to, how much]`, so its rim is not seen |
 | `arm.glove`, `arm.other` | `true` for a leather glove, which is one hue where skin is not. `other` is one hand unlike the other: `{"hand": "Left", "skin": [column, row], "glove": true, "steel": true}` |
@@ -117,6 +118,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `body.drape`, `body.lid` | How a mantle goes with the arms, and what covers its top |
 | `body.lid.tall`, `body.lid.in`, `body.lid.arms` | For a mantle of fur. How many rows of the back picture it is taken from, folded back and forth. How much narrower it is taken. Between which two distances from the middle, in mm, it starts to come down over the shoulders |
 | `body.lid.wide`, `.band`, `.rest`, `.up` | How far across the back picture is folded for the lid, a band beside a hood to take it from in place of the middle, whether it also covers what no picture shows beside the neck, and how flat a place must lie to be under it |
+| `body.ragged` | How many rows above the hem its outline can be trusted, in front and from the side. The painted hem of a long gown rounds in at its corners: give a number past where that starts, such as `[26, 12]`, and the hem is cut straight |
 | `body.belt` | How many rows under the waist leather may be, if a belt's colour is found lower down where there is none |
 | `head.half`, `body.half` | How wide the jaw, neck and shoulders are where loose hair hides them from ahead |
 | `head.top`, `head.square` | The row the skull starts at under a bun, and how square the head is at each row. 2 is round |
@@ -166,7 +168,7 @@ The hood is one shell with the real head inside it. Paint `head-left` and `head-
 | `rim` | The edge of the opening in the side picture, from the brow down to the throat: `[[row, column], ...]`. Let it run straight down at the end. If it turns ahead to the throat, there is a ledge under the chin |
 | `half` | How far that edge is from the middle in the front picture, beside the face: `[[row, columns], ...]`. It is the opening’s half width and about 8 columns of hem, from the opening’s first row, where it is 14 to 18 columns more. It is not the outline of the hood |
 | `foot` | Where a cap ends above the neck, from the rim's last place back to the nape |
-| `wall`, `deep` | How thick the cloth is, and how far back the hollow goes, in mm |
+| `wall`, `deep` | How thick the cloth is, and how far back the hollow goes, in mm. `[[row, mm], ...]` where hair fills the hood over the ears: 1 down to the brow and 32 from below the ears, or there is a hole at the temple |
 | `open` | The opening as the front picture shows it: `[[row, half width], ...]`, or `[[row, first column, last column], ...]`. It cuts the edge over the brow and under the chin, and says what the hood covers |
 | `seen` | The rim as the side picture paints it, if that is not the edge the shape should have |
 | `soft` | How many columns inside the edge the paint is taken from, or `[[row, columns], ...]`. Few by the brows |
@@ -211,6 +213,16 @@ No picture looks down on them, so trim smears there and the paint of a strap or 
 2. `py touch.py ask` draws the paint as it is from above each shoulder, into `refs/touch-left-asked.png` and `touch-right-asked.png`.
 3. `$=P touch-left touch-right` has Codex paint those again with only the smears mended. `prompts/touch-left.txt` may say what belongs there, such as how a collar runs on behind the neck.
 4. Look at both. Nothing may have moved. Then `make.sh <id> bake` lays them back, on their own side, clear of the face and of anything hanging in front.
+
+Other names mend other places, each with a shared prompt of its own:
+
+| Name | What it mends |
+|---|---|
+| `neck-left`, `neck-right` | The jaw, the underside of a beard, the neck and the collar from beside them. With a hood, its rim too. Give these to everyone |
+| `chin` | The chin and the throat of someone with no beard, from ahead and a little below. The shade painted under a chin otherwise lands on it and looks like stubble. For every woman and child |
+| `nape` | Long hair behind the neck, from behind: a band under a hat’s brim, a grey patch by a ponytail |
+| `skirt-front`, `skirt-back`, `skirt-left`, `skirt-right` | A long gown or robe from the waist down, painted again as real cloth in place of streaks. Say its colour in `prompts/touch-skirt-front.txt` and the other three |
+| the same four with `at`, `wide` and `all` | The torn hem of a short shirt and the trousers under it, together |
 
 It works for any other place no picture shows. Give it a name, `at`, `turn` and `up`. The fields are in `touch.py`.
 
@@ -280,6 +292,14 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | A long skirt is stretched and smeared between the feet | They stand wide apart in Idle and the cloth goes with them | `pose.stance`, each foot some 6% of the height from the middle |
 | Fingers inside a thing that is held, or the thing hanging under the hand | The hand was closed for a thinner one | Less `pose.grip` for a thick one, and its `at` one radius and 15 mm out of the palm |
 | A cape like a board | Its folds are an even wave | `drape` in its `hangs` |
+| The tails of a coat are another colour than the coat | Two paintings, and the bake evens only the body | `like` in its `hangs`, with its first ring some 15 mm over the coat’s hem |
+| A ledge where the tails of a coat begin | Their first ring lies outside the coat | A first ring some 15 mm narrower all round than the coat’s hem, and the second one just under the hem as wide as it, so they come out from under it |
+| The day shows through between a hood and the temple | The skin is a thin shell with nothing behind it | Already mended in `solid.py`, which fills the head behind the brow |
+| Short hair stands out over the ears like a cap | It goes from its full depth to flat in too short a way | A longer `head.flat`, such as `[74, -24]`, and `head.most` 46 |
+| Dark gaps between a short shirt and the trousers | The hem and the trousers are two shapes with shade painted between them | `leg.melt` about 34 |
+| A thin spike out of a thigh | The tips of the fingers reach below `arm.cut` | A last row in `arm.cut` some 15 rows below the fingertips |
+| A step in short hair beside the ears | Tufts that stand off in the front painting end all at once | Take the tufts out of the front and back paintings, down to a smooth outline |
+| A sword hand is inside the hip, or its blade goes through the leg | The shared clips were made for a thinner person with nothing in hand | `pose.arms` for Idle, Walk, Talk and Hit with the fist clear of the hip, and `up` in its `gear` pointing down and a little ahead |
 | Shoes painted on the front of a long hem | `views.*.sag` was measured on a coat's edge and used on the gown under it | 0 in `sag` for that row |
 | Shoes that burst through a long hem | They are taller than what shows under it | `foot.high` no more than the height of shoe the picture shows |
 | A ring where a bare neck meets the chest, or jagged dark patches on it | Two shapes and four pictures meet there | `head.level` and `head.bare` |

@@ -3,6 +3,7 @@
 from shape import *
 import pickle, trimesh, warnings
 from skimage.measure import marching_cubes
+from scipy.interpolate import LinearNDInterpolator
 
 warnings.filterwarnings("ignore", "Mean of empty slice")
 t0 = time.time()
@@ -525,12 +526,16 @@ if REAL:
     lo, hi = np.r_[HV.min(0) - 6], np.r_[HV.max(0) + 6]
     lo[1] = Yr(neck + 22)
     iy, ix, iz = [np.flatnonzero((a >= lo[c]) & (a <= hi[c])) for a, c in ((gy, 1), (gx, 0), (gz, 2))]
+    if HOOD:
+        a = np.array(trimesh.Trimesh(HV, hq["f"], process=False).vertex_normals)[:, 2] > 0.25
+        FRONT = LinearNDInterpolator(HV[a][:, :2], HV[a][:, 2], fill_value=-999.0)
     for k in range(0, len(iy), 24):
         sl = np.ix_(iy[k : k + 24], ix, iz)
         Q = np.stack(np.meshgrid(gy[sl[0].ravel()], gx[ix], gz[iz], indexing="ij"), -1)[..., [1, 0, 2]]
         e = flesh(Q.reshape(-1, 3)).reshape(Q.shape[:3])
         if HOOD:  # behind the edge of a hood no temple or cheek comes through its cloth
             _, out, behind = hooded(Q, P["head"])
+            e = np.minimum(e, np.maximum(Q[..., 2] - FRONT(Q[..., 0], Q[..., 1]) + 5, 1.5 * (Yr(HD["brow"] + 12) - Q[..., 1])))  # the skin is a thin shell, so the head behind the brow is filled in, or the day shows through between it and the hood
             e = np.where(Q[..., 1] > Yr(HD["chin"] - 10), np.maximum(e, np.minimum(out + 2.5, behind)), e)
         vol[sl] = melt(vol[sl], np.clip(e, -60, 60), 3).astype(np.float32)
     print("real head laid in %.0f s" % (time.time() - t0), flush=True)

@@ -1,0 +1,15 @@
+{
+  "id": "fiddler",
+  "name": "Street fiddler",
+  "role": "Beggar musician",
+  "cast": [
+    "fiddler"
+  ],
+  "party": false,
+  "height": 1.75,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/fiddler/front.webp",
+    "back": "/asset-library/characters/fiddler/back.webp"
+  }
+}

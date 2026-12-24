@@ -4,11 +4,12 @@ py touch.py places            prints "touch" with the middles of her shoulders f
 py touch.py ask [name ...]    writes <refs>/touch-<name>-asked.png from <work>/col0.png, for paint.ts to paint again as touch-<name>.png
 
 "touch" in person.json lists the looks, and bake.py lays on every one whose picture is there:
-  name   "left" and "right" are the tops of her own shoulders. "skirt-front", "skirt-back", "skirt-left" and "skirt-right" are a long skirt or robe from the waist down, seen level and without the arms. "nape" is the hair behind her neck, from behind
+  name   "left" and "right" are the tops of her own shoulders. "skirt-front", "skirt-back", "skirt-left" and "skirt-right" are a long skirt or robe from the waist down, seen level and without the arms. "nape" is the hair behind her neck, from behind. "neck-left" and "neck-right" are the jaw, the neck and the collar from beside them
   at     the middle of the place, in mm: her left, up, ahead. "places" finds it for those two
   turn   how far round toward her left the eye is, and up, how far above, in degrees. 48 and 46 unless told
   wide   how much the picture shows across, in mm
   r      how far from "at" the new paint reaches: [whole, gone], in mm
+  all    with a "skirt" name: how far above and below "at" the paint reaches, [whole, gone], on the legs too. For a short torn hem over trousers
   lie    only what lies this flat, [none, all], 0 upright and 1 level. All of it unless told
 """
 
@@ -18,6 +19,7 @@ from shape import *
 
 
 SKIRT = {"skirt-front": 0, "skirt-back": 180, "skirt-left": 90, "skirt-right": -90}
+NECK = {"neck-left": 1, "neck-right": -1}
 
 
 def zed_behind():
@@ -38,6 +40,14 @@ def places():
         if q["name"] == "nape":
             at = Yr(C["head"]["chin"] - 20)
             out.append({"at": [0, at, zed_behind()], "turn": 180, "up": 6, "wide": 0.24 * H, "r": [0.075 * H, 0.105 * H], **q})
+            continue
+        if q["name"] in NECK:
+            hood = "hood" in C["head"]  # the edge of a hood is mended too, up to the brow
+            at = [NECK[q["name"]] * 0.02 * H, Yr(C["head"]["chin"] + (-30 if hood else 14)), 0]
+            out.append({"at": at, "turn": 72 * NECK[q["name"]], "up": 4, "wide": 0.24 * H, "r": [0.075 * H, 0.1 * H] if hood else [0.06 * H, 0.088 * H], **q})
+            continue
+        if q["name"] == "chin":
+            out.append({"at": [0, Yr(C["head"]["chin"]), 0.05 * H], "turn": 0, "up": -14, "wide": 0.2 * H, "r": [0.034 * H, 0.05 * H], **q})
             continue
         side = {"left": 1, "right": -1}.get(q["name"], 0)
         out.append({"turn": 48 * side, "up": 46, "wide": 0.29 * H, "r": [0.1 * H, 0.145 * H], **q})
@@ -87,11 +97,20 @@ def bare(q, part):
 
 def share(q, P, N, head, part=None):
     if q["name"] in SKIRT:  # the front and the back are laid first, and the sides over them where they face the eye
+        if "all" in q:
+            return (1 - st(np.abs(P[:, 1] - q["at"][1]), *np.array(q["all"], float))) * ~np.isin(part, (2, 3))
         top, foot = Yr(C["body"]["waist"]), Yr(C["body"]["hem"])
         return (1 - st(P[:, 1], top - 0.09 * (top - foot), top - 0.03 * (top - foot))) * (part == 0) * st(P[:, 1], foot - 25, foot - 5)
     d = np.linalg.norm(P - np.array(q["at"], float), axis=1)
     k = 1 - st(d, *q["r"])
-    if q["name"] != "nape":
+    if q["name"] in NECK:  # the face from the mouth up stays as it was, but for the edge of a hood
+        if "hood" not in C["head"]:
+            k = k * (1 - st(P[:, 1], Yr(C["head"]["chin"]) + 0.022 * H, Yr(C["head"]["chin"]) + 0.04 * H))
+        k = k * st(P[:, 0] * NECK[q["name"]], -6, 8)
+    elif q["name"] == "chin":  # under the lower lip, and never the mouth
+        k = 1 - st(np.abs(P[:, 0]), *q["r"])
+        k = k * (1 - st(P[:, 1], Yr(C["head"]["chin"]) + 0.01 * H, Yr(C["head"]["chin"]) + 0.017 * H)) * st(P[:, 1], Yr(C["head"]["chin"]) - 0.055 * H, Yr(C["head"]["chin"]) - 0.03 * H)
+    elif q["name"] != "nape":
         k = k * (1 - head * st(P[:, 1], Yr(C["head"]["chin"] + 16), Yr(C["head"]["chin"] + 2)))  # the face and the hair stay as they were, a high collar does not
     if q["name"] in ("left", "right"):  # each keeps to its own side, and they meet down the middle
         k = k * st(P[:, 0] * (1 if q["name"] == "left" else -1), -10, 10)
@@ -121,7 +140,7 @@ def touched(P, N, c, v, f, head, part, whole):
         ring = there if q["name"] in SKIRT else there & (np.hypot(xx - T / 2, yy - T / 2) * q["wide"] / T > q["r"][1])
         shift = np.median(L(old)[ring] - L(new)[ring], 0) if ring.sum() > 5000 else np.zeros(3)
         new = cv2.cvtColor((L(new) + shift.astype(np.float32)), cv2.COLOR_LAB2BGR).clip(0, 1) * 255
-        k = share(q, P, N, head, part) * st(N @ eye(q)[2], *((0.55, 0.85) if q["name"] in ("skirt-left", "skirt-right") else (0.12, 0.4)))
+        k = share(q, P, N, head, part) * st(N @ eye(q)[2], *{"skirt-left": (0.55, 0.85), "skirt-right": (0.55, 0.85), "chin": (0, 0.2)}.get(q["name"], (0.12, 0.4)))
         s = np.flatnonzero(k > 0)
         p = seen(q, P[s].astype(float))
         Z = deep(q, v, f[bare(q, whole)])

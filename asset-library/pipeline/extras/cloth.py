@@ -11,6 +11,7 @@ Each entry of "hangs" in person.json is one piece:
   split     how far to each side of the middle the two thighs share it, 90 millimetres if not said
   tuck      [how far, from, to]: what it covers of the body between two heights is drawn in by so many millimetres, so a tunic does not come through it
   dark      how dark its inside is, 0.45 if not said
+  like      true for the lower part of a coat: it takes its colour from what the body wears in the 150 millimetres over its top
   drape     how heavy its folds are, 0 to 1: round ridges with tight valleys between them, no two alike, the valleys in shade and the hem uneven.
             Without it the folds are an even wave, which reads as a flat board on a cloak
   front     true for an apron, which hangs before its wearer and is open behind: "behind" and "ahead" in its rings change places, and the left edge of its

@@ -383,6 +383,32 @@ GEAR = [(q, gear.shape(R, q)) for q in map(held, C.get("gear", []))]
 HANGS = [(q, cloth.shape(R, q)) for q in C.get("hangs", [])]
 
 
+def liked(q, got):
+    """The tails of a coat brought to the colour of the coat, as it was baked over their top."""
+    d = np.load(W + "low0.npz")
+    paint = cv2.imread(W + "col0.png")
+    t = len(paint)
+    f = d["f"][d["part"] == 0]
+    mid = d["v"][f].mean(1)
+    top, front = q["rings"][0][0], q.get("front", False)
+    s = (mid[:, 1] > top) & (mid[:, 1] < top + 150) & ((mid[:, 2] > 20) if front else (mid[:, 2] < -20))
+    uv = (d["uv"].reshape(-1, 3, 2)[d["part"] == 0][s].mean(1) * t).astype(int).clip(0, t - 1)
+    lab = lambda a: cv2.cvtColor(a.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+    his, img = lab(paint[t - 1 - uv[:, 1], uv[:, 0]][None])[0], got[4][0]
+    half = img.shape[1] // 2
+    own = lab(img[:, :half])
+    was = np.median(own.reshape(-1, 3), 0)
+    new = (own - was) * np.clip(his.std(0) / (own.reshape(-1, 3).std(0) + 1e-6), 0.7, 1.4) + np.median(his, 0)
+    new = (cv2.cvtColor(new.astype(np.float32), cv2.COLOR_LAB2BGR).clip(0, 1) * 255).astype(np.uint8)
+    print(q["name"], was.round(1), "brought to the coat's", np.median(his, 0).round(1))
+    got[4][0] = np.concatenate([new, (new * q.get("dark", 0.45)).astype(np.uint8)], 1)
+
+
+for q_, got_ in HANGS:
+    if q_.get("like"):
+        liked(q_, got_)
+
+
 def write(lod, out):
     blob = bytearray()
     views, accs, images, textures, mats, nodes = [], [], [], [], [], []
