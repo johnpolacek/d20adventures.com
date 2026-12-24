@@ -46,9 +46,19 @@ function getSpeechCtor(): SpeechRecognitionCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
 }
 
+// A page whose Permissions-Policy names no microphone, as the site's does, is refused without the player being asked.
+function microphoneAllowed(): boolean {
+  if (typeof document === "undefined") return false
+  const policy = (document as unknown as { featurePolicy?: { allowsFeature: (name: string) => boolean } }).featurePolicy
+  return policy?.allowsFeature("microphone") ?? true
+}
+
+// What the browser answers when there is no microphone to be had, however often it is asked.
+const NO_MICROPHONE = new Set(["not-allowed", "service-not-allowed", "audio-capture"])
+
 /** Lightweight Web Speech push-to-talk for speaking custom actions or table chat inside Quest Browser. */
 export function useVRVoice(): VRVoiceState {
-  const [supported] = useState(() => getSpeechCtor() !== null)
+  const [supported, setSupported] = useState(() => getSpeechCtor() !== null && microphoneAllowed())
   const [listening, setListening] = useState(false)
   const [transcript, setTranscript] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -92,7 +102,9 @@ export function useVRVoice(): VRVoiceState {
     }
     rec.onerror = (e) => {
       setListening(false)
-      setError(e.error === "not-allowed" ? "Microphone permission denied." : "Could not hear voice input.")
+      // Voice is only ever an extra. Refused once, its button goes and the moves on the panel are left.
+      if (NO_MICROPHONE.has(e.error ?? "")) return setSupported(false)
+      setError("Could not hear voice input.")
     }
     rec.onend = () => {
       setListening(false)
@@ -157,6 +169,20 @@ export interface VRListenable {
   targetLabel?: string
 }
 
+// Moves for a hero with none suggested, so there is always one to point at: a headset has no keyboard.
+export const BASIC_MOVES = {
+  fight: [
+    { label: "Attack the Nearest Foe", text: "I attack the nearest enemy." },
+    { label: "Dodge", text: "I take the Dodge action and watch for an opening." },
+    { label: "Fall Back", text: "I move away from the enemy to a safer spot." },
+  ],
+  explore: [
+    { label: "Look Around", text: "I look around carefully." },
+    { label: "Listen and Wait", text: "I keep still and listen." },
+    { label: "Press On", text: "I press on." },
+  ],
+} as const
+
 export interface VRPlayInput {
   tab: VRTabId
   adventureTitle: string
@@ -179,6 +205,9 @@ export interface VRPlayInput {
   hitDice?: { heroName: string; remaining: number }
   replyTarget?: CardTarget | null
   draft?: string
+  // The suggested moves failed or are long in coming, so the basic ones stand in.
+  basicMoves?: boolean
+  canRetrySuggestions?: boolean
   voice: { supported: boolean; listening: boolean; transcript: string; error: string | null }
   party: VRHeroSummary[]
   chatEnabled?: boolean
@@ -633,7 +662,12 @@ function currentTab(input: VRPlayInput, status: string): VRBoardState {
         })
       })
       if (!primaryId) primaryId = "suggest:0"
-    } else if (input.mode.suggestions === "loading") {
+    } else if (input.basicMoves) {
+      BASIC_MOVES[input.combatRound ? "fight" : "explore"].forEach((m, i) => {
+        buttons.push({ id: `move:${i}`, label: m.label })
+      })
+      if (input.canRetrySuggestions) buttons.push({ id: "suggest:retry", label: "Suggest Moves Again" })
+    } else {
       buttons.push({ id: "suggest:loading", label: "Loading suggestions…", disabled: true })
     }
 

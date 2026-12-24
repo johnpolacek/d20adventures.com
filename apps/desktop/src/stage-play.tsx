@@ -91,7 +91,7 @@ import type { FeedbackDraft } from "@d20/ui/feedback-rules"
 import type { Save } from "../runtime/store"
 import { autopilot, logShot, useAutopilot } from "./autopilot"
 import { HEADSET_BROWSER, VRInvite } from "./vr-invite"
-import { buildVRBoard, useVRVoice, type VRTabId } from "./vr-play"
+import { BASIC_MOVES, buildVRBoard, useVRVoice, type VRTabId } from "./vr-play"
 import { traceLine } from "./dev-trace"
 import { characterInfo } from "./character-info"
 import { describeStageError, isStageErrorBlocking, shouldShowDialoguePlate, shouldShowStoryBackdrop } from "./stage-error"
@@ -2449,6 +2449,11 @@ export function StagePlay(props: {
   const heldTurn = held ? save?.turns.find((t) => t._id === held.turnId) : undefined
   const answer = held && heldTurn?.story.slice(held.fromBeatCount).find((b): b is RollBeat => b.kind === "roll" && b.character === held.actor.id)
   const result = useMemo(() => (answer && heldTurn ? rollView(answer, heldTurn.characters) : undefined), [answer, heldTurn?.characters])
+  const retrySuggestions = () => {
+    if (holdKey) asked.delete(holdKey)
+    setOffered(null)
+    setRetry((n) => n + 1)
+  }
   let mode: CardMode | null = null
   // The pace of the roll on the card, which is a roll of its own beside the story's.
   const cardRoller = (held?.actor ?? cardActor)?.id
@@ -2490,11 +2495,6 @@ export function StagePlay(props: {
     if (Array.isArray(result)) mode.suggestions = result
     else if (holdKey && !result) mode.suggestions = "loading"
     else if (holdKey && gm && result) {
-      const retrySuggestions = () => {
-        asked.delete(holdKey)
-        setOffered(null)
-        setRetry((n) => n + 1)
-      }
       mode.suggestions = {
         notice: (
           <>
@@ -2853,6 +2853,16 @@ export function StagePlay(props: {
     return () => clearTimeout(timer)
   }, [vrTelling, continueMs, turn?._id, paragraph, replaySeq])
   const vrVoice = useVRVoice()
+  // A headset has no keyboard, so a player whose suggested moves fail, or are long in coming, is given basic ones.
+  const suggestionsFailed = Boolean(holdKey && offered?.key === holdKey && offered.cache === asked && !Array.isArray(offered.result))
+  const vrWaitsForMoves = inVR && mode?.kind === "hold" && !reading && !Array.isArray(mode.suggestions) ? `${holdTurn}:${holdActor}` : null
+  const [vrMovesLate, setVrMovesLate] = useState<string | null>(null)
+  useEffect(() => {
+    if (!vrWaitsForMoves) return
+    const timer = setTimeout(() => setVrMovesLate(vrWaitsForMoves), 12_000)
+    return () => clearTimeout(timer)
+  }, [vrWaitsForMoves])
+  const vrBasicMoves = suggestionsFailed || !props.onSuggest || (vrWaitsForMoves !== null && vrMovesLate === vrWaitsForMoves)
   const vrJournalEntries = useMemo(
     () =>
       journal.map((j) => ({
@@ -2935,6 +2945,8 @@ export function StagePlay(props: {
                 : undefined,
             replyTarget,
             draft,
+            basicMoves: vrBasicMoves,
+            canRetrySuggestions: suggestionsFailed,
             voice: {
               supported: vrVoice.supported,
               listening: vrVoice.listening,
@@ -3002,6 +3014,8 @@ export function StagePlay(props: {
       hitDiceHero?.name,
       replyTarget,
       draft,
+      vrBasicMoves,
+      suggestionsFailed,
       vrVoice.supported,
       vrVoice.listening,
       vrVoice.transcript,
@@ -3171,6 +3185,12 @@ export function StagePlay(props: {
     if (id === "target:clear") {
       setReplyTarget(null)
       setDraft("")
+      return
+    }
+    if (id === "suggest:retry") return retrySuggestions()
+    if (id.startsWith("move:") && mode?.kind === "hold") {
+      const move = BASIC_MOVES[combatMode ? "fight" : "explore"][Number(id.slice("move:".length))]
+      if (move) void reply(move.text)
       return
     }
     if (id.startsWith("suggest:") && mode?.kind === "hold" && Array.isArray(mode.suggestions)) {

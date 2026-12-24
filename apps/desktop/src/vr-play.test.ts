@@ -58,6 +58,14 @@ test("every view of the scene is on the panel, a screenful at a time", () => {
   }
 })
 
+test("a hero with no suggested moves and no microphone still has moves to choose", () => {
+  const hold = { ...controls, tab: "play", mode: { kind: "hold", prompt: "What does Thalbern do?" }, basicMoves: true, canRetrySuggestions: true } as const
+  for (const combatRound of [undefined, 1]) {
+    const ids = buildVRBoard({ ...hold, combatRound }).buttons.map(b => b.id)
+    assert.deepEqual(ids, ["move:0", "move:1", "move:2", "suggest:retry"])
+  }
+})
+
 test("parchment follows the active hero on every tabletop tab and stays out of life size", () => {
   const party = [
     { id: "1", name: "Branka", role: "Fighter", hp: "18/20 HP", ac: 16 },
