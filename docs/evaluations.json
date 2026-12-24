@@ -1,7 +1,7 @@
 {
   "$schema": "./evaluations.schema.json",
   "version": 1,
-  "updatedAt": "2026-12-23",
+  "updatedAt": "2026-12-24",
   "description": "Comprehensive catalog of external tools, libraries, models, services, MCP servers, skills, and asset packs evaluated for D20 Adventures across Antigravity, Claude Code, Codex sessions, and repository records.",
   "coverage": {
     "antigravitySessionsScanned": 774,
@@ -9,9 +9,9 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 307,
+    "totalEvaluatedItems": 308,
     "byStatus": {
-      "adopted": 80,
+      "adopted": 81,
       "partially_adopted": 49,
       "superseded": 8,
       "trialed": 5,
@@ -24,7 +24,7 @@
       "3d-rigging-motion": 44,
       "3d-mesh-retopo-uv": 23,
       "3d-blender-authoring": 33,
-      "3d-rendering-vfx-stage": 30,
+      "3d-rendering-vfx-stage": 31,
       "3d-trees-terrain-assets": 18,
       "ai-models-llms": 17,
       "ai-image-generation": 8,
@@ -6953,6 +6953,59 @@
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": true
+      }
+    },
+    {
+      "id": "iwer",
+      "name": "Immersive Web Emulation Runtime (IWER)",
+      "aliases": [
+        "iwer",
+        "@iwer/devui",
+        "WebXR emulator",
+        "meta-quest/immersive-web-emulation-runtime"
+      ],
+      "category": "3d-rendering-vfx-stage",
+      "kind": "library",
+      "url": "https://github.com/meta-quest/immersive-web-emulation-runtime",
+      "repo": "meta-quest/immersive-web-emulation-runtime",
+      "license": "MIT",
+      "cost": "Free",
+      "status": "adopted",
+      "firstEvaluated": "2026-12-24",
+      "lastEvaluated": "2026-12-24",
+      "summary": "JavaScript WebXR runtime that emulates a Quest headset and its controllers in an ordinary browser.",
+      "verdict": "Adopted as a dev dependency for `pnpm dev:vr:preview`, which plays VR in Chrome with a mouse. A proxy adds it to dev pages, so the site never ships it. Its own control panel, @iwer/devui, was tried and left out: its gizmos are slow to aim, so scripts/vr-preview-mouse.js drives the hands instead. It cannot judge comfort or frame rate.",
+      "adoptedParts": [
+        "Emulated Quest 3 headset and controllers"
+      ],
+      "whereUsed": [
+        "package.json",
+        "scripts/vr-preview.mjs",
+        "scripts/vr-preview-mouse.js"
+      ],
+      "tags": [
+        "webxr",
+        "vr",
+        "quest",
+        "emulator",
+        "testing"
+      ],
+      "sources": [
+        {
+          "cli": "claude",
+          "date": "2026-12-24",
+          "sessionId": "504ff0a7-61fa-4e30-9d8b-8efb7c5ed754",
+          "title": "VR preview in the browser"
+        }
+      ],
+      "credit": {
+        "author": "Meta Platforms, Felix Zhang",
+        "handle": null,
+        "discoveredVia": null,
+        "attribution": null,
+        "updateCredit": "pending",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
       }
     },
     {

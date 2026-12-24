@@ -20,6 +20,8 @@ const OURS = [
   { id: "app", key: "a", name: "Game app", port: 1422, script: (up) => (up.has(3000) ? "dev:app:local" : "dev:app") },
   { id: "bench", key: "b", name: "Bench", port: 3020, script: () => "bench:dev" },
   { id: "vr", key: "v", name: "VR", port: 3443, script: () => "dev:vr", url: `https://${home ?? "localhost"}:3443/dev/vr` },
+  // Starting it opens Chrome on it.
+  { id: "preview", key: "p", name: "VR in Chrome", port: 3055, script: () => "dev:vr:preview", url: "http://localhost:3055/dev/stage-play?step=4" },
 ]
 // The commands that wrap a dev server. Climbing past them would reach a terminal, or the agent that started it.
 const WRAPPER = /\/node_modules\/pnpm\/|^pnpm |\/concurrently\/|\/next dev|\/next\/dist\/bin\/|tauri(\.js)? dev|^\/bin\/sh -c /
@@ -129,7 +131,7 @@ function draw({ ours, others }, panel) {
     const [color, dot] = LOOK[o.state]
     const key = panel ? `  ${paint(1, o.key)} ${o.pid ? "stop " : "start"}` : ""
     const about = o.server ? `${o.url ?? `http://localhost:${o.port}`}  up ${o.server.age}` : o.state === "exited" ? "stopped by itself, see its log" : ""
-    lines.push(`${key}  ${paint(color, `${dot} ${o.name.padEnd(9)} ${o.state.padEnd(9)}`)} ${about}`)
+    lines.push(`${key}  ${paint(color, `${dot} ${o.name.padEnd(12)} ${o.state.padEnd(9)}`)} ${about}`)
   }
   if (others.length) lines.push("", paint(1, "  Everything else in ~/Projects"))
   others.forEach((s, i) => {
@@ -151,7 +153,7 @@ async function panel() {
       const text = existsSync(logOf(log.id)) ? readFileSync(logOf(log.id), "utf8") : "No log. This panel did not start it."
       const tail = text.trimEnd().split("\n").slice(-Math.max(5, (process.stdout.rows ?? 24) - 6))
       body = `\n${paint(1, `  ${log.name} log`)}\n\n${tail.join("\n")}\n\n  any key  back`
-    } else body += `\n\n  ${paint(1, "o")} open website   ${paint(1, "l")} then w, a, b or v for a log   ${paint(1, "q")} close, servers stay up\n\n  ${note}`
+    } else body += `\n\n  ${paint(1, "o")} open website   ${paint(1, "l")} then w, a, b, v or p for a log   ${paint(1, "q")} close, servers stay up\n\n  ${note}`
     process.stdout.write(`\x1b[H\x1b[2J${body}\n`)
   }
   const refresh = () => {
@@ -197,7 +199,7 @@ async function panel() {
       note = `Stop ${other.folder} on ${other.port}? An agent may be using it. y or n`
     } else if (key === "l") {
       ask = "log"
-      note = "Which log? w, a, b or v"
+      note = "Which log? w, a, b, v or p"
     } else if (key === "o") spawn("open", ["http://localhost:3000"], { stdio: "ignore" })
     show()
   })
@@ -220,6 +222,6 @@ else if (verb === "start" && target) {
   await stopOurs(target)
   console.log(target.pid ? `Stopped ${target.name}.` : `${target.name} was not running.`)
 } else {
-  console.error("Use: pnpm servers [list | start web|app|bench|vr | stop web|app|bench|vr]")
+  console.error("Use: pnpm servers [list | start web|app|bench|vr|preview | stop web|app|bench|vr|preview]")
   process.exit(1)
 }

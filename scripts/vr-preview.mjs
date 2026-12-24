@@ -1,0 +1,84 @@
+// The dev site with an emulated Quest 3 in every page, played with a mouse and keyboard in Chrome: `pnpm dev:vr:preview`.
+// It stands in front of the dev server already running, or starts one, and puts the emulator (iwer) and its controls
+// (vr-preview-mouse.js) at the top of each page. The site itself never loads them. `--no-open` leaves Chrome alone.
+// An emulator cannot judge comfort or frame rate, and unlike a headset it lets the page keep its own frames: for those,
+// `pnpm dev:vr` and a real Quest.
+import { spawn } from "node:child_process"
+import { readFileSync } from "node:fs"
+import http from "node:http"
+import { connect } from "node:net"
+
+const port = Number(process.env.PORT || 3055)
+const url = `http://localhost:${port}/dev/stage-play?step=4`
+const FILES = {
+  "/__vr/iwer.js": new URL("../node_modules/iwer/build/iwer.min.js", import.meta.url),
+  "/__vr/mouse.js": new URL("./vr-preview-mouse.js", import.meta.url),
+}
+const HEAD = Object.keys(FILES)
+  .map((src) => `<script src="${src}"></script>`)
+  .join("")
+
+// Next keeps one dev server to a checkout, and writes where it is.
+function running() {
+  try {
+    const lock = JSON.parse(readFileSync(".next/dev/lock", "utf8"))
+    process.kill(lock.pid, 0)
+    return lock.port
+  } catch {
+    return null
+  }
+}
+let site = running()
+if (!site) {
+  site = 3000
+  const next = spawn("next", ["dev", "-p", String(site)], { stdio: "inherit" })
+  for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => next.kill(s))
+  next.on("exit", (code) => process.exit(code ?? 0))
+}
+
+const server = http.createServer((req, res) => {
+  if (FILES[req.url]) return res.writeHead(200, { "content-type": "text/javascript" }).end(readFileSync(FILES[req.url]))
+  const up = http.request({ host: "localhost", port: site, path: req.url, method: req.method, headers: { ...req.headers, "accept-encoding": "identity" } }, (r) => {
+    if (!r.headers["content-type"]?.includes("text/html")) {
+      res.writeHead(r.statusCode ?? 502, r.headers)
+      return r.pipe(res)
+    }
+    const parts = []
+    r.on("data", (part) => parts.push(part)).on("end", () => {
+      const { "content-length": _, "transfer-encoding": __, ...headers } = r.headers
+      res.writeHead(r.statusCode ?? 502, headers).end(Buffer.concat(parts).toString().replace(/<head[^>]*>/, (tag) => tag + HEAD))
+    })
+  })
+  up.on("error", () => {
+    if (!res.headersSent) res.writeHead(502)
+    res.end("The dev server is not answering yet. Reload in a moment.")
+  })
+  req.pipe(up)
+})
+server.on("upgrade", (req, socket, head) => {
+  const up = connect(site, "localhost", () => {
+    const lines = Object.entries(req.headers).map(([k, v]) => `${k}: ${v}`)
+    up.write(`${req.method} ${req.url} HTTP/1.1\r\n${lines.join("\r\n")}\r\n\r\n`)
+    up.write(head)
+    up.pipe(socket)
+    socket.pipe(up)
+  })
+  up.on("error", () => socket.destroy())
+  socket.on("error", () => up.destroy())
+})
+server.on("error", (err) => {
+  console.error(err.code === "EADDRINUSE" ? `Port ${port} is taken. The preview may already be up: ${url}` : err.message)
+  process.exit(1)
+})
+server.listen(port, "127.0.0.1", async () => {
+  console.log(`\n  VR preview: ${url}\n  Press Enter VR. The keys are listed at the foot of the scene.\n`)
+  if (process.argv.includes("--no-open")) return
+  for (let i = 0; i < 90; i++) {
+    const ok = await fetch(url).then(
+      (r) => r.ok,
+      () => false,
+    )
+    if (ok) return void spawn("open", ["-a", "Google Chrome", url], { stdio: "ignore" }).on("error", () => {})
+    await new Promise((done) => setTimeout(done, 1000))
+  }
+})
