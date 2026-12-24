@@ -15,7 +15,7 @@ interface Subject {
   z: number
   height: number
   down?: boolean
-  seated?: boolean
+  seated?: boolean | "idle"
 }
 
 export function tableFrame(cast: readonly Subject[], pose: Pose, floor: (x: number, z: number) => number) {

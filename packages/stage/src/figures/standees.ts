@@ -44,7 +44,7 @@ export interface CastMember {
   voice?: Voice
   // Holds the standing idle pose completely still (background extras).
   still?: boolean
-  seated?: boolean
+  seated?: boolean | "idle"
   // Holding a crouched/low posture while actively moving (crawling or squeezing).
   lowMove?: boolean
 }

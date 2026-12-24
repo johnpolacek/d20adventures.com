@@ -68,7 +68,8 @@
         "portrait": "/stage/fixtures/the-road-to-kordavos/borina-portrait.jpg"
       },
       "at": "zephyra",
-      "facing": [0, 12]
+      "facing": [0, 12],
+      "seated": "idle"
     },
     {
       "id": "npcs-1749870658664",

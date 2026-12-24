@@ -874,6 +874,13 @@
       "segments": 48
     },
     {
+      "type": "stool",
+      "id": "seer-stool",
+      "at": [-12.565, -6.91],
+      "height": 0.35,
+      "radius": 0.19
+    },
+    {
       "type": "lantern",
       "at": [-11.1, -11.1],
       "height": 2.4,

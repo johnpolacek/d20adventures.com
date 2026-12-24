@@ -448,9 +448,9 @@ export class Models {
       carried = holdProps(root, bind.min.y)
     }
     const authoredCrouch = THREE.AnimationClip.findByName(animations, "Crouch")
-    const authoredSeated = cast.seated ? THREE.AnimationClip.findByName(animations, "Seated") : null
+    const authoredSeated = cast.seated === true ? THREE.AnimationClip.findByName(animations, "Seated") : null
     const low = authoredCrouch ?? postureClip(root, "crouched")
-    const seated = cast.seated ? (authoredSeated ?? postureClip(root, "seated")) : null
+    const seated = cast.seated === true ? (authoredSeated ?? postureClip(root, "seated")) : null
     // The weapons its moves need, seated in its hands at rest and hidden till a move shows them. A figure that brings
     // its own clips and has fingers holds them in a closed hand (hold.ts).
     const hands = !rigged && fingered(root)

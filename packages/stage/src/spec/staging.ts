@@ -76,8 +76,9 @@ const castMember = z
     voice: z.enum(["beast", "owlbear"]).optional(),
     // Holds the standing idle pose completely still (background extras waiting in a line).
     still: z.boolean().optional(),
-    // Height is measured to the crown while seated. A walk leaves the seat behind.
-    seated: z.boolean().optional(),
+    // Height is measured to the crown while seated. A walk leaves the seat behind. "idle" is for a figure whose own idle
+    // already sits: it is not posed again, its height is still its standing height, and its body stays on its seat.
+    seated: z.union([z.boolean(), z.literal("idle")]).optional(),
   })
   .strict()
 

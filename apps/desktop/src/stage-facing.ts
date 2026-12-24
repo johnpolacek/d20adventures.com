@@ -33,7 +33,7 @@ export interface FacingCastMember {
   ry: number
   homeRy?: number
   height: number
-  seated?: boolean
+  seated?: boolean | "idle"
   still?: boolean
 }
 
