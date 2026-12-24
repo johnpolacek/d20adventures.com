@@ -13,6 +13,12 @@ import { applySurfaces, builtPlay, playedLook, playedSet } from "./play"
 
 const woods = "realm-of-myr/valkarr-forest-trail"
 
+// Who a scene draws as a flat card: everyone in it that the adventure has no figure for yet.
+async function flatIn(staging: StagingSpecInput) {
+  const figures = await FIGURES["welcome-to-kordavos"]()
+  return staging.cast.filter(c => !c.figure && !(c.id in figures)).map(c => c.id)
+}
+
 async function comparedBuilds(key: string, adventure: string, currentId: string, originalId: string) {
   const look = playedLook(key)
   assert.ok(look)
@@ -119,7 +125,7 @@ test("Kordavos waterfront and alley scenes preserve the route, cast, weather and
       assert.deepEqual(shafts(set), shafts(before))
       for (const id of ["cowl-archer", "liora"]) assert.equal(played.cast.find(c => c.id === id)?.y, 12)
     }
-    assert.equal(played.cast.filter(c => c.figure).length, 4)
+    assert.deepEqual(played.cast.filter(c => !c.figure).map(c => c.id), await flatIn(staging))
     for (const spec of Object.values(set.materials)) {
       for (const path of Object.values(spec)) {
         if (typeof path === "string" && path.startsWith("/stage/")) assert.ok(existsSync(`public${path}`), path)
@@ -300,7 +306,7 @@ async function checkDocks(key: string, encounters: string[]) {
     assert.equal((staging as { set: string }).set, key)
     if (key.endsWith("-wrecked")) {
       const play = await builtPlay(base, staging, played, { tier: "balanced" })
-      assert.deepEqual(play.cards, encounter === "the-aftermath" ? ["astrid-blackthorn", "petra-velan"] : ["astrid-blackthorn"])
+      assert.deepEqual(play.cards, await flatIn(staging as StagingSpecInput))
       if (encounter === "the-beast-escapes") {
         const drake = play.staging.cast?.find(c => c.id === "forest-drake")
         assert.equal((drake?.figure as { model: string }).model, "/asset-library/characters/forest-drake/lod1.glb")
@@ -627,14 +633,14 @@ test("one Blackthorn court keeps the gallery and conceals the escape until the C
   }
   const initial = layout(before)
   assert.equal(initial.footprints.length, 24)
-  for (const [scene, opening, cards] of [
-    ["entry-to-the-ball", "mansion", 3], ["the-chase", "balcony", 1], ["the-hunt-for-the-assassin", "grate", 4],
+  for (const [scene, opening] of [
+    ["entry-to-the-ball", "mansion"], ["the-chase", "balcony"], ["the-hunt-for-the-assassin", "grate"],
   ] as const) {
     const staging = await STAGINGS["welcome-to-kordavos/" + scene]() as StagingSpecInput
     const played = await builtPlay(base, staging, look, { tier: "balanced" })
     const set = parseSet(played.set)
     assert.deepEqual(layout(set), initial)
-    assert.equal(played.cards.length, cards)
+    assert.deepEqual(played.cards, await flatIn(staging))
     assert.equal((played.staging as StagingSpecInput).shot, opening)
     assert.equal(!!set.crowd?.groups.length, opening === "mansion")
     assert.equal(set.objects.some(o => o.material === "poison"), opening === "grate")

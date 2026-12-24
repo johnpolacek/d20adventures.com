@@ -1,0 +1,15 @@
+{
+  "id": "bishop-nicolai",
+  "name": "Bishop Nicolai",
+  "role": "Bishop",
+  "cast": [
+    "bishop-nicolai"
+  ],
+  "party": false,
+  "height": 1.82,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/bishop-nicolai/front.webp",
+    "back": "/asset-library/characters/bishop-nicolai/back.webp"
+  }
+}
