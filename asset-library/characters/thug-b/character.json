@@ -1,0 +1,15 @@
+{
+  "id": "thug-b",
+  "name": "Thug with a moustache",
+  "role": "Hired blade",
+  "cast": [
+    "thug-b"
+  ],
+  "party": false,
+  "height": 1.82,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/thug-b/front.webp",
+    "back": "/asset-library/characters/thug-b/back.webp"
+  }
+}
