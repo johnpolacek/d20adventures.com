@@ -12,6 +12,7 @@ py touch.py ask [name ...]    writes <refs>/touch-<name>-asked.png from <work>/c
   all    with a "skirt" name: how far above and below "at" the paint reaches, [whole, gone], on the legs too. For a short torn hem over trousers
   lie    only what lies this flat, [none, all], 0 upright and 1 level. All of it unless told
   solid  true finds her outline from the shape, not from the grey of the ground. For a bare grey patch that runs out to her edge, which is else taken for ground
+  head   true lets a look of any other name paint the face and the hair too, such as a long ear. They are else left as they were
 """
 
 import sys
@@ -116,7 +117,7 @@ def share(q, P, N, head, part=None):
         k = k * (1 - st(P[:, 1], Yr(C["head"]["chin"]) + 0.01 * H, Yr(C["head"]["chin"]) + 0.017 * H)) * st(P[:, 1], Yr(C["head"]["chin"]) - 0.055 * H, Yr(C["head"]["chin"]) - 0.03 * H)
     elif q["name"] == "crown":  # the top of the hair, and never the brow
         k = (1 - st(np.hypot(P[:, 0] - q["at"][0], P[:, 2] - q["at"][2]), *q["r"])) * st(P[:, 1], H - 0.075 * H, H - 0.045 * H)
-    elif q["name"] != "nape":
+    elif q["name"] != "nape" and not q.get("head"):
         k = k * (1 - head * st(P[:, 1], Yr(C["head"]["chin"] + 16), Yr(C["head"]["chin"] + 2)))  # the face and the hair stay as they were, a high collar does not
     if q["name"] in ("left", "right"):  # each keeps to its own side, and they meet down the middle
         k = k * st(P[:, 0] * (1 if q["name"] == "left" else -1), -10, 10)

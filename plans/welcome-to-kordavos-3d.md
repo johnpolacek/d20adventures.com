@@ -134,7 +134,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [x] Played look for `kordavos-docks-wrecked`. [Codex 6](/settings/realm-of-myr/assets?env=kordavos-docks-wrecked&view=stage&scene=welcome-to-kordavos/the-beast-escapes&look=codex-6&shot=standoff) shares the harbour with Arrival and Mystery Cargo. Press B for [Original](/settings/realm-of-myr/assets?env=kordavos-docks-wrecked&view=stage&scene=welcome-to-kordavos/the-beast-escapes&look=original&shot=standoff). [Review](../asset-library/scorecards/environment-review.md#wrecked-docks-16-december-2026)
 - [x] Figure: The forest drake `forest-drake`
-- [ ] Figure: A woman with a curved blade `astrid-blackthorn`
+- [x] Figure: A woman with a curved blade `astrid-blackthorn` ([made for nothing](../asset-library/characters/astrid-blackthorn/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-beast-escapes&look=play`
 
 ### 13. The Aftermath

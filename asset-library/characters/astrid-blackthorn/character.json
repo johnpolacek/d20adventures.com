@@ -1,0 +1,15 @@
+{
+  "id": "astrid-blackthorn",
+  "name": "Lady Astrid Blackthorn",
+  "role": "Lady of House Blackthorn",
+  "cast": [
+    "astrid-blackthorn"
+  ],
+  "party": false,
+  "height": 1.78,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/astrid-blackthorn/front.webp",
+    "back": "/asset-library/characters/astrid-blackthorn/back.webp"
+  }
+}
