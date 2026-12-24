@@ -36,6 +36,16 @@ export type Exploration = {
 
 export const EXPLORATIONS: Exploration[] = [
   {
+    slug: "home-die",
+    title: "Home Die",
+    date: "2026-12-24",
+    count: 8,
+    unit: "Dice",
+    problem: "The gold die beside the title that takes you home wore a large 20. Eight with hairline sides and a d20’s true edges, four with no number and four with a very small 20.",
+    overview: "index.html",
+    options: ["Full Die", "Faint Facets", "Tilted", "Lit Face", "Full Die, Small 20", "Faint Facets, Small 20", "Tilted, Small 20", "Gold Face, Small 20"],
+  },
+  {
     slug: "vr-panel",
     title: "VR Panel",
     date: "2026-12-24",
