@@ -395,6 +395,10 @@ export async function playedSet(setSpec: unknown, look: Look) {
     const road = await import("./alternatives/high-road")
     ;(set.id === "marquis-road-fortune" ? road.dressFortune : road.dressRoad)(set)
   }
+  if (look.elderPath) {
+    set.materials = { ...set.materials, ...structuredClone(look.elderPath) }
+    ;(await import("./alternatives/elder-path")).dressElder(set)
+  }
   if (look.wyrmHall) {
     set.materials = { ...set.materials, ...structuredClone(look.wyrmHall) }
     ;(await import("./alternatives/wyrm-hall")).dressWyrm(set, look.wyrmCompany)

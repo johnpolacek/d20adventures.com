@@ -127,6 +127,17 @@ Every `oath-*.webp` is made by `scripts/stage-textures-oath.mjs`, except the ran
 | `road-canvas.webp` | `fair-linen.webp`, in grey | See its own line |
 | `road-crystal.webp`, `road-gloom.webp`, `road-carpet.webp`, `road-carpet-normal.webp`, `road-pane.webp`, `road-cards.webp`, `road-tarnish.webp` | Drawn | D20 Adventures |
 
+## Opus 5.6's old forest path
+
+`scripts/stage-textures-road.mjs` makes these too.
+
+| File | From | By |
+|---|---|---|
+| `road-mossbark.webp`, `road-mossbark-normal.webp` | `wood-oak.webp` above and `oath-turf.webp`, with moss drawn between them | See their own lines |
+| `road-mossfloor.webp`, `road-mossfloor-normal.webp` | `oath-turf.webp`, with moss drawn over it | See its own line |
+| `road-sprigs.webp` | Single leaves of [`shrub_01`](https://polyhaven.com/a/shrub_01), CC0, laid on drawn twigs | Rico Cilliers |
+| `road-pelt.webp`, `road-pelt-normal.webp`, `road-silt.webp`, `road-silt-normal.webp`, `road-shag.webp`, `road-mist.webp` | Drawn | D20 Adventures |
+
 ## Opus 5.6's Dragonbone Inn
 
 Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photographs are from Poly Haven, CC0 1.0.

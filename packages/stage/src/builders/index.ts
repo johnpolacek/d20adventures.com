@@ -16,6 +16,7 @@ import { barrelProp, basketProp, bunting, crateProp, farTown, goodsPile, gourds,
 import { anchor, serpent, shipWheel } from "./nautical"
 import { decal } from "./decals"
 import { BERTH } from "./berth"
+import { ELDERWOOD } from "./elderwood"
 import { FAIR } from "./fair"
 import { GREENWOOD } from "./greenwood"
 import { HIGHROAD } from "./highroad"
@@ -92,6 +93,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   ...HOMESTEAD,
   ...HIGHROAD,
   ...ROADSIDE,
+  ...ELDERWOOD,
   ...WYRM,
   // woodland
   tree,

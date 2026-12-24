@@ -20,9 +20,9 @@ const within = (rings: number[][], x: number, zed: number, more = 0) => rings.so
 // ── The lie of the land ──────────────────────────────────────────────────────
 // Level by the road, out to `flat` metres on its right (+x) and its left. Beyond that the right climbs `bank` metres and
 // the left falls `fall`. Ahead (-z) it all drops by `dip`, and behind it rises by `rise`.
-const land = z.object({ road: z.array(vec2).min(2).max(32), flat: z.tuple([num(0, 60), num(0, 60)]).default([6, 8.5]), bank: num(0, 60).default(0), fall: num(0, 80).default(0), dip: num(0, 60).default(0), rise: num(0, 60).default(0) }).strict()
-type Land = z.output<typeof land>
-const middle = (road: P2[], zed: number) => {
+export const land = z.object({ road: z.array(vec2).min(2).max(32), flat: z.tuple([num(0, 60), num(0, 60)]).default([6, 8.5]), bank: num(0, 60).default(0), fall: num(0, 80).default(0), dip: num(0, 60).default(0), rise: num(0, 60).default(0) }).strict()
+export type Land = z.output<typeof land>
+export const middle = (road: P2[], zed: number) => {
   for (let i = 0; i + 1 < road.length; i++) {
     const [[ax, az], [bx, bz]] = [road[i], road[i + 1]]
     if (zed <= az && zed >= bz) return lerp(ax, bx, (zed - az) / (bz - az || 1))

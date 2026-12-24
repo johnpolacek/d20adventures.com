@@ -1,5 +1,6 @@
-// The Opus 5.6 Marquis Road's textures (public/stage/textures/road-*): fir boughs laid twig by twig, whole trees seen from
-// far off, a stony road bed, fair weather clouds and a fortune teller's things.
+// The textures of Opus 5.6's Marquis Road and old forest path (public/stage/textures/road-*): fir boughs laid twig by twig,
+// whole trees seen from far off, a stony road bed, fair weather clouds, a fortune teller's things, and the moss, silt and
+// mist of the oldest wood.
 //
 //   node scripts/stage-textures-road.mjs <folder of 2K Poly Haven maps> [only these: fir far bed clouds …]
 //
@@ -31,6 +32,242 @@ if (want("tarnish")) {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const g = 178 + 84 * (wrap(x, y, 2.4, 11) - 0.5) + 58 * (wrap(x, y, 9, 40) - 0.5); for (let k = 0; k < 3; k++) px[(y * N + x) * 3 + k] = Math.max(0, Math.min(255, g)) }
   const info = await sharp(px, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 84 }).toFile(`${OUT}/road-tarnish.webp`)
   console.log("road-tarnish", N, N, Math.round(info.size / 1000) + " kB")
+}
+
+// ── Bark gone to moss ────────────────────────────────────────────────────────
+// Old oak bark with moss over most of it: ragged cushions that hang in threads, gold where they stand up, with the bark
+// dark in the gaps between. Made from the game's own oak and turf, so it closes on itself.
+if (want("mossbark")) {
+  const N = 1024
+  const [bark, barkN, turf, turfN] = await Promise.all(["wood-oak", "wood-oak-normal", "oath-turf", "oath-turf-normal"].map((f) => sharp(`${OUT}/${f}.webp`).resize(N, N).removeAlpha().raw().toBuffer()))
+  // Noise that repeats after `p` cells.
+  const cell = (x, y, p, s) => { const [i, j] = [Math.floor(x), Math.floor(y)]; const [u, v] = [x - i, y - j].map((t) => t * t * (3 - 2 * t)); const h = (a, b) => hash((((a % p[0]) + p[0]) % p[0]) + s, (((b % p[1]) + p[1]) % p[1]) + s * 1.7); return lerp(lerp(h(i, j), h(i + 1, j), u), lerp(h(i, j + 1), h(i + 1, j + 1), u), v) }
+  const tiled = (x, y, a, b, s) => cell((x / N) * a, (y / N) * b, [a, b], s)
+  const high = new Float32Array(N * N)
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const drip = tiled(x + 26 * (tiled(x, y, 9, 9, 51) - 0.5), y, 58, 11, 3)
+    high[y * N + x] = 0.36 * tiled(x, y, 5, 4, 11) + 0.26 * tiled(x, y, 13, 9, 23) + 0.24 * drip + 0.14 * tiled(x, y, 120, 60, 37)
+  }
+  const at = (f, x, y) => f[((y + N) % N) * N + ((x + N) % N)]
+  const [px, nm] = [Buffer.alloc(N * N * 3), Buffer.alloc(N * N * 3)]
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = (y * N + x) * 3
+    const h = at(high, x, y)
+    const m = step(0.4, 0.47, h)
+    // Under the lip of each cushion the bark is in shade.
+    const lip = step(0.4, 0.5, at(high, x - 2, y - 9)) * (1 - m)
+    const l = (turf[i] + turf[i + 1]) / 2 / 110
+    const thread = 0.66 + 0.7 * tiled(x, y, 210, 34, 71)
+    const top = step(0.44, 0.68, h)
+    const moss = [lerp(50, 118, top) * l * thread, lerp(58, 116, top) * l * thread, lerp(24, 46, top) * l * thread]
+    const k = 0.62 * (1 - 0.62 * lip)
+    for (let c = 0; c < 3; c++) px[i + c] = Math.max(0, Math.min(255, lerp(bark[i + c] * k * [0.98, 1, 0.96][c], moss[c], m)))
+    const [gx, gy] = [at(high, x + 2, y) - at(high, x - 2, y), at(high, x, y + 2) - at(high, x, y - 2)]
+    const swell = 5.5 * step(0.36, 0.46, h)
+    const v = [lerp(barkN[i] / 127.5 - 1, (turfN[i] / 127.5 - 1) * 1.1, m) - gx * swell, lerp(barkN[i + 1] / 127.5 - 1, (turfN[i + 1] / 127.5 - 1) * 1.1, m) + gy * swell, 0.8]
+    const q = Math.hypot(...v)
+    for (let c = 0; c < 3; c++) nm[i + c] = Math.max(0, Math.min(255, 127.5 + (127.5 * v[c]) / q))
+  }
+  for (const [name, buf, quality] of [["road-mossbark", px, 84], ["road-mossbark-normal", nm, 88]]) { const info = await sharp(buf, { raw: { width: N, height: N, channels: 3 } }).webp({ quality }).toFile(`${OUT}/${name}.webp`); console.log(name, N, N, Math.round(info.size / 1000) + " kB") }
+}
+
+// ── Deep moss ────────────────────────────────────────────────────────────────
+// A forest floor gone to moss: cushions of every size pressed together, gold on their crowns and dark where they meet, with
+// small pale leaves and a few twigs lying in it.
+if (want("mossfloor")) {
+  const N = 1024
+  const roll = dice(5519)
+  const [turf, turfN] = await Promise.all(["oath-turf", "oath-turf-normal"].map((f) => sharp(`${OUT}/${f}.webp`).resize(N, N).removeAlpha().raw().toBuffer()))
+  const high = new Float32Array(N * N)
+  const top = new Float32Array(N * N)
+  for (const [many, q0, q1, up] of [[60, 90, 170, 1], [220, 40, 86, 0.62], [900, 14, 38, 0.3]]) for (let i = 0; i < many; i++) {
+    const [cx, cy, q, h, sq] = [roll(0, N), roll(0, N), roll(q0, q1), up * roll(0.6, 1), roll(0.7, 1.3)]
+    for (let y = Math.floor(cy - q); y < cy + q; y++) for (let x = Math.floor(cx - q * sq); x < cx + q * sq; x++) {
+      const d = Math.hypot((x - cx) / sq, y - cy) / q + 0.18 * (soft(x * 0.05 + i, y * 0.05) - 0.5)
+      if (d >= 1) continue
+      const k = (((y % N) + N) % N) * N + (((x % N) + N) % N)
+      const v = h * Math.sqrt(1 - Math.max(0, d) ** 2) * (q / 170) ** 0.4
+      if (v > high[k]) { high[k] = v; top[k] = (1 - d * d) * h }
+    }
+  }
+  const px = Buffer.alloc(N * N * 3)
+  const nm = Buffer.alloc(N * N * 3)
+  const at = (x, y) => high[((y + N) % N) * N + ((x + N) % N)]
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = (y * N + x) * 3
+    const l = (turf[i] + turf[i + 1]) / 2 / 108
+    const t = Math.min(1, top[i / 3] * 1.15)
+    const deep = lerp(0.42, 1, step(0.02, 0.42, high[i / 3]))
+    for (const [c, a, b] of [[0, 62, 122], [1, 74, 122], [2, 34, 52]]) px[i + c] = Math.max(0, Math.min(255, lerp(a, b, t) * lerp(1, l, 0.95) * deep))
+    const v = [(turfN[i] / 127.5 - 1) * 1.1 - (at(x + 2, y) - at(x - 2, y)) * 5, (turfN[i + 1] / 127.5 - 1) * 1.1 + (at(x, y + 2) - at(x, y - 2)) * 5, 0.8]
+    const q = Math.hypot(...v)
+    for (let c = 0; c < 3; c++) nm[i + c] = Math.max(0, Math.min(255, 127.5 + (127.5 * v[c]) / q))
+  }
+  // What lies in it, drawn nine times over so it closes at the edges.
+  const bits = []
+  for (let i = 0; i < 520; i++) { const [x, y, q, a, l] = [roll(0, N), roll(0, N), roll(4, 10), roll(0, 360), roll(0.6, 1)]; bits.push([x, y, `<path d="M0 ${-q} Q${q * 0.62} 0 0 ${q} Q${-q * 0.62} 0 0 ${-q}Z" transform="rotate(${a})" fill="rgb(${[132, 146, 104].map((c) => Math.round(c * l))})"/>`]) }
+  for (let i = 0; i < 90; i++) { const [x, y, q, a] = [roll(0, N), roll(0, N), roll(10, 22), roll(0, 360)]; bits.push([x, y, `<path d="M0 ${-q} Q${q * 0.8} ${-q * 0.2} ${q * 0.2} ${q} Q${-q * 0.7} 0 0 ${-q}Z" transform="rotate(${a})" fill="${["#6d5232", "#7d6338", "#54422c", "#8a7440"][i % 4]}"/>`]) }
+  for (let i = 0; i < 46; i++) { const [x, y, q, a, b] = [roll(0, N), roll(0, N), roll(24, 70), roll(0, 360), roll(-14, 14)]; bits.push([x, y, `<path d="M${-q} 0 Q0 ${b} ${q} ${-b * 0.4}" transform="rotate(${a})" fill="none" stroke="#3e3222" stroke-width="${roll(2, 4.4)}" stroke-linecap="round"/>`]) }
+  const svg = bits.flatMap(([x, y, s]) => [-N, 0, N].flatMap((dx) => [-N, 0, N].filter((dy) => x + dx > -90 && x + dx < N + 90 && y + dy > -90 && y + dy < N + 90).map((dy) => `<g transform="translate(${x + dx} ${y + dy})">${s}</g>`))).join("")
+  const laid = await sharp(px, { raw: { width: N, height: N, channels: 3 } }).composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${N}" height="${N}">${svg}</svg>`) }]).removeAlpha().raw().toBuffer()
+  for (const [name, buf, quality] of [["road-mossfloor", laid, 84], ["road-mossfloor-normal", nm, 88]]) { const info = await sharp(buf, { raw: { width: N, height: N, channels: 3 } }).webp({ quality }).toFile(`${OUT}/${name}.webp`); console.log(name, N, N, Math.round(info.size / 1000) + " kB") }
+}
+
+// ── A pelt of moss, and silt ─────────────────────────────────────────────────
+// Feather moss as it hangs on an old trunk, laid like thatch: each strand over the one below, dark at its root and gold at
+// its tip, in cushions with the shade between them. And the bed of the old trail: damp silt with small pale stones trodden
+// into it. Both close on themselves.
+const wrapped = (N, list) => list.flatMap(([x, y, q, s]) => [-N, 0, N].flatMap((dx) => [-N, 0, N].filter((dy) => x + dx > -q && x + dx < N + q && y + dy > -q && y + dy < N + q).map((dy) => `<g transform="translate(${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)})">${s}</g>`))).join("")
+const cellular = (N) => { const cell = (x, y, a, b, s) => { const [i, j] = [Math.floor(x), Math.floor(y)]; const [u, v] = [x - i, y - j].map((t) => t * t * (3 - 2 * t)); const h = (m, n) => hash((((m % a) + a) % a) + s, (((n % b) + b) % b) + s * 1.7); return lerp(lerp(h(i, j), h(i + 1, j), u), lerp(h(i, j + 1), h(i + 1, j + 1), u), v) }; return (x, y, a, b, s) => cell((x / N) * a, (y / N) * b, a, b, s) }
+// The slope of a picture's own light and of a height under it, as a normal map.
+const bumps = (N, px, high, fine, coarse) => {
+  const nm = Buffer.alloc(N * N * 3)
+  const l = (x, y) => { const i = (((y + N) % N) * N + ((x + N) % N)) * 3; return (px[i] + px[i + 1] + px[i + 2]) / 765 }
+  const h = (x, y) => high[((y + N) % N) * N + ((x + N) % N)]
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const v = [-(l(x + 1, y) - l(x - 1, y)) * fine - (h(x + 2, y) - h(x - 2, y)) * coarse, (l(x, y + 1) - l(x, y - 1)) * fine + (h(x, y + 2) - h(x, y - 2)) * coarse, 1]
+    const q = Math.hypot(...v)
+    for (let c = 0; c < 3; c++) nm[(y * N + x) * 3 + c] = Math.max(0, Math.min(255, 127.5 + (127.5 * v[c]) / q))
+  }
+  return nm
+}
+const keep = async (name, N, px, nm) => { for (const [n, buf, quality] of [[name, px, 86], [`${name}-normal`, nm, 88]]) { const info = await sharp(buf, { raw: { width: N, height: N, channels: 3 } }).webp({ quality }).toFile(`${OUT}/${n}.webp`); console.log(n, N, N, Math.round(info.size / 1000) + " kB") } }
+if (want("pelt")) {
+  const N = 1024
+  const roll = dice(80407)
+  const at = cellular(N)
+  const cushion = (x, y) => 0.6 * at(x + 40 * (at(x, y, 7, 7, 3) - 0.5), y, 9, 6, 11) + 0.4 * at(x, y, 21, 13, 29)
+  const strands = []
+  for (let y = 0; y < N; y += 15) for (let x = 0; x < N; x += 19) strands.push([x + roll(-9, 9), y + roll(-7, 7)])
+  strands.sort((a, b) => b[1] - a[1])
+  const list = strands.map(([x, y]) => {
+    const k = step(0.3, 0.72, cushion(((x % N) + N) % N, ((y % N) + N) % N))
+    const [L, lean, wide] = [roll(34, 74), roll(-0.42, 0.42), roll(5, 10)]
+    const l = lerp(0.52, 1, k) * roll(0.62, 1.12)
+    const cool = roll() < 0.2
+    const rgb = (a, b, t) => `rgb(${a.map((c, i) => Math.max(0, Math.min(255, Math.round(lerp(c, b[i], t) * l)))).join(" ")})`
+    const [root, tip] = [[30, 38, 24], cool ? [134, 152, 118] : [160, 146, 64]]
+    let s = ""
+    // Its leaves in three lengths, each lighter than the last.
+    for (const [t0, t1, tone] of [[0, 0.4, 0.3], [0.34, 0.74, 0.62], [0.68, 1, 1]]) {
+      let d = `M${(lean * t0 * L).toFixed(1)} ${(t0 * L).toFixed(1)}L${(lean * t1 * L).toFixed(1)} ${(t1 * L).toFixed(1)}`
+      for (let t = t0; t < t1; t += 4.6 / L) for (const e of [-1, 1]) { const w = wide * (1 - 0.66 * t) * roll(0.7, 1.2); d += `M${(lean * t * L).toFixed(1)} ${(t * L).toFixed(1)}l${(e * w).toFixed(1)} ${(w * roll(0.5, 1)).toFixed(1)}` }
+      s += `<path d="${d}" fill="none" stroke="${rgb(root, tip, tone)}" stroke-width="${roll(1.8, 2.6).toFixed(1)}" stroke-linecap="round"/>`
+    }
+    return [x, y, 90, s]
+  })
+  const { data } = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${N}" height="${N}"><rect width="${N}" height="${N}" fill="#14190f"/>${wrapped(N, list)}</svg>`), { unlimited: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  const high = Float32Array.from({ length: N * N }, (_, i) => cushion(i % N, Math.floor(i / N)))
+  await keep("road-pelt", N, data, bumps(N, await sharp(data, { raw: { width: N, height: N, channels: 3 } }).blur(1.2).raw().toBuffer(), high, 2.6, 7))
+}
+if (want("silt")) {
+  const N = 1024
+  const roll = dice(33391)
+  const at = cellular(N)
+  const px = Buffer.alloc(N * N * 3)
+  const high = new Float32Array(N * N)
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const g = 0.4 * at(x, y, 6, 6, 5) + 0.3 * at(x, y, 28, 28, 15) + 0.2 * at(x, y, 130, 130, 25) + 0.1 * at(x, y, 400, 400, 35)
+    const l = lerp(66, 150, g)
+    high[y * N + x] = g
+    for (const [c, q] of [[0, 0.93], [1, 1], [2, 0.99]]) px[(y * N + x) * 3 + c] = l * q
+  }
+  const stones = Array.from({ length: 5200 }, () => {
+    const q = roll() < 0.025 ? roll(10, 19) : roll(1.6, 7)
+    const [l, e, a] = [roll(0.5, 0.92), roll(0.62, 0.95), roll(0, 180)]
+    const hue = roll() < 0.12 ? [156, 152, 138] : [150, 162, 164]
+    const tone = (k) => `rgb(${hue.map((c) => Math.round(Math.min(255, c * l * k))).join(" ")})`
+    return [roll(0, N), roll(0, N), 40, `<g transform="rotate(${a.toFixed(0)})"><ellipse cx="${(q * 0.14).toFixed(1)}" cy="${(q * 0.2).toFixed(1)}" rx="${(q * 1.12).toFixed(1)}" ry="${(q * e * 1.12).toFixed(1)}" fill="rgb(36 42 40)" fill-opacity=".35"/><ellipse rx="${q.toFixed(1)}" ry="${(q * e).toFixed(1)}" fill="${tone(0.86)}"/><ellipse cx="${(-q * 0.14).toFixed(1)}" cy="${(-q * 0.14).toFixed(1)}" rx="${(q * 0.72).toFixed(1)}" ry="${(q * e * 0.66).toFixed(1)}" fill="${tone(1)}"/></g>`]
+  })
+  const moss = Array.from({ length: 1500 }, () => { const q = roll(3, 9); return [roll(0, N), roll(0, N), 14, `<circle r="${q.toFixed(1)}" fill="rgb(${[88, 94, 46].map((c) => Math.round(c * roll(0.6, 1.1))).join(" ")})" fill-opacity=".7"/>`] }).filter(([x, y]) => at(x, y, 8, 8, 61) > 0.56)
+  const { data } = await sharp(px, { raw: { width: N, height: N, channels: 3 } }).composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${N}" height="${N}">${wrapped(N, stones)}${wrapped(N, moss)}</svg>`) }]).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  await keep("road-silt", N, data, bumps(N, await sharp(data, { raw: { width: N, height: N, channels: 3 } }).blur(1.4).raw().toBuffer(), high, 4, 3))
+}
+
+// ── Shag ─────────────────────────────────────────────────────────────────────
+// Long moss as it grows on old wood, feathered strand over strand with gold tips. Four side by side, rooted at the foot
+// of the picture.
+if (want("shag")) {
+  const C = 512
+  const roll = dice(60913)
+  const rgb = (a, b, t, l) => `rgb(${a.map((c, i) => Math.max(0, Math.min(255, Math.round(lerp(c, b[i], t) * l)))).join(" ")})`
+  // One strand: a stem with fine leaves either side, shorter toward its tip.
+  const frond = (x, y, L, lean, wide, tone, w) => {
+    const bend = roll(-0.5, 0.5) * L * 0.4
+    const at = (t) => [x + lean * t * L + bend * t * t, y - L * (t - 0.12 * t * t)]
+    let d = `M${at(0).map((v) => v.toFixed(1)).join(" ")}`
+    for (let k = 1; k <= 6; k++) d += `L${at(k / 6).map((v) => v.toFixed(1)).join(" ")}`
+    const n = Math.round(L / 5)
+    for (let k = 1; k < n; k++) for (const s of [-1, 1]) {
+      const t = k / n
+      const [px, py] = at(t)
+      const l = wide * (1 - 0.72 * t) * roll(0.7, 1.2)
+      d += `M${px.toFixed(1)} ${py.toFixed(1)}l${(s * l * 0.8).toFixed(1)} ${(-l * roll(0.45, 0.95)).toFixed(1)}`
+    }
+    return `<path d="${d}" fill="none" stroke="${tone}" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>`
+  }
+  const cells = []
+  for (let c = 0; c < 4; c++) {
+    const out = []
+    const rows = 9
+    for (let j = 0; j < rows; j++) {
+      const near = j / (rows - 1)
+      const many = 46
+      for (let i = 0; i < many; i++) {
+        const u = roll(-1, 1)
+        const x = C * (0.5 + 0.44 * u)
+        const edge = Math.sqrt(Math.max(0.05, 1 - Math.abs(u) ** 3.4)) * (0.72 + 0.5 * soft(x * 0.03 + c * 9, j * 0.7))
+        const lift = C * 0.56 * (1 - near) * roll(0.2, 1) * edge
+        const L = C * roll(0.14, 0.36) * edge
+        const tone = rgb([30, 44, 36], roll() < 0.24 ? [150, 168, 128] : [156, 146, 62], (0.4 + 0.6 * near) * roll(0.45, 1), 1)
+        out.push(frond(x, C - 3 - lift, Math.min(L, C - 14 - lift), roll(-0.3, 0.3) + u * 0.14, roll(6, 12), tone, roll(1.7, 2.7)))
+      }
+    }
+    const { data, info } = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${C}" height="${C}">${out.join("")}</svg>`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    cells.push({ input: await sharp(data, { raw: info }).png().toBuffer(), left: c * C, top: 0 })
+  }
+  // The clear parts carry the growth's own colour, so no pale line shows round it from afar.
+  const { data } = await sharp({ create: { width: C * 4, height: C, channels: 4, background: clear } }).composite(cells).raw().toBuffer({ resolveWithObject: true })
+  for (let i = 0; i < data.length; i += 4) if (data[i + 3] < 8) [data[i], data[i + 1], data[i + 2]] = [74, 80, 44]
+  const info = await sharp(data, { raw: { width: C * 4, height: C, channels: 4 } }).webp({ quality: 84, exact: true }).toFile(`${OUT}/road-shag.webp`)
+  console.log("road-shag", C * 4, C, Math.round(info.size / 1000) + " kB")
+}
+
+// ── Sprigs ───────────────────────────────────────────────────────────────────
+// Old oak at the ends of its twigs: crooked wood forking and forking again, with small gold green leaves in threes and
+// fours and the sky between them. Four, two by two, the right way up.
+if (want("sprigs")) {
+  const C = 1024
+  const from = leafCards(path.join(path.dirname(src), "leaf2k"), 90121)
+  const roll = from.rnd
+  const broad = await Promise.all([[103, 210, 241, 411], [225, 0, 350, 205], [347, 202, 473, 392], [380, 66, 450, 177]].map((b) => from.cut("shrub_01", b)))
+  const wood = await stick(400, 9, "#2f2619")
+  const sprig = async (thick) => {
+    const [sticks, dark, lit] = [[], [], []]
+    const grow = (x, y, a, L, depth) => {
+      let [px, py, b] = [x, y, a]
+      const n = 4
+      for (let k = 0; k < n; k++) {
+        b += roll(-24, 24)
+        const l = L / n
+        const [nx, ny] = [px + Math.sin((b * Math.PI) / 180) * l, py - Math.cos((b * Math.PI) / 180) * l]
+        if (nx < 60 || nx > C - 60 || ny < 60 || ny > C - 20) return
+        sticks.push([wood, px, py, l * 1.12, b, depth ? 0.9 : 0.75])
+        if (depth < 3 && roll() < [1, 0.9, 0.62][depth]) grow(nx, ny, b + (k % 2 ? 1 : -1) * roll(28, 62), L * roll(0.5, 0.72), depth + 1)
+        if (depth > 0) for (let i = 0; i < thick * (depth > 1 ? 1.4 : 0.8); i++) {
+          const up = roll()
+          const leaf = [broad[Math.floor(roll(0, 3.99))], nx + roll(-20, 20), ny + roll(-20, 20), roll(30, 50), b + roll(-95, 95), lerp(0.5, 1.3, up), lerp(0.7, 0.95, up), lerp(4, -22, up)]
+          ;(up < 0.45 ? dark : lit).push(leaf)
+        }
+        ;[px, py] = [nx, ny]
+      }
+    }
+    grow(C * 0.5, C * 0.97, -34, C * 0.62, 0)
+    grow(C * 0.5, C * 0.97, 32, C * 0.62, 0)
+    grow(C * 0.5, C * 0.97, 0, C * 0.86, 0)
+    return lay(C, [sticks, dark, lit], 0, 0.6)
+  }
+  await save([await sprig(4), await sprig(5), await sprig(3), await sprig(6)], C, 2, "road-sprigs", 82)
 }
 
 // ── Clusters of leaf ─────────────────────────────────────────────────────────
@@ -320,12 +557,21 @@ if (want("crystal")) {
 // ── The dark of the old wood ─────────────────────────────────────────────────
 // Half the round of it, out past the last tree that is drawn: trunk behind trunk going down into black green, and the low sun
 // breaking through in a few places as soft round lights. It joins itself at its ends.
+// What both woods are drawn from, on a strip that closes on itself.
+const strip = (W, H, rnd) => {
+  const seam = (draw) => (x, w, ...more) => [draw(x, w, ...more), x + w > W ? draw(x - W, w, ...more) : "", x - w < 0 ? draw(x + W, w, ...more) : ""].join("")
+  const art = (body, blur) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${body}</svg>`)).blur(blur).png().toBuffer()
+  const leaf = seam((x, q, y, tone) => `<ellipse cx="${x}" cy="${y}" rx="${q}" ry="${q * 0.6}" fill="${tone}"/>`)
+  const mass = (n, y0, y1, q0, q1, tones) => Array.from({ length: n }, () => leaf(rnd(0, W), rnd(q0, q1), H * rnd(y0, y1), tones[Math.floor(rnd() * tones.length)])).join("")
+  // Noise that comes round again after W.
+  const ring = (x, f, y) => { const a = (x / W) * Math.PI * 2; return fbm(Math.cos(a) * f + 9.3, Math.sin(a) * f + y, 5) }
+  return { seam, art, leaf, mass, ring }
+}
 if (want("gloom")) {
   const [W, H] = [4096, 1024]
   const rnd = dice(90217)
+  const { seam, art, mass, ring } = strip(W, H, rnd)
   const wrap = (x) => ((x % W) + W) % W
-  // Noise that comes round again after W.
-  const ring = (x, f, y) => { const a = (x / W) * Math.PI * 2; return fbm(Math.cos(a) * f + 9.3, Math.sin(a) * f + y, 5) }
   const gaps = Array.from({ length: 22 }, (_, i) => [((i + rnd(0.1, 0.9)) / 22) * W, H * rnd(0.26, 0.64), rnd(50, 130), rnd(0.5, 1)])
   // The day stands open behind the fortune teller's shoulder.
   gaps.push([2650, H * 0.36, 120, 1.2], [2790, H * 0.5, 90, 1], [2920, H * 0.32, 130, 1.25], [3040, H * 0.52, 90, 1.1])
@@ -341,15 +587,11 @@ if (want("gloom")) {
     const c = [lerp(27, 17, low) * g + 225 * glow, lerp(37, 24, low) * g + 192 * glow, lerp(30, 17, low) * g + 112 * glow]
     for (let k = 0; k < 3; k++) base[(y * W + x) * 3 + k] = Math.min(255, c[k])
   }
-  const seam = (draw) => (x, w, ...more) => [draw(x, w, ...more), x + w > W ? draw(x - W, w, ...more) : "", x - w < 0 ? draw(x + W, w, ...more) : ""].join("")
   const bole = seam((x, w, tone, foot) => `<path d="M${x - w * 0.42} -10 L${x - w * 0.5} ${foot * 0.7} Q${x - w * 0.56} ${foot * 0.94} ${x - w * 0.95} ${foot} H${x + w * 0.95} Q${x + w * 0.56} ${foot * 0.94} ${x + w * 0.5} ${foot * 0.7} L${x + w * 0.42} -10 Z" fill="${tone}"/><path d="M${x - w * 0.42} -10 L${x - w * 0.5} ${foot * 0.8} L${x - w * 0.36} ${foot * 0.8} L${x - w * 0.3} -10 Z" fill="#6a5238" opacity="0.3"/>`)
   const boles = (n, w0, w1, tones, foot) => Array.from({ length: n }, (_, i) => bole(((i + rnd(0.05, 0.95)) / n) * W, rnd(w0, w1), tones[Math.floor(rnd() * tones.length)], H * rnd(foot, foot + 0.05))).join("")
-  const art = (body, blur) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${body}</svg>`)).blur(blur).png().toBuffer()
   // Lights the leaves let through: whole discs, a few large and pale among many small.
   const disc = seam((x, q, y, o, tone) => `<ellipse cx="${x}" cy="${y}" rx="${q}" ry="${q * 0.86}" fill="${tone}" opacity="${o * 0.9}"/>`)
   const discs = (n, q0, q1, spread) => Array.from({ length: n }, () => { const [a, b, q] = gaps[Math.floor(rnd() * gaps.length)]; const s = rnd(0, Math.PI * 2); const d = Math.sqrt(rnd()) * q * spread; return disc(wrap(a + Math.cos(s) * d), rnd(q0, q1), b + Math.sin(s) * d * 1.9, rnd(0.3, 1) ** 1.4, ["#ffd27c", "#f4c468", "#ffe4a8", "#d8bc70", "#f0a850"][Math.floor(rnd() * 5)]) }).join("")
-  const leaf = seam((x, q, y, tone) => `<ellipse cx="${x}" cy="${y}" rx="${q}" ry="${q * 0.6}" fill="${tone}"/>`)
-  const mass = (n, y0, y1, q0, q1, tones) => Array.from({ length: n }, () => leaf(rnd(0, W), rnd(q0, q1), H * rnd(y0, y1), tones[Math.floor(rnd() * tones.length)])).join("")
   const layers = [
     await art(boles(70, 10, 24, ["#2a2a20", "#33302a", "#24281e"], 0.72), 3.2),
     await art(discs(1500, 2, 7, 1.7), 2.2),
@@ -364,6 +606,51 @@ if (want("gloom")) {
     return sharp(data, { raw: { width: W, height: H, channels: 3 } }).blur(1.2).webp({ quality: 84 }).toFile(`${OUT}/road-gloom.webp`)
   })
   console.log("road-gloom", W, H, Math.round(info.size / 1000) + " kB")
+}
+
+// ── An old wood in blue mist ─────────────────────────────────────────────────
+// Crooked trunks one behind another, each rank paler and bluer than the last, with cold light standing between them and a
+// roof of olive leaf the day comes through.
+if (want("mist")) {
+  const [W, H] = [4096, 1024]
+  const rnd = dice(40961)
+  const { seam, art, mass, ring } = strip(W, H, rnd)
+  const base = Buffer.alloc(W * H * 3)
+  const ground = 0.74
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const t = y / H
+    const [n, m] = [ring(x, 7, 3), ring(x, 34, t * 3 + 40)]
+    // The mist is brightest near the ground, in tall slits, and dies up into the leaf.
+    const slit = step(0.46, 0.62, 0.55 * ring(x, 46, t * 0.9 + 70) + 0.45 * n)
+    const lit = (0.4 + 0.42 * slit) * lerp(step(0.02, 0.6, t), 1.5, step(0.5, ground, t)) * (0.84 + 0.32 * m)
+    const roof = step(0.5, 0.1, t) * step(0.42, 0.7, ring(x, 20, t * 9 + 20) * 0.55 + m * 0.45)
+    const floor = step(ground - 0.02, ground + 0.16, t)
+    // Over it all the day comes through the leaf, pale and gold.
+    const day = step(0.42, 0.02, t)
+    const c = [lerp(20 + 100 * lit + 90 * roof + 150 * day, 34 + 18 * n, floor), lerp(34 + 122 * lit + 88 * roof + 146 * day, 46 + 22 * n, floor), lerp(38 + 116 * lit + 40 * roof + 88 * day, 40 + 12 * n, floor)]
+    for (let k = 0; k < 3; k++) base[(y * W + x) * 3 + k] = Math.min(255, c[k])
+  }
+  // A crooked old trunk that flares into roots and parts into a few bent limbs.
+  const oak = seam((x, w, tone, foot, tall, bend) => {
+    const [f, top] = [foot, foot - tall]
+    const m = x + bend * w
+    const limb = (a, l, g) => { const [x1, y1] = [m + a * l * 0.5, top - l * 0.34]; return `<path d="M${m - g} ${top + g * 1.4} Q${m + a * l * 0.1} ${top - l * 0.2} ${x1} ${y1} T${m + a * l} ${top - l * 0.9}" fill="none" stroke="${tone}" stroke-width="${g}" stroke-linecap="round"/><path d="M${x1} ${y1} q${a * l * 0.3} ${l * 0.06} ${a * l * 0.42} ${-l * 0.26} t${a * l * 0.3} ${-l * 0.02}" fill="none" stroke="${tone}" stroke-width="${g * 0.46}" stroke-linecap="round"/>` }
+    return `<path d="M${m - w * 0.62} ${top} Q${m - w * 0.36} ${top + tall * 0.3} ${x - w * 0.46} ${f - tall * 0.34} Q${x - w * 0.6} ${f - tall * 0.06} ${x - w * 1.1} ${f + 3} H${x + w * 1.1} Q${x + w * 0.62} ${f - tall * 0.08} ${x + w * 0.44} ${f - tall * 0.34} Q${m + w * 0.4} ${top + tall * 0.3} ${m + w * 0.62} ${top} Z" fill="${tone}"/>${limb(-1, tall * 0.8, w * 0.5)}${limb(1, tall * 0.7, w * 0.46)}${limb(-0.3, tall * 0.9, w * 0.4)}${limb(0.36, tall, w * 0.42)}`
+  })
+  const oaks = (n, w0, w1, tones, foot, t0, t1) => Array.from({ length: n }, (_, i) => oak(((i + rnd(0.05, 0.95)) / n) * W, rnd(w0, w1), tones[Math.floor(rnd() * tones.length)], H * rnd(foot, foot + 0.016), H * rnd(t0, t1), rnd(-0.6, 0.6))).join("")
+  const layers = [
+    await art(oaks(190, 5, 12, ["#446468", "#4c6c72", "#3a5a60"], ground - 0.01, 0.3, 0.42), 4),
+    await art(mass(2600, 0.02, 0.36, 4, 15, ["#5c7a62", "#7c8a56", "#4a675c", "#a8a058", "#c8bc6c"]), 2.6),
+    await art(oaks(110, 10, 22, ["#29454a", "#304d52", "#243e43"], ground + 0.01, 0.32, 0.46), 3.2),
+    await art(mass(5200, -0.04, 0.33, 4, 12, ["#2c4038", "#4c5a38", "#7c7c3c", "#24362f", "#b0a24c", "#988c44"]), 2.4),
+    await art(oaks(40, 26, 46, ["#1c3338", "#213a3f", "#172c31"], ground + 0.03, 0.36, 0.52), 2.6),
+    await art(mass(4200, -0.05, 0.22, 4, 14, ["#16241f", "#203022", "#343d22", "#565628"]) + mass(2600, ground + 0.06, 1.02, 6, 20, ["#1c2a24", "#223026", "#18241f", "#2c3826"]), 2.6),
+  ]
+  const { data } = await sharp(base, { raw: { width: W, height: H, channels: 3 } }).blur(4).composite(layers.map((input) => ({ input }))).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  // Bark runs up the trunks and the mist has a drift to it.
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const g = 0.9 + 0.2 * (0.6 * soft((x / 4) % 1024, y / 46) + 0.4 * soft((x / 11) % 372, y / 15 + 40)); for (let k = 0; k < 3; k++) data[(y * W + x) * 3 + k] = Math.max(0, Math.min(255, data[(y * W + x) * 3 + k] * g)) }
+  const info = await sharp(data, { raw: { width: W, height: H, channels: 3 } }).blur(1).webp({ quality: 84 }).toFile(`${OUT}/road-mist.webp`)
+  console.log("road-mist", W, H, Math.round(info.size / 1000) + " kB")
 }
 
 // ── Borina's carpet ──────────────────────────────────────────────────────────

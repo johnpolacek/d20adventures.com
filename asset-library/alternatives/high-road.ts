@@ -13,12 +13,12 @@ type P2 = [number, number]
 type Ring = [number, number, number]
 type Spec = Record<string, unknown>
 const T = "/stage/textures/"
-const image = (map: string, more: Spec): MaterialSpec => ({ type: "image", map: `${T}${map}.webp`, normal: `${T}${map}-normal.webp`, shade: true, ...more }) as MaterialSpec
-const still = { shadow: false, mirrored: false }
+export const image = (map: string, more: Spec): MaterialSpec => ({ type: "image", map: `${T}${map}.webp`, normal: `${T}${map}-normal.webp`, shade: true, ...more }) as MaterialSpec
+export const still = { shadow: false, mirrored: false }
 const goods = (tint: string, roughness: number, more: object = {}) => ({ type: "image", floor: false, map: `${T}fair-linen.webp`, size: [0.5, 0.5], tint, roughness, shade: true, ...more }) as MaterialSpec
-const leaves = (map: string, color: string, backlight: number, more: object = {}) => ({ type: "foliage", color, map: `${T}${map}.webp`, round: true, edges: false, sway: 0.3, backlight, roughness: 1, ...more }) as MaterialSpec
+export const leaves = (map: string, color: string, backlight: number, more: object = {}) => ({ type: "foliage", color, map: `${T}${map}.webp`, round: true, edges: false, sway: 0.3, backlight, roughness: 1, ...more }) as MaterialSpec
 
-const ROAD_MATERIALS: Record<string, MaterialSpec> = {
+export const ROAD_MATERIALS: Record<string, MaterialSpec> = {
   ...GREEN_MATERIALS,
   oathGranite: image("oath-granite", { footstep: "stone", relief: 1.5, tint: "#b0a692", roughness: 0.92 }),
   oathMoss: image("oath-turf", { footstep: "soft", relief: 2.6, tint: "#8f8a3c", roughness: 1, shadow: false }),
@@ -76,12 +76,12 @@ const ROAD_MATERIALS: Record<string, MaterialSpec> = {
   wyrmHalo: { type: "fire", color: "#ff9a3c", intensity: 0.4, form: "halo" },
 }
 
-const place = ({ id, at, yaw }: Spec) => ({ ...(id === undefined ? {} : { id }), ...(at ? { at } : {}), ...(yaw === undefined ? {} : { yaw }) })
+export const place = ({ id, at, yaw }: Spec) => ({ ...(id === undefined ? {} : { id }), ...(at ? { at } : {}), ...(yaw === undefined ? {} : { yaw }) })
 // One of the set's parts without its place, for a new part to stand in for.
-const own = ({ id: _i, at: _a, yaw: _y, weight: _w, materials: _m, ...as }: Spec) => as
+export const own = ({ id: _i, at: _a, yaw: _y, weight: _w, materials: _m, ...as }: Spec) => as
 // An unnamed part is seeded by its place in the list, so it keeps that place as its name once others are gone.
-const named = (set: LookSet) => (set.objects as Part[]).map((part, i) => (part.id === undefined ? ({ ...part, id: String(i) } as Part) : part))
-const finish = (set: LookSet, sky: unknown[], dust: number) => {
+export const named = (set: LookSet) => (set.objects as Part[]).map((part, i) => (part.id === undefined ? ({ ...part, id: String(i) } as Part) : part))
+export const finish = (set: LookSet, sky: unknown[], dust: number) => {
   const behind = set as unknown as { backdrops?: unknown[]; life?: { dust?: { count: number } } }
   behind.backdrops = sky
   if (behind.life?.dust) behind.life = { ...behind.life, dust: { ...behind.life.dust, count: dust } }

@@ -118,6 +118,7 @@ const card = z.object({ type: z.literal("card"), map: texture, tint: color.optio
 // is the metres one tile covers on surfaces whose uv runs in metres (walls, boxes). `normal` is the same picture's
 // normal map (OpenGL green up), `relief` how deep it reads: bark seen from an arm's length needs its furrows. `shade`
 // lets a builder darken and tint it by place, as a tree does its bark where moss grows and where it meets the ground.
+// `matte` takes off the last of its shine: under a strong sun even a rough surface shines a little, which greys deep moss.
 const image = z
   .object({
     type: z.literal("image"),
@@ -142,6 +143,7 @@ const image = z
     antiTile: z.union([z.boolean(), unit]).optional(),
     relief: num(0, 4).optional(),
     shade: z.boolean().optional(),
+    matte: z.literal(true).optional(),
     // `shadow: false` for sprigs and straw, whose shadows from a lamp among them fall as smudges.
     shadow: z.boolean().optional(),
     // `mirrored: false` is left out of still water's reflection: what grows on the near bank, which it never shows.

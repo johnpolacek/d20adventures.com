@@ -1308,12 +1308,13 @@ diffuseColor.rgb *= 1.0 - gSpeck * .3;`
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(.88, 1.12, gTone);")
   })
 }
-export function plain(ctx: MaterialContext, name: string, color: string, roughness = 0.85, extra: THREE.MeshStandardMaterialParameters = {}, finish: Varnish & { antiTile?: boolean | number; metalness?: number } = {}) {
+export function plain(ctx: MaterialContext, name: string, color: string, roughness = 0.85, extra: THREE.MeshStandardMaterialParameters = {}, finish: Varnish & { antiTile?: boolean | number; metalness?: number; matte?: boolean } = {}) {
   const m = surface({ name, color, roughness, metalness: 0, ...extra }, finish)
   // Without a scalar, the map supplies the whole metal fraction. Before remains dielectric.
   if (m.metalnessMap && finish.metalness === undefined) m.metalness = 1
   const strength = Number(finish.antiTile ?? 0)
-  return stageMaterial(m, ctx.shared, strength ? "std-breakup" : "std", (s) => {
+  return stageMaterial(m, ctx.shared, `${strength ? "std-breakup" : "std"}${finish.matte ? "-matte" : ""}`, (s) => {
+    if (finish.matte) s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor = material.specularColorBlended = vec3(0.0); material.specularF90 = 0.0;")
     // Bypass only the added data maps. Keep the original normal, tint and scalar roughness.
     if (m.aoMap) s.fragmentShader = s.fragmentShader.replace("#include <aomap_fragment>", "if (!uBeforeMaterials) {\n#include <aomap_fragment>\n}")
     if (m.roughnessMap || m.metalnessMap || strength) {

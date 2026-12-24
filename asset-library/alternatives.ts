@@ -99,6 +99,15 @@ const highRoad = (fortune: boolean): Choice => ({
   load: async () => { const looks = await import("./alternatives/high-road"); return { look: fortune ? looks.FORTUNE_LOOK : looks.ROAD_LOOK } },
 })
 
+// The oldest trees in the Valkarr, and the trail between them.
+const elderPath: Choice = {
+  id: "opus-5.6",
+  label: "Opus 5.6",
+  currentLabel: "Opus 5.5",
+  description: "The old forest path under its great mossed oaks",
+  load: async () => ({ look: (await import("./alternatives/elder-path")).ELDER_LOOK }),
+}
+
 // The inn the same evening and the next morning, each in its own light.
 const wyrm = (morning: boolean): Choice => ({
   id: "opus-5.6",
@@ -115,6 +124,7 @@ export function alternativeFor(set: string): Choice | undefined {
       description: set.endsWith("empty") ? "The river pier after the tug has gone" : "The hidden pier and House Blackthorn’s tug before dawn",
       load: async () => ({ look: PIERS[set] }),
     }
+  if (set === "realm-of-myr/old-forest-path") return elderPath
   if (set === "realm-of-myr/marquis-road" || set === "realm-of-myr/marquis-road-fortune") return highRoad(set.endsWith("fortune"))
   if (set === "realm-of-myr/kordavos-riverfront")
     return {
