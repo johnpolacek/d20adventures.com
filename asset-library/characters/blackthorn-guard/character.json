@@ -1,0 +1,16 @@
+{
+  "id": "blackthorn-guard",
+  "name": "Blackthorn guard",
+  "role": "House guard",
+  "cast": [
+    "blackthorn-guard",
+    "blackthorn-guard-2"
+  ],
+  "party": false,
+  "height": 1.85,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/blackthorn-guard/front.webp",
+    "back": "/asset-library/characters/blackthorn-guard/back.webp"
+  }
+}

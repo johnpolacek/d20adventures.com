@@ -307,8 +307,8 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 34. The Lavish Corridor
 
 - Set `blackthorn-corridor`: look made in an earlier encounter.
-- [ ] Figure: A grey-haired guard `blackthorn-guard`
-- [ ] Figure: A young bearded guard `blackthorn-guard-2`
+- [x] Figure: A grey-haired guard `blackthorn-guard` ([made for nothing](../asset-library/characters/blackthorn-guard/build/README.md))
+- [x] Figure: A young bearded guard `blackthorn-guard-2` ([made for nothing](../asset-library/characters/blackthorn-guard/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-lavish-corridor&look=play`
 
 ### 35. Thaddeus Blackthorn’s Private Chambers
