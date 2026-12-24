@@ -182,3 +182,26 @@ test("miniature bases follow live coordinates and leave with their owners", () =
   table.dispose()
   assert.equal(scene.children.length, 0)
 })
+
+test("the map takes in a creature that comes on past its rim, until the player moves it", () => {
+  const hero = { x: -4.6, z: 9.2, height: 1.82 }
+  const beast = { x: 11, z: -8.5, height: 4.6 }
+  const watch: Pose = { position: [-6, 1.7, 12], target: [-4.6, 1.3, 9.2], fov: 50 }
+  const rig = new THREE.Group()
+  const table = new Tabletop([hero], watch, () => 0, head, 0)
+  table.apply(rig)
+  const at = new THREE.Vector3(beast.x, 0, beast.z)
+  assert.equal(table.overMap(at), false)
+  for (let i = 0; i < 300; i++) table.follow([hero, beast], 1 / 60)
+  table.apply(rig)
+  assert.ok(table.overMap(at))
+  assert.ok(table.overMap(at.set(hero.x, 0, hero.z)))
+  const up = new THREE.Raycaster(table.center.clone(), new THREE.Vector3(0, 1, 0))
+  assert.ok(table.limit(up))
+  assert.ok(up.far > beast.height, "its head is not cut off")
+  table.move(0.5, 0, 0, 0, 0.1)
+  const scale = table.scale
+  table.follow([hero], 1)
+  assert.equal(table.scale, scale)
+  table.dispose()
+})

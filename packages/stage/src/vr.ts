@@ -2,7 +2,7 @@ import * as THREE from "three"
 import type { CastMember } from "./figures/standees"
 import type { PickedTarget } from "./stage"
 import { type Pose, standFor, Viewpoints, type Wanted, yawTo } from "./viewpoints"
-import { BOARD_CANVAS, BOARD_SIZE, drawVRBoard, hitTestVRBoard, layoutVRBoard, type VRBoardLayout, type VRBoardState } from "./vr-board"
+import { BOARD_CANVAS, BOARD_GRAB, BOARD_SIZE, drawVRBoard, hitTestVRBoard, layoutVRBoard, type VRBoardLayout, type VRBoardState } from "./vr-board"
 import { outsideTable, Tabletop } from "./vr-tabletop"
 import { WyvernsRest } from "./vr-tavern"
 
@@ -10,7 +10,8 @@ import { WyvernsRest } from "./vr-tavern"
 // the dark (viewpoints.ts). The scene is drawn straight to the headset: the passes after it (paint, AO, bloom, focus)
 // are made for one flat picture, and a headset's chip has no room for them.
 //
-//   trigger          choose what the pointer is on
+//   trigger          choose what the pointer is on, or move the panel by its bar or any empty part of it
+//   grip             hide or show the panel, or held on the panel, move it. The stick then brings it nearer and sizes it
 //   stick left/right turn a step
 //   stick up/down    the next or last of the scene's views
 //   B or Y           back to the director
@@ -45,8 +46,9 @@ export interface VROptions {
   scale?: number
   // Frames a second to ask the headset for.
   rate?: number
-  // "fixed" keeps the player planted after the opening shot so they can watch creatures arrive and walk freely;
-  // "director" follows cuts with comfort fades. "tabletop" keeps a miniature map fixed in the room.
+  // "director" follows the story's shots with comfort fades, as the flat screen does. A view the player picks, or a walk
+  // of their own, holds until the next shot. "fixed" keeps them planted after the opening shot. "tabletop" keeps a
+  // miniature map fixed in the room.
   cameraMode?: VRCameraMode
   // Optional interactive floating board for live gameplay (narration, choices, rolls).
   board?: VRBoardState | null
@@ -75,8 +77,13 @@ const LOWEST = 1.1
 const WALK_SPEED = 2.8
 const WALK_DEADZONE = 0.18
 const AUTO_HIDE_IDLE = 4.2
-const AUTO_HIDE_ACTIVE = 14
 const WRIST_GLANCE_SEC = 0.38
+// Where the panel hangs from the way the scene faces: to the left of it and low, as the story sits on the flat screen,
+// so the scene is open ahead. Moved by the player, it stays where they put it from scene to scene.
+const panel = { yaw: 0.44, dist: 1.25, drop: 0.36, size: 1 }
+// A head turned further than this from the way the scene faced has chosen a new way to face.
+const FACING = 1.05
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 const POINT_EVERY = 0.08
 const REACH = 40
 const UP = new THREE.Vector3(0, 1, 0)
@@ -230,6 +237,18 @@ export class StageVR {
   private boardIdle = 0
   private boardPlaced = false
   private boardUrgentKey = ""
+  // Dropped away by itself, so it comes back by itself once there is something to read.
+  private boardDropped = false
+  // Moved by the player at the table, where it otherwise has a place of its own.
+  private boardMoved = false
+  // The panel in a hand: how far along the ray, and where on the panel it was taken.
+  private drag: { hand: THREE.Group; dist: number; x: number; y: number; grip: boolean; began: number; from: THREE.Vector3 } | null = null
+  // The way the scene faces in the player's room.
+  private facing: number | null = null
+  // The life-sized view to go back to from the table.
+  private life: VRCameraMode = "director"
+  // The shot on when the player took a view or a walk of their own.
+  private ownShot = 0
   private cameraMode: VRCameraMode
   private table: Tabletop | null = null
   private tavern: WyvernsRest | null = null
@@ -238,7 +257,7 @@ export class StageVR {
   private directorSnap = false
   private leftHand: THREE.Group | null = null
   private wristGlanceTime = 0
-  private readonly pointers: { hand: THREE.Group; line: THREE.Line; off: () => void }[] = []
+  private readonly pointers: { hand: THREE.Group; line: THREE.Line; side: XRHandedness; off: () => void }[] = []
   private readonly viewpoints = new Viewpoints()
   private readonly ray = new THREE.Raycaster()
   private readonly head = new THREE.Vector3()
@@ -265,6 +284,7 @@ export class StageVR {
     private readonly o: VROptions = {}
   ) {
     this.cameraMode = o.cameraMode ?? "director"
+    if (this.cameraMode !== "tabletop") this.life = this.cameraMode
     this.eye = new THREE.PerspectiveCamera(90, 1, 0.1, host.camera.far)
     this.shade = new THREE.Mesh(
       new THREE.SphereGeometry(0.6, 16, 12),
@@ -312,7 +332,7 @@ export class StageVR {
       const wasHidden = this.boardHidden
       this.wakeBoard(true)
       if (wasHidden) this.pulse("any", 0.3, 35)
-    }
+    } else if (state && !state.idle && this.boardHidden && this.boardDropped) this.wakeBoard(false)
     if (!state || this.boardHidden) {
       this.boardHover = null
       this.reticle.visible = false
@@ -325,6 +345,7 @@ export class StageVR {
   setCameraMode(mode: VRCameraMode) {
     if (this.cameraMode === mode) return
     this.cameraMode = mode
+    if (mode !== "tabletop") this.life = mode
     if (mode !== "fixed" || this.table) {
       this.freeWalked = false
       this.view = null
@@ -335,9 +356,10 @@ export class StageVR {
 
   /** Jumps to a specific named viewpoint by index. */
   jumpToView(index: number) {
-    if (this.cameraMode === "tabletop") this.setCameraMode("fixed")
+    if (this.cameraMode === "tabletop") this.setCameraMode(this.life)
     const views = this.host.views()
     if (!views.length) return
+    this.ownShot = this.host.wanted().shot
     this.view = ((index % views.length) + views.length) % views.length
     this.freeWalked = false
     this.jump = true
@@ -345,7 +367,7 @@ export class StageVR {
 
   /** Jumps once to the director's current shot (even in fixed camera mode). */
   snapToDirector() {
-    if (this.cameraMode === "tabletop") this.setCameraMode("fixed")
+    if (this.cameraMode === "tabletop") this.setCameraMode(this.life)
     this.view = null
     this.freeWalked = false
     this.directorSnap = true
@@ -368,7 +390,7 @@ export class StageVR {
   private wakeBoard(recenter: boolean) {
     if (!this.boardState) return
     const wasHidden = this.boardHidden
-    this.boardHidden = false
+    this.boardHidden = this.boardDropped = false
     this.boardIdle = 0
     this.wristGlanceTime = 0
     if ((wasHidden || recenter) && this.boardPlaced) this.placeBoard()
@@ -376,9 +398,11 @@ export class StageVR {
     if (wasHidden) this.pulse("right", 0.32, 24)
   }
 
-  private hideBoard() {
+  private hideBoard(dropped = false) {
     if (this.boardHidden) return
     this.boardHidden = true
+    this.boardDropped = dropped
+    this.drag = null
     this.boardHover = null
     this.reticle.visible = false
     this.pulse("right", 0.22, 18)
@@ -393,7 +417,10 @@ export class StageVR {
   }
 
   private placeBoard() {
+    if (this.drag) return
+    this.boardMesh.scale.setScalar(panel.size)
     if (this.table) {
+      if (this.boardMoved && this.boardPlaced) return
       // To the right of the map, facing the player. Anchor it to the table even when a wrist glance wakes it.
       this.boardBaseY = this.table.boardPosition.y
       this.boardMesh.position.copy(this.table.boardPosition)
@@ -401,12 +428,77 @@ export class StageVR {
       this.boardPlaced = true
       return
     }
-    const yaw = this.heading()
-    const dist = 1.65
-    this.boardBaseY = Math.max(0.85, this.head.y - 0.32)
-    this.boardMesh.position.set(this.head.x - Math.sin(yaw) * dist, this.boardBaseY, this.head.z - Math.cos(yaw) * dist)
-    this.boardMesh.rotation.set(-0.14, yaw, 0)
+    this.facing = this.front()
+    const yaw = this.facing + panel.yaw
+    this.boardBaseY = Math.max(0.5, this.head.y - panel.drop)
+    this.boardMesh.position.set(this.head.x - Math.sin(yaw) * panel.dist, this.boardBaseY, this.head.z - Math.cos(yaw) * panel.dist)
+    this.turnBoard()
     this.boardPlaced = true
+  }
+
+  // Square on to the player's eyes, wherever it hangs.
+  private turnBoard() {
+    const to = this.v.copy(this.boardMesh.position).sub(this.head)
+    this.boardMesh.rotation.set(Math.atan2(to.y, Math.hypot(to.x, to.z)), Math.atan2(-to.x, -to.z), 0)
+  }
+
+  // The way the scene faces. A glance aside, as at the panel, does not change it, or every cut would turn the player
+  // round a little further.
+  private front() {
+    const heading = this.heading()
+    return this.facing !== null && Math.abs(wrap(heading - this.facing)) < FACING ? this.facing : heading
+  }
+
+  private takeBoard(hand: THREE.Group, hit: THREE.Intersection, grip: boolean) {
+    const at = this.boardMesh.worldToLocal(hit.point.clone())
+    this.drag = { hand, dist: hit.distance / this.rig.scale.x, x: at.x, y: at.y, grip, began: performance.now(), from: this.boardMesh.position.clone() }
+    this.boardHover = BOARD_GRAB
+    this.redrawBoard()
+    this.pulse("any", 0.3, 20)
+  }
+
+  private dragBoard(dt: number) {
+    const d = this.drag
+    if (!d) return
+    const side = this.pointers.find((p) => p.hand === d.hand)?.side
+    const axes = [...(this.session?.inputSources ?? [])].find((s) => s.handedness === side)?.gamepad?.axes
+    const x = axes?.[2] ?? 0
+    const y = axes?.[3] ?? 0
+    if (Math.abs(y) > WALK_DEADZONE) d.dist = THREE.MathUtils.clamp(d.dist * Math.exp(-y * dt * 1.4), 0.45, 3)
+    if (Math.abs(x) > WALK_DEADZONE) panel.size = THREE.MathUtils.clamp(panel.size * Math.exp(x * dt * 1.2), 0.6, 2)
+    this.boardMesh.scale.setScalar(panel.size)
+    // The part of the panel that was taken stays under the pointer.
+    const p = this.boardMesh.position
+    p.set(0, 0, -d.dist).applyMatrix4(d.hand.matrix)
+    this.turnBoard()
+    p.sub(this.v.set(d.x, d.y, 0).multiplyScalar(panel.size).applyQuaternion(this.boardMesh.quaternion))
+    p.y = THREE.MathUtils.clamp(p.y, 0.3, 2.6)
+    this.turnBoard()
+    this.boardBaseY = p.y
+    this.boardIdle = 0
+  }
+
+  private dropBoard(hand: THREE.Object3D, grip: boolean) {
+    const d = this.drag
+    if (!d || d.hand !== hand || d.grip !== grip) return
+    this.drag = null
+    this.boardHover = null
+    this.redrawBoard()
+    const p = this.boardMesh.position
+    // A quick squeeze that moved nothing hides the panel, as one off it does.
+    if (grip && performance.now() - d.began < 250 && p.distanceTo(d.from) < 0.06) {
+      p.copy(d.from)
+      this.boardBaseY = p.y
+      return this.hideBoard()
+    }
+    if (this.table) {
+      this.boardMoved = true
+      return
+    }
+    const to = p.clone().sub(this.head)
+    panel.yaw = wrap(Math.atan2(-to.x, -to.z) - this.front())
+    panel.dist = Math.max(0.3, Math.hypot(to.x, to.z))
+    panel.drop = -to.y
   }
 
   get tableCenter() {
@@ -470,6 +562,8 @@ export class StageVR {
     line.visible = false
     hand.add(line)
     const connected = (e: { data: XRInputSource }) => {
+      const own = this.pointers.find((p) => p.hand === hand)
+      if (own) own.side = e.data.handedness
       if (e.data.handedness === "left") {
         this.leftHand = hand
         this.wrist.mesh.position.set(0, 0.09, 0.02)
@@ -480,10 +574,22 @@ export class StageVR {
     }
     const disconnected = () => {
       if (this.leftHand === hand) this.leftHand = null
+      if (this.drag?.hand === hand) this.drag = null
       line.visible = false
     }
     const select = () => this.choose(hand)
-    if (existing) connected({ data: existing })
+    const selectEnd = () => this.dropBoard(hand, false)
+    const squeeze = () => {
+      if (!this.boardState || this.drag) return
+      const board = this.aimBoard(hand)
+      if (board) this.takeBoard(hand, board.hit, true)
+      else if (this.boardHidden) this.wakeBoard(true)
+      else this.hideBoard()
+    }
+    const squeezeEnd = () => this.dropBoard(hand, true)
+    hand.addEventListener("selectend", selectEnd)
+    hand.addEventListener("squeezestart", squeeze)
+    hand.addEventListener("squeezeend", squeezeEnd)
     hand.addEventListener("connected", connected)
     hand.addEventListener("disconnected", disconnected)
     hand.addEventListener("selectstart", select)
@@ -491,7 +597,11 @@ export class StageVR {
     this.pointers.push({
       hand,
       line,
+      side: "none",
       off: () => {
+        hand.removeEventListener("selectend", selectEnd)
+        hand.removeEventListener("squeezestart", squeeze)
+        hand.removeEventListener("squeezeend", squeezeEnd)
         hand.removeEventListener("connected", connected)
         hand.removeEventListener("disconnected", disconnected)
         hand.removeEventListener("selectstart", select)
@@ -501,6 +611,7 @@ export class StageVR {
         ;(line.material as THREE.Material).dispose()
       },
     })
+    if (existing) connected({ data: existing })
   }
 
   private frame = (now: number, frame?: XRFrame) => {
@@ -527,6 +638,12 @@ export class StageVR {
   /** Moves the player if it is time to. Runs once the director's camera has had its say, and before anything reads it. */
   update(dt: number) {
     this.buttons(dt)
+    this.dragBoard(dt)
+    // As on the flat screen, a view of the player's own gives way to the story's next shot.
+    if (this.cameraMode === "director" && (this.view !== null || this.freeWalked) && this.host.wanted().shot !== this.ownShot) {
+      this.view = null
+      this.freeWalked = false
+    }
     const views = this.view === null ? null : this.host.views()
     const own = views && views[this.view! % views.length]
     const switching = (this.cameraMode === "tabletop") !== !!this.table
@@ -546,8 +663,11 @@ export class StageVR {
       const at = this.viewpoints.update(dt, null, false)
       if (at) this.stand(at)
     }
+    if (this.table && this.host.cast) {
+      this.table.follow(this.host.cast(), dt)
+      this.table.placePieces(this.host.cast())
+    }
     this.table?.apply(this.rig)
-    if (this.table && this.host.cast) this.table.placePieces(this.host.cast())
     if (this.boardState && !this.boardPlaced) this.placeBoard()
     this.rig.updateMatrixWorld(true)
     const dark = this.viewpoints.dark
@@ -560,13 +680,11 @@ export class StageVR {
       const right = this.pointers.find((h) => h.line.visible)
       if (right) this.updatePointer(right)
     }
-    if (this.boardState && !this.boardHidden) {
-      const limit = this.boardState.idle ? AUTO_HIDE_IDLE : AUTO_HIDE_ACTIVE
+    // Words stay up while there are any to read, as they do on the flat screen.
+    if (this.boardState?.idle && !this.boardHidden) {
       this.boardIdle += dt
-      if (this.boardIdle >= limit && this.boardHover === null) {
-        this.hideBoard()
-      }
-    }
+      if (this.boardIdle >= AUTO_HIDE_IDLE && this.boardHover === null) this.hideBoard(true)
+    } else this.boardIdle = 0
 
     // Left-wrist glance ("smartwatch" check): raising and looking at your left wrist wakes a hidden board.
     if (this.boardState && this.boardHidden && this.leftHand) {
@@ -624,7 +742,7 @@ export class StageVR {
       this.plateLeft = 0
       this.plate.mesh.visible = false
       this.plate.mesh.scale.setScalar(1)
-      this.boardPlaced = false
+      this.boardPlaced = this.boardMoved = false
       this.host.hover(null)
       if (this.cameraMode === "tabletop") {
         this.table = new Tabletop(this.host.cast?.() ?? [], pose, this.host.floor, this.head, this.heading(), this.host.waterLevel)
@@ -643,7 +761,8 @@ export class StageVR {
     }
     const [x, y, z] = standFor(pose)
     const height = Math.max(y, this.host.floor(x, z) + LOWEST)
-    this.turnTo(yawTo([x, y, z], pose.target) - this.heading(), new THREE.Vector3(x, height, z))
+    this.facing = this.front()
+    this.turnTo(yawTo([x, y, z], pose.target) - this.facing, new THREE.Vector3(x, height, z))
     if (this.boardState) this.placeBoard()
   }
 
@@ -668,6 +787,8 @@ export class StageVR {
       if (!pad) continue
       const x = pad.axes[2] ?? 0
       const y = pad.axes[3] ?? 0
+      // The stick of the hand that holds the panel moves the panel (see `dragBoard`).
+      if (this.drag && this.pointers.find((p) => p.hand === this.drag?.hand)?.side === source.handedness) continue
       if (source.handedness === "left") {
         if (Math.abs(x) > WALK_DEADZONE) moveX = x
         if (Math.abs(y) > WALK_DEADZONE) moveY = y
@@ -678,7 +799,6 @@ export class StageVR {
         if (Math.abs(x) > 0.7 && Math.abs(x) > Math.abs(y)) now.add(x > 0 ? "right" : "left")
         if (Math.abs(y) > 0.7 && Math.abs(y) > Math.abs(x)) now.add(y < 0 ? "next" : "prev")
       }
-      if (pad.buttons[1]?.pressed) now.add("grip")
       if (pad.buttons[4]?.pressed) now.add("action")
       if (pad.buttons[5]?.pressed) now.add("director")
     }
@@ -688,6 +808,7 @@ export class StageVR {
     if (hit("left") || hit("right")) this.turnTo(this.rig.rotation.y + (hit("left") ? TURN : -TURN), this.where().clone())
     const count = hit("next") || hit("prev") ? this.host.views().length : 0
     if (count) {
+      this.ownShot = this.host.wanted().shot
       this.view = this.view === null ? (hit("next") ? 0 : count - 1) : (this.view + (hit("next") ? 1 : count - 1)) % count
       this.freeWalked = false
       this.jump = true
@@ -695,10 +816,6 @@ export class StageVR {
     if (hit("director")) {
       if (this.cameraMode === "tabletop") this.jump = true
       else this.snapToDirector()
-    }
-    if (hit("grip") && this.boardState) {
-      if (this.boardHidden) this.wakeBoard(true)
-      else this.hideBoard()
     }
     if (hit("action")) {
       if (this.boardState && this.boardHidden) {
@@ -735,6 +852,7 @@ export class StageVR {
       this.rig.position.y += (targetRigY - this.rig.position.y) * Math.min(1, dt * 8)
     }
     this.freeWalked = true
+    this.ownShot = this.host.wanted().shot
     this.view = null
   }
 
@@ -755,6 +873,11 @@ export class StageVR {
   }
 
   private updatePointer(pointer: { hand: THREE.Group; line: THREE.Line }) {
+    if (this.drag) {
+      pointer.line.scale.z = this.drag.hand === pointer.hand ? this.drag.dist : 3
+      this.reticle.visible = false
+      return
+    }
     const board = this.aimBoard(pointer.hand)
     if (board) {
       this.boardIdle = 0
@@ -785,14 +908,15 @@ export class StageVR {
     return this.host.pick(this.ray)
   }
 
-  private choose(hand: THREE.Object3D) {
+  private choose(hand: THREE.Group) {
+    if (this.drag) return
     const board = this.aimBoard(hand)
     if (board) {
       this.boardIdle = 0
-      if (board.id) {
+      if (board.id && board.id !== BOARD_GRAB) {
         this.pulse("right", 0.42, 26)
         this.o.onBoardAction?.(board.id)
-      }
+      } else this.takeBoard(hand, board.hit, false)
       return
     }
     const target = this.aim(hand)
@@ -832,7 +956,7 @@ export class StageVR {
         `${c.calls} draws, ${(c.triangles / 1e6).toFixed(2)}M tris`,
         this.table ? "L-Stick: Pan" : "L-Stick: Walk around",
         this.table ? "R-Stick: Rotate / Zoom" : "R-Stick: Turn / Views",
-        this.boardState ? (this.boardHidden ? "Trigger / Grip: Open menu" : "Grip: Hide menu") : "A or X: Next moment",
+        this.boardState ? (this.boardHidden ? "Trigger / Grip: Open menu" : "Grip: Hide, or hold to move") : "A or X: Next moment",
         this.table ? "B or Y: Recenter table" : "B or Y: Jump to director",
       ],
       34,

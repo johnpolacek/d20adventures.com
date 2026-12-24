@@ -4,7 +4,7 @@ import type { CardMode, CardTarget } from "@d20/ui/stage/prompt-card"
 import { keptDie, type RollView } from "@d20/ui/stage/roll-view"
 import { useCallback, useEffect, useRef, useState } from "react"
 
-export type VRTabId = "play" | "party" | "chat" | "journal" | "controls"
+export type VRTabId = "play" | "party" | "chat" | "journal" | "views" | "controls"
 
 export interface VRVoiceState {
   supported: boolean
@@ -193,6 +193,9 @@ export interface VRPlayInput {
   narratorAvailable: boolean
   soundOn: boolean
   views: { id: string; label: string }[]
+  // Which screenful of views is up, where there are more than fit.
+  viewPage?: number
+  paused?: boolean
 }
 
 function signed(n: number) {
@@ -221,6 +224,7 @@ function buildTabs(active: VRTabId, chatEnabled: boolean): VRBoardTab[] {
   }
   tabs.push(
     { id: "tab:journal", label: "Journal", active: active === "journal" },
+    { id: "tab:views", label: "Views", active: active === "views" },
     { id: "tab:controls", label: "Controls", active: active === "controls" }
   )
   return tabs
@@ -250,8 +254,8 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
 function currentTab(input: VRPlayInput, status: string): VRBoardState {
   const tabletop = input.cameraMode === "tabletop"
   const footer = tabletop
-    ? "Left stick pans · Right stick rotates and zooms · Grip toggles menu · B/Y recenters"
-    : "L-Stick: Walk · R-Stick: Turn/Views · Wrist Glance or Grip: Menu · B: Director"
+    ? "Drag this panel to move it · Grip hides it · Left stick pans · Right stick rotates and zooms"
+    : "Drag this panel to move it · Grip hides it · Left stick walks · Right stick turns"
   const tabs = buildTabs(input.tab, Boolean(input.chatEnabled))
   const roundPrefix = input.combatRound ? `Round ${input.combatRound} · ` : ""
 
@@ -373,34 +377,50 @@ function currentTab(input: VRPlayInput, status: string): VRBoardState {
     }
   }
 
+  // ── VIEWS TAB ──
+  if (input.tab === "views") {
+    const fits = input.views.length > 6 ? 5 : 6
+    const pages = Math.max(1, Math.ceil(input.views.length / fits))
+    const from = ((input.viewPage ?? 0) % pages) * fits
+    const buttons: VRBoardButton[] = [
+      { id: "ctrl:director", label: "Follow the Story", variant: "primary" },
+      { id: "ctrl:tabletop", label: tabletop ? "Return to Life Size" : "Tabletop Diorama" },
+      ...input.views.slice(from, from + fits).map((v) => ({ id: `view:${v.id}`, label: v.label })),
+    ]
+    if (pages > 1) buttons.push({ id: "views:more", label: "More Views", variant: "subtle" })
+    return {
+      status,
+      tabs,
+      eyebrow: "Views",
+      title: "See the Scene From",
+      body: input.cameraMode === "fixed" ? "You stay at the view you pick." : "You stay at the view you pick until the story’s next shot.",
+      footer,
+      buttons,
+    }
+  }
+
   // ── CONTROLS TAB ──
   if (input.tab === "controls") {
     const buttons: VRBoardButton[] = [
       { id: "ctrl:tabletop", label: tabletop ? "Return to Life Size" : "Tabletop Diorama", variant: "primary" },
     ]
     if (!tabletop) {
-      buttons.push(
-        { id: "ctrl:camera", label: input.cameraMode === "fixed" ? "Camera: Stay Put" : "Camera: Follow Director Cuts" },
-        { id: "ctrl:director", label: "Jump to Director View" }
-      )
+      buttons.push({ id: "ctrl:camera", label: input.cameraMode === "fixed" ? "Camera: Stay Put" : "Camera: Follow the Story" })
     }
     if (input.narratorAvailable) {
       buttons.push({ id: "ctrl:narrator", label: input.narratorOn ? "Narrator Voice: On" : "Narrator Voice: Off" })
     }
     buttons.push({ id: "ctrl:sound", label: input.soundOn ? "Sound: On" : "Sound: Muted" })
-    if (!tabletop && input.views.length > 0) {
-      buttons.push({ id: "ctrl:nextview", label: `Next Viewpoint (${input.views.length})` })
-    }
     buttons.push({ id: "vr:leave", label: "Leave VR", variant: "subtle" })
     return {
       status,
       tabs,
       eyebrow: "VR Settings & Camera",
       title: "Headset Controls",
-      badge: tabletop ? "Tabletop Diorama" : input.cameraMode === "fixed" ? "Stay Put keeps you in place between shots." : "Follow Director fades between shots.",
+      badge: tabletop ? "Tabletop Diorama" : input.cameraMode === "fixed" ? "Stay Put keeps you in place between shots." : "Follow the Story fades from shot to shot.",
       body: tabletop
         ? "Pan with the left stick. Push the right stick sideways to rotate or up and down to zoom. Press B or Y to recenter the table.\nPoint and pull the trigger to choose a figure or place."
-        : "Walk with the left stick. Use the right stick to turn or cycle viewpoints.\nRaise your left wrist or press Grip to open this panel.",
+        : "Walk with the left stick. Use the right stick to turn or change views.\nHold Grip on this panel to move it. The stick then brings it nearer or sizes it.",
       footer,
       buttons,
     }
@@ -477,8 +497,8 @@ function currentTab(input: VRPlayInput, status: string): VRBoardState {
     const isLast = input.paragraphIndex >= input.paragraphCount - 1
     const buttons: VRBoardButton[] = [{ id: "read:next", label: isLast ? "Continue" : "Next", variant: "primary" }]
     if (input.paragraphIndex > 0) buttons.push({ id: "read:back", label: "Previous" })
+    buttons.push({ id: "read:pause", label: input.paused ? "Play" : "Pause" })
     if (!isLast) buttons.push({ id: "read:skip", label: "Skip to Action", variant: "subtle" })
-    buttons.push({ id: "vr:hide", label: "Watch Scene", variant: "subtle" })
     return {
       status,
       tabs,

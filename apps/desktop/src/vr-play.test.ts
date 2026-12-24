@@ -27,7 +27,7 @@ test("the tabletop toggle fits alongside every life-size control, including Leav
   for (const cameraMode of ["fixed", "director"] as const) {
     const board = buildVRBoard({ ...controls, cameraMode })
     const layout = layoutVRBoard(board)
-    assert.deepEqual(layout.buttons.map(b => b.id), ["ctrl:tabletop", "ctrl:camera", "ctrl:director", "ctrl:narrator", "ctrl:sound", "ctrl:nextview", "vr:leave"])
+    assert.deepEqual(layout.buttons.map(b => b.id), ["ctrl:tabletop", "ctrl:camera", "ctrl:narrator", "ctrl:sound", "vr:leave"])
     for (const { rect: r, id } of layout.buttons) {
       assert.ok(r.y >= layout.bodyY + layout.bodyLines.length * 30)
       assert.ok(r.y + r.h < layout.footerY)
@@ -40,9 +40,22 @@ test("tabletop offers a return to life size and carries the new stick hints acro
   const input = { ...controls, cameraMode: "tabletop" } as const
   const board = buildVRBoard(input)
   assert.equal(board.buttons[0].label, "Return to Life Size")
-  assert.equal(board.buttons.some(b => b.id === "ctrl:nextview"), false)
   assert.match(board.footer!, /pans/)
   assert.equal(buildVRBoard({ ...input, tab: "journal" }).footer, board.footer)
+})
+
+test("every view of the scene is on the panel, a screenful at a time", () => {
+  for (const count of [1, 6, 8]) {
+    const views = Array.from({ length: count }, (_, i) => ({ id: `v${i}`, label: `View ${i}` }))
+    const seen = new Set<string>()
+    for (const viewPage of [0, 1]) {
+      const layout = layoutVRBoard(buildVRBoard({ ...controls, tab: "views", views, viewPage }))
+      for (const b of layout.buttons) if (b.id.startsWith("view:")) seen.add(b.id)
+      assert.equal(layout.buttons.some(b => b.id === "views:more"), count > 6)
+      assert.ok(layout.buttons.at(-1)!.rect.y < layout.footerY)
+    }
+    assert.equal(seen.size, count)
+  }
 })
 
 test("parchment follows the active hero on every tabletop tab and stays out of life size", () => {

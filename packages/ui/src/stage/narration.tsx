@@ -144,10 +144,16 @@ export function Narration({
   const sectionRef = useRef<HTMLElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const mountedSwap = useRef(false)
+  const swapped = useRef<unknown[]>([])
   useGSAP(
     () => {
       if (text === undefined) return
+      // React runs effects twice in development. The second run would fade out the paragraph that has just come in, and
+      // the fade in would cut that short, so its time never started.
+      const now = [text, roll, rollPace, feature, heading, badge]
+      if (mountedSwap.current && now.every((v, i) => v === swapped.current[i])) return
       const commit = () => {
+        swapped.current = now
         setShown(text)
         setShownRoll(roll)
         setShownPace(rollPace)

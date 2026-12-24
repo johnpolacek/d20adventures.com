@@ -230,7 +230,12 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
       ;(window as unknown as { __stage?: Stage }).__stage = created
       // The play screen places the cast and frames the opening view as it takes the stage. A few frames on, that is
       // drawn, and the old picture fades off it.
-      for (let i = 0; i < 4 && !cancelled; i++) await new Promise((r) => requestAnimationFrame(r))
+      // A headset draws no page frames while it shows a scene, and the next build waits on this one, so a timer stands in.
+      for (let i = 0; i < 4 && !cancelled; i++)
+        await new Promise<void>((r) => {
+          requestAnimationFrame(() => r())
+          setTimeout(r, 100)
+        })
       if (cancelled) return
       // Under a held picture the stage is simply there as the picture fades off it. On black it fades up itself.
       if (!cover.current?.hasCover) canvas.style.transition = "opacity 350ms ease"

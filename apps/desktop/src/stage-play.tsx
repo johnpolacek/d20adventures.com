@@ -626,10 +626,12 @@ export function StagePlay(props: {
   const [vrInvite, setVrInvite] = useState(() => typeof navigator !== "undefined" && HEADSET_BROWSER.test(navigator.userAgent))
   const [vrTab, setVrTab] = useState<VRTabId>("play")
   const [vrJournalIdx, setVrJournalIdx] = useState<number | null>(null)
-  // Default to "fixed" (Stay Put) in VR so players can watch creatures arrive and walk around without director cuts.
-  const [vrCameraMode, setVrCameraMode] = useState<VRCameraMode>("fixed")
-  const lifeCamera = useRef<VRCameraMode>("fixed")
-  const vrViewIdxRef = useRef(0)
+  // A headset follows the story's shots, as the flat screen does. Stay Put is there for a player who would rather not.
+  const [vrCameraMode, setVrCameraMode] = useState<VRCameraMode>("director")
+  const lifeCamera = useRef<VRCameraMode>("director")
+  const [vrViewPage, setVrViewPage] = useState(0)
+  // The tour points at parts of the flat screen and holds the story until it ends, so it waits while a headset is on.
+  const tourOpen = tour.open && !inVR
   useEffect(() => {
     if (vrCapable !== null) return
     let alive = true
@@ -969,8 +971,8 @@ export function StagePlay(props: {
   // Let the voice prepare behind the wide shot. The tour still needs the story card on screen.
   const [playedOpening, setPlayedOpening] = useState<string>()
   const musicFirst = playedOpening !== turn?._id && opensWithMusic({ plan, scene: sceneId, paragraphs, paragraph, reading })
-  const storyWaits = sceneWaits || (musicFirst && !tour.open)
-  const readingPaused = paused || tour.open || open === "journal" || stageBlocked
+  const storyWaits = sceneWaits || (musicFirst && !tourOpen)
+  const readingPaused = paused || tourOpen || open === "journal" || stageBlocked
   const voiced = useNarrator({
     // A Replay reads the paragraph again even when it is the one already on screen.
     key: `${turn?._id}:${paragraph}:${replaySeq}`,
@@ -995,7 +997,7 @@ export function StagePlay(props: {
   // being heard in the paragraph on screen: -1 before the first, and all of them when nothing is read aloud. While the
   // first-look tour is on screen nothing has been heard: no one moves, no sound plays and the camera holds until it ends.
   const speaking = voiced.status === "waiting" || voiced.status === "speaking"
-  const touring = (tour.open || gating) && !hidden && !props.overlay
+  const touring = (tourOpen || gating) && !hidden && !props.overlay
   const heard = touring || musicFirst || voiced.status === "waiting" ? -1 : voiced.status === "speaking" ? voiced.sentence : Number.POSITIVE_INFINITY
   const started = heard >= 0 && !props.overlay && !sceneWaits
   // Whether the reader has reached a cue at sentence `s` of paragraph `at`, or has still to.
@@ -2842,6 +2844,14 @@ export function StagePlay(props: {
       if (tacticsChosen) setReplyTarget(null)
     },
   }
+  // The story's own time in a headset. The panel's Continue is timed by a page animation, and a headset stops those while
+  // it shows a scene, so the story stood at its first paragraph and nobody came on.
+  const vrTelling = inVR && Boolean(on && reading && !opening && !storyWaits) && !readingPaused
+  useEffect(() => {
+    if (!vrTelling || continueMs === undefined) return
+    const timer = setTimeout(() => shortcutsRef.current.advance(), continueMs)
+    return () => clearTimeout(timer)
+  }, [vrTelling, continueMs, turn?._id, paragraph, replaySeq])
   const vrVoice = useVRVoice()
   const vrJournalEntries = useMemo(
     () =>
@@ -2956,6 +2966,8 @@ export function StagePlay(props: {
             narratorAvailable: Boolean(narration.available && narration.phase !== "unsupported"),
             soundOn: sound,
             views: vrViews,
+            viewPage: vrViewPage,
+            paused,
           })
         : null,
     [
@@ -3015,6 +3027,8 @@ export function StagePlay(props: {
       narration.phase,
       sound,
       vrViews,
+      vrViewPage,
+      paused,
     ]
   )
   useEffect(() => {
@@ -3032,6 +3046,7 @@ export function StagePlay(props: {
       setVrJournalIdx(Math.max(0, vrJournalEntries.length - 1))
       return setVrTab("journal")
     }
+    if (id === "tab:views") return setVrTab("views")
     if (id === "tab:controls") return setVrTab("controls")
     if (id === "vr:leave") {
       vrVoice.stop()
@@ -3095,9 +3110,10 @@ export function StagePlay(props: {
       setSound(!sound)
       return
     }
-    if (id === "ctrl:nextview" && vrViews.length > 0) {
-      vrViewIdxRef.current = (vrViewIdxRef.current + 1) % vrViews.length
-      stage?.jumpVRView(vrViewIdxRef.current)
+    if (id === "views:more") return setVrViewPage((n) => n + 1)
+    if (id.startsWith("view:")) {
+      const index = vrViews.findIndex((v) => v.id === id.slice("view:".length))
+      if (index >= 0) stage?.jumpVRView(index)
       return
     }
     if (id === "journal:prev") {
@@ -3115,6 +3131,7 @@ export function StagePlay(props: {
       return
     }
     if (id === "read:next") return advance()
+    if (id === "read:pause") return dispatch({ type: "SET_PAUSED", paused: !paused })
     if (id === "read:back") return stepBack()
     if (id === "read:skip") return past ? toNow() : dispatch({ type: "SKIP_READING" })
     if (id === "react:yes") return react(true)
@@ -3537,8 +3554,8 @@ export function StagePlay(props: {
                 count={text.length}
                 compact={compact}
                 step
-                autoMs={continueMs}
-                progress={voiced.status === "off" || busy ? undefined : voiced.progress}
+                autoMs={inVR ? undefined : continueMs}
+                progress={inVR || voiced.status === "off" || busy ? undefined : voiced.progress}
                 paused={readingPaused}
                 onPause={(next) => dispatch({ type: "SET_PAUSED", paused: next })}
                 onReplay={() => replay()}
@@ -3753,8 +3770,8 @@ export function StagePlay(props: {
             )}
           </Presence>
           {on && gained && !levelHero && <LevelGained key={`${gained.id}:${gained.level}`} hero={gained.name} level={gained.level} kind={gained.kind} compact={compact} onDone={() => setGained(null)} />}
-          {on && tour.open && !(scene && (!files.ready || !stage)) && <Tour compact={compact} onDone={tour.done} stops={narration.available && narration.phase !== "unsupported" ? undefined : TOUR_UNVOICED} />}
-          <Presence show={on && !tour.open && asking} motion="drop" asChild>
+          {on && tourOpen && !(scene && (!files.ready || !stage)) && <Tour compact={compact} onDone={tour.done} stops={narration.available && narration.phase !== "unsupported" ? undefined : TOUR_UNVOICED} />}
+          <Presence show={on && !tourOpen && asking} motion="drop" asChild>
             <NarratorOffer
               setup={narration}
               decline="Not Now"
@@ -3768,7 +3785,7 @@ export function StagePlay(props: {
               onRetry={warmNarrator}
             />
           </Presence>
-          <Presence show={on && !tour.open && !asking && Boolean(tips.tip)} motion="drop" asChild>
+          <Presence show={on && !tourOpen && !asking && Boolean(tips.tip)} motion="drop" asChild>
             {tips.tip && (
               <TipCard
                 key={tips.tip}

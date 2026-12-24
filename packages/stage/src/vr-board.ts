@@ -62,8 +62,12 @@ export interface VRBoardLayout {
   footerY: number
 }
 
-export const BOARD_CANVAS = { width: 1024, height: 680 } as const
-export const BOARD_SIZE = { width: 1.42, height: 1.42 * (BOARD_CANVAS.height / BOARD_CANVAS.width) } as const
+// The panel, and the strip under it that holds the bar it is moved by.
+const PANEL_H = 680
+export const BOARD_CANVAS = { width: 1024, height: PANEL_H + 40 } as const
+export const BOARD_SIZE = { width: 0.8, height: 0.8 * (BOARD_CANVAS.height / BOARD_CANVAS.width) } as const
+/** What the pointer is on when it is on the bar under the panel. */
+export const BOARD_GRAB = "board:grab"
 
 const PAD = 34
 const BODY_LINE_H = 30
@@ -105,7 +109,8 @@ export function wrapText(text: string, maxChars: number, maxLines: number): stri
 
 /** Pure layout for the VR board so hit-testing and rendering share exact rects and can be tested without a canvas. */
 export function layoutVRBoard(state: VRBoardState): VRBoardLayout {
-  const { width, height } = BOARD_CANVAS
+  const { width } = BOARD_CANVAS
+  const height = PANEL_H
   const innerW = width - PAD * 2
   const footerY = height - 22
   const footerTop = state.footer ? height - 44 : height - 20
@@ -178,7 +183,7 @@ export function layoutVRBoard(state: VRBoardState): VRBoardLayout {
     })
   }
 
-  return { width, height, statusY, tabs, eyebrowY, titleY, badgeRect, bodyY, bodyLines, buttons: laidOut, footerY }
+  return { width, height: BOARD_CANVAS.height, statusY, tabs, eyebrowY, titleY, badgeRect, bodyY, bodyLines, buttons: laidOut, footerY }
 }
 
 /** Converts normalized UV coordinates (Three.js plane UV: u left->right, v bottom->top) to a hovered tab or button id. */
@@ -186,6 +191,7 @@ export function hitTestVRBoard(layout: VRBoardLayout, u: number, v: number): str
   if (u < 0 || u > 1 || v < 0 || v > 1) return null
   const px = u * layout.width
   const py = (1 - v) * layout.height
+  if (py > PANEL_H) return BOARD_GRAB
   for (const tab of layout.tabs) {
     const { x, y, w, h } = tab.rect
     if (px >= x && px <= x + w && py >= y && py <= y + h) return tab.id
@@ -200,8 +206,16 @@ export function hitTestVRBoard(layout: VRBoardLayout, u: number, v: number): str
 
 /** Draws the VR board onto a 2D canvas context. */
 export function drawVRBoard(g: CanvasRenderingContext2D, state: VRBoardState, layout: VRBoardLayout, hoveredId: string | null) {
-  const { width: w, height: h } = layout
-  g.clearRect(0, 0, w, h)
+  const { width: w } = layout
+  const h = PANEL_H
+  g.clearRect(0, 0, w, layout.height)
+
+  // The bar the panel is moved by.
+  const held = hoveredId === BOARD_GRAB
+  g.fillStyle = held ? "#f2c97a" : "rgba(242, 201, 122, 0.6)"
+  g.beginPath()
+  g.roundRect(w / 2 - (held ? 190 : 160), h + 14, held ? 380 : 320, 14, 7)
+  g.fill()
 
   // Backdrop panel
   g.fillStyle = "rgba(14, 10, 6, 0.92)"

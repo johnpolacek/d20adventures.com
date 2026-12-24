@@ -27,13 +27,18 @@ export function tableFrame(cast: readonly Subject[], pose: Pose, floor: (x: numb
     const dz = right.z - left.z
     if (Math.hypot(dx, dz) > 0.1) yaw = Math.atan2(-dz, dx)
   }
+  return frameAt(cast, yaw, pose.target, floor, 18)
+}
+
+// The map that holds everyone, seen from a set side.
+function frameAt(cast: readonly Subject[], yaw: number, fallback: Pose["target"], floor: (x: number, z: number) => number, widest: number) {
   const bounds = new THREE.Box3()
   const point = new THREE.Vector3()
   for (const c of cast) bounds.expandByPoint(point.set(c.x, c.y ?? 0, c.z).applyAxisAngle(UP, -yaw))
-  const center = cast.length ? bounds.getCenter(point).applyAxisAngle(UP, yaw) : point.fromArray(pose.target)
+  const center = cast.length ? bounds.getCenter(point).applyAxisAngle(UP, yaw) : point.fromArray(fallback)
   center.y = floor(center.x, center.z)
   const size = bounds.getSize(new THREE.Vector3())
-  const scale = THREE.MathUtils.clamp(Math.max((size.x + 4) / TABLE_WIDTH, (size.z + 4) / TABLE_DEPTH), 11, 18)
+  const scale = THREE.MathUtils.clamp(Math.max((size.x + 4) / TABLE_WIDTH, (size.z + 4) / TABLE_DEPTH), 11, widest)
   // Cut away roofs and high branches, leaving headroom for the tallest creature.
   const top = Math.max(2.45, ...cast.map(c => (c.y ?? center.y) - center.y + c.height + 0.32))
   return { center, yaw, scale, top }
@@ -124,7 +129,13 @@ export class Tabletop {
   private yaw: number
   scale: number
 
-  constructor(cast: readonly Subject[], pose: Pose, floor: (x: number, z: number) => number, head: THREE.Vector3, heading: number, waterLevel?: number) {
+  // Where the map is easing to, for someone who has come on or walked off its edge, until the player moves it themselves.
+  private want: { center: THREE.Vector3; scale: number } | null = null
+  private handled = false
+  private count: number
+
+  constructor(cast: readonly Subject[], pose: Pose, private readonly floor: (x: number, z: number) => number, head: THREE.Vector3, heading: number, waterLevel?: number) {
+    this.count = cast.length
     this.frame = tableFrame(cast, pose, floor)
     // The deck is the playable floor. Keep the water directly below it on the plinth.
     const drop = this.frame.center.y - (waterLevel ?? this.frame.center.y)
@@ -136,7 +147,7 @@ export class Tabletop {
     this.scale = this.depth ? Math.max(16, this.frame.scale) : this.frame.scale
     this.anchor.set(0, 0, -DISTANCE).applyAxisAngle(UP, heading).add(head).setY(HEIGHT)
     this.boardYaw = heading - 0.98
-    this.boardPosition.set(0, 0, -1.6).applyAxisAngle(UP, this.boardYaw).add(head).setY(Math.max(1.45, head.y - 0.06))
+    this.boardPosition.set(0, 0, -1.3).applyAxisAngle(UP, this.boardYaw).add(head).setY(Math.max(1.45, head.y - 0.06))
     this.base.position.copy(this.anchor)
     this.base.rotation.y = heading
   }
@@ -148,10 +159,32 @@ export class Tabletop {
 
   move(x: number, z: number, turn: number, zoom: number, dt: number) {
     if (!x && !z && !turn && !zoom) return
+    this.handled = true
+    this.want = null
     this.yaw += turn * dt * 1.3
     this.scale = THREE.MathUtils.clamp(this.scale * Math.exp(zoom * dt * 0.8), 6, 24)
     this.offset.set(x, 0, z).applyAxisAngle(UP, this.yaw).multiplyScalar(dt * this.scale * 0.45)
     this.focus.add(this.offset).sub(this.frame.center).clampLength(0, 16).add(this.frame.center)
+  }
+
+  /** Keeps everyone on the map: a creature that comes out of the trees must not arrive past the rim, or lose its head. */
+  follow(cast: readonly Subject[], dt: number) {
+    if (!cast.length) return
+    const next = frameAt(cast, this.yaw, this.frame.center.toArray(), this.floor, 24)
+    this.frame.top = Math.max(this.frame.top, next.top)
+    if (this.handled) return
+    const off = cast.some((c) => {
+      const p = this.offset.set(c.x, 0, c.z).sub(this.focus).applyAxisAngle(UP, -this.yaw)
+      return Math.abs(p.x) > (TABLE_WIDTH * this.scale) / 2 - 1 || Math.abs(p.z) > (TABLE_DEPTH * this.scale) / 2 - 1
+    })
+    if (off || cast.length !== this.count) this.want = { center: next.center, scale: this.depth ? Math.max(16, next.scale) : next.scale }
+    this.count = cast.length
+    if (!this.want) return
+    const k = 1 - Math.exp(-dt * 2)
+    this.frame.center.lerp(this.want.center, k)
+    this.focus.copy(this.frame.center)
+    this.scale += (this.want.scale - this.scale) * k
+    if (this.focus.distanceTo(this.want.center) < 0.02 && Math.abs(this.scale - this.want.scale) < 0.02) this.want = null
   }
 
   placePieces(cast: readonly Subject[]) {
