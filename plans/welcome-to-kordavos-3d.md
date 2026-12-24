@@ -180,7 +180,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 19. Labyrinthine Stalls
 
 - [x] The same look opens at [Grendar’s stall](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/labyrinthine-stalls&look=codex-6&shot=grendar). Follow the lanterns past Vera and Rae to the side alleys and the [auction house façade](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/labyrinthine-stalls&look=codex-6&shot=auction). The Auction Hall has its own sets. See the [night checks and remaining details](../asset-library/scorecards/environment-review.md#black-market-16-december-2026).
-- [ ] Figure: Grendar `grendel-one-eye`
+- [x] Figure: Grendar `grendel-one-eye` ([made for nothing](../asset-library/characters/grendel-one-eye/build/README.md))
 - [ ] Figure: Vera Azimov `vera-azimov`
 - [ ] Figure: A scarred young woman `rae-the-scarred`
 - [ ] Figure: A cackling peddler `mizrith-the-cackler`

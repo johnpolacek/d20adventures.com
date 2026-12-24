@@ -1,0 +1,15 @@
+{
+  "id": "grendel-one-eye",
+  "name": "Grendel One-Eye",
+  "role": "Fence at the hidden market",
+  "cast": [
+    "grendel-one-eye"
+  ],
+  "party": false,
+  "height": 1.8,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/grendel-one-eye/front.webp",
+    "back": "/asset-library/characters/grendel-one-eye/back.webp"
+  }
+}
