@@ -193,7 +193,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Figure: The Auctioneer `auctioneer` ([made for nothing](../asset-library/characters/auctioneer/build/README.md))
 - [x] Figure: The assistant `auction-assistant` ([made for nothing](../asset-library/characters/auction-assistant/build/README.md))
 - [x] Figure: A masked noblewoman `bidder-noblewoman` ([made for nothing](../asset-library/characters/bidder-noblewoman/build/README.md))
-- [ ] Figure: A masked merchant `bidder-merchant`
+- [x] Figure: A masked merchant `bidder-merchant` ([made for nothing](../asset-library/characters/bidder-merchant/build/README.md))
 - [ ] Figure: A masked collector `bidder-collector`
 - [ ] Figure: A veiled lady `bidder-veiled`
 - [ ] Figure: A masked young noble `bidder-young-noble`
@@ -203,7 +203,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [ ] Figure: An elf in a silver mask `bidder-silver`
 - [ ] Figure: Another hooded buyer `bidder-hooded-b`
 - [ ] Figure: A masked lady `bidder-blue-b`
-- [ ] Figure: A stout masked buyer `bidder-merchant-b`
+- [x] Figure: A stout masked buyer `bidder-merchant-b` ([made for nothing](../asset-library/characters/bidder-merchant/build/README.md))
 - [x] Figure: A hooded man with a silver gauntlet `silverhand` ([made for nothing](../asset-library/characters/silverhand/build/README.md))
 - [x] Figure: A man in a black coat `silverhand-representative` ([made for nothing](../asset-library/characters/silverhand-representative/build/README.md))
 - [x] Figure: A silent guard `raskov-guard-a` ([made for nothing](../asset-library/characters/raskov-guard/build/README.md))
