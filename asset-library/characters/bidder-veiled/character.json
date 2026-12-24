@@ -1,0 +1,15 @@
+{
+  "id": "bidder-veiled",
+  "name": "Veiled lady",
+  "role": "Bidder at the silent auction",
+  "cast": [
+    "bidder-veiled"
+  ],
+  "party": false,
+  "height": 1.69,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/bidder-veiled/front.webp",
+    "back": "/asset-library/characters/bidder-veiled/back.webp"
+  }
+}

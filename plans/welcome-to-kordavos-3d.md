@@ -195,7 +195,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Figure: A masked noblewoman `bidder-noblewoman` ([made for nothing](../asset-library/characters/bidder-noblewoman/build/README.md))
 - [x] Figure: A masked merchant `bidder-merchant` ([made for nothing](../asset-library/characters/bidder-merchant/build/README.md))
 - [ ] Figure: A masked collector `bidder-collector`
-- [ ] Figure: A veiled lady `bidder-veiled`
+- [x] Figure: A veiled lady `bidder-veiled` ([made for nothing](../asset-library/characters/bidder-veiled/build/README.md))
 - [x] Figure: A masked young noble `bidder-young-noble` ([made for nothing](../asset-library/characters/bidder-young-noble/build/README.md))
 - [ ] Figure: A lady in a blue mask `bidder-blue`
 - [ ] Figure: A hooded buyer `bidder-hooded`
