@@ -1,0 +1,15 @@
+{
+  "id": "smuggler",
+  "name": "Smuggler",
+  "role": "Regular at the Silver Serpent",
+  "cast": [
+    "smuggler"
+  ],
+  "party": false,
+  "height": 1.84,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/smuggler/front.webp",
+    "back": "/asset-library/characters/smuggler/back.webp"
+  }
+}
