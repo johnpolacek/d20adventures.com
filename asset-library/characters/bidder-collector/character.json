@@ -1,0 +1,15 @@
+{
+  "id": "bidder-collector",
+  "name": "Old collector",
+  "role": "Bidder at the silent auction",
+  "cast": [
+    "bidder-collector"
+  ],
+  "party": false,
+  "height": 1.96,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/bidder-collector/front.webp",
+    "back": "/asset-library/characters/bidder-collector/back.webp"
+  }
+}
