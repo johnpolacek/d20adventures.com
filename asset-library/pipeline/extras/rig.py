@@ -7,6 +7,7 @@ import scipy.sparse as sp
 
 import cloth
 import gear
+from raster import unfolded
 
 HAND = np.load(HERE + "hand.npz")
 A, G, Q, HD = C["arm"], C["leg"], C["foot"], C["head"]
@@ -469,7 +470,7 @@ def write(lod, out):
         }
 
     d = np.load(W + f"low{lod}.npz")
-    v, n, f, uv = d["v"], d["n"], d["f"], d["uv"].reshape(-1, 2)
+    (v, n, f), uv = unfolded(d, C["body"].get("unfold", False)), d["uv"].reshape(-1, 2)
     key = np.concatenate([f.reshape(-1, 1), np.round(uv * 65536)], 1)
     _, i, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
     c = f.reshape(-1)[i]

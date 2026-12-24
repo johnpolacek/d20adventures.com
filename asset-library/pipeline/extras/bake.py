@@ -4,7 +4,7 @@ import trimesh
 from scipy.spatial import cKDTree
 
 from label import parts
-from raster import raster, frame, to_tangent, pad, reach
+from raster import raster, frame, to_tangent, pad, reach, unfolded
 from touch import places, share, touched
 from who import TINTS, draw
 
@@ -759,7 +759,8 @@ tree = cKDTree(SV)
 SIZE = [int(q) for q in os.environ.get("SIZE", "4096,2048,512").split(",")]
 for lod, T in enumerate(SIZE):
     d = np.load(W + f"low{lod}.npz")
-    v, n, f, uv, fp = d["v"].astype(np.float32), d["n"].astype(np.float32), d["f"], d["uv"].astype(np.float32), d["part"]
+    v, n, f = unfolded(d, C["body"].get("unfold", False))
+    v, n, uv, fp = v.astype(np.float32), n.astype(np.float32), d["uv"].astype(np.float32), d["part"]
 
     def lay(T):
         fid, ba = raster(uv.astype(np.float64), T)

@@ -252,7 +252,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 27. Entry to the Ball
 
 - [x] Played look for `blackthorn-grounds` ([shared plan](blackthorn-grounds.md), [review and camera sheets](../asset-library/scorecards/environment-review.md#blackthorn-grounds-17-december-2026))
-- [ ] Figure: The door guard `door-guard`
+- [x] Figure: The door guard `door-guard` ([made for nothing](../asset-library/characters/door-guard/build/README.md))
 - [ ] Figure: A lady in a crimson cloak `guest-crimson`
 - [ ] Figure: A gentleman in a raven mask `guest-raven`
 - Figures from earlier: Barok Redbeard

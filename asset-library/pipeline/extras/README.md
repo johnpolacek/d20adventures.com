@@ -118,6 +118,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `body.drape`, `body.lid` | How a mantle goes with the arms, and what covers its top |
 | `body.lid.tall`, `body.lid.in`, `body.lid.arms` | For a mantle of fur. How many rows of the back picture it is taken from, folded back and forth. How much narrower it is taken. Between which two distances from the middle, in mm, it starts to come down over the shoulders |
 | `body.lid.wide`, `.band`, `.rest`, `.up` | How far across the back picture is folded for the lid, a band beside a hood to take it from in place of the middle, whether it also covers what no picture shows beside the neck, and how flat a place must lie to be under it |
+| `body.unfold` | `true` lays flat any triangle of the body that was doubled over when it was made light, which shows as a dark speck on smooth cloth in the lower levels. For everyone new |
 | `body.ragged` | How many rows above the hem its outline can be trusted, in front and from the side. The painted hem of a long gown rounds in at its corners: give a number past where that starts, such as `[26, 12]`, and the hem is cut straight |
 | `body.belt` | How many rows under the waist leather may be, if a belt's colour is found lower down where there is none |
 | `head.half`, `body.half` | How wide the jaw, neck and shoulders are where loose hair hides them from ahead |

@@ -56,3 +56,44 @@ def reach(mask):
 def pad(img, mask, at=None):
     """Runs the charts' edges out past themselves, so nothing foreign bleeds in as the texture shrinks. at is reach(mask), when several pictures share it."""
     return img[at if at is not None else reach(mask)]
+
+
+def unfolded(d, want=True):
+    """A level of the person with its folded triangles laid flat. Making it light can leave one doubled over, and that shows as a dark speck."""
+    if not want:
+        return d["v"], d["n"], d["f"]
+    v, n, f = d["v"].astype(float), d["n"].copy(), d["f"]
+    edge = np.sort(f[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1)
+    _, e = np.unique(edge, axis=0, return_inverse=True)
+    e, order = e.ravel(), np.argsort(e.ravel(), kind="stable")
+    two = np.flatnonzero(e[order][1:] == e[order][:-1])
+    a, b = order[two] // 3, order[two + 1] // 3  # the triangles on either side of every edge
+    moved = np.zeros(len(v), bool)
+    for _ in range(30):
+        c = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+        size = np.linalg.norm(c, axis=1)
+        way = c / (size[:, None] + 1e-12)
+        against = (way[a] * way[b]).sum(1) < -0.1
+        turned = np.bincount(a[against], minlength=len(f)) + np.bincount(b[against], minlength=len(f))
+        beside = lambda on: np.bincount(a[on[b]], minlength=len(f)) + np.bincount(b[on[a]], minlength=len(f)) > 0
+        under = way[:, 1] < -0.6
+        under &= beside(under)  # the rim of a hem turns under, one triangle after another, and is left alone
+        rim = under | beside(under)
+        bad = (turned >= 2) & (d["part"] == 0) & ~rim  # doubled over from two sides or more
+        if not bad.any():
+            break
+        hit = np.unique(f[bad])
+        total, count = np.zeros_like(v), np.zeros(len(v))
+        for k in range(3):
+            for o in (1, 2):
+                np.add.at(total, f[:, k], v[f[:, (k + o) % 3]])
+                np.add.at(count, f[:, k], 1)
+        v[hit] = 0.5 * v[hit] + 0.5 * total[hit] / count[hit][:, None]
+        moved[hit] = True
+    if moved.any():
+        N = np.zeros_like(v)
+        for k in range(3):
+            np.add.at(N, f[:, k], c)
+        near = np.unique(f[moved[f].any(1)])
+        n[near] = N[near] / (np.linalg.norm(N[near], axis=1, keepdims=True) + 1e-12)
+    return v, n, f

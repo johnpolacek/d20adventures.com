@@ -1,0 +1,15 @@
+{
+  "id": "door-guard",
+  "name": "Door guard",
+  "role": "Guard at the masquerade",
+  "cast": [
+    "door-guard"
+  ],
+  "party": false,
+  "height": 1.92,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/door-guard/front.webp",
+    "back": "/asset-library/characters/door-guard/back.webp"
+  }
+}
