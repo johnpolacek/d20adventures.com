@@ -600,6 +600,8 @@ def stray(P, N, pt, c):
         out |= q
     row = FLOOR - P[:, 1] / MM  # the shadow painted under a chin, on the skin that faces down there. A neck in the shade of a hood keeps its own, as does one with head.shade
     out |= (not ("hood" in HD or HD.get("shade"))) & (pt < 2) & (np.abs(row - HD["chin"] - 10) < 22) & (N[:, 1] < -0.15) & (lab[:, 0] < 46) & (P[:, 2] > 0) & ~(FOUR & lump(P))
+    if "blue" in C:  # a picture set on blue ground: whatever is bluer than this is the ground
+        out |= lab[:, 2] < C["blue"]
     for q in C.get("lumps", []):
         if q.get("sides") or (FOUR and q.get("behind") and q.get("with", "head") == "head"):
             s = np.flatnonzero(skin & (lab[:, 0] > 44) & (np.abs(P[:, 0]) < C.get("lumpReach", 90)))
@@ -636,6 +638,38 @@ def lined(P):
     out /= sum_[..., None] + 1e-4
     u, v, _ = c.uv(P)
     return pick(out, u * k, v * k)
+
+
+def bare(P, pt, c):
+    """An open neck, where four pictures each paint a shadow of their own: its skin takes the tone most of what lies round it has. head.bare is [how wide, how much]."""
+    wide, much = HD["bare"]
+    row, turn = FLOOR - P[:, 1] / MM, np.degrees(np.abs(np.arctan2(P[:, 0], P[:, 2] + 10)))
+    ear = HD["chin"] - 62 / MM  # the jaw climbs from the chin to under the ear
+    jaw = np.interp(turn, [0, 28, 62, 88, 180], [HD["chin"] + 9, HD["chin"] + 4, HD["chin"] - 26 / MM, ear, ear])
+    s = np.flatnonzero(np.isin(pt, (0, 1)) & (row > jaw - 4) & (row < HD["neck"] + 110) & (np.hypot(P[:, 0], P[:, 2] + 10) < 130))
+    lab = cv2.cvtColor((c[s][None] / 255).clip(0, 1).astype(np.float32), cv2.COLOR_BGR2LAB)[0]
+    q = (lab[:, 0] > 42) & (lab[:, 1] > 8) & (lab[:, 2] > 10) & (row[s] < HD["neck"] + 30)
+    if q.sum() < 500:
+        return c
+    mid = np.median(lab[q], 0)
+    off = np.hypot(*(lab[:, 1:] / np.maximum(lab[:, :1], 8) - mid[1:] / mid[0]).T)
+    skin = st(lab[:, 0], 0.4 * mid[0], 0.52 * mid[0]) * (1 - st(off, 0.16, 0.24))
+    a = np.flatnonzero(skin > 0.9)
+    a = np.random.default_rng(2).choice(a, min(len(a), 40000), replace=False)
+    cell, back = np.unique(np.floor(P[s] / 3).astype(int), axis=0, return_inverse=True)
+    n = np.bincount(back.ravel())[:, None]
+    at = np.stack([np.bincount(back.ravel(), P[s][:, k]) for k in range(3)], 1) / n
+    near = cKDTree(P[s][a]).query_ball_point(at, wide, workers=4)
+    tone = np.array([np.percentile(lab[a[i]], 62, axis=0) if len(i) > 12 else [np.nan] * 3 for i in near])  # a little lighter than the middle, for what is wrong there is dark
+    good = np.isfinite(tone[:, 0])
+    dd, i = cKDTree(at[good]).query(P[s], k=16, workers=4)
+    w_ = np.exp(-((dd / 6) ** 2)) + 1e-9
+    tone = (tone[good][i] * w_[..., None]).sum(1) / w_.sum(1)[:, None]
+    k = (much * skin * st(row[s], jaw[s] - 4, jaw[s] + 12) * (1 - st(row[s], HD["neck"] + 80, HD["neck"] + 110)))[:, None]
+    lab = (lab * (1 - k) + tone * k).astype(np.float32)
+    c = c.copy()
+    c[s] = cv2.cvtColor(lab[None], cv2.COLOR_LAB2BGR)[0] * 255
+    return c
 
 
 def spread(P, c, Q):
@@ -723,6 +757,8 @@ for lod, T in enumerate(SIZE):
             need, k = here[k > 0], k[k > 0, None]
             soft = spread(P[good].astype(float), c[good].astype(float), P[need].astype(float))
             c[need] = (c[need] * (1 - k) + soft * k).astype(np.float32)
+    if "bare" in HD:
+        c = bare(P, fp[t], c).astype(np.float32)
     # the light painted into each picture taken off the cloth: every direction round her has the same middle tone
     th = np.arctan2(N[:, 0], N[:, 2])
     lab = cv2.cvtColor((c[None] / 255).clip(0, 1).astype(np.float32), cv2.COLOR_BGR2LAB)[0]

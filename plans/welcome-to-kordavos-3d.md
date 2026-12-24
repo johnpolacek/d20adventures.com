@@ -117,7 +117,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Played look for `kordavos-docks`
   - [Codex 6](/settings/realm-of-myr/assets?env=kordavos-docks&view=iso&scene=welcome-to-kordavos/arrival-at-the-docks&look=codex-6). The quay scored 6.0 and Warehouse 14 scored 6.4. The sails, water reflections and cast shadows still need work. [Review](../asset-library/scorecards/kordavos-waterfront.md)
 - [ ] Figure: A grizzled dockworker `loric-windrider`
-- [ ] Figure: A huge tattooed dockworker `tor-marros`
+- [x] Figure: A huge tattooed dockworker `tor-marros` ([made for nothing](../asset-library/characters/tor-marros/build/README.md))
 - [ ] Figure: A dock hand with a pipe `petra-velan`
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/arrival-at-the-docks&look=play`
 

@@ -247,7 +247,7 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | A shoulder plate's rim is painted on the chest | The arm is round and narrow where the plate should cover the chest | `arm.root` along the rim, `arm.square`, and a narrower `body.half` under it |
 | A second ear in the hair behind the ear | The back close-up paints its ear on the side of the hair | `head.hide` |
 | A mace head is striped from its side | It was cut out like a biscuit | `round` in its `gear` |
-| A thin ledge from the eye to the top of the ear on a shaved head, or a small cap on its crown | The stubble may stand as far out as the painted ears | `head.most` 2 |
+| A thin ledge from the eye to the top of the ear on a shaved head, or a small cap on its crown | The stubble may stand as far out as the painted ears, and a crown of hair is lifted and squeezed a little | `head.most` 2, and `head.dome`, which leaves the skin’s own crown as it is |
 | A coil of rope is a flat plate | It was cut out like a biscuit | `coil` in its `gear`, which winds one painted strand into loops |
 | Pits, a ledge or bare skin in long hair | Pale locks were taken for skin | `head.long` |
 | The breast is black or cracked under a fur mantle | The back of the mantle hid it from the front picture | `lumps[].behind` |

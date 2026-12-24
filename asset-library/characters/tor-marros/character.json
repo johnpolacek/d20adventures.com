@@ -1,0 +1,15 @@
+{
+  "id": "tor-marros",
+  "name": "Tor Marros",
+  "role": "Dockworker",
+  "cast": [
+    "tor-marros"
+  ],
+  "party": false,
+  "height": 2.0,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/tor-marros/front.webp",
+    "back": "/asset-library/characters/tor-marros/back.webp"
+  }
+}
