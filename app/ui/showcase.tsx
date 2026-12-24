@@ -258,6 +258,7 @@ function ActionDemo() {
     <div className="stage-grain border-y border-roll-critical/30 bg-panel">
       <ActionDock
         actor={lyra}
+        onReviewStory={() => {}}
         onAsk={async request => {
           if ("topic" in request) return {
             movement: "You have 30 ft of movement left this turn.",

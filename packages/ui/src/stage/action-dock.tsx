@@ -3,7 +3,7 @@
 import { topics, type Question } from "@d20/gm-core/ask"
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react"
 import { Button } from "../button"
-import { ArrowUpRight, BookOpen, ChevronDown, ChevronRight, Compass, Eye, MessageSquare, RotateCcw, Sparkles, X } from "../pen-icons"
+import { ArrowUpRight, BookOpen, ChevronRight, Compass, Eye, MessageSquare, RotateCcw, Sparkles, X } from "../pen-icons"
 import { Presence } from "../presence"
 import { Textarea } from "../textarea"
 import { Tip } from "../tooltip"
@@ -26,9 +26,7 @@ function Heading({ children }: { children: ReactNode }) {
 
 function RecentStory({ lines, compact, review }: { lines: readonly RecentLine[]; compact: boolean; review?: () => void }) {
   const log = useRef<HTMLDivElement>(null)
-  const [earlier, setEarlier] = useState(false)
-  const [away, setAway] = useState(false)
-  const visible = earlier ? lines : lines.slice(-4)
+  const visible = lines.slice(-4)
   const latest = visible.at(-1)?.text
   // Keep the closing paragraph in view when the dock appears and when the type wraps.
   // Editing a draft must never pull a reader away from a line they scrolled back to.
@@ -36,13 +34,12 @@ function RecentStory({ lines, compact, review }: { lines: readonly RecentLine[];
     const el = log.current!
     const bottom = () => {
       el.scrollTop = el.scrollHeight
-      setAway(false)
     }
     bottom()
     const observer = new ResizeObserver(bottom)
     observer.observe(el.firstElementChild!)
     return () => observer.disconnect()
-  }, [latest, lines.length, earlier, compact])
+  }, [latest, lines.length, compact])
   return (
     <aside aria-label="Recent story" className={cn("min-w-0 self-center", compact ? "w-[28%]" : "w-[30%]")}>
       <div className="flex items-center gap-2 [&>h3]:flex-1">
@@ -51,35 +48,17 @@ function RecentStory({ lines, compact, review }: { lines: readonly RecentLine[];
           Recent story
         </Heading>
         {review && (
-          <Button type="button" variant="plain" onClick={review} className="text-2xs text-soft-foreground underline hover:text-accent">
-            Review story
-          </Button>
-        )}
-        {(lines.length > 4 || away) && (
-          <Button
-            variant="plain"
-            type="button"
-            className="flex items-center gap-1 py-1 text-2xs text-soft-foreground hover:text-accent"
-            onClick={() => {
-              if (away) log.current!.scrollTop = log.current!.scrollHeight
-              else setEarlier(!earlier)
-            }}
-          >
-            {away ? "Latest" : earlier ? "Less" : "Earlier"} <ChevronDown className={cn("size-3", !away && !earlier && "rotate-180")} />
+          <Button type="button" variant="plain" onClick={review} className="py-1 text-2xs text-soft-foreground hover:text-accent">
+            Open Journal
           </Button>
         )}
       </div>
       <div
         ref={log}
         tabIndex={0}
-        onScroll={(e) => {
-          const el = e.currentTarget
-          setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 8)
-        }}
         className={cn(
           "mt-1 overflow-y-auto overscroll-contain text-left font-serif text-soft-foreground [scrollbar-width:thin] focus-visible:outline-accent",
-          compact ? "max-h-[28vh] text-2xs" : "max-h-[min(30vh,14rem)] text-sm [@media(min-width:1520px)_and_(min-height:900px)]:text-base",
-          earlier && "max-h-[38vh]"
+          compact ? "max-h-[28vh] text-2xs" : "max-h-[min(30vh,14rem)] text-sm [@media(min-width:1520px)_and_(min-height:900px)]:text-base"
         )}
       >
         <div className={cn("pr-2 leading-[1.45] [overflow-wrap:anywhere]", compact ? "space-y-1" : "space-y-1.5")}>
@@ -407,7 +386,7 @@ export function ActionDock({
         compact ? "gap-2 px-3 py-1.5" : "gap-[1.7vw] px-[2.5vw] py-3 xl:py-4"
       )}
     >
-      {!!recent?.length && <RecentStory lines={recent} compact={compact} review={questionsOpen ? onReviewStory : undefined} />}
+      {!!recent?.length && <RecentStory lines={recent} compact={compact} review={onReviewStory} />}
       <div className="min-w-0 flex-1 self-center">
         <div className={cn("flex items-center gap-3", compact ? "mb-1.5" : "mb-2.5")}>
           <HeroRing party={party} actor={actor} compact={compact} onPick={onPick} listenable={listenable} onListen={onListen} />
@@ -419,14 +398,14 @@ export function ActionDock({
           >
             {mode.prompt}
           </h2>
-          {onReviewStory && (!questionsOpen || !recent?.length) && (
+          {onReviewStory && !recent?.length && (
             <Button
               variant="plain"
               type="button"
               className="ml-auto shrink-0 py-1 text-2xs text-soft-foreground underline underline-offset-4 hover:text-accent"
               onClick={onReviewStory}
             >
-              Review story
+              Open Journal
             </Button>
           )}
         </div>
