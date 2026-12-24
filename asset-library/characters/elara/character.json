@@ -1,0 +1,15 @@
+{
+  "id": "elara",
+  "name": "Elara Antonov",
+  "role": "Joran’s sister",
+  "cast": [
+    "elara"
+  ],
+  "party": false,
+  "height": 1.65,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/elara/front.webp",
+    "back": "/asset-library/characters/elara/back.webp"
+  }
+}

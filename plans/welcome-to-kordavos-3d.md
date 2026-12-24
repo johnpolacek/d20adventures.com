@@ -87,7 +87,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 7. Morning at the Dragonbone
 
 - [x] Played look for `dragonbone-inn-morning`
-- [ ] Figure: Elara Antonov `elara`
+- [x] Figure: Elara Antonov `elara` ([made for nothing](../asset-library/characters/elara/build/README.md))
 - Figures from earlier: Bram, An old farmer
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/morning-at-the-dragonbone&look=play`
 
