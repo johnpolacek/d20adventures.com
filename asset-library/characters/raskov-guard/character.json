@@ -1,0 +1,16 @@
+{
+  "id": "raskov-guard",
+  "name": "Raskov guard",
+  "role": "A silent guard",
+  "cast": [
+    "raskov-guard-a",
+    "raskov-guard-b"
+  ],
+  "party": false,
+  "height": 1.85,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/raskov-guard/front.webp",
+    "back": "/asset-library/characters/raskov-guard/back.webp"
+  }
+}

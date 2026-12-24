@@ -206,8 +206,8 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [ ] Figure: A stout masked buyer `bidder-merchant-b`
 - [ ] Figure: A hooded man with a silver gauntlet `silverhand`
 - [x] Figure: A man in a black coat `silverhand-representative` ([made for nothing](../asset-library/characters/silverhand-representative/build/README.md))
-- [ ] Figure: A silent guard `raskov-guard-a`
-- [ ] Figure: A silent guard `raskov-guard-b`
+- [x] Figure: A silent guard `raskov-guard-a` ([made for nothing](../asset-library/characters/raskov-guard/build/README.md))
+- [x] Figure: A silent guard `raskov-guard-b` ([made for nothing](../asset-library/characters/raskov-guard/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-auction-begins&look=play`
 
 ### 21. A Relic of Old Valkara
