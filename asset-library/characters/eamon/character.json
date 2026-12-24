@@ -1,0 +1,15 @@
+{
+  "id": "eamon",
+  "name": "Eamon",
+  "role": "Scholar at the Dragonbone Inn",
+  "cast": [
+    "eamon"
+  ],
+  "party": false,
+  "height": 1.78,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/eamon/front.webp",
+    "back": "/asset-library/characters/eamon/back.webp"
+  }
+}
