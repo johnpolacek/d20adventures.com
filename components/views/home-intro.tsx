@@ -9,7 +9,7 @@ import { textShadow } from "@d20/ui/typography/styles"
 import { GameplayVideo } from "@/components/views/gameplay-video"
 import { partyLabel } from "@/components/views/adventure-preview"
 import { CopyBlock } from "@/components/copy-block"
-import { hostPrompt, REPO, soloPrompt } from "@/lib/host-prompt"
+import { learnPrompt, REPO, soloPrompt } from "@/lib/host-prompt"
 import { picture } from "@/lib/images"
 import { getCachedSettingAdventures } from "@/lib/setting-cache"
 import { getPosts } from "@/lib/updates"
@@ -17,8 +17,8 @@ import { getLocalWikiAdventureDefinition } from "@/lib/wiki-adventures/local-run
 import type { AdventurePlan } from "@/types/adventure-plan"
 import "./home.css"
 
-// What a first visitor reads under the home page's hero: what the game is, the prompt to host a game, a look at it being played, what sets it
-// apart, the adventures, the prompt that sets up the solo adventure on their computer, and the ways in. Its facts are About's and How Hosting Works', said shorter.
+// What a first visitor reads under the home page's hero: what the game is, a prompt to learn about hosting, a look at it being
+// played, what sets it apart, the adventures, the prompt that sets up the solo adventure on their computer, and the ways in. Its facts are About's and How Hosting Works', said shorter.
 
 const SETTING = "realm-of-myr"
 
@@ -97,9 +97,9 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
           </p>
           {/* A phone cannot host, so the prompt shows from sm up. */}
           <div className="mt-8 max-sm:hidden">
-            <CopyBlock label="Prompt to Host Your Own Game" text={hostPrompt()} />
+            <CopyBlock label="Prompt to Learn About Hosting" text={learnPrompt()} />
             <p className="mt-3 font-sans text-sm text-white/60">
-              Paste this into Claude Code, Codex or another coding agent on your computer.{" "}
+              Paste this into Claude Code, Codex or another coding agent. It explains how hosting works before anything is installed.{" "}
               <Link href="/hosting" className={`${link} whitespace-nowrap`}>
                 How Hosting Works
               </Link>

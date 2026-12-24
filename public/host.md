@@ -4,6 +4,8 @@ This guide is for an AI coding agent helping someone host a game. The host runs 
 
 Steps marked **Person step** are theirs alone. At each one, stop, tell them what to do, and wait until they say it worked. Do not go on to the next step first, and never guess what they saw.
 
+If the person asked to learn about hosting, explain it first: what gets installed, what runs on their computer, what it costs and what friends need. Run nothing and install nothing until they say they want to go ahead.
+
 ## 1. Agree on the game
 
 Ask whether they want to play solo or with friends (and how many), and which adventure, unless they said. Seats count every hero: each friend's, the host's if the host plays, and any the AI plays. The host can also just watch.
