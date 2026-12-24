@@ -4,7 +4,7 @@ How to make a person for a crowd or a small part, from a written description to 
 
 Use it for people who are not featured. Heroes and named characters still go through [the current build](../../README.md#the-way-a-shipped-figure-is-made-now): the owner compared both ways on Thalbern on 2026-12-21 and kept the hand sculpt in play.
 
-John has let named people be tried this way when their paid build has not started. [Larya Halloway](../../characters/larya-halloway/build/README.md) is the first.
+John has let named people be tried this way when their paid build has not started. [Larya Halloway](../../characters/larya-halloway/build/README.md) was the first and [Barok Redbeard](../../characters/barok-redbeard/build/README.md) the first in plate.
 
 Made this way: [Townswoman](../../characters/townswoman/build/README.md), [Oak-Warden](../../characters/oak-warden/build/README.md). The method began with [Thalbern (Opus 5.6)](../../characters/thalbern-opus/build/README.md).
 
@@ -76,25 +76,38 @@ $=PY pairs $R person.json                 # face features, see below
 | `views.*.sag` | A hem painted as a curve, made level |
 | `views.*.hide` | Areas of a picture not to be used |
 | `views.*.plain` | A patch of plain cloth in a side picture, `[left, top, right, bottom]`, laid over what `hide` covers. For the body under an arm that points at you |
+| `views.*.patch` | The largest hole in the outline, in pixels, that is the person and not ground. 99999 for steel, which is as grey as the ground |
+| `views.*.fill` | Areas that are the person where the outline leaks at a grey edge |
+| `views.*.over` | `[column, row, radius, "back"]` paints a round place over with what another picture has there. For a disc that is then made as `gear` |
+| `views.*.slant` | A line drawn at another height than in the front picture, such as the ridge of a breastplate: `[top, foot, [[column, row, row wanted], ...]]` |
+| `views.*.near` | How far something may stand in front of a place, in mm, before the picture is taken not to see it. 9 unless told. More where a plate curves away steeply |
 | `head.real` | `true` lays a real head under the paint instead of a tube. **Use it for anyone new with a human face.** It needs the front, left and back close-ups, and `heads.right` if the sides differ |
 | `head.seen`, `head.both` | Face features found in both close-ups. `pairs` turns the first into the second |
 | `head.ahead`, `body.ahead` | The front edge from the side, where a beard or a belt hides it |
 | `lumps` | A beard, a braid, a clasp, anything that stands off the body. Rows of middle, half width, front, back |
 | `lumps[].smooth`, `lumps[].sides` | How far a lump's outline is evened, in mm. Down to which row only the side pictures paint it, for hair that hangs behind |
 | `leg.bend` | How far above and below the knee the leg bends, in mm. **Give it to anyone whose thighs show below the hem.** Without it all of the leg goes with the shin, which only a long hem hides |
+| `leg.inside` | For plates on the legs: how far round the front picture paints the inside of a leg, and the column in the side picture where the plate ends |
 | `skirt.hip` | How far over the hip joint a skirt starts to go with the thigh, and over how many mm it all does. `[55, 135]` with `swing` 0.97 and `split` 45 for a short tunic |
 | `arm.cut`, `arm.hidden` | Where the sleeve starts, and how much of it a mantle covers |
 | `arm.cuff`, `arm.mark` | A hollow sleeve end, and a tattoo to lay on the hand |
 | `arm.sleeve`, `arm.cap` | For bare upper arms: how far up from the hand the arm is covered, and where a short sleeve ends on the shoulder |
 | `arm.deep`, `arm.young` | How much deeper than wide a sleeve is along its length, and how far the shared hand's veins are softened, 0 to 1 |
+| `arm.root`, `arm.square`, `arm.melt` | For a shoulder plate: how far in from the arm's line it reaches at each mm along it, how square it is round there, and how sharp the crease is where it meets the chest. `arm.widest` and `arm.dome` go with them |
+| `arm.fold` | How the top and outside of a shoulder plate are painted from what the front and back show, without repeating its rim, its pale edge or its scars. `at` is `[[mm along the arm, first angle, last angle], ...]`, `from` is where the rim ends, `wipe` is wider than a scar in pixels, and `seen` is how squarely a picture must see the plate to be trusted |
 | `body.shoulder` | The row above which the side pictures show the shoulder themselves |
 | `body.strap` | A strap that slants in front and behind and is painted level from the side: its middle line in the front picture, its row and width in the side one, and the rows between which the cloth gives way |
 | `body.ridge` | The top of the shoulders, which no picture sees. What the front and back show just under their outline is carried over to meet |
+| `body.ridge.arms` | `true` carries it over the shoulder plates too, so a rim runs on unbroken from front to back |
 | `body.drape`, `body.lid` | How a mantle goes with the arms, and what covers its top |
 | `head.half`, `body.half` | How wide the jaw, neck and shoulders are where loose hair hides them from ahead |
 | `head.top`, `head.square` | The row the skull starts at under a bun, and how square the head is at each row. 2 is round |
 | `head.give`, `head.under` | How far `head.both` may push the skin in, in mm, and the rows over which the neck goes in under a collar |
 | `head.front`, `head.sides` | Where the face picture gives way to the side ones, by how far the skin turns, and down to where the side close-ups are used |
+| `head.short` | Short hair all round: how wide a pale lock may be and still be hair, in mm. It then stands out behind the ears and is painted down to the nape |
+| `head.whorl` | The crown of a bare head, which no picture sees. The back close-up is laid flat on it: `at` is the whorl in that picture, `z` where it lies on the head, and `reach` is `[half width, back, front]` in mm |
+| `head.beard` | The row a long beard is painted down to from the close-ups. With `head.beside`, where the front gives way to the sides on it, and `head.tone`, the rows where bare skin shows |
+| `head.hide` | Areas of a close-up not to be used, such as the ears seen from behind |
 | `head.light` | How far the light painted on the skin is evened, 0 to 1 |
 | `head.mirror` | `true` takes both the shape and the paint of the right side for both. `"shape"` leaves the paint, for a scar on one side |
 | `heads.right` | A close-up of the right side of its own, if the two sides of the face differ |
@@ -102,6 +115,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `clips` | Moves beyond the six everyone has, such as Swing and Block, written as the paid figures' briefs write them |
 | `about.motion` | Which of those the game plays for a blow or a dodge |
 | `lumpReach` | How far out a lump goes, if more than 90 mm |
+| `steel` | The colour of bare and of painted plate, so it shines and the cloth beside it does not |
 | `cloth`, `cloth.seen` | The main cloth's colour, so painted light can be taken off it, and that colour in each picture, so they can be matched |
 | `about` | Name, role, date and walking speed for the shelf |
 
@@ -170,6 +184,12 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | A strap or belt breaks at the side | Two paintings disagree about its slant | `body.strap` |
 | A hand, a cuff or a torn edge on the body under an arm | The arm points at you in the side picture and covers it | `views.*.hide` with `views.*.plain` |
 | Smears or a hard line on top of the shoulders | No picture looks down on them | `body.ridge` |
+| Pale streaks, a second scar or a pointed rim on top of a shoulder plate | The front picture was mirrored over it, edge light and all | `arm.fold` and `body.ridge.arms` |
+| A bald, blurred patch or a grey fleck on the crown | No picture looks down on it. Look from above, since a scene's camera may | `head.whorl` |
+| A dark sliver with a ragged edge on a rim | The picture was taken not to see it | `views.*.near` |
+| A shoulder plate's rim is painted on the chest | The arm is round and narrow where the plate should cover the chest | `arm.root` along the rim, `arm.square`, and a narrower `body.half` under it |
+| A second ear in the hair behind the ear | The back close-up paints its ear on the side of the hair | `head.hide` |
+| A mace head is striped from its side | It was cut out like a biscuit | `round` in its `gear` |
 | Pale spots on an earring | Its rim is seen edge on | A smaller second `turn`, and less `deep` |
 
 ## 6. Check
@@ -196,7 +216,7 @@ Then have judges who have not seen the build score it beside a figure already in
 - The skirt is closed underneath and has no cloth of its own. It swings with the legs and stands up like a bell in a fall.
 - The face does not move.
 - Every extra has the same hands, at their own size and skin tone.
-- Trousers, thigh boots, bare arms, a mantle, a tunic, a gown and a sheathed sword have been tried. Armour, a hood, wings and a tail have not.
+- Trousers, thigh boots, bare arms, a mantle, a tunic, a gown, a sheathed sword, a long beard, a mace and plate armour have been tried. A hood, wings and a tail have not.
 
 ## If you change a script
 

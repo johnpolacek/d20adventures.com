@@ -54,7 +54,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 4. Clan Conflict
 
 - [x] Played look for `kordavos-harvest-square-conflict` ([Opus 5.6](../asset-library/scorecards/gates-fair-opus-5.6.md))
-- [ ] Figure: Barok Redbeard `barok-redbeard`
+- [x] Figure: Barok Redbeard `barok-redbeard` ([made for nothing](../asset-library/characters/barok-redbeard/build/README.md))
 - [x] Figure: Larya Halloway `larya-halloway` ([made for nothing](../asset-library/characters/larya-halloway/build/README.md))
 - [ ] Figure: Barok's man `barok-bruiser`
 - [ ] Figure: Barok's woman `barok-sellsword`

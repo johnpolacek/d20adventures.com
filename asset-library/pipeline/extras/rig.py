@@ -252,7 +252,7 @@ def write(lod, out):
                 "name": name,
                 "pbrMetallicRoughness": {
                     "baseColorTexture": {"index": colour},
-                    "metallicFactor": 0,
+                    "metallicFactor": int(bool(C.get("steel")) and rm is not None),  # the sheen's own blue says which of it is metal
                     "roughnessFactor": 1 if rm is not None else rough,
                     **({"metallicRoughnessTexture": {"index": rm}} if rm is not None else {}),
                 },
@@ -295,11 +295,11 @@ def write(lod, out):
     things = []
     for q, (v, n, uv, f, (colour, slope, sheen)) in GEAR:
         t, e = [(q.get("texture", 1024), 84), (512, 78), (256, 72)][lod]
-        j = np.zeros((len(v), 4), np.uint8)
-        j[:, 0] = ix[q["bone"]]
-        if q.get("mirror") and q["bone"].startswith("Left"):
-            j[len(v) // 2 :, 0] = ix[q["bone"].replace("Left", "Right")]
-        w = np.tile(np.array([1, 0, 0, 0], np.float32), (len(v), 1))
+        j, w = np.zeros((len(v), 4), np.uint8), np.zeros((len(v), 4), np.float32)
+        for k_, (a, much) in enumerate(q["bone"].items() if isinstance(q["bone"], dict) else [(q["bone"], 1)]):
+            j[:, k_], w[:, k_] = ix[a], much
+            if q.get("mirror") and a.startswith("Left"):
+                j[len(v) // 2 :, k_] = ix[a.replace("Left", "Right")]
         things.append(prim(v, n, uv, f, j, w, mat("gear-" + q["name"], tex(colour, e, t), tex(slope, 76, t // 2), tex(sheen, 80, t // 4))))
     kids = {a: [i for i, p in enumerate(par) if p == a] for a in names}
     for i, a in enumerate(names):

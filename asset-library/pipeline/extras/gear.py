@@ -7,7 +7,12 @@ Each entry of "gear" in person.json is one thing, fixed to one bone, so it never
   hold      the share of the length that sits at "at", its middle line
   at        where that is on the person, in millimetres: her left, up, ahead
   turn      degrees: tipped in its own flat, its top toward her right as she wears it ahead; then turned to face her left; then leant, its foot out
-  bone      what it is fixed to
+  bone      what it is fixed to, or {"LeftArm": 0.6, "LeftShoulder": 0.4} for a thing on a joint
+  patch     the largest hole in the picture's outline that is the thing and not ground, in pixels. Large for grey steel
+  wide      how much narrower or wider than painted it is, 1 if not said
+  round     true for a thing turned on a lathe, such as a shaft, in place of "deep". {"fins": 12, "from": 0.06, "to": 0.28, "cut": 0.3} for a mace: how many
+            flanges stand round it, over what share of its length, and how far in it is cut between them
+  fine      how fine its outline is cut, 3 millimetres if not said
   mirror    true for a second one on the other side of the body
 """
 
@@ -27,21 +32,11 @@ def turned(deg):
     return about(lean) @ side @ about(tip)
 
 
-def shape(refs, g, fine=3.0):
-    """One thing in its own place: points, slopes, texture places, triangles, and its picture, slopes and sheen as images."""
-    img = cv2.imread(f"{refs}/{g['picture']}.png")
-    m = outline(img, 60)
-    ys, xs = np.flatnonzero(m.any(1)), np.flatnonzero(m.any(0))
-    y0, y1, x0, x1 = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
-    mm = g["long"] / (y1 - y0)
-    e = 12
-    y0, y1, x0, x1 = max(y0 - e, 0), min(y1 + e, img.shape[0]), max(x0 - e, 0), min(x1 + e, img.shape[1])
-    img, m = img[y0:y1, x0:x1], m[y0:y1, x0:x1]
+def cut_out(g, m, mm, top, long, middle):
+    """The outline given a round edge and the thickness "deep" says."""
     h, w = m.shape
-    top = np.flatnonzero(m.any(1))[0]
-    long = (m.any(1)).sum()
     # how far in from the outline each place is, against how far in its own middle is, makes a round section of any width
-    cell = max(fine / mm, 1.0)
+    cell = max(g.get("fine", 3.0) / mm, 1.0)
     H, W = int(h / cell), int(w / cell)
     s = cv2.resize(m.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA) > 0.5
     s = np.pad(s, 3)
@@ -58,8 +53,52 @@ def shape(refs, g, fine=3.0):
     v, f, _, _ = marching_cubes(vol.astype(np.float32), 0.0)
     row, col = (v[:, 0] - 3 + 0.5) * cell, (v[:, 1] - 3 + 0.5) * cell
     z = np.interp(v[:, 2], np.arange(len(zs)), zs)
-    middle = np.flatnonzero(m[min(int(top + g.get("hold", 0) * long), h - 1)]).mean()
-    P = np.stack([(col - middle) * mm, (top + g.get("hold", 0) * long - row) * mm, z], 1)
+    P = np.stack([(col - middle) * mm * g.get("wide", 1), (top + g.get("hold", 0) * long - row) * mm, z], 1)
+    return P, f, row, col
+
+
+def turned_on_a_lathe(g, m, mm, top, long, middle):
+    """The outline turned round its middle line. The middle half of the picture is laid round it four times, every other one mirrored."""
+    n, rows = 96, np.linspace(top + 0.5, top + long - 1.5, max(int(long * mm / g.get("fine", 3.0)), 8))
+    wide = np.array([(lambda q: (q[-1] - q[0] + 1) / 2)(np.flatnonzero(m[int(r)])) for r in rows])
+    at = np.arange(n) * 2 * np.pi / n
+    out, fins = np.repeat(wide[:, None], n, 1), g["round"]
+    if isinstance(fins, dict):
+        share = (rows - top) / long
+        k = np.clip(np.minimum(share - fins["from"], fins["to"] - share) / 0.02, 0, 1)[:, None]
+        out = out * (1 - k * fins["cut"] * (1 - np.clip(2.2 * np.cos(at * fins["fins"] / 2) ** 2, 0, 1)))
+    fold = np.pi / 4 - np.abs((at + np.pi / 4) % np.pi - np.pi / 2)
+    y = np.repeat((top + g.get("hold", 0) * long - rows)[:, None], n, 1)
+    s = g.get("wide", 1) * mm
+    P = np.stack([out * np.sin(at) * s, y * mm, out * np.cos(at) * s], -1).reshape(-1, 3)
+    i, j = np.mgrid[0 : len(rows) - 1, 0:n]
+    a, b = i * n + j, i * n + (j + 1) % n
+    f = np.concatenate([np.stack([a, a + n, b], -1).reshape(-1, 3), np.stack([b, a + n, b + n], -1).reshape(-1, 3)])
+    ends = [np.stack([np.full(n, len(P) + e), r + np.arange(n), r + (np.arange(n) + 1) % n], 1)[:, :: (1, -1)[e]] for e, r in enumerate((0, len(P) - n))]
+    P = np.concatenate([P, P[:n].mean(0)[None], P[-n:].mean(0)[None]])
+    row, col = np.repeat(rows, n), (middle + wide[:, None] * np.sin(fold)).ravel()
+    return P, np.concatenate([f, *ends]), np.r_[row, rows[0], rows[-1]], np.r_[col, middle, middle]
+
+
+def shape(refs, g):
+    """One thing in its own place: points, slopes, texture places, triangles, and its picture, slopes and sheen as images."""
+    img = cv2.imread(f"{refs}/{g['picture']}.png")
+    m = outline(img, g.get("patch", 60))
+    ys, xs = np.flatnonzero(m.any(1)), np.flatnonzero(m.any(0))
+    y0, y1, x0, x1 = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
+    mm = g["long"] / (y1 - y0)
+    e = 12
+    y0, y1, x0, x1 = max(y0 - e, 0), min(y1 + e, img.shape[0]), max(x0 - e, 0), min(x1 + e, img.shape[1])
+    img, m = img[y0:y1, x0:x1], m[y0:y1, x0:x1]
+    h, w = m.shape
+    top = np.flatnonzero(m.any(1))[0]
+    long = (m.any(1)).sum()
+    hold = min(int(top + g.get("hold", 0) * long), h - 1)
+    middle = np.flatnonzero(m[hold]).mean()
+    if g.get("round"):
+        P, f, row, col = turned_on_a_lathe(g, m, mm, top, long, middle)
+    else:
+        P, f, row, col = cut_out(g, m, mm, top, long, middle)
     # three light passes take the steps of the cells off the outline
     a = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
     n = np.bincount(a.ravel(), minlength=len(P)).astype(float)

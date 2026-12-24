@@ -627,7 +627,7 @@ test("one Blackthorn court keeps the gallery and conceals the escape until the C
   const initial = layout(before)
   assert.equal(initial.footprints.length, 24)
   for (const [scene, opening, cards] of [
-    ["entry-to-the-ball", "mansion", 4], ["the-chase", "balcony", 1], ["the-hunt-for-the-assassin", "grate", 4],
+    ["entry-to-the-ball", "mansion", 3], ["the-chase", "balcony", 1], ["the-hunt-for-the-assassin", "grate", 4],
   ] as const) {
     const staging = await STAGINGS["welcome-to-kordavos/" + scene]() as StagingSpecInput
     const played = await builtPlay(base, staging, look, { tier: "balanced" })

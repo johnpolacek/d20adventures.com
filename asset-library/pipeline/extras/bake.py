@@ -96,12 +96,22 @@ for n, c in K.items():  # what each picture could see, how far inside the outlin
             m &= c.hid == 0
     if "head" in n:
         m[-12:] = m[:, :12] = m[:, -12:] = False
+        for q in HD.get("hide", {}).get(c.view, []):  # an ear seen from behind, which the hair there would wear
+            m &= cv2.fillPoly(np.zeros(m.shape, np.uint8), [np.array(q, np.int32)], 1) == 0
     if "head" in n and n != "front-head":  # the ground showing between knot and neck is not hair
         q = cv2.cvtColor(cv2.GaussianBlur(c.img, (0, 0), 1.5).astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
         g_ = np.linalg.norm((q - np.median(q[:40, :200].reshape(-1, 3), 0)) * [1, 1.6, 1.6], axis=-1) < 12
         g_ = cv2.morphologyEx(g_.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)) > 0
         g_[:, : 0 if n == "back-head" else int(c.w * 0.55)] = False
         m &= ~g_
+    c.beard = None
+    if HD.get("beard") and "head" not in n and n != "back":  # where the beard hangs before the chest, its paint is not the chest's
+        c.beard = np.zeros((c.h, c.w), np.float32)
+        for q in C["lumps"]:
+            a = np.array(q["at"], float)
+            r = np.interp(a[:, 0], F, c.rows)
+            a, b = (a[:, 3], a[:, 4]) if side else (CX + a[:, 1] - a[:, 2], CX + a[:, 1] + a[:, 2])
+            cv2.fillPoly(c.beard, [np.r_[np.c_[a - 6, r], np.c_[b + 6, r][::-1]].astype(np.int32)], 1.0)
     c.inn = cv2.distanceTransform(m.astype(np.uint8), cv2.DIST_L2, 5).astype(np.float32) * c.scale()
     if c.n is not None:
         L = cv2.cvtColor(c.img.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)[..., 0]
@@ -159,6 +169,13 @@ def pixels(a, u, v, what):
     return pick(a.astype(np.float32) if what != "img" else a, u, v, cv2.INTER_CUBIC if what == "img" else cv2.INTER_LINEAR).astype(np.float32)
 
 
+def outward(P, q):
+    """Which points lie on the side of an arm that is away from the body."""
+    d = P - q.A
+    d = d - (d @ q.T)[:, None] * q.T
+    return d[:, 0] * np.sign(q.A[0]) > 0
+
+
 def turned(P, pt, what):
     """Cloth no picture saw squarely: the front and back pictures carried on round the side, mirrored at the seam, instead of smeared."""
     out, sure = np.zeros((len(P), 3), np.float32), np.ones(len(P), np.float32)
@@ -175,11 +192,21 @@ def turned(P, pt, what):
         round_ = np.arctan2(d @ across, d @ ahead)
         share = 1 - (st(np.abs(round_), 0.87, 1.05) if k == 0 else st(np.abs(round_), 1.48, 1.66))
         got = np.zeros(len(s), np.float32)
+        plate = C["arm"].get("fold") if k else None
+        if plate:  # a shoulder plate's rim and its pale edge are left out: past the second angle it turns back, and reaches the first where front meets back
+            e = np.array(plate["at"], float)
+            lo, hi = (np.radians(np.interp(i * q.step - C["arm"]["over"], e[:, 0], e[:, n])) for n in (1, 2))
+            outer = outward(P[s], q)
+            past = plate["from"] + C["arm"]["over"] - i * q.step  # and at its root it is read from beyond the rim
+            i = i + np.where(outer, st(np.abs(np.abs(round_) - np.pi / 2), np.pi / 2 - hi, np.pi / 2 - hi - 0.35) * np.maximum(past, 0) / q.step, 0)
         for view, w in (("front", share), ("back", 1 - share)):
             c = K[view]
             a = round_ if view == "front" else (round_ % (2 * np.pi)) - np.pi
             far = np.abs(a) > SEAM
             a2 = np.where(far, np.sign(a) * (2 * SEAM - np.abs(a)), a)
+            if plate:
+                far = np.where(outer, np.abs(a) > hi, far)
+                a2 = np.where(outer, np.where(far, np.sign(a) * (hi - (np.abs(a) - hi) * (hi - lo) / (1.66 - hi)), a), a2)
             b = a2 if view == "front" else a2 + np.pi
             r2 = np.cos(b)[:, None] * ahead + np.sin(b)[:, None] * across
             o = q.at(i)
@@ -188,6 +215,11 @@ def turned(P, pt, what):
             )
             u, v, _ = c.uv(P2)
             val = pixels(getattr(c, what), u, v, what)
+            if plate and what == "img":  # with its scars wiped off, or every one of them would show twice
+                if not hasattr(c, "wiped"):
+                    c.wiped = cv2.medianBlur(c.img.clip(0, 255).astype(np.uint8), plate["wipe"])
+                e = (outer * st(np.abs(a), hi, hi + 0.12) * (1 - st(i * q.step - C["arm"]["over"], plate["at"][-2][0], plate["at"][-1][0])))[:, None].astype(np.float32)
+                val = val * (1 - e) + pixels(c.wiped, u, v, what) * e
             if what != "img":  # the slopes turn with the cloth
                 t2, t1 = np.cross(q.T, r2), np.cross(q.T, d)
                 val = (val * r2).sum(1)[:, None] * d + (val * t2).sum(1)[:, None] * t1 * np.where(far, -1, 1)[:, None] + (val @ q.T)[:, None] * q.T
@@ -204,6 +236,13 @@ def lid(P, what):
     c = K["back"]
     val = pixels(getattr(c, what), c.cx - P[:, 0] / MM, C["body"]["lid"]["row"] + (P[:, 2] - P[:, 2].min()) / MM, what)
     return val if what == "img" else np.stack([val[:, 0], -val[:, 2], -val[:, 1]], 1)
+
+
+def whorl(P, what):
+    """The crown of a bare head, which no picture sees: the back of the head laid flat on it, its whorl at head.whorl.z and its locks running forward."""
+    c, q = K["back-head"], HD["whorl"]
+    val = pixels(getattr(c, what), q["at"][0] + P[:, 0] / c.scale(), q["at"][1] + (P[:, 2] - q["z"]) / c.scale(), what)
+    return val if what == "img" else np.stack([-val[:, 0], -val[:, 2], -val[:, 1]], 1)
 
 
 def strapped(P, N, v):
@@ -224,7 +263,7 @@ def strapped(P, N, v):
 
 def ridge(P, what):
     """The top of the shoulders, which no picture sees squarely: what the front and the back show just under their outline, carried over to meet."""
-    s = (part == 0) & (SV[:, 1] > Yr(C["body"]["ridge"]["foot"] + 40))
+    s = (np.isin(part, (0, 2, 3)) if C["body"]["ridge"].get("arms") else part == 0) & (SV[:, 1] > Yr(C["body"]["ridge"]["foot"] + 40))
     x, y, z = SV[s].T
     at = np.arange(-240, 241, 4.0)
     i = np.round((x + 240) / 4).astype(int).clip(0, len(at) - 1)
@@ -261,13 +300,16 @@ def look(P, N, pt, what):
             continue
         a = np.array(q["at"], float)
         row = FLOOR - P[:, 1] / MM
-        mid, half = np.interp(row, a[:, 0], a[:, 1]) * MM, np.interp(row, a[:, 0], a[:, 2]) * MM + 5
+        mid, half = np.interp(row, a[:, 0], a[:, 1]) * MM, np.interp(row, a[:, 0], a[:, 2]) * MM + (14 if HD.get("beard") else 5)
         s = ~on & (row > HD["neck"]) & (row < a[-1, 0]) & (np.abs(P[:, 0] - mid) < half) & np.isin(pt, (0, 1)) & (P[:, 2] > 0)
         s &= P[:, 2] < (K["left"].cx - np.interp(row, a[:, 0], a[:, 4])) * MM + 8
         PV[s, 0] = np.where(P[s, 0] > mid[s], 1, -1) * (half[s] + 0.25 * (half[s] - np.abs(P[s, 0] - mid[s]))) + mid[s]
         behind |= s
     acc, wt = np.zeros((len(P), 3), np.float32), np.zeros(len(P), np.float32)
     near_ = st(P[:, 1], Yr(NEAR + 4), Yr(NEAR - 14))
+    long_ = HD.get("beard")  # a beard that hangs below the close-ups' row is still painted from them, down to this one
+    if long_:
+        near_ = np.where(on, st(P[:, 1], Yr(long_ + 4), Yr(long_ - 14)), near_)
     b = pt == 0
     Nw = N.copy()
     if EVEN:
@@ -282,7 +324,7 @@ def look(P, N, pt, what):
     lo, hi = e0[0] + (e1[0] - e0[0]) * k, e0[1] + (e1[1] - e0[1]) * k
     ahead = np.where(hd, 1 - st((N[:, 2] - lo) / (hi - lo), 0, 1) * st(P[:, 2], -40, 0), 1.0)
     s = np.flatnonzero(lump(P))  # a beard or a braid is round, and seen whole from ahead, so the side pictures only finish it
-    ahead[s] = 1 - st(N[s, 2], 0.1, 0.35)
+    ahead[s] = 1 - st(N[s, 2], *HD.get("beside", [0.1, 0.35]))
     hung = np.zeros(len(P))
     for q in C.get("lumps", []):
         if q.get("sides"):  # down to this row, hair that hangs behind, which only the side pictures see
@@ -291,6 +333,8 @@ def look(P, N, pt, what):
             ahead[s] = 1
             hung[s] = st(P[s, 1], Yr(q["sides"] + 55), Yr(q["sides"] - 12)) if REAL else P[s, 1] > Yr(q["sides"])
     shl = st(P[:, 1], *[Yr(NEAR - q) for q in HD.get("sides", [20, 42])])  # above which row the side close-ups are used
+    if long_:
+        shl = np.where(on, 1.0, shl)
     BN = HD.get("bun")
     inb = np.zeros(len(P), bool)
     if BN:
@@ -324,6 +368,10 @@ def look(P, N, pt, what):
             u0, v0 = u, v
             u, v, _ = c.uv(PV[g])
             u, v = np.array(u), np.array(v)
+        if inner.any() and "inside" in C["leg"]:  # and behind that it is what lies behind the plate on its outside
+            s = np.flatnonzero(inner[g])
+            e = np.interp(v[s], *np.array(C["leg"]["inside"]["behind"], float).T)
+            u[s] = np.maximum(u[s], 2 * e - u[s])
         if n == C["body"].get("strap", {}).get("view"):
             s = np.flatnonzero(pt[g] == 0)
             v[s] = strapped(P[g[s]], Nw[g[s]], v[s])
@@ -341,13 +389,17 @@ def look(P, N, pt, what):
             u[s], v[s] = e[0] - qb[g][s, 0] * e[2] * 0.82, e[1] - qb[g][s, 1] * e[3] * 0.82  # the knot as the back view draws it
         elif not NEW:
             u0, v0 = u, v
-        vis = pick(c.depth, u0 * c.ds, v0 * c.ds) - h < (5 if big else 9)
+        vis = pick(c.depth, u0 * c.ds, v0 * c.ds) - h < (5 if big else C["views"].get(n, {}).get("near", 9))
         vis |= inner[g] | (behind[g] & (c.view == "front"))
         inn = pick(c.inn, u, v)
         best[g] = np.maximum(best[g], f[g] * vis * (inn > 3))
         w = (np.clip(f[g] - 0.05, 0, 1) ** (3.5 if side else 3)) * (0.8 if side else 1.0) * st(inn, 1.6 if not big else 2.5, 6.0) * vis * share[g] * (
             ahead[g] if side else 1.0
         ) + 1e-6 * vis * (inn > 1.5)
+        if inner.any() and "inside" in C["leg"]:  # the inside of a leg is painted by the front as far round as it sees it
+            w = w * np.where(inner[g], 1 - st(Nw[g, 2], *C["leg"]["inside"]["turn"]), 1)
+        if c.beard is not None:
+            w = w * (on[g] | (pt[g] != 0) | (pick(c.beard, u, v) < 0.5))
         if hung.any() and c.view == "front":
             w = w * (1 - hung[g])
         w = w * ((cl[g] == 0) | (pick(c.cloth, u, v, cv2.INTER_NEAREST) == cl[g])) if CO else w
@@ -368,8 +420,14 @@ def look(P, N, pt, what):
         wt[g] += w.astype(np.float32)
     acc /= np.maximum(wt, 1e-9)[:, None]
     if NEW:
-        s = np.flatnonzero(np.isin(pt, (0, 2, 3)) & (best < 0.56) & ~behind)
-        k = (1 - st(best[s], 0.38, 0.56))[:, None].astype(np.float32)
+        s0, s1 = np.full(len(P), 0.38, np.float32), np.full(len(P), 0.56, np.float32)
+        if "fold" in C["arm"]:  # how squarely a picture must see the plate before it is taken at its word
+            for k, n in ((2, "armL"), (3, "armR")):
+                s = np.flatnonzero(pt == k)
+                s = s[outward(P[s], LOFTS[n])]
+                s0[s], s1[s] = C["arm"]["fold"]["seen"]
+        s = np.flatnonzero(np.isin(pt, (0, 2, 3)) & (best < s1) & ~behind)
+        k = (1 - st(best[s], s0[s], s1[s]))[:, None].astype(np.float32)
         if "shoulder" in C["body"]:  # above this row the side pictures show the shoulder themselves
             k *= np.where(pt[s] == 0, 1 - st(P[s, 1], Yr(C["body"]["shoulder"]), Yr(C["body"]["shoulder"] - 20)), 1)[:, None].astype(np.float32)
         val, sure = turned(P[s], pt[s], what)
@@ -378,11 +436,19 @@ def look(P, N, pt, what):
         q = C["body"].get("ridge")
         if q:
             x = np.abs(P[:, 0])
-            k = st(N[:, 1], 0.45, 0.7) * st(P[:, 1], Yr(q["foot"]), Yr(q["foot"] - 16)) * (pt == 0) * st(x, q["from"], q["from"] + 10) * (1 - st(x, q["to"] - 8, q["to"]))
+            top = np.isin(pt, (0, 2, 3)) if q.get("arms") else pt == 0  # a plate's rim that runs over from the front to the back
+            k = st(N[:, 1], 0.45, 0.7) * st(P[:, 1], Yr(q["foot"]), Yr(q["foot"] - 16)) * top * st(x, q["from"], q["from"] + 10) * (1 - st(x, q["to"] - 8, q["to"]))
             s = np.flatnonzero(k > 0)
             if len(s):
                 acc[s] = acc[s] * (1 - k[s, None]).astype(np.float32) + ridge(P[s], what) * k[s, None].astype(np.float32)
                 wt[s] = np.maximum(wt[s], k[s] * 0.3)
+        if "whorl" in HD:
+            x, z0, z1 = HD["whorl"]["reach"]  # half its width, and where it ends behind and before
+            k = 1 - st(np.hypot(P[:, 0] / x, (2 * P[:, 2] - z0 - z1) / (z1 - z0)), 0.8, 1)
+            k *= (pt == 1) & ~on & (N[:, 1] > 0) & (P[:, 1] > Yr(HD["brow"]))
+            s = np.flatnonzero(k > 0)
+            acc[s] = acc[s] * (1 - k[s, None]).astype(np.float32) + whorl(P[s], what) * k[s, None].astype(np.float32)
+            wt[s] = np.maximum(wt[s], k[s] * 0.3)
         q = C["body"].get("lid")
         if q:
             x, z = q["open"]
@@ -417,6 +483,8 @@ def inside_cuff(P, pt):
         s, q = np.flatnonzero(pt == k), LOFTS[n]
         i, th, r = q.locate(P[s])
         within = r < q.look(i, th) - C["arm"]["cuff"]["wall"] * 0.55
+        if "fold" in C["arm"]:  # where a shoulder plate sinks into the body is no cuff
+            within &= i > q.ns / 2
         out[s] = within * st((q.ns - 1 - i) * q.step, -1, 16)
     return out
 
@@ -538,6 +606,14 @@ for lod, T in enumerate(SIZE):
         rows > C["leg"]["shaft"] - 34
     )
     r = np.select([skin, hair, leather], [0.56, 0.84, 0.62], 0.90)
+    metal = np.zeros(len(P))
+    if C.get("steel"):  # grey plate: what it is told by, and how rough and how much of a metal it is
+        k = C["steel"]
+        bare_, tint = np.hypot(lab[:, 1] - k["ab"][0], lab[:, 2] - k["ab"][1]), np.hypot(lab[:, 1] - k["blue"][0], lab[:, 2] - k["blue"][1])
+        plate = (rows > k["from"]) & (lab[:, 0] > 24) & ~lump(P)
+        metal = plate * (1 - st(bare_, *k["near"]))
+        r = np.where(lump(P), 0.84, r)
+        r = r + (k["rough"] - r) * np.maximum(metal, (fp[t] > 1) * (fp[t] < 4) * plate * (1 - st(tint, *k["near"])) * (rows < k["to"]))
     c2 = K.get("front-head")
     if c2 is not None and "eyes" in HD:
         u, vv, _ = c2.uv(P)
@@ -546,8 +622,11 @@ for lod, T in enumerate(SIZE):
     ro = np.full((T, T), 220, np.uint8)
     ro[m] = (r * 255).astype(np.uint8)
     ro = cv2.resize(pad(ro, m), (T // 4, T // 4), interpolation=cv2.INTER_AREA)
+    me = np.zeros((T, T), np.uint8)
+    me[m] = (metal * 255 * C.get("steel", {}).get("metal", 0)).astype(np.uint8)
+    me = cv2.resize(pad(me, m), (T // 4, T // 4), interpolation=cv2.INTER_AREA) if C.get("steel") else np.zeros_like(ro)
     cv2.imwrite(W + f"col{lod}.png", pad(col, m))
-    cv2.imwrite(W + f"rm{lod}.png", np.dstack([np.zeros_like(ro), ro, np.full_like(ro, 255)]))
+    cv2.imwrite(W + f"rm{lod}.png", np.dstack([me, ro, np.full_like(ro, 255)]))
     print(f"level {lod}: colour, unseen {1 - ok.mean():.2f}, {time.time() - t0:.0f} s", flush=True)
     m, t, P, N = lay(T // 2)
     dn, w = look(P, N, fp[t], "wn")

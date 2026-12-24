@@ -101,6 +101,8 @@ def main():
             out["turn-" + v] = R_ if v == "left" else M_ @ R_ @ M_
             z_, y_ = V[of("ears"), 2].min(), V[ids[face_], 1].max()
             out["shift"] = np.r_[p[10], pivot, 0, p[12], p[11], z_ - 35, z_ - 5, y_, y_ + 45]
+            if "short" in C["head"]:  # short hair turns with the face, all the way round
+                out["shift"][7:] = [-H, 1 - H, 2 * H, 2 * H + 1]
             c.turned(out["turn-" + v], out["shift"])
         want = np.stack(c.uv(L[ids])[:2], 1)
         k = seen & (w > 0.3) & ((near > 0) if v != "front" else True)

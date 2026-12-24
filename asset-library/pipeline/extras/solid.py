@@ -171,7 +171,7 @@ for s, n, pm in ((1, "armL", pL), (-1, "armR", pR)):
     t = np.arange(-A["over"], L, S)
     e = []
     for sg in (1, -1):
-        q = np.arange(0, 110, 0.6)
+        q = np.arange(0, A.get("widest", 110), 0.6)
         W3 = o + t[:, None, None] * T + q[None, :, None] * out * sg
         r = []
         for c in [f] + ([b] if b is not None else []):
@@ -183,14 +183,18 @@ for s, n, pm in ((1, "armL", pL), (-1, "armR", pR)):
         i = np.isfinite(r)
         e.append(g1(np.interp(t, t[i], r[i]), 3, mode="nearest"))
     eo, ei = e
-    ei = np.where(t < NO_IN, ei + (A["root"] - ei) * (1 - st(t, 0, NO_IN)), ei)
+    if isinstance(A["root"], list):  # a shoulder plate: how far in from the arm's own line it reaches, [[millimetres along it, millimetres in], ...]
+        ei = np.where(t < A["root"][-1][0], np.interp(t, *np.array(A["root"], float).T), ei)
+    else:
+        ei = np.where(t < NO_IN, ei + (A["root"] - ei) * (1 - st(t, 0, NO_IN)), ei)
     if NO_OUT > 14:
         eo = np.where(t < NO_OUT, eo + (A["root"] - eo) * (1 - st(t, 0, NO_OUT)), eo)
     d = (eo + ei) / 2
     if "deep" in A:  # no picture sees how deep a sleeve is: [[millimetres from its end, how much deeper than it is wide], ...]
         d = d * np.interp(L - t, *np.array(A["deep"], float).T)
-    dome = np.sqrt(np.clip(1 - (np.clip(58 - (t - t[0]), 0, 58) / 58) ** 2, 0.01, 1))
-    P[n] = Loft(n, o + T * t[0], T, -out, S, 0, 0, ei * dome, eo * dome, d * dome * 0.98, d * dome * 0.98, 2.05)
+    top = A.get("dome", 58)
+    dome = np.sqrt(np.clip(1 - (np.clip(top - (t - t[0]), 0, top) / top) ** 2, 0.01, 1))
+    P[n] = Loft(n, o + T * t[0], T, -out, S, 0, 0, ei * dome, eo * dome, d * dome * 0.98, d * dome * 0.98, np.interp(t, *np.array(A.get("square", [[0, 2.05]]), float).T))
 # legs, then the feet they stand on
 G = C["leg"]
 fz1, fz0 = ends(l.mask, toside(np.arange(G["top"], F[-1] + 1.0)))
@@ -354,7 +358,13 @@ if REAL:  # the loft is left to be hair: over the skull where there is hair, and
     lab3 = lambda c, mm: cv2.cvtColor(cv2.GaussianBlur(c.img, (0, 0), mm / c.scale()).astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
     at_ = lambda a, u, v: cv2.remap(a, np.asarray(u, np.float32), np.asarray(v, np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     front_ = lab3(hd("front"), 1.0)
-    tone = [np.median(at_(front_, *[k.reshape(-1, 1) for k in hd("front").uv(hq[n])[:2]]).reshape(-1, 3), 0) for n in ("cheek", "scalp")]
+    bare_ = hq["cheek"]
+    if "tone" in HD:  # a full beard hides most of the face: the rows between which its skin is read
+        bare_ = bare_[(bare_[:, 1] < Yr(HD["tone"][0])) & (bare_[:, 1] > Yr(HD["tone"][1]))]
+    tone = [at_(front_, *[k.reshape(-1, 1) for k in hd("front").uv(q_)[:2]]).reshape(-1, 3) for q_ in (bare_, hq["scalp"])]
+    if "tone" in HD:
+        tone[0] = tone[0][tone[0][:, 0] > np.median(tone[0][:, 0])]
+    tone = [np.median(k, 0) for k in tone]
     gap = tone[1] - tone[0]
     print("skin", tone[0].round(), "hair", tone[1].round())
     num, den = np.zeros(q.r.shape), np.full(q.r.shape, 1e-6)
@@ -369,6 +379,10 @@ if REAL:  # the loft is left to be hair: over the skull where there is hair, and
         den += w_
     hair = num / den if np.linalg.norm(gap) > 12 else np.zeros(q.r.shape)
     hair = cv2.medianBlur((hair * 255).astype(np.uint8), 5) / 255.0
+    if "short" in HD:  # a pale lock this wide is hair too, in millimetres
+        k_ = int(HD["short"] / 1.2) | 1
+        hair = np.concatenate([hair[:, -k_:], hair, hair[:, :k_]], 1)
+        hair = cv2.morphologyEx(hair, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_, k_)), borderType=cv2.BORDER_REPLICATE)[:, k_:-k_]
     ahead_ = np.abs((Tg - np.pi + np.pi) % (2 * np.pi) - np.pi)  # half a turn is straight ahead
     core = cKDTree(HV[lab_ == 1]).query(G.reshape(-1, 3))[0].reshape(q.r.shape) < 6
     core = cv2.erode(core.astype(np.uint8), np.ones((17, 13), np.uint8)) > 0
@@ -377,6 +391,8 @@ if REAL:  # the loft is left to be hair: over the skull where there is hair, and
     hair[core | ((rows_[:, None] > lobe) & (ahead_[None] < 1.9)) | (rows_[:, None] > HD["chin"] - 6) & (ahead_[None] < 2.2)] = 0
     hair = cv2.GaussianBlur(np.concatenate([hair[:, -9:], hair, hair[:, :9]], 1), (0, 0), 3.2)[:, 9:-9]
     flat = st(q.A[1] + Yg * q.step, ear[:, 1].max() + 34, ear[:, 1].max() - 14)[:, None]  # beside the ears hair lies flat
+    if "short" in HD:  # but short hair stands out behind them, down to the nape
+        flat = flat * (1 - st(ahead_, 1.75, 2.3))[None]
     full = np.maximum(np.minimum(q.r, bone + 60 * (1 - flat) + 7 * flat), bone + 1.0)
     new = bone - 5.0 + hair * (full - bone + 5.0)
     ring = int(np.argmin(np.abs(rows_ - neck + 6)))
@@ -429,7 +445,7 @@ def melt(a, d, k):
 
 
 box = {n: (p.points().reshape(-1, 3).min(0) - 42, p.points().reshape(-1, 3).max(0) + 42) for n, p in P.items()}
-ORDER = [("body", 1), ("head", 8), ("armL", 24), ("armR", 24), ("legL", 5), ("legR", 5), ("footL", 22), ("footR", 22)]
+ORDER = [("body", 1), ("head", 8), ("armL", A.get("melt", 24)), ("armR", A.get("melt", 24)), ("legL", 5), ("legR", 5), ("footL", 22), ("footR", 22)]
 if bun:
     bc = np.array([bun["x"], Yr(np.interp(bun["at"][1], l.rows, F)), zed(bun["at"][0])])
     br = np.array(bun["r"], float)

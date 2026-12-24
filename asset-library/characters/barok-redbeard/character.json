@@ -1,0 +1,15 @@
+{
+  "id": "barok-redbeard",
+  "name": "Barok Redbeard",
+  "role": "Leader of the Redbeard clan",
+  "cast": [
+    "barok-redbeard"
+  ],
+  "party": false,
+  "height": 1.92,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/barok-redbeard/front.webp",
+    "back": "/asset-library/characters/barok-redbeard/back.webp"
+  }
+}

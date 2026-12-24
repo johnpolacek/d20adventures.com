@@ -30,6 +30,9 @@ class Cam:
         s.view, s.name, s.img = view, name, img
         s.h, s.w = img.shape[:2]
         s.mask = outline(img, C["views"].get(view, {}).get("patch", 900))
+        if view == name:  # what is painted in the ground's own grey, such as the edge of a steel plate
+            for q in C["views"].get(view, {}).get("fill", []):
+                s.mask |= cv2.fillPoly(np.zeros((s.h, s.w), np.uint8), [np.array(q, np.int32)], 1) > 0
         s.n = nrm
         v = C["views"][view if view != "right" else "left"]
         s.rows, s.cx = np.array(v["rows"], float), v["cx"]
@@ -71,9 +74,11 @@ def straight(a, view):
 
     straighten: [[row, columns], ...] slides rows sideways, so the person stands on one middle line.
     sag: [[row, rows, half width], ...] levels a hem painted as a curve: how far it has risen at its two ends, and how far out those are.
+    slant: [top, foot, [[column, row, row wanted], ...]] moves a line that another picture draws at another height, such as the ridge of a
+        breastplate, and what lies above and below it as far as the rows top and foot.
     """
     v = C["views"].get(view, {})
-    if a is None or not (v.get("straighten") or v.get("sag")):
+    if a is None or not (v.get("straighten") or v.get("sag") or v.get("slant")):
         return a
     h, w = a.shape[:2]
     r = np.arange(h)
@@ -83,6 +88,11 @@ def straight(a, view):
         rise, half = np.interp(r, q[:, 0], q[:, 1])[:, None], np.interp(r, q[:, 0], q[:, 2])[:, None]
         out = np.abs(x - v["cx"])
         y = (y - rise * np.minimum(out / half, 1) ** 2 * (1 - st(out, half + 4, half + 40))).astype(np.float32)
+    if v.get("slant"):
+        top, foot, q = v["slant"]
+        own, want = (np.interp(np.arange(w), *np.array(q, float).T[[0, k]])[None] for k in (1, 2))
+        over, below = top + (y - top) * (own - top) / (want - top), foot - (foot - y) * (foot - own) / (foot - want)
+        y = np.where((y <= top) | (y >= foot), y, np.where(y < want, over, below)).astype(np.float32)
     if v.get("straighten"):
         x -= np.interp(r, *np.array(v["straighten"], float).T).astype(np.float32)[:, None]
     return cv2.remap(a, x, y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
@@ -150,6 +160,14 @@ def cams(real=REAL):
         c.rows = np.interp(c.rows, c.rows[[0, -1]], [q[0], q[-1]])
         print(v, "rows", q[0], q[-1], "landmarks moved", d)
         out[v] = c
+    for v, c in list(out.items()):  # what one picture shows and should not, painted over with what another has in the same place
+        for x, y, r, other in C["views"].get(v, {}).get("over", []):
+            o, k = out[other], np.zeros((c.h, c.w), np.float32)
+            cv2.circle(k, (int(x), int(y)), int(r), 1.0, -1)
+            k, by = cv2.GaussianBlur(k, (0, 0), 3)[..., None], int(round(o.cx - c.cx))
+            c.img = (c.img * (1 - k) + np.roll(o.img, -by, 1) * k).round().astype(np.uint8)
+            if c.n is not None and o.n is not None:
+                c.n = c.n * (1 - k) + np.roll(o.n, -by, 1) * k
     for v, n in C["heads"].items():
         if v not in out or not os.path.exists(R + n + ".png"):
             continue
