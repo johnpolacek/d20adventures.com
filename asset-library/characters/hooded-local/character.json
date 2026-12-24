@@ -1,0 +1,15 @@
+{
+  "id": "hooded-local",
+  "name": "Hooded local",
+  "role": "A woman of the poor quarter",
+  "cast": [
+    "hooded-local"
+  ],
+  "party": false,
+  "height": 1.64,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/hooded-local/front.webp",
+    "back": "/asset-library/characters/hooded-local/back.webp"
+  }
+}

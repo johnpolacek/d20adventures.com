@@ -151,7 +151,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [x] Played look for `kordavos-lower-districts`. [Codex 6](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=iso&scene=welcome-to-kordavos/welcome-to-the-lower-districts&look=codex-6&shot=arrival) opens on the approach to the bridge-house. Press B for [Original](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=iso&scene=welcome-to-kordavos/welcome-to-the-lower-districts&look=original&shot=arrival). [Review](../asset-library/scorecards/environment-review.md#lower-districts-16-december-2026)
 - [x] Figure: A street fiddler `fiddler` ([made for nothing](../asset-library/characters/fiddler/build/README.md))
-- [ ] Figure: A hooded woman `hooded-local`
+- [x] Figure: A hooded woman `hooded-local` ([made for nothing](../asset-library/characters/hooded-local/build/README.md))
 - [x] Figure: A trinket-seller `fence` ([made for nothing](../asset-library/characters/fence/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/welcome-to-the-lower-districts&look=play`
 
