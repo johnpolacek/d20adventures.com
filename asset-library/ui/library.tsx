@@ -1985,7 +1985,7 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
   }, [open, tab, cards, write])
 
   const words = q.trim().toLowerCase()
-  const shownCharacters = characters.filter((c) => (!only || c.figure) && (!words || `${c.name} ${c.role} ${c.id} ${versionsOf(c).map((f) => `${f.id} ${f.source.generator}`).join(" ")}`.toLowerCase().includes(words)))
+  const shownCharacters = characters.filter((c) => (!only || c.figure) && (!words || `${c.name} ${c.role} ${c.id} ${c.encounter?.title ?? ""} ${versionsOf(c).map((f) => `${f.id} ${f.source.generator}`).join(" ")}`.toLowerCase().includes(words)))
   const shownPlaces = places.filter((p) => (!only || p.variants.some((v) => hasIso(v.key, v.room))) && (!words || `${p.title} ${p.variants.map((v) => v.key).join(" ")}`.toLowerCase().includes(words)))
   const matchingSpells = tab === "effects" ? spellCoverage.filter((s) => s.keywords.includes(words)) : []
   const shownEffects = tab === "effects" ? effectCards.filter(c => matchesEffect(c, words)) : []
@@ -2023,6 +2023,17 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
       else runs.push({ chapter, places: [p] })
     }
     return runs
+  }
+  // An adventure's characters under the encounter each first appears in, in the order the story reaches them.
+  const encounters = (g: string) => {
+    const runs = new Map<string, { id: string; title: string; order: number; characters: Character[] }>()
+    for (const c of shownCharacters.filter((c) => c.group === g)) {
+      const { id, title, order } = c.encounter ?? { id: "", title: "", order: Number.MAX_SAFE_INTEGER }
+      const run = runs.get(id) ?? { id, title, order, characters: [] }
+      run.characters.push(c)
+      runs.set(id, run)
+    }
+    return [...runs.values()].sort((a, b) => a.order - b.order)
   }
   const figured = characters.filter((c) => c.figure)
   const party = figured.filter((c) => c.figure?.party)
@@ -2291,27 +2302,35 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
                 {groupName(g)} · {inGroup(g)}
               </h2>
               {tab === "characters" ? (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-2.5">
-                  {shownCharacters
-                    .filter((c) => c.group === g)
-                    .map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => view({ character: c })}
-                        className="up-card relative text-left"
-                      >
-                        <span className="up-card-art up-lib-portrait block">
-                          <img src={c.front} alt="" loading="lazy" />
-                        </span>
-                        {c.figure ? <span className="up-pill is-accent up-lib-tag">3D</span> : c.references?.length ? <span className="up-pill up-lib-tag">Ref</span> : null}
-                        <span className="up-card-body block">
-                          <span className="up-lib-card-name">{named(c.name)}</span>
-                          <span className="up-lib-card-sub">{named(c.role)}</span>
-                        </span>
-                      </button>
-                    ))}
-                </div>
+                encounters(g).map(({ id, title, characters: run }, i) => (
+                  <div key={id}>
+                    {title && (
+                      <h3 className={`up-lib-chapter ${i ? "pt-5" : ""}`}>
+                        {named(title)}
+                        <span>{run.length}</span>
+                      </h3>
+                    )}
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-2.5">
+                      {run.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => view({ character: c })}
+                          className="up-card relative text-left"
+                        >
+                          <span className="up-card-art up-lib-portrait block">
+                            <img src={c.front} alt="" loading="lazy" />
+                          </span>
+                          {c.figure ? <span className="up-pill is-accent up-lib-tag">3D</span> : c.references?.length ? <span className="up-pill up-lib-tag">Ref</span> : null}
+                          <span className="up-card-body block">
+                            <span className="up-lib-card-name">{named(c.name)}</span>
+                            <span className="up-lib-card-sub">{named(c.role)}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))
               ) : tab === "effects" ? (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {shownEffects.filter((card) => card.group === g).map((card) => (

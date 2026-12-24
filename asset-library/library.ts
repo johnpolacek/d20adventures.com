@@ -65,12 +65,13 @@ function fromSetting(setting: string): Promise<Picture[]> {
   return settingPictures
 }
 
-// Where an encounter falls in its adventure, as its page says: its order, and the chapter it is in.
-async function told(root: string, setting: string, staging: string): Promise<{ order: number; chapter: string } | null> {
+// Where an encounter falls in its adventure, as its page says: its title, its order, and the chapter it is in.
+async function told(root: string, setting: string, staging: string): Promise<{ title: string; order: number; chapter: string } | null> {
   const [adventure, encounter] = staging.split("/")
   const text = await readFile(path.join(root, "content/settings", setting, "adventures", adventure, "encounters", `${encounter}.md`), "utf8").catch(() => null)
   const order = Number(text?.match(/^moduleOrder:\s*(\d+)/m)?.[1])
-  return Number.isFinite(order) ? { order, chapter: text?.match(/^sectionTitle:\s*"(.*)"/m)?.[1] ?? "" } : null
+  const title = text?.match(/^title:\s*"(.*)"/m)?.[1] ?? words(encounter)
+  return Number.isFinite(order) ? { title, order, chapter: text?.match(/^sectionTitle:\s*"(.*)"/m)?.[1] ?? "" } : null
 }
 
 const HEROES = "heroes"
@@ -166,6 +167,7 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = [], o
   const shown = new Map<Figure, Character>()
   const used: Record<string, string[]> = {}
   const adventures: string[] = []
+  const playedIn = new Map<Character, string[]>()
   for (const [key, load] of Object.entries(STAGINGS)) {
     const staging = (await load()) as StagingSpec
     const adventure = key.split("/")[0]
@@ -174,10 +176,13 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = [], o
     for (const c of staging.cast ?? []) {
       const figure = figures.get(c.id) ?? null
       const known = people.get(c.id) ?? (figure ? shown.get(figure) : undefined)
-      if (known) known.scenes++
-      else if (c.art?.front) {
+      if (known) {
+        known.scenes++
+        playedIn.get(known)?.push(key)
+      } else if (c.art?.front) {
         const person: Character = { id: c.id, name: c.name, role: c.role, height: c.height, group: adventure, front: c.art.front, back: c.art.back ?? null, scenes: 1, figure, ...(figure ? { versions: versions.get(c.id) } : {}) }
         people.set(c.id, person)
+        playedIn.set(person, [key])
         if (figure) shown.set(figure, person)
       }
     }
@@ -304,7 +309,14 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = [], o
     for (const staging of p.variants.flatMap((v) => v.stagings)) {
       const at = await told(root, setting, staging)
       const adventure = staging.split("/")[0]
-      if (at && at.order < (p.story[adventure]?.order ?? Number.POSITIVE_INFINITY)) p.story[adventure] = at
+      if (at && at.order < (p.story[adventure]?.order ?? Number.POSITIVE_INFINITY)) p.story[adventure] = { order: at.order, chapter: at.chapter }
+    }
+  }
+  // Each character is filed under the first encounter of their adventure that has them.
+  for (const [person, keys] of playedIn) {
+    for (const key of keys.filter((k) => k.startsWith(`${person.group}/`))) {
+      const at = await told(root, setting, key)
+      if (at && at.order < (person.encounter?.order ?? Number.POSITIVE_INFINITY)) person.encounter = { id: key.split("/")[1], title: at.title, order: at.order }
     }
   }
   places.sort((a, b) => a.title.localeCompare(b.title))

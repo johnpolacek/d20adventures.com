@@ -53,6 +53,8 @@ export interface Character {
   height: number
   // The adventure they first appear in, or the player heroes.
   group: string
+  // The first encounter of that adventure they are in, by the story's order. None for the heroes, or anyone in no scene.
+  encounter?: { id: string; title: string; order: number }
   front: string
   back: string | null
   scenes: number

@@ -296,6 +296,7 @@ Thalbern's was the first, 2026-11-19, and the rest are made the same way. The st
 - The face has a texture of its own in `lod0` and `lod1`, the same size in both, and `lod1` keeps every triangle of it. See A face of its own, under Faces. A figure built before 2026-12-07 gets one the next time it is built, unasked.
 - The judge is told nothing of what changed and is shown the card, the sheet and the pictures. Its number is good to a point either way (`scorecards/gates-look.md`). What it is for is the list of faults by name and place: the next free mend is whichever of them the pipeline can reach.
 - A figure is not in the game until a look marked `play` stands its cast in a set. Until then it is on the page, under its adventure or Not in a Scene.
+- An adventure’s characters are filed under the first encounter they appear in, in story order. It comes from the staging casts and each encounter’s `moduleOrder`, so there is nothing to set by hand.
 
 What goes wrong, and what to do:
 
