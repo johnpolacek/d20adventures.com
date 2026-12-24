@@ -236,7 +236,7 @@ Other names mend other places, each with a shared prompt of its own:
 
 It works for any other place no picture shows. Give it a name, `at`, `turn` and `up`. The fields are in `touch.py`.
 
-A bare grey patch that runs out to her edge is taken for the grey ground, and stays grey however well it was painted. Add `"solid": true` to that touch.
+A bare grey patch that runs out to her edge is taken for the grey ground, and stays grey however well it was painted. Add `"solid": true` to that touch. Where the painter also drew them slimmer than the shape, `"solid": "fill"` carries the nearest paint out to the edge.
 
 A touch leaves the face and the hair alone. Add `"head": true` to one that should paint there, such as the tip of a long ear seen from the side.
 

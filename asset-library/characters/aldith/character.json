@@ -1,0 +1,15 @@
+{
+  "id": "aldith",
+  "name": "Varchk",
+  "role": "Orc mercenary",
+  "cast": [
+    "aldith"
+  ],
+  "party": false,
+  "height": 1.98,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/aldith/front.webp",
+    "back": "/asset-library/characters/aldith/back.webp"
+  }
+}

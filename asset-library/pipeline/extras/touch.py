@@ -11,7 +11,7 @@ py touch.py ask [name ...]    writes <refs>/touch-<name>-asked.png from <work>/c
   r      how far from "at" the new paint reaches: [whole, gone], in mm
   all    with a "skirt" name: how far above and below "at" the paint reaches, [whole, gone], on the legs too. For a short torn hem over trousers
   lie    only what lies this flat, [none, all], 0 upright and 1 level. All of it unless told
-  solid  true finds her outline from the shape, not from the grey of the ground. For a bare grey patch that runs out to her edge, which is else taken for ground
+  solid  true finds her outline from the shape, not from the grey of the ground. For a bare grey patch that runs out to her edge, which is else taken for ground. "fill" also carries the nearest paint out to her edge, where the painter drew her slimmer than she is
   head   true lets a look of any other name paint the face and the hair too, such as a long ear. They are else left as they were
 """
 
@@ -143,6 +143,14 @@ def touched(P, N, c, v, f, head, part, whole):
         new = cv2.warpAffine(new, A, (T, T), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
         Z = deep(q, v, f[bare(q, whole)])
         there = (Z > -1e8 if q.get("solid") else figure(old)) & figure(new)
+        if q.get("solid") == "fill" and there.any():  # the painter drew her slimmer than she is: the nearest paint, from well inside the edge, goes on to hers
+            _, near = cv2.distanceTransformWithLabels((~cv2.erode(there.astype(np.uint8), np.ones((9, 9))).astype(bool)).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+            at = np.zeros((near.max() + 1, 2), int)
+            y, x = np.nonzero(cv2.erode(there.astype(np.uint8), np.ones((9, 9))))
+            at[near[y, x]] = np.c_[y, x]
+            gone = (Z > -1e8) & ~cv2.erode(there.astype(np.uint8), np.ones((9, 9))).astype(bool)
+            new[gone] = new[at[near[gone], 0], at[near[gone], 1]]
+            there = cv2.dilate((Z > -1e8).astype(np.uint8), np.ones((9, 9))).astype(bool)
         L = lambda a: cv2.cvtColor(a.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
         yy, xx = np.mgrid[:T, :T]
         ring = there if q["name"] in SKIRT else there & (np.hypot(xx - T / 2, yy - T / 2) * q["wide"] / T > q["r"][1])
