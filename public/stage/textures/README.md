@@ -149,3 +149,14 @@ Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photograph
 | `wyrm-limewash*.webp` | Drawn, with the grit of `plaster-lime.jpg` | Two coats of peeling limewash |
 | `wyrm-bone*.webp`, `wyrm-coal.webp`, `wyrm-dusk.webp` | Drawn | Bone, live charcoal, and the rainy street past the panes |
 | `wyrm-frieze.webp`, `wyrm-rug.webp`, `wyrm-banner.webp` | Drawn | Knotwork band, hearth rug and harvest banner |
+
+## Opus 5.6's Kordavos riverfront
+
+`scripts/stage-textures-quay.mjs` makes these. The photographs are from Poly Haven, CC0 1.0.
+
+| File | From | By |
+|---|---|---|
+| `quay-slab.webp`, `quay-ashlar.webp`, `quay-gilt.webp`, with their `-normal` maps | [`sandstone_cracks`](https://polyhaven.com/a/sandstone_cracks) | Rob Tuytel |
+| `quay-hessian.webp`, `quay-hessian-normal.webp` | [`hessian_230`](https://polyhaven.com/a/hessian_230) | Colormass and Rico Cilliers |
+| `quay-sky.webp` | [`sunflowers_puresky`](https://polyhaven.com/a/sunflowers_puresky) | Sergej Majboroda and Jarod Guest |
+| `quay-carving.webp`, `quay-relief.webp`, with their `-normal` maps | Drawn | D20 Adventures |

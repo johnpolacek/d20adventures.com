@@ -452,7 +452,7 @@ function wallFace(y: Yard, f: Face, W: number, H: number, r: Rand, o: WallOption
 const TILE_U = 1 / 11
 const TILE_V = 1 / 6
 const [TILE_U0, TILE_V0] = [0.0575, 0.056]
-function slope(s: Soup, ridge: P3, along: P3, down: P3, width: number, length: number, r: Rand, fine: number, tone: number, hip = 0, aged = 0) {
+export function slope(s: Soup, ridge: P3, along: P3, down: P3, width: number, length: number, r: Rand, fine: number, tone: number, hip = 0, aged = 0) {
   const face = unit(cross(down, along))
   const tw = fine > 1 ? 0.31 : 0.36
   const course = 0.37
@@ -531,7 +531,7 @@ function slope(s: Soup, ridge: P3, along: P3, down: P3, width: number, length: n
     }
   }
 }
-function ridgeCaps(s: Soup, a: P3, b: P3, r: Rand, tone: number, aged = 0) {
+export function ridgeCaps(s: Soup, a: P3, b: P3, r: Rand, tone: number, aged = 0) {
   const L = len(sub(b, a))
   const n = Math.max(1, Math.round(L / 0.42))
   const along = unit(sub(b, a))

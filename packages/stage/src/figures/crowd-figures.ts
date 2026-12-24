@@ -11,7 +11,8 @@ import type { PawnKind } from "./pawns"
 import { figureFolder } from "./ref"
 import { contactTexture } from "./standees"
 
-export type CrowdFigures = { id: string; height: number; kinds: PawnKind[] }[]
+// `mirrored: false` on every body keeps them out of still water's reflection, for a crowd that stands back from the edge.
+export type CrowdFigures = { id: string; height: number; kinds: PawnKind[]; mirrored?: false }[]
 type Point = { x: number; z: number }
 type Body = { root: THREE.Group; idle: THREE.AnimationClip; floor: number; height: number }
 type Extra = { person: CrowdPerson; id: string; height: number; seed: number; distance: number }
@@ -173,6 +174,7 @@ export class CrowdModels {
   )
   constructor(people: CrowdPerson[], figures: CrowdFigures, private shared: SharedUniforms) {
     this.group.name = "crowd-figures"
+    if (figures.length && figures.every(f => f.mirrored === false)) this.group.userData.noMirror = true
     this.shadows.count = 0
     this.shadows.frustumCulled = false
     this.group.add(this.shadows)

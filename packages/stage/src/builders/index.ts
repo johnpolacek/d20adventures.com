@@ -20,6 +20,8 @@ import { ELDERWOOD } from "./elderwood"
 import { FAIR } from "./fair"
 import { GREENWOOD } from "./greenwood"
 import { HIGHROAD } from "./highroad"
+import { QUAYSHIPS } from "./quayships"
+import { QUAYSIDE } from "./quayside"
 import { HOMESTEAD } from "./homestead"
 import { OATH } from "./oath"
 import { ROADSIDE } from "./roadside"
@@ -94,6 +96,8 @@ export const BUILDERS: Record<string, BuilderDef> = {
   ...HIGHROAD,
   ...ROADSIDE,
   ...ELDERWOOD,
+  ...QUAYSHIPS,
+  ...QUAYSIDE,
   ...WYRM,
   // woodland
   tree,

@@ -506,7 +506,39 @@ const field: Edit[] = [
 `],
   [NORMAL, "normal = normalize((viewMatrix * vec4(fairN.x, fairN.z, fairN.y, 0.0)).xyz);"],
 ]
-const FINISHES: Record<string, { edits: Edit[]; tone?: number }> = {
+// The Mordava in low sun: short chop that lies down with distance, wind lanes across it, and the sun's own path laid in
+// glints from the west. It stands on the stage's water, whose swell and mirror it keeps.
+const river = (way: string): Edit => [GLOW, /* glsl */ `#include <emissivemap_fragment>
+#define CHOP(q) (sNoise((q) * vec2(.34, .52) + vec2(uTime * .02, -uTime * .05)).r * .9 + sNoise((q) * vec2(1.25, 1.9) + vec2(-uTime * .05, -uTime * .11)).r * .30 * small)
+{ vec2 p = vNWorld.xz; vec3 ray = vNWorld - cameraPosition; float away = length(ray); ray /= away;
+ float e = .04 + away * .0025, calm = 1.0 - .85 * smoothstep(18.0, 110.0, away), small = 1.0 - smoothstep(14.0, 40.0, away), lane = sNoise(p * vec2(.021, .009)).r;
+ float h0 = CHOP(p); vec2 g = vec2(CHOP(p + vec2(e, 0.0)) - h0, CHOP(p + vec2(0.0, e)) - h0) / e * .042 * calm * mix(.35, 1.3, lane);
+ vec3 up = normalize((vec4(normal, 0.0) * viewMatrix).xyz); up = normalize(vec3(up.x * .4 - g.x, 1.0, up.z * .4 - g.y));
+ normal = normalize((viewMatrix * vec4(up, 0.0)).xyz);
+ diffuseColor.rgb *= mix(.55, 1.4, lane);
+ // The sun's path: bars of gold where a ripple tilts far enough, in one narrow way up the river.
+ vec3 back = reflect(ray, up); vec2 flat2 = normalize(back.xz), way = normalize(vec2(${way}));
+ float side = flat2.x * way.y - flat2.y * way.x, rise = back.y - .24;
+ // Ripples of three sizes, each set a little across the last, or they would lie in even bars.
+ vec2 bent = p + 1.4 * (sNoise(p * .045).rg - .5);
+ float mess = sNoise(bent * vec2(.17, .62) + vec2(0.0, -uTime * .07)).r * .46 + sNoise(vec2(bent.x + bent.y * .35, bent.y - bent.x * .22) * vec2(.41, 1.5) + vec2(uTime * .03, -uTime * .12)).g * .34 + sNoise(vec2(bent.x - bent.y * .5, bent.y + bent.x * .3) * vec2(1.1, 3.1)).r * .20;
+ float bar = smoothstep(.50, .66, mess) * smoothstep(.30, .62, sNoise(p * vec2(.028, .05) + .3).g); bar = mix(bar, .22, smoothstep(40.0, 95.0, away));
+ totalEmissiveRadiance += vec3(1.15, .60, .16) * step(0.0, dot(flat2, way)) * exp(-side * side * 26.0) * exp(-rise * rise * 10.0) * (.05 + .95 * bar) * smoothstep(3.0, 14.0, away); }`]
+// Gold leaf by day. It throws back the low sun and the open sky, and what faces down or into a hollow goes brown.
+const leaf = (sun: string): Edit[] => [
+  [COMMON, PARS],
+  [MAP, `${WORLD}\n#include <map_fragment>`],
+  [GLOW, /* glsl */ `#include <emissivemap_fragment>
+{ vec3 up = normalize((vec4(normal, 0.0) * viewMatrix).xyz), back = reflect(normalize(fairAt - cameraPosition), up);
+ float open = smoothstep(-.25, .85, back.y), sun = pow(max(0.0, dot(back, normalize(vec3(${sun})))), 9.0), gold = smoothstep(.12, .42, fluma(diffuseColor.rgb));
+ totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * vec3(1.0, .82, .55) * gold * (.42 * open + 2.2 * sun);
+ diffuseColor.rgb *= mix(.62, 1.0, smoothstep(-.5, .45, up.y + .35)); }`],
+]
+const FINISHES: Record<string, { edits: Edit[]; tone?: number; soft?: boolean }> = {
+  quayWater: { edits: [[COMMON, PARS], [MAP, `${WORLD}\n#include <map_fragment>`], river("-.40, -.92")] },
+  quayLeaf: { edits: leaf("-.80, .38, .28") },
+  dockWater: { edits: [[COMMON, PARS], [MAP, `${WORLD}\n#include <map_fragment>`], river("1.0, -.02")] },
+  dockLeaf: { edits: leaf(".35, .42, -.83") },
   ground: { edits: setts, tone: 1.12 },
   stone: { edits: castle("vec3(.400, .316, .222)", 1.02, 0.12) },
   dark: { edits: castle("vec3(.235, .186, .138)", 1.2, 0.1) },
@@ -551,7 +583,8 @@ const FINISHES: Record<string, { edits: Edit[]; tone?: number }> = {
 }
 
 function finish(material: THREE.Material, name: string, as: string, uniforms: Record<string, THREE.IUniform>, stop: AbortSignal) {
-  const { edits, tone = 1 } = FINISHES[as]
+  const { edits, tone = 1, soft } = FINISHES[as]
+  if (soft) Object.assign(material, { transparent: true, depthWrite: false })
   const compile = material.onBeforeCompile
   const key = material.customProgramCacheKey
   material.customProgramCacheKey = () => `${key.call(material)}|fair:${as}`
@@ -577,13 +610,13 @@ function finish(material: THREE.Material, name: string, as: string, uniforms: Re
 
 const SKY_TOP = 45
 // The sky from the horizon to 45 degrees, its north over its south in the picture, running out to plain blue above.
-function skyDome(map: THREE.Texture, gain: number, fog: THREE.Color) {
+function skyDome(map: THREE.Texture, gain: number, fog: THREE.Color, tint: string) {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth, fog: false,
-    uniforms: { tSky: { value: map }, uGain: { value: gain }, uHaze: { value: fog } },
+    uniforms: { tSky: { value: map }, uGain: { value: gain }, uHaze: { value: fog }, uTint: { value: new THREE.Color(tint) } },
     vertexShader: "varying vec3 vDir; void main(){ vDir = position; gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.0)).xyww; }",
     fragmentShader: /* glsl */ `
-varying vec3 vDir; uniform sampler2D tSky; uniform float uGain; uniform vec3 uHaze;
+varying vec3 vDir; uniform sampler2D tSky; uniform float uGain; uniform vec3 uHaze; uniform vec3 uTint;
 void main(){
  vec3 d = normalize(vDir);
  float up = degrees(asin(clamp(d.y, -1.0, 1.0)));
@@ -594,7 +627,7 @@ void main(){
  // The clouds thin out below the picture's top edge. Any left at the edge would run up the sky from it as shafts of light.
  vec3 clear = textureLod(tSky, vec2(.97, fract(uv.y * 2.0) * .5 + .5), 0.0).rgb;
  c = mix(c, clear, smoothstep(25.0, 42.0, up));
- c = mix(c, vec3(.045, .115, .36), smoothstep(41.0, 66.0, up)) * uGain;
+ c = mix(c, vec3(.045, .115, .36), smoothstep(41.0, 66.0, up)) * uTint * uGain;
  c = mix(c, uHaze, (1.0 - smoothstep(-1.0, 6.0, up)) * .3);
  gl_FragColor = vec4(c, 1.0);
  #include <tonemapping_fragment>
@@ -654,7 +687,7 @@ export async function finishFair(stage: Stage, look: FairFinish) {
     undo.push(() => { m.fragmentShader = was; m.needsUpdate = true })
   })
   const fog = (stage.scene.fog as THREE.FogExp2 | null)?.color ?? new THREE.Color("#cfd6dc")
-  const dome = skyDome(maps.sky, look.sky.gain, fog)
+  const dome = skyDome(maps.sky, look.sky.gain, fog, look.sky.tint ?? "#ffffff")
   dome.renderOrder = inner.sky.renderOrder
   // The stage reads its own sky's visibility to light the day, so it stays on and draws nothing.
   inner.sky.geometry.setDrawRange(0, 0)

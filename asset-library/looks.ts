@@ -51,6 +51,8 @@ export interface Look {
   highRoad?: Record<string, MaterialSpec>
   // Opus 5.6's old forest path (alternatives/elder-path.ts): its materials.
   elderPath?: Record<string, MaterialSpec>
+  // A place in alternatives/made.ts, by its name there, and its materials.
+  made?: { place: string; materials: Record<string, MaterialSpec> }
   // Opus 5.6's Dragonbone Inn (alternatives/wyrm-hall.ts): its materials.
   wyrmHall?: Record<string, MaterialSpec>
   // Who fills it (alternatives/wyrm-company.ts), in place of the set's own crowd.

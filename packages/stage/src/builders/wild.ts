@@ -21,7 +21,11 @@ export function hold(ctx: BuildCtx, as: z.output<typeof held>) {
   if (!as) return
   const { type, ...rest } = as
   const def = BUILDERS[type]
-  def.build({ ...ctx, b: mute, M: blanks, mat: () => blank, addObject: () => {}, place: () => {} }, def.params.parse(rest))
+  def.build({ ...ctx, b: mute, M: blanks, mat: () => blank, addObject: () => {}, place: (child, local, r, label) => {
+    // A row's houses stand where they stood, unseen too.
+    const { id, at, yaw, materials: _, ...inner } = child
+    ctx.place({ type: "woodHeld", ...(id === undefined ? {} : { id }), ...(at === undefined ? {} : { at }), ...(yaw === undefined ? {} : { yaw }), as: inner }, local, r, label)
+  } }, def.params.parse(rest))
 }
 // Leaves, blades and litter, which the eye sees past.
 export const seen = (ctx: BuildCtx): BuildCtx => ({ ...ctx, b: { add: (g, m, x, o) => ctx.b.add(g, m, x, { ...o, skipSight: true }) } })

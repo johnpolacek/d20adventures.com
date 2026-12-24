@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { z } from "zod"
 import type { Rand } from "../kit/rng"
 import { add, ball, grey, lerp, lerp3, mul, type P2, type P3, pole, sub, timber, turned, unit, UP } from "./fair"
+import { bale } from "./quayside"
 import { type BuildCtx, defineBuilder, num, size, vec2 } from "./types"
 import { blade, held, hold } from "./wild"
 import { at as frame, band, board, cask, cross, curve, flame, inFrame, leaf, lumps, type Soup, step as ss, tube, Yard } from "./wyrmhall-kit"
@@ -84,7 +85,7 @@ function taper(y: Yard, ctx: BuildCtx, o: P3, r: Rand, high: number, thick: numb
 const dyed = (c: P3): P3 => [c[0] ** 2.1, c[1] ** 2.1, c[2] ** 2.1]
 const OAK: P3 = [0.98, 0.84, 0.66]
 const WORN: P3 = [1.2, 1.06, 0.86]
-export const roadWagon = defineBuilder(z.object({ as: held, length: size(6).default(3.4), width: size(3).default(1.5), load: z.enum(["spice", "cloth"]).default("spice") }).strict(), (ctx, p) => {
+export const roadWagon = defineBuilder(z.object({ as: held, length: size(6).default(3.4), width: size(3).default(1.5), load: z.enum(["spice", "cloth", "wool"]).default("spice") }).strict(), (ctx, p) => {
   hold(ctx, p.as)
   const r = ctx.rand.fork("wagon")
   const y = new Yard({ ...ctx, rand: r })
@@ -163,6 +164,13 @@ export const roadWagon = defineBuilder(z.object({ as: held, length: size(6).defa
   }
   timber(beam, [-0.62, foreR + 0.2, front + 0.18], [0.62, foreR + 0.2, front + 0.18], 0.075, 0.075, UP, mul(OAK, 0.9), r, { hewn: true, back: true })
 
+  if (p.load === "wool") {
+    // No tilt over it: corded bales stand on the bed, each with its owner's seal.
+    const w = (W - 0.16) / 2
+    for (const [x, h, zed, yaw] of [[-w / 2, 0, -front + 0.42, 0], [w / 2, 0, -front + 0.42, Math.PI], [-w / 2, 0, -front + 1.2, 0], [w / 2, 0, -front + 1.2, 0], [0, 0.56, -front + 0.55, Math.PI], [0.08, 0.56, -front + 1.22, Math.PI]]) bale(y, [x, deck + h, zed], [w - 0.04, 0.55, 0.74], yaw, r, r.pick(["#a88f63", "#977c52", "#b29a70"]), true)
+    y.pour()
+    return
+  }
   // Ash bows and the canvas over them: it sags from bow to bow, is drawn in round the ends, and is lashed to the rail.
   const R = W / 2 + 0.075
   const high = R * 1.3

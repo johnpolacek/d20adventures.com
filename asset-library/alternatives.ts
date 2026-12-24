@@ -1,4 +1,5 @@
 // Separate builds load on request. Both sides share the encounter's id, marks, cameras and shots.
+import { madeFor } from "./alternatives/made"
 import { GATE_AND_SQUARE, LOOKS, PIERS, previewLook, type Look } from "./looks"
 
 // Lab bakes stay local. Keep the played cottage and all its camera and lighting settings.
@@ -293,6 +294,8 @@ export function alternativeFor(set: string): Choice | undefined {
 // conflict keep the one before Codex 6's too.
 export function alternativesFor(set: string): Choice[] {
   const first = alternativeFor(set)
+  const made = madeFor(set)
+  if (made) return first ? [made, first] : [made]
   if (!first) return []
   if (first === forest) return [wild, forest]
   if (set === "realm-of-myr/old-standing-stones") return [oath, first]

@@ -99,13 +99,15 @@ export const FAIR_MATERIALS: Record<string, MaterialSpec> = {
 
 export interface FairFinish {
   files: typeof FAIR_FILES
-  sky: { gain: number }
+  sky: { gain: number; tint?: string }
   // Where the square's middle stands in this set, north to south: 0 in the square itself.
   z?: number
   // Materials finished under another name.
   as?: Record<string, string>
   // The set is the Gates, with the square behind its doors (gates-fair.ts).
   gates?: boolean
+  // The finish and the sky alone, for a set that dresses itself.
+  alone?: boolean
 }
 
 // `was` is the same three places before (GATE_AND_SQUARE in looks.ts). They still say where everything stands: the people,

@@ -13,6 +13,7 @@
 import type { Flags, Stage, TierName } from "@d20/stage"
 import { served } from "@d20/stage/served"
 import { FIGURES, SETS } from "@d20/stage/sets"
+import { MADE } from "./alternatives/made"
 import { iso, isoLamps } from "./iso"
 import { GATE_AND_SQUARE, LOOKS, type Look } from "./looks"
 import { figureFolder } from "@d20/stage/figures/ref"
@@ -372,7 +373,7 @@ export async function playedSet(setSpec: unknown, look: Look) {
   if (look.harvestFair) {
     set.materials = { ...set.materials, ...structuredClone(look.harvestFair.materials) }
     if (look.harvestFair.gates) await (await import("./alternatives/gates-fair")).dressGates(set)
-    else (await import("./alternatives/harvest-fair")).dressFair(set)
+    else if (!look.harvestFair.alone) (await import("./alternatives/harvest-fair")).dressFair(set)
   }
   if (look.willowBerth) {
     set.materials = { ...set.materials, ...structuredClone(look.willowBerth) }
@@ -394,6 +395,10 @@ export async function playedSet(setSpec: unknown, look: Look) {
     set.materials = { ...set.materials, ...structuredClone(look.highRoad) }
     const road = await import("./alternatives/high-road")
     ;(set.id === "marquis-road-fortune" ? road.dressFortune : road.dressRoad)(set)
+  }
+  if (look.made) {
+    set.materials = { ...set.materials, ...structuredClone(look.made.materials) }
+    ;(await MADE[look.made.place]()).dress(set)
   }
   if (look.elderPath) {
     set.materials = { ...set.materials, ...structuredClone(look.elderPath) }
@@ -419,6 +424,8 @@ export async function playedSet(setSpec: unknown, look: Look) {
 export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Look, opts?: { tier?: TierName | "auto"; changes?: string[] }) {
   const set = await playedSet(setSpec, look)
   const staging = structuredClone(stagingSpec) as StagingLike
+  const made = look.made ? await MADE[look.made.place]() : null
+  made?.visit?.(set, staging.id ?? "", opts?.changes ?? [])
   if (look.riverfront) (await import("./alternatives/riverfront")).visitRiverfront(set, staging.id)
   if (look.undercity) {
     const shot = (await import("./alternatives/catacombs")).visitUndercity(set, look.undercity.room, staging.id, opts?.changes ?? [])
@@ -531,11 +538,14 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
       const removeGrate = look.blackthorn
         ? await (await import("./alternatives/blackthorn-drain")).installDrain(stage, look.blackthorn.lid, look.blackthorn.hemp)
         : null
-      const removeFair = look.harvestFair ? await (await import("./alternatives/harvest-fair-surfaces")).finishFair(stage, look.harvestFair) : null
+      const removeMade = (await made?.light?.(stage, set, staging.id ?? "")) ?? null
+      const fair = look.harvestFair && made?.finish ? made.finish(look.harvestFair, staging.id ?? "") : look.harvestFair
+      const removeFair = fair ? await (await import("./alternatives/harvest-fair-surfaces")).finishFair(stage, fair) : null
       const removeCompany = look.wyrmCompany ? await (await import("./alternatives/wyrm-company")).seatCompany(stage, look.wyrmCompany, env) : null
       if (look.buildId) stage.scene.userData.buildId = look.buildId
       return () => {
         if (look.buildId) delete stage.scene.userData.buildId
+        removeMade?.()
         removeCompany?.()
         removeFair?.()
         removeBall?.()
