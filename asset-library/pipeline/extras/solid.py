@@ -345,6 +345,7 @@ class Skin:
         return ok, i, np.where(ok, d * np.where(((P - s.p[i]) * s.n[i]).sum(-1) >= 0, 1, -1), 60.0)
 
 
+HOOD = REAL and "hood" in HD
 if REAL:  # the loft is left to be hair: over the skull where there is hair, and just under the skin where there is none
     from scipy.spatial import cKDTree
 
@@ -414,8 +415,12 @@ if REAL:  # the loft is left to be hair: over the skull where there is hair, and
     ring = int(np.argmin(np.abs(rows_ - neck + 6)))
     top_ = st(q.A[1] + Yg * q.step, HV[:, 1].max() - 22, HV[:, 1].max() - 8)[:, None]
     q.r = np.where(top_ < 1, new * (1 - top_) + np.maximum(q.r, bone * (1 - top_)) * top_, q.r)
+    if HOOD:  # the loft is the hood itself, and the head stands in it
+        q.r = np.maximum(keep, bone + 6.0)
     q.r[:ring] = q.r[ring]  # the neck goes straight down into the collar
     THROAT, RING = np.r_[q.r[ring], q.r[ring, :1]].copy(), q.A[1] + ring * q.step
+    if HOOD:
+        THROAT = np.r_[bone[ring], bone[ring, :1]] + 2.0
     print("hair over %.2f of the head" % hair[rows_ < neck].mean())
 i = np.arange(q.ns)
 j = q.nt // 2
@@ -461,7 +466,7 @@ def melt(a, d, k):
 
 
 box = {n: (p.points().reshape(-1, 3).min(0) - 42, p.points().reshape(-1, 3).max(0) + 42) for n, p in P.items()}
-ORDER = [("body", 1), ("head", 8), ("armL", A.get("melt", 24)), ("armR", A.get("melt", 24)), ("legL", 5), ("legR", 5), ("footL", 22), ("footR", 22)]
+ORDER = [("body", 1), ("head", 8), ("armL", A.get("melt", 24)), ("armR", A.get("melt", 24)), *((n, C["leg"].get("melt", 5)) for n in ("legL", "legR")), ("footL", 22), ("footR", 22)]
 if bun:
     bc = np.array([bun["x"], Yr(np.interp(bun["at"][1], l.rows, F)), zed(bun["at"][0])])
     br = np.array(bun["r"], float)
@@ -477,7 +482,7 @@ for y0 in range(0, len(gy), 24):
         if not (len(iy) and len(ix) and len(iz)):
             continue
         Q = np.stack(np.meshgrid(ys[iy], gx[ix], gz[iz], indexing="ij"), -1)[..., [1, 0, 2]]
-        e = (np.linalg.norm((Q - bc) / br, axis=-1) - 1) * br.min() if n == "bun" else P[n].solid(Q)
+        e = (np.linalg.norm((Q - bc) / br, axis=-1) - 1) * br.min() if n == "bun" else hooded(Q, P[n])[0] if HOOD and n == "head" else P[n].solid(Q)
         sl = np.ix_(iy + y0, ix, iz)
         vol[sl] = melt(vol[sl], np.clip(e, -60, 60), k).astype(np.float32)
         if CUFF and n in ("armL", "armR"):
@@ -522,7 +527,7 @@ trimesh.smoothing.filter_taubin(M, iterations=4)
 if REAL:  # the grid is coarser than an eyelid, so what is skin is drawn onto the head itself
     s = np.flatnonzero((M.vertices[:, 1] > Yr(neck + 4)) & (M.vertices[:, 1] < HV[:, 1].max()))
     V = np.array(M.vertices)
-    s = s[np.min([P[n].solid(V[s]) for n in P if n[:3] not in ("arm", "leg", "foo")], 0) > 1.0]
+    s = s[np.min([hooded(V[s], P[n])[0] if HOOD and n == "head" else P[n].solid(V[s]) for n in P if n[:3] not in ("arm", "leg", "foo")], 0) > 1.0]
     s = s[cKDTree(hq["seam"]).query(V[s])[0] > 2.4]
     for _ in range(3):
         V = np.array(M.vertices)

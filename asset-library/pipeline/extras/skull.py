@@ -45,21 +45,26 @@ def laid(c, p):
 
 
 def drawn_out(V, ear, tip):
-    """Ears drawn out to a point. What lies above the middle of an ear goes the more with the point the nearer its top it is, and narrows toward it."""
+    """Ears drawn out to a point. Seen from the side an ear is a ring about its middle: the ring is pulled toward the point, most in line
+    with it and less to either side, so the rim runs to it in two nearly straight edges, and the hollow in the middle stays as it was."""
     V = V.copy()
     for s in (1, -1):
         i = np.flatnonzero(ear & (V[:, 0] * s > 0))
         q = V[i]
-        root = q[np.argsort(q[:, 0] * s)[: len(q) // 5]].mean(0)  # where it is joined to the head
-        far = np.linalg.norm(q - root, axis=1)
-        up = (q[:, 1] - np.median(q[:, 1])) / (q[:, 1].max() - np.median(q[:, 1]))
-        k = np.clip(up, 0, 1) ** 1.6 * st(far, 6, 22)
-        top = q[np.argsort(-up * (far > np.percentile(far, 55)))[: max(len(q) // 40, 4)]].mean(0)
-        end = np.array([s * tip[0], tip[1], tip[2]], float)
-        line = unit(end - q.mean(0))
-        to = q.mean(0) + ((q - q.mean(0)) @ line)[:, None] * line  # the nearest place on the line to the point
-        q = q + (end - top) * k[:, None]
-        V[i] = q + (to + (end - top) * k[:, None] - q) * (0.8 * k**1.5)[:, None]
+        mid = np.percentile(q, [4, 96], axis=0).mean(0)
+        d, e = q[:, [2, 1]] - mid[[2, 1]], np.array([tip[2], tip[1]]) - mid[[2, 1]]
+        r, t = np.linalg.norm(d, axis=1), np.arctan2(d[:, 1], d[:, 0]) - np.arctan2(e[1], e[0])
+        t = np.abs((t + np.pi) % (2 * np.pi) - np.pi)
+        rim = np.array([r[np.abs(t - a) < 0.2].max(initial=1) for a in np.linspace(0, np.pi, 40)])
+        rim = np.interp(t, np.linspace(0, np.pi, 40), rim)
+        pull = np.clip(1 - t / 1.25, 0, 1) ** 1.4
+        k = pull * np.clip(r / rim, 0, 1) ** 1.7 * st(q[:, 0] * s, *np.percentile(q[:, 0] * s, [6, 40]))
+        far = np.linalg.norm(e)
+        size = 1 + k * (far / rim - 1)
+        q[:, [2, 1]] = mid[[2, 1]] + d * size[:, None]
+        q[:, 0] += k * (s * tip[0] - q[:, 0])
+        V[i] = q
+        print("ear", s, "middle", mid.round(0), "rim toward the point", round(float(rim[np.argmin(t)]), 1), "point at", q[np.argmax(k)].round(0))
     return V
 
 

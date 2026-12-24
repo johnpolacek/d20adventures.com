@@ -7,6 +7,7 @@ def parts():
     return {n: (lambda o: (o.__dict__.update(d), o)[1])(object.__new__(Loft)) for n, d in pickle.load(open(W + "parts.pkl", "rb")).items()}
 
 
+HIGH = REAL and C["head"].get("high")  # a collar that stands higher behind than the chin does ahead: the chin is the head's all the same
 ORDER = ["body", "head", "armL", "armR", "legL", "legR", "footL", "footR"] + [q["name"] for q in C.get("lumps", [])]
 
 
@@ -18,6 +19,12 @@ def near(V, soft=10.0):
     if bun:
         c = np.array([bun["x"], Yr(np.interp(bun["at"][1], C["views"]["left"]["rows"], F)), (C["views"]["left"]["cx"] - bun["at"][0]) * MM])
         D[:, 1] = np.minimum(D[:, 1], np.linalg.norm(V - c, axis=1) - max(bun["r"]))
+    if HIGH:  # a chin stands nearer a knot at the throat than the tube the neck is
+        from scipy.spatial import cKDTree
+
+        q = np.load(W + "head.npz")
+        k = q["v"][np.unique(q["f"])]
+        D[:, 1] = np.minimum(D[:, 1], cKDTree(k[k[:, 1] > Yr(C["head"]["chin"] + 8)]).query(V, distance_upper_bound=40, workers=4)[0])
     D -= D.min(1, keepdims=True)
     A = np.exp(-((D / soft) ** 2))
     return A / A.sum(1, keepdims=True)
@@ -49,6 +56,9 @@ if __name__ == "__main__":
     p = a.argmax(1)
     home = np.array([0, 1, 2, 3, 4, 5, 4, 5] + [int(q.get("with", "head") == "head") for q in C.get("lumps", [])])
     p = home[p]  # a foot goes with its leg, a lump with the head or the body
-    p[(p == 1) & (a.argmax(1) < 8) & (y < Yr(C["body"]["top"] + (30 if NEW else -4)))] = 0
+    low = y < Yr(C["body"]["top"] + (30 if NEW else -4))
+    if HIGH:
+        low &= ~(skin & (y > Yr(chin + 8)))
+    p[(p == 1) & (a.argmax(1) < 8) & low] = 0
     np.savez(W + "label.npz", part=p, care=care, **more)
     print("parts", np.bincount(p))

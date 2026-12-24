@@ -26,6 +26,8 @@ for v in list(C["heads"]):
     bl = lambda a: cv2.GaussianBlur(a, (0, 0), 9).reshape(b.h, b.w, -1)
     gain = np.clip((bl(b.img.astype(np.float32) * w) + 1) / (bl(back * w) + 1), 0.6, 1.6)
     gain = np.where(bl(w) > 0.02, gain, 1).astype(np.float32)
+    if HD.get("even"):  # one tone for the whole close-up, where the two pictures draw the hairline in different places and skin would be darkened like hair
+        gain = np.broadcast_to(np.median(gain[ok], 0), gain.shape).astype(np.float32).copy()
     g = cv2.warpAffine(gain, c.A, (c.w, c.h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     c.img = (c.img * g).clip(0, 255).astype(np.uint8)
     print(c.name, "tone against the whole picture", np.median(gain[ok], 0).round(2))
@@ -100,7 +102,7 @@ for n, c in K.items():  # what each picture could see, how far inside the outlin
         m[-12:] = m[:, :12] = m[:, -12:] = False
         for q in HD.get("hide", {}).get(c.view, []):  # an ear seen from behind, which the hair there would wear
             m &= cv2.fillPoly(np.zeros(m.shape, np.uint8), [np.array(q, np.int32)], 1) == 0
-    if "head" in n and n != "front-head":  # the ground showing between knot and neck is not hair
+    if "head" in n and n != "front-head" and not HD.get("grey"):  # the ground showing between knot and neck is not hair, but grey hair looks like it
         q = cv2.cvtColor(cv2.GaussianBlur(c.img, (0, 0), 1.5).astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
         g_ = np.linalg.norm((q - np.median(q[:40, :200].reshape(-1, 3), 0)) * [1, 1.6, 1.6], axis=-1) < 12
         g_ = cv2.morphologyEx(g_.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)) > 0
@@ -618,7 +620,16 @@ for lod, T in enumerate(SIZE):
     c = cv2.cvtColor(lab[None].astype(np.float32), cv2.COLOR_LAB2BGR)[0] * 255
     c *= (1 - 0.28 * np.exp(-((edge / 1.6) ** 2)))[:, None]  # the bodice lies over the linen
     c *= (1 - 0.8 * inside_cuff(P, fp[t]))[:, None]
-    if NEW:  # under the skirt it is dark, and no picture says what is there
+    if REAL and "hood" in HD:  # inside a hood it is dark, and darker further in
+        s = np.flatnonzero(fp[t] == 1)
+        _, out, behind = hooded(P[s], LOFTS["head"])
+        skin_ = cKDTree(FLESH).query(P[s], distance_upper_bound=3.0, workers=4)[0] < 3
+        cloth_ = out > -2.5
+        tone_ = np.median(c[s[cloth_ & ok[s]]], 0) if (cloth_ & ok[s]).any() else np.array([40.0, 40, 40])
+        k = (st(-out, 2.5, 5) * ~skin_)[:, None]
+        c[s] = (c[s] * (1 - k) + tone_ * (0.16 + 0.44 * np.exp(-np.maximum(behind, 0) / 11))[:, None] * k).astype(np.float32)
+        c[s] *= (1 - 0.72 * st(behind, -4, 24) * skin_ * st(-out, 2, 6))[:, None].astype(np.float32)
+    if NEW and "melt" not in C["leg"]:  # under the skirt it is dark, and no picture says what is there. leg.melt is for trousers, which have no underside
         k = st(-N[:, 1], 0.55, 0.8) * (fp[t] == 0) * st(P[:, 1], Yr(C["body"]["hem"] - 60), Yr(C["body"]["hem"] - 30))
         k = k[:, None].astype(np.float32)
         c = c * (1 - k) + np.median(c[fp[t] == 0], 0) * 0.3 * k

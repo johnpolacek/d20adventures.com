@@ -160,7 +160,7 @@
       "id": "patron-sailor",
       "name": "A river sailor",
       "role": "Patron",
-      "height": 1.32,
+      "height": 1.389,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/patron-sailor-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/patron-sailor-back.webp",
@@ -173,7 +173,8 @@
       "facing": [
         -3.3,
         -5.8
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "patron-hooded",

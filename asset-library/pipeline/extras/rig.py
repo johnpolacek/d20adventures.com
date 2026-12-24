@@ -151,6 +151,10 @@ print(len(names), "bones; shares evened over", len(V0), "points", flush=True)
 
 def hands():
     v, n, uv, f, j, w = (HAND[q] for q in ("v", "n", "uv", "f", "j", "w"))
+    if "sink" in A:  # bare forearms: the stub behind the shared hand's wrist is drawn in, from and to how many mm behind it and by how much, so its rim is not seen on the arm
+        a, b, k = A["sink"]
+        c = v[v[:, 1] < -40].mean(0) * [1, 0, 1]
+        v = np.where([True, False, True], c + (v - c) * (1 - k * st(-v[:, 1:2], a, b)), v)
     v = v * hs
     V = hO + v @ hx.T
     N = n.astype(float) @ hx.T

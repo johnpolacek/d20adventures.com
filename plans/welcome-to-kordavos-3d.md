@@ -70,7 +70,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [ ] Figure: The bard `bard`
 - [ ] Figure: A laughing merchant `patron-merchant`
 - [x] Figure: An old farmer `patron-farmer` ([made for nothing](../asset-library/characters/patron-farmer/build/README.md))
-- [ ] Figure: A river sailor `patron-sailor`
+- [x] Figure: A river sailor `patron-sailor` ([made for nothing](../asset-library/characters/patron-sailor/build/README.md))
 - [ ] Figure: A tired traveller `patron-traveller`
 - [ ] Figure: A hooded stranger `patron-hooded`
 - [ ] Figure: A cloaked woman `patron-hooded-b`

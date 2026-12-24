@@ -379,3 +379,40 @@ class Loft:
         s.r = k
         d = (r - R_) / np.sqrt(1 + np.minimum(sl, 6) ** 2)
         return np.maximum(d, np.maximum(-i, i - (s.ns - 1)) * s.step)
+
+
+def hooded(P, q):
+    """A hood round a real head. How far outside its cloth each point lies, how far outside the whole of it, and how far behind its rim, below 0 out in its opening.
+
+    head.hood in person.json:
+      rim    the edge of its opening in the side picture, from the brow down to the throat: [[row, column], ...]
+      half   how far that edge is from the middle in the front picture: [[row, columns], ...]
+      wall   how thick the cloth is, 7 millimetres if not said
+      deep   how far the hollow goes back behind the rim, 30 millimetres if not said
+    """
+    k, l = C["head"]["hood"], C["views"]["left"]
+    rim, e = np.array(k["rim"], float), 0.5
+    y, z = Yr(np.interp(rim[:, 0], l["rows"], F)), (l["cx"] - rim[:, 1]) * MM
+    if not hasattr(q, "open_"):  # the opening, seen from the side, as a map of how far each place is from its edge
+        y0, z0, h, w = y.min() - 260, -260.0, int((y.max() - y.min() + 520) / e), int(620 / e)
+        m = np.zeros((h, w), np.uint8)
+        pts = np.c_[np.r_[600, z, 600] - z0, np.r_[y[0], y, y[-1]] - y0] / e
+        cv2.fillPoly(m, [np.round(pts).astype(np.int32)], 1)
+        d = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5) - cv2.distanceTransform(m, cv2.DIST_L2, 5)
+        q.open_ = (cv2.GaussianBlur(d, (0, 0), 1.5) * e, y0, z0)
+    d, y0, z0 = q.open_
+    look = lambda a, u, v: a[np.clip(np.round(v).astype(int), 0, a.shape[0] - 1), np.clip(np.round(u).astype(int), 0, a.shape[1] - 1)]
+    behind = look(d, (P[..., 2] - z0) / e, (P[..., 1] - y0) / e)
+    out = q.solid(P)
+    a = np.array(k["half"], float)
+    o = np.argsort(y)
+    i = q.locate(P)[0]
+    j = q.at(i)
+    mid, wide = -j[..., 0], (j[..., 4] + j[..., 5]) / 2
+    zr = np.interp(P[..., 1], y[o], z[o])
+    xr = np.interp(FLOOR - P[..., 1] / MM, a[:, 0], a[:, 1]) * MM
+    x = wide - np.maximum(wide - xr, 0) * np.clip((P[..., 2] - mid) / np.maximum(zr - mid, 12), 0, 1.5)
+    on = st(P[..., 1], Yr(a[-1, 0]) - 6, Yr(a[-1, 0]) + 6) * (1 - st(P[..., 1], Yr(a[0, 0]) - 4, Yr(a[0, 0]) + 14))
+    out = np.maximum(out, np.where(on > 0, (np.abs(P[..., 0]) - x) * 0.9 - 40 * (1 - on), -99))
+    hollow = np.minimum(behind, np.maximum(out + k.get("wall", 7), behind - k.get("deep", 30)))
+    return np.maximum(out, -hollow), out, behind

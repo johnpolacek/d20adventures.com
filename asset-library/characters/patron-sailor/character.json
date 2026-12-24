@@ -1,0 +1,15 @@
+{
+  "id": "patron-sailor",
+  "name": "River Sailor",
+  "role": "Patron of the Dragonbone Inn",
+  "cast": [
+    "patron-sailor"
+  ],
+  "party": false,
+  "height": 1.8,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/patron-sailor/front.webp",
+    "back": "/asset-library/characters/patron-sailor/back.webp"
+  }
+}
