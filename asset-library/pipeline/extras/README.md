@@ -129,13 +129,13 @@ $=PY pairs $R person.json                 # face features, see below
 | `head.flat` | Where hair starts to lie flat over the ears and where it is flat, in mm above the ear’s top. `[34, -14]` unless told. Less for hair swept over the ears |
 | `head.whorl` | The crown of a bare head, which no picture sees. The back close-up is laid flat on it: `at` is the whorl in that picture, `z` where it lies on the head, and `reach` is `[half width, back, front]` in mm |
 | `head.beard` | The row a long beard is painted down to from the close-ups. With `head.beside`, where the front gives way to the sides on it, and `head.tone`, the rows where bare skin shows |
-| `head.hide` | Areas of a close-up not to be used, such as the ears seen from behind |
+| `head.hide` | Areas of a close-up not to be used, such as the ears seen from behind. `whole: true` beside `back` leaves the same places out of the whole back picture too |
 | `head.light` | How far the light painted on the skin is evened, 0 to 1 |
 | `head.mirror` | `true` takes both the shape and the paint of the right side for both. `"shape"` leaves the paint, for a scar on one side |
 | `head.tuck`, `head.under` | For an open collar, how far the neck goes in, in mm, and over which rows. 8, from 8 to 32 rows under `head.neck`. `body.ahead` must meet the painted neck over the same rows, or a ring shows where one ends |
 | `head.cover` | A hat, a kerchief or a cap: all above this line is not skin. `[row in front, row behind]`, or `[[degrees from straight ahead, row], ...]` for a cap with an edge. Also for hair whose pale shine is taken for skin and leaves a dent |
 | `head.dome` | `true` for a shaved head: the skin itself is drawn up to its very top |
-| `head.most` | How far hair or a hat may stand out from the head, in mm. 60 unless told. More for a brim |
+| `head.most` | How far hair or a hat may stand out from the head, in mm. 60 unless told. More for a brim. 26 to 46 for short hair that was painted like a helmet, which then closes over the crown as a dome |
 | `head.ears` | Pointed or large ears: where the tip goes, `[out, up, ahead]` in mm |
 | `head.press` | Ears under a cap, pressed to this many mm off the skull |
 | `head.high` | `true` for a collar that stands higher behind than the chin does ahead |
@@ -148,6 +148,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `heads.right` | A close-up of the right side of its own, if the two sides of the face differ |
 | `gear` | Hard things worn, each from its own painting and fixed to one bone: a sheathed sword, a mace, an earring. The fields are in `gear.py` |
 | `hangs` | Cloth that hangs free, such as a cape, a coat's tails or an apron, each from one painting of it laid flat. The fields are in `cloth.py`. Give a cape `drape` 1, `folds` about `[7, 44, 0.3]` and `wall` `[7, 16, 26]`, or it reads as a board |
+| `calm` | Clothes painted in hard streaks: how far their light and dark are drawn together, 0 to 1. Seams, edges and weave stay. 0.65 for velvet that looked like zebra |
 | `pose` | Hands that hold something, where the arms rest, how wide the feet stand and a seat. The fields are in `pose.ts` |
 | `touch` | Places painted again from an angle no picture shows, see [The tops of the shoulders](#the-tops-of-the-shoulders) |
 | `clips` | Moves beyond the six everyone has, such as Swing and Block, written as the paid figures' briefs write them |
@@ -174,6 +175,8 @@ The hood is one shell with the real head inside it. Paint `head-left` and `head-
 | `soft` | How many columns inside the edge the paint is taken from, or `[[row, columns], ...]`. Few by the brows |
 | `clear` | How far behind the rim a picture must see to be trusted, in mm |
 | `lined` | The inside is painted from the front close-up, with the face and the hem left out, so a green lining is green. The number is how light it stays far in, 1 for not darker at all. 0.55 to 0.8. Without it the inside is a dark shade of the hood’s own cloth |
+| `inner` | A plain lining in the cloth’s own tone in place of the dark one, this light far in. 0.4. Judges call a black inside a hole, and a painted one ghosted |
+| `ears` | `false` where hair and the hood cover the ears. The skin is drawn flat over them, or an ear comes through the edge of the cloth |
 
 The inside of a hood is kept dark by the red channel of the roughness map, or the game’s light makes it grey. Skin beside the hood that no picture shows is filled smoothly from the skin around it. The shadow under a chin is wiped off a bare neck. Under a hood it stays, and `head.shade` keeps it for anyone else.
 
@@ -220,6 +223,7 @@ Other names mend other places, each with a shared prompt of its own:
 |---|---|
 | `neck-left`, `neck-right` | The jaw, the underside of a beard, the neck and the collar from beside them. With a hood, its rim too. Give these to everyone |
 | `chin` | The chin and the throat of someone with no beard, from ahead and a little below. The shade painted under a chin otherwise lands on it and looks like stubble. For every woman and child |
+| `crown` | The top of the hair from above, which no picture sees. For everyone with bare hair, never for a hat, a hood or a bald head |
 | `nape` | Long hair behind the neck, from behind: a band under a hat’s brim, a grey patch by a ponytail |
 | `skirt-front`, `skirt-back`, `skirt-left`, `skirt-right` | A long gown or robe from the waist down, painted again as real cloth in place of streaks. Say its colour in `prompts/touch-skirt-front.txt` and the other three |
 | the same four with `at`, `wide` and `all` | The torn hem of a short shirt and the trousers under it, together |
@@ -274,6 +278,7 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | A dark sliver with a ragged edge on a rim | The picture was taken not to see it | `views.*.near` |
 | A shoulder plate's rim is painted on the chest | The arm is round and narrow where the plate should cover the chest | `arm.root` along the rim, `arm.square`, and a narrower `body.half` under it |
 | A second ear in the hair behind the ear | The back close-up paints its ear on the side of the hair | `head.hide` |
+| A hard light line across the cheek over a beard | The top of the beard’s lump is a shelf | First rings of `lumps` that start inside the face, and `melt` about 22 |
 | A mace head is striped from its side | It was cut out like a biscuit | `round` in its `gear` |
 | A thin ledge from the eye to the top of the ear on a shaved head, or a small cap on its crown | The stubble may stand as far out as the painted ears, and a crown of hair is lifted and squeezed a little | `head.most` 2, and `head.dome`, which leaves the skin’s own crown as it is |
 | A coil of rope is a flat plate | It was cut out like a biscuit | `coil` in its `gear`, which winds one painted strand into loops |

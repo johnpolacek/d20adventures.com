@@ -152,6 +152,8 @@ def touched(P, N, c, v, f, head, part, whole):
         w = 9 if q["name"] in NECK or q["name"] == "chin" else 29  # a neck is painted right up to the edge of a cape or a collar before it
         over = pick(cv2.dilate(Z, np.ones((w, w))), p, cv2.INTER_NEAREST) - p[:, 2]  # something nearer close by, such as hair hanging behind, whose painted edge may have moved
         k = k[s] * (p[:, 2] > pick(cv2.dilate(Z, np.ones((3, 3))), p, cv2.INTER_NEAREST) - 5) * (1 - st(over, 16, 34)) * pick(cv2.erode(there.astype(np.float32), np.ones((9, 9))), p)
+        if q["name"] in NECK:  # the edge of the jaw, with a cape far behind it, would take the cape's paint
+            k = k * (1 - st(p[:, 2] - pick(cv2.erode(Z, np.ones((13, 13))), p, cv2.INTER_NEAREST), 25, 50) * (P[s, 1] > Yr(C["head"]["chin"] + 12)))
         c[s] = c[s] * (1 - k[:, None]) + pick(new.astype(np.float32), p) * k[:, None]
         print("touch", q["name"], "laid on", int((k > 0.5).sum()), "places, moved", (A - np.eye(2, 3)).round(3).tolist(), "tone", shift.round(1).tolist())
     return c.astype(np.float32)

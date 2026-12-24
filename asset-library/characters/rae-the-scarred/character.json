@@ -1,0 +1,15 @@
+{
+  "id": "rae-the-scarred",
+  "name": "Rae the Scarred",
+  "role": "Thief",
+  "cast": [
+    "rae-the-scarred"
+  ],
+  "party": false,
+  "height": 1.68,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/rae-the-scarred/front.webp",
+    "back": "/asset-library/characters/rae-the-scarred/back.webp"
+  }
+}

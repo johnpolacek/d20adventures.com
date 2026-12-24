@@ -167,6 +167,14 @@ def main():
     print("lips meet along", len(e), "edges")
     lab = np.zeros(len(V), np.uint8)  # 1 the face, 2 an ear, 3 an eye
     lab[of("hockey_mask")], lab[of("ears")], lab[of("eyes")] = 1, 2, 3
+    if C["head"].get("hood", {}).get("ears") is False:  # ears that lie under hair and a hood would come through the edge of its cloth: the skin is drawn flat over them
+        t, ear = f[whole], lab == 2
+        e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+        e = np.concatenate([e, e[:, ::-1]])
+        e = e[ear[e[:, 0]]]
+        many = np.maximum(np.bincount(e[:, 0], minlength=len(V)), 1)[:, None]
+        for _ in range(900):
+            V = np.where((ear & (many[:, 0] > 1))[:, None], np.stack([np.bincount(e[:, 0], V[e[:, 1], k], len(V)) for k in range(3)], 1) / many, V)
     np.savez(W + "head.npz", v=V, f=f[whole], eyes=f[balls], lab=lab, places=V[ids], seen=seen, lids=V[ids[sum(face.EYES, [])]], lips=V[ids[face.LIPS]],
              seam=seam, scalp=V[ids[seen & (w < 0.3) & (Tm[:, 1] > np.median(Tm[:, 1]) + 30)]], cheek=V[ids[face_]], **out)
 

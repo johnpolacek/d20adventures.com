@@ -807,7 +807,8 @@ for lod, T in enumerate(SIZE):
         skin_ = cKDTree(CLOSE).query(P[s], distance_upper_bound=4.0, workers=4)[0] < 4
         soft = HD["hood"].get("lined")  # a lining that is seen: how dark it is far in, 1 for not at all
         neck_ = (out < -HD["hood"].get("wall", 7) - 6) & (P[s, 1] < Yr(HD["chin"] - 8))  # and the neck, which narrows into the collar
-        if soft:  # but the back of the hollow stands off from it, or looks at it
+        inner = HD["hood"].get("inner")  # or a plain lining in the cloth's own tone, this light far in, with nothing drawn on it
+        if soft or inner:  # but the back of the hollow stands off from it, or looks at it
             r = np.hypot(P[s, 0], P[s, 2] + 10) + 1e-6
             neck_ &= (cKDTree(CLOSE).query(P[s], distance_upper_bound=16.0, workers=4)[0] < 14) & ((N[s, 0] * P[s, 0] + N[s, 2] * (P[s, 2] + 10)) / r > -0.2)
         skin_ |= neck_
@@ -817,12 +818,14 @@ for lod, T in enumerate(SIZE):
         top_ = Yr(float(np.interp(HD["hood"]["rim"][0][0], C["views"]["left"]["rows"], F))) if "rows" in C["views"]["left"] else Yr(HD["hood"]["rim"][0][0])
         k = (st(-out, 2.5, 5) * ~skin_ * (1 - st(P[s, 1], top_ + 8, top_ + 22)) * st(clear[s], 4, 15))[:, None]  # the crown was pressed in a little, and is no lining
         dark = tone_ * (0.16 + 0.44 * np.exp(-np.maximum(behind, 0) / 11))[:, None]
+        if inner:
+            dark = tone_ * (inner + (0.8 - inner) * np.exp(-np.maximum(behind, 0) / 35))[:, None]
         if soft:
             dark = lined(P[s]) * (soft + (1 - soft) * np.exp(-np.maximum(behind, 0) / 40))[:, None]
         c[s] = (c[s] * (1 - k) + dark * k).astype(np.float32)
         dim = 1 - 0.78 * st(behind, *((-32, 6) if soft else (-20, 14))) * skin_ * st(-out, 2, 6)
         c[s] *= dim[:, None].astype(np.float32)
-        shade[s] = dim * (1 - k[:, 0] * (1 - (0.62 + 0.3 * np.exp(-np.maximum(behind, 0) / 25) if soft else 0.5 * np.exp(-np.maximum(behind, 0) / 9))))
+        shade[s] = dim * (1 - k[:, 0] * (1 - (0.62 + 0.3 * np.exp(-np.maximum(behind, 0) / 25) if soft or inner else 0.5 * np.exp(-np.maximum(behind, 0) / 9))))
     if NEW and "melt" not in C["leg"]:  # under the skirt it is dark, and no picture says what is there. leg.melt is for trousers, which have no underside
         k = st(-N[:, 1], 0.55, 0.8) * (fp[t] == 0) * st(P[:, 1], Yr(C["body"]["hem"] - 60), Yr(C["body"]["hem"] - 30))
         k = k[:, None].astype(np.float32)
