@@ -1,0 +1,15 @@
+{
+  "id": "auctioneer",
+  "name": "The Auctioneer",
+  "role": "Auctioneer",
+  "cast": [
+    "auctioneer"
+  ],
+  "party": false,
+  "height": 1.88,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/auctioneer/front.webp",
+    "back": "/asset-library/characters/auctioneer/back.webp"
+  }
+}
