@@ -1,6 +1,6 @@
 ---
 name: stage-dream-loop
-description: Build, rebuild or art-direct a finished 3D game environment in D20 Adventures. Use even for a place name alone like “Build the Old Standing Stones”. Find its story and cameras, iterate against painted targets in the game renderer and deliver a live Asset Library comparison. Also use for a dream loop, a visual score target or closing the gap between a set and its reference.
+description: Build, rebuild or art-direct a finished 3D game environment in D20 Adventures. Use for any plain request such as “Build the Old Standing Stones”, “generate a 3D environment for the inn”, “make the forest scene” or “try a fresh river pier”. Find its story and cameras, iterate against painted targets in the game renderer and deliver a live Asset Library comparison. Also use for a dream loop, a visual score target or closing the gap between a set and its reference.
 ---
 
 # Stage dream loop
@@ -10,6 +10,15 @@ A picture of the finished set is the target. Build toward it, have someone who d
 The idea is from [achimala/dream-loop](https://github.com/achimala/dream-loop), fitted to sets built in `packages/stage`. The scoring habits are `workflow-score-to-target`, beside this skill. Read `packages/stage/AGENTS.md` first.
 
 Use the loop for a built environment, including one with old paintings still in its spec when the game uses `play: true`. For a scene that actually plays as a painting, see “Painted sets” in `lab/stage-art/README.md`.
+
+## A plain request is enough
+
+John does not need to write a brief. Take the place from the request and start. Ask only if no place is named or the name fits several. Anything else in the request outranks these defaults:
+
+- **Build id and label:** the model you are running as, such as `opus-5.6` and “Opus 5.6”. If that id is taken for the set, add a number. Label the current version by the model that made it.
+- **Variants:** build every variant of the place, such as a pier with and without its boat, so they match. If a neighboring set seen from it would look inconsistent, tell John and ask before rebuilding it.
+- **Signature features:** keep the ones named in the set brief and its source pictures in `references/`.
+- **Which plays:** a rebuild of a place already in play stays a preview until John compares the two, even when it wins.
 
 ## Start from a place name
 
@@ -159,12 +168,12 @@ The control scene and diagnostic approach draw on [Meng To's Alderford review](h
 
 Run the [comparison checks](../../../asset-library/README.md#building-a-live-comparison) for every encounter sharing the set. At every stopping point, including a stall or the round limit, select the strongest playable build. Compare the retained version against the game default blind, from matched cameras with the cast. Use one complete build across the set. A tie keeps the incumbent. Require preservation, working gameplay, passing checks and the performance budget.
 
-Promote the winner without asking again unless John requested a preview only. A low score or an unfinished visual detail goes on the [improvement list](../../../asset-library/scorecards/environment-review.md). Record the build, target, per-shot scores, missed features and next fix. Mark unscored views explicitly. Follow [Taking a comparison into play](../../../asset-library/README.md#taking-a-comparison-into-play) to keep the previous version and verify ordinary play. If verification fails, keep the last working default and record the blocker.
+For a place with no live 3D look yet, or a refinement John asked for, promote the winner without asking again, unless John requested a preview only. For a fresh rebuild of a place already in play, leave the default alone, give John both links and promote when John picks it. A low score or an unfinished visual detail goes on the [improvement list](../../../asset-library/scorecards/environment-review.md). Record the build, target, per-shot scores, missed features and next fix. Mark unscored views explicitly. Follow [Taking a comparison into play](../../../asset-library/README.md#taking-a-comparison-into-play) to keep the previous version and verify ordinary play. If verification fails, keep the last working default and record the blocker.
 
 Put reusable discoveries in the narrowest pipeline doc or tool. Commit only your work on `main`. Do not push.
 
 ## Report
 
-Lead with direct Asset Library links to both builds and representative game renders. Include a labeled contact sheet of all gameplay cameras and each target beside the first and best frames. Keep the detailed review in an attached report if long.
+Lead with direct Asset Library links to every build and representative game renders. Include a labeled contact sheet of all gameplay cameras and each target beside the first and best frames. Keep the detailed review in an attached report if long.
 
 Separate measured build id, tier, slowest shot, FPS with cast, calls, triangles and light from judged scores. Record scores by round, critical features, blind comparisons, preservation and reversions. Summarize the creative decisions, remaining weaknesses, pipeline improvements, checks and commit hash.
