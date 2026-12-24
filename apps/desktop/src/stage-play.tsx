@@ -365,6 +365,8 @@ export function StagePlay(props: {
   feedbackGate?: ReactNode
   onEscape?: () => void
   onError: (message: string) => void
+  // The error the page shows beside the stage, for the panel in a headset.
+  problem?: string | null
   // Reports whether the scene is still loading, how much of its files have come down (null while unknown or while the
   // set is built), and any stage error, for setup screens and the error panel.
   onStage?: (state: { waiting: boolean; progress: number | null; error: string | null }) => void
@@ -2947,6 +2949,7 @@ export function StagePlay(props: {
             draft,
             basicMoves: vrBasicMoves,
             canRetrySuggestions: suggestionsFailed,
+            problem: props.problem,
             voice: {
               supported: vrVoice.supported,
               listening: vrVoice.listening,
@@ -3016,6 +3019,7 @@ export function StagePlay(props: {
       draft,
       vrBasicMoves,
       suggestionsFailed,
+      props.problem,
       vrVoice.supported,
       vrVoice.listening,
       vrVoice.transcript,

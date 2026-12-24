@@ -187,6 +187,7 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
       save={save}
       journal={journal}
       busy={mutation.kind === "acting" || Boolean(work?.busy)}
+      problem={error}
       art={state ? hostedArt(state) : {}}
       clockOffset={clockOffset}
       controls={(c) => !readOnly && (c as { userId?: string }).userId === state?.userId && (c as { controlledBy?: string }).controlledBy !== "ai"}

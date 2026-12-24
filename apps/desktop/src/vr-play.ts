@@ -208,6 +208,8 @@ export interface VRPlayInput {
   // The suggested moves failed or are long in coming, so the basic ones stand in.
   basicMoves?: boolean
   canRetrySuggestions?: boolean
+  // Why the last action was not taken. The page shows it too, but a headset does not show the page.
+  problem?: string | null
   voice: { supported: boolean; listening: boolean; transcript: string; error: string | null }
   party: VRHeroSummary[]
   chatEnabled?: boolean
@@ -680,8 +682,8 @@ function currentTab(input: VRPlayInput, status: string): VRBoardState {
       buttons.push({ id: "turn:skip", label: "Skip Turn", variant: "subtle" })
     }
 
-    const badge = input.voice.error
-      ? input.voice.error
+    const badge = input.problem || input.voice.error
+      ? input.problem || input.voice.error || undefined
       : input.replyTarget
         ? `Target: ${input.replyTarget.label}`
         : undefined

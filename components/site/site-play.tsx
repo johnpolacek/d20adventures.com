@@ -92,7 +92,8 @@ export function SitePlay({
 
   // The server hides its own words in production, so a spent day is asked after.
   const fail = useCallback(async (e: unknown, fallback: string) => {
-    setError((await demoLimitReached()) ? DEMO_LIMIT_MESSAGE : e instanceof Error && e.message ? e.message : fallback)
+    const told = e instanceof Error && !("digest" in e) ? e.message : ""
+    setError((await demoLimitReached()) ? DEMO_LIMIT_MESSAGE : told || fallback)
   }, [])
   const run = async (kind: Activity["kind"], work: () => Promise<unknown>, fallback: string) => {
     setActivity({ kind } as Activity)
@@ -127,6 +128,7 @@ export function SitePlay({
       save={save}
       journal={journal}
       busy={activity.kind === "acting"}
+      problem={error}
       writing={activity.kind === "writing"}
       art={{}}
       fallbackEncounter={fallbackEncounter}

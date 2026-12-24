@@ -63,6 +63,7 @@ test("a hero with no suggested moves and no microphone still has moves to choose
   for (const combatRound of [undefined, 1]) {
     const ids = buildVRBoard({ ...hold, combatRound }).buttons.map(b => b.id)
     assert.deepEqual(ids, ["move:0", "move:1", "move:2", "suggest:retry"])
+    assert.equal(buildVRBoard({ ...hold, combatRound, problem: "The action was not taken." }).badge, "The action was not taken.")
   }
 })
 
