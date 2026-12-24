@@ -105,7 +105,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Played look for `silver-serpent-tavern`
   - [Codex 6](/settings/realm-of-myr/assets?env=silver-serpent-tavern&view=iso&scene=welcome-to-kordavos/the-silver-serpent-tavern&look=codex-6). Press B for the original. The hall scored 6.3 and the bar 6.2. The floor, candlelight and contact shadows still need work. [Review](../asset-library/scorecards/kordavos-waterfront.md)
 - [x] Figure: The bartender `harron` ([made for nothing](../asset-library/characters/harron/build/README.md))
-- [ ] Figure: A burly dockworker `dockworker-boss`
+- [x] Figure: A burly dockworker `dockworker-boss` ([made for nothing](../asset-library/characters/dockworker-boss/build/README.md))
 - [x] Figure: A dockworker `dockworker-a` ([made for nothing](../asset-library/characters/dockworker-a/build/README.md))
 - [x] Figure: A dockworker `dockworker-b` ([made for nothing](../asset-library/characters/dockworker-b/build/README.md))
 - [x] Figure: A smuggler in a tricorn `smuggler` ([made for nothing](../asset-library/characters/smuggler/build/README.md))

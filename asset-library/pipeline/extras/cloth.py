@@ -12,6 +12,7 @@ Each entry of "hangs" in person.json is one piece:
   tuck      [how far, from, to]: what it covers of the body between two heights is drawn in by so many millimetres, so a tunic does not come through it
   dark      how dark its inside is, 0.45 if not said
   like      true for the lower part of a coat: it takes its colour from what the body wears in the 150 millimetres over its top
+  even      true for a piece painted wider at its foot than at its top: every row is drawn out to its full width, so a border runs along the edge
   drape     how heavy its folds are, 0 to 1: round ridges with tight valleys between them, no two alike, the valleys in shade and the hem uneven.
             Without it the folds are an even wave, which reads as a flat board on a cloak
   front     true for an apron, which hangs before its wearer and is open behind: "behind" and "ahead" in its rings change places, and the left edge of its
@@ -26,10 +27,30 @@ from cut import outline
 st = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
 
+def evened(img, m):
+    """A piece painted narrower at its top or wavy at its foot, drawn out to a full square, so a border runs along its very edge."""
+    ys = np.flatnonzero(m.mean(1) > 0.3 * m.mean(1).max())
+    rows = np.arange(ys[0], ys[-1] + 1)
+    fit = lambda at, v: np.interp(np.arange(at[0], at[-1] + 1), at, cv2.GaussianBlur(np.asarray(v, np.float32)[None], (0, 0), 6, borderType=cv2.BORDER_REPLICATE)[0])
+    ends = np.array([np.flatnonzero(m[r])[[0, -1]] for r in rows])
+    left, right = fit(rows, ends[:, 0]), fit(rows, ends[:, 1])
+    s = np.linspace(0, 1, 1200)
+    x = (left[:, None] + (right - left)[:, None] * s).astype(np.float32)
+    wide = lambda a: cv2.remap(a, x, np.repeat(rows[:, None], 1200, 1).astype(np.float32), cv2.INTER_LINEAR)
+    img, m = wide(img), wide(m.astype(np.float32)) > 0.5
+    foot = np.array([np.flatnonzero(c)[-1] if c.any() else 0 for c in m[:, 40:-40].T])
+    foot = np.interp(np.arange(1200), np.arange(40, 1160), cv2.GaussianBlur(foot[None].astype(np.float32), (0, 0), 4, borderType=cv2.BORDER_REPLICATE)[0])
+    y = (foot[None] * np.linspace(0, 1, len(rows))[:, None]).astype(np.float32)
+    img = cv2.remap(img, np.repeat(np.arange(1200)[None], len(rows), 0).astype(np.float32), y, cv2.INTER_LINEAR)
+    return img, np.ones(img.shape[:2], bool)
+
+
 def shape(refs, g):
     """The piece as it hangs: points, slopes, texture places, triangles, and its picture, slopes and sheen. Its outside is the left half of the picture."""
     img = cv2.imread(f"{refs}/{g['picture']}.png")
     m = outline(img, 99999)
+    if g.get("even"):
+        img, m = evened(img, m)
     ys, xs = (np.flatnonzero(m.mean(k) > 0.5 * m.mean(k).max()) for k in (1, 0))
     e = 5  # a little inside the edge, so no ground shows
     if g.get("drape"):  # a slit in it shows shade, not the ground it was painted on

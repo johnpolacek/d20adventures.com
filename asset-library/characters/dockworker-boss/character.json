@@ -1,0 +1,15 @@
+{
+  "id": "dockworker-boss",
+  "name": "Dock Boss",
+  "role": "Dockworker at the Silver Serpent",
+  "cast": [
+    "dockworker-boss"
+  ],
+  "party": false,
+  "height": 1.9,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/dockworker-boss/front.webp",
+    "back": "/asset-library/characters/dockworker-boss/back.webp"
+  }
+}
