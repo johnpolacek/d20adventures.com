@@ -1,0 +1,15 @@
+{
+  "id": "harron",
+  "name": "Harron",
+  "role": "Barkeep of the Silver Serpent",
+  "cast": [
+    "harron"
+  ],
+  "party": false,
+  "height": 1.8,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/harron/front.webp",
+    "back": "/asset-library/characters/harron/back.webp"
+  }
+}
