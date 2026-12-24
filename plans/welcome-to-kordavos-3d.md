@@ -351,7 +351,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 41. Into the Catacombs
 
 - [x] Played look for `catacombs-powder` ([shared plan and route map for encounters 41 to 46](kordavos-catacombs.md))
-- [ ] Figure: A Covenant rogue `covenant-rogue`
+- [x] Figure: A Covenant rogue `covenant-rogue` ([made for nothing](../asset-library/characters/covenant-rogue/build/README.md))
 - [x] Figure: A Covenant rogue `covenant-rogue-2` ([made for nothing](../asset-library/characters/covenant-rogue/build/README.md))
 - [ ] Figure: A Covenant cultist `covenant-cultist`
 - [ ] Figure: A Covenant cultist `covenant-cultist-2`

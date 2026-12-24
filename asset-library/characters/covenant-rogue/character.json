@@ -1,0 +1,16 @@
+{
+  "id": "covenant-rogue",
+  "name": "Covenant rogue",
+  "role": "Blade of the Covenant",
+  "cast": [
+    "covenant-rogue",
+    "covenant-rogue-2"
+  ],
+  "party": false,
+  "height": 1.78,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/covenant-rogue/front.webp",
+    "back": "/asset-library/characters/covenant-rogue/back.webp"
+  }
+}
