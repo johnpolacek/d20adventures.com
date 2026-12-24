@@ -15,7 +15,6 @@ import { readJsonFromS3, updateJsonOnS3 } from "@/lib/s3-utils"
 import { toPCTemplate } from "@/lib/utils/character-mapping"
 import { loadAdventurePlanForRuntime } from "@/lib/wiki-adventures/plan-view"
 import type { PCTemplate } from "@/types/character"
-import { decrementUserTokensAction, incrementUserTokensAction } from "./tokens"
 
 interface JoinAdventureArgs {
   settingId: string
@@ -32,8 +31,6 @@ export async function joinAdventure({ settingId, adventurePlanId, adventureId, c
     throw new Error("Unauthorized: User must be signed in")
   }
 
-  let chargedTokens = 0
-  // Joining a hosted game is free: the host's app runs its GM.
   const joining = await convex.query(api.adventure.getAdventureById, { adventureId: adventureId as Id<"adventures"> })
   const hosted = Boolean(joining?.host)
   // With held seats, a guest joins only as one of the heroes the host invited, and only while it is open.
@@ -41,21 +38,6 @@ export async function joinAdventure({ settingId, adventurePlanId, adventureId, c
   const seat = joining && held ? guestSeats(joining).find((s) => s.id === sheetId(characterId)) : undefined
   if (held && (!seat || joining?.host?.removed?.includes(userId))) throw new Error("That hero is not open in this game.")
   try {
-    if (!hosted) {
-      const tokenResult = await decrementUserTokensAction({
-        tokensUsed: 1,
-        transactionType: "usage_join_adventure",
-      })
-
-      if (!tokenResult.success) {
-        if (tokenResult.errorCode === "INSUFFICIENT_TOKENS") {
-          throw new Error("Insufficient tokens to join adventure. Please purchase more tokens to continue.")
-        }
-        throw new Error(`Failed to deduct tokens: ${tokenResult.error}`)
-      }
-      chargedTokens = tokenResult.data.chargedTokens
-    }
-
     const userCharKey = `characters/${userId}/${sheetId(characterId)}.json`
     let exists = false
     try {
@@ -110,15 +92,6 @@ export async function joinAdventure({ settingId, adventurePlanId, adventureId, c
       })
     }
   } catch (error) {
-    if (chargedTokens > 0) {
-      const refund = await incrementUserTokensAction({
-        tokensToCredit: chargedTokens,
-        transactionType: "adjustment_refund",
-      })
-      if (!refund.success) {
-        console.error("🎲 Failed to refund tokens after join failure:", refund.error, refund.details)
-      }
-    }
     console.error("🎲 Failed to join adventure:", error)
     throw error
   }

@@ -35,3 +35,7 @@ export async function chargeForUsageOrThrow(totalTokens: number, transactionType
 }
 
 export const serverBilling: Billing = { chargeUsage: chargeForUsageOrThrow }
+
+// Playing the demo takes nothing from a player's tokens. They were granted once and never refilled, so a player ran out
+// partway and every action after was thrown away. The site's daily budget (budget.ts) is what limits play.
+export const playBilling: Billing = { chargeUsage: async () => {} }

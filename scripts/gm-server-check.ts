@@ -174,6 +174,7 @@ async function main() {
       "@clerk/nextjs/server": { auth: async () => ({ userId: viewer }) },
       "@d20/gm-core/services/ask-gm": { askGM },
       "@/lib/adventure-access": { assertPlayerCharacterControl, assertAdventureAccessByTurn: async () => ({ adventure, turn }) },
+      "@/lib/gm-server/billing": billing,
       "@/lib/gm-server/llm": llm,
       "@d20/gm-core/sheet/encounter-mode": {},
       "@d20/gm-core/services/ai-pc-turn-service": {},
@@ -189,6 +190,8 @@ async function main() {
   )
   const beforeAsk = structuredClone(turn)
   const requestCount = requests.length
+  const chargesBeforeAsk = charges.length
+  const spendsBeforeAsk = spends.length
   const ask = () => askSiteGM("turn", "pc", { question: "Could I climb aboard?", history: [] })
   await assert.rejects(ask(), /Unauthorized/)
   viewer = "another-user"
@@ -201,7 +204,8 @@ async function main() {
   assert.equal(requests.length, requestCount)
   responses = [{ output: { advice: "Try the rope.", reference: "none", check: "none" }, usage: { totalTokens: 8 } }]
   assert.equal(await ask(), "Try the rope.")
-  assert.equal(charges.at(-1).tokensUsed, 8)
+  assert.equal(charges.length, chargesBeforeAsk, "playing the demo takes none of the player's tokens")
+  assert.equal(spends.length, spendsBeforeAsk + 1, "and counts toward the day's budget")
   responses = [new Error("private provider diagnostic")]
   await assert.rejects(ask(), { message: "The GM couldn’t answer this question." })
   assert.equal(requests.length, requestCount + 2)

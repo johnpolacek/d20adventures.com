@@ -14,6 +14,7 @@ import { assertAdventureAccessByTurn, assertPlayerCharacterControl } from "@/lib
 import { encounterFloor } from "@/lib/gm-server/content"
 import { serverStore } from "@/lib/gm-server/store"
 import { createServerCore } from "@/lib/gm-server/core"
+import { playBilling } from "@/lib/gm-server/billing"
 import { createServerLlm } from "@/lib/gm-server/llm"
 import { runSiteContinue, trackServerLlmErrors } from "@/lib/gm-server/site-continue"
 import { loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
@@ -26,7 +27,7 @@ export async function continueSiteTurn(turnId: Id<"turns">): Promise<void> {
   if (!userId) throw new Error("Unauthorized")
   let inferenceFailure: unknown
   const core = createServerCore({
-    llm: trackServerLlmErrors(createServerLlm(), (error) => {
+    llm: trackServerLlmErrors(createServerLlm(playBilling), (error) => {
       inferenceFailure = error
     }),
   })
@@ -56,7 +57,7 @@ export async function suggestSiteReplies(turnId: Id<"turns">, characterId: strin
   const { artifacts } = await loadWikiAdventureRuntime(adventure.settingId, adventure.planId)
   const story = turn.story ?? []
   return suggestActions(
-    createServerLlm(),
+    createServerLlm(playBilling),
     actor,
     characterScript({ story, characters }, actor.id),
     characters,
@@ -78,7 +79,7 @@ export async function askSiteGM(turnId: Id<"turns">, characterId: string, reques
   const enc = runtime?.artifacts.encounters[turn.encounterId]
   const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
   return askGM(
-    createServerLlm(undefined, { privateRequest: true }),
+    createServerLlm(playBilling, { privateRequest: true }),
     adventure,
     { ...turn, story: turn.story ?? [], characters: turn.characters as TurnCharacter[], order: turn.order ?? 0 },
     characterId,
