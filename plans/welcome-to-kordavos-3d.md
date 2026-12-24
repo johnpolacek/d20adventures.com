@@ -73,7 +73,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Figure: A river sailor `patron-sailor` ([made for nothing](../asset-library/characters/patron-sailor/build/README.md))
 - [x] Figure: A tired traveller `patron-traveller` ([made for nothing](../asset-library/characters/patron-traveller/build/README.md))
 - [x] Figure: A hooded stranger `patron-hooded` ([made for nothing](../asset-library/characters/patron-hooded/build/README.md))
-- [ ] Figure: A cloaked woman `patron-hooded-b`
+- [x] Figure: A cloaked woman `patron-hooded-b` ([made for nothing](../asset-library/characters/patron-hooded-b/build/README.md))
 - [x] Figure: A scarred dockworker `beric` ([made for nothing](../asset-library/characters/beric/build/README.md))
 - [x] Figure: A spectacled scholar `eamon` ([made for nothing](../asset-library/characters/eamon/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-dragonbone-inn&look=play`

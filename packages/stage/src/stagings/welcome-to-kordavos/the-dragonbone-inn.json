@@ -222,7 +222,7 @@
       "id": "patron-hooded-b",
       "name": "A cloaked woman",
       "role": "Patron",
-      "height": 1.32,
+      "height": 1.35,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/patron-hooded-b-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/patron-hooded-b-back.webp",
@@ -235,7 +235,8 @@
       "facing": [
         -5.4,
         -4
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "beric",

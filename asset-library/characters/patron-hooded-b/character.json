@@ -1,0 +1,15 @@
+{
+  "id": "patron-hooded-b",
+  "name": "Hooded Companion",
+  "role": "Patron of the Dragonbone Inn",
+  "cast": [
+    "patron-hooded-b"
+  ],
+  "party": false,
+  "height": 1.7,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/patron-hooded-b/front.webp",
+    "back": "/asset-library/characters/patron-hooded-b/back.webp"
+  }
+}

@@ -122,7 +122,7 @@
       "id": "dockworker-a",
       "name": "A dockworker",
       "role": "Dockworker",
-      "height": 1.32,
+      "height": 1.379,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/dockworker-a-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/dockworker-a-back.webp",
@@ -135,7 +135,8 @@
       "facing": [
         -3.3,
         -2.2
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "dockworker-b",
@@ -201,7 +202,7 @@
       "id": "patron-hooded-b",
       "name": "A cloaked woman",
       "role": "Patron",
-      "height": 1.32,
+      "height": 1.35,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/patron-hooded-b-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/patron-hooded-b-back.webp",
@@ -214,7 +215,8 @@
       "facing": [
         -3.3,
         -9.4
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "patron-merchant",

@@ -543,13 +543,15 @@ if M.volume < 0:
     M.invert()
 V = np.array(M.vertices)
 r = np.hypot(V[:, 0] / HD.get("crown", [74, 86])[0], (V[:, 2] - (Zc := float(V[V[:, 1] > V[:, 1].max() - 6][:, 2].mean()))) / HD.get("crown", [74, 86])[1])
-V[:, 1] += 9 * np.clip(1 - r**2, 0, 1) * st(V[:, 1], H - 90, H - 25)
-k = H - 60
-V[:, 1] = np.where(V[:, 1] > k, k + (V[:, 1] - k) * (H - k) / (V[:, 1].max() - k), V[:, 1])
+BARE = REAL and "dome" in HD  # a bald crown is the skin's own, and is left as it is
+if not BARE:
+    V[:, 1] += 9 * np.clip(1 - r**2, 0, 1) * st(V[:, 1], H - 90, H - 25)
+    k = H - 60
+    V[:, 1] = np.where(V[:, 1] > k, k + (V[:, 1] - k) * (H - k) / (V[:, 1].max() - k), V[:, 1])
 M.vertices = V  # the crown rounded off where the outline rows run out
 trimesh.smoothing.filter_taubin(M, iterations=4)
 if REAL:  # the grid is coarser than an eyelid, so what is skin is drawn onto the head itself
-    s = np.flatnonzero((M.vertices[:, 1] > Yr(neck + 4)) & (M.vertices[:, 1] < HV[:, 1].max()))
+    s = np.flatnonzero((M.vertices[:, 1] > Yr(neck + 4)) & (M.vertices[:, 1] < HV[:, 1].max() + 9 * BARE))
     V = np.array(M.vertices)
     s = s[np.min([hooded(V[s], P[n])[0] if HOOD and n == "head" else P[n].solid(V[s]) for n in P if n[:3] not in ("arm", "leg", "foo")], 0) > 1.0]
     s = s[cKDTree(hq["seam"]).query(V[s])[0] > 2.4]
