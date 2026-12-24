@@ -1,0 +1,15 @@
+{
+  "id": "bidder-young-noble",
+  "name": "Young nobleman",
+  "role": "Bidder at the silent auction",
+  "cast": [
+    "bidder-young-noble"
+  ],
+  "party": false,
+  "height": 1.78,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/bidder-young-noble/front.webp",
+    "back": "/asset-library/characters/bidder-young-noble/back.webp"
+  }
+}

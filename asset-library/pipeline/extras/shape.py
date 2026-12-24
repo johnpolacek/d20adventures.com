@@ -122,7 +122,7 @@ def place(view, big, whole):
             m = np.zeros_like(t)
             m[int(0.02 * len(t)) : int(0.80 * len(t)), int(0.12 * t.shape[1]) : int(0.88 * t.shape[1])] = 1
             m *= cv2.resize(cut.astype(np.float32), t.shape[::-1])
-            z = cv2.matchTemplate(T[: low + 114], t, cv2.TM_CCOEFF_NORMED, mask=m)
+            z = cv2.matchTemplate(T[: max(low + 114, len(t) + 8) if "scale" in C["head"] else low + 114], t, cv2.TM_CCOEFF_NORMED, mask=m)
             z[~np.isfinite(z)] = -1
             _, a, _, p = cv2.minMaxLoc(z)
             if a > match:
