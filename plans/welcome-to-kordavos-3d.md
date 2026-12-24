@@ -97,7 +97,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Figure: Sister Danica `sister-danica` ([made for nothing](../asset-library/characters/sister-danica/build/README.md))
 - [x] Figure: The Archivist `eldrin-varokich` ([made for nothing](../asset-library/characters/eldrin-varokich/build/README.md))
 - [x] Figure: An old scholar `reader-scholar` ([made for nothing](../asset-library/characters/reader-scholar/build/README.md))
-- [x] Figure: A young acolyte `reader-acolyte` ([made for nothing](../asset-library/characters/reader-acolyte/build/README.md))
+- [ ] Figure: A young acolyte `reader-acolyte`
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-old-grand-library&look=play`
 
 ### 9. The Silver Serpent Tavern
@@ -105,7 +105,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Played look for `silver-serpent-tavern`
   - [Codex 6](/settings/realm-of-myr/assets?env=silver-serpent-tavern&view=iso&scene=welcome-to-kordavos/the-silver-serpent-tavern&look=codex-6). Press B for the original. The hall scored 6.3 and the bar 6.2. The floor, candlelight and contact shadows still need work. [Review](../asset-library/scorecards/kordavos-waterfront.md)
 - [x] Figure: The bartender `harron` ([made for nothing](../asset-library/characters/harron/build/README.md))
-- [x] Figure: A burly dockworker `dockworker-boss` ([made for nothing](../asset-library/characters/dockworker-boss/build/README.md))
+- [ ] Figure: A burly dockworker `dockworker-boss`
 - [x] Figure: A dockworker `dockworker-a` ([made for nothing](../asset-library/characters/dockworker-a/build/README.md))
 - [x] Figure: A dockworker `dockworker-b` ([made for nothing](../asset-library/characters/dockworker-b/build/README.md))
 - [x] Figure: A smuggler in a tricorn `smuggler` ([made for nothing](../asset-library/characters/smuggler/build/README.md))
@@ -118,7 +118,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
   - [Codex 6](/settings/realm-of-myr/assets?env=kordavos-docks&view=iso&scene=welcome-to-kordavos/arrival-at-the-docks&look=codex-6). The quay scored 6.0 and Warehouse 14 scored 6.4. The sails, water reflections and cast shadows still need work. [Review](../asset-library/scorecards/kordavos-waterfront.md)
 - [x] Figure: A grizzled dockworker `loric-windrider` ([made for nothing](../asset-library/characters/loric-windrider/build/README.md))
 - [x] Figure: A huge tattooed dockworker `tor-marros` ([made for nothing](../asset-library/characters/tor-marros/build/README.md))
-- [ ] Figure: A dock hand with a pipe `petra-velan`
+- [x] Figure: A dock hand with a pipe `petra-velan` ([made for nothing](../asset-library/characters/petra-velan/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/arrival-at-the-docks&look=play`
 
 ### 11. Mystery Cargo
@@ -226,7 +226,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [ ] Played look for `kordavos-night-lanes`
 - [ ] Figure: Varchk `aldith`
-- [x] Figure: Kaeleth `kaelen` ([made for nothing](../asset-library/characters/kaelen/build/README.md))
+- [ ] Figure: Kaeleth `kaelen`
 - Figures from earlier: Silverhand, Silverhand's representative
 - [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/shadowing-silverhand&look=play`
 
@@ -352,7 +352,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [x] Played look for `catacombs-powder` ([shared plan and route map for encounters 41 to 46](kordavos-catacombs.md))
 - [ ] Figure: A Covenant rogue `covenant-rogue`
-- [ ] Figure: A Covenant rogue `covenant-rogue-2`
+- [x] Figure: A Covenant rogue `covenant-rogue-2` ([made for nothing](../asset-library/characters/covenant-rogue/build/README.md))
 - [ ] Figure: A Covenant cultist `covenant-cultist`
 - [ ] Figure: A Covenant cultist `covenant-cultist-2`
 - Figures from earlier: Lady Astrid Blackthorn, Eamon

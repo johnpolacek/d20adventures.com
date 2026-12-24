@@ -399,6 +399,9 @@ def hooded(P, q):
              Over the brow and under the chin, where the side picture shows only the outline of the cloth, the opening is cut by this
       foot   where a cap ends above the neck, from the rim's last place back to the nape, in the side picture: [[row, column], ...]
     """
+    n = 1 << 19
+    if P.ndim == 2 and len(P) > n:  # a block of points at a time, since all at once they fill the memory
+        return tuple(np.concatenate(a) for a in zip(*(hooded(P[a : a + n], q) for a in range(0, len(P), n))))
     k, l = C["head"]["hood"], C["views"]["left"]
     rim, e = np.array(k["rim"], float), 0.5
     y, z = Yr(np.interp(rim[:, 0], l["rows"], F)), (l["cx"] - rim[:, 1]) * MM

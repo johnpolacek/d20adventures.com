@@ -4,7 +4,7 @@ import trimesh
 from scipy.spatial import cKDTree
 
 from label import parts
-from raster import raster, frame, to_tangent, pad
+from raster import raster, frame, to_tangent, pad, reach
 from touch import places, share, touched
 from who import TINTS, draw
 
@@ -327,6 +327,23 @@ def ridge(P, what):
 
 
 def look(P, N, pt, what):
+    """Every picture's word on each point, a block of them at a time, since all at once they fill the memory."""
+    n, own = 1 << 20, ("edge", "skin", "pull")
+    if len(P) <= n or C["body"].get("lid"):  # a lid is laid from the hindmost of all its points
+        return look_at(P, N, pt, what)
+    acc, wt, kept = np.zeros((len(P), 3), np.float32), np.zeros(len(P), np.float32), {k: [] for k in own}
+    for i in range(0, len(P), n):
+        acc[i : i + n], wt[i : i + n] = look_at(P[i : i + n], N[i : i + n], pt[i : i + n], what)
+        for k in own:
+            if hasattr(look, k):
+                kept[k].append(getattr(look, k))
+    for k in own:
+        if kept[k]:
+            setattr(look, k, np.concatenate(kept[k]))
+    return acc, wt
+
+
+def look_at(P, N, pt, what):
     """Every picture's word on each point, weighed by how squarely it saw it."""
     leg = NEW & np.isin(pt, (4, 5))
     PV = P
@@ -686,9 +703,11 @@ def bare(P, pt, c):
     near = cKDTree(P[s][a]).query_ball_point(at, wide, workers=4)
     tone = np.array([np.percentile(lab[a[i]], 62, axis=0) if len(i) > 12 else [np.nan] * 3 for i in near])  # a little lighter than the middle, for what is wrong there is dark
     good = np.isfinite(tone[:, 0])
-    dd, i = cKDTree(at[good]).query(P[s], k=16, workers=4)
-    w_ = np.exp(-((dd / 6) ** 2)) + 1e-9
-    tone = (tone[good][i] * w_[..., None]).sum(1) / w_.sum(1)[:, None]
+    tree, said, tone = cKDTree(at[good]), tone[good], np.zeros((len(s), 3))
+    for a in range(0, len(s), 1 << 18):  # a block at a time, or it fills the memory
+        dd, i = tree.query(P[s[a : a + (1 << 18)]], k=16, workers=4)
+        w_ = np.exp(-((dd / 6) ** 2)) + 1e-9
+        tone[a : a + (1 << 18)] = (said[i] * w_[..., None]).sum(1) / w_.sum(1)[:, None]
     k = (much * skin * st(row[s], jaw[s] - 4, jaw[s] + 12) * (1 - st(row[s], HD["neck"] + 80, HD["neck"] + 110)))[:, None]
     lab = (lab * (1 - k) + tone * k).astype(np.float32)
     c = c.copy()
@@ -711,6 +730,12 @@ def spread(P, c, Q):
     dd, i = cKDTree(B).query(Q, k=min(12, len(B)), workers=4)
     w = np.exp(-((dd / 4) ** 2)) + 1e-9
     return (bc[i] * w[..., None]).sum(1) / w.sum(1)[:, None]
+
+
+def done(names):
+    """Lets go of what a level no longer needs, or two bakes do not fit in this machine's memory."""
+    for n in names.split():
+        globals().pop(n, None)
 
 
 TINT = False  # who.py's question: which picture painted this?
@@ -781,6 +806,7 @@ for lod, T in enumerate(SIZE):
             need, k = here[k > 0], k[k > 0, None]
             soft = spread(P[good].astype(float), c[good].astype(float), P[need].astype(float))
             c[need] = (c[need] * (1 - k) + soft * k).astype(np.float32)
+    done("far dd i q fill src bad here lost far_ good need soft k")
     if "bare" in HD:
         c = bare(P, fp[t], c).astype(np.float32)
     # the light painted into each picture taken off the cloth: every direction round her has the same middle tone
@@ -800,6 +826,7 @@ for lod, T in enumerate(SIZE):
     c = cv2.cvtColor(lab[None].astype(np.float32), cv2.COLOR_LAB2BGR)[0] * 255
     c *= (1 - 0.28 * np.exp(-((edge / 1.6) ** 2)))[:, None]  # the bodice lies over the linen
     c *= (1 - 0.8 * inside_cuff(P, fp[t]))[:, None]
+    done("lab th red far cl edge w off a e j mid all_ dd i fill src bad value here lost far_ good need soft k s")
     shade = np.ones(len(P), np.float32)  # how much of the light that comes from everywhere reaches each place
     hollow, HOLLOW = np.zeros(len(P), np.float32), None
     if REAL and "hood" in HD:  # inside a hood it is dark, and darker further in
@@ -845,6 +872,23 @@ for lod, T in enumerate(SIZE):
         c = c * (1 - k) + np.median(c[fp[t] == 0], 0) * 0.3 * k
     if "touch" in C:
         c = touched(P, N, c, v, f, (fp[t] == 1) | lump(P), fp[t], fp)
+    if REAL and "hair" in HD.get("hood", {}):  # long hair that hangs inside a hood, from so far ahead of its rim: no bare neck or ear shows behind it
+        s = np.flatnonzero((fp[t] == 1) & (hollow < 0.01))
+        _, out, _ = hooded(P[s], LOFTS["head"])
+        l_, rim_ = C["views"]["left"], np.array(HD["hood"]["rim"], float)
+        zr = np.interp(-P[s, 1], -Yr(np.interp(rim_[:, 0], l_["rows"], F)), (l_["cx"] - rim_[:, 1]) * MM)
+        near = (out < -2.5) | (P[s, 2] > zr + 1.5)  # ahead of the rim there is no cloth
+        s, zr = s[near], zr[near]
+        x_ = np.abs(P[s, 0])
+        row_ = FLOOR - P[s, 1] / MM
+        a_ = st(zr + HD["hood"]["hair"] - P[s, 2], 0, 4) * st(row_, HD["brow"], HD["brow"] + 18) * np.maximum(1 - st(row_, HD["chin"] - 6, HD["chin"] + 4), st(x_, 38, 46))
+        e = c[s].mean(1)
+        if (a_ > 0.9).sum() > 200:
+            tone = np.median(c[s[(a_ > 0.9) & (e < np.percentile(e[a_ > 0.9], 30))]], 0)
+            w_ = np.arctan2(P[s, 0], P[s, 2] + 10) * 90 + 3 * np.sin(P[s, 1] / 45)  # strands
+            strand = 1 + 0.16 * np.sin(w_ * 1.9 + 0.7 * np.sin(w_ * 0.43)) + 0.12 * np.sin(w_ * 4.1 + 1.3)
+            a_ = (a_ * st(e, tone.mean() * 1.3 + 3, tone.mean() * 1.7 + 8))[:, None]
+            c[s] = (c[s] * (1 - a_) + tone * strand[:, None] * a_).astype(np.float32)
     col = np.zeros((T, T, 3), np.uint8)
     col[m] = c.clip(0, 255)
     lab = cv2.cvtColor((c[None] / 255).clip(0, 1).astype(np.float32), cv2.COLOR_BGR2LAB)[0]
@@ -872,17 +916,20 @@ for lod, T in enumerate(SIZE):
         e = np.min([np.hypot((u - a) / 44, (vv - b) / 20) for a, b in HD["eyes"]], 0)
         r = np.where((e < 1) & (N[:, 2] > 0.2), 0.22 + 0.34 * st(e, 0.75, 1), r)
     r = r * (1 - hollow) + hollow
+    done("c lab rows y skin hair leather plate bare_ tint u vv e s k tone tone_ strand w_ a_ x_ row_ zr near dark dim out behind skin_ neck_ cloth_ d_ by_ clear head_ P N t")
+    at = reach(m)
     ro = np.full((T, T), 220, np.uint8)
     ro[m] = (r * 255).astype(np.uint8)
-    ro = cv2.resize(pad(ro, m), (T // 4, T // 4), interpolation=cv2.INTER_AREA)
+    ro = cv2.resize(pad(ro, m, at), (T // 4, T // 4), interpolation=cv2.INTER_AREA)
     me = np.zeros((T, T), np.uint8)
     me[m] = (metal * 255 * C.get("steel", {}).get("metal", 0)).astype(np.uint8)
-    me = cv2.resize(pad(me, m), (T // 4, T // 4), interpolation=cv2.INTER_AREA) if C.get("steel") else np.zeros_like(ro)
-    cv2.imwrite(W + f"col{lod}.png", pad(col, m))
+    me = cv2.resize(pad(me, m, at), (T // 4, T // 4), interpolation=cv2.INTER_AREA) if C.get("steel") else np.zeros_like(ro)
+    cv2.imwrite(W + f"col{lod}.png", pad(col, m, at))
     sh = np.full((T, T), 255, np.uint8)
     sh[m] = (shade * 255).astype(np.uint8)
-    sh = cv2.resize(pad(sh, m), (T // 4, T // 4), interpolation=cv2.INTER_AREA)
+    sh = cv2.resize(pad(sh, m, at), (T // 4, T // 4), interpolation=cv2.INTER_AREA)
     cv2.imwrite(W + f"rm{lod}.png", np.dstack([me, ro, sh]))
+    done("at m col ro me sh shade hollow metal r")
     print(f"level {lod}: colour, unseen {1 - ok.mean():.2f}, {time.time() - t0:.0f} s", flush=True)
     m, t, P, N = lay(T // 2)
     dn, w = look(P, N, fp[t], "wn")

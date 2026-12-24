@@ -176,6 +176,7 @@ The hood is one shell with the real head inside it. Paint `head-left` and `head-
 | `clear` | How far behind the rim a picture must see to be trusted, in mm |
 | `lined` | The inside is painted from the front close-up, with the face and the hem left out, so a green lining is green. The number is how light it stays far in, 1 for not darker at all. 0.55 to 0.8. Without it the inside is a dark shade of the hood’s own cloth |
 | `inner` | A plain lining in the cloth’s own tone in place of the dark one, this light far in. 0.4. Judges call a black inside a hole, and a painted one ghosted |
+| `hair` | For long hair that hangs inside the hood: from how far ahead of the rim, in mm, all bare skin behind the hair is hair too. 24. Without it an ear and a strip of neck show behind a painted strand |
 | `ears` | `false` where hair and the hood cover the ears. The skin is drawn flat over them, or an ear comes through the edge of the cloth |
 
 The inside of a hood is kept dark by the red channel of the roughness map, or the game’s light makes it grey. Skin beside the hood that no picture shows is filled smoothly from the skin around it. The shadow under a chin is wiped off a bare neck. Under a hood it stays, and `head.shade` keeps it for anyone else.

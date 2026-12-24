@@ -46,9 +46,13 @@ def to_tangent(target, n, fr, fid):
     return x / np.linalg.norm(x, axis=1, keepdims=True)
 
 
-def pad(img, mask, px=16):
-    """Runs the charts' edges out past themselves, so nothing foreign bleeds in as the texture shrinks."""
+def reach(mask):
+    """For every texel, the nearest one that a chart covers."""
     from scipy.ndimage import distance_transform_edt
 
-    d, (i, j) = distance_transform_edt(~mask, return_indices=True)
-    return img[i, j]
+    return tuple(distance_transform_edt(~mask, return_distances=False, return_indices=True))
+
+
+def pad(img, mask, at=None):
+    """Runs the charts' edges out past themselves, so nothing foreign bleeds in as the texture shrinks. at is reach(mask), when several pictures share it."""
+    return img[at if at is not None else reach(mask)]

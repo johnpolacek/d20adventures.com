@@ -1,0 +1,15 @@
+{
+  "id": "petra-velan",
+  "name": "Petra Velan",
+  "role": "Shipwright",
+  "cast": [
+    "petra-velan"
+  ],
+  "party": false,
+  "height": 1.68,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/petra-velan/front.webp",
+    "back": "/asset-library/characters/petra-velan/back.webp"
+  }
+}
