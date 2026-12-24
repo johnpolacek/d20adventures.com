@@ -94,7 +94,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 8. The Old Grand Library
 
 - [x] Played look for `old-grand-library` (three-storey hall, `codex-6.1`, 82f375e4)
-- [ ] Figure: Sister Danica `sister-danica`
+- [x] Figure: Sister Danica `sister-danica` ([made for nothing](../asset-library/characters/sister-danica/build/README.md))
 - [x] Figure: The Archivist `eldrin-varokich` ([made for nothing](../asset-library/characters/eldrin-varokich/build/README.md))
 - [ ] Figure: An old scholar `reader-scholar`
 - [ ] Figure: A young acolyte `reader-acolyte`

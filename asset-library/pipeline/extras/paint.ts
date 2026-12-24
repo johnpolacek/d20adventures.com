@@ -34,7 +34,7 @@ async function paint(id: string, view: string) {
   const mine = person.card ? ["front.webp", "back.webp"].map((f) => `public/stage/fixtures/${person.card}-${f}`) : []
   // Someone whose card has a lapel or a button on it keeps them, if "clothes" says so.
   const card = () => (person.clothes === "card" ? shared("card").replace(/ No modern tailoring:[^.]*\./, "") : shared("card"))
-  const text = view === "front" ? [mine.length ? card() : shared("style"), own, shared("pose")].join("\n") : touch ? [shared("touch"), own].join("\n") : head ? [shared("head"), own].join("\n") : own
+  const text = view === "front" ? [mine.length ? card() : shared("style"), own, shared("pose")].join("\n") : touch ? [shared(view.startsWith("touch-skirt") ? "touch-skirt" : view === "touch-nape" ? "touch-nape" : "touch"), own].join("\n") : head ? [shared("head"), own].join("\n") : own
   let images: Buffer[]
   if (touch) images = await Promise.all([`${view}-asked`, "front", "back"].map((v) => flat(join(refs, `${v}.png`))))
   else if (again) images = [await flat(join(refs, `${again}.png`))]

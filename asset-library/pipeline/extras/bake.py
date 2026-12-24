@@ -809,7 +809,7 @@ for lod, T in enumerate(SIZE):
         k = k[:, None].astype(np.float32)
         c = c * (1 - k) + np.median(c[fp[t] == 0], 0) * 0.3 * k
     if "touch" in C:
-        c = touched(P, N, c, v, f, (fp[t] == 1) | lump(P))
+        c = touched(P, N, c, v, f, (fp[t] == 1) | lump(P), fp[t], fp)
     col = np.zeros((T, T, 3), np.uint8)
     col[m] = c.clip(0, 255)
     lab = cv2.cvtColor((c[None] / 255).clip(0, 1).astype(np.float32), cv2.COLOR_BGR2LAB)[0]

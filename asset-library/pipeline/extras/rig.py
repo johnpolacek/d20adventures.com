@@ -362,6 +362,9 @@ def matched(img):
     y = y[:, 0] * (1 - ba[k].sum(1)) + (y[:, 1:] * ba[k]).sum(1)
     h = lab(img[k])
     was = np.median(h[(y > -5) & (y < 45)], 0)
+    if np.linalg.norm(arm - was) > 16:
+        print("wrist", was.round(1), "is not beside skin but", arm.round(1), "and keeps its colour")
+        return img
     out = img.copy()
     h = h + (arm - was) * (1 - 0.35 * st(y, 5, 70))[:, None]
     out[k] = (cv2.cvtColor(h.clip([0, -127, -127], [100, 127, 127]).astype(np.float32).reshape(-1, 1, 3), cv2.COLOR_LAB2BGR).reshape(-1, 3) * 255).clip(0, 255)

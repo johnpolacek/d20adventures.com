@@ -4,7 +4,7 @@ py touch.py places            prints "touch" with the middles of her shoulders f
 py touch.py ask [name ...]    writes <refs>/touch-<name>-asked.png from <work>/col0.png, for paint.ts to paint again as touch-<name>.png
 
 "touch" in person.json lists the looks, and bake.py lays on every one whose picture is there:
-  name   "left" and "right" are the tops of her own shoulders
+  name   "left" and "right" are the tops of her own shoulders. "skirt-front", "skirt-back", "skirt-left" and "skirt-right" are a long skirt or robe from the waist down, seen level and without the arms. "nape" is the hair behind her neck, from behind
   at     the middle of the place, in mm: her left, up, ahead. "places" finds it for those two
   turn   how far round toward her left the eye is, and up, how far above, in degrees. 48 and 46 unless told
   wide   how much the picture shows across, in mm
@@ -17,9 +17,28 @@ import sys
 from shape import *
 
 
+SKIRT = {"skirt-front": 0, "skirt-back": 180, "skirt-left": 90, "skirt-right": -90}
+
+
+def zed_behind():
+    """How far back her hair or neck reaches at the chin."""
+    v = C["views"]["left"]
+    b = next((q for q in C.get("lumps", []) if q.get("behind")), None)
+    at = np.interp(C["head"]["chin"], np.array(b["at"], float)[:, 0], np.array(b["at"], float)[:, 4]) if b else v["cx"] + 0.045 * H / MM
+    return float((v["cx"] - at) * MM)
+
+
 def places():
     out = []
     for q in C.get("touch", []):
+        if q["name"] in SKIRT:
+            top, foot = Yr(C["body"]["waist"]), Yr(C["body"]["hem"])
+            out.append({"at": [0, (top + foot) / 2, 0], "turn": SKIRT[q["name"]], "up": 3, "wide": 1.16 * (top - foot), **q})
+            continue
+        if q["name"] == "nape":
+            at = Yr(C["head"]["chin"] - 20)
+            out.append({"at": [0, at, zed_behind()], "turn": 180, "up": 6, "wide": 0.24 * H, "r": [0.075 * H, 0.105 * H], **q})
+            continue
         side = {"left": 1, "right": -1}.get(q["name"], 0)
         out.append({"turn": 48 * side, "up": 46, "wide": 0.29 * H, "r": [0.1 * H, 0.145 * H], **q})
     return out
@@ -61,10 +80,19 @@ def figure(a):
     return ~np.isin(k, rim[rim > 0])
 
 
-def share(q, P, N, head):
+def bare(q, part):
+    """The arms hang before a skirt, and are left out of its picture."""
+    return ~np.isin(part, (2, 3)) if q["name"] in SKIRT else np.ones(len(part), bool)
+
+
+def share(q, P, N, head, part=None):
+    if q["name"] in SKIRT:  # the front and the back are laid first, and the sides over them where they face the eye
+        top, foot = Yr(C["body"]["waist"]), Yr(C["body"]["hem"])
+        return (1 - st(P[:, 1], top - 0.09 * (top - foot), top - 0.03 * (top - foot))) * (part == 0) * st(P[:, 1], foot - 25, foot - 5)
     d = np.linalg.norm(P - np.array(q["at"], float), axis=1)
     k = 1 - st(d, *q["r"])
-    k = k * (1 - head * st(P[:, 1], Yr(C["head"]["chin"] + 16), Yr(C["head"]["chin"] + 2)))  # the face and the hair stay as they were, a high collar does not
+    if q["name"] != "nape":
+        k = k * (1 - head * st(P[:, 1], Yr(C["head"]["chin"] + 16), Yr(C["head"]["chin"] + 2)))  # the face and the hair stay as they were, a high collar does not
     if q["name"] in ("left", "right"):  # each keeps to its own side, and they meet down the middle
         k = k * st(P[:, 0] * (1 if q["name"] == "left" else -1), -10, 10)
     if "lie" in q:
@@ -72,7 +100,8 @@ def share(q, P, N, head):
     return k
 
 
-def touched(P, N, c, v, f, head):
+def touched(P, N, c, v, f, head, part, whole):
+    """part is whose each place is, and whole the same of each triangle."""
     for q in places():
         new, old = (cv2.imread(R + f"touch-{q['name']}{k}.png") for k in ("", "-asked"))
         if new is None or old is None:
@@ -89,13 +118,13 @@ def touched(P, N, c, v, f, head):
         there = figure(old) & figure(new)
         L = lambda a: cv2.cvtColor(a.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
         yy, xx = np.mgrid[:T, :T]
-        ring = there & (np.hypot(xx - T / 2, yy - T / 2) * q["wide"] / T > q["r"][1])
+        ring = there if q["name"] in SKIRT else there & (np.hypot(xx - T / 2, yy - T / 2) * q["wide"] / T > q["r"][1])
         shift = np.median(L(old)[ring] - L(new)[ring], 0) if ring.sum() > 5000 else np.zeros(3)
         new = cv2.cvtColor((L(new) + shift.astype(np.float32)), cv2.COLOR_LAB2BGR).clip(0, 1) * 255
-        k = share(q, P, N, head) * st(N @ eye(q)[2], 0.12, 0.4)
+        k = share(q, P, N, head, part) * st(N @ eye(q)[2], *((0.55, 0.85) if q["name"] in ("skirt-left", "skirt-right") else (0.12, 0.4)))
         s = np.flatnonzero(k > 0)
         p = seen(q, P[s].astype(float))
-        Z = deep(q, v, f)
+        Z = deep(q, v, f[bare(q, whole)])
         over = pick(cv2.dilate(Z, np.ones((29, 29))), p, cv2.INTER_NEAREST) - p[:, 2]  # something nearer close by, such as hair hanging behind, whose painted edge may have moved
         k = k[s] * (p[:, 2] > pick(cv2.dilate(Z, np.ones((3, 3))), p, cv2.INTER_NEAREST) - 5) * (1 - st(over, 16, 34)) * pick(cv2.erode(there.astype(np.float32), np.ones((9, 9))), p)
         c[s] = c[s] * (1 - k[:, None]) + pick(new.astype(np.float32), p) * k[:, None]
@@ -121,7 +150,8 @@ if __name__ == "__main__":
         Q = seen(q, v.astype(float))
         # twice as fine, then brought down, so the painter is not shown a jagged edge
         Q2 = Q * [2, 2, 1] + [0.5, 0.5, 0]
-        Z, I = zbuf(Q2[f].reshape(-1, 3), np.arange(f.size).reshape(-1, 3), np.concatenate([uv.reshape(-1, 2), np.zeros((f.size, 1))], 1).astype(np.float32), 2 * T, 2 * T)
+        g = bare(q, d["part"])
+        Z, I = zbuf(Q2[f[g]].reshape(-1, 3), np.arange(3 * g.sum()).reshape(-1, 3), np.concatenate([uv.reshape(-1, 3, 2)[g].reshape(-1, 2), np.zeros((3 * g.sum(), 1))], 1).astype(np.float32), 2 * T, 2 * T)
         t = len(col)
         im = cv2.remap(col, (I[..., 0] * t - 0.5).astype(np.float32), ((1 - I[..., 1]) * t - 0.5).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         im[Z < -1e8] = 112

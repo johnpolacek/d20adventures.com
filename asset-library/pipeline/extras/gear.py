@@ -153,7 +153,7 @@ def shape(refs, g):
     h, w = m.shape
     top = np.flatnonzero(m.any(1))[0]
     long = (m.any(1)).sum()
-    hold = min(int(top + g.get("hold", 0) * long), h - 1)
+    hold = min(int(top + min(g.get("hold", 0), 0.99) * long), h - 1)
     middle = np.flatnonzero(m[hold]).mean()
     if "coil" in g:
         P, N, f, row, col = coiled(g)
