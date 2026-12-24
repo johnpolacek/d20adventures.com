@@ -53,8 +53,8 @@ export class FocusPass extends Pass {
   // Metres from the lens to what stays sharp. Eased toward `target` each frame, so a cut to a new subject racks focus.
   focus = 5
   target = 5
-  // The widest blur as a share of the frame's height.
-  reach = 0.008
+  // The widest blur as a share of the frame's height. Half what it was, which read as too soft (the owner, 2026-12-24).
+  reach = 0.004
   // A place's own share of that width (the `dofReach` flag).
   private share = 1
   private height = 0
