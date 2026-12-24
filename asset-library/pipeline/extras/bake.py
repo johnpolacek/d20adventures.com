@@ -801,6 +801,7 @@ for lod, T in enumerate(SIZE):
     c *= (1 - 0.28 * np.exp(-((edge / 1.6) ** 2)))[:, None]  # the bodice lies over the linen
     c *= (1 - 0.8 * inside_cuff(P, fp[t]))[:, None]
     shade = np.ones(len(P), np.float32)  # how much of the light that comes from everywhere reaches each place
+    hollow, HOLLOW = np.zeros(len(P), np.float32), None
     if REAL and "hood" in HD:  # inside a hood it is dark, and darker further in
         s = np.flatnonzero(fp[t] == 1)
         _, out, behind = hooded(P[s], LOFTS["head"])
@@ -823,6 +824,18 @@ for lod, T in enumerate(SIZE):
         if soft:
             dark = lined(P[s]) * (soft + (1 - soft) * np.exp(-np.maximum(behind, 0) / 40))[:, None]
         c[s] = (c[s] * (1 - k) + dark * k).astype(np.float32)
+        if inner:  # no light runs along it, and nothing of the picture's folds is left in it
+            hollow[s] = k[:, 0]
+            HOLLOW = cKDTree(P[s[k[:, 0] > 0.5]]) if (k > 0.5).any() else None
+        if HD["hood"].get("ears") is False:  # where the ears were, there is hair
+            q = np.load(W + "head.npz")
+            d_ = cKDTree(q["v"][q["lab"] == 2]).query(P[s], distance_upper_bound=20.0, workers=4)[0]
+            by_ = s[(d_ > 5) & (d_ < 20) & (k[:, 0] < 0.01) & (out < -2.5)]
+            if len(by_) > 200:
+                e = c[by_].mean(1)
+                e = np.median(c[by_[e < np.percentile(e, 40)]], 0)
+                d_ = ((1 - st(d_, 4, 8)) * (out < -2.5) * (1 - k[:, 0]))[:, None]
+                c[s] = (c[s] * (1 - d_) + e * d_).astype(np.float32)
         dim = 1 - 0.78 * st(behind, *((-32, 6) if soft else (-20, 14))) * skin_ * st(-out, 2, 6)
         c[s] *= dim[:, None].astype(np.float32)
         shade[s] = dim * (1 - k[:, 0] * (1 - (0.62 + 0.3 * np.exp(-np.maximum(behind, 0) / 25) if soft or inner else 0.5 * np.exp(-np.maximum(behind, 0) / 9))))
@@ -858,6 +871,7 @@ for lod, T in enumerate(SIZE):
         u, vv, _ = c2.uv(P)
         e = np.min([np.hypot((u - a) / 44, (vv - b) / 20) for a, b in HD["eyes"]], 0)
         r = np.where((e < 1) & (N[:, 2] > 0.2), 0.22 + 0.34 * st(e, 0.75, 1), r)
+    r = r * (1 - hollow) + hollow
     ro = np.full((T, T), 220, np.uint8)
     ro[m] = (r * 255).astype(np.uint8)
     ro = cv2.resize(pad(ro, m), (T // 4, T // 4), interpolation=cv2.INTER_AREA)
@@ -877,6 +891,8 @@ for lod, T in enumerate(SIZE):
         dn *= 1 - 0.5 * (cKDTree(FLESH).query(P, distance_upper_bound=3.0, workers=4)[0] < 3)[:, None]
         if "soft" in HD.get("hood", {}):
             dn *= 1 - st(look.pull, 0, 0.08)[:, None]
+    if HOLLOW is not None:
+        dn *= HOLLOW.query(P, distance_upper_bound=2.0, workers=4)[0].clip(0, 2)[:, None] / 2
     for q in places():  # the edge painted under a chin is no ledge
         if q["name"] == "chin":
             dn *= 1 - share(q, P, N, None)[:, None]

@@ -290,6 +290,7 @@ function market(): Obj[] {
   // The west lane: the shadowy corner stall where the oily vendor sells the stolen elven goods, and tents.
   o.push(
     { type: "table", at: [-9.2, WEST.z0 + 0.75], length: 1.8, width: 0.7, materials: { top: "table" } },
+    { type: "stool", at: [-9.2, WEST.z0 + 0.12], materials: { top: "crate", seat: "crateDark" } },
     { type: "box", at: [-9.6, 0.765, WEST.z0 + 0.8], yaw: 8, size: [0.7, 0.012, 0.5], material: "elvenSilk" },
     ...[-9.85, -9.5, -9.15].map((x, i) => ({
       type: "lathe",

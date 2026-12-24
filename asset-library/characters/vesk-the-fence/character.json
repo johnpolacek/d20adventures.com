@@ -1,0 +1,15 @@
+{
+  "id": "vesk-the-fence",
+  "name": "Vesk the Fence",
+  "role": "Oily vendor",
+  "cast": [
+    "vesk-the-fence"
+  ],
+  "party": false,
+  "height": 1.72,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/vesk-the-fence/front.webp",
+    "back": "/asset-library/characters/vesk-the-fence/back.webp"
+  }
+}

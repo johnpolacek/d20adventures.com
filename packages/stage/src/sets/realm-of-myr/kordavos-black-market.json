@@ -2478,6 +2478,17 @@
       }
     },
     {
+      "type": "stool",
+      "at": [
+        -9.2,
+        -23.08
+      ],
+      "materials": {
+        "top": "crate",
+        "seat": "crateDark"
+      }
+    },
+    {
       "type": "box",
       "at": [
         -9.6,
