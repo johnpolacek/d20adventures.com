@@ -389,6 +389,9 @@ def hooded(P, q):
       half   how far that edge is from the middle in the front picture: [[row, columns], ...]
       wall   how thick the cloth is, 7 millimetres if not said
       deep   how far the hollow goes back behind the rim, 30 millimetres if not said
+      open   the opening as the front picture shows it, from the brow down to the throat: [[row, first column, last column], ...] or [[row, half its width], ...].
+             Over the brow and under the chin, where the side picture shows only the outline of the cloth, the opening is cut by this
+      foot   where a cap ends above the neck, from the rim's last place back to the nape, in the side picture: [[row, column], ...]
     """
     k, l = C["head"]["hood"], C["views"]["left"]
     rim, e = np.array(k["rim"], float), 0.5
@@ -396,13 +399,34 @@ def hooded(P, q):
     if not hasattr(q, "open_"):  # the opening, seen from the side, as a map of how far each place is from its edge
         y0, z0, h, w = y.min() - 260, -260.0, int((y.max() - y.min() + 520) / e), int(620 / e)
         m = np.zeros((h, w), np.uint8)
-        pts = np.c_[np.r_[600, z, 600] - z0, np.r_[y[0], y, y[-1]] - y0] / e
+        if "foot" in k:  # all under it is open too
+            r_ = np.array(k["foot"], float)
+            fy, fz = Yr(np.interp(r_[:, 0], l["rows"], F)), (l["cx"] - r_[:, 1]) * MM
+            pts = np.c_[np.r_[600, z, fz, -400, -400, 600] - z0, np.r_[y[0], y, fy, fy[-1], y0 - 9, y0 - 9] - y0] / e
+        else:
+            pts = np.c_[np.r_[600, z, 600] - z0, np.r_[y[0], y, y[-1]] - y0] / e
         cv2.fillPoly(m, [np.round(pts).astype(np.int32)], 1)
         d = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5) - cv2.distanceTransform(m, cv2.DIST_L2, 5)
         q.open_ = (cv2.GaussianBlur(d, (0, 0), 1.5) * e, y0, z0)
     d, y0, z0 = q.open_
     look = lambda a, u, v: a[np.clip(np.round(v).astype(int), 0, a.shape[0] - 1), np.clip(np.round(u).astype(int), 0, a.shape[1] - 1)]
-    behind = look(d, (P[..., 2] - z0) / e, (P[..., 1] - y0) / e)
+    py = P[..., 1]
+    behind = look(d, (P[..., 2] - z0) / e, (py - y0) / e)
+    if "open" in k and "foot" not in k:
+        if not hasattr(q, "ahead_"):  # the opening seen from ahead, the same way
+            o_ = np.array(k["open"], float)
+            r_, h_ = o_[:, 0], (o_[:, 2] - o_[:, 1]) / 2 if o_.shape[1] == 3 else o_[:, 1]
+            r_, h_ = np.r_[r_[0] - 2, r_, max(r_[-1] + 1, C["body"]["top"] + 14, C["head"]["bottom"] + 6)], np.r_[0, h_, h_[-1]]
+            y1, x1 = Yr(r_[-1]) - 60, -260.0
+            m = np.zeros((int((Yr(r_[0]) - y1 + 160) / e), int(520 / e)), np.uint8)
+            cv2.fillPoly(m, [np.round(np.c_[np.r_[h_, -h_[::-1]] * MM - x1, np.r_[Yr(r_), Yr(r_[::-1])] - y1] / e).astype(np.int32)], 1)
+            d = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5) - cv2.distanceTransform(m, cv2.DIST_L2, 5)
+            q.ahead_ = (cv2.GaussianBlur(d, (0, 0), 3) * e, y1, x1)
+        d, y1, x1 = q.ahead_
+        row = FLOOR - py / MM
+        loose = np.maximum(1 - st(row, C["head"]["brow"] - 5, C["head"]["brow"] + 35), st(row, C["head"]["chin"] - 5, C["head"]["chin"] + 25))
+        far = z.min() - 4  # only the front of the hood is cut so
+        behind = np.minimum(behind + 80 * loose, look(d, (P[..., 0] - x1) / e, (py - y1) / e) + 120 * (1 - st(P[..., 2], far - 14, far)))
     out = q.solid(P)
     a = np.array(k["half"], float)
     o = np.argsort(y)
@@ -411,8 +435,13 @@ def hooded(P, q):
     mid, wide = -j[..., 0], (j[..., 4] + j[..., 5]) / 2
     zr = np.interp(P[..., 1], y[o], z[o])
     xr = np.interp(FLOOR - P[..., 1] / MM, a[:, 0], a[:, 1]) * MM
-    x = wide - np.maximum(wide - xr, 0) * np.clip((P[..., 2] - mid) / np.maximum(zr - mid, 12), 0, 1.5)
-    on = st(P[..., 1], Yr(a[-1, 0]) - 6, Yr(a[-1, 0]) + 6) * (1 - st(P[..., 1], Yr(a[0, 0]) - 4, Yr(a[0, 0]) + 14))
-    out = np.maximum(out, np.where(on > 0, (np.abs(P[..., 0]) - x) * 0.9 - 40 * (1 - on), -99))
-    hollow = np.minimum(behind, np.maximum(out + k.get("wall", 7), behind - k.get("deep", 30)))
+    t = np.clip((P[..., 2] - mid) / np.maximum(zr - mid, 12), 0, 1.5)
+    low = 1 - st(P[..., 1], Yr(a[0, 0]) - 95, Yr(a[0, 0]) - 5)  # round over the brow, where the hood is one cloth, and straight beside the face
+    lean = low + (1 - low) * np.minimum(t / np.sqrt(np.maximum(1 - t**2, 1e-6)), 6)  # how fast it comes in, so that the cloth is as thick there as anywhere
+    t = t * low + (1 - np.sqrt(1 - np.minimum(t, 1) ** 2) + 6 * np.maximum(t - 1, 0)) * (1 - low)
+    on = st(P[..., 1], Yr(a[-1, 0]) - 6, Yr(a[-1, 0]) + 6) * (1 - st(P[..., 1], Yr(a[0, 0]) - 34, Yr(a[0, 0]) + 14))  # it comes in to that width little by little under the brow, or the edge has a corner there
+    x = wide - np.maximum(wide - xr, 0) * t * on
+    out = np.maximum(out, np.where(on > 0, (np.abs(P[..., 0]) - x) / np.sqrt(1 + (lean * np.maximum(wide - xr, 0) * on / np.maximum(zr - mid, 12)) ** 2), -99))
+    inside = np.maximum(out + k.get("wall", 7), behind - k.get("deep", 30))
+    hollow = np.minimum(behind, inside) - np.maximum(8 - np.abs(behind - inside), 0) ** 2 / 32  # its edge is rounded: a knife's edge comes out as a saw
     return np.maximum(out, -hollow), out, behind

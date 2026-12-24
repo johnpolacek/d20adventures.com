@@ -22,8 +22,9 @@ The person has to belong on the page of a fifth edition rulebook and in our sett
 - Give them a trade or a reason to be there, one strong silhouette, and one thing you would remember them by.
 - Dress them for a late-medieval world: homespun, wool, sheepskin, leather, iron, antler, bone.
 - No modern tailoring. No lapels, buttoned coats, trench coats, cravats, welt pockets or goggles.
-- Nothing thin or loose: no staff, no hanging scarf, no cape. It cannot be built from outlines.
-- A beard, a braid, a mantle and wide sleeves all work now.
+- Paint nothing thin or loose on the body itself: no staff, no hanging scarf, no cape. A thing carried is painted alone and made as `gear`, a cape or a coat’s tails alone and made as `hangs`. Say in `front.txt` that they are left off.
+- A beard, a braid, a mantle, wide sleeves, a hat and a hood all work now.
+- Someone who sits on their card is painted standing, at their real standing height and without the seat. The game seats them, see [Someone who sits](#someone-who-sits).
 
 Paint three candidates and let John pick before building one.
 
@@ -51,6 +52,8 @@ Before going on, look for:
 - A strap or a belt leaves the front picture at the height where it enters the side one, at the same slant. Codex likes to level it from the side.
 - Both ears, both lobes and the whole jaw show in the close-ups. Hair painted over them has to be guessed at later.
 - The clothes and the face are one style with our cards. A photograph is a failure.
+- Grey and blue-grey cloth on the grey ground may be cut out with it. Lay the picture on another ground before measuring: every pixel that is not the person goes blue, the person is left alone.
+- Cloth painted with hard pale streaks comes out as ribs, since the slopes are read from the paint. Soften the picture itself, and keep the one it was in `was/` beside `refs/`.
 
 `crop` is the square round the head in the side and back pictures, `[left, top, size]`. It is cut out, blown up and painted finer, then laid back on the same square.
 
@@ -89,14 +92,22 @@ $=PY pairs $R person.json                 # face features, see below
 | `lumps[].behind` | `true` for long hair and the back of a mantle. They are shaped from the back picture, and the front picture still paints the chest before them |
 | `leg.bend` | How far above and below the knee the leg bends, in mm. **Give it to anyone whose thighs show below the hem.** Without it all of the leg goes with the shin, which only a long hem hides |
 | `leg.inside` | For plates on the legs: how far round the front picture paints the inside of a leg, and the column in the side picture where the plate ends |
+| `leg.clear` | `true` when a sword, a sash or a coat's tail hangs beside the thigh in the pictures, so its outline is not the leg's. Or the rows where that is so |
+| `leg.ahead` | The front edge of the leg from the side, where something hides it |
+| `leg.melt` | How far trousers melt into the tunic over them, in mm, with nothing dark painted under the hem |
+| `skirt.lap` | Which part of a tunic slides out over the thighs of someone who sits, with `pose.seat.lap` |
 | `skirt.hip` | How far over the hip joint a skirt starts to go with the thigh, and over how many mm it all does. `[55, 135]` with `swing` 0.97 and `split` 45 for a short tunic |
 | `arm.cut`, `arm.hidden` | Where the sleeve starts, and how much of it a mantle covers |
 | `arm.cuff`, `arm.mark` | A hollow sleeve end, and a tattoo to lay on the hand |
 | `arm.sleeve`, `arm.cap` | For bare upper arms: how far up from the hand the arm is covered, and where a short sleeve ends on the shoulder |
 | `arm.meet` | For a bare forearm: over how many millimetres it narrows to the shared hand's own wrist |
 | `arm.deep`, `arm.young` | How much deeper than wide a sleeve is along its length, and how far the shared hand's veins are softened, 0 to 1 |
+| `arm.sink` | For bare forearms: the stub behind the shared hand's wrist is drawn in, `[from, to, how much]`, so its rim is not seen |
+| `arm.glove`, `arm.other` | `true` for a leather glove, which is one hue where skin is not. `other` is one hand unlike the other: `{"hand": "Left", "skin": [column, row], "glove": true, "steel": true}` |
+| `arm.bony` | `true` for a skeleton: the fingers are drawn in round their bones, with dark between them |
 | `arm.root`, `arm.square`, `arm.melt` | For a shoulder plate: how far in from the arm's line it reaches at each mm along it, how square it is round there, and how sharp the crease is where it meets the chest. `arm.widest` and `arm.dome` go with them |
 | `arm.fold` | How the top and outside of a shoulder plate are painted from what the front and back show, without repeating its rim, its pale edge or its scars. `at` is `[[mm along the arm, first angle, last angle], ...]`, `from` is where the rim ends, `wipe` is wider than a scar in pixels, and `seen` is how squarely a picture must see the plate to be trusted |
+| `arm.fold.below` | For a cape over the shoulder: how far down the sleeve its hem lies. The cape is painted from the side like the body, and only the sleeve under it by `arm.fold` |
 | `body.shoulder` | The row above which the side pictures show the shoulder themselves |
 | `body.strap` | A strap that slants in front and behind and is painted level from the side: its middle line in the front picture, its row and width in the side one, and the rows between which the cloth gives way |
 | `body.ridge` | The top of the shoulders, which no picture sees. What the front and back show just under their outline is carried over to meet |
@@ -104,9 +115,11 @@ $=PY pairs $R person.json                 # face features, see below
 | `body.ridge.soft` | `true` for a cloth sleeve sewn on at the shoulder, or its paint changes at the crease along a ragged line. With `arms` |
 | `body.drape`, `body.lid` | How a mantle goes with the arms, and what covers its top |
 | `body.lid.tall`, `body.lid.in`, `body.lid.arms` | For a mantle of fur. How many rows of the back picture it is taken from, folded back and forth. How much narrower it is taken. Between which two distances from the middle, in mm, it starts to come down over the shoulders |
+| `body.lid.wide`, `.band`, `.rest`, `.up` | How far across the back picture is folded for the lid, a band beside a hood to take it from in place of the middle, whether it also covers what no picture shows beside the neck, and how flat a place must lie to be under it |
+| `body.belt` | How many rows under the waist leather may be, if a belt's colour is found lower down where there is none |
 | `head.half`, `body.half` | How wide the jaw, neck and shoulders are where loose hair hides them from ahead |
 | `head.top`, `head.square` | The row the skull starts at under a bun, and how square the head is at each row. 2 is round |
-| `head.give`, `head.under` | How far `head.both` may push the skin in, in mm, and the rows over which the neck goes in under a collar |
+| `head.give` | How far `head.both` may push the skin in, in mm |
 | `head.front`, `head.sides` | Where the face picture gives way to the side ones, by how far the skin turns, and down to where the side close-ups are used |
 | `head.short` | Short hair all round: how wide a pale lock may be and still be hair, in mm. It then stands out behind the ears and is painted down to the nape |
 | `head.long` | Loose hair to the shoulders. `pale` is how wide a pale lock may be and still be hair, in mm. Past `from`, a turn from straight ahead in radians, there is nothing but hair. `over` moves the seam behind the ear back by this many mm |
@@ -116,8 +129,20 @@ $=PY pairs $R person.json                 # face features, see below
 | `head.hide` | Areas of a close-up not to be used, such as the ears seen from behind |
 | `head.light` | How far the light painted on the skin is evened, 0 to 1 |
 | `head.mirror` | `true` takes both the shape and the paint of the right side for both. `"shape"` leaves the paint, for a scar on one side |
+| `head.tuck`, `head.under` | For an open collar, how far the neck goes in, in mm, and over which rows. 8, from 8 to 32 rows under `head.neck`. `body.ahead` must meet the painted neck over the same rows, or a ring shows where one ends |
+| `head.cover` | A hat, a kerchief or a cap: all above this line is not skin. `[row in front, row behind]`, or `[[degrees from straight ahead, row], ...]` for a cap with an edge. Also for hair whose pale shine is taken for skin and leaves a dent |
+| `head.dome` | `true` for a shaved head: the skin itself is drawn up to its very top |
+| `head.most` | How far hair or a hat may stand out from the head, in mm. 60 unless told. More for a brim |
+| `head.ears` | Pointed or large ears: where the tip goes, `[out, up, ahead]` in mm |
+| `head.press` | Ears under a cap, pressed to this many mm off the skull |
+| `head.high` | `true` for a collar that stands higher behind than the chin does ahead |
+| `head.grey` | `true` for grey hair or a grey hood, which looks like the ground in a close-up |
+| `head.even` | `true` gives each close-up one tone, where two pictures draw the hairline in different places |
+| `head.hood` | A hood round a real head, see [Hoods](#hoods) |
 | `heads.right` | A close-up of the right side of its own, if the two sides of the face differ |
 | `gear` | Hard things worn, each from its own painting and fixed to one bone: a sheathed sword, a mace, an earring. The fields are in `gear.py` |
+| `hangs` | Cloth that hangs free, such as a cape, a coat's tails or an apron, each from one painting of it laid flat. The fields are in `cloth.py`. Give a cape `drape` 1, `folds` about `[7, 44, 0.3]` and `wall` `[7, 16, 26]`, or it reads as a board |
+| `pose` | Hands that hold something, where the arms rest, and a seat. The fields are in `pose.ts` |
 | `clips` | Moves beyond the six everyone has, such as Swing and Block, written as the paid figures' briefs write them |
 | `about.motion` | Which of those the game plays for a blow or a dodge |
 | `lumpReach` | How far out a lump goes, if more than 90 mm |
@@ -126,6 +151,29 @@ $=PY pairs $R person.json                 # face features, see below
 | `about` | Name, role, date and walking speed for the shelf |
 
 Without `head.real`, `head.seen` matters most. Mark eight or nine features that show in both close-ups: eye corner, brow end, nose wing, mouth corner, hairline, sideburn. Without them the face looks right from the front and wrong from the side. That was the Townswoman's fault. Do not mark the jaw's outline: it is a different place on the face in each picture.
+
+### Hoods
+
+The hood is one shell with the real head inside it. Paint `head-left` and `head-back` close-ups with it up. In `head.hood`:
+
+| Field | What it is |
+|---|---|
+| `rim` | The edge of the opening in the side picture, from the brow down to the throat: `[[row, column], ...]` |
+| `half` | How far that edge is from the middle in the front picture, beside the face: `[[row, columns], ...]` |
+| `foot` | Where a cap ends above the neck, from the rim's last place back to the nape |
+| `wall`, `deep` | How thick the cloth is, and how far back the hollow goes, in mm |
+| `open` | The opening as the front picture shows it: `[[row, half width], ...]`, or `[[row, first column, last column], ...]`. It cuts the edge over the brow and under the chin, and says what the hood covers |
+| `seen` | The rim as the side picture paints it, if that is not the edge the shape should have |
+| `soft` | How many columns inside the edge the paint is taken from, or `[[row, columns], ...]`. Few by the brows |
+| `clear` | How far behind the rim a picture must see to be trusted, in mm |
+
+Streaky hood cloth, a flat brow edge and a dark gap at the collar are what judges mark down first.
+
+### Someone who sits
+
+1. Give `pose.seat`, and `pose.arms.Seated` with `"on": "seat"` for a hand on a thigh. The build prints `sits X m tall`.
+2. In each staging set `"seated": true`, `height` to that number and the clip `Seated`. The set needs a stool or a chair under them.
+3. Look from the side: the hips on the seat, the soles on the floor, the tunic over the thighs and not through them.
 
 ## 4. Build
 
@@ -206,6 +254,11 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | The colour of a waistcoat on top of a shirt sleeve | The sleeve took its paint from the picture's edge, where the waistcoat is | `arm.fold` with `from` past the waistcoat, and `body.shoulder` |
 | Ground on top of a shoulder or a collar | The shape is a little taller there than the painting | More `body.ridge.under`, and `from` clear of the collar |
 | Pale spots on an earring | Its rim is seen edge on | A smaller second `turn`, and less `deep` |
+| A ring round an open neck | The neck and the body end in the air beside each other | `head.tuck` with `head.under`, and `body.ahead` along the painted neck |
+| A dent or a swirl in smooth hair behind | Its shine was taken for skin | `head.cover` |
+| A cape like a board | Its folds are an even wave | `drape` in its `hangs` |
+| Shoes painted on the front of a long hem | `views.*.sag` was measured on a coat's edge and used on the gown under it | 0 in `sag` for that row |
+| One shoulder or one leg is blurred | Pieces of the texture lie over each other, or thin ones are squeezed | Already mended in `lighten.py`, which lays them out again. It prints how much is thin |
 
 ## 6. Check
 
@@ -231,7 +284,8 @@ Then have judges who have not seen the build score it beside a figure already in
 - The skirt is closed underneath and has no cloth of its own. It swings with the legs and stands up like a bell in a fall.
 - The face does not move.
 - Every extra has the same hands, at their own size and skin tone.
-- Trousers, thigh boots, bare arms, a mantle, a fur mantle, loose long hair, a tunic, a gown, a sheathed sword, an axe, a long beard, a mace and plate armour have been tried. A hood, wings and a tail have not.
+- Trousers, thigh boots, bare arms, a mantle, a fur mantle, loose long hair, a tunic, a gown, a sheathed sword, an axe, a long beard, a mace, plate armour, a hood, a hat, a cape, a coat with tails, an apron, a lute, a mask, a skeleton and people of three and four feet have been tried. Wings and a tail have not.
+- See-through cloth cannot be made. A veil is left off or made solid.
 
 ## If you change a script
 
@@ -244,4 +298,4 @@ zsh asset-library/pipeline/extras/same.sh larya-halloway
 zsh asset-library/pipeline/extras/same.sh barok-redbeard
 ```
 
-In `shape.py`, anything that would change the Townswoman goes behind `NEW`, anything that would change the Oak-Warden goes behind `EVEN`, and anything that would change Larya or Barok goes behind `FOUR`.
+In `shape.py`, anything that would change the Townswoman goes behind `NEW`, anything that would change the Oak-Warden goes behind `EVEN`, and anything that would change Larya or Barok goes behind `FOUR`. Everything since is behind a field of its own, so a person without the field is built as before.

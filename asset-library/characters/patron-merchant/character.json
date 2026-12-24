@@ -1,0 +1,15 @@
+{
+  "id": "patron-merchant",
+  "name": "Fur Merchant",
+  "role": "Patron of the Dragonbone Inn",
+  "cast": [
+    "patron-merchant"
+  ],
+  "party": false,
+  "height": 1.74,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/patron-merchant/front.webp",
+    "back": "/asset-library/characters/patron-merchant/back.webp"
+  }
+}

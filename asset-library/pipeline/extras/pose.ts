@@ -7,6 +7,7 @@
 //   seat   {"from": "ual1:Sitting_Idle_Loop", "hips": [up, ahead], "feet": [out, ahead], "toes": degrees out, "knees": out, "lean": degrees}: the clip "Seated",
 //          which the game plays for a cast member with "seated". The trunk moves as the library's does, the feet stay flat.
 //          "lap": [along the thighs, up], how far the front of a tunic slides out over them ("skirt.lap" says which part of it)
+//          "tail" is how much of a coat's skirts goes with the thighs, 0 to 1: moves.ts takes it from the "sit" of what hangs
 import type { Animation, Document, Node } from "@gltf-transform/core"
 import { type Quat, qframe, qinv, qmix, qmul, qturn } from "../quat"
 import { reader } from "../retarget"
@@ -17,7 +18,7 @@ type Arm = { wrist: V; elbow: V; fingers: V; palm: V; on?: "seat" }
 export type Pose = {
   grip?: Partial<Record<Side, { curl: V | V[]; thumb?: V[] }>>
   arms?: Record<string, Partial<Record<Side, Arm>>>
-  seat?: { from: string; hips: V; feet: V; toes?: number; knees?: number; lean?: number; still?: number; lap?: V }
+  seat?: { from: string; hips: V; feet: V; toes?: number; knees?: number; lean?: number; still?: number; lap?: V; tail?: number }
 }
 
 const add = (a: V, b: V, by = 1) => a.map((v, k) => v + b[k] * by)
@@ -95,6 +96,8 @@ export function lay(doc: Document, name: string, pose: Pose) {
         turnTo(foot, about([0, 1, 0], sx * (seat.toes ?? 0)))
         turnTo(toe, world(foot).q)
         const lap = joints.find((j) => j.getName() === `${side}Lap`)
+        const tail = joints.find((j) => j.getName() === `${side}Tail`)
+        if (tail) turnTo(tail, qmix(world(find("Hips")).q, world(thigh).q, seat.tail ?? 0.2))
         if (lap && seat.lap) slid.set(lap, [0, -seat.lap[0] / 1000, seat.lap[1] / 1000])
       }
     }

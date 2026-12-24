@@ -203,6 +203,8 @@ def turned(P, pt, what):
             e = np.array(plate["at"], float)
             lo, hi = (np.radians(np.interp(i * q.step - C["arm"]["over"], e[:, 0], e[:, n])) for n in (1, 2))
             outer = outward(P[s], q)
+            if "below" in plate:  # a cape lies over the shoulder: only the sleeve under its hem is painted so
+                outer &= i * q.step - C["arm"]["over"] > plate["below"]
             past = plate["from"] + C["arm"]["over"] - i * q.step  # and at its root it is read from beyond the rim
             i = i + np.where(outer, st(np.abs(np.abs(round_) - np.pi / 2), np.pi / 2 - hi, np.pi / 2 - hi - 0.35) * np.maximum(past, 0) / q.step, 0)
         for view, w in (("front", share), ("back", 1 - share)):
@@ -246,7 +248,13 @@ def lid(P, what):
     out = P[:, 0]
     if q.get("arms"):  # and over the shoulders it is laid along the slope, not stretched down it
         out = np.sign(out) * (np.abs(out) + np.maximum(Yr(C["body"]["top"]) - P[:, 1], 0))
-    val = pixels(getattr(c, what), c.cx - out / MM * q.get("in", 1), q["row"] + down, what)
+    out = out / MM * q.get("in", 1)
+    if "wide" in q:  # and it is folded across as well, where the picture has no more of it to either side
+        out = q["wide"] - np.abs((out - q["wide"]) % (4 * q["wide"]) - 2 * q["wide"])
+    if "band" in q:  # or it is taken from beside the hood that hangs down the middle, between these two distances from the middle line
+        lo, wide = q["band"][0], q["band"][1] - q["band"][0]
+        out = np.sign(out) * (lo + wide - np.abs(np.abs(out) % (2 * wide) - wide))
+    val = pixels(getattr(c, what), c.cx - out, q["row"] + down, what)
     return val if what == "img" else np.stack([val[:, 0], -val[:, 2], -val[:, 1]], 1)
 
 
@@ -359,6 +367,33 @@ def look(P, N, pt, what):
         qb = (P - bc) / br
         inb = hd & (np.linalg.norm(qb, axis=1) < 1.09) & (P[:, 2] < bc[2] + 12)
     cl, _ = cloth(P, pt)
+    caped = np.zeros(len(P), bool)
+    if "below" in C["arm"].get("fold", {}):  # the cape over a shoulder, down to its hem on the sleeve, is painted from the side like the body
+        for k, n in ((2, "armL"), (3, "armR")):
+            s = np.flatnonzero(pt == k)
+            caped[s] = LOFTS[n].locate(P[s])[0] * LOFTS[n].step - C["arm"]["over"] < C["arm"]["fold"]["below"]
+    covered, PF, hooded_ = np.zeros(len(P), bool), PV, np.zeros(len(P), bool)
+    if REAL and "hood" in HD:  # the head beside the edge of a hood: a picture from the side would put the hood's edge on it
+        s = np.flatnonzero(hd)
+        _, out, behind_ = hooded(P[s], LOFTS["head"])
+        covered[s] = (out < -4) & (behind_ > -HD["hood"].get("clear", 10))
+        hooded_[s] = (out > -3) & (behind_ > 2)  # its own cloth is not read near its painted outline, which is dark
+        look.edge = np.ones(len(P), bool)  # what lies by the hood or under the chin
+        look.edge[s] = (behind_ > -14) | (P[s, 1] < Yr(HD["chin"]))
+        s = s[(cKDTree(CLOSE).query(P[s], distance_upper_bound=4.0, workers=4)[0] < 4) & (P[s, 2] > -40) & ~((out > -3) & (behind_ > 1))]  # cloth that lies on a temple is cloth
+        half, mid_ = np.array(HD["hood"].get("open", HD["hood"]["half"]), float), HD["brow"] + 30.0  # and from ahead, what the painted hood covers is taken from just inside its opening
+        PF, k, still = PV.copy(), np.ones(len(s)), np.ones(len(s), bool)
+        for t in np.arange(1, 0.4, -0.01):
+            row, x = mid_ + (FLOOR - P[s, 1] / MM - mid_) * t, np.abs(P[s, 0]) / MM * t
+            k[still] = t
+            edge = np.interp(row, half[:, 0], half[:, 1])
+            if half.shape[1] == 3:  # said as two columns of the front picture, for a hood that hangs to one side
+                edge = np.where(P[s, 0] < 0, CX - edge, np.interp(row, half[:, 0], half[:, 2]) - CX)
+            aside = np.array(HD["hood"].get("soft", 0), float)  # columns, or [[row, columns], ...]: few by the brows, or their ends are lost
+            still &= (row < half[0, 0] + 6) | (x > edge - np.maximum(8, aside if aside.ndim < 2 else np.interp(row, aside[:, 0], aside[:, 1])))
+        PF[s, 0], PF[s, 1] = P[s, 0] * k, Yr(mid_ + (FLOOR - P[s, 1] / MM - mid_) * k)
+        look.skin, look.pull = np.zeros(len(P), bool), np.zeros(len(P))  # which of it is skin, and how far each place was drawn in
+        look.skin[s], look.pull[s] = True, 1 - k
     for n, c in K.items():
         a_ = getattr(c, what, None)
         if a_ is None:
@@ -370,7 +405,7 @@ def look(P, N, pt, what):
         own = leg & (pt == {"left": 4, "right": 5}.get(c.view, -1))
         inner = own & (f < 0)  # the inside of a leg is taken to look like its outside
         f = np.where(inner, -f, f)
-        g = (share > 0) & (f > 0.05) & ~(side & np.isin(pt, (2, 3)))
+        g = (share > 0) & (f > 0.05) & ~(side & np.isin(pt, (2, 3)) & ~caped)
         g = np.flatnonzero(g)
         if not len(g):
             continue
@@ -378,7 +413,7 @@ def look(P, N, pt, what):
         u, v = np.array(u), np.array(v)
         if NEW:
             u0, v0 = u, v
-            u, v, _ = c.uv(PV[g])
+            u, v, _ = c.uv((PF if c.view == "front" else PV)[g])
             u, v = np.array(u), np.array(v)
         if inner.any() and "inside" in C["leg"]:  # and behind that it is what lies behind the plate on its outside
             s = np.flatnonzero(inner[g])
@@ -389,7 +424,7 @@ def look(P, N, pt, what):
             v[s] = strapped(P[g[s]], Nw[g[s]], v[s])
         mend = C["views"].get(n, {}).get("plain")
         if mend:  # the body under an arm: plain cloth from elsewhere in the same picture, folded back and forth over it
-            s = np.flatnonzero((pt[g] == 0) & (pick(c.hid, u0, v0) > 0.5))
+            s = np.flatnonzero(((pt[g] == 0) | caped[g]) & (pick(c.hid, u0, v0) > 0.5))
             fold = lambda a, lo, hi: lo + np.abs((a - lo) % (2 * (hi - lo)) - (hi - lo))
             u[s], v[s] = fold(u0[s], mend[0], mend[2]), fold(v0[s], mend[1], mend[3])
             shade = np.ones(len(g), np.float32)
@@ -401,15 +436,25 @@ def look(P, N, pt, what):
             u[s], v[s] = e[0] - qb[g][s, 0] * e[2] * 0.82, e[1] - qb[g][s, 1] * e[3] * 0.82  # the knot as the back view draws it
         elif not NEW:
             u0, v0 = u, v
-        vis = pick(c.depth, u0 * c.ds, v0 * c.ds) - h < (5 if big else C["views"].get(n, {}).get("near", 9))
+        vis = pick(c.depth, u0 * c.ds, v0 * c.ds) - h < (5 + 8 * hooded_[g] if big else C["views"].get(n, {}).get("near", 9))
         vis |= inner[g] | (behind[g] & (c.view == "front"))
         if FOUR and mend:  # the plain cloth is for the body: a braid in front of a hidden place is left to the other pictures
             vis &= ~((pt[g] == 1) & (pick(c.hid, u0, v0) > 0.5))
         if C["leg"].get("clear") and side and hasattr(c, "hid"):  # nor is what hangs beside a leg painted on it
             vis &= ~(np.isin(pt[g], (4, 5)) & (pick(c.hid, u0, v0) > 0.5))
+        if side:
+            vis &= ~covered[g]
+            if REAL and "hood" in HD:  # and the hood it shows is not the face's, though the face turns under it
+                if not hasattr(c, "cowl"):
+                    q = np.array(HD["hood"].get("seen", HD["hood"]["rim"]), float)
+                    m = np.ones((K["left"].h, K["left"].w), np.uint8)
+                    cv2.fillPoly(m, [np.round(np.r_[[[-9, q[0, 0]]], q[:, ::-1], [[-9, q[-1, 0]]]]).astype(np.int32)], 0)
+                    m = cv2.dilate(m, np.ones((13, 13), np.uint8))
+                    c.cowl = (m if c.A is None else cv2.warpAffine(m, c.A, (c.w, c.h), flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)).astype(np.float32)
+                vis &= ~((pt[g] == 1) & ~hooded_[g] & (pick(c.cowl, u, v) > 0.5))
         inn = pick(c.inn, u, v)
         best[g] = np.maximum(best[g], f[g] * vis * (inn > 3))
-        w = (np.clip(f[g] - 0.05, 0, 1) ** (3.5 if side else 3)) * (0.8 if side else 1.0) * st(inn, 1.6 if not big else 2.5, 6.0) * vis * share[g] * (
+        w = (np.clip(f[g] - 0.05, 0, 1) ** (3.5 if side else 3)) * (0.8 if side else 1.0) * (st(inn, 1.6 if not big else 2.5, 6.0) if not (big and hooded_.any()) else np.where(hooded_[g], st(inn, 5, 20), st(inn, 2.5, 6.0))) * vis * share[g] * (
             ahead[g] if side else 1.0
         ) + 1e-6 * vis * (inn > 1.5)
         if inner.any() and "inside" in C["leg"]:  # the inside of a leg is painted by the front as far round as it sees it
@@ -441,6 +486,8 @@ def look(P, N, pt, what):
             for k, n in ((2, "armL"), (3, "armR")):
                 s = np.flatnonzero(pt == k)
                 s = s[outward(P[s], LOFTS[n])]
+                if "below" in C["arm"]["fold"]:
+                    s = s[LOFTS[n].locate(P[s])[0] * LOFTS[n].step - C["arm"]["over"] > C["arm"]["fold"]["below"]]
                 s0[s], s1[s] = C["arm"]["fold"]["seen"]
         s = np.flatnonzero(np.isin(pt, (0, 2, 3)) & (best < s1) & ~behind)
         k = (1 - st(best[s], s0[s], s1[s]))[:, None].astype(np.float32)
@@ -474,7 +521,7 @@ def look(P, N, pt, what):
         q = C["body"].get("lid")
         if q:
             x, z = q["open"]
-            up = st(N[:, 1], 0.55, 0.85)
+            up = st(N[:, 1], *q.get("up", (0.55, 0.85)))
             if "arms" in q:  # past these millimetres from the middle it comes down over the shoulder too
                 k = st(np.abs(P[:, 0]), *q["arms"])
                 up = up * (1 - k) + st(N[:, 1], 0.15, 0.5) * k
@@ -484,6 +531,8 @@ def look(P, N, pt, what):
                 * (np.isin(pt, (0, 2, 3)) if q.get("arms") else pt == 0)
                 * np.maximum(st(np.abs(P[:, 0]), x, x + 12), 1 - st(P[:, 2], z - 12, z))
             )
+            if q.get("rest"):  # and whatever no picture shows between the mantle and the neck
+                k = np.maximum(k, (wt < 0.02) * (P[:, 1] > Yr(q["down"])) * ((pt == 0) | (pt == 1) & (P[:, 1] < Yr(C["body"]["top"] + 12))) * (np.abs(P[:, 0]) > x * 0.75) * 0.01)
             s = np.flatnonzero(k > 0)
             own = np.where(FOUR & (wt[s] < 0.02), 1, k[s])[:, None]  # where no picture has it there is nothing to blend with
             acc[s] = acc[s] * (1 - own).astype(np.float32) + lid(P[s], what) * own.astype(np.float32)
@@ -564,6 +613,7 @@ if REAL:
     q = np.load(W + "head.npz")
     FLESH = q["v"][np.unique(np.r_[q["f"].ravel(), q["eyes"].ravel()])]
     FLESH = FLESH[FLESH[:, 1] > Yr(HD["neck"])]
+    CLOSE = np.concatenate([q["v"], *(q["v"][q["f"]][:, k].mean(1) for k in ([0, 1], [1, 2], [2, 0], [0, 1, 2]))])  # the same skin with no gaps between its points
 if os.environ.get("WHO"):
 
     def paint(P, N, pt, tinted):
@@ -603,6 +653,25 @@ for lod, T in enumerate(SIZE):
         k = st(w[bad], 0, 2e-3)[:, None]
         low = np.clip(-N[bad, 1] - 0.5, 0, 0.5)[:, None]
         c[bad] = (c[bad] * k + fill * (1 - k)) * (1 - low * (0.5 if EVEN else 0.9))
+    if REAL and "hood" in HD:  # what a hood hides has one soft tone from the skin or the cloth round it, with no edge or outline drawn along
+        head_, value = fp[t] == 1, c.mean(1)
+        for kind in [look.skin] * ("soft" in HD["hood"]) + [head_ & ~look.skin & (hooded(P, LOFTS["head"])[1] > -2.5)]:
+            here = np.flatnonzero(kind & head_)
+            lost = here[(~ok[here] & look.edge[here]) | (look.pull[here] > 0)]
+            if not len(lost):
+                continue
+            far_ = cKDTree(P[lost[:: max(1, len(lost) // 40000)]]).query(P[here], distance_upper_bound=30.0, workers=4)[0]  # the shade painted beside an edge goes with it
+            good = here[(w[here] > 0.05) & (far_ > (10 if kind is look.skin else 4))]
+            if len(good) < 500:
+                continue
+            good = good[value[good] > 0.62 * np.median(value[good])]
+            good = np.random.default_rng(1).choice(good, min(len(good), 30000), replace=False)
+            k = 1 - st(far_, *((2, 18) if kind is look.skin else (0.5, 5)))
+            need, k = here[k > 0], k[k > 0, None]
+            dd, i = cKDTree(P[good]).query(P[need], k=80, workers=4)
+            q = 1 / (dd + 6) ** 2
+            soft = (c[good[i]] * q[..., None]).sum(1) / q.sum(1)[:, None]
+            c[need] = (c[need] * (1 - k) + soft * k).astype(np.float32)
     # the light painted into each picture taken off the cloth: every direction round her has the same middle tone
     th = np.arctan2(N[:, 0], N[:, 2])
     lab = cv2.cvtColor((c[None] / 255).clip(0, 1).astype(np.float32), cv2.COLOR_BGR2LAB)[0]
@@ -623,12 +692,18 @@ for lod, T in enumerate(SIZE):
     if REAL and "hood" in HD:  # inside a hood it is dark, and darker further in
         s = np.flatnonzero(fp[t] == 1)
         _, out, behind = hooded(P[s], LOFTS["head"])
-        skin_ = cKDTree(FLESH).query(P[s], distance_upper_bound=3.0, workers=4)[0] < 3
+        skin_ = cKDTree(CLOSE).query(P[s], distance_upper_bound=4.0, workers=4)[0] < 4
+        skin_ |= (out < -HD["hood"].get("wall", 7) - 6) & (P[s, 1] < Yr(HD["chin"] - 8))  # and the neck, which narrows into the collar
         cloth_ = out > -2.5
         tone_ = np.median(c[s[cloth_ & ok[s]]], 0) if (cloth_ & ok[s]).any() else np.array([40.0, 40, 40])
-        k = (st(-out, 2.5, 5) * ~skin_)[:, None]
+        top_ = Yr(float(np.interp(HD["hood"]["rim"][0][0], C["views"]["left"]["rows"], F))) if "rows" in C["views"]["left"] else Yr(HD["hood"]["rim"][0][0])
+        k = (st(-out, 2.5, 5) * ~skin_ * (1 - st(P[s, 1], top_ + 8, top_ + 22)))  # the crown was pressed in a little, and is no lining
+        by = P[(fp[t] != 1) & (P[:, 1] > Yr(HD["bottom"] + 40))][::20]  # nor is the strip along the collar, which is lit as the collar is
+        if len(by):
+            k = k * st(cKDTree(by).query(P[s], distance_upper_bound=16.0, workers=4)[0].clip(0, 16), 4, 15)
+        k = k[:, None]
         c[s] = (c[s] * (1 - k) + tone_ * (0.16 + 0.44 * np.exp(-np.maximum(behind, 0) / 11))[:, None] * k).astype(np.float32)
-        c[s] *= (1 - 0.72 * st(behind, -4, 24) * skin_ * st(-out, 2, 6))[:, None].astype(np.float32)
+        c[s] *= (1 - 0.78 * st(behind, -20, 14) * skin_ * st(-out, 2, 6))[:, None].astype(np.float32)
     if NEW and "melt" not in C["leg"]:  # under the skirt it is dark, and no picture says what is there. leg.melt is for trousers, which have no underside
         k = st(-N[:, 1], 0.55, 0.8) * (fp[t] == 0) * st(P[:, 1], Yr(C["body"]["hem"] - 60), Yr(C["body"]["hem"] - 30))
         k = k[:, None].astype(np.float32)
@@ -640,7 +715,7 @@ for lod, T in enumerate(SIZE):
     rows = FLOOR - y / MM
     skin = (rows < HD["bottom"] + 20) & (lab[:, 0] > 38) & (lab[:, 1] > 7) & (lab[:, 2] > 8) & (lab[:, 1] < 30) & ((lab[:, 0] > 52) | (rows > 150))
     hair = (rows < 236) & ~skin
-    leather = ((rows > C["body"]["waist"] - 22) & (rows < C["body"]["waist"] + 200) & (lab[:, 1] < 17) & (lab[:, 1] > 4) & (lab[:, 0] < 48)) | (
+    leather = ((rows > C["body"]["waist"] - 22) & (rows < C["body"]["waist"] + C["body"].get("belt", 200)) & (lab[:, 1] < 17) & (lab[:, 1] > 4) & (lab[:, 0] < 48)) | (
         rows > C["leg"]["shaft"] - 34
     )
     r = np.select([skin, hair, leather], [0.56, 0.84, 0.62], 0.90)
@@ -673,6 +748,8 @@ for lod, T in enumerate(SIZE):
     dn *= st(w, 0, 0.02)[:, None]
     if REAL:  # the lids, the lips and the nose are there already
         dn *= 1 - 0.5 * (cKDTree(FLESH).query(P, distance_upper_bound=3.0, workers=4)[0] < 3)[:, None]
+        if "soft" in HD.get("hood", {}):
+            dn *= 1 - st(look.pull, 0, 0.08)[:, None]
     dd, i = tree.query(P, k=3, workers=4)
     q = 1 / (dd + 0.3)
     hi = unit((SN[i] * q[..., None]).sum(1))

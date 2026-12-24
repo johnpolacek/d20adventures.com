@@ -51,7 +51,8 @@ async function main() {
   const [prefix, folder] = process.argv.slice(2)
   const io = await gltfIO()
   await MeshoptSimplifier.ready
-  const { clips = {}, pose } = (process.env.PERSON ? JSON.parse(await readFile(process.env.PERSON, "utf8")) : {}) as { clips?: Record<string, string>; pose?: Pose }
+  const { clips = {}, pose, hangs = [] } = (process.env.PERSON ? JSON.parse(await readFile(process.env.PERSON, "utf8")) : {}) as { clips?: Record<string, string>; pose?: Pose; hangs?: { sit?: number }[] }
+  if (pose?.seat) pose.seat.tail = hangs.find((h) => h.sit !== undefined)?.sit
   const own = pose?.seat ? { ...clips, Seated: pose.seat.from } : clips
   const libraries = new Map<string, Awaited<ReturnType<typeof io.read>>>()
   for (const [level, most] of HANDS.entries()) {
@@ -77,7 +78,8 @@ async function main() {
     const size = (p: (typeof prims)[number]) => (p.getIndices()?.getCount() ?? 0) / 3
     for (const p of prims) if (p.getMaterial()?.getName().startsWith("gear-") && size(p) > GEAR[level]) simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: GEAR[level] / size(p), error: [0.004, 0.01, 0.05][level], lockBorder: false })
     for (const p of prims) if (p.getMaterial()?.getName().startsWith("cloth-") && size(p) > CLOTH[level]) simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: CLOTH[level] / size(p), error: [0.004, 0.01, 0.05][level], lockBorder: false })
-    for (const p of prims) if (p.getMaterial()?.getName() === "hand-card") simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: most / size(p), error: level === 2 ? 0.05 : 0.01, lockBorder: false })
+    const hands = prims.filter((p) => p.getMaterial()?.getName().startsWith("hand-card")), both = hands.reduce((n, p) => n + size(p), 0)
+    for (const p of hands) simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: most / both, error: level === 2 ? 0.05 : 0.01, lockBorder: false })
     await doc.transform(dedup(), prune({ keepLeaves: true, keepSolidTextures: true }))
     await doc.transform(meshopt({ encoder: MeshoptEncoder, level: "medium", quantizePosition: 14, quantizeTexcoord: 12 }))
     const file = `${folder}/lod${level}.glb`

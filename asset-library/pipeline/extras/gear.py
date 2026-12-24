@@ -7,7 +7,8 @@ Each entry of "gear" in person.json is one thing, fixed to one bone, so it never
   across    a blade that thins toward its edge: [[share of the width from the left, share of "deep"], ...]
   hold      the share of the length that sits at "at", its middle line
   at        where that is on the person, in millimetres: her left, up, ahead
-  turn      degrees: tipped in its own flat, its top toward her right as she wears it ahead; then turned to face her left; then leant, its foot out
+  turn      degrees: tipped in its own flat, its top toward her right as she wears it ahead; then turned to face her left; then leant, its foot out;
+            and a fourth, if said, tips its top ahead and its foot behind
   hand      "Left" or "Right" for a thing held. "at" is then measured from the wrist, [toward the thumb, along the fingers, out of the palm], and in place
             of "turn" there are "up", which way its top points, and "face", which way the side in the picture looks, both in those same three
   bone      what it is fixed to, or {"LeftArm": 0.6, "LeftShoulder": 0.4} for a thing on a joint
@@ -15,6 +16,8 @@ Each entry of "gear" in person.json is one thing, fixed to one bone, so it never
   wide      how much narrower or wider than painted it is, 1 if not said
   round     true for a thing turned on a lathe, such as a shaft, in place of "deep". {"fins": 12, "from": 0.06, "to": 0.28, "cut": 0.3} for a mace: how many
             flanges stand round it, over what share of its length, and how far in it is cut between them
+  edge      how round its edges are, in millimetres, for a flat board or a block. Without it the thing is round all the way across
+  half      true for a thing flat behind, such as the round back of a lute laid on its board. "deep" is then twice how far it stands out
   fine      how fine its outline is cut, 3 millimetres if not said
   mirror    true for a second one on the other side of the body
 """
@@ -29,10 +32,11 @@ from raster import pad
 
 
 def turned(deg):
-    tip, face, lean = np.radians(np.array(deg, float))
+    tip, face, lean, nod = np.radians(np.array([*deg, 0.0][:4], float))
     about = lambda a: np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
     side = np.array([[np.cos(face), 0, np.sin(face)], [0, 1, 0], [-np.sin(face), 0, np.cos(face)]])
-    return about(lean) @ side @ about(tip)
+    ahead = np.array([[1, 0, 0], [0, np.cos(nod), -np.sin(nod)], [0, np.sin(nod), np.cos(nod)]])
+    return ahead @ about(lean) @ side @ about(tip)
 
 
 def cut_out(g, m, mm, top, long, middle):
@@ -52,6 +56,9 @@ def cut_out(g, m, mm, top, long, middle):
         q = np.flatnonzero(s.any(0))
         half = half * np.interp((np.arange(W + 6) - q[0]) / (q[-1] - q[0]), *np.array(g["across"], float).T)[None]
     rise = half * np.sqrt(np.clip(1 - (1 - np.minimum(d / half, 1)) ** 2, 0, 1))
+    if "edge" in g:
+        r = g["edge"]
+        rise = half - r + r * np.sqrt(np.clip(1 - (1 - np.minimum(d / r, 1)) ** 2, 0, 1))
     rise = cv2.GaussianBlur(rise.astype(np.float32), (0, 0), 0.7)
     most = float(deep[:, 1].max() / 2)
     zs = np.arange(-most - 3, most + 3.01, min(1.5, most / 4))
@@ -60,6 +67,8 @@ def cut_out(g, m, mm, top, long, middle):
     row, col = (v[:, 0] - 3 + 0.5) * cell, (v[:, 1] - 3 + 0.5) * cell
     z = np.interp(v[:, 2], np.arange(len(zs)), zs)
     P = np.stack([(col - middle) * mm * g.get("wide", 1), (top + g.get("hold", 0) * long - row) * mm, z], 1)
+    if g.get("half"):
+        P[:, 2] = np.maximum(P[:, 2], 0)
     return P, f, row, col
 
 

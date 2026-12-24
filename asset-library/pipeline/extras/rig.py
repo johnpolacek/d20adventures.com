@@ -46,6 +46,9 @@ for s, sx in (("Left", 1), ("Right", -1)):
 if "lap" in C["skirt"]:  # the front of a tunic, which slides out over the thighs when its wearer sits: pose.ts moves these two, and no other clip does
     for s in ("Left", "Right"):
         J[s + "Lap"] = (J[s + "UpLeg"][0], s + "UpLeg")
+if any("sit" in q for q in C.get("hangs", [])):  # the skirts of a coat, which go with the thighs standing and hang down when its wearer sits
+    for s in ("Left", "Right"):
+        J[s + "Tail"] = (J[s + "UpLeg"][0], s + "UpLeg")
 names = list(J)
 ix = {n: i for i, n in enumerate(names)}
 pos = np.array([J[n][0] for n in names], float)
@@ -149,8 +152,44 @@ tree = cKDTree(V0)
 print(len(names), "bones; shares evened over", len(V0), "points", flush=True)
 
 
+def bones():
+    """The shared hand with the flesh gone: every finger drawn in round its bones and left thick at the knuckles, the palm sunk between the five bones of it. Its points, and how much of each is bone, 0 to 1."""
+    v, at = HAND["v"].astype(float), HAND["pos"].astype(float)
+    whose = HAND["j"][np.arange(len(v)), HAND["w"].argmax(1)]
+    out, bone = v.copy(), np.ones(len(v))
+    for k in range(1, 16):
+        s = whose == k
+        a = at[k]
+        far = at[k + 1] if k % 3 else v[s][np.argsort(-((v[s] - a) @ unit(v[s].mean(0) - a)))[:12]].mean(0)
+        along = far - a
+        t = ((v[s] - a) @ along / (along @ along)).clip(-0.15, 1.15)
+        mid = a + t[:, None] * along
+        end = np.minimum(np.abs(t), np.abs(1 - t)) * np.linalg.norm(along)
+        bone[s] = np.exp(-((end / 7.0) ** 2)) if k % 3 else np.maximum(np.exp(-((np.abs(t) * np.linalg.norm(along) / 7.0) ** 2)), 0.45)
+        out[s] = mid + (v[s] - mid) * (0.56 + 0.34 * bone[s])[:, None]
+    s = np.isin(whose, (0, 16))
+    root = at[0] + np.array([[16, 8, -4], [12, 14, 0], [4, 14, 0], [-6, 14, 0], [-16, 12, 0]], float)
+    tip = at[[1, 4, 7, 10, 13]]
+    q = (tip - root)[None]
+    t = (((v[s][:, None] - root) * q).sum(-1) / (q**2).sum(-1)).clip(0, 1)
+    near = root + t[..., None] * q
+    gap = np.hypot(*np.moveaxis((v[s][:, None] - near)[..., :2], -1, 0)).min(1)
+    k = np.exp(-((gap / 4.2) ** 2)) * st(v[s][:, 1], 8, 26) + 1 - st(v[s][:, 1], 8, 26)
+    bone[s] = k
+    out[s, 2] = v[s][:, 2] * (0.34 + 0.4 * k)
+    out[s, 0] = v[s][:, 0] * 0.9
+    wrist = 1 - st(v[:, 1], -30, 4)
+    out = out * (1 - wrist[:, None]) + v * [0.72, 1, 0.8] * wrist[:, None]
+    return out, bone
+
+
 def hands():
     v, n, uv, f, j, w = (HAND[q] for q in ("v", "n", "uv", "f", "j", "w"))
+    if A.get("bony"):
+        import trimesh
+
+        v = bones()[0]
+        n = trimesh.Trimesh(v, f, process=False).vertex_normals * 0.7 + n * 0.3
     if "sink" in A:  # bare forearms: the stub behind the shared hand's wrist is drawn in, from and to how many mm behind it and by how much, so its rim is not seen on the arm
         a, b, k = A["sink"]
         c = v[v[:, 1] < -40].mean(0) * [1, 0, 1]
@@ -173,7 +212,7 @@ def hands():
     )
 
 
-def tone(img):
+def tone(img, A=A):
     """The shared hand in this person's own colour, read off the front picture."""
     f = cv2.imread(R + "front.png")
     m = outline(f)
@@ -184,6 +223,8 @@ def tone(img):
     a = np.median(lab(q), 0)
     lit = h[..., 0] > 30
     h = h + (a - np.median(h[lit], 0)) * [1, 0.9, 0.9]
+    if A.get("glove"):  # leather is of one hue, where skin is not
+        h[..., 1:] = a[1:] + (h[..., 1:] - a[1:]) * 0.2
     print("hand colour moved to", a.round(1))
     return (cv2.cvtColor(h.clip([0, -127, -127], [100, 127, 127]).astype(np.float32), cv2.COLOR_LAB2BGR) * 255).clip(0, 255).astype(np.uint8)
 
@@ -228,6 +269,26 @@ if "young" in A:  # the shared hand is a working man's: its veins and creases so
 
 
 HC = marked(HC, HAND["uv"], HAND["f"].astype(int), HAND["v"], HAND["n"])
+if A.get("bony"):  # dark between the bones
+    from raster import raster
+
+    fid, ba = raster(np.stack([HAND["uv"][HAND["f"]][..., 0], HAND["uv"][HAND["f"]][..., 1]], -1).astype(np.float64), HC.shape[0])
+    lies = fid >= 0
+    b_ = ba[lies]
+    k = (bones()[1][HAND["f"][fid[lies]].astype(int)] * np.c_[1 - b_.sum(1), b_]).sum(1)
+    HC = HC.astype(np.float32)
+    HC[lies] *= (0.24 + 0.76 * k)[:, None]
+    HC = HC.clip(0, 255).astype(np.uint8)
+OTHER = A.get("other")  # one hand unlike the other, in a glove or a gauntlet of its own: {"hand": "Left", "skin": [column, row], "glove": true, "steel": true}
+
+
+def lone(side):
+    """One of the two hands by itself: the left is the first half of what hands() gives."""
+    q, k = len(HM["v"]) // 2, len(HM["f"]) // 2
+    a, b, o = (slice(0, q), slice(0, k), 0) if side == "Left" else (slice(q, None), slice(k, None), q)
+    return {**{c: HM[c][a] for c in ("v", "n", "uv", "j", "w")}, "f": HM["f"][b] - o}
+
+
 
 
 def held(q):
@@ -312,13 +373,20 @@ def write(lod, out):
     g = 1 / (dd + 0.5) ** 2
     w = (S0[q] * g[..., None]).sum(1) / g.sum(1)[:, None]
     j, w = four(w)
+    for q, _ in HANGS:
+        v = cloth.tuck(v, q)
     rd = lambda a: cv2.imread(W + f"{a}{lod}.png")
     QC, QN = [(86, 84), (80, 76), (78, 72)][lod]
     body = prim(v[c], n[c], uv[i], inv.reshape(-1, 3), j[c], w[c], mat("person", tex(rd("col"), QC), tex(rd("nrm"), QN), tex(rd("rm"), 80)))
-    hand = prim(
-        *[HM[a] for a in ("v", "n", "uv", "f", "j", "w")],
-        mat("hand-card", tex(HC, QC, [1024, 256, 128][lod]), tex(HN, QN, [512, 256, 64][lod]), tex(np.full((8, 8, 3), (0, 143, 255), np.uint8), 100)),
+    hand = lambda q, name, colour, rough: prim(
+        *[q[a] for a in ("v", "n", "uv", "f", "j", "w")],
+        mat(name, tex(colour, QC, [1024, 256, 128][lod]), tex(HN, QN, [512, 256, 64][lod]), tex(np.full((8, 8, 3), rough, np.uint8), 100)),
     )  # one roughness all over, as the map the library asks of hands
+    if OTHER:
+        pair = {"Left": "Right", "Right": "Left"}[OTHER["hand"]]
+        hand_ = [hand(lone(pair), "hand-card", HC, (0, 143, 255)), hand(lone(OTHER["hand"]), "hand-card-other", tone(cv2.imread(HERE + "hand-colour.webp"), OTHER), (190, 105, 255) if OTHER.get("steel") else (0, 143, 255))]
+    else:
+        hand_ = [hand(HM, "hand-card", HC, (0, 143, 255))]
     things = []
     for q, (v, n, uv, f, (colour, slope, sheen)) in GEAR:
         t, e = [(q.get("texture", 1024), 84), (512, 78), (256, 72)][lod]
@@ -345,7 +413,7 @@ def write(lod, out):
         "scene": 0,
         "scenes": [{"nodes": [len(nodes) - 1, len(nodes) - 2]}],
         "nodes": nodes,
-        "meshes": [{"name": "person", "primitives": [body, hand, *things]}],
+        "meshes": [{"name": "person", "primitives": [body, *hand_, *things]}],
         "skins": [skin],
         "materials": mats,
         "textures": textures,

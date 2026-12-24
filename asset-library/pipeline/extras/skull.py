@@ -9,6 +9,7 @@ kept as a small slide of each picture, so that a painted eye lies on the eye and
 
 person.json: head.real, true, or {"soft": how freely the head may differ from the middle one, 1 unless said}.
              head.ears, the tip of a pointed ear in millimetres: [out from the middle, up, ahead]. Both ears are drawn out to it.
+             head.press, how far ears that a cap covers may stand off the skull, in millimetres.
 """
 
 import sys
@@ -45,8 +46,9 @@ def laid(c, p):
 
 
 def drawn_out(V, ear, tip):
-    """Ears drawn out to a point. Seen from the side an ear is a ring about its middle: the ring is pulled toward the point, most in line
-    with it and less to either side, so the rim runs to it in two nearly straight edges, and the hollow in the middle stays as it was."""
+    """Ears drawn out to a point. Seen from the side an ear is a ring about its middle: the place on the rim that lies toward the point is
+    carried to it, and the rest goes with it, less the further round and the further in it lies. The front and the back of the ear move as
+    one, so it stays as thick as it was, and the skin of the skull behind it stays where it is."""
     V = V.copy()
     for s in (1, -1):
         i = np.flatnonzero(ear & (V[:, 0] * s > 0))
@@ -55,16 +57,16 @@ def drawn_out(V, ear, tip):
         d, e = q[:, [2, 1]] - mid[[2, 1]], np.array([tip[2], tip[1]]) - mid[[2, 1]]
         r, t = np.linalg.norm(d, axis=1), np.arctan2(d[:, 1], d[:, 0]) - np.arctan2(e[1], e[0])
         t = np.abs((t + np.pi) % (2 * np.pi) - np.pi)
-        rim = np.array([r[np.abs(t - a) < 0.2].max(initial=1) for a in np.linspace(0, np.pi, 40)])
+        x = q[:, 0] * s
+        near = np.sort(x[(t < 0.6) & (r > 0.6 * r[t < 0.6].max())])
+        g = int(np.argmax(np.diff(near)))  # the widest gap from the skull out to the rim parts the one from the other
+        free = st(x, near[g], near[g + 1])
+        rim = np.array([r[(np.abs(t - a) < 0.2) & (free > 0.5)].max(initial=1) for a in np.linspace(0, np.pi, 40)])
         rim = np.interp(t, np.linspace(0, np.pi, 40), rim)
-        pull = np.clip(1 - t / 1.25, 0, 1) ** 1.4
-        k = pull * np.clip(r / rim, 0, 1) ** 1.7 * st(q[:, 0] * s, *np.percentile(q[:, 0] * s, [6, 40]))
-        far = np.linalg.norm(e)
-        size = 1 + k * (far / rim - 1)
-        q[:, [2, 1]] = mid[[2, 1]] + d * size[:, None]
-        q[:, 0] += k * (s * tip[0] - q[:, 0])
-        V[i] = q
-        print("ear", s, "middle", mid.round(0), "rim toward the point", round(float(rim[np.argmin(t)]), 1), "point at", q[np.argmax(k)].round(0))
+        top = np.argmin(np.where(free > 0.5, np.hypot(t * 40, r - rim), 1e9))  # what becomes the point
+        k = np.clip(1 - t / 1.3, 0, 1) ** 1.5 * np.clip(r / rim, 0, 1) ** 1.7 * free
+        print("ear", s, "middle", mid.round(0), "rim at", q[top].round(0), "carried to", [s * tip[0], *tip[1:]], "gap to the skull", round(float(near[g + 1] - near[g]), 1))
+        V[i] = q + k[:, None] * (np.array([s * tip[0], tip[1], tip[2]]) - q[top])
     return V
 
 
@@ -111,6 +113,13 @@ def main():
     V = put(p, T + np.tensordot(b, B, 1))
     if "ears" in C["head"]:
         V = drawn_out(V, of("ears"), C["head"]["ears"])
+    if "press" in C["head"]:  # ears under a cap, pressed to this many millimetres off the skull
+        V = V.copy()
+        for s in (1, -1):
+            i = np.flatnonzero(of("ears") & (V[:, 0] * s > 0))
+            x = V[i, 0] * s
+            low = np.percentile(x, 15)
+            V[i, 0] = s * np.where(x > low, low + (x - low) * min(C["head"]["press"] / (x.max() - low), 1), x)
     n = len(D["vertex_identity_basis"])
     q = aside(p, V[ids])
     face_ = seen & of("hockey_mask")[ids]

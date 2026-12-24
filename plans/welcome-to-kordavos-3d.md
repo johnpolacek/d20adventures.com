@@ -67,15 +67,15 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [x] Played look for `dragonbone-inn` ([Astra 6.3 with Firelight](/settings/realm-of-myr/assets?env=dragonbone-inn&view=stage&scene=welcome-to-kordavos/the-dragonbone-inn&look=astra), pending a new score). Press B for [the previous room](../asset-library/scorecards/dragonbone-inn-look.md).
 - [x] Figure: Bram `bram` ([made for nothing](../asset-library/characters/bram/build/README.md))
-- [ ] Figure: The bard `bard`
-- [ ] Figure: A laughing merchant `patron-merchant`
+- [x] Figure: The bard `bard` ([made for nothing](../asset-library/characters/bard/build/README.md))
+- [x] Figure: A laughing merchant `patron-merchant` ([made for nothing](../asset-library/characters/patron-merchant/build/README.md))
 - [x] Figure: An old farmer `patron-farmer` ([made for nothing](../asset-library/characters/patron-farmer/build/README.md))
 - [x] Figure: A river sailor `patron-sailor` ([made for nothing](../asset-library/characters/patron-sailor/build/README.md))
-- [ ] Figure: A tired traveller `patron-traveller`
+- [x] Figure: A tired traveller `patron-traveller` ([made for nothing](../asset-library/characters/patron-traveller/build/README.md))
 - [ ] Figure: A hooded stranger `patron-hooded`
 - [ ] Figure: A cloaked woman `patron-hooded-b`
 - [x] Figure: A scarred dockworker `beric` ([made for nothing](../asset-library/characters/beric/build/README.md))
-- [ ] Figure: A spectacled scholar `eamon`
+- [x] Figure: A spectacled scholar `eamon` ([made for nothing](../asset-library/characters/eamon/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-dragonbone-inn&look=play`
 
 ### 6. An Unsolicited Opportunity
@@ -95,7 +95,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [x] Played look for `old-grand-library` (three-storey hall, `codex-6.1`, 82f375e4)
 - [ ] Figure: Sister Danica `sister-danica`
-- [ ] Figure: The Archivist `eldrin-varokich`
+- [x] Figure: The Archivist `eldrin-varokich` ([made for nothing](../asset-library/characters/eldrin-varokich/build/README.md))
 - [ ] Figure: An old scholar `reader-scholar`
 - [ ] Figure: A young acolyte `reader-acolyte`
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-old-grand-library&look=play`
@@ -104,11 +104,11 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [x] Played look for `silver-serpent-tavern`
   - [Codex 6](/settings/realm-of-myr/assets?env=silver-serpent-tavern&view=iso&scene=welcome-to-kordavos/the-silver-serpent-tavern&look=codex-6). Press B for the original. The hall scored 6.3 and the bar 6.2. The floor, candlelight and contact shadows still need work. [Review](../asset-library/scorecards/kordavos-waterfront.md)
-- [ ] Figure: The bartender `harron`
+- [x] Figure: The bartender `harron` ([made for nothing](../asset-library/characters/harron/build/README.md))
 - [ ] Figure: A burly dockworker `dockworker-boss`
 - [ ] Figure: A dockworker `dockworker-a`
-- [ ] Figure: A dockworker `dockworker-b`
-- [ ] Figure: A smuggler in a tricorn `smuggler`
+- [x] Figure: A dockworker `dockworker-b` ([made for nothing](../asset-library/characters/dockworker-b/build/README.md))
+- [x] Figure: A smuggler in a tricorn `smuggler` ([made for nothing](../asset-library/characters/smuggler/build/README.md))
 - Figures from earlier: A river sailor, A hooded stranger, A cloaked woman, A laughing merchant
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-silver-serpent-tavern&look=play`
 

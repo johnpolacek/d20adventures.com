@@ -52,6 +52,10 @@ if __name__ == "__main__":
         care = np.maximum(care, 0.88 * (1 - st(far(np.r_[q["lips"], q["seam"]]), 4, 13)))
         ear = q["v"][q["lab"] == 2]
         care = np.maximum(care, 0.7 * (1 - st(far(ear), 1.5, 5)))
+        if "hood" in C["head"]:  # which sheet of it each place is: 0 the head itself, 1 the cloth outside, 2 the lining
+            _, out, behind = hooded(V, parts()["head"])
+            more["sheet"] = np.where(skin | (far(q["v"][q["f"]].mean(1)) < 2.5), 0, np.where(out > -C["head"]["hood"].get("wall", 7) * 0.6, 1, 2)).astype(np.int8)
+            more["sheet"][(out > -3) & (behind > 1)] = 1  # cloth that lies on a temple is cloth
         more["behind"] = np.array([[0, ear[:, 1].max(), ear[:, 1].max() + 30], [ear[:, 2].min() + 2] * 2 + [-300]])
     p = a.argmax(1)
     home = np.array([0, 1, 2, 3, 4, 5, 4, 5] + [int(q.get("with", "head") == "head") for q in C.get("lumps", [])])

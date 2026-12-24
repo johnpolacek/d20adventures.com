@@ -175,6 +175,8 @@ function furnishings(morning: boolean): Obj[] {
     { type: "chair", at: [5.6, -6.25], yaw: 196, materials: { seat: "oak" } },
     { type: "chair", at: [4.5, -7.75], yaw: 8, materials: { seat: "timber" } },
     { type: "stool", at: [5.7, -7.7], materials: oak },
+    // One each for the people who sit away from those.
+    ...(morning ? [[-1.65, -0.42]] : [[0.8, 2.62], [1.6, 1.42], [-2, -0.42], [-3.35, 3.05]]).map((at) => ({ type: "stool", at, materials: oak })),
     { type: "chair", at: [6.25, -7.0], yaw: -100, materials: { seat: "oakDark" } },
     { type: "crate", at: [3.3, -8.1], yaw: 10, size: 0.7 },
     { type: "crate", at: [3.35, 0.7, -8.1], yaw: -6, size: 0.5 },
@@ -459,7 +461,9 @@ const party = (spots: [string, V2][], facing: V2) => spots.map(([id, at]) => ({ 
 const bram = (at: V2, facing: string | V2) => member("bram", "Bram", "Innkeeper", 1.86, "bram", at, facing)
 const bard = member("bard", "The bard", "Minstrel", 1.8, "bard", [-5.0, 2.3], [-1.5, 1.6])
 // Patrons on their own stools, at the tables and in the dark corner.
-const seated = (id: string, name: string, at: V2, facing: V2) => member(`patron-${id}`, name, "Patron", 1.32, `patron-${id}`, at, facing)
+// How tall each figure is as it sits, as its build says.
+const SAT: Record<string, number> = { merchant: 1.386, farmer: 1.363, sailor: 1.389, traveller: 1.361, hooded: 1.32, "hooded-b": 1.32 }
+const seated = (id: string, name: string, at: V2, facing: V2) => ({ ...member(`patron-${id}`, name, "Patron", SAT[id]!, `patron-${id}`, at, facing), seated: true })
 const PATRONS = [
   seated("merchant", "A laughing merchant", [-2.0, -0.42], [-2.0, 0.4]),
   seated("farmer", "An old farmer", [0.8, 2.62], [0.8, 1.8]),

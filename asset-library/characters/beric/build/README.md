@@ -36,7 +36,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/beric/refs`
 | Weapons | Passes, Sword Idle, Swing and Block with a sword |
 | Arms | 32 over a limit, at both shoulders in most clips, as `merchant` and Barok are |
 | Legs | 2 over a limit: Run has a 27.5° kink where it repeats, and a thigh goes 15.5 cm below the ground in Fall |
-| Head against the pictures |  |
+| Head against the pictures | The face is fitted within 1.6 mm from the front and 1.9 mm from the side |
 | In play, `look=play` | Stands right in both of his encounters |
 
 Two blind judges scored him beside `townsman`, a figure from a paid model maker, with names hidden and the order swapped. Both put him first, 92% and 90% sure. The first gave 8, 7, 7, 6, 7 for face, body, clothes, hands and finish against 6, 6, 5, 5, 4. The second gave 8, 7, 6, 6, 6 against 6, 6, 5, 4, 4. John has not yet looked at it.

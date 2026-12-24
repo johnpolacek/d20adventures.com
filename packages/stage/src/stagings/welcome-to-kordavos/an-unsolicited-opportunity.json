@@ -141,7 +141,7 @@
       "id": "patron-merchant",
       "name": "A laughing merchant",
       "role": "Patron",
-      "height": 1.32,
+      "height": 1.386,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/patron-merchant-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/patron-merchant-back.webp",
@@ -154,7 +154,8 @@
       "facing": [
         -2,
         0.4
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "patron-farmer",

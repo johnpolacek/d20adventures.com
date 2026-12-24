@@ -138,6 +138,8 @@ function furnishings(): Obj[] {
       { type: "stool", at: [MID_X + 0.75, zz - 0.6], materials: oak },
       { type: "stool", at: [MID_X + 0.75, zz + 0.5], materials: oak },
     ]),
+    // One each for the people who sit along the wall.
+    ...[[-4.05, -5.6], [-4.05, -2.5]].map((at) => ({ type: "stool", at, materials: oak })),
     // A barrel for a stool in the aisle, as in the painting, and barrels for standing drinkers.
     { type: "barrel", at: [-2.55, 1.6], r: 0.26, h: 0.62 },
     ...[
@@ -410,7 +412,9 @@ const PARTY: [string, V2][] = [
   ["milos-radan", [-0.4, 3.9]],
 ]
 const party = (spots: [string, V2][], facing: V2) => spots.map(([id, at]) => ({ ...festival.cast.find((c: Obj) => c.id === id), at, facing }))
-const seated = (id: string, name: string, role: string, file: string, at: V2, facing: V2) => member(id, name, role, 1.32, file, at, facing)
+// How tall each figure is as it sits, as its build says.
+const SAT: Record<string, number> = { "dockworker-boss": 1.32, "dockworker-a": 1.32, "dockworker-b": 1.346, "patron-sailor": 1.389, "patron-hooded": 1.32, "patron-hooded-b": 1.32, "patron-merchant": 1.386 }
+const seated = (id: string, name: string, role: string, file: string, at: V2, facing: V2) => ({ ...member(id, name, role, SAT[id]!, file, at, facing), seated: true })
 const shotOn = (subject: string, distance: number, angle: number, height: number, lookHeight: number, label: string) => ({ subject, distance, angle, height, lookHeight, fov: 44, label })
 // The dockworkers' table is the west row's third, by the sea map; Harron works behind the bar.
 const DOCK: V2 = [LEFT_X, -2.2]

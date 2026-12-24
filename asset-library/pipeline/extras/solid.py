@@ -209,10 +209,14 @@ for s, n in ((1, "legL"), (-1, "legR")):
     Y = np.arange(62, Yr(G["top"]), S)
     v = FLOOR - Y / MM
     k = ~beside if G.get("clear") else True
-    x0, x1 = ends(f.mask & k & ((xx > CX) if s > 0 else (xx < CX)) & (yy > BD["hem"] + 8), v)
-    z1, z0 = ends(l.mask & (np.mgrid[0 : l.h, 0 : l.w][0] > toside(BD["hem"] + 6.0)), toside(v))
-    x0, x1, z0, z1 = ex(x0), ex(x1), zed(z0), traced(v, zed(z1), G.get("ahead"))  # a sash that hangs before the thigh is not the thigh
-    x0, x1, z0, z1 = (g1(held(v, a, BD["hem"] + 12, G["shaft"]), 2, mode="nearest") for a in (x0, x1, z0, z1))
+    if min(v.max(), G["shaft"]) < BD["hem"] + 13:  # a hem down to the shoes: no picture shows the leg, which stands straight over the ankle
+        (a_, _, b_), o_ = G["ankle"], np.ones(len(v))
+        x0, x1, z0, z1 = (s * a_ - 42) * o_, (s * a_ + 42) * o_, (b_ - 46) * o_, (b_ + 46) * o_
+    else:
+        x0, x1 = ends(f.mask & k & ((xx > CX) if s > 0 else (xx < CX)) & (yy > BD["hem"] + 8), v)
+        z1, z0 = ends(l.mask & (np.mgrid[0 : l.h, 0 : l.w][0] > toside(BD["hem"] + 6.0)), toside(v))
+        x0, x1, z0, z1 = ex(x0), ex(x1), zed(z0), traced(v, zed(z1), G.get("ahead"))  # a sash that hangs before the thigh is not the thigh
+        x0, x1, z0, z1 = (g1(held(v, a, BD["hem"] + 12, G["shaft"]), 2, mode="nearest") for a in (x0, x1, z0, z1))
     P[n] = Loft(n, [0, Y[0], 0], [0, 1, 0], [0, 0, -1], S, -(z0 + z1) / 2, -(x0 + x1) / 2, (z1 - z0) / 2, (z1 - z0) / 2, (x1 - x0) / 2, (x1 - x0) / 2, 2.1)
     q = C["foot"]
     hl, to = np.array(q["heel"], float), np.array(q["toe"], float)
@@ -401,22 +405,34 @@ if REAL:  # the loft is left to be hair: over the skull where there is hair, and
     ahead_ = np.abs((Tg - np.pi + np.pi) % (2 * np.pi) - np.pi)  # half a turn is straight ahead
     if LONG:  # and past this turn from straight ahead there is nothing else
         hair = np.maximum(hair, st(ahead_, LONG["from"], LONG["from"] + 0.25)[None])
+    if "cover" in HD:  # a hat or a kerchief no darker than the skin: all above a line that runs from this row in front to that one behind
+        cover = np.array(HD["cover"], float)  # or a cap whose edge is said as [[degrees from straight ahead, row], ...]
+        edge_ = (np.interp(ahead_, [0, np.pi], cover) if cover.ndim == 1 else np.interp(np.degrees(ahead_), *cover.T))[None]
+        capped = 1 - st(rows_[:, None], edge_ - 5, edge_ + 5)
+        hair = np.maximum(hair, capped)
     core = cKDTree(HV[lab_ == 1]).query(G.reshape(-1, 3))[0].reshape(q.r.shape) < 6
     core = cv2.erode(core.astype(np.uint8), np.ones((17, 13), np.uint8)) > 0
     ear = HV[lab_ == 2]
     lobe = FLOOR - ear[:, 1].min() / MM
     hair[core | ((rows_[:, None] > lobe) & (ahead_[None] < 1.9)) | (rows_[:, None] > HD["chin"] - 6) & (ahead_[None] < 2.2)] = 0
+    if "cover" in HD and cover.ndim > 1:  # a cap may come down in front of the ears
+        hair = np.maximum(hair, capped)
     hair = cv2.GaussianBlur(np.concatenate([hair[:, -9:], hair, hair[:, :9]], 1), (0, 0), 3.2)[:, 9:-9]
     flat = st(q.A[1] + Yg * q.step, *[ear[:, 1].max() + k for k in HD.get("flat", (34, -14))])[:, None]  # beside the ears hair lies flat
     if "short" in HD or LONG:  # but short hair stands out behind them, down to the nape
         flat = flat * (1 - st(ahead_, 1.75, 2.3))[None]
-    full = np.maximum(np.minimum(q.r, bone + 60 * (1 - flat) + 7 * flat), bone + 1.0)
+    most = HD.get("most", 60)  # how far hair or a hat may stand out from the head, in millimetres
+    full = np.maximum(np.minimum(q.r, bone + most * (1 - flat) + 7 * flat), bone + 1.0)
+    if "cover" in HD and cover.ndim > 1:
+        full = full * (1 - capped) + np.maximum(np.minimum(q.r, bone + most), bone + 3.0) * capped
     new = bone - 5.0 + hair * (full - bone + 5.0)
     ring = int(np.argmin(np.abs(rows_ - neck + 6)))
     top_ = st(q.A[1] + Yg * q.step, HV[:, 1].max() - 22, HV[:, 1].max() - 8)[:, None]
+    if "dome" in HD:  # a bald crown, or one under a cap: from this many millimetres under its top the skin itself is drawn, up to its very top
+        top_ = top_ * 0
     q.r = np.where(top_ < 1, new * (1 - top_) + np.maximum(q.r, bone * (1 - top_)) * top_, q.r)
     if HOOD:  # the loft is the hood itself, and the head stands in it
-        q.r = np.maximum(keep, bone + 6.0)
+        q.r = np.maximum(keep, (bone + 6.0) * (1 - top_))
     q.r[:ring] = q.r[ring]  # the neck goes straight down into the collar
     THROAT, RING = np.r_[q.r[ring], q.r[ring, :1]].copy(), q.A[1] + ring * q.step
     if HOOD:
@@ -438,6 +454,8 @@ if "both" in BD:
     both(P["body"], BD["both"], BD["top"] + 4, BD["top"] + 76)
 row = FLOOR - (q.A[1] + i * 1.2) / MM
 q.r = np.maximum(q.r - HD.get("tuck", 22) * st(row, *HD.get("under", [neck, neck + 16]))[:, None], 3) * tip[:, None]
+if REAL and "dome" in HD:  # over the skin's own top there is nothing
+    q.r = np.where((q.A[1] + i * q.step > HV[:, 1].max() - 2)[:, None], -5.0, q.r)
 q = P["body"]
 q.r = np.maximum(q.r - 22 * (1 - st((q.ns - 1 - np.arange(q.ns)) * S, 0, 22))[:, None], 3)
 pickle.dump(
@@ -508,7 +526,11 @@ if REAL:
     for k in range(0, len(iy), 24):
         sl = np.ix_(iy[k : k + 24], ix, iz)
         Q = np.stack(np.meshgrid(gy[sl[0].ravel()], gx[ix], gz[iz], indexing="ij"), -1)[..., [1, 0, 2]]
-        vol[sl] = melt(vol[sl], np.clip(flesh(Q.reshape(-1, 3)), -60, 60).reshape(Q.shape[:3]), 3).astype(np.float32)
+        e = flesh(Q.reshape(-1, 3)).reshape(Q.shape[:3])
+        if HOOD:  # behind the edge of a hood no temple or cheek comes through its cloth
+            _, out, behind = hooded(Q, P["head"])
+            e = np.where(Q[..., 1] > Yr(HD["chin"] - 10), np.maximum(e, np.minimum(out + 2.5, behind)), e)
+        vol[sl] = melt(vol[sl], np.clip(e, -60, 60), 3).astype(np.float32)
     print("real head laid in %.0f s" % (time.time() - t0), flush=True)
 v_, t_, _, _ = marching_cubes(vol, 0.0)
 del vol

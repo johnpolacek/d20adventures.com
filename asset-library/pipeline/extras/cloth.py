@@ -7,7 +7,14 @@ Each entry of "hangs" in person.json is one piece:
   folds     [how many, how deep at the hem in millimetres, how much of that is there at the top, 0 to 1]
   wall      how thick it is, 6 millimetres if not said, or [cloth, fur edge, how wide the fur edge is]
   thigh     how much of it goes with the thighs under the hip, 0 to 1. Enough that a leg does not come through it, little for someone who sits
+  sit       how much of it goes with the thighs when its wearer sits, 0 to 1. The rest hangs straight down. "thigh" can then be high
+  split     how far to each side of the middle the two thighs share it, 90 millimetres if not said
+  tuck      [how far, from, to]: what it covers of the body between two heights is drawn in by so many millimetres, so a tunic does not come through it
   dark      how dark its inside is, 0.45 if not said
+  drape     how heavy its folds are, 0 to 1: round ridges with tight valleys between them, no two alike, the valleys in shade and the hem uneven.
+            Without it the folds are an even wave, which reads as a flat board on a cloak
+  front     true for an apron, which hangs before its wearer and is open behind: "behind" and "ahead" in its rings change places, and the left edge of its
+            picture is the one on her right, as she is seen from ahead
 """
 
 import cv2
@@ -24,6 +31,9 @@ def shape(refs, g):
     m = outline(img, 99999)
     ys, xs = (np.flatnonzero(m.mean(k) > 0.5 * m.mean(k).max()) for k in (1, 0))
     e = 5  # a little inside the edge, so no ground shows
+    if g.get("drape"):  # a slit in it shows shade, not the ground it was painted on
+        inside = cv2.erode(m.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+        img = np.where(inside[..., None], img, (img[inside].mean(0) * 0.35)).astype(np.uint8)
     img = img[ys[0] + e : ys[-1] - e, xs[0] + e : xs[-1] - e]
     nu, nv = 128, 40
     u, v = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1))
@@ -35,13 +45,21 @@ def shape(refs, g):
     # folds of uneven width: each runs straight down and opens toward the hem
     w = u + 0.021 * np.sin(2 * np.pi * (2.3 * u + 0.2)) + 0.013 * np.sin(2 * np.pi * (5.1 * u + 0.6))
     swell = deep * (first + (1 - first) * v**1.4) * (0.75 + 0.25 * np.sin(2 * np.pi * (1.7 * u + 0.35)))
-    fold = swell * (np.cos(2 * np.pi * many * w) - 0.2) * st(np.minimum(u, 1 - u), 0, 0.06)
+    drape = g.get("drape", 0)
+    wave = np.cos(2 * np.pi * many * w)
+    if drape:
+        bend = w + 0.011 * np.sin(2 * np.pi * (0.8 * v + 3.3 * u))  # and none runs quite straight
+        ridge = np.sqrt(np.sin(np.pi * many * bend) ** 2 + 0.012)
+        own = 0.72 + 0.28 * np.sin(2.4 * np.floor(many * bend) + 1)  # each fold is as deep as it is
+        wave = (1 - drape) * wave + drape * (2 * ridge**0.85 - 1) * own
+    fold = swell * (wave - 0.2) * st(np.minimum(u, 1 - u), 0, 0.06)
     deep_ = np.where(np.cos(a) > 0, back, ahead)
-    out = np.stack([half * np.sin(a), np.zeros_like(a), -np.cos(a) * deep_], -1)
-    way = np.stack([np.sin(a) / half, np.zeros_like(a), -np.cos(a) / deep_], -1)
+    turn = -1 if g.get("front") else 1  # an apron: the same piece worn the other way round
+    out = np.stack([half * np.sin(a), np.zeros_like(a), -np.cos(a) * deep_], -1) * turn
+    way = np.stack([np.sin(a) / half, np.zeros_like(a), -np.cos(a) / deep_], -1) * turn
     way /= np.linalg.norm(way, axis=-1, keepdims=True)
     P = out + way * fold[..., None]
-    P[..., 1] = y
+    P[..., 1] = y - drape * v**4 * 0.5 * fold
     P[..., 2] += mid
     face = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0))  # out of the cloth
     face *= np.sign((face * way).sum(-1).mean())
@@ -69,6 +87,10 @@ def shape(refs, g):
     uv = np.concatenate([np.stack([0.002 + side + u.ravel() * 0.496, 1 - v.ravel()], 1) for side in (0, 0.5)])
     size = g.get("texture", 1024)
     fit = cv2.resize(img, (size, size), interpolation=cv2.INTER_AREA)
+    if drape:  # what lies between two folds is in their shade
+        deep_in = cv2.resize(((wave + 1) / 2 * st(np.minimum(u, 1 - u), 0, 0.06) + 1 - st(np.minimum(u, 1 - u), 0, 0.06)).astype(np.float32), (size, size))
+        much = cv2.resize((first + (1 - first) * v**0.8).astype(np.float32), (size, size))
+        fit = (fit * (1 - drape * much * 0.55 * (1 - np.clip(deep_in, 0, 1)) ** 1.5)[..., None]).astype(np.uint8)
     colour = np.concatenate([fit, (fit * g.get("dark", 0.45)).astype(np.uint8)], 1)
     lit = cv2.cvtColor(colour.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)[..., 0]
     lit = cv2.GaussianBlur(lit, (0, 0), 1.0) - cv2.GaussianBlur(lit, (0, 0), 6.0)
@@ -80,21 +102,37 @@ def shape(refs, g):
     return V, N, uv, F, [square(colour), (square(slope)[..., ::-1] * 127.5 + 127.5).clip(0, 255).astype(np.uint8), rough]
 
 
+def tuck(V, g):
+    """The body with what the piece covers drawn in toward the middle, all but what shows in the opening."""
+    if "tuck" not in g:
+        return V
+    far, high, foot = g["tuck"]
+    q = np.array(g["rings"], float)
+    y = V[:, 1]
+    mid, open_ = (np.interp(-y, -q[:, 0], q[:, k]) for k in (4, 5))
+    x, z = V[:, 0], V[:, 2] - mid
+    r = np.hypot(x, z) + 1e-6
+    under = st(np.degrees(np.abs(np.arctan2(x, z))) - open_ / 2, 2, 12) * st(high - y, 0, 30) * st(y - foot, 0, 60) * st(r, far, 3 * far)
+    pull = far * under / r
+    return np.stack([x * (1 - pull), y, z * (1 - pull) + mid], 1)
+
+
 def shares(V, g, heights, hip, names):
     """Which bones carry it: the back and the hips, and under them the thighs by the share said. heights are the hips, spine, chest and shoulders in millimetres."""
     x, y = V[:, 0], V[:, 1]
     h0, h1, h2, h3 = heights
     s1, s2, s3 = st(y, h0, h1), st(y, h1, h2), st(y, h2, h3)
     down = st(hip - y, -40, 160) * g.get("thigh", 0.3)
-    left = st(x, -90, 90)
+    left = st(x, -g.get("split", 90), g.get("split", 90))
+    leg = "Tail" if "sit" in g else "UpLeg"
     W = np.zeros((len(V), len(names)))
     for bone, w in {
         "Hips": (1 - s1) * (1 - down),
         "Spine": s1 * (1 - s2),
         "Spine1": s2 * (1 - s3),
         "Spine2": s3,
-        "LeftUpLeg": (1 - s1) * down * left,
-        "RightUpLeg": (1 - s1) * down * (1 - left),
+        "Left" + leg: (1 - s1) * down * left,
+        "Right" + leg: (1 - s1) * down * (1 - left),
     }.items():
         W[:, names[bone]] += w
     return W / W.sum(1, keepdims=True)

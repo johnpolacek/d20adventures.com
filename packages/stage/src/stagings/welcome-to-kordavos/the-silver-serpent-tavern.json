@@ -141,7 +141,7 @@
       "id": "dockworker-b",
       "name": "A dockworker",
       "role": "Dockworker",
-      "height": 1.32,
+      "height": 1.346,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/dockworker-b-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/dockworker-b-back.webp",
@@ -154,7 +154,8 @@
       "facing": [
         -3.3,
         -2.2
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "patron-sailor",
@@ -218,7 +219,7 @@
       "id": "patron-merchant",
       "name": "A laughing merchant",
       "role": "Patron",
-      "height": 1.32,
+      "height": 1.386,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/patron-merchant-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/patron-merchant-back.webp",
@@ -231,7 +232,8 @@
       "facing": [
         0.6,
         -5.8
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "smuggler",

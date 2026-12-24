@@ -1,0 +1,68 @@
+{
+  "id": "patron-merchant",
+  "name": "Fur Merchant",
+  "role": "Patron of the Dragonbone Inn",
+  "cast": [
+    "patron-merchant"
+  ],
+  "party": false,
+  "height": 1.74,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 74000,
+    "cost": 0,
+    "made": "2026-12-23",
+    "built": "2026-12-23"
+  },
+  "rig": {
+    "bones": 56,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall",
+    "Seated"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.82
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.26
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 74000,
+      "megabytes": 2.77,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 26499,
+      "megabytes": 1.11,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 7739,
+      "megabytes": 0.46,
+      "texture": 512
+    }
+  ]
+}
