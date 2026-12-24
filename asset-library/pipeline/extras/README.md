@@ -298,6 +298,7 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | A long skirt is stretched and smeared between the feet | They stand wide apart in Idle and the cloth goes with them | `pose.stance`, each foot some 6% of the height from the middle |
 | Fingers inside a thing that is held, or the thing hanging under the hand | The hand was closed for a thinner one | Less `pose.grip` for a thick one, and its `at` one radius and 15 mm out of the palm |
 | A cape like a board | Its folds are an even wave | `drape` in its `hangs` |
+| A cape’s gold border shows only at the hem, or stands in from the edge | It was painted narrower at the top than at the foot | `even` in its `hangs` |
 | The tails of a coat are another colour than the coat | Two paintings, and the bake evens only the body | `like` in its `hangs`, with its first ring some 15 mm over the coat’s hem |
 | A ledge where the tails of a coat begin | Their first ring lies outside the coat | A first ring some 15 mm narrower all round than the coat’s hem, and the second one just under the hem as wide as it, so they come out from under it |
 | The day shows through between a hood and the temple | The skin is a thin shell with nothing behind it | Already mended in `solid.py`, which fills the head behind the brow |

@@ -1,0 +1,15 @@
+{
+  "id": "thaddeus-blackthorn",
+  "name": "Lord Thaddeus Blackthorn",
+  "role": "Host of the masked ball",
+  "cast": [
+    "thaddeus-blackthorn"
+  ],
+  "party": false,
+  "height": 1.88,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/thaddeus-blackthorn/front.webp",
+    "back": "/asset-library/characters/thaddeus-blackthorn/back.webp"
+  }
+}

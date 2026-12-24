@@ -275,7 +275,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 29. The Blackthorns
 
 - Set `blackthorn-ballroom`: look made in an earlier encounter.
-- [ ] Figure: Lord Thaddeus Blackthorn `thaddeus-blackthorn`
+- [x] Figure: Lord Thaddeus Blackthorn `thaddeus-blackthorn` ([made for nothing](../asset-library/characters/thaddeus-blackthorn/build/README.md))
 - Figures from earlier: Lady Astrid Blackthorn, A gentleman in a sun mask, A lady in ivory
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-blackthorns&look=play`
 
