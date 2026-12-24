@@ -1,0 +1,15 @@
+{
+  "id": "loric-windrider",
+  "name": "Loric Windrider",
+  "role": "Dockmaster",
+  "cast": [
+    "loric-windrider"
+  ],
+  "party": false,
+  "height": 1.8,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/loric-windrider/front.webp",
+    "back": "/asset-library/characters/loric-windrider/back.webp"
+  }
+}

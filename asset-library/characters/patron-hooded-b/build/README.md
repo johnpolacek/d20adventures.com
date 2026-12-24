@@ -41,7 +41,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/patron-hood
 | Head against the pictures | The face is fitted within 1. mm from the front and 1.1 mm from the side |
 | In play, `look=play` | Seen right in every encounter below |
 
-Two blind judges scored her beside `townsman`, a figure from a paid model maker, with names hidden and the order swapped. Both put her first, 65% and 55% sure. The first gave 7, 7, 7, 6, 5 for face, body, clothes, hands and finish against 7, 7, 6, 5, 5. The second gave 7, 7, 7, 6, 5 against 7, 7, 6, 6, 5. Before that: 0 to 2 beside `silas`, then 0 to 2 beside `lyra-scholar`, then 0 to 2 beside `silas`, then 0 to 2 beside `lyra-scholar`, then 0 to 2 beside `lyra-scholar`, then 0 to 2 beside `lyra-scholar`, then 0 to 2 beside `townsman`. What the judges named was mended after each. Both named a tear in the hem of `townsman` among its worst faults. John has not yet looked at it.
+Two blind judges scored her beside `townsman`, a figure from a paid model maker, with names hidden and the order swapped. Both put her first, 65% and 55% sure. The first gave 7, 7, 7, 6, 5 for face, body, clothes, hands and finish against 7, 7, 6, 5, 5. The second gave 7, 7, 7, 6, 5 against 7, 7, 6, 6, 5. Before that: 0 to 2 beside `silas`, then 0 to 2 beside `lyra-scholar`, then 0 to 2 beside `silas`, then 0 to 2 beside `lyra-scholar`, then 0 to 2 beside `townsman`. What the judges named was mended after each. Both named a tear in the hem of `townsman` among its worst faults. John has not yet looked at it.
 
 Known faults:
 

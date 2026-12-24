@@ -42,7 +42,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/tor-marros/
 | Head against the pictures | The face is fitted within 0.9 mm from the front and 1.1 mm from the side |
 | In play, `look=play` | Seen right in every encounter below |
 
-Two blind judges scored him beside `merchant`, a figure from a paid model maker, with names hidden and the order swapped. One put him first, 60% sure and one put `merchant` first, 55% sure. The first gave 8, 7, 7, 6, 6 for face, body, clothes, hands and finish against 6, 6, 8, 5, 7. The second gave 7, 6, 6, 5, 5 against 6, 7, 7, 4, 6. Before that: 0 to 2 beside `merchant`, then 0 to 2 beside `merchant`, then 0 to 2 beside `merchant`, then 1 to 1 beside `merchant`. What the judges named was mended after each. An earlier second judging is not counted, because its pictures were of the build before. John has not yet looked at it.
+Two blind judges scored him beside `merchant`, a figure from a paid model maker, with names hidden and the order swapped. One put him first, 60% sure and one put `merchant` first, 55% sure. The first gave 8, 7, 7, 6, 6 for face, body, clothes, hands and finish against 6, 6, 8, 5, 7. The second gave 7, 6, 6, 5, 5 against 6, 7, 7, 4, 6. Before that: 0 to 2 beside `merchant`, then 1 to 1 beside `merchant`. What the judges named was mended after each. An earlier second judging is not counted, because its pictures were of the build before. John has not yet looked at it.
 
 Known faults:
 
