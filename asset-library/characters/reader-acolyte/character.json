@@ -1,0 +1,15 @@
+{
+  "id": "reader-acolyte",
+  "name": "Young Acolyte",
+  "role": "Reader in the Old Grand Library",
+  "cast": [
+    "reader-acolyte"
+  ],
+  "party": false,
+  "height": 1.64,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/reader-acolyte/front.webp",
+    "back": "/asset-library/characters/reader-acolyte/back.webp"
+  }
+}

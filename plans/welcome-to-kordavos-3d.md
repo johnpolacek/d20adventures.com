@@ -97,7 +97,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Figure: Sister Danica `sister-danica` ([made for nothing](../asset-library/characters/sister-danica/build/README.md))
 - [x] Figure: The Archivist `eldrin-varokich` ([made for nothing](../asset-library/characters/eldrin-varokich/build/README.md))
 - [x] Figure: An old scholar `reader-scholar` ([made for nothing](../asset-library/characters/reader-scholar/build/README.md))
-- [ ] Figure: A young acolyte `reader-acolyte`
+- [x] Figure: A young acolyte `reader-acolyte` ([made for nothing](../asset-library/characters/reader-acolyte/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-old-grand-library&look=play`
 
 ### 9. The Silver Serpent Tavern
