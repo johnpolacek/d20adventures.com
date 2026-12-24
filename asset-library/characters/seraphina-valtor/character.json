@@ -1,0 +1,15 @@
+{
+  "id": "seraphina-valtor",
+  "name": "Seraphina Valtor",
+  "role": "Noblewoman",
+  "cast": [
+    "seraphina-valtor"
+  ],
+  "party": false,
+  "height": 1.7,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/seraphina-valtor/front.webp",
+    "back": "/asset-library/characters/seraphina-valtor/back.webp"
+  }
+}

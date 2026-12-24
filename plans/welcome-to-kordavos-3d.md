@@ -282,7 +282,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 30. The Lady and The Bishop
 
 - Set `blackthorn-ballroom`: look made in an earlier encounter.
-- [ ] Figure: A masked noblewoman `seraphina-valtor`
+- [x] Figure: A masked noblewoman `seraphina-valtor` ([made for nothing](../asset-library/characters/seraphina-valtor/build/README.md))
 - [x] Figure: A masked churchman `bishop-nicolai` ([made for nothing](../asset-library/characters/bishop-nicolai/build/README.md))
 - Figures from earlier: A gentleman in a raven mask, A lady in a crimson cloak
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-lady-and-the-bishop&look=play`
