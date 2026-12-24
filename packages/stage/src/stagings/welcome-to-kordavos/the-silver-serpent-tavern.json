@@ -103,7 +103,7 @@
       "id": "dockworker-boss",
       "name": "A burly dockworker",
       "role": "Dockworker",
-      "height": 1.32,
+      "height": 1.448,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/dockworker-boss-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/dockworker-boss-back.webp",
@@ -116,7 +116,8 @@
       "facing": [
         -1.2,
         1
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "dockworker-a",

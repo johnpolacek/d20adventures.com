@@ -1,0 +1,15 @@
+{
+  "id": "thug-c",
+  "name": "Thug with red hair",
+  "role": "Hired blade",
+  "cast": [
+    "thug-c"
+  ],
+  "party": false,
+  "height": 1.82,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/thug-c/front.webp",
+    "back": "/asset-library/characters/thug-c/back.webp"
+  }
+}

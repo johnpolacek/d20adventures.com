@@ -1785,6 +1785,17 @@
       }
     },
     {
+      "type": "stool",
+      "at": [
+        -2.55,
+        -2
+      ],
+      "materials": {
+        "top": "oak",
+        "seat": "oakDark"
+      }
+    },
+    {
       "type": "barrel",
       "at": [
         -2.55,

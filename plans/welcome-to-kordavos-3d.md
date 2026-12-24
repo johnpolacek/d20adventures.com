@@ -127,7 +127,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [ ] Figure: A scarred man `scarface-alaric`
 - [x] Figure: A hired blade `warehouse-thug` ([made for nothing](../asset-library/characters/warehouse-thug/build/README.md))
 - [x] Figure: A hired blade `thug-b` ([made for nothing](../asset-library/characters/thug-b/build/README.md))
-- [ ] Figure: A hired blade `thug-c`
+- [x] Figure: A hired blade `thug-c` ([made for nothing](../asset-library/characters/thug-c/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/mystery-cargo&look=play`
 
 ### 12. The Beast Escapes

@@ -340,7 +340,7 @@ def joined(v, w):
 
 
 def matched(img):
-    """The shared hand brought to the colour the forearm was painted in where they meet, and most of the way to it at the fingers."""
+    """The shared hand brought to the colour the forearm was painted in where they meet, and to the forearm's own further up at the fingers, since a wrist is often painted in shade."""
     from raster import raster
 
     d = np.load(W + "low0.npz")
@@ -348,13 +348,16 @@ def matched(img):
     uv = d["uv"].reshape(-1, 2)
     vs = d["v"][d["f"].reshape(-1)]
     lab = lambda a: cv2.cvtColor((np.asarray(a, np.float32) / 255).reshape(-1, 1, 3), cv2.COLOR_BGR2LAB).reshape(-1, 3)
-    got = []
+    got, up = [], []
     for m in (np.array([1, 1, 1.0]), np.array([-1, 1, 1.0])):
         p, _, r, _ = wrist(vs, m)
-        s = (r < 62) & (p[:, 1] > -75) & (p[:, 1] < -12)
-        x = (uv[s] * paint.shape[0]).astype(int).clip(0, paint.shape[0] - 1)
-        got.append(paint[paint.shape[0] - 1 - x[:, 1], x[:, 0]])
-    arm = np.median(lab(np.concatenate(got)), 0)
+        x = (uv * paint.shape[0]).astype(int).clip(0, paint.shape[0] - 1)
+        for a, b, to in ((-75, -12, got), (-170, -75, up)):
+            s = (r < 80) & (p[:, 1] > a) & (p[:, 1] < b)
+            to.append(paint[paint.shape[0] - 1 - x[s, 1], x[s, 0]])
+    arm, high = (np.median(lab(np.concatenate(a)), 0) for a in (got, up))
+    if np.linalg.norm(high - arm) > 16:  # a sleeve or a bracer above a short bare wrist
+        high = arm
     fid, ba = raster(HAND["uv"][HAND["f"]].astype(np.float64), img.shape[0])
     f = HAND["f"].astype(int)
     k = fid >= 0
@@ -366,9 +369,10 @@ def matched(img):
         print("wrist", was.round(1), "is not beside skin but", arm.round(1), "and keeps its colour")
         return img
     out = img.copy()
-    h = h + (arm - was) * (1 - 0.35 * st(y, 5, 70))[:, None]
+    far = st(y, 5, 70)[:, None]
+    h = h + (arm - was) * (1 - far) + (high - was) * far * 0.65
     out[k] = (cv2.cvtColor(h.clip([0, -127, -127], [100, 127, 127]).astype(np.float32).reshape(-1, 1, 3), cv2.COLOR_LAB2BGR).reshape(-1, 3) * 255).clip(0, 255)
-    print("wrist", was.round(1), "brought to the forearm's", arm.round(1))
+    print("wrist", was.round(1), "brought to the forearm's", arm.round(1), "and", high.round(1))
     return out
 
 
