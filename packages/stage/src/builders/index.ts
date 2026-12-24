@@ -17,6 +17,8 @@ import { anchor, serpent, shipWheel } from "./nautical"
 import { decal } from "./decals"
 import { BERTH } from "./berth"
 import { FAIR } from "./fair"
+import { GREENWOOD } from "./greenwood"
+import { HOMESTEAD } from "./homestead"
 import { OATH } from "./oath"
 import { WILD } from "./wild"
 import { WYRM } from "./wyrmhall"
@@ -84,6 +86,8 @@ export const BUILDERS: Record<string, BuilderDef> = {
   ...BERTH,
   ...WILD,
   ...OATH,
+  ...GREENWOOD,
+  ...HOMESTEAD,
   ...WYRM,
   // woodland
   tree,

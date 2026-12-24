@@ -82,6 +82,14 @@ const oath: Choice = {
   load: async () => ({ look: (await import("./alternatives/oath-stones")).OATH_LOOK }),
 }
 
+const homestead: Choice = {
+  id: "opus-5.6",
+  label: "Opus 5.6",
+  currentLabel: "Astra 6.3",
+  description: "Morning at Thalbern’s forest home",
+  load: async () => ({ look: (await import("./alternatives/homestead")).HOME_LOOK }),
+}
+
 // The inn the same evening and the next morning, each in its own light.
 const wyrm = (morning: boolean): Choice => ({
   id: "opus-5.6",
@@ -268,6 +276,7 @@ export function alternativesFor(set: string): Choice[] {
   if (!first) return []
   if (first === forest) return [wild, forest]
   if (set === "realm-of-myr/old-standing-stones") return [oath, first]
+  if (set === "realm-of-myr/thalberns-forest-home") return [homestead, first]
   if (set === "realm-of-myr/dragonbone-inn" || set === "realm-of-myr/dragonbone-inn-morning") return [wyrm(set.endsWith("morning")), first]
   if (first.id !== "codex-6" || !GATE_AND_SQUARE[set]) return [first]
   return [first, { ...first, id: "original", label: "Original", load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_SQUARES[set] }) }]

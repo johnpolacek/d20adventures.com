@@ -182,7 +182,8 @@ const orb = z.object({ type: z.literal("orb"), color: color.optional(), glow: co
 // `shadow: false` keeps low growth (bushes, ferns) out of the shadow map, where dense foliage costs the most.
 // `sway` (0..2, default 0) opts the foliage into a 2-layer woodland wind sway and near-camera leaf flutter.
 // `round: true` lights both faces of a card by its own normals, for growth whose normals follow the whole crown.
-const foliage = z.object({ type: z.literal("foliage"), mirrored: z.literal(false).optional(), backlight: unit.optional(), round: z.boolean().optional(), color, roughness: unit.optional(), map: texture.optional(), shadow: z.boolean().optional(), sway: num(0, 2).optional() }).strict()
+// `edges: false` thins a card away as it turns edge on to the eye, where its leaves would smear into streaks.
+const foliage = z.object({ type: z.literal("foliage"), edges: z.literal(false).optional(), mirrored: z.literal(false).optional(), backlight: unit.optional(), round: z.boolean().optional(), color, roughness: unit.optional(), map: texture.optional(), shadow: z.boolean().optional(), sway: num(0, 2).optional() }).strict()
 const metal = z.object({ type: z.literal("metal"), color, roughness: unit.optional(), metalness: unit.optional() }).strict()
 const plain = z.object({ type: z.literal("plain"), ...varnish, color, roughness: unit.optional(), emissive: color.optional(), emissiveIntensity: num(0, 20).optional() }).strict()
 // Window glass: see-through, seen from the front of each pane only, so a lit window glows from outside while the room

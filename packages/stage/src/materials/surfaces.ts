@@ -896,13 +896,13 @@ vec3 clothWind(vec3 p, vec3 n, float t){
 // leaf cards instead of leafy spheres.
 // Opt-in 2-layer wind sway (height-squared rolling gust + distance-attenuated leaf flutter) adapted from
 // patch/forests (Victor Zakharov / Patch, MIT) and blendi/terrarium (Patch, MIT).
-export function foliage(ctx: MaterialContext, bank: TextureBank, name: string, color: string, roughness = 0.9, map?: THREE.Texture, sway = 0, backlight = 0.45, round = false) {
+export function foliage(ctx: MaterialContext, bank: TextureBank, name: string, color: string, roughness = 0.9, map?: THREE.Texture, sway = 0, backlight = 0.45, round = false, edges = true) {
   const m = new THREE.MeshStandardMaterial({ name, color, roughness, metalness: 0, map: map ?? bank.leaves(), alphaTest: map ? 0.4 : 0.5, side: THREE.DoubleSide })
   m.userData.alphaToCoverageOnMsaa = true
   if (map) m.userData.cards = true
   const hasSway = sway > 0
   const key = map ? (hasSway ? "foliagecards-sway" : "foliagecards") : hasSway ? "foliage-sway" : "foliage"
-  return stageMaterial(m, ctx.shared, round ? `${key}-round` : key, (s) => {
+  return stageMaterial(m, ctx.shared, `${key}${round ? "-round" : ""}${edges ? "" : "-turned"}`, (s) => {
     leafLight(s, ctx.shared, backlight)
     // The normals already follow the crown, so a card seen from behind is lit as the crown is, not turned over.
     if (round) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal *= faceDirection; nonPerturbedNormal = normal;")
@@ -941,7 +941,7 @@ export function foliage(ctx: MaterialContext, bank: TextureBank, name: string, c
         "#include <alphatest_fragment>",
         `{ vec2 ts = vec2(textureSize(map, 0)); vec2 dx = dFdx(vMapUv * ts), dy = dFdy(vMapUv * ts);
  float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
- diffuseColor.a *= 1.0 + mip * 0.3; }
+ diffuseColor.a *= 1.0 + mip * 0.3;${edges ? "" : "\n diffuseColor.a *= smoothstep(0.16, 0.44, abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition))));"} }
 #include <alphatest_fragment>`
       )
     }

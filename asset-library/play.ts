@@ -385,6 +385,10 @@ export async function playedSet(setSpec: unknown, look: Look) {
     set.materials = { ...set.materials, ...structuredClone(look.oathStones) }
     ;(await import("./alternatives/oath-stones")).dressOath(set)
   }
+  if (look.homestead) {
+    set.materials = { ...set.materials, ...structuredClone(look.homestead) }
+    ;(await import("./alternatives/homestead")).dressHome(set)
+  }
   if (look.wyrmHall) {
     set.materials = { ...set.materials, ...structuredClone(look.wyrmHall) }
     ;(await import("./alternatives/wyrm-hall")).dressWyrm(set, look.wyrmCompany)

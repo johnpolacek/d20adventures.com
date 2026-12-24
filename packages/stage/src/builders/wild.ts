@@ -41,9 +41,9 @@ export function offTrail(path: P2[], x: number, z0: number) {
 }
 
 // ── Trees ────────────────────────────────────────────────────────────────────
-type Skin = { at: (t: number) => P3; r: (a: number, t: number) => number; colour: (a: number, t: number, n: P3) => P3; tile: P2; round: number }
+export type Skin = { at: (t: number) => P3; r: (a: number, t: number) => number; colour: (a: number, t: number, n: P3) => P3; tile: P2; round: number }
 // A skin round a middle line. The bark keeps its size: whole tiles round, metres along.
-function skin(y: Yard, name: string, sides: number, rows: number, s: Skin, rowAt: (k: number) => number = (k) => k) {
+export function skin(y: Yard, name: string, sides: number, rows: number, s: Skin, rowAt: (k: number) => number = (k) => k) {
   const soup = y.of(name)
   const mids = Array.from({ length: rows + 1 }, (_, j) => s.at(rowAt(j / rows)))
   const pts: P3[] = []
@@ -79,7 +79,7 @@ function skin(y: Yard, name: string, sides: number, rows: number, s: Skin, rowAt
   for (let j = 0; j < rows; j++) for (let i = 0; i < sides; i++)
     for (const k of [j * w + i, j * w + i + 1, (j + 1) * w + i + 1, j * w + i, (j + 1) * w + i + 1, (j + 1) * w + i]) soup.vertex(cells[k].p, cells[k].n, cells[k].t, cells[k].c)
 }
-const through = (pts: P3[]) => {
+export const through = (pts: P3[]) => {
   const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, "centripetal")
   return (t: number): P3 => { const v = c.getPoint(clamp(t, 0, 1)); return [v.x, v.y, v.z] }
 }

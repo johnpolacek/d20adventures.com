@@ -100,6 +100,20 @@ Every `oath-*.webp` is made by `scripts/stage-textures-oath.mjs`, except the ran
 | `oath-crown.webp`, `oath-sprays.webp` | The leaves in `wild-sprays.webp` above, laid into round clumps. MIT, notice in `../trees/LICENSE-ez-tree.txt` | Daniel Greenheck |
 | `oath-grass.webp`, `oath-clouds.webp`, `oath-moon.webp`, `oath-stars.webp`, `oath-peaks.webp` | Drawn | D20 Adventures |
 
+## Opus 5.6's Forest Home
+
+`scripts/stage-textures-wood.mjs` makes these. The photographs are 2K maps from Poly Haven, CC0 1.0.
+
+| File | From | By |
+|---|---|---|
+| `wood-boughs.webp`, `wood-litter.webp` | Single leaves of [`shrub_01`](https://polyhaven.com/a/shrub_01) and [`shrub_03`](https://polyhaven.com/a/shrub_03), laid into boughs | Rico Cilliers |
+| `wood-bush.webp` | Single leaves of [`periwinkle_plant`](https://polyhaven.com/a/periwinkle_plant) | Amal Kumar |
+| `wood-fern.webp`, `wood-sward.webp`, `wood-sward-normal.webp` | [`fern_02`](https://polyhaven.com/a/fern_02) and [`grass_medium_01`](https://polyhaven.com/a/grass_medium_01) | Rob Tuytel and Rico Cilliers |
+| `wood-rock.webp`, `wood-rock-normal.webp` | [`rock_face_03`](https://polyhaven.com/a/rock_face_03) | Dario Barresi and Rico Cilliers |
+| `wood-oak.webp`, `wood-oak-normal.webp` | [`tree_bark_03`](https://polyhaven.com/a/tree_bark_03) | Rob Tuytel |
+| `wood-shakes.webp` | `wyrm-planks.webp` below, gone silver | Dimitrios Savva and Rico Cilliers |
+| `wood-turf.webp` | Drawn | D20 Adventures |
+
 ## Opus 5.6's Dragonbone Inn
 
 Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photographs are from Poly Haven, CC0 1.0.
