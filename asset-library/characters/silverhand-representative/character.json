@@ -1,0 +1,15 @@
+{
+  "id": "silverhand-representative",
+  "name": "Silverhand's representative",
+  "role": "Buyer at the auction",
+  "cast": [
+    "silverhand-representative"
+  ],
+  "party": false,
+  "height": 1.86,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/silverhand-representative/front.webp",
+    "back": "/asset-library/characters/silverhand-representative/back.webp"
+  }
+}

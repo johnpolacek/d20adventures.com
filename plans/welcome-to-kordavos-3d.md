@@ -205,7 +205,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [ ] Figure: A masked lady `bidder-blue-b`
 - [ ] Figure: A stout masked buyer `bidder-merchant-b`
 - [ ] Figure: A hooded man with a silver gauntlet `silverhand`
-- [ ] Figure: A man in a black coat `silverhand-representative`
+- [x] Figure: A man in a black coat `silverhand-representative` ([made for nothing](../asset-library/characters/silverhand-representative/build/README.md))
 - [ ] Figure: A silent guard `raskov-guard-a`
 - [ ] Figure: A silent guard `raskov-guard-b`
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-auction-begins&look=play`
