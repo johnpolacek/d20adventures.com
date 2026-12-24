@@ -624,6 +624,7 @@ export function StagePlay(props: {
   const [copiedStageDiag, setCopiedStageDiag] = useState(false)
   const [vrCapable, setVrCapable] = useState<boolean | null>(() => (typeof navigator !== "undefined" && "xr" in navigator ? null : false))
   const [inVR, setInVR] = useState(false)
+  const [enteringVR, setEnteringVR] = useState(false)
   // A player in a headset is asked once to step inside, since the top bar's button is small and easy to miss.
   const [vrInvite, setVrInvite] = useState(() => typeof navigator !== "undefined" && HEADSET_BROWSER.test(navigator.userAgent))
   const [vrTab, setVrTab] = useState<VRTabId>("play")
@@ -741,7 +742,10 @@ export function StagePlay(props: {
   // The next scene still on its way: its files downloading, or its set being built. The story waits for it, so the
   // narration of a new place is never read over the last one.
   const gating = Boolean(save && scene) && (gate === "voice" || (gate === "open" && narration.offer !== "none"))
-  const sceneWaits = Boolean(scene && !storyFallback && !stage && !stageError) || gating
+  // The story also waits for a player who is asked to step into a headset, and until they stand in the scene: its opening
+  // played out behind the question.
+  const inviting = Boolean(vrInvite && stage?.canEnterVR && !inVR && !gating && !hidden && save && !props.overlay)
+  const sceneWaits = Boolean(scene && !storyFallback && !stage && !stageError) || gating || inviting || enteringVR
   useEffect(() => {
     // A scene played with nothing to ask: the offer never comes up over it.
     if (gate === "open" && (stage || storyFallback || stageError) && narration.offer === "none") setGate("passed")
@@ -2922,7 +2926,8 @@ export function StagePlay(props: {
             paragraphIndex: paragraph,
             paragraphCount: text.length,
             paragraphRoll: roll,
-            mode,
+            // As on the page, a hero's moves wait until the story before them is told.
+            mode: !unseen || busy || held ? mode : null,
             actorName: (held?.actor ?? cardActor)?.name,
             held: held
               ? {
@@ -2936,7 +2941,7 @@ export function StagePlay(props: {
               : undefined,
             result,
             busy: Boolean(busy || props.writing),
-            ended: Boolean(ended),
+            ended: Boolean(ended && !unseen),
             canSkipTurn: Boolean(props.onSkip && humanCount > 1),
             reaction:
               offerShown && offerMine && reaction && offerHero
@@ -3002,6 +3007,7 @@ export function StagePlay(props: {
       paragraph,
       roll,
       mode,
+      unseen,
       held,
       cardActor?.name,
       result,
@@ -3213,6 +3219,7 @@ export function StagePlay(props: {
       return
     }
     setInVR(true)
+    setEnteringVR(true)
     setVrView("story")
     if (!existingSession) setVrTab("play")
     void targetStage
@@ -3237,6 +3244,7 @@ export function StagePlay(props: {
         setInVR(false)
         props.onError?.(`VR did not start. ${err instanceof Error ? err.message : "Press Enter VR to try again."}`)
       })
+      .finally(() => setEnteringVR(false))
   }
   vrResumeRef.current = (nextStage, session) => startVRSession(nextStage, session)
   const enterHeadset = () => {
@@ -3449,7 +3457,7 @@ export function StagePlay(props: {
         </>
       }
     >
-      {vrInvite && stage?.canEnterVR && !inVR && !gating && !opening && !hidden && save && !props.overlay && <VRInvite onEnter={enterHeadset} onDecline={() => setVrInvite(false)} />}
+      {inviting && !opening && <VRInvite onEnter={enterHeadset} onDecline={() => setVrInvite(false)} />}
       {scene && !storyFallback && (!files.ready || opening) && (
         <SceneLoading progress={files.ready ? null : files.progress} ready={gating && files.ready && Boolean(stage || stageError)} cover={gating}>
           {gating && narration.offer !== "pending" && (

@@ -21,7 +21,7 @@ const OURS = [
   { id: "bench", key: "b", name: "Bench", port: 3020, script: () => "bench:dev" },
   { id: "vr", key: "v", name: "VR", port: 3443, script: () => "dev:vr", url: `https://${home ?? "localhost"}:3443/dev/vr` },
   // Starting it opens Chrome on it.
-  { id: "preview", key: "p", name: "VR in Chrome", port: 3055, script: () => "dev:vr:preview", url: "http://localhost:3055/dev/stage-play?step=4" },
+  { id: "preview", key: "p", name: "VR in Chrome", port: 3055, script: () => "dev:vr:preview", url: "http://localhost:3055/vr/demo" },
 ]
 // The commands that wrap a dev server. Climbing past them would reach a terminal, or the agent that started it.
 const WRAPPER = /\/node_modules\/pnpm\/|^pnpm |\/concurrently\/|\/next dev|\/next\/dist\/bin\/|tauri(\.js)? dev|^\/bin\/sh -c /

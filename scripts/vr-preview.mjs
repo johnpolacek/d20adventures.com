@@ -1,4 +1,6 @@
 // The dev site with an emulated Quest 3 in every page, played with a mouse and keyboard in Chrome: `pnpm dev:vr:preview`.
+// It opens the solo demo at the address a headset uses, so it asks for a sign-in and runs the real GM. The site is told
+// the browser is a Quest's, since /vr/demo sends any other to the demo's web page.
 // It stands in front of the dev server already running, or starts one, and puts the emulator (iwer) and its controls
 // (vr-preview-mouse.js) at the top of each page. The site itself never loads them. `--no-open` leaves Chrome alone.
 // An emulator cannot judge comfort or frame rate, and unlike a headset it lets the page keep its own frames: for those,
@@ -9,7 +11,8 @@ import http from "node:http"
 import { connect } from "node:net"
 
 const port = Number(process.env.PORT || 3055)
-const url = `http://localhost:${port}/dev/stage-play?step=4`
+const url = `http://localhost:${port}/vr/demo`
+const QUEST = "Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/33.0.0.x.x.x Chrome/126.0.6478.122 VR Safari/537.36"
 const FILES = {
   "/__vr/iwer.js": new URL("../node_modules/iwer/build/iwer.min.js", import.meta.url),
   "/__vr/mouse.js": new URL("./vr-preview-mouse.js", import.meta.url),
@@ -38,7 +41,7 @@ if (!site) {
 
 const server = http.createServer((req, res) => {
   if (FILES[req.url]) return res.writeHead(200, { "content-type": "text/javascript" }).end(readFileSync(FILES[req.url]))
-  const up = http.request({ host: "localhost", port: site, path: req.url, method: req.method, headers: { ...req.headers, "accept-encoding": "identity" } }, (r) => {
+  const up = http.request({ host: "localhost", port: site, path: req.url, method: req.method, headers: { ...req.headers, "accept-encoding": "identity", "user-agent": QUEST } }, (r) => {
     if (!r.headers["content-type"]?.includes("text/html")) {
       res.writeHead(r.statusCode ?? 502, r.headers)
       return r.pipe(res)
