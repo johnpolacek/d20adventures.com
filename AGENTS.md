@@ -84,7 +84,7 @@ Each finishes in under 30 seconds. There is no root lint script. Run the checks 
 
 - Work directly on `main` in the main checkout, with other agents running too. Never suggest or create a worktree unless John asks. If he does, use `pnpm wt:light <branch>`, or full `pnpm wt:create <branch>` for isolated Convex DB work.
 - Keep at most one live dev server and 2–3 active agents on this 8 GB Mac (`cmux agent-hibernation on`).
-- `pnpm dev` starts Convex, the website, and the desktop app. `pnpm dev:web` and `pnpm dev:app` start one each. `pnpm dev:fresh` kills the ports and clears `.next/dev` first.
+- `pnpm dev` starts Convex, the website, and the desktop app. `pnpm dev:web` and `pnpm dev:app` start one each. `pnpm dev:fresh` kills the ports and clears `.next/dev` first. `pnpm servers` shows every localhost server and starts or stops them from any terminal (`pnpm servers list` for agents).
 - The dev app runs as "D20 Adventures Dev" (`com.d20adventures.desktop.dev`), the name computer-use tools ask for. `VITE_D20_TRACE=1` writes its sound buses and frame rate to `apps/desktop/.logs/window.log`.
 - This machine has 8 GB of RAM shared across concurrent CLI sessions. Heavy scripts (`assets`, `assets:pilot`, `assets:views`, `assets:thumbs`, `stage:check`, `build`, Playwright, and `typecheck`'s root `tsc` at 4096 MB) serialize across sessions through `scripts/heavy-lock.mjs` and cap Node (`--max-old-space-size=2048`, or 6144 on Vercel's build machine) and `sharp` (`VIPS_CONCURRENCY=2`). Check whether port `3000` or `1422` is already listening before starting a dev server, and shut down any temporary server or headless browser right after verification.
 
