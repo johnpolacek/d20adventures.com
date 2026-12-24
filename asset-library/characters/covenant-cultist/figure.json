@@ -1,0 +1,68 @@
+{
+  "id": "covenant-cultist",
+  "name": "Covenant cultist",
+  "role": "Cultist",
+  "cast": [
+    "covenant-cultist",
+    "covenant-cultist-2"
+  ],
+  "party": false,
+  "height": 1.68,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 59000,
+    "cost": 0,
+    "made": "2026-12-24",
+    "built": "2026-12-24"
+  },
+  "rig": {
+    "bones": 52,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.83
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.18
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 59000,
+      "megabytes": 2.28,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 21499,
+      "megabytes": 0.94,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6340,
+      "megabytes": 0.39,
+      "texture": 512
+    }
+  ]
+}

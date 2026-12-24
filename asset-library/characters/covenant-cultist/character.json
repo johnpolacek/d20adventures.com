@@ -1,0 +1,16 @@
+{
+  "id": "covenant-cultist",
+  "name": "Covenant cultist",
+  "role": "Cultist",
+  "cast": [
+    "covenant-cultist",
+    "covenant-cultist-2"
+  ],
+  "party": false,
+  "height": 1.68,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/covenant-cultist/front.webp",
+    "back": "/asset-library/characters/covenant-cultist/back.webp"
+  }
+}

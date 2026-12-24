@@ -36,7 +36,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/covenant-as
 | Head against the pictures | The face is fitted within 1.3 mm from the front and 1. mm from the side |
 | In play, `look=play` | Seen right in every encounter below |
 
-Two blind judges scored them beside `patron-traveller`, with names hidden and the order swapped. One put them first, 60% sure and one put `patron-traveller` first, undefined% sure. The first gave 6, 7, 8, 6, 6 for face, body, clothes, hands and finish against 7, 7, 6, 5, 6. The second gave 5, 7, 8, 5, 6 against 7, 7, 6, 6, 6. Before that: 0 to 2 beside `patron-traveller`. What the judges named was mended after each. John has not yet looked at it.
+Two blind judges scored them beside `patron-traveller`, with names hidden and the order swapped. One put them first, 60% sure and one called it a tie, 55% sure. The first gave 6, 7, 8, 6, 6 for face, body, clothes, hands and finish against 7, 7, 6, 5, 6. The second gave 5, 7, 8, 5, 6 against 7, 7, 6, 6, 6. Before that: 0 to 2 beside `patron-traveller`. What the judges named was mended after each. John has not yet looked at it.
 
 Known faults:
 
