@@ -36,6 +36,21 @@ export type Exploration = {
 
 export const EXPLORATIONS: Exploration[] = [
   {
+    slug: "vr-panel",
+    title: "VR Panel",
+    date: "2026-12-24",
+    count: 3,
+    unit: "Designs",
+    problem:
+      "The panel read in the headset was a plain box with system type. Three that wear the game’s own fonts, colors and buttons, with the scene’s views listed under the story.",
+    overview: "index.html",
+    pages: [
+      { file: "a-prompt-card.html", name: "The Prompt Card", note: "The game’s decision card, hung in the air.", thumb: "thumbs/a.jpg" },
+      { file: "b-caption-dock.html", name: "Caption and Dock", note: "The story as a caption, with the dock below it.", thumb: "thumbs/b.jpg" },
+      { file: "c-journal-page.html", name: "The Journal Page", note: "A parchment page with ribbons for the menu.", thumb: "thumbs/c.jpg" },
+    ],
+  },
+  {
     slug: "adventures-left-right",
     title: "Adventures, Left to Right",
     date: "2026-12-23",
