@@ -59,7 +59,7 @@ for (const dir of STRIPPED_STAGE_DIRS) await rm(resolve(app, `public/stage/${dir
 // Each bundled adventure's stage, from its package (scripts/adventure-packages.ts): the window fetches it at
 // /adventures/<id>/stage (src/stage-data.ts), and the runtime reads it from resources (runtime/scenes-node.ts).
 // Node runs tsx itself: node_modules/.bin/tsx is a shell script, which Windows cannot start.
-execFileSync(process.execPath, ["--import", "tsx", resolve(root, "scripts/adventure-packages.ts"), ...ADVENTURES, "--stage-only"], { cwd: root, stdio: ["ignore", "ignore", "inherit"] })
+execFileSync(process.execPath, ["--import", "tsx", resolve(root, "scripts/adventure-packages.ts"), ...ADVENTURES, "--stage-only", ...(process.argv.includes("--dev") ? ["--unfinished"] : [])], { cwd: root, stdio: ["ignore", "ignore", "inherit"] })
 await rm(resolve(app, "src-tauri/resources/adventures"), { recursive: true, force: true })
 for (const into of ["public/adventures", "src-tauri/resources/adventures"]) {
   for (const id of ADVENTURES) await cp(resolve(root, `build/adventures/${id}/stage`), resolve(app, `${into}/${id}/stage`), { recursive: true })

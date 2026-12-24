@@ -6,6 +6,7 @@
  *   pnpm packages:build covert-cargo       that one alone
  *   pnpm packages:check                    gathers them all and writes nothing: fails on a file named but missing
  *   --stage-only                           writes no files/ and warns of a missing one, for the desktop build
+ *   --unfinished                           leaves whoever has no finished figure yet on their card, for the app in dev
  *
  * A package:
  *   package.json            id, version, title, setting, owner and license, its encounters, sets and figures with their credits, and every file with its hash
@@ -49,6 +50,7 @@ const KIT = ["stage/textures", "stage/sounds", "stage/crowd", "stage/trees", "st
 const args = process.argv.slice(2)
 const check = args.includes("--check")
 const stageOnly = args.includes("--stage-only")
+const unfinished = args.includes("--unfinished")
 const named = args.filter((a) => !a.startsWith("--"))
 
 const sha = (body: Buffer | string) => createHash("sha256").update(body).digest("hex")
@@ -124,7 +126,9 @@ async function gather(id: string, settingId: string) {
   }
 
   // Who stands as which figure: the adventure's own, and any a played look names.
-  const cast = resolvedStage.figures
+  const made = (f: string) => existsSync(join(ROOT, "asset-library/characters", f, "figure.json"))
+  const cast = unfinished ? Object.fromEntries(Object.entries(resolvedStage.figures).filter(([, f]) => made(f))) : resolvedStage.figures
+  for (const [who, f] of Object.entries(resolvedStage.figures)) if (!cast[who]) console.warn(`${id}: ${who} stands on their card, since the figure ${f} is not finished.`)
   const extras = new Set(Object.values(looks).flatMap(l => (l.crowdFigures ?? []).map(f => f.id)))
   const actors = new Set([...Object.values(cast), ...Object.values(looks).flatMap(l => Object.values(l.figures ?? {}))])
   const figureIds = new Set([...actors, ...extras])
@@ -136,7 +140,7 @@ async function gather(id: string, settingId: string) {
   const figurePaths = (f: string) => ["figure.json", "lod0.glb", "lod1.glb"].map((file) => `${figureFolder(f).slice(1)}/${file}`)
   for (const f of [...figureIds].sort()) {
     const file = join(ROOT, "asset-library/characters", f, "figure.json")
-    if (!existsSync(file)) {
+    if (!made(f)) {
       missing.push(`figure ${f}`)
       continue
     }

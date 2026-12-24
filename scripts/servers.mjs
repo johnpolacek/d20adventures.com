@@ -3,18 +3,23 @@
 // Without the panel: `pnpm servers list`, `pnpm servers start app`, `pnpm servers stop web`.
 import { spawn, spawnSync } from "node:child_process"
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { homedir } from "node:os"
+import { homedir, networkInterfaces } from "node:os"
 import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const PROJECTS = join(homedir(), "Projects")
 const CACHE = join(ROOT, "node_modules/.cache/servers")
+// The address a headset opens, as scripts/dev-vr.mjs prints it.
+const home = Object.values(networkInterfaces())
+  .flat()
+  .find((n) => n && n.family === "IPv4" && !n.internal && /^(192\.168|10)\./.test(n.address))?.address
 const OURS = [
   { id: "web", key: "w", name: "Website", port: 3000, script: () => "dev:web" },
   // The game plays against the local site when that is up, as `pnpm dev` has it.
   { id: "app", key: "a", name: "Game app", port: 1422, script: (up) => (up.has(3000) ? "dev:app:local" : "dev:app") },
   { id: "bench", key: "b", name: "Bench", port: 3020, script: () => "bench:dev" },
+  { id: "vr", key: "v", name: "VR", port: 3443, script: () => "dev:vr", url: `https://${home ?? "localhost"}:3443/dev/vr` },
 ]
 // The commands that wrap a dev server. Climbing past them would reach a terminal, or the agent that started it.
 const WRAPPER = /\/node_modules\/pnpm\/|^pnpm |\/concurrently\/|\/next dev|\/next\/dist\/bin\/|tauri(\.js)? dev|^\/bin\/sh -c /
@@ -123,7 +128,7 @@ function draw({ ours, others }, panel) {
   for (const o of ours) {
     const [color, dot] = LOOK[o.state]
     const key = panel ? `  ${paint(1, o.key)} ${o.pid ? "stop " : "start"}` : ""
-    const about = o.server ? `http://localhost:${o.port}  up ${o.server.age}` : o.state === "exited" ? "stopped by itself, see its log" : ""
+    const about = o.server ? `${o.url ?? `http://localhost:${o.port}`}  up ${o.server.age}` : o.state === "exited" ? "stopped by itself, see its log" : ""
     lines.push(`${key}  ${paint(color, `${dot} ${o.name.padEnd(9)} ${o.state.padEnd(9)}`)} ${about}`)
   }
   if (others.length) lines.push("", paint(1, "  Everything else in ~/Projects"))
@@ -146,7 +151,7 @@ async function panel() {
       const text = existsSync(logOf(log.id)) ? readFileSync(logOf(log.id), "utf8") : "No log. This panel did not start it."
       const tail = text.trimEnd().split("\n").slice(-Math.max(5, (process.stdout.rows ?? 24) - 6))
       body = `\n${paint(1, `  ${log.name} log`)}\n\n${tail.join("\n")}\n\n  any key  back`
-    } else body += `\n\n  ${paint(1, "o")} open website   ${paint(1, "l")} then w, a or b for a log   ${paint(1, "q")} close, servers stay up\n\n  ${note}`
+    } else body += `\n\n  ${paint(1, "o")} open website   ${paint(1, "l")} then w, a, b or v for a log   ${paint(1, "q")} close, servers stay up\n\n  ${note}`
     process.stdout.write(`\x1b[H\x1b[2J${body}\n`)
   }
   const refresh = () => {
@@ -192,7 +197,7 @@ async function panel() {
       note = `Stop ${other.folder} on ${other.port}? An agent may be using it. y or n`
     } else if (key === "l") {
       ask = "log"
-      note = "Which log? w, a or b"
+      note = "Which log? w, a, b or v"
     } else if (key === "o") spawn("open", ["http://localhost:3000"], { stdio: "ignore" })
     show()
   })
@@ -215,6 +220,6 @@ else if (verb === "start" && target) {
   await stopOurs(target)
   console.log(target.pid ? `Stopped ${target.name}.` : `${target.name} was not running.`)
 } else {
-  console.error("Use: pnpm servers [list | start web|app|bench | stop web|app|bench]")
+  console.error("Use: pnpm servers [list | start web|app|bench|vr | stop web|app|bench|vr]")
   process.exit(1)
 }
