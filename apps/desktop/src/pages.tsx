@@ -5,13 +5,12 @@ import { srdAttribution } from "@d20/srd/attribution"
 import { Lock, Trash2, X } from "@d20/ui/pen-icons"
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react"
 import { journeyOrder, kordavosJourney as journey } from "@d20/ui/adventure/kordavos-journey"
-import { ModuleCover } from "@d20/ui/adventure/module-cover"
 import { textShadow, textShadowSpread } from "@d20/ui/typography/styles"
 import { Button, buttonClassName, buttonStyle } from "@d20/ui/button"
 import ImageHeader from "@d20/ui/image-header"
 import { Input } from "@d20/ui/input"
 import { Presence } from "@d20/ui/presence"
-import { Chip, Rule, SectionDivider, siteLabel } from "@d20/ui/site"
+import { Chip, SectionDivider, siteLabel } from "@d20/ui/site"
 import { cardVariants } from "@d20/ui/card"
 import { cn } from "@/lib/utils"
 import type { HostedSummary } from "../../../lib/host/server"
@@ -46,10 +45,11 @@ const played = (ms?: number) =>
 // plate sets the title on the header's parchment plate, for a painting too light for shadowed type.
 function PageShell(props: { title: string; image?: string; plate?: boolean; children: ReactNode }) {
   return (
-    <div className="absolute inset-0 overflow-y-auto bg-zinc-950 text-white">
+    <div className="absolute inset-0 overflow-x-hidden overflow-y-auto bg-zinc-950 text-white">
       {/* The stage panels' black paper grain under the page, fixed while it scrolls. */}
       <div aria-hidden="true" className="stage-grain pointer-events-none fixed inset-0 opacity-50" />
-      <div className="relative">
+      {/* A container, so a section can take the page's whole width (100cqw) without its scrollbar's. */}
+      <div className="@container relative">
         {/* The header's box again, so a fade from its black bottom edge eases into the grain below. */}
         <div aria-hidden="true" className="absolute inset-x-0 top-0 aspect-[3] min-h-[480px]">
           <div className="absolute inset-x-0 top-full h-48 bg-gradient-to-b from-black to-transparent" />
@@ -97,9 +97,9 @@ type Listed = { info?: AdventureInfo; locked?: Locked; id: string; title: string
 function Details({ a, className }: { a: Listed; className?: string }) {
   if (!a.info) return null
   return (
-    <div className={cn(siteLabel, className)}>
+    <span className={cn("block", siteLabel, className)}>
       {a.info.scenes} scenes · {heroesLabel(a.info)}
-    </div>
+    </span>
   )
 }
 
@@ -110,6 +110,50 @@ function LockChip({ a }: { a: Listed }) {
     <Chip>
       <LockIcon />
     </Chip>
+  )
+}
+
+const openLabel = (a: Listed, title: string) => (a.locked ? `${title}, ${a.locked.owned ? "owned, not downloaded" : "locked"}` : `New game of ${title}`)
+
+// The look of a button on an adventure that is itself the button.
+function PlayLook({ a, size, className }: { a: Listed; size?: "sm"; className?: string }) {
+  const variant = a.locked ? "ring" : "epic"
+  return (
+    <span className={buttonClassName(variant, size, className)} style={buttonStyle(variant, size)}>
+      {a.locked ? "Details" : "Play"}
+    </span>
+  )
+}
+
+// A short adventure on the way to the featured one: a small painting beside its words.
+function Chapter({ a, onOpen }: { a: Listed; onOpen: () => void }) {
+  const chapter = journey.chapter(a.id)
+  return (
+    <Button
+      variant="plain"
+      type="button"
+      onClick={onOpen}
+      className="group grid w-full grid-cols-[7.2rem_minmax(0,1fr)] items-center gap-5 rounded-lg text-left focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-4 focus-visible:ring-offset-black focus-visible:outline-none"
+      aria-label={openLabel(a, `Part ${chapter?.number}, ${a.title}`)}
+    >
+      <span className="relative block aspect-square overflow-hidden rounded-lg border border-white/15 bg-black shadow-float transition-[border-color,scale] duration-200 ease-out group-hover:border-accent-300/70 group-active:scale-[0.98]">
+        <img src={served(`/stage/covers/wide/${a.id}.jpg`)} alt="" className={cn("absolute inset-0 h-full w-full object-cover object-[45%_0] transition-transform duration-700 ease-out group-hover:scale-105", a.locked && "[filter:grayscale(.55)_brightness(.7)]")} />
+        <span className="absolute bottom-2 left-2">
+          <LockChip a={a} />
+        </span>
+      </span>
+      <span className="block">
+        <span className="block font-mono text-xs text-accent-300">Part {chapter?.number}</span>
+        <span className="mt-1 block font-display text-lg leading-tight text-balance text-white transition-colors duration-150 group-hover:text-accent-200" style={textShadow}>
+          {a.title}
+        </span>
+        <span className="mt-2 block text-sm text-pretty text-zinc-300" style={textShadow}>
+          {chapter?.teaser ?? a.teaser}
+        </span>
+        <Details a={a} className="mt-2 text-3xs" />
+        <PlayLook a={a} size="sm" className="mt-3" />
+      </span>
+    </Button>
   )
 }
 
@@ -374,8 +418,10 @@ export function AdventuresPage(props: {
   }
   const listed: Listed[] = [...props.adventures.map((info) => ({ ...info, info })), ...props.locked.map((locked) => ({ ...locked, locked }))]
   const featured = listed.find((a) => a.id === journey.featuredId)
-  const intro = listed.filter((a) => a.id !== journey.featuredId).sort(journeyOrder)
-  const hasJourney = intro.some((a) => journey.chapter(a.id))
+  const chapters = listed.filter((a) => journey.chapter(a.id)).sort(journeyOrder)
+  // The journey's scene needs both ends of it. Whatever it leaves out is a card in the grid under it.
+  const scene = featured && chapters.length > 0 ? featured : undefined
+  const cards = scene ? listed.filter((a) => a !== scene && !chapters.includes(a)) : [...listed].sort(journeyOrder)
   // Cards and rows come in one after another, and one archived, restored or deleted is seen to go. The current save
   // gets an id when it is archived: the row with the id takes over from the one without.
   const sameRun = (a: SaveSummary, b: SaveSummary) => a.planId === b.planId && a.title === b.title && a.round === b.round && a.turnTitle === b.turnTitle
@@ -475,102 +521,95 @@ export function AdventuresPage(props: {
           ))}
         </ul>
       </Presence>
-      {intro.length > 0 && (
+      {scene && (
         <section>
-          <SectionDivider>{hasJourney ? journey.title : "Intro Adventures"}</SectionDivider>
-          {hasJourney && (
-            <p className="mx-auto mb-4 max-w-3xl text-balance text-center text-base leading-relaxed text-zinc-300">
-              {journey.intro} {journey.carry}
-            </p>
-          )}
-          <ul className={cn("grid auto-rows-fr gap-6 pt-2 pb-2", intro.length === 2 ? "mx-auto max-w-4xl grid-cols-2" : "grid-cols-3")}>
-            {intro.map((a, i) => {
-              const chapter = journey.chapter(a.id)
-              const title = chapter ? `Part ${chapter.number}, ${a.title}` : a.title
-              return (
-                <li key={a.id} className="enter-rise" style={nth(i)}>
-                  <Button
-                    variant="plain"
-                    type="button"
-                    onClick={() => props.onAdventure(a.id)}
-                    className={cn(cardVariants({ variant: "pick" }), "flex h-full w-full flex-col text-center disabled:cursor-default")}
-                    aria-label={a.locked ? `${title}, ${a.locked.owned ? "owned, not downloaded" : "locked"}` : `New game of ${title}`}
-                  >
-                    {/* The adventure's wide painting, snapshotted by scripts/desktop-wide-covers.ts. */}
-                    <div className="relative aspect-video w-full overflow-hidden bg-black">
-                      <img src={served(`/stage/covers/wide/${a.id}.jpg`)} alt="" className={cn("absolute inset-0 h-full w-full object-cover", a.locked && "[filter:grayscale(.55)_brightness(.7)]")} />
-                      {chapter && <Chip className="absolute top-3 left-3 text-xs text-accent-300">Part {chapter.number}</Chip>}
-                      <div className="absolute bottom-3 left-3">
-                        <LockChip a={a} />
-                      </div>
-                    </div>
-                    <div className="flex flex-1 flex-col px-5 pt-4 pb-5">
-                      <Heading variant="h4" className="text-xl">{a.title}</Heading>
-                      <p className="mt-2 flex-1 text-sm text-zinc-300">{chapter?.teaser ?? a.teaser}</p>
-                      <Details a={a} className="mt-3" />
-                      <div className="mt-4 flex justify-center">
-                        {a.locked ? (
-                          <span className={buttonClassName("ring", undefined, "text-sm")} style={buttonStyle("ring")}>Details</span>
-                        ) : (
-                          <span className={buttonClassName("epic", undefined, "text-sm")} style={buttonStyle("epic")}>Play</span>
-                        )}
-                      </div>
-                    </div>
-                  </Button>
-                </li>
-              )
-            })}
-          </ul>
+          <SectionDivider>{journey.title}</SectionDivider>
+          <p className="mx-auto max-w-3xl text-balance text-center text-base leading-relaxed text-zinc-300">
+            {journey.intro} {journey.carry}
+          </p>
+          {/* The home page's Open Gate: the short adventures on the left, and the one they lead to on a painting that
+              runs off the right of the window. It leaves the page's column for the width of the page. */}
+          <div className="relative mt-10 ml-[calc(50%-50cqw)] w-[100cqw]">
+            <div className="mx-auto max-w-6xl px-8">
+              <ul className="relative z-10 flex min-h-[42rem] w-[36%] max-w-[25rem] flex-col justify-center gap-10 py-10">
+                {chapters.map((a, i) => (
+                  <li key={a.id} className="enter-rise" style={nth(i)}>
+                    <Chapter a={a} onOpen={() => props.onAdventure(a.id)} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <Button
+              variant="plain"
+              type="button"
+              onClick={() => props.onAdventure(scene.id)}
+              className="enter-rise group absolute inset-y-0 right-0 w-[68%] text-left focus-visible:outline-none"
+              style={nth(chapters.length)}
+              aria-label={openLabel(scene, scene.title)}
+            >
+              <span aria-hidden="true" className="absolute inset-0 overflow-hidden mask-t-from-88% mask-b-from-84% mask-l-from-66%">
+                <img
+                  src={served(`/stage/covers/large/${scene.id}.jpg`)}
+                  alt=""
+                  className={cn("absolute inset-0 h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]", scene.locked && "[filter:grayscale(.55)_brightness(.7)]")}
+                />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 via-35% to-transparent to-70%" />
+              </span>
+              <span className="absolute right-0 bottom-0 left-[24%] block pr-12 pb-12">
+                <span className="block font-display text-sm font-bold tracking-label text-accent-200/80 uppercase" style={textShadow}>
+                  Featured Adventure
+                </span>
+                <Heading variant="h3" className="mt-2 text-[clamp(2rem,3.6vw,3rem)] leading-tight sm:text-[clamp(2rem,3.6vw,3rem)]" style={textShadowSpread}>
+                  {scene.title}
+                </Heading>
+                <span className="mt-3 block max-w-[60ch] text-base text-pretty text-zinc-200" style={textShadow}>
+                  {journey.featuredTeaser}
+                </span>
+                <span className="mt-2 block text-base text-accent-200" style={textShadow}>
+                  {journey.invitation}
+                </span>
+                <Details a={scene} className="mt-4" />
+                <span className="mt-5 flex items-center gap-5">
+                  <PlayLook a={scene} className="text-xl" />
+                  <LockChip a={scene} />
+                </span>
+              </span>
+            </Button>
+          </div>
         </section>
       )}
-      {featured && (
+      {cards.length > 0 && (
         <section>
-          <SectionDivider>Featured Adventure</SectionDivider>
-          <Button
-            variant="plain"
-            type="button"
-            onClick={() => props.onAdventure(featured.id)}
-            className={cn(
-              cardVariants({ variant: "frame" }),
-              "enter-rise group relative mt-2 grid w-full grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center text-left transition-[box-shadow,scale] duration-150 ease-snap hover:ring-8 hover:ring-primary-500 active:scale-[.995] disabled:cursor-default"
-            )}
-            style={nth(intro.length)}
-            aria-label={featured.locked ? `${featured.title}, locked` : `New game of ${featured.title}`}
-          >
-            {/* The cover again, blurred and dimmed, as the panel's backdrop. */}
-            <img src={served(`/stage/covers/${featured.id}.jpg`)} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/30 via-black/80 to-black/95" />
-            <div className="relative p-8">
-              <ModuleCover
-                id={featured.id}
-                title={featured.title}
-                players={featured.players}
-                className={cn("transition-transform duration-150 ease-snap group-hover:-translate-y-1", featured.locked && "[filter:grayscale(.55)_brightness(.7)]")}
-              />
-            </div>
-            <div className="relative flex flex-col justify-center gap-5 py-10 pr-12 pl-4">
-              <div>
-                <Chip tone="primary" className="rounded-lg px-3 font-display font-bold">
-                  The Realm of Myr
-                </Chip>
-              </div>
-              <Heading variant="h3" className="text-[clamp(2rem,4vw,3rem)]" style={textShadowSpread}>
-                {featured.title}
-              </Heading>
-              <Rule className="w-48" />
-              <p className="max-w-[60ch] text-base text-zinc-300">{journey.featuredTeaser}</p>
-              <p className="text-base text-accent-200">{journey.invitation}</p>
-              <Details a={featured} />
-              <div className="flex items-center gap-5">
-                {featured.locked ? (
-                  <span className={buttonClassName("ring")} style={buttonStyle("ring")}>Details</span>
-                ) : (
-                  <span className={buttonClassName("epic", undefined, "text-xl")} style={buttonStyle("epic")}>Play</span>
-                )}
-                <LockChip a={featured} />
-              </div>
-            </div>
-          </Button>
+          <SectionDivider>{scene ? "More Adventures" : "Adventures"}</SectionDivider>
+          <ul className={cn("grid auto-rows-fr gap-6 pt-2 pb-2", cards.length === 2 ? "mx-auto max-w-4xl grid-cols-2" : "grid-cols-3")}>
+            {cards.map((a, i) => (
+              <li key={a.id} className="enter-rise" style={nth(i)}>
+                <Button
+                  variant="plain"
+                  type="button"
+                  onClick={() => props.onAdventure(a.id)}
+                  className={cn(cardVariants({ variant: "pick" }), "flex h-full w-full flex-col text-center disabled:cursor-default")}
+                  aria-label={openLabel(a, a.title)}
+                >
+                  {/* The adventure's wide painting, snapshotted by scripts/desktop-wide-covers.ts. */}
+                  <div className="relative aspect-video w-full overflow-hidden bg-black">
+                    <img src={served(`/stage/covers/wide/${a.id}.jpg`)} alt="" className={cn("absolute inset-0 h-full w-full object-cover", a.locked && "[filter:grayscale(.55)_brightness(.7)]")} />
+                    <div className="absolute bottom-3 left-3">
+                      <LockChip a={a} />
+                    </div>
+                  </div>
+                  <div className="flex flex-1 flex-col px-5 pt-4 pb-5">
+                    <Heading variant="h4" className="text-xl">{a.title}</Heading>
+                    <p className="mt-2 flex-1 text-sm text-zinc-300">{a.teaser}</p>
+                    <Details a={a} className="mt-3" />
+                    <div className="mt-4 flex justify-center">
+                      <PlayLook a={a} className="text-sm" />
+                    </div>
+                  </div>
+                </Button>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {/* The setting, after its adventures: its first sentence, and Explore to open its page on the website. */}
