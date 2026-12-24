@@ -9,7 +9,7 @@ import { textShadow } from "@d20/ui/typography/styles"
 import { GameplayVideo } from "@/components/views/gameplay-video"
 import { partyLabel } from "@/components/views/adventure-preview"
 import { CopyBlock } from "@/components/copy-block"
-import { REPO, soloPrompt } from "@/lib/host-prompt"
+import { hostPrompt, REPO, soloPrompt } from "@/lib/host-prompt"
 import { picture } from "@/lib/images"
 import { getCachedSettingAdventures } from "@/lib/setting-cache"
 import { getPosts } from "@/lib/updates"
@@ -17,7 +17,7 @@ import { getLocalWikiAdventureDefinition } from "@/lib/wiki-adventures/local-run
 import type { AdventurePlan } from "@/types/adventure-plan"
 import "./home.css"
 
-// What a first visitor reads under the home page's hero: what the game is, a look at it being played, what sets it
+// What a first visitor reads under the home page's hero: what the game is, the prompt to host a game, a look at it being played, what sets it
 // apart, the adventures, the prompt that sets up the solo adventure on their computer, and the ways in. Its facts are About's and How Hosting Works', said shorter.
 
 const SETTING = "realm-of-myr"
@@ -95,6 +95,16 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
           <p className={`${prose} mt-6`}>
             D20 Adventures is a fantasy RPG that plays by 5E rules, inspired by Baldur’s Gate 3. You say what your hero does, the dice roll, and the Game Master tells the story on a 3D stage.
           </p>
+          {/* A phone cannot host, so the prompt shows from sm up. */}
+          <div className="mt-8 max-sm:hidden">
+            <CopyBlock label="Prompt to Host Your Own Game" text={hostPrompt()} />
+            <p className="mt-3 font-sans text-sm text-white/60">
+              Paste this into Claude Code, Codex or another coding agent on your computer.{" "}
+              <Link href="/hosting" className={`${link} whitespace-nowrap`}>
+                How Hosting Works
+              </Link>
+            </p>
+          </div>
         </div>
 
         {video && (
