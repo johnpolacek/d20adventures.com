@@ -1,0 +1,68 @@
+{
+  "id": "silverhand",
+  "name": "Silverhand",
+  "role": "Lord of the thieves",
+  "cast": [
+    "silverhand"
+  ],
+  "party": false,
+  "height": 1.88,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 64999,
+    "cost": 0,
+    "made": "2026-12-24",
+    "built": "2026-12-24"
+  },
+  "rig": {
+    "bones": 56,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall",
+    "Seated"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.93
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.81
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 64999,
+      "megabytes": 2.48,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 23800,
+      "megabytes": 0.94,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6988,
+      "megabytes": 0.41,
+      "texture": 512
+    }
+  ]
+}

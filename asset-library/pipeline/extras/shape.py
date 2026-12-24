@@ -117,7 +117,7 @@ def place(view, big, whole):
         scale, corner, match = square[2] / big.shape[0], square[:2], 1.0
     else:
         match = -9
-        for s in [300 / 1254.0] if view != "front" else np.linspace(0.18, 0.26, 17):
+        for s in [300 / 1254.0] if view != "front" else np.linspace(*C["head"].get("scale", [0.18, 0.26]), 17):
             t = cv2.resize(cv2.cvtColor(big, cv2.COLOR_BGR2GRAY), None, fx=s, fy=s, interpolation=cv2.INTER_AREA).astype(np.float32) / 255
             m = np.zeros_like(t)
             m[int(0.02 * len(t)) : int(0.80 * len(t)), int(0.12 * t.shape[1]) : int(0.88 * t.shape[1])] = 1

@@ -204,7 +204,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [ ] Figure: Another hooded buyer `bidder-hooded-b`
 - [ ] Figure: A masked lady `bidder-blue-b`
 - [ ] Figure: A stout masked buyer `bidder-merchant-b`
-- [ ] Figure: A hooded man with a silver gauntlet `silverhand`
+- [x] Figure: A hooded man with a silver gauntlet `silverhand` ([made for nothing](../asset-library/characters/silverhand/build/README.md))
 - [x] Figure: A man in a black coat `silverhand-representative` ([made for nothing](../asset-library/characters/silverhand-representative/build/README.md))
 - [x] Figure: A silent guard `raskov-guard-a` ([made for nothing](../asset-library/characters/raskov-guard/build/README.md))
 - [x] Figure: A silent guard `raskov-guard-b` ([made for nothing](../asset-library/characters/raskov-guard/build/README.md))

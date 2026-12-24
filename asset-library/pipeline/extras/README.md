@@ -139,6 +139,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `head.tuck`, `head.under` | For an open collar, how far the neck goes in, in mm, and over which rows. 8, from 8 to 32 rows under `head.neck`. `body.ahead` must meet the painted neck over the same rows, or a ring shows where one ends |
 | `head.cover` | A hat, a kerchief or a cap: all above this line is not skin. `[row in front, row behind]`, or `[[degrees from straight ahead, row], ...]` for a cap with an edge. Also for hair whose pale shine is taken for skin and leaves a dent |
 | `head.dome` | `true` for a shaved head: the skin itself is drawn up to its very top |
+| `head.scale` | How large the close-up of the face lies in the whole front picture, `[least, most]`. `[0.27, 0.39]` for a child, a halfling or a gnome, whose head is large for their height. Without it the face comes out small, with a long bare neck under it |
 | `head.most` | How far hair or a hat may stand out from the head, in mm. 60 unless told. More for a brim. 26 to 46 for short hair that was painted like a helmet, which then closes over the crown as a dome |
 | `head.ears` | Pointed or large ears: where the tip goes, `[out, up, ahead]` in mm |
 | `head.press` | Ears under a cap, pressed to this many mm off the skull |

@@ -62,6 +62,8 @@ function hideoutRoom(): Obj[] {
   ]
   // Empty chairs down both sides, a little askew.
   for (const s of [-1, 1]) for (const dz of [-1.4, 0, 1.4]) o.push({ type: "chair", at: [s * 0.82, r2(TABLE[1] + dz + rnd(-0.1, 0.1))], yaw: s < 0 ? r2(90 + rnd(-12, 12)) : r2(-90 + rnd(-12, 12)) })
+  // Silverhand's own, at the far end.
+  o.push({ type: "chair", at: [0, -8.62], yaw: 0, back: 1.12 })
   // Crates and sacks stacked along the walls, a few barrels, a coil of rope.
   for (const s of [-1, 1])
     for (let z = -1.2; z > -HL + 0.6; z -= rnd(0.9, 1.3)) {

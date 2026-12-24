@@ -1,0 +1,15 @@
+{
+  "id": "silverhand",
+  "name": "Silverhand",
+  "role": "Lord of the thieves",
+  "cast": [
+    "silverhand"
+  ],
+  "party": false,
+  "height": 1.88,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/silverhand/front.webp",
+    "back": "/asset-library/characters/silverhand/back.webp"
+  }
+}

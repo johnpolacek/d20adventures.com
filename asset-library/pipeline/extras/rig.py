@@ -302,7 +302,7 @@ def plated(img):
     out = img.astype(np.float32)
     grey = out.mean(2, keepdims=True)
     out = grey + (out - grey) * 0.3
-    lit = 1 - 0.72 * np.exp(-((off / 1.1) ** 2)) + 0.3 * np.exp(-(((off - 3.2) / 1.5) ** 2)) - 0.16 * st(off, 6, 18)
+    lit = 0.62 - 0.45 * np.exp(-((off / 1.1) ** 2)) + 0.34 * np.exp(-(((off - 3.2) / 1.5) ** 2)) - 0.16 * st(off, 6, 18)
     out[m] *= lit[:, None]
     return out.clip(0, 255).astype(np.uint8)
 
