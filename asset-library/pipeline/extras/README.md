@@ -27,7 +27,7 @@ The person has to belong on the page of a fifth edition rulebook and in our sett
 
 Paint three candidates and let John pick before building one.
 
-Someone who already has cards keeps their face and clothes, so there are no candidates. Put `"card": "welcome-to-kordavos/larya"` in `person.json`, and the front is painted from their own front and back card. In `front.txt` say what must stay the same, then what changes for the modelling.
+Someone who already has cards keeps their face and clothes, so there are no candidates. Put `"card": "welcome-to-kordavos/larya"` in `person.json`, and the front is painted from their own front and back card. In `front.txt` say what must stay the same, then what changes for the modelling. If the owner wants the card's clothes kept even where they look modern, add `"clothes": "card"`, and the painter is not told to leave out modern tailoring.
 
 ## 2. Paint the pictures
 
@@ -93,6 +93,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `arm.cut`, `arm.hidden` | Where the sleeve starts, and how much of it a mantle covers |
 | `arm.cuff`, `arm.mark` | A hollow sleeve end, and a tattoo to lay on the hand |
 | `arm.sleeve`, `arm.cap` | For bare upper arms: how far up from the hand the arm is covered, and where a short sleeve ends on the shoulder |
+| `arm.meet` | For a bare forearm: over how many millimetres it narrows to the shared hand's own wrist |
 | `arm.deep`, `arm.young` | How much deeper than wide a sleeve is along its length, and how far the shared hand's veins are softened, 0 to 1 |
 | `arm.root`, `arm.square`, `arm.melt` | For a shoulder plate: how far in from the arm's line it reaches at each mm along it, how square it is round there, and how sharp the crease is where it meets the chest. `arm.widest` and `arm.dome` go with them |
 | `arm.fold` | How the top and outside of a shoulder plate are painted from what the front and back show, without repeating its rim, its pale edge or its scars. `at` is `[[mm along the arm, first angle, last angle], ...]`, `from` is where the rim ends, `wipe` is wider than a scar in pixels, and `seen` is how squarely a picture must see the plate to be trusted |
@@ -202,6 +203,7 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | The neck stands out over the collar behind | The body starts too low, and its first 22 mm are drawn in | `body.top` some 18 rows above the collar’s edge |
 | A pale arch or arrows on the outside of a plain sleeve | The painted edge light of the sleeve was mirrored over it | `arm.fold` with `wipe` 25 and `from` -999 |
 | A ragged line where the sleeve is sewn on | The paint changes at the crease | `body.ridge.arms` with `body.ridge.soft` |
+| The colour of a waistcoat on top of a shirt sleeve | The sleeve took its paint from the picture's edge, where the waistcoat is | `arm.fold` with `from` past the waistcoat, and `body.shoulder` |
 | Ground on top of a shoulder or a collar | The shape is a little taller there than the painting | More `body.ridge.under`, and `from` clear of the collar |
 | Pale spots on an earring | Its rim is seen edge on | A smaller second `turn`, and less `deep` |
 

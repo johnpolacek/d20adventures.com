@@ -403,6 +403,8 @@ def look(P, N, pt, what):
         vis |= inner[g] | (behind[g] & (c.view == "front"))
         if FOUR and mend:  # the plain cloth is for the body: a braid in front of a hidden place is left to the other pictures
             vis &= ~((pt[g] == 1) & (pick(c.hid, u0, v0) > 0.5))
+        if C["leg"].get("clear") and side and hasattr(c, "hid"):  # nor is what hangs beside a leg painted on it
+            vis &= ~(np.isin(pt[g], (4, 5)) & (pick(c.hid, u0, v0) > 0.5))
         inn = pick(c.inn, u, v)
         best[g] = np.maximum(best[g], f[g] * vis * (inn > 3))
         w = (np.clip(f[g] - 0.05, 0, 1) ** (3.5 if side else 3)) * (0.8 if side else 1.0) * st(inn, 1.6 if not big else 2.5, 6.0) * vis * share[g] * (

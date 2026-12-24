@@ -1,0 +1,78 @@
+{
+  "id": "bram",
+  "name": "Bram",
+  "role": "Innkeeper of the Dragonbone Inn",
+  "cast": [
+    "bram"
+  ],
+  "party": false,
+  "height": 1.86,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 53000,
+    "cost": 0,
+    "made": "2026-12-23",
+    "built": "2026-12-23"
+  },
+  "rig": {
+    "bones": 52,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall",
+    "Sword Idle",
+    "Swing",
+    "Block",
+    "Sidestep"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.99
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.89
+      }
+    },
+    "moves": {
+      "melee": "Swing",
+      "dodge": "Sidestep"
+    },
+    "lands": {
+      "Swing": 0.4
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 53000,
+      "megabytes": 2.61,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 19699,
+      "megabytes": 1.1,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 5840,
+      "megabytes": 0.46,
+      "texture": 512
+    }
+  ]
+}

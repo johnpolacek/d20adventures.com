@@ -3,6 +3,7 @@
 // Views: front, then left, back and face, then head-left and head-back. Each group is painted from the one before it.
 // "card" in person.json names someone who already has cards, such as "welcome-to-kordavos/larya": the front is then painted from those.
 // <view>-again is that picture itself painted again, with only what prompts/<view>-again.txt names changed. It takes the old one's place.
+// "clothes": "card" there keeps what the card wears, even where it looks a little modern.
 // gear-<name> is one belonging painted alone, from the same cards, for gear.py.
 // right is the left side painted again with what differs on the other side, still facing left. Leave it out if nothing does.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
@@ -25,10 +26,12 @@ async function paint(id: string, view: string) {
   const again = view.endsWith("-again") ? view.slice(0, -6) : ""
   const head = view.startsWith("head-") && !again
   const about = join(figure, "person.json")
-  const person = (existsSync(about) ? JSON.parse(readFileSync(about, "utf8")) : {}) as { card?: string; crop?: Record<string, [number, number, number]> }
+  const person = (existsSync(about) ? JSON.parse(readFileSync(about, "utf8")) : {}) as { card?: string; clothes?: "card"; crop?: Record<string, [number, number, number]> }
   const flat = (f: string) => sharp(f).flatten({ background: "#707070" }).jpeg({ quality: 96 }).toBuffer()
   const mine = person.card ? ["front.webp", "back.webp"].map((f) => `public/stage/fixtures/${person.card}-${f}`) : []
-  const text = view === "front" ? [shared(mine.length ? "card" : "style"), own, shared("pose")].join("\n") : head ? [shared("head"), own].join("\n") : own
+  // Someone whose card has a lapel or a button on it keeps them, if "clothes" says so.
+  const card = () => (person.clothes === "card" ? shared("card").replace(/ No modern tailoring:[^.]*\./, "") : shared("card"))
+  const text = view === "front" ? [mine.length ? card() : shared("style"), own, shared("pose")].join("\n") : head ? [shared("head"), own].join("\n") : own
   let images: Buffer[]
   if (again) images = [await flat(join(refs, `${again}.png`))]
   else if (view === "front") images = await Promise.all((mine.length ? mine : CARDS).map(flat))

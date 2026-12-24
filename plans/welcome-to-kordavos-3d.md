@@ -66,7 +66,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 5. The Dragonbone Inn
 
 - [x] Played look for `dragonbone-inn` ([Astra 6.3 with Firelight](/settings/realm-of-myr/assets?env=dragonbone-inn&view=stage&scene=welcome-to-kordavos/the-dragonbone-inn&look=astra), pending a new score). Press B for [the previous room](../asset-library/scorecards/dragonbone-inn-look.md).
-- [ ] Figure: Bram `bram`
+- [x] Figure: Bram `bram` ([made for nothing](../asset-library/characters/bram/build/README.md))
 - [ ] Figure: The bard `bard`
 - [ ] Figure: A laughing merchant `patron-merchant`
 - [ ] Figure: An old farmer `patron-farmer`

@@ -1,0 +1,15 @@
+{
+  "id": "bram",
+  "name": "Bram",
+  "role": "Innkeeper of the Dragonbone Inn",
+  "cast": [
+    "bram"
+  ],
+  "party": false,
+  "height": 1.86,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/bram/front.webp",
+    "back": "/asset-library/characters/bram/back.webp"
+  }
+}

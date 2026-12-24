@@ -8,6 +8,7 @@ the depth of every feature comes from people measured and not from the paint. Wh
 kept as a small slide of each picture, so that a painted eye lies on the eye and a painted lip on the lip.
 
 person.json: head.real, true, or {"soft": how freely the head may differ from the middle one, 1 unless said}.
+             head.ears, the tip of a pointed ear in millimetres: [out from the middle, up, ahead]. Both ears are drawn out to it.
 """
 
 import sys
@@ -41,6 +42,25 @@ def laid(c, p):
     a, b = np.array(F, float), c.rows
     r = np.interp(q[:, 1], b, a) + np.minimum(q[:, 1] - b[0], 0) + np.maximum(q[:, 1] - b[-1], 0)
     return (q[:, 0] - c.cx) * MM, (FLOOR - r) * MM
+
+
+def drawn_out(V, ear, tip):
+    """Ears drawn out to a point. What lies above the middle of an ear goes the more with the point the nearer its top it is, and narrows toward it."""
+    V = V.copy()
+    for s in (1, -1):
+        i = np.flatnonzero(ear & (V[:, 0] * s > 0))
+        q = V[i]
+        root = q[np.argsort(q[:, 0] * s)[: len(q) // 5]].mean(0)  # where it is joined to the head
+        far = np.linalg.norm(q - root, axis=1)
+        up = (q[:, 1] - np.median(q[:, 1])) / (q[:, 1].max() - np.median(q[:, 1]))
+        k = np.clip(up, 0, 1) ** 1.6 * st(far, 6, 22)
+        top = q[np.argsort(-up * (far > np.percentile(far, 55)))[: max(len(q) // 40, 4)]].mean(0)
+        end = np.array([s * tip[0], tip[1], tip[2]], float)
+        line = unit(end - q.mean(0))
+        to = q.mean(0) + ((q - q.mean(0)) @ line)[:, None] * line  # the nearest place on the line to the point
+        q = q + (end - top) * k[:, None]
+        V[i] = q + (to + (end - top) * k[:, None] - q) * (0.8 * k**1.5)[:, None]
+    return V
 
 
 def main():
@@ -84,6 +104,8 @@ def main():
         J = np.concatenate([d[..., 0] * w, d[..., 1] * w, e[..., 2] * w * near * 0.9, e[..., 1] * w * near * 0.7], 1).T / err
         b = np.linalg.solve(J.T @ J + np.eye(len(b)), -J.T @ off(p, Tm))
     V = put(p, T + np.tensordot(b, B, 1))
+    if "ears" in C["head"]:
+        V = drawn_out(V, of("ears"), C["head"]["ears"])
     n = len(D["vertex_identity_basis"])
     q = aside(p, V[ids])
     face_ = seen & of("hockey_mask")[ids]

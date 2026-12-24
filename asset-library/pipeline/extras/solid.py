@@ -193,18 +193,25 @@ for s, n, pm in ((1, "armL", pL), (-1, "armR", pR)):
     d = (eo + ei) / 2
     if "deep" in A:  # no picture sees how deep a sleeve is: [[millimetres from its end, how much deeper than it is wide], ...]
         d = d * np.interp(L - t, *np.array(A["deep"], float).T)
+    if "meet" in A:  # a bare forearm: over this many millimetres it narrows to the shared hand's own wrist, which is flat
+        k = st(t, L - 3 - A["meet"], L - 9)
+        eo, ei, d = (q * (1 - k) + (w_ * A["hand"] + 1) * k for q, w_ in ((eo, 20), (ei, 20), (d, 32)))
     top = A.get("dome", 58)
     dome = np.sqrt(np.clip(1 - (np.clip(top - (t - t[0]), 0, top) / top) ** 2, 0.01, 1))
     P[n] = Loft(n, o + T * t[0], T, -out, S, 0, 0, ei * dome, eo * dome, d * dome * 0.98, d * dome * 0.98, np.interp(t, *np.array(A.get("square", [[0, 2.05]]), float).T))
 # legs, then the feet they stand on
 G = C["leg"]
+beside = pR | pL  # hands that hang lower than a short hem are not the leg's, nor is a strap that hangs between them
+for p in G["clear"] if isinstance(G.get("clear"), list) else []:
+    beside |= poly(p, f.h, f.w)
 fz1, fz0 = ends(l.mask, toside(np.arange(G["top"], F[-1] + 1.0)))
 for s, n in ((1, "legL"), (-1, "legR")):
     Y = np.arange(62, Yr(G["top"]), S)
     v = FLOOR - Y / MM
-    x0, x1 = ends(f.mask & ((xx > CX) if s > 0 else (xx < CX)) & (yy > BD["hem"] + 8), v)
+    k = ~beside if G.get("clear") else True
+    x0, x1 = ends(f.mask & k & ((xx > CX) if s > 0 else (xx < CX)) & (yy > BD["hem"] + 8), v)
     z1, z0 = ends(l.mask & (np.mgrid[0 : l.h, 0 : l.w][0] > toside(BD["hem"] + 6.0)), toside(v))
-    x0, x1, z0, z1 = ex(x0), ex(x1), zed(z0), zed(z1)
+    x0, x1, z0, z1 = ex(x0), ex(x1), zed(z0), traced(v, zed(z1), G.get("ahead"))  # a sash that hangs before the thigh is not the thigh
     x0, x1, z0, z1 = (g1(held(v, a, BD["hem"] + 12, G["shaft"]), 2, mode="nearest") for a in (x0, x1, z0, z1))
     P[n] = Loft(n, [0, Y[0], 0], [0, 1, 0], [0, 0, -1], S, -(z0 + z1) / 2, -(x0 + x1) / 2, (z1 - z0) / 2, (z1 - z0) / 2, (x1 - x0) / 2, (x1 - x0) / 2, 2.1)
     q = C["foot"]

@@ -5,6 +5,7 @@ from label import *
 from scipy.spatial import cKDTree
 import scipy.sparse as sp
 
+import cloth
 import gear
 
 HAND = np.load(HERE + "hand.npz")
@@ -215,7 +216,19 @@ if "young" in A:  # the shared hand is a working man's: its veins and creases so
 HC = marked(HC, HAND["uv"], HAND["f"].astype(int), HAND["v"], HAND["n"])
 
 
-GEAR = [(q, gear.shape(R, q)) for q in C.get("gear", [])]
+def held(q):
+    """A thing in a hand: its place and turn, said of the hand, as the person stands."""
+    if "hand" not in q:
+        return q
+    side = np.array([1.0 if q["hand"] == "Left" else -1.0, 1, 1])
+    palm = np.stack([hx[:, 0], hx[:, 1], -hx[:, 2]], 1) * side[:, None]
+    up, face = (unit(palm @ np.array(q[a], float)) for a in ("up", "face"))
+    face = unit(face - up * (face @ up))
+    return {**q, "bone": q["hand"] + "Hand", "at": list(hO * side + palm @ np.array(q["at"], float)), "R": np.stack([np.cross(up, face), up, face], 1).tolist()}
+
+
+GEAR = [(q, gear.shape(R, q)) for q in map(held, C.get("gear", []))]
+HANGS = [(q, cloth.shape(R, q)) for q in C.get("hangs", [])]
 
 
 def write(lod, out):
@@ -301,6 +314,10 @@ def write(lod, out):
             if q.get("mirror") and a.startswith("Left"):
                 j[len(v) // 2 :, k_] = ix[a.replace("Left", "Right")]
         things.append(prim(v, n, uv, f, j, w, mat("gear-" + q["name"], tex(colour, e, t), tex(slope, 76, t // 2), tex(sheen, 80, t // 4))))
+    for q, (v, n, uv, f, (colour, slope, sheen)) in HANGS:
+        t, e = [(2048, 86), (1024, 80), (512, 74)][lod]
+        j, w = four(cloth.shares(v, q, [k * a for a in (985, 1110, 1240, 1370)], G["hip"][1], ix))
+        things.append(prim(v, n, uv, f, j, w, mat("cloth-" + q["name"], tex(colour, e, t), tex(slope, 76, t // 2), tex(sheen, 80))))
     kids = {a: [i for i, p in enumerate(par) if p == a] for a in names}
     for i, a in enumerate(names):
         t = (pos[i] - (pos[ix[par[i]]] if par[i] else 0)) / 1000

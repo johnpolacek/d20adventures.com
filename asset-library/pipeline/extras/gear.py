@@ -8,6 +8,8 @@ Each entry of "gear" in person.json is one thing, fixed to one bone, so it never
   hold      the share of the length that sits at "at", its middle line
   at        where that is on the person, in millimetres: her left, up, ahead
   turn      degrees: tipped in its own flat, its top toward her right as she wears it ahead; then turned to face her left; then leant, its foot out
+  hand      "Left" or "Right" for a thing held. "at" is then measured from the wrist, [toward the thumb, along the fingers, out of the palm], and in place
+            of "turn" there are "up", which way its top points, and "face", which way the side in the picture looks, both in those same three
   bone      what it is fixed to, or {"LeftArm": 0.6, "LeftShoulder": 0.4} for a thing on a joint
   patch     the largest hole in the picture's outline that is the thing and not ground, in pixels. Large for grey steel
   wide      how much narrower or wider than painted it is, 1 if not said
@@ -129,7 +131,7 @@ def shape(refs, g):
     fit = lambda a: cv2.resize(a, (size, size), interpolation=cv2.INTER_AREA if max(a.shape) > size else cv2.INTER_CUBIC)
     sheen = np.dstack([np.zeros_like(rough), rough, np.full_like(rough, 1.0)])
     pictures = [fit(colour), (fit(slope)[..., ::-1] * 127.5 + 127.5).clip(0, 255).astype(np.uint8), (fit(sheen) * 255).clip(0, 255).astype(np.uint8)]
-    R = turned(g.get("turn", [0, 0, 0]))
+    R = np.array(g["R"]) if "R" in g else turned(g.get("turn", [0, 0, 0]))
     P, N = P @ R.T + np.array(g["at"], float), N @ R.T
     if g.get("mirror"):
         c, q = np.array([-1, 1, 1.0]), len(P)
