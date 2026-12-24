@@ -1,0 +1,15 @@
+{
+  "id": "auction-assistant",
+  "name": "The assistant",
+  "role": "Auction assistant",
+  "cast": [
+    "auction-assistant"
+  ],
+  "party": false,
+  "height": 1.68,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/auction-assistant/front.webp",
+    "back": "/asset-library/characters/auction-assistant/back.webp"
+  }
+}
