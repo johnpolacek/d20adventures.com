@@ -1,0 +1,15 @@
+{
+  "id": "dockworker-a",
+  "name": "Dockworker in a Scarf",
+  "role": "Dockworker at the Silver Serpent",
+  "cast": [
+    "dockworker-a"
+  ],
+  "party": false,
+  "height": 1.78,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/dockworker-a/front.webp",
+    "back": "/asset-library/characters/dockworker-a/back.webp"
+  }
+}

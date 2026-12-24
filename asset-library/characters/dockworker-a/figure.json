@@ -1,0 +1,68 @@
+{
+  "id": "dockworker-a",
+  "name": "Dockworker in a Scarf",
+  "role": "Dockworker at the Silver Serpent",
+  "cast": [
+    "dockworker-a"
+  ],
+  "party": false,
+  "height": 1.78,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 56000,
+    "cost": 0,
+    "made": "2026-12-24",
+    "built": "2026-12-24"
+  },
+  "rig": {
+    "bones": 54,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall",
+    "Seated"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.87
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.52
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 56000,
+      "megabytes": 2.41,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 20600,
+      "megabytes": 0.99,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6089,
+      "megabytes": 0.41,
+      "texture": 512
+    }
+  ]
+}
