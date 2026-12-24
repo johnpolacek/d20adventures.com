@@ -1,0 +1,69 @@
+{
+  "id": "guest-ivory",
+  "name": "Lady in ivory",
+  "role": "Guest at the masquerade",
+  "cast": [
+    "guest-ivory",
+    "guest-ivory-3",
+    "guest-ivory-6"
+  ],
+  "party": false,
+  "height": 1.72,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 55999,
+    "cost": 0,
+    "made": "2026-12-24",
+    "built": "2026-12-24"
+  },
+  "rig": {
+    "bones": 52,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.76
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.29
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 55999,
+      "megabytes": 2.23,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 20600,
+      "megabytes": 0.96,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6090,
+      "megabytes": 0.39,
+      "texture": 512
+    }
+  ]
+}

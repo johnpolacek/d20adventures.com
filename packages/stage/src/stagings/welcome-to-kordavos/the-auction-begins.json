@@ -350,7 +350,7 @@
       "id": "silverhand",
       "name": "A hooded man with a silver gauntlet",
       "role": "Smuggler lord",
-      "height": 1.36,
+      "height": 1.543,
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/silverhand-seated-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/silverhand-seated-back.webp",
@@ -363,7 +363,8 @@
       "facing": [
         0,
         -3
-      ]
+      ],
+      "seated": true
     },
     {
       "id": "silverhand-representative",

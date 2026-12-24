@@ -1,0 +1,17 @@
+{
+  "id": "guest-ivory",
+  "name": "Lady in ivory",
+  "role": "Guest at the masquerade",
+  "cast": [
+    "guest-ivory",
+    "guest-ivory-3",
+    "guest-ivory-6"
+  ],
+  "party": false,
+  "height": 1.72,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/guest-ivory/front.webp",
+    "back": "/asset-library/characters/guest-ivory/back.webp"
+  }
+}
