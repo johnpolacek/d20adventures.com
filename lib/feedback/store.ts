@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto"
-import { GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3"
+import { GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, NoSuchKey, PutObjectCommand, S3ServiceException } from "@aws-sdk/client-s3"
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 import { z } from "zod"
 import { s3Client } from "@/lib/aws"
+import { type Change, change, NEW, type Triage, triageSchema } from "@/lib/feedback/triage"
 
 // Server only. Feedback lives in the private data bucket: each note as a JSON file, its screenshots beside it.
 // Nothing here is public. The admin page reads screenshots through links that expire.
@@ -83,7 +84,44 @@ export async function saveFeedback(feedback: Omit<FeedbackRecord, "id" | "create
   return { id: record.id, record }
 }
 
-/** The newest notes for the admin page, each screenshot as a link that expires. */
+// A note's triage sits beside it, so the note stays as the player sent it.
+const triageKey = (id: string) => `feedback/triage/${id}.json`
+
+async function readTriage(id: string): Promise<{ triage: Triage; etag?: string }> {
+  const { s3, Bucket } = store()
+  try {
+    const file = await s3.send(new GetObjectCommand({ Bucket, Key: triageKey(id) }))
+    return { triage: triageSchema.parse(JSON.parse((await file.Body?.transformToString()) ?? "")), etag: file.ETag }
+  } catch (error) {
+    if (error instanceof NoSuchKey) return { triage: NEW }
+    throw error
+  }
+}
+
+/** Moves a note along. Refuses when another session changed it first, so two agents cannot claim one note. */
+export async function changeTriage(id: string, step: Change): Promise<Triage> {
+  const { s3, Bucket } = store()
+  const { triage, etag } = await readTriage(id)
+  const next = change(triage, step)
+  const unchanged = etag ? { IfMatch: etag } : { IfNoneMatch: "*" }
+  try {
+    await s3.send(new PutObjectCommand({ Bucket, Key: triageKey(id), Body: JSON.stringify(next), ContentType: "application/json", ...unchanged }))
+  } catch (error) {
+    const status = error instanceof S3ServiceException ? error.$metadata.httpStatusCode : undefined
+    if (status === 412 || status === 409) throw new Error("Another session just changed this note. List the feedback again.")
+    throw error
+  }
+  return next
+}
+
+export async function readScreenshot(key: string): Promise<Uint8Array> {
+  const { s3, Bucket } = store()
+  const file = await s3.send(new GetObjectCommand({ Bucket, Key: key }))
+  if (!file.Body) throw new Error("That screenshot is empty.")
+  return file.Body.transformToByteArray()
+}
+
+/** The newest notes with where each stands, each screenshot as a link that expires. */
 export async function listFeedback(limit = 100) {
   const { s3, Bucket } = store()
   const listed = await s3.send(new ListObjectsV2Command({ Bucket, Prefix: RECORDS, MaxKeys: limit }))
@@ -93,7 +131,8 @@ export async function listFeedback(limit = 100) {
         const file = await s3.send(new GetObjectCommand({ Bucket, Key }))
         const record = recordSchema.parse(JSON.parse((await file.Body?.transformToString()) ?? ""))
         const screenshotUrls = await Promise.all(record.screenshots.map((shot) => getSignedUrl(s3, new GetObjectCommand({ Bucket, Key: shot }), { expiresIn: LINK_SECONDS })))
-        return { ...record, screenshotUrls }
+        const { triage } = await readTriage(record.id)
+        return { ...record, screenshotUrls, triage }
       } catch (error) {
         console.error("[feedback] unreadable record", Key, error)
         return null
