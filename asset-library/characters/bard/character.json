@@ -1,0 +1,15 @@
+{
+  "id": "bard",
+  "name": "Bard",
+  "role": "Musician at the Dragonbone Inn",
+  "cast": [
+    "bard"
+  ],
+  "party": false,
+  "height": 1.8,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/bard/front.webp",
+    "back": "/asset-library/characters/bard/back.webp"
+  }
+}
