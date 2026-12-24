@@ -3,7 +3,7 @@
 import { topics, type Question } from "@d20/gm-core/ask"
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react"
 import { Button } from "../button"
-import { ArrowUp, ArrowUpRight, BookOpen, ChevronDown, ChevronRight, Compass, Eye, MessageSquare, RotateCcw, Sparkles, X } from "../pen-icons"
+import { ArrowUpRight, BookOpen, ChevronDown, ChevronRight, Compass, Eye, MessageSquare, RotateCcw, Sparkles, X } from "../pen-icons"
 import { Presence } from "../presence"
 import { Textarea } from "../textarea"
 import { Tip } from "../tooltip"
@@ -557,7 +557,7 @@ export function ActionDock({
               Restore draft
             </Button>
           ) : (
-            !demo && !compact && <span className="hidden text-2xs text-muted-foreground 2xl:inline">Ctrl / ⌘ + Enter to act</span>
+            !demo && !compact && <span className="hidden text-2xs text-muted-foreground 2xl:inline">Ctrl / ⌘ + Enter to send</span>
           )}
           <div className="ml-auto flex items-center gap-3">
             {mode.suggestion && (
@@ -571,14 +571,15 @@ export function ActionDock({
               </Button>
             )}
             <Button
+              variant="epic"
+              size="xs"
               type="button"
-              size={compact ? "xs" : "default"}
               aria-keyshortcuts="Control+Enter Meta+Enter"
               disabled={!draft.trim()}
               onClick={() => send()}
-              className={compact ? "" : "min-w-22"}
+              className={cn("shrink-0", compact ? "px-4" : "px-6 py-1.5 text-sm")}
             >
-              Act <ArrowUp className={compact ? "size-3" : "size-4"} />
+              Send
             </Button>
           </div>
         </div>

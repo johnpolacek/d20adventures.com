@@ -1212,7 +1212,7 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "AlertTriangle", Icon: PenAlertTriangle, where: ["Site", "App", "Shared"] },
   { name: "ArrowLeft", Icon: PenArrowLeft, where: ["Site", "App", "Dev"] },
   { name: "ArrowRight", Icon: PenArrowRight, where: ["Site", "App", "Dev"] },
-  { name: "ArrowUp", Icon: PenArrowUp, where: ["App", "Shared", "Dev"] },
+  { name: "ArrowUp", Icon: PenArrowUp, where: ["App", "Dev"] },
   { name: "ArrowUpRight", Icon: PenArrowUpRight, where: ["Shared"] },
   { name: "BookOpen", Icon: PenBookOpen, where: ["App", "Shared", "Dev"] },
   { name: "BookText", Icon: PenBookText, where: ["Site"] },
