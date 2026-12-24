@@ -90,6 +90,7 @@ import { cityMapTrail } from "@/lib/citymap"
 import type { FeedbackDraft } from "@d20/ui/feedback-rules"
 import type { Save } from "../runtime/store"
 import { autopilot, logShot, useAutopilot } from "./autopilot"
+import { HEADSET_BROWSER, VRInvite } from "./vr-invite"
 import { buildVRBoard, useVRVoice, type VRTabId } from "./vr-play"
 import { traceLine } from "./dev-trace"
 import { characterInfo } from "./character-info"
@@ -621,6 +622,8 @@ export function StagePlay(props: {
   const [copiedStageDiag, setCopiedStageDiag] = useState(false)
   const [vrCapable, setVrCapable] = useState<boolean | null>(() => (typeof navigator !== "undefined" && "xr" in navigator ? null : false))
   const [inVR, setInVR] = useState(false)
+  // A player in a headset is asked once to step inside, since the top bar's button is small and easy to miss.
+  const [vrInvite, setVrInvite] = useState(() => typeof navigator !== "undefined" && HEADSET_BROWSER.test(navigator.userAgent))
   const [vrTab, setVrTab] = useState<VRTabId>("play")
   const [vrJournalIdx, setVrJournalIdx] = useState<number | null>(null)
   // Default to "fixed" (Stay Put) in VR so players can watch creatures arrive and walk around without director cuts.
@@ -3190,11 +3193,13 @@ export function StagePlay(props: {
       .catch((err) => {
         console.error(err)
         setInVR(false)
+        props.onError?.(`VR did not start. ${err instanceof Error ? err.message : "Press Enter VR to try again."}`)
       })
   }
   vrResumeRef.current = (nextStage, session) => startVRSession(nextStage, session)
   const enterHeadset = () => {
     if (!stage?.canEnterVR) return
+    setVrInvite(false)
     startVRSession(stage)
   }
   const savePhoto = useCallback(async () => {
@@ -3402,6 +3407,7 @@ export function StagePlay(props: {
         </>
       }
     >
+      {vrInvite && stage?.canEnterVR && !inVR && !gating && !opening && !hidden && save && !props.overlay && <VRInvite onEnter={enterHeadset} onDecline={() => setVrInvite(false)} />}
       {scene && !storyFallback && (!files.ready || opening) && (
         <SceneLoading progress={files.ready ? null : files.progress} ready={gating && files.ready && Boolean(stage || stageError)} cover={gating}>
           {gating && narration.offer !== "pending" && (

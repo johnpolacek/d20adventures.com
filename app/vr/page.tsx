@@ -63,7 +63,7 @@ const features: { icon: ReactNode; title: string; text: string }[] = [
 const steps = [
   "Open the web browser on your VR headset (Meta Quest, Pico, PCVR, or Vision Pro) — no app store download required.",
   "Visit d20adventures.com/vr/demo for the solo demo, or open your host’s invite link.",
-  "Wait for the 3D stage to load, then tap Enter VR in the top-right bar.",
+  "Sign in, wait for the 3D stage to load, then press Enter VR.",
 ]
 
 const showcase = [
