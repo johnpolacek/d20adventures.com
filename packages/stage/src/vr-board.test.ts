@@ -11,18 +11,16 @@ test("wrapText breaks long lines and adds ellipsis when truncated", () => {
 
 test("layoutVRBoard places tabs and buttons inside canvas bounds and hitTestVRBoard hits them", () => {
   const layout = layoutVRBoard({
-    status: "Thalbern · 24/24 HP · AC 15 · Round 1",
+    hero: { name: "Thalbern", line: "24/24 HP · AC 15" },
     tabs: [
-      { id: "tab:play", label: "Play", active: true },
-      { id: "tab:party", label: "Party" },
-      { id: "tab:journal", label: "Journal" },
-      { id: "tab:controls", label: "Controls" },
+      { id: "tab:party", label: "Party", icon: "M4 12h16" },
+      { id: "tab:journal", label: "Journal", icon: "M4 12h16" },
+      { id: "tab:controls", label: "Controls", icon: "M4 12h16" },
     ],
     eyebrow: "Round 1 · Owlbear Confrontation",
     title: "What does Thalbern do?",
     badge: "Target: Owlbear",
     body: "The owlbear rears back and shrieks across the clearing.",
-    footer: "Trigger: Pick · A/X: Confirm",
     primaryId: "suggest:0",
     buttons: [
       { id: "suggest:0", label: "Loose an arrow at the owlbear", variant: "primary" },
@@ -32,7 +30,7 @@ test("layoutVRBoard places tabs and buttons inside canvas bounds and hitTestVRBo
     ],
   })
 
-  assert.equal(layout.tabs.length, 4)
+  assert.equal(layout.tabs.length, 3)
   assert.equal(layout.buttons.length, 4)
   for (const tab of layout.tabs) {
     assert.ok(tab.rect.x >= 0 && tab.rect.x + tab.rect.w <= layout.width)
@@ -47,7 +45,7 @@ test("layoutVRBoard places tabs and buttons inside canvas bounds and hitTestVRBo
   const t1 = layout.tabs[1]
   const tu = (t1.rect.x + t1.rect.w / 2) / layout.width
   const tv = 1 - (t1.rect.y + t1.rect.h / 2) / layout.height
-  assert.equal(hitTestVRBoard(layout, tu, tv), "tab:party")
+  assert.equal(hitTestVRBoard(layout, tu, tv), "tab:journal")
 
   // Hit center of first button (converting canvas px to Three.js plane UV where v=1 is top)
   const b0 = layout.buttons[0]

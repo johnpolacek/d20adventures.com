@@ -2,7 +2,7 @@ import * as THREE from "three"
 import type { CastMember } from "./figures/standees"
 import type { PickedTarget } from "./stage"
 import { type Pose, standFor, Viewpoints, type Wanted, yawTo } from "./viewpoints"
-import { BOARD_CANVAS, BOARD_GRAB, BOARD_SIZE, drawVRBoard, hitTestVRBoard, layoutVRBoard, type VRBoardLayout, type VRBoardState } from "./vr-board"
+import { BOARD_CANVAS, BOARD_GRAB, BOARD_SIZE, drawVRBoard, hitTestVRBoard, layoutVRBoard, PLAIN_LOOK, type VRBoardLayout, type VRBoardLook, type VRBoardState } from "./vr-board"
 import { outsideTable, Tabletop } from "./vr-tabletop"
 import { WyvernsRest } from "./vr-tavern"
 
@@ -40,6 +40,7 @@ export interface VRHost {
 }
 
 export type VRCameraMode = "fixed" | "director" | "tabletop"
+export type VRStanding = number | "story" | null
 
 export interface VROptions {
   // Pixels drawn, as a share of what the headset asks for on each side.
@@ -52,10 +53,14 @@ export interface VROptions {
   cameraMode?: VRCameraMode
   // Optional interactive floating board for live gameplay (narration, choices, rolls).
   board?: VRBoardState | null
+  // The game's own fonts and textures for that board.
+  boardLook?: VRBoardLook
   onPick?: (target: PickedTarget) => void
   onAction?: () => void
   onBoardAction?: (id: string) => void
   onCameraModeChange?: (mode: VRCameraMode) => void
+  // Which view the player stands in: one of the scene's by its place in the list, the story's, or a spot they walked to.
+  onViewChange?: (view: VRStanding) => void
   onEnd?: (report: VRReport) => void
 }
 
@@ -230,6 +235,8 @@ export class StageVR {
   private readonly reticle: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>
   private boardState: VRBoardState | null = null
   private boardLayout: VRBoardLayout | null = null
+  // Pictures the board draws with, by address: null until one comes, and for good where it cannot.
+  private readonly boardPictures = new Map<string, HTMLImageElement | null>()
   private boardHover: string | null = null
   private boardHidden = false
   private boardAlpha = 0
@@ -268,6 +275,7 @@ export class StageVR {
   private target: THREE.WebGLRenderTarget | null = null
   private last = 0
   private view: number | null = null
+  private standing: VRStanding = "story"
   private jump = false
   private pressed = new Set<string>()
   private sincePoint = 0
@@ -319,13 +327,14 @@ export class StageVR {
     // Clip only the model, never the player's UI or the comfort fade.
     for (const mesh of [this.plate.mesh, this.wrist.mesh, this.shade, this.boardMesh, this.reticle]) mesh.material.onBeforeCompile = outsideTable
     if (this.o.board) this.setBoard(this.o.board)
+    void this.loadBoardFonts()
   }
 
   /** Updates the floating gameplay board shown in front of the player. */
   setBoard(state: VRBoardState | null) {
     this.boardState = state
     this.tavern?.sheet.write(state?.sheet)
-    this.boardLayout = state ? layoutVRBoard(state) : null
+    this.layBoard()
     const urgentKey = state?.urgent ? `${state.title}|${state.eyebrow ?? ""}|${state.badge ?? ""}` : ""
     if (state?.urgent && urgentKey !== this.boardUrgentKey) {
       this.boardUrgentKey = urgentKey
@@ -407,8 +416,52 @@ export class StageVR {
     if (!this.boardState || !this.boardLayout) return
     const g = this.boardCanvas.getContext("2d")
     if (!g) return
-    drawVRBoard(g, this.boardState, this.boardLayout, this.boardHover)
+    drawVRBoard(g, this.boardState, this.boardLayout, this.boardHover, this.o.boardLook, (url) => this.boardPicture(url))
     this.boardTexture.needsUpdate = true
+  }
+
+  // Lays the board out by its real letter widths, so the lines break where the drawing ends them.
+  private layBoard() {
+    const g = this.boardCanvas.getContext("2d")
+    const look = this.o.boardLook ?? PLAIN_LOOK
+    this.boardLayout =
+      this.boardState &&
+      layoutVRBoard(
+        this.boardState,
+        g
+          ? (text, face, size) => {
+              g.font = `${face === "sans" ? 500 : 400} ${size}px ${look[face]}`
+              return g.measureText(text).width
+            }
+          : undefined
+      )
+  }
+
+  // A canvas does not ask for a web font as a page does, so the board asks, and is drawn again when they are here.
+  private async loadBoardFonts() {
+    const look = this.o.boardLook
+    if (!look) return
+    await Promise.allSettled([`30px ${look.display}`, `30px ${look.serif}`, `20px ${look.sans}`, `500 24px ${look.sans}`].map((font) => document.fonts.load(font)))
+    this.layBoard()
+    this.redrawBoard()
+  }
+
+  private boardPicture(url: string | undefined) {
+    if (!url) return null
+    const known = this.boardPictures.get(url)
+    if (known !== undefined) return known
+    this.boardPictures.set(url, null)
+    const image = new Image()
+    // The headset may only be shown a picture its host lets the page read. The page may hold a copy asked for without
+    // that leave, so this asks under a name of its own.
+    const far = new URL(url, location.href).origin !== location.origin
+    if (far) image.crossOrigin = "anonymous"
+    image.onload = () => {
+      this.boardPictures.set(url, image)
+      this.redrawBoard()
+    }
+    image.src = far ? `${url}${url.includes("?") ? "&" : "?"}vr` : url
+    return null
   }
 
   private placeBoard() {
@@ -638,6 +691,11 @@ export class StageVR {
     if (this.cameraMode === "director" && (this.view !== null || this.freeWalked) && this.host.wanted().shot !== this.ownShot) {
       this.view = null
       this.freeWalked = false
+    }
+    const standing = this.view ?? (this.cameraMode === "director" && !this.freeWalked ? "story" : null)
+    if (standing !== this.standing) {
+      this.standing = standing
+      this.o.onViewChange?.(standing)
     }
     const views = this.view === null ? null : this.host.views()
     const own = views && views[this.view! % views.length]

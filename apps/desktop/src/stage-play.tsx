@@ -29,7 +29,7 @@ import { extractStoryLighting } from "@d20/gm-core/story/story-lighting"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { conditionLabel } from "@d20/gm-core/utils/condition-label"
 import { hasFled, isDead, isDown } from "@d20/gm-core/utils/turn-actors"
-import type { PickedTarget, SoundCue, Stage, StageHotspot, StoryLightingState, VRCameraMode } from "@d20/stage"
+import type { PickedTarget, SoundCue, Stage, StageHotspot, StoryLightingState, VRCameraMode, VRStanding } from "@d20/stage"
 import { readingSeconds } from "@d20/stage/beats"
 import { planTakes, type Take } from "@d20/stage/director"
 import { served } from "@d20/stage/served"
@@ -91,7 +91,7 @@ import type { FeedbackDraft } from "@d20/ui/feedback-rules"
 import type { Save } from "../runtime/store"
 import { autopilot, logShot, useAutopilot } from "./autopilot"
 import { HEADSET_BROWSER, VRInvite } from "./vr-invite"
-import { BASIC_MOVES, buildVRBoard, useVRVoice, type VRTabId } from "./vr-play"
+import { BASIC_MOVES, buildVRBoard, panelLook, useVRVoice, type VRTabId } from "./vr-play"
 import { traceLine } from "./dev-trace"
 import { characterInfo } from "./character-info"
 import { describeStageError, isStageErrorBlocking, shouldShowDialoguePlate, shouldShowStoryBackdrop } from "./stage-error"
@@ -632,6 +632,7 @@ export function StagePlay(props: {
   const [vrCameraMode, setVrCameraMode] = useState<VRCameraMode>("director")
   const lifeCamera = useRef<VRCameraMode>("director")
   const [vrViewPage, setVrViewPage] = useState(0)
+  const [vrView, setVrView] = useState<VRStanding>("story")
   // The tour points at parts of the flat screen and holds the story until it ends, so it waits while a headset is on.
   const tourOpen = tour.open && !inVR
   useEffect(() => {
@@ -2895,7 +2896,7 @@ export function StagePlay(props: {
           : undefined
         const ac = s?.kind === "hero" ? s.armorClass : undefined
         const conditions = ch?.conditions?.map((c) => c.id.charAt(0).toUpperCase() + c.id.slice(1)) ?? []
-        return { id: h.id, name: h.name, role: h.role, hp, ac, conditions, active: (held?.actor ?? cardActor)?.id === h.id }
+        return { id: h.id, name: h.name, role: h.role, hp, ac, conditions, portrait: h.portrait, active: (held?.actor ?? cardActor)?.id === h.id }
       }),
     [party, turn?.characters, held?.actor?.id, cardActor?.id]
   )
@@ -2982,6 +2983,7 @@ export function StagePlay(props: {
             soundOn: sound,
             views: vrViews,
             viewPage: vrViewPage,
+            view: vrView,
             paused,
           })
         : null,
@@ -3046,6 +3048,7 @@ export function StagePlay(props: {
       sound,
       vrViews,
       vrViewPage,
+      vrView,
       paused,
     ]
   )
@@ -3057,7 +3060,7 @@ export function StagePlay(props: {
   }, [stage])
   const vrActionRef = useRef<(id: string) => void>(() => {})
   vrActionRef.current = (id: string) => {
-    if (id === "tab:play") return setVrTab("play")
+    if (id === "tab:play" || id === "tab:back") return setVrTab("play")
     if (id === "tab:party") return setVrTab("party")
     if (id === "tab:chat") return setVrTab("chat")
     if (id === "tab:journal") {
@@ -3210,6 +3213,7 @@ export function StagePlay(props: {
       return
     }
     setInVR(true)
+    setVrView("story")
     if (!existingSession) setVrTab("play")
     void targetStage
       .enterVR(
@@ -3219,6 +3223,8 @@ export function StagePlay(props: {
           onPick: (t) => vrPickRef.current(t),
           onBoardAction: (id) => vrActionRef.current(id),
           onCameraModeChange: setVrCameraMode,
+          onViewChange: setVrView,
+          boardLook: panelLook(),
           onEnd: () => {
             vrVoice.stop()
             setInVR(false)

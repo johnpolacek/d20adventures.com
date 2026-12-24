@@ -105,12 +105,11 @@ export function VRViewer({ staging, stagings, mode, tier, scale, rate }: Props) 
     const board = (current: VRCameraMode): VRBoardState => ({
       sheet: hero && { name: hero.name, role: hero.role },
       title: current === "tabletop" ? "Tabletop Diorama" : "Life size",
-      body: current === "tabletop" ? "Pan with the left stick. Rotate and zoom with the right. B or Y recenters the table." : "The director follows the action.",
+      body: current === "tabletop" ? "Pan with the left stick. Rotate and zoom with the right. B or Y recenters the table. Grip hides this panel." : "The director follows the action. Grip hides this panel.",
       buttons: [
         { id: "next", label: "Next Moment", variant: "primary" },
         { id: current === "tabletop" ? "director" : "tabletop", label: current === "tabletop" ? "Life size" : "Tabletop Diorama" },
       ],
-      footer: "Grip toggles this board. A or X advances the action.",
       primaryId: "next",
     })
     stage

@@ -27,21 +27,20 @@ test("the tabletop toggle fits alongside every life-size control, including Leav
   for (const cameraMode of ["fixed", "director"] as const) {
     const board = buildVRBoard({ ...controls, cameraMode })
     const layout = layoutVRBoard(board)
-    assert.deepEqual(layout.buttons.map(b => b.id), ["ctrl:tabletop", "ctrl:camera", "ctrl:narrator", "ctrl:sound", "vr:leave"])
+    assert.deepEqual(layout.buttons.map(b => b.id), ["ctrl:tabletop", "ctrl:camera", "ctrl:narrator", "ctrl:sound", "vr:leave", "tab:play"])
     for (const { rect: r, id } of layout.buttons) {
-      assert.ok(r.y >= layout.bodyY + layout.bodyLines.length * 30)
-      assert.ok(r.y + r.h < layout.footerY)
+      assert.ok(r.y >= layout.body.y + layout.body.lines.length * layout.body.lineH)
+      assert.ok(r.y + r.h < layout.height - 40)
       assert.equal(hitTestVRBoard(layout, (r.x + r.w / 2) / layout.width, 1 - (r.y + r.h / 2) / layout.height), id)
     }
   }
 })
 
-test("tabletop offers a return to life size and carries the new stick hints across tabs", () => {
+test("tabletop offers a return to life size and tells the new stick controls", () => {
   const input = { ...controls, cameraMode: "tabletop" } as const
   const board = buildVRBoard(input)
   assert.equal(board.buttons[0].label, "Return to Life Size")
-  assert.match(board.footer!, /pans/)
-  assert.equal(buildVRBoard({ ...input, tab: "journal" }).footer, board.footer)
+  assert.match(board.body!, /Pan with the left stick/)
 })
 
 test("every view of the scene is on the panel, a screenful at a time", () => {
@@ -52,7 +51,7 @@ test("every view of the scene is on the panel, a screenful at a time", () => {
       const layout = layoutVRBoard(buildVRBoard({ ...controls, tab: "play", views, viewPage }))
       for (const b of layout.views) if (b.id.startsWith("view:")) seen.add(b.id)
       assert.equal(layout.views.some(b => b.id === "views:more"), count > 7)
-      assert.ok(layout.views.at(-1)!.rect.y < layout.footerY)
+      assert.ok(layout.views.at(-1)!.rect.y < layout.height - 40)
     }
     assert.equal(seen.size, count)
   }

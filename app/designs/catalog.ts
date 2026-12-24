@@ -43,6 +43,7 @@ export const EXPLORATIONS: Exploration[] = [
     unit: "Designs",
     problem:
       "The panel read in the headset was a plain box with system type. Three that wear the game’s own fonts, colors and buttons, with the scene’s views listed under the story.",
+    shipped: "A, the Prompt Card",
     overview: "index.html",
     pages: [
       { file: "a-prompt-card.html", name: "The Prompt Card", note: "The game’s decision card, hung in the air.", thumb: "thumbs/a.jpg" },

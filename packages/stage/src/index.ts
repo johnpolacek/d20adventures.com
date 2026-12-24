@@ -40,6 +40,6 @@ export {
   type TimePhase,
 } from "./story-lighting"
 export { createStage, defaultCrowdLibrary, shadowNormalBias, type PickedTarget, Stage, type StageHotspot, type StageHotspotKind, type StageOptions, type StageStats } from "./stage"
-export { StageVR, vrSupported, type VRCameraMode, type VROptions, type VRReport } from "./vr"
-export { drawVRBoard, hitTestVRBoard, layoutVRBoard, wrapText, type VRBoardButton, type VRBoardLayout, type VRBoardState, type VRBoardTab } from "./vr-board"
+export { StageVR, vrSupported, type VRCameraMode, type VROptions, type VRReport, type VRStanding } from "./vr"
+export { drawVRBoard, hitTestVRBoard, layoutVRBoard, wrapText, type VRBoardButton, type VRBoardLayout, type VRBoardLook, type VRBoardState, type VRBoardTab } from "./vr-board"
 export { VRLoadingSanctuary } from "./vr-loading"
