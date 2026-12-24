@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-// Where a player's note stands. An agent assesses it from the repo with `pnpm feedback`, and John starts the fix.
+// Where a player's note stands. `pnpm feedback assess` sorts it each morning, and John starts the fix.
 
 export const STATUSES = ["new", "ready", "needs-you", "in-progress", "fixed", "shipped", "closed"] as const
 export type Status = (typeof STATUSES)[number]
@@ -53,6 +53,7 @@ export const NEW: Triage = { status: "new", updatedAt: 0 }
 export type Change =
   | { do: "assess"; assessment: Assessment }
   | { do: "start" }
+  | { do: "needs-you"; reason: string }
   | { do: "fixed"; commit: string }
   | { do: "shipped" }
   | { do: "close"; reason: string }
@@ -61,6 +62,7 @@ export type Change =
 const FROM: Record<Change["do"], readonly Status[]> = {
   assess: ["new", "ready", "needs-you"],
   start: ["ready"],
+  "needs-you": ["ready", "in-progress"],
   fixed: ["in-progress"],
   shipped: ["fixed"],
   close: ["new", "ready", "needs-you", "in-progress"],
@@ -69,12 +71,14 @@ const FROM: Record<Change["do"], readonly Status[]> = {
 
 /** A note's triage after a change, or an error when it is not in a state that allows it. */
 export function change(triage: Triage, step: Change, now = Date.now()): Triage {
-  if (!FROM[step.do].includes(triage.status)) throw new Error(`Cannot ${step.do} a note that is ${STATUS_LABELS[triage.status]}.`)
+  if (!FROM[step.do].includes(triage.status)) throw new Error(`A note that is ${STATUS_LABELS[triage.status]} cannot take “${step.do}”.`)
   switch (step.do) {
     case "assess":
       return { ...step.assessment, updatedAt: now }
     case "start":
       return { ...triage, status: "in-progress", updatedAt: now }
+    case "needs-you":
+      return { ...triage, status: "needs-you", reason: step.reason, updatedAt: now }
     case "fixed":
       return { ...triage, status: "fixed", commit: step.commit, updatedAt: now }
     case "shipped":

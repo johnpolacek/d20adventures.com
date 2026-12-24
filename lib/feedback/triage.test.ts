@@ -28,6 +28,13 @@ test("reopening keeps the prompt and drops the old commit", () => {
   assert.equal(change(change(NEW, { do: "close", reason: "Praise" }), { do: "reopen" }).status, "new")
 })
 
+test("a fix that cannot be reproduced goes back to John", () => {
+  const started = change(change(NEW, { do: "assess", assessment: ready }), { do: "start" })
+  const held = change(started, { do: "needs-you", reason: "Could not reproduce it" })
+  assert.equal(held.status, "needs-you")
+  assert.throws(() => change(held, { do: "start" }), /Needs You/)
+})
+
 test("a ready note needs a prompt, and any other needs a reason", () => {
   const { prompt: _prompt, ...bare } = ready
   assert.equal(assessmentSchema.safeParse(bare).success, false)
