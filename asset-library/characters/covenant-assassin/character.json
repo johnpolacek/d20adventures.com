@@ -1,0 +1,15 @@
+{
+  "id": "covenant-assassin",
+  "name": "Covenant assassin",
+  "role": "Hooded figure",
+  "cast": [
+    "covenant-assassin"
+  ],
+  "party": false,
+  "height": 1.8,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/covenant-assassin/front.webp",
+    "back": "/asset-library/characters/covenant-assassin/back.webp"
+  }
+}

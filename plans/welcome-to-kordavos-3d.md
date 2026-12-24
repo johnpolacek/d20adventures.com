@@ -332,7 +332,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 38. Death to the Murderer!
 
 - Set `blackthorn-ballroom-drake`: look made in an earlier encounter.
-- [ ] Figure: A hooded figure `covenant-assassin`
+- [x] Figure: A hooded figure `covenant-assassin` ([made for nothing](../asset-library/characters/covenant-assassin/build/README.md))
 - Figures from earlier: Lord Thaddeus Blackthorn, The forest drake, A gentleman in a sun mask, A lady in ivory
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/death-to-the-murderer&look=play`
 
