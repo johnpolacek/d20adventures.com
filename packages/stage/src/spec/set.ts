@@ -173,10 +173,12 @@ const mist = z.object({ type: z.literal("mist"), color, opacity: unit.optional()
 // of the flame, between the white-gold root and the red tips.
 // `form` (default `cards`): `tongues` draws separate licking tongues over a hot bed that stack to a bright fire,
 // `blaze` a ragged sheet of fire torn by its own draught, for a hearth seen from in front,
-// `halo` a soft round glow about a candle flame (see `fire` in materials/surfaces.ts).
-const fire = z.object({ type: z.literal("fire"), color: color.optional(), intensity: num(0, 4).optional(), form: z.enum(["cards", "tongues", "blaze", "halo"]).optional() }).strict()
-// A seer's crystal ball, for spheres: dark glass with light swirling inside. `glow` is the light's colour.
-const orb = z.object({ type: z.literal("orb"), color: color.optional(), glow: color.optional() }).strict()
+// `halo` a soft round glow about a candle flame, `glint` a still round light far out of focus (see `fire` in
+// materials/surfaces.ts).
+const fire = z.object({ type: z.literal("fire"), color: color.optional(), intensity: num(0, 4).optional(), form: z.enum(["cards", "tongues", "blaze", "halo", "glint"]).optional() }).strict()
+// A seer's crystal ball, for spheres: dark glass with light swirling inside. `glow` is the light's colour. `lens` is a round
+// picture of what is seen through it, which turns to face whoever looks, as the view through a real ball does.
+const orb = z.object({ type: z.literal("orb"), color: color.optional(), glow: color.optional(), lens: texture.optional() }).strict()
 // Leaves: painted leaf clusters with gaps, for tree crowns, bushes and ferns.
 // With `map` (painted leaf clumps from scripts/stage-textures.ts) crowns and bushes are built from crossed leaf cards.
 // `shadow: false` keeps low growth (bushes, ferns) out of the shadow map, where dense foliage costs the most.

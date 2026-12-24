@@ -114,6 +114,19 @@ Every `oath-*.webp` is made by `scripts/stage-textures-oath.mjs`, except the ran
 | `wood-shakes.webp` | `wyrm-planks.webp` below, gone silver | Dimitrios Savva and Rico Cilliers |
 | `wood-turf.webp` | Drawn | D20 Adventures |
 
+## Opus 5.6's Marquis Road
+
+`scripts/stage-textures-road.mjs` makes these. The photographs are from Poly Haven, CC0 1.0.
+
+| File | From | By |
+|---|---|---|
+| `road-fir.webp`, `road-tiers.webp`, `road-far.webp` | Twigs of [`fir_tree_01`](https://polyhaven.com/a/fir_tree_01), laid into boughs, hanging tiers and whole far trees. The far oaks are cut from `wood-boughs.webp` above | Rob Tuytel and Rico Cilliers |
+| `road-puffs.webp` | Single leaves of [`shrub_01`](https://polyhaven.com/a/shrub_01), laid into lit clusters | Rico Cilliers |
+| `road-bed.webp`, `road-bed-normal.webp` | [`rocky_trail`](https://polyhaven.com/a/rocky_trail) | Amal Kumar |
+| `road-clouds.webp` | The clouds of [`table_mountain_2_puresky`](https://polyhaven.com/a/table_mountain_2_puresky) | Greg Zaal and Jarod Guest |
+| `road-canvas.webp` | `fair-linen.webp`, in grey | See its own line |
+| `road-crystal.webp`, `road-gloom.webp`, `road-carpet.webp`, `road-carpet-normal.webp`, `road-pane.webp`, `road-cards.webp`, `road-tarnish.webp` | Drawn | D20 Adventures |
+
 ## Opus 5.6's Dragonbone Inn
 
 Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photographs are from Poly Haven, CC0 1.0.

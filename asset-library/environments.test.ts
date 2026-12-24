@@ -544,7 +544,8 @@ test("a decal cannot replace an existing set material", () => {
 test("the material pass preserves the Dec 14 layout, lights, cast and cameras", async () => {
   for (const id of ["dragonbone-inn", "marquis-road", "old-standing-stones", "kordavos-riverfront"]) {
     const key = `realm-of-myr/${id}`
-    const previous = alternativeFor(key)
+    // The road still plays the look of that pass. The others have moved on, and keep it as their alternative.
+    const previous = id === "marquis-road" ? undefined : alternativeFor(key)
     const look = previous ? (await previous.load()).look : playedLook(key)!
     const { surfaces, decals, ...before } = look
     assert.ok(surfaces)

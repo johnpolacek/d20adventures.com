@@ -46,6 +46,8 @@ export const woodTree = defineBuilder(
       // Where it is looked at from, [x, z]: how finely it is drawn follows from the nearest.
       eyes: z.array(vec2).max(12).default([]),
       girth: size(3).optional(),
+      // Its trunk against the usual for its height.
+      stout: num(0.3, 4).default(1),
       tall: num(0.4, 2).default(1.15),
       // How far up it parts, 0 to 1, and how many boughs hang below that.
       fork: num(0.1, 0.8).optional(),
@@ -54,6 +56,10 @@ export const woodTree = defineBuilder(
       // World circles [x, z, r] no leaf hangs under `clear` metres in.
       open: z.array(ring).max(60).default([]), clear: num(2, 20).default(4),
       great: z.boolean().default(false),
+      // How much of a great tree its moss has taken.
+      moss: num(0, 1).default(1),
+      // How deep the long furrows between its plates run, for one seen from an arm's length.
+      ridge: num(0, 1).default(0),
       // The way to the sun. Along the same rays in every tree the leaf is drawn but throws no shadow, so whole beams come
       // through a full wood and fall as pools of light. `glade` is the share of them left open.
       sun: z.tuple([num(-1, 1), num(-1, 1), num(-1, 1)]).optional(), glade: num(0, 1).default(0.45),
@@ -74,9 +80,9 @@ export const woodTree = defineBuilder(
     const soft = new Yard({ ...seen(ctx), rand: r })
     const [column, pale] = [p.form === "column", p.form === "pale"]
     const H = p.height * p.tall * (column ? 1.12 : 1)
-    const R = p.girth ?? p.height * (pale ? 0.012 : column ? 0.024 : 0.03) * r(0.82, 1.2)
+    const R = (p.girth ?? p.height * (pale ? 0.012 : column ? 0.024 : 0.03) * r(0.82, 1.2)) * p.stout
     const bark = pale ? "greenPale" : "greenBark"
-    const tile: P2 = pale ? [0.8, 0.8] : [0.95, 1.1]
+    const tile: P2 = pale ? [0.8, 0.8] : p.stout > 1 ? [0.95 * p.stout ** 0.5, 1.8 * p.stout ** 0.5] : [0.95, 1.1]
     const part = H * (p.fork ?? (column ? r(0.5, 0.62) : pale ? r(0.3, 0.42) : r(0.27, 0.37)))
     const [la, lean] = [r(0, TAU), H * r(0.004, column ? 0.012 : 0.035)]
     const mid = (h: number): P3 => {
@@ -86,8 +92,12 @@ export const woodTree = defineBuilder(
     }
     const spurs = p.great ? 8 : Math.round(r(4, 7))
     const fins = Array.from({ length: spurs }, (_, i) => ({ a: (i / spurs) * TAU + r(-0.35, 0.35), out: r(0.5, 1) * (pale ? 0.35 : p.great ? 1.25 : 0.95), up: R * r(2, 4) * (p.great ? 1.7 : 1) }))
+    // On a furrowed tree each fin is a bundle of folds, that part as they come down.
+    const folds = (a: number, h: number) => { const w = 0.3 * (n3(Math.cos(a) * 3 + 31, h * 0.5, Math.sin(a) * 3) - 0.5); return (1 - Math.abs(n3(Math.cos(a + w) * 7 + 41, h * 0.12, Math.sin(a + w) * 7) * 2 - 1)) ** 2 }
     // Long plates of bark with deep cracks between them, 1 in the crack.
     const furrow = (a: number, h: number) => (1 - Math.abs(n3(Math.cos(a) * 26 + 5, h * 0.8, Math.sin(a) * 26) * 2 - 1)) ** 4
+    // Long ropes of bark that part and join again, 1 in the cleft between them.
+    const cleft = (a: number, h: number) => { const w = 0.12 * (n3(Math.cos(a) * 5, h * 0.9, Math.sin(a) * 5) - 0.5); return (1 - Math.abs(n3(Math.cos(a + w) * 15 + 21, h * 0.24, Math.sin(a + w) * 15) * 2 - 1)) ** 2.6 }
     const girth = (a: number, h: number) => {
       let q = R * (1 - (column ? 0.42 : 0.24) * clamp(h / part))
       if (!pale && level > 1) q *= 1 - 0.12 * (1 - Math.abs(n3(Math.cos(a) * 3.2 + 9, h * 0.2, Math.sin(a) * 3.2) * 2 - 1)) ** 2
@@ -96,23 +106,28 @@ export const woodTree = defineBuilder(
         const d = Math.atan2(Math.sin(a - f.a), Math.cos(a - f.a)) / lerp(0.24, 0.44, clamp(h / f.up))
         if (Math.abs(d) < 3) q += R * Math.exp(-d * d) * f.out * (1 - clamp(h / f.up)) ** 2.3
       }
+      if (p.ridge) q *= 1 - p.ridge * clamp((q / R - 1.25) / 1.6) * (0.36 * folds(a, h) + 0.16 * (n3(Math.cos(a) * 2 + 51, h * 1.1, Math.sin(a) * 2) - 0.5))
+      if (p.ridge) q -= p.ridge * (0.15 * cleft(a, h) + 0.022 * n3(Math.cos(a) * 30, h * 2.6, Math.sin(a) * 30))
       if (p.great) q *= 1 - 0.045 * furrow(a, h)
+      // A stout one is fluted from its foot to its crown.
+      if (p.stout > 1) q *= 1 - 0.17 * folds(a, h) * lerp(1.3, 0.7, clamp(h / 8))
       if (level > 2 && !pale) q *= 1 - (p.great ? 0.085 : 0.05) * (1 - Math.abs(n3(Math.cos(a) * 11 + 5, h * 0.55, Math.sin(a) * 11) * 2 - 1)) ** 3
       // It swells where it parts.
       return q * (1 + (column ? -0.3 * ss(part - R * 1.6, part, h) : 0.2 * ss(part * 0.75, part, h)))
     }
     const wet = r(0, TAU)
     const cast = r(0.72, 1.1)
-    const mossy = (a: number, h: number, up: number) => clamp(Math.max(ss(0.1, 0.6, up) * 1.1, (0.35 + 0.65 * Math.cos(a - wet)) * (1 - ss(p.great ? 1 : 0.6, p.great ? 6 : 3, h)) * (p.great ? 1.5 : 1.4), p.great ? 1.5 * (1 - ss(0.1, 1.1, h)) : 0) * ss(p.great ? 0.47 : 0.36, p.great ? 0.62 : 0.62, n3(Math.cos(a) * 2.2 + 13, h * 1.1, Math.sin(a) * 2.2) * (p.great ? 0.45 : 0.75) + n3(Math.cos(a) * 9 + 3, h * 3.4, Math.sin(a) * 9) * (p.great ? 0.35 : 0.25) + (p.great ? n3(Math.cos(a) * 24, h * 7, Math.sin(a) * 24) * 0.2 : 0)))
+    const mossy = (a: number, h: number, up: number) => clamp(Math.max(ss(0.1, 0.6, up) * 1.1, (0.35 + 0.65 * Math.cos(a - wet)) * (1 - ss(p.great ? 1 : 0.6, p.great ? 6 : 3, h)) * (p.great ? 1.5 : 1.4), p.great ? 1.5 * (1 - ss(0.1, 1.1, h)) : 0) * p.moss * ss(p.great ? 0.47 : 0.36, p.great ? 0.62 : 0.62, n3(Math.cos(a) * 2.2 + 13, h * 1.1, Math.sin(a) * 2.2) * (p.great ? 0.45 : 0.75) + n3(Math.cos(a) * 9 + 3, h * 3.4, Math.sin(a) * 9) * (p.great ? 0.35 : 0.25) + (p.great ? n3(Math.cos(a) * 24, h * 7, Math.sin(a) * 24) * 0.2 : 0)))
     const shade = (a: number, h: number, n: P3): P3 => {
       const m = mossy(a, h, n[1])
-      const g = cast * (p.great ? (1 - 0.5 * furrow(a, h)) * lerp(0.75, 1.25, n3(Math.cos(a) * 7 + 3, h * 0.5, Math.sin(a) * 7)) : 1) * lerp(0.62, 1, ss(-0.05, R * 1.6, h)) * (0.86 + 0.3 * n3(Math.cos(a) * 4, h * 1.3, Math.sin(a) * 4))
+      const g = cast * (p.great ? (1 - 0.5 * furrow(a, h)) * lerp(0.75, 1.25, n3(Math.cos(a) * 7 + 3, h * 0.5, Math.sin(a) * 7)) : 1) * (p.ridge ? (1.12 - 0.86 * p.ridge * cleft(a, h) ** 0.7) * (1 - 0.5 * p.ridge * folds(a, h) * (1 - clamp(h / (R * 5)))) : 1) * lerp(0.62, 1, ss(-0.05, R * 1.6, h)) * (0.86 + 0.3 * n3(Math.cos(a) * 4, h * 1.3, Math.sin(a) * 4))
+      const flute = p.stout > 1 ? 1.1 - 0.62 * folds(a, h) : 1
       const lich = ss(0.62, 0.78, n3(Math.cos(a) * 5 + 2, h * 1.9, Math.sin(a) * 5)) * (1 - m) * 0.35
-      return [lerp(g + lich, 0.62, m), lerp(g + lich, 0.78, m), lerp(g + lich * 0.8, 0.26, m)]
+      return mul([lerp(g + lich, 0.62, m), lerp(g + lich, 0.78, m), lerp(g + lich * 0.8, 0.26, m)], flute)
     }
-    const [sides, rows] = p.great ? [176, 96] : ([[5, 4], [8, 8], [14, 16], [40, 34]] as P2[])[level]
+    const [sides, rows] = p.ridge ? [360, 132] : p.great ? [176, 96] : ((p.stout > 1 ? [[9, 5], [22, 10], [34, 18], [48, 34]] : [[5, 4], [8, 8], [14, 16], [40, 34]]) as P2[])[level]
     const wraps = (g: number) => Math.max(1, Math.round((TAU * g) / tile[0]))
-    skin(y, bark, sides, rows, { at: (t) => mid(lerp(-0.4, part, t)), r: (a, t) => girth(a, lerp(-0.4, part, t)), colour: (a, t, q) => shade(a, lerp(-0.4, part, t), q), tile, round: wraps(R) }, (k) => k ** 1.5)
+    skin(y, bark, sides, rows, { at: (t) => mid(lerp(-0.4, part, t)), r: (a, t) => girth(a, lerp(-0.4, part, t)), colour: (a, t, q) => shade(a, lerp(-0.4, part, t), q), tile, round: wraps(R) * (p.ridge ? 2 : 1), fit: p.ridge > 0 }, (k) => k ** 1.5)
     const limb = (pts: P3[], r0: number, r1: number, fine: number, stuff = bark) => {
       const at = through(pts)
       const phase = r(0, 9)
@@ -215,11 +230,11 @@ export const woodTree = defineBuilder(
     }
 
     // Moss is a second skin on a great tree: it rises out of the bark where the damp holds, thickest on the roots.
-    if (p.great) {
+    if (p.great && p.moss > 0) {
       const rough = (a: number, h: number) => 0.5 + 0.6 * n3(Math.cos(a) * 14 + 2, h * 5, Math.sin(a) * 14) + 0.5 * n3(Math.cos(a) * 34 + 2, h * 13, Math.sin(a) * 34)
       const over = (a: number, h: number) => girth(a, h) + (mossy(a, h, 0.12) - 0.5) * 0.07 * rough(a, h) * (1 - 0.7 * furrow(a, h))
       skin(y, "oathMoss", 144, 84, { at: (t) => mid(lerp(-0.3, 4.2, t)), r: (a, t) => over(a, lerp(-0.3, 4.2, t)), tile: [0.62, 0.62], round: Math.max(1, Math.round((TAU * R) / 0.62)), colour: (a, t) => { const h = lerp(-0.3, 4.2, t); const g = (0.5 + 0.75 * n3(Math.cos(a) * 9, h * 4 + 60, Math.sin(a) * 9)) * lerp(0.5, 1.05, ss(0, 0.5, h)); return [g * 1.05, g, g * 0.62] } }, (k) => k ** 1.4)
-      for (let i = 0, left = 5200; i < 26000 && left; i++) {
+      for (let i = 0, left = p.moss < 1 ? 0 : 5200; i < 26000 && left; i++) {
         const [a, h] = [r(0, TAU), 3.6 * r() ** 1.8]
         if (mossy(a, h, 0.12) < 0.55) continue
         left--
@@ -238,7 +253,9 @@ export const woodTree = defineBuilder(
 
 // ── Undergrowth ──────────────────────────────────────────────────────────────
 // A dense, glossy bush: sprigs set all over a low dome with a dark heart, so nothing shows through it.
-export const woodShrub = defineBuilder(z.object({ as: held, size: size(6).default(1.2), tall: num(0.3, 2).default(0.86), eyes: z.array(vec2).max(12).default([]), full: num(0.2, 3).default(1) }).strict(), (ctx, p) => {
+export const woodShrub = defineBuilder(z.object({ as: held, size: size(6).default(1.2), tall: num(0.3, 2).default(0.86), eyes: z.array(vec2).max(12).default([]), full: num(0.2, 3).default(1),
+  // For the many in a wide view: one well off is a few broad sprigs.
+  spare: z.boolean().default(false) }).strict(), (ctx, p) => {
   hold(ctx, p.as && { ...p.as, size: p.size })
   const r = ctx.rand.fork("wood-shrub")
   const n3 = noise3(r.fork("n"))
@@ -247,10 +264,11 @@ export const woodShrub = defineBuilder(z.object({ as: held, size: size(6).defaul
   const away = p.eyes.length ? Math.min(...p.eyes.map(([x, zed]) => Math.hypot(x - here.x, zed - here.z))) : 8
   const fine = clamp(1.25 - away / 22, 0.22, 1)
   const S = p.size * 0.62
-  const count = Math.round(lerp(26, 230, fine) * clamp(p.size, 0.7, 1.8) * p.full)
+  const far = p.spare && away > 20
+  const count = Math.round(lerp(26, 230, fine) * clamp(p.size, 0.7, 1.8) * p.full * (far ? 0.55 : 1))
   const lob = (a: number, h: number) => 0.62 + 0.76 * n3(Math.cos(a) * 1.5 + 3, h * 2.1, Math.sin(a) * 1.5)
-  y.of("greenHeart").sheet(12, 5, (u, v) => { const [a, f] = [-u * TAU, v * Math.PI * 0.5]; const g = S * lob(a, Math.sin(f)) * 0.72; return [Math.cos(a) * Math.cos(f) * g, Math.sin(f) * g * p.tall * 1.05 - 0.05, Math.sin(a) * Math.cos(f) * g] }, (u, v) => [u, v], () => UP)
-  const long = S * lerp(0.95, 0.46, fine)
+  y.of("greenHeart").sheet(far ? 7 : 12, far ? 2 : 5, (u, v) => { const [a, f] = [-u * TAU, v * Math.PI * 0.5]; const g = S * lob(a, Math.sin(f)) * 0.72; return [Math.cos(a) * Math.cos(f) * g, Math.sin(f) * g * p.tall * 1.05 - 0.05, Math.sin(a) * Math.cos(f) * g] }, (u, v) => [u, v], () => UP)
+  const long = S * lerp(0.95, 0.46, fine) * (far ? 1.3 : 1)
   for (let i = 0; i < count; i++) {
     const [a, h] = [i * 2.39996 + r(-0.3, 0.3), ((i + r()) / count) ** 0.85]
     const w = Math.sqrt(Math.max(0, 1 - h * h))

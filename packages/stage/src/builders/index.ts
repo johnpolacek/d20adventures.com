@@ -18,8 +18,10 @@ import { decal } from "./decals"
 import { BERTH } from "./berth"
 import { FAIR } from "./fair"
 import { GREENWOOD } from "./greenwood"
+import { HIGHROAD } from "./highroad"
 import { HOMESTEAD } from "./homestead"
 import { OATH } from "./oath"
+import { ROADSIDE } from "./roadside"
 import { WILD } from "./wild"
 import { WYRM } from "./wyrmhall"
 import { beamPrim, boxPrim, conePrim, cylinderPrim, extrudePrim, groundDisc, heightfieldPrim, lathePrim, openingPrim, spherePrim, sweepPrim, torusPrim } from "./primitives"
@@ -88,6 +90,8 @@ export const BUILDERS: Record<string, BuilderDef> = {
   ...OATH,
   ...GREENWOOD,
   ...HOMESTEAD,
+  ...HIGHROAD,
+  ...ROADSIDE,
   ...WYRM,
   // woodland
   tree,

@@ -49,6 +49,7 @@ interface People {
   path?: unknown
 }
 export interface LookSet {
+  id?: string
   objects: Part[]
   rooms?: object[]
   life?: { dust?: { count: number; color?: string } }
@@ -388,6 +389,11 @@ export async function playedSet(setSpec: unknown, look: Look) {
   if (look.homestead) {
     set.materials = { ...set.materials, ...structuredClone(look.homestead) }
     ;(await import("./alternatives/homestead")).dressHome(set)
+  }
+  if (look.highRoad) {
+    set.materials = { ...set.materials, ...structuredClone(look.highRoad) }
+    const road = await import("./alternatives/high-road")
+    ;(set.id === "marquis-road-fortune" ? road.dressFortune : road.dressRoad)(set)
   }
   if (look.wyrmHall) {
     set.materials = { ...set.materials, ...structuredClone(look.wyrmHall) }

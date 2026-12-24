@@ -142,7 +142,7 @@ export function createMaterialLibrary(specs: Record<string, MaterialSpec>, share
         m = fire(ctx, name, s.color, s.intensity, s.form)
         break
       case "orb":
-        m = orb(ctx, name, s.color, s.glow)
+        m = orb(ctx, name, s.color, s.glow, s.lens ? painted.get(s.lens) : undefined)
         break
       case "metal":
         m = metal(ctx, name, s.color, s.roughness, s.metalness)

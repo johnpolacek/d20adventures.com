@@ -1061,15 +1061,16 @@ export function fire(ctx: MaterialContext, name: string, color = "#ff7a26", inte
     )
   })
 }
-export type FireForm = "cards" | "tongues" | "blaze" | "halo"
+export type FireForm = "cards" | "tongues" | "blaze" | "halo" | "glint"
 // The fire's other forms, asked for by a set's `form`. `tongues`: each card a row of four separate tongues of its own
 // heights, joined by a hot bed at the root, gold in the core, orange in the body and red at the tips, and covering
 // more than it adds, so crossed cards stack to a bright fire and not to a white smear. `halo`: a soft round glow
 // centred on the card, taller than wide with a broken, shifting edge, faded as the card turns edge-on, for the light
 // about a candle flame. `blaze`: one wide sheet of flame, its edge torn into wisps by warped noise, threads of heat running
-// up it and a near-white heart low down, for a hearth fire seen from in front.
+// up it and a near-white heart low down, for a hearth fire seen from in front. `glint`: a gap in far leaves as a lens
+// spreads it, an even round light with a soft rim, that adds to whatever is behind it and to its neighbours.
 function fireForm(ctx: MaterialContext, name: string, color: string, intensity: number, form: Exclude<FireForm, "cards">) {
-  const halo = form === "halo"
+  const halo = form === "halo" || form === "glint"
   const m = new THREE.MeshBasicMaterial({
     name,
     color,
@@ -1094,7 +1095,10 @@ function fireForm(ctx: MaterialContext, name: string, color: string, intensity: 
       .replace("#include <common>", "#include <common>\nvarying vec2 vFUv; varying float vFSeed; varying float vFFace;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFUv = uv; vFSeed = dot(normalize((modelMatrix * vec4(normal, 0.0)).xyz), vec3(3.17, 0.0, 7.31));")
       .replace("#include <project_vertex>", "#include <project_vertex>\nvFFace = abs(dot(normalize(normalMatrix * normal), normalize(-mvPosition.xyz)));")
-    const body = halo
+    const body = form === "glint"
+      ? `{ float r = length((vFUv - .5) * 2.0);
+   diffuseColor = vec4(diffuse, (1.0 - smoothstep(.62, 1.0, r)) * (.8 + .2 * smoothstep(.2, .7, r)) * uGain * smoothstep(.1, .4, vFFace)); }`
+      : halo
       ? `{ vec2 q = (vFUv - .5) * 2.0;
    // Taller than wide, its heart a little above the card's middle, and its edge broken and shifting.
    q = vec2(q.x * 1.3, q.y * .9 - .12);
@@ -1153,13 +1157,15 @@ function fireForm(ctx: MaterialContext, name: string, color: string, intensity: 
 }
 // A seer's crystal ball: dark polished glass that takes the sky's reflections, with a slow swirl of light turning inside
 // it and a bright rim. Made for a sphere: the swirl follows the surface normal, so it needs no UVs.
-export function orb(ctx: MaterialContext, name: string, color = "#0f1a28", glow = "#7fb2ff") {
-  const m = new THREE.MeshStandardMaterial({ name, color, roughness: 0.04, metalness: 0, envMapIntensity: 1.8 })
-  return stageMaterial(m, ctx.shared, "orb", (s) => {
+export function orb(ctx: MaterialContext, name: string, color = "#0f1a28", glow = "#7fb2ff", lens?: THREE.Texture) {
+  // A picture in it already holds the lights of the room, so the sun leaves only a soft one of its own.
+  const m = new THREE.MeshStandardMaterial({ name, color, roughness: lens ? 0.15 : 0.04, metalness: 0, envMapIntensity: lens ? 0.9 : 1.8 })
+  return stageMaterial(m, ctx.shared, lens ? "orb-lens" : "orb", (s) => {
     s.uniforms.uTime = ctx.shared.time
+    if (lens) s.uniforms.uLens = { value: lens }
     s.uniforms.uGlow = { value: new THREE.Color(glow) }
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOrbN;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOrbN = normal;")
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform float uTime; uniform vec3 uGlow; varying vec3 vOrbN;\n${NOISE}`).replace(
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform float uTime; uniform vec3 uGlow; varying vec3 vOrbN;${lens ? " uniform sampler2D uLens;" : ""}\n${NOISE}`).replace(
       "#include <emissivemap_fragment>",
       `#include <emissivemap_fragment>
  { vec3 d = normalize(vOrbN); float t = uTime * .22;
@@ -1167,7 +1173,8 @@ export function orb(ctx: MaterialContext, name: string, color = "#0f1a28", glow 
    float facing = clamp(dot(normal, normalize(vViewPosition + vec3(1e-5))), 0.0, 1.0);
    float rimBase = 1.0 - facing;
    float rim = rimBase * rimBase * rimBase;
-   totalEmissiveRadiance += uGlow * (smoothstep(.35, .8, sw) * pow(max(facing, 0.0001), 1.5) * 1.1 + rim * .45); }`
+   totalEmissiveRadiance += uGlow * (smoothstep(.35, .8, sw) * pow(max(facing, 0.0001), 1.5) * 1.1 + rim * .45);
+   ${lens ? "totalEmissiveRadiance += texture2D(uLens, normalize(normal).xy * .492 + .5).rgb;" : ""} }`
     )
   })
 }

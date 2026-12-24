@@ -90,6 +90,15 @@ const homestead: Choice = {
   load: async () => ({ look: (await import("./alternatives/homestead")).HOME_LOOK }),
 }
 
+// The road on its hillside, and farther on under the giant trees.
+const highRoad = (fortune: boolean): Choice => ({
+  id: "opus-5.6",
+  label: "Opus 5.6",
+  currentLabel: "Fable 5.2",
+  description: fortune ? "Borina’s table under the giant trees" : "Dmitri Volkov’s caravan on the Marquis Road",
+  load: async () => { const looks = await import("./alternatives/high-road"); return { look: fortune ? looks.FORTUNE_LOOK : looks.ROAD_LOOK } },
+})
+
 // The inn the same evening and the next morning, each in its own light.
 const wyrm = (morning: boolean): Choice => ({
   id: "opus-5.6",
@@ -106,6 +115,7 @@ export function alternativeFor(set: string): Choice | undefined {
       description: set.endsWith("empty") ? "The river pier after the tug has gone" : "The hidden pier and House Blackthorn’s tug before dawn",
       load: async () => ({ look: PIERS[set] }),
     }
+  if (set === "realm-of-myr/marquis-road" || set === "realm-of-myr/marquis-road-fortune") return highRoad(set.endsWith("fortune"))
   if (set === "realm-of-myr/kordavos-riverfront")
     return {
       id: "original", label: "Original", currentLabel: "Codex 6", previousId: "codex-6",
