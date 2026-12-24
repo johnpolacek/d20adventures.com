@@ -1,0 +1,68 @@
+{
+  "id": "guest-gold",
+  "name": "Gentleman in a sun mask",
+  "role": "Guest at the masquerade",
+  "cast": [
+    "guest-gold",
+    "guest-gold-2"
+  ],
+  "party": false,
+  "height": 1.69,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 67997,
+    "cost": 0,
+    "made": "2026-12-24",
+    "built": "2026-12-24"
+  },
+  "rig": {
+    "bones": 52,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.75
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 4.99
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 67997,
+      "megabytes": 2.59,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 24700,
+      "megabytes": 1.07,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 7240,
+      "megabytes": 0.4,
+      "texture": 512
+    }
+  ]
+}

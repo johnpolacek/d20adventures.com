@@ -262,8 +262,8 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [x] Played look for `blackthorn-ballroom` ([shared interior plan for encounters 28 to 38](blackthorn-interiors.md), [Masquerade review and camera sheets](../asset-library/scorecards/environment-review.md#blackthorn-mansion-interiors-17-december-2026))
 - [ ] Figure: A lady in ivory `guest-ivory`
-- [ ] Figure: A gentleman in a sun mask `guest-gold`
-- [ ] Figure: A gentleman in a sun mask `guest-gold-2`
+- [x] Figure: A gentleman in a sun mask `guest-gold` ([made for nothing](../asset-library/characters/guest-gold/build/README.md))
+- [x] Figure: A gentleman in a sun mask `guest-gold-2` ([made for nothing](../asset-library/characters/guest-gold/build/README.md))
 - [ ] Figure: A lady in ivory `guest-ivory-3`
 - [x] Figure: A gentleman in a raven mask `guest-raven-4` ([made for nothing](../asset-library/characters/guest-raven/build/README.md))
 - [x] Figure: A lady in a crimson cloak `guest-crimson-5` ([made for nothing](../asset-library/characters/guest-crimson/build/README.md))
