@@ -1,0 +1,15 @@
+{
+  "id": "scarface-alaric",
+  "name": "Scarface Alaric",
+  "role": "Leader of the hired blades",
+  "cast": [
+    "scarface-alaric"
+  ],
+  "party": false,
+  "height": 1.86,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/scarface-alaric/front.webp",
+    "back": "/asset-library/characters/scarface-alaric/back.webp"
+  }
+}
