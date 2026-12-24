@@ -69,7 +69,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Figure: Bram `bram` ([made for nothing](../asset-library/characters/bram/build/README.md))
 - [ ] Figure: The bard `bard`
 - [ ] Figure: A laughing merchant `patron-merchant`
-- [ ] Figure: An old farmer `patron-farmer`
+- [x] Figure: An old farmer `patron-farmer` ([made for nothing](../asset-library/characters/patron-farmer/build/README.md))
 - [ ] Figure: A river sailor `patron-sailor`
 - [ ] Figure: A tired traveller `patron-traveller`
 - [ ] Figure: A hooded stranger `patron-hooded`

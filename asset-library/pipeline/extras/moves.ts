@@ -3,9 +3,11 @@
 import { readFile, stat } from "node:fs/promises"
 import { dedup, meshopt, prune, simplifyPrimitive } from "@gltf-transform/functions"
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer"
+import type { Document } from "@gltf-transform/core"
 import { gltfIO, readUnpacked } from "../gltf"
 import { type Part, retarget } from "../retarget"
 import { plant } from "../../characters/thalbern-opus/build/pose"
+import { positionsAt, posed, mul, skinPoint } from "../pose"
 import { lay, type Pose } from "./pose"
 
 const CLIPS: Record<string, string> = {
@@ -25,6 +27,25 @@ const HANDS = [7000, 2200, 640]
 const GEAR = [3000, 900, 250]
 // Triangles in each piece of cloth that hangs free, by level.
 const CLOTH = [9000, 3200, 900]
+
+// How tall somebody sits, feet to crown, as the stage measures it: the "height" a staging gives them.
+function seated(doc: Document) {
+  const clip = doc.getRoot().listAnimations().find((a) => a.getName() === "Seated") ?? null
+  const skin = doc.getRoot().listSkins()[0]
+  const binds = skin.getInverseBindMatrices()
+  const world = posed(clip)(0)
+  const skinned = skin.listJoints().map((j, i) => mul(world(j), binds?.getElement(i, []) as Parameters<typeof mul>[1]))
+  let [low, high] = [9, -9]
+  for (const prim of doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives())) {
+    const at = positionsAt(doc, prim, clip)(0)
+    const [j, w] = [prim.getAttribute("JOINTS_0"), prim.getAttribute("WEIGHTS_0")]
+    for (let i = 0; i < (j?.getCount() ?? 0); i++) {
+      const y = skinPoint(at(i), j?.getElement(i, []) ?? [], w?.getElement(i, []) ?? [], skinned)[1]
+      ;[low, high] = [Math.min(low, y), Math.max(high, y)]
+    }
+  }
+  return high - low
+}
 
 async function main() {
   const [prefix, folder] = process.argv.slice(2)
@@ -51,6 +72,7 @@ async function main() {
       if (pose) lay(doc, name, pose)
       if (level === 0) console.log(name, long === null ? "could not be played" : `${long.toFixed(2)} s`, lifted ? `soles moved by up to ${lifted.map((v) => `${(v * 100).toFixed(1)} cm`).join(", ")}` : "")
     }
+    if (level === 0 && pose?.seat) console.log(`sits ${seated(doc).toFixed(3)} m tall, the "height" to give them in a staging with "seated"`)
     const prims = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives())
     const size = (p: (typeof prims)[number]) => (p.getIndices()?.getCount() ?? 0) / 3
     for (const p of prims) if (p.getMaterial()?.getName().startsWith("gear-") && size(p) > GEAR[level]) simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: GEAR[level] / size(p), error: [0.004, 0.01, 0.05][level], lockBorder: false })

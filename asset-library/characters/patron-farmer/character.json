@@ -1,0 +1,15 @@
+{
+  "id": "patron-farmer",
+  "name": "Old Farmer",
+  "role": "Patron of the Dragonbone Inn",
+  "cast": [
+    "patron-farmer"
+  ],
+  "party": false,
+  "height": 1.76,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/patron-farmer/front.webp",
+    "back": "/asset-library/characters/patron-farmer/back.webp"
+  }
+}

@@ -2,20 +2,22 @@
 //   grip   how each hand is closed in every clip: "curl" is how far the four fingers turn at each joint, in degrees, one list for all four or
 //          one for each from the first finger, and "thumb" is a turn for each of its joints about [the thumb's side, along the fingers, the back of the hand]
 //   arms   {"Idle, Walk": {"Left": {"wrist", "elbow", "fingers", "palm"}}}: where the wrist is and which way the elbow points, in millimetres, as the person
-//          stands in the pictures (left, up, ahead), and which way the fingers run and the palm faces. All of it goes with the chest, so it breathes
+//          stands in the pictures (left, up, ahead), and which way the fingers run and the palm faces. All of it goes with the chest, so it breathes,
+//          but with "on": "seat" it is measured as the person sits, from the floor under the seat, and stays: a hand on a thigh
 //   seat   {"from": "ual1:Sitting_Idle_Loop", "hips": [up, ahead], "feet": [out, ahead], "toes": degrees out, "knees": out, "lean": degrees}: the clip "Seated",
-//          which the game plays for a cast member with "seated". The trunk moves as the library's does, the feet stay flat
+//          which the game plays for a cast member with "seated". The trunk moves as the library's does, the feet stay flat.
+//          "lap": [along the thighs, up], how far the front of a tunic slides out over them ("skirt.lap" says which part of it)
 import type { Animation, Document, Node } from "@gltf-transform/core"
 import { type Quat, qframe, qinv, qmix, qmul, qturn } from "../quat"
 import { reader } from "../retarget"
 
 type V = number[]
 type Side = "Left" | "Right"
-type Arm = { wrist: V; elbow: V; fingers: V; palm: V }
+type Arm = { wrist: V; elbow: V; fingers: V; palm: V; on?: "seat" }
 export type Pose = {
   grip?: Partial<Record<Side, { curl: V | V[]; thumb?: V[] }>>
   arms?: Record<string, Partial<Record<Side, Arm>>>
-  seat?: { from: string; hips: V; feet: V; toes?: number; knees?: number; lean?: number; still?: number }
+  seat?: { from: string; hips: V; feet: V; toes?: number; knees?: number; lean?: number; still?: number; lap?: V }
 }
 
 const add = (a: V, b: V, by = 1) => a.map((v, k) => v + b[k] * by)
@@ -56,6 +58,7 @@ export function lay(doc: Document, name: string, pose: Pose) {
   const seat = name === "Seated" ? pose.seat : undefined
   const turns = new Map<Node, Float32Array<ArrayBuffer>>()
   const places = seat ? new Float32Array(times.length * 3) : null
+  const slid = new Map<Node, V>()
   const keep = (bone: Node, i: number, q: Quat) => {
     if (!turns.has(bone)) turns.set(bone, new Float32Array(times.length * 4))
     turns.get(bone)?.set(q, i * 4)
@@ -91,12 +94,14 @@ export function lay(doc: Document, name: string, pose: Pose) {
         turnTo(shin, pair(add(c, b, -1), [1, 0, 0], add(end, joint, -1), out))
         turnTo(foot, about([0, 1, 0], sx * (seat.toes ?? 0)))
         turnTo(toe, world(foot).q)
+        const lap = joints.find((j) => j.getName() === `${side}Lap`)
+        if (lap && seat.lap) slid.set(lap, [0, -seat.lap[0] / 1000, seat.lap[1] / 1000])
       }
     }
     const chest = world(find("Spine2"))
-    const go = (v: V) => qturn(chest.q, v)
-    const place = (mm: V) => add(chest.p, go(add(mm.map((v) => v / 1000), at("Spine2"), -1)))
     for (const [side, arm] of Object.entries(arms) as [Side, Arm][]) {
+      const go = (v: V) => (arm.on === "seat" ? v : qturn(chest.q, v))
+      const place = (mm: V) => (arm.on === "seat" ? mm.map((v) => v / 1000) : add(chest.p, go(add(mm.map((v) => v / 1000), at("Spine2"), -1))))
       const [upper, fore, hand] = ["Arm", "ForeArm", "Hand"].map((b) => find(side + b))
       const [a, b, c] = [upper, fore, hand].map((n) => rest.get(n) as V)
       const from = world(upper).p
@@ -155,6 +160,7 @@ export function lay(doc: Document, name: string, pose: Pose) {
     write(node, "rotation", values, "VEC4")
   }
   if (places) write(find("Hips"), "translation", places, "VEC3")
+  for (const [node, way] of slid) write(node, "translation", Float32Array.from(times.flatMap(() => way)), "VEC3")
 }
 
 const longest = (clip: Animation) => clip.listSamplers().reduce((a, b) => ((b.getInput()?.getCount() ?? 0) > (a.getInput()?.getCount() ?? 0) ? b : a))

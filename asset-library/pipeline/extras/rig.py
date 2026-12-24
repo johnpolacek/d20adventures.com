@@ -43,6 +43,9 @@ for s, sx in (("Left", 1), ("Right", -1)):
     J[s + "Leg"] = (np.array([G["knee"][0], G["knee"][1], 6]) * m, s + "UpLeg")
     J[s + "Foot"] = (np.array([G["ankle"][0], G["ankle"][1], G["ankle"][2]]) * m, s + "Leg")
     J[s + "ToeBase"] = ((ball + [0, 24, 0]) * m, s + "Foot")
+if "lap" in C["skirt"]:  # the front of a tunic, which slides out over the thighs when its wearer sits: pose.ts moves these two, and no other clip does
+    for s in ("Left", "Right"):
+        J[s + "Lap"] = (J[s + "UpLeg"][0], s + "UpLeg")
 names = list(J)
 ix = {n: i for i, n in enumerate(names)}
 pos = np.array([J[n][0] for n in names], float)
@@ -64,12 +67,19 @@ def shares(V):
     hip = 1 - s1
     over, along = C["skirt"].get("hip", [30, 190])  # where over the hip joint it starts to go with the thigh, and how soon it all does
     down = st(G["hip"][1] + over - y, 0, along) * (C["skirt"]["swing"] + (0.97 - C["skirt"]["swing"]) * st(G["knee"][1] + 60 - y, 0, 160))
+    lap = 0
+    if "lap" in C["skirt"]:
+        top, within, back, front = C["skirt"]["lap"]
+        lap = st(z, back, front)
+        down = down * (1 - lap) + lap * 0.97 * st(G["hip"][1] + top - y, 0, within)
     q = C["skirt"]["knee"]
     low = st(G["knee"][1] + 40 - y, 0, 190) * (q[0] + (q[1] - q[0]) * st(-z, -60, 60))
     l = st(x, -C["skirt"]["split"], C["skirt"]["split"])
     body = {"Hips": hip * (1 - down), "Spine": s1 * (1 - s2), "Spine1": s2 * (1 - s3), "Spine2": s3}
     for s, sd in (("Left", l), ("Right", 1 - l)):
-        body[s + "UpLeg"] = hip * down * sd * (1 - low)
+        body[s + "UpLeg"] = hip * down * sd * (1 - low) * (1 - lap)
+        if "lap" in C["skirt"]:
+            body[s + "Lap"] = hip * down * sd * (1 - low) * lap
         body[s + "Leg"] = hip * down * sd * low
     for s, sx in (("Left", 1), ("Right", -1)):
         q = st(x * sx, 62, 158) * st(y, u(1370), u(1470)) * 0.45
