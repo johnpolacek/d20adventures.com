@@ -12,6 +12,8 @@ export interface VRBoardTab {
 }
 
 export interface VRBoardState {
+  /** The hero at the table. Stays on the parchment even while the floating menu is closed. */
+  sheet?: { name: string; role: string; hp?: string; ac?: number; conditions?: string[] }
   /** Compact always-visible status bar (e.g. "Thalbern · 24/24 HP · AC 15 · Round 2"). */
   status?: string
   /** Optional top navigation tabs (Play, Party, Journal, Controls). */

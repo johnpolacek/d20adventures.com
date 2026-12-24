@@ -428,7 +428,7 @@ export const hearth = defineBuilder(
 
 // ── Small things ─────────────────────────────────────────────────────────────
 
-function tankard(F: Frame, M: M, x: number, y: number, z: number, ry: number, s = 1) {
+export function tankard(F: Frame, M: M, x: number, y: number, z: number, ry: number, s = 1) {
   F.lathe(M.pewter, x, y, z, [
     [0, 0],
     [0.045 * s, 0],

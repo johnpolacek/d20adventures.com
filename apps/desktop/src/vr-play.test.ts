@@ -44,3 +44,20 @@ test("tabletop offers a return to life size and carries the new stick hints acro
   assert.match(board.footer!, /pans/)
   assert.equal(buildVRBoard({ ...input, tab: "journal" }).footer, board.footer)
 })
+
+test("parchment follows the active hero on every tabletop tab and stays out of life size", () => {
+  const party = [
+    { id: "1", name: "Branka", role: "Fighter", hp: "18/20 HP", ac: 16 },
+    { id: "2", name: "Mira", role: "Cleric", hp: "12/12 HP", ac: 13, active: true, conditions: ["Blessed"] },
+  ]
+  const input = { ...controls, cameraMode: "tabletop", party } as const
+  for (const tab of ["play", "journal", "party", "controls"] as const) {
+    const { sheet } = buildVRBoard({ ...input, tab })
+    assert.equal(sheet?.name, "Mira")
+    assert.equal(sheet?.hp, "12/12 HP")
+    assert.equal(sheet?.ac, 13)
+    assert.deepEqual(sheet?.conditions, ["Blessed"])
+  }
+  assert.equal(buildVRBoard({ ...input, party: party.slice(0, 1) }).sheet?.name, "Branka")
+  assert.equal(buildVRBoard({ ...input, cameraMode: "fixed" }).sheet, undefined)
+})

@@ -4,6 +4,7 @@ import type { PickedTarget } from "./stage"
 import { type Pose, standFor, Viewpoints, type Wanted, yawTo } from "./viewpoints"
 import { BOARD_CANVAS, BOARD_SIZE, drawVRBoard, hitTestVRBoard, layoutVRBoard, type VRBoardLayout, type VRBoardState } from "./vr-board"
 import { outsideTable, Tabletop } from "./vr-tabletop"
+import { WyvernsRest } from "./vr-tavern"
 
 // The stage in a headset (WebXR), a prototype. The player stands where the director's camera would, and is moved only in
 // the dark (viewpoints.ts). The scene is drawn straight to the headset: the passes after it (paint, AO, bloom, focus)
@@ -231,6 +232,7 @@ export class StageVR {
   private boardUrgentKey = ""
   private cameraMode: VRCameraMode
   private table: Tabletop | null = null
+  private tavern: WyvernsRest | null = null
   private seeded = false
   private freeWalked = false
   private directorSnap = false
@@ -302,6 +304,7 @@ export class StageVR {
   /** Updates the floating gameplay board shown in front of the player. */
   setBoard(state: VRBoardState | null) {
     this.boardState = state
+    this.tavern?.sheet.write(state?.sheet)
     this.boardLayout = state ? layoutVRBoard(state) : null
     const urgentKey = state?.urgent ? `${state.title}|${state.eyebrow ?? ""}|${state.badge ?? ""}` : ""
     if (state?.urgent && urgentKey !== this.boardUrgentKey) {
@@ -544,6 +547,7 @@ export class StageVR {
       if (at) this.stand(at)
     }
     this.table?.apply(this.rig)
+    if (this.table && this.host.cast) this.table.placePieces(this.host.cast())
     if (this.boardState && !this.boardPlaced) this.placeBoard()
     this.rig.updateMatrixWorld(true)
     const dark = this.viewpoints.dark
@@ -624,11 +628,18 @@ export class StageVR {
       this.host.hover(null)
       if (this.cameraMode === "tabletop") {
         this.table = new Tabletop(this.host.cast?.() ?? [], pose, this.host.floor, this.head, this.heading(), this.host.waterLevel)
+        // Recenter the room and map together without rebuilding all of the furniture.
+        this.tavern ??= new WyvernsRest(this.table.anchor.y)
+        this.tavern.sheet.write(this.boardState?.sheet)
+        this.table.base.add(this.tavern.root)
         this.rig.add(this.table.base)
+        this.host.scene.add(this.table.pieces)
         this.table.prepare(this.host.scene)
         this.eye.near = 0.035
         return
       }
+      this.tavern?.dispose()
+      this.tavern = null
     }
     const [x, y, z] = standFor(pose)
     const height = Math.max(y, this.host.floor(x, z) + LOWEST)
@@ -871,6 +882,8 @@ export class StageVR {
   }
 
   private cleanupMeshes() {
+    this.tavern?.dispose()
+    this.tavern = null
     this.table?.dispose()
     this.table = null
     for (const p of this.pointers) p.off()

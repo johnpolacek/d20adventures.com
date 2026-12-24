@@ -101,7 +101,9 @@ export function VRViewer({ staging, stagings, mode, tier, scale, rate }: Props) 
     setReport(null)
     if (!stage) return
     const next = () => playNext(stage, moments.current++)
+    const hero = stage.cast.find(c => stage.isOnStage(c.id))
     const board = (current: VRCameraMode): VRBoardState => ({
+      sheet: hero && { name: hero.name, role: hero.role },
       title: current === "tabletop" ? "Tabletop Diorama" : "Life size",
       body: current === "tabletop" ? "Pan with the left stick. Rotate and zoom with the right. B or Y recenters the table." : "The director follows the action.",
       buttons: [

@@ -226,8 +226,7 @@ function buildTabs(active: VRTabId, chatEnabled: boolean): VRBoardTab[] {
   return tabs
 }
 
-function buildStatus(input: VRPlayInput): string {
-  const activeHero = input.party.find((h) => h.active) ?? input.party[0]
+function buildStatus(input: VRPlayInput, activeHero: VRHeroSummary | undefined): string {
   const parts: string[] = []
   if (activeHero) {
     parts.push(activeHero.name)
@@ -242,12 +241,18 @@ function buildStatus(input: VRPlayInput): string {
 
 /** Maps live StagePlay state into the tabbed floating 3D VR board shown inside the headset. */
 export function buildVRBoard(input: VRPlayInput): VRBoardState {
+  const hero = input.party.find((h) => h.active) ?? input.party[0]
+  const board = currentTab(input, buildStatus(input, hero))
+  if (input.cameraMode === "tabletop" && hero) board.sheet = hero
+  return board
+}
+
+function currentTab(input: VRPlayInput, status: string): VRBoardState {
   const tabletop = input.cameraMode === "tabletop"
   const footer = tabletop
     ? "Left stick pans · Right stick rotates and zooms · Grip toggles menu · B/Y recenters"
     : "L-Stick: Walk · R-Stick: Turn/Views · Wrist Glance or Grip: Menu · B: Director"
   const tabs = buildTabs(input.tab, Boolean(input.chatEnabled))
-  const status = buildStatus(input)
   const roundPrefix = input.combatRound ? `Round ${input.combatRound} · ` : ""
 
   // ── CHAT TAB (Hosted Table Chat) ──

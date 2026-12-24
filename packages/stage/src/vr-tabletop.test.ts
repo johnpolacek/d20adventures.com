@@ -12,7 +12,7 @@ const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - 
 test("frame the cast on the sampled floor, or the shot's target on an empty stage", () => {
   const frame = tableFrame(cast, pose, () => 0.4)
   assert.deepEqual(frame.center.toArray(), [4, 0.4, -2])
-  assert.equal(frame.scale, 12)
+  assert.equal(frame.scale, 11)
   assert.ok(frame.top > 3.3)
   const empty = tableFrame([], pose, () => -1)
   assert.deepEqual(empty.center.toArray(), [4, -1, -2])
@@ -26,7 +26,7 @@ test("the table stays at waist height in front of the starting head as the map t
   rig.add(table.base)
   table.apply(rig)
   const anchor = table.anchor.clone()
-  close(anchor.x, head.x - 1.06)
+  close(anchor.x, head.x - 1)
   close(anchor.y, 0.85)
   close(anchor.z, head.z)
   const world = () => rig.localToWorld(anchor.clone())
@@ -95,12 +95,15 @@ test("tabletop drawing restores the renderer, fog and custom shaders even if a d
   scene.add(mesh)
   table.prepare(scene)
   assert.ok(mat.clipping)
+  assert.match(mat.fragmentShader, /#define D20_TABLETOP/)
   const original = [new THREE.Plane()]
   const cached = { value: new Float32Array(24) }
   const renderer = {
     xr: { cameraAutoUpdate: true, updateCamera() {}, getCamera: () => new THREE.ArrayCamera() },
     clippingPlanes: original,
+    toneMappingExposure: 1.2,
     render() {
+      close(renderer.toneMappingExposure, 1.2 * 1.35)
       assert.equal(renderer.clippingPlanes.length, 6)
       assert.equal(renderer.xr.cameraAutoUpdate, false)
       mat.uniforms.clippingPlanes = cached
@@ -112,6 +115,7 @@ test("tabletop drawing restores the renderer, fog and custom shaders even if a d
   assert.equal(scene.background, null)
   assert.equal(scene.fog.density, 0.1)
   assert.equal(renderer.clippingPlanes, original)
+  close(renderer.toneMappingExposure, 1.2)
   assert.ok(renderer.xr.cameraAutoUpdate)
   assert.equal(mat.clipping, false)
   assert.deepEqual([mat.vertexShader, mat.fragmentShader], before)
@@ -122,6 +126,7 @@ test("tabletop drawing restores the renderer, fog and custom shaders even if a d
 
 test("a boat keeps the water below its deck and the headroom above the deck", () => {
   const table = new Tabletop(cast, pose, () => 0, head, 0, -1)
+  assert.equal(table.scale, 16, "the initial view gives the hull room beyond the cast")
   const rig = new THREE.Group()
   table.apply(rig)
   const water = rig.localToWorld(table.anchor.clone())
@@ -148,4 +153,32 @@ test("a spell released mid-session regains its original shader and can be reused
   assert.equal(mat.vertexShader, original)
   mesh.geometry.dispose()
   mat.dispose()
+})
+
+test("a duel reads across the board even when the opening camera looks along it", () => {
+  const duel = [{ x: -0.6, z: 4.6, height: 1.82 }, { x: 6.2, z: -3.4, height: 3.3 }]
+  const frame = tableFrame(duel, pose, () => 0)
+  const [ranger, beast] = duel.map(c =>
+    new THREE.Vector3(c.x, 0, c.z).sub(frame.center).applyAxisAngle(new THREE.Vector3(0, 1, 0), -frame.yaw)
+  )
+  close(ranger.z, beast.z)
+  assert.ok(ranger.x > 0 && beast.x < 0)
+  close(tableFrame(duel.reverse(), pose, () => 0).yaw, frame.yaw)
+})
+
+test("miniature bases follow live coordinates and leave with their owners", () => {
+  const table = new Tabletop(cast, pose, () => 0, head, 0)
+  const scene = new THREE.Scene()
+  scene.add(table.pieces)
+  table.placePieces(cast)
+  assert.equal(table.pieces.count, 2)
+  table.placePieces([{ ...cast[0], down: true }, { ...cast[1], x: 4, y: 2 }])
+  assert.equal(table.pieces.count, 1)
+  const matrix = new THREE.Matrix4()
+  table.pieces.getMatrixAt(0, matrix)
+  assert.deepEqual(new THREE.Vector3().setFromMatrixPosition(matrix).toArray(), [4, 2, -2])
+  table.placePieces([])
+  assert.equal(table.pieces.count, 0)
+  table.dispose()
+  assert.equal(scene.children.length, 0)
 })

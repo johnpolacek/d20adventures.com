@@ -161,6 +161,13 @@ const fragment = /* glsl */ `
       color+=vec3(.014,.059,.076)*rim*grain.g;
     #endif
     #ifdef LEAF
+      #if defined(D20_TABLETOP) && NUM_CLIPPING_PLANES >= 4
+        // Leave the inlay visible from the seat even where the ferns stand tall.
+        for (int i = 0; i < 4; ++i) {
+          float inset = clippingPlanes[i].w - dot(vClipPosition, clippingPlanes[i].xyz);
+          if (inset < p.y * .72) discard;
+        }
+      #endif
       vec4 leaf=texture2D(albedo,vUv);
       coverage=cutout(leaf.a,.46);
       float value=dot(leaf.rgb,vec3(.25,.63,.12));
@@ -207,11 +214,19 @@ const fragment = /* glsl */ `
     // distant crowns recede into the same midnight blue as the horizon.
     vec3 haze=mix(vec3(.004,.012,.028),vec3(.026,.126,.218),(.15+gap*.85)*low*(.32+vapour*1.12));
     haze+=vec3(.004,.010,.023)*vapour;
+    #ifdef D20_TABLETOP
+      // This forest bakes its own moonlight. Shorten the haze path from above and
+      // let a little of the tavern's firelight reach the wood, trail and ground cover.
+      color*=vec3(2.68,2.1,1.06);
+      color+=vec3(.017,.014,.004)*(.3+spots)*(.35+.65*max(0.,N.y));
+      color=mix(color,haze,fog*.2);
+    #else
     color=mix(color,haze,fog);
     float shafts=beam(vec2(-2.,19.),-eye,dist,.34)+.48*beam(vec2(-3.24,19.18),-eye,dist,.13)+.24*beam(vec2(-1.12,19.37),-eye,dist,.105)
        +.72*beam(vec2(1.4,26.),-eye,dist,.95)+beam(vec2(-4.2,-1.4),-eye,dist,.89)
        +beam(vec2(8.,-8.5),-eye,dist,1.14)+.56*beam(vec2(5.85,-8.),-eye,dist,.25);
     color+=vec3(.023,.055,.086)*shafts*(.41+.72*vapour)*(1.-above);
+    #endif
     gl_FragColor=vec4(color,coverage);
   }
 `

@@ -2,10 +2,10 @@ import * as THREE from "three"
 import { type Pose, yawTo } from "./viewpoints"
 
 // Room distances in metres. The map can move under the rim, but the rim never moves with the player's head.
-const WIDTH = 1.6
-const DEPTH = 1.24
+export const TABLE_WIDTH = 1.6
+export const TABLE_DEPTH = 1.24
 const HEIGHT = 0.85
-const DISTANCE = 1.06
+const DISTANCE = 1
 const UP = new THREE.Vector3(0, 1, 0)
 const unit = new THREE.Vector3()
 
@@ -14,17 +14,26 @@ interface Subject {
   y?: number
   z: number
   height: number
+  down?: boolean
+  seated?: boolean
 }
 
 export function tableFrame(cast: readonly Subject[], pose: Pose, floor: (x: number, z: number) => number) {
-  const yaw = yawTo(pose.position, pose.target)
+  let yaw = yawTo(pose.position, pose.target)
+  // View a duel broadside. The opening camera often looks straight down the line of attack.
+  if (cast.length === 2) {
+    const [right, left] = cast[0].height <= cast[1].height ? cast : [cast[1], cast[0]]
+    const dx = right.x - left.x
+    const dz = right.z - left.z
+    if (Math.hypot(dx, dz) > 0.1) yaw = Math.atan2(-dz, dx)
+  }
   const bounds = new THREE.Box3()
   const point = new THREE.Vector3()
   for (const c of cast) bounds.expandByPoint(point.set(c.x, c.y ?? 0, c.z).applyAxisAngle(UP, -yaw))
   const center = cast.length ? bounds.getCenter(point).applyAxisAngle(UP, yaw) : point.fromArray(pose.target)
   center.y = floor(center.x, center.z)
   const size = bounds.getSize(new THREE.Vector3())
-  const scale = THREE.MathUtils.clamp(Math.max((size.x + 4) / WIDTH, (size.z + 4) / DEPTH), 12, 18)
+  const scale = THREE.MathUtils.clamp(Math.max((size.x + 4) / TABLE_WIDTH, (size.z + 4) / TABLE_DEPTH), 11, 18)
   // Cut away roofs and high branches, leaving headroom for the tallest creature.
   const top = Math.max(2.45, ...cast.map(c => (c.y ?? center.y) - center.y + c.height + 0.32))
   return { center, yaw, scale, top }
@@ -53,7 +62,9 @@ ${vertex.slice(0, vertex.lastIndexOf("}"))}
   vClipPosition = -(inverse(projectionMatrix) * gl_Position).xyz;
 #endif
 }`
-  mat.fragmentShader = `#include <clipping_planes_pars_fragment>\n${fragment.replace(/void\s+main\s*\([^)]*\)\s*{/, `$&
+  mat.fragmentShader = `#define D20_TABLETOP
+#include <clipping_planes_pars_fragment>
+${fragment.replace(/void\s+main\s*\([^)]*\)\s*{/, `$&
 #if NUM_CLIPPING_PLANES > 0
   for (int i = 0; i < NUM_CLIPPING_PLANES; ++i) {
     if (dot(vClipPosition, clippingPlanes[i].xyz) > clippingPlanes[i].w) discard;
@@ -70,36 +81,36 @@ ${vertex.slice(0, vertex.lastIndexOf("}"))}
   }
 }
 
-// A stepped dark wood base with a fine brass inlay. One draw, in tracking space like the hands.
-function plinth() {
-  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ fog: false, toneMapped: false }), 11)
-  const m = new THREE.Matrix4()
-  let i = 0
-  function box(w: number, h: number, d: number, x: number, y: number, z: number, color: number) {
-    mesh.setMatrixAt(i, m.makeScale(w, h, d).setPosition(x, y, z))
-    mesh.setColorAt(i++, new THREE.Color(color))
-  }
-  box(WIDTH + 0.052, 0.065, DEPTH + 0.052, 0, -0.05, 0, 0x291e1b)
-  box(WIDTH + 0.056, 0.004, DEPTH + 0.056, 0, -0.066, 0, 0xa37340)
-  box(WIDTH + 0.032, 0.017, DEPTH + 0.032, 0, -0.091, 0, 0x171213)
-  for (const side of [-1, 1]) {
-    const x = side * (WIDTH / 2 + 0.016)
-    const z = side * (DEPTH / 2 + 0.016)
-    box(WIDTH + 0.064, 0.026, 0.032, 0, -0.006, z, 0x51382a)
-    box(0.032, 0.026, DEPTH, x, -0.006, 0, 0x51382a)
-    box(WIDTH + 0.036, 0.002, 0.004, 0, 0.008, z, 0xd0a263)
-    box(0.004, 0.002, DEPTH + 0.028, x, 0.008, 0, 0xd0a263)
-  }
-  return mesh
-}
-
 // Personal objects (including the rim) live outside the cut, in the same stereo pass.
 export function outsideTable(shader: THREE.WebGLProgramParametersWithUniforms) {
   shader.fragmentShader = shader.fragmentShader.replace("#include <clipping_planes_fragment>", "")
 }
 
+// The bases live in encounter space so the regular map clipping planes also trim them.
+function miniatureBases() {
+  const profile = [
+    [0, -0.07, 0x211716], [1, -0.07, 0x211716], [1, 0.02, 0x593322],
+    [0.98, 0.04, 0xffcd76], [0.92, 0.06, 0xc5843a], [0.88, 0.06, 0x493325],
+    [0.83, 0.057, 0x484039], [0, 0.057, 0x261e1b],
+  ]
+  const geo = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 40)
+  const colors = new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3)
+  for (let i = 0; i < colors.count; i++) {
+    const c = new THREE.Color(profile[i % profile.length][2])
+    colors.setXYZ(i, c.r, c.g, c.b)
+  }
+  geo.setAttribute("color", colors)
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false }), 64)
+  mesh.name = "Miniature bases"
+  mesh.count = 0
+  mesh.frustumCulled = false
+  return mesh
+}
+
 export class Tabletop {
-  readonly base = plinth()
+  readonly base = new THREE.Group()
+  readonly pieces = miniatureBases()
+  private readonly transform = new THREE.Matrix4()
   readonly anchor = new THREE.Vector3()
   readonly boardPosition = new THREE.Vector3()
   readonly boardYaw: number
@@ -120,11 +131,12 @@ export class Tabletop {
     this.depth = drop > 0 && drop <= 1.5 ? drop : 0
     this.focus.copy(this.frame.center)
     this.yaw = this.frame.yaw
-    this.scale = this.frame.scale
+    // On the river, framing only the people on deck cuts through the hull and gangway.
+    // Leave about 20 metres of river in view until the player zooms in.
+    this.scale = this.depth ? Math.max(16, this.frame.scale) : this.frame.scale
     this.anchor.set(0, 0, -DISTANCE).applyAxisAngle(UP, heading).add(head).setY(HEIGHT)
     this.boardYaw = heading - 0.98
     this.boardPosition.set(0, 0, -1.6).applyAxisAngle(UP, this.boardYaw).add(head).setY(Math.max(1.45, head.y - 0.06))
-    this.base.material.onBeforeCompile = outsideTable
     this.base.position.copy(this.anchor)
     this.base.rotation.y = heading
   }
@@ -142,6 +154,18 @@ export class Tabletop {
     this.focus.add(this.offset).sub(this.frame.center).clampLength(0, 16).add(this.frame.center)
   }
 
+  placePieces(cast: readonly Subject[]) {
+    const mesh = this.pieces
+    mesh.count = 0
+    for (const c of cast) {
+      if (mesh.count === mesh.instanceMatrix.count) break
+      if (c.down || c.seated) continue
+      const radius = c.height * 0.35
+      mesh.setMatrixAt(mesh.count++, this.transform.makeScale(radius, 1, radius).setPosition(c.x, c.y ?? 0, c.z))
+    }
+    mesh.instanceMatrix.needsUpdate = true
+  }
+
   apply(rig: THREE.Group) {
     rig.scale.setScalar(this.scale)
     rig.rotation.y = this.yaw - this.base.rotation.y
@@ -152,10 +176,10 @@ export class Tabletop {
       plane.normal.set(x, y, z).applyAxisAngle(UP, this.yaw)
       plane.constant = distance - plane.normal.dot(this.focus)
     }
-    cut(0, 1, 0, 0, WIDTH * this.scale / 2)
-    cut(1, -1, 0, 0, WIDTH * this.scale / 2)
-    cut(2, 0, 0, 1, DEPTH * this.scale / 2)
-    cut(3, 0, 0, -1, DEPTH * this.scale / 2)
+    cut(0, 1, 0, 0, TABLE_WIDTH * this.scale / 2)
+    cut(1, -1, 0, 0, TABLE_WIDTH * this.scale / 2)
+    cut(2, 0, 0, 1, TABLE_DEPTH * this.scale / 2)
+    cut(3, 0, 0, -1, TABLE_DEPTH * this.scale / 2)
     cut(4, 0, 1, 0, this.depth + 0.017 * this.scale)
     cut(5, 0, -1, 0, this.frame.top)
   }
@@ -198,7 +222,7 @@ export class Tabletop {
   }
 
   draw(renderer: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.PerspectiveCamera) {
-    const { xr, clippingPlanes } = renderer
+    const { xr, clippingPlanes, toneMappingExposure } = renderer
     const { background, fog } = scene
     const density = fog instanceof THREE.FogExp2 ? fog.density : 0
     const auto = xr.cameraAutoUpdate
@@ -210,21 +234,24 @@ export class Tabletop {
       for (const view of camera.cameras) stageEye(view, this.scale)
       renderer.clippingPlanes = this.planes
       scene.background = this.backdrop
+      renderer.toneMappingExposure *= 1.35
       if (fog instanceof THREE.FogExp2) fog.density *= 0.35
       renderer.render(scene, eye)
     } finally {
       if (fog instanceof THREE.FogExp2) fog.density = density
       scene.background = background
+      renderer.toneMappingExposure = toneMappingExposure
       renderer.clippingPlanes = clippingPlanes
       xr.cameraAutoUpdate = auto
     }
   }
 
   dispose() {
+    this.pieces.removeFromParent()
+    this.pieces.geometry.dispose()
+    this.pieces.material.dispose()
+    this.pieces.dispose()
     this.base.removeFromParent()
-    this.base.geometry.dispose()
-    this.base.material.dispose()
-    this.base.dispose()
     for (const restore of this.shaders.values()) restore()
     this.shaders.clear()
   }
