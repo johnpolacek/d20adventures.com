@@ -1,0 +1,16 @@
+{
+  "id": "guest-crimson",
+  "name": "Lady in a crimson cloak",
+  "role": "Guest at the masquerade",
+  "cast": [
+    "guest-crimson",
+    "guest-crimson-5"
+  ],
+  "party": false,
+  "height": 1.68,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/guest-crimson/front.webp",
+    "back": "/asset-library/characters/guest-crimson/back.webp"
+  }
+}

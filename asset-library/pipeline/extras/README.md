@@ -232,6 +232,8 @@ Other names mend other places, each with a shared prompt of its own:
 
 It works for any other place no picture shows. Give it a name, `at`, `turn` and `up`. The fields are in `touch.py`.
 
+A bare grey patch that runs out to her edge is taken for the grey ground, and stays grey however well it was painted. Add `"solid": true` to that touch.
+
 ## 5. Look, from the side first
 
 Look at `check.png` before any texture is laid, then at the two views. `LOOK` beside a picture means go and see why it is over its limit. Loose hair, a pouch, or a back painting that stands a little differently does no harm. A nose, a jaw or a shoulder does.

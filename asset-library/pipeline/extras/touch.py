@@ -11,6 +11,7 @@ py touch.py ask [name ...]    writes <refs>/touch-<name>-asked.png from <work>/c
   r      how far from "at" the new paint reaches: [whole, gone], in mm
   all    with a "skirt" name: how far above and below "at" the paint reaches, [whole, gone], on the legs too. For a short torn hem over trousers
   lie    only what lies this flat, [none, all], 0 upright and 1 level. All of it unless told
+  solid  true finds her outline from the shape, not from the grey of the ground. For a bare grey patch that runs out to her edge, which is else taken for ground
 """
 
 import sys
@@ -139,7 +140,8 @@ def touched(P, N, c, v, f, head, part, whole):
         except cv2.error:
             print("touch", q["name"], "could not be matched to what was asked, laid as it is")
         new = cv2.warpAffine(new, A, (T, T), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
-        there = figure(old) & figure(new)
+        Z = deep(q, v, f[bare(q, whole)])
+        there = (Z > -1e8 if q.get("solid") else figure(old)) & figure(new)
         L = lambda a: cv2.cvtColor(a.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
         yy, xx = np.mgrid[:T, :T]
         ring = there if q["name"] in SKIRT else there & (np.hypot(xx - T / 2, yy - T / 2) * q["wide"] / T > q["r"][1])
@@ -148,7 +150,6 @@ def touched(P, N, c, v, f, head, part, whole):
         k = share(q, P, N, head, part) * st(N @ eye(q)[2], *{"skirt-left": (0.55, 0.85), "skirt-right": (0.55, 0.85), "chin": (0, 0.2)}.get(q["name"], (0.12, 0.4)))
         s = np.flatnonzero(k > 0)
         p = seen(q, P[s].astype(float))
-        Z = deep(q, v, f[bare(q, whole)])
         w = 9 if q["name"] in NECK or q["name"] == "chin" else 29  # a neck is painted right up to the edge of a cape or a collar before it
         over = pick(cv2.dilate(Z, np.ones((w, w))), p, cv2.INTER_NEAREST) - p[:, 2]  # something nearer close by, such as hair hanging behind, whose painted edge may have moved
         k = k[s] * (p[:, 2] > pick(cv2.dilate(Z, np.ones((3, 3))), p, cv2.INTER_NEAREST) - 5) * (1 - st(over, 16, 34)) * pick(cv2.erode(there.astype(np.float32), np.ones((9, 9))), p)
