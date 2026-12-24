@@ -46,6 +46,12 @@ export const HERO_PROPS: Record<string, HeroPropDef> = {
     variant: (o) => o.candles === 3 ? "candle-stand-archive" : "candle-stand",
     dimensions: (o) => [0.4, (o.height ?? 1.7) + 0.22, 0.4],
   },
+  // Over the hearth of Opus 5.6's Dragonbone Inn. Its iron cradle stays the builder's.
+  wyrmSkull: {
+    id: "wyrm-skull",
+    roles: { wyrmSkullBone: "wyrmSkullBone", wyrmSkullHorn: "wyrmSkullHorn" },
+    defaults: [1.11, 1.18, 1.12],
+  },
   strongbox: {
     id: "strongbox",
     roles: { wood: "crate", inner: "crateDark", iron: "iron" },

@@ -15,6 +15,7 @@ import { harvestSquare } from "./alternatives/harvest-square"
 import inn from "./alternatives/dragonbone-inn-codex.json"
 import { BERTH_LOOKS } from "./alternatives/willow-berth"
 import type { TreeSwap } from "./trees"
+import type { Patron } from "./alternatives/wyrm-company"
 
 export interface Look {
   // Identifies a live build after dressing, including when the look came from a desktop package.
@@ -42,6 +43,10 @@ export interface Look {
   willowBerth?: Record<string, MaterialSpec>
   // Opus 5.6's forest trail (alternatives/wild-wood.ts): its materials.
   wildWood?: Record<string, MaterialSpec>
+  // Opus 5.6's Dragonbone Inn (alternatives/wyrm-hall.ts): its materials.
+  wyrmHall?: Record<string, MaterialSpec>
+  // Who fills it (alternatives/wyrm-company.ts), in place of the set's own crowd.
+  wyrmCompany?: Patron[]
   silverSerpent?: boolean
   kordavosDocks?: { granite: string }
   forestHome?: { finish?: "weathered"; canvas: string; woods: string; moss: string; stone: string; relief: string; oak: string; grain: string; foliage: string }

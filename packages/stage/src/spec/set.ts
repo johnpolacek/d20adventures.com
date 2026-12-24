@@ -142,6 +142,8 @@ const image = z
     antiTile: z.union([z.boolean(), unit]).optional(),
     relief: num(0, 4).optional(),
     shade: z.boolean().optional(),
+    // `shadow: false` for sprigs and straw, whose shadows from a lamp among them fall as smudges.
+    shadow: z.boolean().optional(),
   })
   .strict()
 const cloth = z
@@ -168,8 +170,9 @@ const mist = z.object({ type: z.literal("mist"), color, opacity: unit.optional()
 // Live flame on upright cards (a brazier's fire): additive, unlit and shadowless, licking upward. `color` is the body
 // of the flame, between the white-gold root and the red tips.
 // `form` (default `cards`): `tongues` draws separate licking tongues over a hot bed that stack to a bright fire,
+// `blaze` a ragged sheet of fire torn by its own draught, for a hearth seen from in front,
 // `halo` a soft round glow about a candle flame (see `fire` in materials/surfaces.ts).
-const fire = z.object({ type: z.literal("fire"), color: color.optional(), intensity: num(0, 4).optional(), form: z.enum(["cards", "tongues", "halo"]).optional() }).strict()
+const fire = z.object({ type: z.literal("fire"), color: color.optional(), intensity: num(0, 4).optional(), form: z.enum(["cards", "tongues", "blaze", "halo"]).optional() }).strict()
 // A seer's crystal ball, for spheres: dark glass with light swirling inside. `glow` is the light's colour.
 const orb = z.object({ type: z.literal("orb"), color: color.optional(), glow: color.optional() }).strict()
 // Leaves: painted leaf clusters with gaps, for tree crowns, bushes and ferns.

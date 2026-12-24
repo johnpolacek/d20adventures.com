@@ -112,7 +112,7 @@ export function createMaterialLibrary(specs: Record<string, MaterialSpec>, share
           vertexColors: s.shade === true,
           ...(s.glow ? { emissive: new THREE.Color("#ffffff"), emissiveMap: map, emissiveIntensity: s.glow } : {}),
         }, s)
-        if (s.glow) m.userData.noShadow = true
+        if (s.glow || s.shadow === false) m.userData.noShadow = true
         break
       }
       case "cloth": {

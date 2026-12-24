@@ -1,0 +1,31 @@
+{
+  "id": "wyrm-skull",
+  "name": "The Dragonbone Inn's Wyrm Skull",
+  "notes": "The smoke-stained skull over the hearth, with one old split in the brow where a spear went in, and no carving or writing. Swapped into the wyrmSkull builder in packages/stage/src/builders/wyrmhall.ts. Forward is -Y in Blender (+Z in glTF/Three.js). Origin at base center (z = 0).",
+  "bounds_m": { "width": 1.11, "depth": 1.12, "height": 1.18 },
+  "budget": { "tris": 30000 },
+  "checks": { "max_gap_mm": 0.5, "ground_tol_mm": 0.5, "bounds_tol_m": 0.06, "origin_xy_tol_m": 0.035 },
+  "bake": { "size": 2048, "samples": 16, "margin_px": 8, "lod1_ratio": 0.4 },
+  "dimensions": { "cell": 0.005, "skull_tris": 14500, "jaw_tris": 4200 },
+  "materials": {
+    "bone": {
+      "group": "D20_Wear_Bone",
+      "inputs": { "Base Color": [0.46, 0.34, 0.205], "Edge Color": [0.8, 0.68, 0.49], "Crevice Color": [0.05, 0.027, 0.013], "Soot Color": [0.03, 0.021, 0.015], "Wear": 0.85, "Grime": 0.88, "Soot": 0.78, "Polish": 0.5, "Seed": 3.1 }
+    },
+    "horn": {
+      "group": "D20_Wear_Bone",
+      "inputs": { "Base Color": [0.115, 0.075, 0.045], "Edge Color": [0.42, 0.31, 0.19], "Crevice Color": [0.018, 0.01, 0.006], "Soot Color": [0.018, 0.013, 0.01], "Wear": 0.9, "Grime": 0.7, "Soot": 0.45, "Polish": 0.9, "Seed": 12.4 }
+    },
+    "tooth": {
+      "group": "D20_Wear_Bone",
+      "inputs": { "Base Color": [0.6, 0.47, 0.29], "Edge Color": [0.88, 0.79, 0.61], "Crevice Color": [0.11, 0.058, 0.024], "Soot Color": [0.07, 0.045, 0.026], "Wear": 0.8, "Grime": 0.75, "Soot": 0.25, "Polish": 1.0, "Seed": 27.9 }
+    }
+  },
+  "parts": [
+    { "id": "jaw", "material": "bone", "parent": "ground" },
+    { "id": "skull", "material": "bone", "parent": ["jaw"] },
+    { "id": "horns", "material": "horn", "parent": ["skull"] },
+    { "id": "teeth_upper", "material": "tooth", "parent": ["skull"] },
+    { "id": "teeth_lower", "material": "tooth", "parent": ["jaw"] }
+  ]
+}

@@ -74,6 +74,15 @@ const wild: Choice = {
   load: async () => ({ look: (await import("./alternatives/wild-wood")).WILD_LOOK }),
 }
 
+// The inn the same evening and the next morning, each in its own light.
+const wyrm = (morning: boolean): Choice => ({
+  id: "opus-5.6",
+  label: "Opus 5.6",
+  currentLabel: morning ? "Fable 5.2" : "Astra 6.3",
+  description: morning ? "Dragonbone Inn the next morning" : dusk.description,
+  load: async () => { const looks = await import("./alternatives/wyrm-hall"); return { look: morning ? looks.WYRM_MORNING : looks.WYRM_LOOK } },
+})
+
 export function alternativeFor(set: string): Choice | undefined {
   if (set === "realm-of-myr/mordava-river-pier" || set === "realm-of-myr/mordava-river-pier-empty")
     return {
@@ -250,6 +259,7 @@ export function alternativesFor(set: string): Choice[] {
   const first = alternativeFor(set)
   if (!first) return []
   if (first === forest) return [wild, forest]
+  if (set === "realm-of-myr/dragonbone-inn" || set === "realm-of-myr/dragonbone-inn-morning") return [wyrm(set.endsWith("morning")), first]
   if (first.id !== "codex-6" || !GATE_AND_SQUARE[set]) return [first]
   return [first, { ...first, id: "original", label: "Original", load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_SQUARES[set] }) }]
 }

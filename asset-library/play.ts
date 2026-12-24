@@ -381,6 +381,10 @@ export async function playedSet(setSpec: unknown, look: Look) {
     set.materials = { ...set.materials, ...structuredClone(look.wildWood) }
     ;(await import("./alternatives/wild-wood")).dressWild(set)
   }
+  if (look.wyrmHall) {
+    set.materials = { ...set.materials, ...structuredClone(look.wyrmHall) }
+    ;(await import("./alternatives/wyrm-hall")).dressWyrm(set, look.wyrmCompany)
+  }
   // Only dress the square in its own encounters. The Gates join its distant
   // rows without the close-up fittings. Replace whole masonry specs so the
   // image materials inherit no block or mortar fields.
@@ -510,9 +514,11 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
         ? await (await import("./alternatives/blackthorn-drain")).installDrain(stage, look.blackthorn.lid, look.blackthorn.hemp)
         : null
       const removeFair = look.harvestFair ? await (await import("./alternatives/harvest-fair-surfaces")).finishFair(stage, look.harvestFair) : null
+      const removeCompany = look.wyrmCompany ? await (await import("./alternatives/wyrm-company")).seatCompany(stage, look.wyrmCompany, env) : null
       if (look.buildId) stage.scene.userData.buildId = look.buildId
       return () => {
         if (look.buildId) delete stage.scene.userData.buildId
+        removeCompany?.()
         removeFair?.()
         removeBall?.()
         removeCell?.()

@@ -87,3 +87,15 @@ Every `wild-*.webp` is made by `scripts/stage-textures-wild.mjs`, from the grown
 | `wild-floor-leaves.webp`, `wild-floor-leaves-normal.webp` | [`forest_leaves_03`](https://polyhaven.com/a/forest_leaves_03), Poly Haven, CC0 1.0 | Rob Tuytel and Dimitrios Savva |
 | `wild-floor-moss.webp`, `wild-floor-moss-normal.webp` | [`forrest_ground_01`](https://polyhaven.com/a/forrest_ground_01), Poly Haven, CC0 1.0 | Rob Tuytel |
 | `wild-bark-oak.webp`, `wild-bark-pine.webp`, `wild-bark-aspen.webp` and their normals, `wild-sprays.webp` | The bark and leaves in `public/stage/trees`, evened out. MIT, notice in `LICENSE-ez-tree.txt` there | Daniel Greenheck |
+
+## Opus 5.6's Dragonbone Inn
+
+Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photographs are from Poly Haven, CC0 1.0.
+
+| File | Source | Surface |
+|---|---|---|
+| `wyrm-planks*.webp` | "Weathered Brown Planks" by Dimitrios Savva and Rico Cilliers (https://polyhaven.com/a/weathered_brown_planks) | Floor, ceiling, wainscot and tabletops |
+| `wyrm-board*.webp` | "Wood Table Worn" by Dimitrios Savva and Rico Cilliers (https://polyhaven.com/a/wood_table_worn) | Settles, bar and shelves |
+| `wyrm-limewash*.webp` | Drawn, with the grit of `plaster-lime.jpg` | Two coats of peeling limewash |
+| `wyrm-bone*.webp`, `wyrm-coal.webp`, `wyrm-dusk.webp` | Drawn | Bone, live charcoal, and the rainy street past the panes |
+| `wyrm-frieze.webp`, `wyrm-rug.webp`, `wyrm-banner.webp` | Drawn | Knotwork band, hearth rug and harvest banner |

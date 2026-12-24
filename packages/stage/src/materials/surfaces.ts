@@ -1061,12 +1061,13 @@ export function fire(ctx: MaterialContext, name: string, color = "#ff7a26", inte
     )
   })
 }
-export type FireForm = "cards" | "tongues" | "halo"
+export type FireForm = "cards" | "tongues" | "blaze" | "halo"
 // The fire's other forms, asked for by a set's `form`. `tongues`: each card a row of four separate tongues of its own
 // heights, joined by a hot bed at the root, gold in the core, orange in the body and red at the tips, and covering
 // more than it adds, so crossed cards stack to a bright fire and not to a white smear. `halo`: a soft round glow
 // centred on the card, taller than wide with a broken, shifting edge, faded as the card turns edge-on, for the light
-// about a candle flame.
+// about a candle flame. `blaze`: one wide sheet of flame, its edge torn into wisps by warped noise, threads of heat running
+// up it and a near-white heart low down, for a hearth fire seen from in front.
 function fireForm(ctx: MaterialContext, name: string, color: string, intensity: number, form: Exclude<FireForm, "cards">) {
   const halo = form === "halo"
   const m = new THREE.MeshBasicMaterial({
@@ -1103,6 +1104,24 @@ function fireForm(ctx: MaterialContext, name: string, color: string, intensity: 
    float flick = .9 + .1 * sin(uTime * 9.0 + vFSeed * 7.0) * sin(uTime * 5.3 + vFSeed);
    float a = g * smoothstep(.15, .7, vFFace) * flick * uGain;
    diffuseColor = vec4(diffuse, clamp(a, 0.0, 1.0)); }`
+      : form === "blaze"
+      ? `{ float y = vFUv.y, x = vFUv.x - .5, t = uTime * .95 + vFSeed * 9.0;
+   float n1 = mfbm(vec2(x * 4.2 + vFSeed * 3.0, y * 2.2 - t * 1.5));
+   float n2 = mfbm(vec2(x * 9.0 + n1 * 2.4, y * 4.4 - t * 2.6 + vFSeed));
+   float wx = x + (n1 - .47) * .42 * y + (n2 - .47) * .16 * y;
+   // How high each part of the sheet stands: a few peaks that wander, and nothing at the ends.
+   float peak = mfbm(vec2(wx * 6.5 + vFSeed * 5.0, t * .55));
+   float hgt = (.26 + .95 * smoothstep(.22, .72, peak)) * (1.0 - pow(min(abs(wx) * 2.04, 1.0), 2.6));
+   float body = smoothstep(0.0, .3, hgt - y * (.8 + .6 * n2));
+   float thread = 1.0 - abs(2.0 * mfbm(vec2(wx * 13.0 + n1 * 1.6, y * 2.4 - t * 2.9)) - .94);
+   thread = clamp(thread, 0.0, 1.0); thread *= thread;
+   float a = clamp(body * (.06 + 1.2 * thread), 0.0, 1.0) * smoothstep(.02, .2, y + (n2 - .45) * .3) * (1.0 - smoothstep(.42, .5, abs(x)));
+   float heat = body * (1.0 - y * .95) * (.45 + .8 * thread);
+   vec3 c = mix(vec3(.17, .012, 0.0), diffuse * vec3(.72, .62, .3), smoothstep(.04, .3, heat));
+   c = mix(c, vec3(1.0, .4, .02), smoothstep(.3, .68, heat));
+   c = mix(c, vec3(1.7, .86, .2), smoothstep(.8, 1.15, heat));
+   float flick = .92 + .08 * sin(t * 10.0) * sin(t * 6.1 + 1.0);
+   diffuseColor = vec4(c * a * flick * uGain, a * .86); }`
       : `{ float y = vFUv.y, x = vFUv.x - .5, t = uTime * 1.15 + vFSeed * 4.0;
    float a = 0.0, heat = 0.0;
    for (int i = 0; i < 4; i++) {

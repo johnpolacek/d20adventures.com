@@ -1,0 +1,225 @@
+{
+  "id": "wyrm-skull",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 27632,
+  "tri_budget": 30000,
+  "bounds_m": {
+    "actual": [
+      1.0953,
+      1.1244,
+      1.177
+    ],
+    "expected": [
+      1.11,
+      1.12,
+      1.18
+    ],
+    "delta": [
+      0.0147,
+      0.0044,
+      0.003
+    ]
+  },
+  "origin": {
+    "center_x": 0,
+    "center_y": 0,
+    "base_z": 0
+  },
+  "max_part_gap_mm": 0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "jaw",
+      "parent": "ground",
+      "material": "bone",
+      "tris": 4200,
+      "size_cm": [
+        49.7,
+        93.6,
+        47.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "skull",
+      "parent": [
+        "jaw"
+      ],
+      "material": "bone",
+      "tris": 14500,
+      "size_cm": [
+        57.9,
+        107.5,
+        46.3
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "horns",
+      "parent": [
+        "skull"
+      ],
+      "material": "horn",
+      "tris": 3900,
+      "size_cm": [
+        109.5,
+        58.1,
+        77.2
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "teeth_upper",
+      "parent": [
+        "skull"
+      ],
+      "material": "tooth",
+      "tris": 2720,
+      "size_cm": [
+        23,
+        54.5,
+        17.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "teeth_lower",
+      "parent": [
+        "jaw"
+      ],
+      "material": "tooth",
+      "tris": 2312,
+      "size_cm": [
+        30.3,
+        47.3,
+        20.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 2048,
+    "uv": {
+      "uv_maps": 1,
+      "tex_res": 2048,
+      "islands": 1419,
+      "uv_coverage_pct": 28,
+      "uv_overlap_pct": 0.16,
+      "uv_oob_pct": 0,
+      "uv_zero_area_faces": 0,
+      "flipped_faces": 0,
+      "td_px_per_m": 598.8,
+      "td_island_spread_p95_p05": 1,
+      "angle_err_p95_deg": 16.49,
+      "min_gap_px": 16,
+      "border_px": 8,
+      "sharp_edges_not_on_seams": 53,
+      "warnings": [
+        "UV overlap 0.16% of covered pixels",
+        "UV angle stretch p95 16.49 deg (> 15 deg)",
+        "53 sharp edge(s) inside continuous UV islands (normal-bake seam risk)"
+      ]
+    },
+    "bake_qa": {
+      "pixels": 1175194,
+      "nan": 0,
+      "normal": {
+        "inverted_pct": 0.012,
+        "flat_exact_pct": 1.07,
+        "bad_length_pct": 0,
+        "steep_pct": 0.017,
+        "std": [
+          0.0448,
+          0.0432,
+          0.0167
+        ]
+      },
+      "ao": {
+        "mean": 0.667,
+        "black_pct": 10.6,
+        "white_pct": 24.3
+      },
+      "warnings": [
+        "AO 10.6% near-black (< 0.05): check hidden occluders or overlapping shells"
+      ]
+    },
+    "pbr_qa": {
+      "pixels": 1175194,
+      "albedo_srgb_max_channel": {
+        "dielectric_p1_p50_p99": [
+          53,
+          120,
+          187
+        ],
+        "metal_p1_p50_p99": null
+      },
+      "dielectric_below_30": 0,
+      "dielectric_above_243": 0,
+      "metal_below_180": 0,
+      "roughness_p1_p50_p99": [
+        0.282,
+        0.706,
+        0.835
+      ],
+      "roughness_std": 0.1005,
+      "metal_fraction": 0,
+      "metallic_grey_fraction": 0,
+      "warnings": []
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 27632,
+      "bytes": 2299728,
+      "glb": {
+        "triangles": 27632,
+        "materials": 1,
+        "images": [
+          "image/webp",
+          "image/webp",
+          "image/webp"
+        ],
+        "extensions_used": [
+          "EXT_texture_webp"
+        ],
+        "extensions_required": [
+          "EXT_texture_webp"
+        ]
+      }
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 11052,
+      "bytes": 375060,
+      "welded_seam_verts": 0,
+      "glb": {
+        "triangles": 11052,
+        "materials": 1,
+        "images": [
+          "image/webp",
+          "image/webp",
+          "image/webp"
+        ],
+        "extensions_used": [
+          "EXT_texture_webp"
+        ],
+        "extensions_required": [
+          "EXT_texture_webp"
+        ]
+      }
+    }
+  }
+}
