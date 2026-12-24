@@ -192,7 +192,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Played look for [`black-market-auction`](/settings/realm-of-myr/assets?env=black-market-auction&view=stage&scene=welcome-to-kordavos/the-auction-begins&look=codex-6&shot=auction). Look past the auctioneer and the dagger to the masked bidders and the gallery. See the [Auction Hall review](../asset-library/scorecards/environment-review.md#black-market-auction-hall-16-december-2026).
 - [x] Figure: The Auctioneer `auctioneer` ([made for nothing](../asset-library/characters/auctioneer/build/README.md))
 - [x] Figure: The assistant `auction-assistant` ([made for nothing](../asset-library/characters/auction-assistant/build/README.md))
-- [ ] Figure: A masked noblewoman `bidder-noblewoman`
+- [x] Figure: A masked noblewoman `bidder-noblewoman` ([made for nothing](../asset-library/characters/bidder-noblewoman/build/README.md))
 - [ ] Figure: A masked merchant `bidder-merchant`
 - [ ] Figure: A masked collector `bidder-collector`
 - [ ] Figure: A veiled lady `bidder-veiled`

@@ -1,0 +1,68 @@
+{
+  "id": "bidder-noblewoman",
+  "name": "Masked noblewoman",
+  "role": "Bidder at the silent auction",
+  "cast": [
+    "bidder-noblewoman"
+  ],
+  "party": false,
+  "height": 1.68,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 55999,
+    "cost": 0,
+    "made": "2026-12-24",
+    "built": "2026-12-24"
+  },
+  "rig": {
+    "bones": 54,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall",
+    "Seated"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.73
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.18
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 55999,
+      "megabytes": 2.47,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 20600,
+      "megabytes": 1.06,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6089,
+      "megabytes": 0.43,
+      "texture": 512
+    }
+  ]
+}

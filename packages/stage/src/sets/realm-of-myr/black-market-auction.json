@@ -2342,6 +2342,149 @@
       }
     },
     {
+      "type": "theatreChair",
+      "at": [
+        -1.38,
+        0.71
+      ],
+      "yaw": 159.6,
+      "materials": {
+        "trim": "oakDark"
+      }
+    },
+    {
+      "type": "theatreChair",
+      "at": [
+        1.54,
+        1.83
+      ],
+      "yaw": 197.68,
+      "materials": {
+        "trim": "oakDark"
+      }
+    },
+    {
+      "type": "theatreChair",
+      "at": [
+        1.7,
+        0.54
+      ],
+      "yaw": 205.65,
+      "materials": {
+        "trim": "oakDark"
+      }
+    },
+    {
+      "type": "theatreChair",
+      "at": [
+        -2.97,
+        2.35
+      ],
+      "yaw": 150.96,
+      "materials": {
+        "trim": "oakDark"
+      }
+    },
+    {
+      "type": "theatreChair",
+      "at": [
+        -3.34,
+        0.61
+      ],
+      "yaw": 137.22,
+      "materials": {
+        "trim": "oakDark"
+      }
+    },
+    {
+      "type": "theatreChair",
+      "at": [
+        0.82,
+        0.9
+      ],
+      "yaw": 191.87,
+      "materials": {
+        "trim": "oakDark"
+      }
+    },
+    {
+      "type": "theatreChair",
+      "at": [
+        0.78,
+        3.15
+      ],
+      "yaw": 187.23,
+      "materials": {
+        "trim": "oakDark"
+      }
+    },
+    {
+      "type": "theatreChair",
+      "at": [
+        -0.94,
+        2
+      ],
+      "yaw": 169.35,
+      "materials": {
+        "trim": "oakDark"
+      }
+    },
+    {
+      "type": "theatreChair",
+      "at": [
+        3.6,
+        1.89
+      ],
+      "yaw": 216.36,
+      "materials": {
+        "trim": "oakDark"
+      }
+    },
+    {
+      "type": "theatreChair",
+      "at": [
+        -2.07,
+        3.97
+      ],
+      "yaw": 163.46,
+      "materials": {
+        "trim": "oakDark"
+      }
+    },
+    {
+      "type": "theatreChair",
+      "at": [
+        2.94,
+        3.62
+      ],
+      "yaw": 203.95,
+      "materials": {
+        "trim": "oakDark"
+      }
+    },
+    {
+      "type": "theatreChair",
+      "at": [
+        -4.29,
+        1.2
+      ],
+      "yaw": 134.39,
+      "materials": {
+        "trim": "oakDark"
+      }
+    },
+    {
+      "type": "theatreChair",
+      "at": [
+        4.8,
+        3.75
+      ],
+      "yaw": 215.42,
+      "materials": {
+        "trim": "oakDark"
+      }
+    },
+    {
       "type": "chandelier",
       "at": [
         -3.6,

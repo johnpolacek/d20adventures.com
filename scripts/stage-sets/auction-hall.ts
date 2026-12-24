@@ -42,7 +42,7 @@ const SPREAD = 56
 const EXIT = 62
 const DEG = Math.PI / 180
 const polar = (c: V2, a: number, r: number): V2 => [r2(c[0] + Math.sin(a * DEG) * r), r2(c[1] + Math.cos(a * DEG) * r)]
-// Seats kept empty of chairs, for the seated cast: [row, angle].
+// Where the seated cast sit, each on a chair turned to the stage: [row, angle].
 const SEATS: Record<string, [number, number]> = {
   noblewoman: [0, -24],
   merchant: [1, 20],
@@ -256,6 +256,8 @@ function rows(): Obj[] {
       o.push({ type: "theatreChair", at: [x, zz], yaw: r2(ar + 180), materials: { trim: "oakDark" } })
     }
   })
+  // Those the cast sit on face the stage, as they do.
+  for (const at of Object.keys(SEATS).map(seat)) o.push({ type: "theatreChair", at, yaw: r2((Math.atan2(-at[0], -3 - at[1]) / DEG + 360) % 360), materials: { trim: "oakDark" } })
   return o
 }
 
