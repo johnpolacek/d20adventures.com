@@ -8,6 +8,8 @@ import type { MaterialSpec } from "./set"
 
 // Nearer than this to another object's surface is touching it.
 const TOUCH = 0.04
+// As far as a triangle's bounds are trusted to say nothing touches: a hair more than touching.
+const BOUND = TOUCH + 1e-6
 // The lowest point no higher than this is on the ground.
 const GROUND = 0.04
 const CELL = 0.5
@@ -71,7 +73,11 @@ export function findFloaters(parts: readonly Part[], materials: Record<string, M
       }
     }
   })
-  const near = (x: number, z: number) => [...(cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []), ...wide]
+  const none: number[] = []
+  const near = (x: number, z: number) => {
+    const here = cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? none
+    return wide.length ? [...here, ...wide] : here
+  }
 
   const out: Floater[] = []
   parts.forEach((part, pi) => {
@@ -114,8 +120,13 @@ export function findFloaters(parts: readonly Part[], materials: Record<string, M
       const above = new Map<number, number>()
       for (const ti of near(x, z)) {
         if (owner[ti] === pi) continue
-        if (distance(tris[ti], x, y, z) <= TOUCH) return
-        const h = heightAt(tris[ti], x, z)
+        const t = tris[ti]
+        // Clear of the triangle's bounds on a side: it does not touch, and unless it is overhead it is not above.
+        if (y > Math.max(t[1], t[4], t[7]) + BOUND) continue
+        const beside = x < Math.min(t[0], t[3], t[6]) - BOUND || x > Math.max(t[0], t[3], t[6]) + BOUND || z < Math.min(t[2], t[5], t[8]) - BOUND || z > Math.max(t[2], t[5], t[8]) + BOUND
+        if (beside) continue
+        if (y >= Math.min(t[1], t[4], t[7]) - BOUND && distance(t, x, y, z) <= TOUCH) return
+        const h = heightAt(t, x, z)
         if (h !== null && h > y) above.set(owner[ti], (above.get(owner[ti]) ?? 0) + 1)
       }
       for (const count of above.values()) if (count % 2) return

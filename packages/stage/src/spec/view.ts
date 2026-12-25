@@ -182,6 +182,9 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
   const target: Position = [tx, ty, tz]
   type Candidate = { position: Position; moved: boolean; score: number; move: number; lift: number; swing: number }
   let views: Candidate[] = []
+  // The least any view has cost so far. With nothing to say what is really drawn, only the best view is used, and one
+  // whose move alone costs more than that cannot be it, so what it hides is not worked out.
+  let least = Number.POSITIVE_INFINITY
   for (const pass of room ? [1, 0] : [0]) {
     const ceiling = room && pass ? room[4] - ROOM_PAD : max[1]
     for (const [scale, drawn] of SCALES)
@@ -192,9 +195,11 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
           const clamped = room && pass ? pullIntoRoom(target, raw, room) : { position: raw, pulled: 0 }
           const position = settle(raw[1], fit(clamped.position), ceiling)
           if (room && pass && !inRoom(position, room)) continue
+          const move = drawn + raised + clamped.pulled * 0.4 + (Math.abs(swing) >= 135 ? 2.5 : Math.abs(swing) / 90)
+          if (!ask.truth && move > least) continue
           const view = cost(position)
           if (view === undefined) continue
-          const move = drawn + raised + clamped.pulled * 0.4 + (Math.abs(swing) >= 135 ? 2.5 : Math.abs(swing) / 90)
+          least = Math.min(least, view + move)
           views.push({ position, moved: move > 0 || clamped.pulled > 0, score: view + move, move, lift, swing })
         }
     if (views.length) break

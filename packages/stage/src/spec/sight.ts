@@ -277,12 +277,21 @@ export function clearLine(s: Sight, from: Point3, to: Point3, short = 0.35, abou
   const dz = to[2] - from[2]
   const len = Math.hypot(dx, dy, dz)
   const n = Math.ceil((len - short) / (CELL * 0.5))
+  // solidAt written out, and the cell looked up before anything else: a view of a whole cast asks this of millions of
+  // points, and nearly all of them are in empty air.
+  const { x0, z0, w, d, bits } = s
   for (let i = 0; i <= n; i++) {
     const t = (i * CELL * 0.5) / len
+    const y = from[1] + dy * t
+    if (y < FLOOR || y >= TOP) continue
     const x = from[0] + dx * t
     const z = from[2] + dz * t
+    const column = Math.floor((x - x0) / CELL)
+    const row = Math.floor((z - z0) / CELL)
+    if (column < 0 || row < 0 || column >= w || row >= d) continue
+    if ((bits[row * w + column] & (1 << Math.floor(y / SLICE))) === 0) continue
     if (about && Math.hypot(x - about.x, z - about.z) < REACH) continue
-    if (solidAt(s, x, from[1] + dy * t, z)) return false
+    return false
   }
   return true
 }

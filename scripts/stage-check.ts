@@ -5,6 +5,9 @@
 //
 //   pnpm exec tsx scripts/stage-check.ts                 # every repo-local set and staging
 //   pnpm exec tsx scripts/stage-check.ts path/to/set.json
+//   pnpm stage:check --set=realm-of-myr/dragonbone-inn   # as play builds it, and every staging on it. Several: a,b
+//
+// While working on a set, check it alone. Run them all before committing.
 
 import { existsSync, readFileSync } from "node:fs"
 import type { Footprint } from "@d20/stage/builders/types"
@@ -390,7 +393,11 @@ function checkPhotographs() {
 }
 
 async function main() {
-  const files = process.argv.slice(2)
+  const only = process.argv.find((a) => a.startsWith("--set="))?.slice(6).split(",")
+  const files = process.argv.slice(2).filter((a) => a !== "--" && !a.startsWith("--set="))
+  if (only && files.length) throw new Error("give --set or files, not both")
+  const unknown = only?.filter((key) => !(key in SETS))
+  if (unknown?.length) throw new Error(`no set ${unknown.join(", ")}. The sets: ${Object.keys(SETS).join(", ")}`)
   if (files.length) {
     for (const f of files) await checkSet(f, JSON.parse(readFileSync(f, "utf8")))
     return
@@ -398,9 +405,10 @@ async function main() {
   checkPhotographs()
   const sets = new Map<string, Awaited<ReturnType<typeof checkSet>>>()
   // Each set as the game plays it, so walks and sight lines are judged against what stands in play.
-  for (const [key, load] of Object.entries(SETS)) sets.set(key, await checkSet(key, await asPlayed(await load())))
+  for (const [key, load] of Object.entries(SETS)) if (!only || only.includes(key)) sets.set(key, await checkSet(key, await asPlayed(await load())))
   for (const [key, load] of Object.entries(STAGINGS)) {
     const staging = stagingSpecSchema.parse(await load())
+    if (only && !only.includes(staging.set)) continue
     const built = sets.get(staging.set)
     if (!built) throw new Error(`staging ${key}: unknown set ${staging.set}`)
     const { set, footprints, doors } = built
