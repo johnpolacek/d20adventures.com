@@ -233,7 +233,7 @@ function dressStreets(put: (type: string, name: string, more?: Spec) => void, se
 
 export const LANES: Made = { dress: dressLanes }
 // Who walks these streets: hoods and long coats, few of them alike.
-const LANE_CROWD: Look["crowdFigures"] = [
+export const LANE_CROWD: Look["crowdFigures"] = [
   { id: "patron-hooded", height: 1.76, kinds: ["pilgrim", "traveler"], mirrored: false },
   { id: "patron-hooded-b", height: 1.72, kinds: ["pilgrim", "porter"], mirrored: false },
   { id: "hooded-local", height: 1.74, kinds: ["pilgrim", "packer", "traveler"], mirrored: false },
@@ -243,8 +243,8 @@ const LANE_CROWD: Look["crowdFigures"] = [
 ]
 
 // What every one of them shares.
-const FINISH: NonNullable<Look["harvestFair"]> = { materials: {}, files: FAIR_FILES, sky: { gain: 0 }, z: -10000, as: { laneGround: "laneSetts", water: "plain", laneStone: "laneWall", laneAshlar: "laneWall", quayStone: "laneWall", quayAshlar: "laneWall", laneFlag: "laneFlags", quayFlag: "laneFlags", laneSlab: "laneWetFlags", laneAlley: "laneFlags" }, alone: true }
-const PARAMS = { isowhole: "1", isohaze: "1", isofill: "0.3", isovignette: "0.36", paint: "0", bloom: "on", figenv: "0.5" }
+export const FINISH: NonNullable<Look["harvestFair"]> = { materials: {}, files: FAIR_FILES, sky: { gain: 0 }, z: -10000, as: { laneGround: "laneSetts", water: "plain", laneStone: "laneWall", laneAshlar: "laneWall", quayStone: "laneWall", quayAshlar: "laneWall", laneFlag: "laneFlags", quayFlag: "laneFlags", laneSlab: "laneWetFlags", laneAlley: "laneFlags" }, alone: true }
+export const PARAMS = { isowhole: "1", isohaze: "1", isofill: "0.3", isovignette: "0.36", paint: "0", bloom: "on", figenv: "0.5" }
 const lamp = (at: P3, intensity = 9, distance = 8, color = "#ffa24a") => ({ at, color, intensity, distance })
 
 export const SHORE_LOOK: Look = {

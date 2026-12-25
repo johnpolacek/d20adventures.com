@@ -3,6 +3,7 @@
 // what each point is, and the maps are made by scripts/stage-textures-fair.mjs.
 import * as THREE from "three"
 import type { Stage } from "@d20/stage"
+import { HALL_FIRES } from "../../packages/stage/src/builders/auctionhall"
 import { CURTAIN, VALANCE } from "../../packages/stage/src/builders/fair-folds"
 import { served } from "@d20/stage/served"
 import type { FAIR_FILES, FairFinish } from "./harvest-fair-look"
@@ -564,6 +565,11 @@ const litGlass: Edit[] = glass.map(([token, code]): Edit => (token !== GLOW ? [t
  float low = exp(-max(m.y - .15, 0.0) * 1.1), flick = .9 + .1 * texture2D(tCloth, m * .7 + vColor.gb).g;
  vec3 warm = mix(vec3(1.0, .40, .10), vec3(1.0, .62, .26), low);
  totalEmissiveRadiance += warm * (1.0 - fairLead) * (.30 + 1.10 * low) * mix(.25, 1.20, a * a) * mix(.35, 1.15, b) * mix(.22, 1.0, smoothstep(.34, .58, texture2D(tCloth, m * vec2(.42, .23) + vColor.rg * 3.0).r)) * flick * .72; }`]))
+// The same lights over the black market, where most are shuttered inside and a few have a lamp close behind the glass.
+const dimGlass: Edit[] = litGlass.map(([token, code]): Edit => (token !== GLOW ? [token, code] : [token, /* glsl */ `#include <emissivemap_fragment>
+{ vec2 m = vMapUv, cell = floor(vec2(m.x / .115 + m.y / .165, m.x / .115 - m.y / .165)); float a = fhash(cell + vColor.rg * 91.0), b = fhash(vColor.rg * 17.0 + .3);
+ vec2 lamp = vec2(.25 + b * .9, .35 + fhash(vColor.gb * 23.0) * .5); float close = exp(-dot(m - lamp, m - lamp) * 4.5), haze = exp(-max(m.y - .1, 0.0) * 1.6);
+ totalEmissiveRadiance += mix(vec3(1.0, .33, .055), vec3(1.0, .60, .20), close) * (1.0 - fairLead) * (close * 1.1 * step(.42, b) + haze * mix(.03, .26, b * b)) * mix(.35, 1.15, a * a); }`]))
 // Old street stone in the wet: the scan's own yellow taken down to grey, one block nearer the next in tone, and then what
 // years do to a wall, which is dark runs under every ledge, soot in broad patches and moss at the foot.
 const weathered = (flat: boolean, lime = false): Edit[] => [
@@ -582,6 +588,120 @@ const weathered = (flat: boolean, lime = false): Edit[] => [
  vec3 coat = mix(vec3(.060, .056, .050), vec3(.215, .205, .185), smoothstep(.52, .90, old)) * mix(1.0, .45, dark);
  c = mix(c * .82, coat, skin * .85) * mix(1.0, .55, skin * (1.0 - skin) * 4.0);` : ""}
  diffuseColor.rgb = c; roughnessFactor = mix(roughnessFactor, ${flat ? ".26" : ".44"}, dark * .7); }`],
+]
+// The auction hall's stone: the same wall, with every torch and lamp in it lighting the courses about it. There are more of
+// them than a room may have lights. Water comes off each ledge in runs, some of lime and some black, no two as long, and the
+// hall goes dark above its lamps.
+const hallStone: Edit[] = [
+  ...weathered(false).map(([token, code]): Edit => (token === ROUGH ? [token, code + /* glsl */ `
+{ float y = fairAt.y, l = fluma(diffuseColor.rgb); vec3 c = diffuseColor.rgb * 1.22; float lime = 0.0, black = 0.0;
+ if (y < 9.35) {
+  float al = fairAt.z > 0.0 && length(fairAt.xz) > 5.0 ? atan(fairAt.z, fairAt.x) * 10.0 : fairAt.z < -5.0 ? fairAt.x : fairAt.z;
+  lime = max(hallRun(al, y, 5.24, 1.3), hallRun(al, y, 8.45, 3.6)); black = max(hallRun(al + 23.7, y, 5.24, 1.5), hallRun(al + 23.7, y, 8.45, 4.2));
+  c = mix(c, l * vec3(1.12, .84, .60), smoothstep(3.95, 3.5, y) * .7);
+  hallBase = c;
+  c *= fairAt.z < -5.0 ? mix(1.0, .45, smoothstep(6.6, 9.0, y)) : y < 3.9 ? .30 : mix(1.05, mix(.56, .17, smoothstep(5.6, 8.4, y)), smoothstep(5.30, 5.45, y));
+  // Damp has got into it in broad patches.
+  c *= mix(.62, 1.08, smoothstep(.40, .58, texture2D(tCloth, vec2(al * .13, y * .17)).r));
+ } else {
+  // The dome sweats in patches, from its joints down.
+  float al = atan(fairAt.z - 1.0, fairAt.x) * 3.8, broad = texture2D(tCloth, vec2(al * .11, y * .10)).r * .6 + texture2D(tCloth, vec2(al * .39, y * .21 + .4)).r * .4, drip = texture2D(tCloth, vec2(al * .83, y * .13)).r;
+  black = smoothstep(.49, .37, broad) * .8; lime = smoothstep(.52, .66, broad * .6 + drip * .4) * .55; hallBase = c;
+  c *= mix(.66, 1.2, smoothstep(9.7, 12.9, y));
+ }
+ // None of it runs in under an arch, where no wet comes.
+ float deepIn = y < 9.35 && fairAt.z > -5.0 ? 10.0 - (fairAt.z > 0.0 ? length(fairAt.xz) : abs(fairAt.x)) : 1.0, dry = smoothstep(-.10, .02, deepIn); lime *= dry; black *= dry;
+ // The gallery's front takes the worst of it: white where lime has set, in broken runs, and black under the rail and off the lip.
+ float front = smoothstep(1.35, 1.5, deepIn) * (1.0 - smoothstep(2.4, 2.6, deepIn)) * step(3.8, y) * step(y, 5.32);
+ if (front > 0.0) { float al = fairAt.z > 0.0 ? atan(fairAt.z, fairAt.x) * 10.0 : fairAt.z;
+  c *= mix(1.0, .74, front);
+  float set = hallRun(al + 51.0, y, 5.30, 1.9), worn = texture2D(tCloth, vec2(al * .43, y * .21)).r;
+  c = mix(c, vec3(.33, .45, .40) * mix(.55, 1.2, worn), set * smoothstep(.40, .56, worn) * front * .8);
+  black = max(black, front * max(smoothstep(4.96, 5.10, y) * step(y, 5.13) * smoothstep(.36, .56, worn) * .85, hallRun(al + 77.0, y, 4.24, .75))); }
+ c = mix(c, (fluma(c) * 1.05 + .040) * vec3(.98, 1.40, 1.26), lime * .72);
+ c = mix(c, c * vec3(.17, .22, .19), black * .9);
+ diffuseColor.rgb = c; roughnessFactor = mix(roughnessFactor, .34, lime * .6); }`] : token !== COMMON ? [token, code] : [token, code + /* glsl */ `
+vec3 hallBase = vec3(0.0);
+// How wet the wall is under a ledge: each hand's breadth of it runs its own way down, thins, breaks, and stops.
+float hallRun(float al, float y, float ledge, float most){
+ float d = ledge - y; if (d < 0.0 || d > most) return 0.0;
+ // Straight down, but for a hand's width of wander. Wide where it comes over the ledge, and fingers by the time it stops.
+ float x = al + (texture2D(tCloth, vec2(al * .19, y * .19)).r - .5) * .16;
+ float col = texture2D(tCloth, vec2(x * .17, .31)).r * .55 + texture2D(tCloth, vec2(x * .71, .77)).r * .45, fine = texture2D(tCloth, vec2(x * 1.3, y * .23)).r * .6 + texture2D(tCloth, vec2(x * .37, y * .41 + .2)).r * .4;
+ float len = most * smoothstep(.40, .60, col), thin = .10 * d / most;
+ return smoothstep(len, len * .3, d + (fine - .47) * 1.4) * smoothstep(.41 + thin, .54 + thin, col) * mix(.2, 1.0, smoothstep(.36, .60, fine)); }
+float hallFire(vec3 at, vec3 n, vec3 fire, float k){ vec3 d = fire - at; float l = dot(d, d); return k * max(dot(n, d * inversesqrt(l)) * .96 + .04, 0.0) / (.16 + l) * smoothstep(7.2, 1.1, l); }
+`])),
+  [GLOW, /* glsl */ `#include <emissivemap_fragment>
+{ vec3 n = normalize(normal * mat3(viewMatrix)); float got = 0.0, hid = 0.0;
+ // A lamp behind the wall lights what is behind the wall, and spills on the edge of its own arch.
+ float back = smoothstep(.09, -.05, fairAt.z > 0.0 ? 10.0 - length(fairAt.xz) : 10.0 - abs(fairAt.x));
+ // The gallery's floor is between the lamps under it and those over it.
+ if (fairAt.y < 3.9) {
+${HALL_FIRES.filter((f) => f[1] < 3.9).map(([x, y, z, k]) => ` ${Math.hypot(x, z) > 10.1 ? "hid" : "got"} += hallFire(fairAt, n, vec3(${[x, y, z].map((v) => v.toFixed(3)).join(", ")}), ${k.toFixed(2)});`).join("\n")}
+ } else {
+${HALL_FIRES.filter((f) => f[1] >= 3.9).map(([x, y, z, k]) => ` ${Math.hypot(x, z) > 10.1 ? "hid" : "got"} += hallFire(fairAt, n, vec3(${[x, y, z].map((v) => v.toFixed(3)).join(", ")}), ${k.toFixed(2)});`).join("\n")}
+ }
+ got += hid * back; got *= smoothstep(9.5, 8.7, fairAt.y);
+ // Close to the fire it is amber, and it goes to red as it dies.
+ totalEmissiveRadiance += hallBase * mix(vec3(1.0, .29, .035), vec3(1.0, .50, .11), smoothstep(.12, 1.5, got)) * got * 5.0; }`],
+]
+// Its floor: flags worn level, wet in broad sheets that show the cold light and the smoke, and never glitter.
+const hallFlags: Edit[] = [...weathered(true).map(([token, code]): Edit => (token === ROUGH ? [token, code + /* glsl */ `
+{ float wet = smoothstep(.43, .57, texture2D(tCloth, fairAt.xz * .11 + .3).r * .65 + texture2D(tCloth, fairAt.xz * .47).g * .35); diffuseColor.rgb *= mix(1.0, .5, wet); roughnessFactor = mix(.6, .2, wet); hallWet = wet; }`] : token === COMMON ? [token, code + "\nfloat hallWet = 0.0;\n"] : [token, code])), [AFTER, /* glsl */ `#include <aomap_fragment>
+reflectedLight.directSpecular = min(reflectedLight.directSpecular, mix(vec3(.12, .15, .15), vec3(.34, .42, .42), hallWet));
+#ifdef USE_FOG
+{ float graze = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.5); reflectedLight.indirectSpecular += fogColor * graze * mix(.7, 3.2, hallWet); }
+#endif`]]
+// The columns behind the auctioneer, picked out down one side by cold light from somewhere above them.
+const hallFar: Edit[] = plainly("", [[GLOW, /* glsl */ `#include <emissivemap_fragment>
+{ vec3 n = normalize(normal * mat3(viewMatrix)); float side = pow(max(dot(n, normalize(vec3(.80, .22, .42))), 0.0), 1.7); totalEmissiveRadiance = diffuseColor.rgb * vec3(.68, 1.0, 1.04) * (.012 + .30 * side) * smoothstep(-.5, 3.5, fairAt.y); }`]])
+// White marble that has stood in the dark for an age. Broad grey veins go through the small ones, each stretch of it lies its
+// own way in the block, damp has run black from the ledges, and the light never flashes off it.
+const agedMarble = (is: "wall" | "stone" | "floor"): Edit[] => [
+  [COMMON, PARS],
+  [MAP, `${WORLD}\n#include <map_fragment>`],
+  [ROUGH, /* glsl */ `#include <roughnessmap_fragment>
+{ vec3 face = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz); float lying = step(.62, abs(face.y));
+ vec2 q = ${is === "floor" ? "fairAt.xz" : "lying > .5 ? fairAt.xz : vec2(fairAt.x + fairAt.z * .83, fairAt.y)"}; vec3 c = diffuseColor.rgb;
+ c *= mix(vec3(.86, .89, .91), vec3(1.10, 1.09, 1.06), smoothstep(.36, .62, texture2D(tCloth, q * .047 + .3).r));
+ ${is === "wall" ? `// In walls the veins are faint, so the shape of the stone is seen before its colours.
+ c *= pow(max(dot(texture2D(map, vMapUv).rgb, vec3(.333)), .05) / .6, -.45);
+ // Water has run down from every ledge, and thins as it goes.
+ float last = fairAt.z < -28.9 ? 3.36 : fairAt.y > 1.6 ? 7.36 : 1.56, down = last - fairAt.y;
+ float run = texture2D(tCloth, q * vec2(.31, .034)).r * .55 + texture2D(tCloth, q * vec2(1.27, .10) + .4).r * .45, reach = .8 + 5.0 * texture2D(tCloth, vec2(q.x * .43, .2)).r;
+ float dark = (1.0 - lying) * smoothstep(.57, .40, run) * (.14 + .70 * smoothstep(.0, .22, down) * smoothstep(reach, reach * .2, down));
+ c *= mix(vec3(1.02), vec3(.44, .51, .52), dark); roughnessFactor = mix(roughnessFactor, .85, dark);` : is === "floor" ? `// Trodden bright down the middle, and grey with dust toward the walls and in the low places.
+ float tread = smoothstep(4.2, 1.2, abs(fairAt.x)), dust = smoothstep(.62, .38, texture2D(tCloth, q * .13 + .7).r * .5 + texture2D(tCloth, q * .61).r * .3 + texture2D(tCloth, q * 2.7).r * .2);
+ c *= mix(.94, 1.12, tread) * mix(1.0, .74, dust * (1.0 - .55 * tread)); roughnessFactor = mix(mix(.52, .26, tread), .8, dust * (1.0 - .5 * tread));` : ""}
+ diffuseColor.rgb = c; }`],
+  [AFTER, "#include <aomap_fragment>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.34, .38, .40));"],
+]
+// Thin stone with the day behind it. It shows its own colours by that light, and next to nothing by the light of the room.
+const litPane: Edit[] = [
+  [COMMON, PARS],
+  [MAP, `${WORLD}\n#include <map_fragment>`],
+  [ROUGH, "#include <roughnessmap_fragment>\ndiffuseColor.rgb *= .35;"],
+  [GLOW, "#include <emissivemap_fragment>\ntotalEmissiveRadiance = max(vec3(0.0), mix(vec3(dot(totalEmissiveRadiance, vec3(.33))), totalEmissiveRadiance, 1.2)) * 2.3;\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= vColor.rgb;\n#endif"],
+]
+// Leaf laid thin on plaster, and silver in a cut: where it is worn or in shade its shine goes too.
+const templeLeaf: Edit[] = [
+  [COMMON, PARS],
+  [MAP, `${WORLD}\n#include <map_fragment>`],
+  [GLOW, "#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= vColor.rgb * vColor.rgb;\n#endif"],
+]
+// A way out where the mist does not hang, so it stays dark however far off it is.
+const darkWay: Edit[] = [
+  [COMMON, PARS],
+  [MAP, `${WORLD}\n#include <map_fragment>`],
+  ["#include <dithering_fragment>", "gl_FragColor.rgb *= .22;\n#include <dithering_fragment>"],
+]
+// The same stone carved into trunks, leaves and plaits, sooty in stretches.
+const carvedMarble: Edit[] = [
+  [COMMON, PARS],
+  [MAP, `${WORLD}\n#include <map_fragment>`],
+  [ROUGH, "#include <roughnessmap_fragment>\n{ float soot = smoothstep(.46, .62, texture2D(tCloth, vec2(fairAt.x + fairAt.z * .83, fairAt.y * .3) * .43).r); diffuseColor.rgb *= mix(vec3(1.06), vec3(.74, .79, .81), soot); }"],
+  [AFTER, "#include <aomap_fragment>\n// Full sun on white stone comes up to white and goes no further.\nvec3 lit = reflectedLight.directDiffuse; reflectedLight.directDiffuse = lit / (1.0 + .8 * max(lit.r, max(lit.g, lit.b)));\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.22, .25, .26));"],
 ]
 // A harbour by day: blue-green under the sky, with the gilded ship thrown back in it in broken gold bars, wherever the eye
 // stands.
@@ -735,7 +855,18 @@ const FINISHES: Record<string, { edits: Edit[]; tone?: number; soft?: boolean }>
   squareCloth: { edits: canvas({ through: 0.4, crease: 0.35, dirt: 0.1, bold: true }) },
   squareTimber: { edits: wood([1.9, 0.75], 1.05, 0.1), tone: 1 },
   laneLit: { edits: litGlass },
+  mktLit: { edits: dimGlass },
   laneWall: { edits: weathered(false) },
+  hallStone: { edits: hallStone },
+  hallFlags: { edits: hallFlags },
+  templeWall: { edits: agedMarble("wall") },
+  templeStone: { edits: agedMarble("stone") },
+  templeFloor: { edits: agedMarble("floor") },
+  templeCarved: { edits: carvedMarble },
+  templePane: { edits: litPane },
+  templeGilt: { edits: templeLeaf },
+  templeDark: { edits: darkWay },
+  hallFar: { edits: hallFar },
   laneRender: { edits: weathered(false, true) },
   laneFlags: { edits: weathered(true) },
   laneWetFlags: { edits: wetFlags },

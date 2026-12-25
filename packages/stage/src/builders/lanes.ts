@@ -5,6 +5,7 @@ import type { Rand } from "../kit/rng"
 import { add, ball, dye, grey, lerp, lerp3, mul, type P2, type P3, plasterPanel, sub, timber, turned, unit, UP } from "./fair"
 import { type Arch, archway, ashlar, block, type Face, gapOf, moulding, on } from "./quayside"
 import { cord } from "./quayships"
+import { sill } from "./nightmarket"
 import { defineBuilder, num, size, vec2, vec3 } from "./types"
 import { held, hold, seen } from "./wild"
 import { cross, curve, lump, lumps, type Soup, step, tube, Yard } from "./wyrmhall-kit"
@@ -372,6 +373,8 @@ export const laneHouse = defineBuilder(
       // The storeys above in stone too, not oak and plaster.
       stone: z.boolean().default(false),
       ivy: num(0, 1).default(0),
+      // Whose goods lie on a shop's let-down shelf.
+      wares: z.enum(["street", "night"]).default("street"),
       // Red and pink flowers in the window boxes.
       bloom: z.boolean().default(false),
       // Roofed in clay tiles, not slate.
@@ -474,7 +477,7 @@ export const laneHouse = defineBuilder(
           doorAt(y, front, q.arch, r, fine, hue, q.w > 1.5 ? 2 : 1)
           block(s, front, q.u - q.w / 2 - 0.2, -0.05, q.u + q.w / 2 + 0.2, 0.1, 0.34, grey(tone * 1.05), r, 0.03)
           s.quad(on(front, q.u - q.w / 2 - 0.2, 0.1, 0.32), on(front, q.u + q.w / 2 + 0.2, 0.1, 0.32), on(front, q.u + q.w / 2 + 0.2, 0.1, -0.35), on(front, q.u - q.w / 2 - 0.2, 0.1, -0.35), [0, 0], [q.w, 0], [q.w, 0.7], [0, 0.7], grey(tone * 1.2))
-        } else if (p.front === "shop") shopfront(y, web, front, q, r, fine, p.lit > 0, hue)
+        } else if (p.front === "shop") shopfront(y, web, front, q, r, fine, p.lit > 0, hue, p.wares === "night" ? new Yard(ctx) : undefined)
         else {
           lightAt(y, front, q, r, fine, { lit: r() < p.lit, stone: true })
           if (fine) for (let i = 0; i < 4; i++) turned(y.of("quayIron"), on(front, q.u - q.w / 2 + (q.w * (i + 0.5)) / 4, q.v, -0.06), [[0.012, 0], [0.012, q.h]], grey(1), { sides: 5 })
@@ -497,6 +500,8 @@ export const laneHouse = defineBuilder(
       const [sill, high] = [v0 + 0.98, Math.min(1.3, SH - 1.4)]
       const holes: Hole[] = Array.from({ length: n }, (_, i) => ({ u: -w / 2 + (w * (i + 0.5)) / n, v: sill, w: n === 1 ? Math.min(2.1, w - 1.2) : wide, h: high })).filter(() => n < 3 || r() < 0.86)
       const reach = nf + d / 2
+      // A floor to each storey, so no sky shows between a leaning house's walls.
+      y.of("fairBoards").quad([lx - w / 2, v0 - 0.012, -d / 2], [lx + w / 2, v0 - 0.012, -d / 2], [lx + w / 2, v0 - 0.012, was], [lx - w / 2, v0 - 0.012, was], [0, 0], [w, 0], [w, d], [0, d], dye("#3a2c22", 0.5))
       // Under the jetty: joists, a carved beam along their ends, and a bracket at each corner.
       if (nf - was > 0.05) {
         y.of("fairBoards").quad([lx - w / 2, v0 - 0.01, was - 0.05], [lx + w / 2, v0 - 0.01, was - 0.05], [lx + w / 2, v0 - 0.01, nf], [lx - w / 2, v0 - 0.01, nf], [0, 0], [w, 0], [w, 0.5], [0, 0.5], dye("#3a2c22", 0.8))
@@ -660,7 +665,9 @@ export const laneHouse = defineBuilder(
 )
 
 // A shop's front in oak: a stallboard, a broad leaded light with the wares behind and before it, and a door beside.
-function shopfront(y: Yard, web: Yard, f: Face, q: Hole, r: Rand, fine: number, lit: boolean, hue: P3) {
+// `spare` is a yard that is never poured: it takes the street's own goods when others lie there, so the rest of the house
+// comes out the same.
+function shopfront(y: Yard, web: Yard, f: Face, q: Hole, r: Rand, fine: number, lit: boolean, hue: P3, spare?: Yard) {
   const oak = y.of("fairTimber")
   const board = y.of("fairBoards")
   const [a, b, top] = [q.u - q.w / 2, q.u + q.w / 2, q.h]
@@ -684,16 +691,18 @@ function shopfront(y: Yard, web: Yard, f: Face, q: Hole, r: Rand, fine: number, 
   timber(board, on(f, s0 - 0.05, foot + 0.02, 0.22), on(f, s1 + 0.05, foot + 0.02, 0.22), 0.44, 0.05, UP, dye("#6d5540", r(0.8, 1.1)), r, { back: true })
   for (const u of [s0 + 0.2, s1 - 0.2]) timber(oak, on(f, u, foot - 0.42, 0.02), on(f, u, foot - 0.02, 0.36), 0.06, 0.06, f.right, grey(1), r, { back: true })
   if (fine > 1) {
+    if (spare) sill(y, f, [s0, s1], foot + 0.045, top - 0.02, r.fork("night"))
+    const [own, line] = spare ? [spare, spare] : [y, web]
     const kind = Math.floor(r(0, 4))
     for (let u = s0 + 0.18; u < s1 - 0.12; u += r(0.2, 0.32)) {
       const o = on(f, u, foot + 0.045, r(0.12, 0.32))
-      if (kind === 0) { const k = r(0.7, 1.15); turned(y.of("fairPot"), o, [[0.05 * k, 0], [0.1 * k, 0.08 * k], [0.09 * k, 0.18 * k], [0.045 * k, 0.25 * k], [0.06 * k, 0.29 * k], [0.04 * k, 0.28 * k]], dye(r.pick(POTS), r(0.8, 1.3)), { sides: 12 }) }
-      else if (kind === 1) for (let j = 0; j < 3; j++) turned(y.of("fairProduce"), add(o, [r(-0.07, 0.07), j * 0.05, r(-0.06, 0.06)]), ball(r(0.04, 0.065)), dye(r.pick(["#8f3a22", "#b07a2e", "#76802f", "#6f2f2a"]), r(0.8, 1.2)), { sides: 9 })
-      else if (kind === 2) turned(y.of("fairWicker"), o, [[0.09, 0], [0.13, 0.06], [0.14, 0.13], [0.12, 0.13], [0.09, 0.04]], dye("#8a6a42", r(0.8, 1.2)), { sides: 12 })
-      else turned(y.of("fairTimber"), o, [[0.07, 0], [0.08, 0.02], [0.02, 0.05], [0.018, 0.16], [0.03, 0.19]], grey(r(1.4, 2.2)), { sides: 10 })
+      if (kind === 0) { const k = r(0.7, 1.15); turned(own.of("fairPot"), o, [[0.05 * k, 0], [0.1 * k, 0.08 * k], [0.09 * k, 0.18 * k], [0.045 * k, 0.25 * k], [0.06 * k, 0.29 * k], [0.04 * k, 0.28 * k]], dye(r.pick(POTS), r(0.8, 1.3)), { sides: 12 }) }
+      else if (kind === 1) for (let j = 0; j < 3; j++) turned(own.of("fairProduce"), add(o, [r(-0.07, 0.07), j * 0.05, r(-0.06, 0.06)]), ball(r(0.04, 0.065)), dye(r.pick(["#8f3a22", "#b07a2e", "#76802f", "#6f2f2a"]), r(0.8, 1.2)), { sides: 9 })
+      else if (kind === 2) turned(own.of("fairWicker"), o, [[0.09, 0], [0.13, 0.06], [0.14, 0.13], [0.12, 0.13], [0.09, 0.04]], dye("#8a6a42", r(0.8, 1.2)), { sides: 12 })
+      else turned(own.of("fairTimber"), o, [[0.07, 0], [0.08, 0.02], [0.02, 0.05], [0.018, 0.16], [0.03, 0.19]], grey(r(1.4, 2.2)), { sides: 10 })
     }
     // Things hung in the opening: hams, herbs, tin.
-    for (let i = 0; i < 4; i++) { const u = lerp(s0 + 0.2, s1 - 0.2, (i + r(0.2, 0.8)) / 4); const o = on(f, u, top - 0.02, 0.24); const L = r(0.12, 0.3); cord(web.of("quayRope"), o, add(o, UP, -L), 0.008); turned(y.of(i % 2 ? "fairPewter" : "fairPot"), add(o, UP, -L - 0.2), [[0.001, 0], [0.05, 0.03], [0.07, 0.1], [0.04, 0.17], [0.012, 0.21]], i % 2 ? grey(0.9) : dye(r.pick(POTS)), { sides: 10 }) }
+    for (let i = 0; i < 4; i++) { const u = lerp(s0 + 0.2, s1 - 0.2, (i + r(0.2, 0.8)) / 4); const o = on(f, u, top - 0.02, 0.24); const L = r(0.12, 0.3); cord(line.of("quayRope"), o, add(o, UP, -L), 0.008); turned(own.of(i % 2 ? "fairPewter" : "fairPot"), add(o, UP, -L - 0.2), [[0.001, 0], [0.05, 0.03], [0.07, 0.1], [0.04, 0.17], [0.012, 0.21]], i % 2 ? grey(0.9) : dye(r.pick(POTS)), { sides: 10 }) }
   }
   // The door, its upper half glazed.
   const n = 5

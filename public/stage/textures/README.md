@@ -229,3 +229,11 @@ The forged iron, the brass of the lock, the hide and paper of the arrest book, t
 ## Opus 5.6's hideout
 
 The creased oilskin, the sail with a lamp behind it and the cold off the harbour, `den-oilskin*`, `den-sail.webp` and `den-night.webp`, are drawn from nothing by `scripts/stage-textures-hideout.mjs`. The auction house and the Black Market use the first two as well.
+
+## Opus 5.6's Black Market
+
+The painted stone, the carved band, the stained gold cloth and the smoke inside the door, `mkt-wall`, `mkt-carve`, `mkt-curtain` and `mkt-murk`, are made by `scripts/stage-textures-market.mjs`. The stone starts from `quay-slab` and the carving from `quay-carving`, both credited above, and they keep those files' normal maps. The cloth and the smoke are drawn from nothing.
+
+## Opus 5.6's auction hall
+
+The old map on the block, `auc-map`, is drawn from nothing by `scripts/stage-textures-auction.mjs`. Every other picture in the hall is credited above.
