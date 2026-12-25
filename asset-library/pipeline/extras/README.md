@@ -244,6 +244,8 @@ A touch leaves the face and the hair alone. Add `"head": true` to one that shoul
 
 A short cape or a fur stole keeps a round patch of sleeve below the shoulder, where the arm was cut out. Say in `prompts/touch-left.txt` that the cape covers the whole shoulder, and give `left` and `right` `"r": [235, 290]` so they reach its edge.
 
+Where the side picture shows the fist of the raised arm, knuckles can stay at the back of the shoulder. `left` and `right` look down from ahead and miss them. Add a look from behind, after those two: `{ "name": "side-left", "at": [130, 1430, -60], "turn": 122, "up": 18, "wide": 560, "r": [110, 155], "solid": true }`, and `side-right` with the first and the turn negative. Say in `prompts/touch-side-left.txt` that there is no hand there. The cowl-archer has both.
+
 A shirt collar inside a hood shows through the hood when `neck-left` and `neck-right` paint it. Leave those two out, and give `chin` `"r": [42, 62], "soft": 45` so it stays on the throat and fades upward.
 
 ## 5. Look, from the side first

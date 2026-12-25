@@ -155,7 +155,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [Mara](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/beset-by-street-urchins&look=codex-6&shot=mara) opens the encounter. The [wide shot](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/beset-by-street-urchins&look=codex-6&shot=urchins) keeps all four children in the crowd at the alley mouth.
 - [x] Figure: A red-haired urchin `mara-redleaf` ([made for nothing](../asset-library/characters/mara-redleaf/build/README.md))
 - [x] Figure: A wide-eyed urchin `finn-swiftfoot` ([made for nothing](../asset-library/characters/finn-swiftfoot/build/README.md))
-- [ ] Figure: A laughing urchin `urchin-a`
+- [x] Figure: A laughing urchin `urchin-a` ([made for nothing](../asset-library/characters/urchin-a/build/README.md))
 - [x] Figure: A whispering urchin `urchin-b` ([made for nothing](../asset-library/characters/urchin-b/build/README.md))
 - Figures from earlier: A street fiddler
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/beset-by-street-urchins&look=play`

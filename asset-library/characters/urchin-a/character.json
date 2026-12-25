@@ -1,0 +1,15 @@
+{
+  "id": "urchin-a",
+  "name": "Street urchin",
+  "role": "Halfling child",
+  "cast": [
+    "urchin-a"
+  ],
+  "party": false,
+  "height": 0.95,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/urchin-a/front.webp",
+    "back": "/asset-library/characters/urchin-a/back.webp"
+  }
+}
