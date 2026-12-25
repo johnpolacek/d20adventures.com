@@ -8,7 +8,7 @@
     "dev": "tsx scripts/build-runtime.ts --dev && exec vite --host 127.0.0.1 --port 1422 --strictPort",
     "build": "node ../../packages/ui/scripts/check-imports.mjs && pnpm prepare:runtime && vite build && tsx scripts/verify-bundle.ts --dir dist",
     "check": "tsc -p tsconfig.json --checkers 2",
-    "test": "tsx --test runtime/*.test.ts runtime/*.test.mjs src/*.test.ts scripts/*.test.ts scripts/bench/*.test.ts",
+    "test": "node --import tsx --test --test-concurrency=3 runtime/*.test.ts runtime/*.test.mjs src/*.test.ts scripts/*.test.ts scripts/bench/*.test.ts",
     "bench:run": "tsx scripts/bench/run.ts",
     "bench:results": "tsx scripts/bench/results.ts",
     "bench:cases": "tsx scripts/bench/cases.ts",
