@@ -44,7 +44,7 @@
     "./*": "./src/*.tsx"
   },
   "scripts": {
-    "check": "node scripts/check-imports.mjs && tsc -p tsconfig.json",
+    "check": "node scripts/check-imports.mjs && tsc -p tsconfig.json --checkers 2",
     "test": "node --import tsx --test --test-isolation=none src/**/*.test.ts"
   },
   "dependencies": {

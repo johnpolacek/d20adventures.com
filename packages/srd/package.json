@@ -8,7 +8,7 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "check": "tsc -p tsconfig.json && tsc -p tsconfig.scripts.json",
+    "check": "tsc -p tsconfig.json --checkers 2 && tsc -p tsconfig.scripts.json --checkers 2",
     "sources": "tsx scripts/fetch.ts",
     "build": "tsx scripts/build.ts",
     "fresh": "SRD_FRESH=1 tsx scripts/build.ts",

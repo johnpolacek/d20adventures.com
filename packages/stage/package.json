@@ -11,7 +11,7 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "check": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --checkers 2",
     "test": "node --import tsx --test --test-isolation=none src/*.test.ts src/figures/*.test.ts src/kit/*.test.ts src/three-kit/*.test.ts"
   },
   "dependencies": {
