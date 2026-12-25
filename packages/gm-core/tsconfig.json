@@ -7,6 +7,7 @@
     "types": [],
     "strict": true,
     "skipLibCheck": true,
+    "incremental": true,
     "noEmit": true,
     "resolveJsonModule": true
   },
